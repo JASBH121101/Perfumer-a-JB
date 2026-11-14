@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   exportCatalogJSON, importCatalogJSON, exportProductsCSV, importProductsCSV,
+  validateCatalogExport,
 } from "../src/migration/catalog-transfer.mjs";
 
 const sampleCatalog = {
@@ -45,6 +46,14 @@ test("JSON export/import preserves relationships, currencies and attributes", ()
   assert.deepEqual(imported.catalog.products[0].price, { amount: 45, currency: "USD" });
   assert.equal(imported.catalog.products[0].images[0].path, "media/perfume-001/main.webp");
   assert.equal(imported.catalog.categories[0].id, "cat-1");
+});
+
+
+test("exposes the validated version-one export contract as a public API", () => {
+  const exported = JSON.parse(exportCatalogJSON(sampleCatalog));
+  const validated = validateCatalogExport(exported);
+  assert.equal(validated.format, "com.jb.perfumeria.catalog-export");
+  assert.equal(validated.catalog.products.length, 1);
 });
 
 test("JSON import rejects duplicate IDs and broken references", () => {
