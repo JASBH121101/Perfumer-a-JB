@@ -147,6 +147,10 @@ jobs:
         if: steps.source.outputs.found == 'true'
         run: npm --prefix "$RUNNER_TEMP/jb-expert-qa" install --ignore-scripts --no-audit --no-fund
 
+      - name: Instalar dependencias de Perfumería JB
+        if: steps.source.outputs.found == 'true'
+        run: npm install --no-audit --no-fund
+
       - name: Ejecutar pruebas de contrato y migración
         if: steps.source.outputs.found == 'true'
         run: node --test tests/*.test.mjs
