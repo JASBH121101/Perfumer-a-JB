@@ -1,0 +1,395 @@
+import {
+  getNexoraPerfumeryTemplate,
+  validateNexoraPerfumeryProduct,
+} from "./nexora/index.mjs";
+
+const PRODUCT_STATUSES = new Set(["draft", "published"]);
+const FIELD_TYPES = new Set(["text", "textarea", "number", "select", "multiselect", "boolean", "date"]);
+const CURRENCY_CODE = /^[A-Z]{3}$/u;
+const isObject = value => value !== null && typeof value === "object" && !Array.isArray(value);
+const asText = (value, field) => {
+  if (typeof value !== "string" || !value.trim()) throw new TypeError(field + " must be a non-empty string");
+  return value.trim();
+};
+const active = item => item?.isActive !== false && item?.is_active !== false && item?.active !== false;
+const valueOf = (object, ...keys) => {
+  for (const key of keys) if (object?.[key] !== undefined) return object[key];
+  return undefined;
+};
+
+export function nexoraSlugify(value) {
+  return String(value ?? "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/gu, "")
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/gu, "-")
+    .replace(/^-+|-+$/gu, "") || "producto";
+}
+
+function templateDefinitions(categoryId) {
+  const category = getNexoraPerfumeryTemplate().categories.find(item => item.id === categoryId);
+  if (!category) throw new TypeError("categoryId is not part of the NEXORA perfumery template");
+  return category.groups.flatMap(group => group.fields.map(field => ({
+    ...field,
+    categoryId,
+    required: Boolean(field.required),
+  })));
+}
+
+function normalizeCustomDefinition(definition) {
+  const key = valueOf(definition, "key", "fieldKey", "field_key");
+  const type = valueOf(definition, "type", "fieldType", "field_type") || "text";
+  if (typeof key !== "string" || !key.trim()) throw new TypeError("Custom field definition requires a key");
+  if (!FIELD_TYPES.has(type)) throw new TypeError("Unsupported custom field type: " + type);
+  const options = Array.isArray(definition.options) ? definition.options : [];
+  return {
+    key,
+    type,
+    required: Boolean(valueOf(definition, "required", "isRequired", "is_required")),
+    options,
+    showPublic: valueOf(definition, "showPublic", "isPublic", "is_public") !== false,
+    searchable: Boolean(valueOf(definition, "searchable", "isSearchable", "is_searchable")),
+    unit: valueOf(definition, "unit", "unitCode", "unit_code") || null,
+    categoryId: valueOf(definition, "categoryId", "category_id") ?? null,
+  };
+}
+
+function allDefinitions(categoryId, customDefinitions = []) {
+  const result = templateDefinitions(categoryId);
+  const keys = new Set(result.map(field => field.key));
+  for (const raw of customDefinitions) {
+    const field = normalizeCustomDefinition(raw);
+    if (field.categoryId !== null && String(field.categoryId) !== String(categoryId)) continue;
+    if (keys.has(field.key)) throw new TypeError("Duplicate field definition key: " + field.key);
+    keys.add(field.key);
+    result.push(field);
+  }
+  return result;
+}
+
+function enabledCurrencyCodes(currencies) {
+  return currencies
+    .filter(item => typeof item === "string" || (item && item.enabled !== false && item.isEnabled !== false && item.is_enabled !== false))
+    .map(item => typeof item === "string" ? item : item.code)
+    .filter(code => typeof code === "string" && CURRENCY_CODE.test(code));
+}
+
+function normalizePrices(input, currencies, primaryCurrency) {
+  const raw = isObject(input.prices) ? input.prices : {};
+  if (Object.keys(raw).length === 0 && isObject(input.price)) {
+    raw[input.price.currency] = input.price.amount;
+  }
+  const allowed = new Set(currencies);
+  const prices = {};
+  for (const [currency, rawAmount] of Object.entries(raw)) {
+    if (!allowed.has(currency)) throw new TypeError("Price currency is not enabled: " + currency);
+    if (rawAmount === null || rawAmount === "") continue;
+    const amount = Number(rawAmount);
+    if (!Number.isFinite(amount) || amount < 0 || amount > 999999999999.99) {
+      throw new TypeError("Price for " + currency + " must be a non-negative finite amount");
+    }
+    prices[currency] = amount;
+  }
+  if (Object.keys(prices).length === 0) throw new TypeError("At least one price in an enabled currency is required");
+  const selectedCurrency = prices[primaryCurrency] !== undefined ? primaryCurrency : Object.keys(prices)[0];
+  return {
+    prices,
+    price: { amount: prices[selectedCurrency], currency: selectedCurrency },
+  };
+}
+
+function validateAttributeValue(field, value) {
+  if (value === undefined || value === null || value === "") {
+    if (field.required) throw new TypeError("product.attributes." + field.key + " is required");
+    return;
+  }
+  switch (field.type) {
+    case "text":
+      if (typeof value !== "string" || value.length > 255) throw new TypeError(field.key + " must be text with at most 255 characters");
+      break;
+    case "textarea":
+      if (typeof value !== "string" || value.length > 5000) throw new TypeError(field.key + " must be text with at most 5000 characters");
+      break;
+    case "number":
+      if (typeof value !== "number" || !Number.isFinite(value) || value < -999999999 || value > 999999999) {
+        throw new TypeError(field.key + " must be a finite number within the supported range");
+      }
+      break;
+    case "select":
+      if (typeof value !== "string" || (field.options?.length && !field.options.includes(value))) {
+        throw new TypeError(field.key + " is not an allowed option");
+      }
+      break;
+    case "multiselect":
+      if (!Array.isArray(value) || value.some(item => typeof item !== "string" || (field.options?.length && !field.options.includes(item)))) {
+        throw new TypeError(field.key + " must be an array of allowed options");
+      }
+      break;
+    case "boolean":
+      if (typeof value !== "boolean") throw new TypeError(field.key + " must be boolean");
+      break;
+    case "date":
+      if (typeof value !== "string" || Number.isNaN(Date.parse(value))) throw new TypeError(field.key + " must be a valid date");
+      break;
+    default:
+      throw new TypeError("Unsupported field type: " + field.type);
+  }
+}
+
+function uniqueSlug(name, products, ignoreId) {
+  const base = nexoraSlugify(name);
+  const occupied = new Set(products
+    .filter(product => String(product.id) !== String(ignoreId ?? ""))
+    .map(product => product.slug)
+    .filter(Boolean));
+  let slug = base;
+  let suffix = 2;
+  while (occupied.has(slug)) slug = base + "-" + suffix++;
+  return slug;
+}
+
+function makeId(idFactory, prefix, slug, date) {
+  if (typeof idFactory === "function") return String(idFactory());
+  if (globalThis.crypto && typeof globalThis.crypto.randomUUID === "function") return globalThis.crypto.randomUUID();
+  return prefix + "-" + date.getTime().toString(36) + "-" + slug;
+}
+
+/**
+ * Produces the admin form contract. Persistence, authentication and file storage
+ * remain responsibilities of the host application.
+ */
+export function getAdminProductFormDefinition({
+  categoryId = "perfumes",
+  catalogCategories = [],
+  currencies = [],
+  fieldDefinitions = [],
+  currentCatalogCategoryId = null,
+  photosEnabled = true,
+} = {}) {
+  const fields = allDefinitions(categoryId, fieldDefinitions);
+  const availableCurrencies = enabledCurrencyCodes(currencies);
+  const categories = catalogCategories
+    .filter(item => active(item) || String(item.id) === String(currentCatalogCategoryId))
+    .map(item => ({ id: String(item.id), name: String(item.name), active: active(item) }));
+  return Object.freeze({
+    categoryId,
+    productTypes: [...getNexoraPerfumeryTemplate().categories.find(item => item.id === categoryId).productTypes],
+    fields: fields.map(field => ({ ...field, options: [...(field.options || [])] })),
+    categories,
+    currencies: availableCurrencies,
+    requiresAtLeastOnePrice: true,
+    photosEnabled: Boolean(photosEnabled),
+    acceptedImageTypes: photosEnabled ? ["image/jpeg", "image/png", "image/webp"] : [],
+    maxImageBytes: photosEnabled ? 5 * 1024 * 1024 : 0,
+  });
+}
+
+/**
+ * Validates and normalizes the admin product form using NEXORA's template rules
+ * plus the Admin engine's draft/publish, category and multi-currency contract.
+ */
+export function prepareAdminProduct(input, {
+  products = [],
+  catalogCategories = [],
+  currencies = [],
+  fieldDefinitions = [],
+  primaryCurrency = null,
+  photosEnabled = true,
+  existingProduct = null,
+  clock = () => new Date(),
+  idFactory,
+} = {}) {
+  if (!isObject(input)) throw new TypeError("Product input must be an object");
+  const name = asText(input.name, "name");
+  if (name.length > 120) throw new TypeError("name must contain at most 120 characters");
+  const description = input.description == null ? "" : String(input.description);
+  if (description.length > 5000) throw new TypeError("description must contain at most 5000 characters");
+  const categoryId = asText(input.categoryId, "categoryId");
+  const category = getNexoraPerfumeryTemplate().categories.find(item => item.id === categoryId);
+  if (!category) throw new TypeError("Unsupported Perfumería JB catalog category: " + categoryId);
+
+  const catalogCategoryId = input.catalogCategoryId == null || input.catalogCategoryId === ""
+    ? null : String(input.catalogCategoryId);
+  if (catalogCategories.length > 0) {
+    const catalogCategory = catalogCategories.find(item =>
+      String(item.id) === catalogCategoryId && (active(item) || String(existingProduct?.catalogCategoryId) === catalogCategoryId));
+    if (!catalogCategory) throw new TypeError("catalogCategoryId must reference an active catalog category");
+  }
+
+  const status = input.status ?? "draft";
+  if (!PRODUCT_STATUSES.has(status)) throw new TypeError("status must be draft or published");
+  if (input.isFeatured !== undefined && typeof input.isFeatured !== "boolean") {
+    throw new TypeError("isFeatured must be boolean");
+  }
+
+  const attributes = isObject(input.attributes) ? { ...input.attributes } :
+    isObject(input.fields) ? { ...input.fields } : {};
+  const definitions = allDefinitions(categoryId, fieldDefinitions);
+  const allowedKeys = new Set(definitions.map(field => field.key));
+  for (const key of Object.keys(attributes)) {
+    if (!allowedKeys.has(key)) throw new TypeError("Unknown product field: " + key);
+  }
+  for (const field of definitions) validateAttributeValue(field, attributes[field.key]);
+
+  const engineProduct = validateNexoraPerfumeryProduct({
+    id: String(input.id ?? existingProduct?.id ?? "pending-product"),
+    name,
+    categoryId,
+    productType: input.productType,
+    status,
+    attributes,
+    price: input.price,
+    images: [],
+    tags: Array.isArray(input.tags) ? input.tags : [],
+  }, { products });
+
+  const currencyCodes = enabledCurrencyCodes(currencies);
+  if (currencyCodes.length === 0) throw new TypeError("Enable at least one currency before registering products");
+  const priceData = normalizePrices(input, currencyCodes, primaryCurrency);
+
+  const rawImages = Array.isArray(input.images) ? input.images : [];
+  if (!photosEnabled && rawImages.length > 0) throw new TypeError("Product images are disabled for this catalog");
+  const images = rawImages.map(image => {
+    const path = typeof image === "string" ? image : image?.path;
+    if (typeof path !== "string" || !path.trim()) throw new TypeError("Each product image requires a non-empty path");
+    return typeof image === "string" ? { path: path.trim() } : { ...image, path: path.trim() };
+  });
+
+  const nowValue = clock();
+  const now = nowValue instanceof Date ? nowValue : new Date(nowValue);
+  if (Number.isNaN(now.getTime())) throw new TypeError("clock must return a valid date");
+  const id = String(input.id ?? existingProduct?.id ?? makeId(idFactory, "product", nexoraSlugify(name), now));
+  const slug = uniqueSlug(name, products, id);
+  const timestamps = {
+    createdAt: existingProduct?.createdAt ?? input.createdAt ?? now.toISOString(),
+    updatedAt: now.toISOString(),
+  };
+
+  return {
+    ...engineProduct,
+    id,
+    slug,
+    catalogCategoryId,
+    description,
+    status,
+    isFeatured: Boolean(input.isFeatured),
+    sortOrder: Number.isInteger(input.sortOrder) && input.sortOrder >= 0
+      ? input.sortOrder : (existingProduct?.sortOrder ?? products.length),
+    attributes,
+    images,
+    tags: [...engineProduct.tags],
+    price: priceData.price,
+    prices: priceData.prices,
+    ...timestamps,
+  };
+}
+
+function assertRepository(repository, requiredMethods) {
+  if (!repository || typeof repository !== "object") throw new TypeError("A catalog repository adapter is required");
+  for (const method of requiredMethods) {
+    if (typeof repository[method] !== "function") throw new TypeError("Repository adapter must implement " + method + "()");
+  }
+}
+
+async function loadAdminContext(repository) {
+  assertRepository(repository, ["listProducts", "listCategories", "listEnabledCurrencies", "saveProduct"]);
+  const [products, catalogCategories, currencies, fieldDefinitions, settings] = await Promise.all([
+    repository.listProducts(),
+    repository.listCategories(),
+    repository.listEnabledCurrencies(),
+    typeof repository.listFieldDefinitions === "function" ? repository.listFieldDefinitions() : [],
+    typeof repository.getCatalogSettings === "function" ? repository.getCatalogSettings() : {},
+  ]);
+  return {
+    products: Array.isArray(products) ? products : [],
+    catalogCategories: Array.isArray(catalogCategories) ? catalogCategories : [],
+    currencies: Array.isArray(currencies) ? currencies : [],
+    fieldDefinitions: Array.isArray(fieldDefinitions) ? fieldDefinitions : [],
+    primaryCurrency: settings?.primaryCurrency ?? null,
+    photosEnabled: settings?.photosEnabled !== false,
+  };
+}
+
+export async function createAdminProduct({ repository, input, clock, idFactory } = {}) {
+  const context = await loadAdminContext(repository);
+  const product = prepareAdminProduct(input, { ...context, clock, idFactory });
+  return repository.saveProduct(product);
+}
+
+export async function updateAdminProduct({ repository, productId, input, clock } = {}) {
+  assertRepository(repository, ["getProduct", "saveProduct"]);
+  const existingProduct = await repository.getProduct(productId);
+  if (!existingProduct) throw new TypeError("Product not found: " + productId);
+  const context = await loadAdminContext(repository);
+  const mergedInput = {
+    ...existingProduct,
+    ...input,
+    attributes: { ...(existingProduct.attributes || {}), ...(input.attributes || input.fields || {}) },
+    prices: input.prices ?? existingProduct.prices,
+    images: input.images ?? existingProduct.images,
+  };
+  const product = prepareAdminProduct(mergedInput, { ...context, existingProduct, clock });
+  return repository.saveProduct(product);
+}
+
+export async function deleteAdminProduct({ repository, productId } = {}) {
+  assertRepository(repository, ["getProduct", "deleteProduct"]);
+  const existingProduct = await repository.getProduct(productId);
+  if (!existingProduct) return false;
+  await repository.deleteProduct(productId);
+  return true;
+}
+
+export function prepareAdminCategory(input, { categories = [], existingCategory = null, idFactory } = {}) {
+  if (!isObject(input)) throw new TypeError("Category input must be an object");
+  const name = asText(input.name, "name");
+  if (name.length > 80) throw new TypeError("Category name must contain at most 80 characters");
+  const duplicate = categories.some(category =>
+    String(category.id) !== String(existingCategory?.id ?? "") &&
+    String(category.name).trim().toLocaleLowerCase("es") === name.toLocaleLowerCase("es"));
+  if (duplicate) throw new TypeError("Category name already exists");
+  const slugBase = nexoraSlugify(name);
+  const occupied = new Set(categories
+    .filter(category => String(category.id) !== String(existingCategory?.id ?? ""))
+    .map(category => category.slug));
+  let slug = slugBase;
+  let suffix = 2;
+  while (occupied.has(slug)) slug = slugBase + "-" + suffix++;
+  const id = String(existingCategory?.id ?? input.id ?? makeId(idFactory, "category", slug, new Date()));
+  return {
+    id,
+    name,
+    slug,
+    isActive: input.isActive === undefined ? (existingCategory?.isActive ?? true) : Boolean(input.isActive),
+    sortOrder: Number.isInteger(input.sortOrder) && input.sortOrder >= 0
+      ? input.sortOrder : (existingCategory?.sortOrder ?? categories.length),
+  };
+}
+
+export async function createAdminCategory({ repository, input, idFactory } = {}) {
+  assertRepository(repository, ["listCategories", "saveCategory"]);
+  const categories = await repository.listCategories();
+  return repository.saveCategory(prepareAdminCategory(input, { categories, idFactory }));
+}
+
+export async function updateAdminCategoryStatus({ repository, categoryId, isActive } = {}) {
+  assertRepository(repository, ["getCategory", "saveCategory"]);
+  if (typeof isActive !== "boolean") throw new TypeError("isActive must be boolean");
+  const category = await repository.getCategory(categoryId);
+  if (!category) throw new TypeError("Category not found: " + categoryId);
+  return repository.saveCategory({ ...category, isActive });
+}
+
+export function getAdminEngineInfo() {
+  return Object.freeze({
+    engineId: "NEXORA-ADMIN-PERFUMERIA",
+    engineVersion: "1.0.0-adapted",
+    runtime: "JavaScript ESM",
+    persistence: "host repository adapter",
+    authorization: "host application responsibility",
+    operations: ["product-create", "product-update", "product-delete", "category-create", "category-status"],
+    sourceBranch: "NEXORA-Core",
+    sourceCommit: "d5f4cf9f66255fd268c84478552d22655fc64ebd",
+  });
+}

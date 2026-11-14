@@ -76,3 +76,14 @@ node --test tests/*.test.mjs
 ```
 
 El workflow ejecuta pruebas antes del análisis estático; los reportes se guardan como artefactos.
+
+## Adaptación nueva: Admin y Site
+
+Se incorporan dos módulos JavaScript ESM basados en las responsabilidades documentadas por las ramas NEXORA-Admin y NEXORA-Site-Engine, que comparten la aplicación Laravel dentro del repositorio de motores:
+
+- `src/engines/admin-engine.mjs`: prepara y valida formularios; crea/actualiza/elimina productos; crea categorías y cambia su estado; conserva borrador/publicado, campos tipados y precios de monedas habilitadas. Utiliza un contrato de repositorio inyectado.
+- `src/engines/site-engine.mjs`: proyecta únicamente productos activos/publicados, categorías activas, atributos autorizados, búsqueda, filtros, orden, paginación, detalles y contactos WhatsApp.
+- `src/engines/index.mjs`: punto de entrada común para Catalog, Admin, Site y Advisor.
+- `tests/admin-engine.test.mjs` y `tests/site-engine.test.mjs`: pruebas de reglas administrativas y proyección pública.
+
+Estos módulos son lógica de dominio ESM, no una aplicación terminada. La capa anfitriona todavía debe implementar persistencia real, autenticación, autorización, carga/almacenamiento de imágenes e interfaz. Los motores fuente y `main` permanecen sin modificar.

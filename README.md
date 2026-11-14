@@ -27,3 +27,12 @@ node --test tests/*.test.mjs
 ```
 
 El workflow de JB Expert QA también audita el código fuente y conserva su reporte como artefacto de ejecución.
+
+## Adaptaciones Admin y Site
+
+- NEXORA Admin Engine: `src/engines/admin-engine.mjs`, con operaciones de catálogo, categorías, validación de atributos y precios multi-moneda mediante un repositorio anfitrión.
+- NEXORA Site Engine: `src/engines/site-engine.mjs`, con catálogo público, búsqueda, filtros, paginación, fichas, precios y contactos.
+- Punto de entrada: `src/engines/index.mjs`.
+- Pruebas: `tests/admin-engine.test.mjs` y `tests/site-engine.test.mjs`.
+
+Las adaptaciones no implementan por sí solas almacenamiento, autenticación, autorización ni la interfaz final; esos componentes corresponden a la aplicación anfitriona.
