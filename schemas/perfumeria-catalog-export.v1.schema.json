@@ -1,0 +1,101 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/JASBH121101/Perfumer-a-JB/schemas/perfumeria-catalog-export.v1.schema.json",
+  "title": "Perfumería JB catalog export v1",
+  "description": "Portable JSON contract for future NEXORA import. Prices preserve their original currency and media is referenced by relative path.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "schemaVersion", "metadata", "catalog"],
+  "properties": {
+    "format": { "const": "com.jb.perfumeria.catalog-export" },
+    "schemaVersion": { "const": 1 },
+    "metadata": {
+      "type": "object",
+      "required": ["application", "exportedAt", "productCount"],
+      "properties": {
+        "application": { "const": "Perfumería JB" },
+        "exportedAt": { "type": "string", "format": "date-time" },
+        "productCount": { "type": "integer", "minimum": 0 }
+      },
+      "additionalProperties": true
+    },
+    "catalog": {
+      "type": "object",
+      "required": ["products", "categories", "brands", "settings"],
+      "properties": {
+        "products": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "name", "productType", "attributes", "images", "tags"],
+            "properties": {
+              "id": { "type": "string", "minLength": 1 },
+              "sku": { "type": "string" },
+              "name": { "type": "string", "minLength": 1 },
+              "brandId": { "type": "string" },
+              "categoryId": { "type": "string" },
+              "productType": {
+                "enum": ["perfume", "body_mist", "body_spray", "traditional_attar", "concentrated_perfume_oil", "attar_labelled_perfume_oil", "body_oil", "lotion_cream", "decant", "manufacturer_sample", "travel_spray", "attar_oil", "body_lotion"]
+              },
+              "description": { "type": "string" },
+              "price": {
+                "type": "object",
+                "required": ["amount", "currency"],
+                "properties": {
+                  "amount": { "type": "number", "minimum": 0 },
+                  "currency": { "type": "string", "pattern": "^[A-Z]{3}$" }
+                },
+                "additionalProperties": false
+              },
+              "attributes": { "type": "object", "additionalProperties": true },
+              "images": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": ["path"],
+                  "properties": {
+                    "path": { "type": "string", "minLength": 1 },
+                    "alt": { "type": "string" },
+                    "sortOrder": { "type": "integer", "minimum": 0 }
+                  },
+                  "additionalProperties": true
+                }
+              },
+              "tags": { "type": "array", "items": { "type": "string" } },
+              "status": { "type": "string" },
+              "createdAt": { "type": "string" },
+              "updatedAt": { "type": "string" }
+            },
+            "additionalProperties": true
+          }
+        },
+        "categories": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "name"],
+            "properties": {
+              "id": { "type": "string", "minLength": 1 },
+              "name": { "type": "string", "minLength": 1 }
+            },
+            "additionalProperties": true
+          }
+        },
+        "brands": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "name"],
+            "properties": {
+              "id": { "type": "string", "minLength": 1 },
+              "name": { "type": "string", "minLength": 1 }
+            },
+            "additionalProperties": true
+          }
+        },
+        "settings": { "type": "object", "additionalProperties": true }
+      },
+      "additionalProperties": false
+    }
+  }
+}
