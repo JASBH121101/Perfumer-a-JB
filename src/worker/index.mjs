@@ -194,7 +194,7 @@ async function handleAdmin(request, url, application, database, now, env) {
     await env.PHOTOS.put(key, await file.arrayBuffer(), { httpMetadata: { contentType: file.type, cacheControl: "public, max-age=31536000, immutable" }, customMetadata: { originalName: String(file.name || "photo").slice(0,120) } });
     return json({ success:true, image:{ key, path:"/media/"+key, alt:String(file.name || "Fotografía de producto").slice(0,120), contentType:file.type, size:file.size } },201);
   }
-  const photoDeleteMatch = pathname.match(/^\\/api\\/admin\\/photos\\/(.+)$/u);
+  const photoDeleteMatch = pathname.match(/^\/api\/admin\/photos\/(.+)$/u);
   if (photoDeleteMatch && request.method === "DELETE") {
     assertOrigin(request, url);
     if (!env?.PHOTOS || typeof env.PHOTOS.delete !== "function") throw new HttpError(503, "photo_storage_unavailable", "El almacenamiento de fotos no está configurado.");
