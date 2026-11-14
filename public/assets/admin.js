@@ -22,7 +22,7 @@ let editingId = null;
 let busy = false;
 const escapeHtml = value => String(value ?? "").replace(/[&<>"']/gu, char => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" })[char]);
 async function api(path, options = {}) {
-  const route = String(path).replace(/^\\/api\\//u, "");
+  const route = String(path).replace("/api/", "");
   const endpoint = new URL(route, API_ROOT);
   const response = await fetch(endpoint, { ...options, headers: { Accept:"application/json", ...(options.body ? {"Content-Type":"application/json"} : {}), ...(options.headers || {}) } });
   const result = await response.json().catch(() => ({}));
