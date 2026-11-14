@@ -50,7 +50,7 @@ function groupProductRows(rows, primaryCurrency = "USD") {
       };
       grouped.set(row.id, product);
     }
-    if (row.currency_code && row.amount !== null && row.amount !== undefined) {
+    if (row.currency_code && row.amount_minor !== null && row.amount_minor !== undefined) {
       const minorUnit = Number.isInteger(row.minor_unit) ? row.minor_unit : 2;
       product.prices[row.currency_code] = Number(row.amount_minor) / (10 ** minorUnit);
     }
