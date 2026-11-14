@@ -108,11 +108,3 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
   });
 }
 
-export function getCatalogApplicationInfo() {
-  return Object.freeze({
-    applicationId: "PERFUMERIA-JB",
-    architecture: "Catalog/Admin/Site engines over a shared repository",
-    persistence: "Cloudflare D1 adapter is supplied separately",
-    presentation: "Not included in this layer",
-  });
-}

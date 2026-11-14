@@ -21,6 +21,7 @@ CREATE TABLE IF NOT EXISTS auth_sessions (
   last_seen_at TEXT NOT NULL
 ) STRICT;
 CREATE INDEX IF NOT EXISTS idx_auth_sessions_expiry ON auth_sessions(expires_at);
+CREATE INDEX IF NOT EXISTS idx_auth_sessions_user_id ON auth_sessions(user_id);
 
 CREATE TABLE IF NOT EXISTS auth_login_attempts (
   email TEXT PRIMARY KEY NOT NULL COLLATE NOCASE,
@@ -88,6 +89,8 @@ CREATE TABLE IF NOT EXISTS products (
 ) STRICT;
 CREATE INDEX IF NOT EXISTS idx_products_public_listing
   ON products(status, catalog_category_id, is_featured DESC, sort_order, name);
+CREATE INDEX IF NOT EXISTS idx_products_catalog_category_id
+  ON products(catalog_category_id);
 CREATE INDEX IF NOT EXISTS idx_products_template_category ON products(template_category_id);
 
 CREATE TABLE IF NOT EXISTS product_prices (

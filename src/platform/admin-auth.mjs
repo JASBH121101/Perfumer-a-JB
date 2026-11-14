@@ -84,7 +84,3 @@ export async function revokeAdminSession(database, request) {
   return Number(result?.meta?.changes ?? 0) > 0;
 }
 
-export const AUTH_CONSTANTS = Object.freeze({
-  sessionTtlSeconds: SESSION_TTL_SECONDS,
-  cookieName: SESSION_COOKIE,
-});
