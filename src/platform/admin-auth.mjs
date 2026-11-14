@@ -1,6 +1,9 @@
 const encoder = new TextEncoder();
 const SESSION_COOKIE = "jb_session";
 const SESSION_TTL_SECONDS = 12 * 60 * 60;
+const PASSWORD_ITERATIONS = 310000;
+const PASSWORD_MIN_LENGTH = 12;
+const PASSWORD_MAX_LENGTH = 128;
 
 function toBase64Url(bytes) {
   let binary = "";
@@ -17,6 +20,34 @@ export function constantTimeEqual(left, right) {
     difference |= (a[index] ?? 0) ^ (b[index] ?? 0);
   }
   return difference === 0;
+}
+
+function fromBase64Url(value) {
+  const normalized = String(value).replace(/-/gu, "+").replace(/_/gu, "/");
+  const binary = atob(normalized + "=".repeat((4 - normalized.length % 4) % 4));
+  return Uint8Array.from(binary, character => character.charCodeAt(0));
+}
+
+export async function hashPassword(password) {
+  if (typeof password !== "string" || password.length < PASSWORD_MIN_LENGTH || password.length > PASSWORD_MAX_LENGTH) throw new TypeError("Password must contain 12 to 128 characters");
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const key = await crypto.subtle.importKey("raw",encoder.encode(password),"PBKDF2",false,["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits({name:"PBKDF2",salt,iterations:PASSWORD_ITERATIONS,hash:"SHA-256"},key,256);
+  return "pbkdf2-sha256$"+PASSWORD_ITERATIONS+"$"+toBase64Url(salt)+"$"+toBase64Url(new Uint8Array(bits));
+}
+
+export async function verifyPassword(password, encodedHash) {
+  if (typeof password !== "string" || typeof encodedHash !== "string") return false;
+  const [algorithm,iterationText,saltText,expected] = encodedHash.split("$");
+  const iterations = Number(iterationText);
+  if (algorithm!=="pbkdf2-sha256" || !Number.isInteger(iterations) || iterations<100000 || iterations>600000 || !saltText || !expected) return false;
+  try {
+    const salt=fromBase64Url(saltText);
+    if(salt.length<16 || salt.length>32) return false;
+    const key=await crypto.subtle.importKey("raw",encoder.encode(password),"PBKDF2",false,["deriveBits"]);
+    const bits=await crypto.subtle.deriveBits({name:"PBKDF2",salt,iterations,hash:"SHA-256"},key,256);
+    return constantTimeEqual(toBase64Url(new Uint8Array(bits)),expected);
+  } catch { return false; }
 }
 
 export async function sha256Base64Url(value) {
