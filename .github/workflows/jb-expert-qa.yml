@@ -33,6 +33,10 @@ on:
       - "package-lock.json"
       - "pnpm-lock.yaml"
       - "yarn.lock"
+      - "src/**"
+      - "tests/**"
+      - "schemas/**"
+      - "jb-expert-qa.config.json"
   pull_request:
     branches:
       - main
@@ -63,6 +67,10 @@ on:
       - "package-lock.json"
       - "pnpm-lock.yaml"
       - "yarn.lock"
+      - "src/**"
+      - "tests/**"
+      - "schemas/**"
+      - "jb-expert-qa.config.json"
   workflow_dispatch:
     inputs:
       target_url:
@@ -135,12 +143,17 @@ jobs:
         if: steps.source.outputs.found == 'true'
         run: npm --prefix "$RUNNER_TEMP/jb-expert-qa" install --ignore-scripts --no-audit --no-fund
 
+      - name: Ejecutar pruebas de contrato y migración
+        if: steps.source.outputs.found == 'true'
+        run: node --test tests/*.test.mjs
+
       - name: Ejecutar JB Expert QA — auditoría del proyecto
         if: steps.source.outputs.found == 'true'
         run: |
           set -euo pipefail
           mkdir -p .jb-expert-qa/reports
           node "$RUNNER_TEMP/jb-expert-qa/src/project-cli.js" . \
+            --config=./jb-expert-qa.config.json \
             --format=json \
             --output=.jb-expert-qa/reports/project-audit.json
 
