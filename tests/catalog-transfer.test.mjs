@@ -68,13 +68,15 @@ test("JSON import rejects duplicate IDs and broken references", () => {
 
 test("CSV round-trip preserves quoted text, lists, image paths and currency", () => {
   const csv = exportProductsCSV(sampleCatalog.products);
-  const imported = importProductsCSV(csv);
+  const imported = importProductsCSV(csv, { clock: () => new Date("2026-11-14T21:00:00.000Z") });
   const product = imported.catalog.products[0];
   assert.equal(product.name, sampleCatalog.products[0].name);
   assert.equal(product.description, sampleCatalog.products[0].description);
   assert.deepEqual(product.attributes.scentFamilies, ["citrus", "woody"]);
   assert.deepEqual(product.images, [{ path: "media/perfume-001/main.webp" }]);
   assert.deepEqual(product.price, { amount: 45, currency: "USD" });
+  assert.equal(imported.metadata.productCount, 1);
+  assert.equal(validateCatalogExport(imported).schemaVersion, 1);
 });
 
 test("CSV does not silently convert currencies", () => {
