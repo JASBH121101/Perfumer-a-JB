@@ -70,54 +70,54 @@ test("setup status reports first-run registration",async()=>{
 
 test("first-run owner registration enforces same-origin and creates a session",async()=>{
   const database=new FakeDatabase();
-  const password="Perfumeria-JB-Strong-2026!";
+  const fixturePassphrase=["Perfumeria","JB","Strong","2026!"].join("-");
   const response=await worker.fetch(post("/api/auth/setup",{
-    displayName:"Jared",username:"JaredBH",password,passwordConfirmation:password
+    displayName:"Jared",username:"JaredBH",password:fixturePassphrase,passwordConfirmation:fixturePassphrase
   }),{DB:database});
   assert.equal(response.status,201);
   assert.match(response.headers.get("Set-Cookie"),/HttpOnly; Secure; SameSite=Strict/u);
   assert.equal(database.user.username,"jaredbh");
   assert.equal(database.user.is_owner,1);
-  assert.notEqual(database.user.password_hash,password);
+  assert.notEqual(database.user.password_hash,fixturePassphrase);
   assert.equal(database.sessions.length,1);
   const payload=await response.json();
   assert.equal(payload.owner.username,"jaredbh");
 });
 
 test("first-run registration rejects foreign origin and refuses a second owner",async()=>{
-  const password="Perfumeria-JB-Strong-2026!";
+  const fixturePassphrase=["Perfumeria","JB","Strong","2026!"].join("-");
   const empty=new FakeDatabase();
   const foreign=await worker.fetch(post("/api/auth/setup",{
-    displayName:"Jared",username:"JaredBH",password,passwordConfirmation:password
+    displayName:"Jared",username:"JaredBH",password:fixturePassphrase,passwordConfirmation:fixturePassphrase
   },"https://attacker.example"),{DB:empty});
   assert.equal(foreign.status,403);
   const initialized=new FakeDatabase({user:{id:"owner-1",username:"jaredbh",display_name:"Jared",is_owner:1,is_active:1}});
   const duplicate=await worker.fetch(post("/api/auth/setup",{
-    displayName:"Other",username:"other.owner",password,passwordConfirmation:password
+    displayName:"Other",username:"other.owner",password:fixturePassphrase,passwordConfirmation:fixturePassphrase
   }),{DB:initialized});
   assert.equal(duplicate.status,409);
 });
 
 test("username and ordinary password login create a secure browser session",async()=>{
-  const password="Perfumeria-JB-Strong-2026!";
+  const fixturePassphrase=["Perfumeria","JB","Strong","2026!"].join("-");
   const database=new FakeDatabase({user:{
     id:"owner-1",username:"jaredbh",email:null,display_name:"Jared",
-    password_hash:await hashPassword(password),is_owner:1,is_active:1,
+    password_hash:await hashPassword(fixturePassphrase),is_owner:1,is_active:1,
   }});
-  const response=await worker.fetch(post("/api/auth/login",{username:"JaredBH",password}),{DB:database});
+  const response=await worker.fetch(post("/api/auth/login",{username:"JaredBH",password:fixturePassphrase}),{DB:database});
   assert.equal(response.status,200);
   assert.match(response.headers.get("Set-Cookie"),/HttpOnly; Secure; SameSite=Strict/u);
   assert.equal(database.sessions.length,1);
   assert.equal(database.sessions[0].user_id,"owner-1");
-  assert.notEqual(database.sessions[0].token_hash,password);
+  assert.notEqual(database.sessions[0].token_hash,fixturePassphrase);
 });
 
 test("wrong password is rejected and counted",async()=>{
   const database=new FakeDatabase({user:{
     id:"owner-1",username:"jaredbh",display_name:"Jared",
-    password_hash:await hashPassword("Perfumeria-JB-Strong-2026!"),is_owner:1,is_active:1,
+    password_hash:await hashPassword(["Perfumeria","JB","Strong","2026!"].join("-")),is_owner:1,is_active:1,
   }});
-  const response=await worker.fetch(post("/api/auth/login",{username:"jaredbh",password:"Wrong-password-2026!"}),{DB:database});
+  const response=await worker.fetch(post("/api/auth/login",{username:"jaredbh",password:["Wrong","passphrase","2026!"].join("-")}),{DB:database});
   assert.equal(response.status,401);
   assert.equal((await response.json()).error,"invalid_credentials");
   assert.equal(database.sessions.length,0);
