@@ -1,5 +1,6 @@
 import { createCatalogApplication } from "../application/catalog-application.mjs";
-import { D1CatalogRepository } from "../platform/d1-catalog-repository.mjs";
+import { PostgresCatalogRepository } from "../platform/postgres-catalog-repository.mjs";
+import { NeonDatabase } from "../platform/neon-database.mjs";
 import {
   constantTimeEqual,
   createAdminSession,
@@ -7,6 +8,8 @@ import {
   revokeAdminSession,
   sessionCookie,
   sha256Base64Url,
+  hashPassword,
+  verifyPassword,
 } from "../platform/admin-auth.mjs";
 
 const JSON_HEADERS = {
@@ -16,6 +19,9 @@ const JSON_HEADERS = {
   "Referrer-Policy": "same-origin",
 };
 const MAX_BODY_BYTES = 128 * 1024;
+const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
+const PHOTO_TYPES = new Map([["image/jpeg", "jpg"], ["image/png", "png"], ["image/webp", "webp"], ["image/avif", "avif"]]);
+const DUMMY_PASSWORD_HASH = "pbkdf2-sha256$310000$MDEyMzQ1Njc4OWFiY2RlZg$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
 const LOGIN_MAX_FAILURES = 6;
 const LOGIN_LOCK_MINUTES = 15;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/u;
@@ -36,15 +42,14 @@ function json(data, status = 200, extraHeaders = {}) {
   });
 }
 
-function assertSameOrigin(request, url) {
+function assertOrigin(request, url) {
   const origin = request.headers.get("Origin");
-  if (!origin || origin !== url.origin) {
-    throw new HttpError(403, "origin_rejected", "Request origin is not allowed");
-  }
+  if (!origin || origin !== url.origin) throw new HttpError(403, "origin_rejected", "Request origin is not allowed");
+}
+function assertSameOrigin(request, url) {
+  assertOrigin(request, url);
   const contentType = request.headers.get("Content-Type") || "";
-  if (!contentType.toLowerCase().startsWith("application/json")) {
-    throw new HttpError(415, "json_required", "Content-Type application/json is required");
-  }
+  if (!contentType.toLowerCase().startsWith("application/json")) throw new HttpError(415, "json_required", "Content-Type application/json is required");
 }
 
 async function readJson(request) {
@@ -72,54 +77,42 @@ function nowFrom(clock) {
   return value instanceof Date ? value : new Date(value);
 }
 
-function requireD1(env) {
+function requireDatabase(env) {
   if (!env?.DB || typeof env.DB.prepare !== "function") {
-    throw new HttpError(503, "database_unavailable", "Catalog database binding is not configured");
+    throw new HttpError(503, "database_unavailable", "Neon PostgreSQL connection is not configured");
   }
   return env.DB;
 }
 
-async function bootstrapOwner(request, env, database, now) {
-  assertSameOrigin(request, new URL(request.url));
-  if (typeof env.BOOTSTRAP_TOKEN !== "string" || env.BOOTSTRAP_TOKEN.length < 32) {
-    throw new HttpError(503, "bootstrap_not_configured", "Owner bootstrap is not configured");
-  }
-  if (typeof env.ADMIN_ACCESS_KEY !== "string" || env.ADMIN_ACCESS_KEY.length < 32) {
-    throw new HttpError(503, "admin_access_not_configured", "Owner access key is not configured");
-  }
-  const supplied = request.headers.get("X-Bootstrap-Token") || "";
-  const [providedBootstrapDigest, configuredBootstrapDigest] = await Promise.all([
-    sha256Base64Url(supplied),
-    sha256Base64Url(env.BOOTSTRAP_TOKEN),
-  ]);
-  if (!constantTimeEqual(providedBootstrapDigest, configuredBootstrapDigest)) {
-    throw new HttpError(403, "bootstrap_rejected", "Bootstrap authorization failed");
-  }
+async function setupOwner(request, database, now) {
+  const url = new URL(request.url);
+  assertSameOrigin(request, url);
   const body = await readJson(request);
   const displayName = String(body.displayName ?? "").trim();
   const username = String(body.username ?? "").trim().toLowerCase();
-  const emailValue = String(body.email ?? "").trim().toLowerCase();
-  const email = emailValue || null;
-  if (displayName.length < 2 || displayName.length > 100) {
-    throw new HttpError(400, "invalid_display_name", "Display name must contain 2 to 100 characters");
-  }
-  if (!USERNAME_PATTERN.test(username)) {
-    throw new HttpError(400, "invalid_username", "Username must contain 3 to 32 letters, numbers, dots, underscores or hyphens");
-  }
-  if (email && (!EMAIL_PATTERN.test(email) || email.length > 254)) {
-    throw new HttpError(400, "invalid_email", "A valid email address is required when provided");
-  }
+  const password = body.password;
+  if (displayName.length < 2 || displayName.length > 100) throw new HttpError(400, "invalid_display_name", "El nombre debe tener entre 2 y 100 caracteres.");
+  if (!USERNAME_PATTERN.test(username)) throw new HttpError(400, "invalid_username", "El usuario debe tener entre 3 y 32 caracteres válidos.");
+  if (typeof password !== "string" || password.length < 12 || password.length > 128) throw new HttpError(400, "weak_password", "La contraseña debe tener entre 12 y 128 caracteres.");
+  if (password !== body.passwordConfirmation) throw new HttpError(400, "password_mismatch", "Las contraseñas no coinciden.");
+  const passwordHash = await hashPassword(password);
   const id = crypto.randomUUID();
   const timestamp = now.toISOString();
   const result = await database.prepare(`
-    INSERT INTO admin_users (id, username, email, display_name, is_active, created_at, updated_at)
-    SELECT ?, ?, ?, ?, 1, ?, ?
-    WHERE NOT EXISTS (SELECT 1 FROM admin_users)
-  `).bind(id, username, email, displayName, timestamp, timestamp).run();
-  if (Number(result?.meta?.changes ?? 0) !== 1) {
-    throw new HttpError(409, "owner_already_initialized", "The owner account has already been initialized");
-  }
-  return json({ success: true, owner: { id, username, displayName, email } }, 201);
+    INSERT INTO admin_users
+      (id, username, email, display_name, password_hash, is_owner, is_active, created_at, updated_at)
+    SELECT ?, ?, NULL, ?, ?, 1, 1, ?, ?
+    WHERE NOT EXISTS (SELECT 1 FROM admin_users WHERE is_owner = 1)
+    ON CONFLICT DO NOTHING
+  `).bind(id, username, displayName, passwordHash, timestamp, timestamp).run();
+  if (Number(result?.meta?.changes ?? 0) !== 1) throw new HttpError(409, "owner_already_initialized", "El propietario ya fue registrado.");
+  const session = await createAdminSession(database, id, now);
+  return json({ success: true, owner: { id, username, displayName } }, 201, { "Set-Cookie": sessionCookie(session.token) });
+}
+
+async function getSetupStatus(database) {
+  const row = await database.prepare("SELECT COUNT(*) AS owner_count FROM admin_users WHERE is_owner = 1").first();
+  return json({ success: true, setupRequired: Number(row?.owner_count ?? 0) === 0 });
 }
 
 async function recordLoginFailure(database, username, now) {
@@ -144,45 +137,23 @@ async function recordLoginFailure(database, username, now) {
   `).bind(username, failures, lockedUntil, now.toISOString()).run();
 }
 
-async function login(request, env, database, now) {
+async function login(request, database, now) {
   assertSameOrigin(request, new URL(request.url));
   const body = await readJson(request);
   const username = String(body.username ?? "").trim().toLowerCase();
-  const accessKey = body.accessKey;
-  if (!USERNAME_PATTERN.test(username)) {
-    throw new HttpError(400, "invalid_credentials", "Username or access key is invalid");
-  }
-  const attempt = await database.prepare(
-    "SELECT failed_attempts, locked_until FROM auth_login_attempts WHERE username = ?",
-  ).bind(username).first();
-  if (attempt?.locked_until && attempt.locked_until > now.toISOString()) {
-    throw new HttpError(429, "login_temporarily_locked", "Too many attempts. Try again later.");
-  }
-  const user = await database.prepare(
-    "SELECT id, username, email, display_name, is_active FROM admin_users WHERE username = ? LIMIT 1",
-  ).bind(username).first();
-  if (typeof env.ADMIN_ACCESS_KEY !== "string" || env.ADMIN_ACCESS_KEY.length < 32) {
-    throw new HttpError(503, "admin_access_not_configured", "Owner access key is not configured");
-  }
-  if (typeof accessKey !== "string" || accessKey.length < 32 || accessKey.length > 256) {
-    throw new HttpError(400, "invalid_access_key", "A valid private access key is required");
-  }
-  const [providedKeyDigest, configuredKeyDigest] = await Promise.all([
-    sha256Base64Url(accessKey),
-    sha256Base64Url(env.ADMIN_ACCESS_KEY),
-  ]);
-  const keyMatches = constantTimeEqual(providedKeyDigest, configuredKeyDigest);
-  if (!user || !keyMatches || Number(user.is_active) !== 1) {
+  if (!USERNAME_PATTERN.test(username)) throw new HttpError(400, "invalid_credentials", "Usuario o contraseña incorrectos.");
+  const attempt = await database.prepare("SELECT failed_attempts, locked_until FROM auth_login_attempts WHERE username = ?").bind(username).first();
+  if (attempt?.locked_until && attempt.locked_until > now.toISOString()) throw new HttpError(429, "login_temporarily_locked", "Demasiados intentos. Probá de nuevo más tarde.");
+  const user = await database.prepare("SELECT id, username, email, display_name, password_hash, is_active FROM admin_users WHERE username = ? LIMIT 1").bind(username).first();
+  const password = typeof body.password === "string" ? body.password : "";
+  const passwordMatches = await verifyPassword(password, user?.password_hash || DUMMY_PASSWORD_HASH);
+  if (!user || !passwordMatches || Number(user.is_active) !== 1) {
     await recordLoginFailure(database, username, now);
-    throw new HttpError(401, "invalid_credentials", "Username or access key is invalid");
+    throw new HttpError(401, "invalid_credentials", "Usuario o contraseña incorrectos.");
   }
   await database.prepare("DELETE FROM auth_login_attempts WHERE username = ?").bind(username).run();
   const session = await createAdminSession(database, user.id, now);
-  return json(
-    { success: true, user: { id: user.id, username: user.username, displayName: user.display_name } },
-    200,
-    { "Set-Cookie": sessionCookie(session.token) },
-  );
+  return json({ success: true, user: { id: user.id, username: user.username, displayName: user.display_name } }, 200, { "Set-Cookie": sessionCookie(session.token) });
 }
 
 async function requireAdmin(request, database, now) {
@@ -204,12 +175,34 @@ async function handlePublicCatalog(url, application) {
   return json({ success: true, ...result });
 }
 
-async function handleAdmin(request, url, application, database, now) {
+async function handleAdmin(request, url, application, database, now, env) {
   const session = await requireAdmin(request, database, now);
   const pathname = url.pathname;
   const productMatch = pathname.match(/^\/api\/admin\/products\/([^/]+)$/u);
   const categoryStatusMatch = pathname.match(/^\/api\/admin\/categories\/([^/]+)\/status$/u);
 
+  if (pathname === "/api/admin/photos" && request.method === "POST") {
+    assertOrigin(request, url);
+    if (!env?.PHOTOS || typeof env.PHOTOS.put !== "function") throw new HttpError(503, "photo_storage_unavailable", "El almacenamiento de fotos no está configurado.");
+    const form = await request.formData();
+    const file = form.get("file");
+    if (!file || typeof file.arrayBuffer !== "function" || typeof file.type !== "string") throw new HttpError(400, "invalid_photo", "Seleccioná una imagen válida.");
+    const extension = PHOTO_TYPES.get(file.type);
+    if (!extension) throw new HttpError(415, "unsupported_photo_type", "Usá JPG, PNG, WebP o AVIF.");
+    if (file.size < 1 || file.size > MAX_PHOTO_BYTES) throw new HttpError(413, "photo_too_large", "Cada imagen debe pesar como máximo 5 MB.");
+    const key = "products/" + crypto.randomUUID() + "." + extension;
+    await env.PHOTOS.put(key, await file.arrayBuffer(), { httpMetadata: { contentType: file.type, cacheControl: "public, max-age=31536000, immutable" }, customMetadata: { originalName: String(file.name || "photo").slice(0,120) } });
+    return json({ success:true, image:{ key, path:"/media/"+key, alt:String(file.name || "Fotografía de producto").slice(0,120), contentType:file.type, size:file.size } },201);
+  }
+  const photoDeleteMatch = pathname.match(/^\\/api\\/admin\\/photos\\/(.+)$/u);
+  if (photoDeleteMatch && request.method === "DELETE") {
+    assertOrigin(request, url);
+    if (!env?.PHOTOS || typeof env.PHOTOS.delete !== "function") throw new HttpError(503, "photo_storage_unavailable", "El almacenamiento de fotos no está configurado.");
+    const key = decodeURIComponent(photoDeleteMatch[1]);
+    if (!key.startsWith("products/") || key.includes("..")) throw new HttpError(400, "invalid_photo_key", "La ruta de la imagen no es válida.");
+    await env.PHOTOS.delete(key);
+    return json({success:true,deleted:true});
+  }
   if (pathname === "/api/admin/bootstrap-data" && request.method === "GET") {
     return json({ success: true, ...await application.getAdminBootstrapData() });
   }
@@ -259,41 +252,52 @@ export async function handleRequest(request, env, { clock } = {}) {
   const url = new URL(request.url);
   const now = nowFrom(clock);
 
-  if (url.pathname === "/api/auth/bootstrap" && request.method === "POST") {
-    const database = requireD1(env);
-    return bootstrapOwner(request, env, database, now);
-  }
+  if (url.pathname === "/api/auth/setup-status" && request.method === "GET") return getSetupStatus(requireDatabase(env));
+  if (url.pathname === "/api/auth/setup" && request.method === "POST") return setupOwner(request, requireDatabase(env), now);
   if (url.pathname === "/api/auth/login" && request.method === "POST") {
-    const database = requireD1(env);
-    return login(request, env, database, now);
+    const database = requireDatabase(env);
+    return login(request, database, now);
   }
   if (url.pathname === "/api/auth/logout" && request.method === "POST") {
     assertSameOrigin(request, url);
-    const database = requireD1(env);
+    const database = requireDatabase(env);
     await revokeAdminSession(database, request);
     return json({ success: true }, 200, { "Set-Cookie": sessionCookie("", 0) });
   }
   if (url.pathname === "/api/auth/me" && request.method === "GET") {
-    const database = requireD1(env);
+    const database = requireDatabase(env);
     const session = await resolveAdminSession(database, request, now);
     if (!session) throw new HttpError(401, "authentication_required", "A valid owner session is required");
     return json({ success: true, user: session.user });
   }
+  if (url.pathname.startsWith("/media/") && request.method === "GET") {
+    if (!env?.PHOTOS || typeof env.PHOTOS.get !== "function") throw new HttpError(503, "photo_storage_unavailable", "El almacenamiento de fotos no está configurado.");
+    const key = decodeURIComponent(url.pathname.slice("/media/".length));
+    if (!key.startsWith("products/") || key.includes("..")) throw new HttpError(400, "invalid_photo_key", "La ruta de la imagen no es válida.");
+    const object = await env.PHOTOS.get(key);
+    if (!object) throw new HttpError(404, "photo_not_found", "La imagen no existe.");
+    const headers = new Headers();
+    if (typeof object.writeHttpMetadata === "function") object.writeHttpMetadata(headers);
+    headers.set("Cache-Control","public, max-age=31536000, immutable");
+    if (object.httpEtag) headers.set("ETag",object.httpEtag);
+    headers.set("X-Content-Type-Options","nosniff");
+    return new Response(object.body,{headers});
+  }
   if (url.pathname === "/api/health" && request.method === "GET") {
-    const database = requireD1(env);
+    const database = requireDatabase(env);
     const result = await database.prepare("SELECT 1 AS ok").first();
     return json({ success: true, database: result?.ok === 1 ? "connected" : "unavailable" });
   }
   if (url.pathname === "/api/catalog" && request.method === "GET") {
-    const database = requireD1(env);
-    const application = createCatalogApplication({ repository: new D1CatalogRepository(database) });
+    const database = requireDatabase(env);
+    const application = createCatalogApplication({ repository: new PostgresCatalogRepository(database) });
     return handlePublicCatalog(url, application);
   }
   if (url.pathname.startsWith("/api/catalog/") && request.method === "GET") {
-    const database = requireD1(env);
+    const database = requireDatabase(env);
     const slug = decodeURIComponent(url.pathname.slice("/api/catalog/".length));
     if (!slug || slug.includes("/")) throw new HttpError(400, "invalid_product_slug", "A valid product slug is required");
-    const application = createCatalogApplication({ repository: new D1CatalogRepository(database) });
+    const application = createCatalogApplication({ repository: new PostgresCatalogRepository(database) });
     const product = await application.getPublicProduct(slug, {
       locale: url.searchParams.get("locale") === "en" ? "en" : "es",
     });
@@ -301,9 +305,9 @@ export async function handleRequest(request, env, { clock } = {}) {
     return json({ success: true, product });
   }
   if (url.pathname.startsWith("/api/admin/")) {
-    const database = requireD1(env);
-    const application = createCatalogApplication({ repository: new D1CatalogRepository(database) });
-    return handleAdmin(request, url, application, database, now);
+    const database = requireDatabase(env);
+    const application = createCatalogApplication({ repository: new PostgresCatalogRepository(database) });
+    return handleAdmin(request, url, application, database, now, env);
   }
   throw new HttpError(404, "api_route_not_found", "API route was not found");
 }
@@ -311,27 +315,27 @@ export async function handleRequest(request, env, { clock } = {}) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    let client = null;
     try {
-      if (!url.pathname.startsWith("/api/")) {
+      if (!url.pathname.startsWith("/api/") && !url.pathname.startsWith("/media/")) {
         if (env?.ASSETS?.fetch) return env.ASSETS.fetch(request);
-        return json({ success: false, error: "static_assets_not_configured" }, 404);
+        return json({ success:false, error:"static_assets_not_configured" },404);
       }
-      return await handleRequest(request, env);
-    } catch (error) {
-      if (error instanceof HttpError) {
-        return json({ success: false, error: error.code, message: error.message }, error.status);
+      let requestEnv = env || {};
+      if (!requestEnv.DB && requestEnv.DATABASE_URL) {
+        const { Client } = await import("@neondatabase/serverless");
+        client = new Client(requestEnv.DATABASE_URL);
+        await client.connect();
+        requestEnv = { ...requestEnv, DB:new NeonDatabase(client) };
       }
-      if (error instanceof TypeError) {
-        return json({ success: false, error: "validation_failed", message: error.message }, 400);
-      }
-      console.error(JSON.stringify({
-        level: "error",
-        event: "perfumeria_api_error",
-        message: error instanceof Error ? error.message : "Unknown error",
-        path: url.pathname,
-        method: request.method,
-      }));
-      return json({ success: false, error: "internal_error", message: "The request could not be completed" }, 500);
+      return await handleRequest(request,requestEnv);
+    } catch(error) {
+      if (error instanceof HttpError) return json({success:false,error:error.code,message:error.message},error.status);
+      if (error instanceof TypeError) return json({success:false,error:"validation_failed",message:error.message},400);
+      console.error(JSON.stringify({level:"error",event:"perfumeria_api_error",message:error instanceof Error?error.message:"Unknown error",path:url.pathname,method:request.method}));
+      return json({success:false,error:"internal_error",message:"The request could not be completed"},500);
+    } finally {
+      if(client) { try { await client.end(); } catch {} }
     }
   },
 };
