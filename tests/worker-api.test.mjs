@@ -118,7 +118,7 @@ test("owner login rejects wrong private key and never creates a session", async 
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
-      email: "owner@example.com",
+      username: "steven.jb",
       accessKey: "wrong-owner-access-key-value-over-32-chars",
     }),
   }), {
