@@ -186,8 +186,11 @@ test("owner bootstrap creates a single owner without storing either private secr
   assert.equal(response.status, 201);
   assert.equal(statements.length, 1);
   assert.match(statements[0].sql, /WHERE NOT EXISTS \(SELECT 1 FROM admin_users\)/u);
-  assert.equal(statements[0].values[1], "steven.jb");\n  assert.equal(statements[0].values[2], null);
+  assert.equal(statements[0].values[1], "steven.jb");
+  assert.equal(statements[0].values[2], null);
   assert.equal(statements[0].values.includes(bootstrapToken), false);
   assert.equal(statements[0].values.includes(adminAccessKey), false);
-  const payload = await response.json();\n  assert.equal(payload.owner.displayName, "Owner");\n  assert.equal(payload.owner.username, "steven.jb");
+  const payload = await response.json();
+  assert.equal(payload.owner.displayName, "Owner");
+  assert.equal(payload.owner.username, "steven.jb");
 });
