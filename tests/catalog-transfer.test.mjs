@@ -13,8 +13,10 @@ const sampleCatalog = {
     productType: "perfume",
     description: "Aroma fresco,\ncon fondo amaderado",
     brandId: "brand-1",
-    categoryId: "cat-1",
+    categoryId: "perfumes",
+    catalogCategoryId: "cat-1",
     price: { amount: 45, currency: "USD" },
+    prices: { USD: 45, NIO: 1650 },
     attributes: {
       volumeMl: 100,
       concentration: "edp",
@@ -44,6 +46,8 @@ test("JSON export/import preserves relationships, currencies and attributes", ()
   assert.equal(imported.catalog.products[0].name, sampleCatalog.products[0].name);
   assert.deepEqual(imported.catalog.products[0].attributes, sampleCatalog.products[0].attributes);
   assert.deepEqual(imported.catalog.products[0].price, { amount: 45, currency: "USD" });
+  assert.deepEqual(imported.catalog.products[0].prices, { USD: 45, NIO: 1650 });
+  assert.equal(imported.catalog.products[0].catalogCategoryId, "cat-1");
   assert.equal(imported.catalog.products[0].images[0].path, "media/perfume-001/main.webp");
   assert.equal(imported.catalog.categories[0].id, "cat-1");
 });
@@ -75,6 +79,8 @@ test("CSV round-trip preserves quoted text, lists, image paths and currency", ()
   assert.deepEqual(product.attributes.scentFamilies, ["citrus", "woody"]);
   assert.deepEqual(product.images, [{ path: "media/perfume-001/main.webp" }]);
   assert.deepEqual(product.price, { amount: 45, currency: "USD" });
+  assert.deepEqual(product.prices, { USD: 45, NIO: 1650 });
+  assert.equal(product.catalogCategoryId, "cat-1");
   assert.equal(imported.metadata.productCount, 1);
   assert.equal(validateCatalogExport(imported).schemaVersion, 1);
 });
@@ -83,6 +89,7 @@ test("CSV does not silently convert currencies", () => {
   const product = {
     ...sampleCatalog.products[0],
     price: { amount: 1600, currency: "NIO" },
+    prices: { NIO: 1600 },
   };
   const imported = importProductsCSV(exportProductsCSV([product]));
   assert.deepEqual(imported.catalog.products[0].price, { amount: 1600, currency: "NIO" });
@@ -120,4 +127,18 @@ test("CSV round-trip preserves NEXORA perfume-set and decant-specific fields", (
   assert.equal(imported.catalog.products[0].attributes.pieceCount, 2);
   assert.equal(imported.catalog.products[1].attributes.parentFragranceId, "perfume-001");
   assert.equal(imported.catalog.products[1].attributes.volumeMl, 5);
+});
+
+test("JSON and CSV reject malformed multi-currency price maps", () => {
+  const invalid = JSON.parse(exportCatalogJSON(sampleCatalog));
+  invalid.catalog.products[0].prices = { usd: 12 };
+  assert.throws(() => validateCatalogExport(invalid), /3-letter currency codes/u);
+  const csv = exportProductsCSV(sampleCatalog.products).replace('"{""USD"":45,""NIO"":1650}"', '"{""usd"":45}"');
+  assert.throws(() => importProductsCSV(csv), /invalid currency price/u);
+});
+
+test("catalog category relationship uses catalogCategoryId while template category remains independent", () => {
+  const invalid = JSON.parse(exportCatalogJSON(sampleCatalog));
+  invalid.catalog.products[0].catalogCategoryId = "missing";
+  assert.throws(() => validateCatalogExport(invalid), /references missing category/u);
 });

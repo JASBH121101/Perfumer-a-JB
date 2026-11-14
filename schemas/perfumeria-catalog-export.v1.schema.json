@@ -34,6 +34,7 @@
               "name": { "type": "string", "minLength": 1 },
               "brandId": { "type": "string" },
               "categoryId": { "type": "string" },
+              "catalogCategoryId": { "type": "string" },
               "productType": {
                 "enum": ["perfume", "perfume_set", "body_mist", "body_spray", "traditional_attar", "concentrated_perfume_oil", "attar_labelled_perfume_oil", "body_oil", "lotion_cream", "decant", "manufacturer_sample", "travel_spray", "attar_oil", "body_lotion"]
               },
@@ -44,6 +45,14 @@
                 "properties": {
                   "amount": { "type": "number", "minimum": 0 },
                   "currency": { "type": "string", "pattern": "^[A-Z]{3}$" }
+                },
+                "additionalProperties": false
+              },
+              "prices": {
+                "type": "object",
+                "minProperties": 1,
+                "patternProperties": {
+                  "^[A-Z]{3}$": { "type": "number", "minimum": 0 }
                 },
                 "additionalProperties": false
               },
