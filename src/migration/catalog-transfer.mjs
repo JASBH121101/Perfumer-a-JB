@@ -106,8 +106,17 @@ export function validateCatalogExport(document) {
   if (document.format !== FORMAT) throw new TypeError("Unsupported catalog export format");
   if (document.schemaVersion !== 1) throw new TypeError("Unsupported catalog export schema version");
   if (!isRecord(document.metadata)) throw new TypeError("Catalog export metadata is required");
+  if (document.metadata.application !== "Perfumería JB") {
+    throw new TypeError("metadata.application must identify Perfumería JB");
+  }
   const exportedAt = requiredText(document.metadata.exportedAt, "metadata.exportedAt");
-  if (Number.isNaN(Date.parse(exportedAt))) throw new TypeError("metadata.exportedAt must be a valid timestamp");
+  const timestamp = new Date(exportedAt);
+  if (Number.isNaN(timestamp.getTime()) || timestamp.toISOString() !== exportedAt) {
+    throw new TypeError("metadata.exportedAt must be a canonical ISO 8601 timestamp");
+  }
+  if (!Number.isInteger(document.metadata.productCount) || document.metadata.productCount < 0) {
+    throw new TypeError("metadata.productCount must be a non-negative integer");
+  }
   if (!isRecord(document.catalog)) throw new TypeError("Catalog export catalog is required");
 
   const products = Array.isArray(document.catalog.products)
@@ -117,6 +126,10 @@ export function validateCatalogExport(document) {
   for (const product of products) {
     if (productIds.has(product.id)) throw new TypeError("Duplicate product ID: " + product.id);
     productIds.add(product.id);
+  }
+
+  if (document.metadata.productCount !== products.length) {
+    throw new TypeError("metadata.productCount does not match catalog.products.length");
   }
 
   const categories = validateNamedRecords(document.catalog.categories, "catalog.categories");
@@ -192,6 +205,7 @@ function csvArray(value) {
 
 function parseCsv(text) {
   if (typeof text !== "string") throw new TypeError("CSV input must be text");
+  text = text.replace(/^\uFEFF/u, "");
   const rows = [];
   let row = [];
   let cell = "";
@@ -289,7 +303,7 @@ export function exportProductsCSV(products) {
   return rows.map(row => row.join(",")).join("\r\n") + "\r\n";
 }
 
-export function importProductsCSV(csv) {
+export function importProductsCSV(csv, { clock = () => new Date() } = {}) {
   const parsed = parseCsv(csv);
   for (const column of ["id", "name", "productType"]) {
     if (!parsed.headers.includes(column)) throw new TypeError("CSV is missing required column " + column);
@@ -324,10 +338,17 @@ export function importProductsCSV(csv) {
     if (price) product.price = price;
     return validateProduct(product, index);
   });
-  return {
+  const date = clock();
+  const exportedAt = (date instanceof Date ? date : new Date(date)).toISOString();
+  return validateCatalogExport({
     format: FORMAT,
     schemaVersion: 1,
-    metadata: { application: "Perfumería JB", sourceFormat: "CSV" },
+    metadata: {
+      application: "Perfumería JB",
+      sourceFormat: "CSV",
+      exportedAt,
+      productCount: products.length,
+    },
     catalog: { products, categories: [], brands: [], settings: {} },
-  };
+  });
 }
