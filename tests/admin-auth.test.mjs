@@ -53,7 +53,7 @@ test("session lookup resolves only an active stored owner and hashes the cookie 
         bind(...values) { params = values; return this; },
         async first() {
           return {
-            id: "owner-1", email: "owner@example.com", display_name: "Owner",
+            id: "owner-1", username: "steven.jb", email: null, display_name: "Owner",
             is_active: 1, token_hash: params[0], expires_at: params[1],
           };
         },
@@ -66,6 +66,6 @@ test("session lookup resolves only an active stored owner and hashes the cookie 
   const result = await resolveAdminSession(database, request, new Date("2026-11-14T22:00:00.000Z"));
   assert.equal(params[0], await sha256Base64Url("long-random-token-value"));
   assert.notEqual(params[0], "long-random-token-value");
-  assert.equal(result.user.id, "owner-1");
+  assert.equal(result.user.id, "owner-1");\n  assert.equal(result.user.username, "steven.jb");
   assert.equal(result.user.displayName, "Owner");
 });
