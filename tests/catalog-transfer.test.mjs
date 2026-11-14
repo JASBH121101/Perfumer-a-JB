@@ -1,0 +1,89 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  exportCatalogJSON, importCatalogJSON, exportProductsCSV, importProductsCSV,
+} from "../src/migration/catalog-transfer.mjs";
+
+const sampleCatalog = {
+  products: [{
+    id: "perfume-001",
+    sku: "JB-001",
+    name: 'L\'Eau, "Noir"',
+    productType: "perfume",
+    description: "Aroma fresco,\ncon fondo amaderado",
+    brandId: "brand-1",
+    categoryId: "cat-1",
+    price: { amount: 45, currency: "USD" },
+    attributes: {
+      volumeMl: 100,
+      concentration: "edp",
+      scentFamilies: ["citrus", "woody"],
+      topNotes: ["bergamot", "lemon"],
+      middleNotes: ["jasmine"],
+      baseNotes: ["musk"],
+      accords: ["fresh", "clean"],
+    },
+    images: [{ path: "media/perfume-001/main.webp", alt: "Frasco" }],
+    tags: ["nuevo", "favorito"],
+    status: "active",
+    createdAt: "2026-11-14T20:00:00.000Z",
+    updatedAt: "2026-11-14T20:10:00.000Z",
+  }],
+  categories: [{ id: "cat-1", name: "Perfumes" }],
+  brands: [{ id: "brand-1", name: "Casa de prueba" }],
+  settings: { defaultCurrency: "USD", currencyDisplay: "original" },
+};
+
+test("JSON export/import preserves relationships, currencies and attributes", () => {
+  const exported = exportCatalogJSON(sampleCatalog, {
+    clock: () => new Date("2026-11-14T21:00:00.000Z"),
+  });
+  const imported = importCatalogJSON(exported);
+  assert.equal(imported.schemaVersion, 1);
+  assert.equal(imported.catalog.products[0].name, sampleCatalog.products[0].name);
+  assert.deepEqual(imported.catalog.products[0].attributes, sampleCatalog.products[0].attributes);
+  assert.deepEqual(imported.catalog.products[0].price, { amount: 45, currency: "USD" });
+  assert.equal(imported.catalog.products[0].images[0].path, "media/perfume-001/main.webp");
+  assert.equal(imported.catalog.categories[0].id, "cat-1");
+});
+
+test("JSON import rejects duplicate IDs and broken references", () => {
+  const exported = JSON.parse(exportCatalogJSON(sampleCatalog));
+  exported.catalog.products.push({ ...exported.catalog.products[0], name: "Duplicado" });
+  assert.throws(() => importCatalogJSON(exported), /Duplicate product ID/u);
+
+  const broken = JSON.parse(exportCatalogJSON(sampleCatalog));
+  broken.catalog.products[0].brandId = "missing";
+  assert.throws(() => importCatalogJSON(broken), /references missing brand/u);
+});
+
+test("CSV round-trip preserves quoted text, lists, image paths and currency", () => {
+  const csv = exportProductsCSV(sampleCatalog.products);
+  const imported = importProductsCSV(csv);
+  const product = imported.catalog.products[0];
+  assert.equal(product.name, sampleCatalog.products[0].name);
+  assert.equal(product.description, sampleCatalog.products[0].description);
+  assert.deepEqual(product.attributes.scentFamilies, ["citrus", "woody"]);
+  assert.deepEqual(product.images, [{ path: "media/perfume-001/main.webp" }]);
+  assert.deepEqual(product.price, { amount: 45, currency: "USD" });
+});
+
+test("CSV does not silently convert currencies", () => {
+  const product = {
+    ...sampleCatalog.products[0],
+    price: { amount: 1600, currency: "NIO" },
+  };
+  const imported = importProductsCSV(exportProductsCSV([product]));
+  assert.deepEqual(imported.catalog.products[0].price, { amount: 1600, currency: "NIO" });
+});
+
+test("CSV parser rejects malformed quotes and missing required columns", () => {
+  assert.throws(() => importProductsCSV('id,name,productType\n"broken,Perfume,perfume\n'), /unterminated/u);
+  assert.throws(() => importProductsCSV("id,name\n1,Perfume\n"), /missing required column productType/u);
+});
+
+test("decants require a parent fragrance and positive volume", () => {
+  assert.throws(() => exportProductsCSV([{
+    id: "decant-1", name: "Decant", productType: "decant", attributes: {},
+  }]), /parentFragranceId/u);
+});
