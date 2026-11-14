@@ -4,7 +4,7 @@ const state = { page: 1, query: "", category: "", pages: 1 };
 const money = (amount, currency) => new Intl.NumberFormat("es-NI", { style: "currency", currency, maximumFractionDigits: 2 }).format(amount);
 const escapeHtml = value => String(value ?? "").replace(/[&<>"']/gu, char => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" })[char]);
 async function request(url) {
-  const route = String(url).replace(/^\\/api\\//u, "");
+  const route = String(url).replace("/api/", "");
   const endpoint = new URL(route, API_ROOT);
   const response = await fetch(endpoint, { headers: { Accept: "application/json" } });
   const data = await response.json().catch(() => ({}));
