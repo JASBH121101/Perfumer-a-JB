@@ -16,7 +16,7 @@
   <main class="admin-shell">
     <section id="login-panel" class="login-panel">
       <p class="eyebrow">ACCESO PRIVADO</p><h1>Panel de administración</h1><p class="muted">Acceso exclusivo del propietario de Perfumería JB.</p>
-      <form id="login-form" class="stack-form"><label>Correo electrónico<input name="email" type="email" autocomplete="username" required maxlength="254"></label><label>Clave privada<input name="accessKey" type="password" autocomplete="current-password" required minlength="32" maxlength="256"></label><button class="button button-dark" type="submit">Iniciar sesión</button><p id="login-message" class="form-message" role="status"></p></form>
+      <form id="login-form" class="stack-form"><label>Nombre de usuario<input name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" inputmode="text" required minlength="3" maxlength="32" pattern="[A-Za-z0-9._-]{3,32}" placeholder="Tu usuario"></label><label>Clave privada<input name="accessKey" type="password" autocomplete="current-password" required minlength="32" maxlength="256"></label><button class="button button-dark" type="submit">Iniciar sesión</button><p id="login-message" class="form-message" role="status"></p></form>
     </section>
     <section id="dashboard" hidden>
       <div class="admin-title"><div><p class="eyebrow">GESTIÓN DEL CATÁLOGO</p><h1>Panel de control</h1></div><button id="logout-button" class="button button-outline">Cerrar sesión</button></div>
