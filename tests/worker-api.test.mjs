@@ -1,196 +1,125 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import worker from "../src/worker/index.mjs";
+import { hashPassword } from "../src/platform/admin-auth.mjs";
 
-class AuthD1 {
-  constructor() {
-    this.sessions = [];
-    this.failures = [];
-  }
-
+class FakeDatabase {
+  constructor({user=null}={}) { this.user=user; this.sessions=[]; this.failures=[]; this.statements=[]; }
   prepare(sql) {
-    const database = this;
-    let values = [];
+    const database=this;
+    let values=[];
     return {
-      bind(...args) { values = args; return this; },
-      async first() {
-        if (sql.includes("FROM auth_login_attempts")) {
-          return database.failures.find(row => row.username === values[0]) ?? null;
-        }
-        if (sql.includes("FROM admin_users")) {
-          return {
-            id: "owner-1",
-            username: "steven.jb",
-            email: null,
-            display_name: "Owner",
-            is_active: 1,
-          };
-        }
+      sql,
+      get values(){return values;},
+      bind(...args){values=args;return this;},
+      async first(){
+        if(sql.includes("COUNT(*) AS owner_count")) return {owner_count:database.user?.is_owner?1:0};
+        if(sql.includes("FROM auth_login_attempts")) return database.failures.find(row=>row.username===values[0])??null;
+        if(sql.includes("FROM admin_users")) return database.user?.username===values[0]?database.user:null;
         return null;
       },
-      async run() {
-        if (sql.includes("INSERT INTO auth_sessions")) {
-          database.sessions.push({
-            token_hash: values[0],
-            user_id: values[1],
-            expires_at: values[2],
-          });
-          return { success: true, meta: { changes: 1 } };
+      async run(){
+        database.statements.push({sql,values});
+        if(sql.includes("INSERT INTO admin_users")){
+          if(database.user?.is_owner) return {success:true,meta:{changes:0}};
+          database.user={id:values[0],username:values[1],email:values[2],display_name:values[3],password_hash:values[4],is_owner:1,is_active:1};
+          return {success:true,meta:{changes:1}};
         }
-        if (sql.includes("DELETE FROM auth_login_attempts")) {
-          database.failures = database.failures.filter(row => row.username !== values[0]);
-          return { success: true, meta: { changes: 1 } };
+        if(sql.includes("INSERT INTO auth_sessions")){
+          database.sessions.push({token_hash:values[0],user_id:values[1],expires_at:values[2]});
+          return {success:true,meta:{changes:1}};
         }
-        if (sql.includes("INSERT INTO auth_login_attempts")) {
-          database.failures = database.failures.filter(row => row.username !== values[0]);
-          database.failures.push({
-            username: values[0],
-            failed_attempts: values[1],
-            locked_until: values[2],
-          });
-          return { success: true, meta: { changes: 1 } };
+        if(sql.includes("DELETE FROM auth_login_attempts")){
+          database.failures=database.failures.filter(row=>row.username!==values[0]);
+          return {success:true,meta:{changes:1}};
         }
-        return { success: true, meta: { changes: 1 } };
+        if(sql.includes("INSERT INTO auth_login_attempts")){
+          database.failures=database.failures.filter(row=>row.username!==values[0]);
+          database.failures.push({username:values[0],failed_attempts:values[1],locked_until:values[2]});
+          return {success:true,meta:{changes:1}};
+        }
+        return {success:true,meta:{changes:1}};
       },
     };
   }
 }
-
-test("worker does not expose a fake production database when D1 is missing", async () => {
-  const response = await worker.fetch(new Request("https://perfumeria.example/api/health"), {});
-  assert.equal(response.status, 503);
-  assert.equal((await response.json()).error, "database_unavailable");
+const origin="https://perfumeria.example";
+const post=(path,body,requestOrigin=origin)=>new Request(origin+path,{
+  method:"POST",
+  headers:{Origin:requestOrigin,"Content-Type":"application/json"},
+  body:JSON.stringify(body),
 });
 
-test("worker returns JSON 404 for an unknown API route", async () => {
-  const response = await worker.fetch(new Request("https://perfumeria.example/api/not-a-route"), {});
-  assert.equal(response.status, 404);
-  assert.equal((await response.json()).error, "api_route_not_found");
+test("missing Neon connection returns a clear 503",async()=>{
+  const response=await worker.fetch(new Request(origin+"/api/health"),{});
+  assert.equal(response.status,503);
+  assert.equal((await response.json()).error,"database_unavailable");
 });
 
-test("owner bootstrap rejects a foreign origin before accepting credentials", async () => {
-  const database = {
-    prepare() { throw new Error("database should not be queried for a foreign origin"); },
-  };
-  const response = await worker.fetch(new Request("https://perfumeria.example/api/auth/bootstrap", {
-    method: "POST",
-    headers: {
-      Origin: "https://attacker.example",
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({ displayName: "Owner", username: "steven.jb" }),
-  }), {
-    DB: database,
-    BOOTSTRAP_TOKEN: "bootstrap-token-with-more-than-32-random-chars",
-    ADMIN_ACCESS_KEY: "owner-access-key-with-more-than-32-random-chars",
-  });
-  assert.equal(response.status, 403);
-  assert.equal((await response.json()).error, "origin_rejected");
+test("unknown API routes return JSON 404",async()=>{
+  const response=await worker.fetch(new Request(origin+"/api/not-a-route"),{});
+  assert.equal(response.status,404);
+  assert.equal((await response.json()).error,"api_route_not_found");
 });
 
-test("owner login uses the private Worker secret and stores only a hashed session token", async () => {
-  const database = new AuthD1();
-  const accessKey = "owner-access-key-with-more-than-32-random-chars";
-  const request = new Request("https://perfumeria.example/api/auth/login", {
-    method: "POST",
-    headers: {
-      Origin: "https://perfumeria.example",
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({ username: "Steven.JB", accessKey }),
-  });
-  const response = await worker.fetch(request, { DB: database, ADMIN_ACCESS_KEY: accessKey });
-  assert.equal(response.status, 200);
-  assert.match(response.headers.get("Set-Cookie"), /HttpOnly; Secure; SameSite=Strict/u);
-  assert.equal(database.sessions.length, 1);
-  assert.equal(database.sessions[0].user_id, "owner-1");
-  assert.equal(database.sessions[0].token_hash.length, 43);
-  assert.notEqual(database.sessions[0].token_hash, accessKey);
-  assert.equal(database.failures.length, 0);
+test("setup status reports first-run registration",async()=>{
+  const response=await worker.fetch(new Request(origin+"/api/auth/setup-status"),{DB:new FakeDatabase()});
+  assert.equal(response.status,200);
+  assert.equal((await response.json()).setupRequired,true);
 });
 
-test("owner login rejects wrong private key and never creates a session", async () => {
-  const database = new AuthD1();
-  const response = await worker.fetch(new Request("https://perfumeria.example/api/auth/login", {
-    method: "POST",
-    headers: {
-      Origin: "https://perfumeria.example",
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      username: "steven.jb",
-      accessKey: "wrong-owner-access-key-value-over-32-chars",
-    }),
-  }), {
-    DB: database,
-    ADMIN_ACCESS_KEY: "right-owner-access-key-value-over-32-chars",
-  });
-  assert.equal(response.status, 401);
-  assert.equal((await response.json()).error, "invalid_credentials");
-  assert.equal(database.sessions.length, 0);
-  assert.equal(database.failures[0].failed_attempts, 1);
+test("first-run owner registration enforces same-origin and creates a session",async()=>{
+  const database=new FakeDatabase();
+  const password="Perfumeria-JB-Strong-2026!";
+  const response=await worker.fetch(post("/api/auth/setup",{
+    displayName:"Jared",username:"JaredBH",password,passwordConfirmation:password
+  }),{DB:database});
+  assert.equal(response.status,201);
+  assert.match(response.headers.get("Set-Cookie"),/HttpOnly; Secure; SameSite=Strict/u);
+  assert.equal(database.user.username,"jaredbh");
+  assert.equal(database.user.is_owner,1);
+  assert.notEqual(database.user.password_hash,password);
+  assert.equal(database.sessions.length,1);
+  const payload=await response.json();
+  assert.equal(payload.owner.username,"jaredbh");
 });
 
-test("public catalogue is unavailable until a D1 binding is explicitly configured", async () => {
-  const response = await worker.fetch(new Request("https://perfumeria.example/api/catalog"), {});
-  assert.equal(response.status, 503);
-  assert.equal((await response.json()).error, "database_unavailable");
+test("first-run registration rejects foreign origin and refuses a second owner",async()=>{
+  const password="Perfumeria-JB-Strong-2026!";
+  const empty=new FakeDatabase();
+  const foreign=await worker.fetch(post("/api/auth/setup",{
+    displayName:"Jared",username:"JaredBH",password,passwordConfirmation:password
+  },"https://attacker.example"),{DB:empty});
+  assert.equal(foreign.status,403);
+  const initialized=new FakeDatabase({user:{id:"owner-1",username:"jaredbh",display_name:"Jared",is_owner:1,is_active:1}});
+  const duplicate=await worker.fetch(post("/api/auth/setup",{
+    displayName:"Other",username:"other.owner",password,passwordConfirmation:password
+  }),{DB:initialized});
+  assert.equal(duplicate.status,409);
 });
 
-test("owner bootstrap requires a private Worker access key secret", async () => {
-  const database = {
-    prepare() { throw new Error("bootstrap must not touch D1 without required secrets"); },
-  };
-  const response = await worker.fetch(new Request("https://perfumeria.example/api/auth/bootstrap", {
-    method: "POST",
-    headers: {
-      Origin: "https://perfumeria.example",
-      "Content-Type": "application/json",
-      "X-Bootstrap-Token": "bootstrap-token-with-more-than-32-random-chars",
-    },
-    body: JSON.stringify({ displayName: "Owner", username: "steven.jb" }),
-  }), { DB: database, BOOTSTRAP_TOKEN: "bootstrap-token-with-more-than-32-random-chars" });
-  assert.equal(response.status, 503);
-  assert.equal((await response.json()).error, "admin_access_not_configured");
+test("username and ordinary password login create a secure browser session",async()=>{
+  const password="Perfumeria-JB-Strong-2026!";
+  const database=new FakeDatabase({user:{
+    id:"owner-1",username:"jaredbh",email:null,display_name:"Jared",
+    password_hash:await hashPassword(password),is_owner:1,is_active:1,
+  }});
+  const response=await worker.fetch(post("/api/auth/login",{username:"JaredBH",password}),{DB:database});
+  assert.equal(response.status,200);
+  assert.match(response.headers.get("Set-Cookie"),/HttpOnly; Secure; SameSite=Strict/u);
+  assert.equal(database.sessions.length,1);
+  assert.equal(database.sessions[0].user_id,"owner-1");
+  assert.notEqual(database.sessions[0].token_hash,password);
 });
 
-test("owner bootstrap creates a single owner without storing either private secret", async () => {
-  const statements = [];
-  const database = {
-    prepare(sql) {
-      let values = [];
-      return {
-        bind(...args) { values = args; return this; },
-        async run() {
-          statements.push({ sql, values });
-          return { success: true, meta: { changes: 1 } };
-        },
-      };
-    },
-  };
-  const bootstrapToken = "bootstrap-token-with-more-than-32-random-chars";
-  const adminAccessKey = "owner-access-key-with-more-than-32-random-chars";
-  const response = await worker.fetch(new Request("https://perfumeria.example/api/auth/bootstrap", {
-    method: "POST",
-    headers: {
-      Origin: "https://perfumeria.example",
-      "Content-Type": "application/json",
-      "X-Bootstrap-Token": bootstrapToken,
-    },
-    body: JSON.stringify({ displayName: "Owner", username: "steven.jb" }),
-  }), {
-    DB: database,
-    BOOTSTRAP_TOKEN: bootstrapToken,
-    ADMIN_ACCESS_KEY: adminAccessKey,
-  });
-  assert.equal(response.status, 201);
-  assert.equal(statements.length, 1);
-  assert.match(statements[0].sql, /WHERE NOT EXISTS \(SELECT 1 FROM admin_users\)/u);
-  assert.equal(statements[0].values[1], "steven.jb");
-  assert.equal(statements[0].values[2], null);
-  assert.equal(statements[0].values.includes(bootstrapToken), false);
-  assert.equal(statements[0].values.includes(adminAccessKey), false);
-  const payload = await response.json();
-  assert.equal(payload.owner.displayName, "Owner");
-  assert.equal(payload.owner.username, "steven.jb");
+test("wrong password is rejected and counted",async()=>{
+  const database=new FakeDatabase({user:{
+    id:"owner-1",username:"jaredbh",display_name:"Jared",
+    password_hash:await hashPassword("Perfumeria-JB-Strong-2026!"),is_owner:1,is_active:1,
+  }});
+  const response=await worker.fetch(post("/api/auth/login",{username:"jaredbh",password:"Wrong-password-2026!"}),{DB:database});
+  assert.equal(response.status,401);
+  assert.equal((await response.json()).error,"invalid_credentials");
+  assert.equal(database.sessions.length,0);
+  assert.equal(database.failures[0].failed_attempts,1);
 });
