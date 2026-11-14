@@ -109,7 +109,7 @@ test("Postgres repository maps categories, currencies, custom fields, contacts a
   });
 });
 
-test("D1 product writes use a single atomic batch and bound parameters", async () => {
+test("Postgres product writes a single atomic batch and bound parameters", async () => {
   const database = new FakePostgresDatabase();
   const repository = new PostgresCatalogRepository(database);
   const saved = await repository.saveProduct({
@@ -133,7 +133,7 @@ test("D1 product writes use a single atomic batch and bound parameters", async (
 });
 
 test("Postgres repository validates its binding and parameterizes record lookup", async () => {
-  assert.throws(() => new PostgresCatalogRepository(null), /Postgres database adapter/u);
+  assert.throws(() => new PostgresCatalogRepository(null), /PostgreSQL database adapter/u);
   const database = new FakePostgresDatabase();
   const repository = new PostgresCatalogRepository(database);
   const product = await repository.getProduct("p-1");
