@@ -15,12 +15,13 @@ class AuthD1 {
       bind(...args) { values = args; return this; },
       async first() {
         if (sql.includes("FROM auth_login_attempts")) {
-          return database.failures.find(row => row.email === values[0]) ?? null;
+          return database.failures.find(row => row.username === values[0]) ?? null;
         }
         if (sql.includes("FROM admin_users")) {
           return {
             id: "owner-1",
-            email: "owner@example.com",
+            username: "steven.jb",
+            email: null,
             display_name: "Owner",
             is_active: 1,
           };
@@ -37,13 +38,13 @@ class AuthD1 {
           return { success: true, meta: { changes: 1 } };
         }
         if (sql.includes("DELETE FROM auth_login_attempts")) {
-          database.failures = database.failures.filter(row => row.email !== values[0]);
+          database.failures = database.failures.filter(row => row.username !== values[0]);
           return { success: true, meta: { changes: 1 } };
         }
         if (sql.includes("INSERT INTO auth_login_attempts")) {
-          database.failures = database.failures.filter(row => row.email !== values[0]);
+          database.failures = database.failures.filter(row => row.username !== values[0]);
           database.failures.push({
-            email: values[0],
+            username: values[0],
             failed_attempts: values[1],
             locked_until: values[2],
           });
@@ -77,7 +78,7 @@ test("owner bootstrap rejects a foreign origin before accepting credentials", as
       Origin: "https://attacker.example",
       "Content-Type": "application/json",
     },
-    body: JSON.stringify({ displayName: "Owner", email: "owner@example.com" }),
+    body: JSON.stringify({ displayName: "Owner", username: "steven.jb" }),
   }), {
     DB: database,
     BOOTSTRAP_TOKEN: "bootstrap-token-with-more-than-32-random-chars",
@@ -96,7 +97,7 @@ test("owner login uses the private Worker secret and stores only a hashed sessio
       Origin: "https://perfumeria.example",
       "Content-Type": "application/json",
     },
-    body: JSON.stringify({ email: "owner@example.com", accessKey }),
+    body: JSON.stringify({ username: "Steven.JB", accessKey }),
   });
   const response = await worker.fetch(request, { DB: database, ADMIN_ACCESS_KEY: accessKey });
   assert.equal(response.status, 200);
@@ -147,7 +148,7 @@ test("owner bootstrap requires a private Worker access key secret", async () => 
       "Content-Type": "application/json",
       "X-Bootstrap-Token": "bootstrap-token-with-more-than-32-random-chars",
     },
-    body: JSON.stringify({ displayName: "Owner", email: "owner@example.com" }),
+    body: JSON.stringify({ displayName: "Owner", username: "steven.jb" }),
   }), { DB: database, BOOTSTRAP_TOKEN: "bootstrap-token-with-more-than-32-random-chars" });
   assert.equal(response.status, 503);
   assert.equal((await response.json()).error, "admin_access_not_configured");
@@ -176,7 +177,7 @@ test("owner bootstrap creates a single owner without storing either private secr
       "Content-Type": "application/json",
       "X-Bootstrap-Token": bootstrapToken,
     },
-    body: JSON.stringify({ displayName: "Owner", email: "owner@example.com" }),
+    body: JSON.stringify({ displayName: "Owner", username: "steven.jb" }),
   }), {
     DB: database,
     BOOTSTRAP_TOKEN: bootstrapToken,
@@ -185,8 +186,8 @@ test("owner bootstrap creates a single owner without storing either private secr
   assert.equal(response.status, 201);
   assert.equal(statements.length, 1);
   assert.match(statements[0].sql, /WHERE NOT EXISTS \(SELECT 1 FROM admin_users\)/u);
-  assert.equal(statements[0].values[1], "owner@example.com");
+  assert.equal(statements[0].values[1], "steven.jb");\n  assert.equal(statements[0].values[2], null);
   assert.equal(statements[0].values.includes(bootstrapToken), false);
   assert.equal(statements[0].values.includes(adminAccessKey), false);
-  assert.equal((await response.json()).owner.displayName, "Owner");
+  const payload = await response.json();\n  assert.equal(payload.owner.displayName, "Owner");\n  assert.equal(payload.owner.username, "steven.jb");
 });
