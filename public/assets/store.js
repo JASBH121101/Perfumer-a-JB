@@ -1,9 +1,12 @@
 const $ = selector => document.querySelector(selector);
+const API_ROOT = new URL("../api/", import.meta.url);
 const state = { page: 1, query: "", category: "", pages: 1 };
 const money = (amount, currency) => new Intl.NumberFormat("es-NI", { style: "currency", currency, maximumFractionDigits: 2 }).format(amount);
 const escapeHtml = value => String(value ?? "").replace(/[&<>"']/gu, char => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" })[char]);
 async function request(url) {
-  const response = await fetch(url, { headers: { Accept: "application/json" } });
+  const route = String(url).replace(/^\\/api\\//u, "");
+  const endpoint = new URL(route, API_ROOT);
+  const response = await fetch(endpoint, { headers: { Accept: "application/json" } });
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(data.message || "No se pudo cargar el catálogo.");
   return data;
