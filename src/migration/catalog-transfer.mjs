@@ -34,11 +34,6 @@ function requiredText(value, field) {
   return value.trim();
 }
 
-function optionalText(value, field) {
-  if (value === undefined || value === null || value === "") return undefined;
-  return requiredText(value, field);
-}
-
 function validateList(value, field) {
   if (value === undefined || value === null) return [];
   if (!Array.isArray(value) || value.some(item => typeof item !== "string" || !item.trim())) {
