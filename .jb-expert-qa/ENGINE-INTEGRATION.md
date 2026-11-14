@@ -44,3 +44,12 @@ No se conecta todavía al sitio público: primero debe existir un catálogo de p
 El workflow `.github/workflows/jb-expert-qa.yml` detecta si ya existe código fuente. Mientras el repositorio solo contenga documentación, omite el análisis de aplicación en vez de reportar falsamente un fallo de calidad. En cuanto se agreguen archivos HTML, CSS o JavaScript, corre la auditoría estática y guarda el reporte durante 7 días.
 
 Para la inspección visual, se ejecuta manualmente el mismo workflow indicando la URL pública de la página. La revisión con IA permanece deshabilitada.
+
+## Contrato de datos para JB Advisor Engine
+
+La normalización del motor requiere que cada candidato tenga `id`, `name`, `productType` y un objeto `attributes`. El tipo de producto debe ser explícito, por ejemplo `perfume`, `body_mist`, `body_spray`, `traditional_attar`, `concentrated_perfume_oil`, `body_oil`, `lotion_cream` o `decant`.
+
+Para obtener recomendaciones con más cobertura, el catálogo podrá registrar —solo cuando se conozca— familias olfativas, notas de salida/corazón/fondo, acordes, concentración, volumen en mL, precio, intensidad, proyección, estela y duración. El motor acepta campos parciales, pero los criterios sin datos no deben rellenarse por suposición y pueden reducir la cobertura de la recomendación.
+
+Cuando se integren fichas de productos reales, cada perfume conservará su propio ID y los decants deberán apuntar al perfume original. Los datos de terceros o importados mantendrán su estado de evidencia; no se presentarán como verificados sin respaldo suficiente.
+
