@@ -6,7 +6,8 @@
 
 CREATE TABLE IF NOT EXISTS admin_users (
   id TEXT PRIMARY KEY NOT NULL,
-  email TEXT NOT NULL UNIQUE COLLATE NOCASE,
+  username TEXT NOT NULL UNIQUE COLLATE NOCASE CHECK (length(username) BETWEEN 3 AND 32),
+  email TEXT UNIQUE COLLATE NOCASE,
   display_name TEXT NOT NULL,
   is_active INTEGER NOT NULL DEFAULT 1 CHECK (is_active IN (0, 1)),
   created_at TEXT NOT NULL,
@@ -24,7 +25,7 @@ CREATE INDEX IF NOT EXISTS idx_auth_sessions_expiry ON auth_sessions(expires_at)
 CREATE INDEX IF NOT EXISTS idx_auth_sessions_user_id ON auth_sessions(user_id);
 
 CREATE TABLE IF NOT EXISTS auth_login_attempts (
-  email TEXT PRIMARY KEY NOT NULL COLLATE NOCASE,
+  username TEXT PRIMARY KEY NOT NULL COLLATE NOCASE,
   failed_attempts INTEGER NOT NULL DEFAULT 0 CHECK (failed_attempts >= 0),
   locked_until TEXT,
   last_attempt_at TEXT NOT NULL
