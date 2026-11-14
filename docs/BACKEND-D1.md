@@ -35,7 +35,7 @@ Admin guarda productos y precios en el repositorio. Site consulta ese mismo repo
 
 ## Tablas iniciales
 
-- `admin_users`, `auth_sessions`, `auth_login_attempts`: propietario, sesiones y bloqueo temporal después de seis intentos fallidos.
+- `admin_users`, `auth_sessions`, `auth_login_attempts`: propietario con nombre de usuario único, sesiones y bloqueo temporal después de seis intentos fallidos por usuario.
 - `catalog_categories`: categorías comerciales.
 - `products`: ficha principal, categoría de plantilla, estado, atributos JSON, imágenes por ruta y etiquetas.
 - `product_prices`: una fila por producto y moneda; el importe se guarda en unidades menores enteras (`amount_minor`) y la precisión decimal se define por moneda en `currencies.minor_unit`.
@@ -53,9 +53,9 @@ El Worker espera los siguientes recursos, que se deben configurar solo después 
 - Secreto de Worker `ADMIN_ACCESS_KEY` con al menos 32 caracteres aleatorios (clave privada de acceso permanente).
 - Binding de assets `ASSETS` apuntando a `./public`, donde ya se encuentra la primera versión de la interfaz.
 
-No incluir ninguno de los secretos en Git, HTML, JS del navegador ni variables públicas. La API de bootstrap solo funciona si no existe todavía ningún propietario y requiere `BOOTSTRAP_TOKEN` en el encabezado `X-Bootstrap-Token`. El cuerpo de bootstrap contiene solo `displayName` y `email`. Tras crear el primer propietario, retirar `BOOTSTRAP_TOKEN`. El formulario de acceso envía `email` y `accessKey`; el Worker compara la clave en tiempo constante y nunca la devuelve.
+No incluir ninguno de los secretos en Git, HTML, JS del navegador ni variables públicas. La API de bootstrap solo funciona si no existe todavía ningún propietario y requiere `BOOTSTRAP_TOKEN` en el encabezado `X-Bootstrap-Token`. El cuerpo de bootstrap contiene `displayName` y `username`; `email` es opcional y se conserva solo como dato de contacto. El nombre de usuario se normaliza a minúsculas y debe tener entre 3 y 32 caracteres (`a-z`, `0-9`, punto, guion o guion bajo). Tras crear el primer propietario, retirar `BOOTSTRAP_TOKEN`. El formulario de acceso envía `username` y `accessKey`; el Worker compara la clave en tiempo constante y nunca la devuelve.
 
-El propietario inicia sesión con su correo y la clave privada aleatoria `ADMIN_ACCESS_KEY` (mínimo 32 caracteres). No es una contraseña memorizable; se guarda solo como secreto del Worker y no se almacena en D1. La clave se compara en tiempo constante. El secreto `BOOTSTRAP_TOKEN` sirve solo para crear el primer registro de propietario y se retira después. La sesión utiliza un token aleatorio cuyo hash queda en D1. La cookie es HttpOnly, Secure y SameSite=Strict. Las operaciones que modifican información exigen origen same-origin y JSON.
+El propietario inicia sesión con su nombre de usuario y la clave privada aleatoria `ADMIN_ACCESS_KEY` (mínimo 32 caracteres). El correo no se utiliza como identificador de acceso. No es una contraseña memorizable; se guarda solo como secreto del Worker y no se almacena en D1. La clave se compara en tiempo constante. El secreto `BOOTSTRAP_TOKEN` sirve solo para crear el primer registro de propietario y se retira después. La sesión utiliza un token aleatorio cuyo hash queda en D1. La cookie es HttpOnly, Secure y SameSite=Strict. Las operaciones que modifican información exigen origen same-origin y JSON.
 
 ## Endpoints preparados
 
