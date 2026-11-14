@@ -1,4 +1,5 @@
 const $ = selector => document.querySelector(selector);
+const API_ROOT = new URL("../api/", import.meta.url);
 const templateFields = {
   perfumes: [
     ["classification","Tipo de producto","select",["Original","Inspiración","Genérico"]],
@@ -21,7 +22,9 @@ let editingId = null;
 let busy = false;
 const escapeHtml = value => String(value ?? "").replace(/[&<>"']/gu, char => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" })[char]);
 async function api(path, options = {}) {
-  const response = await fetch(path, { ...options, headers: { Accept:"application/json", ...(options.body ? {"Content-Type":"application/json"} : {}), ...(options.headers || {}) } });
+  const route = String(path).replace(/^\\/api\\//u, "");
+  const endpoint = new URL(route, API_ROOT);
+  const response = await fetch(endpoint, { ...options, headers: { Accept:"application/json", ...(options.body ? {"Content-Type":"application/json"} : {}), ...(options.headers || {}) } });
   const result = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(result.message || "La operación no pudo completarse.");
   return result;
