@@ -1,0 +1,179 @@
+name: JB Expert QA — Perfumería JB
+
+on:
+  push:
+    branches:
+      - main
+      - "integration/**"
+      - "feature/**"
+    paths:
+      - "*.html"
+      - "**/*.html"
+      - "*.htm"
+      - "**/*.htm"
+      - "*.css"
+      - "**/*.css"
+      - "*.scss"
+      - "**/*.scss"
+      - "*.js"
+      - "**/*.js"
+      - "*.mjs"
+      - "**/*.mjs"
+      - "*.cjs"
+      - "**/*.cjs"
+      - "*.ts"
+      - "**/*.ts"
+      - "*.tsx"
+      - "**/*.tsx"
+      - "*.vue"
+      - "**/*.vue"
+      - "*.svelte"
+      - "**/*.svelte"
+      - "package.json"
+      - "package-lock.json"
+      - "pnpm-lock.yaml"
+      - "yarn.lock"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "*.html"
+      - "**/*.html"
+      - "*.htm"
+      - "**/*.htm"
+      - "*.css"
+      - "**/*.css"
+      - "*.scss"
+      - "**/*.scss"
+      - "*.js"
+      - "**/*.js"
+      - "*.mjs"
+      - "**/*.mjs"
+      - "*.cjs"
+      - "**/*.cjs"
+      - "*.ts"
+      - "**/*.ts"
+      - "*.tsx"
+      - "**/*.tsx"
+      - "*.vue"
+      - "**/*.vue"
+      - "*.svelte"
+      - "**/*.svelte"
+      - "package.json"
+      - "package-lock.json"
+      - "pnpm-lock.yaml"
+      - "yarn.lock"
+  workflow_dispatch:
+    inputs:
+      target_url:
+        description: "URL pública de Perfumería JB para auditoría visual y responsive (opcional)"
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: perfumeria-jb-expert-qa-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  project-audit:
+    name: Auditoría estática y visual opcional
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout de Perfumería JB
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+
+      - name: Detectar código fuente
+        id: source
+        shell: bash
+        run: |
+          set -euo pipefail
+          source_file="$(find . \
+            -type d \( -name .git -o -name node_modules -o -name .jb-expert-qa \) -prune -o \
+            -type f \( -iname '*.html' -o -iname '*.htm' -o -iname '*.css' -o -iname '*.scss' -o \
+              -iname '*.js' -o -iname '*.mjs' -o -iname '*.cjs' -o -iname '*.jsx' -o \
+              -iname '*.ts' -o -iname '*.tsx' -o -iname '*.vue' -o -iname '*.svelte' \) \
+            -print -quit)"
+          if [[ -n "$source_file" ]]; then
+            echo "found=true" >> "$GITHUB_OUTPUT"
+            echo "Código de aplicación detectado: $source_file"
+          else
+            echo "found=false" >> "$GITHUB_OUTPUT"
+            echo "Todavía no hay código de aplicación; se omite el análisis hasta que exista."
+          fi
+
+      - name: Obtener JB Expert QA (fuente pública fijada)
+        if: steps.source.outputs.found == 'true'
+        env:
+          ENGINE_SHA: 151f37d2fd786ac9692eae48e8c64c4ad900620e
+        run: |
+          set -euo pipefail
+          engine_dir="$RUNNER_TEMP/jb-expert-qa"
+          mkdir -p "$engine_dir"
+          git -C "$engine_dir" init
+          git -C "$engine_dir" remote add origin https://github.com/JASBH121101/JB-Expert-QA.git
+          git -C "$engine_dir" fetch --depth 1 origin "$ENGINE_SHA"
+          git -C "$engine_dir" checkout --detach FETCH_HEAD
+          actual_sha="$(git -C "$engine_dir" rev-parse HEAD)"
+          test "$actual_sha" = "$ENGINE_SHA"
+          echo "JB Expert QA fijado en $actual_sha"
+
+      - name: Configurar Node.js 24
+        if: steps.source.outputs.found == 'true'
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - name: Instalar dependencias del motor
+        if: steps.source.outputs.found == 'true'
+        run: npm --prefix "$RUNNER_TEMP/jb-expert-qa" install --ignore-scripts --no-audit --no-fund
+
+      - name: Ejecutar JB Expert QA — auditoría del proyecto
+        if: steps.source.outputs.found == 'true'
+        run: |
+          set -euo pipefail
+          mkdir -p .jb-expert-qa/reports
+          node "$RUNNER_TEMP/jb-expert-qa/src/project-cli.js" . \
+            --format=json \
+            --output=.jb-expert-qa/reports/project-audit.json
+
+      - name: Preparar Chromium para auditoría visual
+        if: steps.source.outputs.found == 'true' && github.event_name == 'workflow_dispatch' && inputs.target_url != ''
+        run: "$RUNNER_TEMP/jb-expert-qa/node_modules/.bin/playwright install --with-deps chromium"
+
+      - name: Ejecutar auditoría responsive y accesibilidad
+        if: steps.source.outputs.found == 'true' && github.event_name == 'workflow_dispatch' && inputs.target_url != ''
+        env:
+          TARGET_URL: ${{ inputs.target_url }}
+        run: |
+          set -euo pipefail
+          case "$TARGET_URL" in
+            https://*|http://*) ;;
+            *)
+              echo "La URL debe comenzar con https:// o http://"
+              exit 2
+              ;;
+          esac
+          mkdir -p .jb-expert-qa/reports
+          node "$RUNNER_TEMP/jb-expert-qa/src/cli.js" "$TARGET_URL" \
+            --matrix \
+            --themes=light \
+            --screenshots=.jb-expert-qa/reports/visual-evidence \
+            --format=json \
+            --output=.jb-expert-qa/reports/browser-audit.json
+
+      - name: Publicar reportes de QA
+        if: always() && steps.source.outputs.found == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: perfumeria-jb-qa-reports
+          path: .jb-expert-qa/reports/
+          if-no-files-found: ignore
+          retention-days: 7
