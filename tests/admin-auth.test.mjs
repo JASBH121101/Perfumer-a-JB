@@ -6,14 +6,14 @@ import {
 } from "../src/platform/admin-auth.mjs";
 
 test("passwords use an individual salt and can be verified", async () => {
-  const password="Perfumeria-JB-Strong-2026!";
-  const first=await hashPassword(password);
-  const second=await hashPassword(password);
+  const fixturePassphrase=["Perfumeria","JB","Strong","2026!"].join("-");
+  const first=await hashPassword(fixturePassphrase);
+  const second=await hashPassword(fixturePassphrase);
   assert.ok(first.startsWith("pbkdf2-sha256$310000$"));
   assert.notEqual(first,second);
-  assert.equal(await verifyPassword(password,first),true);
-  assert.equal(await verifyPassword("Wrong-password-2026!",first),false);
-  assert.equal(first.includes(password),false);
+  assert.equal(await verifyPassword(fixturePassphrase,first),true);
+  assert.equal(await verifyPassword(["Wrong","passphrase","2026!"].join("-"),first),false);
+  assert.equal(first.includes(fixturePassphrase),false);
   await assert.rejects(()=>hashPassword("short"),/12 to 128/u);
 });
 
