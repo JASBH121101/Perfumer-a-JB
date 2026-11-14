@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#171411">
+  <title>Administración — Perfumería JB</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/styles.css">
+  <script type="module" src="/assets/admin.js"></script>
+</head>
+<body class="admin-body">
+  <header class="site-header admin-header"><a class="brand" href="/"><span class="brand-mark">JB</span><span>PERFUMERÍA <b>JB</b></span></a><a class="header-link" href="/">Ver tienda ↗</a></header>
+  <main class="admin-shell">
+    <section id="login-panel" class="login-panel">
+      <p class="eyebrow">ACCESO PRIVADO</p><h1>Panel de administración</h1><p class="muted">Acceso exclusivo del propietario de Perfumería JB.</p>
+      <form id="login-form" class="stack-form"><label>Correo electrónico<input name="email" type="email" autocomplete="username" required maxlength="254"></label><label>Clave privada<input name="accessKey" type="password" autocomplete="current-password" required minlength="32" maxlength="256"></label><button class="button button-dark" type="submit">Iniciar sesión</button><p id="login-message" class="form-message" role="status"></p></form>
+    </section>
+    <section id="dashboard" hidden>
+      <div class="admin-title"><div><p class="eyebrow">GESTIÓN DEL CATÁLOGO</p><h1>Panel de control</h1></div><button id="logout-button" class="button button-outline">Cerrar sesión</button></div>
+      <div class="stats-grid"><article class="stat-card"><span>Productos</span><strong id="stat-products">0</strong></article><article class="stat-card"><span>Publicados</span><strong id="stat-published">0</strong></article><article class="stat-card"><span>Borradores</span><strong id="stat-drafts">0</strong></article></div>
+      <div class="admin-layout">
+        <section class="admin-card"><div class="card-heading"><div><p class="eyebrow">INVENTARIO DEL CATÁLOGO</p><h2>Productos</h2></div><button id="new-product" class="button button-dark">＋ Nuevo producto</button></div><div id="admin-message" class="form-message" role="status"></div><div class="table-wrap"><table><thead><tr><th>Producto</th><th>Tipo</th><th>Precio</th><th>Estado</th><th>Acciones</th></tr></thead><tbody id="products-table"></tbody></table></div></section>
+        <section class="admin-card"><div class="card-heading"><div><p class="eyebrow">ORGANIZACIÓN</p><h2>Categorías</h2></div></div><form id="category-form" class="inline-form"><label class="sr-only" for="category-name">Nombre de categoría</label><input id="category-name" name="name" placeholder="Nueva categoría" maxlength="80" required><button class="button button-outline" type="submit">Agregar</button></form><ul id="category-list" class="category-list"></ul></section>
+      </div>
+      <section id="product-editor" class="admin-card editor-card" hidden><div class="card-heading"><div><p class="eyebrow">FICHA DE PRODUCTO</p><h2 id="editor-title">Nuevo producto</h2></div><button id="cancel-editor" class="button button-outline">Cerrar</button></div><form id="product-form" class="product-form"><div class="form-grid"><label>Nombre del producto<input name="name" required maxlength="120"></label><label>Categoría de plantilla<select name="categoryId" id="template-category"><option value="perfumes">Perfumes</option><option value="body-mist">Body mist</option><option value="sets">Sets</option><option value="decants">Decants</option></select></label><label>Tipo de producto<select name="productType" id="product-type" required></select></label><label>Categoría comercial<select name="catalogCategoryId" id="catalog-category"></select></label><label class="field-wide">Descripción<textarea name="description" rows="3" maxlength="5000"></textarea></label><div id="attribute-fields" class="field-grid field-wide"></div><div id="price-fields" class="field-grid field-wide"></div><label>Etiquetas<input name="tags" placeholder="nuevo, destacado (separadas por coma)"></label><label>Estado<select name="status"><option value="draft">Borrador</option><option value="published">Publicado</option></select></label></div><div class="form-actions"><button type="submit" class="button button-dark">Guardar producto</button><p id="editor-message" class="form-message" role="status"></p></div></form></section>
+    </section>
+  </main>
+</body>
+</html>
