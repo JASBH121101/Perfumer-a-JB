@@ -61,7 +61,7 @@ export async function resolveAdminSession(database, request, now = new Date()) {
   if (!token || token.length > 128) return null;
   const tokenHash = await sha256Base64Url(token);
   const row = await database.prepare(`
-    SELECT u.id, u.email, u.display_name, u.is_active, s.token_hash, s.expires_at
+    SELECT u.id, u.username, u.email, u.display_name, u.is_active, s.token_hash, s.expires_at
     FROM auth_sessions s
     INNER JOIN admin_users u ON u.id = s.user_id
     WHERE s.token_hash = ? AND s.expires_at > ? AND u.is_active = 1
@@ -69,7 +69,7 @@ export async function resolveAdminSession(database, request, now = new Date()) {
   `).bind(tokenHash, now.toISOString()).first();
   if (!row) return null;
   return {
-    user: { id: row.id, email: row.email, displayName: row.display_name },
+    user: { id: row.id, username: row.username, email: row.email ?? null, displayName: row.display_name },
     tokenHash: row.token_hash,
     expiresAt: row.expires_at,
   };
