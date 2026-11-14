@@ -1,0 +1,96 @@
+const f = (key, sourceKey, es, en, type, extra = {}) => ({
+  key, sourceKey, label: { es, en }, type, required: false, showPublic: true,
+  searchable: false, width: type === "textarea" ? "full" : "half", ...extra,
+});
+
+const template = {
+  id: "nexora-perfumery",
+  version: 3,
+  categories: [
+    {
+      id: "perfumes", name: { es: "Perfumes", en: "Perfumes" },
+      productTypes: ["perfume", "traditional_attar", "concentrated_perfume_oil", "attar_labelled_perfume_oil", "attar_oil", "travel_spray", "manufacturer_sample"],
+      groups: [{
+        id: "fragrance-profile", name: { es: "Clasificación y fragancia", en: "Classification & fragrance" },
+        fields: [
+          f("classification", "perfume_type", "Tipo de producto", "Product classification", "select", { options: ["Original", "Inspiración", "Genérico"] }),
+          f("brand", "brand", "Marca comercial", "Brand", "text", { searchable: true }),
+          f("inspiredBy", "inspired_by", "Fragancia de referencia", "Reference fragrance", "text", { searchable: true }),
+          f("concentration", "concentration", "Concentración", "Concentration", "select", { options: ["EDT", "EDP", "Parfum", "Extrait"], searchable: true }),
+          f("volumeMl", "content", "Contenido", "Volume", "number", { unitDimension: "volume", unitCode: "ml", minimum: 0, exclusiveMinimum: true }),
+          f("audience", "audience", "Público", "Audience", "select", { options: ["Mujer", "Hombre", "Unisex"], searchable: true }),
+          f("olfactoryFamily", "olfactory_family", "Familia olfativa", "Fragrance family", "select", { options: ["Floral", "Amaderada", "Cítrica", "Oriental", "Aromática", "Dulce", "Fresca", "Chipre", "Cuero", "Otra"], searchable: true }),
+          f("olfactoryNotes", "olfactory_notes", "Notas olfativas", "Fragrance notes", "textarea"),
+        ],
+      }],
+    },
+    {
+      id: "body-mist", name: { es: "Body mist", en: "Body mist" },
+      productTypes: ["body_mist", "body_spray"],
+      groups: [{
+        id: "body-mist-details", name: { es: "Detalles del body mist", en: "Body mist details" },
+        fields: [
+          f("brand", "body_mist_brand", "Marca comercial", "Brand", "text", { searchable: true }),
+          f("aroma", "body_mist_aroma", "Aroma", "Scent", "text", { searchable: true }),
+          f("volumeMl", "body_mist_content", "Contenido", "Volume", "number", { unitDimension: "volume", unitCode: "ml", minimum: 0, exclusiveMinimum: true }),
+          f("audience", "body_mist_audience", "Público", "Audience", "select", { options: ["Mujer", "Hombre", "Unisex"] }),
+          f("olfactoryFamily", "body_mist_family", "Familia olfativa", "Fragrance family", "select", { options: ["Floral", "Frutal", "Cítrica", "Dulce", "Fresca", "Amaderada", "Otra"] }),
+        ],
+      }],
+    },
+    {
+      id: "sets", name: { es: "Sets", en: "Sets" }, productTypes: ["perfume_set"],
+      groups: [{
+        id: "set-contents", name: { es: "Contenido del set", en: "Set contents" },
+        fields: [
+          f("brand", "set_brand", "Marca comercial", "Brand", "text", { searchable: true }),
+          f("contents", "set_contents", "Productos incluidos", "Included products", "textarea"),
+          f("pieceCount", "set_items_count", "Cantidad de piezas", "Number of pieces", "number", { unitDimension: "count", unitCode: "piezas", minimum: 1 }),
+          f("audience", "set_audience", "Público", "Audience", "select", { options: ["Mujer", "Hombre", "Unisex"] }),
+        ],
+      }],
+    },
+    {
+      id: "decants", name: { es: "Decants", en: "Decants" }, productTypes: ["decant"],
+      groups: [{
+        id: "decant-source", name: { es: "Perfume de origen y presentación", en: "Source fragrance & presentation" },
+        fields: [
+          f("parentFragranceId", "parent_fragrance_id", "Perfume de origen", "Source fragrance", "text", { required: true }),
+          f("volumeMl", "content", "Contenido del decant", "Decant volume", "number", { unitDimension: "volume", unitCode: "ml", required: true, minimum: 0, exclusiveMinimum: true }),
+        ],
+      }],
+    },
+  ],
+};
+
+export function getNexoraPerfumeryTemplate(locale = "es") {
+  const lang = locale === "en" ? "en" : "es";
+  return {
+    id: template.id,
+    version: template.version,
+    categories: template.categories.map(category => ({
+      id: category.id,
+      name: category.name[lang],
+      productTypes: [...category.productTypes],
+      groups: category.groups.map(group => ({
+        id: group.id,
+        name: group.name[lang],
+        fields: group.fields.map(definition => ({
+          ...definition,
+          label: definition.label[lang],
+          options: definition.options ? [...definition.options] : undefined,
+        })),
+      })),
+    })),
+  };
+}
+
+export function getNexoraPerfumerySourceDefinition() {
+  return {
+    sourceRepository: "JASBH121101/JB-Expert-QA",
+    sourceBranch: "NEXORA-Core",
+    sourceCommit: "d5f4cf9f66255fd268c84478552d22655fc64ebd",
+    importedNexoraSnapshotCommit: "c83f4297f12fc3f804d396b3d3e4203cc8d4e7ae",
+    templateVersion: template.version,
+  };
+}

@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/JASBH121101/Perfumer-a-JB/schemas/perfumeria-catalog-export.v1.schema.json",
   "title": "Perfumería JB catalog export v1",
-  "description": "Portable JSON contract for future NEXORA import. Prices preserve their original currency and media is referenced by relative path.",
+  "description": "Portable JSON backup/interchange contract for the private Perfumería JB catalog. Prices preserve their original currency and media is referenced by relative path.",
   "type": "object",
   "additionalProperties": false,
   "required": ["format", "schemaVersion", "metadata", "catalog"],
@@ -35,7 +35,7 @@
               "brandId": { "type": "string" },
               "categoryId": { "type": "string" },
               "productType": {
-                "enum": ["perfume", "body_mist", "body_spray", "traditional_attar", "concentrated_perfume_oil", "attar_labelled_perfume_oil", "body_oil", "lotion_cream", "decant", "manufacturer_sample", "travel_spray", "attar_oil", "body_lotion"]
+                "enum": ["perfume", "perfume_set", "body_mist", "body_spray", "traditional_attar", "concentrated_perfume_oil", "attar_labelled_perfume_oil", "body_oil", "lotion_cream", "decant", "manufacturer_sample", "travel_spray", "attar_oil", "body_lotion"]
               },
               "description": { "type": "string" },
               "price": {

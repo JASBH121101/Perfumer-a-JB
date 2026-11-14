@@ -98,3 +98,26 @@ test("decants require a parent fragrance and positive volume", () => {
     id: "decant-1", name: "Decant", productType: "decant", attributes: {},
   }]), /parentFragranceId/u);
 });
+
+test("CSV round-trip preserves NEXORA perfume-set and decant-specific fields", () => {
+  const products = [
+    {
+      id: "set-01", name: "Gift Set", productType: "perfume_set",
+      attributes: { brand: "Casa Aroma", contents: "Perfume + miniatura", pieceCount: 2, audience: "Unisex" },
+      images: [], tags: [], price: { amount: 65, currency: "USD" },
+    },
+    {
+      id: "decant-01", name: "Citrus 5 ml", productType: "decant",
+      attributes: { parentFragranceId: "perfume-001", volumeMl: 5 },
+      images: [], tags: [], price: { amount: 8, currency: "USD" },
+    },
+  ];
+  const imported = importProductsCSV(exportProductsCSV(products), {
+    clock: () => new Date("2026-11-14T21:00:00.000Z"),
+  });
+  assert.equal(imported.catalog.products[0].productType, "perfume_set");
+  assert.equal(imported.catalog.products[0].attributes.contents, "Perfume + miniatura");
+  assert.equal(imported.catalog.products[0].attributes.pieceCount, 2);
+  assert.equal(imported.catalog.products[1].attributes.parentFragranceId, "perfume-001");
+  assert.equal(imported.catalog.products[1].attributes.volumeMl, 5);
+});

@@ -1,28 +1,29 @@
 # Perfumería JB
 
-Sistema personal para administrar el catálogo de mi perfumería. El proyecto se mantiene independiente de NEXORA y no requiere PHP, Laravel, servicios de IA ni servicios de pago para sus contratos de datos.
+Aplicación privada para administrar el catálogo de mi perfumería. Este repositorio incorpora una adaptación del motor de catálogo NEXORA, tomada del repositorio de motores y ajustada al dominio de Perfumería JB.
 
-## Estado de la integración
+## Motores integrados
 
-- **JB Expert QA:** conectado al repositorio mediante GitHub Actions. Ejecuta pruebas locales de contrato y auditoría estática de solo lectura.
-- **JB Advisor Engine:** puente de integración disponible para perfumes. La aplicación anfitriona deberá proporcionar una instancia real de \`AdvisorCore\`; el código del motor no se copia ni se modifica aquí.
-- **JB Security Guard:** reservado para el momento en que se añadan backend, autenticación, API o carga remota de archivos.
-- **JB Malware Engine / JB Threat Lab:** no se incorporan al catálogo web personal. Son herramientas separadas y no se ejecutan como parte de la tienda.
+- **NEXORA Catalog Engine:** lógica de catálogo dinámico y plantilla de perfumería portada a JavaScript ESM. Incluye Perfumes, Body mist, Sets y Decants, validación de campos, relaciones, búsqueda y proyección pública segura. Procedencia y límites en [src/engines/nexora/README.md](src/engines/nexora/README.md).
+- **JB Expert QA:** conectado mediante GitHub Actions; ejecuta pruebas locales y auditoría estática de solo lectura.
+- **JB Advisor Engine:** puente preparado para recomendaciones de fragancias. Requiere una instancia real de AdvisorCore suministrada por la aplicación; los sets y borradores no se envían como candidatos de perfume.
+- **JB Security Guard:** reservado para cuando el proyecto incorpore backend, autenticación, API o carga remota de archivos.
+- **JB Malware Engine / JB Threat Lab:** herramientas separadas, no se ejecutan dentro del catálogo de perfumes.
 
-## Migración futura a NEXORA
+## Transferencia y respaldo de catálogo
 
-El catálogo dispone de exportación JSON versionada (formato principal) y CSV (formato tabular). Se conservan IDs estables, relaciones, atributos, imágenes por ruta y precios en su moneda original. No existe conexión directa entre las bases de datos ni dependencia de NEXORA.
+El catálogo mantiene exportación JSON versionada como formato principal y CSV como formato tabular complementario. Se conservan identificadores, relaciones, atributos, etiquetas, rutas de imágenes y precios en su moneda original.
 
-Contrato JSON: [schemas/perfumeria-catalog-export.v1.schema.json](schemas/perfumeria-catalog-export.v1.schema.json)
+Contrato: [schemas/perfumeria-catalog-export.v1.schema.json](schemas/perfumeria-catalog-export.v1.schema.json)
 
 Implementación: [src/migration/catalog-transfer.mjs](src/migration/catalog-transfer.mjs)
 
 ## Verificación
 
-Las pruebas de transferencia y del puente Advisor usan el test runner integrado de Node.js:
+Ejecutar todas las pruebas con Node.js:
 
-\`\`\`bash
+```bash
 node --test tests/*.test.mjs
-\`\`\`
+```
 
-El workflow de JB Expert QA también audita el código fuente y conserva el reporte como artefacto de la ejecución.
+El workflow de JB Expert QA también audita el código fuente y conserva su reporte como artefacto de ejecución.

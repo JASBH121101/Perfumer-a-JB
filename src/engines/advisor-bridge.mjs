@@ -59,7 +59,10 @@ export function requestFragranceAdvice({
   }
   if (!Array.isArray(products)) throw new TypeError("products must be an array");
   const candidates = products
-    .filter(product => product?.status !== "archived" && product?.status !== "inactive")
+    .filter(product =>
+      ["active", "published"].includes(product?.status ?? "active") &&
+      product?.productType !== "perfume_set"
+    )
     .map(toAdvisorCandidate);
   if (candidates.length < 2 || candidates.length > 4) {
     throw new TypeError("JB Advisor Engine requires 2 to 4 active fragrance candidates");

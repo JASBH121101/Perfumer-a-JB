@@ -1,81 +1,78 @@
 # Integración de motores — Perfumería JB
 
-## Objetivo
+## Alcance
 
-Perfumería JB es una aplicación personal e independiente. Los motores se consumen como herramientas de desarrollo o mediante adaptadores; no se mezclan sus repositorios ni se copian sus fuentes al código de la perfumería.
+Perfumería JB es una aplicación privada de catálogo de perfumes. El motor NEXORA se incorpora como código adaptado dentro de este repositorio; no se está creando ni desplegando un producto NEXORA independiente.
 
-## Motores
+## NEXORA Catalog Engine — integrado como adaptación ESM
 
-### 1. JB Expert QA — integración activa
+- Origen: `JASBH121101/JB-Expert-QA`, rama `NEXORA-Core`.
+- Commit fuente revisado: `d5f4cf9f66255fd268c84478552d22655fc64ebd`.
+- La rama fuente contiene una aplicación Laravel/PHP. Perfumería JB conserva su runtime JavaScript/ESM; se portó la lógica y el contrato de catálogo pertinentes, no la aplicación PHP.
+- Plantilla adaptada: Perfumes, Body mist, Sets y Decants.
+- Incluye claves estables, etiquetas ES/EN, campos tipados, reglas de categoría, búsqueda de campos públicos y proyección pública con allowlist.
+- Decants es una extensión de Perfumería JB: exige un perfume de origen existente y activo/publicado, y volumen positivo en mL.
+- Implementación en `src/engines/nexora/`; pruebas en `tests/nexora-perfumery-engine.test.mjs`.
+
+No se copiaron el backend Laravel, el instalador VPS, el panel multi-rubro, la demo que persiste en localStorage ni dependencias Composer. El motor adaptado no implementa persistencia ni crea una base de datos; la capa de almacenamiento propia de Perfumería JB será quien guarde los productos. No usa servicios externos, IA remota ni conversión cambiaria.
+
+## JB Expert QA — integración activa
 
 - Repositorio: https://github.com/JASBH121101/JB-Expert-QA
-- Revisión fijada: \`151f37d2fd786ac9692eae48e8c64c4ad900620e\`
-- El workflow descarga esa revisión pública y ejecuta la auditoría estática de solo lectura.
-- Antes de la auditoría ejecuta las pruebas locales de contratos de migración y puente Advisor.
-- La política específica del proyecto está en \`jb-expert-qa.config.json\`.
-- Cuando exista una URL pública, se podrá solicitar manualmente la auditoría visual, responsive y de accesibilidad. No se ejecuta contra una URL no indicada.
+- Revisión fijada: `151f37d2fd786ac9692eae48e8c64c4ad900620e`
+- GitHub Actions ejecuta pruebas locales y auditoría estática de solo lectura.
+- La política del proyecto está en `jb-expert-qa.config.json`.
+- La auditoría visual/browser requiere una URL pública y activación deliberada; no se declara superada en esta integración.
 
-No se copian ni modifican archivos del repositorio de JB Expert QA. No se usan tokens, IA externa, bases de datos remotas, Cloudflare, Neon ni servicios de pago.
+No se modifican archivos del repositorio de motores. No se usan tokens, proveedor externo de IA, bases de datos remotas ni servicios de pago.
 
-### 2. JB Advisor Engine — puente preparado
+## JB Advisor Engine — puente preparado
 
-- Motor: paquete \`@jb/advisor-engine\`, dentro del repositorio público de motores.
-- Dominio utilizado: \`fragrance\`.
-- Adaptador del proyecto: \`src/engines/advisor-bridge.mjs\`.
-- El adaptador transforma los productos del catálogo al contrato público del motor y llama a \`advisor.advise()\` mediante inyección de dependencia.
-- El motor requiere entre 2 y 4 candidatos activos por solicitud.
-- Solo se remiten atributos registrados. No se inventan notas, concentración, duración, proyección ni rendimiento.
-- Los precios USD y NIO se conservan en sus campos respectivos. Otras monedas siguen como precio original del catálogo y no se convierten.
+- Adaptador: `src/engines/advisor-bridge.mjs`.
+- Dominio: `fragrance`; transforma registros del catálogo y llama a `advisor.advise()` mediante inyección de dependencia.
+- Solo envía productos activos/publicados compatibles con recomendaciones individuales. Los Sets y borradores no se envían como candidatos de perfume.
+- Requiere entre 2 y 4 candidatos válidos.
+- No inventa notas, concentración, duración, proyección ni rendimiento.
+- USD y NIO se conservan en sus campos respectivos; no hay conversión.
 
-**Límite actual:** el paquete Advisor Engine está en desarrollo y no está publicado en npm. Este repositorio contiene el puente y sus pruebas, no una copia del motor ni una carga remota del motor en tiempo de ejecución. La aplicación deberá proporcionar una instancia real de \`AdvisorCore\` cuando exista una distribución estable/integrable.
+**Límite actual:** el paquete Advisor Engine todavía no está publicado como dependencia consumible. El puente y sus pruebas están preparados, pero la aplicación debe proporcionar una instancia real de `AdvisorCore` cuando exista una distribución estable.
 
-### 3. JB Security Guard — reservado
+## JB Security Guard — reservado
 
-No se instala como middleware en el frontend. Su incorporación se evaluará si Perfumería JB incorpora backend, endpoints, autenticación, sesiones o carga de archivos remota. Mientras tanto, JB Expert QA realiza revisión estática de seguridad en el código.
+No se instala como middleware en el frontend. Se evaluará si Perfumería JB incorpora backend, endpoints, autenticación, sesiones o cargas remotas. Mientras tanto, JB Expert QA realiza revisión estática de seguridad.
 
-### 4. JB Malware Engine y JB Threat Lab — fuera del runtime
+## JB Malware Engine y JB Threat Lab — fuera del runtime
 
-El motor de malware es una herramienta de análisis de archivos y Threat Lab es un laboratorio controlado. No deben desplegarse dentro de la aplicación de perfumería ni recibir archivos del catálogo como parte de su operación normal.
+Son herramientas de análisis independientes. No se despliegan dentro del catálogo de perfumes.
 
-## Contrato de catálogo y migración a NEXORA
-
-El contrato se mantiene independiente de cualquier base de datos concreta.
+## Respaldo e intercambio de catálogo
 
 ### JSON — formato principal
 
-- Formato: \`com.jb.perfumeria.catalog-export\`
-- Versión inicial: \`schemaVersion: 1\`
-- Incluye productos, categorías, marcas, configuración, atributos, etiquetas, referencias de imágenes y precios con su código de moneda original.
-- Conserva IDs para que el importador de NEXORA pueda reconstruir las relaciones.
-- La definición formal está en \`schemas/perfumeria-catalog-export.v1.schema.json\`.
+- Formato: `com.jb.perfumeria.catalog-export`
+- Versión inicial: `schemaVersion: 1`
+- Incluye productos, categorías, marcas, configuración, atributos, etiquetas, imágenes por ruta y precios con su moneda original.
+- Preserva los atributos dinámicos de las plantillas y las relaciones de decants.
 
 ### CSV — formato tabular complementario
 
-- Incluye los campos habituales del producto, precio y moneda, notas/familias, etiquetas y rutas de imágenes.
-- Los atributos de lista se codifican como arreglos JSON dentro de la celda para evitar ambigüedad por comas o punto y coma.
-- CSV no transporta categorías, marcas ni ajustes globales como colecciones completas; usar JSON para la migración integral.
-- Las imágenes no se incrustan: se conservan sus rutas relativas. El traslado de los archivos físicos se realizará como una operación de medios separada.
+- Transporta columnas habituales del catálogo, propiedades de perfumería, sets, decants, moneda, etiquetas y rutas de imágenes.
+- Los atributos de lista se codifican como arreglos JSON dentro de cada celda.
+- CSV es complementario; JSON es el respaldo integral y conserva atributos adicionales no incluidos como columnas CSV.
+- Las imágenes no se incrustan: se conservan sus rutas relativas y los archivos físicos se respaldan por separado.
 
-### Reglas de integridad
+## Seguridad, costos y ramas
 
-- Los IDs de producto, marca y categoría deben ser estables y únicos dentro de cada colección.
-- Las referencias a marcas/categorías se validan cuando la colección correspondiente viene incluida.
-- Los decants requieren \`parentFragranceId\` y un volumen positivo en mL.
-- Los precios no se convierten automáticamente entre USD, NIO ni otras monedas.
-- Los campos desconocidos/atributos adicionales se conservan en JSON para facilitar una importación futura sin pérdida de extensión.
-
-## Costos, permisos y límites
-
-- Todo el trabajo se mantiene en \`integration/perfumeria-jb-qa-engines\`.
-- \`main\` no se modifica ni se integra automáticamente.
-- Los repositorios de los motores son solo dependencias de lectura.
-- No se habilitan servicios de pago, proveedores externos de IA ni credenciales.
-- Las auditorías de navegador y cualquier prueba contra un sitio público requieren activación deliberada.
+- Los cambios permanecen en `integration/perfumeria-jb-qa-engines`.
+- `main` no se modifica ni se integra automáticamente.
+- Los repositorios de motores son solo fuente de lectura.
+- No se activan servicios de pago, credenciales ni proveedores externos.
+- Las pruebas visuales remotas requieren autorización y URL explícita.
 
 ## Ejecución local
 
-\`\`\`bash
+```bash
 node --test tests/*.test.mjs
-\`\`\`
+```
 
-El workflow de GitHub Actions realiza estas pruebas antes del análisis estático. Los reportes se guardan como artefactos con retención de 7 días.
+El workflow ejecuta pruebas antes del análisis estático; los reportes se guardan como artefactos.

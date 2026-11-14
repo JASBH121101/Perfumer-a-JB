@@ -48,6 +48,18 @@ test("excludes inactive records and refuses to fabricate candidate counts", () =
   }), /2 to 4 active/u);
 });
 
+test("excludes drafts and perfume sets from individual fragrance recommendations", () => {
+  let received;
+  const advisor = { advise(request) { received = request; return { engineId: "JBAE" }; } };
+  const catalog = [
+    ...candidates,
+    { id: "set-1", name: "Gift Set", productType: "perfume_set", status: "published" },
+    { id: "draft-1", name: "Draft perfume", productType: "perfume", status: "draft" },
+  ];
+  requestFragranceAdvice({ advisor, products: catalog });
+  assert.deepEqual(received.products.map(item => item.id), ["p-1", "p-2"]);
+});
+
 test("rejects unsupported product types and missing engine instances", () => {
   assert.throws(() => toAdvisorCandidate({
     id: "x", name: "Unknown", productType: "unknown", attributes: {},

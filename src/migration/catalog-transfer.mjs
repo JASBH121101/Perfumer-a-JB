@@ -1,6 +1,6 @@
 const FORMAT = "com.jb.perfumeria.catalog-export";
 const SUPPORTED_PRODUCT_TYPES = new Set([
-  "perfume", "body_mist", "body_spray", "traditional_attar",
+  "perfume", "perfume_set", "body_mist", "body_spray", "traditional_attar",
   "concentrated_perfume_oil", "attar_labelled_perfume_oil", "body_oil",
   "lotion_cream", "decant", "manufacturer_sample", "travel_spray",
   "attar_oil", "body_lotion",
@@ -8,7 +8,7 @@ const SUPPORTED_PRODUCT_TYPES = new Set([
 
 const CSV_COLUMNS = [
   "id", "sku", "name", "brandId", "categoryId", "productType", "description",
-  "priceAmount", "priceCurrency", "volumeMl", "concentration", "scentFamilies",
+  "priceAmount", "priceCurrency", "volumeMl", "concentration", "classification", "brand", "inspiredBy",\n  "audience", "olfactoryFamily", "olfactoryNotes", "aroma", "contents", "pieceCount", "parentFragranceId", "scentFamilies",
   "topNotes", "middleNotes", "baseNotes", "accords", "imagePaths", "tags",
   "status", "createdAt", "updatedAt",
 ];
@@ -288,7 +288,7 @@ export function exportProductsCSV(products) {
       brandId: product.brandId, categoryId: product.categoryId,
       productType: product.productType, description: product.description,
       priceAmount: price.amount, priceCurrency: price.currency,
-      volumeMl: attributes.volumeMl, concentration: attributes.concentration,
+      volumeMl: attributes.volumeMl, concentration: attributes.concentration,\n      classification: attributes.classification, brand: attributes.brand, inspiredBy: attributes.inspiredBy,\n      audience: attributes.audience, olfactoryFamily: attributes.olfactoryFamily,\n      olfactoryNotes: attributes.olfactoryNotes, aroma: attributes.aroma, contents: attributes.contents,\n      pieceCount: attributes.pieceCount, parentFragranceId: attributes.parentFragranceId,
       scentFamilies: csvArray(attributes.scentFamilies),
       topNotes: csvArray(attributes.topNotes),
       middleNotes: csvArray(attributes.middleNotes),
@@ -313,7 +313,7 @@ export function importProductsCSV(csv, { clock = () => new Date() } = {}) {
     const attributes = {};
     const volumeMl = parseOptionalNumber(row.volumeMl, "volumeMl", rowNumber);
     if (volumeMl !== undefined) attributes.volumeMl = volumeMl;
-    if (row.concentration) attributes.concentration = row.concentration;
+    if (row.concentration) attributes.concentration = row.concentration;\n    for (const field of ["classification", "brand", "inspiredBy", "audience", "olfactoryFamily", "olfactoryNotes", "aroma", "contents", "parentFragranceId"]) {\n      if (row[field]) attributes[field] = row[field];\n    }\n    const pieceCount = parseOptionalNumber(row.pieceCount, "pieceCount", rowNumber);\n    if (pieceCount !== undefined) attributes.pieceCount = pieceCount;
     for (const field of ["scentFamilies", "topNotes", "middleNotes", "baseNotes", "accords"]) {
       const values = parseJsonArray(row[field], field, rowNumber);
       if (values.length) attributes[field] = values;
