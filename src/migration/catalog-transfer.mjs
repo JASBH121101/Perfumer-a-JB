@@ -234,13 +234,14 @@ function parseCsv(text) {
   if (headers.some(value => !value) || new Set(headers).size !== headers.length) {
     throw new TypeError("CSV headers must be non-empty and unique");
   }
-  return rows.map((values, index) => {
+  const parsedRows = rows.map((values, index) => {
     if (values.length !== headers.length) {
       throw new TypeError("CSV row " + (index + 2) + " has " + values.length +
         " columns; expected " + headers.length);
     }
     return Object.fromEntries(headers.map((header, column) => [header, values[column]]));
   });
+  return { headers, rows: parsedRows };
 }
 
 function parseOptionalNumber(value, field, rowNumber) {
@@ -294,15 +295,11 @@ export function exportProductsCSV(products) {
 }
 
 export function importProductsCSV(csv) {
-  const rows = parseCsv(csv);
-  const missingHeaders = CSV_COLUMNS.filter(column => !rows.headers && !rows[0]?.[column]);
-  // Header compatibility is checked from the first parsed data row or directly before parsing.
-  const rawLines = csv.replace(/^\uFEFF/u, "").split(/\r?\n/u);
-  const headers = rawLines[0]?.split(",").map(value => value.trim()) ?? [];
+  const parsed = parseCsv(csv);
   for (const column of ["id", "name", "productType"]) {
-    if (!headers.includes(column)) throw new TypeError("CSV is missing required column " + column);
+    if (!parsed.headers.includes(column)) throw new TypeError("CSV is missing required column " + column);
   }
-  const products = rows.map((row, index) => {
+  const products = parsed.rows.map((row, index) => {
     const rowNumber = index + 2;
     const attributes = {};
     const volumeMl = parseOptionalNumber(row.volumeMl, "volumeMl", rowNumber);
