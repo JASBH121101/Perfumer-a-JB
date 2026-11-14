@@ -19,6 +19,7 @@ const MAX_BODY_BYTES = 128 * 1024;
 const LOGIN_MAX_FAILURES = 6;
 const LOGIN_LOCK_MINUTES = 15;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/u;
+const USERNAME_PATTERN = /^[a-z0-9._-]{3,32}$/u;
 
 class HttpError extends Error {
   constructor(status, code, message) {
@@ -96,30 +97,35 @@ async function bootstrapOwner(request, env, database, now) {
   }
   const body = await readJson(request);
   const displayName = String(body.displayName ?? "").trim();
-  const email = String(body.email ?? "").trim().toLowerCase();
+  const username = String(body.username ?? "").trim().toLowerCase();
+  const emailValue = String(body.email ?? "").trim().toLowerCase();
+  const email = emailValue || null;
   if (displayName.length < 2 || displayName.length > 100) {
     throw new HttpError(400, "invalid_display_name", "Display name must contain 2 to 100 characters");
   }
-  if (!EMAIL_PATTERN.test(email) || email.length > 254) {
-    throw new HttpError(400, "invalid_email", "A valid email address is required");
+  if (!USERNAME_PATTERN.test(username)) {
+    throw new HttpError(400, "invalid_username", "Username must contain 3 to 32 letters, numbers, dots, underscores or hyphens");
+  }
+  if (email && (!EMAIL_PATTERN.test(email) || email.length > 254)) {
+    throw new HttpError(400, "invalid_email", "A valid email address is required when provided");
   }
   const id = crypto.randomUUID();
   const timestamp = now.toISOString();
   const result = await database.prepare(`
-    INSERT INTO admin_users (id, email, display_name, is_active, created_at, updated_at)
-    SELECT ?, ?, ?, 1, ?, ?
+    INSERT INTO admin_users (id, username, email, display_name, is_active, created_at, updated_at)
+    SELECT ?, ?, ?, ?, 1, ?, ?
     WHERE NOT EXISTS (SELECT 1 FROM admin_users)
-  `).bind(id, email, displayName, timestamp, timestamp).run();
+  `).bind(id, username, email, displayName, timestamp, timestamp).run();
   if (Number(result?.meta?.changes ?? 0) !== 1) {
     throw new HttpError(409, "owner_already_initialized", "The owner account has already been initialized");
   }
-  return json({ success: true, owner: { id, email, displayName } }, 201);
+  return json({ success: true, owner: { id, username, displayName, email } }, 201);
 }
 
-async function recordLoginFailure(database, email, now) {
+async function recordLoginFailure(database, username, now) {
   const previous = await database.prepare(
-    "SELECT failed_attempts, locked_until FROM auth_login_attempts WHERE email = ?",
-  ).bind(email).first();
+    "SELECT failed_attempts, locked_until FROM auth_login_attempts WHERE username = ?",
+  ).bind(username).first();
   const activeLock = previous?.locked_until && previous.locked_until > now.toISOString();
   if (activeLock) return;
   const failures = previous?.locked_until && previous.locked_until <= now.toISOString()
@@ -129,33 +135,32 @@ async function recordLoginFailure(database, email, now) {
     ? new Date(now.getTime() + LOGIN_LOCK_MINUTES * 60_000).toISOString()
     : null;
   await database.prepare(`
-    INSERT INTO auth_login_attempts (email, failed_attempts, locked_until, last_attempt_at)
+    INSERT INTO auth_login_attempts (username, failed_attempts, locked_until, last_attempt_at)
     VALUES (?, ?, ?, ?)
-    ON CONFLICT(email) DO UPDATE SET
+    ON CONFLICT(username) DO UPDATE SET
       failed_attempts = excluded.failed_attempts,
       locked_until = excluded.locked_until,
       last_attempt_at = excluded.last_attempt_at
-  `).bind(email, failures, lockedUntil, now.toISOString()).run();
+  `).bind(username, failures, lockedUntil, now.toISOString()).run();
 }
 
 async function login(request, env, database, now) {
   assertSameOrigin(request, new URL(request.url));
   const body = await readJson(request);
-  const email = String(body.email ?? "").trim().toLowerCase();
+  const username = String(body.username ?? "").trim().toLowerCase();
   const accessKey = body.accessKey;
-  if (!EMAIL_PATTERN.test(email) || email.length > 254) {
-    throw new HttpError(400, "invalid_credentials", "Email or access key is invalid");
+  if (!USERNAME_PATTERN.test(username)) {
+    throw new HttpError(400, "invalid_credentials", "Username or access key is invalid");
   }
   const attempt = await database.prepare(
-    "SELECT failed_attempts, locked_until FROM auth_login_attempts WHERE email = ?",
-  ).bind(email).first();
+    "SELECT failed_attempts, locked_until FROM auth_login_attempts WHERE username = ?",
+  ).bind(username).first();
   if (attempt?.locked_until && attempt.locked_until > now.toISOString()) {
     throw new HttpError(429, "login_temporarily_locked", "Too many attempts. Try again later.");
   }
-
   const user = await database.prepare(
-    "SELECT id, email, display_name, is_active FROM admin_users WHERE email = ? LIMIT 1",
-  ).bind(email).first();
+    "SELECT id, username, email, display_name, is_active FROM admin_users WHERE username = ? LIMIT 1",
+  ).bind(username).first();
   if (typeof env.ADMIN_ACCESS_KEY !== "string" || env.ADMIN_ACCESS_KEY.length < 32) {
     throw new HttpError(503, "admin_access_not_configured", "Owner access key is not configured");
   }
@@ -168,14 +173,13 @@ async function login(request, env, database, now) {
   ]);
   const keyMatches = constantTimeEqual(providedKeyDigest, configuredKeyDigest);
   if (!user || !keyMatches || Number(user.is_active) !== 1) {
-    await recordLoginFailure(database, email, now);
-    throw new HttpError(401, "invalid_credentials", "Email or access key is invalid");
+    await recordLoginFailure(database, username, now);
+    throw new HttpError(401, "invalid_credentials", "Username or access key is invalid");
   }
-
-  await database.prepare("DELETE FROM auth_login_attempts WHERE email = ?").bind(email).run();
+  await database.prepare("DELETE FROM auth_login_attempts WHERE username = ?").bind(username).run();
   const session = await createAdminSession(database, user.id, now);
   return json(
-    { success: true, user: { id: user.id, email: user.email, displayName: user.display_name } },
+    { success: true, user: { id: user.id, username: user.username, displayName: user.display_name } },
     200,
     { "Set-Cookie": sessionCookie(session.token) },
   );
