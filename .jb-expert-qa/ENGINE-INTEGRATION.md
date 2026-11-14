@@ -2,88 +2,59 @@
 
 ## Alcance
 
-Perfumería JB es una aplicación privada de catálogo de perfumes. El motor NEXORA se incorpora como código adaptado dentro de este repositorio; no se está creando ni desplegando un producto NEXORA independiente.
+Perfumería JB es una aplicación privada de catálogo de perfumes. Se reutiliza código de motores NEXORA en JavaScript/ESM dentro de este repositorio; no se está creando un producto NEXORA independiente ni una solución multiempresa.
 
-## NEXORA Catalog Engine — integrado como adaptación ESM
+## Procedencia NEXORA
 
-- Origen: `JASBH121101/JB-Expert-QA`, rama `NEXORA-Core`.
-- Commit fuente revisado: `d5f4cf9f66255fd268c84478552d22655fc64ebd`.
-- La rama fuente contiene una aplicación Laravel/PHP. Perfumería JB conserva su runtime JavaScript/ESM; se portó la lógica y el contrato de catálogo pertinentes, no la aplicación PHP.
-- Plantilla adaptada: Perfumes, Body mist, Sets y Decants.
-- Incluye claves estables, etiquetas ES/EN, campos tipados, reglas de categoría, búsqueda de campos públicos y proyección pública con allowlist.
-- Decants es una extensión de Perfumería JB: exige un perfume de origen existente y activo/publicado, y volumen positivo en mL.
-- Implementación en `src/engines/nexora/`; pruebas en `tests/nexora-perfumery-engine.test.mjs`.
+- Repositorio fuente: `JASBH121101/JB-Expert-QA`.
+- Rama: `NEXORA-Core`; commit: `d5f4cf9f66255fd268c84478552d22655fc64ebd`.
+- Se revisaron las responsabilidades especializadas de NEXORA-Admin y NEXORA-Site-Engine; son módulos de la aplicación Laravel compartida en el origen.
+- Perfumería JB mantiene JavaScript ESM. No se importaron Laravel/PHP, Composer, instalador ni demo multi-rubro.
 
-No se copiaron el backend Laravel, el instalador VPS, el panel multi-rubro, la demo que persiste en localStorage ni dependencias Composer. El motor adaptado no implementa persistencia ni crea una base de datos; la capa de almacenamiento propia de Perfumería JB será quien guarde los productos. No usa servicios externos, IA remota ni conversión cambiaria.
+## Motores adaptados
 
-## JB Expert QA — integración activa
+- **Catalog:** Perfumes, Body mist, Sets y Decants; validación, campos tipados, relación de decants, búsqueda y proyección pública.
+- **Admin:** altas, ediciones y bajas de productos; categorías; borrador/publicado; campos dinámicos y precios multi-moneda.
+- **Site:** catálogo público, categorías activas, búsqueda, filtros, paginación, fichas y contactos públicos.
+- **Advisor:** puente por inyección de dependencia; aún requiere instancia real de AdvisorCore.
 
-- Repositorio: https://github.com/JASBH121101/JB-Expert-QA
-- Revisión fijada: `151f37d2fd786ac9692eae48e8c64c4ad900620e`
-- GitHub Actions ejecuta pruebas locales y auditoría estática de solo lectura.
-- La política del proyecto está en `jb-expert-qa.config.json`.
-- La auditoría visual/browser requiere una URL pública y activación deliberada; no se declara superada en esta integración.
+## Backend y persistencia preparados
 
-No se modifican archivos del repositorio de motores. No se usan tokens, proveedor externo de IA, bases de datos remotas ni servicios de pago.
+- Worker HTTP: `src/worker/index.mjs`.
+- Capa de aplicación: `src/application/catalog-application.mjs`.
+- Adaptador Cloudflare D1: `src/platform/d1-catalog-repository.mjs`.
+- Autenticación de propietario: `src/platform/admin-auth.mjs`.
+- Migración: `migrations/0001_initial_schema.sql`.
+- Guía: `docs/BACKEND-D1.md`.
 
-## JB Advisor Engine — puente preparado
+Admin y Site consumen el mismo repositorio. Los cambios en productos y sus precios usan `D1Database.batch()` para mantener la escritura agrupada; los valores externos se transmiten mediante prepared statements con parámetros. Los precios se guardan en unidades menores enteras según `currencies.minor_unit` (dos decimales para USD y NIO), no como `REAL`. La API pública solo proyecta productos publicados y atributos permitidos.
 
-- Adaptador: `src/engines/advisor-bridge.mjs`.
-- Dominio: `fragrance`; transforma registros del catálogo y llama a `advisor.advise()` mediante inyección de dependencia.
-- Solo envía productos activos/publicados compatibles con recomendaciones individuales. Los Sets y borradores no se envían como candidatos de perfume.
-- Requiere entre 2 y 4 candidatos válidos.
-- No inventa notas, concentración, duración, proyección ni rendimiento.
-- USD y NIO se conservan en sus campos respectivos; no hay conversión.
+La autenticación crea un único propietario mediante bootstrap protegido por secreto. El acceso posterior utiliza una clave privada aleatoria de al menos 32 caracteres en el secreto Worker `ADMIN_ACCESS_KEY`, comparada en tiempo constante; la clave no se almacena en D1 ni se expone al navegador. Las sesiones guardan solo el hash del token y usan cookie HttpOnly/Secure/SameSite. No hay registro público ni contraseña por defecto.
 
-**Límite actual:** el paquete Advisor Engine todavía no está publicado como dependencia consumible. El puente y sus pruebas están preparados, pero la aplicación debe proporcionar una instancia real de `AdvisorCore` cuando exista una distribución estable.
+**Límite operativo:** el código espera un binding `DB` y los secretos `BOOTSTRAP_TOKEN` y `ADMIN_ACCESS_KEY`, pero no se creó una base remota, no se configuraron bindings/secrets y no se ejecutó una migración en Cloudflare. La conexión real debe probarse contra una D1 de desarrollo separada antes de producción.
 
-## JB Security Guard — reservado
+## Seguridad, costos y cambios
 
-No se instala como middleware en el frontend. Se evaluará si Perfumería JB incorpora backend, endpoints, autenticación, sesiones o cargas remotas. Mientras tanto, JB Expert QA realiza revisión estática de seguridad.
+- No se usan PHP ni Laravel en Perfumería JB.
+- No se han creado recursos Cloudflare, no se aplicó D1 remoto ni se hizo despliegue.
+- No se activó un plan pago ni proveedor externo.
+- Los repositorios de motores permanecen como fuente de solo lectura.
+- `main` no se modifica; el trabajo sigue en `integration/perfumeria-jb-qa-engines`.
 
-## JB Malware Engine y JB Threat Lab — fuera del runtime
+## Imágenes
 
-Son herramientas de análisis independientes. No se despliegan dentro del catálogo de perfumes.
+El esquema conserva rutas relativas. No se ha conectado R2 ni la carga de imágenes. Se añadirá después de validar la base y el contrato de archivos.
 
-## Respaldo e intercambio de catálogo
+## Interfaz
 
-### JSON — formato principal
+La tienda y el panel HTML/CSS/JS todavía no están construidos. Los endpoints están preparados para que ambas interfaces consuman el mismo catálogo.
 
-- Formato: `com.jb.perfumeria.catalog-export`
-- Versión inicial: `schemaVersion: 1`
-- Incluye productos, categorías, marcas, configuración, atributos, etiquetas, imágenes por ruta y precios con su moneda original.
-- Preserva los atributos dinámicos de las plantillas y las relaciones de decants.
+## Transferencia
 
-### CSV — formato tabular complementario
+JSON es el respaldo integral versionado y CSV el formato tabular complementario. Ambos conservan los precios por moneda, atributos y relaciones.
 
-- Transporta columnas habituales del catálogo, propiedades de perfumería, sets, decants, moneda, etiquetas y rutas de imágenes.
-- Los atributos de lista se codifican como arreglos JSON dentro de cada celda.
-- CSV es complementario; JSON es el respaldo integral y conserva atributos adicionales no incluidos como columnas CSV.
-- Las imágenes no se incrustan: se conservan sus rutas relativas y los archivos físicos se respaldan por separado.
-
-## Seguridad, costos y ramas
-
-- Los cambios permanecen en `integration/perfumeria-jb-qa-engines`.
-- `main` no se modifica ni se integra automáticamente.
-- Los repositorios de motores son solo fuente de lectura.
-- No se activan servicios de pago, credenciales ni proveedores externos.
-- Las pruebas visuales remotas requieren autorización y URL explícita.
-
-## Ejecución local
+## Verificación
 
 ```bash
-node --test tests/*.test.mjs
+npm test
 ```
-
-El workflow ejecuta pruebas antes del análisis estático; los reportes se guardan como artefactos.
-
-## Adaptación nueva: Admin y Site
-
-Se incorporan dos módulos JavaScript ESM basados en las responsabilidades documentadas por las ramas NEXORA-Admin y NEXORA-Site-Engine, que comparten la aplicación Laravel dentro del repositorio de motores:
-
-- `src/engines/admin-engine.mjs`: prepara y valida formularios; crea/actualiza/elimina productos; crea categorías y cambia su estado; conserva borrador/publicado, campos tipados y precios de monedas habilitadas. Utiliza un contrato de repositorio inyectado.
-- `src/engines/site-engine.mjs`: proyecta únicamente productos activos/publicados, categorías activas, atributos autorizados, búsqueda, filtros, orden, paginación, detalles y contactos WhatsApp.
-- `src/engines/index.mjs`: punto de entrada común para Catalog, Admin, Site y Advisor.
-- `tests/admin-engine.test.mjs` y `tests/site-engine.test.mjs`: pruebas de reglas administrativas y proyección pública.
-
-Estos módulos son lógica de dominio ESM, no una aplicación terminada. La capa anfitriona todavía debe implementar persistencia real, autenticación, autorización, carga/almacenamiento de imágenes e interfaz. Los motores fuente y `main` permanecen sin modificar.

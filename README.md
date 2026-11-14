@@ -1,38 +1,44 @@
 # Perfumería JB
 
-Aplicación privada para administrar el catálogo de mi perfumería. Este repositorio incorpora una adaptación del motor de catálogo NEXORA, tomada del repositorio de motores y ajustada al dominio de Perfumería JB.
+Aplicación privada para administrar el catálogo de mi perfumería. Este repositorio incorpora adaptaciones JavaScript/ESM de los motores útiles de NEXORA y los motores JB, orientadas exclusivamente a Perfumería JB.
 
-## Motores integrados
+## Motores incorporados
 
-- **NEXORA Catalog Engine:** lógica de catálogo dinámico y plantilla de perfumería portada a JavaScript ESM. Incluye Perfumes, Body mist, Sets y Decants, validación de campos, relaciones, búsqueda y proyección pública segura. Procedencia y límites en [src/engines/nexora/README.md](src/engines/nexora/README.md).
-- **JB Expert QA:** conectado mediante GitHub Actions; ejecuta pruebas locales y auditoría estática de solo lectura.
-- **JB Advisor Engine:** puente preparado para recomendaciones de fragancias. Requiere una instancia real de AdvisorCore suministrada por la aplicación; los sets y borradores no se envían como candidatos de perfume.
-- **JB Security Guard:** reservado para cuando el proyecto incorpore backend, autenticación, API o carga remota de archivos.
-- **JB Malware Engine / JB Threat Lab:** herramientas separadas, no se ejecutan dentro del catálogo de perfumes.
+- **NEXORA Catalog Engine:** plantilla dinámica de Perfumes, Body mist, Sets y Decants, validación, atributos tipados, relaciones y proyección pública segura. Procedencia en [src/engines/nexora/README.md](src/engines/nexora/README.md).
+- **NEXORA Admin Engine:** operaciones de producto y categoría, estados borrador/publicado, validación de campos dinámicos, precios multi-moneda y configuración de fotografías. Usa un adaptador de repositorio.
+- **NEXORA Site Engine:** catálogo público, categorías activas, búsqueda, filtros, paginación, fichas públicas, contactos y precios por moneda.
+- **JB Expert QA:** workflow automatizado de pruebas y auditoría estática.
+- **JB Advisor bridge:** adaptador preparado; requiere una instancia real de AdvisorCore.
+- **JB Security Guard:** reservado para el backend y futuros controles adicionales.
+- **JB Malware Engine / JB Threat Lab:** herramientas independientes, fuera del runtime del catálogo.
+
+## Backend y persistencia
+
+Se añadió una API JavaScript para Cloudflare Workers, una capa de aplicación compartida y un adaptador para Cloudflare D1:
+
+- API: [src/worker/index.mjs](src/worker/index.mjs)
+- Repositorio D1: [src/platform/d1-catalog-repository.mjs](src/platform/d1-catalog-repository.mjs)
+- Autenticación por clave privada: [src/platform/admin-auth.mjs](src/platform/admin-auth.mjs)
+- Integración Admin/Site: [src/application/catalog-application.mjs](src/application/catalog-application.mjs)
+- Esquema inicial: [migrations/0001_initial_schema.sql](migrations/0001_initial_schema.sql)
+- Guía operativa: [docs/BACKEND-D1.md](docs/BACKEND-D1.md)
+
+**La base remota aún no se ha creado ni configurado.** No se aplicó ninguna migración a Cloudflare ni se activó un plan de pago. El Worker requiere un binding D1 `DB` y los secretos `BOOTSTRAP_TOKEN` (solo alta inicial) y `ADMIN_ACCESS_KEY` (acceso del propietario), que nunca se almacenan en Git ni se exponen al navegador.
 
 ## Transferencia y respaldo de catálogo
 
-El catálogo mantiene exportación JSON versionada como formato principal y CSV como formato tabular complementario. Se conservan identificadores, relaciones, atributos, etiquetas, rutas de imágenes y precios en su moneda original.
+JSON es el respaldo integral versionado y CSV el formato tabular complementario. Ambos conservan precios por moneda, atributos y relaciones. En D1, USD y NIO se guardan como importes de centavos enteros para evitar imprecisiones del tipo `REAL`.
 
 Contrato: [schemas/perfumeria-catalog-export.v1.schema.json](schemas/perfumeria-catalog-export.v1.schema.json)
 
 Implementación: [src/migration/catalog-transfer.mjs](src/migration/catalog-transfer.mjs)
 
+## Interfaz
+
+Las pantallas HTML/CSS/JS todavía no están construidas. El backend ya define los endpoints para que el futuro panel administrativo y la tienda pública consuman el mismo catálogo.
+
 ## Verificación
 
-Ejecutar todas las pruebas con Node.js:
-
 ```bash
-node --test tests/*.test.mjs
+npm test
 ```
-
-El workflow de JB Expert QA también audita el código fuente y conserva su reporte como artefacto de ejecución.
-
-## Adaptaciones Admin y Site
-
-- NEXORA Admin Engine: `src/engines/admin-engine.mjs`, con operaciones de catálogo, categorías, validación de atributos y precios multi-moneda mediante un repositorio anfitrión.
-- NEXORA Site Engine: `src/engines/site-engine.mjs`, con catálogo público, búsqueda, filtros, paginación, fichas, precios y contactos.
-- Punto de entrada: `src/engines/index.mjs`.
-- Pruebas: `tests/admin-engine.test.mjs` y `tests/site-engine.test.mjs`.
-
-Las adaptaciones no implementan por sí solas almacenamiento, autenticación, autorización ni la interfaz final; esos componentes corresponden a la aplicación anfitriona.

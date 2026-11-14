@@ -7,8 +7,8 @@ const SUPPORTED_PRODUCT_TYPES = new Set([
 ]);
 
 const CSV_COLUMNS = [
-  "id", "sku", "name", "brandId", "categoryId", "catalogCategoryId", "productType", "description",
-  "priceAmount", "priceCurrency", "pricesJSON", "volumeMl", "concentration", "classification", "brand", "inspiredBy",
+  "id", "sku", "name", "brandId", "categoryId", "productType", "description",
+  "priceAmount", "priceCurrency", "volumeMl", "concentration", "classification", "brand", "inspiredBy",
   "audience", "olfactoryFamily", "olfactoryNotes", "aroma", "contents", "pieceCount", "parentFragranceId", "scentFamilies",
   "topNotes", "middleNotes", "baseNotes", "accords", "imagePaths", "tags",
   "status", "createdAt", "updatedAt",
@@ -65,16 +65,6 @@ function validateProduct(product, index) {
         product.price.amount < 0 || typeof product.price.currency !== "string" ||
         !/^[A-Z]{3}$/u.test(product.price.currency)) {
       throw new TypeError(prefix + ".price must contain a non-negative amount and a 3-letter currency code");
-    }
-  }
-  if (product.prices !== undefined && product.prices !== null) {
-    if (!isRecord(product.prices) || Object.keys(product.prices).length === 0) {
-      throw new TypeError(prefix + ".prices must be a non-empty currency-to-amount object");
-    }
-    for (const [currency, amount] of Object.entries(product.prices)) {
-      if (!/^[A-Z]{3}$/u.test(currency) || !Number.isFinite(amount) || amount < 0) {
-        throw new TypeError(prefix + ".prices must contain non-negative amounts keyed by 3-letter currency codes");
-      }
     }
   }
   if (productType === "decant") {
@@ -148,9 +138,8 @@ export function validateCatalogExport(document) {
   const categoryIds = new Set(categories.map(item => item.id));
   const brandIds = new Set(brands.map(item => item.id));
   for (const product of products) {
-    const categoryReference = product.catalogCategoryId ?? product.categoryId;
-    if (categoryReference && categoryIds.size && !categoryIds.has(String(categoryReference))) {
-      throw new TypeError("Product " + product.id + " references missing category " + categoryReference);
+    if (product.categoryId && categoryIds.size && !categoryIds.has(product.categoryId)) {
+      throw new TypeError("Product " + product.id + " references missing category " + product.categoryId);
     }
     if (product.brandId && brandIds.size && !brandIds.has(product.brandId)) {
       throw new TypeError("Product " + product.id + " references missing brand " + product.brandId);
@@ -288,23 +277,6 @@ function parseJsonArray(value, field, rowNumber) {
   return parsed;
 }
 
-function parseJsonObject(value, field, rowNumber) {
-  if (!value) return undefined;
-  let parsed;
-  try {
-    parsed = JSON.parse(value);
-  } catch {
-    throw new TypeError("CSV row " + rowNumber + " has invalid JSON in " + field);
-  }
-  if (!isRecord(parsed)) throw new TypeError("CSV row " + rowNumber + " " + field + " must be a JSON object");
-  for (const [currency, amount] of Object.entries(parsed)) {
-    if (!/^[A-Z]{3}$/u.test(currency) || !Number.isFinite(amount) || amount < 0) {
-      throw new TypeError("CSV row " + rowNumber + " " + field + " contains an invalid currency price");
-    }
-  }
-  return parsed;
-}
-
 export function exportProductsCSV(products) {
   if (!Array.isArray(products)) throw new TypeError("Products must be an array");
   const rows = [CSV_COLUMNS];
@@ -314,11 +286,9 @@ export function exportProductsCSV(products) {
     const price = product.price ?? {};
     const row = {
       id: product.id, sku: product.sku, name: product.name,
-      brandId: product.brandId, categoryId: product.categoryId, catalogCategoryId: product.catalogCategoryId,
+      brandId: product.brandId, categoryId: product.categoryId,
       productType: product.productType, description: product.description,
       priceAmount: price.amount, priceCurrency: price.currency,
-      pricesJSON: product.prices ? JSON.stringify(product.prices) :
-        (product.price ? JSON.stringify({ [product.price.currency]: product.price.amount }) : ""),
       volumeMl: attributes.volumeMl, concentration: attributes.concentration,
       classification: attributes.classification, brand: attributes.brand, inspiredBy: attributes.inspiredBy,
       audience: attributes.audience, olfactoryFamily: attributes.olfactoryFamily,
@@ -366,22 +336,16 @@ export function importProductsCSV(csv, { clock = () => new Date() } = {}) {
       }
       price = { amount, currency: row.priceCurrency };
     }
-    const prices = parseJsonObject(row.pricesJSON, "pricesJSON", rowNumber);
-    if (!price && prices && Object.keys(prices).length > 0) {
-      const firstCurrency = Object.keys(prices)[0];
-      price = { amount: prices[firstCurrency], currency: firstCurrency };
-    }
     const imagePaths = parseJsonArray(row.imagePaths, "imagePaths", rowNumber);
     const product = {
       id: row.id, name: row.name, productType: row.productType,
       attributes, images: imagePaths.map(path => ({ path })),
       tags: parseJsonArray(row.tags, "tags", rowNumber),
     };
-    for (const field of ["sku", "brandId", "categoryId", "catalogCategoryId", "description", "status", "createdAt", "updatedAt"]) {
+    for (const field of ["sku", "brandId", "categoryId", "description", "status", "createdAt", "updatedAt"]) {
       if (row[field]) product[field] = row[field];
     }
     if (price) product.price = price;
-    if (prices) product.prices = prices;
     return validateProduct(product, index);
   });
   const date = clock();
