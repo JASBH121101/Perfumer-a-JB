@@ -20,6 +20,7 @@ const productTypes = {
 let data = { products:[], categories:[], currencies:[], settings:{} };
 let editingId = null;
 let busy = false;
+let editingImages = [];
 const escapeHtml = value => String(value ?? "").replace(/[&<>"']/gu, char => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" })[char]);
 async function api(path, options = {}) {
   const route = String(path).replace("/api/", "");
@@ -30,11 +31,30 @@ async function api(path, options = {}) {
   return result;
 }
 function message(selector, text, error = false) { const node=$(selector); node.textContent=text; node.style.color=error?"#a34436":""; }
-function showDashboard() { $("#login-panel").hidden=true; $("#dashboard").hidden=false; }
-function showLogin() { $("#login-panel").hidden=false; $("#dashboard").hidden=true; }
+function showDashboard() { $("#setup-panel").hidden=true; $("#login-panel").hidden=true; $("#dashboard").hidden=false; }
+function showLogin() { $("#setup-panel").hidden=true; $("#login-panel").hidden=false; $("#dashboard").hidden=true; }
+function showSetup() { $("#setup-panel").hidden=false; $("#login-panel").hidden=true; $("#dashboard").hidden=true; }
+async function checkSetup() {
+  const result = await api("/api/auth/setup-status");
+  if (result.setupRequired) showSetup();
+  else showLogin();
+}
+async function uploadPhoto(file) {
+  const form = new FormData();
+  form.append("file", file);
+  const endpoint = new URL("admin/photos", API_ROOT);
+  const response = await fetch(endpoint, { method:"POST", body:form, credentials:"same-origin", headers:{Accept:"application/json"} });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(result.message || "No se pudo cargar la fotografía.");
+  return result.image;
+}
+function renderImagePreview(files=[]) {
+  const names = [...editingImages.map(image => image.alt || image.path), ...[...files].map(file => file.name)];
+  $("#image-preview").textContent = names.length ? "Fotografías: " + names.join(" · ") : "Podés agregar hasta 6 imágenes (JPG, PNG, WebP o AVIF; máximo 5 MB cada una).";
+}
 async function verifySession() {
   try { const result=await api("/api/auth/me"); if(result.user){showDashboard();await refresh();return;} } catch {}
-  showLogin();
+  try { await checkSetup(); } catch { showLogin(); message("#login-message","No se pudo comprobar el estado del acceso. Revisá la conexión del servidor.",true); }
 }
 async function refresh() {
   const result=await api("/api/admin/bootstrap-data");
@@ -84,6 +104,8 @@ function openEditor(product=null) {
   editingId=product?.id??null;
   const form=$("#product-form");
   form.reset();
+  editingImages = Array.isArray(product?.images) ? [...product.images] : [];
+  renderImagePreview();
   $("#editor-title").textContent=product?"Editar producto":"Nuevo producto";
   const categoryId=product?.categoryId||"perfumes";
   form.elements.name.value=product?.name||"";
@@ -108,10 +130,26 @@ async function toggleCategory(id,isActive) {
   try { await api("/api/admin/categories/"+encodeURIComponent(id)+"/status",{method:"PATCH",body:JSON.stringify({isActive})}); await refresh(); }
   catch(error){message("#admin-message",error.message,true);}
 }
+$("#setup-form").addEventListener("submit",async event=>{
+  event.preventDefault();
+  const form=new FormData(event.currentTarget);
+  message("#setup-message","Creando acceso…");
+  try {
+    await api("/api/auth/setup",{method:"POST",body:JSON.stringify({
+      displayName:form.get("displayName"),
+      username:form.get("username"),
+      password:form.get("password"),
+      passwordConfirmation:form.get("passwordConfirmation")
+    })});
+    event.currentTarget.reset();
+    showDashboard();
+    await refresh();
+  } catch(error) { message("#setup-message",error.message,true); }
+});
 $("#login-form").addEventListener("submit",async event=>{
   event.preventDefault(); const form=new FormData(event.currentTarget);
   message("#login-message","Verificando acceso…");
-  try { await api("/api/auth/login",{method:"POST",body:JSON.stringify({username:form.get("username"),accessKey:form.get("accessKey")})}); event.currentTarget.reset(); showDashboard(); await refresh(); }
+  try { await api("/api/auth/login",{method:"POST",body:JSON.stringify({username:form.get("username"),password:form.get("password")})}); event.currentTarget.reset(); showDashboard(); await refresh(); }
   catch(error){message("#login-message",error.message,true);}
 });
 $("#logout-button").addEventListener("click",async()=>{
@@ -123,6 +161,7 @@ $("#cancel-editor").addEventListener("click",()=>{$("#product-editor").hidden=tr
 $("#template-category").addEventListener("change",event=>{
   const categoryId=event.target.value;renderProductTypes(categoryId);renderTemplateFields(categoryId); 
 });
+$("#product-images").addEventListener("change",event=>renderImagePreview(event.target.files));
 $("#product-form").addEventListener("submit",async event=>{
   event.preventDefault(); if(busy)return; busy=true;
   const form=event.currentTarget; const values=new FormData(form); const attributes={}; const prices={};
@@ -130,13 +169,24 @@ $("#product-form").addEventListener("submit",async event=>{
     if(key.startsWith("attribute:")&&value!==""){const field=key.slice(10);attributes[field]=field==="volumeMl"||field==="pieceCount"?Number(value):value;}
     if(key.startsWith("price:")&&value!=="")prices[key.slice(6)]=Number(value);
   }
-  const payload={name:values.get("name"),categoryId:values.get("categoryId"),catalogCategoryId:values.get("catalogCategoryId")||null,productType:values.get("productType"),description:values.get("description"),status:values.get("status"),attributes,prices,tags:String(values.get("tags")||"").split(",").map(item=>item.trim()).filter(Boolean)};
-  message("#editor-message","Guardando…");
+  const payload={name:values.get("name"),categoryId:values.get("categoryId"),catalogCategoryId:values.get("catalogCategoryId")||null,productType:values.get("productType"),description:values.get("description"),status:values.get("status"),attributes,prices,tags:String(values.get("tags")||"").split(",").map(item=>item.trim()).filter(Boolean),images:[...editingImages]};
+  const selectedFiles=[...($("#product-images").files||[])];
+  if(selectedFiles.length + editingImages.length > 6){message("#editor-message","Podés tener como máximo 6 imágenes por producto.",true);busy=false;return;}
+  message("#editor-message","Guardando fotografías y producto…");
+  const uploaded=[];
   try{
+    for(const file of selectedFiles) {
+      if(file.size>5*1024*1024) throw new Error("Cada imagen debe pesar como máximo 5 MB.");
+      uploaded.push(await uploadPhoto(file));
+    }
+    payload.images.push(...uploaded);
     const url=editingId?"/api/admin/products/"+encodeURIComponent(editingId):"/api/admin/products";
     await api(url,{method:editingId?"PUT":"POST",body:JSON.stringify(payload)});
-    $("#product-editor").hidden=true;editingId=null;await refresh();message("#admin-message","Producto guardado correctamente.");
-  }catch(error){message("#editor-message",error.message,true);}
+    $("#product-editor").hidden=true;editingId=null;editingImages=[];await refresh();message("#admin-message","Producto guardado correctamente.");
+  }catch(error){
+    await Promise.all(uploaded.map(image=>api("/api/admin/photos/"+encodeURIComponent(image.key),{method:"DELETE"}).catch(()=>null)));
+    message("#editor-message",error.message,true);
+  }
   finally{busy=false;}
 });
 $("#category-form").addEventListener("submit",async event=>{
