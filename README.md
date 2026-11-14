@@ -1,33 +1,33 @@
 # Perfumería JB
 
-Aplicación privada para administrar el catálogo de mi perfumería. Este repositorio incorpora adaptaciones JavaScript/ESM de los motores útiles de NEXORA y los motores JB, orientadas exclusivamente a Perfumería JB.
+Aplicación privada para administrar el catálogo de Perfumería JB. Integra adaptaciones de los motores NEXORA y JB orientadas al catálogo de perfumes.
 
 ## Motores incorporados
 
-- **NEXORA Catalog Engine:** plantilla dinámica de Perfumes, Body mist, Sets y Decants, validación, atributos tipados, relaciones y proyección pública segura. Procedencia en [src/engines/nexora/README.md](src/engines/nexora/README.md).
-- **NEXORA Admin Engine:** operaciones de producto y categoría, estados borrador/publicado, validación de campos dinámicos, precios multi-moneda y configuración de fotografías. Usa un adaptador de repositorio.
-- **NEXORA Site Engine:** catálogo público, categorías activas, búsqueda, filtros, paginación, fichas públicas, contactos y precios por moneda.
-- **JB Expert QA:** workflow automatizado de pruebas y auditoría estática.
-- **JB Advisor bridge:** adaptador preparado; requiere una instancia real de AdvisorCore.
-- **JB Security Guard:** reservado para el backend y futuros controles adicionales.
+- **NEXORA Catalog Engine:** plantillas de Perfumes, Body mist, Sets y Decants, atributos tipados y validación.
+- **NEXORA Admin Engine:** administración de productos y categorías, estados de publicación, campos dinámicos y precios multi-moneda.
+- **NEXORA Site Engine:** catálogo público, búsqueda, filtros, paginación y fichas de producto.
+- **JB Expert QA:** pruebas automatizadas y auditoría estática.
+- **JB Advisor bridge:** adaptador preparado para una instancia de AdvisorCore.
+- **JB Security Guard:** reservado para controles adicionales del backend.
 - **JB Malware Engine / JB Threat Lab:** herramientas independientes, fuera del runtime del catálogo.
 
-## Backend y persistencia
+## Backend
 
-Se añadió una API JavaScript para Cloudflare Workers, una capa de aplicación compartida y un adaptador para Cloudflare D1:
+- Worker/API: `src/worker/index.mjs`
+- Neon PostgreSQL adapter: `src/platform/neon-database.mjs`
+- Repositorio PostgreSQL: `src/platform/postgres-catalog-repository.mjs`
+- Autenticación por usuario y contraseña: `src/platform/admin-auth.mjs`
+- Esquema inicial: `migrations/0001_initial_schema.sql`
+- Arquitectura y configuración: [docs/BACKEND-NEON-R2.md](docs/BACKEND-NEON-R2.md)
 
-- API: [src/worker/index.mjs](src/worker/index.mjs)
-- Repositorio D1: [src/platform/d1-catalog-repository.mjs](src/platform/d1-catalog-repository.mjs)
-- Autenticación por clave privada: [src/platform/admin-auth.mjs](src/platform/admin-auth.mjs)
-- Integración Admin/Site: [src/application/catalog-application.mjs](src/application/catalog-application.mjs)
-- Esquema inicial: [migrations/0001_initial_schema.sql](migrations/0001_initial_schema.sql)
-- Guía operativa: [docs/BACKEND-D1.md](docs/BACKEND-D1.md)
+Neon almacena usuarios, sesiones, productos, precios y configuración. Cloudflare R2 almacena las fotografías de productos. El bucket permanece privado y el Worker sirve las imágenes mediante rutas controladas.
 
-**La base remota aún no se ha creado ni configurado.** No se aplicó ninguna migración a Cloudflare ni se activó un plan de pago. El Worker requiere un binding D1 `DB` y los secretos `BOOTSTRAP_TOKEN` (solo alta inicial) y `ADMIN_ACCESS_KEY` (acceso del propietario), que nunca se almacenan en Git ni se exponen al navegador.
+El acceso de propietario usa usuario `JaredBH` y una contraseña elegida en el primer ingreso. No existe flujo de token de bootstrap ni clave privada de acceso que copiar.
 
-## Transferencia y respaldo de catálogo
+## Transferencia y respaldo
 
-JSON es el respaldo integral versionado y CSV el formato tabular complementario. Ambos conservan precios por moneda, atributos y relaciones. En D1, USD y NIO se guardan como importes de centavos enteros para evitar imprecisiones del tipo `REAL`.
+JSON es el respaldo integral versionado y CSV el formato tabular complementario. Ambos conservan precios por moneda, atributos y relaciones.
 
 Contrato: [schemas/perfumeria-catalog-export.v1.schema.json](schemas/perfumeria-catalog-export.v1.schema.json)
 
@@ -35,17 +35,28 @@ Implementación: [src/migration/catalog-transfer.mjs](src/migration/catalog-tran
 
 ## Interfaz
 
-Primera versión HTML/CSS/JS creada en `public/`:
-
-- Tienda pública: `public/index.html` con búsqueda, filtro por categoría, paginación y ficha de producto.
-- Panel privado: `public/admin/index.html` con acceso del propietario, resumen, alta/edición/eliminación de productos y gestión de categorías.
-- Estilos responsive compartidos: `public/assets/styles.css`.
+- Tienda pública: `public/index.html`.
+- Panel privado: `public/admin/index.html`.
+- Estilos responsive: `public/assets/styles.css`.
 - Clientes API: `public/assets/store.js` y `public/assets/admin.js`.
 
-La interfaz consume la API del Worker en el mismo origen. Aún no está publicada ni conectada a una D1 real; tampoco hay carga de imágenes. La vista utiliza una composición visual provisional para los productos hasta integrar almacenamiento de imágenes.
+La pantalla administrativa permite registrar productos, precios, categorías y fotografías. Las imágenes se suben a R2 y el catálogo conserva sus rutas.
+
+## Ejecución local
+
+Requiere Node.js 24+, una base Neon de desarrollo con la migración inicial aplicada y un bucket R2 de desarrollo enlazado mediante `wrangler.toml`.
+
+```bash
+npm install
+npx wrangler dev
+```
+
+Configurar `DATABASE_URL` localmente en `.dev.vars`. Ese archivo está excluido de Git.
 
 ## Verificación
 
 ```bash
 npm test
 ```
+
+El workflow JB Expert QA instala la dependencia de Neon, ejecuta las pruebas del proyecto y genera su reporte de auditoría. El workflow GitHub Pages publica solo una vista previa estática; para API, login y fotos se necesita desplegar el Worker configurado.
