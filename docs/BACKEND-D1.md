@@ -6,7 +6,7 @@ Esta carpeta contiene el backend y el esquema de persistencia preparados para Pe
 
 ## Componentes
 
-- `src/worker/index.mjs`: API HTTP del Worker.
+- `src/worker/index.mjs`: API HTTP del Worker y entrega de assets estáticos mediante el binding `ASSETS`.
 - `src/platform/d1-catalog-repository.mjs`: adapta Cloudflare D1 al contrato compartido por NEXORA Admin y Site.
 - `src/platform/admin-auth.mjs`: clave privada aleatoria de alta entropía, sesiones opacas y cookies HttpOnly/Secure/SameSite.
 - `src/application/catalog-application.mjs`: conecta Admin, Catalog y Site sobre el mismo repositorio.
@@ -51,7 +51,7 @@ El Worker espera los siguientes recursos, que se deben configurar solo después 
 - Binding D1 llamado `DB`.
 - Secreto de Worker `BOOTSTRAP_TOKEN` (solo para el alta inicial).
 - Secreto de Worker `ADMIN_ACCESS_KEY` con al menos 32 caracteres aleatorios (clave privada de acceso permanente).
-- Binding de assets `ASSETS` cuando exista la carpeta de la interfaz estática.
+- Binding de assets `ASSETS` apuntando a `./public`, donde ya se encuentra la primera versión de la interfaz.
 
 No incluir ninguno de los secretos en Git, HTML, JS del navegador ni variables públicas. La API de bootstrap solo funciona si no existe todavía ningún propietario y requiere `BOOTSTRAP_TOKEN` en el encabezado `X-Bootstrap-Token`. El cuerpo de bootstrap contiene solo `displayName` y `email`. Tras crear el primer propietario, retirar `BOOTSTRAP_TOKEN`. El formulario de acceso envía `email` y `accessKey`; el Worker compara la clave en tiempo constante y nunca la devuelve.
 
@@ -88,7 +88,7 @@ Fuente: https://developers.cloudflare.com/d1/platform/pricing/ y https://develop
 
 - Crear la base de datos remota y aplicar la migración.
 - Configurar el binding y el secreto en Cloudflare.
-- Crear la interfaz HTML/CSS/JS pública y administrativa.
+- Revisar y probar en navegador la primera versión HTML/CSS/JS pública y administrativa (`public/`); pulir UX con datos reales.
 - Integrar carga segura de imágenes (R2 se evaluará por separado; no se ha creado ni conectado).
 - Validar el flujo con una D1 de desarrollo y luego desplegar.
 
