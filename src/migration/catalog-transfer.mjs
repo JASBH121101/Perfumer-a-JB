@@ -291,7 +291,9 @@ export function exportProductsCSV(products) {
       priceAmount: price.amount, priceCurrency: price.currency,
       volumeMl: attributes.volumeMl, concentration: attributes.concentration,
       classification: attributes.classification, brand: attributes.brand, inspiredBy: attributes.inspiredBy,
-      audience: attributes.audience, olfactoryFamily: attributes.olfactoryFamily,\n      olfactoryNotes: attributes.olfactoryNotes, aroma: attributes.aroma, contents: attributes.contents,\n      pieceCount: attributes.pieceCount, parentFragranceId: attributes.parentFragranceId,
+      audience: attributes.audience, olfactoryFamily: attributes.olfactoryFamily,
+      olfactoryNotes: attributes.olfactoryNotes, aroma: attributes.aroma, contents: attributes.contents,
+      pieceCount: attributes.pieceCount, parentFragranceId: attributes.parentFragranceId,
       scentFamilies: csvArray(attributes.scentFamilies),
       topNotes: csvArray(attributes.topNotes),
       middleNotes: csvArray(attributes.middleNotes),
@@ -317,7 +319,11 @@ export function importProductsCSV(csv, { clock = () => new Date() } = {}) {
     const volumeMl = parseOptionalNumber(row.volumeMl, "volumeMl", rowNumber);
     if (volumeMl !== undefined) attributes.volumeMl = volumeMl;
     if (row.concentration) attributes.concentration = row.concentration;
-    for (const field of ["classification", "brand", "inspiredBy", "audience", "olfactoryFamily", "olfactoryNotes", "aroma", "contents", "parentFragranceId"]) {\n      if (row[field]) attributes[field] = row[field];\n    }\n    const pieceCount = parseOptionalNumber(row.pieceCount, "pieceCount", rowNumber);\n    if (pieceCount !== undefined) attributes.pieceCount = pieceCount;
+    for (const field of ["classification", "brand", "inspiredBy", "audience", "olfactoryFamily", "olfactoryNotes", "aroma", "contents", "parentFragranceId"]) {
+      if (row[field]) attributes[field] = row[field];
+    }
+    const pieceCount = parseOptionalNumber(row.pieceCount, "pieceCount", rowNumber);
+    if (pieceCount !== undefined) attributes.pieceCount = pieceCount;
     for (const field of ["scentFamilies", "topNotes", "middleNotes", "baseNotes", "accords"]) {
       const values = parseJsonArray(row[field], field, rowNumber);
       if (values.length) attributes[field] = values;
