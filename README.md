@@ -35,7 +35,14 @@ Implementación: [src/migration/catalog-transfer.mjs](src/migration/catalog-tran
 
 ## Interfaz
 
-Las pantallas HTML/CSS/JS todavía no están construidas. El backend ya define los endpoints para que el futuro panel administrativo y la tienda pública consuman el mismo catálogo.
+Primera versión HTML/CSS/JS creada en `public/`:
+
+- Tienda pública: `public/index.html` con búsqueda, filtro por categoría, paginación y ficha de producto.
+- Panel privado: `public/admin/index.html` con acceso del propietario, resumen, alta/edición/eliminación de productos y gestión de categorías.
+- Estilos responsive compartidos: `public/assets/styles.css`.
+- Clientes API: `public/assets/store.js` y `public/assets/admin.js`.
+
+La interfaz consume la API del Worker en el mismo origen. Aún no está publicada ni conectada a una D1 real; tampoco hay carga de imágenes. La vista utiliza una composición visual provisional para los productos hasta integrar almacenamiento de imágenes.
 
 ## Verificación
 
