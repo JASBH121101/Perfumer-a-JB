@@ -1,0 +1,87 @@
+const $ = selector => document.querySelector(selector);
+const state = { page: 1, query: "", category: "", pages: 1 };
+const money = (amount, currency) => new Intl.NumberFormat("es-NI", { style: "currency", currency, maximumFractionDigits: 2 }).format(amount);
+const escapeHtml = value => String(value ?? "").replace(/[&<>"']/gu, char => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" })[char]);
+async function request(url) {
+  const response = await fetch(url, { headers: { Accept: "application/json" } });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.message || "No se pudo cargar el catálogo.");
+  return data;
+}
+function priceText(product) {
+  const prices = Array.isArray(product.prices) ? product.prices : [];
+  if (prices.length) return prices.map(item => money(item.amount, item.currency)).join(" · ");
+  return product.price ? money(product.price.amount, product.price.currency) : "Consultar precio";
+}
+function renderProducts(products) {
+  const grid = $("#product-grid");
+  if (!products.length) {
+    grid.innerHTML = '<div class="empty-state">No encontramos productos con esos filtros.</div>';
+    return;
+  }
+  grid.innerHTML = products.map(product => `
+    <article class="product-card">
+      <button class="product-open" data-product="${escapeHtml(product.slug)}" aria-label="Ver ${escapeHtml(product.name)}" style="display:block;width:100%;padding:0;border:0;background:none;text-align:left">
+        <div class="product-visual"><span>${escapeHtml(product.categoryName || "Perfumería JB")}</span></div>
+        <div class="product-info">
+          <div class="product-category">${escapeHtml(product.attributes?.brand || product.productType || "Fragancia")}</div>
+          <h3>${escapeHtml(product.name)}</h3>
+          <p>${escapeHtml(product.description || product.attributes?.olfactoryNotes || "Descubre los detalles de esta fragancia.")}</p>
+          <div class="product-bottom"><span class="product-price">${escapeHtml(priceText(product))}</span><span class="text-link">Ver detalles ↗</span></div>
+        </div>
+      </button>
+    </article>`).join("");
+  grid.querySelectorAll("[data-product]").forEach(button => button.addEventListener("click", () => showDetail(button.dataset.product)));
+}
+function renderCategories(categories) {
+  const select = $("#category-filter");
+  const current = state.category;
+  select.innerHTML = '<option value="">Todas las categorías</option>' + categories.map(item => `<option value="${escapeHtml(item.slug)}">${escapeHtml(item.name)}</option>`).join("");
+  select.value = current;
+}
+async function loadCatalog() {
+  $("#catalog-status").textContent = "Cargando catálogo…";
+  const params = new URLSearchParams({ page: String(state.page), locale: "es" });
+  if (state.query) params.set("q", state.query);
+  if (state.category) params.set("category", state.category);
+  try {
+    const data = await request("/api/catalog?" + params);
+    renderProducts(data.products || []);
+    renderCategories(data.categories || []);
+    state.pages = data.pages || 1;
+    $("#catalog-count").textContent = (data.total || 0) + " productos";
+    $("#page-label").textContent = "Página " + (data.page || 1) + " de " + state.pages;
+    $("#previous-page").disabled = state.page <= 1;
+    $("#next-page").disabled = state.page >= state.pages;
+    $("#catalog-status").textContent = "";
+  } catch (error) {
+    $("#product-grid").innerHTML = "";
+    $("#catalog-status").textContent = error.message + " El backend todavía debe conectarse para mostrar el catálogo.";
+    $("#catalog-count").textContent = "Catálogo no disponible";
+  }
+}
+async function showDetail(slug) {
+  try {
+    const data = await request("/api/catalog/" + encodeURIComponent(slug) + "?locale=es");
+    const product = data.product;
+    const attributes = Object.entries(product.attributes || {}).filter(([, value]) => value !== null && value !== "" && !Array.isArray(value));
+    const contacts = product.contacts || [];
+    $("#product-detail").innerHTML = `
+      <div class="detail-art"></div><p class="eyebrow">${escapeHtml(product.categoryName)}</p>
+      <h2 class="detail-title">${escapeHtml(product.name)}</h2><p class="muted">${escapeHtml(product.description)}</p>
+      <div class="detail-prices">${(product.prices || []).map(item => `<strong>${escapeHtml(money(item.amount,item.currency))}</strong>`).join("")}</div>
+      <div class="detail-attributes">${attributes.map(([key,value]) => `<div><b>${escapeHtml(key.replace(/[A-Z]/gu, c => " "+c).replace(/^./u,c=>c.toUpperCase()))}</b>${escapeHtml(value)}</div>`).join("")}</div>
+      <div style="margin-top:25px;display:flex;gap:10px;flex-wrap:wrap">${contacts.map(contact => `<a class="button button-dark" href="${escapeHtml(contact.url)}" target="_blank" rel="noopener noreferrer">Consultar por WhatsApp ↗</a>`).join("")}</div>`;
+    $("#product-dialog").showModal();
+  } catch (error) {
+    $("#catalog-status").textContent = error.message;
+  }
+}
+$("#search").addEventListener("input", event => { state.query = event.target.value.trim(); state.page = 1; loadCatalog(); });
+$("#category-filter").addEventListener("change", event => { state.category = event.target.value; state.page = 1; loadCatalog(); });
+$("#previous-page").addEventListener("click", () => { if (state.page > 1) { state.page--; loadCatalog(); } });
+$("#next-page").addEventListener("click", () => { if (state.page < state.pages) { state.page++; loadCatalog(); } });
+$("#close-dialog").addEventListener("click", () => $("#product-dialog").close());
+$("#product-dialog").addEventListener("click", event => { if (event.target === $("#product-dialog")) $("#product-dialog").close(); });
+$("#year").textContent = new Date().getFullYear();
+loadCatalog();
