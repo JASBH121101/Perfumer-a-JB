@@ -9,7 +9,7 @@ test("passwords use an individual salt and can be verified", async () => {
   const password="Perfumeria-JB-Strong-2026!";
   const first=await hashPassword(password);
   const second=await hashPassword(password);
-  assert.match(first,/^pbkdf2-sha256\\$310000\\$/u);
+  assert.ok(first.startsWith("pbkdf2-sha256$310000$"));
   assert.notEqual(first,second);
   assert.equal(await verifyPassword(password,first),true);
   assert.equal(await verifyPassword("Wrong-password-2026!",first),false);
