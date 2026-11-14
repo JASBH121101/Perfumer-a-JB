@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "profile": "perfumeria-personal-local-first",
+  "weights": {
+    "code-quality": 25,
+    "security": 35,
+    "dependencies": 15,
+    "database": 10,
+    "language": 5
+  },
+  "severityPenalties": {
+    "critical": 25,
+    "high": 12,
+    "medium": 5,
+    "low": 2,
+    "info": 0
+  },
+  "thresholds": {
+    "minimumScore": 80,
+    "failOnCritical": true,
+    "maxFileLines": 700
+  },
+  "scan": {
+    "maxFiles": 1500,
+    "maxFileBytes": 1000000,
+    "maxTotalBytes": 12000000,
+    "maxDepth": 18
+  }
+}
