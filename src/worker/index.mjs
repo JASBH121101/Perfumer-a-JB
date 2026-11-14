@@ -2,12 +2,10 @@ import { createCatalogApplication } from "../application/catalog-application.mjs
 import { PostgresCatalogRepository } from "../platform/postgres-catalog-repository.mjs";
 import { NeonDatabase } from "../platform/neon-database.mjs";
 import {
-  constantTimeEqual,
   createAdminSession,
   resolveAdminSession,
   revokeAdminSession,
   sessionCookie,
-  sha256Base64Url,
   hashPassword,
   verifyPassword,
 } from "../platform/admin-auth.mjs";
@@ -24,7 +22,6 @@ const PHOTO_TYPES = new Map([["image/jpeg", "jpg"], ["image/png", "png"], ["imag
 const DUMMY_PASSWORD_HASH = "pbkdf2-sha256$310000$MDEyMzQ1Njc4OWFiY2RlZg$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
 const LOGIN_MAX_FAILURES = 6;
 const LOGIN_LOCK_MINUTES = 15;
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/u;
 const USERNAME_PATTERN = /^[a-z0-9._-]{3,32}$/u;
 
 class HttpError extends Error {
