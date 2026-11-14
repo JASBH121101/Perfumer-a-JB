@@ -111,7 +111,7 @@ async function toggleCategory(id,isActive) {
 $("#login-form").addEventListener("submit",async event=>{
   event.preventDefault(); const form=new FormData(event.currentTarget);
   message("#login-message","Verificando acceso…");
-  try { await api("/api/auth/login",{method:"POST",body:JSON.stringify({email:form.get("email"),accessKey:form.get("accessKey")})}); event.currentTarget.reset(); showDashboard(); await refresh(); }
+  try { await api("/api/auth/login",{method:"POST",body:JSON.stringify({username:form.get("username"),accessKey:form.get("accessKey")})}); event.currentTarget.reset(); showDashboard(); await refresh(); }
   catch(error){message("#login-message",error.message,true);}
 });
 $("#logout-button").addEventListener("click",async()=>{
