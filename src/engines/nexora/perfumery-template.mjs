@@ -5,7 +5,7 @@ const f = (key, sourceKey, es, en, type, extra = {}) => ({
 
 const template = {
   id: "nexora-perfumery",
-  version: 6,
+  version: 7,
   categories: [
     {
       id: "perfumes", name: { es: "Perfumes", en: "Perfumes" },
@@ -14,6 +14,7 @@ const template = {
         id: "fragrance-profile", name: { es: "Clasificación y fragancia", en: "Classification & fragrance" },
         fields: [
           f("classification", "perfume_type", "Tipo de producto", "Product classification", "select", { options: ["Original", "Inspiración", "Genérico"] }),
+          f("commercialFamily", "commercial_family", "Familia comercial", "Commercial family", "select", { options: ["Árabe", "Diseñador", "Nicho"], requiredWhen: { field: "classification", value: "Original" }, searchable: true }),
           f("brand", "brand", "Marca comercial", "Brand", "text", { searchable: true }),
           f("inspiredBy", "inspired_by", "Perfume de referencia", "Reference fragrance", "text", { searchable: true, requiredWhen: { field: "classification", value: "Inspiración" } }),
           f("inspiredBrand", "inspired_brand", "Marca original", "Original brand", "text", { searchable: true, requiredWhen: { field: "classification", value: "Inspiración" } }),
