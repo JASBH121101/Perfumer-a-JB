@@ -97,8 +97,16 @@ function renderTemplateFields(categoryId, values={}) {
 function renderProductTypes(categoryId, selected) {
   $("#product-type").innerHTML=(productTypes[categoryId]||[]).map(type=>`<option value="${type}" ${selected===type?"selected":""}>${type.replaceAll("_"," ")}</option>`).join("");
 }
-function renderPrices(prices={}) {
-  $("#price-fields").innerHTML='<p class="eyebrow field-wide">PRECIOS POR MONEDA</p>'+data.currencies.map(currency=>`<label>${escapeHtml(currency.name)} (${currency.code})<input name="price:${currency.code}" type="number" min="0" step="0.01" value="${prices[currency.code]??""}" placeholder="0.00"></label>`).join("");
+function renderPrices(prices={},preferredCurrency=null) {
+  const savedPrice=Object.entries(prices).find(([,amount])=>amount!==null&&amount!==undefined);
+  const selectedCurrency=data.currencies.some(currency=>currency.code===preferredCurrency)
+    ? preferredCurrency
+    : savedPrice?.[0] || data.settings?.primaryCurrency || data.currencies[0]?.code || "";
+  const amount=prices[selectedCurrency]??(savedPrice?.[0]===selectedCurrency?savedPrice[1]:"");
+  const options=data.currencies.map(currency=>`<option value="${escapeHtml(currency.code)}" ${currency.code===selectedCurrency?"selected":""}>${escapeHtml(currency.name)} (${escapeHtml(currency.code)})</option>`).join("");
+  $("#price-fields").innerHTML='<p class="eyebrow field-wide">PRECIO DEL PRODUCTO</p>'+
+    `<label>Moneda<select name="priceCurrency" required>${options}</select></label>`+
+    `<label>Precio<input name="priceAmount" type="number" min="0" step="0.01" value="${escapeHtml(amount)}" placeholder="0.00" required></label>`;
 }
 function openEditor(product=null) {
   editingId=product?.id??null;
@@ -115,7 +123,7 @@ function openEditor(product=null) {
   form.elements.tags.value=(product?.tags||[]).join(", ");
   renderProductTypes(categoryId,product?.productType||productTypes[categoryId][0]);
   renderTemplateFields(categoryId,product?.attributes||{});
-  renderPrices(product?.prices||{});
+  renderPrices(product?.prices||{},product?.price?.currency);
   $("#catalog-category").value=product?.catalogCategoryId||"";
   $("#product-editor").hidden=false;
   $("#product-editor").scrollIntoView({behavior:"smooth",block:"start"});
@@ -167,8 +175,11 @@ $("#product-form").addEventListener("submit",async event=>{
   const form=event.currentTarget; const values=new FormData(form); const attributes={}; const prices={};
   for(const [key,value] of values.entries()){
     if(key.startsWith("attribute:")&&value!==""){const field=key.slice(10);attributes[field]=field==="volumeMl"||field==="pieceCount"?Number(value):value;}
-    if(key.startsWith("price:")&&value!=="")prices[key.slice(6)]=Number(value);
+
   }
+  const priceCurrency=String(values.get("priceCurrency")||"");
+  const priceAmount=values.get("priceAmount");
+  if(priceCurrency&&priceAmount!=="") prices[priceCurrency]=Number(priceAmount);
   const payload={name:values.get("name"),categoryId:values.get("categoryId"),catalogCategoryId:values.get("catalogCategoryId")||null,productType:values.get("productType"),description:values.get("description"),status:values.get("status"),attributes,prices,tags:String(values.get("tags")||"").split(",").map(item=>item.trim()).filter(Boolean),images:[...editingImages]};
   const selectedFiles=[...($("#product-images").files||[])];
   if(selectedFiles.length + editingImages.length > 6){message("#editor-message","Podés tener como máximo 6 imágenes por producto.",true);busy=false;return;}
