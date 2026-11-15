@@ -93,3 +93,18 @@ Las credenciales locales deben residir en un archivo `.dev.vars` ignorado por Gi
 ## Alcance
 
 Perfumería JB se mantiene como una tienda pública y un administrador de catálogo. El proyecto ERP continúa por separado en `JASBH121101/ERP-Perfume`.
+
+
+## Asesor de fragancias JB
+
+Integración aislada del dominio Fragrance de JB Advisor Engine. Interpreta mensajes en español y consulta únicamente productos publicados desde el repositorio existente conectado a Neon.
+
+- Interfaz pública: sección “Asesor de fragancias JB”.
+- API de solo lectura: `POST /api/advisor/fragrance`.
+- No usa modelos externos ni APIs de IA de pago.
+- No requiere migraciones, nuevas tablas, secretos ni bindings.
+- Filtra por clasificación comercial y presupuesto explícito cuando se indican.
+- No convierte USD/NIO automáticamente ni compara formatos de fragancia diferentes.
+- No genera afirmaciones de duración/proyección sin evidencia registrada.
+
+Ver `docs/fragrance-advisor.md` para arquitectura y limitaciones.
