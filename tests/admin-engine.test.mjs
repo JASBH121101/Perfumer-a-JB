@@ -207,6 +207,7 @@ test("admin removes stale inspiration metadata when a product is changed to Orig
     attributes: {
       ...perfume.attributes,
       classification: "Original",
+      commercialFamily: "Diseñador",
       inspiredBy: "Sauvage",
       inspiredBrand: "Dior",
     },
@@ -245,4 +246,31 @@ test("editing a legacy product can intentionally clear its migrated top notes", 
   });
   assert.equal(updated.attributes.topNotes, "");
   assert.equal(updated.attributes.olfactoryNotes, undefined);
+});
+
+test("admin removes commercial family when classification changes away from Original", () => {
+  const original = {
+    ...perfume,
+    attributes: { ...perfume.attributes, classification: "Original", commercialFamily: "Árabe" },
+  };
+  const prepared = prepareAdminProduct({
+    ...original,
+    attributes: { ...original.attributes, classification: "Inspiración", inspiredBy: "Sauvage", inspiredBrand: "Dior" },
+  }, { catalogCategories: categories, currencies });
+  assert.equal(prepared.attributes.commercialFamily, undefined);
+});
+
+test("admin requires commercial family when an original perfume is saved", () => {
+  const original = {
+    ...perfume,
+    attributes: { ...perfume.attributes, classification: "Original" },
+  };
+  assert.throws(() => prepareAdminProduct(original, {
+    catalogCategories: categories, currencies,
+  }), /commercialFamily is required/u);
+  const valid = prepareAdminProduct({
+    ...original,
+    attributes: { ...original.attributes, commercialFamily: "Nicho" },
+  }, { catalogCategories: categories, currencies });
+  assert.equal(valid.attributes.commercialFamily, "Nicho");
 });
