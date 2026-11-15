@@ -171,6 +171,12 @@ test("returns Inspiration products by the exact reference perfume or original br
   assert.deepEqual(advice.candidates.map(item => item.id), ["sauvage-inspired"]);
   assert.equal(advice.candidates[0].inspiredBy, "Sauvage");
   assert.equal(advice.candidates[0].inspiredBrand, "Dior");
+
+  const byBrand = buildFragranceAdvice({
+    products: [sauvage, libre], categories,
+    message: "Busco una fragancia de inspiración de Dior",
+  });
+  assert.deepEqual(byBrand.candidates.map(item => item.id), ["sauvage-inspired"]);
 });
 
 test("filters Inspiration products when customer asks for floral inspiration under budget", () => {
