@@ -27,6 +27,8 @@ test("secure cookie helper and constant-time string comparison preserve expected
   assert.match(cookie,/SameSite=Strict/u);
   const request=new Request("https://perfumeria.example/api/auth/me",{headers:{Cookie:"theme=dark; jb_session=opaque-session-token"}});
   assert.equal(readSessionCookie(request),"opaque-session-token");
+  const bearerRequest=new Request("https://perfumeria.example/api/auth/me",{headers:{Authorization:"Bearer "+"A".repeat(43)}});
+  assert.equal(readSessionCookie(bearerRequest),"A".repeat(43));
   const malformed=new Request("https://perfumeria.example/api/auth/me",{headers:{Cookie:"jb_session=%E0%A4%A"}});
   assert.equal(readSessionCookie(malformed),null);
 });

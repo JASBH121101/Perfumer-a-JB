@@ -1,5 +1,10 @@
 const $ = selector => document.querySelector(selector);
-const API_ROOT = new URL("../api/", import.meta.url);
+const apiBaseUrl = String(globalThis.PERFUMERIA_CONFIG?.apiBaseUrl ?? "").trim();
+const API_ROOT = apiBaseUrl
+  ? new URL(apiBaseUrl.endsWith("/") ? apiBaseUrl : apiBaseUrl + "/")
+  : new URL("../api/", import.meta.url);
+const API_NOT_CONFIGURED = location.hostname.endsWith(".github.io") && !apiBaseUrl;
+const API_SETUP_MESSAGE = "GitHub Pages muestra la interfaz, pero la API segura de Neon/R2 todavía no está conectada. No ingresés tu contraseña hasta que se habilite el servicio de API.";
 const templateFields = {
   perfumes: [
     ["classification","Tipo de producto","select",["Original","Inspiración","Genérico"]],
@@ -23,11 +28,23 @@ let busy = false;
 let editingImages = [];
 const escapeHtml = value => String(value ?? "").replace(/[&<>"']/gu, char => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" })[char]);
 async function api(path, options = {}) {
+  if (API_NOT_CONFIGURED) throw new Error(API_SETUP_MESSAGE);
   const route = String(path).replace("/api/", "");
   const endpoint = new URL(route, API_ROOT);
-  const response = await fetch(endpoint, { ...options, headers: { Accept:"application/json", ...(options.body ? {"Content-Type":"application/json"} : {}), ...(options.headers || {}) } });
+  const token = sessionStorage.getItem("jb_session_token");
+  const response = await fetch(endpoint, {
+    ...options,
+    credentials: "omit",
+    headers: {
+      Accept:"application/json",
+      ...(options.body ? {"Content-Type":"application/json"} : {}),
+      ...(token ? {Authorization:"Bearer " + token} : {}),
+      ...(options.headers || {}),
+    },
+  });
   const result = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(result.message || "La operación no pudo completarse.");
+  if (typeof result.sessionToken === "string") sessionStorage.setItem("jb_session_token", result.sessionToken);
   return result;
 }
 function message(selector, text, error = false) { const node=$(selector); node.textContent=text; node.style.color=error?"#a34436":""; }
@@ -42,8 +59,13 @@ async function checkSetup() {
 async function uploadPhoto(file) {
   const form = new FormData();
   form.append("file", file);
+  if (API_NOT_CONFIGURED) throw new Error(API_SETUP_MESSAGE);
   const endpoint = new URL("admin/photos", API_ROOT);
-  const response = await fetch(endpoint, { method:"POST", body:form, credentials:"same-origin", headers:{Accept:"application/json"} });
+  const token = sessionStorage.getItem("jb_session_token");
+  const response = await fetch(endpoint, {
+    method:"POST", body:form, credentials:"omit",
+    headers:{Accept:"application/json", ...(token ? {Authorization:"Bearer " + token} : {})}
+  });
   const result = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(result.message || "No se pudo cargar la fotografía.");
   return result.image;
@@ -53,6 +75,12 @@ function renderImagePreview(files=[]) {
   $("#image-preview").textContent = names.length ? "Fotografías: " + names.join(" · ") : "Podés agregar hasta 6 imágenes (JPG, PNG, WebP o AVIF; máximo 5 MB cada una).";
 }
 async function verifySession() {
+  if (API_NOT_CONFIGURED) {
+    showLogin();
+    $("#login-form").querySelectorAll("input,button").forEach(control => { control.disabled = true; });
+    message("#login-message",API_SETUP_MESSAGE,true);
+    return;
+  }
   try { const result=await api("/api/auth/me"); if(result.user){showDashboard();await refresh();return;} } catch {}
   try { await checkSetup(); } catch { showLogin(); message("#login-message","No se pudo comprobar el estado del acceso. Revisá la conexión del servidor.",true); }
 }
@@ -162,6 +190,7 @@ $("#login-form").addEventListener("submit",async event=>{
 });
 $("#logout-button").addEventListener("click",async()=>{
   try{await api("/api/auth/logout",{method:"POST",body:"{}"});}catch{}
+  sessionStorage.removeItem("jb_session_token");
   showLogin();
 });
 $("#new-product").addEventListener("click",()=>openEditor());

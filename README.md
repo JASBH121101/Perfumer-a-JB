@@ -1,75 +1,72 @@
 # Perfumería JB
 
-Aplicación de catálogo y administración para Perfumería JB. La rama `main` es la línea principal del proyecto y la base Neon principal se mantiene en una única rama llamada `main`.
+Aplicación de catálogo y administración para Perfumería JB. La rama `main` es la línea principal del proyecto y Neon mantiene su rama principal `main`.
 
-## Arquitectura
+## Arquitectura de pruebas y publicación
 
-- **Frontend:** HTML, CSS y JavaScript ESM.
-- **Backend:** API protegida ejecutada por Cloudflare Pages Functions.
-- **Base de datos:** Neon PostgreSQL, proyecto `perfumeria-jb`, base `perfumeria_jb`, rama principal `main`.
-- **Fotografías:** Cloudflare R2, bucket privado `perfumeria-jb-assets`, binding `PHOTOS`.
-- **Motores:** adaptaciones de NEXORA Catalog, Admin y Site; JB Expert QA; puente JB Advisor. Security Guard queda como línea de controles adicionales, sin introducir motores de malware al runtime de la tienda.
+- **GitHub Pages:** sirve la interfaz estática desde `public/` para revisar diseño, responsive y navegación.
+- **API independiente:** `src/worker/index.mjs`, con configuración `wrangler.api.toml`. Es el backend que conecta Neon y R2 cuando se active.
+- **Neon PostgreSQL:** proyecto `perfumeria-jb`, base `perfumeria_jb`, rama principal `main`.
+- **Cloudflare R2:** bucket privado `perfumeria-jb-assets`, binding `PHOTOS`.
+- **Cloudflare Pages:** publicación conjunta definitiva, diferida hasta completar las pruebas en GitHub.
 
-Cloudflare Pages es el destino de publicación posterior. **No se ha ejecutado ningún despliegue desde este cambio.** GitHub Actions ejecuta pruebas y auditoría; no publica el sitio.
+GitHub Pages solo sirve archivos estáticos; no ejecuta la API ni puede conectarse directamente a PostgreSQL o al bucket privado. La vista de GitHub Pages mantiene deshabilitados login y alta mientras `apiBaseUrl` esté vacío, para evitar que ingreses tu contraseña en una pantalla sin backend.
 
-## Funciones actuales
+El workflow `github-pages.yml` publica únicamente `public/`. JB Expert QA valida el código por separado. Ninguno despliega el API Worker ni Cloudflare Pages.
 
-- Catálogo público con categorías, búsqueda, filtros, paginación y ficha de producto.
-- Panel privado de propietario con alta inicial, inicio/cierre de sesión y bloqueo temporal ante intentos fallidos.
-- Administración de productos, categorías, borradores y publicaciones.
+## Funciones
+
+- Catálogo público con categorías, búsqueda, filtros, paginación y fichas.
+- Panel privado de propietario con alta inicial, inicio/cierre de sesión y bloqueo temporal.
+- Administración de productos y categorías, borradores y publicaciones.
 - Plantillas de Perfumes, Body mist, Sets y Decants.
 - Atributos tipados, etiquetas y fotografías múltiples.
-- Precios con **una moneda seleccionable por producto**: Córdobas (NIO) o dólares estadounidenses (USD). El precio se conserva en la moneda elegida; no se convierte automáticamente.
-- Exportación e importación de catálogo en JSON y CSV.
+- **Una moneda seleccionable por producto:** Córdoba (NIO) o dólar estadounidense (USD), sin conversión automática.
+- Exportación/importación integral JSON y CSV.
 
-## Acceso administrativo
+## Autenticación
 
-La primera visita a `/admin/` muestra el alta inicial del propietario si todavía no existe una cuenta. El usuario sugerido es `JaredBH`; se eligen el nombre y una contraseña de 12 a 128 caracteres. Después del alta, el panel solicita usuario y contraseña.
+La primera visita al panel permite el alta inicial cuando la API está conectada y confirma que no existe propietario. El usuario sugerido es `JaredBH`; se eligen el nombre y una contraseña de 12 a 128 caracteres.
 
-Las contraseñas se almacenan como PBKDF2-SHA-256 con salt aleatorio. Las sesiones son opacas, se almacena su hash y la cookie es HttpOnly, Secure y SameSite=Strict. No hay registro público ni contraseña predeterminada.
+Las contraseñas se almacenan como PBKDF2-SHA-256 con salt individual. Las sesiones opacas se guardan en Neon como hash. Desde GitHub Pages el frontend envía el token de sesión como Bearer token por HTTPS y lo conserva en `sessionStorage`. El backend restringe los orígenes autorizados. La conexión a la base nunca va al navegador.
 
-## Base de datos y migración
+## Neon y migración
 
-La migración inicial `migrations/0001_initial_schema.sql` ya está aplicada en Neon `main`. Incluye propietario, sesiones, intentos de acceso, categorías, monedas, configuración del negocio, definiciones de campos, productos, precios y contactos.
+La migración inicial `migrations/0001_initial_schema.sql` ya está aplicada en Neon `main`. Incluye las diez tablas del alcance actual.
 
-Para el alcance actual, la base está preparada para comenzar las pruebas de productos y persistencia. **No vuelvas a ejecutar la migración 0001** sobre esta base ya inicializada. La estructura se mantiene en esta migración inicial mientras validamos el catálogo; cualquier módulo futuro que amplíe el alcance se debe definir antes de introducir datos reales.
+**No vuelvas a ejecutar la migración 0001.** USD y NIO están habilitados. Todavía no hay propietario ni productos registrados.
 
-Monedas habilitadas: `USD` y `NIO`. Los importes se almacenan como enteros en unidades menores para evitar errores de punto flotante.
+## R2
 
-## Fotografías
+Los bytes de las fotografías se almacenan en el bucket privado R2. Neon conserva las rutas y los metadatos. Las subidas pasan por la API autenticada; las imágenes se sirven mediante `GET /media/:key`.
 
-Los bytes de las imágenes se guardan en el bucket privado R2. Neon conserva las rutas y los metadatos asociados al producto. La subida y lectura pasan por la API; no se habilita acceso anónimo directo al bucket ni se necesita un token S3 para el uso del binding R2.
+Formatos JPEG, PNG, WebP y AVIF; máximo 5 MB por imagen y seis fotos por producto. No se habilita acceso público directo al bucket ni se requiere token S3 para el binding `PHOTOS`.
 
-Formatos admitidos: JPEG, PNG, WebP y AVIF. Límite por imagen: 5 MB. Máximo: seis fotografías por producto.
+## GitHub Pages
 
-## Probar localmente
+El sitio se publica desde `public/`. La configuración del endpoint vive en `public/assets/runtime-config.js`. Su propiedad `apiBaseUrl` está vacía mientras el API Worker no se haya activado. Una vez disponible, se configurará con la URL HTTPS terminada en `/api/`.
 
-Requiere Node.js 24 o superior.
+Con `apiBaseUrl` vacío, el panel deshabilita los campos de acceso y explica que el backend está pendiente. **No ingresés tu contraseña en la vista previa todavía.**
+
+## Backend local
+
+Node.js 24+:
 
 ```bash
 npm install
 ```
 
-Crear un archivo local `.dev.vars` (ignorado por Git) con la conexión de Neon:
+Crear un archivo local `.dev.vars` (ignorado por Git) con la conexión del rol de runtime Neon:
 
 ```ini
 DATABASE_URL=postgresql://...
 ```
 
-Luego:
+Para Pages Functions localmente: `npm run dev`.
 
-```bash
-npm run dev
-npm test
-```
+Para API Worker independiente: `npm run dev:api`.
 
-El comando local usa Wrangler Pages y la función catch-all de `functions/[[path]].js`. Para pruebas locales con fotos se necesita el binding R2 remoto correspondiente; el bucket ya existe, pero no se ha desplegado la aplicación.
-
-## Publicación posterior
-
-Cuando el catálogo esté validado, se conectará el repositorio a Cloudflare Pages con directorio de salida `public`, la función de `functions/`, el binding R2 `PHOTOS` y la variable secreta `DATABASE_URL` en el entorno de Pages. La conexión de Neon nunca se escribe en el repositorio ni en el navegador.
-
-El script `npm run deploy` está preparado, pero no se ha ejecutado. No se crean tokens, no se publican sitios ni se habilitan servicios de pago sin autorización.
+El API Worker usa `wrangler.api.toml`, binding R2 `PHOTOS` y variable de entorno servidor `DATABASE_URL`. La conexión Neon no se escribe en HTML, JavaScript de navegador ni GitHub. El API Worker aún no se ha desplegado; `npm run deploy:api` queda reservado para cuando autoricemos su activación.
 
 ## Verificación
 
@@ -77,4 +74,4 @@ El script `npm run deploy` está preparado, pero no se ha ejecutado. No se crean
 npm test
 ```
 
-El workflow **JB Expert QA** ejecuta Node.js 24, las pruebas automatizadas y la auditoría estática. No despliega la aplicación.
+JB Expert QA ejecuta pruebas automatizadas y auditoría estática. GitHub Pages publica solo frontend. Cloudflare Pages queda para la publicación definitiva.

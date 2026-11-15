@@ -57,6 +57,9 @@ export async function sha256Base64Url(value) {
 }
 
 export function readSessionCookie(request) {
+  const authorization = request.headers.get("Authorization") || "";
+  const bearer = authorization.match(/^Bearer ([A-Za-z0-9_-]{32,128})$/u);
+  if (bearer) return bearer[1];
   const cookie = request.headers.get("Cookie") || "";
   for (const part of cookie.split(";")) {
     const separator = part.indexOf("=");

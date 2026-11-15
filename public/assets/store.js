@@ -1,9 +1,14 @@
 const $ = selector => document.querySelector(selector);
-const API_ROOT = new URL("../api/", import.meta.url);
+const apiBaseUrl = String(globalThis.PERFUMERIA_CONFIG?.apiBaseUrl ?? "").trim();
+const API_ROOT = apiBaseUrl
+  ? new URL(apiBaseUrl.endsWith("/") ? apiBaseUrl : apiBaseUrl + "/")
+  : new URL("../api/", import.meta.url);
+const API_NOT_CONFIGURED = location.hostname.endsWith(".github.io") && !apiBaseUrl;
 const state = { page: 1, query: "", category: "", pages: 1 };
 const money = (amount, currency) => new Intl.NumberFormat("es-NI", { style: "currency", currency, maximumFractionDigits: 2 }).format(amount);
 const escapeHtml = value => String(value ?? "").replace(/[&<>"']/gu, char => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" })[char]);
 async function request(url) {
+  if (API_NOT_CONFIGURED) throw new Error("Vista GitHub Pages: falta enlazar la API segura para consultar el catálogo real. Neon/R2 se conectarán mediante el backend.");
   const route = String(url).replace("/api/", "");
   const endpoint = new URL(route, API_ROOT);
   const response = await fetch(endpoint, { headers: { Accept: "application/json" } });

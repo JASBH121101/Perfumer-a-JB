@@ -82,6 +82,7 @@ test("first-run owner registration enforces same-origin and creates a session",a
   assert.equal(database.sessions.length,1);
   const payload=await response.json();
   assert.equal(payload.owner.username,"jaredbh");
+  assert.match(payload.sessionToken,/^[A-Za-z0-9_-]{43}$/u);
 });
 
 test("first-run registration rejects foreign origin and refuses a second owner",async()=>{
@@ -122,4 +123,22 @@ test("wrong password is rejected and counted",async()=>{
   assert.equal((await response.json()).error,"invalid_credentials");
   assert.equal(database.sessions.length,0);
   assert.equal(database.failures[0].failed_attempts,1);
+});
+
+test("GitHub Pages origin CORS preflight is restricted to the allowlist",async()=>{
+  const allowed="https://jasbh121101.github.io";
+  const preflight=new Request(origin+"/api/auth/setup",{
+    method:"OPTIONS",
+    headers:{Origin:allowed,"Access-Control-Request-Method":"POST","Access-Control-Request-Headers":"authorization,content-type"},
+  });
+  const response=await worker.fetch(preflight,{ALLOWED_ORIGINS:allowed});
+  assert.equal(response.status,204);
+  assert.equal(response.headers.get("Access-Control-Allow-Origin"),allowed);
+  assert.match(response.headers.get("Access-Control-Allow-Headers"),/Authorization/u);
+  const blocked=new Request(origin+"/api/auth/setup",{
+    method:"OPTIONS",
+    headers:{Origin:"https://attacker.example","Access-Control-Request-Method":"POST"},
+  });
+  const blockedResponse=await worker.fetch(blocked,{ALLOWED_ORIGINS:allowed});
+  assert.equal(blockedResponse.status,403);
 });

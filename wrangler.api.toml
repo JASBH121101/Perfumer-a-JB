@@ -1,0 +1,13 @@
+name = "perfumeria-jb-api"
+main = "src/worker/index.mjs"
+compatibility_date = "2026-11-14"
+compatibility_flags = ["nodejs_compat"]
+workers_dev = true
+preview_urls = false
+
+[vars]
+ALLOWED_ORIGINS = "https://jasbh121101.github.io,http://localhost:8788,http://127.0.0.1:8788"
+
+[[r2_buckets]]
+binding = "PHOTOS"
+bucket_name = "perfumeria-jb-assets"

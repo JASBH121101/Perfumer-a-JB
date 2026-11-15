@@ -23,6 +23,32 @@ const DUMMY_PASSWORD_HASH = "pbkdf2-sha256$310000$MDEyMzQ1Njc4OWFiY2RlZg$AAAAAAA
 const LOGIN_MAX_FAILURES = 6;
 const LOGIN_LOCK_MINUTES = 15;
 const USERNAME_PATTERN = /^[a-z0-9._-]{3,32}$/u;
+const DEFAULT_ALLOWED_ORIGINS = ["https://jasbh121101.github.io","http://localhost:8788","http://127.0.0.1:8788"];
+function allowedOrigins(env = {}) {
+  const values = Array.isArray(env.ALLOWED_ORIGINS) ? env.ALLOWED_ORIGINS :
+    typeof env.ALLOWED_ORIGINS === "string" ? env.ALLOWED_ORIGINS.split(",") : [];
+  return new Set([...DEFAULT_ALLOWED_ORIGINS, ...values].map(value => String(value).trim()).filter(Boolean));
+}
+function isAllowedOrigin(request, env = {}) {
+  const origin = request.headers.get("Origin");
+  return Boolean(origin) && (origin === new URL(request.url).origin || allowedOrigins(env).has(origin));
+}
+function corsHeaders(request, env = {}) {
+  const origin = request.headers.get("Origin");
+  if (!origin || !isAllowedOrigin(request, env)) return {};
+  return {
+    "Access-Control-Allow-Origin": origin,
+    "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
+    "Access-Control-Allow-Headers": "Accept, Authorization, Content-Type",
+    "Access-Control-Max-Age": "86400",
+    "Vary": "Origin",
+  };
+}
+function withCors(response, request, env = {}) {
+  const headers = new Headers(response.headers);
+  for (const [key, value] of Object.entries(corsHeaders(request, env))) headers.set(key, value);
+  return new Response(response.body, {status:response.status,statusText:response.statusText,headers});
+}
 
 class HttpError extends Error {
   constructor(status, code, message) {
@@ -39,12 +65,14 @@ function json(data, status = 200, extraHeaders = {}) {
   });
 }
 
-function assertOrigin(request, url) {
+function assertOrigin(request, url, env = {}) {
   const origin = request.headers.get("Origin");
-  if (!origin || origin !== url.origin) throw new HttpError(403, "origin_rejected", "Request origin is not allowed");
+  if (!origin || (origin !== url.origin && !allowedOrigins(env).has(origin))) {
+    throw new HttpError(403, "origin_rejected", "Request origin is not allowed");
+  }
 }
-function assertSameOrigin(request, url) {
-  assertOrigin(request, url);
+function assertSameOrigin(request, url, env = {}) {
+  assertOrigin(request, url, env);
   const contentType = request.headers.get("Content-Type") || "";
   if (!contentType.toLowerCase().startsWith("application/json")) throw new HttpError(415, "json_required", "Content-Type application/json is required");
 }
@@ -81,9 +109,9 @@ function requireDatabase(env) {
   return env.DB;
 }
 
-async function setupOwner(request, database, now) {
+async function setupOwner(request, database, now, env = {}) {
   const url = new URL(request.url);
-  assertSameOrigin(request, url);
+  assertSameOrigin(request, url, env);
   const body = await readJson(request);
   const displayName = String(body.displayName ?? "").trim();
   const username = String(body.username ?? "").trim().toLowerCase();
@@ -104,7 +132,7 @@ async function setupOwner(request, database, now) {
   `).bind(id, username, displayName, passwordHash, timestamp, timestamp).run();
   if (Number(result?.meta?.changes ?? 0) !== 1) throw new HttpError(409, "owner_already_initialized", "El propietario ya fue registrado.");
   const session = await createAdminSession(database, id, now);
-  return json({ success: true, owner: { id, username, displayName } }, 201, { "Set-Cookie": sessionCookie(session.token) });
+  return json({ success: true, owner: { id, username, displayName }, sessionToken: session.token }, 201, { "Set-Cookie": sessionCookie(session.token) });
 }
 
 async function getSetupStatus(database) {
@@ -134,8 +162,8 @@ async function recordLoginFailure(database, username, now) {
   `).bind(username, failures, lockedUntil, now.toISOString()).run();
 }
 
-async function login(request, database, now) {
-  assertSameOrigin(request, new URL(request.url));
+async function login(request, database, now, env = {}) {
+  assertSameOrigin(request, new URL(request.url), env);
   const body = await readJson(request);
   const username = String(body.username ?? "").trim().toLowerCase();
   if (!USERNAME_PATTERN.test(username)) throw new HttpError(400, "invalid_credentials", "Usuario o contraseña incorrectos.");
@@ -150,7 +178,7 @@ async function login(request, database, now) {
   }
   await database.prepare("DELETE FROM auth_login_attempts WHERE username = ?").bind(username).run();
   const session = await createAdminSession(database, user.id, now);
-  return json({ success: true, user: { id: user.id, username: user.username, displayName: user.display_name } }, 200, { "Set-Cookie": sessionCookie(session.token) });
+  return json({ success: true, user: { id: user.id, username: user.username, displayName: user.display_name }, sessionToken: session.token }, 200, { "Set-Cookie": sessionCookie(session.token) });
 }
 
 async function requireAdmin(request, database, now) {
@@ -179,7 +207,7 @@ async function handleAdmin(request, url, application, database, now, env) {
   const categoryStatusMatch = pathname.match(/^\/api\/admin\/categories\/([^/]+)\/status$/u);
 
   if (pathname === "/api/admin/photos" && request.method === "POST") {
-    assertOrigin(request, url);
+    assertOrigin(request, url, env);
     if (!env?.PHOTOS || typeof env.PHOTOS.put !== "function") throw new HttpError(503, "photo_storage_unavailable", "El almacenamiento de fotos no está configurado.");
     const form = await request.formData();
     const file = form.get("file");
@@ -193,7 +221,7 @@ async function handleAdmin(request, url, application, database, now, env) {
   }
   const photoDeleteMatch = pathname.match(/^\/api\/admin\/photos\/(.+)$/u);
   if (photoDeleteMatch && request.method === "DELETE") {
-    assertOrigin(request, url);
+    assertOrigin(request, url, env);
     if (!env?.PHOTOS || typeof env.PHOTOS.delete !== "function") throw new HttpError(503, "photo_storage_unavailable", "El almacenamiento de fotos no está configurado.");
     const key = decodeURIComponent(photoDeleteMatch[1]);
     if (!key.startsWith("products/") || key.includes("..")) throw new HttpError(400, "invalid_photo_key", "La ruta de la imagen no es válida.");
@@ -207,18 +235,18 @@ async function handleAdmin(request, url, application, database, now, env) {
     return json({ success: true, products: await application.listAdminProducts() });
   }
   if (pathname === "/api/admin/products" && request.method === "POST") {
-    assertSameOrigin(request, url);
+    assertSameOrigin(request, url, env);
     const product = await application.createProduct(await readJson(request));
     return json({ success: true, product }, 201);
   }
   if (productMatch && request.method === "PUT") {
-    assertSameOrigin(request, url);
+    assertSameOrigin(request, url, env);
     const productId = decodeURIComponent(productMatch[1]);
     const product = await application.updateProduct(productId, await readJson(request));
     return json({ success: true, product });
   }
   if (productMatch && request.method === "DELETE") {
-    assertSameOrigin(request, url);
+    assertSameOrigin(request, url, env);
     const productId = decodeURIComponent(productMatch[1]);
     const deleted = await application.deleteProduct(productId);
     if (!deleted) throw new HttpError(404, "product_not_found", "Product was not found");
@@ -228,12 +256,12 @@ async function handleAdmin(request, url, application, database, now, env) {
     return json({ success: true, categories: await application.listCategories() });
   }
   if (pathname === "/api/admin/categories" && request.method === "POST") {
-    assertSameOrigin(request, url);
+    assertSameOrigin(request, url, env);
     const category = await application.createCategory(await readJson(request));
     return json({ success: true, category }, 201);
   }
   if (categoryStatusMatch && request.method === "PATCH") {
-    assertSameOrigin(request, url);
+    assertSameOrigin(request, url, env);
     const categoryId = decodeURIComponent(categoryStatusMatch[1]);
     const body = await readJson(request);
     if (typeof body.isActive !== "boolean") {
@@ -250,13 +278,13 @@ export async function handleRequest(request, env, { clock } = {}) {
   const now = nowFrom(clock);
 
   if (url.pathname === "/api/auth/setup-status" && request.method === "GET") return getSetupStatus(requireDatabase(env));
-  if (url.pathname === "/api/auth/setup" && request.method === "POST") return setupOwner(request, requireDatabase(env), now);
+  if (url.pathname === "/api/auth/setup" && request.method === "POST") return setupOwner(request, requireDatabase(env), now, env);
   if (url.pathname === "/api/auth/login" && request.method === "POST") {
     const database = requireDatabase(env);
-    return login(request, database, now);
+    return login(request, database, now, env);
   }
   if (url.pathname === "/api/auth/logout" && request.method === "POST") {
-    assertSameOrigin(request, url);
+    assertSameOrigin(request, url, env);
     const database = requireDatabase(env);
     await revokeAdminSession(database, request);
     return json({ success: true }, 200, { "Set-Cookie": sessionCookie("", 0) });
@@ -314,6 +342,12 @@ export default {
     const url = new URL(request.url);
     let client = null;
     try {
+      if (url.pathname.startsWith("/api/") && request.method === "OPTIONS") {
+        if (!isAllowedOrigin(request, env)) {
+          return json({ success:false, error:"origin_rejected", message:"Request origin is not allowed" },403);
+        }
+        return withCors(new Response(null, { status:204 }), request, env);
+      }
       if (!url.pathname.startsWith("/api/") && !url.pathname.startsWith("/media/")) {
         if (env?.ASSETS?.fetch) return env.ASSETS.fetch(request);
         return json({ success:false, error:"static_assets_not_configured" },404);
@@ -325,12 +359,16 @@ export default {
         await client.connect();
         requestEnv = { ...requestEnv, DB:new NeonDatabase(client) };
       }
-      return await handleRequest(request,requestEnv);
+      return withCors(await handleRequest(request,requestEnv), request, requestEnv);
     } catch(error) {
-      if (error instanceof HttpError) return json({success:false,error:error.code,message:error.message},error.status);
-      if (error instanceof TypeError) return json({success:false,error:"validation_failed",message:error.message},400);
-      console.error(JSON.stringify({level:"error",event:"perfumeria_api_error",message:error instanceof Error?error.message:"Unknown error",path:url.pathname,method:request.method}));
-      return json({success:false,error:"internal_error",message:"The request could not be completed"},500);
+      let response;
+      if (error instanceof HttpError) response = json({success:false,error:error.code,message:error.message},error.status);
+      else if (error instanceof TypeError) response = json({success:false,error:"validation_failed",message:error.message},400);
+      else {
+        console.error(JSON.stringify({level:"error",event:"perfumeria_api_error",message:error instanceof Error?error.message:"Unknown error",path:url.pathname,method:request.method}));
+        response = json({success:false,error:"internal_error",message:"The request could not be completed"},500);
+      }
+      return withCors(response, request, env || {});
     } finally {
       if(client) { try { await client.end(); } catch {} }
     }
