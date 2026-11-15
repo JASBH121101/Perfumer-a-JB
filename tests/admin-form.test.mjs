@@ -26,6 +26,7 @@ test("async owner setup and login never call form.reset after awaiting the API",
 });
 
 const adminMarkup = readFileSync(new URL("../public/admin/index.html", import.meta.url), "utf8");
+const adminStyles = readFileSync(new URL("../public/assets/styles.css", import.meta.url), "utf8");
 
 test("product form includes an accessible multi-image gallery and individual retry controls", () => {
   assert.match(adminMarkup, /id="product-images"[^>]*multiple/u);
@@ -93,5 +94,5 @@ test("admin form renders the requested olfactory profile as a separate section",
   assert.match(source, /Notas de salida/u);
   assert.match(source, /Notas de corazón/u);
   assert.match(source, /Notas de fondo/u);
-  assert.match(source, /grid-template-columns:minmax\(0,1fr\)/u);
+  assert.match(adminStyles, /grid-template-columns:minmax\(0,1fr\)/u);
 });
