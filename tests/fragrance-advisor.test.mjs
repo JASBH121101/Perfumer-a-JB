@@ -113,13 +113,20 @@ test("does not infer Fresh character from unrelated citrus family data", () => {
   assert.notEqual(advice.decision, "matched");
 });
 
-test("asks for clarification when commercial family and Inspiration conflict", () => {
-  const advice = buildFragranceAdvice({
-    products: [product("one", "Árabe", { classification: "Original", commercialFamily: "Árabe", olfactoryFamily: "Floral" })],
-    categories,
-    message: "Busco una fragancia de inspiración árabe y floral",
+test("treats Arabic as an olfactory preference, not an original commercial family, for Inspiration", () => {
+  const inspiration = product("arabic-inspiration", "Inspiración Oriental Floral", {
+    classification: "Inspiración", olfactoryFamily: ["Ámbar", "Floral"],
   });
-  assert.equal(advice.decision, "needs_classification_clarification");
+  const original = product("arabic-original", "Original Árabe Floral", {
+    classification: "Original", commercialFamily: "Árabe", olfactoryFamily: ["Ámbar", "Floral"],
+  });
+  const advice = buildFragranceAdvice({
+    products: [inspiration, original], categories,
+    message: "Busco una inspiración árabe y floral",
+  });
+  assert.equal(advice.decision, "matched");
+  assert.deepEqual(advice.candidates.map(item => item.id), ["arabic-inspiration"]);
+  assert.equal(advice.filters.commercialFamily, null);
 });
 
 
@@ -202,4 +209,19 @@ test("asks for scent preferences when customer only says Inspiration", () => {
   });
   assert.equal(advice.decision, "needs_clarification");
   assert.equal(advice.filters.classification, "inspiracion");
+});
+
+
+test("recognizes plural Inspiraciones as a commercial classification filter", () => {
+  const inspiration = product("inspiration-plural", "Inspiración Floral", {
+    classification: "Inspiración", olfactoryFamily: "Floral",
+  });
+  const original = product("original-plural", "Original Floral", {
+    classification: "Original", commercialFamily: "Diseñador", olfactoryFamily: "Floral",
+  });
+  const advice = buildFragranceAdvice({
+    products: [inspiration, original], categories,
+    message: "Busco inspiraciones florales",
+  });
+  assert.deepEqual(advice.candidates.map(item => item.id), ["inspiration-plural"]);
 });
