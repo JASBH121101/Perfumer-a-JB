@@ -43,7 +43,7 @@ const OCCASION_ALIASES = Object.freeze({
   cita: ["evening", "night", "date"],
 });
 const CLIMATE_ALIASES = Object.freeze({
-  hot_humid: ["hot_humid", "tropical", "hot", "humid"],
+  "hot humid": ["hot_humid", "tropical", "hot", "humid"],
   tropical: ["hot_humid", "tropical", "hot", "humid"],
   cold: ["cold", "cool", "winter"],
   calor: ["hot_humid", "tropical", "hot", "humid"],
