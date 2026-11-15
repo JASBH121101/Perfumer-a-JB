@@ -179,3 +179,39 @@ test("create category uses host repository and preserves category contract", asy
   assert.equal(created.id, "cat-aromas");
   assert.equal(created.slug, "aromas");
 });
+
+test("admin requires reference perfume and original brand only for inspiration classification", () => {
+  const inspired = {
+    ...perfume,
+    attributes: {
+      ...perfume.attributes,
+      classification: "Inspiración",
+      inspiredBy: "Sauvage",
+      inspiredBrand: "Dior",
+    },
+  };
+  const prepared = prepareAdminProduct(inspired, { catalogCategories: categories, currencies });
+  assert.equal(prepared.attributes.inspiredBy, "Sauvage");
+  assert.equal(prepared.attributes.inspiredBrand, "Dior");
+  assert.throws(() => prepareAdminProduct({
+    ...inspired, attributes: { ...inspired.attributes, inspiredBy: "" },
+  }, { catalogCategories: categories, currencies }), /inspiredBy must be a non-empty string/u);
+  assert.throws(() => prepareAdminProduct({
+    ...inspired, attributes: { ...inspired.attributes, inspiredBrand: "" },
+  }, { catalogCategories: categories, currencies }), /inspiredBrand must be a non-empty string/u);
+});
+
+test("admin removes stale inspiration metadata when a product is changed to Original or Genérico", () => {
+  const stale = {
+    ...perfume,
+    attributes: {
+      ...perfume.attributes,
+      classification: "Original",
+      inspiredBy: "Sauvage",
+      inspiredBrand: "Dior",
+    },
+  };
+  const prepared = prepareAdminProduct(stale, { catalogCategories: categories, currencies });
+  assert.equal(prepared.attributes.inspiredBy, undefined);
+  assert.equal(prepared.attributes.inspiredBrand, undefined);
+});

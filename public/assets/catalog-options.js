@@ -85,3 +85,15 @@ export function getProductTypeHelp(value) {
 export function getConcentrationLabel(value) {
   return CONCENTRATION_LABELS[value] || String(value || "");
 }
+
+export function isInspirationClassification(value) {
+  return value === "Inspiración";
+}
+
+export function getInspirationLabel(attributes = {}) {
+  if (!isInspirationClassification(attributes?.classification)) return "";
+  const fragrance = String(attributes?.inspiredBy || "").trim();
+  if (!fragrance) return "";
+  const brand = String(attributes?.inspiredBrand || "").trim();
+  return "Inspirado en " + fragrance + (brand ? " de " + brand : "");
+}

@@ -58,3 +58,21 @@ test("admin browser modules pass Node syntax validation", () => {
     execFileSync(process.execPath, ["--check", fileURLToPath(url)], { stdio: "pipe" });
   }
 });
+
+const storefrontSource = readFileSync(new URL("../public/assets/store.js", import.meta.url), "utf8");
+
+test("inspiration reference fields appear conditionally and are required in the admin form", () => {
+  assert.match(source, /\["inspiredBy","Perfume de referencia","text"\]/u);
+  assert.match(source, /\["inspiredBrand","Marca original","text"\]/u);
+  assert.match(source, /isInspirationClassification\(values\.classification\)/u);
+  assert.match(source, /event\.target\.name==="attribute:classification"/u);
+  assert.match(source, /aria-required="true"/u);
+  assert.match(source, /inspiredBrand/u);
+});
+
+test("storefront renders the inspiration label in product cards and product detail", () => {
+  assert.match(storefrontSource, /getInspirationLabel\(product\.attributes\s*\|\|\s*\{\}\)/u);
+  assert.match(storefrontSource, /product-inspiration/u);
+  assert.match(storefrontSource, /detail-product-inspiration/u);
+  assert.match(storefrontSource, /"classification","inspiredBy","inspiredBrand"/u);
+});

@@ -53,6 +53,10 @@ export function validateNexoraPerfumeryProduct(product, { products = [] } = {}) 
   const attributes = product.attributes === undefined ? {} : product.attributes;
   if (!isRecord(attributes)) throw new TypeError("product.attributes must be an object");
   validateAttributes(attributes, category);
+  if (categoryId === "perfumes" && attributes.classification === "Inspiración") {
+    attributes.inspiredBy = text(attributes.inspiredBy, "product.attributes.inspiredBy");
+    attributes.inspiredBrand = text(attributes.inspiredBrand, "product.attributes.inspiredBrand");
+  }
   if (product.price !== undefined && product.price !== null &&
     (!isRecord(product.price) || !Number.isFinite(product.price.amount) || product.price.amount < 0 ||
       typeof product.price.currency !== "string" || !CURRENCY.test(product.price.currency))) {
@@ -91,11 +95,16 @@ export function projectNexoraPublicProduct(product, locale = "es") {
   if (!category || !ACTIVE.has(product?.status ?? "active")) return null;
   const publicKeys = new Set(fieldsOf(category).filter(item => item.showPublic).map(item => item.key));
   const attributes = isRecord(product.attributes) ? product.attributes : {};
+  const projectedAttributes = Object.fromEntries(Object.entries(attributes).filter(([key]) => publicKeys.has(key)));
+  if (category.id === "perfumes" && projectedAttributes.classification !== "Inspiración") {
+    delete projectedAttributes.inspiredBy;
+    delete projectedAttributes.inspiredBrand;
+  }
   return {
     id: product.id, name: product.name, categoryId: product.categoryId, productType: product.productType,
     description: product.description ?? "",
     ...(product.price ? { price: structuredClone(product.price) } : {}),
-    attributes: Object.fromEntries(Object.entries(attributes).filter(([key]) => publicKeys.has(key))),
+    attributes: projectedAttributes,
     images: structuredClone(product.images ?? []), tags: [...(product.tags ?? [])],
     status: product.status ?? "active",
   };
@@ -127,7 +136,7 @@ export function getNexoraPerfumeryEngineInfo() {
   return Object.freeze({
     engineId: "NEXORA-PERFUMERY-CATALOG",
     engineVersion: "1.0.0-adapted",
-    templateVersion: 3,
+    templateVersion: 5,
     runtime: "Node.js ESM",
     storage: "host-provided; no browser localStorage dependency",
     currencyConversion: false,
