@@ -99,20 +99,20 @@ async function loadCatalog() {
     $("#catalog-count").textContent = "Catálogo no disponible";
   }
 }
-async const PRODUCT_ATTRIBUTE_LABELS = Object.freeze({
+const PRODUCT_ATTRIBUTE_LABELS = Object.freeze({
   olfactoryFamily: "Familia olfativa específica",
   topNotes: "Notas de salida",
   heartNotes: "Notas de corazón",
   baseNotes: "Notas de fondo",
 });
-function showDetail(slug) {
+async function showDetail(slug) {
   try {
     const data = await request("/api/catalog/" + encodeURIComponent(slug) + "?locale=es");
     const product = data.product;
     const inspiration = getInspirationLabel(product.attributes || {});
     const attributes = Object.entries(product.attributes || {}).filter(([key,value]) =>
       value !== null && value !== "" && !Array.isArray(value) &&
-      !["classification","inspiredBy","inspiredBrand"].includes(key));
+      !["classification","commercialFamily","inspiredBy","inspiredBrand"].includes(key));
     const contacts = product.contacts || [];
     const images = (product.images || []).map(image => publicImageUrl(image)).filter(Boolean);
     const gallery = images.length
@@ -121,6 +121,7 @@ function showDetail(slug) {
     $("#product-detail").innerHTML = `
       ${gallery}<p class="eyebrow">${escapeHtml(product.categoryName)}</p>
       <h2 class="detail-title">${escapeHtml(product.name)}</h2>
+      ${product.attributes?.commercialFamily ? '<p class="product-inspiration detail-product-inspiration">'+escapeHtml(product.attributes.commercialFamily)+'</p>' : ""}
       ${inspiration ? '<p class="product-inspiration detail-product-inspiration">'+escapeHtml(inspiration)+'</p>' : ""}
       <p class="muted">${escapeHtml(product.description)}</p>
       <div class="detail-prices">${(product.prices || []).map(item => `<strong>${escapeHtml(money(item.amount,item.currency))}</strong>`).join("")}</div>
