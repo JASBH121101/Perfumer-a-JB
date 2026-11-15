@@ -42,7 +42,7 @@ test("validates perfume and keeps source price currency intact", () => {
 test("rejects mismatched categories and invalid template options", () => {
   assert.throws(() => validateNexoraPerfumeryProduct({ ...perfume, categoryId: "body-mist" }), /incompatible/u);
   assert.throws(() => validateNexoraPerfumeryProduct({
-    ...perfume, attributes: { ...perfume.attributes, concentration: "Eau de Cologne" },
+    ...perfume, attributes: { ...perfume.attributes, concentration: "Ultra Concentré" },
   }), /not an allowed option/u);
 });
 
