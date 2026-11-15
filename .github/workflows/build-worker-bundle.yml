@@ -6,6 +6,9 @@ on:
       - main
     paths:
       - ".github/workflows/build-worker-bundle.yml"
+      - "src/**"
+      - "package.json"
+      - "package-lock.json"
   workflow_dispatch:
 
 permissions:
@@ -18,7 +21,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: integration/perfumeria-jb-api
+          ref: main
           persist-credentials: true
       - uses: actions/setup-node@v4
         with:

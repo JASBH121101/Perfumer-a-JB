@@ -1,3 +1,5 @@
+import { pbkdf2 } from "node:crypto";
+
 const encoder = new TextEncoder();
 const SESSION_COOKIE = "jb_session";
 const SESSION_TTL_SECONDS = 12 * 60 * 60;
@@ -22,6 +24,19 @@ export function constantTimeEqual(left, right) {
   return difference === 0;
 }
 
+
+function derivePasswordBits(password, salt, iterations) {
+  return new Promise((resolve, reject) => {
+    pbkdf2(password, salt, iterations, 32, "sha256", (error, derivedKey) => {
+      if (error) {
+        reject(error);
+        return;
+      }
+      resolve(derivedKey);
+    });
+  });
+}
+
 function fromBase64Url(value) {
   const normalized = String(value).replace(/-/gu, "+").replace(/_/gu, "/");
   const binary = atob(normalized + "=".repeat((4 - normalized.length % 4) % 4));
@@ -31,9 +46,8 @@ function fromBase64Url(value) {
 export async function hashPassword(password) {
   if (typeof password !== "string" || password.length < PASSWORD_MIN_LENGTH || password.length > PASSWORD_MAX_LENGTH) throw new TypeError("Password must contain 8 to 128 characters");
   const salt = crypto.getRandomValues(new Uint8Array(16));
-  const key = await crypto.subtle.importKey("raw",encoder.encode(password),"PBKDF2",false,["deriveBits"]);
-  const bits = await crypto.subtle.deriveBits({name:"PBKDF2",salt,iterations:PASSWORD_ITERATIONS,hash:"SHA-256"},key,256);
-  return "pbkdf2-sha256$"+PASSWORD_ITERATIONS+"$"+toBase64Url(salt)+"$"+toBase64Url(new Uint8Array(bits));
+  const bits = await derivePasswordBits(password, salt, PASSWORD_ITERATIONS);
+  return "pbkdf2-sha256$"+PASSWORD_ITERATIONS+"$"+toBase64Url(salt)+"$"+toBase64Url(bits);
 }
 
 export async function verifyPassword(password, encodedHash) {
@@ -45,9 +59,8 @@ export async function verifyPassword(password, encodedHash) {
   try {
     const salt=fromBase64Url(saltText);
     if(salt.length<16 || salt.length>32) return false;
-    const key=await crypto.subtle.importKey("raw",encoder.encode(password),"PBKDF2",false,["deriveBits"]);
-    const bits=await crypto.subtle.deriveBits({name:"PBKDF2",salt,iterations,hash:"SHA-256"},key,256);
-    return constantTimeEqual(toBase64Url(new Uint8Array(bits)),expected);
+    const bits = await derivePasswordBits(password, salt, iterations);
+    return constantTimeEqual(toBase64Url(bits), expected);
   } catch { return false; }
 }
 
