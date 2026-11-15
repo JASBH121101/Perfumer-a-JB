@@ -287,7 +287,11 @@ async function discardNewProductImages(){
     if(item.previewUrl)URL.revokeObjectURL(item.previewUrl);
     deleteNewSessionImage(item);
   }
-  imageUploadQueue.splice(0);
+  for(const job of imageUploadQueue.splice(0)){
+    job.item.uploadState="cancelled";
+    job.item.uploadPromise=null;
+    job.resolve({ok:false,cancelled:true});
+  }
   $("#product-images")?.value="";
   renderImagePreview();
 }
