@@ -17,6 +17,14 @@ function getRequestedCategory(message) {
   if (/\b(decant|decants|muestra fraccionada|muestras fraccionadas)\b/u.test(text)) return "decants";
   return "perfumes";
 }
+function getRequestedProductTypes(message) {
+  const text = normalizeText(message);
+  if (/\\b(body\\s?mist|bruma corporal)\\b/u.test(text)) return ["body_mist"];
+  if (/\\bbody\\s?spray\\b/u.test(text)) return ["body_spray"];
+  if (/\\b(travel spray|spray de viaje)\\b/u.test(text)) return ["travel_spray"];
+  if (/\\b(manufacturer sample|muestra del fabricante|muestra de fabricante)\\b/u.test(text)) return ["manufacturer_sample"];
+  return null;
+}
 function getCommercialFilters(message) {
   const text = normalizeText(message);
   let classification = null;
@@ -147,6 +155,7 @@ export function buildFragranceAdvice({ products = [], categories = [], message, 
       { signals: parsed.signals });
   }
   const categoryId = getRequestedCategory(message);
+  const requestedProductTypes = getRequestedProductTypes(message);
   const commercial = getCommercialFilters(message);
   const budget = parseBudget(message, primaryCurrency);
   if (commercial.classification === "inspiracion" && commercial.commercialFamily) {
@@ -156,7 +165,8 @@ export function buildFragranceAdvice({ products = [], categories = [], message, 
   }
   let candidates = products.filter(product =>
     ["published", "active"].includes(product.status) && product.categoryId === categoryId &&
-    product.productType !== "perfume_set");
+    product.productType !== "perfume_set" &&
+    (!requestedProductTypes || requestedProductTypes.includes(product.productType)));
   if (commercial.classification) {
     candidates = candidates.filter(product =>
       normalizeText(product.attributes?.classification) === commercial.classification);
@@ -173,7 +183,8 @@ export function buildFragranceAdvice({ products = [], categories = [], message, 
   }
   const explicitCurrency = /US\$|C\$|\bUSD\b|\bNIO\b|\$/iu.test(message);
   const filters = {
-    categoryId, classification: commercial.classification,
+    categoryId, productTypes: requestedProductTypes,
+    classification: commercial.classification,
     commercialFamily: commercial.commercialFamily,
     budget: budget ? { amount: budget.amount, currency: budget.currency } : null,
     budgetCurrencySource: budget && !explicitCurrency ? "catalog_primary_currency" : null,
