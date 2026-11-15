@@ -139,3 +139,12 @@ test("changing perfume classification keeps the selected template ID when rerend
 test("admin loads a fresh module URL for the inspiration field rerender fix", () => {
   assert.match(adminMarkup, /admin-v2\.js\?v=20261115-inspiration-fields-v2/u);
 });
+
+test("admin exposes a PDF export for published products only", () => {
+  assert.match(adminMarkup, /id="export-pdf"[^>]*>Catálogo PDF/u);
+  assert.match(source, /function exportAvailableProductsPDF\(\)/u);
+  assert.match(source, /data\.products\.filter\(product=>product\.status==="published"\)/u);
+  assert.match(source, /printWindow\.print\(\)/u);
+  assert.match(source, /Productos publicados y disponibles en el catálogo de Perfumería JB/u);
+  assert.match(adminMarkup, /admin-v2\.js\?v=20261115-catalog-pdf-v1/u);
+});
