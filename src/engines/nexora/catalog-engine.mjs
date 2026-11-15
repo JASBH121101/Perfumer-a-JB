@@ -55,6 +55,9 @@ export function validateNexoraPerfumeryProduct(product, { products = [] } = {}) 
   const attributes = product.attributes === undefined ? {} : product.attributes;
   if (!isRecord(attributes)) throw new TypeError("product.attributes must be an object");
   validateAttributes(attributes, category);
+  if (categoryId === "perfumes" && attributes.classification !== "Original") {
+    delete attributes.commercialFamily;
+  }
   if (categoryId === "perfumes" && attributes.classification === "Inspiración") {
     attributes.inspiredBy = text(attributes.inspiredBy, "product.attributes.inspiredBy");
     attributes.inspiredBrand = text(attributes.inspiredBrand, "product.attributes.inspiredBrand");
