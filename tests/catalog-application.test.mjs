@@ -162,7 +162,7 @@ test("catalog application validates and manages up to five WhatsApp contacts", a
 test("fragrance advice reads only publicly projected catalog fields and applies real product classification", async () => {
   const repository = createMemoryRepository();
   repository.listFieldDefinitions = async () => [{
-    key: "characterTraits",
+    key: "privateScentCharacter",
     type: "text",
     categoryId: "perfumes",
     showPublic: false,
@@ -181,7 +181,7 @@ test("fragrance advice reads only publicly projected catalog fields and applies 
       inspiredBy: "Light Blue",
       inspiredBrand: "Dolce & Gabbana",
       olfactoryFamily: "Cítrica",
-      characterTraits: "Fresco, limpio",
+      privateScentCharacter: "Fresco, limpio",
     },
     prices: { USD: 25, NIO: 915 },
   });
@@ -209,4 +209,5 @@ test("fragrance advice reads only publicly projected catalog fields and applies 
   const fresh = await application.adviseFragrance({ message: "Busco algo fresco" });
   assert.notEqual(fresh.decision, "matched");
   assert.notEqual(fresh.candidates.find(item => item.name === "Cítrico de Inspiración")?.eligibility, "eligible");
+  assert.equal(fresh.candidates.find(item => item.name === "Cítrico de Inspiración")?.privateScentCharacter, undefined);
 });
