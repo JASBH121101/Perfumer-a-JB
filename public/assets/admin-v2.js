@@ -19,6 +19,7 @@ const API_SETUP_MESSAGE = "GitHub Pages muestra la interfaz, pero la API segura 
 const templateFields = {
   perfumes: [
     ["classification","Clasificación comercial","select",["Original","Inspiración","Genérico"]],
+    ["commercialFamily","Familia comercial","select",["Árabe","Diseñador","Nicho"]],
     ["brand","Marca comercial","text"],["inspiredBy","Perfume de referencia","text"],["inspiredBrand","Marca original","text"],
     ["concentration","Concentración","select",["Parfum","Extrait","EDP","EDT","EDC","Eau Fraîche","Aceite perfumado"]],
     ["volumeMl","Contenido (ml)","number"],["audience","Público","select",["Mujer","Hombre","Unisex"]],
@@ -449,10 +450,12 @@ async function deleteBusinessContact(id) {
 function renderTemplateField([key,label,type,options],values={}){
   const isInspirationField=key==="inspiredBy"||key==="inspiredBrand";
   if(isInspirationField&&!isInspirationClassification(values.classification))return "";
+  if(key==="commercialFamily"&&values.classification!=="Original")return "";
   const value=values[key]??"";
-  const required=isInspirationField?' required aria-required="true"':"";
+  const isCommercialFamily=key==="commercialFamily";
+  const required=isInspirationField||isCommercialFamily?' required aria-required="true"':"";
   const placeholder=key==="inspiredBy"?' placeholder="Ej. Sauvage"':key==="inspiredBrand"?' placeholder="Ej. Dior"':"";
-  const requiredMark=isInspirationField?' <span class="required-mark" aria-hidden="true">*</span>':"";
+  const requiredMark=isInspirationField||isCommercialFamily?' <span class="required-mark" aria-hidden="true">*</span>':"";
   if(type==="select") return `<label>${escapeHtml(label)}${requiredMark}<select name="attribute:${key}"${required}><option value="">Seleccionar</option>${options.map(option=>`<option value="${escapeHtml(option)}" ${value===option?"selected":""}>${escapeHtml(key==="concentration"?getConcentrationLabel(option):option)}</option>`).join("")}</select></label>`;
   if(type==="textarea") return `<label>${escapeHtml(label)}${requiredMark}<textarea name="attribute:${key}" rows="3"${required}>${escapeHtml(value)}</textarea></label>`;
   return `<label>${escapeHtml(label)}${requiredMark}<input name="attribute:${key}" type="${type}" ${type==="number"?'step="any" min="0"':""}${required}${placeholder} value="${escapeHtml(value)}"></label>`;
