@@ -195,10 +195,10 @@ test("admin requires reference perfume and original brand only for inspiration c
   assert.equal(prepared.attributes.inspiredBrand, "Dior");
   assert.throws(() => prepareAdminProduct({
     ...inspired, attributes: { ...inspired.attributes, inspiredBy: "" },
-  }, { catalogCategories: categories, currencies }), /inspiredBy is required/u);
+  }, { catalogCategories: categories, currencies }), /inspiredBy must be a non-empty string/u);
   assert.throws(() => prepareAdminProduct({
     ...inspired, attributes: { ...inspired.attributes, inspiredBrand: "" },
-  }, { catalogCategories: categories, currencies }), /inspiredBrand is required/u);
+  }, { catalogCategories: categories, currencies }), /inspiredBrand must be a non-empty string/u);
 });
 
 test("admin removes stale inspiration metadata when a product is changed to Original or Genérico", () => {
