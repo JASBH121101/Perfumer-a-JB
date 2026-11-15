@@ -80,7 +80,7 @@ function publicCandidate(product, ranking, categories) {
     .filter(([currency, amount]) => /^[A-Z]{3}$/u.test(currency) && Number.isFinite(Number(amount)))
     .map(([currency, amount]) => ({ currency, amount: Number(amount) }));
   return {
-    id: String(product.id), slug: product.slug, name: product.name,
+    id: String(product.id), slug: product.slug || normalizeText(product.name).replace(/[^a-z0-9]+/gu, "-").replace(/^-+|-+$/gu, ""), name: product.name,
     productType: product.productType, categoryName: category?.name ?? "Perfumería JB",
     classification: product.attributes?.classification ?? null,
     commercialFamily: product.attributes?.commercialFamily ?? null,
