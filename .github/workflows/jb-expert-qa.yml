@@ -75,6 +75,7 @@ on:
       - "tests/**"
       - "schemas/**"
       - "jb-expert-qa.config.json"
+      - ".github/workflows/**"
   workflow_dispatch:
     inputs:
       target_url:
