@@ -1,9 +1,8 @@
-import { pbkdf2 } from "node:crypto";
-
 const encoder = new TextEncoder();
 const SESSION_COOKIE = "jb_session";
 const SESSION_TTL_SECONDS = 12 * 60 * 60;
-const PASSWORD_ITERATIONS = 310000;
+const PASSWORD_ITERATIONS = 100000;
+const PASSWORD_HASH_VERSION = "pbkdf2-sha256-peppered";
 const PASSWORD_MIN_LENGTH = 8;
 const PASSWORD_MAX_LENGTH = 128;
 
@@ -25,16 +24,35 @@ export function constantTimeEqual(left, right) {
 }
 
 
-function derivePasswordBits(password, salt, iterations) {
-  return new Promise((resolve, reject) => {
-    pbkdf2(password, salt, iterations, 32, "sha256", (error, derivedKey) => {
-      if (error) {
-        reject(error);
-        return;
-      }
-      resolve(derivedKey);
-    });
-  });
+async function derivePasswordBits(password, salt, iterations, pepper) {
+  if (typeof pepper !== "string" || pepper.length < 32) {
+    throw new Error("AUTH_PEPPER is not configured");
+  }
+  const pepperKey = await crypto.subtle.importKey(
+    "raw",
+    encoder.encode(pepper),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const prehashedPassword = new Uint8Array(await crypto.subtle.sign(
+    "HMAC",
+    pepperKey,
+    encoder.encode(password),
+  ));
+  const passwordKey = await crypto.subtle.importKey(
+    "raw",
+    prehashedPassword,
+    { name: "PBKDF2" },
+    false,
+    ["deriveBits"],
+  );
+  const bits = await crypto.subtle.deriveBits(
+    { name: "PBKDF2", hash: "SHA-256", salt, iterations },
+    passwordKey,
+    256,
+  );
+  return new Uint8Array(bits);
 }
 
 function fromBase64Url(value) {
@@ -43,25 +61,36 @@ function fromBase64Url(value) {
   return Uint8Array.from(binary, character => character.charCodeAt(0));
 }
 
-export async function hashPassword(password) {
-  if (typeof password !== "string" || password.length < PASSWORD_MIN_LENGTH || password.length > PASSWORD_MAX_LENGTH) throw new TypeError("Password must contain 8 to 128 characters");
+export async function hashPassword(password, pepper) {
+  if (typeof password !== "string" || password.length < PASSWORD_MIN_LENGTH || password.length > PASSWORD_MAX_LENGTH) {
+    throw new TypeError("Password must contain 8 to 128 characters");
+  }
   const salt = crypto.getRandomValues(new Uint8Array(16));
-  const bits = await derivePasswordBits(password, salt, PASSWORD_ITERATIONS);
-  return "pbkdf2-sha256$"+PASSWORD_ITERATIONS+"$"+toBase64Url(salt)+"$"+toBase64Url(bits);
+  const bits = await derivePasswordBits(password, salt, PASSWORD_ITERATIONS, pepper);
+  return PASSWORD_HASH_VERSION + "$" + PASSWORD_ITERATIONS + "$" + toBase64Url(salt) + "$" + toBase64Url(bits);
 }
 
-export async function verifyPassword(password, encodedHash) {
+export async function verifyPassword(password, encodedHash, pepper) {
   if (typeof password !== "string" || typeof encodedHash !== "string") return false;
   if (password.length < PASSWORD_MIN_LENGTH || password.length > PASSWORD_MAX_LENGTH) return false;
-  const [algorithm,iterationText,saltText,expected] = encodedHash.split("$");
+  const [algorithm, iterationText, saltText, expected] = encodedHash.split("$");
   const iterations = Number(iterationText);
-  if (algorithm!=="pbkdf2-sha256" || !Number.isInteger(iterations) || iterations<100000 || iterations>600000 || !saltText || !expected) return false;
+  if (
+    algorithm !== PASSWORD_HASH_VERSION ||
+    iterations !== PASSWORD_ITERATIONS ||
+    !saltText ||
+    !expected ||
+    typeof pepper !== "string" ||
+    pepper.length < 32
+  ) return false;
   try {
-    const salt=fromBase64Url(saltText);
-    if(salt.length<16 || salt.length>32) return false;
-    const bits = await derivePasswordBits(password, salt, iterations);
+    const salt = fromBase64Url(saltText);
+    if (salt.length !== 16) return false;
+    const bits = await derivePasswordBits(password, salt, iterations, pepper);
     return constantTimeEqual(toBase64Url(bits), expected);
-  } catch { return false; }
+  } catch {
+    return false;
+  }
 }
 
 export async function sha256Base64Url(value) {
