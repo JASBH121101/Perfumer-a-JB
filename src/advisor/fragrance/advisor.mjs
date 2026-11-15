@@ -19,12 +19,13 @@ function getRequestedCategory(message) {
 }
 function getRequestedProductTypes(message) {
   const text = normalizeText(message);
-  if (/\\b(body\\s?mist|bruma corporal)\\b/u.test(text)) return ["body_mist"];
-  if (/\\bbody\\s?spray\\b/u.test(text)) return ["body_spray"];
-  if (/\\b(travel spray|spray de viaje)\\b/u.test(text)) return ["travel_spray"];
-  if (/\\b(manufacturer sample|muestra del fabricante|muestra de fabricante)\\b/u.test(text)) return ["manufacturer_sample"];
+  if (/\b(body\s?mist|bruma corporal)\b/u.test(text)) return ["body_mist"];
+  if (/\bbody\s?spray\b/u.test(text)) return ["body_spray"];
+  if (/\b(travel spray|spray de viaje)\b/u.test(text)) return ["travel_spray"];
+  if (/\b(manufacturer sample|muestra del fabricante|muestra de fabricante)\b/u.test(text)) return ["manufacturer_sample"];
   return null;
 }
+
 function getCommercialFilters(message) {
   const text = normalizeText(message);
   let classification = null;
