@@ -292,7 +292,8 @@ async function discardNewProductImages(){
     job.item.uploadPromise=null;
     job.resolve({ok:false,cancelled:true});
   }
-  $("#product-images")?.value="";
+  const imageInput=$("#product-images");
+  if(imageInput)imageInput.value="";
   renderImagePreview();
 }
 function handleProductImageSelection(files){
