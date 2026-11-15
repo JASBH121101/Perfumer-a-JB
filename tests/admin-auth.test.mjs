@@ -1,11 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-const TEST_AUTH_PEPPER = "test-only-pepper-for-jb-perfumeria-2026-strong";
 import {
   constantTimeEqual, createAdminSession, readSessionCookie, resolveAdminSession,
   sessionCookie, sha256Base64Url, hashPassword, verifyPassword,
 } from "../src/platform/admin-auth.mjs";
+
+const TEST_AUTH_PEPPER = "test-only-pepper-for-jb-perfumeria-2026-strong";
 
 test("passwords use an individual salt and can be verified", async () => {
   const fixturePassphrase=["Perfumeria","JB","Strong","2026!"].join("-");
