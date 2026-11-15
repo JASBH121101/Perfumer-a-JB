@@ -457,7 +457,7 @@ function renderTemplateField([key,label,type,options],values={}){
   const required=isInspirationField||isCommercialFamily?' required aria-required="true"':"";
   const placeholder=key==="inspiredBy"?' placeholder="Ej. Sauvage"':key==="inspiredBrand"?' placeholder="Ej. Dior"':"";
   const requiredMark=isInspirationField||isCommercialFamily?' <span class="required-mark" aria-hidden="true">*</span>':"";
-  if(type==="select") return `<label>${escapeHtml(label)}${requiredMark}<select name="attribute:${key}"${required}><option value="">Seleccionar</option>${options.map(option=>`<option value="${escapeHtml(option)}" ${value===option?"selected":""}>${escapeHtml(key==="concentration"?getConcentrationLabel(option):option)}</option>`).join("")}</select></label>`;
+  if(type==="select") return `<label>${escapeHtml(label)}${requiredMark}<select name="attribute:${key}"${required}><option value="">Seleccionar</option>${options.map(option=>`<option value="${escapeHtml(option)}" ${value===option?"selected":""}>${escapeHtml(key==="classification"&&option==="Inspiración"?"Inspiración olfativa":key==="concentration"?getConcentrationLabel(option):option)}</option>`).join("")}</select></label>`;
   if(type==="textarea") return `<label>${escapeHtml(label)}${requiredMark}<textarea name="attribute:${key}" rows="3"${required}>${escapeHtml(value)}</textarea></label>`;
   return `<label>${escapeHtml(label)}${requiredMark}<input name="attribute:${key}" type="${type}" ${type==="number"?'step="any" min="0"':""}${required}${placeholder} value="${escapeHtml(value)}"></label>`;
 }
@@ -554,6 +554,7 @@ function openEditor(product=null) {
   form.elements.name.value=product?.name||"";
   form.elements.categoryId.value=categoryId;
   form.elements.description.value=product?.description||"";
+  form.elements["attribute:availability"].value=product?.attributes?.availability||"Disponible";
   form.elements.status.value=product?.status||"draft";
   form.elements.tags.value=(product?.tags||[]).join("\n");
   form.elements.sortOrder.value=Number.isInteger(product?.sortOrder)?product.sortOrder:data.products.length;
@@ -636,14 +637,18 @@ function downloadCatalogFile(filename, content, type) {
   URL.revokeObjectURL(url);
 }
 function exportAvailableProductsPDF() {
-  const products=data.products
-    .filter(product=>product.status==="published")
-    .slice()
-    .sort((a,b)=>Number(Boolean(b.isFeatured))-Number(Boolean(a.isFeatured))
-      ||Number(a.sortOrder??0)-Number(b.sortOrder??0)
-      ||String(a.name||"").localeCompare(String(b.name||""),"es"));
+  const mode=$("#pdf-export-mode")?.value||"all";
+  const published=data.products.filter(product=>product.status==="published");
+  const isOnOrder=product=>String(product.attributes?.availability||"Disponible").toLocaleLowerCase("es")==="bajo pedido";
+  const products=published.filter(product=>{
+    if(mode==="available")return !isOnOrder(product);
+    if(mode==="on-order")return isOnOrder(product);
+    return true;
+  }).slice().sort((a,b)=>Number(Boolean(b.isFeatured))-Number(Boolean(a.isFeatured))
+    ||Number(a.sortOrder??0)-Number(b.sortOrder??0)
+    ||String(a.name||"").localeCompare(String(b.name||""),"es"));
   if(!products.length){
-    message("#admin-message","No hay productos publicados para exportar.",true);
+    message("#admin-message",mode==="available"?"No hay productos publicados marcados como disponibles.":mode==="on-order"?"No hay productos publicados marcados como bajo pedido.":"No hay productos publicados para exportar.",true);
     return;
   }
   const printWindow=window.open("","_blank");
@@ -666,6 +671,7 @@ function exportAvailableProductsPDF() {
     const attributes=product.attributes||{};
     const image=(product.images||[]).map(imageItemSource).find(Boolean);
     const inspiration=getInspirationLabel(attributes);
+    const isInspiration=attributes.classification==="Inspiración";
     const details=Object.entries(labelMap)
       .filter(([key])=>attributes[key]!==null&&attributes[key]!==undefined&&String(attributes[key]).trim()!=="")
       .map(([key,label])=>"<span><b>"+escapeHtml(label)+":</b> "+escapeHtml(attributes[key])+"</span>")
@@ -674,15 +680,20 @@ function exportAvailableProductsPDF() {
       ?'<img class="product-image" src="'+escapeHtml(image)+'" alt="'+escapeHtml(product.name)+'">'
       :'<div class="product-image product-placeholder">JB</div>';
     const category=data.categories.find(item=>String(item.id)===String(product.catalogCategoryId));
+    const availability=isOnOrder(product)?"Bajo pedido":"Disponible";
     return '<article class="product-card"><div class="product-visual">'+imageMarkup+'</div><div class="product-copy">'
-      +'<p class="category">'+escapeHtml(category?.name||getProductTypeLabel(product.productType)||"Fragancia")+'</p>'
+      +'<p class="category">'+escapeHtml(isInspiration?"Esencias de Inspiración JB":category?.name||getProductTypeLabel(product.productType)||"Fragancia")+'</p>'
       +'<h2>'+escapeHtml(product.name)+'</h2>'
       +(attributes.brand?'<p class="brand">'+escapeHtml(attributes.brand)+'</p>':"")
       +(inspiration?'<p class="inspiration">'+escapeHtml(inspiration)+'</p>':"")
       +(product.description?'<p class="description">'+escapeHtml(product.description)+'</p>':"")
+      +'<p class="availability">'+availability+'</p>'
       +(details?'<div class="details">'+details+'</div>':"")
       +'<p class="price">'+escapeHtml(money(product))+'</p></div></article>';
   }).join("");
+  const modeLabel=mode==="available"?"Productos disponibles":mode==="on-order"?"Productos bajo pedido":"Catálogo completo";
+  const availableCount=products.filter(product=>!isOnOrder(product)).length;
+  const onOrderCount=products.length-availableCount;
   const documentHtml='<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
     +'<title>Catálogo Perfumería JB</title><style>'
     +'@page{size:A4;margin:14mm}*{box-sizing:border-box}body{margin:0;color:#251e18;background:#fff;font:10pt/1.45 Arial,sans-serif}'
@@ -693,13 +704,13 @@ function exportAvailableProductsPDF() {
     +'.product-visual{min-width:0;min-height:130px;background:#f6f2ec;display:grid;place-items:center}.product-image{display:block;width:100%;height:130px;object-fit:contain}.product-placeholder{font:24pt Georgia,serif;color:#9a7747}'
     +'.product-copy{min-width:0}.category{margin:0 0 3px;color:#9a7747;font-size:7pt;letter-spacing:.12em;text-transform:uppercase}h2{font:500 14pt/1.15 Georgia,serif;margin:0 0 4px}'
     +'.brand{font-weight:700;font-size:8pt;margin:0 0 4px}.inspiration{font-size:8pt;color:#80613a;margin:3px 0}.description{font-size:8pt;color:#70665c;margin:5px 0}'
-    +'.details{display:grid;gap:2px;margin-top:6px;font-size:7.2pt;color:#655b51}.price{font-size:12pt;font-weight:700;color:#76552e;margin:8px 0 0}'
+    +'.availability{display:inline-block;margin:4px 0;padding:2px 6px;background:#f3eee6;color:#735a38;font-size:7pt;font-weight:700}.details{display:grid;gap:2px;margin-top:6px;font-size:7.2pt;color:#655b51}.price{font-size:12pt;font-weight:700;color:#76552e;margin:8px 0 0}'
     +'.footer{border-top:1px solid #e8dfd4;margin-top:18px;padding-top:8px;color:#81766b;font-size:7.5pt;display:flex;justify-content:space-between}'
     +'@media screen{body{max-width:900px;margin:24px auto;padding:20px}}@media print{.product-card{break-inside:avoid}.footer{position:fixed;bottom:0;left:0;right:0;background:#fff}}'
     +'</style></head><body><header class="header"><img class="logo" src="'+escapeHtml(logoUrl)+'" alt="Perfumería JB">'
     +'<div class="header-copy"><p class="eyebrow">SELECCIÓN JB</p><h1>Catálogo de fragancias</h1></div>'
     +'<div class="date">'+escapeHtml(date)+'<br>'+products.length+' productos</div></header>'
-    +'<p class="intro">Productos publicados y disponibles en el catálogo de Perfumería JB.</p><main class="grid">'+cards+'</main>'
+    +'<p class="intro">'+escapeHtml(modeLabel)+' · '+availableCount+' disponibles · '+onOrderCount+' bajo pedido.</p><main class="grid">'+cards+'</main>'
     +'<footer class="footer"><span>Perfumería JB · Esencia que te define</span><span>Catálogo actualizado · '+escapeHtml(date)+'</span></footer></body></html>';
   printWindow.addEventListener("load",async()=>{
     const images=[...printWindow.document.images];
@@ -710,7 +721,7 @@ function exportAvailableProductsPDF() {
   printWindow.document.open();
   printWindow.document.write(documentHtml);
   printWindow.document.close();
-  message("#admin-message",products.length+" productos publicados preparados para exportar a PDF.");
+  message("#admin-message",products.length+" productos preparados para exportar a PDF.");
 }
 function exportCatalogJSON() {
   const date=new Date().toISOString();
