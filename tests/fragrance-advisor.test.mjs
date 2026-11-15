@@ -1,0 +1,54 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { buildFragranceAdvice } from "../src/advisor/fragrance/advisor.mjs";
+
+const categories = [{ id: "jb-inspiration", name: "Esencias de Inspiración JB" }];
+const product = (id, name, attributes, extra = {}) => ({
+  id, name, slug: id, categoryId: "perfumes", catalogCategoryId: "jb-inspiration",
+  productType: "perfume", status: "published", attributes,
+  prices: { USD: 20 }, images: [], ...extra,
+});
+
+test("recomienda dentro del catálogo publicado usando familia olfativa", () => {
+  const citrus = product("citrus", "Brisa Cítrica", { olfactoryFamily: "Cítrica", topNotes: "Bergamota, limón" });
+  const woody = product("woody", "Madera Nocturna", { olfactoryFamily: "Amaderada", topNotes: "Cedro, pachulí" });
+  const advice = buildFragranceAdvice({ products: [citrus, woody], categories, message: "Busco una fragancia cítrica y fresca" });
+  assert.equal(advice.decision, "matched");
+  assert.equal(advice.explanation.productId, "citrus");
+  assert.equal(advice.candidates[0].id, "citrus");
+});
+
+test("respeta clasificación Inspiración y presupuesto USD sin conversión", () => {
+  const inspiration = product("inspiration", "Floral Inspiración", { classification: "Inspiración", olfactoryFamily: "Floral" }, { prices: { USD: 24 } });
+  const original = product("original", "Floral Original", { classification: "Original", olfactoryFamily: "Floral" }, { prices: { USD: 18 } });
+  const expensive = product("expensive", "Floral caro", { classification: "Inspiración", olfactoryFamily: "Floral" }, { prices: { USD: 30 } });
+  const advice = buildFragranceAdvice({
+    products: [inspiration, original, expensive], categories,
+    message: "Busco una fragancia floral de inspiración hasta US$25",
+  });
+  assert.deepEqual(advice.candidates.map(item => item.id), ["inspiration"]);
+  assert.equal(advice.filters.budget.currency, "USD");
+});
+
+test("ignora borradores, sets y categorías no solicitadas", () => {
+  const visible = product("visible", "Floral", { olfactoryFamily: "Floral" });
+  const draft = product("draft", "Borrador", { olfactoryFamily: "Floral" }, { status: "draft" });
+  const set = product("set", "Set floral", { olfactoryFamily: "Floral" }, { productType: "perfume_set" });
+  const bodyMist = product("mist", "Bruma", { aroma: "Floral" }, { categoryId: "body-mist", productType: "body_mist" });
+  const advice = buildFragranceAdvice({ products: [visible, draft, set, bodyMist], categories, message: "Busco una fragancia floral" });
+  assert.equal(advice.candidates.length, 1);
+  assert.equal(advice.candidates[0].id, "visible");
+});
+
+test("solicita aclaración si no reconoce preferencias olfativas", () => {
+  const advice = buildFragranceAdvice({ products: [product("one", "Uno", { olfactoryFamily: "Floral" })], categories, message: "Quiero algo especial" });
+  assert.equal(advice.decision, "needs_clarification");
+  assert.equal(advice.candidates.length, 0);
+});
+
+test("no compara formatos de perfume diferentes como si fueran equivalentes", () => {
+  const perfume = product("one", "Perfume", { olfactoryFamily: "Floral" });
+  const attar = product("two", "Attar", { olfactoryFamily: "Floral" }, { productType: "traditional_attar" });
+  const advice = buildFragranceAdvice({ products: [perfume, attar], categories, message: "Busco algo floral" });
+  assert.equal(advice.decision, "needs_product_type_clarification");
+});
