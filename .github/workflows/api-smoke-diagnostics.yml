@@ -1,4 +1,4 @@
-name: Perfumería JB — Staging API smoke test
+name: Perfumería JB — Staging API smoke test (CORS + Access)
 
 on:
   push:
