@@ -63,7 +63,6 @@ jobs:
           git rm -rf . || true
           git clean -fdx
           cp "$RUNNER_TEMP/worker-bundle.js" worker-bundle.js
-          printf '{"source_commit":"%s"}\\n' "$SOURCE_SHA" > build-info.json
-          git add worker-bundle.js
+          git add -f worker-bundle.js
           git commit -m "Publish tested Worker bundle ${SOURCE_SHA}"
           git push --force origin HEAD:worker-bundle-dist
