@@ -79,7 +79,7 @@ test("storefront renders the inspiration label in product cards and product deta
   assert.match(storefrontSource, /getInspirationLabel\(product\.attributes\s*\|\|\s*\{\}\)/u);
   assert.match(storefrontSource, /product-inspiration/u);
   assert.match(storefrontSource, /detail-product-inspiration/u);
-  assert.match(storefrontSource, /"classification","inspiredBy","inspiredBrand"/u);
+  assert.match(storefrontSource, /"classification","commercialFamily","inspiredBy","inspiredBrand"/u);
 });
 
 test("admin form separates tags with Enter and explains catalogue sort order", () => {
@@ -96,4 +96,15 @@ test("admin form renders the requested olfactory profile as a separate section",
   assert.match(source, /Notas de corazón/u);
   assert.match(source, /Notas de fondo/u);
   assert.match(adminStyles, /grid-template-columns:minmax\(0,1fr\)/u);
+});
+
+test("admin displays commercial family only for Original classification", () => {
+  assert.match(source, /\["commercialFamily","Familia comercial","select",\["Árabe","Diseñador","Nicho"\]\]/u);
+  assert.match(source, /key==="commercialFamily"&&values\.classification!=="Original"/u);
+  assert.match(source, /const isCommercialFamily=key==="commercialFamily"/u);
+  assert.match(source, /event\.target\.name==="attribute:classification"/u);
+  assert.match(source, /commercialFamilyDraftValue/u);
+  assert.match(storefrontSource, /async function showDetail\(slug\)/u);
+  assert.match(storefrontSource, /product\.attributes\?\.commercialFamily/u);
+  assert.doesNotMatch(storefrontSource, /async const PRODUCT_ATTRIBUTE_LABELS/u);
 });

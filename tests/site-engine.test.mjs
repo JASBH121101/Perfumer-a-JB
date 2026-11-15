@@ -141,9 +141,10 @@ test("public catalog and product detail expose reference data for inspired perfu
 
   const original = {
     ...inspired,
-    attributes: { ...inspired.attributes, classification: "Original" },
+    attributes: { ...inspired.attributes, classification: "Original", commercialFamily: "Árabe" },
   };
   const originalCatalog = buildPublicCatalog({ products: [original], categories });
   assert.equal(originalCatalog.products[0].attributes.inspiredBy, undefined);
   assert.equal(originalCatalog.products[0].attributes.inspiredBrand, undefined);
+  assert.equal(originalCatalog.products[0].attributes.commercialFamily, "Árabe");
 });
