@@ -32,7 +32,10 @@ test("product form includes an accessible multi-image gallery and individual ret
   assert.match(adminMarkup, /id="product-image-gallery"/u);
   assert.match(adminMarkup, /id="image-upload-status"/u);
   assert.match(adminMarkup, /id="retry-photo-uploads"/u);
-  assert.match(adminMarkup, /id="product-type-help"/u);
+  assert.match(adminMarkup, /id="attribute-fields"/u);
+  assert.doesNotMatch(adminMarkup, /<label>Tipo de producto<select name="productType"/u);
+  assert.match(source, /Presentación \/ formato/u);
+  assert.match(source, /name="productType" id="product-type"/u);
   assert.match(source, /const IMAGE_UPLOAD_CONCURRENCY = 3/u);
   assert.match(source, /xhr\.upload\.addEventListener\("progress"/u);
   assert.match(source, /URL\.createObjectURL\(file\)/u);
@@ -75,4 +78,20 @@ test("storefront renders the inspiration label in product cards and product deta
   assert.match(storefrontSource, /product-inspiration/u);
   assert.match(storefrontSource, /detail-product-inspiration/u);
   assert.match(storefrontSource, /"classification","inspiredBy","inspiredBrand"/u);
+});
+
+test("admin form separates tags with Enter and explains catalogue sort order", () => {
+  assert.match(adminMarkup, /<textarea name="tags" rows="3"/u);
+  assert.match(adminMarkup, /Presioná Enter para agregar la siguiente/u);
+  assert.match(adminMarkup, /Los destacados aparecen primero/u);
+  assert.match(adminMarkup, /el número menor va antes/u);
+});
+
+test("admin form renders the requested olfactory profile as a separate section", () => {
+  assert.match(source, /Perfil y notas olfativas/u);
+  assert.match(source, /Familia olfativa específica/u);
+  assert.match(source, /Notas de salida/u);
+  assert.match(source, /Notas de corazón/u);
+  assert.match(source, /Notas de fondo/u);
+  assert.match(source, /grid-template-columns:minmax\(0,1fr\)/u);
 });
