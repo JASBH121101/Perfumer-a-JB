@@ -262,6 +262,7 @@ export function prepareAdminProduct(input, {
   const priceData = normalizePrices(input, currencyCodes, primaryCurrency);
 
   const rawImages = Array.isArray(input.images) ? input.images : [];
+  if (rawImages.length > 6) throw new TypeError("A product may have at most 6 images");
   if (!photosEnabled && rawImages.length > 0) throw new TypeError("Product images are disabled for this catalog");
   const images = rawImages.map(image => {
     const path = typeof image === "string" ? image : image?.path;
