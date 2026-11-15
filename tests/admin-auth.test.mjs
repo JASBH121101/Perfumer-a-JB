@@ -1,7 +1,7 @@
 import test from "node:test";
+import assert from "node:assert/strict";
 
 const TEST_AUTH_PEPPER = "test-only-pepper-for-jb-perfumeria-2026-strong";
-import assert from "node:assert/strict";
 import {
   constantTimeEqual, createAdminSession, readSessionCookie, resolveAdminSession,
   sessionCookie, sha256Base64Url, hashPassword, verifyPassword,
@@ -10,7 +10,7 @@ import {
 test("passwords use an individual salt and can be verified", async () => {
   const fixturePassphrase=["Perfumeria","JB","Strong","2026!"].join("-");
   const first=await hashPassword(fixturePassphrase, TEST_AUTH_PEPPER);
-  const second=await hashPassword(fixturePassphrase);
+  const second=await hashPassword(fixturePassphrase, TEST_AUTH_PEPPER);
   assert.ok(first.startsWith("pbkdf2-sha256-peppered$100000$"));
   assert.notEqual(first,second);
   assert.equal(await verifyPassword(fixturePassphrase,first,TEST_AUTH_PEPPER),true);
