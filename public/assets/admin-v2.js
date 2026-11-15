@@ -298,7 +298,7 @@ function exportCatalogCSV() {
   const columns=["id","sku","name","slug","categoryId","catalogCategoryId","productType","description","status","isFeatured","sortOrder","priceAmount","priceCurrency","tags","images"];
   const quote=value=>{
     const text=Array.isArray(value)?JSON.stringify(value):value==null?"":String(value);
-    return /[,"\\r\\n]/u.test(text)?'"'+text.replace(/"/gu,'""')+'"':text;
+    return /[,"\r\n]/u.test(text)?'"'+text.replace(/"/gu,'""')+'"':text;
   };
   const rows=[columns.join(",")];
   for(const product of data.products){
