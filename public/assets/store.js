@@ -161,6 +161,7 @@ function renderAdvisorResult(advice) {
   const heading = decision === "matched" ? "Tu mejor coincidencia"
     : decision === "tie" ? "Encontramos opciones muy parecidas"
     : decision === "needs_product_type_clarification" ? "Afinemos el formato"
+    : decision === "needs_classification_clarification" ? "Aclaremos la clasificación"
     : decision === "no_catalog_candidates" ? "No encontramos productos con esos filtros"
     : decision === "needs_clarification" ? "Necesitamos un poco más de información"
     : "Alternativas revisadas";
