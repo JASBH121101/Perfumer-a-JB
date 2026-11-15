@@ -40,7 +40,7 @@ function getCommercialFilters(message) {
 }
 function getInspirationReference(message) {
   const normalized = normalizeText(message);
-  const match = normalized.match(/\b(?:inspirad[oa]s? en|inspiracion de|inspiracion del perfume|parecido a|similar a)\s+([a-z0-9][a-z0-9 .'-]{1,70}?)(?=\s+(?:por|hasta|con presupuesto|menos de|maximo|de menos de)\b|$)/u);
+  const match = normalized.match(/\b(?:inspirad[oa]s? en|inspiracion de|inspiracion del perfume|parecido a|similar a|tipo|estilo de|como)\s+([a-z0-9][a-z0-9 .'-]{1,70}?)(?=\s+(?:por|hasta|con presupuesto|menos de|maximo|de menos de)\b|$)/u);
   return match?.[1]?.trim() || null;
 }
 
@@ -190,8 +190,8 @@ export function buildFragranceAdvice({ products = [], categories = [], message, 
     const reference = normalizeText(inspirationReference);
     candidates = candidates.filter(product => {
       const attributes = product.attributes ?? {};
-      return normalizeText(attributes.inspiredBy).includes(reference) ||
-        normalizeText(attributes.inspiredBrand).includes(reference);
+      const referenceFields = normalizeText([attributes.inspiredBy, attributes.inspiredBrand].filter(Boolean).join(" "));
+      return referenceFields.includes(reference);
     });
   }
   if (budget) {
