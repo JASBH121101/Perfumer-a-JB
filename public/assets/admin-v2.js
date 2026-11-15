@@ -319,7 +319,6 @@ function handleProductImageSelection(files){
   renderImagePreview();
   added.forEach(item=>void enqueueImageUpload(item));
 }
-function renderImagePreviewLegacy(){renderImagePreview();}
 
 async function verifySession() {
   if (API_NOT_CONFIGURED) {
