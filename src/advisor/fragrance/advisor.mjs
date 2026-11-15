@@ -29,7 +29,7 @@ function getRequestedProductTypes(message) {
 function getCommercialFilters(message) {
   const text = normalizeText(message);
   let classification = null;
-  if (/\b(inspiracion|inspirado|inspirada)\b/u.test(text)) classification = "inspiracion";
+  if (/\b(inspiracion|inspiraciones|inspirado|inspirada)\b/u.test(text)) classification = "inspiracion";
   else if (/\b(generico|generica)\b/u.test(text)) classification = "generico";
   else if (/\b(original|originales)\b/u.test(text)) classification = "original";
   let commercialFamily = null;
@@ -169,10 +169,10 @@ export function buildFragranceAdvice({ products = [], categories = [], message, 
       "Contame un poco más: ¿preferís un aroma fresco, dulce, floral o amaderado? También podés decirme para qué ocasión lo buscás y qué intensidad te gusta. Si buscás una Inspiración, también podés decirme el perfume original que tenés como referencia.",
       { filters: { categoryId, classification: commercial.classification, commercialFamily: commercial.commercialFamily, budget: budget ? { amount: budget.amount, currency: budget.currency } : null }, signals: parsed.signals });
   }
-  if (commercial.classification === "inspiracion" && commercial.commercialFamily) {
-    return result("needs_classification_clarification",
-      "La familia comercial Árabe, Diseñador o Nicho se registra para perfumes Originales. ¿Buscás un perfume Original de esa familia o una fragancia de Inspiración?",
-      { filters: { categoryId, ...commercial, budget: budget ? { amount: budget.amount, currency: budget.currency } : null }, signals: parsed.signals });
+  if (commercial.classification === "inspiracion") {
+    // Arabic/oriental is treated as an olfactory preference for Inspiration,
+    // never as the original-only commercialFamily field.
+    commercial.commercialFamily = null;
   }
   let candidates = products.filter(product =>
     ["published", "active"].includes(product.status) && product.categoryId === categoryId &&
