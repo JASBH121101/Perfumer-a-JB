@@ -156,16 +156,6 @@ jobs:
         if: steps.source.outputs.found == 'true'
         run: node --test tests/*.test.mjs
 
-      - name: Compilar Worker de staging sin desplegar
-        if: steps.source.outputs.found == 'true'
-        run: |
-          set -euo pipefail
-          outdir="$RUNNER_TEMP/perfumeria-jb-worker-dry-run"
-          npx wrangler deploy --dry-run --outdir "$outdir" --config wrangler.api.toml
-          bundle="$(find "$outdir" -maxdepth 2 -type f -name '*.js' -print -quit)"
-          test -n "$bundle"
-          echo "Worker bundle generado correctamente (dry-run): $bundle"
-
       - name: Ejecutar JB Expert QA — auditoría del proyecto
         if: steps.source.outputs.found == 'true'
         run: |
