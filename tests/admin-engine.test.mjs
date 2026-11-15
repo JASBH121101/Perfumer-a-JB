@@ -45,8 +45,9 @@ test("admin form exposes active categories, enabled currencies and photo policy"
     catalogCategories: categories, currencies, photosEnabled: false,
   });
   assert.deepEqual(editForm.templateCategories.map(item => item.catalogCategoryId), ["cat-perfumes", "cat-sets", "cat-perfume-fragancia"]);
-  assert.equal(editForm.templateCategories.at(-1).active, false);
-  assert.equal(editForm.templateCategories.at(-1).templateId, "sets");
+  const inactiveSets = editForm.templateCategories.find(item => item.catalogCategoryId === "cat-sets");
+  assert.equal(inactiveSets.active, false);
+  assert.equal(inactiveSets.templateId, "sets");
   assert.equal(form.photosEnabled, false);
   assert.deepEqual(form.acceptedImageTypes, []);
 });
