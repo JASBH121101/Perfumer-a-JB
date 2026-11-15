@@ -165,6 +165,7 @@ export function getAdminProductFormDefinition({
   currencies = [],
   fieldDefinitions = [],
   currentCatalogCategoryId = null,
+  currentTemplateCategoryId = null,
   photosEnabled = true,
 } = {}) {
   const fields = allDefinitions(categoryId, fieldDefinitions);
@@ -172,9 +173,17 @@ export function getAdminProductFormDefinition({
   const categories = catalogCategories
     .filter(item => active(item) || String(item.id) === String(currentCatalogCategoryId))
     .map(item => ({ id: String(item.id), name: String(item.name), active: active(item) }));
+  const templateCategories = getNexoraPerfumeryTemplate().categories.flatMap(template => {
+    const catalogCategory = catalogCategories.find(item => String(item.slug || "") === template.id);
+    if (!catalogCategory) return [];
+    const isActive = active(catalogCategory);
+    if (!isActive && String(currentTemplateCategoryId || "") !== template.id) return [];
+    return [{ ...template, catalogCategoryId: String(catalogCategory.id), active: isActive }];
+  });
   return Object.freeze({
     categoryId,
     productTypes: [...getNexoraPerfumeryTemplate().categories.find(item => item.id === categoryId).productTypes],
+    templateCategories,
     fields: fields.map(field => ({ ...field, options: [...(field.options || [])] })),
     categories,
     currencies: availableCurrencies,
@@ -208,6 +217,10 @@ export function prepareAdminProduct(input, {
   const categoryId = asText(input.categoryId, "categoryId");
   const category = getNexoraPerfumeryTemplate().categories.find(item => item.id === categoryId);
   if (!category) throw new TypeError("Unsupported Perfumería JB catalog category: " + categoryId);
+  const matchingTemplateCategory = catalogCategories.find(item => String(item.slug || "") === categoryId);
+  if (matchingTemplateCategory && !active(matchingTemplateCategory) && String(existingProduct?.categoryId || "") !== categoryId) {
+    throw new TypeError("Template category is inactive: " + categoryId);
+  }
 
   const catalogCategoryId = input.catalogCategoryId == null || input.catalogCategoryId === ""
     ? null : String(input.catalogCategoryId);
