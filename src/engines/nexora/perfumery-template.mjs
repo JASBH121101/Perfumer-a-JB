@@ -5,7 +5,7 @@ const f = (key, sourceKey, es, en, type, extra = {}) => ({
 
 const template = {
   id: "nexora-perfumery",
-  version: 5,
+  version: 6,
   categories: [
     {
       id: "perfumes", name: { es: "Perfumes", en: "Perfumes" },
@@ -20,8 +20,11 @@ const template = {
           f("concentration", "concentration", "Concentración", "Concentration", "select", { options: ["Parfum", "Extrait", "EDP", "EDT", "EDC", "Eau Fraîche", "Aceite perfumado"], searchable: true }),
           f("volumeMl", "content", "Contenido", "Volume", "number", { unitDimension: "volume", unitCode: "ml", minimum: 0, exclusiveMinimum: true }),
           f("audience", "audience", "Público", "Audience", "select", { options: ["Mujer", "Hombre", "Unisex"], searchable: true }),
-          f("olfactoryFamily", "olfactory_family", "Familia olfativa", "Fragrance family", "select", { options: ["Floral", "Amaderada", "Cítrica", "Oriental", "Aromática", "Dulce", "Fresca", "Chipre", "Cuero", "Otra"], searchable: true }),
-          f("olfactoryNotes", "olfactory_notes", "Notas olfativas", "Fragrance notes", "textarea"),
+          f("olfactoryFamily", "olfactory_family", "Familia olfativa específica", "Specific fragrance family", "text", { searchable: true }),
+          f("topNotes", "top_notes", "Notas de salida", "Top notes", "textarea", { searchable: true }),
+          f("heartNotes", "heart_notes", "Notas de corazón", "Heart notes", "textarea", { searchable: true }),
+          f("baseNotes", "base_notes", "Notas de fondo", "Base notes", "textarea", { searchable: true }),
+          f("olfactoryNotes", "olfactory_notes", "Notas olfativas antiguas", "Legacy fragrance notes", "textarea", { showPublic: false }),
         ],
       }],
     },
