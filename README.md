@@ -1,83 +1,95 @@
 # Perfumería JB
 
-Aplicación de catálogo y administración para Perfumería JB. La rama `main` es la línea principal del proyecto y Neon mantiene su rama principal `main`.
+Aplicación de catálogo público y administración privada para Perfumería JB. Este repositorio es independiente de `ERP-Perfume`: no contiene módulos de ventas, compras, contabilidad, nómina ni funciones de ERP.
 
-## Arquitectura de pruebas y publicación
+## Arquitectura actual
 
-- **GitHub Pages:** sirve la interfaz estática desde `public/` para revisar diseño, responsive y navegación.
-- **API independiente:** `src/worker/index.mjs`, con configuración `wrangler.api.toml`. Es el backend que conecta Neon y R2 cuando se active.
-- **Neon PostgreSQL:** proyecto `perfumeria-jb`, base `perfumeria_jb`, rama principal `main`.
-- **Cloudflare R2:** bucket privado `perfumeria-jb-assets`, binding `PHOTOS`.
-- **Cloudflare Pages:** publicación conjunta definitiva, diferida hasta completar las pruebas en GitHub.
+- **Frontend:** GitHub Pages publica únicamente los archivos estáticos de `public/`.
+- **API de staging:** Cloudflare Worker `perfumeria-jb-stage`, cuyo código fuente está en `src/worker/index.mjs` y se construye con `wrangler.api.toml`.
+- **Base de datos:** Neon PostgreSQL, proyecto/base `perfumeria-jb` / `perfumeria_jb`, rama `main`.
+- **Fotografías:** bucket privado Cloudflare R2 `perfumeria-jb-assets`, enlazado al Worker mediante el binding `PHOTOS`.
+- **Configuración del frontend:** `public/assets/runtime-config.js` apunta a la API HTTPS de staging.
 
-GitHub Pages solo sirve archivos estáticos; no ejecuta la API ni puede conectarse directamente a PostgreSQL o al bucket privado. La vista de GitHub Pages mantiene deshabilitados login y alta mientras `apiBaseUrl` esté vacío, para evitar que ingreses tu contraseña en una pantalla sin backend.
-
-El workflow `github-pages.yml` publica únicamente `public/`. JB Expert QA valida el código por separado. Ninguno despliega el API Worker ni Cloudflare Pages.
+GitHub Pages no ejecuta el Worker ni accede directamente a Neon o al bucket privado. El navegador llama a la API; la API controla el acceso a la base y a R2. Las credenciales `DATABASE_URL` y `AUTH_PEPPER` son secretos del Worker y nunca deben escribirse en archivos públicos o commits.
 
 ## Funciones
 
-- Catálogo público con categorías, búsqueda, filtros, paginación y fichas.
-- Panel privado de propietario con alta inicial, inicio/cierre de sesión y bloqueo temporal.
-- Administración de productos y categorías, borradores y publicaciones.
-- Plantillas de Perfumes, Body mist, Sets y Decants.
-- Atributos tipados, etiquetas y fotografías múltiples.
-- Precios por producto en USD o NIO, conservando cada moneda sin conversión automática.
-- Respaldo JSON del catálogo y exportación CSV de productos.
-- Hasta cinco contactos de WhatsApp, con un contacto principal y control de visibilidad pública.
-- Imágenes reales de producto servidas desde R2 en tarjetas y fichas públicas.
+- Catálogo público con búsqueda, filtros, categorías, paginación y fichas.
+- Panel privado para el propietario, con alta inicial, inicio/cierre de sesión y bloqueo temporal tras intentos fallidos.
+- Administración de productos y categorías, borradores, publicaciones y productos destacados.
+- Plantillas de Perfumes, Body mist, Sets y Decants, con atributos específicos.
+- Varias fotografías por producto y galería.
+- Precios por producto en USD o NIO, sin conversión automática entre monedas.
+- Hasta cinco contactos de WhatsApp, con contacto principal y visibilidad pública configurable.
+- Respaldo JSON y exportación CSV del catálogo.
 
-## Autenticación
+## Autenticación y seguridad
 
-La primera visita al panel permite el alta inicial cuando la API está conectada y confirma que no existe propietario. El usuario sugerido es `JaredBH`; se eligen el nombre y una contraseña de 12 a 128 caracteres.
+La contraseña se deriva con PBKDF2-SHA-256 y salt aleatorio; la implementación del Worker usa `AUTH_PEPPER` como secreto independiente. La política vigente es de 8 a 128 caracteres. No reutilices ni publiques contraseñas o tokens.
 
-Las contraseñas se almacenan como PBKDF2-SHA-256 con salt individual. Las sesiones opacas se guardan en Neon como hash. Desde GitHub Pages el frontend envía el token de sesión como Bearer token por HTTPS y lo conserva en `sessionStorage`. El backend restringe los orígenes autorizados. La conexión a la base nunca va al navegador.
+Las sesiones se almacenan en Neon como hashes. Desde el frontend, el token de sesión se envía como Bearer token por HTTPS y se conserva en `sessionStorage`. El Worker limita los orígenes autorizados y requiere autenticación para las rutas administrativas.
 
-## Neon y migración
+### Estado verificado de staging (15 de noviembre de 2026)
 
-La migración inicial `migrations/0001_initial_schema.sql` ya está aplicada en Neon `main`. Incluye las diez tablas del alcance actual.
+- El Worker de staging responde y `GET /api/health` confirmó `database: connected`.
+- `GET /api/auth/setup-status` devolvió `setupRequired: false`: el propietario ya está registrado; para acceder se debe usar el formulario de inicio de sesión, no volver a ejecutar el alta inicial.
+- El smoke test confirmó CORS desde GitHub Pages y que `/api/auth/me`, `/api/admin/bootstrap-data` y `/api/admin/contacts` devuelven `401` JSON cuando no hay sesión.
+- El catálogo público respondió correctamente, pero en esa comprobación no había productos, categorías ni contactos cargados.
+- El bucket R2 existe y está enlazado al Worker. En la inspección de esa fecha todavía no había objetos fotográficos; por eso el flujo real de subida/lectura con una fotografía de producto debe completarse desde una sesión autenticada.
 
-**No vuelvas a ejecutar la migración 0001.** USD y NIO están habilitados. Todavía no hay propietario ni productos registrados.
+El estado anterior es una fotografía de la verificación de esa fecha y puede cambiar al registrar datos. No compartas credenciales por chat ni agregues datos de prueba a producción.
 
-## R2
+## Optimización de fotografías
 
-Los bytes de las fotografías se almacenan en el bucket privado R2. Neon conserva las rutas y los metadatos. Las subidas pasan por la API autenticada; las imágenes se sirven mediante `GET /media/:key`.
+El frontend optimiza las imágenes en el navegador antes de subirlas:
 
-Formatos JPEG, PNG, WebP y AVIF; máximo 5 MB por imagen y seis fotos por producto. No se habilita acceso público directo al bucket ni se requiere token S3 para el binding `PHOTOS`.
+- Acepta JPEG, PNG, WebP y AVIF; máximo 5 MB por archivo.
+- Genera WebP con calidad 0.90 y limita el lado mayor a 2200 px, manteniendo proporciones y sin recortar.
+- Mantiene el original cuando WebP no está disponible, el resultado no reduce el tamaño o falla la optimización.
+- Evita una nueva compresión con pérdida para archivos WebP/AVIF pequeños ya optimizados.
+- Se permiten hasta seis imágenes por producto.
 
-## GitHub Pages
+Las pruebas automatizadas cubren la transformación, dimensiones, calidad, transparencia y rutas de fallback. La prueba de extremo a extremo de subir una imagen real y volver a leerla desde R2 requiere una sesión válida y debe hacerse con una fotografía real del catálogo.
 
-El sitio se publica desde `public/`. La configuración del endpoint vive en `public/assets/runtime-config.js`. Su propiedad `apiBaseUrl` está vacía mientras el API Worker no se haya activado. Una vez disponible, se configurará con la URL HTTPS terminada en `/api/`.
+## Neon y migraciones
 
-Con `apiBaseUrl` vacío, el panel deshabilita los campos de acceso y explica que el backend está pendiente. **No ingresés tu contraseña en la vista previa todavía.**
+La migración inicial `migrations/0001_initial_schema.sql` ya está aplicada en Neon `main`. **No vuelvas a ejecutar la migración 0001** sobre esa base. Antes de agregar migraciones, revisa el historial y valida primero en una rama/base de desarrollo.
 
-## Alcance del producto
+## GitHub Pages y Worker
 
-Perfumería JB se mantiene como tienda pública y administrador de catálogo. No incorpora compras, ventas, contabilidad, nómina ni módulos ERP. El sistema ERP Perfums permanece como proyecto independiente para una futura etapa.
+- El frontend se sirve desde `public/`.
+- La URL base del Worker de staging está configurada en `public/assets/runtime-config.js`.
+- El Worker se construye sin desplegar con `npx wrangler deploy --dry-run --outdir .worker-build --config wrangler.api.toml`.
+- El workflow `.github/workflows/build-worker-bundle.yml` ejecuta las pruebas y genera el artefacto del Worker; también publica el bundle en la rama de distribución `worker-bundle-dist`.
+- El workflow `.github/workflows/github-pages.yml` publica los archivos estáticos de `public/`.
+- El workflow `.github/workflows/api-smoke-diagnostics.yml` comprueba salud, CORS, rutas públicas y rechazo de acceso no autenticado.
+- JB Expert QA ejecuta `node --test tests/*.test.mjs` y la auditoría estática. La auditoría visual/responsive de navegador es opcional y requiere ejecutar manualmente el workflow con `target_url`.
 
-## Backend local
+No despliegues producción ni cambies secretos, bindings o bases de datos como parte de una revisión de documentación.
 
-Node.js 24+:
+## Desarrollo local
+
+Requiere Node.js 24 o superior.
 
 ```bash
 npm install
-```
-
-Crear un archivo local `.dev.vars` (ignorado por Git) con la conexión del rol de runtime Neon:
-
-```ini
-DATABASE_URL=postgresql://...
-```
-
-Para Pages Functions localmente: `npm run dev`.
-
-Para API Worker independiente: `npm run dev:api`.
-
-El API Worker usa `wrangler.api.toml`, binding R2 `PHOTOS` y variable de entorno servidor `DATABASE_URL`. La conexión Neon no se escribe en HTML, JavaScript de navegador ni GitHub. El API Worker de staging `perfumeria-jb-stage` ya está desplegado; GitHub Pages apunta a él para las pruebas. La verificación final de `/api/health` y del flujo de acceso debe realizarse desde el navegador antes de habilitar la operación real del catálogo.
-
-## Verificación
-
-```bash
 npm test
 ```
 
-JB Expert QA ejecuta pruebas automatizadas y auditoría estática. GitHub Pages publica solo frontend. Cloudflare Pages queda para la publicación definitiva.
+Para levantar la vista local:
+
+```bash
+npm run dev
+```
+
+Para levantar el Worker con Wrangler:
+
+```bash
+npm run dev:api
+```
+
+Las credenciales locales deben residir en un archivo `.dev.vars` ignorado por Git; nunca las agregues al repositorio. Usa una URL de base de datos de desarrollo y el secreto de autenticación correspondiente.
+
+## Alcance
+
+Perfumería JB se mantiene como una tienda pública y un administrador de catálogo. El proyecto ERP continúa por separado en `JASBH121101/ERP-Perfume`.
