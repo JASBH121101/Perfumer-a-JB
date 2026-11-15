@@ -157,3 +157,56 @@ test("catalog application validates and manages up to five WhatsApp contacts", a
   assert.equal(await application.deleteBusinessContact("contact-new-1"),true);
   assert.equal(repository.state.contacts.some(item=>item.id==="contact-new-1"),false);
 });
+
+
+test("fragrance advice reads only publicly projected catalog fields and applies real product classification", async () => {
+  const repository = createMemoryRepository();
+  repository.listFieldDefinitions = async () => [{
+    key: "characterTraits",
+    type: "text",
+    categoryId: "perfumes",
+    showPublic: false,
+    searchable: false,
+  }];
+  let serial = 0;
+  const application = createCatalogApplication({ repository, idFactory: () => "advisor-product-" + (++serial) });
+  await application.createProduct({
+    name: "Cítrico de Inspiración",
+    categoryId: "perfumes",
+    catalogCategoryId: "category-perfumes",
+    productType: "perfume",
+    status: "published",
+    attributes: {
+      classification: "Inspiración",
+      inspiredBy: "Light Blue",
+      inspiredBrand: "Dolce & Gabbana",
+      olfactoryFamily: "Cítrica",
+      characterTraits: "Fresco, limpio",
+    },
+    prices: { USD: 25, NIO: 915 },
+  });
+  await application.createProduct({
+    name: "Cítrico Original",
+    categoryId: "perfumes",
+    catalogCategoryId: "category-perfumes",
+    productType: "perfume",
+    status: "published",
+    attributes: {
+      classification: "Original",
+      commercialFamily: "Árabe",
+      olfactoryFamily: "Cítrica",
+    },
+    prices: { USD: 20, NIO: 732 },
+  });
+  const inspiration = await application.adviseFragrance({
+    message: "Busco una fragancia cítrica de inspiración hasta US$30",
+  });
+  assert.equal(inspiration.decision, "matched");
+  assert.equal(inspiration.candidates.length, 1);
+  assert.equal(inspiration.candidates[0].name, "Cítrico de Inspiración");
+  assert.equal(inspiration.candidates[0].classification, "Inspiración");
+
+  const fresh = await application.adviseFragrance({ message: "Busco algo fresco" });
+  assert.notEqual(fresh.decision, "matched");
+  assert.notEqual(fresh.candidates.find(item => item.name === "Cítrico de Inspiración")?.eligibility, "eligible");
+});
