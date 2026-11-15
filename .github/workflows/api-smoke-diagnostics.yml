@@ -1,0 +1,84 @@
+name: Perfumería JB — Staging API smoke test
+
+on:
+  push:
+    branches:
+      - "integration/**"
+    paths:
+      - ".github/workflows/api-smoke-diagnostics.yml"
+      - "public/assets/admin.js"
+      - "src/worker/index.mjs"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke-test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Verify public API, CORS preflight and Access protection
+        env:
+          API_BASE: https://perfumeria-jb-stage.jaredblancoh19.workers.dev/api
+          EXPECTED_ORIGIN: https://jasbh121101.github.io
+        run: |
+          node --input-type=module <<'NODE'
+          const base = process.env.API_BASE;
+          const origin = process.env.EXPECTED_ORIGIN;
+          const fail = (message) => { console.error("FAIL:", message); process.exitCode = 1; };
+          async function request(path, init = {}) {
+            const response = await fetch(base + path, {
+              ...init,
+              signal: AbortSignal.timeout(15000),
+            });
+            const body = await response.text();
+            let json;
+            try { json = JSON.parse(body); } catch { json = null; }
+            console.log(JSON.stringify({
+              path, status: response.status,
+              allowOrigin: response.headers.get("access-control-allow-origin"),
+              allowHeaders: response.headers.get("access-control-allow-headers"),
+              allowCredentials: response.headers.get("access-control-allow-credentials"),
+              contentType: response.headers.get("content-type"),
+              body: json ?? body.slice(0, 300),
+            }));
+            return { response, json, body };
+          }
+
+          try {
+            const preflight = await request("/auth/setup", {
+              method: "OPTIONS",
+              headers: {
+                Origin: origin,
+                "Access-Control-Request-Method": "POST",
+                "Access-Control-Request-Headers": "authorization,content-type",
+              },
+            });
+            if (preflight.response.status !== 204) fail("CORS preflight must return 204");
+            if (preflight.response.headers.get("access-control-allow-origin") !== origin) fail("CORS allow-origin does not match GitHub Pages");
+            if (!(preflight.response.headers.get("access-control-allow-headers") || "").toLowerCase().includes("authorization")) fail("CORS does not allow Authorization");
+            if (preflight.response.headers.get("access-control-allow-credentials") !== "true") fail("CORS does not allow credentials");
+
+            const health = await request("/health", { headers: { Origin: origin, Accept: "application/json" } });
+            if (health.response.status !== 200 || health.json?.database !== "connected") fail("Public health route failed");
+            if (health.response.headers.get("access-control-allow-origin") !== origin) fail("Health response is missing CORS allow-origin");
+
+            const setup = await request("/auth/setup-status", { headers: { Origin: origin, Accept: "application/json" } });
+            if (setup.response.status !== 200) fail("Public setup-status route did not return HTTP 200");
+            if (typeof setup.json?.setupRequired !== "boolean") fail("setup-status did not return a boolean setupRequired field");
+            if (setup.response.headers.get("access-control-allow-origin") !== origin) fail("setup-status response is missing CORS allow-origin");
+
+            const catalog = await request("/catalog", { headers: { Origin: origin, Accept: "application/json" } });
+            if (catalog.response.status !== 200 || catalog.json?.success !== true) fail("Public catalog route failed");
+
+            const protectedRoute = await request("/auth/me", { headers: { Origin: origin, Accept: "application/json" } });
+            if (!(protectedRoute.response.status === 403 || (protectedRoute.response.status === 200 && (protectedRoute.response.headers.get("content-type") || "").includes("text/html")))) {
+              fail("Private /auth/me route is not protected by Cloudflare Access");
+            }
+
+            if (!process.exitCode) console.log("PASS: public routes, CORS and protected Access boundary all work.");
+          } catch (error) {
+            fail(error instanceof Error ? error.stack || error.message : String(error));
+          }
+          NODE
