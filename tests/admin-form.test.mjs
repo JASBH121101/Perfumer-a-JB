@@ -146,6 +146,8 @@ test("admin exposes a PDF export for published products only", () => {
   assert.match(source, /const published=data\.products\.filter\(product=>product\.status==="published"\)/u);
   assert.match(source, /printWindow\.print\(\)/u);
   assert.match(source, /Esencias de Inspiración JB/u);
+  assert.match(source, /inspiration-collection/u);
+  assert.match(source, /Inspiración olfativa/u);
   assert.match(source, /attributes\.availability/u);
   assert.match(adminMarkup, /name="attribute:availability"/u);
   assert.match(adminMarkup, /pdf-export-mode/u);
