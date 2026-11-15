@@ -171,8 +171,9 @@ function renderAdvisorResult(advice) {
       ? '<img src="' + escapeHtml(image) + '" alt="' + escapeHtml(candidate.name) + '" loading="lazy">'
       : '<div class="advisor-product-placeholder" aria-hidden="true">JB</div>';
     const classification = [candidate.classification, candidate.commercialFamily].filter(Boolean).join(" · ");
-    const match = Number.isFinite(candidate.score)
-      ? '<span class="advisor-match">' + escapeHtml(candidate.score.toFixed(1)) + '% de compatibilidad</span>' : "";
+    const match = candidate.eligibility === "eligible" && Number.isFinite(candidate.score)
+      ? '<span class="advisor-match">' + escapeHtml(candidate.score.toFixed(1)) + '% de compatibilidad</span>'
+      : '<span class="advisor-format-note">Datos insuficientes para confirmar coincidencia.</span>';
     const reasons = (candidate.reasons || []).slice(0, 3).map(reason =>
       '<li>' + escapeHtml(reason) + '</li>').join("");
     return '<article class="advisor-product-card"><div class="advisor-product-image">' + imageMarkup + '</div><div class="advisor-product-copy">' +
