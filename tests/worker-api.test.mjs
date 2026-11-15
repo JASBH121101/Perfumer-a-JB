@@ -109,7 +109,7 @@ test("first-run registration rejects foreign origin and refuses a second owner",
   const empty=new FakeDatabase();
   const foreign=await worker.fetch(post("/api/auth/setup",{
     displayName:"Jared",username:"JaredBH",password:fixturePassphrase,passwordConfirmation:fixturePassphrase
-  },"https://attacker.example"),{DB:empty});
+  },"https://attacker.example"),authEnv(empty));
   assert.equal(foreign.status,403);
   const initialized=new FakeDatabase({user:{id:"owner-1",username:"jaredbh",display_name:"Jared",is_owner:1,is_active:1}});
   const duplicate=await worker.fetch(post("/api/auth/setup",{
