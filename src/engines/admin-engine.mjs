@@ -241,6 +241,9 @@ export function prepareAdminProduct(input, {
   if (categoryId === "perfumes" && attributes.classification !== "Inspiración") {
     delete attributes.inspiredBy;
     delete attributes.inspiredBrand;
+  } else if (categoryId === "perfumes") {
+    attributes.inspiredBy = asText(attributes.inspiredBy, "product.attributes.inspiredBy");
+    attributes.inspiredBrand = asText(attributes.inspiredBrand, "product.attributes.inspiredBrand");
   }
   const definitions = allDefinitions(categoryId, fieldDefinitions);
   const allowedKeys = new Set(definitions.map(field => field.key));
