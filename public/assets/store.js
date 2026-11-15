@@ -34,9 +34,9 @@ function publicImageUrl(image) {
 function renderContacts(contacts = []) {
   const container = $("#contact-links");
   if (!container) return;
-  const valid = contacts.filter(item => typeof item.phone === "string" && item.phone.replace(/\\D/gu, "").length >= 8);
+  const valid = contacts.filter(item => typeof item.phone === "string" && item.phone.replace(/\D/gu, "").length >= 8);
   container.innerHTML = valid.map(item => {
-    const digits = item.phone.replace(/\\D/gu, "");
+    const digits = item.phone.replace(/\D/gu, "");
     const url = "https://wa.me/" + digits + "?text=" + encodeURIComponent("Hola, Perfumería JB. Me gustaría realizar una consulta.");
     return '<a class="button button-light" href="' + escapeHtml(url) + '" target="_blank" rel="noopener noreferrer">WhatsApp · ' + escapeHtml(item.label || "Consultar") + ' ↗</a>';
   }).join("");
