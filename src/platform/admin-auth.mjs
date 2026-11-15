@@ -38,6 +38,7 @@ export async function hashPassword(password) {
 
 export async function verifyPassword(password, encodedHash) {
   if (typeof password !== "string" || typeof encodedHash !== "string") return false;
+  if (password.length < PASSWORD_MIN_LENGTH || password.length > PASSWORD_MAX_LENGTH) return false;
   const [algorithm,iterationText,saltText,expected] = encodedHash.split("$");
   const iterations = Number(iterationText);
   if (algorithm!=="pbkdf2-sha256" || !Number.isInteger(iterations) || iterations<100000 || iterations>600000 || !saltText || !expected) return false;
