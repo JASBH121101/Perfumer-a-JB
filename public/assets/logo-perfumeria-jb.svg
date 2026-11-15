@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" role="img" aria-labelledby="title desc">
+<title id="title">Perfumería JB</title><desc id="desc">Emblema circular dorado con corona, monograma JB y frasco de perfume.</desc>
+<defs>
+  <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f5e6bd"/><stop offset=".45" stop-color="#d6ad53"/><stop offset="1" stop-color="#9d6c17"/></linearGradient>
+  <linearGradient id="goldSoft" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f8edce"/><stop offset="1" stop-color="#c89b42"/></linearGradient>
+</defs>
+<rect width="1000" height="1000" fill="#fff"/>
+<circle cx="500" cy="500" r="455" fill="none" stroke="url(#gold)" stroke-width="8"/>
+<path d="M385 175 L406 118 L454 159 L500 82 L546 159 L594 118 L615 175 Q500 205 385 175Z" fill="url(#goldSoft)"/>
+<path d="M415 190 Q500 174 585 190" fill="none" stroke="url(#gold)" stroke-width="8"/>
+<text x="500" y="525" text-anchor="middle" font-family="Bodoni 72, Didot, 'Times New Roman', serif" font-size="390" font-weight="500" letter-spacing="-32" fill="url(#gold)">JB</text>
+<path d="M300 440 C355 365 433 335 522 331 C432 350 364 420 340 490 C325 540 379 568 433 534 C514 484 585 397 710 385" fill="none" stroke="url(#goldSoft)" stroke-width="10" stroke-linecap="round"/>
+<text x="500" y="655" text-anchor="middle" font-family="Bodoni 72, Didot, 'Times New Roman', serif" font-size="78" letter-spacing="5" fill="url(#gold)">PERFUMERÍA JB</text>
+<path d="M270 720 H430 M570 720 H730" stroke="url(#gold)" stroke-width="5"/>
+<g transform="translate(465 682)" fill="none" stroke="url(#gold)" stroke-width="8" stroke-linejoin="round">
+  <rect x="0" y="54" width="70" height="95" rx="11"/>
+  <path d="M18 54 V35 H50 V54 M35 35 V17 H64 M64 17 H84"/>
+  <path d="M12 125 Q35 135 58 125"/>
+</g>
+</svg>
