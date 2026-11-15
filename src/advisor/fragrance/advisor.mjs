@@ -46,6 +46,28 @@ function parseBudget(message, primaryCurrency) {
     : primaryCurrency;
   return { amount, currency };
 }
+function priceEntries(product) {
+  const prices = product.prices;
+  if (Array.isArray(prices)) {
+    return prices.filter(item => item && typeof item.currency === "string" &&
+      Number.isFinite(Number(item.amount))).map(item => ({
+        currency: item.currency.toUpperCase(), amount: Number(item.amount),
+      }));
+  }
+  if (prices && typeof prices === "object") {
+    return Object.entries(prices).filter(([currency, amount]) =>
+      /^[A-Z]{3}$/u.test(currency) && Number.isFinite(Number(amount)))
+      .map(([currency, amount]) => ({ currency, amount: Number(amount) }));
+  }
+  if (product.price && typeof product.price.currency === "string" &&
+      Number.isFinite(Number(product.price.amount))) {
+    return [{ currency: product.price.currency.toUpperCase(), amount: Number(product.price.amount) }];
+  }
+  return [];
+}
+function getPrice(product, currency) {
+  return priceEntries(product).find(item => item.currency === currency)?.amount;
+}
 function mapProduct(product) {
   const source = product.attributes ?? {};
   const attributes = { ...source };
@@ -61,8 +83,7 @@ function mapProduct(product) {
     const values = splitList(source[key]);
     if (values.length) attributes[key] = values;
   }
-  for (const [currency, rawAmount] of Object.entries(product.prices ?? {})) {
-    const amount = Number(rawAmount);
+  for (const { currency, amount } of priceEntries(product)) {
     if (Number.isFinite(amount) && amount > 0 && currency === "USD") attributes.priceUSD = amount;
     if (Number.isFinite(amount) && amount > 0 && currency === "NIO") attributes.priceNIO = amount;
   }
@@ -76,12 +97,10 @@ function mapProduct(product) {
 }
 function publicCandidate(product, ranking, categories) {
   const category = categories.find(item => String(item.id) === String(product.catalogCategoryId));
-  const prices = Object.entries(product.prices ?? {})
-    .filter(([currency, amount]) => /^[A-Z]{3}$/u.test(currency) && Number.isFinite(Number(amount)))
-    .map(([currency, amount]) => ({ currency, amount: Number(amount) }));
+  const prices = priceEntries(product);
   return {
     id: String(product.id), slug: product.slug || normalizeText(product.name).replace(/[^a-z0-9]+/gu, "-").replace(/^-+|-+$/gu, ""), name: product.name,
-    productType: product.productType, categoryName: category?.name ?? "Perfumería JB",
+    productType: product.productType, categoryName: product.categoryName ?? category?.name ?? "Perfumería JB",
     classification: product.attributes?.classification ?? null,
     commercialFamily: product.attributes?.commercialFamily ?? null,
     prices, images: Array.isArray(product.images) ? product.images : [],
@@ -122,7 +141,7 @@ export function buildFragranceAdvice({ products = [], categories = [], message, 
   }
   if (budget) {
     candidates = candidates.filter(product => {
-      const price = product.prices?.[budget.currency];
+      const price = getPrice(product, budget.currency);
       return price !== undefined && Number.isFinite(Number(price)) && Number(price) <= budget.amount;
     });
   }
