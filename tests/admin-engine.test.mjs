@@ -215,3 +215,12 @@ test("admin removes stale inspiration metadata when a product is changed to Orig
   assert.equal(prepared.attributes.inspiredBy, undefined);
   assert.equal(prepared.attributes.inspiredBrand, undefined);
 });
+
+test("admin migrates legacy olfactoryNotes into topNotes without losing the text", () => {
+  const prepared = prepareAdminProduct({
+    ...perfume,
+    attributes: { ...perfume.attributes, olfactoryNotes: "Bergamota y maderas" },
+  }, { catalogCategories: categories, currencies });
+  assert.equal(prepared.attributes.topNotes, "Bergamota y maderas");
+  assert.equal(prepared.attributes.olfactoryNotes, undefined);
+});
