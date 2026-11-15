@@ -3,6 +3,9 @@ import assert from "node:assert/strict";
 import worker from "../src/worker/index.mjs";
 import { hashPassword } from "../src/platform/admin-auth.mjs";
 
+const TEST_AUTH_PEPPER = "test-only-pepper-for-jb-perfumeria-2026-strong";
+const authEnv = database => ({ DB: database, AUTH_PEPPER: TEST_AUTH_PEPPER });
+
 class FakeDatabase {
   constructor({user=null}={}) { this.user=user; this.sessions=[]; this.failures=[]; this.statements=[]; }
   prepare(sql) {
@@ -73,7 +76,7 @@ test("first-run owner registration enforces same-origin and creates a session",a
   const fixturePassphrase=["Perfumeria","JB","Strong","2026!"].join("-");
   const response=await worker.fetch(post("/api/auth/setup",{
     displayName:"Jared",username:"JaredBH",password:fixturePassphrase,passwordConfirmation:fixturePassphrase
-  }),{DB:database});
+  }),authEnv(database));
   assert.equal(response.status,201);
   assert.match(response.headers.get("Set-Cookie"),/HttpOnly; Secure; SameSite=Strict/u);
   assert.equal(database.user.username,"jaredbh");
@@ -90,13 +93,13 @@ test("first-run owner registration accepts eight characters and rejects seven",a
   const acceptedDatabase=new FakeDatabase();
   const accepted=await worker.fetch(post("/api/auth/setup",{
     displayName:"Jared",username:"JaredBH",password:acceptedPassword,passwordConfirmation:acceptedPassword
-  }),{DB:acceptedDatabase});
+  }),authEnv(acceptedDatabase));
   assert.equal(accepted.status,201);
 
   const rejectedPassword="Abcdefg";
   const rejected=await worker.fetch(post("/api/auth/setup",{
     displayName:"Jared",username:"JaredBH",password:rejectedPassword,passwordConfirmation:rejectedPassword
-  }),{DB:new FakeDatabase()});
+  }),authEnv(new FakeDatabase()));
   assert.equal(rejected.status,400);
   assert.equal((await rejected.json()).error,"weak_password");
 });
@@ -106,12 +109,12 @@ test("first-run registration rejects foreign origin and refuses a second owner",
   const empty=new FakeDatabase();
   const foreign=await worker.fetch(post("/api/auth/setup",{
     displayName:"Jared",username:"JaredBH",password:fixturePassphrase,passwordConfirmation:fixturePassphrase
-  },"https://attacker.example"),{DB:empty});
+  },"https://attacker.example"),authEnv(empty));
   assert.equal(foreign.status,403);
   const initialized=new FakeDatabase({user:{id:"owner-1",username:"jaredbh",display_name:"Jared",is_owner:1,is_active:1}});
   const duplicate=await worker.fetch(post("/api/auth/setup",{
     displayName:"Other",username:"other.owner",password:fixturePassphrase,passwordConfirmation:fixturePassphrase
-  }),{DB:initialized});
+  }),authEnv(initialized));
   assert.equal(duplicate.status,409);
 });
 
@@ -119,9 +122,9 @@ test("username and ordinary password login create a secure browser session",asyn
   const fixturePassphrase=["Perfumeria","JB","Strong","2026!"].join("-");
   const database=new FakeDatabase({user:{
     id:"owner-1",username:"jaredbh",email:null,display_name:"Jared",
-    password_hash:await hashPassword(fixturePassphrase),is_owner:1,is_active:1,
+    password_hash:await hashPassword(fixturePassphrase, TEST_AUTH_PEPPER),is_owner:1,is_active:1,
   }});
-  const response=await worker.fetch(post("/api/auth/login",{username:"JaredBH",password:fixturePassphrase}),{DB:database});
+  const response=await worker.fetch(post("/api/auth/login",{username:"JaredBH",password:fixturePassphrase}),authEnv(database));
   assert.equal(response.status,200);
   assert.match(response.headers.get("Set-Cookie"),/HttpOnly; Secure; SameSite=Strict/u);
   assert.equal(database.sessions.length,1);
@@ -132,9 +135,9 @@ test("username and ordinary password login create a secure browser session",asyn
 test("wrong password is rejected and counted",async()=>{
   const database=new FakeDatabase({user:{
     id:"owner-1",username:"jaredbh",display_name:"Jared",
-    password_hash:await hashPassword(["Perfumeria","JB","Strong","2026!"].join("-")),is_owner:1,is_active:1,
+    password_hash:await hashPassword(["Perfumeria","JB","Strong","2026!"].join("-"), TEST_AUTH_PEPPER),is_owner:1,is_active:1,
   }});
-  const response=await worker.fetch(post("/api/auth/login",{username:"jaredbh",password:["Wrong","passphrase","2026!"].join("-")}),{DB:database});
+  const response=await worker.fetch(post("/api/auth/login",{username:"jaredbh",password:["Wrong","passphrase","2026!"].join("-")}),authEnv(database));
   assert.equal(response.status,401);
   assert.equal((await response.json()).error,"invalid_credentials");
   assert.equal(database.sessions.length,0);

@@ -19,7 +19,7 @@ const JSON_HEADERS = {
 const MAX_BODY_BYTES = 128 * 1024;
 const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
 const PHOTO_TYPES = new Map([["image/jpeg", "jpg"], ["image/png", "png"], ["image/webp", "webp"], ["image/avif", "avif"]]);
-const DUMMY_PASSWORD_HASH = "pbkdf2-sha256$310000$MDEyMzQ1Njc4OWFiY2RlZg$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
+const DUMMY_PASSWORD_HASH = "pbkdf2-sha256-peppered$100000$MDEyMzQ1Njc4OWFiY2RlZg$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
 const LOGIN_MAX_FAILURES = 6;
 const LOGIN_LOCK_MINUTES = 15;
 const USERNAME_PATTERN = /^[a-z0-9._-]{3,32}$/u;
@@ -103,6 +103,14 @@ function nowFrom(clock) {
   return value instanceof Date ? value : new Date(value);
 }
 
+function requireAuthPepper(env) {
+  const pepper = env?.AUTH_PEPPER;
+  if (typeof pepper !== "string" || pepper.length < 32) {
+    throw new HttpError(503, "auth_secret_unavailable", "El servicio de autenticación no está configurado.");
+  }
+  return pepper;
+}
+
 function requireDatabase(env) {
   if (!env?.DB || typeof env.DB.prepare !== "function") {
     throw new HttpError(503, "database_unavailable", "Neon PostgreSQL connection is not configured");
@@ -121,7 +129,7 @@ async function setupOwner(request, database, now, env = {}) {
   if (!USERNAME_PATTERN.test(username)) throw new HttpError(400, "invalid_username", "El usuario debe tener entre 3 y 32 caracteres válidos.");
   if (typeof password !== "string" || password.length < 8 || password.length > 128) throw new HttpError(400, "weak_password", "La contraseña debe tener entre 8 y 128 caracteres.");
   if (password !== body.passwordConfirmation) throw new HttpError(400, "password_mismatch", "Las contraseñas no coinciden.");
-  const passwordHash = await hashPassword(password);
+  const passwordHash = await hashPassword(password, requireAuthPepper(env));
   const id = crypto.randomUUID();
   const timestamp = now.toISOString();
   const result = await database.prepare(`
@@ -172,7 +180,7 @@ async function login(request, database, now, env = {}) {
   if (attempt?.locked_until && attempt.locked_until > now.toISOString()) throw new HttpError(429, "login_temporarily_locked", "Demasiados intentos. Probá de nuevo más tarde.");
   const user = await database.prepare("SELECT id, username, email, display_name, password_hash, is_active FROM admin_users WHERE username = ? LIMIT 1").bind(username).first();
   const password = typeof body.password === "string" ? body.password : "";
-  const passwordMatches = await verifyPassword(password, user?.password_hash || DUMMY_PASSWORD_HASH);
+  const passwordMatches = await verifyPassword(password, user?.password_hash || DUMMY_PASSWORD_HASH, requireAuthPepper(env));
   if (!user || !passwordMatches || Number(user.is_active) !== 1) {
     await recordLoginFailure(database, username, now);
     throw new HttpError(401, "invalid_credentials", "Usuario o contraseña incorrectos.");

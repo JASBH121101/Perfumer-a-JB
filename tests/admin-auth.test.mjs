@@ -1,25 +1,31 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+
 import {
   constantTimeEqual, createAdminSession, readSessionCookie, resolveAdminSession,
   sessionCookie, sha256Base64Url, hashPassword, verifyPassword,
 } from "../src/platform/admin-auth.mjs";
 
+const TEST_AUTH_PEPPER = "test-only-pepper-for-jb-perfumeria-2026-strong";
+
 test("passwords use an individual salt and can be verified", async () => {
   const fixturePassphrase=["Perfumeria","JB","Strong","2026!"].join("-");
-  const first=await hashPassword(fixturePassphrase);
-  const second=await hashPassword(fixturePassphrase);
-  assert.ok(first.startsWith("pbkdf2-sha256$310000$"));
+  const first=await hashPassword(fixturePassphrase, TEST_AUTH_PEPPER);
+  const second=await hashPassword(fixturePassphrase, TEST_AUTH_PEPPER);
+  assert.ok(first.startsWith("pbkdf2-sha256-peppered$100000$"));
   assert.notEqual(first,second);
-  assert.equal(await verifyPassword(fixturePassphrase,first),true);
-  assert.equal(await verifyPassword(["Wrong","passphrase","2026!"].join("-"),first),false);
-  assert.equal(await verifyPassword("x".repeat(129),first),false);
+  assert.equal(await verifyPassword(fixturePassphrase,first,TEST_AUTH_PEPPER),true);
+  assert.equal(await verifyPassword(["Wrong","passphrase","2026!"].join("-"),first,TEST_AUTH_PEPPER),false);
+  assert.equal(await verifyPassword("x".repeat(129),first,TEST_AUTH_PEPPER),false);
   assert.equal(first.includes(fixturePassphrase),false);
+  assert.equal(await verifyPassword(fixturePassphrase,first,"a-different-pepper-that-is-long-enough"),false);
+  assert.equal(await verifyPassword(fixturePassphrase,first),false);
   const eightCharacterPassword="Abcdefg8";
-  const eightCharacterHash=await hashPassword(eightCharacterPassword);
-  assert.equal(await verifyPassword(eightCharacterPassword,eightCharacterHash),true);
-  assert.equal(await verifyPassword("Abcdefg",eightCharacterHash),false);
-  await assert.rejects(()=>hashPassword("Abcdefg"),/8 to 128/u);
+  const eightCharacterHash=await hashPassword(eightCharacterPassword, TEST_AUTH_PEPPER);
+  assert.equal(await verifyPassword(eightCharacterPassword,eightCharacterHash,TEST_AUTH_PEPPER),true);
+  assert.equal(await verifyPassword("Abcdefg",eightCharacterHash,TEST_AUTH_PEPPER),false);
+  await assert.rejects(()=>hashPassword("Abcdefg", TEST_AUTH_PEPPER),/8 to 128/u);
+  await assert.rejects(()=>hashPassword(fixturePassphrase,"short"),/AUTH_PEPPER/u);
 });
 
 test("secure cookie helper and constant-time string comparison preserve expected attributes", () => {
