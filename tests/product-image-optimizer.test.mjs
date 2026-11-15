@@ -133,7 +133,7 @@ test("returns the source unchanged when the browser has no image decoder", async
 test("admin upload uses the optimizer before sending the image to R2", async () => {
   const { readFileSync } = await import("node:fs");
   const source = readFileSync(new URL("../public/assets/admin-v2.js", import.meta.url), "utf8");
-  assert.match(source, /import \\{ optimizeProductImage \\} from "\.\/product-image-optimizer\.js";/u);
-  assert.match(source, /const optimized=await optimizeProductImage\\(file\\);/u);
-  assert.match(source, /form\\.append\\("file", optimized\\.file, optimized\\.file\\.name\\)/u);
+  assert.ok(source.includes('import { optimizeProductImage } from "./product-image-optimizer.js";'));
+  assert.ok(source.includes("const optimized=await optimizeProductImage(file);"));
+  assert.ok(source.includes('form.append("file", optimized.file, optimized.file.name)'));
 });
