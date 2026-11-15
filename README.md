@@ -66,7 +66,7 @@ Para Pages Functions localmente: `npm run dev`.
 
 Para API Worker independiente: `npm run dev:api`.
 
-El API Worker usa `wrangler.api.toml`, binding R2 `PHOTOS` y variable de entorno servidor `DATABASE_URL`. La conexión Neon no se escribe en HTML, JavaScript de navegador ni GitHub. El API Worker aún no se ha desplegado; `npm run deploy:api` queda reservado para cuando autoricemos su activación.
+El API Worker usa `wrangler.api.toml`, binding R2 `PHOTOS` y variable de entorno servidor `DATABASE_URL`. La conexión Neon no se escribe en HTML, JavaScript de navegador ni GitHub. El API Worker de staging `perfumeria-jb-stage` ya está desplegado; GitHub Pages apunta a él para las pruebas. La verificación final de `/api/health` y del flujo de acceso debe realizarse desde el navegador antes de habilitar la operación real del catálogo.
 
 ## Verificación
 
