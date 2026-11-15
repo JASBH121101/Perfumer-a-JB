@@ -35,8 +35,9 @@ test("product form includes an accessible multi-image gallery and individual ret
   assert.match(adminMarkup, /id="retry-photo-uploads"/u);
   assert.match(adminMarkup, /id="attribute-fields"/u);
   assert.doesNotMatch(adminMarkup, /<label>Tipo de producto<select name="productType"/u);
-  assert.match(source, /Presentación \/ formato/u);
-  assert.match(source, /name="productType" id="product-type"/u);
+  assert.match(source, /Keep the product subtype in the payload without showing a duplicate selector/u);
+  assert.match(source, /<input type="hidden" name="productType" id="product-type"/u);
+  assert.doesNotMatch(source, /<select name="productType" id="product-type"/u);
   assert.match(source, /const IMAGE_UPLOAD_CONCURRENCY = 3/u);
   assert.match(source, /xhr\.upload\.addEventListener\("progress"/u);
   assert.match(source, /URL\.createObjectURL\(file\)/u);
@@ -78,7 +79,7 @@ test("storefront renders the inspiration label in product cards and product deta
   assert.match(storefrontSource, /getInspirationLabel\(product\.attributes\s*\|\|\s*\{\}\)/u);
   assert.match(storefrontSource, /product-inspiration/u);
   assert.match(storefrontSource, /detail-product-inspiration/u);
-  assert.match(storefrontSource, /"classification","commercialFamily","inspiredBy","inspiredBrand"/u);
+  assert.match(storefrontSource, /"classification","inspiredBy","inspiredBrand"/u);
 });
 
 test("admin form separates tags with Enter and explains catalogue sort order", () => {
@@ -102,6 +103,8 @@ test("admin displays commercial family only for Original classification", () => 
   assert.match(source, /key==="commercialFamily"&&values\.classification!=="Original"/u);
   assert.match(source, /const isCommercialFamily=key==="commercialFamily"/u);
   assert.match(source, /event\.target\.name==="attribute:classification"/u);
+  assert.match(source, /commercialFamilyDraftValue/u);
   assert.match(storefrontSource, /async function showDetail\(slug\)/u);
+  assert.match(storefrontSource, /product\.attributes\?\.commercialFamily/u);
   assert.doesNotMatch(storefrontSource, /async const PRODUCT_ATTRIBUTE_LABELS/u);
 });
