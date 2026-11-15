@@ -110,10 +110,10 @@ test("decants require a linked active perfume and positive volume", () => {
     products: [perfume], catalogCategories: activeDecantCategories, currencies,
   }).attributes.volumeMl, 5);
   assert.throws(() => prepareAdminProduct({ ...decant, attributes: { parentFragranceId: "missing", volumeMl: 5 } }, {
-    products: [perfume], catalogCategories: categories, currencies,
+    products: [perfume], catalogCategories: activeDecantCategories, currencies,
   }), /existing catalog perfume/u);
   assert.throws(() => prepareAdminProduct({ ...decant, attributes: { parentFragranceId: "p-1", volumeMl: 0 } }, {
-    products: [perfume], catalogCategories: categories, currencies,
+    products: [perfume], catalogCategories: activeDecantCategories, currencies,
   }), /allowed minimum/u);
 });
 
