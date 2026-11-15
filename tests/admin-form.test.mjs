@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-const source = readFileSync(new URL("../public/assets/admin.js", import.meta.url), "utf8");
+const source = readFileSync(new URL("../public/assets/admin-v2.js", import.meta.url), "utf8");
 
 test("async owner setup and login retain their form element across await", () => {
   const setupStart = source.indexOf('$("#setup-form").addEventListener("submit"');
