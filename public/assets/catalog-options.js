@@ -34,13 +34,13 @@ export const PRODUCT_TYPE_HELP = Object.freeze({
 });
 
 export const CONCENTRATION_LABELS = Object.freeze({
-  Parfum: "Parfum · etiqueta comercial; concentración según fabricante (puede solaparse con Extrait)",
-  Extrait: "Extrait de Parfum · extracto (aprox. 15–40 %)",
-  EDP: "Eau de Parfum (EDP) · agua de perfume (aprox. 10–20 %)",
-  EDT: "Eau de Toilette (EDT) · agua de tocador (aprox. 5–15 %)",
-  EDC: "Eau de Cologne (EDC) · agua de colonia (aprox. 3–8 %)",
-  "Eau Fraîche": "Eau Fraîche / Splash · fragancia ligera (aprox. 1–3 %)",
-  "Aceite perfumado": "Aceite perfumado sin alcohol · porcentaje según proveedor",
+  Parfum: "Parfum",
+  Extrait: "Extrait de Parfum",
+  EDP: "Eau de Parfum (EDP)",
+  EDT: "Eau de Toilette (EDT)",
+  EDC: "Eau de Cologne (EDC)",
+  "Eau Fraîche": "Eau Fraîche / Splash",
+  "Aceite perfumado": "Aceite perfumado",
 });
 
 export function isCategoryActive(category) {

@@ -35,10 +35,14 @@ test("product type options are presented in Spanish with a useful explanation", 
 });
 
 test("concentration options spell out their abbreviations and approximate range", () => {
-  assert.match(getConcentrationLabel("Parfum"), /según fabricante.*Extrait/u);
-  assert.match(getConcentrationLabel("Extrait"), /15–40 %/u);
-  assert.match(getConcentrationLabel("EDP"), /Eau de Parfum \(EDP\).*10–20 %/u);
-  assert.match(getConcentrationLabel("EDT"), /Eau de Toilette \(EDT\).*5–15 %/u);
-  assert.match(getConcentrationLabel("EDC"), /Eau de Cologne \(EDC\).*3–8 %/u);
-  assert.match(getConcentrationLabel("Eau Fraîche"), /Splash.*1–3 %/u);
+  assert.equal(getConcentrationLabel("Parfum"), "Parfum");
+  assert.equal(getConcentrationLabel("Extrait"), "Extrait de Parfum");
+  assert.equal(getConcentrationLabel("EDP"), "Eau de Parfum (EDP)");
+  assert.equal(getConcentrationLabel("EDT"), "Eau de Toilette (EDT)");
+  assert.equal(getConcentrationLabel("EDC"), "Eau de Cologne (EDC)");
+  assert.equal(getConcentrationLabel("Eau Fraîche"), "Eau Fraîche / Splash");
+  assert.equal(getConcentrationLabel("Aceite perfumado"), "Aceite perfumado");
+  for (const key of ["Parfum", "Extrait", "EDP", "EDT", "EDC", "Eau Fraîche", "Aceite perfumado"]) {
+    assert.doesNotMatch(getConcentrationLabel(key), /%|aprox|según fabricante/u);
+  }
 });
