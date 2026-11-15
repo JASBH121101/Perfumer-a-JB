@@ -68,10 +68,25 @@ function priceEntries(product) {
 function getPrice(product, currency) {
   return priceEntries(product).find(item => item.currency === currency)?.amount;
 }
+function canonicalLevel(value, aliases) {
+  if (typeof value !== "string" || !value.trim()) return value;
+  const key = normalizeText(value).replace(/[_-]+/gu, " ");
+  return aliases[key] ?? key.replace(/\\s+/gu, "_");
+}
+const INTENSITY_LEVELS = Object.freeze({
+  suave: "soft", moderada: "moderate", intensa: "strong", "muy intensa": "very_strong",
+});
+const PROJECTION_LEVELS = Object.freeze({
+  cercana: "close", moderada: "moderate", alta: "strong", "muy alta": "very_strong",
+});
+const SILLAGE_LEVELS = Object.freeze({
+  baja: "low", moderada: "moderate", alta: "strong", "muy alta": "very_strong",
+});
 function mapProduct(product) {
   const source = product.attributes ?? {};
   const attributes = { ...source };
-  const family = splitList(source.scentFamilies ?? source.olfactoryFamily ?? source.aroma);
+  const sourceFamilies = splitList(source.scentFamilies ?? source.olfactoryFamily ?? source.aroma);
+  const family = sourceFamilies.filter(value => !["fresca", "fresco", "fresh"].includes(normalizeText(value)));
   const top = splitList(source.topNotes);
   const heart = splitList(source.heartNotes ?? source.middleNotes);
   const base = splitList(source.baseNotes);
@@ -83,6 +98,12 @@ function mapProduct(product) {
     const values = splitList(source[key]);
     if (values.length) attributes[key] = values;
   }
+  if (sourceFamilies.some(value => ["fresca", "fresco", "fresh"].includes(normalizeText(value)))) {
+    attributes.characterTraits = [...new Set([...(attributes.characterTraits || []), "fresh"])];
+  }
+  if (attributes.intensityLevel !== undefined) attributes.intensityLevel = canonicalLevel(attributes.intensityLevel, INTENSITY_LEVELS);
+  if (attributes.projectionLevel !== undefined) attributes.projectionLevel = canonicalLevel(attributes.projectionLevel, PROJECTION_LEVELS);
+  if (attributes.sillageLevel !== undefined) attributes.sillageLevel = canonicalLevel(attributes.sillageLevel, SILLAGE_LEVELS);
   for (const { currency, amount } of priceEntries(product)) {
     if (Number.isFinite(amount) && amount > 0 && currency === "USD") attributes.priceUSD = amount;
     if (Number.isFinite(amount) && amount > 0 && currency === "NIO") attributes.priceNIO = amount;
@@ -128,6 +149,11 @@ export function buildFragranceAdvice({ products = [], categories = [], message, 
   const categoryId = getRequestedCategory(message);
   const commercial = getCommercialFilters(message);
   const budget = parseBudget(message, primaryCurrency);
+  if (commercial.classification === "inspiracion" && commercial.commercialFamily) {
+    return result("needs_classification_clarification",
+      "La familia comercial Árabe, Diseñador o Nicho se registra para perfumes Originales. ¿Buscás un perfume Original de esa familia o una fragancia de Inspiración?",
+      { filters: { categoryId, ...commercial, budget: budget ? { amount: budget.amount, currency: budget.currency } : null }, signals: parsed.signals });
+  }
   let candidates = products.filter(product =>
     ["published", "active"].includes(product.status) && product.categoryId === categoryId &&
     product.productType !== "perfume_set");
