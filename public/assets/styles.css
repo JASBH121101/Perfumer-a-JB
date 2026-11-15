@@ -2,3 +2,45 @@
 .brand-logo{display:block;width:66px;height:66px;object-fit:contain;flex:0 0 auto}.brand{gap:10px}.brand-footer .brand-logo{width:86px;height:86px}.product-visual img{position:absolute;inset:0;width:100%;height:100%;padding:12px;object-fit:contain;object-position:center;background:linear-gradient(145deg,#eee6db,#fffdf9 58%,#e3d5c2)}.product-visual.has-image:before,.product-visual.has-image:after{display:none}.detail-gallery{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:-36px -36px 26px}.detail-gallery img{width:100%;height:190px;padding:10px;object-fit:contain;background:linear-gradient(145deg,#eee6db,#fffdf9 58%,#e3d5c2)}.contact-links{display:flex;gap:10px;flex-wrap:wrap}.footer-contact{display:grid;gap:8px}.admin-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.checkbox-row{display:flex!important;align-items:center;gap:10px!important}.checkbox-row input{width:18px;height:18px;accent-color:#9a743b}.pill-status.featured{background:#f4e9d0;color:#8a672f}@media(max-width:650px){.brand-logo{width:54px;height:54px}.brand-footer .brand-logo{width:74px;height:74px}.admin-actions{width:100%}.admin-actions .button{flex:1;padding-inline:9px;font-size:10px}.detail-gallery{margin:-25px -25px 22px;grid-template-columns:1fr 1fr}.detail-gallery img{height:140px;padding:7px}}
 .contact-actions{display:flex;gap:12px;align-items:center}.contact-actions button{border:0;background:none;color:#8a673d;font-size:11px;font-weight:700;padding:4px}.contact-form-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.contact-form-actions .form-message{margin:0}@media(max-width:650px){.contact-form-actions{align-items:stretch;flex-direction:column}.contact-form-actions .button{width:100%}}
 #image-preview{line-height:1.6;overflow-wrap:anywhere}.product-visual.has-image{background:#f0e8dc}.detail-gallery{background:#f0e8dc}
+/* Perfumería JB product gallery: previews, ordering and per-file upload progress. */
+.product-photo-field{display:grid;gap:12px;min-width:0}
+.product-photo-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.product-photo-heading strong{display:block;font:500 21px var(--serif);margin:2px 0}
+.product-photo-heading .eyebrow{margin:0 0 4px}
+.product-photo-heading p{margin:3px 0 0}
+.product-photo-limit{font-size:10px;color:var(--muted);border:1px solid var(--line);border-radius:2px;padding:6px 9px;white-space:nowrap}
+.product-photo-picker{display:flex!important;flex-direction:row!important;align-items:center;gap:12px!important;min-height:66px;padding:12px 15px;border:1px dashed #bda98f;background:#faf7f1;cursor:pointer}
+.product-photo-picker>span:first-child{display:grid;place-items:center;width:38px;height:38px;background:#e9dfd0;color:#70532f;border-radius:50%;font-size:26px;font-weight:400}
+.product-photo-picker strong{display:block;font-size:13px}
+.product-photo-picker small{display:block;font-size:11px;color:var(--muted);font-weight:400;margin-top:3px}
+.product-image-input{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
+.product-image-input:focus-visible+.product-photo-picker{outline:2px solid #a98758;outline-offset:3px}
+.admin-product-gallery-summary{font-size:11px;color:var(--muted);margin:0}
+.product-image-gallery{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.product-image-card{position:relative;min-width:0;margin:0;padding:7px;border:1px solid var(--line);background:var(--white);display:grid;gap:7px}
+.product-image-card>img{display:block;width:100%;height:145px;object-fit:contain;background:#f1eadd}
+.product-image-card>img.is-broken{visibility:hidden}
+.product-image-cover{position:absolute;top:13px;left:13px;padding:4px 6px;background:#fffdf0eF;color:#75552f;font-size:8px;font-weight:700;letter-spacing:.09em}
+.product-image-cover.is-active{background:#e8d6b7;color:#47351f}
+.product-image-card figcaption{font-size:10px;color:var(--muted);overflow-wrap:anywhere;min-height:25px}
+.product-image-controls{display:flex;gap:5px;align-items:center}
+.product-image-controls button{min-width:32px;min-height:30px;border:1px solid var(--line);background:#fffdf9;color:#725536;font-size:11px;padding:4px 8px}
+.product-image-controls button:disabled{opacity:.35;cursor:not-allowed}
+.product-image-controls button[data-remove-image]{margin-left:auto;color:#9b4e40}
+.product-image-progress{display:grid;gap:4px}
+.product-image-progress-track{height:6px;border-radius:10px;background:#eee7dc;overflow:hidden}
+.product-image-progress-fill{display:block;width:0;height:100%;background:#9c7b4f;transition:width .15s ease}
+.product-image-progress-label{font-size:9px;color:var(--muted)}
+.background-photo-upload-status{font-size:11px;color:var(--muted);margin:0}
+.background-photo-upload-status[data-state=error]{color:#9b4e40}
+.retry-photo-uploads{justify-self:start;padding:8px 12px}
+.product-type-help{display:block;color:var(--muted);font-size:10px;font-weight:400;line-height:1.45;margin-top:2px}
+.concentration-note{font-size:10px;color:var(--muted);margin:0}
+@media(max-width:650px){
+  .product-image-gallery{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+  .product-image-card{padding:6px}
+  .product-image-card>img{height:130px}
+  .product-photo-heading{align-items:flex-start}
+  .product-photo-heading strong{font-size:19px}
+  .product-photo-picker{min-height:62px}
+}

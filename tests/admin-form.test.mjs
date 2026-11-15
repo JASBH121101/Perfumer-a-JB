@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 
 const source = readFileSync(new URL("../public/assets/admin-v2.js", import.meta.url), "utf8");
 
@@ -21,4 +23,38 @@ test("async owner setup and login never call form.reset after awaiting the API",
   }
   assert.match(source, /formElement\.querySelectorAll\('input\[type="password"\]'\)/u);
   assert.match(source, /if\(passwordInput\) passwordInput\.value=""/u);
+});
+
+const adminMarkup = readFileSync(new URL("../public/admin/index.html", import.meta.url), "utf8");
+
+test("product form includes an accessible multi-image gallery and individual retry controls", () => {
+  assert.match(adminMarkup, /id="product-images"[^>]*multiple/u);
+  assert.match(adminMarkup, /id="product-image-gallery"/u);
+  assert.match(adminMarkup, /id="image-upload-status"/u);
+  assert.match(adminMarkup, /id="retry-photo-uploads"/u);
+  assert.match(adminMarkup, /id="product-type-help"/u);
+  assert.match(source, /const IMAGE_UPLOAD_CONCURRENCY = 3/u);
+  assert.match(source, /xhr\.upload\.addEventListener\("progress"/u);
+  assert.match(source, /URL\.createObjectURL\(file\)/u);
+  assert.ok(source.includes("dataset.moveImage"));
+  assert.match(source, /Reintentar subidas/u);
+});
+
+test("multiple photo uploads use the Worker R2 endpoint and preserve progress", () => {
+  assert.match(source, /new URL\("admin\/photos", API_ROOT\)/u);
+  assert.match(source, /form\.append\("file", optimized\.file, optimized\.file\.name\)/u);
+  assert.match(source, /uploadAllProductImages\(\)/u);
+  assert.match(source, /item\.uploadProgress=percent/u);
+  assert.match(source, /getProductTypeLabel\(product\.productType\)/u);
+});
+
+test("admin browser modules pass Node syntax validation", () => {
+  const browserModules = [
+    new URL("../public/assets/admin-v2.js", import.meta.url),
+    new URL("../public/assets/catalog-options.js", import.meta.url),
+    new URL("../public/assets/product-image-optimizer.js", import.meta.url),
+  ];
+  for (const url of browserModules) {
+    execFileSync(process.execPath, ["--check", fileURLToPath(url)], { stdio: "pipe" });
+  }
 });

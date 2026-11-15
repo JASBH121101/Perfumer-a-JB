@@ -16,10 +16,12 @@ const perfume = {
 
 test("loads the perfume, body mist, set and decant definitions from NEXORA", () => {
   const result = getNexoraPerfumeryTemplate();
-  assert.equal(result.version, 3);
+  assert.equal(result.version, 4);
   assert.deepEqual(result.categories.map(item => item.id), ["perfumes", "body-mist", "sets", "decants"]);
   assert.ok(result.categories[0].groups[0].fields.some(item => item.key === "olfactoryFamily" && item.searchable));
   assert.ok(result.categories[0].groups[0].fields.some(item => item.key === "volumeMl" && item.unitCode === "ml"));
+  assert.deepEqual(result.categories[0].groups[0].fields.find(item => item.key === "concentration").options,
+    ["Parfum", "Extrait", "EDP", "EDT", "EDC", "Eau Fraîche", "Aceite perfumado"]);
 });
 
 test("translates labels while keeping stable field keys", () => {
@@ -40,7 +42,7 @@ test("validates perfume and keeps source price currency intact", () => {
 test("rejects mismatched categories and invalid template options", () => {
   assert.throws(() => validateNexoraPerfumeryProduct({ ...perfume, categoryId: "body-mist" }), /incompatible/u);
   assert.throws(() => validateNexoraPerfumeryProduct({
-    ...perfume, attributes: { ...perfume.attributes, concentration: "Eau de Cologne" },
+    ...perfume, attributes: { ...perfume.attributes, concentration: "Ultra Concentré" },
   }), /not an allowed option/u);
 });
 
