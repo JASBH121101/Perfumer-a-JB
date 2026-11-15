@@ -13,6 +13,7 @@ test("passwords use an individual salt and can be verified", async () => {
   assert.notEqual(first,second);
   assert.equal(await verifyPassword(fixturePassphrase,first),true);
   assert.equal(await verifyPassword(["Wrong","passphrase","2026!"].join("-"),first),false);
+  assert.equal(await verifyPassword("x".repeat(129),first),false);
   assert.equal(first.includes(fixturePassphrase),false);
   await assert.rejects(()=>hashPassword("short"),/12 to 128/u);
 });
