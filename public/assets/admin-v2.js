@@ -459,9 +459,9 @@ function renderTemplateField([key,label,type,options],values={}){
 }
 function renderTemplateFields(categoryId, values={}){
   const fields=templateFields[categoryId]||[];
-  const productLabel=categoryId==="perfumes"?"Presentación / formato":"Tipo de producto";
+  // Keep the product subtype in the payload without showing a duplicate selector.
   const presentation=productTypes[categoryId]?.length
-    ? `<label class="field-wide product-presentation-field">${productLabel}<select name="productType" id="product-type" required></select></label>`
+    ? '<input type="hidden" name="productType" id="product-type" value="'+escapeHtml(values.productType||productTypes[categoryId][0])+'">'
     : "";
   const profileKeys=new Set(["olfactoryFamily","topNotes","heartNotes","baseNotes"]);
   const legacyKeys=new Set(["olfactoryNotes"]);
@@ -470,8 +470,13 @@ function renderTemplateFields(categoryId, values={}){
   const profileFields=fields.filter(([key])=>profileKeys.has(key));
   const profileMarkup=profileFields.length
     ? `<section class="field-wide olfactory-profile" aria-labelledby="olfactory-profile-title">
-        <h3 id="olfactory-profile-title">Perfil y notas olfativas</h3>
-        ${profileFields.map(field=>renderTemplateField(field,values)).join("")}
+        <div class="olfactory-profile-heading">
+          <p class="eyebrow">PERFIL OLFATIVO</p>
+          <h3 id="olfactory-profile-title">Perfil y notas olfativas</h3>
+        </div>
+        <div class="olfactory-profile-fields">
+          ${profileFields.map(field=>renderTemplateField(field,values)).join("")}
+        </div>
       </section>`
     : "";
   return $("#attribute-fields").innerHTML=
@@ -506,10 +511,10 @@ function refreshInspirationFields(){
   renderProductTypes(categoryId,selectedProductType);
 }
 function renderProductTypes(categoryId, selected) {
-  const select=$("#product-type");
-  if(!select)return;
+  const input=$("#product-type");
+  if(!input)return;
   const values=productTypes[categoryId]||[];
-  select.innerHTML=values.map(type=>`<option value="${escapeHtml(type)}" ${selected===type?"selected":""}>${escapeHtml(getProductTypeLabel(type))}</option>`).join("");
+  input.value=values.includes(selected)?selected:(values[0]||"");
 }
 
 function renderPrices(prices={},preferredCurrency=null) {
