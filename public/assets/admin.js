@@ -32,9 +32,10 @@ async function api(path, options = {}) {
   const route = String(path).replace("/api/", "");
   const endpoint = new URL(route, API_ROOT);
   const token = sessionStorage.getItem("jb_session_token");
+  const pathRequiresAccess = /^\/api\/(?:auth\/(?:setup|login|logout|me)|admin\/)/u.test(String(path));
   const response = await fetch(endpoint, {
     ...options,
-    credentials: "omit",
+    credentials: pathRequiresAccess ? "include" : "omit",
     headers: {
       Accept:"application/json",
       ...(options.body ? {"Content-Type":"application/json"} : {}),
@@ -63,7 +64,7 @@ async function uploadPhoto(file) {
   const endpoint = new URL("admin/photos", API_ROOT);
   const token = sessionStorage.getItem("jb_session_token");
   const response = await fetch(endpoint, {
-    method:"POST", body:form, credentials:"omit",
+    method:"POST", body:form, credentials:"include",
     headers:{Accept:"application/json", ...(token ? {Authorization:"Bearer " + token} : {})}
   });
   const result = await response.json().catch(() => ({}));
@@ -81,8 +82,22 @@ async function verifySession() {
     message("#login-message",API_SETUP_MESSAGE,true);
     return;
   }
-  try { const result=await api("/api/auth/me"); if(result.user){showDashboard();await refresh();return;} } catch {}
-  try { await checkSetup(); } catch { showLogin(); message("#login-message","No se pudo comprobar el estado del acceso. Revisá la conexión del servidor.",true); }
+  const existingToken = sessionStorage.getItem("jb_session_token");
+  if (existingToken) {
+    try {
+      const result = await api("/api/auth/me");
+      if (result.user) { showDashboard(); await refresh(); return; }
+    } catch {
+      sessionStorage.removeItem("jb_session_token");
+    }
+  }
+  try {
+    await checkSetup();
+  } catch(error) {
+    showLogin();
+    const detail = error instanceof Error ? error.message : "Error de conexión desconocido.";
+    message("#login-message","No se pudo comprobar el estado del acceso: " + detail,true);
+  }
 }
 async function refresh() {
   const result=await api("/api/admin/bootstrap-data");
