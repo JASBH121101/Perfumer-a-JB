@@ -16,12 +16,13 @@ const perfume = {
 
 test("loads the perfume, body mist, set and decant definitions from NEXORA", () => {
   const result = getNexoraPerfumeryTemplate();
-  assert.equal(result.version, 4);
+  assert.equal(result.version, 5);
   assert.deepEqual(result.categories.map(item => item.id), ["perfumes", "body-mist", "sets", "decants"]);
   assert.ok(result.categories[0].groups[0].fields.some(item => item.key === "olfactoryFamily" && item.searchable));
   assert.ok(result.categories[0].groups[0].fields.some(item => item.key === "volumeMl" && item.unitCode === "ml"));
   assert.deepEqual(result.categories[0].groups[0].fields.find(item => item.key === "concentration").options,
     ["Parfum", "Extrait", "EDP", "EDT", "EDC", "Eau Fraîche", "Aceite perfumado"]);
+  assert.ok(result.categories[0].groups[0].fields.some(item => item.key === "inspiredBrand" && item.showPublic && item.searchable));
 });
 
 test("translates labels while keeping stable field keys", () => {
@@ -90,4 +91,30 @@ test("engine metadata identifies the improved motor branch and adapted runtime",
   assert.equal(info.currencyConversion, false);
   assert.equal(source.sourceBranch, "NEXORA-Core");
   assert.equal(source.sourceCommit, "d5f4cf9f66255fd268c84478552d22655fc64ebd");
+});
+
+test("inspiration products require both the reference perfume and its original brand", () => {
+  const inspired = {
+    ...perfume,
+    attributes: { ...perfume.attributes, classification: "Inspiración", inspiredBy: "Sauvage", inspiredBrand: "Dior" },
+  };
+  const result = validateNexoraPerfumeryProduct(inspired);
+  assert.equal(result.attributes.inspiredBy, "Sauvage");
+  assert.equal(result.attributes.inspiredBrand, "Dior");
+  assert.throws(() => validateNexoraPerfumeryProduct({
+    ...inspired, attributes: { ...inspired.attributes, inspiredBy: "" },
+  }), /inspiredBy is required/u);
+  assert.throws(() => validateNexoraPerfumeryProduct({
+    ...inspired, attributes: { ...inspired.attributes, inspiredBrand: "" },
+  }), /inspiredBrand is required/u);
+});
+
+test("public projection hides stale inspiration details for original and generic products", () => {
+  const source = {
+    ...perfume,
+    attributes: { ...perfume.attributes, classification: "Original", inspiredBy: "Sauvage", inspiredBrand: "Dior" },
+  };
+  const result = projectNexoraPublicProduct(source);
+  assert.equal(result.attributes.inspiredBy, undefined);
+  assert.equal(result.attributes.inspiredBrand, undefined);
 });
