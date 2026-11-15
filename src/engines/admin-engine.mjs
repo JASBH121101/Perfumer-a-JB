@@ -173,12 +173,23 @@ export function getAdminProductFormDefinition({
   const categories = catalogCategories
     .filter(item => active(item) || String(item.id) === String(currentCatalogCategoryId))
     .map(item => ({ id: String(item.id), name: String(item.name), active: active(item) }));
-  const templateCategories = getNexoraPerfumeryTemplate().categories.flatMap(template => {
-    const catalogCategory = catalogCategories.find(item => String(item.slug || "") === template.id);
-    if (!catalogCategory) return [];
+  const templateDefinitions = getNexoraPerfumeryTemplate().categories;
+  const templateCategories = catalogCategories.flatMap(catalogCategory => {
     const isActive = active(catalogCategory);
-    if (!isActive && String(currentTemplateCategoryId || "") !== template.id) return [];
-    return [{ ...template, catalogCategoryId: String(catalogCategory.id), active: isActive }];
+    const selected = String(catalogCategory.id) === String(currentCatalogCategoryId || "")
+      || String(catalogCategory.slug || "") === String(currentTemplateCategoryId || "");
+    if (!isActive && !selected) return [];
+    const slug = String(catalogCategory.slug || "").toLocaleLowerCase("es");
+    const name = String(catalogCategory.name || "").toLocaleLowerCase("es");
+    const normalized = (slug + " " + name).normalize("NFD").replace(/[\\u0300-\\u036f]/gu, "");
+    const templateId = templateDefinitions.some(item => item.id === slug) ? slug
+      : /body[\\s-]?mist|bruma corporal|body[\\s-]?spray/u.test(normalized) ? "body-mist"
+      : /\\bsets?\\b|estuches?/u.test(normalized) ? "sets"
+      : /decants?|muestras? fraccionadas?/u.test(normalized) ? "decants"
+      : "perfumes";
+    const template = templateDefinitions.find(item => item.id === templateId);
+    return [{ ...template, id: templateId, templateId, name: String(catalogCategory.name || template.name),
+      catalogCategoryId: String(catalogCategory.id), active: isActive }];
   });
   return Object.freeze({
     categoryId,
@@ -217,11 +228,6 @@ export function prepareAdminProduct(input, {
   const categoryId = asText(input.categoryId, "categoryId");
   const category = getNexoraPerfumeryTemplate().categories.find(item => item.id === categoryId);
   if (!category) throw new TypeError("Unsupported Perfumería JB catalog category: " + categoryId);
-  const matchingTemplateCategory = catalogCategories.find(item => String(item.slug || "") === categoryId);
-  if (matchingTemplateCategory && !active(matchingTemplateCategory) && String(existingProduct?.categoryId || "") !== categoryId) {
-    throw new TypeError("Template category is inactive: " + categoryId);
-  }
-
   const catalogCategoryId = input.catalogCategoryId == null || input.catalogCategoryId === ""
     ? null : String(input.catalogCategoryId);
   if (catalogCategories.length > 0) {
