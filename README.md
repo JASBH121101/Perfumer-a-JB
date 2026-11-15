@@ -23,11 +23,11 @@ Aplicación privada para administrar el catálogo de Perfumería JB. Integra ada
 
 Neon almacena usuarios, sesiones, productos, precios y configuración. Cloudflare R2 almacena las fotografías de productos. El bucket permanece privado y el Worker sirve las imágenes mediante rutas controladas.
 
-El acceso de propietario usa usuario `JaredBH` y una contraseña elegida en el primer ingreso. No existe flujo de token de bootstrap ni clave privada de acceso que copiar.
+El acceso de propietario usa usuario `JaredBH` y una contraseña elegida en el primer ingreso. No existe flujo de token de bootstrap ni clave privada de acceso que copiar. El Worker de staging usa el rol PostgreSQL `perfumeria_jb_worker`, limitado a lectura/escritura de datos del catálogo y sin privilegios de administración.
 
 ## Entorno protegido de pruebas
 
-El Worker de integración se llama `perfumeria-jb-stage` y usa `https://perfumeria-jb-stage.jaredblancoh19.workers.dev`. Ese hostname está protegido por Cloudflare Access: exige autenticación con Cloudflare, el correo de propietario autorizado y membresía de la cuenta. La sesión de Access dura una hora. Los Version/Preview URLs alternativos permanecen deshabilitados.
+El Worker de integración `perfumeria-jb-stage` ya existe y usa `https://perfumeria-jb-stage.jaredblancoh19.workers.dev`. Ese hostname está protegido por Cloudflare Access: exige autenticación con Cloudflare, el correo de propietario autorizado y membresía de la cuenta. La sesión de Access dura una hora. Los Version/Preview URLs alternativos permanecen deshabilitados. El Worker tiene enlazado el bucket R2 y el secreto `DATABASE_URL`, que usa el rol PostgreSQL de runtime limitado. Hasta completar el primer build desde la rama de integración, responde con HTTP 503 deliberadamente; la aplicación aún no está publicada.
 
 ## Transferencia y respaldo
 
@@ -52,7 +52,7 @@ Requiere Node.js 24+, una base Neon de desarrollo con la migración inicial apli
 
 ```bash
 npm install
-npx wrangler dev
+npm run dev
 ```
 
 Configurar `DATABASE_URL` localmente en `.dev.vars`. Ese archivo está excluido de Git.
@@ -63,4 +63,4 @@ Configurar `DATABASE_URL` localmente en `.dev.vars`. Ese archivo está excluido 
 npm test
 ```
 
-El workflow JB Expert QA instala la dependencia de Neon, ejecuta las pruebas del proyecto y genera su reporte de auditoría. El workflow GitHub Pages publica solo una vista previa estática; para API, login y fotos se necesita desplegar el Worker configurado.
+El workflow JB Expert QA instala las dependencias, ejecuta las pruebas del proyecto y genera su reporte de auditoría. Wrangler está fijado en `4.162.0` para builds reproducibles. El workflow GitHub Pages publica solo una vista previa estática; para API, login y fotos se necesita completar la conexión de Workers Builds descrita en [docs/BACKEND-NEON-R2.md](docs/BACKEND-NEON-R2.md).
