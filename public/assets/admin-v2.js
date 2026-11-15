@@ -667,7 +667,7 @@ function exportAvailableProductsPDF() {
     return entries.map(([currency,amount])=>new Intl.NumberFormat("es-NI",{style:"currency",currency}).format(Number(amount))).join(" · ")||"Consultar";
   };
   const labelMap={brand:"Marca",concentration:"Concentración",contentMl:"Contenido",audience:"Público",olfactoryFamily:"Familia olfativa",olfactoryFamilySpecific:"Familia olfativa",topNotes:"Notas de salida",heartNotes:"Notas de corazón",baseNotes:"Notas de fondo"};
-  const cards=products.map(product=>{
+  const renderProductCards=items=>items.map(product=>{
     const attributes=product.attributes||{};
     const image=(product.images||[]).map(imageItemSource).find(Boolean);
     const inspiration=getInspirationLabel(attributes);
@@ -691,6 +691,10 @@ function exportAvailableProductsPDF() {
       +(details?'<div class="details">'+details+'</div>':"")
       +'<p class="price">'+escapeHtml(money(product))+'</p></div></article>';
   }).join("");
+  const inspirationProducts=products.filter(product=>product.attributes?.classification==="Inspiración");
+  const standardProducts=products.filter(product=>product.attributes?.classification!=="Inspiración");
+  const cards=(standardProducts.length?renderProductCards(standardProducts):"")
+    +(inspirationProducts.length?'<section class="inspiration-collection"><h2 class="collection-title">Esencias de Inspiración JB</h2><div class="grid">'+renderProductCards(inspirationProducts)+'</div></section>':"");
   const modeLabel=mode==="available"?"Productos disponibles":mode==="on-order"?"Productos bajo pedido":"Catálogo completo";
   const availableCount=products.filter(product=>!isOnOrder(product)).length;
   const onOrderCount=products.length-availableCount;
