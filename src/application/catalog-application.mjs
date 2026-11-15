@@ -1,3 +1,4 @@
+import { buildFragranceAdvice } from "../advisor/fragrance/advisor.mjs";
 import {
   createAdminCategory,
   createAdminProduct,
@@ -121,6 +122,20 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
       const existing = (await repository.listBusinessContacts()).find(item => String(item.id) === String(contactId));
       if (!existing) return false;
       return repository.deleteBusinessContact(contactId);
+    },
+
+    async adviseFragrance(request) {
+      const [products, categories, settings] = await Promise.all([
+        repository.listProducts(),
+        repository.listCategories(),
+        repository.getCatalogSettings(),
+      ]);
+      return buildFragranceAdvice({
+        products,
+        categories,
+        message: request?.message,
+        primaryCurrency: settings?.primaryCurrency ?? "USD",
+      });
     },
 
     async getAdminBootstrapData() {
