@@ -35,7 +35,7 @@ test("product form includes an accessible multi-image gallery and individual ret
   assert.match(adminMarkup, /id="retry-photo-uploads"/u);
   assert.match(adminMarkup, /id="attribute-fields"/u);
   assert.doesNotMatch(adminMarkup, /<label>Tipo de producto<select name="productType"/u);
-  assert.match(source, /Presentación \/ formato/u);
+  assert.match(source, /Keep the product subtype in the payload without showing a duplicate selector/u);
   assert.match(source, /<input type="hidden" name="productType" id="product-type"/u);
   assert.doesNotMatch(source, /<select name="productType" id="product-type"/u);
   assert.match(source, /const IMAGE_UPLOAD_CONCURRENCY = 3/u);
