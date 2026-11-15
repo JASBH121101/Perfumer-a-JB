@@ -18,7 +18,9 @@ function validateAttributes(attributes, category) {
   const definitions = new Map(fieldsOf(category).map(field => [field.key, field]));
   for (const definition of definitions.values()) {
     const value = attributes[definition.key];
-    if (definition.required && (value === undefined || value === null || value === "")) {
+    const condition = definition.requiredWhen;
+    const conditionMet = !condition || attributes[condition.field] === condition.value;
+    if ((definition.required || (conditionMet && Boolean(condition))) && (value === undefined || value === null || value === "")) {
       throw new TypeError("product.attributes." + definition.key + " is required");
     }
     if (value === undefined || value === null || value === "") continue;
@@ -99,6 +101,9 @@ export function projectNexoraPublicProduct(product, locale = "es") {
   if (category.id === "perfumes" && projectedAttributes.classification !== "Inspiración") {
     delete projectedAttributes.inspiredBy;
     delete projectedAttributes.inspiredBrand;
+  }
+  if (category.id === "perfumes" && projectedAttributes.classification !== "Original") {
+    delete projectedAttributes.commercialFamily;
   }
   return {
     id: product.id, name: product.name, categoryId: product.categoryId, productType: product.productType,
