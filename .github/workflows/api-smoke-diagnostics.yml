@@ -91,6 +91,11 @@ jobs:
               fail("Cloudflare Access intercepted admin bootstrap instead of application auth");
             }
 
+            const contactsRoute = await request("/admin/contacts", { headers: { Origin: origin, Accept: "application/json" } });
+            if (contactsRoute.response.status !== 401 || contactsRoute.json?.error !== "authentication_required") {
+              fail("Unauthenticated business contacts endpoint must return application JSON 401");
+            }
+
             if (!process.exitCode) console.log("PASS: public routes, CORS and Neon owner-session authorization all work.");
           } catch (error) {
             fail(error instanceof Error ? error.stack || error.message : String(error));

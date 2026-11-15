@@ -306,4 +306,40 @@ export class PostgresCatalogRepository {
       sortOrder: Number(row.sort_order ?? 0),
     }));
   }
+
+  async saveBusinessContact(contact) {
+    if (!contact || !contact.id || !contact.label || !contact.phone) {
+      throw new TypeError("A validated business contact is required");
+    }
+    const statements = [];
+    if (contact.isPrimary) {
+      statements.push(this.db.prepare(
+        "UPDATE business_contacts SET is_primary = 0 WHERE id <> ?",
+      ).bind(String(contact.id)));
+    }
+    statements.push(this.db.prepare(`
+      INSERT INTO business_contacts (id, label, phone, is_primary, show_public, sort_order)
+      VALUES (?, ?, ?, ?, ?, ?)
+      ON CONFLICT(id) DO UPDATE SET
+        label = excluded.label,
+        phone = excluded.phone,
+        is_primary = excluded.is_primary,
+        show_public = excluded.show_public,
+        sort_order = excluded.sort_order
+    `).bind(
+      String(contact.id),
+      String(contact.label),
+      String(contact.phone),
+      contact.isPrimary ? 1 : 0,
+      contact.showPublic === false ? 0 : 1,
+      Number.isInteger(contact.sortOrder) ? contact.sortOrder : 0,
+    ));
+    await this.db.batch(statements);
+    return (await this.listBusinessContacts()).find(item => item.id === String(contact.id)) ?? null;
+  }
+
+  async deleteBusinessContact(contactId) {
+    const result = await this.queryRun("DELETE FROM business_contacts WHERE id = ?", [String(contactId)]);
+    return Number(result?.meta?.changes ?? 0) > 0;
+  }
 }

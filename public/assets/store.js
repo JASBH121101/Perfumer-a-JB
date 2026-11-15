@@ -21,24 +21,51 @@ function priceText(product) {
   if (prices.length) return prices.map(item => money(item.amount, item.currency)).join(" · ");
   return product.price ? money(product.price.amount, product.price.currency) : "Consultar precio";
 }
+function publicImageUrl(image) {
+  const path = typeof image === "string" ? image : image?.path;
+  if (typeof path !== "string" || !path.trim()) return null;
+  try {
+    const url = new URL(path, API_ROOT.origin);
+    return url.origin === API_ROOT.origin ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+function renderContacts(contacts = []) {
+  const container = $("#contact-links");
+  if (!container) return;
+  const valid = contacts.filter(item => typeof item.phone === "string" && item.phone.replace(/\D/gu, "").length >= 8);
+  container.innerHTML = valid.map(item => {
+    const digits = item.phone.replace(/\D/gu, "");
+    const url = "https://wa.me/" + digits + "?text=" + encodeURIComponent("Hola, Perfumería JB. Me gustaría realizar una consulta.");
+    return '<a class="button button-light" href="' + escapeHtml(url) + '" target="_blank" rel="noopener noreferrer">WhatsApp · ' + escapeHtml(item.label || "Consultar") + ' ↗</a>';
+  }).join("");
+  container.hidden = valid.length === 0;
+}
 function renderProducts(products) {
   const grid = $("#product-grid");
   if (!products.length) {
     grid.innerHTML = '<div class="empty-state">No encontramos productos con esos filtros.</div>';
     return;
   }
-  grid.innerHTML = products.map(product => `
-    <article class="product-card">
-      <button class="product-open" data-product="${escapeHtml(product.slug)}" aria-label="Ver ${escapeHtml(product.name)}" style="display:block;width:100%;padding:0;border:0;background:none;text-align:left">
-        <div class="product-visual"><span>${escapeHtml(product.categoryName || "Perfumería JB")}</span></div>
-        <div class="product-info">
-          <div class="product-category">${escapeHtml(product.attributes?.brand || product.productType || "Fragancia")}</div>
-          <h3>${escapeHtml(product.name)}</h3>
-          <p>${escapeHtml(product.description || product.attributes?.olfactoryNotes || "Descubre los detalles de esta fragancia.")}</p>
-          <div class="product-bottom"><span class="product-price">${escapeHtml(priceText(product))}</span><span class="text-link">Ver detalles ↗</span></div>
-        </div>
-      </button>
-    </article>`).join("");
+  grid.innerHTML = products.map(product => {
+    const cover = (product.images || []).map(publicImageUrl).find(Boolean);
+    const visual = cover
+      ? '<div class="product-visual has-image"><img src="' + escapeHtml(cover) + '" alt="' + escapeHtml(product.name) + '" loading="lazy"><span>' + escapeHtml(product.categoryName || "Perfumería JB") + '</span></div>'
+      : '<div class="product-visual"><span>' + escapeHtml(product.categoryName || "Perfumería JB") + '</span></div>';
+    return `
+      <article class="product-card">
+        <button class="product-open" data-product="${escapeHtml(product.slug)}" aria-label="Ver ${escapeHtml(product.name)}" style="display:block;width:100%;padding:0;border:0;background:none;text-align:left">
+          ${visual}
+          <div class="product-info">
+            <div class="product-category">${escapeHtml(product.attributes?.brand || product.productType || "Fragancia")}</div>
+            <h3>${escapeHtml(product.name)}</h3>
+            <p>${escapeHtml(product.description || product.attributes?.olfactoryNotes || "Descubre los detalles de esta fragancia.")}</p>
+            <div class="product-bottom"><span class="product-price">${escapeHtml(priceText(product))}</span><span class="text-link">Ver detalles ↗</span></div>
+          </div>
+        </button>
+      </article>`;
+  }).join("");
   grid.querySelectorAll("[data-product]").forEach(button => button.addEventListener("click", () => showDetail(button.dataset.product)));
 }
 function renderCategories(categories) {
@@ -56,6 +83,7 @@ async function loadCatalog() {
     const data = await request("/api/catalog?" + params);
     renderProducts(data.products || []);
     renderCategories(data.categories || []);
+    renderContacts(data.contacts || []);
     state.pages = data.pages || 1;
     $("#catalog-count").textContent = (data.total || 0) + " productos";
     $("#page-label").textContent = "Página " + (data.page || 1) + " de " + state.pages;
@@ -74,8 +102,12 @@ async function showDetail(slug) {
     const product = data.product;
     const attributes = Object.entries(product.attributes || {}).filter(([, value]) => value !== null && value !== "" && !Array.isArray(value));
     const contacts = product.contacts || [];
+    const images = (product.images || []).map(image => publicImageUrl(image)).filter(Boolean);
+    const gallery = images.length
+      ? '<div class="detail-gallery">' + images.map((src,index) => '<img src="' + escapeHtml(src) + '" alt="' + escapeHtml(product.name + " · foto " + (index + 1)) + '" loading="lazy">').join("") + '</div>'
+      : '<div class="detail-art"></div>';
     $("#product-detail").innerHTML = `
-      <div class="detail-art"></div><p class="eyebrow">${escapeHtml(product.categoryName)}</p>
+      ${gallery}<p class="eyebrow">${escapeHtml(product.categoryName)}</p>
       <h2 class="detail-title">${escapeHtml(product.name)}</h2><p class="muted">${escapeHtml(product.description)}</p>
       <div class="detail-prices">${(product.prices || []).map(item => `<strong>${escapeHtml(money(item.amount,item.currency))}</strong>`).join("")}</div>
       <div class="detail-attributes">${attributes.map(([key,value]) => `<div><b>${escapeHtml(key.replace(/[A-Z]/gu, c => " "+c).replace(/^./u,c=>c.toUpperCase()))}</b>${escapeHtml(value)}</div>`).join("")}</div>

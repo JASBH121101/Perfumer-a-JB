@@ -21,8 +21,10 @@ El workflow `github-pages.yml` publica únicamente `public/`. JB Expert QA valid
 - Administración de productos y categorías, borradores y publicaciones.
 - Plantillas de Perfumes, Body mist, Sets y Decants.
 - Atributos tipados, etiquetas y fotografías múltiples.
-- **Una moneda seleccionable por producto:** Córdoba (NIO) o dólar estadounidense (USD), sin conversión automática.
-- Exportación/importación integral JSON y CSV.
+- Precios por producto en USD o NIO, conservando cada moneda sin conversión automática.
+- Respaldo JSON del catálogo y exportación CSV de productos.
+- Hasta cinco contactos de WhatsApp, con un contacto principal y control de visibilidad pública.
+- Imágenes reales de producto servidas desde R2 en tarjetas y fichas públicas.
 
 ## Autenticación
 
@@ -47,6 +49,10 @@ Formatos JPEG, PNG, WebP y AVIF; máximo 5 MB por imagen y seis fotos por produc
 El sitio se publica desde `public/`. La configuración del endpoint vive en `public/assets/runtime-config.js`. Su propiedad `apiBaseUrl` está vacía mientras el API Worker no se haya activado. Una vez disponible, se configurará con la URL HTTPS terminada en `/api/`.
 
 Con `apiBaseUrl` vacío, el panel deshabilita los campos de acceso y explica que el backend está pendiente. **No ingresés tu contraseña en la vista previa todavía.**
+
+## Alcance del producto
+
+Perfumería JB se mantiene como tienda pública y administrador de catálogo. No incorpora compras, ventas, contabilidad, nómina ni módulos ERP. El sistema ERP Perfums permanece como proyecto independiente para una futura etapa.
 
 ## Backend local
 

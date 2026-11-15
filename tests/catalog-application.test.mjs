@@ -36,6 +36,30 @@ function createMemoryRepository() {
     async listFieldDefinitions() { return []; },
     async getCatalogSettings() { return { primaryCurrency: "USD", photosEnabled: true, businessName: "Perfumería JB" }; },
     async listBusinessContacts() { return structuredClone(state.contacts); },
+    async saveBusinessContact(contact) {
+      if (contact.isPrimary) state.contacts = state.contacts.map(item => ({ ...item, isPrimary:false }));
+      const index = state.contacts.findIndex(item => item.id === contact.id);
+      if (index < 0) state.contacts.push(structuredClone(contact));
+      else state.contacts[index] = structuredClone(contact);
+      return structuredClone(contact);
+    },
+    async deleteBusinessContact(id) {
+      const previous = state.contacts.length;
+      state.contacts = state.contacts.filter(item => item.id !== id);
+      return state.contacts.length !== previous;
+    },
+    async saveBusinessContact(contact) {
+      if (contact.isPrimary) state.contacts = state.contacts.map(item => ({ ...item, isPrimary:false }));
+      const index = state.contacts.findIndex(item => item.id === contact.id);
+      if (index < 0) state.contacts.push(structuredClone(contact));
+      else state.contacts[index] = structuredClone(contact);
+      return structuredClone(contact);
+    },
+    async deleteBusinessContact(id) {
+      const previous = state.contacts.length;
+      state.contacts = state.contacts.filter(item => item.id !== id);
+      return state.contacts.length !== previous;
+    },
   };
 }
 
@@ -101,4 +125,35 @@ test("Admin updates and deletes records visible to Site without leaking drafts",
 
 test("application requires the complete repository contract", () => {
   assert.throws(() => createCatalogApplication({ repository: {} }), /must implement listProducts/u);
+});
+
+
+test("catalog application validates and manages up to five WhatsApp contacts", async () => {
+  const repository = createMemoryRepository();
+  let generated = 0;
+  const application = createCatalogApplication({repository,idFactory:()=> "contact-new-"+(++generated)});
+  const added = await application.saveBusinessContact({
+    label:"Ventas",phone:"+505 7777-1234",isPrimary:true,showPublic:true,
+  });
+  assert.equal(added.id,"contact-new-1");
+  assert.equal(added.phone,"50577771234");
+  assert.equal(added.isPrimary,true);
+  assert.equal(repository.state.contacts.find(item=>item.id==="main").isPrimary,false);
+
+  await assert.rejects(() => application.saveBusinessContact({
+    label:"Invalid",phone:"123",showPublic:true,
+  }),/8 to 15 digits/u);
+
+  for(let index=2;index<=4;index++){
+    await application.saveBusinessContact({
+      label:"Contacto "+index,phone:"5058888000"+index,
+      isPrimary:false,showPublic:false,
+    });
+  }
+  await assert.rejects(() => application.saveBusinessContact({
+    label:"Extra",phone:"50588880006",
+  }),/maximum of 5/u);
+
+  assert.equal(await application.deleteBusinessContact("contact-new-1"),true);
+  assert.equal(repository.state.contacts.some(item=>item.id==="contact-new-1"),false);
 });

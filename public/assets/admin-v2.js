@@ -102,7 +102,7 @@ async function verifySession() {
 async function refresh() {
   const result=await api("/api/admin/bootstrap-data");
   data=result;
-  renderProducts(); renderCategories(); renderStats();
+  renderProducts(); renderCategories(); renderContactsAdmin(); renderStats();
 }
 function renderStats() {
   $("#stat-products").textContent=data.products.length;
@@ -115,7 +115,7 @@ function formatPrices(product) {
 }
 function renderProducts() {
   $("#products-table").innerHTML=data.products.map(product=>`<tr>
-    <td><strong>${escapeHtml(product.name)}</strong><br><span class="muted">${escapeHtml(product.sku||product.slug||"")}</span></td>
+    <td><strong>${escapeHtml(product.name)}</strong>${product.isFeatured?'<br><span class="pill-status published">Destacado</span>':""}<br><span class="muted">${escapeHtml(product.sku||product.slug||"")}</span></td>
     <td>${escapeHtml(product.productType)}</td><td>${escapeHtml(formatPrices(product))}</td>
     <td><span class="pill-status ${product.status==="published"?"published":""}">${product.status==="published"?"Publicado":"Borrador"}</span></td>
     <td><div class="table-actions"><button data-edit="${escapeHtml(product.id)}">Editar</button><button data-delete="${escapeHtml(product.id)}">Eliminar</button></div></td>
@@ -127,6 +127,49 @@ function renderCategories() {
   $("#catalog-category").innerHTML='<option value="">Sin categoría comercial</option>'+data.categories.map(category=>`<option value="${escapeHtml(category.id)}">${escapeHtml(category.name)}</option>`).join("");
   $("#category-list").innerHTML=data.categories.map(category=>`<li><span>${escapeHtml(category.name)}</span><span>${category.isActive?"Activa":"Inactiva"} <button data-toggle-category="${escapeHtml(category.id)}" data-active="${category.isActive?"false":"true"}">${category.isActive?"Desactivar":"Activar"}</button></span></li>`).join("");
   $("#category-list").querySelectorAll("[data-toggle-category]").forEach(button=>button.addEventListener("click",()=>toggleCategory(button.dataset.toggleCategory,button.dataset.active==="true")));
+}
+function resetContactForm() {
+  const form=$("#contact-form");
+  form.reset();
+  $("#contact-id").value="";
+  $("#contact-public").checked=true;
+  $("#save-contact").textContent="Agregar contacto";
+  $("#cancel-contact-edit").hidden=true;
+}
+function editBusinessContact(contact) {
+  const form=$("#contact-form");
+  form.elements.id.value=contact.id;
+  form.elements.label.value=contact.label||"";
+  form.elements.phone.value=contact.phone||"";
+  form.elements.isPrimary.checked=Boolean(contact.isPrimary);
+  form.elements.showPublic.checked=contact.showPublic!==false;
+  $("#save-contact").textContent="Guardar cambios";
+  $("#cancel-contact-edit").hidden=false;
+  form.scrollIntoView({behavior:"smooth",block:"center"});
+}
+function renderContactsAdmin() {
+  const list=$("#contact-list");
+  if(!list)return;
+  const contacts=Array.isArray(data.contacts)?data.contacts:[];
+  list.innerHTML=contacts.map(contact=>`<li>
+    <span><strong>${escapeHtml(contact.label)}</strong><br><span class="muted">+${escapeHtml(contact.phone)} · ${contact.showPublic?"Visible":"Oculto"}${contact.isPrimary?" · Principal":""}</span></span>
+    <span class="contact-actions"><button type="button" data-edit-contact="${escapeHtml(contact.id)}">Editar</button><button type="button" data-delete-contact="${escapeHtml(contact.id)}">Eliminar</button></span>
+  </li>`).join("")||'<li class="muted">Todavía no hay números configurados. Agregá tu WhatsApp para que los clientes puedan consultarte.</li>';
+  list.querySelectorAll("[data-edit-contact]").forEach(button=>{
+    button.addEventListener("click",()=>editBusinessContact(contacts.find(item=>String(item.id)===button.dataset.editContact)));
+  });
+  list.querySelectorAll("[data-delete-contact]").forEach(button=>{
+    button.addEventListener("click",()=>deleteBusinessContact(button.dataset.deleteContact));
+  });
+}
+async function deleteBusinessContact(id) {
+  if(!confirm("¿Eliminar este contacto de WhatsApp?"))return;
+  try{
+    await api("/api/admin/contacts/"+encodeURIComponent(id),{method:"DELETE"});
+    await refresh();
+    if($("#contact-id").value===id)resetContactForm();
+    message("#contact-message","Contacto eliminado.");
+  }catch(error){message("#contact-message",error.message,true);}
 }
 function renderTemplateFields(categoryId, values={}) {
   const fields=templateFields[categoryId]||[];
@@ -164,6 +207,8 @@ function openEditor(product=null) {
   form.elements.description.value=product?.description||"";
   form.elements.status.value=product?.status||"draft";
   form.elements.tags.value=(product?.tags||[]).join(", ");
+  form.elements.sortOrder.value=Number.isInteger(product?.sortOrder)?product.sortOrder:data.products.length;
+  form.elements.isFeatured.checked=Boolean(product?.isFeatured);
   renderProductTypes(categoryId,product?.productType||productTypes[categoryId][0]);
   renderTemplateFields(categoryId,product?.attributes||{});
   renderPrices(product?.prices||{},product?.price?.currency);
@@ -227,6 +272,45 @@ $("#logout-button").addEventListener("click",async()=>{
   sessionStorage.removeItem("jb_session_token");
   showLogin();
 });
+function downloadCatalogFile(filename, content, type) {
+  const blob=new Blob([content],{type});
+  const url=URL.createObjectURL(blob);
+  const link=document.createElement("a");
+  link.href=url;
+  link.download=filename;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+}
+function exportCatalogJSON() {
+  const date=new Date().toISOString();
+  const documentData={
+    format:"com.jb.perfumeria.catalog-export",
+    schemaVersion:1,
+    metadata:{application:"Perfumería JB",exportedAt:date,productCount:data.products.length},
+    catalog:{products:data.products,categories:data.categories,brands:[],settings:{...data.settings,currencies:data.currencies,contacts:data.contacts}}
+  };
+  downloadCatalogFile("perfumeria-jb-respaldo-"+date.slice(0,10)+".json",JSON.stringify(documentData,null,2)+"\n","application/json;charset=utf-8");
+  message("#admin-message","Respaldo JSON descargado.");
+}
+function exportCatalogCSV() {
+  const columns=["id","sku","name","slug","categoryId","catalogCategoryId","productType","description","status","isFeatured","sortOrder","priceAmount","priceCurrency","tags","images"];
+  const quote=value=>{
+    const text=Array.isArray(value)?JSON.stringify(value):value==null?"":String(value);
+    return /[,"\r\n]/u.test(text)?'"'+text.replace(/"/gu,'""')+'"':text;
+  };
+  const rows=[columns.join(",")];
+  for(const product of data.products){
+    const price=product.price||{};
+    const row={...product,priceAmount:price.amount,priceCurrency:price.currency,tags:product.tags||[],images:(product.images||[]).map(image=>image.path)};
+    rows.push(columns.map(column=>quote(row[column])).join(","));
+  }
+  downloadCatalogFile("perfumeria-jb-productos-"+new Date().toISOString().slice(0,10)+".csv","\uFEFF"+rows.join("\r\n")+"\r\n","text/csv;charset=utf-8");
+  message("#admin-message","Exportación CSV descargada.");
+}
+$("#export-json").addEventListener("click",exportCatalogJSON);
+$("#export-csv").addEventListener("click",exportCatalogCSV);
 $("#new-product").addEventListener("click",()=>openEditor());
 $("#cancel-editor").addEventListener("click",()=>{$("#product-editor").hidden=true;editingId=null;});
 $("#template-category").addEventListener("change",event=>{
@@ -243,7 +327,7 @@ $("#product-form").addEventListener("submit",async event=>{
   const priceCurrency=String(values.get("priceCurrency")||"");
   const priceAmount=values.get("priceAmount");
   if(priceCurrency&&priceAmount!=="") prices[priceCurrency]=Number(priceAmount);
-  const payload={name:values.get("name"),categoryId:values.get("categoryId"),catalogCategoryId:values.get("catalogCategoryId")||null,productType:values.get("productType"),description:values.get("description"),status:values.get("status"),attributes,prices,tags:String(values.get("tags")||"").split(",").map(item=>item.trim()).filter(Boolean),images:[...editingImages]};
+  const payload={name:values.get("name"),categoryId:values.get("categoryId"),catalogCategoryId:values.get("catalogCategoryId")||null,productType:values.get("productType"),description:values.get("description"),status:values.get("status"),isFeatured:values.get("isFeatured")==="on",sortOrder:Math.max(0,Number(values.get("sortOrder")||0)),attributes,prices,tags:String(values.get("tags")||"").split(",").map(item=>item.trim()).filter(Boolean),images:[...editingImages]};
   const selectedFiles=[...($("#product-images").files||[])];
   if(selectedFiles.length + editingImages.length > 6){message("#editor-message","Podés tener como máximo 6 imágenes por producto.",true);busy=false;return;}
   message("#editor-message","Guardando fotografías y producto…");
@@ -263,6 +347,28 @@ $("#product-form").addEventListener("submit",async event=>{
   }
   finally{busy=false;}
 });
+$("#contact-form").addEventListener("submit",async event=>{
+  event.preventDefault();
+  const formElement=event.currentTarget;
+  const form=new FormData(formElement);
+  const id=String(form.get("id")||"");
+  const payload={
+    label:form.get("label"),
+    phone:form.get("phone"),
+    isPrimary:form.get("isPrimary")==="on",
+    showPublic:form.get("showPublic")==="on"
+  };
+  message("#contact-message","Guardando contacto…");
+  try{
+    await api(id?"/api/admin/contacts/"+encodeURIComponent(id):"/api/admin/contacts",{
+      method:id?"PUT":"POST",body:JSON.stringify(payload)
+    });
+    resetContactForm();
+    await refresh();
+    message("#contact-message","Contacto guardado. La tienda mostrará los contactos habilitados.");
+  }catch(error){message("#contact-message",error.message,true);}
+});
+$("#cancel-contact-edit").addEventListener("click",resetContactForm);
 $("#category-form").addEventListener("submit",async event=>{
   event.preventDefault();const input=$("#category-name");const name=input.value.trim();if(!name)return;
   try{await api("/api/admin/categories",{method:"POST",body:JSON.stringify({name})});input.value="";await refresh();message("#admin-message","Categoría creada.");}
