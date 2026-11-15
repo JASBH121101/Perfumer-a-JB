@@ -215,7 +215,7 @@ async function handleAdmin(request, url, application, database, now, env) {
   const productMatch = pathname.match(/^\/api\/admin\/products\/([^/]+)$/u);
   const categoryStatusMatch = pathname.match(/^\/api\/admin\/categories\/([^/]+)\/status$/u);
 
-  const contactMatch = pathname.match(/^\\/api\\/admin\\/contacts\\/([^/]+)$/u);
+  const contactMatch = pathname.match(/^\/api\/admin\/contacts\/([^/]+)$/u);
 
   if (pathname === "/api/admin/contacts" && request.method === "POST") {
     assertSameOrigin(request, url, env);
