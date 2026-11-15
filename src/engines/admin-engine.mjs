@@ -245,6 +245,12 @@ export function prepareAdminProduct(input, {
     attributes.inspiredBy = asText(attributes.inspiredBy, "product.attributes.inspiredBy");
     attributes.inspiredBrand = asText(attributes.inspiredBrand, "product.attributes.inspiredBrand");
   }
+  if (categoryId === "perfumes" && attributes.olfactoryNotes) {
+    if (!attributes.topNotes && !attributes.heartNotes && !attributes.baseNotes) {
+      attributes.topNotes = attributes.olfactoryNotes;
+    }
+    delete attributes.olfactoryNotes;
+  }
   const definitions = allDefinitions(categoryId, fieldDefinitions);
   const allowedKeys = new Set(definitions.map(field => field.key));
   for (const key of Object.keys(attributes)) {
@@ -343,10 +349,15 @@ export async function updateAdminProduct({ repository, productId, input, clock }
   const existingProduct = await repository.getProduct(productId);
   if (!existingProduct) throw new TypeError("Product not found: " + productId);
   const context = await loadAdminContext(repository);
+  const incomingAttributes = input.attributes || input.fields || {};
+  const mergedAttributes = { ...(existingProduct.attributes || {}), ...incomingAttributes };
+  if (Object.keys(incomingAttributes).some(key => ["topNotes", "heartNotes", "baseNotes"].includes(key))) {
+    delete mergedAttributes.olfactoryNotes;
+  }
   const mergedInput = {
     ...existingProduct,
     ...input,
-    attributes: { ...(existingProduct.attributes || {}), ...(input.attributes || input.fields || {}) },
+    attributes: mergedAttributes,
     prices: input.prices ?? existingProduct.prices,
     images: input.images ?? existingProduct.images,
   };

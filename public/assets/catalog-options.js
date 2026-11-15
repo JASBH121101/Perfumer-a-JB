@@ -97,3 +97,14 @@ export function getInspirationLabel(attributes = {}) {
   const brand = String(attributes?.inspiredBrand || "").trim();
   return "Inspirado en " + fragrance + (brand ? " de " + brand : "");
 }
+
+export function parseProductTags(value = "") {
+  const seen = new Set();
+  return String(value).split(/[\r\n,]+/u).map(item => item.trim()).filter(item => {
+    if (!item) return false;
+    const key = item.toLocaleLowerCase("es");
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
