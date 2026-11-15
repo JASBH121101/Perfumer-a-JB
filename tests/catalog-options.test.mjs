@@ -73,7 +73,7 @@ test("product tags accept one item per line and keep comma-separated legacy inpu
 
 test("product tags are entered one per line and duplicate tags are removed", () => {
   assert.deepEqual(
-    parseProductTags("nuevo\\ndestacado\\nmás vendido\\nnuevo"),
+    parseProductTags("nuevo\ndestacado\nmás vendido\nnuevo"),
     ["nuevo", "destacado", "más vendido"],
   );
 });
