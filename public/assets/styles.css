@@ -44,3 +44,21 @@
   .product-photo-heading strong{font-size:19px}
   .product-photo-picker{min-height:62px}
 }
+
+/* Public inspiration reference shown only for products classified as inspired. */
+.product-inspiration{
+  min-height:0!important;
+  margin:6px 0 9px!important;
+  color:#8a673d!important;
+  font-size:11px!important;
+  font-weight:700;
+  letter-spacing:.01em;
+  line-height:1.45;
+}
+.detail-product-inspiration{
+  display:inline-block;
+  margin:6px 0 12px!important;
+  padding:7px 10px;
+  border-left:2px solid #b99a6b;
+  background:#f7f1e8;
+}
