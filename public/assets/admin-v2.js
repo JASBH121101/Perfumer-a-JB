@@ -451,7 +451,7 @@ function renderTemplateFields(categoryId, values={}) {
     if(type==="select") return `<label>${escapeHtml(label)}<select name="attribute:${key}"><option value="">Seleccionar</option>${options.map(option=>`<option value="${escapeHtml(option)}" ${value===option?"selected":""}>${escapeHtml(key==="concentration"?getConcentrationLabel(option):option)}</option>`).join("")}</select></label>`;
     if(type==="textarea") return `<label>${escapeHtml(label)}<textarea name="attribute:${key}" rows="2">${escapeHtml(value)}</textarea></label>`;
     return `<label>${escapeHtml(label)}<input name="attribute:${key}" type="${type}" ${type==="number"?'step="any" min="0"':""} value="${escapeHtml(value)}"></label>`;
-  }).join("")+(fields.some(([key])=>key==="concentration")?'<p class="field-wide muted concentration-note">Los porcentajes son rangos orientativos de uso; no son límites universales. Cada fabricante puede variar la fórmula.</p>':"");
+  }).join("")+(fields.some(([key])=>key==="concentration")?'<p class="field-wide muted concentration-note">Elegí la denominación que aparece en la etiqueta del fabricante.</p>':"");
 }
 function updateProductTypeHelp(){
   const help=$("#product-type-help");
