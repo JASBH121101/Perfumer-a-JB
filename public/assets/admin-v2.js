@@ -679,8 +679,12 @@ $("#product-form").addEventListener("submit",async event=>{
   event.preventDefault(); if(busy)return; busy=true;
   const form=event.currentTarget; const values=new FormData(form); const attributes={}; const prices={};
   for(const [key,value] of values.entries()){
-    if(key.startsWith("attribute:")&&value!==""){const field=key.slice(10);attributes[field]=field==="volumeMl"||field==="pieceCount"?Number(value):value;}
-
+    if(key.startsWith("attribute:")){
+      const field=key.slice(10);
+      if(value!==""||["topNotes","heartNotes","baseNotes"].includes(field)){
+        attributes[field]=field==="volumeMl"||field==="pieceCount"?Number(value):value;
+      }
+    }
   }
   const priceCurrency=String(values.get("priceCurrency")||"");
   const priceAmount=values.get("priceAmount");
