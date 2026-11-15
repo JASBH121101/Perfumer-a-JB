@@ -99,7 +99,13 @@ async function loadCatalog() {
     $("#catalog-count").textContent = "Catálogo no disponible";
   }
 }
-async function showDetail(slug) {
+async const PRODUCT_ATTRIBUTE_LABELS = Object.freeze({
+  olfactoryFamily: "Familia olfativa específica",
+  topNotes: "Notas de salida",
+  heartNotes: "Notas de corazón",
+  baseNotes: "Notas de fondo",
+});
+function showDetail(slug) {
   try {
     const data = await request("/api/catalog/" + encodeURIComponent(slug) + "?locale=es");
     const product = data.product;
@@ -118,7 +124,7 @@ async function showDetail(slug) {
       ${inspiration ? '<p class="product-inspiration detail-product-inspiration">'+escapeHtml(inspiration)+'</p>' : ""}
       <p class="muted">${escapeHtml(product.description)}</p>
       <div class="detail-prices">${(product.prices || []).map(item => `<strong>${escapeHtml(money(item.amount,item.currency))}</strong>`).join("")}</div>
-      <div class="detail-attributes">${attributes.map(([key,value]) => `<div><b>${escapeHtml(key.replace(/[A-Z]/gu, c => " "+c).replace(/^./u,c=>c.toUpperCase()))}</b>${escapeHtml(value)}</div>`).join("")}</div>
+      <div class="detail-attributes">${attributes.map(([key,value]) => `<div><b>${escapeHtml(PRODUCT_ATTRIBUTE_LABELS[key] || key.replace(/[A-Z]/gu, c => " "+c).replace(/^./u,c=>c.toUpperCase()))}</b>${escapeHtml(value)}</div>`).join("")}</div>
       <div style="margin-top:25px;display:flex;gap:10px;flex-wrap:wrap">${contacts.map(contact => `<a class="button button-dark" href="${escapeHtml(contact.url)}" target="_blank" rel="noopener noreferrer">Consultar por WhatsApp ↗</a>`).join("")}</div>`;
     $("#product-dialog").showModal();
   } catch (error) {
