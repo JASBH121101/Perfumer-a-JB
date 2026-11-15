@@ -115,7 +115,17 @@ test("product editor exposes one Tipo selector and keeps catalog category as a h
   assert.doesNotMatch(adminMarkup, /Categoría comercial/u);
   assert.match(adminMarkup, /<input type="hidden" name="catalogCategoryId" id="catalog-category"/u);
   assert.match(source, /function syncTemplateCategoryFields\(\)/u);
-  assert.match(source, /item=>String\(item\.slug\|\|""\)===categoryId/u);
+  assert.match(source, /selectedOption\?\.dataset\.templateId/u);
   assert.ok(source.includes('$("#catalog-category").value=mapped?String(mapped.id):"";'));
   assert.equal(source.includes('$("#catalog-category").innerHTML'), false);
+});
+
+test("Tipo is populated from every active catalog category and keeps the template mapping hidden", () => {
+  assert.match(source, /getTemplateCategories\(data\.categories,selectedCatalogCategoryId\)/u);
+  assert.match(source, /data-template-id=/u);
+  assert.match(source, /category\.catalogCategoryId/u);
+  assert.match(source, /category\.templateId/u);
+  assert.match(source, /options\.find\(item=>item\.active&&item\.templateId===preferredTemplateId\)/u);
+  assert.match(source, /$("#template-category-id").value=categoryId/u);
+  assert.match(source, /$("#catalog-category").value=selectedCatalogCategoryId/u);
 });
