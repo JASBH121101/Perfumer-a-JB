@@ -137,11 +137,11 @@ test("changing perfume classification keeps the selected template ID when rerend
 });
 
 test("admin loads a fresh module URL for the inspiration field rerender fix", () => {
-  assert.match(adminMarkup, /admin-v2\.js\?v=20261115-catalog-pdf-v1/u);
+  assert.match(adminMarkup, /admin-v2\\.js\\?v=20261115-inspiration-collection-pdf-v2/u);
 });
 
 test("admin exposes a PDF export for published products only", () => {
-  assert.match(adminMarkup, /id="export-pdf"[^>]*>Catálogo PDF/u);
+  assert.match(adminMarkup, /id="export-pdf"[^>]*>Exportar PDF/u);
   assert.match(source, /function exportAvailableProductsPDF\(\)/u);
   assert.match(source, /const published=data\.products\.filter\(product=>product\.status==="published"\)/u);
   assert.match(source, /printWindow\.print\(\)/u);
@@ -152,5 +152,5 @@ test("admin exposes a PDF export for published products only", () => {
   assert.match(source, /Notas de salida/u);
   assert.match(source, /Notas de corazón/u);
   assert.match(source, /Notas de fondo/u);
-  assert.match(adminMarkup, /admin-v2\.js\?v=20261115-catalog-pdf-v1/u);
+  assert.match(adminMarkup, /admin-v2\\.js\\?v=20261115-inspiration-collection-pdf-v2/u);
 });
