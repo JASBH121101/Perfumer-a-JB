@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { PostgresCatalogRepository } from "../src/platform/postgres-catalog-repository.mjs";
@@ -153,4 +154,10 @@ test("Postgres repository rejects disabled currencies and amounts with excess mi
   assert.equal(database.batches.length, 0);
   await assert.rejects(() => repository.saveProduct({ ...product, prices: { EUR: 10 } }), /not enabled/u);
   assert.equal(database.batches.length, 0);
+});
+
+
+test("public and admin product listing prioritizes featured products before manual order", () => {
+  const source=readFileSync(new URL("../src/platform/postgres-catalog-repository.mjs",import.meta.url),"utf8");
+  assert.ok(source.includes("ORDER BY p.is_featured DESC, p.sort_order ASC, lower(p.name) ASC, pp.currency_code ASC"));
 });

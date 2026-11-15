@@ -8,7 +8,7 @@ const PRODUCT_SELECT = `
   LEFT JOIN product_prices pp ON pp.product_id = p.id
   LEFT JOIN currencies c ON c.code = pp.currency_code
   WHERE /*FILTER*/
-  ORDER BY p.sort_order ASC, lower(p.name) ASC, pp.currency_code ASC
+  ORDER BY p.is_featured DESC, p.sort_order ASC, lower(p.name) ASC, pp.currency_code ASC
 `;
 
 function parseJson(value, fallback, label) {
