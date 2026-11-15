@@ -172,6 +172,9 @@ function renderAdvisorResult(advice) {
       ? '<img src="' + escapeHtml(image) + '" alt="' + escapeHtml(candidate.name) + '" loading="lazy">'
       : '<div class="advisor-product-placeholder" aria-hidden="true">JB</div>';
     const classification = [candidate.classification, candidate.commercialFamily].filter(Boolean).join(" · ");
+    const inspirationReference = candidate.classification === "Inspiración" && candidate.inspiredBy
+      ? '<p class="advisor-inspiration-reference">Inspirado en ' + escapeHtml(candidate.inspiredBy) +
+        (candidate.inspiredBrand ? ' · ' + escapeHtml(candidate.inspiredBrand) : '') + '</p>' : "";
     const match = candidate.eligibility === "eligible" && Number.isFinite(candidate.score)
       ? '<span class="advisor-match">' + escapeHtml(candidate.score.toFixed(1)) + '% de compatibilidad</span>'
       : '<span class="advisor-format-note">Datos insuficientes para confirmar coincidencia.</span>';
@@ -181,6 +184,7 @@ function renderAdvisorResult(advice) {
       '<p class="advisor-product-meta">' + escapeHtml(candidate.categoryName || "Perfumería JB") + '</p>' +
       '<h3>' + escapeHtml(candidate.name) + '</h3>' +
       (classification ? '<p class="advisor-product-classification">' + escapeHtml(classification) + '</p>' : "") +
+      inspirationReference +
       '<p class="advisor-product-price">' + escapeHtml(priceText(candidate)) + '</p>' + match +
       (reasons ? '<ul class="advisor-reasons">' + reasons + '</ul>' : "") +
       '<button class="text-link" type="button" data-advisor-product="' + escapeHtml(candidate.slug || "") + '">Ver ficha del producto ↗</button>' +
