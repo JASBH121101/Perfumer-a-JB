@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   getConcentrationLabel,
   getInspirationLabel,
+  parseProductTags,
   isInspirationClassification,
   getProductTypeHelp,
   getProductTypeLabel,
@@ -62,4 +63,10 @@ test("public inspiration label is formatted with the reference perfume and origi
     classification: "Original", inspiredBy: "Sauvage", inspiredBrand: "Dior",
   }), "");
   assert.equal(getInspirationLabel({ classification: "Inspiración", inspiredBy: " " }), "");
+});
+
+test("product tags accept one item per line and keep comma-separated legacy input", () => {
+  assert.deepEqual(parseProductTags("nuevo\ndestacado\nregalo"), ["nuevo", "destacado", "regalo"]);
+  assert.deepEqual(parseProductTags("nuevo, destacado, regalo"), ["nuevo", "destacado", "regalo"]);
+  assert.deepEqual(parseProductTags("Nuevo\nnuevo\n  Oferta  \n"), ["Nuevo", "Oferta"]);
 });
