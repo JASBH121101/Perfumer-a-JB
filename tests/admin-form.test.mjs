@@ -66,7 +66,7 @@ test("inspiration reference fields appear conditionally and are required in the 
   assert.match(source, /\["inspiredBrand","Marca original","text"\]/u);
   assert.match(source, /isInspirationClassification\(values\.classification\)/u);
   assert.match(source, /event\.target\.name==="attribute:classification"/u);
-  assert.match(source, /inspiredBy is required/u);
+  assert.match(source, /aria-required="true"/u);
   assert.match(source, /inspiredBrand/u);
 });
 
