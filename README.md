@@ -25,6 +25,10 @@ Neon almacena usuarios, sesiones, productos, precios y configuración. Cloudflar
 
 El acceso de propietario usa usuario `JaredBH` y una contraseña elegida en el primer ingreso. No existe flujo de token de bootstrap ni clave privada de acceso que copiar.
 
+## Entorno protegido de pruebas
+
+El Worker de integración se llama `perfumeria-jb-stage` y usa `https://perfumeria-jb-stage.jaredblancoh19.workers.dev`. Ese hostname está protegido por Cloudflare Access: exige autenticación con Cloudflare, el correo de propietario autorizado y membresía de la cuenta. La sesión de Access dura una hora. Los Version/Preview URLs alternativos permanecen deshabilitados.
+
 ## Transferencia y respaldo
 
 JSON es el respaldo integral versionado y CSV el formato tabular complementario. Ambos conservan precios por moneda, atributos y relaciones.
