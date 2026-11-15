@@ -125,13 +125,32 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
     },
 
     async adviseFragrance(request) {
-      const [products, categories, settings] = await Promise.all([
+      const [products, categories, fieldDefinitions, settings] = await Promise.all([
         repository.listProducts(),
         repository.listCategories(),
+        repository.listFieldDefinitions(),
         repository.getCatalogSettings(),
       ]);
+      const publicProducts = products.flatMap(product => {
+        const slug = typeof product.slug === "string" && product.slug.trim()
+          ? product.slug : String(product.id);
+        const projected = getPublicProductDetail({
+          products: [product],
+          categories,
+          fieldDefinitions,
+          slug,
+          photosEnabled: settings?.photosEnabled !== false,
+          locale: settings?.locale ?? "es",
+        });
+        if (!projected) return [];
+        return [{
+          ...projected,
+          categoryId: product.categoryId,
+          catalogCategoryId: projected.categoryId,
+        }];
+      });
       return buildFragranceAdvice({
-        products,
+        products: publicProducts,
         categories,
         message: request?.message,
         primaryCurrency: settings?.primaryCurrency ?? "USD",
