@@ -136,7 +136,7 @@ export function getNexoraPerfumeryEngineInfo() {
   return Object.freeze({
     engineId: "NEXORA-PERFUMERY-CATALOG",
     engineVersion: "1.0.0-adapted",
-    templateVersion: 5,
+    templateVersion: 6,
     runtime: "Node.js ESM",
     storage: "host-provided; no browser localStorage dependency",
     currencyConversion: false,
