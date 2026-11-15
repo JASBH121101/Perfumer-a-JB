@@ -1,0 +1,172 @@
+import { normalizeFragranceProduct } from "./adapter.mjs";
+import { parseFragranceCustomerMessage } from "./intent.mjs";
+import { matchFragrances } from "./matching.mjs";
+import { buildFragranceCustomerExplanation } from "./customer-explanation.mjs";
+
+const normalizeText = value => String(value ?? "").normalize("NFD")
+  .replace(/[\u0300-\u036f]/gu, "").toLocaleLowerCase("es").trim();
+
+function splitList(value) {
+  if (Array.isArray(value)) return value.map(String).map(item => item.trim()).filter(Boolean);
+  if (typeof value !== "string" || !value.trim()) return [];
+  return value.split(/[,;|\n/]+/u).map(item => item.trim()).filter(Boolean);
+}
+function getRequestedCategory(message) {
+  const text = normalizeText(message);
+  if (/\b(body\s?mist|body\s?spray|bruma corporal)\b/u.test(text)) return "body-mist";
+  if (/\b(decant|decants|muestra fraccionada|muestras fraccionadas)\b/u.test(text)) return "decants";
+  return "perfumes";
+}
+function getCommercialFilters(message) {
+  const text = normalizeText(message);
+  let classification = null;
+  if (/\b(inspiracion|inspirado|inspirada)\b/u.test(text)) classification = "inspiracion";
+  else if (/\b(generico|generica)\b/u.test(text)) classification = "generico";
+  else if (/\b(original|originales)\b/u.test(text)) classification = "original";
+  let commercialFamily = null;
+  if (/\barabe\b/u.test(text)) commercialFamily = "arabe";
+  else if (/\bdisenador\b/u.test(text)) commercialFamily = "disenador";
+  else if (/\bnicho\b/u.test(text)) commercialFamily = "nicho";
+  return { classification, commercialFamily };
+}
+function parseBudget(message, primaryCurrency) {
+  const marker = "(US\\$|C\\$|USD|NIO|\\$)";
+  const number = "(\\d{1,7}(?:[.,]\\d{1,2})?)";
+  const match = message.match(new RegExp(
+    "(?:hasta|maximo|menos de|presupuesto(?: de)?|no mas de)\\s*" + marker + "?\\s*" + number,
+    "iu",
+  )) || message.match(new RegExp(marker + "\\s*" + number, "iu"));
+  if (!match) return null;
+  const currencyToken = (match[1] || "").toUpperCase();
+  const amount = Number(String(match[2] || "").replace(",", "."));
+  if (!Number.isFinite(amount) || amount <= 0) return null;
+  const currency = currencyToken === "C$" || currencyToken === "NIO" ? "NIO"
+    : currencyToken === "US$" || currencyToken === "USD" || currencyToken === "$" ? "USD"
+    : primaryCurrency;
+  return { amount, currency };
+}
+function mapProduct(product) {
+  const source = product.attributes ?? {};
+  const attributes = { ...source };
+  const family = splitList(source.scentFamilies ?? source.olfactoryFamily ?? source.aroma);
+  const top = splitList(source.topNotes);
+  const heart = splitList(source.heartNotes ?? source.middleNotes);
+  const base = splitList(source.baseNotes);
+  if (family.length) attributes.scentFamilies = family;
+  if (top.length) attributes.topNotes = top;
+  if (heart.length) attributes.middleNotes = heart;
+  if (base.length) attributes.baseNotes = base;
+  for (const key of ["characterTraits", "timesOfDay", "occasionTags", "climateTags"]) {
+    const values = splitList(source[key]);
+    if (values.length) attributes[key] = values;
+  }
+  for (const [currency, rawAmount] of Object.entries(product.prices ?? {})) {
+    const amount = Number(rawAmount);
+    if (Number.isFinite(amount) && amount > 0 && currency === "USD") attributes.priceUSD = amount;
+    if (Number.isFinite(amount) && amount > 0 && currency === "NIO") attributes.priceNIO = amount;
+  }
+  return normalizeFragranceProduct({
+    id: String(product.id),
+    name: String(product.name),
+    productType: String(product.productType),
+    brand: typeof source.brand === "string" && source.brand.trim() ? source.brand.trim() : undefined,
+    attributes,
+  });
+}
+function publicCandidate(product, ranking, categories) {
+  const category = categories.find(item => String(item.id) === String(product.catalogCategoryId));
+  const prices = Object.entries(product.prices ?? {})
+    .filter(([currency, amount]) => /^[A-Z]{3}$/u.test(currency) && Number.isFinite(Number(amount)))
+    .map(([currency, amount]) => ({ currency, amount: Number(amount) }));
+  return {
+    id: String(product.id), slug: product.slug, name: product.name,
+    productType: product.productType, categoryName: category?.name ?? "Perfumería JB",
+    classification: product.attributes?.classification ?? null,
+    commercialFamily: product.attributes?.commercialFamily ?? null,
+    prices, images: Array.isArray(product.images) ? product.images : [],
+    score: ranking.score, coverage: ranking.coverage,
+    eligibility: ranking.eligibility, reasons: ranking.reasons ?? [],
+  };
+}
+function result(decision, text, extra = {}) {
+  return {
+    decision,
+    explanation: { decision, text, reasons: [], performance: [],
+      disclaimer: "La recomendación usa los atributos registrados en el catálogo; no certifica calidad ni garantiza el rendimiento." },
+    candidates: [], filters: {}, ...extra,
+  };
+}
+export function buildFragranceAdvice({ products = [], categories = [], message, primaryCurrency = "USD" } = {}) {
+  if (typeof message !== "string" || !message.trim()) throw new TypeError("Escribí qué tipo de fragancia estás buscando.");
+  if (message.length > 2000) throw new TypeError("El mensaje no debe superar los 2,000 caracteres.");
+  const parsed = parseFragranceCustomerMessage(message);
+  if (parsed.needsClarification) {
+    return result("needs_clarification",
+      "Contame un poco más: ¿preferís un aroma fresco, dulce, floral o amaderado? También podés decirme para qué ocasión lo buscás y qué intensidad te gusta.",
+      { signals: parsed.signals });
+  }
+  const categoryId = getRequestedCategory(message);
+  const commercial = getCommercialFilters(message);
+  const budget = parseBudget(message, primaryCurrency);
+  let candidates = products.filter(product =>
+    product.status === "published" && product.categoryId === categoryId &&
+    product.productType !== "perfume_set");
+  if (commercial.classification) {
+    candidates = candidates.filter(product =>
+      normalizeText(product.attributes?.classification) === commercial.classification);
+  }
+  if (commercial.commercialFamily) {
+    candidates = candidates.filter(product =>
+      normalizeText(product.attributes?.commercialFamily) === commercial.commercialFamily);
+  }
+  if (budget) {
+    candidates = candidates.filter(product => {
+      const price = product.prices?.[budget.currency];
+      return price !== undefined && Number.isFinite(Number(price)) && Number(price) <= budget.amount;
+    });
+  }
+  const explicitCurrency = /US\$|C\$|\bUSD\b|\bNIO\b|\$/iu.test(message);
+  const filters = {
+    categoryId, classification: commercial.classification,
+    commercialFamily: commercial.commercialFamily,
+    budget: budget ? { amount: budget.amount, currency: budget.currency } : null,
+    budgetCurrencySource: budget && !explicitCurrency ? "catalog_primary_currency" : null,
+  };
+  if (!candidates.length) {
+    return result("no_catalog_candidates",
+      "No encontré fragancias publicadas que cumplan esos filtros en el catálogo actual. Probá ampliar el presupuesto o quitar una clasificación.",
+      { filters, signals: parsed.signals });
+  }
+  const normalized = [];
+  const byId = new Map();
+  for (const product of candidates.slice(0, 100)) {
+    try {
+      const mapped = mapProduct(product);
+      normalized.push(mapped);
+      byId.set(mapped.id, product);
+    } catch {
+      // Invalid or incomplete records are excluded rather than guessed.
+    }
+  }
+  if (!normalized.length) {
+    return result("no_catalog_candidates",
+      "Los productos encontrados no tienen todavía los datos mínimos de formato que necesita el asesor. Revisá el tipo y la ficha de esos productos en el Admin.",
+      { filters, signals: parsed.signals });
+  }
+  const productTypes = [...new Set(normalized.map(item => item.productType))];
+  if (productTypes.length > 1) {
+    return result("needs_product_type_clarification",
+      "Encontré varios formatos distintos. Para no comparar productos que no son equivalentes, decime si buscás perfume, aceite/attar, body mist o decant.",
+      { filters, availableFormats: productTypes, signals: parsed.signals });
+  }
+  const matched = matchFragrances({ products: normalized, preferences: parsed.preferences, minimumMatchCoverage: 60 });
+  const explanation = buildFragranceCustomerExplanation({ preferenceMatch: matched, performance: [] });
+  return {
+    decision: matched.decision,
+    explanation,
+    candidates: matched.ranking.slice(0, 3).map(item => publicCandidate(byId.get(item.id), item, categories)),
+    filters, signals: parsed.signals,
+    limitations: matched.limitations,
+    candidateLimit: 100,
+  };
+}
