@@ -38,6 +38,11 @@ function getCommercialFilters(message) {
   else if (/\bnicho\b/u.test(text)) commercialFamily = "nicho";
   return { classification, commercialFamily };
 }
+function getInspirationReference(message) {
+  const normalized = normalizeText(message);
+  const match = normalized.match(/\\b(?:inspirad[oa]s? en|inspiracion de|inspiracion del perfume|parecido a|similar a)\\s+([a-z0-9][a-z0-9 .'-]{1,70}?)(?=\\s+(?:por|hasta|con presupuesto|menos de|maximo|de menos de)\\b|$)/u);
+  return match?.[1]?.trim() || null;
+}
 function parseBudget(message, primaryCurrency) {
   const searchable = normalizeText(message);
   const marker = "(us\\$|c\\$|usd|nio|\\$)";
@@ -133,6 +138,8 @@ function publicCandidate(product, ranking, categories) {
     productType: product.productType, categoryName: product.categoryName ?? category?.name ?? "Perfumería JB",
     classification: product.attributes?.classification ?? null,
     commercialFamily: product.attributes?.commercialFamily ?? null,
+    inspiredBy: product.attributes?.inspiredBy ?? null,
+    inspiredBrand: product.attributes?.inspiredBrand ?? null,
     prices, images: Array.isArray(product.images) ? product.images : [],
     score: ranking.score, coverage: ranking.coverage,
     eligibility: ranking.eligibility, reasons: ranking.reasons ?? [],
@@ -150,15 +157,17 @@ export function buildFragranceAdvice({ products = [], categories = [], message, 
   if (typeof message !== "string" || !message.trim()) throw new TypeError("Escribí qué tipo de fragancia estás buscando.");
   if (message.length > 2000) throw new TypeError("El mensaje no debe superar los 2,000 caracteres.");
   const parsed = parseFragranceCustomerMessage(message);
-  if (parsed.needsClarification) {
-    return result("needs_clarification",
-      "Contame un poco más: ¿preferís un aroma fresco, dulce, floral o amaderado? También podés decirme para qué ocasión lo buscás y qué intensidad te gusta.",
-      { signals: parsed.signals });
-  }
   const categoryId = getRequestedCategory(message);
   const requestedProductTypes = getRequestedProductTypes(message);
   const commercial = getCommercialFilters(message);
+  const inspirationReference = commercial.classification === "inspiracion"
+    ? getInspirationReference(message) : null;
   const budget = parseBudget(message, primaryCurrency);
+  if (parsed.needsClarification && !inspirationReference) {
+    return result("needs_clarification",
+      "Contame un poco más: ¿preferís un aroma fresco, dulce, floral o amaderado? También podés decirme para qué ocasión lo buscás y qué intensidad te gusta. Si buscás una Inspiración, también podés decirme el perfume original que tenés como referencia.",
+      { filters: { categoryId, classification: commercial.classification, commercialFamily: commercial.commercialFamily, budget: budget ? { amount: budget.amount, currency: budget.currency } : null }, signals: parsed.signals });
+  }
   if (commercial.classification === "inspiracion" && commercial.commercialFamily) {
     return result("needs_classification_clarification",
       "La familia comercial Árabe, Diseñador o Nicho se registra para perfumes Originales. ¿Buscás un perfume Original de esa familia o una fragancia de Inspiración?",
@@ -176,6 +185,14 @@ export function buildFragranceAdvice({ products = [], categories = [], message, 
     candidates = candidates.filter(product =>
       normalizeText(product.attributes?.commercialFamily) === commercial.commercialFamily);
   }
+  if (inspirationReference) {
+    const reference = normalizeText(inspirationReference);
+    candidates = candidates.filter(product => {
+      const attributes = product.attributes ?? {};
+      return normalizeText(attributes.inspiredBy).includes(reference) ||
+        normalizeText(attributes.inspiredBrand).includes(reference);
+    });
+  }
   if (budget) {
     candidates = candidates.filter(product => {
       const price = getPrice(product, budget.currency);
@@ -187,6 +204,7 @@ export function buildFragranceAdvice({ products = [], categories = [], message, 
     categoryId, productTypes: requestedProductTypes,
     classification: commercial.classification,
     commercialFamily: commercial.commercialFamily,
+    inspirationReference,
     budget: budget ? { amount: budget.amount, currency: budget.currency } : null,
     budgetCurrencySource: budget && !explicitCurrency ? "catalog_primary_currency" : null,
   };
@@ -217,7 +235,17 @@ export function buildFragranceAdvice({ products = [], categories = [], message, 
       "Encontré varios formatos distintos. Para no comparar productos que no son equivalentes, decime si buscás perfume, aceite/attar, body mist o decant.",
       { filters, availableFormats: productTypes, signals: parsed.signals });
   }
-  const matched = matchFragrances({ products: normalized, preferences: parsed.preferences, minimumMatchCoverage: 60 });
+  const matched = inspirationReference && parsed.needsClarification
+    ? {
+      decision: "matched",
+      ranking: normalized.map(item => ({
+        id: item.id, name: item.name, score: 100, coverage: 100, eligibility: "eligible",
+        reasons: ["La ficha registra como referencia " + inspirationReference + "."],
+        explanation: { reasons: ["La ficha registra como referencia " + inspirationReference + "."] },
+      })),
+      limitations: ["La coincidencia se basa en el perfume o marca de referencia registrado; no compara todavía preferencias olfativas adicionales."],
+    }
+    : matchFragrances({ products: normalized, preferences: parsed.preferences, minimumMatchCoverage: 60 });
   const explanation = buildFragranceCustomerExplanation({ preferenceMatch: matched, performance: [] });
   return {
     decision: matched.decision,
