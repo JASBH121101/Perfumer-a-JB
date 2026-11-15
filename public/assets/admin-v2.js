@@ -495,12 +495,15 @@ function collectTemplateAttributeValues(){
   return values;
 }
 let inspirationDraftValues={};
+let commercialFamilyDraftValue="";
 function refreshInspirationFields(){
   const categoryId=$("#template-category").value;
   const selectedProductType=$("#product-type")?.value;
   const values=collectTemplateAttributeValues();
   if(values.inspiredBy!==undefined)inspirationDraftValues.inspiredBy=values.inspiredBy;
   if(values.inspiredBrand!==undefined)inspirationDraftValues.inspiredBrand=values.inspiredBrand;
+  if(values.commercialFamily!==undefined)commercialFamilyDraftValue=values.commercialFamily;
+  if(values.classification==="Original")values.commercialFamily=values.commercialFamily??commercialFamilyDraftValue;
   if(isInspirationClassification(values.classification)){
     values.inspiredBy=values.inspiredBy??inspirationDraftValues.inspiredBy??"";
     values.inspiredBrand=values.inspiredBrand??inspirationDraftValues.inspiredBrand??"";
@@ -539,6 +542,7 @@ function openEditor(product=null) {
   const activeTemplates=getTemplateCategories(data.categories);
   const categoryId=product?.categoryId||activeTemplates[0]?.id||"perfumes";
   inspirationDraftValues={inspiredBy:product?.attributes?.inspiredBy||"",inspiredBrand:product?.attributes?.inspiredBrand||""};
+  commercialFamilyDraftValue=product?.attributes?.commercialFamily||"";
   renderTemplateCategories(product?.categoryId||null);
   renderCategories(product?.catalogCategoryId||null);
   form.elements.name.value=product?.name||"";
