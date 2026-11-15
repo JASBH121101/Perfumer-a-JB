@@ -101,7 +101,7 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
       if (input.id && !existing) throw new TypeError("Business contact not found");
       if (!existing && contacts.length >= 5) throw new TypeError("A maximum of 5 WhatsApp contacts is allowed");
       const label = String(input.label ?? "").trim();
-      const phone = String(input.phone ?? "").replace(/\\D/gu, "");
+      const phone = String(input.phone ?? "").replace(/\D/gu, "");
       if (!label || label.length > 60) throw new TypeError("Contact label must contain 1 to 60 characters");
       if (phone.length < 8 || phone.length > 15) throw new TypeError("WhatsApp phone must contain 8 to 15 digits including country code");
       if (input.isPrimary !== undefined && typeof input.isPrimary !== "boolean") throw new TypeError("isPrimary must be boolean");
