@@ -48,6 +48,18 @@ function createMemoryRepository() {
       state.contacts = state.contacts.filter(item => item.id !== id);
       return state.contacts.length !== previous;
     },
+    async saveBusinessContact(contact) {
+      if (contact.isPrimary) state.contacts = state.contacts.map(item => ({ ...item, isPrimary:false }));
+      const index = state.contacts.findIndex(item => item.id === contact.id);
+      if (index < 0) state.contacts.push(structuredClone(contact));
+      else state.contacts[index] = structuredClone(contact);
+      return structuredClone(contact);
+    },
+    async deleteBusinessContact(id) {
+      const previous = state.contacts.length;
+      state.contacts = state.contacts.filter(item => item.id !== id);
+      return state.contacts.length !== previous;
+    },
   };
 }
 
