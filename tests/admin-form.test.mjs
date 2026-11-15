@@ -129,3 +129,9 @@ test("Tipo is populated from every active catalog category and keeps the templat
   assert.ok(source.includes('$("#template-category-id").value=categoryId;'));
   assert.ok(source.includes('$("#catalog-category").value=selectedCatalogCategoryId;'));
 });
+
+test("changing perfume classification keeps the selected template ID when rerendering inspiration fields", () => {
+  assert.ok(source.includes('const categoryId=$("#template-category-id").value||$("#template-category").selectedOptions[0]?.dataset.templateId||"perfumes";'));
+  assert.ok(source.includes('renderTemplateFields(categoryId,values);'));
+  assert.ok(source.includes('renderProductTypes(categoryId,selectedProductType);'));
+});
