@@ -27,7 +27,7 @@ jobs:
         with:
           node-version: 24
       - name: Install pinned project dependencies
-        run: npm install --no-audit --no-fund
+        run: npm ci --no-audit --no-fund
       - name: Run application tests
         run: npm test
       - name: Bundle Worker without deploying
@@ -36,7 +36,6 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          echo "Wrangler output:"
           find .worker-build -maxdepth 2 -type f -printf '%p (%s bytes)\\n'
           bundle="$(find .worker-build -maxdepth 2 -type f -name '*.js' -print -quit)"
           test -n "$bundle"
@@ -48,3 +47,23 @@ jobs:
           name: perfumeria-jb-worker-bundle
           path: worker-bundle.js
           retention-days: 7
+
+      # A dedicated public distribution branch lets the connected Cloudflare
+      # deployment publish this exact tested bundle without exposing API tokens.
+      - name: Publish bundle to dedicated distribution branch
+        env:
+          SOURCE_SHA: ${{ github.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          cp worker-bundle.js "$RUNNER_TEMP/worker-bundle.js"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch --orphan worker-bundle-dist
+          git rm -rf . || true
+          git clean -fdx
+          cp "$RUNNER_TEMP/worker-bundle.js" worker-bundle.js
+          printf '{"source_commit":"%s"}\\n' "$SOURCE_SHA" > build-info.json
+          git add worker-bundle.js build-info.json
+          git commit -m "Publish tested Worker bundle ${SOURCE_SHA}"
+          git push --force origin HEAD:worker-bundle-dist
