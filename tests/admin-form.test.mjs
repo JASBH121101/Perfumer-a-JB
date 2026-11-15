@@ -117,5 +117,5 @@ test("product editor exposes one Tipo selector and keeps catalog category as a h
   assert.match(source, /function syncTemplateCategoryFields\(\)/u);
   assert.match(source, /item=>String\(item\.slug\|\|""\)===categoryId/u);
   assert.ok(source.includes('$("#catalog-category").value=mapped?String(mapped.id):"";'));
-  assert.doesNotMatch(source, /\$("#catalog-category"\)\.innerHTML/u);
+  assert.equal(source.includes('$("#catalog-category").innerHTML'), false);
 });
