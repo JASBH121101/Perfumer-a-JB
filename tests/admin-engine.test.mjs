@@ -14,6 +14,8 @@ import {
 const categories = [
   { id: "cat-perfumes", name: "Perfumes", slug: "perfumes", isActive: true },
   { id: "cat-hidden", name: "Archivados", slug: "archivados", isActive: false },
+  { id: "cat-sets", name: "Sets", slug: "sets", isActive: false },
+  { id: "cat-decants", name: "Decants", slug: "decants", isActive: false },
 ];
 const currencies = [{ code: "USD", enabled: true }, { code: "NIO", enabled: true }, { code: "EUR", enabled: false }];
 const perfume = {
@@ -35,7 +37,14 @@ test("admin form exposes active categories, enabled currencies and photo policy"
     photosEnabled: false,
   });
   assert.deepEqual(form.categories.map(item => item.id), ["cat-perfumes"]);
+  assert.deepEqual(form.templateCategories.map(item => item.id), ["perfumes"]);
   assert.deepEqual(form.currencies, ["USD", "NIO"]);
+  const editForm = getAdminProductFormDefinition({
+    categoryId: "sets", currentCatalogCategoryId: "cat-sets", currentTemplateCategoryId: "sets",
+    catalogCategories: categories, currencies, photosEnabled: false,
+  });
+  assert.deepEqual(editForm.templateCategories.map(item => item.id), ["perfumes", "sets"]);
+  assert.equal(editForm.templateCategories.at(-1).active, false);
   assert.equal(form.photosEnabled, false);
   assert.deepEqual(form.acceptedImageTypes, []);
 });
@@ -77,6 +86,18 @@ test("admin accepts defined custom fields and rejects unknown fields", () => {
   }, { catalogCategories: categories, currencies }), /Unknown product field/u);
 });
 
+test("inactive template categories cannot be used for new products", () => {
+  const set = {
+    id: "set-1", name: "Gift Set", categoryId: "sets", catalogCategoryId: "cat-sets",
+    productType: "perfume_set", status: "draft",
+    attributes: { brand: "Casa Aroma", contents: "Perfume + miniatura", pieceCount: 2, audience: "Unisex" },
+    prices: { USD: 45 },
+  };
+  assert.throws(() => prepareAdminProduct(set, { catalogCategories: categories, currencies }), /Template category is inactive: sets/u);
+  const existing = prepareAdminProduct(set, { catalogCategories: categories, currencies, existingProduct: set });
+  assert.equal(existing.categoryId, "sets");
+});
+
 test("decants require a linked active perfume and positive volume", () => {
   const decant = {
     id: "d-1", name: "Citrus 5 ml", categoryId: "decants", catalogCategoryId: "cat-perfumes",
@@ -84,8 +105,9 @@ test("decants require a linked active perfume and positive volume", () => {
     attributes: { parentFragranceId: "p-1", volumeMl: 5 },
     prices: { USD: 8 },
   };
+  const activeDecantCategories = categories.map(item => item.slug === "decants" ? { ...item, isActive: true } : item);
   assert.equal(prepareAdminProduct(decant, {
-    products: [perfume], catalogCategories: categories, currencies,
+    products: [perfume], catalogCategories: activeDecantCategories, currencies,
   }).attributes.volumeMl, 5);
   assert.throws(() => prepareAdminProduct({ ...decant, attributes: { parentFragranceId: "missing", volumeMl: 5 } }, {
     products: [perfume], catalogCategories: categories, currencies,
