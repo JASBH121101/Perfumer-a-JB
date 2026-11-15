@@ -20,8 +20,8 @@
       <form id="setup-form" class="stack-form">
         <label>Nombre del propietario<input name="displayName" type="text" autocomplete="name" required minlength="2" maxlength="100" placeholder="Tu nombre"></label>
         <label>Nombre de usuario<input name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required minlength="3" maxlength="32" pattern="[A-Za-z0-9._-]{3,32}" value="JaredBH"></label>
-        <label>Crear contraseña<input name="password" type="password" autocomplete="new-password" required minlength="12" maxlength="128"></label>
-        <label>Confirmar contraseña<input name="passwordConfirmation" type="password" autocomplete="new-password" required minlength="12" maxlength="128"></label>
+        <label>Crear contraseña<span class="password-field"><input id="setup-secret" name="password" type="password" autocomplete="new-password" required minlength="8" maxlength="128"><button class="password-toggle" type="button" data-visibility-target="setup-secret" aria-controls="setup-secret" aria-pressed="false">Mostrar</button></span></label>
+        <label>Confirmar contraseña<span class="password-field"><input id="setup-secret-confirmation" name="passwordConfirmation" type="password" autocomplete="new-password" required minlength="8" maxlength="128"><button class="password-toggle" type="button" data-visibility-target="setup-secret-confirmation" aria-controls="setup-secret-confirmation" aria-pressed="false">Mostrar</button></span></label>
         <button class="button button-dark" type="submit">Crear mi acceso</button><p id="setup-message" class="form-message" role="status"></p>
       </form>
     </section>
@@ -29,7 +29,7 @@
       <p class="eyebrow">ACCESO PRIVADO</p><h1>Panel de administración</h1><p class="muted">Acceso exclusivo del propietario de Perfumería JB.</p>
       <form id="login-form" class="stack-form">
         <label>Nombre de usuario<input name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" inputmode="text" required minlength="3" maxlength="32" pattern="[A-Za-z0-9._-]{3,32}" placeholder="JaredBH"></label>
-        <label>Contraseña<input name="password" type="password" autocomplete="current-password" required minlength="12" maxlength="128"></label>
+        <label>Contraseña<span class="password-field"><input id="login-secret" name="password" type="password" autocomplete="current-password" required minlength="8" maxlength="128"><button class="password-toggle" type="button" data-visibility-target="login-secret" aria-controls="login-secret" aria-pressed="false">Mostrar</button></span></label>
         <button class="button button-dark" type="submit">Iniciar sesión</button><p id="login-message" class="form-message" role="status"></p>
       </form>
     </section>

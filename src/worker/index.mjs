@@ -119,7 +119,7 @@ async function setupOwner(request, database, now, env = {}) {
   const password = body.password;
   if (displayName.length < 2 || displayName.length > 100) throw new HttpError(400, "invalid_display_name", "El nombre debe tener entre 2 y 100 caracteres.");
   if (!USERNAME_PATTERN.test(username)) throw new HttpError(400, "invalid_username", "El usuario debe tener entre 3 y 32 caracteres válidos.");
-  if (typeof password !== "string" || password.length < 12 || password.length > 128) throw new HttpError(400, "weak_password", "La contraseña debe tener entre 12 y 128 caracteres.");
+  if (typeof password !== "string" || password.length < 8 || password.length > 128) throw new HttpError(400, "weak_password", "La contraseña debe tener entre 8 y 128 caracteres.");
   if (password !== body.passwordConfirmation) throw new HttpError(400, "password_mismatch", "Las contraseñas no coinciden.");
   const passwordHash = await hashPassword(password);
   const id = crypto.randomUUID();

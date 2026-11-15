@@ -15,7 +15,11 @@ test("passwords use an individual salt and can be verified", async () => {
   assert.equal(await verifyPassword(["Wrong","passphrase","2026!"].join("-"),first),false);
   assert.equal(await verifyPassword("x".repeat(129),first),false);
   assert.equal(first.includes(fixturePassphrase),false);
-  await assert.rejects(()=>hashPassword("short"),/12 to 128/u);
+  const eightCharacterPassword="Abcdefg8";
+  const eightCharacterHash=await hashPassword(eightCharacterPassword);
+  assert.equal(await verifyPassword(eightCharacterPassword,eightCharacterHash),true);
+  assert.equal(await verifyPassword("Abcdefg",eightCharacterHash),false);
+  await assert.rejects(()=>hashPassword("Abcdefg"),/8 to 128/u);
 });
 
 test("secure cookie helper and constant-time string comparison preserve expected attributes", () => {

@@ -181,6 +181,16 @@ async function toggleCategory(id,isActive) {
   try { await api("/api/admin/categories/"+encodeURIComponent(id)+"/status",{method:"PATCH",body:JSON.stringify({isActive})}); await refresh(); }
   catch(error){message("#admin-message",error.message,true);}
 }
+document.querySelectorAll("[data-visibility-target]").forEach(button=>{
+  button.addEventListener("click",()=>{
+    const input=document.getElementById(button.dataset.visibilityTarget);
+    if(!input)return;
+    const show=input.type==="password";
+    input.type=show?"text":"password";
+    button.textContent=show?"Ocultar":"Mostrar";
+    button.setAttribute("aria-pressed",String(show));
+  });
+});
 $("#setup-form").addEventListener("submit",async event=>{
   event.preventDefault();
   const form=new FormData(event.currentTarget);

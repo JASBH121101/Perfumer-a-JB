@@ -85,6 +85,22 @@ test("first-run owner registration enforces same-origin and creates a session",a
   assert.match(payload.sessionToken,/^[A-Za-z0-9_-]{43}$/u);
 });
 
+test("first-run owner registration accepts eight characters and rejects seven",async()=>{
+  const acceptedPassword="Abcdefg8";
+  const acceptedDatabase=new FakeDatabase();
+  const accepted=await worker.fetch(post("/api/auth/setup",{
+    displayName:"Jared",username:"JaredBH",password:acceptedPassword,passwordConfirmation:acceptedPassword
+  }),{DB:acceptedDatabase});
+  assert.equal(accepted.status,201);
+
+  const rejectedPassword="Abcdefg";
+  const rejected=await worker.fetch(post("/api/auth/setup",{
+    displayName:"Jared",username:"JaredBH",password:rejectedPassword,passwordConfirmation:rejectedPassword
+  }),{DB:new FakeDatabase()});
+  assert.equal(rejected.status,400);
+  assert.equal((await rejected.json()).error,"weak_password");
+});
+
 test("first-run registration rejects foreign origin and refuses a second owner",async()=>{
   const fixturePassphrase=["Perfumeria","JB","Strong","2026!"].join("-");
   const empty=new FakeDatabase();
