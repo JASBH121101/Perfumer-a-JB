@@ -118,7 +118,7 @@ async function uploadPhoto(file,index,total,{onProgress,onStage,item}={}) {
 }
 function imageItemSource(item){
   if(item.kind==="new")return item.previewUrl||"";
-  const path=String(item.image?.path||"");
+  const path=String(typeof item==="string"?item:(item.image?.path||item.path)||"");
   if(!path)return "";
   try{return new URL(path,API_ROOT.origin).href;}catch{return "";}
 }
@@ -357,7 +357,7 @@ function formatPrices(product) {
 function renderProducts() {
   $("#products-table").innerHTML=data.products.map(product=>`<tr>
     <td><strong>${escapeHtml(product.name)}</strong>${product.isFeatured?'<br><span class="pill-status published">Destacado</span>':""}<br><span class="muted">${escapeHtml(product.sku||product.slug||"")}</span></td>
-    <td>${escapeHtml(product.productType)}</td><td>${escapeHtml(formatPrices(product))}</td>
+    <td>${escapeHtml(getProductTypeLabel(product.productType))}</td><td>${escapeHtml(formatPrices(product))}</td>
     <td><span class="pill-status ${product.status==="published"?"published":""}">${product.status==="published"?"Publicado":"Borrador"}</span></td>
     <td><div class="table-actions"><button data-edit="${escapeHtml(product.id)}">Editar</button><button data-delete="${escapeHtml(product.id)}">Eliminar</button></div></td>
   </tr>`).join("") || '<tr><td colspan="5" class="muted">Todavía no hay productos registrados.</td></tr>';
@@ -474,7 +474,10 @@ function openEditor(product=null) {
   editingId=product?.id??null;
   const form=$("#product-form");
   form.reset();
-  editingImages = Array.isArray(product?.images) ? [...product.images] : [];
+  editingImages = Array.isArray(product?.images) ? product.images.map(image=>{
+    const normalized=typeof image==="string"?{path:image,alt:"Fotografía guardada"}:{...image};
+    return {id:crypto.randomUUID(),kind:"existing",image:normalized,name:normalized.alt||normalized.path||"Imagen guardada"};
+  }) : [];
   renderImagePreview();
   $("#editor-title").textContent=product?"Editar producto":"Nuevo producto";
   const activeTemplates=getTemplateCategories(data.categories);
