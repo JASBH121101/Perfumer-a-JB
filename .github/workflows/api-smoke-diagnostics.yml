@@ -69,6 +69,29 @@ jobs:
             if (typeof setup.json?.setupRequired !== "boolean") fail("setup-status did not return a boolean setupRequired field");
             if (setup.response.headers.get("access-control-allow-origin") !== origin) fail("setup-status response is missing CORS allow-origin");
 
+            // Deliberately invalid displayName: verifies that POST /auth/setup reaches
+            // the Worker and returns JSON 400 before password hashing or any DB write.
+            const registrationProbe = await request("/auth/setup", {
+              method: "POST",
+              headers: {
+                Origin: origin,
+                Accept: "application/json",
+                "Content-Type": "application/json",
+              },
+              body: JSON.stringify({
+                displayName: "",
+                username: "diagnostic-probe",
+                password: "invalid",
+                passwordConfirmation: "invalid",
+              }),
+            });
+            if (registrationProbe.response.status !== 400 || registrationProbe.json?.error !== "invalid_display_name") {
+              fail("Public registration POST did not reach the Worker validation layer");
+            }
+            if (registrationProbe.response.headers.get("access-control-allow-origin") !== origin) {
+              fail("Registration POST is missing CORS allow-origin");
+            }
+
             const catalog = await request("/catalog", { headers: { Origin: origin, Accept: "application/json" } });
             if (catalog.response.status !== 200 || catalog.json?.success !== true) fail("Public catalog route failed");
 
