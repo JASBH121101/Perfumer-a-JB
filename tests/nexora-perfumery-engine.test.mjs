@@ -103,10 +103,10 @@ test("inspiration products require both the reference perfume and its original b
   assert.equal(result.attributes.inspiredBrand, "Dior");
   assert.throws(() => validateNexoraPerfumeryProduct({
     ...inspired, attributes: { ...inspired.attributes, inspiredBy: "" },
-  }), /inspiredBy is required/u);
+  }), /inspiredBy must be a non-empty string/u);
   assert.throws(() => validateNexoraPerfumeryProduct({
     ...inspired, attributes: { ...inspired.attributes, inspiredBrand: "" },
-  }), /inspiredBrand is required/u);
+  }), /inspiredBrand must be a non-empty string/u);
 });
 
 test("public projection hides stale inspiration details for original and generic products", () => {
