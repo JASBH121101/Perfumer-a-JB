@@ -635,6 +635,83 @@ function downloadCatalogFile(filename, content, type) {
   link.remove();
   URL.revokeObjectURL(url);
 }
+function exportAvailableProductsPDF() {
+  const products=data.products
+    .filter(product=>product.status==="published")
+    .slice()
+    .sort((a,b)=>Number(Boolean(b.isFeatured))-Number(Boolean(a.isFeatured))
+      ||Number(a.sortOrder??0)-Number(b.sortOrder??0)
+      ||String(a.name||"").localeCompare(String(b.name||""),"es"));
+  if(!products.length){
+    message("#admin-message","No hay productos publicados para exportar.",true);
+    return;
+  }
+  const printWindow=window.open("","_blank");
+  if(!printWindow){
+    message("#admin-message","El navegador bloqueó la ventana del PDF. Permití las ventanas emergentes para este sitio e intentá de nuevo.",true);
+    return;
+  }
+  const date=new Date().toLocaleDateString("es-NI",{year:"numeric",month:"long",day:"numeric"});
+  const logoUrl=new URL("../assets/logo-perfumeria-jb.svg",location.href).href;
+  const money=product=>{
+    const prices=product.prices||{};
+    const entries=Array.isArray(prices)
+      ?prices.filter(item=>item&&item.currency&&Number.isFinite(Number(item.amount))).map(item=>[item.currency,Number(item.amount)])
+      :Object.entries(prices).filter(([currency,amount])=>/^[A-Z]{3}$/u.test(currency)&&Number.isFinite(Number(amount)));
+    if(!entries.length&&product.price?.currency&&Number.isFinite(Number(product.price.amount)))entries.push([product.price.currency,Number(product.price.amount)]);
+    return entries.map(([currency,amount])=>new Intl.NumberFormat("es-NI",{style:"currency",currency}).format(Number(amount))).join(" · ")||"Consultar";
+  };
+  const labelMap={brand:"Marca",concentration:"Concentración",contentMl:"Contenido",audience:"Público",olfactoryFamily:"Familia olfativa",olfactoryFamilySpecific:"Familia olfativa",topNotes:"Notas de salida",heartNotes:"Notas de corazón",baseNotes:"Notas de fondo"};
+  const cards=products.map(product=>{
+    const attributes=product.attributes||{};
+    const image=(product.images||[]).map(imageItemSource).find(Boolean);
+    const inspiration=getInspirationLabel(attributes);
+    const details=Object.entries(labelMap)
+      .filter(([key])=>attributes[key]!==null&&attributes[key]!==undefined&&String(attributes[key]).trim()!=="")
+      .map(([key,label])=>"<span><b>"+escapeHtml(label)+":</b> "+escapeHtml(attributes[key])+"</span>")
+      .join("");
+    const imageMarkup=image
+      ?'<img class="product-image" src="'+escapeHtml(image)+'" alt="'+escapeHtml(product.name)+'">'
+      :'<div class="product-image product-placeholder">JB</div>';
+    const category=data.categories.find(item=>String(item.id)===String(product.catalogCategoryId));
+    return '<article class="product-card"><div class="product-visual">'+imageMarkup+'</div><div class="product-copy">'
+      +'<p class="category">'+escapeHtml(category?.name||getProductTypeLabel(product.productType)||"Fragancia")+'</p>'
+      +'<h2>'+escapeHtml(product.name)+'</h2>'
+      +(attributes.brand?'<p class="brand">'+escapeHtml(attributes.brand)+'</p>':"")
+      +(inspiration?'<p class="inspiration">'+escapeHtml(inspiration)+'</p>':"")
+      +(product.description?'<p class="description">'+escapeHtml(product.description)+'</p>':"")
+      +(details?'<div class="details">'+details+'</div>':"")
+      +'<p class="price">'+escapeHtml(money(product))+'</p></div></article>';
+  }).join("");
+  const documentHtml='<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+    +'<title>Catálogo Perfumería JB</title><style>'
+    +'@page{size:A4;margin:14mm}*{box-sizing:border-box}body{margin:0;color:#251e18;background:#fff;font:10pt/1.45 Arial,sans-serif}'
+    +'.header{display:flex;align-items:center;gap:14px;border-bottom:2px solid #b28b56;padding:0 0 12px;margin-bottom:18px}.logo{width:54px;height:54px;object-fit:contain}'
+    +'.header-copy{flex:1}.eyebrow{margin:0 0 4px;color:#9a7747;font-size:8pt;letter-spacing:.2em;font-weight:700}h1{margin:0;font:500 25pt/1.1 Georgia,serif}.date{color:#776d62;font-size:8pt;text-align:right}'
+    +'.intro{margin:0 0 18px;color:#70665c;font-size:9pt}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}'
+    +'.product-card{display:grid;grid-template-columns:34% 1fr;gap:10px;border:1px solid #e8dfd4;padding:9px;break-inside:avoid;page-break-inside:avoid;min-height:150px}'
+    +'.product-visual{min-width:0;min-height:130px;background:#f6f2ec;display:grid;place-items:center}.product-image{display:block;width:100%;height:130px;object-fit:contain}.product-placeholder{font:24pt Georgia,serif;color:#9a7747}'
+    +'.product-copy{min-width:0}.category{margin:0 0 3px;color:#9a7747;font-size:7pt;letter-spacing:.12em;text-transform:uppercase}h2{font:500 14pt/1.15 Georgia,serif;margin:0 0 4px}'
+    +'.brand{font-weight:700;font-size:8pt;margin:0 0 4px}.inspiration{font-size:8pt;color:#80613a;margin:3px 0}.description{font-size:8pt;color:#70665c;margin:5px 0}'
+    +'.details{display:grid;gap:2px;margin-top:6px;font-size:7.2pt;color:#655b51}.price{font-size:12pt;font-weight:700;color:#76552e;margin:8px 0 0}'
+    +'.footer{border-top:1px solid #e8dfd4;margin-top:18px;padding-top:8px;color:#81766b;font-size:7.5pt;display:flex;justify-content:space-between}'
+    +'@media screen{body{max-width:900px;margin:24px auto;padding:20px}}@media print{.product-card{break-inside:avoid}.footer{position:fixed;bottom:0;left:0;right:0;background:#fff}}'
+    +'</style></head><body><header class="header"><img class="logo" src="'+escapeHtml(logoUrl)+'" alt="Perfumería JB">'
+    +'<div class="header-copy"><p class="eyebrow">SELECCIÓN JB</p><h1>Catálogo de fragancias</h1></div>'
+    +'<div class="date">'+escapeHtml(date)+'<br>'+products.length+' productos</div></header>'
+    +'<p class="intro">Productos publicados y disponibles en el catálogo de Perfumería JB.</p><main class="grid">'+cards+'</main>'
+    +'<footer class="footer"><span>Perfumería JB · Esencia que te define</span><span>Catálogo actualizado · '+escapeHtml(date)+'</span></footer></body></html>';
+  printWindow.addEventListener("load",async()=>{
+    const images=[...printWindow.document.images];
+    await Promise.all(images.map(image=>typeof image.decode==="function"?image.decode().catch(()=>null):Promise.resolve()));
+    printWindow.focus();
+    printWindow.print();
+  },{once:true});
+  printWindow.document.open();
+  printWindow.document.write(documentHtml);
+  printWindow.document.close();
+  message("#admin-message",products.length+" productos publicados preparados para exportar a PDF.");
+}
 function exportCatalogJSON() {
   const date=new Date().toISOString();
   const documentData={
@@ -661,6 +738,7 @@ function exportCatalogCSV() {
   downloadCatalogFile("perfumeria-jb-productos-"+new Date().toISOString().slice(0,10)+".csv","\uFEFF"+rows.join("\r\n")+"\r\n","text/csv;charset=utf-8");
   message("#admin-message","Exportación CSV descargada.");
 }
+$("#export-pdf").addEventListener("click",exportAvailableProductsPDF);
 $("#export-json").addEventListener("click",exportCatalogJSON);
 $("#export-csv").addEventListener("click",exportCatalogCSV);
 $("#new-product").addEventListener("click",()=>openEditor());
