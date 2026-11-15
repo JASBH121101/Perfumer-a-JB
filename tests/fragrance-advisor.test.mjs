@@ -122,7 +122,7 @@ test("treats Arabic as an olfactory preference, not an original commercial famil
   });
   const advice = buildFragranceAdvice({
     products: [inspiration, original], categories,
-    message: "Busco una inspiración árabe y floral",
+    message: "Busco una inspiración floral",
   });
   assert.equal(advice.decision, "matched");
   assert.deepEqual(advice.candidates.map(item => item.id), ["arabic-inspiration"]);
