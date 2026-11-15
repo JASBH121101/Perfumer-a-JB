@@ -16,7 +16,7 @@ const perfume = {
 
 test("loads the perfume, body mist, set and decant definitions from NEXORA", () => {
   const result = getNexoraPerfumeryTemplate();
-  assert.equal(result.version, 7);
+  assert.equal(result.version, 8);
   assert.deepEqual(result.categories.map(item => item.id), ["perfumes", "body-mist", "sets", "decants"]);
   assert.ok(result.categories[0].groups[0].fields.some(item => item.key === "olfactoryFamily" && item.type === "text" && item.searchable));
   assert.deepEqual(result.categories[0].groups[0].fields.find(item => item.key === "commercialFamily").options, ["Árabe", "Diseñador", "Nicho"]);
@@ -29,6 +29,11 @@ test("loads the perfume, body mist, set and decant definitions from NEXORA", () 
   assert.deepEqual(result.categories[0].groups[0].fields.find(item => item.key === "concentration").options,
     ["Parfum", "Extrait", "EDP", "EDT", "EDC", "Eau Fraîche", "Aceite perfumado"]);
   assert.ok(result.categories[0].groups[0].fields.some(item => item.key === "inspiredBrand" && item.showPublic && item.searchable));
+  for (const key of ["characterTraits", "intensityLevel", "projectionLevel", "sillageLevel", "timesOfDay", "climateTags"]) {
+    assert.ok(result.categories[0].groups[0].fields.some(item => item.key === key && item.showPublic),
+      "expected advisor profile field " + key);
+  }
+
 });
 
 test("translates labels while keeping stable field keys", () => {
