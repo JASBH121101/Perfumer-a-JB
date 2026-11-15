@@ -193,7 +193,8 @@ document.querySelectorAll("[data-visibility-target]").forEach(button=>{
 });
 $("#setup-form").addEventListener("submit",async event=>{
   event.preventDefault();
-  const form=new FormData(event.currentTarget);
+  const formElement=event.currentTarget;
+  const form=new FormData(formElement);
   message("#setup-message","Creando acceso…");
   try {
     await api("/api/auth/setup",{method:"POST",body:JSON.stringify({
@@ -202,15 +203,17 @@ $("#setup-form").addEventListener("submit",async event=>{
       password:form.get("password"),
       passwordConfirmation:form.get("passwordConfirmation")
     })});
-    event.currentTarget.reset();
+    formElement.reset();
     showDashboard();
     await refresh();
   } catch(error) { message("#setup-message",error.message,true); }
 });
 $("#login-form").addEventListener("submit",async event=>{
-  event.preventDefault(); const form=new FormData(event.currentTarget);
+  event.preventDefault();
+  const formElement=event.currentTarget;
+  const form=new FormData(formElement);
   message("#login-message","Verificando acceso…");
-  try { await api("/api/auth/login",{method:"POST",body:JSON.stringify({username:form.get("username"),password:form.get("password")})}); event.currentTarget.reset(); showDashboard(); await refresh(); }
+  try { await api("/api/auth/login",{method:"POST",body:JSON.stringify({username:form.get("username"),password:form.get("password")})}); formElement.reset(); showDashboard(); await refresh(); }
   catch(error){message("#login-message",error.message,true);}
 });
 $("#logout-button").addEventListener("click",async()=>{
