@@ -245,6 +245,12 @@ export function prepareAdminProduct(input, {
     attributes.inspiredBy = asText(attributes.inspiredBy, "product.attributes.inspiredBy");
     attributes.inspiredBrand = asText(attributes.inspiredBrand, "product.attributes.inspiredBrand");
   }
+  if (categoryId === "perfumes" && attributes.olfactoryNotes) {
+    if (!attributes.topNotes && !attributes.heartNotes && !attributes.baseNotes) {
+      attributes.topNotes = attributes.olfactoryNotes;
+    }
+    delete attributes.olfactoryNotes;
+  }
   const definitions = allDefinitions(categoryId, fieldDefinitions);
   const allowedKeys = new Set(definitions.map(field => field.key));
   for (const key of Object.keys(attributes)) {
