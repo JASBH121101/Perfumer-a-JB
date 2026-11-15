@@ -78,7 +78,7 @@ test("storefront renders the inspiration label in product cards and product deta
   assert.match(storefrontSource, /getInspirationLabel\(product\.attributes\s*\|\|\s*\{\}\)/u);
   assert.match(storefrontSource, /product-inspiration/u);
   assert.match(storefrontSource, /detail-product-inspiration/u);
-  assert.match(storefrontSource, /"classification","inspiredBy","inspiredBrand"/u);
+  assert.match(storefrontSource, /"classification","commercialFamily","inspiredBy","inspiredBrand"/u);
 });
 
 test("admin form separates tags with Enter and explains catalogue sort order", () => {
