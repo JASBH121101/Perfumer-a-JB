@@ -137,7 +137,7 @@ test("wrong password is rejected and counted",async()=>{
     id:"owner-1",username:"jaredbh",display_name:"Jared",
     password_hash:await hashPassword(["Perfumeria","JB","Strong","2026!"].join("-"), TEST_AUTH_PEPPER),is_owner:1,is_active:1,
   }});
-  const response=await worker.fetch(post("/api/auth/login",{username:"jaredbh",password:["Wrong","passphrase","2026!"].join("-")}),{DB:database});
+  const response=await worker.fetch(post("/api/auth/login",{username:"jaredbh",password:["Wrong","passphrase","2026!"].join("-")}),authEnv(database));
   assert.equal(response.status,401);
   assert.equal((await response.json()).error,"invalid_credentials");
   assert.equal(database.sessions.length,0);
