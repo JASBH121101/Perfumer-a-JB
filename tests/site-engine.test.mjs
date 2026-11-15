@@ -109,3 +109,33 @@ test("search length is bounded and page values are normalized", () => {
   const result = buildPublicCatalog({ products, categories, filters: { page: 99 } });
   assert.equal(result.page, 1);
 });
+
+test("public catalog and product detail expose reference data for inspired perfumes only", () => {
+  const inspired = {
+    ...products[0],
+    id: "p-inspired",
+    slug: "sauvage-inspired",
+    name: "Blue Intense",
+    attributes: {
+      classification: "Inspiración",
+      brand: "Perfumería JB",
+      inspiredBy: "Sauvage",
+      inspiredBrand: "Dior",
+      concentration: "EDP",
+    },
+  };
+  const catalog = buildPublicCatalog({ products: [inspired], categories });
+  assert.equal(catalog.products[0].attributes.inspiredBy, "Sauvage");
+  assert.equal(catalog.products[0].attributes.inspiredBrand, "Dior");
+  const detail = getPublicProductDetail({ products: [inspired], categories, slug: "sauvage-inspired" });
+  assert.equal(detail.attributes.inspiredBy, "Sauvage");
+  assert.equal(detail.attributes.inspiredBrand, "Dior");
+
+  const original = {
+    ...inspired,
+    attributes: { ...inspired.attributes, classification: "Original" },
+  };
+  const originalCatalog = buildPublicCatalog({ products: [original], categories });
+  assert.equal(originalCatalog.products[0].attributes.inspiredBy, undefined);
+  assert.equal(originalCatalog.products[0].attributes.inspiredBrand, undefined);
+});
