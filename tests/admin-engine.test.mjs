@@ -258,3 +258,18 @@ test("admin removes commercial family when classification changes away from Orig
   }, { catalogCategories: categories, currencies });
   assert.equal(prepared.attributes.commercialFamily, undefined);
 });
+
+test("admin requires commercial family when an original perfume is saved", () => {
+  const original = {
+    ...perfume,
+    attributes: { ...perfume.attributes, classification: "Original" },
+  };
+  assert.throws(() => prepareAdminProduct(original, {
+    catalogCategories: categories, currencies,
+  }), /commercialFamily is required/u);
+  const valid = prepareAdminProduct({
+    ...original,
+    attributes: { ...original.attributes, commercialFamily: "Nicho" },
+  }, { catalogCategories: categories, currencies });
+  assert.equal(valid.attributes.commercialFamily, "Nicho");
+});
