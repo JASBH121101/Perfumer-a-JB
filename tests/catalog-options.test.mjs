@@ -35,6 +35,8 @@ test("product type options are presented in Spanish with a useful explanation", 
 });
 
 test("concentration options spell out their abbreviations and approximate range", () => {
+  assert.match(getConcentrationLabel("Parfum"), /según fabricante.*Extrait/u);
+  assert.match(getConcentrationLabel("Extrait"), /15–40 %/u);
   assert.match(getConcentrationLabel("EDP"), /Eau de Parfum \(EDP\).*10–20 %/u);
   assert.match(getConcentrationLabel("EDT"), /Eau de Toilette \(EDT\).*5–15 %/u);
   assert.match(getConcentrationLabel("EDC"), /Eau de Cologne \(EDC\).*3–8 %/u);
