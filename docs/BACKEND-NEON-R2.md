@@ -28,7 +28,9 @@ Las contraseñas se procesan con PBKDF2-SHA-256, salt aleatorio individual de 16
 - Proyecto dedicado: `perfumeria-jb`.
 - Base de datos prevista: `perfumeria_jb`.
 - Branch recomendada para validar: `development`.
-- El Worker consume la conexión por la variable interna `DATABASE_URL`.
+- El Worker consume la conexión por el secreto `DATABASE_URL`.
+- El secreto apunta al rol `perfumeria_jb_worker`, creado con acceso `read_write` limitado a la base `perfumeria_jb` y al esquema `public`.
+- El rol fue verificado con una lectura y una transacción DML; no puede crear objetos de base de datos y no pertenece a `neon_superuser`.
 
 La migración es para una base vacía dedicada a este proyecto. Aplicarla una sola vez en el branch de desarrollo mediante Neon SQL Editor o el mecanismo de migraciones elegido. No apuntarla al proyecto `erp-perfume` ni a ninguna otra base existente.
 
@@ -59,7 +61,7 @@ El Worker de integración usa el nombre `perfumeria-jb-stage` y el hostname `per
 - `preview_urls = false` para no dejar Version/Preview URLs alternativos accesibles.
 - No se crearon reglas globales de Access ni se modificó el acceso de otros Workers.
 
-El hostname y la política ya están configurados en Cloudflare. El Worker todavía debe desplegarse en esta rama/entorno para completar la validación HTTP de extremo a extremo.
+El hostname, la política, la aplicación Access y el Worker de staging ya están configurados. El Worker tiene el binding `PHOTOS` y el secreto `DATABASE_URL`. El script inicial es deliberadamente un marcador HTTP 503: falta el primer build del código del repositorio para activar la aplicación. La ruta no está abierta al público sin Access.
 
 ## Desarrollo local
 
@@ -75,9 +77,21 @@ El hostname y la política ya están configurados en Cloudflare. El Worker todav
 
 ## Despliegue
 
-El secreto interno `DATABASE_URL` debe configurarse en el Worker; no se guarda en el repositorio, HTML ni JavaScript del navegador. El binding `PHOTOS` debe apuntar al bucket `perfumeria-jb-assets`.
+El secreto `DATABASE_URL` y el binding `PHOTOS` ya están configurados en el Worker `perfumeria-jb-stage`; el secreto no se guarda en el repositorio, HTML ni JavaScript del navegador. `wrangler.toml` fija `name = perfumeria-jb-stage`, `workers_dev = true` y `preview_urls = false`.
 
-La configuración del Worker está en `wrangler.toml`. Antes de desplegar, completar la conexión del entorno, correr las pruebas, validar registro/login, alta de producto, upload de foto y vista pública. No desplegar a producción como parte de esta modificación.
+### Primer build de Workers Builds
+
+La conexión de repositorio para `JASBH121101/Perfumer-a-JB` ya está registrada. Para activar builds desde Cloudflare Dashboard:
+
+1. Abrir **Workers & Pages → perfumeria-jb-stage → Settings → Builds** y autorizar/instalar la aplicación GitHub de Cloudflare si el panel lo solicita.
+2. Conectar el repositorio `JASBH121101/Perfumer-a-JB` y elegir `integration/perfumeria-jb-qa-engines` como la rama observada del Worker de staging.
+3. Configurar directorio raíz `/`, build command `npm install --no-audit --no-fund` y deploy command `npm run deploy`.
+4. Mantener **Previews desactivados**. Esta rama de integración se despliega al Worker separado `perfumeria-jb-stage`; `main` y el Worker de producción no forman parte de este build.
+5. En **Settings → Builds → API token**, crear o seleccionar el Build token de ese Worker. No compartir su valor por chat.
+
+Workers Builds distingue el API token de usuario que administra configuración (permisos Workers Builds Configuration: Edit y Workers Scripts: Read) del Build token que el sistema usa para desplegar. La documentación de Cloudflare detalla ambos requisitos: https://developers.cloudflare.com/workers/ci-cd/builds/api-reference/.
+
+Hasta que Cloudflare termine ese primer build, el Worker continúa mostrando el marcador 503. Después del build, validar `GET /api/health`, registro del propietario, login, alta de producto, carga/lectura/borrado de fotos y catálogo público. No desplegar a producción como parte de esta modificación.
 
 El workflow de GitHub Pages sigue siendo una vista previa estática. GitHub Pages no ejecuta esta API; el backend requiere el Worker configurado aquí.
 
