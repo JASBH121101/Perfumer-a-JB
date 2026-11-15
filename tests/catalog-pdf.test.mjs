@@ -1,0 +1,159 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  buildCatalogPdfHtml,
+  filterCatalogProductsForPdf,
+} from "../public/assets/catalog-pdf.js";
+
+const categories = [
+  { id: "perfumes", name: "Perfumes", isActive: true, sortOrder: 1 },
+  { id: "body", name: "Body mist", isActive: true, sortOrder: 2 },
+  { id: "old", name: "Antigua", isActive: false, sortOrder: 3 },
+];
+const products = [
+  { id: "p1", name: "Sauvage Inspiración", status: "published", catalogCategoryId: "perfumes", productType: "perfume", sortOrder: 2, attributes: { classification: "Inspiración", availability: "available" } },
+  { id: "p2", name: "Libre Original", status: "published", catalogCategoryId: "perfumes", productType: "perfume", isFeatured: true, sortOrder: 9, attributes: { classification: "Original", commercialFamily: "Diseñador", availability: "on_order" } },
+  { id: "p3", name: "Bruma floral", status: "published", catalogCategoryId: "body", productType: "body_mist", attributes: { aroma: "Rosas", availability: "available" } },
+  { id: "p4", name: "Borrador", status: "draft", catalogCategoryId: "perfumes", productType: "perfume", attributes: {} },
+  { id: "p5", name: "Categoría antigua", status: "published", catalogCategoryId: "old", productType: "perfume", attributes: {} },
+];
+
+test("PDF filter includes only public products and skips products in inactive categories", () => {
+  const result = filterCatalogProductsForPdf(products, categories);
+  assert.deepEqual(result.map(product => product.id), ["p2", "p3", "p1"]);
+});
+
+test("PDF filter applies availability and classification independently", () => {
+  assert.deepEqual(
+    filterCatalogProductsForPdf(products, categories, { availability: "on_order" }).map(item => item.id),
+    ["p2"],
+  );
+  assert.deepEqual(
+    filterCatalogProductsForPdf(products, categories, { classification: "Inspiración" }).map(item => item.id),
+    ["p1"],
+  );
+  assert.deepEqual(
+    filterCatalogProductsForPdf(products, categories, { classification: "Original" }).map(item => item.id),
+    ["p2"],
+  );
+});
+
+test("PDF filter groups all perfume presentations and separates Body mist, Sets and Decants", () => {
+  const mixed = [
+    ...products,
+    { id: "attar", name: "Attar", status: "published", catalogCategoryId: "perfumes", productType: "traditional_attar", attributes: {} },
+    { id: "set", name: "Set", status: "published", catalogCategoryId: "perfumes", productType: "perfume_set", attributes: {} },
+    { id: "decant", name: "Decant", status: "published", catalogCategoryId: "perfumes", productType: "decant", attributes: {} },
+  ];
+  assert.deepEqual(
+    filterCatalogProductsForPdf(mixed, categories, { productType: "perfumes" }).map(item => item.id).sort(),
+    ["attar", "p1", "p2"],
+  );
+  assert.deepEqual(
+    filterCatalogProductsForPdf(mixed, categories, { productType: "body-mist" }).map(item => item.id),
+    ["p3"],
+  );
+  assert.deepEqual(
+    filterCatalogProductsForPdf(mixed, categories, { productType: "sets" }).map(item => item.id),
+    ["set"],
+  );
+  assert.deepEqual(
+    filterCatalogProductsForPdf(mixed, categories, { productType: "decants" }).map(item => item.id),
+    ["decant"],
+  );
+});
+
+test("PDF filter applies category and preserves storefront featured/sort ordering", () => {
+  assert.deepEqual(
+    filterCatalogProductsForPdf(products, categories, { categoryId: "body" }).map(item => item.id),
+    ["p3"],
+  );
+  assert.deepEqual(
+    filterCatalogProductsForPdf(products, categories).map(item => item.id),
+    ["p2", "p3", "p1"],
+  );
+});
+
+test("PDF renders classification, inspiration reference, brand, notes and separate currency values", () => {
+  const html = buildCatalogPdfHtml({
+    products: [{
+      id: "fragrance", name: "JB Blue", status: "published", catalogCategoryId: "perfumes",
+      productType: "perfume", description: "Aroma fresco",
+      attributes: {
+        classification: "Inspiración", inspiredBy: "Sauvage", inspiredBrand: "Dior",
+        brand: "Maison Alhambra", concentration: "EDP", volumeMl: 100, audience: "Hombre",
+        olfactoryFamily: "Amaderada", topNotes: "Bergamota", heartNotes: "Lavanda", baseNotes: "Ambroxan",
+      },
+      prices: { USD: 49.99, NIO: 1830 },
+      images: [{ path: "/media/products/blue.webp" }],
+    }],
+    categories,
+    imageUrl: item => "https://photos.example.test" + item.path,
+    logoUrl: "https://site.example.test/logo.svg",
+    publicUrl: "https://site.example.test/",
+    dateLabel: "15 de noviembre de 2026",
+  });
+  assert.match(html, /Inspirado en Sauvage de Dior/u);
+  assert.match(html, /Inspiración/u);
+  assert.match(html, /Maison Alhambra/u);
+  assert.match(html, /Notas de salida/u);
+  assert.match(html, /Bergamota/u);
+  assert.match(html, /100 ml/u);
+  assert.match(html, /USD/u);
+  assert.match(html, /NIO/u);
+  assert.match(html, /photos\.example\.test\/media\/products\/blue\.webp/u);
+  assert.match(html, /site\.example\.test/u);
+});
+
+test("PDF renders format-specific fields for Body mist and Sets", () => {
+  const html = buildCatalogPdfHtml({
+    products: [
+      { id: "mist", name: "Bruma Rosa", status: "published", productType: "body_mist", attributes: { aroma: "Rosas", volumeMl: 250, olfactoryFamily: "Floral" } },
+      { id: "set", name: "Set regalo", status: "published", productType: "perfume_set", attributes: { contents: "Perfume + crema", pieceCount: 2, audience: "Mujer" } },
+    ],
+  });
+  assert.match(html, /Aroma/u);
+  assert.match(html, /Rosas/u);
+  assert.match(html, /250 ml/u);
+  assert.match(html, /Productos incluidos/u);
+  assert.match(html, /Perfume \+ crema/u);
+  assert.match(html, /2 piezas/u);
+});
+
+test("PDF resolves a decant origin name and never exposes an opaque product identifier", () => {
+  const parent = { id: "parent-1", name: "Libre Eau de Parfum", status: "published", productType: "perfume", attributes: {} };
+  const decant = { id: "decant-1", name: "Libre 5 ml", status: "published", productType: "decant", attributes: { parentFragranceId: "parent-1", volumeMl: 5 } };
+  const html = buildCatalogPdfHtml({ products: [decant], allProducts: [parent, decant] });
+  assert.match(html, /Perfume de origen/u);
+  assert.match(html, /Libre Eau de Parfum/u);
+  assert.doesNotMatch(html, /parent-1/u);
+  const unknown = buildCatalogPdfHtml({
+    products: [{ ...decant, attributes: { parentFragranceId: "e3e70682-c209-4cac-a29f-6fbed82c07cd" } }],
+  });
+  assert.match(unknown, /Consultar en tienda/u);
+  assert.doesNotMatch(unknown, /e3e70682-c209/u);
+});
+
+test("PDF includes public WhatsApp contacts with the primary contact first", () => {
+  const html = buildCatalogPdfHtml({
+    products: [{ id: "p", name: "Perfume", status: "published", productType: "perfume", attributes: {} }],
+    contacts: [
+      { label: "Secundario", phone: "+505 8888 1111", showPublic: true, isPrimary: false },
+      { label: "Principal", phone: "+505 7777 2222", showPublic: true, isPrimary: true },
+      { label: "Privado", phone: "+505 6666 3333", showPublic: false, isPrimary: false },
+    ],
+  });
+  assert.ok(html.indexOf("Principal") < html.indexOf("Secundario"));
+  assert.match(html, /https:\/\/wa\.me\/50577772222/u);
+  assert.doesNotMatch(html, /Privado/u);
+});
+
+test("PDF safely escapes product text and provides a branded image fallback", () => {
+  const html = buildCatalogPdfHtml({
+    products: [{ id: "p", name: "<script>alert(1)</script>", status: "published", productType: "perfume", description: "A & B", attributes: {}, images: [] }],
+  });
+  assert.match(html, /&lt;script&gt;alert\(1\)&lt;\/script&gt;/u);
+  assert.match(html, /A &amp; B/u);
+  assert.match(html, /product-placeholder/u);
+  assert.match(html, /Imprimir \/ Guardar PDF/u);
+});
