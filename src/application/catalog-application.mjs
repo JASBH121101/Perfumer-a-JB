@@ -94,6 +94,35 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
       });
     },
 
+    async saveBusinessContact(input) {
+      if (!input || typeof input !== "object" || Array.isArray(input)) throw new TypeError("Contact input must be an object");
+      const contacts = await repository.listBusinessContacts();
+      const existing = input.id ? contacts.find(item => String(item.id) === String(input.id)) : null;
+      if (input.id && !existing) throw new TypeError("Business contact not found");
+      if (!existing && contacts.length >= 5) throw new TypeError("A maximum of 5 WhatsApp contacts is allowed");
+      const label = String(input.label ?? "").trim();
+      const phone = String(input.phone ?? "").replace(/\\D/gu, "");
+      if (!label || label.length > 60) throw new TypeError("Contact label must contain 1 to 60 characters");
+      if (phone.length < 8 || phone.length > 15) throw new TypeError("WhatsApp phone must contain 8 to 15 digits including country code");
+      if (input.isPrimary !== undefined && typeof input.isPrimary !== "boolean") throw new TypeError("isPrimary must be boolean");
+      if (input.showPublic !== undefined && typeof input.showPublic !== "boolean") throw new TypeError("showPublic must be boolean");
+      const contact = {
+        id: existing?.id ?? String(typeof idFactory === "function" ? idFactory() : globalThis.crypto.randomUUID()),
+        label,
+        phone,
+        isPrimary: input.isPrimary === true,
+        showPublic: input.showPublic !== false,
+        sortOrder: Number.isInteger(input.sortOrder) && input.sortOrder >= 0 ? input.sortOrder : contacts.length,
+      };
+      return repository.saveBusinessContact(contact);
+    },
+
+    async deleteBusinessContact(contactId) {
+      const existing = (await repository.listBusinessContacts()).find(item => String(item.id) === String(contactId));
+      if (!existing) return false;
+      return repository.deleteBusinessContact(contactId);
+    },
+
     async getAdminBootstrapData() {
       const [products, categories, currencies, fieldDefinitions, settings, contacts] = await Promise.all([
         repository.listProducts(),
