@@ -40,9 +40,10 @@ function getCommercialFilters(message) {
 }
 function getInspirationReference(message) {
   const normalized = normalizeText(message);
-  const match = normalized.match(/\\b(?:inspirad[oa]s? en|inspiracion de|inspiracion del perfume|parecido a|similar a)\\s+([a-z0-9][a-z0-9 .'-]{1,70}?)(?=\\s+(?:por|hasta|con presupuesto|menos de|maximo|de menos de)\\b|$)/u);
+  const match = normalized.match(/\b(?:inspirad[oa]s? en|inspiracion de|inspiracion del perfume|parecido a|similar a)\s+([a-z0-9][a-z0-9 .'-]{1,70}?)(?=\s+(?:por|hasta|con presupuesto|menos de|maximo|de menos de)\b|$)/u);
   return match?.[1]?.trim() || null;
 }
+
 function parseBudget(message, primaryCurrency) {
   const searchable = normalizeText(message);
   const marker = "(us\\$|c\\$|usd|nio|\\$)";
