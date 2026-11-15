@@ -555,7 +555,7 @@ function openEditor(product=null) {
   form.elements.categoryId.value=categoryId;
   form.elements.description.value=product?.description||"";
   form.elements.status.value=product?.status||"draft";
-  form.elements.availability.value=product?.attributes?.availability||"available";
+  form.querySelector('[name="attribute:availability"]').value=product?.attributes?.availability||"available";
   form.elements.tags.value=(product?.tags||[]).join("\n");
   form.elements.sortOrder.value=Number.isInteger(product?.sortOrder)?product.sortOrder:data.products.length;
   form.elements.isFeatured.checked=Boolean(product?.isFeatured);
