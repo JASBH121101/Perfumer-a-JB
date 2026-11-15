@@ -16,6 +16,10 @@ La lógica es determinista y local. No se llama a modelos externos ni a servicio
 6. Normaliza los atributos públicos de Perfumería JB al contrato del motor Fragrance y calcula coincidencias.
 7. Devuelve hasta tres alternativas, con razones, compatibilidad y limitaciones.
 
+## Datos que alimentan las recomendaciones
+
+El Admin incluye campos opcionales para completar el perfil olfativo y de uso: carácter del aroma, intensidad, proyección, estela, ocasión/momento y clima recomendado. Para que el asesor pueda evaluar restricciones como “suave” o “no hostigoso”, esos datos deben registrarse en los productos. Los registros existentes siguen siendo válidos; los campos nuevos no son obligatorios y se almacenan dentro de los atributos del producto, sin migraciones.
+
 ## Seguridad y límites
 
 - El endpoint es de solo lectura: no modifica productos, precios, categorías, sesiones ni tablas.
