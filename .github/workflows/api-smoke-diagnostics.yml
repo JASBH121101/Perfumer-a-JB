@@ -7,6 +7,8 @@ on:
     paths:
       - ".github/workflows/api-smoke-diagnostics.yml"
       - "public/assets/admin.js"
+      - "public/assets/admin-v2.js"
+      - "public/admin/index.html"
       - "src/worker/index.mjs"
   workflow_dispatch:
 
@@ -72,12 +74,23 @@ jobs:
             const catalog = await request("/catalog", { headers: { Origin: origin, Accept: "application/json" } });
             if (catalog.response.status !== 200 || catalog.json?.success !== true) fail("Public catalog route failed");
 
-            const protectedRoute = await request("/auth/me", { headers: { Origin: origin, Accept: "application/json" } });
-            if (!(protectedRoute.response.status === 403 || (protectedRoute.response.status === 200 && (protectedRoute.response.headers.get("content-type") || "").includes("text/html")))) {
-              fail("Private /auth/me route is not protected by Cloudflare Access");
+            const sessionRoute = await request("/auth/me", { headers: { Origin: origin, Accept: "application/json" } });
+            if (sessionRoute.response.status !== 401 || sessionRoute.json?.error !== "authentication_required") {
+              fail("Unauthenticated /auth/me must reach application session validation and return JSON 401");
+            }
+            if ((sessionRoute.response.headers.get("content-type") || "").includes("text/html")) {
+              fail("Cloudflare Access intercepted /auth/me instead of allowing application auth");
             }
 
-            if (!process.exitCode) console.log("PASS: public routes, CORS and protected Access boundary all work.");
+            const adminRoute = await request("/admin/bootstrap-data", { headers: { Origin: origin, Accept: "application/json" } });
+            if (adminRoute.response.status !== 401 || adminRoute.json?.error !== "authentication_required") {
+              fail("Unauthenticated admin bootstrap must return application JSON 401");
+            }
+            if ((adminRoute.response.headers.get("content-type") || "").includes("text/html")) {
+              fail("Cloudflare Access intercepted admin bootstrap instead of application auth");
+            }
+
+            if (!process.exitCode) console.log("PASS: public routes, CORS and Neon owner-session authorization all work.");
           } catch (error) {
             fail(error instanceof Error ? error.stack || error.message : String(error));
           }
