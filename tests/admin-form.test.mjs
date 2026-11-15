@@ -135,3 +135,7 @@ test("changing perfume classification keeps the selected template ID when rerend
   assert.ok(source.includes('renderTemplateFields(categoryId,values);'));
   assert.ok(source.includes('renderProductTypes(categoryId,selectedProductType);'));
 });
+
+test("admin loads a fresh module URL for the inspiration field rerender fix", () => {
+  assert.match(adminMarkup, /admin-v2\.js\?v=20261115-inspiration-fields-v2/u);
+});
