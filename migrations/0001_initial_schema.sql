@@ -1,5 +1,5 @@
 -- Perfumería JB — Neon PostgreSQL initial schema
--- Apply only to the dedicated Perfumería JB development database.
+-- Applied once to the primary Perfumería JB Neon database (branch main). Do not re-run on initialized data.
 
 CREATE TABLE IF NOT EXISTS admin_users (
   id TEXT PRIMARY KEY,
