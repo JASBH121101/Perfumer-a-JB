@@ -121,3 +121,33 @@ test("asks for clarification when commercial family and Inspiration conflict", (
   });
   assert.equal(advice.decision, "needs_classification_clarification");
 });
+
+
+test("honors explicit Body Mist and Body Spray format requests", () => {
+  const bodyMist = product("mist", "Bruma floral", { olfactoryFamily: "Floral" }, {
+    categoryId: "body-mist", productType: "body_mist",
+  });
+  const bodySpray = product("spray", "Spray floral", { olfactoryFamily: "Floral" }, {
+    categoryId: "body-mist", productType: "body_spray",
+  });
+  const advice = buildFragranceAdvice({
+    products: [bodyMist, bodySpray], categories,
+    message: "Busco un body mist floral",
+  });
+  assert.equal(advice.decision, "matched");
+  assert.deepEqual(advice.filters.productTypes, ["body_mist"]);
+  assert.deepEqual(advice.candidates.map(item => item.id), ["mist"]);
+});
+
+test("honors explicit Travel Spray format without comparing it to full perfume bottles", () => {
+  const travel = product("travel", "Cítrico de viaje", { olfactoryFamily: "Cítrica" }, {
+    productType: "travel_spray",
+  });
+  const fullBottle = product("full", "Cítrico 100 ml", { olfactoryFamily: "Cítrica" });
+  const advice = buildFragranceAdvice({
+    products: [travel, fullBottle], categories,
+    message: "Busco un travel spray cítrico",
+  });
+  assert.equal(advice.decision, "matched");
+  assert.deepEqual(advice.candidates.map(item => item.id), ["travel"]);
+});
