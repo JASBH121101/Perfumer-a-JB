@@ -7,7 +7,7 @@ import {
   getTemplateCategories,
   parseProductTags,
   isCategoryActive,
-} from "./catalog-options.js?v=20261115-olfactory-profile-v1";
+} from "./catalog-options.js?v=20261115-custom-categories-v1";
 const $ = selector => document.querySelector(selector);
 const apiBaseUrl = String(globalThis.PERFUMERIA_CONFIG?.apiBaseUrl ?? "").trim();
 const API_ROOT = apiBaseUrl
