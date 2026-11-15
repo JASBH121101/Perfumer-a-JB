@@ -71,7 +71,7 @@ function getPrice(product, currency) {
 function canonicalLevel(value, aliases) {
   if (typeof value !== "string" || !value.trim()) return value;
   const key = normalizeText(value).replace(/[_-]+/gu, " ");
-  return aliases[key] ?? key.replace(/\\s+/gu, "_");
+  return aliases[key] ?? key.replace(/\s+/gu, "_");
 }
 const INTENSITY_LEVELS = Object.freeze({
   suave: "soft", moderada: "moderate", intensa: "strong", "muy intensa": "very_strong",
