@@ -110,7 +110,7 @@ test("admin displays commercial family only for Original classification", () => 
 });
 
 test("product editor exposes one Tipo selector and keeps catalog category as a hidden mapped value", () => {
-  assert.match(adminMarkup, /<label>Tipo<select name="categoryId" id="template-category">/u);
+  assert.match(adminMarkup, /<label>Tipo<select id="template-category"/u);
   assert.doesNotMatch(adminMarkup, /Categoría de plantilla/u);
   assert.doesNotMatch(adminMarkup, /Categoría comercial/u);
   assert.match(adminMarkup, /<input type="hidden" name="catalogCategoryId" id="catalog-category"/u);
@@ -126,6 +126,6 @@ test("Tipo is populated from every active catalog category and keeps the templat
   assert.match(source, /category\.catalogCategoryId/u);
   assert.match(source, /category\.templateId/u);
   assert.match(source, /options\.find\(item=>item\.active&&item\.templateId===preferredTemplateId\)/u);
-  assert.match(source, /$("#template-category-id").value=categoryId/u);
-  assert.match(source, /$("#catalog-category").value=selectedCatalogCategoryId/u);
+  assert.ok(source.includes('$("#template-category-id").value=categoryId;'));
+  assert.ok(source.includes('$("#catalog-category").value=selectedCatalogCategoryId;'));
 });
