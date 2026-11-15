@@ -503,7 +503,7 @@ function collectTemplateAttributeValues(){
 let inspirationDraftValues={};
 let commercialFamilyDraftValue="";
 function refreshInspirationFields(){
-  const categoryId=$("#template-category").value;
+  const categoryId=$("#template-category-id").value||$("#template-category").selectedOptions[0]?.dataset.templateId||"perfumes";
   const selectedProductType=$("#product-type")?.value;
   const values=collectTemplateAttributeValues();
   if(values.inspiredBy!==undefined)inspirationDraftValues.inspiredBy=values.inspiredBy;
