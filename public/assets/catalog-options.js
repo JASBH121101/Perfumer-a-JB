@@ -50,10 +50,10 @@ export function isCategoryActive(category) {
 export function getTemplateIdForCatalogCategory(category) {
   const slug = String(category?.slug || "").toLocaleLowerCase("es");
   const name = String(category?.name || "").toLocaleLowerCase("es");
-  const value = (slug + " " + name).normalize("NFD").replace(/[\\u0300-\\u036f]/gu, "");
+  const value = (slug + " " + name).normalize("NFD").replace(/[\u0300-\u036f]/gu, "");
   if (TEMPLATE_CATEGORY_META.some(template => template.id === slug)) return slug;
-  if (/body[\\s-]?mist|bruma corporal|body[\\s-]?spray/u.test(value)) return "body-mist";
-  if (/\\bsets?\\b|estuches?/u.test(value)) return "sets";
+  if (/body[\s-]?mist|bruma corporal|body[\s-]?spray/u.test(value)) return "body-mist";
+  if (/\bsets?\b|estuches?/u.test(value)) return "sets";
   if (/decants?|muestras? fraccionadas?/u.test(value)) return "decants";
   return "perfumes";
 }
