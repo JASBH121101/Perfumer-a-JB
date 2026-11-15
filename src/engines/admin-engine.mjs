@@ -238,6 +238,10 @@ export function prepareAdminProduct(input, {
 
   const attributes = isObject(input.attributes) ? { ...input.attributes } :
     isObject(input.fields) ? { ...input.fields } : {};
+  if (categoryId === "perfumes" && attributes.classification !== "Inspiración") {
+    delete attributes.inspiredBy;
+    delete attributes.inspiredBrand;
+  }
   const definitions = allDefinitions(categoryId, fieldDefinitions);
   const allowedKeys = new Set(definitions.map(field => field.key));
   for (const key of Object.keys(attributes)) {
