@@ -102,7 +102,7 @@ async function verifySession() {
 async function refresh() {
   const result=await api("/api/admin/bootstrap-data");
   data=result;
-  renderProducts(); renderCategories(); renderStats();
+  renderProducts(); renderCategories(); renderContactsAdmin(); renderStats();
 }
 function renderStats() {
   $("#stat-products").textContent=data.products.length;
@@ -127,6 +127,49 @@ function renderCategories() {
   $("#catalog-category").innerHTML='<option value="">Sin categoría comercial</option>'+data.categories.map(category=>`<option value="${escapeHtml(category.id)}">${escapeHtml(category.name)}</option>`).join("");
   $("#category-list").innerHTML=data.categories.map(category=>`<li><span>${escapeHtml(category.name)}</span><span>${category.isActive?"Activa":"Inactiva"} <button data-toggle-category="${escapeHtml(category.id)}" data-active="${category.isActive?"false":"true"}">${category.isActive?"Desactivar":"Activar"}</button></span></li>`).join("");
   $("#category-list").querySelectorAll("[data-toggle-category]").forEach(button=>button.addEventListener("click",()=>toggleCategory(button.dataset.toggleCategory,button.dataset.active==="true")));
+}
+function resetContactForm() {
+  const form=$("#contact-form");
+  form.reset();
+  $("#contact-id").value="";
+  $("#contact-public").checked=true;
+  $("#save-contact").textContent="Agregar contacto";
+  $("#cancel-contact-edit").hidden=true;
+}
+function editBusinessContact(contact) {
+  const form=$("#contact-form");
+  form.elements.id.value=contact.id;
+  form.elements.label.value=contact.label||"";
+  form.elements.phone.value=contact.phone||"";
+  form.elements.isPrimary.checked=Boolean(contact.isPrimary);
+  form.elements.showPublic.checked=contact.showPublic!==false;
+  $("#save-contact").textContent="Guardar cambios";
+  $("#cancel-contact-edit").hidden=false;
+  form.scrollIntoView({behavior:"smooth",block:"center"});
+}
+function renderContactsAdmin() {
+  const list=$("#contact-list");
+  if(!list)return;
+  const contacts=Array.isArray(data.contacts)?data.contacts:[];
+  list.innerHTML=contacts.map(contact=>`<li>
+    <span><strong>${escapeHtml(contact.label)}</strong><br><span class="muted">+${escapeHtml(contact.phone)} · ${contact.showPublic?"Visible":"Oculto"}${contact.isPrimary?" · Principal":""}</span></span>
+    <span class="contact-actions"><button type="button" data-edit-contact="${escapeHtml(contact.id)}">Editar</button><button type="button" data-delete-contact="${escapeHtml(contact.id)}">Eliminar</button></span>
+  </li>`).join("")||'<li class="muted">Todavía no hay números configurados. Agregá tu WhatsApp para que los clientes puedan consultarte.</li>';
+  list.querySelectorAll("[data-edit-contact]").forEach(button=>{
+    button.addEventListener("click",()=>editBusinessContact(contacts.find(item=>String(item.id)===button.dataset.editContact)));
+  });
+  list.querySelectorAll("[data-delete-contact]").forEach(button=>{
+    button.addEventListener("click",()=>deleteBusinessContact(button.dataset.deleteContact));
+  });
+}
+async function deleteBusinessContact(id) {
+  if(!confirm("¿Eliminar este contacto de WhatsApp?"))return;
+  try{
+    await api("/api/admin/contacts/"+encodeURIComponent(id),{method:"DELETE"});
+    await refresh();
+    if($("#contact-id").value===id)resetContactForm();
+    message("#contact-message","Contacto eliminado.");
+  }catch(error){message("#contact-message",error.message,true);}
 }
 function renderTemplateFields(categoryId, values={}) {
   const fields=templateFields[categoryId]||[];
@@ -304,6 +347,28 @@ $("#product-form").addEventListener("submit",async event=>{
   }
   finally{busy=false;}
 });
+$("#contact-form").addEventListener("submit",async event=>{
+  event.preventDefault();
+  const formElement=event.currentTarget;
+  const form=new FormData(formElement);
+  const id=String(form.get("id")||"");
+  const payload={
+    label:form.get("label"),
+    phone:form.get("phone"),
+    isPrimary:form.get("isPrimary")==="on",
+    showPublic:form.get("showPublic")==="on"
+  };
+  message("#contact-message","Guardando contacto…");
+  try{
+    await api(id?"/api/admin/contacts/"+encodeURIComponent(id):"/api/admin/contacts",{
+      method:id?"PUT":"POST",body:JSON.stringify(payload)
+    });
+    resetContactForm();
+    await refresh();
+    message("#contact-message","Contacto guardado. La tienda mostrará los contactos habilitados.");
+  }catch(error){message("#contact-message",error.message,true);}
+});
+$("#cancel-contact-edit").addEventListener("click",resetContactForm);
 $("#category-form").addEventListener("submit",async event=>{
   event.preventDefault();const input=$("#category-name");const name=input.value.trim();if(!name)return;
   try{await api("/api/admin/categories",{method:"POST",body:JSON.stringify({name})});input.value="";await refresh();message("#admin-message","Categoría creada.");}
