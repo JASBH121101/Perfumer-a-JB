@@ -44,7 +44,7 @@ test("admin form exposes active categories, enabled currencies and photo policy"
     categoryId: "sets", currentCatalogCategoryId: "cat-sets", currentTemplateCategoryId: "sets",
     catalogCategories: categories, currencies, photosEnabled: false,
   });
-  assert.deepEqual(editForm.templateCategories.map(item => item.catalogCategoryId), ["cat-perfumes", "cat-perfume-fragancia", "cat-sets"]);
+  assert.deepEqual(editForm.templateCategories.map(item => item.catalogCategoryId), ["cat-perfumes", "cat-sets", "cat-perfume-fragancia"]);
   assert.equal(editForm.templateCategories.at(-1).active, false);
   assert.equal(editForm.templateCategories.at(-1).templateId, "sets");
   assert.equal(form.photosEnabled, false);
@@ -91,14 +91,14 @@ test("admin accepts defined custom fields and rejects unknown fields", () => {
   }, { catalogCategories: categories, currencies }), /Unknown product field/u);
 });
 
-test("inactive template categories cannot be used for new products", () => {
+test("inactive catalog categories cannot be used for new products", () => {
   const set = {
     id: "set-1", name: "Gift Set", categoryId: "sets", catalogCategoryId: "cat-sets",
     productType: "perfume_set", status: "draft",
     attributes: { brand: "Casa Aroma", contents: "Perfume + miniatura", pieceCount: 2, audience: "Unisex" },
     prices: { USD: 45 },
   };
-  assert.throws(() => prepareAdminProduct(set, { catalogCategories: categories, currencies }), /Template category is inactive: sets/u);
+  assert.throws(() => prepareAdminProduct(set, { catalogCategories: categories, currencies }), /active catalog category/u);
   const existing = prepareAdminProduct(set, { catalogCategories: categories, currencies, existingProduct: set });
   assert.equal(existing.categoryId, "sets");
 });
