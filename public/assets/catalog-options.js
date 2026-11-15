@@ -34,7 +34,7 @@ export const PRODUCT_TYPE_HELP = Object.freeze({
 });
 
 export const CONCENTRATION_LABELS = Object.freeze({
-  Parfum: "Parfum · perfume concentrado (aprox. 15–40 %)",
+  Parfum: "Parfum · etiqueta comercial; concentración según fabricante (puede solaparse con Extrait)",
   Extrait: "Extrait de Parfum · extracto (aprox. 15–40 %)",
   EDP: "Eau de Parfum (EDP) · agua de perfume (aprox. 10–20 %)",
   EDT: "Eau de Toilette (EDT) · agua de tocador (aprox. 5–15 %)",
