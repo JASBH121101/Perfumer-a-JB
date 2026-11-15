@@ -215,6 +215,25 @@ async function handleAdmin(request, url, application, database, now, env) {
   const productMatch = pathname.match(/^\/api\/admin\/products\/([^/]+)$/u);
   const categoryStatusMatch = pathname.match(/^\/api\/admin\/categories\/([^/]+)\/status$/u);
 
+  const contactMatch = pathname.match(/^\\/api\\/admin\\/contacts\\/([^/]+)$/u);
+
+  if (pathname === "/api/admin/contacts" && request.method === "POST") {
+    assertSameOrigin(request, url, env);
+    const contact = await application.saveBusinessContact(await readJson(request));
+    return json({ success: true, contact }, 201);
+  }
+  if (contactMatch && request.method === "PUT") {
+    assertSameOrigin(request, url, env);
+    const contact = await application.saveBusinessContact({ ...await readJson(request), id: decodeURIComponent(contactMatch[1]) });
+    return json({ success: true, contact });
+  }
+  if (contactMatch && request.method === "DELETE") {
+    assertSameOrigin(request, url, env);
+    const deleted = await application.deleteBusinessContact(decodeURIComponent(contactMatch[1]));
+    if (!deleted) throw new HttpError(404, "contact_not_found", "Business contact was not found");
+    return json({ success: true, deleted: true });
+  }
+
   if (pathname === "/api/admin/photos" && request.method === "POST") {
     assertOrigin(request, url, env);
     if (!env?.PHOTOS || typeof env.PHOTOS.put !== "function") throw new HttpError(503, "photo_storage_unavailable", "El almacenamiento de fotos no está configurado.");
