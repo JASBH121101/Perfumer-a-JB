@@ -10,8 +10,6 @@ on:
       - "public/assets/admin.js"
       - "public/assets/admin-v2.js"
       - "public/admin/index.html"
-      - "public/assets/admin-v2.js"
-      - "public/admin/index.html"
       - "src/worker/index.mjs"
   workflow_dispatch:
 
