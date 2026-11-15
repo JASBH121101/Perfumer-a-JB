@@ -122,11 +122,19 @@ test("public catalog and product detail expose reference data for inspired perfu
       inspiredBy: "Sauvage",
       inspiredBrand: "Dior",
       concentration: "EDP",
+      olfactoryFamily: "Amaderada aromática",
+      topNotes: "Bergamota",
+      heartNotes: "Lavanda",
+      baseNotes: "Maderas y ámbar",
     },
   };
   const catalog = buildPublicCatalog({ products: [inspired], categories });
   assert.equal(catalog.products[0].attributes.inspiredBy, "Sauvage");
   assert.equal(catalog.products[0].attributes.inspiredBrand, "Dior");
+  assert.equal(catalog.products[0].attributes.olfactoryFamily, "Amaderada aromática");
+  assert.equal(catalog.products[0].attributes.topNotes, "Bergamota");
+  assert.equal(catalog.products[0].attributes.heartNotes, "Lavanda");
+  assert.equal(catalog.products[0].attributes.baseNotes, "Maderas y ámbar");
   const detail = getPublicProductDetail({ products: [inspired], categories, slug: "sauvage-inspired" });
   assert.equal(detail.attributes.inspiredBy, "Sauvage");
   assert.equal(detail.attributes.inspiredBrand, "Dior");
