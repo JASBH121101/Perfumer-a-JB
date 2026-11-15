@@ -1,7 +1,9 @@
-name = "perfumeria-jb"
+name = "perfumeria-jb-stage"
 main = "src/worker/index.mjs"
 compatibility_date = "2026-11-14"
 compatibility_flags = ["nodejs_compat"]
+workers_dev = true
+preview_urls = false
 
 [assets]
 directory = "./public"
