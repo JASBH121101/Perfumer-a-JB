@@ -152,8 +152,8 @@ test("admin exposes a PDF export for published products only", () => {
 
 test("Admin renders the optional fragrance profile fields needed by JB Advisor", () => {
   for (const key of ["characterTraits", "intensityLevel", "projectionLevel", "sillageLevel", "timesOfDay", "climateTags"]) {
-    assert.match(source, new RegExp('\\\\["' + key + '"'));
+    assert.ok(source.includes('["' + key + '",'), "Admin field renderer is missing " + key);
   }
-  assert.match(source, /const profileKeys=new Set\\(\\["olfactoryFamily","topNotes","heartNotes","baseNotes","characterTraits","intensityLevel","projectionLevel","sillageLevel","timesOfDay","climateTags"\\]\\)/u);
-  assert.match(adminMarkup, /admin-v2\\.js\\?v=20261115-jbae-fragrance-v1&availability=3/u);
+  assert.ok(source.includes('const profileKeys=new Set(["olfactoryFamily","topNotes","heartNotes","baseNotes","characterTraits","intensityLevel","projectionLevel","sillageLevel","timesOfDay","climateTags"])'));
+  assert.ok(adminMarkup.includes("admin-v2.js?v=20261115-jbae-fragrance-v1&availability=3"));
 });
