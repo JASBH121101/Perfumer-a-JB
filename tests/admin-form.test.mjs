@@ -143,8 +143,14 @@ test("admin loads a fresh module URL for the inspiration field rerender fix", ()
 test("admin exposes a PDF export for published products only", () => {
   assert.match(adminMarkup, /id="export-pdf"[^>]*>Catálogo PDF/u);
   assert.match(source, /function exportAvailableProductsPDF\(\)/u);
-  assert.match(source, /\.filter\(product=>product\.status==="published"\)/u);
+  assert.match(source, /const published=data\.products\.filter\(product=>product\.status==="published"\)/u);
   assert.match(source, /printWindow\.print\(\)/u);
-  assert.match(source, /Productos publicados y disponibles en el catálogo de Perfumería JB/u);
+  assert.match(source, /Esencias de Inspiración JB/u);
+  assert.match(source, /attributes\.availability/u);
+  assert.match(adminMarkup, /name="attribute:availability"/u);
+  assert.match(adminMarkup, /pdf-export-mode/u);
+  assert.match(source, /Notas de salida/u);
+  assert.match(source, /Notas de corazón/u);
+  assert.match(source, /Notas de fondo/u);
   assert.match(adminMarkup, /admin-v2\.js\?v=20261115-catalog-pdf-v1/u);
 });
