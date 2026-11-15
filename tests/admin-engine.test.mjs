@@ -16,6 +16,7 @@ const categories = [
   { id: "cat-hidden", name: "Archivados", slug: "archivados", isActive: false },
   { id: "cat-sets", name: "Sets", slug: "sets", isActive: false },
   { id: "cat-decants", name: "Decants", slug: "decants", isActive: false },
+  { id: "cat-perfume-fragancia", name: "Perfume/Fragancia", slug: "perfume-fragancia", isActive: true },
 ];
 const currencies = [{ code: "USD", enabled: true }, { code: "NIO", enabled: true }, { code: "EUR", enabled: false }];
 const perfume = {
@@ -273,4 +274,23 @@ test("admin requires commercial family when an original perfume is saved", () =>
     attributes: { ...original.attributes, commercialFamily: "Nicho" },
   }, { catalogCategories: categories, currencies });
   assert.equal(valid.attributes.commercialFamily, "Nicho");
+});
+
+test("custom active category can save a perfume using the existing perfume template", () => {
+  const prepared = prepareAdminProduct({
+    ...perfume,
+    catalogCategoryId: "cat-perfume-fragancia",
+  }, { catalogCategories: categories, currencies });
+  assert.equal(prepared.categoryId, "perfumes");
+  assert.equal(prepared.catalogCategoryId, "cat-perfume-fragancia");
+});
+
+test("admin form contract includes custom active categories in the Tipo options", () => {
+  const form = getAdminProductFormDefinition({
+    categoryId: "perfumes", catalogCategories: categories, currencies,
+  });
+  const custom = form.templateCategories.find(item => item.catalogCategoryId === "cat-perfume-fragancia");
+  assert.equal(custom.name, "Perfume/Fragancia");
+  assert.equal(custom.templateId, "perfumes");
+  assert.equal(custom.active, true);
 });
