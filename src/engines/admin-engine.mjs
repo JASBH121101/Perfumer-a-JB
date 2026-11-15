@@ -181,10 +181,10 @@ export function getAdminProductFormDefinition({
     if (!isActive && !selected) return [];
     const slug = String(catalogCategory.slug || "").toLocaleLowerCase("es");
     const name = String(catalogCategory.name || "").toLocaleLowerCase("es");
-    const normalized = (slug + " " + name).normalize("NFD").replace(/[\\u0300-\\u036f]/gu, "");
+    const normalized = (slug + " " + name).normalize("NFD").replace(/[\u0300-\u036f]/gu, "");
     const templateId = templateDefinitions.some(item => item.id === slug) ? slug
-      : /body[\\s-]?mist|bruma corporal|body[\\s-]?spray/u.test(normalized) ? "body-mist"
-      : /\\bsets?\\b|estuches?/u.test(normalized) ? "sets"
+      : /body[\s-]?mist|bruma corporal|body[\s-]?spray/u.test(normalized) ? "body-mist"
+      : /\bsets?\b|estuches?/u.test(normalized) ? "sets"
       : /decants?|muestras? fraccionadas?/u.test(normalized) ? "decants"
       : "perfumes";
     const template = templateDefinitions.find(item => item.id === templateId);
