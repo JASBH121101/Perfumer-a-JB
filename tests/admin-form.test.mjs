@@ -96,3 +96,12 @@ test("admin form renders the requested olfactory profile as a separate section",
   assert.match(source, /Notas de fondo/u);
   assert.match(adminStyles, /grid-template-columns:minmax\(0,1fr\)/u);
 });
+
+test("admin displays commercial family only for Original classification", () => {
+  assert.match(source, /\["commercialFamily","Familia comercial","select",\["Árabe","Diseñador","Nicho"\]\]/u);
+  assert.match(source, /key==="commercialFamily"&&values\.classification!=="Original"/u);
+  assert.match(source, /const isCommercialFamily=key==="commercialFamily"/u);
+  assert.match(source, /event\.target\.name==="attribute:classification"/u);
+  assert.match(source, /async function showDetail\(slug\)/u);
+  assert.doesNotMatch(storefrontSource, /async const PRODUCT_ATTRIBUTE_LABELS/u);
+});
