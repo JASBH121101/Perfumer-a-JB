@@ -2,6 +2,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   getConcentrationLabel,
+  getInspirationLabel,
+  isInspirationClassification,
   getProductTypeHelp,
   getProductTypeLabel,
   getTemplateCategories,
@@ -45,4 +47,19 @@ test("concentration options spell out their abbreviations and approximate range"
   for (const key of ["Parfum", "Extrait", "EDP", "EDT", "EDC", "Eau Fraîche", "Aceite perfumado"]) {
     assert.doesNotMatch(getConcentrationLabel(key), /%|aprox|según fabricante/u);
   }
+});
+
+test("public inspiration label is formatted with the reference perfume and original brand", () => {
+  assert.equal(isInspirationClassification("Inspiración"), true);
+  assert.equal(isInspirationClassification("Original"), false);
+  assert.equal(getInspirationLabel({
+    classification: "Inspiración", inspiredBy: "Sauvage", inspiredBrand: "Dior",
+  }), "Inspirado en Sauvage de Dior");
+  assert.equal(getInspirationLabel({
+    classification: "Inspiración", inspiredBy: "Sauvage",
+  }), "Inspirado en Sauvage");
+  assert.equal(getInspirationLabel({
+    classification: "Original", inspiredBy: "Sauvage", inspiredBrand: "Dior",
+  }), "");
+  assert.equal(getInspirationLabel({ classification: "Inspiración", inspiredBy: " " }), "");
 });
