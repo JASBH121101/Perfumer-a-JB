@@ -40,6 +40,24 @@ test("ignora borradores, sets y categorías no solicitadas", () => {
   assert.equal(advice.candidates[0].id, "visible");
 });
 
+test("acepta productos activos que el catálogo público también muestra", () => {
+  const active = product("active", "Floral activo", { olfactoryFamily: "Floral" }, { status: "active" });
+  const advice = buildFragranceAdvice({ products: [active], categories, message: "Busco una fragancia floral" });
+  assert.equal(advice.decision, "matched");
+  assert.equal(advice.candidates[0].id, "active");
+});
+
+test("interpreta presupuesto máximo en córdobas aunque lleve tilde", () => {
+  const inBudget = product("nio", "Floral NIO", { olfactoryFamily: "Floral" }, { prices: { NIO: 450 } });
+  const overBudget = product("nio-over", "Floral fuera de presupuesto", { olfactoryFamily: "Floral" }, { prices: { NIO: 700 } });
+  const advice = buildFragranceAdvice({
+    products: [inBudget, overBudget], categories,
+    message: "Busco algo floral con presupuesto máximo C$500",
+  });
+  assert.deepEqual(advice.candidates.map(item => item.id), ["nio"]);
+  assert.equal(advice.filters.budget.currency, "NIO");
+});
+
 test("solicita aclaración si no reconoce preferencias olfativas", () => {
   const advice = buildFragranceAdvice({ products: [product("one", "Uno", { olfactoryFamily: "Floral" })], categories, message: "Quiero algo especial" });
   assert.equal(advice.decision, "needs_clarification");
