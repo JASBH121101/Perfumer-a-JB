@@ -16,6 +16,7 @@ const categories = [
   { id: "cat-hidden", name: "Archivados", slug: "archivados", isActive: false },
   { id: "cat-sets", name: "Sets", slug: "sets", isActive: false },
   { id: "cat-decants", name: "Decants", slug: "decants", isActive: false },
+  { id: "cat-perfume-fragancia", name: "Perfume/Fragancia", slug: "perfume-fragancia", isActive: true },
 ];
 const currencies = [{ code: "USD", enabled: true }, { code: "NIO", enabled: true }, { code: "EUR", enabled: false }];
 const perfume = {
@@ -36,15 +37,17 @@ test("admin form exposes active categories, enabled currencies and photo policy"
     categoryId: "perfumes", catalogCategories: categories, currencies,
     photosEnabled: false,
   });
-  assert.deepEqual(form.categories.map(item => item.id), ["cat-perfumes"]);
-  assert.deepEqual(form.templateCategories.map(item => item.id), ["perfumes"]);
+  assert.deepEqual(form.categories.map(item => item.id), ["cat-perfumes", "cat-perfume-fragancia"]);
+  assert.deepEqual(form.templateCategories.map(item => item.catalogCategoryId), ["cat-perfumes", "cat-perfume-fragancia"]);
   assert.deepEqual(form.currencies, ["USD", "NIO"]);
   const editForm = getAdminProductFormDefinition({
     categoryId: "sets", currentCatalogCategoryId: "cat-sets", currentTemplateCategoryId: "sets",
     catalogCategories: categories, currencies, photosEnabled: false,
   });
-  assert.deepEqual(editForm.templateCategories.map(item => item.id), ["perfumes", "sets"]);
-  assert.equal(editForm.templateCategories.at(-1).active, false);
+  assert.deepEqual(editForm.templateCategories.map(item => item.catalogCategoryId), ["cat-perfumes", "cat-sets", "cat-perfume-fragancia"]);
+  const inactiveSets = editForm.templateCategories.find(item => item.catalogCategoryId === "cat-sets");
+  assert.equal(inactiveSets.active, false);
+  assert.equal(inactiveSets.templateId, "sets");
   assert.equal(form.photosEnabled, false);
   assert.deepEqual(form.acceptedImageTypes, []);
 });
@@ -89,14 +92,14 @@ test("admin accepts defined custom fields and rejects unknown fields", () => {
   }, { catalogCategories: categories, currencies }), /Unknown product field/u);
 });
 
-test("inactive template categories cannot be used for new products", () => {
+test("inactive catalog categories cannot be used for new products", () => {
   const set = {
     id: "set-1", name: "Gift Set", categoryId: "sets", catalogCategoryId: "cat-sets",
     productType: "perfume_set", status: "draft",
     attributes: { brand: "Casa Aroma", contents: "Perfume + miniatura", pieceCount: 2, audience: "Unisex" },
     prices: { USD: 45 },
   };
-  assert.throws(() => prepareAdminProduct(set, { catalogCategories: categories, currencies }), /Template category is inactive: sets/u);
+  assert.throws(() => prepareAdminProduct(set, { catalogCategories: categories, currencies }), /active catalog category/u);
   const existing = prepareAdminProduct(set, { catalogCategories: categories, currencies, existingProduct: set });
   assert.equal(existing.categoryId, "sets");
 });
@@ -273,4 +276,23 @@ test("admin requires commercial family when an original perfume is saved", () =>
     attributes: { ...original.attributes, commercialFamily: "Nicho" },
   }, { catalogCategories: categories, currencies });
   assert.equal(valid.attributes.commercialFamily, "Nicho");
+});
+
+test("custom active category can save a perfume using the existing perfume template", () => {
+  const prepared = prepareAdminProduct({
+    ...perfume,
+    catalogCategoryId: "cat-perfume-fragancia",
+  }, { catalogCategories: categories, currencies });
+  assert.equal(prepared.categoryId, "perfumes");
+  assert.equal(prepared.catalogCategoryId, "cat-perfume-fragancia");
+});
+
+test("admin form contract includes custom active categories in the Tipo options", () => {
+  const form = getAdminProductFormDefinition({
+    categoryId: "perfumes", catalogCategories: categories, currencies,
+  });
+  const custom = form.templateCategories.find(item => item.catalogCategoryId === "cat-perfume-fragancia");
+  assert.equal(custom.name, "Perfume/Fragancia");
+  assert.equal(custom.templateId, "perfumes");
+  assert.equal(custom.active, true);
 });

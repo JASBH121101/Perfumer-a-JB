@@ -47,16 +47,30 @@ export function isCategoryActive(category) {
   return category?.isActive !== false && category?.is_active !== false && category?.active !== false;
 }
 
+export function getTemplateIdForCatalogCategory(category) {
+  const slug = String(category?.slug || "").toLocaleLowerCase("es");
+  const name = String(category?.name || "").toLocaleLowerCase("es");
+  const value = (slug + " " + name).normalize("NFD").replace(/[\u0300-\u036f]/gu, "");
+  if (TEMPLATE_CATEGORY_META.some(template => template.id === slug)) return slug;
+  if (/body[\s-]?mist|bruma corporal|body[\s-]?spray/u.test(value)) return "body-mist";
+  if (/\bsets?\b|estuches?/u.test(value)) return "sets";
+  if (/decants?|muestras? fraccionadas?/u.test(value)) return "decants";
+  return "perfumes";
+}
+
 export function getTemplateCategories(categories, selectedId = null) {
   if (!Array.isArray(categories)) return [];
-  return TEMPLATE_CATEGORY_META.flatMap(template => {
-    const category = categories.find(item => String(item.slug || "") === template.id);
-    if (!category) return [];
+  return categories.flatMap(category => {
     const active = isCategoryActive(category);
-    if (!active && String(selectedId || "") !== template.id) return [];
+    const selected = String(category.id) === String(selectedId || "")
+      || String(category.slug || "") === String(selectedId || "");
+    if (!active && !selected) return [];
+    const templateId = getTemplateIdForCatalogCategory(category);
+    const template = TEMPLATE_CATEGORY_META.find(item => item.id === templateId);
     return [{
-      id: template.id,
-      name: String(category.name || template.name),
+      id: templateId,
+      templateId,
+      name: String(category.name || template?.name || "Perfumes"),
       catalogCategoryId: String(category.id),
       active,
     }];
