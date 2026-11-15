@@ -175,7 +175,7 @@ test("create category uses host repository and preserves category contract", asy
     listCategories: async () => state,
     saveCategory: async category => { state.push(category); return category; },
   };
-  const created = await createAdminCategory({ repository, input: { name: "Decants" }, idFactory: () => "cat-decants" });
-  assert.equal(created.id, "cat-decants");
-  assert.equal(created.slug, "decants");
+  const created = await createAdminCategory({ repository, input: { name: "Aromas" }, idFactory: () => "cat-aromas" });
+  assert.equal(created.id, "cat-aromas");
+  assert.equal(created.slug, "aromas");
 });
