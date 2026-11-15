@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 
 const source = readFileSync(new URL("../public/assets/admin-v2.js", import.meta.url), "utf8");
 
@@ -44,4 +46,15 @@ test("multiple photo uploads use the Worker R2 endpoint and preserve progress", 
   assert.match(source, /uploadAllProductImages\(\)/u);
   assert.match(source, /item\.uploadProgress=percent/u);
   assert.match(source, /getProductTypeLabel\(product\.productType\)/u);
+});
+
+test("admin browser modules pass Node syntax validation", () => {
+  const browserModules = [
+    new URL("../public/assets/admin-v2.js", import.meta.url),
+    new URL("../public/assets/catalog-options.js", import.meta.url),
+    new URL("../public/assets/product-image-optimizer.js", import.meta.url),
+  ];
+  for (const url of browserModules) {
+    execFileSync(process.execPath, ["--check", fileURLToPath(url)], { stdio: "pipe" });
+  }
 });
