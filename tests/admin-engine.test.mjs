@@ -65,6 +65,9 @@ test("admin rejects inactive categories, disabled currencies and invalid templat
   assert.throws(() => prepareAdminProduct({ ...perfume, catalogCategoryId: "cat-hidden" }, {
     catalogCategories: categories, currencies,
   }), /active catalog category/u);
+  assert.throws(() => prepareAdminProduct({ ...perfume, images: Array.from({ length: 7 }, (_, index) => ({ path: "media/" + index + ".webp" })) }, {
+    catalogCategories: categories, currencies,
+  }), /at most 6 images/u);
   assert.throws(() => prepareAdminProduct({ ...perfume, prices: { EUR: 4 } }, {
     catalogCategories: categories, currencies,
   }), /not enabled/u);
