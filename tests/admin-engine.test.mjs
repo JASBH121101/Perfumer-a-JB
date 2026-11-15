@@ -37,15 +37,16 @@ test("admin form exposes active categories, enabled currencies and photo policy"
     categoryId: "perfumes", catalogCategories: categories, currencies,
     photosEnabled: false,
   });
-  assert.deepEqual(form.categories.map(item => item.id), ["cat-perfumes"]);
-  assert.deepEqual(form.templateCategories.map(item => item.id), ["perfumes"]);
+  assert.deepEqual(form.categories.map(item => item.id), ["cat-perfumes", "cat-perfume-fragancia"]);
+  assert.deepEqual(form.templateCategories.map(item => item.catalogCategoryId), ["cat-perfumes", "cat-perfume-fragancia"]);
   assert.deepEqual(form.currencies, ["USD", "NIO"]);
   const editForm = getAdminProductFormDefinition({
     categoryId: "sets", currentCatalogCategoryId: "cat-sets", currentTemplateCategoryId: "sets",
     catalogCategories: categories, currencies, photosEnabled: false,
   });
-  assert.deepEqual(editForm.templateCategories.map(item => item.id), ["perfumes", "sets"]);
+  assert.deepEqual(editForm.templateCategories.map(item => item.catalogCategoryId), ["cat-perfumes", "cat-perfume-fragancia", "cat-sets"]);
   assert.equal(editForm.templateCategories.at(-1).active, false);
+  assert.equal(editForm.templateCategories.at(-1).templateId, "sets");
   assert.equal(form.photosEnabled, false);
   assert.deepEqual(form.acceptedImageTypes, []);
 });
