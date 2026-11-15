@@ -130,11 +130,12 @@ test("application requires the complete repository contract", () => {
 
 test("catalog application validates and manages up to five WhatsApp contacts", async () => {
   const repository = createMemoryRepository();
-  const application = createCatalogApplication({repository,idFactory:()=> "contact-002"});
+  let generated = 0;
+  const application = createCatalogApplication({repository,idFactory:()=> "contact-new-"+(++generated)});
   const added = await application.saveBusinessContact({
     label:"Ventas",phone:"+505 7777-1234",isPrimary:true,showPublic:true,
   });
-  assert.equal(added.id,"contact-002");
+  assert.equal(added.id,"contact-new-1");
   assert.equal(added.phone,"50577771234");
   assert.equal(added.isPrimary,true);
   assert.equal(repository.state.contacts.find(item=>item.id==="main").isPrimary,false);
@@ -143,16 +144,16 @@ test("catalog application validates and manages up to five WhatsApp contacts", a
     label:"Invalid",phone:"123",showPublic:true,
   }),/8 to 15 digits/u);
 
-  for(let index=3;index<=5;index++){
+  for(let index=2;index<=4;index++){
     await application.saveBusinessContact({
-      id:"contact-"+index,label:"Contacto "+index,phone:"5058888000"+index,
+      label:"Contacto "+index,phone:"5058888000"+index,
       isPrimary:false,showPublic:false,
     });
   }
   await assert.rejects(() => application.saveBusinessContact({
-    id:"contact-6",label:"Extra",phone:"50588880006",
+    label:"Extra",phone:"50588880006",
   }),/maximum of 5/u);
 
-  assert.equal(await application.deleteBusinessContact("contact-002"),true);
-  assert.equal(repository.state.contacts.some(item=>item.id==="contact-002"),false);
+  assert.equal(await application.deleteBusinessContact("contact-new-1"),true);
+  assert.equal(repository.state.contacts.some(item=>item.id==="contact-new-1"),false);
 });
