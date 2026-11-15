@@ -1,0 +1,87 @@
+export const TEMPLATE_CATEGORY_META = Object.freeze([
+  Object.freeze({ id: "perfumes", name: "Perfumes" }),
+  Object.freeze({ id: "body-mist", name: "Body mist" }),
+  Object.freeze({ id: "sets", name: "Sets" }),
+  Object.freeze({ id: "decants", name: "Decants" }),
+]);
+
+export const PRODUCT_TYPE_LABELS = Object.freeze({
+  perfume: "Perfume",
+  traditional_attar: "Attar tradicional",
+  concentrated_perfume_oil: "Aceite de perfume concentrado",
+  attar_labelled_perfume_oil: "Aceite perfumado etiquetado como attar",
+  attar_oil: "Aceite attar",
+  travel_spray: "Atomizador de viaje",
+  manufacturer_sample: "Muestra del fabricante",
+  body_mist: "Bruma corporal (Body mist)",
+  body_spray: "Aerosol corporal (Body spray)",
+  perfume_set: "Set o estuche de perfumes",
+  decant: "Decant o muestra fraccionada",
+});
+
+export const PRODUCT_TYPE_HELP = Object.freeze({
+  perfume: "Perfume en presentación alcohólica. Elegí su concentración abajo: EDC, EDT, EDP o Parfum/Extrait.",
+  traditional_attar: "Attar tradicional: aceite aromático, normalmente sin alcohol. La concentración exacta depende del fabricante.",
+  concentrated_perfume_oil: "Aceite de perfume concentrado. Es una presentación oleosa; el porcentaje debe confirmarse con el proveedor.",
+  attar_labelled_perfume_oil: "Aceite perfumado comercializado como attar. Conservá la denominación exacta que aparece en la etiqueta.",
+  attar_oil: "Aceite attar para aplicación directa. No equivale a Eau de Toilette ni a Eau de Parfum.",
+  travel_spray: "Atomizador pequeño para viaje. Describe el envase, no la concentración; registrá EDP, EDT, etc. si la etiqueta lo indica.",
+  manufacturer_sample: "Muestra de prueba del fabricante. La concentración corresponde a la fragancia original y debe leerse en su etiqueta.",
+  body_mist: "Bruma corporal ligera. No es una categoría equivalente a EDP o EDT.",
+  body_spray: "Aerosol corporal. Registrá la denominación declarada por el fabricante.",
+  perfume_set: "Conjunto de dos o más productos vendidos como estuche.",
+  decant: "Fracción de una fragancia original trasladada a un atomizador pequeño.",
+});
+
+export const CONCENTRATION_LABELS = Object.freeze({
+  Parfum: "Parfum · perfume concentrado (aprox. 15–40 %)",
+  Extrait: "Extrait de Parfum · extracto (aprox. 15–40 %)",
+  EDP: "Eau de Parfum (EDP) · agua de perfume (aprox. 10–20 %)",
+  EDT: "Eau de Toilette (EDT) · agua de tocador (aprox. 5–15 %)",
+  EDC: "Eau de Cologne (EDC) · agua de colonia (aprox. 3–8 %)",
+  "Eau Fraîche": "Eau Fraîche / Splash · fragancia ligera (aprox. 1–3 %)",
+  "Aceite perfumado": "Aceite perfumado sin alcohol · porcentaje según proveedor",
+});
+
+export function isCategoryActive(category) {
+  return category?.isActive !== false && category?.is_active !== false && category?.active !== false;
+}
+
+export function getTemplateCategories(categories, selectedId = null) {
+  if (!Array.isArray(categories)) return [];
+  return TEMPLATE_CATEGORY_META.flatMap(template => {
+    const category = categories.find(item => String(item.slug || "") === template.id);
+    if (!category) return [];
+    const active = isCategoryActive(category);
+    if (!active && String(selectedId || "") !== template.id) return [];
+    return [{
+      id: template.id,
+      name: String(category.name || template.name),
+      catalogCategoryId: String(category.id),
+      active,
+    }];
+  });
+}
+
+export function getVisibleCatalogCategories(categories, selectedId = null) {
+  if (!Array.isArray(categories)) return [];
+  return categories
+    .filter(category => isCategoryActive(category) || String(category.id) === String(selectedId || ""))
+    .map(category => ({
+      id: String(category.id),
+      name: String(category.name || ""),
+      active: isCategoryActive(category),
+    }));
+}
+
+export function getProductTypeLabel(value) {
+  return PRODUCT_TYPE_LABELS[value] || String(value || "").replaceAll("_", " ");
+}
+
+export function getProductTypeHelp(value) {
+  return PRODUCT_TYPE_HELP[value] || "Tipo de presentación declarado por el fabricante o proveedor.";
+}
+
+export function getConcentrationLabel(value) {
+  return CONCENTRATION_LABELS[value] || String(value || "");
+}
