@@ -1,4 +1,5 @@
-// GitHub Pages is a static frontend. Configure the HTTPS API base only after the API Worker is activated.
+// GitHub Pages connects to the isolated staging API Worker.
+// Do not put credentials or database connection strings in this file.
 window.PERFUMERIA_CONFIG = Object.freeze({
-  apiBaseUrl: "",
+  apiBaseUrl: "https://perfumeria-jb-stage.jaredblancoh19.workers.dev/api/",
 });
