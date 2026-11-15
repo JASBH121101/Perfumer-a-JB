@@ -1,0 +1,208 @@
+const $ = selector => document.querySelector(selector);
+const API_ROOT = new URL("../api/", import.meta.url);
+const templateFields = {
+  perfumes: [
+    ["classification","Tipo de producto","select",["Original","Inspiración","Genérico"]],
+    ["brand","Marca comercial","text"],["inspiredBy","Fragancia de referencia","text"],
+    ["concentration","Concentración","select",["EDT","EDP","Parfum","Extrait"]],
+    ["volumeMl","Contenido (ml)","number"],["audience","Público","select",["Mujer","Hombre","Unisex"]],
+    ["olfactoryFamily","Familia olfativa","select",["Floral","Amaderada","Cítrica","Oriental","Aromática","Dulce","Fresca","Chipre","Cuero","Otra"]],
+    ["olfactoryNotes","Notas olfativas","textarea"]
+  ],
+  "body-mist":[["brand","Marca comercial","text"],["aroma","Aroma","text"],["volumeMl","Contenido (ml)","number"],["audience","Público","select",["Mujer","Hombre","Unisex"]],["olfactoryFamily","Familia olfativa","select",["Floral","Frutal","Cítrica","Dulce","Fresca","Amaderada","Otra"]]],
+  sets:[["brand","Marca comercial","text"],["contents","Productos incluidos","textarea"],["pieceCount","Cantidad de piezas","number"],["audience","Público","select",["Mujer","Hombre","Unisex"]]],
+  decants:[["parentFragranceId","ID del perfume de origen","text"],["volumeMl","Contenido del decant (ml)","number"]]
+};
+const productTypes = {
+  perfumes:["perfume","traditional_attar","concentrated_perfume_oil","attar_labelled_perfume_oil","attar_oil","travel_spray","manufacturer_sample"],
+  "body-mist":["body_mist","body_spray"],sets:["perfume_set"],decants:["decant"]
+};
+let data = { products:[], categories:[], currencies:[], settings:{} };
+let editingId = null;
+let busy = false;
+let editingImages = [];
+const escapeHtml = value => String(value ?? "").replace(/[&<>"']/gu, char => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" })[char]);
+async function api(path, options = {}) {
+  const route = String(path).replace("/api/", "");
+  const endpoint = new URL(route, API_ROOT);
+  const response = await fetch(endpoint, { ...options, headers: { Accept:"application/json", ...(options.body ? {"Content-Type":"application/json"} : {}), ...(options.headers || {}) } });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(result.message || "La operación no pudo completarse.");
+  return result;
+}
+function message(selector, text, error = false) { const node=$(selector); node.textContent=text; node.style.color=error?"#a34436":""; }
+function showDashboard() { $("#setup-panel").hidden=true; $("#login-panel").hidden=true; $("#dashboard").hidden=false; }
+function showLogin() { $("#setup-panel").hidden=true; $("#login-panel").hidden=false; $("#dashboard").hidden=true; }
+function showSetup() { $("#setup-panel").hidden=false; $("#login-panel").hidden=true; $("#dashboard").hidden=true; }
+async function checkSetup() {
+  const result = await api("/api/auth/setup-status");
+  if (result.setupRequired) showSetup();
+  else showLogin();
+}
+async function uploadPhoto(file) {
+  const form = new FormData();
+  form.append("file", file);
+  const endpoint = new URL("admin/photos", API_ROOT);
+  const response = await fetch(endpoint, { method:"POST", body:form, credentials:"same-origin", headers:{Accept:"application/json"} });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(result.message || "No se pudo cargar la fotografía.");
+  return result.image;
+}
+function renderImagePreview(files=[]) {
+  const names = [...editingImages.map(image => image.alt || image.path), ...[...files].map(file => file.name)];
+  $("#image-preview").textContent = names.length ? "Fotografías: " + names.join(" · ") : "Podés agregar hasta 6 imágenes (JPG, PNG, WebP o AVIF; máximo 5 MB cada una).";
+}
+async function verifySession() {
+  try { const result=await api("/api/auth/me"); if(result.user){showDashboard();await refresh();return;} } catch {}
+  try { await checkSetup(); } catch { showLogin(); message("#login-message","No se pudo comprobar el estado del acceso. Revisá la conexión del servidor.",true); }
+}
+async function refresh() {
+  const result=await api("/api/admin/bootstrap-data");
+  data=result;
+  renderProducts(); renderCategories(); renderStats();
+}
+function renderStats() {
+  $("#stat-products").textContent=data.products.length;
+  $("#stat-published").textContent=data.products.filter(item=>item.status==="published").length;
+  $("#stat-drafts").textContent=data.products.filter(item=>item.status==="draft").length;
+}
+function formatPrices(product) {
+  const prices=product.prices||{};
+  return Object.entries(prices).map(([currency,amount])=>new Intl.NumberFormat("es-NI",{style:"currency",currency}).format(amount)).join(" · ") || "—";
+}
+function renderProducts() {
+  $("#products-table").innerHTML=data.products.map(product=>`<tr>
+    <td><strong>${escapeHtml(product.name)}</strong><br><span class="muted">${escapeHtml(product.sku||product.slug||"")}</span></td>
+    <td>${escapeHtml(product.productType)}</td><td>${escapeHtml(formatPrices(product))}</td>
+    <td><span class="pill-status ${product.status==="published"?"published":""}">${product.status==="published"?"Publicado":"Borrador"}</span></td>
+    <td><div class="table-actions"><button data-edit="${escapeHtml(product.id)}">Editar</button><button data-delete="${escapeHtml(product.id)}">Eliminar</button></div></td>
+  </tr>`).join("") || '<tr><td colspan="5" class="muted">Todavía no hay productos registrados.</td></tr>';
+  $("#products-table").querySelectorAll("[data-edit]").forEach(button=>button.addEventListener("click",()=>openEditor(data.products.find(item=>item.id===button.dataset.edit))));
+  $("#products-table").querySelectorAll("[data-delete]").forEach(button=>button.addEventListener("click",()=>removeProduct(button.dataset.delete)));
+}
+function renderCategories() {
+  $("#catalog-category").innerHTML='<option value="">Sin categoría comercial</option>'+data.categories.map(category=>`<option value="${escapeHtml(category.id)}">${escapeHtml(category.name)}</option>`).join("");
+  $("#category-list").innerHTML=data.categories.map(category=>`<li><span>${escapeHtml(category.name)}</span><span>${category.isActive?"Activa":"Inactiva"} <button data-toggle-category="${escapeHtml(category.id)}" data-active="${category.isActive?"false":"true"}">${category.isActive?"Desactivar":"Activar"}</button></span></li>`).join("");
+  $("#category-list").querySelectorAll("[data-toggle-category]").forEach(button=>button.addEventListener("click",()=>toggleCategory(button.dataset.toggleCategory,button.dataset.active==="true")));
+}
+function renderTemplateFields(categoryId, values={}) {
+  const fields=templateFields[categoryId]||[];
+  $("#attribute-fields").innerHTML='<p class="eyebrow field-wide">DETALLES DE LA FRAGANCIA</p>'+fields.map(([key,label,type,options])=>{
+    const value=values[key]??"";
+    if(type==="select") return `<label>${escapeHtml(label)}<select name="attribute:${key}"><option value="">Seleccionar</option>${options.map(option=>`<option value="${escapeHtml(option)}" ${value===option?"selected":""}>${escapeHtml(option)}</option>`).join("")}</select></label>`;
+    if(type==="textarea") return `<label>${escapeHtml(label)}<textarea name="attribute:${key}" rows="2">${escapeHtml(value)}</textarea></label>`;
+    return `<label>${escapeHtml(label)}<input name="attribute:${key}" type="${type}" ${type==="number"?'step="any" min="0"':""} value="${escapeHtml(value)}"></label>`;
+  }).join("");
+}
+function renderProductTypes(categoryId, selected) {
+  $("#product-type").innerHTML=(productTypes[categoryId]||[]).map(type=>`<option value="${type}" ${selected===type?"selected":""}>${type.replaceAll("_"," ")}</option>`).join("");
+}
+function renderPrices(prices={},preferredCurrency=null) {
+  const savedPrice=Object.entries(prices).find(([,amount])=>amount!==null&&amount!==undefined);
+  const selectedCurrency=data.currencies.some(currency=>currency.code===preferredCurrency)
+    ? preferredCurrency
+    : savedPrice?.[0] || data.settings?.primaryCurrency || data.currencies[0]?.code || "";
+  const amount=prices[selectedCurrency]??(savedPrice?.[0]===selectedCurrency?savedPrice[1]:"");
+  const options=data.currencies.map(currency=>`<option value="${escapeHtml(currency.code)}" ${currency.code===selectedCurrency?"selected":""}>${escapeHtml(currency.name)} (${escapeHtml(currency.code)})</option>`).join("");
+  $("#price-fields").innerHTML='<p class="eyebrow field-wide">PRECIO DEL PRODUCTO</p>'+
+    `<label>Moneda<select name="priceCurrency" required>${options}</select></label>`+
+    `<label>Precio<input name="priceAmount" type="number" min="0" step="0.01" value="${escapeHtml(amount)}" placeholder="0.00" required></label>`;
+}
+function openEditor(product=null) {
+  editingId=product?.id??null;
+  const form=$("#product-form");
+  form.reset();
+  editingImages = Array.isArray(product?.images) ? [...product.images] : [];
+  renderImagePreview();
+  $("#editor-title").textContent=product?"Editar producto":"Nuevo producto";
+  const categoryId=product?.categoryId||"perfumes";
+  form.elements.name.value=product?.name||"";
+  form.elements.categoryId.value=categoryId;
+  form.elements.description.value=product?.description||"";
+  form.elements.status.value=product?.status||"draft";
+  form.elements.tags.value=(product?.tags||[]).join(", ");
+  renderProductTypes(categoryId,product?.productType||productTypes[categoryId][0]);
+  renderTemplateFields(categoryId,product?.attributes||{});
+  renderPrices(product?.prices||{},product?.price?.currency);
+  $("#catalog-category").value=product?.catalogCategoryId||"";
+  $("#product-editor").hidden=false;
+  $("#product-editor").scrollIntoView({behavior:"smooth",block:"start"});
+  message("#editor-message","");
+}
+async function removeProduct(id) {
+  if(!confirm("¿Eliminar este producto? Esta acción no se puede deshacer.")) return;
+  try { await api("/api/admin/products/"+encodeURIComponent(id),{method:"DELETE"}); await refresh(); message("#admin-message","Producto eliminado."); }
+  catch(error){message("#admin-message",error.message,true);}
+}
+async function toggleCategory(id,isActive) {
+  try { await api("/api/admin/categories/"+encodeURIComponent(id)+"/status",{method:"PATCH",body:JSON.stringify({isActive})}); await refresh(); }
+  catch(error){message("#admin-message",error.message,true);}
+}
+$("#setup-form").addEventListener("submit",async event=>{
+  event.preventDefault();
+  const form=new FormData(event.currentTarget);
+  message("#setup-message","Creando acceso…");
+  try {
+    await api("/api/auth/setup",{method:"POST",body:JSON.stringify({
+      displayName:form.get("displayName"),
+      username:form.get("username"),
+      password:form.get("password"),
+      passwordConfirmation:form.get("passwordConfirmation")
+    })});
+    event.currentTarget.reset();
+    showDashboard();
+    await refresh();
+  } catch(error) { message("#setup-message",error.message,true); }
+});
+$("#login-form").addEventListener("submit",async event=>{
+  event.preventDefault(); const form=new FormData(event.currentTarget);
+  message("#login-message","Verificando acceso…");
+  try { await api("/api/auth/login",{method:"POST",body:JSON.stringify({username:form.get("username"),password:form.get("password")})}); event.currentTarget.reset(); showDashboard(); await refresh(); }
+  catch(error){message("#login-message",error.message,true);}
+});
+$("#logout-button").addEventListener("click",async()=>{
+  try{await api("/api/auth/logout",{method:"POST",body:"{}"});}catch{}
+  showLogin();
+});
+$("#new-product").addEventListener("click",()=>openEditor());
+$("#cancel-editor").addEventListener("click",()=>{$("#product-editor").hidden=true;editingId=null;});
+$("#template-category").addEventListener("change",event=>{
+  const categoryId=event.target.value;renderProductTypes(categoryId);renderTemplateFields(categoryId); 
+});
+$("#product-images").addEventListener("change",event=>renderImagePreview(event.target.files));
+$("#product-form").addEventListener("submit",async event=>{
+  event.preventDefault(); if(busy)return; busy=true;
+  const form=event.currentTarget; const values=new FormData(form); const attributes={}; const prices={};
+  for(const [key,value] of values.entries()){
+    if(key.startsWith("attribute:")&&value!==""){const field=key.slice(10);attributes[field]=field==="volumeMl"||field==="pieceCount"?Number(value):value;}
+
+  }
+  const priceCurrency=String(values.get("priceCurrency")||"");
+  const priceAmount=values.get("priceAmount");
+  if(priceCurrency&&priceAmount!=="") prices[priceCurrency]=Number(priceAmount);
+  const payload={name:values.get("name"),categoryId:values.get("categoryId"),catalogCategoryId:values.get("catalogCategoryId")||null,productType:values.get("productType"),description:values.get("description"),status:values.get("status"),attributes,prices,tags:String(values.get("tags")||"").split(",").map(item=>item.trim()).filter(Boolean),images:[...editingImages]};
+  const selectedFiles=[...($("#product-images").files||[])];
+  if(selectedFiles.length + editingImages.length > 6){message("#editor-message","Podés tener como máximo 6 imágenes por producto.",true);busy=false;return;}
+  message("#editor-message","Guardando fotografías y producto…");
+  const uploaded=[];
+  try{
+    for(const file of selectedFiles) {
+      if(file.size>5*1024*1024) throw new Error("Cada imagen debe pesar como máximo 5 MB.");
+      uploaded.push(await uploadPhoto(file));
+    }
+    payload.images.push(...uploaded);
+    const url=editingId?"/api/admin/products/"+encodeURIComponent(editingId):"/api/admin/products";
+    await api(url,{method:editingId?"PUT":"POST",body:JSON.stringify(payload)});
+    $("#product-editor").hidden=true;editingId=null;editingImages=[];await refresh();message("#admin-message","Producto guardado correctamente.");
+  }catch(error){
+    await Promise.all(uploaded.map(image=>api("/api/admin/photos/"+encodeURIComponent(image.key),{method:"DELETE"}).catch(()=>null)));
+    message("#editor-message",error.message,true);
+  }
+  finally{busy=false;}
+});
+$("#category-form").addEventListener("submit",async event=>{
+  event.preventDefault();const input=$("#category-name");const name=input.value.trim();if(!name)return;
+  try{await api("/api/admin/categories",{method:"POST",body:JSON.stringify({name})});input.value="";await refresh();message("#admin-message","Categoría creada.");}
+  catch(error){message("#admin-message",error.message,true);}
+});
+verifySession();

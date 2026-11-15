@@ -1,0 +1,256 @@
+import {
+  getNexoraPerfumeryTemplate,
+  projectNexoraPublicProduct,
+} from "./nexora/index.mjs";
+
+const ACTIVE_STATUSES = new Set(["active", "published"]);
+const isObject = value => value !== null && typeof value === "object" && !Array.isArray(value);
+const isActiveCategory = category => category?.isActive !== false && category?.is_active !== false && category?.active !== false;
+
+function normalizeText(value) {
+  return String(value ?? "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/gu, "")
+    .toLocaleLowerCase("es")
+    .trim();
+}
+
+function slugify(value) {
+  return normalizeText(value).replace(/[^a-z0-9]+/gu, "-").replace(/^-+|-+$/gu, "");
+}
+
+function categoryDefinition(categoryId, locale) {
+  return getNexoraPerfumeryTemplate(locale).categories.find(item => item.id === categoryId) ?? null;
+}
+
+function findCatalogCategory(product, categories) {
+  if (product.catalogCategoryId != null) {
+    return categories.find(category =>
+      String(category.id) === String(product.catalogCategoryId) && isActiveCategory(category)) ?? null;
+  }
+  return null;
+}
+
+function publicAttributes(product, fieldDefinitions, templateProduct) {
+  const attributes = { ...(templateProduct.attributes || {}) };
+  const customDefinitions = fieldDefinitions
+    .filter(definition => {
+      const key = definition.key ?? definition.fieldKey ?? definition.field_key;
+      const categoryId = definition.categoryId ?? definition.category_id;
+      const isPublic = definition.showPublic ?? definition.isPublic ?? definition.is_public;
+      return typeof key === "string" &&
+        (categoryId == null || String(categoryId) === String(product.categoryId)) &&
+        isPublic !== false &&
+        !Object.prototype.hasOwnProperty.call(attributes, key);
+    });
+  for (const definition of customDefinitions) {
+    const key = definition.key ?? definition.fieldKey ?? definition.field_key;
+    if (Object.prototype.hasOwnProperty.call(product.attributes || {}, key)) attributes[key] = product.attributes[key];
+  }
+  return attributes;
+}
+
+function searchableKeys(categoryId, fieldDefinitions, locale) {
+  const category = categoryDefinition(categoryId, locale);
+  const base = category
+    ? category.groups.flatMap(group => group.fields)
+      .filter(field => field.showPublic && field.searchable)
+      .map(field => field.key)
+    : [];
+  for (const definition of fieldDefinitions) {
+    const key = definition.key ?? definition.fieldKey ?? definition.field_key;
+    const categoryKey = definition.categoryId ?? definition.category_id;
+    const searchable = definition.searchable ?? definition.isSearchable ?? definition.is_searchable;
+    const isPublic = definition.showPublic ?? definition.isPublic ?? definition.is_public;
+    if (typeof key === "string" && searchable === true && isPublic !== false &&
+      (categoryKey == null || String(categoryKey) === String(categoryId))) base.push(key);
+  }
+  return [...new Set(base)];
+}
+
+function priceList(product) {
+  const raw = product.prices;
+  if (Array.isArray(raw)) {
+    return raw.filter(item => item && typeof item.currency === "string" && Number.isFinite(Number(item.amount)))
+      .map(item => ({ currency: item.currency, amount: Number(item.amount) }));
+  }
+  if (isObject(raw)) {
+    return Object.entries(raw)
+      .filter(([currency, amount]) => /^[A-Z]{3}$/u.test(currency) && amount !== null && amount !== "" && Number.isFinite(Number(amount)))
+      .map(([currency, amount]) => ({ currency, amount: Number(amount) }));
+  }
+  if (product.price && typeof product.price.currency === "string" && Number.isFinite(Number(product.price.amount))) {
+    return [{ currency: product.price.currency, amount: Number(product.price.amount) }];
+  }
+  return [];
+}
+
+function publicProduct(product, {
+  categories = [],
+  fieldDefinitions = [],
+  photosEnabled = true,
+  locale = "es",
+} = {}) {
+  if (!product || !ACTIVE_STATUSES.has(product.status ?? "active")) return null;
+  const templateProduct = projectNexoraPublicProduct(product, locale);
+  if (!templateProduct) return null;
+  const catalogCategory = findCatalogCategory(product, categories);
+  if (product.catalogCategoryId != null && !catalogCategory) return null;
+  const templateCategory = categoryDefinition(product.categoryId, locale);
+  const images = photosEnabled ? (templateProduct.images || []) : [];
+  return {
+    id: product.id,
+    slug: product.slug || slugify(product.name),
+    name: templateProduct.name,
+    description: templateProduct.description,
+    categoryId: product.catalogCategoryId ?? product.categoryId,
+    categoryName: catalogCategory?.name ?? templateCategory?.name ?? "",
+    categorySlug: catalogCategory?.slug ?? slugify(catalogCategory?.name ?? templateCategory?.name ?? ""),
+    productType: templateProduct.productType,
+    price: templateProduct.price ?? null,
+    prices: priceList(product),
+    attributes: publicAttributes(product, fieldDefinitions, templateProduct),
+    images,
+    tags: templateProduct.tags,
+    isFeatured: Boolean(product.isFeatured ?? product.is_featured),
+    sortOrder: Number.isInteger(product.sortOrder ?? product.sort_order) ? (product.sortOrder ?? product.sort_order) : 0,
+    status: "published",
+  };
+}
+
+function visibleContacts(contacts = []) {
+  return contacts
+    .filter(contact => contact && (contact.showPublic ?? contact.show_public) !== false)
+    .map(contact => {
+      const phone = String(contact.phone ?? "").replace(/\D/gu, "");
+      if (phone.length < 8 || phone.length > 15) return null;
+      return {
+        id: contact.id ?? null,
+        phone,
+        isPrimary: Boolean(contact.isPrimary ?? contact.is_primary),
+        label: contact.label ?? (contact.isPrimary || contact.is_primary ? "Contacto principal" : "WhatsApp"),
+      };
+    })
+    .filter(Boolean)
+    .sort((a, b) => Number(b.isPrimary) - Number(a.isPrimary));
+}
+
+export function buildWhatsAppUrl(phone, message = "") {
+  const digits = String(phone ?? "").replace(/\D/gu, "");
+  if (digits.length < 8 || digits.length > 15) return null;
+  return "https://wa.me/" + digits + (message ? "?text=" + encodeURIComponent(String(message)) : "");
+}
+
+/**
+ * Builds the public Site Engine view from the host catalogue.
+ * Only active/published products and approved public attributes are returned.
+ */
+export function buildPublicCatalog({
+  products = [],
+  categories = [],
+  contacts = [],
+  fieldDefinitions = [],
+  filters = {},
+  photosEnabled = true,
+  locale = "es",
+  pageSize = 12,
+} = {}) {
+  if (!Array.isArray(products) || !Array.isArray(categories) || !Array.isArray(contacts)) {
+    throw new TypeError("products, categories and contacts must be arrays");
+  }
+  const query = String(filters.q ?? filters.search ?? "").trim();
+  if (query.length > 100) throw new TypeError("Search query must contain at most 100 characters");
+  const categoryFilter = String(filters.category ?? "").trim();
+  const pageSizeValue = Math.max(1, Math.min(48, Number.isInteger(pageSize) ? pageSize : 12));
+  const requestedPage = Number.isInteger(Number(filters.page)) && Number(filters.page) > 0 ? Number(filters.page) : 1;
+  const normalizedQuery = normalizeText(query);
+
+  const projected = products
+    .map(product => publicProduct(product, { categories, fieldDefinitions, photosEnabled, locale }))
+    .filter(Boolean);
+  const availableCategories = categories
+    .filter(isActiveCategory)
+    .filter(category => projected.some(product => String(product.categoryId) === String(category.id)))
+    .map(category => ({
+      id: String(category.id),
+      name: String(category.name ?? ""),
+      slug: category.slug || slugify(category.name),
+      sortOrder: Number.isInteger(category.sortOrder ?? category.sort_order) ? (category.sortOrder ?? category.sort_order) : 0,
+    }))
+    .sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name, "es"));
+
+  const categoryLookup = availableCategories.find(category =>
+    category.slug === categoryFilter || category.id === categoryFilter);
+  const searchable = projected.filter(product => {
+    if (categoryFilter && (!categoryLookup || String(product.categoryId) !== categoryLookup.id)) return false;
+    if (!normalizedQuery) return true;
+    const sourceProduct = products.find(item => String(item.id) === String(product.id));
+    const keys = searchableKeys(sourceProduct?.categoryId, fieldDefinitions, locale);
+    const values = [product.name, product.description, ...keys.map(key => product.attributes[key])];
+    return values.some(value => {
+      if (Array.isArray(value)) return value.some(item => normalizeText(item).includes(normalizedQuery));
+      return typeof value === "string" && normalizeText(value).includes(normalizedQuery);
+    });
+  });
+
+  searchable.sort((a, b) =>
+    Number(b.isFeatured) - Number(a.isFeatured) ||
+    a.sortOrder - b.sortOrder ||
+    a.name.localeCompare(b.name, "es"));
+
+  const total = searchable.length;
+  const pages = Math.max(1, Math.ceil(total / pageSizeValue));
+  const page = Math.min(requestedPage, pages);
+  const start = (page - 1) * pageSizeValue;
+
+  return {
+    products: searchable.slice(start, start + pageSizeValue),
+    total,
+    page,
+    pageSize: pageSizeValue,
+    pages,
+    categories: availableCategories,
+    search: query,
+    selectedCategory: categoryLookup?.slug ?? "",
+    contacts: visibleContacts(contacts),
+    photosEnabled: Boolean(photosEnabled),
+  };
+}
+
+export function getPublicProductDetail({
+  products = [],
+  categories = [],
+  contacts = [],
+  fieldDefinitions = [],
+  slug,
+  photosEnabled = true,
+  locale = "es",
+} = {}) {
+  if (typeof slug !== "string" || !slug.trim()) return null;
+  const product = products.find(item =>
+    item && (item.slug === slug || String(item.id) === slug) &&
+    ACTIVE_STATUSES.has(item.status ?? "active"));
+  if (!product) return null;
+  const projected = publicProduct(product, { categories, fieldDefinitions, photosEnabled, locale });
+  if (!projected) return null;
+  return {
+    ...projected,
+    contacts: visibleContacts(contacts).map(contact => ({
+      ...contact,
+      url: buildWhatsAppUrl(contact.phone, "Hola, me interesa " + projected.name + ". ¿Me pueden brindar más información?"),
+    })),
+  };
+}
+
+export function getSiteEngineInfo() {
+  return Object.freeze({
+    engineId: "NEXORA-SITE-PERFUMERIA",
+    engineVersion: "1.0.0-adapted",
+    runtime: "JavaScript ESM",
+    paginationDefault: 12,
+    publicationStatuses: ["active", "published"],
+    publicFields: "template allowlist plus explicitly public custom field definitions",
+    sourceBranch: "NEXORA-Core",
+    sourceCommit: "d5f4cf9f66255fd268c84478552d22655fc64ebd",
+  });
+}

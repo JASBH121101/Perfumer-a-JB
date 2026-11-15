@@ -1,0 +1,20 @@
+{
+  "name": "perfumeria-jb",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "dev": "wrangler pages dev ./public",
+    "deploy": "wrangler pages deploy ./public --project-name perfumeria-jb"
+  },
+  "dependencies": {
+    "@neondatabase/serverless": "1.2.1"
+  },
+  "version": "0.1.0",
+  "devDependencies": {
+    "wrangler": "4.162.0"
+  }
+}

@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#171411">
+  <meta name="description" content="Catálogo de Perfumería JB. Encuentra tu próxima fragancia.">
+  <title>Perfumería JB — Fragancias</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./assets/styles.css">
+  <script type="module" src="./assets/store.js"></script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="./" aria-label="Perfumería JB inicio"><span class="brand-mark">JB</span><span>PERFUMERÍA <b>JB</b></span></a>
+    <nav class="main-nav" aria-label="Navegación principal"><a href="#catalogo">Catálogo</a><a href="#nosotros">Nosotros</a><a href="#contacto">Contacto</a></nav>
+    <a class="header-link" href="./admin/">Panel <span aria-hidden="true">↗</span></a>
+  </header>
+  <main>
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow">EL AROMA TAMBIÉN HABLA POR VOS</p>
+        <h1>Encuentra una fragancia <em>que te represente.</em></h1>
+        <p class="hero-text">Explora nuestra selección de perfumes, sets y aromas para cada momento.</p>
+        <a class="button button-light" href="#catalogo">Explorar catálogo <span aria-hidden="true">→</span></a>
+      </div>
+      <div class="hero-art" aria-hidden="true"><div class="art-orbit"></div><div class="art-bottle"><span>JB</span></div><div class="art-caption">EAU DE PARFUM<br><small>YOUR SIGNATURE</small></div></div>
+    </section>
+    <section class="catalog-section" id="catalogo">
+      <div class="section-heading"><div><p class="eyebrow">SELECCIÓN JB</p><h2>El catálogo</h2></div><p id="catalog-count" class="muted" aria-live="polite">Cargando fragancias…</p></div>
+      <div class="catalog-tools">
+        <label class="search-wrap"><span aria-hidden="true">⌕</span><input id="search" type="search" placeholder="Buscar por nombre, marca o aroma…" maxlength="100"></label>
+        <select id="category-filter" aria-label="Filtrar por categoría"><option value="">Todas las categorías</option></select>
+      </div>
+      <div id="catalog-status" class="status-line" role="status"></div>
+      <div id="product-grid" class="product-grid"></div>
+      <div class="pagination"><button id="previous-page" class="button button-outline" disabled>Anterior</button><span id="page-label" class="muted">Página 1</span><button id="next-page" class="button button-outline" disabled>Siguiente</button></div>
+    </section>
+    <section class="about-section" id="nosotros"><p class="eyebrow">PERFUMERÍA JB</p><h2>Un aroma para cada historia.</h2><p>Descubre fragancias seleccionadas para acompañarte todos los días y en tus ocasiones especiales.</p></section>
+  </main>
+  <footer id="contacto" class="site-footer"><a class="brand brand-footer" href="./"><span class="brand-mark">JB</span><span>PERFUMERÍA <b>JB</b></span></a><p>Consultas y pedidos directamente por WhatsApp.</p><span class="footer-note">© <span id="year"></span> Perfumería JB</span></footer>
+  <dialog id="product-dialog" class="product-dialog"><button id="close-dialog" class="dialog-close" aria-label="Cerrar">×</button><div id="product-detail"></div></dialog>
+</body>
+</html>

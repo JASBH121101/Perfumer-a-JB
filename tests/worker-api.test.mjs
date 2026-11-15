@@ -1,0 +1,125 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import worker from "../src/worker/index.mjs";
+import { hashPassword } from "../src/platform/admin-auth.mjs";
+
+class FakeDatabase {
+  constructor({user=null}={}) { this.user=user; this.sessions=[]; this.failures=[]; this.statements=[]; }
+  prepare(sql) {
+    const database=this;
+    let values=[];
+    return {
+      sql,
+      get values(){return values;},
+      bind(...args){values=args;return this;},
+      async first(){
+        if(sql.includes("COUNT(*) AS owner_count")) return {owner_count:database.user?.is_owner?1:0};
+        if(sql.includes("FROM auth_login_attempts")) return database.failures.find(row=>row.username===values[0])??null;
+        if(sql.includes("FROM admin_users")) return database.user?.username===values[0]?database.user:null;
+        return null;
+      },
+      async run(){
+        database.statements.push({sql,values});
+        if(sql.includes("INSERT INTO admin_users")){
+          if(database.user?.is_owner) return {success:true,meta:{changes:0}};
+          database.user={id:values[0],username:values[1],email:values[2],display_name:values[3],password_hash:values[4],is_owner:1,is_active:1};
+          return {success:true,meta:{changes:1}};
+        }
+        if(sql.includes("INSERT INTO auth_sessions")){
+          database.sessions.push({token_hash:values[0],user_id:values[1],expires_at:values[2]});
+          return {success:true,meta:{changes:1}};
+        }
+        if(sql.includes("DELETE FROM auth_login_attempts")){
+          database.failures=database.failures.filter(row=>row.username!==values[0]);
+          return {success:true,meta:{changes:1}};
+        }
+        if(sql.includes("INSERT INTO auth_login_attempts")){
+          database.failures=database.failures.filter(row=>row.username!==values[0]);
+          database.failures.push({username:values[0],failed_attempts:values[1],locked_until:values[2]});
+          return {success:true,meta:{changes:1}};
+        }
+        return {success:true,meta:{changes:1}};
+      },
+    };
+  }
+}
+const origin="https://perfumeria.example";
+const post=(path,body,requestOrigin=origin)=>new Request(origin+path,{
+  method:"POST",
+  headers:{Origin:requestOrigin,"Content-Type":"application/json"},
+  body:JSON.stringify(body),
+});
+
+test("missing Neon connection returns a clear 503",async()=>{
+  const response=await worker.fetch(new Request(origin+"/api/health"),{});
+  assert.equal(response.status,503);
+  assert.equal((await response.json()).error,"database_unavailable");
+});
+
+test("unknown API routes return JSON 404",async()=>{
+  const response=await worker.fetch(new Request(origin+"/api/not-a-route"),{});
+  assert.equal(response.status,404);
+  assert.equal((await response.json()).error,"api_route_not_found");
+});
+
+test("setup status reports first-run registration",async()=>{
+  const response=await worker.fetch(new Request(origin+"/api/auth/setup-status"),{DB:new FakeDatabase()});
+  assert.equal(response.status,200);
+  assert.equal((await response.json()).setupRequired,true);
+});
+
+test("first-run owner registration enforces same-origin and creates a session",async()=>{
+  const database=new FakeDatabase();
+  const fixturePassphrase=["Perfumeria","JB","Strong","2026!"].join("-");
+  const response=await worker.fetch(post("/api/auth/setup",{
+    displayName:"Jared",username:"JaredBH",password:fixturePassphrase,passwordConfirmation:fixturePassphrase
+  }),{DB:database});
+  assert.equal(response.status,201);
+  assert.match(response.headers.get("Set-Cookie"),/HttpOnly; Secure; SameSite=Strict/u);
+  assert.equal(database.user.username,"jaredbh");
+  assert.equal(database.user.is_owner,1);
+  assert.notEqual(database.user.password_hash,fixturePassphrase);
+  assert.equal(database.sessions.length,1);
+  const payload=await response.json();
+  assert.equal(payload.owner.username,"jaredbh");
+});
+
+test("first-run registration rejects foreign origin and refuses a second owner",async()=>{
+  const fixturePassphrase=["Perfumeria","JB","Strong","2026!"].join("-");
+  const empty=new FakeDatabase();
+  const foreign=await worker.fetch(post("/api/auth/setup",{
+    displayName:"Jared",username:"JaredBH",password:fixturePassphrase,passwordConfirmation:fixturePassphrase
+  },"https://attacker.example"),{DB:empty});
+  assert.equal(foreign.status,403);
+  const initialized=new FakeDatabase({user:{id:"owner-1",username:"jaredbh",display_name:"Jared",is_owner:1,is_active:1}});
+  const duplicate=await worker.fetch(post("/api/auth/setup",{
+    displayName:"Other",username:"other.owner",password:fixturePassphrase,passwordConfirmation:fixturePassphrase
+  }),{DB:initialized});
+  assert.equal(duplicate.status,409);
+});
+
+test("username and ordinary password login create a secure browser session",async()=>{
+  const fixturePassphrase=["Perfumeria","JB","Strong","2026!"].join("-");
+  const database=new FakeDatabase({user:{
+    id:"owner-1",username:"jaredbh",email:null,display_name:"Jared",
+    password_hash:await hashPassword(fixturePassphrase),is_owner:1,is_active:1,
+  }});
+  const response=await worker.fetch(post("/api/auth/login",{username:"JaredBH",password:fixturePassphrase}),{DB:database});
+  assert.equal(response.status,200);
+  assert.match(response.headers.get("Set-Cookie"),/HttpOnly; Secure; SameSite=Strict/u);
+  assert.equal(database.sessions.length,1);
+  assert.equal(database.sessions[0].user_id,"owner-1");
+  assert.notEqual(database.sessions[0].token_hash,fixturePassphrase);
+});
+
+test("wrong password is rejected and counted",async()=>{
+  const database=new FakeDatabase({user:{
+    id:"owner-1",username:"jaredbh",display_name:"Jared",
+    password_hash:await hashPassword(["Perfumeria","JB","Strong","2026!"].join("-")),is_owner:1,is_active:1,
+  }});
+  const response=await worker.fetch(post("/api/auth/login",{username:"jaredbh",password:["Wrong","passphrase","2026!"].join("-")}),{DB:database});
+  assert.equal(response.status,401);
+  assert.equal((await response.json()).error,"invalid_credentials");
+  assert.equal(database.sessions.length,0);
+  assert.equal(database.failures[0].failed_attempts,1);
+});

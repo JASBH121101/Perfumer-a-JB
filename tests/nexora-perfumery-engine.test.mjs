@@ -1,0 +1,91 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  getNexoraPerfumeryTemplate, getNexoraPerfumerySourceDefinition, getNexoraPerfumeryEngineInfo,
+  projectNexoraPublicProduct, searchNexoraPerfumeryCatalog, validateNexoraPerfumeryProduct,
+} from "../src/engines/nexora/index.mjs";
+
+const perfume = {
+  id: "perfume-001", name: "Citrus Woods", categoryId: "perfumes", productType: "perfume",
+  status: "active", price: { amount: 45, currency: "USD" },
+  attributes: { classification: "Original", brand: "Casa Aroma", concentration: "EDP",
+    volumeMl: 100, audience: "Unisex", olfactoryFamily: "Cítrica",
+    olfactoryNotes: "Bergamota y maderas", internalCost: 22 },
+  images: [{ path: "media/citrus-woods.webp" }], tags: ["nuevo"],
+};
+
+test("loads the perfume, body mist, set and decant definitions from NEXORA", () => {
+  const result = getNexoraPerfumeryTemplate();
+  assert.equal(result.version, 3);
+  assert.deepEqual(result.categories.map(item => item.id), ["perfumes", "body-mist", "sets", "decants"]);
+  assert.ok(result.categories[0].groups[0].fields.some(item => item.key === "olfactoryFamily" && item.searchable));
+  assert.ok(result.categories[0].groups[0].fields.some(item => item.key === "volumeMl" && item.unitCode === "ml"));
+});
+
+test("translates labels while keeping stable field keys", () => {
+  const es = getNexoraPerfumeryTemplate("es").categories[0].groups[0].fields.find(item => item.key === "brand");
+  const en = getNexoraPerfumeryTemplate("en").categories[0].groups[0].fields.find(item => item.key === "brand");
+  assert.equal(es.key, en.key);
+  assert.equal(es.label, "Marca comercial");
+  assert.equal(en.label, "Brand");
+});
+
+test("validates perfume and keeps source price currency intact", () => {
+  const result = validateNexoraPerfumeryProduct(perfume);
+  assert.equal(result.price.amount, 45);
+  assert.equal(result.price.currency, "USD");
+  assert.equal(result.attributes.volumeMl, 100);
+});
+
+test("rejects mismatched categories and invalid template options", () => {
+  assert.throws(() => validateNexoraPerfumeryProduct({ ...perfume, categoryId: "body-mist" }), /incompatible/u);
+  assert.throws(() => validateNexoraPerfumeryProduct({
+    ...perfume, attributes: { ...perfume.attributes, concentration: "Eau de Cologne" },
+  }), /not an allowed option/u);
+});
+
+test("requires a decant to point to an active perfume and positive mL", () => {
+  const decant = {
+    id: "decant-1", name: "Citrus Woods 5ml", categoryId: "decants", productType: "decant",
+    attributes: { parentFragranceId: "perfume-001", volumeMl: 5 },
+    price: { amount: 8, currency: "USD" },
+  };
+  assert.equal(validateNexoraPerfumeryProduct(decant, { products: [perfume] }).attributes.volumeMl, 5);
+  assert.throws(() => validateNexoraPerfumeryProduct(decant), /existing catalog perfume/u);
+  assert.throws(() => validateNexoraPerfumeryProduct({
+    ...decant, attributes: { parentFragranceId: "perfume-001", volumeMl: 0 },
+  }, { products: [perfume] }), /below its allowed minimum/u);
+});
+
+test("keeps perfume sets separate from perfume product records", () => {
+  const set = validateNexoraPerfumeryProduct({
+    id: "set-1", name: "Gift Set", categoryId: "sets", productType: "perfume_set",
+    attributes: { brand: "Casa Aroma", contents: "Perfume + miniatura", pieceCount: 2 },
+  });
+  assert.equal(set.productType, "perfume_set");
+  assert.throws(() => validateNexoraPerfumeryProduct({ ...set, categoryId: "perfumes" }), /incompatible/u);
+});
+
+test("public projection omits internal attributes and drafts", () => {
+  const result = projectNexoraPublicProduct(perfume);
+  assert.equal(result.attributes.brand, "Casa Aroma");
+  assert.equal(result.attributes.internalCost, undefined);
+  assert.equal(result.price.currency, "USD");
+  assert.equal(projectNexoraPublicProduct({ ...perfume, status: "draft" }), null);
+});
+
+test("search only returns active catalog products and checks public searchable fields", () => {
+  const draft = { ...perfume, id: "draft-1", name: "Secret Citrus", status: "draft" };
+  const found = searchNexoraPerfumeryCatalog([perfume, draft], { query: "casa aroma" });
+  assert.deepEqual(found.map(item => item.id), ["perfume-001"]);
+  assert.equal(searchNexoraPerfumeryCatalog([perfume], { olfactoryFamily: "Cítrica" }).length, 1);
+});
+
+test("engine metadata identifies the improved motor branch and adapted runtime", () => {
+  const info = getNexoraPerfumeryEngineInfo();
+  const source = getNexoraPerfumerySourceDefinition();
+  assert.equal(info.runtime, "Node.js ESM");
+  assert.equal(info.currencyConversion, false);
+  assert.equal(source.sourceBranch, "NEXORA-Core");
+  assert.equal(source.sourceCommit, "d5f4cf9f66255fd268c84478552d22655fc64ebd");
+});

@@ -1,0 +1,111 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  buildPublicCatalog,
+  buildWhatsAppUrl,
+  getPublicProductDetail,
+} from "../src/engines/site-engine.mjs";
+
+const categories = [
+  { id: "cat-frag", name: "Fragancias", slug: "fragancias", isActive: true, sortOrder: 1 },
+  { id: "cat-hidden", name: "Oculta", slug: "oculta", isActive: false, sortOrder: 2 },
+];
+const products = [
+  {
+    id: "p-1", slug: "citrus-woods", name: "Citrus Woods", categoryId: "perfumes",
+    catalogCategoryId: "cat-frag", productType: "perfume", status: "published", isFeatured: true,
+    description: "Fragancia cítrica para el día",
+    attributes: { brand: "Casa Aroma", concentration: "EDP", volumeMl: 100, internalCost: 20 },
+    prices: { USD: 45, NIO: 1650 }, images: [{ path: "media/citrus.webp" }], tags: ["nuevo"],
+  },
+  {
+    id: "p-2", slug: "woody-night", name: "Woody Night", categoryId: "perfumes",
+    catalogCategoryId: "cat-frag", productType: "perfume", status: "published",
+    description: "Notas amaderadas", attributes: { brand: "Casa Aroma", concentration: "Parfum", internalCost: 30 },
+    price: { amount: 55, currency: "USD" }, images: [{ path: "media/woody.webp" }], tags: [],
+  },
+  {
+    id: "p-3", slug: "draft-secret", name: "Secret Draft", categoryId: "perfumes",
+    catalogCategoryId: "cat-frag", productType: "perfume", status: "draft",
+    description: "No debe publicarse", attributes: { brand: "Private" }, images: [], tags: [],
+  },
+  {
+    id: "p-4", slug: "hidden-category", name: "Hidden Category", categoryId: "perfumes",
+    catalogCategoryId: "cat-hidden", productType: "perfume", status: "published",
+    attributes: { brand: "Private" }, images: [], tags: [],
+  },
+];
+const contacts = [
+  { id: "main", phone: "+505 8888-1111", isPrimary: true, showPublic: true },
+  { id: "hidden", phone: "50522223333", showPublic: false },
+  { id: "invalid", phone: "123", showPublic: true },
+];
+
+test("public catalog exposes only published items and active categories", () => {
+  const result = buildPublicCatalog({ products, categories, contacts });
+  assert.deepEqual(result.products.map(item => item.id), ["p-1", "p-2"]);
+  assert.deepEqual(result.categories.map(item => item.id), ["cat-frag"]);
+  assert.equal(result.total, 2);
+  assert.equal(result.contacts.length, 1);
+  assert.equal(result.contacts[0].phone, "50588881111");
+});
+
+test("public projection never exposes private attributes and supports photo opt-out", () => {
+  const result = buildPublicCatalog({ products, categories, photosEnabled: false });
+  const item = result.products[0];
+  assert.equal(item.attributes.brand, "Casa Aroma");
+  assert.equal(item.attributes.internalCost, undefined);
+  assert.deepEqual(item.images, []);
+});
+
+test("site filters by category and searchable public attributes, then paginates", () => {
+  const result = buildPublicCatalog({
+    products, categories,
+    filters: { category: "fragancias", q: "casa aroma", page: 1 },
+    pageSize: 1,
+  });
+  assert.equal(result.total, 2);
+  assert.equal(result.page, 1);
+  assert.equal(result.pages, 2);
+  assert.equal(result.products.length, 1);
+  assert.equal(result.products[0].id, "p-1");
+});
+
+test("site supports public custom searchable fields without exposing private fields", () => {
+  const productsWithCustom = [{
+    ...products[0],
+    attributes: { ...products[0].attributes, seasonalCode: "verano-26", internalFlag: "secret" },
+  }];
+  const fieldDefinitions = [
+    { key: "seasonalCode", categoryId: "perfumes", is_public: true, is_searchable: true },
+    { key: "internalFlag", categoryId: "perfumes", is_public: false, is_searchable: true },
+  ];
+  const result = buildPublicCatalog({
+    products: productsWithCustom, categories, fieldDefinitions, filters: { q: "verano-26" },
+  });
+  assert.equal(result.total, 1);
+  assert.equal(result.products[0].attributes.seasonalCode, "verano-26");
+  assert.equal(result.products[0].attributes.internalFlag, undefined);
+});
+
+test("product detail is available by slug only for published product", () => {
+  const detail = getPublicProductDetail({ products, categories, contacts, slug: "citrus-woods" });
+  assert.equal(detail.name, "Citrus Woods");
+  assert.equal(detail.prices.length, 2);
+  assert.equal(detail.contacts[0].url, "https://wa.me/50588881111?text=Hola%2C%20me%20interesa%20Citrus%20Woods.%20%C2%BFMe%20pueden%20brindar%20m%C3%A1s%20informaci%C3%B3n%3F");
+  assert.equal(getPublicProductDetail({ products, categories, slug: "draft-secret" }), null);
+  assert.equal(getPublicProductDetail({ products, categories, slug: "missing" }), null);
+});
+
+test("WhatsApp URLs reject invalid phone numbers and encode the message", () => {
+  assert.equal(buildWhatsAppUrl("123", "hello"), null);
+  assert.equal(buildWhatsAppUrl("+505 8888-1111", "Hola tienda"), "https://wa.me/50588881111?text=Hola%20tienda");
+});
+
+test("search length is bounded and page values are normalized", () => {
+  assert.throws(() => buildPublicCatalog({
+    products, categories, filters: { q: "x".repeat(101) },
+  }), /at most 100/u);
+  const result = buildPublicCatalog({ products, categories, filters: { page: 99 } });
+  assert.equal(result.page, 1);
+});

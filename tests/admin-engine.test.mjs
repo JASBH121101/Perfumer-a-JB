@@ -1,0 +1,156 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  createAdminProduct,
+  createAdminCategory,
+  deleteAdminProduct,
+  getAdminProductFormDefinition,
+  prepareAdminCategory,
+  prepareAdminProduct,
+  updateAdminCategoryStatus,
+  updateAdminProduct,
+} from "../src/engines/admin-engine.mjs";
+
+const categories = [
+  { id: "cat-perfumes", name: "Perfumes", slug: "perfumes", isActive: true },
+  { id: "cat-hidden", name: "Archivados", slug: "archivados", isActive: false },
+];
+const currencies = [{ code: "USD", enabled: true }, { code: "NIO", enabled: true }, { code: "EUR", enabled: false }];
+const perfume = {
+  id: "p-1",
+  name: "Citrus Woods",
+  categoryId: "perfumes",
+  catalogCategoryId: "cat-perfumes",
+  productType: "perfume",
+  status: "published",
+  description: "Fragancia fresca",
+  attributes: { brand: "Casa Aroma", concentration: "EDP", volumeMl: 100 },
+  prices: { USD: 45, NIO: 1650 },
+  images: [{ path: "media/citrus-woods.webp" }],
+};
+
+test("admin form exposes active categories, enabled currencies and photo policy", () => {
+  const form = getAdminProductFormDefinition({
+    categoryId: "perfumes", catalogCategories: categories, currencies,
+    photosEnabled: false,
+  });
+  assert.deepEqual(form.categories.map(item => item.id), ["cat-perfumes"]);
+  assert.deepEqual(form.currencies, ["USD", "NIO"]);
+  assert.equal(form.photosEnabled, false);
+  assert.deepEqual(form.acceptedImageTypes, []);
+});
+
+test("admin product preparation validates template, category, status and multi-currency prices", () => {
+  const prepared = prepareAdminProduct(perfume, {
+    products: [], catalogCategories: categories, currencies, primaryCurrency: "NIO",
+    clock: () => new Date("2026-11-14T22:00:00.000Z"),
+  });
+  assert.equal(prepared.price.currency, "NIO");
+  assert.equal(prepared.price.amount, 1650);
+  assert.deepEqual(prepared.prices, { USD: 45, NIO: 1650 });
+  assert.equal(prepared.slug, "citrus-woods");
+  assert.equal(prepared.status, "published");
+});
+
+test("admin rejects inactive categories, disabled currencies and invalid template options", () => {
+  assert.throws(() => prepareAdminProduct({ ...perfume, catalogCategoryId: "cat-hidden" }, {
+    catalogCategories: categories, currencies,
+  }), /active catalog category/u);
+  assert.throws(() => prepareAdminProduct({ ...perfume, prices: { EUR: 4 } }, {
+    catalogCategories: categories, currencies,
+  }), /not enabled/u);
+  assert.throws(() => prepareAdminProduct({
+    ...perfume, attributes: { ...perfume.attributes, concentration: "Very strong" },
+  }, { catalogCategories: categories, currencies }), /allowed option/u);
+});
+
+test("admin accepts defined custom fields and rejects unknown fields", () => {
+  const customDefinitions = [{
+    key: "batchCode", type: "text", categoryId: "perfumes", is_required: true, is_public: false,
+  }];
+  const prepared = prepareAdminProduct({
+    ...perfume, attributes: { ...perfume.attributes, batchCode: "B-2026-01" },
+  }, { catalogCategories: categories, currencies, fieldDefinitions: customDefinitions });
+  assert.equal(prepared.attributes.batchCode, "B-2026-01");
+  assert.throws(() => prepareAdminProduct({
+    ...perfume, attributes: { ...perfume.attributes, privateFlag: "secret" },
+  }, { catalogCategories: categories, currencies }), /Unknown product field/u);
+});
+
+test("decants require a linked active perfume and positive volume", () => {
+  const decant = {
+    id: "d-1", name: "Citrus 5 ml", categoryId: "decants", catalogCategoryId: "cat-perfumes",
+    productType: "decant", status: "draft",
+    attributes: { parentFragranceId: "p-1", volumeMl: 5 },
+    prices: { USD: 8 },
+  };
+  assert.equal(prepareAdminProduct(decant, {
+    products: [perfume], catalogCategories: categories, currencies,
+  }).attributes.volumeMl, 5);
+  assert.throws(() => prepareAdminProduct({ ...decant, attributes: { parentFragranceId: "missing", volumeMl: 5 } }, {
+    products: [perfume], catalogCategories: categories, currencies,
+  }), /existing catalog perfume/u);
+  assert.throws(() => prepareAdminProduct({ ...decant, attributes: { parentFragranceId: "p-1", volumeMl: 0 } }, {
+    products: [perfume], catalogCategories: categories, currencies,
+  }), /allowed minimum/u);
+});
+
+test("categories receive unique slugs and duplicate names are rejected", () => {
+  const first = prepareAdminCategory({ name: "Perfumes Árabes" }, { categories });
+  assert.equal(first.slug, "perfumes-arabes");
+  assert.throws(() => prepareAdminCategory({ name: "perfumes" }, { categories }), /already exists/u);
+  assert.equal(prepareAdminCategory({ name: "Perfumes", id: "cat-perfumes" }, {
+    categories, existingCategory: categories[0],
+  }).id, "cat-perfumes");
+});
+
+test("repository adapter supports create, update, category status and delete", async () => {
+  const state = { products: [], categories: [...categories], currencies: [...currencies] };
+  const repository = {
+    listProducts: async () => state.products,
+    listCategories: async () => state.categories,
+    listEnabledCurrencies: async () => state.currencies,
+    getCatalogSettings: async () => ({ primaryCurrency: "USD", photosEnabled: true }),
+    saveProduct: async product => {
+      const index = state.products.findIndex(item => item.id === product.id);
+      if (index < 0) state.products.push(product); else state.products[index] = product;
+      return product;
+    },
+    getProduct: async id => state.products.find(item => item.id === id) ?? null,
+    deleteProduct: async id => { state.products = state.products.filter(item => item.id !== id); },
+    saveCategory: async category => {
+      const index = state.categories.findIndex(item => item.id === category.id);
+      if (index < 0) state.categories.push(category); else state.categories[index] = category;
+      return category;
+    },
+    getCategory: async id => state.categories.find(item => item.id === id) ?? null,
+  };
+  const created = await createAdminProduct({
+    repository,
+    input: { ...perfume, id: "new-1" },
+    clock: () => new Date("2026-11-14T22:00:00.000Z"),
+  });
+  assert.equal(created.id, "new-1");
+  const updated = await updateAdminProduct({
+    repository, productId: "new-1",
+    input: { ...created, name: "Citrus Woods Intense" },
+    clock: () => new Date("2026-11-14T22:05:00.000Z"),
+  });
+  assert.equal(updated.slug, "citrus-woods-intense");
+  const hidden = await updateAdminCategoryStatus({ repository, categoryId: "cat-perfumes", isActive: false });
+  assert.equal(hidden.isActive, false);
+  assert.equal(await deleteAdminProduct({ repository, productId: "new-1" }), true);
+  assert.equal(await deleteAdminProduct({ repository, productId: "missing" }), false);
+  assert.equal(state.products.length, 0);
+});
+
+test("create category uses host repository and preserves category contract", async () => {
+  const state = [...categories];
+  const repository = {
+    listCategories: async () => state,
+    saveCategory: async category => { state.push(category); return category; },
+  };
+  const created = await createAdminCategory({ repository, input: { name: "Decants" }, idFactory: () => "cat-decants" });
+  assert.equal(created.id, "cat-decants");
+  assert.equal(created.slug, "decants");
+});

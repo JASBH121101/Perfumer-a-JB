@@ -1,0 +1,364 @@
+const FORMAT = "com.jb.perfumeria.catalog-export";
+const SUPPORTED_PRODUCT_TYPES = new Set([
+  "perfume", "perfume_set", "body_mist", "body_spray", "traditional_attar",
+  "concentrated_perfume_oil", "attar_labelled_perfume_oil", "body_oil",
+  "lotion_cream", "decant", "manufacturer_sample", "travel_spray",
+  "attar_oil", "body_lotion",
+]);
+
+const CSV_COLUMNS = [
+  "id", "sku", "name", "brandId", "categoryId", "productType", "description",
+  "priceAmount", "priceCurrency", "volumeMl", "concentration", "classification", "brand", "inspiredBy",
+  "audience", "olfactoryFamily", "olfactoryNotes", "aroma", "contents", "pieceCount", "parentFragranceId", "scentFamilies",
+  "topNotes", "middleNotes", "baseNotes", "accords", "imagePaths", "tags",
+  "status", "createdAt", "updatedAt",
+];
+
+function isRecord(value) {
+  if (value === null || typeof value !== "object" || Array.isArray(value)) return false;
+  const prototype = Object.getPrototypeOf(value);
+  return prototype === Object.prototype || prototype === null;
+}
+
+function cloneJson(value, label) {
+  try {
+    return JSON.parse(JSON.stringify(value));
+  } catch {
+    throw new TypeError(label + " must contain only JSON-compatible values");
+  }
+}
+
+function requiredText(value, field) {
+  if (typeof value !== "string" || !value.trim()) {
+    throw new TypeError(field + " must be a non-empty string");
+  }
+  return value.trim();
+}
+
+function validateList(value, field) {
+  if (value === undefined || value === null) return [];
+  if (!Array.isArray(value) || value.some(item => typeof item !== "string" || !item.trim())) {
+    throw new TypeError(field + " must be an array of non-empty strings");
+  }
+  return [...value];
+}
+
+function validateProduct(product, index) {
+  const prefix = "catalog.products[" + index + "]";
+  if (!isRecord(product)) throw new TypeError(prefix + " must be an object");
+  const id = requiredText(product.id, prefix + ".id");
+  const name = requiredText(product.name, prefix + ".name");
+  const productType = requiredText(product.productType, prefix + ".productType").toLowerCase();
+  if (!SUPPORTED_PRODUCT_TYPES.has(productType)) {
+    throw new TypeError(prefix + ".productType is not supported by the fragrance catalog contract");
+  }
+  const attributes = product.attributes === undefined ? {} : product.attributes;
+  if (!isRecord(attributes)) throw new TypeError(prefix + ".attributes must be an object");
+  const images = product.images === undefined ? [] : product.images;
+  if (!Array.isArray(images) || images.some(image => !isRecord(image) ||
+      typeof image.path !== "string" || !image.path.trim())) {
+    throw new TypeError(prefix + ".images must contain objects with a non-empty path");
+  }
+  const tags = validateList(product.tags, prefix + ".tags");
+  if (product.price !== undefined && product.price !== null) {
+    if (!isRecord(product.price) || !Number.isFinite(product.price.amount) ||
+        product.price.amount < 0 || typeof product.price.currency !== "string" ||
+        !/^[A-Z]{3}$/u.test(product.price.currency)) {
+      throw new TypeError(prefix + ".price must contain a non-negative amount and a 3-letter currency code");
+    }
+  }
+  if (productType === "decant") {
+    const parentId = attributes.parentFragranceId;
+    if (typeof parentId !== "string" || !parentId.trim()) {
+      throw new TypeError(prefix + ".attributes.parentFragranceId is required for decants");
+    }
+    if (!Number.isFinite(attributes.volumeMl) || attributes.volumeMl <= 0) {
+      throw new TypeError(prefix + ".attributes.volumeMl must be positive for decants");
+    }
+  }
+  return {
+    ...cloneJson(product, prefix),
+    id,
+    name,
+    productType,
+    attributes: cloneJson(attributes, prefix + ".attributes"),
+    images: cloneJson(images, prefix + ".images"),
+    tags,
+  };
+}
+
+function validateNamedRecords(records, field) {
+  if (records === undefined || records === null) return [];
+  if (!Array.isArray(records)) throw new TypeError(field + " must be an array");
+  const ids = new Set();
+  return records.map((record, index) => {
+    const prefix = field + "[" + index + "]";
+    if (!isRecord(record)) throw new TypeError(prefix + " must be an object");
+    const id = requiredText(record.id, prefix + ".id");
+    const name = requiredText(record.name, prefix + ".name");
+    if (ids.has(id)) throw new TypeError("Duplicate " + field + " ID: " + id);
+    ids.add(id);
+    return { ...cloneJson(record, prefix), id, name };
+  });
+}
+
+export function validateCatalogExport(document) {
+  if (!isRecord(document)) throw new TypeError("Catalog export must be an object");
+  if (document.format !== FORMAT) throw new TypeError("Unsupported catalog export format");
+  if (document.schemaVersion !== 1) throw new TypeError("Unsupported catalog export schema version");
+  if (!isRecord(document.metadata)) throw new TypeError("Catalog export metadata is required");
+  if (document.metadata.application !== "Perfumería JB") {
+    throw new TypeError("metadata.application must identify Perfumería JB");
+  }
+  const exportedAt = requiredText(document.metadata.exportedAt, "metadata.exportedAt");
+  const timestamp = new Date(exportedAt);
+  if (Number.isNaN(timestamp.getTime()) || timestamp.toISOString() !== exportedAt) {
+    throw new TypeError("metadata.exportedAt must be a canonical ISO 8601 timestamp");
+  }
+  if (!Number.isInteger(document.metadata.productCount) || document.metadata.productCount < 0) {
+    throw new TypeError("metadata.productCount must be a non-negative integer");
+  }
+  if (!isRecord(document.catalog)) throw new TypeError("Catalog export catalog is required");
+
+  const products = Array.isArray(document.catalog.products)
+    ? document.catalog.products.map(validateProduct)
+    : (() => { throw new TypeError("catalog.products must be an array"); })();
+  const productIds = new Set();
+  for (const product of products) {
+    if (productIds.has(product.id)) throw new TypeError("Duplicate product ID: " + product.id);
+    productIds.add(product.id);
+  }
+
+  if (document.metadata.productCount !== products.length) {
+    throw new TypeError("metadata.productCount does not match catalog.products.length");
+  }
+
+  const categories = validateNamedRecords(document.catalog.categories, "catalog.categories");
+  const brands = validateNamedRecords(document.catalog.brands, "catalog.brands");
+  const categoryIds = new Set(categories.map(item => item.id));
+  const brandIds = new Set(brands.map(item => item.id));
+  for (const product of products) {
+    if (product.categoryId && categoryIds.size && !categoryIds.has(product.categoryId)) {
+      throw new TypeError("Product " + product.id + " references missing category " + product.categoryId);
+    }
+    if (product.brandId && brandIds.size && !brandIds.has(product.brandId)) {
+      throw new TypeError("Product " + product.id + " references missing brand " + product.brandId);
+    }
+  }
+
+  const settings = document.catalog.settings === undefined ? {} : document.catalog.settings;
+  if (!isRecord(settings)) throw new TypeError("catalog.settings must be an object");
+  return {
+    format: FORMAT,
+    schemaVersion: 1,
+    metadata: cloneJson(document.metadata, "metadata"),
+    catalog: {
+      products,
+      categories,
+      brands,
+      settings: cloneJson(settings, "catalog.settings"),
+    },
+  };
+}
+
+export function exportCatalogJSON(catalog, { clock = () => new Date() } = {}) {
+  if (!isRecord(catalog)) throw new TypeError("Catalog must be an object");
+  const date = clock();
+  const exportedAt = (date instanceof Date ? date : new Date(date)).toISOString();
+  const document = validateCatalogExport({
+    format: FORMAT,
+    schemaVersion: 1,
+    metadata: {
+      application: "Perfumería JB",
+      exportedAt,
+      productCount: Array.isArray(catalog.products) ? catalog.products.length : 0,
+    },
+    catalog: {
+      products: catalog.products ?? [],
+      categories: catalog.categories ?? [],
+      brands: catalog.brands ?? [],
+      settings: catalog.settings ?? {},
+    },
+  });
+  return JSON.stringify(document, null, 2) + "\n";
+}
+
+export function importCatalogJSON(input) {
+  let document = input;
+  if (typeof input === "string") {
+    try {
+      document = JSON.parse(input);
+    } catch (error) {
+      throw new TypeError("Invalid catalog JSON: " + error.message);
+    }
+  }
+  return validateCatalogExport(document);
+}
+
+function csvEscape(value) {
+  const text = value === undefined || value === null ? "" : String(value);
+  return /[",\r\n]/u.test(text) ? '"' + text.replace(/"/gu, '""') + '"' : text;
+}
+
+function csvArray(value) {
+  return value === undefined || value === null ? "" : JSON.stringify(value);
+}
+
+function parseCsv(text) {
+  if (typeof text !== "string") throw new TypeError("CSV input must be text");
+  text = text.replace(/^\uFEFF/u, "");
+  const rows = [];
+  let row = [];
+  let cell = "";
+  let quoted = false;
+  for (let index = 0; index < text.length; index += 1) {
+    const char = text[index];
+    if (quoted) {
+      if (char === '"' && text[index + 1] === '"') {
+        cell += '"';
+        index += 1;
+      } else if (char === '"') {
+        quoted = false;
+      } else {
+        cell += char;
+      }
+    } else if (char === '"' && cell.length === 0) {
+      quoted = true;
+    } else if (char === ",") {
+      row.push(cell);
+      cell = "";
+    } else if (char === "\n") {
+      row.push(cell.replace(/\r$/u, ""));
+      if (row.some(value => value !== "")) rows.push(row);
+      row = [];
+      cell = "";
+    } else {
+      cell += char;
+    }
+  }
+  if (quoted) throw new TypeError("CSV contains an unterminated quoted field");
+  row.push(cell.replace(/\r$/u, ""));
+  if (row.some(value => value !== "")) rows.push(row);
+  if (rows.length === 0) throw new TypeError("CSV is empty");
+  const headers = rows.shift().map(value => value.trim());
+  if (headers.some(value => !value) || new Set(headers).size !== headers.length) {
+    throw new TypeError("CSV headers must be non-empty and unique");
+  }
+  const parsedRows = rows.map((values, index) => {
+    if (values.length !== headers.length) {
+      throw new TypeError("CSV row " + (index + 2) + " has " + values.length +
+        " columns; expected " + headers.length);
+    }
+    return Object.fromEntries(headers.map((header, column) => [header, values[column]]));
+  });
+  return { headers, rows: parsedRows };
+}
+
+function parseOptionalNumber(value, field, rowNumber) {
+  if (value === undefined || value === "") return undefined;
+  const number = Number(value);
+  if (!Number.isFinite(number) || number < 0) {
+    throw new TypeError("CSV row " + rowNumber + " has an invalid " + field);
+  }
+  return number;
+}
+
+function parseJsonArray(value, field, rowNumber) {
+  if (!value) return [];
+  let parsed;
+  try {
+    parsed = JSON.parse(value);
+  } catch {
+    throw new TypeError("CSV row " + rowNumber + " has invalid JSON in " + field);
+  }
+  if (!Array.isArray(parsed) || parsed.some(item => typeof item !== "string")) {
+    throw new TypeError("CSV row " + rowNumber + " " + field + " must be a JSON array of strings");
+  }
+  return parsed;
+}
+
+export function exportProductsCSV(products) {
+  if (!Array.isArray(products)) throw new TypeError("Products must be an array");
+  const rows = [CSV_COLUMNS];
+  products.forEach((raw, index) => {
+    const product = validateProduct(raw, index);
+    const attributes = product.attributes;
+    const price = product.price ?? {};
+    const row = {
+      id: product.id, sku: product.sku, name: product.name,
+      brandId: product.brandId, categoryId: product.categoryId,
+      productType: product.productType, description: product.description,
+      priceAmount: price.amount, priceCurrency: price.currency,
+      volumeMl: attributes.volumeMl, concentration: attributes.concentration,
+      classification: attributes.classification, brand: attributes.brand, inspiredBy: attributes.inspiredBy,
+      audience: attributes.audience, olfactoryFamily: attributes.olfactoryFamily,
+      olfactoryNotes: attributes.olfactoryNotes, aroma: attributes.aroma, contents: attributes.contents,
+      pieceCount: attributes.pieceCount, parentFragranceId: attributes.parentFragranceId,
+      scentFamilies: csvArray(attributes.scentFamilies),
+      topNotes: csvArray(attributes.topNotes),
+      middleNotes: csvArray(attributes.middleNotes),
+      baseNotes: csvArray(attributes.baseNotes),
+      accords: csvArray(attributes.accords),
+      imagePaths: csvArray(product.images.map(image => image.path)),
+      tags: csvArray(product.tags), status: product.status,
+      createdAt: product.createdAt, updatedAt: product.updatedAt,
+    };
+    rows.push(CSV_COLUMNS.map(column => csvEscape(row[column])));
+  });
+  return rows.map(row => row.join(",")).join("\r\n") + "\r\n";
+}
+
+export function importProductsCSV(csv, { clock = () => new Date() } = {}) {
+  const parsed = parseCsv(csv);
+  for (const column of ["id", "name", "productType"]) {
+    if (!parsed.headers.includes(column)) throw new TypeError("CSV is missing required column " + column);
+  }
+  const products = parsed.rows.map((row, index) => {
+    const rowNumber = index + 2;
+    const attributes = {};
+    const volumeMl = parseOptionalNumber(row.volumeMl, "volumeMl", rowNumber);
+    if (volumeMl !== undefined) attributes.volumeMl = volumeMl;
+    if (row.concentration) attributes.concentration = row.concentration;
+    for (const field of ["classification", "brand", "inspiredBy", "audience", "olfactoryFamily", "olfactoryNotes", "aroma", "contents", "parentFragranceId"]) {
+      if (row[field]) attributes[field] = row[field];
+    }
+    const pieceCount = parseOptionalNumber(row.pieceCount, "pieceCount", rowNumber);
+    if (pieceCount !== undefined) attributes.pieceCount = pieceCount;
+    for (const field of ["scentFamilies", "topNotes", "middleNotes", "baseNotes", "accords"]) {
+      const values = parseJsonArray(row[field], field, rowNumber);
+      if (values.length) attributes[field] = values;
+    }
+    const amount = parseOptionalNumber(row.priceAmount, "priceAmount", rowNumber);
+    let price;
+    if (amount !== undefined || row.priceCurrency) {
+      if (amount === undefined || !/^[A-Z]{3}$/u.test(row.priceCurrency ?? "")) {
+        throw new TypeError("CSV row " + rowNumber + " must include both priceAmount and a 3-letter priceCurrency");
+      }
+      price = { amount, currency: row.priceCurrency };
+    }
+    const imagePaths = parseJsonArray(row.imagePaths, "imagePaths", rowNumber);
+    const product = {
+      id: row.id, name: row.name, productType: row.productType,
+      attributes, images: imagePaths.map(path => ({ path })),
+      tags: parseJsonArray(row.tags, "tags", rowNumber),
+    };
+    for (const field of ["sku", "brandId", "categoryId", "description", "status", "createdAt", "updatedAt"]) {
+      if (row[field]) product[field] = row[field];
+    }
+    if (price) product.price = price;
+    return validateProduct(product, index);
+  });
+  const date = clock();
+  const exportedAt = (date instanceof Date ? date : new Date(date)).toISOString();
+  return validateCatalogExport({
+    format: FORMAT,
+    schemaVersion: 1,
+    metadata: {
+      application: "Perfumería JB",
+      sourceFormat: "CSV",
+      exportedAt,
+      productCount: products.length,
+    },
+    catalog: { products, categories: [], brands: [], settings: {} },
+  });
+}

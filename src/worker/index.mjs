@@ -1,0 +1,338 @@
+import { createCatalogApplication } from "../application/catalog-application.mjs";
+import { PostgresCatalogRepository } from "../platform/postgres-catalog-repository.mjs";
+import { NeonDatabase } from "../platform/neon-database.mjs";
+import {
+  createAdminSession,
+  resolveAdminSession,
+  revokeAdminSession,
+  sessionCookie,
+  hashPassword,
+  verifyPassword,
+} from "../platform/admin-auth.mjs";
+
+const JSON_HEADERS = {
+  "Content-Type": "application/json; charset=utf-8",
+  "Cache-Control": "no-store",
+  "X-Content-Type-Options": "nosniff",
+  "Referrer-Policy": "same-origin",
+};
+const MAX_BODY_BYTES = 128 * 1024;
+const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
+const PHOTO_TYPES = new Map([["image/jpeg", "jpg"], ["image/png", "png"], ["image/webp", "webp"], ["image/avif", "avif"]]);
+const DUMMY_PASSWORD_HASH = "pbkdf2-sha256$310000$MDEyMzQ1Njc4OWFiY2RlZg$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
+const LOGIN_MAX_FAILURES = 6;
+const LOGIN_LOCK_MINUTES = 15;
+const USERNAME_PATTERN = /^[a-z0-9._-]{3,32}$/u;
+
+class HttpError extends Error {
+  constructor(status, code, message) {
+    super(message);
+    this.status = status;
+    this.code = code;
+  }
+}
+
+function json(data, status = 200, extraHeaders = {}) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { ...JSON_HEADERS, ...extraHeaders },
+  });
+}
+
+function assertOrigin(request, url) {
+  const origin = request.headers.get("Origin");
+  if (!origin || origin !== url.origin) throw new HttpError(403, "origin_rejected", "Request origin is not allowed");
+}
+function assertSameOrigin(request, url) {
+  assertOrigin(request, url);
+  const contentType = request.headers.get("Content-Type") || "";
+  if (!contentType.toLowerCase().startsWith("application/json")) throw new HttpError(415, "json_required", "Content-Type application/json is required");
+}
+
+async function readJson(request) {
+  const declaredLength = Number(request.headers.get("Content-Length") || 0);
+  if (declaredLength > MAX_BODY_BYTES) {
+    throw new HttpError(413, "payload_too_large", "Request body is too large");
+  }
+  const text = await request.text();
+  if (new TextEncoder().encode(text).length > MAX_BODY_BYTES) {
+    throw new HttpError(413, "payload_too_large", "Request body is too large");
+  }
+  try {
+    const value = JSON.parse(text);
+    if (!value || typeof value !== "object" || Array.isArray(value)) {
+      throw new Error("JSON body must be an object");
+    }
+    return value;
+  } catch {
+    throw new HttpError(400, "invalid_json", "Request body must be a valid JSON object");
+  }
+}
+
+function nowFrom(clock) {
+  const value = clock ? clock() : new Date();
+  return value instanceof Date ? value : new Date(value);
+}
+
+function requireDatabase(env) {
+  if (!env?.DB || typeof env.DB.prepare !== "function") {
+    throw new HttpError(503, "database_unavailable", "Neon PostgreSQL connection is not configured");
+  }
+  return env.DB;
+}
+
+async function setupOwner(request, database, now) {
+  const url = new URL(request.url);
+  assertSameOrigin(request, url);
+  const body = await readJson(request);
+  const displayName = String(body.displayName ?? "").trim();
+  const username = String(body.username ?? "").trim().toLowerCase();
+  const password = body.password;
+  if (displayName.length < 2 || displayName.length > 100) throw new HttpError(400, "invalid_display_name", "El nombre debe tener entre 2 y 100 caracteres.");
+  if (!USERNAME_PATTERN.test(username)) throw new HttpError(400, "invalid_username", "El usuario debe tener entre 3 y 32 caracteres válidos.");
+  if (typeof password !== "string" || password.length < 12 || password.length > 128) throw new HttpError(400, "weak_password", "La contraseña debe tener entre 12 y 128 caracteres.");
+  if (password !== body.passwordConfirmation) throw new HttpError(400, "password_mismatch", "Las contraseñas no coinciden.");
+  const passwordHash = await hashPassword(password);
+  const id = crypto.randomUUID();
+  const timestamp = now.toISOString();
+  const result = await database.prepare(`
+    INSERT INTO admin_users
+      (id, username, email, display_name, password_hash, is_owner, is_active, created_at, updated_at)
+    SELECT ?, ?, NULL, ?, ?, 1, 1, ?, ?
+    WHERE NOT EXISTS (SELECT 1 FROM admin_users WHERE is_owner = 1)
+    ON CONFLICT DO NOTHING
+  `).bind(id, username, displayName, passwordHash, timestamp, timestamp).run();
+  if (Number(result?.meta?.changes ?? 0) !== 1) throw new HttpError(409, "owner_already_initialized", "El propietario ya fue registrado.");
+  const session = await createAdminSession(database, id, now);
+  return json({ success: true, owner: { id, username, displayName } }, 201, { "Set-Cookie": sessionCookie(session.token) });
+}
+
+async function getSetupStatus(database) {
+  const row = await database.prepare("SELECT COUNT(*) AS owner_count FROM admin_users WHERE is_owner = 1").first();
+  return json({ success: true, setupRequired: Number(row?.owner_count ?? 0) === 0 });
+}
+
+async function recordLoginFailure(database, username, now) {
+  const previous = await database.prepare(
+    "SELECT failed_attempts, locked_until FROM auth_login_attempts WHERE username = ?",
+  ).bind(username).first();
+  const activeLock = previous?.locked_until && previous.locked_until > now.toISOString();
+  if (activeLock) return;
+  const failures = previous?.locked_until && previous.locked_until <= now.toISOString()
+    ? 1
+    : (previous?.failed_attempts ?? 0) + 1;
+  const lockedUntil = failures >= LOGIN_MAX_FAILURES
+    ? new Date(now.getTime() + LOGIN_LOCK_MINUTES * 60_000).toISOString()
+    : null;
+  await database.prepare(`
+    INSERT INTO auth_login_attempts (username, failed_attempts, locked_until, last_attempt_at)
+    VALUES (?, ?, ?, ?)
+    ON CONFLICT(username) DO UPDATE SET
+      failed_attempts = excluded.failed_attempts,
+      locked_until = excluded.locked_until,
+      last_attempt_at = excluded.last_attempt_at
+  `).bind(username, failures, lockedUntil, now.toISOString()).run();
+}
+
+async function login(request, database, now) {
+  assertSameOrigin(request, new URL(request.url));
+  const body = await readJson(request);
+  const username = String(body.username ?? "").trim().toLowerCase();
+  if (!USERNAME_PATTERN.test(username)) throw new HttpError(400, "invalid_credentials", "Usuario o contraseña incorrectos.");
+  const attempt = await database.prepare("SELECT failed_attempts, locked_until FROM auth_login_attempts WHERE username = ?").bind(username).first();
+  if (attempt?.locked_until && attempt.locked_until > now.toISOString()) throw new HttpError(429, "login_temporarily_locked", "Demasiados intentos. Probá de nuevo más tarde.");
+  const user = await database.prepare("SELECT id, username, email, display_name, password_hash, is_active FROM admin_users WHERE username = ? LIMIT 1").bind(username).first();
+  const password = typeof body.password === "string" ? body.password : "";
+  const passwordMatches = await verifyPassword(password, user?.password_hash || DUMMY_PASSWORD_HASH);
+  if (!user || !passwordMatches || Number(user.is_active) !== 1) {
+    await recordLoginFailure(database, username, now);
+    throw new HttpError(401, "invalid_credentials", "Usuario o contraseña incorrectos.");
+  }
+  await database.prepare("DELETE FROM auth_login_attempts WHERE username = ?").bind(username).run();
+  const session = await createAdminSession(database, user.id, now);
+  return json({ success: true, user: { id: user.id, username: user.username, displayName: user.display_name } }, 200, { "Set-Cookie": sessionCookie(session.token) });
+}
+
+async function requireAdmin(request, database, now) {
+  const session = await resolveAdminSession(database, request, now);
+  if (!session) throw new HttpError(401, "authentication_required", "A valid owner session is required");
+  return session;
+}
+
+async function handlePublicCatalog(url, application) {
+  const result = await application.getPublicCatalog({
+    filters: {
+      q: url.searchParams.get("q") || "",
+      category: url.searchParams.get("category") || "",
+      page: url.searchParams.get("page") || "1",
+    },
+    locale: url.searchParams.get("locale") === "en" ? "en" : "es",
+    pageSize: 12,
+  });
+  return json({ success: true, ...result });
+}
+
+async function handleAdmin(request, url, application, database, now, env) {
+  const session = await requireAdmin(request, database, now);
+  const pathname = url.pathname;
+  const productMatch = pathname.match(/^\/api\/admin\/products\/([^/]+)$/u);
+  const categoryStatusMatch = pathname.match(/^\/api\/admin\/categories\/([^/]+)\/status$/u);
+
+  if (pathname === "/api/admin/photos" && request.method === "POST") {
+    assertOrigin(request, url);
+    if (!env?.PHOTOS || typeof env.PHOTOS.put !== "function") throw new HttpError(503, "photo_storage_unavailable", "El almacenamiento de fotos no está configurado.");
+    const form = await request.formData();
+    const file = form.get("file");
+    if (!file || typeof file.arrayBuffer !== "function" || typeof file.type !== "string") throw new HttpError(400, "invalid_photo", "Seleccioná una imagen válida.");
+    const extension = PHOTO_TYPES.get(file.type);
+    if (!extension) throw new HttpError(415, "unsupported_photo_type", "Usá JPG, PNG, WebP o AVIF.");
+    if (file.size < 1 || file.size > MAX_PHOTO_BYTES) throw new HttpError(413, "photo_too_large", "Cada imagen debe pesar como máximo 5 MB.");
+    const key = "products/" + crypto.randomUUID() + "." + extension;
+    await env.PHOTOS.put(key, await file.arrayBuffer(), { httpMetadata: { contentType: file.type, cacheControl: "public, max-age=31536000, immutable" }, customMetadata: { originalName: String(file.name || "photo").slice(0,120) } });
+    return json({ success:true, image:{ key, path:"/media/"+key, alt:String(file.name || "Fotografía de producto").slice(0,120), contentType:file.type, size:file.size } },201);
+  }
+  const photoDeleteMatch = pathname.match(/^\/api\/admin\/photos\/(.+)$/u);
+  if (photoDeleteMatch && request.method === "DELETE") {
+    assertOrigin(request, url);
+    if (!env?.PHOTOS || typeof env.PHOTOS.delete !== "function") throw new HttpError(503, "photo_storage_unavailable", "El almacenamiento de fotos no está configurado.");
+    const key = decodeURIComponent(photoDeleteMatch[1]);
+    if (!key.startsWith("products/") || key.includes("..")) throw new HttpError(400, "invalid_photo_key", "La ruta de la imagen no es válida.");
+    await env.PHOTOS.delete(key);
+    return json({success:true,deleted:true});
+  }
+  if (pathname === "/api/admin/bootstrap-data" && request.method === "GET") {
+    return json({ success: true, ...await application.getAdminBootstrapData() });
+  }
+  if (pathname === "/api/admin/products" && request.method === "GET") {
+    return json({ success: true, products: await application.listAdminProducts() });
+  }
+  if (pathname === "/api/admin/products" && request.method === "POST") {
+    assertSameOrigin(request, url);
+    const product = await application.createProduct(await readJson(request));
+    return json({ success: true, product }, 201);
+  }
+  if (productMatch && request.method === "PUT") {
+    assertSameOrigin(request, url);
+    const productId = decodeURIComponent(productMatch[1]);
+    const product = await application.updateProduct(productId, await readJson(request));
+    return json({ success: true, product });
+  }
+  if (productMatch && request.method === "DELETE") {
+    assertSameOrigin(request, url);
+    const productId = decodeURIComponent(productMatch[1]);
+    const deleted = await application.deleteProduct(productId);
+    if (!deleted) throw new HttpError(404, "product_not_found", "Product was not found");
+    return json({ success: true, deleted: true });
+  }
+  if (pathname === "/api/admin/categories" && request.method === "GET") {
+    return json({ success: true, categories: await application.listCategories() });
+  }
+  if (pathname === "/api/admin/categories" && request.method === "POST") {
+    assertSameOrigin(request, url);
+    const category = await application.createCategory(await readJson(request));
+    return json({ success: true, category }, 201);
+  }
+  if (categoryStatusMatch && request.method === "PATCH") {
+    assertSameOrigin(request, url);
+    const categoryId = decodeURIComponent(categoryStatusMatch[1]);
+    const body = await readJson(request);
+    if (typeof body.isActive !== "boolean") {
+      throw new HttpError(400, "invalid_category_status", "isActive must be a boolean");
+    }
+    const category = await application.setCategoryActive(categoryId, body.isActive);
+    return json({ success: true, category });
+  }
+  throw new HttpError(404, "admin_route_not_found", "Admin API route was not found");
+}
+
+export async function handleRequest(request, env, { clock } = {}) {
+  const url = new URL(request.url);
+  const now = nowFrom(clock);
+
+  if (url.pathname === "/api/auth/setup-status" && request.method === "GET") return getSetupStatus(requireDatabase(env));
+  if (url.pathname === "/api/auth/setup" && request.method === "POST") return setupOwner(request, requireDatabase(env), now);
+  if (url.pathname === "/api/auth/login" && request.method === "POST") {
+    const database = requireDatabase(env);
+    return login(request, database, now);
+  }
+  if (url.pathname === "/api/auth/logout" && request.method === "POST") {
+    assertSameOrigin(request, url);
+    const database = requireDatabase(env);
+    await revokeAdminSession(database, request);
+    return json({ success: true }, 200, { "Set-Cookie": sessionCookie("", 0) });
+  }
+  if (url.pathname === "/api/auth/me" && request.method === "GET") {
+    const database = requireDatabase(env);
+    const session = await resolveAdminSession(database, request, now);
+    if (!session) throw new HttpError(401, "authentication_required", "A valid owner session is required");
+    return json({ success: true, user: session.user });
+  }
+  if (url.pathname.startsWith("/media/") && request.method === "GET") {
+    if (!env?.PHOTOS || typeof env.PHOTOS.get !== "function") throw new HttpError(503, "photo_storage_unavailable", "El almacenamiento de fotos no está configurado.");
+    const key = decodeURIComponent(url.pathname.slice("/media/".length));
+    if (!key.startsWith("products/") || key.includes("..")) throw new HttpError(400, "invalid_photo_key", "La ruta de la imagen no es válida.");
+    const object = await env.PHOTOS.get(key);
+    if (!object) throw new HttpError(404, "photo_not_found", "La imagen no existe.");
+    const headers = new Headers();
+    if (typeof object.writeHttpMetadata === "function") object.writeHttpMetadata(headers);
+    headers.set("Cache-Control","public, max-age=31536000, immutable");
+    if (object.httpEtag) headers.set("ETag",object.httpEtag);
+    headers.set("X-Content-Type-Options","nosniff");
+    return new Response(object.body,{headers});
+  }
+  if (url.pathname === "/api/health" && request.method === "GET") {
+    const database = requireDatabase(env);
+    const result = await database.prepare("SELECT 1 AS ok").first();
+    return json({ success: true, database: result?.ok === 1 ? "connected" : "unavailable" });
+  }
+  if (url.pathname === "/api/catalog" && request.method === "GET") {
+    const database = requireDatabase(env);
+    const application = createCatalogApplication({ repository: new PostgresCatalogRepository(database) });
+    return handlePublicCatalog(url, application);
+  }
+  if (url.pathname.startsWith("/api/catalog/") && request.method === "GET") {
+    const database = requireDatabase(env);
+    const slug = decodeURIComponent(url.pathname.slice("/api/catalog/".length));
+    if (!slug || slug.includes("/")) throw new HttpError(400, "invalid_product_slug", "A valid product slug is required");
+    const application = createCatalogApplication({ repository: new PostgresCatalogRepository(database) });
+    const product = await application.getPublicProduct(slug, {
+      locale: url.searchParams.get("locale") === "en" ? "en" : "es",
+    });
+    if (!product) throw new HttpError(404, "product_not_found", "Published product was not found");
+    return json({ success: true, product });
+  }
+  if (url.pathname.startsWith("/api/admin/")) {
+    const database = requireDatabase(env);
+    const application = createCatalogApplication({ repository: new PostgresCatalogRepository(database) });
+    return handleAdmin(request, url, application, database, now, env);
+  }
+  throw new HttpError(404, "api_route_not_found", "API route was not found");
+}
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    let client = null;
+    try {
+      if (!url.pathname.startsWith("/api/") && !url.pathname.startsWith("/media/")) {
+        if (env?.ASSETS?.fetch) return env.ASSETS.fetch(request);
+        return json({ success:false, error:"static_assets_not_configured" },404);
+      }
+      let requestEnv = env || {};
+      if (!requestEnv.DB && requestEnv.DATABASE_URL) {
+        const { Client } = await import("@neondatabase/serverless");
+        client = new Client(requestEnv.DATABASE_URL);
+        await client.connect();
+        requestEnv = { ...requestEnv, DB:new NeonDatabase(client) };
+      }
+      return await handleRequest(request,requestEnv);
+    } catch(error) {
+      if (error instanceof HttpError) return json({success:false,error:error.code,message:error.message},error.status);
+      if (error instanceof TypeError) return json({success:false,error:"validation_failed",message:error.message},400);
+      console.error(JSON.stringify({level:"error",event:"perfumeria_api_error",message:error instanceof Error?error.message:"Unknown error",path:url.pathname,method:request.method}));
+      return json({success:false,error:"internal_error",message:"The request could not be completed"},500);
+    } finally {
+      if(client) { try { await client.end(); } catch {} }
+    }
+  },
+};
