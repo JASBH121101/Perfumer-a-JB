@@ -26,7 +26,7 @@ El navegador usa Bearer tokens en `Authorization` para evitar depender de cookie
 - Binding R2: `PHOTOS`.
 - Variable requerida en el runtime: `DATABASE_URL`, del rol limitado `perfumeria_jb_worker`.
 
-El API Worker todavía no se ha desplegado y no se crearon secretos nuevos en este cambio. Su runtime necesita `DATABASE_URL` como secreto de servidor; esa conexión no se incluye en el código del navegador, Git ni el chat. El host del Worker se configurará en `runtime-config.js` después de activarlo.
+El API Worker de staging ya está desplegado como `perfumeria-jb-stage` en `https://perfumeria-jb-stage.jaredblancoh19.workers.dev`. Se conservó el secreto de servidor `DATABASE_URL` existente y el binding R2 `PHOTOS`; no se consultó ni se mostró el valor del secreto. `runtime-config.js` apunta a este endpoint de staging. La prueba HTTP de salud desde este entorno de control quedó bloqueada por las restricciones de salida de red, así que aún falta confirmar `/api/health` desde un navegador real antes de declarar la integración extremo a extremo validada.
 
 CORS permite preflight OPTIONS, `Authorization`, `Content-Type` y `Accept`, pero solo para los orígenes permitidos. Las operaciones que modifican datos validan el origen y exigen una sesión de propietario.
 
