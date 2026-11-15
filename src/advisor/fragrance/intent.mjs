@@ -6,7 +6,7 @@ const FAMILY_TERMS = Object.freeze([
   { terms: ["frutal", "frutales", "afrutado", "afrutada"], value: "fruity" },
   { terms: ["aromatico", "aromatica", "herbal", "hierbas"], value: "aromatic" },
   { terms: ["acuatico", "acuatica", "marino", "fresh aquatic"], value: "aquatic" },
-  { terms: ["ambarado", "ambar", "oriental", "arabe", "arabe", "arabico"], value: "amber" },
+  { terms: ["ambarado", "ambar", "oriental"], value: "amber" },
 ]);
 const NOTE_TERMS = Object.freeze([
   ["vainilla", "vanilla"], ["vanilla", "vanilla"], ["bergamota", "bergamot"],
