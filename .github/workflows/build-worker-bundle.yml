@@ -27,7 +27,7 @@ jobs:
         with:
           node-version: 24
       - name: Install pinned project dependencies
-        run: npm ci --no-audit --no-fund
+        run: npm install --no-audit --no-fund
       - name: Run application tests
         run: npm test
       - name: Bundle Worker without deploying
