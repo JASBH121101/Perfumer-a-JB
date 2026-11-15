@@ -15,6 +15,7 @@ const FAMILY_ALIASES = Object.freeze({
   citrica: "citrus", citrico: "citrus", amaderado: "woody",
   amaderada: "woody", madera: "woody", aromatica: "aromatic",
   aromatico: "aromatic", acuatico: "aquatic", acuatica: "aquatic",
+  frutal: "fruity", frutales: "fruity", dulce: "gourmand",
 });
 const NOTE_ALIASES = Object.freeze({
   vainilla: "vanilla", bergamota: "bergamot", limon: "lemon", lavanda: "lavender",
@@ -31,11 +32,29 @@ const OCCASION_ALIASES = Object.freeze({
   day: ["day", "daytime", "daily", "everyday"],
   evening: ["evening", "night", "date"],
   night: ["evening", "night", "date"],
+  dia: ["day", "daytime", "daily", "everyday"],
+  diario: ["day", "daytime", "daily", "everyday"],
+  "uso diario": ["day", "daytime", "daily", "everyday"],
+  oficina: ["office", "work", "day", "daytime"],
+  trabajo: ["office", "work", "day", "daytime"],
+  noche: ["evening", "night", "date"],
+  nocturno: ["evening", "night", "date"],
+  nocturna: ["evening", "night", "date"],
+  cita: ["evening", "night", "date"],
 });
 const CLIMATE_ALIASES = Object.freeze({
   hot_humid: ["hot_humid", "tropical", "hot", "humid"],
   tropical: ["hot_humid", "tropical", "hot", "humid"],
   cold: ["cold", "cool", "winter"],
+  calor: ["hot_humid", "tropical", "hot", "humid"],
+  caluroso: ["hot_humid", "tropical", "hot", "humid"],
+  calurosa: ["hot_humid", "tropical", "hot", "humid"],
+  calido: ["hot_humid", "tropical", "hot", "humid"],
+  calida: ["hot_humid", "tropical", "hot", "humid"],
+  humedo: ["hot_humid", "tropical", "hot", "humid"],
+  humeda: ["hot_humid", "tropical", "hot", "humid"],
+  frio: ["cold", "cool", "winter"],
+  fria: ["cold", "cool", "winter"],
 });
 function normalizeList(value, field, mapper = normalizeText) {
   if (value === undefined) return [];
