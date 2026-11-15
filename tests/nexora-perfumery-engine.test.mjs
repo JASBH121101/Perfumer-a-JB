@@ -19,6 +19,8 @@ test("loads the perfume, body mist, set and decant definitions from NEXORA", () 
   assert.equal(result.version, 7);
   assert.deepEqual(result.categories.map(item => item.id), ["perfumes", "body-mist", "sets", "decants"]);
   assert.ok(result.categories[0].groups[0].fields.some(item => item.key === "olfactoryFamily" && item.type === "text" && item.searchable));
+  assert.deepEqual(result.categories[0].groups[0].fields.find(item => item.key === "commercialFamily").options, ["Árabe", "Diseñador", "Nicho"]);
+  assert.deepEqual(result.categories[0].groups[0].fields.find(item => item.key === "commercialFamily").requiredWhen, { field: "classification", value: "Original" });
   for (const key of ["topNotes", "heartNotes", "baseNotes"]) {
     assert.ok(result.categories[0].groups[0].fields.some(item => item.key === key && item.type === "textarea" && item.showPublic));
   }
