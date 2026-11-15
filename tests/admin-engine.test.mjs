@@ -246,3 +246,15 @@ test("editing a legacy product can intentionally clear its migrated top notes", 
   assert.equal(updated.attributes.topNotes, "");
   assert.equal(updated.attributes.olfactoryNotes, undefined);
 });
+
+test("admin removes commercial family when classification changes away from Original", () => {
+  const original = {
+    ...perfume,
+    attributes: { ...perfume.attributes, classification: "Original", commercialFamily: "Árabe" },
+  };
+  const prepared = prepareAdminProduct({
+    ...original,
+    attributes: { ...original.attributes, classification: "Inspiración", inspiredBy: "Sauvage", inspiredBrand: "Dior" },
+  }, { catalogCategories: categories, currencies });
+  assert.equal(prepared.attributes.commercialFamily, undefined);
+});
