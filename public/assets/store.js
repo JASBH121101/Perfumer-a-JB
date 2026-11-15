@@ -1,3 +1,4 @@
+import { getInspirationLabel } from "./catalog-options.js";
 const $ = selector => document.querySelector(selector);
 const apiBaseUrl = String(globalThis.PERFUMERIA_CONFIG?.apiBaseUrl ?? "").trim();
 const API_ROOT = apiBaseUrl
@@ -49,6 +50,7 @@ function renderProducts(products) {
     return;
   }
   grid.innerHTML = products.map(product => {
+    const inspiration = getInspirationLabel(product.attributes || {});
     const cover = (product.images || []).map(publicImageUrl).find(Boolean);
     const visual = cover
       ? '<div class="product-visual has-image"><img src="' + escapeHtml(cover) + '" alt="' + escapeHtml(product.name) + '" loading="lazy"><span>' + escapeHtml(product.categoryName || "Perfumería JB") + '</span></div>'
@@ -60,6 +62,7 @@ function renderProducts(products) {
           <div class="product-info">
             <div class="product-category">${escapeHtml(product.attributes?.brand || product.productType || "Fragancia")}</div>
             <h3>${escapeHtml(product.name)}</h3>
+            ${inspiration ? '<p class="product-inspiration">'+escapeHtml(inspiration)+'</p>' : ""}
             <p>${escapeHtml(product.description || product.attributes?.olfactoryNotes || "Descubre los detalles de esta fragancia.")}</p>
             <div class="product-bottom"><span class="product-price">${escapeHtml(priceText(product))}</span><span class="text-link">Ver detalles ↗</span></div>
           </div>
@@ -100,7 +103,10 @@ async function showDetail(slug) {
   try {
     const data = await request("/api/catalog/" + encodeURIComponent(slug) + "?locale=es");
     const product = data.product;
-    const attributes = Object.entries(product.attributes || {}).filter(([, value]) => value !== null && value !== "" && !Array.isArray(value));
+    const inspiration = getInspirationLabel(product.attributes || {});
+    const attributes = Object.entries(product.attributes || {}).filter(([key,value]) =>
+      value !== null && value !== "" && !Array.isArray(value) &&
+      !["classification","inspiredBy","inspiredBrand"].includes(key));
     const contacts = product.contacts || [];
     const images = (product.images || []).map(image => publicImageUrl(image)).filter(Boolean);
     const gallery = images.length
@@ -108,7 +114,9 @@ async function showDetail(slug) {
       : '<div class="detail-art"></div>';
     $("#product-detail").innerHTML = `
       ${gallery}<p class="eyebrow">${escapeHtml(product.categoryName)}</p>
-      <h2 class="detail-title">${escapeHtml(product.name)}</h2><p class="muted">${escapeHtml(product.description)}</p>
+      <h2 class="detail-title">${escapeHtml(product.name)}</h2>
+      ${inspiration ? '<p class="product-inspiration detail-product-inspiration">'+escapeHtml(inspiration)+'</p>' : ""}
+      <p class="muted">${escapeHtml(product.description)}</p>
       <div class="detail-prices">${(product.prices || []).map(item => `<strong>${escapeHtml(money(item.amount,item.currency))}</strong>`).join("")}</div>
       <div class="detail-attributes">${attributes.map(([key,value]) => `<div><b>${escapeHtml(key.replace(/[A-Z]/gu, c => " "+c).replace(/^./u,c=>c.toUpperCase()))}</b>${escapeHtml(value)}</div>`).join("")}</div>
       <div style="margin-top:25px;display:flex;gap:10px;flex-wrap:wrap">${contacts.map(contact => `<a class="button button-dark" href="${escapeHtml(contact.url)}" target="_blank" rel="noopener noreferrer">Consultar por WhatsApp ↗</a>`).join("")}</div>`;
