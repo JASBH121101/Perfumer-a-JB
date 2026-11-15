@@ -1,0 +1,75 @@
+name: Perfumería JB — Staging API smoke test
+
+on:
+  push:
+    branches:
+      - integration/perfumeria-jb-api-smoke-diagnostics
+    paths:
+      - ".github/workflows/api-smoke-diagnostics.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke-test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check staging API, CORS and authentication routes
+        env:
+          API_BASE: https://perfumeria-jb-stage.jaredblancoh19.workers.dev/api
+          EXPECTED_ORIGIN: https://jasbh121101.github.io
+        run: |
+          node --input-type=module <<'NODE'
+          const base = process.env.API_BASE;
+          const origin = process.env.EXPECTED_ORIGIN;
+          const fail = (message) => { console.error("FAIL:", message); process.exitCode = 1; };
+          async function request(path, init = {}) {
+            const response = await fetch(base + path, {
+              ...init,
+              signal: AbortSignal.timeout(15000),
+            });
+            const body = await response.text();
+            let json;
+            try { json = JSON.parse(body); } catch { json = null; }
+            console.log(JSON.stringify({
+              path, status: response.status,
+              allowOrigin: response.headers.get("access-control-allow-origin"),
+              allowHeaders: response.headers.get("access-control-allow-headers"),
+              contentType: response.headers.get("content-type"),
+              body: json ?? body.slice(0, 500),
+            }));
+            return { response, json };
+          }
+
+          try {
+            const preflight = await request("/auth/setup-status", {
+              method: "OPTIONS",
+              headers: {
+                Origin: origin,
+                "Access-Control-Request-Method": "GET",
+                "Access-Control-Request-Headers": "authorization",
+              },
+            });
+            if (preflight.response.status !== 204) fail("CORS preflight must return 204");
+            if (preflight.response.headers.get("access-control-allow-origin") !== origin) fail("CORS allow-origin does not match GitHub Pages");
+            if (!(preflight.response.headers.get("access-control-allow-headers") || "").toLowerCase().includes("authorization")) fail("CORS does not allow Authorization");
+
+            const health = await request("/health", { headers: { Origin: origin, Accept: "application/json" } });
+            if (health.response.status !== 200 || health.json?.database !== "connected") fail("Health check failed");
+
+            const session = await request("/auth/me", { headers: { Origin: origin, Accept: "application/json" } });
+            if (session.response.status !== 401) fail("/auth/me without a token should return 401");
+            if (session.response.headers.get("access-control-allow-origin") !== origin) fail("/auth/me response is missing CORS allow-origin");
+
+            const setup = await request("/auth/setup-status", { headers: { Origin: origin, Accept: "application/json" } });
+            if (setup.response.status !== 200) fail("/auth/setup-status did not return HTTP 200");
+            if (typeof setup.json?.setupRequired !== "boolean") fail("/auth/setup-status did not return a boolean setupRequired field");
+            if (setup.response.headers.get("access-control-allow-origin") !== origin) fail("/auth/setup-status response is missing CORS allow-origin");
+
+            if (!process.exitCode) console.log("PASS: staging health, CORS, session probe and setup-status all work.");
+          } catch (error) {
+            fail(error instanceof Error ? error.stack || error.message : String(error));
+          }
+          NODE
