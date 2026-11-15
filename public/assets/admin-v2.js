@@ -5,7 +5,6 @@ import {
   isInspirationClassification,
   getProductTypeLabel,
   getTemplateCategories,
-  getVisibleCatalogCategories,
   parseProductTags,
   isCategoryActive,
 } from "./catalog-options.js?v=20261115-olfactory-profile-v1";
