@@ -70,3 +70,54 @@ test("no compara formatos de perfume diferentes como si fueran equivalentes", ()
   const advice = buildFragranceAdvice({ products: [perfume, attar], categories, message: "Busco algo floral" });
   assert.equal(advice.decision, "needs_product_type_clarification");
 });
+
+
+test("uses the public fragrance profile to honor non-intrusive and daily-use preferences", () => {
+  const softlyFresh = product("soft-fresh", "Brisa Suave", {
+    olfactoryFamily: "Cítrica",
+    characterTraits: ["Fresco", "Limpio"],
+    intensityLevel: "soft",
+    projectionLevel: "close",
+    sillageLevel: "low",
+    timesOfDay: ["Diario"],
+    climateTags: ["Tropical"],
+  });
+  const advice = buildFragranceAdvice({
+    products: [softlyFresh],
+    categories,
+    message: "Busco algo fresco, suave, no hostigoso para uso diario en clima tropical",
+  });
+  assert.equal(advice.decision, "matched");
+  assert.equal(advice.explanation.productId, "soft-fresh");
+});
+
+test("matches Spanish fruity family and converts public Spanish intensity values", () => {
+  const fruity = product("fruity", "Fruta Viva", {
+    olfactoryFamily: "Frutal",
+    intensityLevel: "Suave",
+    projectionLevel: "Cercana",
+    sillageLevel: "Baja",
+  });
+  const advice = buildFragranceAdvice({
+    products: [fruity], categories, message: "Busco un aroma frutal, suave",
+  });
+  assert.equal(advice.decision, "matched");
+  assert.equal(advice.candidates[0].id, "fruity");
+});
+
+test("does not infer Fresh character from unrelated citrus family data", () => {
+  const citrus = product("citrus-only", "Cítrico", { olfactoryFamily: "Cítrica" });
+  const advice = buildFragranceAdvice({
+    products: [citrus], categories, message: "Busco algo fresco",
+  });
+  assert.notEqual(advice.decision, "matched");
+});
+
+test("asks for clarification when commercial family and Inspiration conflict", () => {
+  const advice = buildFragranceAdvice({
+    products: [product("one", "Árabe", { classification: "Original", commercialFamily: "Árabe", olfactoryFamily: "Floral" })],
+    categories,
+    message: "Busco una fragancia de inspiración árabe y floral",
+  });
+  assert.equal(advice.decision, "needs_classification_clarification");
+});
