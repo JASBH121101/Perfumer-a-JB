@@ -341,6 +341,14 @@ export async function handleRequest(request, env, { clock } = {}) {
     const result = await database.prepare("SELECT 1 AS ok").first();
     return json({ success: true, database: result?.ok === 1 ? "connected" : "unavailable" });
   }
+  if (url.pathname === "/api/advisor/fragrance" && request.method === "POST") {
+    assertSameOrigin(request, url, env);
+    const body = await readJson(request);
+    const database = requireDatabase(env);
+    const application = createCatalogApplication({ repository: new PostgresCatalogRepository(database) });
+    const advice = await application.adviseFragrance(body);
+    return json({ success: true, ...advice });
+  }
   if (url.pathname === "/api/catalog" && request.method === "GET") {
     const database = requireDatabase(env);
     const application = createCatalogApplication({ repository: new PostgresCatalogRepository(database) });
