@@ -224,3 +224,25 @@ test("admin migrates legacy olfactoryNotes into topNotes without losing the text
   assert.equal(prepared.attributes.topNotes, "Bergamota y maderas");
   assert.equal(prepared.attributes.olfactoryNotes, undefined);
 });
+
+test("editing a legacy product can intentionally clear its migrated top notes", async () => {
+  const legacy = {
+    ...perfume,
+    attributes: { ...perfume.attributes, olfactoryNotes: "Bergamota y maderas" },
+  };
+  const repository = {
+    getProduct: async () => legacy,
+    listProducts: async () => [legacy],
+    listCategories: async () => categories,
+    listEnabledCurrencies: async () => currencies,
+    getCatalogSettings: async () => ({ primaryCurrency: "USD", photosEnabled: true }),
+    saveProduct: async product => product,
+  };
+  const updated = await updateAdminProduct({
+    repository,
+    productId: legacy.id,
+    input: { attributes: { topNotes: "" } },
+  });
+  assert.equal(updated.attributes.topNotes, "");
+  assert.equal(updated.attributes.olfactoryNotes, undefined);
+});
