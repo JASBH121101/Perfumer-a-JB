@@ -115,7 +115,7 @@ function formatPrices(product) {
 }
 function renderProducts() {
   $("#products-table").innerHTML=data.products.map(product=>`<tr>
-    <td><strong>${escapeHtml(product.name)}</strong><br><span class="muted">${escapeHtml(product.sku||product.slug||"")}</span></td>
+    <td><strong>${escapeHtml(product.name)}</strong>${product.isFeatured?'<br><span class="pill-status published">Destacado</span>':""}<br><span class="muted">${escapeHtml(product.sku||product.slug||"")}</span></td>
     <td>${escapeHtml(product.productType)}</td><td>${escapeHtml(formatPrices(product))}</td>
     <td><span class="pill-status ${product.status==="published"?"published":""}">${product.status==="published"?"Publicado":"Borrador"}</span></td>
     <td><div class="table-actions"><button data-edit="${escapeHtml(product.id)}">Editar</button><button data-delete="${escapeHtml(product.id)}">Eliminar</button></div></td>
@@ -164,6 +164,8 @@ function openEditor(product=null) {
   form.elements.description.value=product?.description||"";
   form.elements.status.value=product?.status||"draft";
   form.elements.tags.value=(product?.tags||[]).join(", ");
+  form.elements.sortOrder.value=Number.isInteger(product?.sortOrder)?product.sortOrder:data.products.length;
+  form.elements.isFeatured.checked=Boolean(product?.isFeatured);
   renderProductTypes(categoryId,product?.productType||productTypes[categoryId][0]);
   renderTemplateFields(categoryId,product?.attributes||{});
   renderPrices(product?.prices||{},product?.price?.currency);
@@ -227,6 +229,45 @@ $("#logout-button").addEventListener("click",async()=>{
   sessionStorage.removeItem("jb_session_token");
   showLogin();
 });
+function downloadCatalogFile(filename, content, type) {
+  const blob=new Blob([content],{type});
+  const url=URL.createObjectURL(blob);
+  const link=document.createElement("a");
+  link.href=url;
+  link.download=filename;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+}
+function exportCatalogJSON() {
+  const date=new Date().toISOString();
+  const documentData={
+    format:"com.jb.perfumeria.catalog-export",
+    schemaVersion:1,
+    metadata:{application:"Perfumería JB",exportedAt:date,productCount:data.products.length},
+    catalog:{products:data.products,categories:data.categories,brands:[],settings:{...data.settings,currencies:data.currencies,contacts:data.contacts}}
+  };
+  downloadCatalogFile("perfumeria-jb-respaldo-"+date.slice(0,10)+".json",JSON.stringify(documentData,null,2)+"\\n","application/json;charset=utf-8");
+  message("#admin-message","Respaldo JSON descargado.");
+}
+function exportCatalogCSV() {
+  const columns=["id","sku","name","slug","categoryId","catalogCategoryId","productType","description","status","isFeatured","sortOrder","priceAmount","priceCurrency","tags","images"];
+  const quote=value=>{
+    const text=Array.isArray(value)?JSON.stringify(value):value==null?"":String(value);
+    return /[,"\\r\\n]/u.test(text)?'"'+text.replace(/"/gu,'""')+'"':text;
+  };
+  const rows=[columns.join(",")];
+  for(const product of data.products){
+    const price=product.price||{};
+    const row={...product,priceAmount:price.amount,priceCurrency:price.currency,tags:product.tags||[],images:(product.images||[]).map(image=>image.path)};
+    rows.push(columns.map(column=>quote(row[column])).join(","));
+  }
+  downloadCatalogFile("perfumeria-jb-productos-"+new Date().toISOString().slice(0,10)+".csv","\\uFEFF"+rows.join("\\r\\n")+"\\r\\n","text/csv;charset=utf-8");
+  message("#admin-message","Exportación CSV descargada.");
+}
+$("#export-json").addEventListener("click",exportCatalogJSON);
+$("#export-csv").addEventListener("click",exportCatalogCSV);
 $("#new-product").addEventListener("click",()=>openEditor());
 $("#cancel-editor").addEventListener("click",()=>{$("#product-editor").hidden=true;editingId=null;});
 $("#template-category").addEventListener("change",event=>{
@@ -243,7 +284,7 @@ $("#product-form").addEventListener("submit",async event=>{
   const priceCurrency=String(values.get("priceCurrency")||"");
   const priceAmount=values.get("priceAmount");
   if(priceCurrency&&priceAmount!=="") prices[priceCurrency]=Number(priceAmount);
-  const payload={name:values.get("name"),categoryId:values.get("categoryId"),catalogCategoryId:values.get("catalogCategoryId")||null,productType:values.get("productType"),description:values.get("description"),status:values.get("status"),attributes,prices,tags:String(values.get("tags")||"").split(",").map(item=>item.trim()).filter(Boolean),images:[...editingImages]};
+  const payload={name:values.get("name"),categoryId:values.get("categoryId"),catalogCategoryId:values.get("catalogCategoryId")||null,productType:values.get("productType"),description:values.get("description"),status:values.get("status"),isFeatured:values.get("isFeatured")==="on",sortOrder:Math.max(0,Number(values.get("sortOrder")||0)),attributes,prices,tags:String(values.get("tags")||"").split(",").map(item=>item.trim()).filter(Boolean),images:[...editingImages]};
   const selectedFiles=[...($("#product-images").files||[])];
   if(selectedFiles.length + editingImages.length > 6){message("#editor-message","Podés tener como máximo 6 imágenes por producto.",true);busy=false;return;}
   message("#editor-message","Guardando fotografías y producto…");
