@@ -168,7 +168,7 @@ function renderImagePreview(){
     badge.className="product-image-cover"+(index===0?" is-active":"");
     badge.textContent=index===0?"PORTADA":String(index+1);
     const caption=document.createElement("figcaption");
-    caption.textContent=item.name||item.file?.name||item.image?.alt||"Fotografía "+(index+1);
+    caption.textContent=(item.name||item.file?.name||item.image?.alt||"Fotografía "+(index+1))+(item.optimizationNote?" · "+item.optimizationNote:"");
     const progress=document.createElement("div");
     progress.className="product-image-progress";
     progress.hidden=!["queued","uploading","failed","done"].includes(item.uploadState);
