@@ -1,3 +1,4 @@
+import { optimizeProductImage } from "./product-image-optimizer.js";
 const $ = selector => document.querySelector(selector);
 const apiBaseUrl = String(globalThis.PERFUMERIA_CONFIG?.apiBaseUrl ?? "").trim();
 const API_ROOT = apiBaseUrl
@@ -57,10 +58,22 @@ async function checkSetup() {
   if (result.setupRequired) showSetup();
   else showLogin();
 }
-async function uploadPhoto(file) {
-  const form = new FormData();
-  form.append("file", file);
+function formatFileSize(bytes) {
+  const size=Number(bytes)||0;
+  return size>=1024*1024?(size/(1024*1024)).toFixed(2)+" MB":Math.max(1,Math.round(size/1024))+" KB";
+}
+async function uploadPhoto(file,index,total) {
   if (API_NOT_CONFIGURED) throw new Error(API_SETUP_MESSAGE);
+  const optimized=await optimizeProductImage(file);
+  const saving=optimized.sourceSize>0
+    ? Math.max(0,Math.round((1-optimized.outputSize/optimized.sourceSize)*100))
+    : 0;
+  const optimizationNote=optimized.optimized
+    ? formatFileSize(optimized.sourceSize)+" → "+formatFileSize(optimized.outputSize)+" · WebP 90 % · "+optimized.width+"×"+optimized.height+" px · "+saving+" % menos"
+    : "Original conservado · "+formatFileSize(file.size)+(optimized.reason==="already-optimized"?" · ya optimizada":" · no se degradó");
+  message("#editor-message","Preparando foto "+index+" de "+total+"… "+optimizationNote);
+  const form = new FormData();
+  form.append("file", optimized.file, optimized.file.name);
   const endpoint = new URL("admin/photos", API_ROOT);
   const token = sessionStorage.getItem("jb_session_token");
   const response = await fetch(endpoint, {
@@ -73,7 +86,8 @@ async function uploadPhoto(file) {
 }
 function renderImagePreview(files=[]) {
   const names = [...editingImages.map(image => image.alt || image.path), ...[...files].map(file => file.name)];
-  $("#image-preview").textContent = names.length ? "Fotografías: " + names.join(" · ") : "Podés agregar hasta 6 imágenes (JPG, PNG, WebP o AVIF; máximo 5 MB cada una).";
+  const hint="WebP de alta calidad (90 %), máximo 2200 px, sin recortar ni deformar. Si la conversión no mejora el archivo, se conserva el original.";
+  $("#image-preview").textContent = names.length ? "Fotografías: " + names.join(" · ") + ". "+hint : "Podés agregar hasta 6 imágenes (JPG, PNG, WebP o AVIF; máximo 5 MB cada una). "+hint;
 }
 async function verifySession() {
   if (API_NOT_CONFIGURED) {
@@ -335,7 +349,7 @@ $("#product-form").addEventListener("submit",async event=>{
   try{
     for(const file of selectedFiles) {
       if(file.size>5*1024*1024) throw new Error("Cada imagen debe pesar como máximo 5 MB.");
-      uploaded.push(await uploadPhoto(file));
+      uploaded.push(await uploadPhoto(file,uploaded.length+1,selectedFiles.length));
     }
     payload.images.push(...uploaded);
     const url=editingId?"/api/admin/products/"+encodeURIComponent(editingId):"/api/admin/products";
