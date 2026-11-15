@@ -151,3 +151,49 @@ test("honors explicit Travel Spray format without comparing it to full perfume b
   assert.equal(advice.decision, "matched");
   assert.deepEqual(advice.candidates.map(item => item.id), ["travel"]);
 });
+
+
+test("returns Inspiration products by the exact reference perfume or original brand", () => {
+  const sauvage = product("sauvage-inspired", "Inspiración Sauvage", {
+    classification: "Inspiración", inspiredBy: "Sauvage", inspiredBrand: "Dior",
+  });
+  const libre = product("libre-inspired", "Inspiración Libre", {
+    classification: "Inspiración", inspiredBy: "Libre", inspiredBrand: "Yves Saint Laurent",
+  });
+  const original = product("sauvage-original", "Sauvage Original", {
+    classification: "Original", commercialFamily: "Diseñador",
+  });
+  const advice = buildFragranceAdvice({
+    products: [sauvage, libre, original], categories,
+    message: "Quiero una inspiración de Sauvage",
+  });
+  assert.equal(advice.decision, "matched");
+  assert.deepEqual(advice.candidates.map(item => item.id), ["sauvage-inspired"]);
+  assert.equal(advice.candidates[0].inspiredBy, "Sauvage");
+  assert.equal(advice.candidates[0].inspiredBrand, "Dior");
+});
+
+test("filters Inspiration products when customer asks for floral inspiration under budget", () => {
+  const inspiration = product("inspiration-floral", "Floral de Inspiración", {
+    classification: "Inspiración", inspiredBy: "J'adore", inspiredBrand: "Dior", olfactoryFamily: "Floral",
+  }, { prices: { USD: 22 } });
+  const original = product("original-floral", "Floral Original", {
+    classification: "Original", commercialFamily: "Nicho", olfactoryFamily: "Floral",
+  }, { prices: { USD: 20 } });
+  const advice = buildFragranceAdvice({
+    products: [inspiration, original], categories,
+    message: "Busco una fragancia floral de inspiración hasta US$25",
+  });
+  assert.deepEqual(advice.candidates.map(item => item.id), ["inspiration-floral"]);
+  assert.equal(advice.candidates[0].inspiredBy, "J'adore");
+});
+
+test("asks for scent preferences when customer only says Inspiration", () => {
+  const advice = buildFragranceAdvice({
+    products: [product("inspiration", "Inspiración floral", { classification: "Inspiración", olfactoryFamily: "Floral" })],
+    categories,
+    message: "Quiero una fragancia de inspiración",
+  });
+  assert.equal(advice.decision, "needs_clarification");
+  assert.equal(advice.filters.classification, "inspiracion");
+});
