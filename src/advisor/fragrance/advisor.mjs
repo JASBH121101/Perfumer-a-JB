@@ -30,12 +30,13 @@ function getCommercialFilters(message) {
   return { classification, commercialFamily };
 }
 function parseBudget(message, primaryCurrency) {
-  const marker = "(US\\$|C\\$|USD|NIO|\\$)";
+  const searchable = normalizeText(message);
+  const marker = "(us\\$|c\\$|usd|nio|\\$)";
   const number = "(\\d{1,7}(?:[.,]\\d{1,2})?)";
-  const match = message.match(new RegExp(
+  const match = searchable.match(new RegExp(
     "(?:hasta|maximo|menos de|presupuesto(?: de)?|no mas de)\\s*" + marker + "?\\s*" + number,
     "iu",
-  )) || message.match(new RegExp(marker + "\\s*" + number, "iu"));
+  )) || searchable.match(new RegExp(marker + "\\s*" + number, "iu"));
   if (!match) return null;
   const currencyToken = (match[1] || "").toUpperCase();
   const amount = Number(String(match[2] || "").replace(",", "."));
@@ -109,7 +110,7 @@ export function buildFragranceAdvice({ products = [], categories = [], message, 
   const commercial = getCommercialFilters(message);
   const budget = parseBudget(message, primaryCurrency);
   let candidates = products.filter(product =>
-    product.status === "published" && product.categoryId === categoryId &&
+    ["published", "active"].includes(product.status) && product.categoryId === categoryId &&
     product.productType !== "perfume_set");
   if (commercial.classification) {
     candidates = candidates.filter(product =>
