@@ -174,3 +174,5 @@
 }
 
 .pdf-export-control{display:flex;align-items:center;gap:7px;padding:7px 9px;border:1px solid #cbbba7;color:var(--ink);font-size:11px;font-weight:700}.pdf-export-control select{max-width:190px;min-width:0;border:0;background:transparent;color:var(--ink);font:inherit;padding:3px}@media(max-width:650px){.pdf-export-control{width:100%;justify-content:space-between}.pdf-export-control select{flex:1;text-align:right}}
+
+@media print{.inspiration-collection{grid-column:1/-1;break-before:page;page-break-before:always}.collection-title{margin:0 0 12px;padding-bottom:8px;border-bottom:1px solid #b28b56;color:#76552e;font:500 19pt Georgia,serif}.inspiration-collection .grid{margin:0}}
