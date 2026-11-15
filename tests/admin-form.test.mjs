@@ -34,7 +34,7 @@ test("product form includes an accessible multi-image gallery and individual ret
   assert.match(source, /const IMAGE_UPLOAD_CONCURRENCY = 3/u);
   assert.match(source, /xhr\.upload\.addEventListener\("progress"/u);
   assert.match(source, /URL\.createObjectURL\(file\)/u);
-  assert.match(source, /dataset\\.moveImage/u);
+  assert.ok(source.includes("dataset.moveImage"));
   assert.match(source, /Reintentar subidas/u);
 });
 
