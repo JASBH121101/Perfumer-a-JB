@@ -135,6 +135,7 @@ test("GitHub Pages origin CORS preflight is restricted to the allowlist",async()
   assert.equal(response.status,204);
   assert.equal(response.headers.get("Access-Control-Allow-Origin"),allowed);
   assert.match(response.headers.get("Access-Control-Allow-Headers"),/Authorization/u);
+  assert.equal(response.headers.get("Access-Control-Allow-Credentials"),"true");
   const blocked=new Request(origin+"/api/auth/setup",{
     method:"OPTIONS",
     headers:{Origin:"https://attacker.example","Access-Control-Request-Method":"POST"},
