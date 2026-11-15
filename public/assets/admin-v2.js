@@ -291,7 +291,7 @@ function exportCatalogJSON() {
     metadata:{application:"Perfumería JB",exportedAt:date,productCount:data.products.length},
     catalog:{products:data.products,categories:data.categories,brands:[],settings:{...data.settings,currencies:data.currencies,contacts:data.contacts}}
   };
-  downloadCatalogFile("perfumeria-jb-respaldo-"+date.slice(0,10)+".json",JSON.stringify(documentData,null,2)+"\\n","application/json;charset=utf-8");
+  downloadCatalogFile("perfumeria-jb-respaldo-"+date.slice(0,10)+".json",JSON.stringify(documentData,null,2)+"\n","application/json;charset=utf-8");
   message("#admin-message","Respaldo JSON descargado.");
 }
 function exportCatalogCSV() {
@@ -306,7 +306,7 @@ function exportCatalogCSV() {
     const row={...product,priceAmount:price.amount,priceCurrency:price.currency,tags:product.tags||[],images:(product.images||[]).map(image=>image.path)};
     rows.push(columns.map(column=>quote(row[column])).join(","));
   }
-  downloadCatalogFile("perfumeria-jb-productos-"+new Date().toISOString().slice(0,10)+".csv","\\uFEFF"+rows.join("\\r\\n")+"\\r\\n","text/csv;charset=utf-8");
+  downloadCatalogFile("perfumeria-jb-productos-"+new Date().toISOString().slice(0,10)+".csv","\uFEFF"+rows.join("\r\n")+"\r\n","text/csv;charset=utf-8");
   message("#admin-message","Exportación CSV descargada.");
 }
 $("#export-json").addEventListener("click",exportCatalogJSON);
