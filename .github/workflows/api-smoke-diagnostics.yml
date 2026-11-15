@@ -3,10 +3,13 @@ name: Perfumería JB — Staging API smoke test (CORS + Access)
 on:
   push:
     branches:
+      - main
       - "integration/**"
     paths:
       - ".github/workflows/api-smoke-diagnostics.yml"
       - "public/assets/admin.js"
+      - "public/assets/admin-v2.js"
+      - "public/admin/index.html"
       - "public/assets/admin-v2.js"
       - "public/admin/index.html"
       - "src/worker/index.mjs"
