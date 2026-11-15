@@ -148,3 +148,12 @@ test("admin exposes a PDF export for published products only", () => {
   assert.match(source, /Productos publicados y disponibles en el catálogo de Perfumería JB/u);
   assert.match(adminMarkup, /admin-v2\.js\?v=20261115-jbae-fragrance-v1/u);
 });
+
+
+test("Admin renders the optional fragrance profile fields needed by JB Advisor", () => {
+  for (const key of ["characterTraits", "intensityLevel", "projectionLevel", "sillageLevel", "timesOfDay", "climateTags"]) {
+    assert.match(source, new RegExp('\\\\["' + key + '"'));
+  }
+  assert.match(source, /const profileKeys=new Set\\(\\["olfactoryFamily","topNotes","heartNotes","baseNotes","characterTraits","intensityLevel","projectionLevel","sillageLevel","timesOfDay","climateTags"\\]\\)/u);
+  assert.match(adminMarkup, /admin-v2\\.js\\?v=20261115-jbae-fragrance-v1&availability=3/u);
+});
