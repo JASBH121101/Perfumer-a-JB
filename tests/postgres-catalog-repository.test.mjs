@@ -159,5 +159,5 @@ test("Postgres repository rejects disabled currencies and amounts with excess mi
 
 test("public and admin product listing prioritizes featured products before manual order", () => {
   const source=readFileSync(new URL("../src/platform/postgres-catalog-repository.mjs",import.meta.url),"utf8");
-  assert.match(source,/ORDER BY p\\.is_featured DESC, p\\.sort_order ASC, lower\\(p\\.name\\) ASC, pp\\.currency_code ASC/u);
+  assert.ok(source.includes("ORDER BY p.is_featured DESC, p.sort_order ASC, lower(p.name) ASC, pp.currency_code ASC"));
 });
