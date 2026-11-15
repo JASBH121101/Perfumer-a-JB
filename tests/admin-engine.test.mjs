@@ -207,6 +207,7 @@ test("admin removes stale inspiration metadata when a product is changed to Orig
     attributes: {
       ...perfume.attributes,
       classification: "Original",
+      commercialFamily: "Diseñador",
       inspiredBy: "Sauvage",
       inspiredBrand: "Dior",
     },
