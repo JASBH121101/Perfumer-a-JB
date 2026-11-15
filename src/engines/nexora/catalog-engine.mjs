@@ -54,8 +54,8 @@ export function validateNexoraPerfumeryProduct(product, { products = [] } = {}) 
   if (!isRecord(attributes)) throw new TypeError("product.attributes must be an object");
   validateAttributes(attributes, category);
   if (categoryId === "perfumes" && attributes.classification === "Inspiración") {
-    text(attributes.inspiredBy, "product.attributes.inspiredBy");
-    text(attributes.inspiredBrand, "product.attributes.inspiredBrand");
+    attributes.inspiredBy = text(attributes.inspiredBy, "product.attributes.inspiredBy");
+    attributes.inspiredBrand = text(attributes.inspiredBrand, "product.attributes.inspiredBrand");
   }
   if (product.price !== undefined && product.price !== null &&
     (!isRecord(product.price) || !Number.isFinite(product.price.amount) || product.price.amount < 0 ||
