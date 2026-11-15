@@ -38,7 +38,7 @@ function canvasToBlob(canvas, mimeType, quality) {
 }
 
 function withWebpExtension(name) {
-  const safeName = String(name || "producto").replace(/\\.[^.]+$/u, "");
+  const safeName = String(name || "producto").replace(/\.[^.]+$/u, "");
   return safeName + ".webp";
 }
 
