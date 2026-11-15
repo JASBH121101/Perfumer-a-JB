@@ -4,7 +4,7 @@
   <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f5e6bd"/><stop offset=".45" stop-color="#d6ad53"/><stop offset="1" stop-color="#9d6c17"/></linearGradient>
   <linearGradient id="goldSoft" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f8edce"/><stop offset="1" stop-color="#c89b42"/></linearGradient>
 </defs>
-<rect width="1000" height="1000" fill="#fff"/>
+
 <circle cx="500" cy="500" r="455" fill="none" stroke="url(#gold)" stroke-width="8"/>
 <path d="M385 175 L406 118 L454 159 L500 82 L546 159 L594 118 L615 175 Q500 205 385 175Z" fill="url(#goldSoft)"/>
 <path d="M415 190 Q500 174 585 190" fill="none" stroke="url(#gold)" stroke-width="8"/>
