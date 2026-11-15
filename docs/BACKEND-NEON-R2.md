@@ -28,7 +28,7 @@ El navegador usa Bearer tokens en `Authorization` para evitar depender de cookie
 
 El API Worker de staging ya está desplegado como `perfumeria-jb-stage` en `https://perfumeria-jb-stage.jaredblancoh19.workers.dev`. Se conservó el secreto de servidor `DATABASE_URL` existente y el binding R2 `PHOTOS`; no se consultó ni se mostró el valor del secreto. `runtime-config.js` apunta a este endpoint de staging. La prueba HTTP de salud desde este entorno de control quedó bloqueada por las restricciones de salida de red, así que aún falta confirmar `/api/health` desde un navegador real antes de declarar la integración extremo a extremo validada.
 
-CORS permite preflight OPTIONS, `Authorization`, `Content-Type` y `Accept`, pero solo para los orígenes permitidos. Las operaciones que modifican datos validan el origen y exigen una sesión de propietario.
+Cloudflare Access mantiene la política Owner Only para las rutas privadas del Worker. Las excepciones públicas se limitan a `/api/health`, `/api/auth/setup-status`, `/api/catalog*` y `/media/*`; alta, login, sesión y administración continúan detrás de Access y además exigen autenticación propia de la aplicación. Access permite los preflight OPTIONS, y el Worker solo acepta el origen `https://jasbh121101.github.io` (además de localhost para desarrollo), con credenciales incluidas únicamente en las rutas privadas. Las operaciones que modifican datos validan también el origen en el backend.
 
 ## Neon PostgreSQL
 
