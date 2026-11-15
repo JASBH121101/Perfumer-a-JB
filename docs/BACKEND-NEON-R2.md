@@ -48,6 +48,19 @@ Endpoints:
 
 Tipos admitidos: JPEG, PNG, WebP y AVIF. Máximo 5 MB por imagen y seis imágenes por producto. Neon guarda las rutas y metadatos; los bytes permanecen en R2.
 
+## Cloudflare Access — entorno de pruebas
+
+El Worker de integración usa el nombre `perfumeria-jb-stage` y el hostname `perfumeria-jb-stage.jaredblancoh19.workers.dev`. Cloudflare Access protege ese hostname antes de que la solicitud llegue al Worker. La organización de Zero Trust es `perfumeria-jb.cloudflareaccess.com`.
+
+- Proveedor de identidad: Cloudflare, restringido a miembros de la cuenta.
+- Política reusable: permite solo el correo de propietario configurado y exige membresía de esta cuenta Cloudflare.
+- Duración de sesión Access: 1 hora.
+- `workers_dev = true` para el hostname de staging protegido.
+- `preview_urls = false` para no dejar Version/Preview URLs alternativos accesibles.
+- No se crearon reglas globales de Access ni se modificó el acceso de otros Workers.
+
+El hostname y la política ya están configurados en Cloudflare. El Worker todavía debe desplegarse en esta rama/entorno para completar la validación HTTP de extremo a extremo.
+
 ## Desarrollo local
 
 1. Instalar Node.js 24 o superior y dependencias:
