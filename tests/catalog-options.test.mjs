@@ -77,3 +77,31 @@ test("product tags are entered one per line and duplicate tags are removed", () 
     ["nuevo", "destacado", "más vendido"],
   );
 });
+
+test("new active catalog categories appear in Tipo and map to the right product template", () => {
+  const currentCategories = [
+    { id: "cat-perfumes", name: "Perfumes", slug: "perfumes", isActive: false },
+    { id: "cat-body", name: "Body mist", slug: "body-mist", isActive: true },
+    { id: "cat-sets", name: "Sets", slug: "sets", isActive: false },
+    { id: "cat-decants", name: "Decants", slug: "decants", isActive: false },
+    { id: "cat-perfume-fragancia", name: "Perfume/Fragancia", slug: "perfume-fragancia", isActive: true },
+  ];
+  const options = getTemplateCategories(currentCategories);
+  assert.deepEqual(options.map(item => item.catalogCategoryId), ["cat-body", "cat-perfume-fragancia"]);
+  const custom = options.find(item => item.catalogCategoryId === "cat-perfume-fragancia");
+  assert.equal(custom.name, "Perfume/Fragancia");
+  assert.equal(custom.templateId, "perfumes");
+  assert.equal(custom.active, true);
+});
+
+test("custom inactive categories are only retained when editing their existing product", () => {
+  const currentCategories = [
+    { id: "cat-custom", name: "Perfume/Fragancia", slug: "perfume-fragancia", isActive: false },
+    { id: "cat-body", name: "Body mist", slug: "body-mist", isActive: true },
+  ];
+  assert.deepEqual(getTemplateCategories(currentCategories).map(item => item.catalogCategoryId), ["cat-body"]);
+  const edit = getTemplateCategories(currentCategories, "cat-custom");
+  assert.deepEqual(edit.map(item => item.catalogCategoryId), ["cat-custom", "cat-body"]);
+  assert.equal(edit[0].templateId, "perfumes");
+  assert.equal(edit[0].active, false);
+});
