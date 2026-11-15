@@ -5,7 +5,6 @@ import {
   isInspirationClassification,
   getProductTypeLabel,
   getTemplateCategories,
-  getVisibleCatalogCategories,
   parseProductTags,
   isCategoryActive,
 } from "./catalog-options.js?v=20261115-olfactory-profile-v1";
@@ -371,12 +370,7 @@ function renderProducts() {
   $("#products-table").querySelectorAll("[data-edit]").forEach(button=>button.addEventListener("click",()=>openEditor(data.products.find(item=>item.id===button.dataset.edit))));
   $("#products-table").querySelectorAll("[data-delete]").forEach(button=>button.addEventListener("click",()=>removeProduct(button.dataset.delete)));
 }
-function renderCategories(selectedId=null) {
-  const visible=getVisibleCatalogCategories(data.categories,selectedId);
-  $("#catalog-category").innerHTML=visible.map(category=>'<option value="'+escapeHtml(category.id)+'">'+escapeHtml(category.name)+(category.active?"":" · inactiva (registro existente)")+'</option>').join("")
-    || '<option value="">No hay categorías comerciales activas</option>';
-  if(selectedId&&visible.some(item=>item.id===String(selectedId)))$("#catalog-category").value=String(selectedId);
-  else $("#catalog-category").value=visible.find(item=>item.active)?.id||"";
+function renderCategories() {
   $("#category-list").innerHTML=data.categories.map(category=>`<li><span>${escapeHtml(category.name)}</span><span>${category.isActive?"Activa":"Inactiva"} <button data-toggle-category="${escapeHtml(category.id)}" data-active="${category.isActive?"false":"true"}">${category.isActive?"Desactivar":"Activar"}</button></span></li>`).join("");
   $("#category-list").querySelectorAll("[data-toggle-category]").forEach(button=>button.addEventListener("click",()=>toggleCategory(button.dataset.toggleCategory,button.dataset.active==="true")));
 }
@@ -393,15 +387,13 @@ function renderTemplateCategories(selectedId=null) {
   if(save)save.disabled=options.length===0;
   return options;
 }
-function syncTemplateCategoryFields({preserveCommercial=false}={}) {
+function syncTemplateCategoryFields() {
   const categoryId=$("#template-category").value;
   const selectedProductType=$("#product-type")?.value;
   renderTemplateFields(categoryId);
   renderProductTypes(categoryId,selectedProductType);
-  if(!preserveCommercial){
-    const mapped=data.categories.find(item=>String(item.slug||"")===categoryId&&isCategoryActive(item));
-    $("#catalog-category").value=mapped?String(mapped.id):"";
-  }
+  const mapped=data.categories.find(item=>String(item.slug||"")===categoryId);
+  $("#catalog-category").value=mapped?String(mapped.id):"";
 }
 
 function resetContactForm() {
@@ -549,7 +541,7 @@ function openEditor(product=null) {
   inspirationDraftValues={inspiredBy:product?.attributes?.inspiredBy||"",inspiredBrand:product?.attributes?.inspiredBrand||""};
   commercialFamilyDraftValue=product?.attributes?.commercialFamily||"";
   renderTemplateCategories(product?.categoryId||null);
-  renderCategories(product?.catalogCategoryId||null);
+  renderCategories();
   form.elements.name.value=product?.name||"";
   form.elements.categoryId.value=categoryId;
   form.elements.description.value=product?.description||"";
@@ -564,7 +556,7 @@ function openEditor(product=null) {
   renderTemplateFields(categoryId,attributes);
   renderProductTypes(categoryId,product?.productType||productTypes[categoryId]?.[0]);
   renderPrices(product?.prices||{},product?.price?.currency);
-  $("#catalog-category").value=product?.catalogCategoryId||data.categories.find(item=>item.slug===categoryId&&isCategoryActive(item))?.id||"";
+  $("#catalog-category").value=product?.catalogCategoryId||data.categories.find(item=>String(item.slug||"")===categoryId)?.id||"";
   $("#product-editor").hidden=false;
   $("#product-editor").scrollIntoView({behavior:"smooth",block:"start"});
   message("#editor-message","");
@@ -702,7 +694,7 @@ $("#product-form").addEventListener("submit",async event=>{
   const priceAmount=values.get("priceAmount");
   if(priceCurrency&&priceAmount!=="") prices[priceCurrency]=Number(priceAmount);
   const payload={name:values.get("name"),categoryId:values.get("categoryId"),catalogCategoryId:values.get("catalogCategoryId")||null,productType:values.get("productType"),description:values.get("description"),status:values.get("status"),isFeatured:values.get("isFeatured")==="on",sortOrder:Math.max(0,Number(values.get("sortOrder")||0)),attributes,prices,tags:parseProductTags(values.get("tags")||""),images:[]};
-  if(!payload.categoryId||!payload.catalogCategoryId){message("#editor-message","Activá una categoría comercial antes de registrar productos.",true);busy=false;return;}
+  if(!payload.categoryId||!payload.catalogCategoryId){message("#editor-message","Seleccioná un tipo con una categoría de catálogo activa antes de guardar.",true);busy=false;return;}
   message("#editor-message","Esperando las fotografías seleccionadas…");
   try{
     payload.images=await uploadAllProductImages();

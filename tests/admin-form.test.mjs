@@ -108,3 +108,14 @@ test("admin displays commercial family only for Original classification", () => 
   assert.match(storefrontSource, /product\.attributes\?\.commercialFamily/u);
   assert.doesNotMatch(storefrontSource, /async const PRODUCT_ATTRIBUTE_LABELS/u);
 });
+
+test("product editor exposes one Tipo selector and keeps catalog category as a hidden mapped value", () => {
+  assert.match(adminMarkup, /<label>Tipo<select name="categoryId" id="template-category">/u);
+  assert.doesNotMatch(adminMarkup, /Categoría de plantilla/u);
+  assert.doesNotMatch(adminMarkup, /Categoría comercial/u);
+  assert.match(adminMarkup, /<input type="hidden" name="catalogCategoryId" id="catalog-category"/u);
+  assert.match(source, /function syncTemplateCategoryFields\(\)/u);
+  assert.match(source, /item=>String\(item\.slug\|\|""\)===categoryId/u);
+  assert.ok(source.includes('$("#catalog-category").value=mapped?String(mapped.id):"";'));
+  assert.equal(source.includes('$("#catalog-category").innerHTML'), false);
+});
