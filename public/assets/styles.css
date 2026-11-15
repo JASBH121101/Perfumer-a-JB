@@ -172,3 +172,5 @@
   .olfactory-profile-heading{padding:13px 14px 10px}
   .olfactory-profile-fields{margin:10px;padding:12px;gap:12px}
 }
+
+.pdf-export-control{display:flex;align-items:center;gap:7px;padding:7px 9px;border:1px solid #cbbba7;color:var(--ink);font-size:11px;font-weight:700}.pdf-export-control select{max-width:190px;min-width:0;border:0;background:transparent;color:var(--ink);font:inherit;padding:3px}@media(max-width:650px){.pdf-export-control{width:100%;justify-content:space-between}.pdf-export-control select{flex:1;text-align:right}}
