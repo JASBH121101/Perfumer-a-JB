@@ -313,3 +313,72 @@ test("public metadata describes only fragrance inspirations", () => {
     assert.doesNotMatch(line, /originales|body mist|sets|decants/iu);
   }
 });
+
+test("PDF filter supports the active status, explicit availability and uncategorized products", () => {
+  const active = {
+    id: "active-generic",
+    name: "Genérico activo",
+    status: "active",
+    catalogCategoryId: null,
+    productType: "perfume",
+    attributes: { classification: "Genérico", availability: "available" },
+  };
+  const published = {
+    id: "published-order",
+    name: "Original bajo pedido",
+    status: "published",
+    catalogCategoryId: "perfumes",
+    productType: "perfume",
+    attributes: { classification: "Original", commercialFamily: "Nicho", availability: "on_order" },
+  };
+  const selected = [active, published];
+  assert.deepEqual(
+    filterCatalogProductsForPdf(selected, categories, { availability: "available" }).map(item => item.id),
+    ["active-generic"],
+  );
+  assert.deepEqual(
+    filterCatalogProductsForPdf(selected, categories, { availability: "on_order" }).map(item => item.id),
+    ["published-order"],
+  );
+  assert.deepEqual(
+    filterCatalogProductsForPdf(selected, categories, { classification: "Genérico" }).map(item => item.id),
+    ["active-generic"],
+  );
+});
+
+test("PDF combines category, commercial classification, availability and product type filters", () => {
+  const candidates = [
+    { id: "match", name: "Match", status: "published", catalogCategoryId: "perfumes", productType: "perfume", attributes: { classification: "Genérico", availability: "available" } },
+    { id: "wrong-availability", name: "Pedido", status: "published", catalogCategoryId: "perfumes", productType: "perfume", attributes: { classification: "Genérico", availability: "on_order" } },
+    { id: "wrong-classification", name: "Original", status: "published", catalogCategoryId: "perfumes", productType: "perfume", attributes: { classification: "Original", commercialFamily: "Nicho", availability: "available" } },
+    { id: "wrong-type", name: "Set", status: "published", catalogCategoryId: "perfumes", productType: "perfume_set", attributes: { classification: "Genérico", availability: "available" } },
+    { id: "wrong-category", name: "Bruma", status: "published", catalogCategoryId: "body", productType: "perfume", attributes: { classification: "Genérico", availability: "available" } },
+  ];
+  assert.deepEqual(
+    filterCatalogProductsForPdf(candidates, categories, {
+      availability: "available",
+      classification: "Genérico",
+      productType: "perfumes",
+      categoryId: "perfumes",
+    }).map(item => item.id),
+    ["match"],
+  );
+});
+
+test("PDF escapes product descriptions and filter descriptions in generated HTML", () => {
+  const html = buildCatalogPdfHtml({
+    products: [{
+      id: "safe-product",
+      name: "Producto seguro",
+      description: "<img src=x onerror=alert(1)> & perfume",
+      status: "published",
+      productType: "perfume",
+      attributes: {},
+    }],
+    filterDescription: "<svg onload=alert(1)>",
+  });
+  assert.match(html, /&lt;img src=x onerror=alert\(1\)&gt; &amp; perfume/u);
+  assert.match(html, /&lt;svg onload=alert\(1\)&gt;/u);
+  assert.equal(html.includes("<img src=x onerror=alert(1)>"), false);
+  assert.equal(html.includes("<svg onload=alert(1)>"), false);
+});
