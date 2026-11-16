@@ -8,9 +8,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../assets/styles.css?v=20261115-original-family-v2">
+  <link rel="stylesheet" href="../assets/styles.css?v=20261116-catalog-complete-v1">
   <script src="../assets/runtime-config.js"></script>
-  <script type="module" src="../assets/admin-v2.js?v=20261115-catalog-pdf-v1&availability=2"></script>
+  <script type="module" src="../assets/admin-v2.js?v=20261116-catalog-complete-v1"></script>
 </head>
 <body class="admin-body">
   <header class="site-header admin-header"><a class="brand" href="../"><img class="brand-logo" src="../assets/logo-perfumeria-jb.svg" alt="Perfumería JB"></a><a class="header-link" href="../">Ver tienda ↗</a></header>
@@ -34,7 +34,17 @@
       </form>
     </section>
     <section id="dashboard" hidden>
-      <div class="admin-title"><div><p class="eyebrow">GESTIÓN DEL CATÁLOGO</p><h1>Panel de control</h1></div><div class="admin-actions"><label class="pdf-export-choice">PDF<select id="pdf-availability" aria-label="Disponibilidad para exportar"><option value="both">Disponibles + bajo pedido</option><option value="available">Solo disponibles</option><option value="on_order">Solo bajo pedido</option></select></label><button id="export-pdf" class="button button-outline" type="button">Catálogo PDF</button><button id="export-json" class="button button-outline" type="button">Respaldo JSON</button><button id="export-csv" class="button button-outline" type="button">Exportar CSV</button><button id="logout-button" class="button button-outline">Cerrar sesión</button></div></div>
+      <div class="admin-title"><div><p class="eyebrow">GESTIÓN DEL CATÁLOGO</p><h1>Panel de control</h1></div><div class="admin-actions"><button id="export-json" class="button button-outline" type="button">Respaldo JSON</button><button id="export-csv" class="button button-outline" type="button">Exportar CSV</button><button id="logout-button" class="button button-outline">Cerrar sesión</button></div></div>
+      <section class="pdf-export-panel" aria-labelledby="pdf-export-title">
+        <div class="pdf-export-heading"><p class="eyebrow">CATÁLOGO COMERCIAL</p><h2 id="pdf-export-title">Preparar PDF</h2><p>Elegí qué productos querés incluir antes de generar el catálogo.</p></div>
+        <div class="pdf-export-controls">
+          <label>Disponibilidad<select id="pdf-availability" aria-label="Disponibilidad para exportar"><option value="both">Todas</option><option value="available">Disponibles</option><option value="on_order">Bajo pedido</option></select></label>
+          <label>Clasificación<select id="pdf-classification" aria-label="Clasificación para exportar"><option value="all">Todas</option><option value="Original">Originales</option><option value="Inspiración">Inspiraciones</option><option value="Genérico">Genéricos</option></select></label>
+          <label>Tipo de producto<select id="pdf-product-type" aria-label="Tipo de producto para exportar"><option value="all">Todos los tipos</option><option value="perfumes">Perfumes y atomizadores</option><option value="body-mist">Body mist</option><option value="sets">Sets</option><option value="decants">Decants</option></select></label>
+          <label>Categoría<select id="pdf-category" aria-label="Categoría para exportar"><option value="all">Todas las categorías</option></select></label>
+          <div class="pdf-export-buttons"><button id="preview-pdf" class="button button-outline" type="button">Vista previa</button><button id="export-pdf" class="button button-dark" type="button">Generar PDF</button></div>
+        </div>
+      </section>
       <div class="stats-grid"><article class="stat-card"><span>Productos</span><strong id="stat-products">0</strong></article><article class="stat-card"><span>Publicados</span><strong id="stat-published">0</strong></article><article class="stat-card"><span>Borradores</span><strong id="stat-drafts">0</strong></article></div>
       <div class="admin-layout">
         <section class="admin-card"><div class="card-heading"><div><p class="eyebrow">INVENTARIO DEL CATÁLOGO</p><h2>Productos</h2></div><button id="new-product" class="button button-dark">＋ Nuevo producto</button></div><div id="admin-message" class="form-message" role="status"></div><div class="table-wrap"><table><thead><tr><th>Producto</th><th>Tipo</th><th>Precio</th><th>Estado</th><th>Acciones</th></tr></thead><tbody id="products-table"></tbody></table></div></section>

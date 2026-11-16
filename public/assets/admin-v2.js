@@ -1,4 +1,5 @@
 import { optimizeProductImage } from "./product-image-optimizer.js";
+import { buildCatalogPdfHtml, filterCatalogProductsForPdf } from "./catalog-pdf.js?v=20261116-catalog-complete-v1";
 import {
   getConcentrationLabel,
   getInspirationLabel,
@@ -23,9 +24,23 @@ const templateFields = {
     ["concentration","Concentración","select",["Parfum","Extrait","EDP","EDT","EDC","Eau Fraîche","Aceite perfumado"]],
     ["volumeMl","Contenido (ml)","number"],["audience","Público","select",["Mujer","Hombre","Unisex"]],
     ["olfactoryFamily","Familia olfativa específica","text"],
-    ["topNotes","Notas de salida","textarea"],["heartNotes","Notas de corazón","textarea"],["baseNotes","Notas de fondo","textarea"]
+    ["topNotes","Notas de salida","textarea"],["heartNotes","Notas de corazón","textarea"],["baseNotes","Notas de fondo","textarea"],
+    ["characterTraits","Carácter del aroma","text"],
+    ["intensityLevel","Intensidad","select",["Suave","Moderada","Intensa","Muy intensa"]],
+    ["projectionLevel","Proyección","select",["Cercana","Moderada","Alta","Muy alta"]],
+    ["sillageLevel","Estela","select",["Baja","Moderada","Alta","Muy alta"]],
+    ["timesOfDay","Ocasión / momento","text"],["climateTags","Clima recomendado","text"]
   ],
-  "body-mist":[["brand","Marca comercial","text"],["aroma","Aroma","text"],["volumeMl","Contenido (ml)","number"],["audience","Público","select",["Mujer","Hombre","Unisex"]],["olfactoryFamily","Familia olfativa","select",["Floral","Frutal","Cítrica","Dulce","Fresca","Amaderada","Otra"]]],
+  "body-mist":[
+    ["brand","Marca comercial","text"],["aroma","Aroma","text"],["volumeMl","Contenido (ml)","number"],
+    ["audience","Público","select",["Mujer","Hombre","Unisex"]],
+    ["olfactoryFamily","Familia olfativa","select",["Floral","Frutal","Cítrica","Dulce","Fresca","Amaderada","Otra"]],
+    ["characterTraits","Carácter del aroma","text"],
+    ["intensityLevel","Intensidad","select",["Suave","Moderada","Intensa","Muy intensa"]],
+    ["projectionLevel","Proyección","select",["Cercana","Moderada","Alta","Muy alta"]],
+    ["sillageLevel","Estela","select",["Baja","Moderada","Alta","Muy alta"]],
+    ["timesOfDay","Ocasión / momento","text"],["climateTags","Clima recomendado","text"]
+  ],
   sets:[["brand","Marca comercial","text"],["contents","Productos incluidos","textarea"],["pieceCount","Cantidad de piezas","number"],["audience","Público","select",["Mujer","Hombre","Unisex"]]],
   decants:[["parentFragranceId","ID del perfume de origen","text"],["volumeMl","Contenido del decant (ml)","number"]]
 };
@@ -349,7 +364,7 @@ async function verifySession() {
 async function refresh() {
   const result=await api("/api/admin/bootstrap-data");
   data=result;
-  renderProducts(); renderCategories(); renderContactsAdmin(); renderStats();
+  renderProducts(); renderCategories(); renderPdfFilters(); renderContactsAdmin(); renderStats();
 }
 function renderStats() {
   $("#stat-products").textContent=data.products.length;
@@ -455,9 +470,15 @@ function renderTemplateField([key,label,type,options],values={}){
   const value=values[key]??"";
   const isCommercialFamily=key==="commercialFamily";
   const required=isInspirationField||isCommercialFamily?' required aria-required="true"':"";
-  const placeholder=key==="inspiredBy"?' placeholder="Ej. Sauvage"':key==="inspiredBrand"?' placeholder="Ej. Dior"':"";
+  const placeholders={
+    inspiredBy:"Ej. Sauvage",inspiredBrand:"Ej. Dior",
+    characterTraits:"Ej. fresco, limpio, dulce",
+    timesOfDay:"Ej. día, noche, diario, oficina",
+    climateTags:"Ej. tropical, calor, frío",
+  };
+  const placeholder=placeholders[key]?' placeholder="'+escapeHtml(placeholders[key])+'"':"";
   const requiredMark=isInspirationField||isCommercialFamily?' <span class="required-mark" aria-hidden="true">*</span>':"";
-  if(type==="select") return `<label>${escapeHtml(label)}${requiredMark}<select name="attribute:${key}"${required}><option value="">Seleccionar</option>${options.map(option=>`<option value="${escapeHtml(option)}" ${value===option?"selected":""}>${escapeHtml(key==="concentration"?getConcentrationLabel(option):option)}</option>`).join("")}</select></label>`;
+  if(type==="select") return `<label>${escapeHtml(label)}${requiredMark}<select name="attribute:${key}"${required}><option value="">Seleccionar</option>${options.map(option=>`<option value="${escapeHtml(option)}" ${value===option?"selected":""}>${escapeHtml(key==="classification"&&option==="Inspiración"?"Inspiración olfativa":key==="concentration"?getConcentrationLabel(option):option)}</option>`).join("")}</select></label>`;
   if(type==="textarea") return `<label>${escapeHtml(label)}${requiredMark}<textarea name="attribute:${key}" rows="3"${required}>${escapeHtml(value)}</textarea></label>`;
   return `<label>${escapeHtml(label)}${requiredMark}<input name="attribute:${key}" type="${type}" ${type==="number"?'step="any" min="0"':""}${required}${placeholder} value="${escapeHtml(value)}"></label>`;
 }
@@ -467,7 +488,7 @@ function renderTemplateFields(categoryId, values={}){
   const presentation=productTypes[categoryId]?.length
     ? '<input type="hidden" name="productType" id="product-type" value="'+escapeHtml(values.productType||productTypes[categoryId][0])+'">'
     : "";
-  const profileKeys=new Set(["olfactoryFamily","topNotes","heartNotes","baseNotes"]);
+  const profileKeys=new Set(["olfactoryFamily","topNotes","heartNotes","baseNotes","characterTraits","intensityLevel","projectionLevel","sillageLevel","timesOfDay","climateTags"]);
   const legacyKeys=new Set(["olfactoryNotes"]);
   const regularFields=fields.filter(([key])=>!profileKeys.has(key)&&!legacyKeys.has(key));
   const regularMarkup=regularFields.map(field=>renderTemplateField(field,values)).join("");
@@ -554,6 +575,8 @@ function openEditor(product=null) {
   form.elements.name.value=product?.name||"";
   form.elements.categoryId.value=categoryId;
   form.elements.description.value=product?.description||"";
+  const availability=String(product?.attributes?.availability??"").toLocaleLowerCase("es");
+  form.elements["attribute:availability"].value=availability==="on_order"||availability==="bajo pedido"?"on_order":"available";
   form.elements.status.value=product?.status||"draft";
   form.querySelector('[name="attribute:availability"]').value=product?.attributes?.availability||"available";
   form.elements.tags.value=(product?.tags||[]).join("\n");
@@ -636,47 +659,103 @@ function downloadCatalogFile(filename, content, type) {
   link.remove();
   URL.revokeObjectURL(url);
 }
+function renderPdfFilters() {
+  const select = $("#pdf-category");
+  if (!select) return;
+  const selected = select.value || "all";
+  const categories = (Array.isArray(data.categories) ? data.categories : [])
+    .filter(isCategoryActive)
+    .slice()
+    .sort((a,b) => Number(a.sortOrder ?? a.sort_order ?? 0) - Number(b.sortOrder ?? b.sort_order ?? 0)
+      || String(a.name || "").localeCompare(String(b.name || ""), "es"));
+  select.innerHTML = '<option value="all">Todas las categorías</option>' +
+    categories.map(category => '<option value="' + escapeHtml(category.id) + '">' +
+      escapeHtml(category.name) + "</option>").join("");
+  select.value = categories.some(category => String(category.id) === String(selected)) ? selected : "all";
+}
+
+async function generateCatalogPdf({ printImmediately = false } = {}) {
+  const filters = {
+    availability: $("#pdf-availability")?.value || "both",
+    classification: $("#pdf-classification")?.value || "all",
+    productType: $("#pdf-product-type")?.value || "all",
+    categoryId: $("#pdf-category")?.value || "all",
+  };
+  const products = filterCatalogProductsForPdf(data.products, data.categories, filters);
+  if (!products.length) {
+    message("#admin-message", "No hay productos publicados que coincidan con esos filtros.", true);
+    return;
+  }
+  const printWindow = window.open("", "_blank");
+  if (!printWindow) {
+    message("#admin-message", "El navegador bloqueó la vista previa. Permití las ventanas emergentes para este sitio e intentá de nuevo.", true);
+    return;
+  }
+  const selectedCategory = data.categories.find(item => String(item.id) === String(filters.categoryId));
+  const filterLabels = [
+    filters.availability === "available" ? "Solo disponibles" :
+      filters.availability === "on_order" ? "Solo bajo pedido" : "Disponibles y bajo pedido",
+    filters.classification === "all" ? "Todas las clasificaciones" : filters.classification,
+    filters.productType === "all" ? "Todos los tipos" : ({
+      perfumes: "Perfumes y atomizadores",
+      "body-mist": "Body mist",
+      sets: "Sets",
+      decants: "Decants",
+    }[filters.productType] || filters.productType),
+    selectedCategory ? "Categoría: " + selectedCategory.name : "",
+  ].filter(Boolean);
+  const html = buildCatalogPdfHtml({
+    products,
+    allProducts: data.products,
+    categories: data.categories,
+    contacts: data.contacts || [],
+    imageUrl: imageItemSource,
+    logoUrl: new URL("../assets/logo-perfumeria-jb.svg", location.href).href,
+    watermarkUrl: new URL("../assets/logo-perfumeria-jb.svg", location.href).href,
+    publicUrl: new URL("../", location.href).href,
+    dateLabel: new Date().toLocaleDateString("es-NI", {
+      year: "numeric", month: "long", day: "numeric",
+    }),
+    filterDescription: filterLabels.join(" · "),
+  });
+  printWindow.document.open();
+  printWindow.document.write(html);
+  printWindow.document.close();
+  printWindow.document.getElementById("print-catalog")?.addEventListener("click", () => {
+    printWindow.focus();
+    printWindow.print();
+  });
+  printWindow.document.getElementById("close-catalog")?.addEventListener("click", () => printWindow.close());
+
+  const waitForAssets = async () => {
+    const images = [...printWindow.document.images];
+    await Promise.all(images.map(async image => {
+      try {
+        if (typeof image.decode === "function") await image.decode();
+        else if (!image.complete) await new Promise(resolve => {
+          image.addEventListener("load", resolve, { once: true });
+          image.addEventListener("error", resolve, { once: true });
+        });
+      } catch { /* A missing photo is replaced with a safe placeholder below. */ }
+      if (!image.naturalWidth) {
+        if (image.dataset.logo || image.dataset.watermark) image.remove();
+        else {
+          const fallback = printWindow.document.createElement("div");
+          fallback.className = "product-placeholder";
+          fallback.textContent = "JB";
+          image.replaceWith(fallback);
+        }
+      }
+    }));
+    printWindow.focus();
+    if (printImmediately) printWindow.print();
+  };
+  if (printWindow.document.readyState === "complete") await waitForAssets();
+  else printWindow.addEventListener("load", () => { void waitForAssets(); }, { once: true });
+  message("#admin-message", products.length + " productos preparados. Revisá la vista previa antes de guardar el PDF.");
+}
 function exportAvailableProductsPDF() {
-  const mode=$("#pdf-availability")?.value||"both";
-  const published=data.products.filter(product=>product.status==="published");
-  const availability=product=>product.attributes?.availability==="on_order"?"on_order":"available";
-  const groups=[
-    {key:"available",title:"Disponibles",products:published.filter(product=>availability(product)==="available")},
-    {key:"on_order",title:"Bajo pedido",products:published.filter(product=>availability(product)==="on_order")}
-  ].filter(group=>(mode==="both"||mode===group.key)&&group.products.length);
-  const products=groups.flatMap(group=>group.products);
-  if(!products.length){message("#admin-message","No hay productos publicados en la modalidad seleccionada.",true);return;}
-  const printWindow=window.open("","_blank");
-  if(!printWindow){message("#admin-message","El navegador bloqueó la ventana del PDF. Permití las ventanas emergentes para este sitio e intentá de nuevo.",true);return;}
-  const date=new Date().toLocaleDateString("es-NI",{year:"numeric",month:"long",day:"numeric"});
-  const logoUrl=new URL("../assets/logo-perfumeria-jb.svg",location.href).href;
-  const money=product=>{
-    const prices=product.prices||{};
-    const entries=Array.isArray(prices)?prices.filter(item=>item&&item.currency&&Number.isFinite(Number(item.amount))).map(item=>[item.currency,Number(item.amount)]):Object.entries(prices).filter(([currency,amount])=>/^[A-Z]{3}$/u.test(currency)&&Number.isFinite(Number(amount)));
-    if(!entries.length&&product.price?.currency&&Number.isFinite(Number(product.price.amount)))entries.push([product.price.currency,Number(product.price.amount)]);
-    return entries.map(([currency,amount])=>new Intl.NumberFormat("es-NI",{style:"currency",currency}).format(Number(amount))).join(" · ")||"Consultar";
-  };
-  const labels={brand:"Marca",concentration:"Concentración",volumeMl:"Contenido",contentMl:"Contenido",audience:"Público",olfactoryFamily:"Familia olfativa",olfactoryFamilySpecific:"Familia olfativa",topNotes:"Notas de salida",heartNotes:"Notas de corazón",baseNotes:"Notas de fondo"};
-  const renderProduct=product=>{
-    const a=product.attributes||{}, image=(product.images||[]).map(imageItemSource).find(Boolean), inspiration=getInspirationLabel(a);
-    const details=Object.entries(labels).filter(([key])=>a[key]!==null&&a[key]!==undefined&&String(a[key]).trim()!=="").map(([key,label])=>"<span><b>"+escapeHtml(label)+":</b> "+escapeHtml(a[key])+"</span>").join("");
-    const visual=image?'<img class="product-image" src="'+escapeHtml(image)+'" alt="'+escapeHtml(product.name)+'">':'<div class="product-image product-placeholder">JB</div>';
-    const category=data.categories.find(item=>String(item.id)===String(product.catalogCategoryId));
-    return '<article class="product-card"><div class="product-visual">'+visual+'</div><div class="product-copy"><p class="category">'+escapeHtml(category?.name||getProductTypeLabel(product.productType)||"Fragancia")+' · '+(availability(product)==="on_order"?"Bajo pedido":"Disponible")+'</p><h2>'+escapeHtml(product.name)+'</h2>'+(a.brand?'<p class="brand">'+escapeHtml(a.brand)+'</p>':"")+(inspiration?'<p class="inspiration">'+escapeHtml(inspiration)+'</p>':"")+(product.description?'<p class="description">'+escapeHtml(product.description)+'</p>':"")+(details?'<div class="details">'+details+'</div>':"")+'<p class="price">'+escapeHtml(money(product))+'</p></div></article>';
-  };
-  const sections=groups.map(group=>'<section class="catalog-section"><h2 class="section-title">'+group.title+'</h2><main class="grid">'+group.products.map(renderProduct).join("")+'</main></section>').join("");
-  const documentHtml='<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Catálogo Perfumería JB</title><style>'
-    +'@page{size:A4;margin:14mm}*{box-sizing:border-box}body{margin:0;color:#251e18;background:#fff;font:10pt/1.45 Arial,sans-serif}'
-    +'.header{display:flex;align-items:center;gap:14px;border-bottom:2px solid #b28b56;padding:0 0 12px;margin-bottom:18px}.logo{width:54px;height:54px;object-fit:contain}.header-copy{flex:1}.eyebrow{margin:0 0 4px;color:#9a7747;font-size:8pt;letter-spacing:.2em;font-weight:700}h1{margin:0;font:500 25pt/1.1 Georgia,serif}.date{color:#776d62;font-size:8pt;text-align:right}'
-    +'.intro{margin:0 0 18px;color:#70665c;font-size:9pt}.section-title{font:500 19pt Georgia,serif;color:#76552e;border-bottom:1px solid #b28b56;padding:0 0 7px;margin:20px 0 12px;break-after:avoid}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}'
-    +'.product-card{display:grid;grid-template-columns:34% 1fr;gap:10px;border:1px solid #e8dfd4;padding:9px;break-inside:avoid;page-break-inside:avoid;min-height:150px}.product-visual{min-width:0;min-height:130px;background:#f6f2ec;display:grid;place-items:center}.product-image{display:block;width:100%;height:130px;object-fit:contain}.product-placeholder{font:24pt Georgia,serif;color:#9a7747}'
-    +'.product-copy{min-width:0}.category{margin:0 0 3px;color:#9a7747;font-size:7pt;letter-spacing:.12em;text-transform:uppercase}h2{font:500 14pt/1.15 Georgia,serif;margin:0 0 4px}.brand{font-weight:700;font-size:8pt;margin:0 0 4px}.inspiration{font-size:8pt;color:#80613a;margin:3px 0}.description{font-size:8pt;color:#70665c;margin:5px 0}.details{display:grid;gap:2px;margin-top:6px;font-size:7.2pt;color:#655b51}.price{font-size:12pt;font-weight:700;color:#76552e;margin:8px 0 0}'
-    +'@media screen{body{max-width:900px;margin:24px auto;padding:20px}}@media print{.product-card{break-inside:avoid}.section-title{break-after:avoid}}'
-    +'</style></head><body><header class="header"><img class="logo" src="'+escapeHtml(logoUrl)+'" alt="Perfumería JB"><div class="header-copy"><p class="eyebrow">SELECCIÓN JB</p><h1>Catálogo de fragancias</h1></div><div class="date">'+escapeHtml(date)+'<br>'+products.length+' productos</div></header><p class="intro">Productos publicados y disponibles en el catálogo de Perfumería JB. La selección puede incluir productos bajo pedido.</p>'+sections+'<footer style="border-top:1px solid #e8dfd4;margin-top:18px;padding-top:8px;color:#81766b;font-size:7.5pt">Perfumería JB · Catálogo actualizado · '+escapeHtml(date)+'</footer></body></html>';
-  printWindow.document.open();printWindow.document.write(documentHtml);printWindow.document.close();
-  const waitForImages=async()=>{const images=[...printWindow.document.images];await Promise.all(images.map(image=>typeof image.decode==="function"?image.decode().catch(()=>null):new Promise(resolve=>{if(image.complete)resolve();else{image.onload=resolve;image.onerror=resolve;}})));printWindow.focus();printWindow.print();};
-  if(printWindow.document.readyState==="complete")void waitForImages();else printWindow.addEventListener("load",()=>void waitForImages(),{once:true});
-  message("#admin-message",products.length+" productos preparados para exportar a PDF.");
+  void generateCatalogPdf({ printImmediately: true });
 }
 function exportCatalogJSON() {
   const date=new Date().toISOString();
@@ -704,6 +783,7 @@ function exportCatalogCSV() {
   downloadCatalogFile("perfumeria-jb-productos-"+new Date().toISOString().slice(0,10)+".csv","\uFEFF"+rows.join("\r\n")+"\r\n","text/csv;charset=utf-8");
   message("#admin-message","Exportación CSV descargada.");
 }
+$("#preview-pdf").addEventListener("click",()=>{void generateCatalogPdf({printImmediately:false});});
 $("#export-pdf").addEventListener("click",exportAvailableProductsPDF);
 $("#export-json").addEventListener("click",exportCatalogJSON);
 $("#export-csv").addEventListener("click",exportCatalogCSV);

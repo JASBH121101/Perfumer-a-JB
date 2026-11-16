@@ -5,7 +5,7 @@ const f = (key, sourceKey, es, en, type, extra = {}) => ({
 
 const template = {
   id: "nexora-perfumery",
-  version: 7,
+  version: 8,
   categories: [
     {
       id: "perfumes", name: { es: "Perfumes", en: "Perfumes" },
@@ -25,6 +25,12 @@ const template = {
           f("topNotes", "top_notes", "Notas de salida", "Top notes", "textarea", { searchable: true }),
           f("heartNotes", "heart_notes", "Notas de corazón", "Heart notes", "textarea", { searchable: true }),
           f("baseNotes", "base_notes", "Notas de fondo", "Base notes", "textarea", { searchable: true }),
+          f("characterTraits", "character_traits", "Carácter del aroma", "Scent character", "text", { searchable: true }),
+          f("intensityLevel", "intensity_level", "Intensidad", "Intensity", "select", { options: ["Suave", "Moderada", "Intensa", "Muy intensa"] }),
+          f("projectionLevel", "projection_level", "Proyección", "Projection", "select", { options: ["Cercana", "Moderada", "Alta", "Muy alta"] }),
+          f("sillageLevel", "sillage_level", "Estela", "Sillage", "select", { options: ["Baja", "Moderada", "Alta", "Muy alta"] }),
+          f("timesOfDay", "times_of_day", "Ocasión / momento", "Occasion / time of day", "text", { searchable: true }),
+          f("climateTags", "climate_tags", "Clima recomendado", "Recommended climate", "text"),
           f("olfactoryNotes", "olfactory_notes", "Notas olfativas antiguas", "Legacy fragrance notes", "textarea", { showPublic: false }),
         ],
       }],
@@ -40,6 +46,12 @@ const template = {
           f("volumeMl", "body_mist_content", "Contenido", "Volume", "number", { unitDimension: "volume", unitCode: "ml", minimum: 0, exclusiveMinimum: true }),
           f("audience", "body_mist_audience", "Público", "Audience", "select", { options: ["Mujer", "Hombre", "Unisex"] }),
           f("olfactoryFamily", "body_mist_family", "Familia olfativa", "Fragrance family", "select", { options: ["Floral", "Frutal", "Cítrica", "Dulce", "Fresca", "Amaderada", "Otra"] }),
+          f("characterTraits", "body_mist_character_traits", "Carácter del aroma", "Scent character", "text", { searchable: true }),
+          f("intensityLevel", "body_mist_intensity_level", "Intensidad", "Intensity", "select", { options: ["Suave", "Moderada", "Intensa", "Muy intensa"] }),
+          f("projectionLevel", "body_mist_projection_level", "Proyección", "Projection", "select", { options: ["Cercana", "Moderada", "Alta", "Muy alta"] }),
+          f("sillageLevel", "body_mist_sillage_level", "Estela", "Sillage", "select", { options: ["Baja", "Moderada", "Alta", "Muy alta"] }),
+          f("timesOfDay", "body_mist_times_of_day", "Ocasión / momento", "Occasion / time of day", "text"),
+          f("climateTags", "body_mist_climate_tags", "Clima recomendado", "Recommended climate", "text"),
         ],
       }],
     },

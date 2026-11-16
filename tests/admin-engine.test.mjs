@@ -296,3 +296,21 @@ test("admin form contract includes custom active categories in the Tipo options"
   assert.equal(custom.templateId, "perfumes");
   assert.equal(custom.active, true);
 });
+
+
+test("admin exposes optional fragrance behavior fields for the advisor without requiring them", () => {
+  const form = getAdminProductFormDefinition({
+    categoryId: "perfumes", catalogCategories: categories, currencies,
+  });
+  const fields = new Map(form.fields.map(field => [field.key, field]));
+  for (const key of ["characterTraits", "intensityLevel", "projectionLevel", "sillageLevel", "timesOfDay", "climateTags"]) {
+    assert.ok(fields.has(key), "missing " + key);
+    assert.equal(fields.get(key).required, false);
+    assert.equal(fields.get(key).showPublic, true);
+  }
+  const prepared = prepareAdminProduct({
+    ...perfume,
+    attributes: { ...perfume.attributes, intensityLevel: "Suave", projectionLevel: "Cercana", sillageLevel: "Baja" },
+  }, { catalogCategories: categories, currencies });
+  assert.equal(prepared.attributes.intensityLevel, "Suave");
+});

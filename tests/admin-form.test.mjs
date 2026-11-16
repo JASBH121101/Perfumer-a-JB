@@ -137,14 +137,31 @@ test("changing perfume classification keeps the selected template ID when rerend
 });
 
 test("admin loads a fresh module URL for the inspiration field rerender fix", () => {
-  assert.match(adminMarkup, /admin-v2\.js\?v=20261115-catalog-pdf-v1/u);
+  assert.match(adminMarkup, /admin-v2\.js\?v=20261116-catalog-complete-v1/u);
 });
 
-test("admin exposes a PDF export for published products only", () => {
-  assert.match(adminMarkup, /id="export-pdf"[^>]*>Catálogo PDF/u);
-  assert.match(source, /function exportAvailableProductsPDF\(\)/u);
-  assert.match(source, /\.filter\(product=>product\.status==="published"\)/u);
+test("admin exposes PDF preview and filters for availability, classification, type and category", () => {
+  assert.match(adminMarkup, /id="preview-pdf"[^>]*>Vista previa/u);
+  assert.match(adminMarkup, /id="export-pdf"[^>]*>Generar PDF/u);
+  assert.match(adminMarkup, /id="pdf-availability"/u);
+  assert.match(adminMarkup, /id="pdf-classification"/u);
+  assert.match(adminMarkup, /id="pdf-product-type"/u);
+  assert.match(adminMarkup, /id="pdf-category"/u);
+  assert.match(source, /async function generateCatalogPdf/u);
+  assert.match(source, /filterCatalogProductsForPdf\(data\.products,\s*data\.categories,\s*filters\)/u);
+  assert.match(source, /buildCatalogPdfHtml\(/u);
   assert.match(source, /printWindow\.print\(\)/u);
-  assert.match(source, /Productos publicados y disponibles en el catálogo de Perfumería JB/u);
-  assert.match(adminMarkup, /admin-v2\.js\?v=20261115-catalog-pdf-v1/u);
+  assert.match(source, /renderPdfFilters\(\)/u);
+  assert.match(adminMarkup, /admin-v2\.js\?v=20261116-catalog-complete-v1/u);
+});
+
+
+test("Admin exposes availability editing and JB Advisor fragrance profile fields", () => {
+  assert.match(adminMarkup, /name="attribute:availability"/u);
+  assert.match(source, /form\.elements\["attribute:availability"\]/u);
+  assert.match(source, /Inspiración olfativa/u);
+  for (const key of ["characterTraits", "intensityLevel", "projectionLevel", "sillageLevel", "timesOfDay", "climateTags"]) {
+    assert.ok(source.includes('["' + key + '",'), "Admin field renderer is missing " + key);
+  }
+  assert.match(source, /const profileKeys=new Set\(/u);
 });
