@@ -268,7 +268,7 @@ test("both branded image files are valid AVIF assets", () => {
 test("public metadata describes only fragrance inspirations", () => {
   const storefront = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
   const head = storefront.slice(0, storefront.indexOf("</head>"));
-  const descriptionLines = head.split("\\n").filter(line =>
+  const descriptionLines = head.split(String.fromCharCode(10)).filter(line =>
     line.includes('name="description"') || line.includes('property="og:description"'),
   );
   assert.equal(descriptionLines.length, 2);
