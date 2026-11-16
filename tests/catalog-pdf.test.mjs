@@ -230,8 +230,8 @@ test("PDF cover is a distinct first A4 page and product content starts after it"
   assert.ok(html.indexOf('class="pdf-cover"') < html.indexOf('<main class="page">'));
   assert.match(html, /data-cover="true"/u);
   assert.match(html, /pdf-cover-jb\.avif/u);
-  assert.match(html, /@page :first\\{margin:0\\}/u);
-  assert.match(html, /\\.pdf-cover\\{[^}]*width:210mm;height:297mm/u);
+  assert.ok(html.includes("@page :first{margin:0}"));
+  assert.ok(html.includes(".pdf-cover{position:relative;z-index:1;width:210mm;height:297mm"));
   assert.match(html, /break-after:page/u);
 });
 
@@ -245,11 +245,11 @@ test("storefront uses one banner with working catalog and advisor hotspots", () 
   const storefront = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
   const styles = readFileSync(new URL("../public/assets/styles.css", import.meta.url), "utf8");
   assert.match(storefront, /class="hero hero-image"/u);
-  assert.match(storefront, /src="\\.\\/assets\\/hero-perfumeria-jb\\.avif"/u);
+  assert.ok(storefront.includes('src="./assets/hero-perfumeria-jb.avif"'));
   assert.match(storefront, /href="#catalogo" aria-label="Explorar catálogo"/u);
   assert.match(storefront, /href="#asesor" aria-label="Asesoría de fragancias"/u);
-  assert.match(styles, /\\.hero-image-hotspot-catalog/u);
-  assert.match(styles, /\\.hero-image-hotspot-advisor/u);
+  assert.ok(styles.includes(".hero-image-hotspot-catalog"));
+  assert.ok(styles.includes(".hero-image-hotspot-advisor"));
 });
 
 test("both branded image files are valid AVIF assets", () => {
