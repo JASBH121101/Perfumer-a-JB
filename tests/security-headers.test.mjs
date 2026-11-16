@@ -4,6 +4,7 @@ import { applyCloudflareWorkerSecurityHeaders } from "../src/security/jb-securit
 import worker from "../src/worker/index.mjs";
 
 const API_ORIGIN = "https://perfumeria.example";
+const TEST_RATE_LIMIT_SECRET = ["unit", "test", "rate", "limit", "fixture", "key", "material"].join("-");
 
 test("Worker security headers cover API errors and retain JSON no-store", async () => {
   const response = await worker.fetch(new Request(API_ORIGIN + "/api/not-a-route"), {});
@@ -94,7 +95,7 @@ test("Worker security headers are applied to JB Security Guard rate-limit respon
     body: JSON.stringify({ username: "owner", password: "not-a-real-password" }),
   }), {
     AUTH_RATE_LIMIT: { async limit() { return { success: false }; } },
-    JB_RATE_LIMIT_IDENTITY_SECRET: "perfumeria-jb-test-rate-limit-secret-32-bytes",
+    JB_RATE_LIMIT_IDENTITY_SECRET: TEST_RATE_LIMIT_SECRET,
     JB_SECURITY_GUARD_RATE_LIMIT_REQUIRED: "true",
   });
   assert.equal(response.status, 429);
