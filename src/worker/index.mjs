@@ -3,6 +3,7 @@ import { PostgresCatalogRepository } from "../platform/postgres-catalog-reposito
 import { NeonDatabase } from "../platform/neon-database.mjs";
 import { checkOwnerAuthRateLimit } from "./security-guard.mjs";
 import { applyCloudflareWorkerSecurityHeaders } from "../security/jb-security-guard/cloudflare-worker-security-headers.js";
+import { inspectProductPhotoUpload, PhotoUploadError } from "../security/jb-security-guard/cloudflare-worker-upload-inspector.js";
 import {
   createAdminSession,
   resolveAdminSession,
@@ -19,8 +20,6 @@ const JSON_HEADERS = {
   "Referrer-Policy": "same-origin",
 };
 const MAX_BODY_BYTES = 128 * 1024;
-const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
-const PHOTO_TYPES = new Map([["image/jpeg", "jpg"], ["image/png", "png"], ["image/webp", "webp"], ["image/avif", "avif"]]);
 const DUMMY_PASSWORD_HASH = "pbkdf2-sha256-peppered$100000$MDEyMzQ1Njc4OWFiY2RlZg$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
 const LOGIN_MAX_FAILURES = 6;
 const LOGIN_LOCK_MINUTES = 15;
@@ -244,15 +243,10 @@ async function handleAdmin(request, url, application, database, now, env) {
   if (pathname === "/api/admin/photos" && request.method === "POST") {
     assertOrigin(request, url, env);
     if (!env?.PHOTOS || typeof env.PHOTOS.put !== "function") throw new HttpError(503, "photo_storage_unavailable", "El almacenamiento de fotos no está configurado.");
-    const form = await request.formData();
-    const file = form.get("file");
-    if (!file || typeof file.arrayBuffer !== "function" || typeof file.type !== "string") throw new HttpError(400, "invalid_photo", "Seleccioná una imagen válida.");
-    const extension = PHOTO_TYPES.get(file.type);
-    if (!extension) throw new HttpError(415, "unsupported_photo_type", "Usá JPG, PNG, WebP o AVIF.");
-    if (file.size < 1 || file.size > MAX_PHOTO_BYTES) throw new HttpError(413, "photo_too_large", "Cada imagen debe pesar como máximo 5 MB.");
-    const key = "products/" + crypto.randomUUID() + "." + extension;
-    await env.PHOTOS.put(key, await file.arrayBuffer(), { httpMetadata: { contentType: file.type, cacheControl: "public, max-age=31536000, immutable" }, customMetadata: { originalName: String(file.name || "photo").slice(0,120) } });
-    return json({ success:true, image:{ key, path:"/media/"+key, alt:String(file.name || "Fotografía de producto").slice(0,120), contentType:file.type, size:file.size } },201);
+    const photo = await inspectProductPhotoUpload(request);
+    const key = "products/" + crypto.randomUUID() + "." + photo.extension;
+    await env.PHOTOS.put(key, photo.bytes, { httpMetadata: { contentType: photo.contentType, cacheControl: "public, max-age=31536000, immutable" }, customMetadata: { originalName: photo.originalName } });
+    return json({ success:true, image:{ key, path:"/media/"+key, alt:photo.originalName, contentType:photo.contentType, size:photo.size } },201);
   }
   const photoDeleteMatch = pathname.match(/^\/api\/admin\/photos\/(.+)$/u);
   if (photoDeleteMatch && request.method === "DELETE") {
@@ -411,6 +405,7 @@ export default {
     } catch(error) {
       let response;
       if (error instanceof HttpError) response = json({success:false,error:error.code,message:error.message},error.status);
+      else if (error instanceof PhotoUploadError) response = json({success:false,error:error.code,message:error.message},error.status);
       else if (error instanceof TypeError) response = json({success:false,error:"validation_failed",message:error.message},400);
       else {
         console.error(JSON.stringify({level:"error",event:"perfumeria_api_error",message:error instanceof Error?error.message:"Unknown error",path:url.pathname,method:request.method}));
