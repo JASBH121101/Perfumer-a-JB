@@ -201,3 +201,21 @@ test("PDF includes optional JB Advisor profile attributes and hides empty attrib
   assert.doesNotMatch(html, /Notas de salida/u);
   assert.doesNotMatch(html, /Notas de corazón/u);
 });
+
+
+test("PDF groups inspiration fragrances in a dedicated JB collection without duplicating them", () => {
+  const html = buildCatalogPdfHtml({
+    products: [
+      { id: "o", name: "Original Clásico", status: "published", productType: "perfume", attributes: { classification: "Original" } },
+      { id: "i", name: "Inspiración Ámbar", status: "published", productType: "perfume", attributes: { classification: "Inspiración", inspiredBy: "Amber Oud", availability: "available" } },
+      { id: "b", name: "Inspiración Nocturna", status: "published", productType: "perfume", attributes: { classification: "Inspiración", inspiredBy: "Night", availability: "on_order" } },
+    ],
+  });
+  assert.match(html, /Esencias de Inspiración JB/u);
+  assert.match(html, /2 fragancias de inspiración/u);
+  assert.ok(html.indexOf("Original Clásico") < html.indexOf("Esencias de Inspiración JB"));
+  assert.equal((html.match(/Inspiración Ámbar/g) || []).length, 1);
+  assert.equal((html.match(/Inspiración Nocturna/g) || []).length, 1);
+  assert.match(html, /class="availability available">Disponible/u);
+  assert.match(html, /class="availability on-order">Bajo pedido/u);
+});
