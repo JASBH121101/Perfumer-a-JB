@@ -137,7 +137,7 @@ test("changing perfume classification keeps the selected template ID when rerend
 });
 
 test("admin loads a fresh module URL for the inspiration field rerender fix", () => {
-  assert.match(adminMarkup, /admin-v2\.js\?v=20261115-catalog-pdf-v1/u);
+  assert.match(adminMarkup, /admin-v2\.js\?v=20261116-pdf-quality-v1/u);
 });
 
 test("admin exposes PDF preview and filters for availability, classification, type and category", () => {
