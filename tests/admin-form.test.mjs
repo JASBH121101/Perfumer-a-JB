@@ -173,17 +173,19 @@ test("Admin cache key points to the unified inspiration-capable PDF module", () 
 });
 
 test("PDF type selector is populated only from active template categories", () => {
-  const selector = adminMarkup.match(/<select id="pdf-product-type"[^>]*>([\\s\\S]*?)<\\/select>/u)?.[1] || "";
-  assert.match(selector, /Todos los tipos activos/u);
-  assert.doesNotMatch(selector, />Sets</u);
-  assert.doesNotMatch(selector, />Decants</u);
-  assert.match(source, /getActiveTemplateTypeOptions\\(data\\.categories\\)/u);
-  assert.match(source, /typeSelect\\.innerHTML/u);
+  const start = adminMarkup.indexOf('<select id="pdf-product-type"');
+  const end = adminMarkup.indexOf("</select>", start);
+  const selector = adminMarkup.slice(start, end);
+  assert.ok(selector.includes("Todos los tipos activos"));
+  assert.ok(!selector.includes(">Sets<"));
+  assert.ok(!selector.includes(">Decants<"));
+  assert.ok(source.includes("getActiveTemplateTypeOptions(data.categories)"));
+  assert.ok(source.includes("typeSelect.innerHTML"));
 });
 
 test("mobile spacing compacts the public advisor/catalog gap and Admin dashboard", () => {
-  assert.match(adminStyles, /\.advisor-section\\{padding:26px 18px 24px/u);
-  assert.match(adminStyles, /\.catalog-section\\{padding:30px 18px 42px/u);
-  assert.match(adminStyles, /\.admin-shell\\{padding:22px 12px 36px/u);
-  assert.match(adminStyles, /\.pdf-export-panel\\{margin:10px 0 14px;padding:12px/u);
+  assert.ok(adminStyles.includes(".advisor-section{padding:26px 18px 24px"));
+  assert.ok(adminStyles.includes(".catalog-section{padding:30px 18px 42px"));
+  assert.ok(adminStyles.includes(".admin-shell{padding:22px 12px 36px"));
+  assert.ok(adminStyles.includes(".pdf-export-panel{margin:10px 0 14px;padding:12px"));
 });
