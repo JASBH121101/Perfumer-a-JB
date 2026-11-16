@@ -1,0 +1,77 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1000" height="563" viewBox="0 0 1000 563" role="img" aria-labelledby="title desc">
+<title id="title">Perfumería JB — Fragancias de inspiración</title>
+<desc id="desc">Banner negro y dorado de Perfumería JB con un frasco de perfume ilustrado, fragancias de inspiración y accesos al catálogo y asesoría.</desc>
+<defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#080706"/><stop offset=".55" stop-color="#1a120d"/><stop offset="1" stop-color="#080706"/></linearGradient>
+  <radialGradient id="glow"><stop stop-color="#946020" stop-opacity=".62"/><stop offset="1" stop-color="#3a210e" stop-opacity="0"/></radialGradient>
+  <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff0b9"/><stop offset=".28" stop-color="#e8c16e"/><stop offset=".62" stop-color="#a76a22"/><stop offset="1" stop-color="#f5d994"/></linearGradient>
+  <linearGradient id="fabric" x1="0" y1="0" x2="1" y2=".3"><stop stop-color="#7f4919"/><stop offset=".22" stop-color="#f2c16c"/><stop offset=".45" stop-color="#6c3c16"/><stop offset=".68" stop-color="#e5b45e"/><stop offset="1" stop-color="#3a210f"/></linearGradient>
+  <linearGradient id="glass" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#43210d"/><stop offset=".17" stop-color="#b87931"/><stop offset=".32" stop-color="#2d170c"/><stop offset=".7" stop-color="#8c4f1e"/><stop offset="1" stop-color="#160d08"/></linearGradient>
+  <linearGradient id="glassFront" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#9f6027" stop-opacity=".85"/><stop offset=".45" stop-color="#29150a" stop-opacity=".95"/><stop offset="1" stop-color="#090807"/></linearGradient>
+  <linearGradient id="cap" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#100e0c"/><stop offset=".18" stop-color="#51402c"/><stop offset=".33" stop-color="#080706"/><stop offset=".75" stop-color="#292018"/><stop offset="1" stop-color="#050505"/></linearGradient>
+  <linearGradient id="petal" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff4d8"/><stop offset=".6" stop-color="#d9b478"/><stop offset="1" stop-color="#8b562a"/></linearGradient>
+  <filter id="shadow" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="18"/></filter>
+  <filter id="soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="7"/></filter>
+  <pattern id="grain" width="46" height="46" patternUnits="userSpaceOnUse"><circle cx="3" cy="7" r="1" fill="#edc879" opacity=".12"/><circle cx="31" cy="23" r=".8" fill="#edc879" opacity=".08"/><circle cx="16" cy="40" r=".7" fill="#fff" opacity=".07"/></pattern>
+</defs>
+<rect width="1000" height="563" fill="url(#bg)"/>
+<ellipse cx="770" cy="278" rx="350" ry="290" fill="url(#glow)"/>
+<rect width="1000" height="563" fill="url(#grain)"/>
+<path d="M0 0H110Q66 67 0 130Z" fill="url(#fabric)" opacity=".9"/>
+<path d="M0 0Q52 50 0 155Q86 91 126 0" fill="none" stroke="#f2c775" stroke-width="11" opacity=".7"/>
+<path d="M0 518C155 455 258 568 429 528S723 492 1000 548V563H0Z" fill="url(#fabric)" opacity=".75"/>
+<path d="M0 536C170 475 259 583 433 540S745 505 1000 558" fill="none" stroke="#f8d48c" stroke-width="6" opacity=".7"/>
+<path d="M580 563C690 500 804 536 1000 432V563Z" fill="#080706" opacity=".68"/>
+<path d="M780 0C850 65 893 104 1000 120V0Z" fill="#b27a32" opacity=".13"/>
+<path d="M795 0C838 60 912 87 1000 89" fill="none" stroke="#d5a651" stroke-width="2" opacity=".5"/>
+<!-- Marca -->
+<image href="./logo-perfumeria-jb.svg" x="44" y="38" width="95" height="95" xlink:href="./logo-perfumeria-jb.svg"/>
+<text x="160" y="76" fill="#fff4df" font-family="Georgia,serif" font-size="27" letter-spacing="5.4">PERFUMERÍA <tspan fill="#d8b36c">JB</tspan></text>
+<rect x="160" y="91" width="250" height="39" rx="19.5" fill="url(#gold)"/>
+<text x="285" y="117" fill="#25180c" text-anchor="middle" font-family="Arial,sans-serif" font-size="17" font-weight="700" letter-spacing="4">INSPIRACIONES</text>
+<!-- Titular -->
+<text x="50" y="231" fill="#fff8ee" font-family="Georgia,'Times New Roman',serif" font-size="58" font-weight="600">Fragancias de</text>
+<text x="50" y="293" fill="url(#gold)" font-family="Georgia,'Times New Roman',serif" font-size="60" font-style="italic" font-weight="600">inspiración <tspan fill="#fff8ee" font-style="normal">para vos</tspan></text>
+<path d="M52 320H240" stroke="url(#gold)" stroke-width="3"/>
+<text x="51" y="361" fill="#f3e7d5" font-family="Arial,sans-serif" font-size="22">Encontrá tu aroma favorito con una</text>
+<text x="51" y="390" fill="#f3e7d5" font-family="Arial,sans-serif" font-size="22">excelente relación calidad-precio.</text>
+<!-- Flor ornamental -->
+<g transform="translate(655 431)" opacity=".92">
+  <ellipse cx="0" cy="-34" rx="22" ry="42" transform="rotate(-9)" fill="url(#petal)"/>
+  <ellipse cx="31" cy="-12" rx="22" ry="42" transform="rotate(57 31 -12)" fill="url(#petal)"/>
+  <ellipse cx="20" cy="28" rx="22" ry="42" transform="rotate(117 20 28)" fill="url(#petal)"/>
+  <ellipse cx="-23" cy="27" rx="22" ry="42" transform="rotate(168 -23 27)" fill="url(#petal)"/>
+  <ellipse cx="-38" cy="-10" rx="22" ry="42" transform="rotate(225 -38 -10)" fill="url(#petal)"/>
+  <circle r="17" fill="#a87935"/><circle r="9" fill="#f5dfa9"/>
+</g>
+<!-- Sombra de frasco -->
+<ellipse cx="816" cy="513" rx="142" ry="26" fill="#000" opacity=".72" filter="url(#shadow)"/>
+<!-- Atomizador -->
+<rect x="782" y="140" width="94" height="52" rx="5" fill="url(#cap)" stroke="url(#gold)" stroke-width="2"/>
+<path d="M790 146H869" stroke="#fff0c0" stroke-opacity=".38" stroke-width="2"/>
+<rect x="792" y="190" width="74" height="28" rx="3" fill="url(#gold)"/>
+<rect x="801" y="215" width="56" height="24" rx="4" fill="url(#cap)" stroke="#be8d40" stroke-width="2"/>
+<!-- Frasco -->
+<path d="M742 254Q742 239 758 235L784 225H874L899 239Q914 246 914 263V474Q914 496 892 502H750Q728 496 728 474V278Q728 260 742 254Z" fill="url(#glass)" stroke="url(#gold)" stroke-width="6"/>
+<path d="M748 255L781 238H874L894 252V473Q894 486 880 489H760Q748 486 748 473Z" fill="url(#glassFront)" opacity=".86"/>
+<path d="M752 266Q752 252 765 248L788 241V475Q788 486 780 487H762Q752 484 752 473Z" fill="#f5d596" opacity=".25"/>
+<path d="M898 270V470Q898 480 888 485" fill="none" stroke="#fff0c0" stroke-width="4" opacity=".65"/>
+<path d="M739 285V457" stroke="#e7bc70" stroke-width="3" opacity=".6"/>
+<!-- Marco y etiqueta -->
+<rect x="767" y="305" width="107" height="127" rx="3" fill="#090807" stroke="url(#gold)" stroke-width="3"/>
+<rect x="775" y="313" width="91" height="111" fill="none" stroke="#a87834" stroke-width="1.5"/>
+<path d="M811 329L820 316L829 329L837 321L845 337L795 337L803 321Z" fill="url(#gold)"/>
+<text x="820" y="377" fill="url(#gold)" text-anchor="middle" font-family="Georgia,serif" font-size="44">JB</text>
+<text x="820" y="399" fill="#e7d1a4" text-anchor="middle" font-family="Georgia,serif" font-size="9" letter-spacing="2">INSPIRACIÓN</text>
+<!-- Brillos -->
+<path d="M739 272L732 292M907 287L913 312M742 463L748 474" stroke="#fff1c9" stroke-width="3" opacity=".65"/>
+<path d="M740 246L769 230" stroke="#fff1c9" stroke-width="2" opacity=".5"/>
+<!-- Botones visuales (los enlaces reales son HTML por encima) -->
+<g>
+  <rect x="50" y="417" width="291" height="62" rx="31" fill="url(#gold)"/>
+  <rect x="50" y="417" width="291" height="62" rx="31" fill="none" stroke="#fff0c0" stroke-opacity=".58" stroke-width="2"/>
+  <text x="195" y="456" fill="#25180c" font-family="Arial,sans-serif" font-size="18" font-weight="700" text-anchor="middle">Explorar catálogo →</text>
+  <rect x="359" y="417" width="184" height="62" rx="31" fill="#120f0c" stroke="url(#gold)" stroke-width="2"/>
+  <text x="451" y="454" fill="#f7e7c6" font-family="Arial,sans-serif" font-size="15" text-anchor="middle">Asesoría de fragancias</text>
+</g>
+</svg>
