@@ -393,7 +393,7 @@ export default {
       }
       if (!url.pathname.startsWith("/api/") && !url.pathname.startsWith("/media/")) {
         if (env?.ASSETS?.fetch) return secureResponse(await env.ASSETS.fetch(request), request, env);
-        return json({ success:false, error:"static_assets_not_configured" },404);
+        return secureResponse(json({ success:false, error:"static_assets_not_configured" },404), request, env || {});
       }
       if (request.method === "POST" &&
           (url.pathname === "/api/auth/login" || url.pathname === "/api/auth/setup")) {
