@@ -245,7 +245,7 @@ test("storefront uses one banner with working catalog and advisor hotspots", () 
   const storefront = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
   const styles = readFileSync(new URL("../public/assets/styles.css", import.meta.url), "utf8");
   assert.match(storefront, /class="hero hero-image"/u);
-  assert.ok(storefront.includes('src="./assets/hero-perfumeria-jb.svg?v=20261116-vector-inline-v1"'));
+  assert.ok(storefront.includes('src="./assets/hero-perfumeria-jb.svg?v=20261116-centered-clear-v1"'));
   assert.ok(storefront.includes('width="1000" height="563"'));
   assert.match(storefront, /href="#catalogo" aria-label="Explorar catálogo"/u);
   assert.match(storefront, /href="#asesor" aria-label="Asesoría de fragancias"/u);
@@ -264,15 +264,15 @@ test("storefront hero uses a scalable vector illustration with complete campaign
   const hero = readFileSync(new URL("../public/assets/hero-perfumeria-jb.svg", import.meta.url), "utf8");
   assert.match(hero, /viewBox="0 0 1000 563"/u);
   assert.match(hero, /<title[^>]*>Perfumería JB — Fragancias de inspiración<\/title>/u);
+  assert.match(hero, /text-anchor="middle"/u);
   assert.match(hero, /INSPIRACIONES/u);
   assert.match(hero, /Fragancias de/u);
   assert.match(hero, /inspiración/u);
   assert.match(hero, /para vos/u);
+  assert.match(hero, /Encontrá tu aroma favorito/u);
   assert.match(hero, /Explorar catálogo/u);
   assert.match(hero, /Asesoría de fragancias/u);
-  assert.match(hero, /id="logoGold"/u);
-  assert.match(hero, /<circle cx="500" cy="500" r="455"/u);
-  assert.doesNotMatch(hero, /<image\s+href=/u);
+  assert.doesNotMatch(hero, /<image\s+href=|bottle|flower|frasco|flor/iu);
 });
 
 test("public metadata describes only fragrance inspirations", () => {
