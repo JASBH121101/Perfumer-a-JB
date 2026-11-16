@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import worker from "../src/worker/index.mjs";
+import worker, { handleRequest } from "../src/worker/index.mjs";
 import { hashPassword } from "../src/platform/admin-auth.mjs";
 
 const TEST_AUTH_PEPPER = "test-only-pepper-for-jb-perfumeria-2026-strong";
@@ -324,3 +324,72 @@ test("required JB Security Guard configuration fails closed when binding, secret
   assert.equal(database.statements.length, 0);
 });
 
+
+test("owner lockout triggers after six failed passwords and expires after exactly fifteen minutes", async () => {
+  const validPassword = ["Perfumeria", "JB", "Strong", "2026!"].join("-");
+  const database = new FakeDatabase({ user: {
+    id: "owner-lockout",
+    username: "jaredbh",
+    email: null,
+    display_name: "Jared",
+    password_hash: await hashPassword(validPassword, TEST_AUTH_PEPPER),
+    is_owner: 1,
+    is_active: 1,
+  } });
+  const start = new Date("2026-11-16T13:00:00.000Z");
+  const invalidRequest = () => post("/api/auth/login", {
+    username: "JaredBH",
+    password: ["Wrong", "password", "2026!"].join("-"),
+  });
+  const callAt = (request, time) => handleRequest(request, authEnv(database), {
+    clock: () => time,
+  });
+
+  for (let attempt = 1; attempt <= 6; attempt += 1) {
+    const response = await callAt(invalidRequest(), start);
+    assert.equal(response.status, 401, "failed credential attempt " + attempt);
+  }
+
+  assert.equal(database.failures.length, 1);
+  assert.equal(database.failures[0].failed_attempts, 6);
+  const expectedExpiry = new Date(start.getTime() + 15 * 60_000).toISOString();
+  assert.equal(database.failures[0].locked_until, expectedExpiry);
+
+  const beforeExpiry = new Date(start.getTime() + 15 * 60_000 - 1);
+  const blocked = await callAt(post("/api/auth/login", {
+    username: "jaredbh",
+    password: validPassword,
+  }), beforeExpiry);
+  assert.equal(blocked.status, 429);
+  assert.equal((await blocked.json()).error, "login_temporarily_locked");
+  assert.equal(database.sessions.length, 0);
+
+  const atExpiry = new Date(expectedExpiry);
+  const allowed = await callAt(post("/api/auth/login", {
+    username: "jaredbh",
+    password: validPassword,
+  }), atExpiry);
+  assert.equal(allowed.status, 200);
+  assert.equal(database.failures.length, 0, "successful login clears the expired failure record");
+  assert.equal(database.sessions.length, 1);
+});
+
+test("per-IP counters separate clients but remain isolated by route scope", async () => {
+  const database = new FakeDatabase();
+  const binding = rateLimitBinding({ success: true });
+  const env = rateLimitEnv(database, binding);
+  const request = (ip) => cloudflarePost(
+    "/api/auth/login",
+    { username: "missing-owner", password: TEST_INPUT },
+    ip,
+  );
+
+  await worker.fetch(request("203.0.113.50"), env);
+  await worker.fetch(request("203.0.113.50"), env);
+  await worker.fetch(request("203.0.113.51"), env);
+
+  assert.equal(binding.keys.length, 3);
+  assert.equal(binding.keys[0], binding.keys[1], "same IP and route must reuse one opaque counter key");
+  assert.notEqual(binding.keys[0], binding.keys[2], "different IPs must use different opaque counter keys");
+  assert.equal(binding.keys.some(key => key.includes("203.0.113.")), false);
+});
