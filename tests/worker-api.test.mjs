@@ -346,8 +346,11 @@ test("owner lockout triggers after six failed passwords and expires after exactl
   });
 
   for (let attempt = 1; attempt <= 6; attempt += 1) {
-    const response = await callAt(invalidRequest(), start);
-    assert.equal(response.status, 401, "failed credential attempt " + attempt);
+    await assert.rejects(
+      () => callAt(invalidRequest(), start),
+      error => error.status === 401 && error.code === "invalid_credentials",
+      "failed credential attempt " + attempt,
+    );
   }
 
   assert.equal(database.failures.length, 1);
@@ -356,12 +359,13 @@ test("owner lockout triggers after six failed passwords and expires after exactl
   assert.equal(database.failures[0].locked_until, expectedExpiry);
 
   const beforeExpiry = new Date(start.getTime() + 15 * 60_000 - 1);
-  const blocked = await callAt(post("/api/auth/login", {
-    username: "jaredbh",
-    password: validPassword,
-  }), beforeExpiry);
-  assert.equal(blocked.status, 429);
-  assert.equal((await blocked.json()).error, "login_temporarily_locked");
+  await assert.rejects(
+    () => callAt(post("/api/auth/login", {
+      username: "jaredbh",
+      password: validPassword,
+    }), beforeExpiry),
+    error => error.status === 429 && error.code === "login_temporarily_locked",
+  );
   assert.equal(database.sessions.length, 0);
 
   const atExpiry = new Date(expectedExpiry);
