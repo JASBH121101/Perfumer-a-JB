@@ -157,3 +157,42 @@ test("PDF safely escapes product text and provides a branded image fallback", ()
   assert.match(html, /product-placeholder/u);
   assert.match(html, /Imprimir \/ Guardar PDF/u);
 });
+
+
+test("PDF renders product-specific WhatsApp and advisor links using the primary contact", () => {
+  const html = buildCatalogPdfHtml({
+    products: [{ id: "p", name: "Noches de Oro", slug: "noches-de-oro", status: "published", productType: "perfume", attributes: {} }],
+    contacts: [
+      { label: "Secundario", phone: "+505 8888 1111", showPublic: true, isPrimary: false },
+      { label: "Principal", phone: "+505 7777 2222", showPublic: true, isPrimary: true },
+    ],
+    publicUrl: "https://jasbh121101.github.io/Perfumer-a-JB/",
+    watermarkUrl: "https://jasbh121101.github.io/Perfumer-a-JB/assets/perfumeria-jb-watermark.png",
+  });
+  assert.match(html, /wa\.me\/50577772222\?text=/u);
+  assert.match(html, /Estoy interesado en Noches de Oro/u);
+  assert.match(html, /asesoria=Noches\+de\+Oro#asesor/u);
+  assert.match(html, /class="product-action whatsapp-action"/u);
+  assert.match(html, /class="product-action advisor-action"/u);
+  assert.match(html, /data-watermark="true"/u);
+  assert.doesNotMatch(html, /88881111/u);
+});
+
+test("PDF includes optional JB Advisor profile attributes and hides empty attributes", () => {
+  const html = buildCatalogPdfHtml({
+    products: [{
+      id: "p", name: "Fragancia Completa", status: "published", productType: "perfume",
+      attributes: {
+        characterTraits: ["Fresco", "Limpio"], intensityLevel: "moderada",
+        projectionLevel: "media", sillageLevel: "moderada", timesOfDay: ["Día", "Noche"],
+        climateTags: ["Cálido"], topNotes: "", heartNotes: null,
+      },
+    }],
+  });
+  assert.match(html, /Carácter/u);
+  assert.match(html, /Fresco, Limpio/u);
+  assert.match(html, /Momentos de uso/u);
+  assert.match(html, /Clima recomendado/u);
+  assert.doesNotMatch(html, /Notas de salida/u);
+  assert.doesNotMatch(html, /Notas de corazón/u);
+});
