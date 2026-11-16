@@ -239,8 +239,7 @@ export function buildCatalogPdfHtml({
   dateLabel = new Date().toLocaleDateString("es-NI", { year: "numeric", month: "long", day: "numeric" }),
   filterDescription = "",
 } = {}) {
-  const isInspirationProduct = product => clean(product?.attributes?.classification)
-    .normalize("NFD").replace(/[\\u0300-\\u036f]/gu, "").toLocaleLowerCase("es") === "inspiracion";
+  const isInspirationProduct = product => clean(product?.attributes?.classification) === "Inspiración";
   const inspirationProducts = products.filter(isInspirationProduct);
   const standardProducts = products.filter(product => !isInspirationProduct(product));
   const renderGroups = items => [
