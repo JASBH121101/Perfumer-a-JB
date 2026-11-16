@@ -245,24 +245,32 @@ test("storefront uses one banner with working catalog and advisor hotspots", () 
   const storefront = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
   const styles = readFileSync(new URL("../public/assets/styles.css", import.meta.url), "utf8");
   assert.match(storefront, /class="hero hero-image"/u);
-  assert.ok(storefront.includes('src="./assets/hero-perfumeria-jb.avif"'));
+  assert.ok(storefront.includes('src="./assets/hero-perfumeria-jb.svg"'));
+  assert.ok(storefront.includes('width="1000" height="563"'));
   assert.match(storefront, /href="#catalogo" aria-label="Explorar catálogo"/u);
   assert.match(storefront, /href="#asesor" aria-label="Asesoría de fragancias"/u);
   assert.ok(styles.includes(".hero-image-hotspot-catalog"));
   assert.ok(styles.includes(".hero-image-hotspot-advisor"));
 });
 
-test("both branded image files are valid AVIF assets", () => {
-  const assets = [
-    ["../public/assets/pdf-cover-jb.avif", 32815],
-    ["../public/assets/hero-perfumeria-jb.avif", 6023],
-  ];
-  for (const [path, expectedBytes] of assets) {
-    const bytes = readFileSync(new URL(path, import.meta.url));
-    assert.equal(bytes.subarray(4, 8).toString("ascii"), "ftyp");
-    assert.ok(bytes.subarray(8, 12).toString("ascii").startsWith("avif"));
-    assert.equal(bytes.length, expectedBytes);
-  }
+test("PDF cover remains a valid optimized AVIF asset", () => {
+  const bytes = readFileSync(new URL("../public/assets/pdf-cover-jb.avif", import.meta.url));
+  assert.equal(bytes.subarray(4, 8).toString("ascii"), "ftyp");
+  assert.ok(bytes.subarray(8, 12).toString("ascii").startsWith("avif"));
+  assert.equal(bytes.length, 32815);
+});
+
+test("storefront hero uses a scalable vector illustration with complete campaign copy", () => {
+  const hero = readFileSync(new URL("../public/assets/hero-perfumeria-jb.svg", import.meta.url), "utf8");
+  assert.match(hero, /viewBox="0 0 1000 563"/u);
+  assert.match(hero, /<title[^>]*>Perfumería JB — Fragancias de inspiración<\/title>/u);
+  assert.match(hero, /INSPIRACIONES/u);
+  assert.match(hero, /Fragancias de/u);
+  assert.match(hero, /inspiración/u);
+  assert.match(hero, /para vos/u);
+  assert.match(hero, /Explorar catálogo/u);
+  assert.match(hero, /Asesoría de fragancias/u);
+  assert.match(hero, /logo-perfumeria-jb\.svg/u);
 });
 
 test("public metadata describes only fragrance inspirations", () => {
