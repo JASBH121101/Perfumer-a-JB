@@ -26,6 +26,9 @@ class UploadDatabase {
         values = args;
         return this;
       },
+      async all() {
+        return { success: true, results: [] };
+      },
       async first() {
         if (!sql.includes("FROM auth_sessions")) return null;
         const session = database.sessions.find(item =>
@@ -42,6 +45,10 @@ class UploadDatabase {
         return { success: true, meta: { changes: 1 } };
       },
     };
+  }
+
+  async batch() {
+    return [];
   }
 }
 
