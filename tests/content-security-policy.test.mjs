@@ -1,0 +1,65 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const publicHtml = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
+const adminHtml = readFileSync(new URL("../public/admin/index.html", import.meta.url), "utf8");
+const runtimeConfig = readFileSync(new URL("../public/assets/runtime-config.js", import.meta.url), "utf8");
+
+function readPolicy(html, label) {
+  const matches = [...html.matchAll(/<meta http-equiv="Content-Security-Policy" content="([^"]+)">/gu)];
+  assert.equal(matches.length, 1, label + " must define exactly one CSP meta policy");
+  const metaIndex = matches[0].index ?? -1;
+  const firstScriptIndex = html.search(/<script\b/iu);
+  const firstLinkIndex = html.search(/<link\b/iu);
+  assert.ok(metaIndex >= 0 && metaIndex < firstScriptIndex, label + " CSP must precede scripts");
+  assert.ok(metaIndex >= 0 && metaIndex < firstLinkIndex, label + " CSP must precede external stylesheets");
+  const raw = matches[0][1];
+  const directives = new Map();
+  for (const chunk of raw.split(";")) {
+    const values = chunk.trim().split(/\s+/u).filter(Boolean);
+    if (values.length) directives.set(values[0].toLowerCase(), values.slice(1));
+  }
+  return { raw, directives };
+}
+
+function includesDirective(directives, name, value, label) {
+  assert.ok(directives.get(name)?.includes(value), label + " must allow " + value + " in " + name);
+}
+
+const apiUrlMatch = runtimeConfig.match(/apiBaseUrl:\s*["']([^"']+)["']/u);
+assert.ok(apiUrlMatch, "runtime config must expose the API base URL");
+const apiOrigin = apiUrlMatch[1].replace(/\/api\/?$/u, "").replace(/\/$/u, "");
+
+for (const [label, html] of [["storefront", publicHtml], ["admin", adminHtml]]) {
+  test(label + " CSP keeps executable scripts same-origin only", () => {
+    const { directives } = readPolicy(html, label);
+    assert.deepEqual(directives.get("script-src"), ["'self'"]);
+    assert.ok(!directives.get("script-src")?.includes("'unsafe-inline'"));
+    assert.ok(!directives.get("script-src")?.includes("'unsafe-eval'"));
+    assert.ok(!/<script(?![^>]*\bsrc=)[^>]*>/iu.test(html), label + " must not add inline scripts");
+  });
+
+  test(label + " CSP permits only required style, image, font and API origins", () => {
+    const { directives } = readPolicy(html, label);
+    includesDirective(directives, "style-src", "'self'", label);
+    includesDirective(directives, "style-src", "'unsafe-inline'", label);
+    includesDirective(directives, "style-src", "https://fonts.googleapis.com", label);
+    includesDirective(directives, "img-src", apiOrigin, label);
+    includesDirective(directives, "img-src", "blob:", label);
+    includesDirective(directives, "img-src", "data:", label);
+    includesDirective(directives, "font-src", "https://fonts.gstatic.com", label);
+    includesDirective(directives, "connect-src", apiOrigin, label);
+    includesDirective(directives, "connect-src", "https://fonts.googleapis.com", label);
+    includesDirective(directives, "connect-src", "https://fonts.gstatic.com", label);
+  });
+
+  test(label + " CSP blocks plugins and restricts base, forms and frames", () => {
+    const { directives } = readPolicy(html, label);
+    assert.deepEqual(directives.get("object-src"), ["'none'"]);
+    assert.deepEqual(directives.get("base-uri"), ["'self'"]);
+    assert.deepEqual(directives.get("form-action"), ["'self'"]);
+    assert.deepEqual(directives.get("frame-src"), ["'none'"]);
+    assert.deepEqual(directives.get("default-src"), ["'self'"]);
+  });
+}
