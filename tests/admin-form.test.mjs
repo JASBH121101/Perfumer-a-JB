@@ -137,7 +137,7 @@ test("changing perfume classification keeps the selected template ID when rerend
 });
 
 test("admin loads a fresh module URL for the inspiration field rerender fix", () => {
-  assert.match(adminMarkup, /admin-v2\.js\?v=20261116-pdf-quality-v1/u);
+  assert.match(adminMarkup, /admin-v2\.js\?v=20261116-catalog-complete-v1/u);
 });
 
 test("admin exposes PDF preview and filters for availability, classification, type and category", () => {
@@ -152,5 +152,16 @@ test("admin exposes PDF preview and filters for availability, classification, ty
   assert.match(source, /buildCatalogPdfHtml\(/u);
   assert.match(source, /printWindow\.print\(\)/u);
   assert.match(source, /renderPdfFilters\(\)/u);
-  assert.match(adminMarkup, /admin-v2\.js\?v=20261116-pdf-quality-v1/u);
+  assert.match(adminMarkup, /admin-v2\.js\?v=20261116-catalog-complete-v1/u);
+});
+
+
+test("Admin exposes availability editing and JB Advisor fragrance profile fields", () => {
+  assert.match(adminMarkup, /name="attribute:availability"/u);
+  assert.match(source, /form\.elements\["attribute:availability"\]/u);
+  assert.match(source, /Inspiración olfativa/u);
+  for (const key of ["characterTraits", "intensityLevel", "projectionLevel", "sillageLevel", "timesOfDay", "climateTags"]) {
+    assert.ok(source.includes('["' + key + '",'), "Admin field renderer is missing " + key);
+  }
+  assert.match(source, /const profileKeys=new Set\(/u);
 });
