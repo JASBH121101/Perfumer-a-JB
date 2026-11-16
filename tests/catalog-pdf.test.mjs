@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import {
   buildCatalogPdfHtml,
   filterCatalogProductsForPdf,
@@ -218,4 +219,55 @@ test("PDF groups inspiration fragrances in a dedicated JB collection without dup
   assert.equal((html.match(/Inspiración Nocturna/g) || []).length, 1);
   assert.match(html, /class="availability available">Disponible/u);
   assert.match(html, /class="availability on-order">Bajo pedido/u);
+});
+
+
+test("PDF cover is a distinct first A4 page and product content starts after it", () => {
+  const html = buildCatalogPdfHtml({
+    products: [products[0]],
+    coverImageUrl: "https://site.example.test/assets/pdf-cover-jb.avif",
+  });
+  assert.ok(html.indexOf('class="pdf-cover"') < html.indexOf('<main class="page">'));
+  assert.match(html, /data-cover="true"/u);
+  assert.match(html, /pdf-cover-jb\.avif/u);
+  assert.match(html, /@page :first\\{margin:0\\}/u);
+  assert.match(html, /\\.pdf-cover\\{[^}]*width:210mm;height:297mm/u);
+  assert.match(html, /break-after:page/u);
+});
+
+test("PDF remains compatible when no cover image is passed", () => {
+  const html = buildCatalogPdfHtml({ products: [products[0]] });
+  assert.doesNotMatch(html, /class="pdf-cover"/u);
+  assert.doesNotMatch(html, /@page :first/u);
+});
+
+test("storefront uses one banner with working catalog and advisor hotspots", () => {
+  const storefront = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
+  const styles = readFileSync(new URL("../public/assets/styles.css", import.meta.url), "utf8");
+  assert.match(storefront, /class="hero hero-image"/u);
+  assert.match(storefront, /src="\\.\\/assets\\/hero-perfumeria-jb\\.avif"/u);
+  assert.match(storefront, /href="#catalogo" aria-label="Explorar catálogo"/u);
+  assert.match(storefront, /href="#asesor" aria-label="Asesoría de fragancias"/u);
+  assert.match(styles, /\\.hero-image-hotspot-catalog/u);
+  assert.match(styles, /\\.hero-image-hotspot-advisor/u);
+});
+
+test("both branded image files are valid AVIF assets", () => {
+  const assets = [
+    ["../public/assets/pdf-cover-jb.avif", 32815],
+    ["../public/assets/hero-perfumeria-jb.avif", 6023],
+  ];
+  for (const [path, expectedBytes] of assets) {
+    const bytes = readFileSync(new URL(path, import.meta.url));
+    assert.equal(bytes.subarray(4, 8).toString("ascii"), "ftyp");
+    assert.ok(bytes.subarray(8, 12).toString("ascii").startsWith("avif"));
+    assert.equal(bytes.length, expectedBytes);
+  }
+});
+
+test("public metadata describes only fragrance inspirations", () => {
+  const storefront = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
+  const head = storefront.slice(0, storefront.indexOf("</head>"));
+  assert.match(head, /fragancias de inspiración/u);
+  assert.doesNotMatch(head, /originales|body mist|sets|decants/iu);
 });

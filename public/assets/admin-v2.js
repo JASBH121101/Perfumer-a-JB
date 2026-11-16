@@ -1,5 +1,5 @@
 import { optimizeProductImage } from "./product-image-optimizer.js";
-import { buildCatalogPdfHtml, filterCatalogProductsForPdf } from "./catalog-pdf.js?v=20261116-active-pdf-types-compact-v1";
+import { buildCatalogPdfHtml, filterCatalogProductsForPdf } from "./catalog-pdf.js?v=20261116-pdf-cover-storefront-hero-v1";
 import {
   getConcentrationLabel,
   getInspirationLabel,
@@ -729,6 +729,7 @@ async function generateCatalogPdf({ printImmediately = false } = {}) {
     imageUrl: imageItemSource,
     logoUrl: new URL("../assets/logo-perfumeria-jb.svg", location.href).href,
     watermarkUrl: new URL("../assets/logo-perfumeria-jb.svg", location.href).href,
+    coverImageUrl: new URL("../assets/pdf-cover-jb.avif", location.href).href,
     publicUrl: new URL("../", location.href).href,
     dateLabel: new Date().toLocaleDateString("es-NI", {
       year: "numeric", month: "long", day: "numeric",
@@ -755,7 +756,8 @@ async function generateCatalogPdf({ printImmediately = false } = {}) {
         });
       } catch { /* A missing photo is replaced with a safe placeholder below. */ }
       if (!image.naturalWidth) {
-        if (image.dataset.logo || image.dataset.watermark) image.remove();
+        if (image.dataset.cover) image.closest(".pdf-cover")?.remove();
+        else if (image.dataset.logo || image.dataset.watermark) image.remove();
         else {
           const fallback = printWindow.document.createElement("div");
           fallback.className = "product-placeholder";
