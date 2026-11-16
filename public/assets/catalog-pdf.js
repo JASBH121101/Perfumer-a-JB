@@ -35,7 +35,7 @@ const escapeHtml = value => String(value ?? "").replace(/[&<>"']/gu, char => ({
   "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
 })[char]);
 const clean = value => String(value ?? "").trim();
-const availabilityOf = product => product?.attributes?.availability === "on_order" ? "on_order" : "available";
+const availabilityOf = product => ["on_order", "bajo pedido"].includes(String(product?.attributes?.availability ?? "").toLocaleLowerCase("es")) ? "on_order" : "available";
 const normalizeClassification = value => ["Original", "Inspiración", "Genérico"].includes(value) ? value : "";
 
 export function filterCatalogProductsForPdf(products, categories, filters = {}) {
