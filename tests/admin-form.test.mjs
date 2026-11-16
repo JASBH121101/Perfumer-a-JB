@@ -137,7 +137,7 @@ test("changing perfume classification keeps the selected template ID when rerend
 });
 
 test("admin loads a fresh module URL for the inspiration field rerender fix", () => {
-  assert.match(adminMarkup, /admin-v2\.js\?v=20261116-catalog-complete-v1/u);
+  assert.match(adminMarkup, /admin-v2\.js\?v=20261116-inspiration-collection-v1/u);
 });
 
 test("admin exposes PDF preview and filters for availability, classification, type and category", () => {
@@ -152,7 +152,7 @@ test("admin exposes PDF preview and filters for availability, classification, ty
   assert.match(source, /buildCatalogPdfHtml\(/u);
   assert.match(source, /printWindow\.print\(\)/u);
   assert.match(source, /renderPdfFilters\(\)/u);
-  assert.match(adminMarkup, /admin-v2\.js\?v=20261116-catalog-complete-v1/u);
+  assert.match(adminMarkup, /admin-v2\.js\?v=20261116-inspiration-collection-v1/u);
 });
 
 
@@ -164,4 +164,10 @@ test("Admin exposes availability editing and JB Advisor fragrance profile fields
     assert.ok(source.includes('["' + key + '",'), "Admin field renderer is missing " + key);
   }
   assert.match(source, /const profileKeys=new Set\(/u);
+});
+
+
+test("Admin cache key points to the unified inspiration-capable PDF module", () => {
+  assert.ok(adminMarkup.includes("admin-v2.js?v=20261116-inspiration-collection-v1"));
+  assert.ok(source.includes("catalog-pdf.js?v=20261116-inspiration-collection-v1"));
 });
