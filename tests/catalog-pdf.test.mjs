@@ -100,7 +100,7 @@ test("PDF renders classification, inspiration reference, brand, notes and separa
   assert.match(html, /Bergamota/u);
   assert.match(html, /100 ml/u);
   assert.match(html, /USD/u);
-  assert.match(html, /NIO/u);
+  assert.match(html, /C\$/u);
   assert.match(html, /photos\.example\.test\/media\/products\/blue\.webp/u);
   assert.match(html, /site\.example\.test/u);
 });

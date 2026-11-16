@@ -148,7 +148,7 @@ test("admin exposes PDF preview and filters for availability, classification, ty
   assert.match(adminMarkup, /id="pdf-product-type"/u);
   assert.match(adminMarkup, /id="pdf-category"/u);
   assert.match(source, /async function generateCatalogPdf/u);
-  assert.match(source, /filterCatalogProductsForPdf\(data\.products,data\.categories,filters\)/u);
+  assert.match(source, /filterCatalogProductsForPdf\(data\.products,\s*data\.categories,\s*filters\)/u);
   assert.match(source, /buildCatalogPdfHtml\(/u);
   assert.match(source, /printWindow\.print\(\)/u);
   assert.match(source, /renderPdfFilters\(\)/u);
