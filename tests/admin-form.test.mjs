@@ -26,6 +26,7 @@ test("async owner setup and login never call form.reset after awaiting the API",
 });
 
 const adminMarkup = readFileSync(new URL("../public/admin/index.html", import.meta.url), "utf8");
+const storefrontMarkup = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
 const adminStyles = readFileSync(new URL("../public/assets/styles.css", import.meta.url), "utf8");
 
 test("product form includes an accessible multi-image gallery and individual retry controls", () => {
@@ -188,4 +189,8 @@ test("mobile spacing compacts the public advisor/catalog gap and Admin dashboard
   assert.ok(adminStyles.includes(".catalog-section{padding:30px 18px 42px"));
   assert.ok(adminStyles.includes(".admin-shell{padding:22px 12px 36px"));
   assert.ok(adminStyles.includes(".pdf-export-panel{margin:10px 0 14px;padding:12px"));
+});
+
+test("storefront requests the current compact responsive stylesheet", () => {
+  assert.ok(storefrontMarkup.includes("styles.css?v=20261116-active-pdf-types-compact-v1"));
 });
