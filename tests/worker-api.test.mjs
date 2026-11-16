@@ -53,6 +53,35 @@ const post=(path,body,requestOrigin=origin)=>new Request(origin+path,{
   body:JSON.stringify(body),
 });
 
+const TEST_RATE_LIMIT_SECRET = "perfumeria-jb-test-rate-limit-secret-32-bytes";
+const rateLimitEnv = (database, binding, secret = TEST_RATE_LIMIT_SECRET) => ({
+  ...authEnv(database),
+  AUTH_RATE_LIMIT: binding,
+  JB_RATE_LIMIT_IDENTITY_SECRET: secret,
+  JB_SECURITY_GUARD_RATE_LIMIT_REQUIRED: "true",
+});
+const cloudflarePost = (path, body, clientIp, extraHeaders = {}) => new Request(origin + path, {
+  method: "POST",
+  headers: {
+    Origin: origin,
+    "Content-Type": "application/json",
+    ...(clientIp ? { "CF-Connecting-IP": clientIp } : {}),
+    ...extraHeaders,
+  },
+  body: JSON.stringify(body),
+});
+function rateLimitBinding(result = { success: true }) {
+  const keys = [];
+  return {
+    keys,
+    async limit({ key }) {
+      keys.push(key);
+      if (result instanceof Error) throw result;
+      return result;
+    },
+  };
+}
+
 test("missing Neon connection returns a clear 503",async()=>{
   const response=await worker.fetch(new Request(origin+"/api/health"),{});
   assert.equal(response.status,503);
@@ -162,3 +191,127 @@ test("GitHub Pages origin CORS preflight is restricted to the allowlist",async()
   const blockedResponse=await worker.fetch(blocked,{ALLOWED_ORIGINS:allowed});
   assert.equal(blockedResponse.status,403);
 });
+
+test("JB Security Guard blocks owner login when the per-IP Worker limit is exceeded", async () => {
+  const database = new FakeDatabase();
+  const binding = rateLimitBinding({ success: false });
+  const ip = "203.0.113.25";
+  const response = await worker.fetch(cloudflarePost(
+    "/api/auth/login",
+    { username: "jaredbh", password: "incorrect-password" },
+    ip,
+  ), rateLimitEnv(database, binding));
+
+  assert.equal(response.status, 429);
+  assert.equal(response.headers.get("Cache-Control"), "no-store");
+  assert.equal(response.headers.get("Retry-After"), "60");
+  assert.equal(response.headers.get("Access-Control-Allow-Origin"), origin);
+  assert.equal((await response.json()).error, "rate_limit_exceeded");
+  assert.equal(database.statements.length, 0, "rate limiting must happen before database access");
+  assert.equal(binding.keys.length, 1);
+  assert.match(binding.keys[0], /^[a-f0-9]{64}$/u);
+  assert.equal(binding.keys[0].includes(ip), false, "the raw client IP must not be sent to the binding");
+});
+
+test("JB Security Guard derives its opaque key from CF-Connecting-IP, not X-Forwarded-For", async () => {
+  const fixturePassphrase = ["Perfumeria", "JB", "Strong", "2026!"].join("-");
+  const database = new FakeDatabase({ user: {
+    id: "owner-1",
+    username: "jaredbh",
+    email: null,
+    display_name: "Jared",
+    password_hash: await hashPassword(fixturePassphrase, TEST_AUTH_PEPPER),
+    is_owner: 1,
+    is_active: 1,
+  } });
+  const binding = rateLimitBinding({ success: true });
+  const env = rateLimitEnv(database, binding);
+  const ip = "203.0.113.40";
+  const first = await worker.fetch(cloudflarePost(
+    "/api/auth/login",
+    { username: "jaredbh", password: fixturePassphrase },
+    ip,
+    { "X-Forwarded-For": "198.51.100.10" },
+  ), env);
+  const second = await worker.fetch(cloudflarePost(
+    "/api/auth/login",
+    { username: "jaredbh", password: fixturePassphrase },
+    ip,
+    { "X-Forwarded-For": "198.51.100.99" },
+  ), env);
+
+  assert.equal(first.status, 200);
+  assert.equal(second.status, 200);
+  assert.equal(binding.keys.length, 2);
+  assert.equal(binding.keys[0], binding.keys[1], "untrusted forwarded headers must not change the counter identity");
+  assert.equal(binding.keys[0].includes(ip), false);
+  assert.equal(binding.keys[0].includes("198.51.100"), false);
+});
+
+test("JB Security Guard protects both owner setup and login with separate route scopes", async () => {
+  const database = new FakeDatabase();
+  const binding = rateLimitBinding({ success: true });
+  const env = rateLimitEnv(database, binding);
+  const ip = "203.0.113.41";
+  const password = ["Perfumeria", "JB", "Strong", "2026!"].join("-");
+  const setup = await worker.fetch(cloudflarePost("/api/auth/setup", {
+    displayName: "Jared",
+    username: "JaredBH",
+    password,
+    passwordConfirmation: password,
+  }, ip), env);
+  const login = await worker.fetch(cloudflarePost("/api/auth/login", {
+    username: "JaredBH",
+    password,
+  }, ip), env);
+
+  assert.equal(setup.status, 201);
+  assert.equal(login.status, 200);
+  assert.equal(binding.keys.length, 2);
+  assert.notEqual(binding.keys[0], binding.keys[1], "setup and login must use different rate-limit scopes");
+});
+
+test("JB Security Guard fails closed with a generic 503 when the Worker binding is unavailable", async () => {
+  const database = new FakeDatabase();
+  const binding = rateLimitBinding(new Error("private binding failure detail"));
+  const response = await worker.fetch(cloudflarePost(
+    "/api/auth/login",
+    { username: "jaredbh", password: "incorrect-password" },
+    "203.0.113.42",
+  ), rateLimitEnv(database, binding));
+
+  assert.equal(response.status, 503);
+  assert.equal(response.headers.get("Retry-After"), "5");
+  assert.equal((await response.json()).error, "security_rate_limit_unavailable");
+  assert.equal(database.statements.length, 0);
+});
+
+test("required JB Security Guard configuration fails closed when binding, secret or trusted IP is missing", async () => {
+  const database = new FakeDatabase();
+  const request = cloudflarePost("/api/auth/login", {
+    username: "jaredbh", password: "incorrect-password",
+  }, "203.0.113.43");
+  const required = { JB_SECURITY_GUARD_RATE_LIMIT_REQUIRED: "true" };
+
+  const missingBinding = await worker.fetch(request.clone(), {
+    ...authEnv(database),
+    ...required,
+  });
+  assert.equal(missingBinding.status, 503);
+
+  const missingSecret = await worker.fetch(request.clone(), {
+    ...authEnv(database),
+    AUTH_RATE_LIMIT: rateLimitBinding({ success: true }),
+    ...required,
+  });
+  assert.equal(missingSecret.status, 503);
+
+  const missingTrustedIp = await worker.fetch(cloudflarePost(
+    "/api/auth/login",
+    { username: "jaredbh", password: "incorrect-password" },
+    null,
+  ), rateLimitEnv(database, rateLimitBinding({ success: true })));
+  assert.equal(missingTrustedIp.status, 503);
+  assert.equal(database.statements.length, 0);
+});
+
