@@ -192,5 +192,5 @@ test("mobile spacing compacts the public advisor/catalog gap and Admin dashboard
 });
 
 test("storefront requests the current compact responsive stylesheet", () => {
-  assert.ok(storefrontMarkup.includes("styles.css?v=20261116-vector-storefront-hero-v1"));
+  assert.ok(storefrontMarkup.includes("styles.css?v=20261116-centered-clear-v1"));
 });
