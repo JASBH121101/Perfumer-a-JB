@@ -156,6 +156,10 @@ jobs:
         if: steps.source.outputs.found == 'true'
         run: node --test tests/*.test.mjs
 
+      - name: Validar configuración y bundle del Worker sin desplegar
+        if: steps.source.outputs.found == 'true'
+        run: npx wrangler deploy --dry-run --config wrangler.api.toml
+
       - name: Ejecutar JB Expert QA — auditoría del proyecto
         if: steps.source.outputs.found == 'true'
         run: |

@@ -9,7 +9,7 @@ La integración protege únicamente los endpoints públicos de autenticación in
 - `POST /api/auth/login`
 - `POST /api/auth/setup`
 
-El límite es de **8 solicitudes por minuto y por IP** en cada ubicación de Cloudflare. Login y setup usan scopes separados. El bloqueo que ya existe en Neon (6 fallos por usuario y 15 minutos) se conserva como defensa complementaria.
+El límite es de **10 solicitudes por minuto y por IP** en cada ubicación de Cloudflare. Login y setup usan scopes separados. El bloqueo que ya existe en Neon (6 fallos por usuario y 15 minutos) se conserva como defensa complementaria.
 
 El control se ejecuta en el Worker antes de crear la conexión a Neon. Las solicitudes rechazadas reciben HTTP 429; si el binding, la clave secreta o la IP confiable no están disponibles, se rechazan con HTTP 503 (fail-closed).
 
@@ -27,7 +27,7 @@ La configuración declara un único binding nativo `AUTH_RATE_LIMIT`:
 
 - Namespace: `2026111601` (reservado para este binding).
 - Ventana: 60 segundos.
-- Límite: 8 llamadas por IP y scope.
+- Límite: 10 llamadas por IP y scope.
 
 El `namespace_id` debe ser un entero positivo único en la cuenta Cloudflare. Si se reutiliza en otro Worker, sus contadores pueden compartirse; verifica el inventario de bindings antes de crear otros namespaces.
 
@@ -59,6 +59,6 @@ No se añadió una dependencia npm porque no se pudo confirmar que `@jb/security
 
 ## Limitaciones
 
-El Rate Limiting API de Workers usa contadores aproximados, locales por ubicación de Cloudflare y con sincronización eventual. Una ráfaga distribuida puede superar temporalmente el umbral. Este control reduce intentos repetidos por IP, pero no es una cuota global exacta ni sustituye WAF, DDoS Protection, autorización, validación de origen o el bloqueo de intentos que ya persiste en Neon.
+El Rate Limiting API de Workers usa contadores aproximados, locales por ubicación de Cloudflare y con sincronización eventual. Una ráfaga distribuida puede superar temporalmente el umbral. Este control reduce intentos repetidos por IP, pero una red móvil, empresa o NAT puede compartir una IP entre varias personas; por eso se limita a las rutas de autenticación y conserva un margen de 10 solicitudes por minuto. No es una cuota global exacta ni sustituye WAF, DDoS Protection, autorización, validación de origen o el bloqueo de intentos que ya persiste en Neon.
 
 La integración no se considera activa en el Worker desplegado hasta configurar el secreto y desplegar la versión con el binding.
