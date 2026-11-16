@@ -62,3 +62,15 @@ No se añadió una dependencia npm porque no se pudo confirmar que `@jb/security
 El Rate Limiting API de Workers usa contadores aproximados, locales por ubicación de Cloudflare y con sincronización eventual. Una ráfaga distribuida puede superar temporalmente el umbral. Este control reduce intentos repetidos por IP, pero una red móvil, empresa o NAT puede compartir una IP entre varias personas; por eso se limita a las rutas de autenticación y conserva un margen de 10 solicitudes por minuto. No es una cuota global exacta ni sustituye WAF, DDoS Protection, autorización, validación de origen o el bloqueo de intentos que ya persiste en Neon.
 
 La integración no se considera activa en el Worker desplegado hasta configurar el secreto y desplegar la versión con el binding.
+
+## Hardening de cabeceras (Worker)
+
+Se añadió una adaptación Worker-native del módulo upstream `security-headers.js` en:
+
+- `src/security/jb-security-guard/cloudflare-worker-security-headers.js`
+
+Se aplica en el borde a todas las respuestas del Worker (API, errores, preflight CORS, rate-limit y recursos estáticos si se enlazan), sin alterar las cabeceras explícitas ya existentes. Incluye `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy: same-origin`, una `Permissions-Policy` que deshabilita cámara/micrófono/geolocalización y HSTS de un año solo en HTTPS.
+
+No se activa CSP todavía: el Worker sirve API y media, mientras que el HTML/JS/CSS del catálogo vive en GitHub Pages. Aplicar una CSP sin auditar los scripts, estilos, fuentes e imágenes del sitio podría romper el storefront. Tampoco se usa `includeSubDomains` ni `preload`, porque no controlamos toda la zona de subdominios.
+
+La defensa de origen ya existe en el Worker para métodos mutantes: validación exacta de `Origin`, CORS limitado a la allowlist y exigencia de JSON en operaciones JSON. La cookie de sesión continúa `HttpOnly; Secure; SameSite=Strict`. Por ahora no se duplica esa protección con el middleware Node de origen/CSRF; se auditará en la siguiente fase junto al flujo real de cookie y frontend.
