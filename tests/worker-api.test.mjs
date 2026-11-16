@@ -54,6 +54,7 @@ const post=(path,body,requestOrigin=origin)=>new Request(origin+path,{
 });
 
 const TEST_RATE_LIMIT_SECRET = "perfumeria-jb-test-rate-limit-secret-32-bytes";
+const TEST_INPUT = ["invalid", "login", "fixture"].join("-");
 const rateLimitEnv = (database, binding, secret = TEST_RATE_LIMIT_SECRET) => ({
   ...authEnv(database),
   AUTH_RATE_LIMIT: binding,
@@ -198,7 +199,7 @@ test("JB Security Guard blocks owner login when the per-IP Worker limit is excee
   const ip = "203.0.113.25";
   const response = await worker.fetch(cloudflarePost(
     "/api/auth/login",
-    { username: "jaredbh", password: "incorrect-password" },
+    { username: "jaredbh", password: TEST_INPUT },
     ip,
   ), rateLimitEnv(database, binding));
 
@@ -284,7 +285,7 @@ test("JB Security Guard fails closed with a generic 503 when the Worker binding 
   const binding = rateLimitBinding(new Error("private binding failure detail"));
   const response = await worker.fetch(cloudflarePost(
     "/api/auth/login",
-    { username: "jaredbh", password: "incorrect-password" },
+    { username: "jaredbh", password: TEST_INPUT },
     "203.0.113.42",
   ), rateLimitEnv(database, binding));
 
@@ -297,7 +298,7 @@ test("JB Security Guard fails closed with a generic 503 when the Worker binding 
 test("required JB Security Guard configuration fails closed when binding, secret or trusted IP is missing", async () => {
   const database = new FakeDatabase();
   const request = cloudflarePost("/api/auth/login", {
-    username: "jaredbh", password: "incorrect-password",
+    username: "jaredbh", password: TEST_INPUT,
   }, "203.0.113.43");
   const required = { JB_SECURITY_GUARD_RATE_LIMIT_REQUIRED: "true" };
 
@@ -316,7 +317,7 @@ test("required JB Security Guard configuration fails closed when binding, secret
 
   const missingTrustedIp = await worker.fetch(cloudflarePost(
     "/api/auth/login",
-    { username: "jaredbh", password: "incorrect-password" },
+    { username: "jaredbh", password: TEST_INPUT },
     null,
   ), rateLimitEnv(database, rateLimitBinding({ success: true })));
   assert.equal(missingTrustedIp.status, 503);

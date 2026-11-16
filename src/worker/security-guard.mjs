@@ -1,4 +1,4 @@
-import { createCloudflareWorkerRateLimit } from "../vendor/jb-security-guard/cloudflare-worker-rate-limit.js";
+import { createCloudflareWorkerRateLimit } from "../security/jb-security-guard/cloudflare-worker-rate-limit.js";
 
 const RATE_LIMIT_SECRET_NAME = "JB_RATE_LIMIT_IDENTITY_SECRET";
 const RATE_LIMIT_REQUIRED_NAME = "JB_SECURITY_GUARD_RATE_LIMIT_REQUIRED";
