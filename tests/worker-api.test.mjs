@@ -249,21 +249,29 @@ test("JB Security Guard derives its opaque key from CF-Connecting-IP, not X-Forw
 });
 
 test("JB Security Guard protects both owner setup and login with separate route scopes", async () => {
-  const database = new FakeDatabase();
-  const binding = rateLimitBinding({ success: true });
-  const env = rateLimitEnv(database, binding);
-  const ip = "203.0.113.41";
+  const setupDatabase = new FakeDatabase();
   const password = ["Perfumeria", "JB", "Strong", "2026!"].join("-");
+  const loginDatabase = new FakeDatabase({ user: {
+    id: "owner-2",
+    username: "jaredbh",
+    email: null,
+    display_name: "Jared",
+    password_hash: await hashPassword(password, TEST_AUTH_PEPPER),
+    is_owner: 1,
+    is_active: 1,
+  } });
+  const binding = rateLimitBinding({ success: true });
+  const ip = "203.0.113.41";
   const setup = await worker.fetch(cloudflarePost("/api/auth/setup", {
     displayName: "Jared",
     username: "JaredBH",
     password,
     passwordConfirmation: password,
-  }, ip), env);
+  }, ip), rateLimitEnv(setupDatabase, binding));
   const login = await worker.fetch(cloudflarePost("/api/auth/login", {
     username: "JaredBH",
     password,
-  }, ip), env);
+  }, ip), rateLimitEnv(loginDatabase, binding));
 
   assert.equal(setup.status, 201);
   assert.equal(login.status, 200);
