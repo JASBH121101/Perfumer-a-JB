@@ -137,7 +137,7 @@ test("changing perfume classification keeps the selected template ID when rerend
 });
 
 test("admin loads a fresh module URL for the inspiration field rerender fix", () => {
-  assert.match(adminMarkup, /admin-v2\.js\?v=20261116-inspiration-collection-v1/u);
+  assert.match(adminMarkup, /admin-v2\.js\?v=20261116-active-pdf-types-compact-v1/u);
 });
 
 test("admin exposes PDF preview and filters for availability, classification, type and category", () => {
@@ -152,7 +152,7 @@ test("admin exposes PDF preview and filters for availability, classification, ty
   assert.match(source, /buildCatalogPdfHtml\(/u);
   assert.match(source, /printWindow\.print\(\)/u);
   assert.match(source, /renderPdfFilters\(\)/u);
-  assert.match(adminMarkup, /admin-v2\.js\?v=20261116-inspiration-collection-v1/u);
+  assert.match(adminMarkup, /admin-v2\.js\?v=20261116-active-pdf-types-compact-v1/u);
 });
 
 
@@ -168,6 +168,22 @@ test("Admin exposes availability editing and JB Advisor fragrance profile fields
 
 
 test("Admin cache key points to the unified inspiration-capable PDF module", () => {
-  assert.ok(adminMarkup.includes("admin-v2.js?v=20261116-inspiration-collection-v1"));
-  assert.ok(source.includes("catalog-pdf.js?v=20261116-inspiration-collection-v1"));
+  assert.ok(adminMarkup.includes("admin-v2.js?v=20261116-active-pdf-types-compact-v1"));
+  assert.ok(source.includes("catalog-pdf.js?v=20261116-active-pdf-types-compact-v1"));
+});
+
+test("PDF type selector is populated only from active template categories", () => {
+  const selector = adminMarkup.match(/<select id="pdf-product-type"[^>]*>([\\s\\S]*?)<\\/select>/u)?.[1] || "";
+  assert.match(selector, /Todos los tipos activos/u);
+  assert.doesNotMatch(selector, />Sets</u);
+  assert.doesNotMatch(selector, />Decants</u);
+  assert.match(source, /getActiveTemplateTypeOptions\\(data\\.categories\\)/u);
+  assert.match(source, /typeSelect\\.innerHTML/u);
+});
+
+test("mobile spacing compacts the public advisor/catalog gap and Admin dashboard", () => {
+  assert.match(adminStyles, /\.advisor-section\\{padding:26px 18px 24px/u);
+  assert.match(adminStyles, /\.catalog-section\\{padding:30px 18px 42px/u);
+  assert.match(adminStyles, /\.admin-shell\\{padding:22px 12px 36px/u);
+  assert.match(adminStyles, /\.pdf-export-panel\\{margin:10px 0 14px;padding:12px/u);
 });
