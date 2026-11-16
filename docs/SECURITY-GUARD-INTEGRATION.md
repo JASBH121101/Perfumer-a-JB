@@ -77,7 +77,7 @@ La política declara `default-src 'self'`, `object-src 'none'`, `base-uri 'self'
 
 **Límite de GitHub Pages:** esta CSP se entrega como política meta, no como cabecera HTTP. Por eso no puede sustituir una CSP de respuesta ni aplicar directivas como `frame-ancestors`, `sandbox` o reportes. No se afirma que proteja contra el enmarcado de la página. HSTS y las cabeceras HTTP del Worker siguen actuando solo en respuestas servidas por el Worker. Tampoco se usa `includeSubDomains` ni `preload`.
 
-La defensa de origen ya existe en el Worker para métodos mutantes: validación exacta de `Origin`, CORS limitado a la allowlist y exigencia de JSON en operaciones JSON. La cookie de sesión continúa `HttpOnly; Secure; SameSite=Strict`. Por ahora no se duplica esa protección con el middleware Node de origen/CSRF; se auditará en la siguiente fase junto al flujo real de cookie y frontend.
+La defensa de origen ya existe en el Worker para métodos mutantes: validación exacta de `Origin`, CORS limitado a la allowlist y exigencia de JSON en operaciones JSON. La cookie de sesión continúa `HttpOnly; Secure; SameSite=Strict`. La auditoría de CSRF/origen confirmó que las mutaciones ya requieren un `Origin` exacto permitido y que la sesión admite Bearer o cookie. No se añade otro middleware Node porque no es compatible directamente con Workers y duplicaría el control actual; la matriz final de cobertura aparece al cierre de este documento.
 
 ## Validación de fotografías antes de R2
 
@@ -102,3 +102,34 @@ La ruta autenticada `POST /api/admin/photos` ahora aplica estas barreras antes d
 El flujo mantiene autenticación de administrador y validación exacta de `Origin` antes del análisis del archivo.
 
 **Límite importante:** la comprobación de firmas identifica el tipo de archivo; no demuestra que la imagen esté libre de malware, no realiza decodificación profunda y no reemplaza el escaneo antivirus. El inspector upstream completo usa streams de Node, almacenamiento privado de cuarentena, un adaptador de escáner externo y promoción atómica. Esos componentes no existen hoy en el Worker y no se ha contratado ni añadido ningún servicio de escaneo. Por eso no se presenta esta fase como antivirus completo. La implementación de cuarentena y escaneo queda pendiente hasta disponer de un escáner y almacenamiento privado compatibles, sin introducir cuotas o costes no aprobados.
+
+## Auditoría de cobertura del paquete completo
+
+Esta matriz distingue las adaptaciones Worker-native, los controles que ya existían en Perfumería JB y las piezas que no pueden activarse sin infraestructura o funciones adicionales. La integración **no equivale a copiar todos los módulos Node del paquete**.
+
+| Módulo upstream | Estado en Perfumería JB | Motivo / alcance |
+|---|---|---|
+| `cloudflare-worker-rate-limit.js` | Integrado | Protege setup/login por IP y scope con HMAC y modo fail-closed |
+| `rate-limit-contract.js` | Integrado | Contrato de entrada y normalización de claves para el adaptador Worker |
+| `security-headers.js` | Adaptado | Cabeceras de seguridad en todas las respuestas del Worker; CSP meta en las dos páginas GitHub Pages |
+| `upload-inspector.js` | Adaptado parcialmente | Límite de cuerpo/archivo y firma binaria antes de R2; sin cuarentena ni detección de malware |
+| `auth-protection.js` | Cubierto parcialmente por controles existentes | El Worker limita solicitudes por IP y Neon persiste fallos por usuario (6 fallos, bloqueo de 15 minutos). No se incorpora el mapa local en memoria del middleware Node porque no es fiable entre isolates |
+| `distributed-auth-protection.js` | No se copia | Requiere un store compartido y atómico. La protección por IP y el bloqueo persistente por usuario ya cubren las dos dimensiones principales; no se añade una tabla/servicio adicional para duplicar esos contadores. No hay equivalencia exacta con la política account+IP del módulo original |
+| `distributed-rate-limit.js` | Función relevante cubierta por el adaptador Worker | La variante original es middleware Node. El binding Cloudflare usado aquí aplica límites por IP/scope, pero sus contadores son aproximados y locales por ubicación, no un contador global estricto |
+| `origin-protection.js` | Cubierto por el Worker actual | Rechaza mutaciones sin un `Origin` exacto permitido; CORS usa allowlist, sin comodines, y las operaciones JSON exigen `application/json` |
+| `csrf-protection.js` | No se duplica | La sesión combina cookie `HttpOnly; Secure; SameSite=Strict`, token Bearer y validación de `Origin` para mutaciones. No se añadió un segundo token CSRF independiente porque no se usa una cookie cross-site como único mecanismo de autenticación |
+| `account-recovery.js` | Pendiente / no activable | No existe ruta ni interfaz de recuperación, challenge store productivo ni proveedor de email/SMS configurado |
+| `security-bridge.js` | Pendiente / sin consumidor | No hay un flujo de evaluaciones firmado entre dos servicios que consuma este protocolo. No se modifica JB Expert QA ni se añade un servicio puente sin un caso de uso y despliegue independiente |
+| `node-server-hardening.js` | No aplicable | La API corre en Cloudflare Workers Fetch API; no se administra un servidor HTTP de Node |
+| `cloudflare-pages-rate-limit.js` | No aplicable | GitHub Pages sirve archivos estáticos; la API está en un Worker independiente, no en Pages Functions |
+| `index.js` / middleware Node principal | No aplicable directamente | Depende del pipeline de middleware Node y no debe importarse al runtime Worker |
+
+### Riesgos/pendientes expresos
+
+1. **Escaneo antivirus real:** la firma JPEG/PNG/WebP/AVIF y el tamaño acotan entradas, pero no detectan payloads maliciosos dentro de una imagen. Para completar quarantine/scan/promote hace falta un scanner compatible y un almacenamiento privado de cuarentena; no se añadió proveedor, bucket o coste.
+2. **Límite global exacto:** el binding Cloudflare es aproximado por ubicación. No se promete consistencia global ni protección DDoS/WAF.
+3. **Recuperación de propietario:** antes de integrarla hay que definir verificación de identidad, expiración y uso único de challenges, proveedor de entrega y soporte operativo.
+4. **Security Bridge:** requiere definir qué proceso emite la evaluación, quién consume la decisión y cómo se revocan/rotan secretos. No basta con copiar el cliente Node.
+5. **CSP de GitHub Pages:** la política actual se entrega como meta CSP; no reemplaza cabeceras HTTP y no ofrece `frame-ancestors`, `sandbox` ni reportes. El host de API permitido debe cambiar junto a `runtime-config.js`.
+
+No se crea infraestructura adicional y no se habilitan recursos o servicios de pago en esta integración.
