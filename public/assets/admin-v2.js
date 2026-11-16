@@ -710,8 +710,8 @@ async function generateCatalogPdf({ printImmediately = false } = {}) {
     categories: data.categories,
     contacts: data.contacts || [],
     imageUrl: imageItemSource,
-    logoUrl: new URL("../assets/logo-perfumeria-jb-share.png", location.href).href,
-    watermarkUrl: new URL("../assets/perfumeria-jb-watermark.png", location.href).href,
+    logoUrl: new URL("../assets/logo-perfumeria-jb.svg", location.href).href,
+    watermarkUrl: new URL("../assets/logo-perfumeria-jb.svg", location.href).href,
     publicUrl: new URL("../", location.href).href,
     dateLabel: new Date().toLocaleDateString("es-NI", {
       year: "numeric", month: "long", day: "numeric",
