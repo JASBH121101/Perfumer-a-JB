@@ -710,7 +710,8 @@ async function generateCatalogPdf({ printImmediately = false } = {}) {
     categories: data.categories,
     contacts: data.contacts || [],
     imageUrl: imageItemSource,
-    logoUrl: new URL("../assets/logo-perfumeria-jb.svg", location.href).href,
+    logoUrl: new URL("../assets/logo-perfumeria-jb-share.png", location.href).href,
+    watermarkUrl: new URL("../assets/perfumeria-jb-watermark.png", location.href).href,
     publicUrl: new URL("../", location.href).href,
     dateLabel: new Date().toLocaleDateString("es-NI", {
       year: "numeric", month: "long", day: "numeric",
@@ -737,7 +738,7 @@ async function generateCatalogPdf({ printImmediately = false } = {}) {
         });
       } catch { /* A missing photo is replaced with a safe placeholder below. */ }
       if (!image.naturalWidth) {
-        if (image.dataset.logo) image.remove();
+        if (image.dataset.logo || image.dataset.watermark) image.remove();
         else {
           const fallback = printWindow.document.createElement("div");
           fallback.className = "product-placeholder";
