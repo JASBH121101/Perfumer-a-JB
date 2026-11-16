@@ -1,5 +1,5 @@
 import { optimizeProductImage } from "./product-image-optimizer.js";
-import { buildCatalogPdfHtml, filterCatalogProductsForPdf } from "./catalog-pdf.js?v=20261116-pdf-quality-v1";
+import { buildCatalogPdfHtml, filterCatalogProductsForPdf } from "./catalog-pdf.js?v=20261116-catalog-complete-v1";
 import {
   getConcentrationLabel,
   getInspirationLabel,
@@ -24,9 +24,23 @@ const templateFields = {
     ["concentration","Concentración","select",["Parfum","Extrait","EDP","EDT","EDC","Eau Fraîche","Aceite perfumado"]],
     ["volumeMl","Contenido (ml)","number"],["audience","Público","select",["Mujer","Hombre","Unisex"]],
     ["olfactoryFamily","Familia olfativa específica","text"],
-    ["topNotes","Notas de salida","textarea"],["heartNotes","Notas de corazón","textarea"],["baseNotes","Notas de fondo","textarea"]
+    ["topNotes","Notas de salida","textarea"],["heartNotes","Notas de corazón","textarea"],["baseNotes","Notas de fondo","textarea"],
+    ["characterTraits","Carácter del aroma","text"],
+    ["intensityLevel","Intensidad","select",["Suave","Moderada","Intensa","Muy intensa"]],
+    ["projectionLevel","Proyección","select",["Cercana","Moderada","Alta","Muy alta"]],
+    ["sillageLevel","Estela","select",["Baja","Moderada","Alta","Muy alta"]],
+    ["timesOfDay","Ocasión / momento","text"],["climateTags","Clima recomendado","text"]
   ],
-  "body-mist":[["brand","Marca comercial","text"],["aroma","Aroma","text"],["volumeMl","Contenido (ml)","number"],["audience","Público","select",["Mujer","Hombre","Unisex"]],["olfactoryFamily","Familia olfativa","select",["Floral","Frutal","Cítrica","Dulce","Fresca","Amaderada","Otra"]]],
+  "body-mist":[
+    ["brand","Marca comercial","text"],["aroma","Aroma","text"],["volumeMl","Contenido (ml)","number"],
+    ["audience","Público","select",["Mujer","Hombre","Unisex"]],
+    ["olfactoryFamily","Familia olfativa","select",["Floral","Frutal","Cítrica","Dulce","Fresca","Amaderada","Otra"]],
+    ["characterTraits","Carácter del aroma","text"],
+    ["intensityLevel","Intensidad","select",["Suave","Moderada","Intensa","Muy intensa"]],
+    ["projectionLevel","Proyección","select",["Cercana","Moderada","Alta","Muy alta"]],
+    ["sillageLevel","Estela","select",["Baja","Moderada","Alta","Muy alta"]],
+    ["timesOfDay","Ocasión / momento","text"],["climateTags","Clima recomendado","text"]
+  ],
   sets:[["brand","Marca comercial","text"],["contents","Productos incluidos","textarea"],["pieceCount","Cantidad de piezas","number"],["audience","Público","select",["Mujer","Hombre","Unisex"]]],
   decants:[["parentFragranceId","ID del perfume de origen","text"],["volumeMl","Contenido del decant (ml)","number"]]
 };
@@ -456,9 +470,15 @@ function renderTemplateField([key,label,type,options],values={}){
   const value=values[key]??"";
   const isCommercialFamily=key==="commercialFamily";
   const required=isInspirationField||isCommercialFamily?' required aria-required="true"':"";
-  const placeholder=key==="inspiredBy"?' placeholder="Ej. Sauvage"':key==="inspiredBrand"?' placeholder="Ej. Dior"':"";
+  const placeholders={
+    inspiredBy:"Ej. Sauvage",inspiredBrand:"Ej. Dior",
+    characterTraits:"Ej. fresco, limpio, dulce",
+    timesOfDay:"Ej. día, noche, diario, oficina",
+    climateTags:"Ej. tropical, calor, frío",
+  };
+  const placeholder=placeholders[key]?' placeholder="'+escapeHtml(placeholders[key])+'"':"";
   const requiredMark=isInspirationField||isCommercialFamily?' <span class="required-mark" aria-hidden="true">*</span>':"";
-  if(type==="select") return `<label>${escapeHtml(label)}${requiredMark}<select name="attribute:${key}"${required}><option value="">Seleccionar</option>${options.map(option=>`<option value="${escapeHtml(option)}" ${value===option?"selected":""}>${escapeHtml(key==="concentration"?getConcentrationLabel(option):option)}</option>`).join("")}</select></label>`;
+  if(type==="select") return `<label>${escapeHtml(label)}${requiredMark}<select name="attribute:${key}"${required}><option value="">Seleccionar</option>${options.map(option=>`<option value="${escapeHtml(option)}" ${value===option?"selected":""}>${escapeHtml(key==="classification"&&option==="Inspiración"?"Inspiración olfativa":key==="concentration"?getConcentrationLabel(option):option)}</option>`).join("")}</select></label>`;
   if(type==="textarea") return `<label>${escapeHtml(label)}${requiredMark}<textarea name="attribute:${key}" rows="3"${required}>${escapeHtml(value)}</textarea></label>`;
   return `<label>${escapeHtml(label)}${requiredMark}<input name="attribute:${key}" type="${type}" ${type==="number"?'step="any" min="0"':""}${required}${placeholder} value="${escapeHtml(value)}"></label>`;
 }
@@ -468,7 +488,7 @@ function renderTemplateFields(categoryId, values={}){
   const presentation=productTypes[categoryId]?.length
     ? '<input type="hidden" name="productType" id="product-type" value="'+escapeHtml(values.productType||productTypes[categoryId][0])+'">'
     : "";
-  const profileKeys=new Set(["olfactoryFamily","topNotes","heartNotes","baseNotes"]);
+  const profileKeys=new Set(["olfactoryFamily","topNotes","heartNotes","baseNotes","characterTraits","intensityLevel","projectionLevel","sillageLevel","timesOfDay","climateTags"]);
   const legacyKeys=new Set(["olfactoryNotes"]);
   const regularFields=fields.filter(([key])=>!profileKeys.has(key)&&!legacyKeys.has(key));
   const regularMarkup=regularFields.map(field=>renderTemplateField(field,values)).join("");
@@ -555,6 +575,8 @@ function openEditor(product=null) {
   form.elements.name.value=product?.name||"";
   form.elements.categoryId.value=categoryId;
   form.elements.description.value=product?.description||"";
+  const availability=String(product?.attributes?.availability??"").toLocaleLowerCase("es");
+  form.elements["attribute:availability"].value=availability==="on_order"||availability==="bajo pedido"?"on_order":"available";
   form.elements.status.value=product?.status||"draft";
   form.querySelector('[name="attribute:availability"]').value=product?.attributes?.availability||"available";
   form.elements.tags.value=(product?.tags||[]).join("\n");
