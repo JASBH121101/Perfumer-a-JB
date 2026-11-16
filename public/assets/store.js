@@ -1,4 +1,4 @@
-import { getInspirationLabel } from "./catalog-options.js?v=20261115-olfactory-profile-v1";
+import { getInspirationLabel } from "./catalog-options.js?v=20261116-catalog-complete-v1";
 const $ = selector => document.querySelector(selector);
 const apiBaseUrl = String(globalThis.PERFUMERIA_CONFIG?.apiBaseUrl ?? "").trim();
 const API_ROOT = apiBaseUrl
@@ -223,3 +223,13 @@ async function submitFragranceAdvisor(event) {
   }
 }
 $("#advisor-form")?.addEventListener("submit", submitFragranceAdvisor);
+function prefillAdvisorFromSharedLink() {
+  const productName = new URLSearchParams(location.search).get("asesoria");
+  const input = $("#advisor-message");
+  if (!productName || !input) return;
+  input.value = "Me interesa " + productName +
+    ". ¿Podés orientarme sobre esta fragancia y ayudarme a saber si combina con mis gustos?";
+  $("#asesor")?.scrollIntoView({ block: "start" });
+}
+prefillAdvisorFromSharedLink();
+
