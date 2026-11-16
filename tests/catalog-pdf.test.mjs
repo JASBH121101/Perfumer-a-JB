@@ -251,6 +251,8 @@ test("public storefront removes the top admin/header container and keeps the bra
   assert.ok(hero.includes("PERFUMERÍA <tspan"));
   assert.ok(hero.includes("JB</tspan>"));
   assert.ok(hero.includes('<svg x="450" y="3" width="100" height="100"'));
+  assert.ok(hero.includes('font-size="530" font-weight="500" letter-spacing="-42"'));
+  assert.ok(hero.includes('y="590" text-anchor="middle"'));
   assert.ok(hero.includes("brandGold"));
   assert.ok(hero.includes("INSPIRACIONES"));
   assert.equal(hero.includes("<image href="), false);
