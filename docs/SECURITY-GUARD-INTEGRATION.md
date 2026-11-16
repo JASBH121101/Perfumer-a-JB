@@ -13,6 +13,16 @@ El límite es de **10 solicitudes por minuto y por IP** en cada ubicación de Cl
 
 El control se ejecuta en el Worker antes de crear la conexión a Neon. Las solicitudes rechazadas reciben HTTP 429; si el binding, la clave secreta o la IP confiable no están disponibles, se rechazan con HTTP 503 (fail-closed).
 
+## Umbrales y duración de los bloqueos
+
+Son dos controles distintos y no una lista negra permanente de IP:
+
+- **Por IP + ruta:** `POST /api/auth/login` y `POST /api/auth/setup` tienen contadores separados. Cada IP confiable dispone de 10 solicitudes por ventana de 60 segundos en cada ruta. Al superar el umbral, el Worker responde HTTP 429 con `Retry-After: 60`. La IP se toma de `CF-Connecting-IP` y se transforma en una clave HMAC; la IP sin procesar no se envía al binding.
+- **Por usuario:** seis contraseñas incorrectas para un mismo nombre de usuario provocan un bloqueo persistente de 15 minutos en Neon. Mientras siga vigente, incluso la contraseña correcta recibe HTTP 429. Al expirar, el acceso vuelve a evaluarse; un login correcto elimina el registro de fallos.
+- **Fallo del control:** si el binding, el secreto o la IP confiable no están disponibles, el Worker devuelve HTTP 503 y no procesa el login/setup (fail-closed).
+
+El 429 por IP es una limitación de frecuencia con ventana de 60 segundos, no una sanción escalonada o una prohibición IP persistente. El bloqueo de 15 minutos es por nombre de usuario, no por IP. El adaptador Cloudflare usa contadores aproximados y locales por ubicación, por lo que no representa un contador global exacto.
+
 ## Identidad y privacidad
 
 La identidad de contador sale únicamente de `CF-Connecting-IP`, que Cloudflare entrega al Worker. No se utiliza `X-Forwarded-For`, el cuerpo JSON, el nombre de usuario, las cookies ni valores enviados por el navegador.
