@@ -189,7 +189,7 @@ test("rejects non-multipart requests before reading their body", async () => {
 
 test("rejects an oversized file even when the full multipart request is within its overall bound", async () => {
   const maxFileBytes = 32;
-  const maxRequestBytes = 128;
+  const maxRequestBytes = 1024;
   const request = multipartRequest({
     bytes: new Uint8Array(33),
     type: "image/jpeg",
