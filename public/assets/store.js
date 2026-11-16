@@ -5,7 +5,8 @@ const API_ROOT = apiBaseUrl
   ? new URL(apiBaseUrl.endsWith("/") ? apiBaseUrl : apiBaseUrl + "/")
   : new URL("../api/", import.meta.url);
 const API_NOT_CONFIGURED = location.hostname.endsWith(".github.io") && !apiBaseUrl;
-const state = { page: 1, query: "", category: "", pages: 1 };
+const state = { page: 1, query: "", category: "", segment: "", pages: 1 };
+let catalogRequestSequence = 0;
 
 // Keep same-page navigation inside the document without appending #fragments.
 function clearLegacySectionHash() {
@@ -118,28 +119,65 @@ function renderProducts(products) {
 }
 function renderCategories(categories) {
   const select = $("#category-filter");
+  const wrapper = $("#category-filter-wrap");
+  if (!select) return;
   const current = state.category;
+  const visible = categories.length > 1;
+  if (wrapper) wrapper.hidden = !visible;
+  else select.hidden = !visible;
+  if (!visible) {
+    state.category = "";
+    select.innerHTML = '<option value="">Todas las categorías</option>';
+    select.value = "";
+    return;
+  }
+  const isCurrentAvailable = categories.some(item => item.slug === current || item.id === current);
+  state.category = isCurrentAvailable ? current : "";
   select.innerHTML = '<option value="">Todas las categorías</option>' + categories.map(item => `<option value="${escapeHtml(item.slug)}">${escapeHtml(item.name)}</option>`).join("");
-  select.value = current;
+  select.value = state.category;
 }
+
+function renderSegments(segments) {
+  const select = $("#segment-filter");
+  const wrapper = $("#segment-filter-wrap");
+  if (!select) return;
+  const options = Array.isArray(segments) ? segments : [];
+  if (wrapper) wrapper.hidden = options.length === 0;
+  else select.hidden = options.length === 0;
+  const current = state.segment;
+  const isCurrentAvailable = options.some(item => item.id === current);
+  state.segment = isCurrentAvailable ? current : "";
+  select.innerHTML = '<option value="">Todos los tipos</option>' + options.map(item =>
+    `<option value="${escapeHtml(item.id)}">${escapeHtml(item.label)}${Number(item.count) > 0 ? " (" + Number(item.count) + ")" : ""}</option>`
+  ).join("");
+  select.value = state.segment;
+}
+
 async function loadCatalog() {
+  const requestSequence = ++catalogRequestSequence;
   $("#catalog-status").textContent = "Cargando catálogo…";
   const params = new URLSearchParams({ page: String(state.page), locale: "es" });
   if (state.query) params.set("q", state.query);
   if (state.category) params.set("category", state.category);
+  if (state.segment) params.set("segment", state.segment);
   try {
     const data = await request("/api/catalog?" + params);
+    if (requestSequence !== catalogRequestSequence) return;
     renderProducts(data.products || []);
     renderCategories(data.categories || []);
+    renderSegments(data.segments || []);
     renderContacts(data.contacts || []);
     state.pages = data.pages || 1;
+    state.page = data.page || 1;
     $("#catalog-count").textContent = (data.total || 0) + " productos";
-    $("#page-label").textContent = "Página " + (data.page || 1) + " de " + state.pages;
+    $("#page-label").textContent = "Página " + state.page + " de " + state.pages;
     $("#previous-page").disabled = state.page <= 1;
     $("#next-page").disabled = state.page >= state.pages;
     $("#catalog-status").textContent = "";
   } catch (error) {
+    if (requestSequence !== catalogRequestSequence) return;
     $("#product-grid").innerHTML = "";
+    renderSegments([]);
     $("#catalog-status").textContent = error.message + " El backend todavía debe conectarse para mostrar el catálogo.";
     $("#catalog-count").textContent = "Catálogo no disponible";
   }
@@ -178,7 +216,17 @@ async function showDetail(slug) {
   }
 }
 $("#search").addEventListener("input", event => { state.query = event.target.value.trim(); state.page = 1; loadCatalog(); });
-$("#category-filter").addEventListener("change", event => { state.category = event.target.value; state.page = 1; loadCatalog(); });
+$("#category-filter")?.addEventListener("change", event => {
+  state.category = event.target.value;
+  state.segment = "";
+  state.page = 1;
+  loadCatalog();
+});
+$("#segment-filter")?.addEventListener("change", event => {
+  state.segment = event.target.value;
+  state.page = 1;
+  loadCatalog();
+});
 $("#previous-page").addEventListener("click", () => { if (state.page > 1) { state.page--; loadCatalog(); } });
 $("#next-page").addEventListener("click", () => { if (state.page < state.pages) { state.page++; loadCatalog(); } });
 $("#close-dialog").addEventListener("click", () => $("#product-dialog").close());
@@ -228,7 +276,11 @@ function renderAdvisorResult(advice) {
     (cards ? '<div class="advisor-product-grid">' + cards + '</div>' : "") +
     '<p class="advisor-disclaimer">' + escapeHtml(advice.explanation?.disclaimer || "La compatibilidad depende de la información registrada; no es una garantía de rendimiento.") + '</p>';
   container.querySelectorAll("[data-advisor-product]").forEach(button => {
-    if (button.dataset.advisorProduct) button.addEventListener("click", () => showDetail(button.dataset.advisorProduct));
+    if (button.dataset.advisorProduct) button.addEventListener("click", () => {
+      const dialog = $("#advisor-dialog");
+      if (dialog?.open) dialog.close();
+      showDetail(button.dataset.advisorProduct);
+    });
     else button.disabled = true;
   });
 }
@@ -255,13 +307,33 @@ async function submitFragranceAdvisor(event) {
   }
 }
 $("#advisor-form")?.addEventListener("submit", submitFragranceAdvisor);
+
+function openAdvisorDialog() {
+  const dialog = $("#advisor-dialog");
+  if (!dialog) return;
+  if (!dialog.open) dialog.showModal();
+  $("#advisor-message")?.focus({ preventScroll: true });
+}
+function closeAdvisorDialog() {
+  const dialog = $("#advisor-dialog");
+  if (dialog?.open) dialog.close();
+}
+document.querySelectorAll("[data-open-advisor]").forEach(button => {
+  button.addEventListener("click", openAdvisorDialog);
+});
+$("#advisor-fab")?.addEventListener("click", openAdvisorDialog);
+$("#close-advisor-dialog")?.addEventListener("click", closeAdvisorDialog);
+$("#advisor-dialog")?.addEventListener("click", event => {
+  if (event.target === $("#advisor-dialog")) closeAdvisorDialog();
+});
+
 function prefillAdvisorFromSharedLink() {
   const productName = new URLSearchParams(location.search).get("asesoria");
   const input = $("#advisor-message");
   if (!productName || !input) return;
   input.value = "Me interesa " + productName +
     ". ¿Podés orientarme sobre esta fragancia y ayudarme a saber si combina con mis gustos?";
-  $("#asesor")?.scrollIntoView({ block: "start" });
+  openAdvisorDialog();
 }
 prefillAdvisorFromSharedLink();
 

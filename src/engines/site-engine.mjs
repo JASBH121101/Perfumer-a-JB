@@ -19,6 +19,26 @@ function slugify(value) {
   return normalizeText(value).replace(/[^a-z0-9]+/gu, "-").replace(/^-+|-+$/gu, "");
 }
 
+function publicCommercialSegment(product) {
+  const attributes = product?.attributes || {};
+  const classification = String(attributes.classification ?? "").trim();
+  const commercialFamily = String(attributes.commercialFamily ?? "").trim();
+  const normalizedClassification = normalizeText(classification);
+
+  if (normalizedClassification === "inspiracion") {
+    return { id: "classification:inspiracion", label: "Inspiraciones" };
+  }
+  if (commercialFamily) {
+    return { id: "family:" + slugify(commercialFamily), label: commercialFamily };
+  }
+  if (!classification) return null;
+
+  const label = normalizedClassification === "original" ? "Originales"
+    : normalizedClassification === "generico" ? "Genéricos"
+    : classification;
+  return { id: "classification:" + slugify(classification), label };
+}
+
 function categoryDefinition(categoryId, locale) {
   return getNexoraPerfumeryTemplate(locale).categories.find(item => item.id === categoryId) ?? null;
 }
@@ -161,6 +181,8 @@ export function buildPublicCatalog({
   const query = String(filters.q ?? filters.search ?? "").trim();
   if (query.length > 100) throw new TypeError("Search query must contain at most 100 characters");
   const categoryFilter = String(filters.category ?? "").trim();
+  const segmentFilter = String(filters.segment ?? "").trim();
+  if (segmentFilter.length > 100) throw new TypeError("Segment filter must contain at most 100 characters");
   const pageSizeValue = Math.max(1, Math.min(48, Number.isInteger(pageSize) ? pageSize : 12));
   const requestedPage = Number.isInteger(Number(filters.page)) && Number(filters.page) > 0 ? Number(filters.page) : 1;
   const normalizedQuery = normalizeText(query);
@@ -181,8 +203,28 @@ export function buildPublicCatalog({
 
   const categoryLookup = availableCategories.find(category =>
     category.slug === categoryFilter || category.id === categoryFilter);
-  const searchable = projected.filter(product => {
-    if (categoryFilter && (!categoryLookup || String(product.categoryId) !== categoryLookup.id)) return false;
+  const categoryProducts = categoryFilter
+    ? (categoryLookup ? projected.filter(product => String(product.categoryId) === categoryLookup.id) : [])
+    : projected;
+
+  // Facets are built from the full published category scope, not from the
+  // current search results or the current page. Drafts, inactive categories
+  // and products outside the selected category never create public options.
+  const segmentCounts = new Map();
+  for (const product of categoryProducts) {
+    const segment = publicCommercialSegment(product);
+    if (!segment) continue;
+    const existing = segmentCounts.get(segment.id);
+    if (existing) existing.count += 1;
+    else segmentCounts.set(segment.id, { ...segment, count: 1 });
+  }
+  const availableSegments = [...segmentCounts.values()]
+    .sort((a, b) => a.label.localeCompare(b.label, "es", { sensitivity: "base" }));
+  const segmentLookup = availableSegments.find(segment => segment.id === segmentFilter);
+  const selectedSegment = segmentLookup?.id ?? "";
+
+  const searchable = categoryProducts.filter(product => {
+    if (selectedSegment && publicCommercialSegment(product)?.id !== selectedSegment) return false;
     if (!normalizedQuery) return true;
     const sourceProduct = products.find(item => String(item.id) === String(product.id));
     const keys = searchableKeys(sourceProduct?.categoryId, fieldDefinitions, locale);
@@ -210,8 +252,10 @@ export function buildPublicCatalog({
     pageSize: pageSizeValue,
     pages,
     categories: availableCategories,
+    segments: availableSegments,
     search: query,
     selectedCategory: categoryLookup?.slug ?? "",
+    selectedSegment,
     contacts: visibleContacts(contacts),
     photosEnabled: Boolean(photosEnabled),
   };

@@ -22,39 +22,29 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./assets/styles.css?v=20261116-centered-clear-v1">
+  <link rel="stylesheet" href="./assets/styles.css?v=20261116-dynamic-facets-advisor-modal-v1">
   <script src="./assets/runtime-config.js"></script>
-  <script type="module" src="./assets/store.js?v=20261116-public-clean-nav-v1"></script>
+  <script type="module" src="./assets/store.js?v=20261116-dynamic-facets-advisor-modal-v1"></script>
 </head>
 <body>
   <main>
     <section class="hero hero-image" aria-label="Perfumería JB, fragancias de inspiración">
       <img class="hero-image-art" src="./assets/hero-perfumeria-jb.svg?v=20261116-optical-balance-v3" alt="Perfumería JB: fragancias de inspiración. Explorá el catálogo o solicitá asesoría." width="1000" height="563" fetchpriority="high">
       <a class="hero-image-hotspot hero-image-hotspot-catalog" href="#catalogo" aria-label="Explorar catálogo"></a>
-      <a class="hero-image-hotspot hero-image-hotspot-advisor" href="#asesor" aria-label="Asesoría de fragancias"></a>
-    </section>
-    <section class="advisor-section" id="asesor">
-      <div class="advisor-copy">
-        <p class="eyebrow">ASESOR DE FRAGANCIAS JB</p>
-        <h2>Encontrá un aroma que vaya con vos.</h2>
-        <p>Contanos qué te gusta, para qué ocasión lo buscás y tu presupuesto. El asesor revisa las fragancias publicadas en nuestro catálogo.</p>
-      </div>
-      <form id="advisor-form" class="advisor-form">
-        <label for="advisor-message">¿Qué tipo de fragancia estás buscando?</label>
-        <textarea id="advisor-message" name="message" rows="4" maxlength="2000" required placeholder="Ej.: Busco algo cítrico y fresco para el día a día, que no sea hostigoso. Mi presupuesto es US$30."></textarea>
-        <div class="advisor-form-footer">
-          <span>Podés escribir de forma natural.</span>
-          <button id="advisor-submit" class="button button-dark" type="submit">Encontrar mi fragancia <span aria-hidden="true">→</span></button>
-        </div>
-        <p id="advisor-status" class="advisor-status" role="status" aria-live="polite"></p>
-      </form>
-      <div id="advisor-results" class="advisor-results" aria-live="polite"></div>
+      <button class="hero-image-hotspot hero-image-hotspot-advisor" type="button" data-open-advisor aria-label="Abrir asesoría de fragancias" aria-haspopup="dialog" aria-controls="advisor-dialog"></button>
     </section>
     <section class="catalog-section" id="catalogo">
       <div class="section-heading"><div><p class="eyebrow">SELECCIÓN JB</p><h2>El catálogo</h2></div><p id="catalog-count" class="muted" aria-live="polite">Cargando fragancias…</p></div>
       <div class="catalog-tools">
         <label class="search-wrap"><span aria-hidden="true">⌕</span><input id="search" type="search" placeholder="Buscar por nombre, marca o aroma…" maxlength="100"></label>
-        <select id="category-filter" aria-label="Filtrar por categoría"><option value="">Todas las categorías</option></select>
+        <label id="segment-filter-wrap" class="filter-select-wrap" hidden>
+          <span class="sr-only">Tipo de fragancia</span>
+          <select id="segment-filter" aria-label="Filtrar por tipo de fragancia"><option value="">Todos los tipos</option></select>
+        </label>
+        <label id="category-filter-wrap" class="filter-select-wrap" hidden>
+          <span class="sr-only">Categoría</span>
+          <select id="category-filter" aria-label="Filtrar por categoría"><option value="">Todas las categorías</option></select>
+        </label>
       </div>
       <div id="catalog-status" class="status-line" role="status"></div>
       <div id="product-grid" class="product-grid"></div>
@@ -63,6 +53,27 @@
     <section class="about-section" id="nosotros"><p class="eyebrow">PERFUMERÍA JB</p><h2>Un aroma para cada historia.</h2><p>Descubre fragancias seleccionadas para acompañarte todos los días y en tus ocasiones especiales.</p></section>
   </main>
   <footer id="contacto" class="site-footer"><a class="brand brand-footer" href="./"><img class="brand-logo" src="./assets/logo-perfumeria-jb.svg" alt="Perfumería JB"></a><div class="footer-contact"><p>Consultas y pedidos directamente por WhatsApp.</p><div id="contact-links" class="contact-links" hidden></div></div><span class="footer-note">© <span id="year"></span> Perfumería JB</span></footer>
+  <button id="advisor-fab" class="advisor-fab" type="button" aria-haspopup="dialog" aria-controls="advisor-dialog">
+    <span class="advisor-fab-icon" aria-hidden="true">✦</span><span>Asesor JB</span>
+  </button>
+  <dialog id="advisor-dialog" class="advisor-dialog" aria-labelledby="advisor-title">
+    <div class="advisor-dialog-inner">
+      <div class="advisor-dialog-head">
+        <div><p class="eyebrow">ASESOR JB</p><h2 id="advisor-title">Encontrá tu fragancia</h2></div>
+        <button id="close-advisor-dialog" class="dialog-close" type="button" aria-label="Cerrar asesoría">×</button>
+      </div>
+      <form id="advisor-form" class="advisor-form">
+        <label for="advisor-message">¿Qué aroma estás buscando?</label>
+        <textarea id="advisor-message" name="message" rows="4" maxlength="2000" required placeholder="Ej.: Busco algo cítrico y fresco para el día a día. Mi presupuesto es US$30."></textarea>
+        <div class="advisor-form-footer">
+          <span>Podés incluir gustos, ocasión y presupuesto.</span>
+          <button id="advisor-submit" class="button button-dark" type="submit">Buscar fragancia <span aria-hidden="true">→</span></button>
+        </div>
+        <p id="advisor-status" class="advisor-status" role="status" aria-live="polite"></p>
+      </form>
+      <div id="advisor-results" class="advisor-results" aria-live="polite"></div>
+    </div>
+  </dialog>
   <dialog id="product-dialog" class="product-dialog"><button id="close-dialog" class="dialog-close" aria-label="Cerrar">×</button><div id="product-detail"></div></dialog>
 </body>
 </html>
