@@ -1,5 +1,5 @@
 import { optimizeProductImage } from "./product-image-optimizer.js";
-import { buildCatalogPdfHtml, filterCatalogProductsForPdf } from "./catalog-pdf.js?v=20261116-catalog-complete-v1";
+import { buildCatalogPdfHtml, filterCatalogProductsForPdf } from "./catalog-pdf.js?v=20261116-inspiration-collection-v1";
 import {
   getConcentrationLabel,
   getInspirationLabel,
