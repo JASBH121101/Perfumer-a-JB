@@ -6,6 +6,38 @@ const API_ROOT = apiBaseUrl
   : new URL("../api/", import.meta.url);
 const API_NOT_CONFIGURED = location.hostname.endsWith(".github.io") && !apiBaseUrl;
 const state = { page: 1, query: "", category: "", pages: 1 };
+
+// Keep same-page navigation inside the document without appending #fragments.
+function clearLegacySectionHash() {
+  if (!location.hash) return;
+  let sectionId;
+  try {
+    sectionId = decodeURIComponent(location.hash.slice(1));
+  } catch {
+    return;
+  }
+  const target = document.getElementById(sectionId);
+  if (!target) return;
+  history.replaceState(history.state, "", location.pathname + location.search);
+  target.scrollIntoView({ block: "start", behavior: "auto" });
+}
+clearLegacySectionHash();
+
+document.addEventListener("click", event => {
+  const origin = event.target instanceof Element ? event.target : event.target?.parentElement;
+  const link = origin?.closest('a[href^="#"]');
+  if (!link) return;
+  let sectionId;
+  try {
+    sectionId = decodeURIComponent(link.getAttribute("href").slice(1));
+  } catch {
+    return;
+  }
+  const target = document.getElementById(sectionId);
+  if (!target) return;
+  event.preventDefault();
+  target.scrollIntoView({ block: "start", behavior: "auto" });
+});
 const money = (amount, currency) => new Intl.NumberFormat("es-NI", { style: "currency", currency, maximumFractionDigits: 2 }).format(amount);
 const escapeHtml = value => String(value ?? "").replace(/[&<>"']/gu, char => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" })[char]);
 async function request(url) {

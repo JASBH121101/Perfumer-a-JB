@@ -241,16 +241,36 @@ test("PDF remains compatible when no cover image is passed", () => {
   assert.doesNotMatch(html, /@page :first/u);
 });
 
-test("storefront uses one banner with working catalog and advisor hotspots", () => {
+test("public storefront removes the top admin/header container and keeps the brand in the hero", () => {
+  const storefront = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
+  const hero = readFileSync(new URL("../public/assets/hero-perfumeria-jb.svg", import.meta.url), "utf8");
+  assert.equal(storefront.includes('<header class="site-header">'), false);
+  assert.equal(storefront.includes('class="header-link"'), false);
+  assert.equal(storefront.includes(">Panel "), false);
+  assert.ok(storefront.includes('src="./assets/hero-perfumeria-jb.svg?v=20261116-public-clean-nav-v1"'));
+  assert.ok(hero.includes("PERFUMERÍA <tspan"));
+  assert.ok(hero.includes("JB</tspan>"));
+  assert.ok(hero.includes('<svg x="450" y="3" width="100" height="100"'));
+  assert.ok(hero.includes("brandGold"));
+  assert.ok(hero.includes("INSPIRACIONES"));
+  assert.equal(hero.includes("<image href="), false);
+});
+
+test("storefront keeps the catalog and advisor hotspots without changing the URL fragment", () => {
   const storefront = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
   const styles = readFileSync(new URL("../public/assets/styles.css", import.meta.url), "utf8");
+  const store = readFileSync(new URL("../public/assets/store.js", import.meta.url), "utf8");
   assert.match(storefront, /class="hero hero-image"/u);
-  assert.ok(storefront.includes('src="./assets/hero-perfumeria-jb.svg?v=20261116-centered-clear-v1"'));
   assert.ok(storefront.includes('width="1000" height="563"'));
   assert.match(storefront, /href="#catalogo" aria-label="Explorar catálogo"/u);
   assert.match(storefront, /href="#asesor" aria-label="Asesoría de fragancias"/u);
+  assert.ok(storefront.includes('store.js?v=20261116-public-clean-nav-v1'));
   assert.ok(styles.includes(".hero-image-hotspot-catalog"));
   assert.ok(styles.includes(".hero-image-hotspot-advisor"));
+  assert.match(store, /document\.addEventListener\("click", event =>/u);
+  assert.match(store, /event\.preventDefault\(\)/u);
+  assert.match(store, /target\.scrollIntoView\(\{ block: "start", behavior: "auto" \}\)/u);
+  assert.match(store, /history\.replaceState\(history\.state, "", location\.pathname \+ location\.search\)/u);
 });
 
 test("PDF cover remains a valid optimized AVIF asset", () => {

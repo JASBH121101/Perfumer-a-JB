@@ -1,17 +1,19 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1000" height="563" viewBox="0 0 1000 563" role="img" aria-labelledby="title desc">
 <title id="title">Perfumería JB — Fragancias de inspiración</title>
-<desc id="desc">Banner centrado de Perfumería JB con tipografía grande y clara, insignia de inspiraciones y accesos al catálogo y asesoría. Sin fotografías de productos.</desc>
+<desc id="desc">Banner de Perfumería JB con su emblema oficial centrado, el nombre de la marca, la clasificación Inspiraciones y accesos directos al catálogo y asesoría.</desc>
 <defs>
   <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#090807"/><stop offset=".48" stop-color="#1b120b"/><stop offset="1" stop-color="#080706"/></linearGradient>
   <radialGradient id="centerGlow"><stop stop-color="#5b3514" stop-opacity=".3"/><stop offset=".72" stop-color="#211409" stop-opacity=".08"/><stop offset="1" stop-color="#080706" stop-opacity="0"/></radialGradient>
   <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff0bf"/><stop offset=".28" stop-color="#edc873"/><stop offset=".62" stop-color="#b27a2c"/><stop offset="1" stop-color="#f7df9e"/></linearGradient>
   <linearGradient id="silk" x1="0" y1="0" x2="1" y2=".3"><stop stop-color="#6b3a10"/><stop offset=".2" stop-color="#f4c56c"/><stop offset=".46" stop-color="#9a5d1f"/><stop offset=".72" stop-color="#efc16d"/><stop offset="1" stop-color="#63350f"/></linearGradient>
   <pattern id="grain" width="38" height="38" patternUnits="userSpaceOnUse"><circle cx="4" cy="7" r=".8" fill="#f2d18c" opacity=".12"/><circle cx="24" cy="25" r=".7" fill="#fff" opacity=".07"/><circle cx="34" cy="6" r=".6" fill="#d0a34f" opacity=".1"/></pattern>
+  <linearGradient id="brandGold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f5e6bd"/><stop offset=".45" stop-color="#d6ad53"/><stop offset="1" stop-color="#9d6c17"/></linearGradient>
+  <linearGradient id="brandGoldSoft" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f8edce"/><stop offset="1" stop-color="#c89b42"/></linearGradient>
 </defs>
 <rect width="1000" height="563" fill="url(#bg)"/>
 <ellipse cx="500" cy="285" rx="510" ry="340" fill="url(#centerGlow)"/>
 <rect width="1000" height="563" fill="url(#grain)"/>
-<!-- Delicate gold silk framing, kept clear of all copy -->
+<!-- Gold silk framing stays clear of the centered copy -->
 <path d="M0 0H224C173 38 114 77 0 178Z" fill="url(#silk)" opacity=".92"/>
 <path d="M0 0C90 44 124 82 0 201" fill="none" stroke="#ffdf9a" stroke-width="5" opacity=".9"/>
 <path d="M1000 0H776C827 38 886 77 1000 178Z" fill="url(#silk)" opacity=".82"/>
@@ -19,16 +21,25 @@
 <path d="M0 519C162 486 235 550 405 533S709 489 1000 525V563H0Z" fill="url(#silk)" opacity=".92"/>
 <path d="M0 520C165 487 242 551 405 534S710 490 1000 526" fill="none" stroke="#fff0c1" stroke-width="3" opacity=".93"/>
 <path d="M0 546C200 517 260 570 450 548S760 523 1000 550" fill="none" stroke="#8f581b" stroke-width="5" opacity=".8"/>
+
+<!-- Official JB emblem: crown, monogram, flourish and circular frame -->
+<svg x="450" y="3" width="100" height="100" viewBox="0 0 1000 1000" aria-hidden="true">
+  <circle cx="500" cy="500" r="455" fill="none" stroke="url(#brandGold)" stroke-width="8"/>
+  <path d="M385 175 L406 118 L454 159 L500 82 L546 159 L594 118 L615 175 Q500 205 385 175Z" fill="url(#brandGoldSoft)"/>
+  <path d="M415 190 Q500 174 585 190" fill="none" stroke="url(#brandGold)" stroke-width="8"/>
+  <text x="500" y="525" text-anchor="middle" font-family="Bodoni 72, Didot, 'Times New Roman', serif" font-size="390" font-weight="500" letter-spacing="-32" fill="url(#brandGold)">JB</text>
+  <path d="M300 440 C355 365 433 335 522 331 C432 350 364 420 340 490 C325 540 379 568 433 534 C514 484 585 397 710 385" fill="none" stroke="url(#brandGoldSoft)" stroke-width="10" stroke-linecap="round"/>
+</svg>
+
 <g text-anchor="middle">
-  <text x="500" y="83" font-family="Arial,sans-serif" font-size="48" font-weight="600" letter-spacing="5" fill="#fff8eb">PERFUMERÍA <tspan fill="url(#gold)">JB</tspan></text>
-  <path d="M171 111H334 M666 111H829" stroke="url(#gold)" stroke-width="2.5" opacity=".8"/>
-  <rect x="340" y="125" width="320" height="47" rx="23.5" fill="url(#gold)"/>
-  <text x="500" y="157" font-family="Arial,sans-serif" font-size="27" font-weight="700" letter-spacing="5" fill="#21170d">INSPIRACIONES</text>
-  <text x="500" y="255" font-family="Georgia,'Times New Roman',serif" font-size="76" font-weight="700" fill="#fff9ef">Fragancias de</text>
-  <text x="500" y="328" font-family="Georgia,'Times New Roman',serif" font-size="70" font-weight="700" font-style="italic"><tspan fill="url(#gold)">inspiración</tspan><tspan fill="#fff9ef" font-style="normal"> para vos</tspan></text>
-  <text x="500" y="375" font-family="Arial,sans-serif" font-size="28" font-weight="500" fill="#f3e8d4">Encontrá tu aroma favorito</text>
+  <text x="500" y="145" font-family="Arial,sans-serif" font-size="43" font-weight="600" letter-spacing="4.5" fill="#fff8eb">PERFUMERÍA <tspan fill="url(#gold)">JB</tspan></text>
+  <rect x="340" y="163" width="320" height="44" rx="22" fill="url(#gold)"/>
+  <text x="500" y="193" font-family="Arial,sans-serif" font-size="25" font-weight="700" letter-spacing="5" fill="#21170d">INSPIRACIONES</text>
+  <text x="500" y="282" font-family="Georgia,'Times New Roman',serif" font-size="73" font-weight="700" fill="#fff9ef">Fragancias de</text>
+  <text x="500" y="348" font-family="Georgia,'Times New Roman',serif" font-size="67" font-weight="700" font-style="italic"><tspan fill="url(#gold)">inspiración</tspan><tspan fill="#fff9ef" font-style="normal"> para vos</tspan></text>
+  <text x="500" y="388" font-family="Arial,sans-serif" font-size="27" font-weight="500" fill="#f3e8d4">Encontrá tu aroma favorito</text>
 </g>
-<!-- Decorative CTA artwork; accessible live links overlay these areas in HTML -->
+<!-- Artwork only; the accessible HTML links provide real interaction -->
 <g>
   <rect x="90" y="408" width="440" height="76" rx="38" fill="url(#gold)"/>
   <rect x="90" y="408" width="440" height="76" rx="38" fill="none" stroke="#fff0be" stroke-width="2" stroke-opacity=".72"/>
