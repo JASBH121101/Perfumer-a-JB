@@ -397,3 +397,69 @@ test("per-IP counters separate clients but remain isolated by route scope", asyn
   assert.notEqual(binding.keys[0], binding.keys[2], "different IPs must use different opaque counter keys");
   assert.equal(binding.keys.some(key => key.includes("203.0.113.")), false);
 });
+
+
+test("static CSS, JS and product image assets never consume the auth rate-limit binding", async () => {
+  const binding = rateLimitBinding({ success: false });
+  const requestedAssets = [];
+  const env = {
+    AUTH_RATE_LIMIT: binding,
+    JB_RATE_LIMIT_IDENTITY_SECRET: TEST_RATE_LIMIT_SECRET,
+    JB_SECURITY_GUARD_RATE_LIMIT_REQUIRED: "true",
+    ASSETS: {
+      async fetch(request) {
+        requestedAssets.push(new URL(request.url).pathname);
+        return new Response("static asset", {
+          status: 200,
+          headers: { "Content-Type": "text/plain" },
+        });
+      },
+    },
+  };
+  const assetPaths = [
+    "/assets/styles.css",
+    "/assets/admin-v2.js",
+    "/assets/perfume.jpg",
+    "/assets/perfume.png",
+    "/assets/perfume.webp",
+    "/assets/perfume.avif",
+  ];
+
+  for (const path of assetPaths) {
+    const response = await worker.fetch(new Request(origin + path), env);
+    assert.equal(response.status, 200, path + " must be served normally");
+    assert.equal(await response.text(), "static asset");
+  }
+
+  assert.deepEqual(requestedAssets, assetPaths);
+  assert.equal(binding.keys.length, 0, "static files must not consume authentication counters");
+});
+
+test("R2 product image delivery never consumes the auth rate-limit binding", async () => {
+  const binding = rateLimitBinding({ success: false });
+  const requestedKeys = [];
+  const env = {
+    AUTH_RATE_LIMIT: binding,
+    JB_RATE_LIMIT_IDENTITY_SECRET: TEST_RATE_LIMIT_SECRET,
+    JB_SECURITY_GUARD_RATE_LIMIT_REQUIRED: "true",
+    PHOTOS: {
+      async get(key) {
+        requestedKeys.push(key);
+        return {
+          body: new Uint8Array([0x52, 0x49, 0x46, 0x46]),
+          httpEtag: '"image-etag"',
+        };
+      },
+    },
+  };
+
+  const response = await worker.fetch(
+    new Request(origin + "/media/products/perfume.webp"),
+    env,
+  );
+
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("ETag"), '"image-etag"');
+  assert.deepEqual(requestedKeys, ["products/perfume.webp"]);
+  assert.equal(binding.keys.length, 0, "R2 image delivery must not consume authentication counters");
+});
