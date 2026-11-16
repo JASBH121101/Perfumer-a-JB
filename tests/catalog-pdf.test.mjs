@@ -134,7 +134,7 @@ test("PDF resolves a decant origin name and never exposes an opaque product iden
   assert.doesNotMatch(unknown, /e3e70682-c209/u);
 });
 
-test("PDF includes public WhatsApp contacts with the primary contact first", () => {
+test("PDF uses only the primary public WhatsApp contact", () => {
   const html = buildCatalogPdfHtml({
     products: [{ id: "p", name: "Perfume", status: "published", productType: "perfume", attributes: {} }],
     contacts: [
@@ -143,8 +143,9 @@ test("PDF includes public WhatsApp contacts with the primary contact first", () 
       { label: "Privado", phone: "+505 6666 3333", showPublic: false, isPrimary: false },
     ],
   });
-  assert.ok(html.indexOf("Principal") < html.indexOf("Secundario"));
+  assert.match(html, /Principal/u);
   assert.match(html, /https:\/\/wa\.me\/50577772222/u);
+  assert.doesNotMatch(html, /Secundario/u);
   assert.doesNotMatch(html, /Privado/u);
 });
 
@@ -167,10 +168,14 @@ test("PDF renders product-specific WhatsApp and advisor links using the primary 
       { label: "Principal", phone: "+505 7777 2222", showPublic: true, isPrimary: true },
     ],
     publicUrl: "https://jasbh121101.github.io/Perfumer-a-JB/",
-    watermarkUrl: "https://jasbh121101.github.io/Perfumer-a-JB/assets/perfumeria-jb-watermark.png",
+    logoUrl: "https://jasbh121101.github.io/Perfumer-a-JB/assets/logo-perfumeria-jb.svg",
+    watermarkUrl: "https://jasbh121101.github.io/Perfumer-a-JB/assets/logo-perfumeria-jb.svg",
   });
   assert.match(html, /wa\.me\/50577772222\?text=/u);
-  assert.match(html, /Estoy interesado en Noches de Oro/u);
+  const whatsappHref = html.match(/href="(https:\/\/wa\.me\/50577772222\?text=[^"]+)"/u)?.[1];
+  assert.ok(whatsappHref, "product WhatsApp link is present");
+  const whatsappMessage = new URL(whatsappHref).searchParams.get("text");
+  assert.equal(whatsappMessage, "Hola, Perfumería JB. Estoy interesado en Noches de Oro. ¿Podrían brindarme más información?");
   assert.match(html, /asesoria=Noches\+de\+Oro#asesor/u);
   assert.match(html, /class="product-action whatsapp-action"/u);
   assert.match(html, /class="product-action advisor-action"/u);
