@@ -7,7 +7,15 @@ preview_urls = false
 
 [vars]
 ALLOWED_ORIGINS = "https://jasbh121101.github.io,http://localhost:8788,http://127.0.0.1:8788"
+JB_SECURITY_GUARD_RATE_LIMIT_REQUIRED = "true"
 
 [[r2_buckets]]
 binding = "PHOTOS"
 bucket_name = "perfumeria-jb-assets"
+
+# JB Security Guard: owner setup/login, per Cloudflare client IP, 8 requests per minute.
+# This namespace ID is reserved for this Perfumería JB binding in the Cloudflare account.
+[[ratelimits]]
+name = "AUTH_RATE_LIMIT"
+namespace_id = "2026111601"
+simple = { limit = 10, period = 60 }

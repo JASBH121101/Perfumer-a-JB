@@ -1,6 +1,7 @@
 import { createCatalogApplication } from "../application/catalog-application.mjs";
 import { PostgresCatalogRepository } from "../platform/postgres-catalog-repository.mjs";
 import { NeonDatabase } from "../platform/neon-database.mjs";
+import { checkOwnerAuthRateLimit } from "./security-guard.mjs";
 import {
   createAdminSession,
   resolveAdminSession,
@@ -388,6 +389,11 @@ export default {
       if (!url.pathname.startsWith("/api/") && !url.pathname.startsWith("/media/")) {
         if (env?.ASSETS?.fetch) return env.ASSETS.fetch(request);
         return json({ success:false, error:"static_assets_not_configured" },404);
+      }
+      if (request.method === "POST" &&
+          (url.pathname === "/api/auth/login" || url.pathname === "/api/auth/setup")) {
+        const rateLimitResponse = await checkOwnerAuthRateLimit(request, env || {}, url.pathname);
+        if (rateLimitResponse) return withCors(rateLimitResponse, request, env || {});
       }
       let requestEnv = env || {};
       if (!requestEnv.DB && requestEnv.DATABASE_URL) {

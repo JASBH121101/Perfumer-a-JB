@@ -1,0 +1,64 @@
+# Integración de JB Security Guard en Perfumería JB
+
+## Alcance
+
+Perfumería JB usa un Cloudflare Worker para su API. Por eso integra el adaptador nativo de Workers de JB Security Guard, no el adaptador de Pages Functions ni el middleware Node.js de la entrada principal.
+
+La integración protege únicamente los endpoints públicos de autenticación inicial del propietario:
+
+- `POST /api/auth/login`
+- `POST /api/auth/setup`
+
+El límite es de **10 solicitudes por minuto y por IP** en cada ubicación de Cloudflare. Login y setup usan scopes separados. El bloqueo que ya existe en Neon (6 fallos por usuario y 15 minutos) se conserva como defensa complementaria.
+
+El control se ejecuta en el Worker antes de crear la conexión a Neon. Las solicitudes rechazadas reciben HTTP 429; si el binding, la clave secreta o la IP confiable no están disponibles, se rechazan con HTTP 503 (fail-closed).
+
+## Identidad y privacidad
+
+La identidad de contador sale únicamente de `CF-Connecting-IP`, que Cloudflare entrega al Worker. No se utiliza `X-Forwarded-For`, el cuerpo JSON, el nombre de usuario, las cookies ni valores enviados por el navegador.
+
+Security Guard transforma la IP con HMAC-SHA-256 usando el secreto `JB_RATE_LIMIT_IDENTITY_SECRET`. La clave enviada al binding es un hash opaco; la IP original no se incluye en la clave ni en los eventos de Security Guard.
+
+El secreto debe tener al menos 32 bytes y **no se guarda en Git, Wrangler vars ni en el frontend**. El Worker falla cerrado si está activado el modo requerido y el secreto o el binding faltan.
+
+## Recursos Cloudflare
+
+La configuración declara un único binding nativo `AUTH_RATE_LIMIT`:
+
+- Namespace: `2026111601` (reservado para este binding).
+- Ventana: 60 segundos.
+- Límite: 10 llamadas por IP y scope.
+
+El `namespace_id` debe ser un entero positivo único en la cuenta Cloudflare. Si se reutiliza en otro Worker, sus contadores pueden compartirse; verifica el inventario de bindings antes de crear otros namespaces.
+
+No se crea un Worker adicional, Durable Object, base de datos, KV, cola ni servicio intermedio. La API de Rate Limiting se ejecuta desde el Worker existente. Las solicitudes siguen sujetas a los límites de consumo del plan Workers.
+
+## Configuración de secretos
+
+Antes de desplegar el Worker de stage, genera un secreto aleatorio de al menos 32 bytes fuera del repositorio y configúralo de forma interactiva:
+
+```bash
+npx wrangler secret put JB_RATE_LIMIT_IDENTITY_SECRET --config wrangler.api.toml
+```
+
+Wrangler solicitará el valor sin incluirlo en el comando. No lo compartas en el chat ni lo guardes en el repositorio. **La operación `secret put` crea y despliega una nueva versión del Worker**, así que debe ejecutarse solo después de revisar y fusionar el cambio en la rama principal y cuando se autorice el despliegue de stage.
+
+Para desarrollo local, utiliza un archivo `.dev.vars` ignorado por Git, con el mismo nombre de secreto. No reutilices un valor de prueba en producción.
+
+## Fuente y mantenimiento
+
+Los dos módulos Worker-native se incluyen como una copia vendorizada del repositorio JB Expert QA en el commit:
+
+`b13034868bb50eb4cc4c024212713936406a7ce6`
+
+Archivos fuente:
+- `packages/security-guard/src/cloudflare-worker-rate-limit.js`
+- `packages/security-guard/src/rate-limit-contract.js`
+
+No se añadió una dependencia npm porque no se pudo confirmar que `@jb/security-guard@0.1.0` esté disponible públicamente en el registro; el repositorio tiene su flujo de publicación preparado, pero no se encontró un tag o release que lo haya ejecutado. Cuando el paquete se publique y se confirme, se podrá reemplazar esta copia por `@jb/security-guard/cloudflare-worker-rate-limit`.
+
+## Limitaciones
+
+El Rate Limiting API de Workers usa contadores aproximados, locales por ubicación de Cloudflare y con sincronización eventual. Una ráfaga distribuida puede superar temporalmente el umbral. Este control reduce intentos repetidos por IP, pero una red móvil, empresa o NAT puede compartir una IP entre varias personas; por eso se limita a las rutas de autenticación y conserva un margen de 10 solicitudes por minuto. No es una cuota global exacta ni sustituye WAF, DDoS Protection, autorización, validación de origen o el bloqueo de intentos que ya persiste en Neon.
+
+La integración no se considera activa en el Worker desplegado hasta configurar el secreto y desplegar la versión con el binding.
