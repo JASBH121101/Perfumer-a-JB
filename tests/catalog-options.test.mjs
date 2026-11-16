@@ -8,6 +8,7 @@ import {
   getProductTypeHelp,
   getProductTypeLabel,
   getTemplateCategories,
+  getActiveTemplateTypeOptions,
   getVisibleCatalogCategories,
 } from "../public/assets/catalog-options.js";
 
@@ -104,4 +105,14 @@ test("custom inactive categories are only retained when editing their existing p
   assert.deepEqual(edit.map(item => item.catalogCategoryId), ["cat-custom", "cat-body"]);
   assert.equal(edit[0].templateId, "perfumes");
   assert.equal(edit[0].active, false);
+});
+
+test("PDF type filters expose only active template categories and deduplicate matching templates", () => {
+  const activeTypes = getActiveTemplateTypeOptions([
+    ...categories,
+    { id: "c-perfume-custom", name: "Perfume/Fragancia", slug: "perfume-fragancia", isActive: true },
+  ]);
+  assert.deepEqual(activeTypes.map(item => item.id), ["perfumes", "body-mist"]);
+  assert.deepEqual(activeTypes.map(item => item.name), ["Perfumes", "Body mist"]);
+  assert.ok(!activeTypes.some(item => item.id === "sets" || item.id === "decants"));
 });
