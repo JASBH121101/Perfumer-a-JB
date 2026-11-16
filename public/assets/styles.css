@@ -261,3 +261,43 @@
 @media(max-width:650px){.hero.hero-image{min-height:0;padding:0;grid-template-columns:none;aspect-ratio:16/9;}}
 
 .hero-image-hotspot-advisor{appearance:none;border:0;padding:0;background:transparent;color:inherit;cursor:pointer}
+
+
+/* Dynamic public catalogue facets and floating JB Advisor dialog. */
+.filter-select-wrap{display:block;min-width:190px;max-width:260px}
+.filter-select-wrap select{width:100%;min-width:0;min-height:48px;padding:11px 38px 11px 13px;border:1px solid var(--line);border-radius:3px;background:var(--white);color:var(--ink);font:inherit;font-size:13px}
+.filter-select-wrap select:focus-visible{outline:2px solid #a98758;outline-offset:2px}
+.advisor-fab{position:fixed;z-index:30;right:18px;bottom:calc(18px + env(safe-area-inset-bottom,0px));display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:52px;padding:0 18px;border:1px solid #d5b775;border-radius:999px;background:#171411;color:#fff3d9;box-shadow:0 7px 24px #0003;font:600 12px var(--sans);letter-spacing:.02em;cursor:pointer}
+.advisor-fab-icon{display:grid;place-items:center;width:25px;height:25px;border:1px solid #caa767;border-radius:50%;color:#e7c47a;font-size:16px}
+.advisor-fab:hover{background:#292119;transform:translateY(-2px)}
+.advisor-fab:focus-visible{outline:3px solid #d7b97c;outline-offset:3px}
+.advisor-dialog{width:min(590px,calc(100% - 28px));max-width:590px;max-height:min(84dvh,780px);overflow:auto;padding:0;border:1px solid #cbb99f;border-radius:8px;background:var(--white);color:var(--ink);box-shadow:0 25px 90px #0006}
+.advisor-dialog::backdrop{background:#100d0bcc;backdrop-filter:blur(3px)}
+.advisor-dialog-inner{padding:clamp(20px,4vw,30px)}
+.advisor-dialog-head{position:relative;display:flex;align-items:flex-start;justify-content:space-between;gap:18px;padding:0 38px 18px 0;border-bottom:1px solid var(--line)}
+.advisor-dialog-head .eyebrow{margin:0 0 6px}
+.advisor-dialog-head h2{margin:0;font:500 clamp(25px,4vw,34px)/1.1 var(--serif);color:var(--ink)}
+.advisor-dialog .dialog-close{position:absolute;right:-28px;top:-18px;width:42px;height:42px;border:0;border-radius:50%;background:transparent;color:var(--muted);font-size:30px;cursor:pointer}
+.advisor-dialog .dialog-close:focus-visible{outline:2px solid #a98758;outline-offset:2px}
+.advisor-dialog .advisor-form{display:grid;gap:12px;margin-top:18px;padding:0;border:0;background:transparent}
+.advisor-dialog .advisor-form label{font-size:13px;font-weight:700;color:var(--ink)}
+.advisor-dialog .advisor-form textarea{width:100%;min-height:124px;resize:vertical;border:1px solid var(--line);border-radius:5px;background:#fffdf9;color:var(--ink);padding:13px;font:400 14px/1.55 var(--sans)}
+.advisor-dialog .advisor-form textarea:focus-visible{outline:2px solid #a98758;outline-offset:2px}
+.advisor-dialog .advisor-form-footer{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.advisor-dialog .advisor-form-footer>span{font-size:11px;line-height:1.45;color:var(--muted)}
+.advisor-dialog .advisor-form-footer .button{flex:0 0 auto;min-height:44px}
+.advisor-dialog .advisor-status{min-height:18px;margin:0;font-size:11px;color:var(--muted)}
+.advisor-dialog .advisor-results{margin-top:16px}
+@media(max-width:650px){
+  .catalog-tools{gap:10px}
+  .catalog-tools .search-wrap{max-width:none}
+  .filter-select-wrap{width:100%;max-width:none}
+  .filter-select-wrap select{min-height:46px}
+  .advisor-fab{right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));min-height:48px;padding:0 15px}
+  .advisor-dialog{width:calc(100% - 20px);max-height:calc(88dvh - env(safe-area-inset-top,0px))}
+  .advisor-dialog-inner{padding:19px 16px}
+  .advisor-dialog-head{padding-right:32px}
+  .advisor-dialog .dialog-close{right:-12px;top:-12px}
+  .advisor-dialog .advisor-form-footer{align-items:stretch;flex-direction:column}
+  .advisor-dialog .advisor-form-footer .button{width:100%}
+}
