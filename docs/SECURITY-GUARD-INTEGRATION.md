@@ -71,7 +71,11 @@ Se añadió una adaptación Worker-native del módulo upstream `security-headers
 
 Se aplica en el borde a todas las respuestas del Worker (API, errores, preflight CORS, rate-limit y recursos estáticos si se enlazan), sin alterar las cabeceras explícitas ya existentes. Incluye `X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy: same-origin`, una `Permissions-Policy` que deshabilita cámara/micrófono/geolocalización y HSTS de un año solo en HTTPS.
 
-No se activa CSP todavía: el Worker sirve API y media, mientras que el HTML/JS/CSS del catálogo vive en GitHub Pages. Aplicar una CSP sin auditar los scripts, estilos, fuentes e imágenes del sitio podría romper el storefront. Tampoco se usa `includeSubDomains` ni `preload`, porque no controlamos toda la zona de subdominios.
+Se aplica CSP desde una etiqueta `meta http-equiv` en ambas páginas de GitHub Pages: catálogo público y panel administrador. La política mantiene `script-src 'self'` sin `unsafe-inline` ni `unsafe-eval`; limita las conexiones a la API de Stage y las fuentes Google; permite imágenes del Worker, vistas previas `blob:`/`data:`, y estilos inline porque el panel genera una hoja imprimible con CSS y el frontend ajusta estilos de progreso de carga.
+
+La política declara `default-src 'self'`, `object-src 'none'`, `base-uri 'self'`, `form-action 'self'` y `frame-src 'none'`. La URL de API permitida está sincronizada con `public/assets/runtime-config.js`; si cambia el host de API o se incorpora otro proveedor, CSP debe actualizarse en el mismo cambio.
+
+**Límite de GitHub Pages:** esta CSP se entrega como política meta, no como cabecera HTTP. Por eso no puede sustituir una CSP de respuesta ni aplicar directivas como `frame-ancestors`, `sandbox` o reportes. No se afirma que proteja contra el enmarcado de la página. HSTS y las cabeceras HTTP del Worker siguen actuando solo en respuestas servidas por el Worker. Tampoco se usa `includeSubDomains` ni `preload`.
 
 La defensa de origen ya existe en el Worker para métodos mutantes: validación exacta de `Origin`, CORS limitado a la allowlist y exigencia de JSON en operaciones JSON. La cookie de sesión continúa `HttpOnly; Secure; SameSite=Strict`. Por ahora no se duplica esa protección con el middleware Node de origen/CSRF; se auditará en la siguiente fase junto al flujo real de cookie y frontend.
 
