@@ -13,6 +13,19 @@ El límite es de **10 solicitudes por minuto y por IP** en cada ubicación de Cl
 
 El control se ejecuta en el Worker antes de crear la conexión a Neon. Las solicitudes rechazadas reciben HTTP 429; si el binding, la clave secreta o la IP confiable no están disponibles, se rechazan con HTTP 503 (fail-closed).
 
+## Selección de rutas y exclusión de archivos estáticos
+
+El binding `AUTH_RATE_LIMIT` no es un contador de todas las peticiones HTTP del sitio. El Worker lo consulta exclusivamente antes de `POST /api/auth/login` y `POST /api/auth/setup`, es decir, antes de ejecutar la autenticación o el registro inicial del propietario.
+
+Por diseño, no consume ese contador al servir:
+
+- Archivos estáticos del frontend a través de `ASSETS.fetch`, incluidos `.css`, `.js`, `.jpg`, `.jpeg`, `.png`, `.webp` y `.avif`.
+- Fotografías de productos entregadas desde R2 por rutas `/media/`.
+
+Las pruebas de regresión verifican que esas solicitudes entregan su contenido sin llamar al binding `AUTH_RATE_LIMIT`.
+
+**Alcance importante:** el limitador actual es específicamente una defensa contra fuerza bruta en login/setup. Las rutas dinámicas públicas como `GET /api/catalog`, `GET /api/catalog/:slug` y `POST /api/advisor/fragrance` sí ejecutan lógica y/o consultas a Neon, pero no consumen este binding de autenticación. Para limitar tráfico general de esas API sin falsos positivos se debe definir una política independiente por tipo de ruta y un umbral apropiado; no se reutiliza el límite de 10 solicitudes/minuto del login porque podría perjudicar filtros, navegación y consultas legítimas.
+
 ## Umbrales y duración de los bloqueos
 
 Son dos controles distintos y no una lista negra permanente de IP:
