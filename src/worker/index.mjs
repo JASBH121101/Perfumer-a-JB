@@ -387,7 +387,7 @@ export default {
     try {
       if (url.pathname.startsWith("/api/") && request.method === "OPTIONS") {
         if (!isAllowedOrigin(request, env)) {
-          return json({ success:false, error:"origin_rejected", message:"Request origin is not allowed" },403);
+          return secureResponse(json({ success:false, error:"origin_rejected", message:"Request origin is not allowed" },403), request, env || {});
         }
         return secureResponse(new Response(null, { status:204 }), request, env);
       }
