@@ -13,7 +13,7 @@ JB_SECURITY_GUARD_RATE_LIMIT_REQUIRED = "true"
 binding = "PHOTOS"
 bucket_name = "perfumeria-jb-assets"
 
-# JB Security Guard: owner setup/login, per Cloudflare client IP, 8 requests per minute.
+# JB Security Guard: owner setup/login, per Cloudflare client IP, 10 requests per minute.
 # This namespace ID is reserved for this Perfumería JB binding in the Cloudflare account.
 [[ratelimits]]
 name = "AUTH_RATE_LIMIT"
