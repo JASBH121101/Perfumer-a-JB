@@ -2,6 +2,7 @@ import { createCatalogApplication } from "../application/catalog-application.mjs
 import { PostgresCatalogRepository } from "../platform/postgres-catalog-repository.mjs";
 import { NeonDatabase } from "../platform/neon-database.mjs";
 import { checkOwnerAuthRateLimit } from "./security-guard.mjs";
+import { applyCloudflareWorkerSecurityHeaders } from "../security/jb-security-guard/cloudflare-worker-security-headers.js";
 import {
   createAdminSession,
   resolveAdminSession,
@@ -50,6 +51,10 @@ function withCors(response, request, env = {}) {
   const headers = new Headers(response.headers);
   for (const [key, value] of Object.entries(corsHeaders(request, env))) headers.set(key, value);
   return new Response(response.body, {status:response.status,statusText:response.statusText,headers});
+}
+
+function secureResponse(response, request, env = {}) {
+  return applyCloudflareWorkerSecurityHeaders(withCors(response, request, env), request);
 }
 
 class HttpError extends Error {
@@ -384,16 +389,16 @@ export default {
         if (!isAllowedOrigin(request, env)) {
           return json({ success:false, error:"origin_rejected", message:"Request origin is not allowed" },403);
         }
-        return withCors(new Response(null, { status:204 }), request, env);
+        return secureResponse(new Response(null, { status:204 }), request, env);
       }
       if (!url.pathname.startsWith("/api/") && !url.pathname.startsWith("/media/")) {
-        if (env?.ASSETS?.fetch) return env.ASSETS.fetch(request);
+        if (env?.ASSETS?.fetch) return secureResponse(await env.ASSETS.fetch(request), request, env);
         return json({ success:false, error:"static_assets_not_configured" },404);
       }
       if (request.method === "POST" &&
           (url.pathname === "/api/auth/login" || url.pathname === "/api/auth/setup")) {
         const rateLimitResponse = await checkOwnerAuthRateLimit(request, env || {}, url.pathname);
-        if (rateLimitResponse) return withCors(rateLimitResponse, request, env || {});
+        if (rateLimitResponse) return secureResponse(rateLimitResponse, request, env || {});
       }
       let requestEnv = env || {};
       if (!requestEnv.DB && requestEnv.DATABASE_URL) {
@@ -402,7 +407,7 @@ export default {
         await client.connect();
         requestEnv = { ...requestEnv, DB:new NeonDatabase(client) };
       }
-      return withCors(await handleRequest(request,requestEnv), request, requestEnv);
+      return secureResponse(await handleRequest(request,requestEnv), request, requestEnv);
     } catch(error) {
       let response;
       if (error instanceof HttpError) response = json({success:false,error:error.code,message:error.message},error.status);
@@ -411,7 +416,7 @@ export default {
         console.error(JSON.stringify({level:"error",event:"perfumeria_api_error",message:error instanceof Error?error.message:"Unknown error",path:url.pathname,method:request.method}));
         response = json({success:false,error:"internal_error",message:"The request could not be completed"},500);
       }
-      return withCors(response, request, env || {});
+      return secureResponse(response, request, env || {});
     } finally {
       if(client) { try { await client.end(); } catch {} }
     }
