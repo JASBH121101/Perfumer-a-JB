@@ -184,13 +184,13 @@ test("PDF type selector is populated only from active template categories", () =
   assert.ok(source.includes("typeSelect.innerHTML"));
 });
 
-test("mobile spacing compacts the public advisor/catalog gap and Admin dashboard", () => {
-  assert.ok(adminStyles.includes(".advisor-section{padding:26px 18px 24px"));
+test("public advisor dialog floats over the catalogue and Admin dashboard remains compact", () => {
+  assert.ok(adminStyles.includes(".advisor-dialog{width:min(590px"));
+  assert.ok(adminStyles.includes(".advisor-fab{position:fixed"));
   assert.ok(adminStyles.includes(".catalog-section{padding:30px 18px 42px"));
   assert.ok(adminStyles.includes(".admin-shell{padding:22px 12px 36px"));
   assert.ok(adminStyles.includes(".pdf-export-panel{margin:10px 0 14px;padding:12px"));
 });
-
 test("storefront requests the current compact responsive stylesheet", () => {
-  assert.ok(storefrontMarkup.includes("styles.css?v=20261116-centered-clear-v1"));
+  assert.ok(storefrontMarkup.includes("styles.css?v=20261116-dynamic-facets-advisor-modal-v1"));
 });
