@@ -63,3 +63,22 @@ test("security headers reject invalid adapter inputs", () => {
   assert.throws(() => applyCloudflareWorkerSecurityHeaders({}, new Request(API_ORIGIN)), /Fetch API Response/u);
   assert.throws(() => applyCloudflareWorkerSecurityHeaders(new Response("ok"), null), /request URL/u);
 });
+
+test("Worker security headers cover rejected preflight and static fallback responses", async () => {
+  const rejectedPreflight = await worker.fetch(new Request(API_ORIGIN + "/api/auth/login", {
+    method: "OPTIONS",
+    headers: {
+      Origin: "https://attacker.example",
+      "Access-Control-Request-Method": "POST",
+    },
+  }), {});
+  assert.equal(rejectedPreflight.status, 403);
+  assert.equal(rejectedPreflight.headers.get("X-Content-Type-Options"), "nosniff");
+  assert.equal(rejectedPreflight.headers.get("Strict-Transport-Security"), "max-age=31536000");
+  assert.equal(rejectedPreflight.headers.get("Access-Control-Allow-Origin"), null);
+
+  const staticFallback = await worker.fetch(new Request(API_ORIGIN + "/not-an-api-route"), {});
+  assert.equal(staticFallback.status, 404);
+  assert.equal(staticFallback.headers.get("X-Content-Type-Options"), "nosniff");
+  assert.equal(staticFallback.headers.get("X-Frame-Options"), "SAMEORIGIN");
+});
