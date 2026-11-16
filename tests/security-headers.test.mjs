@@ -82,3 +82,23 @@ test("Worker security headers cover rejected preflight and static fallback respo
   assert.equal(staticFallback.headers.get("X-Content-Type-Options"), "nosniff");
   assert.equal(staticFallback.headers.get("X-Frame-Options"), "SAMEORIGIN");
 });
+
+test("Worker security headers are applied to JB Security Guard rate-limit responses", async () => {
+  const response = await worker.fetch(new Request(API_ORIGIN + "/api/auth/login", {
+    method: "POST",
+    headers: {
+      Origin: API_ORIGIN,
+      "Content-Type": "application/json",
+      "CF-Connecting-IP": "203.0.113.88",
+    },
+    body: JSON.stringify({ username: "owner", password: "not-a-real-password" }),
+  }), {
+    AUTH_RATE_LIMIT: { async limit() { return { success: false }; } },
+    JB_RATE_LIMIT_IDENTITY_SECRET: "perfumeria-jb-test-rate-limit-secret-32-bytes",
+    JB_SECURITY_GUARD_RATE_LIMIT_REQUIRED: "true",
+  });
+  assert.equal(response.status, 429);
+  assert.equal(response.headers.get("Retry-After"), "60");
+  assert.equal(response.headers.get("X-Content-Type-Options"), "nosniff");
+  assert.equal(response.headers.get("Strict-Transport-Security"), "max-age=31536000");
+});
