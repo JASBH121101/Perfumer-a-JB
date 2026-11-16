@@ -148,3 +148,83 @@ test("public catalog and product detail expose reference data for inspired perfu
   assert.equal(originalCatalog.products[0].attributes.inspiredBrand, undefined);
   assert.equal(originalCatalog.products[0].attributes.commercialFamily, "Árabe");
 });
+
+
+test("public type facets are derived from published product classification and commercial family", () => {
+  const inspired = {
+    ...products[0],
+    id: "facet-inspired",
+    attributes: { ...products[0].attributes, classification: "Inspiración" },
+  };
+  const designer = {
+    ...products[1],
+    id: "facet-designer",
+    attributes: { ...products[1].attributes, classification: "Original", commercialFamily: "Diseñador" },
+  };
+  const niche = {
+    ...products[1],
+    id: "facet-niche",
+    attributes: { ...products[1].attributes, classification: "Original", commercialFamily: "Nicho" },
+  };
+  const hiddenDraft = {
+    ...products[2],
+    id: "facet-draft",
+    attributes: { ...products[2].attributes, classification: "Original", commercialFamily: "Árabe" },
+  };
+  const hiddenCategory = {
+    ...products[3],
+    id: "facet-hidden-category",
+    attributes: { ...products[3].attributes, classification: "Original", commercialFamily: "Árabe" },
+  };
+
+  const initial = buildPublicCatalog({ products: [inspired], categories });
+  assert.deepEqual(initial.segments, [
+    { id: "classification:inspiracion", label: "Inspiraciones", count: 1 },
+  ]);
+
+  const expandedProducts = [inspired, designer, niche, hiddenDraft, hiddenCategory];
+  const expanded = buildPublicCatalog({
+    products: expandedProducts,
+    categories,
+    filters: { q: "citrus" },
+  });
+  assert.deepEqual(expanded.segments, [
+    { id: "family:disenador", label: "Diseñador", count: 1 },
+    { id: "classification:inspiracion", label: "Inspiraciones", count: 1 },
+    { id: "family:nicho", label: "Nicho", count: 1 },
+  ]);
+  assert.equal(expanded.total, 1);
+  assert.equal(expanded.products[0].id, "facet-inspired");
+});
+
+test("public type facet filters combine with category and text search and ignore stale options", () => {
+  const inspired = {
+    ...products[0],
+    id: "facet-inspired",
+    attributes: { ...products[0].attributes, classification: "Inspiración" },
+  };
+  const designer = {
+    ...products[1],
+    id: "facet-designer",
+    attributes: { ...products[1].attributes, classification: "Original", commercialFamily: "Diseñador" },
+  };
+  const records = [inspired, designer];
+
+  const selected = buildPublicCatalog({
+    products: records,
+    categories,
+    filters: { category: "fragancias", segment: "family:disenador", q: "woody" },
+  });
+  assert.equal(selected.total, 1);
+  assert.equal(selected.products[0].id, "facet-designer");
+  assert.equal(selected.selectedSegment, "family:disenador");
+
+  const stale = buildPublicCatalog({
+    products: [inspired],
+    categories,
+    filters: { segment: "family:disenador" },
+  });
+  assert.equal(stale.selectedSegment, "");
+  assert.equal(stale.total, 1);
+  assert.deepEqual(stale.segments.map(item => item.id), ["classification:inspiracion"]);
+});

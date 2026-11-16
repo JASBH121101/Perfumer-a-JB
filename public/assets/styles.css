@@ -259,3 +259,5 @@
 .hero-image-hotspot-advisor{left:55.5%;width:35.5%;}
 .hero-image-hotspot:focus-visible{outline:3px solid #fff3d7;outline-offset:2px;box-shadow:0 0 0 5px #171411;}
 @media(max-width:650px){.hero.hero-image{min-height:0;padding:0;grid-template-columns:none;aspect-ratio:16/9;}}
+
+.hero-image-hotspot-advisor{appearance:none;border:0;padding:0;background:transparent;color:inherit;cursor:pointer}
