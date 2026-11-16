@@ -87,7 +87,7 @@ test("authenticated photo upload stores bytes using the detected MIME type", asy
   const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46]);
   const response = await worker.fetch(uploadRequest(photoForm(jpeg, "image/jpeg", "perfume.jpg")), env);
 
-  assert.equal(response.status, 201);
+  assert.equal(response.status, 201, JSON.stringify(await response.clone().json()));
   assert.equal(writes.length, 1);
   assert.match(writes[0].key, /^products\/[0-9a-f-]+\.jpg$/u);
   assert.equal(writes[0].options.httpMetadata.contentType, "image/jpeg");
@@ -102,7 +102,7 @@ test("authenticated photo upload rejects MIME spoofing before any R2 write", asy
   const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46]);
   const response = await worker.fetch(uploadRequest(photoForm(jpeg, "image/png", "spoofed.png")), env);
 
-  assert.equal(response.status, 415);
+  assert.equal(response.status, 415, JSON.stringify(await response.clone().json()));
   assert.equal((await response.json()).error, "photo_mime_mismatch");
   assert.equal(writes.length, 0);
 });
