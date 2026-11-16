@@ -249,3 +249,13 @@
   .category-list{margin-top:10px}
   .contact-admin{margin-top:12px}
 }
+
+
+/* Hero gráfico JB: una sola imagen y enlaces accesibles sobre sus dos botones. */
+.hero.hero-image{position:relative;display:block;min-height:0;width:100%;aspect-ratio:16/9;padding:0;overflow:hidden;isolation:isolate;background:#171411;}
+.hero-image-art{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;}
+.hero-image-hotspot{position:absolute;z-index:2;display:block;top:70.5%;height:12%;border-radius:4px;background:transparent;overflow:hidden;}
+.hero-image-hotspot-catalog{left:4.4%;width:29.5%;}
+.hero-image-hotspot-advisor{left:35.2%;width:18.8%;}
+.hero-image-hotspot:focus-visible{outline:3px solid #fff3d7;outline-offset:2px;box-shadow:0 0 0 5px #171411;}
+@media(max-width:650px){.hero.hero-image{min-height:0;padding:0;grid-template-columns:none;aspect-ratio:16/9;}}
