@@ -159,7 +159,9 @@ function renderProduct(product, {
   const classification = productClassification(attributes);
   const category = categories.find(item => String(item.id) === String(product.catalogCategoryId));
   const categoryName = category?.name || TYPE_LABELS[product.productType] || "Fragancia";
-  const status = availabilityOf(product) === "on_order" ? "Bajo pedido" : "Disponible";
+  const availability = availabilityOf(product);
+  const status = availability === "on_order" ? "Bajo pedido" : "Disponible";
+  const statusClass = availability === "on_order" ? "on-order" : "available";
   const details = productDetails(product, allProducts);
   const visual = image
     ? '<img class="product-image" src="' + escapeHtml(image) + '" alt="' + escapeHtml(product.name) + '">'
@@ -170,7 +172,8 @@ function renderProduct(product, {
     ).join("") + "</dl>"
     : "";
   return '<article class="product-card"><div class="product-visual">' + visual + '</div>' +
-    '<div class="product-copy"><p class="category">' + escapeHtml(categoryName) + " · " + status + '</p>' +
+    '<div class="product-copy"><p class="category">' + escapeHtml(categoryName) + '</p>' +
+    '<p class="availability ' + statusClass + '">' + status + '</p>' +
     (classification ? '<p class="classification">' + escapeHtml(classification) + "</p>" : "") +
     '<h2>' + escapeHtml(product.name) + "</h2>" +
     (attributes.brand ? '<p class="brand">' + escapeHtml(attributes.brand) + "</p>" : "") +
@@ -236,10 +239,19 @@ export function buildCatalogPdfHtml({
   dateLabel = new Date().toLocaleDateString("es-NI", { year: "numeric", month: "long", day: "numeric" }),
   filterDescription = "",
 } = {}) {
-  const groups = [
-    { key: "available", title: "Disponibles", products: products.filter(product => availabilityOf(product) === "available") },
-    { key: "on_order", title: "Bajo pedido", products: products.filter(product => availabilityOf(product) === "on_order") },
-  ].filter(group => group.products.length);
+  const isInspirationProduct = product => clean(product?.attributes?.classification)
+    .normalize("NFD").replace(/[\\u0300-\\u036f]/gu, "").toLocaleLowerCase("es") === "inspiracion";
+  const inspirationProducts = products.filter(isInspirationProduct);
+  const standardProducts = products.filter(product => !isInspirationProduct(product));
+  const renderGroups = items => [
+    { key: "available", title: "Disponibles", products: items.filter(product => availabilityOf(product) === "available") },
+    { key: "on_order", title: "Bajo pedido", products: items.filter(product => availabilityOf(product) === "on_order") },
+  ].filter(group => group.products.length).map(group =>
+    '<section class="catalog-section"><h2 class="section-title">' + group.title + '</h2>' +
+    '<div class="grid">' + group.products.map(product => renderProduct(product, {
+      allProducts, categories, imageUrl, primaryContact, publicUrl,
+    })).join("") + "</div></section>",
+  ).join("");
   const contactList = (Array.isArray(contacts) ? contacts : [])
     .filter(contact => contact && (contact.showPublic ?? contact.show_public) !== false)
     .map(formatContact).filter(Boolean)
@@ -252,12 +264,14 @@ export function buildCatalogPdfHtml({
   const publicLink = clean(publicUrl)
     ? '<a class="catalog-link" href="' + escapeHtml(publicUrl) + '">' + escapeHtml(publicUrl) + "</a>"
     : "";
-  const sections = groups.map(group =>
-    '<section class="catalog-section"><h2 class="section-title">' + group.title + '</h2>' +
-    '<div class="grid">' + group.products.map(product => renderProduct(product, {
-      allProducts, categories, imageUrl, primaryContact, publicUrl,
-    })).join("") + "</div></section>",
-  ).join("");
+  const standardSections = renderGroups(standardProducts);
+  const inspirationSections = inspirationProducts.length
+    ? '<section class="inspiration-collection' + (standardProducts.length ? ' starts-new-page' : '') + '">' +
+      '<h2 class="collection-title">Esencias de Inspiración JB</h2>' +
+      '<p class="collection-intro">' + inspirationProducts.length + ' fragancias de inspiración disponibles en el catálogo.</p>' +
+      renderGroups(inspirationProducts) + "</section>"
+    : "";
+  const sections = standardSections + inspirationSections;
   const safeLogo = clean(logoUrl)
     ? '<img class="logo" data-logo="true" src="' + escapeHtml(logoUrl) + '" alt="Perfumería JB">'
     : '<div class="logo-placeholder">JB</div>';
@@ -268,7 +282,7 @@ export function buildCatalogPdfHtml({
     '.preview-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#251e18;color:#fff;padding:12px 16px;margin:-20px -20px 22px}' +
     '.preview-toolbar strong{font:500 13pt Georgia,serif}.preview-toolbar div{display:flex;gap:8px;flex-wrap:wrap}.preview-toolbar button{border:1px solid #d6c5ad;background:#fff;color:#251e18;padding:8px 12px;font:600 9pt Arial,sans-serif;cursor:pointer}' +
     '.page{position:relative;z-index:1;max-width:900px;margin:0 auto}.watermark{position:fixed;inset:0;z-index:0;display:grid;place-items:center;pointer-events:none;opacity:.065}.watermark img{display:block;width:min(68%,560px);height:auto;max-height:82vh;object-fit:contain}.product-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.product-action{display:inline-block;padding:5px 9px;border:1px solid #b28b56;border-radius:3px;font-size:7pt;font-weight:700;text-decoration:none}.whatsapp-action{background:#176b43;border-color:#176b43;color:#fff!important}.advisor-action{background:#f6f1e8;color:#76552e!important}.logo,.logo-placeholder{width:52px;height:52px;object-fit:contain;flex:0 0 52px}.logo-placeholder{display:grid;place-items:center;background:#f6f2ec;color:#9a7747;font:22pt Georgia,serif}.header-copy{flex:1;min-width:0}.eyebrow{margin:0 0 4px;color:#9a7747;font-size:7pt;letter-spacing:.2em;font-weight:700}h1{margin:0;font:500 24pt/1.1 Georgia,serif}.date{color:#776d62;font-size:8pt;text-align:right;white-space:nowrap}' +
-    '.intro{margin:0 0 14px;color:#70665c;font-size:8pt}.section-title{font:500 17pt Georgia,serif;color:#76552e;border-bottom:1px solid #b28b56;padding:0 0 6px;margin:17px 0 10px;break-after:avoid;page-break-after:avoid}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}' +
+    '.intro{margin:0 0 14px;color:#70665c;font-size:8pt}.section-title{font:500 17pt Georgia,serif;color:#76552e;border-bottom:1px solid #b28b56;padding:0 0 6px;margin:17px 0 10px;break-after:avoid;page-break-after:avoid}.inspiration-collection.starts-new-page{break-before:page;page-break-before:always}.collection-title{font:500 20pt Georgia,serif;color:#76552e;border-bottom:2px solid #b28b56;padding:0 0 8px;margin:0 0 8px}.collection-intro{margin:0 0 12px;color:#70665c;font-size:8pt}.availability{display:inline-block;margin:2px 0 4px;padding:2px 6px;border-radius:3px;background:#f3eee6;color:#735a38;font-size:6.5pt;font-weight:700}.availability.on-order{background:#f3ece5;color:#8c6138}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}' +
     '.product-card{display:grid;grid-template-columns:32% minmax(0,1fr);gap:9px;border:1px solid #e8dfd4;padding:8px;break-inside:avoid;page-break-inside:avoid;min-width:0}.product-visual{min-width:0;min-height:116px;background:#f6f2ec;display:grid;place-items:center}.product-image,.product-placeholder{display:grid;width:100%;height:116px;object-fit:contain;place-items:center}.product-placeholder{font:23pt Georgia,serif;color:#9a7747}' +
     '.product-copy{min-width:0;overflow-wrap:anywhere}.category{margin:0 0 3px;color:#9a7747;font-size:6.5pt;letter-spacing:.1em;text-transform:uppercase}.classification{margin:0 0 3px;color:#5c4931;font-size:7pt;font-weight:700}h2{font:500 12.5pt/1.15 Georgia,serif;margin:0 0 3px}.brand{font-weight:700;font-size:7.5pt;margin:0 0 3px}.inspiration{font-size:7.5pt;color:#80613a;margin:3px 0}.description{font-size:7.5pt;color:#70665c;margin:4px 0}.details{display:grid;gap:2px;margin:5px 0 0;font-size:6.8pt;color:#655b51}.details div{display:flex;gap:4px;align-items:baseline}.details dt{font-weight:700;flex:0 0 auto}.details dd{margin:0;min-width:0}.price{font-size:11pt;font-weight:700;color:#76552e;margin:7px 0 0}' +
     '.footer{border-top:1px solid #e8dfd4;margin-top:18px;padding-top:9px;color:#81766b;font-size:7.5pt;display:grid;gap:6px}.footer strong{color:#76552e}.footer-contacts{display:flex;gap:8px 16px;flex-wrap:wrap}.footer a{color:#76552e;text-decoration:underline;overflow-wrap:anywhere}.footer-note{color:#81766b;font-size:7pt;margin:0}' +
