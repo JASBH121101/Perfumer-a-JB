@@ -214,3 +214,38 @@
 .pdf-export-buttons{grid-column:1/-1;display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
 @media(max-width:850px){.pdf-export-panel{grid-template-columns:1fr}.pdf-export-controls{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:650px){.pdf-export-panel{padding:14px}.pdf-export-controls{grid-template-columns:1fr}.pdf-export-buttons{display:grid;grid-template-columns:1fr 1fr}.pdf-export-buttons .button{width:100%;font-size:11px}}
+
+
+/* Compact spacing for the advisor-to-catalog flow and mobile Admin */
+@media(max-width:760px){
+  .advisor-section{padding:26px 18px 24px;gap:12px}
+  .advisor-copy .eyebrow{margin-bottom:7px}
+  .advisor-copy h2{margin-bottom:8px}
+  .advisor-copy>p:last-child{margin:0;line-height:1.5}
+  .advisor-form{gap:10px;padding:14px}
+  .advisor-form textarea{min-height:96px;padding:11px}
+  .advisor-form-footer{gap:9px}
+  .advisor-status{min-height:0}
+  .catalog-section{padding:30px 18px 42px}
+  .catalog-tools{margin:16px 0 10px;gap:8px}
+  .status-line{min-height:12px}
+  .pagination{margin-top:24px}
+}
+@media(max-width:650px){
+  .admin-shell{padding:22px 12px 36px}
+  .admin-title{gap:12px;margin-bottom:14px}
+  .admin-shell h1{font-size:30px;margin-bottom:0}
+  .admin-actions{gap:6px}
+  .pdf-export-panel{margin:10px 0 14px;padding:12px;gap:10px}
+  .pdf-export-heading h2{font-size:19px}
+  .pdf-export-controls{gap:8px}
+  .pdf-export-controls select{min-height:38px;padding:7px}
+  .stats-grid{margin-bottom:14px}
+  .stat-card{padding:11px}
+  .stat-card strong{font-size:28px}
+  .admin-layout{gap:12px}
+  .admin-card{padding:12px}
+  .card-heading{gap:8px;margin-bottom:12px}
+  .category-list{margin-top:10px}
+  .contact-admin{margin-top:12px}
+}

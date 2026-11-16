@@ -137,7 +137,7 @@ test("changing perfume classification keeps the selected template ID when rerend
 });
 
 test("admin loads a fresh module URL for the inspiration field rerender fix", () => {
-  assert.match(adminMarkup, /admin-v2\.js\?v=20261116-inspiration-collection-v1/u);
+  assert.match(adminMarkup, /admin-v2\.js\?v=20261116-active-pdf-types-compact-v1/u);
 });
 
 test("admin exposes PDF preview and filters for availability, classification, type and category", () => {
@@ -152,7 +152,7 @@ test("admin exposes PDF preview and filters for availability, classification, ty
   assert.match(source, /buildCatalogPdfHtml\(/u);
   assert.match(source, /printWindow\.print\(\)/u);
   assert.match(source, /renderPdfFilters\(\)/u);
-  assert.match(adminMarkup, /admin-v2\.js\?v=20261116-inspiration-collection-v1/u);
+  assert.match(adminMarkup, /admin-v2\.js\?v=20261116-active-pdf-types-compact-v1/u);
 });
 
 
@@ -168,6 +168,24 @@ test("Admin exposes availability editing and JB Advisor fragrance profile fields
 
 
 test("Admin cache key points to the unified inspiration-capable PDF module", () => {
-  assert.ok(adminMarkup.includes("admin-v2.js?v=20261116-inspiration-collection-v1"));
-  assert.ok(source.includes("catalog-pdf.js?v=20261116-inspiration-collection-v1"));
+  assert.ok(adminMarkup.includes("admin-v2.js?v=20261116-active-pdf-types-compact-v1"));
+  assert.ok(source.includes("catalog-pdf.js?v=20261116-active-pdf-types-compact-v1"));
+});
+
+test("PDF type selector is populated only from active template categories", () => {
+  const start = adminMarkup.indexOf('<select id="pdf-product-type"');
+  const end = adminMarkup.indexOf("</select>", start);
+  const selector = adminMarkup.slice(start, end);
+  assert.ok(selector.includes("Todos los tipos activos"));
+  assert.ok(!selector.includes(">Sets<"));
+  assert.ok(!selector.includes(">Decants<"));
+  assert.ok(source.includes("getActiveTemplateTypeOptions(data.categories)"));
+  assert.ok(source.includes("typeSelect.innerHTML"));
+});
+
+test("mobile spacing compacts the public advisor/catalog gap and Admin dashboard", () => {
+  assert.ok(adminStyles.includes(".advisor-section{padding:26px 18px 24px"));
+  assert.ok(adminStyles.includes(".catalog-section{padding:30px 18px 42px"));
+  assert.ok(adminStyles.includes(".admin-shell{padding:22px 12px 36px"));
+  assert.ok(adminStyles.includes(".pdf-export-panel{margin:10px 0 14px;padding:12px"));
 });

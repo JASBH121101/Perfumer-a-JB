@@ -77,6 +77,19 @@ export function getTemplateCategories(categories, selectedId = null) {
   });
 }
 
+export function getActiveTemplateTypeOptions(categories) {
+  const seen = new Set();
+  return getTemplateCategories(categories)
+    .filter(category => category.active && !seen.has(category.templateId) && seen.add(category.templateId))
+    .map(category => {
+      const template = TEMPLATE_CATEGORY_META.find(item => item.id === category.templateId);
+      return { id: category.templateId, name: template?.name || category.name };
+    })
+    .sort((a, b) =>
+      TEMPLATE_CATEGORY_META.findIndex(item => item.id === a.id) -
+      TEMPLATE_CATEGORY_META.findIndex(item => item.id === b.id));
+}
+
 export function getVisibleCatalogCategories(categories, selectedId = null) {
   if (!Array.isArray(categories)) return [];
   return categories

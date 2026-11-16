@@ -1,14 +1,15 @@
 import { optimizeProductImage } from "./product-image-optimizer.js";
-import { buildCatalogPdfHtml, filterCatalogProductsForPdf } from "./catalog-pdf.js?v=20261116-inspiration-collection-v1";
+import { buildCatalogPdfHtml, filterCatalogProductsForPdf } from "./catalog-pdf.js?v=20261116-active-pdf-types-compact-v1";
 import {
   getConcentrationLabel,
   getInspirationLabel,
   isInspirationClassification,
   getProductTypeLabel,
   getTemplateCategories,
+  getActiveTemplateTypeOptions,
   parseProductTags,
   isCategoryActive,
-} from "./catalog-options.js?v=20261115-custom-categories-v1";
+} from "./catalog-options.js?v=20261116-active-pdf-types-v1";
 const $ = selector => document.querySelector(selector);
 const apiBaseUrl = String(globalThis.PERFUMERIA_CONFIG?.apiBaseUrl ?? "").trim();
 const API_ROOT = apiBaseUrl
@@ -660,6 +661,22 @@ function downloadCatalogFile(filename, content, type) {
   URL.revokeObjectURL(url);
 }
 function renderPdfFilters() {
+  const typeSelect = $("#pdf-product-type");
+  if (typeSelect) {
+    const selectedType = typeSelect.value || "all";
+    const typeLabels = {
+      perfumes: "Perfumes y atomizadores",
+      "body-mist": "Body mist",
+      sets: "Sets",
+      decants: "Decants",
+    };
+    const activeTypes = getActiveTemplateTypeOptions(data.categories);
+    typeSelect.innerHTML = '<option value="all">Todos los tipos activos</option>' +
+      activeTypes.map(type => '<option value="' + escapeHtml(type.id) + '">' +
+        escapeHtml(typeLabels[type.id] || type.name) + "</option>").join("");
+    typeSelect.value = activeTypes.some(type => type.id === selectedType) ? selectedType : "all";
+  }
+
   const select = $("#pdf-category");
   if (!select) return;
   const selected = select.value || "all";
