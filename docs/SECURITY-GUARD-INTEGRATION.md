@@ -74,3 +74,27 @@ Se aplica en el borde a todas las respuestas del Worker (API, errores, preflight
 No se activa CSP todavía: el Worker sirve API y media, mientras que el HTML/JS/CSS del catálogo vive en GitHub Pages. Aplicar una CSP sin auditar los scripts, estilos, fuentes e imágenes del sitio podría romper el storefront. Tampoco se usa `includeSubDomains` ni `preload`, porque no controlamos toda la zona de subdominios.
 
 La defensa de origen ya existe en el Worker para métodos mutantes: validación exacta de `Origin`, CORS limitado a la allowlist y exigencia de JSON en operaciones JSON. La cookie de sesión continúa `HttpOnly; Secure; SameSite=Strict`. Por ahora no se duplica esa protección con el middleware Node de origen/CSRF; se auditará en la siguiente fase junto al flujo real de cookie y frontend.
+
+## Validación de fotografías antes de R2
+
+Se añadió una adaptación Worker-native inspirada en el módulo upstream `upload-inspector.js`, fijado en el commit:
+
+`b13034868bb50eb4cc4c024212713936406a7ce6`
+
+Archivo adaptado:
+- `src/security/jb-security-guard/cloudflare-worker-upload-inspector.js`
+
+La ruta autenticada `POST /api/admin/photos` ahora aplica estas barreras antes de escribir en R2:
+
+- Limita el cuerpo multipart completo a 5 MiB más 64 KiB de sobrecarga.
+- Rechaza `Content-Length` excesivo antes de leer el cuerpo y vuelve a contar bytes durante la lectura por streaming cuando no hay longitud declarada.
+- Rechaza codificaciones HTTP comprimidas en esta ruta.
+- Exige exactamente un campo multipart llamado `file`.
+- Limita el archivo a 5 MiB.
+- Compara la firma binaria con el MIME declarado para JPEG, PNG, WebP y AVIF.
+- Deriva extensión y `Content-Type` de la firma validada; no confía en el nombre o MIME enviado por el navegador.
+- No escribe nada en R2 cuando falla una de las validaciones.
+
+El flujo mantiene autenticación de administrador y validación exacta de `Origin` antes del análisis del archivo.
+
+**Límite importante:** la comprobación de firmas identifica el tipo de archivo; no demuestra que la imagen esté libre de malware, no realiza decodificación profunda y no reemplaza el escaneo antivirus. El inspector upstream completo usa streams de Node, almacenamiento privado de cuarentena, un adaptador de escáner externo y promoción atómica. Esos componentes no existen hoy en el Worker y no se ha contratado ni añadido ningún servicio de escaneo. Por eso no se presenta esta fase como antivirus completo. La implementación de cuarentena y escaneo queda pendiente hasta disponer de un escáner y almacenamiento privado compatibles, sin introducir cuotas o costes no aprobados.
