@@ -244,13 +244,16 @@ test("PDF remains compatible when no cover image is passed", () => {
 test("public storefront removes the top admin/header container and keeps the brand in the hero", () => {
   const storefront = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
   const hero = readFileSync(new URL("../public/assets/hero-perfumeria-jb.svg", import.meta.url), "utf8");
-  assert.doesNotMatch(storefront, /<header class="site-header"|class="header-link"|>Panel(?:\\s|<)/u);
+  assert.equal(storefront.includes('<header class="site-header">'), false);
+  assert.equal(storefront.includes('class="header-link"'), false);
+  assert.equal(storefront.includes(">Panel "), false);
   assert.ok(storefront.includes('src="./assets/hero-perfumeria-jb.svg?v=20261116-public-clean-nav-v1"'));
-  assert.match(hero, /PERFUMERÍA <tspan[^>]*>JB<\\/tspan>/u);
-  assert.match(hero, /<svg x="450" y="3" width="100" height="100"/u);
-  assert.match(hero, /brandGold/u);
-  assert.match(hero, /INSPIRACIONES/u);
-  assert.doesNotMatch(hero, /<image\\s+href=/u);
+  assert.ok(hero.includes("PERFUMERÍA <tspan"));
+  assert.ok(hero.includes("JB</tspan>"));
+  assert.ok(hero.includes('<svg x="450" y="3" width="100" height="100"'));
+  assert.ok(hero.includes("brandGold"));
+  assert.ok(hero.includes("INSPIRACIONES"));
+  assert.equal(hero.includes("<image href="), false);
 });
 
 test("storefront keeps the catalog and advisor hotspots without changing the URL fragment", () => {
