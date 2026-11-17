@@ -1,7 +1,7 @@
 const MAX_QUANTITY = 100000;
 const MAX_AMOUNT = 999999999999.99;
 const MAX_SAFE_MINOR = Number.MAX_SAFE_INTEGER;
-const DATE_PATTERN = /^\\d{4}-\\d{2}-\\d{2}$/u;
+const DATE_PATTERN = /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/u;
 
 function isObject(value) {
   return value !== null && typeof value === "object" && !Array.isArray(value);
