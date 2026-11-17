@@ -30,7 +30,7 @@ test("Admin exposes five navigation controls and matching content modules", () =
   assert.match(html, /id="admin-panel-home"[^>]*data-admin-panel="home"/);
   assert.match(html, /admin-navigation\.js\?v=20261117-compact-admin-v2/);
   assert.equal((html.match(/admin-navigation\.js/g) || []).length, 1);
-  assert.match(html, /styles\.css\?v=20261117-settings-accordion-v1/);
+  assert.ok(html.includes("styles.css?v=20261117-public-catalog-share-v1"));
 });
 
 test("Existing Admin DOM hooks remain unique and available", () => {
@@ -93,7 +93,7 @@ test("WhatsApp contacts are collapsed by default and logout lives in Settings", 
   assert.ok(headerEnd < logoutIndex);
   assert.match(html, /<summary class="admin-settings-summary" aria-controls="contact-form">/);
   assert.match(html, /id="admin-session-title">Acceso de administrador/);
-  assert.ok(html.includes("styles.css?v=20261117-settings-accordion-v1"));
+  assert.ok(html.includes("styles.css?v=20261117-public-catalog-share-v1"));
   assert.ok(script.includes('$("#logout-button").addEventListener("click"'));
 });
 
@@ -119,9 +119,9 @@ test("Settings exposes the public catalog URL, open action and copy control", ()
 });
 
 test("Public catalog URL is derived from the app path and copied with a manual fallback", () => {
-  assert.match(script, /new URL\("\.\.\/", import\.meta\.url\)\.href/);
-  assert.match(script, /navigator\.clipboard\?\.writeText\(publicCatalogUrl\)/);
-  assert.match(script, /document\.execCommand\("copy"\)/);
-  assert.match(script, /Seleccioná el enlace y copialo/);
-  assert.match(script, /Enlace copiado\. Ya podés compartirlo\./);
+  assert.ok(script.includes('new URL("../", import.meta.url).href'));
+  assert.ok(script.includes("navigator.clipboard?.writeText(publicCatalogUrl)"));
+  assert.ok(script.includes('document.execCommand("copy")'));
+  assert.ok(script.includes("Seleccioná el enlace y copialo"));
+  assert.ok(script.includes("Enlace copiado. Ya podés compartirlo."));
 });
