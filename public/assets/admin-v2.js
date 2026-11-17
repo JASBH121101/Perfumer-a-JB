@@ -1,5 +1,9 @@
 import { optimizeProductImage } from "./product-image-optimizer.js";
-import { buildCatalogPdfHtml, filterCatalogProductsForPdf } from "./catalog-pdf.js?v=20261116-pdf-cover-storefront-hero-v1";
+let catalogPdfModulePromise = null;
+async function loadCatalogPdfModule() {
+  catalogPdfModulePromise ||= import("./catalog-pdf.js?v=20261116-pdf-cover-storefront-hero-v1");
+  return catalogPdfModulePromise;
+}
 import {
   getConcentrationLabel,
   getInspirationLabel,
@@ -368,7 +372,6 @@ async function refresh() {
   data=result;
   renderProducts(); renderCategories(); renderPdfFilters(); renderContactsAdmin(); renderStats();
   initializeSalesForm();
-  await refreshSales();
 }
 function renderStats() {
   $("#stat-products").textContent=data.products.length;
@@ -717,6 +720,8 @@ function renderPdfFilters() {
 }
 
 async function generateCatalogPdf({ printImmediately = false } = {}) {
+  message("#admin-message", "Preparando el generador de PDF…");
+  const { buildCatalogPdfHtml, filterCatalogProductsForPdf } = await loadCatalogPdfModule();
   const filters = {
     availability: $("#pdf-availability")?.value || "both",
     classification: $("#pdf-classification")?.value || "all",
@@ -859,6 +864,8 @@ function renderSalesTable(rows) {
       <td>${formatMoney(net,sale.currency)}</td><td><button type="button" data-delete-sale="${escapeHtml(sale.id)}">Eliminar</button></td></tr>`;
   }).join("")||'<tr><td colspan="7" class="muted">No hay ventas registradas.</td></tr>';
 }
+let salesLoaded = false;
+let salesLoadingPromise = null;
 async function refreshSales() {
   const period=$("#sales-period")?.value||"all";
   const [salesResult,summaryResult]=await Promise.all([
@@ -867,6 +874,16 @@ async function refreshSales() {
   ]);
   renderSalesTable(salesResult.sales||[]);
   renderSalesSummary(summaryResult.summary||[]);
+  salesLoaded = true;
+}
+function ensureSalesLoaded() {
+  if (salesLoaded) return Promise.resolve();
+  if (!salesLoadingPromise) {
+    salesLoadingPromise = refreshSales()
+      .catch(error => { message("#sale-message",error.message,true); throw error; })
+      .finally(() => { salesLoadingPromise = null; });
+  }
+  return salesLoadingPromise;
 }
 function initializeSalesForm() {
   const form=$("#sale-form");
@@ -895,7 +912,7 @@ function initializeSalesForm() {
       message("#sale-message","Venta registrada correctamente.");
     }catch(error){message("#sale-message",error.message,true);}
   });
-  $("#sales-period").addEventListener("change",()=>void refreshSales().catch(error=>message("#sale-message",error.message,true)));
+  $("#sales-period").addEventListener("change",()=>{ if(salesLoaded) void refreshSales().catch(error=>message("#sale-message",error.message,true)); });
   $("#sales-table").addEventListener("click",async event=>{
     const button=event.target.closest("[data-delete-sale]");
     if(!button||!confirm("¿Eliminar este registro de venta?"))return;
@@ -903,6 +920,9 @@ function initializeSalesForm() {
     catch(error){message("#sale-message",error.message,true);}
   });
 }
+$("#admin-nav-sales")?.addEventListener("click", () => {
+  void ensureSalesLoaded().catch(() => {});
+});
 $("#export-json").addEventListener("click",exportCatalogJSON);
 $("#export-csv").addEventListener("click",exportCatalogCSV);
 $("#new-product").addEventListener("click",()=>openEditor());
