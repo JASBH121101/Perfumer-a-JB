@@ -217,7 +217,7 @@ async function handlePublicCatalog(url, application) {
 
 function isSalesLedgerUnavailable(error) {
   return error?.code === "42P01"
-    || /relation [^\\n]*sales_records[^\\n]*does not exist/iu.test(String(error?.message ?? ""));
+    || /relation .*sales_records.*does not exist/iu.test(String(error?.message ?? ""));
 }
 
 function salesLedgerUnavailableResponse() {
