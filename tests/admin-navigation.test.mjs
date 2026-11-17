@@ -120,7 +120,8 @@ test("Settings exposes the public catalog URL, open action and copy control", ()
 
 test("Public catalog URL is derived from the app path and copied with a manual fallback", () => {
   assert.ok(script.includes('new URL("../", import.meta.url).href'));
-  assert.ok(script.includes("navigator.clipboard?.writeText(publicCatalogUrl)"));
+  assert.ok(script.includes("navigator.clipboard?.writeText && window.isSecureContext"));
+  assert.ok(script.includes("navigator.clipboard.writeText(publicCatalogUrl)"));
   assert.ok(script.includes('document.execCommand("copy")'));
   assert.ok(script.includes("Seleccioná el enlace y copialo"));
   assert.ok(script.includes("Enlace copiado. Ya podés compartirlo."));
