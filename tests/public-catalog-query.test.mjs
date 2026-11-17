@@ -16,6 +16,7 @@ const productRow = {
 
 class QueryDatabase {
   constructor() { this.calls = []; }
+  async batch() { return []; }
   prepare(sql) {
     const database = this;
     let values = [];
@@ -135,6 +136,7 @@ test("application uses bounded repository methods for public list and detail", a
   const calls = [];
   const repository = {
     async listProducts() { throw new Error("unbounded product listing must not be used by the public site"); },
+    async listEnabledCurrencies() { return [{ code: "USD", name: "USD", minorUnit: 2, enabled: true }]; },
     async listCategories() { return [{ id: "category-perfumes", name: "Perfumes", slug: "perfumes", isActive: true, sortOrder: 0 }]; },
     async listBusinessContacts() { return [{ id: "sales", label: "Ventas", phone: "50588881111", isPrimary: true, showPublic: true }]; },
     async listFieldDefinitions() { return []; },
