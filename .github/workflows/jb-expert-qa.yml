@@ -191,10 +191,10 @@ jobs:
         if: github.event_name == 'pull_request' && github.head_ref == 'perf/storefront-admin-loading'
         run: |
           set -euo pipefail
-          PREVIEW_ROOT="$RUNNER_TEMP/perf-baseline/public" PREVIEW_PORT=8789 \
+          AXE_SCRIPT="$RUNNER_TEMP/jb-expert-qa/node_modules/axe-core/axe.min.js" PREVIEW_ROOT="$RUNNER_TEMP/perf-baseline/public" PREVIEW_PORT=8789 \
             node scripts/performance-preview-server.mjs > "$RUNNER_TEMP/perf-baseline-server.log" 2>&1 &
           echo $! > "$RUNNER_TEMP/perf-baseline-server.pid"
-          PREVIEW_ROOT="$GITHUB_WORKSPACE/public" PREVIEW_PORT=8788 \
+          AXE_SCRIPT="$RUNNER_TEMP/jb-expert-qa/node_modules/axe-core/axe.min.js" PREVIEW_ROOT="$GITHUB_WORKSPACE/public" PREVIEW_PORT=8788 \
             node scripts/performance-preview-server.mjs > "$RUNNER_TEMP/perf-candidate-server.log" 2>&1 &
           echo $! > "$RUNNER_TEMP/perf-candidate-server.pid"
           for port in 8789 8788; do
