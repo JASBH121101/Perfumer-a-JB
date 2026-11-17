@@ -211,3 +211,49 @@ test("fragrance advice reads only publicly projected catalog fields and applies 
   assert.notEqual(fresh.candidates.find(item => item.name === "Cítrico de Inspiración")?.eligibility, "eligible");
   assert.equal(fresh.candidates.find(item => item.name === "Cítrico de Inspiración")?.privateScentCharacter, undefined);
 });
+
+
+test("catalog application registers, summarizes and deletes temporary sales records", async () => {
+  const repository = createMemoryRepository();
+  const saved = [];
+  repository.saveSaleRecord = async sale => { saved.push(structuredClone(sale)); return structuredClone(sale); };
+  repository.listSaleRecords = async range => {
+    assert.deepEqual(range, { from: "2026-11-01", to: "2026-12-01", limit: 50 });
+    return saved.map(item => ({ id: item.id, productName: item.productName }));
+  };
+  repository.summarizeSaleRecords = async range => {
+    assert.deepEqual(range, { from: "2026-11-01", to: "2026-12-01" });
+    return [{ currencyCode: "USD", count: 1, revenue: 20, cost: 10, grossProfit: 10, extraExpenses: 1, netProfit: 9 }];
+  };
+  repository.deleteSaleRecord = async id => {
+    const before = saved.length;
+    const remaining = saved.filter(item => item.id !== id);
+    saved.splice(0, saved.length, ...remaining);
+    return saved.length < before;
+  };
+  const application = createCatalogApplication({
+    repository,
+    idFactory: () => "sale-app-1",
+    clock: () => new Date("2026-11-17T13:00:00.000Z"),
+  });
+  const sale = await application.createSaleRecord({
+    productId: "product-not-in-catalog", soldOn: "2026-11-17",
+    quantity: 1, currencyCode: "USD", salePrice: 20, unitCost: 10, extraExpense: 1,
+  }).catch(error => error);
+  assert.match(sale.message, /existing catalog product/u);
+
+  const product = await application.createProduct({
+    name: "Citrus Woods", categoryId: "perfumes", catalogCategoryId: "category-perfumes",
+    productType: "perfume", status: "draft",
+    attributes: { brand: "Casa Aroma" }, prices: { USD: 20 },
+  });
+  const created = await application.createSaleRecord({
+    productId: product.id, soldOn: "2026-11-17",
+    quantity: 1, currencyCode: "USD", salePrice: 20, unitCost: 10, extraExpense: 1,
+  });
+  assert.equal(created.id, "sale-app-1");
+  const dashboard = await application.getFinanceDashboard({ from: "2026-11-01", to: "2026-12-01" });
+  assert.equal(dashboard.summary[0].netProfit, 9);
+  assert.equal(dashboard.sales[0].productName, "Citrus Woods");
+  assert.equal(await application.deleteSaleRecord(created.id), true);
+});
