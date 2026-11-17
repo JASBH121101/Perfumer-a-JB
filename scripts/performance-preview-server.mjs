@@ -4,6 +4,7 @@ import { realpath, stat } from "node:fs/promises";
 import { extname, join, resolve, sep } from "node:path";
 
 const root = await realpath(resolve(process.env.PREVIEW_ROOT || "public"));
+const axeFile = process.env.AXE_SCRIPT ? await realpath(resolve(process.env.AXE_SCRIPT)) : null;
 const port = Number(process.env.PREVIEW_PORT || 8788);
 const host = "127.0.0.1";
 const mime = {
@@ -112,6 +113,17 @@ const server = createServer(async (request, response) => {
     const url = new URL(request.url || "/", "http://" + host + ":" + port);
     const pathname = decodeURIComponent(url.pathname);
 
+    if (pathname === "/__qa/axe-core.js" && axeFile) {
+      const info = await stat(axeFile);
+      response.writeHead(200, {
+        "content-type": "text/javascript; charset=utf-8",
+        "content-length": info.size,
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff"
+      });
+      createReadStream(axeFile).pipe(response);
+      return;
+    }
     if (pathname === "/assets/runtime-config.js") {
       const apiBase = "http://" + host + ":" + port + "/api/";
       const body = "window.PERFUMERIA_CONFIG = Object.freeze({ apiBaseUrl: " +
