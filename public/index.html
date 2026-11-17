@@ -31,7 +31,10 @@
 <body>
   <main>
     <section class="hero hero-image" aria-label="Perfumería JB, fragancias de inspiración">
-      <img class="hero-image-art" src="./assets/hero-perfumeria-jb.svg?v=20261117-balanced-ctas-v1" alt="Perfumería JB: fragancias de inspiración. Explorá el catálogo o solicitá asesoría." width="1000" height="563" fetchpriority="high">
+      <picture class="hero-image-picture">
+        <source media="(max-width: 650px)" srcset="./assets/hero-perfumeria-jb-mobile.svg?v=20261117-mobile-portrait-v1">
+        <img class="hero-image-art" src="./assets/hero-perfumeria-jb.svg?v=20261117-balanced-ctas-v1" alt="Perfumería JB: fragancias de inspiración. Explorá el catálogo o solicitá asesoría." width="1000" height="563" fetchpriority="high">
+      </picture>
       <a class="hero-image-hotspot hero-image-hotspot-catalog" href="#catalogo" aria-label="Explorar catálogo"></a>
       <button class="hero-image-hotspot hero-image-hotspot-advisor" type="button" data-open-advisor aria-label="Abrir asesoría de fragancias" aria-haspopup="dialog" aria-controls="advisor-dialog"></button>
     </section>
