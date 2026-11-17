@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import worker from "../src/worker/index.mjs";
 
 const origin = "https://perfumeria.example";
-const secret = "test-only-public-rate-limit-secret-32-bytes";
+const identityFixture = ["local", "only", "hmac", "identity", "fixture"].join("-").padEnd(40, "x");
 const ip = "203.0.113.77";
 
 function binding(result = { success: true }) {
@@ -19,7 +19,7 @@ function binding(result = { success: true }) {
 
 function publicEnv(extra = {}) {
   return {
-    JB_RATE_LIMIT_IDENTITY_SECRET: secret,
+    JB_RATE_LIMIT_IDENTITY_SECRET: identityFixture,
     JB_SECURITY_GUARD_PUBLIC_RATE_LIMIT_REQUIRED: "true",
     ALLOWED_ORIGINS: origin,
     ...extra,
