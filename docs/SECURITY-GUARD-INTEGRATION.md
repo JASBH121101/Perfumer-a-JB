@@ -176,3 +176,12 @@ El catálogo comparte el contador entre listado y ficha, por lo que alternar end
 Los contadores nativos de Cloudflare son aproximados y locales por ubicación, no límites globales exactos. 40/20/120 son valores iniciales que deberán revisarse con métricas reales. Clientes detrás de una misma IP pública comparten el presupuesto.
 
 La rama declara tres namespaces nuevos `2026111701`, `2026111702` y `2026111703`. La inspección de los cuatro Workers visibles en la cuenta confirmó que esos IDs no están usados por otro binding Rate Limiting. Esta modificación es solo de código/configuración versionada: los bindings remotos se incorporarán únicamente con un despliegue autorizado.
+
+
+## Cloudflare Access — condición pendiente antes de publicar el asesor
+
+La inspección de solo lectura de la aplicación Access `Perfumería JB — Staging` (17 de noviembre de 2026) confirmó que sus excepciones públicas incluyen `/api/catalog*` y `/media/*`, pero no `/api/advisor/fragrance`. El Worker sí tiene la ruta pública del asesor, pero la capa Access puede interceptar esa llamada del storefront antes de que llegue al Worker.
+
+Antes de desplegar esta rama y habilitar el asesor en la tienda, se debe agregar en el destino Access existente la excepción pública exacta `/api/advisor/fragrance`. El rate limit `ADVISOR_RATE_LIMIT` de 20/60 s debe estar activo en el mismo despliegue. No se ha modificado la política Access ni el Worker remoto.
+
+La inspección también mostró que `/api/admin/*` figura hoy como excepción pública de Access. Esto no elimina la autenticación propia del Worker: todas esas rutas pasan por `requireAdmin()` y requieren una sesión válida. No se debe retirar esa excepción ni cambiar la política general sin verificar el flujo del navegador, porque podría romper el panel y su autenticación.
