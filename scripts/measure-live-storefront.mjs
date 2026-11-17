@@ -202,8 +202,6 @@ async function runSample(browser, variant, viewport, iteration) {
   const catalogReadyMs = Date.now() - startedAt;
   const initialProductCards = await page.locator("#product-grid [data-product]").count();
   const catalogCountText = await page.locator("#catalog-count").textContent().catch(() => "");
-  const initialProductCards = await page.locator("#product-grid [data-product]").count();
-  const catalogCountText = await page.locator("#catalog-count").textContent().catch(() => "");
   const metrics = await page.evaluate(() => {
     const navigation = performance.getEntriesByType("navigation")[0];
     const resources = performance.getEntriesByType("resource");
@@ -370,7 +368,7 @@ const checks = {
   publishedMainSearchResponded: baseline.every((item) => item.search.status === 200),
   candidateSearchResponded: candidate.every((item) => item.search.status === 200),
   detailReadSucceededWhenProductsExist: results.every((item) =>
-    item.initialProductCards === 0 || item.productDetail.status === 200
+    !item.productDetail.attempted || item.productDetail.status === 200
   ),
   noApiWriteRequests: nonGetCount(results) === 0,
   noApiRequestFailures: apiFailureCount(results) === 0,
