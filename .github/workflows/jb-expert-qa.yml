@@ -220,21 +220,12 @@ jobs:
 
       - name: Auditar storefront y Admin con Chromium
         if: steps.source.outputs.found == 'true' && ((github.event_name == 'pull_request' && github.head_ref == 'perf/optimize-storefront-admin') || (github.event_name == 'push' && github.ref_name == 'perf/optimize-storefront-admin'))
+        env:
+          PERFORMANCE_BASE_URL: http://127.0.0.1:4173/
+          PERFORMANCE_REPORT_DIR: .jb-expert-qa/reports/performance
         run: |
           set -euo pipefail
-          mkdir -p .jb-expert-qa/reports
-          node "$RUNNER_TEMP/jb-expert-qa/src/cli.js" "http://127.0.0.1:4173/" \
-            --matrix \
-            --themes=light \
-            --screenshots=.jb-expert-qa/reports/storefront-visual-evidence \
-            --format=json \
-            --output=.jb-expert-qa/reports/storefront-browser-audit.json
-          node "$RUNNER_TEMP/jb-expert-qa/src/cli.js" "http://127.0.0.1:4173/admin/" \
-            --matrix \
-            --themes=light \
-            --screenshots=.jb-expert-qa/reports/admin-visual-evidence \
-            --format=json \
-            --output=.jb-expert-qa/reports/admin-browser-audit.json
+          node scripts/performance-browser-audit.mjs
 
       - name: Publicar reportes de QA
         if: always() && steps.source.outputs.found == 'true'
