@@ -32,13 +32,13 @@ const surfaces = [
     await page.waitForFunction(() => {
       const count = document.querySelector("#catalog-count")?.textContent || "";
       return count.includes("productos") || count.includes("no disponible");
-    }, { timeout: 12000 });
+    }, null, { timeout: 12000 });
   } },
   { name: "admin", path: "/admin/", ready: async (page) => {
     await page.waitForFunction(() => {
       const dashboard = document.querySelector("#dashboard");
       return dashboard && !dashboard.hidden;
-    }, { timeout: 12000 });
+    }, null, { timeout: 12000 });
   } }
 ];
 const viewports = [
@@ -164,7 +164,7 @@ async function runSample(browser, variant, surface, viewport, iteration) {
 
   let axe = { violations: [], violationCount: 0 };
   try {
-    await page.addScriptTag({ path: axeScriptPath });
+    await page.addScriptTag({ url: variant.baseUrl + "/__qa/axe-core.js" });
     const results = await page.evaluate(async () => window.axe.run(document, {
       runOnly: {
         type: "tag",
@@ -202,6 +202,7 @@ async function runSample(browser, variant, surface, viewport, iteration) {
     await page.locator("#admin-nav-sales").click();
     await page.waitForFunction(() =>
       (performance.getEntriesByType("resource").some((entry) => entry.name.includes("/api/admin/sales"))),
+      null,
       { timeout: 8000 }
     );
     await page.waitForTimeout(120);
@@ -211,6 +212,7 @@ async function runSample(browser, variant, surface, viewport, iteration) {
     await page.locator("#preview-pdf").click();
     await page.waitForFunction(() =>
       performance.getEntriesByType("resource").some((entry) => entry.name.includes("catalog-pdf.js")),
+      null,
       { timeout: 8000 }
     );
     interaction = {
