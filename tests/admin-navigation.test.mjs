@@ -72,5 +72,6 @@ test("Product editor exposes dialog semantics, traps Tab and returns focus on cl
   assert.match(script, /event\.key==="Escape"/);
   assert.match(script, /event\.shiftKey&&document\.activeElement===first/);
   assert.match(script, /returnTarget\.focus\(\)/);
+  assert.match(script, /await refresh\(\);restoreProductEditorFocus\(\)/);
   assert.match(script, /focus\(\{preventScroll:true\}\)/);
 });
