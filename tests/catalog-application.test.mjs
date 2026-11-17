@@ -236,17 +236,12 @@ test("catalog application registers, summarizes and deletes temporary sales reco
     idFactory: () => "sale-app-1",
     clock: () => new Date("2026-11-17T13:00:00.000Z"),
   });
-  const sale = await application.createSaleRecord({
+  repository.state.products.push({ id: "product-sale-1", name: "Citrus Woods", prices: { USD: 20 } });
+  await assert.rejects(() => application.createSaleRecord({
     productId: "product-not-in-catalog", soldOn: "2026-11-17",
     quantity: 1, currencyCode: "USD", salePrice: 20, unitCost: 10, extraExpense: 1,
-  }).catch(error => error);
-  assert.match(sale.message, /existing catalog product/u);
-
-  const product = await application.createProduct({
-    name: "Citrus Woods", categoryId: "perfumes", catalogCategoryId: "category-perfumes",
-    productType: "perfume", status: "draft",
-    attributes: { brand: "Casa Aroma" }, prices: { USD: 20 },
-  });
+  }), /existing catalog product/u);
+  const product = repository.state.products[0];
   const created = await application.createSaleRecord({
     productId: product.id, soldOn: "2026-11-17",
     quantity: 1, currencyCode: "USD", salePrice: 20, unitCost: 10, extraExpense: 1,
