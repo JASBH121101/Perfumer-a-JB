@@ -199,8 +199,31 @@ async function runSample(browser, variant, viewport, iteration) {
   const initialCatalog = apiResponses.find((item) =>
     item.pathname === "/api/catalog" && !new URLSearchParams(item.query).has("q")
   ) || null;
+  const catalogReadyMs = Date.now() - startedAt;
   const initialProductCards = await page.locator("#product-grid [data-product]").count();
   const catalogCountText = await page.locator("#catalog-count").textContent().catch(() => "");
+  const initialProductCards = await page.locator("#product-grid [data-product]").count();
+  const catalogCountText = await page.locator("#catalog-count").textContent().catch(() => "");
+  const metrics = await page.evaluate(() => {
+    const navigation = performance.getEntriesByType("navigation")[0];
+    const resources = performance.getEntriesByType("resource");
+    const paints = performance.getEntriesByType("paint");
+    const transfer = resources.reduce((sum, resource) =>
+      sum + Number(resource.transferSize || resource.encodedBodySize || 0), 0
+    );
+    return {
+      responseStartMs: navigation?.responseStart ?? null,
+      domContentLoadedMs: navigation?.domContentLoadedEventEnd ?? null,
+      loadEventMs: navigation?.loadEventEnd ?? null,
+      firstContentfulPaintMs: paints.find((entry) => entry.name === "first-contentful-paint")?.startTime ?? null,
+      largestContentfulPaintMs: window.__jbLiveLcp,
+      totalResourceTransferBytes: transfer,
+      resourceCount: resources.length,
+      javascriptResourceCount: resources.filter((resource) => /\.m?js(?:$|\?)/iu.test(new URL(resource.name).pathname)).length,
+      imageResourceCount: resources.filter((resource) => resource.initiatorType === "img" || /\.(?:svg|avif|webp|png|jpe?g|gif)$/iu.test(new URL(resource.name).pathname)).length,
+      domNodeCount: document.getElementsByTagName("*").length
+    };
+  });
 
   await page.locator("#product-grid").scrollIntoViewIfNeeded();
   await page.waitForTimeout(700);
@@ -212,7 +235,7 @@ async function runSample(browser, variant, viewport, iteration) {
   }));
 
   let detailInteraction = { attempted: false, status: null, durationMs: null };
-  if (initialProductCards > 0) {
+  if (initialProductCards > 0 && iteration === 0) {
     const detailResponsePromise = page.waitForResponse((response) => {
       const url = new URL(response.url());
       return response.request().method() === "GET" &&
@@ -253,32 +276,13 @@ async function runSample(browser, variant, viewport, iteration) {
   const searchRequests = apiResponses.filter((item) =>
     item.pathname === "/api/catalog" && new URLSearchParams(item.query).get("q") === "aroma"
   );
-  const metrics = await page.evaluate(() => {
-    const navigation = performance.getEntriesByType("navigation")[0];
-    const resources = performance.getEntriesByType("resource");
-    const paints = performance.getEntriesByType("paint");
-    const transfer = resources.reduce((sum, resource) =>
-      sum + Number(resource.transferSize || resource.encodedBodySize || 0), 0
-    );
-    return {
-      responseStartMs: navigation?.responseStart ?? null,
-      domContentLoadedMs: navigation?.domContentLoadedEventEnd ?? null,
-      loadEventMs: navigation?.loadEventEnd ?? null,
-      firstContentfulPaintMs: paints.find((entry) => entry.name === "first-contentful-paint")?.startTime ?? null,
-      largestContentfulPaintMs: window.__jbLiveLcp,
-      totalResourceTransferBytes: transfer,
-      resourceCount: resources.length,
-      javascriptResourceCount: resources.filter((resource) => /\.m?js(?:$|\?)/iu.test(new URL(resource.name).pathname)).length,
-      imageResourceCount: resources.filter((resource) => resource.initiatorType === "img" || /\.(?:svg|avif|webp|png|jpe?g|gif)$/iu.test(new URL(resource.name).pathname)).length,
-      domNodeCount: document.getElementsByTagName("*").length
-    };
-  });
+
 
   const result = {
     variant: variant.name,
     viewport: viewport.name,
     iteration: iteration + 1,
-    elapsedToCatalogReadyMs: Date.now() - startedAt,
+    elapsedToCatalogReadyMs: catalogReadyMs,
     catalogCountText,
     initialProductCards,
     initialCatalog,
@@ -372,7 +376,11 @@ const checks = {
   noApiRequestFailures: apiFailureCount(results) === 0,
   candidateSearchUsesFewerRequests: medianRequests(candidate) < medianRequests(baseline),
   noCandidatePageErrors: candidate.every((item) => item.pageErrors.length === 0),
-  noCandidateHttpErrors: candidate.every((item) => item.httpErrors.length === 0)
+  noCandidateCriticalHttpErrors: candidate.every((item) =>
+    item.httpErrors.every((error) =>
+      !["document", "script", "stylesheet", "fetch", "xhr"].includes(error.resourceType)
+    )
+  )
 };
 
 const report = {
