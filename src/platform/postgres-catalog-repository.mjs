@@ -25,7 +25,7 @@ function asBoolean(value) {
 }
 
 function normalizeCatalogText(value) {
-  return String(value ?? "").normalize("NFD").replace(/[\\u0300-\\u036f]/gu, "").toLocaleLowerCase("es").trim();
+  return String(value ?? "").normalize("NFD").replace(/[\u0300-\u036f]/gu, "").toLocaleLowerCase("es").trim();
 }
 
 function escapeLikePattern(value) {
