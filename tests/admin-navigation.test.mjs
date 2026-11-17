@@ -4,6 +4,8 @@ import { readFile } from "node:fs/promises";
 
 const html = await readFile(new URL("../public/admin/index.html", import.meta.url), "utf8");
 const script = await readFile(new URL("../public/assets/admin-v2.js", import.meta.url), "utf8");
+const adminScript = script;
+const storeScript = await readFile(new URL("../public/assets/store.js", import.meta.url), "utf8");
 const navigationScript = await readFile(new URL("../public/assets/admin-navigation.js", import.meta.url), "utf8");
 const styles = await readFile(new URL("../public/assets/styles.css", import.meta.url), "utf8");
 
@@ -125,4 +127,19 @@ test("Public catalog URL is derived from the app path and copied with a manual f
   assert.ok(script.includes('document.execCommand("copy")'));
   assert.ok(script.includes("Seleccioná el enlace y copialo"));
   assert.ok(script.includes("Enlace copiado. Ya podés compartirlo."));
+});
+
+test("Storefront search debounces rapid typing before requesting the catalog", () => {
+  assert.match(storeScript, /let searchDebounceTimer = null/);
+  assert.match(storeScript, /setTimeout\(\(\) => \{[\s\S]*?loadCatalog\(\);[\s\S]*?\}, 280\)/);
+  assert.match(storeScript, /clearTimeout\(searchDebounceTimer\)/);
+});
+
+test("Admin defers PDF code and sales requests until their sections are used", () => {
+  assert.doesNotMatch(adminScript, /import\s*\{[^}]*buildCatalogPdfHtml[^}]*\}\s*from\s*["']\.\/catalog-pdf/);
+  assert.match(adminScript, /import\("\.\/catalog-pdf\.js\?/);
+  assert.match(adminScript, /async function generateCatalogPdf[\s\S]*?await loadCatalogPdfModule\(\)/);
+  assert.match(adminScript, /async function refresh\(\)[\s\S]*?initializeSalesForm\(\);[\s\S]*?\n\}/);
+  assert.match(adminScript, /#admin-nav-sales[\s\S]*?ensureSalesLoaded\(\)/);
+  assert.match(adminScript, /let salesLoaded = false/);
 });

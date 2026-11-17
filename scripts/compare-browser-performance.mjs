@@ -1,0 +1,388 @@
+import { mkdir, writeFile } from "node:fs/promises";
+import { dirname, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+
+const playwrightModule = process.env.PLAYWRIGHT_MODULE;
+const axeScriptPath = process.env.AXE_SCRIPT;
+if (!playwrightModule || !axeScriptPath) {
+  throw new Error("PLAYWRIGHT_MODULE and AXE_SCRIPT are required");
+}
+const { chromium } = await import(pathToFileURL(resolve(playwrightModule)).href);
+
+const args = process.argv.slice(2);
+const readArg = (name, fallback) => {
+  const value = args.find((arg) => arg.startsWith("--" + name + "="));
+  return value ? value.slice(name.length + 3) : fallback;
+};
+const baselineUrl = readArg("baseline", "http://127.0.0.1:8789").replace(/\/+$/u, "");
+const candidateUrl = readArg("candidate", "http://127.0.0.1:8788").replace(/\/+$/u, "");
+const outputPath = resolve(readArg("output", ".jb-expert-qa/reports/performance-comparison.json"));
+const screenshotRoot = resolve(readArg("screenshots", ".jb-expert-qa/reports/performance-evidence"));
+const repetitions = Number(readArg("repetitions", "3"));
+if (!Number.isInteger(repetitions) || repetitions < 2 || repetitions > 5) {
+  throw new Error("repetitions must be between 2 and 5");
+}
+
+const variants = [
+  { name: "baseline", baseUrl: baselineUrl },
+  { name: "candidate", baseUrl: candidateUrl }
+];
+const surfaces = [
+  { name: "storefront", path: "/", ready: async (page) => {
+    await page.waitForFunction(() => {
+      const count = document.querySelector("#catalog-count")?.textContent || "";
+      return count.includes("productos") || count.includes("no disponible");
+    }, null, { timeout: 12000 });
+  } },
+  { name: "admin", path: "/admin/", ready: async (page) => {
+    await page.waitForFunction(() => {
+      const dashboard = document.querySelector("#dashboard");
+      return dashboard && !dashboard.hidden;
+    }, null, { timeout: 12000 });
+  } }
+];
+const viewports = [
+  { name: "mobile", width: 390, height: 844 },
+  { name: "desktop", width: 1365, height: 900 }
+];
+
+const delay = (ms) => new Promise((resolveDelay) => setTimeout(resolveDelay, ms));
+const median = (values) => {
+  const sorted = values.filter(Number.isFinite).sort((a, b) => a - b);
+  if (!sorted.length) return null;
+  const middle = Math.floor(sorted.length / 2);
+  return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
+};
+const percentChange = (before, after) => before > 0 && Number.isFinite(after)
+  ? Number((((after - before) / before) * 100).toFixed(1))
+  : null;
+
+async function runSample(browser, variant, surface, viewport, iteration) {
+  const context = await browser.newContext({
+    viewport: { width: viewport.width, height: viewport.height },
+    serviceWorkers: "block"
+  });
+  await context.addInitScript(() => {
+    try { sessionStorage.setItem("jb_session_token", "synthetic-qa-session"); } catch {}
+    window.__qaLcp = null;
+    try {
+      new PerformanceObserver((list) => {
+        const entries = list.getEntries();
+        if (entries.length) window.__qaLcp = entries[entries.length - 1].startTime;
+      }).observe({ type: "largest-contentful-paint", buffered: true });
+    } catch {}
+  });
+  const page = await context.newPage();
+  const apiCalls = {};
+  const pageErrors = [];
+  const consoleErrors = [];
+  const requestFailures = [];
+  const httpErrors = [];
+
+  page.on("request", (request) => {
+    try {
+      const url = new URL(request.url());
+      if (url.pathname.startsWith("/api/")) {
+        apiCalls[url.pathname] = (apiCalls[url.pathname] || 0) + 1;
+      }
+    } catch {}
+  });
+  page.on("pageerror", (error) => pageErrors.push(error.message));
+  page.on("console", (message) => {
+    if (message.type() === "error") consoleErrors.push(message.text());
+  });
+  page.on("requestfailed", (request) => requestFailures.push({
+    url: request.url(),
+    error: request.failure()?.errorText || "request failed"
+  }));
+  page.on("response", (response) => {
+    if (response.status() >= 400) httpErrors.push({
+      url: response.url(),
+      status: response.status(),
+      resourceType: response.request().resourceType()
+    });
+  });
+
+  const targetUrl = variant.baseUrl + surface.path;
+  const started = Date.now();
+  await page.goto(targetUrl, { waitUntil: "load", timeout: 30000 });
+  await surface.ready(page);
+  await page.waitForLoadState("networkidle", { timeout: 5000 }).catch(() => {});
+  await Promise.race([
+    page.evaluate(() => document.fonts?.ready),
+    delay(1600)
+  ]);
+  await page.waitForTimeout(120);
+
+  const metrics = await page.evaluate(() => {
+    const navigation = performance.getEntriesByType("navigation")[0];
+    const resources = performance.getEntriesByType("resource");
+    const paints = performance.getEntriesByType("paint");
+    const localOrigin = location.origin;
+    const sums = { total: 0, js: 0, css: 0, images: 0, fonts: 0, local: 0 };
+    let jsCount = 0;
+    let cssCount = 0;
+    let imageCount = 0;
+    let fontCount = 0;
+    for (const resource of resources) {
+      const bytes = Number(resource.transferSize || resource.encodedBodySize || 0);
+      sums.total += bytes;
+      let url;
+      try { url = new URL(resource.name); } catch { continue; }
+      if (url.origin === localOrigin) sums.local += bytes;
+      if (/\.m?js(?:$|\?)/iu.test(url.pathname)) { sums.js += bytes; jsCount += 1; }
+      else if (/\.css$/iu.test(url.pathname)) { sums.css += bytes; cssCount += 1; }
+      else if (/\.(?:svg|avif|webp|png|jpe?g|gif)$/iu.test(url.pathname)) {
+        sums.images += bytes; imageCount += 1;
+      } else if (/\.(?:woff2?|ttf|otf)$/iu.test(url.pathname)) { sums.fonts += bytes; fontCount += 1; }
+    }
+    const paint = (name) => paints.find((entry) => entry.name === name)?.startTime ?? null;
+    return {
+      responseStartMs: navigation?.responseStart ?? null,
+      domContentLoadedMs: navigation?.domContentLoadedEventEnd ?? null,
+      loadEventMs: navigation?.loadEventEnd ?? null,
+      firstContentfulPaintMs: paint("first-contentful-paint"),
+      largestContentfulPaintMs: window.__qaLcp,
+      totalTransferBytes: sums.total,
+      localTransferBytes: sums.local,
+      javascriptTransferBytes: sums.js,
+      cssTransferBytes: sums.css,
+      imageTransferBytes: sums.images,
+      fontTransferBytes: sums.fonts,
+      resourceCount: resources.length,
+      javascriptResourceCount: jsCount,
+      cssResourceCount: cssCount,
+      imageResourceCount: imageCount,
+      fontResourceCount: fontCount,
+      domNodeCount: document.getElementsByTagName("*").length,
+      horizontalOverflow: document.documentElement.scrollWidth > window.innerWidth,
+      scrollWidth: document.documentElement.scrollWidth,
+      viewportWidth: window.innerWidth,
+      catalogPdfLoadedAtStart: resources.some((entry) => entry.name.includes("catalog-pdf.js")),
+      advisorModuleLoadedAtStart: resources.some((entry) => entry.name.includes("advisor-ui.js"))
+    };
+  });
+
+  let axe = { violations: [], violationCount: 0 };
+  try {
+    await page.addScriptTag({ url: variant.baseUrl + "/__qa/axe-core.js" });
+    const results = await page.evaluate(async () => window.axe.run(document, {
+      runOnly: {
+        type: "tag",
+        values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"]
+      }
+    }));
+    axe = {
+      violationCount: results.violations.length,
+      violations: results.violations.map((item) => ({
+        id: item.id,
+        impact: item.impact,
+        nodes: item.nodes.length,
+        help: item.help
+      }))
+    };
+  } catch (error) {
+    axe = { error: error.message, violations: [], violationCount: null };
+  }
+
+  let interaction = {};
+  if (surface.name === "storefront" && iteration === 0) {
+    const before = apiCalls["/api/catalog"] || 0;
+    await page.locator("#search").pressSequentially("aroma", { delay: 40 });
+    await page.waitForTimeout(480);
+    const after = apiCalls["/api/catalog"] || 0;
+    const advisorModuleLoadedAtStart = metrics.advisorModuleLoadedAtStart;
+    await page.locator("#advisor-fab").click();
+    if (variant.name === "candidate") {
+      await page.waitForFunction(() =>
+        performance.getEntriesByType("resource").some((entry) => entry.name.includes("advisor-ui.js")),
+        null,
+        { timeout: 8000 }
+      );
+    }
+    const advisorModuleLoadedAfterOpen = await page.evaluate(() =>
+      performance.getEntriesByType("resource").some((entry) => entry.name.includes("advisor-ui.js"))
+    );
+    const advisorDialogOpened = await page.locator("#advisor-dialog").evaluate(element => element.open);
+    await page.locator("#close-advisor-dialog").click();
+    interaction = {
+      catalogRequestsBeforeTyping: before,
+      catalogRequestsAfterTyping: after,
+      requestsTriggeredByTyping: after - before,
+      advisorModuleLoadedAtStart,
+      advisorModuleLoadedAfterOpen,
+      advisorDialogOpened
+    };
+  } else if (surface.name === "admin" && iteration === 0) {
+    const initialSales = (apiCalls["/api/admin/sales"] || 0) +
+      (apiCalls["/api/admin/sales/summary"] || 0);
+    const pdfLoadedAtStart = metrics.catalogPdfLoadedAtStart;
+    await page.locator("#admin-nav-sales").click();
+    await page.waitForFunction(() =>
+      (performance.getEntriesByType("resource").some((entry) => entry.name.includes("/api/admin/sales"))),
+      null,
+      { timeout: 8000 }
+    );
+    await page.waitForTimeout(120);
+    const salesAfterClick = (apiCalls["/api/admin/sales"] || 0) +
+      (apiCalls["/api/admin/sales/summary"] || 0);
+    await page.locator("#admin-nav-pdf").click();
+    await page.locator("#preview-pdf").click();
+    await page.waitForFunction(() =>
+      performance.getEntriesByType("resource").some((entry) => entry.name.includes("catalog-pdf.js")),
+      null,
+      { timeout: 8000 }
+    );
+    interaction = {
+      salesRequestsBeforeOpeningSales: initialSales,
+      salesRequestsAfterOpeningSales: salesAfterClick,
+      pdfModuleLoadedAtStart: pdfLoadedAtStart,
+      pdfModuleLoadedAfterOpeningPreview: true
+    };
+  }
+
+  if (variant.name === "candidate" && iteration === 0) {
+    await mkdir(screenshotRoot, { recursive: true });
+    await page.screenshot({
+      path: resolve(screenshotRoot, surface.name + "-" + viewport.name + ".png"),
+      fullPage: true,
+      animations: "disabled"
+    });
+  }
+
+  const result = {
+    variant: variant.name,
+    surface: surface.name,
+    viewport: viewport.name,
+    iteration: iteration + 1,
+    elapsedToAppReadyMs: Date.now() - started,
+    metrics,
+    axe,
+    interaction,
+    apiCalls,
+    pageErrors,
+    consoleErrors,
+    requestFailures: requestFailures.map((item) => ({
+      url: item.url.replace(variant.baseUrl, "<preview>"),
+      error: item.error
+    })),
+    httpErrors: httpErrors.map((item) => ({
+      url: item.url.replace(variant.baseUrl, "<preview>"),
+      status: item.status,
+      resourceType: item.resourceType
+    }))
+  };
+
+  await context.close();
+  return result;
+}
+
+const browser = await chromium.launch({ headless: true });
+const results = [];
+try {
+  for (const variant of variants) {
+    for (const surface of surfaces) {
+      for (const viewport of viewports) {
+        for (let iteration = 0; iteration < repetitions; iteration += 1) {
+          process.stdout.write("Testing " + variant.name + " / " + surface.name + " / " +
+            viewport.name + " / run " + (iteration + 1) + "\n");
+          results.push(await runSample(browser, variant, surface, viewport, iteration));
+        }
+      }
+    }
+  }
+} finally {
+  await browser.close();
+}
+
+const summaries = [];
+for (const surface of surfaces) {
+  for (const viewport of viewports) {
+    const baseline = results.filter((item) => item.variant === "baseline" &&
+      item.surface === surface.name && item.viewport === viewport.name);
+    const candidate = results.filter((item) => item.variant === "candidate" &&
+      item.surface === surface.name && item.viewport === viewport.name);
+    const fields = [
+      "responseStartMs", "domContentLoadedMs", "loadEventMs",
+      "firstContentfulPaintMs", "largestContentfulPaintMs", "totalTransferBytes",
+      "localTransferBytes", "javascriptTransferBytes", "cssTransferBytes",
+      "imageTransferBytes", "fontTransferBytes", "resourceCount", "domNodeCount"
+    ];
+    const baselineMetrics = {};
+    const candidateMetrics = {};
+    const changes = {};
+    for (const field of fields) {
+      baselineMetrics[field] = median(baseline.map((item) => item.metrics[field]));
+      candidateMetrics[field] = median(candidate.map((item) => item.metrics[field]));
+      changes[field + "Percent"] = percentChange(
+        baselineMetrics[field], candidateMetrics[field]
+      );
+    }
+    summaries.push({
+      surface: surface.name,
+      viewport: viewport.name,
+      baseline: baselineMetrics,
+      candidate: candidateMetrics,
+      changes
+    });
+  }
+}
+
+const candidateAdmin = results.find((item) => item.variant === "candidate" &&
+  item.surface === "admin" && item.viewport === "desktop" && item.iteration === 1);
+const baselineAdmin = results.find((item) => item.variant === "baseline" &&
+  item.surface === "admin" && item.viewport === "desktop" && item.iteration === 1);
+const candidateStorefront = results.find((item) => item.variant === "candidate" &&
+  item.surface === "storefront" && item.viewport === "mobile" && item.iteration === 1);
+const baselineStorefront = results.find((item) => item.variant === "baseline" &&
+  item.surface === "storefront" && item.viewport === "mobile" && item.iteration === 1);
+
+const checks = {
+  candidateAdminDashboardOpened: Boolean(candidateAdmin),
+  baselineLoadedPdfOnInitialAdminOpen: baselineAdmin?.interaction?.pdfModuleLoadedAtStart === true,
+  candidateDeferredPdfUntilPreview: candidateAdmin?.interaction?.pdfModuleLoadedAtStart === false &&
+    candidateAdmin?.interaction?.pdfModuleLoadedAfterOpeningPreview === true,
+  baselineRequestedSalesOnInitialAdminOpen: (baselineAdmin?.interaction?.salesRequestsBeforeOpeningSales ?? 0) >= 2,
+  candidateDeferredSalesUntilSalesSection: candidateAdmin?.interaction?.salesRequestsBeforeOpeningSales === 0 &&
+    (candidateAdmin?.interaction?.salesRequestsAfterOpeningSales ?? 0) >= 2,
+  candidateSearchDebounceReducesRequests: (candidateStorefront?.interaction?.requestsTriggeredByTyping ?? Infinity) <
+    (baselineStorefront?.interaction?.requestsTriggeredByTyping ?? -Infinity),
+  baselineAdvisorStillOpens: baselineStorefront?.interaction?.advisorDialogOpened === true,
+  candidateDefersAdvisorUntilOpened: candidateStorefront?.interaction?.advisorModuleLoadedAtStart === false &&
+    candidateStorefront?.interaction?.advisorModuleLoadedAfterOpen === true &&
+    candidateStorefront?.interaction?.advisorDialogOpened === true
+};
+
+const report = {
+  generatedAt: new Date().toISOString(),
+  testEnvironment: "GitHub Actions runner; local static previews; synthetic API fixtures; no production data",
+  urls: { baseline: baselineUrl, candidate: candidateUrl },
+  repetitions,
+  scenarios: results,
+  summaries,
+  checks,
+  notes: [
+    "All API responses are synthetic fixtures served by the isolated preview server.",
+    "Timing values are lab measurements, not a guarantee of real-user network performance.",
+    "Google Fonts and browser networking remain dependent on the GitHub Actions runner network."
+  ]
+};
+
+await mkdir(dirname(outputPath), { recursive: true });
+await writeFile(outputPath, JSON.stringify(report, null, 2) + "\n", "utf8");
+process.stdout.write("\nPerformance comparison summary\n");
+for (const item of summaries) {
+  process.stdout.write(
+    item.surface + " / " + item.viewport +
+    " | load " + item.baseline.loadEventMs + " ms → " + item.candidate.loadEventMs +
+    " ms | JS " + item.baseline.javascriptTransferBytes + " B → " +
+    item.candidate.javascriptTransferBytes + " B | resources " +
+    item.baseline.resourceCount + " → " + item.candidate.resourceCount + "\n"
+  );
+}
+process.stdout.write("\nBehavioral checks: " + JSON.stringify(checks) + "\n");
+process.stdout.write("Report saved to " + outputPath + "\n");
+
+if (Object.values(checks).some((value) => value !== true)) {
+  process.exitCode = 1;
+}

@@ -173,6 +173,80 @@ jobs:
             --format=json \
             --output=.jb-expert-qa/reports/project-audit.json
 
+      - name: Preparar baseline de main para comparación de rendimiento
+        if: github.event_name == 'pull_request' && github.head_ref == 'perf/storefront-admin-loading'
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --depth=1 origin main
+          mkdir -p "$RUNNER_TEMP/perf-baseline"
+          git archive FETCH_HEAD public | tar -x -C "$RUNNER_TEMP/perf-baseline"
+          test -f "$RUNNER_TEMP/perf-baseline/public/index.html"
+          echo "Baseline de main preparado desde $(git rev-parse FETCH_HEAD)"
+
+      - name: Instalar Chromium para comparación local
+        if: github.event_name == 'pull_request' && github.head_ref == 'perf/storefront-admin-loading'
+        run: "$RUNNER_TEMP/jb-expert-qa/node_modules/.bin/playwright install --with-deps chromium"
+
+      - name: Iniciar previews aisladas de main y de la rama optimizada
+        if: github.event_name == 'pull_request' && github.head_ref == 'perf/storefront-admin-loading'
+        run: |
+          set -euo pipefail
+          AXE_SCRIPT="$RUNNER_TEMP/jb-expert-qa/node_modules/axe-core/axe.min.js" PREVIEW_ROOT="$RUNNER_TEMP/perf-baseline/public" PREVIEW_PORT=8789 \
+            node scripts/performance-preview-server.mjs > "$RUNNER_TEMP/perf-baseline-server.log" 2>&1 &
+          echo $! > "$RUNNER_TEMP/perf-baseline-server.pid"
+          AXE_SCRIPT="$RUNNER_TEMP/jb-expert-qa/node_modules/axe-core/axe.min.js" PREVIEW_ROOT="$GITHUB_WORKSPACE/public" PREVIEW_PORT=8788 \
+            node scripts/performance-preview-server.mjs > "$RUNNER_TEMP/perf-candidate-server.log" 2>&1 &
+          echo $! > "$RUNNER_TEMP/perf-candidate-server.pid"
+          for port in 8789 8788; do
+            ready=false
+            for attempt in $(seq 1 40); do
+              if curl --fail --silent "http://127.0.0.1:$port/"; then
+                ready=true
+                break
+              fi
+              sleep 1
+            done
+            if [[ "$ready" != "true" ]]; then
+              cat "$RUNNER_TEMP/perf-baseline-server.log" || true
+              cat "$RUNNER_TEMP/perf-candidate-server.log" || true
+              exit 1
+            fi
+          done
+
+      - name: Comparar rendimiento y accesibilidad con Chromium
+        if: github.event_name == 'pull_request' && github.head_ref == 'perf/storefront-admin-loading'
+        env:
+          PLAYWRIGHT_MODULE: ${{ runner.temp }}/jb-expert-qa/node_modules/playwright/index.mjs
+          AXE_SCRIPT: ${{ runner.temp }}/jb-expert-qa/node_modules/axe-core/axe.min.js
+        run: |
+          set -euo pipefail
+          node scripts/compare-browser-performance.mjs \
+            --baseline=http://127.0.0.1:8789 \
+            --candidate=http://127.0.0.1:8788 \
+            --repetitions=3 \
+            --output=.jb-expert-qa/reports/performance-comparison.json \
+            --screenshots=.jb-expert-qa/reports/performance-evidence
+
+      - name: Medir tienda pública con API real (solo GET)
+        if: github.event_name == 'pull_request' && github.head_ref == 'perf/storefront-admin-loading'
+        env:
+          PLAYWRIGHT_MODULE: ${{ runner.temp }}/jb-expert-qa/node_modules/playwright/index.mjs
+        run: |
+          set -euo pipefail
+          node scripts/measure-live-storefront.mjs \
+            --site=https://jasbh121101.github.io/Perfumer-a-JB/ \
+            --repetitions=2 \
+            --output=.jb-expert-qa/reports/live-end-to-end-performance.json
+
+      - name: Detener previews temporales
+        if: always() && github.event_name == 'pull_request' && github.head_ref == 'perf/storefront-admin-loading'
+        run: |
+          for pid_file in "$RUNNER_TEMP/perf-baseline-server.pid" "$RUNNER_TEMP/perf-candidate-server.pid"; do
+            if [[ -f "$pid_file" ]]; then
+              kill "$(cat "$pid_file")" 2>/dev/null || true
+            fi
+          done
+
       - name: Preparar Chromium para auditoría visual
         if: steps.source.outputs.found == 'true' && github.event_name == 'workflow_dispatch' && inputs.target_url != ''
         run: "$RUNNER_TEMP/jb-expert-qa/node_modules/.bin/playwright install --with-deps chromium"

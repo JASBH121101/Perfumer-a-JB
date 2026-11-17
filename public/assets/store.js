@@ -215,7 +215,16 @@ async function showDetail(slug) {
     $("#catalog-status").textContent = error.message;
   }
 }
-$("#search").addEventListener("input", event => { state.query = event.target.value.trim(); state.page = 1; loadCatalog(); });
+let searchDebounceTimer = null;
+$("#search").addEventListener("input", event => {
+  state.query = event.target.value.trim();
+  state.page = 1;
+  if (searchDebounceTimer !== null) clearTimeout(searchDebounceTimer);
+  searchDebounceTimer = setTimeout(() => {
+    searchDebounceTimer = null;
+    void loadCatalog();
+  }, 280);
+});
 $("#category-filter")?.addEventListener("change", event => {
   state.category = event.target.value;
   state.segment = "";
@@ -234,106 +243,44 @@ $("#product-dialog").addEventListener("click", event => { if (event.target === $
 $("#year").textContent = new Date().getFullYear();
 loadCatalog();
 
-function renderAdvisorResult(advice) {
-  const container = $("#advisor-results");
-  if (!container) return;
-  const decision = advice.decision || "no_eligible_match";
-  const heading = decision === "matched" ? "Tu mejor coincidencia"
-    : decision === "tie" ? "Encontramos opciones muy parecidas"
-    : decision === "needs_product_type_clarification" ? "Afinemos el formato"
-    : decision === "needs_classification_clarification" ? "Aclaremos la clasificación"
-    : decision === "no_catalog_candidates" ? "No encontramos productos con esos filtros"
-    : decision === "needs_clarification" ? "Necesitamos un poco más de información"
-    : "Alternativas revisadas";
-  const intro = advice.explanation?.text || "No hay datos suficientes para una recomendación firme.";
-  const cards = (advice.candidates || []).map(candidate => {
-    const image = (candidate.images || []).map(publicImageUrl).find(Boolean);
-    const imageMarkup = image
-      ? '<img src="' + escapeHtml(image) + '" alt="' + escapeHtml(candidate.name) + '" loading="lazy">'
-      : '<div class="advisor-product-placeholder" aria-hidden="true">JB</div>';
-    const classification = [candidate.classification, candidate.commercialFamily].filter(Boolean).join(" · ");
-    const inspirationReference = candidate.classification === "Inspiración" && candidate.inspiredBy
-      ? '<p class="advisor-inspiration-reference">Inspirado en ' + escapeHtml(candidate.inspiredBy) +
-        (candidate.inspiredBrand ? ' · ' + escapeHtml(candidate.inspiredBrand) : '') + '</p>' : "";
-    const match = candidate.eligibility === "eligible" && Number.isFinite(candidate.score)
-      ? '<span class="advisor-match">' + escapeHtml(candidate.score.toFixed(1)) + '% de compatibilidad</span>'
-      : '<span class="advisor-format-note">Datos insuficientes para confirmar coincidencia.</span>';
-    const reasons = (candidate.reasons || []).slice(0, 3).map(reason =>
-      '<li>' + escapeHtml(reason) + '</li>').join("");
-    return '<article class="advisor-product-card"><div class="advisor-product-image">' + imageMarkup + '</div><div class="advisor-product-copy">' +
-      '<p class="advisor-product-meta">' + escapeHtml(candidate.categoryName || "Perfumería JB") + '</p>' +
-      '<h3>' + escapeHtml(candidate.name) + '</h3>' +
-      (classification ? '<p class="advisor-product-classification">' + escapeHtml(classification) + '</p>' : "") +
-      inspirationReference +
-      '<p class="advisor-product-price">' + escapeHtml(priceText(candidate)) + '</p>' + match +
-      (reasons ? '<ul class="advisor-reasons">' + reasons + '</ul>' : "") +
-      '<button class="text-link" type="button" data-advisor-product="' + escapeHtml(candidate.slug || "") + '">Ver ficha del producto ↗</button>' +
-      '</div></article>';
-  }).join("");
-  container.innerHTML = '<div class="advisor-result-heading"><div><p class="eyebrow">RESULTADO DEL ASESOR</p><h3>' +
-    escapeHtml(heading) + '</h3><p>' + escapeHtml(intro) + '</p></div></div>' +
-    (advice.availableFormats?.length ? '<p class="advisor-format-note">Formatos encontrados: ' + escapeHtml(advice.availableFormats.join(", ")) + '.</p>' : "") +
-    (cards ? '<div class="advisor-product-grid">' + cards + '</div>' : "") +
-    '<p class="advisor-disclaimer">' + escapeHtml(advice.explanation?.disclaimer || "La compatibilidad depende de la información registrada; no es una garantía de rendimiento.") + '</p>';
-  container.querySelectorAll("[data-advisor-product]").forEach(button => {
-    if (button.dataset.advisorProduct) button.addEventListener("click", () => {
-      const dialog = $("#advisor-dialog");
-      if (dialog?.open) dialog.close();
-      showDetail(button.dataset.advisorProduct);
+let advisorModulePromise = null;
+function loadAdvisorModule() {
+  advisorModulePromise ||= import("./advisor-ui.js?v=20261117-lazy-advisor-v1")
+    .then(module => {
+      module.initializeAdvisor({
+        postRequest,
+        escapeHtml,
+        priceText,
+        publicImageUrl,
+        onShowProduct: showDetail
+      });
+      return module;
+    })
+    .catch(error => {
+      advisorModulePromise = null;
+      throw error;
     });
-    else button.disabled = true;
-  });
+  return advisorModulePromise;
 }
-async function submitFragranceAdvisor(event) {
-  event.preventDefault();
-  const input = $("#advisor-message");
-  const button = $("#advisor-submit");
-  const status = $("#advisor-status");
-  const submitLabel = button.textContent;
-  if (!input.value.trim()) return;
-  button.disabled = true;
-  button.textContent = "Analizando catálogo…";
-  status.textContent = "Revisando fragancias publicadas y sus características.";
-  $("#advisor-results").innerHTML = "";
-  try {
-    const advice = await postRequest("advisor/fragrance", { message: input.value.trim() });
-    renderAdvisorResult(advice);
-    status.textContent = "Análisis completado.";
-  } catch (error) {
-    status.textContent = error.message;
-  } finally {
-    button.disabled = false;
-    button.textContent = submitLabel;
-  }
-}
-$("#advisor-form")?.addEventListener("submit", submitFragranceAdvisor);
-
 function openAdvisorDialog() {
-  const dialog = $("#advisor-dialog");
-  if (!dialog) return;
-  if (!dialog.open) dialog.showModal();
-  $("#advisor-message")?.focus({ preventScroll: true });
-}
-function closeAdvisorDialog() {
-  const dialog = $("#advisor-dialog");
-  if (dialog?.open) dialog.close();
+  void loadAdvisorModule()
+    .then(module => module.openAdvisorDialog())
+    .catch(error => {
+      const status = $("#advisor-status");
+      if (status) status.textContent = error.message || "No se pudo abrir la asesoría.";
+    });
 }
 document.querySelectorAll("[data-open-advisor]").forEach(button => {
   button.addEventListener("click", openAdvisorDialog);
 });
 $("#advisor-fab")?.addEventListener("click", openAdvisorDialog);
-$("#close-advisor-dialog")?.addEventListener("click", closeAdvisorDialog);
-$("#advisor-dialog")?.addEventListener("click", event => {
-  if (event.target === $("#advisor-dialog")) closeAdvisorDialog();
-});
 
-function prefillAdvisorFromSharedLink() {
-  const productName = new URLSearchParams(location.search).get("asesoria");
-  const input = $("#advisor-message");
-  if (!productName || !input) return;
-  input.value = "Me interesa " + productName +
-    ". ¿Podés orientarme sobre esta fragancia y ayudarme a saber si combina con mis gustos?";
-  openAdvisorDialog();
+const sharedAdvisorProduct = new URLSearchParams(location.search).get("asesoria");
+if (sharedAdvisorProduct) {
+  void loadAdvisorModule()
+    .then(module => module.prefillAdvisorFromSharedLink(sharedAdvisorProduct))
+    .catch(error => {
+      const status = $("#advisor-status");
+      if (status) status.textContent = error.message || "No se pudo abrir la asesoría.";
+    });
 }
-prefillAdvisorFromSharedLink();
-

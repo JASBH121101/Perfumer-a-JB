@@ -277,13 +277,14 @@ test("storefront keeps the catalog CTA and opens the advisor modal without addin
   const storefront = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
   const styles = readFileSync(new URL("../public/assets/styles.css", import.meta.url), "utf8");
   const store = readFileSync(new URL("../public/assets/store.js", import.meta.url), "utf8");
+  const advisor = readFileSync(new URL("../public/assets/advisor-ui.js", import.meta.url), "utf8");
   assert.match(storefront, /class="hero hero-image"/u);
   assert.ok(storefront.includes('width="1000" height="563"'));
   assert.match(storefront, /href="#catalogo" aria-label="Explorar catálogo"/u);
   assert.match(storefront, /class="hero-image-hotspot hero-image-hotspot-advisor" type="button" data-open-advisor/u);
   assert.ok(storefront.includes('id="advisor-fab"'));
   assert.ok(storefront.includes('<dialog id="advisor-dialog"'));
-  assert.ok(storefront.includes('store.js?v=20261117-empty-fields-v1'));
+  assert.ok(storefront.includes('store.js?v=20261117-lazy-advisor-v1'));
   assert.ok(styles.includes(".hero-image-hotspot-catalog"));
   assert.ok(styles.includes(".hero-image-hotspot-advisor"));
   assert.match(store, /document\.addEventListener\("click", event =>/u);
@@ -291,7 +292,7 @@ test("storefront keeps the catalog CTA and opens the advisor modal without addin
   assert.match(store, /target\.scrollIntoView\(\{ block: "start", behavior: "auto" \}\)/u);
   assert.match(store, /history\.replaceState\(history\.state, "", location\.pathname \+ location\.search\)/u);
   assert.match(store, /function openAdvisorDialog\(\)/u);
-  assert.match(store, /dialog\.showModal\(\)/u);
+  assert.match(advisor, /dialog\.showModal\(\)/u);
 });
 test("PDF cover remains a valid optimized AVIF asset", () => {
   const bytes = readFileSync(new URL("../public/assets/pdf-cover-jb.avif", import.meta.url));
