@@ -344,10 +344,11 @@ function initializeAdminNavigation() {
   if(!dashboard||!navigation)return;
   const panels=[...dashboard.querySelectorAll("[data-admin-panel]")];
   const controls=[...dashboard.querySelectorAll("[data-admin-nav]")];
+  const navigationControls=[...navigation.querySelectorAll("[data-admin-nav]")];
   const activate=key=>{
     if(!panels.some(panel=>panel.dataset.adminPanel===key))return;
     panels.forEach(panel=>{panel.hidden=panel.dataset.adminPanel!==key;});
-    controls.forEach(button=>{
+    navigationControls.forEach(button=>{
       if(button.dataset.adminNav===key)button.setAttribute("aria-current","page");
       else button.removeAttribute("aria-current");
     });
