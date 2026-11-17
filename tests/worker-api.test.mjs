@@ -95,6 +95,21 @@ test("unknown API routes return JSON 404",async()=>{
   assert.equal((await response.json()).error,"api_route_not_found");
 });
 
+test("temporary finance endpoints require an authenticated admin session", async () => {
+  const database = new FakeDatabase();
+  const get = await worker.fetch(new Request(origin + "/api/admin/finance"), authEnv(database));
+  assert.equal(get.status, 401);
+  assert.equal((await get.json()).error, "authentication_required");
+
+  const create = await worker.fetch(post("/api/admin/finance/sales", {
+    productId: "p-1", soldOn: "2026-11-17", quantity: 1,
+    currencyCode: "USD", salePrice: 20, unitCost: 10, extraExpense: 0,
+  }), authEnv(database));
+  assert.equal(create.status, 401);
+  assert.equal((await create.json()).error, "authentication_required");
+  assert.equal(database.statements.length, 0, "unauthenticated finance requests must not write to the database");
+});
+
 test("setup status reports first-run registration",async()=>{
   const response=await worker.fetch(new Request(origin+"/api/auth/setup-status"),{DB:new FakeDatabase()});
   assert.equal(response.status,200);
