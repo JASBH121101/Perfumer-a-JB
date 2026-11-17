@@ -6,7 +6,10 @@ const API_ROOT = apiBaseUrl
   : new URL("../api/", import.meta.url);
 const API_NOT_CONFIGURED = location.hostname.endsWith(".github.io") && !apiBaseUrl;
 const state = { page: 1, query: "", category: "", segment: "", pages: 1 };
+const CATALOG_SEARCH_DEBOUNCE_MS = 280;
 let catalogRequestSequence = 0;
+let catalogAbortController = null;
+let catalogSearchTimer = null;
 
 // Keep same-page navigation inside the document without appending #fragments.
 function clearLegacySectionHash() {
@@ -41,11 +44,14 @@ document.addEventListener("click", event => {
 });
 const money = (amount, currency) => new Intl.NumberFormat("es-NI", { style: "currency", currency, maximumFractionDigits: 2 }).format(amount);
 const escapeHtml = value => String(value ?? "").replace(/[&<>"']/gu, char => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" })[char]);
-async function request(url) {
+async function request(url, { signal } = {}) {
   if (API_NOT_CONFIGURED) throw new Error("Vista GitHub Pages: falta enlazar la API segura para consultar el catálogo real. Neon/R2 se conectarán mediante el backend.");
   const route = String(url).replace("/api/", "");
   const endpoint = new URL(route, API_ROOT);
-  const response = await fetch(endpoint, { headers: { Accept: "application/json" } });
+  const response = await fetch(endpoint, {
+    headers: { Accept: "application/json" },
+    ...(signal ? { signal } : {}),
+  });
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(data.message || "No se pudo cargar el catálogo.");
   return data;
@@ -99,7 +105,7 @@ function renderProducts(products) {
     const inspiration = getInspirationLabel(product.attributes || {});
     const cover = (product.images || []).map(publicImageUrl).find(Boolean);
     const visual = cover
-      ? '<div class="product-visual has-image"><img src="' + escapeHtml(cover) + '" alt="' + escapeHtml(product.name) + '" loading="lazy"><span>' + escapeHtml(product.categoryName || "Perfumería JB") + '</span></div>'
+      ? '<div class="product-visual has-image"><img src="' + escapeHtml(cover) + '" alt="' + escapeHtml(product.name) + '" loading="lazy" decoding="async"><span>' + escapeHtml(product.categoryName || "Perfumería JB") + '</span></div>'
       : '<div class="product-visual"><span>' + escapeHtml(product.categoryName || "Perfumería JB") + '</span></div>';
     return `
       <article class="product-card">
@@ -154,6 +160,9 @@ function renderSegments(segments) {
 }
 
 async function loadCatalog() {
+  catalogAbortController?.abort();
+  const controller = new AbortController();
+  catalogAbortController = controller;
   const requestSequence = ++catalogRequestSequence;
   $("#catalog-status").textContent = "Cargando catálogo…";
   const params = new URLSearchParams({ page: String(state.page), locale: "es" });
@@ -161,7 +170,7 @@ async function loadCatalog() {
   if (state.category) params.set("category", state.category);
   if (state.segment) params.set("segment", state.segment);
   try {
-    const data = await request("/api/catalog?" + params);
+    const data = await request("/api/catalog?" + params, { signal: controller.signal });
     if (requestSequence !== catalogRequestSequence) return;
     renderProducts(data.products || []);
     renderCategories(data.categories || []);
@@ -175,12 +184,21 @@ async function loadCatalog() {
     $("#next-page").disabled = state.page >= state.pages;
     $("#catalog-status").textContent = "";
   } catch (error) {
-    if (requestSequence !== catalogRequestSequence) return;
+    if (requestSequence !== catalogRequestSequence || error?.name === "AbortError") return;
     $("#product-grid").innerHTML = "";
     renderSegments([]);
     $("#catalog-status").textContent = error.message + " El backend todavía debe conectarse para mostrar el catálogo.";
     $("#catalog-count").textContent = "Catálogo no disponible";
+  } finally {
+    if (catalogAbortController === controller) catalogAbortController = null;
   }
+}
+function loadCatalogImmediately() {
+  if (catalogSearchTimer !== null) {
+    clearTimeout(catalogSearchTimer);
+    catalogSearchTimer = null;
+  }
+  return loadCatalog();
 }
 const PRODUCT_ATTRIBUTE_LABELS = Object.freeze({
   olfactoryFamily: "Familia olfativa específica",
@@ -199,7 +217,7 @@ async function showDetail(slug) {
     const contacts = product.contacts || [];
     const images = (product.images || []).map(image => publicImageUrl(image)).filter(Boolean);
     const gallery = images.length
-      ? '<div class="detail-gallery">' + images.map((src,index) => '<img src="' + escapeHtml(src) + '" alt="' + escapeHtml(product.name + " · foto " + (index + 1)) + '" loading="lazy">').join("") + '</div>'
+      ? '<div class="detail-gallery">' + images.map((src,index) => '<img src="' + escapeHtml(src) + '" alt="' + escapeHtml(product.name + " · foto " + (index + 1)) + '" loading="lazy" decoding="async">').join("") + '</div>'
       : '<div class="detail-art"></div>';
     $("#product-detail").innerHTML = `
       ${gallery}<p class="eyebrow">${escapeHtml(product.categoryName)}</p>
@@ -215,20 +233,30 @@ async function showDetail(slug) {
     $("#catalog-status").textContent = error.message;
   }
 }
-$("#search").addEventListener("input", event => { state.query = event.target.value.trim(); state.page = 1; loadCatalog(); });
+$("#search").addEventListener("input", event => {
+  const query = event.target.value.trim();
+  if (query === state.query) return;
+  state.query = query;
+  state.page = 1;
+  if (catalogSearchTimer !== null) clearTimeout(catalogSearchTimer);
+  catalogSearchTimer = setTimeout(() => {
+    catalogSearchTimer = null;
+    void loadCatalog();
+  }, CATALOG_SEARCH_DEBOUNCE_MS);
+});
 $("#category-filter")?.addEventListener("change", event => {
   state.category = event.target.value;
   state.segment = "";
   state.page = 1;
-  loadCatalog();
+  loadCatalogImmediately();
 });
 $("#segment-filter")?.addEventListener("change", event => {
   state.segment = event.target.value;
   state.page = 1;
-  loadCatalog();
+  loadCatalogImmediately();
 });
-$("#previous-page").addEventListener("click", () => { if (state.page > 1) { state.page--; loadCatalog(); } });
-$("#next-page").addEventListener("click", () => { if (state.page < state.pages) { state.page++; loadCatalog(); } });
+$("#previous-page").addEventListener("click", () => { if (state.page > 1) { state.page--; loadCatalogImmediately(); } });
+$("#next-page").addEventListener("click", () => { if (state.page < state.pages) { state.page++; loadCatalogImmediately(); } });
 $("#close-dialog").addEventListener("click", () => $("#product-dialog").close());
 $("#product-dialog").addEventListener("click", event => { if (event.target === $("#product-dialog")) $("#product-dialog").close(); });
 $("#year").textContent = new Date().getFullYear();
@@ -249,7 +277,7 @@ function renderAdvisorResult(advice) {
   const cards = (advice.candidates || []).map(candidate => {
     const image = (candidate.images || []).map(publicImageUrl).find(Boolean);
     const imageMarkup = image
-      ? '<img src="' + escapeHtml(image) + '" alt="' + escapeHtml(candidate.name) + '" loading="lazy">'
+      ? '<img src="' + escapeHtml(image) + '" alt="' + escapeHtml(candidate.name) + '" loading="lazy" decoding="async">'
       : '<div class="advisor-product-placeholder" aria-hidden="true">JB</div>';
     const classification = [candidate.classification, candidate.commercialFamily].filter(Boolean).join(" · ");
     const inspirationReference = candidate.classification === "Inspiración" && candidate.inspiredBy
