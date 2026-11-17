@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../assets/styles.css?v=20261117-settings-accordion-v1">
+  <link rel="stylesheet" href="../assets/styles.css?v=20261117-public-catalog-share-v1">
   <script src="../assets/runtime-config.js"></script>
   <script type="module" src="../assets/admin-navigation.js?v=20261117-compact-admin-v2"></script>
   <script type="module" src="../assets/admin-v2.js?v=20261117-admin-editor-accessibility-v1"></script>
@@ -101,6 +101,22 @@
       </div>
       </section>
       <section id="admin-panel-settings" class="admin-module" data-admin-panel="settings" hidden>
+        <section class="admin-card public-catalog-share" aria-labelledby="public-catalog-share-title">
+          <div class="public-catalog-share-heading">
+            <div>
+              <p class="eyebrow">ENLACE PARA COMPARTIR</p>
+              <h2 id="public-catalog-share-title">Catálogo público</h2>
+              <p class="muted">Compartí este enlace con tus clientes para que puedan ver las fragancias.</p>
+            </div>
+            <a id="open-public-catalog" class="button button-outline" href="../" target="_blank" rel="noopener">Abrir catálogo ↗</a>
+          </div>
+          <div class="public-catalog-share-controls">
+            <label class="sr-only" for="public-catalog-url">URL del catálogo público</label>
+            <input id="public-catalog-url" class="public-catalog-url" type="url" readonly inputmode="url" spellcheck="false" aria-describedby="public-catalog-copy-status">
+            <button id="copy-public-catalog-url" class="button button-dark" type="button">Copiar enlace</button>
+          </div>
+          <p id="public-catalog-copy-status" class="form-message public-catalog-copy-status" role="status" aria-live="polite">Este es el enlace público de tu tienda.</p>
+        </section>
         <details class="admin-settings-details">
           <summary class="admin-settings-summary" aria-controls="contact-form">
             <span class="admin-settings-summary-copy">
