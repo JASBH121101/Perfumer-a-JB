@@ -797,6 +797,78 @@ function exportCatalogCSV() {
 }
 $("#preview-pdf").addEventListener("click",()=>{void generateCatalogPdf({printImmediately:false});});
 $("#export-pdf").addEventListener("click",exportAvailableProductsPDF);
+function formatMoney(value,currency) {
+  const number=Number(value)||0;
+  try{return new Intl.NumberFormat("es-NI",{style:"currency",currency,maximumFractionDigits:2}).format(number);}
+  catch{return number.toFixed(2)+" "+currency;}
+}
+function renderSalesSummary(rows) {
+  const host=$("#sales-summary-cards");
+  if(!host)return;
+  if(!rows.length){host.innerHTML='<p class="muted">Todavía no hay ventas registradas.</p>';return;}
+  host.innerHTML=rows.map(row=>`<div class="sales-currency-group"><h3>${escapeHtml(row.currency)}</h3><div class="sales-metrics">
+    <article><span>Ventas</span><strong>${formatMoney(row.revenue,row.currency)}</strong></article>
+    <article><span>Costo de mercancía</span><strong>${formatMoney(row.cost,row.currency)}</strong></article>
+    <article><span>Ganancia bruta</span><strong>${formatMoney(row.grossProfit,row.currency)}</strong></article>
+    <article><span>Gastos adicionales</span><strong>${formatMoney(row.expenses,row.currency)}</strong></article>
+    <article class="sales-net"><span>Ganancia neta</span><strong>${formatMoney(row.netProfit,row.currency)}</strong></article>
+    <article><span>Unidades vendidas</span><strong>${Number(row.units)||0}</strong></article>
+  </div></div>`).join("");
+}
+function renderSalesTable(rows) {
+  const body=$("#sales-table");
+  if(!body)return;
+  body.innerHTML=rows.map(sale=>{
+    const revenue=sale.unitSalePrice*sale.quantity;
+    const cost=sale.unitCost*sale.quantity;
+    const net=revenue-cost-sale.extraExpense;
+    return `<tr><td>${escapeHtml(sale.soldAt)}</td><td>${escapeHtml(sale.productName)}</td><td>${sale.quantity}</td>
+      <td>${formatMoney(revenue,sale.currency)}</td><td>${formatMoney(cost,sale.currency)}</td>
+      <td>${formatMoney(net,sale.currency)}</td><td><button type="button" data-delete-sale="${escapeHtml(sale.id)}">Eliminar</button></td></tr>`;
+  }).join("")||'<tr><td colspan="7" class="muted">No hay ventas registradas.</td></tr>';
+}
+async function refreshSales() {
+  const period=$("#sales-period")?.value||"all";
+  const [salesResult,summaryResult]=await Promise.all([
+    api("/api/admin/sales"),
+    api("/api/admin/sales/summary?period="+encodeURIComponent(period))
+  ]);
+  renderSalesTable(salesResult.sales||[]);
+  renderSalesSummary(summaryResult.summary||[]);
+}
+function initializeSalesForm() {
+  const form=$("#sale-form");
+  if(!form)return;
+  const date=$("#sale-date");
+  date.value=new Date().toLocaleDateString("en-CA");
+  const products=data.products.filter(item=>item.status==="published");
+  $("#sale-product").innerHTML='<option value="">Seleccionar producto</option>'+products.map(item=>`<option value="${escapeHtml(item.id)}">${escapeHtml(item.name)}</option>`).join("");
+  $("#sale-currency").innerHTML=data.currencies.map(item=>`<option value="${escapeHtml(item.code)}">${escapeHtml(item.code)}</option>`).join("");
+  form.addEventListener("submit",async event=>{
+    event.preventDefault();
+    const values=new FormData(form);
+    const payload=Object.fromEntries(values.entries());
+    payload.quantity=Number(payload.quantity);
+    payload.unitSalePrice=Number(payload.unitSalePrice);
+    payload.unitCost=Number(payload.unitCost);
+    payload.extraExpense=Number(payload.extraExpense||0);
+    message("#sale-message","Guardando venta…");
+    try{
+      await api("/api/admin/sales",{method:"POST",body:JSON.stringify(payload)});
+      form.reset();date.value=new Date().toLocaleDateString("en-CA");
+      form.elements.quantity.value="1";form.elements.extraExpense.value="0";
+      await refreshSales();
+      message("#sale-message","Venta registrada correctamente.");
+    }catch(error){message("#sale-message",error.message,true);}
+  });
+  $("#sales-period").addEventListener("change",()=>void refreshSales().catch(error=>message("#sale-message",error.message,true)));
+  $("#sales-table").addEventListener("click",async event=>{
+    const button=event.target.closest("[data-delete-sale]");
+    if(!button||!confirm("¿Eliminar este registro de venta?"))return;
+    try{await api("/api/admin/sales/"+encodeURIComponent(button.dataset.deleteSale),{method:"DELETE"});await refreshSales();}
+    catch(error){message("#sale-message",error.message,true);}
+  });
+}
 $("#export-json").addEventListener("click",exportCatalogJSON);
 $("#export-csv").addEventListener("click",exportCatalogCSV);
 $("#new-product").addEventListener("click",()=>openEditor());
