@@ -55,7 +55,8 @@ test("Navigation switches panels and communicates the active section", () => {
   assert.match(script, /function initializeAdminNavigation\(\)/);
   assert.match(script, /panel\.hidden=panel\.dataset\.adminPanel!==key/);
   assert.match(script, /setAttribute\("aria-current","page"\)/);
-  assert.match(script, /button\.addEventListener\("click",\(\)=>activate\(button\.dataset\.adminNav\)\)/);
+  assert.match(script, /hasAttribute\("data-open-sale-form"\)/);
+  assert.match(html, /data-open-sale-form/);
   assert.match(script, /initializeAdminNavigation\(\);\s*verifySession\(\);/);
 });
 
