@@ -56,6 +56,7 @@ test("storefront debounces rapid search input and aborts superseded catalogue re
   assert.match(store, /CATALOG_SEARCH_DEBOUNCE_MS = 280/u);
   assert.match(store, /let catalogAbortController = null/u);
   assert.match(store, /catalogAbortController\?\.abort\(\)/u);
+  assert.match(store, /state\.query = query;[\s\S]*?catalogAbortController\?\.abort\(\)/u);
   assert.match(store, /new AbortController\(\)/u);
   assert.match(store, /request\("\/api\/catalog\?" \+ params, \{ signal: controller\.signal \}\)/u);
   assert.match(store, /setTimeout\(\(\) => \{[\s\S]*?void loadCatalog\(\);[\s\S]*?\}, CATALOG_SEARCH_DEBOUNCE_MS\)/u);
