@@ -1,5 +1,10 @@
 import { buildFragranceAdvice } from "../advisor/fragrance/advisor.mjs";
 import {
+  createFinanceSale,
+  deleteFinanceSale,
+  getFinanceDashboard,
+} from "../engines/finance-engine.mjs";
+import {
   createAdminCategory,
   createAdminProduct,
   deleteAdminProduct,
@@ -155,6 +160,18 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
         message: request?.message,
         primaryCurrency: settings?.primaryCurrency ?? "USD",
       });
+    },
+
+    async getFinanceDashboard(range = {}) {
+      return getFinanceDashboard({ repository, range });
+    },
+
+    async createSaleRecord(input) {
+      return createFinanceSale({ repository, input, clock, idFactory });
+    },
+
+    async deleteSaleRecord(saleId) {
+      return deleteFinanceSale({ repository, saleId });
     },
 
     async getAdminBootstrapData() {
