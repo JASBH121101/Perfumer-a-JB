@@ -301,3 +301,17 @@
   .advisor-dialog .advisor-form-footer{align-items:stretch;flex-direction:column}
   .advisor-dialog .advisor-form-footer .button{width:100%}
 }
+
+/* Temporary sales register and profit summary. */
+.sales-summary,.sales-register,.sales-history{margin:18px 0}
+.sales-period-label{display:grid;gap:5px;font-size:11px;font-weight:600}
+.sales-period-label select{min-width:150px;padding:9px;border:1px solid var(--line);background:var(--white)}
+.sales-summary-cards{display:grid;gap:14px;margin-top:16px}
+.sales-currency-group{padding:14px;background:#f7f3ed;border:1px solid var(--line)}
+.sales-currency-group h3{margin:0 0 12px;font:600 16px var(--serif)}
+.sales-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.sales-metrics article{padding:12px;background:var(--white);border:1px solid var(--line);min-width:0}
+.sales-metrics span{display:block;color:var(--muted);font-size:10px}
+.sales-metrics strong{display:block;margin-top:5px;font-size:16px;overflow-wrap:anywhere}
+.sales-metrics .sales-net{border-color:#b99a6b;background:#fbf6ed}
+@media(max-width:650px){.sales-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.sales-summary .card-heading{align-items:stretch}.sales-period-label select{width:100%}}
