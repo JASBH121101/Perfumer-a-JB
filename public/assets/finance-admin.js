@@ -118,7 +118,7 @@ export function setupFinanceAdminPanel({ api, getCatalogData }) {
         ["Costo de productos", formatMoney(item.cost, item.currencyCode)],
         ["Ganancia bruta", formatMoney(item.grossProfit, item.currencyCode)],
         ["Gastos adicionales", formatMoney(item.extraExpenses, item.currencyCode)],
-        ["Ganancia neta", formatMoney(item.netProfit, item.currencyCode)],
+        ["Ganancia neta registrada", formatMoney(item.netProfit, item.currencyCode)],
       ];
       return '<article class="finance-currency-card">' +
         '<div class="finance-currency-heading"><h3>' + currency + '</h3><span>' +
