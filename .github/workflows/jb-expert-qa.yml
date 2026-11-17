@@ -227,6 +227,17 @@ jobs:
             --output=.jb-expert-qa/reports/performance-comparison.json \
             --screenshots=.jb-expert-qa/reports/performance-evidence
 
+      - name: Medir tienda pública con API real (solo GET)
+        if: github.event_name == 'pull_request' && github.head_ref == 'perf/storefront-admin-loading'
+        env:
+          PLAYWRIGHT_MODULE: ${{ runner.temp }}/jb-expert-qa/node_modules/playwright/index.mjs
+        run: |
+          set -euo pipefail
+          node scripts/measure-live-storefront.mjs \
+            --site=https://jasbh121101.github.io/Perfumer-a-JB/ \
+            --repetitions=3 \
+            --output=.jb-expert-qa/reports/live-end-to-end-performance.json
+
       - name: Detener previews temporales
         if: always() && github.event_name == 'pull_request' && github.head_ref == 'perf/storefront-admin-loading'
         run: |
