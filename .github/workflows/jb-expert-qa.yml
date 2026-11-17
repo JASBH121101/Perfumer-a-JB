@@ -227,6 +227,16 @@ jobs:
           set -euo pipefail
           node scripts/performance-browser-audit.mjs
 
+      - name: Auditar catálogo publicado con API real en modo solo lectura
+        if: steps.source.outputs.found == 'true' && ((github.event_name == 'pull_request' && github.head_ref == 'perf/optimize-storefront-admin') || (github.event_name == 'push' && github.ref_name == 'perf/optimize-storefront-admin'))
+        env:
+          PERFORMANCE_BASE_URL: https://jasbh121101.github.io/Perfumer-a-JB/
+          PERFORMANCE_USE_LIVE_CATALOG_API: "true"
+          PERFORMANCE_REPORT_DIR: .jb-expert-qa/reports/live-storefront
+        run: |
+          set -euo pipefail
+          node scripts/performance-browser-audit.mjs
+
       - name: Publicar reportes de QA
         if: always() && steps.source.outputs.found == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
