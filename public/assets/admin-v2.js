@@ -1,5 +1,24 @@
-import { optimizeProductImage } from "./product-image-optimizer.js";
-import { buildCatalogPdfHtml, filterCatalogProductsForPdf } from "./catalog-pdf.js?v=20261116-pdf-cover-storefront-hero-v1";
+let productImageOptimizerPromise = null;
+let catalogPdfModulePromise = null;
+async function optimizeProductImageFile(file) {
+  if (!productImageOptimizerPromise) {
+    productImageOptimizerPromise = import("./product-image-optimizer.js").catch(error => {
+      productImageOptimizerPromise = null;
+      throw error;
+    });
+  }
+  const { optimizeProductImage } = await productImageOptimizerPromise;
+  return optimizeProductImage(file);
+}
+function loadCatalogPdfModule() {
+  if (!catalogPdfModulePromise) {
+    catalogPdfModulePromise = import("./catalog-pdf.js?v=20261116-pdf-cover-storefront-hero-v1").catch(error => {
+      catalogPdfModulePromise = null;
+      throw error;
+    });
+  }
+  return catalogPdfModulePromise;
+}
 import {
   getConcentrationLabel,
   getInspirationLabel,
@@ -50,6 +69,8 @@ const productTypes = {
   "body-mist":["body_mist","body_spray"],sets:["perfume_set"],decants:["decant"]
 };
 let data = { products:[], categories:[], currencies:[], settings:{} };
+let salesLoaded = false;
+let salesRequestPromise = null;
 let editingId = null;
 let editorReturnFocus = null;
 let busy = false;
@@ -96,7 +117,7 @@ function formatFileSize(bytes) {
 async function uploadPhoto(file,index,total,{onProgress,onStage,item}={}) {
   if (API_NOT_CONFIGURED) throw new Error(API_SETUP_MESSAGE);
   onStage?.("processing");
-  const optimized=await optimizeProductImage(file);
+  const optimized=await optimizeProductImageFile(file);
   const saving=optimized.sourceSize>0
     ? Math.max(0,Math.round((1-optimized.outputSize/optimized.sourceSize)*100))
     : 0;
@@ -368,7 +389,7 @@ async function refresh() {
   data=result;
   renderProducts(); renderCategories(); renderPdfFilters(); renderContactsAdmin(); renderStats();
   initializeSalesForm();
-  await refreshSales();
+  if (!$("#admin-panel-sales").hidden) await refreshSales();
 }
 function renderStats() {
   $("#stat-products").textContent=data.products.length;
@@ -717,86 +738,95 @@ function renderPdfFilters() {
 }
 
 async function generateCatalogPdf({ printImmediately = false } = {}) {
-  const filters = {
-    availability: $("#pdf-availability")?.value || "both",
-    classification: $("#pdf-classification")?.value || "all",
-    productType: $("#pdf-product-type")?.value || "all",
-    categoryId: $("#pdf-category")?.value || "all",
-  };
-  const products = filterCatalogProductsForPdf(data.products, data.categories, filters);
-  if (!products.length) {
-    message("#admin-message", "No hay productos publicados que coincidan con esos filtros.", true);
-    return;
-  }
+  // Open synchronously from the user gesture so popup blockers do not reject it
+  // while the PDF module is downloaded on demand.
   const printWindow = window.open("", "_blank");
   if (!printWindow) {
     message("#admin-message", "El navegador bloqueó la vista previa. Permití las ventanas emergentes para este sitio e intentá de nuevo.", true);
     return;
   }
-  const selectedCategory = data.categories.find(item => String(item.id) === String(filters.categoryId));
-  const filterLabels = [
-    filters.availability === "available" ? "Solo disponibles" :
-      filters.availability === "on_order" ? "Solo bajo pedido" : "Disponibles y bajo pedido",
-    filters.classification === "all" ? "Todas las clasificaciones" : filters.classification,
-    filters.productType === "all" ? "Todos los tipos" : ({
-      perfumes: "Perfumes y atomizadores",
-      "body-mist": "Body mist",
-      sets: "Sets",
-      decants: "Decants",
-    }[filters.productType] || filters.productType),
-    selectedCategory ? "Categoría: " + selectedCategory.name : "",
-  ].filter(Boolean);
-  const html = buildCatalogPdfHtml({
-    products,
-    allProducts: data.products,
-    categories: data.categories,
-    contacts: data.contacts || [],
-    imageUrl: imageItemSource,
-    logoUrl: new URL("../assets/logo-perfumeria-jb.svg", location.href).href,
-    watermarkUrl: new URL("../assets/logo-perfumeria-jb.svg", location.href).href,
-    coverImageUrl: new URL("../assets/pdf-cover-jb.avif", location.href).href,
-    publicUrl: new URL("../", location.href).href,
-    dateLabel: new Date().toLocaleDateString("es-NI", {
-      year: "numeric", month: "long", day: "numeric",
-    }),
-    filterDescription: filterLabels.join(" · "),
-  });
-  printWindow.document.open();
-  printWindow.document.write(html);
-  printWindow.document.close();
-  printWindow.document.getElementById("print-catalog")?.addEventListener("click", () => {
-    printWindow.focus();
-    printWindow.print();
-  });
-  printWindow.document.getElementById("close-catalog")?.addEventListener("click", () => printWindow.close());
+  try {
+    const { buildCatalogPdfHtml, filterCatalogProductsForPdf } = await loadCatalogPdfModule();
+    const filters = {
+      availability: $("#pdf-availability")?.value || "both",
+      classification: $("#pdf-classification")?.value || "all",
+      productType: $("#pdf-product-type")?.value || "all",
+      categoryId: $("#pdf-category")?.value || "all",
+    };
+    const products = filterCatalogProductsForPdf(data.products, data.categories, filters);
+    if (!products.length) {
+      printWindow.close();
+      message("#admin-message", "No hay productos publicados que coincidan con esos filtros.", true);
+      return;
+    }
+    const selectedCategory = data.categories.find(item => String(item.id) === String(filters.categoryId));
+    const filterLabels = [
+      filters.availability === "available" ? "Solo disponibles" :
+        filters.availability === "on_order" ? "Solo bajo pedido" : "Disponibles y bajo pedido",
+      filters.classification === "all" ? "Todas las clasificaciones" : filters.classification,
+      filters.productType === "all" ? "Todos los tipos" : ({
+        perfumes: "Perfumes y atomizadores",
+        "body-mist": "Body mist",
+        sets: "Sets",
+        decants: "Decants",
+      }[filters.productType] || filters.productType),
+      selectedCategory ? "Categoría: " + selectedCategory.name : "",
+    ].filter(Boolean);
+    const html = buildCatalogPdfHtml({
+      products,
+      allProducts: data.products,
+      categories: data.categories,
+      contacts: data.contacts || [],
+      imageUrl: imageItemSource,
+      logoUrl: new URL("../assets/logo-perfumeria-jb.svg", location.href).href,
+      watermarkUrl: new URL("../assets/logo-perfumeria-jb.svg", location.href).href,
+      coverImageUrl: new URL("../assets/pdf-cover-jb.avif", location.href).href,
+      publicUrl: new URL("../", location.href).href,
+      dateLabel: new Date().toLocaleDateString("es-NI", {
+        year: "numeric", month: "long", day: "numeric",
+      }),
+      filterDescription: filterLabels.join(" · "),
+    });
+    printWindow.document.open();
+    printWindow.document.write(html);
+    printWindow.document.close();
+    printWindow.document.getElementById("print-catalog")?.addEventListener("click", () => {
+      printWindow.focus();
+      printWindow.print();
+    });
+    printWindow.document.getElementById("close-catalog")?.addEventListener("click", () => printWindow.close());
 
-  const waitForAssets = async () => {
-    const images = [...printWindow.document.images];
-    await Promise.all(images.map(async image => {
-      try {
-        if (typeof image.decode === "function") await image.decode();
-        else if (!image.complete) await new Promise(resolve => {
-          image.addEventListener("load", resolve, { once: true });
-          image.addEventListener("error", resolve, { once: true });
-        });
-      } catch { /* A missing photo is replaced with a safe placeholder below. */ }
-      if (!image.naturalWidth) {
-        if (image.dataset.cover) image.closest(".pdf-cover")?.remove();
-        else if (image.dataset.logo || image.dataset.watermark) image.remove();
-        else {
-          const fallback = printWindow.document.createElement("div");
-          fallback.className = "product-placeholder";
-          fallback.textContent = "JB";
-          image.replaceWith(fallback);
+    const waitForAssets = async () => {
+      const images = [...printWindow.document.images];
+      await Promise.all(images.map(async image => {
+        try {
+          if (typeof image.decode === "function") await image.decode();
+          else if (!image.complete) await new Promise(resolve => {
+            image.addEventListener("load", resolve, { once: true });
+            image.addEventListener("error", resolve, { once: true });
+          });
+        } catch { /* A missing photo is replaced with a safe placeholder below. */ }
+        if (!image.naturalWidth) {
+          if (image.dataset.cover) image.closest(".pdf-cover")?.remove();
+          else if (image.dataset.logo || image.dataset.watermark) image.remove();
+          else {
+            const fallback = printWindow.document.createElement("div");
+            fallback.className = "product-placeholder";
+            fallback.textContent = "JB";
+            image.replaceWith(fallback);
+          }
         }
-      }
-    }));
-    printWindow.focus();
-    if (printImmediately) printWindow.print();
-  };
-  if (printWindow.document.readyState === "complete") await waitForAssets();
-  else printWindow.addEventListener("load", () => { void waitForAssets(); }, { once: true });
-  message("#admin-message", products.length + " productos preparados. Revisá la vista previa antes de guardar el PDF.");
+      }));
+      printWindow.focus();
+      if (printImmediately) printWindow.print();
+    };
+    if (printWindow.document.readyState === "complete") await waitForAssets();
+    else printWindow.addEventListener("load", () => { void waitForAssets(); }, { once: true });
+    message("#admin-message", products.length + " productos preparados. Revisá la vista previa antes de guardar el PDF.");
+  } catch (error) {
+    if (!printWindow.closed) printWindow.close();
+    message("#admin-message", "No se pudo preparar el catálogo PDF: " + error.message, true);
+  }
 }
 function exportAvailableProductsPDF() {
   void generateCatalogPdf({ printImmediately: true });
@@ -860,14 +890,28 @@ function renderSalesTable(rows) {
   }).join("")||'<tr><td colspan="7" class="muted">No hay ventas registradas.</td></tr>';
 }
 async function refreshSales() {
-  const period=$("#sales-period")?.value||"all";
-  const [salesResult,summaryResult]=await Promise.all([
-    api("/api/admin/sales"),
-    api("/api/admin/sales/summary?period="+encodeURIComponent(period))
-  ]);
-  renderSalesTable(salesResult.sales||[]);
-  renderSalesSummary(summaryResult.summary||[]);
+  if (salesRequestPromise) return salesRequestPromise;
+  const request = (async () => {
+    const period=$("#sales-period")?.value||"all";
+    const [salesResult,summaryResult]=await Promise.all([
+      api("/api/admin/sales"),
+      api("/api/admin/sales/summary?period="+encodeURIComponent(period))
+    ]);
+    renderSalesTable(salesResult.sales||[]);
+    renderSalesSummary(summaryResult.summary||[]);
+    salesLoaded = true;
+  })();
+  salesRequestPromise = request;
+  try {
+    return await request;
+  } finally {
+    if (salesRequestPromise === request) salesRequestPromise = null;
+  }
 }
+$("#admin-nav-sales")?.addEventListener("click", () => {
+  if (salesLoaded || salesRequestPromise) return;
+  void refreshSales().catch(error => message("#sale-message", error.message, true));
+});
 function initializeSalesForm() {
   const form=$("#sale-form");
   if(!form)return;
