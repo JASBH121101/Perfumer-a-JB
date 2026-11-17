@@ -366,6 +366,8 @@ async function refresh() {
   const result=await api("/api/admin/bootstrap-data");
   data=result;
   renderProducts(); renderCategories(); renderPdfFilters(); renderContactsAdmin(); renderStats();
+  initializeSalesForm();
+  await refreshSales();
 }
 function renderStats() {
   $("#stat-products").textContent=data.products.length;
