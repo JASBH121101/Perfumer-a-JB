@@ -62,11 +62,11 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
       const precision = 10 ** (Number.isInteger(currencyDefinition.minorUnit) ? currencyDefinition.minorUnit : 2);
       const amount = (value, field) => {
         const n = Number(value);
-        if (!Number.isFinite(n) || n < 0 || n > 999999999 || Math.abs(Math.round(n * precision) / precision - n) > 1e-8) throw new TypeError(field + " no es válido para " + currency);
+        if (value === undefined || value === null || value === "" || !Number.isFinite(n) || n < 0 || n > 999999999 || Math.abs(Math.round(n * precision) / precision - n) > 1e-8) throw new TypeError(field + " no es válido para " + currency);
         return Math.round(n * precision);
       };
       const soldAt = String(input.soldAt ?? "").trim();
-      if (!/^\\d{4}-\\d{2}-\\d{2}$/u.test(soldAt) || Number.isNaN(Date.parse(soldAt + "T12:00:00Z"))) throw new TypeError("La fecha de venta no es válida");
+      if (!/^\\d{4}-\\d{2}-\\d{2}$/u.test(soldAt) || new Date(soldAt + "T12:00:00Z").toISOString().slice(0, 10) !== soldAt) throw new TypeError("La fecha de venta no es válida");
       const notes = String(input.notes ?? "").trim();
       if (notes.length > 500) throw new TypeError("La nota admite hasta 500 caracteres");
       const sale = {
