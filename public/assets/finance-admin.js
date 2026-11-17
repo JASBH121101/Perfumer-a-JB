@@ -59,7 +59,7 @@ export function setupFinanceAdminPanel({ api, getCatalogData }) {
   function currentRange() {
     if (periodSelect.value === "all") return {};
     const value = monthInput.value || localMonthValue();
-    const match = value.match(/^(\\d{4})-(\\d{2})$/u);
+    const match = value.match(/^(\d{4})-(\d{2})$/u);
     if (!match) throw new TypeError("Seleccioná un mes válido.");
     const year = Number(match[1]);
     const month = Number(match[2]);
