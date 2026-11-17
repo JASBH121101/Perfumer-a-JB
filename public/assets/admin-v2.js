@@ -594,6 +594,9 @@ function openEditor(product=null) {
   (firstField||editor).focus({preventScroll:true});
   message("#editor-message","");
 }
+function restoreProductEditorFocus() {
+  restoreProductEditorFocus();
+}
 async function removeProduct(id) {
   if(!confirm("¿Eliminar este producto? Esta acción no se puede deshacer.")) return;
   try { await api("/api/admin/products/"+encodeURIComponent(id),{method:"DELETE"}); await refresh(); message("#admin-message","Producto eliminado."); }
@@ -945,7 +948,7 @@ $("#product-form").addEventListener("submit",async event=>{
     const url=editingId?"/api/admin/products/"+encodeURIComponent(editingId):"/api/admin/products";
     await api(url,{method:editingId?"PUT":"POST",body:JSON.stringify(payload)});
     editingImages.forEach(item=>{item.uploadedThisSession=false;});
-    $("#product-editor").hidden=true;editingId=null;editingImages=[];$("#product-images").value="";renderImagePreview();await refresh();message("#admin-message","Producto guardado correctamente.");
+    $("#product-editor").hidden=true;editingId=null;editingImages=[];$("#product-images").value="";renderImagePreview();await refresh();restoreProductEditorFocus();message("#admin-message","Producto guardado correctamente.");
   }catch(error){
     message("#editor-message",error.message,true);
   }
