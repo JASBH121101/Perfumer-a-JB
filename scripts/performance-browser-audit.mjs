@@ -171,9 +171,9 @@ try {
           resourceEncodedBytes: resources.reduce((sum, item) => sum + (item.encodedBodySize || 0), 0),
           images: images.length,
           imagesLoaded: images.filter(image => image.complete && image.naturalWidth > 0).length,
-          imageTransferBytes: resources.filter(item => /\\.(?:avif|webp|jpe?g|png)(?:[?#]|$)/iu.test(item.name))
+          imageTransferBytes: resources.filter(item => /\.(?:avif|webp|jpe?g|png)(?:[?#]|$)/iu.test(item.name))
             .reduce((sum, item) => sum + (item.transferSize || 0), 0),
-          catalogApiDurationsMs: resources.filter(item => /\\/api\\/catalog(?:\\?|$)/u.test(item.name))
+          catalogApiDurationsMs: resources.filter(item => /\/api\/catalog(?:\?|$)/u.test(item.name))
             .map(item => Math.round(item.duration)),
           horizontalOverflow: document.documentElement.scrollWidth > window.innerWidth + 1,
           documentWidth: document.documentElement.scrollWidth,
