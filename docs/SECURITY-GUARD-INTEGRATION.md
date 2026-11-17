@@ -70,7 +70,7 @@ Para desarrollo local, utiliza un archivo `.dev.vars` ignorado por Git, con el m
 
 ## Fuente y mantenimiento
 
-Los dos módulos Worker-native se incluyen como una copia vendorizada del repositorio JB Expert QA en el commit:
+El adaptador directo y el contrato compartido se mantienen como una copia vendorizada del repositorio JB Expert QA en el commit:
 
 `b13034868bb50eb4cc4c024212713936406a7ce6`
 
@@ -78,7 +78,9 @@ Archivos fuente:
 - `packages/security-guard/src/cloudflare-worker-rate-limit.js`
 - `packages/security-guard/src/rate-limit-contract.js`
 
-No se añadió una dependencia npm porque no se pudo confirmar que `@jb/security-guard@0.1.0` esté disponible públicamente en el registro; el repositorio tiene su flujo de publicación preparado, pero no se encontró un tag o release que lo haya ejecutado. Cuando el paquete se publique y se confirme, se podrá reemplazar esta copia por `@jb/security-guard/cloudflare-worker-rate-limit`.
+La revisión del upstream `main` en el commit `5e3f78420e7afb904ada528ba0ce59bcf3f1eb26` añadió soporte opcional para contratos Core V1 y eventos estructurados en el servicio HTTP/Service Binding del rate limiter. Perfumería JB no expone ese servicio: usa directamente `createCloudflareWorkerRateLimit().check()`. La ruta directa y el contrato que consume siguen siendo compatibles; por eso no se copia el servicio genérico ni se introduce `core-contract-v1.js` sin un consumidor. Esta exclusión es intencional y evita ampliar el bundle sin mejorar el control que usa la tienda.
+
+No se añadió una dependencia npm porque no se ha verificado una publicación consumible de `@jb/security-guard` para este proyecto. No se debe asumir que un paquete está disponible solo porque exista un flujo de publicación en el repositorio fuente.
 
 ## Limitaciones
 
@@ -125,6 +127,8 @@ La ruta autenticada `POST /api/admin/photos` ahora aplica estas barreras antes d
 El flujo mantiene autenticación de administrador y validación exacta de `Origin` antes del análisis del archivo.
 
 **Límite importante:** la comprobación de firmas identifica el tipo de archivo; no demuestra que la imagen esté libre de malware, no realiza decodificación profunda y no reemplaza el escaneo antivirus. El inspector upstream completo usa streams de Node, almacenamiento privado de cuarentena, un adaptador de escáner externo y promoción atómica. Esos componentes no existen hoy en el Worker y no se ha contratado ni añadido ningún servicio de escaneo. Por eso no se presenta esta fase como antivirus completo. La implementación de cuarentena y escaneo queda pendiente hasta disponer de un escáner y almacenamiento privado compatibles, sin introducir cuotas o costes no aprobados.
+
+**Decisión del proyecto:** JB Malware Engine no se integra en Perfumería JB. No se añade su paquete, runtime, dependencia ni flujo de escaneo. La inspección de fotografías descrita arriba es validación de archivo y no debe presentarse como detección antivirus.
 
 ## Auditoría de cobertura del paquete completo
 
