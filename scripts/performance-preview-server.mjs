@@ -153,7 +153,7 @@ const server = createServer(async (request, response) => {
       return;
     }
 
-    let relative = pathname.replace(/^\\/+/, "");
+    let relative = pathname.startsWith("/") ? pathname.slice(1) : pathname;
     if (!relative || pathname.endsWith("/")) relative = join(relative, "index.html");
     const candidate = resolve(root, relative);
     if (!(candidate === root || candidate.startsWith(root + sep))) {
