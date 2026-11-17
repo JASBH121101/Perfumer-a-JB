@@ -357,7 +357,13 @@ function initializeAdminNavigation() {
   controls.forEach(button=>{
     if(button.dataset.adminNavInitialized==="true")return;
     button.dataset.adminNavInitialized="true";
-    button.addEventListener("click",()=>activate(button.dataset.adminNav));
+    button.addEventListener("click",()=>{
+      activate(button.dataset.adminNav);
+      if(button.hasAttribute("data-open-sale-form")){
+        const formDetails=dashboard.querySelector(".sales-entry-details");
+        if(formDetails)formDetails.open=true;
+      }
+    });
   });
   activate("home");
 }
