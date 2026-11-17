@@ -59,6 +59,7 @@ test("sales migration stores currency-specific minor units and keeps product del
   assert.match(sql,/unit_sale_minor BIGINT/u);
   assert.match(sql,/unit_cost_minor BIGINT/u);
   assert.match(sql,/extra_expense_minor BIGINT/u);
+  assert.match(sql,/idx_sales_product_id ON sales\(product_id\)/u);
   assert.match(sql,/idx_sales_sold_at/u);
 });
 
