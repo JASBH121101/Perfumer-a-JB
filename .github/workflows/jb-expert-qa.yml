@@ -43,6 +43,7 @@ on:
   pull_request:
     branches:
       - main
+      - "feature/perfumeria-jb-api-performance-hardening"
     paths:
       - "*.html"
       - "**/*.html"
