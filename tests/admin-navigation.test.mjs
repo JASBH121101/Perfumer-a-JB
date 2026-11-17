@@ -75,3 +75,29 @@ test("Product editor exposes dialog semantics, traps Tab and returns focus on cl
   assert.match(script, /await refresh\(\);restoreProductEditorFocus\(\)/);
   assert.match(script, /focus\(\{preventScroll:true\}\)/);
 });
+
+test("WhatsApp contacts are collapsed by default and logout lives in Settings", () => {
+  const settingsStart = html.indexOf('id="admin-panel-settings"');
+  const settingsEnd = html.indexOf("</section>", settingsStart);
+  const detailsStart = html.indexOf('<details class="admin-settings-details">', settingsStart);
+  const detailsEnd = html.indexOf("</details>", detailsStart);
+  const logoutIndex = html.indexOf('id="logout-button"', settingsStart);
+  const headerEnd = html.indexOf("</div>", html.indexOf('class="admin-actions"'));
+  assert.ok(settingsStart >= 0);
+  assert.ok(detailsStart > settingsStart);
+  assert.ok(detailsEnd > detailsStart);
+  assert.ok(settingsEnd > logoutIndex);
+  assert.ok(logoutIndex > detailsEnd);
+  assert.equal(html.slice(detailsStart, detailsEnd).includes("<details class=\"admin-settings-details\" open"), false);
+  assert.ok(headerEnd < html.indexOf('id="logout-button"'));
+  assert.match(html, /<summary class="admin-settings-summary" aria-controls="contact-form">/);
+  assert.match(html, /id="admin-session-title">Acceso de administrador/);
+  assert.match(script, /\$\("#logout-button"\)\.addEventListener\("click"/);
+});
+
+test("Settings accordion and session controls have a mobile layout", () => {
+  assert.match(styles, /\.admin-settings-details\{/);
+  assert.match(styles, /\.admin-settings-summary:focus-visible/);
+  assert.match(styles, /\.admin-session-card\.button|\.admin-session-card \.button/);
+  assert.match(styles, /@media\(max-width:650px\)/);
+});
