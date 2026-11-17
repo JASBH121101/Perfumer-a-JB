@@ -301,3 +301,42 @@
   .advisor-dialog .advisor-form-footer{align-items:stretch;flex-direction:column}
   .advisor-dialog .advisor-form-footer .button{width:100%}
 }
+
+
+/* Temporary sales register and per-currency profit summary. */
+.finance-panel{margin:14px 0 20px}
+.finance-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:18px}
+.finance-heading>div:first-child{min-width:0}
+.finance-heading h2{margin:0 0 4px;font:500 24px var(--serif)}
+.finance-heading .muted{margin:0;font-size:11px}
+.finance-period-controls{display:flex;align-items:flex-end;gap:9px;flex-wrap:wrap}
+.finance-period-controls label,.finance-sale-form label{display:grid;gap:5px;min-width:0;color:var(--muted);font-size:11px;font-weight:700}
+.finance-period-controls select,.finance-period-controls input,.finance-sale-form input,.finance-sale-form select{width:100%;min-width:0;min-height:40px;padding:9px 10px;border:1px solid var(--line);border-radius:2px;background:var(--white);color:var(--ink);font:inherit;font-size:12px}
+.finance-period-controls select{min-width:145px}
+.finance-period-controls input{min-width:145px}
+.finance-summary-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:11px;margin:14px 0}
+.finance-currency-card{min-width:0;padding:14px;border:1px solid var(--line);background:#fbf9f5}
+.finance-currency-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:9px;border-bottom:1px solid var(--line)}
+.finance-currency-heading h3{margin:0;font:600 17px var(--serif)}
+.finance-currency-heading span{color:var(--muted);font-size:10px}
+.finance-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px;padding-top:10px}
+.finance-metric{display:grid;gap:3px;min-width:0}
+.finance-metric span{color:var(--muted);font-size:10px}
+.finance-metric strong{font-size:13px;overflow-wrap:anywhere}
+.finance-metric.is-net{grid-column:1/-1;padding:9px 10px;border:1px solid #d6c39f;background:#f5efe4}
+.finance-metric.is-net strong{font-size:18px;color:#6c512b}
+.finance-empty{grid-column:1/-1;margin:0;padding:12px;border:1px dashed var(--line);font-size:12px}
+.finance-workspace{display:grid;grid-template-columns:minmax(230px,.78fr) minmax(0,1.7fr);gap:13px;align-items:start}
+.finance-sale-form,.finance-records{min-width:0;padding:14px;border:1px solid var(--line);background:var(--white)}
+.finance-sale-form{display:grid;gap:10px}
+.finance-subheading{margin-bottom:2px}
+.finance-subheading h3{margin:0 0 3px;font:500 18px var(--serif)}
+.finance-subheading p{margin:0;color:var(--muted);font-size:10px;line-height:1.5}
+.finance-form-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.finance-field-help{margin:-5px 0 0;color:var(--muted);font-size:10px;line-height:1.45}
+.finance-sale-form .button{width:100%;margin-top:2px}
+.finance-records .table-wrap{margin-top:10px}
+.finance-records table{min-width:570px}
+.finance-delete-button{border:0;background:transparent;color:#995044;font:inherit;font-size:10px;font-weight:700;text-decoration:underline;cursor:pointer}
+@media(max-width:900px){.finance-workspace{grid-template-columns:1fr}.finance-sale-form{grid-template-columns:repeat(2,minmax(0,1fr))}.finance-sale-form .finance-subheading,.finance-sale-form .finance-field-help,.finance-sale-form .button,.finance-sale-form .form-message{grid-column:1/-1}}
+@media(max-width:650px){.finance-panel{margin:10px 0 14px}.finance-heading{align-items:stretch;flex-direction:column;gap:10px}.finance-heading h2{font-size:21px}.finance-period-controls{display:grid;grid-template-columns:1fr 1fr}.finance-period-controls select,.finance-period-controls input{min-width:0}.finance-summary-grid{grid-template-columns:1fr;gap:8px;margin:10px 0}.finance-currency-card{padding:11px}.finance-metrics{gap:8px}.finance-workspace{gap:10px}.finance-sale-form{grid-template-columns:1fr;padding:12px}.finance-sale-form .finance-subheading,.finance-sale-form .finance-field-help,.finance-sale-form .button,.finance-sale-form .form-message{grid-column:auto}.finance-records{padding:10px}.finance-period-controls label{font-size:10px}}
