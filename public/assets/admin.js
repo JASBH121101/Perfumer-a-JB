@@ -149,7 +149,7 @@ function renderPrices(prices={},preferredCurrency=null) {
   const options=data.currencies.map(currency=>`<option value="${escapeHtml(currency.code)}" ${currency.code===selectedCurrency?"selected":""}>${escapeHtml(currency.name)} (${escapeHtml(currency.code)})</option>`).join("");
   $("#price-fields").innerHTML='<p class="eyebrow field-wide">PRECIO DEL PRODUCTO</p>'+
     `<label>Moneda<select name="priceCurrency" required>${options}</select></label>`+
-    `<label>Precio<input name="priceAmount" type="number" min="0" step="0.01" value="${escapeHtml(amount)}" placeholder="0.00" required></label>`;
+    `<label>Precio<input name="priceAmount" type="number" min="0" step="0.01" value="${escapeHtml(amount)}" required></label>`;
 }
 function openEditor(product=null) {
   editingId=product?.id??null;
