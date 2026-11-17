@@ -110,7 +110,13 @@ test("Postgres catalogue search escapes SQL LIKE wildcards as literal text", asy
   });
   const countCall = database.calls.find(call => call.kind === "first" && call.sql.includes("COUNT(*)"));
   assert.ok(countCall.sql.includes("ESCAPE E'\\\\'"));
-  assert.deepEqual(countCall.values.slice(-2), ["%citrica\\_50\\%%", "%citrica\\_50\\%%"]);
+  assert.deepEqual(countCall.values, [
+    "%citrica\\_50\\%%",
+    "%citrica\\_50\\%%",
+    "perfumes",
+    "olfactoryFamily",
+    "%citrica\\_50\\%%",
+  ]);
 });
 
 test("Postgres advisor inventory excludes drafts, inactive categories and perfume sets", async () => {
