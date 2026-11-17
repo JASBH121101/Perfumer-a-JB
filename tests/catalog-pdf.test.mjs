@@ -269,7 +269,7 @@ test("storefront keeps the catalog CTA and opens the advisor modal without addin
   assert.match(storefront, /class="hero-image-hotspot hero-image-hotspot-advisor" type="button" data-open-advisor/u);
   assert.ok(storefront.includes('id="advisor-fab"'));
   assert.ok(storefront.includes('<dialog id="advisor-dialog"'));
-  assert.ok(storefront.includes('store.js?v=20261116-dynamic-facets-advisor-modal-v1'));
+  assert.ok(storefront.includes('store.js?v=20261117-empty-fields-v1'));
   assert.ok(styles.includes(".hero-image-hotspot-catalog"));
   assert.ok(styles.includes(".hero-image-hotspot-advisor"));
   assert.match(store, /document\.addEventListener\("click", event =>/u);
