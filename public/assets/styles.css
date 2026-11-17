@@ -409,3 +409,24 @@
   .admin-session-card{align-items:stretch;flex-direction:column;gap:12px}
   .admin-session-card .button{width:100%}
 }
+
+/* Public storefront link: make sharing available directly from Admin Settings. */
+.public-catalog-share{margin:0 0 14px}
+.public-catalog-share-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:14px}
+.public-catalog-share-heading h2{font:500 22px var(--serif);margin:0 0 5px}
+.public-catalog-share-heading p{margin:0}
+.public-catalog-share-heading .eyebrow{margin-bottom:6px}
+.public-catalog-share-heading .button{flex:0 0 auto}
+.public-catalog-share-controls{display:flex;align-items:stretch;gap:8px}
+.public-catalog-url{flex:1;min-width:0;width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:2px;background:#f8f5ef;color:var(--ink);font:12px var(--sans)}
+.public-catalog-url:focus{outline:2px solid #a98758;outline-offset:1px}
+.public-catalog-share-controls .button{flex:0 0 auto}
+.public-catalog-copy-status{margin:8px 0 0;min-height:18px}
+@media(max-width:650px){
+  .public-catalog-share{padding:14px}
+  .public-catalog-share-heading{flex-direction:column;align-items:stretch;gap:10px}
+  .public-catalog-share-heading .button{width:100%}
+  .public-catalog-share-controls{flex-direction:column}
+  .public-catalog-share-controls .button{width:100%;min-height:46px}
+  .public-catalog-url{min-height:46px;font-size:11px}
+}

@@ -30,7 +30,7 @@ test("Admin exposes five navigation controls and matching content modules", () =
   assert.match(html, /id="admin-panel-home"[^>]*data-admin-panel="home"/);
   assert.match(html, /admin-navigation\.js\?v=20261117-compact-admin-v2/);
   assert.equal((html.match(/admin-navigation\.js/g) || []).length, 1);
-  assert.match(html, /styles\.css\?v=20261117-settings-accordion-v1/);
+  assert.ok(html.includes("styles.css?v=20261117-public-catalog-share-v1"));
 });
 
 test("Existing Admin DOM hooks remain unique and available", () => {
@@ -93,7 +93,7 @@ test("WhatsApp contacts are collapsed by default and logout lives in Settings", 
   assert.ok(headerEnd < logoutIndex);
   assert.match(html, /<summary class="admin-settings-summary" aria-controls="contact-form">/);
   assert.match(html, /id="admin-session-title">Acceso de administrador/);
-  assert.ok(html.includes("styles.css?v=20261117-settings-accordion-v1"));
+  assert.ok(html.includes("styles.css?v=20261117-public-catalog-share-v1"));
   assert.ok(script.includes('$("#logout-button").addEventListener("click"'));
 });
 
@@ -102,4 +102,27 @@ test("Settings accordion and session controls have a mobile layout", () => {
   assert.match(styles, /\.admin-settings-summary:focus-visible/);
   assert.match(styles, /\.admin-session-card\.button|\.admin-session-card \.button/);
   assert.match(styles, /@media\(max-width:650px\)/);
+});
+
+test("Settings exposes the public catalog URL, open action and copy control", () => {
+  const settingsStart = html.indexOf('id="admin-panel-settings"');
+  const shareStart = html.indexOf('class="admin-card public-catalog-share"', settingsStart);
+  const accordionStart = html.indexOf('<details class="admin-settings-details">', settingsStart);
+  assert.ok(shareStart > settingsStart);
+  assert.ok(accordionStart > shareStart);
+  assert.match(html, /id="public-catalog-share-title">Catálogo público/);
+  assert.match(html, /id="public-catalog-url" class="public-catalog-url" type="url" readonly/);
+  assert.match(html, /id="copy-public-catalog-url"[^>]*>Copiar enlace/);
+  assert.match(html, /id="open-public-catalog"[^>]*href="\.\.\/"[^>]*target="_blank"/);
+  assert.match(html, /id="public-catalog-copy-status"[^>]*aria-live="polite"/);
+  assert.ok(html.includes("styles.css?v=20261117-public-catalog-share-v1"));
+});
+
+test("Public catalog URL is derived from the app path and copied with a manual fallback", () => {
+  assert.ok(script.includes('new URL("../", import.meta.url).href'));
+  assert.ok(script.includes("navigator.clipboard?.writeText && window.isSecureContext"));
+  assert.ok(script.includes("navigator.clipboard.writeText(publicCatalogUrl)"));
+  assert.ok(script.includes('document.execCommand("copy")'));
+  assert.ok(script.includes("Seleccioná el enlace y copialo"));
+  assert.ok(script.includes("Enlace copiado. Ya podés compartirlo."));
 });
