@@ -209,8 +209,11 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
     },
 
     async adviseFragrance(request) {
+      const productsPromise = typeof repository.listPublicAdvisorProducts === "function"
+        ? repository.listPublicAdvisorProducts()
+        : repository.listProducts();
       const [products, categories, fieldDefinitions, settings] = await Promise.all([
-        repository.listProducts(),
+        productsPromise,
         repository.listCategories(),
         repository.listFieldDefinitions(),
         repository.getCatalogSettings(),
