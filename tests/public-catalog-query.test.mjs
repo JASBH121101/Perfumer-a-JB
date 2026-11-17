@@ -100,6 +100,31 @@ test("Postgres public catalog applies search, facets, ordering and pagination in
     call.kind === "all" && call.sql.trim() === "SELECT * FROM products"), false);
 });
 
+test("Postgres advisor inventory excludes drafts, inactive categories and perfume sets", async () => {
+  const database = new QueryDatabase();
+  database.prepare = function(sql) {
+    const original = QueryDatabase.prototype.prepare.call(this, sql);
+    const databaseRef = this;
+    if (sql.includes("FROM products p")) {
+      return {
+        bind(...values) { this.values = values; return this; },
+        async all() {
+          databaseRef.calls.push({ kind: "all", sql, values: this.values || [] });
+          return { success: true, results: [productRow] };
+        },
+      };
+    }
+    return original;
+  };
+  const repository = new PostgresCatalogRepository(database);
+  const products = await repository.listPublicAdvisorProducts();
+  assert.equal(products.length, 1);
+  const query = database.calls.find(call => call.kind === "all" && call.sql.includes("FROM products p"));
+  assert.ok(query.sql.includes("p.status IN ('active', 'published')"));
+  assert.ok(query.sql.includes("COALESCE(p.product_type, '') <> 'perfume_set'"));
+  assert.ok(query.sql.includes("active_category.is_active = 1"));
+});
+
 test("Postgres public product lookup filters by slug and published status", async () => {
   const database = new QueryDatabase();
   database.prepare = function(sql) {
