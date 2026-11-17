@@ -230,4 +230,9 @@ test("sales register migration is kept separate and is not executed by CI", () =
   assert.match(migration, /unit_cost_minor/u);
   assert.match(migration, /extra_expense_minor/u);
   assert.match(migration, /ON DELETE SET NULL/u);
+  assert.match(migration, /sold_on TEXT NOT NULL CHECK \\(sold_on ~ '\^\[0-9\]\{4\}-\[0-9\]\{2\}-\[0-9\]\{2\}\
+\\)/u);
+  assert.equal(migration.split("CREATE TABLE IF NOT EXISTS sales_records").length - 1, 1);
+  assert.equal(migration.split("product_id TEXT REFERENCES products(id)").length - 1, 1);
+  assert.equal(migration.split("CREATE INDEX IF NOT EXISTS").length - 1, 3);
 });
