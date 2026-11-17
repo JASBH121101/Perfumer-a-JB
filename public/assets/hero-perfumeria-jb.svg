@@ -39,12 +39,13 @@
   <text x="500" y="348" font-family="Georgia,'Times New Roman',serif" font-size="67" font-weight="700" font-style="italic"><tspan fill="url(#gold)">inspiración</tspan><tspan fill="#fff9ef" font-style="normal"> para vos</tspan></text>
   <text x="500" y="388" font-family="Arial,sans-serif" font-size="27" font-weight="500" fill="#f3e8d4">Encontrá tu aroma favorito</text>
 </g>
-<!-- Artwork only; the accessible HTML links provide real interaction -->
+<!-- Artwork only; the accessible HTML links provide real interaction.
+     Reduced CTA footprint: centered, lighter visual weight, and consistent spacing. -->
 <g>
-  <rect x="90" y="408" width="440" height="76" rx="38" fill="url(#gold)"/>
-  <rect x="90" y="408" width="440" height="76" rx="38" fill="none" stroke="#fff0be" stroke-width="2" stroke-opacity=".72"/>
-  <text x="310" y="455" text-anchor="middle" font-family="Arial,sans-serif" font-size="27" font-weight="700" fill="#21170d">Explorar catálogo  →</text>
-  <rect x="555" y="408" width="355" height="76" rx="38" fill="#100d09" stroke="url(#gold)" stroke-width="2.5"/>
-  <text x="732.5" y="455" text-anchor="middle" font-family="Arial,sans-serif" font-size="24" font-weight="600" fill="#fff0d0">Asesoría de fragancias</text>
+  <rect x="185" y="414" width="310" height="62" rx="31" fill="url(#gold)"/>
+  <rect x="185" y="414" width="310" height="62" rx="31" fill="none" stroke="#fff0be" stroke-width="2" stroke-opacity=".72"/>
+  <text x="340" y="453" text-anchor="middle" font-family="Arial,sans-serif" font-size="21" font-weight="700" fill="#21170d">Explorar catálogo  →</text>
+  <rect x="525" y="414" width="290" height="62" rx="31" fill="#100d09" stroke="url(#gold)" stroke-width="2.5"/>
+  <text x="670" y="453" text-anchor="middle" font-family="Arial,sans-serif" font-size="19" font-weight="600" fill="#fff0d0">Asesoría de fragancias</text>
 </g>
 </svg>
