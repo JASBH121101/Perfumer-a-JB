@@ -4,6 +4,8 @@ import { readFile } from "node:fs/promises";
 
 const html = await readFile(new URL("../public/admin/index.html", import.meta.url), "utf8");
 const script = await readFile(new URL("../public/assets/admin-v2.js", import.meta.url), "utf8");
+const adminScript = script;
+const storeScript = await readFile(new URL("../public/assets/store.js", import.meta.url), "utf8");
 const navigationScript = await readFile(new URL("../public/assets/admin-navigation.js", import.meta.url), "utf8");
 const styles = await readFile(new URL("../public/assets/styles.css", import.meta.url), "utf8");
 
