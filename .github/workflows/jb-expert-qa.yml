@@ -198,6 +198,43 @@ jobs:
             --format=json \
             --output=.jb-expert-qa/reports/browser-audit.json
 
+      - name: Iniciar servidor local para auditoría Chromium de rendimiento
+        if: steps.source.outputs.found == 'true' && github.event_name == 'pull_request' && github.head_ref == 'perf/optimize-storefront-admin'
+        run: |
+          set -euo pipefail
+          nohup python3 -m http.server 4173 --directory ./public > "$RUNNER_TEMP/perfumeria-http.log" 2>&1 < /dev/null &
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:4173/ >/dev/null; then
+              echo "Vista local disponible en http://127.0.0.1:4173/"
+              exit 0
+            fi
+            sleep 1
+          done
+          cat "$RUNNER_TEMP/perfumeria-http.log"
+          exit 1
+
+      - name: Preparar Chromium para comparación de storefront y Admin
+        if: steps.source.outputs.found == 'true' && github.event_name == 'pull_request' && github.head_ref == 'perf/optimize-storefront-admin'
+        run: "$RUNNER_TEMP/jb-expert-qa/node_modules/.bin/playwright install --with-deps chromium"
+
+      - name: Auditar storefront y Admin con Chromium
+        if: steps.source.outputs.found == 'true' && github.event_name == 'pull_request' && github.head_ref == 'perf/optimize-storefront-admin'
+        run: |
+          set -euo pipefail
+          mkdir -p .jb-expert-qa/reports
+          node "$RUNNER_TEMP/jb-expert-qa/src/cli.js" "http://127.0.0.1:4173/" \
+            --matrix \
+            --themes=light \
+            --screenshots=.jb-expert-qa/reports/storefront-visual-evidence \
+            --format=json \
+            --output=.jb-expert-qa/reports/storefront-browser-audit.json
+          node "$RUNNER_TEMP/jb-expert-qa/src/cli.js" "http://127.0.0.1:4173/admin/" \
+            --matrix \
+            --themes=light \
+            --screenshots=.jb-expert-qa/reports/admin-visual-evidence \
+            --format=json \
+            --output=.jb-expert-qa/reports/admin-browser-audit.json
+
       - name: Publicar reportes de QA
         if: always() && steps.source.outputs.found == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
