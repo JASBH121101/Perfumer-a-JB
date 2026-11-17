@@ -29,7 +29,7 @@ function normalizeCatalogText(value) {
 }
 
 function escapeLikePattern(value) {
-  return String(value).replace(/[\\\\%_]/gu, match => "\\\\" + match);
+  return String(value).replace(/[\\%_]/gu, match => "\\" + match);
 }
 
 function slugifyCatalogSegment(value) {
