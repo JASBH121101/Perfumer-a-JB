@@ -115,7 +115,7 @@ const server = createServer(async (request, response) => {
     if (pathname === "/assets/runtime-config.js") {
       const apiBase = "http://" + host + ":" + port + "/api/";
       const body = "window.PERFUMERIA_CONFIG = Object.freeze({ apiBaseUrl: " +
-        JSON.stringify(apiBase) + " });\\n";
+        JSON.stringify(apiBase) + " });" + String.fromCharCode(10);
       response.writeHead(200, {
         "content-type": "text/javascript; charset=utf-8",
         "content-length": Buffer.byteLength(body),
@@ -185,5 +185,5 @@ const server = createServer(async (request, response) => {
 });
 
 server.listen(port, host, () => {
-  process.stdout.write("Performance preview ready at http://" + host + ":" + port + " (root: " + root + ")\\n");
+  process.stdout.write("Performance preview ready at http://" + host + ":" + port + " (root: " + root + ")" + String.fromCharCode(10));
 });
