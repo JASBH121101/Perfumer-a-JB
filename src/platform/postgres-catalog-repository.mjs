@@ -28,6 +28,13 @@ function normalizeCatalogText(value) {
   return String(value ?? "").normalize("NFD").replace(/[\u0300-\u036f]/gu, "").toLocaleLowerCase("es").trim();
 }
 
+function escapeLikePattern(value) {
+  return String(value).replace(/[\\%_]/gu, "\\function normalizeCatalogText(value) {
+  return String(value ?? "").normalize("NFD").replace(/[\u0300-\u036f]/gu, "").toLocaleLowerCase("es").trim();
+}
+");
+}
+
 function slugifyCatalogSegment(value) {
   return normalizeCatalogText(value).replace(/[^a-z0-9]+/gu, "-").replace(/^-+|-+$/gu, "");
 }
@@ -278,10 +285,10 @@ export class PostgresCatalogRepository {
 
     const normalizedQuery = normalizeCatalogText(query);
     if (normalizedQuery) {
-      const pattern = "%" + normalizedQuery + "%";
+      const pattern = "%" + escapeLikePattern(normalizedQuery) + "%";
       const searchable = [
-        "translate(lower(COALESCE(p.name, '')), 'áéíóúüñ', 'aeiouun') LIKE ?",
-        "translate(lower(COALESCE(p.description, '')), 'áéíóúüñ', 'aeiouun') LIKE ?",
+        "translate(lower(COALESCE(p.name, '')), 'áéíóúüñ', 'aeiouun') LIKE ? ESCAPE E'\\\\'",
+        "translate(lower(COALESCE(p.description, '')), 'áéíóúüñ', 'aeiouun') LIKE ? ESCAPE E'\\\\'",
       ];
       const searchValues = [pattern, pattern];
       for (const [templateCategory, rawKeys] of Object.entries(searchableKeysByCategory)) {
@@ -289,7 +296,7 @@ export class PostgresCatalogRepository {
           ? [...new Set(rawKeys.filter(key => typeof key === "string" && key.length <= 100))]
           : [];
         for (const key of keys) {
-          searchable.push("(p.template_category_id = ? AND translate(lower(COALESCE(p.attributes_json::jsonb ->> ?, '')), 'áéíóúüñ', 'aeiouun') LIKE ?)");
+          searchable.push("(p.template_category_id = ? AND translate(lower(COALESCE(p.attributes_json::jsonb ->> ?, '')), 'áéíóúüñ', 'aeiouun') LIKE ? ESCAPE E'\\\\')");
           searchValues.push(templateCategory, key, pattern);
         }
       }
