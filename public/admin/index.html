@@ -9,9 +9,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../assets/styles.css?v=20261116-centered-clear-v1">
+  <link rel="stylesheet" href="../assets/styles.css?v=20261117-sales-summary-v1">
   <script src="../assets/runtime-config.js"></script>
-  <script type="module" src="../assets/admin-v2.js?v=20261116-pdf-cover-storefront-hero-v1"></script>
+  <script type="module" src="../assets/admin-v2.js?v=20261117-sales-summary-v1"></script>
 </head>
 <body class="admin-body">
   <header class="site-header admin-header"><a class="brand" href="../"><img class="brand-logo" src="../assets/logo-perfumeria-jb.svg" alt="Perfumería JB"></a><a class="header-link" href="../">Ver tienda ↗</a></header>
@@ -19,8 +19,8 @@
     <section id="setup-panel" class="login-panel" hidden>
       <p class="eyebrow">CONFIGURACIÓN INICIAL</p><h1>Crear acceso del propietario</h1><p class="muted">Registrá el usuario y la contraseña que usarás para administrar Perfumería JB.</p>
       <form id="setup-form" class="stack-form">
-        <label>Nombre del propietario<input name="displayName" type="text" autocomplete="name" required minlength="2" maxlength="100" placeholder="Tu nombre"></label>
-        <label>Nombre de usuario<input name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required minlength="3" maxlength="32" pattern="[A-Za-z0-9._-]{3,32}" value="JaredBH"></label>
+        <label>Nombre del propietario<input name="displayName" type="text" autocomplete="name" required minlength="2" maxlength="100"></label>
+        <label>Nombre de usuario<input name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required minlength="3" maxlength="32" pattern="[A-Za-z0-9._-]{3,32}"></label>
         <label>Crear contraseña<span class="password-field"><input id="setup-secret" name="password" type="password" autocomplete="new-password" required minlength="8" maxlength="128"><button class="password-toggle" type="button" data-visibility-target="setup-secret" aria-controls="setup-secret" aria-pressed="false">Mostrar</button></span></label>
         <label>Confirmar contraseña<span class="password-field"><input id="setup-secret-confirmation" name="passwordConfirmation" type="password" autocomplete="new-password" required minlength="8" maxlength="128"><button class="password-toggle" type="button" data-visibility-target="setup-secret-confirmation" aria-controls="setup-secret-confirmation" aria-pressed="false">Mostrar</button></span></label>
         <button class="button button-dark" type="submit">Crear mi acceso</button><p id="setup-message" class="form-message" role="status"></p>
@@ -29,7 +29,7 @@
     <section id="login-panel" class="login-panel" hidden>
       <p class="eyebrow">ACCESO PRIVADO</p><h1>Panel de administración</h1><p class="muted">Acceso exclusivo del propietario de Perfumería JB.</p>
       <form id="login-form" class="stack-form">
-        <label>Nombre de usuario<input name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" inputmode="text" required minlength="3" maxlength="32" pattern="[A-Za-z0-9._-]{3,32}" placeholder="JaredBH"></label>
+        <label>Nombre de usuario<input name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" inputmode="text" required minlength="3" maxlength="32" pattern="[A-Za-z0-9._-]{3,32}"></label>
         <label>Contraseña<span class="password-field"><input id="login-secret" name="password" type="password" autocomplete="current-password" required minlength="8" maxlength="128"><button class="password-toggle" type="button" data-visibility-target="login-secret" aria-controls="login-secret" aria-pressed="false">Mostrar</button></span></label>
         <button class="button button-dark" type="submit">Iniciar sesión</button><p id="login-message" class="form-message" role="status"></p>
       </form>
@@ -46,17 +46,42 @@
           <div class="pdf-export-buttons"><button id="preview-pdf" class="button button-outline" type="button">Vista previa</button><button id="export-pdf" class="button button-dark" type="button">Generar PDF</button></div>
         </div>
       </section>
+      <section class="admin-card sales-summary" aria-labelledby="sales-summary-title">
+        <div class="card-heading"><div><p class="eyebrow">CONTROL TEMPORAL</p><h2 id="sales-summary-title">Resumen de ventas y ganancias</h2></div>
+          <label class="sales-period-label">Período<select id="sales-period"><option value="all">Todo el historial</option><option value="30d">Últimos 30 días</option></select></label>
+        </div>
+        <p class="muted">Los totales se separan por moneda para no mezclar córdobas y dólares.</p>
+        <div id="sales-summary-cards" class="sales-summary-cards" aria-live="polite"></div>
+      </section>
+      <section class="admin-card sales-register">
+        <div class="card-heading"><div><p class="eyebrow">REGISTRO MANUAL</p><h2>Registrar una venta</h2></div></div>
+        <form id="sale-form" class="form-grid">
+          <label>Producto<select name="productId" id="sale-product" required><option value="">Seleccionar producto</option></select></label>
+          <label>Fecha<input name="soldAt" id="sale-date" type="date" required></label>
+          <label>Cantidad<input name="quantity" type="number" min="1" max="100000" step="1" value="1" required></label>
+          <label>Moneda<select name="currency" id="sale-currency" required></select></label>
+          <label>Precio de venta por unidad<input name="unitSalePrice" type="number" min="0" step="0.01" required></label>
+          <label>Costo por unidad<input name="unitCost" type="number" min="0" step="0.01" required></label>
+          <label>Gasto adicional de esta venta<input name="extraExpense" type="number" min="0" step="0.01" value="0" required></label>
+          <label class="field-wide">Nota (opcional)<input name="notes" maxlength="500"></label>
+          <div class="field-wide form-actions"><button class="button button-dark" type="submit">Guardar venta</button><p id="sale-message" class="form-message" role="status"></p></div>
+        </form>
+      </section>
+      <section class="admin-card sales-history">
+        <div class="card-heading"><div><p class="eyebrow">MOVIMIENTOS</p><h2>Ventas registradas</h2></div></div>
+        <div class="table-wrap"><table><thead><tr><th>Fecha</th><th>Producto</th><th>Cantidad</th><th>Venta</th><th>Costo</th><th>Ganancia neta</th><th>Acción</th></tr></thead><tbody id="sales-table"></tbody></table></div>
+      </section>
       <div class="stats-grid"><article class="stat-card"><span>Productos</span><strong id="stat-products">0</strong></article><article class="stat-card"><span>Publicados</span><strong id="stat-published">0</strong></article><article class="stat-card"><span>Borradores</span><strong id="stat-drafts">0</strong></article></div>
       <div class="admin-layout">
         <section class="admin-card"><div class="card-heading"><div><p class="eyebrow">INVENTARIO DEL CATÁLOGO</p><h2>Productos</h2></div><button id="new-product" class="button button-dark">＋ Nuevo producto</button></div><div id="admin-message" class="form-message" role="status"></div><div class="table-wrap"><table><thead><tr><th>Producto</th><th>Tipo</th><th>Precio</th><th>Estado</th><th>Acciones</th></tr></thead><tbody id="products-table"></tbody></table></div></section>
-        <section class="admin-card"><div class="card-heading"><div><p class="eyebrow">ORGANIZACIÓN</p><h2>Categorías</h2></div></div><form id="category-form" class="inline-form"><label class="sr-only" for="category-name">Nombre de categoría</label><input id="category-name" name="name" placeholder="Nueva categoría" maxlength="80" required><button class="button button-outline" type="submit">Agregar</button></form><ul id="category-list" class="category-list"></ul></section>
+        <section class="admin-card"><div class="card-heading"><div><p class="eyebrow">ORGANIZACIÓN</p><h2>Categorías</h2></div></div><form id="category-form" class="inline-form"><label class="sr-only" for="category-name">Nombre de categoría</label><input id="category-name" name="name" maxlength="80" required><button class="button button-outline" type="submit">Agregar</button></form><ul id="category-list" class="category-list"></ul></section>
       </div>
       <section class="admin-card contact-admin">
         <div class="card-heading"><div><p class="eyebrow">CONTACTO DE LA TIENDA</p><h2>WhatsApp</h2></div><span class="muted">Máximo 5 números</span></div>
         <form id="contact-form" class="form-grid">
           <input id="contact-id" name="id" type="hidden">
-          <label>Etiqueta<input id="contact-label" name="label" required maxlength="60" placeholder="Ventas, consultas…"></label>
-          <label>WhatsApp con código de país<input id="contact-phone" name="phone" type="tel" inputmode="tel" required maxlength="24" placeholder="505 8888 1234"></label>
+          <label>Etiqueta<input id="contact-label" name="label" required maxlength="60"></label>
+          <label>WhatsApp con código de país<input id="contact-phone" name="phone" type="tel" inputmode="tel" required maxlength="24"></label>
           <label class="checkbox-row"><input id="contact-primary" name="isPrimary" type="checkbox"> Contacto principal</label>
           <label class="checkbox-row"><input id="contact-public" name="showPublic" type="checkbox" checked> Mostrar en la tienda</label>
           <div class="field-wide contact-form-actions"><button id="save-contact" class="button button-dark" type="submit">Agregar contacto</button><button id="cancel-contact-edit" class="button button-outline" type="button" hidden>Cancelar edición</button><p id="contact-message" class="form-message" role="status"></p></div>
@@ -72,7 +97,7 @@
   <p id="image-upload-status" class="background-photo-upload-status" aria-live="polite"></p>
   <button id="retry-photo-uploads" class="button button-outline retry-photo-uploads" type="button" hidden>Reintentar subidas</button>
   <p class="muted">Las fotos se optimizan antes de subirlas a R2. Se conserva el original cuando convertirlo no reduce su tamaño.</p>
-</section><label>Etiquetas<textarea name="tags" rows="3" placeholder="nuevo&#10;destacado&#10;regalo"></textarea><span class="sort-order-help">Escribí una etiqueta por línea. Presioná Enter para agregar la siguiente.</span></label><label>Orden en catálogo<input name="sortOrder" type="number" min="0" step="1" value="0"><span class="sort-order-help">Los destacados aparecen primero; dentro de cada grupo, el número menor va antes. 0 aparece primero.</span></label><label class="checkbox-row"><input name="isFeatured" type="checkbox"> Destacar en la tienda</label><label>Estado<select name="status"><option value="draft">Borrador</option><option value="published">Publicado</option></select></label><label>Disponibilidad<select name="attribute:availability"><option value="available">Disponible</option><option value="on_order">Bajo pedido</option></select><span class="sort-order-help">Se usa para separar los productos en el catálogo PDF.</span></label></div><div class="form-actions"><button type="submit" class="button button-dark">Guardar producto</button><p id="editor-message" class="form-message" role="status"></p></div></form></section>
+</section><label>Etiquetas<textarea name="tags" rows="3"></textarea><span class="sort-order-help">Escribí una etiqueta por línea. Presioná Enter para agregar la siguiente.</span></label><label>Orden en catálogo<input name="sortOrder" type="number" min="0" step="1" value="0"><span class="sort-order-help">Los destacados aparecen primero; dentro de cada grupo, el número menor va antes. 0 aparece primero.</span></label><label class="checkbox-row"><input name="isFeatured" type="checkbox"> Destacar en la tienda</label><label>Estado<select name="status"><option value="draft">Borrador</option><option value="published">Publicado</option></select></label><label>Disponibilidad<select name="attribute:availability"><option value="available">Disponible</option><option value="on_order">Bajo pedido</option></select><span class="sort-order-help">Se usa para separar los productos en el catálogo PDF.</span></label></div><div class="form-actions"><button type="submit" class="button button-dark">Guardar producto</button><p id="editor-message" class="form-message" role="status"></p></div></form></section>
     </section>
   </main>
 </body>

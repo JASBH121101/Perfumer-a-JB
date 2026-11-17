@@ -249,6 +249,57 @@ export class PostgresCatalogRepository {
     return this.getProduct(product.id);
   }
 
+  async saveSale(sale) {
+    const nowValue = this.clock();
+    const now = (nowValue instanceof Date ? nowValue : new Date(nowValue)).toISOString();
+    await this.queryRun(`INSERT INTO sales
+      (id, product_id, product_name, quantity, currency_code, unit_sale_minor, unit_cost_minor, extra_expense_minor, sold_at, notes, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [sale.id, sale.productId, sale.productName, sale.quantity, sale.currency, sale.unitSaleMinor,
+      sale.unitCostMinor, sale.extraExpenseMinor, sale.soldAt, sale.notes, now]);
+    return (await this.listSales()).find(item => item.id === sale.id) ?? null;
+  }
+
+  async listSales() {
+    const rows = await this.queryAll(`SELECT id, product_id, product_name, quantity, currency_code,
+      unit_sale_minor, unit_cost_minor, extra_expense_minor, sold_at, notes
+      FROM sales ORDER BY sold_at DESC, created_at DESC`);
+    const currencies = new Map((await this.listEnabledCurrencies()).map(item => [item.code, item]));
+    return rows.map(row => {
+      const scale = 10 ** (currencies.get(row.currency_code)?.minorUnit ?? 2);
+      return {
+        id: String(row.id), productId: row.product_id == null ? null : String(row.product_id),
+        productName: row.product_name, quantity: Number(row.quantity), currency: row.currency_code,
+        unitSalePrice: Number(row.unit_sale_minor) / scale, unitCost: Number(row.unit_cost_minor) / scale,
+        extraExpense: Number(row.extra_expense_minor) / scale, soldAt: row.sold_at, notes: row.notes ?? "",
+      };
+    });
+  }
+
+  async getSalesSummary({ from = null } = {}) {
+    const where = from ? "WHERE sold_at >= ?" : "";
+    const rows = await this.queryAll(`SELECT currency_code,
+      COUNT(*) AS sale_count, COALESCE(SUM(quantity),0) AS units,
+      COALESCE(SUM(quantity * unit_sale_minor),0) AS revenue_minor,
+      COALESCE(SUM(quantity * unit_cost_minor),0) AS cost_minor,
+      COALESCE(SUM(extra_expense_minor),0) AS expense_minor
+      FROM sales ${where} GROUP BY currency_code ORDER BY currency_code`, from ? [from] : []);
+    const currencies = new Map((await this.listEnabledCurrencies()).map(item => [item.code, item]));
+    return rows.map(row => {
+      const scale = 10 ** (currencies.get(row.currency_code)?.minorUnit ?? 2);
+      const revenue = Number(row.revenue_minor) / scale;
+      const cost = Number(row.cost_minor) / scale;
+      const expenses = Number(row.expense_minor) / scale;
+      return { currency: row.currency_code, saleCount: Number(row.sale_count), units: Number(row.units),
+        revenue, cost, expenses, grossProfit: revenue - cost, netProfit: revenue - cost - expenses };
+    });
+  }
+
+  async deleteSale(saleId) {
+    const result = await this.queryRun("DELETE FROM sales WHERE id = ?", [String(saleId)]);
+    return Number(result?.meta?.changes ?? 0) > 0;
+  }
+
   async deleteProduct(productId) {
     const result = await this.queryRun("DELETE FROM products WHERE id = ?", [String(productId)]);
     return Number(result?.meta?.changes ?? 0) > 0;

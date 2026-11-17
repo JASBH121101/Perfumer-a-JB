@@ -257,6 +257,28 @@ async function handleAdmin(request, url, application, database, now, env) {
     await env.PHOTOS.delete(key);
     return json({success:true,deleted:true});
   }
+  if (pathname === "/api/admin/sales" && request.method === "GET") {
+    return json({ success: true, sales: await application.listSales() });
+  }
+  if (pathname === "/api/admin/sales/summary" && request.method === "GET") {
+    const period = url.searchParams.get("period") || "all";
+    if (!["all", "30d"].includes(period)) throw new HttpError(400, "invalid_period", "El período solicitado no es válido");
+    const from = period === "30d" ? new Date(now.getTime() - 30 * 86400000).toISOString().slice(0, 10) : null;
+    return json({ success: true, summary: await application.getSalesSummary({ from }) });
+  }
+  if (pathname === "/api/admin/sales" && request.method === "POST") {
+    assertSameOrigin(request, url, env);
+    try { return json({ success: true, sale: await application.createSale(await readJson(request)) }, 201); }
+    catch (error) { throw new HttpError(400, "invalid_sale", error.message); }
+  }
+  const saleMatch = pathname.match(/^\/api\/admin\/sales\/([^/]+)$/u);
+  if (saleMatch && request.method === "DELETE") {
+    assertSameOrigin(request, url, env);
+    const deleted = await application.deleteSale(decodeURIComponent(saleMatch[1]));
+    if (!deleted) throw new HttpError(404, "sale_not_found", "La venta no existe");
+    return json({ success: true, deleted: true });
+  }
+
   if (pathname === "/api/admin/bootstrap-data" && request.method === "GET") {
     return json({ success: true, ...await application.getAdminBootstrapData() });
   }

@@ -44,6 +44,44 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
       return deleteAdminProduct({ repository, productId });
     },
 
+    async listSales() { return repository.listSales(); },
+
+    async getSalesSummary({ from = null } = {}) { return repository.getSalesSummary({ from }); },
+
+    async createSale(input) {
+      if (!input || typeof input !== "object" || Array.isArray(input)) throw new TypeError("Sale input must be an object");
+      const productId = String(input.productId ?? "").trim();
+      const product = (await repository.listProducts()).find(item => String(item.id) === productId);
+      if (!product) throw new TypeError("Seleccioná un producto válido del inventario");
+      const quantity = Number(input.quantity);
+      if (!Number.isSafeInteger(quantity) || quantity < 1 || quantity > 100000) throw new TypeError("La cantidad debe ser un entero mayor que cero");
+      const currency = String(input.currency ?? "").toUpperCase();
+      const currencies = await repository.listEnabledCurrencies();
+      const currencyDefinition = currencies.find(item => item.code === currency);
+      if (!currencyDefinition) throw new TypeError("Seleccioná una moneda habilitada");
+      const precision = 10 ** (Number.isInteger(currencyDefinition.minorUnit) ? currencyDefinition.minorUnit : 2);
+      const amount = (value, field) => {
+        const n = Number(value);
+        if (value === undefined || value === null || value === "" || !Number.isFinite(n) || n < 0 || n > 999999999 || Math.abs(Math.round(n * precision) / precision - n) > 1e-8) throw new TypeError(field + " no es válido para " + currency);
+        return Math.round(n * precision);
+      };
+      const soldAt = String(input.soldAt ?? "").trim();
+      if (!/^\d{4}-\d{2}-\d{2}$/u.test(soldAt) || new Date(soldAt + "T12:00:00Z").toISOString().slice(0, 10) !== soldAt) throw new TypeError("La fecha de venta no es válida");
+      const notes = String(input.notes ?? "").trim();
+      if (notes.length > 500) throw new TypeError("La nota admite hasta 500 caracteres");
+      const sale = {
+        id: String(typeof idFactory === "function" ? idFactory() : globalThis.crypto.randomUUID()),
+        productId, productName: product.name, quantity, currency,
+        unitSaleMinor: amount(input.unitSalePrice, "Precio de venta"),
+        unitCostMinor: amount(input.unitCost, "Costo unitario"),
+        extraExpenseMinor: amount(input.extraExpense ?? 0, "Gasto adicional"),
+        soldAt, notes,
+      };
+      return repository.saveSale(sale);
+    },
+
+    async deleteSale(saleId) { return repository.deleteSale(saleId); },
+
     async listCategories() {
       return repository.listCategories();
     },
