@@ -84,7 +84,9 @@ try {
       const pageErrors = [];
       const failedRequests = [];
       const apiRequests = [];
+      const resourceRequests = [];
 
+      page.on("request", request => resourceRequests.push(request.url()));
       page.on("console", message => {
         if (message.type() === "error") consoleErrors.push(message.text());
       });
@@ -173,6 +175,27 @@ try {
 
       const screenshot = join(outputDir, target.name + "-" + viewport.name + ".png");
       await page.screenshot({ path: screenshot, fullPage: true, animations: "disabled" });
+
+      let interactionMetrics = {};
+      if (target.name === "storefront") {
+        const beforeSearch = apiRequests.length;
+        await page.locator("#search").pressSequentially("aroma", { delay: 25 });
+        await page.waitForTimeout(450);
+        interactionMetrics.rapidTypingCatalogRequests = apiRequests.length - beforeSearch;
+      } else {
+        interactionMetrics.pdfModuleRequestedAtStartup = resourceRequests.some(url => url.includes("/catalog-pdf.js"));
+        interactionMetrics.imageOptimizerRequestedAtStartup = resourceRequests.some(url => url.includes("/product-image-optimizer.js"));
+        const beforeSales = apiRequests.length;
+        await page.locator("#admin-nav-sales").click();
+        await page.waitForTimeout(180);
+        interactionMetrics.salesApiRequestsOnFirstOpen = apiRequests.length - beforeSales;
+        const beforePdfModule = resourceRequests.filter(url => url.includes("/catalog-pdf.js")).length;
+        await page.locator("#admin-nav-pdf").click();
+        await page.locator("#preview-pdf").click();
+        await page.waitForTimeout(350);
+        interactionMetrics.pdfModuleRequestsAfterOpen = resourceRequests.filter(url => url.includes("/catalog-pdf.js")).length - beforePdfModule;
+      }
+
       report.viewports.push({
         page: target.name,
         viewport: viewport.name,
@@ -181,6 +204,7 @@ try {
         elapsedWallMs: Date.now() - startedAt,
         apiRequestCount: apiRequests.length,
         ...metrics,
+        ...interactionMetrics,
         consoleErrors,
         pageErrors,
         failedRequests,
