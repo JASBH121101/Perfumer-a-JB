@@ -88,13 +88,13 @@ test("WhatsApp contacts are collapsed by default and logout lives in Settings", 
   assert.ok(detailsEnd > detailsStart);
   assert.ok(settingsEnd > logoutIndex);
   assert.ok(logoutIndex > detailsEnd);
-  assert.doesNotMatch(html.slice(detailsStart, detailsEnd), /<details[^>]*\\sopen(?:\\s|>)/);
+  assert.equal(html.slice(detailsStart, detailsEnd).split(">")[0].includes(" open"), false);
   assert.equal((html.match(/id="logout-button"/g) || []).length, 1);
   assert.ok(headerEnd < logoutIndex);
   assert.match(html, /<summary class="admin-settings-summary" aria-controls="contact-form">/);
   assert.match(html, /id="admin-session-title">Acceso de administrador/);
-  assert.match(html, /styles\\.css\\?v=20261117-settings-accordion-v1/);
-  assert.match(script, /\\$\\("#logout-button"\\)\\.addEventListener\\("click"/);
+  assert.ok(html.includes("styles.css?v=20261117-settings-accordion-v1"));
+  assert.ok(script.includes('$("#logout-button").addEventListener("click"'));
 });
 
 test("Settings accordion and session controls have a mobile layout", () => {
