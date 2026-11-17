@@ -78,7 +78,7 @@ test("Product editor exposes dialog semantics, traps Tab and returns focus on cl
 
 test("WhatsApp contacts are collapsed by default and logout lives in Settings", () => {
   const settingsStart = html.indexOf('id="admin-panel-settings"');
-  const settingsEnd = html.indexOf("</section>", settingsStart);
+  const settingsEnd = html.indexOf('id="product-editor"', settingsStart);
   const detailsStart = html.indexOf('<details class="admin-settings-details">', settingsStart);
   const detailsEnd = html.indexOf("</details>", detailsStart);
   const logoutIndex = html.indexOf('id="logout-button"', settingsStart);
@@ -88,11 +88,13 @@ test("WhatsApp contacts are collapsed by default and logout lives in Settings", 
   assert.ok(detailsEnd > detailsStart);
   assert.ok(settingsEnd > logoutIndex);
   assert.ok(logoutIndex > detailsEnd);
-  assert.equal(html.slice(detailsStart, detailsEnd).includes("<details class=\"admin-settings-details\" open"), false);
-  assert.ok(headerEnd < html.indexOf('id="logout-button"'));
+  assert.doesNotMatch(html.slice(detailsStart, detailsEnd), /<details[^>]*\\sopen(?:\\s|>)/);
+  assert.equal((html.match(/id="logout-button"/g) || []).length, 1);
+  assert.ok(headerEnd < logoutIndex);
   assert.match(html, /<summary class="admin-settings-summary" aria-controls="contact-form">/);
   assert.match(html, /id="admin-session-title">Acceso de administrador/);
-  assert.match(script, /\$\("#logout-button"\)\.addEventListener\("click"/);
+  assert.match(html, /styles\\.css\\?v=20261117-settings-accordion-v1/);
+  assert.match(script, /\\$\\("#logout-button"\\)\\.addEventListener\\("click"/);
 });
 
 test("Settings accordion and session controls have a mobile layout", () => {
