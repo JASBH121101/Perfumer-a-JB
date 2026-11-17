@@ -238,6 +238,7 @@ $("#search").addEventListener("input", event => {
   if (query === state.query) return;
   state.query = query;
   state.page = 1;
+  catalogAbortController?.abort();
   if (catalogSearchTimer !== null) clearTimeout(catalogSearchTimer);
   catalogSearchTimer = setTimeout(() => {
     catalogSearchTimer = null;
