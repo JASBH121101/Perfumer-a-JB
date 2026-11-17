@@ -843,9 +843,11 @@ function initializeSalesForm() {
   if(!form)return;
   const date=$("#sale-date");
   date.value=new Date().toLocaleDateString("en-CA");
-  const products=data.products.filter(item=>item.status==="published");
+  const products=data.products;
   $("#sale-product").innerHTML='<option value="">Seleccionar producto</option>'+products.map(item=>`<option value="${escapeHtml(item.id)}">${escapeHtml(item.name)}</option>`).join("");
   $("#sale-currency").innerHTML=data.currencies.map(item=>`<option value="${escapeHtml(item.code)}">${escapeHtml(item.code)}</option>`).join("");
+  if(form.dataset.initialized==="true")return;
+  form.dataset.initialized="true";
   form.addEventListener("submit",async event=>{
     event.preventDefault();
     const values=new FormData(form);
