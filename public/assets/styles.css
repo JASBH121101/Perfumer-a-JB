@@ -315,3 +315,57 @@
 .sales-metrics strong{display:block;margin-top:5px;font-size:16px;overflow-wrap:anywhere}
 .sales-metrics .sales-net{border-color:#b99a6b;background:#fbf6ed}
 @media(max-width:650px){.sales-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.sales-summary .card-heading{align-items:stretch}.sales-period-label select{width:100%}}
+
+/* Admin compacto: navegación por módulos sin desmontar los formularios existentes. */
+.admin-shell #dashboard{display:grid;grid-template-columns:188px minmax(0,1fr);gap:0 20px;align-items:start}
+.admin-shell #dashboard[hidden]{display:none}
+.admin-shell #dashboard>.admin-title{grid-column:1/-1;margin-bottom:16px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.admin-nav{grid-column:1;grid-row:2;position:sticky;top:16px;display:grid;gap:5px;padding:9px;border:1px solid var(--line);background:var(--white);border-radius:5px}
+.admin-nav button{display:flex;align-items:center;gap:11px;min-width:0;width:100%;padding:11px 10px;border:0;border-radius:3px;background:transparent;color:var(--muted);text-align:left;font:600 12px var(--sans);cursor:pointer}
+.admin-nav button>span{display:grid;place-items:center;width:23px;height:23px;color:var(--gold);font-size:17px}
+.admin-nav button strong{font-weight:600}
+.admin-nav button:hover,.admin-nav button[aria-current="page"]{background:#f6f0e7;color:var(--ink)}
+.admin-module{grid-column:2;grid-row:2;min-width:0}
+.admin-module[hidden]{display:none!important}
+.admin-module>.pdf-export-panel{margin:0 0 16px}
+.admin-home-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:14px}
+.admin-home-heading h2{font:500 25px var(--serif);margin:0 0 5px}
+.admin-home-heading p{margin:0}
+.admin-home-actions{display:flex;gap:8px;flex-wrap:wrap}
+.admin-module .stats-grid{margin:0;grid-template-columns:repeat(3,minmax(0,1fr))}
+.admin-module .admin-layout{grid-template-columns:minmax(0,1.65fr) minmax(220px,.85fr);gap:12px}
+.admin-module .sales-summary,.admin-module .sales-register,.admin-module .sales-history{margin:0 0 12px}
+.sales-entry-details{border:1px solid var(--line);background:var(--white)}
+.sales-entry-summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 15px;color:var(--ink);cursor:pointer;list-style:none}
+.sales-entry-summary::-webkit-details-marker{display:none}
+.sales-entry-summary>span{font-weight:700;font-size:13px}
+.sales-entry-summary small{color:var(--muted);font-size:11px;text-align:right}
+.sales-entry-body{padding:0 14px 14px}
+.sales-entry-body .form-grid{padding-top:8px}
+.admin-module .contact-admin{margin:0}
+#product-editor:not([hidden]){position:fixed;inset:18px;z-index:100;width:min(1000px,calc(100vw - 36px));max-height:calc(100vh - 36px);overflow:auto;margin:auto;box-shadow:0 0 0 100vmax rgba(17,14,11,.68),0 20px 70px rgba(0,0,0,.25)}
+@media(max-width:900px){
+ .admin-shell #dashboard{grid-template-columns:155px minmax(0,1fr);gap:0 12px}
+ .admin-nav{padding:6px}
+ .admin-nav button{padding:9px 7px;gap:8px}
+ .admin-module .admin-layout{grid-template-columns:1fr}
+ .admin-home-heading{align-items:flex-start;flex-direction:column}
+}
+@media(max-width:650px){
+ .admin-shell #dashboard{display:grid;grid-template-columns:minmax(0,1fr);gap:0}
+ .admin-shell #dashboard>.admin-title{grid-column:1;grid-row:1}
+ .admin-nav{position:fixed;z-index:80;left:10px;right:10px;bottom:8px;top:auto;grid-column:1;grid-row:auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;padding:6px;border-radius:8px;box-shadow:0 8px 30px rgba(0,0,0,.18)}
+ .admin-nav button{flex-direction:column;justify-content:center;gap:3px;min-height:50px;padding:5px 2px;text-align:center;font-size:9px}
+ .admin-nav button>span{width:auto;height:18px;font-size:16px}
+ .admin-nav button strong{font-size:9px;white-space:nowrap}
+ .admin-module{grid-column:1;grid-row:2;min-width:0}
+ .admin-module .stats-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .admin-home-heading{gap:10px}
+ .admin-home-actions{width:100%}
+ .admin-home-actions .button{flex:1;min-width:0;padding-inline:8px;font-size:10px}
+ .admin-module .sales-summary,.admin-module .sales-register,.admin-module .sales-history{margin-bottom:10px}
+ .sales-entry-summary{align-items:flex-start;flex-direction:column;gap:3px}
+ .sales-entry-summary small{text-align:left}
+ #product-editor:not([hidden]){inset:8px;width:calc(100vw - 16px);max-height:calc(100vh - 16px);padding:14px}
+ .admin-shell #dashboard{padding-bottom:72px}
+}
