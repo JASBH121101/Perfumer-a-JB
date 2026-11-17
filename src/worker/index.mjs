@@ -271,7 +271,7 @@ async function handleAdmin(request, url, application, database, now, env) {
     try { return json({ success: true, sale: await application.createSale(await readJson(request)) }, 201); }
     catch (error) { throw new HttpError(400, "invalid_sale", error.message); }
   }
-  const saleMatch = pathname.match(/^\\/api\\/admin\\/sales\\/([^/]+)$/u);
+  const saleMatch = pathname.match(/^\/api\/admin\/sales\/([^/]+)$/u);
   if (saleMatch && request.method === "DELETE") {
     assertSameOrigin(request, url, env);
     const deleted = await application.deleteSale(decodeURIComponent(saleMatch[1]));
