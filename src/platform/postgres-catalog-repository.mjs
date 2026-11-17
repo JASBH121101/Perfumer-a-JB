@@ -343,6 +343,19 @@ export class PostgresCatalogRepository {
     };
   }
 
+  /**
+   * Advisor reads only visible, non-set inventory. This preserves advisor
+   * matching semantics while avoiding drafts and products in disabled categories.
+   */
+  async listPublicAdvisorProducts() {
+    return this.getProductRows(`p.status IN ('active', 'published')
+      AND COALESCE(p.product_type, '') <> 'perfume_set'
+      AND (p.catalog_category_id IS NULL OR EXISTS (
+        SELECT 1 FROM catalog_categories active_category
+        WHERE active_category.id = p.catalog_category_id AND active_category.is_active = 1
+      ))`);
+  }
+
   async getPublicProductBySlug(slug) {
     if (typeof slug !== "string" || !slug.trim() || slug.length > 160) return null;
     const rows = await this.getProductRows(
