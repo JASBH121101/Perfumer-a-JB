@@ -338,6 +338,29 @@ function handleProductImageSelection(files){
   added.forEach(item=>void enqueueImageUpload(item));
 }
 
+function initializeAdminNavigation() {
+  const dashboard=$("#dashboard");
+  const navigation=$(".admin-nav");
+  if(!dashboard||!navigation)return;
+  const panels=[...dashboard.querySelectorAll("[data-admin-panel]")];
+  const controls=[...dashboard.querySelectorAll("[data-admin-nav]")];
+  const activate=key=>{
+    if(!panels.some(panel=>panel.dataset.adminPanel===key))return;
+    panels.forEach(panel=>{panel.hidden=panel.dataset.adminPanel!==key;});
+    controls.forEach(button=>{
+      if(button.dataset.adminNav===key)button.setAttribute("aria-current","page");
+      else button.removeAttribute("aria-current");
+    });
+    dashboard.dataset.activeModule=key;
+  };
+  controls.forEach(button=>{
+    if(button.dataset.adminNavInitialized==="true")return;
+    button.dataset.adminNavInitialized="true";
+    button.addEventListener("click",()=>activate(button.dataset.adminNav));
+  });
+  activate("home");
+}
+
 async function verifySession() {
   if (API_NOT_CONFIGURED) {
     showLogin();
@@ -954,4 +977,5 @@ $("#category-form").addEventListener("submit",async event=>{
   try{await api("/api/admin/categories",{method:"POST",body:JSON.stringify({name})});input.value="";await refresh();message("#admin-message","Categoría creada.");}
   catch(error){message("#admin-message",error.message,true);}
 });
+initializeAdminNavigation();
 verifySession();
