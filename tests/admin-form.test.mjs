@@ -59,6 +59,7 @@ test("admin browser modules pass Node syntax validation", () => {
     new URL("../public/assets/admin-v2.js", import.meta.url),
     new URL("../public/assets/catalog-options.js", import.meta.url),
     new URL("../public/assets/product-image-optimizer.js", import.meta.url),
+    new URL("../public/assets/finance-admin.js", import.meta.url),
   ];
   for (const url of browserModules) {
     execFileSync(process.execPath, ["--check", fileURLToPath(url)], { stdio: "pipe" });
@@ -169,7 +170,7 @@ test("Admin exposes availability editing and JB Advisor fragrance profile fields
 
 
 test("Admin cache key points to the unified inspiration-capable PDF module", () => {
-  assert.ok(adminMarkup.includes("admin-v2.js?v=20261117-empty-fields-v1"));
+  assert.ok(adminMarkup.includes("admin-v2.js?v=20261117-sales-summary-v1"));
   assert.ok(source.includes("catalog-pdf.js?v=20261116-pdf-cover-storefront-hero-v1"));
 });
 
@@ -208,4 +209,25 @@ test("all active storefront and admin text fields start without example placehol
   assert.doesNotMatch(source, /\\bplaceholder\\s*=|const placeholders\\s*=/iu, "active admin renderer must not inject examples");
   assert.doesNotMatch(legacyAdminSource, /\\bplaceholder\\s*=/iu, "legacy admin renderer must not inject examples");
   assert.doesNotMatch(adminMarkup, /name="username"[^>]*value=/u, "owner username must start empty");
+});
+
+
+test("admin includes a simple per-currency sales summary and temporary sales register", () => {
+  for (const id of ["finance-section", "finance-summary", "finance-period", "finance-month", "sale-form", "sale-product", "sale-quantity", "sale-currency", "sale-price", "sale-cost", "sale-expense", "sales-table"]) {
+    assert.ok(adminMarkup.includes('id="' + id + '"'), "Missing finance UI element: " + id);
+  }
+  assert.match(source, /setupFinanceAdminPanel/u);
+  const financeUi = readFileSync(new URL("../public/assets/finance-admin.js", import.meta.url), "utf8");
+  assert.match(financeUi, /Ganancia neta/u);
+  assert.match(financeUi, /\/api\/admin\/finance\/sales/u);
+  assert.match(financeUi, /Todavía no hay ventas/u);
+});
+
+test("sales register migration is kept separate and is not executed by CI", () => {
+  const migration = readFileSync(new URL("../migrations/0002_sales_records.sql", import.meta.url), "utf8");
+  assert.match(migration, /CREATE TABLE IF NOT EXISTS sales_records/u);
+  assert.match(migration, /unit_sale_minor/u);
+  assert.match(migration, /unit_cost_minor/u);
+  assert.match(migration, /extra_expense_minor/u);
+  assert.match(migration, /ON DELETE SET NULL/u);
 });
