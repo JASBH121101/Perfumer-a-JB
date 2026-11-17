@@ -97,6 +97,7 @@ test("unknown API routes return JSON 404",async()=>{
 
 test("temporary finance endpoints require an authenticated admin session", async () => {
   const database = new FakeDatabase();
+  database.batch = async () => [];
   const get = await worker.fetch(new Request(origin + "/api/admin/finance"), authEnv(database));
   assert.equal(get.status, 401);
   assert.equal((await get.json()).error, "authentication_required");
