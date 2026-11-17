@@ -51,3 +51,16 @@ test("shared advisor links still prefill and open the modal instead of scrolling
 test("advisor result navigation closes its modal before opening a product detail dialog", () => {
   assert.match(store, /const dialog = \$\("#advisor-dialog"\);[\s\S]*?if \(dialog\?\.open\) dialog\.close\(\);[\s\S]*?showDetail\(button\.dataset\.advisorProduct\)/u);
 });
+
+test("storefront debounces rapid search input and aborts superseded catalogue requests", () => {
+  assert.match(store, /CATALOG_SEARCH_DEBOUNCE_MS = 280/u);
+  assert.match(store, /let catalogAbortController = null/u);
+  assert.match(store, /catalogAbortController\?\.abort\(\)/u);
+  assert.match(store, /new AbortController\(\)/u);
+  assert.match(store, /request\("\/api\/catalog\?" \+ params, \{ signal: controller\.signal \}\)/u);
+  assert.match(store, /setTimeout\(\(\) => \{[\s\S]*?void loadCatalog\(\);[\s\S]*?\}, CATALOG_SEARCH_DEBOUNCE_MS\)/u);
+});
+
+test("storefront product photography decodes asynchronously while remaining lazy", () => {
+  assert.match(store, /loading="lazy" decoding="async"/u);
+});
