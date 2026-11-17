@@ -215,6 +215,19 @@ async function handlePublicCatalog(url, application) {
   return json({ success: true, ...result });
 }
 
+function isSalesLedgerUnavailable(error) {
+  return error?.code === "42P01"
+    || /relation [^\\n]*sales_records[^\\n]*does not exist/iu.test(String(error?.message ?? ""));
+}
+
+function salesLedgerUnavailableResponse() {
+  return json({
+    success: false,
+    error: "sales_ledger_not_ready",
+    message: "El registro de ventas todavía no está activado en la base de datos.",
+  }, 503);
+}
+
 async function handleAdmin(request, url, application, database, now, env) {
   const session = await requireAdmin(request, database, now);
   const pathname = url.pathname;
@@ -256,6 +269,40 @@ async function handleAdmin(request, url, application, database, now, env) {
     if (!key.startsWith("products/") || key.includes("..")) throw new HttpError(400, "invalid_photo_key", "La ruta de la imagen no es válida.");
     await env.PHOTOS.delete(key);
     return json({success:true,deleted:true});
+  }
+  if (pathname === "/api/admin/finance" && request.method === "GET") {
+    try {
+      const dashboard = await application.getFinanceDashboard({
+        from: url.searchParams.get("from") || "",
+        to: url.searchParams.get("to") || "",
+      });
+      return json({ success: true, ...dashboard });
+    } catch (error) {
+      if (isSalesLedgerUnavailable(error)) return salesLedgerUnavailableResponse();
+      throw error;
+    }
+  }
+  if (pathname === "/api/admin/finance/sales" && request.method === "POST") {
+    assertSameOrigin(request, url, env);
+    try {
+      const sale = await application.createSaleRecord(await readJson(request));
+      return json({ success: true, sale }, 201);
+    } catch (error) {
+      if (isSalesLedgerUnavailable(error)) return salesLedgerUnavailableResponse();
+      throw error;
+    }
+  }
+  const saleMatch = pathname.match(/^\\/api\\/admin\\/finance\\/sales\\/([^/]+)$/u);
+  if (saleMatch && request.method === "DELETE") {
+    assertSameOrigin(request, url, env);
+    try {
+      const deleted = await application.deleteSaleRecord(decodeURIComponent(saleMatch[1]));
+      if (!deleted) throw new HttpError(404, "sale_not_found", "Sale record was not found");
+      return json({ success: true, deleted: true });
+    } catch (error) {
+      if (isSalesLedgerUnavailable(error)) return salesLedgerUnavailableResponse();
+      throw error;
+    }
   }
   if (pathname === "/api/admin/bootstrap-data" && request.method === "GET") {
     return json({ success: true, ...await application.getAdminBootstrapData() });
