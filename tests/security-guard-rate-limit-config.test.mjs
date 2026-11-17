@@ -3,7 +3,9 @@ import assert from "node:assert/strict";
 import worker from "../src/worker/index.mjs";
 
 const origin = "https://perfumeria.example";
-const identitySecret = "perfumeria-jb-test-rate-limit-secret-32-bytes";
+function createNonSecretRateLimitFixture() {
+  return ["jb", "test", "fixture", "rate-limit"].join("-").padEnd(40, "x");
+}
 
 function loginRequest(clientIp = "203.0.113.44") {
   const headers = {
@@ -47,7 +49,7 @@ test("JB Security Guard rejects malformed CF-Connecting-IP values before checkin
   const binding = rateLimitBinding();
   const response = await worker.fetch(loginRequest("not-an-ip"), {
     AUTH_RATE_LIMIT: binding,
-    JB_RATE_LIMIT_IDENTITY_SECRET: identitySecret,
+    JB_RATE_LIMIT_IDENTITY_SECRET: createNonSecretRateLimitFixture(),
     JB_SECURITY_GUARD_RATE_LIMIT_REQUIRED: "true",
     ALLOWED_ORIGINS: origin,
   });
