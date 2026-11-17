@@ -7,6 +7,7 @@ const require = createRequire(enginePackage);
 const { chromium } = require("playwright");
 
 const baseUrl = process.env.PERFORMANCE_BASE_URL || "http://127.0.0.1:4173";
+const useLiveCatalogApi = process.env.PERFORMANCE_USE_LIVE_CATALOG_API === "true";
 const outputDir = process.env.PERFORMANCE_REPORT_DIR || ".jb-expert-qa/reports/performance";
 const viewports = [
   { name: "mobile-360", width: 360, height: 800, isMobile: true },
@@ -123,6 +124,13 @@ try {
       await page.route("**/api/**", async route => {
         const url = route.request().url();
         apiRequests.push(url);
+        const pathname = new URL(url).pathname;
+        // Optional read-only live catalog check. Admin endpoints remain mocked.
+        if (useLiveCatalogApi && target.name === "storefront" &&
+            (pathname.endsWith("/api/catalog") || pathname.includes("/api/catalog/"))) {
+          await route.continue();
+          return;
+        }
         await route.fulfill({
           status: 200,
           contentType: "application/json; charset=utf-8",
@@ -163,6 +171,10 @@ try {
           resourceEncodedBytes: resources.reduce((sum, item) => sum + (item.encodedBodySize || 0), 0),
           images: images.length,
           imagesLoaded: images.filter(image => image.complete && image.naturalWidth > 0).length,
+          imageTransferBytes: resources.filter(item => /\\.(?:avif|webp|jpe?g|png)(?:[?#]|$)/iu.test(item.name))
+            .reduce((sum, item) => sum + (item.transferSize || 0), 0),
+          catalogApiDurationsMs: resources.filter(item => /\\/api\\/catalog(?:\\?|$)/u.test(item.name))
+            .map(item => Math.round(item.duration)),
           horizontalOverflow: document.documentElement.scrollWidth > window.innerWidth + 1,
           documentWidth: document.documentElement.scrollWidth,
           viewportWidth: window.innerWidth,
