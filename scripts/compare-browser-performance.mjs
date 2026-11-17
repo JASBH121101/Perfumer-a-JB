@@ -158,7 +158,8 @@ async function runSample(browser, variant, surface, viewport, iteration) {
       horizontalOverflow: document.documentElement.scrollWidth > window.innerWidth,
       scrollWidth: document.documentElement.scrollWidth,
       viewportWidth: window.innerWidth,
-      catalogPdfLoadedAtStart: resources.some((entry) => entry.name.includes("catalog-pdf.js"))
+      catalogPdfLoadedAtStart: resources.some((entry) => entry.name.includes("catalog-pdf.js")),
+      advisorModuleLoadedAtStart: resources.some((entry) => entry.name.includes("advisor-ui.js"))
     };
   });
 
@@ -190,10 +191,27 @@ async function runSample(browser, variant, surface, viewport, iteration) {
     await page.locator("#search").pressSequentially("aroma", { delay: 40 });
     await page.waitForTimeout(480);
     const after = apiCalls["/api/catalog"] || 0;
+    const advisorModuleLoadedAtStart = metrics.advisorModuleLoadedAtStart;
+    await page.locator("#advisor-fab").click();
+    if (variant.name === "candidate") {
+      await page.waitForFunction(() =>
+        performance.getEntriesByType("resource").some((entry) => entry.name.includes("advisor-ui.js")),
+        null,
+        { timeout: 8000 }
+      );
+    }
+    const advisorModuleLoadedAfterOpen = await page.evaluate(() =>
+      performance.getEntriesByType("resource").some((entry) => entry.name.includes("advisor-ui.js"))
+    );
+    const advisorDialogOpened = await page.locator("#advisor-dialog").evaluate(element => element.open);
+    await page.locator("#close-advisor-dialog").click();
     interaction = {
       catalogRequestsBeforeTyping: before,
       catalogRequestsAfterTyping: after,
-      requestsTriggeredByTyping: after - before
+      requestsTriggeredByTyping: after - before,
+      advisorModuleLoadedAtStart,
+      advisorModuleLoadedAfterOpen,
+      advisorDialogOpened
     };
   } else if (surface.name === "admin" && iteration === 0) {
     const initialSales = (apiCalls["/api/admin/sales"] || 0) +
@@ -328,7 +346,11 @@ const checks = {
   candidateDeferredSalesUntilSalesSection: candidateAdmin?.interaction?.salesRequestsBeforeOpeningSales === 0 &&
     (candidateAdmin?.interaction?.salesRequestsAfterOpeningSales ?? 0) >= 2,
   candidateSearchDebounceReducesRequests: (candidateStorefront?.interaction?.requestsTriggeredByTyping ?? Infinity) <
-    (baselineStorefront?.interaction?.requestsTriggeredByTyping ?? -Infinity)
+    (baselineStorefront?.interaction?.requestsTriggeredByTyping ?? -Infinity),
+  baselineAdvisorStillOpens: baselineStorefront?.interaction?.advisorDialogOpened === true,
+  candidateDefersAdvisorUntilOpened: candidateStorefront?.interaction?.advisorModuleLoadedAtStart === false &&
+    candidateStorefront?.interaction?.advisorModuleLoadedAfterOpen === true &&
+    candidateStorefront?.interaction?.advisorDialogOpened === true
 };
 
 const report = {
