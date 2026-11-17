@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - "integration/**"
+      - "perf/optimize-storefront-admin"
     paths:
       - "*.html"
       - "**/*.html"
@@ -199,7 +200,7 @@ jobs:
             --output=.jb-expert-qa/reports/browser-audit.json
 
       - name: Iniciar servidor local para auditoría Chromium de rendimiento
-        if: steps.source.outputs.found == 'true' && github.event_name == 'pull_request' && github.head_ref == 'perf/optimize-storefront-admin'
+        if: steps.source.outputs.found == 'true' && ((github.event_name == 'pull_request' && github.head_ref == 'perf/optimize-storefront-admin') || (github.event_name == 'push' && github.ref_name == 'perf/optimize-storefront-admin'))
         run: |
           set -euo pipefail
           nohup python3 -m http.server 4173 --directory ./public > "$RUNNER_TEMP/perfumeria-http.log" 2>&1 < /dev/null &
@@ -214,11 +215,11 @@ jobs:
           exit 1
 
       - name: Preparar Chromium para comparación de storefront y Admin
-        if: steps.source.outputs.found == 'true' && github.event_name == 'pull_request' && github.head_ref == 'perf/optimize-storefront-admin'
+        if: steps.source.outputs.found == 'true' && ((github.event_name == 'pull_request' && github.head_ref == 'perf/optimize-storefront-admin') || (github.event_name == 'push' && github.ref_name == 'perf/optimize-storefront-admin'))
         run: "$RUNNER_TEMP/jb-expert-qa/node_modules/.bin/playwright install --with-deps chromium"
 
       - name: Auditar storefront y Admin con Chromium
-        if: steps.source.outputs.found == 'true' && github.event_name == 'pull_request' && github.head_ref == 'perf/optimize-storefront-admin'
+        if: steps.source.outputs.found == 'true' && ((github.event_name == 'pull_request' && github.head_ref == 'perf/optimize-storefront-admin') || (github.event_name == 'push' && github.ref_name == 'perf/optimize-storefront-admin'))
         run: |
           set -euo pipefail
           mkdir -p .jb-expert-qa/reports
