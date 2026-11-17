@@ -116,7 +116,7 @@ try {
             window.__jbPerformance.longTasks += list.getEntries().length;
           }).observe({ type: "longtask", buffered: true });
         } catch {}
-        if (location.pathname.startsWith("/admin")) {
+        if (location.pathname.includes("/admin/") || location.pathname.endsWith("/admin")) {
           sessionStorage.setItem("jb_session_token", "local-visual-audit-only");
         }
       });
