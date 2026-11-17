@@ -1,60 +1,86 @@
 # Integración de motores — Perfumería JB
 
-## Alcance
+## Arquitectura efectiva
 
-Perfumería JB es una aplicación privada de catálogo de perfumes. Se reutiliza código de motores NEXORA en JavaScript/ESM dentro de este repositorio; no se está creando un producto NEXORA independiente ni una solución multiempresa.
+Perfumería JB es una tienda pública con administración privada; no es el ERP ni una plataforma multiempresa.
 
-## Procedencia NEXORA
+- **Frontend:** GitHub Pages, con los archivos estáticos de `public/`.
+- **API:** Cloudflare Worker desde `src/worker/index.mjs`, configurado mediante `wrangler.api.toml`.
+- **Persistencia:** Neon PostgreSQL mediante `@neondatabase/serverless`.
+- **Fotografías:** Cloudflare R2, binding `PHOTOS`.
+- **QA:** Node.js 24, pruebas nativas de Node y JB Expert QA.
+- **Seguridad de borde:** CORS/origen permitido, cabeceras del Worker, validación de fotografías y rate limit de autenticación.
 
-- Repositorio fuente: `JASBH121101/JB-Expert-QA`.
-- Rama: `NEXORA-Core`; commit: `d5f4cf9f66255fd268c84478552d22655fc64ebd`.
-- Se revisaron las responsabilidades especializadas de NEXORA-Admin y NEXORA-Site-Engine; son módulos de la aplicación Laravel compartida en el origen.
-- Perfumería JB mantiene JavaScript ESM. No se importaron Laravel/PHP, Composer, instalador ni demo multi-rubro.
+GitHub Pages no ejecuta el Worker ni se conecta directamente a Neon/R2. El navegador consume la API; el Worker valida la solicitud y accede a los recursos vinculados.
 
-## Motores adaptados
+## Motores integrados
 
-- **Catalog:** Perfumes, Body mist, Sets y Decants; validación, campos tipados, relación de decants, búsqueda y proyección pública.
-- **Admin:** altas, ediciones y bajas de productos; categorías; borrador/publicado; campos dinámicos y precios multi-moneda.
-- **Site:** catálogo público, categorías activas, búsqueda, filtros, paginación, fichas y contactos públicos.
-- **Advisor:** puente por inyección de dependencia; aún requiere instancia real de AdvisorCore.
+### JB Expert QA
 
-## Backend y persistencia preparados
+- Workflow: `.github/workflows/jb-expert-qa.yml`.
+- Commit fijado en el workflow: `151f37d2fd786ac9692eae48e8c64c4ad900620e`.
+- La revisión del 17 de noviembre de 2026 comparó los archivos de CLI y auditoría usados por el workflow con `main` de JB Expert QA (`5e3f78420e7afb904ada528ba0ce59bcf3f1eb26`): las rutas relevantes revisadas permanecían iguales.
+- Se conserva la referencia inmutable fijada para que las ejecuciones sean reproducibles. No hace falta actualizar el commit solo porque `main` tenga cambios en otros motores.
+- La auditoría estática y las pruebas se ejecutan en CI. La auditoría Chromium responsive/visual continúa siendo una ejecución manual mediante `workflow_dispatch` con `target_url`; no debe confundirse un resultado estático con una certificación visual.
 
-- Worker HTTP: `src/worker/index.mjs`.
-- Capa de aplicación: `src/application/catalog-application.mjs`.
-- Adaptador Cloudflare D1: `src/platform/d1-catalog-repository.mjs`.
-- Autenticación de propietario: `src/platform/admin-auth.mjs`.
-- Migración: `migrations/0001_initial_schema.sql`.
-- Guía: `docs/BACKEND-D1.md`.
+La última evidencia de base revisada el 16 de noviembre de 2026 informó 205 pruebas aprobadas y cero fallos de ejecución. Es un resultado histórico de esa ejecución, no el resultado de esta rama; los nuevos tests se deben validar en el workflow de pull request.
 
-Admin y Site consumen el mismo repositorio. Los cambios en productos y sus precios usan `D1Database.batch()` para mantener la escritura agrupada; los valores externos se transmiten mediante prepared statements con parámetros. Los precios se guardan en unidades menores enteras según `currencies.minor_unit` (dos decimales para USD y NIO), no como `REAL`. La API pública solo proyecta productos publicados y atributos permitidos.
+### JB Security Guard
 
-La autenticación crea un único propietario mediante bootstrap protegido por secreto. El acceso posterior utiliza una clave privada aleatoria de al menos 32 caracteres en el secreto Worker `ADMIN_ACCESS_KEY`, comparada en tiempo constante; la clave no se almacena en D1 ni se expone al navegador. Las sesiones guardan solo el hash del token y usan cookie HttpOnly/Secure/SameSite. No hay registro público ni contraseña por defecto.
+Integración selectiva de módulos compatibles con Cloudflare Workers:
 
-**Límite operativo:** el código espera un binding `DB` y los secretos `BOOTSTRAP_TOKEN` y `ADMIN_ACCESS_KEY`, pero no se creó una base remota, no se configuraron bindings/secrets y no se ejecutó una migración en Cloudflare. La conexión real debe probarse contra una D1 de desarrollo separada antes de producción.
+- Rate limit Worker-native para `POST /api/auth/login` y `POST /api/auth/setup`.
+- Identidad basada únicamente en `CF-Connecting-IP`, transformada por HMAC-SHA-256.
+- Modo enforce y fail-closed cuando el binding, secreto o IP confiable no están disponibles.
+- Protección de cabeceras en respuestas del Worker.
+- Inspección de tamaño y firma binaria de fotografías antes de escribir en R2.
 
-## Seguridad, costos y cambios
+La política declarada en `wrangler.api.toml` es 10 solicitudes por 60 segundos y por IP/scope. El límite por IP es una defensa adicional al bloqueo por usuario persistido en Neon. El secreto `JB_RATE_LIMIT_IDENTITY_SECRET` debe existir como secreto del Worker; no se versiona y no se puede verificar desde el repositorio.
 
-- No se usan PHP ni Laravel en Perfumería JB.
-- No se han creado recursos Cloudflare, no se aplicó D1 remoto ni se hizo despliegue.
-- No se activó un plan pago ni proveedor externo.
-- Los repositorios de motores permanecen como fuente de solo lectura.
-- `main` no se modifica; el trabajo sigue en `integration/perfumeria-jb-qa-engines`.
+El adaptador directo se mantiene basado en el commit upstream `b13034868bb50eb4cc4c024212713936406a7ce6`. La revisión de JB Expert QA `5e3f78420e7afb904ada528ba0ce59bcf3f1eb26` mostró extensiones opcionales para contratos Core V1 y eventos del servicio rate-limit. Perfumería JB llama directamente a `createCloudflareWorkerRateLimit().check()` y no expone el servicio HTTP/Service Binding; por eso esas extensiones no se importan ni se añade un módulo Core V1 que no tiene consumidor.
 
-## Imágenes
+Detalle, límites y matriz de capacidades: [`docs/SECURITY-GUARD-INTEGRATION.md`](../../docs/SECURITY-GUARD-INTEGRATION.md).
 
-El esquema conserva rutas relativas. No se ha conectado R2 ni la carga de imágenes. Se añadirá después de validar la base y el contrato de archivos.
+### Nexora
 
-## Interfaz
+Se utilizan adaptaciones ESM locales de los dominios Catalog, Admin y Site. Se conservan las responsabilidades que necesita la tienda, sin importar Laravel, PHP, Composer, D1 ni el instalador multi-rubro del repositorio de origen.
 
-La tienda y el panel HTML/CSS/JS todavía no están construidos. Los endpoints están preparados para que ambas interfaces consuman el mismo catálogo.
+### JB Advisor Engine
 
-## Transferencia
+Se integra solo el dominio Fragrance, como asesor de fragancias. Consume los productos publicados mediante la aplicación/repositorio existente; no requiere otro proveedor de IA ni una API de pago.
 
-JSON es el respaldo integral versionado y CSV el formato tabular complementario. Ambos conservan los precios por moneda, atributos y relaciones.
+## Motores que no se integran
 
-## Verificación
+### JB Resilience Engine
 
-```bash
-npm test
-```
+No se conecta al runtime de Perfumería JB en esta etapa. Su capacidad ejecutable de reinicio de servicios de sistema no corresponde al modelo serverless del Worker/Neon/R2. Copiar el orquestador aquí no proporcionaría una acción de recuperación válida. Una posible integración futura tendría que limitarse a supervisión y coordinación de incidentes con permisos acotados, sin simular reinicios de procesos que no administra.
+
+### JB Malware Engine
+
+**No se integra**, por decisión expresa del proyecto. No se instala paquete, no se agregan dependencias ni se ejecuta escaneo con ese motor.
+
+La validación de fotografías que ya realiza Security Guard solo verifica límites y firmas binarias de formatos admitidos. Eso ayuda a rechazar archivos no válidos, pero no detecta malware ni equivale a antivirus. No debe anunciarse como escaneo antivirus.
+
+## Dependencias y reproducibilidad
+
+`package.json` fija las versiones directas de `@neondatabase/serverless` (1.2.1) y Wrangler (4.162.0), pero el repositorio todavía no contiene `package-lock.json`. Mientras falte el lockfile, `npm install` puede resolver versiones transitivas distintas entre ejecuciones. El workflow de QA ahora ejecuta `npm audit --audit-level=high` sobre el árbol instalado; esto no sustituye la necesidad de generar y versionar un lockfile antes de migrar CI a `npm ci`.
+
+No se agrega una dependencia para un motor cuya publicación npm no esté verificada. Tampoco se incorporan APIs de IA, escáneres externos ni servicios adicionales de pago.
+
+## Recursos y límites operativos
+
+- No ejecutar de nuevo `migrations/0001_initial_schema.sql` contra Neon main; ya está aplicada.
+- Las pruebas locales/CI deben usar fixtures. No se cargan datos de prueba en producción.
+- El flujo real de subida y lectura de una foto en R2 necesita una sesión autenticada y una prueba operacional autorizada; un dry-run del Worker no demuestra esa ruta end-to-end.
+- El secreto de rate limit se configura directamente en Cloudflare; nunca en Git, en vars públicas ni en el frontend.
+- Esta rama no crea recursos Cloudflare, no modifica secretos, no ejecuta migraciones y no despliega.
+
+## Método de cambio
+
+1. Crear una rama desde el SHA más reciente de `main`.
+2. Implementar cambios pequeños y compatibles con el runtime existente.
+3. Ejecutar pruebas, auditoría JB Expert QA, análisis de dependencias y dry-run del Worker.
+4. Corregir cualquier fallo y repetir la batería completa.
+5. Abrir pull request y fusionar solo con checks satisfactorios y revisión del diff.
+
+No reutilizar ramas antiguas divergentes ni editar `main` directamente.
