@@ -30,7 +30,7 @@ test("Admin exposes five navigation controls and matching content modules", () =
   assert.match(html, /id="admin-panel-home"[^>]*data-admin-panel="home"/);
   assert.match(html, /admin-navigation\.js\?v=20261117-compact-admin-v2/);
   assert.equal((html.match(/admin-navigation\.js/g) || []).length, 1);
-  assert.match(html, /styles\.css\?v=20261117-compact-admin-v2/);
+  assert.match(html, /styles\.css\?v=20261117-settings-accordion-v1/);
 });
 
 test("Existing Admin DOM hooks remain unique and available", () => {
@@ -74,4 +74,32 @@ test("Product editor exposes dialog semantics, traps Tab and returns focus on cl
   assert.match(script, /returnTarget\.focus\(\)/);
   assert.match(script, /await refresh\(\);restoreProductEditorFocus\(\)/);
   assert.match(script, /focus\(\{preventScroll:true\}\)/);
+});
+
+test("WhatsApp contacts are collapsed by default and logout lives in Settings", () => {
+  const settingsStart = html.indexOf('id="admin-panel-settings"');
+  const settingsEnd = html.indexOf('id="product-editor"', settingsStart);
+  const detailsStart = html.indexOf('<details class="admin-settings-details">', settingsStart);
+  const detailsEnd = html.indexOf("</details>", detailsStart);
+  const logoutIndex = html.indexOf('id="logout-button"', settingsStart);
+  const headerEnd = html.indexOf("</div>", html.indexOf('class="admin-actions"'));
+  assert.ok(settingsStart >= 0);
+  assert.ok(detailsStart > settingsStart);
+  assert.ok(detailsEnd > detailsStart);
+  assert.ok(settingsEnd > logoutIndex);
+  assert.ok(logoutIndex > detailsEnd);
+  assert.equal(html.slice(detailsStart, detailsEnd).split(">")[0].includes(" open"), false);
+  assert.equal((html.match(/id="logout-button"/g) || []).length, 1);
+  assert.ok(headerEnd < logoutIndex);
+  assert.match(html, /<summary class="admin-settings-summary" aria-controls="contact-form">/);
+  assert.match(html, /id="admin-session-title">Acceso de administrador/);
+  assert.ok(html.includes("styles.css?v=20261117-settings-accordion-v1"));
+  assert.ok(script.includes('$("#logout-button").addEventListener("click"'));
+});
+
+test("Settings accordion and session controls have a mobile layout", () => {
+  assert.match(styles, /\.admin-settings-details\{/);
+  assert.match(styles, /\.admin-settings-summary:focus-visible/);
+  assert.match(styles, /\.admin-session-card\.button|\.admin-session-card \.button/);
+  assert.match(styles, /@media\(max-width:650px\)/);
 });

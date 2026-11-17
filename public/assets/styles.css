@@ -373,3 +373,39 @@
 #dashboard:has(#product-editor:not([hidden]))::after{content:"";position:fixed;inset:0;z-index:99;background:rgba(17,14,11,.68)}
 #product-editor:not([hidden]){box-shadow:0 20px 70px rgba(0,0,0,.25)}
 .admin-nav button:focus-visible,.sales-entry-summary:focus-visible{outline:2px solid #a98758;outline-offset:2px}
+
+/* Settings: keep contact management collapsed until requested and group session controls here. */
+.admin-settings-details{
+  margin:0 0 14px;
+  border:1px solid var(--line);
+  background:var(--white);
+}
+.admin-settings-summary{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:14px;
+  padding:16px 18px;
+  cursor:pointer;
+  list-style:none;
+}
+.admin-settings-summary::-webkit-details-marker{display:none}
+.admin-settings-summary-copy{display:grid;gap:4px;min-width:0}
+.admin-settings-summary-copy strong{font-size:14px;font-weight:700}
+.admin-settings-summary-copy small{font-size:11px;color:var(--muted)}
+.admin-settings-chevron{flex:0 0 auto;color:var(--gold);font-size:22px;line-height:1;transition:transform .18s}
+.admin-settings-details[open]>.admin-settings-summary{border-bottom:1px solid var(--line)}
+.admin-settings-details[open]>.admin-settings-summary .admin-settings-chevron{transform:rotate(180deg)}
+.admin-settings-details>.contact-admin{margin:0;padding:16px;border:0;background:transparent}
+.admin-session-card{display:flex;align-items:center;justify-content:space-between;gap:20px}
+.admin-session-card h2{font:500 20px var(--serif);margin:0 0 4px}
+.admin-session-card p{margin:0}
+.admin-session-card .eyebrow{margin-bottom:6px}
+.admin-session-card .button{flex:0 0 auto}
+.admin-settings-summary:focus-visible{outline:2px solid #a98758;outline-offset:3px}
+@media(max-width:650px){
+  .admin-settings-summary{padding:14px}
+  .admin-settings-details>.contact-admin{padding:12px}
+  .admin-session-card{align-items:stretch;flex-direction:column;gap:12px}
+  .admin-session-card .button{width:100%}
+}
