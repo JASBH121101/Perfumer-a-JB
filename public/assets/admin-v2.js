@@ -647,6 +647,28 @@ $("#login-form").addEventListener("submit",async event=>{
   }
   catch(error){message("#login-message",error.message,true);}
 });
+const publicCatalogUrl = new URL("../", import.meta.url).href;
+const publicCatalogUrlField = $("#public-catalog-url");
+if (publicCatalogUrlField) publicCatalogUrlField.value = publicCatalogUrl;
+$("#copy-public-catalog-url").addEventListener("click",async()=>{
+  const status=$("#public-catalog-copy-status");
+  try{
+    if(navigator.clipboard?.writeText && window.isSecureContext){
+      await navigator.clipboard.writeText(publicCatalogUrl);
+    }else{
+      publicCatalogUrlField.focus();
+      publicCatalogUrlField.select();
+      if(!document.execCommand("copy"))throw new Error("Clipboard unavailable");
+    }
+    status.textContent="Enlace copiado. Ya podés compartirlo.";
+  }catch{
+    publicCatalogUrlField.focus();
+    publicCatalogUrlField.select();
+    status.textContent="No se pudo copiar automáticamente. Seleccioná el enlace y copialo.";
+  }
+});
+publicCatalogUrlField?.addEventListener("focus",()=>publicCatalogUrlField.select());
+
 $("#logout-button").addEventListener("click",async()=>{
   try{await api("/api/auth/logout",{method:"POST",body:"{}"});}catch{}
   sessionStorage.removeItem("jb_session_token");
