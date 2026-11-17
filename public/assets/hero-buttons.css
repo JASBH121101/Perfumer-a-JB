@@ -1,0 +1,13 @@
+/* Public hero CTAs: smaller artwork targets with matching accessible hit areas. */
+.hero-image-hotspot {
+  top: 73.5%;
+  height: 11%;
+}
+.hero-image-hotspot-catalog {
+  left: 18.5%;
+  width: 31%;
+}
+.hero-image-hotspot-advisor {
+  left: 52.5%;
+  width: 29%;
+}
