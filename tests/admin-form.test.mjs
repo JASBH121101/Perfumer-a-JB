@@ -194,3 +194,18 @@ test("public advisor dialog floats over the catalogue and Admin dashboard remain
 test("storefront requests the current compact responsive stylesheet", () => {
   assert.ok(storefrontMarkup.includes("styles.css?v=20261116-dynamic-facets-advisor-modal-v1"));
 });
+
+
+const legacyAdminSource = readFileSync(new URL("../public/assets/admin.js", import.meta.url), "utf8");
+
+test("all active storefront and admin text fields start without example placeholders", () => {
+  for (const [name, markup] of [
+    ["admin", adminMarkup],
+    ["storefront", storefrontMarkup],
+  ]) {
+    assert.doesNotMatch(markup, /\\bplaceholder\\s*=/iu, name + " markup must not contain input examples");
+  }
+  assert.doesNotMatch(source, /\\bplaceholder\\s*=|const placeholders\\s*=/iu, "active admin renderer must not inject examples");
+  assert.doesNotMatch(legacyAdminSource, /\\bplaceholder\\s*=/iu, "legacy admin renderer must not inject examples");
+  assert.doesNotMatch(adminMarkup, /name="username"[^>]*value=/u, "owner username must start empty");
+});
