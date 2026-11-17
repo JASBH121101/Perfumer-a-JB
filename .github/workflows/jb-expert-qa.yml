@@ -151,6 +151,10 @@ jobs:
         if: steps.source.outputs.found == 'true'
         run: npm install --no-audit --no-fund
 
+      - name: Auditar dependencias instaladas
+        if: steps.source.outputs.found == 'true'
+        run: npm audit --audit-level=high
+
       - name: Ejecutar pruebas de contrato y migración
         if: steps.source.outputs.found == 'true'
         run: node --test tests/*.test.mjs
