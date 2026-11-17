@@ -247,7 +247,13 @@ test("public storefront removes the top admin/header container and keeps the bra
   assert.equal(storefront.includes('<header class="site-header">'), false);
   assert.equal(storefront.includes('class="header-link"'), false);
   assert.equal(storefront.includes(">Panel "), false);
-  assert.ok(storefront.includes('src="./assets/hero-perfumeria-jb.svg?v=20261116-optical-balance-v3"'));
+  const heroButtonStyles = readFileSync(new URL("../public/assets/hero-buttons.css", import.meta.url), "utf8");
+  assert.ok(storefront.includes('src="./assets/hero-perfumeria-jb.svg?v=20261117-balanced-ctas-v1"'));
+  assert.ok(storefront.includes('href="./assets/hero-buttons.css?v=20261117-balanced-ctas-v1"'));
+  assert.ok(hero.includes('<rect x="185" y="414" width="310" height="62" rx="31"'));
+  assert.ok(hero.includes('<rect x="525" y="414" width="290" height="62" rx="31"'));
+  assert.ok(heroButtonStyles.includes("left: 18.5%"));
+  assert.ok(heroButtonStyles.includes("left: 52.5%"));
   assert.ok(hero.includes("PERFUMERÍA <tspan"));
   assert.ok(hero.includes("JB</tspan>"));
   assert.ok(hero.includes('<svg x="450" y="3" width="100" height="100"'));
