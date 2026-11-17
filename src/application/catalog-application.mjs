@@ -66,7 +66,7 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
         return Math.round(n * precision);
       };
       const soldAt = String(input.soldAt ?? "").trim();
-      if (!/^\\d{4}-\\d{2}-\\d{2}$/u.test(soldAt) || new Date(soldAt + "T12:00:00Z").toISOString().slice(0, 10) !== soldAt) throw new TypeError("La fecha de venta no es válida");
+      if (!/^\d{4}-\d{2}-\d{2}$/u.test(soldAt) || new Date(soldAt + "T12:00:00Z").toISOString().slice(0, 10) !== soldAt) throw new TypeError("La fecha de venta no es válida");
       const notes = String(input.notes ?? "").trim();
       if (notes.length > 500) throw new TypeError("La nota admite hasta 500 caracteres");
       const sale = {
