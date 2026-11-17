@@ -36,6 +36,14 @@
     </section>
     <section id="dashboard" hidden>
       <div class="admin-title"><div><p class="eyebrow">GESTIÓN DEL CATÁLOGO</p><h1>Panel de control</h1></div><div class="admin-actions"><button id="export-json" class="button button-outline" type="button">Respaldo JSON</button><button id="export-csv" class="button button-outline" type="button">Exportar CSV</button><button id="logout-button" class="button button-outline">Cerrar sesión</button></div></div>
+      <nav class="admin-nav" aria-label="Secciones de administración">
+        <button id="admin-nav-home" type="button" data-admin-nav="home" aria-controls="admin-panel-home" aria-current="page"><span aria-hidden="true">⌂</span><strong>Inicio</strong></button>
+        <button id="admin-nav-catalog" type="button" data-admin-nav="catalog" aria-controls="admin-panel-catalog"><span aria-hidden="true">▤</span><strong>Catálogo</strong></button>
+        <button id="admin-nav-sales" type="button" data-admin-nav="sales" aria-controls="admin-panel-sales"><span aria-hidden="true">＄</span><strong>Ventas</strong></button>
+        <button id="admin-nav-pdf" type="button" data-admin-nav="pdf" aria-controls="admin-panel-pdf"><span aria-hidden="true">▧</span><strong>PDF</strong></button>
+        <button id="admin-nav-settings" type="button" data-admin-nav="settings" aria-controls="admin-panel-settings"><span aria-hidden="true">⚙</span><strong>Ajustes</strong></button>
+      </nav>
+      <section id="admin-panel-pdf" class="admin-module" data-admin-panel="pdf" hidden>
       <section class="pdf-export-panel" aria-labelledby="pdf-export-title">
         <div class="pdf-export-heading"><p class="eyebrow">CATÁLOGO COMERCIAL</p><h2 id="pdf-export-title">Preparar PDF</h2><p>Elegí qué productos querés incluir antes de generar el catálogo.</p></div>
         <div class="pdf-export-controls">
@@ -46,6 +54,8 @@
           <div class="pdf-export-buttons"><button id="preview-pdf" class="button button-outline" type="button">Vista previa</button><button id="export-pdf" class="button button-dark" type="button">Generar PDF</button></div>
         </div>
       </section>
+      </section>
+      <section id="admin-panel-sales" class="admin-module" data-admin-panel="sales" hidden>
       <section class="admin-card sales-summary" aria-labelledby="sales-summary-title">
         <div class="card-heading"><div><p class="eyebrow">CONTROL TEMPORAL</p><h2 id="sales-summary-title">Resumen de ventas y ganancias</h2></div>
           <label class="sales-period-label">Período<select id="sales-period"><option value="all">Todo el historial</option><option value="30d">Últimos 30 días</option></select></label>
@@ -54,7 +64,9 @@
         <div id="sales-summary-cards" class="sales-summary-cards" aria-live="polite"></div>
       </section>
       <section class="admin-card sales-register">
-        <div class="card-heading"><div><p class="eyebrow">REGISTRO MANUAL</p><h2>Registrar una venta</h2></div></div>
+        <details class="sales-entry-details">
+          <summary class="sales-entry-summary"><span>＋ Registrar una venta</span><small>Ingresá el producto, el precio y los gastos de esta operación</small></summary>
+          <div class="sales-entry-body">
         <form id="sale-form" class="form-grid">
           <label>Producto<select name="productId" id="sale-product" required><option value="">Seleccionar producto</option></select></label>
           <label>Fecha<input name="soldAt" id="sale-date" type="date" required></label>
@@ -66,16 +78,28 @@
           <label class="field-wide">Nota (opcional)<input name="notes" maxlength="500"></label>
           <div class="field-wide form-actions"><button class="button button-dark" type="submit">Guardar venta</button><p id="sale-message" class="form-message" role="status"></p></div>
         </form>
+          </div>
+        </details>
       </section>
       <section class="admin-card sales-history">
         <div class="card-heading"><div><p class="eyebrow">MOVIMIENTOS</p><h2>Ventas registradas</h2></div></div>
         <div class="table-wrap"><table><thead><tr><th>Fecha</th><th>Producto</th><th>Cantidad</th><th>Venta</th><th>Costo</th><th>Ganancia neta</th><th>Acción</th></tr></thead><tbody id="sales-table"></tbody></table></div>
       </section>
+      </section>
+      <section id="admin-panel-home" class="admin-module" data-admin-panel="home">
+        <div class="admin-home-heading">
+          <div><p class="eyebrow">VISTA GENERAL</p><h2>Resumen del catálogo</h2><p class="muted">Accedé rápidamente a las áreas principales de tu tienda.</p></div>
+          <div class="admin-home-actions"><button class="button button-outline" type="button" data-admin-nav="catalog">Gestionar productos</button><button class="button button-dark" type="button" data-admin-nav="sales">Registrar una venta</button></div>
+        </div>
       <div class="stats-grid"><article class="stat-card"><span>Productos</span><strong id="stat-products">0</strong></article><article class="stat-card"><span>Publicados</span><strong id="stat-published">0</strong></article><article class="stat-card"><span>Borradores</span><strong id="stat-drafts">0</strong></article></div>
+            </section>
+      <section id="admin-panel-catalog" class="admin-module" data-admin-panel="catalog">
       <div class="admin-layout">
         <section class="admin-card"><div class="card-heading"><div><p class="eyebrow">INVENTARIO DEL CATÁLOGO</p><h2>Productos</h2></div><button id="new-product" class="button button-dark">＋ Nuevo producto</button></div><div id="admin-message" class="form-message" role="status"></div><div class="table-wrap"><table><thead><tr><th>Producto</th><th>Tipo</th><th>Precio</th><th>Estado</th><th>Acciones</th></tr></thead><tbody id="products-table"></tbody></table></div></section>
         <section class="admin-card"><div class="card-heading"><div><p class="eyebrow">ORGANIZACIÓN</p><h2>Categorías</h2></div></div><form id="category-form" class="inline-form"><label class="sr-only" for="category-name">Nombre de categoría</label><input id="category-name" name="name" maxlength="80" required><button class="button button-outline" type="submit">Agregar</button></form><ul id="category-list" class="category-list"></ul></section>
       </div>
+      </section>
+      <section id="admin-panel-settings" class="admin-module" data-admin-panel="settings" hidden>
       <section class="admin-card contact-admin">
         <div class="card-heading"><div><p class="eyebrow">CONTACTO DE LA TIENDA</p><h2>WhatsApp</h2></div><span class="muted">Máximo 5 números</span></div>
         <form id="contact-form" class="form-grid">
@@ -87,6 +111,7 @@
           <div class="field-wide contact-form-actions"><button id="save-contact" class="button button-dark" type="submit">Agregar contacto</button><button id="cancel-contact-edit" class="button button-outline" type="button" hidden>Cancelar edición</button><p id="contact-message" class="form-message" role="status"></p></div>
         </form>
         <ul id="contact-list" class="category-list"></ul>
+      </section>
       </section>
       <section id="product-editor" class="admin-card editor-card" hidden><div class="card-heading"><div><p class="eyebrow">FICHA DE PRODUCTO</p><h2 id="editor-title">Nuevo producto</h2></div><button id="cancel-editor" class="button button-outline">Cerrar</button></div><form id="product-form" class="product-form"><div class="form-grid"><label>Nombre del producto<input name="name" required maxlength="120"></label><label>Tipo<select id="template-category" required><option value="">Cargando tipos…</option></select></label><input type="hidden" name="categoryId" id="template-category-id" value="perfumes"><input type="hidden" name="catalogCategoryId" id="catalog-category" value=""><label class="field-wide">Descripción<textarea name="description" rows="3" maxlength="5000"></textarea></label><div id="attribute-fields" class="field-grid field-wide"></div><div id="price-fields" class="field-grid field-wide"></div><section class="field-wide product-photo-field" aria-labelledby="product-photo-title">
   <div class="product-photo-heading"><div><span class="eyebrow">GALERÍA DEL PRODUCTO</span><strong id="product-photo-title">Fotografías del producto</strong><p class="muted">Hasta 6 imágenes · selección múltiple · primera imagen = portada</p></div><span class="product-photo-limit">5 MB por foto</span></div>
