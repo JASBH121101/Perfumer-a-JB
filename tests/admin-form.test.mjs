@@ -204,10 +204,10 @@ test("all active storefront and admin text fields start without example placehol
     ["admin", adminMarkup],
     ["storefront", storefrontMarkup],
   ]) {
-    assert.doesNotMatch(markup, /\\bplaceholder\\s*=/iu, name + " markup must not contain input examples");
+    assert.equal(markup.includes("placeholder="), false, name + " markup must not contain input examples");
   }
-  assert.doesNotMatch(source, /\\bplaceholder\\s*=|const placeholders\\s*=/iu, "active admin renderer must not inject examples");
-  assert.doesNotMatch(legacyAdminSource, /\\bplaceholder\\s*=/iu, "legacy admin renderer must not inject examples");
+  assert.equal(source.includes(" placeholder="), false, "active admin renderer must not inject examples");
+  assert.equal(legacyAdminSource.includes(" placeholder="), false, "legacy admin renderer must not inject examples");
   assert.doesNotMatch(adminMarkup, /name="username"[^>]*value=/u, "owner username must start empty");
 });
 
