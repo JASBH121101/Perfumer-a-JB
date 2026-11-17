@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 
 const html = await readFile(new URL("../public/admin/index.html", import.meta.url), "utf8");
 const script = await readFile(new URL("../public/assets/admin-v2.js", import.meta.url), "utf8");
+const navigationScript = await readFile(new URL("../public/assets/admin-navigation.js", import.meta.url), "utf8");
 const styles = await readFile(new URL("../public/assets/styles.css", import.meta.url), "utf8");
 
 const modules = ["home", "catalog", "sales", "pdf", "settings"];
@@ -52,12 +53,13 @@ test("Sales form is collapsed without changing its form identifier", () => {
 });
 
 test("Navigation switches panels and communicates the active section", () => {
-  assert.match(script, /function initializeAdminNavigation\(\)/);
-  assert.match(script, /panel\.hidden=panel\.dataset\.adminPanel!==key/);
-  assert.match(script, /setAttribute\("aria-current","page"\)/);
-  assert.match(script, /hasAttribute\("data-open-sale-form"\)/);
+  assert.match(navigationScript, /function initializeAdminNavigation\(\)/);
+  assert.match(navigationScript, /panel\.hidden = panel\.dataset\.adminPanel !== key/);
+  assert.match(navigationScript, /setAttribute\("aria-current", "page"\)/);
+  assert.match(navigationScript, /hasAttribute\("data-open-sale-form"\)/);
   assert.match(html, /data-open-sale-form/);
-  assert.match(script, /initializeAdminNavigation\(\);\s*verifySession\(\);/);
+  assert.match(html, /admin-navigation\.js/);
+  assert.match(script, /initializeSalesForm\(\)/);
 });
 
 test("Compact navigation adapts to mobile and keeps the product editor in an overlay", () => {
