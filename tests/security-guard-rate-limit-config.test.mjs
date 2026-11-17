@@ -16,7 +16,7 @@ function loginRequest(clientIp = "203.0.113.44") {
   return new Request(origin + "/api/auth/login", {
     method: "POST",
     headers,
-    body: JSON.stringify({ username: "owner", password: "test-password" }),
+    body: JSON.stringify({ username: "owner", password: "bad" }),
   });
 }
 
