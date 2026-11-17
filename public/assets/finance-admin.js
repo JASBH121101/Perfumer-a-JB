@@ -59,10 +59,12 @@ export function setupFinanceAdminPanel({ api, getCatalogData }) {
   function currentRange() {
     if (periodSelect.value === "all") return {};
     const value = monthInput.value || localMonthValue();
-    const match = value.match(/^(\d{4})-(\d{2})$/u);
-    if (!match) throw new TypeError("Seleccioná un mes válido.");
-    const year = Number(match[1]);
-    const month = Number(match[2]);
+    const parts = value.split("-");
+    if (parts.length !== 2 || parts[0].length !== 4 || parts[1].length !== 2) {
+      throw new TypeError("Seleccioná un mes válido.");
+    }
+    const year = Number(parts[0]);
+    const month = Number(parts[1]);
     if (month < 1 || month > 12) throw new TypeError("Seleccioná un mes válido.");
     const nextMonth = new Date(year, month, 1);
     return {
