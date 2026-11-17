@@ -342,4 +342,140 @@ export class PostgresCatalogRepository {
     const result = await this.queryRun("DELETE FROM business_contacts WHERE id = ?", [String(contactId)]);
     return Number(result?.meta?.changes ?? 0) > 0;
   }
+  async saveSaleRecord(sale) {
+    if (!sale || !sale.id || !sale.productName || !sale.currencyCode) {
+      throw new TypeError("A validated sale record is required");
+    }
+    await this.queryRun(`
+      INSERT INTO sales_records (
+        id, sold_on, product_id, product_name, quantity, currency_code,
+        unit_sale_minor, unit_cost_minor, extra_expense_minor, created_at
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `, [
+      String(sale.id), String(sale.soldOn), String(sale.productId),
+      String(sale.productName), Number(sale.quantity), String(sale.currencyCode),
+      Number(sale.unitSaleMinor), Number(sale.unitCostMinor),
+      Number(sale.extraExpenseMinor), String(sale.createdAt),
+    ]);
+    return this.getSaleRecord(sale.id);
+  }
+
+  async getSaleRecord(saleId) {
+    const row = await this.queryFirst(`
+      SELECT sr.id, sr.sold_on, sr.product_id, sr.product_name, sr.quantity,
+             sr.currency_code, sr.unit_sale_minor, sr.unit_cost_minor,
+             sr.extra_expense_minor, sr.created_at, c.minor_unit
+      FROM sales_records sr
+      INNER JOIN currencies c ON c.code = sr.currency_code
+      WHERE sr.id = ?
+      LIMIT 1
+    `, [String(saleId)]);
+    return this.mapSaleRecord(row);
+  }
+
+  mapSaleRecord(row) {
+    if (!row) return null;
+    const scale = 10 ** Number(row.minor_unit ?? 2);
+    const unitSaleMinor = Number(row.unit_sale_minor);
+    const unitCostMinor = Number(row.unit_cost_minor);
+    const extraExpenseMinor = Number(row.extra_expense_minor);
+    const quantity = Number(row.quantity);
+    if (![unitSaleMinor, unitCostMinor, extraExpenseMinor, quantity].every(Number.isSafeInteger)) {
+      throw new RangeError("Stored sale record exceeds safe numeric precision");
+    }
+    const revenueMinor = quantity * unitSaleMinor;
+    const costMinor = quantity * unitCostMinor;
+    if (![revenueMinor, costMinor, revenueMinor + costMinor + extraExpenseMinor].every(Number.isSafeInteger)) {
+      throw new RangeError("Stored sale totals exceed safe numeric precision");
+    }
+    const revenue = revenueMinor / scale;
+    const cost = costMinor / scale;
+    const extraExpense = extraExpenseMinor / scale;
+    const grossProfit = revenue - cost;
+    return {
+      id: String(row.id),
+      soldOn: String(row.sold_on).slice(0, 10),
+      productId: row.product_id == null ? null : String(row.product_id),
+      productName: String(row.product_name),
+      quantity,
+      currencyCode: String(row.currency_code),
+      salePrice: unitSaleMinor / scale,
+      unitCost: unitCostMinor / scale,
+      extraExpense,
+      revenue,
+      cost,
+      grossProfit,
+      netProfit: grossProfit - extraExpense,
+      createdAt: row.created_at,
+    };
+  }
+
+  async listSaleRecords({ from = "", to = "", limit = 50 } = {}) {
+    const clauses = [];
+    const values = [];
+    if (from) { clauses.push("sr.sold_on >= ?"); values.push(String(from)); }
+    if (to) { clauses.push("sr.sold_on < ?"); values.push(String(to)); }
+    const where = clauses.length ? "WHERE " + clauses.join(" AND ") : "";
+    const safeLimit = Math.max(1, Math.min(100, Number.isInteger(limit) ? limit : 50));
+    const rows = await this.queryAll(`
+      SELECT sr.id, sr.sold_on, sr.product_id, sr.product_name, sr.quantity,
+             sr.currency_code, sr.unit_sale_minor, sr.unit_cost_minor,
+             sr.extra_expense_minor, sr.created_at, c.minor_unit
+      FROM sales_records sr
+      INNER JOIN currencies c ON c.code = sr.currency_code
+      ${where}
+      ORDER BY sr.sold_on DESC, sr.created_at DESC, sr.id DESC
+      LIMIT ?
+    `, [...values, safeLimit]);
+    return rows.map(row => this.mapSaleRecord(row));
+  }
+
+  async summarizeSaleRecords({ from = "", to = "" } = {}) {
+    const clauses = [];
+    const values = [];
+    if (from) { clauses.push("sr.sold_on >= ?"); values.push(String(from)); }
+    if (to) { clauses.push("sr.sold_on < ?"); values.push(String(to)); }
+    const where = clauses.length ? "WHERE " + clauses.join(" AND ") : "";
+    const rows = await this.queryAll(`
+      SELECT sr.currency_code, c.minor_unit,
+             COUNT(*) AS sale_count,
+             COALESCE(SUM(sr.quantity::numeric * sr.unit_sale_minor), 0) AS revenue_minor,
+             COALESCE(SUM(sr.quantity::numeric * sr.unit_cost_minor), 0) AS cost_minor,
+             COALESCE(SUM(sr.extra_expense_minor), 0) AS extra_expense_minor
+      FROM sales_records sr
+      INNER JOIN currencies c ON c.code = sr.currency_code
+      ${where}
+      GROUP BY sr.currency_code, c.minor_unit
+      ORDER BY sr.currency_code ASC
+    `, values);
+    return rows.map(row => {
+      const scale = 10 ** Number(row.minor_unit ?? 2);
+      const count = Number(row.sale_count);
+      const revenueMinor = Number(row.revenue_minor);
+      const costMinor = Number(row.cost_minor);
+      const extraExpenseMinor = Number(row.extra_expense_minor);
+      if (![count, revenueMinor, costMinor, extraExpenseMinor].every(Number.isSafeInteger)) {
+        throw new RangeError("Sales summary exceeds safe numeric precision");
+      }
+      const revenue = revenueMinor / scale;
+      const cost = costMinor / scale;
+      const extraExpenses = extraExpenseMinor / scale;
+      const grossProfit = revenue - cost;
+      return {
+        currencyCode: String(row.currency_code),
+        count,
+        revenue,
+        cost,
+        grossProfit,
+        extraExpenses,
+        netProfit: grossProfit - extraExpenses,
+      };
+    });
+  }
+
+  async deleteSaleRecord(saleId) {
+    const result = await this.queryRun("DELETE FROM sales_records WHERE id = ?", [String(saleId)]);
+    return Number(result?.meta?.changes ?? 0) > 0;
+  }
+
 }
