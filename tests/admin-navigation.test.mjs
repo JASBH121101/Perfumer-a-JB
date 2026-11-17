@@ -30,7 +30,7 @@ test("Admin exposes five navigation controls and matching content modules", () =
   assert.match(html, /id="admin-panel-home"[^>]*data-admin-panel="home"/);
   assert.match(html, /admin-navigation\.js\?v=20261117-compact-admin-v2/);
   assert.equal((html.match(/admin-navigation\.js/g) || []).length, 1);
-  assert.match(html, /styles\.css\?v=20261117-compact-admin-v2/);
+  assert.match(html, /styles\.css\?v=20261117-settings-accordion-v1/);
 });
 
 test("Existing Admin DOM hooks remain unique and available", () => {
