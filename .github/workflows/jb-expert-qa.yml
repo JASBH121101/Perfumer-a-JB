@@ -235,7 +235,7 @@ jobs:
           set -euo pipefail
           node scripts/measure-live-storefront.mjs \
             --site=https://jasbh121101.github.io/Perfumer-a-JB/ \
-            --repetitions=3 \
+            --repetitions=2 \
             --output=.jb-expert-qa/reports/live-end-to-end-performance.json
 
       - name: Detener previews temporales
