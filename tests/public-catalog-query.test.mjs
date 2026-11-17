@@ -100,6 +100,19 @@ test("Postgres public catalog applies search, facets, ordering and pagination in
     call.kind === "all" && call.sql.trim() === "SELECT * FROM products"), false);
 });
 
+test("Postgres catalogue search escapes SQL LIKE wildcards as literal text", async () => {
+  const database = new QueryDatabase();
+  const repository = new PostgresCatalogRepository(database);
+  await repository.getPublicCatalogPage({
+    filters: { q: "citrica_50%" },
+    pageSize: 12,
+    searchableKeysByCategory: { perfumes: ["olfactoryFamily"] },
+  });
+  const countCall = database.calls.find(call => call.kind === "first" && call.sql.includes("COUNT(*)"));
+  assert.ok(countCall.sql.includes("ESCAPE E'\\\\'"));
+  assert.deepEqual(countCall.values.slice(-2), ["%citrica\\_50\\%%", "%citrica\\_50\\%%"]);
+});
+
 test("Postgres advisor inventory excludes drafts, inactive categories and perfume sets", async () => {
   const database = new QueryDatabase();
   database.prepare = function(sql) {
