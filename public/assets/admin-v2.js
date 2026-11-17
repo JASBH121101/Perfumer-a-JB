@@ -471,17 +471,10 @@ function renderTemplateField([key,label,type,options],values={}){
   const value=values[key]??"";
   const isCommercialFamily=key==="commercialFamily";
   const required=isInspirationField||isCommercialFamily?' required aria-required="true"':"";
-  const placeholders={
-    inspiredBy:"Ej. Sauvage",inspiredBrand:"Ej. Dior",
-    characterTraits:"Ej. fresco, limpio, dulce",
-    timesOfDay:"Ej. día, noche, diario, oficina",
-    climateTags:"Ej. tropical, calor, frío",
-  };
-  const placeholder=placeholders[key]?' placeholder="'+escapeHtml(placeholders[key])+'"':"";
   const requiredMark=isInspirationField||isCommercialFamily?' <span class="required-mark" aria-hidden="true">*</span>':"";
   if(type==="select") return `<label>${escapeHtml(label)}${requiredMark}<select name="attribute:${key}"${required}><option value="">Seleccionar</option>${options.map(option=>`<option value="${escapeHtml(option)}" ${value===option?"selected":""}>${escapeHtml(key==="classification"&&option==="Inspiración"?"Inspiración olfativa":key==="concentration"?getConcentrationLabel(option):option)}</option>`).join("")}</select></label>`;
   if(type==="textarea") return `<label>${escapeHtml(label)}${requiredMark}<textarea name="attribute:${key}" rows="3"${required}>${escapeHtml(value)}</textarea></label>`;
-  return `<label>${escapeHtml(label)}${requiredMark}<input name="attribute:${key}" type="${type}" ${type==="number"?'step="any" min="0"':""}${required}${placeholder} value="${escapeHtml(value)}"></label>`;
+  return `<label>${escapeHtml(label)}${requiredMark}<input name="attribute:${key}" type="${type}" ${type==="number"?'step="any" min="0"':""}${required} value="${escapeHtml(value)}"></label>`;
 }
 function renderTemplateFields(categoryId, values={}){
   const fields=templateFields[categoryId]||[];
@@ -555,7 +548,7 @@ function renderPrices(prices={},preferredCurrency=null) {
   const options=data.currencies.map(currency=>`<option value="${escapeHtml(currency.code)}" ${currency.code===selectedCurrency?"selected":""}>${escapeHtml(currency.name)} (${escapeHtml(currency.code)})</option>`).join("");
   $("#price-fields").innerHTML='<p class="eyebrow field-wide">PRECIO DEL PRODUCTO</p>'+
     `<label>Moneda<select name="priceCurrency" required>${options}</select></label>`+
-    `<label>Precio<input name="priceAmount" type="number" min="0" step="0.01" value="${escapeHtml(amount)}" placeholder="0.00" required></label>`;
+    `<label>Precio<input name="priceAmount" type="number" min="0" step="0.01" value="${escapeHtml(amount)}" required></label>`;
 }
 function openEditor(product=null) {
   editingId=product?.id??null;
