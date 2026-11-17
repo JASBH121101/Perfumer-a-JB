@@ -44,8 +44,8 @@ class QueryDatabase {
       },
       async first() {
         database.calls.push({ kind: "first", sql, values });
-        if (sql.includes("FROM catalog_categories")) return { id: "category-perfumes" };
         if (sql.includes("COUNT(*)")) return { total: 30 };
+        if (sql.startsWith("SELECT id FROM catalog_categories")) return { id: "category-perfumes" };
         return null;
       },
     };
