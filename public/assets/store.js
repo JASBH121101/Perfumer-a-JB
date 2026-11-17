@@ -215,7 +215,16 @@ async function showDetail(slug) {
     $("#catalog-status").textContent = error.message;
   }
 }
-$("#search").addEventListener("input", event => { state.query = event.target.value.trim(); state.page = 1; loadCatalog(); });
+let searchDebounceTimer = null;
+$("#search").addEventListener("input", event => {
+  state.query = event.target.value.trim();
+  state.page = 1;
+  if (searchDebounceTimer !== null) clearTimeout(searchDebounceTimer);
+  searchDebounceTimer = setTimeout(() => {
+    searchDebounceTimer = null;
+    void loadCatalog();
+  }, 280);
+});
 $("#category-filter")?.addEventListener("change", event => {
   state.category = event.target.value;
   state.segment = "";
