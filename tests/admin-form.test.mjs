@@ -139,7 +139,7 @@ test("changing perfume classification keeps the selected template ID when rerend
 });
 
 test("admin loads a fresh module URL for the inspiration field rerender fix", () => {
-  assert.match(adminMarkup, /admin-v2\.js\?v=20261117-empty-fields-v1/u);
+  assert.match(adminMarkup, /admin-v2\.js\?v=20261117-sales-summary-v1/u);
 });
 
 test("admin exposes PDF preview and filters for availability, classification, type and category", () => {
@@ -154,7 +154,7 @@ test("admin exposes PDF preview and filters for availability, classification, ty
   assert.match(source, /buildCatalogPdfHtml\(/u);
   assert.match(source, /printWindow\.print\(\)/u);
   assert.match(source, /renderPdfFilters\(\)/u);
-  assert.match(adminMarkup, /admin-v2\.js\?v=20261117-empty-fields-v1/u);
+  assert.match(adminMarkup, /admin-v2\.js\?v=20261117-sales-summary-v1/u);
 });
 
 
