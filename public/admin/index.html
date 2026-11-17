@@ -49,7 +49,7 @@
       <div class="stats-grid"><article class="stat-card"><span>Productos</span><strong id="stat-products">0</strong></article><article class="stat-card"><span>Publicados</span><strong id="stat-published">0</strong></article><article class="stat-card"><span>Borradores</span><strong id="stat-drafts">0</strong></article></div>
       <section id="finance-section" class="admin-card finance-panel" aria-labelledby="finance-title">
         <div class="card-heading finance-heading">
-          <div><p class="eyebrow">CONTROL TEMPORAL</p><h2 id="finance-title">Resumen de ganancias</h2><p class="muted">Ventas, costos y gastos separados por moneda.</p></div>
+          <div><p class="eyebrow">CONTROL TEMPORAL</p><h2 id="finance-title">Resumen de ganancias</h2><p class="muted">Ventas, costos y gastos separados por moneda. La ganancia neta registrada solo descuenta los costos y gastos que ingresés; no incluye gastos fijos que no registres.</p></div>
           <div class="finance-period-controls">
             <label>Período<select id="finance-period"><option value="month">Mes seleccionado</option><option value="all">Todo el historial</option></select></label>
             <label>Mes<input id="finance-month" type="month"></label>
@@ -79,7 +79,7 @@
               <div class="finance-subheading"><h3 id="finance-records-title">Movimientos recientes</h3><p class="muted">Se muestran los últimos 50 registros del período.</p></div>
               <div class="table-wrap">
                 <table>
-                  <thead><tr><th>Fecha</th><th>Producto</th><th>Cant.</th><th>Venta</th><th>Ganancia neta</th><th>Acciones</th></tr></thead>
+                  <thead><tr><th>Fecha</th><th>Producto</th><th>Cant.</th><th>Venta</th><th>Ganancia neta registrada</th><th>Acciones</th></tr></thead>
                   <tbody id="sales-table"><tr><td colspan="6" class="muted">Cargando movimientos…</td></tr></tbody>
                 </table>
               </div>
