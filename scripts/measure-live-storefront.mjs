@@ -114,6 +114,7 @@ async function runSample(browser, variant, viewport, iteration) {
   const requestStarted = new Map();
   const apiResponses = [];
   const mediaResponses = [];
+  const catalogSearchRequestEvents = [];
   const pendingParsers = [];
   const requestFailures = [];
   const httpErrors = [];
@@ -127,6 +128,12 @@ async function runSample(browser, variant, viewport, iteration) {
       const url = new URL(request.url());
       if (url.pathname.startsWith("/api/") && request.method() !== "GET") {
         nonGetApiRequests.push({ method: request.method(), pathname: url.pathname });
+      }
+      if (url.pathname === "/api/catalog" && request.method() === "GET" && url.searchParams.has("q")) {
+        catalogSearchRequestEvents.push({
+          query: url.searchParams.get("q") || "",
+          requestedAt: Date.now()
+        });
       }
     } catch {}
   });
@@ -266,14 +273,23 @@ async function runSample(browser, variant, viewport, iteration) {
       url.pathname === "/api/catalog" &&
       url.searchParams.get("q") === "aroma";
   }, { timeout: 20000 }).catch(() => null);
-  await page.locator("#search").pressSequentially("aroma", { delay: 40 });
+  await page.locator("#search").evaluate(async (input) => {
+    input.value = "";
+    for (const character of "aroma") {
+      input.value += character;
+      input.dispatchEvent(new InputEvent("input", {
+        bubbles: true,
+        inputType: "insertText",
+        data: character
+      }));
+      await new Promise((resolveDelay) => setTimeout(resolveDelay, 40));
+    }
+  });
   const searchResponse = await searchPromise;
   await page.waitForTimeout(450);
   await Promise.all(pendingParsers);
 
-  const searchRequests = apiResponses.filter((item) =>
-    item.pathname === "/api/catalog" && new URLSearchParams(item.query).get("q") === "aroma"
-  );
+  const searchRequests = catalogSearchRequestEvents.filter((item) => item.query.length > 0);
 
 
   const result = {
@@ -288,7 +304,10 @@ async function runSample(browser, variant, viewport, iteration) {
       responseObserved: Boolean(searchResponse),
       status: searchResponse?.status() ?? null,
       requestsTriggeredByTyping: searchRequests.length,
-      responses: searchRequests
+      requestedQueries: searchRequests.map((item) => item.query),
+      responses: apiResponses.filter((item) =>
+        item.pathname === "/api/catalog" && new URLSearchParams(item.query).has("q")
+      )
     },
     productDetail: detailInteraction,
     images: imageStats,
