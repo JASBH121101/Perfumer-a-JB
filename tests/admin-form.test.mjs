@@ -170,7 +170,7 @@ test("Admin exposes availability editing and JB Advisor fragrance profile fields
 
 test("Admin cache key points to the unified inspiration-capable PDF module", () => {
   assert.ok(adminMarkup.includes("admin-v2.js?v=20261117-admin-editor-accessibility-v1"));
-  assert.ok(source.includes("catalog-pdf.js?v=20261116-pdf-cover-storefront-hero-v1"));
+  assert.ok(source.includes('import("./catalog-pdf.js?v=20261116-pdf-cover-storefront-hero-v1")'));
 });
 
 test("PDF type selector is populated only from active template categories", () => {
@@ -208,4 +208,22 @@ test("all active storefront and admin text fields start without example placehol
   assert.doesNotMatch(source, /\\bplaceholder\\s*=|const placeholders\\s*=/iu, "active admin renderer must not inject examples");
   assert.doesNotMatch(legacyAdminSource, /\\bplaceholder\\s*=/iu, "legacy admin renderer must not inject examples");
   assert.doesNotMatch(adminMarkup, /name="username"[^>]*value=/u, "owner username must start empty");
+});
+
+test("Admin defers PDF and product-image modules until those tools are used", () => {
+  const firstLines = source.split(String.fromCharCode(10)).slice(0, 20).join(String.fromCharCode(10));
+  assert.doesNotMatch(firstLines, /^import .*catalog-pdf|^import .*product-image-optimizer/mu);
+  assert.match(source, /function loadCatalogPdfModule\(\)/u);
+  assert.ok(source.includes('import("./catalog-pdf.js?v=20261116-pdf-cover-storefront-hero-v1")'));
+  assert.match(source, /async function optimizeProductImageFile\(file\)/u);
+  assert.ok(source.includes('import("./product-image-optimizer.js")'));
+  assert.match(source, /const \{ buildCatalogPdfHtml, filterCatalogProductsForPdf \} = await loadCatalogPdfModule\(\)/u);
+});
+
+test("Admin loads sales list and summary only on first entry to the Sales panel", () => {
+  assert.match(source, /let salesLoaded = false/u);
+  assert.match(source, /let salesRequestPromise = null/u);
+  assert.match(source, /if \(!\$\("#admin-panel-sales"\)\.hidden\) await refreshSales\(\)/u);
+  assert.match(source, /\$\("#admin-nav-sales"\)\?\.addEventListener\("click"/u);
+  assert.match(source, /if \(salesLoaded \|\| salesRequestPromise\) return/u);
 });
