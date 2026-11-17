@@ -1,4 +1,5 @@
 import { optimizeProductImage } from "./product-image-optimizer.js";
+import { setupFinanceAdminPanel } from "./finance-admin.js?v=20261117-sales-summary-v1";
 import { buildCatalogPdfHtml, filterCatalogProductsForPdf } from "./catalog-pdf.js?v=20261116-pdf-cover-storefront-hero-v1";
 import {
   getConcentrationLabel,
@@ -50,6 +51,7 @@ const productTypes = {
   "body-mist":["body_mist","body_spray"],sets:["perfume_set"],decants:["decant"]
 };
 let data = { products:[], categories:[], currencies:[], settings:{} };
+const financePanel = setupFinanceAdminPanel({ api, getCatalogData: () => data });
 let editingId = null;
 let busy = false;
 let editingImages = [];
@@ -366,6 +368,7 @@ async function refresh() {
   const result=await api("/api/admin/bootstrap-data");
   data=result;
   renderProducts(); renderCategories(); renderPdfFilters(); renderContactsAdmin(); renderStats();
+  await financePanel.refresh();
 }
 function renderStats() {
   $("#stat-products").textContent=data.products.length;
