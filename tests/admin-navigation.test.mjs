@@ -103,3 +103,25 @@ test("Settings accordion and session controls have a mobile layout", () => {
   assert.match(styles, /\.admin-session-card\.button|\.admin-session-card \.button/);
   assert.match(styles, /@media\(max-width:650px\)/);
 });
+
+test("Settings exposes the public catalog URL, open action and copy control", () => {
+  const settingsStart = html.indexOf('id="admin-panel-settings"');
+  const shareStart = html.indexOf('class="admin-card public-catalog-share"', settingsStart);
+  const accordionStart = html.indexOf('<details class="admin-settings-details">', settingsStart);
+  assert.ok(shareStart > settingsStart);
+  assert.ok(accordionStart > shareStart);
+  assert.match(html, /id="public-catalog-share-title">Catálogo público/);
+  assert.match(html, /id="public-catalog-url" class="public-catalog-url" type="url" readonly/);
+  assert.match(html, /id="copy-public-catalog-url"[^>]*>Copiar enlace/);
+  assert.match(html, /id="open-public-catalog"[^>]*href="\.\.\/"[^>]*target="_blank"/);
+  assert.match(html, /id="public-catalog-copy-status"[^>]*aria-live="polite"/);
+  assert.ok(html.includes("styles.css?v=20261117-public-catalog-share-v1"));
+});
+
+test("Public catalog URL is derived from the app path and copied with a manual fallback", () => {
+  assert.match(script, /new URL\("\.\.\/", import\.meta\.url\)\.href/);
+  assert.match(script, /navigator\.clipboard\?\.writeText\(publicCatalogUrl\)/);
+  assert.match(script, /document\.execCommand\("copy"\)/);
+  assert.match(script, /Seleccioná el enlace y copialo/);
+  assert.match(script, /Enlace copiado\. Ya podés compartirlo\./);
+});
