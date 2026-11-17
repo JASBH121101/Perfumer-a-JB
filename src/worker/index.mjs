@@ -292,7 +292,7 @@ async function handleAdmin(request, url, application, database, now, env) {
       throw error;
     }
   }
-  const saleMatch = pathname.match(/^\\/api\\/admin\\/finance\\/sales\\/([^/]+)$/u);
+  const saleMatch = pathname.match(/^\/api\/admin\/finance\/sales\/([^/]+)$/u);
   if (saleMatch && request.method === "DELETE") {
     assertSameOrigin(request, url, env);
     try {
