@@ -36,7 +36,7 @@
       </form>
     </section>
     <section id="dashboard" hidden>
-      <div class="admin-title"><div><p class="eyebrow">GESTIÓN DEL CATÁLOGO</p><h1>Panel de control</h1></div><div class="admin-actions"><button id="export-json" class="button button-outline" type="button">Respaldo JSON</button><button id="export-csv" class="button button-outline" type="button">Exportar CSV</button><button id="logout-button" class="button button-outline">Cerrar sesión</button></div></div>
+      <div class="admin-title"><div><p class="eyebrow">GESTIÓN DEL CATÁLOGO</p><h1>Panel de control</h1></div><div class="admin-actions"><button id="export-json" class="button button-outline" type="button">Respaldo JSON</button><button id="export-csv" class="button button-outline" type="button">Exportar CSV</button></div></div>
       <nav class="admin-nav" aria-label="Secciones de administración">
         <button id="admin-nav-home" type="button" data-admin-nav="home" aria-controls="admin-panel-home" aria-current="page"><span aria-hidden="true">⌂</span><strong>Inicio</strong></button>
         <button id="admin-nav-catalog" type="button" data-admin-nav="catalog" aria-controls="admin-panel-catalog"><span aria-hidden="true">▤</span><strong>Catálogo</strong></button>
@@ -101,6 +101,14 @@
       </div>
       </section>
       <section id="admin-panel-settings" class="admin-module" data-admin-panel="settings" hidden>
+        <details class="admin-settings-details">
+          <summary class="admin-settings-summary" aria-controls="contact-form">
+            <span class="admin-settings-summary-copy">
+              <strong>WhatsApp y contactos</strong>
+              <small>Administrá los números que aparecen en la tienda pública</small>
+            </span>
+            <span class="admin-settings-chevron" aria-hidden="true">⌄</span>
+          </summary>
       <section class="admin-card contact-admin">
         <div class="card-heading"><div><p class="eyebrow">CONTACTO DE LA TIENDA</p><h2>WhatsApp</h2></div><span class="muted">Máximo 5 números</span></div>
         <form id="contact-form" class="form-grid">
@@ -113,6 +121,15 @@
         </form>
         <ul id="contact-list" class="category-list"></ul>
       </section>
+        </details>
+        <section class="admin-card admin-session-card" aria-labelledby="admin-session-title">
+          <div>
+            <p class="eyebrow">SESIÓN</p>
+            <h2 id="admin-session-title">Acceso de administrador</h2>
+            <p class="muted">Cuando terminés de gestionar tu tienda, podés cerrar tu sesión desde aquí.</p>
+          </div>
+          <button id="logout-button" class="button button-outline" type="button">Cerrar sesión</button>
+        </section>
       </section>
       <section id="product-editor" class="admin-card editor-card" role="dialog" aria-modal="true" aria-labelledby="editor-title" tabindex="-1" hidden><div class="card-heading"><div><p class="eyebrow">FICHA DE PRODUCTO</p><h2 id="editor-title">Nuevo producto</h2></div><button id="cancel-editor" class="button button-outline">Cerrar</button></div><form id="product-form" class="product-form"><div class="form-grid"><label>Nombre del producto<input name="name" required maxlength="120"></label><label>Tipo<select id="template-category" required><option value="">Cargando tipos…</option></select></label><input type="hidden" name="categoryId" id="template-category-id" value="perfumes"><input type="hidden" name="catalogCategoryId" id="catalog-category" value=""><label class="field-wide">Descripción<textarea name="description" rows="3" maxlength="5000"></textarea></label><div id="attribute-fields" class="field-grid field-wide"></div><div id="price-fields" class="field-grid field-wide"></div><section class="field-wide product-photo-field" aria-labelledby="product-photo-title">
   <div class="product-photo-heading"><div><span class="eyebrow">GALERÍA DEL PRODUCTO</span><strong id="product-photo-title">Fotografías del producto</strong><p class="muted">Hasta 6 imágenes · selección múltiple · primera imagen = portada</p></div><span class="product-photo-limit">5 MB por foto</span></div>
