@@ -1,0 +1,75 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const html = await readFile(new URL("../public/admin/index.html", import.meta.url), "utf8");
+const script = await readFile(new URL("../public/assets/admin-v2.js", import.meta.url), "utf8");
+const navigationScript = await readFile(new URL("../public/assets/admin-navigation.js", import.meta.url), "utf8");
+const styles = await readFile(new URL("../public/assets/styles.css", import.meta.url), "utf8");
+
+const modules = ["home", "catalog", "sales", "pdf", "settings"];
+const existingHooks = [
+  "setup-panel", "login-panel", "dashboard", "export-json", "export-csv", "logout-button",
+  "pdf-availability", "pdf-classification", "pdf-product-type", "pdf-category", "preview-pdf",
+  "export-pdf", "sales-period", "sales-summary-cards", "sale-form", "sale-product", "sale-date",
+  "sale-currency", "sale-message", "sales-table", "stat-products", "stat-published", "stat-drafts",
+  "new-product", "admin-message", "products-table", "category-form", "category-name", "category-list",
+  "contact-form", "contact-id", "contact-label", "contact-phone", "contact-primary", "contact-public",
+  "save-contact", "cancel-contact-edit", "contact-message", "contact-list", "product-editor",
+  "editor-title", "cancel-editor", "product-form", "template-category", "template-category-id",
+  "catalog-category", "attribute-fields", "price-fields", "product-images", "image-summary",
+  "product-image-gallery", "image-upload-status", "retry-photo-uploads", "editor-message"
+];
+
+test("Admin exposes five navigation controls and matching content modules", () => {
+  for (const module of modules) {
+    assert.match(html, new RegExp('data-admin-nav="' + module + '"'));
+    assert.match(html, new RegExp('data-admin-panel="' + module + '"'));
+  }
+  assert.match(html, /aria-label="Secciones de administración"/);
+  assert.match(html, /id="admin-panel-home"[^>]*data-admin-panel="home"/);
+  assert.match(html, /admin-navigation\.js\?v=20261117-compact-admin-v2/);
+  assert.match(html, /styles\.css\?v=20261117-compact-admin-v2/);
+});
+
+test("Existing Admin DOM hooks remain unique and available", () => {
+  for (const id of existingHooks) {
+    const matches = html.match(new RegExp('id="' + id + '"', "g")) || [];
+    assert.equal(matches.length, 1, "Expected one element with id " + id);
+  }
+});
+
+test("Sales entry is collapsed without changing the existing sale form identifier", () => {
+  const detailsStart = html.indexOf('<details class="sales-entry-details">');
+  const formStart = html.indexOf('<form id="sale-form"');
+  const detailsEnd = html.indexOf("</details>", detailsStart);
+  assert.ok(detailsStart >= 0);
+  assert.ok(formStart > detailsStart);
+  assert.ok(detailsEnd > formStart);
+  assert.match(script, /initializeSalesForm\(\)/);
+});
+
+test("Navigation switches panels and communicates the active section", () => {
+  assert.match(navigationScript, /function initializeAdminNavigation\(\)/);
+  assert.match(navigationScript, /panel\.hidden = panel\.dataset\.adminPanel !== key/);
+  assert.match(navigationScript, /setAttribute\("aria-current", "page"\)/);
+  assert.match(navigationScript, /hasAttribute\("data-open-sale-form"\)/);
+  assert.match(html, /data-open-sale-form/);
+  assert.match(script, /initializeSalesForm\(\)/);
+});
+
+test("Compact navigation adapts to mobile and keeps the product editor in an overlay", () => {
+  assert.match(styles, /\.admin-nav\{[^}]*position:sticky/s);
+  assert.match(styles, /@media\(max-width:650px\)/);
+  assert.match(styles, /\.admin-nav\{[^}]*position:fixed/s);
+  assert.match(styles, /#product-editor:not\(\[hidden\]\)\{[^}]*position:fixed/s);
+});
+
+test("Product editor exposes dialog semantics, traps Tab and returns focus on close", () => {
+  assert.match(html, /id="product-editor"[^>]*role="dialog" aria-modal="true" aria-labelledby="editor-title"/);
+  assert.match(script, /editorReturnFocus=document\.activeElement/);
+  assert.match(script, /event\.key==="Escape"/);
+  assert.match(script, /event\.shiftKey&&document\.activeElement===first/);
+  assert.match(script, /returnTarget\.focus\(\)/);
+  assert.match(script, /focus\(\{preventScroll:true\}\)/);
+});
