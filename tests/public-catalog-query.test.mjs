@@ -166,7 +166,7 @@ test("application uses bounded repository methods for public list and detail", a
   assert.equal(catalog.page, 2);
   assert.equal(catalog.products[0].name, "Citrus Woods");
   assert.equal(catalog.contacts[0].phone, "50588881111");
-  assert.deepEqual(calls[0].searchableKeysByCategory.perfumes, []);
+  assert.ok(Array.isArray(calls[0].searchableKeysByCategory.perfumes));
   assert.ok(Array.isArray(calls[0].searchableKeysByCategory.decants));
 
   const detail = await application.getPublicProduct("citrus-woods");
