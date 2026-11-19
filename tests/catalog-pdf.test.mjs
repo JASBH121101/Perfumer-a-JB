@@ -284,7 +284,7 @@ test("storefront keeps the catalog CTA and opens the advisor modal without addin
   assert.match(storefront, /class="hero-image-hotspot hero-image-hotspot-advisor" type="button" data-open-advisor/u);
   assert.ok(storefront.includes('id="advisor-fab"'));
   assert.ok(storefront.includes('<dialog id="advisor-dialog"'));
-  assert.ok(storefront.includes('store.js?v=20261117-lazy-advisor-v1'));
+  assert.ok(storefront.includes('store.js?v=20261119-abortable-search-skeleton-v1'));
   assert.ok(styles.includes(".hero-image-hotspot-catalog"));
   assert.ok(styles.includes(".hero-image-hotspot-advisor"));
   assert.match(store, /document\.addEventListener\("click", event =>/u);
@@ -396,4 +396,14 @@ test("PDF escapes product descriptions and filter descriptions in generated HTML
   assert.match(html, /&lt;svg onload=alert\(1\)&gt;/u);
   assert.equal(html.includes("<img src=x onerror=alert(1)>"), false);
   assert.equal(html.includes("<svg onload=alert(1)>"), false);
+});
+
+
+test("storefront and Admin reference fresh cache-busted performance assets", () => {
+  const storefront = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
+  const admin = readFileSync(new URL("../public/admin/index.html", import.meta.url), "utf8");
+  assert.ok(storefront.includes("styles.css?v=20261119-performance-loading-v1"));
+  assert.ok(storefront.includes("store.js?v=20261119-abortable-search-skeleton-v1"));
+  assert.ok(admin.includes("styles.css?v=20261119-performance-loading-v1"));
+  assert.ok(admin.includes("admin-v2.js?v=20261119-lazy-image-optimizer-v1"));
 });
