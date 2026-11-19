@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 const publicHtml = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
 const adminHtml = readFileSync(new URL("../public/admin/index.html", import.meta.url), "utf8");
 const runtimeConfig = readFileSync(new URL("../public/assets/runtime-config.js", import.meta.url), "utf8");
+const pagesHeaders = readFileSync(new URL("../public/_headers", import.meta.url), "utf8");
 
 function readPolicy(html, label) {
   const matches = [...html.matchAll(/<meta http-equiv="Content-Security-Policy" content="([^"]+)">/gu)];
@@ -63,3 +64,16 @@ for (const [label, html] of [["storefront", publicHtml], ["admin", adminHtml]]) 
     assert.deepEqual(directives.get("default-src"), ["'self'"]);
   });
 }
+
+
+test("Cloudflare Pages does not cache runtime API configuration across deployments", () => {
+  assert.match(pagesHeaders, /\/assets\/runtime-config\.js\s+Cache-Control: no-store, max-age=0/u);
+  assert.match(pagesHeaders, /\/assets\/\*\s+Cache-Control: public, max-age=86400, stale-while-revalidate=604800/u);
+});
+
+test("Cloudflare Pages applies HTTP security headers stronger than the meta fallback", () => {
+  assert.match(pagesHeaders, /X-Content-Type-Options: nosniff/u);
+  assert.match(pagesHeaders, /X-Frame-Options: DENY/u);
+  assert.match(pagesHeaders, /Strict-Transport-Security: max-age=31536000/u);
+  assert.match(pagesHeaders, /frame-ancestors 'none'/u);
+});
