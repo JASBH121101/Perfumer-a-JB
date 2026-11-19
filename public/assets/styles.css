@@ -430,3 +430,14 @@
   .public-catalog-share-controls .button{width:100%;min-height:46px}
   .public-catalog-url{min-height:46px;font-size:11px}
 }
+
+
+/* First-load catalogue skeletons. Keep the placeholder motion subtle and optional. */
+.catalog-skeleton{overflow:hidden;background:var(--white);border:1px solid var(--line);min-width:0;padding-bottom:18px}
+.catalog-skeleton-image{height:220px;background:linear-gradient(100deg,#eee7de 20%,#faf7f2 38%,#eee7de 56%);background-size:220% 100%;animation:catalog-skeleton-shimmer 1.35s ease-in-out infinite}
+.catalog-skeleton-line{height:9px;margin:17px 16px 0;border-radius:99px;background:linear-gradient(100deg,#eee7de 20%,#faf7f2 38%,#eee7de 56%);background-size:220% 100%;animation:catalog-skeleton-shimmer 1.35s ease-in-out infinite}
+.catalog-skeleton-line-wide{width:62%}
+.catalog-skeleton-line-short{width:38%;margin-top:10px}
+.catalog-skeleton-line-price{width:27%;height:12px;margin-top:18px}
+@keyframes catalog-skeleton-shimmer{to{background-position-x:-220%}}
+@media(prefers-reduced-motion:reduce){.catalog-skeleton-image,.catalog-skeleton-line{animation:none;background:#eee7de}}
