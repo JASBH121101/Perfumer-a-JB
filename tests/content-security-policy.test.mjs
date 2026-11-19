@@ -45,14 +45,10 @@ for (const [label, html] of [["storefront", publicHtml], ["admin", adminHtml]]) 
     const { directives } = readPolicy(html, label);
     includesDirective(directives, "style-src", "'self'", label);
     includesDirective(directives, "style-src", "'unsafe-inline'", label);
-    includesDirective(directives, "style-src", "https://fonts.googleapis.com", label);
     includesDirective(directives, "img-src", apiOrigin, label);
     includesDirective(directives, "img-src", "blob:", label);
     includesDirective(directives, "img-src", "data:", label);
-    includesDirective(directives, "font-src", "https://fonts.gstatic.com", label);
     includesDirective(directives, "connect-src", apiOrigin, label);
-    includesDirective(directives, "connect-src", "https://fonts.googleapis.com", label);
-    includesDirective(directives, "connect-src", "https://fonts.gstatic.com", label);
   });
 
   test(label + " CSP blocks plugins and restricts base, forms and frames", () => {
@@ -77,3 +73,13 @@ test("Cloudflare Pages applies HTTP security headers stronger than the meta fall
   assert.match(pagesHeaders, /Strict-Transport-Security: max-age=31536000/u);
   assert.match(pagesHeaders, /frame-ancestors 'none'/u);
 });
+
+
+for (const [label, html] of [["storefront", publicHtml], ["admin", adminHtml]]) {
+  test(label + " avoids external Google Fonts requests under the strict CSP", () => {
+    assert.equal(html.includes("fonts.googleapis.com"), false);
+    assert.equal(html.includes("fonts.gstatic.com"), false);
+    assert.equal(html.includes("DM+Sans"), false);
+    assert.equal(html.includes("Playfair+Display"), false);
+  });
+}
