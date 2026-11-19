@@ -107,7 +107,7 @@ function renderProducts(products) {
       : '<div class="product-visual"><span>' + escapeHtml(product.categoryName || "Perfumería JB") + '</span></div>';
     return `
       <article class="product-card">
-        <button class="product-open" data-product="${escapeHtml(product.slug)}" aria-label="Ver detalles: ${escapeHtml(product.name)}" style="display:block;width:100%;padding:0;border:0;background:none;text-align:left">
+        <button class="product-open" data-product="${escapeHtml(product.slug)}"  style="display:block;width:100%;padding:0;border:0;background:none;text-align:left">
           ${visual}
           <div class="product-info">
             <div class="product-category">${escapeHtml(product.attributes?.brand || product.productType || "Fragancia")}</div>
@@ -168,14 +168,24 @@ function renderSegments(segments) {
 function renderCatalogSkeletons() {
   const grid = $("#product-grid");
   if (!grid || grid.children.length) return;
-  grid.innerHTML = Array.from({ length: 8 }, () => `
-    <article class="product-card catalog-skeleton" aria-hidden="true">
-      <div class="catalog-skeleton-image"></div>
-      <div class="catalog-skeleton-line catalog-skeleton-line-wide"></div>
-      <div class="catalog-skeleton-line catalog-skeleton-line-short"></div>
-      <div class="catalog-skeleton-line catalog-skeleton-line-price"></div>
-    </article>
-  `).join("");
+  const fragment = document.createDocumentFragment();
+  for (let index = 0; index < 8; index += 1) {
+    const card = document.createElement("article");
+    card.className = "product-card catalog-skeleton";
+    card.setAttribute("aria-hidden", "true");
+    for (const className of [
+      "catalog-skeleton-image",
+      "catalog-skeleton-line catalog-skeleton-line-wide",
+      "catalog-skeleton-line catalog-skeleton-line-short",
+      "catalog-skeleton-line catalog-skeleton-line-price"
+    ]) {
+      const placeholder = document.createElement("div");
+      placeholder.className = className;
+      card.append(placeholder);
+    }
+    fragment.append(card);
+  }
+  grid.replaceChildren(fragment);
 }
 
 async function loadCatalog() {
