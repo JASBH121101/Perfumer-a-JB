@@ -4,7 +4,7 @@ const apiBaseUrl = String(globalThis.PERFUMERIA_CONFIG?.apiBaseUrl ?? "").trim()
 const API_ROOT = apiBaseUrl
   ? new URL(apiBaseUrl.endsWith("/") ? apiBaseUrl : apiBaseUrl + "/")
   : new URL("../api/", import.meta.url);
-const API_NOT_CONFIGURED = location.hostname.endsWith(".github.io") && !apiBaseUrl;
+const API_NOT_CONFIGURED = !apiBaseUrl;
 const state = { page: 1, query: "", category: "", segment: "", pages: 1 };
 let catalogRequestSequence = 0;
 
