@@ -80,7 +80,7 @@ test("catalogue cancels obsolete requests and keeps search debounce", () => {
 test("first catalogue load uses accessible skeletons and reduced-motion styling", () => {
   assert.match(store, /function renderCatalogSkeletons\(\)/u);
   assert.match(store, /catalog-skeleton-image/u);
-  assert.match(store, /aria-hidden="true"/u);
+  assert.match(store, /setAttribute\("aria-hidden", "true"\)/u);
   assert.match(store, /renderCatalogSkeletons\(\);\s*void loadCatalog\(\)/u);
   assert.match(css, /\.catalog-skeleton-image/u);
   assert.match(css, /prefers-reduced-motion:reduce\).*catalog-skeleton/u);
