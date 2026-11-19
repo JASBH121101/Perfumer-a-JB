@@ -107,7 +107,7 @@ function renderProducts(products) {
       : '<div class="product-visual"><span>' + escapeHtml(product.categoryName || "Perfumería JB") + '</span></div>';
     return `
       <article class="product-card">
-        <button class="product-open" data-product="${escapeHtml(product.slug)}" aria-label="Ver ${escapeHtml(product.name)}" style="display:block;width:100%;padding:0;border:0;background:none;text-align:left">
+        <button class="product-open" data-product="${escapeHtml(product.slug)}" aria-label="Ver detalles: ${escapeHtml(product.name)}" style="display:block;width:100%;padding:0;border:0;background:none;text-align:left">
           ${visual}
           <div class="product-info">
             <div class="product-category">${escapeHtml(product.attributes?.brand || product.productType || "Fragancia")}</div>
@@ -151,9 +151,17 @@ function renderSegments(segments) {
   const current = state.segment;
   const isCurrentAvailable = options.some(item => item.id === current);
   state.segment = isCurrentAvailable ? current : "";
-  select.innerHTML = '<option value="">Todos los tipos</option>' + options.map(item =>
-    `<option value="${escapeHtml(item.id)}">${escapeHtml(item.label)}${Number(item.count) > 0 ? " (" + Number(item.count) + ")" : ""}</option>`
-  ).join("");
+  const fragment = document.createDocumentFragment();
+  fragment.append(new Option("Todos los tipos", ""));
+  for (const item of options) {
+    if (!item || item.id === null || item.id === undefined) continue;
+    const id = String(item.id);
+    const count = Number(item.count);
+    const label = String(item.label ?? "");
+    const suffix = Number.isFinite(count) && count > 0 ? " (" + count + ")" : "";
+    fragment.append(new Option(label + suffix, id));
+  }
+  select.replaceChildren(fragment);
   select.value = state.segment;
 }
 
