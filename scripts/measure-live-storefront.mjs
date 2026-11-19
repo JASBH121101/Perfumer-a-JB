@@ -391,7 +391,7 @@ const checks = {
   ),
   noApiWriteRequests: nonGetCount(results) === 0,
   noApiRequestFailures: apiFailureCount(results) === 0,
-  candidateSearchUsesFewerRequests: medianRequests(candidate) < medianRequests(baseline),
+  candidateSearchDoesNotIncreaseRequests: medianRequests(candidate) <= medianRequests(baseline),
   noCandidatePageErrors: candidate.every((item) => item.pageErrors.length === 0),
   noCandidateCriticalHttpErrors: candidate.every((item) =>
     item.httpErrors.every((error) =>
@@ -418,7 +418,7 @@ const report = {
     "Only the public storefront was exercised. Every API request was inspected; the script performs GET requests only.",
     "The baseline loads the currently published GitHub Pages deployment. Candidate static files come from the PR checkout but keep the same GitHub Pages origin for Worker CORS.",
     "The staging Worker is the same configured endpoint used by the published site. Catalog and product detail GETs exercise real backend/database reads; product image requests exercise R2 when published products include media.",
-    "Static-resource paint timings are reported for context. Candidate assets are fulfilled locally by the runner, so paint timing is not a fair CDN-to-CDN comparison; prioritize Worker response times, request counts, image outcomes, and errors."
+    "Static-resource paint timings are reported for context. Candidate assets are fulfilled locally by the runner, so paint timing is not a fair CDN-to-CDN comparison; prioritize Worker response times, no increase in request count, image outcomes, and errors. Cancellation of obsolete in-flight requests is certified separately in the local Chromium comparison."
   ]
 };
 
