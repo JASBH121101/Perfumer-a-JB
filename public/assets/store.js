@@ -82,6 +82,11 @@ function publicImageUrl(image) {
     return null;
   }
 }
+function safeWhatsAppContactUrl(contact) {
+  const digits = String(contact?.phone || "").replace(/\D/gu, "");
+  if (digits.length < 8 || digits.length > 15) return null;
+  return "https://wa.me/" + digits;
+}
 function renderContacts(contacts = []) {
   const container = $("#contact-links");
   if (!container) return;
@@ -249,7 +254,7 @@ async function showDetail(slug) {
       <p class="muted">${escapeHtml(product.description)}</p>
       <div class="detail-prices">${(product.prices || []).map(item => `<strong>${escapeHtml(money(item.amount,item.currency))}</strong>`).join("")}</div>
       <div class="detail-attributes">${attributes.map(([key,value]) => `<div><b>${escapeHtml(PRODUCT_ATTRIBUTE_LABELS[key] || key.replace(/[A-Z]/gu, c => " "+c).replace(/^./u,c=>c.toUpperCase()))}</b>${escapeHtml(value)}</div>`).join("")}</div>
-      <div style="margin-top:25px;display:flex;gap:10px;flex-wrap:wrap">${contacts.map(contact => `<a class="button button-dark" href="${escapeHtml(contact.url)}" target="_blank" rel="noopener noreferrer">Consultar por WhatsApp ↗</a>`).join("")}</div>`;
+      <div style="margin-top:25px;display:flex;gap:10px;flex-wrap:wrap">${contacts.map(contact => safeWhatsAppContactUrl(contact)).filter(Boolean).map(url => `<a class="button button-dark" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">Consultar por WhatsApp ↗</a>`).join("")}</div>`;
     $("#product-dialog").showModal();
   } catch (error) {
     $("#catalog-status").textContent = error.message;
