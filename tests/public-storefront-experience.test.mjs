@@ -65,3 +65,23 @@ test("Advisor UI is removed from the initial store bundle and loaded on demand",
   assert.match(advisor, /async function submitFragranceAdvisor\(event\)/u);
   assert.match(advisor, /export function initializeAdvisor\(options\)/u);
 });
+
+
+test("catalogue cancels obsolete requests and keeps search debounce", () => {
+  assert.match(store, /let catalogAbortController = null/u);
+  assert.match(store, /async function request\(url, \{ signal \} = \{\}\)/u);
+  assert.match(store, /catalogAbortController\?\.abort\(\)/u);
+  assert.match(store, /signal: controller\.signal/u);
+  assert.match(store, /error\?\.name === "AbortError"/u);
+  assert.match(store, /CATALOG_SEARCH_DEBOUNCE_MS = 280/u);
+  assert.match(store, /function loadCatalogImmediately\(\)/u);
+});
+
+test("first catalogue load uses accessible skeletons and reduced-motion styling", () => {
+  assert.match(store, /function renderCatalogSkeletons\(\)/u);
+  assert.match(store, /catalog-skeleton-image/u);
+  assert.match(store, /aria-hidden="true"/u);
+  assert.match(store, /renderCatalogSkeletons\(\);\s*void loadCatalog\(\)/u);
+  assert.match(css, /\.catalog-skeleton-image/u);
+  assert.match(css, /prefers-reduced-motion:reduce\).*catalog-skeleton/u);
+});
