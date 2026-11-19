@@ -103,3 +103,26 @@ test("security headers preserve rate-limit blocking status and Retry-After", () 
   assert.equal(response.headers.get("X-Content-Type-Options"), "nosniff");
   assert.equal(response.headers.get("Strict-Transport-Security"), "max-age=31536000");
 });
+
+
+test("Worker responses expose bounded Server-Timing without leaking request data", async () => {
+  const response = await worker.fetch(new Request(API_ORIGIN + "/api/not-a-route"), {});
+  const timing = response.headers.get("Server-Timing");
+  assert.match(timing || "", /^app;dur=\d+(?:\.\d+)?$/u);
+  assert.equal(response.headers.get("Access-Control-Expose-Headers"), null);
+});
+
+test("allowed cross-origin preflights expose only the safe timing and edge trace headers", async () => {
+  const allowedOrigin = "https://perfumeria-jb.pages.dev";
+  const request = new Request(API_ORIGIN + "/api/catalog", {
+    method: "OPTIONS",
+    headers: {
+      Origin: allowedOrigin,
+      "Access-Control-Request-Method": "GET",
+    },
+  });
+  const response = await worker.fetch(request, { ALLOWED_ORIGINS: allowedOrigin });
+  assert.equal(response.status, 204);
+  assert.equal(response.headers.get("Access-Control-Expose-Headers"), "Server-Timing, CF-Ray");
+  assert.match(response.headers.get("Server-Timing") || "", /^app;dur=\d+(?:\.\d+)?$/u);
+});
