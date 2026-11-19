@@ -174,7 +174,7 @@ jobs:
             --output=.jb-expert-qa/reports/project-audit.json
 
       - name: Preparar baseline de main para comparación de rendimiento
-        if: github.event_name == 'pull_request' && (github.head_ref == 'perf/storefront-admin-loading' || github.head_ref == 'audit/perfumeria-jb-finalization')
+        if: github.event_name == 'pull_request' && (github.head_ref == 'perf/storefront-admin-loading' || github.head_ref == 'audit/perfumeria-jb-finalization' || github.head_ref == 'audit/perfumeria-jb-a11y-contrast')
         run: |
           set -euo pipefail
           git fetch --no-tags --depth=1 origin main
@@ -184,11 +184,11 @@ jobs:
           echo "Baseline de main preparado desde $(git rev-parse FETCH_HEAD)"
 
       - name: Instalar Chromium para comparación local
-        if: github.event_name == 'pull_request' && (github.head_ref == 'perf/storefront-admin-loading' || github.head_ref == 'audit/perfumeria-jb-finalization')
+        if: github.event_name == 'pull_request' && (github.head_ref == 'perf/storefront-admin-loading' || github.head_ref == 'audit/perfumeria-jb-finalization' || github.head_ref == 'audit/perfumeria-jb-a11y-contrast')
         run: "$RUNNER_TEMP/jb-expert-qa/node_modules/.bin/playwright install --with-deps chromium"
 
       - name: Iniciar previews aisladas de main y de la rama optimizada
-        if: github.event_name == 'pull_request' && (github.head_ref == 'perf/storefront-admin-loading' || github.head_ref == 'audit/perfumeria-jb-finalization')
+        if: github.event_name == 'pull_request' && (github.head_ref == 'perf/storefront-admin-loading' || github.head_ref == 'audit/perfumeria-jb-finalization' || github.head_ref == 'audit/perfumeria-jb-a11y-contrast')
         run: |
           set -euo pipefail
           AXE_SCRIPT="$RUNNER_TEMP/jb-expert-qa/node_modules/axe-core/axe.min.js" PREVIEW_ROOT="$RUNNER_TEMP/perf-baseline/public" PREVIEW_PORT=8789 \
@@ -214,7 +214,7 @@ jobs:
           done
 
       - name: Comparar rendimiento y accesibilidad con Chromium
-        if: github.event_name == 'pull_request' && (github.head_ref == 'perf/storefront-admin-loading' || github.head_ref == 'audit/perfumeria-jb-finalization')
+        if: github.event_name == 'pull_request' && (github.head_ref == 'perf/storefront-admin-loading' || github.head_ref == 'audit/perfumeria-jb-finalization' || github.head_ref == 'audit/perfumeria-jb-a11y-contrast')
         env:
           PLAYWRIGHT_MODULE: ${{ runner.temp }}/jb-expert-qa/node_modules/playwright/index.mjs
           AXE_SCRIPT: ${{ runner.temp }}/jb-expert-qa/node_modules/axe-core/axe.min.js
@@ -239,7 +239,7 @@ jobs:
             --output=.jb-expert-qa/reports/live-end-to-end-performance.json
 
       - name: Detener previews temporales
-        if: always() && github.event_name == 'pull_request' && (github.head_ref == 'perf/storefront-admin-loading' || github.head_ref == 'audit/perfumeria-jb-finalization')
+        if: always() && github.event_name == 'pull_request' && (github.head_ref == 'perf/storefront-admin-loading' || github.head_ref == 'audit/perfumeria-jb-finalization' || github.head_ref == 'audit/perfumeria-jb-a11y-contrast')
         run: |
           for pid_file in "$RUNNER_TEMP/perf-baseline-server.pid" "$RUNNER_TEMP/perf-candidate-server.pid"; do
             if [[ -f "$pid_file" ]]; then
