@@ -138,7 +138,7 @@ test("changing perfume classification keeps the selected template ID when rerend
 });
 
 test("admin loads a fresh module URL for the inspiration field rerender fix", () => {
-  assert.match(adminMarkup, /admin-v2\.js\?v=20261117-performance-deferred-load-v1/u);
+  assert.match(adminMarkup, /admin-v2\.js\?v=20261119-lazy-image-optimizer-v1/u);
 });
 
 test("admin exposes PDF preview and filters for availability, classification, type and category", () => {
@@ -153,7 +153,7 @@ test("admin exposes PDF preview and filters for availability, classification, ty
   assert.match(source, /buildCatalogPdfHtml\(/u);
   assert.match(source, /printWindow\.print\(\)/u);
   assert.match(source, /renderPdfFilters\(\)/u);
-  assert.match(adminMarkup, /admin-v2\.js\?v=20261117-performance-deferred-load-v1/u);
+  assert.match(adminMarkup, /admin-v2\.js\?v=20261119-lazy-image-optimizer-v1/u);
 });
 
 
@@ -169,7 +169,7 @@ test("Admin exposes availability editing and JB Advisor fragrance profile fields
 
 
 test("Admin cache key points to the unified inspiration-capable PDF module", () => {
-  assert.ok(adminMarkup.includes("admin-v2.js?v=20261117-performance-deferred-load-v1"));
+  assert.ok(adminMarkup.includes("admin-v2.js?v=20261119-lazy-image-optimizer-v1"));
   assert.ok(source.includes("catalog-pdf.js?v=20261116-pdf-cover-storefront-hero-v1"));
 });
 
@@ -192,7 +192,7 @@ test("public advisor dialog floats over the catalogue and Admin dashboard remain
   assert.ok(adminStyles.includes(".pdf-export-panel{margin:10px 0 14px;padding:12px"));
 });
 test("storefront requests the current compact responsive stylesheet", () => {
-  assert.ok(storefrontMarkup.includes("styles.css?v=20261116-dynamic-facets-advisor-modal-v1"));
+  assert.ok(storefrontMarkup.includes("styles.css?v=20261119-performance-loading-v1"));
 });
 
 
