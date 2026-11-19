@@ -209,3 +209,11 @@ test("all active storefront and admin text fields start without example placehol
   assert.doesNotMatch(legacyAdminSource, /\\bplaceholder\\s*=/iu, "legacy admin renderer must not inject examples");
   assert.doesNotMatch(adminMarkup, /name="username"[^>]*value=/u, "owner username must start empty");
 });
+
+
+test("image optimizer is loaded only when the owner uploads a product photo", () => {
+  assert.doesNotMatch(source, /^import\s+\{\s*optimizeProductImage\s*\}\s+from\s+["']\.\/product-image-optimizer\.js["'];/mu);
+  assert.match(source, /async function optimizeProductImageFile\(file\)/u);
+  assert.match(source, /import\(["']\.\/product-image-optimizer\.js["']\)/u);
+  assert.match(source, /optimizeProductImageFile\(file\)/u);
+});
