@@ -160,3 +160,26 @@ Esta matriz distingue las adaptaciones Worker-native, los controles que ya exist
 5. **CSP de GitHub Pages:** la política actual se entrega como meta CSP; no reemplaza cabeceras HTTP y no ofrece `frame-ancestors`, `sandbox` ni reportes. El host de API permitido debe cambiar junto a `runtime-config.js`.
 
 No se crea infraestructura adicional y no se habilitan recursos o servicios de pago en esta integración.
+
+
+## Límites públicos del catálogo y medios
+
+| Binding | Rutas | Límite inicial | Alcance |
+|---|---|---:|---|
+| `AUTH_RATE_LIMIT` | `POST /api/auth/login`, `POST /api/auth/setup` | 10 / 60 s | IP + ruta |
+| `CATALOG_RATE_LIMIT` | `GET /api/catalog`, `GET /api/catalog/:slug` | 40 / 60 s | Presupuesto compartido por IP |
+| `ADVISOR_RATE_LIMIT` | `POST /api/advisor/fragrance` | 20 / 60 s | IP |
+| `MEDIA_RATE_LIMIT` | `GET /media/*` | 120 / 60 s | IP |
+
+El catálogo comparte el contador entre listado y ficha, por lo que alternar endpoints no reinicia el presupuesto. El asesor tiene un contador separado porque consulta y procesa datos del catálogo. El límite de medios es más alto para no penalizar galerías normales; se complementa con la caché de navegador de objetos R2 mediante `Cache-Control: public, max-age=31536000, immutable`.
+
+Los contadores nativos de Cloudflare son aproximados y locales por ubicación, no límites globales exactos. 40/20/120 son valores iniciales que deberán revisarse con métricas reales. Clientes detrás de una misma IP pública comparten el presupuesto.
+
+La rama declara tres namespaces nuevos `2026111701`, `2026111702` y `2026111703`. La inspección de los cuatro Workers visibles en la cuenta confirmó que esos IDs no están usados por otro binding Rate Limiting. Esta modificación es solo de código/configuración versionada: los bindings remotos se incorporarán únicamente con un despliegue autorizado.
+
+
+## Cloudflare Access — configuración verificada
+
+La aplicación de Access `Perfumería JB — Staging` fue inspeccionada el 19 de noviembre de 2026. Su configuración actual ya incluye la excepción pública exacta `/api/advisor/fragrance`, además de las rutas del catálogo y medios. Por tanto, no hace falta añadir esa excepción en la configuración actual.
+
+La ruta `/api/admin/*` también aparece como excepción pública de Access. Esto solo evita la autenticación de Access en esa capa externa: cada operación administrativa continúa exigiendo una sesión válida mediante `requireAdmin()` en el Worker. No se debe retirar ni ampliar esa excepción sin volver a probar el flujo de autenticación del navegador, el CORS y el acceso administrativo.

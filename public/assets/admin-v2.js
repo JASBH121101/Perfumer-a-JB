@@ -19,8 +19,8 @@ const apiBaseUrl = String(globalThis.PERFUMERIA_CONFIG?.apiBaseUrl ?? "").trim()
 const API_ROOT = apiBaseUrl
   ? new URL(apiBaseUrl.endsWith("/") ? apiBaseUrl : apiBaseUrl + "/")
   : new URL("../api/", import.meta.url);
-const API_NOT_CONFIGURED = location.hostname.endsWith(".github.io") && !apiBaseUrl;
-const API_SETUP_MESSAGE = "GitHub Pages muestra la interfaz, pero la API segura de Neon/R2 todavía no está conectada. No ingresés tu contraseña hasta que se habilite el servicio de API.";
+const API_NOT_CONFIGURED = !apiBaseUrl;
+const API_SETUP_MESSAGE = "La API segura de Neon/R2 no está configurada para este entorno. No ingresés tu contraseña hasta que el servicio de API esté conectado."
 const templateFields = {
   perfumes: [
     ["classification","Clasificación comercial","select",["Original","Inspiración","Genérico"]],
