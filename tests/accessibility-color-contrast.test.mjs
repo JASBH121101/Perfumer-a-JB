@@ -23,7 +23,7 @@ function contrastRatio(first, second) {
 }
 
 test("advisor metadata text meets WCAG AA contrast for normal text", () => {
-  const rule = css.match(/\.advisor-product-meta\\?\{([^}]*)\}/u)?.[1] ?? "";
+  const rule = css.match(/\.advisor-product-meta\{([^}]*)\}/u)?.[1] ?? "";
   assert.match(rule, /color:var\(--gold-contrast\)/u);
   const foreground = variable("gold-contrast");
   assert.ok(contrastRatio(foreground, variable("paper")) >= 4.5);
