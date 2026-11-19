@@ -92,8 +92,23 @@ test("storefront has a semantic main heading and a named fragrance search contro
   assert.ok(html.includes('aria-label="Buscar fragancias"'));
 });
 
-test("product detail actions include their visible label in the accessible name", () => {
-  assert.ok(store.includes('aria-label="Ver detalles: ${escapeHtml(product.name)}"'));
+test("product card buttons use their visible content as the accessible name", () => {
+  const buttonStart = store.indexOf('<button class="product-open"');
+  const buttonEnd = store.indexOf(">", buttonStart);
+  assert.ok(buttonStart >= 0 && buttonEnd > buttonStart);
+  assert.equal(store.slice(buttonStart, buttonEnd).includes("aria-label="), false);
+  assert.ok(store.includes('<span class="text-link">Ver detalles ↗</span>'));
+});
+
+test("catalogue skeletons are constructed through DOM APIs without HTML sinks", () => {
+  const start = store.indexOf("function renderCatalogSkeletons()");
+  const end = store.indexOf("\nasync function loadCatalog()", start);
+  assert.ok(start >= 0 && end > start);
+  const renderer = store.slice(start, end);
+  assert.ok(renderer.includes("document.createDocumentFragment()"));
+  assert.ok(renderer.includes("document.createElement(\"article\")"));
+  assert.ok(renderer.includes("grid.replaceChildren(fragment)"));
+  assert.doesNotMatch(renderer, /innerHTML|outerHTML|insertAdjacentHTML/u);
 });
 
 test("segment options are built with DOM APIs rather than a dynamic HTML sink", () => {
@@ -110,6 +125,6 @@ test("segment options are built with DOM APIs rather than a dynamic HTML sink", 
 test("storefront and Admin point to refreshed accessible CSS and JS assets", () => {
   const admin = readFileSync(new URL("../public/admin/index.html", import.meta.url), "utf8");
   assert.ok(html.includes("styles.css?v=20261119-accessible-contrast-v1"));
-  assert.ok(html.includes("store.js?v=20261119-accessible-product-actions-v1"));
+  assert.ok(html.includes("store.js?v=20261119-safe-card-render-v1"));
   assert.ok(admin.includes("styles.css?v=20261119-accessible-contrast-v1"));
 });
