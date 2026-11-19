@@ -203,24 +203,25 @@ async function runSample(browser, variant, surface, viewport, iteration) {
       }
     });
 
+    const firstSearchRequest = page.waitForRequest((request) => {
+      const url = new URL(request.url());
+      return url.pathname === "/api/catalog" && url.searchParams.get("q") === "aroma";
+    }, { timeout: 8000 });
     await page.locator("#search").fill("aroma");
-    await page.waitForFunction(
-      (baseline) => (window.__qaCatalogRequestCount || 0) > baseline,
-      before,
-      { timeout: 8000 }
-    ).catch(async () => {
-      // Use the observed request list when the page context has no test counter.
-      await page.waitForTimeout(320);
-    });
-    await page.waitForTimeout(40);
+    await firstSearchRequest;
     const afterFirstQuery = apiCalls["/api/catalog"] || 0;
 
     // Change the query while the first request is deliberately held in flight.
+    const secondSearchRequest = page.waitForRequest((request) => {
+      const url = new URL(request.url());
+      return url.pathname === "/api/catalog" && url.searchParams.get("q") === "aromas";
+    }, { timeout: 8000 });
     await page.locator("#search").fill("aromas");
-    releaseSlowCatalogRequests();
-    await page.waitForTimeout(420);
+    await secondSearchRequest;
     const afterSecondQuery = apiCalls["/api/catalog"] || 0;
-    await page.waitForLoadState("networkidle", { timeout: 3000 }).catch(() => {});
+    releaseSlowCatalogRequests();
+    await page.waitForLoadState("networkidle", { timeout: 4000 }).catch(() => {});
+    await page.waitForTimeout(100);
 
     const catalogFailures = requestFailures.filter((item) =>
       item.url.includes("/api/catalog") && /ERR_ABORTED|aborted/iu.test(item.error)
