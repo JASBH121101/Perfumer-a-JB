@@ -31,6 +31,7 @@
 <body>
   <main>
     <section class="hero hero-image" aria-label="Perfumería JB, fragancias de inspiración">
+      <h1 class="sr-only">Fragancias de inspiración para vos</h1>
       <picture class="hero-image-picture">
         <source media="(max-width: 650px)" srcset="./assets/hero-perfumeria-jb-mobile.svg?v=20261117-mobile-portrait-v1">
         <img class="hero-image-art" src="./assets/hero-perfumeria-jb.svg?v=20261117-balanced-ctas-v1" alt="Perfumería JB: fragancias de inspiración. Explorá el catálogo o solicitá asesoría." width="1000" height="563" fetchpriority="high">
@@ -41,7 +42,7 @@
     <section class="catalog-section" id="catalogo">
       <div class="section-heading"><div><p class="eyebrow">SELECCIÓN JB</p><h2>El catálogo</h2></div><p id="catalog-count" class="muted" aria-live="polite">Cargando fragancias…</p></div>
       <div class="catalog-tools">
-        <label class="search-wrap"><span aria-hidden="true">⌕</span><input id="search" type="search" maxlength="100"></label>
+        <label class="search-wrap"><span aria-hidden="true">⌕</span><input id="search" type="search" maxlength="100" aria-label="Buscar fragancias"></label>
         <label id="segment-filter-wrap" class="filter-select-wrap" hidden>
           <span class="sr-only">Tipo de fragancia</span>
           <select id="segment-filter" aria-label="Filtrar por tipo de fragancia"><option value="">Todos los tipos</option></select>
