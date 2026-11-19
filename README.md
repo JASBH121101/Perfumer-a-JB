@@ -4,13 +4,17 @@ Aplicación de catálogo público y administración privada para Perfumería JB.
 
 ## Arquitectura actual
 
-- **Frontend:** GitHub Pages publica únicamente los archivos estáticos de `public/`.
-- **API de staging:** Cloudflare Worker `perfumeria-jb-stage`, cuyo código fuente está en `src/worker/index.mjs` y se construye con `wrangler.api.toml`.
+- **Frontend actual:** GitHub Pages sigue siendo la publicación vigente mientras se completa la migración.
+- **Frontend destino:** proyecto Cloudflare Pages `perfumeria-jb`, con el hostname reservado `https://perfumeria-jb.pages.dev/`. El proyecto está conectado al repositorio, pero sus despliegues automáticos permanecen desactivados hasta finalizar la certificación.
+- **Administrador:** `/admin/` bajo la aplicación Cloudflare Access `Perfumería JB — Administrador`, con política `Owner Only` y sesión de una hora. Falta comprobar el flujo en navegador después del primer despliegue.
+- **API de staging:** Cloudflare Worker independiente `perfumeria-jb-stage`, cuyo código fuente está en `src/worker/index.mjs` y se construye con `wrangler.api.toml`.
 - **Base de datos:** Neon PostgreSQL, proyecto/base `perfumeria-jb` / `perfumeria_jb`, rama `main`.
 - **Fotografías:** bucket privado Cloudflare R2 `perfumeria-jb-assets`, enlazado al Worker mediante el binding `PHOTOS`.
 - **Configuración del frontend:** `public/assets/runtime-config.js` apunta a la API HTTPS de staging.
 
-GitHub Pages no ejecuta el Worker ni accede directamente a Neon o al bucket privado. El navegador llama a la API; la API controla el acceso a la base y a R2. Las credenciales `DATABASE_URL` y `AUTH_PEPPER` son secretos del Worker y nunca deben escribirse en archivos públicos o commits.
+Cloudflare Pages publicará únicamente los archivos estáticos de `public/`; la API permanecerá en el Worker independiente para conservar los bindings nativos de JB Security Guard, incluido el rate limiting de Cloudflare. No se usará el proxy experimental de Pages Functions. El navegador llama al Worker por HTTPS; la API controla el acceso a Neon y R2. Las credenciales `DATABASE_URL`, `AUTH_PEPPER` y los secretos de identidad/rate limiting son secretos del Worker y nunca deben escribirse en archivos públicos o commits.
+
+El repositorio GitHub permanecerá público durante la validación. Solo se cambiará a privado después de comprobar que Pages continúa desplegando desde la conexión GitHub y que el catálogo y el administrador funcionan desde el nuevo hostname.
 
 ## Funciones
 
