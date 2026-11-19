@@ -123,7 +123,7 @@ jobs:
       - name: Obtener JB Expert QA (fuente pública fijada)
         if: steps.source.outputs.found == 'true'
         env:
-          ENGINE_SHA: 151f37d2fd786ac9692eae48e8c64c4ad900620e
+          ENGINE_SHA: e1cb24531e9d99d0c6e420b3c9ebb0972a689f7f
         run: |
           set -euo pipefail
           engine_dir="$RUNNER_TEMP/jb-expert-qa"
