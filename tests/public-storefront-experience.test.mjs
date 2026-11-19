@@ -106,3 +106,10 @@ test("segment options are built with DOM APIs rather than a dynamic HTML sink", 
   assert.ok(renderer.includes("select.replaceChildren(fragment)"));
   assert.doesNotMatch(renderer, /innerHTML|outerHTML|insertAdjacentHTML/u);
 });
+
+test("storefront and Admin point to refreshed accessible CSS and JS assets", () => {
+  const admin = readFileSync(new URL("../public/admin/index.html", import.meta.url), "utf8");
+  assert.ok(html.includes("styles.css?v=20261119-accessible-contrast-v1"));
+  assert.ok(html.includes("store.js?v=20261119-accessible-product-actions-v1"));
+  assert.ok(admin.includes("styles.css?v=20261119-accessible-contrast-v1"));
+});
