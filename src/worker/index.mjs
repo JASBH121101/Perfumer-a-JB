@@ -42,6 +42,7 @@ function corsHeaders(request, env = {}) {
     "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
     "Access-Control-Allow-Headers": "Accept, Authorization, Content-Type",
     "Access-Control-Allow-Credentials": "true",
+    "Access-Control-Expose-Headers": "Server-Timing, CF-Ray",
     "Access-Control-Max-Age": "86400",
     "Vary": "Origin",
   };
@@ -52,8 +53,17 @@ function withCors(response, request, env = {}) {
   return new Response(response.body, {status:response.status,statusText:response.statusText,headers});
 }
 
-function secureResponse(response, request, env = {}) {
-  return applyCloudflareWorkerSecurityHeaders(withCors(response, request, env), request);
+function secureResponse(response, request, env = {}, startedAt = null) {
+  const secured = applyCloudflareWorkerSecurityHeaders(withCors(response, request, env), request);
+  if (startedAt === null) return secured;
+  const headers = new Headers(secured.headers);
+  const duration = Math.max(0, performance.now() - startedAt);
+  headers.set("Server-Timing", "app;dur=" + duration.toFixed(1));
+  return new Response(secured.body, {
+    status: secured.status,
+    statusText: secured.statusText,
+    headers,
+  });
 }
 
 class HttpError extends Error {
@@ -430,38 +440,39 @@ export async function handleRequest(request, env, { clock } = {}) {
 
 export default {
   async fetch(request, env) {
+    const requestStartedAt = performance.now();
     const url = new URL(request.url);
     let client = null;
     try {
       if (url.pathname.startsWith("/api/") && request.method === "OPTIONS") {
         if (!isAllowedOrigin(request, env)) {
-          return secureResponse(json({ success:false, error:"origin_rejected", message:"Request origin is not allowed" },403), request, env || {});
+          return secureResponse(json({ success:false, error:"origin_rejected", message:"Request origin is not allowed" },403), request, env || {}, requestStartedAt);
         }
-        return secureResponse(new Response(null, { status:204 }), request, env);
+        return secureResponse(new Response(null, { status:204 }), request, env, requestStartedAt);
       }
       if (!url.pathname.startsWith("/api/") && !url.pathname.startsWith("/media/")) {
-        if (env?.ASSETS?.fetch) return secureResponse(await env.ASSETS.fetch(request), request, env);
-        return secureResponse(json({ success:false, error:"static_assets_not_configured" },404), request, env || {});
+        if (env?.ASSETS?.fetch) return secureResponse(await env.ASSETS.fetch(request), request, env, requestStartedAt);
+        return secureResponse(json({ success:false, error:"static_assets_not_configured" },404), request, env || {}, requestStartedAt);
       }
       if (request.method === "POST" &&
           (url.pathname === "/api/auth/login" || url.pathname === "/api/auth/setup")) {
         const rateLimitResponse = await checkOwnerAuthRateLimit(request, env || {}, url.pathname);
-        if (rateLimitResponse) return secureResponse(rateLimitResponse, request, env || {});
+        if (rateLimitResponse) return secureResponse(rateLimitResponse, request, env || {}, requestStartedAt);
       }
 
       if (request.method === "GET" && (url.pathname === "/api/catalog" || url.pathname.startsWith("/api/catalog/"))) {
         const rateLimitResponse = await checkPublicCatalogRateLimit(request, env || {});
-        if (rateLimitResponse) return secureResponse(rateLimitResponse, request, env || {});
+        if (rateLimitResponse) return secureResponse(rateLimitResponse, request, env || {}, requestStartedAt);
       }
 
       if (request.method === "POST" && url.pathname === "/api/advisor/fragrance") {
         const rateLimitResponse = await checkPublicAdvisorRateLimit(request, env || {});
-        if (rateLimitResponse) return secureResponse(rateLimitResponse, request, env || {});
+        if (rateLimitResponse) return secureResponse(rateLimitResponse, request, env || {}, requestStartedAt);
       }
 
       if (request.method === "GET" && url.pathname.startsWith("/media/")) {
         const rateLimitResponse = await checkPublicMediaRateLimit(request, env || {});
-        if (rateLimitResponse) return secureResponse(rateLimitResponse, request, env || {});
+        if (rateLimitResponse) return secureResponse(rateLimitResponse, request, env || {}, requestStartedAt);
       }
       let requestEnv = env || {};
       if (!requestEnv.DB && requestEnv.DATABASE_URL) {
@@ -470,7 +481,7 @@ export default {
         await client.connect();
         requestEnv = { ...requestEnv, DB:new NeonDatabase(client) };
       }
-      return secureResponse(await handleRequest(request,requestEnv), request, requestEnv);
+      return secureResponse(await handleRequest(request,requestEnv), request, requestEnv, requestStartedAt);
     } catch(error) {
       let response;
       if (error instanceof HttpError) response = json({success:false,error:error.code,message:error.message},error.status);
@@ -480,7 +491,7 @@ export default {
         console.error(JSON.stringify({level:"error",event:"perfumeria_api_error",message:error instanceof Error?error.message:"Unknown error",path:url.pathname,method:request.method}));
         response = json({success:false,error:"internal_error",message:"The request could not be completed"},500);
       }
-      return secureResponse(response, request, env || {});
+      return secureResponse(response, request, env || {}, requestStartedAt);
     } finally {
       if(client) { try { await client.end(); } catch {} }
     }
