@@ -252,7 +252,7 @@ jobs:
         run: "$RUNNER_TEMP/jb-expert-qa/node_modules/.bin/playwright install --with-deps chromium"
 
       - name: Ejecutar auditoría responsive y accesibilidad
-        if: steps.source.outputs.found == 'true' && github.event_name == 'workflow_dispatch' && inputs.target_url != ''
+        if: steps.source.outputs.found == 'true' && ((github.event_name == 'workflow_dispatch' && inputs.target_url != '') || (github.event_name == 'push' && github.ref == 'refs/heads/main'))
         env:
           TARGET_URL: ${{ inputs.target_url || 'https://perfumeria-jb.pages.dev/' }}
         run: |
@@ -267,7 +267,7 @@ jobs:
           mkdir -p .jb-expert-qa/reports
           node "$RUNNER_TEMP/jb-expert-qa/src/cli.js" "$TARGET_URL" \
             --matrix \
-            --themes=light \
+            --themes=light,dark \
             --screenshots=.jb-expert-qa/reports/visual-evidence \
             --format=json \
             --output=.jb-expert-qa/reports/browser-audit.json
