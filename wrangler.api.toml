@@ -6,7 +6,7 @@ workers_dev = true
 preview_urls = false
 
 [vars]
-ALLOWED_ORIGINS = "https://jasbh121101.github.io,http://localhost:8788,http://127.0.0.1:8788"
+ALLOWED_ORIGINS = "https://jasbh121101.github.io,https://perfumeria-jb.pages.dev,http://localhost:8788,http://127.0.0.1:8788"
 JB_SECURITY_GUARD_RATE_LIMIT_REQUIRED = "true"
 JB_SECURITY_GUARD_PUBLIC_RATE_LIMIT_REQUIRED = "true"
 
