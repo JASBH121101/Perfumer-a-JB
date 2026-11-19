@@ -179,8 +179,18 @@ async function runSample(browser, variant, surface, viewport, iteration) {
       violations: results.violations.map((item) => ({
         id: item.id,
         impact: item.impact,
-        nodes: item.nodes.length,
-        help: item.help
+        nodeCount: item.nodes.length,
+        help: item.help,
+        nodes: item.nodes.map((node) => ({
+          target: node.target,
+          html: node.html,
+          failureSummary: node.failureSummary,
+          checks: [...node.any, ...node.all, ...node.none].map((check) => ({
+            id: check.id,
+            message: check.message,
+            data: check.data
+          }))
+        }))
       }))
     };
   } catch (error) {
