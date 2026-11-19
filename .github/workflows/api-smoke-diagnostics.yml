@@ -87,50 +87,66 @@ jobs:
             for (const origin of origins) {
               console.log("Checking approved browser origin:", origin);
               const preflight = await request("/auth/setup", {
-              method: "OPTIONS",
-              headers: {
-                Origin: origin,
-                "Access-Control-Request-Method": "POST",
-                "Access-Control-Request-Headers": "authorization,content-type",
-              },
-            });
-            if (preflight.response.status !== 204) fail("CORS preflight must return 204");
-            if (preflight.response.headers.get("access-control-allow-origin") !== origin) fail("CORS allow-origin does not match the requested storefront origin: " + origin);
-            if (!(preflight.response.headers.get("access-control-allow-headers") || "").toLowerCase().includes("authorization")) fail("CORS does not allow Authorization");
-            if (preflight.response.headers.get("access-control-allow-credentials") !== "true") fail("CORS does not allow credentials");
+                method: "OPTIONS",
+                headers: {
+                  Origin: origin,
+                  "Access-Control-Request-Method": "POST",
+                  "Access-Control-Request-Headers": "authorization,content-type",
+                },
+              });
+              if (preflight.response.status !== 204) fail("CORS preflight must return 204 for " + origin);
+              if (preflight.response.headers.get("access-control-allow-origin") !== origin) {
+                fail("CORS allow-origin does not match the requested storefront origin: " + origin);
+              }
+              if (!(preflight.response.headers.get("access-control-allow-headers") || "").toLowerCase().includes("authorization")) {
+                fail("CORS does not allow Authorization for " + origin);
+              }
+              if (preflight.response.headers.get("access-control-allow-credentials") !== "true") {
+                fail("CORS does not allow credentials for " + origin);
+              }
 
-            const health = await request("/health", { headers: { Origin: origin, Accept: "application/json" } });
-            if (health.response.status !== 200 || health.json?.database !== "connected") fail("Public health route failed");
-            if (health.response.headers.get("access-control-allow-origin") !== origin) fail("Health response is missing CORS allow-origin");
+              const health = await request("/health", { headers: { Origin: origin, Accept: "application/json" } });
+              if (health.response.status !== 200 || health.json?.database !== "connected") {
+                fail("Public health route failed for " + origin);
+              }
+              if (health.response.headers.get("access-control-allow-origin") !== origin) {
+                fail("Health response is missing CORS allow-origin for " + origin);
+              }
 
-            const setup = await request("/auth/setup-status", { headers: { Origin: origin, Accept: "application/json" } });
-            if (setup.response.status !== 200) fail("Public setup-status route did not return HTTP 200");
-            if (typeof setup.json?.setupRequired !== "boolean") fail("setup-status did not return a boolean setupRequired field");
-            if (setup.response.headers.get("access-control-allow-origin") !== origin) fail("setup-status response is missing CORS allow-origin");
+              const setup = await request("/auth/setup-status", { headers: { Origin: origin, Accept: "application/json" } });
+              if (setup.response.status !== 200) fail("Public setup-status route did not return HTTP 200 for " + origin);
+              if (typeof setup.json?.setupRequired !== "boolean") {
+                fail("setup-status did not return a boolean setupRequired field for " + origin);
+              }
+              if (setup.response.headers.get("access-control-allow-origin") !== origin) {
+                fail("setup-status response is missing CORS allow-origin for " + origin);
+              }
 
-            const catalog = await request("/catalog", { headers: { Origin: origin, Accept: "application/json" } });
-            if (catalog.response.status !== 200 || catalog.json?.success !== true) fail("Public catalog route failed");
+              const catalog = await request("/catalog", { headers: { Origin: origin, Accept: "application/json" } });
+              if (catalog.response.status !== 200 || catalog.json?.success !== true) {
+                fail("Public catalog route failed for " + origin);
+              }
 
-            const sessionRoute = await request("/auth/me", { headers: { Origin: origin, Accept: "application/json" } });
-            if (sessionRoute.response.status !== 401 || sessionRoute.json?.error !== "authentication_required") {
-              fail("Unauthenticated /auth/me must reach application session validation and return JSON 401");
-            }
-            if ((sessionRoute.response.headers.get("content-type") || "").includes("text/html")) {
-              fail("Cloudflare Access intercepted /auth/me instead of allowing application auth");
-            }
+              const sessionRoute = await request("/auth/me", { headers: { Origin: origin, Accept: "application/json" } });
+              if (sessionRoute.response.status !== 401 || sessionRoute.json?.error !== "authentication_required") {
+                fail("Unauthenticated /auth/me must reach application session validation and return JSON 401 for " + origin);
+              }
+              if ((sessionRoute.response.headers.get("content-type") || "").includes("text/html")) {
+                fail("Cloudflare Access intercepted /auth/me instead of allowing application auth for " + origin);
+              }
 
-            const adminRoute = await request("/admin/bootstrap-data", { headers: { Origin: origin, Accept: "application/json" } });
-            if (adminRoute.response.status !== 401 || adminRoute.json?.error !== "authentication_required") {
-              fail("Unauthenticated admin bootstrap must return application JSON 401");
-            }
-            if ((adminRoute.response.headers.get("content-type") || "").includes("text/html")) {
-              fail("Cloudflare Access intercepted admin bootstrap instead of application auth");
-            }
+              const adminRoute = await request("/admin/bootstrap-data", { headers: { Origin: origin, Accept: "application/json" } });
+              if (adminRoute.response.status !== 401 || adminRoute.json?.error !== "authentication_required") {
+                fail("Unauthenticated admin bootstrap must return application JSON 401 for " + origin);
+              }
+              if ((adminRoute.response.headers.get("content-type") || "").includes("text/html")) {
+                fail("Cloudflare Access intercepted admin bootstrap instead of allowing application auth for " + origin);
+              }
 
-            const contactsRoute = await request("/admin/contacts", { headers: { Origin: origin, Accept: "application/json" } });
-            if (contactsRoute.response.status !== 401 || contactsRoute.json?.error !== "authentication_required") {
-              fail("Unauthenticated business contacts endpoint must return application JSON 401");
-            }
+              const contactsRoute = await request("/admin/contacts", { headers: { Origin: origin, Accept: "application/json" } });
+              if (contactsRoute.response.status !== 401 || contactsRoute.json?.error !== "authentication_required") {
+                fail("Unauthenticated business contacts endpoint must return application JSON 401 for " + origin);
+              }
 
               if (!process.exitCode) console.log("PASS: public routes, CORS and Neon owner-session authorization work for " + origin);
             }
