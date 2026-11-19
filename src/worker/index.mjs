@@ -1,7 +1,7 @@
 import { createCatalogApplication } from "../application/catalog-application.mjs";
 import { PostgresCatalogRepository } from "../platform/postgres-catalog-repository.mjs";
 import { NeonDatabase } from "../platform/neon-database.mjs";
-import { checkOwnerAuthRateLimit } from "./security-guard.mjs";
+import { checkOwnerAuthRateLimit, checkPublicCatalogRateLimit, checkPublicAdvisorRateLimit, checkPublicMediaRateLimit } from "./security-guard.mjs";
 import { applyCloudflareWorkerSecurityHeaders } from "../security/jb-security-guard/cloudflare-worker-security-headers.js";
 import { inspectProductPhotoUpload, PhotoUploadError } from "../security/jb-security-guard/cloudflare-worker-upload-inspector.js";
 import {
@@ -84,15 +84,47 @@ function assertSameOrigin(request, url, env = {}) {
 }
 
 async function readJson(request) {
-  const declaredLength = Number(request.headers.get("Content-Length") || 0);
-  if (declaredLength > MAX_BODY_BYTES) {
-    throw new HttpError(413, "payload_too_large", "Request body is too large");
+  const contentLength = request.headers.get("Content-Length");
+  if (contentLength !== null) {
+    const declaredLength = Number(contentLength);
+    if (Number.isFinite(declaredLength) && declaredLength > MAX_BODY_BYTES) {
+      throw new HttpError(413, "payload_too_large", "Request body is too large");
+    }
   }
-  const text = await request.text();
-  if (new TextEncoder().encode(text).length > MAX_BODY_BYTES) {
-    throw new HttpError(413, "payload_too_large", "Request body is too large");
-  }
+
+  const reader = request.body?.getReader();
+  if (!reader) throw new HttpError(400, "invalid_json", "Request body must be a valid JSON object");
+
+  const chunks = [];
+  let totalBytes = 0;
   try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      const chunk = value instanceof Uint8Array ? value : new Uint8Array(value);
+      totalBytes += chunk.byteLength;
+      if (totalBytes > MAX_BODY_BYTES) {
+        await reader.cancel().catch(() => {});
+        throw new HttpError(413, "payload_too_large", "Request body is too large");
+      }
+      chunks.push(chunk);
+    }
+  } catch (error) {
+    if (error instanceof HttpError) throw error;
+    throw new HttpError(400, "invalid_json", "Request body could not be read");
+  } finally {
+    reader.releaseLock?.();
+  }
+
+  const bytes = new Uint8Array(totalBytes);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+
+  try {
+    const text = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
     const value = JSON.parse(text);
     if (!value || typeof value !== "object" || Array.isArray(value)) {
       throw new Error("JSON body must be an object");
@@ -414,6 +446,21 @@ export default {
       if (request.method === "POST" &&
           (url.pathname === "/api/auth/login" || url.pathname === "/api/auth/setup")) {
         const rateLimitResponse = await checkOwnerAuthRateLimit(request, env || {}, url.pathname);
+        if (rateLimitResponse) return secureResponse(rateLimitResponse, request, env || {});
+      }
+
+      if (request.method === "GET" && (url.pathname === "/api/catalog" || url.pathname.startsWith("/api/catalog/"))) {
+        const rateLimitResponse = await checkPublicCatalogRateLimit(request, env || {});
+        if (rateLimitResponse) return secureResponse(rateLimitResponse, request, env || {});
+      }
+
+      if (request.method === "POST" && url.pathname === "/api/advisor/fragrance") {
+        const rateLimitResponse = await checkPublicAdvisorRateLimit(request, env || {});
+        if (rateLimitResponse) return secureResponse(rateLimitResponse, request, env || {});
+      }
+
+      if (request.method === "GET" && url.pathname.startsWith("/media/")) {
+        const rateLimitResponse = await checkPublicMediaRateLimit(request, env || {});
         if (rateLimitResponse) return secureResponse(rateLimitResponse, request, env || {});
       }
       let requestEnv = env || {};

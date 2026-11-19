@@ -298,3 +298,5 @@ export function getSiteEngineInfo() {
     sourceCommit: "d5f4cf9f66255fd268c84478552d22655fc64ebd",
   });
 }
+
+export { searchableKeys as getPublicSearchableKeys };
