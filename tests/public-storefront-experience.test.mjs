@@ -65,3 +65,66 @@ test("Advisor UI is removed from the initial store bundle and loaded on demand",
   assert.match(advisor, /async function submitFragranceAdvisor\(event\)/u);
   assert.match(advisor, /export function initializeAdvisor\(options\)/u);
 });
+
+
+test("catalogue cancels obsolete requests and keeps search debounce", () => {
+  assert.match(store, /let catalogAbortController = null/u);
+  assert.match(store, /async function request\(url, \{ signal \} = \{\}\)/u);
+  assert.match(store, /catalogAbortController\?\.abort\(\)/u);
+  assert.match(store, /signal: controller\.signal/u);
+  assert.match(store, /error\?\.name === "AbortError"/u);
+  assert.match(store, /CATALOG_SEARCH_DEBOUNCE_MS = 280/u);
+  assert.match(store, /function loadCatalogImmediately\(\)/u);
+});
+
+test("first catalogue load uses accessible skeletons and reduced-motion styling", () => {
+  assert.match(store, /function renderCatalogSkeletons\(\)/u);
+  assert.match(store, /catalog-skeleton-image/u);
+  assert.match(store, /setAttribute\("aria-hidden", "true"\)/u);
+  assert.match(store, /renderCatalogSkeletons\(\);\s*void loadCatalog\(\)/u);
+  assert.match(css, /\.catalog-skeleton-image/u);
+  assert.match(css, /prefers-reduced-motion:reduce\).*catalog-skeleton/u);
+});
+
+
+test("storefront has a semantic main heading and a named fragrance search control", () => {
+  assert.ok(html.includes('<h1 class="sr-only">Fragancias de inspiración para vos</h1>'));
+  assert.ok(html.includes('aria-label="Buscar fragancias"'));
+});
+
+test("product card buttons use their visible content as the accessible name", () => {
+  const buttonStart = store.indexOf('<button class="product-open"');
+  const buttonEnd = store.indexOf(">", buttonStart);
+  assert.ok(buttonStart >= 0 && buttonEnd > buttonStart);
+  assert.equal(store.slice(buttonStart, buttonEnd).includes("aria-label="), false);
+  assert.ok(store.includes('<span class="text-link">Ver detalles ↗</span>'));
+});
+
+test("catalogue skeletons are constructed through DOM APIs without HTML sinks", () => {
+  const start = store.indexOf("function renderCatalogSkeletons()");
+  const end = store.indexOf("\nasync function loadCatalog()", start);
+  assert.ok(start >= 0 && end > start);
+  const renderer = store.slice(start, end);
+  assert.ok(renderer.includes("document.createDocumentFragment()"));
+  assert.ok(renderer.includes("document.createElement(\"article\")"));
+  assert.ok(renderer.includes("grid.replaceChildren(fragment)"));
+  assert.doesNotMatch(renderer, /innerHTML|outerHTML|insertAdjacentHTML/u);
+});
+
+test("segment options are built with DOM APIs rather than a dynamic HTML sink", () => {
+  const start = store.indexOf("function renderSegments(segments)");
+  const end = store.indexOf("\nfunction renderCatalogSkeletons()", start);
+  assert.ok(start >= 0 && end > start);
+  const renderer = store.slice(start, end);
+  assert.ok(renderer.includes("document.createDocumentFragment()"));
+  assert.ok(renderer.includes("new Option(label + suffix, id)"));
+  assert.ok(renderer.includes("select.replaceChildren(fragment)"));
+  assert.doesNotMatch(renderer, /innerHTML|outerHTML|insertAdjacentHTML/u);
+});
+
+test("storefront and Admin point to refreshed accessible CSS and JS assets", () => {
+  const admin = readFileSync(new URL("../public/admin/index.html", import.meta.url), "utf8");
+  assert.ok(html.includes("styles.css?v=20261119-accessible-contrast-v1"));
+  assert.ok(html.includes("store.js?v=20261119-safe-card-render-v1"));
+  assert.ok(admin.includes("styles.css?v=20261119-accessible-contrast-v1"));
+});

@@ -74,6 +74,7 @@ async function runSample(browser, variant, surface, viewport, iteration) {
   });
   const page = await context.newPage();
   const apiCalls = {};
+  const apiRequestUrls = [];
   const pageErrors = [];
   const consoleErrors = [];
   const requestFailures = [];
@@ -84,6 +85,7 @@ async function runSample(browser, variant, surface, viewport, iteration) {
       const url = new URL(request.url());
       if (url.pathname.startsWith("/api/")) {
         apiCalls[url.pathname] = (apiCalls[url.pathname] || 0) + 1;
+        apiRequestUrls.push(url.href);
       }
     } catch {}
   });
@@ -177,8 +179,18 @@ async function runSample(browser, variant, surface, viewport, iteration) {
       violations: results.violations.map((item) => ({
         id: item.id,
         impact: item.impact,
-        nodes: item.nodes.length,
-        help: item.help
+        nodeCount: item.nodes.length,
+        help: item.help,
+        nodes: item.nodes.map((node) => ({
+          target: node.target,
+          html: node.html,
+          failureSummary: node.failureSummary,
+          checks: [...node.any, ...node.all, ...node.none].map((check) => ({
+            id: check.id,
+            message: check.message,
+            data: check.data
+          }))
+        }))
       }))
     };
   } catch (error) {
@@ -188,18 +200,53 @@ async function runSample(browser, variant, surface, viewport, iteration) {
   let interaction = {};
   if (surface.name === "storefront" && iteration === 0) {
     const before = apiCalls["/api/catalog"] || 0;
-    await page.locator("#search").pressSequentially("aroma", { delay: 40 });
-    await page.waitForTimeout(480);
-    const after = apiCalls["/api/catalog"] || 0;
+    let releaseSlowCatalogRequests;
+    const slowCatalogGate = new Promise((resolveGate) => {
+      releaseSlowCatalogRequests = resolveGate;
+    });
+    await page.route("**/api/catalog*", async (route) => {
+      await slowCatalogGate;
+      try {
+        await route.continue();
+      } catch {
+        // The candidate may abort this obsolete request before it is released.
+      }
+    });
+
+    const firstSearchRequest = page.waitForRequest((request) => {
+      const url = new URL(request.url());
+      return url.pathname === "/api/catalog" && url.searchParams.get("q") === "aroma";
+    }, { timeout: 8000 });
+    await page.locator("#search").fill("aroma");
+    await firstSearchRequest;
+    const afterFirstQuery = apiCalls["/api/catalog"] || 0;
+
+    // Change the query while the first request is deliberately held in flight.
+    const secondSearchRequest = page.waitForRequest((request) => {
+      const url = new URL(request.url());
+      return url.pathname === "/api/catalog" && url.searchParams.get("q") === "aromas";
+    }, { timeout: 8000 });
+    await page.locator("#search").fill("aromas");
+    await secondSearchRequest;
+    const afterSecondQuery = apiCalls["/api/catalog"] || 0;
+    releaseSlowCatalogRequests();
+    await page.waitForLoadState("networkidle", { timeout: 4000 }).catch(() => {});
+    await page.waitForTimeout(100);
+
+    const catalogFailures = requestFailures.filter((item) =>
+      item.url.includes("/api/catalog") && /ERR_ABORTED|aborted/iu.test(item.error)
+    );
+    const searchRequests = apiRequestUrls.filter((value) => {
+      try { return new URL(value).pathname === "/api/catalog" && new URL(value).searchParams.has("q"); }
+      catch { return false; }
+    });
     const advisorModuleLoadedAtStart = metrics.advisorModuleLoadedAtStart;
     await page.locator("#advisor-fab").click();
-    if (variant.name === "candidate") {
-      await page.waitForFunction(() =>
-        performance.getEntriesByType("resource").some((entry) => entry.name.includes("advisor-ui.js")),
-        null,
-        { timeout: 8000 }
-      );
-    }
+    await page.waitForFunction(() =>
+      performance.getEntriesByType("resource").some((entry) => entry.name.includes("advisor-ui.js")),
+      null,
+      { timeout: 8000 }
+    );
     const advisorModuleLoadedAfterOpen = await page.evaluate(() =>
       performance.getEntriesByType("resource").some((entry) => entry.name.includes("advisor-ui.js"))
     );
@@ -207,8 +254,11 @@ async function runSample(browser, variant, surface, viewport, iteration) {
     await page.locator("#close-advisor-dialog").click();
     interaction = {
       catalogRequestsBeforeTyping: before,
-      catalogRequestsAfterTyping: after,
-      requestsTriggeredByTyping: after - before,
+      catalogRequestsAfterFirstQuery: afterFirstQuery,
+      catalogRequestsAfterSecondQuery: afterSecondQuery,
+      catalogRequestsTriggeredByTyping: afterSecondQuery - before,
+      obsoleteCatalogRequestsAborted: catalogFailures.length,
+      latestSearchRequest: searchRequests.at(-1) || null,
       advisorModuleLoadedAtStart,
       advisorModuleLoadedAfterOpen,
       advisorDialogOpened
@@ -339,14 +389,20 @@ const baselineStorefront = results.find((item) => item.variant === "baseline" &&
 
 const checks = {
   candidateAdminDashboardOpened: Boolean(candidateAdmin),
-  baselineLoadedPdfOnInitialAdminOpen: baselineAdmin?.interaction?.pdfModuleLoadedAtStart === true,
+  baselinePdfAlreadyDeferredUntilPreview: baselineAdmin?.interaction?.pdfModuleLoadedAtStart === false &&
+    baselineAdmin?.interaction?.pdfModuleLoadedAfterOpeningPreview === true,
   candidateDeferredPdfUntilPreview: candidateAdmin?.interaction?.pdfModuleLoadedAtStart === false &&
     candidateAdmin?.interaction?.pdfModuleLoadedAfterOpeningPreview === true,
-  baselineRequestedSalesOnInitialAdminOpen: (baselineAdmin?.interaction?.salesRequestsBeforeOpeningSales ?? 0) >= 2,
+  baselineSalesAlreadyDeferredUntilSalesSection: baselineAdmin?.interaction?.salesRequestsBeforeOpeningSales === 0 &&
+    (baselineAdmin?.interaction?.salesRequestsAfterOpeningSales ?? 0) >= 2,
   candidateDeferredSalesUntilSalesSection: candidateAdmin?.interaction?.salesRequestsBeforeOpeningSales === 0 &&
     (candidateAdmin?.interaction?.salesRequestsAfterOpeningSales ?? 0) >= 2,
-  candidateSearchDebounceReducesRequests: (candidateStorefront?.interaction?.requestsTriggeredByTyping ?? Infinity) <
-    (baselineStorefront?.interaction?.requestsTriggeredByTyping ?? -Infinity),
+  candidateAbortsObsoleteCatalogRequest: (candidateStorefront?.interaction?.obsoleteCatalogRequestsAborted ?? 0) >= 1,
+  candidateKeepsLatestSearchQuery: (() => {
+    try {
+      return new URL(candidateStorefront?.interaction?.latestSearchRequest || "https://invalid.local").searchParams.get("q") === "aromas";
+    } catch { return false; }
+  })(),
   baselineAdvisorStillOpens: baselineStorefront?.interaction?.advisorDialogOpened === true,
   candidateDefersAdvisorUntilOpened: candidateStorefront?.interaction?.advisorModuleLoadedAtStart === false &&
     candidateStorefront?.interaction?.advisorModuleLoadedAfterOpen === true &&

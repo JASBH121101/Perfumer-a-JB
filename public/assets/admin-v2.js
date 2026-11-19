@@ -1,4 +1,14 @@
-import { optimizeProductImage } from "./product-image-optimizer.js";
+let productImageOptimizerPromise = null;
+async function optimizeProductImageFile(file) {
+  if (!productImageOptimizerPromise) {
+    productImageOptimizerPromise = import("./product-image-optimizer.js").catch(error => {
+      productImageOptimizerPromise = null;
+      throw error;
+    });
+  }
+  const { optimizeProductImage } = await productImageOptimizerPromise;
+  return optimizeProductImage(file);
+}
 let catalogPdfModulePromise = null;
 async function loadCatalogPdfModule() {
   catalogPdfModulePromise ||= import("./catalog-pdf.js?v=20261116-pdf-cover-storefront-hero-v1");
@@ -100,7 +110,7 @@ function formatFileSize(bytes) {
 async function uploadPhoto(file,index,total,{onProgress,onStage,item}={}) {
   if (API_NOT_CONFIGURED) throw new Error(API_SETUP_MESSAGE);
   onStage?.("processing");
-  const optimized=await optimizeProductImage(file);
+  const optimized=await optimizeProductImageFile(file);
   const saving=optimized.sourceSize>0
     ? Math.max(0,Math.round((1-optimized.outputSize/optimized.sourceSize)*100))
     : 0;

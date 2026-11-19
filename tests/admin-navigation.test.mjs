@@ -32,7 +32,7 @@ test("Admin exposes five navigation controls and matching content modules", () =
   assert.match(html, /id="admin-panel-home"[^>]*data-admin-panel="home"/);
   assert.match(html, /admin-navigation\.js\?v=20261117-compact-admin-v2/);
   assert.equal((html.match(/admin-navigation\.js/g) || []).length, 1);
-  assert.ok(html.includes("styles.css?v=20261117-public-catalog-share-v1"));
+  assert.ok(html.includes("styles.css?v=20261119-accessible-contrast-v1"));
 });
 
 test("Existing Admin DOM hooks remain unique and available", () => {
@@ -95,7 +95,7 @@ test("WhatsApp contacts are collapsed by default and logout lives in Settings", 
   assert.ok(headerEnd < logoutIndex);
   assert.match(html, /<summary class="admin-settings-summary" aria-controls="contact-form">/);
   assert.match(html, /id="admin-session-title">Acceso de administrador/);
-  assert.ok(html.includes("styles.css?v=20261117-public-catalog-share-v1"));
+  assert.ok(html.includes("styles.css?v=20261119-accessible-contrast-v1"));
   assert.ok(script.includes('$("#logout-button").addEventListener("click"'));
 });
 
@@ -117,7 +117,7 @@ test("Settings exposes the public catalog URL, open action and copy control", ()
   assert.match(html, /id="copy-public-catalog-url"[^>]*>Copiar enlace/);
   assert.match(html, /id="open-public-catalog"[^>]*href="\.\.\/"[^>]*target="_blank"/);
   assert.match(html, /id="public-catalog-copy-status"[^>]*aria-live="polite"/);
-  assert.ok(html.includes("styles.css?v=20261117-public-catalog-share-v1"));
+  assert.ok(html.includes("styles.css?v=20261119-accessible-contrast-v1"));
 });
 
 test("Public catalog URL is derived from the app path and copied with a manual fallback", () => {
@@ -129,10 +129,14 @@ test("Public catalog URL is derived from the app path and copied with a manual f
   assert.ok(script.includes("Enlace copiado. Ya podés compartirlo."));
 });
 
-test("Storefront search debounces rapid typing before requesting the catalog", () => {
-  assert.match(storeScript, /let searchDebounceTimer = null/);
-  assert.match(storeScript, /setTimeout\(\(\) => \{[\s\S]*?loadCatalog\(\);[\s\S]*?\}, 280\)/);
-  assert.match(storeScript, /clearTimeout\(searchDebounceTimer\)/);
+test("Storefront search debounces typing and aborts requests made obsolete by newer filters", () => {
+  assert.match(storeScript, /const CATALOG_SEARCH_DEBOUNCE_MS = 280/u);
+  assert.match(storeScript, /let searchDebounceTimer = null/u);
+  assert.match(storeScript, /setTimeout\(\(\) => \{[\s\S]*?loadCatalog\(\);[\s\S]*?\}, CATALOG_SEARCH_DEBOUNCE_MS\)/u);
+  assert.match(storeScript, /clearTimeout\(searchDebounceTimer\)/u);
+  assert.match(storeScript, /catalogAbortController\?\.abort\(\)/u);
+  assert.match(storeScript, /signal: controller\.signal/u);
+  assert.match(storeScript, /error\?\.name === "AbortError"/u);
 });
 
 test("Admin defers PDF code and sales requests until their sections are used", () => {

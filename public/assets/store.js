@@ -7,6 +7,7 @@ const API_ROOT = apiBaseUrl
 const API_NOT_CONFIGURED = !apiBaseUrl;
 const state = { page: 1, query: "", category: "", segment: "", pages: 1 };
 let catalogRequestSequence = 0;
+let catalogAbortController = null;
 
 // Keep same-page navigation inside the document without appending #fragments.
 function clearLegacySectionHash() {
@@ -41,11 +42,14 @@ document.addEventListener("click", event => {
 });
 const money = (amount, currency) => new Intl.NumberFormat("es-NI", { style: "currency", currency, maximumFractionDigits: 2 }).format(amount);
 const escapeHtml = value => String(value ?? "").replace(/[&<>"']/gu, char => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" })[char]);
-async function request(url) {
+async function request(url, { signal } = {}) {
   if (API_NOT_CONFIGURED) throw new Error("Vista GitHub Pages: falta enlazar la API segura para consultar el catálogo real. Neon/R2 se conectarán mediante el backend.");
   const route = String(url).replace("/api/", "");
   const endpoint = new URL(route, API_ROOT);
-  const response = await fetch(endpoint, { headers: { Accept: "application/json" } });
+  const response = await fetch(endpoint, {
+    headers: { Accept: "application/json" },
+    ...(signal ? { signal } : {}),
+  });
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(data.message || "No se pudo cargar el catálogo.");
   return data;
@@ -103,7 +107,7 @@ function renderProducts(products) {
       : '<div class="product-visual"><span>' + escapeHtml(product.categoryName || "Perfumería JB") + '</span></div>';
     return `
       <article class="product-card">
-        <button class="product-open" data-product="${escapeHtml(product.slug)}" aria-label="Ver ${escapeHtml(product.name)}" style="display:block;width:100%;padding:0;border:0;background:none;text-align:left">
+        <button class="product-open" data-product="${escapeHtml(product.slug)}"  style="display:block;width:100%;padding:0;border:0;background:none;text-align:left">
           ${visual}
           <div class="product-info">
             <div class="product-category">${escapeHtml(product.attributes?.brand || product.productType || "Fragancia")}</div>
@@ -147,13 +151,47 @@ function renderSegments(segments) {
   const current = state.segment;
   const isCurrentAvailable = options.some(item => item.id === current);
   state.segment = isCurrentAvailable ? current : "";
-  select.innerHTML = '<option value="">Todos los tipos</option>' + options.map(item =>
-    `<option value="${escapeHtml(item.id)}">${escapeHtml(item.label)}${Number(item.count) > 0 ? " (" + Number(item.count) + ")" : ""}</option>`
-  ).join("");
+  const fragment = document.createDocumentFragment();
+  fragment.append(new Option("Todos los tipos", ""));
+  for (const item of options) {
+    if (!item || item.id === null || item.id === undefined) continue;
+    const id = String(item.id);
+    const count = Number(item.count);
+    const label = String(item.label ?? "");
+    const suffix = Number.isFinite(count) && count > 0 ? " (" + count + ")" : "";
+    fragment.append(new Option(label + suffix, id));
+  }
+  select.replaceChildren(fragment);
   select.value = state.segment;
 }
 
+function renderCatalogSkeletons() {
+  const grid = $("#product-grid");
+  if (!grid || grid.children.length) return;
+  const fragment = document.createDocumentFragment();
+  for (let index = 0; index < 8; index += 1) {
+    const card = document.createElement("article");
+    card.className = "product-card catalog-skeleton";
+    card.setAttribute("aria-hidden", "true");
+    for (const className of [
+      "catalog-skeleton-image",
+      "catalog-skeleton-line catalog-skeleton-line-wide",
+      "catalog-skeleton-line catalog-skeleton-line-short",
+      "catalog-skeleton-line catalog-skeleton-line-price"
+    ]) {
+      const placeholder = document.createElement("div");
+      placeholder.className = className;
+      card.append(placeholder);
+    }
+    fragment.append(card);
+  }
+  grid.replaceChildren(fragment);
+}
+
 async function loadCatalog() {
+  catalogAbortController?.abort();
+  const controller = new AbortController();
+  catalogAbortController = controller;
   const requestSequence = ++catalogRequestSequence;
   $("#catalog-status").textContent = "Cargando catálogo…";
   const params = new URLSearchParams({ page: String(state.page), locale: "es" });
@@ -161,7 +199,7 @@ async function loadCatalog() {
   if (state.category) params.set("category", state.category);
   if (state.segment) params.set("segment", state.segment);
   try {
-    const data = await request("/api/catalog?" + params);
+    const data = await request("/api/catalog?" + params, { signal: controller.signal });
     if (requestSequence !== catalogRequestSequence) return;
     renderProducts(data.products || []);
     renderCategories(data.categories || []);
@@ -175,11 +213,13 @@ async function loadCatalog() {
     $("#next-page").disabled = state.page >= state.pages;
     $("#catalog-status").textContent = "";
   } catch (error) {
-    if (requestSequence !== catalogRequestSequence) return;
+    if (requestSequence !== catalogRequestSequence || error?.name === "AbortError") return;
     $("#product-grid").innerHTML = "";
     renderSegments([]);
     $("#catalog-status").textContent = error.message + " El backend todavía debe conectarse para mostrar el catálogo.";
     $("#catalog-count").textContent = "Catálogo no disponible";
+  } finally {
+    if (catalogAbortController === controller) catalogAbortController = null;
   }
 }
 const PRODUCT_ATTRIBUTE_LABELS = Object.freeze({
@@ -215,33 +255,43 @@ async function showDetail(slug) {
     $("#catalog-status").textContent = error.message;
   }
 }
+const CATALOG_SEARCH_DEBOUNCE_MS = 280;
 let searchDebounceTimer = null;
+function loadCatalogImmediately() {
+  if (searchDebounceTimer !== null) {
+    clearTimeout(searchDebounceTimer);
+    searchDebounceTimer = null;
+  }
+  return loadCatalog();
+}
 $("#search").addEventListener("input", event => {
   state.query = event.target.value.trim();
   state.page = 1;
+  catalogAbortController?.abort();
   if (searchDebounceTimer !== null) clearTimeout(searchDebounceTimer);
   searchDebounceTimer = setTimeout(() => {
     searchDebounceTimer = null;
     void loadCatalog();
-  }, 280);
+  }, CATALOG_SEARCH_DEBOUNCE_MS);
 });
 $("#category-filter")?.addEventListener("change", event => {
   state.category = event.target.value;
   state.segment = "";
   state.page = 1;
-  loadCatalog();
+  void loadCatalogImmediately();
 });
 $("#segment-filter")?.addEventListener("change", event => {
   state.segment = event.target.value;
   state.page = 1;
-  loadCatalog();
+  void loadCatalogImmediately();
 });
-$("#previous-page").addEventListener("click", () => { if (state.page > 1) { state.page--; loadCatalog(); } });
-$("#next-page").addEventListener("click", () => { if (state.page < state.pages) { state.page++; loadCatalog(); } });
+$("#previous-page").addEventListener("click", () => { if (state.page > 1) { state.page--; void loadCatalogImmediately(); } });
+$("#next-page").addEventListener("click", () => { if (state.page < state.pages) { state.page++; void loadCatalogImmediately(); } });
 $("#close-dialog").addEventListener("click", () => $("#product-dialog").close());
 $("#product-dialog").addEventListener("click", event => { if (event.target === $("#product-dialog")) $("#product-dialog").close(); });
 $("#year").textContent = new Date().getFullYear();
-loadCatalog();
+renderCatalogSkeletons();
+void loadCatalog();
 
 let advisorModulePromise = null;
 function loadAdvisorModule() {
