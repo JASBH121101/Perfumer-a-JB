@@ -129,10 +129,14 @@ test("Public catalog URL is derived from the app path and copied with a manual f
   assert.ok(script.includes("Enlace copiado. Ya podés compartirlo."));
 });
 
-test("Storefront search debounces rapid typing before requesting the catalog", () => {
-  assert.match(storeScript, /let searchDebounceTimer = null/);
-  assert.match(storeScript, /setTimeout\(\(\) => \{[\s\S]*?loadCatalog\(\);[\s\S]*?\}, 280\)/);
-  assert.match(storeScript, /clearTimeout\(searchDebounceTimer\)/);
+test("Storefront search debounces typing and aborts requests made obsolete by newer filters", () => {
+  assert.match(storeScript, /const CATALOG_SEARCH_DEBOUNCE_MS = 280/u);
+  assert.match(storeScript, /let searchDebounceTimer = null/u);
+  assert.match(storeScript, /setTimeout\(\(\) => \{[\s\S]*?loadCatalog\(\);[\s\S]*?\}, CATALOG_SEARCH_DEBOUNCE_MS\)/u);
+  assert.match(storeScript, /clearTimeout\(searchDebounceTimer\)/u);
+  assert.match(storeScript, /catalogAbortController\?\.abort\(\)/u);
+  assert.match(storeScript, /signal: controller\.signal/u);
+  assert.match(storeScript, /error\?\.name === "AbortError"/u);
 });
 
 test("Admin defers PDF code and sales requests until their sections are used", () => {
