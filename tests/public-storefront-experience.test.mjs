@@ -85,3 +85,24 @@ test("first catalogue load uses accessible skeletons and reduced-motion styling"
   assert.match(css, /\.catalog-skeleton-image/u);
   assert.match(css, /prefers-reduced-motion:reduce\).*catalog-skeleton/u);
 });
+
+
+test("storefront has a semantic main heading and a named fragrance search control", () => {
+  assert.match(html, /<h1 class="sr-only">Fragancias de inspiración para vos<\\/h1>/u);
+  assert.match(html, /id="search"[^>]*aria-label="Buscar fragancias"/u);
+});
+
+test("product detail actions include their visible label in the accessible name", () => {
+  assert.match(store, /aria-label="Ver detalles: \${escapeHtml\\(product\\.name\\)}"/u);
+});
+
+test("segment options are built with DOM APIs rather than a dynamic HTML sink", () => {
+  const start = store.indexOf("function renderSegments(segments)");
+  const end = store.indexOf("\\nfunction renderCatalogSkeletons()", start);
+  assert.ok(start >= 0 && end > start);
+  const renderer = store.slice(start, end);
+  assert.match(renderer, /document\\.createDocumentFragment\\(\\)/u);
+  assert.match(renderer, /new Option\\(label \\+ suffix, id\\)/u);
+  assert.match(renderer, /select\\.replaceChildren\\(fragment\\)/u);
+  assert.doesNotMatch(renderer, /innerHTML|outerHTML|insertAdjacentHTML/u);
+});
