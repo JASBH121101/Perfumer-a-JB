@@ -128,3 +128,12 @@ test("storefront and Admin point to refreshed accessible CSS and JS assets", () 
   assert.ok(html.includes("store.js?v=20261119-safe-card-render-v1"));
   assert.ok(admin.includes("styles.css?v=20261119-accessible-contrast-v1"));
 });
+
+
+test("product-detail WhatsApp links are derived from validated phone digits, not stored URLs", () => {
+  assert.match(store, /function safeWhatsAppContactUrl\(contact\)/u);
+  assert.match(store, /digits\.length < 8 \|\| digits\.length > 15/u);
+  assert.match(store, /return "https:\/\/wa\.me\/" \+ digits/u);
+  assert.match(store, /contacts\.map\(contact => safeWhatsAppContactUrl\(contact\)\)\.filter\(Boolean\)/u);
+  assert.doesNotMatch(store, /href="\$\{escapeHtml\(contact\.url\)\}"/u);
+});
