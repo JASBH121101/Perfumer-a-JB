@@ -16,6 +16,7 @@ test("PDF template registry keeps the JB classic design as the default", () => {
   assert.equal(design.watermark.enabled, true);
   assert.equal(design.watermark.includeLogo, true);
   assert.equal(design.watermark.text, "");
+  assert.equal(design.watermark.size, 68, "preserves the original default JB watermark scale");
   assert.deepEqual(getPdfTemplateOptions().map(item => item.id), ["classic", "editorial", "luxury", "modern"]);
 });
 
