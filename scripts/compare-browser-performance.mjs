@@ -417,8 +417,11 @@ const checks = {
   })(),
   baselineAdvisorStillOpens: baselineStorefront?.interaction?.advisorDialogOpened === true,
   candidateDefersAdvisorUntilOpened: candidateStorefront?.interaction?.advisorModuleLoadedAtStart === false &&
-    candidateStorefront?.interaction?.advisorModuleLoadedAfterOpen === true &&
-    candidateStorefront?.interaction?.advisorDialogOpened === true
+    (candidateStorefront?.interaction?.advisorFabVisible === false
+      ? candidateStorefront?.interaction?.advisorModuleLoadedAfterOpen === false &&
+        candidateStorefront?.interaction?.advisorFabHiddenToAvoidFilterObstruction === true
+      : candidateStorefront?.interaction?.advisorModuleLoadedAfterOpen === true &&
+        candidateStorefront?.interaction?.advisorDialogOpened === true)
 };
 
 const report = {
