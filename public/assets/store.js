@@ -98,6 +98,55 @@ function renderContacts(contacts = []) {
   }).join("");
   container.hidden = valid.length === 0;
 }
+
+let advisorFabCheckFrame = 0;
+function updateAdvisorFabObstruction() {
+  const fab = $("#advisor-fab");
+  if (!fab) return;
+  const fabRect = fab.getBoundingClientRect();
+  const mobile = window.matchMedia("(max-width: 650px)").matches;
+  const selectors = ["#search", "#segment-filter-wrap", "#category-filter-wrap"];
+  const obstructed = mobile && selectors.some(selector => {
+    const node = $(selector);
+    if (!node || node.hidden || getComputedStyle(node).display === "none") return false;
+    const box = node.getBoundingClientRect();
+    return box.width > 0 && box.height > 0 &&
+      fabRect.left < box.right && fabRect.right > box.left &&
+      fabRect.top < box.bottom && fabRect.bottom > box.top;
+  });
+  fab.dataset.obstructed = obstructed ? "true" : "false";
+  fab.setAttribute("aria-hidden", obstructed ? "true" : "false");
+  fab.tabIndex = obstructed ? -1 : 0;
+  if (obstructed && document.activeElement === fab) fab.blur();
+}
+function scheduleAdvisorFabObstructionCheck() {
+  if (advisorFabCheckFrame) cancelAnimationFrame(advisorFabCheckFrame);
+  advisorFabCheckFrame = requestAnimationFrame(() => {
+    advisorFabCheckFrame = 0;
+    updateAdvisorFabObstruction();
+  });
+}
+window.addEventListener("scroll", scheduleAdvisorFabObstructionCheck, { passive: true });
+window.addEventListener("resize", scheduleAdvisorFabObstructionCheck, { passive: true });
+
+function applyStorefrontSettings(settings = {}) {
+  const allowedTemplates = new Set(["classic", "editorial", "luxury", "modern"]);
+  const allowedCampaigns = new Set([
+    "valentines", "mothers-day", "fathers-day", "agostinas", "independence",
+    "halloween", "black-november", "christmas", "custom",
+  ]);
+  const template = allowedTemplates.has(settings.template) ? settings.template : "classic";
+  const campaign = settings.campaign && typeof settings.campaign === "object" ? settings.campaign : {};
+  const campaignActive = campaign.active === true && allowedCampaigns.has(campaign.id);
+  document.body.dataset.storefrontTemplate = template;
+  document.body.dataset.storefrontCampaign = campaignActive ? campaign.id : "none";
+
+  const banner = $("#storefront-campaign-banner");
+  const title = $("#storefront-campaign-title");
+  if (!banner || !title) return;
+  title.textContent = campaignActive ? String(campaign.name || "Campaña especial") : "";
+  banner.hidden = !campaignActive;
+}
 function renderProducts(products) {
   const grid = $("#product-grid");
   if (!products.length) {
@@ -206,9 +255,11 @@ async function loadCatalog() {
   try {
     const data = await request("/api/catalog?" + params, { signal: controller.signal });
     if (requestSequence !== catalogRequestSequence) return;
+    applyStorefrontSettings(data.storefront || {});
     renderProducts(data.products || []);
     renderCategories(data.categories || []);
     renderSegments(data.segments || []);
+    scheduleAdvisorFabObstructionCheck();
     renderContacts(data.contacts || []);
     state.pages = data.pages || 1;
     state.page = data.page || 1;
@@ -329,6 +380,7 @@ document.querySelectorAll("[data-open-advisor]").forEach(button => {
   button.addEventListener("click", openAdvisorDialog);
 });
 $("#advisor-fab")?.addEventListener("click", openAdvisorDialog);
+scheduleAdvisorFabObstructionCheck();
 
 const sharedAdvisorProduct = new URLSearchParams(location.search).get("asesoria");
 if (sharedAdvisorProduct) {

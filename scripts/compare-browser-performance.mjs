@@ -241,17 +241,23 @@ async function runSample(browser, variant, surface, viewport, iteration) {
       catch { return false; }
     });
     const advisorModuleLoadedAtStart = metrics.advisorModuleLoadedAtStart;
-    await page.locator("#advisor-fab").click();
-    await page.waitForFunction(() =>
-      performance.getEntriesByType("resource").some((entry) => entry.name.includes("advisor-ui.js")),
-      null,
-      { timeout: 8000 }
-    );
-    const advisorModuleLoadedAfterOpen = await page.evaluate(() =>
-      performance.getEntriesByType("resource").some((entry) => entry.name.includes("advisor-ui.js"))
-    );
-    const advisorDialogOpened = await page.locator("#advisor-dialog").evaluate(element => element.open);
-    await page.locator("#close-advisor-dialog").click();
+    const advisorFab = page.locator("#advisor-fab");
+    const advisorFabVisible = await advisorFab.isVisible();
+    let advisorModuleLoadedAfterOpen = advisorModuleLoadedAtStart;
+    let advisorDialogOpened = false;
+    if (advisorFabVisible) {
+      await advisorFab.click();
+      await page.waitForFunction(() =>
+        performance.getEntriesByType("resource").some((entry) => entry.name.includes("advisor-ui.js")),
+        null,
+        { timeout: 8000 }
+      );
+      advisorModuleLoadedAfterOpen = await page.evaluate(() =>
+        performance.getEntriesByType("resource").some((entry) => entry.name.includes("advisor-ui.js"))
+      );
+      advisorDialogOpened = await page.locator("#advisor-dialog").evaluate(element => element.open);
+      await page.locator("#close-advisor-dialog").click();
+    }
     interaction = {
       catalogRequestsBeforeTyping: before,
       catalogRequestsAfterFirstQuery: afterFirstQuery,
@@ -260,6 +266,8 @@ async function runSample(browser, variant, surface, viewport, iteration) {
       obsoleteCatalogRequestsAborted: catalogFailures.length,
       latestSearchRequest: searchRequests.at(-1) || null,
       advisorModuleLoadedAtStart,
+      advisorFabVisible,
+      advisorFabHiddenToAvoidFilterObstruction: !advisorFabVisible,
       advisorModuleLoadedAfterOpen,
       advisorDialogOpened
     };
@@ -278,6 +286,10 @@ async function runSample(browser, variant, surface, viewport, iteration) {
       (apiCalls["/api/admin/sales/summary"] || 0);
     await page.locator("#admin-nav-pdf").click();
     await page.locator("#preview-pdf").click();
+    // The PDF export now opens a design chooser before loading the PDF module.
+    if (await page.locator("#pdf-design-dialog").count()) {
+      await page.locator("#pdf-design-preview").click();
+    }
     await page.waitForFunction(() =>
       performance.getEntriesByType("resource").some((entry) => entry.name.includes("catalog-pdf.js")),
       null,
@@ -405,8 +417,11 @@ const checks = {
   })(),
   baselineAdvisorStillOpens: baselineStorefront?.interaction?.advisorDialogOpened === true,
   candidateDefersAdvisorUntilOpened: candidateStorefront?.interaction?.advisorModuleLoadedAtStart === false &&
-    candidateStorefront?.interaction?.advisorModuleLoadedAfterOpen === true &&
-    candidateStorefront?.interaction?.advisorDialogOpened === true
+    (candidateStorefront?.interaction?.advisorFabVisible === false
+      ? candidateStorefront?.interaction?.advisorModuleLoadedAfterOpen === false &&
+        candidateStorefront?.interaction?.advisorFabHiddenToAvoidFilterObstruction === true
+      : candidateStorefront?.interaction?.advisorModuleLoadedAfterOpen === true &&
+        candidateStorefront?.interaction?.advisorDialogOpened === true)
 };
 
 const report = {

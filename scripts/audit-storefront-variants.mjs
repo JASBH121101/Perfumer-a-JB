@@ -1,0 +1,319 @@
+import { mkdir, writeFile } from "node:fs/promises";
+import { dirname, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+
+const playwrightModule = process.env.PLAYWRIGHT_MODULE;
+if (!playwrightModule) throw new Error("PLAYWRIGHT_MODULE is required");
+const { chromium } = await import(pathToFileURL(resolve(playwrightModule)).href);
+
+const args = process.argv.slice(2);
+const readArg = (name, fallback) => {
+  const value = args.find((arg) => arg.startsWith("--" + name + "="));
+  return value ? value.slice(name.length + 3) : fallback;
+};
+const targetUrl = new URL(readArg("url", process.env.TARGET_URL || "http://127.0.0.1:8787/"));
+const outputPath = resolve(readArg("output", ".jb-expert-qa/reports/storefront-variants.json"));
+const screenshotRoot = resolve(readArg("screenshots", ".jb-expert-qa/reports/storefront-variant-evidence"));
+const allowedOrigin = targetUrl.origin;
+if (!["http:", "https:"].includes(targetUrl.protocol)) throw new Error("Target URL must use HTTP or HTTPS");
+if (targetUrl.hostname !== "127.0.0.1" && targetUrl.hostname !== "localhost") {
+  throw new Error("Storefront variant audit is restricted to the isolated local preview");
+}
+
+const templates = ["classic", "editorial", "luxury", "modern"];
+const themes = ["light", "dark"];
+const campaigns = [
+  { id: "none", name: "", active: false },
+  { id: "valentines", name: "San Valentín", active: true },
+  { id: "mothers-day", name: "Día de la Madre", active: true },
+  { id: "fathers-day", name: "Día del Padre", active: true },
+  { id: "agostinas", name: "Fiestas Agostinas", active: true },
+  { id: "independence", name: "Independencia", active: true },
+  { id: "halloween", name: "Halloween", active: true },
+  { id: "black-november", name: "Black November", active: true },
+  { id: "christmas", name: "Navidad", active: true },
+  { id: "custom", name: "Lanzamiento especial JB", active: true }
+];
+const viewports = [
+  { name: "mobile", width: 390, height: 844 },
+  { name: "tablet", width: 768, height: 1024 },
+  { name: "desktop", width: 1365, height: 900 }
+];
+
+const browser = await chromium.launch({ headless: true });
+const results = [];
+const runtimeErrors = [];
+const externalRequestsBlocked = [];
+await mkdir(screenshotRoot, { recursive: true });
+
+try {
+  for (const viewport of viewports) {
+    for (const theme of themes) {
+      const context = await browser.newContext({
+      viewport: { width: viewport.width, height: viewport.height },
+      deviceScaleFactor: 1,
+      serviceWorkers: "block",
+      colorScheme: theme,
+      reducedMotion: "reduce"
+    });
+    const page = await context.newPage();
+    page.on("pageerror", (error) => runtimeErrors.push({
+      viewport: viewport.name, message: error.message
+    }));
+    page.on("console", (message) => {
+      if (message.type() === "error") runtimeErrors.push({
+        viewport: viewport.name, message: message.text()
+      });
+    });
+    await page.route("**/*", async (route) => {
+      const url = new URL(route.request().url());
+      if (url.origin !== allowedOrigin) {
+        externalRequestsBlocked.push({ url: url.href, viewport: viewport.name });
+        await route.abort("blockedbyclient");
+        return;
+      }
+      await route.continue();
+    });
+
+    await page.goto(targetUrl.href, { waitUntil: "domcontentloaded", timeout: 30000 });
+    await page.waitForFunction(() => {
+      const text = document.querySelector("#catalog-count")?.textContent || "";
+      return /productos|no disponible/iu.test(text);
+    }, null, { timeout: 15000 });
+    await page.evaluate(() => document.fonts?.ready);
+    for (const template of templates) {
+      for (const campaign of campaigns) {
+        await page.evaluate(({ templateId, campaignData }) => {
+          document.body.dataset.storefrontTemplate = templateId;
+          document.body.dataset.storefrontCampaign = campaignData.active ? campaignData.id : "none";
+          const banner = document.querySelector("#storefront-campaign-banner");
+          const title = document.querySelector("#storefront-campaign-title");
+          if (title) title.textContent = campaignData.active ? campaignData.name : "";
+          if (banner) banner.hidden = !campaignData.active;
+          window.dispatchEvent(new Event("resize"));
+        }, { templateId: template, campaignData: campaign });
+        await page.waitForTimeout(45);
+
+        const metrics = await page.evaluate((expectedTheme) => {
+          const rect = (selector) => {
+            const node = document.querySelector(selector);
+            if (!node || node.hidden || getComputedStyle(node).display === "none" || getComputedStyle(node).visibility === "hidden") return null;
+            const value = node.getBoundingClientRect();
+            return {
+              left: Number(value.left.toFixed(1)),
+              top: Number(value.top.toFixed(1)),
+              right: Number(value.right.toFixed(1)),
+              bottom: Number(value.bottom.toFixed(1)),
+              width: Number(value.width.toFixed(1)),
+              height: Number(value.height.toFixed(1))
+            };
+          };
+          const intersects = (a, b) => Boolean(a && b &&
+            a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top);
+          const banner = document.querySelector("#storefront-campaign-banner");
+          const title = document.querySelector("#storefront-campaign-title");
+          const bannerTitleClipped = Boolean(title &&
+            (title.scrollWidth > title.clientWidth + 1 || title.scrollHeight > title.clientHeight + 1));
+          const body = getComputedStyle(document.body);
+          const bannerStyle = banner ? getComputedStyle(banner) : null;
+          const fabNode = document.querySelector("#advisor-fab");
+          const fabStyle = fabNode ? getComputedStyle(fabNode) : null;
+          const fabRawRect = fabNode ? (() => {
+            const value = fabNode.getBoundingClientRect();
+            return { left:value.left, top:value.top, right:value.right, bottom:value.bottom,
+              width:value.width, height:value.height };
+          })() : null;
+          const fabHidden = !fabStyle || fabStyle.display === "none" || fabStyle.visibility === "hidden";
+          const fabRect = rect("#advisor-fab");
+          const filterRects = [
+            ["#search", rect("#search")],
+            ["#segment-filter-wrap", rect("#segment-filter-wrap")],
+            ["#category-filter-wrap", rect("#category-filter-wrap")]
+          ];
+          const rawFabOverlaps = filterRects
+            .filter(([, box]) => intersects(fabRawRect, box))
+            .map(([selector]) => selector);
+          const fabOverlaps = fabHidden ? [] : rawFabOverlaps;
+          const contrastRgb = (value) => {
+            const match = String(value || "").match(/rgba?\(([^)]+)\)/u);
+            if (!match) return null;
+            const parts = match[1].split(",").map(Number);
+            if (parts.length < 3 || parts.slice(0,3).some(part => !Number.isFinite(part))) return null;
+            return parts.slice(0,3).map(part => Math.max(0,Math.min(255,part))/255);
+          };
+          const luminance = (rgb) => {
+            const linear = rgb.map(value => value <= .04045 ? value/12.92 : ((value+.055)/1.055)**2.4);
+            return .2126*linear[0] + .7152*linear[1] + .0722*linear[2];
+          };
+          const contrast = (foreground, background) => {
+            const a=luminance(foreground), b=luminance(background);
+            return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+          };
+          const opaqueBackground = (node) => {
+            let current=node;
+            while(current){
+              const color=contrastRgb(getComputedStyle(current).backgroundColor);
+              if(color && getComputedStyle(current).backgroundColor !== "rgba(0, 0, 0, 0)") return color;
+              current=current.parentElement;
+            }
+            return contrastRgb(getComputedStyle(document.body).backgroundColor) || [1,1,1];
+          };
+          const contrastChecks = [".text-link",".product-inspiration","#storefront-campaign-banner h2","#storefront-campaign-banner .eyebrow"];
+          const contrastFailures = [];
+          for(const selector of contrastChecks){
+            for(const node of document.querySelectorAll(selector)){
+              const style=getComputedStyle(node);
+              if(!node.textContent.trim() || style.display==="none" || style.visibility==="hidden" || node.getClientRects().length===0 || node.closest("[hidden]")) continue;
+              const fg=contrastRgb(style.color);
+              const bg=opaqueBackground(node);
+              if(!fg || !bg) continue;
+              const ratio=contrast(fg,bg);
+              const large=Number.parseFloat(style.fontSize)>=24;
+              const minimum=large?3:4.5;
+              if(ratio+0.01<minimum) contrastFailures.push({selector,ratio:Number(ratio.toFixed(2)),minimum});
+            }
+          }
+          const bodyBackground = getComputedStyle(document.body).backgroundColor;
+          const systemDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+          const scrollWidth = document.documentElement.scrollWidth;
+          return {
+            viewportWidth: window.innerWidth,
+            documentScrollWidth: scrollWidth,
+            horizontalOverflow: scrollWidth > window.innerWidth,
+            campaignBannerVisible: Boolean(banner && !banner.hidden),
+            campaignTitleClipped: bannerTitleClipped,
+            campaignBannerHeight: rect("#storefront-campaign-banner")?.height ?? 0,
+            campaignTitle: rect("#storefront-campaign-title"),
+            advisorFab: fabRect,
+            advisorFabRaw: fabRawRect,
+            advisorFabHidden: fabHidden,
+            advisorFabObstructed: fabNode?.dataset.obstructed === "true",
+            advisorFabSuppressedForOverlap: rawFabOverlaps.length > 0 && fabHidden && fabNode?.dataset.obstructed === "true",
+            filterRects: Object.fromEntries(filterRects),
+            advisorOverlaps: fabOverlaps,
+            contrastFailures,
+            bodyBackground,
+            systemDark,
+            themePreferenceMatches: systemDark === (expectedTheme === "dark"),
+            tokens: {
+              paper: body.getPropertyValue("--paper").trim(),
+              white: body.getPropertyValue("--white").trim(),
+              gold: body.getPropertyValue("--gold").trim(),
+              dark: body.getPropertyValue("--dark").trim(),
+              ink: body.getPropertyValue("--ink").trim()
+            },
+            campaignBannerBackground: bannerStyle?.backgroundColor ?? null,
+            campaignBannerColor: bannerStyle?.color ?? null,
+            hero: rect(".hero"),
+            catalog: rect("#catalogo"),
+            productGrid: rect("#product-grid")
+          };
+        }, theme);
+
+        const filename = template + "--" + campaign.id + "--" + theme + "--" + viewport.name + ".png";
+        const screenshotPath = resolve(screenshotRoot, filename);
+        await page.screenshot({
+          path: screenshotPath,
+          fullPage: true,
+          animations: "disabled",
+          caret: "hide"
+        });
+        const issues = [];
+        if (metrics.horizontalOverflow) issues.push("horizontal-overflow");
+        if (metrics.campaignTitleClipped) issues.push("campaign-title-clipped");
+        if (metrics.advisorOverlaps.length) issues.push("advisor-overlaps-filter");
+        if (metrics.contrastFailures.length) issues.push("text-contrast-below-aa");
+        if (!metrics.themePreferenceMatches) issues.push("theme-preference-mismatch");
+        results.push({
+          template,
+          campaign: campaign.id,
+          campaignName: campaign.name,
+          viewport: viewport.name,
+          theme,
+          screenshot: filename,
+          metrics,
+          issues
+        });
+      }
+    }
+      await context.close();
+    }
+  }
+} finally {
+  await browser.close();
+}
+
+const report = {
+  schemaVersion: 1,
+  target: targetUrl.origin + targetUrl.pathname,
+  generatedAt: new Date().toISOString(),
+  templateCount: templates.length,
+  campaignCount: campaigns.length,
+  viewportCount: viewports.length,
+  themeCount: themes.length,
+  expectedCases: templates.length * campaigns.length * viewports.length * themes.length,
+  completedCases: results.length,
+  templates,
+  campaigns: campaigns.map(({ id, name }) => ({ id, name })),
+  viewports,
+  themes,
+  themePreferenceComparisons: templates.flatMap(template => viewports.map(viewport => {
+    const light = results.find(item => item.template === template && item.campaign === "none" && item.viewport === viewport.name && item.theme === "light");
+    const dark = results.find(item => item.template === template && item.campaign === "none" && item.viewport === viewport.name && item.theme === "dark");
+    const unchanged = Boolean(light && dark && light.metrics.bodyBackground === dark.metrics.bodyBackground);
+    const expectedUnchanged = template === "luxury";
+    return { template, viewport: viewport.name, unchanged, expectedUnchanged,
+      passed: Boolean(light && dark) && unchanged === expectedUnchanged,
+      lightBackground: light?.metrics.bodyBackground ?? null, darkBackground: dark?.metrics.bodyBackground ?? null };
+  })),
+  summary: {
+    horizontalOverflowCases: results.filter((item) => item.issues.includes("horizontal-overflow")).length,
+    clippedCampaignTitleCases: results.filter((item) => item.issues.includes("campaign-title-clipped")).length,
+    advisorOverlapCases: results.filter((item) => item.issues.includes("advisor-overlaps-filter")).length,
+    advisorOverlapSuppressedCases: results.filter((item) => item.metrics.advisorFabSuppressedForOverlap).length,
+    contrastFailureCases: results.filter((item) => item.issues.includes("text-contrast-below-aa")).length,
+    themePreferenceMismatchCases: results.filter((item) => item.issues.includes("theme-preference-mismatch")).length,
+    themePreferenceComparisonFailures: templates.length * viewports.length - templates.flatMap(template => viewports.map(viewport => {
+      const light = results.find(item => item.template === template && item.campaign === "none" && item.viewport === viewport.name && item.theme === "light");
+      const dark = results.find(item => item.template === template && item.campaign === "none" && item.viewport === viewport.name && item.theme === "dark");
+      const unchanged = Boolean(light && dark && light.metrics.bodyBackground === dark.metrics.bodyBackground);
+      return Boolean(light && dark) && unchanged === (template === "luxury");
+    })).filter(Boolean).length,
+    runtimeErrorCount: runtimeErrors.length,
+    externalRequestsBlocked: externalRequestsBlocked.length,
+    issueCounts: results.reduce((counts, item) => {
+      for (const issue of item.issues) counts[issue] = (counts[issue] || 0) + 1;
+      return counts;
+    }, {})
+  },
+  runtimeErrors,
+  externalRequestsBlocked,
+  results
+};
+await mkdir(dirname(outputPath), { recursive: true });
+await writeFile(outputPath, JSON.stringify(report, null, 2) + "\n", "utf8");
+console.log(JSON.stringify(report.summary));
+console.log("Storefront variant report saved to " + outputPath);
+console.log("Screenshots saved to " + screenshotRoot);
+if (results.length !== report.expectedCases) {
+  throw new Error("Incomplete visual variant matrix: " + results.length + "/" + report.expectedCases);
+}
+if (runtimeErrors.length) {
+  throw new Error("Browser runtime errors detected: " + runtimeErrors.length);
+}
+const failedVisualCases = results.filter((item) => item.issues.length > 0);
+if (failedVisualCases.length) {
+  console.log("Visual failing cases:", JSON.stringify(failedVisualCases.map(item => ({
+    template: item.template, campaign: item.campaign, viewport: item.viewport, theme: item.theme,
+    issues: item.issues, advisorOverlaps: item.metrics.advisorOverlaps,
+    advisorFabHidden: item.metrics.advisorFabHidden, advisorFabObstructed: item.metrics.advisorFabObstructed,
+    filterRects: item.metrics.filterRects, contrastFailures: item.metrics.contrastFailures,
+    bannerBackground: item.metrics.campaignBannerBackground, bannerColor: item.metrics.campaignBannerColor
+  }))));
+  throw new Error("Visual/accessibility defects remain in " + failedVisualCases.length +
+    " cases: " + JSON.stringify(report.summary.issueCounts));
+}
+const themeComparisonFailures = report.themePreferenceComparisons.filter(item => !item.passed);
+if (themeComparisonFailures.length) {
+  throw new Error("System color-scheme behavior failed: " + JSON.stringify(themeComparisonFailures));
+}

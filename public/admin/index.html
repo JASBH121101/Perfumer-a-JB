@@ -6,10 +6,10 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#171411">
   <title>Administración — Perfumería JB</title>
-  <link rel="stylesheet" href="../assets/styles.css?v=20261119-accessible-contrast-v1">
+  <link rel="stylesheet" href="../assets/styles.css?v=20261120-storefront-campaigns-v1">
   <script src="../assets/runtime-config.js"></script>
   <script type="module" src="../assets/admin-navigation.js?v=20261117-compact-admin-v2"></script>
-  <script type="module" src="../assets/admin-v2.js?v=20261119-lazy-image-optimizer-v1"></script>
+  <script type="module" src="../assets/admin-v2.js?v=20261120-storefront-campaigns-v1"></script>
 </head>
 <body class="admin-body">
   <header class="site-header admin-header"><a class="brand" href="../"><img class="brand-logo" src="../assets/logo-perfumeria-jb.svg" alt="Perfumería JB" width="66" height="66"></a><a class="header-link" href="../">Ver tienda ↗</a></header>
@@ -53,6 +53,70 @@
         </div>
       </section>
       </section>
+      <dialog id="pdf-design-dialog" class="pdf-design-dialog" aria-labelledby="pdf-design-title">
+        <div class="pdf-design-dialog__header">
+          <div><p class="eyebrow">PERSONALIZACIÓN DEL DOCUMENTO</p><h2 id="pdf-design-title">Diseño del catálogo PDF</h2><p>Elegí una plantilla y la presentación de la marca de agua antes de generar el documento.</p></div>
+          <button id="pdf-design-cancel-top" class="button button-outline" type="button" aria-label="Cerrar opciones">×</button>
+        </div>
+        <div class="pdf-design-dialog__grid">
+          <label>Plantilla
+            <select id="pdf-template">
+              <option value="classic">JB Clásica — diseño habitual</option>
+              <option value="editorial">Editorial — limpio y cálido</option>
+              <option value="luxury">Luxury — negro y dorado</option>
+              <option value="modern">Comercial — dinámico y moderno</option>
+            </select>
+          </label>
+          <label>Campaña
+            <select id="pdf-campaign">
+              <option value="none">Sin campaña</option>
+              <option value="valentines">San Valentín</option>
+              <option value="mothers-day">Día de la Madre</option>
+              <option value="fathers-day">Día del Padre</option>
+              <option value="agostinas">Fiestas Agostinas</option>
+              <option value="independence">Independencia</option>
+              <option value="halloween">Halloween</option>
+              <option value="black-november">Black November</option>
+              <option value="christmas">Navidad</option>
+              <option value="custom">Campaña personalizada</option>
+            </select>
+          </label>
+          <label id="pdf-custom-campaign-field" hidden>Nombre de la campaña
+            <input id="pdf-custom-campaign-name" type="text" maxlength="60" placeholder="Ej. Aniversario Perfumería JB">
+          </label>
+          <label>Marca de agua
+            <select id="pdf-watermark-mode">
+              <option value="auto">Automática (JB o campaña)</option>
+              <option value="brand">Logo de Perfumería JB</option>
+              <option value="campaign">Texto de la campaña</option>
+              <option value="combined">Logo + campaña</option>
+              <option value="none">Sin marca de agua</option>
+            </select>
+          </label>
+          <label>Texto personalizado de marca de agua
+            <input id="pdf-watermark-text" type="text" maxlength="48" placeholder="Opcional; reemplaza el texto automático">
+          </label>
+          <label>Opacidad <output id="pdf-watermark-opacity-value" for="pdf-watermark-opacity">6.5%</output>
+            <input id="pdf-watermark-opacity" type="range" min="2" max="15" step="0.5" value="6.5">
+          </label>
+          <label>Tamaño <output id="pdf-watermark-size-value" for="pdf-watermark-size">68%</output>
+            <input id="pdf-watermark-size" type="range" min="20" max="80" step="2" value="68">
+          </label>
+          <label>Posición
+            <select id="pdf-watermark-position">
+              <option value="center">Centro</option>
+              <option value="diagonal">Diagonal</option>
+              <option value="tile">Patrón repetido</option>
+            </select>
+          </label>
+        </div>
+        <p class="pdf-design-dialog__hint">La marca de agua será discreta para no tapar fotografías, nombres, notas ni precios. Estos ajustes se aplican solamente al PDF que estás generando.</p>
+        <div class="pdf-design-dialog__actions">
+          <button id="pdf-design-cancel" class="button button-outline" type="button">Cancelar</button>
+          <button id="pdf-design-preview" class="button button-outline" type="button">Vista previa</button>
+          <button id="pdf-design-generate" class="button button-dark" type="button">Generar PDF</button>
+        </div>
+      </dialog>
       <section id="admin-panel-sales" class="admin-module" data-admin-panel="sales" hidden>
       <section class="admin-card sales-summary" aria-labelledby="sales-summary-title">
         <div class="card-heading"><div><p class="eyebrow">CONTROL TEMPORAL</p><h2 id="sales-summary-title">Resumen de ventas y ganancias</h2></div>
@@ -113,6 +177,57 @@
             <button id="copy-public-catalog-url" class="button button-dark" type="button">Copiar enlace</button>
           </div>
           <p id="public-catalog-copy-status" class="form-message public-catalog-copy-status" role="status" aria-live="polite">Este es el enlace público de tu tienda.</p>
+        </section>
+        <section class="admin-card storefront-admin-card" aria-labelledby="storefront-settings-title">
+          <div class="card-heading">
+            <div>
+              <p class="eyebrow">DISEÑO DE LA TIENDA</p>
+              <h2 id="storefront-settings-title">Plantilla y campañas</h2>
+              <p class="muted">Configurá la presentación pública. El PDF conserva sus propios ajustes.</p>
+            </div>
+          </div>
+          <form id="storefront-form" class="form-grid">
+            <label>Plantilla del catálogo
+              <select id="storefront-template" name="template">
+                <option value="classic">JB Clásica — habitual</option>
+                <option value="editorial">Editorial — clara y cálida</option>
+                <option value="luxury">Luxury — elegante y oscura</option>
+                <option value="modern">Comercial — moderna y dinámica</option>
+              </select>
+            </label>
+            <label>Campaña de temporada
+              <select id="storefront-campaign" name="campaignId">
+                <option value="none">Sin campaña</option>
+                <option value="valentines">San Valentín</option>
+                <option value="mothers-day">Día de la Madre</option>
+                <option value="fathers-day">Día del Padre</option>
+                <option value="agostinas">Fiestas Agostinas</option>
+                <option value="independence">Independencia</option>
+                <option value="halloween">Halloween</option>
+                <option value="black-november">Black November</option>
+                <option value="christmas">Navidad</option>
+                <option value="custom">Campaña personalizada</option>
+              </select>
+            </label>
+            <label id="storefront-custom-campaign-field" hidden>Nombre de la campaña personalizada
+              <input id="storefront-custom-campaign-name" name="customCampaignName" maxlength="60" placeholder="Ej. Aniversario Perfumería JB">
+            </label>
+            <label class="checkbox-row storefront-campaign-toggle">
+              <input id="storefront-campaign-enabled" name="campaignEnabled" type="checkbox">
+              Activar campaña en la tienda pública
+            </label>
+            <label>Inicio programado (opcional)
+              <input id="storefront-campaign-start" name="startsAt" type="datetime-local">
+            </label>
+            <label>Finalización programada (opcional)
+              <input id="storefront-campaign-end" name="endsAt" type="datetime-local">
+            </label>
+            <div class="field-wide storefront-settings-actions">
+              <p class="muted">Sin fecha de inicio, la campaña comienza al activarla. Al llegar a la fecha final, la tienda vuelve automáticamente a su presentación normal. Las fechas usan la hora local del dispositivo desde el que configurás.</p>
+              <button id="save-storefront-settings" class="button button-dark" type="submit">Guardar diseño de la tienda</button>
+              <p id="storefront-settings-message" class="form-message" role="status" aria-live="polite"></p>
+            </div>
+          </form>
         </section>
         <details class="admin-settings-details">
           <summary class="admin-settings-summary" aria-controls="contact-form">

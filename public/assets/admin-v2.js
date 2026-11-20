@@ -11,7 +11,7 @@ async function optimizeProductImageFile(file) {
 }
 let catalogPdfModulePromise = null;
 async function loadCatalogPdfModule() {
-  catalogPdfModulePromise ||= import("./catalog-pdf.js?v=20261116-pdf-cover-storefront-hero-v1");
+  catalogPdfModulePromise ||= import("./catalog-pdf.js?v=20261120-pdf-campaign-templates-v1");
   return catalogPdfModulePromise;
 }
 import {
@@ -24,6 +24,7 @@ import {
   parseProductTags,
   isCategoryActive,
 } from "./catalog-options.js?v=20261116-active-pdf-types-v1";
+import { resolvePdfDesign } from "./campaign-templates.js?v=20261120-pdf-campaign-templates-v1";
 const $ = selector => document.querySelector(selector);
 const apiBaseUrl = String(globalThis.PERFUMERIA_CONFIG?.apiBaseUrl ?? "").trim();
 const API_ROOT = apiBaseUrl
@@ -377,10 +378,46 @@ async function verifySession() {
     message("#login-message","No se pudo comprobar el estado del acceso: " + detail,true);
   }
 }
+function toDateTimeLocal(value) {
+  if (!value) return "";
+  const date = new Date(value);
+  if (!Number.isFinite(date.getTime())) return "";
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+}
+function fromDateTimeLocal(value) {
+  if (!value) return null;
+  const date = new Date(value);
+  if (!Number.isFinite(date.getTime())) throw new Error("Revisá la fecha y la hora programadas.");
+  return date.toISOString();
+}
+function syncStorefrontCampaignFields() {
+  const campaignId = $("#storefront-campaign").value;
+  const isCustom = campaignId === "custom";
+  const noCampaign = campaignId === "none";
+  $("#storefront-custom-campaign-field").hidden = !isCustom;
+  $("#storefront-custom-campaign-name").required = isCustom;
+  $("#storefront-campaign-enabled").disabled = noCampaign;
+  if (noCampaign) $("#storefront-campaign-enabled").checked = false;
+  $("#storefront-campaign-start").disabled = noCampaign;
+  $("#storefront-campaign-end").disabled = noCampaign;
+}
+function renderStorefrontSettings() {
+  const settings = data.settings?.storefront || {
+    template: "classic", campaignId: "none", customCampaignName: "",
+    campaignEnabled: false, startsAt: null, endsAt: null,
+  };
+  $("#storefront-template").value = settings.template || "classic";
+  $("#storefront-campaign").value = settings.campaignId || "none";
+  $("#storefront-custom-campaign-name").value = settings.customCampaignName || "";
+  $("#storefront-campaign-enabled").checked = settings.campaignEnabled === true;
+  $("#storefront-campaign-start").value = toDateTimeLocal(settings.startsAt);
+  $("#storefront-campaign-end").value = toDateTimeLocal(settings.endsAt);
+  syncStorefrontCampaignFields();
+}
 async function refresh() {
   const result=await api("/api/admin/bootstrap-data");
   data=result;
-  renderProducts(); renderCategories(); renderPdfFilters(); renderContactsAdmin(); renderStats();
+  renderProducts(); renderCategories(); renderPdfFilters(); renderContactsAdmin(); renderStats(); renderStorefrontSettings();
   initializeSalesForm();
 }
 function renderStats() {
@@ -729,8 +766,14 @@ function renderPdfFilters() {
   select.value = categories.some(category => String(category.id) === String(selected)) ? selected : "all";
 }
 
-async function generateCatalogPdf({ printImmediately = false } = {}) {
+async function generateCatalogPdf({ printImmediately = false, design = {} } = {}) {
   message("#admin-message", "Preparando el generador de PDF…");
+  const printWindow = window.open("", "_blank");
+  if (!printWindow) {
+    message("#admin-message", "El navegador bloqueó la vista previa. Permití las ventanas emergentes para este sitio e intentá de nuevo.", true);
+    return;
+  }
+  const pdfDesign = resolvePdfDesign(design);
   const { buildCatalogPdfHtml, filterCatalogProductsForPdf } = await loadCatalogPdfModule();
   const filters = {
     availability: $("#pdf-availability")?.value || "both",
@@ -740,12 +783,8 @@ async function generateCatalogPdf({ printImmediately = false } = {}) {
   };
   const products = filterCatalogProductsForPdf(data.products, data.categories, filters);
   if (!products.length) {
+    printWindow.close();
     message("#admin-message", "No hay productos publicados que coincidan con esos filtros.", true);
-    return;
-  }
-  const printWindow = window.open("", "_blank");
-  if (!printWindow) {
-    message("#admin-message", "El navegador bloqueó la vista previa. Permití las ventanas emergentes para este sitio e intentá de nuevo.", true);
     return;
   }
   const selectedCategory = data.categories.find(item => String(item.id) === String(filters.categoryId));
@@ -768,7 +807,8 @@ async function generateCatalogPdf({ printImmediately = false } = {}) {
     contacts: data.contacts || [],
     imageUrl: imageItemSource,
     logoUrl: new URL("../assets/logo-perfumeria-jb.svg", location.href).href,
-    watermarkUrl: new URL("../assets/logo-perfumeria-jb.svg", location.href).href,
+    watermarkUrl: pdfDesign.watermark.includeLogo ? new URL("../assets/logo-perfumeria-jb.svg", location.href).href : "",
+    design,
     coverImageUrl: new URL("../assets/pdf-cover-jb.avif", location.href).href,
     publicUrl: new URL("../", location.href).href,
     dateLabel: new Date().toLocaleDateString("es-NI", {
@@ -813,8 +853,33 @@ async function generateCatalogPdf({ printImmediately = false } = {}) {
   else printWindow.addEventListener("load", () => { void waitForAssets(); }, { once: true });
   message("#admin-message", products.length + " productos preparados. Revisá la vista previa antes de guardar el PDF.");
 }
-function exportAvailableProductsPDF() {
-  void generateCatalogPdf({ printImmediately: true });
+function readPdfDesignOptions() {
+  return {
+    templateId: $("#pdf-template")?.value || "classic",
+    campaignId: $("#pdf-campaign")?.value || "none",
+    customCampaignName: $("#pdf-custom-campaign-name")?.value || "",
+    watermarkMode: $("#pdf-watermark-mode")?.value || "auto",
+    watermarkText: $("#pdf-watermark-text")?.value || "",
+    watermarkOpacity: Number($("#pdf-watermark-opacity")?.value || 6.5),
+    watermarkSize: Number($("#pdf-watermark-size")?.value || 68),
+    watermarkPosition: $("#pdf-watermark-position")?.value || "center",
+  };
+}
+function openPdfDesignDialog() {
+  const dialog = $("#pdf-design-dialog");
+  if (!dialog) {
+    message("#admin-message", "No se encontró el selector de diseño PDF.", true);
+    return;
+  }
+  $("#pdf-custom-campaign-field").hidden = $("#pdf-campaign").value !== "custom";
+  if (typeof dialog.showModal === "function") dialog.showModal();
+  else message("#admin-message", "Este navegador no admite el selector de diseño PDF.", true);
+}
+function runPdfWithSelectedDesign(printImmediately) {
+  const dialog = $("#pdf-design-dialog");
+  const design = readPdfDesignOptions();
+  if (dialog?.open) dialog.close();
+  void generateCatalogPdf({ printImmediately, design });
 }
 function exportCatalogJSON() {
   const date=new Date().toISOString();
@@ -842,8 +907,21 @@ function exportCatalogCSV() {
   downloadCatalogFile("perfumeria-jb-productos-"+new Date().toISOString().slice(0,10)+".csv","\uFEFF"+rows.join("\r\n")+"\r\n","text/csv;charset=utf-8");
   message("#admin-message","Exportación CSV descargada.");
 }
-$("#preview-pdf").addEventListener("click",()=>{void generateCatalogPdf({printImmediately:false});});
-$("#export-pdf").addEventListener("click",exportAvailableProductsPDF);
+$("#preview-pdf").addEventListener("click", openPdfDesignDialog);
+$("#export-pdf").addEventListener("click", openPdfDesignDialog);
+$("#pdf-design-cancel").addEventListener("click", () => $("#pdf-design-dialog").close());
+$("#pdf-design-cancel-top").addEventListener("click", () => $("#pdf-design-dialog").close());
+$("#pdf-design-preview").addEventListener("click", () => runPdfWithSelectedDesign(false));
+$("#pdf-design-generate").addEventListener("click", () => runPdfWithSelectedDesign(true));
+$("#pdf-campaign").addEventListener("change", () => {
+  $("#pdf-custom-campaign-field").hidden = $("#pdf-campaign").value !== "custom";
+});
+$("#pdf-watermark-opacity").addEventListener("input", event => {
+  $("#pdf-watermark-opacity-value").textContent = Number(event.currentTarget.value).toFixed(1) + "%";
+});
+$("#pdf-watermark-size").addEventListener("input", event => {
+  $("#pdf-watermark-size-value").textContent = Number(event.currentTarget.value) + "%";
+});
 function formatMoney(value,currency) {
   const number=Number(value)||0;
   try{return new Intl.NumberFormat("es-NI",{style:"currency",currency,maximumFractionDigits:2}).format(number);}
@@ -1005,6 +1083,50 @@ $("#product-form").addEventListener("submit",async event=>{
     message("#editor-message",error.message,true);
   }
   finally{busy=false;}
+});
+$("#storefront-campaign").addEventListener("change", syncStorefrontCampaignFields);
+$("#storefront-form").addEventListener("submit", async event => {
+  event.preventDefault();
+  const campaignId = $("#storefront-campaign").value;
+  const startsInput = $("#storefront-campaign-start").value;
+  const endsInput = $("#storefront-campaign-end").value;
+  const messageNode = $("#storefront-settings-message");
+  if (startsInput && endsInput && new Date(endsInput).getTime() <= new Date(startsInput).getTime()) {
+    message("#storefront-settings-message", "La finalización debe ser posterior al inicio de la campaña.", true);
+    return;
+  }
+  let startsAt = null;
+  let endsAt = null;
+  try {
+    if (campaignId !== "none") {
+      startsAt = fromDateTimeLocal(startsInput);
+      endsAt = fromDateTimeLocal(endsInput);
+    }
+  } catch (error) {
+    message("#storefront-settings-message", error.message, true);
+    return;
+  }
+  const payload = {
+    template: $("#storefront-template").value,
+    campaignId,
+    customCampaignName: $("#storefront-custom-campaign-name").value.trim(),
+    campaignEnabled: campaignId !== "none" && $("#storefront-campaign-enabled").checked,
+    startsAt,
+    endsAt,
+  };
+  const button = $("#save-storefront-settings");
+  button.disabled = true;
+  messageNode.textContent = "Guardando diseño…";
+  messageNode.style.color = "";
+  try {
+    await api("/api/admin/storefront-settings", { method: "PUT", body: JSON.stringify(payload) });
+    await refresh();
+    message("#storefront-settings-message", "Diseño guardado. La tienda pública aplicará la plantilla y la campaña según el calendario.");
+  } catch (error) {
+    message("#storefront-settings-message", error.message, true);
+  } finally {
+    button.disabled = false;
+  }
 });
 $("#contact-form").addEventListener("submit",async event=>{
   event.preventDefault();

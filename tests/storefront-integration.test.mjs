@@ -1,0 +1,56 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const read = path => readFileSync(new URL(path, import.meta.url), "utf8");
+const publicHtml = read("../public/index.html");
+const publicStore = read("../public/assets/store.js");
+const publicCss = read("../public/assets/styles.css");
+const adminHtml = read("../public/admin/index.html");
+const adminScript = read("../public/assets/admin-v2.js");
+const worker = read("../src/worker/index.mjs");
+const repository = read("../src/platform/postgres-catalog-repository.mjs");
+
+test("public catalogue defaults to classic with campaign banner hidden", () => {
+  assert.match(publicHtml, /<body data-storefront-template="classic" data-storefront-campaign="none">/u);
+  assert.match(publicHtml, /id="storefront-campaign-banner"[^>]*hidden/u);
+  assert.ok(publicHtml.indexOf('id="storefront-campaign-banner"') < publicHtml.indexOf('id="catalogo"'));
+});
+
+test("public storefront applies only validated theme identifiers and inserts campaign name as text", () => {
+  assert.ok(publicStore.includes("function applyStorefrontSettings(settings = {})"));
+  assert.ok(publicStore.includes("allowedTemplates.has(settings.template)"));
+  assert.ok(publicStore.includes("allowedCampaigns.has(campaign.id)"));
+  assert.ok(publicStore.includes("title.textContent = campaignActive ? String(campaign.name"));
+  assert.ok(publicStore.includes("applyStorefrontSettings(data.storefront || {})"));
+});
+
+test("admin offers template, seasonal, custom and scheduled campaign controls", () => {
+  for (const id of [
+    "storefront-form", "storefront-template", "storefront-campaign",
+    "storefront-custom-campaign-name", "storefront-campaign-enabled",
+    "storefront-campaign-start", "storefront-campaign-end",
+  ]) assert.ok(adminHtml.includes(`id="${id}"`), id);
+  assert.ok(adminScript.includes('api("/api/admin/storefront-settings", { method: "PUT"'));
+  assert.ok(adminScript.includes("return date.toISOString()"));
+});
+
+test("campaign configuration writes are owner-authenticated and same-origin protected", () => {
+  const route = worker.slice(worker.indexOf('async function handleAdmin'), worker.indexOf('export async function handleRequest'));
+  assert.ok(route.includes("const session = await requireAdmin(request, database, now)"));
+  assert.match(route, /\/api\/admin\/storefront-settings/u);
+  assert.ok(route.includes("assertSameOrigin(request, url, env)"));
+  assert.ok(route.includes("normalizeStorefrontSettings(body)"));
+});
+
+test("storefront preferences use the existing business_settings table with an upsert", () => {
+  assert.match(repository, /SELECT setting_key, setting_value FROM business_settings/u);
+  assert.ok(repository.includes("INSERT INTO business_settings (setting_key, setting_value)"));
+  assert.ok(repository.includes("      storefront,"));
+  assert.ok(publicCss.includes('body[data-storefront-template="editorial"]'));
+  assert.ok(publicCss.includes('body[data-storefront-template="luxury"]'));
+  assert.ok(publicCss.includes('body[data-storefront-template="modern"]'));
+  for (const campaign of ["valentines", "mothers-day", "fathers-day", "agostinas", "independence", "halloween", "black-november", "christmas"]) {
+    assert.ok(publicCss.includes(`data-storefront-campaign="${campaign}"`), campaign);
+  }
+});

@@ -1,3 +1,4 @@
+import { normalizeStorefrontSettings } from "../domain/storefront-settings.mjs";
 const PRODUCT_SELECT = `
   SELECT
     p.id, p.sku, p.name, p.slug, p.template_category_id, p.catalog_category_id,
@@ -142,12 +143,30 @@ export class PostgresCatalogRepository {
   async getCatalogSettings() {
     const rows = await this.queryAll("SELECT setting_key, setting_value FROM business_settings");
     const values = Object.fromEntries(rows.map(row => [row.setting_key, row.setting_value]));
+    let storefront = normalizeStorefrontSettings();
+    if (values.storefront) {
+      try {
+        storefront = normalizeStorefrontSettings(JSON.parse(values.storefront));
+      } catch {
+        // A malformed optional presentation setting must never take the public catalogue offline.
+      }
+    }
     return {
       primaryCurrency: values.primaryCurrency || "USD",
       photosEnabled: values.photosEnabled !== "false",
       businessName: values.businessName || "Perfumería JB",
       locale: values.locale || "es",
+      storefront,
     };
+  }
+
+  async saveStorefrontSettings(settings) {
+    const normalized = normalizeStorefrontSettings(settings);
+    await this.queryRun(
+      "INSERT INTO business_settings (setting_key, setting_value) VALUES (?, ?) ON CONFLICT (setting_key) DO UPDATE SET setting_value = excluded.setting_value",
+      ["storefront", JSON.stringify(normalized)],
+    );
+    return normalized;
   }
 
   async listEnabledCurrencies() {

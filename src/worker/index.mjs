@@ -1,3 +1,4 @@
+import { normalizeStorefrontSettings } from "../domain/storefront-settings.mjs";
 import { createCatalogApplication } from "../application/catalog-application.mjs";
 import { PostgresCatalogRepository } from "../platform/postgres-catalog-repository.mjs";
 import { NeonDatabase } from "../platform/neon-database.mjs";
@@ -264,6 +265,21 @@ async function handleAdmin(request, url, application, database, now, env) {
   const categoryStatusMatch = pathname.match(/^\/api\/admin\/categories\/([^/]+)\/status$/u);
 
   const contactMatch = pathname.match(/^\/api\/admin\/contacts\/([^/]+)$/u);
+
+  if (pathname === "/api/admin/storefront-settings" && request.method === "PUT") {
+    assertSameOrigin(request, url, env);
+    const body = await readJson(request);
+    let settings;
+    try {
+      settings = normalizeStorefrontSettings(body);
+    } catch (error) {
+      if (error instanceof TypeError) {
+        throw new HttpError(400, "invalid_storefront_settings", error.message);
+      }
+      throw error;
+    }
+    return json({ success: true, settings: await application.updateStorefrontSettings(settings) });
+  }
 
   if (pathname === "/api/admin/contacts" && request.method === "POST") {
     assertSameOrigin(request, url, env);
