@@ -87,3 +87,19 @@ test("no-watermark mode omits the watermark layer even when a logo URL is availa
   });
   assert.doesNotMatch(html, /class="watermark/u);
 });
+
+test("Admin exposes the PDF design selector and applies it to both preview and generation", () => {
+  const admin = readFileSync(new URL("../public/admin/index.html", import.meta.url), "utf8");
+  const script = readFileSync(new URL("../public/assets/admin-v2.js", import.meta.url), "utf8");
+  const styles = readFileSync(new URL("../public/assets/styles.css", import.meta.url), "utf8");
+  for (const id of ["pdf-design-dialog", "pdf-template", "pdf-campaign", "pdf-watermark-mode", "pdf-watermark-opacity", "pdf-watermark-size", "pdf-watermark-position"]) {
+    assert.ok(admin.includes(`id="${id}"`), `Admin contains ${id}`);
+  }
+  assert.ok(admin.includes('<option value="mothers-day">Día de la Madre</option>'));
+  assert.ok(admin.includes('<option value="fathers-day">Día del Padre</option>'));
+  assert.ok(script.includes('$("#preview-pdf").addEventListener("click", openPdfDesignDialog)'));
+  assert.ok(script.includes('$("#export-pdf").addEventListener("click", openPdfDesignDialog)'));
+  assert.ok(script.includes('void generateCatalogPdf({ printImmediately, design })'));
+  assert.ok(styles.includes(".pdf-design-dialog::backdrop"));
+  assert.ok(styles.includes("@media(max-width:560px)"));
+});
