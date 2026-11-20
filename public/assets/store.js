@@ -98,6 +98,24 @@ function renderContacts(contacts = []) {
   }).join("");
   container.hidden = valid.length === 0;
 }
+function applyStorefrontSettings(settings = {}) {
+  const allowedTemplates = new Set(["classic", "editorial", "luxury", "modern"]);
+  const allowedCampaigns = new Set([
+    "valentines", "mothers-day", "fathers-day", "agostinas", "independence",
+    "halloween", "black-november", "christmas", "custom",
+  ]);
+  const template = allowedTemplates.has(settings.template) ? settings.template : "classic";
+  const campaign = settings.campaign && typeof settings.campaign === "object" ? settings.campaign : {};
+  const campaignActive = campaign.active === true && allowedCampaigns.has(campaign.id);
+  document.body.dataset.storefrontTemplate = template;
+  document.body.dataset.storefrontCampaign = campaignActive ? campaign.id : "none";
+
+  const banner = $("#storefront-campaign-banner");
+  const title = $("#storefront-campaign-title");
+  if (!banner || !title) return;
+  title.textContent = campaignActive ? String(campaign.name || "Campaña especial") : "";
+  banner.hidden = !campaignActive;
+}
 function renderProducts(products) {
   const grid = $("#product-grid");
   if (!products.length) {
@@ -206,6 +224,7 @@ async function loadCatalog() {
   try {
     const data = await request("/api/catalog?" + params, { signal: controller.signal });
     if (requestSequence !== catalogRequestSequence) return;
+    applyStorefrontSettings(data.storefront || {});
     renderProducts(data.products || []);
     renderCategories(data.categories || []);
     renderSegments(data.segments || []);
