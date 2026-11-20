@@ -71,12 +71,14 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
       if (!/^\d{4}-\d{2}-\d{2}$/u.test(soldAt) || new Date(soldAt + "T12:00:00Z").toISOString().slice(0, 10) !== soldAt) throw new TypeError("La fecha de venta no es válida");
       const notes = String(input.notes ?? "").trim();
       if (notes.length > 500) throw new TypeError("La nota admite hasta 500 caracteres");
-      const saleCurrency = product.price?.currency ?? product.purchaseCostCurrencyCode;
-      if (currency !== saleCurrency || currency !== product.purchaseCostCurrencyCode) {
-        throw new TypeError("La venta y el costo de compra deben usar la moneda del precio del catálogo");
+      const saleCurrency = product.purchaseCostCurrencyCode ?? product.price?.currency;
+      if (currency !== saleCurrency) {
+        throw new TypeError("La venta y el costo de compra deben usar la misma moneda registrada en el producto");
       }
+      const catalogPrice = product.prices?.[currency]
+        ?? (product.price?.currency === currency ? product.price?.amount : undefined);
       const unitSalePrice = input.unitSalePrice === undefined || input.unitSalePrice === ""
-        ? product.price?.amount : input.unitSalePrice;
+        ? catalogPrice : input.unitSalePrice;
       const unitCost = product.purchaseCost;
       const availableStock = Number(product.stockQuantity ?? 0);
       const isOnOrder = product.attributes?.availability === "on_order";
