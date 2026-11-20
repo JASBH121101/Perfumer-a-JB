@@ -28,6 +28,8 @@ class FakePostgresDatabase {
         attributes_json: '{"brand":"Casa Aroma"}',
         images_json: '[{"path":"media/citrus.webp"}]',
         tags_json: '["nuevo"]',
+        purchase_cost_minor: 1000, purchase_cost_currency_code: "USD",
+        purchase_cost_minor_unit: 2, stock_quantity: 5,
         created_at: "2026-11-14T20:00:00.000Z", updated_at: "2026-11-14T20:00:00.000Z",
         currency_code: "USD", amount_minor: 4500, minor_unit: 2,
       },
@@ -39,6 +41,8 @@ class FakePostgresDatabase {
         attributes_json: '{"brand":"Casa Aroma"}',
         images_json: '[{"path":"media/citrus.webp"}]',
         tags_json: '["nuevo"]',
+        purchase_cost_minor: 1000, purchase_cost_currency_code: "USD",
+        purchase_cost_minor_unit: 2, stock_quantity: 5,
         created_at: "2026-11-14T20:00:00.000Z", updated_at: "2026-11-14T20:00:00.000Z",
         currency_code: "NIO", amount_minor: 165000, minor_unit: 2,
       },
@@ -89,6 +93,9 @@ test("Postgres repository groups product-price rows and preserves catalog contra
   assert.equal(products[0].catalogCategoryId, "category-perfumes");
   assert.equal(products[0].price.currency, "USD");
   assert.deepEqual(products[0].prices, { USD: 45, NIO: 1650 });
+  assert.equal(products[0].purchaseCost, 10);
+  assert.equal(products[0].purchaseCostCurrencyCode, "USD");
+  assert.equal(products[0].stockQuantity, 5);
   assert.equal(products[0].attributes.brand, "Casa Aroma");
   assert.equal(products[0].images[0].path, "media/citrus.webp");
   assert.deepEqual(products[0].tags, ["nuevo"]);
@@ -122,6 +129,7 @@ test("Postgres product writes a single atomic batch and bound parameters", async
     catalogCategoryId: "category-perfumes", productType: "perfume", status: "published",
     attributes: { brand: "Casa Aroma" }, images: [], tags: [],
     prices: { USD: 45, NIO: 1650 }, price: { currency: "USD", amount: 45 },
+    purchaseCost: 10, purchaseCostCurrencyCode: "USD", stockQuantity: 5,
     createdAt: "2026-11-14T20:00:00.000Z", sortOrder: 0,
   });
   assert.equal(database.batches.length, 1);
@@ -130,6 +138,9 @@ test("Postgres product writes a single atomic batch and bound parameters", async
   assert.equal(database.batches[0][0].values[0], "p-1");
   assert.equal(database.batches[0][0].values[6], "perfume");
   assert.deepEqual(JSON.parse(database.batches[0][0].values[11]), { brand: "Casa Aroma" });
+  assert.equal(database.batches[0][0].values[14], 1000);
+  assert.equal(database.batches[0][0].values[15], "USD");
+  assert.equal(database.batches[0][0].values[16], 5);
   assert.deepEqual(saved.prices, { USD: 45, NIO: 1650 });
   assert.deepEqual(database.batches[0].slice(2).map(item => item.values), [
     ["p-1", "USD", 4500],
