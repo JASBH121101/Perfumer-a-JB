@@ -32,7 +32,7 @@ test("admin offers template, seasonal, custom and scheduled campaign controls", 
     "storefront-campaign-start", "storefront-campaign-end",
   ]) assert.ok(adminHtml.includes(`id="${id}"`), id);
   assert.match(adminScript, /api("\/api\/admin\/storefront-settings", { method: "PUT"/u);
-  assert.match(adminScript, /new Date(value).toISOString()/u);
+  assert.match(adminScript, /return date\\.toISOString\\(\\)/u);
 });
 
 test("campaign configuration writes are owner-authenticated and same-origin protected", () => {
@@ -46,7 +46,7 @@ test("campaign configuration writes are owner-authenticated and same-origin prot
 test("storefront preferences use the existing business_settings table with an upsert", () => {
   assert.match(repository, /SELECT setting_key, setting_value FROM business_settings/u);
   assert.match(repository, /INSERT INTO business_settings (setting_key, setting_value).*ON CONFLICT/u);
-  assert.match(repository, /storefront,s*$/mu);
+  assert.match(repository, /storefront,\\s*$/mu);
   assert.match(publicCss, /body[data-storefront-template="editorial"]/u);
   assert.match(publicCss, /body[data-storefront-template="luxury"]/u);
   assert.match(publicCss, /body[data-storefront-template="modern"]/u);
