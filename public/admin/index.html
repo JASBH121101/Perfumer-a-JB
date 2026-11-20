@@ -178,6 +178,57 @@
           </div>
           <p id="public-catalog-copy-status" class="form-message public-catalog-copy-status" role="status" aria-live="polite">Este es el enlace público de tu tienda.</p>
         </section>
+        <section class="admin-card storefront-admin-card" aria-labelledby="storefront-settings-title">
+          <div class="card-heading">
+            <div>
+              <p class="eyebrow">DISEÑO DE LA TIENDA</p>
+              <h2 id="storefront-settings-title">Plantilla y campañas</h2>
+              <p class="muted">Configurá la presentación pública. El PDF conserva sus propios ajustes.</p>
+            </div>
+          </div>
+          <form id="storefront-form" class="form-grid">
+            <label>Plantilla del catálogo
+              <select id="storefront-template" name="template">
+                <option value="classic">JB Clásica — habitual</option>
+                <option value="editorial">Editorial — clara y cálida</option>
+                <option value="luxury">Luxury — elegante y oscura</option>
+                <option value="modern">Comercial — moderna y dinámica</option>
+              </select>
+            </label>
+            <label>Campaña de temporada
+              <select id="storefront-campaign" name="campaignId">
+                <option value="none">Sin campaña</option>
+                <option value="valentines">San Valentín</option>
+                <option value="mothers-day">Día de la Madre</option>
+                <option value="fathers-day">Día del Padre</option>
+                <option value="agostinas">Fiestas Agostinas</option>
+                <option value="independence">Independencia</option>
+                <option value="halloween">Halloween</option>
+                <option value="black-november">Black November</option>
+                <option value="christmas">Navidad</option>
+                <option value="custom">Campaña personalizada</option>
+              </select>
+            </label>
+            <label id="storefront-custom-campaign-field" hidden>Nombre de la campaña personalizada
+              <input id="storefront-custom-campaign-name" name="customCampaignName" maxlength="60" placeholder="Ej. Aniversario Perfumería JB">
+            </label>
+            <label class="checkbox-row storefront-campaign-toggle">
+              <input id="storefront-campaign-enabled" name="campaignEnabled" type="checkbox">
+              Activar campaña en la tienda pública
+            </label>
+            <label>Inicio programado (opcional)
+              <input id="storefront-campaign-start" name="startsAt" type="datetime-local">
+            </label>
+            <label>Finalización programada (opcional)
+              <input id="storefront-campaign-end" name="endsAt" type="datetime-local">
+            </label>
+            <div class="field-wide storefront-settings-actions">
+              <p class="muted">Sin fecha de inicio, la campaña comienza al activarla. Al llegar a la fecha final, la tienda vuelve automáticamente a su presentación normal. Las fechas usan la hora local del dispositivo desde el que configurás.</p>
+              <button id="save-storefront-settings" class="button button-dark" type="submit">Guardar diseño de la tienda</button>
+              <p id="storefront-settings-message" class="form-message" role="status" aria-live="polite"></p>
+            </div>
+          </form>
+        </section>
         <details class="admin-settings-details">
           <summary class="admin-settings-summary" aria-controls="contact-form">
             <span class="admin-settings-summary-copy">
