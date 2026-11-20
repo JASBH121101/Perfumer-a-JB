@@ -18,7 +18,7 @@ test("public catalogue defaults to classic with campaign banner hidden", () => {
 });
 
 test("public storefront applies only validated theme identifiers and inserts campaign name as text", () => {
-  assert.match(publicStore, /function applyStorefrontSettings(settings = {})/u);
+  assert.ok(publicStore.includes("function applyStorefrontSettings(settings = {})"));
   assert.match(publicStore, /allowedTemplates.has(settings.template)/u);
   assert.match(publicStore, /allowedCampaigns.has(campaign.id)/u);
   assert.match(publicStore, /title.textContent = campaignActive ? String(campaign.name/u);
