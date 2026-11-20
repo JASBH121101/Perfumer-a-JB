@@ -460,3 +460,105 @@
 .pdf-design-dialog__hint{margin:0;padding:0 24px 18px;color:#756a5f;font-size:12px;line-height:1.5}
 .pdf-design-dialog__actions{display:flex;justify-content:flex-end;gap:9px;flex-wrap:wrap;padding:15px 24px 22px;border-top:1px solid #e8dfd4}
 @media(max-width:560px){.pdf-design-dialog__grid{grid-template-columns:1fr;padding:16px}.pdf-design-dialog__header{padding:18px 16px 14px}.pdf-design-dialog__hint{padding:0 16px 14px}.pdf-design-dialog__actions{padding:14px 16px 18px}.pdf-design-dialog__actions .button{flex:1 1 auto}}
+
+
+/* Storefront template and seasonal campaign presentation. */
+body[data-storefront-template="editorial"]{
+  --paper:#f7f0ed;--white:#fffaf8;--line:#ead9d5;--gold:#bd858e;
+  --gold-contrast:#824c59;--dark:#38252d;--ink:#30232a;--muted:#78666d;
+}
+body[data-storefront-template="luxury"]{
+  --paper:#12100e;--white:#211c18;--line:#493b2d;--gold:#d8b875;
+  --gold-contrast:#d4b16a;--dark:#090807;--ink:#f6eddf;--muted:#c3b49f;
+}
+body[data-storefront-template="modern"]{
+  --paper:#eef3f7;--white:#ffffff;--line:#d8e2e9;--gold:#468696;
+  --gold-contrast:#245c6b;--dark:#172b37;--ink:#1c303b;--muted:#60717c;
+}
+body[data-storefront-template="editorial"] .product-card,
+body[data-storefront-template="editorial"] .search-wrap,
+body[data-storefront-template="editorial"] .catalog-tools select{
+  border-radius:8px;
+}
+body[data-storefront-template="luxury"] .product-card{
+  box-shadow:0 12px 28px #0004;
+}
+body[data-storefront-template="luxury"] .product-visual,
+body[data-storefront-template="luxury"] .product-visual img,
+body[data-storefront-template="luxury"] .detail-gallery img{
+  background:linear-gradient(145deg,#302820,#171411 58%,#4c3b29);
+}
+body[data-storefront-template="luxury"] .about-section{
+  background:#211c18;color:var(--ink);
+}
+body[data-storefront-template="luxury"] .about-section>p:last-child{color:var(--muted)}
+body[data-storefront-template="modern"] .product-card,
+body[data-storefront-template="modern"] .search-wrap,
+body[data-storefront-template="modern"] .catalog-tools select{
+  border-radius:12px;
+}
+body[data-storefront-template="modern"] .product-card{box-shadow:0 8px 24px #263b4b12}
+body[data-storefront-template="modern"] .product-visual,
+body[data-storefront-template="modern"] .product-visual img,
+body[data-storefront-template="modern"] .detail-gallery img{
+  background:linear-gradient(145deg,#e4edf3,#fff 58%,#d9e5ed);
+}
+
+.storefront-campaign-banner{
+  padding:28px 20px 30px;
+  text-align:center;
+  background:var(--dark);
+  color:var(--white);
+  border-block:1px solid var(--line);
+}
+.storefront-campaign-banner .eyebrow{
+  color:var(--gold)!important;
+  margin:0 0 7px;
+}
+.storefront-campaign-banner h2{
+  margin:0;
+  font:500 clamp(26px,4vw,40px)/1.12 var(--serif);
+  color:inherit;
+}
+.storefront-campaign-banner>p:last-child{
+  margin:8px auto 0;
+  color:inherit;
+  opacity:.82;
+  font-size:12px;
+}
+body[data-storefront-campaign="valentines"]{
+  --gold:#d88c9d;--gold-contrast:#8d4055;--dark:#512435;
+}
+body[data-storefront-campaign="mothers-day"]{
+  --gold:#e4a18e;--gold-contrast:#98513f;--dark:#56352f;
+}
+body[data-storefront-campaign="fathers-day"]{
+  --gold:#8eabb4;--gold-contrast:#365b69;--dark:#203744;
+}
+body[data-storefront-campaign="agostinas"]{
+  --gold:#d7b46e;--gold-contrast:#785b25;--dark:#183f68;
+}
+body[data-storefront-campaign="independence"]{
+  --gold:#8ab8d8;--gold-contrast:#315f84;--dark:#193b59;
+}
+body[data-storefront-campaign="halloween"]{
+  --gold:#e99a4b;--gold-contrast:#994b1b;--dark:#241a17;
+}
+body[data-storefront-campaign="black-november"]{
+  --gold:#d8b875;--gold-contrast:#8c6b33;--dark:#11100f;
+}
+body[data-storefront-campaign="christmas"]{
+  --gold:#d5bd78;--gold-contrast:#8b6c2f;--dark:#173a2b;
+}
+body[data-storefront-campaign="valentines"] .storefront-campaign-banner{background:#512435;color:#fff4f5}
+body[data-storefront-campaign="mothers-day"] .storefront-campaign-banner{background:#56352f;color:#fff5f0}
+body[data-storefront-campaign="fathers-day"] .storefront-campaign-banner{background:#203744;color:#f2f8fa}
+body[data-storefront-campaign="agostinas"] .storefront-campaign-banner{background:#183f68;color:#f5f8ff}
+body[data-storefront-campaign="independence"] .storefront-campaign-banner{background:#193b59;color:#f2f8ff}
+body[data-storefront-campaign="halloween"] .storefront-campaign-banner{background:#241a17;color:#fff1df}
+body[data-storefront-campaign="black-november"] .storefront-campaign-banner{background:#11100f;color:#f7efdf}
+body[data-storefront-campaign="christmas"] .storefront-campaign-banner{background:#173a2b;color:#f7f3df}
+@media(max-width:650px){
+  .storefront-campaign-banner{padding:22px 17px 24px}
+  .storefront-campaign-banner h2{font-size:29px}
+}
