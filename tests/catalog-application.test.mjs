@@ -112,6 +112,9 @@ test("Admin updates and deletes records visible to Site without leaking drafts",
     status: "draft",
     attributes: { brand: "Casa Aroma" },
     prices: { USD: 59 },
+    purchaseCost: 15,
+    purchaseCostCurrencyCode: "USD",
+    stockQuantity: 2,
   });
   assert.equal(draft.status, "draft");
   assert.equal((await application.getPublicCatalog()).total, 0);
