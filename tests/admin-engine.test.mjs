@@ -30,7 +30,7 @@ const perfume = {
   attributes: { brand: "Casa Aroma", concentration: "EDP", volumeMl: 100 },
   prices: { USD: 45, NIO: 1650 },
   purchaseCost: 10,
-  purchaseCostCurrencyCode: "NIO",
+  purchaseCostCurrencyCode: "USD",
   stockQuantity: 5,
   images: [{ path: "media/citrus-woods.webp" }],
 };
@@ -56,7 +56,7 @@ test("admin form exposes active categories, enabled currencies and photo policy"
 });
 
 test("admin product preparation validates template, category, status and multi-currency prices", () => {
-  const prepared = prepareAdminProduct(perfume, {
+  const prepared = prepareAdminProduct({ ...perfume, purchaseCostCurrencyCode: "NIO" }, {
     products: [], catalogCategories: categories, currencies, primaryCurrency: "NIO",
     clock: () => new Date("2026-11-14T22:00:00.000Z"),
   });
@@ -104,6 +104,9 @@ test("inactive catalog categories cannot be used for new products", () => {
     productType: "perfume_set", status: "draft",
     attributes: { brand: "Casa Aroma", contents: "Perfume + miniatura", pieceCount: 2, audience: "Unisex" },
     prices: { USD: 45 },
+    purchaseCost: 10,
+    purchaseCostCurrencyCode: "USD",
+    stockQuantity: 2,
   };
   assert.throws(() => prepareAdminProduct(set, { catalogCategories: categories, currencies }), /active catalog category/u);
   const existing = prepareAdminProduct(set, { catalogCategories: categories, currencies, existingProduct: set });
