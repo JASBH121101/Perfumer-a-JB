@@ -73,3 +73,48 @@ The separate responsive/accessibility visual steps for the storefront and authen
 - Before merge/deploy, conduct an authenticated manual review of the Admin campaign form and verify a saved setting through the intended staging environment.
 - Keep PR #77 as draft until that review is complete.
 - Combo Builder remains a separate future block; it is not part of this checkpoint.
+
+
+## Block 1 — Chromium + Playwright: diagnóstico y preparación
+
+STATUS: COMPLETED — diagnóstico de infraestructura y cobertura. No se hicieron cambios de código de aplicación ni se desplegó.
+
+### Estado del repositorio al iniciar el bloque
+- Repositorio: `JASBH121101/Perfumer-a-JB`.
+- Rama: `feature/campaign-template-system`.
+- PR #77: abierta y en Draft; base `main`.
+- HEAD de código antes de este checkpoint: `cc20954ddb8d266d079fbf16b8aa2c47af5cd598`.
+- `main` no fue modificado.
+
+### Hallazgos de Chromium + Playwright
+- El workflow `.github/workflows/jb-expert-qa.yml` sí instala Playwright y Chromium. El motor JB Expert QA está fijado en `e1cb24531e9d99d0c6e420b3c9ebb0972a689f7f`.
+- En eventos `pull_request`, Chromium se ejecuta para la comparación de rendimiento/accesibilidad en la vista previa local de la rama y para la medición pública GET-only.
+- El workflow NO ejecuta la matriz visual responsive en eventos `pull_request`: su condición actual solo la habilita en `workflow_dispatch` con URL objetivo o en `push` a `main`.
+- La auditoría responsive de Admin está condicionada únicamente a `push` a `main`. No debe dependerse de ese evento para certificar una PR ni debe intentarse eludir Cloudflare Access.
+- Los scripts locales de rendimiento ya importan `chromium` desde Playwright. El servidor de preview simula respuestas de catálogo/Admin y rechaza métodos distintos de GET/HEAD para no escribir en datos reales.
+- La ejecución #841 terminó SUCCESS, pero sus jobs no prueban por sí solos que se haya ejecutado la matriz visual omitida por las condiciones del workflow.
+
+### Evidencia histórica revisada (19-11-2026)
+Se inspeccionó `perfumeria-jb-final-certification.zip`, no se asumió que fuera evidencia de la nueva rama:
+- `browser-audit.json`: JB Expert QA 0.8.0; 6 combinaciones (móvil 390×844, tablet 768×1024, desktop 1365×900; light/dark); 6 marcadas passed, 0 hallazgos. El reporte registra 0 comparaciones visuales y 0 comparaciones visuales de interacción. Es evidencia responsive histórica, no una certificación visual de las nuevas plantillas/campañas de esta rama.
+- `admin-browser-audit.json`: 6 combinaciones marcadas passed, pero 42 hallazgos en total (7 por viewport), incluyendo objetivos táctiles pequeños, fallo de inyección de axe-core por CSP y solicitudes de Cloudflare Challenge/Dashboard con errores DNS/403/401. Por tanto, el resultado no demuestra una auditoría de accesibilidad/Admin limpia; además, no registra comparaciones visuales de baseline ni de interacción.
+- Los screenshots históricos están disponibles dentro del ZIP en `visual-evidence/` y `admin-visual-evidence/`; no se modificaron.
+
+### Decisión técnica del bloque
+- Bloque 1 queda cerrado como diagnóstico/preparación.
+- No se modifica la política de Cloudflare Access ni se automatiza login de producción.
+- Para la siguiente fase, la matriz responsive deberá ejecutarse en una preview aislada de la PR con datos sintéticos y rutas de escritura bloqueadas. Admin debe probarse con un contexto de QA seguro/simulado, no contra producción ni con credenciales reales expuestas.
+- Se conserva la dependencia y versión fijada del motor hasta terminar de verificar compatibilidad; no se actualizó JB Expert QA en este bloque.
+
+### Plan de los cinco bloques
+1. Diagnosticar y preparar Chromium/Playwright y su entorno aislado. **COMPLETADO.**
+2. Habilitar la ejecución real de la matriz visual en la rama/PR, sin producción.
+3. Capturar y revisar plantillas/campañas en móvil, tablet y desktop, temas claro/oscuro.
+4. Probar los flujos de Admin con datos y sesión de QA simulados, sin modificar datos reales.
+5. Corregir hallazgos, repetir regresión, emitir certificación y checkpoint final.
+
+### Seguridad y alcance
+- Sin cambios en `main`.
+- Sin merge ni despliegue.
+- Sin escrituras a Neon/producción, R2, Access ni secretos.
+- Sin compras ni servicios de pago.
