@@ -35,7 +35,7 @@ test("temporary sales application validates inputs and snapshots product name", 
   const app=createCatalogApplication({repository,idFactory:()=>"sale-1"});
   const sale=await app.createSale({
     productId:"p1",quantity:2,currency:"USD",unitSalePrice:20,
-    unitCost:8,extraExpense:3,soldAt:"2026-11-17",notes:"Entrega local",
+    unitCost:9999,extraExpense:3,soldAt:"2026-11-17",notes:"Entrega local",
   });
   assert.equal(sale.id,"sale-1");
   assert.equal(sale.productName,"Aroma JB");
@@ -52,10 +52,22 @@ test("temporary sales application rejects unknown products, disabled currencies 
   const valid={productId:"p1",quantity:1,currency:"USD",unitSalePrice:10,unitCost:4,soldAt:"2026-11-17"};
   await assert.rejects(()=>app.createSale({...valid,productId:"missing"}),/producto válido/u);
   await assert.rejects(()=>app.createSale({...valid,currency:"EUR"}),/moneda habilitada/u);
-  await assert.rejects(()=>app.createSale({...valid,unitCost:1.999}),/no es válido/u);
+  await assert.rejects(()=>app.createSale({...valid,unitSalePrice:1.999}),/no es válido/u);
   await assert.rejects(()=>app.createSale({...valid,quantity:0}),/cantidad/u);
   await assert.rejects(()=>app.createSale({...valid,soldAt:"17-11-2026"}),/fecha/u);
   await assert.rejects(()=>app.createSale({...valid,quantity:6}),/Existencias insuficientes/u);
+});
+
+test("products may sell against registered stock or be marked as made-to-order",async()=>{
+  const repository=memoryRepository();
+  repository.state.products[0].stockQuantity=0;
+  repository.state.products[0].attributes.availability="on_order";
+  const app=createCatalogApplication({repository,idFactory:()=>"on-order-sale"});
+  const sale=await app.createSale({
+    productId:"p1",quantity:2,currency:"USD",unitSalePrice:20,
+    soldAt:"2026-11-17",notes:"",
+  });
+  assert.equal(sale.stockDeducted,false);
 });
 
 test("sales migration stores currency-specific minor units and keeps product deletion safe",()=>{
@@ -68,6 +80,11 @@ test("sales migration stores currency-specific minor units and keeps product del
   assert.match(sql,/extra_expense_minor BIGINT/u);
   assert.match(sql,/idx_sales_product_id ON sales\(product_id\)/u);
   assert.match(sql,/idx_sales_sold_at/u);
+  const inventorySql=readFileSync(new URL("../migrations/0003_inventory_cost_and_stock.sql",import.meta.url),"utf8");
+  assert.match(inventorySql,/purchase_cost_minor BIGINT/u);
+  assert.match(inventorySql,/purchase_cost_currency_code TEXT/u);
+  assert.match(inventorySql,/stock_quantity INTEGER/u);
+  assert.match(inventorySql,/stock_deducted SMALLINT/u);
 });
 
 test("repository sales queries use bound values for writes and period filtering", async()=>{
