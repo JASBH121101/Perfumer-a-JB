@@ -661,3 +661,9 @@ body[data-storefront-template="luxury"] .detail-product-inspiration{
     color:var(--gold-contrast)!important;
   }
 }
+
+@media(prefers-color-scheme:dark){
+  body[data-storefront-template="modern"][data-storefront-campaign="custom"] .storefront-campaign-banner .eyebrow{
+    color:#a2d5e0!important;
+  }
+}
