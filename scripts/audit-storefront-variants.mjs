@@ -90,6 +90,7 @@ try {
           const title = document.querySelector("#storefront-campaign-title");
           if (title) title.textContent = campaignData.active ? campaignData.name : "";
           if (banner) banner.hidden = !campaignData.active;
+          window.dispatchEvent(new Event("resize"));
         }, { templateId: template, campaignData: campaign });
         await page.waitForTimeout(45);
 
@@ -186,6 +187,7 @@ try {
             advisorFab: fabRect,
             advisorFabRaw: fabRawRect,
             advisorFabHidden: fabHidden,
+            advisorFabObstructed: fabNode?.dataset.obstructed === "true",
             advisorFabSuppressedForOverlap: rawFabOverlaps.length > 0 && fabHidden && fabNode?.dataset.obstructed === "true",
             filterRects: Object.fromEntries(filterRects),
             advisorOverlaps: fabOverlaps,
@@ -301,6 +303,13 @@ if (runtimeErrors.length) {
 }
 const failedVisualCases = results.filter((item) => item.issues.length > 0);
 if (failedVisualCases.length) {
+  console.log("Visual failing cases:", JSON.stringify(failedVisualCases.map(item => ({
+    template: item.template, campaign: item.campaign, viewport: item.viewport, theme: item.theme,
+    issues: item.issues, advisorOverlaps: item.metrics.advisorOverlaps,
+    advisorFabHidden: item.metrics.advisorFabHidden, advisorFabObstructed: item.metrics.advisorFabObstructed,
+    filterRects: item.metrics.filterRects, contrastFailures: item.metrics.contrastFailures,
+    bannerBackground: item.metrics.campaignBannerBackground, bannerColor: item.metrics.campaignBannerColor
+  }))));
   throw new Error("Visual/accessibility defects remain in " + failedVisualCases.length +
     " cases: " + JSON.stringify(report.summary.issueCounts));
 }
