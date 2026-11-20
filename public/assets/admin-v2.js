@@ -825,7 +825,7 @@ function readPdfDesignOptions() {
     watermarkMode: $("#pdf-watermark-mode")?.value || "auto",
     watermarkText: $("#pdf-watermark-text")?.value || "",
     watermarkOpacity: Number($("#pdf-watermark-opacity")?.value || 6.5),
-    watermarkSize: Number($("#pdf-watermark-size")?.value || 52),
+    watermarkSize: Number($("#pdf-watermark-size")?.value || 68),
     watermarkPosition: $("#pdf-watermark-position")?.value || "center",
   };
 }
