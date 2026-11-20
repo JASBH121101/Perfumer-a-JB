@@ -1,3 +1,4 @@
+import { normalizeStorefrontSettings, resolvePublicStorefrontSettings } from "../domain/storefront-settings.mjs";
 import { buildFragranceAdvice } from "../advisor/fragrance/advisor.mjs";
 import {
   createAdminCategory,
@@ -96,6 +97,7 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
     },
 
     async getPublicCatalog({ filters = {}, locale = "es", pageSize = 12 } = {}) {
+      const currentTime = typeof clock === "function" ? clock() : new Date();
       if (typeof repository.getPublicCatalogPage === "function") {
         const [categories, contacts, fieldDefinitions, settings] = await Promise.all([
           repository.listCategories(),
@@ -157,6 +159,7 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
           selectedSegment: page.selectedSegment ?? "",
           contacts: contactProjection.contacts,
           photosEnabled: Boolean(settings.photosEnabled),
+          storefront: resolvePublicStorefrontSettings(settings.storefront, currentTime),
         };
       }
 
@@ -167,16 +170,19 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
         repository.listFieldDefinitions(),
         repository.getCatalogSettings(),
       ]);
-      return buildPublicCatalog({
-        products,
-        categories,
-        contacts,
-        fieldDefinitions,
-        filters,
-        photosEnabled: settings.photosEnabled,
-        locale,
-        pageSize,
-      });
+      return {
+        ...buildPublicCatalog({
+          products,
+          categories,
+          contacts,
+          fieldDefinitions,
+          filters,
+          photosEnabled: settings.photosEnabled,
+          locale,
+          pageSize,
+        }),
+        storefront: resolvePublicStorefrontSettings(settings.storefront, currentTime),
+      };
     },
 
     async getPublicProduct(slug, { locale = "es" } = {}) {
@@ -280,6 +286,14 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
         message: request?.message,
         primaryCurrency: settings?.primaryCurrency ?? "USD",
       });
+    },
+
+    async updateStorefrontSettings(input) {
+      if (typeof repository.saveStorefrontSettings !== "function") {
+        throw new Error("Storefront settings persistence is not available");
+      }
+      const settings = normalizeStorefrontSettings(input);
+      return repository.saveStorefrontSettings(settings);
     },
 
     async getAdminBootstrapData() {
