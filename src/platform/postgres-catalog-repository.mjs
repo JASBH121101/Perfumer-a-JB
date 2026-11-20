@@ -533,7 +533,7 @@ export class PostgresCatalogRepository {
 
   async listSales() {
     const rows = await this.queryAll(`SELECT id, product_id, product_name, quantity, currency_code,
-      unit_sale_minor, unit_cost_minor, extra_expense_minor, sold_at, notes
+      unit_sale_minor, unit_cost_minor, extra_expense_minor, sold_at, notes, stock_deducted
       FROM sales ORDER BY sold_at DESC, created_at DESC`);
     const currencies = new Map((await this.listEnabledCurrencies()).map(item => [item.code, item]));
     return rows.map(row => {
