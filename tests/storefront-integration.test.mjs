@@ -19,8 +19,8 @@ test("public catalogue defaults to classic with campaign banner hidden", () => {
 
 test("public storefront applies only validated theme identifiers and inserts campaign name as text", () => {
   assert.ok(publicStore.includes("function applyStorefrontSettings(settings = {})"));
-  assert.match(publicStore, /allowedTemplates.has(settings.template)/u);
-  assert.match(publicStore, /allowedCampaigns.has(campaign.id)/u);
+  assert.ok(publicStore.includes("allowedTemplates.has(settings.template)"));
+  assert.ok(publicStore.includes("allowedCampaigns.has(campaign.id)"));
   assert.ok(publicStore.includes("title.textContent = campaignActive ? String(campaign.name"));
   assert.ok(publicStore.includes("applyStorefrontSettings(data.storefront || {})"));
 });
@@ -37,10 +37,10 @@ test("admin offers template, seasonal, custom and scheduled campaign controls", 
 
 test("campaign configuration writes are owner-authenticated and same-origin protected", () => {
   const route = worker.slice(worker.indexOf('async function handleAdmin'), worker.indexOf('export async function handleRequest'));
-  assert.match(route, /const session = await requireAdmin(request, database, now)/u);
+  assert.ok(route.includes("const session = await requireAdmin(request, database, now)"));
   assert.match(route, /\/api\/admin\/storefront-settings/u);
   assert.match(route, /assertSameOrigin(request, url, env)/u);
-  assert.match(route, /normalizeStorefrontSettings(body)/u);
+  assert.ok(route.includes("normalizeStorefrontSettings(body)"));
 });
 
 test("storefront preferences use the existing business_settings table with an upsert", () => {
