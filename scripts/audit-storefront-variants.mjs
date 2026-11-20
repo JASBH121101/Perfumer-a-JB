@@ -163,7 +163,7 @@ try {
           for(const selector of contrastChecks){
             for(const node of document.querySelectorAll(selector)){
               const style=getComputedStyle(node);
-              if(!node.textContent.trim() || style.display==="none" || style.visibility==="hidden") continue;
+              if(!node.textContent.trim() || style.display==="none" || style.visibility==="hidden" || node.getClientRects().length===0 || node.closest("[hidden]")) continue;
               const fg=contrastRgb(style.color);
               const bg=opaqueBackground(node);
               if(!fg || !bg) continue;
