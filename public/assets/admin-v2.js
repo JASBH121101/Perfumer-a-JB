@@ -417,7 +417,7 @@ function renderStorefrontSettings() {
 async function refresh() {
   const result=await api("/api/admin/bootstrap-data");
   data=result;
-  renderProducts(); renderCategories(); renderPdfFilters(); renderContactsAdmin(); renderStats(); renderStorefrontSettings();
+  renderProducts(); renderCategories(); renderPdfFilters(); renderContactsAdmin(); renderStats(); renderInventorySummary(); renderStorefrontSettings();
   initializeSalesForm();
 }
 function renderStats() {
@@ -425,17 +425,55 @@ function renderStats() {
   $("#stat-published").textContent=data.products.filter(item=>item.status==="published").length;
   $("#stat-drafts").textContent=data.products.filter(item=>item.status==="draft").length;
 }
+function renderInventorySummary() {
+  const host=$("#inventory-summary-cards");
+  if(!host)return;
+  const totals=new Map();
+  for(const product of data.products){
+    const quantity=Math.max(0,Number(product.stockQuantity)||0);
+    const currency=product.purchaseCostCurrencyCode||product.price?.currency||"USD";
+    const purchaseCost=Math.max(0,Number(product.purchaseCost)||0);
+    const salePrice=Number(product.prices?.[currency] ?? (product.price?.currency===currency?product.price?.amount:0))||0;
+    const row=totals.get(currency)||{currency,investment:0,revenue:0,profit:0,units:0,products:0};
+    row.investment+=purchaseCost*quantity;
+    row.revenue+=salePrice*quantity;
+    row.profit+=(salePrice-purchaseCost)*quantity;
+    row.units+=quantity;
+    if(quantity>0)row.products++;
+    totals.set(currency,row);
+  }
+  const rows=[...totals.values()].filter(row=>row.products>0||row.units>0);
+  if(!rows.length){host.innerHTML='<p class="muted">Todavía no hay existencias registradas. Al dar de alta productos aparecerán aquí tu inversión, valor de venta y ganancia potencial.</p>';return;}
+  host.innerHTML=rows.map(row=>`<article class="inventory-currency-group">
+    <h3>${escapeHtml(row.currency)}</h3>
+    <div class="inventory-metrics">
+      <article><span>Capital invertido</span><strong>${formatMoney(row.investment,row.currency)}</strong></article>
+      <article><span>Valor al vender todo</span><strong>${formatMoney(row.revenue,row.currency)}</strong></article>
+      <article class="inventory-profit"><span>Ganancia bruta potencial</span><strong>${formatMoney(row.profit,row.currency)}</strong></article>
+      <article><span>Unidades en stock</span><strong>${row.units.toLocaleString("es-NI")}</strong></article>
+      <article><span>Productos con existencias</span><strong>${row.products}</strong></article>
+    </div>
+  </article>`).join("");
+}
 function formatPrices(product) {
   const prices=product.prices||{};
   return Object.entries(prices).map(([currency,amount])=>new Intl.NumberFormat("es-NI",{style:"currency",currency}).format(amount)).join(" · ") || "—";
 }
 function renderProducts() {
-  $("#products-table").innerHTML=data.products.map(product=>`<tr>
-    <td><strong>${escapeHtml(product.name)}</strong>${product.isFeatured?'<br><span class="pill-status published">Destacado</span>':""}<br><span class="muted">${escapeHtml(product.sku||product.slug||"")}</span></td>
-    <td>${escapeHtml(getProductTypeLabel(product.productType))}</td><td>${escapeHtml(formatPrices(product))}</td>
-    <td><span class="pill-status ${product.status==="published"?"published":""}">${product.status==="published"?"Publicado":"Borrador"}</span></td>
-    <td><div class="table-actions"><button data-edit="${escapeHtml(product.id)}">Editar</button><button data-delete="${escapeHtml(product.id)}">Eliminar</button></div></td>
-  </tr>`).join("") || '<tr><td colspan="5" class="muted">Todavía no hay productos registrados.</td></tr>';
+  $("#products-table").innerHTML=data.products.map(product=>{
+    const currency=product.purchaseCostCurrencyCode||product.price?.currency||"USD";
+    const salePrice=Number(product.prices?.[currency] ?? (product.price?.currency===currency?product.price?.amount:0))||0;
+    const unitProfit=salePrice-(Number(product.purchaseCost)||0);
+    return `<tr>
+      <td><strong>${escapeHtml(product.name)}</strong>${product.isFeatured?'<br><span class="pill-status published">Destacado</span>':""}<br><span class="muted">${escapeHtml(product.sku||product.slug||"")}</span></td>
+      <td>${escapeHtml(getProductTypeLabel(product.productType))}</td>
+      <td>${escapeHtml(formatPrices(product))}</td>
+      <td>${Number(product.stockQuantity)||0}</td>
+      <td>${formatMoney(unitProfit,currency)}</td>
+      <td><span class="pill-status ${product.status==="published"?"published":""}">${product.status==="published"?"Publicado":"Borrador"}</span></td>
+      <td><div class="table-actions"><button data-edit="${escapeHtml(product.id)}">Editar</button><button data-delete="${escapeHtml(product.id)}">Eliminar</button></div></td>
+    </tr>`;
+  }).join("") || '<tr><td colspan="7" class="muted">Todavía no hay productos registrados.</td></tr>';
   $("#products-table").querySelectorAll("[data-edit]").forEach(button=>button.addEventListener("click",()=>openEditor(data.products.find(item=>item.id===button.dataset.edit))));
   $("#products-table").querySelectorAll("[data-delete]").forEach(button=>button.addEventListener("click",()=>removeProduct(button.dataset.delete)));
 }
@@ -592,16 +630,27 @@ function renderProductTypes(categoryId, selected) {
   input.value=values.includes(selected)?selected:(values[0]||"");
 }
 
-function renderPrices(prices={},preferredCurrency=null) {
+function renderPrices(prices={},preferredCurrency=null,purchaseCost="",purchaseCurrency=null,stockQuantity=0) {
   const savedPrice=Object.entries(prices).find(([,amount])=>amount!==null&&amount!==undefined);
-  const selectedCurrency=data.currencies.some(currency=>currency.code===preferredCurrency)
-    ? preferredCurrency
+  const preferred=purchaseCurrency||preferredCurrency;
+  const selectedCurrency=data.currencies.some(currency=>currency.code===preferred)
+    ? preferred
     : savedPrice?.[0] || data.settings?.primaryCurrency || data.currencies[0]?.code || "";
   const amount=prices[selectedCurrency]??(savedPrice?.[0]===selectedCurrency?savedPrice[1]:"");
   const options=data.currencies.map(currency=>`<option value="${escapeHtml(currency.code)}" ${currency.code===selectedCurrency?"selected":""}>${escapeHtml(currency.name)} (${escapeHtml(currency.code)})</option>`).join("");
-  $("#price-fields").innerHTML='<p class="eyebrow field-wide">PRECIO DEL PRODUCTO</p>'+
+  $("#price-fields").innerHTML='<p class="eyebrow field-wide">PRECIOS E INVENTARIO</p>'+
     `<label>Moneda<select name="priceCurrency" required>${options}</select></label>`+
-    `<label>Precio<input name="priceAmount" type="number" min="0" step="0.01" value="${escapeHtml(amount)}" required></label>`;
+    `<label>Precio de venta (catálogo)<input name="priceAmount" type="number" min="0" step="0.01" value="${escapeHtml(amount)}" required></label>`+
+    `<label>Precio de compra por unidad<input name="purchaseCost" type="number" min="0.01" step="0.01" value="${escapeHtml(purchaseCost)}" required></label>`+
+    `<label>Existencias iniciales / actuales<input name="stockQuantity" type="number" min="0" max="1000000" step="1" value="${escapeHtml(stockQuantity)}" required></label>`+
+    '<p id="product-profit-preview" class="field-wide product-profit-preview" aria-live="polite"></p>';
+  const updateProfit=()=>{
+    const sale=Number($("#price-fields [name=priceAmount]").value)||0;
+    const cost=Number($("#price-fields [name=purchaseCost]").value)||0;
+    $("#product-profit-preview").textContent="Ganancia bruta por unidad: "+formatMoney(sale-cost,selectedCurrency);
+  };
+  $("#price-fields").querySelectorAll('input[name="priceAmount"],input[name="purchaseCost"]').forEach(input=>input.addEventListener("input",updateProfit));
+  updateProfit();
 }
 function openEditor(product=null) {
   editorReturnFocus=document.activeElement instanceof HTMLElement?document.activeElement:$("#new-product");
@@ -636,7 +685,7 @@ function openEditor(product=null) {
   }
   renderTemplateFields(categoryId,attributes);
   renderProductTypes(categoryId,product?.productType||productTypes[categoryId]?.[0]);
-  renderPrices(product?.prices||{},product?.price?.currency);
+  renderPrices(product?.prices||{},product?.price?.currency,product?.purchaseCost??"",product?.purchaseCostCurrencyCode,product?.stockQuantity??0);
   const editor=$("#product-editor");
   editor.hidden=false;
   editor.scrollIntoView({behavior:"smooth",block:"start"});
@@ -893,7 +942,7 @@ function exportCatalogJSON() {
   message("#admin-message","Respaldo JSON descargado.");
 }
 function exportCatalogCSV() {
-  const columns=["id","sku","name","slug","categoryId","catalogCategoryId","productType","description","status","isFeatured","sortOrder","priceAmount","priceCurrency","tags","images"];
+  const columns=["id","sku","name","slug","categoryId","catalogCategoryId","productType","description","status","isFeatured","sortOrder","priceAmount","priceCurrency","purchaseCost","purchaseCostCurrencyCode","stockQuantity","tags","images"];
   const quote=value=>{
     const text=Array.isArray(value)?JSON.stringify(value):value==null?"":String(value);
     return /[,"\r\n]/u.test(text)?'"'+text.replace(/"/gu,'""')+'"':text;
@@ -983,6 +1032,16 @@ function initializeSalesForm() {
   $("#sale-currency").innerHTML=data.currencies.map(item=>`<option value="${escapeHtml(item.code)}">${escapeHtml(item.code)}</option>`).join("");
   if(form.dataset.initialized==="true")return;
   form.dataset.initialized="true";
+  const applyProductPricing=()=>{
+    const product=data.products.find(item=>String(item.id)===$("#sale-product").value);
+    if(!product)return;
+    const currency=product.purchaseCostCurrencyCode||product.price?.currency||data.settings?.primaryCurrency||"USD";
+    $("#sale-currency").value=currency;
+    $("#sale-unit-sale-price").value=product.prices?.[currency]??(product.price?.currency===currency?product.price?.amount:"");
+    $("#sale-unit-cost").value=product.purchaseCost??"";
+  };
+  $("#sale-product").addEventListener("change",applyProductPricing);
+  $("#sale-currency").addEventListener("change",applyProductPricing);
   form.addEventListener("submit",async event=>{
     event.preventDefault();
     const values=new FormData(form);
@@ -996,7 +1055,7 @@ function initializeSalesForm() {
       await api("/api/admin/sales",{method:"POST",body:JSON.stringify(payload)});
       form.reset();date.value=new Date().toLocaleDateString("en-CA");
       form.elements.quantity.value="1";form.elements.extraExpense.value="0";
-      await refreshSales();
+      await refresh();salesLoaded=false;await refreshSales();
       message("#sale-message","Venta registrada correctamente.");
     }catch(error){message("#sale-message",error.message,true);}
   });
@@ -1004,7 +1063,7 @@ function initializeSalesForm() {
   $("#sales-table").addEventListener("click",async event=>{
     const button=event.target.closest("[data-delete-sale]");
     if(!button||!confirm("¿Eliminar este registro de venta?"))return;
-    try{await api("/api/admin/sales/"+encodeURIComponent(button.dataset.deleteSale),{method:"DELETE"});await refreshSales();}
+    try{await api("/api/admin/sales/"+encodeURIComponent(button.dataset.deleteSale),{method:"DELETE"});await refresh();salesLoaded=false;await refreshSales();}
     catch(error){message("#sale-message",error.message,true);}
   });
 }
@@ -1070,7 +1129,7 @@ $("#product-form").addEventListener("submit",async event=>{
   const priceCurrency=String(values.get("priceCurrency")||"");
   const priceAmount=values.get("priceAmount");
   if(priceCurrency&&priceAmount!=="") prices[priceCurrency]=Number(priceAmount);
-  const payload={name:values.get("name"),categoryId:values.get("categoryId"),catalogCategoryId:values.get("catalogCategoryId")||null,productType:values.get("productType"),description:values.get("description"),status:values.get("status"),isFeatured:values.get("isFeatured")==="on",sortOrder:Math.max(0,Number(values.get("sortOrder")||0)),attributes,prices,tags:parseProductTags(values.get("tags")||""),images:[]};
+  const payload={name:values.get("name"),categoryId:values.get("categoryId"),catalogCategoryId:values.get("catalogCategoryId")||null,productType:values.get("productType"),description:values.get("description"),status:values.get("status"),isFeatured:values.get("isFeatured")==="on",sortOrder:Math.max(0,Number(values.get("sortOrder")||0)),attributes,prices,purchaseCost:Number(values.get("purchaseCost")),purchaseCostCurrencyCode:priceCurrency,stockQuantity:Number(values.get("stockQuantity")),tags:parseProductTags(values.get("tags")||""),images:[]};
   if(!payload.categoryId||!payload.catalogCategoryId){message("#editor-message","Seleccioná un tipo con una categoría de catálogo activa antes de guardar.",true);busy=false;return;}
   message("#editor-message","Esperando las fotografías seleccionadas…");
   try{
