@@ -119,6 +119,9 @@ test("decants require a linked active perfume and positive volume", () => {
     productType: "decant", status: "draft",
     attributes: { parentFragranceId: "p-1", volumeMl: 5 },
     prices: { USD: 8 },
+    purchaseCost: 4,
+    purchaseCostCurrencyCode: "USD",
+    stockQuantity: 0,
   };
   const activeDecantCategories = categories.map(item => item.slug === "decants" ? { ...item, isActive: true } : item);
   assert.equal(prepareAdminProduct(decant, {
