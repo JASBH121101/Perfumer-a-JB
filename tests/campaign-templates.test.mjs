@@ -51,6 +51,9 @@ test("watermark options support brand, campaign, combined, no-watermark and boun
   const none = resolvePdfDesign({ watermarkMode: "none" });
   assert.equal(none.watermark.enabled, false);
   assert.equal(resolvePdfDesign({ watermarkMode: "campaign", watermarkText: "JB EXCLUSIVO" }).watermark.text, "JB EXCLUSIVO");
+  const brandedCustom = resolvePdfDesign({ watermarkMode: "brand", watermarkText: "MARCA ESPECIAL" });
+  assert.equal(brandedCustom.watermark.includeLogo, true);
+  assert.equal(brandedCustom.watermark.text, "MARCA ESPECIAL");
 });
 
 test("custom campaign and watermark copy are bounded and HTML-escaped in PDF output", () => {
