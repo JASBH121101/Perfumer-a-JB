@@ -290,7 +290,7 @@ export function buildCatalogPdfHtml({
       '</div>'
     : "";
 
-  return '<!doctype html><html lang="es"><head><meta charset="utf-8">'
+  return '<!doctype html><html lang="es"><head><meta charset="utf-8">' +
     '<meta name="viewport" content="width=device-width,initial-scale=1"><title>Catálogo Perfumería JB</title><style>' +
     '@page{size:A4;margin:13mm}' + (coverMarkup ? '@page :first{margin:0}' : '') + '*{box-sizing:border-box}body{margin:0;color:#251e18;background:#fff;font:9pt/1.42 Arial,sans-serif}' +
     '.preview-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#251e18;color:#fff;padding:12px 16px;margin:-20px -20px 22px}' +
