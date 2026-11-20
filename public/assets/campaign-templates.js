@@ -56,7 +56,7 @@ export function resolvePdfDesign(options = {}) {
   const includeCampaignText = watermarkMode === "campaign" || watermarkMode === "combined" || Boolean(customWatermarkText);
   const watermarkEnabled = watermarkMode !== "none";
   const opacity = boundedNumber(options.watermarkOpacity, 6.5, 2, 15);
-  const size = boundedNumber(options.watermarkSize, 52, 20, 80);
+  const size = boundedNumber(options.watermarkSize, 68, 20, 80);
   const accent = campaign.id === "none" ? template.accent : campaign.accent;
 
   return Object.freeze({
