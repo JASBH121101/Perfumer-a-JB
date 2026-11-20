@@ -21,6 +21,7 @@ if (targetUrl.hostname !== "127.0.0.1" && targetUrl.hostname !== "localhost") {
 }
 
 const templates = ["classic", "editorial", "luxury", "modern"];
+const themes = ["light", "dark"];
 const campaigns = [
   { id: "none", name: "", active: false },
   { id: "valentines", name: "San Valentín", active: true },
@@ -47,11 +48,12 @@ await mkdir(screenshotRoot, { recursive: true });
 
 try {
   for (const viewport of viewports) {
-    const context = await browser.newContext({
+    for (const theme of themes) {
+      const context = await browser.newContext({
       viewport: { width: viewport.width, height: viewport.height },
       deviceScaleFactor: 1,
       serviceWorkers: "block",
-      colorScheme: "light",
+      colorScheme: theme,
       reducedMotion: "reduce"
     });
     const page = await context.newPage();
@@ -91,10 +93,10 @@ try {
         }, { templateId: template, campaignData: campaign });
         await page.waitForTimeout(45);
 
-        const metrics = await page.evaluate(() => {
+        const metrics = await page.evaluate((expectedTheme) => {
           const rect = (selector) => {
             const node = document.querySelector(selector);
-            if (!node || node.hidden || getComputedStyle(node).display === "none") return null;
+            if (!node || node.hidden || getComputedStyle(node).display === "none" || getComputedStyle(node).visibility === "hidden") return null;
             const value = node.getBoundingClientRect();
             return {
               left: Number(value.left.toFixed(1)),
@@ -113,15 +115,65 @@ try {
             (title.scrollWidth > title.clientWidth + 1 || title.scrollHeight > title.clientHeight + 1));
           const body = getComputedStyle(document.body);
           const bannerStyle = banner ? getComputedStyle(banner) : null;
+          const fabNode = document.querySelector("#advisor-fab");
+          const fabStyle = fabNode ? getComputedStyle(fabNode) : null;
+          const fabRawRect = fabNode ? (() => {
+            const value = fabNode.getBoundingClientRect();
+            return { left:value.left, top:value.top, right:value.right, bottom:value.bottom,
+              width:value.width, height:value.height };
+          })() : null;
+          const fabHidden = !fabStyle || fabStyle.display === "none" || fabStyle.visibility === "hidden";
           const fabRect = rect("#advisor-fab");
           const filterRects = [
             ["#search", rect("#search")],
             ["#segment-filter-wrap", rect("#segment-filter-wrap")],
             ["#category-filter-wrap", rect("#category-filter-wrap")]
           ];
-          const fabOverlaps = filterRects
-            .filter(([, box]) => intersects(fabRect, box))
+          const rawFabOverlaps = filterRects
+            .filter(([, box]) => intersects(fabRawRect, box))
             .map(([selector]) => selector);
+          const fabOverlaps = fabHidden ? [] : rawFabOverlaps;
+          const contrastRgb = (value) => {
+            const match = String(value || "").match(/rgba?\\(([^)]+)\\)/u);
+            if (!match) return null;
+            const parts = match[1].split(",").map(Number);
+            if (parts.length < 3 || parts.slice(0,3).some(part => !Number.isFinite(part))) return null;
+            return parts.slice(0,3).map(part => Math.max(0,Math.min(255,part))/255);
+          };
+          const luminance = (rgb) => {
+            const linear = rgb.map(value => value <= .04045 ? value/12.92 : ((value+.055)/1.055)**2.4);
+            return .2126*linear[0] + .7152*linear[1] + .0722*linear[2];
+          };
+          const contrast = (foreground, background) => {
+            const a=luminance(foreground), b=luminance(background);
+            return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+          };
+          const opaqueBackground = (node) => {
+            let current=node;
+            while(current){
+              const color=contrastRgb(getComputedStyle(current).backgroundColor);
+              if(color && getComputedStyle(current).backgroundColor !== "rgba(0, 0, 0, 0)") return color;
+              current=current.parentElement;
+            }
+            return contrastRgb(getComputedStyle(document.body).backgroundColor) || [1,1,1];
+          };
+          const contrastChecks = [".text-link",".product-inspiration","#storefront-campaign-banner h2","#storefront-campaign-banner .eyebrow"];
+          const contrastFailures = [];
+          for(const selector of contrastChecks){
+            for(const node of document.querySelectorAll(selector)){
+              const style=getComputedStyle(node);
+              if(!node.textContent.trim() || style.display==="none" || style.visibility==="hidden") continue;
+              const fg=contrastRgb(style.color);
+              const bg=opaqueBackground(node);
+              if(!fg || !bg) continue;
+              const ratio=contrast(fg,bg);
+              const large=Number.parseFloat(style.fontSize)>=24;
+              const minimum=large?3:4.5;
+              if(ratio+0.01<minimum) contrastFailures.push({selector,ratio:Number(ratio.toFixed(2)),minimum});
+            }
+          }
+          const bodyBackground = getComputedStyle(document.body).backgroundColor;
+          const systemDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
           const scrollWidth = document.documentElement.scrollWidth;
           return {
             viewportWidth: window.innerWidth,
@@ -132,8 +184,15 @@ try {
             campaignBannerHeight: rect("#storefront-campaign-banner")?.height ?? 0,
             campaignTitle: rect("#storefront-campaign-title"),
             advisorFab: fabRect,
+            advisorFabRaw: fabRawRect,
+            advisorFabHidden: fabHidden,
+            advisorFabSuppressedForOverlap: rawFabOverlaps.length > 0 && fabHidden && fabNode?.dataset.obstructed === "true",
             filterRects: Object.fromEntries(filterRects),
             advisorOverlaps: fabOverlaps,
+            contrastFailures,
+            bodyBackground,
+            systemDark,
+            themePreferenceMatches: systemDark === (expectedTheme === "dark"),
             tokens: {
               paper: body.getPropertyValue("--paper").trim(),
               white: body.getPropertyValue("--white").trim(),
@@ -147,9 +206,9 @@ try {
             catalog: rect("#catalogo"),
             productGrid: rect("#product-grid")
           };
-        });
+        }, theme);
 
-        const filename = template + "--" + campaign.id + "--" + viewport.name + ".png";
+        const filename = template + "--" + campaign.id + "--" + theme + "--" + viewport.name + ".png";
         const screenshotPath = resolve(screenshotRoot, filename);
         await page.screenshot({
           path: screenshotPath,
@@ -161,18 +220,22 @@ try {
         if (metrics.horizontalOverflow) issues.push("horizontal-overflow");
         if (metrics.campaignTitleClipped) issues.push("campaign-title-clipped");
         if (metrics.advisorOverlaps.length) issues.push("advisor-overlaps-filter");
+        if (metrics.contrastFailures.length) issues.push("text-contrast-below-aa");
+        if (!metrics.themePreferenceMatches) issues.push("theme-preference-mismatch");
         results.push({
           template,
           campaign: campaign.id,
           campaignName: campaign.name,
           viewport: viewport.name,
+          theme,
           screenshot: filename,
           metrics,
           issues
         });
       }
     }
-    await context.close();
+      await context.close();
+    }
   }
 } finally {
   await browser.close();
@@ -185,15 +248,30 @@ const report = {
   templateCount: templates.length,
   campaignCount: campaigns.length,
   viewportCount: viewports.length,
-  expectedCases: templates.length * campaigns.length * viewports.length,
+  themeCount: themes.length,
+  expectedCases: templates.length * campaigns.length * viewports.length * themes.length,
   completedCases: results.length,
   templates,
   campaigns: campaigns.map(({ id, name }) => ({ id, name })),
   viewports,
+  themes,
+  themePreferenceComparisons: templates.flatMap(template => viewports.map(viewport => {
+    const light = results.find(item => item.template === template && item.campaign === "none" && item.viewport === viewport.name && item.theme === "light");
+    const dark = results.find(item => item.template === template && item.campaign === "none" && item.viewport === viewport.name && item.theme === "dark");
+    const unchanged = Boolean(light && dark && light.metrics.bodyBackground === dark.metrics.bodyBackground);
+    const expectedUnchanged = template === "luxury";
+    return { template, viewport: viewport.name, unchanged, expectedUnchanged,
+      passed: Boolean(light && dark) && unchanged === expectedUnchanged,
+      lightBackground: light?.metrics.bodyBackground ?? null, darkBackground: dark?.metrics.bodyBackground ?? null };
+  })),
   summary: {
     horizontalOverflowCases: results.filter((item) => item.issues.includes("horizontal-overflow")).length,
     clippedCampaignTitleCases: results.filter((item) => item.issues.includes("campaign-title-clipped")).length,
     advisorOverlapCases: results.filter((item) => item.issues.includes("advisor-overlaps-filter")).length,
+    advisorOverlapSuppressedCases: results.filter((item) => item.metrics.advisorFabSuppressedForOverlap).length,
+    contrastFailureCases: results.filter((item) => item.issues.includes("text-contrast-below-aa")).length,
+    themePreferenceMismatchCases: results.filter((item) => item.issues.includes("theme-preference-mismatch")).length,
+    themePreferenceComparisonFailures: results.filter((item) => item.issues.includes("theme-preference-mismatch")).length,
     runtimeErrorCount: runtimeErrors.length,
     externalRequestsBlocked: externalRequestsBlocked.length,
     issueCounts: results.reduce((counts, item) => {
@@ -215,4 +293,13 @@ if (results.length !== report.expectedCases) {
 }
 if (runtimeErrors.length) {
   throw new Error("Browser runtime errors detected: " + runtimeErrors.length);
+}
+const failedVisualCases = results.filter((item) => item.issues.length > 0);
+if (failedVisualCases.length) {
+  throw new Error("Visual/accessibility defects remain in " + failedVisualCases.length +
+    " cases: " + JSON.stringify(report.summary.issueCounts));
+}
+const themeComparisonFailures = report.themePreferenceComparisons.filter(item => !item.passed);
+if (themeComparisonFailures.length) {
+  throw new Error("System color-scheme behavior failed: " + JSON.stringify(themeComparisonFailures));
 }
