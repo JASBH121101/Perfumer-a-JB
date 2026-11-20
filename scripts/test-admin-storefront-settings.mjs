@@ -170,23 +170,20 @@ try {
   assert.equal(result.apiWrites.length, beforeInvalidDateSave);
   check("Invalid campaign date order is rejected by the Admin before sending a write");
 
-  const forbiddenWrite = await page.evaluate(async () => {
-    const response = await fetch("/api/admin/categories", {
-      method: "POST",
-      headers: {
-        Authorization: "Bearer synthetic-qa-session",
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({ name: "No debe guardarse" })
-    });
-    return response.status;
+  const forbiddenResponse = await context.request.post(new URL("/api/admin/categories", baseUrl).href, {
+    headers: { Authorization: "Bearer synthetic-qa-session" },
+    data: { name: "No debe guardarse" }
   });
+  const forbiddenWrite = forbiddenResponse.status();
   assert.equal(forbiddenWrite, 405);
   result.blockedWriteChecks.push({ method: "POST", path: "/api/admin/categories", status: forbiddenWrite });
   check("All other write methods remain blocked by the local QA preview");
 
   // Restore the in-memory fixture to a neutral default before the preview is stopped.
   await page.locator("#storefront-campaign").selectOption("none");
+  // Clear intentionally inverted dates from the negative-validation case before reset.
+  await page.locator("#storefront-campaign-start").fill("");
+  await page.locator("#storefront-campaign-end").fill("");
   await page.locator("#storefront-template").selectOption("classic");
   await page.locator("#save-storefront-settings").click();
   await page.getByText("Diseño guardado. La tienda pública aplicará la plantilla y la campaña según el calendario.").waitFor({ timeout: 10000 });
