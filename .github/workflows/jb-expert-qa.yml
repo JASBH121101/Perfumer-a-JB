@@ -299,6 +299,19 @@ jobs:
             --output=.jb-expert-qa/reports/admin-browser-audit.json
           test -s .jb-expert-qa/reports/admin-browser-audit.json
 
+      - name: Matriz visual de plantillas y campañas del catálogo (PR)
+        if: steps.source.outputs.found == 'true' && github.event_name == 'pull_request'
+        env:
+          PLAYWRIGHT_MODULE: ${{ runner.temp }}/jb-expert-qa/node_modules/playwright/index.mjs
+          TARGET_URL: http://127.0.0.1:8787/
+        run: |
+          set -euo pipefail
+          mkdir -p .jb-expert-qa/reports/storefront-variant-evidence
+          node scripts/audit-storefront-variants.mjs \
+            --url="$TARGET_URL" \
+            --output=.jb-expert-qa/reports/storefront-variants.json \
+            --screenshots=.jb-expert-qa/reports/storefront-variant-evidence
+
       - name: Detener preview visual local de la PR
         if: always() && github.event_name == 'pull_request'
         run: |
