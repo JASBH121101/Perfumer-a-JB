@@ -732,6 +732,11 @@ function renderPdfFilters() {
 
 async function generateCatalogPdf({ printImmediately = false, design = {} } = {}) {
   message("#admin-message", "Preparando el generador de PDF…");
+  const printWindow = window.open("", "_blank");
+  if (!printWindow) {
+    message("#admin-message", "El navegador bloqueó la vista previa. Permití las ventanas emergentes para este sitio e intentá de nuevo.", true);
+    return;
+  }
   const pdfDesign = resolvePdfDesign(design);
   const { buildCatalogPdfHtml, filterCatalogProductsForPdf } = await loadCatalogPdfModule();
   const filters = {
@@ -742,12 +747,8 @@ async function generateCatalogPdf({ printImmediately = false, design = {} } = {}
   };
   const products = filterCatalogProductsForPdf(data.products, data.categories, filters);
   if (!products.length) {
+    printWindow.close();
     message("#admin-message", "No hay productos publicados que coincidan con esos filtros.", true);
-    return;
-  }
-  const printWindow = window.open("", "_blank");
-  if (!printWindow) {
-    message("#admin-message", "El navegador bloqueó la vista previa. Permití las ventanas emergentes para este sitio e intentá de nuevo.", true);
     return;
   }
   const selectedCategory = data.categories.find(item => String(item.id) === String(filters.categoryId));
