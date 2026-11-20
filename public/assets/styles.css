@@ -676,3 +676,19 @@ body[data-storefront-campaign="custom"] .storefront-campaign-banner{
 body[data-storefront-campaign="custom"] .storefront-campaign-banner .eyebrow{
   color:#e4c98e!important;
 }
+
+
+/* Inventory investment and gross margin dashboard. */
+.inventory-dashboard{margin-top:18px}
+.inventory-summary-cards{display:grid;gap:14px}
+.inventory-currency-group{border:1px solid var(--line);padding:16px;background:var(--white)}
+.inventory-currency-group h3{margin:0 0 12px;font:600 14px var(--sans);letter-spacing:.08em}
+.inventory-metrics{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.inventory-metrics article{padding:12px;background:var(--paper);min-width:0}
+.inventory-metrics article span{display:block;color:var(--muted);font-size:10px}
+.inventory-metrics article strong{display:block;margin-top:5px;font:500 21px var(--serif);overflow-wrap:anywhere}
+.inventory-metrics .inventory-profit{border:1px solid #c9b18d}
+.product-profit-preview{margin:0;padding:10px 12px;border-left:2px solid var(--gold);background:var(--white);color:var(--ink);font-size:12px;font-weight:700}
+#sale-unit-cost[readonly]{background:#f3eee7;color:var(--muted);cursor:not-allowed}
+@media(max-width:900px){.inventory-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:650px){.inventory-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.inventory-currency-group{padding:12px}.inventory-metrics article{padding:10px}.inventory-metrics article strong{font-size:18px}}
