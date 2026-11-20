@@ -80,6 +80,9 @@ test("Admin creates a product and Site publishes the same persisted record", asy
     isFeatured: true,
     attributes: { brand: "Casa Aroma", concentration: "EDP", volumeMl: 100 },
     prices: { USD: 45, NIO: 1650 },
+    purchaseCost: 10,
+    purchaseCostCurrencyCode: "USD",
+    stockQuantity: 5,
     images: [{ path: "media/citrus.webp" }],
     tags: ["nuevo"],
   });
@@ -184,6 +187,9 @@ test("fragrance advice reads only publicly projected catalog fields and applies 
       privateScentCharacter: "Fresco, limpio",
     },
     prices: { USD: 25, NIO: 915 },
+    purchaseCost: 8,
+    purchaseCostCurrencyCode: "USD",
+    stockQuantity: 4,
   });
   await application.createProduct({
     name: "Cítrico Original",
@@ -197,6 +203,9 @@ test("fragrance advice reads only publicly projected catalog fields and applies 
       olfactoryFamily: "Cítrica",
     },
     prices: { USD: 20, NIO: 732 },
+    purchaseCost: 7,
+    purchaseCostCurrencyCode: "USD",
+    stockQuantity: 3,
   });
   const inspiration = await application.adviseFragrance({
     message: "Busco una fragancia cítrica de inspiración hasta US$30",
