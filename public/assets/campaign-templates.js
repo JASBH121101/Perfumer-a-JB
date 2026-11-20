@@ -53,7 +53,7 @@ export function resolvePdfDesign(options = {}) {
     : campaign.watermark;
   const watermarkText = customWatermarkText || campaignWatermark;
   const includeLogo = watermarkMode === "brand" || watermarkMode === "combined";
-  const includeCampaignText = watermarkMode === "campaign" || watermarkMode === "combined";
+  const includeCampaignText = watermarkMode === "campaign" || watermarkMode === "combined" || Boolean(customWatermarkText);
   const watermarkEnabled = watermarkMode !== "none";
   const opacity = boundedNumber(options.watermarkOpacity, 6.5, 2, 15);
   const size = boundedNumber(options.watermarkSize, 52, 20, 80);
