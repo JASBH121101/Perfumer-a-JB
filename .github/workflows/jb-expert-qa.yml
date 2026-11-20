@@ -247,6 +247,65 @@ jobs:
             fi
           done
 
+      - name: Iniciar preview local aislada para auditoría visual de la PR
+        if: steps.source.outputs.found == 'true' && github.event_name == 'pull_request'
+        run: |
+          set -euo pipefail
+          AXE_SCRIPT="$RUNNER_TEMP/jb-expert-qa/node_modules/axe-core/axe.min.js" PREVIEW_ROOT="$GITHUB_WORKSPACE/public" PREVIEW_PORT=8787 \
+            node scripts/performance-preview-server.mjs > "$RUNNER_TEMP/visual-preview-server.log" 2>&1 &
+          echo $! > "$RUNNER_TEMP/visual-preview-server.pid"
+          ready=false
+          for attempt in $(seq 1 40); do
+            if curl --fail --silent http://127.0.0.1:8787/ >/dev/null; then
+              ready=true
+              break
+            fi
+            sleep 1
+          done
+          if [[ "$ready" != "true" ]]; then
+            cat "$RUNNER_TEMP/visual-preview-server.log" || true
+            exit 1
+          fi
+          curl --fail --silent http://127.0.0.1:8787/admin/ >/dev/null
+          echo "Preview visual local lista. API sintética GET-only; sin conexiones a Neon/R2/producción."
+
+      - name: Auditoría responsive + accesibilidad — catálogo público (PR)
+        if: steps.source.outputs.found == 'true' && github.event_name == 'pull_request'
+        run: |
+          set -euo pipefail
+          mkdir -p .jb-expert-qa/reports
+          node "$RUNNER_TEMP/jb-expert-qa/src/cli.js" http://127.0.0.1:8787/ \
+            --allow-private-network \
+            --matrix \
+            --themes=light,dark \
+            --language=es \
+            --screenshots=.jb-expert-qa/reports/visual-evidence \
+            --format=json \
+            --output=.jb-expert-qa/reports/browser-audit.json
+          test -s .jb-expert-qa/reports/browser-audit.json
+
+      - name: Auditoría responsive + accesibilidad — Admin simulado (PR)
+        if: steps.source.outputs.found == 'true' && github.event_name == 'pull_request'
+        run: |
+          set -euo pipefail
+          mkdir -p .jb-expert-qa/reports
+          node "$RUNNER_TEMP/jb-expert-qa/src/cli.js" http://127.0.0.1:8787/admin/ \
+            --allow-private-network \
+            --matrix \
+            --themes=light,dark \
+            --language=es \
+            --screenshots=.jb-expert-qa/reports/admin-visual-evidence \
+            --format=json \
+            --output=.jb-expert-qa/reports/admin-browser-audit.json
+          test -s .jb-expert-qa/reports/admin-browser-audit.json
+
+      - name: Detener preview visual local de la PR
+        if: always() && github.event_name == 'pull_request'
+        run: |
+          if [[ -f "$RUNNER_TEMP/visual-preview-server.pid" ]]; then
+            kill "$(cat "$RUNNER_TEMP/visual-preview-server.pid")" 2>/dev/null || true
+          fi
+
       - name: Preparar Chromium para auditoría visual
         if: steps.source.outputs.found == 'true' && ((github.event_name == 'workflow_dispatch' && inputs.target_url != '') || (github.event_name == 'push' && github.ref == 'refs/heads/main'))
         run: "$RUNNER_TEMP/jb-expert-qa/node_modules/.bin/playwright install --with-deps chromium"

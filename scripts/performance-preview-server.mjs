@@ -126,8 +126,12 @@ const server = createServer(async (request, response) => {
     }
     if (pathname === "/assets/runtime-config.js") {
       const apiBase = "http://" + host + ":" + port + "/api/";
+      // QA-only synthetic session: this file is served exclusively by the isolated local preview.
+      // The preview API accepts GET/HEAD only and returns synthetic Admin/catalog fixtures.
       const body = "window.PERFUMERIA_CONFIG = Object.freeze({ apiBaseUrl: " +
-        JSON.stringify(apiBase) + " });" + String.fromCharCode(10);
+        JSON.stringify(apiBase) + " });" +
+        "try { sessionStorage.setItem('jb_session_token', 'synthetic-qa-session'); } catch {}" +
+        String.fromCharCode(10);
       response.writeHead(200, {
         "content-type": "text/javascript; charset=utf-8",
         "content-length": Buffer.byteLength(body),
