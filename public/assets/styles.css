@@ -667,3 +667,12 @@ body[data-storefront-template="luxury"] .detail-product-inspiration{
     color:#a2d5e0!important;
   }
 }
+
+/* Custom campaign banner: fixed accessible foreground across themes and templates. */
+body[data-storefront-campaign="custom"] .storefront-campaign-banner{
+  background:#171411;
+  color:#fffdf9;
+}
+body[data-storefront-campaign="custom"] .storefront-campaign-banner .eyebrow{
+  color:#e4c98e!important;
+}
