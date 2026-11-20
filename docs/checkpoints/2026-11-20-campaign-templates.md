@@ -118,3 +118,52 @@ Se inspeccionó `perfumeria-jb-final-certification.zip`, no se asumió que fuera
 - Sin merge ni despliegue.
 - Sin escrituras a Neon/producción, R2, Access ni secretos.
 - Sin compras ni servicios de pago.
+
+
+## Block 5 — Correcciones, regresión y certificación automatizada
+
+STATUS: **CERTIFIED — AUTOMATED QA PASSED**.
+
+Final code commit: `5711846881a9f48bd85f0c14e69259d0d178cb04`  
+QA workflow: run #857 — SUCCESS  
+Staging API smoke test: run #103 — SUCCESS  
+Pull request: #77 — remains Draft and unmerged.
+
+### Corrections verified
+- JB Advisor FAB: the mobile obstruction check is recalculated after layout changes. The final Chromium matrix found zero visible collisions with search/category/type filters. Eight cases intentionally suppress the FAB when it would obstruct a filter.
+- Custom campaign banner: assigned a fixed high-contrast dark surface and light foreground across all four storefront templates and both system color schemes.
+- Visual contrast audit: hidden banner text is excluded when it has no visible layout box, preventing hidden content from being reported as a visible accessibility failure.
+
+### Final regression evidence
+- Node test suite: **276 passed, 0 failed**.
+- Dependency audit: **0 vulnerabilities** at the configured high severity threshold.
+- Worker configuration/bundle dry-run: SUCCESS; no deployment.
+- JB Expert QA project audit: SUCCESS.
+- Chromium performance/accessibility comparison: SUCCESS.
+- Public storefront measurement: SUCCESS; GET-only requests, no API writes.
+- Responsive/accessibility audit — public catalog: SUCCESS.
+- Responsive/accessibility audit — synthetic Admin: SUCCESS.
+- Admin storefront functional suite: **11/11 checks passed**. The permitted settings writes were to ephemeral synthetic in-memory QA state; unrelated POST writes were rejected with 405.
+- Storefront visual matrix: **240/240 scenarios completed** (4 templates × 10 campaigns × 3 viewport sizes × 2 color schemes).
+  - Horizontal overflow: 0
+  - Clipped campaign titles: 0
+  - Advisor/filter overlap: 0
+  - Text contrast below AA: 0
+  - System theme mismatches: 0
+  - Browser runtime errors: 0
+  - External requests: 0
+- Staging CORS + Access smoke test: SUCCESS.
+
+### Evidence artifact
+GitHub Actions artifact: `perfumeria-jb-qa-reports`  
+Artifact ID: `14676437969`  
+URL: https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/44832348013/artifacts/14676437969
+
+### Scope and remaining release gate
+- Temporary previews were stopped after each run.
+- No production writes to Neon, no R2 changes, no Cloudflare Access changes, no migration, and no deployment.
+- `main` remains unchanged.
+- PR #77 remains Draft and unmerged. The automated/synthetic validation does not replace the separate authenticated human review of the Admin campaign form and saved setting in the intended staging environment. Keep the PR Draft until that release gate is completed.
+
+### Final decision
+Block 5 is complete and the **automated certification is approved** for the tested branch head above. Merge and production release are not included in this certification.
