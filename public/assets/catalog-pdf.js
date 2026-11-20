@@ -282,7 +282,8 @@ export function buildCatalogPdfHtml({
     ? '<section class="pdf-cover" aria-label="Portada del catálogo"><img class="pdf-cover-image" data-cover="true" src="' + escapeHtml(coverImageUrl) + '" alt="Perfumería JB · Catálogo de fragancias de inspiración"></section>'
     : "";
   const pdfDesign = resolvePdfDesign(design);
-  const watermarkMarkup = pdfDesign.watermark.enabled
+  const hasWatermarkVisual = pdfDesign.watermark.enabled && (pdfDesign.watermark.text || (pdfDesign.watermark.includeLogo && clean(watermarkUrl)));
+  const watermarkMarkup = hasWatermarkVisual
     ? '<div class="watermark watermark--' + pdfDesign.watermark.position + '" style="--watermark-opacity:' + pdfDesign.watermark.opacity + ';--watermark-size:' + pdfDesign.watermark.size + '%" aria-hidden="true">' +
       (pdfDesign.watermark.includeLogo && clean(watermarkUrl) ? '<img data-watermark="true" src="' + escapeHtml(watermarkUrl) + '" alt="">' : "") +
       (pdfDesign.watermark.text ? '<span class="watermark-text">' + escapeHtml(pdfDesign.watermark.text) + '</span>' : "") +
