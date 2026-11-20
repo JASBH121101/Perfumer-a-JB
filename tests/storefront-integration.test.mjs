@@ -39,7 +39,7 @@ test("campaign configuration writes are owner-authenticated and same-origin prot
   const route = worker.slice(worker.indexOf('async function handleAdmin'), worker.indexOf('export async function handleRequest'));
   assert.ok(route.includes("const session = await requireAdmin(request, database, now)"));
   assert.match(route, /\/api\/admin\/storefront-settings/u);
-  assert.match(route, /assertSameOrigin(request, url, env)/u);
+  assert.ok(route.includes("assertSameOrigin(request, url, env)"));
   assert.ok(route.includes("normalizeStorefrontSettings(body)"));
 });
 
