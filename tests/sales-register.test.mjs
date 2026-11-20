@@ -7,7 +7,12 @@ import { PostgresCatalogRepository } from "../src/platform/postgres-catalog-repo
 function memoryRepository() {
   const state = {
     sales: [],
-    products: [{ id:"p1", name:"Aroma JB", status:"published" }],
+    products: [{
+      id:"p1", name:"Aroma JB", status:"published",
+      price:{currency:"USD",amount:20}, prices:{USD:20},
+      purchaseCost:8, purchaseCostCurrencyCode:"USD", stockQuantity:5,
+      attributes:{availability:"available"},
+    }],
     currencies: [{ code:"USD", minorUnit:2, enabled:true }, { code:"NIO", minorUnit:2, enabled:true }],
   };
   return {
@@ -38,6 +43,7 @@ test("temporary sales application validates inputs and snapshots product name", 
   assert.equal(sale.unitSaleMinor,2000);
   assert.equal(sale.unitCostMinor,800);
   assert.equal(sale.extraExpenseMinor,300);
+  assert.equal(sale.stockDeducted,true);
   assert.equal(repository.state.sales.length,1);
 });
 
@@ -49,6 +55,7 @@ test("temporary sales application rejects unknown products, disabled currencies 
   await assert.rejects(()=>app.createSale({...valid,unitCost:1.999}),/no es válido/u);
   await assert.rejects(()=>app.createSale({...valid,quantity:0}),/cantidad/u);
   await assert.rejects(()=>app.createSale({...valid,soldAt:"17-11-2026"}),/fecha/u);
+  await assert.rejects(()=>app.createSale({...valid,quantity:6}),/Existencias insuficientes/u);
 });
 
 test("sales migration stores currency-specific minor units and keeps product deletion safe",()=>{
