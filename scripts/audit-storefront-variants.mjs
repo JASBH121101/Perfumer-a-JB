@@ -134,7 +134,7 @@ try {
             .map(([selector]) => selector);
           const fabOverlaps = fabHidden ? [] : rawFabOverlaps;
           const contrastRgb = (value) => {
-            const match = String(value || "").match(/rgba?\\(([^)]+)\\)/u);
+            const match = String(value || "").match(/rgba?\(([^)]+)\)/u);
             if (!match) return null;
             const parts = match[1].split(",").map(Number);
             if (parts.length < 3 || parts.slice(0,3).some(part => !Number.isFinite(part))) return null;
@@ -271,7 +271,12 @@ const report = {
     advisorOverlapSuppressedCases: results.filter((item) => item.metrics.advisorFabSuppressedForOverlap).length,
     contrastFailureCases: results.filter((item) => item.issues.includes("text-contrast-below-aa")).length,
     themePreferenceMismatchCases: results.filter((item) => item.issues.includes("theme-preference-mismatch")).length,
-    themePreferenceComparisonFailures: results.filter((item) => item.issues.includes("theme-preference-mismatch")).length,
+    themePreferenceComparisonFailures: templates.length * viewports.length - templates.flatMap(template => viewports.map(viewport => {
+      const light = results.find(item => item.template === template && item.campaign === "none" && item.viewport === viewport.name && item.theme === "light");
+      const dark = results.find(item => item.template === template && item.campaign === "none" && item.viewport === viewport.name && item.theme === "dark");
+      const unchanged = Boolean(light && dark && light.metrics.bodyBackground === dark.metrics.bodyBackground);
+      return Boolean(light && dark) && unchanged === (template === "luxury");
+    })).filter(Boolean).length,
     runtimeErrorCount: runtimeErrors.length,
     externalRequestsBlocked: externalRequestsBlocked.length,
     issueCounts: results.reduce((counts, item) => {
