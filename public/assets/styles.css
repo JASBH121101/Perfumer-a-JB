@@ -562,3 +562,20 @@ body[data-storefront-campaign="christmas"] .storefront-campaign-banner{backgroun
   .storefront-campaign-banner{padding:22px 17px 24px}
   .storefront-campaign-banner h2{font-size:29px}
 }
+
+
+/* Admin storefront configuration form. */
+.storefront-admin-card{margin-bottom:16px}
+.storefront-admin-card .card-heading{margin-bottom:16px}
+.storefront-admin-card .card-heading h2{margin:0 0 5px;font:500 24px var(--serif)}
+.storefront-admin-card .card-heading .muted{max-width:680px;margin:0}
+.storefront-campaign-toggle{align-self:end;min-height:44px;padding:10px 12px;border:1px solid var(--line);background:var(--white)}
+.storefront-settings-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.storefront-settings-actions .muted{flex:1 1 100%;line-height:1.55;margin:0 0 4px}
+.storefront-settings-actions .form-message{margin:0}
+@media(max-width:650px){
+  .storefront-admin-card .card-heading h2{font-size:21px}
+  .storefront-campaign-toggle{min-height:42px}
+  .storefront-settings-actions{align-items:stretch;flex-direction:column}
+  .storefront-settings-actions .button{width:100%}
+}
