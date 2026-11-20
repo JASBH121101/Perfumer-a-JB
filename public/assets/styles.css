@@ -647,3 +647,17 @@ body[data-storefront-template="luxury"] .detail-product-inspiration{
     border-color:var(--line);
   }
 }
+
+@media(prefers-color-scheme:dark){
+  body[data-storefront-template="classic"]{--gold-contrast:#e4c98e}
+  body[data-storefront-template="editorial"]{--gold-contrast:#f0bdc6}
+  body[data-storefront-template="modern"]{--gold-contrast:#a2d5e0}
+  body[data-storefront-template="classic"] .text-link,
+  body[data-storefront-template="editorial"] .text-link,
+  body[data-storefront-template="modern"] .text-link,
+  body[data-storefront-template="classic"] .product-inspiration,
+  body[data-storefront-template="editorial"] .product-inspiration,
+  body[data-storefront-template="modern"] .product-inspiration{
+    color:var(--gold-contrast)!important;
+  }
+}
