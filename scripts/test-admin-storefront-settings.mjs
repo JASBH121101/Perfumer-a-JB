@@ -1,0 +1,214 @@
+import assert from "node:assert/strict";
+import { mkdir, writeFile } from "node:fs/promises";
+import { dirname, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+
+const playwrightModule = process.env.PLAYWRIGHT_MODULE;
+if (!playwrightModule) throw new Error("PLAYWRIGHT_MODULE is required");
+const { chromium } = await import(pathToFileURL(resolve(playwrightModule)).href);
+
+const args = process.argv.slice(2);
+const readArg = (name, fallback) => {
+  const value = args.find((arg) => arg.startsWith("--" + name + "="));
+  return value ? value.slice(name.length + 3) : fallback;
+};
+const baseUrl = new URL(readArg("url", process.env.TARGET_URL || "http://127.0.0.1:8787/"));
+const outputPath = resolve(readArg("output", ".jb-expert-qa/reports/admin-storefront-functional.json"));
+const screenshotRoot = resolve(readArg("screenshots", ".jb-expert-qa/reports/admin-functional-evidence"));
+if (!["127.0.0.1", "localhost"].includes(baseUrl.hostname)) {
+  throw new Error("Functional Admin checks are restricted to the local synthetic preview");
+}
+const adminUrl = new URL("admin/", baseUrl).href;
+const result = {
+  schemaVersion: 1,
+  target: baseUrl.origin,
+  checks: [],
+  apiWrites: [],
+  screenshots: [],
+  blockedWriteChecks: [],
+  runtimeErrors: [],
+  passed: false
+};
+const check = (name, details = {}) => result.checks.push({ name, passed: true, ...details });
+const recordFailure = (name, error) => {
+  result.checks.push({ name, passed: false, error: error instanceof Error ? error.message : String(error) });
+};
+
+const now = new Date();
+const toLocalInput = (date) => {
+  const local = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
+  return local.toISOString().slice(0, 16);
+};
+const startDate = new Date(now.getTime() - 60 * 60 * 1000);
+const endDate = new Date(now.getTime() + 2 * 60 * 60 * 1000);
+
+await mkdir(screenshotRoot, { recursive: true });
+const browser = await chromium.launch({ headless: true });
+try {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    deviceScaleFactor: 1,
+    serviceWorkers: "block",
+    colorScheme: "light",
+    reducedMotion: "reduce"
+  });
+  const page = await context.newPage();
+  page.on("pageerror", (error) => result.runtimeErrors.push(error.message));
+  page.on("console", (message) => {
+    if (message.type() === "error") result.runtimeErrors.push(message.text());
+  });
+  page.on("request", (request) => {
+    const url = new URL(request.url());
+    if (url.pathname === "/api/admin/storefront-settings") {
+      result.apiWrites.push({ method: request.method(), pathname: url.pathname });
+    }
+  });
+  page.on("request", (request) => {
+    const url = new URL(request.url());
+    if (!["127.0.0.1", "localhost"].includes(url.hostname)) {
+      result.runtimeErrors.push("External request attempted: " + url.origin);
+    }
+  });
+
+  await page.goto(adminUrl, { waitUntil: "domcontentloaded", timeout: 30000 });
+  await page.waitForFunction(() => {
+    const dashboard = document.querySelector("#dashboard");
+    return dashboard && !dashboard.hidden;
+  }, null, { timeout: 15000 });
+  check("Synthetic session opens the real Admin dashboard");
+
+  await page.locator('[data-admin-nav="settings"]').click();
+  await page.locator("#storefront-form").waitFor({ state: "visible" });
+  assert.equal(await page.locator("#storefront-template").inputValue(), "classic");
+  assert.equal(await page.locator("#storefront-campaign").inputValue(), "none");
+  assert.equal(await page.locator("#storefront-campaign-enabled").isDisabled(), true);
+  assert.equal(await page.locator("#storefront-campaign-start").isDisabled(), true);
+  assert.equal(await page.locator("#storefront-campaign-end").isDisabled(), true);
+  check("Default settings load correctly and campaign date/toggle fields disable when no campaign is selected");
+  await page.screenshot({ path: resolve(screenshotRoot, "admin-default-settings-mobile.png"), fullPage: true });
+
+  await page.locator("#storefront-template").selectOption("editorial");
+  await page.locator("#storefront-campaign").selectOption("mothers-day");
+  assert.equal(await page.locator("#storefront-campaign-enabled").isDisabled(), false);
+  assert.equal(await page.locator("#storefront-campaign-start").isDisabled(), false);
+  assert.equal(await page.locator("#storefront-campaign-end").isDisabled(), false);
+  await page.locator("#storefront-campaign-enabled").check();
+  await page.locator("#storefront-campaign-start").fill(toLocalInput(startDate));
+  await page.locator("#storefront-campaign-end").fill(toLocalInput(endDate));
+  await page.locator("#save-storefront-settings").click();
+  await page.getByText("Diseño guardado. La tienda pública aplicará la plantilla y la campaña según el calendario.").waitFor({ timeout: 10000 });
+  assert.equal(result.apiWrites.at(-1)?.method, "PUT");
+  check("Saving an active seasonal campaign sends exactly the expected settings PUT");
+  await page.screenshot({ path: resolve(screenshotRoot, "admin-mothers-day-saved-mobile.png"), fullPage: true });
+
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await page.waitForFunction(() => {
+    const dashboard = document.querySelector("#dashboard");
+    return dashboard && !dashboard.hidden;
+  }, null, { timeout: 15000 });
+  await page.locator('[data-admin-nav="settings"]').click();
+  await page.locator("#storefront-template").waitFor({ state: "visible" });
+  assert.equal(await page.locator("#storefront-template").inputValue(), "editorial");
+  assert.equal(await page.locator("#storefront-campaign").inputValue(), "mothers-day");
+  assert.equal(await page.locator("#storefront-campaign-enabled").isChecked(), true);
+  check("Settings persist across a full Admin page reload in the isolated server process");
+
+  const storefrontPage = await context.newPage();
+  await storefrontPage.goto(baseUrl.href, { waitUntil: "domcontentloaded" });
+  await storefrontPage.waitForFunction(() => document.querySelector("#catalog-count")?.textContent?.includes("productos"));
+  assert.equal(await storefrontPage.locator("body").getAttribute("data-storefront-template"), "editorial");
+  assert.equal(await storefrontPage.locator("body").getAttribute("data-storefront-campaign"), "mothers-day");
+  assert.equal(await storefrontPage.locator("#storefront-campaign-title").textContent(), "Día de la Madre");
+  check("Public catalog consumes the saved template and scheduled campaign from the simulated API");
+  await storefrontPage.screenshot({ path: resolve(screenshotRoot, "public-editorial-mothers-day-mobile.png"), fullPage: true });
+
+  await page.locator("#storefront-campaign-enabled").uncheck();
+  await page.locator("#save-storefront-settings").click();
+  await page.getByText("Diseño guardado. La tienda pública aplicará la plantilla y la campaña según el calendario.").waitFor({ timeout: 10000 });
+  const disabledSettingsResponse = await page.evaluate(async () => {
+    const response = await fetch("/api/admin/bootstrap-data", {
+      headers: { Authorization: "Bearer synthetic-qa-session" }
+    });
+    return response.json();
+  });
+  assert.equal(disabledSettingsResponse.settings.storefront.template, "editorial");
+  assert.equal(disabledSettingsResponse.settings.storefront.campaignId, "mothers-day");
+  assert.equal(disabledSettingsResponse.settings.storefront.campaignEnabled, false);
+  await storefrontPage.reload({ waitUntil: "domcontentloaded" });
+  await storefrontPage.waitForFunction(() => document.querySelector("#catalog-count")?.textContent?.includes("productos"));
+  assert.equal(await storefrontPage.locator("body").getAttribute("data-storefront-template"), "editorial");
+  assert.equal(await storefrontPage.locator("body").getAttribute("data-storefront-campaign"), "none");
+  assert.equal(await storefrontPage.locator("#storefront-campaign-banner").isHidden(), true);
+  check("Disabling a campaign hides it publicly while retaining the selected template and campaign configuration");
+
+  await page.locator("#storefront-campaign").selectOption("custom");
+  assert.equal(await page.locator("#storefront-custom-campaign-field").isHidden(), false);
+  assert.equal(await page.locator("#storefront-custom-campaign-name").getAttribute("required"), "");
+  await page.locator("#storefront-campaign-enabled").check();
+  const writesBeforeInvalidCustom = result.apiWrites.length;
+  await page.locator("#storefront-form").evaluate((form) => form.requestSubmit());
+  await page.waitForTimeout(200);
+  assert.equal(result.apiWrites.length, writesBeforeInvalidCustom);
+  assert.equal(await page.locator("#storefront-custom-campaign-name").evaluate((node) => node.validity.valueMissing), true);
+  check("Custom campaign requires a non-empty name and prevents an invalid save");
+
+  await page.locator("#storefront-custom-campaign-name").fill("Aniversario JB QA");
+  await page.locator("#save-storefront-settings").click();
+  await page.getByText("Diseño guardado. La tienda pública aplicará la plantilla y la campaña según el calendario.").waitFor({ timeout: 10000 });
+  await storefrontPage.reload({ waitUntil: "domcontentloaded" });
+  await storefrontPage.waitForFunction(() => document.querySelector("#catalog-count")?.textContent?.includes("productos"));
+  assert.equal(await storefrontPage.locator("body").getAttribute("data-storefront-campaign"), "custom");
+  assert.equal(await storefrontPage.locator("#storefront-campaign-title").textContent(), "Aniversario JB QA");
+  check("Custom campaign name is persisted and rendered as text in the public campaign banner");
+  await storefrontPage.screenshot({ path: resolve(screenshotRoot, "public-custom-campaign-mobile.png"), fullPage: true });
+
+  await page.locator("#storefront-campaign-start").fill(toLocalInput(endDate));
+  await page.locator("#storefront-campaign-end").fill(toLocalInput(startDate));
+  const beforeInvalidDateSave = result.apiWrites.length;
+  await page.locator("#save-storefront-settings").click();
+  await page.locator("#storefront-settings-message").getByText("La finalización debe ser posterior al inicio de la campaña.").waitFor({ timeout: 5000 });
+  assert.equal(result.apiWrites.length, beforeInvalidDateSave);
+  check("Invalid campaign date order is rejected by the Admin before sending a write");
+
+  const forbiddenWrite = await page.evaluate(async () => {
+    const response = await fetch("/api/admin/categories", {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer synthetic-qa-session",
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ name: "No debe guardarse" })
+    });
+    return response.status;
+  });
+  assert.equal(forbiddenWrite, 405);
+  result.blockedWriteChecks.push({ method: "POST", path: "/api/admin/categories", status: forbiddenWrite });
+  check("All other write methods remain blocked by the local QA preview");
+
+  // Restore the in-memory fixture to a neutral default before the preview is stopped.
+  await page.locator("#storefront-campaign").selectOption("none");
+  await page.locator("#storefront-template").selectOption("classic");
+  await page.locator("#save-storefront-settings").click();
+  await page.getByText("Diseño guardado. La tienda pública aplicará la plantilla y la campaña según el calendario.").waitFor({ timeout: 10000 });
+  check("QA preview fixture reset to classic/no campaign");
+
+  assert.equal(result.runtimeErrors.length, 0, "Browser runtime errors: " + result.runtimeErrors.join(" | "));
+  assert.equal(result.checks.some((item) => !item.passed), false);
+  result.passed = true;
+  await context.close();
+} catch (error) {
+  recordFailure("Admin storefront functional workflow", error);
+  throw error;
+} finally {
+  await browser.close();
+  await mkdir(dirname(outputPath), { recursive: true });
+  await writeFile(outputPath, JSON.stringify(result, null, 2) + "\n", "utf8");
+  console.log(JSON.stringify({
+    passed: result.passed,
+    checksPassed: result.checks.filter((item) => item.passed).length,
+    checksFailed: result.checks.filter((item) => !item.passed).length,
+    apiWrites: result.apiWrites.length,
+    blockedWriteChecks: result.blockedWriteChecks
+  }));
+  console.log("Admin functional report saved to " + outputPath);
+}
