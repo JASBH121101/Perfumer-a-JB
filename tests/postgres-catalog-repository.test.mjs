@@ -19,6 +19,7 @@ class FakePostgresDatabase {
   constructor() {
     this.batches = [];
     this.runs = [];
+    this.firstCalls = [];
     this.productRows = [
       {
         id: "p-1", sku: "JB-001", name: "Citrus Woods", slug: "citrus-woods",
@@ -69,6 +70,9 @@ class FakePostgresDatabase {
     return [];
   }
   first(sql, values) {
+    this.firstCalls.push({sql,values});
+    if (sql.includes("WITH updated AS")) return { id: values[3] };
+    if (sql.includes("WITH removed AS")) return { deleted_count: 1 };
     if (sql.includes("FROM products p")) return this.productRows.find(row => row.id === values[0]) ?? null;
     if (sql.includes("FROM catalog_categories")) {
       return { id: "category-perfumes", name: "Perfumes", slug: "perfumes", is_active: 1, sort_order: 0 };
@@ -148,6 +152,26 @@ test("Postgres product writes a single atomic batch and bound parameters", async
   ]);
 });
 
+test("stock sale insertion is atomic and deleting that sale restores its quantity", async () => {
+  const database = new FakePostgresDatabase();
+  const repository = new PostgresCatalogRepository(database);
+  await repository.saveSale({
+    id: "sale-stock", productId: "p-1", productName: "Citrus Woods", quantity: 2,
+    currency: "USD", unitSaleMinor: 4500, unitCostMinor: 1000,
+    extraExpenseMinor: 0, stockDeducted: true, soldAt: "2026-11-20", notes: "",
+  });
+  const insert = database.firstCalls.find(call => call.sql.includes("WITH updated AS"));
+  assert.ok(insert);
+  assert.match(insert.sql, /UPDATE products[\s\S]*stock_quantity = stock_quantity - \?/u);
+  assert.match(insert.sql, /INSERT INTO sales[\s\S]*stock_deducted/u);
+  assert.deepEqual(insert.values.slice(0, 3), [2, "p-1", 2]);
+  assert.equal(await repository.deleteSale("sale-stock"), true);
+  const remove = database.firstCalls.find(call => call.sql.includes("WITH removed AS"));
+  assert.ok(remove);
+  assert.match(remove.sql, /stock_quantity = products\.stock_quantity \+ removed\.quantity/u);
+  assert.deepEqual(remove.values, ["sale-stock"]);
+});
+
 test("Postgres repository validates its binding and parameterizes record lookup", async () => {
   assert.throws(() => new PostgresCatalogRepository(null), /PostgreSQL database adapter/u);
   const database = new FakePostgresDatabase();
@@ -164,6 +188,7 @@ test("Postgres repository rejects disabled currencies and amounts with excess mi
     id: "p-2", name: "Citrus Woods", slug: "citrus-woods-2", categoryId: "perfumes",
     productType: "perfume", status: "draft", attributes: {}, images: [], tags: [],
     prices: { USD: 1.999 },
+    purchaseCost: 5, purchaseCostCurrencyCode: "USD", stockQuantity: 3,
   };
   await assert.rejects(() => repository.saveProduct(product), /too many decimal places/u);
   assert.equal(database.batches.length, 0);
