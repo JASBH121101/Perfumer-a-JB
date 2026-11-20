@@ -1095,13 +1095,24 @@ $("#storefront-form").addEventListener("submit", async event => {
     message("#storefront-settings-message", "La finalización debe ser posterior al inicio de la campaña.", true);
     return;
   }
+  let startsAt = null;
+  let endsAt = null;
+  try {
+    if (campaignId !== "none") {
+      startsAt = fromDateTimeLocal(startsInput);
+      endsAt = fromDateTimeLocal(endsInput);
+    }
+  } catch (error) {
+    message("#storefront-settings-message", error.message, true);
+    return;
+  }
   const payload = {
     template: $("#storefront-template").value,
     campaignId,
     customCampaignName: $("#storefront-custom-campaign-name").value.trim(),
     campaignEnabled: campaignId !== "none" && $("#storefront-campaign-enabled").checked,
-    startsAt: campaignId === "none" ? null : fromDateTimeLocal(startsInput),
-    endsAt: campaignId === "none" ? null : fromDateTimeLocal(endsInput),
+    startsAt,
+    endsAt,
   };
   const button = $("#save-storefront-settings");
   button.disabled = true;
