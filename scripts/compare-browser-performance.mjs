@@ -278,6 +278,10 @@ async function runSample(browser, variant, surface, viewport, iteration) {
       (apiCalls["/api/admin/sales/summary"] || 0);
     await page.locator("#admin-nav-pdf").click();
     await page.locator("#preview-pdf").click();
+    // The PDF export now opens a design chooser before loading the PDF module.
+    if (await page.locator("#pdf-design-dialog").count()) {
+      await page.locator("#pdf-design-preview").click();
+    }
     await page.waitForFunction(() =>
       performance.getEntriesByType("resource").some((entry) => entry.name.includes("catalog-pdf.js")),
       null,
