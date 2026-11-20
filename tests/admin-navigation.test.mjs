@@ -32,7 +32,7 @@ test("Admin exposes five navigation controls and matching content modules", () =
   assert.match(html, /id="admin-panel-home"[^>]*data-admin-panel="home"/);
   assert.match(html, /admin-navigation\.js\?v=20261117-compact-admin-v2/);
   assert.equal((html.match(/admin-navigation\.js/g) || []).length, 1);
-  assert.ok(html.includes("styles.css?v=20261119-accessible-contrast-v1"));
+  assert.ok(html.includes("styles.css?v=20261120-pdf-campaign-templates-v1"));
 });
 
 test("Existing Admin DOM hooks remain unique and available", () => {
@@ -95,7 +95,7 @@ test("WhatsApp contacts are collapsed by default and logout lives in Settings", 
   assert.ok(headerEnd < logoutIndex);
   assert.match(html, /<summary class="admin-settings-summary" aria-controls="contact-form">/);
   assert.match(html, /id="admin-session-title">Acceso de administrador/);
-  assert.ok(html.includes("styles.css?v=20261119-accessible-contrast-v1"));
+  assert.ok(html.includes("styles.css?v=20261120-pdf-campaign-templates-v1"));
   assert.ok(script.includes('$("#logout-button").addEventListener("click"'));
 });
 
@@ -117,7 +117,7 @@ test("Settings exposes the public catalog URL, open action and copy control", ()
   assert.match(html, /id="copy-public-catalog-url"[^>]*>Copiar enlace/);
   assert.match(html, /id="open-public-catalog"[^>]*href="\.\.\/"[^>]*target="_blank"/);
   assert.match(html, /id="public-catalog-copy-status"[^>]*aria-live="polite"/);
-  assert.ok(html.includes("styles.css?v=20261119-accessible-contrast-v1"));
+  assert.ok(html.includes("styles.css?v=20261120-pdf-campaign-templates-v1"));
 });
 
 test("Public catalog URL is derived from the app path and copied with a manual fallback", () => {
