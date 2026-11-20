@@ -29,6 +29,9 @@ const perfume = {
   description: "Fragancia fresca",
   attributes: { brand: "Casa Aroma", concentration: "EDP", volumeMl: 100 },
   prices: { USD: 45, NIO: 1650 },
+  purchaseCost: 10,
+  purchaseCostCurrencyCode: "NIO",
+  stockQuantity: 5,
   images: [{ path: "media/citrus-woods.webp" }],
 };
 
@@ -60,6 +63,9 @@ test("admin product preparation validates template, category, status and multi-c
   assert.equal(prepared.price.currency, "NIO");
   assert.equal(prepared.price.amount, 1650);
   assert.deepEqual(prepared.prices, { USD: 45, NIO: 1650 });
+  assert.equal(prepared.purchaseCost, 10);
+  assert.equal(prepared.purchaseCostCurrencyCode, "NIO");
+  assert.equal(prepared.stockQuantity, 5);
   assert.equal(prepared.slug, "citrus-woods");
   assert.equal(prepared.status, "published");
 });
