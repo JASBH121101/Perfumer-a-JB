@@ -111,7 +111,9 @@ try{
         const spacer=document.createElement("div");
         spacer.dataset.navigationAuditSpacer="true";
         spacer.style.cssText="height:1400px;width:1px;pointer-events:none;opacity:0";
-        document.body.append(spacer);
+        const dashboard=document.querySelector("#dashboard");
+        dashboard.dataset.navigationAuditOriginalMinHeight=dashboard.style.minHeight;
+        dashboard.style.minHeight="2400px";
         window.scrollTo(0,1000);
       });
       await page.waitForTimeout(50);
@@ -120,6 +122,9 @@ try{
       const after=await nav.boundingBox();
       if(viewport.width<=900){
         assert.ok(Math.abs(before.y-after.y)<=1,`${viewport.name}/${theme}: fixed nav moved during scroll`);
+      }else{
+        const stickyTop=await nav.evaluate(node=>parseFloat(getComputedStyle(node).top)||0);
+        assert.ok(Math.abs(after.y-stickyTop)<=2,`${viewport.name}/${theme}: desktop sticky nav did not remain at its top offset during scroll (${after.y}px vs ${stickyTop}px)`);
       }
       await nav.locator('[data-admin-nav="pdf"]').click();
       const returnedTop=await page.evaluate(()=>window.scrollY);
@@ -142,7 +147,11 @@ try{
       await page.waitForFunction(()=>document.querySelector("#dashboard")?.dataset.activeModule==="sales");
       assert.equal(await page.locator(".sales-entry-details").evaluate(node=>node.open),true);
 
-      await page.locator("[data-navigation-audit-spacer]").evaluate(node=>node.remove());
+      await page.evaluate(()=>{
+        const dashboard=document.querySelector("#dashboard");
+        dashboard.style.minHeight=dashboard.dataset.navigationAuditOriginalMinHeight||"";
+        delete dashboard.dataset.navigationAuditOriginalMinHeight;
+      });
       if(viewport.name==="small-mobile"&&theme==="light"){
         await page.screenshot({path:resolve(screenshotRoot,"fixed-navigation-320px.png"),fullPage:true});
       }
