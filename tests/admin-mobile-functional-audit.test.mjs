@@ -32,6 +32,11 @@ test("Functional audit covers five navigation modules, modal, forms, PDF and exp
 });
 
 
+test("Synthetic login route uses Playwright's synchronous postDataJSON API safely", () => {
+  assert.match(audit, /try\{body=route\.request\(\)\.postDataJSON\(\)\|\|\{\};\}catch\{body=\{\};\}/);
+  assert.doesNotMatch(audit, /postDataJSON\(\)\.catch/);
+});
+
 test("Required forms are validated only while their containing UI is visible", () => {
   const categoryCheck=audit.indexOf("const categoryValid=");
   const categoryNav=audit.lastIndexOf('data-admin-nav="catalog"',categoryCheck);
