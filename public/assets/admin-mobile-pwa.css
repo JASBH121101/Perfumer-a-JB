@@ -247,3 +247,9 @@
     max-width:100%;
   }
 }
+
+
+/* Keep the Admin quick actions readable on narrow phones. */
+.admin-body .admin-home-actions .button{
+  font-size:12px;
+}
