@@ -70,3 +70,10 @@ test("Install UI supports native prompt, installed state and iOS manual guidance
   assert.match(installScript, /navigator\.standalone/);
   assert.match(installScript, /navigator\.serviceWorker\.register\("\.\/sw\.js"/);
 });
+
+
+test("Install UI communicates dismissed and failed native prompt states", () => {
+  assert.match(installScript, /La instalación no se completó/);
+  assert.match(installScript, /No se pudo abrir la instalación/);
+  assert.match(installScript, /finally\{\s*installButton\.disabled=false/);
+});
