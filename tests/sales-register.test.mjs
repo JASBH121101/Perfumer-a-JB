@@ -58,6 +58,27 @@ test("temporary sales application rejects unknown products, disabled currencies 
   await assert.rejects(()=>app.createSale({...valid,quantity:6}),/Existencias insuficientes/u);
 });
 
+test("sales default to the catalog price and always snapshot the registered purchase cost", async () => {
+  const repository=memoryRepository();
+  const app=createCatalogApplication({repository,idFactory:()=> "catalog-price-sale"});
+  const sale=await app.createSale({
+    productId:"p1",quantity:1,currency:"USD",soldAt:"2026-11-20",notes:"",
+  });
+  assert.equal(sale.unitSaleMinor,2000);
+  assert.equal(sale.unitCostMinor,800);
+  assert.equal(sale.stockDeducted,true);
+});
+
+test("sales cannot mix the product purchase-cost currency with another sale currency", async () => {
+  const repository=memoryRepository();
+  const app=createCatalogApplication({repository,idFactory:()=> "mixed-currency-sale"});
+  await assert.rejects(() => app.createSale({
+    productId:"p1",quantity:1,currency:"NIO",unitSalePrice:700,
+    soldAt:"2026-11-20",notes:"",
+  }),/misma moneda registrada en el producto/u);
+  assert.equal(repository.state.sales.length,0);
+});
+
 test("products may sell against registered stock or be marked as made-to-order",async()=>{
   const repository=memoryRepository();
   repository.state.products[0].stockQuantity=0;
