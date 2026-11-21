@@ -54,11 +54,19 @@ try{
     let appleTouchIcon=null;
     if(appleTouchLink){
       const appleTouchResponse=await fetch(appleTouchLink.href);
+      const appleTouchBlob=await appleTouchResponse.blob();
+      const appleTouchUrl=URL.createObjectURL(appleTouchBlob);
+      const appleTouchImage=new Image();
+      appleTouchImage.src=appleTouchUrl;
+      await appleTouchImage.decode();
       appleTouchIcon={
         href:appleTouchLink.getAttribute("href"),
         status:appleTouchResponse.status,
-        type:appleTouchResponse.headers.get("content-type")
+        type:appleTouchResponse.headers.get("content-type"),
+        width:appleTouchImage.naturalWidth,
+        height:appleTouchImage.naturalHeight
       };
+      URL.revokeObjectURL(appleTouchUrl);
     }
     return {status:response.status,id:json.id,display:json.display,startUrl:json.start_url,scope:json.scope,appleTouchIcon,icons};
   });
@@ -69,7 +77,9 @@ try{
   assert.equal(manifest.startUrl,"/admin/?source=pwa");
   assert.ok(new URL(manifest.startUrl,baseUrl).pathname.startsWith(manifest.scope),"PWA start URL must remain inside its manifest scope");
   assert.equal(manifest.appleTouchIcon?.status,200,"Apple touch icon must load successfully");
-  assert.ok(/image\/(svg\+xml|png)/i.test(manifest.appleTouchIcon?.type||""),"Apple touch icon must be served as SVG or PNG");
+  assert.ok(manifest.appleTouchIcon?.type?.includes("image/png"),"Apple touch icon must be served as PNG");
+  assert.equal(manifest.appleTouchIcon?.width,180,"Apple touch icon must decode at 180px wide");
+  assert.equal(manifest.appleTouchIcon?.height,180,"Apple touch icon must decode at 180px high");
   assert.ok(manifest.icons.some(icon=>icon.status===200&&icon.type?.includes("image/svg+xml")&&icon.src.includes("pwa-admin-icon.svg")));
   assert.ok(manifest.icons.some(icon=>icon.status===200&&icon.type?.includes("image/svg+xml")&&icon.src.includes("pwa-admin-maskable.svg")));
   assert.ok(manifest.icons.some(icon=>icon.embedded&&icon.status===200&&icon.type?.includes("image/png")&&icon.sizes==="192x192"&&icon.width===192&&icon.height===192),"A valid 192x192 PNG install icon must decode");
@@ -96,6 +106,8 @@ try{
   assert.ok(sw.active&&sw.controlled,"Admin page must be controlled by an active service worker");
   assert.ok(sw.cachedUrls.includes("/admin/offline.html"),"Offline fallback must be precached");
   assert.ok(sw.cachedUrls.includes("/manifest-admin.json"),"Manifest must be precached");
+  assert.ok(sw.cachedUrls.includes("/assets/pwa-admin-apple-touch-icon.png"),"Apple touch icon must be precached");
+  assert.ok(!sw.cachedUrls.some(path=>path==="/admin/"||path==="/admin/index.html"),"Authenticated Admin HTML must never be precached");
   assert.ok(!sw.cachedUrls.some(path=>path.startsWith("/api/")||path.includes("bootstrap-data")), "API and owner bootstrap data must not be cached");
   check("Service worker registration, scope and privacy-safe cache",sw);
 

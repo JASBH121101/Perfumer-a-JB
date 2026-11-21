@@ -7,6 +7,7 @@ const adminHtml = await readFile(new URL("../public/admin/index.html", import.me
 const worker = await readFile(new URL("../public/admin/sw.js", import.meta.url), "utf8");
 const installScript = await readFile(new URL("../public/assets/admin-pwa-install.js", import.meta.url), "utf8");
 const offlineHtml = await readFile(new URL("../public/admin/offline.html", import.meta.url), "utf8");
+const appleTouchIcon = await readFile(new URL("../public/assets/pwa-admin-apple-touch-icon.png", import.meta.url));
 
 test("Admin manifest defines a standalone application and app-scoped entry point", () => {
   assert.equal(manifest.display, "standalone");
@@ -19,6 +20,16 @@ test("Admin manifest defines a standalone application and app-scoped entry point
   assert.ok(manifest.icons.some(icon => icon.sizes === "512x512" && icon.type === "image/png" && icon.src.startsWith("data:image/png;base64,")));
   assert.match(adminHtml, /<link rel="manifest" href="\.\.\/manifest-admin\.json">/);
   assert.match(adminHtml, /viewport-fit=cover/);
+  assert.match(adminHtml, /name="apple-mobile-web-app-capable" content="yes"/);
+  assert.match(adminHtml, /apple-touch-icon" href="\.\.\/assets\/pwa-admin-apple-touch-icon\.png" sizes="180x180" type="image\/png"/);
+});
+
+
+test("iOS home-screen icon is a valid 180x180 PNG with standalone web-app metadata", () => {
+  assert.equal(appleTouchIcon.toString("hex", 0, 8), "89504e470d0a1a0a");
+  assert.equal(appleTouchIcon.readUInt32BE(16), 180);
+  assert.equal(appleTouchIcon.readUInt32BE(20), 180);
+  assert.match(adminHtml, /name="apple-mobile-web-app-capable" content="yes"/);
 });
 
 test("Service worker precaches only the static app shell and offline explanation", () => {
@@ -26,6 +37,7 @@ test("Service worker precaches only the static app shell and offline explanation
   assert.match(worker, /const OFFLINE_PAGE="\/admin\/offline\.html"/);
   assert.match(worker, /"\/manifest-admin\.json"/);
   assert.match(worker, /"\/assets\/admin-pwa-install\.js"/);
+  assert.match(worker, /"\/assets\/pwa-admin-apple-touch-icon\.png"/);
   assert.match(worker, /cache\.addAll\(STATIC_ASSETS\)/);
   assert.match(worker, /self\.skipWaiting\(\)/);
   assert.match(worker, /self\.clients\.claim\(\)/);

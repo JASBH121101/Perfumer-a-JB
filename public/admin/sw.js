@@ -11,7 +11,8 @@ const STATIC_ASSETS=[
   "/assets/runtime-config.js",
   "/assets/logo-perfumeria-jb.svg",
   "/assets/pwa-admin-icon.svg",
-  "/assets/pwa-admin-maskable.svg"
+  "/assets/pwa-admin-maskable.svg",
+  "/assets/pwa-admin-apple-touch-icon.png"
 ];
 
 self.addEventListener("install",event=>{
