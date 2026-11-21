@@ -69,7 +69,7 @@ try{
   assert.equal(manifest.startUrl,"/admin/?source=pwa");
   assert.ok(new URL(manifest.startUrl,baseUrl).pathname.startsWith(manifest.scope),"PWA start URL must remain inside its manifest scope");
   assert.equal(manifest.appleTouchIcon?.status,200,"Apple touch icon must load successfully");
-  assert.ok(/image\\/(svg\\+xml|png)/i.test(manifest.appleTouchIcon?.type||""),"Apple touch icon must be served as SVG or PNG");
+  assert.ok(/image\/(svg\+xml|png)/i.test(manifest.appleTouchIcon?.type||""),"Apple touch icon must be served as SVG or PNG");
   assert.ok(manifest.icons.some(icon=>icon.status===200&&icon.type?.includes("image/svg+xml")&&icon.src.includes("pwa-admin-icon.svg")));
   assert.ok(manifest.icons.some(icon=>icon.status===200&&icon.type?.includes("image/svg+xml")&&icon.src.includes("pwa-admin-maskable.svg")));
   assert.ok(manifest.icons.some(icon=>icon.embedded&&icon.status===200&&icon.type?.includes("image/png")&&icon.sizes==="192x192"&&icon.width===192&&icon.height===192),"A valid 192x192 PNG install icon must decode");
