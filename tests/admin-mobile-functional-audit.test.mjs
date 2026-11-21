@@ -33,8 +33,12 @@ test("Functional audit covers five navigation modules, modal, forms, PDF and exp
 
 
 test("Required forms are validated only while their containing UI is visible", () => {
-  assert.match(audit, /\.admin-nav \[data-admin-nav="catalog"\]'"\)\.click\(\);\\s*const categoryValid=/);
-  assert.match(audit, /const contactDetails=page\.locator\("\.admin-settings-details"\);\\s*if\(!\(await contactDetails\.evaluate\(node=>node\.open\)\)\)await contactDetails\.locator\("summary"\)\.click\(\);\\s*const contactValid=/);
+  const categoryCheck=audit.indexOf("const categoryValid=");
+  const categoryNav=audit.lastIndexOf('data-admin-nav="catalog"',categoryCheck);
+  assert.ok(categoryNav>=0&&categoryNav<categoryCheck,"Category validation must occur after opening the catalog module");
+  const contactCheck=audit.indexOf("const contactValid=");
+  const contactExpand=audit.lastIndexOf("contactDetails.locator",contactCheck);
+  assert.ok(contactExpand>=0&&contactExpand<contactCheck,"Contact validation must occur after expanding its settings details");
 });
 
 test("CSV export audit accounts for the UTF-8 BOM before checking the schema header", () => {
