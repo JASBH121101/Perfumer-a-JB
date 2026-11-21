@@ -1,6 +1,7 @@
 const installButton=document.querySelector("[data-admin-pwa-install]");
 const status=document.querySelector("[data-admin-pwa-status]");
 const iosHelp=document.querySelector("[data-admin-pwa-ios-help]");
+const supportsWebInstall=typeof Navigator.prototype.install==="function";
 let installPrompt=null;
 
 const isStandalone=()=>window.matchMedia?.("(display-mode: standalone)").matches||
@@ -14,6 +15,8 @@ const setStatus=message=>{
 if(isStandalone()){
   if(installButton)installButton.hidden=true;
   if(iosHelp)iosHelp.hidden=true;
+}else if(supportsWebInstall&&installButton){
+  installButton.hidden=false;
 }
 
 const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||
@@ -24,30 +27,43 @@ window.addEventListener("beforeinstallprompt",event=>{
   event.preventDefault();
   if(isStandalone())return;
   installPrompt=event;
-  if(installButton)installButton.hidden=false;
+  if(!supportsWebInstall&&installButton)installButton.hidden=false;
 });
 
 if(installButton){
   installButton.addEventListener("click",async()=>{
-    if(!installPrompt||isStandalone())return;
-    const promptEvent=installPrompt;
-    installPrompt=null;
-    installButton.disabled=true;
+    if(installButton.getAttribute("aria-disabled")==="true"||isStandalone())return;
+    if(!supportsWebInstall&&!installPrompt)return;
+
+    installButton.setAttribute("aria-disabled","true");
     try{
-      await promptEvent.prompt();
-      const choice=await promptEvent.userChoice;
-      if(choice?.outcome==="accepted"){
+      if(supportsWebInstall){
+        // Keep this call synchronous with the user gesture.
+        await navigator.install();
         installButton.hidden=true;
-        setStatus("La instalación de Perfumería JB fue aceptada.");
+        setStatus("Perfumería JB quedó instalada o abierta.");
       }else{
+        const promptEvent=installPrompt;
+        installPrompt=null;
+        await promptEvent.prompt();
+        const choice=await promptEvent.userChoice;
         installButton.hidden=true;
-        setStatus("La instalación no se completó. Podés volver a intentarlo desde el menú del navegador.");
+        if(choice?.outcome==="accepted"){
+          setStatus("La instalación de Perfumería JB fue aceptada.");
+        }else{
+          setStatus("La instalación no se completó. Podés volver a intentarlo desde el menú del navegador.");
+        }
       }
-    }catch{
-      installButton.hidden=true;
-      setStatus("No se pudo abrir la instalación. Usá el menú del navegador para añadir la app.");
+    }catch(error){
+      if(error?.name==="AbortError"){
+        setStatus("La instalación fue cancelada o no se pudo completar.");
+      }else{
+        setStatus("No se pudo iniciar la instalación. Comprobá el navegador y volvé a intentarlo.");
+        console.error("Perfumería JB install failed:",error);
+      }
+      if(!supportsWebInstall)installButton.hidden=true;
     }finally{
-      installButton.disabled=false;
+      installButton.removeAttribute("aria-disabled");
     }
   });
 }
@@ -61,7 +77,7 @@ window.addEventListener("appinstalled",()=>{
 
 if("serviceWorker" in navigator){
   window.addEventListener("load",()=>{
-    navigator.serviceWorker.register("./sw.js",{scope:"./"}).catch(()=>{
+    navigator.serviceWorker.register("/admin/sw.js",{scope:"/admin/"}).catch(()=>{
       setStatus("No se pudo activar el modo de aplicación. Comprobá la conexión y recargá la página.");
     });
   },{once:true});
