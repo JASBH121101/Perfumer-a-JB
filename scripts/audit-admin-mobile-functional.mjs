@@ -43,7 +43,7 @@ try{
   const nav=page.locator(".admin-nav");
   const navPosition=await nav.evaluate(node=>getComputedStyle(node).position);
   assert.equal(navPosition,"fixed","Mobile Admin navigation must be fixed at the viewport bottom");
-  const touchTargets=await page.locator("[data-admin-nav]").evaluateAll(nodes=>nodes.map(node=>({id:node.id,width:node.getBoundingClientRect().width,height:node.getBoundingClientRect().height})));
+  const touchTargets=await page.locator(".admin-nav [data-admin-nav]").evaluateAll(nodes=>nodes.map(node=>({id:node.id,width:node.getBoundingClientRect().width,height:node.getBoundingClientRect().height})));
   assert.equal(touchTargets.length,5);
   assert.ok(touchTargets.every(target=>target.width>=44&&target.height>=44),"Every mobile navigation target must be at least 44×44 CSS px");
   check("Bottom navigation position and 44px minimum touch targets", {position:navPosition,touchTargets});
