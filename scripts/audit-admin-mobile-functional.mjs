@@ -96,7 +96,7 @@ try{
   const contactValid=await page.locator("#contact-form").evaluate(form=>{form.requestSubmit();return form.checkValidity();});
   assert.equal(contactValid,false,"Empty contact fields must be rejected by required validation");
   await page.locator("#copy-public-catalog-url").click();
-  await page.waitForFunction(()=>/copiado|seleccioná el enlace/i.test(document.querySelector("#public-catalog-copy-status")?.textContent||"");
+  await page.waitForFunction(()=>/copiado|seleccioná el enlace/i.test(document.querySelector("#public-catalog-copy-status")?.textContent||""));
   check("Settings required-field validation and public catalog URL copy fallback");
   await page.screenshot({path:resolve(screenshots,"settings-mobile.png"),fullPage:true});
 
