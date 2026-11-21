@@ -682,7 +682,10 @@ function openEditor(product=null) {
   message("#editor-message","");
 }
 function restoreProductEditorFocus() {
-  restoreProductEditorFocus();
+  const target=editorReturnFocus;
+  editorReturnFocus=null;
+  if(target instanceof HTMLElement&&target.isConnected)target.focus();
+  else $("#new-product")?.focus();
 }
 async function removeProduct(id) {
   if(!confirm("¿Eliminar este producto? Esta acción no se puede deshacer.")) return;
@@ -963,6 +966,12 @@ function formatMoney(value,currency) {
   const number=Number(value)||0;
   try{return new Intl.NumberFormat("es-NI",{style:"currency",currency,maximumFractionDigits:2}).format(number);}
   catch{return number.toFixed(2)+" "+currency;}
+}
+function formatGrossMargin(salePrice,cost) {
+  const sale=Number(salePrice);
+  const purchase=Number(cost);
+  if(!Number.isFinite(sale)||sale<=0||!Number.isFinite(purchase)||purchase<0)return "—";
+  return new Intl.NumberFormat("es-NI",{style:"percent",minimumFractionDigits:1,maximumFractionDigits:1}).format((sale-purchase)/sale);
 }
 function renderSalesSummary(rows) {
   const host=$("#sales-summary-cards");
