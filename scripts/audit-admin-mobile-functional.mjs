@@ -29,7 +29,8 @@ try{
     if(url.pathname.startsWith("/api/")&&!["GET","HEAD","OPTIONS"].includes(request.method()))result.apiMutations.push({method:request.method(),path:url.pathname,authorization:request.headers()["authorization"]||null});
   });
   await page.route("**/api/auth/login",async route=>{
-    const body=await route.request().postDataJSON().catch(()=>({}));
+    let body={};
+    try{body=route.request().postDataJSON()||{};}catch{body={};}
     if(body.username==="qa-owner"&&body.password==="Synthetic-Password-123!"){
       await route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({sessionToken:"mobile-functional-token",user:{id:"qa-owner",username:"qa-owner",displayName:"Cuenta de prueba"}})});
     }else await route.fulfill({status:401,contentType:"application/json",body:JSON.stringify({message:"Credenciales inválidas en laboratorio."})});
