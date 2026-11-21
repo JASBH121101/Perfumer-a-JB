@@ -1,0 +1,26 @@
+{
+  "id": "/admin/",
+  "name": "Perfumería JB — Administración",
+  "short_name": "Perfumería JB",
+  "description": "Panel administrativo de Perfumería JB",
+  "start_url": "/admin/?source=pwa",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "theme_color": "#171411",
+  "background_color": "#f6f2ec",
+  "icons": [
+    {
+      "src": "/assets/pwa-admin-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/pwa-admin-maskable.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}
