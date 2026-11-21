@@ -455,6 +455,11 @@ function renderInventorySummary() {
     </div>
   </article>`).join("");
 }
+function formatGrossMargin(salePrice,purchaseCost) {
+  if(!(salePrice>0))return "—";
+  return new Intl.NumberFormat("es-NI",{style:"percent",minimumFractionDigits:1,maximumFractionDigits:1})
+    .format((salePrice-purchaseCost)/salePrice);
+}
 function formatPrices(product) {
   const prices=product.prices||{};
   return Object.entries(prices).map(([currency,amount])=>new Intl.NumberFormat("es-NI",{style:"currency",currency}).format(amount)).join(" · ") || "—";
@@ -463,17 +468,20 @@ function renderProducts() {
   $("#products-table").innerHTML=data.products.map(product=>{
     const currency=product.purchaseCostCurrencyCode||product.price?.currency||"USD";
     const salePrice=Number(product.prices?.[currency] ?? (product.price?.currency===currency?product.price?.amount:0))||0;
-    const unitProfit=salePrice-(Number(product.purchaseCost)||0);
+    const unitCost=Number(product.purchaseCost)||0;
+    const unitProfit=salePrice-unitCost;
+    const unitMargin=formatGrossMargin(salePrice,unitCost);
     return `<tr>
       <td><strong>${escapeHtml(product.name)}</strong>${product.isFeatured?'<br><span class="pill-status published">Destacado</span>':""}<br><span class="muted">${escapeHtml(product.sku||product.slug||"")}</span></td>
       <td>${escapeHtml(getProductTypeLabel(product.productType))}</td>
       <td>${escapeHtml(formatPrices(product))}</td>
       <td>${Number(product.stockQuantity)||0}</td>
       <td>${formatMoney(unitProfit,currency)}</td>
+      <td>${unitMargin}</td>
       <td><span class="pill-status ${product.status==="published"?"published":""}">${product.status==="published"?"Publicado":"Borrador"}</span></td>
       <td><div class="table-actions"><button data-edit="${escapeHtml(product.id)}">Editar</button><button data-delete="${escapeHtml(product.id)}">Eliminar</button></div></td>
     </tr>`;
-  }).join("") || '<tr><td colspan="7" class="muted">Todavía no hay productos registrados.</td></tr>';
+  }).join("") || '<tr><td colspan="8" class="muted">Todavía no hay productos registrados.</td></tr>';
   $("#products-table").querySelectorAll("[data-edit]").forEach(button=>button.addEventListener("click",()=>openEditor(data.products.find(item=>item.id===button.dataset.edit))));
   $("#products-table").querySelectorAll("[data-delete]").forEach(button=>button.addEventListener("click",()=>removeProduct(button.dataset.delete)));
 }
@@ -647,7 +655,7 @@ function renderPrices(prices={},preferredCurrency=null,purchaseCost="",purchaseC
   const updateProfit=()=>{
     const sale=Number($("#price-fields [name=priceAmount]").value)||0;
     const cost=Number($("#price-fields [name=purchaseCost]").value)||0;
-    $("#product-profit-preview").textContent="Ganancia bruta por unidad: "+formatMoney(sale-cost,selectedCurrency);
+    $("#product-profit-preview").textContent="Ganancia bruta por unidad: "+formatMoney(sale-cost,selectedCurrency)+" · Margen bruto: "+formatGrossMargin(sale,cost);
   };
   $("#price-fields").querySelectorAll('input[name="priceAmount"],input[name="purchaseCost"]').forEach(input=>input.addEventListener("input",updateProfit));
   updateProfit();
