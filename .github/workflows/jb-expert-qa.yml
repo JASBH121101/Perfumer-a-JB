@@ -312,6 +312,19 @@ jobs:
             --output=.jb-expert-qa/reports/admin-module-responsive.json \
             --screenshots=.jb-expert-qa/reports/admin-module-responsive-evidence
 
+      - name: Auditoría funcional de navegación fija — Admin (PR)
+        if: steps.source.outputs.found == 'true' && github.event_name == 'pull_request'
+        env:
+          PLAYWRIGHT_MODULE: ${{ runner.temp }}/jb-expert-qa/node_modules/playwright/index.mjs
+          TARGET_URL: http://127.0.0.1:8787/
+        run: |
+          set -euo pipefail
+          mkdir -p .jb-expert-qa/reports/admin-fixed-navigation-evidence
+          node scripts/audit-admin-fixed-navigation.mjs \
+            --url="$TARGET_URL" \
+            --output=.jb-expert-qa/reports/admin-fixed-navigation.json \
+            --screenshots=.jb-expert-qa/reports/admin-fixed-navigation-evidence
+
       - name: Prueba funcional Admin — configuración de tienda sintética (PR)
         if: steps.source.outputs.found == 'true' && github.event_name == 'pull_request'
         env:
