@@ -178,3 +178,45 @@
   .admin-module .sales-entry-summary { align-items:flex-start; flex-direction:column; gap:4px; }
   .admin-module .sales-entry-summary small { white-space:normal; }
 }
+
+
+/* Block 1 QA remediation — readable labels, AA contrast and comfortable targets. */
+.admin-body .admin-header .header-link{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-height:44px;
+  padding:10px 8px;
+}
+.admin-body .admin-nav button{
+  font-size:12px;
+}
+.admin-body .admin-nav button>span{
+  color:var(--gold-contrast);
+}
+.admin-body .admin-nav button strong{
+  font-size:12px;
+}
+.admin-body .admin-nav button[aria-current="page"]{
+  background:var(--gold-contrast);
+  color:#fffdf9;
+}
+.admin-body .admin-nav button[aria-current="page"]>span,
+.admin-body .admin-nav button[aria-current="page"] strong{
+  color:#fffdf9;
+}
+.admin-body .button-outline{
+  border-color:var(--gold-contrast);
+}
+.admin-body .stat-card span{
+  font-size:12px;
+}
+.admin-body .admin-actions .button{
+  font-size:12px;
+}
+
+@media(max-width:650px){
+  .admin-body .admin-nav button{font-size:12px;}
+  .admin-body .admin-nav button strong{font-size:12px;white-space:nowrap;}
+  .admin-body .admin-actions .button{font-size:12px;}
+}
