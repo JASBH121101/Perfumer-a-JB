@@ -158,3 +158,23 @@
 @media(prefers-reduced-motion:reduce){
   .admin-nav { scroll-behavior:auto; }
 }
+
+@media(max-width:650px){
+  #product-editor:not([hidden]){
+    inset:8px;
+    width:auto;
+    max-width:none;
+    max-height:calc(100dvh - 16px);
+    padding:14px 12px;
+    overscroll-behavior:contain;
+  }
+  .product-photo-heading { align-items:flex-start; flex-direction:column; }
+  .product-photo-limit { align-self:flex-start; }
+  .product-photo-picker { align-items:flex-start; min-width:0; }
+  .product-photo-picker small { overflow-wrap:anywhere; }
+  .product-photo-picker>span:last-child { min-width:0; }
+  .product-image-card .table-actions { flex-wrap:wrap; }
+  .product-image-card button { min-height:40px; }
+  .admin-module .sales-entry-summary { align-items:flex-start; flex-direction:column; gap:4px; }
+  .admin-module .sales-entry-summary small { white-space:normal; }
+}
