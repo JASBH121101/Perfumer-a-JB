@@ -253,3 +253,151 @@
 .admin-body .admin-home-actions .button{
   font-size:12px;
 }
+
+
+/* Block 2 — fixed, accessible Admin navigation. */
+.admin-body .admin-nav{
+  isolation:isolate;
+}
+.admin-body .admin-nav button{
+  min-width:0;
+  min-height:44px;
+  border:1px solid transparent;
+  border-radius:9px;
+  touch-action:manipulation;
+  -webkit-tap-highlight-color:transparent;
+}
+.admin-body .admin-nav button:focus-visible{
+  outline:3px solid var(--gold-contrast);
+  outline-offset:2px;
+  position:relative;
+  z-index:1;
+}
+.admin-body .admin-nav button[aria-current="page"]{
+  border-color:var(--gold-contrast);
+  background:var(--gold-contrast);
+  color:#fffdf9;
+  box-shadow:0 2px 7px rgba(32,27,23,.16);
+}
+.admin-body .admin-nav button[aria-current="page"]>span,
+.admin-body .admin-nav button[aria-current="page"] strong{
+  color:#fffdf9;
+}
+.admin-body .admin-nav button:not([aria-current="page"]):hover{
+  background:#f3ece2;
+}
+.admin-body .admin-nav button strong{
+  display:block;
+  max-width:100%;
+  overflow:hidden;
+  text-overflow:clip;
+}
+.admin-body .admin-nav [aria-current="page"]{
+  scroll-margin-block:12px;
+}
+
+@media(max-width:900px){
+  .admin-body{
+    --admin-nav-content-height:68px;
+    padding-bottom:calc(var(--admin-nav-content-height) + 20px + env(safe-area-inset-bottom,0px));
+    scroll-padding-bottom:calc(var(--admin-nav-content-height) + 20px + env(safe-area-inset-bottom,0px));
+  }
+  .admin-body .admin-nav{
+    position:fixed;
+    z-index:90;
+    inset-inline-start:calc(8px + env(safe-area-inset-left,0px));
+    inset-inline-end:calc(8px + env(safe-area-inset-right,0px));
+    inset-block-end:0;
+    display:grid;
+    grid-template-columns:repeat(5,minmax(0,1fr));
+    align-items:stretch;
+    gap:3px;
+    width:auto;
+    margin:0;
+    padding:6px 5px calc(6px + env(safe-area-inset-bottom,0px));
+    border:1px solid var(--line);
+    border-radius:15px 15px 0 0;
+    background:rgba(255,253,249,.98);
+    box-shadow:0 -5px 24px rgba(32,27,23,.14);
+    backdrop-filter:blur(14px);
+    -webkit-backdrop-filter:blur(14px);
+  }
+  .admin-body .admin-nav button{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:4px;
+    width:100%;
+    min-width:0;
+    min-height:54px;
+    margin:0;
+    padding:5px 2px;
+    border-radius:9px;
+    text-align:center;
+    white-space:nowrap;
+  }
+  .admin-body .admin-nav button>span{
+    display:grid;
+    place-items:center;
+    width:24px;
+    height:22px;
+    font-size:20px;
+    line-height:1;
+  }
+  .admin-body .admin-nav button strong{
+    font-size:12px;
+    line-height:1.15;
+    letter-spacing:0;
+    white-space:nowrap;
+  }
+}
+
+@media(max-width:380px){
+  .admin-body .admin-nav{
+    inset-inline-start:calc(5px + env(safe-area-inset-left,0px));
+    inset-inline-end:calc(5px + env(safe-area-inset-right,0px));
+    gap:1px;
+    padding-inline:3px;
+  }
+  .admin-body .admin-nav button{
+    padding-inline:1px;
+  }
+  .admin-body .admin-nav button strong{
+    font-size:11px;
+  }
+}
+
+@media(max-width:900px) and (max-height:450px){
+  .admin-body{
+    --admin-nav-content-height:58px;
+  }
+  .admin-body .admin-nav{
+    padding-top:3px;
+    padding-bottom:calc(3px + env(safe-area-inset-bottom,0px));
+    border-radius:12px 12px 0 0;
+  }
+  .admin-body .admin-nav button{
+    flex-direction:row;
+    min-height:48px;
+    gap:6px;
+    padding:4px 3px;
+  }
+  .admin-body .admin-nav button>span{
+    flex:0 0 20px;
+    width:20px;
+    height:20px;
+    font-size:18px;
+  }
+  .admin-body .admin-nav button strong{
+    font-size:11px;
+  }
+}
+
+@supports not (backdrop-filter:blur(1px)){
+  @media(max-width:900px){
+    .admin-body .admin-nav{
+      background:#fffdf9;
+    }
+  }
+}
