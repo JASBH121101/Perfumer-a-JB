@@ -15,6 +15,8 @@ test("Admin manifest defines a standalone application and app-scoped entry point
   assert.equal(manifest.name, "Perfumería JB — Administración");
   assert.ok(manifest.icons.some(icon => icon.purpose === "any" && icon.type === "image/svg+xml"));
   assert.ok(manifest.icons.some(icon => icon.purpose === "maskable" && icon.type === "image/svg+xml"));
+  assert.ok(manifest.icons.some(icon => icon.sizes === "192x192" && icon.type === "image/png" && icon.src.startsWith("data:image/png;base64,")));
+  assert.ok(manifest.icons.some(icon => icon.sizes === "512x512" && icon.type === "image/png" && icon.src.startsWith("data:image/png;base64,")));
   assert.match(adminHtml, /<link rel="manifest" href="\.\.\/manifest-admin\.json">/);
   assert.match(adminHtml, /viewport-fit=cover/);
 });
