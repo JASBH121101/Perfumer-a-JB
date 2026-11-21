@@ -29,7 +29,8 @@ test("Fixed navigation browser audit protects accessibility and interaction chec
     'window.scrollY',
     'keyboardButton.press("Enter")',
     '[data-open-sale-form]',
-    'result.runtimeErrors.length,0'
+    'result.runtimeErrors.length,0',
+    'Math.abs(after.y-stickyTop)<=2'
   ]) {
     assert.ok(audit.includes(assertion), `Missing browser audit assertion: ${assertion}`);
   }
