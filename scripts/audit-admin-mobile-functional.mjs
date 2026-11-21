@@ -49,15 +49,15 @@ try{
   check("Bottom navigation position and 44px minimum touch targets", {position:navPosition,touchTargets});
 
   for(const section of ["home","catalog","sales","pdf","settings"]){
-    await page.locator(`[data-admin-nav="${section}"]`).click();
+    await page.locator(`.admin-nav [data-admin-nav="${section}"]`).click();
     const panel=page.locator(`[data-admin-panel="${section}"]`);
     assert.equal(await panel.isVisible(),true,`Admin panel ${section} should be visible`);
-    assert.equal(await page.locator(`[data-admin-nav="${section}"]`).getAttribute("aria-current"),"page");
+    assert.equal(await page.locator(`.admin-nav [data-admin-nav="${section}"]`).getAttribute("aria-current"),"page");
     assert.equal(await page.locator("[data-admin-panel]:not([hidden])").count(),1,"Only one module panel should be active");
   }
   check("All five modules navigate and expose the active ARIA state");
 
-  await page.locator('[data-admin-nav="catalog"]').click();
+  await page.locator('.admin-nav [data-admin-nav="catalog"]').click();
   await page.locator("#new-product").click();
   const editor=page.locator("#product-editor");
   await editor.waitFor({state:"visible"});
@@ -70,7 +70,7 @@ try{
   check("Product editor opens as accessible modal and blocks incomplete submit");
   await page.screenshot({path:resolve(screenshots,"catalog-editor-mobile.png"),fullPage:true});
 
-  await page.locator('[data-admin-nav="sales"]').click();
+  await page.locator('.admin-nav [data-admin-nav="sales"]').click();
   const saleDetails=page.locator(".sales-entry-details");
   if(!(await saleDetails.evaluate(node=>node.open)))await saleDetails.locator("summary").click();
   const invalidSale=await page.locator("#sale-form").evaluate(form=>{form.requestSubmit();return !form.checkValidity();});
@@ -78,7 +78,7 @@ try{
   check("Sales form required fields reject incomplete submissions");
   await page.screenshot({path:resolve(screenshots,"sales-mobile.png"),fullPage:true});
 
-  await page.locator('[data-admin-nav="pdf"]').click();
+  await page.locator('.admin-nav [data-admin-nav="pdf"]').click();
   await page.locator("#preview-pdf").click();
   const pdfDialog=page.locator("#pdf-design-dialog");
   await pdfDialog.waitFor({state:"visible"});
@@ -88,7 +88,7 @@ try{
   check("PDF preview opens accessible design dialog and closes without generating/printing");
   await page.screenshot({path:resolve(screenshots,"pdf-mobile.png"),fullPage:true});
 
-  await page.locator('[data-admin-nav="settings"]').click();
+  await page.locator('.admin-nav [data-admin-nav="settings"]').click();
   const publicUrl=await page.locator("#public-catalog-url").inputValue();
   assert.ok(publicUrl.startsWith(baseUrl.href),"Public catalog sharing URL should target the preview origin");
   const categoryValid=await page.locator("#category-form").evaluate(form=>{form.requestSubmit();return form.checkValidity();});
