@@ -140,6 +140,43 @@ try{
   assert.match(installed.status,/quedó instalada/i);
   check("Installed event state",installed);
 
+  // Verify declined prompts and browser prompt failures without native browser UI.
+  await page.reload({waitUntil:"load"});
+  const declinedPrompt=await page.evaluate(()=>{
+    const event=new Event("beforeinstallprompt",{cancelable:true});
+    event.prompt=async()=>{};
+    event.userChoice=Promise.resolve({outcome:"dismissed"});
+    window.dispatchEvent(event);
+    return event.defaultPrevented;
+  });
+  assert.equal(declinedPrompt,true,"Declined install prompt must still be intercepted");
+  await page.locator("[data-admin-pwa-install]").click();
+  const declined=await page.evaluate(()=>({
+    hidden:document.querySelector("[data-admin-pwa-install]")?.hidden,
+    status:document.querySelector("[data-admin-pwa-status]")?.textContent||""
+  }));
+  assert.equal(declined.hidden,true);
+  assert.match(declined.status,/instalación no se completó/i);
+  check("Install prompt declined flow",declined);
+
+  await page.reload({waitUntil:"load"});
+  const failedPrompt=await page.evaluate(()=>{
+    const event=new Event("beforeinstallprompt",{cancelable:true});
+    event.prompt=async()=>{throw new Error("simulated browser prompt error");};
+    event.userChoice=Promise.resolve({outcome:"accepted"});
+    window.dispatchEvent(event);
+    return event.defaultPrevented;
+  });
+  assert.equal(failedPrompt,true);
+  await page.locator("[data-admin-pwa-install]").click();
+  const failed=await page.evaluate(()=>({
+    hidden:document.querySelector("[data-admin-pwa-install]")?.hidden,
+    status:document.querySelector("[data-admin-pwa-status]")?.textContent||""
+  }));
+  assert.equal(failed.hidden,true);
+  assert.match(failed.status,/No se pudo abrir la instalación/i);
+  check("Install prompt error recovery message",failed);
+
   const iosContext=await browser.newContext({
     viewport:{width:390,height:844},
     userAgent:"Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1",
