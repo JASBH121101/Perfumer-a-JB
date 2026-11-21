@@ -241,7 +241,7 @@ try{
   try{
     await standaloneContext.addInitScript(()=>{
       const originalMatchMedia=window.matchMedia.bind(window);
-      window.matchMedia=query=>query==="?display-mode=standalone"
+      window.matchMedia=query=>query==="(display-mode: standalone)"
         ? {matches:true,media:query,onchange:null,addListener(){},removeListener(){},addEventListener(){},removeEventListener(){},dispatchEvent(){return false;}}
         : originalMatchMedia(query);
     });
