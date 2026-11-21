@@ -23,11 +23,15 @@ const context=await browser.newContext({
   colorScheme:"light"
 });
 try{
+  // Exercise the legacy Chromium event path independently of the modern Web Install API.
+  await context.addInitScript(()=>{
+    try{Object.defineProperty(Navigator.prototype,"install",{value:undefined,configurable:true});}catch{}
+  });
   const page=await context.newPage();
   page.on("pageerror",error=>result.runtimeErrors.push(error.message));
   await page.goto(adminUrl,{waitUntil:"load",timeout:30000});
   await page.waitForFunction(()=>Boolean(document.querySelector('link[rel="manifest"]')));
-  
+
   const manifest=await page.evaluate(async()=>{
     const link=document.querySelector('link[rel="manifest"]');
     const response=await fetch(link.href,{cache:"no-store"});
@@ -86,9 +90,41 @@ try{
   assert.ok(manifest.icons.some(icon=>icon.embedded&&icon.status===200&&icon.type?.includes("image/png")&&icon.sizes==="512x512"&&icon.width===512&&icon.height===512),"A valid 512x512 PNG install icon must decode");
   check("Manifest and icons load",manifest);
 
+  // Exercise the modern Web Install API with a deterministic browser stub.
+  const modernContext=await browser.newContext({
+    viewport:{width:390,height:844},
+    serviceWorkers:"block"
+  });
+  try{
+    await modernContext.addInitScript(()=>{
+      Object.defineProperty(Navigator.prototype,"install",{
+        configurable:true,
+        value:async function(){
+          window.__jbWebInstallCalls=(window.__jbWebInstallCalls||0)+1;
+        }
+      });
+    });
+    const modernPage=await modernContext.newPage();
+    await modernPage.goto(adminUrl,{waitUntil:"load",timeout:30000});
+    const modernButton=modernPage.locator("[data-admin-pwa-install]");
+    await modernButton.waitFor({state:"visible",timeout:5000});
+    await modernButton.click();
+    const modernResult=await modernPage.evaluate(()=>({
+      calls:window.__jbWebInstallCalls||0,
+      hidden:document.querySelector("[data-admin-pwa-install]")?.hidden,
+      status:document.querySelector("[data-admin-pwa-status]")?.textContent||""
+    }));
+    assert.equal(modernResult.calls,1,"Web Install API must be invoked from the install button");
+    assert.equal(modernResult.hidden,true,"Install button must hide after Web Install API success");
+    assert.match(modernResult.status,/instalada o abierta/i);
+    check("Modern Web Install API flow",modernResult);
+  }finally{
+    await modernContext.close();
+  }
+
   await page.waitForFunction(async()=>{
     if(!("serviceWorker" in navigator))return false;
-    const registration=await navigator.serviceWorker.getRegistration("./");
+    const registration=await navigator.serviceWorker.getRegistration("/admin/");
     return Boolean(registration?.active);
   },null,{timeout:20000});
   await page.waitForFunction(()=>Boolean(navigator.serviceWorker.controller),null,{timeout:15000});
@@ -102,14 +138,14 @@ try{
     }
     return {scope:registration.scope,active:Boolean(registration.active),controlled:Boolean(navigator.serviceWorker.controller),cacheNames,cachedUrls};
   });
-  assert.ok(sw.scope.endsWith("/admin/"),"Service worker scope must be restricted to /admin/");
+  assert.equal(new URL(sw.scope).pathname,"/admin/","Service worker scope must be exactly /admin/");
   assert.ok(sw.active&&sw.controlled,"Admin page must be controlled by an active service worker");
   assert.ok(sw.cachedUrls.includes("/admin/offline.html"),"Offline fallback must be precached");
   assert.ok(sw.cachedUrls.includes("/manifest-admin.json"),"Manifest must be precached");
   assert.ok(sw.cachedUrls.includes("/assets/pwa-admin-apple-touch-icon.png"),"Apple touch icon must be precached");
   assert.ok(!sw.cachedUrls.some(path=>path==="/admin/"||path==="/admin/index.html"),"Authenticated Admin HTML must never be precached");
   assert.ok(!sw.cachedUrls.some(path=>path.startsWith("/api/")||path.includes("bootstrap-data")), "API and owner bootstrap data must not be cached");
-  check("Service worker registration, scope and privacy-safe cache",sw);
+  check("Service worker registration, exact scope and privacy-safe cache",sw);
 
   const promptDispatch=await page.evaluate(()=>{
     const event=new Event("beforeinstallprompt",{cancelable:true});
@@ -129,7 +165,7 @@ try{
   }));
   assert.equal(accepted.promptCalls,1,"Native install prompt must be called once");
   assert.match(accepted.status,/instalación.*aceptada/i);
-  check("Install prompt accepted flow",accepted);
+  check("Legacy beforeinstallprompt accepted flow",accepted);
 
   await page.evaluate(()=>window.dispatchEvent(new Event("appinstalled")));
   const installed=await page.evaluate(()=>({
@@ -140,7 +176,6 @@ try{
   assert.match(installed.status,/quedó instalada/i);
   check("Installed event state",installed);
 
-  // Verify declined prompts and browser prompt failures without native browser UI.
   await page.reload({waitUntil:"load"});
   const declinedPrompt=await page.evaluate(()=>{
     const event=new Event("beforeinstallprompt",{cancelable:true});
@@ -174,7 +209,7 @@ try{
     status:document.querySelector("[data-admin-pwa-status]")?.textContent||""
   }));
   assert.equal(failed.hidden,true);
-  assert.match(failed.status,/No se pudo abrir la instalación/i);
+  assert.match(failed.status,/No se pudo iniciar la instalación/i);
   check("Install prompt error recovery message",failed);
 
   const iosContext=await browser.newContext({
@@ -206,7 +241,7 @@ try{
   try{
     await standaloneContext.addInitScript(()=>{
       const originalMatchMedia=window.matchMedia.bind(window);
-      window.matchMedia=query=>query==="(display-mode: standalone)"
+      window.matchMedia=query=>query==="?display-mode=standalone"
         ? {matches:true,media:query,onchange:null,addListener(){},removeListener(){},addEventListener(){},removeEventListener(){},dispatchEvent(){return false;}}
         : originalMatchMedia(query);
     });
@@ -239,7 +274,7 @@ try{
       return {reachedNetwork:false,error:error.name};
     }
   });
-  assert.equal(apiRequest.reachedNetwork,false,"API must remain unavailable offline, not replay cached data");
+  assert.equal(apiRequest.reachedNetwork,false,"API must not be served from offline cache");
   check("API is not served from offline cache",apiRequest);
   result.passed=true;
 }catch(error){
