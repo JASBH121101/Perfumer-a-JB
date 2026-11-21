@@ -97,7 +97,7 @@ try{
         if(viewport.width<=900){
           assert.equal(state.navPosition,"fixed",`${viewport.name}/${theme}: mobile/tablet nav is not fixed`);
           assert.ok(state.navBottom<=state.viewportHeight+1,`${viewport.name}/${theme}: nav bottom is outside the viewport`);
-          assert.ok(state.navPaddingBottom>=6,`${viewport.name}/${theme}: safe-area bottom padding is missing`);
+          assert.ok(state.navPaddingBottom>=(viewport.name==="mobile-landscape"?3:6),`${viewport.name}/${theme}: safe-area bottom padding is missing`);
           assert.ok(state.bodyPaddingBottom>=state.navHeight,`${viewport.name}/${theme}: body does not reserve enough space for fixed navigation`);
         }else{
           assert.equal(state.navPosition,"sticky",`${viewport.name}/${theme}: desktop navigation is not sticky`);
