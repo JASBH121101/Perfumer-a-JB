@@ -25,6 +25,7 @@ import {
   isCategoryActive,
 } from "./catalog-options.js?v=20261116-active-pdf-types-v1";
 import { resolvePdfDesign } from "./campaign-templates.js?v=20261120-pdf-campaign-templates-v1";
+import { calculateInventorySummary, getProductUnitEconomics } from "./inventory-metrics.js?v=20261121-inventory-profitability-v1";
 const $ = selector => document.querySelector(selector);
 const apiBaseUrl = String(globalThis.PERFUMERIA_CONFIG?.apiBaseUrl ?? "").trim();
 const API_ROOT = apiBaseUrl
@@ -428,21 +429,7 @@ function renderStats() {
 function renderInventorySummary() {
   const host=$("#inventory-summary-cards");
   if(!host)return;
-  const totals=new Map();
-  for(const product of data.products){
-    const quantity=Math.max(0,Number(product.stockQuantity)||0);
-    const currency=product.purchaseCostCurrencyCode||product.price?.currency||"USD";
-    const purchaseCost=Math.max(0,Number(product.purchaseCost)||0);
-    const salePrice=Number(product.prices?.[currency] ?? (product.price?.currency===currency?product.price?.amount:0))||0;
-    const row=totals.get(currency)||{currency,investment:0,revenue:0,profit:0,units:0,products:0};
-    row.investment+=purchaseCost*quantity;
-    row.revenue+=salePrice*quantity;
-    row.profit+=(salePrice-purchaseCost)*quantity;
-    row.units+=quantity;
-    if(quantity>0)row.products++;
-    totals.set(currency,row);
-  }
-  const rows=[...totals.values()].filter(row=>row.products>0||row.units>0);
+  const rows=calculateInventorySummary(data.products);
   if(!rows.length){host.innerHTML='<p class="muted">Todavía no hay existencias registradas. Al dar de alta productos aparecerán aquí tu inversión, valor de venta y ganancia potencial.</p>';return;}
   host.innerHTML=rows.map(row=>`<article class="inventory-currency-group">
     <h3>${escapeHtml(row.currency)}</h3>
@@ -466,11 +453,9 @@ function formatPrices(product) {
 }
 function renderProducts() {
   $("#products-table").innerHTML=data.products.map(product=>{
-    const currency=product.purchaseCostCurrencyCode||product.price?.currency||"USD";
-    const salePrice=Number(product.prices?.[currency] ?? (product.price?.currency===currency?product.price?.amount:0))||0;
-    const unitCost=Number(product.purchaseCost)||0;
-    const unitProfit=salePrice-unitCost;
-    const unitMargin=formatGrossMargin(salePrice,unitCost);
+    const economics=getProductUnitEconomics(product);
+    const {currency,salePrice,purchaseCost:unitCost,unitProfit}=economics;
+    const unitMargin=economics.grossMargin===null?"—":new Intl.NumberFormat("es-NI",{style:"percent",minimumFractionDigits:1,maximumFractionDigits:1}).format(economics.grossMargin);
     return `<tr>
       <td><strong>${escapeHtml(product.name)}</strong>${product.isFeatured?'<br><span class="pill-status published">Destacado</span>':""}<br><span class="muted">${escapeHtml(product.sku||product.slug||"")}</span></td>
       <td>${escapeHtml(getProductTypeLabel(product.productType))}</td>
