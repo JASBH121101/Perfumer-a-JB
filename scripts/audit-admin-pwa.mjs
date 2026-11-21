@@ -218,6 +218,10 @@ try{
     serviceWorkers:"block"
   });
   try{
+    // Playwright is still Chromium with an iOS user-agent override; disable its install API to model Safari.
+    await iosContext.addInitScript(()=>{
+      try{Object.defineProperty(Navigator.prototype,"install",{value:undefined,configurable:true});}catch{}
+    });
     const iosPage=await iosContext.newPage();
     await iosPage.goto(adminUrl,{waitUntil:"load",timeout:30000});
     const iosGuidance=await iosPage.evaluate(()=>({
