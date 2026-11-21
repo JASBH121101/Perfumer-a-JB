@@ -19,6 +19,7 @@ test("Functional audit covers five navigation modules, modal, forms, PDF and exp
   for (const name of ["home","catalog","sales","pdf","settings"]) assert.ok(audit.includes('"'+name+'"'));
   assert.match(audit, /44px minimum touch targets/);
   assert.match(audit, /\.admin-nav \[data-admin-nav\]/);
+  assert.match(audit, /\.admin-nav \[data-admin-nav="\\${section}"\]/);
   assert.match(audit, /product editor opens as accessible modal/i);
   assert.match(audit, /PDF preview opens accessible design dialog/);
   assert.match(audit, /JSON backup downloads a valid schema document/);
