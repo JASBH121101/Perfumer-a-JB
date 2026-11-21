@@ -11,7 +11,7 @@ const offlineHtml = await readFile(new URL("../public/admin/offline.html", impor
 test("Admin manifest defines a standalone application and app-scoped entry point", () => {
   assert.equal(manifest.display, "standalone");
   assert.equal(manifest.start_url, "/admin/?source=pwa");
-  assert.equal(manifest.scope, "/");
+  assert.equal(manifest.scope, "/admin/");
   assert.equal(manifest.name, "Perfumería JB — Administración");
   assert.ok(manifest.icons.some(icon => icon.purpose === "any" && icon.type === "image/svg+xml"));
   assert.ok(manifest.icons.some(icon => icon.purpose === "maskable" && icon.type === "image/svg+xml"));
