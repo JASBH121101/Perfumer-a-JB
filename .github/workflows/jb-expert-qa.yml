@@ -349,6 +349,19 @@ jobs:
             --output=.jb-expert-qa/reports/admin-storefront-functional.json \
             --screenshots=.jb-expert-qa/reports/admin-functional-evidence
 
+      - name: Auditoría funcional móvil Admin — navegación, formularios, exportaciones y sesión (PR)
+        if: steps.source.outputs.found == 'true' && github.event_name == 'pull_request'
+        env:
+          PLAYWRIGHT_MODULE: ${{ runner.temp }}/jb-expert-qa/node_modules/playwright/index.mjs
+          TARGET_URL: http://127.0.0.1:8787/
+        run: |
+          set -euo pipefail
+          mkdir -p .jb-expert-qa/reports/admin-mobile-functional-evidence
+          node scripts/audit-admin-mobile-functional.mjs \
+            --url="$TARGET_URL" \
+            --output=.jb-expert-qa/reports/admin-mobile-functional.json \
+            --screenshots=.jb-expert-qa/reports/admin-mobile-functional-evidence
+
       - name: Matriz visual de plantillas y campañas del catálogo (PR)
         if: steps.source.outputs.found == 'true' && github.event_name == 'pull_request'
         env:
