@@ -3,10 +3,16 @@
 <head>
   <meta charset="utf-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://perfumeria-jb-stage.jaredblancoh19.workers.dev; font-src 'self' data:; connect-src 'self' https://perfumeria-jb-stage.jaredblancoh19.workers.dev; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'none'">
-  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#171411">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Perfumería JB">
+  <link rel="manifest" href="../manifest-admin.json">
+  <link rel="icon" href="../assets/pwa-admin-icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../assets/pwa-admin-apple-touch-icon.png" sizes="180x180" type="image/png">
   <title>Administración — Perfumería JB</title>
   <link rel="stylesheet" href="../assets/styles.css?v=20261120-inventory-profitability-v1">
+  <link rel="stylesheet" href="../assets/admin-mobile-pwa.css?v=20261121-admin-mobile-v2">
   <script src="../assets/runtime-config.js"></script>
   <script type="module" src="../assets/admin-navigation.js?v=20261117-compact-admin-v2"></script>
   <script type="module" src="../assets/admin-v2.js?v=20261121-inventory-profitability-v3"></script>
@@ -18,7 +24,7 @@
       <p class="eyebrow">CONFIGURACIÓN INICIAL</p><h1>Crear acceso del propietario</h1><p class="muted">Registrá el usuario y la contraseña que usarás para administrar Perfumería JB.</p>
       <form id="setup-form" class="stack-form">
         <label>Nombre del propietario<input name="displayName" type="text" autocomplete="name" required minlength="2" maxlength="100"></label>
-        <label>Nombre de usuario<input name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required minlength="3" maxlength="32" pattern="[A-Za-z0-9._-]{3,32}"></label>
+        <label>Nombre de usuario<input name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required minlength="3" maxlength="32" pattern="[A-Za-z0-9._\-]{3,32}"></label>
         <label>Crear contraseña<span class="password-field"><input id="setup-secret" name="password" type="password" autocomplete="new-password" required minlength="8" maxlength="128"><button class="password-toggle" type="button" data-visibility-target="setup-secret" aria-controls="setup-secret" aria-pressed="false">Mostrar</button></span></label>
         <label>Confirmar contraseña<span class="password-field"><input id="setup-secret-confirmation" name="passwordConfirmation" type="password" autocomplete="new-password" required minlength="8" maxlength="128"><button class="password-toggle" type="button" data-visibility-target="setup-secret-confirmation" aria-controls="setup-secret-confirmation" aria-pressed="false">Mostrar</button></span></label>
         <button class="button button-dark" type="submit">Crear mi acceso</button><p id="setup-message" class="form-message" role="status"></p>
@@ -27,13 +33,13 @@
     <section id="login-panel" class="login-panel" hidden>
       <p class="eyebrow">ACCESO PRIVADO</p><h1>Panel de administración</h1><p class="muted">Acceso exclusivo del propietario de Perfumería JB.</p>
       <form id="login-form" class="stack-form">
-        <label>Nombre de usuario<input name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" inputmode="text" required minlength="3" maxlength="32" pattern="[A-Za-z0-9._-]{3,32}"></label>
+        <label>Nombre de usuario<input name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" inputmode="text" required minlength="3" maxlength="32" pattern="[A-Za-z0-9._\-]{3,32}"></label>
         <label>Contraseña<span class="password-field"><input id="login-secret" name="password" type="password" autocomplete="current-password" required minlength="8" maxlength="128"><button class="password-toggle" type="button" data-visibility-target="login-secret" aria-controls="login-secret" aria-pressed="false">Mostrar</button></span></label>
         <button class="button button-dark" type="submit">Iniciar sesión</button><p id="login-message" class="form-message" role="status"></p>
       </form>
     </section>
     <section id="dashboard" hidden>
-      <div class="admin-title"><div><p class="eyebrow">GESTIÓN DEL CATÁLOGO</p><h1>Panel de control</h1></div><div class="admin-actions"><button id="export-json" class="button button-outline" type="button">Respaldo JSON</button><button id="export-csv" class="button button-outline" type="button">Exportar CSV</button></div></div>
+      <div class="admin-title"><div><p class="eyebrow">GESTIÓN DEL CATÁLOGO</p><h1>Panel de control</h1></div><div class="admin-actions"><button data-admin-pwa-install class="button button-outline" type="button" hidden>Instalar app</button><span data-admin-pwa-status class="muted" style="flex-basis:100%" role="status" aria-live="polite" hidden></span><p data-admin-pwa-ios-help class="muted" style="flex-basis:100%" hidden>En Safari, tocá Compartir y luego “Añadir a pantalla de inicio” para instalar Perfumería JB.</p><button id="export-json" class="button button-outline" type="button">Respaldo JSON</button><button id="export-csv" class="button button-outline" type="button">Exportar CSV</button></div></div>
       <nav class="admin-nav" aria-label="Secciones de administración">
         <button id="admin-nav-home" type="button" data-admin-nav="home" aria-controls="admin-panel-home" aria-current="page"><span aria-hidden="true">⌂</span><strong>Inicio</strong></button>
         <button id="admin-nav-catalog" type="button" data-admin-nav="catalog" aria-controls="admin-panel-catalog"><span aria-hidden="true">▤</span><strong>Catálogo</strong></button>
@@ -145,7 +151,7 @@
       </section>
       <section class="admin-card sales-history">
         <div class="card-heading"><div><p class="eyebrow">MOVIMIENTOS</p><h2>Ventas registradas</h2></div></div>
-        <div class="table-wrap"><table><thead><tr><th>Fecha</th><th>Producto</th><th>Cantidad</th><th>Venta</th><th>Costo</th><th>Ganancia neta</th><th>Acción</th></tr></thead><tbody id="sales-table"></tbody></table></div>
+        <div class="table-wrap admin-table-wrap sales-table-wrap"><table><thead><tr><th>Fecha</th><th>Producto</th><th>Cantidad</th><th>Venta</th><th>Costo</th><th>Ganancia neta</th><th>Acción</th></tr></thead><tbody id="sales-table"></tbody></table></div>
       </section>
       </section>
       <section id="admin-panel-home" class="admin-module" data-admin-panel="home">
@@ -167,7 +173,7 @@
             </section>
       <section id="admin-panel-catalog" class="admin-module" data-admin-panel="catalog">
       <div class="admin-layout">
-        <section class="admin-card"><div class="card-heading"><div><p class="eyebrow">INVENTARIO DEL CATÁLOGO</p><h2>Productos</h2></div><button id="new-product" class="button button-dark">＋ Nuevo producto</button></div><div id="admin-message" class="form-message" role="status"></div><div class="table-wrap"><table><thead><tr><th>Producto</th><th>Tipo</th><th>Precio</th><th>Stock</th><th>Ganancia / unidad</th><th>Margen bruto</th><th>Estado</th><th>Acciones</th></tr></thead><tbody id="products-table"></tbody></table></div></section>
+        <section class="admin-card"><div class="card-heading"><div><p class="eyebrow">INVENTARIO DEL CATÁLOGO</p><h2>Productos</h2></div><button id="new-product" class="button button-dark">＋ Nuevo producto</button></div><div id="admin-message" class="form-message" role="status"></div><div class="table-wrap admin-table-wrap products-table-wrap"><table><thead><tr><th>Producto</th><th>Tipo</th><th>Precio</th><th>Stock</th><th>Ganancia / unidad</th><th>Margen bruto</th><th>Estado</th><th>Acciones</th></tr></thead><tbody id="products-table"></tbody></table></div></section>
         <section class="admin-card"><div class="card-heading"><div><p class="eyebrow">ORGANIZACIÓN</p><h2>Categorías</h2></div></div><form id="category-form" class="inline-form"><label class="sr-only" for="category-name">Nombre de categoría</label><input id="category-name" name="name" maxlength="80" required><button class="button button-outline" type="submit">Agregar</button></form><ul id="category-list" class="category-list"></ul></section>
       </div>
       </section>
@@ -281,5 +287,6 @@
 </section><label>Etiquetas<textarea name="tags" rows="3"></textarea><span class="sort-order-help">Escribí una etiqueta por línea. Presioná Enter para agregar la siguiente.</span></label><label>Orden en catálogo<input name="sortOrder" type="number" min="0" step="1" value="0"><span class="sort-order-help">Los destacados aparecen primero; dentro de cada grupo, el número menor va antes. 0 aparece primero.</span></label><label class="checkbox-row"><input name="isFeatured" type="checkbox"> Destacar en la tienda</label><label>Estado<select name="status"><option value="draft">Borrador</option><option value="published">Publicado</option></select></label><label>Disponibilidad<select name="attribute:availability"><option value="available">Disponible</option><option value="on_order">Bajo pedido</option></select><span class="sort-order-help">Se usa para separar los productos en el catálogo PDF.</span></label></div><div class="form-actions"><button type="submit" class="button button-dark">Guardar producto</button><p id="editor-message" class="form-message" role="status"></p></div></form></section>
     </section>
   </main>
+  <script type="module" src="../assets/admin-pwa-install.js?v=20261121-admin-pwa-v1"></script>
 </body>
 </html>

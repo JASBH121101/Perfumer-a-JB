@@ -1,0 +1,38 @@
+{
+  "id": "/admin/",
+  "name": "Perfumería JB — Administración",
+  "short_name": "Perfumería JB",
+  "description": "Panel administrativo de Perfumería JB",
+  "start_url": "/admin/?source=pwa",
+  "scope": "/admin/",
+  "display": "standalone",
+  "orientation": "any",
+  "theme_color": "#171411",
+  "background_color": "#f6f2ec",
+  "icons": [
+    {
+      "src": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMAAAADAAgMAAAAvsoSUAAAADFBMVEUXFBHgwYm3kVcAAAC37R1vAAAAo0lEQVR42u3ZvQ6DIBSG4Q8jS6+OBedeHyxeXZezOLj4Qxuaoon2/RaTc3xiQiCgSoS0iZsvqeLWQZLUffuEOwBSNZdisWyjfNgWfRj+dC4BAK1An6X0ei5LyzWYVyvOIsMKAAAAgOvscZ/bkVMlANB0xUUp29s2p0oAAAAAXBY4ScnGwr7Gt0oA4KD3OMuFzr74CAwrAPAbILUnAfEHnJCTMgFWEBfeemlvRAAAAABJRU5ErkJggg==",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAgAAAAIAAgMAAACJFjxpAAAADFBMVEUXFBHgwYm3kVcAAAC37R1vAAABb0lEQVR42u3d0Q6CIABAUWj8In4k/GQvsZW5CaWT1rkvlVM5yxdHRSFIkiRJkqR/L643lJMHXFavb1e/AwAAAAAAAACSJEkxf3FwfTyOniM/zRO4JQMAAAAAAAAAAAAAAAAAAAAAAAAAAAC4HJDanH8J79/122rvs4HaOXB2CQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABmAaSjT5g797EeEQAAAAAAAAAAAAAAAAAAAAAAAAAAAMA0gNTm9+tBJ7QeEQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMDPAWJ7UkLfbwO29smDg1qPCAAAAAAAAAAAAAAAAAAAAAAAAAAAAGAqwMv/F3y6JtHocdklAAAAAAAAAAAAAAAAAAAAAAAAAAAAAJgJIEmSFNcbyskDLm7JAAAAAAAAzA9IkiRJkqTZugPmPBHwdpDuYAAAAABJRU5ErkJggg==",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/pwa-admin-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/pwa-admin-maskable.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}

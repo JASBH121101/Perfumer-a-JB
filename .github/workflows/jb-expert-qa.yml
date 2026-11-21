@@ -299,6 +299,43 @@ jobs:
             --output=.jb-expert-qa/reports/admin-browser-audit.json
           test -s .jb-expert-qa/reports/admin-browser-audit.json
 
+      - name: Matriz responsive de los cinco módulos Admin (PR)
+        if: steps.source.outputs.found == 'true' && github.event_name == 'pull_request'
+        env:
+          PLAYWRIGHT_MODULE: ${{ runner.temp }}/jb-expert-qa/node_modules/playwright/index.mjs
+          TARGET_URL: http://127.0.0.1:8787/
+        run: |
+          set -euo pipefail
+          mkdir -p .jb-expert-qa/reports/admin-module-responsive-evidence
+          node scripts/audit-admin-responsive-modules.mjs \
+            --url="$TARGET_URL" \
+            --output=.jb-expert-qa/reports/admin-module-responsive.json \
+            --screenshots=.jb-expert-qa/reports/admin-module-responsive-evidence
+
+      - name: Auditoría funcional de navegación fija — Admin (PR)
+        if: steps.source.outputs.found == 'true' && github.event_name == 'pull_request'
+        env:
+          PLAYWRIGHT_MODULE: ${{ runner.temp }}/jb-expert-qa/node_modules/playwright/index.mjs
+          TARGET_URL: http://127.0.0.1:8787/
+        run: |
+          set -euo pipefail
+          mkdir -p .jb-expert-qa/reports/admin-fixed-navigation-evidence
+          node scripts/audit-admin-fixed-navigation.mjs \
+            --url="$TARGET_URL" \
+            --output=.jb-expert-qa/reports/admin-fixed-navigation.json \
+            --screenshots=.jb-expert-qa/reports/admin-fixed-navigation-evidence
+
+      - name: Auditoría PWA instalable y fallback offline — Admin (PR)
+        if: steps.source.outputs.found == 'true' && github.event_name == 'pull_request'
+        env:
+          PLAYWRIGHT_MODULE: ${{ runner.temp }}/jb-expert-qa/node_modules/playwright/index.mjs
+          TARGET_URL: http://127.0.0.1:8787/
+        run: |
+          set -euo pipefail
+          node scripts/audit-admin-pwa.mjs \
+            --url="$TARGET_URL" \
+            --output=.jb-expert-qa/reports/admin-pwa.json
+
       - name: Prueba funcional Admin — configuración de tienda sintética (PR)
         if: steps.source.outputs.found == 'true' && github.event_name == 'pull_request'
         env:
@@ -311,6 +348,19 @@ jobs:
             --url="$TARGET_URL" \
             --output=.jb-expert-qa/reports/admin-storefront-functional.json \
             --screenshots=.jb-expert-qa/reports/admin-functional-evidence
+
+      - name: Auditoría funcional móvil Admin — navegación, formularios, exportaciones y sesión (PR)
+        if: steps.source.outputs.found == 'true' && github.event_name == 'pull_request'
+        env:
+          PLAYWRIGHT_MODULE: ${{ runner.temp }}/jb-expert-qa/node_modules/playwright/index.mjs
+          TARGET_URL: http://127.0.0.1:8787/
+        run: |
+          set -euo pipefail
+          mkdir -p .jb-expert-qa/reports/admin-mobile-functional-evidence
+          node scripts/audit-admin-mobile-functional.mjs \
+            --url="$TARGET_URL" \
+            --output=.jb-expert-qa/reports/admin-mobile-functional.json \
+            --screenshots=.jb-expert-qa/reports/admin-mobile-functional-evidence
 
       - name: Matriz visual de plantillas y campañas del catálogo (PR)
         if: steps.source.outputs.found == 'true' && github.event_name == 'pull_request'

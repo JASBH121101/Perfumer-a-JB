@@ -1,0 +1,85 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const manifest = JSON.parse(await readFile(new URL("../public/manifest-admin.json", import.meta.url), "utf8"));
+const adminHtml = await readFile(new URL("../public/admin/index.html", import.meta.url), "utf8");
+const worker = await readFile(new URL("../public/admin/sw.js", import.meta.url), "utf8");
+const installScript = await readFile(new URL("../public/assets/admin-pwa-install.js", import.meta.url), "utf8");
+const offlineHtml = await readFile(new URL("../public/admin/offline.html", import.meta.url), "utf8");
+const appleTouchIcon = await readFile(new URL("../public/assets/pwa-admin-apple-touch-icon.png", import.meta.url));
+
+test("Admin manifest defines a standalone application and app-scoped entry point", () => {
+  assert.equal(manifest.display, "standalone");
+  assert.equal(manifest.start_url, "/admin/?source=pwa");
+  assert.equal(manifest.scope, "/admin/");
+  assert.equal(manifest.name, "Perfumería JB — Administración");
+  assert.ok(manifest.icons.some(icon => icon.purpose === "any" && icon.type === "image/svg+xml"));
+  assert.ok(manifest.icons.some(icon => icon.purpose === "maskable" && icon.type === "image/svg+xml"));
+  assert.ok(manifest.icons.some(icon => icon.sizes === "192x192" && icon.type === "image/png" && icon.src.startsWith("data:image/png;base64,")));
+  assert.ok(manifest.icons.some(icon => icon.sizes === "512x512" && icon.type === "image/png" && icon.src.startsWith("data:image/png;base64,")));
+  assert.match(adminHtml, /<link rel="manifest" href="\.\.\/manifest-admin\.json">/);
+  assert.match(adminHtml, /viewport-fit=cover/);
+  assert.match(adminHtml, /name="apple-mobile-web-app-capable" content="yes"/);
+  assert.match(adminHtml, /apple-touch-icon" href="\.\.\/assets\/pwa-admin-apple-touch-icon\.png" sizes="180x180" type="image\/png"/);
+});
+
+test("iOS home-screen icon is a valid 180x180 PNG with standalone web-app metadata", () => {
+  assert.equal(appleTouchIcon.toString("hex", 0, 8), "89504e470d0a1a0a");
+  assert.equal(appleTouchIcon.readUInt32BE(16), 180);
+  assert.equal(appleTouchIcon.readUInt32BE(20), 180);
+  assert.match(adminHtml, /name="apple-mobile-web-app-capable" content="yes"/);
+});
+
+test("Service worker precaches only the static app shell and offline explanation", () => {
+  assert.match(worker, /perfumeria-jb-admin-shell-v2/);
+  assert.match(worker, /const OFFLINE_PAGE="\/admin\/offline\.html"/);
+  assert.match(worker, /"\/manifest-admin\.json"/);
+  assert.match(worker, /"\/assets\/admin-pwa-install\.js"/);
+  assert.match(worker, /"\/assets\/pwa-admin-apple-touch-icon\.png"/);
+  assert.match(worker, /cache\.addAll\(STATIC_ASSETS\)/);
+  assert.match(worker, /self\.skipWaiting\(\)/);
+  assert.match(worker, /self\.clients\.claim\(\)/);
+});
+
+test("Service worker never caches API responses or authenticated Admin HTML", () => {
+  assert.match(worker, /request\.method!=="GET"\|\|url\.origin!==self\.location\.origin/);
+  assert.match(worker, /if\(url\.pathname\.startsWith\("\/api\/"\)\)return/);
+  assert.match(worker, /Keep the authenticated Admin document network-only/);
+  assert.match(worker, /fetch\(request\)\.catch\(async\(\)=>/);
+  assert.doesNotMatch(worker, /cache\.put\(request,\s*response\.clone\(\)\)\s*;?\s*\}\s*\);[\s\S]*?url\.pathname\.startsWith\("\/api/);
+});
+
+test("Offline fallback is static, private-data-free and offers a retry path", () => {
+  assert.match(offlineHtml, /data-offline-state="true"/);
+  assert.match(offlineHtml, /Necesitás conexión para continuar/);
+  assert.match(offlineHtml, /no guarda sesiones ni respuestas de la API/);
+  assert.match(offlineHtml, /href="\.\//);
+  assert.doesNotMatch(offlineHtml, /<script\b/i);
+  assert.doesNotMatch(offlineHtml, /input\b|password|token|bootstrap-data/i);
+});
+
+test("Install UI supports the current Web Install API and the beforeinstallprompt fallback", () => {
+  assert.match(adminHtml, /data-admin-pwa-install/);
+  assert.match(adminHtml, /data-admin-pwa-status/);
+  assert.match(adminHtml, /data-admin-pwa-ios-help/);
+  assert.match(installScript, /Navigator\.prototype\.install/);
+  assert.match(installScript, /navigator\.install\(\)/);
+  assert.match(installScript, /beforeinstallprompt/);
+  assert.match(installScript, /appinstalled/);
+  assert.match(installScript, /display-mode: standalone/);
+  assert.match(installScript, /navigator\.standalone/);
+});
+
+test("Service worker registration uses an explicit Admin-only absolute scope", () => {
+  assert.match(installScript, /navigator\.serviceWorker\.register\("\/admin\/sw\.js",\{scope:"\/admin\/"\}\)/);
+  assert.match(manifest.start_url, /^\/admin\//);
+  assert.equal(manifest.scope, "/admin/");
+});
+
+test("Install UI communicates dismissed and failed native prompt states", () => {
+  assert.match(installScript, /La instalación no se completó/);
+  assert.match(installScript, /La instalación fue cancelada/);
+  assert.match(installScript, /No se pudo iniciar la instalación/);
+  assert.match(installScript, /removeAttribute\("aria-disabled"\)/);
+});

@@ -1,0 +1,70 @@
+const CACHE_NAME="perfumeria-jb-admin-shell-v2";
+const OFFLINE_PAGE="/admin/offline.html";
+const STATIC_ASSETS=[
+  OFFLINE_PAGE,
+  "/manifest-admin.json",
+  "/assets/styles.css",
+  "/assets/admin-mobile-pwa.css",
+  "/assets/admin-navigation.js",
+  "/assets/admin-v2.js",
+  "/assets/admin-pwa-install.js",
+  "/assets/runtime-config.js",
+  "/assets/logo-perfumeria-jb.svg",
+  "/assets/pwa-admin-icon.svg",
+  "/assets/pwa-admin-maskable.svg",
+  "/assets/pwa-admin-apple-touch-icon.png"
+];
+
+self.addEventListener("install",event=>{
+  event.waitUntil((async()=>{
+    const cache=await caches.open(CACHE_NAME);
+    await cache.addAll(STATIC_ASSETS);
+    await self.skipWaiting();
+  })());
+});
+
+self.addEventListener("activate",event=>{
+  event.waitUntil((async()=>{
+    const keys=await caches.keys();
+    await Promise.all(keys
+      .filter(key=>key.startsWith("perfumeria-jb-admin-shell-")&&key!==CACHE_NAME)
+      .map(key=>caches.delete(key)));
+    await self.clients.claim();
+  })());
+});
+
+self.addEventListener("fetch",event=>{
+  const request=event.request;
+  const url=new URL(request.url);
+  if(request.method!=="GET"||url.origin!==self.location.origin)return;
+
+  // Never cache owner sessions, catalog responses, sales, or other API data.
+  if(url.pathname.startsWith("/api/"))return;
+
+  // Keep the authenticated Admin document network-only. On network failure,
+  // show a static explanation; never persist the login/dashboard HTML.
+  if(request.mode==="navigate"&&
+    ["/admin","/admin/","/admin/index.html"].includes(url.pathname)){
+    event.respondWith(fetch(request).catch(async()=>{
+      return await caches.match(OFFLINE_PAGE)||
+        new Response("Perfumería JB requiere conexión para abrir la administración.",{
+          status:503,
+          headers:{"Content-Type":"text/plain; charset=utf-8","Cache-Control":"no-store"}
+        });
+    }));
+    return;
+  }
+
+  if(!STATIC_ASSETS.includes(url.pathname))return;
+  event.respondWith((async()=>{
+    const cache=await caches.open(CACHE_NAME);
+    const cached=await cache.match(request,{ignoreSearch:true});
+    try{
+      const response=await fetch(request);
+      if(response.ok)await cache.put(request,response.clone());
+      return response;
+    }catch{
+      return cached||Response.error();
+    }
+  })());
+});

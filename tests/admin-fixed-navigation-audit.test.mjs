@@ -1,0 +1,37 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const audit = await readFile(new URL("../scripts/audit-admin-fixed-navigation.mjs", import.meta.url), "utf8");
+
+test("Fixed navigation browser audit retains the complete responsive matrix", () => {
+  for (const viewport of [
+    '{name:"small-mobile",width:320,height:640}',
+    '{name:"compact-mobile",width:360,height:800}',
+    '{name:"mobile",width:390,height:844}',
+    '{name:"tablet",width:768,height:1024}',
+    '{name:"tablet-wide",width:900,height:800}',
+    '{name:"mobile-landscape",width:640,height:360}',
+    '{name:"desktop",width:1365,height:900}'
+  ]) {
+    assert.ok(audit.includes(viewport), `Missing viewport coverage: ${viewport}`);
+  }
+  assert.ok(audit.includes('const themes=["light","dark"]'));
+  assert.ok(audit.includes('const modules=["home","catalog","sales","pdf","settings"]'));
+});
+
+test("Fixed navigation browser audit protects accessibility and interaction checks", () => {
+  for (const assertion of [
+    'state.ariaCurrent,"page"',
+    'state.buttonWidth>=44',
+    'state.buttonHeight>=44',
+    'state.bodyPaddingBottom>=state.navHeight',
+    'window.scrollY',
+    'keyboardButton.press("Enter")',
+    '[data-open-sale-form]',
+    'result.runtimeErrors.length,0',
+    'Math.abs(after.y-stickyTop)<=2'
+  ]) {
+    assert.ok(audit.includes(assertion), `Missing browser audit assertion: ${assertion}`);
+  }
+});
