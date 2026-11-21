@@ -139,10 +139,10 @@ test("changing perfume classification keeps the selected template ID when rerend
 
 
 test("inventory shows gross profit and per-unit gross margin in the Admin UI", () => {
-  assert.match(adminMarkup, /<th>Margen bruto<\\/th>/u);
-  assert.match(source, /function formatGrossMargin\\(salePrice,purchaseCost\\)/u);
-  assert.match(source, /const unitMargin=formatGrossMargin\\(salePrice,unitCost\\)/u);
-  assert.match(source, /Margen bruto: "\\+formatGrossMargin\\(sale,cost\\)/u);
+  assert.match(adminMarkup, /<th>Margen bruto<\/th>/u);
+  assert.match(source, /function formatGrossMargin\(salePrice,purchaseCost\)/u);
+  assert.match(source, /const unitMargin=formatGrossMargin\(salePrice,unitCost\)/u);
+  assert.match(source, /Margen bruto: "\+formatGrossMargin\(sale,cost\)/u);
 });
 
 test("admin loads a fresh module URL for the inspiration field rerender fix", () => {
