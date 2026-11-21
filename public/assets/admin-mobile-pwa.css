@@ -220,3 +220,30 @@
   .admin-body .admin-nav button strong{font-size:12px;white-space:nowrap;}
   .admin-body .admin-actions .button{font-size:12px;}
 }
+
+
+/* Settings panel: keep the full-width save/status row inside the single mobile column. */
+@media(max-width:650px){
+  #storefront-form{
+    grid-template-columns:minmax(0,1fr);
+    min-width:0;
+  }
+  #storefront-form>.field-wide{
+    grid-column:1/-1;
+    width:100%;
+    min-width:0;
+  }
+  #storefront-form .storefront-settings-actions{
+    display:grid;
+    grid-template-columns:minmax(0,1fr);
+    width:100%;
+    min-width:0;
+    gap:10px;
+  }
+  #storefront-form .storefront-settings-actions>*{
+    grid-column:1;
+    width:100%;
+    min-width:0;
+    max-width:100%;
+  }
+}
