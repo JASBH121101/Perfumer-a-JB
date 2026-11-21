@@ -172,6 +172,58 @@ test("stock sale insertion is atomic and deleting that sale restores its quantit
   assert.deepEqual(remove.values, ["sale-stock"]);
 });
 
+test("made-to-order sales are recorded without deducting inventory", async () => {
+  const database = new FakePostgresDatabase();
+  const repository = new PostgresCatalogRepository(database);
+  await repository.saveSale({
+    id: "sale-order", productId: "p-1", productName: "Citrus Woods", quantity: 3,
+    currency: "USD", unitSaleMinor: 4500, unitCostMinor: 1000,
+    extraExpenseMinor: 0, stockDeducted: false, soldAt: "2026-11-20", notes: "Bajo pedido",
+  });
+  assert.equal(database.runs.length, 1);
+  assert.match(database.runs[0].sql, /stock_deducted\)\s*VALUES[\s\S]*, 0\)/u);
+  assert.deepEqual(database.runs[0].values.slice(0, 4), ["sale-order", "p-1", "Citrus Woods", 3]);
+  assert.equal(database.firstCalls.some(call => call.sql.includes("WITH updated AS")), false);
+});
+
+test("sales summary converts minor units and calculates gross and net profit separately by currency", async () => {
+  const database = new FakePostgresDatabase();
+  const originalAll = database.all.bind(database);
+  database.all = (sql, values) => {
+    if (sql.includes("GROUP BY currency_code")) return [
+      { currency_code: "USD", sale_count: 2, units: 3, revenue_minor: 6000, cost_minor: 2500, expense_minor: 500 },
+      { currency_code: "NIO", sale_count: 1, units: 2, revenue_minor: 100000, cost_minor: 60000, expense_minor: 1000 },
+    ];
+    return originalAll(sql, values);
+  };
+  const repository = new PostgresCatalogRepository(database);
+  const summary = await repository.getSalesSummary({ from: "2026-10-21" });
+  assert.deepEqual(summary, [
+    { currency: "USD", saleCount: 2, units: 3, revenue: 60, cost: 25, expenses: 5, grossProfit: 35, netProfit: 30 },
+    { currency: "NIO", saleCount: 1, units: 2, revenue: 1000, cost: 600, expenses: 10, grossProfit: 400, netProfit: 390 },
+  ]);
+});
+
+test("sales listing preserves whether stock was actually deducted", async () => {
+  const database = new FakePostgresDatabase();
+  const originalAll = database.all.bind(database);
+  database.all = (sql, values) => {
+    if (sql.includes("FROM sales")) return [
+      { id: "sale-stock", product_id: "p-1", product_name: "Citrus Woods", quantity: 1,
+        currency_code: "USD", unit_sale_minor: 4500, unit_cost_minor: 1000,
+        extra_expense_minor: 0, sold_at: "2026-11-20", notes: "", stock_deducted: 1 },
+      { id: "sale-order", product_id: "p-1", product_name: "Citrus Woods", quantity: 2,
+        currency_code: "USD", unit_sale_minor: 4500, unit_cost_minor: 1000,
+        extra_expense_minor: 0, sold_at: "2026-11-19", notes: "", stock_deducted: 0 },
+    ];
+    return originalAll(sql, values);
+  };
+  const repository = new PostgresCatalogRepository(database);
+  const sales = await repository.listSales();
+  assert.equal(sales[0].stockDeducted, true);
+  assert.equal(sales[1].stockDeducted, false);
+});
+
 test("Postgres repository validates its binding and parameterizes record lookup", async () => {
   assert.throws(() => new PostgresCatalogRepository(null), /PostgreSQL database adapter/u);
   const database = new FakePostgresDatabase();
