@@ -1,0 +1,58 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const manifest = JSON.parse(await readFile(new URL("../public/manifest-admin.json", import.meta.url), "utf8"));
+const adminHtml = await readFile(new URL("../public/admin/index.html", import.meta.url), "utf8");
+const worker = await readFile(new URL("../public/admin/sw.js", import.meta.url), "utf8");
+const installScript = await readFile(new URL("../public/assets/admin-pwa-install.js", import.meta.url), "utf8");
+const offlineHtml = await readFile(new URL("../public/admin/offline.html", import.meta.url), "utf8");
+
+test("Admin manifest defines a standalone application and app-scoped entry point", () => {
+  assert.equal(manifest.display, "standalone");
+  assert.equal(manifest.start_url, "/admin/?source=pwa");
+  assert.equal(manifest.scope, "/");
+  assert.equal(manifest.name, "Perfumería JB — Administración");
+  assert.ok(manifest.icons.some(icon => icon.purpose === "any" && icon.type === "image/svg+xml"));
+  assert.ok(manifest.icons.some(icon => icon.purpose === "maskable" && icon.type === "image/svg+xml"));
+  assert.match(adminHtml, /<link rel="manifest" href="\.\.\/manifest-admin\.json">/);
+  assert.match(adminHtml, /viewport-fit=cover/);
+});
+
+test("Service worker precaches only the static app shell and offline explanation", () => {
+  assert.match(worker, /perfumeria-jb-admin-shell-v2/);
+  assert.match(worker, /const OFFLINE_PAGE="\/admin\/offline\.html"/);
+  assert.match(worker, /"\/manifest-admin\.json"/);
+  assert.match(worker, /"\/assets\/admin-pwa-install\.js"/);
+  assert.match(worker, /cache\.addAll\(STATIC_ASSETS\)/);
+  assert.match(worker, /self\.skipWaiting\(\)/);
+  assert.match(worker, /self\.clients\.claim\(\)/);
+});
+
+test("Service worker never caches API responses or authenticated Admin HTML", () => {
+  assert.match(worker, /request\.method!=="GET"\|\|url\.origin!==self\.location\.origin/);
+  assert.match(worker, /if\(url\.pathname\.startsWith\("\/api\/"\)\)return/);
+  assert.match(worker, /Keep the authenticated Admin document network-only/);
+  assert.match(worker, /fetch\(request\)\.catch\(async\(\)=>/);
+  assert.doesNotMatch(worker, /cache\.put\(request,\s*response\.clone\(\)\)\s*;?\s*\}\s*\);[\s\S]*?url\.pathname\.startsWith\("\/api/);
+});
+
+test("Offline fallback is static, private-data-free and offers a retry path", () => {
+  assert.match(offlineHtml, /data-offline-state="true"/);
+  assert.match(offlineHtml, /Necesitás conexión para continuar/);
+  assert.match(offlineHtml, /no guarda sesiones ni respuestas de la API/);
+  assert.match(offlineHtml, /href="\.\//);
+  assert.doesNotMatch(offlineHtml, /<script\b/i);
+  assert.doesNotMatch(offlineHtml, /input\b|password|token|bootstrap-data/i);
+});
+
+test("Install UI supports native prompt, installed state and iOS manual guidance", () => {
+  assert.match(adminHtml, /data-admin-pwa-install/);
+  assert.match(adminHtml, /data-admin-pwa-status/);
+  assert.match(adminHtml, /data-admin-pwa-ios-help/);
+  assert.match(installScript, /beforeinstallprompt/);
+  assert.match(installScript, /appinstalled/);
+  assert.match(installScript, /display-mode: standalone/);
+  assert.match(installScript, /navigator\.standalone/);
+  assert.match(installScript, /navigator\.serviceWorker\.register\("\.\/sw\.js"/);
+});
