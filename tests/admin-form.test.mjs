@@ -137,8 +137,16 @@ test("changing perfume classification keeps the selected template ID when rerend
   assert.ok(source.includes('renderProductTypes(categoryId,selectedProductType);'));
 });
 
+
+test("inventory shows gross profit and per-unit gross margin in the Admin UI", () => {
+  assert.match(adminMarkup, /<th>Margen bruto<\\/th>/u);
+  assert.match(source, /function formatGrossMargin\\(salePrice,purchaseCost\\)/u);
+  assert.match(source, /const unitMargin=formatGrossMargin\\(salePrice,unitCost\\)/u);
+  assert.match(source, /Margen bruto: "\\+formatGrossMargin\\(sale,cost\\)/u);
+});
+
 test("admin loads a fresh module URL for the inspiration field rerender fix", () => {
-  assert.ok(adminMarkup.includes("admin-v2.js?v=20261120-inventory-profitability-v1"));
+  assert.ok(adminMarkup.includes("admin-v2.js?v=20261120-inventory-profitability-v2"));
 });
 
 test("admin exposes PDF preview and filters for availability, classification, type and category", () => {
@@ -153,7 +161,7 @@ test("admin exposes PDF preview and filters for availability, classification, ty
   assert.match(source, /buildCatalogPdfHtml\(/u);
   assert.match(source, /printWindow\.print\(\)/u);
   assert.match(source, /renderPdfFilters\(\)/u);
-  assert.ok(adminMarkup.includes("admin-v2.js?v=20261120-inventory-profitability-v1"));
+  assert.ok(adminMarkup.includes("admin-v2.js?v=20261120-inventory-profitability-v2"));
 });
 
 
@@ -169,7 +177,7 @@ test("Admin exposes availability editing and JB Advisor fragrance profile fields
 
 
 test("Admin cache key points to the unified inspiration-capable PDF module", () => {
-  assert.ok(adminMarkup.includes("admin-v2.js?v=20261120-inventory-profitability-v1"));
+  assert.ok(adminMarkup.includes("admin-v2.js?v=20261120-inventory-profitability-v2"));
   assert.ok(source.includes("catalog-pdf.js?v=20261120-pdf-campaign-templates-v1"));
 });
 
