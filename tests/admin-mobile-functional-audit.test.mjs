@@ -32,6 +32,17 @@ test("Functional audit covers five navigation modules, modal, forms, PDF and exp
 });
 
 
+test("Required forms are validated only while their containing UI is visible", () => {
+  assert.match(audit, /\.admin-nav \[data-admin-nav="catalog"\]'"\)\.click\(\);\\s*const categoryValid=/);
+  assert.match(audit, /const contactDetails=page\.locator\("\.admin-settings-details"\);\\s*if\(!\(await contactDetails\.evaluate\(node=>node\.open\)\)\)await contactDetails\.locator\("summary"\)\.click\(\);\\s*const contactValid=/);
+});
+
+test("CSV export audit accounts for the UTF-8 BOM before checking the schema header", () => {
+  assert.ok(audit.includes('csv.startsWith("\\uFEFF"+csvHeader)'));
+  assert.ok(audit.includes('replace(/^\\uFEFF/u,"")'));
+  assert.match(adminScript, /"\\uFEFF"\+rows\.join\("\\r\\n"\)/);
+});
+
 test("Admin mobile functional audit parses as valid Node ESM", () => {
   execFileSync(process.execPath, ["--check", fileURLToPath(new URL("../scripts/audit-admin-mobile-functional.mjs", import.meta.url))], { stdio: "pipe" });
 });
