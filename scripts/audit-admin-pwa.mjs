@@ -33,8 +33,22 @@ try{
     const response=await fetch(link.href,{cache:"no-store"});
     const json=await response.json();
     const icons=await Promise.all((json.icons||[]).map(async icon=>{
+      if(icon.src.startsWith("data:")){
+        const image=new Image();
+        image.src=icon.src;
+        await image.decode();
+        return {
+          src:"data:image/png;base64,[embedded]",
+          embedded:true,
+          status:200,
+          type:icon.type,
+          sizes:icon.sizes,
+          width:image.naturalWidth,
+          height:image.naturalHeight
+        };
+      }
       const response=await fetch(new URL(icon.src,location.origin));
-      return {src:icon.src,status:response.status,type:response.headers.get("content-type")};
+      return {src:icon.src,status:response.status,type:response.headers.get("content-type"),sizes:icon.sizes,embedded:false};
     }));
     return {status:response.status,display:json.display,startUrl:json.start_url,scope:json.scope,icons};
   });
@@ -43,8 +57,8 @@ try{
   assert.equal(manifest.startUrl,"/admin/?source=pwa");
   assert.ok(manifest.icons.some(icon=>icon.status===200&&icon.type?.includes("image/svg+xml")&&icon.src.includes("pwa-admin-icon.svg")));
   assert.ok(manifest.icons.some(icon=>icon.status===200&&icon.type?.includes("image/svg+xml")&&icon.src.includes("pwa-admin-maskable.svg")));
-  assert.ok(manifest.icons.some(icon=>icon.status===200&&icon.type?.includes("image/png")&&icon.src.startsWith("data:image/png;base64,")&&icon.sizes==="192x192"),"A 192x192 PNG install icon must be available");
-  assert.ok(manifest.icons.some(icon=>icon.status===200&&icon.type?.includes("image/png")&&icon.src.startsWith("data:image/png;base64,")&&icon.sizes==="512x512"),"A 512x512 PNG install icon must be available");
+  assert.ok(manifest.icons.some(icon=>icon.embedded&&icon.status===200&&icon.type?.includes("image/png")&&icon.sizes==="192x192"&&icon.width===192&&icon.height===192),"A valid 192x192 PNG install icon must decode");
+  assert.ok(manifest.icons.some(icon=>icon.embedded&&icon.status===200&&icon.type?.includes("image/png")&&icon.sizes==="512x512"&&icon.width===512&&icon.height===512),"A valid 512x512 PNG install icon must decode");
   check("Manifest and icons load",manifest);
 
   await page.waitForFunction(async()=>{
