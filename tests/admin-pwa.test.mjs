@@ -24,7 +24,6 @@ test("Admin manifest defines a standalone application and app-scoped entry point
   assert.match(adminHtml, /apple-touch-icon" href="\.\.\/assets\/pwa-admin-apple-touch-icon\.png" sizes="180x180" type="image\/png"/);
 });
 
-
 test("iOS home-screen icon is a valid 180x180 PNG with standalone web-app metadata", () => {
   assert.equal(appleTouchIcon.toString("hex", 0, 8), "89504e470d0a1a0a");
   assert.equal(appleTouchIcon.readUInt32BE(16), 180);
@@ -60,20 +59,27 @@ test("Offline fallback is static, private-data-free and offers a retry path", ()
   assert.doesNotMatch(offlineHtml, /input\b|password|token|bootstrap-data/i);
 });
 
-test("Install UI supports native prompt, installed state and iOS manual guidance", () => {
+test("Install UI supports the current Web Install API and the beforeinstallprompt fallback", () => {
   assert.match(adminHtml, /data-admin-pwa-install/);
   assert.match(adminHtml, /data-admin-pwa-status/);
   assert.match(adminHtml, /data-admin-pwa-ios-help/);
+  assert.match(installScript, /Navigator\.prototype\.install/);
+  assert.match(installScript, /navigator\.install\(\)/);
   assert.match(installScript, /beforeinstallprompt/);
   assert.match(installScript, /appinstalled/);
   assert.match(installScript, /display-mode: standalone/);
   assert.match(installScript, /navigator\.standalone/);
-  assert.match(installScript, /navigator\.serviceWorker\.register\("\.\/sw\.js"/);
 });
 
+test("Service worker registration uses an explicit Admin-only absolute scope", () => {
+  assert.match(installScript, /navigator\.serviceWorker\.register\("\/admin\/sw\.js",\{scope:"\/admin\/"\}\)/);
+  assert.match(manifest.start_url, /^\/admin\//);
+  assert.equal(manifest.scope, "/admin/");
+});
 
 test("Install UI communicates dismissed and failed native prompt states", () => {
   assert.match(installScript, /La instalación no se completó/);
-  assert.match(installScript, /No se pudo abrir la instalación/);
-  assert.match(installScript, /finally\{\s*installButton\.disabled=false/);
+  assert.match(installScript, /La instalación fue cancelada/);
+  assert.match(installScript, /No se pudo iniciar la instalación/);
+  assert.match(installScript, /removeAttribute\("aria-disabled"\)/);
 });
