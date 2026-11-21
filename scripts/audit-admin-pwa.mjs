@@ -43,6 +43,8 @@ try{
   assert.equal(manifest.startUrl,"/admin/?source=pwa");
   assert.ok(manifest.icons.some(icon=>icon.status===200&&icon.type?.includes("image/svg+xml")&&icon.src.includes("pwa-admin-icon.svg")));
   assert.ok(manifest.icons.some(icon=>icon.status===200&&icon.type?.includes("image/svg+xml")&&icon.src.includes("pwa-admin-maskable.svg")));
+  assert.ok(manifest.icons.some(icon=>icon.status===200&&icon.type?.includes("image/png")&&icon.src.startsWith("data:image/png;base64,")&&icon.sizes==="192x192"),"A 192x192 PNG install icon must be available");
+  assert.ok(manifest.icons.some(icon=>icon.status===200&&icon.type?.includes("image/png")&&icon.src.startsWith("data:image/png;base64,")&&icon.sizes==="512x512"),"A 512x512 PNG install icon must be available");
   check("Manifest and icons load",manifest);
 
   await page.waitForFunction(async()=>{
