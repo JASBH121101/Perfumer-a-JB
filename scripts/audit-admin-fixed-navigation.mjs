@@ -1,0 +1,166 @@
+import assert from "node:assert/strict";
+import { mkdir, writeFile } from "node:fs/promises";
+import { resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+
+const playwrightModule=process.env.PLAYWRIGHT_MODULE;
+if(!playwrightModule)throw new Error("PLAYWRIGHT_MODULE is required");
+const {chromium}=await import(pathToFileURL(resolve(playwrightModule)).href);
+const args=process.argv.slice(2);
+const readArg=(name,fallback)=>{const value=args.find(arg=>arg.startsWith("--"+name+"="));return value?value.slice(name.length+3):fallback;};
+const baseUrl=new URL(readArg("url",process.env.TARGET_URL||"http://127.0.0.1:8787/"));
+const outputPath=resolve(readArg("output",".jb-expert-qa/reports/admin-fixed-navigation.json"));
+const screenshotRoot=resolve(readArg("screenshots",".jb-expert-qa/reports/admin-fixed-navigation-evidence"));
+if(!["127.0.0.1","localhost"].includes(baseUrl.hostname))throw new Error("Navigation audit is restricted to the isolated local preview");
+const adminUrl=new URL("admin/",baseUrl).href;
+const viewports=[
+  {name:"small-mobile",width:320,height:640},
+  {name:"compact-mobile",width:360,height:800},
+  {name:"mobile",width:390,height:844},
+  {name:"tablet",width:768,height:1024},
+  {name:"tablet-wide",width:900,height:800},
+  {name:"mobile-landscape",width:640,height:360},
+  {name:"desktop",width:1365,height:900}
+];
+const themes=["light","dark"];
+const modules=["home","catalog","sales","pdf","settings"];
+const result={schemaVersion:1,target:baseUrl.origin,viewports:[],checks:[],runtimeErrors:[],failures:[],passed:false};
+const assertCheck=(name,details={})=>result.checks.push({name,passed:true,...details});
+
+await mkdir(screenshotRoot,{recursive:true});
+const browser=await chromium.launch({headless:true});
+try{
+  for(const viewport of viewports){
+    for(const theme of themes){
+      const context=await browser.newContext({
+        viewport:{width:viewport.width,height:viewport.height},
+        deviceScaleFactor:1,
+        colorScheme:theme,
+        reducedMotion:"reduce",
+        serviceWorkers:"block"
+      });
+      const page=await context.newPage();
+      page.on("pageerror",error=>result.runtimeErrors.push({viewport:viewport.name,theme,message:error.message}));
+      await page.goto(adminUrl,{waitUntil:"domcontentloaded",timeout:30000});
+      await page.waitForFunction(()=>{const node=document.querySelector("#dashboard");return node&&!node.hidden;},null,{timeout:15000});
+
+      const nav=page.locator(".admin-nav");
+      assert.equal(await nav.count(),1,"Exactly one Admin navigation is present");
+      const position=await nav.evaluate(node=>getComputedStyle(node).position);
+      assert.equal(position,viewport.width<=900?"fixed":"sticky",`${viewport.name}/${theme}: unexpected navigation positioning ${position}`);
+
+      for(const module of modules){
+        const button=nav.locator(`[data-admin-nav="${module}"]`);
+        await button.click();
+        const panel=page.locator(`[data-admin-panel="${module}"]`);
+        await panel.waitFor({state:"visible",timeout:5000});
+        const state=await page.evaluate(({module})=>{
+          const nav=document.querySelector(".admin-nav");
+          const dashboard=document.querySelector("#dashboard");
+          const button=nav.querySelector(`[data-admin-nav="${module}"]`);
+          const navRect=nav.getBoundingClientRect();
+          const buttonRect=button.getBoundingClientRect();
+          const active=dashboard.querySelector(`[data-admin-panel="${module}"]`);
+          const shown=[...dashboard.querySelectorAll("[data-admin-panel]")].filter(item=>!item.hidden);
+          const style=getComputedStyle(nav);
+          return {
+            activeModule:dashboard.dataset.activeModule,
+            navActiveModule:nav.dataset.activeModule,
+            ariaCurrent:button.getAttribute("aria-current"),
+            shownModules:shown.map(item=>item.dataset.adminPanel),
+            navPosition:style.position,
+            navLeft:navRect.left,
+            navRight:navRect.right,
+            navTop:navRect.top,
+            navBottom:navRect.bottom,
+            navHeight:navRect.height,
+            navPaddingBottom:parseFloat(style.paddingBottom)||0,
+            buttonWidth:buttonRect.width,
+            buttonHeight:buttonRect.height,
+            buttonLeft:buttonRect.left,
+            buttonRight:buttonRect.right,
+            viewportWidth:document.documentElement.clientWidth,
+            viewportHeight:innerHeight,
+            bodyPaddingBottom:parseFloat(getComputedStyle(document.body).paddingBottom)||0,
+            panelWidth:active.getBoundingClientRect().width,
+            panelRight:active.getBoundingClientRect().right
+          };
+        },{module});
+        assert.equal(state.activeModule,module,`${viewport.name}/${theme}: dashboard active module mismatch`);
+        assert.equal(state.navActiveModule,module,`${viewport.name}/${theme}: nav active module mismatch`);
+        assert.equal(state.ariaCurrent,"page",`${viewport.name}/${theme}: active nav button lacks aria-current`);
+        assert.deepEqual(state.shownModules,[module],`${viewport.name}/${theme}: inactive modules are still visible`);
+        assert.ok(state.buttonWidth>=44,`${viewport.name}/${theme}: ${module} button width below 44px (${state.buttonWidth})`);
+        assert.ok(state.buttonHeight>=44,`${viewport.name}/${theme}: ${module} button height below 44px (${state.buttonHeight})`);
+        assert.ok(state.navLeft>=0&&state.navRight<=state.viewportWidth+1,`${viewport.name}/${theme}: nav exceeds horizontal viewport`);
+        assert.ok(state.panelWidth>0&&state.panelRight<=state.viewportWidth+1,`${viewport.name}/${theme}: module panel exceeds viewport`);
+        if(viewport.width<=900){
+          assert.equal(state.navPosition,"fixed",`${viewport.name}/${theme}: mobile/tablet nav is not fixed`);
+          assert.ok(state.navBottom<=state.viewportHeight+1,`${viewport.name}/${theme}: nav bottom is outside the viewport`);
+          assert.ok(state.navPaddingBottom>=6,`${viewport.name}/${theme}: safe-area bottom padding is missing`);
+          assert.ok(state.bodyPaddingBottom>=state.navHeight,`${viewport.name}/${theme}: body does not reserve enough space for fixed navigation`);
+        }else{
+          assert.equal(state.navPosition,"sticky",`${viewport.name}/${theme}: desktop navigation is not sticky`);
+        }
+        result.viewports.push({name:`${viewport.name}/${theme}/${module}`,...state,passed:true});
+      }
+
+      // Confirm that the bar stays pinned while the document scrolls and tab changes return the user to the top.
+      const before=await nav.boundingBox();
+      await page.evaluate(()=>{
+        const spacer=document.createElement("div");
+        spacer.dataset.navigationAuditSpacer="true";
+        spacer.style.cssText="height:1400px;width:1px;pointer-events:none;opacity:0";
+        document.body.append(spacer);
+        window.scrollTo(0,1000);
+      });
+      await page.waitForTimeout(50);
+      const scrollY=await page.evaluate(()=>window.scrollY);
+      assert.ok(scrollY>0,`${viewport.name}/${theme}: audit page did not scroll`);
+      const after=await nav.boundingBox();
+      if(viewport.width<=900){
+        assert.ok(Math.abs(before.y-after.y)<=1,`${viewport.name}/${theme}: fixed nav moved during scroll`);
+      }
+      await nav.locator('[data-admin-nav="pdf"]').click();
+      const returnedTop=await page.evaluate(()=>window.scrollY);
+      assert.ok(returnedTop<=1,`${viewport.name}/${theme}: switching modules did not return to the top`);
+
+      // Validate keyboard activation using the native button behavior.
+      const keyboardButton=nav.locator('[data-admin-nav="sales"]');
+      await keyboardButton.focus();
+      await keyboardButton.press("Enter");
+      await page.waitForFunction(()=>document.querySelector("#dashboard")?.dataset.activeModule==="sales");
+      assert.equal(await keyboardButton.getAttribute("aria-current"),"page");
+
+      // Quick actions outside the bar must remain synchronized with the active navigation state.
+      await nav.locator('[data-admin-nav="home"]').click();
+      await page.locator('.admin-home-actions [data-admin-nav="catalog"]').click();
+      await page.waitForFunction(()=>document.querySelector("#dashboard")?.dataset.activeModule==="catalog");
+      assert.equal(await nav.locator('[data-admin-nav="catalog"]').getAttribute("aria-current"),"page");
+      await nav.locator('[data-admin-nav="home"]').click();
+      await page.locator('.admin-home-actions [data-open-sale-form]').click();
+      await page.waitForFunction(()=>document.querySelector("#dashboard")?.dataset.activeModule==="sales");
+      assert.equal(await page.locator(".sales-entry-details").evaluate(node=>node.open),true);
+
+      await page.locator("[data-navigation-audit-spacer]").evaluate(node=>node.remove());
+      if(viewport.name==="small-mobile"&&theme==="light"){
+        await page.screenshot({path:resolve(screenshotRoot,"fixed-navigation-320px.png"),fullPage:true});
+      }
+      assertCheck("Navigation state and touch targets",{
+        viewport:viewport.name,theme,modules:[...modules],fixed:viewport.width<=900
+      });
+      assertCheck("Navigation remains positioned during scroll and supports keyboard/quick actions",{
+        viewport:viewport.name,theme
+      });
+      await context.close();
+    }
+  }
+  assert.equal(result.runtimeErrors.length,0,"No uncaught Admin runtime errors");
+  result.passed=true;
+}catch(error){
+  result.failures.push(error instanceof Error?error.message:String(error));
+  throw error;
+}finally{
+  await browser.close();
+  await writeFile(outputPath,JSON.stringify(result,null,2)+"\n");
+}
