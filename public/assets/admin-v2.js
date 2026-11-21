@@ -442,11 +442,6 @@ function renderInventorySummary() {
     </div>
   </article>`).join("");
 }
-function formatGrossMargin(salePrice,purchaseCost) {
-  if(!(salePrice>0))return "—";
-  return new Intl.NumberFormat("es-NI",{style:"percent",minimumFractionDigits:1,maximumFractionDigits:1})
-    .format((salePrice-purchaseCost)/salePrice);
-}
 function formatPrices(product) {
   const prices=product.prices||{};
   return Object.entries(prices).map(([currency,amount])=>new Intl.NumberFormat("es-NI",{style:"currency",currency}).format(amount)).join(" · ") || "—";
