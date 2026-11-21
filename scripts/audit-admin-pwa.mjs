@@ -50,11 +50,26 @@ try{
       const response=await fetch(new URL(icon.src,location.origin));
       return {src:icon.src,status:response.status,type:response.headers.get("content-type"),sizes:icon.sizes,embedded:false};
     }));
-    return {status:response.status,display:json.display,startUrl:json.start_url,scope:json.scope,icons};
+    const appleTouchLink=document.querySelector('link[rel="apple-touch-icon"]');
+    let appleTouchIcon=null;
+    if(appleTouchLink){
+      const appleTouchResponse=await fetch(appleTouchLink.href);
+      appleTouchIcon={
+        href:appleTouchLink.getAttribute("href"),
+        status:appleTouchResponse.status,
+        type:appleTouchResponse.headers.get("content-type")
+      };
+    }
+    return {status:response.status,id:json.id,display:json.display,startUrl:json.start_url,scope:json.scope,appleTouchIcon,icons};
   });
   assert.equal(manifest.status,200,"Admin manifest must load");
   assert.equal(manifest.display,"standalone","Admin PWA must use standalone display");
+  assert.equal(manifest.id,"/admin/","Admin PWA identity must be scoped to /admin/");
+  assert.equal(manifest.scope,"/admin/","Admin manifest scope must be restricted to /admin/");
   assert.equal(manifest.startUrl,"/admin/?source=pwa");
+  assert.ok(new URL(manifest.startUrl,baseUrl).pathname.startsWith(manifest.scope),"PWA start URL must remain inside its manifest scope");
+  assert.equal(manifest.appleTouchIcon?.status,200,"Apple touch icon must load successfully");
+  assert.ok(/image\\/(svg\\+xml|png)/i.test(manifest.appleTouchIcon?.type||""),"Apple touch icon must be served as SVG or PNG");
   assert.ok(manifest.icons.some(icon=>icon.status===200&&icon.type?.includes("image/svg+xml")&&icon.src.includes("pwa-admin-icon.svg")));
   assert.ok(manifest.icons.some(icon=>icon.status===200&&icon.type?.includes("image/svg+xml")&&icon.src.includes("pwa-admin-maskable.svg")));
   assert.ok(manifest.icons.some(icon=>icon.embedded&&icon.status===200&&icon.type?.includes("image/png")&&icon.sizes==="192x192"&&icon.width===192&&icon.height===192),"A valid 192x192 PNG install icon must decode");
@@ -112,6 +127,52 @@ try{
   assert.equal(installed.hidden,true);
   assert.match(installed.status,/quedó instalada/i);
   check("Installed event state",installed);
+
+  const iosContext=await browser.newContext({
+    viewport:{width:390,height:844},
+    userAgent:"Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1",
+    serviceWorkers:"block"
+  });
+  try{
+    const iosPage=await iosContext.newPage();
+    await iosPage.goto(adminUrl,{waitUntil:"load",timeout:30000});
+    const iosGuidance=await iosPage.evaluate(()=>({
+      helpHidden:document.querySelector("[data-admin-pwa-ios-help]")?.hidden,
+      installButtonHidden:document.querySelector("[data-admin-pwa-install]")?.hidden,
+      helpText:document.querySelector("[data-admin-pwa-ios-help]")?.textContent||""
+    }));
+    assert.equal(iosGuidance.helpHidden,false,"iOS Safari must show manual Add to Home Screen guidance");
+    assert.equal(iosGuidance.installButtonHidden,true,"iOS Safari must not show an unsupported native install prompt");
+    assert.match(iosGuidance.helpText,/Compartir.*Añadir a pantalla de inicio/i);
+    check("iOS Safari manual installation guidance",iosGuidance);
+  }finally{
+    await iosContext.close();
+  }
+
+  const standaloneContext=await browser.newContext({
+    viewport:{width:390,height:844},
+    userAgent:"Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1",
+    serviceWorkers:"block"
+  });
+  try{
+    await standaloneContext.addInitScript(()=>{
+      const originalMatchMedia=window.matchMedia.bind(window);
+      window.matchMedia=query=>query==="(display-mode: standalone)"
+        ? {matches:true,media:query,onchange:null,addListener(){},removeListener(){},addEventListener(){},removeEventListener(){},dispatchEvent(){return false;}}
+        : originalMatchMedia(query);
+    });
+    const standalonePage=await standaloneContext.newPage();
+    await standalonePage.goto(adminUrl,{waitUntil:"load",timeout:30000});
+    const standaloneState=await standalonePage.evaluate(()=>({
+      installButtonHidden:document.querySelector("[data-admin-pwa-install]")?.hidden,
+      iosHelpHidden:document.querySelector("[data-admin-pwa-ios-help]")?.hidden
+    }));
+    assert.equal(standaloneState.installButtonHidden,true,"Standalone mode must not show an install action");
+    assert.equal(standaloneState.iosHelpHidden,true,"Standalone mode must not show Add to Home Screen instructions");
+    check("Standalone mode suppresses install prompts",standaloneState);
+  }finally{
+    await standaloneContext.close();
+  }
 
   await context.setOffline(true);
   await page.goto(adminUrl,{waitUntil:"domcontentloaded",timeout:15000});
