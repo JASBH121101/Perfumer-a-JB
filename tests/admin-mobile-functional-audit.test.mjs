@@ -5,6 +5,7 @@ import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 const audit = await readFile(new URL("../scripts/audit-admin-mobile-functional.mjs", import.meta.url), "utf8");
+const adminScript = await readFile(new URL("../public/assets/admin-v2.js", import.meta.url), "utf8");
 
 test("Admin mobile functional audit is confined to local synthetic preview", () => {
   assert.match(audit, /127\.0\.0\.1","localhost/);
@@ -33,4 +34,11 @@ test("Functional audit covers five navigation modules, modal, forms, PDF and exp
 
 test("Admin mobile functional audit parses as valid Node ESM", () => {
   execFileSync(process.execPath, ["--check", fileURLToPath(new URL("../scripts/audit-admin-mobile-functional.mjs", import.meta.url))], { stdio: "pipe" });
+});
+
+test("Admin product editor formats gross margin and restores focus without recursion", () => {
+  assert.match(adminScript, /function formatGrossMargin\(salePrice,cost\)/);
+  assert.match(adminScript, /\(sale-purchase\)\/sale/);
+  assert.match(adminScript, /function restoreProductEditorFocus\(\)\s*\{\s*const target=editorReturnFocus;/);
+  assert.doesNotMatch(adminScript, /function restoreProductEditorFocus\(\)\s*\{\s*restoreProductEditorFocus\(\);/);
 });
