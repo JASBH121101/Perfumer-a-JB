@@ -54,7 +54,7 @@ test("Sales entry is collapsed without changing the existing sale form identifie
 
 test("Navigation switches panels and communicates the active section", () => {
   assert.match(navigationScript, /function initializeAdminNavigation\(\)/);
-  assert.match(navigationScript, /panel\.hidden = panel\.dataset\.adminPanel !== key/);
+  assert.match(navigationScript, /panel\.hidden = panel !== activePanel/);
   assert.match(navigationScript, /setAttribute\("aria-current", "page"\)/);
   assert.match(navigationScript, /hasAttribute\("data-open-sale-form"\)/);
   assert.match(html, /data-open-sale-form/);
