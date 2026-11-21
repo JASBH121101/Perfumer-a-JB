@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { execFileSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 
 const audit = await readFile(new URL("../scripts/audit-admin-mobile-functional.mjs", import.meta.url), "utf8");
 
@@ -24,4 +26,9 @@ test("Functional audit covers five navigation modules, modal, forms, PDF and exp
   assert.match(audit, /Synthetic login flow restores dashboard/);
   assert.match(audit, /External requests were observed/);
   assert.match(audit, /Runtime errors:/);
+});
+
+
+test("Admin mobile functional audit parses as valid Node ESM", () => {
+  execFileSync(process.execPath, ["--check", fileURLToPath(new URL("../scripts/audit-admin-mobile-functional.mjs", import.meta.url))], { stdio: "pipe" });
 });
