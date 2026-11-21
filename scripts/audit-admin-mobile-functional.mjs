@@ -91,8 +91,14 @@ try{
   await page.locator('.admin-nav [data-admin-nav="settings"]').click();
   const publicUrl=await page.locator("#public-catalog-url").inputValue();
   assert.ok(publicUrl.startsWith(baseUrl.href),"Public catalog sharing URL should target the preview origin");
+
+  // Validate forms only while their owning panel/details are visible and focusable.
+  await page.locator('.admin-nav [data-admin-nav="catalog"]').click();
   const categoryValid=await page.locator("#category-form").evaluate(form=>{form.requestSubmit();return form.checkValidity();});
   assert.equal(categoryValid,false,"Empty category must be rejected by required validation");
+  await page.locator('.admin-nav [data-admin-nav="settings"]').click();
+  const contactDetails=page.locator(".admin-settings-details");
+  if(!(await contactDetails.evaluate(node=>node.open)))await contactDetails.locator("summary").click();
   const contactValid=await page.locator("#contact-form").evaluate(form=>{form.requestSubmit();return form.checkValidity();});
   assert.equal(contactValid,false,"Empty contact fields must be rejected by required validation");
   await page.locator("#copy-public-catalog-url").click();
@@ -118,8 +124,11 @@ try{
   const csvPath=await csvDownload.path();
   assert.ok(csvPath,"CSV export must produce a browser download");
   const csv=await readFile(csvPath,"utf8");
-  assert.ok(csv.startsWith("id,sku,name,slug,categoryId,catalogCategoryId,productType,description,status,isFeatured,sortOrder,priceAmount,priceCurrency,purchaseCost,purchaseCostCurrencyCode,stockQuantity,tags,images"));
-  result.downloads.push({format:"CSV",filename:csvDownload.suggestedFilename(),valid:true});
+  const csvHeader="id,sku,name,slug,categoryId,catalogCategoryId,productType,description,status,isFeatured,sortOrder,priceAmount,priceCurrency,purchaseCost,purchaseCostCurrencyCode,stockQuantity,tags,images";
+  assert.ok(csv.startsWith("\uFEFF"+csvHeader),"CSV must include its UTF-8 BOM and expected column header");
+  const downloadedCsvHeader=csv.split(/\r?\n/u,1)[0].replace(/^\uFEFF/u,"");
+  assert.equal(downloadedCsvHeader,csvHeader,"CSV header must match the catalog export schema");
+  result.downloads.push({format:"CSV",filename:csvDownload.suggestedFilename(),valid:true,headerValid:true});
   check("CSV export downloads the expected column header",{filename:csvDownload.suggestedFilename(),headerValid:true});
 
   await page.locator("#logout-button").click();
