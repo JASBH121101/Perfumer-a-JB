@@ -6,10 +6,10 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#171411">
   <title>Administración — Perfumería JB</title>
-  <link rel="stylesheet" href="../assets/styles.css?v=20261120-storefront-campaigns-v1">
+  <link rel="stylesheet" href="../assets/styles.css?v=20261120-inventory-profitability-v1">
   <script src="../assets/runtime-config.js"></script>
   <script type="module" src="../assets/admin-navigation.js?v=20261117-compact-admin-v2"></script>
-  <script type="module" src="../assets/admin-v2.js?v=20261120-storefront-campaigns-v1"></script>
+  <script type="module" src="../assets/admin-v2.js?v=20261121-inventory-profitability-v3"></script>
 </head>
 <body class="admin-body">
   <header class="site-header admin-header"><a class="brand" href="../"><img class="brand-logo" src="../assets/logo-perfumeria-jb.svg" alt="Perfumería JB" width="66" height="66"></a><a class="header-link" href="../">Ver tienda ↗</a></header>
@@ -134,8 +134,8 @@
           <label>Fecha<input name="soldAt" id="sale-date" type="date" required></label>
           <label>Cantidad<input name="quantity" type="number" min="1" max="100000" step="1" value="1" required></label>
           <label>Moneda<select name="currency" id="sale-currency" required></select></label>
-          <label>Precio de venta por unidad<input name="unitSalePrice" type="number" min="0" step="0.01" required></label>
-          <label>Costo por unidad<input name="unitCost" type="number" min="0" step="0.01" required></label>
+          <label>Precio de venta por unidad<input id="sale-unit-sale-price" name="unitSalePrice" type="number" min="0" step="0.01" required></label>
+          <label>Costo de compra por unidad<input id="sale-unit-cost" name="unitCost" type="number" min="0" step="0.01" readonly required></label>
           <label>Gasto adicional de esta venta<input name="extraExpense" type="number" min="0" step="0.01" value="0" required></label>
           <label class="field-wide">Nota (opcional)<input name="notes" maxlength="500"></label>
           <div class="field-wide form-actions"><button class="button button-dark" type="submit">Guardar venta</button><p id="sale-message" class="form-message" role="status"></p></div>
@@ -154,10 +154,20 @@
           <div class="admin-home-actions"><button class="button button-outline" type="button" data-admin-nav="catalog">Gestionar productos</button><button class="button button-dark" type="button" data-admin-nav="sales" data-open-sale-form>Registrar una venta</button></div>
         </div>
       <div class="stats-grid"><article class="stat-card"><span>Productos</span><strong id="stat-products">0</strong></article><article class="stat-card"><span>Publicados</span><strong id="stat-published">0</strong></article><article class="stat-card"><span>Borradores</span><strong id="stat-drafts">0</strong></article></div>
+
+      <section class="admin-card inventory-dashboard" aria-labelledby="inventory-summary-title">
+
+        <div class="card-heading"><div><p class="eyebrow">CAPITAL Y RENTABILIDAD</p><h2 id="inventory-summary-title">Resumen de inventario</h2></div></div>
+
+        <p class="muted">Los importes se agrupan por moneda. La ganancia mostrada es bruta y potencial, calculada sobre las existencias actuales.</p>
+
+        <div id="inventory-summary-cards" class="inventory-summary-cards" aria-live="polite"><p class="muted">Cargando inventario…</p></div>
+
+      </section>
             </section>
       <section id="admin-panel-catalog" class="admin-module" data-admin-panel="catalog">
       <div class="admin-layout">
-        <section class="admin-card"><div class="card-heading"><div><p class="eyebrow">INVENTARIO DEL CATÁLOGO</p><h2>Productos</h2></div><button id="new-product" class="button button-dark">＋ Nuevo producto</button></div><div id="admin-message" class="form-message" role="status"></div><div class="table-wrap"><table><thead><tr><th>Producto</th><th>Tipo</th><th>Precio</th><th>Estado</th><th>Acciones</th></tr></thead><tbody id="products-table"></tbody></table></div></section>
+        <section class="admin-card"><div class="card-heading"><div><p class="eyebrow">INVENTARIO DEL CATÁLOGO</p><h2>Productos</h2></div><button id="new-product" class="button button-dark">＋ Nuevo producto</button></div><div id="admin-message" class="form-message" role="status"></div><div class="table-wrap"><table><thead><tr><th>Producto</th><th>Tipo</th><th>Precio</th><th>Stock</th><th>Ganancia / unidad</th><th>Margen bruto</th><th>Estado</th><th>Acciones</th></tr></thead><tbody id="products-table"></tbody></table></div></section>
         <section class="admin-card"><div class="card-heading"><div><p class="eyebrow">ORGANIZACIÓN</p><h2>Categorías</h2></div></div><form id="category-form" class="inline-form"><label class="sr-only" for="category-name">Nombre de categoría</label><input id="category-name" name="name" maxlength="80" required><button class="button button-outline" type="submit">Agregar</button></form><ul id="category-list" class="category-list"></ul></section>
       </div>
       </section>

@@ -71,12 +71,28 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
       if (!/^\d{4}-\d{2}-\d{2}$/u.test(soldAt) || new Date(soldAt + "T12:00:00Z").toISOString().slice(0, 10) !== soldAt) throw new TypeError("La fecha de venta no es válida");
       const notes = String(input.notes ?? "").trim();
       if (notes.length > 500) throw new TypeError("La nota admite hasta 500 caracteres");
+      const saleCurrency = product.purchaseCostCurrencyCode ?? product.price?.currency;
+      if (currency !== saleCurrency) {
+        throw new TypeError("La venta y el costo de compra deben usar la misma moneda registrada en el producto");
+      }
+      const catalogPrice = product.prices?.[currency]
+        ?? (product.price?.currency === currency ? product.price?.amount : undefined);
+      const unitSalePrice = input.unitSalePrice === undefined || input.unitSalePrice === ""
+        ? catalogPrice : input.unitSalePrice;
+      const unitCost = product.purchaseCost;
+      const availableStock = Number(product.stockQuantity ?? 0);
+      const isOnOrder = product.attributes?.availability === "on_order";
+      const stockDeducted = availableStock >= quantity;
+      if (!stockDeducted && !isOnOrder) {
+        throw new TypeError("Existencias insuficientes. Actualizá el stock o marcá el producto como bajo pedido");
+      }
       const sale = {
         id: String(typeof idFactory === "function" ? idFactory() : globalThis.crypto.randomUUID()),
         productId, productName: product.name, quantity, currency,
-        unitSaleMinor: amount(input.unitSalePrice, "Precio de venta"),
-        unitCostMinor: amount(input.unitCost, "Costo unitario"),
+        unitSaleMinor: amount(unitSalePrice, "Precio de venta"),
+        unitCostMinor: amount(unitCost, "Costo de compra"),
         extraExpenseMinor: amount(input.extraExpense ?? 0, "Gasto adicional"),
+        stockDeducted,
         soldAt, notes,
       };
       return repository.saveSale(sale);

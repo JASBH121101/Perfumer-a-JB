@@ -4,8 +4,11 @@ const PRODUCT_SELECT = `
     p.id, p.sku, p.name, p.slug, p.template_category_id, p.catalog_category_id,
     p.product_type, p.description, p.status, p.is_featured, p.sort_order,
     p.attributes_json, p.images_json, p.tags_json, p.created_at, p.updated_at,
+    p.stock_quantity, p.purchase_cost_minor, p.purchase_cost_currency_code,
+    purchase_currency.minor_unit AS purchase_cost_minor_unit,
     pp.currency_code, pp.amount_minor, c.minor_unit
   FROM products p
+  LEFT JOIN currencies purchase_currency ON purchase_currency.code = p.purchase_cost_currency_code
   LEFT JOIN product_prices pp ON pp.product_id = p.id
   LEFT JOIN currencies c ON c.code = pp.currency_code
   WHERE /*FILTER*/
@@ -86,6 +89,9 @@ function groupProductRows(rows, primaryCurrency = "USD") {
         images: parseJson(row.images_json, [], "product images"),
         tags: parseJson(row.tags_json, [], "product tags"),
         prices: {},
+        purchaseCost: Number(row.purchase_cost_minor ?? 0) / (10 ** (Number.isInteger(row.purchase_cost_minor_unit) ? row.purchase_cost_minor_unit : 2)),
+        purchaseCostCurrencyCode: row.purchase_cost_currency_code ?? "USD",
+        stockQuantity: Number(row.stock_quantity ?? 0),
         createdAt: row.created_at,
         updatedAt: row.updated_at,
       };
@@ -427,13 +433,20 @@ export class PostgresCatalogRepository {
       }
       return scaled;
     };
+    const purchaseCostCurrencyCode = String(product.purchaseCostCurrencyCode ?? product.price?.currency ?? Object.keys(prices)[0] ?? "");
+    const purchaseCostMinor = amountMinor(purchaseCostCurrencyCode, product.purchaseCost);
+    const stockQuantity = Number(product.stockQuantity ?? 0);
+    if (!Number.isSafeInteger(stockQuantity) || stockQuantity < 0 || stockQuantity > 1000000) {
+      throw new TypeError("Stock quantity must be an integer between 0 and 1000000");
+    }
     const statements = [
       this.db.prepare(`
         INSERT INTO products (
           id, sku, name, slug, template_category_id, catalog_category_id,
           product_type, description, status, is_featured, sort_order,
-          attributes_json, images_json, tags_json, created_at, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          attributes_json, images_json, tags_json, purchase_cost_minor,
+          purchase_cost_currency_code, stock_quantity, created_at, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(id) DO UPDATE SET
           sku = excluded.sku,
           name = excluded.name,
@@ -448,6 +461,9 @@ export class PostgresCatalogRepository {
           attributes_json = excluded.attributes_json,
           images_json = excluded.images_json,
           tags_json = excluded.tags_json,
+          purchase_cost_minor = excluded.purchase_cost_minor,
+          purchase_cost_currency_code = excluded.purchase_cost_currency_code,
+          stock_quantity = excluded.stock_quantity,
           updated_at = excluded.updated_at
       `).bind(
         String(product.id),
@@ -464,6 +480,9 @@ export class PostgresCatalogRepository {
         JSON.stringify(product.attributes ?? {}),
         JSON.stringify(product.images ?? []),
         JSON.stringify(product.tags ?? []),
+        purchaseCostMinor,
+        purchaseCostCurrencyCode,
+        stockQuantity,
         product.createdAt ?? now,
         now,
       ),
@@ -483,17 +502,38 @@ export class PostgresCatalogRepository {
   async saveSale(sale) {
     const nowValue = this.clock();
     const now = (nowValue instanceof Date ? nowValue : new Date(nowValue)).toISOString();
-    await this.queryRun(`INSERT INTO sales
-      (id, product_id, product_name, quantity, currency_code, unit_sale_minor, unit_cost_minor, extra_expense_minor, sold_at, notes, created_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    [sale.id, sale.productId, sale.productName, sale.quantity, sale.currency, sale.unitSaleMinor,
-      sale.unitCostMinor, sale.extraExpenseMinor, sale.soldAt, sale.notes, now]);
+    const values = [
+      sale.id, sale.productId, sale.productName, sale.quantity, sale.currency,
+      sale.unitSaleMinor, sale.unitCostMinor, sale.extraExpenseMinor, sale.soldAt, sale.notes, now,
+    ];
+    if (sale.stockDeducted) {
+      const inserted = await this.db.prepare(`
+        WITH updated AS (
+          UPDATE products
+          SET stock_quantity = stock_quantity - ?
+          WHERE id = ? AND stock_quantity >= ?
+          RETURNING id
+        )
+        INSERT INTO sales
+          (id, product_id, product_name, quantity, currency_code, unit_sale_minor,
+           unit_cost_minor, extra_expense_minor, sold_at, notes, created_at, stock_deducted)
+        SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1
+        FROM updated
+        RETURNING id
+      `).bind(sale.quantity, sale.productId, sale.quantity, ...values).first();
+      if (!inserted) throw new Error("Las existencias cambiaron durante el registro. Actualizá el inventario e intentá nuevamente");
+    } else {
+      await this.queryRun(`INSERT INTO sales
+        (id, product_id, product_name, quantity, currency_code, unit_sale_minor, unit_cost_minor,
+         extra_expense_minor, sold_at, notes, created_at, stock_deducted)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)`, values);
+    }
     return (await this.listSales()).find(item => item.id === sale.id) ?? null;
   }
 
   async listSales() {
     const rows = await this.queryAll(`SELECT id, product_id, product_name, quantity, currency_code,
-      unit_sale_minor, unit_cost_minor, extra_expense_minor, sold_at, notes
+      unit_sale_minor, unit_cost_minor, extra_expense_minor, sold_at, notes, stock_deducted
       FROM sales ORDER BY sold_at DESC, created_at DESC`);
     const currencies = new Map((await this.listEnabledCurrencies()).map(item => [item.code, item]));
     return rows.map(row => {
@@ -502,7 +542,9 @@ export class PostgresCatalogRepository {
         id: String(row.id), productId: row.product_id == null ? null : String(row.product_id),
         productName: row.product_name, quantity: Number(row.quantity), currency: row.currency_code,
         unitSalePrice: Number(row.unit_sale_minor) / scale, unitCost: Number(row.unit_cost_minor) / scale,
-        extraExpense: Number(row.extra_expense_minor) / scale, soldAt: row.sold_at, notes: row.notes ?? "",
+        extraExpense: Number(row.extra_expense_minor) / scale,
+        stockDeducted: row.stock_deducted === true || row.stock_deducted === 1,
+        soldAt: row.sold_at, notes: row.notes ?? "",
       };
     });
   }
@@ -527,8 +569,21 @@ export class PostgresCatalogRepository {
   }
 
   async deleteSale(saleId) {
-    const result = await this.queryRun("DELETE FROM sales WHERE id = ?", [String(saleId)]);
-    return Number(result?.meta?.changes ?? 0) > 0;
+    const row = await this.queryFirst(`
+      WITH removed AS (
+        DELETE FROM sales WHERE id = ?
+        RETURNING product_id, quantity, stock_deducted
+      ),
+      restored AS (
+        UPDATE products
+        SET stock_quantity = products.stock_quantity + removed.quantity
+        FROM removed
+        WHERE products.id = removed.product_id AND removed.stock_deducted = 1
+        RETURNING products.id
+      )
+      SELECT COUNT(*)::integer AS deleted_count FROM removed
+    `, [String(saleId)]);
+    return Number(row?.deleted_count ?? 0) > 0;
   }
 
   async deleteProduct(productId) {

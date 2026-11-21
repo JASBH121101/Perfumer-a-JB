@@ -19,6 +19,7 @@ class FakePostgresDatabase {
   constructor() {
     this.batches = [];
     this.runs = [];
+    this.firstCalls = [];
     this.productRows = [
       {
         id: "p-1", sku: "JB-001", name: "Citrus Woods", slug: "citrus-woods",
@@ -28,6 +29,8 @@ class FakePostgresDatabase {
         attributes_json: '{"brand":"Casa Aroma"}',
         images_json: '[{"path":"media/citrus.webp"}]',
         tags_json: '["nuevo"]',
+        purchase_cost_minor: 1000, purchase_cost_currency_code: "USD",
+        purchase_cost_minor_unit: 2, stock_quantity: 5,
         created_at: "2026-11-14T20:00:00.000Z", updated_at: "2026-11-14T20:00:00.000Z",
         currency_code: "USD", amount_minor: 4500, minor_unit: 2,
       },
@@ -39,6 +42,8 @@ class FakePostgresDatabase {
         attributes_json: '{"brand":"Casa Aroma"}',
         images_json: '[{"path":"media/citrus.webp"}]',
         tags_json: '["nuevo"]',
+        purchase_cost_minor: 1000, purchase_cost_currency_code: "USD",
+        purchase_cost_minor_unit: 2, stock_quantity: 5,
         created_at: "2026-11-14T20:00:00.000Z", updated_at: "2026-11-14T20:00:00.000Z",
         currency_code: "NIO", amount_minor: 165000, minor_unit: 2,
       },
@@ -65,6 +70,9 @@ class FakePostgresDatabase {
     return [];
   }
   first(sql, values) {
+    this.firstCalls.push({sql,values});
+    if (sql.includes("WITH updated AS")) return { id: values[3] };
+    if (sql.includes("WITH removed AS")) return { deleted_count: 1 };
     if (sql.includes("FROM products p")) return this.productRows.find(row => row.id === values[0]) ?? null;
     if (sql.includes("FROM catalog_categories")) {
       return { id: "category-perfumes", name: "Perfumes", slug: "perfumes", is_active: 1, sort_order: 0 };
@@ -89,6 +97,9 @@ test("Postgres repository groups product-price rows and preserves catalog contra
   assert.equal(products[0].catalogCategoryId, "category-perfumes");
   assert.equal(products[0].price.currency, "USD");
   assert.deepEqual(products[0].prices, { USD: 45, NIO: 1650 });
+  assert.equal(products[0].purchaseCost, 10);
+  assert.equal(products[0].purchaseCostCurrencyCode, "USD");
+  assert.equal(products[0].stockQuantity, 5);
   assert.equal(products[0].attributes.brand, "Casa Aroma");
   assert.equal(products[0].images[0].path, "media/citrus.webp");
   assert.deepEqual(products[0].tags, ["nuevo"]);
@@ -122,6 +133,7 @@ test("Postgres product writes a single atomic batch and bound parameters", async
     catalogCategoryId: "category-perfumes", productType: "perfume", status: "published",
     attributes: { brand: "Casa Aroma" }, images: [], tags: [],
     prices: { USD: 45, NIO: 1650 }, price: { currency: "USD", amount: 45 },
+    purchaseCost: 10, purchaseCostCurrencyCode: "USD", stockQuantity: 5,
     createdAt: "2026-11-14T20:00:00.000Z", sortOrder: 0,
   });
   assert.equal(database.batches.length, 1);
@@ -130,11 +142,86 @@ test("Postgres product writes a single atomic batch and bound parameters", async
   assert.equal(database.batches[0][0].values[0], "p-1");
   assert.equal(database.batches[0][0].values[6], "perfume");
   assert.deepEqual(JSON.parse(database.batches[0][0].values[11]), { brand: "Casa Aroma" });
+  assert.equal(database.batches[0][0].values[14], 1000);
+  assert.equal(database.batches[0][0].values[15], "USD");
+  assert.equal(database.batches[0][0].values[16], 5);
   assert.deepEqual(saved.prices, { USD: 45, NIO: 1650 });
   assert.deepEqual(database.batches[0].slice(2).map(item => item.values), [
     ["p-1", "USD", 4500],
     ["p-1", "NIO", 165000],
   ]);
+});
+
+test("stock sale insertion is atomic and deleting that sale restores its quantity", async () => {
+  const database = new FakePostgresDatabase();
+  const repository = new PostgresCatalogRepository(database);
+  await repository.saveSale({
+    id: "sale-stock", productId: "p-1", productName: "Citrus Woods", quantity: 2,
+    currency: "USD", unitSaleMinor: 4500, unitCostMinor: 1000,
+    extraExpenseMinor: 0, stockDeducted: true, soldAt: "2026-11-20", notes: "",
+  });
+  const insert = database.firstCalls.find(call => call.sql.includes("WITH updated AS"));
+  assert.ok(insert);
+  assert.match(insert.sql, /UPDATE products[\s\S]*stock_quantity = stock_quantity - \?/u);
+  assert.match(insert.sql, /INSERT INTO sales[\s\S]*stock_deducted/u);
+  assert.deepEqual(insert.values.slice(0, 3), [2, "p-1", 2]);
+  assert.equal(await repository.deleteSale("sale-stock"), true);
+  const remove = database.firstCalls.find(call => call.sql.includes("WITH removed AS"));
+  assert.ok(remove);
+  assert.match(remove.sql, /stock_quantity = products\.stock_quantity \+ removed\.quantity/u);
+  assert.deepEqual(remove.values, ["sale-stock"]);
+});
+
+test("made-to-order sales are recorded without deducting inventory", async () => {
+  const database = new FakePostgresDatabase();
+  const repository = new PostgresCatalogRepository(database);
+  await repository.saveSale({
+    id: "sale-order", productId: "p-1", productName: "Citrus Woods", quantity: 3,
+    currency: "USD", unitSaleMinor: 4500, unitCostMinor: 1000,
+    extraExpenseMinor: 0, stockDeducted: false, soldAt: "2026-11-20", notes: "Bajo pedido",
+  });
+  assert.equal(database.runs.length, 1);
+  assert.match(database.runs[0].sql, /stock_deducted\)\s*VALUES[\s\S]*, 0\)/u);
+  assert.deepEqual(database.runs[0].values.slice(0, 4), ["sale-order", "p-1", "Citrus Woods", 3]);
+  assert.equal(database.firstCalls.some(call => call.sql.includes("WITH updated AS")), false);
+});
+
+test("sales summary converts minor units and calculates gross and net profit separately by currency", async () => {
+  const database = new FakePostgresDatabase();
+  const originalAll = database.all.bind(database);
+  database.all = (sql, values) => {
+    if (sql.includes("GROUP BY currency_code")) return [
+      { currency_code: "USD", sale_count: 2, units: 3, revenue_minor: 6000, cost_minor: 2500, expense_minor: 500 },
+      { currency_code: "NIO", sale_count: 1, units: 2, revenue_minor: 100000, cost_minor: 60000, expense_minor: 1000 },
+    ];
+    return originalAll(sql, values);
+  };
+  const repository = new PostgresCatalogRepository(database);
+  const summary = await repository.getSalesSummary({ from: "2026-10-21" });
+  assert.deepEqual(summary, [
+    { currency: "USD", saleCount: 2, units: 3, revenue: 60, cost: 25, expenses: 5, grossProfit: 35, netProfit: 30 },
+    { currency: "NIO", saleCount: 1, units: 2, revenue: 1000, cost: 600, expenses: 10, grossProfit: 400, netProfit: 390 },
+  ]);
+});
+
+test("sales listing preserves whether stock was actually deducted", async () => {
+  const database = new FakePostgresDatabase();
+  const originalAll = database.all.bind(database);
+  database.all = (sql, values) => {
+    if (sql.includes("FROM sales")) return [
+      { id: "sale-stock", product_id: "p-1", product_name: "Citrus Woods", quantity: 1,
+        currency_code: "USD", unit_sale_minor: 4500, unit_cost_minor: 1000,
+        extra_expense_minor: 0, sold_at: "2026-11-20", notes: "", stock_deducted: 1 },
+      { id: "sale-order", product_id: "p-1", product_name: "Citrus Woods", quantity: 2,
+        currency_code: "USD", unit_sale_minor: 4500, unit_cost_minor: 1000,
+        extra_expense_minor: 0, sold_at: "2026-11-19", notes: "", stock_deducted: 0 },
+    ];
+    return originalAll(sql, values);
+  };
+  const repository = new PostgresCatalogRepository(database);
+  const sales = await repository.listSales();
+  assert.equal(sales[0].stockDeducted, true);
+  assert.equal(sales[1].stockDeducted, false);
 });
 
 test("Postgres repository validates its binding and parameterizes record lookup", async () => {
@@ -153,6 +240,7 @@ test("Postgres repository rejects disabled currencies and amounts with excess mi
     id: "p-2", name: "Citrus Woods", slug: "citrus-woods-2", categoryId: "perfumes",
     productType: "perfume", status: "draft", attributes: {}, images: [], tags: [],
     prices: { USD: 1.999 },
+    purchaseCost: 5, purchaseCostCurrencyCode: "USD", stockQuantity: 3,
   };
   await assert.rejects(() => repository.saveProduct(product), /too many decimal places/u);
   assert.equal(database.batches.length, 0);

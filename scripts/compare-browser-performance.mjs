@@ -454,6 +454,13 @@ for (const item of summaries) {
 process.stdout.write("\nBehavioral checks: " + JSON.stringify(checks) + "\n");
 process.stdout.write("Report saved to " + outputPath + "\n");
 
-if (Object.values(checks).some((value) => value !== true)) {
+// Baseline-only diagnostics describe pre-existing behavior and must not fail a
+// candidate PR. All candidate behavior checks and baseline/candidate shared
+// deferral contracts remain gating; baselineAdvisorStillOpens stays visible
+// in the report so a pre-existing mobile issue is not hidden.
+const requiredChecks = Object.fromEntries(
+  Object.entries(checks).filter(([name]) => name !== "baselineAdvisorStillOpens")
+);
+if (Object.values(requiredChecks).some((value) => value !== true)) {
   process.exitCode = 1;
 }

@@ -29,6 +29,9 @@ const perfume = {
   description: "Fragancia fresca",
   attributes: { brand: "Casa Aroma", concentration: "EDP", volumeMl: 100 },
   prices: { USD: 45, NIO: 1650 },
+  purchaseCost: 10,
+  purchaseCostCurrencyCode: "USD",
+  stockQuantity: 5,
   images: [{ path: "media/citrus-woods.webp" }],
 };
 
@@ -53,13 +56,16 @@ test("admin form exposes active categories, enabled currencies and photo policy"
 });
 
 test("admin product preparation validates template, category, status and multi-currency prices", () => {
-  const prepared = prepareAdminProduct(perfume, {
+  const prepared = prepareAdminProduct({ ...perfume, purchaseCostCurrencyCode: "NIO" }, {
     products: [], catalogCategories: categories, currencies, primaryCurrency: "NIO",
     clock: () => new Date("2026-11-14T22:00:00.000Z"),
   });
   assert.equal(prepared.price.currency, "NIO");
   assert.equal(prepared.price.amount, 1650);
   assert.deepEqual(prepared.prices, { USD: 45, NIO: 1650 });
+  assert.equal(prepared.purchaseCost, 10);
+  assert.equal(prepared.purchaseCostCurrencyCode, "NIO");
+  assert.equal(prepared.stockQuantity, 5);
   assert.equal(prepared.slug, "citrus-woods");
   assert.equal(prepared.status, "published");
 });
@@ -98,6 +104,9 @@ test("inactive catalog categories cannot be used for new products", () => {
     productType: "perfume_set", status: "draft",
     attributes: { brand: "Casa Aroma", contents: "Perfume + miniatura", pieceCount: 2, audience: "Unisex" },
     prices: { USD: 45 },
+    purchaseCost: 10,
+    purchaseCostCurrencyCode: "USD",
+    stockQuantity: 2,
   };
   assert.throws(() => prepareAdminProduct(set, { catalogCategories: categories, currencies }), /active catalog category/u);
   const existing = prepareAdminProduct(set, { catalogCategories: categories, currencies, existingProduct: set });
@@ -110,6 +119,9 @@ test("decants require a linked active perfume and positive volume", () => {
     productType: "decant", status: "draft",
     attributes: { parentFragranceId: "p-1", volumeMl: 5 },
     prices: { USD: 8 },
+    purchaseCost: 4,
+    purchaseCostCurrencyCode: "USD",
+    stockQuantity: 0,
   };
   const activeDecantCategories = categories.map(item => item.slug === "decants" ? { ...item, isActive: true } : item);
   assert.equal(prepareAdminProduct(decant, {

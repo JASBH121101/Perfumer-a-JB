@@ -282,6 +282,31 @@ export function prepareAdminProduct(input, {
   const currencyCodes = enabledCurrencyCodes(currencies);
   if (currencyCodes.length === 0) throw new TypeError("Enable at least one currency before registering products");
   const priceData = normalizePrices(input, currencyCodes, primaryCurrency);
+  const purchaseCostCurrencyCode = String(
+    input.purchaseCostCurrencyCode ?? existingProduct?.purchaseCostCurrencyCode ?? priceData.price.currency
+  ).toUpperCase();
+  if (!currencyCodes.includes(purchaseCostCurrencyCode)) {
+    throw new TypeError("Purchase cost currency must be enabled");
+  }
+  if (purchaseCostCurrencyCode !== priceData.price.currency) {
+    throw new TypeError("Purchase cost and catalog sale price must use the same currency");
+  }
+  const currencyDefinition = currencies.find(item =>
+    (typeof item === "string" ? item : item?.code) === purchaseCostCurrencyCode
+  );
+  const minorUnit = Number.isInteger(currencyDefinition?.minorUnit) ? currencyDefinition.minorUnit : 2;
+  const precision = 10 ** minorUnit;
+  const purchaseCost = Number(input.purchaseCost ?? existingProduct?.purchaseCost);
+  if (!Number.isFinite(purchaseCost) || purchaseCost <= 0 || purchaseCost > 999999999) {
+    throw new TypeError("Purchase cost must be a positive finite amount");
+  }
+  if (Math.abs(Math.round(purchaseCost * precision) / precision - purchaseCost) > 1e-8) {
+    throw new TypeError("Purchase cost has too many decimal places for " + purchaseCostCurrencyCode);
+  }
+  const stockQuantity = Number(input.stockQuantity ?? existingProduct?.stockQuantity ?? 0);
+  if (!Number.isSafeInteger(stockQuantity) || stockQuantity < 0 || stockQuantity > 1000000) {
+    throw new TypeError("Stock quantity must be an integer between 0 and 1000000");
+  }
 
   const rawImages = Array.isArray(input.images) ? input.images : [];
   if (rawImages.length > 6) throw new TypeError("A product may have at most 6 images");
@@ -317,6 +342,9 @@ export function prepareAdminProduct(input, {
     tags: [...engineProduct.tags],
     price: priceData.price,
     prices: priceData.prices,
+    purchaseCost,
+    purchaseCostCurrencyCode,
+    stockQuantity,
     ...timestamps,
   };
 }
