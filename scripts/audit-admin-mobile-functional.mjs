@@ -32,7 +32,7 @@ try{
     let body={};
     try{body=route.request().postDataJSON()||{};}catch{body={};}
     if(body.username==="qa-owner"&&body.password==="Synthetic-Password-123!"){
-      await route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({sessionToken:"mobile-functional-token",user:{id:"qa-owner",username:"qa-owner",displayName:"Cuenta de prueba"}})});
+      await route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({sessionToken:"synthetic-qa-session",user:{id:"qa-owner",username:"qa-owner",displayName:"Cuenta de prueba"}})});
     }else await route.fulfill({status:401,contentType:"application/json",body:JSON.stringify({message:"Credenciales inválidas en laboratorio."})});
   });
   await page.route("**/api/auth/logout",route=>route.fulfill({status:200,contentType:"application/json",body:'{"success":true}'}));
@@ -144,7 +144,7 @@ try{
   await page.locator("#login-secret").fill("Synthetic-Password-123!");
   await page.locator("#login-form").evaluate(form=>form.requestSubmit());
   await page.waitForFunction(()=>document.querySelector("#dashboard")&&!document.querySelector("#dashboard").hidden,null,{timeout:10000});
-  assert.equal(await page.evaluate(()=>sessionStorage.getItem("jb_session_token")),"mobile-functional-token");
+  assert.equal(await page.evaluate(()=>sessionStorage.getItem("jb_session_token")),"synthetic-qa-session");
   check("Synthetic login flow restores dashboard and stores returned token");
   await page.screenshot({path:resolve(screenshots,"login-success-mobile.png"),fullPage:true});
 
