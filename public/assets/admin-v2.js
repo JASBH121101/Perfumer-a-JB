@@ -452,14 +452,14 @@ function renderProducts() {
     const {currency,salePrice,purchaseCost:unitCost,unitProfit}=economics;
     const unitMargin=economics.grossMargin===null?"—":new Intl.NumberFormat("es-NI",{style:"percent",minimumFractionDigits:1,maximumFractionDigits:1}).format(economics.grossMargin);
     return `<tr>
-      <td><strong>${escapeHtml(product.name)}</strong>${product.isFeatured?'<br><span class="pill-status published">Destacado</span>':""}<br><span class="muted">${escapeHtml(product.sku||product.slug||"")}</span></td>
-      <td>${escapeHtml(getProductTypeLabel(product.productType))}</td>
-      <td>${escapeHtml(formatPrices(product))}</td>
-      <td>${Number(product.stockQuantity)||0}</td>
-      <td>${formatMoney(unitProfit,currency)}</td>
-      <td>${unitMargin}</td>
-      <td><span class="pill-status ${product.status==="published"?"published":""}">${product.status==="published"?"Publicado":"Borrador"}</span></td>
-      <td><div class="table-actions"><button data-edit="${escapeHtml(product.id)}">Editar</button><button data-delete="${escapeHtml(product.id)}">Eliminar</button></div></td>
+      <td data-label="Producto"><strong>${escapeHtml(product.name)}</strong>${product.isFeatured?'<br><span class="pill-status published">Destacado</span>':""}<br><span class="muted">${escapeHtml(product.sku||product.slug||"")}</span></td>
+      <td data-label="Tipo">${escapeHtml(getProductTypeLabel(product.productType))}</td>
+      <td data-label="Precio">${escapeHtml(formatPrices(product))}</td>
+      <td data-label="Stock">${Number(product.stockQuantity)||0}</td>
+      <td data-label="Ganancia / unidad">${formatMoney(unitProfit,currency)}</td>
+      <td data-label="Margen bruto">${unitMargin}</td>
+      <td data-label="Estado"><span class="pill-status ${product.status==="published"?"published":""}">${product.status==="published"?"Publicado":"Borrador"}</span></td>
+      <td data-label="Acciones"><div class="table-actions"><button data-edit="${escapeHtml(product.id)}">Editar</button><button data-delete="${escapeHtml(product.id)}">Eliminar</button></div></td>
     </tr>`;
   }).join("") || '<tr><td colspan="8" class="muted">Todavía no hay productos registrados.</td></tr>';
   $("#products-table").querySelectorAll("[data-edit]").forEach(button=>button.addEventListener("click",()=>openEditor(data.products.find(item=>item.id===button.dataset.edit))));
@@ -984,9 +984,9 @@ function renderSalesTable(rows) {
     const revenue=sale.unitSalePrice*sale.quantity;
     const cost=sale.unitCost*sale.quantity;
     const net=revenue-cost-sale.extraExpense;
-    return `<tr><td>${escapeHtml(sale.soldAt)}</td><td>${escapeHtml(sale.productName)}</td><td>${sale.quantity}</td>
-      <td>${formatMoney(revenue,sale.currency)}</td><td>${formatMoney(cost,sale.currency)}</td>
-      <td>${formatMoney(net,sale.currency)}</td><td><button type="button" data-delete-sale="${escapeHtml(sale.id)}">Eliminar</button></td></tr>`;
+    return `<tr><td data-label="Fecha">${escapeHtml(sale.soldAt)}</td><td data-label="Producto">${escapeHtml(sale.productName)}</td><td data-label="Cantidad">${sale.quantity}</td>
+      <td data-label="Venta">${formatMoney(revenue,sale.currency)}</td><td data-label="Costo">${formatMoney(cost,sale.currency)}</td>
+      <td data-label="Ganancia neta">${formatMoney(net,sale.currency)}</td><td data-label="Acción"><button type="button" data-delete-sale="${escapeHtml(sale.id)}">Eliminar</button></td></tr>`;
   }).join("")||'<tr><td colspan="7" class="muted">No hay ventas registradas.</td></tr>';
 }
 let salesLoaded = false;
