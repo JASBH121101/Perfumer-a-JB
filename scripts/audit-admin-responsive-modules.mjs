@@ -58,10 +58,18 @@ try{
             navRight:navRect.right,
             navTop:navRect.top,
             navBottom:navRect.bottom,
-            viewportHeight:innerHeight
+            viewportHeight:innerHeight,
+            overflowElements:[...document.querySelectorAll("body *")].map(node=>({node,rect:node.getBoundingClientRect(),style:getComputedStyle(node)}))
+              .filter(item=>item.style.display!=="none"&&item.style.visibility!=="hidden"&&item.rect.width>0&&(item.rect.left < -1 || item.rect.right > html.clientWidth+1))
+              .sort((a,b)=>(b.rect.right-html.clientWidth)-(a.rect.right-html.clientWidth))
+              .slice(0,12)
+              .map(item=>({tag:item.node.tagName,id:item.node.id,className:String(item.node.className||"").slice(0,120),text:(item.node.innerText||item.node.getAttribute("aria-label")||"").slice(0,80),left:Math.round(item.rect.left),right:Math.round(item.rect.right),width:Math.round(item.rect.width),scrollWidth:item.node.scrollWidth,minWidth:item.style.minWidth,whiteSpace:item.style.whiteSpace,position:item.style.position}))
           };
         },{module});
-        assert.ok(metrics.scrollWidth<=metrics.viewportWidth+1,`${viewport.name}/${theme}/${module}: horizontal page overflow ${metrics.scrollWidth} > ${metrics.viewportWidth}`);
+        if(metrics.scrollWidth>metrics.viewportWidth+1&&viewport.width===360&&module==="settings"&&theme==="light"){
+          await page.screenshot({path:resolve(screenshotRoot,"settings-compact-overflow.png"),fullPage:true});
+        }
+        assert.ok(metrics.scrollWidth<=metrics.viewportWidth+1,`${viewport.name}/${theme}/${module}: horizontal page overflow ${metrics.scrollWidth} > ${metrics.viewportWidth}; offenders=${JSON.stringify(metrics.overflowElements)}`);
         assert.ok(metrics.panelWidth>0,`${viewport.name}/${theme}/${module}: panel has no visible width`);
         assert.ok(metrics.panelLeft>=-1&&metrics.panelRight<=metrics.viewportWidth+1,`${viewport.name}/${theme}/${module}: module exceeds viewport bounds`);
         if(viewport.width<=900){
