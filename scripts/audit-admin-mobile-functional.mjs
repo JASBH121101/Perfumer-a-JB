@@ -19,6 +19,10 @@ await mkdir(screenshots,{recursive:true});
 await mkdir(dirname(outputPath),{recursive:true});
 const browser=await chromium.launch({headless:true});
 const context=await browser.newContext({viewport:{width:390,height:844},deviceScaleFactor:1,colorScheme:"light",reducedMotion:"reduce",acceptDownloads:true,serviceWorkers:"block"});
+await context.addInitScript(()=>{
+  window.__jbPrintCalls=0;
+  window.print=()=>{window.__jbPrintCalls++;};
+});
 try{
   const page=await context.newPage();
   page.on("pageerror",error=>result.runtimeErrors.push(error.message));
@@ -33,7 +37,8 @@ try{
       (method==="DELETE"&&[401,503].includes(status))
     );
     const expectedBootstrapFailure=url.pathname==="/api/admin/bootstrap-data"&&method==="GET"&&status===503;
-    if(expectedProductReject||expectedBootstrapFailure){
+    const expectedSaleReject=url.pathname==="/api/admin/sales"&&method==="POST"&&[400,422].includes(status);
+    if(expectedProductReject||expectedBootstrapFailure||expectedSaleReject){
       result.expectedApiResponses.push({method,path:url.pathname,status});
     }else if(status>=400&&["127.0.0.1","localhost"].includes(url.hostname)){
       result.runtimeErrors.push("Unexpected HTTP "+status+" from "+url.pathname);
@@ -207,6 +212,27 @@ try{
   await page.locator("#cancel-editor").click();
   check("Saved edits persist and untouched product attributes, price, cost and stock remain intact");
 
+  await page.locator('#products-table [data-edit="qa-product-1"]').click();
+  await editor.waitFor({state:"visible"});
+  await page.locator('#price-fields [name="stockQuantity"]').fill("6");
+  await page.locator('#price-fields [name="stockMovementReason"]').fill("Ajuste positivo de QA");
+  await page.locator("#product-form button[type=submit]").click();
+  await page.waitForFunction(()=>{
+    const row=[...document.querySelectorAll("#products-table tr")].find(item=>item.textContent.includes("QA Perfume CRUD Edited"));
+    return row?.cells[3]?.textContent.trim()==="6";
+  });
+  check("Editing product stock creates a visible positive adjustment and updates the inventory count");
+  await page.locator('#products-table [data-edit="qa-product-1"]').click();
+  await editor.waitFor({state:"visible"});
+  await page.locator('#price-fields [name="stockQuantity"]').fill("5");
+  await page.locator('#price-fields [name="stockMovementReason"]').fill("Corrección de conteo de QA");
+  await page.locator("#product-form button[type=submit]").click();
+  await page.waitForFunction(()=>{
+    const row=[...document.querySelectorAll("#products-table tr")].find(item=>item.textContent.includes("QA Perfume CRUD Edited"));
+    return row?.cells[3]?.textContent.trim()==="5";
+  });
+  check("Editing product stock downward records the count correction without losing product data");
+
   await page.locator("#new-product").click();
   await page.locator("#template-category").selectOption("qa-category-body-mist");
   const mistForm=page.locator("#product-form");
@@ -244,7 +270,56 @@ try{
   const invalidSale=await page.locator("#sale-form").evaluate(form=>{form.requestSubmit();return !form.checkValidity();});
   assert.equal(invalidSale,true,"Sale form must reject missing product and currency/date inputs before any API mutation");
   check("Sales form required fields reject incomplete submissions");
-  await page.screenshot({path:resolve(screenshots,"sales-mobile.png"),fullPage:true});
+  await page.locator("#sale-product").selectOption("qa-product-1");
+  await page.waitForFunction(()=>document.querySelector("#sale-unit-sale-price")?.value==="650");
+  assert.equal(await page.locator("#sale-currency").inputValue(),"NIO");
+  assert.equal(await page.locator("#sale-unit-cost").inputValue(),"250");
+  await page.locator('#sale-form [name="quantity"]').fill("7");
+  await page.locator('#sale-form [name="extraExpense"]').fill("50");
+  await page.locator('#sale-form [name="notes"]').fill("Venta de prueba sin existencias suficientes");
+  await page.locator("#sale-form button[type=submit]").click();
+  await page.waitForFunction(()=>document.querySelector("#sale-message")?.textContent.includes("Existencias insuficientes"));
+  assert.equal(await page.locator("#sales-table tr").count(),1,"An insufficient-stock sale must not be recorded");
+  assert.equal((await page.locator("#products-table tr").filter({hasText:"QA Perfume CRUD Edited"}).locator("td").nth(3).innerText()).trim(),"5");
+  check("Sales API rejects a quantity greater than available stock and leaves inventory unchanged");
+
+  await page.locator('#sale-form [name="quantity"]').fill("2");
+  await page.locator('#sale-form [name="extraExpense"]').fill("50");
+  await page.locator('#sale-form [name="notes"]').fill("Venta sintética aprobada para QA");
+  await page.locator("#sale-form button[type=submit]").click();
+  await page.waitForFunction(()=>document.querySelector("#sale-message")?.textContent.includes("Venta registrada correctamente"));
+  await page.waitForFunction(()=>document.querySelector("#sales-table")?.textContent.includes("QA Perfume CRUD Edited"));
+  const saleRow=page.locator("#sales-table tr").filter({hasText:"QA Perfume CRUD Edited"});
+  assert.equal((await saleRow.locator("td").nth(2).innerText()).trim(),"2");
+  assert.ok((await page.locator("#sales-summary-cards").innerText()).includes("750"),"Net sales summary must include revenue less cost and extra expense");
+  assert.equal((await page.locator("#products-table tr").filter({hasText:"QA Perfume CRUD Edited"}).locator("td").nth(3).innerText()).trim(),"3");
+  check("A successful sale records revenue, cost and expense, deducts stock, and refreshes the Admin summary");
+  await page.screenshot({path:resolve(screenshots,"sales-recorded-mobile.png"),fullPage:true});
+
+  page.once("dialog",dialog=>dialog.accept());
+  await saleRow.locator("[data-delete-sale]").click();
+  await page.waitForFunction(()=>!document.querySelector("#sales-table")?.textContent.includes("QA Perfume CRUD Edited"));
+  assert.equal((await page.locator("#products-table tr").filter({hasText:"QA Perfume CRUD Edited"}).locator("td").nth(3).innerText()).trim(),"5");
+  check("Deleting a sale restores the exact quantity to inventory and removes the sale from history");
+  await page.locator('.admin-nav [data-admin-nav="home"]').click();
+  const reversalRow=page.locator("#stock-movements-table tr").filter({hasText:"Reintegro por anulación de venta"});
+  await reversalRow.waitFor({state:"visible"});
+  assert.equal((await reversalRow.locator("td").nth(3).innerText()).trim(),"+2");
+  assert.equal((await reversalRow.locator("td").nth(4).innerText()).trim(),"3");
+  assert.equal((await reversalRow.locator("td").nth(5).innerText()).trim(),"5");
+  const saleMovement=page.locator("#stock-movements-table tr").filter({hasText:"Salida por venta registrada"});
+  assert.ok(await saleMovement.count()>0,"The inventory ledger must display the sale movement");
+  const adjustmentMovement=page.locator("#stock-movements-table tr").filter({hasText:"Ajuste positivo de QA"});
+  assert.ok(await adjustmentMovement.count()>0,"The inventory ledger must display stock adjustments");
+  check("Inventory ledger displays initial stock, adjustments, sale deduction and sale reversal with before/after snapshots");
+  await page.screenshot({path:resolve(screenshots,"stock-ledger-mobile.png"),fullPage:true});
+
+  await page.locator('.admin-nav [data-admin-nav="catalog"]').click();
+  await fillPerfume("QA PDF Published Perfume");
+  await page.locator('#product-form [name="status"]').selectOption("published");
+  await page.locator("#product-form button[type=submit]").click();
+  await page.waitForFunction(()=>document.querySelector("#products-table")?.textContent.includes("QA PDF Published Perfume"));
+  check("A published synthetic product is available to the PDF generator");
 
   await page.locator('.admin-nav [data-admin-nav="pdf"]').click();
   await page.locator("#preview-pdf").click();
@@ -254,6 +329,22 @@ try{
   await page.locator("#pdf-design-cancel").click();
   assert.equal(await pdfDialog.isHidden(),true);
   check("PDF preview opens accessible design dialog and closes without generating/printing");
+
+  await page.locator("#export-pdf").click();
+  await pdfDialog.waitFor({state:"visible"});
+  const pdfPopupPromise=page.waitForEvent("popup");
+  await page.locator("#pdf-design-generate").click();
+  const pdfPopup=await pdfPopupPromise;
+  await pdfPopup.locator("#print-catalog").waitFor({state:"visible",timeout:20000});
+  assert.ok((await pdfPopup.locator("body").innerText()).includes("QA PDF Published Perfume"),"Generated PDF document must contain the published synthetic product");
+  await pdfPopup.waitForFunction(()=>window.__jbPrintCalls>0,null,{timeout:10000});
+  const pdfBytes=await pdfPopup.pdf({format:"A4",printBackground:true});
+  assert.ok(pdfBytes.byteLength>3000,"Generated PDF must contain real rendered document bytes");
+  assert.equal(Buffer.from(pdfBytes).subarray(0,5).toString("ascii"),"%PDF-","Generated document must have a valid PDF signature");
+  await writeFile(resolve(screenshots,"catalog-generated-qa.pdf"),pdfBytes);
+  result.downloads.push({format:"PDF",filename:"catalog-generated-qa.pdf",valid:true,bytes:pdfBytes.byteLength});
+  check("PDF button creates a rendered, non-empty PDF containing the published synthetic product",{bytes:pdfBytes.byteLength});
+  await pdfPopup.close();
   await page.screenshot({path:resolve(screenshots,"pdf-mobile.png"),fullPage:true});
 
   await page.locator('.admin-nav [data-admin-nav="settings"]').click();
@@ -391,8 +482,18 @@ try{
   await page.screenshot({path:resolve(screenshots,"login-success-mobile.png"),fullPage:true});
 
   assert.equal(result.externalRequests.length,0,"External requests were observed: "+result.externalRequests.join(", "));
-  assert.ok(result.apiMutations.every(item=>item.path==="/api/auth/login"||item.path==="/api/auth/logout"||/^\/api\/admin\/products(?:\/[^/]+)?$/u.test(item.path)),"Only synthetic auth and in-memory product CRUD writes may mutate in this audit");
+  const allowedSyntheticWrite = item =>
+    item.path==="/api/auth/login" ||
+    item.path==="/api/auth/logout" ||
+    /^\/api\/admin\/products(?:\/[^/]+)?$/u.test(item.path) ||
+    (item.path==="/api/admin/sales"&&item.method==="POST") ||
+    (/^\/api\/admin\/sales\/[^/]+$/u.test(item.path)&&item.method==="DELETE");
+  assert.ok(result.apiMutations.every(allowedSyntheticWrite),"Only synthetic auth, product CRUD and in-memory sale create/delete writes may mutate in this audit");
   const productWrites=result.apiMutations.filter(item=>/^\/api\/admin\/products(?:\/[^/]+)?$/u.test(item.path));
+  const salesWrites=result.apiMutations.filter(item=>item.path==="/api/admin/sales"||/^\/api\/admin\/sales\/[^/]+$/u.test(item.path));
+  assert.ok(salesWrites.some(item=>item.method==="POST"&&item.path==="/api/admin/sales"&&Boolean(item.authorization)),"Successful sale creation must use the synthetic owner session");
+  assert.ok(salesWrites.some(item=>item.method==="DELETE"&&Boolean(item.authorization)),"Sale reversal must use the synthetic owner session");
+  assert.ok(result.expectedApiResponses.some(item=>item.method==="POST"&&item.path==="/api/admin/sales"&&item.status===400),"Synthetic insufficient-stock sale must be rejected with HTTP 400");
   assert.ok(productWrites.some(item=>item.method==="POST"&&item.path==="/api/admin/products"&&Boolean(item.authorization)),"Successful product creation must use the synthetic owner session");
   assert.ok(productWrites.some(item=>item.method==="PUT"&&Boolean(item.authorization)),"Successful product update must use the synthetic owner session");
   assert.ok(productWrites.some(item=>item.method==="DELETE"&&Boolean(item.authorization)),"Successful product deletion must use the synthetic owner session");

@@ -38,7 +38,10 @@ test("stock movement history is exposed only through the authenticated admin rou
   assert.match(adminHtml, /id="stock-movements-table"/u);
   assert.match(adminHtml, /block5-transfer-v1/u);
   assert.match(adminJs, /api\("\/api\/admin\/stock-movements"\)/u);
-  assert.match(previewServer, /if \(pathname === "\/api\/admin\/stock-movements"\) return \{ success: true, movements: \[\] \}/u);
+  assert.match(previewServer, /syntheticStockMovements/u);
+  assert.match(previewServer, /syntheticSales/u);
+  assert.match(previewServer, /recordSyntheticStockMovement/u);
+  assert.match(previewServer, /sale_reversal/u);
   assert.match(adminJs, /name="stockMovementReason"/u);
   const serviceWorker = readFileSync(new URL("../public/admin/sw.js", import.meta.url), "utf8");
   assert.match(serviceWorker, /perfumeria-jb-admin-shell-v5/u);

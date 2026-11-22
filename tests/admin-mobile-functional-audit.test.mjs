@@ -18,7 +18,7 @@ test("Admin mobile functional audit is confined to local synthetic preview", () 
   assert.match(audit, /serviceWorkers:"block"/);
   assert.match(audit, /acceptDownloads:true/);
   assert.match(audit, /Synthetic-Password-123!/);
-  assert.match(audit, /Only synthetic auth and in-memory product CRUD writes may mutate in this audit/);
+  assert.match(audit, /Only synthetic auth, product CRUD and in-memory sale create/delete writes may mutate in this audit/);
   assert.match(audit, /Successful product update must use the synthetic owner session/);
   assert.match(audit, /Successful product deletion must use the synthetic owner session/);
   assert.match(audit, /Unauthenticated PUT must return HTTP 401/);
@@ -107,4 +107,18 @@ test("Admin uses one shared, browser-safe transfer contract for backup exports a
   assert.match(adminHtml, /id="verify-catalog-backup"/);
   assert.match(adminHtml, /id="catalog-backup-file"/);
   assert.match(adminHtml, /accept="\.json,\.csv,application\/json,text\/csv"/);
+});
+
+test("Browser audit exercises actual sale, stock ledger and generated PDF flows", () => {
+  for (const phrase of [
+    "Editing product stock creates a visible positive adjustment",
+    "Sales API rejects a quantity greater than available stock",
+    "A successful sale records revenue, cost and expense, deducts stock",
+    "Deleting a sale restores the exact quantity to inventory",
+    "Inventory ledger displays initial stock, adjustments, sale deduction and sale reversal",
+    "PDF button creates a rendered, non-empty PDF",
+  ]) assert.ok(audit.includes(phrase), "Missing browser interaction: " + phrase);
+  assert.match(audit, /pdfPopup\.pdf\(\{format:"A4",printBackground:true\}\)/);
+  assert.match(audit, /salesWrites\.some\(item=>item\.method==="POST"/);
+  assert.match(audit, /salesWrites\.some\(item=>item\.method==="DELETE"/);
 });
