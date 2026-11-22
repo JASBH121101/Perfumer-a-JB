@@ -157,7 +157,11 @@ test("repository adapter supports create, update, category status and delete", a
       return product;
     },
     getProduct: async id => state.products.find(item => item.id === id) ?? null,
-    deleteProduct: async id => { state.products = state.products.filter(item => item.id !== id); },
+    deleteProduct: async id => {
+      const before = state.products.length;
+      state.products = state.products.filter(item => item.id !== id);
+      return state.products.length !== before;
+    },
     saveCategory: async category => {
       const index = state.categories.findIndex(item => item.id === category.id);
       if (index < 0) state.categories.push(category); else state.categories[index] = category;
