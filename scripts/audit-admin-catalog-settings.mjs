@@ -117,7 +117,7 @@ try {
   check("Enabling photos restores public image URLs and the reference currency persists");
   await page.screenshot({ path: resolve(screenshotRoot, "catalog-settings-photos-visible.png"), fullPage: true });
 
-  await page.locator('[data-admin-nav="catalog"]').click();
+  await page.locator("#admin-nav-catalog").click();
   await page.locator("#category-form").waitFor({ state: "visible" });
   await page.locator("#category-name").fill("QA Colección temporal");
   await page.locator('#category-form button[type="submit"]').click();
