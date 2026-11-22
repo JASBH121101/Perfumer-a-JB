@@ -45,3 +45,18 @@ test("Admin service worker replaces its prior shell cache during activation", ()
   assert.match(worker, /\.filter\(key=>key\.startsWith\("perfumeria-jb-admin-shell-"\)&&key!==CACHE_NAME\)/u);
   assert.match(worker, /caches\.delete\(key\)/u);
 });
+
+
+test("Product grid keeps repeated cards and bottom actions at consistent heights", () => {
+  const block = css.slice(css.lastIndexOf("/* Block 5 QA follow-up"));
+  assert.match(block, /\.product-grid\s*\{[^}]*grid-auto-rows:1fr/u);
+  assert.match(block, /\.product-open\s*\{[^}]*display:flex!important/u);
+  assert.match(block, /\.product-info\s*\{[^}]*flex:1/u);
+  assert.match(block, /\.product-bottom\s*\{[^}]*margin-top:auto/u);
+});
+
+test("Admin inventory empty state uses readable 12px text", () => {
+  const block = css.slice(css.lastIndexOf("/* Block 5 QA follow-up"));
+  assert.match(block, /\.inventory-stock-alert-note,[\s\S]*?\.inventory-stock-alerts-empty\s*\{[^}]*font-size:12px/u);
+  assert.match(block, /\.inventory-stock-alerts-empty>span\s*\{[^}]*font-size:12px/u);
+});

@@ -54,3 +54,12 @@ test("Public product labels and links meet the 12px minimum, including mobile de
   assert.match(finalBlock, /\.text-link\s*\{[^}]*font-size:12px/u);
   assert.match(finalBlock, /\.product-info p\s*\{[^}]*font-size:12px/u);
 });
+
+
+test("Final advisor boundary adapts to light and dark storefront surfaces", () => {
+  const followupBlock = css.slice(css.lastIndexOf("/* Block 5 QA follow-up"));
+  assert.match(followupBlock, /\.advisor-fab\s*\{[^}]*border-color:var\(--gold-contrast\)/u);
+  assert.match(followupBlock, /body\[data-storefront-template="luxury"\] \.advisor-fab\s*\{[^}]*border-color:#e4c98e/u);
+  assert.ok(contrastRatio("#76552f", "#f6f2ec") >= 3);
+  assert.ok(contrastRatio("#e4c98e", "#12100e") >= 3);
+});
