@@ -73,6 +73,7 @@ const productTypes = {
 let data = { products:[], categories:[], currencies:[], settings:{} };
 let editingId = null;
 let editorReturnFocus = null;
+let productEditorHistoryOpen = false;
 let busy = false;
 let editingImages = [];
 const MAX_PRODUCT_IMAGES = 6;
@@ -687,6 +688,27 @@ function renderPrices(prices={},preferredCurrency=null,purchaseCost="",purchaseC
   $("#price-fields").querySelectorAll('input[name="priceAmount"],input[name="purchaseCost"]').forEach(input=>input.addEventListener("input",updateProfit));
   updateProfit();
 }
+function closeProductEditorUI(){
+  const editor=$("#product-editor");
+  if(editor.hidden)return;
+  void discardNewProductImages();
+  editor.hidden=true;
+  editingId=null;
+  const returnTarget=editorReturnFocus;
+  editorReturnFocus=null;
+  if(returnTarget instanceof HTMLElement&&returnTarget.isConnected)returnTarget.focus();
+  else $("#new-product")?.focus();
+}
+window.addEventListener("popstate",()=>{
+  if(!productEditorHistoryOpen)return;
+  if(busy){
+    history.pushState({...history.state,jbProductEditor:true},"",location.href);
+    message("#editor-message","Esperá a que termine el guardado antes de salir del formulario.",true);
+    return;
+  }
+  productEditorHistoryOpen=false;
+  closeProductEditorUI();
+});
 function openEditor(product=null) {
   editorReturnFocus=document.activeElement instanceof HTMLElement?document.activeElement:$("#new-product");
   editingId=product?.id??null;
@@ -722,6 +744,10 @@ function openEditor(product=null) {
   renderProductTypes(categoryId,product?.productType||productTypes[categoryId]?.[0]);
   renderPrices(product?.prices||{},product?.price?.currency,product?.purchaseCost??"",product?.purchaseCostCurrencyCode,product?.stockQuantity??0);
   const editor=$("#product-editor");
+  if(editor.hidden&&!productEditorHistoryOpen){
+    history.pushState({...history.state,jbProductEditor:true},"",location.href);
+    productEditorHistoryOpen=true;
+  }
   editor.hidden=false;
   editor.scrollIntoView({behavior:"smooth",block:"start"});
   const firstField=form.querySelector('input:not([type="hidden"]):not([disabled]),select:not([disabled]),textarea:not([disabled]),button:not([disabled])');
@@ -1186,12 +1212,15 @@ $("#catalog-backup-file")?.addEventListener("change",event=>{
 });
 // Registered beside openEditor so later Admin initialization cannot leave this button inert.
 $("#cancel-editor").addEventListener("click",()=>{
-  void discardNewProductImages();
-  $("#product-editor").hidden=true;editingId=null;
-  const returnTarget=editorReturnFocus;
-  editorReturnFocus=null;
-  if(returnTarget instanceof HTMLElement&&returnTarget.isConnected)returnTarget.focus();
-  $("#new-product")?.focus();
+  if(busy){
+    message("#editor-message","Esperá a que termine el guardado antes de cerrar el formulario.",true);
+    return;
+  }
+  if(productEditorHistoryOpen){
+    history.back();
+    return;
+  }
+  closeProductEditorUI();
 });
 $("#product-editor").addEventListener("keydown",event=>{
   if(event.key==="Escape"){
@@ -1254,6 +1283,7 @@ $("#product-form").addEventListener("submit",async event=>{
     const saveResult=await api(url,{method:editingId?"PUT":"POST",body:JSON.stringify(payload)});
     if(!saveResult?.success)throw new Error("El servidor no confirmó el guardado del producto.");
     editingImages.forEach(item=>{item.uploadedThisSession=false;});
+    if(productEditorHistoryOpen){productEditorHistoryOpen=false;history.back();}
     $("#product-editor").hidden=true;editingId=null;editingImages=[];$("#product-images").value="";renderImagePreview();restoreProductEditorFocus();
     try{
       await refresh();
