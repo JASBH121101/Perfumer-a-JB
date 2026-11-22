@@ -126,7 +126,7 @@ test("storefront and Admin point to refreshed accessible CSS and JS assets", () 
   const admin = readFileSync(new URL("../public/admin/index.html", import.meta.url), "utf8");
   assert.ok(html.includes("styles.css?v=20261120-storefront-campaigns-v1"));
   assert.ok(html.includes("store.js?v=20261120-storefront-campaigns-v1"));
-  assert.ok(admin.includes("styles.css?v=20261120-inventory-profitability-v1"));
+  assert.ok(admin.includes("styles.css?v=20261122-dashboard-kpis-v1"));
 });
 
 
