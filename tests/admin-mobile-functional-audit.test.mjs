@@ -32,7 +32,7 @@ test("Functional audit covers five navigation modules, modal, forms, PDF and exp
   assert.match(audit, /Runtime errors \(including unexpected HTTP responses\):/);
   assert.match(audit, /expectedApiResponses\.some\(item=>item\.method==="POST"&&item\.path==="\/api\/admin\/products"&&item\.status===401\)/);
   assert.match(audit, /expectedApiResponses\.some\(item=>item\.method==="POST"&&item\.path==="\/api\/admin\/products"&&item\.status===422\)/);
-  assert.match(audit, /expectedNetworkConsoleErrors/);
+  assert.match(audit, /expectedNetworkConsoleErrors/);\n  assert.match(audit, /expectedBootstrapFailure/);\n  assert.match(audit, /productCount,3/);
 });
 
 
