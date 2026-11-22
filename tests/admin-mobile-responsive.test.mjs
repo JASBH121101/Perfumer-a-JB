@@ -37,3 +37,27 @@ test("Mobile controls remain touch-friendly and content is not globally clipped"
   assert.match(styles, /\.admin-actions \.button\s*\{\s*width:\s*100%/);
   assert.doesNotMatch(styles, /(?:html|body)\s*\{[^}]*overflow-x:\s*hidden/s);
 });
+
+
+test("Block 4 unifies touch targets, form controls and narrow mobile table actions", () => {
+  const block = styles.slice(styles.lastIndexOf("/* Block 4 — responsive consistency"));
+  assert.ok(block.length > 0, "Block 4 responsive rules are present");
+  assert.match(block, /\.admin-body \.table-actions button,[\s\S]*?min-height:\s*44px/u);
+  assert.match(block, /\.admin-body \.form-grid input:not\(\[type=checkbox\]\):not\(\[type=radio\]\)[\s\S]*?min-height:\s*44px/u);
+  assert.match(block, /\.admin-body \.admin-table-wrap \.table-actions button\s*\{[\s\S]*?min-height:\s*44px/u);
+  assert.match(block, /grid-template-columns:minmax\(0,1fr\) minmax\(0,auto\)/u);
+});
+
+test("Block 4 supports tablet and short landscape layouts without clipping the document", () => {
+  const block = styles.slice(styles.lastIndexOf("/* Block 4 — responsive consistency"));
+  assert.match(block, /@media \(min-width:651px\) and \(max-width:900px\)/u);
+  assert.match(block, /@media \(max-width:900px\) and \(max-height:450px\)/u);
+  assert.match(block, /max-height:calc\(100dvh - 8px\)/u);
+  assert.match(block, /safe-area-inset-bottom/u);
+  assert.doesNotMatch(block, /(?:html|body)\s*\{[^}]*overflow-x:\s*hidden/su);
+});
+
+test("Admin references the refreshed responsive stylesheet and PWA shell cache", () => {
+  assert.match(html, /admin-mobile-pwa\.css\?v=20261122-responsive-consistency-v1/u);
+  assert.match(worker, /perfumeria-jb-admin-shell-v15/u);
+});

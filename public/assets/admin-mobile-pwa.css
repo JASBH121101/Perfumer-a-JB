@@ -401,3 +401,176 @@
     }
   }
 }
+
+
+/* Block 4 — responsive consistency across mobile, tablet and compact landscape. */
+.admin-body,
+.admin-shell,
+.admin-shell #dashboard,
+.admin-body .admin-module,
+.admin-body .admin-card,
+.admin-body .stat-card{
+  min-width:0;
+}
+.admin-body .table-wrap{
+  min-width:0;
+  max-width:100%;
+  overscroll-behavior-inline:contain;
+  scrollbar-width:thin;
+}
+.admin-body input,
+.admin-body select,
+.admin-body textarea,
+.admin-body button{
+  max-width:100%;
+}
+
+@media (min-width:651px) and (max-width:900px){
+  .admin-shell{
+    padding-inline:clamp(16px,3vw,24px);
+  }
+  .admin-shell #dashboard{
+    gap:12px 0;
+  }
+  .admin-module .admin-layout{
+    grid-template-columns:minmax(0,1fr);
+    gap:12px;
+  }
+  .admin-module>.admin-card,
+  .admin-module .admin-layout>.admin-card{
+    padding:clamp(14px,2vw,18px);
+  }
+  .admin-module .card-heading{
+    gap:12px;
+    margin-bottom:12px;
+  }
+  .admin-module .card-heading h2{
+    font-size:clamp(21px,2.8vw,24px);
+  }
+  .admin-nav button{
+    min-width:0;
+    min-height:44px;
+  }
+  #product-editor:not([hidden]){
+    width:min(920px,calc(100vw - 32px));
+    max-height:calc(100dvh - 32px);
+    overflow-y:auto;
+    overscroll-behavior:contain;
+  }
+}
+
+@media (max-width:650px){
+  .admin-body{
+    padding-bottom:calc(88px + env(safe-area-inset-bottom,0px));
+    scroll-padding-bottom:calc(88px + env(safe-area-inset-bottom,0px));
+  }
+  .admin-body .button,
+  .admin-body .table-actions button,
+  .admin-body .category-list button,
+  .admin-body #sales-table button,
+  .admin-body .product-image-card button,
+  .admin-body .password-toggle{
+    min-height:44px;
+  }
+  .admin-body .form-grid input:not([type=checkbox]):not([type=radio]),
+  .admin-body .form-grid select,
+  .admin-body .field-grid input:not([type=checkbox]):not([type=radio]),
+  .admin-body .field-grid select,
+  .admin-body .stack-form input:not([type=checkbox]):not([type=radio]),
+  .admin-body .admin-settings-grid input:not([type=checkbox]):not([type=radio]),
+  .admin-body .admin-settings-grid select{
+    min-height:44px;
+  }
+  .admin-body .form-grid textarea,
+  .admin-body .field-grid textarea{
+    min-height:88px;
+  }
+  .admin-body .admin-actions .button,
+  .admin-body .admin-home-actions .button,
+  .admin-body .form-actions .button,
+  .admin-body .pdf-export-buttons .button,
+  .admin-body .pdf-design-dialog__actions .button{
+    min-height:44px;
+    line-height:1.25;
+    white-space:normal;
+  }
+  .admin-body .category-list li{
+    display:grid;
+    grid-template-columns:minmax(0,1fr) minmax(0,auto);
+    align-items:center;
+    gap:8px;
+  }
+  .admin-body .category-list li>span:first-child{
+    min-width:0;
+    overflow-wrap:anywhere;
+  }
+  .admin-body .category-list li>span:last-child{
+    min-width:0;
+    justify-content:flex-end;
+    text-align:right;
+  }
+  .admin-body .admin-table-wrap tbody tr{
+    min-width:0;
+    align-content:start;
+  }
+  .admin-body .admin-table-wrap tbody td{
+    min-width:0;
+    word-break:normal;
+  }
+  .admin-body .admin-table-wrap tbody td::before{
+    line-height:1.2;
+  }
+  .admin-body .admin-table-wrap .table-actions{
+    display:flex;
+    width:100%;
+    min-width:0;
+    flex-wrap:wrap;
+    gap:7px;
+  }
+  .admin-body .admin-table-wrap .table-actions button{
+    flex:1 1 96px;
+    min-width:0;
+    min-height:44px;
+  }
+  .admin-body #product-editor:not([hidden]){
+    max-height:calc(100dvh - 16px);
+    overflow-y:auto;
+    overscroll-behavior:contain;
+    -webkit-overflow-scrolling:touch;
+  }
+}
+
+@media (max-width:380px){
+  .admin-body .admin-shell .admin-card{
+    padding-inline:10px;
+  }
+  .admin-body .stats-grid{
+    gap:6px;
+  }
+  .admin-body .admin-table-wrap tbody tr{
+    column-gap:6px;
+    padding-inline:6px;
+  }
+  .admin-body .admin-table-wrap tbody td{
+    padding-inline:3px;
+    font-size:11px;
+  }
+  .admin-body .admin-nav button strong{
+    font-size:11px;
+    letter-spacing:0;
+  }
+}
+
+@media (max-width:900px) and (max-height:450px){
+  .admin-body{
+    --admin-nav-content-height:58px;
+    padding-bottom:calc(70px + env(safe-area-inset-bottom,0px));
+    scroll-padding-bottom:calc(70px + env(safe-area-inset-bottom,0px));
+  }
+  .admin-body #product-editor:not([hidden]){
+    inset:4px;
+    width:calc(100vw - 8px);
+    max-height:calc(100dvh - 8px);
+    padding:12px;
+  }
+}
