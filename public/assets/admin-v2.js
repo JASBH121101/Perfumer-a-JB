@@ -704,8 +704,19 @@ function restoreProductEditorFocus() {
 }
 async function removeProduct(id) {
   if(!confirm("¿Eliminar este producto? Esta acción no se puede deshacer.")) return;
-  try { await api("/api/admin/products/"+encodeURIComponent(id),{method:"DELETE"}); await refresh(); message("#admin-message","Producto eliminado."); }
-  catch(error){message("#admin-message",error.message,true);}
+  try {
+    const result = await api("/api/admin/products/"+encodeURIComponent(id),{method:"DELETE"});
+    if(!result?.success||!result?.deleted)throw new Error("El servidor no confirmó la eliminación del producto.");
+  } catch(error) {
+    message("#admin-message",error.message,true);
+    return;
+  }
+  try {
+    await refresh();
+    message("#admin-message","Producto eliminado.");
+  } catch(refreshError) {
+    message("#admin-message","Producto eliminado, pero no se pudo actualizar la lista. Recargá la página para ver los cambios. "+refreshError.message,true);
+  }
 }
 async function toggleCategory(id,isActive) {
   try { await api("/api/admin/categories/"+encodeURIComponent(id)+"/status",{method:"PATCH",body:JSON.stringify({isActive})}); await refresh(); }
