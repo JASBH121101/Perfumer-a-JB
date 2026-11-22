@@ -219,7 +219,10 @@ try{
   const json=JSON.parse(await readFile(jsonPath,"utf8"));
   assert.equal(json.format,"com.jb.perfumeria.catalog-export");
   assert.equal(json.schemaVersion,1);
-  assert.equal(json.metadata.productCount,3,"JSON backup must include the three products created in the in-memory synthetic lab");
+  assert.equal(json.metadata.productCount,json.catalog.products.length,"JSON backup metadata must match the exported product array");
+  for(const name of ["QA Perfume Create Success","QA Body Mist Create Success","QA Simulated Refresh Failure"]){
+    assert.ok(json.catalog.products.some(product=>product.name===name),"JSON backup must include "+name);
+  }
   result.downloads.push({format:"JSON",filename:jsonDownload.suggestedFilename(),valid:true});
   check("JSON backup downloads a valid schema document",{filename:jsonDownload.suggestedFilename(),format:json.format});
 
