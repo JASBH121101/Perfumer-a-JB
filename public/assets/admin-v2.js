@@ -1019,7 +1019,7 @@ async function exportCatalogCSV() {
   try {
     const { exportProductsCSV } = await loadCatalogTransferModule();
     const content=exportProductsCSV(data.products);
-    downloadCatalogFile("perfumeria-jb-productos-"+new Date().toISOString().slice(0,10)+".csv","\\uFEFF"+content,"text/csv;charset=utf-8");
+    downloadCatalogFile("perfumeria-jb-productos-"+new Date().toISOString().slice(0,10)+".csv","\uFEFF"+content,"text/csv;charset=utf-8");
     message("#admin-message","Exportación CSV completa descargada.");
   } catch(error) {
     message("#admin-message","No se pudo exportar el CSV: "+error.message,true);
