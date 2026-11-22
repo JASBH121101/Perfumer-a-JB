@@ -23,6 +23,8 @@ test("Successful save removes the editor history entry without treating it as a 
   assert.match(admin, /if\(productEditorHistoryOpen\)\{productEditorHistoryOpen=false;history\.back\(\);\}/);
 });
 
-test("Back during a save keeps the editor open until the request completes", () => {
-  assert.match(admin, /if\(busy\)\{\s*history\.pushState\(\{\.\.\.history\.state,jbProductEditor:true\}/);
+test("Back during a save restores the editor entry without adding duplicate history entries", () => {
+  assert.match(admin, /let productEditorBackRestorePending = false/);
+  assert.match(admin, /if\(productEditorBackRestorePending\)\{\s*productEditorBackRestorePending=false;\s*return/);
+  assert.match(admin, /if\(busy\)\{\s*productEditorBackRestorePending=true;\s*history\.forward\(\)/);
 });
