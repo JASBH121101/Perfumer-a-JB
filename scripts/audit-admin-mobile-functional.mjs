@@ -302,6 +302,8 @@ try{
   result.downloads.push({format:"CSV",filename:csvDownload.suggestedFilename(),valid:true,headerValid:true});
   check("CSV export downloads the expected column header",{filename:csvDownload.suggestedFilename(),headerValid:true});
 
+  await page.locator('.admin-nav [data-admin-nav="catalog"]').click();
+  await page.locator('#products-table [data-delete="qa-product-2"]').waitFor({state:"visible"});
   const deleteCountBeforeCancel=result.apiMutations.filter(item=>item.method==="DELETE"&&item.path==="/api/admin/products/qa-product-2"&&Boolean(item.authorization)).length;
   page.once("dialog",dialog=>dialog.dismiss());
   await page.locator('#products-table [data-delete="qa-product-2"]').click();
