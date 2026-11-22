@@ -43,6 +43,7 @@ on:
   pull_request:
     branches:
       - main
+      - "feature/dashboard-inventory-kpis"
     paths:
       - "*.html"
       - "**/*.html"

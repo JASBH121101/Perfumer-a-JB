@@ -30,7 +30,7 @@ import {
   isCategoryActive,
 } from "./catalog-options.js?v=20261116-active-pdf-types-v1";
 import { resolvePdfDesign } from "./campaign-templates.js?v=20261120-pdf-campaign-templates-v1";
-import { calculateInventorySummary, getProductUnitEconomics } from "./inventory-metrics.js?v=20261121-inventory-profitability-v1";
+import { buildInventoryKpiGroups, getProductUnitEconomics } from "./inventory-metrics.js?v=20261122-dashboard-kpis-v1";
 const $ = selector => document.querySelector(selector);
 const apiBaseUrl = String(globalThis.PERFUMERIA_CONFIG?.apiBaseUrl ?? "").trim();
 const API_ROOT = apiBaseUrl
@@ -447,16 +447,18 @@ function renderStats() {
 function renderInventorySummary() {
   const host=$("#inventory-summary-cards");
   if(!host)return;
-  const rows=calculateInventorySummary(data.products);
-  if(!rows.length){host.innerHTML='<p class="muted">Todavía no hay existencias registradas. Al dar de alta productos aparecerán aquí tu inversión, valor de venta y ganancia potencial.</p>';return;}
-  host.innerHTML=rows.map(row=>`<article class="inventory-currency-group">
-    <h3>${escapeHtml(row.currency)}</h3>
-    <div class="inventory-metrics">
-      <article><span>Capital invertido</span><strong>${formatMoney(row.investment,row.currency)}</strong></article>
-      <article><span>Valor al vender todo</span><strong>${formatMoney(row.revenue,row.currency)}</strong></article>
-      <article class="inventory-profit"><span>Ganancia bruta potencial</span><strong>${formatMoney(row.profit,row.currency)}</strong></article>
-      <article><span>Unidades en stock</span><strong>${row.units.toLocaleString("es-NI")}</strong></article>
-      <article><span>Productos con existencias</span><strong>${row.products}</strong></article>
+  const groups=buildInventoryKpiGroups(data.products);
+  if(!groups.length){host.innerHTML='<p class="muted">Todavía no hay existencias registradas. Al dar de alta productos aparecerán aquí los indicadores de inversión, unidades, valor de venta y ganancia potencial.</p>';return;}
+  host.innerHTML=groups.map(group=>`<article class="inventory-currency-group" aria-label="Indicadores de inventario en ${escapeHtml(group.currency)}">
+    <div class="inventory-kpi-heading">
+      <h3>${escapeHtml(group.currency)}</h3>
+      <span>${group.products.toLocaleString("es-NI")} productos con stock</span>
+    </div>
+    <div class="inventory-kpi-grid">
+      ${group.metrics.map(metric=>`<article class="inventory-kpi-card ${metric.key==="profit"?"is-profit":""}">
+        <span>${escapeHtml(metric.label)}</span>
+        <strong>${metric.valueType==="count"?Number(metric.value||0).toLocaleString("es-NI"):formatMoney(metric.value,group.currency)}</strong>
+      </article>`).join("")}
     </div>
   </article>`).join("");
 }
