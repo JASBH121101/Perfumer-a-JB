@@ -57,7 +57,14 @@ try{
   await page.route("**/api/auth/logout",route=>route.fulfill({status:200,contentType:"application/json",body:'{"success":true}'}));
   await page.goto(adminUrl,{waitUntil:"domcontentloaded",timeout:30000});
   await page.waitForFunction(()=>Boolean(document.querySelector("#dashboard")&&!document.querySelector("#dashboard").hidden),null,{timeout:15000});
-  check("Synthetic preview opens the real Admin dashboard without production credentials");
+  const resetSyntheticProducts=await page.evaluate(async()=>{
+    const response=await fetch("/__qa/reset-products",{method:"POST",headers:{Authorization:"Bearer synthetic-qa-session"}});
+    return {status:response.status,...await response.json()};
+  });
+  assert.deepEqual(resetSyntheticProducts,{status:200,success:true,reset:true},"Every CRUD audit must start with an isolated synthetic product dataset");
+  await page.reload({waitUntil:"domcontentloaded"});
+  await page.waitForFunction(()=>Boolean(document.querySelector("#dashboard")&&!document.querySelector("#dashboard").hidden),null,{timeout:15000});
+  check("Synthetic preview opens the real Admin dashboard with an isolated, empty product dataset");  check("Synthetic preview opens the real Admin dashboard without production credentials");
   await page.screenshot({path:resolve(screenshots,"dashboard-mobile.png"),fullPage:true});
 
   const nav=page.locator(".admin-nav");
