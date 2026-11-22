@@ -11,7 +11,7 @@
   <link rel="icon" href="../assets/pwa-admin-icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="../assets/pwa-admin-apple-touch-icon.png" sizes="180x180" type="image/png">
   <title>Administración — Perfumería JB</title>
-  <link rel="stylesheet" href="../assets/styles.css?v=20261122-inventory-capital-chart-v1">
+  <link rel="stylesheet" href="../assets/styles.css?v=20261122-inventory-stock-alerts-v1">
   <link rel="stylesheet" href="../assets/admin-mobile-pwa.css?v=20261121-admin-mobile-v2">
   <script src="../assets/runtime-config.js"></script>
   <script type="module" src="../assets/admin-navigation.js?v=20261117-compact-admin-v2"></script>
@@ -161,6 +161,11 @@
         </div>
       <div class="stats-grid"><article class="stat-card"><span>Productos</span><strong id="stat-products">0</strong></article><article class="stat-card"><span>Publicados</span><strong id="stat-published">0</strong></article><article class="stat-card"><span>Borradores</span><strong id="stat-drafts">0</strong></article></div>
 
+      <section class="admin-card inventory-stock-alerts-card" aria-labelledby="inventory-stock-alerts-title">
+        <div class="card-heading"><div><p class="eyebrow">CONTROL DE EXISTENCIAS</p><h2 id="inventory-stock-alerts-title">Alertas de inventario</h2></div></div>
+        <p class="muted">Productos agotados o con tres unidades o menos. Se priorizan los agotados.</p>
+        <div id="inventory-stock-alerts" class="inventory-stock-alerts" aria-live="polite"><p class="muted">Revisando existencias…</p></div>
+      </section>
       <section class="admin-card inventory-dashboard" aria-labelledby="inventory-summary-title">
 
         <div class="card-heading"><div><p class="eyebrow">CAPITAL Y RENTABILIDAD</p><h2 id="inventory-summary-title">Resumen de inventario</h2></div></div>
