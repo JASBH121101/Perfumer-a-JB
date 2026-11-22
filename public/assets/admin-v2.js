@@ -14,6 +14,11 @@ async function loadCatalogPdfModule() {
   catalogPdfModulePromise ||= import("./catalog-pdf.js?v=20261120-pdf-campaign-templates-v1");
   return catalogPdfModulePromise;
 }
+let catalogTransferModulePromise = null;
+async function loadCatalogTransferModule() {
+  catalogTransferModulePromise ||= import("./catalog-transfer.js?v=20261122-transfer-v2");
+  return catalogTransferModulePromise;
+}
 import {
   getConcentrationLabel,
   getInspirationLabel,
@@ -841,7 +846,7 @@ function downloadCatalogFile(filename, content, type) {
   document.body.append(link);
   link.click();
   link.remove();
-  URL.revokeObjectURL(url);
+  window.setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 function renderPdfFilters() {
   const typeSelect = $("#pdf-product-type");
@@ -989,31 +994,67 @@ function runPdfWithSelectedDesign(printImmediately) {
   if (dialog?.open) dialog.close();
   void generateCatalogPdf({ printImmediately, design });
 }
-function exportCatalogJSON() {
-  const date=new Date().toISOString();
-  const documentData={
-    format:"com.jb.perfumeria.catalog-export",
-    schemaVersion:1,
-    metadata:{application:"Perfumería JB",exportedAt:date,productCount:data.products.length},
-    catalog:{products:data.products,categories:data.categories,brands:[],settings:{...data.settings,currencies:data.currencies,contacts:data.contacts}}
-  };
-  downloadCatalogFile("perfumeria-jb-respaldo-"+date.slice(0,10)+".json",JSON.stringify(documentData,null,2)+"\n","application/json;charset=utf-8");
-  message("#admin-message","Respaldo JSON descargado.");
-}
-function exportCatalogCSV() {
-  const columns=["id","sku","name","slug","categoryId","catalogCategoryId","productType","description","status","isFeatured","sortOrder","priceAmount","priceCurrency","purchaseCost","purchaseCostCurrencyCode","stockQuantity","tags","images"];
-  const quote=value=>{
-    const text=Array.isArray(value)?JSON.stringify(value):value==null?"":String(value);
-    return /[,"\r\n]/u.test(text)?'"'+text.replace(/"/gu,'""')+'"':text;
-  };
-  const rows=[columns.join(",")];
-  for(const product of data.products){
-    const price=product.price||{};
-    const row={...product,priceAmount:price.amount,priceCurrency:price.currency,tags:product.tags||[],images:(product.images||[]).map(image=>image.path)};
-    rows.push(columns.map(column=>quote(row[column])).join(","));
+async function exportCatalogJSON() {
+  try {
+    const { exportCatalogJSON: serializeCatalog } = await loadCatalogTransferModule();
+    const date=new Date().toISOString();
+    const content=serializeCatalog({
+      products:data.products,
+      categories:data.categories,
+      brands:[],
+      settings:{
+        ...data.settings,
+        currencies:data.currencies,
+        contacts:data.contacts || [],
+        fieldDefinitions:data.fieldDefinitions || [],
+      },
+    });
+    downloadCatalogFile("perfumeria-jb-respaldo-"+date.slice(0,10)+".json",content,"application/json;charset=utf-8");
+    message("#admin-message","Respaldo JSON validado y descargado. Conservá el archivo fuera del dispositivo.");
+  } catch(error) {
+    message("#admin-message","No se pudo crear el respaldo JSON: "+error.message,true);
   }
-  downloadCatalogFile("perfumeria-jb-productos-"+new Date().toISOString().slice(0,10)+".csv","\uFEFF"+rows.join("\r\n")+"\r\n","text/csv;charset=utf-8");
-  message("#admin-message","Exportación CSV descargada.");
+}
+async function exportCatalogCSV() {
+  try {
+    const { exportProductsCSV } = await loadCatalogTransferModule();
+    const content=exportProductsCSV(data.products);
+    downloadCatalogFile("perfumeria-jb-productos-"+new Date().toISOString().slice(0,10)+".csv","\\uFEFF"+content,"text/csv;charset=utf-8");
+    message("#admin-message","Exportación CSV completa descargada.");
+  } catch(error) {
+    message("#admin-message","No se pudo exportar el CSV: "+error.message,true);
+  }
+}
+async function verifyCatalogBackupFile(file) {
+  if(!file)return;
+  if(file.size>10*1024*1024){
+    message("#admin-message","El archivo supera el límite de 10 MB para validación.",true);
+    return;
+  }
+  const filename=String(file.name||"").toLocaleLowerCase("es");
+  try {
+    const { importCatalogJSON, importProductsCSV } = await loadCatalogTransferModule();
+    const contents=await file.text();
+    let document;
+    let format;
+    if(filename.endsWith(".json")){
+      document=importCatalogJSON(contents);
+      format="JSON";
+    }else if(filename.endsWith(".csv")){
+      document=importProductsCSV(contents);
+      format="CSV";
+    }else{
+      throw new TypeError("Seleccioná un archivo con extensión .json o .csv.");
+    }
+    const count=document.catalog.products.length;
+    const categoryCount=document.catalog.categories.length;
+    const detail=format==="JSON"
+      ? count+" productos, "+categoryCount+" categorías y configuración del catálogo"
+      : count+" productos (el CSV no contiene configuración ni categorías)";
+    message("#admin-message","Archivo "+format+" válido: "+detail+". Solo se verificó su contenido; no se restauró ni modificó ningún dato.");
+  } catch(error) {
+    message("#admin-message","Respaldo no válido: "+error.message,true);
+  }
 }
 $("#preview-pdf").addEventListener("click", openPdfDesignDialog);
 $("#export-pdf").addEventListener("click", openPdfDesignDialog);
@@ -1137,6 +1178,12 @@ $("#admin-nav-sales")?.addEventListener("click", () => {
 });
 $("#export-json").addEventListener("click",exportCatalogJSON);
 $("#export-csv").addEventListener("click",exportCatalogCSV);
+$("#verify-catalog-backup")?.addEventListener("click",()=>$("#catalog-backup-file")?.click());
+$("#catalog-backup-file")?.addEventListener("change",event=>{
+  const file=event.currentTarget.files?.[0];
+  void verifyCatalogBackupFile(file);
+  event.currentTarget.value="";
+});
 // Registered beside openEditor so later Admin initialization cannot leave this button inert.
 $("#cancel-editor").addEventListener("click",()=>{
   void discardNewProductImages();
