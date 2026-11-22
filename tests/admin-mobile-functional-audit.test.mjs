@@ -38,6 +38,10 @@ test("Functional audit covers five navigation modules, modal, forms, PDF and exp
   assert.match(audit, /CSV validation reads the file locally/);
   assert.match(audit, /Invalid backup is rejected locally/);
   assert.match(audit, /must not write to the API/);
+  assert.match(audit, /JSON backup validation reads the file locally/);
+  assert.match(audit, /CSV validation reads the file locally/);
+  assert.match(audit, /Invalid backup is rejected locally/);
+  assert.match(audit, /must not write to the API/);
   assert.match(audit, /Logout clears the synthetic session/);
   assert.match(audit, /Synthetic login flow restores dashboard/);
   assert.match(audit, /External requests were observed/);
@@ -75,7 +79,7 @@ test("Required forms are validated only while their containing UI is visible", (
 test("CSV export audit accounts for the UTF-8 BOM before checking the schema header", () => {
   assert.ok(audit.includes('csv.startsWith("\\uFEFF"+csvHeader)'));
   assert.ok(audit.includes('replace(/^\\uFEFF/u,"")'));
-  assert.match(adminScript, /"\\uFEFF"\+rows\.join\("\\r\\n"\)/);
+  assert.match(adminScript, /"\\uFEFF"\\+content/u);\n  assert.match(adminScript, /exportProductsCSV\\(data\\.products\\)/u);
 });
 
 test("Admin username validation pattern is compatible with modern RegExp v mode", () => {
