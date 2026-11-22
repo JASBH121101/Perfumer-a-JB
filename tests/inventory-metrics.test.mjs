@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { calculateInventorySummary, getProductUnitEconomics } from "../public/assets/inventory-metrics.js";
+import { buildInventoryKpiGroups, calculateInventorySummary, getProductUnitEconomics } from "../public/assets/inventory-metrics.js";
 
 test("inventory valuation aggregates investment, catalog revenue and gross profit by currency", () => {
   const rows = calculateInventorySummary([
@@ -58,4 +58,43 @@ test("invalid numeric product fields are normalized safely", () => {
   assert.deepEqual(result, {
     currency: "USD", salePrice: 0, purchaseCost: 0, unitProfit: 0, grossMargin: null,
   });
+});
+
+
+test("dashboard KPI groups expose four stable indicators and keep each currency separate", () => {
+  const groups = buildInventoryKpiGroups([
+    { purchaseCost: 8, purchaseCostCurrencyCode: "USD", prices: { USD: 20, NIO: 700 }, stockQuantity: 5 },
+    { purchaseCost: 10, purchaseCostCurrencyCode: "USD", prices: { USD: 25 }, stockQuantity: 3 },
+    { purchaseCost: 400, purchaseCostCurrencyCode: "NIO", prices: { USD: 20, NIO: 600 }, stockQuantity: 2 },
+  ]);
+
+  assert.deepEqual(groups, [
+    {
+      currency: "USD",
+      products: 2,
+      metrics: [
+        { key: "investment", label: "Capital invertido", value: 70, valueType: "money" },
+        { key: "units", label: "Unidades en stock", value: 8, valueType: "count" },
+        { key: "revenue", label: "Valor al vender todo", value: 175, valueType: "money" },
+        { key: "profit", label: "Ganancia bruta potencial", value: 105, valueType: "money" },
+      ],
+    },
+    {
+      currency: "NIO",
+      products: 1,
+      metrics: [
+        { key: "investment", label: "Capital invertido", value: 800, valueType: "money" },
+        { key: "units", label: "Unidades en stock", value: 2, valueType: "count" },
+        { key: "revenue", label: "Valor al vender todo", value: 1200, valueType: "money" },
+        { key: "profit", label: "Ganancia bruta potencial", value: 400, valueType: "money" },
+      ],
+    },
+  ]);
+});
+
+test("dashboard KPI groups stay empty when there are no positive stock quantities", () => {
+  assert.deepEqual(buildInventoryKpiGroups([
+    { purchaseCost: 12, purchaseCostCurrencyCode: "USD", prices: { USD: 30 }, stockQuantity: 0 },
+    { purchaseCost: 9, purchaseCostCurrencyCode: "NIO", prices: { NIO: 20 }, stockQuantity: -1 },
+  ]), []);
 });
