@@ -73,7 +73,7 @@ test("CSV round-trip preserves quoted text, lists, image paths and currency", ()
   assert.equal(product.name, sampleCatalog.products[0].name);
   assert.equal(product.description, sampleCatalog.products[0].description);
   assert.deepEqual(product.attributes.scentFamilies, ["citrus", "woody"]);
-  assert.deepEqual(product.images, [{ path: "media/perfume-001/main.webp" }]);
+  assert.deepEqual(product.images, [{ path: "media/perfume-001/main.webp", alt: "Frasco" }]);
   assert.deepEqual(product.price, { amount: 45, currency: "USD" });
   assert.equal(imported.metadata.productCount, 1);
   assert.equal(validateCatalogExport(imported).schemaVersion, 1);
