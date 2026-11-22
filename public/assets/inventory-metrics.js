@@ -45,3 +45,21 @@ export function calculateInventorySummary(products = []) {
   }
   return [...totals.values()];
 }
+
+
+/**
+ * Builds dashboard KPI groups without mixing amounts from different currencies.
+ * Each currency receives the same four indicators in a stable display order.
+ */
+export function buildInventoryKpiGroups(products = []) {
+  return calculateInventorySummary(products).map(summary => ({
+    currency: summary.currency,
+    products: summary.products,
+    metrics: [
+      { key: "investment", label: "Capital invertido", value: summary.investment, valueType: "money" },
+      { key: "units", label: "Unidades en stock", value: summary.units, valueType: "count" },
+      { key: "revenue", label: "Valor al vender todo", value: summary.revenue, valueType: "money" },
+      { key: "profit", label: "Ganancia bruta potencial", value: summary.profit, valueType: "money" },
+    ],
+  }));
+}
