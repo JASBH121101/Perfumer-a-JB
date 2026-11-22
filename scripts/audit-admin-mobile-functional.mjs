@@ -265,7 +265,7 @@ try{
   assert.ok(result.apiMutations.some(item=>item.method==="POST"&&item.path==="/api/admin/products"&&Boolean(item.authorization)),"Successful product-create simulation must use the synthetic owner session");
   assert.ok(result.expectedApiResponses.some(item=>item.method==="POST"&&item.path==="/api/admin/products"&&item.status===401),"Unauthenticated synthetic create must be rejected with HTTP 401");
   assert.ok(result.expectedApiResponses.some(item=>item.method==="POST"&&item.path==="/api/admin/products"&&item.status===422),"Synthetic invalid create must return HTTP 422");
-  assert.equal(result.runtimeErrors.length,0,"Unexpected runtime/HTTP errors: "+result.runtimeErrors.join(" | "));
+  assert.equal(result.runtimeErrors.length,0,"Runtime errors (including unexpected HTTP responses): "+result.runtimeErrors.join(" | "));
   result.passed=true;
 }catch(error){
   result.failures.push(error instanceof Error?error.message:String(error));
