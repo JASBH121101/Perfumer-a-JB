@@ -11,7 +11,7 @@
   <link rel="icon" href="../assets/pwa-admin-icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="../assets/pwa-admin-apple-touch-icon.png" sizes="180x180" type="image/png">
   <title>Administración — Perfumería JB</title>
-  <link rel="stylesheet" href="../assets/styles.css?v=20261122-settings-compact-v1">
+  <link rel="stylesheet" href="../assets/styles.css?v=20261122-dashboard-compact-v1">
   <link rel="stylesheet" href="../assets/admin-mobile-pwa.css?v=20261121-admin-mobile-v2">
   <script src="../assets/runtime-config.js"></script>
   <script type="module" src="../assets/admin-navigation.js?v=20261117-compact-admin-v2"></script>
@@ -156,27 +156,28 @@
         <div class="table-wrap admin-table-wrap sales-table-wrap"><table><thead><tr><th>Fecha</th><th>Producto</th><th>Cantidad</th><th>Venta</th><th>Costo</th><th>Ganancia neta</th><th>Acción</th></tr></thead><tbody id="sales-table"></tbody></table></div>
       </section>
       </section>
-      <section id="admin-panel-home" class="admin-module" data-admin-panel="home">
+      <section id="admin-panel-home" class="admin-module admin-home-dashboard" data-admin-panel="home">
         <div class="admin-home-heading">
-          <div><p class="eyebrow">VISTA GENERAL</p><h2>Resumen del catálogo</h2><p class="muted">Accedé rápidamente a las áreas principales de tu tienda.</p></div>
+          <div><p class="eyebrow">VISTA GENERAL</p><h2>Resumen del catálogo</h2></div>
           <div class="admin-home-actions"><button class="button button-outline" type="button" data-admin-nav="catalog">Gestionar productos</button><button class="button button-dark" type="button" data-admin-nav="sales" data-open-sale-form>Registrar una venta</button></div>
         </div>
       <div class="stats-grid"><article class="stat-card"><span>Productos</span><strong id="stat-products">0</strong></article><article class="stat-card"><span>Publicados</span><strong id="stat-published">0</strong></article><article class="stat-card"><span>Borradores</span><strong id="stat-drafts">0</strong></article></div>
 
       <section class="admin-card inventory-stock-alerts-card" aria-labelledby="inventory-stock-alerts-title">
         <div class="card-heading"><div><p class="eyebrow">CONTROL DE EXISTENCIAS</p><h2 id="inventory-stock-alerts-title">Alertas de inventario</h2></div></div>
-        <p class="muted">Los productos con 0 unidades se muestran en rojo. El naranja sigue el umbral que configurés en Ajustes.</p>
+        <p class="muted admin-home-hint">Agotados y stock bajo según el umbral de Ajustes.</p>
         <div id="inventory-stock-alerts" class="inventory-stock-alerts" aria-live="polite"><p class="muted">Revisando existencias…</p></div>
       </section>
       <section class="admin-card inventory-dashboard" aria-labelledby="inventory-summary-title">
 
         <div class="card-heading"><div><p class="eyebrow">CAPITAL Y RENTABILIDAD</p><h2 id="inventory-summary-title">Resumen de inventario</h2></div></div>
 
-        <p class="muted">Los importes se agrupan por moneda. La ganancia mostrada es bruta y potencial, calculada sobre las existencias actuales.</p>
+        <p class="muted admin-home-hint">Importes separados por moneda · ganancia bruta potencial.</p>
 
         <div id="inventory-summary-cards" class="inventory-summary-cards" aria-live="polite"><p class="muted">Cargando inventario…</p></div>
 
       </section>
+      <div class="admin-home-chart-grid">
       <section class="admin-card inventory-type-card" aria-labelledby="inventory-type-chart-heading">
         <div class="card-heading">
           <div>
@@ -184,7 +185,7 @@
             <h2 id="inventory-type-chart-heading">Inventario por tipo</h2>
           </div>
         </div>
-        <p class="muted">Cada segmento representa las unidades disponibles. Las inspiraciones se separan de las familias comerciales y los productos sin clasificar se conservan en Otros.</p>
+        <p class="muted admin-home-hint">Unidades disponibles por familia comercial.</p>
         <div id="inventory-type-chart" class="inventory-type-chart" aria-live="polite">
           <p class="muted">Cargando distribución del inventario…</p>
         </div>
@@ -196,14 +197,15 @@
             <h2 id="inventory-capital-chart-heading">Capital invertido por tipo</h2>
           </div>
         </div>
-        <p class="muted">Calculado con el costo de compra por unidad multiplicado por las existencias actuales. Cada moneda se presenta por separado; no se realizan conversiones.</p>
+        <p class="muted admin-home-hint">Costo de compra × existencias. Cada moneda se presenta por separado.</p>
         <div id="inventory-capital-chart" class="inventory-capital-chart" aria-live="polite">
           <p class="muted">Calculando capital invertido…</p>
         </div>
       </section>
+      </div>
       <section class="admin-card stock-movement-history" aria-labelledby="stock-movement-title">
         <div class="card-heading"><div><p class="eyebrow">TRAZABILIDAD</p><h2 id="stock-movement-title">Movimientos de inventario</h2></div></div>
-        <p class="muted">Historial de existencias iniciales, ajustes, ventas, reintegros y retiros por eliminación.</p>
+        <p class="muted admin-home-hint">Historial de ajustes, ventas, reintegros y retiros.</p>
         <div class="table-wrap admin-table-wrap">
           <table><thead><tr><th>Fecha</th><th>Producto</th><th>Movimiento</th><th>Variación</th><th>Antes</th><th>Después</th><th>Motivo</th></tr></thead>
           <tbody id="stock-movements-table"><tr><td colspan="7" class="muted">Cargando movimientos…</td></tr></tbody></table>
