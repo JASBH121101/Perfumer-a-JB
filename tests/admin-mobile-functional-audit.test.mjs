@@ -30,8 +30,8 @@ test("Functional audit covers five navigation modules, modal, forms, PDF and exp
   assert.match(audit, /Synthetic login flow restores dashboard/);
   assert.match(audit, /External requests were observed/);
   assert.match(audit, /Runtime errors \(including unexpected HTTP responses\):/);
-  assert.match(audit, /expectedApiResponses\.some\(item=>item\.status===401\)/);
-  assert.match(audit, /expectedApiResponses\.some\(item=>item\.status===422\)/);
+  assert.match(audit, /expectedApiResponses\.some\(item=>item\.method==="POST"&&item\.path==="\/api\/admin\/products"&&item\.status===401\)/);
+  assert.match(audit, /expectedApiResponses\.some\(item=>item\.method==="POST"&&item\.path==="\/api\/admin\/products"&&item\.status===422\)/);
   assert.match(audit, /expectedNetworkConsoleErrors/);
 });
 
