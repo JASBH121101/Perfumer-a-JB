@@ -692,3 +692,70 @@ body[data-storefront-campaign="custom"] .storefront-campaign-banner .eyebrow{
 #sale-unit-cost[readonly]{background:#f3eee7;color:var(--muted);cursor:not-allowed}
 @media(max-width:900px){.inventory-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:650px){.inventory-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.inventory-currency-group{padding:12px}.inventory-metrics article{padding:10px}.inventory-metrics article strong{font-size:18px}}
+
+
+/* Dashboard KPI cards — four decision metrics per currency, responsive on mobile. */
+.inventory-kpi-heading{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  margin:0 0 12px;
+}
+.inventory-kpi-heading h3{
+  margin:0;
+  font:600 14px var(--sans);
+  letter-spacing:.08em;
+}
+.inventory-kpi-heading>span{
+  color:var(--muted);
+  font-size:10px;
+  text-align:right;
+}
+.inventory-kpi-grid{
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:10px;
+}
+.inventory-kpi-card{
+  display:flex;
+  min-width:0;
+  min-height:112px;
+  flex-direction:column;
+  justify-content:space-between;
+  gap:12px;
+  padding:14px;
+  border:1px solid var(--line);
+  background:var(--paper);
+}
+.inventory-kpi-card>span{
+  color:var(--muted);
+  font-size:10px;
+  font-weight:700;
+  letter-spacing:.035em;
+  line-height:1.4;
+}
+.inventory-kpi-card>strong{
+  display:block;
+  color:var(--ink);
+  font:500 clamp(17px,1.8vw,23px)/1.2 var(--serif);
+  overflow-wrap:anywhere;
+  font-variant-numeric:tabular-nums;
+}
+.inventory-kpi-card.is-profit{
+  border-color:#c9b18d;
+  background:linear-gradient(145deg,#f5ecdf,#fffaf2);
+}
+@media(max-width:900px){
+  .inventory-kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:650px){
+  .inventory-kpi-heading{align-items:flex-start}
+  .inventory-kpi-card{min-height:96px;padding:11px;gap:9px}
+  .inventory-kpi-card>strong{font-size:18px}
+  .inventory-kpi-card>span{font-size:9px}
+}
+@media(max-width:360px){
+  .inventory-kpi-grid{grid-template-columns:minmax(0,1fr)}
+  .inventory-kpi-card{min-height:78px}
+}
