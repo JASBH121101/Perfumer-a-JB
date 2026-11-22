@@ -121,3 +121,94 @@ test("CSV round-trip preserves NEXORA perfume-set and decant-specific fields", (
   assert.equal(imported.catalog.products[1].attributes.parentFragranceId, "perfume-001");
   assert.equal(imported.catalog.products[1].attributes.volumeMl, 5);
 });
+
+
+test("JSON backup distinguishes catalog categories from template categories and preserves all admin data", () => {
+  const catalog = {
+    products: [{
+      id: "full-01", name: "Fragancia completa", categoryId: "perfumes",
+      catalogCategoryId: "custom-perfumes", productType: "perfume",
+      slug: "fragancia-completa", status: "active", isFeatured: true, sortOrder: 3,
+      price: { amount: 48, currency: "USD" },
+      prices: { USD: 48, NIO: 1760 },
+      purchaseCost: 22.5, purchaseCostCurrencyCode: "USD", stockQuantity: 7,
+      attributes: { classification: "Inspiración", inspiredBy: "Aroma de referencia", customField: ["uno", "dos"] },
+      images: [{ path: "media/full-01/main.webp", alt: "Frasco frontal", sortOrder: 0 }],
+      tags: ["nuevo"],
+    }],
+    categories: [{ id: "custom-perfumes", name: "Perfumes" }],
+    brands: [],
+    settings: {
+      currencies: [{ code: "USD", minorUnit: 2 }, { code: "NIO", minorUnit: 2 }],
+      contacts: [{ id: "contact-1", phone: "50588887777", showPublic: true }],
+      fieldDefinitions: [{ id: "field-1", label: "Notas" }],
+    },
+  };
+  const restored = importCatalogJSON(exportCatalogJSON(catalog, {
+    clock: () => new Date("2026-11-22T17:00:00.000Z"),
+  }));
+  const product = restored.catalog.products[0];
+  assert.equal(product.categoryId, "perfumes");
+  assert.equal(product.catalogCategoryId, "custom-perfumes");
+  assert.deepEqual(product.prices, { USD: 48, NIO: 1760 });
+  assert.equal(product.purchaseCost, 22.5);
+  assert.equal(product.purchaseCostCurrencyCode, "USD");
+  assert.equal(product.stockQuantity, 7);
+  assert.deepEqual(product.images, catalog.products[0].images);
+  assert.deepEqual(restored.catalog.settings, catalog.settings);
+});
+
+test("CSV round-trip preserves multiple currencies, costs, stock, product category IDs, images and custom attributes", () => {
+  const product = {
+    id: "round-trip-02", sku: "JB-002", name: "Colección Noche",
+    slug: "coleccion-noche", categoryId: "sets", catalogCategoryId: "cat-sets",
+    productType: "perfume_set", description: "Set de prueba",
+    status: "active", isFeatured: true, sortOrder: 4,
+    price: { amount: 69, currency: "USD" },
+    prices: { USD: 69, NIO: 2530 },
+    purchaseCost: 31, purchaseCostCurrencyCode: "USD", stockQuantity: 9,
+    attributes: { brand: "JB", contents: "Perfume + miniatura", pieceCount: 2, customField: { note: "Persistente" } },
+    images: [{ path: "media/set/main.webp", alt: "Frente", sortOrder: 0 }, { path: "media/set/back.webp", alt: "Reverso", sortOrder: 1 }],
+    tags: ["regalo", "temporada"],
+  };
+  const imported = importProductsCSV(exportProductsCSV([product]));
+  const result = imported.catalog.products[0];
+  for (const field of ["id", "sku", "name", "slug", "categoryId", "catalogCategoryId", "productType",
+    "description", "status", "isFeatured", "sortOrder", "purchaseCost", "purchaseCostCurrencyCode", "stockQuantity"]) {
+    assert.deepEqual(result[field], product[field], field);
+  }
+  assert.deepEqual(result.price, product.price);
+  assert.deepEqual(result.prices, product.prices);
+  assert.deepEqual(result.images, product.images);
+  assert.deepEqual(result.attributes, product.attributes);
+  assert.deepEqual(result.tags, product.tags);
+});
+
+test("CSV export neutralizes spreadsheet formula prefixes in user-controlled text", () => {
+  const product = {
+    id: "formula-01", name: "=HYPERLINK(\"https://example.test\",\"abrir\")",
+    productType: "perfume", attributes: { brand: "+cmd|' /C calc'!A0" }, images: [], tags: [],
+  };
+  const csv = exportProductsCSV([product]);
+  assert.match(csv, /'=HYPERLINK/u);
+  assert.match(csv, /'\+cmd/u);
+  const imported = importProductsCSV(csv).catalog.products[0];
+  assert.ok(imported.name.startsWith("'="));
+  assert.ok(imported.attributes.brand.startsWith("'+"));
+});
+
+test("CSV import rejects invalid inventory values and malformed quoted trailing content", () => {
+  const header = "id,name,productType,stockQuantity\n";
+  assert.throws(() => importProductsCSV(header + "p,Perfume,perfume,-1\n"), /invalid stockQuantity/u);
+  assert.throws(() => importProductsCSV('id,name,productType\np,"Fragancia"x,perfume\n'), /unexpected text/u);
+});
+
+test("JSON backup rejects invalid multi-currency amounts and impossible stock quantities", () => {
+  const invalidPrices = JSON.parse(exportCatalogJSON(sampleCatalog));
+  invalidPrices.catalog.products[0].prices = { USD: "45" };
+  assert.throws(() => importCatalogJSON(invalidPrices), /invalid currency amount/u);
+
+  const invalidStock = JSON.parse(exportCatalogJSON(sampleCatalog));
+  invalidStock.catalog.products[0].stockQuantity = 1000001;
+  assert.throws(() => importCatalogJSON(invalidStock), /stockQuantity/u);
+});
