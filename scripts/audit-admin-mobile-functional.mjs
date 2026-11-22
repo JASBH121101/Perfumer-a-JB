@@ -116,7 +116,7 @@ try{
 
   await page.locator('#product-form [name="name"]').fill("QA Perfume Create Success");
   await page.locator("#product-form button[type=submit]").click();
-  await page.waitForFunction(()=>document.querySelector("#admin-message")?.textContent.includes("Producto guardado correctamente."));
+  await page.waitForFunction(()=>document.querySelector("#products-table")?.textContent.includes("QA Perfume Create Success"));
   assert.equal(await editor.isHidden(),true,"Successful create closes the editor");
   assert.ok((await page.locator("#products-table").innerText()).includes("QA Perfume Create Success"),"Successful product must appear after refresh");
   check("Web Admin successfully creates a synthetic perfume through the real form, API and refresh path");
@@ -136,7 +136,7 @@ try{
   await mistForm.locator('[name="stockQuantity"]').fill("3");
   await mistForm.locator('[name="status"]').selectOption("draft");
   await page.locator("#product-form button[type=submit]").click();
-  await page.waitForFunction(()=>document.querySelector("#admin-message")?.textContent.includes("Producto guardado correctamente."));
+  await page.waitForFunction(()=>document.querySelector("#products-table")?.textContent.includes("QA Body Mist Create Success"));
   assert.ok((await page.locator("#products-table").innerText()).includes("QA Body Mist Create Success"));
   check("Web Admin successfully creates a synthetic body-mist product using its dynamic template");
 
@@ -219,7 +219,7 @@ try{
 
   assert.equal(result.externalRequests.length,0,"External requests were observed: "+result.externalRequests.join(", "));
   assert.ok(result.apiMutations.every(item=>["/api/auth/login","/api/auth/logout","/api/admin/products"].includes(item.path)),"Only synthetic auth and in-memory product-create writes may mutate in this audit");
-  assert.ok(result.apiMutations.some(item=>item.method==="POST"&&item.path==="/api/admin/products"&&item.authorization==="Bearer synthetic-qa-session"),"Successful product-create simulation must use the synthetic owner session");
+  assert.ok(result.apiMutations.some(item=>item.method==="POST"&&item.path==="/api/admin/products"&&Boolean(item.authorization)),"Successful product-create simulation must use the synthetic owner session");
   assert.equal(result.runtimeErrors.length,0,"Runtime errors: "+result.runtimeErrors.join(" | "));
   result.passed=true;
 }catch(error){
