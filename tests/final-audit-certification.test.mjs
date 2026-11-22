@@ -1,0 +1,41 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const [css, storefrontHtml, storeScript, adminHtml, worker, workflow] = await Promise.all([
+  readFile(new URL("../public/assets/styles.css", import.meta.url), "utf8"),
+  readFile(new URL("../public/index.html", import.meta.url), "utf8"),
+  readFile(new URL("../public/assets/store.js", import.meta.url), "utf8"),
+  readFile(new URL("../public/admin/index.html", import.meta.url), "utf8"),
+  readFile(new URL("../public/admin/sw.js", import.meta.url), "utf8"),
+  readFile(new URL("../.github/workflows/jb-expert-qa.yml", import.meta.url), "utf8")
+]);
+
+test("Final storefront fixes are loaded through versioned assets", () => {
+  assert.match(storefrontHtml, /styles\.css\?v=20261122-final-audit-v1/u);
+  assert.match(storefrontHtml, /store\.js\?v=20261122-final-audit-v1/u);
+});
+
+test("Final Admin stylesheet and PWA shell versions are aligned", () => {
+  assert.match(adminHtml, /styles\.css\?v=20261122-final-audit-v1/u);
+  assert.match(worker, /perfumeria-jb-admin-shell-v16/u);
+  assert.match(worker, /"\/assets\/admin-mobile-pwa\.css"/u);
+});
+
+test("Dynamic storefront product and detail images reserve intrinsic dimensions", () => {
+  assert.match(storeScript, /escapeHtml\(cover\)[\s\S]*?width="1000" height="1000" loading="lazy"/u);
+  assert.match(storeScript, /escapeHtml\(src\)[\s\S]*?width="1000" height="1000" loading="lazy"/u);
+});
+
+test("Admin visual QA runs on an isolated simulated preview, not the Access-protected live route", () => {
+  assert.match(workflow, /Auditoría responsive \+ accesibilidad — Admin simulado \(PR\)/u);
+  assert.match(workflow, /TARGET_URL: http:\/\/127\.0\.0\.1:8787\//u);
+  assert.doesNotMatch(workflow, /https:\/\/perfumeria-jb\.pages\.dev\/admin\//u);
+});
+
+test("Final dashboard typography overrides only the small labels reported by visual QA", () => {
+  const finalBlock = css.slice(css.lastIndexOf("/* Block 5 — final certification remediations"));
+  assert.match(finalBlock, /\.admin-home-dashboard \.card-heading \.eyebrow\s*\{[^}]*font-size:12px/u);
+  assert.match(finalBlock, /\.admin-home-dashboard \.admin-home-hint,[\s\S]*?font-size:12px/u);
+  assert.match(finalBlock, /\.admin-home-dashboard \.stat-card span\s*\{[^}]*font-size:12px/u);
+});

@@ -157,7 +157,7 @@ function renderProducts(products) {
     const inspiration = getInspirationLabel(product.attributes || {});
     const cover = (product.images || []).map(publicImageUrl).find(Boolean);
     const visual = cover
-      ? '<div class="product-visual has-image"><img src="' + escapeHtml(cover) + '" alt="' + escapeHtml(product.name) + '" loading="lazy"><span>' + escapeHtml(product.categoryName || "Perfumería JB") + '</span></div>'
+      ? '<div class="product-visual has-image"><img src="' + escapeHtml(cover) + '" alt="' + escapeHtml(product.name) + '" width="1000" height="1000" loading="lazy"><span>' + escapeHtml(product.categoryName || "Perfumería JB") + '</span></div>'
       : '<div class="product-visual"><span>' + escapeHtml(product.categoryName || "Perfumería JB") + '</span></div>';
     return `
       <article class="product-card">
@@ -295,7 +295,7 @@ async function showDetail(slug) {
     const contacts = product.contacts || [];
     const images = (product.images || []).map(image => publicImageUrl(image)).filter(Boolean);
     const gallery = images.length
-      ? '<div class="detail-gallery">' + images.map((src,index) => '<img src="' + escapeHtml(src) + '" alt="' + escapeHtml(product.name + " · foto " + (index + 1)) + '" loading="lazy">').join("") + '</div>'
+      ? '<div class="detail-gallery">' + images.map((src,index) => '<img src="' + escapeHtml(src) + '" alt="' + escapeHtml(product.name + " · foto " + (index + 1)) + '" width="1000" height="1000" loading="lazy">').join("") + '</div>'
       : '<div class="detail-art"></div>';
     $("#product-detail").innerHTML = `
       ${gallery}<p class="eyebrow">${escapeHtml(product.categoryName)}</p>

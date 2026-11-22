@@ -426,19 +426,7 @@ jobs:
             --format=json \
             --output=.jb-expert-qa/reports/browser-audit.json
 
-      - name: Ejecutar auditoría responsive y accesibilidad del admin
-        if: steps.source.outputs.found == 'true' && github.event_name == 'push' && github.ref == 'refs/heads/main'
-        env:
-          TARGET_URL: https://perfumeria-jb.pages.dev/admin/
-        run: |
-          set -euo pipefail
-          mkdir -p .jb-expert-qa/reports
-          node "$RUNNER_TEMP/jb-expert-qa/src/cli.js" "$TARGET_URL" \
-            --matrix \
-            --themes=light,dark \
-            --screenshots=.jb-expert-qa/reports/admin-visual-evidence \
-            --format=json \
-            --output=.jb-expert-qa/reports/admin-browser-audit.json
+      # The production Admin is protected by Cloudflare Access; audit it on the isolated synthetic PR preview instead.
 
       - name: Publicar reportes de QA
         if: always() && steps.source.outputs.found == 'true'

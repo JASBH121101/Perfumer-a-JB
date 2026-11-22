@@ -37,3 +37,20 @@ test("visible focus indicators use a color with at least 3:1 contrast on light s
   assert.ok(contrastRatio(focusColor, variable("paper")) >= 3);
   assert.ok(contrastRatio(focusColor, variable("white")) >= 3);
 });
+
+
+test("Storefront filter boundaries and the floating advisor keep visible contrast", () => {
+  const finalBlock = css.slice(css.lastIndexOf("/* Block 5 — final certification remediations"));
+  assert.ok(finalBlock.length > 0, "final audit remediations are present");
+  assert.match(finalBlock, /\.filter-select-wrap select\s*\{[^}]*border-color:\s*var\(--gold-contrast\)/u);
+  assert.match(finalBlock, /body\[data-storefront-template="luxury"\] \.filter-select-wrap select\s*\{[^}]*border-color:#e4c98e/u);
+  assert.match(finalBlock, /\.advisor-fab\s*\{[^}]*border-color:#e4c98e/u);
+  assert.ok(contrastRatio("#e4c98e", "#211c18") >= 3, "gold boundary remains visible against dark product surfaces");
+});
+
+test("Public product labels and links meet the 12px minimum, including mobile descriptions", () => {
+  const finalBlock = css.slice(css.lastIndexOf("/* Block 5 — final certification remediations"));
+  assert.match(finalBlock, /\.product-visual span\s*\{[^}]*font-size:12px/u);
+  assert.match(finalBlock, /\.text-link\s*\{[^}]*font-size:12px/u);
+  assert.match(finalBlock, /\.product-info p\s*\{[^}]*font-size:12px/u);
+});

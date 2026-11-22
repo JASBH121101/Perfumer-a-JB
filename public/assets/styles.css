@@ -1251,3 +1251,38 @@ body[data-storefront-campaign="custom"] .storefront-campaign-banner .eyebrow{
     padding:9px 8px;
   }
 }
+
+
+/* Block 5 — final certification remediations: contrast, legibility and layout stability. */
+.filter-select-wrap select{
+  border-color:var(--gold-contrast);
+}
+body[data-storefront-template="luxury"] .filter-select-wrap select{
+  border-color:#e4c98e;
+}
+.advisor-fab{
+  border-color:#e4c98e;
+}
+.product-visual span{
+  max-width:calc(100% - 20px);
+  font-size:12px;
+  line-height:1.25;
+  letter-spacing:.06em;
+  overflow-wrap:anywhere;
+}
+.text-link{
+  font-size:12px;
+}
+.admin-home-dashboard .admin-home-heading .eyebrow,
+.admin-home-dashboard .card-heading .eyebrow{
+  font-size:12px;
+}
+.admin-home-dashboard .admin-home-hint,
+.admin-home-dashboard .stat-card span{
+  font-size:12px;
+}
+@media(max-width:650px){
+  .product-info p{
+    font-size:12px;
+  }
+}
