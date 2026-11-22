@@ -18,8 +18,8 @@ const outputPath = resolve(readArg("output", ".jb-expert-qa/reports/live-end-to-
 if (!Number.isInteger(repetitions) || repetitions < 2 || repetitions > 5) {
   throw new Error("repetitions must be between 2 and 5");
 }
-if (siteUrl.protocol !== "https:" || siteUrl.hostname !== "jasbh121101.github.io") {
-  throw new Error("Live measurement is restricted to the Perfumería JB GitHub Pages origin.");
+if (siteUrl.protocol !== "https:" || siteUrl.hostname !== "perfumeria-jb.pages.dev") {
+  throw new Error("Live measurement is restricted to the Perfumería JB Cloudflare Pages origin.");
 }
 
 const publicRoot = await realpath(resolve("public"));
@@ -402,7 +402,7 @@ const checks = {
 
 const report = {
   generatedAt: new Date().toISOString(),
-  testEnvironment: "GitHub Actions Chromium; published GitHub Pages main versus candidate branch files intercepted under the same allowed GitHub Pages origin; real staging Worker API and real Neon/R2-backed public GET requests; no login, no synthetic credentials, no writes",
+  testEnvironment: "GitHub Actions Chromium; published Cloudflare Pages main versus candidate branch files intercepted under the same allowed GitHub Pages origin; real staging Worker API and real Neon/R2-backed public GET requests; no login, no synthetic credentials, no writes",
   siteUrl: siteUrl.href,
   apiOriginObserved: [...new Set(results.flatMap((item) =>
     item.apiResponses.map((api) => {
@@ -416,7 +416,7 @@ const report = {
   checks,
   notes: [
     "Only the public storefront was exercised. Every API request was inspected; the script performs GET requests only.",
-    "The baseline loads the currently published GitHub Pages deployment. Candidate static files come from the PR checkout but keep the same GitHub Pages origin for Worker CORS.",
+    "The baseline loads the currently published Cloudflare Pages deployment. Candidate static files come from the PR checkout but keep the same Cloudflare Pages origin for Worker CORS.",
     "The staging Worker is the same configured endpoint used by the published site. Catalog and product detail GETs exercise real backend/database reads; product image requests exercise R2 when published products include media.",
     "Static-resource paint timings are reported for context. Candidate assets are fulfilled locally by the runner, so paint timing is not a fair CDN-to-CDN comparison; prioritize Worker response times, no increase in request count, image outcomes, and errors. Cancellation of obsolete in-flight requests is certified separately in the local Chromium comparison."
   ]
