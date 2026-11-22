@@ -34,6 +34,10 @@ test("Functional audit covers five navigation modules, modal, forms, PDF and exp
   assert.match(audit, /PDF preview opens accessible design dialog/);
   assert.match(audit, /JSON backup downloads a valid schema document/);
   assert.match(audit, /CSV export downloads the expected column header/);
+  assert.match(audit, /JSON backup validation reads the file locally/);
+  assert.match(audit, /CSV validation reads the file locally/);
+  assert.match(audit, /Invalid backup is rejected locally/);
+  assert.match(audit, /must not write to the API/);
   assert.match(audit, /Logout clears the synthetic session/);
   assert.match(audit, /Synthetic login flow restores dashboard/);
   assert.match(audit, /External requests were observed/);
@@ -89,4 +93,17 @@ test("Admin product editor formats gross margin and restores focus without recur
   assert.match(adminScript, /\(sale-purchase\)\/sale/);
   assert.match(adminScript, /function restoreProductEditorFocus\(\)\s*\{\s*const target=editorReturnFocus;/);
   assert.doesNotMatch(adminScript, /function restoreProductEditorFocus\(\)\s*\{\s*restoreProductEditorFocus\(\);/);
+});
+
+
+test("Admin uses one shared, browser-safe transfer contract for backup exports and verification", () => {
+  assert.match(adminScript, /loadCatalogTransferModule/);
+  assert.match(adminScript, /exportCatalogJSON: serializeCatalog/);
+  assert.match(adminScript, /exportProductsCSV\(data\.products\)/);
+  assert.match(adminScript, /importCatalogJSON\(contents\)/);
+  assert.match(adminScript, /importProductsCSV\(contents\)/);
+  assert.match(adminScript, /Solo se verificó su contenido; no se restauró ni modificó ningún dato/);
+  assert.match(adminHtml, /id="verify-catalog-backup"/);
+  assert.match(adminHtml, /id="catalog-backup-file"/);
+  assert.match(adminHtml, /accept="\.json,\.csv,application\/json,text\/csv"/);
 });
