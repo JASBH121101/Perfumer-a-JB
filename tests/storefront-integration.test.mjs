@@ -69,3 +69,20 @@ test("Admin exposes validated primary-currency and public-photo catalog settings
   assert.match(repository, /INSERT INTO business_settings[\s\S]*primaryCurrency/u);
   assert.match(repository, /INSERT INTO business_settings[\s\S]*photosEnabled/u);
 });
+
+
+test("Admin catalog settings browser audit is confined to a local synthetic preview", () => {
+  const audit = read("../scripts/audit-admin-catalog-settings.mjs");
+  const preview = read("../scripts/performance-preview-server.mjs");
+  assert.match(audit, /127\\.0\\.0\\.1","localhost/u);
+  assert.match(audit, /isolated local synthetic preview/u);
+  assert.match(audit, /__qa\\/reset-catalog-config/u);
+  assert.match(audit, /__qa\\/reset-products/u);
+  assert.match(audit, /catalog-settings-form/u);
+  assert.match(audit, /QA Colección temporal/u);
+  assert.match(audit, /A maximum of 5 WhatsApp contacts is allowed/u);
+  assert.match(preview, /normalizeCatalogSettings/u);
+  assert.match(preview, /catalogSettings\\.photosEnabled/u);
+  assert.match(preview, /syntheticContactPrefix/u);
+  assert.match(preview, /adminBootstrap\\.contacts\\.length >= 5/u);
+});
