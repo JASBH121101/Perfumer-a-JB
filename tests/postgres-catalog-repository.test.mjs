@@ -249,6 +249,27 @@ test("Postgres repository rejects disabled currencies and amounts with excess mi
 });
 
 
+test("Postgres product deletion is parameterized and reports the actual affected-row count", async () => {
+  const database = new FakePostgresDatabase();
+  const repository = new PostgresCatalogRepository(database);
+  assert.equal(await repository.deleteProduct("p-1"), true);
+  assert.equal(database.runs.at(-1).sql, "DELETE FROM products WHERE id = ?");
+  assert.deepEqual(database.runs.at(-1).values, ["p-1"]);
+  database.run = (sql, values) => {
+    database.runs.push({ sql, values });
+    return { success: true, meta: { changes: 0 } };
+  };
+  assert.equal(await repository.deleteProduct("p-1"), false);
+});
+
+test("deleting a product preserves historical sales snapshots and cascades only its price rows", () => {
+  const initialSchema = readFileSync(new URL("../migrations/0001_initial_schema.sql", import.meta.url), "utf8");
+  const salesMigration = readFileSync(new URL("../migrations/0002_temporary_sales_register.sql", import.meta.url), "utf8");
+  assert.match(initialSchema, /product_id TEXT NOT NULL REFERENCES products\(id\) ON DELETE CASCADE/u);
+  assert.match(salesMigration, /product_id TEXT REFERENCES products\(id\) ON DELETE SET NULL/u);
+  assert.match(salesMigration, /product_name TEXT NOT NULL/u);
+});
+
 test("public and admin product listing prioritizes featured products before manual order", () => {
   const source=readFileSync(new URL("../src/platform/postgres-catalog-repository.mjs",import.meta.url),"utf8");
   assert.ok(source.includes("ORDER BY p.is_featured DESC, p.sort_order ASC, lower(p.name) ASC, pp.currency_code ASC"));
