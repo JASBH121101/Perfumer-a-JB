@@ -459,7 +459,7 @@ function renderProducts() {
       <td data-label="Ganancia / unidad">${formatMoney(unitProfit,currency)}</td>
       <td data-label="Margen bruto">${unitMargin}</td>
       <td data-label="Estado"><span class="pill-status ${product.status==="published"?"published":""}">${product.status==="published"?"Publicado":"Borrador"}</span></td>
-      <td data-label="Acciones"><div class="table-actions"><button data-edit="${escapeHtml(product.id)}">Editar</button><button data-delete="${escapeHtml(product.id)}">Eliminar</button></div></td>
+      <td data-label="Acciones"><div class="table-actions"><button type="button" data-edit="${escapeHtml(product.id)}">Editar</button><button type="button" data-delete="${escapeHtml(product.id)}">Eliminar</button></div></td>
     </tr>`;
   }).join("") || '<tr><td colspan="8" class="muted">Todavía no hay productos registrados.</td></tr>';
   $("#products-table").querySelectorAll("[data-edit]").forEach(button=>button.addEventListener("click",()=>openEditor(data.products.find(item=>item.id===button.dataset.edit))));
