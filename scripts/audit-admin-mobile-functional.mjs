@@ -295,12 +295,40 @@ try{
   const csvPath=await csvDownload.path();
   assert.ok(csvPath,"CSV export must produce a browser download");
   const csv=await readFile(csvPath,"utf8");
-  const csvHeader="id,sku,name,slug,categoryId,catalogCategoryId,productType,description,status,isFeatured,sortOrder,priceAmount,priceCurrency,purchaseCost,purchaseCostCurrencyCode,stockQuantity,tags,images";
+  const csvHeader="id,sku,name,slug,categoryId,catalogCategoryId,productType,description,status,isFeatured,sortOrder,priceAmount,priceCurrency,pricesJson,purchaseCost,purchaseCostCurrencyCode,stockQuantity,volumeMl,concentration,classification,brand,inspiredBy,audience,olfactoryFamily,olfactoryNotes,aroma,contents,pieceCount,parentFragranceId,scentFamilies,topNotes,middleNotes,baseNotes,accords,attributesJson,imagesJson,imagePaths,tags,createdAt,updatedAt";
   assert.ok(csv.startsWith("\uFEFF"+csvHeader),"CSV must include its UTF-8 BOM and expected column header");
   const downloadedCsvHeader=csv.split(/\r?\n/u,1)[0].replace(/^\uFEFF/u,"");
   assert.equal(downloadedCsvHeader,csvHeader,"CSV header must match the catalog export schema");
   result.downloads.push({format:"CSV",filename:csvDownload.suggestedFilename(),valid:true,headerValid:true});
   check("CSV export downloads the expected column header",{filename:csvDownload.suggestedFilename(),headerValid:true});
+
+  const mutationsBeforeBackupCheck=result.apiMutations.length;
+  await page.locator("#catalog-backup-file").setInputFiles({
+    name:"perfumeria-jb-respaldo-validado.json",
+    mimeType:"application/json",
+    buffer:Buffer.from(JSON.stringify(json)),
+  });
+  await page.waitForFunction(()=>document.querySelector("#admin-message")?.textContent.includes("Archivo JSON válido"));
+  assert.equal(result.apiMutations.length,mutationsBeforeBackupCheck,"Verifying a JSON backup must not write to the API");
+  check("JSON backup validation reads the file locally and makes no API writes");
+
+  await page.locator("#catalog-backup-file").setInputFiles({
+    name:"perfumeria-jb-productos-validado.csv",
+    mimeType:"text/csv",
+    buffer:Buffer.from(csv),
+  });
+  await page.waitForFunction(()=>document.querySelector("#admin-message")?.textContent.includes("Archivo CSV válido"));
+  assert.equal(result.apiMutations.length,mutationsBeforeBackupCheck,"Verifying a CSV must not write to the API");
+  check("CSV validation reads the file locally and makes no API writes");
+
+  await page.locator("#catalog-backup-file").setInputFiles({
+    name:"respaldo-invalido.json",
+    mimeType:"application/json",
+    buffer:Buffer.from("{invalid json"),
+  });
+  await page.waitForFunction(()=>document.querySelector("#admin-message")?.textContent.includes("Respaldo no válido"));
+  assert.equal(result.apiMutations.length,mutationsBeforeBackupCheck,"Invalid backup validation must not write to the API");
+  check("Invalid backup is rejected locally without changing server data");
 
   await page.locator('.admin-nav [data-admin-nav="catalog"]').click();
   await page.locator('#products-table [data-delete="qa-product-2"]').waitFor({state:"visible"});
