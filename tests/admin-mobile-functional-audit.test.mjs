@@ -17,6 +17,8 @@ test("Admin mobile functional audit is confined to local synthetic preview", () 
   assert.match(audit, /Only synthetic auth and in-memory product CRUD writes may mutate in this audit/);
   assert.match(audit, /Successful product update must use the synthetic owner session/);
   assert.match(audit, /Successful product deletion must use the synthetic owner session/);
+  assert.match(audit, /Unauthenticated PUT must return HTTP 401/);
+  assert.match(audit, /Unauthenticated DELETE must return HTTP 401/);
 });
 
 test("Functional audit covers five navigation modules, modal, forms, PDF and exports", () => {
