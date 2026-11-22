@@ -405,5 +405,5 @@ test("storefront and Admin reference fresh cache-busted performance assets", () 
   assert.ok(storefront.includes("styles.css?v=20261120-storefront-campaigns-v1"));
   assert.ok(storefront.includes("store.js?v=20261120-storefront-campaigns-v1"));
   assert.ok(admin.includes("styles.css?v=20261120-inventory-profitability-v1"));
-  assert.ok(admin.includes("admin-v2.js?v=20261122-inspiration-label"));
+  assert.ok(admin.includes("admin-v2.js?v=20261122-product-editor-back-v1"));
 });
