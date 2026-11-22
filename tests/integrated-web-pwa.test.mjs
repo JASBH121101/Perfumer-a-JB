@@ -151,7 +151,7 @@ test("All state-changing Admin routes require an owner session and same-origin p
 
 test("Block 4 stock alert module is connected to dashboard and cache version is updated", () => {
   assert.match(adminHtml, /id="inventory-stock-alerts"/u);
-  assert.match(adminJs, /buildInventoryStockAlerts\\(data\\.products, data\\.settings\\?\\.stockLowThreshold \\?\\? 3\\)/u);
+  assert.match(adminJs, /buildInventoryStockAlerts\(data\.products, data\.settings\?\.stockLowThreshold \?\? 3\)/u);
   assert.match(adminJs, /renderInventoryStockAlerts\(\)/u);
   assert.match(adminJs, /data\.settings\?\.stockLowThreshold \?\? 3/u);
   assert.match(adminHtml, /Alerta naranja de stock bajo/u);
