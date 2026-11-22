@@ -318,6 +318,9 @@ async function handleAdmin(request, url, application, database, now, env) {
   if (pathname === "/api/admin/sales" && request.method === "GET") {
     return json({ success: true, sales: await application.listSales() });
   }
+  if (pathname === "/api/admin/stock-movements" && request.method === "GET") {
+    return json({ success: true, movements: await application.listStockMovements() });
+  }
   if (pathname === "/api/admin/sales/summary" && request.method === "GET") {
     const period = url.searchParams.get("period") || "all";
     if (!["all", "30d"].includes(period)) throw new HttpError(400, "invalid_period", "El período solicitado no es válido");
