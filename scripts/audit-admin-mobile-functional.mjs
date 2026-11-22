@@ -337,6 +337,11 @@ try{
   const pdfPopup=await pdfPopupPromise;
   await pdfPopup.locator("#print-catalog").waitFor({state:"visible",timeout:20000});
   assert.ok((await pdfPopup.locator("body").innerText()).includes("QA PDF Published Perfume"),"Generated PDF document must contain the published synthetic product");
+  await pdfPopup.evaluate(()=>{
+    window.__jbPrintCalls=0;
+    window.print=()=>{window.__jbPrintCalls++;};
+  });
+  await pdfPopup.locator("#print-catalog").click();
   await pdfPopup.waitForFunction(()=>window.__jbPrintCalls>0,null,{timeout:10000});
   const pdfBytes=await pdfPopup.pdf({format:"A4",printBackground:true});
   assert.ok(pdfBytes.byteLength>3000,"Generated PDF must contain real rendered document bytes");
