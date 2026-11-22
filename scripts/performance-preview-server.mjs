@@ -167,6 +167,22 @@ const server = createServer(async (request, response) => {
       createReadStream(axeFile).pipe(response);
       return;
     }
+    if (pathname === "/__qa/reset-products") {
+      if (request.method !== "POST") {
+        sendJson(response, 405, { message: "El reset sintético requiere POST." });
+        return;
+      }
+      if (!isSyntheticAdminRequest(request)) {
+        sendJson(response, 401, { message: "Sesión sintética requerida." });
+        return;
+      }
+      syntheticProducts = [];
+      syntheticProductSequence = 0;
+      syntheticBootstrapFailures = 0;
+      sendJson(response, 200, { success: true, reset: true });
+      return;
+    }
+
     if (pathname === "/assets/runtime-config.js") {
       const apiBase = "http://" + host + ":" + port + "/api/";
       // QA-only synthetic session: this file is served exclusively by the isolated local preview.
