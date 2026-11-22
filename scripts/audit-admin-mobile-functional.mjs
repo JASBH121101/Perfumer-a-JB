@@ -26,7 +26,12 @@ try{
     const url=new URL(response.url());
     const status=response.status();
     const method=response.request().method();
-    const expectedProductReject=url.pathname==="/api/admin/products"&&method==="POST"&&[401,422].includes(status);
+    const productRoute=/^\/api\/admin\/products(?:\/[^/]+)?$/u.test(url.pathname);
+    const expectedProductReject=productRoute&&(
+      (method==="POST"&&[401,422].includes(status))||
+      (method==="PUT"&&[401,422].includes(status))||
+      (method==="DELETE"&&[401,503].includes(status))
+    );
     const expectedBootstrapFailure=url.pathname==="/api/admin/bootstrap-data"&&method==="GET"&&status===503;
     if(expectedProductReject||expectedBootstrapFailure){
       result.expectedApiResponses.push({method,path:url.pathname,status});
@@ -144,6 +149,56 @@ try{
   assert.ok((await page.locator("#products-table").innerText()).includes("QA Perfume Create Success"),"Successful product must appear after refresh");
   check("Web Admin successfully creates a synthetic perfume through the real form, API and refresh path");
 
+  const unauthorizedCrud=await page.evaluate(async()=>{
+    const token=sessionStorage.getItem("jb_session_token");
+    sessionStorage.removeItem("jb_session_token");
+    const headers={"Content-Type":"application/json"};
+    const update=await fetch("/api/admin/products/qa-product-1",{method:"PUT",headers,body:"{}"});
+    const remove=await fetch("/api/admin/products/qa-product-1",{method:"DELETE"});
+    if(token)sessionStorage.setItem("jb_session_token",token);
+    return {update:update.status,remove:remove.status};
+  });
+  assert.deepEqual(unauthorizedCrud,{update:401,remove:401},"Unauthenticated product updates and deletions must be rejected");
+  check("Product PUT and DELETE endpoints reject requests without the synthetic owner session",unauthorizedCrud);
+
+  await page.locator('#products-table [data-edit="qa-product-1"]').click();
+  await editor.waitFor({state:"visible"});
+  const editForm=page.locator("#product-form");
+  assert.equal(await editForm.locator('[name="name"]').inputValue(),"QA Perfume Create Success");
+  assert.equal(await editForm.locator('[name="attribute:brand"]').inputValue(),"JB QA");
+  assert.equal(await editForm.locator('[name="attribute:topNotes"]').inputValue(),"Cítricos");
+  assert.equal(await editForm.locator('[name="priceAmount"]').inputValue(),"650");
+  assert.equal(await editForm.locator('[name="purchaseCost"]').inputValue(),"250");
+  assert.equal(await editForm.locator('[name="stockQuantity"]').inputValue(),"5");
+  assert.equal(await page.locator("#template-category").inputValue(),"qa-category-perfume-fragancia");
+  await editForm.locator('[name="name"]').fill("QA Simulated Update Failure");
+  await page.locator("#product-form button[type=submit]").click();
+  await page.waitForFunction(()=>document.querySelector("#editor-message")?.textContent.includes("Fallo de actualización simulado"));
+  assert.equal(await editor.isVisible(),true,"Failed update must keep the editor open");
+  assert.equal(await editForm.locator('[name="name"]').inputValue(),"QA Simulated Update Failure","Failed update must preserve the user's form values");
+  assert.ok((await page.locator("#products-table").innerText()).includes("QA Perfume Create Success"),"Failed update must not change the product list");
+  check("Product update failure preserves the editor and the previous saved record");
+
+  await editForm.locator('[name="name"]').fill("QA Perfume CRUD Edited");
+  await editForm.locator('[name="attribute:brand"]').fill("JB QA Edited");
+  await page.locator("#product-form button[type=submit]").click();
+  await page.waitForFunction(()=>document.querySelector("#products-table")?.textContent.includes("QA Perfume CRUD Edited"));
+  assert.equal(await editor.isHidden(),true,"Successful update closes the editor");
+  assert.ok(!(await page.locator("#products-table").innerText()).includes("QA Perfume Create Success"),"The previous product name must no longer be shown");
+  check("Web Admin successfully updates a product through the real form, PUT endpoint and refresh path");
+
+  await page.locator('#products-table [data-edit="qa-product-1"]').click();
+  await editor.waitFor({state:"visible"});
+  const persistedEditForm=page.locator("#product-form");
+  assert.equal(await persistedEditForm.locator('[name="name"]').inputValue(),"QA Perfume CRUD Edited");
+  assert.equal(await persistedEditForm.locator('[name="attribute:brand"]').inputValue(),"JB QA Edited");
+  assert.equal(await persistedEditForm.locator('[name="attribute:topNotes"]').inputValue(),"Cítricos","Edit must preserve notes not changed by the user");
+  assert.equal(await persistedEditForm.locator('[name="priceAmount"]').inputValue(),"650","Edit must preserve the existing sale price");
+  assert.equal(await persistedEditForm.locator('[name="purchaseCost"]').inputValue(),"250","Edit must preserve the existing purchase cost");
+  assert.equal(await persistedEditForm.locator('[name="stockQuantity"]').inputValue(),"5","Edit must preserve the existing stock quantity");
+  await page.locator("#cancel-editor").click();
+  check("Saved edits persist and untouched product attributes, price, cost and stock remain intact");
+
   await page.locator("#new-product").click();
   await page.locator("#template-category").selectOption("qa-category-body-mist");
   const mistForm=page.locator("#product-form");
@@ -220,7 +275,7 @@ try{
   assert.equal(json.format,"com.jb.perfumeria.catalog-export");
   assert.equal(json.schemaVersion,1);
   assert.equal(json.metadata.productCount,json.catalog.products.length,"JSON backup metadata must match the exported product array");
-  for(const name of ["QA Perfume Create Success","QA Body Mist Create Success","QA Simulated Refresh Failure"]){
+  for(const name of ["QA Perfume CRUD Edited","QA Body Mist Create Success","QA Simulated Refresh Failure"]){
     assert.ok(json.catalog.products.some(product=>product.name===name),"JSON backup must include "+name);
   }
   result.downloads.push({format:"JSON",filename:jsonDownload.suggestedFilename(),valid:true});
@@ -239,6 +294,46 @@ try{
   result.downloads.push({format:"CSV",filename:csvDownload.suggestedFilename(),valid:true,headerValid:true});
   check("CSV export downloads the expected column header",{filename:csvDownload.suggestedFilename(),headerValid:true});
 
+  const deleteCountBeforeCancel=result.apiMutations.filter(item=>item.method==="DELETE"&&item.path==="/api/admin/products/qa-product-2"&&Boolean(item.authorization)).length;
+  page.once("dialog",dialog=>dialog.dismiss());
+  await page.locator('#products-table [data-delete="qa-product-2"]').click();
+  await page.waitForTimeout(75);
+  assert.ok((await page.locator("#products-table").innerText()).includes("QA Body Mist Create Success"),"Canceling confirmation must keep the product");
+  assert.equal(result.apiMutations.filter(item=>item.method==="DELETE"&&item.path==="/api/admin/products/qa-product-2"&&Boolean(item.authorization)).length,deleteCountBeforeCancel,"Canceling confirmation must not call DELETE");
+  check("Canceling product deletion preserves the record and sends no DELETE request");
+
+  page.once("dialog",dialog=>dialog.accept());
+  await page.locator('#products-table [data-delete="qa-product-1"]').click();
+  await page.waitForFunction(()=>!document.querySelector('#products-table [data-edit="qa-product-1"]'));
+  assert.match(await page.locator("#admin-message").innerText(),/Producto eliminado/u);
+  check("Product deletion succeeds and removes the selected record from the refreshed list");
+
+  await page.locator('#products-table [data-edit="qa-product-2"]').click();
+  await editor.waitFor({state:"visible"});
+  await page.locator('#product-form [name="name"]').fill("QA Simulated Delete Failure");
+  await page.locator("#product-form button[type=submit]").click();
+  await page.waitForFunction(()=>document.querySelector("#products-table")?.textContent.includes("QA Simulated Delete Failure"));
+  page.once("dialog",dialog=>dialog.accept());
+  await page.locator('#products-table [data-delete="qa-product-2"]').click();
+  await page.waitForFunction(()=>document.querySelector("#admin-message")?.textContent.includes("Fallo de eliminación simulado"));
+  assert.ok((await page.locator("#products-table").innerText()).includes("QA Simulated Delete Failure"),"A failed delete must retain the product");
+  check("Product DELETE failure is visible and does not remove the saved record");
+
+  await page.locator('#products-table [data-edit="qa-product-2"]').click();
+  await editor.waitFor({state:"visible"});
+  await page.locator('#product-form [name="name"]').fill("QA Simulated Delete Refresh Failure");
+  await page.locator("#product-form button[type=submit]").click();
+  await page.waitForFunction(()=>document.querySelector("#products-table")?.textContent.includes("QA Simulated Delete Refresh Failure"));
+  page.once("dialog",dialog=>dialog.accept());
+  await page.locator('#products-table [data-delete="qa-product-2"]').click();
+  await page.waitForFunction(()=>document.querySelector("#admin-message")?.textContent.includes("Producto eliminado, pero no se pudo actualizar la lista"));
+  assert.ok((await page.locator("#products-table").innerText()).includes("QA Simulated Delete Refresh Failure"),"The stale list may remain visible when refresh fails, but deletion must be reported as successful");
+  await page.reload({waitUntil:"domcontentloaded"});
+  await page.waitForFunction(()=>document.querySelector("#dashboard")&&!document.querySelector("#dashboard").hidden,null,{timeout:15000});
+  await page.locator('.admin-nav [data-admin-nav="catalog"]').click();
+  await page.waitForFunction(()=>!document.querySelector('#products-table [data-edit="qa-product-2"]'));
+  check("Successful DELETE followed by refresh failure is reported accurately; reload confirms the record is gone");
+
   await page.locator("#logout-button").click();
   await page.waitForFunction(()=>document.querySelector("#login-panel")&&!document.querySelector("#login-panel").hidden);
   assert.equal(await page.locator("#dashboard").isHidden(),true);
@@ -256,10 +351,19 @@ try{
   await page.screenshot({path:resolve(screenshots,"login-success-mobile.png"),fullPage:true});
 
   assert.equal(result.externalRequests.length,0,"External requests were observed: "+result.externalRequests.join(", "));
-  assert.ok(result.apiMutations.every(item=>["/api/auth/login","/api/auth/logout","/api/admin/products"].includes(item.path)),"Only synthetic auth and in-memory product-create writes may mutate in this audit");
-  assert.ok(result.apiMutations.some(item=>item.method==="POST"&&item.path==="/api/admin/products"&&Boolean(item.authorization)),"Successful product-create simulation must use the synthetic owner session");
+  assert.ok(result.apiMutations.every(item=>item.path==="/api/auth/login"||item.path==="/api/auth/logout"||/^\/api\/admin\/products(?:\/[^/]+)?$/u.test(item.path)),"Only synthetic auth and in-memory product CRUD writes may mutate in this audit");
+  const productWrites=result.apiMutations.filter(item=>/^\/api\/admin\/products(?:\/[^/]+)?$/u.test(item.path));
+  assert.ok(productWrites.some(item=>item.method==="POST"&&item.path==="/api/admin/products"&&Boolean(item.authorization)),"Successful product creation must use the synthetic owner session");
+  assert.ok(productWrites.some(item=>item.method==="PUT"&&Boolean(item.authorization)),"Successful product update must use the synthetic owner session");
+  assert.ok(productWrites.some(item=>item.method==="DELETE"&&Boolean(item.authorization)),"Successful product deletion must use the synthetic owner session");
+  assert.ok(productWrites.some(item=>item.method==="PUT"&&!item.authorization),"Unauthenticated product update must be recorded");
+  assert.ok(productWrites.some(item=>item.method==="DELETE"&&!item.authorization),"Unauthenticated product delete must be recorded");
   assert.ok(result.expectedApiResponses.some(item=>item.method==="POST"&&item.path==="/api/admin/products"&&item.status===401),"Unauthenticated synthetic create must be rejected with HTTP 401");
   assert.ok(result.expectedApiResponses.some(item=>item.method==="POST"&&item.path==="/api/admin/products"&&item.status===422),"Synthetic invalid create must return HTTP 422");
+  assert.ok(result.expectedApiResponses.some(item=>item.method==="PUT"&&item.path==="/api/admin/products/qa-product-1"&&item.status===401),"Unauthenticated PUT must return HTTP 401");
+  assert.ok(result.expectedApiResponses.some(item=>item.method==="DELETE"&&item.path==="/api/admin/products/qa-product-1"&&item.status===401),"Unauthenticated DELETE must return HTTP 401");
+  assert.ok(result.expectedApiResponses.some(item=>item.method==="PUT"&&item.status===422),"Synthetic invalid update must return HTTP 422");
+  assert.ok(result.expectedApiResponses.some(item=>item.method==="DELETE"&&item.status===503),"Synthetic delete failure must return HTTP 503");
   assert.ok(result.expectedApiResponses.some(item=>item.method==="GET"&&item.path==="/api/admin/bootstrap-data"&&item.status===503),"The simulated post-save refresh failure must be the expected HTTP 503");
   for(const consoleError of result.consoleErrors){
     const status=Number(consoleError.match(/status of (\d{3})/u)?.[1]);
