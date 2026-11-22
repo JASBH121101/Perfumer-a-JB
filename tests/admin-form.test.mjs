@@ -203,7 +203,7 @@ test("public advisor dialog floats over the catalogue and Admin dashboard remain
   assert.ok(adminStyles.includes(".pdf-export-panel{margin:10px 0 14px;padding:12px"));
 });
 test("storefront requests the current compact responsive stylesheet", () => {
-  assert.ok(storefrontMarkup.includes("styles.css?v=20261120-storefront-campaigns-v1"));
+  assert.ok(storefrontMarkup.includes("styles.css?v=20261122-final-audit-v1"));
 });
 
 
