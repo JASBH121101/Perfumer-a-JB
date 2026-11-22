@@ -71,6 +71,14 @@ try{
   assert.ok(categoryOptions.some(option=>option.value==="qa-category-body-mist"),"An active body-mist template category must be available");
   assert.ok(!categoryOptions.some(option=>option.value==="qa-category-sets"||option.value==="qa-category-decants"||option.value==="qa-category-perfumes"),"Inactive catalog categories must not be selectable for new products");
   assert.equal(await page.locator("#product-form button[type=submit]").isDisabled(),false,"Save must be enabled when active catalog categories exist");
+  const unauthorizedCreate=await page.evaluate(async()=>{
+    const token=sessionStorage.getItem("jb_session_token");
+    sessionStorage.removeItem("jb_session_token");
+    const response=await fetch("/api/admin/products",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"});
+    if(token)sessionStorage.setItem("jb_session_token",token);
+    return response.status;
+  });
+  assert.equal(unauthorizedCreate,401,"Synthetic product-create endpoint must reject requests without the owner session");
   await page.locator("#cancel-editor").click();
   assert.equal(await editor.isHidden(),true);
   check("Product editor opens, active categories enable save, inactive categories remain excluded",{categoryOptions});
@@ -99,8 +107,9 @@ try{
   }
   await fillPerfume("QA Simulated API Failure");
   await page.locator("#product-form button[type=submit]").click();
-  await page.locator("#editor-message").waitFor({state:"visible"});
+  await page.waitForFunction(()=>document.querySelector("#editor-message")?.textContent.includes("Fallo de API simulado"));
   assert.match(await page.locator("#editor-message").innerText(),/Fallo de API simulado/u);
+  assert.equal(await page.locator('#product-form [name="name"]').inputValue(),"QA Simulated API Failure","Form values must remain after API failure");
   assert.equal(await editor.isVisible(),true,"Editor must remain open after API failure");
   assert.equal(await page.locator("#products-table").innerText().includes("QA Simulated API Failure"),false,"Failed product must not appear in the list");
   check("Product-create API failure keeps form data/editor available and shows an error");
