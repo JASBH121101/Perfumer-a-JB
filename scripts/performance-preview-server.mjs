@@ -81,11 +81,23 @@ const sampleProducts = [
 
 const adminBootstrap = {
   products: [],
-  categories: [],
-  currencies: [{ code: "NIO", name: "Córdoba nicaragüense", symbol: "C$" }],
+  categories: [
+    { id: "qa-category-perfumes", name: "Perfumes", slug: "perfumes", isActive: false, sortOrder: 0 },
+    { id: "qa-category-body-mist", name: "Body mist", slug: "body-mist", isActive: true, sortOrder: 1 },
+    { id: "qa-category-sets", name: "Sets", slug: "sets", isActive: false, sortOrder: 2 },
+    { id: "qa-category-decants", name: "Decants", slug: "decants", isActive: false, sortOrder: 3 },
+    { id: "qa-category-perfume-fragancia", name: "Perfume/Fragancia", slug: "perfume-fragancia", isActive: true, sortOrder: 4 }
+  ],
+  currencies: [
+    { code: "NIO", name: "Córdoba nicaragüense", symbol: "C$", enabled: true },
+    { code: "USD", name: "Dólar estadounidense", symbol: "$", enabled: true }
+  ],
   contacts: [],
-  settings: {}
+  settings: { primaryCurrency: "NIO", photosEnabled: true }
 };
+// Writes in this preview are synthetic, authenticated and held only in memory.
+let syntheticProducts = [];
+let syntheticProductSequence = 0;
 // This state exists only for the lifetime of the local QA preview process.
 let storefrontSettings = { ...DEFAULT_STOREFRONT_SETTINGS };
 
@@ -130,7 +142,7 @@ function apiResponse(pathname) {
   }
   if (pathname === "/api/auth/setup-status") return { setupRequired: false };
   if (pathname === "/api/admin/bootstrap-data") {
-    return { ...adminBootstrap, settings: { storefront: { ...storefrontSettings } } };
+    return { ...adminBootstrap, products: syntheticProducts, settings: { ...adminBootstrap.settings, storefront: { ...storefrontSettings } } };
   }
   if (pathname === "/api/admin/sales") return { sales: [] };
   if (pathname === "/api/admin/sales/summary") return { summary: [] };
@@ -185,8 +197,65 @@ const server = createServer(async (request, response) => {
         return;
       }
 
-      // The only simulated write permitted in this lab is the storefront settings PUT.
-      // It is held in process memory, requires the synthetic session, and never reaches Neon/R2.
+      // Synthetic product-create is permitted only for authenticated QA sessions.
+      // It is held in process memory, never reaches Neon/R2, and is used to exercise
+      // the real browser form payload/refresh path without production data.
+      if (request.method === "POST" && pathname === "/api/admin/products") {
+        if (!isSyntheticAdminRequest(request)) {
+          sendJson(response, 401, { message: "Sesión sintética requerida." });
+          return;
+        }
+        try {
+          const payload = await readJsonBody(request);
+          if (payload.name === "QA Simulated API Failure") {
+            sendJson(response, 422, { message: "Fallo de API simulado para comprobar recuperación del formulario." });
+            return;
+          }
+          const activeCategory = adminBootstrap.categories.find(category =>
+            category.id === payload.catalogCategoryId && category.isActive === true);
+          if (!activeCategory) {
+            sendJson(response, 400, { message: "La categoría seleccionada no está activa en el laboratorio." });
+            return;
+          }
+          const categoryTemplate = activeCategory.slug === "body-mist" ? "body-mist"
+            : activeCategory.slug === "sets" ? "sets"
+            : activeCategory.slug === "decants" ? "decants" : "perfumes";
+          if (payload.categoryId !== categoryTemplate) {
+            sendJson(response, 400, { message: "La plantilla del producto no coincide con su categoría." });
+            return;
+          }
+          if (!payload.name || !payload.productType || !payload.prices || !Object.keys(payload.prices).length ||
+              !Number.isFinite(Number(payload.purchaseCost)) || !Number.isFinite(Number(payload.stockQuantity))) {
+            sendJson(response, 400, { message: "El laboratorio rechazó un producto incompleto." });
+            return;
+          }
+          if (categoryTemplate === "decants") {
+            const source = syntheticProducts.find(product => product.id === payload.attributes?.parentFragranceId && product.categoryId === "perfumes");
+            if (!source || Number(payload.attributes?.volumeMl) <= 0) {
+              sendJson(response, 400, { message: "El decant requiere un perfume de origen simulado válido y volumen positivo." });
+              return;
+            }
+          }
+          const id = "qa-product-" + (++syntheticProductSequence);
+          const currency = Object.keys(payload.prices)[0];
+          const product = {
+            ...payload,
+            id,
+            slug: String(payload.name).toLowerCase().replace(/[^a-z0-9]+/gu, "-").replace(/^-|-$/gu, ""),
+            price: { amount: Number(payload.prices[currency]), currency },
+            prices: Object.fromEntries(Object.entries(payload.prices).map(([code, amount]) => [code, Number(amount)])),
+            images: [],
+            tags: Array.isArray(payload.tags) ? payload.tags : []
+          };
+          syntheticProducts.push(product);
+          sendJson(response, 201, { success: true, product });
+        } catch (error) {
+          sendJson(response, 400, { message: error instanceof Error ? error.message : "Producto sintético inválido." });
+        }
+        return;
+      }
+
+      // Storefront settings is also a synthetic, in-memory write; no Neon/R2 access.
       if (request.method === "PUT" && pathname === "/api/admin/storefront-settings") {
         if (!isSyntheticAdminRequest(request)) {
           sendJson(response, 401, { message: "Sesión sintética requerida." });
