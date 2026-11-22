@@ -1,3 +1,4 @@
+import { buildInventoryStockAlerts } from "../public/assets/inventory-metrics.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { buildInventoryCapitalByType, buildInventoryKpiGroups, buildInventoryTypeBreakdown, calculateInventorySummary, getProductUnitEconomics } from "../public/assets/inventory-metrics.js";
