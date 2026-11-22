@@ -74,15 +74,15 @@ test("Admin exposes validated primary-currency and public-photo catalog settings
 test("Admin catalog settings browser audit is confined to a local synthetic preview", () => {
   const audit = read("../scripts/audit-admin-catalog-settings.mjs");
   const preview = read("../scripts/performance-preview-server.mjs");
-  assert.match(audit, /127\\.0\\.0\\.1","localhost/u);
-  assert.match(audit, /isolated local synthetic preview/u);
-  assert.match(audit, /__qa\\/reset-catalog-config/u);
-  assert.match(audit, /__qa\\/reset-products/u);
-  assert.match(audit, /catalog-settings-form/u);
-  assert.match(audit, /QA Colección temporal/u);
-  assert.match(audit, /A maximum of 5 WhatsApp contacts is allowed/u);
-  assert.match(preview, /normalizeCatalogSettings/u);
-  assert.match(preview, /catalogSettings\\.photosEnabled/u);
-  assert.match(preview, /syntheticContactPrefix/u);
-  assert.match(preview, /adminBootstrap\\.contacts\\.length >= 5/u);
+  assert.ok(audit.includes('["127.0.0.1", "localhost"]'));
+  assert.ok(audit.includes("isolated local synthetic preview"));
+  assert.ok(audit.includes("/__qa/reset-catalog-config"));
+  assert.ok(audit.includes("/__qa/reset-products"));
+  assert.ok(audit.includes("catalog-settings-form"));
+  assert.ok(audit.includes("QA Colección temporal"));
+  assert.ok(audit.includes("A maximum of 5 WhatsApp contacts is allowed"));
+  assert.ok(preview.includes("normalizeCatalogSettings"));
+  assert.ok(preview.includes("catalogSettings.photosEnabled ? product.images : []"));
+  assert.ok(preview.includes("syntheticContactPrefix"));
+  assert.ok(preview.includes("adminBootstrap.contacts.length >= 5"));
 });
