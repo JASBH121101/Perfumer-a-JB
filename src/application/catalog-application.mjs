@@ -48,6 +48,13 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
 
     async listSales() { return repository.listSales(); },
 
+    async listStockMovements({ limit = 50 } = {}) {
+      if (typeof repository.listStockMovements !== "function") {
+        throw new Error("Stock movement history is not available in this repository");
+      }
+      return repository.listStockMovements({ limit });
+    },
+
     async getSalesSummary({ from = null } = {}) { return repository.getSalesSummary({ from }); },
 
     async createSale(input) {
