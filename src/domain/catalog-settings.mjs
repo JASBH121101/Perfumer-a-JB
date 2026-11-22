@@ -1,7 +1,16 @@
 export const DEFAULT_CATALOG_SETTINGS = Object.freeze({
   primaryCurrency: "USD",
   photosEnabled: true,
+  stockLowThreshold: 3,
 });
+
+export function normalizeStockLowThreshold(value = DEFAULT_CATALOG_SETTINGS.stockLowThreshold) {
+  const threshold = Number(value);
+  if (!Number.isSafeInteger(threshold) || threshold < 1 || threshold > 100000) {
+    throw new TypeError("El umbral de stock bajo debe ser un número entero entre 1 y 100000 unidades");
+  }
+  return threshold;
+}
 
 export function normalizeCatalogSettings(input = {}, { enabledCurrencies = [] } = {}) {
   if (!input || typeof input !== "object" || Array.isArray(input)) {
@@ -31,5 +40,6 @@ export function normalizeCatalogSettings(input = {}, { enabledCurrencies = [] } 
   return {
     primaryCurrency,
     photosEnabled: input.photosEnabled ?? DEFAULT_CATALOG_SETTINGS.photosEnabled,
+    stockLowThreshold: normalizeStockLowThreshold(input.stockLowThreshold ?? DEFAULT_CATALOG_SETTINGS.stockLowThreshold),
   };
 }
