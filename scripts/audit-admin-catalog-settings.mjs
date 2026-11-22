@@ -145,7 +145,6 @@ try {
   await page.locator("#contact-form").waitFor({ state: "visible" });
 
   const saveContact = async ({ label, phone, isPrimary = false, showPublic = true }) => {
-    await page.locator("#contact-id").fill("");
     await page.locator("#contact-label").fill(label);
     await page.locator("#contact-phone").fill(phone);
     await page.locator("#contact-primary").setChecked(isPrimary);
