@@ -11,6 +11,8 @@ const adminHtml = await readFile(new URL("../public/admin/index.html", import.me
 test("Admin mobile functional audit is confined to local synthetic preview", () => {
   assert.match(audit, /127\.0\.0\.1","localhost/);
   assert.match(audit, /isolated local preview/);
+  assert.match(audit, /__qa\/reset-products/);
+  assert.match(audit, /Synthetic product dataset is isolated and empty/);
   assert.match(audit, /serviceWorkers:"block"/);
   assert.match(audit, /acceptDownloads:true/);
   assert.match(audit, /Synthetic-Password-123!/);
