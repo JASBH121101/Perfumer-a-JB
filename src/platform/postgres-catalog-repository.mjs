@@ -439,9 +439,15 @@ export class PostgresCatalogRepository {
     if (!Number.isSafeInteger(stockQuantity) || stockQuantity < 0 || stockQuantity > 1000000) {
       throw new TypeError("Stock quantity must be an integer between 0 and 1000000");
     }
+    const movementId = "stock-" + globalThis.crypto.randomUUID();
+    const movementReason = String(product.stockMovementReason ?? "").trim().slice(0, 180);
     const statements = [
       this.db.prepare(`
-        INSERT INTO products (
+        WITH previous AS MATERIALIZED (
+          SELECT id, stock_quantity FROM products WHERE id = ?
+        ),
+        upserted AS (
+          INSERT INTO products (
           id, sku, name, slug, template_category_id, catalog_category_id,
           product_type, description, status, is_featured, sort_order,
           attributes_json, images_json, tags_json, purchase_cost_minor,
@@ -465,7 +471,29 @@ export class PostgresCatalogRepository {
           purchase_cost_currency_code = excluded.purchase_cost_currency_code,
           stock_quantity = excluded.stock_quantity,
           updated_at = excluded.updated_at
+          RETURNING id, name, stock_quantity
+        ),
+        movement AS (
+          INSERT INTO inventory_stock_movements
+            (id, product_id, product_name, movement_type, quantity_change,
+             quantity_before, quantity_after, reason, reference_id, created_at)
+          SELECT ?, upserted.id, upserted.name,
+            CASE WHEN previous.id IS NULL THEN 'initial' ELSE 'adjustment' END,
+            upserted.stock_quantity - COALESCE(previous.stock_quantity, 0),
+            COALESCE(previous.stock_quantity, 0), upserted.stock_quantity,
+            CASE WHEN previous.id IS NULL
+              THEN COALESCE(NULLIF(?, ''), 'Stock inicial registrado')
+              ELSE COALESCE(NULLIF(?, ''), 'Ajuste manual desde la ficha del producto')
+            END,
+            upserted.id, ?
+          FROM upserted
+          LEFT JOIN previous ON previous.id = upserted.id
+          WHERE upserted.stock_quantity <> COALESCE(previous.stock_quantity, 0)
+          RETURNING id
+        )
+        SELECT id FROM upserted
       `).bind(
+        String(product.id),
         String(product.id),
         product.sku ?? null,
         String(product.name),
@@ -484,6 +512,10 @@ export class PostgresCatalogRepository {
         purchaseCostCurrencyCode,
         stockQuantity,
         product.createdAt ?? now,
+        now,
+        movementId,
+        movementReason,
+        movementReason,
         now,
       ),
       this.db.prepare("DELETE FROM product_prices WHERE product_id = ?").bind(String(product.id)),
@@ -512,15 +544,32 @@ export class PostgresCatalogRepository {
           UPDATE products
           SET stock_quantity = stock_quantity - ?
           WHERE id = ? AND stock_quantity >= ?
+          RETURNING id, name, stock_quantity
+        ),
+        inserted AS (
+          INSERT INTO sales
+            (id, product_id, product_name, quantity, currency_code, unit_sale_minor,
+             unit_cost_minor, extra_expense_minor, sold_at, notes, created_at, stock_deducted)
+          SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1
+          FROM updated
+          RETURNING id, product_id, quantity
+        ),
+        movement AS (
+          INSERT INTO inventory_stock_movements
+            (id, product_id, product_name, movement_type, quantity_change,
+             quantity_before, quantity_after, reason, reference_id, created_at)
+          SELECT ?, updated.id, updated.name, 'sale', -inserted.quantity,
+            updated.stock_quantity + inserted.quantity, updated.stock_quantity,
+            'Salida por venta registrada', inserted.id, ?
+          FROM updated
+          JOIN inserted ON inserted.product_id = updated.id
           RETURNING id
         )
-        INSERT INTO sales
-          (id, product_id, product_name, quantity, currency_code, unit_sale_minor,
-           unit_cost_minor, extra_expense_minor, sold_at, notes, created_at, stock_deducted)
-        SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1
-        FROM updated
-        RETURNING id
-      `).bind(sale.quantity, sale.productId, sale.quantity, ...values).first();
+        SELECT id FROM inserted
+      `).bind(
+        sale.quantity, sale.productId, sale.quantity, ...values,
+        "stock-sale-" + sale.id, now,
+      ).first();
       if (!inserted) throw new Error("Las existencias cambiaron durante el registro. Actualizá el inventario e intentá nuevamente");
     } else {
       await this.queryRun(`INSERT INTO sales
@@ -569,26 +618,90 @@ export class PostgresCatalogRepository {
   }
 
   async deleteSale(saleId) {
+    const nowValue = this.clock();
+    const now = (nowValue instanceof Date ? nowValue : new Date(nowValue)).toISOString();
     const row = await this.queryFirst(`
       WITH removed AS (
         DELETE FROM sales WHERE id = ?
-        RETURNING product_id, quantity, stock_deducted
+        RETURNING product_id, product_name, quantity, stock_deducted
       ),
       restored AS (
         UPDATE products
         SET stock_quantity = products.stock_quantity + removed.quantity
         FROM removed
         WHERE products.id = removed.product_id AND removed.stock_deducted = 1
-        RETURNING products.id
+        RETURNING products.id, products.name, products.stock_quantity
+      ),
+      movement AS (
+        INSERT INTO inventory_stock_movements
+          (id, product_id, product_name, movement_type, quantity_change,
+           quantity_before, quantity_after, reason, reference_id, created_at)
+        SELECT ?, restored.id, restored.name, 'sale_reversal', removed.quantity,
+          restored.stock_quantity - removed.quantity, restored.stock_quantity,
+          'Reintegro por anulación de venta', ?, ?
+        FROM restored
+        JOIN removed ON removed.product_id = restored.id
+        RETURNING id
       )
       SELECT COUNT(*)::integer AS deleted_count FROM removed
-    `, [String(saleId)]);
+    `, [
+      String(saleId),
+      "stock-sale-reversal-" + globalThis.crypto.randomUUID(),
+      String(saleId),
+      now,
+    ]);
     return Number(row?.deleted_count ?? 0) > 0;
   }
 
+  async listStockMovements({ limit = 50 } = {}) {
+    const safeLimit = Number.isSafeInteger(limit) ? Math.min(Math.max(limit, 1), 100) : 50;
+    const rows = await this.queryAll(`
+      SELECT id, product_id, product_name, movement_type, quantity_change,
+        quantity_before, quantity_after, reason, reference_id, created_at
+      FROM inventory_stock_movements
+      ORDER BY created_at DESC, id DESC
+      LIMIT ?
+    `, [safeLimit]);
+    return rows.map(row => ({
+      id: String(row.id),
+      productId: row.product_id == null ? null : String(row.product_id),
+      productName: String(row.product_name ?? ""),
+      type: String(row.movement_type),
+      quantityChange: Number(row.quantity_change),
+      quantityBefore: Number(row.quantity_before),
+      quantityAfter: Number(row.quantity_after),
+      reason: String(row.reason ?? ""),
+      referenceId: row.reference_id == null ? null : String(row.reference_id),
+      createdAt: String(row.created_at),
+    }));
+  }
+
   async deleteProduct(productId) {
-    const result = await this.queryRun("DELETE FROM products WHERE id = ?", [String(productId)]);
-    return Number(result?.meta?.changes ?? 0) > 0;
+    const nowValue = this.clock();
+    const now = (nowValue instanceof Date ? nowValue : new Date(nowValue)).toISOString();
+    const row = await this.queryFirst(`
+      WITH removed AS (
+        DELETE FROM products WHERE id = ?
+        RETURNING id, name, stock_quantity
+      ),
+      movement AS (
+        INSERT INTO inventory_stock_movements
+          (id, product_id, product_name, movement_type, quantity_change,
+           quantity_before, quantity_after, reason, reference_id, created_at)
+        SELECT ?, NULL, removed.name, 'product_removed', -removed.stock_quantity,
+          removed.stock_quantity, 0, 'Existencias retiradas al eliminar el producto',
+          removed.id, ?
+        FROM removed
+        WHERE removed.stock_quantity > 0
+        RETURNING id
+      )
+      SELECT COUNT(*)::integer AS deleted_count FROM removed
+    `, [
+      String(productId),
+      "stock-product-removed-" + globalThis.crypto.randomUUID(),
+      now,
+    ]);
+    return Number(row?.deleted_count ?? 0) > 0;
   }
 
   async saveCategory(category) {
