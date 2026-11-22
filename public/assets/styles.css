@@ -1132,3 +1132,122 @@ body[data-storefront-campaign="custom"] .storefront-campaign-banner .eyebrow{
     min-height:76px;
   }
 }
+
+
+/* Block 3 — compact operational views without changing product, stock or sales behavior. */
+@media(min-width:651px){
+  .admin-module[data-admin-panel="catalog"] .admin-card{
+    padding:16px;
+  }
+  .admin-module[data-admin-panel="catalog"] .card-heading{
+    gap:12px;
+    margin-bottom:12px;
+  }
+  .admin-module[data-admin-panel="catalog"] .card-heading h2{
+    font-size:22px;
+  }
+  .admin-module[data-admin-panel="catalog"] .products-table-wrap th,
+  .admin-module[data-admin-panel="catalog"] .products-table-wrap td{
+    padding:9px 8px;
+  }
+  .admin-module[data-admin-panel="catalog"] .category-list{
+    margin-top:10px;
+  }
+  .admin-module[data-admin-panel="catalog"] .category-list li{
+    padding:8px 0;
+  }
+  .admin-module[data-admin-panel="catalog"] .category-list button{
+    padding:6px 7px;
+  }
+
+  #product-editor:not([hidden]){
+    padding:18px;
+  }
+  #product-editor .card-heading{
+    margin-bottom:12px;
+  }
+  #product-editor .product-form{
+    gap:14px;
+  }
+  #product-editor .form-grid{
+    gap:11px 14px;
+  }
+  #product-editor .form-grid label{
+    gap:5px;
+  }
+  #product-editor .form-grid input:not([type=checkbox]),
+  #product-editor .form-grid select,
+  #product-editor .form-grid textarea{
+    padding:9px 10px;
+  }
+  #product-editor .field-grid{
+    gap:10px;
+    padding:12px;
+  }
+  #product-editor .field-grid input,
+  #product-editor .field-grid select,
+  #product-editor .field-grid textarea{
+    padding:8px 9px;
+  }
+  #product-editor .sort-order-help{
+    font-size:10px;
+    line-height:1.35;
+  }
+  #product-editor .product-photo-field{
+    gap:9px;
+  }
+  #product-editor .form-actions{
+    padding-top:9px;
+    border-top:1px solid var(--line);
+  }
+
+  .admin-module[data-admin-panel="sales"]{
+    display:grid;
+    align-content:start;
+    gap:10px;
+  }
+  .admin-module[data-admin-panel="sales"]>.admin-card{
+    margin:0;
+    padding:16px;
+  }
+  .admin-module[data-admin-panel="sales"] .card-heading{
+    margin-bottom:10px;
+  }
+  .admin-module[data-admin-panel="sales"] .sales-summary-cards{
+    gap:10px;
+    margin-top:12px;
+  }
+  .admin-module[data-admin-panel="sales"] .sales-currency-group{
+    padding:12px;
+  }
+  .admin-module[data-admin-panel="sales"] .sales-currency-group h3{
+    margin-bottom:8px;
+  }
+  .admin-module[data-admin-panel="sales"] .sales-metrics{
+    gap:8px;
+  }
+  .admin-module[data-admin-panel="sales"] .sales-metrics article{
+    padding:10px;
+  }
+  .admin-module[data-admin-panel="sales"] .sales-metrics strong{
+    margin-top:3px;
+  }
+  .admin-module[data-admin-panel="sales"] .sales-entry-summary{
+    padding:11px 13px;
+  }
+  .admin-module[data-admin-panel="sales"] .sales-entry-body{
+    padding:0 12px 12px;
+  }
+  .admin-module[data-admin-panel="sales"] .sales-entry-body .form-grid{
+    gap:10px;
+  }
+  .admin-module[data-admin-panel="sales"] .sales-entry-body .form-grid input,
+  .admin-module[data-admin-panel="sales"] .sales-entry-body .form-grid select{
+    min-height:38px;
+    padding:8px 10px;
+  }
+  .admin-module[data-admin-panel="sales"] .sales-table-wrap th,
+  .admin-module[data-admin-panel="sales"] .sales-table-wrap td{
+    padding:9px 8px;
+  }
+}
