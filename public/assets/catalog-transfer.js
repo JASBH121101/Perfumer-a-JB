@@ -172,7 +172,9 @@ export function validateCatalogExport(document) {
   const categoryIds = new Set(categories.map(item => item.id));
   const brandIds = new Set(brands.map(item => item.id));
   for (const product of products) {
-    const catalogCategoryId = product.catalogCategoryId ?? product.categoryId;
+    const catalogCategoryId = product.catalogCategoryId !== undefined && product.catalogCategoryId !== null
+      ? product.catalogCategoryId
+      : (Object.hasOwn(product, "catalogCategoryId") ? null : product.categoryId);
     if (catalogCategoryId && categoryIds.size && !categoryIds.has(String(catalogCategoryId))) {
       throw new TypeError("Product " + product.id + " references missing catalog category " + catalogCategoryId);
     }
