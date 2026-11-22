@@ -597,7 +597,7 @@ function renderTemplateField([key,label,type,options],values={}){
   const isCommercialFamily=key==="commercialFamily";
   const required=isInspirationField||isCommercialFamily?' required aria-required="true"':"";
   const requiredMark=isInspirationField||isCommercialFamily?' <span class="required-mark" aria-hidden="true">*</span>':"";
-  if(type==="select") return `<label>${escapeHtml(label)}${requiredMark}<select name="attribute:${key}"${required}><option value="">Seleccionar</option>${options.map(option=>`<option value="${escapeHtml(option)}" ${value===option?"selected":""}>${escapeHtml(key==="classification"&&option==="Inspiración"?"Inspiración olfativa":key==="concentration"?getConcentrationLabel(option):option)}</option>`).join("")}</select></label>`;
+  if(type==="select") return `<label>${escapeHtml(label)}${requiredMark}<select name="attribute:${key}"${required}><option value="">Seleccionar</option>${options.map(option=>`<option value="${escapeHtml(option)}" ${value===option?"selected":""}>${escapeHtml(key==="classification"&&option==="Inspiración"?"Inspiración":key==="concentration"?getConcentrationLabel(option):option)}</option>`).join("")}</select></label>`;
   if(type==="textarea") return `<label>${escapeHtml(label)}${requiredMark}<textarea name="attribute:${key}" rows="3"${required}>${escapeHtml(value)}</textarea></label>`;
   return `<label>${escapeHtml(label)}${requiredMark}<input name="attribute:${key}" type="${type}" ${type==="number"?'step="any" min="0"':""}${required} value="${escapeHtml(value)}"></label>`;
 }
@@ -687,6 +687,23 @@ function renderPrices(prices={},preferredCurrency=null,purchaseCost="",purchaseC
   $("#price-fields").querySelectorAll('input[name="priceAmount"],input[name="purchaseCost"]').forEach(input=>input.addEventListener("input",updateProfit));
   updateProfit();
 }
+let productEditorHistoryOpen=false;
+function closeProductEditorUI(){
+  const editor=$("#product-editor");
+  if(editor.hidden)return;
+  void discardNewProductImages();
+  editor.hidden=true;
+  editingId=null;
+  const returnTarget=editorReturnFocus;
+  editorReturnFocus=null;
+  if(returnTarget instanceof HTMLElement&&returnTarget.isConnected)returnTarget.focus();
+  $("#new-product")?.focus();
+}
+window.addEventListener("popstate",()=>{
+  if(!productEditorHistoryOpen)return;
+  productEditorHistoryOpen=false;
+  closeProductEditorUI();
+});
 function openEditor(product=null) {
   editorReturnFocus=document.activeElement instanceof HTMLElement?document.activeElement:$("#new-product");
   editingId=product?.id??null;
@@ -1186,12 +1203,11 @@ $("#catalog-backup-file")?.addEventListener("change",event=>{
 });
 // Registered beside openEditor so later Admin initialization cannot leave this button inert.
 $("#cancel-editor").addEventListener("click",()=>{
-  void discardNewProductImages();
-  $("#product-editor").hidden=true;editingId=null;
-  const returnTarget=editorReturnFocus;
-  editorReturnFocus=null;
-  if(returnTarget instanceof HTMLElement&&returnTarget.isConnected)returnTarget.focus();
-  $("#new-product")?.focus();
+  if(productEditorHistoryOpen){
+    productEditorHistoryOpen=false;
+    history.back();
+  }
+  closeProductEditorUI();
 });
 $("#product-editor").addEventListener("keydown",event=>{
   if(event.key==="Escape"){
@@ -1254,7 +1270,7 @@ $("#product-form").addEventListener("submit",async event=>{
     const saveResult=await api(url,{method:editingId?"PUT":"POST",body:JSON.stringify(payload)});
     if(!saveResult?.success)throw new Error("El servidor no confirmó el guardado del producto.");
     editingImages.forEach(item=>{item.uploadedThisSession=false;});
-    $("#product-editor").hidden=true;editingId=null;editingImages=[];$("#product-images").value="";renderImagePreview();restoreProductEditorFocus();
+    if(productEditorHistoryOpen){productEditorHistoryOpen=false;history.back();}$("#product-editor").hidden=true;editingId=null;editingImages=[];$("#product-images").value="";renderImagePreview();restoreProductEditorFocus();
     try{
       await refresh();
       message("#admin-message","Producto guardado correctamente.");
