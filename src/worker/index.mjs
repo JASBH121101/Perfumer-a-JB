@@ -266,6 +266,19 @@ async function handleAdmin(request, url, application, database, now, env) {
 
   const contactMatch = pathname.match(/^\/api\/admin\/contacts\/([^/]+)$/u);
 
+  if (pathname === "/api/admin/catalog-settings" && request.method === "PUT") {
+    assertSameOrigin(request, url, env);
+    try {
+      const settings = await application.updateCatalogSettings(await readJson(request));
+      return json({ success: true, settings });
+    } catch (error) {
+      if (error instanceof TypeError) {
+        throw new HttpError(400, "invalid_catalog_settings", error.message);
+      }
+      throw error;
+    }
+  }
+
   if (pathname === "/api/admin/storefront-settings" && request.method === "PUT") {
     assertSameOrigin(request, url, env);
     const body = await readJson(request);
