@@ -29,7 +29,10 @@ test("Functional audit covers five navigation modules, modal, forms, PDF and exp
   assert.match(audit, /Logout clears the synthetic session/);
   assert.match(audit, /Synthetic login flow restores dashboard/);
   assert.match(audit, /External requests were observed/);
-  assert.match(audit, /Runtime errors \(including unexpected HTTP responses\):/);\n  assert.match(audit, /expectedApiResponses\.some\(item=>item\.status===401\)/);\n  assert.match(audit, /expectedApiResponses\.some\(item=>item\.status===422\)/);\n  assert.match(audit, /expectedNetworkConsoleErrors/);
+  assert.match(audit, /Runtime errors \(including unexpected HTTP responses\):/);
+  assert.match(audit, /expectedApiResponses\.some\(item=>item\.status===401\)/);
+  assert.match(audit, /expectedApiResponses\.some\(item=>item\.status===422\)/);
+  assert.match(audit, /expectedNetworkConsoleErrors/);
 });
 
 
