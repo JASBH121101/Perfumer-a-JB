@@ -310,3 +310,23 @@ test("public and admin product listing prioritizes featured products before manu
   const source=readFileSync(new URL("../src/platform/postgres-catalog-repository.mjs",import.meta.url),"utf8");
   assert.ok(source.includes("ORDER BY p.is_featured DESC, p.sort_order ASC, lower(p.name) ASC, pp.currency_code ASC"));
 });
+
+
+test("catalog settings update uses one atomic batch and preserves unrelated business settings", async () => {
+  const database = new FakePostgresDatabase();
+  const repository = new PostgresCatalogRepository(database);
+  const saved = await repository.saveCatalogSettings({
+    primaryCurrency: "NIO",
+    photosEnabled: false,
+  });
+  assert.deepEqual(saved, { primaryCurrency: "NIO", photosEnabled: false });
+  assert.equal(database.batches.length, 1);
+  assert.deepEqual(database.batches[0].map(item => item.values), [
+    ["primaryCurrency", "NIO"],
+    ["photosEnabled", "false"],
+  ]);
+  assert.ok(database.batches[0].every(item =>
+    item.sql.includes("INSERT INTO business_settings") &&
+    item.sql.includes("ON CONFLICT (setting_key) DO UPDATE")
+  ));
+});
