@@ -1128,13 +1128,21 @@ $("#product-form").addEventListener("submit",async event=>{
   if(priceCurrency&&priceAmount!=="") prices[priceCurrency]=Number(priceAmount);
   const payload={name:values.get("name"),categoryId:values.get("categoryId"),catalogCategoryId:values.get("catalogCategoryId")||null,productType:values.get("productType"),description:values.get("description"),status:values.get("status"),isFeatured:values.get("isFeatured")==="on",sortOrder:Math.max(0,Number(values.get("sortOrder")||0)),attributes,prices,purchaseCost:Number(values.get("purchaseCost")),purchaseCostCurrencyCode:priceCurrency,stockQuantity:Number(values.get("stockQuantity")),tags:parseProductTags(values.get("tags")||""),images:[]};
   if(!payload.categoryId||!payload.catalogCategoryId){message("#editor-message","Seleccioná un tipo con una categoría de catálogo activa antes de guardar.",true);busy=false;return;}
-  message("#editor-message","Esperando las fotografías seleccionadas…");
+  const pendingImageCount=editingImages.filter(item=>item.kind==="new"&&item.file).length;
+  message("#editor-message",pendingImageCount?"Subiendo fotografías y guardando producto…":"Guardando producto…");
   try{
     payload.images=await uploadAllProductImages();
     const url=editingId?"/api/admin/products/"+encodeURIComponent(editingId):"/api/admin/products";
-    await api(url,{method:editingId?"PUT":"POST",body:JSON.stringify(payload)});
+    const saveResult=await api(url,{method:editingId?"PUT":"POST",body:JSON.stringify(payload)});
+    if(!saveResult?.success)throw new Error("El servidor no confirmó el guardado del producto.");
     editingImages.forEach(item=>{item.uploadedThisSession=false;});
-    $("#product-editor").hidden=true;editingId=null;editingImages=[];$("#product-images").value="";renderImagePreview();await refresh();restoreProductEditorFocus();message("#admin-message","Producto guardado correctamente.");
+    $("#product-editor").hidden=true;editingId=null;editingImages=[];$("#product-images").value="";renderImagePreview();restoreProductEditorFocus();
+    try{
+      await refresh();
+      message("#admin-message","Producto guardado correctamente.");
+    }catch(refreshError){
+      message("#admin-message","Producto guardado, pero no se pudo actualizar la lista. Recargá la página para ver los cambios. "+refreshError.message,true);
+    }
   }catch(error){
     message("#editor-message",error.message,true);
   }
