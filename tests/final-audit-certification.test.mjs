@@ -39,3 +39,9 @@ test("Final dashboard typography overrides only the small labels reported by vis
   assert.match(finalBlock, /\.admin-home-dashboard \.admin-home-hint,[\s\S]*?font-size:12px/u);
   assert.match(finalBlock, /\.admin-home-dashboard \.stat-card span\s*\{[^}]*font-size:12px/u);
 });
+
+
+test("Admin service worker replaces its prior shell cache during activation", () => {
+  assert.match(worker, /keys\.filter\(key=>key\.startsWith\("perfumeria-jb-admin-shell-"\)&&key!==CACHE_NAME\)/u);
+  assert.match(worker, /caches\.delete\(key\)/u);
+});
