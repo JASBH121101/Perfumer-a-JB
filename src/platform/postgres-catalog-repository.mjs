@@ -1,4 +1,5 @@
 import { normalizeStorefrontSettings } from "../domain/storefront-settings.mjs";
+import { normalizeCatalogSettings } from "../domain/catalog-settings.mjs";
 const PRODUCT_SELECT = `
   SELECT
     p.id, p.sku, p.name, p.slug, p.template_category_id, p.catalog_category_id,
@@ -172,6 +173,20 @@ export class PostgresCatalogRepository {
       "INSERT INTO business_settings (setting_key, setting_value) VALUES (?, ?) ON CONFLICT (setting_key) DO UPDATE SET setting_value = excluded.setting_value",
       ["storefront", JSON.stringify(normalized)],
     );
+    return normalized;
+  }
+
+  async saveCatalogSettings(settings) {
+    const enabledCurrencies = await this.listEnabledCurrencies();
+    const normalized = normalizeCatalogSettings(settings, { enabledCurrencies });
+    await this.db.batch([
+      this.db.prepare(
+        "INSERT INTO business_settings (setting_key, setting_value) VALUES (?, ?) ON CONFLICT (setting_key) DO UPDATE SET setting_value = excluded.setting_value",
+      ).bind("primaryCurrency", normalized.primaryCurrency),
+      this.db.prepare(
+        "INSERT INTO business_settings (setting_key, setting_value) VALUES (?, ?) ON CONFLICT (setting_key) DO UPDATE SET setting_value = excluded.setting_value",
+      ).bind("photosEnabled", String(normalized.photosEnabled)),
+    ]);
     return normalized;
   }
 
