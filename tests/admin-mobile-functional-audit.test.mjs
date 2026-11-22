@@ -76,7 +76,7 @@ test("CSV export audit accounts for the UTF-8 BOM before checking the schema hea
   assert.ok(audit.includes('csv.startsWith("\\uFEFF"+csvHeader)'));
   assert.ok(audit.includes('replace(/^\\uFEFF/u,"")'));
   assert.ok(adminScript.includes('"\\uFEFF"+content'));
-  assert.match(adminScript, /exportProductsCSV\\(data\\.products\\)/u);
+  assert.ok(adminScript.includes("exportProductsCSV(data.products)"));
 });
 
 test("Admin username validation pattern is compatible with modern RegExp v mode", () => {
