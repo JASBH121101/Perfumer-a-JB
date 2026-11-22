@@ -73,6 +73,7 @@ on:
       - "src/**"
       - "tests/**"
       - "schemas/**"
+      - "scripts/**"
       - "jb-expert-qa.config.json"
       - ".github/workflows/**"
   workflow_dispatch:
