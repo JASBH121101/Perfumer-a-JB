@@ -157,7 +157,11 @@ test("repository adapter supports create, update, category status and delete", a
       return product;
     },
     getProduct: async id => state.products.find(item => item.id === id) ?? null,
-    deleteProduct: async id => { state.products = state.products.filter(item => item.id !== id); },
+    deleteProduct: async id => {
+      const before = state.products.length;
+      state.products = state.products.filter(item => item.id !== id);
+      return state.products.length !== before;
+    },
     saveCategory: async category => {
       const index = state.categories.findIndex(item => item.id === category.id);
       if (index < 0) state.categories.push(category); else state.categories[index] = category;
@@ -182,6 +186,14 @@ test("repository adapter supports create, update, category status and delete", a
   assert.equal(await deleteAdminProduct({ repository, productId: "new-1" }), true);
   assert.equal(await deleteAdminProduct({ repository, productId: "missing" }), false);
   assert.equal(state.products.length, 0);
+});
+
+test("admin delete only reports success when the repository confirms the row was removed", async () => {
+  const repository = {
+    getProduct: async () => ({ ...perfume, id: "race-product" }),
+    deleteProduct: async () => false,
+  };
+  assert.equal(await deleteAdminProduct({ repository, productId: "race-product" }), false);
 });
 
 test("create category uses host repository and preserves category contract", async () => {

@@ -1,0 +1,35 @@
+export const DEFAULT_CATALOG_SETTINGS = Object.freeze({
+  primaryCurrency: "USD",
+  photosEnabled: true,
+});
+
+export function normalizeCatalogSettings(input = {}, { enabledCurrencies = [] } = {}) {
+  if (!input || typeof input !== "object" || Array.isArray(input)) {
+    throw new TypeError("La configuración del catálogo debe ser un objeto");
+  }
+  if (!Array.isArray(enabledCurrencies)) {
+    throw new TypeError("Las monedas habilitadas deben ser una lista");
+  }
+
+  const primaryCurrency = String(input.primaryCurrency ?? DEFAULT_CATALOG_SETTINGS.primaryCurrency)
+    .trim()
+    .toUpperCase();
+  const enabledCodes = enabledCurrencies.map(item =>
+    String(typeof item === "string" ? item : item?.code ?? "").trim().toUpperCase()
+  ).filter(Boolean);
+
+  if (!/^[A-Z]{3}$/u.test(primaryCurrency)) {
+    throw new TypeError("Seleccioná una moneda principal válida");
+  }
+  if (!enabledCodes.includes(primaryCurrency)) {
+    throw new TypeError("La moneda principal debe estar habilitada en el catálogo");
+  }
+  if (input.photosEnabled !== undefined && typeof input.photosEnabled !== "boolean") {
+    throw new TypeError("La visibilidad de las fotografías debe ser verdadera o falsa");
+  }
+
+  return {
+    primaryCurrency,
+    photosEnabled: input.photosEnabled ?? DEFAULT_CATALOG_SETTINGS.photosEnabled,
+  };
+}

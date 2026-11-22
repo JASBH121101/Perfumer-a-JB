@@ -54,3 +54,35 @@ test("storefront preferences use the existing business_settings table with an up
     assert.ok(publicCss.includes(`data-storefront-campaign="${campaign}"`), campaign);
   }
 });
+
+
+test("Admin exposes validated primary-currency and public-photo catalog settings", () => {
+  const route = worker.slice(worker.indexOf("async function handleAdmin"), worker.indexOf("export async function handleRequest"));
+  assert.ok(adminHtml.includes('id="catalog-settings-form"'));
+  assert.ok(adminHtml.includes('id="catalog-primary-currency"'));
+  assert.ok(adminHtml.includes('id="catalog-photos-enabled"'));
+  assert.ok(adminScript.includes('api("/api/admin/catalog-settings",{method:"PUT"'));
+  assert.ok(route.includes('pathname === "/api/admin/catalog-settings" && request.method === "PUT"'));
+  assert.ok(route.includes("requireAdmin(request, database, now)"));
+  assert.ok(route.includes("assertSameOrigin(request, url, env)"));
+  assert.ok(route.includes("application.updateCatalogSettings"));
+  assert.match(repository, /INSERT INTO business_settings[\s\S]*primaryCurrency/u);
+  assert.match(repository, /INSERT INTO business_settings[\s\S]*photosEnabled/u);
+});
+
+
+test("Admin catalog settings browser audit is confined to a local synthetic preview", () => {
+  const audit = read("../scripts/audit-admin-catalog-settings.mjs");
+  const preview = read("../scripts/performance-preview-server.mjs");
+  assert.ok(audit.includes('["127.0.0.1", "localhost"]'));
+  assert.ok(audit.includes("isolated local synthetic preview"));
+  assert.ok(audit.includes("/__qa/reset-catalog-config"));
+  assert.ok(audit.includes("/__qa/reset-products"));
+  assert.ok(audit.includes("catalog-settings-form"));
+  assert.ok(audit.includes("QA Colección temporal"));
+  assert.ok(audit.includes("A maximum of 5 WhatsApp contacts is allowed"));
+  assert.ok(preview.includes("normalizeCatalogSettings"));
+  assert.ok(preview.includes("catalogSettings.photosEnabled ? product.images : []"));
+  assert.ok(preview.includes("syntheticContactPrefix"));
+  assert.ok(preview.includes("adminBootstrap.contacts.length >= 5"));
+});

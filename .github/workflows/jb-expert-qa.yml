@@ -73,6 +73,9 @@ on:
       - "src/**"
       - "tests/**"
       - "schemas/**"
+      # Changes to browser audit scripts must always rerun the full QA workflow.
+      # Includes CRUD create/edit/delete, isolated fixtures, export, and logout regression checks.
+      - "scripts/**"
       - "jb-expert-qa.config.json"
       - ".github/workflows/**"
   workflow_dispatch:
@@ -234,7 +237,7 @@ jobs:
         run: |
           set -euo pipefail
           node scripts/measure-live-storefront.mjs \
-            --site=https://jasbh121101.github.io/Perfumer-a-JB/ \
+            --site=https://perfumeria-jb.pages.dev/ \
             --repetitions=2 \
             --output=.jb-expert-qa/reports/live-end-to-end-performance.json
 
@@ -374,6 +377,19 @@ jobs:
             --url="$TARGET_URL" \
             --output=.jb-expert-qa/reports/storefront-variants.json \
             --screenshots=.jb-expert-qa/reports/storefront-variant-evidence
+
+      - name: Auditoría funcional del catálogo, configuraciones y contactos (PR)
+        if: steps.source.outputs.found == 'true' && github.event_name == 'pull_request'
+        env:
+          PLAYWRIGHT_MODULE: ${{ runner.temp }}/jb-expert-qa/node_modules/playwright/index.mjs
+          TARGET_URL: http://127.0.0.1:8787/
+        run: |
+          set -euo pipefail
+          mkdir -p .jb-expert-qa/reports/admin-catalog-settings-evidence
+          node scripts/audit-admin-catalog-settings.mjs \
+            --url="$TARGET_URL" \
+            --output=.jb-expert-qa/reports/admin-catalog-settings.json \
+            --screenshots=.jb-expert-qa/reports/admin-catalog-settings-evidence
 
       - name: Detener preview visual local de la PR
         if: always() && github.event_name == 'pull_request'

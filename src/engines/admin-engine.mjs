@@ -307,6 +307,13 @@ export function prepareAdminProduct(input, {
   if (!Number.isSafeInteger(stockQuantity) || stockQuantity < 0 || stockQuantity > 1000000) {
     throw new TypeError("Stock quantity must be an integer between 0 and 1000000");
   }
+  if (input.stockMovementReason != null && typeof input.stockMovementReason !== "string") {
+    throw new TypeError("Stock movement reason must be text");
+  }
+  const stockMovementReason = String(input.stockMovementReason ?? "").trim();
+  if (stockMovementReason.length > 180) {
+    throw new TypeError("Stock movement reason must contain at most 180 characters");
+  }
 
   const rawImages = Array.isArray(input.images) ? input.images : [];
   if (rawImages.length > 6) throw new TypeError("A product may have at most 6 images");
@@ -345,6 +352,7 @@ export function prepareAdminProduct(input, {
     purchaseCost,
     purchaseCostCurrencyCode,
     stockQuantity,
+    stockMovementReason,
     ...timestamps,
   };
 }
@@ -406,8 +414,7 @@ export async function deleteAdminProduct({ repository, productId } = {}) {
   assertRepository(repository, ["getProduct", "deleteProduct"]);
   const existingProduct = await repository.getProduct(productId);
   if (!existingProduct) return false;
-  await repository.deleteProduct(productId);
-  return true;
+  return Boolean(await repository.deleteProduct(productId));
 }
 
 export function prepareAdminCategory(input, { categories = [], existingCategory = null, idFactory } = {}) {

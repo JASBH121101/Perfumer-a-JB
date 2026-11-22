@@ -7,6 +7,7 @@ import {
   normalizeStorefrontSettings,
   resolvePublicStorefrontSettings
 } from "../src/domain/storefront-settings.mjs";
+import { normalizeCatalogSettings } from "../src/domain/catalog-settings.mjs";
 
 const root = await realpath(resolve(process.env.PREVIEW_ROOT || "public"));
 const axeFile = process.env.AXE_SCRIPT ? await realpath(resolve(process.env.AXE_SCRIPT)) : null;
@@ -47,7 +48,8 @@ const sampleProducts = [
     slug: "aroma-muestra-a",
     name: "Aroma de muestra A",
     description: "Producto ficticio para medir la presentación del catálogo.",
-    categoryName: "Perfumes",
+    categoryName: "Perfume/Fragancia",
+    catalogCategoryId: "qa-category-perfume-fragancia",
     productType: "perfume",
     prices: [{ amount: 650, currency: "NIO" }],
     attributes: {
@@ -59,15 +61,16 @@ const sampleProducts = [
       heartNotes: "Especias",
       baseNotes: "Maderas"
     },
-    images: []
+    images: [{ path: "/assets/logo-perfumeria-jb.svg" }]
   },
   {
     id: "qa-product-2",
     slug: "aroma-muestra-b",
     name: "Aroma de muestra B",
     description: "Segundo producto ficticio para la prueba de carga.",
-    categoryName: "Perfumes",
-    productType: "perfume",
+    categoryName: "Body mist",
+    catalogCategoryId: "qa-category-body-mist",
+    productType: "body_mist",
     prices: [{ amount: 720, currency: "NIO" }],
     attributes: {
       brand: "JB QA",
@@ -75,18 +78,72 @@ const sampleProducts = [
       commercialFamily: "Árabe",
       olfactoryFamily: "Oriental"
     },
-    images: []
+    images: [{ path: "/assets/logo-perfumeria-jb.svg" }]
   }
 ];
 
 const adminBootstrap = {
   products: [],
-  categories: [],
-  currencies: [{ code: "NIO", name: "Córdoba nicaragüense", symbol: "C$" }],
+  categories: [
+    { id: "qa-category-perfumes", name: "Perfumes", slug: "perfumes", isActive: false, sortOrder: 0 },
+    { id: "qa-category-body-mist", name: "Body mist", slug: "body-mist", isActive: true, sortOrder: 1 },
+    { id: "qa-category-sets", name: "Sets", slug: "sets", isActive: false, sortOrder: 2 },
+    { id: "qa-category-decants", name: "Decants", slug: "decants", isActive: false, sortOrder: 3 },
+    { id: "qa-category-perfume-fragancia", name: "Perfume/Fragancia", slug: "perfume-fragancia", isActive: true, sortOrder: 4 }
+  ],
+  currencies: [
+    { code: "NIO", name: "Córdoba nicaragüense", symbol: "C$", enabled: true },
+    { code: "USD", name: "Dólar estadounidense", symbol: "$", enabled: true }
+  ],
   contacts: [],
-  settings: {}
+  settings: { primaryCurrency: "NIO", photosEnabled: true }
 };
+// All catalog, category, contact and product writes in this preview remain in process memory.
+const initialAdminCategories = structuredClone(adminBootstrap.categories);
+let syntheticContactSequence = 0;
+let syntheticCategorySequence = 0;
+let syntheticCatalogCrudEnabled = false;
+let catalogSettings = {
+  primaryCurrency: adminBootstrap.settings.primaryCurrency,
+  photosEnabled: adminBootstrap.settings.photosEnabled,
+};
+let syntheticProducts = [];
+let syntheticProductSequence = 0;
+let syntheticSales = [];
+let syntheticSaleSequence = 0;
+let syntheticStockMovements = [];
+let syntheticMovementSequence = 0;
+let syntheticBootstrapFailures = 0;
 // This state exists only for the lifetime of the local QA preview process.
+
+function recordSyntheticStockMovement({ productId = null, productName, type, quantityChange, quantityBefore, quantityAfter, reason, referenceId = null }) {
+  if (!Number.isSafeInteger(quantityChange) || quantityChange === 0) return;
+  syntheticStockMovements.unshift({
+    id: "qa-stock-movement-" + (++syntheticMovementSequence),
+    productId, productName: String(productName || "Producto de prueba"), type,
+    quantityChange, quantityBefore, quantityAfter, reason: String(reason || ""), referenceId,
+    createdAt: new Date().toISOString()
+  });
+}
+function buildSyntheticSalesSummary() {
+  const groups = new Map();
+  for (const sale of syntheticSales) {
+    let group = groups.get(sale.currency);
+    if (!group) {
+      group = { currency: sale.currency, saleCount: 0, units: 0, revenue: 0, cost: 0, expenses: 0 };
+      groups.set(sale.currency, group);
+    }
+    group.saleCount++;
+    group.units += sale.quantity;
+    group.revenue += sale.unitSalePrice * sale.quantity;
+    group.cost += sale.unitCost * sale.quantity;
+    group.expenses += sale.extraExpense;
+  }
+  return [...groups.values()].map(group => ({
+    ...group, grossProfit: group.revenue - group.cost,
+    netProfit: group.revenue - group.cost - group.expenses
+  }));
+}
 let storefrontSettings = { ...DEFAULT_STOREFRONT_SETTINGS };
 
 async function readJsonBody(request, maxBytes = 8192) {
@@ -111,17 +168,27 @@ function isSyntheticAdminRequest(request) {
 
 function apiResponse(pathname) {
   if (pathname === "/api/catalog") {
+    const activeCategories = adminBootstrap.categories.filter(category => category.isActive === true);
+    const activeCategoryIds = new Set(activeCategories.map(category => category.id));
+    const visibleProducts = sampleProducts
+      .filter(product => activeCategoryIds.has(product.catalogCategoryId))
+      .map(product => ({ ...product, images: catalogSettings.photosEnabled ? product.images : [] }));
+    const visibleCategoryIds = new Set(visibleProducts.map(product => product.catalogCategoryId));
+    const visibleCategories = activeCategories
+      .filter(category => visibleCategoryIds.has(category.id))
+      .map(category => ({ id: category.id, name: category.name, slug: category.slug }));
     return {
+      success: true,
       page: 1,
       pages: 1,
-      total: sampleProducts.length,
-      products: sampleProducts,
-      categories: [
-        { id: "qa-category-1", slug: "perfumes", name: "Perfumes" },
-        { id: "qa-category-2", slug: "sets", name: "Sets" }
-      ],
-      segments: [{ id: "perfumes", label: "Perfumes", count: sampleProducts.length }],
-      contacts: [],
+      total: visibleProducts.length,
+      products: visibleProducts,
+      categories: visibleCategories,
+      segments: [{ id: "perfumes", label: "Perfumes", count: visibleProducts.length }],
+      contacts: adminBootstrap.contacts
+        .filter(contact => contact.showPublic === true)
+        .map(({ id, label, phone, isPrimary }) => ({ id, label, phone, isPrimary })),
+      photosEnabled: catalogSettings.photosEnabled,
       storefront: resolvePublicStorefrontSettings(storefrontSettings)
     };
   }
@@ -130,10 +197,11 @@ function apiResponse(pathname) {
   }
   if (pathname === "/api/auth/setup-status") return { setupRequired: false };
   if (pathname === "/api/admin/bootstrap-data") {
-    return { ...adminBootstrap, settings: { storefront: { ...storefrontSettings } } };
+    return { ...adminBootstrap, products: syntheticProducts, settings: { ...adminBootstrap.settings, ...catalogSettings, storefront: { ...storefrontSettings } } };
   }
-  if (pathname === "/api/admin/sales") return { sales: [] };
-  if (pathname === "/api/admin/sales/summary") return { summary: [] };
+  if (pathname === "/api/admin/stock-movements") return { success: true, movements: [...syntheticStockMovements] };
+  if (pathname === "/api/admin/sales") return { success: true, sales: [...syntheticSales] };
+  if (pathname === "/api/admin/sales/summary") return { success: true, summary: buildSyntheticSalesSummary() };
   if (pathname === "/api/auth/logout") return { success: true };
   return null;
 }
@@ -154,10 +222,61 @@ const server = createServer(async (request, response) => {
       createReadStream(axeFile).pipe(response);
       return;
     }
+    if (pathname === "/__qa/reset-catalog-config") {
+      if (request.method !== "POST") {
+        sendJson(response, 405, { message: "El reset sintético requiere POST." });
+        return;
+      }
+      if (!isSyntheticAdminRequest(request)) {
+        sendJson(response, 401, { message: "Sesión sintética requerida." });
+        return;
+      }
+      adminBootstrap.categories = structuredClone(initialAdminCategories);
+      adminBootstrap.contacts = [];
+      catalogSettings = { primaryCurrency: "NIO", photosEnabled: true };
+      syntheticContactSequence = 0;
+      syntheticCategorySequence = 0;
+      syntheticCatalogCrudEnabled = false;
+      sendJson(response, 200, { success: true, reset: true });
+      return;
+    }
+    if (pathname === "/__qa/enable-catalog-admin-writes") {
+      if (request.method !== "POST") {
+        sendJson(response, 405, { message: "La habilitación sintética requiere POST." });
+        return;
+      }
+      if (!isSyntheticAdminRequest(request)) {
+        sendJson(response, 401, { message: "Sesión sintética requerida." });
+        return;
+      }
+      syntheticCatalogCrudEnabled = true;
+      sendJson(response, 200, { success: true, enabled: true });
+      return;
+    }
+    if (pathname === "/__qa/reset-products") {
+      if (request.method !== "POST") {
+        sendJson(response, 405, { message: "El reset sintético requiere POST." });
+        return;
+      }
+      if (!isSyntheticAdminRequest(request)) {
+        sendJson(response, 401, { message: "Sesión sintética requerida." });
+        return;
+      }
+      syntheticProducts = [];
+      syntheticProductSequence = 0;
+      syntheticSales = [];
+      syntheticSaleSequence = 0;
+      syntheticStockMovements = [];
+      syntheticMovementSequence = 0;
+      syntheticBootstrapFailures = 0;
+      sendJson(response, 200, { success: true, reset: true });
+      return;
+    }
+
     if (pathname === "/assets/runtime-config.js") {
       const apiBase = "http://" + host + ":" + port + "/api/";
       // QA-only synthetic session: this file is served exclusively by the isolated local preview.
-      // The preview API accepts GET/HEAD only and returns synthetic Admin/catalog fixtures.
+      // The preview API returns synthetic Admin/catalog fixtures and permits only authenticated, in-memory product creation.
       const body = "window.PERFUMERIA_CONFIG = Object.freeze({ apiBaseUrl: " +
         JSON.stringify(apiBase) + " });" +
         "try { sessionStorage.setItem('jb_session_token', 'synthetic-qa-session'); } catch {}" +
@@ -176,7 +295,7 @@ const server = createServer(async (request, response) => {
       if (request.method === "OPTIONS") {
         response.writeHead(204, {
           "access-control-allow-origin": "http://" + host + ":" + port,
-          "access-control-allow-methods": "GET,HEAD,PUT,OPTIONS",
+          "access-control-allow-methods": "GET,HEAD,POST,PUT,DELETE,OPTIONS",
           "access-control-allow-headers": "Authorization,Content-Type,Accept",
           "access-control-allow-credentials": "true",
           "access-control-max-age": "600"
@@ -185,8 +304,377 @@ const server = createServer(async (request, response) => {
         return;
       }
 
-      // The only simulated write permitted in this lab is the storefront settings PUT.
-      // It is held in process memory, requires the synthetic session, and never reaches Neon/R2.
+      // Catalog configuration writes are synthetic and isolated to this preview process.
+      if (request.method === "PUT" && pathname === "/api/admin/catalog-settings") {
+        if (!isSyntheticAdminRequest(request)) {
+          sendJson(response, 401, { message: "Sesión sintética requerida." });
+          return;
+        }
+        try {
+          const payload = await readJsonBody(request);
+          catalogSettings = normalizeCatalogSettings(payload, { enabledCurrencies: adminBootstrap.currencies });
+          sendJson(response, 200, { success: true, settings: { ...catalogSettings } });
+        } catch (error) {
+          sendJson(response, 400, { message: error instanceof Error ? error.message : "Configuración de catálogo inválida." });
+        }
+        return;
+      }
+
+      if (request.method === "POST" && pathname === "/api/admin/categories") {
+        if (!isSyntheticAdminRequest(request)) {
+          sendJson(response, 401, { message: "Sesión sintética requerida." });
+          return;
+        }
+        if (!syntheticCatalogCrudEnabled) {
+          sendJson(response, 405, { message: "CRUD de catálogo deshabilitado en esta vista previa." });
+          return;
+        }
+        try {
+          const payload = await readJsonBody(request);
+          const name = String(payload.name ?? "").trim();
+          if (!name || name.length > 80) throw new TypeError("El nombre de categoría debe tener entre 1 y 80 caracteres.");
+          const slug = name.normalize("NFD").replace(/[\u0300-\u036f]/gu, "").toLowerCase().replace(/[^a-z0-9]+/gu, "-").replace(/^-|-$/gu, "");
+          if (adminBootstrap.categories.some(item => item.slug === slug)) throw new TypeError("Ya existe una categoría con ese nombre.");
+          const category = { id: "qa-category-new-" + (++syntheticCategorySequence), name, slug, isActive: true, sortOrder: adminBootstrap.categories.length };
+          adminBootstrap.categories.push(category);
+          sendJson(response, 201, { success: true, category });
+        } catch (error) {
+          sendJson(response, 400, { message: error instanceof Error ? error.message : "Categoría sintética inválida." });
+        }
+        return;
+      }
+
+      const categoryStatusPrefix = "/api/admin/categories/";
+      const categoryStatusSuffix = "/status";
+      if (request.method === "PATCH" && pathname.startsWith(categoryStatusPrefix) && pathname.endsWith(categoryStatusSuffix)) {
+        if (!isSyntheticAdminRequest(request)) {
+          sendJson(response, 401, { message: "Sesión sintética requerida." });
+          return;
+        }
+        if (!syntheticCatalogCrudEnabled) {
+          sendJson(response, 405, { message: "CRUD de catálogo deshabilitado en esta vista previa." });
+          return;
+        }
+        try {
+          const payload = await readJsonBody(request);
+          if (typeof payload.isActive !== "boolean") throw new TypeError("El estado de categoría debe ser verdadero o falso.");
+          const categoryId = decodeURIComponent(pathname.slice(categoryStatusPrefix.length, -categoryStatusSuffix.length));
+          const category = adminBootstrap.categories.find(item => item.id === categoryId);
+          if (!category) {
+            sendJson(response, 404, { message: "Categoría sintética no encontrada." });
+            return;
+          }
+          category.isActive = payload.isActive;
+          sendJson(response, 200, { success: true, category });
+        } catch (error) {
+          sendJson(response, 400, { message: error instanceof Error ? error.message : "Estado de categoría inválido." });
+        }
+        return;
+      }
+
+      if (request.method === "POST" && pathname === "/api/admin/contacts") {
+        if (!isSyntheticAdminRequest(request)) {
+          sendJson(response, 401, { message: "Sesión sintética requerida." });
+          return;
+        }
+        if (!syntheticCatalogCrudEnabled) {
+          sendJson(response, 405, { message: "CRUD de contactos deshabilitado en esta vista previa." });
+          return;
+        }
+        try {
+          const payload = await readJsonBody(request);
+          if (adminBootstrap.contacts.length >= 5) throw new TypeError("A maximum of 5 WhatsApp contacts is allowed");
+          const label = String(payload.label ?? "").trim();
+          const phone = String(payload.phone ?? "").replace(/\D/gu, "");
+          if (!label || label.length > 60) throw new TypeError("Contact label must contain 1 to 60 characters");
+          if (phone.length < 8 || phone.length > 15) throw new TypeError("WhatsApp phone must contain 8 to 15 digits including country code");
+          if (payload.isPrimary !== undefined && typeof payload.isPrimary !== "boolean") throw new TypeError("isPrimary must be boolean");
+          if (payload.showPublic !== undefined && typeof payload.showPublic !== "boolean") throw new TypeError("showPublic must be boolean");
+          if (payload.isPrimary) adminBootstrap.contacts.forEach(item => { item.isPrimary = false; });
+          const contact = { id: "qa-contact-" + (++syntheticContactSequence), label, phone, isPrimary: payload.isPrimary === true, showPublic: payload.showPublic !== false, sortOrder: adminBootstrap.contacts.length };
+          adminBootstrap.contacts.push(contact);
+          sendJson(response, 201, { success: true, contact });
+        } catch (error) {
+          sendJson(response, 400, { message: error instanceof Error ? error.message : "Contacto sintético inválido." });
+        }
+        return;
+      }
+
+      const syntheticContactPrefix = "/api/admin/contacts/";
+      if (pathname.startsWith(syntheticContactPrefix) && (request.method === "PUT" || request.method === "DELETE")) {
+        if (!isSyntheticAdminRequest(request)) {
+          sendJson(response, 401, { message: "Sesión sintética requerida." });
+          return;
+        }
+        if (!syntheticCatalogCrudEnabled) {
+          sendJson(response, 405, { message: "CRUD de contactos deshabilitado en esta vista previa." });
+          return;
+        }
+        const contactId = decodeURIComponent(pathname.slice(syntheticContactPrefix.length));
+        const index = adminBootstrap.contacts.findIndex(item => item.id === contactId);
+        if (index < 0) {
+          sendJson(response, 404, { message: "Contacto sintético no encontrado." });
+          return;
+        }
+        if (request.method === "DELETE") {
+          adminBootstrap.contacts.splice(index, 1);
+          sendJson(response, 200, { success: true, deleted: true });
+          return;
+        }
+        try {
+          const payload = await readJsonBody(request);
+          const label = String(payload.label ?? "").trim();
+          const phone = String(payload.phone ?? "").replace(/\D/gu, "");
+          if (!label || label.length > 60) throw new TypeError("Contact label must contain 1 to 60 characters");
+          if (phone.length < 8 || phone.length > 15) throw new TypeError("WhatsApp phone must contain 8 to 15 digits including country code");
+          if (payload.isPrimary !== undefined && typeof payload.isPrimary !== "boolean") throw new TypeError("isPrimary must be boolean");
+          if (payload.showPublic !== undefined && typeof payload.showPublic !== "boolean") throw new TypeError("showPublic must be boolean");
+          if (payload.isPrimary) adminBootstrap.contacts.forEach(item => { item.isPrimary = false; });
+          const contact = { ...adminBootstrap.contacts[index], label, phone, isPrimary: payload.isPrimary === true, showPublic: payload.showPublic !== false };
+          adminBootstrap.contacts[index] = contact;
+          sendJson(response, 200, { success: true, contact });
+        } catch (error) {
+          sendJson(response, 400, { message: error instanceof Error ? error.message : "Contacto sintético inválido." });
+        }
+        return;
+      }
+
+      // Synthetic product-create is permitted only for authenticated QA sessions.
+      // It is held in process memory, never reaches Neon/R2, and is used to exercise
+      // the real browser form payload/refresh path without production data.
+      if (request.method === "GET" && pathname === "/api/admin/bootstrap-data" && syntheticBootstrapFailures > 0) {
+        syntheticBootstrapFailures--;
+        sendJson(response, 503, { message: "Fallo de bootstrap simulado para probar recuperación tras guardar." });
+        return;
+      }
+
+      if (request.method === "POST" && pathname === "/api/admin/products") {
+        if (!isSyntheticAdminRequest(request)) {
+          sendJson(response, 401, { message: "Sesión sintética requerida." });
+          return;
+        }
+        try {
+          const payload = await readJsonBody(request);
+          if (payload.name === "QA Simulated API Failure") {
+            sendJson(response, 422, { message: "Fallo de API simulado para comprobar recuperación del formulario." });
+            return;
+          }
+          const activeCategory = adminBootstrap.categories.find(category =>
+            category.id === payload.catalogCategoryId && category.isActive === true);
+          if (!activeCategory) {
+            sendJson(response, 400, { message: "La categoría seleccionada no está activa en el laboratorio." });
+            return;
+          }
+          const categoryTemplate = activeCategory.slug === "body-mist" ? "body-mist"
+            : activeCategory.slug === "sets" ? "sets"
+            : activeCategory.slug === "decants" ? "decants" : "perfumes";
+          if (payload.categoryId !== categoryTemplate) {
+            sendJson(response, 400, { message: "La plantilla del producto no coincide con su categoría." });
+            return;
+          }
+          if (!payload.name || !payload.productType || !payload.prices || !Object.keys(payload.prices).length ||
+              !Number.isFinite(Number(payload.purchaseCost)) || !Number.isFinite(Number(payload.stockQuantity))) {
+            sendJson(response, 400, { message: "El laboratorio rechazó un producto incompleto." });
+            return;
+          }
+          if (categoryTemplate === "decants") {
+            const source = syntheticProducts.find(product => product.id === payload.attributes?.parentFragranceId && product.categoryId === "perfumes");
+            if (!source || Number(payload.attributes?.volumeMl) <= 0) {
+              sendJson(response, 400, { message: "El decant requiere un perfume de origen simulado válido y volumen positivo." });
+              return;
+            }
+          }
+          const id = "qa-product-" + (++syntheticProductSequence);
+          const currency = Object.keys(payload.prices)[0];
+          const product = {
+            ...payload,
+            id,
+            slug: String(payload.name).toLowerCase().replace(/[^a-z0-9]+/gu, "-").replace(/^-|-$/gu, ""),
+            price: { amount: Number(payload.prices[currency]), currency },
+            prices: Object.fromEntries(Object.entries(payload.prices).map(([code, amount]) => [code, Number(amount)])),
+            stockQuantity: Number(payload.stockQuantity ?? 0),
+            images: [],
+            tags: Array.isArray(payload.tags) ? payload.tags : []
+          };
+          syntheticProducts.push(product);
+          if (product.stockQuantity > 0) recordSyntheticStockMovement({
+            productId: id, productName: product.name, type: "initial",
+            quantityChange: product.stockQuantity, quantityBefore: 0, quantityAfter: product.stockQuantity,
+            reason: payload.stockMovementReason || "Stock inicial registrado", referenceId: id
+          });
+          if (payload.name === "QA Simulated Refresh Failure") syntheticBootstrapFailures = 1;
+          sendJson(response, 201, { success: true, product });
+        } catch (error) {
+          sendJson(response, 400, { message: error instanceof Error ? error.message : "Producto sintético inválido." });
+        }
+        return;
+      }
+
+      // Synthetic product PUT/DELETE supports CRUD browser QA in process memory only.
+      // It never connects to Neon or R2 and always requires the isolated QA session.
+      const syntheticProductMatch = pathname.match(/^\/api\/admin\/products\/([^/]+)$/u);
+      if (syntheticProductMatch && (request.method === "PUT" || request.method === "DELETE")) {
+        if (!isSyntheticAdminRequest(request)) {
+          sendJson(response, 401, { message: "Sesión sintética requerida." });
+          return;
+        }
+        const productId = syntheticProductMatch[1];
+        const productIndex = syntheticProducts.findIndex(product => String(product.id) === productId);
+        if (productIndex < 0) {
+          sendJson(response, 404, { message: "Producto sintético no encontrado." });
+          return;
+        }
+        if (request.method === "PUT") {
+          try {
+            const payload = await readJsonBody(request);
+            if (payload.name === "QA Simulated Update Failure") {
+              sendJson(response, 422, { message: "Fallo de actualización simulado para comprobar recuperación del formulario." });
+              return;
+            }
+            const activeCategory = adminBootstrap.categories.find(category =>
+              category.id === (payload.catalogCategoryId ?? syntheticProducts[productIndex].catalogCategoryId) && category.isActive === true);
+            if (!activeCategory) {
+              sendJson(response, 400, { message: "La categoría seleccionada no está activa en el laboratorio." });
+              return;
+            }
+            const categoryTemplate = activeCategory.slug === "body-mist" ? "body-mist"
+              : activeCategory.slug === "sets" ? "sets"
+              : activeCategory.slug === "decants" ? "decants" : "perfumes";
+            if ((payload.categoryId ?? syntheticProducts[productIndex].categoryId) !== categoryTemplate) {
+              sendJson(response, 400, { message: "La plantilla del producto no coincide con su categoría." });
+              return;
+            }
+            if (!String(payload.name ?? "").trim() || !payload.productType || !payload.prices ||
+                !Object.keys(payload.prices).length || !Number.isFinite(Number(payload.purchaseCost)) ||
+                !Number.isSafeInteger(Number(payload.stockQuantity)) || Number(payload.stockQuantity) < 0) {
+              sendJson(response, 400, { message: "El laboratorio rechazó una actualización incompleta." });
+              return;
+            }
+            const current = syntheticProducts[productIndex];
+            const previousStock = Number(current.stockQuantity ?? 0);
+            const nextStock = Number(payload.stockQuantity ?? previousStock);
+            const prices = Object.fromEntries(Object.entries(payload.prices).map(([code, amount]) => [code, Number(amount)]));
+            const currency = Object.keys(prices)[0];
+            const updated = {
+              ...current,
+              ...payload,
+              id: current.id,
+              slug: String(payload.name).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/gu, "").replace(/[^a-z0-9]+/gu, "-").replace(/^-|-$/gu, ""),
+              prices,
+              price: { amount: prices[currency], currency },
+              stockQuantity: nextStock,
+              images: Array.isArray(payload.images) ? payload.images : current.images,
+              tags: Array.isArray(payload.tags) ? payload.tags : current.tags
+            };
+            syntheticProducts[productIndex] = updated;
+            if (nextStock !== previousStock) recordSyntheticStockMovement({
+              productId: current.id, productName: updated.name, type: "adjustment",
+              quantityChange: nextStock - previousStock, quantityBefore: previousStock, quantityAfter: nextStock,
+              reason: payload.stockMovementReason || "Ajuste manual desde la ficha del producto", referenceId: current.id
+            });
+            sendJson(response, 200, { success: true, product: updated });
+          } catch (error) {
+            sendJson(response, 400, { message: error instanceof Error ? error.message : "Actualización sintética inválida." });
+          }
+          return;
+        }
+
+        const current = syntheticProducts[productIndex];
+        if (current.name === "QA Simulated Delete Failure") {
+          sendJson(response, 503, { message: "Fallo de eliminación simulado para comprobar recuperación del inventario." });
+          return;
+        }
+        const currentStock = Number(current.stockQuantity ?? 0);
+        if (currentStock > 0) recordSyntheticStockMovement({
+          productId: null, productName: current.name, type: "product_removed",
+          quantityChange: -currentStock, quantityBefore: currentStock, quantityAfter: 0,
+          reason: "Existencias retiradas al eliminar el producto", referenceId: current.id
+        });
+        syntheticProducts.splice(productIndex, 1);
+        if (current.name === "QA Simulated Delete Refresh Failure") syntheticBootstrapFailures = 1;
+        sendJson(response, 200, { success: true, deleted: true });
+        return;
+      }
+
+      // Sales and their inventory effects are held only in this local preview process.
+      // These handlers mirror the Admin API for browser QA; no Neon or R2 calls occur.
+      if (request.method === "POST" && pathname === "/api/admin/sales") {
+        if (!isSyntheticAdminRequest(request)) {
+          sendJson(response, 401, { message: "Sesión sintética requerida." });
+          return;
+        }
+        try {
+          const payload = await readJsonBody(request);
+          const product = syntheticProducts.find(item => String(item.id) === String(payload.productId || ""));
+          if (!product) throw new TypeError("Seleccioná un producto válido del inventario");
+          const quantity = Number(payload.quantity);
+          if (!Number.isSafeInteger(quantity) || quantity < 1 || quantity > 100000) throw new TypeError("La cantidad debe ser un entero mayor que cero");
+          const currency = String(payload.currency || "").toUpperCase();
+          const currencyDefinition = adminBootstrap.currencies.find(item => item.code === currency && item.enabled !== false);
+          if (!currencyDefinition) throw new TypeError("Seleccioná una moneda habilitada");
+          const productCurrency = String(product.purchaseCostCurrencyCode || product.price?.currency || Object.keys(product.prices || {})[0] || "").toUpperCase();
+          if (currency !== productCurrency) throw new TypeError("La venta y el costo de compra deben usar la misma moneda registrada en el producto");
+          const unitSalePrice = Number(payload.unitSalePrice);
+          const unitCost = Number(product.purchaseCost);
+          const extraExpense = Number(payload.extraExpense || 0);
+          if (![unitSalePrice, unitCost, extraExpense].every(value => Number.isFinite(value) && value >= 0)) throw new TypeError("Los importes de la venta no son válidos");
+          const soldAt = String(payload.soldAt || "");
+          if (!/^\d{4}-\d{2}-\d{2}$/u.test(soldAt) || new Date(soldAt + "T12:00:00Z").toISOString().slice(0, 10) !== soldAt) throw new TypeError("La fecha de venta no es válida");
+          const notes = String(payload.notes || "").trim();
+          if (notes.length > 500) throw new TypeError("La nota admite hasta 500 caracteres");
+          const stockBefore = Number(product.stockQuantity || 0);
+          const stockDeducted = stockBefore >= quantity;
+          if (!stockDeducted && product.attributes?.availability !== "on_order") throw new TypeError("Existencias insuficientes. Actualizá el stock o marcá el producto como bajo pedido");
+          const sale = {
+            id: "qa-sale-" + (++syntheticSaleSequence), productId: product.id, productName: product.name,
+            quantity, currency, unitSalePrice, unitCost, extraExpense, stockDeducted, soldAt, notes
+          };
+          syntheticSales.unshift(sale);
+          if (stockDeducted) {
+            product.stockQuantity = stockBefore - quantity;
+            recordSyntheticStockMovement({
+              productId: product.id, productName: product.name, type: "sale",
+              quantityChange: -quantity, quantityBefore: stockBefore, quantityAfter: product.stockQuantity,
+              reason: "Salida por venta registrada", referenceId: sale.id
+            });
+          }
+          sendJson(response, 201, { success: true, sale });
+        } catch (error) {
+          sendJson(response, 400, { message: error instanceof Error ? error.message : "Venta sintética inválida." });
+        }
+        return;
+      }
+
+      const syntheticSaleMatch = pathname.match(/^\/api\/admin\/sales\/([^/]+)$/u);
+      if (request.method === "DELETE" && syntheticSaleMatch) {
+        if (!isSyntheticAdminRequest(request)) {
+          sendJson(response, 401, { message: "Sesión sintética requerida." });
+          return;
+        }
+        const saleId = decodeURIComponent(syntheticSaleMatch[1]);
+        const saleIndex = syntheticSales.findIndex(item => item.id === saleId);
+        if (saleIndex < 0) {
+          sendJson(response, 404, { message: "La venta no existe." });
+          return;
+        }
+        const [sale] = syntheticSales.splice(saleIndex, 1);
+        if (sale.stockDeducted) {
+          const product = syntheticProducts.find(item => String(item.id) === String(sale.productId));
+          if (product) {
+            const before = Number(product.stockQuantity || 0);
+            product.stockQuantity = before + sale.quantity;
+            recordSyntheticStockMovement({
+              productId: product.id, productName: product.name, type: "sale_reversal",
+              quantityChange: sale.quantity, quantityBefore: before, quantityAfter: product.stockQuantity,
+              reason: "Reintegro por anulación de venta", referenceId: sale.id
+            });
+          }
+        }
+        sendJson(response, 200, { success: true, deleted: true });
+        return;
+      }
+
+      // Storefront settings is also a synthetic, in-memory write; no Neon/R2 access.
       if (request.method === "PUT" && pathname === "/api/admin/storefront-settings") {
         if (!isSyntheticAdminRequest(request)) {
           sendJson(response, 401, { message: "Sesión sintética requerida." });

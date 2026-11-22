@@ -266,6 +266,19 @@ async function handleAdmin(request, url, application, database, now, env) {
 
   const contactMatch = pathname.match(/^\/api\/admin\/contacts\/([^/]+)$/u);
 
+  if (pathname === "/api/admin/catalog-settings" && request.method === "PUT") {
+    assertSameOrigin(request, url, env);
+    try {
+      const settings = await application.updateCatalogSettings(await readJson(request));
+      return json({ success: true, settings });
+    } catch (error) {
+      if (error instanceof TypeError) {
+        throw new HttpError(400, "invalid_catalog_settings", error.message);
+      }
+      throw error;
+    }
+  }
+
   if (pathname === "/api/admin/storefront-settings" && request.method === "PUT") {
     assertSameOrigin(request, url, env);
     const body = await readJson(request);
@@ -317,6 +330,9 @@ async function handleAdmin(request, url, application, database, now, env) {
   }
   if (pathname === "/api/admin/sales" && request.method === "GET") {
     return json({ success: true, sales: await application.listSales() });
+  }
+  if (pathname === "/api/admin/stock-movements" && request.method === "GET") {
+    return json({ success: true, movements: await application.listStockMovements() });
   }
   if (pathname === "/api/admin/sales/summary" && request.method === "GET") {
     const period = url.searchParams.get("period") || "all";

@@ -11,10 +11,18 @@ const adminHtml = await readFile(new URL("../public/admin/index.html", import.me
 test("Admin mobile functional audit is confined to local synthetic preview", () => {
   assert.match(audit, /127\.0\.0\.1","localhost/);
   assert.match(audit, /isolated local preview/);
+  assert.match(audit, /__qa\/reset-products/);
+  assert.match(audit, /data-admin-nav="settings"/);
+  assert.match(audit, /#logout-button/);
+  assert.match(audit, /Synthetic product dataset is isolated and empty/);
   assert.match(audit, /serviceWorkers:"block"/);
   assert.match(audit, /acceptDownloads:true/);
   assert.match(audit, /Synthetic-Password-123!/);
-  assert.match(audit, /Only mock auth requests may mutate/);
+  assert.ok(audit.includes("Only synthetic auth, product CRUD and in-memory sale create/delete writes may mutate in this audit"));
+  assert.match(audit, /Successful product update must use the synthetic owner session/);
+  assert.match(audit, /Successful product deletion must use the synthetic owner session/);
+  assert.match(audit, /Unauthenticated PUT must return HTTP 401/);
+  assert.match(audit, /Unauthenticated DELETE must return HTTP 401/);
 });
 
 test("Functional audit covers five navigation modules, modal, forms, PDF and exports", () => {
@@ -22,14 +30,30 @@ test("Functional audit covers five navigation modules, modal, forms, PDF and exp
   assert.match(audit, /44px minimum touch targets/);
   assert.match(audit, /\.admin-nav \[data-admin-nav\]/);
   assert.ok(audit.includes('.admin-nav [data-admin-nav="${section}"]'));
-  assert.match(audit, /product editor opens as accessible modal/i);
+  assert.match(audit, /Product editor opens, closes, reopens and closes with Escape/i);
   assert.match(audit, /PDF preview opens accessible design dialog/);
   assert.match(audit, /JSON backup downloads a valid schema document/);
   assert.match(audit, /CSV export downloads the expected column header/);
+  assert.match(audit, /JSON backup validation reads the file locally/);
+  assert.match(audit, /CSV validation reads the file locally/);
+  assert.match(audit, /Invalid backup is rejected locally/);
+  assert.match(audit, /must not write to the API/);
   assert.match(audit, /Logout clears the synthetic session/);
   assert.match(audit, /Synthetic login flow restores dashboard/);
   assert.match(audit, /External requests were observed/);
-  assert.match(audit, /Runtime errors:/);
+  assert.match(audit, /Runtime errors \(including unexpected HTTP responses\):/);
+  assert.match(audit, /expectedApiResponses\.some\(item=>item\.method==="POST"&&item\.path==="\/api\/admin\/products"&&item\.status===401\)/);
+  assert.match(audit, /expectedApiResponses\.some\(item=>item\.method==="POST"&&item\.path==="\/api\/admin\/products"&&item\.status===422\)/);
+  assert.match(audit, /expectedNetworkConsoleErrors/);
+  assert.match(audit, /expectedBootstrapFailure/);
+  assert.match(audit, /json\.metadata\.productCount,json\.catalog\.products\.length/);
+  assert.match(audit, /QA Perfume Create Success/);
+  assert.match(audit, /QA Perfume CRUD Edited/);
+  assert.match(audit, /Product update failure preserves the editor/);
+  assert.match(audit, /Canceling product deletion preserves the record/);
+  assert.match(audit, /Successful DELETE followed by refresh failure/);
+  assert.match(audit, /QA Body Mist Create Success/);
+  assert.match(audit, /QA Simulated Refresh Failure/);
 });
 
 
@@ -51,7 +75,8 @@ test("Required forms are validated only while their containing UI is visible", (
 test("CSV export audit accounts for the UTF-8 BOM before checking the schema header", () => {
   assert.ok(audit.includes('csv.startsWith("\\uFEFF"+csvHeader)'));
   assert.ok(audit.includes('replace(/^\\uFEFF/u,"")'));
-  assert.match(adminScript, /"\\uFEFF"\+rows\.join\("\\r\\n"\)/);
+  assert.ok(adminScript.includes('"\\uFEFF"+content'));
+  assert.ok(adminScript.includes("exportProductsCSV(data.products)"));
 });
 
 test("Admin username validation pattern is compatible with modern RegExp v mode", () => {
@@ -69,4 +94,31 @@ test("Admin product editor formats gross margin and restores focus without recur
   assert.match(adminScript, /\(sale-purchase\)\/sale/);
   assert.match(adminScript, /function restoreProductEditorFocus\(\)\s*\{\s*const target=editorReturnFocus;/);
   assert.doesNotMatch(adminScript, /function restoreProductEditorFocus\(\)\s*\{\s*restoreProductEditorFocus\(\);/);
+});
+
+
+test("Admin uses one shared, browser-safe transfer contract for backup exports and verification", () => {
+  assert.match(adminScript, /loadCatalogTransferModule/);
+  assert.match(adminScript, /exportCatalogJSON: serializeCatalog/);
+  assert.match(adminScript, /exportProductsCSV\(data\.products\)/);
+  assert.match(adminScript, /importCatalogJSON\(contents\)/);
+  assert.match(adminScript, /importProductsCSV\(contents\)/);
+  assert.match(adminScript, /Solo se verificó su contenido; no se restauró ni modificó ningún dato/);
+  assert.match(adminHtml, /id="verify-catalog-backup"/);
+  assert.match(adminHtml, /id="catalog-backup-file"/);
+  assert.match(adminHtml, /accept="\.json,\.csv,application\/json,text\/csv"/);
+});
+
+test("Browser audit exercises actual sale, stock ledger and generated PDF flows", () => {
+  for (const phrase of [
+    "Editing product stock creates a visible positive adjustment",
+    "Sales API rejects a quantity greater than available stock",
+    "A successful sale records revenue, cost and expense, deducts stock",
+    "Deleting a sale restores the exact quantity to inventory",
+    "Inventory ledger displays initial stock, adjustments, sale deduction and sale reversal",
+    "PDF button creates a rendered, non-empty PDF",
+  ]) assert.ok(audit.includes(phrase), "Missing browser interaction: " + phrase);
+  assert.match(audit, /pdfPopup\.pdf\(\{format:"A4",printBackground:true\}\)/);
+  assert.match(audit, /salesWrites\.some\(item=>item\.method==="POST"/);
+  assert.match(audit, /salesWrites\.some\(item=>item\.method==="DELETE"/);
 });

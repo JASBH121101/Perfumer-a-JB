@@ -110,20 +110,29 @@ test("Admin updates and deletes records visible to Site without leaking drafts",
     catalogCategoryId: "category-perfumes",
     productType: "perfume",
     status: "draft",
-    attributes: { brand: "Casa Aroma" },
+    attributes: { brand: "Casa Aroma", concentration: "EDP" },
     prices: { USD: 59 },
     purchaseCost: 15,
     purchaseCostCurrencyCode: "USD",
     stockQuantity: 2,
+    images: [{ path: "media/night-oud.webp", alt: "Night Oud" }],
+    tags: ["qa", "noche"],
   });
   assert.equal(draft.status, "draft");
   assert.equal((await application.getPublicCatalog()).total, 0);
   const published = await application.updateProduct(draft.id, {
-    ...draft,
     status: "published",
     name: "Night Oud Intense",
   });
   assert.equal(published.name, "Night Oud Intense");
+  assert.equal(published.attributes.brand, "Casa Aroma");
+  assert.equal(published.attributes.concentration, "EDP");
+  assert.deepEqual(published.prices, { USD: 59 });
+  assert.equal(published.purchaseCost, 15);
+  assert.equal(published.purchaseCostCurrencyCode, "USD");
+  assert.equal(published.stockQuantity, 2);
+  assert.deepEqual(published.images, [{ path: "media/night-oud.webp", alt: "Night Oud" }]);
+  assert.deepEqual(published.tags, ["qa", "noche"]);
   assert.equal((await application.getPublicCatalog()).total, 1);
   assert.equal(await application.deleteProduct(draft.id), true);
   assert.equal((await application.getPublicCatalog()).total, 0);

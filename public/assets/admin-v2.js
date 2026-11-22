@@ -14,6 +14,11 @@ async function loadCatalogPdfModule() {
   catalogPdfModulePromise ||= import("./catalog-pdf.js?v=20261120-pdf-campaign-templates-v1");
   return catalogPdfModulePromise;
 }
+let catalogTransferModulePromise = null;
+async function loadCatalogTransferModule() {
+  catalogTransferModulePromise ||= import("./catalog-transfer.js?v=20261122-transfer-v2");
+  return catalogTransferModulePromise;
+}
 import {
   getConcentrationLabel,
   getInspirationLabel,
@@ -402,6 +407,16 @@ function syncStorefrontCampaignFields() {
   $("#storefront-campaign-start").disabled = noCampaign;
   $("#storefront-campaign-end").disabled = noCampaign;
 }
+function renderCatalogSettings() {
+  const select=$("#catalog-primary-currency");
+  const currencies=(Array.isArray(data.currencies)?data.currencies:[]).filter(item=>item?.enabled!==false);
+  const current=String(data.settings?.primaryCurrency||"USD").toUpperCase();
+  select.innerHTML=currencies.map(item=>'<option value="'+escapeHtml(item.code)+'">'+escapeHtml(item.code+' · '+item.name)+'</option>').join("");
+  select.value=currencies.some(item=>item.code===current)?current:(currencies[0]?.code||"");
+  select.disabled=currencies.length===0;
+  $("#save-catalog-settings").disabled=currencies.length===0;
+  $("#catalog-photos-enabled").checked=data.settings?.photosEnabled!==false;
+}
 function renderStorefrontSettings() {
   const settings = data.settings?.storefront || {
     template: "classic", campaignId: "none", customCampaignName: "",
@@ -418,8 +433,9 @@ function renderStorefrontSettings() {
 async function refresh() {
   const result=await api("/api/admin/bootstrap-data");
   data=result;
-  renderProducts(); renderCategories(); renderPdfFilters(); renderContactsAdmin(); renderStats(); renderInventorySummary(); renderStorefrontSettings();
+  renderProducts(); renderCategories(); renderPdfFilters(); renderContactsAdmin(); renderStats(); renderInventorySummary(); renderCatalogSettings(); renderStorefrontSettings();
   initializeSalesForm();
+  await refreshStockMovements();
 }
 function renderStats() {
   $("#stat-products").textContent=data.products.length;
@@ -442,6 +458,36 @@ function renderInventorySummary() {
     </div>
   </article>`).join("");
 }
+function renderStockMovements(rows) {
+  const body=$("#stock-movements-table");
+  if(!body)return;
+  const labels={initial:"Stock inicial",adjustment:"Ajuste",sale:"Venta",sale_reversal:"Reintegro",product_removed:"Producto retirado"};
+  body.innerHTML=rows.map(item=>{
+    const change=Number(item.quantityChange)||0;
+    const sign=change>0?"+":"";
+    return `<tr>
+      <td data-label="Fecha">${escapeHtml(new Date(item.createdAt).toLocaleString("es-NI"))}</td>
+      <td data-label="Producto">${escapeHtml(item.productName)}</td>
+      <td data-label="Movimiento">${escapeHtml(labels[item.type]||item.type)}</td>
+      <td data-label="Variación">${sign}${change}</td>
+      <td data-label="Antes">${Number(item.quantityBefore)||0}</td>
+      <td data-label="Después">${Number(item.quantityAfter)||0}</td>
+      <td data-label="Motivo">${escapeHtml(item.reason)}</td>
+    </tr>`;
+  }).join("")||'<tr><td colspan="7" class="muted">Todavía no hay movimientos registrados.</td></tr>';
+}
+async function refreshStockMovements() {
+  const host=$("#stock-movements-table");
+  if(!host)return;
+  try{
+    const result=await api("/api/admin/stock-movements");
+    renderStockMovements(Array.isArray(result.movements)?result.movements:[]);
+    message("#stock-movements-message","");
+  }catch(error){
+    host.innerHTML='<tr><td colspan="7" class="muted">No se pudo cargar el historial de inventario.</td></tr>';
+    message("#stock-movements-message",error.message,true);
+  }
+}
 function formatPrices(product) {
   const prices=product.prices||{};
   return Object.entries(prices).map(([currency,amount])=>new Intl.NumberFormat("es-NI",{style:"currency",currency}).format(amount)).join(" · ") || "—";
@@ -459,7 +505,7 @@ function renderProducts() {
       <td data-label="Ganancia / unidad">${formatMoney(unitProfit,currency)}</td>
       <td data-label="Margen bruto">${unitMargin}</td>
       <td data-label="Estado"><span class="pill-status ${product.status==="published"?"published":""}">${product.status==="published"?"Publicado":"Borrador"}</span></td>
-      <td data-label="Acciones"><div class="table-actions"><button data-edit="${escapeHtml(product.id)}">Editar</button><button data-delete="${escapeHtml(product.id)}">Eliminar</button></div></td>
+      <td data-label="Acciones"><div class="table-actions"><button type="button" data-edit="${escapeHtml(product.id)}">Editar</button><button type="button" data-delete="${escapeHtml(product.id)}">Eliminar</button></div></td>
     </tr>`;
   }).join("") || '<tr><td colspan="8" class="muted">Todavía no hay productos registrados.</td></tr>';
   $("#products-table").querySelectorAll("[data-edit]").forEach(button=>button.addEventListener("click",()=>openEditor(data.products.find(item=>item.id===button.dataset.edit))));
@@ -631,6 +677,7 @@ function renderPrices(prices={},preferredCurrency=null,purchaseCost="",purchaseC
     `<label>Precio de venta (catálogo)<input name="priceAmount" type="number" min="0" step="0.01" value="${escapeHtml(amount)}" required></label>`+
     `<label>Precio de compra por unidad<input name="purchaseCost" type="number" min="0.01" step="0.01" value="${escapeHtml(purchaseCost)}" required></label>`+
     `<label>Existencias iniciales / actuales<input name="stockQuantity" type="number" min="0" max="1000000" step="1" value="${escapeHtml(stockQuantity)}" required></label>`+
+    '<label class="field-wide">Motivo del movimiento de stock (opcional)<input name="stockMovementReason" maxlength="180" placeholder="Ej.: reposición, corrección de conteo, compra"></label>'+
     '<p id="product-profit-preview" class="field-wide product-profit-preview" aria-live="polite"></p>';
   const updateProfit=()=>{
     const sale=Number($("#price-fields [name=priceAmount]").value)||0;
@@ -681,6 +728,21 @@ function openEditor(product=null) {
   (firstField||editor).focus({preventScroll:true});
   message("#editor-message","");
 }
+function handleNewProductClick(event) {
+  event.preventDefault();
+  try {
+    openEditor();
+  } catch (error) {
+    console.error("[Perfumería JB] No se pudo abrir el formulario de producto:", error);
+    const detail = error instanceof Error ? error.message : "Error inesperado.";
+    message("#admin-message", "No se pudo abrir el formulario de producto. " + detail, true);
+  }
+}
+const newProductButton = $("#new-product");
+if (newProductButton) {
+  newProductButton.type = "button";
+  newProductButton.addEventListener("click", handleNewProductClick);
+}
 function restoreProductEditorFocus() {
   const target=editorReturnFocus;
   editorReturnFocus=null;
@@ -689,8 +751,19 @@ function restoreProductEditorFocus() {
 }
 async function removeProduct(id) {
   if(!confirm("¿Eliminar este producto? Esta acción no se puede deshacer.")) return;
-  try { await api("/api/admin/products/"+encodeURIComponent(id),{method:"DELETE"}); await refresh(); message("#admin-message","Producto eliminado."); }
-  catch(error){message("#admin-message",error.message,true);}
+  try {
+    const result = await api("/api/admin/products/"+encodeURIComponent(id),{method:"DELETE"});
+    if(!result?.success||!result?.deleted)throw new Error("El servidor no confirmó la eliminación del producto.");
+  } catch(error) {
+    message("#admin-message",error.message,true);
+    return;
+  }
+  try {
+    await refresh();
+    message("#admin-message","Producto eliminado.");
+  } catch(refreshError) {
+    message("#admin-message","Producto eliminado, pero no se pudo actualizar la lista. Recargá la página para ver los cambios. "+refreshError.message,true);
+  }
 }
 async function toggleCategory(id,isActive) {
   try { await api("/api/admin/categories/"+encodeURIComponent(id)+"/status",{method:"PATCH",body:JSON.stringify({isActive})}); await refresh(); }
@@ -773,7 +846,7 @@ function downloadCatalogFile(filename, content, type) {
   document.body.append(link);
   link.click();
   link.remove();
-  URL.revokeObjectURL(url);
+  window.setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 function renderPdfFilters() {
   const typeSelect = $("#pdf-product-type");
@@ -921,31 +994,67 @@ function runPdfWithSelectedDesign(printImmediately) {
   if (dialog?.open) dialog.close();
   void generateCatalogPdf({ printImmediately, design });
 }
-function exportCatalogJSON() {
-  const date=new Date().toISOString();
-  const documentData={
-    format:"com.jb.perfumeria.catalog-export",
-    schemaVersion:1,
-    metadata:{application:"Perfumería JB",exportedAt:date,productCount:data.products.length},
-    catalog:{products:data.products,categories:data.categories,brands:[],settings:{...data.settings,currencies:data.currencies,contacts:data.contacts}}
-  };
-  downloadCatalogFile("perfumeria-jb-respaldo-"+date.slice(0,10)+".json",JSON.stringify(documentData,null,2)+"\n","application/json;charset=utf-8");
-  message("#admin-message","Respaldo JSON descargado.");
-}
-function exportCatalogCSV() {
-  const columns=["id","sku","name","slug","categoryId","catalogCategoryId","productType","description","status","isFeatured","sortOrder","priceAmount","priceCurrency","purchaseCost","purchaseCostCurrencyCode","stockQuantity","tags","images"];
-  const quote=value=>{
-    const text=Array.isArray(value)?JSON.stringify(value):value==null?"":String(value);
-    return /[,"\r\n]/u.test(text)?'"'+text.replace(/"/gu,'""')+'"':text;
-  };
-  const rows=[columns.join(",")];
-  for(const product of data.products){
-    const price=product.price||{};
-    const row={...product,priceAmount:price.amount,priceCurrency:price.currency,tags:product.tags||[],images:(product.images||[]).map(image=>image.path)};
-    rows.push(columns.map(column=>quote(row[column])).join(","));
+async function exportCatalogJSON() {
+  try {
+    const { exportCatalogJSON: serializeCatalog } = await loadCatalogTransferModule();
+    const date=new Date().toISOString();
+    const content=serializeCatalog({
+      products:data.products,
+      categories:data.categories,
+      brands:[],
+      settings:{
+        ...data.settings,
+        currencies:data.currencies,
+        contacts:data.contacts || [],
+        fieldDefinitions:data.fieldDefinitions || [],
+      },
+    });
+    downloadCatalogFile("perfumeria-jb-respaldo-"+date.slice(0,10)+".json",content,"application/json;charset=utf-8");
+    message("#admin-message","Respaldo JSON validado y descargado. Conservá el archivo fuera del dispositivo.");
+  } catch(error) {
+    message("#admin-message","No se pudo crear el respaldo JSON: "+error.message,true);
   }
-  downloadCatalogFile("perfumeria-jb-productos-"+new Date().toISOString().slice(0,10)+".csv","\uFEFF"+rows.join("\r\n")+"\r\n","text/csv;charset=utf-8");
-  message("#admin-message","Exportación CSV descargada.");
+}
+async function exportCatalogCSV() {
+  try {
+    const { exportProductsCSV } = await loadCatalogTransferModule();
+    const content=exportProductsCSV(data.products);
+    downloadCatalogFile("perfumeria-jb-productos-"+new Date().toISOString().slice(0,10)+".csv","\uFEFF"+content,"text/csv;charset=utf-8");
+    message("#admin-message","Exportación CSV completa descargada.");
+  } catch(error) {
+    message("#admin-message","No se pudo exportar el CSV: "+error.message,true);
+  }
+}
+async function verifyCatalogBackupFile(file) {
+  if(!file)return;
+  if(file.size>10*1024*1024){
+    message("#admin-message","El archivo supera el límite de 10 MB para validación.",true);
+    return;
+  }
+  const filename=String(file.name||"").toLocaleLowerCase("es");
+  try {
+    const { importCatalogJSON, importProductsCSV } = await loadCatalogTransferModule();
+    const contents=await file.text();
+    let document;
+    let format;
+    if(filename.endsWith(".json")){
+      document=importCatalogJSON(contents);
+      format="JSON";
+    }else if(filename.endsWith(".csv")){
+      document=importProductsCSV(contents);
+      format="CSV";
+    }else{
+      throw new TypeError("Seleccioná un archivo con extensión .json o .csv.");
+    }
+    const count=document.catalog.products.length;
+    const categoryCount=document.catalog.categories.length;
+    const detail=format==="JSON"
+      ? count+" productos, "+categoryCount+" categorías y configuración del catálogo"
+      : count+" productos (el CSV no contiene configuración ni categorías)";
+    message("#admin-message","Archivo "+format+" válido: "+detail+". Solo se verificó su contenido; no se restauró ni modificó ningún dato.");
+  } catch(error) {
+    message("#admin-message","Respaldo no válido: "+error.message,true);
+  }
 }
 $("#preview-pdf").addEventListener("click", openPdfDesignDialog);
 $("#export-pdf").addEventListener("click", openPdfDesignDialog);
@@ -1069,7 +1178,13 @@ $("#admin-nav-sales")?.addEventListener("click", () => {
 });
 $("#export-json").addEventListener("click",exportCatalogJSON);
 $("#export-csv").addEventListener("click",exportCatalogCSV);
-$("#new-product").addEventListener("click",()=>openEditor());
+$("#verify-catalog-backup")?.addEventListener("click",()=>$("#catalog-backup-file")?.click());
+$("#catalog-backup-file")?.addEventListener("change",event=>{
+  const file=event.currentTarget.files?.[0];
+  void verifyCatalogBackupFile(file);
+  event.currentTarget.value="";
+});
+// Registered beside openEditor so later Admin initialization cannot leave this button inert.
 $("#cancel-editor").addEventListener("click",()=>{
   void discardNewProductImages();
   $("#product-editor").hidden=true;editingId=null;
@@ -1112,6 +1227,9 @@ $("#product-image-gallery").addEventListener("click",event=>{
   if(event.target.closest("[data-move-image]"))moveImageItem(card.dataset.imageItemId,Number(event.target.closest("[data-move-image]").dataset.moveImage));
   else if(event.target.closest("[data-remove-image]"))removeImageItem(card.dataset.imageItemId);
 });
+$("#product-form").addEventListener("invalid",()=>{
+  message("#editor-message","Completa los campos obligatorios antes de guardar.",true);
+},true);
 $("#product-form").addEventListener("submit",async event=>{
   event.preventDefault(); if(busy)return; busy=true;
   const form=event.currentTarget; const values=new FormData(form); const attributes={}; const prices={};
@@ -1126,19 +1244,51 @@ $("#product-form").addEventListener("submit",async event=>{
   const priceCurrency=String(values.get("priceCurrency")||"");
   const priceAmount=values.get("priceAmount");
   if(priceCurrency&&priceAmount!=="") prices[priceCurrency]=Number(priceAmount);
-  const payload={name:values.get("name"),categoryId:values.get("categoryId"),catalogCategoryId:values.get("catalogCategoryId")||null,productType:values.get("productType"),description:values.get("description"),status:values.get("status"),isFeatured:values.get("isFeatured")==="on",sortOrder:Math.max(0,Number(values.get("sortOrder")||0)),attributes,prices,purchaseCost:Number(values.get("purchaseCost")),purchaseCostCurrencyCode:priceCurrency,stockQuantity:Number(values.get("stockQuantity")),tags:parseProductTags(values.get("tags")||""),images:[]};
+  const payload={name:values.get("name"),categoryId:values.get("categoryId"),catalogCategoryId:values.get("catalogCategoryId")||null,productType:values.get("productType"),description:values.get("description"),status:values.get("status"),isFeatured:values.get("isFeatured")==="on",sortOrder:Math.max(0,Number(values.get("sortOrder")||0)),attributes,prices,purchaseCost:Number(values.get("purchaseCost")),purchaseCostCurrencyCode:priceCurrency,stockQuantity:Number(values.get("stockQuantity")),stockMovementReason:values.get("stockMovementReason")||"",tags:parseProductTags(values.get("tags")||""),images:[]};
   if(!payload.categoryId||!payload.catalogCategoryId){message("#editor-message","Seleccioná un tipo con una categoría de catálogo activa antes de guardar.",true);busy=false;return;}
-  message("#editor-message","Esperando las fotografías seleccionadas…");
+  const pendingImageCount=editingImages.filter(item=>item.kind==="new"&&item.file).length;
+  message("#editor-message",pendingImageCount?"Subiendo fotografías y guardando producto…":"Guardando producto…");
   try{
     payload.images=await uploadAllProductImages();
     const url=editingId?"/api/admin/products/"+encodeURIComponent(editingId):"/api/admin/products";
-    await api(url,{method:editingId?"PUT":"POST",body:JSON.stringify(payload)});
+    const saveResult=await api(url,{method:editingId?"PUT":"POST",body:JSON.stringify(payload)});
+    if(!saveResult?.success)throw new Error("El servidor no confirmó el guardado del producto.");
     editingImages.forEach(item=>{item.uploadedThisSession=false;});
-    $("#product-editor").hidden=true;editingId=null;editingImages=[];$("#product-images").value="";renderImagePreview();await refresh();restoreProductEditorFocus();message("#admin-message","Producto guardado correctamente.");
+    $("#product-editor").hidden=true;editingId=null;editingImages=[];$("#product-images").value="";renderImagePreview();restoreProductEditorFocus();
+    try{
+      await refresh();
+      message("#admin-message","Producto guardado correctamente.");
+    }catch(refreshError){
+      message("#admin-message","Producto guardado, pero no se pudo actualizar la lista. Recargá la página para ver los cambios. "+refreshError.message,true);
+    }
   }catch(error){
     message("#editor-message",error.message,true);
   }
   finally{busy=false;}
+});
+
+$("#catalog-settings-form").addEventListener("submit",async event=>{
+  event.preventDefault();
+  const primaryCurrency=$("#catalog-primary-currency").value;
+  if(!primaryCurrency){
+    message("#catalog-settings-message","No hay monedas habilitadas para seleccionar.",true);
+    return;
+  }
+  const button=$("#save-catalog-settings");
+  button.disabled=true;
+  message("#catalog-settings-message","Guardando configuración…");
+  try{
+    await api("/api/admin/catalog-settings",{method:"PUT",body:JSON.stringify({
+      primaryCurrency,
+      photosEnabled:$("#catalog-photos-enabled").checked
+    })});
+    await refresh();
+    message("#catalog-settings-message","Configuración del catálogo guardada.");
+  }catch(error){
+    message("#catalog-settings-message",error.message,true);
+  }finally{
+    button.disabled=false;
+  }
 });
 $("#storefront-campaign").addEventListener("change", syncStorefrontCampaignFields);
 $("#storefront-form").addEventListener("submit", async event => {

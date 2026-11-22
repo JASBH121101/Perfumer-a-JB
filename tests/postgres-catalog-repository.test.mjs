@@ -139,12 +139,14 @@ test("Postgres product writes a single atomic batch and bound parameters", async
   assert.equal(database.batches.length, 1);
   assert.equal(database.batches[0].length, 4);
   assert.match(database.batches[0][0].sql, /ON CONFLICT\(id\) DO UPDATE/u);
+  assert.match(database.batches[0][0].sql, /WITH previous AS MATERIALIZED/u);
+  assert.match(database.batches[0][0].sql, /INSERT INTO inventory_stock_movements/u);
   assert.equal(database.batches[0][0].values[0], "p-1");
-  assert.equal(database.batches[0][0].values[6], "perfume");
-  assert.deepEqual(JSON.parse(database.batches[0][0].values[11]), { brand: "Casa Aroma" });
-  assert.equal(database.batches[0][0].values[14], 1000);
-  assert.equal(database.batches[0][0].values[15], "USD");
-  assert.equal(database.batches[0][0].values[16], 5);
+  assert.equal(database.batches[0][0].values[7], "perfume");
+  assert.deepEqual(JSON.parse(database.batches[0][0].values[12]), { brand: "Casa Aroma" });
+  assert.equal(database.batches[0][0].values[15], 1000);
+  assert.equal(database.batches[0][0].values[16], "USD");
+  assert.equal(database.batches[0][0].values[17], 5);
   assert.deepEqual(saved.prices, { USD: 45, NIO: 1650 });
   assert.deepEqual(database.batches[0].slice(2).map(item => item.values), [
     ["p-1", "USD", 4500],
@@ -164,12 +166,15 @@ test("stock sale insertion is atomic and deleting that sale restores its quantit
   assert.ok(insert);
   assert.match(insert.sql, /UPDATE products[\s\S]*stock_quantity = stock_quantity - \?/u);
   assert.match(insert.sql, /INSERT INTO sales[\s\S]*stock_deducted/u);
+  assert.match(insert.sql, /INSERT INTO inventory_stock_movements/u);
   assert.deepEqual(insert.values.slice(0, 3), [2, "p-1", 2]);
   assert.equal(await repository.deleteSale("sale-stock"), true);
   const remove = database.firstCalls.find(call => call.sql.includes("WITH removed AS"));
   assert.ok(remove);
   assert.match(remove.sql, /stock_quantity = products\.stock_quantity \+ removed\.quantity/u);
-  assert.deepEqual(remove.values, ["sale-stock"]);
+  assert.match(remove.sql, /inventory_stock_movements/u);
+  assert.match(remove.sql, /'sale_reversal'/u);
+  assert.deepEqual(remove.values.slice(0, 1), ["sale-stock"]);
 });
 
 test("made-to-order sales are recorded without deducting inventory", async () => {
@@ -249,7 +254,79 @@ test("Postgres repository rejects disabled currencies and amounts with excess mi
 });
 
 
+test("Postgres product deletion records remaining stock before removing the product", async () => {
+  const database = new FakePostgresDatabase();
+  const repository = new PostgresCatalogRepository(database);
+  assert.equal(await repository.deleteProduct("p-1"), true);
+  const deletion = database.firstCalls.at(-1);
+  assert.ok(deletion.sql.includes("DELETE FROM products WHERE id = ?"));
+  assert.match(deletion.sql, /'product_removed'/u);
+  assert.match(deletion.sql, /inventory_stock_movements/u);
+  assert.deepEqual(deletion.values.slice(0, 1), ["p-1"]);
+  const originalFirst = database.first.bind(database);
+  database.first = (sql, values) => {
+    if (sql.includes("DELETE FROM products")) {
+      database.firstCalls.push({ sql, values });
+      return { deleted_count: 0 };
+    }
+    return originalFirst(sql, values);
+  };
+  assert.equal(await repository.deleteProduct("missing"), false);
+});
+
+test("deleting a product preserves historical sales snapshots and cascades only its price rows", () => {
+  const initialSchema = readFileSync(new URL("../migrations/0001_initial_schema.sql", import.meta.url), "utf8");
+  const salesMigration = readFileSync(new URL("../migrations/0002_temporary_sales_register.sql", import.meta.url), "utf8");
+  assert.match(initialSchema, /product_id TEXT NOT NULL REFERENCES products\(id\) ON DELETE CASCADE/u);
+  assert.match(salesMigration, /product_id TEXT REFERENCES products\(id\) ON DELETE SET NULL/u);
+  assert.match(salesMigration, /product_name TEXT NOT NULL/u);
+});
+
+test("stock movement listing maps snapshots and caps the requested page size", async () => {
+  const database = new FakePostgresDatabase();
+  const originalAll = database.all.bind(database);
+  database.all = (sql, values) => {
+    if (sql.includes("FROM inventory_stock_movements")) {
+      assert.deepEqual(values, [100]);
+      return [{
+        id: "m-1", product_id: "p-1", product_name: "Citrus Woods",
+        movement_type: "adjustment", quantity_change: -2,
+        quantity_before: 7, quantity_after: 5, reason: "Conteo físico",
+        reference_id: "p-1", created_at: "2026-11-22T01:00:00.000Z",
+      }];
+    }
+    return originalAll(sql, values);
+  };
+  const repository = new PostgresCatalogRepository(database);
+  const movements = await repository.listStockMovements({ limit: 500 });
+  assert.deepEqual(movements, [{
+    id: "m-1", productId: "p-1", productName: "Citrus Woods",
+    type: "adjustment", quantityChange: -2, quantityBefore: 7, quantityAfter: 5,
+    reason: "Conteo físico", referenceId: "p-1", createdAt: "2026-11-22T01:00:00.000Z",
+  }]);
+});
+
 test("public and admin product listing prioritizes featured products before manual order", () => {
   const source=readFileSync(new URL("../src/platform/postgres-catalog-repository.mjs",import.meta.url),"utf8");
   assert.ok(source.includes("ORDER BY p.is_featured DESC, p.sort_order ASC, lower(p.name) ASC, pp.currency_code ASC"));
+});
+
+
+test("catalog settings update uses one atomic batch and preserves unrelated business settings", async () => {
+  const database = new FakePostgresDatabase();
+  const repository = new PostgresCatalogRepository(database);
+  const saved = await repository.saveCatalogSettings({
+    primaryCurrency: "NIO",
+    photosEnabled: false,
+  });
+  assert.deepEqual(saved, { primaryCurrency: "NIO", photosEnabled: false });
+  assert.equal(database.batches.length, 1);
+  assert.deepEqual(database.batches[0].map(item => item.values), [
+    ["primaryCurrency", "NIO"],
+    ["photosEnabled", "false"],
+  ]);
+  assert.ok(database.batches[0].every(item =>
+    item.sql.includes("INSERT INTO business_settings") &&
+    item.sql.includes("ON CONFLICT (setting_key) DO UPDATE")
+  ));
 });

@@ -1,0 +1,247 @@
+import assert from "node:assert/strict";
+import { mkdir, writeFile } from "node:fs/promises";
+import { dirname, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+
+const playwrightModule = process.env.PLAYWRIGHT_MODULE;
+if (!playwrightModule) throw new Error("PLAYWRIGHT_MODULE is required");
+const { chromium } = await import(pathToFileURL(resolve(playwrightModule)).href);
+
+const args = process.argv.slice(2);
+const readArg = (name, fallback) => {
+  const value = args.find((arg) => arg.startsWith("--" + name + "="));
+  return value ? value.slice(name.length + 3) : fallback;
+};
+const baseUrl = new URL(readArg("url", process.env.TARGET_URL || "http://127.0.0.1:8787/"));
+if (!["127.0.0.1", "localhost"].includes(baseUrl.hostname)) {
+  throw new Error("Catalog settings audit is restricted to the isolated local synthetic preview");
+}
+if (!baseUrl.pathname.endsWith("/")) baseUrl.pathname += "/";
+const outputPath = resolve(readArg("output", ".jb-expert-qa/reports/admin-catalog-settings.json"));
+const screenshotRoot = resolve(readArg("screenshots", ".jb-expert-qa/reports/admin-catalog-settings-evidence"));
+const adminUrl = new URL("admin/", baseUrl).href;
+const result = { schemaVersion: 1, target: baseUrl.origin, passed: false, checks: [], apiWrites: [], publicCatalogSnapshots: [], runtimeErrors: [], failures: [] };
+const check = (name, details = {}) => result.checks.push({ name, passed: true, ...details });
+
+await mkdir(screenshotRoot, { recursive: true });
+const browser = await chromium.launch({ headless: true });
+let context;
+try {
+  context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    deviceScaleFactor: 1,
+    serviceWorkers: "block",
+    colorScheme: "light",
+    reducedMotion: "reduce",
+  });
+  const page = await context.newPage();
+  page.on("pageerror", error => result.runtimeErrors.push(error.message));
+  page.on("request", request => {
+    const url = new URL(request.url());
+    if (url.origin !== baseUrl.origin) result.runtimeErrors.push("Unexpected external request: " + url.origin);
+    if (url.pathname.startsWith("/api/admin/") && !["GET", "HEAD", "OPTIONS"].includes(request.method())) {
+      result.apiWrites.push({ method: request.method(), path: url.pathname });
+    }
+  });
+
+  await page.goto(adminUrl, { waitUntil: "domcontentloaded", timeout: 30000 });
+  await page.waitForFunction(() => {
+    const dashboard = document.querySelector("#dashboard");
+    return dashboard && !dashboard.hidden;
+  }, null, { timeout: 15000 });
+  check("Synthetic owner session opens the real Admin dashboard");
+
+  const reset = await page.evaluate(async () => {
+    const headers = { Authorization: "Bearer synthetic-qa-session" };
+    const config = await fetch("/__qa/reset-catalog-config", { method: "POST", headers });
+    const products = await fetch("/__qa/reset-products", { method: "POST", headers });
+    return { config: config.status, products: products.status };
+  });
+  assert.deepEqual(reset, { config: 200, products: 200 });
+  const crudEnableStatus = await page.evaluate(async () => {
+    const token = sessionStorage.getItem("jb_session_token");
+    if (!token) throw new Error("Synthetic QA session token is unavailable");
+    const response = await fetch("/__qa/enable-catalog-admin-writes", {
+      method: "POST",
+      headers: { Authorization: "Bearer " + token },
+    });
+    return response.status;
+  });
+  assert.equal(crudEnableStatus, 200);
+  check("Category/contact CRUD is explicitly enabled only for this isolated Block 4 audit");
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await page.waitForFunction(() => {
+    const dashboard = document.querySelector("#dashboard");
+    return dashboard && !dashboard.hidden;
+  }, null, { timeout: 15000 });
+  check("Synthetic catalog fixtures reset before testing");
+
+  await page.locator('[data-admin-nav="settings"]').click();
+  await page.locator("#catalog-settings-form").waitFor({ state: "visible" });
+  assert.equal(await page.locator("#catalog-primary-currency").inputValue(), "NIO");
+  assert.equal(await page.locator("#catalog-photos-enabled").isChecked(), true);
+  check("Catalog settings load the synthetic NIO/photo-visible defaults");
+
+  await page.locator("#catalog-primary-currency").selectOption("USD");
+  await page.locator("#catalog-photos-enabled").uncheck();
+  await page.locator("#save-catalog-settings").click();
+  await page.getByText("Configuración del catálogo guardada.").waitFor({ timeout: 10000 });
+  const hiddenPhotoCatalog = await page.evaluate(async () => {
+    const response = await fetch("/api/catalog");
+    return response.json();
+  });
+  assert.equal(hiddenPhotoCatalog.photosEnabled, false);
+  assert.ok(hiddenPhotoCatalog.products.length > 0);
+  assert.ok(hiddenPhotoCatalog.products.every(product => product.images.length === 0));
+  result.publicCatalogSnapshots.push({ photosEnabled: hiddenPhotoCatalog.photosEnabled, products: hiddenPhotoCatalog.products.length });
+  check("Disabling public photos persists and suppresses catalog image URLs");
+  await page.screenshot({ path: resolve(screenshotRoot, "catalog-settings-photos-hidden.png"), fullPage: true });
+
+  await page.locator("#catalog-photos-enabled").check();
+  await page.locator("#save-catalog-settings").click();
+  await page.getByText("Configuración del catálogo guardada.").waitFor({ timeout: 10000 });
+  const visiblePhotoCatalog = await page.evaluate(async () => {
+    const response = await fetch("/api/catalog");
+    return response.json();
+  });
+  assert.equal(visiblePhotoCatalog.photosEnabled, true);
+  assert.ok(visiblePhotoCatalog.products.every(product => product.images.length > 0));
+  const bootstrap = await page.evaluate(async () => {
+    const response = await fetch("/api/admin/bootstrap-data", {
+      headers: { Authorization: "Bearer synthetic-qa-session" },
+    });
+    return response.json();
+  });
+  assert.equal(bootstrap.settings.primaryCurrency, "USD");
+  assert.equal(bootstrap.settings.photosEnabled, true);
+  check("Enabling photos restores public image URLs and the reference currency persists");
+  await page.screenshot({ path: resolve(screenshotRoot, "catalog-settings-photos-visible.png"), fullPage: true });
+
+  await page.locator("#admin-nav-catalog").click();
+  await page.locator("#category-form").waitFor({ state: "visible" });
+  await page.locator("#category-name").fill("QA Colección temporal");
+  await page.locator('#category-form button[type="submit"]').click();
+  await page.getByText("Categoría creada.").waitFor({ timeout: 10000 });
+  const categoryRow = page.locator("#category-list li").filter({ hasText: "QA Colección temporal" });
+  await categoryRow.waitFor({ state: "visible" });
+  const categoryToggle = categoryRow.locator("[data-toggle-category]");
+  const categoryId = await categoryToggle.getAttribute("data-toggle-category");
+  assert.ok(categoryId);
+  check("Admin creates a category through the real form and isolated API");
+
+  await categoryToggle.click();
+  await categoryRow.getByText("Inactiva").waitFor({ timeout: 10000 });
+  await page.locator("#new-product").click();
+  const productCategoryOptions = await page.locator("#template-category option").allTextContents();
+  assert.ok(!productCategoryOptions.some(option => option.includes("QA Colección temporal")));
+  await page.locator("#cancel-editor").click();
+  check("Inactive categories disappear from the new-product category selector");
+
+  const bodyMistRow = page.locator("#category-list li").filter({ hasText: "Body mist" });
+  const bodyMistToggle = bodyMistRow.locator("[data-toggle-category]");
+  await bodyMistToggle.click();
+  await bodyMistRow.getByText("Inactiva").waitFor({ timeout: 10000 });
+  let publicCatalog = await page.evaluate(async () => (await (await fetch("/api/catalog")).json()));
+  assert.ok(publicCatalog.categories.every(category => category.id !== "qa-category-body-mist"));
+  assert.ok(publicCatalog.products.every(product => product.catalogCategoryId !== "qa-category-body-mist"));
+  await bodyMistRow.locator("[data-toggle-category]").click();
+  await bodyMistRow.getByText("Activa").waitFor({ timeout: 10000 });
+  publicCatalog = await page.evaluate(async () => (await (await fetch("/api/catalog")).json()));
+  assert.ok(publicCatalog.categories.some(category => category.id === "qa-category-body-mist"));
+  check("Category activation state controls what is exposed by the public catalog");
+
+  await page.locator('[data-admin-nav="settings"]').click();
+  const contactsDisclosure = page.locator("summary.admin-settings-summary").filter({ hasText: "WhatsApp y contactos" });
+  await contactsDisclosure.click();
+  await page.locator("#contact-form").waitFor({ state: "visible" });
+
+  const saveContact = async ({ label, phone, isPrimary = false, showPublic = true }) => {
+    await page.locator("#contact-label").fill(label);
+    await page.locator("#contact-phone").fill(phone);
+    await page.locator("#contact-primary").setChecked(isPrimary);
+    await page.locator("#contact-public").setChecked(showPublic);
+    await page.locator("#save-contact").click();
+    await page.getByText("Contacto guardado. La tienda mostrará los contactos habilitados.").waitFor({ timeout: 10000 });
+  };
+
+  await saveContact({ label: "Ventas QA", phone: "+505 88881111", isPrimary: true, showPublic: true });
+  let contactCatalog = await page.evaluate(async () => (await (await fetch("/api/catalog")).json()));
+  assert.equal(contactCatalog.contacts.length, 1);
+  assert.equal(contactCatalog.contacts[0].label, "Ventas QA");
+  check("Primary public WhatsApp contact is saved and projected to the public catalog");
+
+  await saveContact({ label: "Atención QA", phone: "+505 77772222", isPrimary: false, showPublic: false });
+  contactCatalog = await page.evaluate(async () => (await (await fetch("/api/catalog")).json()));
+  assert.equal(contactCatalog.contacts.length, 1);
+  assert.equal(contactCatalog.contacts[0].label, "Ventas QA");
+
+  const privateRow = page.locator("#contact-list li").filter({ hasText: "Atención QA" });
+  const privateId = await privateRow.locator("[data-edit-contact]").getAttribute("data-edit-contact");
+  assert.ok(privateId);
+  await privateRow.locator("[data-edit-contact]").click();
+  await page.locator("#contact-label").fill("Atención QA visible");
+  await page.locator("#contact-public").check();
+  await page.locator("#contact-primary").check();
+  await page.locator("#save-contact").click();
+  await page.getByText("Contacto guardado. La tienda mostrará los contactos habilitados.").waitFor({ timeout: 10000 });
+  contactCatalog = await page.evaluate(async () => (await (await fetch("/api/catalog")).json()));
+  assert.equal(contactCatalog.contacts.length, 2);
+  assert.equal(contactCatalog.contacts.find(item => item.label === "Atención QA visible")?.isPrimary, true);
+  assert.equal(contactCatalog.contacts.find(item => item.label === "Ventas QA")?.isPrimary, false);
+  check("Editing a contact updates public visibility and transfers primary status");
+
+  await saveContact({ label: "Contacto QA 3", phone: "+505 77773333" });
+  await saveContact({ label: "Contacto QA 4", phone: "+505 77774444" });
+  await saveContact({ label: "Contacto QA 5", phone: "+505 77775555" });
+  await page.locator("#contact-label").fill("Contacto QA 6");
+  await page.locator("#contact-phone").fill("+505 77776666");
+  await page.locator("#contact-primary").uncheck();
+  await page.locator("#contact-public").check();
+  await page.locator("#save-contact").click();
+  await page.getByText("A maximum of 5 WhatsApp contacts is allowed").waitFor({ timeout: 5000 });
+  assert.equal(await page.locator("#contact-list li").count(), 5);
+  check("WhatsApp management enforces the five-contact limit");
+
+  const deleteRow = page.locator("#contact-list li").filter({ hasText: "Contacto QA 5" });
+  page.once("dialog", dialog => dialog.accept());
+  await deleteRow.locator("[data-delete-contact]").click();
+  await page.getByText("Contacto eliminado.").waitFor({ timeout: 10000 });
+  const contactsAfterDelete = await page.evaluate(async () => (await (await fetch("/api/catalog")).json()).contacts);
+  assert.ok(!contactsAfterDelete.some(contact => contact.label === "Contacto QA 5"));
+  check("Deleting a contact removes it from the public catalog");
+
+  assert.equal(result.runtimeErrors.length, 0, "Unexpected browser errors: " + result.runtimeErrors.join(" | "));
+  result.passed = true;
+  await page.screenshot({ path: resolve(screenshotRoot, "catalog-settings-final-mobile.png"), fullPage: true });
+  await context.close();
+  context = null;
+} catch (error) {
+  result.failures.push(error instanceof Error ? error.stack || error.message : String(error));
+  throw error;
+} finally {
+  if (context) {
+    try {
+      const page = context.pages()[0];
+      if (page) {
+        await page.evaluate(async () => {
+          const headers = { Authorization: "Bearer synthetic-qa-session" };
+          await fetch("/__qa/reset-catalog-config", { method: "POST", headers });
+          await fetch("/__qa/reset-products", { method: "POST", headers });
+        });
+      }
+      await context.close();
+    } catch {}
+  }
+  await browser.close();
+  await mkdir(dirname(outputPath), { recursive: true });
+  await writeFile(outputPath, JSON.stringify(result, null, 2) + "\n", "utf8");
+  console.log(JSON.stringify({
+    passed: result.passed,
+    checksPassed: result.checks.filter(item => item.passed).length,
+    checksFailed: result.checks.filter(item => !item.passed).length,
+    apiWrites: result.apiWrites,
+    runtimeErrors: result.runtimeErrors,
+    failures: result.failures,
+  }));
+  console.log("Admin catalog settings report saved to " + outputPath);
+}
