@@ -66,6 +66,7 @@ try{
   assert.equal(await editor.getAttribute("aria-modal"),"true");
   const invalidProduct=await page.locator("#product-form").evaluate(form=>{form.requestSubmit();return !form.checkValidity();});
   assert.equal(invalidProduct,true,"Empty product form must be blocked by native required-field validation");
+  assert.match(await page.locator("#editor-message").innerText(),/Revisá los campos obligatorios/u,"Invalid submit must show an explicit form validation message");
   const categoryOptions=await page.locator("#template-category option").evaluateAll(nodes=>nodes.map(node=>({value:node.value,label:node.textContent.trim()})));
   assert.ok(categoryOptions.some(option=>option.value==="qa-category-perfume-fragancia"),"An active perfume template category must be available");
   assert.ok(categoryOptions.some(option=>option.value==="qa-category-body-mist"),"An active body-mist template category must be available");
