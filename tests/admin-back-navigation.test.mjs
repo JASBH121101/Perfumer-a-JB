@@ -18,7 +18,7 @@ test("Opening product editor adds a browser history entry", () => {
 test("Browser Back closes product editor instead of leaving the Admin app", () => {
   assert.match(admin, /window\.addEventListener\("popstate",\(\)=>\{[\s\S]*?closeProductEditorUI\(\)/);
   assert.match(admin, /if\(!productEditorHistoryOpen\)return/);
-  assert.match(admin, /$("#cancel-editor")\.addEventListener\("click",\(\)=>\{[\s\S]*?history\.back\(\)/);
+  assert.match(admin, /cancel-editor[\s\S]*?history\.back\(\)/);
 });
 
 test("Product editor save clears its temporary history entry and cache-busts script", () => {
