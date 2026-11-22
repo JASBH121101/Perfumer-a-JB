@@ -109,8 +109,41 @@ let catalogSettings = {
 };
 let syntheticProducts = [];
 let syntheticProductSequence = 0;
+let syntheticSales = [];
+let syntheticSaleSequence = 0;
+let syntheticStockMovements = [];
+let syntheticMovementSequence = 0;
 let syntheticBootstrapFailures = 0;
 // This state exists only for the lifetime of the local QA preview process.
+
+function recordSyntheticStockMovement({ productId = null, productName, type, quantityChange, quantityBefore, quantityAfter, reason, referenceId = null }) {
+  if (!Number.isSafeInteger(quantityChange) || quantityChange === 0) return;
+  syntheticStockMovements.unshift({
+    id: "qa-stock-movement-" + (++syntheticMovementSequence),
+    productId, productName: String(productName || "Producto de prueba"), type,
+    quantityChange, quantityBefore, quantityAfter, reason: String(reason || ""), referenceId,
+    createdAt: new Date().toISOString()
+  });
+}
+function buildSyntheticSalesSummary() {
+  const groups = new Map();
+  for (const sale of syntheticSales) {
+    let group = groups.get(sale.currency);
+    if (!group) {
+      group = { currency: sale.currency, saleCount: 0, units: 0, revenue: 0, cost: 0, expenses: 0 };
+      groups.set(sale.currency, group);
+    }
+    group.saleCount++;
+    group.units += sale.quantity;
+    group.revenue += sale.unitSalePrice * sale.quantity;
+    group.cost += sale.unitCost * sale.quantity;
+    group.expenses += sale.extraExpense;
+  }
+  return [...groups.values()].map(group => ({
+    ...group, grossProfit: group.revenue - group.cost,
+    netProfit: group.revenue - group.cost - group.expenses
+  }));
+}
 let storefrontSettings = { ...DEFAULT_STOREFRONT_SETTINGS };
 
 async function readJsonBody(request, maxBytes = 8192) {
@@ -166,9 +199,9 @@ function apiResponse(pathname) {
   if (pathname === "/api/admin/bootstrap-data") {
     return { ...adminBootstrap, products: syntheticProducts, settings: { ...adminBootstrap.settings, ...catalogSettings, storefront: { ...storefrontSettings } } };
   }
-  if (pathname === "/api/admin/stock-movements") return { success: true, movements: [] };
-  if (pathname === "/api/admin/sales") return { sales: [] };
-  if (pathname === "/api/admin/sales/summary") return { summary: [] };
+  if (pathname === "/api/admin/stock-movements") return { success: true, movements: [...syntheticStockMovements] };
+  if (pathname === "/api/admin/sales") return { success: true, sales: [...syntheticSales] };
+  if (pathname === "/api/admin/sales/summary") return { success: true, summary: buildSyntheticSalesSummary() };
   if (pathname === "/api/auth/logout") return { success: true };
   return null;
 }
@@ -231,6 +264,10 @@ const server = createServer(async (request, response) => {
       }
       syntheticProducts = [];
       syntheticProductSequence = 0;
+      syntheticSales = [];
+      syntheticSaleSequence = 0;
+      syntheticStockMovements = [];
+      syntheticMovementSequence = 0;
       syntheticBootstrapFailures = 0;
       sendJson(response, 200, { success: true, reset: true });
       return;
@@ -455,10 +492,16 @@ const server = createServer(async (request, response) => {
             slug: String(payload.name).toLowerCase().replace(/[^a-z0-9]+/gu, "-").replace(/^-|-$/gu, ""),
             price: { amount: Number(payload.prices[currency]), currency },
             prices: Object.fromEntries(Object.entries(payload.prices).map(([code, amount]) => [code, Number(amount)])),
+            stockQuantity: Number(payload.stockQuantity ?? 0),
             images: [],
             tags: Array.isArray(payload.tags) ? payload.tags : []
           };
           syntheticProducts.push(product);
+          if (product.stockQuantity > 0) recordSyntheticStockMovement({
+            productId: id, productName: product.name, type: "initial",
+            quantityChange: product.stockQuantity, quantityBefore: 0, quantityAfter: product.stockQuantity,
+            reason: payload.stockMovementReason || "Stock inicial registrado", referenceId: id
+          });
           if (payload.name === "QA Simulated Refresh Failure") syntheticBootstrapFailures = 1;
           sendJson(response, 201, { success: true, product });
         } catch (error) {
@@ -508,6 +551,8 @@ const server = createServer(async (request, response) => {
               return;
             }
             const current = syntheticProducts[productIndex];
+            const previousStock = Number(current.stockQuantity ?? 0);
+            const nextStock = Number(payload.stockQuantity ?? previousStock);
             const prices = Object.fromEntries(Object.entries(payload.prices).map(([code, amount]) => [code, Number(amount)]));
             const currency = Object.keys(prices)[0];
             const updated = {
@@ -517,10 +562,16 @@ const server = createServer(async (request, response) => {
               slug: String(payload.name).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/gu, "").replace(/[^a-z0-9]+/gu, "-").replace(/^-|-$/gu, ""),
               prices,
               price: { amount: prices[currency], currency },
+              stockQuantity: nextStock,
               images: Array.isArray(payload.images) ? payload.images : current.images,
               tags: Array.isArray(payload.tags) ? payload.tags : current.tags
             };
             syntheticProducts[productIndex] = updated;
+            if (nextStock !== previousStock) recordSyntheticStockMovement({
+              productId: current.id, productName: updated.name, type: "adjustment",
+              quantityChange: nextStock - previousStock, quantityBefore: previousStock, quantityAfter: nextStock,
+              reason: payload.stockMovementReason || "Ajuste manual desde la ficha del producto", referenceId: current.id
+            });
             sendJson(response, 200, { success: true, product: updated });
           } catch (error) {
             sendJson(response, 400, { message: error instanceof Error ? error.message : "Actualización sintética inválida." });
@@ -533,8 +584,92 @@ const server = createServer(async (request, response) => {
           sendJson(response, 503, { message: "Fallo de eliminación simulado para comprobar recuperación del inventario." });
           return;
         }
+        const currentStock = Number(current.stockQuantity ?? 0);
+        if (currentStock > 0) recordSyntheticStockMovement({
+          productId: null, productName: current.name, type: "product_removed",
+          quantityChange: -currentStock, quantityBefore: currentStock, quantityAfter: 0,
+          reason: "Existencias retiradas al eliminar el producto", referenceId: current.id
+        });
         syntheticProducts.splice(productIndex, 1);
         if (current.name === "QA Simulated Delete Refresh Failure") syntheticBootstrapFailures = 1;
+        sendJson(response, 200, { success: true, deleted: true });
+        return;
+      }
+
+      // Sales and their inventory effects are held only in this local preview process.
+      // These handlers mirror the Admin API for browser QA; no Neon or R2 calls occur.
+      if (request.method === "POST" && pathname === "/api/admin/sales") {
+        if (!isSyntheticAdminRequest(request)) {
+          sendJson(response, 401, { message: "Sesión sintética requerida." });
+          return;
+        }
+        try {
+          const payload = await readJsonBody(request);
+          const product = syntheticProducts.find(item => String(item.id) === String(payload.productId || ""));
+          if (!product) throw new TypeError("Seleccioná un producto válido del inventario");
+          const quantity = Number(payload.quantity);
+          if (!Number.isSafeInteger(quantity) || quantity < 1 || quantity > 100000) throw new TypeError("La cantidad debe ser un entero mayor que cero");
+          const currency = String(payload.currency || "").toUpperCase();
+          const currencyDefinition = adminBootstrap.currencies.find(item => item.code === currency && item.enabled !== false);
+          if (!currencyDefinition) throw new TypeError("Seleccioná una moneda habilitada");
+          const productCurrency = String(product.purchaseCostCurrencyCode || product.price?.currency || Object.keys(product.prices || {})[0] || "").toUpperCase();
+          if (currency !== productCurrency) throw new TypeError("La venta y el costo de compra deben usar la misma moneda registrada en el producto");
+          const unitSalePrice = Number(payload.unitSalePrice);
+          const unitCost = Number(product.purchaseCost);
+          const extraExpense = Number(payload.extraExpense || 0);
+          if (![unitSalePrice, unitCost, extraExpense].every(value => Number.isFinite(value) && value >= 0)) throw new TypeError("Los importes de la venta no son válidos");
+          const soldAt = String(payload.soldAt || "");
+          if (!/^\d{4}-\d{2}-\d{2}$/u.test(soldAt) || new Date(soldAt + "T12:00:00Z").toISOString().slice(0, 10) !== soldAt) throw new TypeError("La fecha de venta no es válida");
+          const notes = String(payload.notes || "").trim();
+          if (notes.length > 500) throw new TypeError("La nota admite hasta 500 caracteres");
+          const stockBefore = Number(product.stockQuantity || 0);
+          const stockDeducted = stockBefore >= quantity;
+          if (!stockDeducted && product.attributes?.availability !== "on_order") throw new TypeError("Existencias insuficientes. Actualizá el stock o marcá el producto como bajo pedido");
+          const sale = {
+            id: "qa-sale-" + (++syntheticSaleSequence), productId: product.id, productName: product.name,
+            quantity, currency, unitSalePrice, unitCost, extraExpense, stockDeducted, soldAt, notes
+          };
+          syntheticSales.unshift(sale);
+          if (stockDeducted) {
+            product.stockQuantity = stockBefore - quantity;
+            recordSyntheticStockMovement({
+              productId: product.id, productName: product.name, type: "sale",
+              quantityChange: -quantity, quantityBefore: stockBefore, quantityAfter: product.stockQuantity,
+              reason: "Salida por venta registrada", referenceId: sale.id
+            });
+          }
+          sendJson(response, 201, { success: true, sale });
+        } catch (error) {
+          sendJson(response, 400, { message: error instanceof Error ? error.message : "Venta sintética inválida." });
+        }
+        return;
+      }
+
+      const syntheticSaleMatch = pathname.match(/^\/api\/admin\/sales\/([^/]+)$/u);
+      if (request.method === "DELETE" && syntheticSaleMatch) {
+        if (!isSyntheticAdminRequest(request)) {
+          sendJson(response, 401, { message: "Sesión sintética requerida." });
+          return;
+        }
+        const saleId = decodeURIComponent(syntheticSaleMatch[1]);
+        const saleIndex = syntheticSales.findIndex(item => item.id === saleId);
+        if (saleIndex < 0) {
+          sendJson(response, 404, { message: "La venta no existe." });
+          return;
+        }
+        const [sale] = syntheticSales.splice(saleIndex, 1);
+        if (sale.stockDeducted) {
+          const product = syntheticProducts.find(item => String(item.id) === String(sale.productId));
+          if (product) {
+            const before = Number(product.stockQuantity || 0);
+            product.stockQuantity = before + sale.quantity;
+            recordSyntheticStockMovement({
+              productId: product.id, productName: product.name, type: "sale_reversal",
+              quantityChange: sale.quantity, quantityBefore: before, quantityAfter: product.stockQuantity,
+              reason: "Reintegro por anulación de venta", referenceId: sale.id
+            });
+          }
+        }
         sendJson(response, 200, { success: true, deleted: true });
         return;
       }
