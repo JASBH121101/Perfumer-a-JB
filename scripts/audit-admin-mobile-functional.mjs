@@ -344,7 +344,7 @@ try{
   await page.waitForFunction(()=>!document.querySelector('#products-table [data-edit="qa-product-2"]'));
   check("Successful DELETE followed by refresh failure is reported accurately; reload confirms the record is gone");
 
-  await page.locator('.admin-nav [data-admin-nav="home"]').click();
+  await page.locator('.admin-nav [data-admin-nav="settings"]').click();
   await page.locator("#logout-button").waitFor({state:"visible"});
   await page.locator("#logout-button").click();
   await page.waitForFunction(()=>document.querySelector("#login-panel")&&!document.querySelector("#login-panel").hidden);
