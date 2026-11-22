@@ -36,7 +36,7 @@ test("stock changes are written atomically with product, sale, reversal and prod
 test("stock movement history is exposed only through the authenticated admin router and shown in the panel", () => {
   assert.match(worker, /pathname === "\/api\/admin\/stock-movements" && request\.method === "GET"/u);
   assert.match(adminHtml, /id="stock-movements-table"/u);
-  assert.match(adminHtml, /stock-movements-v1/u);
+  assert.match(adminHtml, /catalog-settings-v1/u);
   assert.match(adminJs, /api\("\/api\/admin\/stock-movements"\)/u);
   assert.match(previewServer, /if \(pathname === "\/api\/admin\/stock-movements"\) return \{ success: true, movements: \[\] \}/u);
   assert.match(adminJs, /name="stockMovementReason"/u);
