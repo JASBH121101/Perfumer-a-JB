@@ -189,7 +189,7 @@ const server = createServer(async (request, response) => {
       if (request.method === "OPTIONS") {
         response.writeHead(204, {
           "access-control-allow-origin": "http://" + host + ":" + port,
-          "access-control-allow-methods": "GET,HEAD,POST,PUT,OPTIONS",
+          "access-control-allow-methods": "GET,HEAD,POST,PUT,DELETE,OPTIONS",
           "access-control-allow-headers": "Authorization,Content-Type,Accept",
           "access-control-allow-credentials": "true",
           "access-control-max-age": "600"
@@ -260,6 +260,78 @@ const server = createServer(async (request, response) => {
         } catch (error) {
           sendJson(response, 400, { message: error instanceof Error ? error.message : "Producto sintético inválido." });
         }
+        return;
+      }
+
+      // Synthetic product PUT/DELETE supports CRUD browser QA in process memory only.
+      // It never connects to Neon or R2 and always requires the isolated QA session.
+      const syntheticProductMatch = pathname.match(/^\\/api\\/admin\\/products\\/([^/]+)$/u);
+      if (syntheticProductMatch && (request.method === "PUT" || request.method === "DELETE")) {
+        if (!isSyntheticAdminRequest(request)) {
+          sendJson(response, 401, { message: "Sesión sintética requerida." });
+          return;
+        }
+        const productId = syntheticProductMatch[1];
+        const productIndex = syntheticProducts.findIndex(product => String(product.id) === productId);
+        if (productIndex < 0) {
+          sendJson(response, 404, { message: "Producto sintético no encontrado." });
+          return;
+        }
+        if (request.method === "PUT") {
+          try {
+            const payload = await readJsonBody(request);
+            if (payload.name === "QA Simulated Update Failure") {
+              sendJson(response, 422, { message: "Fallo de actualización simulado para comprobar recuperación del formulario." });
+              return;
+            }
+            const activeCategory = adminBootstrap.categories.find(category =>
+              category.id === (payload.catalogCategoryId ?? syntheticProducts[productIndex].catalogCategoryId) && category.isActive === true);
+            if (!activeCategory) {
+              sendJson(response, 400, { message: "La categoría seleccionada no está activa en el laboratorio." });
+              return;
+            }
+            const categoryTemplate = activeCategory.slug === "body-mist" ? "body-mist"
+              : activeCategory.slug === "sets" ? "sets"
+              : activeCategory.slug === "decants" ? "decants" : "perfumes";
+            if ((payload.categoryId ?? syntheticProducts[productIndex].categoryId) !== categoryTemplate) {
+              sendJson(response, 400, { message: "La plantilla del producto no coincide con su categoría." });
+              return;
+            }
+            if (!String(payload.name ?? "").trim() || !payload.productType || !payload.prices ||
+                !Object.keys(payload.prices).length || !Number.isFinite(Number(payload.purchaseCost)) ||
+                !Number.isSafeInteger(Number(payload.stockQuantity)) || Number(payload.stockQuantity) < 0) {
+              sendJson(response, 400, { message: "El laboratorio rechazó una actualización incompleta." });
+              return;
+            }
+            const current = syntheticProducts[productIndex];
+            const prices = Object.fromEntries(Object.entries(payload.prices).map(([code, amount]) => [code, Number(amount)]));
+            const currency = Object.keys(prices)[0];
+            const updated = {
+              ...current,
+              ...payload,
+              id: current.id,
+              slug: String(payload.name).toLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/gu, "").replace(/[^a-z0-9]+/gu, "-").replace(/^-|-$/gu, ""),
+              prices,
+              price: { amount: prices[currency], currency },
+              images: Array.isArray(payload.images) ? payload.images : current.images,
+              tags: Array.isArray(payload.tags) ? payload.tags : current.tags
+            };
+            syntheticProducts[productIndex] = updated;
+            sendJson(response, 200, { success: true, product: updated });
+          } catch (error) {
+            sendJson(response, 400, { message: error instanceof Error ? error.message : "Actualización sintética inválida." });
+          }
+          return;
+        }
+
+        const current = syntheticProducts[productIndex];
+        if (current.name === "QA Simulated Delete Failure") {
+          sendJson(response, 503, { message: "Fallo de eliminación simulado para comprobar recuperación del inventario." });
+          return;
+        }
+        syntheticProducts.splice(productIndex, 1);
+        if (current.name === "QA Simulated Delete Refresh Failure") syntheticBootstrapFailures = 1;
+        sendJson(response, 200, { success: true, deleted: true });
         return;
       }
 
