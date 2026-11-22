@@ -20,7 +20,7 @@ test("Cancel and Escape return through the temporary history entry", () => {
 });
 
 test("Successful save removes the editor history entry without treating it as a user Back action", () => {
-  assert.match(admin, /if\(productEditorHistoryOpen\)\{productEditorHistoryOpen=false;history\.back\(\)\}/);
+  assert.match(admin, /if\(productEditorHistoryOpen\)\{productEditorHistoryOpen=false;history\.back\(\);\}/);
 });
 
 test("Back during a save keeps the editor open until the request completes", () => {
