@@ -4,10 +4,9 @@ Aplicación de catálogo público y administración privada para Perfumería JB.
 
 ## Arquitectura actual
 
-- **Frontend actual:** GitHub Pages sigue siendo la publicación vigente mientras se completa la migración.
-- **Frontend destino:** proyecto Cloudflare Pages `perfumeria-jb`, con el hostname reservado `https://perfumeria-jb.pages.dev/`. El proyecto está conectado al repositorio, pero sus despliegues automáticos permanecen desactivados hasta finalizar la certificación.
-- **Administrador:** `/admin/` bajo la aplicación Cloudflare Access `Perfumería JB — Administrador`, con política `Owner Only` y sesión de una hora. Falta comprobar el flujo en navegador después del primer despliegue.
-- **API de staging:** Cloudflare Worker independiente `perfumeria-jb-stage`, cuyo código fuente está en `src/worker/index.mjs` y se construye con `wrangler.api.toml`.
+- **Frontend de producción:** Cloudflare Pages `perfumeria-jb`, publicado en `https://perfumeria-jb.pages.dev/`. La rama `main` despliega automáticamente los archivos de `public/`; el despliegue del 22 de noviembre de 2026 terminó correctamente.
+- **Administrador:** `/admin/` protegido por la aplicación Cloudflare Access `Perfumería JB — Administrador`, con política `Owner Only`. La sesión configurada actualmente es de 24 horas.
+- **API utilizada por el frontend publicado:** Worker `perfumeria-jb-stage` (nombre histórico conservado), con código fuente en `src/worker/index.mjs` y configuración declarativa en `wrangler.api.toml`. La versión desplegada se construyó desde el merge commit de los bloques 1–6 y conserva Neon, R2, secretos y rate limits.
 - **Base de datos:** Neon PostgreSQL, proyecto/base `perfumeria-jb` / `perfumeria_jb`, rama `main`.
 - **Fotografías:** bucket privado Cloudflare R2 `perfumeria-jb-assets`, enlazado al Worker mediante el binding `PHOTOS`.
 - **Configuración del frontend:** `public/assets/runtime-config.js` apunta a la API HTTPS de staging.
@@ -59,17 +58,18 @@ Las pruebas automatizadas cubren la transformación, dimensiones, calidad, trans
 
 La migración inicial `migrations/0001_initial_schema.sql` ya está aplicada en Neon `main`. **No vuelvas a ejecutar la migración 0001** sobre esa base. Antes de agregar migraciones, revisa el historial y valida primero en una rama/base de desarrollo.
 
-## GitHub Pages y Worker
+## Cloudflare Pages y Worker
 
-- El frontend se sirve desde `public/`.
-- La URL base del Worker de staging está configurada en `public/assets/runtime-config.js`.
-- El Worker se construye sin desplegar con `npx wrangler deploy --dry-run --outdir .worker-build --config wrangler.api.toml`.
-- El workflow `.github/workflows/build-worker-bundle.yml` ejecuta las pruebas y genera el artefacto del Worker; también publica el bundle en la rama de distribución `worker-bundle-dist`.
-- El workflow `.github/workflows/github-pages.yml` publica los archivos estáticos de `public/`.
-- El workflow `.github/workflows/api-smoke-diagnostics.yml` comprueba salud, CORS, rutas públicas y rechazo de acceso no autenticado.
-- JB Expert QA ejecuta `node --test tests/*.test.mjs` y la auditoría estática. La auditoría visual/responsive de navegador es opcional y requiere ejecutar manualmente el workflow con `target_url`.
+- Cloudflare Pages sirve los archivos estáticos desde `public/`, con `main` como rama de producción y `/admin/` protegido por Cloudflare Access.
+- `public/assets/runtime-config.js` apunta a `https://perfumeria-jb-stage.jaredblancoh19.workers.dev/api/`; aunque el Worker conserva el sufijo `stage` en su nombre, es el endpoint consumido por el frontend publicado.
+- La API Worker mantiene sus bindings de Neon PostgreSQL, R2 privado y JB Security Guard (rate limits y secretos). No se deben sobrescribir ni eliminar durante una publicación de código.
+- El Worker se puede compilar y validar sin desplegar con `npx wrangler deploy --dry-run --outdir .worker-build --config wrangler.api.toml`.
+- El workflow `.github/workflows/build-worker-bundle.yml` ejecuta las pruebas, crea el bundle y lo publica en la rama `worker-bundle-dist`. La publicación del bundle en el Worker es un paso controlado e independiente del despliegue de Pages.
+- El workflow `.github/workflows/api-smoke-diagnostics.yml` verifica conexión a Neon, CORS, rutas públicas y rechazo JSON de accesos administrativos no autenticados.
+- JB Expert QA ejecuta `node --test tests/*.test.mjs`, auditoría estática y, en los pushes a `main`, revisión visual/responsive de Chromium del catálogo y del Admin publicados.
+- GitHub Pages ya no es el destino de publicación; Cloudflare Pages es el hosting oficial de este proyecto.
 
-No despliegues producción ni cambies secretos, bindings o bases de datos como parte de una revisión de documentación.
+Las credenciales `DATABASE_URL`, `AUTH_PEPPER` y `JB_RATE_LIMIT_IDENTITY_SECRET` deben seguir siendo secretos de Cloudflare Worker. Nunca deben escribirse en archivos públicos o commits.
 
 ## Desarrollo local
 
