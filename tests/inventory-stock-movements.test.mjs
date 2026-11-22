@@ -7,6 +7,7 @@ const repository = readFileSync(new URL("../src/platform/postgres-catalog-reposi
 const worker = readFileSync(new URL("../src/worker/index.mjs", import.meta.url), "utf8");
 const adminHtml = readFileSync(new URL("../public/admin/index.html", import.meta.url), "utf8");
 const adminJs = readFileSync(new URL("../public/assets/admin-v2.js", import.meta.url), "utf8");
+const previewServer = readFileSync(new URL("../scripts/performance-preview-server.mjs", import.meta.url), "utf8");
 
 test("stock movement ledger preserves quantity snapshots and product-name history", () => {
   assert.match(migration, /CREATE TABLE IF NOT EXISTS inventory_stock_movements/u);
@@ -37,6 +38,7 @@ test("stock movement history is exposed only through the authenticated admin rou
   assert.match(adminHtml, /id="stock-movements-table"/u);
   assert.match(adminHtml, /stock-movements-v1/u);
   assert.match(adminJs, /api\("\/api\/admin\/stock-movements"\)/u);
+  assert.match(previewServer, /if \(pathname === "\/api\/admin\/stock-movements"\) return \{ success: true, movements: \[\] \}/u);
   assert.match(adminJs, /name="stockMovementReason"/u);
   const serviceWorker = readFileSync(new URL("../public/admin/sw.js", import.meta.url), "utf8");
   assert.match(serviceWorker, /perfumeria-jb-admin-shell-v4/u);
