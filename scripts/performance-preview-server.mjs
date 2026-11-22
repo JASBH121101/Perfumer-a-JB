@@ -98,6 +98,7 @@ const adminBootstrap = {
 // Writes in this preview are synthetic, authenticated and held only in memory.
 let syntheticProducts = [];
 let syntheticProductSequence = 0;
+let syntheticBootstrapFailures = 0;
 // This state exists only for the lifetime of the local QA preview process.
 let storefrontSettings = { ...DEFAULT_STOREFRONT_SETTINGS };
 
@@ -200,6 +201,12 @@ const server = createServer(async (request, response) => {
       // Synthetic product-create is permitted only for authenticated QA sessions.
       // It is held in process memory, never reaches Neon/R2, and is used to exercise
       // the real browser form payload/refresh path without production data.
+      if (request.method === "GET" && pathname === "/api/admin/bootstrap-data" && syntheticBootstrapFailures > 0) {
+        syntheticBootstrapFailures--;
+        sendJson(response, 503, { message: "Fallo de bootstrap simulado para probar recuperación tras guardar." });
+        return;
+      }
+
       if (request.method === "POST" && pathname === "/api/admin/products") {
         if (!isSyntheticAdminRequest(request)) {
           sendJson(response, 401, { message: "Sesión sintética requerida." });
@@ -248,6 +255,7 @@ const server = createServer(async (request, response) => {
             tags: Array.isArray(payload.tags) ? payload.tags : []
           };
           syntheticProducts.push(product);
+          if (payload.name === "QA Simulated Refresh Failure") syntheticBootstrapFailures = 1;
           sendJson(response, 201, { success: true, product });
         } catch (error) {
           sendJson(response, 400, { message: error instanceof Error ? error.message : "Producto sintético inválido." });
