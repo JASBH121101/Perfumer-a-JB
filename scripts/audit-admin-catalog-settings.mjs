@@ -58,6 +58,17 @@ try {
     return { config: config.status, products: products.status };
   });
   assert.deepEqual(reset, { config: 200, products: 200 });
+  const crudEnableStatus = await page.evaluate(async () => {
+    const token = sessionStorage.getItem("jb_session_token");
+    if (!token) throw new Error("Synthetic QA session token is unavailable");
+    const response = await fetch("/__qa/enable-catalog-admin-writes", {
+      method: "POST",
+      headers: { Authorization: "Bearer " + token },
+    });
+    return response.status;
+  });
+  assert.equal(crudEnableStatus, 200);
+  check("Category/contact CRUD is explicitly enabled only for this isolated Block 4 audit");
   await page.reload({ waitUntil: "domcontentloaded" });
   await page.waitForFunction(() => {
     const dashboard = document.querySelector("#dashboard");
