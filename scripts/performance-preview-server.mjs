@@ -145,6 +145,7 @@ function apiResponse(pathname) {
   if (pathname === "/api/admin/bootstrap-data") {
     return { ...adminBootstrap, products: syntheticProducts, settings: { ...adminBootstrap.settings, storefront: { ...storefrontSettings } } };
   }
+  if (pathname === "/api/admin/stock-movements") return { success: true, movements: [] };
   if (pathname === "/api/admin/sales") return { sales: [] };
   if (pathname === "/api/admin/sales/summary") return { summary: [] };
   if (pathname === "/api/auth/logout") return { success: true };
