@@ -14,7 +14,9 @@ test("Admin mobile functional audit is confined to local synthetic preview", () 
   assert.match(audit, /serviceWorkers:"block"/);
   assert.match(audit, /acceptDownloads:true/);
   assert.match(audit, /Synthetic-Password-123!/);
-  assert.match(audit, /Only synthetic auth and in-memory product-create writes may mutate in this audit/);
+  assert.match(audit, /Only synthetic auth and in-memory product CRUD writes may mutate in this audit/);
+  assert.match(audit, /Successful product update must use the synthetic owner session/);
+  assert.match(audit, /Successful product deletion must use the synthetic owner session/);
 });
 
 test("Functional audit covers five navigation modules, modal, forms, PDF and exports", () => {
@@ -36,6 +38,10 @@ test("Functional audit covers five navigation modules, modal, forms, PDF and exp
   assert.match(audit, /expectedBootstrapFailure/);
   assert.match(audit, /json\.metadata\.productCount,json\.catalog\.products\.length/);
   assert.match(audit, /QA Perfume Create Success/);
+  assert.match(audit, /QA Perfume CRUD Edited/);
+  assert.match(audit, /Product update failure preserves the editor/);
+  assert.match(audit, /Canceling product deletion preserves the record/);
+  assert.match(audit, /Successful DELETE followed by refresh failure/);
   assert.match(audit, /QA Body Mist Create Success/);
   assert.match(audit, /QA Simulated Refresh Failure/);
 });
