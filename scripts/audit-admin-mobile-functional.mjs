@@ -140,6 +140,18 @@ try{
   assert.ok((await page.locator("#products-table").innerText()).includes("QA Body Mist Create Success"));
   check("Web Admin successfully creates a synthetic body-mist product using its dynamic template");
 
+  await fillPerfume("QA Simulated Refresh Failure");
+  await page.locator("#product-form button[type=submit]").click();
+  await page.waitForFunction(()=>document.querySelector("#admin-message")?.textContent.includes("Producto guardado, pero no se pudo actualizar la lista"));
+  assert.equal(await editor.isHidden(),true,"Editor should close after the server confirms product save even if refresh fails");
+  assert.ok((await page.locator("#admin-message").innerText()).includes("Recargá la página"),"A visible recovery instruction must be shown");
+  check("A successful product POST followed by bootstrap refresh failure is reported as saved, not as a failed create");
+  await page.reload({waitUntil:"domcontentloaded"});
+  await page.waitForFunction(()=>document.querySelector("#dashboard")&&!document.querySelector("#dashboard").hidden,null,{timeout:15000});
+  await page.locator('.admin-nav [data-admin-nav="catalog"]').click();
+  await page.waitForFunction(()=>document.querySelector("#products-table")?.textContent.includes("QA Simulated Refresh Failure"));
+  check("Saved product appears after a manual reload following a transient bootstrap refresh failure");
+
   await page.locator('.admin-nav [data-admin-nav="sales"]').click();
   const saleDetails=page.locator(".sales-entry-details");
   if(!(await saleDetails.evaluate(node=>node.open)))await saleDetails.locator("summary").click();
