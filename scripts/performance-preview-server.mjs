@@ -169,7 +169,7 @@ const server = createServer(async (request, response) => {
     if (pathname === "/assets/runtime-config.js") {
       const apiBase = "http://" + host + ":" + port + "/api/";
       // QA-only synthetic session: this file is served exclusively by the isolated local preview.
-      // The preview API accepts GET/HEAD only and returns synthetic Admin/catalog fixtures.
+      // The preview API returns synthetic Admin/catalog fixtures and permits only authenticated, in-memory product creation.
       const body = "window.PERFUMERIA_CONFIG = Object.freeze({ apiBaseUrl: " +
         JSON.stringify(apiBase) + " });" +
         "try { sessionStorage.setItem('jb_session_token', 'synthetic-qa-session'); } catch {}" +
@@ -188,7 +188,7 @@ const server = createServer(async (request, response) => {
       if (request.method === "OPTIONS") {
         response.writeHead(204, {
           "access-control-allow-origin": "http://" + host + ":" + port,
-          "access-control-allow-methods": "GET,HEAD,PUT,OPTIONS",
+          "access-control-allow-methods": "GET,HEAD,POST,PUT,OPTIONS",
           "access-control-allow-headers": "Authorization,Content-Type,Accept",
           "access-control-allow-credentials": "true",
           "access-control-max-age": "600"
