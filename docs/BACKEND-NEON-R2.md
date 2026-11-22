@@ -18,7 +18,7 @@ La API independiente conecta Neon PostgreSQL y R2. Las credenciales `DATABASE_UR
 - URL del administrador: `https://perfumeria-jb.pages.dev/admin/`, protegida con Cloudflare Access `Owner Only`.
 - La publicación automática de producción está desactivada hasta superar pruebas en la rama y verificar el acceso a API, catálogo y administrador.
 
-El navegador usa Bearer tokens en `Authorization` para evitar depender de cookies de terceros entre el hostname Pages y el Worker. El token se guarda en `sessionStorage`; Neon conserva únicamente el hash del identificador de sesión.
+El navegador usa Bearer tokens en `Authorization` para evitar depender de cookies de terceros entre el hostname Pages y el Worker. La opción **Recordar mi sesión** está disponible en la ventana de login y en Administración → Ajustes, y ambas casillas reflejan una preferencia local del dispositivo. Si está desactivada, el token se conserva en `sessionStorage` y la sesión vence a las 12 horas. Si está activada, el token opaco se guarda en `localStorage` y Neon registra `expires_at = NULL`: no hay un plazo de días; la sesión permanece activa hasta que se desactiva el modo, se cierra sesión o se revoca el token. La migración `0005_remembered_admin_sessions.sql` permite que `expires_at` admita NULL. Nunca se guarda la contraseña ni el nombre de usuario; Neon conserva únicamente el hash SHA-256 del identificador de sesión. El modo persistente es opt-in porque un token disponible para JavaScript también aumenta la exposición ante una eventual vulnerabilidad XSS; debe usarse solo en un dispositivo personal.
 
 ## API Worker independiente
 

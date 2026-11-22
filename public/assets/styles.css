@@ -896,3 +896,7 @@ body[data-storefront-campaign="custom"] .storefront-campaign-banner .eyebrow{
 .inventory-stock-alerts-empty>span{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#e7f1e8;color:#3d774b;font-weight:800}
 .inventory-stock-alerts-empty p{margin:0}
 @media(max-width:600px){.inventory-stock-alert-item{padding:9px;gap:8px}.inventory-stock-alert-content strong{font-size:12px}.inventory-stock-alert-meta{font-size:9px}}
+
+/* Remembered Admin access is a device preference, not a fixed-duration session. */
+.login-remember-row{font-size:12px!important;font-weight:600!important;align-items:flex-start!important;line-height:1.4}.login-remember-row input{flex:0 0 18px;margin:0!important}.login-remember-note{margin:-10px 0 0;line-height:1.5}
+.admin-remember-settings{display:grid;gap:12px}.admin-remember-settings h2{margin:0}.admin-remember-settings-toggle{font-weight:700}.admin-remember-settings-toggle input{flex:0 0 18px}.admin-remember-settings .form-message{margin:0}

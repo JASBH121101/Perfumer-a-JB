@@ -1,6 +1,6 @@
 const encoder = new TextEncoder();
 const SESSION_COOKIE = "jb_session";
-const SESSION_TTL_SECONDS = 12 * 60 * 60;
+export const SESSION_TTL_SECONDS = 12 * 60 * 60;
 const PASSWORD_ITERATIONS = 100000;
 const PASSWORD_HASH_VERSION = "pbkdf2-sha256-peppered";
 const PASSWORD_MIN_LENGTH = 8;
@@ -118,19 +118,22 @@ export function readSessionCookie(request) {
 }
 
 export function sessionCookie(token, maxAge = SESSION_TTL_SECONDS) {
+  const maxAgeAttribute = maxAge === null ? "" : "; Max-Age=" + maxAge;
   return SESSION_COOKIE + "=" + encodeURIComponent(token) +
-    "; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=" + maxAge;
+    "; Path=/; HttpOnly; Secure; SameSite=Strict" + maxAgeAttribute;
 }
 
-export async function createAdminSession(database, userId, now = new Date()) {
+export async function createAdminSession(database, userId, now = new Date(), { rememberMe = false } = {}) {
+  const persistent = rememberMe === true;
+  const ttlSeconds = persistent ? null : SESSION_TTL_SECONDS;
   const token = toBase64Url(crypto.getRandomValues(new Uint8Array(32)));
   const tokenHash = await sha256Base64Url(token);
   const createdAt = now.toISOString();
-  const expiresAt = new Date(now.getTime() + SESSION_TTL_SECONDS * 1000).toISOString();
+  const expiresAt = persistent ? null : new Date(now.getTime() + ttlSeconds * 1000).toISOString();
   await database.prepare(
     "INSERT INTO auth_sessions (token_hash, user_id, expires_at, created_at, last_seen_at) VALUES (?, ?, ?, ?, ?)",
   ).bind(tokenHash, String(userId), expiresAt, createdAt, createdAt).run();
-  return { token, tokenHash, expiresAt };
+  return { token, tokenHash, expiresAt, ttlSeconds, rememberMe: persistent };
 }
 
 export async function resolveAdminSession(database, request, now = new Date()) {
@@ -141,7 +144,7 @@ export async function resolveAdminSession(database, request, now = new Date()) {
     SELECT u.id, u.username, u.email, u.display_name, u.is_active, s.token_hash, s.expires_at
     FROM auth_sessions s
     INNER JOIN admin_users u ON u.id = s.user_id
-    WHERE s.token_hash = ? AND s.expires_at > ? AND u.is_active = 1
+    WHERE s.token_hash = ? AND (s.expires_at IS NULL OR s.expires_at > ?) AND u.is_active = 1
     LIMIT 1
   `).bind(tokenHash, now.toISOString()).first();
   if (!row) return null;
@@ -149,7 +152,18 @@ export async function resolveAdminSession(database, request, now = new Date()) {
     user: { id: row.id, username: row.username, email: row.email ?? null, displayName: row.display_name },
     tokenHash: row.token_hash,
     expiresAt: row.expires_at,
+    rememberMe: row.expires_at === null,
   };
+}
+
+export async function updateAdminSessionPersistence(database, tokenHash, rememberMe, now = new Date()) {
+  const expiresAt = rememberMe === true
+    ? null
+    : new Date(now.getTime() + SESSION_TTL_SECONDS * 1000).toISOString();
+  const result = await database.prepare(
+    "UPDATE auth_sessions SET expires_at = ?, last_seen_at = ? WHERE token_hash = ?",
+  ).bind(expiresAt, now.toISOString(), tokenHash).run();
+  return Number(result?.meta?.changes ?? 0) > 0;
 }
 
 export async function revokeAdminSession(database, request) {

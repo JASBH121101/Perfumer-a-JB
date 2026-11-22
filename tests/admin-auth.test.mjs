@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 
 import {
   constantTimeEqual, createAdminSession, readSessionCookie, resolveAdminSession,
+  updateAdminSessionPersistence, SESSION_TTL_SECONDS,
   sessionCookie, sha256Base64Url, hashPassword, verifyPassword,
 } from "../src/platform/admin-auth.mjs";
 
@@ -43,7 +44,7 @@ test("secure cookie helper and constant-time string comparison preserve expected
   assert.equal(readSessionCookie(malformed),null);
 });
 
-test("session persistence stores only a SHA-256 hash and uses a 12-hour expiry", async () => {
+test("ordinary sessions retain the 12-hour default and store only a SHA-256 token hash", async () => {
   let values;
   const database={prepare(){return{bind(...params){values=params;return this;},async run(){return{success:true,meta:{changes:1}};}};}};
   const now=new Date("2026-11-14T22:00:00.000Z");
@@ -52,17 +53,49 @@ test("session persistence stores only a SHA-256 hash and uses a 12-hour expiry",
   assert.notEqual(values[0],session.token);
   assert.equal(values[1],"owner-1");
   assert.equal(session.expiresAt,"2026-11-15T10:00:00.000Z");
+  assert.equal(session.ttlSeconds,12*60*60);
+  assert.equal(session.rememberMe,false);
+});
+
+test("remember-me sessions have no server-side expiry and Neon stores only a token hash", async () => {
+  let values;
+  const database={prepare(){return{bind(...params){values=params;return this;},async run(){return{success:true,meta:{changes:1}};}};}};
+  const now=new Date("2026-11-22T21:00:00.000Z");
+  const session=await createAdminSession(database,"owner-1",now,{rememberMe:true});
+  assert.equal(session.ttlSeconds,null);
+  assert.equal(session.expiresAt,null);
+  assert.equal(session.rememberMe,true);
+  assert.equal(values[0],await sha256Base64Url(session.token));
+  assert.equal(values[2],null);
+  assert.notEqual(values[0],session.token);
+});
+
+test("remembered session cookies have no fixed Max-Age while ordinary sessions retain 12 hours", () => {
+  assert.doesNotMatch(sessionCookie("opaque-session-token", null),/Max-Age=/u);
+  assert.match(sessionCookie("opaque-session-token"),/Max-Age=43200/u);
+  assert.equal(SESSION_TTL_SECONDS,12*60*60);
 });
 
 test("session resolution hashes the browser cookie and returns the active owner", async () => {
   let params;
   const database={prepare(){return{bind(...values){params=values;return this;},async first(){return{
     id:"owner-1",username:"jaredbh",email:null,display_name:"Jared",is_active:1,
-    token_hash:params[0],expires_at:params[1],
+    token_hash:params[0],expires_at:null,
   };}};}};
   const request=new Request("https://perfumeria.example/api/auth/me",{headers:{Cookie:"jb_session=long-random-token-value"}});
   const session=await resolveAdminSession(database,request,new Date("2026-11-14T22:00:00.000Z"));
   assert.equal(params[0],await sha256Base64Url("long-random-token-value"));
   assert.equal(session.user.username,"jaredbh");
   assert.equal(session.user.displayName,"Jared");
+  assert.equal(session.rememberMe,true);
+});
+
+test("Settings can switch the active server session between indefinite and ordinary expiry", async () => {
+  const writes=[];
+  const database={prepare(sql){return{bind(...values){writes.push({sql,values});return this;},async run(){return{success:true,meta:{changes:1}};}};}};
+  const now=new Date("2026-11-22T21:00:00.000Z");
+  assert.equal(await updateAdminSessionPersistence(database,"token-hash",true,now),true);
+  assert.deepEqual(writes[0].values,[null,now.toISOString(),"token-hash"]);
+  assert.equal(await updateAdminSessionPersistence(database,"token-hash",false,now),true);
+  assert.deepEqual(writes[1].values,["2026-11-23T09:00:00.000Z",now.toISOString(),"token-hash"]);
 });
