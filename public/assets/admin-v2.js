@@ -31,6 +31,7 @@ import {
 } from "./catalog-options.js?v=20261116-active-pdf-types-v1";
 import { resolvePdfDesign } from "./campaign-templates.js?v=20261120-pdf-campaign-templates-v1";
 import { buildInventoryKpiGroups, buildInventoryTypeBreakdown, buildInventoryCapitalByType, buildInventoryStockAlerts, getProductUnitEconomics } from "./inventory-metrics.js?v=20261122-inventory-stock-alerts-v1";
+import { readAdminSessionToken, saveAdminSessionToken, clearAdminSessionToken, isAdminSessionRemembered, setAdminSessionRememberedPreference, switchAdminSessionPersistence } from "./admin-session.js?v=20261122-remember-me-v2";
 const $ = selector => document.querySelector(selector);
 const apiBaseUrl = String(globalThis.PERFUMERIA_CONFIG?.apiBaseUrl ?? "").trim();
 const API_ROOT = apiBaseUrl
@@ -86,8 +87,8 @@ async function api(path, options = {}) {
   if (API_NOT_CONFIGURED) throw new Error(API_SETUP_MESSAGE);
   const route = String(path).replace("/api/", "");
   const endpoint = new URL(route, API_ROOT);
-  const token = sessionStorage.getItem("jb_session_token");
-  const pathRequiresAccess = /^\/api\/(?:auth\/(?:setup|login|logout|me)|admin\/)/u.test(String(path));
+  const token = readAdminSessionToken();
+  const pathRequiresAccess = /^\/api\/(?:auth\/(?:setup|login|logout|me|remember)|admin\/)/u.test(String(path));
   const response = await fetch(endpoint, {
     ...options,
     credentials: pathRequiresAccess ? "include" : "omit",
@@ -99,13 +100,27 @@ async function api(path, options = {}) {
     },
   });
   const result = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(result.message || "La operación no pudo completarse.");
-  if (typeof result.sessionToken === "string") sessionStorage.setItem("jb_session_token", result.sessionToken);
+  if (!response.ok) {
+    if (response.status === 401) clearAdminSessionToken();
+    const error = new Error(result.message || "La operación no pudo completarse.");
+    error.status = response.status;
+    throw error;
+  }
+  if (typeof result.sessionToken === "string") {
+    result._sessionRemembered = saveAdminSessionToken(result.sessionToken, result.rememberMe === true);
+  }
   return result;
 }
 function message(selector, text, error = false) { const node=$(selector); node.textContent=text; node.style.color=error?"#a34436":""; }
-function showDashboard() { $("#setup-panel").hidden=true; $("#login-panel").hidden=true; $("#dashboard").hidden=false; }
-function showLogin() { $("#setup-panel").hidden=true; $("#login-panel").hidden=false; $("#dashboard").hidden=true; }
+function renderRememberControls() {
+  const enabled = isAdminSessionRemembered();
+  const loginControl = $("#login-remember-me");
+  const settingsControl = $("#remember-session-setting");
+  if (loginControl) loginControl.checked = enabled;
+  if (settingsControl) settingsControl.checked = enabled;
+}
+function showDashboard() { $("#setup-panel").hidden=true; $("#login-panel").hidden=true; $("#dashboard").hidden=false; renderRememberControls(); }
+function showLogin() { $("#setup-panel").hidden=true; $("#login-panel").hidden=false; $("#dashboard").hidden=true; renderRememberControls(); }
 function showSetup() { $("#setup-panel").hidden=false; $("#login-panel").hidden=true; $("#dashboard").hidden=true; }
 async function checkSetup() {
   const result = await api("/api/auth/setup-status");
@@ -129,7 +144,7 @@ async function uploadPhoto(file,index,total,{onProgress,onStage,item}={}) {
   const form = new FormData();
   form.append("file", optimized.file, optimized.file.name);
   const endpoint = new URL("admin/photos", API_ROOT);
-  const token = sessionStorage.getItem("jb_session_token");
+  const token = readAdminSessionToken();
   onStage?.("uploading");
   return new Promise((resolve,reject)=>{
     const xhr=new XMLHttpRequest();
@@ -369,14 +384,11 @@ async function verifySession() {
     message("#login-message",API_SETUP_MESSAGE,true);
     return;
   }
-  const existingToken = sessionStorage.getItem("jb_session_token");
-  if (existingToken) {
-    try {
-      const result = await api("/api/auth/me");
-      if (result.user) { showDashboard(); await refresh(); return; }
-    } catch {
-      sessionStorage.removeItem("jb_session_token");
-    }
+  try {
+    const result = await api("/api/auth/me");
+    if (result.user) { showDashboard(); await refresh(); return; }
+  } catch (error) {
+    if (error?.status === 401) clearAdminSessionToken();
   }
   try {
     await checkSetup();
@@ -1002,17 +1014,35 @@ $("#setup-form").addEventListener("submit",async event=>{
     await refresh();
   } catch(error) { message("#setup-message",error.message,true); }
 });
+$("#login-remember-me")?.addEventListener("change", event => {
+  const enabled = Boolean(event.currentTarget.checked);
+  if (!setAdminSessionRememberedPreference(enabled)) {
+    event.currentTarget.checked = !enabled;
+    message("#login-message", "No se pudo guardar esta preferencia en el dispositivo. Revisá el almacenamiento disponible.", true);
+    return;
+  }
+  renderRememberControls();
+});
 $("#login-form").addEventListener("submit",async event=>{
   event.preventDefault();
   const formElement=event.currentTarget;
   const form=new FormData(formElement);
   message("#login-message","Verificando acceso…");
   try {
-    await api("/api/auth/login",{method:"POST",body:JSON.stringify({username:form.get("username"),password:form.get("password")})});
+    const rememberMe=form.get("rememberMe")==="on";
+    const loginResult=await api("/api/auth/login",{method:"POST",body:JSON.stringify({username:form.get("username"),password:form.get("password"),rememberMe})});
     const passwordInput=formElement.querySelector('input[name="password"]');
     if(passwordInput) passwordInput.value="";
     showDashboard();
     await refresh();
+    if(rememberMe&&loginResult._sessionRemembered!==true){
+      try {
+        await api("/api/auth/remember", { method:"POST", body:JSON.stringify({ rememberMe:false }) });
+      } catch {}
+      message("#admin-message","El navegador no permitió conservar el acceso. La sesión seguirá activa solo en esta pestaña.",true);
+    }else if(rememberMe){
+      message("#admin-message","Acceso recordado en este dispositivo hasta que desactives la opción o cerrés sesión.");
+    }
   }
   catch(error){message("#login-message",error.message,true);}
 });
@@ -1038,9 +1068,36 @@ $("#copy-public-catalog-url").addEventListener("click",async()=>{
 });
 publicCatalogUrlField?.addEventListener("focus",()=>publicCatalogUrlField.select());
 
+$("#remember-session-setting")?.addEventListener("change", async event => {
+  const control = event.currentTarget;
+  const enabled = Boolean(control.checked);
+  const token = readAdminSessionToken();
+  control.disabled = true;
+  message("#remember-session-setting-message", "Actualizando preferencia…");
+  try {
+    if (!token) throw new Error("No se encontró una sesión activa para actualizar.");
+    await api("/api/auth/remember", { method:"POST", body:JSON.stringify({ rememberMe:enabled }) });
+    if (!switchAdminSessionPersistence(token, enabled)) {
+      try {
+        await api("/api/auth/remember", { method:"POST", body:JSON.stringify({ rememberMe:!enabled }) });
+      } catch {}
+      throw new Error("El navegador no permitió cambiar el almacenamiento de la sesión.");
+    }
+    renderRememberControls();
+    message("#remember-session-setting-message", enabled
+      ? "La sesión se recordará en este dispositivo hasta que desactives la opción o cierres sesión."
+      : "Recordar sesión quedó desactivado. La sesión actual seguirá activa de forma temporal.");
+  } catch (error) {
+    control.checked = !enabled;
+    renderRememberControls();
+    message("#remember-session-setting-message", error.message, true);
+  } finally {
+    control.disabled = false;
+  }
+});
 $("#logout-button").addEventListener("click",async()=>{
   try{await api("/api/auth/logout",{method:"POST",body:"{}"});}catch{}
-  sessionStorage.removeItem("jb_session_token");
+  clearAdminSessionToken();
   showLogin();
 });
 function downloadCatalogFile(filename, content, type) {

@@ -18,6 +18,13 @@ class FakeDatabase {
       async first(){
         if(sql.includes("COUNT(*) AS owner_count")) return {owner_count:database.user?.is_owner?1:0};
         if(sql.includes("FROM auth_login_attempts")) return database.failures.find(row=>row.username===values[0])??null;
+        if(sql.includes("FROM auth_sessions")) {
+          const session=database.sessions.find(row=>row.token_hash===values[0]);
+          if(!session || (session.expires_at!==null && session.expires_at<=values[1])) return null;
+          return {id:database.user?.id,username:database.user?.username,email:database.user?.email??null,
+            display_name:database.user?.display_name,is_active:database.user?.is_active,
+            token_hash:session.token_hash,expires_at:session.expires_at};
+        }
         if(sql.includes("FROM admin_users")) return database.user?.username===values[0]?database.user:null;
         return null;
       },
@@ -31,6 +38,16 @@ class FakeDatabase {
         if(sql.includes("INSERT INTO auth_sessions")){
           database.sessions.push({token_hash:values[0],user_id:values[1],expires_at:values[2]});
           return {success:true,meta:{changes:1}};
+        }
+        if(sql.includes("UPDATE auth_sessions")){
+          const session=database.sessions.find(row=>row.token_hash===values[2]);
+          if(session) session.expires_at=values[0];
+          return {success:true,meta:{changes:session?1:0}};
+        }
+        if(sql.includes("DELETE FROM auth_sessions")){
+          const before=database.sessions.length;
+          database.sessions=database.sessions.filter(row=>row.token_hash!==values[0]);
+          return {success:true,meta:{changes:before-database.sessions.length}};
         }
         if(sql.includes("DELETE FROM auth_login_attempts")){
           database.failures=database.failures.filter(row=>row.username!==values[0]);
@@ -160,6 +177,60 @@ test("username and ordinary password login create a secure browser session",asyn
   assert.equal(database.sessions.length,1);
   assert.equal(database.sessions[0].user_id,"owner-1");
   assert.notEqual(database.sessions[0].token_hash,fixturePassphrase);
+  assert.match(response.headers.get("Set-Cookie"),/Max-Age=43200/u);
+});
+
+test("remember-me login creates an indefinite server session only when explicitly enabled",async()=>{
+  const fixturePassphrase=["Perfumeria","JB","Strong","2026!"].join("-");
+  const database=new FakeDatabase({user:{
+    id:"owner-1",username:"jaredbh",email:null,display_name:"Jared",
+    password_hash:await hashPassword(fixturePassphrase, TEST_AUTH_PEPPER),is_owner:1,is_active:1,
+  }});
+  const now=new Date("2026-11-22T21:00:00.000Z");
+  const response=await handleRequest(post("/api/auth/login",{username:"jaredbh",password:fixturePassphrase,rememberMe:true}),authEnv(database),{clock:()=>now});
+  assert.equal(response.status,200);
+  assert.doesNotMatch(response.headers.get("Set-Cookie"),/Max-Age=/u);
+  assert.equal(database.sessions.length,1);
+  assert.equal(database.sessions[0].expires_at,null);
+  const payload=await response.json();
+  assert.equal(payload.rememberMe,true);
+  assert.equal(typeof payload.sessionToken,"string");
+});
+
+test("Settings can enable and disable the current session without a fixed expiry",async()=>{
+  const fixturePassphrase=["Perfumeria","JB","Strong","2026!"].join("-");
+  const database=new FakeDatabase({user:{
+    id:"owner-1",username:"jaredbh",email:null,display_name:"Jared",
+    password_hash:await hashPassword(fixturePassphrase, TEST_AUTH_PEPPER),is_owner:1,is_active:1,
+  }});
+  const now=new Date("2026-11-22T21:00:00.000Z");
+  const loginResponse=await handleRequest(post("/api/auth/login",{username:"jaredbh",password:fixturePassphrase}),authEnv(database),{clock:()=>now});
+  const loginPayload=await loginResponse.json();
+  const changePreference=rememberMe=>new Request(origin+"/api/auth/remember",{
+    method:"POST",
+    headers:{Origin:origin,"Content-Type":"application/json",Authorization:"Bearer "+loginPayload.sessionToken},
+    body:JSON.stringify({rememberMe}),
+  });
+  const enabled=await handleRequest(changePreference(true),authEnv(database),{clock:()=>now});
+  assert.equal(enabled.status,200);
+  assert.equal(database.sessions[0].expires_at,null);
+  assert.doesNotMatch(enabled.headers.get("Set-Cookie"),/Max-Age=/u);
+  const disabled=await handleRequest(changePreference(false),authEnv(database),{clock:()=>now});
+  assert.equal(disabled.status,200);
+  assert.equal(database.sessions[0].expires_at,"2026-11-23T09:00:00.000Z");
+  assert.match(disabled.headers.get("Set-Cookie"),/Max-Age=43200/u);
+});
+
+test("login rejects a non-boolean remember-me value",async()=>{
+  const fixturePassphrase=["Perfumeria","JB","Strong","2026!"].join("-");
+  const database=new FakeDatabase({user:{
+    id:"owner-1",username:"jaredbh",email:null,display_name:"Jared",
+    password_hash:await hashPassword(fixturePassphrase, TEST_AUTH_PEPPER),is_owner:1,is_active:1,
+  }});
+  const response=await worker.fetch(post("/api/auth/login",{username:"jaredbh",password:fixturePassphrase,rememberMe:"true"}),authEnv(database));
+  assert.equal(response.status,400);
+  assert.equal((await response.json()).error,"invalid_remember_me");
+  assert.equal(database.sessions.length,0);
 });
 
 test("wrong password is rejected and counted",async()=>{

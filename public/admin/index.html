@@ -11,11 +11,11 @@
   <link rel="icon" href="../assets/pwa-admin-icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="../assets/pwa-admin-apple-touch-icon.png" sizes="180x180" type="image/png">
   <title>Administración — Perfumería JB</title>
-  <link rel="stylesheet" href="../assets/styles.css?v=20261122-inventory-stock-alerts-v1">
+  <link rel="stylesheet" href="../assets/styles.css?v=20261122-remember-me-v2">
   <link rel="stylesheet" href="../assets/admin-mobile-pwa.css?v=20261121-admin-mobile-v2">
   <script src="../assets/runtime-config.js"></script>
   <script type="module" src="../assets/admin-navigation.js?v=20261117-compact-admin-v2"></script>
-  <script type="module" src="../assets/admin-v2.js?v=20261122-inventory-stock-alert-config-v1"></script>
+  <script type="module" src="../assets/admin-v2.js?v=20261122-remember-me-v2"></script>
 </head>
 <body class="admin-body">
   <header class="site-header admin-header"><a class="brand" href="../"><img class="brand-logo" src="../assets/logo-perfumeria-jb.svg" alt="Perfumería JB" width="66" height="66"></a><a class="header-link" href="../">Ver tienda ↗</a></header>
@@ -35,6 +35,8 @@
       <form id="login-form" class="stack-form">
         <label>Nombre de usuario<input name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" inputmode="text" required minlength="3" maxlength="32" pattern="[A-Za-z0-9._\-]{3,32}"></label>
         <label>Contraseña<span class="password-field"><input id="login-secret" name="password" type="password" autocomplete="current-password" required minlength="8" maxlength="128"><button class="password-toggle" type="button" data-visibility-target="login-secret" aria-controls="login-secret" aria-pressed="false">Mostrar</button></span></label>
+        <label class="checkbox-row login-remember-row"><input id="login-remember-me" name="rememberMe" type="checkbox"> Recordar mi sesión en este dispositivo</label>
+        <p class="muted login-remember-note">Activá esta opción solo en un dispositivo personal. El acceso se conservará hasta que desactives esta opción o cerrés sesión. Nunca se guarda tu contraseña.</p>
         <button class="button button-dark" type="submit">Iniciar sesión</button><p id="login-message" class="form-message" role="status"></p>
       </form>
     </section>
@@ -336,6 +338,18 @@
         <ul id="contact-list" class="category-list"></ul>
       </section>
         </details>
+        <section class="admin-card admin-remember-settings" aria-labelledby="remember-session-settings-title">
+          <div>
+            <p class="eyebrow">PREFERENCIA DE ESTE DISPOSITIVO</p>
+            <h2 id="remember-session-settings-title">Recordar mi sesión</h2>
+            <p class="muted">Conservá el acceso al volver a abrir Perfumería JB. Se desactiva al quitar esta opción o cerrar sesión. Usalo solamente en un dispositivo personal.</p>
+          </div>
+          <label class="checkbox-row admin-remember-settings-toggle">
+            <input id="remember-session-setting" type="checkbox">
+            Activar recordar mi sesión
+          </label>
+          <p id="remember-session-setting-message" class="form-message" role="status" aria-live="polite"></p>
+        </section>
         <section class="admin-card admin-session-card" aria-labelledby="admin-session-title">
           <div>
             <p class="eyebrow">SESIÓN</p>

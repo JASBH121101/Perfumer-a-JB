@@ -9,7 +9,10 @@ import {
   createAdminSession,
   resolveAdminSession,
   revokeAdminSession,
+  readSessionCookie,
+  updateAdminSessionPersistence,
   sessionCookie,
+  SESSION_TTL_SECONDS,
   hashPassword,
   verifyPassword,
 } from "../platform/admin-auth.mjs";
@@ -222,6 +225,10 @@ async function recordLoginFailure(database, username, now) {
 async function login(request, database, now, env = {}) {
   assertSameOrigin(request, new URL(request.url), env);
   const body = await readJson(request);
+  if (body.rememberMe !== undefined && typeof body.rememberMe !== "boolean") {
+    throw new HttpError(400, "invalid_remember_me", "La opción Recordarme debe ser verdadera o falsa.");
+  }
+  const rememberMe = body.rememberMe === true;
   const username = String(body.username ?? "").trim().toLowerCase();
   if (!USERNAME_PATTERN.test(username)) throw new HttpError(400, "invalid_credentials", "Usuario o contraseña incorrectos.");
   const attempt = await database.prepare("SELECT failed_attempts, locked_until FROM auth_login_attempts WHERE username = ?").bind(username).first();
@@ -234,8 +241,8 @@ async function login(request, database, now, env = {}) {
     throw new HttpError(401, "invalid_credentials", "Usuario o contraseña incorrectos.");
   }
   await database.prepare("DELETE FROM auth_login_attempts WHERE username = ?").bind(username).run();
-  const session = await createAdminSession(database, user.id, now);
-  return json({ success: true, user: { id: user.id, username: user.username, displayName: user.display_name }, sessionToken: session.token }, 200, { "Set-Cookie": sessionCookie(session.token) });
+  const session = await createAdminSession(database, user.id, now, { rememberMe });
+  return json({ success: true, user: { id: user.id, username: user.username, displayName: user.display_name }, sessionToken: session.token, rememberMe: session.rememberMe }, 200, { "Set-Cookie": sessionCookie(session.token, session.ttlSeconds) });
 }
 
 async function requireAdmin(request, database, now) {
@@ -407,6 +414,21 @@ export async function handleRequest(request, env, { clock } = {}) {
   if (url.pathname === "/api/auth/login" && request.method === "POST") {
     const database = requireDatabase(env);
     return login(request, database, now, env);
+  }
+  if (url.pathname === "/api/auth/remember" && request.method === "POST") {
+    assertSameOrigin(request, url, env);
+    const body = await readJson(request);
+    if (typeof body.rememberMe !== "boolean") {
+      throw new HttpError(400, "invalid_remember_me", "La opción Recordarme debe ser verdadera o falsa.");
+    }
+    const database = requireDatabase(env);
+    const current = await requireAdmin(request, database, now);
+    const updated = await updateAdminSessionPersistence(database, current.tokenHash, body.rememberMe, now);
+    if (!updated) throw new HttpError(401, "authentication_required", "La sesión de administrador ya no está activa.");
+    const token = readSessionCookie(request);
+    return json({ success: true, rememberMe: body.rememberMe }, 200, {
+      "Set-Cookie": sessionCookie(token, body.rememberMe ? null : SESSION_TTL_SECONDS),
+    });
   }
   if (url.pathname === "/api/auth/logout" && request.method === "POST") {
     assertSameOrigin(request, url, env);

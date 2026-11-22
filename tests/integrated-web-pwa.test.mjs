@@ -7,6 +7,7 @@ const [
   adminHtml,
   adminJs,
   worker,
+  adminAuth,
   application,
   repository,
   stockMigration,
@@ -14,6 +15,8 @@ const [
   catalogSettingsDomain,
   transfer,
   serviceWorker,
+  adminSession,
+  migration,
   pwaInstall,
   manifestText,
   offlineHtml,
@@ -23,6 +26,7 @@ const [
   read("public/admin/index.html"),
   read("public/assets/admin-v2.js"),
   read("src/worker/index.mjs"),
+  read("src/platform/admin-auth.mjs"),
   read("src/application/catalog-application.mjs"),
   read("src/platform/postgres-catalog-repository.mjs"),
   read("migrations/0004_inventory_stock_movements.sql"),
@@ -30,6 +34,8 @@ const [
   read("src/domain/catalog-settings.mjs"),
   read("public/assets/catalog-transfer.js"),
   read("public/admin/sw.js"),
+  read("public/assets/admin-session.js"),
+  read("migrations/0005_remembered_admin_sessions.sql"),
   read("public/assets/admin-pwa-install.js"),
   read("public/manifest-admin.json"),
   read("public/admin/offline.html"),
@@ -107,12 +113,41 @@ test("Block 5: PDF and full-fidelity JSON/CSV transfer use one shared browser co
   assert.match(transfer, /imagesJson/u);
 });
 
+test("Block 5: login and Settings share an indefinite remembered-session preference without saving credentials", () => {
+  assert.match(adminHtml, /id="login-remember-me"/u);
+  assert.match(adminHtml, /id="remember-session-setting"/u);
+  assert.match(adminHtml, /hasta que desactives esta opción o cerrés sesión/u);
+  assert.match(adminJs, /isAdminSessionRemembered/u);
+  assert.match(adminJs, /switchAdminSessionPersistence\(token, enabled\)/u);
+  assert.match(adminJs, /\/api\/auth\/remember/u);
+  assert.match(adminAuth, /persistent \? null : new Date/u);
+  assert.match(adminAuth, /s\.expires_at IS NULL OR s\.expires_at > \?/u);
+  assert.match(worker, /updateAdminSessionPersistence\(database, current\.tokenHash, body\.rememberMe, now\)/u);
+  assert.match(adminSession, /jb_remember_admin_session/u);
+  assert.match(adminSession, /jb_remembered_session_token/u);
+  assert.match(adminSession, /sessionStorage/u);
+  assert.match(adminSession, /localStorage/u);
+  assert.match(adminSession, /SESSION_TOKEN_KEY = "jb_session_token"/u);
+  assert.doesNotMatch(adminSession, /(?:PASSWORD|USERNAME)_KEY/u);
+  const rememberLoginStart = adminHtml.indexOf('id="login-remember-me"');
+  const rememberLoginEnd = adminHtml.indexOf('<button class="button button-dark" type="submit">Iniciar sesión</button>', rememberLoginStart);
+  const rememberLoginCopy = rememberLoginStart >= 0 && rememberLoginEnd >= 0
+    ? adminHtml.slice(rememberLoginStart, rememberLoginEnd + '<button class="button button-dark" type="submit">Iniciar sesión</button>'.length)
+    : "";
+  assert.match(rememberLoginCopy, /Recordar mi sesión en este dispositivo/u);
+  assert.match(rememberLoginCopy, /hasta que desactives esta opción o cerrés sesión/u);
+  assert.doesNotMatch(rememberLoginCopy, /30 días|12 horas/u);
+  assert.doesNotMatch(adminAuth, /REMEMBERED_SESSION_TTL_SECONDS/u);
+  assert.match(migration, /DROP NOT NULL/u);
+});
+
 test("PWA security boundary: Admin scope, offline shell and transfer module are correctly isolated", () => {
   assert.equal(manifest.scope, "/admin/");
   assert.equal(manifest.start_url, "/admin/?source=pwa");
   assert.match(pwaInstall, /register\("\/admin\/sw\.js",\{scope:"\/admin\/"\}\)/u);
   assert.match(serviceWorker, /"\/assets\/admin-v2\.js"/u);
   assert.ok(serviceWorker.includes('"/assets/inventory-metrics.js"'));
+  assert.ok(serviceWorker.includes('"/assets/admin-session.js"'));
   assert.match(serviceWorker, /"\/assets\/catalog-transfer\.js"/u);
   assert.match(serviceWorker, /if\(url\.pathname\.startsWith\("\/api\/"\)\)return/u);
   assert.match(serviceWorker, /Keep the authenticated Admin document network-only/u);
@@ -155,7 +190,7 @@ test("Block 4 stock alert module is connected to dashboard and cache version is 
   assert.match(adminJs, /renderInventoryStockAlerts\(\)/u);
   assert.match(adminJs, /data\.settings\?\.stockLowThreshold \?\? 3/u);
   assert.match(adminHtml, /Alerta naranja de stock bajo/u);
-  assert.match(serviceWorker, /perfumeria-jb-admin-shell-v9/u);
+  assert.match(serviceWorker, /perfumeria-jb-admin-shell-v11/u);
 });
 
 test("Block 3 capital chart preserves currency separation and renders its investment breakdown", () => {
@@ -164,5 +199,5 @@ test("Block 3 capital chart preserves currency separation and renders its invest
   assert.match(adminJs, /renderInventoryCapitalChart\(\)/u);
   assert.match(adminJs, /formatMoney\(segment\.investment, group\.currency\)/u);
   assert.match(adminHtml, /Cada moneda se presenta por separado/u);
-  assert.match(serviceWorker, /perfumeria-jb-admin-shell-v9/u);
+  assert.match(serviceWorker, /perfumeria-jb-admin-shell-v11/u);
 });
