@@ -7,6 +7,7 @@ import {
   normalizeStorefrontSettings,
   resolvePublicStorefrontSettings
 } from "../src/domain/storefront-settings.mjs";
+import { normalizeCatalogSettings } from "../src/domain/catalog-settings.mjs";
 
 const root = await realpath(resolve(process.env.PREVIEW_ROOT || "public"));
 const axeFile = process.env.AXE_SCRIPT ? await realpath(resolve(process.env.AXE_SCRIPT)) : null;
@@ -47,7 +48,8 @@ const sampleProducts = [
     slug: "aroma-muestra-a",
     name: "Aroma de muestra A",
     description: "Producto ficticio para medir la presentación del catálogo.",
-    categoryName: "Perfumes",
+    categoryName: "Perfume/Fragancia",
+    catalogCategoryId: "qa-category-perfume-fragancia",
     productType: "perfume",
     prices: [{ amount: 650, currency: "NIO" }],
     attributes: {
@@ -59,15 +61,16 @@ const sampleProducts = [
       heartNotes: "Especias",
       baseNotes: "Maderas"
     },
-    images: []
+    images: [{ path: "/assets/logo-perfumeria-jb.svg" }]
   },
   {
     id: "qa-product-2",
     slug: "aroma-muestra-b",
     name: "Aroma de muestra B",
     description: "Segundo producto ficticio para la prueba de carga.",
-    categoryName: "Perfumes",
-    productType: "perfume",
+    categoryName: "Body mist",
+    catalogCategoryId: "qa-category-body-mist",
+    productType: "body_mist",
     prices: [{ amount: 720, currency: "NIO" }],
     attributes: {
       brand: "JB QA",
@@ -75,7 +78,7 @@ const sampleProducts = [
       commercialFamily: "Árabe",
       olfactoryFamily: "Oriental"
     },
-    images: []
+    images: [{ path: "/assets/logo-perfumeria-jb.svg" }]
   }
 ];
 
@@ -95,7 +98,14 @@ const adminBootstrap = {
   contacts: [],
   settings: { primaryCurrency: "NIO", photosEnabled: true }
 };
-// Writes in this preview are synthetic, authenticated and held only in memory.
+// All catalog, category, contact and product writes in this preview remain in process memory.
+const initialAdminCategories = structuredClone(adminBootstrap.categories);
+let syntheticContactSequence = 0;
+let syntheticCategorySequence = 0;
+let catalogSettings = {
+  primaryCurrency: adminBootstrap.settings.primaryCurrency,
+  photosEnabled: adminBootstrap.settings.photosEnabled,
+};
 let syntheticProducts = [];
 let syntheticProductSequence = 0;
 let syntheticBootstrapFailures = 0;
@@ -124,17 +134,27 @@ function isSyntheticAdminRequest(request) {
 
 function apiResponse(pathname) {
   if (pathname === "/api/catalog") {
+    const activeCategories = adminBootstrap.categories.filter(category => category.isActive === true);
+    const activeCategoryIds = new Set(activeCategories.map(category => category.id));
+    const visibleProducts = sampleProducts
+      .filter(product => activeCategoryIds.has(product.catalogCategoryId))
+      .map(product => ({ ...product, images: catalogSettings.photosEnabled ? product.images : [] }));
+    const visibleCategoryIds = new Set(visibleProducts.map(product => product.catalogCategoryId));
+    const visibleCategories = activeCategories
+      .filter(category => visibleCategoryIds.has(category.id))
+      .map(category => ({ id: category.id, name: category.name, slug: category.slug }));
     return {
+      success: true,
       page: 1,
       pages: 1,
-      total: sampleProducts.length,
-      products: sampleProducts,
-      categories: [
-        { id: "qa-category-1", slug: "perfumes", name: "Perfumes" },
-        { id: "qa-category-2", slug: "sets", name: "Sets" }
-      ],
-      segments: [{ id: "perfumes", label: "Perfumes", count: sampleProducts.length }],
-      contacts: [],
+      total: visibleProducts.length,
+      products: visibleProducts,
+      categories: visibleCategories,
+      segments: [{ id: "perfumes", label: "Perfumes", count: visibleProducts.length }],
+      contacts: adminBootstrap.contacts
+        .filter(contact => contact.showPublic === true)
+        .map(({ id, label, phone, isPrimary }) => ({ id, label, phone, isPrimary })),
+      photosEnabled: catalogSettings.photosEnabled,
       storefront: resolvePublicStorefrontSettings(storefrontSettings)
     };
   }
@@ -143,7 +163,7 @@ function apiResponse(pathname) {
   }
   if (pathname === "/api/auth/setup-status") return { setupRequired: false };
   if (pathname === "/api/admin/bootstrap-data") {
-    return { ...adminBootstrap, products: syntheticProducts, settings: { ...adminBootstrap.settings, storefront: { ...storefrontSettings } } };
+    return { ...adminBootstrap, products: syntheticProducts, settings: { ...adminBootstrap.settings, ...catalogSettings, storefront: { ...storefrontSettings } } };
   }
   if (pathname === "/api/admin/stock-movements") return { success: true, movements: [] };
   if (pathname === "/api/admin/sales") return { sales: [] };
@@ -166,6 +186,23 @@ const server = createServer(async (request, response) => {
         "x-content-type-options": "nosniff"
       });
       createReadStream(axeFile).pipe(response);
+      return;
+    }
+    if (pathname === "/__qa/reset-catalog-config") {
+      if (request.method !== "POST") {
+        sendJson(response, 405, { message: "El reset sintético requiere POST." });
+        return;
+      }
+      if (!isSyntheticAdminRequest(request)) {
+        sendJson(response, 401, { message: "Sesión sintética requerida." });
+        return;
+      }
+      adminBootstrap.categories = structuredClone(initialAdminCategories);
+      adminBootstrap.contacts = [];
+      catalogSettings = { primaryCurrency: "NIO", photosEnabled: true };
+      syntheticContactSequence = 0;
+      syntheticCategorySequence = 0;
+      sendJson(response, 200, { success: true, reset: true });
       return;
     }
     if (pathname === "/__qa/reset-products") {
@@ -212,6 +249,122 @@ const server = createServer(async (request, response) => {
           "access-control-max-age": "600"
         });
         response.end();
+        return;
+      }
+
+      // Catalog configuration writes are synthetic and isolated to this preview process.
+      if (request.method === "PUT" && pathname === "/api/admin/catalog-settings") {
+        if (!isSyntheticAdminRequest(request)) {
+          sendJson(response, 401, { message: "Sesión sintética requerida." });
+          return;
+        }
+        try {
+          const payload = await readJsonBody(request);
+          catalogSettings = normalizeCatalogSettings(payload, { enabledCurrencies: adminBootstrap.currencies });
+          sendJson(response, 200, { success: true, settings: { ...catalogSettings } });
+        } catch (error) {
+          sendJson(response, 400, { message: error instanceof Error ? error.message : "Configuración de catálogo inválida." });
+        }
+        return;
+      }
+
+      if (request.method === "POST" && pathname === "/api/admin/categories") {
+        if (!isSyntheticAdminRequest(request)) {
+          sendJson(response, 401, { message: "Sesión sintética requerida." });
+          return;
+        }
+        try {
+          const payload = await readJsonBody(request);
+          const name = String(payload.name ?? "").trim();
+          if (!name || name.length > 80) throw new TypeError("El nombre de categoría debe tener entre 1 y 80 caracteres.");
+          const slug = name.normalize("NFD").replace(/[\\u0300-\\u036f]/gu, "").toLowerCase().replace(/[^a-z0-9]+/gu, "-").replace(/^-|-$/gu, "");
+          if (adminBootstrap.categories.some(item => item.slug === slug)) throw new TypeError("Ya existe una categoría con ese nombre.");
+          const category = { id: "qa-category-new-" + (++syntheticCategorySequence), name, slug, isActive: true, sortOrder: adminBootstrap.categories.length };
+          adminBootstrap.categories.push(category);
+          sendJson(response, 201, { success: true, category });
+        } catch (error) {
+          sendJson(response, 400, { message: error instanceof Error ? error.message : "Categoría sintética inválida." });
+        }
+        return;
+      }
+
+      const categoryStatusMatch = pathname.match(/^\\/api\\/admin\\/categories\\/([^/]+)\\/status$/u);
+      if (request.method === "PATCH" && categoryStatusMatch) {
+        if (!isSyntheticAdminRequest(request)) {
+          sendJson(response, 401, { message: "Sesión sintética requerida." });
+          return;
+        }
+        try {
+          const payload = await readJsonBody(request);
+          if (typeof payload.isActive !== "boolean") throw new TypeError("El estado de categoría debe ser verdadero o falso.");
+          const category = adminBootstrap.categories.find(item => item.id === decodeURIComponent(categoryStatusMatch[1]));
+          if (!category) {
+            sendJson(response, 404, { message: "Categoría sintética no encontrada." });
+            return;
+          }
+          category.isActive = payload.isActive;
+          sendJson(response, 200, { success: true, category });
+        } catch (error) {
+          sendJson(response, 400, { message: error instanceof Error ? error.message : "Estado de categoría inválido." });
+        }
+        return;
+      }
+
+      if (request.method === "POST" && pathname === "/api/admin/contacts") {
+        if (!isSyntheticAdminRequest(request)) {
+          sendJson(response, 401, { message: "Sesión sintética requerida." });
+          return;
+        }
+        try {
+          const payload = await readJsonBody(request);
+          if (adminBootstrap.contacts.length >= 5) throw new TypeError("A maximum of 5 WhatsApp contacts is allowed");
+          const label = String(payload.label ?? "").trim();
+          const phone = String(payload.phone ?? "").replace(/\\D/gu, "");
+          if (!label || label.length > 60) throw new TypeError("Contact label must contain 1 to 60 characters");
+          if (phone.length < 8 || phone.length > 15) throw new TypeError("WhatsApp phone must contain 8 to 15 digits including country code");
+          if (payload.isPrimary !== undefined && typeof payload.isPrimary !== "boolean") throw new TypeError("isPrimary must be boolean");
+          if (payload.showPublic !== undefined && typeof payload.showPublic !== "boolean") throw new TypeError("showPublic must be boolean");
+          if (payload.isPrimary) adminBootstrap.contacts.forEach(item => { item.isPrimary = false; });
+          const contact = { id: "qa-contact-" + (++syntheticContactSequence), label, phone, isPrimary: payload.isPrimary === true, showPublic: payload.showPublic !== false, sortOrder: adminBootstrap.contacts.length };
+          adminBootstrap.contacts.push(contact);
+          sendJson(response, 201, { success: true, contact });
+        } catch (error) {
+          sendJson(response, 400, { message: error instanceof Error ? error.message : "Contacto sintético inválido." });
+        }
+        return;
+      }
+
+      const syntheticContactMatch = pathname.match(/^\\/api\\/admin\\/contacts\\/([^/]+)$/u);
+      if (syntheticContactMatch && (request.method === "PUT" || request.method === "DELETE")) {
+        if (!isSyntheticAdminRequest(request)) {
+          sendJson(response, 401, { message: "Sesión sintética requerida." });
+          return;
+        }
+        const index = adminBootstrap.contacts.findIndex(item => item.id === decodeURIComponent(syntheticContactMatch[1]));
+        if (index < 0) {
+          sendJson(response, 404, { message: "Contacto sintético no encontrado." });
+          return;
+        }
+        if (request.method === "DELETE") {
+          adminBootstrap.contacts.splice(index, 1);
+          sendJson(response, 200, { success: true, deleted: true });
+          return;
+        }
+        try {
+          const payload = await readJsonBody(request);
+          const label = String(payload.label ?? "").trim();
+          const phone = String(payload.phone ?? "").replace(/\\D/gu, "");
+          if (!label || label.length > 60) throw new TypeError("Contact label must contain 1 to 60 characters");
+          if (phone.length < 8 || phone.length > 15) throw new TypeError("WhatsApp phone must contain 8 to 15 digits including country code");
+          if (payload.isPrimary !== undefined && typeof payload.isPrimary !== "boolean") throw new TypeError("isPrimary must be boolean");
+          if (payload.showPublic !== undefined && typeof payload.showPublic !== "boolean") throw new TypeError("showPublic must be boolean");
+          if (payload.isPrimary) adminBootstrap.contacts.forEach(item => { item.isPrimary = false; });
+          const contact = { ...adminBootstrap.contacts[index], label, phone, isPrimary: payload.isPrimary === true, showPublic: payload.showPublic !== false };
+          adminBootstrap.contacts[index] = contact;
+          sendJson(response, 200, { success: true, contact });
+        } catch (error) {
+          sendJson(response, 400, { message: error instanceof Error ? error.message : "Contacto sintético inválido." });
+        }
         return;
       }
 
