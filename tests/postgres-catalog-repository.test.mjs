@@ -56,6 +56,7 @@ class FakePostgresDatabase {
       return [
         { setting_key: "primaryCurrency", setting_value: "USD" },
         { setting_key: "photosEnabled", setting_value: "true" },
+        { setting_key: "stockLowThreshold", setting_value: "5" },
       ];
     }
     if (sql.includes("FROM currencies")) return [
@@ -117,7 +118,7 @@ test("Postgres repository maps categories, currencies, custom fields, contacts a
   assert.deepEqual(await repository.listFieldDefinitions(), []);
   assert.deepEqual(await repository.listBusinessContacts(), []);
   assert.deepEqual(await repository.getCatalogSettings(), {
-    primaryCurrency: "USD", photosEnabled: true, businessName: "Perfumería JB", locale: "es",
+    primaryCurrency: "USD", photosEnabled: true, stockLowThreshold: 5, businessName: "Perfumería JB", locale: "es",
     storefront: {
       template: "classic", campaignId: "none", customCampaignName: "",
       campaignEnabled: false, startsAt: null, endsAt: null,
@@ -318,12 +319,14 @@ test("catalog settings update uses one atomic batch and preserves unrelated busi
   const saved = await repository.saveCatalogSettings({
     primaryCurrency: "NIO",
     photosEnabled: false,
+    stockLowThreshold: 11,
   });
-  assert.deepEqual(saved, { primaryCurrency: "NIO", photosEnabled: false });
+  assert.deepEqual(saved, { primaryCurrency: "NIO", photosEnabled: false, stockLowThreshold: 11 });
   assert.equal(database.batches.length, 1);
   assert.deepEqual(database.batches[0].map(item => item.values), [
     ["primaryCurrency", "NIO"],
     ["photosEnabled", "false"],
+    ["stockLowThreshold", "11"],
   ]);
   assert.ok(database.batches[0].every(item =>
     item.sql.includes("INSERT INTO business_settings") &&
