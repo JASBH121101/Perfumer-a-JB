@@ -406,8 +406,7 @@ export async function deleteAdminProduct({ repository, productId } = {}) {
   assertRepository(repository, ["getProduct", "deleteProduct"]);
   const existingProduct = await repository.getProduct(productId);
   if (!existingProduct) return false;
-  await repository.deleteProduct(productId);
-  return true;
+  return Boolean(await repository.deleteProduct(productId));
 }
 
 export function prepareAdminCategory(input, { categories = [], existingCategory = null, idFactory } = {}) {
