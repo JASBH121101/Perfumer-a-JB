@@ -440,7 +440,10 @@ export class PostgresCatalogRepository {
       throw new TypeError("Stock quantity must be an integer between 0 and 1000000");
     }
     const movementId = "stock-" + globalThis.crypto.randomUUID();
-    const movementReason = String(product.stockMovementReason ?? "").trim().slice(0, 180);
+    const movementReason = String(product.stockMovementReason ?? "").trim();
+    if (movementReason.length > 180) {
+      throw new TypeError("Stock movement reason must contain at most 180 characters");
+    }
     const statements = [
       this.db.prepare(`
         WITH previous AS MATERIALIZED (
