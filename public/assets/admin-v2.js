@@ -1112,6 +1112,11 @@ $("#product-image-gallery").addEventListener("click",event=>{
   if(event.target.closest("[data-move-image]"))moveImageItem(card.dataset.imageItemId,Number(event.target.closest("[data-move-image]").dataset.moveImage));
   else if(event.target.closest("[data-remove-image]"))removeImageItem(card.dataset.imageItemId);
 });
+$("#product-form").addEventListener("invalid",event=>{
+  const field=event.target;
+  const label=field.closest("label")?.textContent?.trim()||"un campo obligatorio";
+  message("#editor-message","Revisá los campos obligatorios. Falta o no es válido: "+label+".",true);
+},true);
 $("#product-form").addEventListener("submit",async event=>{
   event.preventDefault(); if(busy)return; busy=true;
   const form=event.currentTarget; const values=new FormData(form); const attributes={}; const prices={};
