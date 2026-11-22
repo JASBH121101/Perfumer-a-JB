@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildInventoryKpiGroups, calculateInventorySummary, getProductUnitEconomics } from "../public/assets/inventory-metrics.js";
+import { buildInventoryKpiGroups, buildInventoryTypeBreakdown, calculateInventorySummary, getProductUnitEconomics } from "../public/assets/inventory-metrics.js";
 
 test("inventory valuation aggregates investment, catalog revenue and gross profit by currency", () => {
   const rows = calculateInventorySummary([
@@ -97,4 +97,37 @@ test("dashboard KPI groups stay empty when there are no positive stock quantitie
     { purchaseCost: 12, purchaseCostCurrencyCode: "USD", prices: { USD: 30 }, stockQuantity: 0 },
     { purchaseCost: 9, purchaseCostCurrencyCode: "NIO", prices: { NIO: 20 }, stockQuantity: -1 },
   ]), []);
+});
+
+
+test("inventory type breakdown groups stock by commercial family and keeps inspirations separate", () => {
+  const result = buildInventoryTypeBreakdown([
+    { stockQuantity: 4, attributes: { classification: "Original", commercialFamily: "Nicho" } },
+    { stockQuantity: 2, attributes: { classification: "Original", commercialFamily: "Árabe" } },
+    { stockQuantity: 3, attributes: { classification: "Original", commercialFamily: "Diseñador" } },
+    { stockQuantity: 5, attributes: { classification: "Inspiración", commercialFamily: "Árabe" } },
+    { stockQuantity: 2, attributes: { classification: "Genérico" } },
+    { stockQuantity: 0, attributes: { classification: "Original", commercialFamily: "Nicho" } },
+    { stockQuantity: -3, attributes: { classification: "Original", commercialFamily: "Árabe" } },
+    { stockQuantity: "invalid", attributes: { classification: "Original", commercialFamily: "Diseñador" } },
+  ]);
+
+  assert.equal(result.totalUnits, 16);
+  assert.equal(result.totalProducts, 5);
+  assert.deepEqual(result.segments.map(({ key, label, units, products }) => ({ key, label, units, products })), [
+    { key: "niche", label: "Nicho", units: 4, products: 1 },
+    { key: "arabic", label: "Árabes", units: 2, products: 1 },
+    { key: "designer", label: "Diseñadores", units: 3, products: 1 },
+    { key: "inspiration", label: "Inspiraciones", units: 5, products: 1 },
+    { key: "other", label: "Otros", units: 2, products: 1 },
+  ]);
+  assert.deepEqual(result.segments.map(segment => segment.share), [0.25, 0.125, 0.1875, 0.3125, 0.125]);
+});
+
+test("inventory type breakdown returns a zeroed result when no stock is available", () => {
+  assert.deepEqual(buildInventoryTypeBreakdown([
+    { stockQuantity: 0, attributes: { commercialFamily: "Nicho" } },
+    { stockQuantity: -1, attributes: { commercialFamily: "Árabe" } },
+  ]), { totalUnits: 0, totalProducts: 0, segments: [] });
+  assert.deepEqual(buildInventoryTypeBreakdown(null), { totalUnits: 0, totalProducts: 0, segments: [] });
 });
