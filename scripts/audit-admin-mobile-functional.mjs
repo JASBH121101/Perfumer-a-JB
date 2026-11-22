@@ -13,7 +13,7 @@ const outputPath=resolve(readArg("output",".jb-expert-qa/reports/admin-mobile-fu
 const screenshots=resolve(readArg("screenshots",".jb-expert-qa/reports/admin-mobile-functional-evidence"));
 if(!["127.0.0.1","localhost"].includes(baseUrl.hostname))throw new Error("Admin mobile functional audit is restricted to isolated local preview");
 const adminUrl=new URL("admin/",baseUrl).href;
-const result={schemaVersion:1,target:baseUrl.origin,passed:false,checks:[],runtimeErrors:[],externalRequests:[],apiMutations:[],downloads:[],failures:[]};
+const result={schemaVersion:1,target:baseUrl.origin,passed:false,checks:[],runtimeErrors:[],expectedApiResponses:[],expectedNetworkConsoleErrors:[],externalRequests:[],apiMutations:[],downloads:[],failures:[]};
 const check=(name,details={})=>result.checks.push({name,passed:true,...details});
 await mkdir(screenshots,{recursive:true});
 await mkdir(dirname(outputPath),{recursive:true});
@@ -22,7 +22,29 @@ const context=await browser.newContext({viewport:{width:390,height:844},deviceSc
 try{
   const page=await context.newPage();
   page.on("pageerror",error=>result.runtimeErrors.push(error.message));
-  page.on("console",message=>{if(message.type()==="error")result.runtimeErrors.push(message.text());});
+  page.on("response",response=>{
+    const url=new URL(response.url());
+    const status=response.status();
+    if(url.pathname==="/api/admin/products"&&[401,422].includes(status)){
+      result.expectedApiResponses.push({method:response.request().method(),path:url.pathname,status});
+    }else if(status>=400&&["127.0.0.1","localhost"].includes(url.hostname)){
+      result.runtimeErrors.push("Unexpected HTTP "+status+" from "+url.pathname);
+    }
+  });
+  page.on("console",message=>{
+    if(message.type()!=="error")return;
+    const text=message.text();
+    const status=Number(text.match(/status of (\\d{3})/u)?.[1]);
+    if(text.startsWith("Failed to load resource:")&&[401,422].includes(status)){
+      const observed=result.expectedApiResponses.filter(item=>item.status===status).length;
+      const alreadyRecorded=result.expectedNetworkConsoleErrors.filter(item=>item.status===status).length;
+      if(alreadyRecorded<observed){
+        result.expectedNetworkConsoleErrors.push({status});
+        return;
+      }
+    }
+    result.runtimeErrors.push(text);
+  });
   page.on("request",request=>{
     const url=new URL(request.url());
     if(!["127.0.0.1","localhost"].includes(url.hostname))result.externalRequests.push(url.origin);
@@ -120,7 +142,7 @@ try{
   assert.match(await page.locator("#editor-message").innerText(),/Fallo de API simulado/u);
   assert.equal(await page.locator('#product-form [name="name"]').inputValue(),"QA Simulated API Failure","Form values must remain after API failure");
   assert.equal(await editor.isVisible(),true,"Editor must remain open after API failure");
-  assert.equal(await page.locator("#products-table").innerText().includes("QA Simulated API Failure"),false,"Failed product must not appear in the list");
+  assert.equal((await page.locator("#products-table").innerText()).includes("QA Simulated API Failure"),false,"Failed product must not appear in the list");
   check("Product-create API failure keeps form data/editor available and shows an error");
 
   await page.locator('#product-form [name="name"]').fill("QA Perfume Create Success");
@@ -241,7 +263,9 @@ try{
   assert.equal(result.externalRequests.length,0,"External requests were observed: "+result.externalRequests.join(", "));
   assert.ok(result.apiMutations.every(item=>["/api/auth/login","/api/auth/logout","/api/admin/products"].includes(item.path)),"Only synthetic auth and in-memory product-create writes may mutate in this audit");
   assert.ok(result.apiMutations.some(item=>item.method==="POST"&&item.path==="/api/admin/products"&&Boolean(item.authorization)),"Successful product-create simulation must use the synthetic owner session");
-  assert.equal(result.runtimeErrors.length,0,"Runtime errors: "+result.runtimeErrors.join(" | "));
+  assert.ok(result.expectedApiResponses.some(item=>item.method==="POST"&&item.path==="/api/admin/products"&&item.status===401),"Unauthenticated synthetic create must be rejected with HTTP 401");
+  assert.ok(result.expectedApiResponses.some(item=>item.method==="POST"&&item.path==="/api/admin/products"&&item.status===422),"Synthetic invalid create must return HTTP 422");
+  assert.equal(result.runtimeErrors.length,0,"Unexpected runtime/HTTP errors: "+result.runtimeErrors.join(" | "));
   result.passed=true;
 }catch(error){
   result.failures.push(error instanceof Error?error.message:String(error));
@@ -250,5 +274,5 @@ try{
   await context.close();
   await browser.close();
   await writeFile(outputPath,JSON.stringify(result,null,2)+"\n");
-  console.log(JSON.stringify({passed:result.passed,checksPassed:result.checks.filter(c=>c.passed).length,checksFailed:result.checks.filter(c=>!c.passed).length,apiMutations:result.apiMutations,downloads:result.downloads,runtimeErrors:result.runtimeErrors,externalRequests:result.externalRequests}));
+  console.log(JSON.stringify({passed:result.passed,checksPassed:result.checks.filter(c=>c.passed).length,checksFailed:result.checks.filter(c=>!c.passed).length,apiMutations:result.apiMutations,expectedApiResponses:result.expectedApiResponses,expectedNetworkConsoleErrors:result.expectedNetworkConsoleErrors,downloads:result.downloads,runtimeErrors:result.runtimeErrors,externalRequests:result.externalRequests}));
 }
