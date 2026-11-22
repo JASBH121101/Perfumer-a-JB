@@ -259,7 +259,7 @@ try{
   assert.ok(result.expectedApiResponses.some(item=>item.method==="POST"&&item.path==="/api/admin/products"&&item.status===422),"Synthetic invalid create must return HTTP 422");
   assert.ok(result.expectedApiResponses.some(item=>item.method==="GET"&&item.path==="/api/admin/bootstrap-data"&&item.status===503),"The simulated post-save refresh failure must be the expected HTTP 503");
   for(const consoleError of result.consoleErrors){
-    const status=Number(consoleError.match(/status of (\\d{3})/u)?.[1]);
+    const status=Number(consoleError.match(/status of (\d{3})/u)?.[1]);
     const observed=result.expectedApiResponses.filter(item=>item.status===status).length;
     const alreadyRecorded=result.expectedNetworkConsoleErrors.filter(item=>item.status===status).length;
     if(consoleError.startsWith("Failed to load resource:")&&observed>alreadyRecorded){
