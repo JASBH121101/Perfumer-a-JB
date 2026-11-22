@@ -19,6 +19,8 @@ test("stock movement ledger preserves quantity snapshots and product-name histor
   }
   assert.match(migration, /idx_stock_movements_product_created/u);
   assert.match(migration, /idx_stock_movements_created/u);
+  assert.match(migration, /stock-backfill-/u);
+  assert.match(migration, /Saldo inicial al habilitar el historial de inventario/u);
 });
 
 test("stock changes are written atomically with product, sale, reversal and product-removal operations", () => {
@@ -27,6 +29,7 @@ test("stock changes are written atomically with product, sale, reversal and prod
   assert.match(repository, /'sale_reversal'/u);
   assert.match(repository, /'product_removed'/u);
   assert.match(repository, /async listStockMovements/u);
+  assert.match(repository, /Stock movement reason must contain at most 180 characters/u);
 });
 
 test("stock movement history is exposed only through the authenticated admin router and shown in the panel", () => {
@@ -35,4 +38,6 @@ test("stock movement history is exposed only through the authenticated admin rou
   assert.match(adminHtml, /stock-movements-v1/u);
   assert.match(adminJs, /api\("\/api\/admin\/stock-movements"\)/u);
   assert.match(adminJs, /name="stockMovementReason"/u);
+  const serviceWorker = readFileSync(new URL("../public/admin/sw.js", import.meta.url), "utf8");
+  assert.match(serviceWorker, /perfumeria-jb-admin-shell-v4/u);
 });
