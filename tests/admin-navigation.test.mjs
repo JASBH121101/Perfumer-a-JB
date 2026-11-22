@@ -74,7 +74,7 @@ test("Product editor exposes dialog semantics, traps Tab and returns focus on cl
   assert.match(script, /event\.key==="Escape"/);
   assert.match(script, /event\.shiftKey&&document\.activeElement===first/);
   assert.match(script, /returnTarget\.focus\(\)/);
-  assert.match(script, /await refresh\(\);restoreProductEditorFocus\(\)/);
+  assert.match(script, /restoreProductEditorFocus\(\);[\s\S]*?await refresh\(\);/);\n  assert.match(script, /catch\(refreshError\)[\s\S]*?Producto guardado, pero no se pudo actualizar la lista/u);
   assert.match(script, /focus\(\{preventScroll:true\}\)/);
 });
 
@@ -146,4 +146,13 @@ test("Admin defers PDF code and sales requests until their sections are used", (
   assert.match(adminScript, /async function refresh\(\)[\s\S]*?initializeSalesForm\(\);[\s\S]*?\n\}/);
   assert.match(adminScript, /#admin-nav-sales[\s\S]*?ensureSalesLoaded\(\)/);
   assert.match(adminScript, /let salesLoaded = false/);
+});
+
+
+test("Add-product trigger is an explicit, guarded action registered beside the editor", () => {
+  assert.match(html, /<button id="new-product" type="button"[^>]*aria-haspopup="dialog" aria-controls="product-editor"/u);
+  assert.match(script, /function handleNewProductClick\(event\)[\s\S]*?event\.preventDefault\(\)[\s\S]*?openEditor\(\)[\s\S]*?catch \(error\)/u);
+  assert.match(script, /const newProductButton = \$\("#new-product"\);[\s\S]*?newProductButton\.addEventListener\("click", handleNewProductClick\)/u);
+  assert.ok(script.indexOf("function openEditor(") < script.indexOf("function handleNewProductClick("));
+  assert.ok(script.indexOf("function handleNewProductClick(") < script.indexOf("function restoreProductEditorFocus("));
 });
