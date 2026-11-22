@@ -11,7 +11,7 @@
   <link rel="icon" href="../assets/pwa-admin-icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="../assets/pwa-admin-apple-touch-icon.png" sizes="180x180" type="image/png">
   <title>Administración — Perfumería JB</title>
-  <link rel="stylesheet" href="../assets/styles.css?v=20261122-remember-me-v2">
+  <link rel="stylesheet" href="../assets/styles.css?v=20261122-settings-compact-v1">
   <link rel="stylesheet" href="../assets/admin-mobile-pwa.css?v=20261121-admin-mobile-v2">
   <script src="../assets/runtime-config.js"></script>
   <script type="module" src="../assets/admin-navigation.js?v=20261117-compact-admin-v2"></script>
@@ -218,146 +218,143 @@
       </div>
       </section>
       <section id="admin-panel-settings" class="admin-module" data-admin-panel="settings" hidden>
-        <section class="admin-card public-catalog-share" aria-labelledby="public-catalog-share-title">
-          <div class="public-catalog-share-heading">
-            <div>
-              <p class="eyebrow">ENLACE PARA COMPARTIR</p>
-              <h2 id="public-catalog-share-title">Catálogo público</h2>
-              <p class="muted">Compartí este enlace con tus clientes para que puedan ver las fragancias.</p>
+        <header class="admin-settings-heading">
+          <div><p class="eyebrow">PREFERENCIAS</p><h2>Configuración</h2></div>
+        </header>
+        <div class="admin-settings-grid">
+          <section class="admin-card public-catalog-share" aria-labelledby="public-catalog-share-title">
+            <div class="public-catalog-share-heading">
+              <div>
+                <p class="eyebrow">ENLACE PÚBLICO</p>
+                <h2 id="public-catalog-share-title">Compartir catálogo</h2>
+              </div>
+              <a id="open-public-catalog" class="button button-outline" href="../" target="_blank" rel="noopener">Abrir tienda ↗</a>
             </div>
-            <a id="open-public-catalog" class="button button-outline" href="../" target="_blank" rel="noopener">Abrir catálogo ↗</a>
-          </div>
-          <div class="public-catalog-share-controls">
-            <label class="sr-only" for="public-catalog-url">URL del catálogo público</label>
-            <input id="public-catalog-url" class="public-catalog-url" type="url" readonly inputmode="url" spellcheck="false" aria-describedby="public-catalog-copy-status">
-            <button id="copy-public-catalog-url" class="button button-dark" type="button">Copiar enlace</button>
-          </div>
-          <p id="public-catalog-copy-status" class="form-message public-catalog-copy-status" role="status" aria-live="polite">Este es el enlace público de tu tienda.</p>
-        </section>
-        <section class="admin-card catalog-settings-card" aria-labelledby="catalog-settings-title">
-          <div class="card-heading">
-            <div>
-              <p class="eyebrow">AJUSTES DEL CATÁLOGO</p>
-              <h2 id="catalog-settings-title">Configuración básica</h2>
-              <p class="muted">Definí la moneda principal de referencia y si las fotografías se muestran en la tienda pública.</p>
+            <div class="public-catalog-share-controls">
+              <label class="sr-only" for="public-catalog-url">URL del catálogo público</label>
+              <input id="public-catalog-url" class="public-catalog-url" type="url" readonly inputmode="url" spellcheck="false" aria-describedby="public-catalog-copy-status">
+              <button id="copy-public-catalog-url" class="button button-dark" type="button">Copiar enlace</button>
             </div>
-          </div>
-          <form id="catalog-settings-form" class="form-grid">
-            <label>Moneda principal de referencia
-              <select id="catalog-primary-currency" name="primaryCurrency" required></select>
-              <small class="muted">No convierte precios ni altera los importes registrados en otras monedas.</small>
-            </label>
-            <label class="checkbox-row catalog-photos-toggle">
-              <input id="catalog-photos-enabled" name="photosEnabled" type="checkbox">
-              Mostrar fotografías en el catálogo público
-            </label>
-            <div class="field-wide inventory-stock-threshold-setting">
-              <p class="eyebrow">CONTROL DE EXISTENCIAS</p>
-              <h3>Alerta naranja de stock bajo</h3>
-              <p class="muted">Elegí la cantidad a partir de la cual querés recibir la alerta naranja. Se activará entre 1 unidad y el límite que indiqués; 0 siempre será rojo.</p>
-              <label for="inventory-low-stock-threshold">Mostrar alerta naranja con esta cantidad o menos
-                <input id="inventory-low-stock-threshold" name="stockLowThreshold" type="number" min="1" max="100000" step="1" value="3" required>
-                <small class="muted">Valor inicial: 3 unidades. Podés cambiarlo cuando quieras.</small>
+            <p id="public-catalog-copy-status" class="form-message public-catalog-copy-status" role="status" aria-live="polite">Enlace público de tu tienda.</p>
+          </section>
+
+          <section class="admin-card catalog-settings-card" aria-labelledby="catalog-settings-title">
+            <div class="card-heading">
+              <div><p class="eyebrow">CATÁLOGO</p><h2 id="catalog-settings-title">Preferencias del catálogo</h2></div>
+            </div>
+            <form id="catalog-settings-form" class="form-grid">
+              <label>Moneda de referencia
+                <select id="catalog-primary-currency" name="primaryCurrency" required></select>
+                <small class="muted">No convierte precios ni mezcla monedas.</small>
               </label>
+              <label class="checkbox-row catalog-photos-toggle">
+                <input id="catalog-photos-enabled" name="photosEnabled" type="checkbox">
+                Mostrar fotos en la tienda pública
+              </label>
+              <div class="field-wide inventory-stock-threshold-setting">
+                <p class="eyebrow">INVENTARIO</p>
+                <label for="inventory-low-stock-threshold">Alerta naranja con esta cantidad o menos
+                  <input id="inventory-low-stock-threshold" name="stockLowThreshold" type="number" min="1" max="100000" step="1" value="3" required>
+                  <small class="muted">El stock en 0 siempre se marca en rojo.</small>
+                </label>
+              </div>
+              <div class="field-wide storefront-settings-actions">
+                <button id="save-catalog-settings" class="button button-dark" type="submit">Guardar cambios</button>
+                <p id="catalog-settings-message" class="form-message" role="status" aria-live="polite"></p>
+              </div>
+            </form>
+          </section>
+
+          <section class="admin-card storefront-admin-card" aria-labelledby="storefront-settings-title">
+            <div class="card-heading">
+              <div><p class="eyebrow">PRESENTACIÓN</p><h2 id="storefront-settings-title">Diseño de la tienda</h2></div>
             </div>
-            <div class="field-wide storefront-settings-actions">
-              <button id="save-catalog-settings" class="button button-dark" type="submit">Guardar configuración</button>
-              <p id="catalog-settings-message" class="form-message" role="status" aria-live="polite"></p>
-            </div>
-          </form>
-        </section>
-        <section class="admin-card storefront-admin-card" aria-labelledby="storefront-settings-title">
-          <div class="card-heading">
+            <form id="storefront-form" class="form-grid">
+              <label>Plantilla
+                <select id="storefront-template" name="template">
+                  <option value="classic">JB Clásica — habitual</option>
+                  <option value="editorial">Editorial — clara y cálida</option>
+                  <option value="luxury">Luxury — elegante y oscura</option>
+                  <option value="modern">Comercial — moderna y dinámica</option>
+                </select>
+              </label>
+              <label>Campaña
+                <select id="storefront-campaign" name="campaignId">
+                  <option value="none">Sin campaña</option>
+                  <option value="valentines">San Valentín</option>
+                  <option value="mothers-day">Día de la Madre</option>
+                  <option value="fathers-day">Día del Padre</option>
+                  <option value="agostinas">Fiestas Agostinas</option>
+                  <option value="independence">Independencia</option>
+                  <option value="halloween">Halloween</option>
+                  <option value="black-november">Black November</option>
+                  <option value="christmas">Navidad</option>
+                  <option value="custom">Campaña personalizada</option>
+                </select>
+              </label>
+              <label id="storefront-custom-campaign-field" hidden>Nombre de la campaña
+                <input id="storefront-custom-campaign-name" name="customCampaignName" maxlength="60" placeholder="Ej. Aniversario Perfumería JB">
+              </label>
+              <label class="checkbox-row storefront-campaign-toggle">
+                <input id="storefront-campaign-enabled" name="campaignEnabled" type="checkbox">
+                Activar campaña en la tienda
+              </label>
+              <label>Inicio (opcional)
+                <input id="storefront-campaign-start" name="startsAt" type="datetime-local">
+              </label>
+              <label>Finalización (opcional)
+                <input id="storefront-campaign-end" name="endsAt" type="datetime-local">
+              </label>
+              <div class="field-wide storefront-settings-actions">
+                <p class="muted">Sin fechas, la campaña inicia al activarla.</p>
+                <button id="save-storefront-settings" class="button button-dark" type="submit">Guardar diseño</button>
+                <p id="storefront-settings-message" class="form-message" role="status" aria-live="polite"></p>
+              </div>
+            </form>
+          </section>
+
+          <details class="admin-settings-details">
+            <summary class="admin-settings-summary" aria-controls="contact-form">
+              <span class="admin-settings-summary-copy">
+                <strong>WhatsApp y contactos</strong>
+                <small>Números visibles en la tienda · máximo 5</small>
+              </span>
+              <span class="admin-settings-chevron" aria-hidden="true">⌄</span>
+            </summary>
+            <section class="admin-card contact-admin">
+              <form id="contact-form" class="form-grid">
+                <input id="contact-id" name="id" type="hidden">
+                <label>Etiqueta<input id="contact-label" name="label" required maxlength="60"></label>
+                <label>WhatsApp con código de país<input id="contact-phone" name="phone" type="tel" inputmode="tel" required maxlength="24"></label>
+                <label class="checkbox-row"><input id="contact-primary" name="isPrimary" type="checkbox"> Contacto principal</label>
+                <label class="checkbox-row"><input id="contact-public" name="showPublic" type="checkbox" checked> Mostrar en la tienda</label>
+                <div class="field-wide contact-form-actions">
+                  <button id="save-contact" class="button button-dark" type="submit">Agregar contacto</button>
+                  <button id="cancel-contact-edit" class="button button-outline" type="button" hidden>Cancelar edición</button>
+                  <p id="contact-message" class="form-message" role="status"></p>
+                </div>
+              </form>
+              <ul id="contact-list" class="category-list"></ul>
+            </section>
+          </details>
+
+          <section class="admin-card admin-remember-settings" aria-labelledby="remember-session-settings-title">
             <div>
-              <p class="eyebrow">DISEÑO DE LA TIENDA</p>
-              <h2 id="storefront-settings-title">Plantilla y campañas</h2>
-              <p class="muted">Configurá la presentación pública. El PDF conserva sus propios ajustes.</p>
+              <p class="eyebrow">ESTE DISPOSITIVO</p>
+              <h2 id="remember-session-settings-title">Recordar sesión</h2>
             </div>
-          </div>
-          <form id="storefront-form" class="form-grid">
-            <label>Plantilla del catálogo
-              <select id="storefront-template" name="template">
-                <option value="classic">JB Clásica — habitual</option>
-                <option value="editorial">Editorial — clara y cálida</option>
-                <option value="luxury">Luxury — elegante y oscura</option>
-                <option value="modern">Comercial — moderna y dinámica</option>
-              </select>
+            <label class="checkbox-row admin-remember-settings-toggle">
+              <input id="remember-session-setting" type="checkbox">
+              Mantener mi acceso
             </label>
-            <label>Campaña de temporada
-              <select id="storefront-campaign" name="campaignId">
-                <option value="none">Sin campaña</option>
-                <option value="valentines">San Valentín</option>
-                <option value="mothers-day">Día de la Madre</option>
-                <option value="fathers-day">Día del Padre</option>
-                <option value="agostinas">Fiestas Agostinas</option>
-                <option value="independence">Independencia</option>
-                <option value="halloween">Halloween</option>
-                <option value="black-november">Black November</option>
-                <option value="christmas">Navidad</option>
-                <option value="custom">Campaña personalizada</option>
-              </select>
-            </label>
-            <label id="storefront-custom-campaign-field" hidden>Nombre de la campaña personalizada
-              <input id="storefront-custom-campaign-name" name="customCampaignName" maxlength="60" placeholder="Ej. Aniversario Perfumería JB">
-            </label>
-            <label class="checkbox-row storefront-campaign-toggle">
-              <input id="storefront-campaign-enabled" name="campaignEnabled" type="checkbox">
-              Activar campaña en la tienda pública
-            </label>
-            <label>Inicio programado (opcional)
-              <input id="storefront-campaign-start" name="startsAt" type="datetime-local">
-            </label>
-            <label>Finalización programada (opcional)
-              <input id="storefront-campaign-end" name="endsAt" type="datetime-local">
-            </label>
-            <div class="field-wide storefront-settings-actions">
-              <p class="muted">Sin fecha de inicio, la campaña comienza al activarla. Al llegar a la fecha final, la tienda vuelve automáticamente a su presentación normal. Las fechas usan la hora local del dispositivo desde el que configurás.</p>
-              <button id="save-storefront-settings" class="button button-dark" type="submit">Guardar diseño de la tienda</button>
-              <p id="storefront-settings-message" class="form-message" role="status" aria-live="polite"></p>
-            </div>
-          </form>
-        </section>
-        <details class="admin-settings-details">
-          <summary class="admin-settings-summary" aria-controls="contact-form">
-            <span class="admin-settings-summary-copy">
-              <strong>WhatsApp y contactos</strong>
-              <small>Administrá los números que aparecen en la tienda pública</small>
-            </span>
-            <span class="admin-settings-chevron" aria-hidden="true">⌄</span>
-          </summary>
-      <section class="admin-card contact-admin">
-        <p class="muted settings-contact-limit">Máximo 5 números</p>
-        <form id="contact-form" class="form-grid">
-          <input id="contact-id" name="id" type="hidden">
-          <label>Etiqueta<input id="contact-label" name="label" required maxlength="60"></label>
-          <label>WhatsApp con código de país<input id="contact-phone" name="phone" type="tel" inputmode="tel" required maxlength="24"></label>
-          <label class="checkbox-row"><input id="contact-primary" name="isPrimary" type="checkbox"> Contacto principal</label>
-          <label class="checkbox-row"><input id="contact-public" name="showPublic" type="checkbox" checked> Mostrar en la tienda</label>
-          <div class="field-wide contact-form-actions"><button id="save-contact" class="button button-dark" type="submit">Agregar contacto</button><button id="cancel-contact-edit" class="button button-outline" type="button" hidden>Cancelar edición</button><p id="contact-message" class="form-message" role="status"></p></div>
-        </form>
-        <ul id="contact-list" class="category-list"></ul>
-      </section>
-        </details>
-        <section class="admin-card admin-remember-settings" aria-labelledby="remember-session-settings-title">
-          <div>
-            <p class="eyebrow">PREFERENCIA DE ESTE DISPOSITIVO</p>
-            <h2 id="remember-session-settings-title">Recordar mi sesión</h2>
-            <p class="muted">Conservá el acceso al volver a abrir Perfumería JB. Se desactiva al quitar esta opción o cerrar sesión. Usalo solamente en un dispositivo personal.</p>
-          </div>
-          <label class="checkbox-row admin-remember-settings-toggle">
-            <input id="remember-session-setting" type="checkbox">
-            Activar recordar mi sesión
-          </label>
-          <p id="remember-session-setting-message" class="form-message" role="status" aria-live="polite"></p>
-        </section>
-        <section class="admin-card admin-session-card" aria-labelledby="admin-session-title">
-          <div>
-            <p class="eyebrow">SESIÓN</p>
-            <h2 id="admin-session-title">Acceso de administrador</h2>
-            <p class="muted">Cuando terminés de gestionar tu tienda, podés cerrar tu sesión desde aquí.</p>
-          </div>
-          <button id="logout-button" class="button button-outline" type="button">Cerrar sesión</button>
-        </section>
+            <p id="remember-session-setting-message" class="form-message" role="status" aria-live="polite"></p>
+          </section>
+
+          <section class="admin-card admin-session-card" aria-labelledby="admin-session-title">
+            <div><p class="eyebrow">CUENTA</p><h2 id="admin-session-title">Cerrar sesión</h2></div>
+            <button id="logout-button" class="button button-outline" type="button">Salir de la cuenta</button>
+          </section>
+        </div>
       </section>
       <section id="product-editor" class="admin-card editor-card" role="dialog" aria-modal="true" aria-labelledby="editor-title" tabindex="-1" hidden><div class="card-heading"><div><p class="eyebrow">FICHA DE PRODUCTO</p><h2 id="editor-title">Nuevo producto</h2></div><button id="cancel-editor" type="button" class="button button-outline">Cerrar</button></div><form id="product-form" class="product-form"><div class="form-grid"><label>Nombre del producto<input name="name" required maxlength="120"></label><label>Tipo<select id="template-category" required><option value="">Cargando tipos…</option></select></label><input type="hidden" name="categoryId" id="template-category-id" value="perfumes"><input type="hidden" name="catalogCategoryId" id="catalog-category" value=""><label class="field-wide">Descripción<textarea name="description" rows="3" maxlength="5000"></textarea></label><div id="attribute-fields" class="field-grid field-wide"></div><div id="price-fields" class="field-grid field-wide"></div><section class="field-wide product-photo-field" aria-labelledby="product-photo-title">
   <div class="product-photo-heading"><div><span class="eyebrow">GALERÍA DEL PRODUCTO</span><strong id="product-photo-title">Fotografías del producto</strong><p class="muted">Hasta 6 imágenes · selección múltiple · primera imagen = portada</p></div><span class="product-photo-limit">5 MB por foto</span></div>
