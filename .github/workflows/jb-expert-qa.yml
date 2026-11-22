@@ -73,6 +73,7 @@ on:
       - "src/**"
       - "tests/**"
       - "schemas/**"
+      # Changes to browser audit scripts must always rerun the full QA workflow.
       - "scripts/**"
       - "jb-expert-qa.config.json"
       - ".github/workflows/**"
