@@ -13,7 +13,7 @@ const outputPath=resolve(readArg("output",".jb-expert-qa/reports/admin-mobile-fu
 const screenshots=resolve(readArg("screenshots",".jb-expert-qa/reports/admin-mobile-functional-evidence"));
 if(!["127.0.0.1","localhost"].includes(baseUrl.hostname))throw new Error("Admin mobile functional audit is restricted to isolated local preview");
 const adminUrl=new URL("admin/",baseUrl).href;
-const result={schemaVersion:1,target:baseUrl.origin,passed:false,checks:[],runtimeErrors:[],expectedApiResponses:[],expectedNetworkConsoleErrors:[],externalRequests:[],apiMutations:[],downloads:[],failures:[]};
+const result={schemaVersion:1,target:baseUrl.origin,passed:false,checks:[],runtimeErrors:[],consoleErrors:[],expectedApiResponses:[],expectedNetworkConsoleErrors:[],externalRequests:[],apiMutations:[],downloads:[],failures:[]};
 const check=(name,details={})=>result.checks.push({name,passed:true,...details});
 await mkdir(screenshots,{recursive:true});
 await mkdir(dirname(outputPath),{recursive:true});
@@ -25,25 +25,17 @@ try{
   page.on("response",response=>{
     const url=new URL(response.url());
     const status=response.status();
-    if(url.pathname==="/api/admin/products"&&[401,422].includes(status)){
-      result.expectedApiResponses.push({method:response.request().method(),path:url.pathname,status});
+    const method=response.request().method();
+    const expectedProductReject=url.pathname==="/api/admin/products"&&method==="POST"&&[401,422].includes(status);
+    const expectedBootstrapFailure=url.pathname==="/api/admin/bootstrap-data"&&method==="GET"&&status===503;
+    if(expectedProductReject||expectedBootstrapFailure){
+      result.expectedApiResponses.push({method,path:url.pathname,status});
     }else if(status>=400&&["127.0.0.1","localhost"].includes(url.hostname)){
       result.runtimeErrors.push("Unexpected HTTP "+status+" from "+url.pathname);
     }
   });
   page.on("console",message=>{
-    if(message.type()!=="error")return;
-    const text=message.text();
-    const status=Number(text.match(/status of (\\d{3})/u)?.[1]);
-    if(text.startsWith("Failed to load resource:")&&[401,422].includes(status)){
-      const observed=result.expectedApiResponses.filter(item=>item.status===status).length;
-      const alreadyRecorded=result.expectedNetworkConsoleErrors.filter(item=>item.status===status).length;
-      if(alreadyRecorded<observed){
-        result.expectedNetworkConsoleErrors.push({status});
-        return;
-      }
-    }
-    result.runtimeErrors.push(text);
+    if(message.type()==="error")result.consoleErrors.push(message.text());
   });
   page.on("request",request=>{
     const url=new URL(request.url());
@@ -227,7 +219,7 @@ try{
   const json=JSON.parse(await readFile(jsonPath,"utf8"));
   assert.equal(json.format,"com.jb.perfumeria.catalog-export");
   assert.equal(json.schemaVersion,1);
-  assert.equal(json.metadata.productCount,0,"Synthetic preview intentionally contains no real Admin products");
+  assert.equal(json.metadata.productCount,3,"JSON backup must include the three products created in the in-memory synthetic lab");
   result.downloads.push({format:"JSON",filename:jsonDownload.suggestedFilename(),valid:true});
   check("JSON backup downloads a valid schema document",{filename:jsonDownload.suggestedFilename(),format:json.format});
 
@@ -265,6 +257,17 @@ try{
   assert.ok(result.apiMutations.some(item=>item.method==="POST"&&item.path==="/api/admin/products"&&Boolean(item.authorization)),"Successful product-create simulation must use the synthetic owner session");
   assert.ok(result.expectedApiResponses.some(item=>item.method==="POST"&&item.path==="/api/admin/products"&&item.status===401),"Unauthenticated synthetic create must be rejected with HTTP 401");
   assert.ok(result.expectedApiResponses.some(item=>item.method==="POST"&&item.path==="/api/admin/products"&&item.status===422),"Synthetic invalid create must return HTTP 422");
+  assert.ok(result.expectedApiResponses.some(item=>item.method==="GET"&&item.path==="/api/admin/bootstrap-data"&&item.status===503),"The simulated post-save refresh failure must be the expected HTTP 503");
+  for(const consoleError of result.consoleErrors){
+    const status=Number(consoleError.match(/status of (\\d{3})/u)?.[1]);
+    const observed=result.expectedApiResponses.filter(item=>item.status===status).length;
+    const alreadyRecorded=result.expectedNetworkConsoleErrors.filter(item=>item.status===status).length;
+    if(consoleError.startsWith("Failed to load resource:")&&observed>alreadyRecorded){
+      result.expectedNetworkConsoleErrors.push({status});
+    }else{
+      result.runtimeErrors.push(consoleError);
+    }
+  }
   assert.equal(result.runtimeErrors.length,0,"Runtime errors (including unexpected HTTP responses): "+result.runtimeErrors.join(" | "));
   result.passed=true;
 }catch(error){
