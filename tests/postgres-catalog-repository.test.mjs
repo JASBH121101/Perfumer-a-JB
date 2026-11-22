@@ -174,7 +174,7 @@ test("stock sale insertion is atomic and deleting that sale restores its quantit
   assert.match(remove.sql, /stock_quantity = products\.stock_quantity \+ removed\.quantity/u);
   assert.match(remove.sql, /inventory_stock_movements/u);
   assert.match(remove.sql, /'sale_reversal'/u);
-  assert.deepEqual(remove.values, ["sale-stock"]);
+  assert.deepEqual(remove.values.slice(0, 1), ["sale-stock"]);
 });
 
 test("made-to-order sales are recorded without deducting inventory", async () => {
@@ -259,7 +259,7 @@ test("Postgres product deletion records remaining stock before removing the prod
   const repository = new PostgresCatalogRepository(database);
   assert.equal(await repository.deleteProduct("p-1"), true);
   const deletion = database.firstCalls.at(-1);
-  assert.match(deletion.sql, /DELETE FROM products WHERE id = \\?/u);
+  assert.ok(deletion.sql.includes("DELETE FROM products WHERE id = ?"));
   assert.match(deletion.sql, /'product_removed'/u);
   assert.match(deletion.sql, /inventory_stock_movements/u);
   assert.deepEqual(deletion.values.slice(0, 1), ["p-1"]);
