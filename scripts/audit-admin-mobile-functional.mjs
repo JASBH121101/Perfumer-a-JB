@@ -64,7 +64,8 @@ try{
   assert.deepEqual(resetSyntheticProducts,{status:200,success:true,reset:true},"Every CRUD audit must start with an isolated synthetic product dataset");
   await page.reload({waitUntil:"domcontentloaded"});
   await page.waitForFunction(()=>Boolean(document.querySelector("#dashboard")&&!document.querySelector("#dashboard").hidden),null,{timeout:15000});
-  check("Synthetic preview opens the real Admin dashboard with an isolated, empty product dataset");  check("Synthetic preview opens the real Admin dashboard without production credentials");
+  check("Synthetic preview opens the real Admin dashboard without production credentials");
+  check("Synthetic product dataset is isolated and empty before CRUD tests");
   await page.screenshot({path:resolve(screenshots,"dashboard-mobile.png"),fullPage:true});
 
   const nav=page.locator(".admin-nav");
