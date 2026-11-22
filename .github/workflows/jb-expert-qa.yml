@@ -44,6 +44,7 @@ on:
     branches:
       - main
       - "feature/dashboard-inventory-kpis"
+      - "feature/inventory-type-chart"
     paths:
       - "*.html"
       - "**/*.html"

@@ -759,3 +759,57 @@ body[data-storefront-campaign="custom"] .storefront-campaign-banner .eyebrow{
   .inventory-kpi-grid{grid-template-columns:minmax(0,1fr)}
   .inventory-kpi-card{min-height:78px}
 }
+
+
+/* Inventory distribution by fragrance type — accessible donut + text legend. */
+.inventory-type-card{margin-top:18px}
+.inventory-type-chart-layout{
+  display:grid;
+  grid-template-columns:minmax(150px,.85fr) minmax(0,1.15fr);
+  align-items:center;
+  gap:clamp(16px,3vw,32px);
+}
+.inventory-type-donut{
+  display:block;
+  width:min(100%,220px);
+  height:auto;
+  margin-inline:auto;
+  overflow:visible;
+}
+.inventory-type-segment{stroke-linecap:butt}
+.inventory-type-segment.is-niche,.inventory-type-legend-swatch.is-niche{stroke:#b18d52;background:#b18d52}
+.inventory-type-segment.is-arabic,.inventory-type-legend-swatch.is-arabic{stroke:#9274ac;background:#9274ac}
+.inventory-type-segment.is-designer,.inventory-type-legend-swatch.is-designer{stroke:#708f84;background:#708f84}
+.inventory-type-segment.is-inspiration,.inventory-type-legend-swatch.is-inspiration{stroke:#be7b82;background:#be7b82}
+.inventory-type-segment.is-other,.inventory-type-legend-swatch.is-other{stroke:#8c929a;background:#8c929a}
+.inventory-type-total-label{fill:var(--muted);font:700 9px var(--sans);letter-spacing:.12em}
+.inventory-type-total-value{fill:var(--ink);font:600 22px var(--serif);font-variant-numeric:tabular-nums}
+.inventory-type-total-caption{fill:var(--muted);font:500 8px var(--sans);letter-spacing:.08em}
+.inventory-type-legend{display:grid;gap:11px;margin:0;padding:0;list-style:none}
+.inventory-type-legend-item{
+  display:grid;grid-template-columns:12px minmax(78px,1fr) auto auto;align-items:center;
+  gap:8px;min-width:0;padding:9px 0;border-bottom:1px solid var(--line);
+}
+.inventory-type-legend-swatch{width:11px;height:11px;border-radius:50%}
+.inventory-type-legend-name{min-width:0;color:var(--ink);font-size:13px;font-weight:600}
+.inventory-type-legend-count{color:var(--muted);font-size:11px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.inventory-type-legend-percent{color:var(--ink);font-size:12px;font-variant-numeric:tabular-nums;text-align:right}
+.inventory-type-empty{margin:0;padding:12px 0}
+.inventory-type-accessible-summary{
+  position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;
+  clip:rect(0,0,0,0);white-space:nowrap;border:0;
+}
+@media(max-width:650px){
+  .inventory-type-chart-layout{grid-template-columns:minmax(0,1fr);gap:14px}
+  .inventory-type-donut{width:min(58vw,190px)}
+  .inventory-type-legend{gap:5px}
+  .inventory-type-legend-item{grid-template-columns:11px minmax(70px,1fr) auto auto;gap:6px;padding:8px 0}
+  .inventory-type-legend-name{font-size:12px}
+  .inventory-type-legend-count{font-size:10px}
+  .inventory-type-legend-percent{font-size:11px}
+}
+@media(max-width:360px){
+  .inventory-type-legend-item{grid-template-columns:11px minmax(0,1fr) auto;row-gap:3px}
+  .inventory-type-legend-count{grid-column:2;white-space:normal}
+  .inventory-type-legend-percent{grid-column:3;grid-row:1 / span 2}
+}

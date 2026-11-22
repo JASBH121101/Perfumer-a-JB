@@ -30,7 +30,7 @@ import {
   isCategoryActive,
 } from "./catalog-options.js?v=20261116-active-pdf-types-v1";
 import { resolvePdfDesign } from "./campaign-templates.js?v=20261120-pdf-campaign-templates-v1";
-import { buildInventoryKpiGroups, getProductUnitEconomics } from "./inventory-metrics.js?v=20261122-dashboard-kpis-v1";
+import { buildInventoryKpiGroups, buildInventoryTypeBreakdown, getProductUnitEconomics } from "./inventory-metrics.js?v=20261122-inventory-type-chart-v1";
 const $ = selector => document.querySelector(selector);
 const apiBaseUrl = String(globalThis.PERFUMERIA_CONFIG?.apiBaseUrl ?? "").trim();
 const API_ROOT = apiBaseUrl
@@ -435,7 +435,7 @@ function renderStorefrontSettings() {
 async function refresh() {
   const result=await api("/api/admin/bootstrap-data");
   data=result;
-  renderProducts(); renderCategories(); renderPdfFilters(); renderContactsAdmin(); renderStats(); renderInventorySummary(); renderCatalogSettings(); renderStorefrontSettings();
+  renderProducts(); renderCategories(); renderPdfFilters(); renderContactsAdmin(); renderStats(); renderInventorySummary(); renderInventoryTypeChart(); renderCatalogSettings(); renderStorefrontSettings();
   initializeSalesForm();
   await refreshStockMovements();
 }
@@ -462,6 +462,68 @@ function renderInventorySummary() {
     </div>
   </article>`).join("");
 }
+
+const inventoryTypeColorClasses = Object.freeze({
+  niche: "is-niche",
+  arabic: "is-arabic",
+  designer: "is-designer",
+  inspiration: "is-inspiration",
+  other: "is-other",
+});
+function renderInventoryTypeChart() {
+  const host = $("#inventory-type-chart");
+  if (!host) return;
+
+  const summary = buildInventoryTypeBreakdown(data.products);
+  if (!summary.totalUnits || !summary.segments.length) {
+    host.innerHTML = '<p class="muted inventory-type-empty">Todavía no hay existencias registradas para mostrar la distribución por tipo.</p>';
+    return;
+  }
+
+  const circumference = 2 * Math.PI * 48;
+  let offset = 0;
+  const circles = summary.segments.map(segment => {
+    const length = circumference * segment.share;
+    const dashArray = length.toFixed(2) + " " + Math.max(0, circumference - length).toFixed(2);
+    const dashOffset = (-offset).toFixed(2);
+    offset += length;
+    const colorClass = inventoryTypeColorClasses[segment.key] || inventoryTypeColorClasses.other;
+    return '<circle class="inventory-type-segment ' + colorClass + '" cx="90" cy="90" r="48" fill="none" stroke-width="18" stroke-dasharray="' + dashArray + '" stroke-dashoffset="' + dashOffset + '"></circle>';
+  }).join("");
+
+  const numberFormat = new Intl.NumberFormat("es-NI");
+  const percentFormat = new Intl.NumberFormat("es-NI", { maximumFractionDigits: 1 });
+  const legend = summary.segments.map(segment => {
+    const colorClass = inventoryTypeColorClasses[segment.key] || inventoryTypeColorClasses.other;
+    const productLabel = segment.products === 1 ? "producto" : "productos";
+    const percent = percentFormat.format(segment.share * 100) + "%";
+    return '<li class="inventory-type-legend-item">' +
+      '<span class="inventory-type-legend-swatch ' + colorClass + '" aria-hidden="true"></span>' +
+      '<span class="inventory-type-legend-name">' + escapeHtml(segment.label) + '</span>' +
+      '<span class="inventory-type-legend-count">' + numberFormat.format(segment.units) + ' u. · ' + numberFormat.format(segment.products) + ' ' + productLabel + '</span>' +
+      '<strong class="inventory-type-legend-percent">' + percent + '</strong>' +
+      '</li>';
+  }).join("");
+
+  const description = summary.segments.map(segment =>
+    segment.label + ": " + numberFormat.format(segment.units) + " unidades (" + percentFormat.format(segment.share * 100) + "%)"
+  ).join("; ");
+  const accessibleSummary = "Distribución de " + numberFormat.format(summary.totalUnits) +
+    " unidades de inventario. " + description + ".";
+  host.innerHTML =
+    '<div class="inventory-type-chart-layout">' +
+      '<svg class="inventory-type-donut" viewBox="0 0 180 180" role="img" aria-label="' + escapeHtml(accessibleSummary) + '">' +
+        '<circle cx="90" cy="90" r="48" fill="none" stroke="var(--line)" stroke-width="18"></circle>' +
+        circles +
+        '<text class="inventory-type-total-label" x="90" y="82" text-anchor="middle">UNIDADES</text>' +
+        '<text class="inventory-type-total-value" x="90" y="105" text-anchor="middle">' + numberFormat.format(summary.totalUnits) + '</text>' +
+        '<text class="inventory-type-total-caption" x="90" y="120" text-anchor="middle">EN STOCK</text>' +
+      '</svg>' +
+      '<ul class="inventory-type-legend">' + legend + '</ul>' +
+    '</div>' +
+    '<p class="inventory-type-accessible-summary">' + escapeHtml(accessibleSummary) + '</p>';
+}
+
 function renderStockMovements(rows) {
   const body=$("#stock-movements-table");
   if(!body)return;

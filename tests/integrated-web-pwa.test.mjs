@@ -109,6 +109,7 @@ test("PWA security boundary: Admin scope, offline shell and transfer module are 
   assert.equal(manifest.start_url, "/admin/?source=pwa");
   assert.match(pwaInstall, /register\("\/admin\/sw\.js",\{scope:"\/admin\/"\}\)/u);
   assert.match(serviceWorker, /"\/assets\/admin-v2\.js"/u);
+  assert.ok(serviceWorker.includes('"/assets/inventory-metrics.js"'));
   assert.match(serviceWorker, /"\/assets\/catalog-transfer\.js"/u);
   assert.match(serviceWorker, /if\(url\.pathname\.startsWith\("\/api\/"\)\)return/u);
   assert.match(serviceWorker, /Keep the authenticated Admin document network-only/u);

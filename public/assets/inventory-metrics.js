@@ -63,3 +63,65 @@ export function buildInventoryKpiGroups(products = []) {
     ],
   }));
 }
+
+
+const INVENTORY_TYPE_DEFINITIONS = Object.freeze([
+  Object.freeze({ key: "niche", label: "Nicho" }),
+  Object.freeze({ key: "arabic", label: "Árabes" }),
+  Object.freeze({ key: "designer", label: "Diseñadores" }),
+  Object.freeze({ key: "inspiration", label: "Inspiraciones" }),
+  Object.freeze({ key: "other", label: "Otros" }),
+]);
+
+/**
+ * Groups positive stock quantities by the catalog's existing fragrance fields.
+ * Inspiration classification takes precedence over commercial family.
+ * Unclassified products remain visible in "Otros" so totals never hide stock.
+ */
+export function buildInventoryTypeBreakdown(products = []) {
+  const totals = new Map(INVENTORY_TYPE_DEFINITIONS.map(type => [
+    type.key,
+    { key: type.key, label: type.label, units: 0, products: 0 },
+  ]));
+  const normalize = value => String(value ?? "")
+    .trim()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/gu, "")
+    .toLocaleLowerCase("es");
+  let totalUnits = 0;
+  let totalProducts = 0;
+
+  for (const product of Array.isArray(products) ? products : []) {
+    const rawQuantity = Number(product?.stockQuantity);
+    const quantity = Number.isSafeInteger(rawQuantity) && rawQuantity > 0 ? rawQuantity : 0;
+    if (quantity === 0) continue;
+
+    const attributes = product?.attributes && typeof product.attributes === "object"
+      ? product.attributes
+      : {};
+    const classification = normalize(attributes.classification);
+    const commercialFamily = normalize(attributes.commercialFamily);
+    let key = "other";
+
+    if (classification === "inspiracion") key = "inspiration";
+    else if (commercialFamily === "nicho") key = "niche";
+    else if (commercialFamily === "arabe") key = "arabic";
+    else if (commercialFamily === "disenador") key = "designer";
+
+    const row = totals.get(key);
+    row.units += quantity;
+    row.products += 1;
+    totalUnits += quantity;
+    totalProducts += 1;
+  }
+
+  const segments = INVENTORY_TYPE_DEFINITIONS
+    .map(type => totals.get(type.key))
+    .filter(type => type.units > 0)
+    .map(type => ({
+      ...type,
+      share: totalUnits > 0 ? type.units / totalUnits : 0,
+    }));
+
+  return { totalUnits, totalProducts, segments };
+}

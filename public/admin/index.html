@@ -11,11 +11,11 @@
   <link rel="icon" href="../assets/pwa-admin-icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="../assets/pwa-admin-apple-touch-icon.png" sizes="180x180" type="image/png">
   <title>Administración — Perfumería JB</title>
-  <link rel="stylesheet" href="../assets/styles.css?v=20261122-dashboard-kpis-v1">
+  <link rel="stylesheet" href="../assets/styles.css?v=20261122-inventory-type-chart-v1">
   <link rel="stylesheet" href="../assets/admin-mobile-pwa.css?v=20261121-admin-mobile-v2">
   <script src="../assets/runtime-config.js"></script>
   <script type="module" src="../assets/admin-navigation.js?v=20261117-compact-admin-v2"></script>
-  <script type="module" src="../assets/admin-v2.js?v=20261122-dashboard-kpis-v1"></script>
+  <script type="module" src="../assets/admin-v2.js?v=20261122-inventory-type-chart-v1"></script>
 </head>
 <body class="admin-body">
   <header class="site-header admin-header"><a class="brand" href="../"><img class="brand-logo" src="../assets/logo-perfumeria-jb.svg" alt="Perfumería JB" width="66" height="66"></a><a class="header-link" href="../">Ver tienda ↗</a></header>
@@ -169,6 +169,18 @@
 
         <div id="inventory-summary-cards" class="inventory-summary-cards" aria-live="polite"><p class="muted">Cargando inventario…</p></div>
 
+      </section>
+      <section class="admin-card inventory-type-card" aria-labelledby="inventory-type-chart-heading">
+        <div class="card-heading">
+          <div>
+            <p class="eyebrow">DISTRIBUCIÓN DE EXISTENCIAS</p>
+            <h2 id="inventory-type-chart-heading">Inventario por tipo</h2>
+          </div>
+        </div>
+        <p class="muted">Cada segmento representa las unidades disponibles. Las inspiraciones se separan de las familias comerciales y los productos sin clasificar se conservan en Otros.</p>
+        <div id="inventory-type-chart" class="inventory-type-chart" aria-live="polite">
+          <p class="muted">Cargando distribución del inventario…</p>
+        </div>
       </section>
       <section class="admin-card stock-movement-history" aria-labelledby="stock-movement-title">
         <div class="card-heading"><div><p class="eyebrow">TRAZABILIDAD</p><h2 id="stock-movement-title">Movimientos de inventario</h2></div></div>
