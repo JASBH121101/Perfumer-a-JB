@@ -21,3 +21,14 @@ CREATE INDEX IF NOT EXISTS idx_stock_movements_created
   ON inventory_stock_movements(created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_stock_movements_reference
   ON inventory_stock_movements(reference_id);
+
+-- Preserve the opening balance of products that already existed before this ledger.
+INSERT INTO inventory_stock_movements
+  (id, product_id, product_name, movement_type, quantity_change,
+   quantity_before, quantity_after, reason, reference_id, created_at)
+SELECT 'stock-backfill-' || id, id, name, 'initial', stock_quantity,
+  0, stock_quantity, 'Saldo inicial al habilitar el historial de inventario',
+  id, COALESCE(updated_at, created_at, CURRENT_TIMESTAMP::text)
+FROM products
+WHERE stock_quantity > 0
+ON CONFLICT (id) DO NOTHING;
