@@ -265,7 +265,7 @@ const server = createServer(async (request, response) => {
 
       // Synthetic product PUT/DELETE supports CRUD browser QA in process memory only.
       // It never connects to Neon or R2 and always requires the isolated QA session.
-      const syntheticProductMatch = pathname.match(/^\\/api\\/admin\\/products\\/([^/]+)$/u);
+      const syntheticProductMatch = pathname.match(/^\/api\/admin\/products\/([^/]+)$/u);
       if (syntheticProductMatch && (request.method === "PUT" || request.method === "DELETE")) {
         if (!isSyntheticAdminRequest(request)) {
           sendJson(response, 401, { message: "Sesión sintética requerida." });
@@ -310,7 +310,7 @@ const server = createServer(async (request, response) => {
               ...current,
               ...payload,
               id: current.id,
-              slug: String(payload.name).toLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/gu, "").replace(/[^a-z0-9]+/gu, "-").replace(/^-|-$/gu, ""),
+              slug: String(payload.name).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/gu, "").replace(/[^a-z0-9]+/gu, "-").replace(/^-|-$/gu, ""),
               prices,
               price: { amount: prices[currency], currency },
               images: Array.isArray(payload.images) ? payload.images : current.images,
