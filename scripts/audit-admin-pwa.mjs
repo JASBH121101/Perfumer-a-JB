@@ -12,7 +12,7 @@ const baseUrl=new URL(readArg("url",process.env.TARGET_URL||"http://127.0.0.1:87
 const outputPath=resolve(readArg("output",".jb-expert-qa/reports/admin-pwa.json"));
 if(!["127.0.0.1","localhost"].includes(baseUrl.hostname))throw new Error("PWA audit is restricted to the isolated local preview");
 const adminUrl=new URL("admin/",baseUrl).href;
-const result={schemaVersion:1,target:baseUrl.origin,passed:false,checks:[],runtimeErrors:[],failures:[]};
+const result={schemaVersion:1,target:baseUrl.origin,passed:false,checks:[],runtimeErrors:[],apiMutations:[],failures:[]};
 const check=(name,details={})=>result.checks.push({name,passed:true,...details});
 await mkdir(resolve(outputPath,".."),{recursive:true});
 
@@ -29,6 +29,10 @@ try{
   });
   const page=await context.newPage();
   page.on("pageerror",error=>result.runtimeErrors.push(error.message));
+  page.on("request",request=>{
+    const url=new URL(request.url());
+    if(url.pathname.startsWith("/api/")&&!["GET","HEAD","OPTIONS"].includes(request.method()))result.apiMutations.push({method:request.method(),path:url.pathname});
+  });
   await page.goto(adminUrl,{waitUntil:"load",timeout:30000});
   await page.waitForFunction(()=>Boolean(document.querySelector('link[rel="manifest"]')));
 
@@ -146,6 +150,62 @@ try{
   assert.ok(!sw.cachedUrls.some(path=>path==="/admin/"||path==="/admin/index.html"),"Authenticated Admin HTML must never be precached");
   assert.ok(!sw.cachedUrls.some(path=>path.startsWith("/api/")||path.includes("bootstrap-data")), "API and owner bootstrap data must not be cached");
   check("Service worker registration, exact scope and privacy-safe cache",sw);
+
+  // Separate installed-app simulation: standalone display mode, active service worker,
+  // synthetic owner session, and an in-memory product-create API only.
+  const standaloneProductContext=await browser.newContext({
+    viewport:{width:390,height:844},
+    serviceWorkers:"allow",
+    colorScheme:"light"
+  });
+  try{
+    await standaloneProductContext.addInitScript(()=>{
+      const originalMatchMedia=window.matchMedia.bind(window);
+      window.matchMedia=query=>query==="(display-mode: standalone)"
+        ? {matches:true,media:query,onchange:null,addListener(){},removeListener(){},addEventListener(){},removeEventListener(){},dispatchEvent(){return false;}}
+        : originalMatchMedia(query);
+    });
+    const standalonePage=await standaloneProductContext.newPage();
+    standalonePage.on("pageerror",error=>result.runtimeErrors.push(error.message));
+    standalonePage.on("request",request=>{
+      const url=new URL(request.url());
+      if(url.pathname.startsWith("/api/")&&!["GET","HEAD","OPTIONS"].includes(request.method()))result.apiMutations.push({method:request.method(),path:url.pathname,standalone:true});
+    });
+    await standalonePage.goto(adminUrl,{waitUntil:"load",timeout:30000});
+    await standalonePage.waitForFunction(()=>document.querySelector("#dashboard")&&!document.querySelector("#dashboard").hidden,null,{timeout:15000});
+    await standalonePage.waitForFunction(async()=>{
+      const registration=await navigator.serviceWorker.getRegistration("/admin/");
+      return Boolean(registration?.active&&navigator.serviceWorker.controller);
+    },null,{timeout:20000});
+    assert.equal(await standalonePage.evaluate(()=>window.matchMedia("(display-mode: standalone)").matches),true);
+    await standalonePage.locator('.admin-nav [data-admin-nav="catalog"]').click();
+    await standalonePage.locator("#new-product").click();
+    const form=standalonePage.locator("#product-form");
+    await standalonePage.locator("#template-category").selectOption("qa-category-perfume-fragancia");
+    await form.locator('[name="name"]').fill("QA PWA Product Create Success");
+    await form.locator('[name="attribute:classification"]').selectOption("Genérico");
+    await form.locator('[name="attribute:brand"]').fill("JB QA");
+    await form.locator('[name="attribute:concentration"]').selectOption("EDP");
+    await form.locator('[name="attribute:volumeMl"]').fill("100");
+    await form.locator('[name="attribute:audience"]').selectOption("Unisex");
+    await form.locator('[name="attribute:olfactoryFamily"]').fill("Amaderada");
+    await form.locator('[name="priceCurrency"]').selectOption("NIO");
+    await form.locator('[name="priceAmount"]').fill("650");
+    await form.locator('[name="purchaseCost"]').fill("250");
+    await form.locator('[name="stockQuantity"]').fill("5");
+    await form.locator('[name="status"]').selectOption("draft");
+    await standalonePage.locator("#product-form button[type=submit]").click();
+    await standalonePage.waitForFunction(()=>document.querySelector("#admin-message")?.textContent.includes("Producto guardado correctamente."),null,{timeout:15000});
+    assert.ok((await standalonePage.locator("#products-table").innerText()).includes("QA PWA Product Create Success"));
+    check("Standalone PWA successfully creates a synthetic product with an active service worker");
+    await standalonePage.reload({waitUntil:"load"});
+    await standalonePage.waitForFunction(()=>document.querySelector("#dashboard")&&!document.querySelector("#dashboard").hidden,null,{timeout:15000});
+    await standalonePage.locator('.admin-nav [data-admin-nav="catalog"]').click();
+    assert.ok((await standalonePage.locator("#products-table").innerText()).includes("QA PWA Product Create Success"),"Product must remain visible after reload through the live synthetic API, not an offline cache");
+    check("Standalone PWA product list survives reload and is not API-cache backed");
+  }finally{
+    await standaloneProductContext.close();
+  }
 
   const promptDispatch=await page.evaluate(()=>{
     const event=new Event("beforeinstallprompt",{cancelable:true});
@@ -280,6 +340,7 @@ try{
   });
   assert.equal(apiRequest.reachedNetwork,false,"API must not be served from offline cache");
   check("API is not served from offline cache",apiRequest);
+  assert.ok(result.apiMutations.some(item=>item.method==="POST"&&item.path==="/api/admin/products"),"PWA product creation must exercise the synthetic API POST");
   result.passed=true;
 }catch(error){
   result.failures.push(error instanceof Error?error.message:String(error));
