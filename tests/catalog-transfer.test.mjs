@@ -194,7 +194,7 @@ test("CSV export neutralizes spreadsheet formula prefixes in user-controlled tex
   assert.match(csv, /'\+cmd/u);
   const imported = importProductsCSV(csv).catalog.products[0];
   assert.ok(imported.name.startsWith("'="));
-  assert.ok(imported.attributes.brand.startsWith("'+"));
+  assert.equal(imported.attributes.brand, product.attributes.brand, "the full attributes JSON remains intact while the standalone CSV cell is neutralized");
 });
 
 test("CSV import rejects invalid inventory values and malformed quoted trailing content", () => {
