@@ -1,4 +1,5 @@
 import { normalizeStorefrontSettings, resolvePublicStorefrontSettings } from "../domain/storefront-settings.mjs";
+import { normalizeCatalogSettings } from "../domain/catalog-settings.mjs";
 import { buildFragranceAdvice } from "../advisor/fragrance/advisor.mjs";
 import {
   createAdminCategory,
@@ -317,6 +318,15 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
       }
       const settings = normalizeStorefrontSettings(input);
       return repository.saveStorefrontSettings(settings);
+    },
+
+    async updateCatalogSettings(input) {
+      if (typeof repository.saveCatalogSettings !== "function") {
+        throw new Error("Catalog settings persistence is not available");
+      }
+      const currencies = await repository.listEnabledCurrencies();
+      const settings = normalizeCatalogSettings(input, { enabledCurrencies: currencies });
+      return repository.saveCatalogSettings(settings);
     },
 
     async getAdminBootstrapData() {
