@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 
 const html = await readFile(new URL("../public/admin/index.html", import.meta.url), "utf8");
 const styles = await readFile(new URL("../public/assets/admin-mobile-pwa.css", import.meta.url), "utf8");
+const worker = await readFile(new URL("../public/admin/sw.js", import.meta.url), "utf8");
 const adminScript = await readFile(new URL("../public/assets/admin-v2.js", import.meta.url), "utf8");
 
 test("Admin loads responsive overrides after the base stylesheet", () => {

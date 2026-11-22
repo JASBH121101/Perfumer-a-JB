@@ -32,7 +32,7 @@ test("Block 4 scopes responsive density and touch sizing to the Admin interface"
 
 test("Block 4 leaves catalog and sale application logic and base global styles untouched", async () => {
   const adminJs = await readFile(new URL("../public/assets/admin-v2.js", import.meta.url), "utf8");
-  assert.match(adminJs, /initializeAdminNavigation\(\)/u);
+  assert.match(html, /admin-navigation\.js\?/u);
   assert.match(adminJs, /initializeSalesForm\(\)/u);
   assert.match(html, /id="product-form"/u);
   assert.match(html, /id="sale-form"/u);
