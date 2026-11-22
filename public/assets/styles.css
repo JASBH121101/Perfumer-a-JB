@@ -980,3 +980,155 @@ body[data-storefront-campaign="custom"] .storefront-campaign-banner .eyebrow{
 }
 
 .admin-settings-grid .inventory-stock-threshold-setting h3{font:500 15px var(--serif);margin:0}
+
+
+/* Admin dashboard: compact, scannable layout without changing its data contracts. */
+.admin-home-dashboard{
+  display:grid;
+  align-content:start;
+  gap:12px;
+}
+.admin-home-dashboard .admin-home-heading{
+  margin:0;
+  align-items:center;
+}
+.admin-home-dashboard .admin-home-heading h2{
+  font-size:24px;
+}
+.admin-home-dashboard .admin-home-heading .eyebrow{
+  margin-bottom:4px;
+}
+.admin-home-dashboard>.stats-grid{
+  gap:10px;
+  margin:0!important;
+}
+.admin-home-dashboard .stat-card{
+  min-height:76px;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  gap:3px;
+  padding:12px 15px;
+}
+.admin-home-dashboard .stat-card span{
+  font-size:10px;
+  letter-spacing:.04em;
+}
+.admin-home-dashboard .stat-card strong{
+  margin:0;
+  font-size:28px;
+  line-height:1.05;
+}
+.admin-home-dashboard>.admin-card,
+.admin-home-dashboard .stock-movement-history{
+  min-width:0;
+  margin:0;
+  padding:16px;
+}
+.admin-home-dashboard .card-heading{
+  margin-bottom:9px;
+}
+.admin-home-dashboard .card-heading h2{
+  font-size:21px;
+  line-height:1.18;
+}
+.admin-home-dashboard .card-heading .eyebrow{
+  margin-bottom:4px;
+  font-size:10px;
+  letter-spacing:.16em;
+}
+.admin-home-dashboard .admin-home-hint{
+  margin:0 0 9px;
+  font-size:11px;
+  line-height:1.4;
+}
+.admin-home-dashboard .inventory-stock-alerts{
+  gap:7px;
+}
+.admin-home-dashboard .inventory-stock-alert-item{
+  padding:8px 10px;
+}
+.admin-home-dashboard .inventory-currency-group{
+  padding:12px;
+}
+.admin-home-dashboard .inventory-kpi-heading{
+  margin-bottom:8px;
+}
+.admin-home-dashboard .inventory-kpi-grid{
+  gap:8px;
+}
+.admin-home-dashboard .inventory-kpi-card{
+  min-height:82px;
+  gap:7px;
+  padding:10px 11px;
+}
+.admin-home-dashboard .inventory-kpi-card>strong{
+  font-size:clamp(16px,1.55vw,21px);
+}
+.admin-home-chart-grid{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:12px;
+  align-items:start;
+  min-width:0;
+}
+.admin-home-chart-grid>.admin-card{
+  min-width:0;
+  margin:0;
+  padding:16px;
+}
+.admin-home-chart-grid .inventory-type-chart-layout,
+.admin-home-chart-grid .inventory-capital-chart-layout{
+  grid-template-columns:minmax(104px,.72fr) minmax(0,1.28fr);
+  gap:10px;
+}
+.admin-home-chart-grid .inventory-type-donut,
+.admin-home-chart-grid .inventory-capital-donut{
+  width:min(100%,176px);
+}
+.admin-home-chart-grid .inventory-capital-currency-group{
+  padding:10px;
+}
+.admin-home-chart-grid .inventory-capital-legend,
+.admin-home-chart-grid .inventory-type-legend{
+  gap:6px;
+}
+.admin-home-dashboard .stock-movement-history .table-wrap{
+  margin-top:2px;
+}
+@media(max-width:900px){
+  .admin-home-chart-grid{
+    grid-template-columns:minmax(0,1fr);
+  }
+}
+@media(max-width:650px){
+  .admin-home-dashboard{
+    gap:10px;
+  }
+  .admin-home-dashboard .admin-home-heading{
+    align-items:flex-start;
+    flex-direction:column;
+    gap:10px;
+  }
+  .admin-home-dashboard .admin-home-heading h2{
+    font-size:22px;
+  }
+  .admin-home-dashboard .stat-card{
+    min-height:68px;
+    padding:10px;
+  }
+  .admin-home-dashboard .stat-card strong{
+    font-size:24px;
+  }
+  .admin-home-dashboard>.admin-card,
+  .admin-home-dashboard .stock-movement-history,
+  .admin-home-chart-grid>.admin-card{
+    padding:13px;
+  }
+  .admin-home-dashboard .inventory-kpi-grid{
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+  .admin-home-dashboard .inventory-kpi-card{
+    min-height:76px;
+  }
+}
