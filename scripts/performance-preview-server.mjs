@@ -277,7 +277,7 @@ const server = createServer(async (request, response) => {
           const payload = await readJsonBody(request);
           const name = String(payload.name ?? "").trim();
           if (!name || name.length > 80) throw new TypeError("El nombre de categoría debe tener entre 1 y 80 caracteres.");
-          const slug = name.normalize("NFD").replace(/[\\u0300-\\u036f]/gu, "").toLowerCase().replace(/[^a-z0-9]+/gu, "-").replace(/^-|-$/gu, "");
+          const slug = name.normalize("NFD").replace(/[\u0300-\u036f]/gu, "").toLowerCase().replace(/[^a-z0-9]+/gu, "-").replace(/^-|-$/gu, "");
           if (adminBootstrap.categories.some(item => item.slug === slug)) throw new TypeError("Ya existe una categoría con ese nombre.");
           const category = { id: "qa-category-new-" + (++syntheticCategorySequence), name, slug, isActive: true, sortOrder: adminBootstrap.categories.length };
           adminBootstrap.categories.push(category);
@@ -288,8 +288,9 @@ const server = createServer(async (request, response) => {
         return;
       }
 
-      const categoryStatusMatch = pathname.match(/^\\/api\\/admin\\/categories\\/([^/]+)\\/status$/u);
-      if (request.method === "PATCH" && categoryStatusMatch) {
+      const categoryStatusPrefix = "/api/admin/categories/";
+      const categoryStatusSuffix = "/status";
+      if (request.method === "PATCH" && pathname.startsWith(categoryStatusPrefix) && pathname.endsWith(categoryStatusSuffix)) {
         if (!isSyntheticAdminRequest(request)) {
           sendJson(response, 401, { message: "Sesión sintética requerida." });
           return;
@@ -297,7 +298,8 @@ const server = createServer(async (request, response) => {
         try {
           const payload = await readJsonBody(request);
           if (typeof payload.isActive !== "boolean") throw new TypeError("El estado de categoría debe ser verdadero o falso.");
-          const category = adminBootstrap.categories.find(item => item.id === decodeURIComponent(categoryStatusMatch[1]));
+          const categoryId = decodeURIComponent(pathname.slice(categoryStatusPrefix.length, -categoryStatusSuffix.length));
+          const category = adminBootstrap.categories.find(item => item.id === categoryId);
           if (!category) {
             sendJson(response, 404, { message: "Categoría sintética no encontrada." });
             return;
@@ -319,7 +321,7 @@ const server = createServer(async (request, response) => {
           const payload = await readJsonBody(request);
           if (adminBootstrap.contacts.length >= 5) throw new TypeError("A maximum of 5 WhatsApp contacts is allowed");
           const label = String(payload.label ?? "").trim();
-          const phone = String(payload.phone ?? "").replace(/\\D/gu, "");
+          const phone = String(payload.phone ?? "").replace(/\D/gu, "");
           if (!label || label.length > 60) throw new TypeError("Contact label must contain 1 to 60 characters");
           if (phone.length < 8 || phone.length > 15) throw new TypeError("WhatsApp phone must contain 8 to 15 digits including country code");
           if (payload.isPrimary !== undefined && typeof payload.isPrimary !== "boolean") throw new TypeError("isPrimary must be boolean");
@@ -334,13 +336,14 @@ const server = createServer(async (request, response) => {
         return;
       }
 
-      const syntheticContactMatch = pathname.match(/^\\/api\\/admin\\/contacts\\/([^/]+)$/u);
-      if (syntheticContactMatch && (request.method === "PUT" || request.method === "DELETE")) {
+      const syntheticContactPrefix = "/api/admin/contacts/";
+      if (pathname.startsWith(syntheticContactPrefix) && (request.method === "PUT" || request.method === "DELETE")) {
         if (!isSyntheticAdminRequest(request)) {
           sendJson(response, 401, { message: "Sesión sintética requerida." });
           return;
         }
-        const index = adminBootstrap.contacts.findIndex(item => item.id === decodeURIComponent(syntheticContactMatch[1]));
+        const contactId = decodeURIComponent(pathname.slice(syntheticContactPrefix.length));
+        const index = adminBootstrap.contacts.findIndex(item => item.id === contactId);
         if (index < 0) {
           sendJson(response, 404, { message: "Contacto sintético no encontrado." });
           return;
@@ -353,7 +356,7 @@ const server = createServer(async (request, response) => {
         try {
           const payload = await readJsonBody(request);
           const label = String(payload.label ?? "").trim();
-          const phone = String(payload.phone ?? "").replace(/\\D/gu, "");
+          const phone = String(payload.phone ?? "").replace(/\D/gu, "");
           if (!label || label.length > 60) throw new TypeError("Contact label must contain 1 to 60 characters");
           if (phone.length < 8 || phone.length > 15) throw new TypeError("WhatsApp phone must contain 8 to 15 digits including country code");
           if (payload.isPrimary !== undefined && typeof payload.isPrimary !== "boolean") throw new TypeError("isPrimary must be boolean");
