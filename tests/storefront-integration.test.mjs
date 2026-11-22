@@ -54,3 +54,18 @@ test("storefront preferences use the existing business_settings table with an up
     assert.ok(publicCss.includes(`data-storefront-campaign="${campaign}"`), campaign);
   }
 });
+
+
+test("Admin exposes validated primary-currency and public-photo catalog settings", () => {
+  const route = worker.slice(worker.indexOf("async function handleAdmin"), worker.indexOf("export async function handleRequest"));
+  assert.ok(adminHtml.includes('id="catalog-settings-form"'));
+  assert.ok(adminHtml.includes('id="catalog-primary-currency"'));
+  assert.ok(adminHtml.includes('id="catalog-photos-enabled"'));
+  assert.ok(adminScript.includes('api("/api/admin/catalog-settings",{method:"PUT"'));
+  assert.ok(route.includes('pathname === "/api/admin/catalog-settings" && request.method === "PUT"'));
+  assert.ok(route.includes("requireAdmin(request, database, now)"));
+  assert.ok(route.includes("assertSameOrigin(request, url, env)"));
+  assert.ok(route.includes("application.updateCatalogSettings"));
+  assert.match(repository, /INSERT INTO business_settings[\s\S]*primaryCurrency/u);
+  assert.match(repository, /INSERT INTO business_settings[\s\S]*photosEnabled/u);
+});
