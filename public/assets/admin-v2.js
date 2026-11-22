@@ -74,6 +74,7 @@ let data = { products:[], categories:[], currencies:[], settings:{} };
 let editingId = null;
 let editorReturnFocus = null;
 let productEditorHistoryOpen = false;
+let productEditorBackRestorePending = false;
 let busy = false;
 let editingImages = [];
 const MAX_PRODUCT_IMAGES = 6;
@@ -700,9 +701,14 @@ function closeProductEditorUI(){
   else $("#new-product")?.focus();
 }
 window.addEventListener("popstate",()=>{
+  if(productEditorBackRestorePending){
+    productEditorBackRestorePending=false;
+    return;
+  }
   if(!productEditorHistoryOpen)return;
   if(busy){
-    history.pushState({...history.state,jbProductEditor:true},"",location.href);
+    productEditorBackRestorePending=true;
+    history.forward();
     message("#editor-message","Esperá a que termine el guardado antes de salir del formulario.",true);
     return;
   }
