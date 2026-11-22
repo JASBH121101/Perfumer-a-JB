@@ -188,6 +188,14 @@ test("repository adapter supports create, update, category status and delete", a
   assert.equal(state.products.length, 0);
 });
 
+test("admin delete only reports success when the repository confirms the row was removed", async () => {
+  const repository = {
+    getProduct: async () => ({ ...perfume, id: "race-product" }),
+    deleteProduct: async () => false,
+  };
+  assert.equal(await deleteAdminProduct({ repository, productId: "race-product" }), false);
+});
+
 test("create category uses host repository and preserves category contract", async () => {
   const state = [...categories];
   const repository = {
