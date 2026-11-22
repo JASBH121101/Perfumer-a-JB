@@ -145,11 +145,20 @@ test("All state-changing Admin routes require an owner session and same-origin p
 });
 
 
+
+test("Block 4 stock alert module is connected to dashboard and cache version is updated", () => {
+  assert.match(adminHtml, /id="inventory-stock-alerts"/u);
+  assert.match(adminJs, /buildInventoryStockAlerts\(data\.products, INVENTORY_LOW_STOCK_THRESHOLD\)/u);
+  assert.match(adminJs, /renderInventoryStockAlerts\(\)/u);
+  assert.match(adminJs, /INVENTORY_LOW_STOCK_THRESHOLD = 3/u);
+  assert.match(serviceWorker, /perfumeria-jb-admin-shell-v8/u);
+});
+
 test("Block 3 capital chart preserves currency separation and renders its investment breakdown", () => {
   assert.match(adminHtml, /id="inventory-capital-chart"/u);
   assert.match(adminJs, /buildInventoryCapitalByType\(data\.products\)/u);
   assert.match(adminJs, /renderInventoryCapitalChart\(\)/u);
   assert.match(adminJs, /formatMoney\(segment\.investment, group\.currency\)/u);
   assert.match(adminHtml, /Cada moneda se presenta por separado/u);
-  assert.match(serviceWorker, /perfumeria-jb-admin-shell-v7/u);
+  assert.match(serviceWorker, /perfumeria-jb-admin-shell-v8/u);
 });
