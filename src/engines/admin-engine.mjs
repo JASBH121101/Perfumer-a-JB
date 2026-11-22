@@ -307,6 +307,9 @@ export function prepareAdminProduct(input, {
   if (!Number.isSafeInteger(stockQuantity) || stockQuantity < 0 || stockQuantity > 1000000) {
     throw new TypeError("Stock quantity must be an integer between 0 and 1000000");
   }
+  if (input.stockMovementReason != null && typeof input.stockMovementReason !== "string") {
+    throw new TypeError("Stock movement reason must be text");
+  }
   const stockMovementReason = String(input.stockMovementReason ?? "").trim();
   if (stockMovementReason.length > 180) {
     throw new TypeError("Stock movement reason must contain at most 180 characters");
