@@ -978,3 +978,5 @@ body[data-storefront-campaign="custom"] .storefront-campaign-banner .eyebrow{
  .admin-settings-grid .admin-session-card{align-items:center;flex-direction:row}
  .admin-settings-grid .admin-session-card .button{width:auto}
 }
+
+.admin-settings-grid .inventory-stock-threshold-setting h3{font:500 15px var(--serif);margin:0}
