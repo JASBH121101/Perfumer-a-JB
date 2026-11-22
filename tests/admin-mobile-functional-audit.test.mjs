@@ -75,7 +75,7 @@ test("Required forms are validated only while their containing UI is visible", (
 test("CSV export audit accounts for the UTF-8 BOM before checking the schema header", () => {
   assert.ok(audit.includes('csv.startsWith("\\uFEFF"+csvHeader)'));
   assert.ok(audit.includes('replace(/^\\uFEFF/u,"")'));
-  assert.match(adminScript, /"\\uFEFF"\\+content/u);
+  assert.ok(adminScript.includes('"\\uFEFF"+content'));
   assert.match(adminScript, /exportProductsCSV\\(data\\.products\\)/u);
 });
 
