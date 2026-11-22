@@ -42,6 +42,6 @@ test("Final dashboard typography overrides only the small labels reported by vis
 
 
 test("Admin service worker replaces its prior shell cache during activation", () => {
-  assert.match(worker, /keys\.filter\(key=>key\.startsWith\("perfumeria-jb-admin-shell-"\)&&key!==CACHE_NAME\)/u);
+  assert.match(worker, /\.filter\(key=>key\.startsWith\("perfumeria-jb-admin-shell-"\)&&key!==CACHE_NAME\)/u);
   assert.match(worker, /caches\.delete\(key\)/u);
 });
