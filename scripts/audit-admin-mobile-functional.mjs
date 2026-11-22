@@ -66,10 +66,70 @@ try{
   assert.equal(await editor.getAttribute("aria-modal"),"true");
   const invalidProduct=await page.locator("#product-form").evaluate(form=>{form.requestSubmit();return !form.checkValidity();});
   assert.equal(invalidProduct,true,"Empty product form must be blocked by native required-field validation");
+  const categoryOptions=await page.locator("#template-category option").evaluateAll(nodes=>nodes.map(node=>({value:node.value,label:node.textContent.trim()})));
+  assert.ok(categoryOptions.some(option=>option.value==="qa-category-perfume-fragancia"),"An active perfume template category must be available");
+  assert.ok(categoryOptions.some(option=>option.value==="qa-category-body-mist"),"An active body-mist template category must be available");
+  assert.ok(!categoryOptions.some(option=>option.value==="qa-category-sets"||option.value==="qa-category-decants"||option.value==="qa-category-perfumes"),"Inactive catalog categories must not be selectable for new products");
+  assert.equal(await page.locator("#product-form button[type=submit]").isDisabled(),false,"Save must be enabled when active catalog categories exist");
   await page.locator("#cancel-editor").click();
   assert.equal(await editor.isHidden(),true);
-  check("Product editor opens as accessible modal and blocks incomplete submit");
+  check("Product editor opens, active categories enable save, inactive categories remain excluded",{categoryOptions});
   await page.screenshot({path:resolve(screenshots,"catalog-editor-mobile.png"),fullPage:true});
+
+  async function fillPerfume(name){
+    await page.locator("#new-product").click();
+    await page.locator("#template-category").selectOption("qa-category-perfume-fragancia");
+    const form=page.locator("#product-form");
+    await form.locator('[name="name"]').fill(name);
+    await form.locator('[name="attribute:classification"]').selectOption("Genérico");
+    await form.locator('[name="attribute:brand"]').fill("JB QA");
+    await form.locator('[name="attribute:concentration"]').selectOption("EDP");
+    await form.locator('[name="attribute:volumeMl"]').fill("100");
+    await form.locator('[name="attribute:audience"]').selectOption("Unisex");
+    await form.locator('[name="attribute:olfactoryFamily"]').fill("Amaderada");
+    await form.locator('[name="attribute:topNotes"]').fill("Cítricos");
+    await form.locator('[name="attribute:heartNotes"]').fill("Especias");
+    await form.locator('[name="attribute:baseNotes"]').fill("Maderas");
+    await form.locator('[name="priceCurrency"]').selectOption("NIO");
+    await form.locator('[name="priceAmount"]').fill("650");
+    await form.locator('[name="purchaseCost"]').fill("250");
+    await form.locator('[name="stockQuantity"]').fill("5");
+    await form.locator('[name="status"]').selectOption("draft");
+    await form.locator('[name="tags"]').fill("qa\nsynthetic");
+  }
+  await fillPerfume("QA Simulated API Failure");
+  await page.locator("#product-form button[type=submit]").click();
+  await page.locator("#editor-message").waitFor({state:"visible"});
+  assert.match(await page.locator("#editor-message").innerText(),/Fallo de API simulado/u);
+  assert.equal(await editor.isVisible(),true,"Editor must remain open after API failure");
+  assert.equal(await page.locator("#products-table").innerText().includes("QA Simulated API Failure"),false,"Failed product must not appear in the list");
+  check("Product-create API failure keeps form data/editor available and shows an error");
+
+  await page.locator('#product-form [name="name"]').fill("QA Perfume Create Success");
+  await page.locator("#product-form button[type=submit]").click();
+  await page.waitForFunction(()=>document.querySelector("#admin-message")?.textContent.includes("Producto guardado correctamente."));
+  assert.equal(await editor.isHidden(),true,"Successful create closes the editor");
+  assert.ok((await page.locator("#products-table").innerText()).includes("QA Perfume Create Success"),"Successful product must appear after refresh");
+  check("Web Admin successfully creates a synthetic perfume through the real form, API and refresh path");
+
+  await page.locator("#new-product").click();
+  await page.locator("#template-category").selectOption("qa-category-body-mist");
+  const mistForm=page.locator("#product-form");
+  await mistForm.locator('[name="name"]').fill("QA Body Mist Create Success");
+  await mistForm.locator('[name="attribute:brand"]').fill("JB QA");
+  await mistForm.locator('[name="attribute:aroma"]').fill("Floral");
+  await mistForm.locator('[name="attribute:volumeMl"]').fill("250");
+  await mistForm.locator('[name="attribute:audience"]').selectOption("Unisex");
+  await mistForm.locator('[name="attribute:olfactoryFamily"]').selectOption("Floral");
+  await mistForm.locator('[name="priceCurrency"]').selectOption("NIO");
+  await mistForm.locator('[name="priceAmount"]').fill("300");
+  await mistForm.locator('[name="purchaseCost"]').fill("120");
+  await mistForm.locator('[name="stockQuantity"]').fill("3");
+  await mistForm.locator('[name="status"]').selectOption("draft");
+  await page.locator("#product-form button[type=submit]").click();
+  await page.waitForFunction(()=>document.querySelector("#admin-message")?.textContent.includes("Producto guardado correctamente."));
+  assert.ok((await page.locator("#products-table").innerText()).includes("QA Body Mist Create Success"));
+  check("Web Admin successfully creates a synthetic body-mist product using its dynamic template");
 
   await page.locator('.admin-nav [data-admin-nav="sales"]').click();
   const saleDetails=page.locator(".sales-entry-details");
@@ -149,7 +209,8 @@ try{
   await page.screenshot({path:resolve(screenshots,"login-success-mobile.png"),fullPage:true});
 
   assert.equal(result.externalRequests.length,0,"External requests were observed: "+result.externalRequests.join(", "));
-  assert.ok(result.apiMutations.every(item=>["/api/auth/login","/api/auth/logout"].includes(item.path)),"Only mock auth requests may mutate in this audit");
+  assert.ok(result.apiMutations.every(item=>["/api/auth/login","/api/auth/logout","/api/admin/products"].includes(item.path)),"Only synthetic auth and in-memory product-create writes may mutate in this audit");
+  assert.ok(result.apiMutations.some(item=>item.method==="POST"&&item.path==="/api/admin/products"&&item.authorization==="Bearer synthetic-qa-session"),"Successful product-create simulation must use the synthetic owner session");
   assert.equal(result.runtimeErrors.length,0,"Runtime errors: "+result.runtimeErrors.join(" | "));
   result.passed=true;
 }catch(error){
