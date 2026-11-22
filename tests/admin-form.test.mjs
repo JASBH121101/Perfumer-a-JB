@@ -170,7 +170,8 @@ test("admin exposes PDF preview and filters for availability, classification, ty
 test("Admin exposes availability editing and JB Advisor fragrance profile fields", () => {
   assert.match(adminMarkup, /name="attribute:availability"/u);
   assert.match(source, /form\.elements\["attribute:availability"\]/u);
-  assert.match(source, /Inspiración/u);
+  assert.match(source, /key==="classification"&&option==="Inspiración"\?"Inspiración"/u);
+  assert.doesNotMatch(source, /Inspiración olfativa/u);
   for (const key of ["characterTraits", "intensityLevel", "projectionLevel", "sillageLevel", "timesOfDay", "climateTags"]) {
     assert.ok(source.includes('["' + key + '",'), "Admin field renderer is missing " + key);
   }
