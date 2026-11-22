@@ -681,6 +681,21 @@ function openEditor(product=null) {
   (firstField||editor).focus({preventScroll:true});
   message("#editor-message","");
 }
+function handleNewProductClick(event) {
+  event.preventDefault();
+  try {
+    openEditor();
+  } catch (error) {
+    console.error("[Perfumería JB] No se pudo abrir el formulario de producto:", error);
+    const detail = error instanceof Error ? error.message : "Error inesperado.";
+    message("#admin-message", "No se pudo abrir el formulario de producto. " + detail, true);
+  }
+}
+const newProductButton = $("#new-product");
+if (newProductButton) {
+  newProductButton.type = "button";
+  newProductButton.addEventListener("click", handleNewProductClick);
+}
 function restoreProductEditorFocus() {
   const target=editorReturnFocus;
   editorReturnFocus=null;
@@ -1069,7 +1084,7 @@ $("#admin-nav-sales")?.addEventListener("click", () => {
 });
 $("#export-json").addEventListener("click",exportCatalogJSON);
 $("#export-csv").addEventListener("click",exportCatalogCSV);
-$("#new-product").addEventListener("click",()=>openEditor());
+// Registered beside openEditor so later Admin initialization cannot leave this button inert.
 $("#cancel-editor").addEventListener("click",()=>{
   void discardNewProductImages();
   $("#product-editor").hidden=true;editingId=null;

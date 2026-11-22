@@ -179,7 +179,13 @@ try{
     },null,{timeout:20000});
     assert.equal(await standalonePage.evaluate(()=>window.matchMedia("(display-mode: standalone)").matches),true);
     await standalonePage.locator('.admin-nav [data-admin-nav="catalog"]').click();
-    await standalonePage.locator("#new-product").click();
+    const standaloneAddButton=standalonePage.locator("#new-product");
+    assert.equal(await standaloneAddButton.getAttribute("type"),"button","PWA add-product trigger must not submit a form");
+    assert.equal(await standaloneAddButton.isEnabled(),true,"PWA add-product trigger must be enabled");
+    await standaloneAddButton.click();
+    const editor=standalonePage.locator("#product-editor");
+    await editor.waitFor({state:"visible",timeout:5000});
+    assert.equal(await editor.getAttribute("role"),"dialog");
     const form=standalonePage.locator("#product-form");
     await standalonePage.locator("#template-category").selectOption("qa-category-perfume-fragancia");
     await form.locator('[name="name"]').fill("QA PWA Product Create Success");

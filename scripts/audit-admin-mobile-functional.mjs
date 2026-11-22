@@ -59,7 +59,10 @@ try{
   check("All five modules navigate and expose the active ARIA state");
 
   await page.locator('.admin-nav [data-admin-nav="catalog"]').click();
-  await page.locator("#new-product").click();
+  const newProductButton=page.locator("#new-product");
+  assert.equal(await newProductButton.getAttribute("type"),"button","Add-product trigger must never submit a surrounding form");
+  assert.equal(await newProductButton.isEnabled(),true,"Add-product trigger must be enabled");
+  await newProductButton.click();
   const editor=page.locator("#product-editor");
   await editor.waitFor({state:"visible"});
   assert.equal(await editor.getAttribute("role"),"dialog");
@@ -82,7 +85,12 @@ try{
   assert.equal(unauthorizedCreate,401,"Synthetic product-create endpoint must reject requests without the owner session");
   await page.locator("#cancel-editor").click();
   assert.equal(await editor.isHidden(),true);
-  check("Product editor opens, active categories enable save, inactive categories remain excluded",{categoryOptions});
+  await newProductButton.click();
+  await editor.waitFor({state:"visible"});
+  await page.keyboard.press("Escape");
+  await editor.waitFor({state:"hidden"});
+  assert.equal(await page.evaluate(()=>document.activeElement?.id),"new-product","Escape must restore focus to the add-product trigger");
+  check("Product editor opens, closes, reopens and closes with Escape; active/inactive categories are respected",{categoryOptions});
   await page.screenshot({path:resolve(screenshots,"catalog-editor-mobile.png"),fullPage:true});
 
   async function fillPerfume(name){
