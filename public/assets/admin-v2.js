@@ -420,6 +420,7 @@ async function refresh() {
   data=result;
   renderProducts(); renderCategories(); renderPdfFilters(); renderContactsAdmin(); renderStats(); renderInventorySummary(); renderStorefrontSettings();
   initializeSalesForm();
+  await refreshStockMovements();
 }
 function renderStats() {
   $("#stat-products").textContent=data.products.length;
@@ -441,6 +442,36 @@ function renderInventorySummary() {
       <article><span>Productos con existencias</span><strong>${row.products}</strong></article>
     </div>
   </article>`).join("");
+}
+function renderStockMovements(rows) {
+  const body=$("#stock-movements-table");
+  if(!body)return;
+  const labels={initial:"Stock inicial",adjustment:"Ajuste",sale:"Venta",sale_reversal:"Reintegro",product_removed:"Producto retirado"};
+  body.innerHTML=rows.map(item=>{
+    const change=Number(item.quantityChange)||0;
+    const sign=change>0?"+":"";
+    return `<tr>
+      <td data-label="Fecha">${escapeHtml(new Date(item.createdAt).toLocaleString("es-NI"))}</td>
+      <td data-label="Producto">${escapeHtml(item.productName)}</td>
+      <td data-label="Movimiento">${escapeHtml(labels[item.type]||item.type)}</td>
+      <td data-label="Variación">${sign}${change}</td>
+      <td data-label="Antes">${Number(item.quantityBefore)||0}</td>
+      <td data-label="Después">${Number(item.quantityAfter)||0}</td>
+      <td data-label="Motivo">${escapeHtml(item.reason)}</td>
+    </tr>`;
+  }).join("")||'<tr><td colspan="7" class="muted">Todavía no hay movimientos registrados.</td></tr>';
+}
+async function refreshStockMovements() {
+  const host=$("#stock-movements-table");
+  if(!host)return;
+  try{
+    const result=await api("/api/admin/stock-movements");
+    renderStockMovements(Array.isArray(result.movements)?result.movements:[]);
+    message("#stock-movements-message","");
+  }catch(error){
+    host.innerHTML='<tr><td colspan="7" class="muted">No se pudo cargar el historial de inventario.</td></tr>';
+    message("#stock-movements-message",error.message,true);
+  }
 }
 function formatPrices(product) {
   const prices=product.prices||{};
@@ -631,6 +662,7 @@ function renderPrices(prices={},preferredCurrency=null,purchaseCost="",purchaseC
     `<label>Precio de venta (catálogo)<input name="priceAmount" type="number" min="0" step="0.01" value="${escapeHtml(amount)}" required></label>`+
     `<label>Precio de compra por unidad<input name="purchaseCost" type="number" min="0.01" step="0.01" value="${escapeHtml(purchaseCost)}" required></label>`+
     `<label>Existencias iniciales / actuales<input name="stockQuantity" type="number" min="0" max="1000000" step="1" value="${escapeHtml(stockQuantity)}" required></label>`+
+    '<label class="field-wide">Motivo del movimiento de stock (opcional)<input name="stockMovementReason" maxlength="180" placeholder="Ej.: reposición, corrección de conteo, compra"></label>'+
     '<p id="product-profit-preview" class="field-wide product-profit-preview" aria-live="polite"></p>';
   const updateProfit=()=>{
     const sale=Number($("#price-fields [name=priceAmount]").value)||0;
@@ -1155,7 +1187,7 @@ $("#product-form").addEventListener("submit",async event=>{
   const priceCurrency=String(values.get("priceCurrency")||"");
   const priceAmount=values.get("priceAmount");
   if(priceCurrency&&priceAmount!=="") prices[priceCurrency]=Number(priceAmount);
-  const payload={name:values.get("name"),categoryId:values.get("categoryId"),catalogCategoryId:values.get("catalogCategoryId")||null,productType:values.get("productType"),description:values.get("description"),status:values.get("status"),isFeatured:values.get("isFeatured")==="on",sortOrder:Math.max(0,Number(values.get("sortOrder")||0)),attributes,prices,purchaseCost:Number(values.get("purchaseCost")),purchaseCostCurrencyCode:priceCurrency,stockQuantity:Number(values.get("stockQuantity")),tags:parseProductTags(values.get("tags")||""),images:[]};
+  const payload={name:values.get("name"),categoryId:values.get("categoryId"),catalogCategoryId:values.get("catalogCategoryId")||null,productType:values.get("productType"),description:values.get("description"),status:values.get("status"),isFeatured:values.get("isFeatured")==="on",sortOrder:Math.max(0,Number(values.get("sortOrder")||0)),attributes,prices,purchaseCost:Number(values.get("purchaseCost")),purchaseCostCurrencyCode:priceCurrency,stockQuantity:Number(values.get("stockQuantity")),stockMovementReason:values.get("stockMovementReason")||"",tags:parseProductTags(values.get("tags")||""),images:[]};
   if(!payload.categoryId||!payload.catalogCategoryId){message("#editor-message","Seleccioná un tipo con una categoría de catálogo activa antes de guardar.",true);busy=false;return;}
   const pendingImageCount=editingImages.filter(item=>item.kind==="new"&&item.file).length;
   message("#editor-message",pendingImageCount?"Subiendo fotografías y guardando producto…":"Guardando producto…");
