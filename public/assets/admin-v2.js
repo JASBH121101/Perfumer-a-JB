@@ -418,6 +418,7 @@ function renderCatalogSettings() {
   select.disabled=currencies.length===0;
   $("#save-catalog-settings").disabled=currencies.length===0;
   $("#catalog-photos-enabled").checked=data.settings?.photosEnabled!==false;
+  $("#inventory-low-stock-threshold").value=String(data.settings?.stockLowThreshold ?? 3);
 }
 function renderStorefrontSettings() {
   const settings = data.settings?.storefront || {
@@ -604,11 +605,10 @@ function renderInventoryCapitalChart() {
 }
 
 
-const INVENTORY_LOW_STOCK_THRESHOLD = 3;
 function renderInventoryStockAlerts() {
   const host = $("#inventory-stock-alerts");
   if (!host) return;
-  const summary = buildInventoryStockAlerts(data.products, INVENTORY_LOW_STOCK_THRESHOLD);
+  const summary = buildInventoryStockAlerts(data.products, data.settings?.stockLowThreshold ?? 3);
   if (!summary.totalAlerts) {
     host.innerHTML = '<div class="inventory-stock-alerts-empty"><span aria-hidden="true">✓</span><p>Sin alertas de inventario. Todos los productos tienen más de ' + summary.threshold + ' unidades.</p></div>';
     return;
@@ -1480,6 +1480,11 @@ $("#product-form").addEventListener("submit",async event=>{
 $("#catalog-settings-form").addEventListener("submit",async event=>{
   event.preventDefault();
   const primaryCurrency=$("#catalog-primary-currency").value;
+  const stockLowThreshold=Number($("#inventory-low-stock-threshold").value);
+  if(!Number.isSafeInteger(stockLowThreshold)||stockLowThreshold<1||stockLowThreshold>100000){
+    message("#catalog-settings-message","El umbral naranja debe ser un número entero entre 1 y 100000 unidades.",true);
+    return;
+  }
   if(!primaryCurrency){
     message("#catalog-settings-message","No hay monedas habilitadas para seleccionar.",true);
     return;
@@ -1490,7 +1495,8 @@ $("#catalog-settings-form").addEventListener("submit",async event=>{
   try{
     await api("/api/admin/catalog-settings",{method:"PUT",body:JSON.stringify({
       primaryCurrency,
-      photosEnabled:$("#catalog-photos-enabled").checked
+      photosEnabled:$("#catalog-photos-enabled").checked,
+      stockLowThreshold
     })});
     await refresh();
     message("#catalog-settings-message","Configuración del catálogo guardada.");
