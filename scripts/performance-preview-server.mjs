@@ -102,6 +102,7 @@ const adminBootstrap = {
 const initialAdminCategories = structuredClone(adminBootstrap.categories);
 let syntheticContactSequence = 0;
 let syntheticCategorySequence = 0;
+let syntheticCatalogCrudEnabled = false;
 let catalogSettings = {
   primaryCurrency: adminBootstrap.settings.primaryCurrency,
   photosEnabled: adminBootstrap.settings.photosEnabled,
@@ -202,7 +203,21 @@ const server = createServer(async (request, response) => {
       catalogSettings = { primaryCurrency: "NIO", photosEnabled: true };
       syntheticContactSequence = 0;
       syntheticCategorySequence = 0;
+      syntheticCatalogCrudEnabled = false;
       sendJson(response, 200, { success: true, reset: true });
+      return;
+    }
+    if (pathname === "/__qa/enable-catalog-admin-writes") {
+      if (request.method !== "POST") {
+        sendJson(response, 405, { message: "La habilitación sintética requiere POST." });
+        return;
+      }
+      if (!isSyntheticAdminRequest(request)) {
+        sendJson(response, 401, { message: "Sesión sintética requerida." });
+        return;
+      }
+      syntheticCatalogCrudEnabled = true;
+      sendJson(response, 200, { success: true, enabled: true });
       return;
     }
     if (pathname === "/__qa/reset-products") {
@@ -273,6 +288,10 @@ const server = createServer(async (request, response) => {
           sendJson(response, 401, { message: "Sesión sintética requerida." });
           return;
         }
+        if (!syntheticCatalogCrudEnabled) {
+          sendJson(response, 405, { message: "CRUD de catálogo deshabilitado en esta vista previa." });
+          return;
+        }
         try {
           const payload = await readJsonBody(request);
           const name = String(payload.name ?? "").trim();
@@ -295,6 +314,10 @@ const server = createServer(async (request, response) => {
           sendJson(response, 401, { message: "Sesión sintética requerida." });
           return;
         }
+        if (!syntheticCatalogCrudEnabled) {
+          sendJson(response, 405, { message: "CRUD de catálogo deshabilitado en esta vista previa." });
+          return;
+        }
         try {
           const payload = await readJsonBody(request);
           if (typeof payload.isActive !== "boolean") throw new TypeError("El estado de categoría debe ser verdadero o falso.");
@@ -315,6 +338,10 @@ const server = createServer(async (request, response) => {
       if (request.method === "POST" && pathname === "/api/admin/contacts") {
         if (!isSyntheticAdminRequest(request)) {
           sendJson(response, 401, { message: "Sesión sintética requerida." });
+          return;
+        }
+        if (!syntheticCatalogCrudEnabled) {
+          sendJson(response, 405, { message: "CRUD de contactos deshabilitado en esta vista previa." });
           return;
         }
         try {
@@ -340,6 +367,10 @@ const server = createServer(async (request, response) => {
       if (pathname.startsWith(syntheticContactPrefix) && (request.method === "PUT" || request.method === "DELETE")) {
         if (!isSyntheticAdminRequest(request)) {
           sendJson(response, 401, { message: "Sesión sintética requerida." });
+          return;
+        }
+        if (!syntheticCatalogCrudEnabled) {
+          sendJson(response, 405, { message: "CRUD de contactos deshabilitado en esta vista previa." });
           return;
         }
         const contactId = decodeURIComponent(pathname.slice(syntheticContactPrefix.length));
