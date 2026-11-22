@@ -402,6 +402,16 @@ function syncStorefrontCampaignFields() {
   $("#storefront-campaign-start").disabled = noCampaign;
   $("#storefront-campaign-end").disabled = noCampaign;
 }
+function renderCatalogSettings() {
+  const select=$("#catalog-primary-currency");
+  const currencies=(Array.isArray(data.currencies)?data.currencies:[]).filter(item=>item?.enabled!==false);
+  const current=String(data.settings?.primaryCurrency||"USD").toUpperCase();
+  select.innerHTML=currencies.map(item=>'<option value="'+escapeHtml(item.code)+'">'+escapeHtml(item.code+' · '+item.name)+'</option>').join("");
+  select.value=currencies.some(item=>item.code===current)?current:(currencies[0]?.code||"");
+  select.disabled=currencies.length===0;
+  $("#save-catalog-settings").disabled=currencies.length===0;
+  $("#catalog-photos-enabled").checked=data.settings?.photosEnabled!==false;
+}
 function renderStorefrontSettings() {
   const settings = data.settings?.storefront || {
     template: "classic", campaignId: "none", customCampaignName: "",
@@ -418,7 +428,7 @@ function renderStorefrontSettings() {
 async function refresh() {
   const result=await api("/api/admin/bootstrap-data");
   data=result;
-  renderProducts(); renderCategories(); renderPdfFilters(); renderContactsAdmin(); renderStats(); renderInventorySummary(); renderStorefrontSettings();
+  renderProducts(); renderCategories(); renderPdfFilters(); renderContactsAdmin(); renderStats(); renderInventorySummary(); renderCatalogSettings(); renderStorefrontSettings();
   initializeSalesForm();
   await refreshStockMovements();
 }
@@ -1208,6 +1218,30 @@ $("#product-form").addEventListener("submit",async event=>{
     message("#editor-message",error.message,true);
   }
   finally{busy=false;}
+});
+
+$("#catalog-settings-form").addEventListener("submit",async event=>{
+  event.preventDefault();
+  const primaryCurrency=$("#catalog-primary-currency").value;
+  if(!primaryCurrency){
+    message("#catalog-settings-message","No hay monedas habilitadas para seleccionar.",true);
+    return;
+  }
+  const button=$("#save-catalog-settings");
+  button.disabled=true;
+  message("#catalog-settings-message","Guardando configuración…");
+  try{
+    await api("/api/admin/catalog-settings",{method:"PUT",body:JSON.stringify({
+      primaryCurrency,
+      photosEnabled:$("#catalog-photos-enabled").checked
+    })});
+    await refresh();
+    message("#catalog-settings-message","Configuración del catálogo guardada.");
+  }catch(error){
+    message("#catalog-settings-message",error.message,true);
+  }finally{
+    button.disabled=false;
+  }
 });
 $("#storefront-campaign").addEventListener("change", syncStorefrontCampaignFields);
 $("#storefront-form").addEventListener("submit", async event => {
