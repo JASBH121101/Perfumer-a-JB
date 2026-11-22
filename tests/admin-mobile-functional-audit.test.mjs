@@ -14,7 +14,7 @@ test("Admin mobile functional audit is confined to local synthetic preview", () 
   assert.match(audit, /serviceWorkers:"block"/);
   assert.match(audit, /acceptDownloads:true/);
   assert.match(audit, /Synthetic-Password-123!/);
-  assert.match(audit, /Only mock auth requests may mutate/);
+  assert.match(audit, /Only synthetic auth and in-memory product-create writes may mutate in this audit/);
 });
 
 test("Functional audit covers five navigation modules, modal, forms, PDF and exports", () => {
@@ -22,7 +22,7 @@ test("Functional audit covers five navigation modules, modal, forms, PDF and exp
   assert.match(audit, /44px minimum touch targets/);
   assert.match(audit, /\.admin-nav \[data-admin-nav\]/);
   assert.ok(audit.includes('.admin-nav [data-admin-nav="${section}"]'));
-  assert.match(audit, /product editor opens as accessible modal/i);
+  assert.match(audit, /Product editor opens, closes, reopens and closes with Escape/i);
   assert.match(audit, /PDF preview opens accessible design dialog/);
   assert.match(audit, /JSON backup downloads a valid schema document/);
   assert.match(audit, /CSV export downloads the expected column header/);
