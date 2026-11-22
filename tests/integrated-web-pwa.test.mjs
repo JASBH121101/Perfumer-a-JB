@@ -143,3 +143,13 @@ test("All state-changing Admin routes require an owner session and same-origin p
   }
   assert.match(worker, /A valid owner session is required/u);
 });
+
+
+test("Block 3 capital chart preserves currency separation and renders its investment breakdown", () => {
+  assert.match(adminHtml, /id="inventory-capital-chart"/u);
+  assert.match(adminJs, /buildInventoryCapitalByType\(data\.products\)/u);
+  assert.match(adminJs, /renderInventoryCapitalChart\(\)/u);
+  assert.match(adminJs, /formatMoney\(segment\.investment, group\.currency\)/u);
+  assert.match(adminJs, /Cada moneda se presenta por separado/u);
+  assert.match(serviceWorker, /perfumeria-jb-admin-shell-v7/u);
+});

@@ -813,3 +813,62 @@ body[data-storefront-campaign="custom"] .storefront-campaign-banner .eyebrow{
   .inventory-type-legend-count{grid-column:2;white-space:normal}
   .inventory-type-legend-percent{grid-column:3;grid-row:1 / span 2}
 }
+
+
+/* Inventory capital invested by fragrance type; each currency gets its own donut. */
+.inventory-capital-card{margin-top:18px}
+.inventory-capital-chart{display:grid;gap:16px}
+.inventory-capital-currency-group{min-width:0;padding:16px;border:1px solid var(--line);background:var(--white)}
+.inventory-capital-group-heading{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px
+}
+.inventory-capital-group-heading h3{margin:0;font:600 14px var(--sans);letter-spacing:.08em}
+.inventory-capital-group-heading span{display:block;margin-top:4px;color:var(--muted);font-size:10px}
+.inventory-capital-group-heading>strong{
+  color:var(--ink);font:600 clamp(17px,2vw,23px)/1.2 var(--serif);
+  text-align:right;overflow-wrap:anywhere;font-variant-numeric:tabular-nums
+}
+.inventory-capital-chart-layout{
+  display:grid;grid-template-columns:minmax(150px,.85fr) minmax(0,1.15fr);
+  align-items:center;gap:clamp(16px,3vw,32px)
+}
+.inventory-capital-donut{display:block;width:min(100%,220px);height:auto;margin-inline:auto;overflow:visible}
+.inventory-capital-total-value{fill:var(--ink);font:600 16px var(--serif);font-variant-numeric:tabular-nums}
+.inventory-capital-legend{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.inventory-capital-legend-item{
+  display:grid;grid-template-columns:12px minmax(70px,1fr) auto auto auto;
+  align-items:center;gap:7px;min-width:0;padding:8px 0;border-bottom:1px solid var(--line)
+}
+.inventory-capital-legend-name{min-width:0;color:var(--ink);font-size:12px;font-weight:600}
+.inventory-capital-legend-count{color:var(--muted);font-size:10px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.inventory-capital-legend-amount{color:var(--ink);font-size:11px;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.inventory-capital-legend-percent{color:var(--muted);font-size:10px;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.inventory-capital-meta{margin:10px 0 0;color:var(--muted);font-size:10px}
+.inventory-capital-unvalued{
+  margin:8px 0 0;padding:9px 11px;border-left:2px solid var(--gold);
+  background:var(--paper);color:var(--muted);font-size:11px
+}
+.inventory-capital-no-value{
+  display:grid;place-items:center;min-height:150px;padding:18px;border:1px dashed var(--line);
+  color:var(--muted);font:500 14px var(--serif);text-align:center
+}
+.inventory-capital-empty{margin:0;padding:12px 0}
+@media(max-width:650px){
+  .inventory-capital-currency-group{padding:12px}
+  .inventory-capital-chart-layout{grid-template-columns:minmax(0,1fr);gap:12px}
+  .inventory-capital-donut{width:min(58vw,190px)}
+  .inventory-capital-legend{gap:4px}
+  .inventory-capital-legend-item{
+    grid-template-columns:11px minmax(0,1fr) auto auto;gap:5px;padding:7px 0
+  }
+  .inventory-capital-legend-name{font-size:11px}
+  .inventory-capital-legend-count{grid-column:2;white-space:normal}
+  .inventory-capital-legend-amount{font-size:10px}
+  .inventory-capital-legend-percent{grid-column:4;grid-row:1 / span 2;font-size:10px}
+}
+@media(max-width:360px){
+  .inventory-capital-group-heading{align-items:flex-start}
+  .inventory-capital-legend-item{grid-template-columns:10px minmax(0,1fr) auto}
+  .inventory-capital-legend-amount{grid-column:3;grid-row:1 / span 2}
+  .inventory-capital-legend-percent{grid-column:2;grid-row:2;text-align:left}
+}

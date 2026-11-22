@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildInventoryKpiGroups, buildInventoryTypeBreakdown, calculateInventorySummary, getProductUnitEconomics } from "../public/assets/inventory-metrics.js";
+import { buildInventoryCapitalByType, buildInventoryKpiGroups, buildInventoryTypeBreakdown, calculateInventorySummary, getProductUnitEconomics } from "../public/assets/inventory-metrics.js";
 
 test("inventory valuation aggregates investment, catalog revenue and gross profit by currency", () => {
   const rows = calculateInventorySummary([
@@ -130,4 +130,72 @@ test("inventory type breakdown returns a zeroed result when no stock is availabl
     { stockQuantity: -1, attributes: { commercialFamily: "Árabe" } },
   ]), { totalUnits: 0, totalProducts: 0, segments: [] });
   assert.deepEqual(buildInventoryTypeBreakdown(null), { totalUnits: 0, totalProducts: 0, segments: [] });
+});
+
+
+test("inventory capital is grouped by fragrance type and keeps currencies separate", () => {
+  const groups = buildInventoryCapitalByType([
+    { stockQuantity: 2, purchaseCost: 10, purchaseCostCurrencyCode: "USD", prices: { USD: 20 }, attributes: { commercialFamily: "Nicho" } },
+    { stockQuantity: 3, purchaseCost: 7, purchaseCostCurrencyCode: "USD", prices: { USD: 15 }, attributes: { classification: "Inspiración", commercialFamily: "Árabe" } },
+    { stockQuantity: 1, purchaseCost: 5, purchaseCostCurrencyCode: "USD", prices: { USD: 12 }, attributes: {} },
+    { stockQuantity: 4, purchaseCost: 100, purchaseCostCurrencyCode: "NIO", prices: { NIO: 2000 }, attributes: { commercialFamily: "Diseñador" } },
+    { stockQuantity: 1, purchaseCost: 0, purchaseCostCurrencyCode: "NIO", prices: { NIO: 100 }, attributes: {} },
+  ]);
+
+  assert.equal(groups.length, 2);
+  assert.deepEqual(groups.map(group => ({
+    currency: group.currency,
+    totalInvestment: group.totalInvestment,
+    totalUnits: group.totalUnits,
+    totalProducts: group.totalProducts,
+    valuedProducts: group.valuedProducts,
+    unvaluedProducts: group.unvaluedProducts,
+    unvaluedUnits: group.unvaluedUnits,
+  })), [
+    { currency: "USD", totalInvestment: 46, totalUnits: 6, totalProducts: 3, valuedProducts: 3, unvaluedProducts: 0, unvaluedUnits: 0 },
+    { currency: "NIO", totalInvestment: 400, totalUnits: 5, totalProducts: 2, valuedProducts: 1, unvaluedProducts: 1, unvaluedUnits: 1 },
+  ]);
+  assert.deepEqual(groups[0].segments.map(segment => ({
+    key: segment.key, investment: segment.investment, units: segment.units, products: segment.products,
+  })), [
+    { key: "niche", investment: 20, units: 2, products: 1 },
+    { key: "inspiration", investment: 21, units: 3, products: 1 },
+    { key: "other", investment: 5, units: 1, products: 1 },
+  ]);
+  assert.deepEqual(groups[0].segments.map(segment => segment.share), [20 / 46, 21 / 46, 5 / 46]);
+  assert.deepEqual(groups[1].segments.map(segment => ({
+    key: segment.key, investment: segment.investment, units: segment.units, products: segment.products, share: segment.share,
+  })), [
+    { key: "designer", investment: 400, units: 4, products: 1, share: 1 },
+    { key: "other", investment: 0, units: 1, products: 1, share: 0 },
+  ]);
+});
+
+test("inventory capital ignores products without positive stock and reports all-zero capital without losing stock", () => {
+  assert.deepEqual(buildInventoryCapitalByType([
+    { stockQuantity: 0, purchaseCost: 15, purchaseCostCurrencyCode: "USD", attributes: { commercialFamily: "Nicho" } },
+    { stockQuantity: -2, purchaseCost: 20, purchaseCostCurrencyCode: "NIO", attributes: { commercialFamily: "Árabe" } },
+  ]), []);
+
+  const groups = buildInventoryCapitalByType([
+    { stockQuantity: 2, purchaseCost: 0, purchaseCostCurrencyCode: "USD", attributes: { commercialFamily: "Nicho" } },
+    { stockQuantity: 3, purchaseCost: -10, purchaseCostCurrencyCode: "USD", attributes: { classification: "Genérico" } },
+  ]);
+  assert.equal(groups.length, 1);
+  assert.equal(groups[0].totalInvestment, 0);
+  assert.equal(groups[0].totalUnits, 5);
+  assert.equal(groups[0].totalProducts, 2);
+  assert.equal(groups[0].unvaluedProducts, 2);
+  assert.deepEqual(groups[0].segments.map(segment => segment.share), [0, 0]);
+});
+
+test("inventory capital normalizes accented fragrance families and invalid input safely", () => {
+  const groups = buildInventoryCapitalByType([
+    { stockQuantity: "invalid", purchaseCost: 90, purchaseCostCurrencyCode: "USD" },
+    { stockQuantity: 2, purchaseCost: "not-a-number", purchaseCostCurrencyCode: "USD", attributes: { commercialFamily: "Árabe" } },
+    { stockQuantity: 1, purchaseCost: 3, purchaseCostCurrencyCode: "USD", attributes: { commercialFamily: "DISEÑADOR" } },
+  ]);
+  assert.equal(groups[0].totalInvestment, 3);
+  assert.equal(groups[0].unvaluedProducts, 1);
+  assert.deepEqual(groups[0].segments.map(segment => segment.key), ["designer", "arabic"]);
 });
