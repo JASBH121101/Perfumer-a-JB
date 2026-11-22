@@ -197,5 +197,5 @@ test("inventory capital normalizes accented fragrance families and invalid input
   ]);
   assert.equal(groups[0].totalInvestment, 3);
   assert.equal(groups[0].unvaluedProducts, 1);
-  assert.deepEqual(groups[0].segments.map(segment => segment.key), ["designer", "arabic"]);
+  assert.deepEqual(groups[0].segments.map(segment => segment.key), ["arabic", "designer"]);
 });
