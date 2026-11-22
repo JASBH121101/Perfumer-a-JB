@@ -125,3 +125,89 @@ export function buildInventoryTypeBreakdown(products = []) {
 
   return { totalUnits, totalProducts, segments };
 }
+
+
+/**
+ * Values on-hand inventory by fragrance family without converting currencies.
+ * Capital = registered unit purchase cost × positive units in stock.
+ * Products without a positive, finite purchase cost remain visible but are
+ * reported as unvalued rather than silently included in the donut total.
+ */
+export function buildInventoryCapitalByType(products = []) {
+  const normalize = value => String(value ?? "")
+    .trim()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/gu, "")
+    .toLocaleLowerCase("es");
+  const groups = new Map();
+
+  for (const product of Array.isArray(products) ? products : []) {
+    const rawQuantity = Number(product?.stockQuantity);
+    const quantity = Number.isSafeInteger(rawQuantity) && rawQuantity > 0 ? rawQuantity : 0;
+    if (quantity === 0) continue;
+
+    const economics = getProductUnitEconomics(product);
+    const currency = economics.currency;
+    let group = groups.get(currency);
+    if (!group) {
+      group = {
+        currency,
+        totalInvestment: 0,
+        totalUnits: 0,
+        totalProducts: 0,
+        valuedProducts: 0,
+        unvaluedProducts: 0,
+        unvaluedUnits: 0,
+        typeTotals: new Map(INVENTORY_TYPE_DEFINITIONS.map(type => [
+          type.key,
+          { key: type.key, label: type.label, investment: 0, units: 0, products: 0 },
+        ])),
+      };
+      groups.set(currency, group);
+    }
+
+    const attributes = product?.attributes && typeof product.attributes === "object"
+      ? product.attributes
+      : {};
+    const classification = normalize(attributes.classification);
+    const commercialFamily = normalize(attributes.commercialFamily);
+    let typeKey = "other";
+    if (classification === "inspiracion") typeKey = "inspiration";
+    else if (commercialFamily === "nicho") typeKey = "niche";
+    else if (commercialFamily === "arabe") typeKey = "arabic";
+    else if (commercialFamily === "disenador") typeKey = "designer";
+
+    const type = group.typeTotals.get(typeKey);
+    type.units += quantity;
+    type.products += 1;
+    group.totalUnits += quantity;
+    group.totalProducts += 1;
+
+    const investment = economics.purchaseCost * quantity;
+    if (economics.purchaseCost > 0 && Number.isFinite(investment) && investment > 0) {
+      type.investment += investment;
+      group.totalInvestment += investment;
+      group.valuedProducts += 1;
+    } else {
+      group.unvaluedProducts += 1;
+      group.unvaluedUnits += quantity;
+    }
+  }
+
+  return [...groups.values()].map(group => ({
+    currency: group.currency,
+    totalInvestment: group.totalInvestment,
+    totalUnits: group.totalUnits,
+    totalProducts: group.totalProducts,
+    valuedProducts: group.valuedProducts,
+    unvaluedProducts: group.unvaluedProducts,
+    unvaluedUnits: group.unvaluedUnits,
+    segments: INVENTORY_TYPE_DEFINITIONS
+      .map(type => group.typeTotals.get(type.key))
+      .filter(type => type.products > 0)
+      .map(type => ({
+        ...type,
+        share: group.totalInvestment > 0 ? type.investment / group.totalInvestment : 0,
+      })),
+  }));
+}

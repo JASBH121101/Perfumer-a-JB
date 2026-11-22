@@ -404,6 +404,6 @@ test("storefront and Admin reference fresh cache-busted performance assets", () 
   const admin = readFileSync(new URL("../public/admin/index.html", import.meta.url), "utf8");
   assert.ok(storefront.includes("styles.css?v=20261120-storefront-campaigns-v1"));
   assert.ok(storefront.includes("store.js?v=20261120-storefront-campaigns-v1"));
-  assert.ok(admin.includes("styles.css?v=20261122-inventory-type-chart-v1"));
-  assert.ok(admin.includes("admin-v2.js?v=20261122-inventory-type-chart-v1"));
+  assert.ok(admin.includes("styles.css?v=20261122-inventory-capital-chart-v1"));
+  assert.ok(admin.includes("admin-v2.js?v=20261122-inventory-capital-chart-v1"));
 });

@@ -30,7 +30,7 @@ import {
   isCategoryActive,
 } from "./catalog-options.js?v=20261116-active-pdf-types-v1";
 import { resolvePdfDesign } from "./campaign-templates.js?v=20261120-pdf-campaign-templates-v1";
-import { buildInventoryKpiGroups, buildInventoryTypeBreakdown, getProductUnitEconomics } from "./inventory-metrics.js?v=20261122-inventory-type-chart-v1";
+import { buildInventoryKpiGroups, buildInventoryTypeBreakdown, buildInventoryCapitalByType, getProductUnitEconomics } from "./inventory-metrics.js?v=20261122-inventory-capital-chart-v1";
 const $ = selector => document.querySelector(selector);
 const apiBaseUrl = String(globalThis.PERFUMERIA_CONFIG?.apiBaseUrl ?? "").trim();
 const API_ROOT = apiBaseUrl
@@ -435,7 +435,7 @@ function renderStorefrontSettings() {
 async function refresh() {
   const result=await api("/api/admin/bootstrap-data");
   data=result;
-  renderProducts(); renderCategories(); renderPdfFilters(); renderContactsAdmin(); renderStats(); renderInventorySummary(); renderInventoryTypeChart(); renderCatalogSettings(); renderStorefrontSettings();
+  renderProducts(); renderCategories(); renderPdfFilters(); renderContactsAdmin(); renderStats(); renderInventorySummary(); renderInventoryTypeChart(); renderInventoryCapitalChart(); renderCatalogSettings(); renderStorefrontSettings();
   initializeSalesForm();
   await refreshStockMovements();
 }
@@ -522,6 +522,85 @@ function renderInventoryTypeChart() {
       '<ul class="inventory-type-legend">' + legend + '</ul>' +
     '</div>' +
     '<p class="inventory-type-accessible-summary">' + escapeHtml(accessibleSummary) + '</p>';
+}
+
+
+function renderInventoryCapitalChart() {
+  const host = $("#inventory-capital-chart");
+  if (!host) return;
+
+  const groups = buildInventoryCapitalByType(data.products);
+  if (!groups.length) {
+    host.innerHTML = '<p class="muted inventory-capital-empty">Todavía no hay existencias registradas para calcular el capital invertido.</p>';
+    return;
+  }
+
+  const numberFormat = new Intl.NumberFormat("es-NI");
+  const percentFormat = new Intl.NumberFormat("es-NI", { maximumFractionDigits: 1 });
+  host.innerHTML = groups.map(group => {
+    const circumference = 2 * Math.PI * 48;
+    let offset = 0;
+    const circles = group.segments.filter(segment => segment.investment > 0).map(segment => {
+      const length = circumference * segment.share;
+      const dashArray = length.toFixed(2) + " " + Math.max(0, circumference - length).toFixed(2);
+      const dashOffset = (-offset).toFixed(2);
+      offset += length;
+      const colorClass = inventoryTypeColorClasses[segment.key] || inventoryTypeColorClasses.other;
+      return '<circle class="inventory-type-segment ' + colorClass + '" cx="90" cy="90" r="48" fill="none" stroke-width="18" stroke-dasharray="' + dashArray + '" stroke-dashoffset="' + dashOffset + '"></circle>';
+    }).join("");
+
+    const totalLabel = formatMoney(group.totalInvestment, group.currency);
+    const centerFontSize = totalLabel.length > 13 ? 11 : totalLabel.length > 10 ? 13 : 16;
+    const description = group.segments.map(segment =>
+      segment.label + ": " + formatMoney(segment.investment, group.currency) +
+      " (" + percentFormat.format(segment.share * 100) + "%)"
+    ).join("; ");
+    const accessibleSummary = "Capital invertido en " + group.currency + ": " +
+      totalLabel + ". " + description + ".";
+
+    const legend = group.segments.map(segment => {
+      const colorClass = inventoryTypeColorClasses[segment.key] || inventoryTypeColorClasses.other;
+      const productLabel = segment.products === 1 ? "producto" : "productos";
+      return '<li class="inventory-capital-legend-item">' +
+        '<span class="inventory-type-legend-swatch ' + colorClass + '" aria-hidden="true"></span>' +
+        '<span class="inventory-capital-legend-name">' + escapeHtml(segment.label) + '</span>' +
+        '<span class="inventory-capital-legend-count">' + numberFormat.format(segment.units) + ' u. · ' + numberFormat.format(segment.products) + ' ' + productLabel + '</span>' +
+        '<strong class="inventory-capital-legend-amount">' + escapeHtml(formatMoney(segment.investment, group.currency)) + '</strong>' +
+        '<span class="inventory-capital-legend-percent">' + percentFormat.format(segment.share * 100) + '%</span>' +
+        '</li>';
+    }).join("");
+
+    const unvaluedNote = group.unvaluedProducts
+      ? '<p class="inventory-capital-unvalued">' + numberFormat.format(group.unvaluedProducts) +
+        ' producto(s), ' + numberFormat.format(group.unvaluedUnits) +
+        ' unidad(es), sin costo de compra positivo válido. No se incluyen en el capital valorado.</p>'
+      : "";
+
+    const chart = group.totalInvestment > 0
+      ? '<svg class="inventory-capital-donut" viewBox="0 0 180 180" role="img" aria-label="' + escapeHtml(accessibleSummary) + '">' +
+          '<circle cx="90" cy="90" r="48" fill="none" stroke="var(--line)" stroke-width="18"></circle>' +
+          circles +
+          '<text class="inventory-type-total-label" x="90" y="82" text-anchor="middle">CAPITAL</text>' +
+          '<text class="inventory-capital-total-value" x="90" y="105" text-anchor="middle" style="font-size:' + centerFontSize + 'px">' + escapeHtml(totalLabel) + '</text>' +
+          '<text class="inventory-type-total-caption" x="90" y="120" text-anchor="middle">INVERTIDO</text>' +
+        '</svg>'
+      : '<div class="inventory-capital-no-value" role="img" aria-label="No hay costos de compra positivos para graficar">Sin capital valorado</div>';
+
+    return '<article class="inventory-capital-currency-group" aria-label="Capital invertido en ' + escapeHtml(group.currency) + '">' +
+      '<div class="inventory-capital-group-heading">' +
+        '<div><h3>' + escapeHtml(group.currency) + '</h3><span>Capital invertido</span></div>' +
+        '<strong>' + escapeHtml(totalLabel) + '</strong>' +
+      '</div>' +
+      '<div class="inventory-capital-chart-layout">' +
+        chart +
+        '<ul class="inventory-capital-legend">' + legend + '</ul>' +
+      '</div>' +
+      '<p class="inventory-capital-meta">' + numberFormat.format(group.totalUnits) + ' unidades · ' +
+        numberFormat.format(group.totalProducts) + ' productos con existencias · ' +
+        numberFormat.format(group.valuedProducts) + ' valorados</p>' +
+      unvaluedNote +
+    '</article>';
+  }).join("");
 }
 
 function renderStockMovements(rows) {

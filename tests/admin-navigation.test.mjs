@@ -18,7 +18,7 @@ const existingHooks = [
   "new-product", "admin-message", "products-table", "category-form", "category-name", "category-list",
   "contact-form", "contact-id", "contact-label", "contact-phone", "contact-primary", "contact-public",
   "save-contact", "cancel-contact-edit", "contact-message", "contact-list", "product-editor",
-  "editor-title", "cancel-editor", "product-form", "inventory-type-chart", "template-category", "template-category-id",
+  "editor-title", "cancel-editor", "product-form", "inventory-type-chart", "inventory-capital-chart", "template-category", "template-category-id",
   "catalog-category", "attribute-fields", "price-fields", "product-images", "image-summary",
   "product-image-gallery", "image-upload-status", "retry-photo-uploads", "editor-message"
 ];
@@ -32,7 +32,7 @@ test("Admin exposes five navigation controls and matching content modules", () =
   assert.match(html, /id="admin-panel-home"[^>]*data-admin-panel="home"/);
   assert.match(html, /admin-navigation\.js\?v=20261117-compact-admin-v2/);
   assert.equal((html.match(/admin-navigation\.js/g) || []).length, 1);
-  assert.ok(html.includes("styles.css?v=20261122-inventory-type-chart-v1"));
+  assert.ok(html.includes("styles.css?v=20261122-inventory-capital-chart-v1"));
 });
 
 test("Existing Admin DOM hooks remain unique and available", () => {
@@ -96,7 +96,7 @@ test("WhatsApp contacts are collapsed by default and logout lives in Settings", 
   assert.ok(headerEnd < logoutIndex);
   assert.match(html, /<summary class="admin-settings-summary" aria-controls="contact-form">/);
   assert.match(html, /id="admin-session-title">Acceso de administrador/);
-  assert.ok(html.includes("styles.css?v=20261122-inventory-type-chart-v1"));
+  assert.ok(html.includes("styles.css?v=20261122-inventory-capital-chart-v1"));
   assert.ok(script.includes('$("#logout-button").addEventListener("click"'));
 });
 
@@ -118,7 +118,7 @@ test("Settings exposes the public catalog URL, open action and copy control", ()
   assert.match(html, /id="copy-public-catalog-url"[^>]*>Copiar enlace/);
   assert.match(html, /id="open-public-catalog"[^>]*href="\.\.\/"[^>]*target="_blank"/);
   assert.match(html, /id="public-catalog-copy-status"[^>]*aria-live="polite"/);
-  assert.ok(html.includes("styles.css?v=20261122-inventory-type-chart-v1"));
+  assert.ok(html.includes("styles.css?v=20261122-inventory-capital-chart-v1"));
 });
 
 test("Public catalog URL is derived from the app path and copied with a manual fallback", () => {
@@ -167,4 +167,15 @@ test("Home dashboard exposes the inventory-by-type chart and renders it from cur
   assert.match(script, /renderInventoryTypeChart\(\)/u);
   assert.match(styles, /\.inventory-type-chart-layout/u);
   assert.match(styles, /\.inventory-type-legend/u);
+});
+
+
+test("Home dashboard exposes the investment-by-type chart and binds it to current stock costs", () => {
+  assert.match(html, /id="inventory-capital-chart-heading">Capital invertido por tipo/u);
+  assert.match(html, /id="inventory-capital-chart" class="inventory-capital-chart" aria-live="polite"/u);
+  assert.match(script, /function renderInventoryCapitalChart\(\)/u);
+  assert.match(script, /buildInventoryCapitalByType\(data\.products\)/u);
+  assert.match(script, /renderInventoryCapitalChart\(\)/u);
+  assert.match(styles, /\.inventory-capital-chart-layout/u);
+  assert.match(styles, /\.inventory-capital-legend/u);
 });
