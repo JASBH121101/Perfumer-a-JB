@@ -872,3 +872,27 @@ body[data-storefront-campaign="custom"] .storefront-campaign-banner .eyebrow{
   .inventory-capital-legend-amount{grid-column:3;grid-row:1 / span 2}
   .inventory-capital-legend-percent{grid-column:2;grid-row:2;text-align:left}
 }
+
+/* Inventory stock alerts — Block 4 */
+.inventory-stock-alerts-card{margin-top:18px}
+.inventory-stock-alerts{display:grid;gap:10px}
+.inventory-stock-alert-summary{display:flex;flex-wrap:wrap;gap:8px}
+.inventory-stock-alert-count{display:inline-flex;align-items:center;border-radius:999px;padding:6px 10px;font-size:11px;font-weight:700}
+.inventory-stock-alert-count.is-out{background:#fbe8e5;color:#963d30}
+.inventory-stock-alert-count.is-low{background:#fff2dc;color:#8a5b16}
+.inventory-stock-alert-list{display:grid;gap:6px;margin:0;padding:0;list-style:none}
+.inventory-stock-alert-item{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--white)}
+.inventory-stock-alert-item.is-out{border-inline-start:3px solid #b84c3b}
+.inventory-stock-alert-item.is-low{border-inline-start:3px solid #c48a36}
+.inventory-stock-alert-indicator{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;font-weight:800}
+.inventory-stock-alert-item.is-out .inventory-stock-alert-indicator{background:#fbe8e5;color:#963d30}
+.inventory-stock-alert-item.is-low .inventory-stock-alert-indicator{background:#fff2dc;color:#8a5b16}
+.inventory-stock-alert-content{min-width:0;display:grid;gap:3px}
+.inventory-stock-alert-content strong{overflow-wrap:anywhere;font-size:13px}
+.inventory-stock-alert-meta{color:var(--muted);font-size:10px}
+.inventory-stock-alert-quantity{font-size:14px;font-weight:700;font-variant-numeric:tabular-nums}
+.inventory-stock-alert-note,.inventory-stock-alerts-empty{color:var(--muted);font-size:11px}
+.inventory-stock-alerts-empty{display:flex;align-items:center;gap:10px;padding:12px;border:1px solid var(--line);border-radius:12px}
+.inventory-stock-alerts-empty>span{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#e7f1e8;color:#3d774b;font-weight:800}
+.inventory-stock-alerts-empty p{margin:0}
+@media(max-width:600px){.inventory-stock-alert-item{padding:9px;gap:8px}.inventory-stock-alert-content strong{font-size:12px}.inventory-stock-alert-meta{font-size:9px}}

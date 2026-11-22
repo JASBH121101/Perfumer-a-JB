@@ -80,8 +80,11 @@ test("Block 4: catalog preferences and storefront settings are part of the same 
   assert.match(adminHtml, /id="catalog-settings-form"/u);
   assert.match(adminHtml, /id="catalog-primary-currency"/u);
   assert.match(adminHtml, /id="catalog-photos-enabled"/u);
+  assert.match(adminHtml, /id="inventory-low-stock-threshold"/u);
   assert.match(catalogSettingsDomain, /primaryCurrency/u);
   assert.match(catalogSettingsDomain, /photosEnabled/u);
+  assert.match(catalogSettingsDomain, /stockLowThreshold/u);
+  assert.match(repository, /stockLowThreshold/u);
   assert.match(application, /async updateCatalogSettings\(input\)/u);
   assert.match(worker, /pathname === "\/api\/admin\/catalog-settings" && request\.method === "PUT"/u);
   assert.match(adminJs, /catalog-settings-form/u);
@@ -145,11 +148,21 @@ test("All state-changing Admin routes require an owner session and same-origin p
 });
 
 
+
+test("Block 4 stock alert module is connected to dashboard and cache version is updated", () => {
+  assert.match(adminHtml, /id="inventory-stock-alerts"/u);
+  assert.match(adminJs, /buildInventoryStockAlerts\(data\.products, data\.settings\?\.stockLowThreshold \?\? 3\)/u);
+  assert.match(adminJs, /renderInventoryStockAlerts\(\)/u);
+  assert.match(adminJs, /data\.settings\?\.stockLowThreshold \?\? 3/u);
+  assert.match(adminHtml, /Alerta naranja de stock bajo/u);
+  assert.match(serviceWorker, /perfumeria-jb-admin-shell-v9/u);
+});
+
 test("Block 3 capital chart preserves currency separation and renders its investment breakdown", () => {
   assert.match(adminHtml, /id="inventory-capital-chart"/u);
   assert.match(adminJs, /buildInventoryCapitalByType\(data\.products\)/u);
   assert.match(adminJs, /renderInventoryCapitalChart\(\)/u);
   assert.match(adminJs, /formatMoney\(segment\.investment, group\.currency\)/u);
   assert.match(adminHtml, /Cada moneda se presenta por separado/u);
-  assert.match(serviceWorker, /perfumeria-jb-admin-shell-v7/u);
+  assert.match(serviceWorker, /perfumeria-jb-admin-shell-v9/u);
 });

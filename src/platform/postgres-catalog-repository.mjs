@@ -1,5 +1,5 @@
 import { normalizeStorefrontSettings } from "../domain/storefront-settings.mjs";
-import { normalizeCatalogSettings } from "../domain/catalog-settings.mjs";
+import { DEFAULT_CATALOG_SETTINGS, normalizeCatalogSettings, normalizeStockLowThreshold } from "../domain/catalog-settings.mjs";
 const PRODUCT_SELECT = `
   SELECT
     p.id, p.sku, p.name, p.slug, p.template_category_id, p.catalog_category_id,
@@ -158,9 +158,16 @@ export class PostgresCatalogRepository {
         // A malformed optional presentation setting must never take the public catalogue offline.
       }
     }
+    let stockLowThreshold = DEFAULT_CATALOG_SETTINGS.stockLowThreshold;
+    try {
+      stockLowThreshold = normalizeStockLowThreshold(values.stockLowThreshold ?? stockLowThreshold);
+    } catch {
+      // An invalid legacy preference must not break the Admin bootstrap.
+    }
     return {
       primaryCurrency: values.primaryCurrency || "USD",
       photosEnabled: values.photosEnabled !== "false",
+      stockLowThreshold,
       businessName: values.businessName || "Perfumería JB",
       locale: values.locale || "es",
       storefront,
@@ -186,6 +193,9 @@ export class PostgresCatalogRepository {
       this.db.prepare(
         "INSERT INTO business_settings (setting_key, setting_value) VALUES (?, ?) ON CONFLICT (setting_key) DO UPDATE SET setting_value = excluded.setting_value",
       ).bind("photosEnabled", String(normalized.photosEnabled)),
+      this.db.prepare(
+        "INSERT INTO business_settings (setting_key, setting_value) VALUES (?, ?) ON CONFLICT (setting_key) DO UPDATE SET setting_value = excluded.setting_value",
+      ).bind("stockLowThreshold", String(normalized.stockLowThreshold)),
     ]);
     return normalized;
   }

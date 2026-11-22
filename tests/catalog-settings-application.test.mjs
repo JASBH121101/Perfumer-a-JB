@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createCatalogApplication } from "../src/application/catalog-application.mjs";
 
 function createRepository() {
-  const state = { settings: { primaryCurrency: "USD", photosEnabled: true } };
+  const state = { settings: { primaryCurrency: "USD", photosEnabled: true, stockLowThreshold: 3 } };
   return {
     state,
     async listProducts() { return []; },
@@ -30,8 +30,9 @@ test("Admin updates the primary reference currency and public photo visibility",
   const saved = await application.updateCatalogSettings({
     primaryCurrency: "NIO",
     photosEnabled: false,
+    stockLowThreshold: 9,
   });
-  assert.deepEqual(saved, { primaryCurrency: "NIO", photosEnabled: false });
+  assert.deepEqual(saved, { primaryCurrency: "NIO", photosEnabled: false, stockLowThreshold: 9 });
   assert.deepEqual(repository.state.settings, saved);
 });
 

@@ -45,6 +45,7 @@ on:
       - main
       - "feature/dashboard-inventory-kpis"
       - "feature/inventory-type-chart"
+      - "feature/inventory-stock-alerts"
     paths:
       - "*.html"
       - "**/*.html"

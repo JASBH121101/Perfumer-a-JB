@@ -30,7 +30,7 @@ import {
   isCategoryActive,
 } from "./catalog-options.js?v=20261116-active-pdf-types-v1";
 import { resolvePdfDesign } from "./campaign-templates.js?v=20261120-pdf-campaign-templates-v1";
-import { buildInventoryKpiGroups, buildInventoryTypeBreakdown, buildInventoryCapitalByType, getProductUnitEconomics } from "./inventory-metrics.js?v=20261122-inventory-capital-chart-v1";
+import { buildInventoryKpiGroups, buildInventoryTypeBreakdown, buildInventoryCapitalByType, buildInventoryStockAlerts, getProductUnitEconomics } from "./inventory-metrics.js?v=20261122-inventory-stock-alerts-v1";
 const $ = selector => document.querySelector(selector);
 const apiBaseUrl = String(globalThis.PERFUMERIA_CONFIG?.apiBaseUrl ?? "").trim();
 const API_ROOT = apiBaseUrl
@@ -418,6 +418,7 @@ function renderCatalogSettings() {
   select.disabled=currencies.length===0;
   $("#save-catalog-settings").disabled=currencies.length===0;
   $("#catalog-photos-enabled").checked=data.settings?.photosEnabled!==false;
+  $("#inventory-low-stock-threshold").value=String(data.settings?.stockLowThreshold ?? 3);
 }
 function renderStorefrontSettings() {
   const settings = data.settings?.storefront || {
@@ -435,7 +436,7 @@ function renderStorefrontSettings() {
 async function refresh() {
   const result=await api("/api/admin/bootstrap-data");
   data=result;
-  renderProducts(); renderCategories(); renderPdfFilters(); renderContactsAdmin(); renderStats(); renderInventorySummary(); renderInventoryTypeChart(); renderInventoryCapitalChart(); renderCatalogSettings(); renderStorefrontSettings();
+  renderProducts(); renderCategories(); renderPdfFilters(); renderContactsAdmin(); renderStats(); renderInventorySummary(); renderInventoryTypeChart(); renderInventoryCapitalChart(); renderInventoryStockAlerts(); renderCatalogSettings(); renderStorefrontSettings();
   initializeSalesForm();
   await refreshStockMovements();
 }
@@ -601,6 +602,36 @@ function renderInventoryCapitalChart() {
       unvaluedNote +
     '</article>';
   }).join("");
+}
+
+
+function renderInventoryStockAlerts() {
+  const host = $("#inventory-stock-alerts");
+  if (!host) return;
+  const summary = buildInventoryStockAlerts(data.products, data.settings?.stockLowThreshold ?? 3);
+  if (!summary.totalAlerts) {
+    host.innerHTML = '<div class="inventory-stock-alerts-empty"><span aria-hidden="true">✓</span><p>Sin alertas de inventario. Todos los productos tienen más de ' + summary.threshold + ' unidades.</p></div>';
+    return;
+  }
+  const items = summary.items.map(item => {
+    const exhausted = item.status === "out_of_stock";
+    const badge = exhausted ? "Agotado" : "Stock bajo";
+    const label = exhausted ? "Reposición urgente" : "Revisar reposición";
+    const quantityLabel = item.stockQuantity === 1 ? "1 unidad" : item.stockQuantity + " unidades";
+    return '<li class="inventory-stock-alert-item ' + (exhausted ? "is-out" : "is-low") + '">' +
+      '<span class="inventory-stock-alert-indicator" aria-hidden="true">' + (exhausted ? "!" : "↓") + '</span>' +
+      '<div class="inventory-stock-alert-content"><strong>' + escapeHtml(item.name) + '</strong>' +
+      '<span class="inventory-stock-alert-meta">' + escapeHtml(badge) + ' · ' + escapeHtml(quantityLabel) + ' · ' + escapeHtml(label) + '</span></div>' +
+      '<span class="inventory-stock-alert-quantity">' + Number(item.stockQuantity).toLocaleString("es-NI") + '</span>' +
+      '</li>';
+  }).join("");
+  host.innerHTML =
+    '<div class="inventory-stock-alert-summary" aria-live="polite">' +
+      '<span class="inventory-stock-alert-count is-out">' + summary.outOfStock + ' agotados</span>' +
+      '<span class="inventory-stock-alert-count is-low">' + summary.lowStock + ' con stock bajo</span>' +
+    '</div>' +
+    '<ul class="inventory-stock-alert-list">' + items + '</ul>' +
+    '<p class="inventory-stock-alert-note">Stock bajo: ' + summary.threshold + ' unidades o menos. Las alertas no modifican existencias.</p>';
 }
 
 function renderStockMovements(rows) {
@@ -1449,6 +1480,11 @@ $("#product-form").addEventListener("submit",async event=>{
 $("#catalog-settings-form").addEventListener("submit",async event=>{
   event.preventDefault();
   const primaryCurrency=$("#catalog-primary-currency").value;
+  const stockLowThreshold=Number($("#inventory-low-stock-threshold").value);
+  if(!Number.isSafeInteger(stockLowThreshold)||stockLowThreshold<1||stockLowThreshold>100000){
+    message("#catalog-settings-message","El umbral naranja debe ser un número entero entre 1 y 100000 unidades.",true);
+    return;
+  }
   if(!primaryCurrency){
     message("#catalog-settings-message","No hay monedas habilitadas para seleccionar.",true);
     return;
@@ -1459,7 +1495,8 @@ $("#catalog-settings-form").addEventListener("submit",async event=>{
   try{
     await api("/api/admin/catalog-settings",{method:"PUT",body:JSON.stringify({
       primaryCurrency,
-      photosEnabled:$("#catalog-photos-enabled").checked
+      photosEnabled:$("#catalog-photos-enabled").checked,
+      stockLowThreshold
     })});
     await refresh();
     message("#catalog-settings-message","Configuración del catálogo guardada.");

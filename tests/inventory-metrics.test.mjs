@@ -1,3 +1,4 @@
+import { buildInventoryStockAlerts } from "../public/assets/inventory-metrics.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { buildInventoryCapitalByType, buildInventoryKpiGroups, buildInventoryTypeBreakdown, calculateInventorySummary, getProductUnitEconomics } from "../public/assets/inventory-metrics.js";
@@ -198,4 +199,45 @@ test("inventory capital normalizes accented fragrance families and invalid input
   assert.equal(groups[0].totalInvestment, 3);
   assert.equal(groups[0].unvaluedProducts, 1);
   assert.deepEqual(groups[0].segments.map(segment => segment.key), ["arabic", "designer"]);
+});
+
+test("stock alerts classify exhausted and low stock, ignore healthy stock and prioritize urgency", () => {
+  const alerts = buildInventoryStockAlerts([
+    { id: "a", name: "Normal", stockQuantity: 7 },
+    { id: "b", name: "Bajo", stockQuantity: 3 },
+    { id: "c", name: "Agotado", stockQuantity: 0 },
+    { id: "d", name: "Crítico", stockQuantity: 1 },
+    { id: "e", name: "Dos", stockQuantity: 2 },
+  ]);
+  assert.deepEqual({ threshold: alerts.threshold, totalAlerts: alerts.totalAlerts, outOfStock: alerts.outOfStock, lowStock: alerts.lowStock }, {
+    threshold: 3, totalAlerts: 4, outOfStock: 1, lowStock: 3,
+  });
+  assert.deepEqual(alerts.items.map(item => [item.name, item.status, item.stockQuantity]), [
+    ["Agotado", "out_of_stock", 0],
+    ["Crítico", "low_stock", 1],
+    ["Dos", "low_stock", 2],
+    ["Bajo", "low_stock", 3],
+  ]);
+});
+
+test("stock alert threshold is configurable and invalid quantities normalize to zero", () => {
+  const alerts = buildInventoryStockAlerts([
+    { name: "Cinco", stockQuantity: 5 },
+    { name: "Cuatro", stockQuantity: 4 },
+    { name: "Invalid", stockQuantity: "invalid" },
+    { name: "Negative", stockQuantity: -2 },
+  ], 4);
+  assert.equal(alerts.threshold, 4);
+  assert.equal(alerts.totalAlerts, 3);
+  assert.equal(alerts.outOfStock, 2);
+  assert.equal(alerts.lowStock, 1);
+});
+
+test("stock alerts return a stable empty state for invalid or empty collections", () => {
+  assert.deepEqual(buildInventoryStockAlerts([]), {
+    threshold: 3, totalAlerts: 0, outOfStock: 0, lowStock: 0, items: [],
+  });
+  assert.deepEqual(buildInventoryStockAlerts(null), {
+    threshold: 3, totalAlerts: 0, outOfStock: 0, lowStock: 0, items: [],
+  });
 });

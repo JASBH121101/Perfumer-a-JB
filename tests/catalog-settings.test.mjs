@@ -20,9 +20,11 @@ test("catalog settings accept only enabled three-letter currency codes", () => {
   assert.deepEqual(normalizeCatalogSettings({
     primaryCurrency: "nio",
     photosEnabled: false,
+    stockLowThreshold: 12,
   }, { enabledCurrencies: currencies }), {
     primaryCurrency: "NIO",
     photosEnabled: false,
+    stockLowThreshold: 12,
   });
   assert.throws(() => normalizeCatalogSettings({
     primaryCurrency: "EUR",
@@ -30,6 +32,13 @@ test("catalog settings accept only enabled three-letter currency codes", () => {
   assert.throws(() => normalizeCatalogSettings({
     primaryCurrency: "NI",
   }, { enabledCurrencies: currencies }), /moneda principal válida/u);
+});
+
+test("stock alert threshold accepts bounded positive whole numbers only", () => {
+  assert.equal(normalizeCatalogSettings({ stockLowThreshold: "8" }, { enabledCurrencies: currencies }).stockLowThreshold, 8);
+  for (const stockLowThreshold of [0, -1, 1.5, 100001, "invalid"]) {
+    assert.throws(() => normalizeCatalogSettings({ stockLowThreshold }, { enabledCurrencies: currencies }), /umbral de stock bajo/u);
+  }
 });
 
 test("catalog photo visibility accepts only a boolean", () => {

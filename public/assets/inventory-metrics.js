@@ -211,3 +211,44 @@ export function buildInventoryCapitalByType(products = []) {
       })),
   }));
 }
+
+/**
+ * Returns inventory alerts without mutating product records.
+ * Stock at zero is out of stock; positive quantities at/below the
+ * configured threshold are low stock. Default threshold: 3 units.
+ */
+export function buildInventoryStockAlerts(products = [], lowStockThreshold = 3) {
+  const thresholdValue = Number(lowStockThreshold);
+  const threshold = Number.isSafeInteger(thresholdValue) && thresholdValue >= 0
+    ? thresholdValue
+    : 3;
+  const rows = [];
+  for (const product of Array.isArray(products) ? products : []) {
+    const quantityValue = Number(product?.stockQuantity);
+    const quantity = Number.isSafeInteger(quantityValue) && quantityValue >= 0
+      ? quantityValue
+      : 0;
+    if (quantity > threshold) continue;
+    const status = quantity === 0 ? "out_of_stock" : "low_stock";
+    rows.push({
+      id: product?.id ?? null,
+      name: String(product?.name ?? "Producto sin nombre"),
+      categoryId: product?.categoryId ?? null,
+      status,
+      stockQuantity: quantity,
+      threshold,
+      isPublished: product?.status === "published",
+    });
+  }
+  rows.sort((a, b) => {
+    const severity = (a.status === "out_of_stock" ? 0 : 1) - (b.status === "out_of_stock" ? 0 : 1);
+    return severity || a.stockQuantity - b.stockQuantity || a.name.localeCompare(b.name, "es");
+  });
+  return {
+    threshold,
+    totalAlerts: rows.length,
+    outOfStock: rows.filter(row => row.status === "out_of_stock").length,
+    lowStock: rows.filter(row => row.status === "low_stock").length,
+    items: rows,
+  };
+}
