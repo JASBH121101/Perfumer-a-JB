@@ -247,18 +247,19 @@ test("inventory audience breakdown counts on-hand units by men, women and unisex
     { stockQuantity: 2, attributes: { audience: "Hombre" } },
     { stockQuantity: 3, attributes: { audience: "Mujer" } },
     { stockQuantity: 1, attributes: { audience: "Unisex" } },
+    { stockQuantity: 1, attributes: { audience: "Varón" } },
     { stockQuantity: 2, audience: "masculino" },
     { stockQuantity: 1, attributes: { audience: "femenino" } },
   ]);
 
-  assert.equal(result.totalUnits, 9);
-  assert.equal(result.totalProducts, 5);
+  assert.equal(result.totalUnits, 10);
+  assert.equal(result.totalProducts, 6);
   assert.deepEqual(result.segments.map(({ key, label, units, products }) => ({ key, label, units, products })), [
-    { key: "men", label: "Hombre", units: 4, products: 2 },
+    { key: "men", label: "Hombre", units: 5, products: 3 },
     { key: "women", label: "Mujer", units: 4, products: 2 },
     { key: "unisex", label: "Unisex", units: 1, products: 1 },
   ]);
-  assert.deepEqual(result.segments.map(segment => segment.share), [4 / 9, 4 / 9, 1 / 9]);
+  assert.deepEqual(result.segments.map(segment => segment.share), [0.5, 0.4, 0.1]);
 });
 
 test("inventory audience breakdown keeps unclassified stock visible and ignores empty stock", () => {

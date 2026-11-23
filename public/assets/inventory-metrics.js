@@ -270,7 +270,7 @@ export function buildInventoryAudienceBreakdown(products = []) {
   const normalize = value => String(value ?? "")
     .trim()
     .normalize("NFD")
-    .replace(/[\\u0300-\\u036f]/gu, "")
+    .replace(/[\u0300-\u036f]/gu, "")
     .toLocaleLowerCase("es");
 
   const totals = new Map(INVENTORY_AUDIENCE_DEFINITIONS.map(audience => [
