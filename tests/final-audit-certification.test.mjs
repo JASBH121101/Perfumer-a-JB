@@ -18,7 +18,7 @@ test("Final storefront fixes are loaded through versioned assets", () => {
 
 test("Final Admin stylesheet and PWA shell versions are aligned", () => {
   assert.match(adminHtml, /styles\.css\?v=20261122-final-audit-v1/u);
-  assert.match(worker, /perfumeria-jb-admin-shell-v16/u);
+  assert.match(worker, /perfumeria-jb-admin-shell-v17/u);
   assert.match(worker, /"\/assets\/admin-mobile-pwa\.css"/u);
 });
 
