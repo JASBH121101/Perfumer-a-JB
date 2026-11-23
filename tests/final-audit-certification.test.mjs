@@ -60,3 +60,12 @@ test("Admin inventory empty state uses readable 12px text", () => {
   assert.match(block, /\.inventory-stock-alert-note,[\s\S]*?\.inventory-stock-alerts-empty\s*\{[^}]*font-size:12px/u);
   assert.match(block, /\.inventory-stock-alerts-empty>span\s*\{[^}]*font-size:12px/u);
 });
+
+
+test("Uniform product cards do not clip product names, inspiration labels or descriptions", () => {
+  const block = css.slice(css.lastIndexOf("/* Block 5 QA follow-up"));
+  assert.match(block, /\.product-grid\s*\{[^}]*grid-auto-rows:1fr/u);
+  assert.match(block, /\.product-info h3\s*\{[^}]*min-height:2\.2em/u);
+  assert.match(block, /\.product-info p\s*\{[^}]*min-height:3\.1em/u);
+  assert.doesNotMatch(block, /-webkit-line-clamp|overflow:hidden/u);
+});

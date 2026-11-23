@@ -1314,31 +1314,17 @@ body[data-storefront-template="luxury"] .advisor-fab{
 }
 .product-category{
   min-height:2.5em;
-  max-height:2.5em;
-  overflow:hidden;
   font-size:12px;
   line-height:1.25;
 }
 .product-info h3{
   min-height:2.2em;
-  max-height:2.2em;
-  display:-webkit-box;
-  -webkit-box-orient:vertical;
-  -webkit-line-clamp:2;
-  overflow:hidden;
 }
 .product-info p{
   min-height:3.1em;
-  max-height:3.1em;
-  display:-webkit-box;
-  -webkit-box-orient:vertical;
-  -webkit-line-clamp:3;
-  overflow:hidden;
 }
 .product-info .product-inspiration{
   min-height:2.5em;
-  max-height:2.5em;
-  -webkit-line-clamp:2;
 }
 .product-bottom{
   margin-top:auto;
