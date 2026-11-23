@@ -16,7 +16,7 @@ test("Block 4 preserves the five Admin modules and the fixed-navigation cache co
     assert.match(html, new RegExp('data-admin-nav="' + module + '"'));
     assert.match(html, new RegExp('data-admin-panel="' + module + '"'));
   }
-  assert.match(worker, /perfumeria-jb-admin-shell-v17/u);
+  assert.match(worker, /perfumeria-jb-admin-shell-v18/u);
   assert.match(worker, /"\/assets\/admin-mobile-pwa\.css"/u);
 });
 
