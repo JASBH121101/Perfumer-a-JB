@@ -574,3 +574,27 @@
     padding:12px;
   }
 }
+
+
+/* Block 6 — content-sized mobile Admin: remove stacked empty vertical padding. */
+@media (max-width:650px){
+  .admin-shell{
+    padding-bottom:18px;
+  }
+  .admin-shell #dashboard{
+    padding-bottom:0;
+    align-content:start;
+  }
+  .admin-module{
+    align-self:start;
+    height:auto;
+    min-height:0;
+    align-content:start;
+  }
+  .admin-module>.admin-card,
+  .admin-module .admin-card,
+  .admin-module .admin-layout{
+    height:auto;
+    min-height:0;
+  }
+}
