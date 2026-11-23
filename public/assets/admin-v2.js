@@ -580,9 +580,11 @@ function renderInventoryAudienceChart() {
       '</li>';
   }).join("");
 
-  const description = summary.segments.map(segment =>
-    segment.label + ": " + numberFormat.format(segment.units) + " unidades (" + percentFormat.format(segment.share * 100) + "%)"
-  ).join("; ");
+  const description = summary.segments.map(segment => {
+    const unitLabel = segment.units === 1 ? "unidad" : "unidades";
+    return segment.label + ": " + numberFormat.format(segment.units) + " " + unitLabel +
+      " (" + percentFormat.format(segment.share * 100) + "%)";
+  }).join("; ");
   const accessibleSummary = "Distribución de " + numberFormat.format(summary.totalUnits) +
     " unidades por género. " + description + ".";
   host.innerHTML =
