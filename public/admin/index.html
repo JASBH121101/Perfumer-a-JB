@@ -11,11 +11,11 @@
   <link rel="icon" href="../assets/pwa-admin-icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="../assets/pwa-admin-apple-touch-icon.png" sizes="180x180" type="image/png">
   <title>Administración — Perfumería JB</title>
-  <link rel="stylesheet" href="../assets/styles.css?v=20261122-final-audit-v1">
+  <link rel="stylesheet" href="../assets/styles.css?v=20261123-audience-chart-v1">
   <link rel="stylesheet" href="../assets/admin-mobile-pwa.css?v=20261123-content-height-v1">
   <script src="../assets/runtime-config.js"></script>
   <script type="module" src="../assets/admin-navigation.js?v=20261117-compact-admin-v2"></script>
-  <script type="module" src="../assets/admin-v2.js?v=20261122-remember-me-v2"></script>
+  <script type="module" src="../assets/admin-v2.js?v=20261123-audience-chart-v1"></script>
 </head>
 <body class="admin-body">
   <header class="site-header admin-header"><a class="brand" href="../"><img class="brand-logo" src="../assets/logo-perfumeria-jb.svg" alt="Perfumería JB" width="66" height="66"></a><a class="header-link" href="../">Ver tienda ↗</a></header>
@@ -200,6 +200,18 @@
         <p class="muted admin-home-hint">Costo de compra × existencias. Cada moneda se presenta por separado.</p>
         <div id="inventory-capital-chart" class="inventory-capital-chart" aria-live="polite">
           <p class="muted">Calculando capital invertido…</p>
+        </div>
+      </section>
+      <section class="admin-card inventory-audience-card" aria-labelledby="inventory-audience-chart-heading">
+        <div class="card-heading">
+          <div>
+            <p class="eyebrow">DISTRIBUCIÓN DEL INVENTARIO</p>
+            <h2 id="inventory-audience-chart-heading">Inventario por género</h2>
+          </div>
+        </div>
+        <p class="muted admin-home-hint">Unidades disponibles clasificadas como Hombre, Mujer o Unisex.</p>
+        <div id="inventory-audience-chart" class="inventory-audience-chart" aria-live="polite">
+          <p class="muted">Calculando distribución por género…</p>
         </div>
       </section>
       </div>

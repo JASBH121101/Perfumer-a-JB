@@ -1,4 +1,4 @@
-import { buildInventoryStockAlerts } from "../public/assets/inventory-metrics.js";
+import { buildInventoryAudienceBreakdown, buildInventoryStockAlerts } from "../public/assets/inventory-metrics.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { buildInventoryCapitalByType, buildInventoryKpiGroups, buildInventoryTypeBreakdown, calculateInventorySummary, getProductUnitEconomics } from "../public/assets/inventory-metrics.js";
@@ -239,5 +239,56 @@ test("stock alerts return a stable empty state for invalid or empty collections"
   });
   assert.deepEqual(buildInventoryStockAlerts(null), {
     threshold: 3, totalAlerts: 0, outOfStock: 0, lowStock: 0, items: [],
+  });
+});
+
+test("inventory audience breakdown counts on-hand units by men, women and unisex", () => {
+  const result = buildInventoryAudienceBreakdown([
+    { stockQuantity: 2, attributes: { audience: "Hombre" } },
+    { stockQuantity: 3, attributes: { audience: "Mujer" } },
+    { stockQuantity: 1, attributes: { audience: "Unisex" } },
+    { stockQuantity: 2, audience: "masculino" },
+    { stockQuantity: 1, attributes: { audience: "femenino" } },
+  ]);
+
+  assert.equal(result.totalUnits, 9);
+  assert.equal(result.totalProducts, 5);
+  assert.deepEqual(result.segments.map(({ key, label, units, products }) => ({ key, label, units, products })), [
+    { key: "men", label: "Hombre", units: 4, products: 2 },
+    { key: "women", label: "Mujer", units: 4, products: 2 },
+    { key: "unisex", label: "Unisex", units: 1, products: 1 },
+  ]);
+  assert.deepEqual(result.segments.map(segment => segment.share), [4 / 9, 4 / 9, 1 / 9]);
+});
+
+test("inventory audience breakdown keeps unclassified stock visible and ignores empty stock", () => {
+  const result = buildInventoryAudienceBreakdown([
+    { stockQuantity: 2, attributes: { audience: "Hombre" } },
+    { stockQuantity: 3, attributes: { audience: "" } },
+    { stockQuantity: 1, attributes: { audience: "Otra categoría" } },
+    { stockQuantity: 0, attributes: { audience: "Mujer" } },
+    { stockQuantity: -2, attributes: { audience: "Unisex" } },
+    { stockQuantity: "invalid", attributes: { audience: "Hombre" } },
+  ]);
+
+  assert.equal(result.totalUnits, 6);
+  assert.equal(result.totalProducts, 3);
+  assert.deepEqual(result.segments.map(({ key, label, units, products }) => ({ key, label, units, products })), [
+    { key: "men", label: "Hombre", units: 2, products: 1 },
+    { key: "unclassified", label: "Sin clasificar", units: 4, products: 2 },
+  ]);
+  assert.equal(result.segments.reduce((sum, segment) => sum + segment.share, 0), 1);
+});
+
+test("inventory audience breakdown returns a stable empty result", () => {
+  assert.deepEqual(buildInventoryAudienceBreakdown([]), {
+    totalUnits: 0,
+    totalProducts: 0,
+    segments: [],
+  });
+  assert.deepEqual(buildInventoryAudienceBreakdown(null), {
+    totalUnits: 0,
+    totalProducts: 0,
+    segments: [],
   });
 });

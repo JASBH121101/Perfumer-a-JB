@@ -815,6 +815,66 @@ body[data-storefront-campaign="custom"] .storefront-campaign-banner .eyebrow{
 }
 
 
+
+/* Inventory distribution by audience; stock values stay synchronized with product inventory. */
+.inventory-audience-card{grid-column:1 / -1}
+.inventory-audience-chart-layout{
+  display:grid;
+  grid-template-columns:minmax(150px,.48fr) minmax(0,1fr);
+  align-items:center;
+  gap:clamp(16px,3vw,32px);
+  max-width:640px;
+  margin-inline:auto;
+}
+.inventory-audience-donut{
+  display:block;
+  width:min(100%,220px);
+  height:auto;
+  margin-inline:auto;
+  overflow:visible;
+}
+.inventory-audience-segment{stroke-linecap:butt}
+.inventory-audience-segment.is-men,.inventory-audience-legend-swatch.is-men{stroke:#713447;background:#713447}
+.inventory-audience-segment.is-women,.inventory-audience-legend-swatch.is-women{stroke:#b87887;background:#b87887}
+.inventory-audience-segment.is-unisex,.inventory-audience-legend-swatch.is-unisex{stroke:#b18d52;background:#b18d52}
+.inventory-audience-segment.is-unclassified,.inventory-audience-legend-swatch.is-unclassified{stroke:#8c929a;background:#8c929a}
+.inventory-audience-total-label{fill:var(--muted);font:700 9px var(--sans);letter-spacing:.12em}
+.inventory-audience-total-value{fill:var(--ink);font:600 22px var(--serif);font-variant-numeric:tabular-nums}
+.inventory-audience-total-caption{fill:var(--muted);font:500 8px var(--sans);letter-spacing:.08em}
+.inventory-audience-legend{display:grid;gap:11px;margin:0;padding:0;list-style:none}
+.inventory-audience-legend-item{
+  display:grid;
+  grid-template-columns:12px minmax(78px,1fr) auto auto;
+  align-items:center;
+  gap:8px;
+  min-width:0;
+  padding:9px 0;
+  border-bottom:1px solid var(--line);
+}
+.inventory-audience-legend-swatch{width:11px;height:11px;border-radius:50%}
+.inventory-audience-legend-name{min-width:0;color:var(--ink);font-size:13px;font-weight:600}
+.inventory-audience-legend-count{color:var(--muted);font-size:11px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.inventory-audience-legend-percent{color:var(--ink);font-size:12px;font-variant-numeric:tabular-nums;text-align:right}
+.inventory-audience-empty{margin:0;padding:12px 0}
+.inventory-audience-accessible-summary{
+  position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;
+  clip:rect(0,0,0,0);white-space:nowrap;border:0;
+}
+@media(max-width:650px){
+  .inventory-audience-chart-layout{grid-template-columns:minmax(0,1fr);gap:14px}
+  .inventory-audience-donut{width:min(58vw,190px)}
+  .inventory-audience-legend{gap:5px}
+  .inventory-audience-legend-item{grid-template-columns:11px minmax(70px,1fr) auto auto;gap:6px;padding:8px 0}
+  .inventory-audience-legend-name{font-size:12px}
+  .inventory-audience-legend-count{font-size:10px}
+  .inventory-audience-legend-percent{font-size:11px}
+}
+@media(max-width:360px){
+  .inventory-audience-legend-item{grid-template-columns:11px minmax(0,1fr) auto;row-gap:3px}
+  .inventory-audience-legend-count{grid-column:2;white-space:normal}
+  .inventory-audience-legend-percent{grid-column:3;grid-row:1 / span 2}
+}
+
 /* Inventory capital invested by fragrance type; each currency gets its own donut. */
 .inventory-capital-card{margin-top:18px}
 .inventory-capital-chart{display:grid;gap:16px}

@@ -30,7 +30,7 @@ import {
   isCategoryActive,
 } from "./catalog-options.js?v=20261116-active-pdf-types-v1";
 import { resolvePdfDesign } from "./campaign-templates.js?v=20261120-pdf-campaign-templates-v1";
-import { buildInventoryKpiGroups, buildInventoryTypeBreakdown, buildInventoryCapitalByType, buildInventoryStockAlerts, getProductUnitEconomics } from "./inventory-metrics.js?v=20261122-inventory-stock-alerts-v1";
+import { buildInventoryKpiGroups, buildInventoryTypeBreakdown, buildInventoryAudienceBreakdown, buildInventoryCapitalByType, buildInventoryStockAlerts, getProductUnitEconomics } from "./inventory-metrics.js?v=20261123-audience-breakdown-v1";
 import { readAdminSessionToken, saveAdminSessionToken, clearAdminSessionToken, isAdminSessionRemembered, setAdminSessionRememberedPreference, switchAdminSessionPersistence } from "./admin-session.js?v=20261122-remember-me-v2";
 const $ = selector => document.querySelector(selector);
 const apiBaseUrl = String(globalThis.PERFUMERIA_CONFIG?.apiBaseUrl ?? "").trim();
@@ -448,7 +448,7 @@ function renderStorefrontSettings() {
 async function refresh() {
   const result=await api("/api/admin/bootstrap-data");
   data=result;
-  renderProducts(); renderCategories(); renderPdfFilters(); renderContactsAdmin(); renderStats(); renderInventorySummary(); renderInventoryTypeChart(); renderInventoryCapitalChart(); renderInventoryStockAlerts(); renderCatalogSettings(); renderStorefrontSettings();
+  renderProducts(); renderCategories(); renderPdfFilters(); renderContactsAdmin(); renderStats(); renderInventorySummary(); renderInventoryTypeChart(); renderInventoryAudienceChart(); renderInventoryCapitalChart(); renderInventoryStockAlerts(); renderCatalogSettings(); renderStorefrontSettings();
   initializeSalesForm();
   await refreshStockMovements();
 }
@@ -535,6 +535,68 @@ function renderInventoryTypeChart() {
       '<ul class="inventory-type-legend">' + legend + '</ul>' +
     '</div>' +
     '<p class="inventory-type-accessible-summary">' + escapeHtml(accessibleSummary) + '</p>';
+}
+
+
+const inventoryAudienceColorClasses = Object.freeze({
+  men: "is-men",
+  women: "is-women",
+  unisex: "is-unisex",
+  unclassified: "is-unclassified",
+});
+
+function renderInventoryAudienceChart() {
+  const host = $("#inventory-audience-chart");
+  if (!host) return;
+
+  const summary = buildInventoryAudienceBreakdown(data.products);
+  if (!summary.totalUnits || !summary.segments.length) {
+    host.innerHTML = '<p class="muted inventory-audience-empty">Todavía no hay existencias registradas para mostrar la distribución por género.</p>';
+    return;
+  }
+
+  const circumference = 2 * Math.PI * 48;
+  let offset = 0;
+  const circles = summary.segments.map(segment => {
+    const length = circumference * segment.share;
+    const dashArray = length.toFixed(2) + " " + Math.max(0, circumference - length).toFixed(2);
+    const dashOffset = (-offset).toFixed(2);
+    offset += length;
+    const colorClass = inventoryAudienceColorClasses[segment.key] || inventoryAudienceColorClasses.unclassified;
+    return '<circle class="inventory-audience-segment ' + colorClass + '" cx="90" cy="90" r="48" fill="none" stroke-width="18" stroke-dasharray="' + dashArray + '" stroke-dashoffset="' + dashOffset + '"></circle>';
+  }).join("");
+
+  const numberFormat = new Intl.NumberFormat("es-NI");
+  const percentFormat = new Intl.NumberFormat("es-NI", { maximumFractionDigits: 1 });
+  const legend = summary.segments.map(segment => {
+    const colorClass = inventoryAudienceColorClasses[segment.key] || inventoryAudienceColorClasses.unclassified;
+    const productLabel = segment.products === 1 ? "producto" : "productos";
+    const percent = percentFormat.format(segment.share * 100) + "%";
+    return '<li class="inventory-audience-legend-item">' +
+      '<span class="inventory-audience-legend-swatch ' + colorClass + '" aria-hidden="true"></span>' +
+      '<span class="inventory-audience-legend-name">' + escapeHtml(segment.label) + '</span>' +
+      '<span class="inventory-audience-legend-count">' + numberFormat.format(segment.units) + ' u. · ' + numberFormat.format(segment.products) + ' ' + productLabel + '</span>' +
+      '<strong class="inventory-audience-legend-percent">' + percent + '</strong>' +
+      '</li>';
+  }).join("");
+
+  const description = summary.segments.map(segment =>
+    segment.label + ": " + numberFormat.format(segment.units) + " unidades (" + percentFormat.format(segment.share * 100) + "%)"
+  ).join("; ");
+  const accessibleSummary = "Distribución de " + numberFormat.format(summary.totalUnits) +
+    " unidades por género. " + description + ".";
+  host.innerHTML =
+    '<div class="inventory-audience-chart-layout">' +
+      '<svg class="inventory-audience-donut" viewBox="0 0 180 180" role="img" aria-label="' + escapeHtml(accessibleSummary) + '">' +
+        '<circle cx="90" cy="90" r="48" fill="none" stroke="var(--line)" stroke-width="18"></circle>' +
+        circles +
+        '<text class="inventory-audience-total-label" x="90" y="82" text-anchor="middle">UNIDADES</text>' +
+        '<text class="inventory-audience-total-value" x="90" y="105" text-anchor="middle">' + numberFormat.format(summary.totalUnits) + '</text>' +
+        '<text class="inventory-audience-total-caption" x="90" y="120" text-anchor="middle">EN STOCK</text>' +
+      '</svg>' +
+      '<ul class="inventory-audience-legend">' + legend + '</ul>' +
+    '</div>' +
+    '<p class="inventory-audience-accessible-summary">' + escapeHtml(accessibleSummary) + '</p>';
 }
 
 

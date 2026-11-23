@@ -252,3 +252,63 @@ export function buildInventoryStockAlerts(products = [], lowStockThreshold = 3) 
     items: rows,
   };
 }
+
+
+const INVENTORY_AUDIENCE_DEFINITIONS = Object.freeze([
+  Object.freeze({ key: "men", label: "Hombre" }),
+  Object.freeze({ key: "women", label: "Mujer" }),
+  Object.freeze({ key: "unisex", label: "Unisex" }),
+  Object.freeze({ key: "unclassified", label: "Sin clasificar" }),
+]);
+
+/**
+ * Groups positive on-hand stock by the product's configured audience.
+ * Unrecognized or missing audiences remain in "Sin clasificar" so the
+ * chart always reconciles to the full number of units in inventory.
+ */
+export function buildInventoryAudienceBreakdown(products = []) {
+  const normalize = value => String(value ?? "")
+    .trim()
+    .normalize("NFD")
+    .replace(/[\\u0300-\\u036f]/gu, "")
+    .toLocaleLowerCase("es");
+
+  const totals = new Map(INVENTORY_AUDIENCE_DEFINITIONS.map(audience => [
+    audience.key,
+    { key: audience.key, label: audience.label, units: 0, products: 0 },
+  ]));
+  let totalUnits = 0;
+  let totalProducts = 0;
+
+  for (const product of Array.isArray(products) ? products : []) {
+    const rawQuantity = Number(product?.stockQuantity);
+    const quantity = Number.isSafeInteger(rawQuantity) && rawQuantity > 0 ? rawQuantity : 0;
+    if (quantity === 0) continue;
+
+    const attributes = product?.attributes && typeof product.attributes === "object"
+      ? product.attributes
+      : {};
+    const audience = normalize(attributes.audience ?? product?.audience);
+    let key = "unclassified";
+
+    if (["hombre", "masculino", "varon", "man", "men"].includes(audience)) key = "men";
+    else if (["mujer", "femenino", "woman", "women"].includes(audience)) key = "women";
+    else if (audience === "unisex") key = "unisex";
+
+    const row = totals.get(key);
+    row.units += quantity;
+    row.products += 1;
+    totalUnits += quantity;
+    totalProducts += 1;
+  }
+
+  const segments = INVENTORY_AUDIENCE_DEFINITIONS
+    .map(audience => totals.get(audience.key))
+    .filter(audience => audience.units > 0)
+    .map(audience => ({
+      ...audience,
+      share: totalUnits > 0 ? audience.units / totalUnits : 0,
+    }));
+
+  return { totalUnits, totalProducts, segments };
+}
