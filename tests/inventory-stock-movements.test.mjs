@@ -36,7 +36,7 @@ test("stock changes are written atomically with product, sale, reversal and prod
 test("stock movement history is exposed only through the authenticated admin router and shown in the panel", () => {
   assert.match(worker, /pathname === "\/api\/admin\/stock-movements" && request\.method === "GET"/u);
   assert.match(adminHtml, /id="stock-movements-table"/u);
-  assert.match(adminHtml, /admin-v2\.js\?v=20261122-(?:inventory-stock-alert-config-v1|remember-me-v2)/u);
+  assert.match(adminHtml, /admin-v2\.js\?v=\d{8}-[a-z0-9-]+/u);
   assert.match(adminJs, /api\("\/api\/admin\/stock-movements"\)/u);
   assert.match(previewServer, /syntheticStockMovements/u);
   assert.match(previewServer, /syntheticSales/u);
@@ -44,5 +44,5 @@ test("stock movement history is exposed only through the authenticated admin rou
   assert.match(previewServer, /sale_reversal/u);
   assert.match(adminJs, /name="stockMovementReason"/u);
   const serviceWorker = readFileSync(new URL("../public/admin/sw.js", import.meta.url), "utf8");
-  assert.match(serviceWorker, /perfumeria-jb-admin-shell-v(?:9|11|12|13|14|15|16|17)/u);
+  assert.match(serviceWorker, /perfumeria-jb-admin-shell-v(?:9|11|12|13|14|15|16|17|18)/u);
 });

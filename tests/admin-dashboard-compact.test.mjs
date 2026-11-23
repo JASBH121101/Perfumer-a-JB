@@ -15,6 +15,7 @@ test("Dashboard retains all existing metrics, alerts, charts and movement histor
     "inventory-summary-cards",
     "inventory-type-chart",
     "inventory-capital-chart",
+    "inventory-audience-chart",
     "stock-movements-table"
   ]) {
     assert.match(html, new RegExp('id="' + id + '"'), "dashboard host remains: " + id);
@@ -29,6 +30,8 @@ test("Inventory charts share a responsive dashboard grid", () => {
   const grid = html.slice(start, end);
   assert.match(grid, /inventory-type-chart/);
   assert.match(grid, /inventory-capital-chart/);
+  assert.match(html, /Inventario por género/);
+  assert.match(html, /Hombre, Mujer o Unisex/);
 });
 
 test("Dashboard receives compact desktop and mobile layout rules", () => {
@@ -38,5 +41,5 @@ test("Dashboard receives compact desktop and mobile layout rules", () => {
 });
 
 test("Dashboard PWA shell cache is bumped to prevent stale layout assets", () => {
-  assert.match(worker, /perfumeria-jb-admin-shell-v17/);
+  assert.match(worker, /perfumeria-jb-admin-shell-v18/);
 });

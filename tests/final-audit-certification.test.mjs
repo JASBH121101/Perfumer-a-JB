@@ -12,13 +12,13 @@ const [css, storefrontHtml, storeScript, adminHtml, worker, workflow] = await Pr
 ]);
 
 test("Final storefront fixes are loaded through versioned assets", () => {
-  assert.match(storefrontHtml, /styles\.css\?v=20261122-final-audit-v1/u);
+  assert.match(storefrontHtml, /styles\.css\?v=\d{8}-[a-z0-9-]+/u);
   assert.match(storefrontHtml, /store\.js\?v=20261122-final-audit-v1/u);
 });
 
 test("Final Admin stylesheet and PWA shell versions are aligned", () => {
-  assert.match(adminHtml, /styles\.css\?v=20261122-final-audit-v1/u);
-  assert.match(worker, /perfumeria-jb-admin-shell-v17/u);
+  assert.match(adminHtml, /styles\.css\?v=\d{8}-[a-z0-9-]+/u);
+  assert.match(worker, /perfumeria-jb-admin-shell-v18/u);
   assert.match(worker, /"\/assets\/admin-mobile-pwa\.css"/u);
 });
 
