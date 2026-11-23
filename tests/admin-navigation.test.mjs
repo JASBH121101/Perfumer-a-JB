@@ -32,7 +32,7 @@ test("Admin exposes five navigation controls and matching content modules", () =
   assert.match(html, /id="admin-panel-home"[^>]*data-admin-panel="home"/);
   assert.match(html, /admin-navigation\.js\?v=20261117-compact-admin-v2/);
   assert.equal((html.match(/admin-navigation\.js/g) || []).length, 1);
-  assert.match(html, /styles\.css\?v=20261122-(?:inventory-stock-alerts-v1|remember-me-v2|settings-compact-v1|dashboard-compact-v2)/u);
+  assert.match(html, /styles\.css\?v=20261122-(?:inventory-stock-alerts-v1|remember-me-v2|settings-compact-v1|dashboard-compact-v2|final-audit-v1)/u);
 });
 
 test("Existing Admin DOM hooks remain unique and available", () => {
@@ -96,7 +96,7 @@ test("WhatsApp contacts are collapsed by default and logout lives in Settings", 
   assert.ok(headerEnd < logoutIndex);
   assert.match(html, /<summary class="admin-settings-summary" aria-controls="contact-form">/);
   assert.match(html, /id="admin-session-title">Acceso de administrador/);
-  assert.match(html, /styles\.css\?v=20261122-(?:inventory-stock-alerts-v1|remember-me-v2|settings-compact-v1|dashboard-compact-v2)/u);
+  assert.match(html, /styles\.css\?v=20261122-(?:inventory-stock-alerts-v1|remember-me-v2|settings-compact-v1|dashboard-compact-v2|final-audit-v1)/u);
   assert.ok(script.includes('$("#logout-button").addEventListener("click"'));
 });
 
@@ -118,7 +118,7 @@ test("Settings exposes the public catalog URL, open action and copy control", ()
   assert.match(html, /id="copy-public-catalog-url"[^>]*>Copiar enlace/);
   assert.match(html, /id="open-public-catalog"[^>]*href="\.\.\/"[^>]*target="_blank"/);
   assert.match(html, /id="public-catalog-copy-status"[^>]*aria-live="polite"/);
-  assert.match(html, /styles\.css\?v=20261122-(?:inventory-stock-alerts-v1|remember-me-v2|settings-compact-v1|dashboard-compact-v2)/u);
+  assert.match(html, /styles\.css\?v=20261122-(?:inventory-stock-alerts-v1|remember-me-v2|settings-compact-v1|dashboard-compact-v2|final-audit-v1)/u);
 });
 
 test("Public catalog URL is derived from the app path and copied with a manual fallback", () => {

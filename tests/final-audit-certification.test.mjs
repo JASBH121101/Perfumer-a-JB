@@ -1,0 +1,71 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const [css, storefrontHtml, storeScript, adminHtml, worker, workflow] = await Promise.all([
+  readFile(new URL("../public/assets/styles.css", import.meta.url), "utf8"),
+  readFile(new URL("../public/index.html", import.meta.url), "utf8"),
+  readFile(new URL("../public/assets/store.js", import.meta.url), "utf8"),
+  readFile(new URL("../public/admin/index.html", import.meta.url), "utf8"),
+  readFile(new URL("../public/admin/sw.js", import.meta.url), "utf8"),
+  readFile(new URL("../.github/workflows/jb-expert-qa.yml", import.meta.url), "utf8")
+]);
+
+test("Final storefront fixes are loaded through versioned assets", () => {
+  assert.match(storefrontHtml, /styles\.css\?v=20261122-final-audit-v1/u);
+  assert.match(storefrontHtml, /store\.js\?v=20261122-final-audit-v1/u);
+});
+
+test("Final Admin stylesheet and PWA shell versions are aligned", () => {
+  assert.match(adminHtml, /styles\.css\?v=20261122-final-audit-v1/u);
+  assert.match(worker, /perfumeria-jb-admin-shell-v16/u);
+  assert.match(worker, /"\/assets\/admin-mobile-pwa\.css"/u);
+});
+
+test("Dynamic storefront product and detail images reserve intrinsic dimensions", () => {
+  assert.match(storeScript, /escapeHtml\(cover\)[\s\S]*?width="1000" height="1000" loading="lazy"/u);
+  assert.match(storeScript, /escapeHtml\(src\)[\s\S]*?width="1000" height="1000" loading="lazy"/u);
+});
+
+test("Admin visual QA runs on an isolated simulated preview, not the Access-protected live route", () => {
+  assert.match(workflow, /Auditoría responsive \+ accesibilidad — Admin simulado \(PR\)/u);
+  assert.match(workflow, /TARGET_URL: http:\/\/127\.0\.0\.1:8787\//u);
+  assert.doesNotMatch(workflow, /https:\/\/perfumeria-jb\.pages\.dev\/admin\//u);
+});
+
+test("Final dashboard typography overrides only the small labels reported by visual QA", () => {
+  const finalBlock = css.slice(css.lastIndexOf("/* Block 5 — final certification remediations"));
+  assert.match(finalBlock, /\.admin-home-dashboard \.card-heading \.eyebrow\s*\{[^}]*font-size:12px/u);
+  assert.match(finalBlock, /\.admin-home-dashboard \.admin-home-hint,[\s\S]*?font-size:12px/u);
+  assert.match(finalBlock, /\.admin-home-dashboard \.stat-card span\s*\{[^}]*font-size:12px/u);
+});
+
+
+test("Admin service worker replaces its prior shell cache during activation", () => {
+  assert.match(worker, /\.filter\(key=>key\.startsWith\("perfumeria-jb-admin-shell-"\)&&key!==CACHE_NAME\)/u);
+  assert.match(worker, /caches\.delete\(key\)/u);
+});
+
+
+test("Product grid keeps repeated cards and bottom actions at consistent heights", () => {
+  const block = css.slice(css.lastIndexOf("/* Block 5 QA follow-up"));
+  assert.match(block, /\.product-grid\s*\{[^}]*grid-auto-rows:1fr/u);
+  assert.match(block, /\.product-open\s*\{[^}]*display:flex!important/u);
+  assert.match(block, /\.product-info\s*\{[^}]*flex:1/u);
+  assert.match(block, /\.product-bottom\s*\{[^}]*margin-top:auto/u);
+});
+
+test("Admin inventory empty state uses readable 12px text", () => {
+  const block = css.slice(css.lastIndexOf("/* Block 5 QA follow-up"));
+  assert.match(block, /\.inventory-stock-alert-note,[\s\S]*?\.inventory-stock-alerts-empty\s*\{[^}]*font-size:12px/u);
+  assert.match(block, /\.inventory-stock-alerts-empty>span\s*\{[^}]*font-size:12px/u);
+});
+
+
+test("Uniform product cards do not clip product names, inspiration labels or descriptions", () => {
+  const block = css.slice(css.lastIndexOf("/* Block 5 QA follow-up"));
+  assert.match(block, /\.product-grid\s*\{[^}]*grid-auto-rows:1fr/u);
+  assert.match(block, /\.product-info h3\s*\{[^}]*min-height:2\.2em/u);
+  assert.match(block, /\.product-info p\s*\{[^}]*min-height:3\.1em/u);
+  assert.doesNotMatch(block, /-webkit-line-clamp|overflow:hidden/u);
+});

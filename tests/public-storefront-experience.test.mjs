@@ -124,9 +124,9 @@ test("segment options are built with DOM APIs rather than a dynamic HTML sink", 
 
 test("storefront and Admin point to refreshed accessible CSS and JS assets", () => {
   const admin = readFileSync(new URL("../public/admin/index.html", import.meta.url), "utf8");
-  assert.ok(html.includes("styles.css?v=20261120-storefront-campaigns-v1"));
-  assert.ok(html.includes("store.js?v=20261120-storefront-campaigns-v1"));
-  assert.match(admin, /styles\.css\?v=20261122-(?:inventory-stock-alerts-v1|remember-me-v2|settings-compact-v1|dashboard-compact-v2)/u);
+  assert.ok(html.includes("styles.css?v=20261122-final-audit-v1"));
+  assert.ok(html.includes("store.js?v=20261122-final-audit-v1"));
+  assert.match(admin, /styles\.css\?v=20261122-(?:inventory-stock-alerts-v1|remember-me-v2|settings-compact-v1|dashboard-compact-v2|final-audit-v1)/u);
 });
 
 
