@@ -14,7 +14,8 @@ test("routine QA artifacts retain reports and representative evidence without th
   assert.match(qaWorkflow, /classic--custom--light--desktop\.png/);
   assert.match(qaWorkflow, /modern--custom--dark--desktop\.png/);
   assert.match(qaWorkflow, /editorial--custom--light--desktop\.png/);
-  assert.doesNotMatch(qaWorkflow, /path: \.jb-expert-qa\/reports\//);
+  const routineUpload = qaWorkflow.split("name: Publicar galería visual completa")[0];
+  assert.doesNotMatch(routineUpload, /path: \.jb-expert-qa\/reports\/\s*$/m);
 });
 
 test("full storefront screenshot gallery is retained only for manual QA dispatch", () => {
