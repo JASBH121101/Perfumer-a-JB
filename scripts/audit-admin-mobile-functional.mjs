@@ -355,6 +355,9 @@ try{
   assert.equal((await page.locator("#products-table tr").filter({hasText:"QA Perfume CRUD Edited"}).locator(".product-stock-value").innerText()).trim(),"5");
   check("Deleting a sale restores the exact quantity to inventory and removes the sale from history");
   await page.locator('.admin-nav [data-admin-nav="home"]').click();
+  const movementDetails=page.locator("#stock-movement-details");
+  await movementDetails.waitFor({state:"visible"});
+  if(!(await movementDetails.evaluate(node=>node.open)))await movementDetails.locator("summary").click();
   const reversalRow=page.locator("#stock-movements-table tr").filter({hasText:"Reintegro por anulación de venta"});
   await reversalRow.waitFor({state:"visible"});
   assert.equal((await reversalRow.locator("td").nth(3).innerText()).trim(),"+2");
