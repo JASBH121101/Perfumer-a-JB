@@ -913,3 +913,16 @@
     padding:8px;
   }
 }
+
+/* Product editor header and footer spacing refinements for narrow touchscreens. */
+#product-editor .product-editor-header{
+  display:flex;
+  flex-direction:row;
+  align-items:center;
+  justify-content:space-between;
+}
+@media(max-width:650px){
+  #product-editor .product-form-actions{
+    padding-bottom:8px;
+  }
+}
