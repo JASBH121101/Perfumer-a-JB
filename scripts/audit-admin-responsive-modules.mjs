@@ -14,6 +14,7 @@ const screenshotRoot=resolve(readArg("screenshots",".jb-expert-qa/reports/admin-
 if(!["127.0.0.1","localhost"].includes(baseUrl.hostname))throw new Error("Admin module audit is restricted to the isolated local preview");
 const adminUrl=new URL("admin/",baseUrl).href;
 const viewports=[
+  {name:"narrow-mobile",width:320,height:740},
   {name:"compact-mobile",width:360,height:800},
   {name:"mobile",width:390,height:844},
   {name:"tablet",width:768,height:1024},
