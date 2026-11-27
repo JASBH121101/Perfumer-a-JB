@@ -338,3 +338,61 @@ test("admin exposes optional fragrance behavior fields for the advisor without r
   }, { catalogCategories: categories, currencies });
   assert.equal(prepared.attributes.intensityLevel, "Suave");
 });
+
+test("availability is a shared built-in product field with strict supported values", () => {
+  const form = getAdminProductFormDefinition({
+    categoryId: "perfumes", catalogCategories: categories, currencies,
+  });
+  const field = form.fields.find(item => item.key === "availability");
+  assert.ok(field, "availability must be part of the Admin product form contract");
+  assert.equal(field.type, "select");
+  assert.deepEqual(field.options, ["available", "on_order"]);
+  assert.equal(field.showPublic, false);
+
+  for (const availability of ["available", "on_order"]) {
+    const prepared = prepareAdminProduct({
+      ...perfume,
+      attributes: { ...perfume.attributes, availability },
+    }, { catalogCategories: categories, currencies });
+    assert.equal(prepared.attributes.availability, availability);
+  }
+
+  assert.throws(() => prepareAdminProduct({
+    ...perfume,
+    attributes: { ...perfume.attributes, availability: "preorder" },
+  }, { catalogCategories: categories, currencies }), /not an allowed option/u);
+});
+
+test("availability is persisted and preserved or changed correctly when editing a product", async () => {
+  const original = prepareAdminProduct({
+    ...perfume,
+    attributes: { ...perfume.attributes, availability: "on_order" },
+  }, { catalogCategories: categories, currencies });
+  const state = { product: structuredClone(original) };
+  const repository = {
+    getProduct: async id => id === state.product.id ? structuredClone(state.product) : null,
+    listProducts: async () => [structuredClone(state.product)],
+    listCategories: async () => categories,
+    listEnabledCurrencies: async () => currencies,
+    getCatalogSettings: async () => ({ primaryCurrency: "USD", photosEnabled: true }),
+    saveProduct: async product => { state.product = structuredClone(product); return structuredClone(product); },
+  };
+
+  const preserved = await updateAdminProduct({
+    repository,
+    productId: original.id,
+    input: { name: "Citrus Woods Updated" },
+    clock: () => new Date("2026-11-27T16:00:00.000Z"),
+  });
+  assert.equal(preserved.attributes.availability, "on_order");
+
+  const changed = await updateAdminProduct({
+    repository,
+    productId: original.id,
+    input: { attributes: { availability: "available" } },
+    clock: () => new Date("2026-11-27T16:05:00.000Z"),
+  });
+  assert.equal(changed.attributes.availability, "available");
+  assert.equal(state.product.attributes.availability, "available");
+});
+

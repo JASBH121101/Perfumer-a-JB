@@ -988,7 +988,6 @@ function openEditor(product=null) {
   const availability=String(product?.attributes?.availability??"").toLocaleLowerCase("es");
   form.elements["attribute:availability"].value=availability==="on_order"||availability==="bajo pedido"?"on_order":"available";
   form.elements.status.value=product?.status||"draft";
-  form.querySelector('[name="attribute:availability"]').value=product?.attributes?.availability||"available";
   form.elements.tags.value=(product?.tags||[]).join("\n");
   form.elements.sortOrder.value=Number.isInteger(product?.sortOrder)?product.sortOrder:data.products.length;
   form.elements.isFeatured.checked=Boolean(product?.isFeatured);
