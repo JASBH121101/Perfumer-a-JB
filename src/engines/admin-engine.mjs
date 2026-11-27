@@ -4,6 +4,18 @@ import {
 } from "./nexora/index.mjs";
 
 const PRODUCT_STATUSES = new Set(["draft", "published"]);
+const SYSTEM_PRODUCT_FIELDS = Object.freeze([
+  {
+    key: "availability",
+    label: "Disponibilidad",
+    type: "select",
+    options: ["available", "on_order"],
+    required: false,
+    showPublic: false,
+    searchable: false,
+    width: "half",
+  },
+]);
 const FIELD_TYPES = new Set(["text", "textarea", "number", "select", "multiselect", "boolean", "date"]);
 const CURRENCY_CODE = /^[A-Z]{3}$/u;
 const isObject = value => value !== null && typeof value === "object" && !Array.isArray(value);
@@ -56,7 +68,10 @@ function normalizeCustomDefinition(definition) {
 }
 
 function allDefinitions(categoryId, customDefinitions = []) {
-  const result = templateDefinitions(categoryId);
+  const result = [
+    ...templateDefinitions(categoryId),
+    ...SYSTEM_PRODUCT_FIELDS.map(field => ({ ...field, categoryId })),
+  ];
   const keys = new Set(result.map(field => field.key));
   for (const raw of customDefinitions) {
     const field = normalizeCustomDefinition(raw);
