@@ -72,8 +72,16 @@ try{
           const panelRect=panel.getBoundingClientRect();
           const navStyle=getComputedStyle(nav);
           const html=document.documentElement;
+          const isRendered=node=>node.getClientRects().length>0&&!node.closest("[hidden]");
+          const buttonTargets=[...panel.querySelectorAll("button,a.button")].filter(isRendered).map(node=>({
+            label:(node.innerText||node.getAttribute("aria-label")||"").trim().slice(0,60),
+            height:Number(node.getBoundingClientRect().height.toFixed(1))
+          }));
+          const headingSizes=[...panel.querySelectorAll("h2")].filter(isRendered).map(node=>Number.parseFloat(getComputedStyle(node).fontSize));
           return {
             scrollWidth:html.scrollWidth,
+            buttonTargets,
+            headingSizes,
             viewportWidth:html.clientWidth,
             panelWidth:panelRect.width,
             panelLeft:panelRect.left,
@@ -97,6 +105,8 @@ try{
         assert.ok(metrics.scrollWidth<=metrics.viewportWidth+1,`${viewport.name}/${theme}/${module}: horizontal page overflow ${metrics.scrollWidth} > ${metrics.viewportWidth}; offenders=${JSON.stringify(metrics.overflowElements)}`);
         assert.ok(metrics.panelWidth>0,`${viewport.name}/${theme}/${module}: panel has no visible width`);
         assert.ok(metrics.panelLeft>=-1&&metrics.panelRight<=metrics.viewportWidth+1,`${viewport.name}/${theme}/${module}: module exceeds viewport bounds`);
+        assert.ok(metrics.buttonTargets.every(item=>item.height>=43),`${viewport.name}/${theme}/${module}: a visible action button is smaller than 44px: ${JSON.stringify(metrics.buttonTargets)}`);
+        assert.ok(metrics.headingSizes.every(size=>size>=18&&size<=22),`${viewport.name}/${theme}/${module}: heading typography is inconsistent: ${JSON.stringify(metrics.headingSizes)}`);
         if(viewport.width<=900){
           assert.equal(metrics.navPosition,"fixed",`${viewport.name}/${theme}: bottom navigation is not fixed`);
           assert.ok(metrics.navLeft>=0&&metrics.navRight<=metrics.viewportWidth+1,`${viewport.name}/${theme}: navigation exceeds screen width`);
