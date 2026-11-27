@@ -448,7 +448,7 @@ function renderStorefrontSettings() {
 async function refresh() {
   const result=await api("/api/admin/bootstrap-data");
   data=result;
-  renderProducts(); renderCategories(); renderPdfFilters(); renderContactsAdmin(); renderStats(); renderInventorySummary(); renderInventoryTypeChart(); renderInventoryAudienceChart(); renderInventoryCapitalChart(); renderInventoryStockAlerts(); renderCatalogSettings(); renderStorefrontSettings();
+  renderProducts(); renderCategories(); renderPdfFilters(); renderContactsAdmin(); renderStats(); renderInventorySummary(); renderInventoryTypeChart(); renderInventoryAudienceChart(); renderInventoryCapitalChart(); syncDashboardInsightsVisibility(); renderInventoryStockAlerts(); renderCatalogSettings(); renderStorefrontSettings();
   initializeSalesForm();
   await refreshStockMovements();
 }
@@ -460,22 +460,16 @@ function renderStats() {
 function renderInventorySummary() {
   const host=$("#inventory-summary-cards");
   if(!host)return;
+  const card=host.closest(".inventory-dashboard");
   const groups=buildInventoryKpiGroups(data.products);
-  if(!groups.length){host.innerHTML='<p class="muted">Todavía no hay existencias registradas. Al dar de alta productos aparecerán aquí los indicadores de inversión, unidades, valor de venta y ganancia potencial.</p>';return;}
-  host.innerHTML=groups.map(group=>`<article class="inventory-currency-group" aria-label="Indicadores de inventario en ${escapeHtml(group.currency)}">
-    <div class="inventory-kpi-heading">
-      <h3>${escapeHtml(group.currency)}</h3>
-      <span>${group.products.toLocaleString("es-NI")} productos con stock</span>
-    </div>
-    <div class="inventory-kpi-grid">
-      ${group.metrics.map(metric=>`<article class="inventory-kpi-card ${metric.key==="profit"?"is-profit":""}">
-        <span>${escapeHtml(metric.label)}</span>
-        <strong>${metric.valueType==="count"?Number(metric.value||0).toLocaleString("es-NI"):formatMoney(metric.value,group.currency)}</strong>
-      </article>`).join("")}
-    </div>
-  </article>`).join("");
+  if(!groups.length){host.innerHTML="";if(card)card.hidden=true;return;}
+  if(card)card.hidden=false;
+  host.innerHTML=groups.map(group=>'<article class="inventory-currency-group" aria-label="Indicadores de inventario en '+escapeHtml(group.currency)+'">'+
+    '<div class="inventory-kpi-heading"><h3>'+escapeHtml(group.currency)+'</h3><span>'+group.products.toLocaleString("es-NI")+' productos con stock</span></div>'+
+    '<div class="inventory-kpi-grid">'+group.metrics.map(metric=>'<article class="inventory-kpi-card '+(metric.key==="profit"?"is-profit":"")+'"><span>'+
+      escapeHtml(metric.label)+'</span><strong>'+(metric.valueType==="count"?Number(metric.value||0).toLocaleString("es-NI"):formatMoney(metric.value,group.currency))+'</strong></article>').join("")+'</div></article>'
+  ).join("");
 }
-
 const inventoryTypeColorClasses = Object.freeze({
   niche: "is-niche",
   arabic: "is-arabic",
@@ -488,10 +482,9 @@ function renderInventoryTypeChart() {
   if (!host) return;
 
   const summary = buildInventoryTypeBreakdown(data.products);
-  if (!summary.totalUnits || !summary.segments.length) {
-    host.innerHTML = '<p class="muted inventory-type-empty">Todavía no hay existencias registradas para mostrar la distribución por tipo.</p>';
-    return;
-  }
+  const card=host.closest(".inventory-type-card");
+  if (!summary.totalUnits || !summary.segments.length) { host.innerHTML=""; if(card)card.hidden=true; return; }
+  if(card)card.hidden=false;
 
   const circumference = 2 * Math.PI * 48;
   let offset = 0;
@@ -550,10 +543,9 @@ function renderInventoryAudienceChart() {
   if (!host) return;
 
   const summary = buildInventoryAudienceBreakdown(data.products);
-  if (!summary.totalUnits || !summary.segments.length) {
-    host.innerHTML = '<p class="muted inventory-audience-empty">Todavía no hay existencias registradas para mostrar la distribución por género.</p>';
-    return;
-  }
+  const card=host.closest(".inventory-audience-card");
+  if (!summary.totalUnits || !summary.segments.length) { host.innerHTML=""; if(card)card.hidden=true; return; }
+  if(card)card.hidden=false;
 
   const circumference = 2 * Math.PI * 48;
   let offset = 0;
@@ -607,10 +599,9 @@ function renderInventoryCapitalChart() {
   if (!host) return;
 
   const groups = buildInventoryCapitalByType(data.products);
-  if (!groups.length) {
-    host.innerHTML = '<p class="muted inventory-capital-empty">Todavía no hay existencias registradas para calcular el capital invertido.</p>';
-    return;
-  }
+  const card=host.closest(".inventory-capital-card");
+  if (!groups.length) { host.innerHTML=""; if(card)card.hidden=true; return; }
+  if(card)card.hidden=false;
 
   const numberFormat = new Intl.NumberFormat("es-NI");
   const percentFormat = new Intl.NumberFormat("es-NI", { maximumFractionDigits: 1 });
@@ -681,6 +672,15 @@ function renderInventoryCapitalChart() {
 }
 
 
+function syncDashboardInsightsVisibility(){
+  const details=$("#inventory-insights");
+  if(!details)return;
+  const cards=[...details.querySelectorAll(".admin-home-chart-grid>.admin-card")];
+  const visibleCount=cards.filter(card=>!card.hidden).length;
+  details.hidden=visibleCount===0;
+  const count=$("#inventory-insights-count");
+  if(count)count.textContent=visibleCount?visibleCount+" gráficos":"Ver gráficos";
+}
 function renderInventoryStockAlerts() {
   const host = $("#inventory-stock-alerts");
   if (!host) return;
@@ -712,21 +712,21 @@ function renderInventoryStockAlerts() {
 
 function renderStockMovements(rows) {
   const body=$("#stock-movements-table");
-  if(!body)return;
+  const details=$("#stock-movement-details");
+  if(!body||!details)return;
+  const entries=Array.isArray(rows)?rows:[];
+  details.hidden=entries.length===0;
+  const count=$("#stock-movements-count");
+  if(count)count.textContent=entries.length.toLocaleString("es-NI")+" movimientos";
   const labels={initial:"Stock inicial",adjustment:"Ajuste",sale:"Venta",sale_reversal:"Reintegro",product_removed:"Producto retirado"};
-  body.innerHTML=rows.map(item=>{
+  body.innerHTML=entries.map(item=>{
     const change=Number(item.quantityChange)||0;
     const sign=change>0?"+":"";
-    return `<tr>
-      <td data-label="Fecha">${escapeHtml(new Date(item.createdAt).toLocaleString("es-NI"))}</td>
-      <td data-label="Producto">${escapeHtml(item.productName)}</td>
-      <td data-label="Movimiento">${escapeHtml(labels[item.type]||item.type)}</td>
-      <td data-label="Variación">${sign}${change}</td>
-      <td data-label="Antes">${Number(item.quantityBefore)||0}</td>
-      <td data-label="Después">${Number(item.quantityAfter)||0}</td>
-      <td data-label="Motivo">${escapeHtml(item.reason)}</td>
-    </tr>`;
-  }).join("")||'<tr><td colspan="7" class="muted">Todavía no hay movimientos registrados.</td></tr>';
+    return '<tr><td data-label="Fecha">'+escapeHtml(new Date(item.createdAt).toLocaleString("es-NI"))+'</td>'+
+      '<td data-label="Producto">'+escapeHtml(item.productName)+'</td><td data-label="Movimiento">'+escapeHtml(labels[item.type]||item.type)+'</td>'+
+      '<td data-label="Variación">'+sign+change+'</td><td data-label="Antes">'+(Number(item.quantityBefore)||0)+'</td>'+
+      '<td data-label="Después">'+(Number(item.quantityAfter)||0)+'</td><td data-label="Motivo">'+escapeHtml(item.reason)+'</td></tr>';
+  }).join("");
 }
 async function refreshStockMovements() {
   const host=$("#stock-movements-table");
@@ -736,7 +736,9 @@ async function refreshStockMovements() {
     renderStockMovements(Array.isArray(result.movements)?result.movements:[]);
     message("#stock-movements-message","");
   }catch(error){
-    host.innerHTML='<tr><td colspan="7" class="muted">No se pudo cargar el historial de inventario.</td></tr>';
+    const details=$("#stock-movement-details");
+    if(details){details.hidden=false;details.open=true;}
+    host.innerHTML="";
     message("#stock-movements-message",error.message,true);
   }
 }
