@@ -21,7 +21,8 @@ test("Block 3 keeps priority KPIs and stock alerts visible while collapsing seco
 });
 
 test("Block 3 hides empty inventory cards and history instead of showing placeholder panels", () => {
-  assert.match(js, /host\.closest\("\.inventory-dashboard"\)\.hidden=true/u);
+  assert.match(js, /const card=host\.closest\("\.inventory-dashboard"\)/u);
+  assert.match(js, /if\(card\)card\.hidden=true/u);
   assert.match(js, /host\.closest\("\.inventory-type-card"\)/u);
   assert.match(js, /host\.closest\("\.inventory-audience-card"\)/u);
   assert.match(js, /host\.closest\("\.inventory-capital-card"\)/u);
@@ -47,8 +48,7 @@ test("Block 4 exposes local product search, stock/publication filters and practi
   assert.match(js, /function getVisibleProducts\(\)/u);
   assert.match(js, /function normalizeProductSearch\(/u);
   assert.match(js, /getProductTypeLabel\(product\.productType\)/u);
-  assert.match(js, /addEventListener\("input",renderProducts\)/u);
-  assert.match(js, /addEventListener\("change",renderProducts\)/u);
+  assert.match(js, /control\.addEventListener\(selector==="#product-search"\?"input":"change",renderProducts\)/u);
 });
 
 test("Block 4 uses the configured low-stock threshold and keeps currency-aware economics untouched", () => {
