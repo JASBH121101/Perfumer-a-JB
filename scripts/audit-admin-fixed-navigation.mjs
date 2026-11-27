@@ -122,15 +122,16 @@ try{
       await page.evaluate(()=>{
         const spacer=document.createElement("div");
         spacer.dataset.navigationAuditSpacer="true";
-        spacer.style.cssText="height:1400px;width:1px;pointer-events:none;opacity:0";
+        spacer.style.cssText="height:1800px;width:1px;pointer-events:none;opacity:0";
         const dashboard=document.querySelector("#dashboard");
         dashboard.dataset.navigationAuditOriginalMinHeight=dashboard.style.minHeight;
         dashboard.style.minHeight="2400px";
-        window.scrollTo(0,1000);
+        document.body.append(spacer);
+        window.scrollTo({top:1000,behavior:"instant"});
       });
       await page.waitForTimeout(50);
       const scrollY=await page.evaluate(()=>window.scrollY);
-      assert.ok(scrollY>0,`${viewport.name}/${theme}: audit page did not scroll`);
+      assert.ok(scrollY>800,`${viewport.name}/${theme}: audit page did not scroll far enough to exercise sticky navigation (${scrollY}px)`);
       const after=await nav.boundingBox();
       if(viewport.width<=900){
         assert.ok(Math.abs(before.y-after.y)<=1,`${viewport.name}/${theme}: fixed nav moved during scroll`);
@@ -171,6 +172,8 @@ try{
         const dashboard=document.querySelector("#dashboard");
         dashboard.style.minHeight=dashboard.dataset.navigationAuditOriginalMinHeight||"";
         delete dashboard.dataset.navigationAuditOriginalMinHeight;
+        document.querySelector("[data-navigation-audit-spacer]")?.remove();
+        document.querySelector("[data-navigationAuditSpacer]")?.remove();
       });
       if(viewport.name==="small-mobile"&&theme==="light"){
         await page.screenshot({path:resolve(screenshotRoot,"fixed-navigation-320px.png"),fullPage:true});
