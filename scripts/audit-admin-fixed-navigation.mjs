@@ -105,6 +105,18 @@ try{
         result.viewports.push({name:`${viewport.name}/${theme}/${module}`,...state,passed:true});
       }
 
+      // Module transitions write shareable hash routes and participate in browser history.
+      await nav.locator('[data-admin-nav="catalog"]').click();
+      await nav.locator('[data-admin-nav="sales"]').click();
+      assert.equal(new URL(page.url()).hash,"#sales",`${viewport.name}/${theme}: active module was not written to the URL`);
+      await page.goBack();
+      await page.waitForFunction(()=>location.hash==="#catalog"&&document.querySelector("#dashboard")?.dataset.activeModule==="catalog");
+      assert.equal(await nav.locator('[data-admin-nav="catalog"]').getAttribute("aria-current"),"page");
+      await page.goForward();
+      await page.waitForFunction(()=>location.hash==="#sales"&&document.querySelector("#dashboard")?.dataset.activeModule==="sales");
+      assert.equal(await nav.locator('[data-admin-nav="sales"]').getAttribute("aria-current"),"page");
+      assertCheck("Module routes synchronize with browser back and forward",{viewport:viewport.name,theme,back:"#catalog",forward:"#sales"});
+
       // Confirm that the bar stays pinned while the document scrolls and tab changes return the user to the top.
       const before=await nav.boundingBox();
       await page.evaluate(()=>{
@@ -142,6 +154,14 @@ try{
       await page.locator('.admin-home-actions [data-admin-nav="catalog"]').click();
       await page.waitForFunction(()=>document.querySelector("#dashboard")?.dataset.activeModule==="catalog");
       assert.equal(await nav.locator('[data-admin-nav="catalog"]').getAttribute("aria-current"),"page");
+      await nav.locator('[data-admin-nav="home"]').click();
+      await page.locator('#admin-panel-catalog [data-admin-nav="sales"][data-open-sale-form]').click();
+      await page.waitForFunction(()=>document.querySelector("#dashboard")?.dataset.activeModule==="sales"&&location.hash==="#sales");
+      assert.equal(await page.locator(".sales-entry-details").evaluate(node=>node.open),true);
+      await page.locator('#admin-panel-sales [data-admin-nav="catalog"]').click();
+      await page.waitForFunction(()=>document.querySelector("#dashboard")?.dataset.activeModule==="catalog"&&location.hash==="#catalog");
+      assert.equal(await nav.locator('[data-admin-nav="catalog"]').getAttribute("aria-current"),"page");
+
       await nav.locator('[data-admin-nav="home"]').click();
       await page.locator('.admin-home-actions [data-open-sale-form]').click();
       await page.waitForFunction(()=>document.querySelector("#dashboard")?.dataset.activeModule==="sales");
