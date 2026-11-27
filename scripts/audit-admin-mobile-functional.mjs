@@ -97,6 +97,35 @@ try{
   await newProductButton.click();
   const editor=page.locator("#product-editor");
   await editor.waitFor({state:"visible"});
+  const saveActionGeometry=await page.evaluate(()=>{
+    const panel=document.querySelector("#product-editor");
+    const form=document.querySelector("#product-form");
+    const scroller=document.querySelector("#product-form-scroll");
+    const actions=form?.querySelector(".product-form-actions");
+    const button=actions?.querySelector('button[type="submit"]');
+    if(!panel||!form||!scroller||!actions||!button)return null;
+    const panelRect=panel.getBoundingClientRect();
+    const before=actions.getBoundingClientRect();
+    const originalScroll=scroller.scrollTop;
+    scroller.scrollTop=scroller.scrollHeight;
+    const after=actions.getBoundingClientRect();
+    const buttonRect=button.getBoundingClientRect();
+    scroller.scrollTop=originalScroll;
+    return {
+      footerOutsideScroller:actions.parentElement===form&&scroller.parentElement===form,
+      fieldsCanScroll:scroller.scrollHeight>scroller.clientHeight+24,
+      footerVisible:after.top>=panelRect.top&&after.bottom<=panelRect.bottom+1,
+      footerPositionStable:Math.abs(before.top-after.top)<=1,
+      saveButtonHeight:buttonRect.height
+    };
+  });
+  assert.ok(saveActionGeometry,"Product editor save action geometry must be measurable");
+  assert.equal(saveActionGeometry.footerOutsideScroller,true,"Save action must remain outside the fields scroller");
+  assert.equal(saveActionGeometry.fieldsCanScroll,true,"Product fields should scroll independently when the form is taller than the viewport");
+  assert.equal(saveActionGeometry.footerVisible,true,"Save action must remain visible inside the editor");
+  assert.equal(saveActionGeometry.footerPositionStable,true,"Save action must not move when product fields scroll");
+  assert.ok(saveActionGeometry.saveButtonHeight>=44,"Product save action must remain comfortably touchable");
+  check("Product editor keeps the save action visible while fields scroll",saveActionGeometry);
   assert.equal(await editor.getAttribute("role"),"dialog");
   assert.equal(await editor.getAttribute("aria-modal"),"true");
   const invalidProduct=await page.locator("#product-form").evaluate(form=>{form.requestSubmit();return !form.checkValidity();});

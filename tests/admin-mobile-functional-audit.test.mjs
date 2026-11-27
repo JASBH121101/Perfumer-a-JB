@@ -122,3 +122,11 @@ test("Browser audit exercises actual sale, stock ledger and generated PDF flows"
   assert.match(audit, /salesWrites\.some\(item=>item\.method==="POST"/);
   assert.match(audit, /salesWrites\.some\(item=>item\.method==="DELETE"/);
 });
+
+test("Browser audit verifies the product save action stays visible while form fields scroll", () => {
+  assert.match(audit, /product-form-scroll/u);
+  assert.match(audit, /product-form-actions/u);
+  assert.ok(audit.includes("footerOutsideScroller:actions.parentElement===form&&scroller.parentElement===form"));
+  assert.ok(audit.includes("footerPositionStable:Math.abs(before.top-after.top)<=1"));
+  assert.match(audit, /Product editor keeps the save action visible while fields scroll/u);
+});

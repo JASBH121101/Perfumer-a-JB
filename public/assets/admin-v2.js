@@ -1004,6 +1004,7 @@ function openEditor(product=null) {
     productEditorHistoryOpen=true;
   }
   editor.hidden=false;
+  $("#product-form-scroll").scrollTop=0;
   editor.scrollIntoView({behavior:"smooth",block:"start"});
   const firstField=form.querySelector('input:not([type="hidden"]):not([disabled]),select:not([disabled]),textarea:not([disabled]),button:not([disabled])');
   (firstField||editor).focus({preventScroll:true});
@@ -1556,9 +1557,18 @@ $("#product-image-gallery").addEventListener("click",event=>{
   if(event.target.closest("[data-move-image]"))moveImageItem(card.dataset.imageItemId,Number(event.target.closest("[data-move-image]").dataset.moveImage));
   else if(event.target.closest("[data-remove-image]"))removeImageItem(card.dataset.imageItemId);
 });
-$("#product-form").addEventListener("invalid",()=>{
+$("#product-form").addEventListener("invalid",event=>{
+  if(event.target instanceof HTMLElement)event.target.setAttribute("aria-invalid","true");
   message("#editor-message","Completa los campos obligatorios antes de guardar.",true);
 },true);
+const clearProductFieldError=event=>{
+  const field=event.target;
+  if(field instanceof HTMLInputElement||field instanceof HTMLSelectElement||field instanceof HTMLTextAreaElement){
+    if(field.checkValidity())field.removeAttribute("aria-invalid");
+  }
+};
+$("#product-form").addEventListener("input",clearProductFieldError);
+$("#product-form").addEventListener("change",clearProductFieldError);
 $("#product-form").addEventListener("submit",async event=>{
   event.preventDefault(); if(busy)return; busy=true;
   const form=event.currentTarget; const values=new FormData(form); const attributes={}; const prices={};
@@ -1575,6 +1585,11 @@ $("#product-form").addEventListener("submit",async event=>{
   if(priceCurrency&&priceAmount!=="") prices[priceCurrency]=Number(priceAmount);
   const payload={name:values.get("name"),categoryId:values.get("categoryId"),catalogCategoryId:values.get("catalogCategoryId")||null,productType:values.get("productType"),description:values.get("description"),status:values.get("status"),isFeatured:values.get("isFeatured")==="on",sortOrder:Math.max(0,Number(values.get("sortOrder")||0)),attributes,prices,purchaseCost:Number(values.get("purchaseCost")),purchaseCostCurrencyCode:priceCurrency,stockQuantity:Number(values.get("stockQuantity")),stockMovementReason:values.get("stockMovementReason")||"",tags:parseProductTags(values.get("tags")||""),images:[]};
   if(!payload.categoryId||!payload.catalogCategoryId){message("#editor-message","Seleccioná un tipo con una categoría de catálogo activa antes de guardar.",true);busy=false;return;}
+  const saveButton=form.querySelector('button[type="submit"]');
+  const previousSaveLabel=saveButton?.textContent||"Guardar producto";
+  const previousSaveDisabled=Boolean(saveButton?.disabled);
+  if(saveButton){saveButton.disabled=true;saveButton.textContent="Guardando…";}
+  form.setAttribute("aria-busy","true");
   const pendingImageCount=editingImages.filter(item=>item.kind==="new"&&item.file).length;
   message("#editor-message",pendingImageCount?"Subiendo fotografías y guardando producto…":"Guardando producto…");
   try{
@@ -1594,7 +1609,11 @@ $("#product-form").addEventListener("submit",async event=>{
   }catch(error){
     message("#editor-message",error.message,true);
   }
-  finally{busy=false;}
+  finally{
+    form.removeAttribute("aria-busy");
+    if(saveButton){saveButton.textContent=previousSaveLabel;saveButton.disabled=previousSaveDisabled;}
+    busy=false;
+  }
 });
 
 $("#catalog-settings-form").addEventListener("submit",async event=>{
