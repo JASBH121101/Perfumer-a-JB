@@ -3,14 +3,34 @@ function initializeAdminNavigation() {
   const navigation = document.querySelector(".admin-nav");
   if (!dashboard || !navigation || navigation.dataset.initialized === "true") return;
 
+  const modules = new Set(["home", "catalog", "sales", "pdf", "settings"]);
   const panels = [...dashboard.querySelectorAll("[data-admin-panel]")];
   const controls = [...dashboard.querySelectorAll("[data-admin-nav]")];
   const navigationControls = [...navigation.querySelectorAll("[data-admin-nav]")];
 
-  const activate = (key, { scrollToTop = true } = {}) => {
+  const moduleFromLocation = () => {
+    const key = window.location.hash.slice(1).trim().toLowerCase();
+    return modules.has(key) ? key : "home";
+  };
+
+  const writeModuleLocation = (key, { replace = false } = {}) => {
+    const url = new URL(window.location.href);
+    url.hash = key;
+    if (url.href === window.location.href) return;
+    const currentState = window.history.state && typeof window.history.state === "object"
+      ? { ...window.history.state }
+      : {};
+    currentState.jbAdminModule = key;
+    if (replace) window.history.replaceState(currentState, "", url);
+    else window.history.pushState(currentState, "", url);
+  };
+
+  const activate = (key, { scrollToTop = true, updateLocation = false, replaceLocation = false } = {}) => {
+    if (!modules.has(key)) return false;
     const activePanel = panels.find(panel => panel.dataset.adminPanel === key);
     if (!activePanel) return false;
 
+    const changed = dashboard.dataset.activeModule !== key;
     panels.forEach(panel => {
       panel.hidden = panel !== activePanel;
     });
@@ -26,10 +46,14 @@ function initializeAdminNavigation() {
     dashboard.dataset.activeModule = key;
     navigation.dataset.activeModule = key;
 
-    if (scrollToTop) {
-      window.scrollTo({ top: 0, behavior: "auto" });
+    if (updateLocation) writeModuleLocation(key, { replace: replaceLocation });
+    if (scrollToTop && changed) window.scrollTo({ top: 0, behavior: "auto" });
+    if (changed) {
+      dashboard.dispatchEvent(new CustomEvent("jb:admin-module-change", {
+        bubbles: false,
+        detail: { module: key }
+      }));
     }
-
     return true;
   };
 
@@ -37,7 +61,7 @@ function initializeAdminNavigation() {
     if (button.dataset.adminNavInitialized === "true") return;
     button.dataset.adminNavInitialized = "true";
     button.addEventListener("click", () => {
-      const activated = activate(button.dataset.adminNav);
+      const activated = activate(button.dataset.adminNav, { updateLocation: true });
       if (!activated) return;
 
       if (button.hasAttribute("data-open-sale-form")) {
@@ -47,8 +71,19 @@ function initializeAdminNavigation() {
     });
   });
 
+  const syncFromLocation = () => {
+    const hash = window.location.hash.slice(1).trim().toLowerCase();
+    const key = moduleFromLocation();
+    if (!modules.has(hash)) writeModuleLocation("home", { replace: true });
+    activate(key, { scrollToTop: true });
+  };
+
   navigation.dataset.initialized = "true";
-  activate("home", { scrollToTop: false });
+  const initialHash = window.location.hash.slice(1).trim().toLowerCase();
+  if (!modules.has(initialHash)) writeModuleLocation("home", { replace: true });
+  activate(moduleFromLocation(), { scrollToTop: false });
+  window.addEventListener("popstate", syncFromLocation);
+  window.addEventListener("hashchange", syncFromLocation);
 }
 
 initializeAdminNavigation();
