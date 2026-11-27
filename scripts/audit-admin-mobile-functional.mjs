@@ -190,6 +190,30 @@ try{
   assert.equal(await editor.isHidden(),true,"Successful create closes the editor");
   assert.ok((await page.locator("#products-table").innerText()).includes("QA Perfume Create Success"),"Successful product must appear after refresh");
   check("Web Admin successfully creates a synthetic perfume through the real form, API and refresh path");
+  const productSearch=page.locator("#product-search");
+  await productSearch.fill("jb qa");
+  assert.match(await page.locator("#products-table").innerText(),/QA Perfume Create Success/u,"Search must match the saved product brand");
+  await productSearch.fill("no existe producto");
+  assert.match(await page.locator("#products-table").innerText(),/No hay productos que coincidan/u,"Unmatched search must show a clean empty state");
+  assert.match(await page.locator("#product-list-summary").innerText(),/0 de 1 productos/u);
+  await productSearch.fill("");
+  await page.locator("#product-status-filter").selectOption("published");
+  assert.match(await page.locator("#products-table").innerText(),/No hay productos que coincidan/u,"Publication filter must hide drafts");
+  await page.locator("#product-status-filter").selectOption("draft");
+  assert.match(await page.locator("#products-table").innerText(),/QA Perfume Create Success/u);
+  await page.locator("#product-status-filter").selectOption("all");
+  await page.locator("#product-stock-filter").selectOption("available");
+  assert.match(await page.locator("#products-table").innerText(),/QA Perfume Create Success/u,"In-stock filter must include positive stock");
+  await page.locator("#product-stock-filter").selectOption("low");
+  assert.match(await page.locator("#products-table").innerText(),/No hay productos que coincidan/u,"Low-stock filter must respect the configured threshold");
+  await page.locator("#product-stock-filter").selectOption("out");
+  assert.match(await page.locator("#products-table").innerText(),/No hay productos que coincidan/u,"Out-of-stock filter must exclude positive quantities");
+  await page.locator("#product-stock-filter").selectOption("all");
+  await page.locator("#product-sort").selectOption("name-asc");
+  assert.match(await page.locator("#products-table").innerText(),/QA Perfume Create Success/u);
+  await page.locator("#product-sort").selectOption("default");
+  check("Product catalogue search, stock filters, publication filters and sorting work locally");
+
 
   const unauthorizedCrud=await page.evaluate(async()=>{
     const token=sessionStorage.getItem("jb_session_token");
