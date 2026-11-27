@@ -53,6 +53,8 @@ test("Block 4 exposes local product search, stock/publication filters and practi
 
 test("Block 4 uses the configured low-stock threshold and keeps currency-aware economics untouched", () => {
   assert.match(js, /data\.settings\?\.stockLowThreshold/u);
+  assert.match(js, /stockFilter==="available"&&stock<=0/u);
+  assert.match(js, /stockFilter==="low"&&\(stock<=0\|\|stock>threshold\)/u);
   assert.match(js, /getProductUnitEconomics\(product\)/u);
   assert.match(js, /formatPrices\(product\)/u);
   assert.match(js, /getVisibleProducts\(\)/u);
