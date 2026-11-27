@@ -1,0 +1,57 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const html = await readFile(new URL("../public/admin/index.html", import.meta.url), "utf8");
+const css = await readFile(new URL("../public/assets/admin-mobile-pwa.css", import.meta.url), "utf8");
+const js = await readFile(new URL("../public/assets/admin-v2.js", import.meta.url), "utf8");
+const worker = await readFile(new URL("../public/admin/sw.js", import.meta.url), "utf8");
+
+test("Block 2 groups product data, photos and publication fields without removing controls", () => {
+  const start = html.indexOf('<section id="product-editor"');
+  const end = html.indexOf('</section>\n    </section>\n  </main>', start);
+  assert.ok(start >= 0 && end > start, "Product editor exists inside the Admin dashboard");
+  const editor = html.slice(start, end);
+  for (const id of ["product-form-scroll", "attribute-fields", "price-fields", "product-images", "product-image-gallery", "editor-message"]) {
+    assert.ok(editor.includes('id="' + id + '"'), "Product editor keeps " + id);
+  }
+  for (const label of ["INFORMACIÓN PRINCIPAL", "Producto y clasificación", "PRESENTACIÓN", "Fotografías del producto", "ORGANIZACIÓN", "Publicación y catálogo"]) {
+    assert.ok(editor.includes(label), "Product editor section is present: " + label);
+  }
+  for (const field of ['name="name"', 'id="template-category"', 'name="tags"', 'name="sortOrder"', 'name="isFeatured"', 'name="status"', 'name="attribute:availability"']) {
+    assert.ok(editor.includes(field), "Existing product field remains: " + field);
+  }
+  const scrollStart = editor.indexOf('id="product-form-scroll"');
+  const actionsStart = editor.indexOf('class="form-actions product-form-actions"');
+  assert.ok(actionsStart > scrollStart, "Save actions follow the independently scrollable form content");
+  assert.match(editor, /aria-describedby="editor-message"/u);
+  assert.match(editor, /aria-live="polite" aria-atomic="true"/u);
+});
+
+test("Block 2 keeps save actions visible while only the product fields region scrolls", () => {
+  const block = css.slice(css.lastIndexOf("/* Block 2 — product editor"));
+  assert.ok(block.length > 0, "Block 2 product editor rules exist");
+  assert.match(block, /#product-editor:not\(\[hidden\]\)\s*\{[\s\S]*?display:flex;[\s\S]*?overflow:hidden/u);
+  assert.match(block, /#product-editor \.product-form-scroll\s*\{[\s\S]*?overflow:auto/u);
+  assert.match(block, /#product-editor \.product-form-actions\s*\{[\s\S]*?flex:0 0 auto/u);
+  assert.match(block, /#product-editor \.product-form-actions button\[type=submit\]\s*\{[\s\S]*?min-height:48px/u);
+  assert.match(block, /env\(safe-area-inset-bottom/u);
+  assert.match(block, /@media\(max-width:380px\)/u);
+});
+
+test("Block 2 improves validation and save feedback without losing product form data", () => {
+  assert.match(js, /event\.target\.setAttribute\("aria-invalid","true"\)/u);
+  assert.match(js, /addEventListener\("input",clearProductFieldError\)/u);
+  assert.match(js, /addEventListener\("change",clearProductFieldError\)/u);
+  assert.match(js, /form\.setAttribute\("aria-busy","true"\)/u);
+  assert.match(js, /saveButton\.disabled=true;saveButton\.textContent="Guardando…"/u);
+  assert.match(js, /saveButton\.disabled=previousSaveDisabled/u);
+  assert.match(js, /\$\("#product-form-scroll"\)\.scrollTop=0/u);
+});
+
+test("Admin reloads the new form assets and invalidates the previous PWA shell cache", () => {
+  assert.match(html, /admin-mobile-pwa\.css\?v=20261127-admin-compact-block2/u);
+  assert.match(html, /admin-v2\.js\?v=20261127-product-form-ergonomics-v2/u);
+  assert.match(worker, /perfumeria-jb-admin-shell-v19/u);
+  assert.doesNotMatch(worker, /perfumeria-jb-admin-shell-v18/u);
+});
