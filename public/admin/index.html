@@ -12,10 +12,10 @@
   <link rel="apple-touch-icon" href="../assets/pwa-admin-apple-touch-icon.png" sizes="180x180" type="image/png">
   <title>Administración — Perfumería JB</title>
   <link rel="stylesheet" href="../assets/styles.css?v=20261123-audience-chart-v1">
-  <link rel="stylesheet" href="../assets/admin-mobile-pwa.css?v=20261127-admin-compact-block2">
+  <link rel="stylesheet" href="../assets/admin-mobile-pwa.css?v=20261127-dashboard-inventory-blocks-3-4">
   <script src="../assets/runtime-config.js"></script>
   <script type="module" src="../assets/admin-navigation.js?v=20261117-compact-admin-v2"></script>
-  <script type="module" src="../assets/admin-v2.js?v=20261127-product-form-ergonomics-v2"></script>
+  <script type="module" src="../assets/admin-v2.js?v=20261127-inventory-filters-v1"></script>
 </head>
 <body class="admin-body">
   <header class="site-header admin-header"><a class="brand" href="../"><img class="brand-logo" src="../assets/logo-perfumeria-jb.svg" alt="Perfumería JB" width="66" height="66"></a><a class="header-link" href="../">Ver tienda ↗</a></header>
@@ -161,75 +161,82 @@
           <div><p class="eyebrow">VISTA GENERAL</p><h2>Resumen del catálogo</h2></div>
           <div class="admin-home-actions"><button class="button button-outline" type="button" data-admin-nav="catalog">Gestionar productos</button><button class="button button-dark" type="button" data-admin-nav="sales" data-open-sale-form>Registrar una venta</button></div>
         </div>
-      <div class="stats-grid"><article class="stat-card"><span>Productos</span><strong id="stat-products">0</strong></article><article class="stat-card"><span>Publicados</span><strong id="stat-published">0</strong></article><article class="stat-card"><span>Borradores</span><strong id="stat-drafts">0</strong></article></div>
+        <div class="stats-grid" aria-label="Estado de los productos">
+          <article class="stat-card"><span>Productos</span><strong id="stat-products">0</strong></article>
+          <article class="stat-card"><span>Publicados</span><strong id="stat-published">0</strong></article>
+          <article class="stat-card"><span>Borradores</span><strong id="stat-drafts">0</strong></article>
+        </div>
 
-      <section class="admin-card inventory-stock-alerts-card" aria-labelledby="inventory-stock-alerts-title">
-        <div class="card-heading"><div><p class="eyebrow">CONTROL DE EXISTENCIAS</p><h2 id="inventory-stock-alerts-title">Alertas de inventario</h2></div></div>
-        <p class="muted admin-home-hint">Agotados y stock bajo según el umbral de Ajustes.</p>
-        <div id="inventory-stock-alerts" class="inventory-stock-alerts" aria-live="polite"><p class="muted">Revisando existencias…</p></div>
-      </section>
-      <section class="admin-card inventory-dashboard" aria-labelledby="inventory-summary-title">
+        <section class="admin-card inventory-stock-alerts-card" aria-labelledby="inventory-stock-alerts-title">
+          <div class="card-heading"><div><p class="eyebrow">PRIORIDAD</p><h2 id="inventory-stock-alerts-title">Alertas de inventario</h2></div></div>
+          <p class="muted admin-home-hint">Productos agotados o con existencias por debajo del umbral configurado.</p>
+          <div id="inventory-stock-alerts" class="inventory-stock-alerts" aria-live="polite"><p class="muted">Revisando existencias…</p></div>
+        </section>
 
-        <div class="card-heading"><div><p class="eyebrow">CAPITAL Y RENTABILIDAD</p><h2 id="inventory-summary-title">Resumen de inventario</h2></div></div>
+        <section class="admin-card inventory-dashboard" aria-labelledby="inventory-summary-title" hidden>
+          <div class="card-heading"><div><p class="eyebrow">CAPITAL Y RENTABILIDAD</p><h2 id="inventory-summary-title">Resumen de inventario</h2></div></div>
+          <p class="muted admin-home-hint">Importes separados por moneda · ganancia bruta potencial.</p>
+          <div id="inventory-summary-cards" class="inventory-summary-cards" aria-live="polite"></div>
+        </section>
 
-        <p class="muted admin-home-hint">Importes separados por moneda · ganancia bruta potencial.</p>
-
-        <div id="inventory-summary-cards" class="inventory-summary-cards" aria-live="polite"><p class="muted">Cargando inventario…</p></div>
-
-      </section>
-      <div class="admin-home-chart-grid">
-      <section class="admin-card inventory-type-card" aria-labelledby="inventory-type-chart-heading">
-        <div class="card-heading">
-          <div>
-            <p class="eyebrow">DISTRIBUCIÓN DE EXISTENCIAS</p>
-            <h2 id="inventory-type-chart-heading">Inventario por tipo</h2>
-          </div>
-        </div>
-        <p class="muted admin-home-hint">Unidades disponibles por familia comercial.</p>
-        <div id="inventory-type-chart" class="inventory-type-chart" aria-live="polite">
-          <p class="muted">Cargando distribución del inventario…</p>
-        </div>
-      </section>
-      <section class="admin-card inventory-capital-card" aria-labelledby="inventory-capital-chart-heading">
-        <div class="card-heading">
-          <div>
-            <p class="eyebrow">DISTRIBUCIÓN DEL CAPITAL</p>
-            <h2 id="inventory-capital-chart-heading">Capital invertido por tipo</h2>
-          </div>
-        </div>
-        <p class="muted admin-home-hint">Costo de compra × existencias. Cada moneda se presenta por separado.</p>
-        <div id="inventory-capital-chart" class="inventory-capital-chart" aria-live="polite">
-          <p class="muted">Calculando capital invertido…</p>
-        </div>
-      </section>
-      <section class="admin-card inventory-audience-card" aria-labelledby="inventory-audience-chart-heading">
-        <div class="card-heading">
-          <div>
-            <p class="eyebrow">DISTRIBUCIÓN DEL INVENTARIO</p>
-            <h2 id="inventory-audience-chart-heading">Inventario por género</h2>
-          </div>
-        </div>
-        <p class="muted admin-home-hint">Unidades disponibles clasificadas como Hombre, Mujer o Unisex.</p>
-        <div id="inventory-audience-chart" class="inventory-audience-chart" aria-live="polite">
-          <p class="muted">Calculando distribución por género…</p>
-        </div>
-      </section>
-      </div>
-      <section class="admin-card stock-movement-history" aria-labelledby="stock-movement-title">
-        <div class="card-heading"><div><p class="eyebrow">TRAZABILIDAD</p><h2 id="stock-movement-title">Movimientos de inventario</h2></div></div>
-        <p class="muted admin-home-hint">Historial de ajustes, ventas, reintegros y retiros.</p>
-        <div class="table-wrap admin-table-wrap">
-          <table><thead><tr><th>Fecha</th><th>Producto</th><th>Movimiento</th><th>Variación</th><th>Antes</th><th>Después</th><th>Motivo</th></tr></thead>
-          <tbody id="stock-movements-table"><tr><td colspan="7" class="muted">Cargando movimientos…</td></tr></tbody></table>
-        </div>
-        <p id="stock-movements-message" class="form-message" role="status" aria-live="polite"></p>
-      </section>
+        <details id="inventory-insights" class="admin-card admin-home-insights" hidden>
+          <summary class="admin-home-details-summary">
+            <span><span class="eyebrow">ANÁLISIS</span><strong>Distribución del inventario</strong><small>Consultá tipos, capital y público en gráficos compactos.</small></span>
+            <span id="inventory-insights-count" class="admin-home-details-count">Ver gráficos</span>
+          </summary>
+          <div class="admin-home-chart-grid">
+            <section class="admin-card inventory-type-card" aria-labelledby="inventory-type-chart-heading" hidden>
+              <div class="card-heading"><div><p class="eyebrow">EXISTENCIAS</p><h2 id="inventory-type-chart-heading">Inventario por tipo</h2><p class="muted admin-home-hint">Unidades disponibles por familia comercial.</p></div></div>
+              <div id="inventory-type-chart" class="inventory-type-chart" aria-live="polite"></div>
             </section>
+            <section class="admin-card inventory-capital-card" aria-labelledby="inventory-capital-chart-heading" hidden>
+              <div class="card-heading"><div><p class="eyebrow">INVERSIÓN</p><h2 id="inventory-capital-chart-heading">Capital invertido por tipo</h2><p class="muted admin-home-hint">Costo de compra × existencias. Cada moneda se presenta por separado.</p></div></div>
+              <div id="inventory-capital-chart" class="inventory-capital-chart" aria-live="polite"></div>
+            </section>
+            <section class="admin-card inventory-audience-card" aria-labelledby="inventory-audience-chart-heading" hidden>
+              <div class="card-heading"><div><p class="eyebrow">PÚBLICO</p><h2 id="inventory-audience-chart-heading">Inventario por género</h2><p class="muted admin-home-hint">Unidades disponibles clasificadas como Hombre, Mujer o Unisex.</p></div></div>
+              <div id="inventory-audience-chart" class="inventory-audience-chart" aria-live="polite"></div>
+            </section>
+          </div>
+        </details>
+
+        <details id="stock-movement-details" class="admin-card stock-movement-history" hidden>
+          <summary class="admin-home-details-summary">
+            <span><span class="eyebrow">TRAZABILIDAD</span><strong id="stock-movement-title">Movimientos de inventario</strong><small>Ajustes, ventas, reintegros y retiros.</small></span>
+            <span id="stock-movements-count" class="admin-home-details-count">Ver historial</span>
+          </summary>
+          <div class="table-wrap admin-table-wrap">
+            <table><thead><tr><th>Fecha</th><th>Producto</th><th>Movimiento</th><th>Variación</th><th>Antes</th><th>Después</th><th>Motivo</th></tr></thead>
+            <tbody id="stock-movements-table"></tbody></table>
+          </div>
+          <p id="stock-movements-message" class="form-message" role="status" aria-live="polite"></p>
+        </details>
+      </section>
+
       <section id="admin-panel-catalog" class="admin-module" data-admin-panel="catalog">
-      <div class="admin-layout">
-        <section class="admin-card"><div class="card-heading"><div><p class="eyebrow">INVENTARIO DEL CATÁLOGO</p><h2>Productos</h2></div><button id="new-product" type="button" class="button button-dark" aria-haspopup="dialog" aria-controls="product-editor">＋ Nuevo producto</button></div><div id="admin-message" class="form-message" role="status"></div><div class="table-wrap admin-table-wrap products-table-wrap"><table><thead><tr><th>Producto</th><th>Tipo</th><th>Precio</th><th>Stock</th><th>Ganancia / unidad</th><th>Margen bruto</th><th>Estado</th><th>Acciones</th></tr></thead><tbody id="products-table"></tbody></table></div></section>
-        <section class="admin-card"><div class="card-heading"><div><p class="eyebrow">ORGANIZACIÓN</p><h2>Categorías</h2></div></div><form id="category-form" class="inline-form"><label class="sr-only" for="category-name">Nombre de categoría</label><input id="category-name" name="name" maxlength="80" required><button class="button button-outline" type="submit">Agregar</button></form><ul id="category-list" class="category-list"></ul></section>
-      </div>
+        <div class="admin-layout">
+          <section class="admin-card product-catalog-admin-card">
+            <div class="card-heading">
+              <div><p class="eyebrow">INVENTARIO DEL CATÁLOGO</p><h2>Productos</h2></div>
+              <button id="new-product" type="button" class="button button-dark" aria-haspopup="dialog" aria-controls="product-editor">＋ Nuevo producto</button>
+            </div>
+            <div id="admin-message" class="form-message" role="status"></div>
+            <div class="product-list-toolbar" role="search" aria-label="Buscar y filtrar productos">
+              <label class="product-search-field"><span>Buscar</span><input id="product-search" type="search" autocomplete="off" spellcheck="false" aria-label="Buscar por nombre, marca, SKU o tipo" /></label>
+              <label><span>Existencias</span><select id="product-stock-filter" aria-label="Filtrar por existencias"><option value="all">Todas</option><option value="available">Con stock</option><option value="low">Stock bajo</option><option value="out">Agotados</option></select></label>
+              <label><span>Publicación</span><select id="product-status-filter" aria-label="Filtrar por publicación"><option value="all">Todos</option><option value="published">Publicados</option><option value="draft">Borradores</option></select></label>
+              <label><span>Ordenar</span><select id="product-sort" aria-label="Ordenar productos"><option value="default">Orden original</option><option value="name-asc">Nombre A–Z</option><option value="stock-desc">Más existencias</option><option value="stock-asc">Menos existencias</option></select></label>
+            </div>
+            <p id="product-list-summary" class="product-list-summary" role="status" aria-live="polite">Cargando productos…</p>
+            <div class="table-wrap admin-table-wrap products-table-wrap">
+              <table><thead><tr><th>Producto</th><th>Tipo</th><th>Precio</th><th>Stock</th><th>Ganancia / unidad</th><th>Margen bruto</th><th>Estado</th><th>Acciones</th></tr></thead><tbody id="products-table"></tbody></table>
+            </div>
+          </section>
+          <section class="admin-card">
+            <div class="card-heading"><div><p class="eyebrow">ORGANIZACIÓN</p><h2>Categorías</h2></div></div>
+            <form id="category-form" class="inline-form"><label class="sr-only" for="category-name">Nombre de categoría</label><input id="category-name" name="name" maxlength="80" required><button class="button button-outline" type="submit">Agregar</button></form><ul id="category-list" class="category-list"></ul>
+          </section>
+        </div>
       </section>
       <section id="admin-panel-settings" class="admin-module" data-admin-panel="settings" hidden>
         <header class="admin-settings-heading">

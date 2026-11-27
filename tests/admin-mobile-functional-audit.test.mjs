@@ -130,3 +130,18 @@ test("Browser audit verifies the product save action stays visible while form fi
   assert.ok(audit.includes("footerPositionStable:Math.abs(before.top-after.top)<=1"));
   assert.match(audit, /Product editor keeps the save action visible while fields scroll/u);
 });
+
+test("Browser audit exercises the dashboard disclosure and local product inventory controls", () => {
+  for (const selector of ["#inventory-insights", "#stock-movement-details", "#product-search", "#product-stock-filter", "#product-status-filter", "#product-sort"]) {
+    assert.ok(adminHtml.includes(selector.slice(1)), "Admin markup includes " + selector);
+  }
+  for (const phrase of [
+    'productSearch.fill("jb qa")',
+    'selectOption("published")',
+    'selectOption("available")',
+    'selectOption("low")',
+    'selectOption("out")',
+    'selectOption("name-asc")',
+    "Product catalogue search, stock filters, publication filters and sorting work locally",
+  ]) assert.ok(audit.includes(phrase), "Browser audit covers " + phrase);
+});

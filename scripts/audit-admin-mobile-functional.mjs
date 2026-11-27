@@ -190,6 +190,30 @@ try{
   assert.equal(await editor.isHidden(),true,"Successful create closes the editor");
   assert.ok((await page.locator("#products-table").innerText()).includes("QA Perfume Create Success"),"Successful product must appear after refresh");
   check("Web Admin successfully creates a synthetic perfume through the real form, API and refresh path");
+  const productSearch=page.locator("#product-search");
+  await productSearch.fill("jb qa");
+  assert.match(await page.locator("#products-table").innerText(),/QA Perfume Create Success/u,"Search must match the saved product brand");
+  await productSearch.fill("no existe producto");
+  assert.match(await page.locator("#products-table").innerText(),/No hay productos que coincidan/u,"Unmatched search must show a clean empty state");
+  assert.match(await page.locator("#product-list-summary").innerText(),/0 de 1 productos/u);
+  await productSearch.fill("");
+  await page.locator("#product-status-filter").selectOption("published");
+  assert.match(await page.locator("#products-table").innerText(),/No hay productos que coincidan/u,"Publication filter must hide drafts");
+  await page.locator("#product-status-filter").selectOption("draft");
+  assert.match(await page.locator("#products-table").innerText(),/QA Perfume Create Success/u);
+  await page.locator("#product-status-filter").selectOption("all");
+  await page.locator("#product-stock-filter").selectOption("available");
+  assert.match(await page.locator("#products-table").innerText(),/QA Perfume Create Success/u,"In-stock filter must include positive stock");
+  await page.locator("#product-stock-filter").selectOption("low");
+  assert.match(await page.locator("#products-table").innerText(),/No hay productos que coincidan/u,"Low-stock filter must respect the configured threshold");
+  await page.locator("#product-stock-filter").selectOption("out");
+  assert.match(await page.locator("#products-table").innerText(),/No hay productos que coincidan/u,"Out-of-stock filter must exclude positive quantities");
+  await page.locator("#product-stock-filter").selectOption("all");
+  await page.locator("#product-sort").selectOption("name-asc");
+  assert.match(await page.locator("#products-table").innerText(),/QA Perfume Create Success/u);
+  await page.locator("#product-sort").selectOption("default");
+  check("Product catalogue search, stock filters, publication filters and sorting work locally");
+
 
   const unauthorizedCrud=await page.evaluate(async()=>{
     const token=sessionStorage.getItem("jb_session_token");
@@ -248,7 +272,7 @@ try{
   await page.locator("#product-form button[type=submit]").click();
   await page.waitForFunction(()=>{
     const row=[...document.querySelectorAll("#products-table tr")].find(item=>item.textContent.includes("QA Perfume CRUD Edited"));
-    return row?.cells[3]?.textContent.trim()==="6";
+    return row?.querySelector(".product-stock-value")?.textContent.trim()==="6";
   });
   check("Editing product stock creates a visible positive adjustment and updates the inventory count");
   await page.locator('#products-table [data-edit="qa-product-1"]').click();
@@ -258,7 +282,7 @@ try{
   await page.locator("#product-form button[type=submit]").click();
   await page.waitForFunction(()=>{
     const row=[...document.querySelectorAll("#products-table tr")].find(item=>item.textContent.includes("QA Perfume CRUD Edited"));
-    return row?.cells[3]?.textContent.trim()==="5";
+    return row?.querySelector(".product-stock-value")?.textContent.trim()==="5";
   });
   check("Editing product stock downward records the count correction without losing product data");
 
@@ -309,7 +333,7 @@ try{
   await page.locator("#sale-form button[type=submit]").click();
   await page.waitForFunction(()=>document.querySelector("#sale-message")?.textContent.includes("Existencias insuficientes"));
   assert.equal(await page.locator("#sales-table tr").count(),1,"An insufficient-stock sale must not be recorded");
-  assert.equal((await page.locator("#products-table tr").filter({hasText:"QA Perfume CRUD Edited"}).locator("td").nth(3).innerText()).trim(),"5");
+  assert.equal((await page.locator("#products-table tr").filter({hasText:"QA Perfume CRUD Edited"}).locator(".product-stock-value").innerText()).trim(),"5");
   check("Sales API rejects a quantity greater than available stock and leaves inventory unchanged");
 
   await page.locator('#sale-form [name="quantity"]').fill("2");
@@ -321,16 +345,19 @@ try{
   const saleRow=page.locator("#sales-table tr").filter({hasText:"QA Perfume CRUD Edited"});
   assert.equal((await saleRow.locator("td").nth(2).innerText()).trim(),"2");
   assert.ok((await page.locator("#sales-summary-cards").innerText()).includes("750"),"Net sales summary must include revenue less cost and extra expense");
-  assert.equal((await page.locator("#products-table tr").filter({hasText:"QA Perfume CRUD Edited"}).locator("td").nth(3).innerText()).trim(),"3");
+  assert.equal((await page.locator("#products-table tr").filter({hasText:"QA Perfume CRUD Edited"}).locator(".product-stock-value").innerText()).trim(),"3");
   check("A successful sale records revenue, cost and expense, deducts stock, and refreshes the Admin summary");
   await page.screenshot({path:resolve(screenshots,"sales-recorded-mobile.png"),fullPage:true});
 
   page.once("dialog",dialog=>dialog.accept());
   await saleRow.locator("[data-delete-sale]").click();
   await page.waitForFunction(()=>!document.querySelector("#sales-table")?.textContent.includes("QA Perfume CRUD Edited"));
-  assert.equal((await page.locator("#products-table tr").filter({hasText:"QA Perfume CRUD Edited"}).locator("td").nth(3).innerText()).trim(),"5");
+  assert.equal((await page.locator("#products-table tr").filter({hasText:"QA Perfume CRUD Edited"}).locator(".product-stock-value").innerText()).trim(),"5");
   check("Deleting a sale restores the exact quantity to inventory and removes the sale from history");
   await page.locator('.admin-nav [data-admin-nav="home"]').click();
+  const movementDetails=page.locator("#stock-movement-details");
+  await movementDetails.waitFor({state:"visible"});
+  if(!(await movementDetails.evaluate(node=>node.open)))await movementDetails.locator("summary").click();
   const reversalRow=page.locator("#stock-movements-table tr").filter({hasText:"Reintegro por anulación de venta"});
   await reversalRow.waitFor({state:"visible"});
   assert.equal((await reversalRow.locator("td").nth(3).innerText()).trim(),"+2");

@@ -41,6 +41,30 @@ try{
         await nav.locator(`[data-admin-nav="${module}"]`).click();
         const panel=page.locator(`[data-admin-panel="${module}"]`);
         await panel.waitFor({state:"visible",timeout:5000});
+        if(module==="home"){
+          const disclosures=await page.evaluate(()=>{
+            const insights=document.querySelector("#inventory-insights");
+            const movements=document.querySelector("#stock-movement-details");
+            const chartCount=[...document.querySelectorAll("#inventory-insights .admin-home-chart-grid>.admin-card")].filter(card=>!card.hidden).length;
+            const movementCount=document.querySelectorAll("#stock-movements-table tr").length;
+            return {insightsOpen:insights?.open===true,insightsHidden:insights?.hidden===true,chartCount,movementsHidden:movements?.hidden===true,movementCount};
+          });
+          assert.equal(disclosures.insightsOpen,false,"Dashboard charts must stay collapsed until the owner opens them");
+          assert.equal(disclosures.insightsHidden,disclosures.chartCount===0,"Dashboard must hide the chart disclosure only when it has no chart data");
+          assert.equal(disclosures.movementsHidden,disclosures.movementCount===0,"Dashboard must hide an empty movement history");
+        }
+        if(module==="catalog"){
+          const toolbar=page.locator(".product-list-toolbar");
+          const controls=await toolbar.locator("input,select").evaluateAll(nodes=>nodes.map(node=>{
+            const rect=node.getBoundingClientRect();
+            return {visible:rect.width>0&&rect.height>0,height:rect.height,left:rect.left,right:rect.right};
+          }));
+          const geometry=await toolbar.evaluate(node=>({width:node.clientWidth,scrollWidth:node.scrollWidth,viewportWidth:document.documentElement.clientWidth}));
+          assert.equal(controls.length,4,"Product search and all three filters must remain present");
+          assert.ok(controls.every(item=>item.visible&&item.height>=44),"All product filters must remain visible and touch-friendly");
+          assert.ok(controls.every(item=>item.left>=0&&item.right<=geometry.viewportWidth+1),"Product filters must stay inside the viewport");
+          assert.ok(geometry.scrollWidth<=geometry.width+1,"Product filter toolbar must not overflow horizontally");
+        }
         const metrics=await page.evaluate(({module})=>{
           const nav=document.querySelector(".admin-nav");
           const panel=document.querySelector(`[data-admin-panel="${module}"]`);
