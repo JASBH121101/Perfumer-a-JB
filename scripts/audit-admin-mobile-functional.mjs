@@ -126,6 +126,50 @@ try{
   assert.equal(saveActionGeometry.footerPositionStable,true,"Save action must not move when product fields scroll");
   assert.ok(saveActionGeometry.saveButtonHeight>=44,"Product save action must remain comfortably touchable");
   check("Product editor keeps the save action visible while fields scroll",saveActionGeometry);
+
+  // Approximate Android's software-keyboard resize by reducing the emulated visual viewport.
+  // The workflow runs this only against the isolated synthetic API preview.
+  await page.locator('#product-form [name="tags"]').focus();
+  await page.setViewportSize({width:390,height:430});
+  await page.waitForFunction(()=>Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--admin-visual-viewport-height"))>0);
+  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+  const keyboardViewportGeometry=await page.evaluate(()=>{
+    const panel=document.querySelector("#product-editor");
+    const scroller=document.querySelector("#product-form-scroll");
+    const actions=panel?.querySelector(".product-form-actions");
+    const save=actions?.querySelector('button[type="submit"]');
+    const focused=document.activeElement;
+    if(!panel||!scroller||!actions||!save)return null;
+    const panelRect=panel.getBoundingClientRect();
+    const scrollRect=scroller.getBoundingClientRect();
+    const footerRect=actions.getBoundingClientRect();
+    const saveRect=save.getBoundingClientRect();
+    const focusedRect=focused instanceof HTMLElement?focused.getBoundingClientRect():null;
+    const viewportHeight=window.visualViewport?.height||window.innerHeight;
+    return {
+      viewportHeight,
+      panelTop:panelRect.top,
+      panelBottom:panelRect.bottom,
+      panelInsideViewport:panelRect.top>=0&&panelRect.bottom<=viewportHeight+1,
+      footerBottom:footerRect.bottom,
+      footerInsideViewport:footerRect.top>=panelRect.top&&footerRect.bottom<=panelRect.bottom+1&&footerRect.bottom<=viewportHeight+1,
+      saveButtonInsideViewport:saveRect.bottom<=viewportHeight+1&&saveRect.top>=0,
+      fieldsRemainScrollable:scroller.scrollHeight>scroller.clientHeight+24,
+      focusedFieldVisible:Boolean(focusedRect&&focusedRect.top>=scrollRect.top-1&&focusedRect.bottom<=scrollRect.bottom+1),
+      visualViewportVariable:getComputedStyle(document.documentElement).getPropertyValue("--admin-visual-viewport-height").trim()
+    };
+  });
+  assert.ok(keyboardViewportGeometry,"Reduced visual viewport geometry must be measurable");
+  assert.equal(keyboardViewportGeometry.panelInsideViewport,true,"Product editor must fit inside the reduced viewport while the software keyboard is open");
+  assert.equal(keyboardViewportGeometry.footerInsideViewport,true,"Save actions must remain inside the visible product editor with the keyboard open");
+  assert.equal(keyboardViewportGeometry.saveButtonInsideViewport,true,"Save button must remain visible above the software keyboard");
+  assert.equal(keyboardViewportGeometry.fieldsRemainScrollable,true,"Product fields must remain independently scrollable with the keyboard open");
+  assert.equal(keyboardViewportGeometry.focusedFieldVisible,true,"The focused product field must be scrolled into the visible field area");
+  check("Android keyboard viewport keeps the editor footer visible and focused fields reachable",keyboardViewportGeometry);
+  await page.screenshot({path:resolve(screenshots,"product-editor-keyboard-mobile.png"),fullPage:true});
+  await page.setViewportSize({width:390,height:844});
+  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+
   assert.equal(await editor.getAttribute("role"),"dialog");
   assert.equal(await editor.getAttribute("aria-modal"),"true");
   const invalidProduct=await page.locator("#product-form").evaluate(form=>{form.requestSubmit();return !form.checkValidity();});
