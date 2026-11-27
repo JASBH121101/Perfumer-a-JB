@@ -746,25 +746,88 @@ function formatPrices(product) {
   const prices=product.prices||{};
   return Object.entries(prices).map(([currency,amount])=>new Intl.NumberFormat("es-NI",{style:"currency",currency}).format(amount)).join(" · ") || "—";
 }
+function normalizeProductSearch(value){
+  return String(value??"").normalize("NFD").replace(/[\u0300-\u036f]/gu,"").toLocaleLowerCase("es-NI").trim();
+}
+function getVisibleProducts(){
+  const query=normalizeProductSearch($("#product-search")?.value||"");
+  const stockFilter=$("#product-stock-filter")?.value||"all";
+  const statusFilter=$("#product-status-filter")?.value||"all";
+  const sort=$("#product-sort")?.value||"default";
+  const threshold=Math.max(1,Number(data.settings?.stockLowThreshold)||3);
+  const collator=new Intl.Collator("es-NI",{sensitivity:"base",numeric:true});
+  const filtered=data.products.filter(product=>{
+    const stock=Math.max(0,Number(product.stockQuantity)||0);
+    if(statusFilter!=="all"&&product.status!==statusFilter)return false;
+    if(stockFilter==="available"&&stock<=threshold)return false;
+    if(stockFilter==="low"&&(stock<=0||stock>threshold))return false;
+    if(stockFilter==="out"&&stock>0)return false;
+    if(query){
+      const searchText=[product.name,product.sku,product.slug,product.attributes?.brand,product.productType,getProductTypeLabel(product.productType)]
+        .map(normalizeProductSearch).join(" ");
+      if(!searchText.includes(query))return false;
+    }
+    return true;
+  });
+  if(sort==="name-asc")filtered.sort((a,b)=>collator.compare(a.name||"",b.name||""));
+  else if(sort==="stock-desc")filtered.sort((a,b)=>(Number(b.stockQuantity)||0)-(Number(a.stockQuantity)||0));
+  else if(sort==="stock-asc")filtered.sort((a,b)=>(Number(a.stockQuantity)||0)-(Number(b.stockQuantity)||0));
+  return filtered;
+}
 function renderProducts() {
-  $("#products-table").innerHTML=data.products.map(product=>{
+  const visibleProducts=getVisibleProducts();
+  const summary=$("#product-list-summary");
+  if(summary){
+    summary.textContent=data.products.length
+      ? "Mostrando "+visibleProducts.length.toLocaleString("es-NI")+" de "+data.products.length.toLocaleString("es-NI")+" productos"
+      : "Todavía no hay productos registrados.";
+  }
+  $("#products-table").innerHTML=visibleProducts.map(product=>{
     const economics=getProductUnitEconomics(product);
-    const {currency,salePrice,purchaseCost:unitCost,unitProfit}=economics;
+    const {currency,unitProfit}=economics;
     const unitMargin=economics.grossMargin===null?"—":new Intl.NumberFormat("es-NI",{style:"percent",minimumFractionDigits:1,maximumFractionDigits:1}).format(economics.grossMargin);
-    return `<tr>
-      <td data-label="Producto"><strong>${escapeHtml(product.name)}</strong>${product.isFeatured?'<br><span class="pill-status published">Destacado</span>':""}<br><span class="muted">${escapeHtml(product.sku||product.slug||"")}</span></td>
-      <td data-label="Tipo">${escapeHtml(getProductTypeLabel(product.productType))}</td>
-      <td data-label="Precio">${escapeHtml(formatPrices(product))}</td>
-      <td data-label="Stock">${Number(product.stockQuantity)||0}</td>
-      <td data-label="Ganancia / unidad">${formatMoney(unitProfit,currency)}</td>
-      <td data-label="Margen bruto">${unitMargin}</td>
-      <td data-label="Estado"><span class="pill-status ${product.status==="published"?"published":""}">${product.status==="published"?"Publicado":"Borrador"}</span></td>
-      <td data-label="Acciones"><div class="table-actions"><button type="button" data-edit="${escapeHtml(product.id)}">Editar</button><button type="button" data-delete="${escapeHtml(product.id)}">Eliminar</button></div></td>
-    </tr>`;
-  }).join("") || '<tr><td colspan="8" class="muted">Todavía no hay productos registrados.</td></tr>';
+    const stock=Math.max(0,Number(product.stockQuantity)||0);
+    const threshold=Math.max(1,Number(data.settings?.stockLowThreshold)||3);
+    const stockClass=stock===0?"is-out":stock<=threshold?"is-low":"is-ok";
+    const stockLabel=stock===0?"Agotado":stock<=threshold?"Stock bajo":"En stock";
+    const firstImage=Array.isArray(product.images)?product.images[0]:"";
+    const photoUrl=firstImage?imageItemSource(firstImage):"";
+    const imageMarkup=photoUrl
+      ? '<img class="product-list-thumbnail" data-product-image src="'+escapeHtml(photoUrl)+'" alt="" loading="lazy">'
+      : '<span class="product-list-thumbnail is-placeholder" aria-hidden="true">JB</span>';
+    return '<tr>'+
+      '<td data-label="Producto"><div class="product-list-identity">'+imageMarkup+'<span class="product-list-copy"><strong>'+escapeHtml(product.name)+'</strong>'+
+        (product.isFeatured?'<span class="pill-status featured">Destacado</span>':"")+
+        '<small>'+escapeHtml(product.sku||product.slug||"Sin SKU")+'</small></span></div></td>'+
+      '<td data-label="Tipo">'+escapeHtml(getProductTypeLabel(product.productType))+'</td>'+
+      '<td data-label="Precio">'+escapeHtml(formatPrices(product))+'</td>'+
+      '<td data-label="Stock"><span class="product-stock-value">'+stock.toLocaleString("es-NI")+'</span><span class="product-stock-state '+stockClass+'">'+stockLabel+'</span></td>'+
+      '<td data-label="Ganancia / unidad">'+formatMoney(unitProfit,currency)+'</td>'+
+      '<td data-label="Margen bruto">'+unitMargin+'</td>'+
+      '<td data-label="Estado"><span class="pill-status '+(product.status==="published"?"published":"")+'">'+(product.status==="published"?"Publicado":"Borrador")+'</span></td>'+
+      '<td data-label="Acciones"><div class="table-actions"><button type="button" data-edit="'+escapeHtml(product.id)+'">Editar</button><button type="button" data-delete="'+escapeHtml(product.id)+'">Eliminar</button></div></td>'+
+    '</tr>';
+  }).join("") || (data.products.length
+    ? '<tr><td colspan="8" class="muted">No hay productos que coincidan con esos filtros.</td></tr>'
+    : '<tr><td colspan="8" class="muted">Todavía no hay productos registrados. Usá «Nuevo producto» para comenzar.</td></tr>');
+  $("#products-table").querySelectorAll("[data-product-image]").forEach(image=>{
+    image.addEventListener("error",()=>{
+      const placeholder=document.createElement("span");
+      placeholder.className="product-list-thumbnail is-placeholder";
+      placeholder.setAttribute("aria-hidden","true");
+      placeholder.textContent="JB";
+      image.replaceWith(placeholder);
+    },{once:true});
+  });
   $("#products-table").querySelectorAll("[data-edit]").forEach(button=>button.addEventListener("click",()=>openEditor(data.products.find(item=>item.id===button.dataset.edit))));
   $("#products-table").querySelectorAll("[data-delete]").forEach(button=>button.addEventListener("click",()=>removeProduct(button.dataset.delete)));
 }
+["#product-search","#product-stock-filter","#product-status-filter","#product-sort"].forEach(selector=>{
+  const control=$(selector);
+  if(!control)return;
+  control.addEventListener(selector==="#product-search"?"input":"change",renderProducts);
+});
+
 function renderCategories() {
   $("#category-list").innerHTML=data.categories.map(category=>`<li><span>${escapeHtml(category.name)}</span><span>${category.isActive?"Activa":"Inactiva"} <button data-toggle-category="${escapeHtml(category.id)}" data-active="${category.isActive?"false":"true"}">${category.isActive?"Desactivar":"Activar"}</button></span></li>`).join("");
   $("#category-list").querySelectorAll("[data-toggle-category]").forEach(button=>button.addEventListener("click",()=>toggleCategory(button.dataset.toggleCategory,button.dataset.active==="true")));
