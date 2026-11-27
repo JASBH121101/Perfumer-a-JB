@@ -126,7 +126,7 @@ test("Browser audit exercises actual sale, stock ledger and generated PDF flows"
 test("Browser audit verifies the product save action stays visible while form fields scroll", () => {
   assert.match(audit, /product-form-scroll/u);
   assert.match(audit, /product-form-actions/u);
-  assert.match(audit, /footerOutsideScroller:true/u);
+  assert.ok(audit.includes("footerOutsideScroller:actions.parentElement===form&&scroller.parentElement===form"));
   assert.match(audit, /footerPositionStable:true/u);
   assert.match(audit, /Product editor keeps the save action visible while fields scroll/u);
 });
