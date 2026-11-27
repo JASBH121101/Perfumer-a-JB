@@ -127,6 +127,6 @@ test("Browser audit verifies the product save action stays visible while form fi
   assert.match(audit, /product-form-scroll/u);
   assert.match(audit, /product-form-actions/u);
   assert.ok(audit.includes("footerOutsideScroller:actions.parentElement===form&&scroller.parentElement===form"));
-  assert.match(audit, /footerPositionStable:true/u);
+  assert.ok(audit.includes("footerPositionStable:Math.abs(before.top-after.top)<=1"));
   assert.match(audit, /Product editor keeps the save action visible while fields scroll/u);
 });
