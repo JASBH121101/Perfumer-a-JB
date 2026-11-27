@@ -759,7 +759,7 @@ function getVisibleProducts(){
   const filtered=data.products.filter(product=>{
     const stock=Math.max(0,Number(product.stockQuantity)||0);
     if(statusFilter!=="all"&&product.status!==statusFilter)return false;
-    if(stockFilter==="available"&&stock<=threshold)return false;
+    if(stockFilter==="available"&&stock<=0)return false;
     if(stockFilter==="low"&&(stock<=0||stock>threshold))return false;
     if(stockFilter==="out"&&stock>0)return false;
     if(query){
