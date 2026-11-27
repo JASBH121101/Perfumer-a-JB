@@ -47,7 +47,7 @@ test("Short landscape mobile layout keeps navigation compact and touchable", () 
 });
 
 test("Navigation activation updates active state and hides every inactive panel", () => {
-  assert.match(navigation, /const activate = \(key, \{ scrollToTop = true \} = \{\}\)/);
+    assert.match(navigation, /const activate = \\(key, \\{ scrollToTop = true, updateLocation = false, replaceLocation = false \\} = \\{\\}\\)/);
   assert.match(navigation, /panel\.hidden = panel !== activePanel/);
   assert.match(navigation, /setAttribute\("aria-current", "page"\)/);
   assert.match(navigation, /dashboard\.dataset\.activeModule = key/);
