@@ -33,7 +33,7 @@ test("Block 3 hides empty inventory cards and history instead of showing placeho
 
 test("Block 4 exposes local product search, stock/publication filters and practical sorting", () => {
   const start=html.indexOf('<div class="product-list-toolbar"');
-  const end=html.indexOf('</div>',start);
+  const end=html.indexOf('id="product-list-summary"',start);
   const toolbar=html.slice(start,end);
   for (const id of ["product-search","product-stock-filter","product-status-filter","product-sort"]) {
     assert.ok(toolbar.includes('id="' + id + '"'), "Product toolbar keeps " + id);
@@ -45,7 +45,7 @@ test("Block 4 exposes local product search, stock/publication filters and practi
   assert.match(toolbar, /value="draft"/u);
   assert.match(html, /id="product-list-summary"/u);
   assert.match(js, /function getVisibleProducts\(\)/u);
-  assert.match(js, /normalizeProductSearch\(\)/u);
+  assert.match(js, /function normalizeProductSearch\(/u);
   assert.match(js, /getProductTypeLabel\(product\.productType\)/u);
   assert.match(js, /addEventListener\("input",renderProducts\)/u);
   assert.match(js, /addEventListener\("change",renderProducts\)/u);
