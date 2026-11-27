@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 
 const styles = await readFile(new URL("../public/assets/admin-mobile-pwa.css", import.meta.url), "utf8");
 const html = await readFile(new URL("../public/admin/index.html", import.meta.url), "utf8");
+const responsiveAudit = await readFile(new URL("../scripts/audit-admin-responsive-modules.mjs", import.meta.url), "utf8");
 
 test("Block 1 compacts Admin cards and dashboard rhythm at mobile and tablet widths", () => {
   const block = styles.slice(styles.lastIndexOf("/* Block 1 — compact Admin ergonomics"));
@@ -24,4 +25,10 @@ test("Block 1 keeps touch targets and all five Admin modules intact", () => {
     assert.match(html, new RegExp('data-admin-panel="' + section + '"', "u"));
   }
   assert.match(html, /admin-mobile-pwa\.css\?v=/u);
+});
+
+test("Block 1 responsive certification includes narrow 320px phones", () => {
+  assert.match(responsiveAudit, /name:"narrow-mobile",width:320,height:740/u);
+  assert.match(responsiveAudit, /name:"compact-mobile",width:360,height:800/u);
+  assert.match(responsiveAudit, /name:"mobile",width:390,height:844/u);
 });
