@@ -57,11 +57,21 @@ test("Navigation switches panels and communicates the active section", () => {
   assert.match(navigationScript, /panel\.hidden = panel !== activePanel/);
   assert.match(navigationScript, /setAttribute\("aria-current", "page"\)/);
   assert.match(navigationScript, /hasAttribute\("data-open-sale-form"\)/);
-  assert.match(html, /data-open-sale-form/);\n  assert.match(navigationScript, /window\.history\.pushState\(currentState, "", url\)/u);\n  assert.match(navigationScript, /window\.addEventListener\("popstate", syncFromLocation\)/u);\n  assert.match(navigationScript, /window\.addEventListener\("hashchange", syncFromLocation\)/u);\n  assert.match(navigationScript, /jb:admin-module-change/u);
+  assert.match(html, /data-open-sale-form/);
+  assert.match(navigationScript, /window\.history\.pushState\(currentState, "", url\)/u);
+  assert.match(navigationScript, /window\.addEventListener\("popstate", syncFromLocation\)/u);
+  assert.match(navigationScript, /window\.addEventListener\("hashchange", syncFromLocation\)/u);
+  assert.match(navigationScript, /jb:admin-module-change/u);
   assert.match(script, /initializeSalesForm\(\)/);
 });
 
-test("Module navigation provides working catalog-to-sales and sales-to-inventory quick actions", () => {\n  assert.match(html, /class="admin-module-actions"[\s\S]*?data-admin-nav="sales" data-open-sale-form/u);\n  assert.match(html, /class="sales-summary-toolbar"[\s\S]*?data-admin-nav="catalog">Ver inventario/u);\n  assert.match(script, /jb:admin-module-change[\s\S]*?ensureSalesLoaded\(\)/u);\n});\n\ntest("Compact navigation adapts to mobile and keeps the product editor in an overlay", () => {
+test("Module navigation provides working catalog-to-sales and sales-to-inventory quick actions", () => {
+  assert.match(html, /class="admin-module-actions"[\s\S]*?data-admin-nav="sales" data-open-sale-form/u);
+  assert.match(html, /class="sales-summary-toolbar"[\s\S]*?data-admin-nav="catalog">Ver inventario/u);
+  assert.match(script, /jb:admin-module-change[\s\S]*?ensureSalesLoaded\(\)/u);
+});
+
+test("Compact navigation adapts to mobile and keeps the product editor in an overlay", () => {
   assert.match(styles, /\.admin-nav\{[^}]*position:sticky/s);
   assert.match(styles, /@media\(max-width:650px\)/);
   assert.match(styles, /\.admin-nav\{[^}]*position:fixed/s);
