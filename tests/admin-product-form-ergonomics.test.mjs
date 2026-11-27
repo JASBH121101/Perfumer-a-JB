@@ -39,6 +39,17 @@ test("Block 2 keeps save actions visible while only the product fields region sc
   assert.match(block, /@media\(max-width:380px\)/u);
 });
 
+test("Block 5 sizes the mobile product editor to the visual viewport and reveals the focused field", () => {
+  assert.match(css, /--admin-visual-viewport-height,100dvh/u);
+  assert.match(css, /inset-block-start:calc\(var\(--admin-visual-viewport-offset-top,0px\) \+ 6px\)/u);
+  assert.match(css, /height:min\(880px,calc\(var\(--admin-visual-viewport-height,100dvh\) - 12px\)\)/u);
+  assert.match(css, /overflow:hidden;[\s\S]*?box-sizing:border-box/u);
+  assert.match(js, /window\.visualViewport\?\.addEventListener\("resize",syncAdminVisualViewport/u);
+  assert.match(js, /window\.visualViewport\?\.addEventListener\("scroll",syncAdminVisualViewport/u);
+  assert.match(js, /function alignFocusedProductEditorField\(/u);
+  assert.match(js, /requestAnimationFrame\(alignFocusedProductEditorField\)/u);
+});
+
 test("Block 2 improves validation and save feedback without losing product form data", () => {
   assert.match(js, /event\.target\.setAttribute\("aria-invalid","true"\)/u);
   assert.match(js, /addEventListener\("input",clearProductFieldError\)/u);
@@ -50,8 +61,8 @@ test("Block 2 improves validation and save feedback without losing product form 
 });
 
 test("Admin reloads the new form assets and invalidates the previous PWA shell cache", () => {
-  assert.match(html, /admin-mobile-pwa\.css\?v=20261127-dashboard-inventory-blocks-3-4/u);
+  assert.match(html, /admin-mobile-pwa\.css\?v=20261127-product-editor-keyboard-v1/u);
   assert.match(html, /admin-v2\.js\?v=20261127-inventory-filters-v1/u);
-  assert.match(worker, /perfumeria-jb-admin-shell-v20/u);
+  assert.match(worker, /perfumeria-jb-admin-shell-v21/u);
   assert.doesNotMatch(worker, /perfumeria-jb-admin-shell-v18/u);
 });
