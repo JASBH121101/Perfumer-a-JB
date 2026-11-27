@@ -79,3 +79,9 @@ test("Admin asset URLs and PWA shell cache point to the new dashboard/inventory 
   assert.match(html, /admin-v2\.js\?v=20261127-inventory-filters-v1/u);
   assert.match(worker, /perfumeria-jb-admin-shell-v20/u);
 });
+
+test("Block 4 keeps all product search and filter controls at touch-friendly height", () => {
+  const block=css.slice(css.lastIndexOf("/* Block 3 — dashboard hierarchy"));
+  assert.match(block, /\.product-list-toolbar input,[\s\S]*?min-height:44px/u);
+  assert.match(block, /\.product-list-toolbar input:focus-visible,[\s\S]*?outline:2px solid/u);
+});
