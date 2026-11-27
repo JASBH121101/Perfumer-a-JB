@@ -61,3 +61,12 @@ test("Quick actions still open the corresponding module and sale entry", () => {
   assert.match(navigation, /hasAttribute\("data-open-sale-form"\)/);
   assert.match(navigation, /formDetails\.open = true/);
 });
+
+
+test("Module URLs support browser back and forward without dropping the active panel", () => {
+  assert.match(navigation, /const moduleFromLocation = \(\) =>/u);
+  assert.match(navigation, /window\.history\.pushState\(currentState, "", url\)/u);
+  assert.match(navigation, /window\.addEventListener\("popstate", syncFromLocation\)/u);
+  assert.match(navigation, /window\.addEventListener\("hashchange", syncFromLocation\)/u);
+  assert.match(navigation, /dashboard\.dispatchEvent\(new CustomEvent\("jb:admin-module-change"/u);
+});
