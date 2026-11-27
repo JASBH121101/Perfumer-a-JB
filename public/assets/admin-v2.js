@@ -1015,6 +1015,38 @@ function closeProductEditorUI(){
   if(returnTarget instanceof HTMLElement&&returnTarget.isConnected)returnTarget.focus();
   else $("#new-product")?.focus();
 }
+
+function alignFocusedProductEditorField(){
+  const editor=$("#product-editor");
+  const scroller=$("#product-form-scroll");
+  const target=document.activeElement;
+  if(!editor||editor.hidden||!scroller||!(target instanceof HTMLElement)||!editor.contains(target)||!scroller.contains(target))return;
+  const containerRect=scroller.getBoundingClientRect();
+  const targetRect=target.getBoundingClientRect();
+  const inset=12;
+  if(targetRect.bottom>containerRect.bottom-inset){
+    scroller.scrollTop+=targetRect.bottom-(containerRect.bottom-inset);
+  }else if(targetRect.top<containerRect.top+inset){
+    scroller.scrollTop-=containerRect.top+inset-targetRect.top;
+  }
+}
+function syncAdminVisualViewport(){
+  const viewport=window.visualViewport;
+  const height=Number(viewport?.height)||window.innerHeight||document.documentElement.clientHeight;
+  const offsetTop=Math.max(0,Number(viewport?.offsetTop)||0);
+  document.documentElement.style.setProperty("--admin-visual-viewport-height",Math.round(height*100)/100+"px");
+  document.documentElement.style.setProperty("--admin-visual-viewport-offset-top",Math.round(offsetTop*100)/100+"px");
+  requestAnimationFrame(()=>requestAnimationFrame(alignFocusedProductEditorField));
+}
+window.addEventListener("resize",syncAdminVisualViewport,{passive:true});
+window.visualViewport?.addEventListener("resize",syncAdminVisualViewport,{passive:true});
+window.visualViewport?.addEventListener("scroll",syncAdminVisualViewport,{passive:true});
+document.addEventListener("focusin",event=>{
+  if(event.target instanceof HTMLElement&&event.target.closest("#product-editor")){
+    requestAnimationFrame(alignFocusedProductEditorField);
+  }
+});
+syncAdminVisualViewport();
 window.addEventListener("popstate",()=>{
   if(productEditorBackRestorePending){
     productEditorBackRestorePending=false;
