@@ -12,10 +12,10 @@
   <link rel="apple-touch-icon" href="../assets/pwa-admin-apple-touch-icon.png" sizes="180x180" type="image/png">
   <title>Administración — Perfumería JB</title>
   <link rel="stylesheet" href="../assets/styles.css?v=20261123-audience-chart-v1">
-  <link rel="stylesheet" href="../assets/admin-mobile-pwa.css?v=20261127-product-editor-keyboard-v1">
+  <link rel="stylesheet" href="../assets/admin-mobile-pwa.css?v=20261128-admin-visual-consistency-v1">
   <script src="../assets/runtime-config.js"></script>
-  <script type="module" src="../assets/admin-navigation.js?v=20261117-compact-admin-v2"></script>
-  <script type="module" src="../assets/admin-v2.js?v=20261127-inventory-filters-v1"></script>
+  <script type="module" src="../assets/admin-navigation.js?v=20261128-navigation-history-v1"></script>
+  <script type="module" src="../assets/admin-v2.js?v=20261128-admin-navigation-v1"></script>
 </head>
 <body class="admin-body">
   <header class="site-header admin-header"><a class="brand" href="../"><img class="brand-logo" src="../assets/logo-perfumeria-jb.svg" alt="Perfumería JB" width="66" height="66"></a><a class="header-link" href="../">Ver tienda ↗</a></header>
@@ -127,8 +127,12 @@
       </dialog>
       <section id="admin-panel-sales" class="admin-module" data-admin-panel="sales" hidden>
       <section class="admin-card sales-summary" aria-labelledby="sales-summary-title">
-        <div class="card-heading"><div><p class="eyebrow">CONTROL TEMPORAL</p><h2 id="sales-summary-title">Resumen de ventas y ganancias</h2></div>
-          <label class="sales-period-label">Período<select id="sales-period"><option value="all">Todo el historial</option><option value="30d">Últimos 30 días</option></select></label>
+        <div class="card-heading">
+          <div><p class="eyebrow">CONTROL TEMPORAL</p><h2 id="sales-summary-title">Resumen de ventas y ganancias</h2></div>
+          <div class="sales-summary-toolbar">
+            <button class="button button-outline" type="button" data-admin-nav="catalog">Ver inventario</button>
+            <label class="sales-period-label">Período<select id="sales-period"><option value="all">Todo el historial</option><option value="30d">Últimos 30 días</option></select></label>
+          </div>
         </div>
         <p class="muted">Los totales se separan por moneda para no mezclar córdobas y dólares.</p>
         <div id="sales-summary-cards" class="sales-summary-cards" aria-live="polite"></div>
@@ -218,7 +222,10 @@
           <section class="admin-card product-catalog-admin-card">
             <div class="card-heading">
               <div><p class="eyebrow">INVENTARIO DEL CATÁLOGO</p><h2>Productos</h2></div>
-              <button id="new-product" type="button" class="button button-dark" aria-haspopup="dialog" aria-controls="product-editor">＋ Nuevo producto</button>
+              <div class="admin-module-actions">
+                <button class="button button-outline" type="button" data-admin-nav="sales" data-open-sale-form>Registrar venta</button>
+                <button id="new-product" type="button" class="button button-dark" aria-haspopup="dialog" aria-controls="product-editor">＋ Nuevo producto</button>
+              </div>
             </div>
             <div id="admin-message" class="form-message" role="status"></div>
             <div class="product-list-toolbar" role="search" aria-label="Buscar y filtrar productos">
