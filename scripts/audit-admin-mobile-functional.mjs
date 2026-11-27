@@ -333,7 +333,7 @@ try{
   await page.locator("#sale-form button[type=submit]").click();
   await page.waitForFunction(()=>document.querySelector("#sale-message")?.textContent.includes("Existencias insuficientes"));
   assert.equal(await page.locator("#sales-table tr").count(),1,"An insufficient-stock sale must not be recorded");
-  assert.equal((await page.locator("#products-table tr").filter({hasText:"QA Perfume CRUD Edited"}).locator("td").nth(3).innerText()).trim(),"5");
+  assert.equal((await page.locator("#products-table tr").filter({hasText:"QA Perfume CRUD Edited"}).locator(".product-stock-value").innerText()).trim(),"5");
   check("Sales API rejects a quantity greater than available stock and leaves inventory unchanged");
 
   await page.locator('#sale-form [name="quantity"]').fill("2");
@@ -345,14 +345,14 @@ try{
   const saleRow=page.locator("#sales-table tr").filter({hasText:"QA Perfume CRUD Edited"});
   assert.equal((await saleRow.locator("td").nth(2).innerText()).trim(),"2");
   assert.ok((await page.locator("#sales-summary-cards").innerText()).includes("750"),"Net sales summary must include revenue less cost and extra expense");
-  assert.equal((await page.locator("#products-table tr").filter({hasText:"QA Perfume CRUD Edited"}).locator("td").nth(3).innerText()).trim(),"3");
+  assert.equal((await page.locator("#products-table tr").filter({hasText:"QA Perfume CRUD Edited"}).locator(".product-stock-value").innerText()).trim(),"3");
   check("A successful sale records revenue, cost and expense, deducts stock, and refreshes the Admin summary");
   await page.screenshot({path:resolve(screenshots,"sales-recorded-mobile.png"),fullPage:true});
 
   page.once("dialog",dialog=>dialog.accept());
   await saleRow.locator("[data-delete-sale]").click();
   await page.waitForFunction(()=>!document.querySelector("#sales-table")?.textContent.includes("QA Perfume CRUD Edited"));
-  assert.equal((await page.locator("#products-table tr").filter({hasText:"QA Perfume CRUD Edited"}).locator("td").nth(3).innerText()).trim(),"5");
+  assert.equal((await page.locator("#products-table tr").filter({hasText:"QA Perfume CRUD Edited"}).locator(".product-stock-value").innerText()).trim(),"5");
   check("Deleting a sale restores the exact quantity to inventory and removes the sale from history");
   await page.locator('.admin-nav [data-admin-nav="home"]').click();
   const reversalRow=page.locator("#stock-movements-table tr").filter({hasText:"Reintegro por anulación de venta"});
