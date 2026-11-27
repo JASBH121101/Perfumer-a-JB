@@ -1040,7 +1040,7 @@
 .admin-body .product-list-toolbar select{
   width:100%;
   min-width:0;
-  min-height:42px;
+  min-height:44px;
   padding:8px 10px;
   border:1px solid var(--line);
   border-radius:2px;
