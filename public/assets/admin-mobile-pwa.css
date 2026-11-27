@@ -598,3 +598,93 @@
     min-height:0;
   }
 }
+
+/* Block 1 — compact Admin ergonomics without shrinking touch targets. */
+@media (min-width:651px) and (max-width:900px){
+  .admin-body .admin-shell{
+    padding-block:20px 28px;
+  }
+  .admin-body .admin-module{
+    display:grid;
+    align-content:start;
+    gap:12px;
+  }
+  .admin-body .admin-module>.admin-card,
+  .admin-body .admin-module .admin-layout>.admin-card{
+    padding:14px;
+  }
+  .admin-body .admin-module .card-heading{
+    margin-bottom:10px;
+  }
+  .admin-body .admin-module .stats-grid{
+    margin-bottom:10px;
+  }
+}
+@media (max-width:650px){
+  .admin-body .admin-shell{
+    padding:16px 10px 18px;
+  }
+  .admin-body .admin-shell #dashboard>.admin-title{
+    margin-bottom:10px;
+    padding-bottom:10px;
+  }
+  .admin-body .admin-title h1{
+    font-size:28px;
+    line-height:1.12;
+  }
+  .admin-body .admin-module{
+    display:grid;
+    align-content:start;
+    gap:10px;
+  }
+  .admin-body .admin-module>.admin-card,
+  .admin-body .admin-module .admin-card{
+    padding:12px 10px;
+  }
+  .admin-body .admin-module .card-heading{
+    gap:8px;
+    margin-bottom:8px;
+  }
+  .admin-body .admin-module .card-heading h2{
+    font-size:21px;
+    line-height:1.2;
+  }
+  .admin-body .admin-home-dashboard{
+    gap:10px;
+  }
+  .admin-body .admin-home-heading{
+    margin-bottom:8px;
+  }
+  .admin-body .stats-grid{
+    gap:7px;
+    margin-bottom:10px;
+  }
+  .admin-body .stat-card{
+    padding:9px 8px;
+  }
+  .admin-body .stat-card strong{
+    margin-top:3px;
+    font-size:22px;
+    line-height:1.1;
+  }
+  .admin-body .stat-card span{
+    font-size:12px;
+    line-height:1.25;
+  }
+  .admin-body .eyebrow{
+    margin-bottom:5px;
+    letter-spacing:.16em;
+  }
+  .admin-body .admin-actions,
+  .admin-body .admin-home-actions{
+    gap:6px;
+  }
+  .admin-body .admin-home-actions .button{
+    min-height:44px;
+  }
+  .admin-body .admin-module .sales-summary,
+  .admin-body .admin-module .sales-register,
+  .admin-body .admin-module .sales-history{
+    margin-bottom:0;
+  }
+}
