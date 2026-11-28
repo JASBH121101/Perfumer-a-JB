@@ -454,6 +454,7 @@ try{
   await page.locator("#credit-orders-table [data-credit-order-payment]").first().click();
   const paymentDialog=page.locator("#credit-payment-dialog");
   await paymentDialog.waitFor({state:"visible"});
+  await page.waitForFunction(()=>document.querySelector("#credit-payment-history")?.innerText.includes("Prima inicial"));
   assert.match(await page.locator("#credit-payment-history").innerText(),/Prima inicial/u,"Payment history must include the original down payment");
   await page.locator("#credit-payment-amount").fill("100");
   await page.locator("#credit-payment-form button[type=submit]").click();
