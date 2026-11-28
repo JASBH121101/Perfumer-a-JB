@@ -371,7 +371,24 @@ async function handleAdmin(request, url, application, database, now, env) {
     await env.PHOTOS.delete(key);
     return json({success:true,deleted:true});
   }
-  if (pathname === "/api/admin/sales" && request.method === "GET") {
+
+  if (pathname === "/api/admin/sales/credit-summary" && request.method === "GET") {
+    return json({ success: true, summary: await application.getCreditSummary() });
+  }
+  if (pathname === "/api/admin/sales/orders" && request.method === "GET") {
+    const paymentType = url.searchParams.get("paymentType") || null;
+    return json({ success: true, orders: await application.listSaleOrders({ paymentType }) });
+  }
+  if (pathname === "/api/admin/sales/orders" && request.method === "POST") {
+    assertSameOrigin(request, url, env);
+    try {
+      return json({ success: true, order: await application.createSaleOrder(await readJson(request)) }, 201);
+    } catch (error) {
+      throw new HttpError(400, "invalid_sale_order", error.message);
+    }
+  }
+
+  if (pathname === "/api/admin/sales" && request.method === "GET") {  if (pathname === "/api/admin/sales" && request.method === "GET") {
     return json({ success: true, sales: await application.listSales() });
   }
   if (pathname === "/api/admin/stock-movements" && request.method === "GET") {

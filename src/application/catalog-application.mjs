@@ -156,6 +156,136 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
       return repository.saveSale(sale);
     },
 
+
+    async createSaleOrder(input) {
+      if (!input || typeof input !== "object" || Array.isArray(input)) throw new TypeError("Sale order input must be an object");
+      if (!Array.isArray(input.items) || input.items.length < 1 || input.items.length > 30) {
+        throw new TypeError("El carrito debe contener entre 1 y 30 productos");
+      }
+      const paymentType = String(input.paymentType ?? "cash").trim().toLowerCase();
+      if (!["cash", "credit"].includes(paymentType)) throw new TypeError("El tipo de venta no es válido");
+      const currency = String(input.currency ?? "").trim().toUpperCase();
+      const currencyDefinition = (await repository.listEnabledCurrencies()).find(item => item.code === currency);
+      if (!currencyDefinition) throw new TypeError("Seleccioná una moneda habilitada");
+      const precision = 10 ** (Number.isInteger(currencyDefinition.minorUnit) ? currencyDefinition.minorUnit : 2);
+      const amount = (value, field, { optional = false } = {}) => {
+        if (optional && (value === undefined || value === null || value === "")) return 0;
+        const numeric = Number(value);
+        if (!Number.isFinite(numeric) || numeric < 0 || numeric > 999999999 ||
+            Math.abs(Math.round(numeric * precision) / precision - numeric) > 1e-8) {
+          throw new TypeError(field + " no es válido para " + currency);
+        }
+        return Math.round(numeric * precision);
+      };
+      const soldAt = String(input.soldAt ?? "").trim();
+      if (!/^\d{4}-\d{2}-\d{2}$/u.test(soldAt) || new Date(soldAt + "T12:00:00Z").toISOString().slice(0, 10) !== soldAt) {
+        throw new TypeError("La fecha de venta no es válida");
+      }
+      const notes = String(input.notes ?? "").trim();
+      if (notes.length > 500) throw new TypeError("La nota admite hasta 500 caracteres");
+      const products = await repository.listProducts();
+      const customers = typeof repository.listCustomers === "function" ? await repository.listCustomers() : [];
+      const seenProducts = new Set();
+      const items = input.items.map(raw => {
+        if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw new TypeError("Un producto del carrito no es válido");
+        const productId = String(raw.productId ?? "").trim();
+        if (!productId || seenProducts.has(productId)) throw new TypeError("Cada producto debe aparecer una sola vez en el carrito");
+        seenProducts.add(productId);
+        const product = products.find(item => String(item.id) === productId);
+        if (!product) throw new TypeError("Uno de los productos del carrito ya no existe");
+        const quantity = Number(raw.quantity);
+        if (!Number.isSafeInteger(quantity) || quantity < 1 || quantity > 100000) {
+          throw new TypeError("La cantidad de cada producto debe ser un entero mayor que cero");
+        }
+        const productCurrency = String(product.purchaseCostCurrencyCode ?? product.price?.currency ?? "").toUpperCase();
+        if (currency !== productCurrency) throw new TypeError("Todos los productos y sus costos deben usar la moneda " + currency);
+        const catalogPrice = product.prices?.[currency] ?? (product.price?.currency === currency ? product.price?.amount : undefined);
+        const unitSaleMinor = amount(raw.unitSalePrice === undefined || raw.unitSalePrice === "" ? catalogPrice : raw.unitSalePrice, "Precio de venta");
+        const unitCostMinor = amount(product.purchaseCost, "Costo de compra");
+        const stockQuantity = Number(product.stockQuantity ?? 0);
+        const isOnOrder = product.attributes?.availability === "on_order";
+        const stockDeducted = stockQuantity >= quantity;
+        if (!stockDeducted && !isOnOrder) {
+          throw new TypeError("Existencias insuficientes para " + product.name + ". Actualizá el inventario o marcá el producto como bajo pedido");
+        }
+        return {
+          id: "",
+          productId,
+          productName: String(product.name),
+          categoryId: String(product.categoryId ?? ""),
+          quantity,
+          currency,
+          unitSaleMinor,
+          unitCostMinor,
+          stockDeducted,
+        };
+      });
+      const subtotalMinor = items.reduce((sum, item) => sum + item.unitSaleMinor * item.quantity, 0);
+      if (!Number.isSafeInteger(subtotalMinor) || subtotalMinor > 999999999999999) throw new TypeError("El subtotal supera el límite permitido");
+      const perfumeSubtotalMinor = items.filter(item => item.categoryId === "perfumes")
+        .reduce((sum, item) => sum + item.unitSaleMinor * item.quantity, 0);
+      const perfumeUnits = items.filter(item => item.categoryId === "perfumes")
+        .reduce((sum, item) => sum + item.quantity, 0);
+      // Approved Perfumería JB combo rules: NIO C$100 off a duo and C$200 off a trio.
+      // The discount is included once in the order total, never recorded as a second sale.
+      const defaultComboDiscountMinor = currency === "NIO"
+        ? Math.floor(perfumeUnits / 3) * 20000 + (perfumeUnits % 3 === 2 ? 10000 : 0)
+        : 0;
+      const discountMinor = Math.min(perfumeSubtotalMinor, defaultComboDiscountMinor);
+      const totalMinor = subtotalMinor - discountMinor;
+      const extraExpenseMinor = amount(input.extraExpense ?? 0, "Gasto adicional", { optional: true });
+      const customerId = String(input.customerId ?? "").trim() || null;
+      let customer = null;
+      if (customerId) {
+        customer = customers.find(item => String(item.id) === customerId);
+        if (!customer || customer.isActive === false) throw new TypeError("Seleccioná un cliente activo");
+      }
+      if (paymentType === "credit" && !customerId) throw new TypeError("Las ventas al crédito requieren un cliente registrado y activo");
+      const initialPaymentMinor = paymentType === "cash"
+        ? totalMinor
+        : amount(input.initialPayment ?? 0, "Prima o abono inicial", { optional: true });
+      if (initialPaymentMinor > totalMinor) throw new TypeError("La prima no puede superar el total de la venta");
+      const balanceMinor = totalMinor - initialPaymentMinor;
+      const dueDate = String(input.dueDate ?? "").trim() || null;
+      if (paymentType === "credit" && balanceMinor > 0) {
+        if (!dueDate || !/^\d{4}-\d{2}-\d{2}$/u.test(dueDate) ||
+            new Date(dueDate + "T12:00:00Z").toISOString().slice(0, 10) !== dueDate || dueDate < soldAt) {
+          throw new TypeError("La fecha de vencimiento debe ser válida y no anterior a la fecha de venta");
+        }
+      }
+      const paymentMethod = String(input.paymentMethod ?? "cash").trim().toLowerCase();
+      if (!["cash", "transfer", "card", "other"].includes(paymentMethod)) throw new TypeError("La forma de pago inicial no es válida");
+      const orderId = String(typeof idFactory === "function" ? idFactory() : globalThis.crypto.randomUUID());
+      const createdAtValue = typeof clock === "function" ? clock() : new Date();
+      const createdAt = (createdAtValue instanceof Date ? createdAtValue : new Date(createdAtValue)).toISOString();
+      for (const [index, item] of items.entries()) item.id = orderId + "-item-" + (index + 1);
+      const initialPayment = initialPaymentMinor > 0 ? {
+        id: orderId + "-initial-payment",
+        amountMinor: initialPaymentMinor,
+        method: paymentMethod,
+        paymentKind: "initial",
+        paidAt: soldAt,
+      } : null;
+      const order = {
+        id: orderId, customerId, customerName: customer?.fullName ?? null, currency, paymentType,
+        subtotalMinor, discountMinor, totalMinor, paidMinor: initialPaymentMinor, balanceMinor,
+        extraExpenseMinor, dueDate: balanceMinor > 0 ? dueDate : null, soldAt, notes, createdAt,
+        items, initialPayment,
+      };
+      if (typeof repository.saveSaleOrder !== "function") throw new Error("Sale order persistence is not available in this repository");
+      return repository.saveSaleOrder(order);
+    },
+
+    async listSaleOrders(options = {}) {
+      if (typeof repository.listSaleOrders !== "function") throw new Error("Sale order listing is not available in this repository");
+      return repository.listSaleOrders(options);
+    },
+
+    async getCreditSummary() {
+      if (typeof repository.getCreditSummary !== "function") throw new Error("Credit portfolio summary is not available in this repository");
+      return repository.getCreditSummary();
+    },
+
     async deleteSale(saleId) { return repository.deleteSale(saleId); },
 
     async listCategories() {
