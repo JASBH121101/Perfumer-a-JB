@@ -13,6 +13,7 @@ function createMemoryRepository() {
     ],
     customers: [{ id: "c1", fullName: "María López", isActive: true }, { id: "c2", fullName: "Cliente inactivo", isActive: false }],
     orders: [],
+    payments: [],
   };
   return {
     state,
@@ -24,7 +25,38 @@ function createMemoryRepository() {
     async listBusinessContacts() { return []; },
     async listCustomers() { return structuredClone(state.customers); },
     async saveSaleOrder(order) { state.orders.push(structuredClone(order)); return structuredClone(order); },
-    async listSaleOrders() { return structuredClone(state.orders); },
+    async getSaleOrder(id) {
+      const order = state.orders.find(item => String(item.id) === String(id));
+      return order ? { ...structuredClone(order), balance: order.balanceMinor / 100, paid: order.paidMinor / 100, balanceMinor: order.balanceMinor } : null;
+    },
+    async listSaleOrders({ orderId } = {}) {
+      const orders = orderId ? state.orders.filter(item => String(item.id) === String(orderId)) : state.orders;
+      return orders.map(order => ({ ...structuredClone(order), balance: order.balanceMinor / 100, paid: order.paidMinor / 100, balanceMinor: order.balanceMinor }));
+    },
+    async saveCreditPayment(payment) {
+      const order = state.orders.find(item => String(item.id) === String(payment.orderId));
+      if (!order || order.paymentType !== "credit" || order.balanceMinor < payment.amountMinor || order.balanceMinor <= 0) return null;
+      order.paidMinor += payment.amountMinor;
+      order.balanceMinor -= payment.amountMinor;
+      state.payments.push(structuredClone(payment));
+      return this.getSaleOrder(payment.orderId);
+    },
+    async listSaleOrderPayments(orderId) {
+      const order = state.orders.find(item => String(item.id) === String(orderId));
+      const initial = order?.initialPayment ? [{
+        id: order.initialPayment.id,
+        amount: order.initialPayment.amountMinor / 100,
+        currency: order.currency,
+        paymentMethod: order.initialPayment.method,
+        paymentKind: "initial",
+        paidAt: order.initialPayment.paidAt,
+      }] : [];
+      const later = state.payments.filter(item => String(item.orderId) === String(orderId)).map(item => ({
+        id: item.id, amount: item.amountMinor / 100, currency: order.currency,
+        paymentMethod: item.method, paymentKind: item.paymentKind, paidAt: item.paidAt,
+      }));
+      return [...later, ...initial];
+    },
     async getCreditSummary() { return []; },
   };
 }
@@ -138,4 +170,73 @@ test("Sales summary uses the final order total, not initial payments, as revenue
   assert.match(source, /o\.total_minor AS revenue_minor/u);
   assert.match(source, /INSERT INTO sales_order_payments/u);
   assert.match(source, /balance_minor/u);
+});
+
+
+test("Credit installments update the receivable, preserve payment history and reject over-collection", async () => {
+  let sequence = 0;
+  const repository = createMemoryRepository();
+  const app = createCatalogApplication({
+    repository,
+    idFactory: () => ["installment-order", "installment-payment-1", "installment-payment-2"][sequence++],
+    clock: () => new Date("2026-11-28T18:00:00.000Z"),
+  });
+  const order = await app.createSaleOrder({
+    currency: "NIO", paymentType: "credit", soldAt: "2026-11-28",
+    customerId: "c1", initialPayment: 200, dueDate: "2026-12-15",
+    items: [{ productId: "p1", quantity: 1 }],
+  });
+  assert.equal(order.balanceMinor, 55000);
+
+  const partial = await app.registerCreditPayment("installment-order", {
+    amount: 100, paidAt: "2026-11-28", paymentMethod: "transfer",
+  });
+  assert.equal(partial.paidMinor, 30000);
+  assert.equal(partial.balanceMinor, 45000);
+
+  const history = await app.listSaleOrderPayments("installment-order");
+  assert.equal(history.length, 2);
+  assert.deepEqual(history.map(item => item.paymentKind).sort(), ["initial", "installment"]);
+  assert.equal(history.find(item => item.paymentKind === "installment").amount, 100);
+
+  await assert.rejects(() => app.registerCreditPayment("installment-order", {
+    amount: 450.01, paidAt: "2026-11-28", paymentMethod: "cash",
+  }), /no puede superar el saldo pendiente/u);
+  await assert.rejects(() => app.registerCreditPayment("installment-order", {
+    amount: 1, paidAt: "2026-11-27", paymentMethod: "cash",
+  }), /no anterior a la venta/u);
+
+  const settled = await app.registerCreditPayment("installment-order", {
+    amount: 450, paidAt: "2026-11-29", paymentMethod: "cash",
+  });
+  assert.equal(settled.paidMinor, settled.totalMinor);
+  assert.equal(settled.balanceMinor, 0);
+  await assert.rejects(() => app.registerCreditPayment("installment-order", {
+    amount: 1, paidAt: "2026-11-29", paymentMethod: "cash",
+  }), /liquidada/u);
+  assert.equal((await app.listSaleOrderPayments("installment-order")).length, 3);
+});
+
+test("Credit installment repository uses one guarded statement for balance and payment insert", async () => {
+  const batches = [];
+  const database = {
+    prepare(sql) {
+      let values = [];
+      return { sql, get values() { return values; }, bind(...args) { values = args; return this; } };
+    },
+    async batch(statements) { batches.push(statements); return statements.map(() => ({ success: true, meta: { changes: 1 } })); },
+  };
+  const repository = new PostgresCatalogRepository(database);
+  repository.getSaleOrder = async id => ({ id, balance: 25, paid: 75 });
+  const updated = await repository.saveCreditPayment({
+    id: "payment-1", orderId: "order-1", amountMinor: 2500,
+    method: "cash", paidAt: "2026-11-28", createdAt: "2026-11-28T18:00:00.000Z",
+  });
+  assert.deepEqual(updated, { id: "order-1", balance: 25, paid: 75 });
+  assert.equal(batches.length, 1);
+  assert.equal(batches[0].length, 1);
+  assert.match(batches[0][0].sql, /UPDATE sales_orders/u);
+  assert.match(batches[0][0].sql, /balance_minor >= \?/u);
+  assert.match(batches[0][0].sql, /INSERT INTO sales_order_payments/u);
+  assert.match(batches[0][0].sql, /'installment'/u);
 });
