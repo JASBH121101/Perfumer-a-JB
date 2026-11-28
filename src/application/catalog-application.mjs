@@ -286,6 +286,64 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
       return repository.getCreditSummary();
     },
 
+    async listSaleOrderPayments(orderId) {
+      if (typeof repository.listSaleOrderPayments !== "function") throw new Error("Payment history is not available in this repository");
+      const normalizedId = String(orderId ?? "").trim();
+      if (!normalizedId) throw new TypeError("La cuenta solicitada no es válida");
+      const order = typeof repository.getSaleOrder === "function"
+        ? await repository.getSaleOrder(normalizedId)
+        : (await repository.listSaleOrders({ orderId: normalizedId, limit: 1 }))[0] ?? null;
+      if (!order) throw new TypeError("La cuenta de crédito no existe");
+      if (order.paymentType !== "credit") throw new TypeError("La venta seleccionada no es una cuenta de crédito");
+      return repository.listSaleOrderPayments(normalizedId);
+    },
+
+    async registerCreditPayment(orderId, input) {
+      if (!input || typeof input !== "object" || Array.isArray(input)) throw new TypeError("Los datos del abono no son válidos");
+      const normalizedId = String(orderId ?? "").trim();
+      if (!normalizedId) throw new TypeError("La cuenta solicitada no es válida");
+      const order = typeof repository.getSaleOrder === "function"
+        ? await repository.getSaleOrder(normalizedId)
+        : (await repository.listSaleOrders({ orderId: normalizedId, limit: 1 }))[0] ?? null;
+      if (!order) throw new TypeError("La cuenta de crédito no existe");
+      if (order.paymentType !== "credit") throw new TypeError("Solo se pueden registrar abonos en ventas al crédito");
+      const currency = String(order.currency ?? "").toUpperCase();
+      const currencyDefinition = (await repository.listEnabledCurrencies()).find(item => item.code === currency);
+      if (!currencyDefinition) throw new TypeError("La moneda de la cuenta ya no está habilitada");
+      const precision = 10 ** (Number.isInteger(currencyDefinition.minorUnit) ? currencyDefinition.minorUnit : 2);
+      const numericAmount = Number(input.amount);
+      if (input.amount === undefined || input.amount === null || input.amount === "" ||
+          !Number.isFinite(numericAmount) || numericAmount <= 0 || numericAmount > 999999999 ||
+          Math.abs(Math.round(numericAmount * precision) / precision - numericAmount) > 1e-8) {
+        throw new TypeError("El abono debe ser un importe mayor que cero y válido para " + currency);
+      }
+      const amountMinor = Math.round(numericAmount * precision);
+      const balanceMinor = Number.isSafeInteger(order.balanceMinor)
+        ? order.balanceMinor
+        : Math.round(Number(order.balance ?? 0) * precision);
+      if (balanceMinor <= 0) throw new TypeError("Esta cuenta ya está liquidada; no admite más abonos");
+      if (amountMinor > balanceMinor) throw new TypeError("El abono no puede superar el saldo pendiente de " + (balanceMinor / precision) + " " + currency);
+      const paymentMethod = String(input.paymentMethod ?? "cash").trim().toLowerCase();
+      if (!["cash", "transfer", "card", "other"].includes(paymentMethod)) throw new TypeError("Seleccioná una forma de pago válida");
+      const paidAt = String(input.paidAt ?? "").trim();
+      if (!/^\d{4}-\d{2}-\d{2}$/u.test(paidAt) ||
+          new Date(paidAt + "T12:00:00Z").toISOString().slice(0, 10) !== paidAt ||
+          paidAt < String(order.soldAt ?? "")) {
+        throw new TypeError("La fecha del abono debe ser válida y no anterior a la venta");
+      }
+      if (typeof repository.saveCreditPayment !== "function") throw new Error("Credit payment persistence is not available in this repository");
+      const createdAtValue = typeof clock === "function" ? clock() : new Date();
+      const createdAt = (createdAtValue instanceof Date ? createdAtValue : new Date(createdAtValue)).toISOString();
+      const payment = {
+        id: String(typeof idFactory === "function" ? idFactory() : globalThis.crypto.randomUUID()),
+        orderId: normalizedId, amountMinor, method: paymentMethod,
+        paymentKind: "installment", paidAt, createdAt,
+      };
+      const updatedOrder = await repository.saveCreditPayment(payment);
+      if (!updatedOrder) throw new TypeError("El saldo cambió durante el registro. Actualizá la cartera e intentá de nuevo");
+      return updatedOrder;
+    },
+
     async deleteSale(saleId) { return repository.deleteSale(saleId); },
 
     async listCategories() {
