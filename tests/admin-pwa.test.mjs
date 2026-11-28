@@ -33,7 +33,7 @@ test("iOS home-screen icon is a valid 180x180 PNG with standalone web-app metada
 });
 
 test("Service worker precaches only the static app shell and offline explanation", () => {
-  assert.match(worker, /perfumeria-jb-admin-shell-v(?:9|11|12|13|14|15|16|17|18|19|20|21|22|23|24|25|26)/);
+  assert.match(worker, /perfumeria-jb-admin-shell-v(?:9|11|12|13|14|15|16|17|18|19|20|21|22|23|24|25|26|27)/);
   assert.match(worker, /const OFFLINE_PAGE="\/admin\/offline\.html"/);
   assert.match(worker, /"\/manifest-admin\.json"/);
   assert.match(worker, /"\/assets\/admin-pwa-install\.js"/);
