@@ -59,7 +59,7 @@ test("Block 4 supports tablet and short landscape layouts without clipping the d
 });
 
 test("Admin references the refreshed responsive stylesheet and PWA shell cache", () => {
-  assert.match(html, /admin-mobile-pwa\.css\?v=20261128-admin-visual-consistency-v1/u);
+  assert.match(html, /admin-mobile-pwa\.css\?v=20261128-admin-visual-consistency-v3/u);
   assert.match(worker, /perfumeria-jb-admin-shell-v24/u);
 });
 
@@ -74,4 +74,18 @@ test("Block 6 unifies Admin typography, focus, disabled states and module quick 
   assert.match(block, /\.admin-module-actions\s*\{[\s\S]*?display:flex/u);
   assert.match(html, /data-admin-nav="sales" data-open-sale-form/u);
   assert.match(html, /data-admin-nav="catalog">Ver inventario/u);
+});
+
+
+test("Block 6 applies the premium Admin visual refresh without weakening responsive access", () => {
+  const block = styles.slice(styles.lastIndexOf("/* Block 6 — premium Admin visual refresh"));
+  assert.ok(block.length > 0, "Premium Admin visual refresh exists");
+  assert.match(block, /--admin-accent:#713447/u);
+  assert.match(block, /\.admin-shell #dashboard>\.admin-title[\s\S]*?linear-gradient\(118deg/u);
+  assert.match(block, /\.admin-home-dashboard \.stat-card::before/u);
+  assert.match(block, /\.admin-module>\.admin-card[\s\S]*?border-radius:15px/u);
+  assert.match(block, /\.admin-table-wrap thead th[\s\S]*?background:#f7f0e8/u);
+  assert.match(block, /\.product-list-toolbar[\s\S]*?background:linear-gradient/u);
+  assert.match(block, /@media\(max-width:650px\)[\s\S]*?admin-title \.admin-actions/u);
+  assert.match(block, /@media\(prefers-reduced-motion:reduce\)/u);
 });
