@@ -628,8 +628,8 @@ const server = createServer(async (request, response) => {
         return;
       }
 
-      const syntheticCustomerMatch = pathname.match(/^\\/api\\/admin\\/customers\\/([^/]+)$/u);
-      const syntheticCustomerStatusMatch = pathname.match(/^\\/api\\/admin\\/customers\\/([^/]+)\\/status$/u);
+      const syntheticCustomerMatch = pathname.match(/^\/api\/admin\/customers\/([^/]+)$/u);
+      const syntheticCustomerStatusMatch = pathname.match(/^\/api\/admin\/customers\/([^/]+)\/status$/u);
       if (syntheticCustomerMatch && request.method === "PUT") {
         if (!isSyntheticAdminRequest(request)) {
           sendJson(response, 401, { message: "Sesión sintética requerida." });
