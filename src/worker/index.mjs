@@ -388,6 +388,27 @@ async function handleAdmin(request, url, application, database, now, env) {
     }
   }
 
+  const creditPaymentsMatch = pathname.match(/^\\/api\\/admin\\/sales\\/orders\\/([^/]+)\\/payments$/u);
+  if (creditPaymentsMatch && request.method === "GET") {
+    try {
+      return json({ success: true, payments: await application.listSaleOrderPayments(decodeURIComponent(creditPaymentsMatch[1])) });
+    } catch (error) {
+      throw new HttpError(404, "credit_payment_history_not_found", error.message);
+    }
+  }
+  if (creditPaymentsMatch && request.method === "POST") {
+    assertSameOrigin(request, url, env);
+    try {
+      const order = await application.registerCreditPayment(
+        decodeURIComponent(creditPaymentsMatch[1]),
+        await readJson(request),
+      );
+      return json({ success: true, order }, 201);
+    } catch (error) {
+      throw new HttpError(400, "invalid_credit_payment", error.message);
+    }
+  }
+
   if (pathname === "/api/admin/sales" && request.method === "GET") {
     return json({ success: true, sales: await application.listSales() });
   }
