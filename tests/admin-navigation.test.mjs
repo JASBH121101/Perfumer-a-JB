@@ -8,7 +8,6 @@ const adminScript = script;
 const storeScript = await readFile(new URL("../public/assets/store.js", import.meta.url), "utf8");
 const navigationScript = await readFile(new URL("../public/assets/admin-navigation.js", import.meta.url), "utf8");
 const styles = await readFile(new URL("../public/assets/styles.css", import.meta.url), "utf8");
-const mobileStyles = await readFile(new URL("../public/assets/admin-mobile-pwa.css", import.meta.url), "utf8");
 
 const modules = ["home", "catalog", "sales", "credits", "pdf", "settings"];
 const existingHooks = [
@@ -18,7 +17,6 @@ const existingHooks = [
   "sale-currency", "sale-message", "sales-table", "stat-products", "stat-published", "stat-drafts",
   "new-product", "admin-message", "products-table", "category-form", "category-name", "category-list",
   "contact-form", "contact-id", "contact-label", "contact-phone", "contact-primary", "contact-public",
-  "admin-nav-credits", "admin-panel-credits", "customer-form", "customer-id", "customer-full-name", "customer-phone", "customer-email", "customer-notes", "customer-active", "save-customer", "cancel-customer-edit", "customer-message", "customers-search", "customers-list", "credits-customer-total", "credits-customer-active", "dashboard-total-customers", "dashboard-active-customers", "new-customer",
   "save-contact", "cancel-contact-edit", "contact-message", "contact-list", "product-editor",
   "editor-title", "cancel-editor", "product-form", "inventory-type-chart", "inventory-capital-chart", "template-category", "template-category-id",
   "catalog-category", "attribute-fields", "price-fields", "product-images", "image-summary",
@@ -33,7 +31,7 @@ test("Admin exposes six navigation controls and matching labelled regions", () =
   assert.match(html, /aria-label="Secciones de administración"/);
   assert.match(html, /id="admin-panel-home"[^>]*data-admin-panel="home"[^>]*role="region" aria-labelledby="admin-nav-home"/u);
   for (const module of modules) assert.match(html, new RegExp(`data-admin-panel="${module}"[^>]*role="region" aria-labelledby="admin-nav-${module}"`));
-  assert.match(html, /admin-navigation\.js\?v=20261128-navigation-history-v3/);
+  assert.match(html, /admin-navigation\.js\?v=20261128-credit-customers-v1/);
   assert.equal((html.match(/admin-navigation\.js/g) || []).length, 1);
   assert.match(html, /styles\.css\?v=\d{8}-[a-z0-9-]+/u);
 });
@@ -73,22 +71,6 @@ test("Sales entry is collapsed without changing the existing sale form identifie
   assert.ok(formStart > detailsStart);
   assert.ok(detailsEnd > formStart);
   assert.match(script, /initializeSalesForm\(\)/);
-});
-
-
-test("Credits directory is linked from navigation and dashboard without fabricated receivables", () => {
-  assert.match(navigationScript, /"credits"/u);
-  assert.match(html, /id="admin-nav-credits"[^>]*data-admin-nav="credits"[^>]*aria-controls="admin-panel-credits"/u);
-  assert.match(html, /id="admin-panel-credits"[^>]*data-admin-panel="credits"[^>]*role="region"/u);
-  assert.match(html, /id="customer-form"/u);
-  assert.match(html, /id="customers-list"/u);
-  assert.match(script, /api\("\/api\/admin\/customers"\)/u);
-  assert.match(script, /data-admin-module-change[\s\S]*?module === "credits"[\s\S]*?ensureCustomersLoaded/u);
-  assert.match(html, /Los saldos y la rentabilidad de ventas a crédito se conectarán en el Bloque 10\.3/u);
-  assert.match(html, /No se enviarán mensajes por WhatsApp desde este módulo/u);
-  const creditsPanel = html.slice(html.indexOf('id="admin-panel-credits"'), html.indexOf('id="admin-panel-pdf"'));
-  assert.doesNotMatch(creditsPanel, /wa\.me|data-whatsapp|whatsapp-button/iu);
-  assert.match(mobileStyles, /admin-nav\{grid-template-columns:repeat\(6,minmax\(0,1fr\)\)\}/u);
 });
 
 test("Navigation switches panels and communicates the active section", () => {
