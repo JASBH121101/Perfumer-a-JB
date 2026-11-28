@@ -74,4 +74,7 @@ test("Module URLs support browser back and forward without dropping the active p
 
 test("Desktop navigation stays sticky without stretching to the full module row", () => {
   assert.match(styles, /@media\(min-width:901px\)[\s\S]*?\.admin-body \.admin-nav\s*\{[\s\S]*?position:sticky[\s\S]*?align-self:start[\s\S]*?height:max-content[\s\S]*?max-height:calc\(100dvh - 32px\)/u);
+  const desktopRules = styles.slice(styles.lastIndexOf("/* Block 5 — explicitly constrain desktop Admin navigation"));
+  assert.match(desktopRules, /overflow:visible/u);
+  assert.doesNotMatch(desktopRules, /overflow-y:auto|overflow:auto/u);
 });
