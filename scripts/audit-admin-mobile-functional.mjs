@@ -38,7 +38,8 @@ try{
     );
     const expectedBootstrapFailure=url.pathname==="/api/admin/bootstrap-data"&&method==="GET"&&status===503;
     const expectedSaleReject=url.pathname==="/api/admin/sales/orders"&&method==="POST"&&[400,422].includes(status);
-    if(expectedProductReject||expectedBootstrapFailure||expectedSaleReject){
+    const expectedCreditPaymentReject=/^\/api\/admin\/sales\/orders\/[^/]+\/payments$/u.test(url.pathname)&&method==="POST"&&status===400;
+    if(expectedProductReject||expectedBootstrapFailure||expectedSaleReject||expectedCreditPaymentReject){
       result.expectedApiResponses.push({method,path:url.pathname,status});
     }else if(status>=400&&["127.0.0.1","localhost"].includes(url.hostname)){
       result.runtimeErrors.push("Unexpected HTTP "+status+" from "+url.pathname);
@@ -447,7 +448,41 @@ try{
   assert.match(salesSummaryText,/1,850|1850/u,"Revenue must include the cash and credit orders but not count the initial payment twice");
   assert.equal((await page.locator("#products-table tr").filter({hasText:"QA Perfume CRUD Edited"}).locator(".product-stock-value").innerText()).trim(),"2");
   check("Credit order links customer, C$200 initial payment and C$450 receivable without double-counting revenue");
-  await page.screenshot({path:resolve(screenshots,"credit-order-mobile.png"),fullPage:true});
+  const creditOrderId=await page.locator("#credit-orders-table [data-credit-order-payment]").first().getAttribute("data-credit-order-payment");
+  await page.locator("#credit-orders-table [data-credit-order-payment]").first().click();
+  const paymentDialog=page.locator("#credit-payment-dialog");
+  await paymentDialog.waitFor({state:"visible"});
+  assert.match(await page.locator("#credit-payment-history").innerText(),/Prima inicial/u,"Payment history must include the original down payment");
+  await page.locator("#credit-payment-amount").fill("100");
+  await page.locator("#credit-payment-form button[type=submit]").click();
+  await page.waitForFunction(()=>document.querySelector("#credit-payment-message")?.textContent.includes("Abono registrado"));
+  assert.match(await page.locator("#credit-orders-table").innerText(),/350/u,"A C$100 installment must reduce the C$450 balance to C$350");
+  assert.match(await page.locator("#credits-credit-outstanding").innerText(),/350/u,"Credit portfolio must reflect the partial installment");
+  const overpayment=await page.evaluate(async({orderId})=>{
+    const token=sessionStorage.getItem("jb_session_token");
+    const response=await fetch("/api/admin/sales/orders/"+encodeURIComponent(orderId)+"/payments",{
+      method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},
+      body:JSON.stringify({amount:351,paidAt:document.querySelector("#credit-payment-date").value,paymentMethod:"cash"})
+    });
+    return {status:response.status,body:await response.json()};
+  },{orderId:creditOrderId});
+  assert.equal(overpayment.status,400,"Server must reject an installment greater than the current balance");
+  assert.match(overpayment.body.message,/no puede superar/u);
+  assert.match(await page.locator("#credit-orders-table").innerText(),/350/u,"Rejected overpayment must not alter the receivable");
+  await page.locator("#credit-payment-amount").fill("350");
+  await page.locator("#credit-payment-form button[type=submit]").click();
+  await page.waitForFunction(()=>document.querySelector("#credit-payment-message")?.textContent.includes("liquidada"));
+  assert.match(await page.locator("#credit-orders-table").innerText(),/0,00|0\.00|C\$0/u,"Final installment must settle the credit account");
+  assert.equal(await page.locator("#credit-payment-submit").isDisabled(),true,"Settled accounts must not accept additional installments");
+  const paymentHistoryText=await page.locator("#credit-payment-history").innerText();
+  assert.match(paymentHistoryText,/Prima inicial/u);
+  assert.equal((paymentHistoryText.match(/Abono/g)||[]).length,2,"History must retain both later installments");
+  await page.locator("#credit-payment-close").click();
+  assert.match(await page.locator("#credits-credit-outstanding").innerText(),/—|Sin saldos/u,"Fully settled credit must leave no receivable balance");
+  const revenueAfterInstallments=await page.locator("#sales-summary-cards").innerText();
+  assert.match(revenueAfterInstallments,/1,850|1850/u,"Installments must never be counted as additional sales revenue");
+  check("Credit payment history records the initial payment and two installments, rejects overpayment, and settles the balance");
+  await page.screenshot({path:resolve(screenshots,"credit-installments-mobile.png"),fullPage:true});
 
   await page.locator('.admin-nav [data-admin-nav="home"]').click();
   const movementDetails=page.locator("#stock-movement-details");
@@ -646,7 +681,8 @@ try{
     item.path==="/api/auth/logout" ||
     (item.path==="/api/admin/products"||item.path.startsWith("/api/admin/products/")) ||
     (item.path==="/api/admin/customers"&&item.method==="POST") ||
-    (item.path==="/api/admin/sales/orders"&&item.method==="POST");
+    (item.path==="/api/admin/sales/orders"&&item.method==="POST") ||
+    (/^\/api\/admin\/sales\/orders\/[^/]+\/payments$/u.test(item.path)&&item.method==="POST");
   assert.ok(result.apiMutations.every(allowedSyntheticWrite),"Only synthetic auth, product/customer CRUD and in-memory order writes may mutate in this audit");
   const productWrites=result.apiMutations.filter(item=>item.path==="/api/admin/products"||item.path.startsWith("/api/admin/products/"));
   const salesWrites=result.apiMutations.filter(item=>item.path==="/api/admin/sales/orders");
@@ -654,6 +690,8 @@ try{
   assert.ok(salesWrites.filter(item=>item.method==="POST"&&Boolean(item.authorization)).length>=3,"Cash, credit and server-side stock-rejection orders must use the synthetic owner session");
   assert.ok(customerWrites.some(item=>item.method==="POST"&&Boolean(item.authorization)),"Synthetic customer creation must use the owner session");
   assert.ok(result.expectedApiResponses.some(item=>item.method==="POST"&&item.path==="/api/admin/sales/orders"&&item.status===400),"Synthetic server-side over-stock order must return HTTP 400");
+  assert.ok(result.apiMutations.some(item=>item.method==="POST"&&/^\/api\/admin\/sales\/orders\/[^/]+\/payments$/u.test(item.path)&&Boolean(item.authorization)),"Installment writes must use the synthetic owner session");
+  assert.ok(result.expectedApiResponses.some(item=>item.method==="POST"&&/^\/api\/admin\/sales\/orders\/[^/]+\/payments$/u.test(item.path)&&item.status===400),"Synthetic overpayment must be rejected with HTTP 400");
   assert.ok(productWrites.some(item=>item.method==="POST"&&item.path==="/api/admin/products"&&Boolean(item.authorization)),"Successful product creation must use the synthetic owner session");
   assert.ok(productWrites.some(item=>item.method==="PUT"&&Boolean(item.authorization)),"Successful product update must use the synthetic owner session");
   assert.ok(productWrites.some(item=>item.method==="DELETE"&&Boolean(item.authorization)),"Successful product deletion must use the synthetic owner session");
