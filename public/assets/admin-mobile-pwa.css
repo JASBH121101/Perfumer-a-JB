@@ -1909,3 +1909,42 @@
   .admin-body .sale-cart-add-row{align-items:flex-start;flex-direction:column;}
   .admin-body .sale-cart-add-row .button{width:auto;}
 }
+
+
+/* Block 10.4 — compact credit-payment ledger and dialog. */
+.admin-body .credits-order-history table{min-width:790px;}
+.admin-body .credit-payment-open{min-height:32px;padding:6px 9px;font-size:11px;white-space:nowrap;}
+.admin-body .credit-payment-dialog{
+  width:min(560px,calc(100vw - 24px));
+  max-width:560px;
+  max-height:min(88dvh,760px);
+  overflow:auto;
+  margin:auto;
+  padding:18px;
+  border:1px solid #e7d9d9;
+  border-radius:16px;
+  color:var(--ink,#27211d);
+  background:#fffdfa;
+  box-shadow:0 24px 70px #1b151533;
+}
+.admin-body .credit-payment-dialog::backdrop{background:#17141188;backdrop-filter:blur(3px);}
+.admin-body .credit-payment-dialog__header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:12px;}
+.admin-body .credit-payment-dialog__header h2{margin:0;font-size:22px;}
+.admin-body .credit-payment-order-summary{margin:0 0 14px;padding:11px 12px;border-radius:10px;background:#f8f2ef;font-size:12px;line-height:1.6;}
+.admin-body .credit-payment-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;}
+.admin-body .credit-payment-form-grid .field-wide{grid-column:1/-1;}
+.admin-body .credit-payment-dialog__actions{display:flex;justify-content:flex-end;gap:8px;}
+.admin-body .credit-payment-history{margin-top:18px;padding-top:14px;border-top:1px solid #eee3df;}
+.admin-body .credit-payment-history .card-heading h3{margin:0;font-size:16px;}
+.admin-body .credit-payment-history__list{display:grid;gap:8px;margin:10px 0 0;padding:0;list-style:none;}
+.admin-body .credit-payment-history__list li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 10px;border:1px solid #eee5e0;border-radius:9px;font-size:12px;}
+.admin-body .credit-payment-history__list small{display:block;margin-top:2px;color:#766b66;font-size:10px;}
+@media(max-width:520px){
+  .admin-body .credit-payment-dialog{width:calc(100vw - 18px);max-height:calc(100dvh - 24px);padding:14px;}
+  .admin-body .credit-payment-dialog__header{align-items:center;}
+  .admin-body .credit-payment-dialog__header h2{font-size:19px;}
+  .admin-body .credit-payment-form-grid{grid-template-columns:minmax(0,1fr);}
+  .admin-body .credit-payment-form-grid .field-wide{grid-column:1;}
+  .admin-body .credit-payment-dialog__actions .button{width:100%;min-height:42px;}
+  .admin-body .credit-payment-history__list li{align-items:flex-start;}
+}
