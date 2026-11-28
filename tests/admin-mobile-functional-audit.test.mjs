@@ -117,7 +117,7 @@ test("Browser audit exercises cart orders, credit balances, stock ledger and gen
     "Cash cart records the discounted order total, costs, expenses and stock deduction once",
     "Customer directory creates a customer through the synthetic preview API",
     "Credit order links customer, C$200 initial payment and C$450 receivable without double-counting revenue",
-    "Inventory ledger displays initial stock, adjustment and both order stock deductions",
+    "Inventory ledger displays initial stock, adjustment, and cash/credit order deductions",
     "PDF button creates a rendered, non-empty PDF",
   ]) assert.ok(audit.includes(phrase), "Missing browser interaction: " + phrase);
   assert.match(audit, /pdfPopup\\.pdf\\(\\{format:"A4",printBackground:true\\}\\)/);

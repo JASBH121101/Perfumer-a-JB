@@ -453,16 +453,14 @@ try{
   const movementDetails=page.locator("#stock-movement-details");
   await movementDetails.waitFor({state:"visible"});
   if(!(await movementDetails.evaluate(node=>node.open)))await movementDetails.locator("summary").click();
-  const reversalRow=page.locator("#stock-movements-table tr").filter({hasText:"Reintegro por anulación de venta"});
-  await reversalRow.waitFor({state:"visible"});
-  assert.equal((await reversalRow.locator("td").nth(3).innerText()).trim(),"+2");
-  assert.equal((await reversalRow.locator("td").nth(4).innerText()).trim(),"3");
-  assert.equal((await reversalRow.locator("td").nth(5).innerText()).trim(),"5");
   const saleMovement=page.locator("#stock-movements-table tr").filter({hasText:"Salida por venta registrada"});
-  assert.ok(await saleMovement.count()>0,"The inventory ledger must display the sale movement");
+  assert.ok(await saleMovement.count()>=2,"Inventory ledger must display both order stock movements");
+  const saleSnapshots=await saleMovement.evaluateAll(rows=>rows.map(row=>Array.from(row.cells).map(cell=>cell.innerText.trim())));
+  assert.ok(saleSnapshots.some(row=>row[3]==="-2"&&row[4]==="5"&&row[5]==="3"),"Cash order must record stock 5 → 3");
+  assert.ok(saleSnapshots.some(row=>row[3]==="-1"&&row[4]==="3"&&row[5]==="2"),"Credit order must record stock 3 → 2");
   const adjustmentMovement=page.locator("#stock-movements-table tr").filter({hasText:"Ajuste positivo de QA"});
   assert.ok(await adjustmentMovement.count()>0,"The inventory ledger must display stock adjustments");
-  check("Inventory ledger displays initial stock, adjustments, sale deduction and sale reversal with before/after snapshots");
+  check("Inventory ledger displays initial stock, adjustment, and cash/credit order deductions with before/after snapshots");
   await page.screenshot({path:resolve(screenshots,"stock-ledger-mobile.png"),fullPage:true});
 
   await page.locator('.admin-nav [data-admin-nav="catalog"]').click();
