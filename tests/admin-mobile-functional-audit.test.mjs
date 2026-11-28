@@ -19,6 +19,8 @@ test("Admin mobile functional audit is confined to local synthetic preview", () 
   assert.match(audit, /acceptDownloads:true/);
   assert.match(audit, /Synthetic-Password-123!/);
   assert.ok(audit.includes("Only synthetic auth, product/customer CRUD and in-memory order writes may mutate in this audit"));
+  assert.ok(audit.includes("installment writes must use the synthetic owner session"));
+  assert.match(audit, /credit-payment-history/);
   assert.match(audit, /Successful product update must use the synthetic owner session/);
   assert.match(audit, /Successful product deletion must use the synthetic owner session/);
   assert.match(audit, /Unauthenticated PUT must return HTTP 401/);
@@ -117,6 +119,7 @@ test("Browser audit exercises cart orders, credit balances, stock ledger and gen
     "Cash cart records the discounted order total, costs, expenses and stock deduction once",
     "Customer directory creates a customer through the synthetic preview API",
     "Credit order links customer, C$200 initial payment and C$450 receivable without double-counting revenue",
+    "Credit payment history records the initial payment and two installments, rejects overpayment, and settles the balance",
     "Inventory ledger displays initial stock, adjustment, and cash/credit order deductions",
     "PDF button creates a rendered, non-empty PDF",
   ]) assert.ok(audit.includes(phrase), "Missing browser interaction: " + phrase);
