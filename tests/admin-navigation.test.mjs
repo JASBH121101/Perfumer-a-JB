@@ -11,7 +11,7 @@ const styles = await readFile(new URL("../public/assets/styles.css", import.meta
 
 const modules = ["home", "catalog", "sales", "pdf", "settings"];
 const existingHooks = [
-  "setup-panel", "login-panel", "dashboard", "export-json", "export-csv", "logout-button",
+  "setup-panel", "login-panel", "dashboard", "export-json", "export-csv", "verify-catalog-backup", "catalog-backup-file", "logout-button",
   "pdf-availability", "pdf-classification", "pdf-product-type", "pdf-category", "preview-pdf",
   "export-pdf", "sales-period", "sales-summary-cards", "sale-form", "sale-product", "sale-date",
   "sale-currency", "sale-message", "sales-table", "stat-products", "stat-published", "stat-drafts",
@@ -41,6 +41,26 @@ test("Existing Admin DOM hooks remain unique and available", () => {
     const matches = html.match(new RegExp('id="' + id + '"', "g")) || [];
     assert.equal(matches.length, 1, "Expected one element with id " + id);
   }
+});
+
+test("Backup and export tools live in Settings, not in the dashboard header", () => {
+  const titleStart = html.indexOf('<div class="admin-title">');
+  const navStart = html.indexOf('<nav class="admin-nav"');
+  const settingsStart = html.indexOf('id="admin-panel-settings"');
+  const editorStart = html.indexOf('id="product-editor"', settingsStart);
+  const backupStart = html.indexOf('<section class="admin-card admin-backup-card"', settingsStart);
+  const header = html.slice(titleStart, navStart);
+  assert.ok(titleStart >= 0 && navStart > titleStart);
+  assert.ok(settingsStart >= 0 && editorStart > settingsStart);
+  assert.ok(backupStart > settingsStart && backupStart < editorStart);
+  for (const id of ["export-json", "export-csv", "verify-catalog-backup", "catalog-backup-file"]) {
+    assert.equal(header.includes('id="' + id + '"'), false, id + " must not occupy the dashboard header");
+    const position = html.indexOf('id="' + id + '"');
+    assert.ok(position > backupStart && position < editorStart, id + " must remain available in Settings");
+  }
+  assert.match(html, /id="admin-backup-title">Respaldo y exportación/u);
+  assert.match(html, /class="admin-backup-actions" role="group" aria-label="Acciones de respaldo y exportación"/u);
+  assert.match(html, /class="button button-outline admin-backup-action"/u);
 });
 
 test("Sales entry is collapsed without changing the existing sale form identifier", () => {
