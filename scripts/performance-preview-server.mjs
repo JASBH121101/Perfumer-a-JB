@@ -115,6 +115,7 @@ let syntheticSaleOrders = [];
 let syntheticSaleOrderSequence = 0;
 let syntheticCustomers = [];
 let syntheticCustomerSequence = 0;
+let syntheticPaymentSequence = 0;
 let syntheticStockMovements = [];
 let syntheticMovementSequence = 0;
 let syntheticBootstrapFailures = 0;
@@ -218,6 +219,11 @@ function apiResponse(pathname) {
   if (pathname === "/api/admin/stock-movements") return { success: true, movements: [...syntheticStockMovements] };
   if (pathname === "/api/admin/customers") return { success: true, customers: [...syntheticCustomers] };
   if (pathname === "/api/admin/sales") return { success: true, sales: [...syntheticSales, ...syntheticSaleOrders] };
+  const paymentHistoryMatch = pathname.match(/^\/api\/admin\/sales\/orders\/([^/]+)\/payments$/u);
+  if (paymentHistoryMatch) {
+    const order = syntheticSaleOrders.find(item => String(item.id) === paymentHistoryMatch[1]);
+    return order ? { success: true, payments: [...(order.payments || [])] } : { success: true, payments: [] };
+  }
   if (pathname === "/api/admin/sales/orders") return { success: true, orders: syntheticSaleOrders.filter(order => order.paymentType === "credit") };
   if (pathname === "/api/admin/sales/credit-summary") return { success: true, summary: buildSyntheticCreditSummary() };
   if (pathname === "/api/admin/sales/summary") return { success: true, summary: buildSyntheticSalesSummary() };
@@ -289,6 +295,7 @@ const server = createServer(async (request, response) => {
       syntheticSaleOrderSequence = 0;
       syntheticCustomers = [];
       syntheticCustomerSequence = 0;
+      syntheticPaymentSequence = 0;
       syntheticStockMovements = [];
       syntheticMovementSequence = 0;
       syntheticBootstrapFailures = 0;
@@ -698,6 +705,33 @@ const server = createServer(async (request, response) => {
 
       // Sales and their inventory effects are held only in this local preview process.
       // These handlers mirror the Admin API for browser QA; no Neon or R2 calls occur.
+      const creditPaymentMatch = pathname.match(/^\/api\/admin\/sales\/orders\/([^/]+)\/payments$/u);
+      if (request.method === "POST" && creditPaymentMatch) {
+        if (!isSyntheticAdminRequest(request)) { sendJson(response, 401, { message: "Sesión sintética requerida." }); return; }
+        try {
+          const payload = await readJsonBody(request);
+          const order = syntheticSaleOrders.find(item => String(item.id) === creditPaymentMatch[1]);
+          if (!order) throw new TypeError("La cuenta de crédito no existe.");
+          if (order.paymentType !== "credit") throw new TypeError("Solo se pueden registrar abonos en ventas al crédito.");
+          const amount = Number(payload.amount);
+          if (!Number.isFinite(amount) || amount <= 0 || Math.round(amount * 100) !== amount * 100) throw new TypeError("El abono debe ser un importe mayor que cero.");
+          if (amount > order.balance) throw new TypeError("El abono no puede superar el saldo pendiente de " + order.balance + " " + order.currency);
+          const paidAt = String(payload.paidAt || "");
+          if (!/^\d{4}-\d{2}-\d{2}$/u.test(paidAt) || new Date(paidAt + "T12:00:00Z").toISOString().slice(0, 10) !== paidAt || paidAt < order.soldAt) throw new TypeError("La fecha del abono no es válida.");
+          const paymentMethod = String(payload.paymentMethod || "cash");
+          if (!["cash", "transfer", "card", "other"].includes(paymentMethod)) throw new TypeError("La forma de pago no es válida.");
+          order.paid = Math.round((order.paid + amount) * 100) / 100;
+          order.balance = Math.max(0, Math.round((order.total - order.paid) * 100) / 100);
+          order.payments ||= [];
+          order.payments.unshift({
+            id: "qa-payment-" + (++syntheticPaymentSequence), amount, currency: order.currency,
+            paymentMethod, paymentKind: "installment", paidAt
+          });
+          sendJson(response, 201, { success: true, order });
+        } catch (error) { sendJson(response, 400, { message: error instanceof Error ? error.message : "Abono sintético inválido." }); }
+        return;
+      }
+
       if (request.method === "POST" && pathname === "/api/admin/sales/orders") {
         if (!isSyntheticAdminRequest(request)) { sendJson(response, 401, { message: "Sesión sintética requerida." }); return; }
         try {
@@ -744,7 +778,12 @@ const server = createServer(async (request, response) => {
             dueDate, soldAt: String(payload.soldAt || ""), notes: String(payload.notes || ""),
             quantity: items.reduce((sum,item)=>sum+item.quantity,0),
             productName: items.map(item=>item.product.name+" × "+item.quantity).join(", "),
-            isCredit: paymentType === "credit"
+            isCredit: paymentType === "credit",
+            payments: paid > 0 ? [{
+              id: "qa-payment-initial-" + syntheticSaleOrderSequence,
+              amount: paid, currency, paymentMethod: String(payload.paymentMethod || "cash"),
+              paymentKind: "initial", paidAt: String(payload.soldAt || "")
+            }] : []
           };
           syntheticSaleOrders.unshift(order);
           sendJson(response, 201, { success: true, order });
