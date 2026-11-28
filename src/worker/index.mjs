@@ -388,7 +388,7 @@ async function handleAdmin(request, url, application, database, now, env) {
     }
   }
 
-  if (pathname === "/api/admin/sales" && request.method === "GET") {  if (pathname === "/api/admin/sales" && request.method === "GET") {
+  if (pathname === "/api/admin/sales" && request.method === "GET") {
     return json({ success: true, sales: await application.listSales() });
   }
   if (pathname === "/api/admin/stock-movements" && request.method === "GET") {

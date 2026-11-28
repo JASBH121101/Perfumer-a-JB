@@ -864,7 +864,7 @@ export class PostgresCatalogRepository {
     });
   }
 
-  async deleteSale(saleId) {  async deleteSale(saleId) {
+  async deleteSale(saleId) {
     const nowValue = this.clock();
     const now = (nowValue instanceof Date ? nowValue : new Date(nowValue)).toISOString();
     const row = await this.queryFirst(`
