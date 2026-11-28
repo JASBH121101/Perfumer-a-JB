@@ -44,6 +44,6 @@ test("Admin style URL and PWA cache version refresh the compact operational shel
 test("Block 3 leaves the Admin data module and existing handlers in place", () => {
   assert.match(html, /admin-v2\.js\?v=\d{8}-[a-z0-9-]+/u);
   assert.match(html, /id="category-form"[^>]*class="inline-form"/u);
-  assert.match(html, /id="sale-form"[^>]*class="form-grid"/u);
+  assert.match(html, /id="sale-form"[^>]*class="form-grid(?:\\s+[^"]*)?"/u);
   assert.match(html, /id="product-form"[^>]*class="product-form"/u);
 });
