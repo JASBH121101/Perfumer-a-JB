@@ -30,6 +30,9 @@ test("Fixed navigation browser audit protects accessibility and interaction chec
     'keyboardButton.press("Enter")',
     '[data-open-sale-form]',
     'result.runtimeErrors.length,0',
+    'page.goBack()',
+    'page.goForward()',
+    'Module routes synchronize with browser back and forward',
     'Math.abs(after.y-stickyTop)<=2'
   ]) {
     assert.ok(audit.includes(assertion), `Missing browser audit assertion: ${assertion}`);

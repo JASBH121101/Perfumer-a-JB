@@ -23,14 +23,15 @@ const existingHooks = [
   "product-image-gallery", "image-upload-status", "retry-photo-uploads", "editor-message"
 ];
 
-test("Admin exposes five navigation controls and matching content modules", () => {
+test("Admin exposes five navigation controls and matching labelled regions", () => {
   for (const module of modules) {
     assert.match(html, new RegExp('data-admin-nav="' + module + '"'));
     assert.match(html, new RegExp('data-admin-panel="' + module + '"'));
   }
   assert.match(html, /aria-label="Secciones de administración"/);
-  assert.match(html, /id="admin-panel-home"[^>]*data-admin-panel="home"/);
-  assert.match(html, /admin-navigation\.js\?v=20261128-navigation-history-v1/);
+  assert.match(html, /id="admin-panel-home"[^>]*data-admin-panel="home"[^>]*role="region" aria-labelledby="admin-nav-home"/u);
+  for (const module of modules) assert.match(html, new RegExp(`data-admin-panel="${module}"[^>]*role="region" aria-labelledby="admin-nav-${module}"`));
+  assert.match(html, /admin-navigation\.js\?v=20261128-navigation-history-v3/);
   assert.equal((html.match(/admin-navigation\.js/g) || []).length, 1);
   assert.match(html, /styles\.css\?v=\d{8}-[a-z0-9-]+/u);
 });
@@ -61,6 +62,8 @@ test("Navigation switches panels and communicates the active section", () => {
   assert.match(navigationScript, /window\.history\.pushState\(currentState, "", url\)/u);
   assert.match(navigationScript, /window\.addEventListener\("popstate", syncFromLocation\)/u);
   assert.match(navigationScript, /window\.addEventListener\("hashchange", syncFromLocation\)/u);
+  assert.match(navigationScript, /lastSyncedRoute[\s\S]*?if \(hash === lastSyncedRoute\) return/u);
+  assert.match(navigationScript, /lastSyncedRoute = key;/u);
   assert.match(navigationScript, /jb:admin-module-change/u);
   assert.match(script, /initializeSalesForm\(\)/);
 });

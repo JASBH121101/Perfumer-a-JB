@@ -12,9 +12,9 @@
   <link rel="apple-touch-icon" href="../assets/pwa-admin-apple-touch-icon.png" sizes="180x180" type="image/png">
   <title>Administración — Perfumería JB</title>
   <link rel="stylesheet" href="../assets/styles.css?v=20261123-audience-chart-v1">
-  <link rel="stylesheet" href="../assets/admin-mobile-pwa.css?v=20261128-admin-visual-consistency-v1">
+  <link rel="stylesheet" href="../assets/admin-mobile-pwa.css?v=20261128-admin-visual-consistency-v3">
   <script src="../assets/runtime-config.js"></script>
-  <script type="module" src="../assets/admin-navigation.js?v=20261128-navigation-history-v1"></script>
+  <script type="module" src="../assets/admin-navigation.js?v=20261128-navigation-history-v3"></script>
   <script type="module" src="../assets/admin-v2.js?v=20261128-admin-navigation-v1"></script>
 </head>
 <body class="admin-body">
@@ -49,7 +49,7 @@
         <button id="admin-nav-pdf" type="button" data-admin-nav="pdf" aria-controls="admin-panel-pdf"><span aria-hidden="true">▧</span><strong>PDF</strong></button>
         <button id="admin-nav-settings" type="button" data-admin-nav="settings" aria-controls="admin-panel-settings"><span aria-hidden="true">⚙</span><strong>Ajustes</strong></button>
       </nav>
-      <section id="admin-panel-pdf" class="admin-module" data-admin-panel="pdf" hidden>
+      <section id="admin-panel-pdf" class="admin-module" data-admin-panel="pdf" role="region" aria-labelledby="admin-nav-pdf" hidden>
       <section class="pdf-export-panel" aria-labelledby="pdf-export-title">
         <div class="pdf-export-heading"><p class="eyebrow">CATÁLOGO COMERCIAL</p><h2 id="pdf-export-title">Preparar PDF</h2><p>Elegí qué productos querés incluir antes de generar el catálogo.</p></div>
         <div class="pdf-export-controls">
@@ -125,7 +125,7 @@
           <button id="pdf-design-generate" class="button button-dark" type="button">Generar PDF</button>
         </div>
       </dialog>
-      <section id="admin-panel-sales" class="admin-module" data-admin-panel="sales" hidden>
+      <section id="admin-panel-sales" class="admin-module" data-admin-panel="sales" role="region" aria-labelledby="admin-nav-sales" hidden>
       <section class="admin-card sales-summary" aria-labelledby="sales-summary-title">
         <div class="card-heading">
           <div><p class="eyebrow">CONTROL TEMPORAL</p><h2 id="sales-summary-title">Resumen de ventas y ganancias</h2></div>
@@ -160,7 +160,7 @@
         <div class="table-wrap admin-table-wrap sales-table-wrap"><table><thead><tr><th>Fecha</th><th>Producto</th><th>Cantidad</th><th>Venta</th><th>Costo</th><th>Ganancia neta</th><th>Acción</th></tr></thead><tbody id="sales-table"></tbody></table></div>
       </section>
       </section>
-      <section id="admin-panel-home" class="admin-module admin-home-dashboard" data-admin-panel="home">
+      <section id="admin-panel-home" class="admin-module admin-home-dashboard" data-admin-panel="home" role="region" aria-labelledby="admin-nav-home">
         <div class="admin-home-heading">
           <div><p class="eyebrow">VISTA GENERAL</p><h2>Resumen del catálogo</h2></div>
           <div class="admin-home-actions"><button class="button button-outline" type="button" data-admin-nav="catalog">Gestionar productos</button><button class="button button-dark" type="button" data-admin-nav="sales" data-open-sale-form>Registrar una venta</button></div>
@@ -217,7 +217,7 @@
         </details>
       </section>
 
-      <section id="admin-panel-catalog" class="admin-module" data-admin-panel="catalog">
+      <section id="admin-panel-catalog" class="admin-module" data-admin-panel="catalog" role="region" aria-labelledby="admin-nav-catalog">
         <div class="admin-layout">
           <section class="admin-card product-catalog-admin-card">
             <div class="card-heading">
@@ -245,7 +245,7 @@
           </section>
         </div>
       </section>
-      <section id="admin-panel-settings" class="admin-module" data-admin-panel="settings" hidden>
+      <section id="admin-panel-settings" class="admin-module" data-admin-panel="settings" role="region" aria-labelledby="admin-nav-settings" hidden>
         <header class="admin-settings-heading">
           <div><p class="eyebrow">PREFERENCIAS</p><h2>Configuración</h2></div>
         </header>
