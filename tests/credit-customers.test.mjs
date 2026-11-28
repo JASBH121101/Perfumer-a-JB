@@ -73,7 +73,7 @@ test("Customer application updates existing records and permits reversible deact
 });
 
 test("Customer migration creates a reversible directory without writing credit balances", async () => {
-  const sql = await readFile(new URL("../migrations/0004_credit_customers.sql", import.meta.url), "utf8");
+  const sql = await readFile(new URL("../migrations/0006_credit_customers.sql", import.meta.url), "utf8");
   assert.match(sql, /CREATE TABLE IF NOT EXISTS customers/u);
   assert.match(sql, /full_name TEXT NOT NULL/u);
   assert.match(sql, /is_active SMALLINT NOT NULL DEFAULT 1 CHECK \(is_active IN \(0, 1\)\)/u);
