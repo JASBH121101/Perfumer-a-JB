@@ -93,6 +93,6 @@ test("Customer module is linked to dashboard and authenticated admin API routes"
   assert.match(html, /id="dashboard-active-customers"/u);
   assert.match(script, /api\("\/api\/admin\/customers"\)/u);
   assert.match(worker, /\/api\/admin\/customers/u);
-  assert.match(html, /Los saldos y la rentabilidad de ventas a crédito se conectarán en el Bloque 10\.3/u);
+  assert.match(html, /La ganancia se calcula una vez sobre la venta neta/u);
   assert.match(html, /No se enviarán mensajes por WhatsApp desde este módulo/u);
 });

@@ -82,7 +82,7 @@ test("Credits directory is linked to navigation and the dashboard without fabric
   assert.match(html, /id="customers-list"/u);
   assert.match(script, /api\("\/api\/admin\/customers"\)/u);
   assert.match(script, /jb:admin-module-change[\s\S]*?module === "credits"[\s\S]*?ensureCustomersLoaded/u);
-  assert.match(html, /Los saldos y la rentabilidad de ventas a crédito se conectarán en el Bloque 10\.3/u);
+  assert.match(html, /La ganancia se calcula una vez sobre la venta neta/u);
   assert.match(html, /No se enviarán mensajes por WhatsApp desde este módulo/u);
   const creditsPanel = html.slice(html.indexOf('id="admin-panel-credits"'), html.indexOf('id="admin-panel-pdf"'));
   assert.doesNotMatch(creditsPanel, /wa\.me|data-whatsapp|whatsapp-button/iu);
