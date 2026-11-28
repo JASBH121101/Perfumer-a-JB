@@ -13,9 +13,12 @@ function initializeAdminNavigation() {
     return modules.has(key) ? key : "home";
   };
 
+  let lastSyncedRoute = window.location.hash.slice(1).trim().toLowerCase();
+
   const writeModuleLocation = (key, { replace = false } = {}) => {
     const url = new URL(window.location.href);
     url.hash = key;
+    lastSyncedRoute = key;
     if (url.href === window.location.href) return;
     const currentState = window.history.state && typeof window.history.state === "object"
       ? { ...window.history.state }
@@ -71,7 +74,6 @@ function initializeAdminNavigation() {
     });
   });
 
-  let lastSyncedRoute = window.location.hash.slice(1).trim().toLowerCase();
   const syncFromLocation = () => {
     const hash = window.location.hash.slice(1).trim().toLowerCase();
     if (hash === lastSyncedRoute) return;
