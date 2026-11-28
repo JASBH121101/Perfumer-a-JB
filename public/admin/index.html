@@ -12,10 +12,10 @@
   <link rel="apple-touch-icon" href="../assets/pwa-admin-apple-touch-icon.png" sizes="180x180" type="image/png">
   <title>Administración — Perfumería JB</title>
   <link rel="stylesheet" href="../assets/styles.css?v=20261123-audience-chart-v1">
-  <link rel="stylesheet" href="../assets/admin-mobile-pwa.css?v=20261128-credit-customers-block10-v1">
+  <link rel="stylesheet" href="../assets/admin-mobile-pwa.css?v=20261128-credit-sales-orders-v1">
   <script src="../assets/runtime-config.js"></script>
-  <script type="module" src="../assets/admin-navigation.js?v=20261128-credit-customers-v1"></script>
-  <script type="module" src="../assets/admin-v2.js?v=20261128-credit-customers-v1"></script>
+  <script type="module" src="../assets/admin-navigation.js?v=20261128-credit-sales-orders-v1"></script>
+  <script type="module" src="../assets/admin-v2.js?v=20261128-credit-sales-orders-v1"></script>
 </head>
 <body class="admin-body">
   <header class="site-header admin-header"><a class="brand" href="../"><img class="brand-logo" src="../assets/logo-perfumeria-jb.svg" alt="Perfumería JB" width="66" height="66"></a><a class="header-link" href="../">Ver tienda ↗</a></header>
@@ -52,14 +52,14 @@
       </nav>
       <section id="admin-panel-credits" class="admin-module admin-credits-module" data-admin-panel="credits" role="region" aria-labelledby="admin-nav-credits" hidden>
         <header class="admin-settings-heading admin-credits-heading">
-          <div><p class="eyebrow">CLIENTES Y CARTERA</p><h2>Créditos y clientes</h2><p class="muted">Registrá clientes y prepará su expediente antes de habilitar ventas a crédito.</p></div>
+          <div><p class="eyebrow">CLIENTES Y CARTERA</p><h2>Créditos y clientes</h2><p class="muted">Administrá clientes, ventas financiadas y saldos pendientes desde un mismo expediente.</p></div>
           <button id="new-customer" class="button button-dark" type="button">＋ Nuevo cliente</button>
         </header>
         <div class="credits-overview-grid" aria-label="Resumen de clientes y estado del módulo">
           <article class="admin-card credits-overview-card"><span>Clientes registrados</span><strong id="credits-customer-total">—</strong></article>
           <article class="admin-card credits-overview-card"><span>Clientes activos</span><strong id="credits-customer-active">—</strong></article>
-          <article class="admin-card credits-overview-card credits-future-card"><span>Saldo por cobrar</span><strong>Bloque 10.3</strong><small>Se habilita con la venta a crédito</small></article>
-          <article class="admin-card credits-overview-card credits-future-card"><span>Abonos y vencimientos</span><strong>Próximamente</strong><small>No se muestran saldos ficticios</small></article>
+          <article class="admin-card credits-overview-card"><span>Crédito vendido</span><strong id="credits-credit-sold">—</strong><small id="credits-credit-count">Ventas a crédito</small></article>
+          <article class="admin-card credits-overview-card"><span>Saldo por cobrar</span><strong id="credits-credit-outstanding">—</strong><small id="credits-overdue-count">Sin vencimientos cargados</small></article>
         </div>
         <div class="admin-layout credits-customer-layout">
           <section class="admin-card credits-customer-form-card" aria-labelledby="customer-form-title">
@@ -83,9 +83,13 @@
             <label class="credits-customer-search">Buscar cliente<input id="customers-search" type="search" autocomplete="off" spellcheck="false" aria-label="Buscar clientes por nombre, teléfono o correo"></label>
             <p id="customers-list-summary" class="product-list-summary" role="status" aria-live="polite">Cargando clientes…</p>
             <ul id="customers-list" class="category-list credits-customer-list"></ul>
-            <p class="muted credits-next-step-note">El historial de compras a crédito, saldos y abonos se incorporará al conectar ventas en los siguientes bloques. No se enviarán mensajes por WhatsApp desde este módulo.</p>
+            <p class="muted credits-next-step-note">El expediente se conserva aunque el cliente se desactive. Los cobros iniciales se reflejan como pagos, nunca como ventas adicionales.</p>
           </section>
         </div>
+        <section class="admin-card credits-order-history" aria-labelledby="credits-order-history-title">
+          <div class="card-heading"><div><p class="eyebrow">CARTERA</p><h2 id="credits-order-history-title">Ventas a crédito</h2></div><span id="credit-orders-count" class="muted">—</span></div>
+          <div class="table-wrap admin-table-wrap"><table><thead><tr><th>Fecha</th><th>Cliente</th><th>Productos</th><th>Total</th><th>Cobrado</th><th>Pendiente</th><th>Vence</th></tr></thead><tbody id="credit-orders-table"><tr><td colspan="7" class="muted">Cargando cartera…</td></tr></tbody></table></div>
+        </section>
       </section>
 
       <section id="admin-panel-pdf" class="admin-module" data-admin-panel="pdf" role="region" aria-labelledby="admin-nav-pdf" hidden>
@@ -180,16 +184,35 @@
         <details class="sales-entry-details">
           <summary class="sales-entry-summary"><span>＋ Registrar una venta</span><small>Ingresá el producto, el precio y los gastos de esta operación</small></summary>
           <div class="sales-entry-body">
-        <form id="sale-form" class="form-grid">
+        <form id="sale-form" class="form-grid sale-order-form">
           <label>Producto<select name="productId" id="sale-product" required><option value="">Seleccionar producto</option></select></label>
           <label>Fecha<input name="soldAt" id="sale-date" type="date" required></label>
           <label>Cantidad<input name="quantity" type="number" min="1" max="100000" step="1" value="1" required></label>
           <label>Moneda<select name="currency" id="sale-currency" required></select></label>
           <label>Precio de venta por unidad<input id="sale-unit-sale-price" name="unitSalePrice" type="number" min="0" step="0.01" required></label>
           <label>Costo de compra por unidad<input id="sale-unit-cost" name="unitCost" type="number" min="0" step="0.01" readonly required></label>
+          <div class="field-wide sale-cart-add-row"><button id="add-sale-item" class="button button-outline" type="button">＋ Añadir al carrito</button><span class="muted">Podés combinar productos de la misma moneda.</span></div>
+          <section class="field-wide sale-cart-panel" aria-labelledby="sale-cart-title">
+            <div class="card-heading"><div><p class="eyebrow">DETALLE DE LA VENTA</p><h3 id="sale-cart-title">Carrito</h3></div><span id="sale-cart-count" class="muted">0 artículos</span></div>
+            <ul id="sale-cart-items" class="sale-cart-items"><li class="muted">Agregá productos para comenzar.</li></ul>
+            <div class="sale-cart-totals">
+              <p><span>Subtotal</span><strong id="sale-cart-subtotal">—</strong></p>
+              <p><span>Descuento por combo</span><strong id="sale-cart-discount">—</strong></p>
+              <p class="sale-cart-grand-total"><span>Total de venta</span><strong id="sale-cart-total">—</strong></p>
+              <small class="muted">En córdobas: dúo de perfumes −C$100 · trío −C$200. Se descuenta una sola vez por venta.</small>
+            </div>
+          </section>
+          <label>Tipo de venta<select id="sale-payment-type" name="paymentType"><option value="cash">Contado</option><option value="credit">Al crédito</option></select></label>
+          <label>Forma de pago inicial<select id="sale-payment-method" name="paymentMethod"><option value="cash">Efectivo</option><option value="transfer">Transferencia</option><option value="card">Tarjeta</option><option value="other">Otro</option></select></label>
+          <div id="sale-credit-fields" class="field-wide sale-credit-fields" hidden>
+            <label>Cliente<select id="sale-customer" name="customerId"><option value="">Seleccionar cliente activo</option></select></label>
+            <label>Prima / abono inicial<input id="sale-initial-payment" name="initialPayment" type="number" min="0" step="0.01" value="0"></label>
+            <label>Fecha de vencimiento<input id="sale-due-date" name="dueDate" type="date"></label>
+            <p class="muted field-wide">La prima se registra como cobro inicial; el saldo pendiente queda asociado al cliente. No se duplica como ingreso.</p>
+          </div>
           <label>Gasto adicional de esta venta<input name="extraExpense" type="number" min="0" step="0.01" value="0" required></label>
           <label class="field-wide">Nota (opcional)<input name="notes" maxlength="500"></label>
-          <div class="field-wide form-actions"><button class="button button-dark" type="submit">Guardar venta</button><p id="sale-message" class="form-message" role="status"></p></div>
+          <div class="field-wide form-actions"><button class="button button-dark" type="submit">Registrar venta</button><p id="sale-message" class="form-message" role="status" aria-live="polite"></p></div>
         </form>
           </div>
         </details>
@@ -215,7 +238,8 @@
             <p class="eyebrow">CLIENTES</p>
             <h3 id="admin-home-credit-title">Cartera de clientes</h3>
             <p class="muted">Clientes registrados: <strong id="dashboard-total-customers">—</strong> · Activos: <strong id="dashboard-active-customers">—</strong></p>
-            <small class="muted">Los saldos y la rentabilidad de ventas a crédito se conectarán en el Bloque 10.3, sin duplicar ventas ni abonos.</small>
+            <small class="muted">La ganancia se calcula una vez sobre la venta neta; las primas y abonos solo actualizan el saldo.</small>
+            <p class="muted">Saldo por cobrar: <strong id="dashboard-credit-balance">—</strong></p><small></small>
           </div>
           <button class="button button-outline" type="button" data-admin-nav="credits">Gestionar clientes</button>
         </section>
