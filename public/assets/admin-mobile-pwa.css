@@ -1836,7 +1836,7 @@
 }
 
 /* Block 10.1–10.2 — compact customer directory and credit module foundation. */
-.admin-body .admin-nav{grid-template-columns:repeat(6,minmax(0,1fr));}
+
 .admin-body .admin-home-credit-summary{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:15px 18px;border:1px solid #e8ded4;border-radius:14px;background:linear-gradient(115deg,#fffefa,#f8f0e9);}
 .admin-body .admin-home-credit-copy{min-width:0;}
 .admin-body .admin-home-credit-copy .eyebrow{margin:0 0 4px;color:#936d48;font-size:10px;letter-spacing:.14em;}
