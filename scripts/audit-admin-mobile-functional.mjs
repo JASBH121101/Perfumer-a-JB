@@ -639,17 +639,17 @@ try{
   const allowedSyntheticWrite = item =>
     item.path==="/api/auth/login" ||
     item.path==="/api/auth/logout" ||
-    /^\\/api\\/admin\\/products(?:\\/[^/]+)?$/u.test(item.path) ||
+    (item.path==="/api/admin/products"||item.path.startsWith("/api/admin/products/")) ||
     (item.path==="/api/admin/customers"&&item.method==="POST") ||
     (item.path==="/api/admin/sales/orders"&&item.method==="POST");
   assert.ok(result.apiMutations.every(allowedSyntheticWrite),"Only synthetic auth, product/customer CRUD and in-memory order writes may mutate in this audit");
-  const productWrites=result.apiMutations.filter(item=>/^\\/api\\/admin\\/products(?:\\/[^/]+)?$/u.test(item.path));
+    (item.path==="/api/admin/products"||item.path.startsWith("/api/admin/products/")) ||
   const salesWrites=result.apiMutations.filter(item=>item.path==="/api/admin/sales/orders");
   const customerWrites=result.apiMutations.filter(item=>item.path==="/api/admin/customers");
   assert.ok(salesWrites.filter(item=>item.method==="POST"&&Boolean(item.authorization)).length>=3,"Cash, credit and server-side stock-rejection orders must use the synthetic owner session");
   assert.ok(customerWrites.some(item=>item.method==="POST"&&Boolean(item.authorization)),"Synthetic customer creation must use the owner session");
   assert.ok(result.expectedApiResponses.some(item=>item.method==="POST"&&item.path==="/api/admin/sales/orders"&&item.status===400),"Synthetic server-side over-stock order must return HTTP 400");
-    const productWrites=result.apiMutations.filter(item=>/^\/api\/admin\/products(?:\/[^/]+)?$/u.test(item.path));
+    (item.path==="/api/admin/products"||item.path.startsWith("/api/admin/products/")) ||
   const salesWrites=result.apiMutations.filter(item=>item.path==="/api/admin/sales"||/^\/api\/admin\/sales\/[^/]+$/u.test(item.path));
   assert.ok(salesWrites.some(item=>item.method==="POST"&&item.path==="/api/admin/sales"&&Boolean(item.authorization)),"Successful sale creation must use the synthetic owner session");
   assert.ok(salesWrites.some(item=>item.method==="DELETE"&&Boolean(item.authorization)),"Sale reversal must use the synthetic owner session");

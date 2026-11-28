@@ -120,9 +120,9 @@ test("Browser audit exercises cart orders, credit balances, stock ledger and gen
     "Inventory ledger displays initial stock, adjustment, and cash/credit order deductions",
     "PDF button creates a rendered, non-empty PDF",
   ]) assert.ok(audit.includes(phrase), "Missing browser interaction: " + phrase);
-  assert.match(audit, /pdfPopup\\.pdf\\(\\{format:"A4",printBackground:true\\}\\)/);
-  assert.match(audit, /salesWrites\\.filter\\(item=>item\\.method==="POST"&&Boolean\\(item\\.authorization\\)\\)\\.length>=3/);
-  assert.match(audit, /customerWrites\\.some\\(item=>item\\.method==="POST"&&Boolean\\(item\\.authorization\\)\\)/);
+  assert.ok(audit.includes('pdfPopup.pdf({format:"A4",printBackground:true})'));
+  assert.ok(audit.includes('salesWrites.filter(item=>item.method==="POST"&&Boolean(item.authorization)).length>=3'));
+  assert.ok(audit.includes('customerWrites.some(item=>item.method==="POST"&&Boolean(item.authorization))'));
 });
 
 test("Browser audit verifies the product save action stays visible while form fields scroll", () => {
