@@ -1843,11 +1843,11 @@
 .admin-body .admin-home-credit-copy h3{margin:0 0 5px;color:#342329;font-size:16px;}
 .admin-body .admin-home-credit-copy p{margin:0 0 4px;font-size:12px;}
 .admin-body .admin-home-credit-copy small{display:block;font-size:11px;line-height:1.45;}
-.admin-body .admin-home-credit-summary>.button{flex:0 0 auto;min-height:38px;padding:7px 12px;font-size:12px;}
+.admin-body .admin-home-credit-summary>.button{flex:0 0 auto;min-height:44px;padding:7px 12px;font-size:12px;}
 .admin-body .admin-credits-heading{display:flex;align-items:center;justify-content:space-between;gap:14px;}
 .admin-body .admin-credits-heading h2{margin:0;}
 .admin-body .admin-credits-heading p:not(.eyebrow){margin:5px 0 0;font-size:12px;}
-.admin-body .admin-credits-heading>.button{flex:0 0 auto;min-height:40px;padding:8px 12px;font-size:12px;}
+.admin-body .admin-credits-heading>.button{flex:0 0 auto;min-height:44px;padding:8px 12px;font-size:12px;}
 .admin-body .credits-overview-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0 0 14px;}
 .admin-body .credits-overview-card{min-width:0;padding:14px 15px;border:1px solid #e8ded4;border-radius:12px;background:#fffefa;}
 .admin-body .credits-overview-card>span{display:block;color:#766a62;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;}
