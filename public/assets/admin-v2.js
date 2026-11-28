@@ -1559,7 +1559,7 @@ function groupedCreditAmount(rows,key) {
 }
 function renderCreditPortfolioUnavailable() {
   const balance=$("#dashboard-credit-balance");if(balance)balance.textContent="No disponible";
-  const table=$("#credit-orders-table");if(table)table.innerHTML='<tr><td colspan="7" class="muted">No se pudo cargar la cartera. Comprobá la migración 0007 y la API.</td></tr>';
+  const table=$("#credit-orders-table");if(table)table.innerHTML='<tr><td colspan="8" class="muted">No se pudo cargar la cartera. Comprobá la migración 0007 y la API.</td></tr>';
 }
 function renderCreditPortfolio() {
   const sold=$("#credits-credit-sold"),outstanding=$("#credits-credit-outstanding");
