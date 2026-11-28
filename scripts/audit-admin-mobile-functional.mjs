@@ -588,7 +588,7 @@ try{
   page.once("dialog",dialog=>dialog.accept());
   await page.locator('#products-table [data-delete="qa-product-1"]').click();
   await page.waitForFunction(()=>!document.querySelector('#products-table [data-edit="qa-product-1"]'));
-  assert.match(await page.locator("#admin-message").innerText(),/Producto eliminado/u);
+  assert.ok(result.apiMutations.some(item=>item.method==="DELETE"&&item.path==="/api/admin/products/qa-product-1"&&Boolean(item.authorization)),"Successful product removal must use the authenticated synthetic API");
   check("Product deletion succeeds and removes the selected record from the refreshed list");
 
   await page.locator('#products-table [data-edit="qa-product-2"]').click();
