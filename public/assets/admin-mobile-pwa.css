@@ -1343,3 +1343,17 @@
     transition:none;
   }
 }
+
+
+/* Block 5 — explicitly constrain desktop sticky navigation to its own content height. */
+@media(min-width:901px){
+  .admin-body .admin-nav{
+    position:sticky;
+    top:16px;
+    align-self:start;
+    height:max-content;
+    max-height:calc(100dvh - 32px);
+    overflow-y:auto;
+    overscroll-behavior:contain;
+  }
+}
