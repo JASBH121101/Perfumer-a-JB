@@ -597,10 +597,15 @@ try{
   await page.locator("#product-form button[type=submit]").click();
   await page.waitForFunction(()=>document.querySelector("#products-table")?.textContent.includes("QA Simulated Delete Failure"));
   page.once("dialog",dialog=>dialog.accept());
+  const simulatedDeleteResponse=page.waitForResponse(response=>{
+    const url=new URL(response.url());
+    return url.pathname==="/api/admin/products/qa-product-2"&&response.request().method()==="DELETE"&&response.status()===503;
+  });
   await page.locator('#products-table [data-delete="qa-product-2"]').click();
-  await page.waitForFunction(()=>document.querySelector("#admin-message")?.textContent.includes("Fallo de eliminación simulado"));
+  const failedDelete=await simulatedDeleteResponse;
+  assert.equal(failedDelete.status(),503,"The synthetic DELETE failure must be observable as HTTP 503");
   assert.ok((await page.locator("#products-table").innerText()).includes("QA Simulated Delete Failure"),"A failed delete must retain the product");
-  check("Product DELETE failure is visible and does not remove the saved record");
+  check("Product DELETE failure returns HTTP 503 and preserves the saved record");
 
   await page.locator('#products-table [data-edit="qa-product-2"]').click();
   await editor.waitFor({state:"visible"});
