@@ -47,8 +47,58 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
       return deleteAdminProduct({ repository, productId });
     },
 
-    async listSales() { return repository.listSales(); },
 
+    async listCustomers() {
+      if (typeof repository.listCustomers !== "function") throw new Error("Customer directory is not available in this repository");
+      return repository.listCustomers();
+    },
+
+    async saveCustomer(input) {
+      if (!input || typeof input !== "object" || Array.isArray(input)) throw new TypeError("Customer input must be an object");
+      if (typeof repository.listCustomers !== "function" || typeof repository.saveCustomer !== "function") {
+        throw new Error("Customer persistence is not available in this repository");
+      }
+      const records = await repository.listCustomers();
+      const id = String(input.id ?? "").trim();
+      const existing = id ? records.find(customer => String(customer.id) === id) : null;
+      if (id && !existing) throw new TypeError("El cliente que intentás editar ya no existe");
+      const fullName = String(input.fullName ?? "").trim().replace(/\s+/gu, " ");
+      if (fullName.length < 2 || fullName.length > 120) throw new TypeError("El nombre debe contener entre 2 y 120 caracteres");
+      const rawPhone = String(input.phone ?? "").trim();
+      const phoneDigits = rawPhone.replace(/\D/gu, "");
+      if (rawPhone && (phoneDigits.length < 8 || phoneDigits.length > 15 || !/^\+?[0-9\s().-]+$/u.test(rawPhone))) {
+        throw new TypeError("El teléfono debe contener entre 8 y 15 dígitos");
+      }
+      const phone = rawPhone ? (rawPhone.startsWith("+") ? "+" : "") + phoneDigits : "";
+      const email = String(input.email ?? "").trim().toLowerCase();
+      if (email.length > 160 || (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/u.test(email))) {
+        throw new TypeError("El correo electrónico no es válido");
+      }
+      const notes = String(input.notes ?? "").trim();
+      if (notes.length > 500) throw new TypeError("Las notas admiten hasta 500 caracteres");
+      if (input.isActive !== undefined && typeof input.isActive !== "boolean") throw new TypeError("El estado del cliente debe ser verdadero o falso");
+      const customer = {
+        id: existing?.id ?? String(typeof idFactory === "function" ? idFactory() : globalThis.crypto.randomUUID()),
+        fullName,
+        phone,
+        email,
+        notes,
+        isActive: input.isActive === undefined ? (existing?.isActive ?? true) : input.isActive,
+      };
+      return repository.saveCustomer(customer);
+    },
+
+    async setCustomerActive(customerId, isActive) {
+      if (typeof isActive !== "boolean") throw new TypeError("El estado del cliente debe ser verdadero o falso");
+      if (typeof repository.setCustomerActive !== "function" || typeof repository.listCustomers !== "function") {
+        throw new Error("Customer status management is not available in this repository");
+      }
+      const customer = (await repository.listCustomers()).find(item => String(item.id) === String(customerId));
+      if (!customer) return null;
+      return repository.setCustomerActive(customerId, isActive);
+    },
+
+    async listSales() { return repository.listSales(); },
     async listStockMovements({ limit = 50 } = {}) {
       if (typeof repository.listStockMovements !== "function") {
         throw new Error("Stock movement history is not available in this repository");

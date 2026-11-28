@@ -769,6 +769,61 @@ export class PostgresCatalogRepository {
     };
   }
 
+
+  async listCustomers() {
+    const rows = await this.queryAll(
+      `SELECT id, full_name, phone, email, notes, is_active, created_at, updated_at
+       FROM customers
+       ORDER BY is_active DESC, lower(full_name) ASC, id ASC`,
+    );
+    return rows.map(row => ({
+      id: String(row.id),
+      fullName: String(row.full_name ?? ""),
+      phone: String(row.phone ?? ""),
+      email: String(row.email ?? ""),
+      notes: String(row.notes ?? ""),
+      isActive: asBoolean(row.is_active),
+      createdAt: String(row.created_at ?? ""),
+      updatedAt: String(row.updated_at ?? ""),
+    }));
+  }
+
+  async saveCustomer(customer) {
+    if (!customer || !customer.id || !customer.fullName) {
+      throw new TypeError("A validated customer record is required");
+    }
+    const nowValue = this.clock();
+    const now = (nowValue instanceof Date ? nowValue : new Date(nowValue)).toISOString();
+    await this.queryRun(`
+      INSERT INTO customers
+        (id, full_name, phone, email, notes, is_active, created_at, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(id) DO UPDATE SET
+        full_name = excluded.full_name,
+        phone = excluded.phone,
+        email = excluded.email,
+        notes = excluded.notes,
+        is_active = excluded.is_active,
+        updated_at = excluded.updated_at
+    `, [
+      String(customer.id), String(customer.fullName), String(customer.phone ?? ""),
+      String(customer.email ?? ""), String(customer.notes ?? ""),
+      customer.isActive === false ? 0 : 1, now, now,
+    ]);
+    return (await this.listCustomers()).find(item => item.id === String(customer.id)) ?? null;
+  }
+
+  async setCustomerActive(customerId, isActive) {
+    if (typeof isActive !== "boolean") throw new TypeError("Customer active state must be boolean");
+    const nowValue = this.clock();
+    const now = (nowValue instanceof Date ? nowValue : new Date(nowValue)).toISOString();
+    await this.queryRun(
+      "UPDATE customers SET is_active = ?, updated_at = ? WHERE id = ?",
+      [isActive ? 1 : 0, now, String(customerId)],
+    );
+    return (await this.listCustomers()).find(item => item.id === String(customerId)) ?? null;
+  }
+
   async listBusinessContacts() {
     const rows = await this.queryAll(
       `SELECT id, label, phone, is_primary, show_public, sort_order

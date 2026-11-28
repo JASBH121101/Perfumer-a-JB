@@ -272,6 +272,8 @@ async function handleAdmin(request, url, application, database, now, env) {
   const categoryStatusMatch = pathname.match(/^\/api\/admin\/categories\/([^/]+)\/status$/u);
 
   const contactMatch = pathname.match(/^\/api\/admin\/contacts\/([^/]+)$/u);
+  const customerMatch = pathname.match(/^\/api\/admin\/customers\/([^/]+)$/u);
+  const customerStatusMatch = pathname.match(/^\/api\/admin\/customers\/([^/]+)\/status$/u);
 
   if (pathname === "/api/admin/catalog-settings" && request.method === "PUT") {
     assertSameOrigin(request, url, env);
@@ -316,6 +318,40 @@ async function handleAdmin(request, url, application, database, now, env) {
     const deleted = await application.deleteBusinessContact(decodeURIComponent(contactMatch[1]));
     if (!deleted) throw new HttpError(404, "contact_not_found", "Business contact was not found");
     return json({ success: true, deleted: true });
+  }
+
+
+  if (pathname === "/api/admin/customers" && request.method === "GET") {
+    return json({ success: true, customers: await application.listCustomers() });
+  }
+  if (pathname === "/api/admin/customers" && request.method === "POST") {
+    assertSameOrigin(request, url, env);
+    try {
+      return json({ success: true, customer: await application.saveCustomer(await readJson(request)) }, 201);
+    } catch (error) {
+      if (error instanceof TypeError) throw new HttpError(400, "invalid_customer", error.message);
+      throw error;
+    }
+  }
+  if (customerMatch && request.method === "PUT") {
+    assertSameOrigin(request, url, env);
+    try {
+      const customer = await application.saveCustomer({ ...await readJson(request), id: decodeURIComponent(customerMatch[1]) });
+      return json({ success: true, customer });
+    } catch (error) {
+      if (error instanceof TypeError) throw new HttpError(400, "invalid_customer", error.message);
+      throw error;
+    }
+  }
+  if (customerStatusMatch && request.method === "PATCH") {
+    assertSameOrigin(request, url, env);
+    const body = await readJson(request);
+    if (typeof body.isActive !== "boolean") {
+      throw new HttpError(400, "invalid_customer_status", "isActive debe ser verdadero o falso");
+    }
+    const customer = await application.setCustomerActive(decodeURIComponent(customerStatusMatch[1]), body.isActive);
+    if (!customer) throw new HttpError(404, "customer_not_found", "El cliente no existe");
+    return json({ success: true, customer });
   }
 
   if (pathname === "/api/admin/photos" && request.method === "POST") {
