@@ -454,8 +454,12 @@ try{
   await page.locator("#credit-orders-table [data-credit-order-payment]").first().click();
   const paymentDialog=page.locator("#credit-payment-dialog");
   await paymentDialog.waitFor({state:"visible"});
-  await page.waitForFunction(()=>document.querySelector("#credit-payment-history")?.innerText.includes("Prima inicial"));
-  assert.match(await page.locator("#credit-payment-history").innerText(),/Prima inicial/u,"Payment history must include the original down payment");
+  await page.waitForFunction(()=>{
+    const text=document.querySelector("#credit-payment-history")?.innerText||"";
+    return !text.includes("Cargando historial…")&&!text.includes("Cargando historial...");
+  },null,{timeout:10000});
+  const initialPaymentHistory=await page.locator("#credit-payment-history").innerText();
+  assert.match(initialPaymentHistory,/Prima inicial/u,"Payment history must include the original down payment; history state: "+initialPaymentHistory);
   await page.locator("#credit-payment-amount").fill("100");
   await page.locator("#credit-payment-form button[type=submit]").click();
   await page.waitForFunction(()=>document.querySelector("#credit-payment-message")?.textContent.includes("Abono registrado"));
