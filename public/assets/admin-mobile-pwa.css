@@ -1778,3 +1778,59 @@
     transition:none;
   }
 }
+
+
+/* Admin — compact backup actions grouped inside Settings. */
+.admin-body .admin-backup-card{
+  grid-column:1/-1;
+  padding:16px 18px;
+}
+.admin-body .admin-backup-heading{
+  margin-bottom:10px;
+}
+.admin-body .admin-backup-heading .eyebrow{
+  margin:0 0 5px;
+  color:#936d48;
+  font-size:10px;
+  letter-spacing:.14em;
+}
+.admin-body .admin-backup-heading h2{
+  margin:0;
+  color:#342329;
+  font-size:18px;
+}
+.admin-body .admin-backup-description{
+  margin:5px 0 0;
+  font-size:12px;
+}
+.admin-body .admin-backup-actions{
+  display:flex;
+  align-items:center;
+  justify-content:flex-start;
+  flex-wrap:wrap;
+  gap:8px;
+}
+.admin-body .admin-backup-actions .admin-backup-action{
+  flex:0 1 auto;
+  width:auto;
+  min-width:0;
+  min-height:40px;
+  padding:7px 12px;
+  border-radius:9px;
+  font-size:12px;
+  line-height:1.2;
+  white-space:nowrap;
+}
+@media(max-width:650px){
+  .admin-body .admin-backup-card{
+    padding:14px 12px;
+  }
+  .admin-body .admin-backup-actions{
+    gap:7px;
+  }
+  .admin-body .admin-backup-actions .admin-backup-action{
+    flex:1 1 118px;
+    min-height:42px;
+    padding-inline:9px;
+  }
+}
