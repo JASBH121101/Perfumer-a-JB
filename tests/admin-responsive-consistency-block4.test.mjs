@@ -11,8 +11,8 @@ test("Block 4 responsive overrides load after the base Admin stylesheet", () => 
   assert.ok(html.indexOf("styles.css?v=") < html.indexOf("admin-mobile-pwa.css?v=20261128-credit-customers-block10-v1"));
 });
 
-test("Block 4 preserves the five Admin modules and the fixed-navigation cache contract", () => {
-  for (const module of ["home", "catalog", "sales", "pdf", "settings"]) {
+test("Block 4 preserves the six Admin modules and the fixed-navigation cache contract", () => {
+  for (const module of ["home", "catalog", "sales", "credits", "pdf", "settings"]) {
     assert.match(html, new RegExp('data-admin-nav="' + module + '"'));
     assert.match(html, new RegExp('data-admin-panel="' + module + '"'));
   }
