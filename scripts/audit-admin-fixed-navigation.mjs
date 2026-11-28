@@ -105,26 +105,67 @@ try{
         result.viewports.push({name:`${viewport.name}/${theme}/${module}`,...state,passed:true});
       }
 
+      // Module transitions write shareable hash routes and participate in browser history.
+      await nav.locator('[data-admin-nav="catalog"]').click();
+      await nav.locator('[data-admin-nav="sales"]').click();
+      assert.equal(new URL(page.url()).hash,"#sales",`${viewport.name}/${theme}: active module was not written to the URL`);
+      await page.goBack();
+      await page.waitForFunction(()=>location.hash==="#catalog"&&document.querySelector("#dashboard")?.dataset.activeModule==="catalog");
+      assert.equal(await nav.locator('[data-admin-nav="catalog"]').getAttribute("aria-current"),"page");
+      await page.goForward();
+      await page.waitForFunction(()=>location.hash==="#sales"&&document.querySelector("#dashboard")?.dataset.activeModule==="sales");
+      assert.equal(await nav.locator('[data-admin-nav="sales"]').getAttribute("aria-current"),"page");
+      assertCheck("Module routes synchronize with browser back and forward",{viewport:viewport.name,theme,back:"#catalog",forward:"#sales"});
+
       // Confirm that the bar stays pinned while the document scrolls and tab changes return the user to the top.
       const before=await nav.boundingBox();
       await page.evaluate(()=>{
         const spacer=document.createElement("div");
         spacer.dataset.navigationAuditSpacer="true";
-        spacer.style.cssText="height:1400px;width:1px;pointer-events:none;opacity:0";
+        spacer.style.cssText="height:1800px;width:1px;pointer-events:none;opacity:0";
         const dashboard=document.querySelector("#dashboard");
         dashboard.dataset.navigationAuditOriginalMinHeight=dashboard.style.minHeight;
         dashboard.style.minHeight="2400px";
-        window.scrollTo(0,1000);
+        document.body.append(spacer);
+        window.scrollTo({top:1600,behavior:"instant"});
       });
       await page.waitForTimeout(50);
       const scrollY=await page.evaluate(()=>window.scrollY);
-      assert.ok(scrollY>0,`${viewport.name}/${theme}: audit page did not scroll`);
+      assert.ok(scrollY>1400,`${viewport.name}/${theme}: audit page did not scroll far enough to exercise sticky navigation (${scrollY}px)`);
       const after=await nav.boundingBox();
+      const stickyDiagnostics=await nav.evaluate(node=>{
+        const ancestors=[];
+        let current=node;
+        while(current){
+          const style=getComputedStyle(current);
+          const rect=current.getBoundingClientRect();
+          ancestors.push({
+            tag:current.tagName,
+            id:current.id||null,
+            className:String(current.className||"").slice(0,100),
+            position:style.position,
+            overflowX:style.overflowX,
+            overflowY:style.overflowY,
+            top:Number(rect.top.toFixed(1)),
+            bottom:Number(rect.bottom.toFixed(1)),
+            height:Number(rect.height.toFixed(1))
+          });
+          current=current.parentElement;
+        }
+        const style=getComputedStyle(node);
+        return {
+          scrollY:window.scrollY,
+          navPosition:style.position,
+          navTop:style.top,
+          navRect:{top:node.getBoundingClientRect().top,bottom:node.getBoundingClientRect().bottom},
+          ancestors
+        };
+      });
       if(viewport.width<=900){
         assert.ok(Math.abs(before.y-after.y)<=1,`${viewport.name}/${theme}: fixed nav moved during scroll`);
       }else{
         const stickyTop=await nav.evaluate(node=>parseFloat(getComputedStyle(node).top)||0);
-        assert.ok(Math.abs(after.y-stickyTop)<=2,`${viewport.name}/${theme}: desktop sticky nav did not remain at its top offset during scroll (${after.y}px vs ${stickyTop}px)`);
+        assert.ok(Math.abs(after.y-stickyTop)<=2,`${viewport.name}/${theme}: desktop sticky nav did not remain at its top offset during scroll (${after.y}px vs ${stickyTop}px); diagnostics=${JSON.stringify(stickyDiagnostics)}`);
       }
       await nav.locator('[data-admin-nav="pdf"]').click();
       const returnedTop=await page.evaluate(()=>window.scrollY);
@@ -142,6 +183,14 @@ try{
       await page.locator('.admin-home-actions [data-admin-nav="catalog"]').click();
       await page.waitForFunction(()=>document.querySelector("#dashboard")?.dataset.activeModule==="catalog");
       assert.equal(await nav.locator('[data-admin-nav="catalog"]').getAttribute("aria-current"),"page");
+      await nav.locator('[data-admin-nav="catalog"]').click();
+      await page.locator('#admin-panel-catalog [data-admin-nav="sales"][data-open-sale-form]').click();
+      await page.waitForFunction(()=>document.querySelector("#dashboard")?.dataset.activeModule==="sales"&&location.hash==="#sales");
+      assert.equal(await page.locator(".sales-entry-details").evaluate(node=>node.open),true);
+      await page.locator('#admin-panel-sales [data-admin-nav="catalog"]').click();
+      await page.waitForFunction(()=>document.querySelector("#dashboard")?.dataset.activeModule==="catalog"&&location.hash==="#catalog");
+      assert.equal(await nav.locator('[data-admin-nav="catalog"]').getAttribute("aria-current"),"page");
+
       await nav.locator('[data-admin-nav="home"]').click();
       await page.locator('.admin-home-actions [data-open-sale-form]').click();
       await page.waitForFunction(()=>document.querySelector("#dashboard")?.dataset.activeModule==="sales");
@@ -151,6 +200,8 @@ try{
         const dashboard=document.querySelector("#dashboard");
         dashboard.style.minHeight=dashboard.dataset.navigationAuditOriginalMinHeight||"";
         delete dashboard.dataset.navigationAuditOriginalMinHeight;
+        document.querySelector("[data-navigation-audit-spacer]")?.remove();
+        document.querySelector("[data-navigationAuditSpacer]")?.remove();
       });
       if(viewport.name==="small-mobile"&&theme==="light"){
         await page.screenshot({path:resolve(screenshotRoot,"fixed-navigation-320px.png"),fullPage:true});

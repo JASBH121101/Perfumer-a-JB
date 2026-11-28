@@ -59,6 +59,19 @@ test("Block 4 supports tablet and short landscape layouts without clipping the d
 });
 
 test("Admin references the refreshed responsive stylesheet and PWA shell cache", () => {
-  assert.match(html, /admin-mobile-pwa\.css\?v=20261127-product-editor-keyboard-v1/u);
-  assert.match(worker, /perfumeria-jb-admin-shell-v21/u);
+  assert.match(html, /admin-mobile-pwa\.css\?v=20261128-admin-visual-consistency-v1/u);
+  assert.match(worker, /perfumeria-jb-admin-shell-v22/u);
+});
+
+
+test("Block 6 unifies Admin typography, focus, disabled states and module quick actions", () => {
+  const block = styles.slice(styles.lastIndexOf("/* Block 6 — consistent typography"));
+  assert.ok(block.length > 0, "Block 6 visual consistency rules exist");
+  assert.match(block, /\.admin-body \.admin-module h2\s*\{[\s\S]*?font-size:clamp\(18px,2vw,21px\)/u);
+  assert.match(block, /\.admin-body \.admin-module :is\(button,\.button,a\.button\)\s*\{[\s\S]*?min-height:44px/u);
+  assert.match(block, /:focus-visible\s*\{[\s\S]*?outline:3px solid var\(--gold-contrast\)/u);
+  assert.match(block, /:disabled[\s\S]*?opacity:\.58/u);
+  assert.match(block, /\.admin-module-actions\s*\{[\s\S]*?display:flex/u);
+  assert.match(html, /data-admin-nav="sales" data-open-sale-form/u);
+  assert.match(html, /data-admin-nav="catalog">Ver inventario/u);
 });

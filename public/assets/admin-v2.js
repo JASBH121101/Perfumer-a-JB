@@ -1597,9 +1597,12 @@ function initializeSalesForm() {
     catch(error){message("#sale-message",error.message,true);}
   });
 }
-$("#admin-nav-sales")?.addEventListener("click", () => {
-  void ensureSalesLoaded().catch(() => {});
+$("#dashboard")?.addEventListener("jb:admin-module-change", event => {
+  if (event.detail?.module === "sales") void ensureSalesLoaded().catch(() => {});
 });
+if ($("#dashboard")?.dataset.activeModule === "sales") {
+  void ensureSalesLoaded().catch(() => {});
+}
 $("#export-json").addEventListener("click",exportCatalogJSON);
 $("#export-csv").addEventListener("click",exportCatalogCSV);
 $("#verify-catalog-backup")?.addEventListener("click",()=>$("#catalog-backup-file")?.click());

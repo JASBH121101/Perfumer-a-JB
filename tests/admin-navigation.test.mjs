@@ -30,7 +30,7 @@ test("Admin exposes five navigation controls and matching content modules", () =
   }
   assert.match(html, /aria-label="Secciones de administración"/);
   assert.match(html, /id="admin-panel-home"[^>]*data-admin-panel="home"/);
-  assert.match(html, /admin-navigation\.js\?v=20261117-compact-admin-v2/);
+  assert.match(html, /admin-navigation\.js\?v=20261128-navigation-history-v1/);
   assert.equal((html.match(/admin-navigation\.js/g) || []).length, 1);
   assert.match(html, /styles\.css\?v=\d{8}-[a-z0-9-]+/u);
 });
@@ -58,7 +58,17 @@ test("Navigation switches panels and communicates the active section", () => {
   assert.match(navigationScript, /setAttribute\("aria-current", "page"\)/);
   assert.match(navigationScript, /hasAttribute\("data-open-sale-form"\)/);
   assert.match(html, /data-open-sale-form/);
+  assert.match(navigationScript, /window\.history\.pushState\(currentState, "", url\)/u);
+  assert.match(navigationScript, /window\.addEventListener\("popstate", syncFromLocation\)/u);
+  assert.match(navigationScript, /window\.addEventListener\("hashchange", syncFromLocation\)/u);
+  assert.match(navigationScript, /jb:admin-module-change/u);
   assert.match(script, /initializeSalesForm\(\)/);
+});
+
+test("Module navigation provides working catalog-to-sales and sales-to-inventory quick actions", () => {
+  assert.match(html, /class="admin-module-actions"[\s\S]*?data-admin-nav="sales" data-open-sale-form/u);
+  assert.match(html, /class="sales-summary-toolbar"[\s\S]*?data-admin-nav="catalog">Ver inventario/u);
+  assert.match(script, /jb:admin-module-change[\s\S]*?ensureSalesLoaded\(\)/u);
 });
 
 test("Compact navigation adapts to mobile and keeps the product editor in an overlay", () => {
@@ -145,7 +155,7 @@ test("Admin defers PDF code and sales requests until their sections are used", (
   assert.match(adminScript, /import\("\.\/catalog-pdf\.js\?/);
   assert.match(adminScript, /async function generateCatalogPdf[\s\S]*?await loadCatalogPdfModule\(\)/);
   assert.match(adminScript, /async function refresh\(\)[\s\S]*?initializeSalesForm\(\);[\s\S]*?\n\}/);
-  assert.match(adminScript, /#admin-nav-sales[\s\S]*?ensureSalesLoaded\(\)/);
+  assert.match(adminScript, /jb:admin-module-change[\s\S]*?ensureSalesLoaded\(\)/);
   assert.match(adminScript, /let salesLoaded = false/);
 });
 

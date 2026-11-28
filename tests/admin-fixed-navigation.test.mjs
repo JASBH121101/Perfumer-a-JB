@@ -47,7 +47,7 @@ test("Short landscape mobile layout keeps navigation compact and touchable", () 
 });
 
 test("Navigation activation updates active state and hides every inactive panel", () => {
-  assert.match(navigation, /const activate = \(key, \{ scrollToTop = true \} = \{\}\)/);
+  assert.match(navigation, /const activate = \(key, \{ scrollToTop = true, updateLocation = false, replaceLocation = false \} = \{\}\)/);
   assert.match(navigation, /panel\.hidden = panel !== activePanel/);
   assert.match(navigation, /setAttribute\("aria-current", "page"\)/);
   assert.match(navigation, /dashboard\.dataset\.activeModule = key/);
@@ -60,4 +60,21 @@ test("Quick actions still open the corresponding module and sale entry", () => {
   assert.match(html, /data-admin-nav="sales" data-open-sale-form/);
   assert.match(navigation, /hasAttribute\("data-open-sale-form"\)/);
   assert.match(navigation, /formDetails\.open = true/);
+});
+
+
+test("Module URLs support browser back and forward without dropping the active panel", () => {
+  assert.match(navigation, /const moduleFromLocation = \(\) =>/u);
+  assert.match(navigation, /window\.history\.pushState\(currentState, "", url\)/u);
+  assert.match(navigation, /window\.addEventListener\("popstate", syncFromLocation\)/u);
+  assert.match(navigation, /window\.addEventListener\("hashchange", syncFromLocation\)/u);
+  assert.match(navigation, /dashboard\.dispatchEvent\(new CustomEvent\("jb:admin-module-change"/u);
+});
+
+
+test("Desktop navigation stays sticky without stretching to the full module row", () => {
+  assert.match(styles, /@media\(min-width:901px\)[\s\S]*?\.admin-body \.admin-nav\s*\{[\s\S]*?position:sticky[\s\S]*?align-self:start[\s\S]*?height:max-content[\s\S]*?max-height:calc\(100dvh - 32px\)/u);
+  const desktopRules = styles.slice(styles.lastIndexOf("/* Block 5 — explicitly constrain desktop sticky navigation"));
+  assert.match(desktopRules, /overflow:visible/u);
+  assert.doesNotMatch(desktopRules, /overflow-y:auto|overflow:auto/u);
 });
