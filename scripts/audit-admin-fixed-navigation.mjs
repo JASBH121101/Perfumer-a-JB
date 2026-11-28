@@ -127,11 +127,11 @@ try{
         dashboard.dataset.navigationAuditOriginalMinHeight=dashboard.style.minHeight;
         dashboard.style.minHeight="2400px";
         document.body.append(spacer);
-        window.scrollTo({top:1000,behavior:"instant"});
+        window.scrollTo({top:1600,behavior:"instant"});
       });
       await page.waitForTimeout(50);
       const scrollY=await page.evaluate(()=>window.scrollY);
-      assert.ok(scrollY>800,`${viewport.name}/${theme}: audit page did not scroll far enough to exercise sticky navigation (${scrollY}px)`);
+      assert.ok(scrollY>1400,`${viewport.name}/${theme}: audit page did not scroll far enough to exercise sticky navigation (${scrollY}px)`);
       const after=await nav.boundingBox();
       const stickyDiagnostics=await nav.evaluate(node=>{
         const ancestors=[];
