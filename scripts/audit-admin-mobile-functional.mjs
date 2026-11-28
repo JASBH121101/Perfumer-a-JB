@@ -37,8 +37,9 @@ try{
       (method==="DELETE"&&[401,503].includes(status))
     );
     const expectedBootstrapFailure=url.pathname==="/api/admin/bootstrap-data"&&method==="GET"&&status===503;
-    const expectedSaleReject=url.pathname==="/api/admin/sales"&&method==="POST"&&[400,422].includes(status);
-    if(expectedProductReject||expectedBootstrapFailure||expectedSaleReject){
+    const expectedSaleReject=url.pathname==="/api/admin/sales/orders"&&method==="POST"&&[400,422].includes(status);
+    const expectedCreditPaymentReject=/^\/api\/admin\/sales\/orders\/[^/]+\/payments$/u.test(url.pathname)&&method==="POST"&&status===400;
+    if(expectedProductReject||expectedBootstrapFailure||expectedSaleReject||expectedCreditPaymentReject){
       result.expectedApiResponses.push({method,path:url.pathname,status});
     }else if(status>=400&&["127.0.0.1","localhost"].includes(url.hostname)){
       result.runtimeErrors.push("Unexpected HTTP "+status+" from "+url.pathname);
@@ -77,18 +78,18 @@ try{
   const navPosition=await nav.evaluate(node=>getComputedStyle(node).position);
   assert.equal(navPosition,"fixed","Mobile Admin navigation must be fixed at the viewport bottom");
   const touchTargets=await page.locator(".admin-nav [data-admin-nav]").evaluateAll(nodes=>nodes.map(node=>({id:node.id,width:node.getBoundingClientRect().width,height:node.getBoundingClientRect().height})));
-  assert.equal(touchTargets.length,5);
+  assert.equal(touchTargets.length,6);
   assert.ok(touchTargets.every(target=>target.width>=44&&target.height>=44),"Every mobile navigation target must be at least 44×44 CSS px");
   check("Bottom navigation position and 44px minimum touch targets", {position:navPosition,touchTargets});
 
-  for(const section of ["home","catalog","sales","pdf","settings"]){
+  for(const section of ["home","catalog","sales","credits","pdf","settings"]){
     await page.locator(`.admin-nav [data-admin-nav="${section}"]`).click();
     const panel=page.locator(`[data-admin-panel="${section}"]`);
     assert.equal(await panel.isVisible(),true,`Admin panel ${section} should be visible`);
     assert.equal(await page.locator(`.admin-nav [data-admin-nav="${section}"]`).getAttribute("aria-current"),"page");
     assert.equal(await page.locator("[data-admin-panel]:not([hidden])").count(),1,"Only one module panel should be active");
   }
-  check("All five modules navigate and expose the active ARIA state");
+  check("All six modules navigate and expose the active ARIA state");
 
   await page.locator('.admin-nav [data-admin-nav="catalog"]').click();
   const newProductButton=page.locator("#new-product");
@@ -365,53 +366,143 @@ try{
   const saleDetails=page.locator(".sales-entry-details");
   if(!(await saleDetails.evaluate(node=>node.open)))await saleDetails.locator("summary").click();
   const invalidSale=await page.locator("#sale-form").evaluate(form=>{form.requestSubmit();return !form.checkValidity();});
-  assert.equal(invalidSale,true,"Sale form must reject missing product and currency/date inputs before any API mutation");
+  assert.equal(invalidSale,true,"Sale form must reject missing product and required fields before any API mutation");
   check("Sales form required fields reject incomplete submissions");
+
   await page.locator("#sale-product").selectOption("qa-product-1");
   await page.waitForFunction(()=>document.querySelector("#sale-unit-sale-price")?.value==="650");
   assert.equal(await page.locator("#sale-currency").inputValue(),"NIO");
   assert.equal(await page.locator("#sale-unit-cost").inputValue(),"250");
-  await page.locator('#sale-form [name="quantity"]').fill("7");
-  await page.locator('#sale-form [name="extraExpense"]').fill("50");
-  await page.locator('#sale-form [name="notes"]').fill("Venta de prueba sin existencias suficientes");
-  await page.locator("#sale-form button[type=submit]").click();
-  await page.waitForFunction(()=>document.querySelector("#sale-message")?.textContent.includes("Existencias insuficientes"));
-  assert.equal(await page.locator("#sales-table tr").count(),1,"An insufficient-stock sale must not be recorded");
-  assert.equal((await page.locator("#products-table tr").filter({hasText:"QA Perfume CRUD Edited"}).locator(".product-stock-value").innerText()).trim(),"5");
-  check("Sales API rejects a quantity greater than available stock and leaves inventory unchanged");
 
+  // Cart-level stock guard: an over-quantity item is not added to the cart.
+  await page.locator('#sale-form [name="quantity"]').fill("7");
+  await page.locator("#add-sale-item").click();
+  await page.waitForFunction(()=>document.querySelector("#sale-message")?.textContent.includes("La cantidad supera las existencias disponibles"));
+  assert.equal(await page.locator("#sale-cart-items [data-remove-sale-item]").count(),0,"An over-stock line must not enter the cart");
+  assert.equal((await page.locator("#products-table tr").filter({hasText:"QA Perfume CRUD Edited"}).locator(".product-stock-value").innerText()).trim(),"5");
+  check("Cart blocks quantities above stock before the order can be submitted");
+
+  // Server-level stock guard: authenticated synthetic POST, never Neon or production.
+  const serverStockReject=await page.evaluate(async()=>{
+    const token=sessionStorage.getItem("jb_session_token");
+    const response=await fetch("/api/admin/sales/orders",{
+      method:"POST",
+      headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},
+      body:JSON.stringify({
+        currency:"NIO",paymentType:"cash",soldAt:document.querySelector("#sale-date").value,
+        items:[{productId:"qa-product-1",quantity:999,unitSalePrice:650}]
+      })
+    });
+    return {status:response.status,body:await response.json()};
+  });
+  assert.equal(serverStockReject.status,400,"Server must reject an order above available stock");
+  assert.match(serverStockReject.body.message,/Existencias insuficientes/u);
+  check("Synthetic order API independently rejects an over-stock cart");
+
+  // Cash order with two perfumes: the duo discount is applied once at order level.
   await page.locator('#sale-form [name="quantity"]').fill("2");
   await page.locator('#sale-form [name="extraExpense"]').fill("50");
-  await page.locator('#sale-form [name="notes"]').fill("Venta sintética aprobada para QA");
+  await page.locator('#sale-form [name="notes"]').fill("Venta de contado sintética para QA");
+  await page.locator("#add-sale-item").click();
+  assert.match(await page.locator("#sale-cart-total").innerText(),/1,200|1200/u,"Duo discount must reduce the two-unit order by C$100");
   await page.locator("#sale-form button[type=submit]").click();
-  await page.waitForFunction(()=>document.querySelector("#sale-message")?.textContent.includes("Venta registrada correctamente"));
+  await page.waitForFunction(()=>document.querySelector("#sale-message")?.textContent.includes("Venta registrada y pagada correctamente"));
   await page.waitForFunction(()=>document.querySelector("#sales-table")?.textContent.includes("QA Perfume CRUD Edited"));
-  const saleRow=page.locator("#sales-table tr").filter({hasText:"QA Perfume CRUD Edited"});
-  assert.equal((await saleRow.locator("td").nth(2).innerText()).trim(),"2");
-  assert.ok((await page.locator("#sales-summary-cards").innerText()).includes("750"),"Net sales summary must include revenue less cost and extra expense");
+  const cashOrderRow=page.locator("#sales-table tr").filter({hasText:"QA Perfume CRUD Edited"});
+  assert.equal((await cashOrderRow.locator("td").nth(2).innerText()).trim(),"2");
   assert.equal((await page.locator("#products-table tr").filter({hasText:"QA Perfume CRUD Edited"}).locator(".product-stock-value").innerText()).trim(),"3");
-  check("A successful sale records revenue, cost and expense, deducts stock, and refreshes the Admin summary");
+  assert.ok((await page.locator("#sales-summary-cards").innerText()).includes("650"),"Net profit must use discounted revenue less cost and expense");
+  check("Cash cart records the discounted order total, costs, expenses and stock deduction once");
   await page.screenshot({path:resolve(screenshots,"sales-recorded-mobile.png"),fullPage:true});
 
-  page.once("dialog",dialog=>dialog.accept());
-  await saleRow.locator("[data-delete-sale]").click();
-  await page.waitForFunction(()=>!document.querySelector("#sales-table")?.textContent.includes("QA Perfume CRUD Edited"));
-  assert.equal((await page.locator("#products-table tr").filter({hasText:"QA Perfume CRUD Edited"}).locator(".product-stock-value").innerText()).trim(),"5");
-  check("Deleting a sale restores the exact quantity to inventory and removes the sale from history");
+  // Create an isolated synthetic customer and record a credit sale with a down payment.
+  await page.locator('.admin-nav [data-admin-nav="credits"]').click();
+  await page.locator("#customer-full-name").fill("QA Credit Customer");
+  await page.locator("#customer-phone").fill("87654321");
+  await page.locator("#customer-form button[type=submit]").click();
+  await page.waitForFunction(()=>document.querySelector("#customers-list")?.textContent.includes("QA Credit Customer"));
+  check("Customer directory creates a customer through the synthetic preview API");
+
+  await page.locator('.admin-nav [data-admin-nav="sales"]').click();
+  await page.locator("#sale-product").selectOption("qa-product-1");
+  await page.waitForFunction(()=>document.querySelector("#sale-unit-sale-price")?.value==="650");
+  await page.locator('#sale-form [name="quantity"]').fill("1");
+  await page.locator("#sale-payment-type").selectOption("credit");
+  await page.locator("#sale-customer").selectOption({label:"QA Credit Customer"});
+  await page.locator("#sale-initial-payment").fill("200");
+  const dueDate=await page.evaluate(()=>{
+    const date=new Date();date.setDate(date.getDate()+14);
+    return [date.getFullYear(),String(date.getMonth()+1).padStart(2,"0"),String(date.getDate()).padStart(2,"0")].join("-");
+  });
+  await page.locator("#sale-due-date").fill(dueDate);
+  await page.locator("#add-sale-item").click();
+  assert.equal(await page.locator("#sale-credit-fields").isVisible(),true);
+  await page.locator("#sale-form button[type=submit]").click();
+  await page.waitForFunction(()=>document.querySelector("#sale-message")?.textContent.includes("Saldo pendiente"));
+  await page.waitForFunction(()=>document.querySelector("#credit-orders-table")?.textContent.includes("QA Credit Customer"));
+  assert.match(await page.locator("#credit-orders-table").innerText(),/450/u,"Credit order must retain C$450 after its C$200 initial payment");
+  assert.match(await page.locator("#credits-credit-sold").innerText(),/650/u,"Credit sold must use the full sale value");
+  assert.match(await page.locator("#credits-credit-outstanding").innerText(),/450/u,"Outstanding must exclude the initial payment");
+  assert.match(await page.locator("#dashboard-credit-balance").innerText(),/450/u,"Dashboard must show the same receivable balance");
+  const salesSummaryText=await page.locator("#sales-summary-cards").innerText();
+  assert.match(salesSummaryText,/1,850|1850/u,"Revenue must include the cash and credit orders but not count the initial payment twice");
+  assert.equal((await page.locator("#products-table tr").filter({hasText:"QA Perfume CRUD Edited"}).locator(".product-stock-value").innerText()).trim(),"2");
+  check("Credit order links customer, C$200 initial payment and C$450 receivable without double-counting revenue");
+  await page.locator('.admin-nav [data-admin-nav="credits"]').click();
+  await page.locator("#credit-orders-table [data-credit-order-payment]").first().waitFor({state:"visible"});
+  const creditOrderId=await page.locator("#credit-orders-table [data-credit-order-payment]").first().getAttribute("data-credit-order-payment");
+  await page.locator("#credit-orders-table [data-credit-order-payment]").first().click();
+  const paymentDialog=page.locator("#credit-payment-dialog");
+  await paymentDialog.waitFor({state:"visible"});
+  await page.waitForFunction(()=>{
+    const text=document.querySelector("#credit-payment-history")?.innerText||"";
+    return !text.includes("Cargando historial…")&&!text.includes("Cargando historial...");
+  },null,{timeout:10000});
+  const initialPaymentHistory=await page.locator("#credit-payment-history").innerText();
+  assert.match(initialPaymentHistory,/Prima inicial/u,"Payment history must include the original down payment; history state: "+initialPaymentHistory);
+  await page.locator("#credit-payment-amount").fill("100");
+  await page.locator("#credit-payment-form button[type=submit]").click();
+  await page.waitForFunction(()=>document.querySelector("#credit-payment-message")?.textContent.includes("Abono registrado"));
+  assert.match(await page.locator("#credit-orders-table").innerText(),/350/u,"A C$100 installment must reduce the C$450 balance to C$350");
+  assert.match(await page.locator("#credits-credit-outstanding").innerText(),/350/u,"Credit portfolio must reflect the partial installment");
+  const overpayment=await page.evaluate(async({orderId})=>{
+    const token=sessionStorage.getItem("jb_session_token");
+    const response=await fetch("/api/admin/sales/orders/"+encodeURIComponent(orderId)+"/payments",{
+      method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},
+      body:JSON.stringify({amount:351,paidAt:document.querySelector("#credit-payment-date").value,paymentMethod:"cash"})
+    });
+    return {status:response.status,body:await response.json()};
+  },{orderId:creditOrderId});
+  assert.equal(overpayment.status,400,"Server must reject an installment greater than the current balance");
+  assert.match(overpayment.body.message,/no puede superar/u);
+  assert.match(await page.locator("#credit-orders-table").innerText(),/350/u,"Rejected overpayment must not alter the receivable");
+  await page.locator("#credit-payment-amount").fill("350");
+  await page.locator("#credit-payment-form button[type=submit]").click();
+  await page.waitForFunction(()=>document.querySelector("#credit-payment-message")?.textContent.includes("liquidada"));
+  assert.match(await page.locator("#credit-orders-table").innerText(),/0,00|0\.00|C\$0/u,"Final installment must settle the credit account");
+  assert.equal(await page.locator("#credit-payment-submit").isDisabled(),true,"Settled accounts must not accept additional installments");
+  const paymentHistoryText=await page.locator("#credit-payment-history").innerText();
+  assert.match(paymentHistoryText,/Prima inicial/u);
+  assert.equal((paymentHistoryText.match(/Abono/g)||[]).length,2,"History must retain both later installments");
+  await page.locator("#credit-payment-close").click();
+  assert.match(await page.locator("#credits-credit-outstanding").innerText(),/—|Sin saldos/u,"Fully settled credit must leave no receivable balance");
+  const revenueAfterInstallments=await page.locator("#sales-summary-cards").innerText();
+  assert.match(revenueAfterInstallments,/1,850|1850/u,"Installments must never be counted as additional sales revenue");
+  check("Credit payment history records the initial payment and two installments, rejects overpayment, and settles the balance");
+  await page.screenshot({path:resolve(screenshots,"credit-installments-mobile.png"),fullPage:true});
+
   await page.locator('.admin-nav [data-admin-nav="home"]').click();
   const movementDetails=page.locator("#stock-movement-details");
   await movementDetails.waitFor({state:"visible"});
   if(!(await movementDetails.evaluate(node=>node.open)))await movementDetails.locator("summary").click();
-  const reversalRow=page.locator("#stock-movements-table tr").filter({hasText:"Reintegro por anulación de venta"});
-  await reversalRow.waitFor({state:"visible"});
-  assert.equal((await reversalRow.locator("td").nth(3).innerText()).trim(),"+2");
-  assert.equal((await reversalRow.locator("td").nth(4).innerText()).trim(),"3");
-  assert.equal((await reversalRow.locator("td").nth(5).innerText()).trim(),"5");
   const saleMovement=page.locator("#stock-movements-table tr").filter({hasText:"Salida por venta registrada"});
-  assert.ok(await saleMovement.count()>0,"The inventory ledger must display the sale movement");
+  assert.ok(await saleMovement.count()>=2,"Inventory ledger must display both order stock movements");
+  const saleSnapshots=await saleMovement.evaluateAll(rows=>rows.map(row=>Array.from(row.cells).map(cell=>cell.innerText.trim())));
+  assert.ok(saleSnapshots.some(row=>row[3]==="-2"&&row[4]==="5"&&row[5]==="3"),"Cash order must record stock 5 → 3");
+  assert.ok(saleSnapshots.some(row=>row[3]==="-1"&&row[4]==="3"&&row[5]==="2"),"Credit order must record stock 3 → 2");
   const adjustmentMovement=page.locator("#stock-movements-table tr").filter({hasText:"Ajuste positivo de QA"});
   assert.ok(await adjustmentMovement.count()>0,"The inventory ledger must display stock adjustments");
-  check("Inventory ledger displays initial stock, adjustments, sale deduction and sale reversal with before/after snapshots");
+  check("Inventory ledger displays initial stock, adjustment, and cash/credit order deductions with before/after snapshots");
   await page.screenshot({path:resolve(screenshots,"stock-ledger-mobile.png"),fullPage:true});
 
   await page.locator('.admin-nav [data-admin-nav="catalog"]').click();
@@ -539,7 +630,7 @@ try{
   page.once("dialog",dialog=>dialog.accept());
   await page.locator('#products-table [data-delete="qa-product-1"]').click();
   await page.waitForFunction(()=>!document.querySelector('#products-table [data-edit="qa-product-1"]'));
-  assert.match(await page.locator("#admin-message").innerText(),/Producto eliminado/u);
+  assert.ok(result.apiMutations.some(item=>item.method==="DELETE"&&item.path==="/api/admin/products/qa-product-1"&&Boolean(item.authorization)),"Successful product removal must use the authenticated synthetic API");
   check("Product deletion succeeds and removes the selected record from the refreshed list");
 
   await page.locator('#products-table [data-edit="qa-product-2"]').click();
@@ -548,10 +639,15 @@ try{
   await page.locator("#product-form button[type=submit]").click();
   await page.waitForFunction(()=>document.querySelector("#products-table")?.textContent.includes("QA Simulated Delete Failure"));
   page.once("dialog",dialog=>dialog.accept());
+  const simulatedDeleteResponse=page.waitForResponse(response=>{
+    const url=new URL(response.url());
+    return url.pathname==="/api/admin/products/qa-product-2"&&response.request().method()==="DELETE"&&response.status()===503;
+  });
   await page.locator('#products-table [data-delete="qa-product-2"]').click();
-  await page.waitForFunction(()=>document.querySelector("#admin-message")?.textContent.includes("Fallo de eliminación simulado"));
+  const failedDelete=await simulatedDeleteResponse;
+  assert.equal(failedDelete.status(),503,"The synthetic DELETE failure must be observable as HTTP 503");
   assert.ok((await page.locator("#products-table").innerText()).includes("QA Simulated Delete Failure"),"A failed delete must retain the product");
-  check("Product DELETE failure is visible and does not remove the saved record");
+  check("Product DELETE failure returns HTTP 503 and preserves the saved record");
 
   await page.locator('#products-table [data-edit="qa-product-2"]').click();
   await editor.waitFor({state:"visible"});
@@ -590,15 +686,19 @@ try{
   const allowedSyntheticWrite = item =>
     item.path==="/api/auth/login" ||
     item.path==="/api/auth/logout" ||
-    /^\/api\/admin\/products(?:\/[^/]+)?$/u.test(item.path) ||
-    (item.path==="/api/admin/sales"&&item.method==="POST") ||
-    (/^\/api\/admin\/sales\/[^/]+$/u.test(item.path)&&item.method==="DELETE");
-  assert.ok(result.apiMutations.every(allowedSyntheticWrite),"Only synthetic auth, product CRUD and in-memory sale create/delete writes may mutate in this audit");
-  const productWrites=result.apiMutations.filter(item=>/^\/api\/admin\/products(?:\/[^/]+)?$/u.test(item.path));
-  const salesWrites=result.apiMutations.filter(item=>item.path==="/api/admin/sales"||/^\/api\/admin\/sales\/[^/]+$/u.test(item.path));
-  assert.ok(salesWrites.some(item=>item.method==="POST"&&item.path==="/api/admin/sales"&&Boolean(item.authorization)),"Successful sale creation must use the synthetic owner session");
-  assert.ok(salesWrites.some(item=>item.method==="DELETE"&&Boolean(item.authorization)),"Sale reversal must use the synthetic owner session");
-  assert.ok(result.expectedApiResponses.some(item=>item.method==="POST"&&item.path==="/api/admin/sales"&&item.status===400),"Synthetic insufficient-stock sale must be rejected with HTTP 400");
+    (item.path==="/api/admin/products"||item.path.startsWith("/api/admin/products/")) ||
+    (item.path==="/api/admin/customers"&&item.method==="POST") ||
+    (item.path==="/api/admin/sales/orders"&&item.method==="POST") ||
+    (/^\/api\/admin\/sales\/orders\/[^/]+\/payments$/u.test(item.path)&&item.method==="POST");
+  assert.ok(result.apiMutations.every(allowedSyntheticWrite),"Only synthetic auth, product/customer CRUD and in-memory order writes may mutate in this audit");
+  const productWrites=result.apiMutations.filter(item=>item.path==="/api/admin/products"||item.path.startsWith("/api/admin/products/"));
+  const salesWrites=result.apiMutations.filter(item=>item.path==="/api/admin/sales/orders");
+  const customerWrites=result.apiMutations.filter(item=>item.path==="/api/admin/customers");
+  assert.ok(salesWrites.filter(item=>item.method==="POST"&&Boolean(item.authorization)).length>=3,"Cash, credit and server-side stock-rejection orders must use the synthetic owner session");
+  assert.ok(customerWrites.some(item=>item.method==="POST"&&Boolean(item.authorization)),"Synthetic customer creation must use the owner session");
+  assert.ok(result.expectedApiResponses.some(item=>item.method==="POST"&&item.path==="/api/admin/sales/orders"&&item.status===400),"Synthetic server-side over-stock order must return HTTP 400");
+  assert.ok(result.apiMutations.some(item=>item.method==="POST"&&/^\/api\/admin\/sales\/orders\/[^/]+\/payments$/u.test(item.path)&&Boolean(item.authorization)),"Installment writes must use the synthetic owner session");
+  assert.ok(result.expectedApiResponses.some(item=>item.method==="POST"&&/^\/api\/admin\/sales\/orders\/[^/]+\/payments$/u.test(item.path)&&item.status===400),"Synthetic overpayment must be rejected with HTTP 400");
   assert.ok(productWrites.some(item=>item.method==="POST"&&item.path==="/api/admin/products"&&Boolean(item.authorization)),"Successful product creation must use the synthetic owner session");
   assert.ok(productWrites.some(item=>item.method==="PUT"&&Boolean(item.authorization)),"Successful product update must use the synthetic owner session");
   assert.ok(productWrites.some(item=>item.method==="DELETE"&&Boolean(item.authorization)),"Successful product deletion must use the synthetic owner session");

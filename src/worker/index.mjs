@@ -272,6 +272,8 @@ async function handleAdmin(request, url, application, database, now, env) {
   const categoryStatusMatch = pathname.match(/^\/api\/admin\/categories\/([^/]+)\/status$/u);
 
   const contactMatch = pathname.match(/^\/api\/admin\/contacts\/([^/]+)$/u);
+  const customerMatch = pathname.match(/^\/api\/admin\/customers\/([^/]+)$/u);
+  const customerStatusMatch = pathname.match(/^\/api\/admin\/customers\/([^/]+)\/status$/u);
 
   if (pathname === "/api/admin/catalog-settings" && request.method === "PUT") {
     assertSameOrigin(request, url, env);
@@ -318,6 +320,40 @@ async function handleAdmin(request, url, application, database, now, env) {
     return json({ success: true, deleted: true });
   }
 
+
+  if (pathname === "/api/admin/customers" && request.method === "GET") {
+    return json({ success: true, customers: await application.listCustomers() });
+  }
+  if (pathname === "/api/admin/customers" && request.method === "POST") {
+    assertSameOrigin(request, url, env);
+    try {
+      return json({ success: true, customer: await application.saveCustomer(await readJson(request)) }, 201);
+    } catch (error) {
+      if (error instanceof TypeError) throw new HttpError(400, "invalid_customer", error.message);
+      throw error;
+    }
+  }
+  if (customerMatch && request.method === "PUT") {
+    assertSameOrigin(request, url, env);
+    try {
+      const customer = await application.saveCustomer({ ...await readJson(request), id: decodeURIComponent(customerMatch[1]) });
+      return json({ success: true, customer });
+    } catch (error) {
+      if (error instanceof TypeError) throw new HttpError(400, "invalid_customer", error.message);
+      throw error;
+    }
+  }
+  if (customerStatusMatch && request.method === "PATCH") {
+    assertSameOrigin(request, url, env);
+    const body = await readJson(request);
+    if (typeof body.isActive !== "boolean") {
+      throw new HttpError(400, "invalid_customer_status", "isActive debe ser verdadero o falso");
+    }
+    const customer = await application.setCustomerActive(decodeURIComponent(customerStatusMatch[1]), body.isActive);
+    if (!customer) throw new HttpError(404, "customer_not_found", "El cliente no existe");
+    return json({ success: true, customer });
+  }
+
   if (pathname === "/api/admin/photos" && request.method === "POST") {
     assertOrigin(request, url, env);
     if (!env?.PHOTOS || typeof env.PHOTOS.put !== "function") throw new HttpError(503, "photo_storage_unavailable", "El almacenamiento de fotos no está configurado.");
@@ -335,6 +371,44 @@ async function handleAdmin(request, url, application, database, now, env) {
     await env.PHOTOS.delete(key);
     return json({success:true,deleted:true});
   }
+
+  if (pathname === "/api/admin/sales/credit-summary" && request.method === "GET") {
+    return json({ success: true, summary: await application.getCreditSummary() });
+  }
+  if (pathname === "/api/admin/sales/orders" && request.method === "GET") {
+    const paymentType = url.searchParams.get("paymentType") || null;
+    return json({ success: true, orders: await application.listSaleOrders({ paymentType }) });
+  }
+  if (pathname === "/api/admin/sales/orders" && request.method === "POST") {
+    assertSameOrigin(request, url, env);
+    try {
+      return json({ success: true, order: await application.createSaleOrder(await readJson(request)) }, 201);
+    } catch (error) {
+      throw new HttpError(400, "invalid_sale_order", error.message);
+    }
+  }
+
+  const creditPaymentsMatch = pathname.match(/^\/api\/admin\/sales\/orders\/([^/]+)\/payments$/u);
+  if (creditPaymentsMatch && request.method === "GET") {
+    try {
+      return json({ success: true, payments: await application.listSaleOrderPayments(decodeURIComponent(creditPaymentsMatch[1])) });
+    } catch (error) {
+      throw new HttpError(404, "credit_payment_history_not_found", error.message);
+    }
+  }
+  if (creditPaymentsMatch && request.method === "POST") {
+    assertSameOrigin(request, url, env);
+    try {
+      const order = await application.registerCreditPayment(
+        decodeURIComponent(creditPaymentsMatch[1]),
+        await readJson(request),
+      );
+      return json({ success: true, order }, 201);
+    } catch (error) {
+      throw new HttpError(400, "invalid_credit_payment", error.message);
+    }
+  }
+
   if (pathname === "/api/admin/sales" && request.method === "GET") {
     return json({ success: true, sales: await application.listSales() });
   }

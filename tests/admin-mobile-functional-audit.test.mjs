@@ -18,15 +18,17 @@ test("Admin mobile functional audit is confined to local synthetic preview", () 
   assert.match(audit, /serviceWorkers:"block"/);
   assert.match(audit, /acceptDownloads:true/);
   assert.match(audit, /Synthetic-Password-123!/);
-  assert.ok(audit.includes("Only synthetic auth, product CRUD and in-memory sale create/delete writes may mutate in this audit"));
+  assert.ok(audit.includes("Only synthetic auth, product/customer CRUD and in-memory order writes may mutate in this audit"));
+  assert.ok(audit.includes("Installment writes must use the synthetic owner session"));
+  assert.match(audit, /credit-payment-history/);
   assert.match(audit, /Successful product update must use the synthetic owner session/);
   assert.match(audit, /Successful product deletion must use the synthetic owner session/);
   assert.match(audit, /Unauthenticated PUT must return HTTP 401/);
   assert.match(audit, /Unauthenticated DELETE must return HTTP 401/);
 });
 
-test("Functional audit covers five navigation modules, modal, forms, PDF and exports", () => {
-  for (const name of ["home","catalog","sales","pdf","settings"]) assert.ok(audit.includes('"'+name+'"'));
+test("Functional audit covers six navigation modules, modal, forms, PDF and exports", () => {
+  for (const name of ["home","catalog","sales","credits","pdf","settings"]) assert.ok(audit.includes('"'+name+'"'));
   assert.match(audit, /44px minimum touch targets/);
   assert.match(audit, /\.admin-nav \[data-admin-nav\]/);
   assert.ok(audit.includes('.admin-nav [data-admin-nav="${section}"]'));
@@ -109,18 +111,21 @@ test("Admin uses one shared, browser-safe transfer contract for backup exports a
   assert.match(adminHtml, /accept="\.json,\.csv,application\/json,text\/csv"/);
 });
 
-test("Browser audit exercises actual sale, stock ledger and generated PDF flows", () => {
+test("Browser audit exercises cart orders, credit balances, stock ledger and generated PDF flows", () => {
   for (const phrase of [
     "Editing product stock creates a visible positive adjustment",
-    "Sales API rejects a quantity greater than available stock",
-    "A successful sale records revenue, cost and expense, deducts stock",
-    "Deleting a sale restores the exact quantity to inventory",
-    "Inventory ledger displays initial stock, adjustments, sale deduction and sale reversal",
+    "Cart blocks quantities above stock before the order can be submitted",
+    "Synthetic order API independently rejects an over-stock cart",
+    "Cash cart records the discounted order total, costs, expenses and stock deduction once",
+    "Customer directory creates a customer through the synthetic preview API",
+    "Credit order links customer, C$200 initial payment and C$450 receivable without double-counting revenue",
+    "Credit payment history records the initial payment and two installments, rejects overpayment, and settles the balance",
+    "Inventory ledger displays initial stock, adjustment, and cash/credit order deductions",
     "PDF button creates a rendered, non-empty PDF",
   ]) assert.ok(audit.includes(phrase), "Missing browser interaction: " + phrase);
-  assert.match(audit, /pdfPopup\.pdf\(\{format:"A4",printBackground:true\}\)/);
-  assert.match(audit, /salesWrites\.some\(item=>item\.method==="POST"/);
-  assert.match(audit, /salesWrites\.some\(item=>item\.method==="DELETE"/);
+  assert.ok(audit.includes('pdfPopup.pdf({format:"A4",printBackground:true})'));
+  assert.ok(audit.includes('salesWrites.filter(item=>item.method==="POST"&&Boolean(item.authorization)).length>=3'));
+  assert.ok(audit.includes('customerWrites.some(item=>item.method==="POST"&&Boolean(item.authorization))'));
 });
 
 test("Browser audit verifies the product save action stays visible while form fields scroll", () => {

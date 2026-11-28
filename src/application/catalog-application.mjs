@@ -47,8 +47,58 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
       return deleteAdminProduct({ repository, productId });
     },
 
-    async listSales() { return repository.listSales(); },
 
+    async listCustomers() {
+      if (typeof repository.listCustomers !== "function") throw new Error("Customer directory is not available in this repository");
+      return repository.listCustomers();
+    },
+
+    async saveCustomer(input) {
+      if (!input || typeof input !== "object" || Array.isArray(input)) throw new TypeError("Customer input must be an object");
+      if (typeof repository.listCustomers !== "function" || typeof repository.saveCustomer !== "function") {
+        throw new Error("Customer persistence is not available in this repository");
+      }
+      const records = await repository.listCustomers();
+      const id = String(input.id ?? "").trim();
+      const existing = id ? records.find(customer => String(customer.id) === id) : null;
+      if (id && !existing) throw new TypeError("El cliente que intentás editar ya no existe");
+      const fullName = String(input.fullName ?? "").trim().replace(/\s+/gu, " ");
+      if (fullName.length < 2 || fullName.length > 120) throw new TypeError("El nombre debe contener entre 2 y 120 caracteres");
+      const rawPhone = String(input.phone ?? "").trim();
+      const phoneDigits = rawPhone.replace(/\D/gu, "");
+      if (rawPhone && (phoneDigits.length < 8 || phoneDigits.length > 15 || !/^\+?[0-9\s().-]+$/u.test(rawPhone))) {
+        throw new TypeError("El teléfono debe contener entre 8 y 15 dígitos");
+      }
+      const phone = rawPhone ? (rawPhone.startsWith("+") ? "+" : "") + phoneDigits : "";
+      const email = String(input.email ?? "").trim().toLowerCase();
+      if (email.length > 160 || (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/u.test(email))) {
+        throw new TypeError("El correo electrónico no es válido");
+      }
+      const notes = String(input.notes ?? "").trim();
+      if (notes.length > 500) throw new TypeError("Las notas admiten hasta 500 caracteres");
+      if (input.isActive !== undefined && typeof input.isActive !== "boolean") throw new TypeError("El estado del cliente debe ser verdadero o falso");
+      const customer = {
+        id: existing?.id ?? String(typeof idFactory === "function" ? idFactory() : globalThis.crypto.randomUUID()),
+        fullName,
+        phone,
+        email,
+        notes,
+        isActive: input.isActive === undefined ? (existing?.isActive ?? true) : input.isActive,
+      };
+      return repository.saveCustomer(customer);
+    },
+
+    async setCustomerActive(customerId, isActive) {
+      if (typeof isActive !== "boolean") throw new TypeError("El estado del cliente debe ser verdadero o falso");
+      if (typeof repository.setCustomerActive !== "function" || typeof repository.listCustomers !== "function") {
+        throw new Error("Customer status management is not available in this repository");
+      }
+      const customer = (await repository.listCustomers()).find(item => String(item.id) === String(customerId));
+      if (!customer) return null;
+      return repository.setCustomerActive(customerId, isActive);
+    },
+
+    async listSales() { return repository.listSales(); },
     async listStockMovements({ limit = 50 } = {}) {
       if (typeof repository.listStockMovements !== "function") {
         throw new Error("Stock movement history is not available in this repository");
@@ -104,6 +154,194 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
         soldAt, notes,
       };
       return repository.saveSale(sale);
+    },
+
+
+    async createSaleOrder(input) {
+      if (!input || typeof input !== "object" || Array.isArray(input)) throw new TypeError("Sale order input must be an object");
+      if (!Array.isArray(input.items) || input.items.length < 1 || input.items.length > 30) {
+        throw new TypeError("El carrito debe contener entre 1 y 30 productos");
+      }
+      const paymentType = String(input.paymentType ?? "cash").trim().toLowerCase();
+      if (!["cash", "credit"].includes(paymentType)) throw new TypeError("El tipo de venta no es válido");
+      const currency = String(input.currency ?? "").trim().toUpperCase();
+      const currencyDefinition = (await repository.listEnabledCurrencies()).find(item => item.code === currency);
+      if (!currencyDefinition) throw new TypeError("Seleccioná una moneda habilitada");
+      const precision = 10 ** (Number.isInteger(currencyDefinition.minorUnit) ? currencyDefinition.minorUnit : 2);
+      const amount = (value, field, { optional = false } = {}) => {
+        if (optional && (value === undefined || value === null || value === "")) return 0;
+        const numeric = Number(value);
+        if (!Number.isFinite(numeric) || numeric < 0 || numeric > 999999999 ||
+            Math.abs(Math.round(numeric * precision) / precision - numeric) > 1e-8) {
+          throw new TypeError(field + " no es válido para " + currency);
+        }
+        return Math.round(numeric * precision);
+      };
+      const soldAt = String(input.soldAt ?? "").trim();
+      if (!/^\d{4}-\d{2}-\d{2}$/u.test(soldAt) || new Date(soldAt + "T12:00:00Z").toISOString().slice(0, 10) !== soldAt) {
+        throw new TypeError("La fecha de venta no es válida");
+      }
+      const notes = String(input.notes ?? "").trim();
+      if (notes.length > 500) throw new TypeError("La nota admite hasta 500 caracteres");
+      const products = await repository.listProducts();
+      const customers = typeof repository.listCustomers === "function" ? await repository.listCustomers() : [];
+      const seenProducts = new Set();
+      const items = input.items.map(raw => {
+        if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw new TypeError("Un producto del carrito no es válido");
+        const productId = String(raw.productId ?? "").trim();
+        if (!productId || seenProducts.has(productId)) throw new TypeError("Cada producto debe aparecer una sola vez en el carrito");
+        seenProducts.add(productId);
+        const product = products.find(item => String(item.id) === productId);
+        if (!product) throw new TypeError("Uno de los productos del carrito ya no existe");
+        const quantity = Number(raw.quantity);
+        if (!Number.isSafeInteger(quantity) || quantity < 1 || quantity > 100000) {
+          throw new TypeError("La cantidad de cada producto debe ser un entero mayor que cero");
+        }
+        const productCurrency = String(product.purchaseCostCurrencyCode ?? product.price?.currency ?? "").toUpperCase();
+        if (currency !== productCurrency) throw new TypeError("Todos los productos y sus costos deben usar la moneda " + currency);
+        const catalogPrice = product.prices?.[currency] ?? (product.price?.currency === currency ? product.price?.amount : undefined);
+        const unitSaleMinor = amount(raw.unitSalePrice === undefined || raw.unitSalePrice === "" ? catalogPrice : raw.unitSalePrice, "Precio de venta");
+        const unitCostMinor = amount(product.purchaseCost, "Costo de compra");
+        const stockQuantity = Number(product.stockQuantity ?? 0);
+        const isOnOrder = product.attributes?.availability === "on_order";
+        const stockDeducted = stockQuantity >= quantity;
+        if (!stockDeducted && !isOnOrder) {
+          throw new TypeError("Existencias insuficientes para " + product.name + ". Actualizá el inventario o marcá el producto como bajo pedido");
+        }
+        return {
+          id: "",
+          productId,
+          productName: String(product.name),
+          categoryId: String(product.categoryId ?? ""),
+          quantity,
+          currency,
+          unitSaleMinor,
+          unitCostMinor,
+          stockDeducted,
+        };
+      });
+      const subtotalMinor = items.reduce((sum, item) => sum + item.unitSaleMinor * item.quantity, 0);
+      if (!Number.isSafeInteger(subtotalMinor) || subtotalMinor > 999999999999999) throw new TypeError("El subtotal supera el límite permitido");
+      const perfumeSubtotalMinor = items.filter(item => item.categoryId === "perfumes")
+        .reduce((sum, item) => sum + item.unitSaleMinor * item.quantity, 0);
+      const perfumeUnits = items.filter(item => item.categoryId === "perfumes")
+        .reduce((sum, item) => sum + item.quantity, 0);
+      // Approved Perfumería JB combo rules: NIO C$100 off a duo and C$200 off a trio.
+      // The discount is included once in the order total, never recorded as a second sale.
+      const defaultComboDiscountMinor = currency === "NIO"
+        ? Math.floor(perfumeUnits / 3) * 20000 + (perfumeUnits % 3 === 2 ? 10000 : 0)
+        : 0;
+      const discountMinor = Math.min(perfumeSubtotalMinor, defaultComboDiscountMinor);
+      const totalMinor = subtotalMinor - discountMinor;
+      const extraExpenseMinor = amount(input.extraExpense ?? 0, "Gasto adicional", { optional: true });
+      const customerId = String(input.customerId ?? "").trim() || null;
+      let customer = null;
+      if (customerId) {
+        customer = customers.find(item => String(item.id) === customerId);
+        if (!customer || customer.isActive === false) throw new TypeError("Seleccioná un cliente activo");
+      }
+      if (paymentType === "credit" && !customerId) throw new TypeError("Las ventas al crédito requieren un cliente registrado y activo");
+      const initialPaymentMinor = paymentType === "cash"
+        ? totalMinor
+        : amount(input.initialPayment ?? 0, "Prima o abono inicial", { optional: true });
+      if (initialPaymentMinor > totalMinor) throw new TypeError("La prima no puede superar el total de la venta");
+      const balanceMinor = totalMinor - initialPaymentMinor;
+      const dueDate = String(input.dueDate ?? "").trim() || null;
+      if (paymentType === "credit" && balanceMinor > 0) {
+        if (!dueDate || !/^\d{4}-\d{2}-\d{2}$/u.test(dueDate) ||
+            new Date(dueDate + "T12:00:00Z").toISOString().slice(0, 10) !== dueDate || dueDate < soldAt) {
+          throw new TypeError("La fecha de vencimiento debe ser válida y no anterior a la fecha de venta");
+        }
+      }
+      const paymentMethod = String(input.paymentMethod ?? "cash").trim().toLowerCase();
+      if (!["cash", "transfer", "card", "other"].includes(paymentMethod)) throw new TypeError("La forma de pago inicial no es válida");
+      const orderId = String(typeof idFactory === "function" ? idFactory() : globalThis.crypto.randomUUID());
+      const createdAtValue = typeof clock === "function" ? clock() : new Date();
+      const createdAt = (createdAtValue instanceof Date ? createdAtValue : new Date(createdAtValue)).toISOString();
+      for (const [index, item] of items.entries()) item.id = orderId + "-item-" + (index + 1);
+      const initialPayment = initialPaymentMinor > 0 ? {
+        id: orderId + "-initial-payment",
+        amountMinor: initialPaymentMinor,
+        method: paymentMethod,
+        paymentKind: "initial",
+        paidAt: soldAt,
+      } : null;
+      const order = {
+        id: orderId, customerId, customerName: customer?.fullName ?? null, currency, paymentType,
+        subtotalMinor, discountMinor, totalMinor, paidMinor: initialPaymentMinor, balanceMinor,
+        extraExpenseMinor, dueDate: balanceMinor > 0 ? dueDate : null, soldAt, notes, createdAt,
+        items, initialPayment,
+      };
+      if (typeof repository.saveSaleOrder !== "function") throw new Error("Sale order persistence is not available in this repository");
+      return repository.saveSaleOrder(order);
+    },
+
+    async listSaleOrders(options = {}) {
+      if (typeof repository.listSaleOrders !== "function") throw new Error("Sale order listing is not available in this repository");
+      return repository.listSaleOrders(options);
+    },
+
+    async getCreditSummary() {
+      if (typeof repository.getCreditSummary !== "function") throw new Error("Credit portfolio summary is not available in this repository");
+      return repository.getCreditSummary();
+    },
+
+    async listSaleOrderPayments(orderId) {
+      if (typeof repository.listSaleOrderPayments !== "function") throw new Error("Payment history is not available in this repository");
+      const normalizedId = String(orderId ?? "").trim();
+      if (!normalizedId) throw new TypeError("La cuenta solicitada no es válida");
+      const order = typeof repository.getSaleOrder === "function"
+        ? await repository.getSaleOrder(normalizedId)
+        : (await repository.listSaleOrders({ orderId: normalizedId, limit: 1 }))[0] ?? null;
+      if (!order) throw new TypeError("La cuenta de crédito no existe");
+      if (order.paymentType !== "credit") throw new TypeError("La venta seleccionada no es una cuenta de crédito");
+      return repository.listSaleOrderPayments(normalizedId);
+    },
+
+    async registerCreditPayment(orderId, input) {
+      if (!input || typeof input !== "object" || Array.isArray(input)) throw new TypeError("Los datos del abono no son válidos");
+      const normalizedId = String(orderId ?? "").trim();
+      if (!normalizedId) throw new TypeError("La cuenta solicitada no es válida");
+      const order = typeof repository.getSaleOrder === "function"
+        ? await repository.getSaleOrder(normalizedId)
+        : (await repository.listSaleOrders({ orderId: normalizedId, limit: 1 }))[0] ?? null;
+      if (!order) throw new TypeError("La cuenta de crédito no existe");
+      if (order.paymentType !== "credit") throw new TypeError("Solo se pueden registrar abonos en ventas al crédito");
+      const currency = String(order.currency ?? "").toUpperCase();
+      const currencyDefinition = (await repository.listEnabledCurrencies()).find(item => item.code === currency);
+      if (!currencyDefinition) throw new TypeError("La moneda de la cuenta ya no está habilitada");
+      const precision = 10 ** (Number.isInteger(currencyDefinition.minorUnit) ? currencyDefinition.minorUnit : 2);
+      const numericAmount = Number(input.amount);
+      if (input.amount === undefined || input.amount === null || input.amount === "" ||
+          !Number.isFinite(numericAmount) || numericAmount <= 0 || numericAmount > 999999999 ||
+          Math.abs(Math.round(numericAmount * precision) / precision - numericAmount) > 1e-8) {
+        throw new TypeError("El abono debe ser un importe mayor que cero y válido para " + currency);
+      }
+      const amountMinor = Math.round(numericAmount * precision);
+      const balanceMinor = Number.isSafeInteger(order.balanceMinor)
+        ? order.balanceMinor
+        : Math.round(Number(order.balance ?? 0) * precision);
+      if (balanceMinor <= 0) throw new TypeError("Esta cuenta ya está liquidada; no admite más abonos");
+      if (amountMinor > balanceMinor) throw new TypeError("El abono no puede superar el saldo pendiente de " + (balanceMinor / precision) + " " + currency);
+      const paymentMethod = String(input.paymentMethod ?? "cash").trim().toLowerCase();
+      if (!["cash", "transfer", "card", "other"].includes(paymentMethod)) throw new TypeError("Seleccioná una forma de pago válida");
+      const paidAt = String(input.paidAt ?? "").trim();
+      if (!/^\d{4}-\d{2}-\d{2}$/u.test(paidAt) ||
+          new Date(paidAt + "T12:00:00Z").toISOString().slice(0, 10) !== paidAt ||
+          paidAt < String(order.soldAt ?? "")) {
+        throw new TypeError("La fecha del abono debe ser válida y no anterior a la venta");
+      }
+      if (typeof repository.saveCreditPayment !== "function") throw new Error("Credit payment persistence is not available in this repository");
+      const createdAtValue = typeof clock === "function" ? clock() : new Date();
+      const createdAt = (createdAtValue instanceof Date ? createdAtValue : new Date(createdAtValue)).toISOString();
+      const payment = {
+        id: String(typeof idFactory === "function" ? idFactory() : globalThis.crypto.randomUUID()),
+        orderId: normalizedId, amountMinor, method: paymentMethod,
+        paymentKind: "installment", paidAt, createdAt,
+      };
+      const updatedOrder = await repository.saveCreditPayment(payment);
+      if (!updatedOrder) throw new TypeError("El saldo cambió durante el registro. Actualizá la cartera e intentá de nuevo");
+      return updatedOrder;
     },
 
     async deleteSale(saleId) { return repository.deleteSale(saleId); },

@@ -1834,3 +1834,117 @@
     padding-inline:9px;
   }
 }
+
+/* Block 10.1–10.2 — compact customer directory and credit module foundation. */
+
+.admin-body .admin-home-credit-summary{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:15px 18px;border:1px solid #e8ded4;border-radius:14px;background:linear-gradient(115deg,#fffefa,#f8f0e9);}
+.admin-body .admin-home-credit-copy{min-width:0;}
+.admin-body .admin-home-credit-copy .eyebrow{margin:0 0 4px;color:#936d48;font-size:10px;letter-spacing:.14em;}
+.admin-body .admin-home-credit-copy h3{margin:0 0 5px;color:#342329;font-size:16px;}
+.admin-body .admin-home-credit-copy p{margin:0 0 4px;font-size:12px;}
+.admin-body .admin-home-credit-copy small{display:block;font-size:11px;line-height:1.45;}
+.admin-body .admin-home-credit-summary>.button{flex:0 0 auto;min-height:44px;padding:7px 12px;font-size:12px;}
+.admin-body .admin-credits-heading{display:flex;align-items:center;justify-content:space-between;gap:14px;}
+.admin-body .admin-credits-heading h2{margin:0;}
+.admin-body .admin-credits-heading p:not(.eyebrow){margin:5px 0 0;font-size:12px;}
+.admin-body .admin-credits-heading>.button{flex:0 0 auto;min-height:44px;padding:8px 12px;font-size:12px;}
+.admin-body .credits-overview-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0 0 14px;}
+.admin-body .credits-overview-card{min-width:0;padding:14px 15px;border:1px solid #e8ded4;border-radius:12px;background:#fffefa;}
+.admin-body .credits-overview-card>span{display:block;color:#766a62;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;}
+.admin-body .credits-overview-card>strong{display:block;margin-top:7px;color:#35252a;font-size:clamp(17px,2vw,23px);line-height:1.15;overflow-wrap:anywhere;}
+.admin-body .credits-overview-card>small{display:block;margin-top:4px;color:#80746b;font-size:10px;line-height:1.35;}
+.admin-body .credits-future-card>strong{font-size:14px;color:#856c54;}
+.admin-body .credits-customer-layout{align-items:start;gap:14px;}
+.admin-body .credits-customer-form-card,.admin-body .credits-customer-directory{min-width:0;}
+.admin-body .credits-customer-search{display:block;margin:0 0 10px;color:#766a62;font-size:11px;font-weight:700;}
+.admin-body .credits-customer-search input{display:block;width:100%;margin-top:5px;}
+.admin-body .credits-customer-list{margin-top:8px;}
+.admin-body .credits-customer-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid #eee6dd;}
+.admin-body .credits-customer-row:last-child{border-bottom:0;}
+.admin-body .credits-customer-identity{display:grid;gap:3px;min-width:0;}
+.admin-body .credits-customer-identity>strong{color:#342329;font-size:13px;overflow-wrap:anywhere;}
+.admin-body .credits-customer-identity>small{color:#7a6f68;font-size:11px;overflow-wrap:anywhere;}
+.admin-body .credits-customer-status.is-active{color:#26734f;}
+.admin-body .credits-customer-status.is-inactive{color:#9a5c37;}
+.admin-body .credits-customer-actions{display:flex;flex:0 0 auto;flex-wrap:wrap;justify-content:flex-end;gap:6px;}
+.admin-body .credits-customer-actions button{min-height:34px;padding:6px 9px;border:1px solid #d9cabe;border-radius:8px;background:#fffdfa;color:#5d3d44;font-size:11px;}
+.admin-body .credits-customer-actions button:hover{background:#f7ecef;}
+.admin-body .credits-next-step-note{margin:12px 0 0;font-size:11px;line-height:1.5;}
+@media(max-width:900px){.admin-body .admin-nav{grid-template-columns:repeat(6,minmax(0,1fr));}.admin-body .credits-overview-grid{grid-template-columns:repeat(2,minmax(0,1fr));}}
+@media(max-width:650px){.admin-body .admin-home-credit-summary{align-items:flex-start;flex-direction:column;padding:13px 12px;}.admin-body .admin-home-credit-summary>.button{width:auto;min-width:0;}.admin-body .admin-credits-heading{align-items:stretch;flex-direction:column;}.admin-body .admin-credits-heading>.button{align-self:flex-start;width:auto;}.admin-body .credits-overview-grid{gap:7px;}.admin-body .credits-overview-card{padding:11px 10px;}.admin-body .credits-customer-row{align-items:flex-start;flex-direction:column;gap:8px;}.admin-body .credits-customer-actions{justify-content:flex-start;}.admin-body .credits-customer-actions button{min-height:38px;}}
+
+
+/* Block 10.3 — cart, payment terms and credit portfolio. */
+.admin-body .sale-cart-add-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+.admin-body .sale-cart-add-row .button{min-height:44px;padding:8px 13px;font-size:12px;}
+.admin-body .sale-cart-panel{padding:14px;border:1px solid #e7ded4;border-radius:13px;background:#fffdfa;}
+.admin-body .sale-cart-panel .card-heading{margin:0 0 8px;}
+.admin-body .sale-cart-panel .card-heading h3{margin:0;font-size:16px;}
+.admin-body .sale-cart-items{display:grid;gap:0;margin:0;padding:0;list-style:none;}
+.admin-body .sale-cart-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid #eee6dd;}
+.admin-body .sale-cart-row:last-child{border-bottom:0;}
+.admin-body .sale-cart-item-main{display:grid;gap:3px;min-width:0;}
+.admin-body .sale-cart-item-main strong{font-size:12px;overflow-wrap:anywhere;}
+.admin-body .sale-cart-item-main small{font-size:10px;color:#80746b;}
+.admin-body .sale-cart-item-total{font-size:12px;font-weight:700;white-space:nowrap;}
+.admin-body .sale-cart-row button{min-height:36px;padding:6px 9px;border:1px solid #d9cabe;border-radius:8px;background:#fffdfa;color:#7a3a49;font-size:11px;}
+.admin-body .sale-cart-totals{display:grid;gap:6px;margin-top:10px;padding-top:10px;border-top:1px solid #e7ded4;}
+.admin-body .sale-cart-totals p{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0;color:#71645c;font-size:12px;}
+.admin-body .sale-cart-totals strong{color:#3d2c30;font-variant-numeric:tabular-nums;}
+.admin-body .sale-cart-totals .sale-cart-grand-total{margin-top:4px;padding-top:9px;border-top:1px solid #e7ded4;color:#3b2930;font-size:14px;font-weight:700;}
+.admin-body .sale-cart-totals .sale-cart-grand-total strong{font-size:18px;color:#4b2634;}
+.admin-body .sale-cart-totals small{font-size:10px;line-height:1.45;}
+.admin-body .sale-credit-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:13px;border:1px solid #ead9df;border-radius:12px;background:#fff9fa;}
+.admin-body .sale-credit-fields[hidden]{display:none;}
+.admin-body .sale-credit-fields .field-wide{grid-column:1/-1;}
+.admin-body .credits-order-history{margin-top:14px;}
+.admin-body .credits-order-history .table-wrap{max-width:100%;overflow-x:auto;}
+.admin-body .credits-order-history table{min-width:680px;}
+.admin-body .sales-row-meta{display:block;margin-top:4px;color:#806c6d;font-size:10px;line-height:1.4;}
+@media(max-width:650px){
+  .admin-body .sale-credit-fields{grid-template-columns:minmax(0,1fr);}
+  .admin-body .sale-cart-row{grid-template-columns:minmax(0,1fr) auto;gap:8px;}
+  .admin-body .sale-cart-row button{grid-column:2;grid-row:1/3;align-self:center;min-height:40px;}
+  .admin-body .sale-cart-item-total{font-size:11px;}
+  .admin-body .sale-cart-add-row{align-items:flex-start;flex-direction:column;}
+  .admin-body .sale-cart-add-row .button{width:auto;}
+}
+
+
+/* Block 10.4 — compact credit-payment ledger and dialog. */
+.admin-body .credits-order-history table{min-width:790px;}
+.admin-body .credit-payment-open{min-height:32px;padding:6px 9px;font-size:11px;white-space:nowrap;}
+.admin-body .credit-payment-dialog{
+  width:min(560px,calc(100vw - 24px));
+  max-width:560px;
+  max-height:min(88dvh,760px);
+  overflow:auto;
+  margin:auto;
+  padding:18px;
+  border:1px solid #e7d9d9;
+  border-radius:16px;
+  color:var(--ink,#27211d);
+  background:#fffdfa;
+  box-shadow:0 24px 70px #1b151533;
+}
+.admin-body .credit-payment-dialog::backdrop{background:#17141188;backdrop-filter:blur(3px);}
+.admin-body .credit-payment-dialog__header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:12px;}
+.admin-body .credit-payment-dialog__header h2{margin:0;font-size:22px;}
+.admin-body .credit-payment-order-summary{margin:0 0 14px;padding:11px 12px;border-radius:10px;background:#f8f2ef;font-size:12px;line-height:1.6;}
+.admin-body .credit-payment-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;}
+.admin-body .credit-payment-form-grid .field-wide{grid-column:1/-1;}
+.admin-body .credit-payment-dialog__actions{display:flex;justify-content:flex-end;gap:8px;}
+.admin-body .credit-payment-history{margin-top:18px;padding-top:14px;border-top:1px solid #eee3df;}
+.admin-body .credit-payment-history .card-heading h3{margin:0;font-size:16px;}
+.admin-body .credit-payment-history__list{display:grid;gap:8px;margin:10px 0 0;padding:0;list-style:none;}
+.admin-body .credit-payment-history__list li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 10px;border:1px solid #eee5e0;border-radius:9px;font-size:12px;}
+.admin-body .credit-payment-history__list small{display:block;margin-top:2px;color:#766b66;font-size:10px;}
+@media(max-width:520px){
+  .admin-body .credit-payment-dialog{width:calc(100vw - 18px);max-height:calc(100dvh - 24px);padding:14px;}
+  .admin-body .credit-payment-dialog__header{align-items:center;}
+  .admin-body .credit-payment-dialog__header h2{font-size:19px;}
+  .admin-body .credit-payment-form-grid{grid-template-columns:minmax(0,1fr);}
+  .admin-body .credit-payment-form-grid .field-wide{grid-column:1;}
+  .admin-body .credit-payment-dialog__actions .button{width:100%;min-height:42px;}
+  .admin-body .credit-payment-history__list li{align-items:flex-start;}
+}

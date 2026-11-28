@@ -645,6 +645,271 @@ export class PostgresCatalogRepository {
     });
   }
 
+
+  async saveSaleOrder(order) {
+    if (!order || !order.id || !Array.isArray(order.items) || order.items.length < 1) {
+      throw new TypeError("A validated sale order is required");
+    }
+    const statements = [this.db.prepare(`
+      INSERT INTO sales_orders
+        (id, customer_id, currency_code, payment_type, subtotal_minor, discount_minor,
+         total_minor, paid_minor, balance_minor, extra_expense_minor, due_date, sold_at, notes, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).bind(
+      order.id, order.customerId, order.currency, order.paymentType, order.subtotalMinor,
+      order.discountMinor, order.totalMinor, order.paidMinor, order.balanceMinor,
+      order.extraExpenseMinor, order.dueDate, order.soldAt, order.notes, order.createdAt,
+    )];
+    for (const item of order.items) {
+      if (item.stockDeducted) {
+        statements.push(this.db.prepare(`
+          WITH updated AS (
+            UPDATE products SET stock_quantity = stock_quantity - ?
+            WHERE id = ? AND stock_quantity >= ?
+            RETURNING id, name, stock_quantity
+          ),
+          inserted AS (
+            INSERT INTO sales_order_items
+              (id, order_id, product_id, product_name, quantity, currency_code,
+               unit_sale_minor, unit_cost_minor, stock_deducted, created_at)
+            SELECT CASE WHEN EXISTS (SELECT 1 FROM updated) THEN ? ELSE NULL END,
+              ?, ?, ?, ?, ?, ?, ?, 1, ?
+            FROM (SELECT 1) AS guard
+            RETURNING id, product_id, quantity
+          ),
+          movement AS (
+            INSERT INTO inventory_stock_movements
+              (id, product_id, product_name, movement_type, quantity_change,
+               quantity_before, quantity_after, reason, reference_id, created_at)
+            SELECT ?, updated.id, updated.name, 'sale', -inserted.quantity,
+              updated.stock_quantity + inserted.quantity, updated.stock_quantity,
+              'Salida por venta registrada', inserted.id, ?
+            FROM updated JOIN inserted ON inserted.product_id = updated.id
+            RETURNING id
+          )
+          SELECT id FROM inserted
+        `).bind(
+          item.quantity, item.productId, item.quantity, item.id, order.id, item.productId,
+          item.productName, item.quantity, order.currency, item.unitSaleMinor, item.unitCostMinor,
+          order.createdAt, "stock-sale-order-" + item.id, order.createdAt,
+        ));
+      } else {
+        statements.push(this.db.prepare(`
+          INSERT INTO sales_order_items
+            (id, order_id, product_id, product_name, quantity, currency_code,
+             unit_sale_minor, unit_cost_minor, stock_deducted, created_at)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?)
+        `).bind(
+          item.id, order.id, item.productId, item.productName, item.quantity, order.currency,
+          item.unitSaleMinor, item.unitCostMinor, order.createdAt,
+        ));
+      }
+    }
+    if (order.initialPayment) {
+      statements.push(this.db.prepare(`
+        INSERT INTO sales_order_payments
+          (id, order_id, amount_minor, payment_method, payment_kind, paid_at, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?)
+      `).bind(
+        order.initialPayment.id, order.id, order.initialPayment.amountMinor,
+        order.initialPayment.method, order.initialPayment.paymentKind,
+        order.initialPayment.paidAt, order.createdAt,
+      ));
+    }
+    await this.db.batch(statements);
+    return this.getSaleOrder(order.id);
+  }
+
+  async saveCreditPayment(payment) {
+    if (!payment || !payment.id || !payment.orderId || !Number.isSafeInteger(payment.amountMinor) || payment.amountMinor <= 0) {
+      throw new TypeError("A validated credit payment is required");
+    }
+    // The balance guard and payment insert live in one PostgreSQL statement.
+    // Concurrent requests cannot over-collect the same receivable.
+    const results = await this.db.batch([this.db.prepare(`
+      WITH updated AS (
+        UPDATE sales_orders
+        SET paid_minor = paid_minor + ?, balance_minor = balance_minor - ?
+        WHERE id = ? AND payment_type = 'credit' AND balance_minor > 0 AND balance_minor >= ?
+        RETURNING id
+      )
+      INSERT INTO sales_order_payments
+        (id, order_id, amount_minor, payment_method, payment_kind, paid_at, created_at)
+      SELECT ?, updated.id, ?, ?, 'installment', ?, ?
+      FROM updated
+      RETURNING id
+    `).bind(
+      payment.amountMinor, payment.amountMinor, payment.orderId, payment.amountMinor,
+      payment.id, payment.amountMinor, payment.method, payment.paidAt, payment.createdAt,
+    )]);
+    if (Number(results?.[0]?.meta?.changes ?? 0) !== 1) return null;
+    return this.getSaleOrder(payment.orderId);
+  }
+
+  async listSaleOrderPayments(orderId) {
+    const rows = await this.queryAll(`
+      SELECT p.id, p.amount_minor, p.payment_method, p.payment_kind, p.paid_at,
+        o.currency_code, c.minor_unit
+      FROM sales_order_payments p
+      JOIN sales_orders o ON o.id = p.order_id
+      JOIN currencies c ON c.code = o.currency_code
+      WHERE p.order_id = ?
+      ORDER BY p.paid_at DESC, p.created_at DESC
+    `, [String(orderId)]);
+    return rows.map(row => ({
+      id: String(row.id),
+      amount: Number(row.amount_minor) / (10 ** (Number.isInteger(row.minor_unit) ? row.minor_unit : 2)),
+      currency: row.currency_code,
+      paymentMethod: row.payment_method,
+      paymentKind: row.payment_kind,
+      paidAt: String(row.paid_at),
+    }));
+  }
+
+  async getSaleOrder(orderId) {
+    const orders = await this.listSaleOrders({ orderId, limit: 1 });
+    return orders[0] ?? null;
+  }
+
+  async listSaleOrders({ paymentType = null, orderId = null, limit = 100 } = {}) {
+    const safeLimit = Number.isSafeInteger(limit) ? Math.min(Math.max(limit, 1), 500) : 100;
+    const clauses = [];
+    const values = [];
+    if (paymentType) {
+      if (!["cash", "credit"].includes(paymentType)) throw new TypeError("Invalid sale order payment type");
+      clauses.push("o.payment_type = ?");
+      values.push(paymentType);
+    }
+    if (orderId) {
+      clauses.push("o.id = ?");
+      values.push(String(orderId));
+    }
+    const where = clauses.length ? "WHERE " + clauses.join(" AND ") : "";
+    values.push(safeLimit);
+    const rows = await this.queryAll(`
+      SELECT o.id, o.customer_id, c.full_name AS customer_name, o.currency_code,
+        o.payment_type, o.subtotal_minor, o.discount_minor, o.total_minor, o.paid_minor,
+        o.balance_minor, o.extra_expense_minor, o.due_date, o.sold_at, o.notes, o.created_at,
+        COUNT(DISTINCT i.id) AS item_count, COALESCE(SUM(i.quantity),0) AS units,
+        COALESCE(STRING_AGG(i.product_name || ' × ' || i.quantity::text, ', ' ORDER BY i.product_name), '') AS products,
+        COALESCE(SUM(i.quantity * i.unit_cost_minor),0) AS cost_minor
+      FROM sales_orders o
+      LEFT JOIN customers c ON c.id = o.customer_id
+      LEFT JOIN sales_order_items i ON i.order_id = o.id
+      ${where}
+      GROUP BY o.id, c.full_name
+      ORDER BY o.sold_at DESC, o.created_at DESC
+      LIMIT ?
+    `, values);
+    const currencies = new Map((await this.listEnabledCurrencies()).map(item => [item.code, item]));
+    return rows.map(row => {
+      const scale = 10 ** (currencies.get(row.currency_code)?.minorUnit ?? 2);
+      const total = Number(row.total_minor) / scale;
+      const cost = Number(row.cost_minor) / scale;
+      const expenses = Number(row.extra_expense_minor) / scale;
+      return {
+        id: String(row.id), orderId: String(row.id),
+        customerId: row.customer_id == null ? null : String(row.customer_id),
+        customerName: row.customer_name == null ? "" : String(row.customer_name),
+        currency: row.currency_code, paymentType: row.payment_type,
+        subtotal: Number(row.subtotal_minor) / scale, discount: Number(row.discount_minor) / scale,
+        total, paid: Number(row.paid_minor) / scale, balance: Number(row.balance_minor) / scale,
+        totalRevenue: total, totalCost: cost, extraExpense: expenses, netProfit: total - cost - expenses,
+        dueDate: row.due_date == null ? null : String(row.due_date), soldAt: String(row.sold_at),
+        notes: String(row.notes ?? ""), itemCount: Number(row.item_count), quantity: Number(row.units),
+        productName: String(row.products || "Venta sin artículos"), stockDeducted: false,
+        isCredit: row.payment_type === "credit",
+      };
+    });
+  }
+
+  async getCreditSummary() {
+    const rows = await this.queryAll(`
+      SELECT currency_code, COUNT(*) AS order_count,
+        COALESCE(SUM(total_minor),0) AS credit_sold_minor,
+        COALESCE(SUM(paid_minor),0) AS collected_minor,
+        COALESCE(SUM(balance_minor),0) AS outstanding_minor,
+        COUNT(*) FILTER (WHERE balance_minor > 0) AS open_orders,
+        COUNT(*) FILTER (WHERE balance_minor > 0 AND due_date < CURRENT_DATE::text) AS overdue_orders
+      FROM sales_orders
+      WHERE payment_type = 'credit'
+      GROUP BY currency_code
+      ORDER BY currency_code
+    `);
+    const currencies = new Map((await this.listEnabledCurrencies()).map(item => [item.code, item]));
+    return rows.map(row => {
+      const scale = 10 ** (currencies.get(row.currency_code)?.minorUnit ?? 2);
+      return {
+        currency: row.currency_code, orderCount: Number(row.order_count),
+        creditSold: Number(row.credit_sold_minor) / scale,
+        collected: Number(row.collected_minor) / scale,
+        outstanding: Number(row.outstanding_minor) / scale,
+        openOrders: Number(row.open_orders), overdueOrders: Number(row.overdue_orders),
+      };
+    });
+  }
+
+  async listSales() {
+    const [legacyRows, orderRows] = await Promise.all([
+      this.queryAll(`SELECT id, product_id, product_name, quantity, currency_code,
+        unit_sale_minor, unit_cost_minor, extra_expense_minor, sold_at, notes, stock_deducted
+        FROM sales ORDER BY sold_at DESC, created_at DESC`),
+      this.listSaleOrders({ limit: 500 }),
+    ]);
+    const currencies = new Map((await this.listEnabledCurrencies()).map(item => [item.code, item]));
+    const legacy = legacyRows.map(row => {
+      const scale = 10 ** (currencies.get(row.currency_code)?.minorUnit ?? 2);
+      return {
+        id: String(row.id), productId: row.product_id == null ? null : String(row.product_id),
+        productName: row.product_name, quantity: Number(row.quantity), currency: row.currency_code,
+        unitSalePrice: Number(row.unit_sale_minor) / scale, unitCost: Number(row.unit_cost_minor) / scale,
+        totalRevenue: Number(row.unit_sale_minor) * Number(row.quantity) / scale,
+        totalCost: Number(row.unit_cost_minor) * Number(row.quantity) / scale,
+        extraExpense: Number(row.extra_expense_minor) / scale,
+        stockDeducted: row.stock_deducted === true || row.stock_deducted === 1,
+        soldAt: row.sold_at, notes: row.notes ?? "", isCredit: false,
+      };
+    });
+    return [...legacy, ...orderRows].sort((a, b) => String(b.soldAt).localeCompare(String(a.soldAt)));
+  }
+
+  async getSalesSummary({ from = null } = {}) {
+    const where = from ? "WHERE sold_at >= ?" : "";
+    const rows = await this.queryAll(`
+      WITH ledger AS (
+        SELECT currency_code, sold_at, quantity AS units,
+          quantity * unit_sale_minor AS revenue_minor,
+          quantity * unit_cost_minor AS cost_minor,
+          extra_expense_minor AS expense_minor
+        FROM sales
+        UNION ALL
+        SELECT o.currency_code, o.sold_at,
+          COALESCE(SUM(i.quantity),0) AS units,
+          o.total_minor AS revenue_minor,
+          COALESCE(SUM(i.quantity * i.unit_cost_minor),0) AS cost_minor,
+          o.extra_expense_minor AS expense_minor
+        FROM sales_orders o
+        LEFT JOIN sales_order_items i ON i.order_id = o.id
+        GROUP BY o.id
+      )
+      SELECT currency_code, COUNT(*) AS sale_count, COALESCE(SUM(units),0) AS units,
+        COALESCE(SUM(revenue_minor),0) AS revenue_minor,
+        COALESCE(SUM(cost_minor),0) AS cost_minor,
+        COALESCE(SUM(expense_minor),0) AS expense_minor
+      FROM ledger ${where}
+      GROUP BY currency_code ORDER BY currency_code
+    `, from ? [from] : []);
+    const currencies = new Map((await this.listEnabledCurrencies()).map(item => [item.code, item]));
+    return rows.map(row => {
+      const scale = 10 ** (currencies.get(row.currency_code)?.minorUnit ?? 2);
+      const revenue = Number(row.revenue_minor) / scale;
+      const cost = Number(row.cost_minor) / scale;
+      const expenses = Number(row.expense_minor) / scale;
+      return { currency: row.currency_code, saleCount: Number(row.sale_count), units: Number(row.units),
+        revenue, cost, expenses, grossProfit: revenue - cost, netProfit: revenue - cost - expenses };
+    });
+  }
+
   async deleteSale(saleId) {
     const nowValue = this.clock();
     const now = (nowValue instanceof Date ? nowValue : new Date(nowValue)).toISOString();
@@ -767,6 +1032,61 @@ export class PostgresCatalogRepository {
       isActive: asBoolean(row.is_active),
       sortOrder: Number(row.sort_order ?? 0),
     };
+  }
+
+
+  async listCustomers() {
+    const rows = await this.queryAll(
+      `SELECT id, full_name, phone, email, notes, is_active, created_at, updated_at
+       FROM customers
+       ORDER BY is_active DESC, lower(full_name) ASC, id ASC`,
+    );
+    return rows.map(row => ({
+      id: String(row.id),
+      fullName: String(row.full_name ?? ""),
+      phone: String(row.phone ?? ""),
+      email: String(row.email ?? ""),
+      notes: String(row.notes ?? ""),
+      isActive: asBoolean(row.is_active),
+      createdAt: String(row.created_at ?? ""),
+      updatedAt: String(row.updated_at ?? ""),
+    }));
+  }
+
+  async saveCustomer(customer) {
+    if (!customer || !customer.id || !customer.fullName) {
+      throw new TypeError("A validated customer record is required");
+    }
+    const nowValue = this.clock();
+    const now = (nowValue instanceof Date ? nowValue : new Date(nowValue)).toISOString();
+    await this.queryRun(`
+      INSERT INTO customers
+        (id, full_name, phone, email, notes, is_active, created_at, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(id) DO UPDATE SET
+        full_name = excluded.full_name,
+        phone = excluded.phone,
+        email = excluded.email,
+        notes = excluded.notes,
+        is_active = excluded.is_active,
+        updated_at = excluded.updated_at
+    `, [
+      String(customer.id), String(customer.fullName), String(customer.phone ?? ""),
+      String(customer.email ?? ""), String(customer.notes ?? ""),
+      customer.isActive === false ? 0 : 1, now, now,
+    ]);
+    return (await this.listCustomers()).find(item => item.id === String(customer.id)) ?? null;
+  }
+
+  async setCustomerActive(customerId, isActive) {
+    if (typeof isActive !== "boolean") throw new TypeError("Customer active state must be boolean");
+    const nowValue = this.clock();
+    const now = (nowValue instanceof Date ? nowValue : new Date(nowValue)).toISOString();
+    await this.queryRun(
+      "UPDATE customers SET is_active = ?, updated_at = ? WHERE id = ?",
+      [isActive ? 1 : 0, now, String(customerId)],
+    );
+    return (await this.listCustomers()).find(item => item.id === String(customerId)) ?? null;
   }
 
   async listBusinessContacts() {

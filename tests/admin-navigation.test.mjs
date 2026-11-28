@@ -9,7 +9,7 @@ const storeScript = await readFile(new URL("../public/assets/store.js", import.m
 const navigationScript = await readFile(new URL("../public/assets/admin-navigation.js", import.meta.url), "utf8");
 const styles = await readFile(new URL("../public/assets/styles.css", import.meta.url), "utf8");
 
-const modules = ["home", "catalog", "sales", "pdf", "settings"];
+const modules = ["home", "catalog", "sales", "credits", "pdf", "settings"];
 const existingHooks = [
   "setup-panel", "login-panel", "dashboard", "export-json", "export-csv", "verify-catalog-backup", "catalog-backup-file", "logout-button",
   "pdf-availability", "pdf-classification", "pdf-product-type", "pdf-category", "preview-pdf",
@@ -17,13 +17,14 @@ const existingHooks = [
   "sale-currency", "sale-message", "sales-table", "stat-products", "stat-published", "stat-drafts",
   "new-product", "admin-message", "products-table", "category-form", "category-name", "category-list",
   "contact-form", "contact-id", "contact-label", "contact-phone", "contact-primary", "contact-public",
+  "admin-nav-credits", "admin-panel-credits", "customer-form", "customer-id", "customer-full-name", "customer-phone", "customer-email", "customer-notes", "customer-active", "save-customer", "cancel-customer-edit", "customer-message", "customers-search", "customers-list", "credits-customer-total", "credits-customer-active", "dashboard-total-customers", "dashboard-active-customers", "new-customer",
   "save-contact", "cancel-contact-edit", "contact-message", "contact-list", "product-editor",
   "editor-title", "cancel-editor", "product-form", "inventory-type-chart", "inventory-capital-chart", "template-category", "template-category-id",
   "catalog-category", "attribute-fields", "price-fields", "product-images", "image-summary",
   "product-image-gallery", "image-upload-status", "retry-photo-uploads", "editor-message"
 ];
 
-test("Admin exposes five navigation controls and matching labelled regions", () => {
+test("Admin exposes six navigation controls and matching labelled regions", () => {
   for (const module of modules) {
     assert.match(html, new RegExp('data-admin-nav="' + module + '"'));
     assert.match(html, new RegExp('data-admin-panel="' + module + '"'));
@@ -31,7 +32,7 @@ test("Admin exposes five navigation controls and matching labelled regions", () 
   assert.match(html, /aria-label="Secciones de administración"/);
   assert.match(html, /id="admin-panel-home"[^>]*data-admin-panel="home"[^>]*role="region" aria-labelledby="admin-nav-home"/u);
   for (const module of modules) assert.match(html, new RegExp(`data-admin-panel="${module}"[^>]*role="region" aria-labelledby="admin-nav-${module}"`));
-  assert.match(html, /admin-navigation\.js\?v=20261128-navigation-history-v3/);
+  assert.match(html, /admin-navigation\.js\?v=20261128-credit-installments-v1/);
   assert.equal((html.match(/admin-navigation\.js/g) || []).length, 1);
   assert.match(html, /styles\.css\?v=\d{8}-[a-z0-9-]+/u);
 });
@@ -71,6 +72,20 @@ test("Sales entry is collapsed without changing the existing sale form identifie
   assert.ok(formStart > detailsStart);
   assert.ok(detailsEnd > formStart);
   assert.match(script, /initializeSalesForm\(\)/);
+});
+
+test("Credits directory is linked to navigation and the dashboard without fabricated receivables", () => {
+  assert.match(navigationScript, /"credits"/u);
+  assert.match(html, /id="admin-nav-credits"[^>]*data-admin-nav="credits"[^>]*aria-controls="admin-panel-credits"/u);
+  assert.match(html, /id="admin-panel-credits"[^>]*data-admin-panel="credits"[^>]*role="region"/u);
+  assert.match(html, /id="customer-form"/u);
+  assert.match(html, /id="customers-list"/u);
+  assert.match(script, /api\("\/api\/admin\/customers"\)/u);
+  assert.match(script, /jb:admin-module-change[\s\S]*?module === "credits"[\s\S]*?ensureCustomersLoaded/u);
+  assert.match(html, /La ganancia se calcula una vez sobre la venta neta/u);
+  assert.match(html, /No se enviarán mensajes por WhatsApp desde este módulo/u);
+  const creditsPanel = html.slice(html.indexOf('id="admin-panel-credits"'), html.indexOf('id="admin-panel-pdf"'));
+  assert.doesNotMatch(creditsPanel, /wa\.me|data-whatsapp|whatsapp-button/iu);
 });
 
 test("Navigation switches panels and communicates the active section", () => {

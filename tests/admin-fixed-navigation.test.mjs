@@ -5,9 +5,9 @@ import { readFile } from "node:fs/promises";
 const html = await readFile(new URL("../public/admin/index.html", import.meta.url), "utf8");
 const styles = await readFile(new URL("../public/assets/admin-mobile-pwa.css", import.meta.url), "utf8");
 const navigation = await readFile(new URL("../public/assets/admin-navigation.js", import.meta.url), "utf8");
-const modules = ["home", "catalog", "sales", "pdf", "settings"];
+const modules = ["home", "catalog", "sales", "credits", "pdf", "settings"];
 
-test("Fixed Admin navigation exposes five real button controls and panel relationships", () => {
+test("Fixed Admin navigation exposes six real button controls and panel relationships", () => {
   const navStart = html.indexOf('<nav class="admin-nav"');
   const navEnd = html.indexOf("</nav>", navStart);
   assert.ok(navStart >= 0 && navEnd > navStart);
@@ -19,7 +19,7 @@ test("Fixed Admin navigation exposes five real button controls and panel relatio
   }
   assert.match(navMarkup, /aria-label="Secciones de administración"/);
   assert.match(navMarkup, /aria-current="page"/);
-  assert.equal((navMarkup.match(/<button/g) || []).length, 5);
+  assert.equal((navMarkup.match(/<button/g) || []).length, 6);
 });
 
 test("Mobile navigation is fixed, safe-area aware and reserves content space", () => {
@@ -75,6 +75,8 @@ test("Module URLs support browser back and forward without dropping the active p
 test("Desktop navigation stays sticky without stretching to the full module row", () => {
   assert.match(styles, /@media\(min-width:901px\)[\s\S]*?\.admin-body \.admin-nav\s*\{[\s\S]*?position:sticky[\s\S]*?align-self:start[\s\S]*?height:max-content[\s\S]*?max-height:calc\(100dvh - 32px\)/u);
   const desktopRules = styles.slice(styles.lastIndexOf("/* Block 5 — explicitly constrain desktop sticky navigation"));
-  assert.match(desktopRules, /overflow:visible/u);
-  assert.doesNotMatch(desktopRules, /overflow-y:auto|overflow:auto/u);
+  const desktopNavRule = desktopRules.match(/\.admin-body \.admin-nav\s*\{([^}]*)\}/u)?.[1] ?? "";
+  assert.ok(desktopNavRule, "Desktop sticky navigation rule must remain present");
+  assert.match(desktopNavRule, /overflow:visible/u);
+  assert.doesNotMatch(desktopNavRule, /overflow-y:auto|overflow:auto/u);
 });

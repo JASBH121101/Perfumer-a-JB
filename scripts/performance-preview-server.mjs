@@ -111,6 +111,11 @@ let syntheticProducts = [];
 let syntheticProductSequence = 0;
 let syntheticSales = [];
 let syntheticSaleSequence = 0;
+let syntheticSaleOrders = [];
+let syntheticSaleOrderSequence = 0;
+let syntheticCustomers = [];
+let syntheticCustomerSequence = 0;
+let syntheticPaymentSequence = 0;
 let syntheticStockMovements = [];
 let syntheticMovementSequence = 0;
 let syntheticBootstrapFailures = 0;
@@ -127,22 +132,34 @@ function recordSyntheticStockMovement({ productId = null, productName, type, qua
 }
 function buildSyntheticSalesSummary() {
   const groups = new Map();
-  for (const sale of syntheticSales) {
+  const add = (sale, revenue, cost, units, expenses) => {
     let group = groups.get(sale.currency);
     if (!group) {
       group = { currency: sale.currency, saleCount: 0, units: 0, revenue: 0, cost: 0, expenses: 0 };
       groups.set(sale.currency, group);
     }
     group.saleCount++;
-    group.units += sale.quantity;
-    group.revenue += sale.unitSalePrice * sale.quantity;
-    group.cost += sale.unitCost * sale.quantity;
-    group.expenses += sale.extraExpense;
+    group.units += units;
+    group.revenue += revenue;
+    group.cost += cost;
+    group.expenses += expenses;
+  };
+  for (const sale of syntheticSales) add(sale, sale.unitSalePrice * sale.quantity, sale.unitCost * sale.quantity, sale.quantity, sale.extraExpense);
+  for (const order of syntheticSaleOrders) add(order, order.total, order.totalCost, order.quantity, order.extraExpense);
+  return [...groups.values()].map(group => ({ ...group, grossProfit: group.revenue - group.cost, netProfit: group.revenue - group.cost - group.expenses }));
+}
+function buildSyntheticCreditSummary() {
+  const groups = new Map();
+  for (const order of syntheticSaleOrders.filter(item => item.paymentType === "credit")) {
+    let group = groups.get(order.currency);
+    if (!group) { group = { currency: order.currency, orderCount: 0, creditSold: 0, collected: 0, outstanding: 0, openOrders: 0, overdueOrders: 0 }; groups.set(order.currency, group); }
+    group.orderCount++;
+    group.creditSold += order.total;
+    group.collected += order.paid;
+    group.outstanding += order.balance;
+    if (order.balance > 0) group.openOrders++;
   }
-  return [...groups.values()].map(group => ({
-    ...group, grossProfit: group.revenue - group.cost,
-    netProfit: group.revenue - group.cost - group.expenses
-  }));
+  return [...groups.values()];
 }
 let storefrontSettings = { ...DEFAULT_STOREFRONT_SETTINGS };
 
@@ -200,7 +217,15 @@ function apiResponse(pathname) {
     return { ...adminBootstrap, products: syntheticProducts, settings: { ...adminBootstrap.settings, ...catalogSettings, storefront: { ...storefrontSettings } } };
   }
   if (pathname === "/api/admin/stock-movements") return { success: true, movements: [...syntheticStockMovements] };
-  if (pathname === "/api/admin/sales") return { success: true, sales: [...syntheticSales] };
+  if (pathname === "/api/admin/customers") return { success: true, customers: [...syntheticCustomers] };
+  if (pathname === "/api/admin/sales") return { success: true, sales: [...syntheticSales, ...syntheticSaleOrders] };
+  const paymentHistoryMatch = pathname.match(/^\/api\/admin\/sales\/orders\/([^/]+)\/payments$/u);
+  if (paymentHistoryMatch) {
+    const order = syntheticSaleOrders.find(item => String(item.id) === paymentHistoryMatch[1]);
+    return order ? { success: true, payments: [...(order.payments || [])] } : { success: true, payments: [] };
+  }
+  if (pathname === "/api/admin/sales/orders") return { success: true, orders: syntheticSaleOrders.filter(order => order.paymentType === "credit") };
+  if (pathname === "/api/admin/sales/credit-summary") return { success: true, summary: buildSyntheticCreditSummary() };
   if (pathname === "/api/admin/sales/summary") return { success: true, summary: buildSyntheticSalesSummary() };
   if (pathname === "/api/auth/logout") return { success: true };
   return null;
@@ -266,6 +291,11 @@ const server = createServer(async (request, response) => {
       syntheticProductSequence = 0;
       syntheticSales = [];
       syntheticSaleSequence = 0;
+      syntheticSaleOrders = [];
+      syntheticSaleOrderSequence = 0;
+      syntheticCustomers = [];
+      syntheticCustomerSequence = 0;
+      syntheticPaymentSequence = 0;
       syntheticStockMovements = [];
       syntheticMovementSequence = 0;
       syntheticBootstrapFailures = 0;
@@ -596,8 +626,171 @@ const server = createServer(async (request, response) => {
         return;
       }
 
+      // Customer records are synthetic, process-local fixtures for the Admin browser audit.
+      // This route never touches Neon or production data.
+      if (request.method === "POST" && pathname === "/api/admin/customers") {
+        if (!isSyntheticAdminRequest(request)) {
+          sendJson(response, 401, { message: "Sesión sintética requerida." });
+          return;
+        }
+        try {
+          const payload = await readJsonBody(request);
+          const fullName = String(payload.fullName ?? "").trim().replace(/\s+/gu, " ");
+          if (fullName.length < 2 || fullName.length > 120) throw new TypeError("El nombre debe contener entre 2 y 120 caracteres.");
+          const customer = {
+            id: "qa-customer-" + (++syntheticCustomerSequence),
+            fullName,
+            phone: String(payload.phone ?? "").trim(),
+            email: String(payload.email ?? "").trim().toLowerCase(),
+            notes: String(payload.notes ?? "").trim(),
+            isActive: payload.isActive !== false
+          };
+          syntheticCustomers.push(customer);
+          sendJson(response, 201, { success: true, customer });
+        } catch (error) {
+          sendJson(response, 400, { message: error instanceof Error ? error.message : "Cliente sintético inválido." });
+        }
+        return;
+      }
+
+      const syntheticCustomerMatch = pathname.match(/^\/api\/admin\/customers\/([^/]+)$/u);
+      const syntheticCustomerStatusMatch = pathname.match(/^\/api\/admin\/customers\/([^/]+)\/status$/u);
+      if (syntheticCustomerMatch && request.method === "PUT") {
+        if (!isSyntheticAdminRequest(request)) {
+          sendJson(response, 401, { message: "Sesión sintética requerida." });
+          return;
+        }
+        try {
+          const payload = await readJsonBody(request);
+          const customer = syntheticCustomers.find(item => item.id === decodeURIComponent(syntheticCustomerMatch[1]));
+          if (!customer) {
+            sendJson(response, 404, { message: "Cliente sintético no encontrado." });
+            return;
+          }
+          const fullName = String(payload.fullName ?? "").trim().replace(/\s+/gu, " ");
+          if (fullName.length < 2 || fullName.length > 120) throw new TypeError("El nombre debe contener entre 2 y 120 caracteres.");
+          Object.assign(customer, {
+            fullName,
+            phone: String(payload.phone ?? "").trim(),
+            email: String(payload.email ?? "").trim().toLowerCase(),
+            notes: String(payload.notes ?? "").trim(),
+            isActive: payload.isActive !== false
+          });
+          sendJson(response, 200, { success: true, customer });
+        } catch (error) {
+          sendJson(response, 400, { message: error instanceof Error ? error.message : "Actualización sintética inválida." });
+        }
+        return;
+      }
+      if (syntheticCustomerStatusMatch && request.method === "PATCH") {
+        if (!isSyntheticAdminRequest(request)) {
+          sendJson(response, 401, { message: "Sesión sintética requerida." });
+          return;
+        }
+        try {
+          const payload = await readJsonBody(request);
+          if (typeof payload.isActive !== "boolean") throw new TypeError("El estado debe ser verdadero o falso.");
+          const customer = syntheticCustomers.find(item => item.id === decodeURIComponent(syntheticCustomerStatusMatch[1]));
+          if (!customer) {
+            sendJson(response, 404, { message: "Cliente sintético no encontrado." });
+            return;
+          }
+          customer.isActive = payload.isActive;
+          sendJson(response, 200, { success: true, customer });
+        } catch (error) {
+          sendJson(response, 400, { message: error instanceof Error ? error.message : "Estado sintético inválido." });
+        }
+        return;
+      }
+
       // Sales and their inventory effects are held only in this local preview process.
       // These handlers mirror the Admin API for browser QA; no Neon or R2 calls occur.
+      const creditPaymentMatch = pathname.match(/^\/api\/admin\/sales\/orders\/([^/]+)\/payments$/u);
+      if (request.method === "POST" && creditPaymentMatch) {
+        if (!isSyntheticAdminRequest(request)) { sendJson(response, 401, { message: "Sesión sintética requerida." }); return; }
+        try {
+          const payload = await readJsonBody(request);
+          const order = syntheticSaleOrders.find(item => String(item.id) === creditPaymentMatch[1]);
+          if (!order) throw new TypeError("La cuenta de crédito no existe.");
+          if (order.paymentType !== "credit") throw new TypeError("Solo se pueden registrar abonos en ventas al crédito.");
+          const amount = Number(payload.amount);
+          if (!Number.isFinite(amount) || amount <= 0 || Math.round(amount * 100) !== amount * 100) throw new TypeError("El abono debe ser un importe mayor que cero.");
+          if (amount > order.balance) throw new TypeError("El abono no puede superar el saldo pendiente de " + order.balance + " " + order.currency);
+          const paidAt = String(payload.paidAt || "");
+          if (!/^\d{4}-\d{2}-\d{2}$/u.test(paidAt) || new Date(paidAt + "T12:00:00Z").toISOString().slice(0, 10) !== paidAt || paidAt < order.soldAt) throw new TypeError("La fecha del abono no es válida.");
+          const paymentMethod = String(payload.paymentMethod || "cash");
+          if (!["cash", "transfer", "card", "other"].includes(paymentMethod)) throw new TypeError("La forma de pago no es válida.");
+          order.paid = Math.round((order.paid + amount) * 100) / 100;
+          order.balance = Math.max(0, Math.round((order.total - order.paid) * 100) / 100);
+          order.payments ||= [];
+          order.payments.unshift({
+            id: "qa-payment-" + (++syntheticPaymentSequence), amount, currency: order.currency,
+            paymentMethod, paymentKind: "installment", paidAt
+          });
+          sendJson(response, 201, { success: true, order });
+        } catch (error) { sendJson(response, 400, { message: error instanceof Error ? error.message : "Abono sintético inválido." }); }
+        return;
+      }
+
+      if (request.method === "POST" && pathname === "/api/admin/sales/orders") {
+        if (!isSyntheticAdminRequest(request)) { sendJson(response, 401, { message: "Sesión sintética requerida." }); return; }
+        try {
+          const payload = await readJsonBody(request);
+          if (!Array.isArray(payload.items) || payload.items.length < 1 || payload.items.length > 30) throw new TypeError("El carrito debe contener productos.");
+          const paymentType = payload.paymentType === "credit" ? "credit" : "cash";
+          const currency = String(payload.currency || "").toUpperCase();
+          const customer = syntheticCustomers.find(item => item.id === String(payload.customerId || "") && item.isActive !== false);
+          if (paymentType === "credit" && !customer) throw new TypeError("Seleccioná un cliente activo.");
+          const items = payload.items.map(raw => {
+            const product = syntheticProducts.find(item => String(item.id) === String(raw.productId));
+            if (!product) throw new TypeError("Uno de los productos no existe.");
+            const quantity = Number(raw.quantity);
+            if (!Number.isSafeInteger(quantity) || quantity < 1) throw new TypeError("Cantidad inválida.");
+            const productCurrency = String(product.purchaseCostCurrencyCode || product.price?.currency || "").toUpperCase();
+            if (productCurrency !== currency) throw new TypeError("No se pueden mezclar monedas.");
+            const stockBefore = Number(product.stockQuantity || 0);
+            const stockDeducted = stockBefore >= quantity;
+            if (!stockDeducted && product.attributes?.availability !== "on_order") throw new TypeError("Existencias insuficientes.");
+            return { product, quantity, unitSalePrice: Number(raw.unitSalePrice ?? product.prices?.[currency] ?? product.price?.amount ?? 0), unitCost: Number(product.purchaseCost || 0), stockBefore, stockDeducted };
+          });
+          const subtotal = items.reduce((sum, item) => sum + item.unitSalePrice * item.quantity, 0);
+          const perfumeItems = items.filter(item => item.product.categoryId === "perfumes");
+          const perfumeUnits = perfumeItems.reduce((sum, item) => sum + item.quantity, 0);
+          const perfumeSubtotal = perfumeItems.reduce((sum, item) => sum + item.unitSalePrice * item.quantity, 0);
+          const discount = currency === "NIO" ? Math.min(perfumeSubtotal, Math.floor(perfumeUnits / 3) * 200 + (perfumeUnits % 3 === 2 ? 100 : 0)) : 0;
+          const total = subtotal - discount;
+          const paid = paymentType === "cash" ? total : Number(payload.initialPayment || 0);
+          if (!Number.isFinite(paid) || paid < 0 || paid > total) throw new TypeError("La prima no es válida.");
+          const balance = total - paid;
+          const dueDate = balance > 0 ? String(payload.dueDate || "") : null;
+          if (balance > 0 && (!/^\d{4}-\d{2}-\d{2}$/u.test(dueDate) || dueDate < String(payload.soldAt || ""))) throw new TypeError("La fecha de vencimiento no es válida.");
+          for (const item of items) if (item.stockDeducted) {
+            item.product.stockQuantity = item.stockBefore - item.quantity;
+            recordSyntheticStockMovement({ productId: item.product.id, productName: item.product.name, type: "sale", quantityChange: -item.quantity, quantityBefore: item.stockBefore, quantityAfter: item.product.stockQuantity, reason: "Salida por venta registrada", referenceId: "qa-order-" + (syntheticSaleOrderSequence + 1) });
+          }
+          const order = {
+            id: "qa-order-" + (++syntheticSaleOrderSequence), orderId: "qa-order-" + syntheticSaleOrderSequence,
+            customerId: customer?.id || null, customerName: customer?.fullName || "",
+            currency, paymentType, subtotal, discount, total, paid, balance,
+            totalRevenue: total, totalCost: items.reduce((sum,item)=>sum+item.unitCost*item.quantity,0),
+            extraExpense: Number(payload.extraExpense || 0),
+            netProfit: total-items.reduce((sum,item)=>sum+item.unitCost*item.quantity,0)-Number(payload.extraExpense||0),
+            dueDate, soldAt: String(payload.soldAt || ""), notes: String(payload.notes || ""),
+            quantity: items.reduce((sum,item)=>sum+item.quantity,0),
+            productName: items.map(item=>item.product.name+" × "+item.quantity).join(", "),
+            isCredit: paymentType === "credit",
+            payments: paid > 0 ? [{
+              id: "qa-payment-initial-" + syntheticSaleOrderSequence,
+              amount: paid, currency, paymentMethod: String(payload.paymentMethod || "cash"),
+              paymentKind: "initial", paidAt: String(payload.soldAt || "")
+            }] : []
+          };
+          syntheticSaleOrders.unshift(order);
+          sendJson(response, 201, { success: true, order });
+        } catch (error) { sendJson(response, 400, { message: error instanceof Error ? error.message : "Pedido sintético inválido." }); }
+        return;
+      }
+
       if (request.method === "POST" && pathname === "/api/admin/sales") {
         if (!isSyntheticAdminRequest(request)) {
           sendJson(response, 401, { message: "Sesión sintética requerida." });
