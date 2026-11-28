@@ -71,10 +71,16 @@ function initializeAdminNavigation() {
     });
   });
 
+  let lastSyncedRoute = window.location.hash.slice(1).trim().toLowerCase();
   const syncFromLocation = () => {
     const hash = window.location.hash.slice(1).trim().toLowerCase();
+    if (hash === lastSyncedRoute) return;
+    lastSyncedRoute = hash;
     const key = moduleFromLocation();
-    if (!modules.has(hash)) writeModuleLocation("home", { replace: true });
+    if (!modules.has(hash)) {
+      writeModuleLocation("home", { replace: true });
+      lastSyncedRoute = "home";
+    }
     activate(key, { scrollToTop: true });
   };
 
