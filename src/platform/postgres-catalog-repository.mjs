@@ -720,6 +720,52 @@ export class PostgresCatalogRepository {
     return this.getSaleOrder(order.id);
   }
 
+  async saveCreditPayment(payment) {
+    if (!payment || !payment.id || !payment.orderId || !Number.isSafeInteger(payment.amountMinor) || payment.amountMinor <= 0) {
+      throw new TypeError("A validated credit payment is required");
+    }
+    // The balance guard and payment insert live in one PostgreSQL statement.
+    // Concurrent requests cannot over-collect the same receivable.
+    const results = await this.db.batch([this.db.prepare(`
+      WITH updated AS (
+        UPDATE sales_orders
+        SET paid_minor = paid_minor + ?, balance_minor = balance_minor - ?
+        WHERE id = ? AND payment_type = 'credit' AND balance_minor > 0 AND balance_minor >= ?
+        RETURNING id
+      )
+      INSERT INTO sales_order_payments
+        (id, order_id, amount_minor, payment_method, payment_kind, paid_at, created_at)
+      SELECT ?, updated.id, ?, ?, 'installment', ?, ?
+      FROM updated
+      RETURNING id
+    `).bind(
+      payment.amountMinor, payment.amountMinor, payment.orderId, payment.amountMinor,
+      payment.id, payment.amountMinor, payment.method, payment.paidAt, payment.createdAt,
+    )]);
+    if (Number(results?.[0]?.meta?.changes ?? 0) !== 1) return null;
+    return this.getSaleOrder(payment.orderId);
+  }
+
+  async listSaleOrderPayments(orderId) {
+    const rows = await this.queryAll(`
+      SELECT p.id, p.amount_minor, p.payment_method, p.payment_kind, p.paid_at,
+        o.currency_code, c.minor_unit
+      FROM sales_order_payments p
+      JOIN sales_orders o ON o.id = p.order_id
+      JOIN currencies c ON c.code = o.currency_code
+      WHERE p.order_id = ?
+      ORDER BY p.paid_at DESC, p.created_at DESC
+    `, [String(orderId)]);
+    return rows.map(row => ({
+      id: String(row.id),
+      amount: Number(row.amount_minor) / (10 ** (Number.isInteger(row.minor_unit) ? row.minor_unit : 2)),
+      currency: row.currency_code,
+      paymentMethod: row.payment_method,
+      paymentKind: row.payment_kind,
+      paidAt: String(row.paid_at),
+    }));
+  }
+
   async getSaleOrder(orderId) {
     const orders = await this.listSaleOrders({ orderId, limit: 1 });
     return orders[0] ?? null;
