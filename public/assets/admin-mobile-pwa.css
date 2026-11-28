@@ -1353,7 +1353,7 @@
     align-self:start;
     height:max-content;
     max-height:calc(100dvh - 32px);
-    overflow-y:auto;
-    overscroll-behavior:contain;
+    overflow:visible;
+    overscroll-behavior:visible;
   }
 }
