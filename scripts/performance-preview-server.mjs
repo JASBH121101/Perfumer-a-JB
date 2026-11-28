@@ -111,6 +111,8 @@ let syntheticProducts = [];
 let syntheticProductSequence = 0;
 let syntheticSales = [];
 let syntheticSaleSequence = 0;
+let syntheticCustomers = [];
+let syntheticCustomerSequence = 0;
 let syntheticStockMovements = [];
 let syntheticMovementSequence = 0;
 let syntheticBootstrapFailures = 0;
@@ -200,6 +202,7 @@ function apiResponse(pathname) {
     return { ...adminBootstrap, products: syntheticProducts, settings: { ...adminBootstrap.settings, ...catalogSettings, storefront: { ...storefrontSettings } } };
   }
   if (pathname === "/api/admin/stock-movements") return { success: true, movements: [...syntheticStockMovements] };
+  if (pathname === "/api/admin/customers") return { success: true, customers: [...syntheticCustomers] };
   if (pathname === "/api/admin/sales") return { success: true, sales: [...syntheticSales] };
   if (pathname === "/api/admin/sales/summary") return { success: true, summary: buildSyntheticSalesSummary() };
   if (pathname === "/api/auth/logout") return { success: true };
@@ -266,6 +269,8 @@ const server = createServer(async (request, response) => {
       syntheticProductSequence = 0;
       syntheticSales = [];
       syntheticSaleSequence = 0;
+      syntheticCustomers = [];
+      syntheticCustomerSequence = 0;
       syntheticStockMovements = [];
       syntheticMovementSequence = 0;
       syntheticBootstrapFailures = 0;
@@ -593,6 +598,83 @@ const server = createServer(async (request, response) => {
         syntheticProducts.splice(productIndex, 1);
         if (current.name === "QA Simulated Delete Refresh Failure") syntheticBootstrapFailures = 1;
         sendJson(response, 200, { success: true, deleted: true });
+        return;
+      }
+
+      // Customer records are synthetic, process-local fixtures for the Admin browser audit.
+      // This route never touches Neon or production data.
+      if (request.method === "POST" && pathname === "/api/admin/customers") {
+        if (!isSyntheticAdminRequest(request)) {
+          sendJson(response, 401, { message: "Sesión sintética requerida." });
+          return;
+        }
+        try {
+          const payload = await readJsonBody(request);
+          const fullName = String(payload.fullName ?? "").trim().replace(/\\s+/gu, " ");
+          if (fullName.length < 2 || fullName.length > 120) throw new TypeError("El nombre debe contener entre 2 y 120 caracteres.");
+          const customer = {
+            id: "qa-customer-" + (++syntheticCustomerSequence),
+            fullName,
+            phone: String(payload.phone ?? "").trim(),
+            email: String(payload.email ?? "").trim().toLowerCase(),
+            notes: String(payload.notes ?? "").trim(),
+            isActive: payload.isActive !== false
+          };
+          syntheticCustomers.push(customer);
+          sendJson(response, 201, { success: true, customer });
+        } catch (error) {
+          sendJson(response, 400, { message: error instanceof Error ? error.message : "Cliente sintético inválido." });
+        }
+        return;
+      }
+
+      const syntheticCustomerMatch = pathname.match(/^\\/api\\/admin\\/customers\\/([^/]+)$/u);
+      const syntheticCustomerStatusMatch = pathname.match(/^\\/api\\/admin\\/customers\\/([^/]+)\\/status$/u);
+      if (syntheticCustomerMatch && request.method === "PUT") {
+        if (!isSyntheticAdminRequest(request)) {
+          sendJson(response, 401, { message: "Sesión sintética requerida." });
+          return;
+        }
+        try {
+          const payload = await readJsonBody(request);
+          const customer = syntheticCustomers.find(item => item.id === decodeURIComponent(syntheticCustomerMatch[1]));
+          if (!customer) {
+            sendJson(response, 404, { message: "Cliente sintético no encontrado." });
+            return;
+          }
+          const fullName = String(payload.fullName ?? "").trim().replace(/\\s+/gu, " ");
+          if (fullName.length < 2 || fullName.length > 120) throw new TypeError("El nombre debe contener entre 2 y 120 caracteres.");
+          Object.assign(customer, {
+            fullName,
+            phone: String(payload.phone ?? "").trim(),
+            email: String(payload.email ?? "").trim().toLowerCase(),
+            notes: String(payload.notes ?? "").trim(),
+            isActive: payload.isActive !== false
+          });
+          sendJson(response, 200, { success: true, customer });
+        } catch (error) {
+          sendJson(response, 400, { message: error instanceof Error ? error.message : "Actualización sintética inválida." });
+        }
+        return;
+      }
+      if (syntheticCustomerStatusMatch && request.method === "PATCH") {
+        if (!isSyntheticAdminRequest(request)) {
+          sendJson(response, 401, { message: "Sesión sintética requerida." });
+          return;
+        }
+        try {
+          const payload = await readJsonBody(request);
+          if (typeof payload.isActive !== "boolean") throw new TypeError("El estado debe ser verdadero o falso.");
+          const customer = syntheticCustomers.find(item => item.id === decodeURIComponent(syntheticCustomerStatusMatch[1]));
+          if (!customer) {
+            sendJson(response, 404, { message: "Cliente sintético no encontrado." });
+            return;
+          }
+          customer.isActive = payload.isActive;
+          sendJson(response, 200, { success: true, customer });
+        } catch (error) {
+          sendJson(response, 400, { message: error instanceof Error ? error.message : "Estado sintético inválido." });
+        }
         return;
       }
 
