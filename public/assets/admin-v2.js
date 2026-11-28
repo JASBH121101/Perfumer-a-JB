@@ -1612,7 +1612,11 @@ async function openCreditPaymentDialog(orderId) {
   const dialog=$("#credit-payment-dialog");
   if(!dialog.open)dialog.showModal();
   try{await loadCreditPaymentHistory(activeCreditOrderId);}
-  catch(error){message("#credit-payment-message","No se pudo cargar el historial: "+error.message,true);}
+  catch(error){
+    const history=$("#credit-payment-history");
+    if(history)history.innerHTML='<li class="muted">No se pudo cargar el historial de pagos.</li>';
+    message("#credit-payment-message","No se pudo cargar el historial: "+error.message,true);
+  }
 }
 $("#credit-payment-close")?.addEventListener("click",()=>$("#credit-payment-dialog")?.close());
 $("#credit-payment-form")?.addEventListener("submit",async event=>{
