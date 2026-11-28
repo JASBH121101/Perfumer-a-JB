@@ -76,6 +76,9 @@ let customers = [];
 let customersLoaded = false;
 let customersLoadingPromise = null;
 let editingCustomerId = null;
+let saleCart = [];
+let creditOverview = [];
+let creditOrders = [];
 let editingId = null;
 let editorReturnFocus = null;
 let productEditorHistoryOpen = false;
@@ -457,6 +460,8 @@ async function refresh() {
   await refreshStockMovements();
   try { await ensureCustomersLoaded(); }
   catch { renderCustomerSummary(); }
+  try { await refreshCreditPortfolio(); }
+  catch { renderCreditPortfolioUnavailable(); }
 }
 function renderStats() {
   $("#stat-products").textContent=data.products.length;
@@ -1526,15 +1531,14 @@ function renderSalesSummary(rows) {
   </div></div>`).join("");
 }
 function renderSalesTable(rows) {
-  const body=$("#sales-table");
-  if(!body)return;
-  body.innerHTML=rows.map(sale=>{
-    const revenue=sale.unitSalePrice*sale.quantity;
-    const cost=sale.unitCost*sale.quantity;
-    const net=revenue-cost-sale.extraExpense;
-    return `<tr><td data-label="Fecha">${escapeHtml(sale.soldAt)}</td><td data-label="Producto">${escapeHtml(sale.productName)}</td><td data-label="Cantidad">${sale.quantity}</td>
-      <td data-label="Venta">${formatMoney(revenue,sale.currency)}</td><td data-label="Costo">${formatMoney(cost,sale.currency)}</td>
-      <td data-label="Ganancia neta">${formatMoney(net,sale.currency)}</td><td data-label="Acción"><button type="button" data-delete-sale="${escapeHtml(sale.id)}">Eliminar</button></td></tr>`;
+  const body=$("#sales-table");if(!body)return;
+  body.innerHTML=rows.map(s=>{
+    const revenue=Number(s.totalRevenue??s.unitSalePrice*s.quantity),cost=Number(s.totalCost??s.unitCost*s.quantity);
+    const net=Number(s.netProfit??(revenue-cost-Number(s.extraExpense||0)));
+    const meta=[s.customerName?"Cliente: "+s.customerName:"",s.isCredit?"Al crédito · Pendiente: "+formatMoney(s.balance,s.currency):s.orderId?"Contado":"",s.discount?"Descuento: "+formatMoney(s.discount,s.currency):""].filter(Boolean).join(" · ");
+    const product='<strong>'+escapeHtml(s.productName)+'</strong>'+(meta?'<small class="sales-row-meta">'+escapeHtml(meta)+'</small>':"");
+    const action=s.orderId?'<span class="muted">—</span>':'<button type="button" data-delete-sale="'+escapeHtml(s.id)+'">Eliminar</button>';
+    return '<tr><td data-label="Fecha">'+escapeHtml(s.soldAt)+'</td><td data-label="Producto">'+product+'</td><td data-label="Cantidad">'+s.quantity+'</td><td data-label="Venta">'+formatMoney(revenue,s.currency)+'</td><td data-label="Costo">'+formatMoney(cost,s.currency)+'</td><td data-label="Ganancia neta">'+formatMoney(net,s.currency)+'</td><td data-label="Acción">'+action+'</td></tr>';
   }).join("")||'<tr><td colspan="7" class="muted">No hay ventas registradas.</td></tr>';
 }
 
@@ -1548,6 +1552,31 @@ function renderCustomerSummary() {
     ["#credits-customer-total", totalLabel], ["#credits-customer-active", activeLabel]
   ];
   for (const [selector, value] of nodes) { const node = $(selector); if (node) node.textContent = value; }
+}
+function groupedCreditAmount(rows,key) {
+  return rows.filter(row=>Number(row[key]||0)>0).map(row=>formatMoney(row[key],row.currency)).join(" · ")||"—";
+}
+function renderCreditPortfolioUnavailable() {
+  const balance=$("#dashboard-credit-balance");if(balance)balance.textContent="No disponible";
+  const table=$("#credit-orders-table");if(table)table.innerHTML='<tr><td colspan="7" class="muted">No se pudo cargar la cartera. Comprobá la migración 0007 y la API.</td></tr>';
+}
+function renderCreditPortfolio() {
+  const sold=$("#credits-credit-sold"),outstanding=$("#credits-credit-outstanding");
+  const count=$("#credits-credit-count"),overdue=$("#credits-overdue-count");
+  if(sold)sold.textContent=groupedCreditAmount(creditOverview,"creditSold");
+  if(outstanding)outstanding.textContent=groupedCreditAmount(creditOverview,"outstanding");
+  if(count)count.textContent=creditOverview.reduce((sum,row)=>sum+Number(row.orderCount||0),0)+" ventas registradas";
+  if(overdue)overdue.textContent=creditOverview.reduce((sum,row)=>sum+Number(row.overdueOrders||0),0)+" vencidas";
+  const dash=$("#dashboard-credit-balance");if(dash)dash.textContent=groupedCreditAmount(creditOverview,"outstanding")||"Sin saldos pendientes";
+  const countNode=$("#credit-orders-count");if(countNode)countNode.textContent=creditOrders.length+(creditOrders.length===1?" cuenta":" cuentas");
+  const table=$("#credit-orders-table");if(!table)return;
+  table.innerHTML=creditOrders.map(order=>'<tr><td data-label="Fecha">'+escapeHtml(order.soldAt)+'</td><td data-label="Cliente">'+escapeHtml(order.customerName||"—")+'</td><td data-label="Productos">'+escapeHtml(order.productName||"—")+'</td><td data-label="Total">'+formatMoney(order.total,order.currency)+'</td><td data-label="Cobrado">'+formatMoney(order.paid,order.currency)+'</td><td data-label="Pendiente">'+formatMoney(order.balance,order.currency)+'</td><td data-label="Vence">'+escapeHtml(order.dueDate||"—")+'</td></tr>').join("")||'<tr><td colspan="7" class="muted">Todavía no hay ventas a crédito.</td></tr>';
+}
+async function refreshCreditPortfolio() {
+  const [summaryResult,ordersResult]=await Promise.all([api("/api/admin/sales/credit-summary"),api("/api/admin/sales/orders?paymentType=credit")]);
+  creditOverview=Array.isArray(summaryResult.summary)?summaryResult.summary:[];
+  creditOrders=Array.isArray(ordersResult.orders)?ordersResult.orders:[];
+  renderCreditPortfolio();
 }
 function renderCustomers() {
   const list = $("#customers-list");
@@ -1577,6 +1606,7 @@ async function refreshCustomers() {
   customers = Array.isArray(result.customers) ? result.customers : [];
   customersLoaded = true;
   renderCustomers(); renderCustomerSummary();
+  populateSaleCustomers();
 }
 function ensureCustomersLoaded() {
   if (customersLoaded) return Promise.resolve();
@@ -1642,6 +1672,52 @@ $("#dashboard")?.addEventListener("jb:admin-module-change", event => {
 });
 if ($("#dashboard")?.dataset.activeModule === "credits") void ensureCustomersLoaded().catch(() => {});
 
+
+function populateSaleCustomers() {
+  const select=$("#sale-customer");if(!select)return;
+  const current=select.value,active=customers.filter(c=>c.isActive!==false);
+  select.innerHTML='<option value="">Seleccionar cliente activo</option>'+active.map(c=>'<option value="'+escapeHtml(c.id)+'">'+escapeHtml(c.fullName)+'</option>').join("");
+  if(active.some(c=>String(c.id)===String(current)))select.value=current;
+}
+function comboDiscountForCart(items,currency) {
+  if(currency!=="NIO")return 0;
+  const perfumes=items.filter(i=>i.categoryId==="perfumes");
+  const units=perfumes.reduce((sum,i)=>sum+i.quantity,0);
+  const subtotal=perfumes.reduce((sum,i)=>sum+i.unitSalePrice*i.quantity,0);
+  return Math.min(subtotal,Math.floor(units/3)*200+(units%3===2?100:0));
+}
+function renderSaleCart() {
+  const list=$("#sale-cart-items");if(!list)return;
+  const currency=saleCart[0]?.currency||$("#sale-currency")?.value||data.settings?.primaryCurrency||"NIO";
+  const subtotal=saleCart.reduce((sum,i)=>sum+i.unitSalePrice*i.quantity,0),discount=comboDiscountForCart(saleCart,currency);
+  $("#sale-cart-count").textContent=saleCart.reduce((sum,i)=>sum+i.quantity,0)+" unidades · "+saleCart.length+" productos";
+  list.innerHTML=saleCart.map(i=>'<li class="sale-cart-row"><span class="sale-cart-item-main"><strong>'+escapeHtml(i.productName)+'</strong><small>'+i.quantity+' × '+formatMoney(i.unitSalePrice,i.currency)+'</small></span><span class="sale-cart-item-total">'+formatMoney(i.unitSalePrice*i.quantity,i.currency)+'</span><button type="button" data-remove-sale-item="'+escapeHtml(i.productId)+'" aria-label="Quitar '+escapeHtml(i.productName)+'">Quitar</button></li>').join("")||'<li class="muted">Agregá productos para comenzar.</li>';
+  $("#sale-cart-subtotal").textContent=formatMoney(subtotal,currency);
+  $("#sale-cart-discount").textContent="−"+formatMoney(discount,currency);
+  $("#sale-cart-total").textContent=formatMoney(subtotal-discount,currency);
+  $("#sale-currency").disabled=saleCart.length>0;
+  syncSaleCreditFields();
+}
+function syncSaleCreditFields() {
+  const credit=$("#sale-payment-type")?.value==="credit",fields=$("#sale-credit-fields");
+  if(fields)fields.hidden=!credit;
+  const customer=$("#sale-customer");if(customer)customer.required=credit;
+  const total=saleCart.reduce((sum,i)=>sum+i.unitSalePrice*i.quantity,0)-comboDiscountForCart(saleCart,saleCart[0]?.currency||$("#sale-currency")?.value||"NIO");
+  const due=$("#sale-due-date");if(due)due.required=credit&&total-Number($("#sale-initial-payment")?.value||0)>0;
+}
+function addSaleCartItem() {
+  const productId=String($("#sale-product")?.value||""),product=data.products.find(p=>String(p.id)===productId);
+  if(!product){message("#sale-message","Seleccioná un producto válido.",true);return;}
+  const currency=String(product.purchaseCostCurrencyCode||product.price?.currency||"").toUpperCase();
+  if(currency!==String($("#sale-currency").value||"").toUpperCase()||(saleCart.length&&saleCart[0].currency!==currency)){message("#sale-message","No se pueden mezclar productos de distintas monedas en una misma venta.",true);return;}
+  const quantity=Number($("#sale-form [name=quantity]").value),price=Number($("#sale-unit-sale-price").value);
+  const existing=saleCart.find(i=>i.productId===productId),next=quantity+Number(existing?.quantity||0),stock=Number(product.stockQuantity||0);
+  if(next>stock&&product.attributes?.availability!=="on_order"){message("#sale-message","La cantidad supera las existencias disponibles de "+product.name+".",true);return;}
+  if(!Number.isSafeInteger(quantity)||quantity<1||!Number.isFinite(price)||price<0){message("#sale-message","Revisá la cantidad y el precio de venta.",true);return;}
+  if(existing)existing.quantity=next;else saleCart.push({productId,productName:product.name,categoryId:product.categoryId||"",quantity,currency,unitSalePrice:price});
+  renderSaleCart();message("#sale-message",product.name+" añadido al carrito.");
+}
+
 let salesLoaded = false;
 let salesLoadingPromise = null;
 async function refreshSales() {
@@ -1664,49 +1740,60 @@ function ensureSalesLoaded() {
   return salesLoadingPromise;
 }
 function initializeSalesForm() {
-  const form=$("#sale-form");
-  if(!form)return;
-  const date=$("#sale-date");
-  date.value=new Date().toLocaleDateString("en-CA");
-  const products=data.products;
-  $("#sale-product").innerHTML='<option value="">Seleccionar producto</option>'+products.map(item=>`<option value="${escapeHtml(item.id)}">${escapeHtml(item.name)}</option>`).join("");
-  $("#sale-currency").innerHTML=data.currencies.map(item=>`<option value="${escapeHtml(item.code)}">${escapeHtml(item.code)}</option>`).join("");
-  if(form.dataset.initialized==="true")return;
+  const form=$("#sale-form");if(!form)return;
+  const date=$("#sale-date");if(!date.value)date.value=new Date().toLocaleDateString("en-CA");
+  $("#sale-product").innerHTML='<option value="">Seleccionar producto</option>'+data.products.map(p=>'<option value="'+escapeHtml(p.id)+'">'+escapeHtml(p.name)+'</option>').join("");
+  $("#sale-currency").innerHTML=data.currencies.map(c=>'<option value="'+escapeHtml(c.code)+'">'+escapeHtml(c.code)+'</option>').join("");
+  populateSaleCustomers();
+  if(form.dataset.initialized==="true"){renderSaleCart();return;}
   form.dataset.initialized="true";
   const applyProductPricing=()=>{
-    const product=data.products.find(item=>String(item.id)===$("#sale-product").value);
-    if(!product)return;
-    const currency=product.purchaseCostCurrencyCode||product.price?.currency||data.settings?.primaryCurrency||"USD";
+    const p=data.products.find(item=>String(item.id)===$("#sale-product").value);if(!p)return;
+    const currency=String(p.purchaseCostCurrencyCode||p.price?.currency||data.settings?.primaryCurrency||"USD").toUpperCase();
+    if(saleCart.length&&saleCart[0].currency!==currency){$("#sale-unit-sale-price").value="";$("#sale-unit-cost").value="";message("#sale-message","El carrito ya usa "+saleCart[0].currency+". Finalizá o vaciá esa venta antes de cambiar de moneda.",true);return;}
     $("#sale-currency").value=currency;
-    $("#sale-unit-sale-price").value=product.prices?.[currency]??(product.price?.currency===currency?product.price?.amount:"");
-    $("#sale-unit-cost").value=product.purchaseCost??"";
+    $("#sale-unit-sale-price").value=p.prices?.[currency]??(p.price?.currency===currency?p.price?.amount:"");
+    $("#sale-unit-cost").value=p.purchaseCost??"";
   };
   $("#sale-product").addEventListener("change",applyProductPricing);
   $("#sale-currency").addEventListener("change",applyProductPricing);
+  $("#add-sale-item").addEventListener("click",addSaleCartItem);
+  $("#sale-cart-items").addEventListener("click",event=>{const b=event.target.closest("[data-remove-sale-item]");if(!b)return;saleCart=saleCart.filter(i=>i.productId!==b.dataset.removeSaleItem);renderSaleCart();});
+  $("#sale-payment-type").addEventListener("change",syncSaleCreditFields);
+  $("#sale-initial-payment").addEventListener("input",syncSaleCreditFields);
   form.addEventListener("submit",async event=>{
     event.preventDefault();
-    const values=new FormData(form);
-    const payload=Object.fromEntries(values.entries());
-    payload.quantity=Number(payload.quantity);
-    payload.unitSalePrice=Number(payload.unitSalePrice);
-    payload.unitCost=Number(payload.unitCost);
-    payload.extraExpense=Number(payload.extraExpense||0);
-    message("#sale-message","Guardando venta…");
+    if(!saleCart.length){message("#sale-message","Añadí al menos un producto al carrito.",true);return;}
+    const paymentType=$("#sale-payment-type").value;
+    const payload={
+      items:saleCart.map(i=>({productId:i.productId,quantity:i.quantity,unitSalePrice:i.unitSalePrice})),
+      currency:saleCart[0].currency,soldAt:date.value,paymentType,
+      customerId:paymentType==="credit"?$("#sale-customer").value:"",
+      initialPayment:paymentType==="credit"?Number($("#sale-initial-payment").value||0):0,
+      dueDate:paymentType==="credit"?$("#sale-due-date").value:"",
+      paymentMethod:$("#sale-payment-method").value,
+      extraExpense:Number(form.elements.extraExpense.value||0),notes:String(form.elements.notes.value||"")
+    };
+    const submit=form.querySelector('button[type="submit"]');submit.disabled=true;
+    message("#sale-message","Registrando venta y movimientos…");
     try{
-      await api("/api/admin/sales",{method:"POST",body:JSON.stringify(payload)});
-      form.reset();date.value=new Date().toLocaleDateString("en-CA");
-      form.elements.quantity.value="1";form.elements.extraExpense.value="0";
-      await refresh();salesLoaded=false;await refreshSales();
-      message("#sale-message","Venta registrada correctamente.");
+      const result=await api("/api/admin/sales/orders",{method:"POST",body:JSON.stringify(payload)});
+      if(!result?.success||!result.order)throw new Error("La API no confirmó el registro de la venta.");
+      const order=result.order;saleCart=[];form.reset();date.value=new Date().toLocaleDateString("en-CA");
+      form.elements.quantity.value="1";form.elements.extraExpense.value="0";$("#sale-initial-payment").value="0";
+      renderSaleCart();await refresh();salesLoaded=false;await refreshSales();await refreshCreditPortfolio();
+      const balance=Number(order.balance||0);
+      message("#sale-message",balance>0?"Venta registrada. Saldo pendiente: "+formatMoney(balance,order.currency)+".":"Venta registrada y pagada correctamente.");
     }catch(error){message("#sale-message",error.message,true);}
+    finally{submit.disabled=false;}
   });
-  $("#sales-period").addEventListener("change",()=>{ if(salesLoaded) void refreshSales().catch(error=>message("#sale-message",error.message,true)); });
+  $("#sales-period").addEventListener("change",()=>{if(salesLoaded)void refreshSales().catch(error=>message("#sale-message",error.message,true));});
   $("#sales-table").addEventListener("click",async event=>{
-    const button=event.target.closest("[data-delete-sale]");
-    if(!button||!confirm("¿Eliminar este registro de venta?"))return;
-    try{await api("/api/admin/sales/"+encodeURIComponent(button.dataset.deleteSale),{method:"DELETE"});await refresh();salesLoaded=false;await refreshSales();}
+    const b=event.target.closest("[data-delete-sale]");if(!b||!confirm("¿Eliminar este registro de venta?"))return;
+    try{await api("/api/admin/sales/"+encodeURIComponent(b.dataset.deleteSale),{method:"DELETE"});await refresh();salesLoaded=false;await refreshSales();}
     catch(error){message("#sale-message",error.message,true);}
   });
+  renderSaleCart();
 }
 $("#dashboard")?.addEventListener("jb:admin-module-change", event => {
   if (event.detail?.module === "sales") void ensureSalesLoaded().catch(() => {});
