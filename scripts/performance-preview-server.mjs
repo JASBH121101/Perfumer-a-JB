@@ -628,7 +628,7 @@ const server = createServer(async (request, response) => {
         }
         try {
           const payload = await readJsonBody(request);
-          const fullName = String(payload.fullName ?? "").trim().replace(/\\s+/gu, " ");
+          const fullName = String(payload.fullName ?? "").trim().replace(/\s+/gu, " ");
           if (fullName.length < 2 || fullName.length > 120) throw new TypeError("El nombre debe contener entre 2 y 120 caracteres.");
           const customer = {
             id: "qa-customer-" + (++syntheticCustomerSequence),
@@ -660,7 +660,7 @@ const server = createServer(async (request, response) => {
             sendJson(response, 404, { message: "Cliente sintético no encontrado." });
             return;
           }
-          const fullName = String(payload.fullName ?? "").trim().replace(/\\s+/gu, " ");
+          const fullName = String(payload.fullName ?? "").trim().replace(/\s+/gu, " ");
           if (fullName.length < 2 || fullName.length > 120) throw new TypeError("El nombre debe contener entre 2 y 120 caracteres.");
           Object.assign(customer, {
             fullName,
@@ -729,7 +729,7 @@ const server = createServer(async (request, response) => {
           if (!Number.isFinite(paid) || paid < 0 || paid > total) throw new TypeError("La prima no es válida.");
           const balance = total - paid;
           const dueDate = balance > 0 ? String(payload.dueDate || "") : null;
-          if (balance > 0 && (!/^\\d{4}-\\d{2}-\\d{2}$/u.test(dueDate) || dueDate < String(payload.soldAt || ""))) throw new TypeError("La fecha de vencimiento no es válida.");
+          if (balance > 0 && (!/^\d{4}-\d{2}-\d{2}$/u.test(dueDate) || dueDate < String(payload.soldAt || ""))) throw new TypeError("La fecha de vencimiento no es válida.");
           for (const item of items) if (item.stockDeducted) {
             item.product.stockQuantity = item.stockBefore - item.quantity;
             recordSyntheticStockMovement({ productId: item.product.id, productName: item.product.name, type: "sale", quantityChange: -item.quantity, quantityBefore: item.stockBefore, quantityAfter: item.product.stockQuantity, reason: "Salida por venta registrada", referenceId: "qa-order-" + (syntheticSaleOrderSequence + 1) });
