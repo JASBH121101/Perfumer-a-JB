@@ -448,6 +448,8 @@ try{
   assert.match(salesSummaryText,/1,850|1850/u,"Revenue must include the cash and credit orders but not count the initial payment twice");
   assert.equal((await page.locator("#products-table tr").filter({hasText:"QA Perfume CRUD Edited"}).locator(".product-stock-value").innerText()).trim(),"2");
   check("Credit order links customer, C$200 initial payment and C$450 receivable without double-counting revenue");
+  await page.locator('.admin-nav [data-admin-nav="credits"]').click();
+  await page.locator("#credit-orders-table [data-credit-order-payment]").first().waitFor({state:"visible"});
   const creditOrderId=await page.locator("#credit-orders-table [data-credit-order-payment]").first().getAttribute("data-credit-order-payment");
   await page.locator("#credit-orders-table [data-credit-order-payment]").first().click();
   const paymentDialog=page.locator("#credit-payment-dialog");
