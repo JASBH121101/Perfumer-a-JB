@@ -133,11 +133,39 @@ try{
       const scrollY=await page.evaluate(()=>window.scrollY);
       assert.ok(scrollY>800,`${viewport.name}/${theme}: audit page did not scroll far enough to exercise sticky navigation (${scrollY}px)`);
       const after=await nav.boundingBox();
+      const stickyDiagnostics=await nav.evaluate(node=>{
+        const ancestors=[];
+        let current=node;
+        while(current){
+          const style=getComputedStyle(current);
+          const rect=current.getBoundingClientRect();
+          ancestors.push({
+            tag:current.tagName,
+            id:current.id||null,
+            className:String(current.className||"").slice(0,100),
+            position:style.position,
+            overflowX:style.overflowX,
+            overflowY:style.overflowY,
+            top:Number(rect.top.toFixed(1)),
+            bottom:Number(rect.bottom.toFixed(1)),
+            height:Number(rect.height.toFixed(1))
+          });
+          current=current.parentElement;
+        }
+        const style=getComputedStyle(node);
+        return {
+          scrollY:window.scrollY,
+          navPosition:style.position,
+          navTop:style.top,
+          navRect:{top:node.getBoundingClientRect().top,bottom:node.getBoundingClientRect().bottom},
+          ancestors
+        };
+      });
       if(viewport.width<=900){
         assert.ok(Math.abs(before.y-after.y)<=1,`${viewport.name}/${theme}: fixed nav moved during scroll`);
       }else{
         const stickyTop=await nav.evaluate(node=>parseFloat(getComputedStyle(node).top)||0);
-        assert.ok(Math.abs(after.y-stickyTop)<=2,`${viewport.name}/${theme}: desktop sticky nav did not remain at its top offset during scroll (${after.y}px vs ${stickyTop}px)`);
+        assert.ok(Math.abs(after.y-stickyTop)<=2,`${viewport.name}/${theme}: desktop sticky nav did not remain at its top offset during scroll (${after.y}px vs ${stickyTop}px); diagnostics=${JSON.stringify(stickyDiagnostics)}`);
       }
       await nav.locator('[data-admin-nav="pdf"]').click();
       const returnedTop=await page.evaluate(()=>window.scrollY);
