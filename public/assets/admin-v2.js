@@ -79,6 +79,7 @@ let editingCustomerId = null;
 let saleCart = [];
 let creditOverview = [];
 let creditOrders = [];
+let activeCreditOrderId = null;
 let editingId = null;
 let editorReturnFocus = null;
 let productEditorHistoryOpen = false;
@@ -1570,7 +1571,10 @@ function renderCreditPortfolio() {
   const dash=$("#dashboard-credit-balance");if(dash)dash.textContent=groupedCreditAmount(creditOverview,"outstanding")||"Sin saldos pendientes";
   const countNode=$("#credit-orders-count");if(countNode)countNode.textContent=creditOrders.length+(creditOrders.length===1?" cuenta":" cuentas");
   const table=$("#credit-orders-table");if(!table)return;
-  table.innerHTML=creditOrders.map(order=>'<tr><td data-label="Fecha">'+escapeHtml(order.soldAt)+'</td><td data-label="Cliente">'+escapeHtml(order.customerName||"—")+'</td><td data-label="Productos">'+escapeHtml(order.productName||"—")+'</td><td data-label="Total">'+formatMoney(order.total,order.currency)+'</td><td data-label="Cobrado">'+formatMoney(order.paid,order.currency)+'</td><td data-label="Pendiente">'+formatMoney(order.balance,order.currency)+'</td><td data-label="Vence">'+escapeHtml(order.dueDate||"—")+'</td></tr>').join("")||'<tr><td colspan="7" class="muted">Todavía no hay ventas a crédito.</td></tr>';
+  table.innerHTML=creditOrders.map(order=>'<tr><td data-label="Fecha">'+escapeHtml(order.soldAt)+'</td><td data-label="Cliente">'+escapeHtml(order.customerName||"—")+'</td><td data-label="Productos">'+escapeHtml(order.productName||"—")+'</td><td data-label="Total">'+formatMoney(order.total,order.currency)+'</td><td data-label="Cobrado">'+formatMoney(order.paid,order.currency)+'</td><td data-label="Pendiente">'+formatMoney(order.balance,order.currency)+'</td><td data-label="Vence">'+escapeHtml(order.dueDate||"—")+'</td><td data-label="Acciones"><button type="button" class="button button-outline credit-payment-open" data-credit-order-payment="'+escapeHtml(order.id)+'">'+(Number(order.balance)>0?"Gestionar":"Ver pagos")+'</button></td></tr>').join("")||'<tr><td colspan="8" class="muted">Todavía no hay ventas a crédito.</td></tr>';
+  table.querySelectorAll("[data-credit-order-payment]").forEach(button=>{
+    button.addEventListener("click",()=>{void openCreditPaymentDialog(button.dataset.creditOrderPayment);});
+  });
 }
 async function refreshCreditPortfolio() {
   const [summaryResult,ordersResult]=await Promise.all([api("/api/admin/sales/credit-summary"),api("/api/admin/sales/orders?paymentType=credit")]);
@@ -1578,6 +1582,67 @@ async function refreshCreditPortfolio() {
   creditOrders=Array.isArray(ordersResult.orders)?ordersResult.orders:[];
   renderCreditPortfolio();
 }
+function renderCreditPaymentHistory(payments) {
+  const list=$("#credit-payment-history");if(!list)return;
+  const methodLabels={cash:"Efectivo",transfer:"Transferencia",card:"Tarjeta",other:"Otro"};
+  const kindLabels={initial:"Prima inicial",installment:"Abono"};
+  list.innerHTML=payments.map(payment=>'<li><span><strong>'+escapeHtml(kindLabels[payment.paymentKind]||"Pago")+'</strong><small>'+escapeHtml(payment.paidAt)+' · '+escapeHtml(methodLabels[payment.paymentMethod]||"Otro")+'</small></span><strong>'+formatMoney(payment.amount,payment.currency)+'</strong></li>').join("")||'<li class="muted">Esta cuenta todavía no tiene pagos registrados.</li>';
+}
+async function loadCreditPaymentHistory(orderId) {
+  const list=$("#credit-payment-history");
+  if(list)list.innerHTML='<li class="muted">Cargando historial…</li>';
+  const result=await api("/api/admin/sales/orders/"+encodeURIComponent(orderId)+"/payments");
+  renderCreditPaymentHistory(Array.isArray(result.payments)?result.payments:[]);
+}
+async function openCreditPaymentDialog(orderId) {
+  const order=creditOrders.find(item=>String(item.id)===String(orderId));
+  if(!order)return;
+  activeCreditOrderId=String(order.id);
+  $("#credit-payment-title").textContent="Pagos · "+(order.customerName||"Cliente");
+  $("#credit-payment-order-summary").textContent="Venta "+order.soldAt+" · Total "+formatMoney(order.total,order.currency)+" · Cobrado "+formatMoney(order.paid,order.currency)+" · Saldo "+formatMoney(order.balance,order.currency);
+  const amount=$("#credit-payment-amount");
+  const currencyDefinition=data.currencies.find(item=>item.code===order.currency);
+  const step=1/(10**(Number.isInteger(currencyDefinition?.minorUnit)?currencyDefinition.minorUnit:2));
+  amount.min=String(step);amount.max=String(Math.max(0,Number(order.balance)||0));amount.step=String(step);amount.value="";
+  $("#credit-payment-date").value=new Date().toLocaleDateString("en-CA");
+  $("#credit-payment-date").min=String(order.soldAt||"");
+  $("#credit-payment-method").value="cash";
+  $("#credit-payment-submit").disabled=Number(order.balance)<=0;
+  message("#credit-payment-message",Number(order.balance)>0?"Registrá el importe efectivamente recibido. El saldo se actualizará automáticamente.":"Cuenta liquidada. Podés consultar el historial de pagos.");
+  const dialog=$("#credit-payment-dialog");
+  if(!dialog.open)dialog.showModal();
+  try{await loadCreditPaymentHistory(activeCreditOrderId);}
+  catch(error){message("#credit-payment-message","No se pudo cargar el historial: "+error.message,true);}
+}
+$("#credit-payment-close")?.addEventListener("click",()=>$("#credit-payment-dialog")?.close());
+$("#credit-payment-form")?.addEventListener("submit",async event=>{
+  event.preventDefault();
+  if(!activeCreditOrderId)return;
+  const form=event.currentTarget,submit=$("#credit-payment-submit");
+  const payload={
+    amount:Number($("#credit-payment-amount").value),
+    paidAt:$("#credit-payment-date").value,
+    paymentMethod:$("#credit-payment-method").value
+  };
+  submit.disabled=true;
+  message("#credit-payment-message","Registrando abono…");
+  try{
+    const result=await api("/api/admin/sales/orders/"+encodeURIComponent(activeCreditOrderId)+"/payments",{method:"POST",body:JSON.stringify(payload)});
+    if(!result?.success||!result.order)throw new Error("La API no confirmó el registro del abono.");
+    await refreshCreditPortfolio();
+    const updated=creditOrders.find(item=>String(item.id)===activeCreditOrderId);
+    if(updated){
+      $("#credit-payment-order-summary").textContent="Venta "+updated.soldAt+" · Total "+formatMoney(updated.total,updated.currency)+" · Cobrado "+formatMoney(updated.paid,updated.currency)+" · Saldo "+formatMoney(updated.balance,updated.currency);
+      $("#credit-payment-amount").max=String(Math.max(0,Number(updated.balance)||0));
+      $("#credit-payment-submit").disabled=Number(updated.balance)<=0;
+    }
+    $("#credit-payment-amount").value="";
+    await loadCreditPaymentHistory(activeCreditOrderId);
+    message("#credit-payment-message",updated&&Number(updated.balance)<=0?"Abono registrado. La cuenta quedó liquidada.":"Abono registrado. El saldo pendiente fue actualizado.");
+    if(salesLoaded)await refreshSales();
+  }catch(error){message("#credit-payment-message",error.message,true);}
+  finally{submit.disabled=Number(creditOrders.find(item=>String(item.id)===activeCreditOrderId)?.balance||0)<=0;}
+});
 function renderCustomers() {
   const list = $("#customers-list");
   if (!list) return;
