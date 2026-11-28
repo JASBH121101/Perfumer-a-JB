@@ -72,6 +72,10 @@ const productTypes = {
   "body-mist":["body_mist","body_spray"],sets:["perfume_set"],decants:["decant"]
 };
 let data = { products:[], categories:[], currencies:[], settings:{} };
+let customers = [];
+let customersLoaded = false;
+let customersLoadingPromise = null;
+let editingCustomerId = null;
 let editingId = null;
 let editorReturnFocus = null;
 let productEditorHistoryOpen = false;
@@ -451,6 +455,8 @@ async function refresh() {
   renderProducts(); renderCategories(); renderPdfFilters(); renderContactsAdmin(); renderStats(); renderInventorySummary(); renderInventoryTypeChart(); renderInventoryAudienceChart(); renderInventoryCapitalChart(); syncDashboardInsightsVisibility(); renderInventoryStockAlerts(); renderCatalogSettings(); renderStorefrontSettings();
   initializeSalesForm();
   await refreshStockMovements();
+  try { await ensureCustomersLoaded(); }
+  catch { renderCustomerSummary(); }
 }
 function renderStats() {
   $("#stat-products").textContent=data.products.length;
@@ -1531,6 +1537,111 @@ function renderSalesTable(rows) {
       <td data-label="Ganancia neta">${formatMoney(net,sale.currency)}</td><td data-label="Acción"><button type="button" data-delete-sale="${escapeHtml(sale.id)}">Eliminar</button></td></tr>`;
   }).join("")||'<tr><td colspan="7" class="muted">No hay ventas registradas.</td></tr>';
 }
+
+function renderCustomerSummary() {
+  const total = customersLoaded ? customers.length : null;
+  const active = customersLoaded ? customers.filter(customer => customer.isActive).length : null;
+  const totalLabel = total === null ? "—" : String(total);
+  const activeLabel = active === null ? "—" : String(active);
+  const nodes = [
+    ["#dashboard-total-customers", totalLabel], ["#dashboard-active-customers", activeLabel],
+    ["#credits-customer-total", totalLabel], ["#credits-customer-active", activeLabel]
+  ];
+  for (const [selector, value] of nodes) { const node = $(selector); if (node) node.textContent = value; }
+}
+function renderCustomers() {
+  const list = $("#customers-list");
+  if (!list) return;
+  const search = String($("#customers-search")?.value ?? "").trim().toLocaleLowerCase("es-NI");
+  const rows = customers.filter(customer => [customer.fullName, customer.phone, customer.email].join(" ").toLocaleLowerCase("es-NI").includes(search));
+  const summary = $("#customers-list-summary");
+  if (summary) summary.textContent = rows.length === customers.length
+    ? customers.length + (customers.length === 1 ? " cliente registrado" : " clientes registrados")
+    : "Mostrando " + rows.length + " de " + customers.length + " clientes";
+  list.innerHTML = rows.map(customer => {
+    const contact = [customer.phone, customer.email].filter(Boolean).join(" · ") || "Sin teléfono ni correo";
+    return '<li class="credits-customer-row"><span class="credits-customer-identity"><strong>' + escapeHtml(customer.fullName) + '</strong>' +
+      '<small>' + escapeHtml(contact) + '</small><small class="credits-customer-status ' + (customer.isActive ? "is-active" : "is-inactive") + '">' + (customer.isActive ? "Activo" : "Inactivo") + '</small></span>' +
+      '<span class="credits-customer-actions"><button type="button" data-edit-customer="' + escapeHtml(customer.id) + '">Editar</button>' +
+      '<button type="button" data-toggle-customer="' + escapeHtml(customer.id) + '" data-next-active="' + (customer.isActive ? "false" : "true") + '">' + (customer.isActive ? "Desactivar" : "Reactivar") + '</button></span></li>';
+  }).join("") || '<li class="muted">' + (customersLoaded ? (customers.length ? "No hay clientes que coincidan con la búsqueda." : "Todavía no hay clientes registrados.") : "No se pudo cargar el directorio. Comprobá la API y la migración de clientes.") + '</li>';
+  list.querySelectorAll("[data-edit-customer]").forEach(button => {
+    button.addEventListener("click", () => { const customer = customers.find(item => String(item.id) === button.dataset.editCustomer); if (customer) editCustomer(customer); });
+  });
+  list.querySelectorAll("[data-toggle-customer]").forEach(button => {
+    button.addEventListener("click", () => { void setCustomerActive(button.dataset.toggleCustomer, button.dataset.nextActive === "true"); });
+  });
+}
+async function refreshCustomers() {
+  const result = await api("/api/admin/customers");
+  customers = Array.isArray(result.customers) ? result.customers : [];
+  customersLoaded = true;
+  renderCustomers(); renderCustomerSummary();
+}
+function ensureCustomersLoaded() {
+  if (customersLoaded) return Promise.resolve();
+  if (!customersLoadingPromise) {
+    customersLoadingPromise = refreshCustomers().catch(error => {
+      const summary = $("#customers-list-summary");
+      if (summary) summary.textContent = "No se pudo cargar el directorio de clientes.";
+      renderCustomers(); renderCustomerSummary();
+      throw error;
+    }).finally(() => { customersLoadingPromise = null; });
+  }
+  return customersLoadingPromise;
+}
+function resetCustomerForm() {
+  const form = $("#customer-form");
+  if (!form) return;
+  form.reset(); $("#customer-id").value = ""; $("#customer-active").checked = true;
+  $("#save-customer").textContent = "Guardar cliente"; $("#cancel-customer-edit").hidden = true; editingCustomerId = null;
+}
+function editCustomer(customer) {
+  const form = $("#customer-form");
+  if (!form || !customer) return;
+  editingCustomerId = String(customer.id); $("#customer-id").value = editingCustomerId;
+  $("#customer-full-name").value = customer.fullName || ""; $("#customer-phone").value = customer.phone || "";
+  $("#customer-email").value = customer.email || ""; $("#customer-notes").value = customer.notes || "";
+  $("#customer-active").checked = customer.isActive !== false;
+  $("#save-customer").textContent = "Guardar cambios"; $("#cancel-customer-edit").hidden = false;
+  form.scrollIntoView({ behavior: "smooth", block: "center" });
+}
+async function setCustomerActive(customerId, isActive) {
+  const customer = customers.find(item => String(item.id) === String(customerId));
+  if (!customer) return;
+  if (!isActive && !confirm("¿Desactivar a " + customer.fullName + "? El expediente se conservará y podrá reactivarse después.")) return;
+  try {
+    await api("/api/admin/customers/" + encodeURIComponent(customerId) + "/status", { method: "PATCH", body: JSON.stringify({ isActive }) });
+    await refreshCustomers();
+    if (editingCustomerId === String(customerId)) resetCustomerForm();
+    message("#customer-message", isActive ? "Cliente reactivado." : "Cliente desactivado. Su expediente se conservó.");
+  } catch (error) { message("#customer-message", error.message, true); }
+}
+$("#customer-form")?.addEventListener("submit", async event => {
+  event.preventDefault();
+  const id = String($("#customer-id").value || "");
+  const values = new FormData(event.currentTarget);
+  const payload = { fullName: values.get("fullName"), phone: values.get("phone"), email: values.get("email"), notes: values.get("notes"), isActive: $("#customer-active").checked };
+  const button = $("#save-customer"); button.disabled = true;
+  message("#customer-message", id ? "Actualizando cliente…" : "Registrando cliente…");
+  try {
+    const result = await api(id ? "/api/admin/customers/" + encodeURIComponent(id) : "/api/admin/customers", {
+      method: id ? "PUT" : "POST", body: JSON.stringify(payload)
+    });
+    if (!result?.success || !result.customer) throw new Error("La API no confirmó el guardado del cliente.");
+    resetCustomerForm(); await refreshCustomers();
+    message("#customer-message", id ? "Cliente actualizado." : "Cliente registrado.");
+  } catch (error) { message("#customer-message", error.message, true); }
+  finally { button.disabled = false; }
+});
+$("#new-customer")?.addEventListener("click", () => { resetCustomerForm(); $("#customer-full-name").focus(); });
+$("#cancel-customer-edit")?.addEventListener("click", resetCustomerForm);
+$("#customers-search")?.addEventListener("input", renderCustomers);
+$("#dashboard")?.addEventListener("jb:admin-module-change", event => {
+  if (event.detail?.module === "credits") void ensureCustomersLoaded().catch(() => {});
+});
+if ($("#dashboard")?.dataset.activeModule === "credits") void ensureCustomersLoaded().catch(() => {});
+
 let salesLoaded = false;
 let salesLoadingPromise = null;
 async function refreshSales() {

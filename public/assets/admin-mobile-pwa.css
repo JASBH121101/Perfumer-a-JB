@@ -1834,3 +1834,41 @@
     padding-inline:9px;
   }
 }
+
+/* Block 10.1–10.2 — compact customer directory and credit module foundation. */
+.admin-body .admin-nav{grid-template-columns:repeat(6,minmax(0,1fr));}
+.admin-body .admin-home-credit-summary{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:15px 18px;border:1px solid #e8ded4;border-radius:14px;background:linear-gradient(115deg,#fffefa,#f8f0e9);}
+.admin-body .admin-home-credit-copy{min-width:0;}
+.admin-body .admin-home-credit-copy .eyebrow{margin:0 0 4px;color:#936d48;font-size:10px;letter-spacing:.14em;}
+.admin-body .admin-home-credit-copy h3{margin:0 0 5px;color:#342329;font-size:16px;}
+.admin-body .admin-home-credit-copy p{margin:0 0 4px;font-size:12px;}
+.admin-body .admin-home-credit-copy small{display:block;font-size:11px;line-height:1.45;}
+.admin-body .admin-home-credit-summary>.button{flex:0 0 auto;min-height:38px;padding:7px 12px;font-size:12px;}
+.admin-body .admin-credits-heading{display:flex;align-items:center;justify-content:space-between;gap:14px;}
+.admin-body .admin-credits-heading h2{margin:0;}
+.admin-body .admin-credits-heading p:not(.eyebrow){margin:5px 0 0;font-size:12px;}
+.admin-body .admin-credits-heading>.button{flex:0 0 auto;min-height:40px;padding:8px 12px;font-size:12px;}
+.admin-body .credits-overview-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0 0 14px;}
+.admin-body .credits-overview-card{min-width:0;padding:14px 15px;border:1px solid #e8ded4;border-radius:12px;background:#fffefa;}
+.admin-body .credits-overview-card>span{display:block;color:#766a62;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;}
+.admin-body .credits-overview-card>strong{display:block;margin-top:7px;color:#35252a;font-size:clamp(17px,2vw,23px);line-height:1.15;overflow-wrap:anywhere;}
+.admin-body .credits-overview-card>small{display:block;margin-top:4px;color:#80746b;font-size:10px;line-height:1.35;}
+.admin-body .credits-future-card>strong{font-size:14px;color:#856c54;}
+.admin-body .credits-customer-layout{align-items:start;gap:14px;}
+.admin-body .credits-customer-form-card,.admin-body .credits-customer-directory{min-width:0;}
+.admin-body .credits-customer-search{display:block;margin:0 0 10px;color:#766a62;font-size:11px;font-weight:700;}
+.admin-body .credits-customer-search input{display:block;width:100%;margin-top:5px;}
+.admin-body .credits-customer-list{margin-top:8px;}
+.admin-body .credits-customer-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid #eee6dd;}
+.admin-body .credits-customer-row:last-child{border-bottom:0;}
+.admin-body .credits-customer-identity{display:grid;gap:3px;min-width:0;}
+.admin-body .credits-customer-identity>strong{color:#342329;font-size:13px;overflow-wrap:anywhere;}
+.admin-body .credits-customer-identity>small{color:#7a6f68;font-size:11px;overflow-wrap:anywhere;}
+.admin-body .credits-customer-status.is-active{color:#26734f;}
+.admin-body .credits-customer-status.is-inactive{color:#9a5c37;}
+.admin-body .credits-customer-actions{display:flex;flex:0 0 auto;flex-wrap:wrap;justify-content:flex-end;gap:6px;}
+.admin-body .credits-customer-actions button{min-height:34px;padding:6px 9px;border:1px solid #d9cabe;border-radius:8px;background:#fffdfa;color:#5d3d44;font-size:11px;}
+.admin-body .credits-customer-actions button:hover{background:#f7ecef;}
+.admin-body .credits-next-step-note{margin:12px 0 0;font-size:11px;line-height:1.5;}
+@media(max-width:900px){.admin-body .admin-nav{grid-template-columns:repeat(6,minmax(0,1fr));}.admin-body .credits-overview-grid{grid-template-columns:repeat(2,minmax(0,1fr));}}
+@media(max-width:650px){.admin-body .admin-home-credit-summary{align-items:flex-start;flex-direction:column;padding:13px 12px;}.admin-body .admin-home-credit-summary>.button{width:auto;min-width:0;}.admin-body .admin-credits-heading{align-items:stretch;flex-direction:column;}.admin-body .admin-credits-heading>.button{align-self:flex-start;width:auto;}.admin-body .credits-overview-grid{gap:7px;}.admin-body .credits-overview-card{padding:11px 10px;}.admin-body .credits-customer-row{align-items:flex-start;flex-direction:column;gap:8px;}.admin-body .credits-customer-actions{justify-content:flex-start;}.admin-body .credits-customer-actions button{min-height:38px;}}
