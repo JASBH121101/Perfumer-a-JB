@@ -388,7 +388,7 @@ async function handleAdmin(request, url, application, database, now, env) {
     }
   }
 
-  const creditPaymentsMatch = pathname.match(/^\\/api\\/admin\\/sales\\/orders\\/([^/]+)\\/payments$/u);
+  const creditPaymentsMatch = pathname.match(/^\/api\/admin\/sales\/orders\/([^/]+)\/payments$/u);
   if (creditPaymentsMatch && request.method === "GET") {
     try {
       return json({ success: true, payments: await application.listSaleOrderPayments(decodeURIComponent(creditPaymentsMatch[1])) });
