@@ -70,3 +70,8 @@ test("Module URLs support browser back and forward without dropping the active p
   assert.match(navigation, /window\.addEventListener\("hashchange", syncFromLocation\)/u);
   assert.match(navigation, /dashboard\.dispatchEvent\(new CustomEvent\("jb:admin-module-change"/u);
 });
+
+
+test("Desktop navigation stays sticky without stretching to the full module row", () => {
+  assert.match(styles, /@media\(min-width:901px\)[\s\S]*?\.admin-body \.admin-nav\s*\{[\s\S]*?position:sticky[\s\S]*?align-self:start[\s\S]*?height:max-content[\s\S]*?max-height:calc\(100dvh - 32px\)/u);
+});
