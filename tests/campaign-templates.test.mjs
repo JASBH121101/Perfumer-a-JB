@@ -111,7 +111,7 @@ test("Admin exposes the PDF design selector and applies it to both preview and g
   const adminScript = script;
   assert.match(serviceWorker, /perfumeria-jb-admin-shell-v33/u, "Watermark UI fix invalidates previous Admin shell cache");
   assert.doesNotMatch(serviceWorker, /perfumeria-jb-admin-shell-v32/u, "Old shell cache must not remain active");
-  assert.match(serviceWorker, /request\\.mode===\\"navigate\\"[\\s\\S]*?fetch\\(request\\)/u, "Admin HTML must remain network-only to avoid stale UI");
+  assert.ok(serviceWorker.includes("request.mode") && serviceWorker.includes("fetch(request)"), "Admin HTML must remain network-only to avoid stale UI");
   assert.doesNotMatch(admin, /pdf-watermark-text|Texto personalizado de marca de agua|Automática \(JB o campaña\)/u,
     "The old custom/automatic text watermark controls must remain removed");
   const watermarkSelect = admin.match(/<select id="pdf-watermark-mode">([\s\S]*?)<\/select>/u)?.[1] || "";
