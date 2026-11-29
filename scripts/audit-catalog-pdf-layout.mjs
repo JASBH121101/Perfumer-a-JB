@@ -3,6 +3,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { resolve, dirname } from "node:path";
 import { pathToFileURL } from "node:url";
 import { buildCatalogPdfHtml } from "../public/assets/catalog-pdf.js";
+import { getPdfCampaignOptions, getPdfTemplateOptions, resolvePdfDesign } from "../public/assets/campaign-templates.js";
 
 const playwrightModule = process.env.PLAYWRIGHT_MODULE;
 if (!playwrightModule) throw new Error("PLAYWRIGHT_MODULE is required");
@@ -160,6 +161,137 @@ try {
   result.measurements.pdfPages = pdfPages;
   result.measurements.pdfBytes = pdf.byteLength;
   check("Chromium generated a valid non-empty A4 PDF", { bytes: pdf.byteLength });
+
+  const variantPage = await browser.newPage({
+    viewport: { width: 1365, height: 900 },
+    deviceScaleFactor: 1,
+    colorScheme: "light",
+    reducedMotion: "reduce",
+  });
+  const templates = getPdfTemplateOptions();
+  const campaigns = getPdfCampaignOptions();
+  const designMatrix = [];
+  const templateSignatures = new Map();
+  const campaignSignatures = new Map();
+  for (const template of templates) {
+    for (const campaign of campaigns) {
+      const variantHtml = buildCatalogPdfHtml({
+        products,
+        imageUrl: () => imageUrl,
+        publicUrl: "https://perfumeria-jb.pages.dev/",
+        contacts: [{ label: "WhatsApp", phone: "+505 57683840", showPublic: true, isPrimary: true }],
+        dateLabel: "29 de noviembre de 2026",
+        watermarkUrl: "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text x="50" y="65" text-anchor="middle" font-size="52" fill="#b28b56">JB</text></svg>'),
+        design: {
+          templateId: template.id,
+          campaignId: campaign.id,
+          customCampaignName: "Lanzamiento especial JB",
+          watermarkMode: "brand",
+          watermarkOpacity: 10,
+          watermarkSize: 60,
+          watermarkPosition: "center",
+        },
+      });
+      await variantPage.setContent(variantHtml, { waitUntil: "load", timeout: 30000 });
+      await variantPage.locator(".product-card").first().waitFor({ timeout: 10000 });
+      const metrics = await variantPage.evaluate(() => {
+        const body = document.body;
+        const header = document.querySelector(".header");
+        const title = header?.querySelector("h1");
+        const card = document.querySelector(".product-card");
+        const hero = document.querySelector(".campaign-hero");
+        const style = node => node ? getComputedStyle(node) : null;
+        const headerStyle = style(header);
+        const titleStyle = style(title);
+        const cardStyle = style(card);
+        const heroStyle = style(hero);
+        const rect = node => {
+          if (!node) return null;
+          const value = node.getBoundingClientRect();
+          return { width: Number(value.width.toFixed(1)), height: Number(value.height.toFixed(1)) };
+        };
+        return {
+          templateClass: [...body.classList].find(value => value.startsWith("pdf-template-")) || "",
+          campaignClass: [...body.classList].find(value => value.startsWith("pdf-campaign-")) || "",
+          headerDisplay: headerStyle?.display || "",
+          headerBackground: headerStyle?.backgroundColor || "",
+          headerBorder: headerStyle?.borderBottom || "",
+          titleFont: titleStyle?.fontFamily || "",
+          titleSize: titleStyle?.fontSize || "",
+          cardBackground: cardStyle?.backgroundColor || "",
+          cardBorder: cardStyle?.border || "",
+          cardBorderLeft: cardStyle?.borderLeft || "",
+          cardRadius: cardStyle?.borderRadius || "",
+          heroVisible: Boolean(hero && hero.getBoundingClientRect().height > 0),
+          heroBackground: heroStyle?.backgroundImage || heroStyle?.backgroundColor || "",
+          heroBorder: heroStyle?.border || "",
+          heroTitle: hero?.querySelector("h2")?.textContent || "",
+          heroRect: rect(hero),
+          cardRect: rect(card),
+          horizontalOverflow: document.documentElement.scrollWidth > innerWidth,
+        };
+      });
+      assert.equal(metrics.templateClass, "pdf-template-" + template.id, template.id + " class is applied");
+      assert.equal(metrics.campaignClass, "pdf-campaign-" + campaign.id, campaign.id + " class is applied");
+      assert.equal(metrics.horizontalOverflow, false, template.id + "/" + campaign.id + " must not overflow");
+      if (campaign.id === "none") {
+        assert.equal(metrics.heroVisible, false, "No campaign must not render seasonal artwork");
+        templateSignatures.set(template.id, JSON.stringify([
+          metrics.headerDisplay, metrics.headerBackground, metrics.headerBorder, metrics.titleFont,
+          metrics.titleSize, metrics.cardBackground, metrics.cardBorder, metrics.cardBorderLeft, metrics.cardRadius,
+        ]));
+      } else {
+        assert.equal(metrics.heroVisible, true, campaign.id + " must render a real campaign composition");
+        assert.equal(metrics.heroTitle, campaign.name, campaign.id + " title must be visible in the campaign banner");
+        const signature = resolvePdfDesign({ campaignId: campaign.id });
+        campaignSignatures.set(campaign.id, JSON.stringify([
+          signature.campaignTheme.accent, signature.campaignTheme.deep,
+          signature.campaignTheme.paper, signature.campaignTheme.ink, signature.campaignMotif,
+        ]));
+      }
+      await variantPage.screenshot({
+        path: resolve(screenshotDir, "variant-" + template.id + "--" + campaign.id + ".png"),
+        fullPage: true,
+        animations: "disabled",
+      });
+      await variantPage.emulateMedia({ media: "print" });
+      const printMetrics = await variantPage.evaluate(() => ({
+        cardVisible: Boolean(document.querySelector(".product-card")?.getBoundingClientRect().height),
+        campaignVisible: Boolean(document.querySelector(".campaign-hero")?.getBoundingClientRect().height),
+        watermarkCount: document.querySelectorAll(".watermark img[data-watermark]").length,
+      }));
+      assert.equal(printMetrics.cardVisible, true, template.id + "/" + campaign.id + " product card must survive print media");
+      assert.equal(printMetrics.campaignVisible, campaign.id !== "none", template.id + "/" + campaign.id + " campaign artwork must survive print media");
+      assert.equal(printMetrics.watermarkCount, 1, template.id + "/" + campaign.id + " keeps one JB logo watermark");
+      designMatrix.push({
+        template: template.id,
+        campaign: campaign.id,
+        screenshot: "variant-" + template.id + "--" + campaign.id + ".png",
+        metrics,
+        print: printMetrics,
+      });
+      await variantPage.emulateMedia({ media: "screen" });
+    }
+  }
+  assert.equal(designMatrix.length, templates.length * campaigns.length, "The complete template/campaign design matrix must render");
+  assert.equal(new Set(templateSignatures.values()).size, templates.length,
+    "All PDF templates must have perceptibly different header/card compositions");
+  assert.equal(new Set(campaignSignatures.values()).size, campaigns.length - 1,
+    "Each seasonal campaign must have a distinct palette and decorative motif");
+  result.measurements.designMatrix = {
+    templateCount: templates.length,
+    campaignCount: campaigns.length,
+    cases: designMatrix.length,
+    templateSignatures: Object.fromEntries(templateSignatures),
+    seasonalCampaignCount: campaignSignatures.size,
+    evidence: designMatrix.map(item => item.screenshot),
+  };
+  result.checks.push({
+    name: "Chromium rendered every PDF template and campaign combination in screen and print media",
+    passed: true,
+    cases: designMatrix.length,
+  });
+  await variantPage.close();
   result.passed = true;
 } catch (error) {
   result.failures.push(error.message);
