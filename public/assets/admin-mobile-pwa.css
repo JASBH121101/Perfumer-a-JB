@@ -2256,3 +2256,23 @@
 
 /* Preserve 44px tap widths on 320px phones with seven modules. */
 @media(max-width:380px){.admin-body .admin-nav{left:0;right:0;gap:0;padding-inline:2px;border-radius:10px;}}
+
+
+/* Inventory turnover: compact KPIs and a responsive product analysis. */
+.admin-body .inventory-rotation-panel{display:grid;gap:12px;margin-top:18px;padding-top:18px;border-top:1px solid var(--line);}
+.admin-body .inventory-rotation-heading{align-items:end;gap:14px;}
+.admin-body .inventory-rotation-heading h3{margin:3px 0;}
+.admin-body .inventory-rotation-period{display:grid;gap:5px;min-width:150px;font-size:12px;font-weight:650;}
+.admin-body .inventory-rotation-period select{min-height:40px;padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:var(--surface,#fff);color:inherit;}
+.admin-body .inventory-rotation-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;}
+.admin-body .inventory-rotation-summary article{display:grid;gap:4px;min-width:0;padding:11px;border:1px solid var(--line);border-radius:10px;background:var(--surface,#fff);}
+.admin-body .inventory-rotation-summary span{font-size:12px;color:var(--muted,#766a62);}
+.admin-body .inventory-rotation-summary strong{font-size:clamp(16px,2vw,21px);font-variant-numeric:tabular-nums;overflow-wrap:anywhere;}
+.admin-body .inventory-rotation-summary small{font-size:11px;color:var(--muted,#766a62);}
+.admin-body .inventory-rotation-quality{margin:0;padding:9px 11px;border:1px solid var(--line);border-radius:9px;font-size:12px;line-height:1.55;color:var(--muted,#766a62);}
+.admin-body .inventory-rotation-status{display:inline-flex;align-items:center;padding:4px 7px;border:1px solid var(--line);border-radius:999px;font-size:11px;font-weight:650;white-space:nowrap;}
+.admin-body .inventory-rotation-status.is-high{color:#286b4b;}
+.admin-body .inventory-rotation-status.is-moderate{color:#8a651b;}
+.admin-body .inventory-rotation-status.is-low,.admin-body .inventory-rotation-status.is-no_sales{color:#9b5141;}
+.admin-body .inventory-rotation-status.is-no_stock,.admin-body .inventory-rotation-status.is-unavailable{color:var(--muted,#766a62);}
+@media(max-width:700px){.admin-body .inventory-rotation-heading{align-items:stretch;flex-direction:column;}.admin-body .inventory-rotation-period{width:100%;}.admin-body .inventory-rotation-summary{grid-template-columns:repeat(2,minmax(0,1fr));}}

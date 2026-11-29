@@ -217,6 +217,7 @@ function isSyntheticReadOnlyProcurementRequest(request, pathname) {
   return pathname === "/api/admin/suppliers" ||
     pathname === "/api/admin/purchases" ||
     pathname === "/api/admin/inventory/intelligence" ||
+    pathname === "/api/admin/inventory/rotation" ||
     /^\/api\/admin\/suppliers\/[^/]+\/profile$/u.test(pathname) ||
     /^\/api\/admin\/purchases\/[^/]+\/payments$/u.test(pathname);
 }
@@ -258,6 +259,24 @@ function apiResponse(pathname, url) {
   if (pathname === "/api/admin/suppliers") return { success: true, suppliers: [] };
   if (pathname === "/api/admin/purchases") return { success: true, purchases: [] };
   if (pathname === "/api/admin/inventory/intelligence") return { success: true, products: [] };
+  if (pathname === "/api/admin/inventory/rotation") {
+    const days = [30, 60, 90].includes(Number(url.searchParams.get("days"))) ? Number(url.searchParams.get("days")) : 30;
+    const items = [
+      { productId: "qa-rotation-fast", productName: "Fragancia QA — rotación alta", currentStock: 2, averageStockUnits: 4.5, unitsSold: 8, rotationRate: 1.78, daysPerTurn: Math.round(days / 1.78 * 10) / 10, status: "high" },
+      { productId: "qa-rotation-medium", productName: "Fragancia QA — rotación moderada", currentStock: 5, averageStockUnits: 6, unitsSold: 3, rotationRate: 0.5, daysPerTurn: days * 2, status: "moderate" },
+      { productId: "qa-rotation-low", productName: "Fragancia QA — rotación baja", currentStock: 9, averageStockUnits: 10, unitsSold: 2, rotationRate: 0.2, daysPerTurn: days * 5, status: "low" },
+      { productId: "qa-rotation-none", productName: "Fragancia QA — sin ventas", currentStock: 3, averageStockUnits: 3, unitsSold: 0, rotationRate: 0, daysPerTurn: null, status: "no_sales" }
+    ];
+    return { success: true, rotation: {
+      requestedDays: days, effectiveDays: days,
+      from: new Date(Date.now() - days * 86400000).toISOString(), to: new Date().toISOString(),
+      historyStartDate: new Date(Date.now() - 150 * 86400000).toISOString(),
+      historyAvailable: true, historyLimited: false,
+      dataQuality: { complete: true, untrackedProducts: 0 },
+      summary: { unitsSold: 13, averageStockUnits: 23.5, rotationRate: Math.round(13 / 23.5 * 100) / 100, daysPerTurn: Math.round(days / (13 / 23.5) * 10) / 10, status: "moderate" },
+      items
+    } };
+  }
   const supplierProfileMatch = pathname.match(/^\/api\/admin\/suppliers\/([^/]+)\/profile$/u);
   if (supplierProfileMatch) return { success: true, profile: null };
   const purchasePaymentMatch = pathname.match(/^\/api\/admin\/purchases\/([^/]+)\/payments$/u);

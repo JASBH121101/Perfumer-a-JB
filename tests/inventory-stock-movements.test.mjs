@@ -44,5 +44,15 @@ test("stock movement history is exposed only through the authenticated admin rou
   assert.match(previewServer, /sale_reversal/u);
   assert.match(adminJs, /name="stockMovementReason"/u);
   const serviceWorker = readFileSync(new URL("../public/admin/sw.js", import.meta.url), "utf8");
-  assert.match(serviceWorker, /perfumeria-jb-admin-shell-v(?:9|11|12|13|14|15|16|17|18|19|20|21|22|23|24|25|26|27|28|29|30|31|32|33|34|35|36|37|38|39)/u);
+  assert.match(serviceWorker, /perfumeria-jb-admin-shell-v(?:9|11|12|13|14|15|16|17|18|19|20|21|22|23|24|25|26|27|28|29|30|31|32|33|34|35|36|37|38|39|40)/u);
+});
+
+test("Admin exposes a selectable inventory-turnover report with quality warnings", () => {
+  const html = readFileSync(new URL("../public/admin/index.html", import.meta.url), "utf8");
+  const js = readFileSync(new URL("../public/assets/admin-v2.js", import.meta.url), "utf8");
+  assert.match(html, /id="inventory-rotation-days"/u);
+  assert.match(html, /id="inventory-rotation-summary"/u);
+  assert.match(html, /id="inventory-rotation-table"/u);
+  assert.match(js, /refreshInventoryRotation/u);
+  assert.match(js, /historyLimited/u);
 });

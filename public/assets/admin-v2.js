@@ -488,6 +488,11 @@ async function refresh() {
   catch {
     const details=$("#inventory-intelligence");if(details)details.hidden=true;
   }
+  try { await refreshInventoryRotation(); }
+  catch (error) {
+    const quality=$("#inventory-rotation-quality");
+    if(quality)quality.textContent="No se pudo calcular la rotación: " + error.message;
+  }
 }
 
 function supplierCurrencyOptions(selected = "") {
@@ -626,7 +631,63 @@ async function refreshInventoryIntelligence() {
     const lastCost=item.lastPurchaseCost===null?"—":formatMoney(item.lastPurchaseCost,item.currency);
     return '<tr><td data-label="Producto"><strong>'+escapeHtml(item.productName)+'</strong><small class="inventory-intelligence-status '+escapeHtml(item.status)+'">'+stockStatus+'</small></td><td data-label="Stock">'+Number(item.stock).toLocaleString("es-NI")+'</td><td data-label="Vendidos · 30 días">'+Number(item.unitsSold30d).toLocaleString("es-NI")+'</td><td data-label="Cobertura">'+coverage+'</td><td data-label="Reponer">'+(item.suggestedReorder?Number(item.suggestedReorder).toLocaleString("es-NI"):"—")+'</td><td data-label="Último proveedor">'+escapeHtml(item.lastSupplierName||"—")+'</td><td data-label="Último costo">'+lastCost+'</td></tr>';
   }).join("")||'<tr><td colspan="7" class="muted">Todavía no hay productos en el inventario.</td></tr>';
+
   details.hidden=inventoryIntelligence.length===0;
+}
+let inventoryRotationRequest = 0;
+async function refreshInventoryRotation() {
+  const selector = $("#inventory-rotation-days");
+  if (!selector) return;
+  if (selector.dataset.rotationBound !== "true") {
+    selector.dataset.rotationBound = "true";
+    selector.addEventListener("change", () => void refreshInventoryRotation());
+  }
+  const days = [30, 60, 90].includes(Number(selector.value)) ? Number(selector.value) : 30;
+  const requestId = ++inventoryRotationRequest;
+  const result = await api("/api/admin/inventory/rotation?days=" + days);
+  if (requestId !== inventoryRotationRequest) return;
+  const report = result.rotation || {}, summary = report.summary || {};
+  const summaryHost = $("#inventory-rotation-summary"), tableHost = $("#inventory-rotation-table");
+  const qualityHost = $("#inventory-rotation-quality"), details = $("#inventory-intelligence");
+  if (!summaryHost || !tableHost || !qualityHost || !details) return;
+  const number = value => Number(value || 0).toLocaleString("es-NI", { maximumFractionDigits: 2 });
+  const turnover = summary.rotationRate == null ? "—" : number(summary.rotationRate) + "×";
+  const perTurn = summary.daysPerTurn == null ? "—" : number(summary.daysPerTurn) + " días";
+  const card = (label, value, hint = "") => '<article><span>' + escapeHtml(label) + '</span><strong>' +
+    escapeHtml(value) + '</strong>' + (hint ? '<small>' + escapeHtml(hint) + '</small>' : '') + '</article>';
+  if (!report.historyAvailable) {
+    summaryHost.innerHTML = card("Rotación", "Sin historial", "No hay movimientos suficientes");
+    tableHost.innerHTML = '<tr><td colspan="7" class="muted">La rotación estará disponible cuando el historial de existencias tenga movimientos registrados.</td></tr>';
+  } else {
+    summaryHost.innerHTML = card("Rotación general", turnover, "Vueltas en " + days + " días") +
+      card("Stock promedio", number(summary.averageStockUnits) + " u.") +
+      card("Unidades vendidas", number(summary.unitsSold) + " u.") +
+      card("Días por vuelta", perTurn);
+    const labels = { high: "Alta", moderate: "Moderada", low: "Baja", no_sales: "Sin ventas", no_stock: "Sin stock promedio", unavailable: "No calculable" };
+    const items = Array.isArray(report.items) ? report.items : [];
+    tableHost.innerHTML = items.map(item => {
+      const rate = item.rotationRate == null ? "—" : number(item.rotationRate) + "×";
+      const daysText = item.daysPerTurn == null ? "—" : number(item.daysPerTurn) + " días";
+      const status = labels[item.status] || "No disponible";
+      return '<tr><td data-label="Producto"><strong>' + escapeHtml(item.productName) + '</strong></td>' +
+        '<td data-label="Stock actual">' + number(item.currentStock) + '</td>' +
+        '<td data-label="Stock promedio">' + number(item.averageStockUnits) + '</td>' +
+        '<td data-label="Unidades vendidas">' + number(item.unitsSold) + '</td>' +
+        '<td data-label="Rotación"><strong>' + escapeHtml(rate) + '</strong></td>' +
+        '<td data-label="Días por vuelta">' + escapeHtml(daysText) + '</td>' +
+        '<td data-label="Comportamiento"><span class="inventory-rotation-status is-' + escapeHtml(item.status || "unknown") + '">' + escapeHtml(status) + '</span></td></tr>';
+    }).join("") || '<tr><td colspan="7" class="muted">No hay ventas o existencias con movimientos trazables en este período.</td></tr>';
+  }
+  const dateLabel = report.historyStartDate ? new Date(report.historyStartDate).toLocaleDateString("es-NI") : "sin fecha disponible";
+  const actualDays = Number(report.effectiveDays || 0).toLocaleString("es-NI", { maximumFractionDigits: 2 });
+  let quality = report.historyAvailable
+    ? "Período analizado: " + actualDays + " de " + days + " días. Historial desde " + dateLabel + "."
+    : "No existe historial suficiente para calcular la rotación con precisión.";
+  if (report.historyLimited && report.historyAvailable) quality += " El cálculo se limita al historial disponible; no se estiman movimientos anteriores.";
+  const untracked = Number(report.dataQuality?.untrackedProducts || 0);
+  if (untracked > 0) quality += " Atención: " + untracked + " producto(s) con stock positivo no tienen movimientos asociados; los totales pueden estar incompletos.";
+  qualityHost.textContent = quality;
+  details.hidden = !inventoryIntelligence.length && !report.items?.length && !report.historyAvailable;
 }
 async function openSupplierProfile(id) {
   activeSupplierId=String(id);

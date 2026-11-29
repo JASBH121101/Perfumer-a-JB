@@ -389,6 +389,16 @@
             <tbody id="inventory-intelligence-table"></tbody></table>
           </div>
           <p class="muted inventory-intelligence-note">La cobertura usa las ventas registradas de los últimos 30 días. La sugerencia es una referencia de reposición, no una orden automática.</p>
+          <section class="inventory-rotation-panel" aria-labelledby="inventory-rotation-title">
+            <div class="card-heading inventory-rotation-heading">
+              <div><p class="eyebrow">MOVIMIENTO REAL</p><h3 id="inventory-rotation-title">Rotación de inventario</h3><p class="muted">Unidades vendidas ÷ promedio ponderado de existencias durante el período.</p></div>
+              <label class="inventory-rotation-period">Período<select id="inventory-rotation-days" aria-label="Período para calcular la rotación"><option value="30">Últimos 30 días</option><option value="60">Últimos 60 días</option><option value="90">Últimos 90 días</option></select></label>
+            </div>
+            <div id="inventory-rotation-summary" class="inventory-rotation-summary" aria-live="polite"><p class="muted">Calculando rotación…</p></div>
+            <p id="inventory-rotation-quality" class="inventory-rotation-quality" role="status" aria-live="polite"></p>
+            <div class="table-wrap admin-table-wrap"><table><thead><tr><th>Producto</th><th>Stock actual</th><th>Stock promedio</th><th>Unidades vendidas</th><th>Rotación</th><th>Días por vuelta</th><th>Comportamiento</th></tr></thead><tbody id="inventory-rotation-table"><tr><td colspan="7" class="muted">Cargando rotación…</td></tr></tbody></table></div>
+            <p class="muted inventory-intelligence-note">La rotación se expresa en unidades, no en dinero. Un resultado de 1,0× significa que se vendió el equivalente al stock promedio del período.</p>
+          </section>
         </details>
 
         <details id="stock-movement-details" class="admin-card stock-movement-history" hidden>
