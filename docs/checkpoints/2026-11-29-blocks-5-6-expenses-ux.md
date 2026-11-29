@@ -21,6 +21,7 @@
 - New Admin section "Gastos" with monthly filter, financial summary, create form and expense history.
 - Seven-module navigation, compact responsive styles, touch targets and updated PWA shell/cache version `v42`.
 - Tablet rotation table converts to compact labelled cards from 701–900 px; Admin secondary text is kept at 12 px or above in that range.
+- CSS query version: `20261129-inventory-rotation-tablet-v3`; PWA shell cache: `v42`.
 - Dashboard and sales summaries expose gross profit, sale-linked expenses, operating expenses and net profit.
 
 ## QA status
@@ -28,7 +29,7 @@
 - Local QA preview extended with an in-memory synthetic expense ledger.
 - Responsive, fixed-navigation and mobile functional audit scripts updated to test seven modules and expense create/list/delete.
 - Initial JB Expert QA identified tablet Admin overflow and sub-12 px labels; the responsive/table typography defect was corrected and additional assertions were added.
-- Follow-up JB Expert QA workflow run `#1457` is queued/pending without an allocated job at checkpoint time; API CORS/Access smoke test `#646` passed.
+- Follow-up JB Expert QA workflow run `#1457` remained pending without an allocated job; the visual findings have been corrected and regression tests added. API CORS/Access smoke test `#646` passed. A fresh full QA run is required on the latest head after the integrity migration and regression-test updates.
 
 ## Pending before certification
 - Full test suite and Worker dry-run green on the final head SHA.
