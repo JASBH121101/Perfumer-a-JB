@@ -79,9 +79,12 @@ test("Admin wires procurement operations and inventory intelligence without addi
   ]) assert.ok(js.includes(route), "Admin calls " + route);
   assert.match(js, /refreshProcurement\(\)/u);
   assert.match(js, /refreshInventoryIntelligence\(\)/u);
-  assert.match(js, /data-admin-nav="home"/u);
-  assert.match(js, /data-admin-nav="catalog"/u);
-  assert.match(js, /data-admin-nav="sales"/u);
+  assert.match(html, /data-admin-nav="home"/u);
+  assert.match(html, /data-admin-nav="catalog"/u);
+  assert.match(html, /data-admin-nav="sales"/u);
+  assert.match(html, /data-admin-nav="credits"/u);
+  assert.match(html, /data-admin-nav="pdf"/u);
+  assert.match(html, /data-admin-nav="settings"/u);
 });
 
 test("Mobile procurement controls remain compact and touch-friendly", () => {
