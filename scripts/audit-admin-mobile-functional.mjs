@@ -685,8 +685,11 @@ try{
   assert.match(dashboardFinanceText,/Ventas/u);
   assert.match(dashboardFinanceText,/Cobrado/u);
   assert.match(dashboardFinanceText,/Por cobrar/u);
-  assert.match(dashboardFinanceText,/Utilidad estimada/u);
-  check("Dashboard financial summary exposes sales, cash collected, receivables and estimated net profit");
+  assert.match(dashboardFinanceText,/Ganancia bruta/u);
+  assert.match(dashboardFinanceText,/Gastos vinculados a ventas/u);
+  assert.match(dashboardFinanceText,/Gastos operativos/u);
+  assert.match(dashboardFinanceText,/Utilidad neta/u);
+  check("Dashboard financial summary exposes sales, collections, receivables, gross profit, both expense ledgers and net profit");
   const expectedInventoryByCurrency=new Map();
   for(const product of financialLedgerSnapshot.products){
     const stock=Number(product.stockQuantity||0);
