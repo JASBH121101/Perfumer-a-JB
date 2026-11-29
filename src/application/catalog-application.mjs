@@ -736,9 +736,10 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
         throw new TypeError("La fecha de compra no es válida");
       }
       const dueDate = String(input.dueDate ?? "").trim();
-      if (dueDate && (!/^\d{4}-\d{2}-\d{2}$/u.test(dueDate) ||
-          new Date(dueDate + "T12:00:00Z").toISOString().slice(0, 10) !== dueDate)) {
-        throw new TypeError("La fecha de vencimiento no es válida");
+      if (dueDate && (!/^\\d{4}-\\d{2}-\\d{2}$/u.test(dueDate) ||
+          new Date(dueDate + "T12:00:00Z").toISOString().slice(0, 10) !== dueDate ||
+          dueDate < purchasedAt)) {
+        throw new TypeError("La fecha de vencimiento no puede ser anterior a la compra");
       }
       const invoiceNumber = String(input.invoiceNumber ?? "").trim();
       const notes = String(input.notes ?? "").trim();
