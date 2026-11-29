@@ -17,7 +17,7 @@ const existingHooks = [
   "sale-currency", "sale-message", "sales-table", "stat-products", "stat-published", "stat-drafts",
   "new-product", "admin-message", "products-table", "category-form", "category-name", "category-list",
   "contact-form", "contact-id", "contact-label", "contact-phone", "contact-primary", "contact-public",
-  "admin-nav-credits", "admin-panel-credits", "customer-form", "customer-id", "customer-full-name", "customer-phone", "customer-email", "customer-notes", "customer-active", "save-customer", "cancel-customer-edit", "customer-message", "customers-search", "customers-list", "credits-customer-total", "credits-customer-active", "dashboard-total-customers", "dashboard-active-customers", "new-customer",
+  "admin-nav-credits", "admin-panel-credits", "credit-new-order", "customer-form", "customer-id", "customer-full-name", "customer-phone", "customer-email", "customer-notes", "customer-active", "save-customer", "cancel-customer-edit", "customer-message", "customers-search", "customers-list", "credits-customer-total", "credits-customer-active", "dashboard-total-customers", "dashboard-active-customers", "new-customer",
   "save-contact", "cancel-contact-edit", "contact-message", "contact-list", "product-editor",
   "editor-title", "cancel-editor", "product-form", "inventory-type-chart", "inventory-capital-chart", "template-category", "template-category-id",
   "catalog-category", "attribute-fields", "price-fields", "product-images", "image-summary",
@@ -79,6 +79,9 @@ test("Credits directory is linked to navigation and the dashboard without fabric
   assert.match(html, /id="admin-nav-credits"[^>]*data-admin-nav="credits"[^>]*aria-controls="admin-panel-credits"/u);
   assert.match(html, /id="admin-panel-credits"[^>]*data-admin-panel="credits"[^>]*role="region"/u);
   assert.match(html, /id="customer-form"/u);
+  assert.match(html, /id="credit-new-order"[^>]*>＋ Registrar compra a crédito/u);
+  assert.match(script, /function openCreditSaleFromWallet\(\)[\s\S]*?salesNavigation\.click\(\)[\s\S]*?formDetails\.open = true[\s\S]*?paymentType\.value = "credit"/u);
+  assert.match(script, /\$\("#credit-new-order"\)\?\.addEventListener\("click", openCreditSaleFromWallet\)/u);
   assert.match(html, /id="customers-list"/u);
   assert.match(script, /api\("\/api\/admin\/customers"\)/u);
   assert.match(script, /jb:admin-module-change[\s\S]*?module === "credits"[\s\S]*?ensureCustomersLoaded/u);

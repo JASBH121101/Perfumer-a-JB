@@ -12,10 +12,10 @@
   <link rel="apple-touch-icon" href="../assets/pwa-admin-apple-touch-icon.png" sizes="180x180" type="image/png">
   <title>Administración — Perfumería JB</title>
   <link rel="stylesheet" href="../assets/styles.css?v=20261123-audience-chart-v1">
-  <link rel="stylesheet" href="../assets/admin-mobile-pwa.css?v=20261129-credit-wallet-mobile-v1">
+  <link rel="stylesheet" href="../assets/admin-mobile-pwa.css?v=20261129-credit-wallet-pdf-shortcut-v2">
   <script src="../assets/runtime-config.js"></script>
   <script type="module" src="../assets/admin-navigation.js?v=20261128-credit-installments-v1"></script>
-  <script type="module" src="../assets/admin-v2.js?v=20261128-credit-installments-v1"></script>
+  <script type="module" src="../assets/admin-v2.js?v=20261129-credit-entry-pdf-cache-v1"></script>
 </head>
 <body class="admin-body">
   <header class="site-header admin-header"><a class="brand" href="../"><img class="brand-logo" src="../assets/logo-perfumeria-jb.svg" alt="Perfumería JB" width="66" height="66"></a><a class="header-link" href="../">Ver tienda ↗</a></header>
@@ -53,7 +53,10 @@
       <section id="admin-panel-credits" class="admin-module admin-credits-module" data-admin-panel="credits" role="region" aria-labelledby="admin-nav-credits" hidden>
         <header class="admin-settings-heading admin-credits-heading">
           <div><p class="eyebrow">CLIENTES Y CARTERA</p><h2>Créditos y clientes</h2><p class="muted">Administrá clientes, ventas financiadas y saldos pendientes desde un mismo expediente.</p></div>
-          <button id="new-customer" class="button button-dark" type="button">＋ Nuevo cliente</button>
+          <div class="admin-credits-heading-actions">
+            <button id="credit-new-order" class="button button-dark" type="button">＋ Registrar compra a crédito</button>
+            <button id="new-customer" class="button button-outline" type="button">＋ Nuevo cliente</button>
+          </div>
         </header>
         <div class="credits-overview-grid" aria-label="Resumen de clientes y estado del módulo">
           <article class="admin-card credits-overview-card"><span>Clientes registrados</span><strong id="credits-customer-total">—</strong></article>

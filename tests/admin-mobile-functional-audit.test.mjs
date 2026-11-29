@@ -20,6 +20,8 @@ test("Admin mobile functional audit is confined to local synthetic preview", () 
   assert.match(audit, /Synthetic-Password-123!/);
   assert.ok(audit.includes("Only synthetic auth, product/customer CRUD and in-memory order writes may mutate in this audit"));
   assert.ok(audit.includes("Installment writes must use the synthetic owner session"));
+  assert.match(audit, /#credit-new-order/);
+  assert.match(audit, /Credits shortcut must preselect credit as the payment type/);
   assert.match(audit, /credit-payment-history/);
   assert.match(audit, /Successful product update must use the synthetic owner session/);
   assert.match(audit, /Successful product deletion must use the synthetic owner session/);
@@ -147,7 +149,8 @@ test("Financial and inventory reconciliation audit stays isolated from productio
   assert.match(audit, /inventory-summary-cards/u);
   assert.match(audit, /financial-inventory-dashboard-mobile\.png/u);
   assert.match(audit, /const creditSaleDetails=page\.locator\("\.sales-entry-details"\)/u);
-  assert.match(audit, /creditSaleDetails\.locator\("summary"\)\.click\(\)/u);
+  assert.match(audit, /page\.locator\("#credit-new-order"\)\.click\(\)/u);
+  assert.match(audit, /creditSaleDetails\.evaluate\(node=>node\.open\)/u);
   assert.match(audit, /restricted to isolated local preview/u);
 });
 
