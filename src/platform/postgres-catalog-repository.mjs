@@ -653,12 +653,12 @@ export class PostgresCatalogRepository {
     const statements = [this.db.prepare(`
       INSERT INTO sales_orders
         (id, customer_id, currency_code, payment_type, subtotal_minor, discount_minor,
-         total_minor, paid_minor, balance_minor, extra_expense_minor, due_date, sold_at, notes, created_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+         total_minor, paid_minor, balance_minor, extra_expense_minor, due_date, sold_at, notes, is_historical, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `).bind(
       order.id, order.customerId, order.currency, order.paymentType, order.subtotalMinor,
       order.discountMinor, order.totalMinor, order.paidMinor, order.balanceMinor,
-      order.extraExpenseMinor, order.dueDate, order.soldAt, order.notes, order.createdAt,
+      order.extraExpenseMinor, order.dueDate, order.soldAt, order.notes, order.isHistorical ? 1 : 0, order.createdAt,
     )];
     for (const item of order.items) {
       if (item.stockDeducted) {
@@ -789,7 +789,7 @@ export class PostgresCatalogRepository {
     const rows = await this.queryAll(`
       SELECT o.id, o.customer_id, c.full_name AS customer_name, o.currency_code,
         o.payment_type, o.subtotal_minor, o.discount_minor, o.total_minor, o.paid_minor,
-        o.balance_minor, o.extra_expense_minor, o.due_date, o.sold_at, o.notes, o.created_at,
+        o.balance_minor, o.extra_expense_minor, o.due_date, o.sold_at, o.notes, o.is_historical, o.created_at,
         COUNT(DISTINCT i.id) AS item_count, COALESCE(SUM(i.quantity),0) AS units,
         COALESCE(STRING_AGG(i.product_name || ' × ' || i.quantity::text, ', ' ORDER BY i.product_name), '') AS products,
         COALESCE(SUM(i.quantity * i.unit_cost_minor),0) AS cost_minor
@@ -811,7 +811,7 @@ export class PostgresCatalogRepository {
         id: String(row.id), orderId: String(row.id),
         customerId: row.customer_id == null ? null : String(row.customer_id),
         customerName: row.customer_name == null ? "" : String(row.customer_name),
-        currency: row.currency_code, paymentType: row.payment_type,
+        currency: row.currency_code, paymentType: row.payment_type, isHistorical: row.is_historical === true || Number(row.is_historical) === 1,
         subtotal: Number(row.subtotal_minor) / scale, discount: Number(row.discount_minor) / scale,
         total, paid: Number(row.paid_minor) / scale, balance: Number(row.balance_minor) / scale,
         totalRevenue: total, totalCost: cost, extraExpense: expenses, netProfit: total - cost - expenses,

@@ -1550,7 +1550,7 @@ function renderSalesTable(rows) {
   body.innerHTML=rows.map(s=>{
     const revenue=Number(s.totalRevenue??s.unitSalePrice*s.quantity),cost=Number(s.totalCost??s.unitCost*s.quantity);
     const net=Number(s.netProfit??(revenue-cost-Number(s.extraExpense||0)));
-    const meta=[s.customerName?"Cliente: "+s.customerName:"",s.isCredit?"Al crédito · Pendiente: "+formatMoney(s.balance,s.currency):s.orderId?"Contado":"",s.discount?"Descuento: "+formatMoney(s.discount,s.currency):""].filter(Boolean).join(" · ");
+    const meta=[s.isHistorical?"Venta histórica · Sin movimiento de inventario":"",s.customerName?"Cliente: "+s.customerName:"",s.isCredit?"Al crédito · Pendiente: "+formatMoney(s.balance,s.currency):s.orderId?"Contado":"",s.discount?"Descuento: "+formatMoney(s.discount,s.currency):""].filter(Boolean).join(" · ");
     const product='<strong>'+escapeHtml(s.productName)+'</strong>'+(meta?'<small class="sales-row-meta">'+escapeHtml(meta)+'</small>':"");
     const action=s.orderId?'<span class="muted">—</span>':'<button type="button" data-delete-sale="'+escapeHtml(s.id)+'">Eliminar</button>';
     return '<tr><td data-label="Fecha">'+escapeHtml(s.soldAt)+'</td><td data-label="Producto">'+product+'</td><td data-label="Cantidad">'+s.quantity+'</td><td data-label="Venta">'+formatMoney(revenue,s.currency)+'</td><td data-label="Costo">'+formatMoney(cost,s.currency)+'</td><td data-label="Ganancia neta">'+formatMoney(net,s.currency)+'</td><td data-label="Acción">'+action+'</td></tr>';
@@ -1782,11 +1782,25 @@ function renderSaleCart() {
   syncSaleCreditFields();
 }
 function syncSaleCreditFields() {
-  const credit=$("#sale-payment-type")?.value==="credit",fields=$("#sale-credit-fields");
+  const credit=$("#sale-payment-type")?.value==="credit";
+  const historical=$("#sale-record-mode")?.value==="historical";
+  const fields=$("#sale-credit-fields"),customerFields=$("#sale-customer-fields");
   if(fields)fields.hidden=!credit;
-  const customer=$("#sale-customer");if(customer)customer.required=credit;
-  const total=saleCart.reduce((sum,i)=>sum+i.unitSalePrice*i.quantity,0)-comboDiscountForCart(saleCart,saleCart[0]?.currency||$("#sale-currency")?.value||"NIO");
+  if(customerFields)customerFields.hidden=!(credit||historical);
+  const customer=$("#sale-customer");if(customer)customer.required=credit||historical;
+  const historyTotal=Number($("#sale-historical-unit-sale-price")?.value||0)*Number($("#sale-historical-quantity")?.value||0);
+  const standardTotal=saleCart.reduce((sum,i)=>sum+i.unitSalePrice*i.quantity,0)-comboDiscountForCart(saleCart,saleCart[0]?.currency||$("#sale-currency")?.value||"NIO");
+  const total=historical?historyTotal:standardTotal;
   const due=$("#sale-due-date");if(due)due.required=credit&&total-Number($("#sale-initial-payment")?.value||0)>0;
+}
+function syncSaleModeFields() {
+  const historical=$("#sale-record-mode")?.value==="historical";
+  const standard=$("#sale-standard-fields"),history=$("#sale-historical-fields");
+  if(standard)standard.hidden=historical;
+  if(history)history.hidden=!historical;
+  standard?.querySelectorAll("input,select,button").forEach(control=>{control.disabled=historical;});
+  history?.querySelectorAll("input,select,button").forEach(control=>{control.disabled=!historical;});
+  syncSaleCreditFields();
 }
 function addSaleCartItem() {
   const productId=String($("#sale-product")?.value||""),product=data.products.find(p=>String(p.id)===productId);
@@ -1827,8 +1841,10 @@ function initializeSalesForm() {
   const date=$("#sale-date");if(!date.value)date.value=new Date().toLocaleDateString("en-CA");
   $("#sale-product").innerHTML='<option value="">Seleccionar producto</option>'+data.products.map(p=>'<option value="'+escapeHtml(p.id)+'">'+escapeHtml(p.name)+'</option>').join("");
   $("#sale-currency").innerHTML=data.currencies.map(c=>'<option value="'+escapeHtml(c.code)+'">'+escapeHtml(c.code)+'</option>').join("");
+  $("#sale-historical-currency").innerHTML=data.currencies.map(c=>'<option value="'+escapeHtml(c.code)+'">'+escapeHtml(c.code)+'</option>').join("");
+  $("#sale-historical-currency").value=data.settings?.primaryCurrency||data.currencies[0]?.code||"NIO";
   populateSaleCustomers();
-  if(form.dataset.initialized==="true"){renderSaleCart();return;}
+  if(form.dataset.initialized==="true"){renderSaleCart();syncSaleModeFields();return;}
   form.dataset.initialized="true";
   const applyProductPricing=()=>{
     const p=data.products.find(item=>String(item.id)===$("#sale-product").value);if(!p)return;
@@ -1844,11 +1860,29 @@ function initializeSalesForm() {
   $("#sale-cart-items").addEventListener("click",event=>{const b=event.target.closest("[data-remove-sale-item]");if(!b)return;saleCart=saleCart.filter(i=>i.productId!==b.dataset.removeSaleItem);renderSaleCart();});
   $("#sale-payment-type").addEventListener("change",syncSaleCreditFields);
   $("#sale-initial-payment").addEventListener("input",syncSaleCreditFields);
+  $("#sale-historical-unit-sale-price").addEventListener("input",syncSaleCreditFields);
+  $("#sale-historical-quantity").addEventListener("input",syncSaleCreditFields);
+  $("#sale-record-mode").addEventListener("change",syncSaleModeFields);
   form.addEventListener("submit",async event=>{
     event.preventDefault();
-    if(!saleCart.length){message("#sale-message","Añadí al menos un producto al carrito.",true);return;}
+    const isHistorical=$("#sale-record-mode").value==="historical";
+    if(!isHistorical&&!saleCart.length){message("#sale-message","Añadí al menos un producto al carrito.",true);return;}
     const paymentType=$("#sale-payment-type").value;
-    const payload={
+    const payload=isHistorical?{
+      isHistorical:true,
+      items:[{
+        productName:String($("#sale-historical-product-name").value||"").trim(),
+        quantity:Number($("#sale-historical-quantity").value),
+        unitSalePrice:Number($("#sale-historical-unit-sale-price").value),
+        unitCost:Number($("#sale-historical-unit-cost").value)
+      }],
+      currency:$("#sale-historical-currency").value,soldAt:date.value,paymentType,
+      customerId:$("#sale-customer").value,
+      initialPayment:paymentType==="credit"?Number($("#sale-initial-payment").value||0):0,
+      dueDate:paymentType==="credit"?$("#sale-due-date").value:"",
+      paymentMethod:$("#sale-payment-method").value,
+      extraExpense:Number(form.elements.extraExpense.value||0),notes:String(form.elements.notes.value||"")
+    }:{
       items:saleCart.map(i=>({productId:i.productId,quantity:i.quantity,unitSalePrice:i.unitSalePrice})),
       currency:saleCart[0].currency,soldAt:date.value,paymentType,
       customerId:paymentType==="credit"?$("#sale-customer").value:"",
@@ -1858,15 +1892,16 @@ function initializeSalesForm() {
       extraExpense:Number(form.elements.extraExpense.value||0),notes:String(form.elements.notes.value||"")
     };
     const submit=form.querySelector('button[type="submit"]');submit.disabled=true;
-    message("#sale-message","Registrando venta y movimientos…");
+    message("#sale-message",isHistorical?"Registrando venta histórica sin mover inventario…":"Registrando venta y movimientos…");
     try{
       const result=await api("/api/admin/sales/orders",{method:"POST",body:JSON.stringify(payload)});
       if(!result?.success||!result.order)throw new Error("La API no confirmó el registro de la venta.");
       const order=result.order;saleCart=[];form.reset();date.value=new Date().toLocaleDateString("en-CA");
       form.elements.quantity.value="1";form.elements.extraExpense.value="0";$("#sale-initial-payment").value="0";
-      renderSaleCart();await refresh();salesLoaded=false;await refreshSales();await refreshCreditPortfolio();
+      $("#sale-historical-quantity").value="1";$("#sale-historical-currency").value=data.settings?.primaryCurrency||data.currencies[0]?.code||"NIO";
+      syncSaleModeFields();renderSaleCart();await refresh();salesLoaded=false;await refreshSales();await refreshCreditPortfolio();
       const balance=Number(order.balance||0);
-      message("#sale-message",balance>0?"Venta registrada. Saldo pendiente: "+formatMoney(balance,order.currency)+".":"Venta registrada y pagada correctamente.");
+      message("#sale-message",isHistorical?"Venta histórica registrada. No se descontó inventario; ya se refleja en ganancias.":balance>0?"Venta registrada. Saldo pendiente: "+formatMoney(balance,order.currency)+".":"Venta registrada y pagada correctamente.");
     }catch(error){message("#sale-message",error.message,true);}
     finally{submit.disabled=false;}
   });
@@ -1876,7 +1911,7 @@ function initializeSalesForm() {
     try{await api("/api/admin/sales/"+encodeURIComponent(b.dataset.deleteSale),{method:"DELETE"});await refresh();salesLoaded=false;await refreshSales();}
     catch(error){message("#sale-message",error.message,true);}
   });
-  renderSaleCart();
+  renderSaleCart();syncSaleModeFields();
 }
 function openCreditSaleFromWallet() {
   const salesNavigation = $("#admin-nav-sales");
@@ -1889,6 +1924,8 @@ function openCreditSaleFromWallet() {
 
   salesNavigation.click();
   formDetails.open = true;
+  const recordMode=$("#sale-record-mode");
+  if(recordMode){recordMode.value="standard";recordMode.dispatchEvent(new Event("change",{bubbles:true}));}
   paymentType.value = "credit";
   paymentType.dispatchEvent(new Event("change", { bubbles: true }));
   syncSaleCreditFields();

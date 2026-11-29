@@ -96,6 +96,57 @@ test("Credit order requires an active customer and valid due date; initial payme
   await assert.rejects(() => app.createSaleOrder({ ...base, initialPayment: 800 }), /no puede superar/u);
 });
 
+test("Historical sales accept a custom perfume without a catalog photo or inventory deduction", async () => {
+  const repository = createMemoryRepository();
+  const app = createCatalogApplication({
+    repository,
+    idFactory: () => "historical-1",
+    clock: () => new Date("2026-11-29T12:00:00.000Z"),
+  });
+  const order = await app.createSaleOrder({
+    isHistorical: true,
+    currency: "NIO",
+    paymentType: "cash",
+    soldAt: "2026-11-28",
+    customerId: "c1",
+    extraExpense: 25,
+    items: [{ productName: "Perfume vendido sin foto", quantity: 1, unitSalePrice: 800, unitCost: 550 }],
+  });
+  assert.equal(order.isHistorical, true);
+  assert.equal(order.customerName, "María López");
+  assert.equal(order.items[0].productId, null);
+  assert.equal(order.items[0].productName, "Perfume vendido sin foto");
+  assert.equal(order.items[0].unitSaleMinor, 80000);
+  assert.equal(order.items[0].unitCostMinor, 55000);
+  assert.equal(order.items[0].stockDeducted, false);
+  assert.equal(order.discountMinor, 0, "historical prices are final and must not receive an automatic combo discount");
+  assert.equal(order.totalMinor, 80000);
+  assert.equal(order.paidMinor, 80000);
+  assert.equal(order.balanceMinor, 0);
+  assert.equal(order.extraExpenseMinor, 2500);
+});
+
+test("Historical sales require an active customer, valid unit costs and a non-future date", async () => {
+  const app = createCatalogApplication({
+    repository: createMemoryRepository(),
+    idFactory: () => "historical-validation",
+    clock: () => new Date("2026-11-29T12:00:00.000Z"),
+  });
+  const base = {
+    isHistorical: true,
+    currency: "NIO",
+    soldAt: "2026-11-28",
+    paymentType: "cash",
+    customerId: "c1",
+    items: [{ productName: "Born in Roma", quantity: 1, unitSalePrice: 800, unitCost: 550 }],
+  };
+  await assert.rejects(() => app.createSaleOrder({ ...base, customerId: "" }), /requieren asociar un cliente/u);
+  await assert.rejects(() => app.createSaleOrder({ ...base, customerId: "c2" }), /cliente activo/u);
+  await assert.rejects(() => app.createSaleOrder({ ...base, soldAt: "2026-11-30" }), /fecha futura/u);
+  await assert.rejects(() => app.createSaleOrder({ ...base, items: [{ ...base.items[0], unitCost: undefined }] }), /Costo de compra no es válido/u);
+  await assert.rejects(() => app.createSaleOrder({ ...base, items: [{ ...base.items[0], productName: "A" }] }), /entre 2 y 120 caracteres/u);
+});
+
 test("Sale order validates product, currency, stock and duplicate cart rows", async () => {
   const app = createCatalogApplication({ repository: createMemoryRepository(), idFactory: () => "invalid-order" });
   const base = { currency: "NIO", soldAt: "2026-11-28", items: [{ productId: "p1", quantity: 1 }] };
@@ -124,6 +175,20 @@ test("Sale order does not apply the NIO combo discount to other currencies or bo
   assert.equal(mist.discountMinor, 0);
 });
 
+test("Admin exposes a separate no-photo historical sale form and marks its submission", () => {
+  const html = readFileSync(new URL("../public/admin/index.html", import.meta.url), "utf8");
+  const script = readFileSync(new URL("../public/assets/admin-v2.js", import.meta.url), "utf8");
+  assert.match(html, /id="sale-record-mode"/u);
+  assert.match(html, /value="historical"/u);
+  assert.match(html, /id="sale-historical-product-name"/u);
+  assert.match(html, /id="sale-historical-unit-sale-price"/u);
+  assert.match(html, /id="sale-historical-unit-cost"/u);
+  assert.match(html, /id="sale-customer-fields"/u);
+  assert.match(script, /isHistorical:true/u);
+  assert.match(script, /Registrando venta histórica sin mover inventario/u);
+  assert.match(script, /control\.disabled=historical/u);
+});
+
 test("Order migration keeps cart details, payments and receivable balances separate from legacy sales", () => {
   const sql = readFileSync(new URL("../migrations/0007_credit_sales_orders.sql", import.meta.url), "utf8");
   assert.match(sql, /CREATE TABLE IF NOT EXISTS sales_orders/u);
@@ -132,6 +197,15 @@ test("Order migration keeps cart details, payments and receivable balances separ
   assert.match(sql, /CHECK \(paid_minor \+ balance_minor = total_minor\)/u);
   assert.match(sql, /CHECK \(payment_type <> 'credit' OR customer_id IS NOT NULL\)/u);
   assert.match(sql, /payment_kind IN \('initial', 'installment'\)/u);
+});
+
+test("Historical sales migration defaults all existing orders to standard origin", () => {
+  const sql = readFileSync(new URL("../migrations/0008_historical_sales_origin.sql", import.meta.url), "utf8");
+  assert.match(sql, /ALTER TABLE sales_orders/u);
+  assert.match(sql, /ADD COLUMN IF NOT EXISTS is_historical SMALLINT NOT NULL DEFAULT 0/u);
+  assert.match(sql, /CHECK \(is_historical IN \(0, 1\)\)/u);
+  assert.match(sql, /idx_sales_orders_historical_date/u);
+  assert.match(sql, /do not run automatically against production/u);
 });
 
 test("Repository persists order, inventory changes, items and initial payment in one batch", async () => {
@@ -146,7 +220,7 @@ test("Repository persists order, inventory changes, items and initial payment in
   const repository = new PostgresCatalogRepository(database);
   repository.getSaleOrder = async id => ({ id, saved: true });
   const saved = await repository.saveSaleOrder({
-    id: "order-1", customerId: "c1", currency: "NIO", paymentType: "credit",
+    id: "order-1", customerId: "c1", currency: "NIO", paymentType: "credit", isHistorical: true,
     subtotalMinor: 155000, discountMinor: 10000, totalMinor: 145000, paidMinor: 50000, balanceMinor: 95000,
     extraExpenseMinor: 0, dueDate: "2026-12-15", soldAt: "2026-11-28", notes: "", createdAt: "2026-11-28T12:00:00.000Z",
     items: [
@@ -159,6 +233,8 @@ test("Repository persists order, inventory changes, items and initial payment in
   assert.equal(batches.length, 1);
   assert.equal(batches[0].length, 4);
   assert.match(batches[0][0].sql, /INSERT INTO sales_orders/u);
+  assert.match(batches[0][0].sql, /is_historical/u);
+  assert.equal(batches[0][0].values[13], 1, "the historical origin must persist without changing the existing insert batch");
   assert.match(batches[0][1].sql, /UPDATE products/u);
   assert.match(batches[0][1].sql, /INSERT INTO inventory_stock_movements/u);
   assert.match(batches[0][2].sql, /INSERT INTO sales_order_items/u);
