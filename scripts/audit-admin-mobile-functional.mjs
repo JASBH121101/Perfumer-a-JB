@@ -22,6 +22,8 @@ const context=await browser.newContext({viewport:{width:390,height:844},deviceSc
 await context.addInitScript(()=>{
   window.__jbPrintCalls=0;
   window.print=()=>{window.__jbPrintCalls++;};
+  // Establish the QA-only owner session before the Admin module performs its first authenticated reads.
+  try { sessionStorage.setItem("jb_session_token", "synthetic-qa-session"); } catch {}
 });
 try{
   const page=await context.newPage();
@@ -62,6 +64,8 @@ try{
   });
   await page.route("**/api/auth/logout",route=>route.fulfill({status:200,contentType:"application/json",body:'{"success":true}'}));
   await page.goto(adminUrl,{waitUntil:"domcontentloaded",timeout:30000});
+  const initialSyntheticSession=await page.evaluate(()=>sessionStorage.getItem("jb_session_token"));
+  assert.equal(initialSyntheticSession,"synthetic-qa-session","Synthetic owner session must exist before Admin makes authenticated supplier/procurement reads");
   await page.waitForFunction(()=>Boolean(document.querySelector("#dashboard")&&!document.querySelector("#dashboard").hidden),null,{timeout:15000});
   const resetSyntheticProducts=await page.evaluate(async()=>{
     const response=await fetch("/__qa/reset-products",{method:"POST",headers:{Authorization:"Bearer synthetic-qa-session"}});
