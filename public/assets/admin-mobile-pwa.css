@@ -4,7 +4,7 @@
 .admin-shell{padding-top:clamp(18px,4vw,36px);}
 .admin-shell #dashboard{min-width:0;}
 .admin-nav{z-index:40;}
-@media(max-width:900px){.admin-shell #dashboard{grid-template-columns:minmax(0,1fr);gap:0;}.admin-nav{grid-column:1;grid-row:auto;position:fixed;left:10px;right:10px;bottom:calc(8px + env(safe-area-inset-bottom,0px));top:auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;padding:7px 5px;background:rgba(255,253,249,.97);border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 28px #201b1720;backdrop-filter:blur(12px);}.admin-nav button{min-width:0;min-height:54px;padding:5px 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-align:center;font-size:10px;}.admin-nav button>span{width:auto;height:auto;font-size:18px;line-height:1.1;}.admin-nav button strong{font-size:9px;line-height:1.2;white-space:nowrap;}.admin-nav button[aria-current=page]{background:#f3ece2;color:var(--ink);}.admin-module{grid-column:1;grid-row:auto;min-width:0;}.admin-shell #dashboard>.admin-title{margin-bottom:14px;}.admin-shell .admin-title h1{font-size:clamp(28px,8vw,36px);}.admin-actions{gap:6px;}.admin-actions .button{min-height:42px;}.admin-home-heading{align-items:flex-start;flex-direction:column;}.admin-home-actions{width:100%;}.admin-home-actions .button{flex:1;min-height:42px;}.table-wrap{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;}.admin-card,.stat-card{min-width:0;overflow-wrap:anywhere;}}
+@media(max-width:900px){.admin-shell #dashboard{grid-template-columns:minmax(0,1fr);gap:0;}.admin-nav{grid-column:1;grid-row:auto;position:fixed;left:10px;right:10px;bottom:calc(8px + env(safe-area-inset-bottom,0px));top:auto;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;padding:7px 5px;background:rgba(255,253,249,.97);border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 28px #201b1720;backdrop-filter:blur(12px);}.admin-nav button{min-width:0;min-height:54px;padding:5px 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-align:center;font-size:10px;}.admin-nav button>span{width:auto;height:auto;font-size:18px;line-height:1.1;}.admin-nav button strong{font-size:9px;line-height:1.2;white-space:nowrap;}.admin-nav button[aria-current=page]{background:#f3ece2;color:var(--ink);}.admin-module{grid-column:1;grid-row:auto;min-width:0;}.admin-shell #dashboard>.admin-title{margin-bottom:14px;}.admin-shell .admin-title h1{font-size:clamp(28px,8vw,36px);}.admin-actions{gap:6px;}.admin-actions .button{min-height:42px;}.admin-home-heading{align-items:flex-start;flex-direction:column;}.admin-home-actions{width:100%;}.admin-home-actions .button{flex:1;min-height:42px;}.table-wrap{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;}.admin-card,.stat-card{min-width:0;overflow-wrap:anywhere;}}
 @media(max-width:480px){.admin-shell{padding:18px 10px calc(100px + env(safe-area-inset-bottom,0px));}.admin-shell h1{font-size:30px;}.login-panel{margin:18px auto;padding:20px 16px;}.admin-header .brand-logo{width:48px;height:48px;}.admin-header .header-link{font-size:12px;}.admin-title{gap:10px;}.admin-actions .button{font-size:10px;padding:9px 6px;}.admin-nav{left:7px;right:7px;bottom:calc(6px + env(safe-area-inset-bottom,0px));padding:5px 3px;}.admin-nav button{min-height:50px;}.admin-nav button strong{font-size:8px;}}
 
 
@@ -309,7 +309,7 @@
     inset-inline-end:calc(8px + env(safe-area-inset-right,0px));
     inset-block-end:0;
     display:grid;
-    grid-template-columns:repeat(5,minmax(0,1fr));
+    grid-template-columns:repeat(7,minmax(0,1fr));
     align-items:stretch;
     gap:3px;
     width:auto;
@@ -2212,4 +2212,44 @@
 @media(max-width:650px){
   .admin-body .purchase-payables-summary{display:grid;grid-template-columns:1fr;}
   .admin-body .purchase-payables-summary article{min-width:0;}
+}
+
+/* Blocks 5–6 — operating expense ledger and responsive finance controls. */
+.admin-body .admin-expenses-module{display:grid;gap:13px;min-width:0;}
+.admin-body .admin-expenses-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;}
+.admin-body .admin-expenses-heading h2{margin:0;color:#342329;font-size:21px;}
+.admin-body .admin-expenses-heading p.muted{margin:5px 0 0;font-size:12px;line-height:1.5;}
+.admin-body .admin-expenses-month{display:grid;gap:5px;min-width:170px;color:var(--ink);font-size:12px;font-weight:650;}
+.admin-body .admin-expenses-month input{min-height:42px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;font:inherit;}
+.admin-body .admin-expenses-summary-card,.admin-body .operating-expense-register,.admin-body .operating-expense-history{display:grid;gap:12px;padding:15px;}
+.admin-body .operating-expense-summary{display:grid;gap:10px;}
+.admin-body .operating-expense-currency{padding:12px;border:1px solid #e9dfd6;border-radius:10px;background:#fffefa;}
+.admin-body .operating-expense-currency h4{margin:0 0 8px;color:#68404c;font-size:14px;}
+.admin-body .operating-expense-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;}
+.admin-body .operating-expense-metrics article{min-width:0;padding:9px;border:1px solid #eee6df;border-radius:8px;background:#fff;}
+.admin-body .operating-expense-metrics span{display:block;color:#766a62;font-size:11px;font-weight:650;}
+.admin-body .operating-expense-metrics strong{display:block;margin-top:4px;color:#342329;font-size:14px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;}
+.admin-body .operating-expense-metrics .is-profit strong{color:#28694d;}
+.admin-body .operating-expense-summary-note{margin:0;font-size:12px;line-height:1.55;}
+.admin-body .operating-expense-register .form-grid{gap:11px;}
+.admin-body .operating-expense-register label{min-width:0;font-size:12px;}
+.admin-body .operating-expense-register input,.admin-body .operating-expense-register select{min-height:42px;font-size:13px;}
+.admin-body .operating-expenses-list{display:grid;gap:8px;}
+.admin-body .operating-expense-item{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:7px 12px;padding:11px;border:1px solid #eee6df;border-radius:9px;background:#fffefa;}
+.admin-body .operating-expense-item-copy{display:grid;gap:4px;min-width:0;}
+.admin-body .operating-expense-item-copy strong{font-size:13px;overflow-wrap:anywhere;}
+.admin-body .operating-expense-item-copy small{color:#766a62;font-size:12px;line-height:1.4;}
+.admin-body .operating-expense-item-amount{font-size:14px;font-weight:750;font-variant-numeric:tabular-nums;text-align:right;overflow-wrap:anywhere;}
+.admin-body .operating-expense-item button{grid-column:2;justify-self:end;min-height:34px;padding:5px 9px;border:1px solid #ddc8c3;border-radius:7px;background:#fff;color:#8b413a;font-size:12px;font-weight:650;}
+@media(max-width:650px){
+  .admin-body .admin-expenses-heading{align-items:stretch;flex-direction:column;}
+  .admin-body .admin-expenses-month{min-width:0;width:100%;}
+  .admin-body .admin-expenses-summary-card,.admin-body .operating-expense-register,.admin-body .operating-expense-history{padding:12px;}
+  .admin-body .operating-expense-metrics{grid-template-columns:repeat(2,minmax(0,1fr));}
+  .admin-body .operating-expense-metrics strong{font-size:13px;}
+  .admin-body .operating-expense-register .form-actions{display:grid;grid-template-columns:1fr;}
+  .admin-body .operating-expense-register .form-actions .button{width:100%;min-height:44px;}
+  .admin-body .operating-expense-item{grid-template-columns:minmax(0,1fr);}
+  .admin-body .operating-expense-item-amount{text-align:left;}
+  .admin-body .operating-expense-item button{grid-column:1;justify-self:start;min-height:38px;}
 }

@@ -12,10 +12,10 @@
   <link rel="apple-touch-icon" href="../assets/pwa-admin-apple-touch-icon.png" sizes="180x180" type="image/png">
   <title>Administración — Perfumería JB</title>
   <link rel="stylesheet" href="../assets/styles.css?v=20261123-audience-chart-v1">
-  <link rel="stylesheet" href="../assets/admin-mobile-pwa.css?v=20261129-suppliers-procurement-inventory-v1">
+  <link rel="stylesheet" href="../assets/admin-mobile-pwa.css?v=20261129-operating-expenses-ux-v1">
   <script src="../assets/runtime-config.js"></script>
-  <script type="module" src="../assets/admin-navigation.js?v=20261128-credit-installments-v1"></script>
-  <script type="module" src="../assets/admin-v2.js?v=20261129-suppliers-procurement-inventory-v1"></script>
+  <script type="module" src="../assets/admin-navigation.js?v=20261129-operating-expenses-ux-v1"></script>
+  <script type="module" src="../assets/admin-v2.js?v=20261129-operating-expenses-ux-v1"></script>
 </head>
 <body class="admin-body">
   <header class="site-header admin-header"><a class="brand" href="../"><img class="brand-logo" src="../assets/logo-perfumeria-jb.svg" alt="Perfumería JB" width="66" height="66"></a><a class="header-link" href="../">Ver tienda ↗</a></header>
@@ -46,6 +46,7 @@
         <button id="admin-nav-home" type="button" data-admin-nav="home" aria-controls="admin-panel-home" aria-current="page"><span aria-hidden="true">⌂</span><strong>Inicio</strong></button>
         <button id="admin-nav-catalog" type="button" data-admin-nav="catalog" aria-controls="admin-panel-catalog"><span aria-hidden="true">▤</span><strong>Catálogo</strong></button>
         <button id="admin-nav-sales" type="button" data-admin-nav="sales" aria-controls="admin-panel-sales"><span aria-hidden="true">＄</span><strong>Ventas</strong></button>
+        <button id="admin-nav-expenses" type="button" data-admin-nav="expenses" aria-controls="admin-panel-expenses"><span aria-hidden="true">↘</span><strong>Gastos</strong></button>
         <button id="admin-nav-credits" type="button" data-admin-nav="credits" aria-controls="admin-panel-credits"><span aria-hidden="true">▣</span><strong>Créditos</strong></button>
         <button id="admin-nav-pdf" type="button" data-admin-nav="pdf" aria-controls="admin-panel-pdf"><span aria-hidden="true">▧</span><strong>PDF</strong></button>
         <button id="admin-nav-settings" type="button" data-admin-nav="settings" aria-controls="admin-panel-settings"><span aria-hidden="true">⚙</span><strong>Ajustes</strong></button>
@@ -280,6 +281,39 @@
         <div class="table-wrap admin-table-wrap sales-table-wrap"><table><thead><tr><th>Fecha</th><th>Producto</th><th>Cantidad</th><th>Venta</th><th>Costo</th><th>Ganancia neta</th><th>Acción</th></tr></thead><tbody id="sales-table"></tbody></table></div>
       </section>
       </section>
+      <section id="admin-panel-expenses" class="admin-module admin-expenses-module" data-admin-panel="expenses" role="region" aria-labelledby="admin-nav-expenses" hidden>
+        <header class="admin-settings-heading admin-expenses-heading">
+          <div><p class="eyebrow">CONTROL FINANCIERO</p><h2>Gastos operativos</h2><p class="muted">Registrá los costos generales del negocio y revisá cómo afectan la utilidad neta mensual.</p></div>
+          <label class="admin-expenses-month">Mes del informe<input id="expenses-month" type="month" aria-label="Mes del informe de gastos"></label>
+        </header>
+        <section class="admin-card admin-expenses-summary-card" aria-labelledby="operating-expense-summary-title">
+          <div class="card-heading"><div><p class="eyebrow">RESULTADO DEL PERÍODO</p><h3 id="operating-expense-summary-title">Ganancia y gastos</h3></div></div>
+          <div id="operating-expense-summary" class="operating-expense-summary" aria-live="polite"><p class="muted">Seleccioná un mes para consultar los resultados.</p></div>
+          <p class="muted operating-expense-summary-note">La ganancia bruta resta el costo de mercancía. La utilidad neta también descuenta gastos vinculados a ventas y gastos operativos registrados. Las compras de inventario no se vuelven a restar aquí: su costo se reconoce al vender el producto.</p>
+        </section>
+        <section class="admin-card operating-expense-register" aria-labelledby="operating-expense-form-title">
+          <div class="card-heading"><div><p class="eyebrow">NUEVO MOVIMIENTO</p><h3 id="operating-expense-form-title">Registrar gasto</h3></div></div>
+          <form id="operating-expense-form" class="form-grid">
+            <label class="field-wide">Descripción<input name="description" type="text" minlength="2" maxlength="160" required placeholder="Ej. Publicidad de Facebook"></label>
+            <label>Categoría<select name="category" required>
+              <option value="delivery">Entrega / delivery</option><option value="marketing">Publicidad / marketing</option>
+              <option value="rent">Alquiler</option><option value="utilities">Servicios básicos</option>
+              <option value="supplies">Suministros</option><option value="packaging">Empaque</option>
+              <option value="fees">Comisiones / tarifas</option><option value="transport">Transporte</option>
+              <option value="taxes">Impuestos</option><option value="other">Otros</option>
+            </select></label>
+            <label>Moneda<select id="operating-expense-currency" name="currency" required></select></label>
+            <label>Monto<input name="amount" type="number" min="0.01" max="999999999" step="0.01" required inputmode="decimal" placeholder="0.00"></label>
+            <label>Fecha<input id="operating-expense-date" name="expenseDate" type="date" required></label>
+            <label class="field-wide">Nota (opcional)<input name="notes" type="text" maxlength="500" placeholder="Referencia, proveedor o detalle"></label>
+            <div class="field-wide form-actions"><button class="button button-dark" type="submit">Guardar gasto</button><p id="operating-expense-message" class="form-message" role="status" aria-live="polite"></p></div>
+          </form>
+        </section>
+        <section class="admin-card operating-expense-history" aria-labelledby="operating-expense-history-title">
+          <div class="card-heading"><div><p class="eyebrow">MOVIMIENTOS DEL MES</p><h3 id="operating-expense-history-title">Gastos registrados</h3></div><span id="operating-expenses-count" class="muted">—</span></div>
+          <div id="operating-expenses-list" class="operating-expenses-list" aria-live="polite"><p class="muted">Cargando gastos…</p></div>
+        </section>
+      </section>
       <section id="admin-panel-home" class="admin-module admin-home-dashboard" data-admin-panel="home" role="region" aria-labelledby="admin-nav-home">
         <div class="admin-home-heading">
           <div><p class="eyebrow">VISTA GENERAL</p><h2>Resumen del catálogo</h2></div>
@@ -308,7 +342,7 @@
             <button class="button button-outline" type="button" data-admin-nav="sales">Ver ventas</button>
           </div>
           <div id="dashboard-finance-summary" class="dashboard-finance-summary" aria-live="polite"><p class="muted">Cargando resultados…</p></div>
-          <p class="muted dashboard-finance-note">La utilidad es estimada: resta costo de mercancía y gastos adicionales asociados a cada venta. No incluye gastos generales que todavía no se registran en el sistema.</p>
+          <p class="muted dashboard-finance-note">La utilidad neta descuenta costo de mercancía, gastos vinculados a ventas y gastos operativos registrados en el libro de gastos.</p>
         </section>
 
         <section class="admin-card inventory-stock-alerts-card" aria-labelledby="inventory-stock-alerts-title">
