@@ -1,5 +1,6 @@
 import { normalizeStorefrontSettings } from "../domain/storefront-settings.mjs";
 import { DEFAULT_CATALOG_SETTINGS, normalizeCatalogSettings, normalizeStockLowThreshold } from "../domain/catalog-settings.mjs";
+import { calculateInventoryRotationMetrics } from "../domain/inventory-rotation.mjs";
 const PRODUCT_SELECT = `
   SELECT
     p.id, p.sku, p.name, p.slug, p.template_category_id, p.catalog_category_id,
@@ -1332,6 +1333,151 @@ export class PostgresCatalogRepository {
         lastPurchaseAt: row.last_purchase_at ?? null, lastSupplierName: row.last_supplier_name ?? null,
       };
     });
+  }
+
+
+  /**
+   * Reconstructs each product's time-weighted average stock from the auditable
+   * movement ledger, then divides stock-deducted units sold by that average.
+   */
+  async getInventoryRotation({ days = 30 } = {}) {
+    const requestedDays = Number(days);
+    if (![30, 60, 90].includes(requestedDays)) throw new TypeError("El período debe ser de 30, 60 o 90 días");
+    const clockValue = this.clock();
+    const endAt = (clockValue instanceof Date ? clockValue : new Date(clockValue)).toISOString();
+    const endMs = new Date(endAt).getTime();
+    const requestedStartMs = endMs - requestedDays * 86400000;
+    const history = await this.queryFirst(`
+      SELECT MIN(created_at)::text AS history_start_at,
+        (SELECT COUNT(*)::integer FROM products p
+         WHERE p.stock_quantity > 0 AND NOT EXISTS (
+           SELECT 1 FROM inventory_stock_movements m WHERE m.product_id = p.id
+         )) AS untracked_products
+      FROM inventory_stock_movements
+    `);
+    const rawHistoryStart = history?.history_start_at ?? null;
+    const parsedHistoryStart = rawHistoryStart ? new Date(rawHistoryStart).getTime() : Number.NaN;
+    const historyStartMs = Number.isFinite(parsedHistoryStart) && parsedHistoryStart <= endMs ? parsedHistoryStart : null;
+    const startMs = historyStartMs === null ? endMs : Math.max(requestedStartMs, historyStartMs);
+    const startAt = new Date(startMs).toISOString();
+    const effectiveDays = Math.max(0, (endMs - startMs) / 86400000);
+    const historyStartDate = historyStartMs === null ? null : new Date(historyStartMs).toISOString();
+    const untrackedProducts = Number(history?.untracked_products ?? 0);
+    const historyAvailable = historyStartMs !== null && effectiveDays > 0;
+    const historyLimited = !historyAvailable || startMs > requestedStartMs + 60000;
+
+    if (!historyAvailable) {
+      return {
+        requestedDays, effectiveDays: 0, from: null, to: endAt, historyStartDate,
+        historyAvailable: false, historyLimited: true,
+        dataQuality: { complete: untrackedProducts === 0, untrackedProducts },
+        summary: { unitsSold: null, averageStockUnits: null, rotationRate: null, daysPerTurn: null, status: "insufficient_history" },
+        items: [],
+      };
+    }
+
+    const startDate = startAt.slice(0, 10), endDate = endAt.slice(0, 10);
+    const rows = await this.queryAll(`
+      WITH movement_rows AS (
+        SELECT COALESCE(product_id, reference_id) AS product_id, product_name,
+          created_at::timestamptz AS point_at, quantity_after::numeric AS quantity_after, id
+        FROM inventory_stock_movements
+        WHERE COALESCE(product_id, reference_id) IS NOT NULL
+          AND created_at::timestamptz <= ?::timestamptz
+      ),
+      product_ids AS (SELECT DISTINCT product_id FROM movement_rows),
+      opening AS (
+        SELECT DISTINCT ON (product_id) product_id, product_name, quantity_after, point_at, id
+        FROM movement_rows WHERE point_at <= ?::timestamptz
+        ORDER BY product_id, point_at DESC, id DESC
+      ),
+      latest_names AS (
+        SELECT DISTINCT ON (product_id) product_id, product_name
+        FROM movement_rows ORDER BY product_id, point_at DESC, id DESC
+      ),
+      anchors AS (
+        SELECT ids.product_id,
+          COALESCE(p.name, opening.product_name, latest_names.product_name, 'Producto retirado') AS product_name,
+          COALESCE(opening.quantity_after, 0)::numeric AS quantity_after,
+          ?::timestamptz AS point_at, '0'::text AS movement_id
+        FROM product_ids ids
+        LEFT JOIN products p ON p.id = ids.product_id
+        LEFT JOIN opening ON opening.product_id = ids.product_id
+        LEFT JOIN latest_names ON latest_names.product_id = ids.product_id
+      ),
+      movement_points AS (
+        SELECT product_id, product_name, quantity_after, point_at, id AS movement_id
+        FROM movement_rows WHERE point_at > ?::timestamptz AND point_at < ?::timestamptz
+      ),
+      timeline AS (
+        SELECT * FROM anchors
+        UNION ALL SELECT * FROM movement_points
+      ),
+      intervals AS (
+        SELECT product_id, product_name, quantity_after, point_at,
+          LEAD(point_at, 1, ?::timestamptz) OVER (
+            PARTITION BY product_id ORDER BY point_at, movement_id
+          ) AS next_at
+        FROM timeline
+      ),
+      average_stock AS (
+        SELECT product_id, MAX(product_name) AS product_name,
+          SUM(quantity_after * GREATEST(EXTRACT(EPOCH FROM (next_at - point_at)), 0))
+          / NULLIF(EXTRACT(EPOCH FROM (?::timestamptz - ?::timestamptz)), 0) AS average_stock_units
+        FROM intervals GROUP BY product_id
+      ),
+      sold AS (
+        SELECT product_id, SUM(quantity)::integer AS units_sold FROM (
+          SELECT product_id, quantity FROM sales
+          WHERE stock_deducted = 1 AND product_id IS NOT NULL AND sold_at >= ? AND sold_at <= ?
+          UNION ALL
+          SELECT i.product_id, i.quantity FROM sales_order_items i
+          JOIN sales_orders o ON o.id = i.order_id
+          WHERE i.stock_deducted = 1 AND i.product_id IS NOT NULL
+            AND o.is_historical = 0 AND o.sold_at >= ? AND o.sold_at <= ?
+        ) sale_rows GROUP BY product_id
+      ),
+      all_product_ids AS (
+        SELECT product_id FROM average_stock UNION SELECT product_id FROM sold
+      )
+      SELECT ids.product_id,
+        COALESCE(p.name, average_stock.product_name, 'Producto retirado') AS product_name,
+        COALESCE(p.stock_quantity, 0)::integer AS current_stock,
+        COALESCE(average_stock.average_stock_units, 0)::numeric AS average_stock_units,
+        COALESCE(sold.units_sold, 0)::integer AS units_sold
+      FROM all_product_ids ids
+      LEFT JOIN products p ON p.id = ids.product_id
+      LEFT JOIN average_stock ON average_stock.product_id = ids.product_id
+      LEFT JOIN sold ON sold.product_id = ids.product_id
+      ORDER BY units_sold ASC, lower(COALESCE(p.name, average_stock.product_name, '')) ASC
+    `, [endAt, startAt, startAt, startAt, endAt, endAt, endAt, startAt, startDate, endDate, startDate, endDate]);
+
+    const round = (value, places = 2) => {
+      const numeric = Number(value), factor = 10 ** places;
+      return Number.isFinite(numeric) ? Math.round(numeric * factor) / factor : 0;
+    };
+    const items = rows.map(row => {
+      const unitsSold = Number(row.units_sold ?? 0);
+      const averageStockUnits = Number(row.average_stock_units ?? 0);
+      return {
+        productId: String(row.product_id), productName: String(row.product_name ?? "Producto sin nombre"),
+        currentStock: Number(row.current_stock ?? 0), unitsSold,
+        averageStockUnits: round(averageStockUnits),
+        ...calculateInventoryRotationMetrics({ unitsSold, averageStockUnits, periodDays: effectiveDays }),
+      };
+    });
+    const unitsSold = items.reduce((sum, item) => sum + item.unitsSold, 0);
+    const averageStockUnits = items.reduce((sum, item) => sum + item.averageStockUnits, 0);
+    return {
+      requestedDays, effectiveDays: round(effectiveDays), from: startAt, to: endAt,
+      historyStartDate, historyAvailable: true, historyLimited,
+      dataQuality: { complete: untrackedProducts === 0, untrackedProducts },
+      summary: {
+        unitsSold, averageStockUnits: round(averageStockUnits),
+        ...calculateInventoryRotationMetrics({ unitsSold, averageStockUnits, periodDays: effectiveDays }),
+      },
+      items,
+    };
   }
 
   async listStockMovements({ limit = 50 } = {}) {

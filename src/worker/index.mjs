@@ -429,6 +429,12 @@ async function handleAdmin(request, url, application, database, now, env) {
   if (pathname === "/api/admin/inventory/intelligence" && request.method === "GET") {
     return json({ success: true, products: await application.getInventoryIntelligence() });
   }
+  if (pathname === "/api/admin/inventory/rotation" && request.method === "GET") {
+    const rawDays = url.searchParams.get("days");
+    const days = rawDays === null ? 30 : Number(rawDays);
+    if (![30, 60, 90].includes(days)) throw new HttpError(400, "invalid_inventory_rotation_period", "El período debe ser de 30, 60 o 90 días");
+    return json({ success: true, rotation: await application.getInventoryRotation({ days }) });
+  }
 
   if (pathname === "/api/admin/photos" && request.method === "POST") {
     assertOrigin(request, url, env);

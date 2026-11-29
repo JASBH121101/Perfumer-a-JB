@@ -845,6 +845,12 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
       const settings = await repository.getCatalogSettings();
       return repository.getInventoryIntelligence({ lowStockThreshold: settings?.stockLowThreshold ?? 3 });
     },
+    async getInventoryRotation({ days = 30 } = {}) {
+      const period = Number(days);
+      if (![30, 60, 90].includes(period)) throw new TypeError("El período debe ser de 30, 60 o 90 días");
+      if (typeof repository.getInventoryRotation !== "function") throw new Error("Inventory rotation is not available in this repository");
+      return repository.getInventoryRotation({ days: period });
+    },
 
     async getAdminBootstrapData() {
       const [products, categories, currencies, fieldDefinitions, settings, contacts] = await Promise.all([
