@@ -98,10 +98,10 @@ test("Admin exposes the PDF design selector and applies it to both preview and g
   const admin = readFileSync(new URL("../public/admin/index.html", import.meta.url), "utf8");
   const script = readFileSync(new URL("../public/assets/admin-v2.js", import.meta.url), "utf8");
   const styles = readFileSync(new URL("../public/assets/styles.css", import.meta.url), "utf8");
-  assert.doesNotMatch(adminHtml, /pdf-watermark-text/u, "The manual watermark text field must remain removed");
-  assert.match(adminHtml, /<option value="brand">Logo JB \(automático\)<\/option>/u);
-  assert.match(adminHtml, /pdf-watermark-opacity-value[^>]*>10%/u);
-  assert.match(adminHtml, /pdf-watermark-size-value[^>]*>60%/u);
+  assert.doesNotMatch(admin, /pdf-watermark-text/u, "The manual watermark text field must remain removed");
+  assert.match(admin, /<option value="brand">Logo JB \(automático\)<\/option>/u);
+  assert.match(admin, /pdf-watermark-opacity-value[^>]*>10%/u);
+  assert.match(admin, /pdf-watermark-size-value[^>]*>60%/u);
   for (const id of ["pdf-design-dialog", "pdf-template", "pdf-campaign", "pdf-watermark-mode", "pdf-watermark-opacity", "pdf-watermark-size", "pdf-watermark-position"]) {
     assert.ok(admin.includes(`id="${id}"`), `Admin contains ${id}`);
   }
