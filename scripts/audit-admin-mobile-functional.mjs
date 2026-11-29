@@ -469,6 +469,67 @@ try{
   assert.equal((await page.locator("#products-table tr").filter({hasText:"QA Perfume CRUD Edited"}).locator(".product-stock-value").innerText()).trim(),"2");
   assert.equal((await page.locator("#products-table tr").filter({hasText:"QA Credit Duo Fragrance"}).locator(".product-stock-value").innerText()).trim(),"4");
   check("Credit order links one customer to two distinct products, applies the duo discount once, collects the initial payment, and preserves revenue/inventory consistency");
+
+  // Block 5 — reconcile persisted synthetic sales, credit and stock ledgers at the API boundary.
+  const financialLedgerSnapshot=await page.evaluate(async()=>{
+    const token=sessionStorage.getItem("jb_session_token");
+    const headers={Authorization:"Bearer "+token};
+    const paths=["/api/admin/bootstrap-data","/api/admin/stock-movements","/api/admin/sales/summary?period=all","/api/admin/sales/credit-summary","/api/admin/sales/orders?paymentType=credit"];
+    const responses=await Promise.all(paths.map(path=>fetch(path,{headers})));
+    const payloads=await Promise.all(responses.map(async response=>({ok:response.ok,status:response.status,body:await response.json()})));
+    if(payloads.some(item=>!item.ok))throw new Error("Financial reconciliation API returned a non-success status: "+JSON.stringify(payloads.map(item=>item.status)));
+    const [bootstrap,movementResult,salesResult,creditResult,ordersResult]=payloads.map(item=>item.body);
+    const movements=movementResult.movements||[];
+    const stockReconciliation=(bootstrap.products||[]).map(product=>{
+      const productMovements=movements.filter(item=>String(item.productId||"")===String(product.id));
+      const movementNet=productMovements.reduce((sum,item)=>sum+Number(item.quantityChange||0),0);
+      return {id:product.id,name:product.name,stock:Number(product.stockQuantity||0),movementNet,movementCount:productMovements.length};
+    });
+    const creditOrder=(ordersResult.orders||[]).find(order=>order.customerName==="QA Credit Customer")||null;
+    return {
+      products:bootstrap.products||[],
+      movementCount:movements.length,
+      stockReconciliation,
+      salesSummary:salesResult.summary||[],
+      creditSummary:creditResult.summary||[],
+      creditOrder
+    };
+  });
+  assert.ok(financialLedgerSnapshot.products.length>=3,"Financial audit must include independently created synthetic products");
+  assert.ok(financialLedgerSnapshot.movementCount>=8,"Inventory audit must include initial stock, adjustments and order deductions");
+  for(const product of financialLedgerSnapshot.stockReconciliation){
+    assert.equal(product.movementNet,product.stock,"Stock must reconcile to the complete movement ledger for "+product.name+": "+JSON.stringify(product));
+  }
+  const nioSales=financialLedgerSnapshot.salesSummary.find(row=>row.currency==="NIO");
+  assert.ok(nioSales,"NIO sales summary group must exist");
+  assert.equal(nioSales.saleCount,2,"The ledger must count one cash order and one credit order");
+  assert.equal(nioSales.units,4,"Sales units must count all order lines and quantities");
+  assert.equal(nioSales.revenue,2400,"Discounted order totals, not collected payments, must form revenue");
+  assert.equal(nioSales.cost,1000,"Cost of goods must use each order line's saved unit cost");
+  assert.equal(nioSales.grossProfit,1400,"Gross profit must equal discounted revenue minus product cost");
+  assert.equal(nioSales.expenses,50,"Extra expenses must be recognized once");
+  assert.equal(nioSales.netProfit,1350,"Net profit must deduct product cost and extra expenses exactly once");
+  const nioCredit=financialLedgerSnapshot.creditSummary.find(row=>row.currency==="NIO");
+  assert.ok(nioCredit,"NIO receivable summary group must exist");
+  assert.equal(nioCredit.orderCount,1);
+  assert.equal(nioCredit.creditSold,1200);
+  assert.equal(nioCredit.collected,200);
+  assert.equal(nioCredit.outstanding,1000);
+  assert.equal(nioCredit.openOrders,1);
+  const persistedCreditOrder=financialLedgerSnapshot.creditOrder;
+  assert.ok(persistedCreditOrder,"Credit order must be present in the credit ledger");
+  assert.equal(persistedCreditOrder.itemCount,2,"Credit order must retain two separate product rows");
+  assert.equal(persistedCreditOrder.quantity,2);
+  assert.equal(persistedCreditOrder.subtotal,1300);
+  assert.equal(persistedCreditOrder.discount,100);
+  assert.equal(persistedCreditOrder.total,1200);
+  assert.equal(persistedCreditOrder.paid,200);
+  assert.equal(persistedCreditOrder.balance,1000);
+  assert.equal(persistedCreditOrder.totalCost,500);
+  assert.ok(persistedCreditOrder.productName.includes("QA Perfume CRUD Edited"));
+  assert.ok(persistedCreditOrder.productName.includes("QA Credit Duo Fragrance"));
+  check("Financial ledger reconciles cash and credit orders, discounts, costs, expenses, receivables and every product stock movement",{stockReconciliation:financialLedgerSnapshot.stockReconciliation,salesSummary:nioSales,creditSummary:nioCredit,creditOrder:persistedCreditOrder});
+
   await page.locator('.admin-nav [data-admin-nav="credits"]').click();
   const ledgerGeometry=await page.evaluate(()=>{
     const wrap=document.querySelector(".credits-order-history .table-wrap");
