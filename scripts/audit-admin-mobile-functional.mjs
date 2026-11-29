@@ -437,15 +437,17 @@ try{
   // Reload the isolated Admin so the sale selector is repopulated from the saved synthetic products/customers.
   await page.reload({waitUntil:"domcontentloaded"});
   await page.waitForFunction(()=>document.querySelector("#dashboard")&&!document.querySelector("#dashboard").hidden,null,{timeout:15000});
-  await page.locator('.admin-nav [data-admin-nav="sales"]').click();
+  await page.locator('.admin-nav [data-admin-nav="credits"]').click();
+  await page.locator("#credit-new-order").click();
   const creditSaleDetails=page.locator(".sales-entry-details");
-  if(!(await creditSaleDetails.evaluate(node=>node.open)))await creditSaleDetails.locator("summary").click();
+  assert.equal(await creditSaleDetails.evaluate(node=>node.open),true,"Credits shortcut must open the sale form");
+  assert.equal(await page.locator("#sale-payment-type").inputValue(),"credit","Credits shortcut must preselect credit as the payment type");
   await creditSaleDetails.waitFor({state:"visible"});
   await page.locator("#sale-product").waitFor({state:"visible"});
   await page.locator("#sale-product").selectOption("qa-product-1");
   await page.waitForFunction(()=>document.querySelector("#sale-unit-sale-price")?.value==="650");
   await page.locator('#sale-form [name="quantity"]').fill("1");
-  await page.locator("#sale-payment-type").selectOption("credit");
+  assert.equal(await page.locator("#sale-payment-type").inputValue(),"credit");
   await page.locator("#sale-customer").selectOption({label:"QA Credit Customer"});
   await page.locator("#sale-initial-payment").fill("200");
   const dueDate=await page.evaluate(()=>{
