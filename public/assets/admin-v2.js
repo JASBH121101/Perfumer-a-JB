@@ -1889,7 +1889,7 @@ function syncSaleCreditFields() {
   const historical=$("#sale-record-mode")?.value==="historical";
   const fields=$("#sale-credit-fields"),customerFields=$("#sale-customer-fields");
   if(fields)fields.hidden=!credit;
-  if(customerFields)customerFields.hidden=!(credit||historical);
+  if(customerFields)customerFields.hidden=false;
   const customer=$("#sale-customer");if(customer)customer.required=credit||historical;
   const historyTotal=Number($("#sale-historical-unit-sale-price")?.value||0)*Number($("#sale-historical-quantity")?.value||0);
   const standardTotal=saleCart.reduce((sum,i)=>sum+i.unitSalePrice*i.quantity,0)-comboDiscountForCart(saleCart,saleCart[0]?.currency||$("#sale-currency")?.value||"NIO");
@@ -1980,7 +1980,7 @@ function initializeSalesForm() {
         unitCost:Number($("#sale-historical-unit-cost").value)
       }],
       currency:$("#sale-historical-currency").value,soldAt:date.value,paymentType,
-      customerId:$("#sale-customer").value,
+      customerId:$("#sale-customer").value||null,
       initialPayment:paymentType==="credit"?Number($("#sale-initial-payment").value||0):0,
       dueDate:paymentType==="credit"?$("#sale-due-date").value:"",
       paymentMethod:$("#sale-payment-method").value,
@@ -1988,7 +1988,7 @@ function initializeSalesForm() {
     }:{
       items:saleCart.map(i=>({productId:i.productId,quantity:i.quantity,unitSalePrice:i.unitSalePrice})),
       currency:saleCart[0].currency,soldAt:date.value,paymentType,
-      customerId:paymentType==="credit"?$("#sale-customer").value:"",
+      customerId:$("#sale-customer").value||null,
       initialPayment:paymentType==="credit"?Number($("#sale-initial-payment").value||0):0,
       dueDate:paymentType==="credit"?$("#sale-due-date").value:"",
       paymentMethod:$("#sale-payment-method").value,
