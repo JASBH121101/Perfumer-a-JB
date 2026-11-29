@@ -12,10 +12,10 @@
   <link rel="apple-touch-icon" href="../assets/pwa-admin-apple-touch-icon.png" sizes="180x180" type="image/png">
   <title>Administración — Perfumería JB</title>
   <link rel="stylesheet" href="../assets/styles.css?v=20261123-audience-chart-v1">
-  <link rel="stylesheet" href="../assets/admin-mobile-pwa.css?v=20261129-credit-wallet-pdf-shortcut-v2">
+  <link rel="stylesheet" href="../assets/admin-mobile-pwa.css?v=20261129-finance-customer-profile-v1">
   <script src="../assets/runtime-config.js"></script>
   <script type="module" src="../assets/admin-navigation.js?v=20261128-credit-installments-v1"></script>
-  <script type="module" src="../assets/admin-v2.js?v=20261129-historical-sales-no-photo-v1"></script>
+  <script type="module" src="../assets/admin-v2.js?v=20261129-finance-customer-profile-v1"></script>
 </head>
 <body class="admin-body">
   <header class="site-header admin-header"><a class="brand" href="../"><img class="brand-logo" src="../assets/logo-perfumeria-jb.svg" alt="Perfumería JB" width="66" height="66"></a><a class="header-link" href="../">Ver tienda ↗</a></header>
@@ -116,6 +116,20 @@
           </section>
         </dialog>
       </section>
+      <dialog id="customer-profile-dialog" class="customer-profile-dialog" aria-labelledby="customer-profile-title">
+        <header class="customer-profile-dialog__header">
+          <div><p class="eyebrow">EXPEDIENTE DEL CLIENTE</p><h2 id="customer-profile-title">Cliente</h2><p id="customer-profile-contact" class="muted"></p></div>
+          <button id="customer-profile-close" class="button button-outline" type="button">Cerrar</button>
+        </header>
+        <section aria-labelledby="customer-profile-finance-title">
+          <div class="card-heading"><h3 id="customer-profile-finance-title">Resumen de cuenta</h3></div>
+          <div id="customer-profile-summary" class="customer-profile-summary"><p class="muted">Cargando resumen…</p></div>
+        </section>
+        <section class="customer-profile-history" aria-labelledby="customer-profile-history-title">
+          <div class="card-heading"><h3 id="customer-profile-history-title">Historial de compras</h3><span id="customer-profile-order-count" class="muted">—</span></div>
+          <div id="customer-profile-orders" class="customer-profile-orders"><p class="muted">Cargando compras…</p></div>
+        </section>
+      </dialog>
 
       <section id="admin-panel-pdf" class="admin-module" data-admin-panel="pdf" role="region" aria-labelledby="admin-nav-pdf" hidden>
       <section class="pdf-export-panel" aria-labelledby="pdf-export-title">
@@ -247,7 +261,7 @@
           <label>Forma de pago inicial<select id="sale-payment-method" name="paymentMethod"><option value="cash">Efectivo</option><option value="transfer">Transferencia</option><option value="card">Tarjeta</option><option value="other">Otro</option></select></label>
           <div id="sale-customer-fields" class="field-wide sale-credit-fields" hidden>
             <label>Cliente<select id="sale-customer" name="customerId"><option value="">Seleccionar cliente activo</option></select></label>
-            <p class="muted">Las ventas históricas quedan asociadas a un cliente para conservar el historial de a quién se vendió.</p>
+            <p class="muted">Asociá la venta a un cliente para conservar su historial. Es opcional en ventas de contado y obligatorio en ventas históricas o a crédito.</p>
           </div>
           <div id="sale-credit-fields" class="field-wide sale-credit-fields" hidden>
             <label>Prima / abono inicial<input id="sale-initial-payment" name="initialPayment" type="number" min="0" step="0.01" value="0"></label>
@@ -286,6 +300,15 @@
             <p class="muted">Saldo por cobrar: <strong id="dashboard-credit-balance">—</strong></p><small></small>
           </div>
           <button class="button button-outline" type="button" data-admin-nav="credits">Gestionar clientes</button>
+        </section>
+
+        <section class="admin-card admin-home-finance-summary" aria-labelledby="dashboard-finance-title">
+          <div class="card-heading">
+            <div><p class="eyebrow">RESULTADOS DEL NEGOCIO</p><h2 id="dashboard-finance-title">Resumen financiero</h2><p class="muted">Ventas, cobros, cuentas pendientes y utilidad, sin mezclar monedas.</p></div>
+            <button class="button button-outline" type="button" data-admin-nav="sales">Ver ventas</button>
+          </div>
+          <div id="dashboard-finance-summary" class="dashboard-finance-summary" aria-live="polite"><p class="muted">Cargando resultados…</p></div>
+          <p class="muted dashboard-finance-note">La utilidad es estimada: resta costo de mercancía y gastos adicionales asociados a cada venta. No incluye gastos generales que todavía no se registran en el sistema.</p>
         </section>
 
         <section class="admin-card inventory-stock-alerts-card" aria-labelledby="inventory-stock-alerts-title">

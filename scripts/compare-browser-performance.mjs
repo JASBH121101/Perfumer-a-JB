@@ -272,18 +272,24 @@ async function runSample(browser, variant, surface, viewport, iteration) {
       advisorDialogOpened
     };
   } else if (surface.name === "admin" && iteration === 0) {
-    const initialSales = (apiCalls["/api/admin/sales"] || 0) +
-      (apiCalls["/api/admin/sales/summary"] || 0);
+    // A dashboard financial KPI summary is intentionally fetched on startup.
+    // The detailed sales ledger must remain deferred until its own module opens.
+    const initialSales = apiCalls["/api/admin/sales"] || 0;
+    const initialSalesSummary = apiCalls["/api/admin/sales/summary"] || 0;
     const pdfLoadedAtStart = metrics.catalogPdfLoadedAtStart;
     await page.locator("#admin-nav-sales").click();
-    await page.waitForFunction(() =>
-      (performance.getEntriesByType("resource").some((entry) => entry.name.includes("/api/admin/sales"))),
-      null,
+    const salesEndpointPath = new URL("/api/admin/sales", variant.baseUrl).pathname;
+    await page.waitForFunction((expectedPath) =>
+      performance.getEntriesByType("resource").some((entry) => {
+        try { return new URL(entry.name).pathname === expectedPath; }
+        catch { return false; }
+      }),
+      salesEndpointPath,
       { timeout: 8000 }
     );
     await page.waitForTimeout(120);
-    const salesAfterClick = (apiCalls["/api/admin/sales"] || 0) +
-      (apiCalls["/api/admin/sales/summary"] || 0);
+    const salesAfterClick = apiCalls["/api/admin/sales"] || 0;
+    const salesSummaryAfterClick = apiCalls["/api/admin/sales/summary"] || 0;
     await page.locator("#admin-nav-pdf").click();
     await page.locator("#preview-pdf").click();
     // The PDF export now opens a design chooser before loading the PDF module.
@@ -298,6 +304,8 @@ async function runSample(browser, variant, surface, viewport, iteration) {
     interaction = {
       salesRequestsBeforeOpeningSales: initialSales,
       salesRequestsAfterOpeningSales: salesAfterClick,
+      dashboardFinanceSummaryRequestsAtStart: initialSalesSummary,
+      salesSummaryRequestsAfterOpeningSales: salesSummaryAfterClick,
       pdfModuleLoadedAtStart: pdfLoadedAtStart,
       pdfModuleLoadedAfterOpeningPreview: true
     };
@@ -401,14 +409,15 @@ const baselineStorefront = results.find((item) => item.variant === "baseline" &&
 
 const checks = {
   candidateAdminDashboardOpened: Boolean(candidateAdmin),
+  candidateDashboardFinanceSummaryLoadedAtStart: (candidateAdmin?.interaction?.dashboardFinanceSummaryRequestsAtStart ?? 0) >= 1,
   baselinePdfAlreadyDeferredUntilPreview: baselineAdmin?.interaction?.pdfModuleLoadedAtStart === false &&
     baselineAdmin?.interaction?.pdfModuleLoadedAfterOpeningPreview === true,
   candidateDeferredPdfUntilPreview: candidateAdmin?.interaction?.pdfModuleLoadedAtStart === false &&
     candidateAdmin?.interaction?.pdfModuleLoadedAfterOpeningPreview === true,
   baselineSalesAlreadyDeferredUntilSalesSection: baselineAdmin?.interaction?.salesRequestsBeforeOpeningSales === 0 &&
-    (baselineAdmin?.interaction?.salesRequestsAfterOpeningSales ?? 0) >= 2,
+    (baselineAdmin?.interaction?.salesRequestsAfterOpeningSales ?? 0) >= 1,
   candidateDeferredSalesUntilSalesSection: candidateAdmin?.interaction?.salesRequestsBeforeOpeningSales === 0 &&
-    (candidateAdmin?.interaction?.salesRequestsAfterOpeningSales ?? 0) >= 2,
+    (candidateAdmin?.interaction?.salesRequestsAfterOpeningSales ?? 0) >= 1,
   candidateAbortsObsoleteCatalogRequest: (candidateStorefront?.interaction?.obsoleteCatalogRequestsAborted ?? 0) >= 1,
   candidateKeepsLatestSearchQuery: (() => {
     try {

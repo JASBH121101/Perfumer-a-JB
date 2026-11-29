@@ -294,7 +294,8 @@ try{
   await editForm.locator('[name="attribute:brand"]').fill("JB QA Edited");
   await page.locator("#product-form button[type=submit]").click();
   await page.waitForFunction(()=>document.querySelector("#products-table")?.textContent.includes("QA Perfume CRUD Edited"));
-  assert.equal(await editor.isHidden(),true,"Successful update closes the editor");
+  await page.waitForFunction(()=>!document.querySelector("#product-form")?.hasAttribute("aria-busy"));
+  assert.equal(await editor.isHidden(),true,"Successful update closes the editor and finishes its refresh");
   assert.ok(!(await page.locator("#products-table").innerText()).includes("QA Perfume Create Success"),"The previous product name must no longer be shown");
   check("Web Admin successfully updates a product through the real form, PUT endpoint and refresh path");
 
@@ -319,6 +320,7 @@ try{
     const row=[...document.querySelectorAll("#products-table tr")].find(item=>item.textContent.includes("QA Perfume CRUD Edited"));
     return row?.querySelector(".product-stock-value")?.textContent.trim()==="6";
   });
+  await page.waitForFunction(()=>!document.querySelector("#product-form")?.hasAttribute("aria-busy"));
   check("Editing product stock creates a visible positive adjustment and updates the inventory count");
   await page.locator('#products-table [data-edit="qa-product-1"]').click();
   await editor.waitFor({state:"visible"});
@@ -329,6 +331,7 @@ try{
     const row=[...document.querySelectorAll("#products-table tr")].find(item=>item.textContent.includes("QA Perfume CRUD Edited"));
     return row?.querySelector(".product-stock-value")?.textContent.trim()==="5";
   });
+  await page.waitForFunction(()=>!document.querySelector("#product-form")?.hasAttribute("aria-busy"));
   check("Editing product stock downward records the count correction without losing product data");
 
   await page.locator("#new-product").click();
@@ -599,6 +602,31 @@ try{
   assert.equal((paymentHistoryText.match(/Abono/g)||[]).length,2,"History must retain both later installments");
   await page.locator("#credit-payment-close").click();
   assert.match(await page.locator("#credits-credit-outstanding").innerText(),/—|Sin saldos/u,"Fully settled credit must leave no receivable balance");
+
+  // Customer account profile — exercise the new Blocks 1–2 UI against isolated synthetic data.
+  await page.locator("#customers-list [data-customer-profile]").first().click();
+  const customerProfile=page.locator("#customer-profile-dialog");
+  await customerProfile.waitFor({state:"visible"});
+  await page.waitForFunction(()=>{
+    const summary=document.querySelector("#customer-profile-summary");
+    return summary && !summary.textContent.includes("Cargando resumen del cliente…");
+  },null,{timeout:10000});
+  const profileSummary=await page.locator("#customer-profile-summary").innerText();
+  assert.match(profileSummary,/1,200|1200/u,"Customer profile must summarize purchases and received payments");
+  assert.match(profileSummary,/Saldo pendiente/u,"Customer profile must expose the receivable balance");
+  assert.match(profileSummary,/0,00|0\.00|C\$0/u,"Settled customer's balance must be zero");
+  const profileOrder=page.locator("#customer-profile-orders .customer-profile-order");
+  assert.equal(await profileOrder.count(),1,"Customer profile must filter the history to this customer's order");
+  assert.match(await profileOrder.innerText(),/QA Credit Duo Fragrance/u);
+  const orderPaymentDetails=profileOrder.locator("details[data-customer-order-payments]");
+  await orderPaymentDetails.locator("summary").click();
+  await page.waitForFunction(()=>document.querySelector("#customer-profile-orders details[data-customer-order-payments]")?.dataset.loaded==="true");
+  const customerPayments=await orderPaymentDetails.innerText();
+  assert.match(customerPayments,/Prima inicial/u);
+  assert.equal((customerPayments.match(/Abono/g)||[]).length,2,"Customer profile must retain both installments in the order timeline");
+  check("Customer financial profile shows purchase, collections, zero balance and initial payment plus two installments");
+  await page.locator("#customer-profile-close").click();
+
   const revenueAfterInstallments=await page.locator("#sales-summary-cards").innerText();
   assert.match(revenueAfterInstallments,/2,400|2400/u,"Installments must never be counted as additional sales revenue");
   const settledFinanceSnapshot=await page.evaluate(async()=>{
@@ -633,6 +661,12 @@ try{
   await page.screenshot({path:resolve(screenshots,"credit-installments-mobile.png"),fullPage:true});
 
   await page.locator('.admin-nav [data-admin-nav="home"]').click();
+  const dashboardFinanceText=await page.locator("#dashboard-finance-summary").innerText();
+  assert.match(dashboardFinanceText,/Ventas/u);
+  assert.match(dashboardFinanceText,/Cobrado/u);
+  assert.match(dashboardFinanceText,/Por cobrar/u);
+  assert.match(dashboardFinanceText,/Utilidad estimada/u);
+  check("Dashboard financial summary exposes sales, cash collected, receivables and estimated net profit");
   const expectedInventoryByCurrency=new Map();
   for(const product of financialLedgerSnapshot.products){
     const stock=Number(product.stockQuantity||0);
@@ -987,6 +1021,43 @@ try{
   assert.equal(await page.evaluate(()=>sessionStorage.getItem("jb_session_token")),"synthetic-qa-session");
   check("Synthetic login flow restores dashboard and stores returned token");
   await page.screenshot({path:resolve(screenshots,"login-success-mobile.png"),fullPage:true});
+
+  // Standard cash purchase — customer association is optional and must be present in the 360° profile.
+  await page.locator('.admin-nav [data-admin-nav="credits"]').click();
+  await page.waitForFunction(()=>document.querySelector("#customers-list")?.textContent.includes("QA Credit Customer"),null,{timeout:10000});
+  await page.locator('.admin-nav [data-admin-nav="sales"]').click();
+  const cashSaleDetails=page.locator(".sales-entry-details");
+  if(!(await cashSaleDetails.evaluate(node=>node.open))) await cashSaleDetails.locator("summary").click();
+  await page.locator("#sale-record-mode").selectOption("standard");
+  await page.locator("#sale-payment-type").selectOption("cash");
+  assert.equal(await page.locator("#sale-customer-fields").isVisible(),true,"Customer association must be available for standard cash sales");
+  assert.equal(await page.locator("#sale-customer").getAttribute("required"),null,"Customer identity must remain optional for cash sales");
+  await page.locator("#sale-customer").selectOption({label:"QA Credit Customer"});
+  await page.locator("#sale-product").selectOption(creditDuoProductId);
+  await page.locator('#sale-form [name="quantity"]').fill("1");
+  await page.locator("#add-sale-item").click();
+  await page.locator("#sale-form button[type=submit]").click();
+  await page.waitForFunction(()=>document.querySelector("#sale-message")?.textContent.includes("Venta registrada y pagada correctamente"),null,{timeout:10000});
+  check("Standard cash sale optionally records its customer while anonymous cash sales remain allowed");
+
+  await page.locator('.admin-nav [data-admin-nav="credits"]').click();
+  await page.waitForFunction(()=>document.querySelector("#customers-list")?.textContent.includes("QA Credit Customer"),null,{timeout:10000});
+  await page.locator("#customers-list li").filter({hasText:"QA Credit Customer"}).locator("[data-customer-profile]").click();
+  const cashLinkedProfile=page.locator("#customer-profile-dialog");
+  await cashLinkedProfile.waitFor({state:"visible"});
+  await page.waitForFunction(()=>!document.querySelector("#customer-profile-summary")?.textContent.includes("Cargando resumen del cliente…"),null,{timeout:10000});
+  const linkedSummary=await page.locator("#customer-profile-summary").innerText();
+  assert.match(linkedSummary,/1,850|1850/u,"Customer profile must combine the C$1,200 credit sale and C$650 cash sale");
+  const linkedOrders=page.locator("#customer-profile-orders .customer-profile-order");
+  assert.equal(await linkedOrders.count(),2,"Customer profile must list both linked purchase modalities");
+  const linkedCashOrder=linkedOrders.filter({hasText:"Contado"});
+  assert.equal(await linkedCashOrder.count(),1,"The new cash purchase must be classified as contado in customer history");
+  const linkedCashPayments=linkedCashOrder.locator("details[data-customer-order-payments]");
+  await linkedCashPayments.locator("summary").click();
+  await page.waitForFunction(()=>document.querySelectorAll("#customer-profile-orders details[data-customer-order-payments]")[0]?.dataset.loaded==="true" || [...document.querySelectorAll("#customer-profile-orders details[data-customer-order-payments]")].some(node=>node.dataset.loaded==="true"),null,{timeout:10000});
+  assert.match(await linkedCashPayments.innerText(),/650/u,"The cash sale payment must appear in the customer's purchase details");
+  check("Customer profile combines cash and credit purchases and exposes the cash payment detail");
+  await page.locator("#customer-profile-close").click();
 
   assert.equal(result.externalRequests.length,0,"External requests were observed: "+result.externalRequests.join(", "));
   const allowedSyntheticWrite = item =>

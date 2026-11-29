@@ -771,7 +771,7 @@ export class PostgresCatalogRepository {
     return orders[0] ?? null;
   }
 
-  async listSaleOrders({ paymentType = null, orderId = null, limit = 100 } = {}) {
+  async listSaleOrders({ paymentType = null, orderId = null, customerId = null, limit = 100 } = {}) {
     const safeLimit = Number.isSafeInteger(limit) ? Math.min(Math.max(limit, 1), 500) : 100;
     const clauses = [];
     const values = [];
@@ -783,6 +783,10 @@ export class PostgresCatalogRepository {
     if (orderId) {
       clauses.push("o.id = ?");
       values.push(String(orderId));
+    }
+    if (customerId) {
+      clauses.push("o.customer_id = ?");
+      values.push(String(customerId));
     }
     const where = clauses.length ? "WHERE " + clauses.join(" AND ") : "";
     values.push(safeLimit);
@@ -880,14 +884,18 @@ export class PostgresCatalogRepository {
         SELECT currency_code, sold_at, quantity AS units,
           quantity * unit_sale_minor AS revenue_minor,
           quantity * unit_cost_minor AS cost_minor,
-          extra_expense_minor AS expense_minor
+          extra_expense_minor AS expense_minor,
+          quantity * unit_sale_minor AS collected_minor,
+          0::bigint AS outstanding_minor
         FROM sales
         UNION ALL
         SELECT o.currency_code, o.sold_at,
           COALESCE(SUM(i.quantity),0) AS units,
           o.total_minor AS revenue_minor,
           COALESCE(SUM(i.quantity * i.unit_cost_minor),0) AS cost_minor,
-          o.extra_expense_minor AS expense_minor
+          o.extra_expense_minor AS expense_minor,
+          o.paid_minor AS collected_minor,
+          o.balance_minor AS outstanding_minor
         FROM sales_orders o
         LEFT JOIN sales_order_items i ON i.order_id = o.id
         GROUP BY o.id
@@ -895,7 +903,9 @@ export class PostgresCatalogRepository {
       SELECT currency_code, COUNT(*) AS sale_count, COALESCE(SUM(units),0) AS units,
         COALESCE(SUM(revenue_minor),0) AS revenue_minor,
         COALESCE(SUM(cost_minor),0) AS cost_minor,
-        COALESCE(SUM(expense_minor),0) AS expense_minor
+        COALESCE(SUM(expense_minor),0) AS expense_minor,
+        COALESCE(SUM(collected_minor),0) AS collected_minor,
+        COALESCE(SUM(outstanding_minor),0) AS outstanding_minor
       FROM ledger ${where}
       GROUP BY currency_code ORDER BY currency_code
     `, from ? [from] : []);
@@ -905,8 +915,11 @@ export class PostgresCatalogRepository {
       const revenue = Number(row.revenue_minor) / scale;
       const cost = Number(row.cost_minor) / scale;
       const expenses = Number(row.expense_minor) / scale;
+      const collected = Number(row.collected_minor) / scale;
+      const outstanding = Number(row.outstanding_minor) / scale;
       return { currency: row.currency_code, saleCount: Number(row.sale_count), units: Number(row.units),
-        revenue, cost, expenses, grossProfit: revenue - cost, netProfit: revenue - cost - expenses };
+        revenue, cost, expenses, collected, outstanding,
+        grossProfit: revenue - cost, netProfit: revenue - cost - expenses };
     });
   }
 
