@@ -1350,6 +1350,20 @@ async function generateCatalogPdf({ printImmediately = false, design = {} } = {}
     selectedCategory ? "Categoría: " + selectedCategory.name : "",
   ].filter(Boolean);
   const officialLogoUrl = new URL("/assets/logo-perfumeria-jb.svg", location.origin).href;
+  let watermarkUrl = "";
+  if (pdfDesign.watermark.includeLogo) {
+    try {
+      const logoResponse = await fetch(officialLogoUrl, { credentials: "same-origin", cache: "force-cache" });
+      if (!logoResponse.ok) throw new Error("HTTP " + logoResponse.status);
+      const logoSvg = await logoResponse.text();
+      if (!/^\s*<svg[\s>]/iu.test(logoSvg)) throw new Error("El archivo no contiene un SVG válido");
+      watermarkUrl = "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(logoSvg);
+    } catch {
+      printWindow.close();
+      message("#admin-message", "No se pudo cargar el logo oficial de Perfumería JB para la marca de agua. Revisá la conexión y volvé a intentar.", true);
+      return;
+    }
+  }
   const html = buildCatalogPdfHtml({
     products,
     allProducts: data.products,
@@ -1357,7 +1371,7 @@ async function generateCatalogPdf({ printImmediately = false, design = {} } = {}
     contacts: data.contacts || [],
     imageUrl: imageItemSource,
     logoUrl: officialLogoUrl,
-    watermarkUrl: pdfDesign.watermark.includeLogo ? officialLogoUrl : "",
+    watermarkUrl,
     design,
     coverImageUrl: new URL("/assets/pdf-cover-jb.avif", location.origin).href,
     publicUrl: new URL("../", location.href).href,
