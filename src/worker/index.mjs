@@ -377,7 +377,13 @@ async function handleAdmin(request, url, application, database, now, env) {
   }
   if (pathname === "/api/admin/sales/orders" && request.method === "GET") {
     const paymentType = url.searchParams.get("paymentType") || null;
-    return json({ success: true, orders: await application.listSaleOrders({ paymentType }) });
+    const customerId = url.searchParams.get("customerId") || null;
+    const rawLimit = url.searchParams.get("limit");
+    const limit = rawLimit === null ? 100 : Number(rawLimit);
+    if (!Number.isSafeInteger(limit) || limit < 1 || limit > 500) {
+      throw new HttpError(400, "invalid_order_limit", "El límite debe estar entre 1 y 500 registros.");
+    }
+    return json({ success: true, orders: await application.listSaleOrders({ paymentType, customerId, limit }) });
   }
   if (pathname === "/api/admin/sales/orders" && request.method === "POST") {
     assertSameOrigin(request, url, env);
