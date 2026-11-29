@@ -11,6 +11,7 @@ const html = await read("public/admin/index.html");
 const js = await read("public/assets/admin-v2.js");
 const css = await read("public/assets/admin-mobile-pwa.css");
 const serviceWorker = await read("public/admin/sw.js");
+const previewServer = await read("scripts/performance-preview-server.mjs");
 
 test("Migration 0009 creates supplier directory, purchase orders, items and payment history", () => {
   for (const table of ["suppliers", "purchase_orders", "purchase_order_items", "purchase_order_payments"]) {
@@ -66,7 +67,7 @@ test("Worker exposes authenticated supplier, purchase and inventory intelligence
 test("Admin includes supplier directory, purchase intake, supplier dossier and payment dialog", () => {
   for (const id of [
     "supplier-form", "suppliers-list", "purchase-form", "purchase-cart-items",
-    "purchase-history-table", "supplier-profile-dialog", "purchase-payment-dialog"
+    "purchase-history-table", "purchase-payables-summary", "supplier-profile-dialog", "purchase-payment-dialog"
   ]) assert.ok(html.includes('id="' + id + '"'), "Admin includes " + id);
   assert.match(html, /Proveedores y compras/u);
   assert.match(html, /Registrar compra y entrada de stock/u);
