@@ -768,7 +768,10 @@ try{
   const pdfPopup=await pdfPopupPromise;
   await pdfPopup.locator("#print-catalog").waitFor({state:"visible",timeout:20000});
   assert.ok((await pdfPopup.locator("body").innerText()).includes("QA PDF Published Perfume"),"Generated PDF document must contain the published synthetic product");
-  await pdfPopup.locator(".watermark img[data-watermark]").evaluate(image=>image.decode());
+  await pdfPopup.waitForFunction(()=>{
+    const image=document.querySelector(".watermark img[data-watermark]");
+    return Boolean(image&&image.complete);
+  },null,{timeout:10000});
   const generatedWatermark=await pdfPopup.locator(".watermark").evaluate(layer=>{
     const image=layer.querySelector('img[data-watermark]');
     return {
