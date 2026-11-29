@@ -38,7 +38,7 @@ test("Block 3 compact styles target catalog, product editor and sales instead of
 
 test("Admin style URL and PWA cache version refresh the compact operational shell", () => {
   assert.match(html, /styles\.css\?v=\d{8}-[a-z0-9-]+/u);
-  assert.match(worker, /perfumeria-jb-admin-shell-v39/u);
+  assert.match(worker, /perfumeria-jb-admin-shell-v40/u);
 });
 
 test("Block 3 leaves the Admin data module and existing handlers in place", () => {

@@ -60,7 +60,7 @@ test("Block 4 supports tablet and short landscape layouts without clipping the d
 
 test("Admin references the refreshed responsive stylesheet and PWA shell cache", () => {
   assert.match(html, /admin-mobile-pwa\.css\?v=20261129-operating-expenses-ux-v1/u);
-  assert.match(worker, /perfumeria-jb-admin-shell-v39/u);
+  assert.match(worker, /perfumeria-jb-admin-shell-v40/u);
 });
 
 
