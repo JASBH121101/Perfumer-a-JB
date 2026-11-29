@@ -60,7 +60,7 @@ const html = buildCatalogPdfHtml({
   dateLabel: "29 de noviembre de 2026",
   logoUrl: officialLogoUrl,
   watermarkUrl: officialLogoUrl,
-  design: { watermarkMode: "brand", watermarkOpacity: 12.5, watermarkSize: 60, watermarkPosition: "center" },
+  design: { watermarkMode: "brand", watermarkOpacity: 22, watermarkSize: 72, watermarkPosition: "center" },
 });
 const result = {
   schemaVersion: 1,
@@ -227,7 +227,7 @@ try {
   assert.equal(watermark.sourceMatchesOfficial, true, "The watermark must use the exact official JB SVG");
   assert.equal(watermark.logoAlt, "", "The decorative watermark must not create duplicate screen-reader text");
   assert.equal(watermark.layerHiddenFromAssistiveTechnology, true);
-  assert.equal(watermark.opacity, "0.125", "The official mark uses the more visible 12.5% default opacity");
+  assert.equal(watermark.opacity, "0.22", "The official mark uses the more visible 22% default opacity");
   assert.equal(watermark.paperBackgroundTransparent, true, "The paper surface must not cover the watermark");
   assert.ok(Number(watermark.layerZIndex) < Number(watermark.paperZIndex), "Watermark remains behind text/content");
   assert.ok(watermark.imageWidth >= 200, "The official mark must remain large enough to recognize in the mobile preview");
@@ -337,8 +337,8 @@ try {
           campaignId: campaign.id,
           customCampaignName: campaign.id === "custom" ? campaign.name : "",
           watermarkMode: "brand",
-          watermarkOpacity: 12.5,
-          watermarkSize: 60,
+          watermarkOpacity: 22,
+          watermarkSize: 72,
           watermarkPosition: "center",
         },
       });
@@ -416,7 +416,7 @@ try {
       assert.equal(printMetrics.watermarkCount, 1, template.id + "/" + campaign.id + " keeps one JB logo watermark");
       assert.equal(printMetrics.watermark.logoLoaded, true, template.id + "/" + campaign.id + " loads the official logo");
       assert.equal(printMetrics.watermark.sourceMatchesOfficial, true, template.id + "/" + campaign.id + " uses the official SVG");
-      assert.equal(printMetrics.watermark.opacity, "0.125", template.id + "/" + campaign.id + " keeps the default watermark opacity");
+      assert.equal(printMetrics.watermark.opacity, "0.22", template.id + "/" + campaign.id + " keeps the default watermark opacity");
       assert.equal(printMetrics.watermark.paperBackgroundTransparent, true, template.id + "/" + campaign.id + " keeps the watermark visible through paper");
       assert.ok(printMetrics.watermark.visiblePixelSamples >= 500, template.id + "/" + campaign.id + " visibly renders the watermark");
       assert.ok(printMetrics.watermark.maxChannelDelta >= 10, template.id + "/" + campaign.id + " watermark has perceptible contrast");

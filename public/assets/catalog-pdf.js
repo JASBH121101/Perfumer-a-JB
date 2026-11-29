@@ -1,4 +1,4 @@
-import { resolvePdfDesign } from "./campaign-templates.js?v=20261129-pdf-watermark-legibility-v1";
+import { resolvePdfDesign } from "./campaign-templates.js?v=20261129-pdf-mobile-readable-v2";
 
 const PUBLIC_STATUSES = new Set(["active", "published"]);
 const PERFUME_TYPES = new Set([
@@ -81,11 +81,12 @@ body.pdf-template-editorial .header{display:grid;grid-template-columns:44px minm
 body.pdf-template-editorial .header-copy{padding-left:12px;border-left:1px solid var(--pdf-accent)}
 body.pdf-template-editorial .eyebrow{letter-spacing:.25em}
 body.pdf-template-editorial .section-title{border:0;color:#4f4438;text-transform:uppercase;letter-spacing:.16em;font:700 10pt Arial,sans-serif}
+body.pdf-template-editorial .collection-intro{color:#4f4438}
 body.pdf-template-editorial .product-card{border:0;border-bottom:1px solid #d8d0c6;padding:10px 2px;background:transparent}
 body.pdf-template-editorial .product-visual{background:#f2eee8}
 body.pdf-template-editorial .product-notes{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 body.pdf-template-editorial .product-notes div{display:block;border-left:1px solid #d9cfc3;padding-left:5px}
-body.pdf-template-editorial .product-notes dt{display:block;margin-bottom:2px;text-transform:uppercase;letter-spacing:.08em;font-size:6pt}
+body.pdf-template-editorial .product-notes dt{display:block;margin-bottom:2px;color:#5f4b2f;text-transform:uppercase;letter-spacing:.08em;font-size:6pt}
 /* Luxury — superficie oscura, marco dorado y contraste premium. */
 body.pdf-template-luxury{background:#171411;color:#f7eddb}
 body.pdf-template-luxury .page{background:transparent;color:#f7eddb}
@@ -119,6 +120,7 @@ body.pdf-template-minimal .eyebrow{color:#666;letter-spacing:.2em;font:700 6pt A
 body.pdf-template-minimal .header h1{color:#222;font:300 21pt/1.08 Arial,sans-serif;letter-spacing:-.035em}
 body.pdf-template-minimal .date{color:#666;font:7pt Arial,sans-serif}
 body.pdf-template-minimal .section-title,body.pdf-template-minimal .collection-title{border:0;color:#333;font:400 12pt Arial,sans-serif;letter-spacing:.12em;text-transform:uppercase}
+body.pdf-template-minimal .collection-intro{color:#4f4438}
 body.pdf-template-minimal .product-card{border:0;border-bottom:1px solid #ececec;padding:8px 0;background:#fff}
 body.pdf-template-minimal .product-visual{background:#fafafa}
 body.pdf-template-minimal .availability{background:#f4f4f4;color:#555;border-radius:0}
@@ -451,7 +453,7 @@ export function buildCatalogPdfHtml({
     ".footer{break-inside:avoid;page-break-inside:avoid}" +
     "@media screen and (max-width:600px){body{box-sizing:border-box;width:100%;max-width:100%;margin:0 auto;padding:10px;overflow-x:hidden}.preview-toolbar{margin:0 0 14px;max-width:100%;flex-wrap:wrap}.preview-toolbar div{min-width:0}.pdf-cover{width:100%;height:auto;aspect-ratio:210/297}.page{width:100%;max-width:none;min-width:0;padding:12px}.grid{grid-template-columns:minmax(0,1fr);gap:8px}.product-card{grid-template-columns:minmax(100px,29%) minmax(0,1fr);gap:9px;padding:8px}.product-visual{min-height:108px}.product-image,.product-placeholder{height:108px}.product-copy h2{font-size:12pt}.product-notes{font-size:7pt}.product-notes div{grid-template-columns:44px minmax(0,1fr)}.product-action{padding:4px 7px}}" +
     "@media print{.grid{grid-template-columns:minmax(0,1fr);gap:7px}.product-card{grid-template-columns:minmax(108px,21%) minmax(0,1fr);gap:10px;padding:7px 9px;break-inside:avoid;page-break-inside:avoid}.product-visual,.product-image,.product-placeholder{min-height:106px;height:106px}.product-copy h2{font-size:12.5pt}.product-notes{font-size:7pt}.product-notes div{grid-template-columns:46px minmax(0,1fr)}.price{font-size:11pt}.product-actions{margin-top:4px}}" +
-    '@page{size:A4;margin:10mm}@media print{.header{gap:8px;margin:0 0 8px}.logo,.logo-placeholder{width:42px;height:42px;flex-basis:42px}.eyebrow{margin-bottom:2px;font-size:6pt}h1{font-size:20pt;line-height:1.05}.date{font-size:7pt}.intro{margin:0 0 7px;font-size:7pt}.collection-title{font-size:16pt;padding-bottom:5px;margin:0 0 5px}.collection-intro{margin:0 0 6px;font-size:7pt}.section-title{font-size:13pt;padding-bottom:3px;margin:8px 0 5px}.grid{gap:5px}.product-card{grid-template-columns:minmax(90px,17%) minmax(0,1fr);gap:8px;padding:5px 7px}.product-visual,.product-image,.product-placeholder{min-height:82px;height:82px}.product-copy h2{font-size:12pt;margin:0 0 3px}.inspiration,.brand{font-size:7pt;line-height:1.15;margin:2px 0}.product-specs{gap:3px;margin:3px 0}.product-spec{font-size:6.2pt;padding:2px 4px;line-height:1.1}.product-notes{gap:1px;margin:3px 0 0;font-size:6.8pt;line-height:1.15}.product-notes div{grid-template-columns:42px minmax(0,1fr);gap:3px}.price{font-size:10.5pt;margin:4px 0 0}.product-actions{gap:4px;margin-top:3px}.product-action{padding:3px 6px;font-size:6.2pt}.footer{margin-top:8px;padding-top:5px;font-size:6.5pt;gap:4px}}' +
+    '@page{size:A4;margin:7mm}@media print{.header{gap:8px;margin:0 0 6px}.logo,.logo-placeholder{width:46px;height:46px;flex-basis:46px}.eyebrow{margin-bottom:2px;font-size:7pt}h1{font-size:21pt;line-height:1.05}.date{font-size:7.5pt}.intro{margin:0 0 6px;font-size:8pt}.collection-title{font-size:17pt;padding-bottom:5px;margin:0 0 5px}.collection-intro{margin:0 0 6px;font-size:8pt}.section-title{font-size:14pt;padding-bottom:4px;margin:7px 0 5px}.grid{gap:6px}.product-card{grid-template-columns:minmax(102px,24%) minmax(0,1fr);gap:8px;padding:6px 7px}.product-visual,.product-image,.product-placeholder{min-height:96px;height:96px}.product-copy h2{font-size:13pt;margin:0 0 4px}.inspiration,.brand{font-size:8pt;line-height:1.2;margin:2px 0}.product-specs{gap:4px;margin:3px 0}.product-spec{font-size:7pt;padding:2px 4px;line-height:1.1}.product-notes{gap:1px;margin:3px 0 0;font-size:7.5pt;line-height:1.15}.product-notes div{grid-template-columns:42px minmax(0,1fr);gap:3px}.details{gap:1px;margin:3px 0 0;font-size:7pt}.price{font-size:12pt;margin:4px 0 0}.product-actions{gap:5px;margin-top:4px}.product-action{padding:4px 7px;font-size:7pt}.footer{margin-top:6px;padding-top:5px;font-size:7pt;gap:4px}}' +
     PDF_VARIANT_STYLES +
     '</style></head><body class="pdf-template-' + pdfDesign.templateId + ' pdf-campaign-' + pdfDesign.campaignId + '" style="--pdf-accent:' + pdfDesign.accent + ';--pdf-paper:' + pdfDesign.paper + ';--campaign-accent:' + pdfDesign.campaignTheme.accent + ';--campaign-deep:' + pdfDesign.campaignTheme.deep + ';--campaign-paper:' + pdfDesign.campaignTheme.paper + ';--campaign-ink:' + pdfDesign.campaignTheme.ink + '">' + watermarkMarkup + '<nav class="preview-toolbar"><strong>Vista previa · Catálogo Perfumería JB</strong><div><button id="print-catalog" type="button">Imprimir / Guardar PDF</button><button id="close-catalog" type="button">Cerrar</button></div></nav>' + coverMarkup +
     '<main class="page"><header class="header">' + safeLogo +

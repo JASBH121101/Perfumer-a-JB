@@ -11,7 +11,7 @@ async function optimizeProductImageFile(file) {
 }
 let catalogPdfModulePromise = null;
 async function loadCatalogPdfModule() {
-  catalogPdfModulePromise ||= import("./catalog-pdf.js?v=20261129-pdf-watermark-legibility-v1");
+  catalogPdfModulePromise ||= import("./catalog-pdf.js?v=20261129-pdf-mobile-readable-v2");
   return catalogPdfModulePromise;
 }
 let catalogTransferModulePromise = null;
@@ -29,7 +29,7 @@ import {
   parseProductTags,
   isCategoryActive,
 } from "./catalog-options.js?v=20261116-active-pdf-types-v1";
-import { resolvePdfDesign } from "./campaign-templates.js?v=20261129-pdf-watermark-legibility-v1";
+import { resolvePdfDesign } from "./campaign-templates.js?v=20261129-pdf-mobile-readable-v2";
 import { buildInventoryKpiGroups, buildInventoryTypeBreakdown, buildInventoryAudienceBreakdown, buildInventoryCapitalByType, buildInventoryStockAlerts, getProductUnitEconomics } from "./inventory-metrics.js?v=20261123-audience-breakdown-v1";
 import { readAdminSessionToken, saveAdminSessionToken, clearAdminSessionToken, isAdminSessionRemembered, setAdminSessionRememberedPreference, switchAdminSessionPersistence } from "./admin-session.js?v=20261122-remember-me-v2";
 const $ = selector => document.querySelector(selector);
@@ -1423,8 +1423,8 @@ function readPdfDesignOptions() {
     campaignId: $("#pdf-campaign")?.value || "none",
     customCampaignName: $("#pdf-custom-campaign-name")?.value || "",
     watermarkMode: $("#pdf-watermark-mode")?.value || "brand",
-    watermarkOpacity: Number($("#pdf-watermark-opacity")?.value || 12.5),
-    watermarkSize: Number($("#pdf-watermark-size")?.value || 60),
+    watermarkOpacity: Number($("#pdf-watermark-opacity")?.value || 22),
+    watermarkSize: Number($("#pdf-watermark-size")?.value || 72),
     watermarkPosition: $("#pdf-watermark-position")?.value || "center",
   };
 }
