@@ -109,7 +109,7 @@ body.pdf-template-luxury .whatsapp-action{background:#176b43}
 body.pdf-template-modern .header{display:grid;grid-template-columns:52px minmax(0,1fr) auto;align-items:center;padding:12px;background:linear-gradient(105deg,#edf5f2,#fff);border-bottom:4px solid var(--pdf-accent)}
 body.pdf-template-modern .product-card{background:#f2f7f5;border:0;border-left:5px solid var(--pdf-accent);border-radius:5px;padding:9px 11px}
 body.pdf-template-modern .product-visual{background:#e6efeb;border-radius:4px}
-body.pdf-template-modern .section-title{color:var(--pdf-accent);border-bottom:2px solid var(--pdf-accent);text-transform:uppercase;letter-spacing:.08em;font:700 11pt Arial,sans-serif}
+body.pdf-template-modern .section-title{color:var(--campaign-deep);border-bottom:2px solid var(--pdf-accent);text-transform:uppercase;letter-spacing:.08em;font:700 11pt Arial,sans-serif}
 body.pdf-template-modern .product-spec{border-color:#d2e1db;background:#e8f1ed}
 body.pdf-template-modern .price{color:#28584f}
 /* Minimalista — composición silenciosa, casi sin bordes ni ornamentos. */
