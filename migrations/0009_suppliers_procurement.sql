@@ -47,7 +47,7 @@ CREATE TABLE IF NOT EXISTS purchase_orders (
 CREATE TABLE IF NOT EXISTS purchase_order_items (
   id TEXT PRIMARY KEY,
   order_id TEXT NOT NULL REFERENCES purchase_orders(id) ON DELETE CASCADE,
-  product_id TEXT REFERENCES products(id) ON DELETE SET NULL,
+  product_id TEXT NOT NULL REFERENCES products(id) ON DELETE RESTRICT,
   product_name TEXT NOT NULL,
   quantity INTEGER NOT NULL CHECK (quantity BETWEEN 1 AND 100000),
   unit_cost_minor BIGINT NOT NULL CHECK (unit_cost_minor >= 0),
