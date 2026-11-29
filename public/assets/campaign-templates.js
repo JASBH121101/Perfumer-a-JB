@@ -18,7 +18,7 @@ const CAMPAIGN_DEFINITIONS = [
   { id: "custom", name: "Campaña personalizada", watermark: "", accent: "#9a7747" },
 ];
 
-const WATERMARK_MODES = new Set(["auto", "brand", "campaign", "combined", "none"]);
+const WATERMARK_MODES = new Set(["brand", "none"]);
 const WATERMARK_POSITIONS = new Set(["center", "diagonal", "tile"]);
 const clean = value => String(value ?? "").trim();
 
@@ -38,25 +38,15 @@ export function getPdfCampaignOptions() {
 export function resolvePdfDesign(options = {}) {
   const template = TEMPLATE_DEFINITIONS.find(item => item.id === options.templateId) || TEMPLATE_DEFINITIONS[0];
   const campaign = CAMPAIGN_DEFINITIONS.find(item => item.id === options.campaignId) || CAMPAIGN_DEFINITIONS[0];
-  const requestedMode = WATERMARK_MODES.has(options.watermarkMode) ? options.watermarkMode : "auto";
-  const watermarkMode = requestedMode === "auto"
-    ? (campaign.id === "none" ? "brand" : "campaign")
-    : requestedMode;
+  const watermarkMode = WATERMARK_MODES.has(options.watermarkMode) ? options.watermarkMode : "brand";
   const position = WATERMARK_POSITIONS.has(options.watermarkPosition) ? options.watermarkPosition : "center";
   const customCampaignName = clean(options.customCampaignName).slice(0, 60);
-  const customWatermarkText = clean(options.watermarkText).slice(0, 48);
   const campaignName = campaign.id === "custom"
     ? (customCampaignName || "Campaña especial")
     : campaign.name;
-  const campaignWatermark = campaign.id === "custom"
-    ? (customWatermarkText || campaignName.toLocaleUpperCase("es"))
-    : campaign.watermark;
-  const watermarkText = customWatermarkText || campaignWatermark;
-  const includeLogo = watermarkMode === "brand" || watermarkMode === "combined";
-  const includeCampaignText = watermarkMode === "campaign" || watermarkMode === "combined" || Boolean(customWatermarkText);
   const watermarkEnabled = watermarkMode !== "none";
-  const opacity = boundedNumber(options.watermarkOpacity, 6.5, 2, 15);
-  const size = boundedNumber(options.watermarkSize, 68, 20, 80);
+  const opacity = boundedNumber(options.watermarkOpacity, 10, 2, 15);
+  const size = boundedNumber(options.watermarkSize, 60, 20, 80);
   const accent = campaign.id === "none" ? template.accent : campaign.accent;
 
   return Object.freeze({
@@ -68,8 +58,8 @@ export function resolvePdfDesign(options = {}) {
     paper: template.paper,
     watermark: Object.freeze({
       enabled: watermarkEnabled,
-      includeLogo: watermarkEnabled && includeLogo,
-      text: watermarkEnabled && includeCampaignText ? watermarkText : "",
+      includeLogo: watermarkEnabled,
+      text: "",
       position,
       opacity: opacity / 100,
       size,

@@ -181,7 +181,7 @@ test("Admin exposes availability editing and JB Advisor fragrance profile fields
 
 test("Admin cache key points to the unified inspiration-capable PDF module", () => {
   assert.match(adminMarkup, /admin-v2\.js\?v=\d{8}-[a-z0-9-]+/u);
-  assert.ok(source.includes("catalog-pdf.js?v=20261129-a4-single-column-mobile-v2"));
+  assert.ok(source.includes("catalog-pdf.js?v=20261129-compact-commercial-card-v1"));
 });
 
 test("PDF type selector is populated only from active template categories", () => {

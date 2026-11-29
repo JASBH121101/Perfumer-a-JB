@@ -55,6 +55,8 @@ const html = buildCatalogPdfHtml({
   publicUrl: "https://perfumeria-jb.pages.dev/",
   contacts: [{ label: "WhatsApp", phone: "+505 57683840", showPublic: true, isPrimary: true }],
   dateLabel: "29 de noviembre de 2026",
+  watermarkUrl: "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text x="50" y="65" text-anchor="middle" font-size="52" fill="#b28b56">JB</text></svg>'),
+  design: { watermarkMode: "brand", watermarkOpacity: 10, watermarkSize: 60, watermarkPosition: "center" },
 });
 const result = {
   schemaVersion: 1,
@@ -79,6 +81,22 @@ try {
   page.on("pageerror", error => result.failures.push("Browser runtime: " + error.message));
   await page.setContent(html, { waitUntil: "load", timeout: 30000 });
   await page.locator(".product-image").first().evaluate(image => image.decode());
+  await page.locator(".watermark img[data-watermark]").first().evaluate(image => image.decode());
+  const watermark = await page.locator(".watermark").evaluate(node => ({
+    logoCount: node.querySelectorAll('img[data-watermark]').length,
+    opacity: getComputedStyle(node).opacity,
+  }));
+  assert.equal(watermark.logoCount, 1, "The JB logo must be the only default watermark element");
+  assert.equal(watermark.opacity, "0.1", "The default logo watermark must be visible but discreet");
+  result.measurements.watermark = watermark;
+  check("The automatic watermark is the JB logo at the visible default opacity", watermark);
+  const compactCard = await page.locator(".inspiration-collection .product-card").first().innerText();
+  for (const required of ["Ámbar Intenso", "Amber Oud Gold Edition", "Orientica", "Unisex", "EDP", "100 ml", "Salida", "Bergamota"]) {
+    assert.ok(compactCard.includes(required), "Compact card must show " + required);
+  }
+  assert.match(compactCard, /C\$\s*750/u, "Compact card must show the product price");
+  assert.doesNotMatch(compactCard, /Una fragancia equilibrada y envolvente|Intensidad|Proyección|Clima recomendado/u);
+  check("Compact product card shows photograph, name, inspiration reference, maker, specs, notes and price without long description");
   await page.screenshot({ path: resolve(screenshotDir, "pdf-catalog-mobile-preview.png"), fullPage: true });
 
   const screen = await page.evaluate(() => {
@@ -123,7 +141,9 @@ try {
       cardWidth: first?.getBoundingClientRect().width ?? 0,
       cardCount: cards.length,
       imageHeight: first?.querySelector(".product-image")?.getBoundingClientRect().height ?? 0,
-      detailsFontSize: first ? getComputedStyle(first.querySelector(".details")).fontSize : "",
+      notesFontSize: first?.querySelector(".product-notes")
+        ? getComputedStyle(first.querySelector(".product-notes")).fontSize
+        : "",
     };
   });
   result.measurements.print = print;
@@ -135,6 +155,9 @@ try {
   const pdf = await page.pdf({ path: pdfPath, format: "A4", printBackground: true, preferCSSPageSize: true });
   assert.ok(pdf.byteLength > 8000, "The generated A4 PDF must contain rendered content");
   assert.equal(pdf.subarray(0, 4).toString("ascii"), "%PDF", "The generated artifact must be a valid PDF");
+  const pdfPages = (pdf.toString("latin1").match(/\/Type\s*\/Page\b/gu) || []).length;
+  assert.equal(pdfPages, 1, "The compact four-product synthetic catalogue should fit on one A4 page");
+  result.measurements.pdfPages = pdfPages;
   result.measurements.pdfBytes = pdf.byteLength;
   check("Chromium generated a valid non-empty A4 PDF", { bytes: pdf.byteLength });
   result.passed = true;

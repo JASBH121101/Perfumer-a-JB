@@ -16,7 +16,8 @@ test("PDF template registry keeps the JB classic design as the default", () => {
   assert.equal(design.watermark.enabled, true);
   assert.equal(design.watermark.includeLogo, true);
   assert.equal(design.watermark.text, "");
-  assert.equal(design.watermark.size, 68, "preserves the original default JB watermark scale");
+  assert.equal(design.watermark.size, 60, "uses a legible but discreet JB logo watermark scale");
+  assert.equal(design.watermark.opacity, 0.1, "makes the JB logo visible on the catalogue background");
   assert.deepEqual(getPdfTemplateOptions().map(item => item.id), ["classic", "editorial", "luxury", "modern"]);
 });
 
@@ -27,38 +28,37 @@ test("campaign registry includes all requested seasonal campaigns and custom cam
   ]);
 });
 
-test("automatic watermark uses JB in normal months and campaign lettering during a campaign", () => {
-  const normal = resolvePdfDesign({ campaignId: "none", watermarkMode: "auto" });
-  const seasonal = resolvePdfDesign({ campaignId: "christmas", watermarkMode: "auto" });
+test("JB logo remains the automatic watermark in normal and seasonal catalogues", () => {
+  const normal = resolvePdfDesign({ campaignId: "none" });
+  const seasonal = resolvePdfDesign({ campaignId: "christmas" });
   assert.equal(normal.watermark.includeLogo, true);
   assert.equal(normal.watermark.text, "");
-  assert.equal(seasonal.watermark.includeLogo, false);
-  assert.equal(seasonal.watermark.text, "FELIZ NAVIDAD");
+  assert.equal(seasonal.watermark.includeLogo, true);
+  assert.equal(seasonal.watermark.text, "");
   assert.equal(seasonal.campaignName, "Navidad");
 });
 
-test("watermark options support brand, campaign, combined, no-watermark and bounded settings", () => {
-  const combined = resolvePdfDesign({
+test("watermark options keep the JB logo fixed and support only disable or visual tuning", () => {
+  const branded = resolvePdfDesign({
     campaignId: "halloween",
-    watermarkMode: "combined",
+    watermarkMode: "brand",
     watermarkPosition: "tile",
     watermarkOpacity: 99,
     watermarkSize: 5,
+    watermarkText: "NO DEBE REEMPLAZAR EL LOGO",
   });
-  assert.equal(combined.watermark.includeLogo, true);
-  assert.equal(combined.watermark.text, "HALLOWEEN");
-  assert.equal(combined.watermark.position, "tile");
-  assert.equal(combined.watermark.opacity, 0.15);
-  assert.equal(combined.watermark.size, 20);
+  assert.equal(branded.watermark.enabled, true);
+  assert.equal(branded.watermark.includeLogo, true);
+  assert.equal(branded.watermark.text, "");
+  assert.equal(branded.watermark.position, "tile");
+  assert.equal(branded.watermark.opacity, 0.15);
+  assert.equal(branded.watermark.size, 20);
   const none = resolvePdfDesign({ watermarkMode: "none" });
   assert.equal(none.watermark.enabled, false);
-  assert.equal(resolvePdfDesign({ watermarkMode: "campaign", watermarkText: "JB EXCLUSIVO" }).watermark.text, "JB EXCLUSIVO");
-  const brandedCustom = resolvePdfDesign({ watermarkMode: "brand", watermarkText: "MARCA ESPECIAL" });
-  assert.equal(brandedCustom.watermark.includeLogo, true);
-  assert.equal(brandedCustom.watermark.text, "MARCA ESPECIAL");
+  assert.equal(none.watermark.includeLogo, false);
 });
 
-test("custom campaign and watermark copy are bounded and HTML-escaped in PDF output", () => {
+test("custom campaign name is bounded and HTML-escaped while watermark remains the JB logo", () => {
   const html = buildCatalogPdfHtml({
     products: [{ id: "test", name: "Perfume de prueba", status: "published", productType: "perfume", attributes: {} }],
     logoUrl: "https://site.example.test/logo.svg",
@@ -67,7 +67,7 @@ test("custom campaign and watermark copy are bounded and HTML-escaped in PDF out
       templateId: "luxury",
       campaignId: "custom",
       customCampaignName: "<script>Campaña</script>",
-      watermarkMode: "combined",
+      watermarkMode: "brand",
       watermarkText: "<img src=x onerror=alert(1)>",
       watermarkPosition: "diagonal",
       watermarkOpacity: 10,
@@ -77,10 +77,11 @@ test("custom campaign and watermark copy are bounded and HTML-escaped in PDF out
   assert.match(html, /pdf-template-luxury/u);
   assert.match(html, /pdf-template-luxury \.header/u);
   assert.match(html, /&lt;script&gt;Campaña&lt;\/script&gt;/u);
-  assert.match(html, /&lt;img src=x onerror=alert\(1\)&gt;/u);
+  assert.doesNotMatch(html, /&lt;img src=x onerror=alert\(1\)&gt;/u);
   assert.match(html, /watermark--diagonal/u);
   assert.match(html, /data-watermark="true"/u);
   assert.match(html, /--watermark-opacity:0\.1/u);
+  assert.doesNotMatch(html, /watermark-text/u);
   assert.doesNotMatch(html, /<script>Campaña<\/script>/u);
 });
 
@@ -97,6 +98,10 @@ test("Admin exposes the PDF design selector and applies it to both preview and g
   const admin = readFileSync(new URL("../public/admin/index.html", import.meta.url), "utf8");
   const script = readFileSync(new URL("../public/assets/admin-v2.js", import.meta.url), "utf8");
   const styles = readFileSync(new URL("../public/assets/styles.css", import.meta.url), "utf8");
+  assert.doesNotMatch(admin, /pdf-watermark-text/u, "The manual watermark text field must remain removed");
+  assert.match(admin, /<option value="brand">Logo JB \(automático\)<\/option>/u);
+  assert.match(admin, /pdf-watermark-opacity-value[^>]*>10%/u);
+  assert.match(admin, /pdf-watermark-size-value[^>]*>60%/u);
   for (const id of ["pdf-design-dialog", "pdf-template", "pdf-campaign", "pdf-watermark-mode", "pdf-watermark-opacity", "pdf-watermark-size", "pdf-watermark-position"]) {
     assert.ok(admin.includes(`id="${id}"`), `Admin contains ${id}`);
   }

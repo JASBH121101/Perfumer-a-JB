@@ -875,9 +875,33 @@ try{
   await page.locator('#product-form [name="name"]').fill("QA Simulated Delete Refresh Failure");
   await page.locator("#product-form button[type=submit]").click();
   await page.waitForFunction(()=>document.querySelector("#products-table")?.textContent.includes("QA Simulated Delete Refresh Failure"));
+  await page.evaluate(() => {
+    window.__qaAdminMessageHistory = [];
+    const node = document.querySelector("#admin-message");
+    if (!node) throw new Error("Admin recovery status element is missing");
+    const observer = new MutationObserver(() => window.__qaAdminMessageHistory.push(node.textContent || ""));
+    observer.observe(node, { childList: true, characterData: true, subtree: true });
+    window.__qaAdminMessageObserver = observer;
+  });
+  const deleteRefreshFailure = page.waitForResponse(response => {
+    const url = new URL(response.url());
+    return url.pathname === "/api/admin/bootstrap-data" &&
+      response.request().method() === "GET" && response.status() === 503;
+  });
   page.once("dialog",dialog=>dialog.accept());
   await page.locator('#products-table [data-delete="qa-product-2"]').click();
-  await page.waitForFunction(()=>document.querySelector("#admin-message")?.textContent.includes("Producto eliminado, pero no se pudo actualizar la lista"));
+  await deleteRefreshFailure;
+  await page.waitForFunction(() =>
+    (window.__qaAdminMessageHistory || []).some(text =>
+      text.includes("Producto eliminado, pero no se pudo actualizar la lista")
+    ), null, { timeout: 8000 }
+  );
+  const recoveryMessages = await page.evaluate(() => {
+    window.__qaAdminMessageObserver?.disconnect();
+    return window.__qaAdminMessageHistory || [];
+  });
+  assert.ok(recoveryMessages.some(text => text.includes("Producto eliminado, pero no se pudo actualizar la lista")),
+    "A successful deletion followed by refresh failure must announce the recovery action: " + recoveryMessages.join(" | "));
   assert.ok((await page.locator("#products-table").innerText()).includes("QA Simulated Delete Refresh Failure"),"The stale list may remain visible when refresh fails, but deletion must be reported as successful");
   await page.reload({waitUntil:"domcontentloaded"});
   await page.waitForFunction(()=>document.querySelector("#dashboard")&&!document.querySelector("#dashboard").hidden,null,{timeout:15000});

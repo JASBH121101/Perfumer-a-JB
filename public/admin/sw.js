@@ -1,4 +1,4 @@
-const CACHE_NAME="perfumeria-jb-admin-shell-v30";
+const CACHE_NAME="perfumeria-jb-admin-shell-v31";
 const OFFLINE_PAGE="/admin/offline.html";
 const STATIC_ASSETS=[
   OFFLINE_PAGE,

@@ -117,30 +117,44 @@ function productDetails(product, allProducts) {
     const text = clean(value);
     if (text) details.push({ label, value: text });
   };
-  const concentration = clean(attributes.concentration);
-  add("Concentración", CONCENTRATION_LABELS[concentration] || concentration);
   const volume = attributes.volumeMl ?? attributes.contentMl;
-  if (volume !== null && volume !== undefined && clean(volume)) add("Contenido", clean(volume) + " ml");
-  add("Público", attributes.audience);
-  add("Familia olfativa", attributes.olfactoryFamily || attributes.olfactoryFamilySpecific);
-  add("Aroma", attributes.aroma);
-  add("Productos incluidos", attributes.contents);
-  if (attributes.pieceCount !== null && attributes.pieceCount !== undefined && clean(attributes.pieceCount)) {
-    add("Cantidad", clean(attributes.pieceCount) + " piezas");
+  const isPerfume = PERFUME_TYPES.has(product?.productType);
+
+  if (isPerfume) {
+    const concentration = clean(attributes.concentration);
+    add("Concentración", CONCENTRATION_LABELS[concentration] || concentration);
+    if (volume !== null && volume !== undefined && clean(volume)) add("Contenido", clean(volume) + " ml");
+    add("Público", attributes.audience);
+  } else if (product?.productType === "body_mist") {
+    if (volume !== null && volume !== undefined && clean(volume)) add("Contenido", clean(volume) + " ml");
+    add("Público", attributes.audience);
+    add("Aroma", attributes.aroma);
+  } else if (product?.productType === "perfume_set") {
+    add("Público", attributes.audience);
+    add("Productos incluidos", attributes.contents);
+    if (attributes.pieceCount !== null && attributes.pieceCount !== undefined && clean(attributes.pieceCount)) {
+      add("Presentación", clean(attributes.pieceCount) + " piezas");
+    }
+  } else if (product?.productType === "decant") {
+    if (volume !== null && volume !== undefined && clean(volume)) add("Contenido", clean(volume) + " ml");
+    add("Perfume de origen", resolveDecantSource(product, allProducts));
+  } else {
+    if (volume !== null && volume !== undefined && clean(volume)) add("Contenido", clean(volume) + " ml");
+    add("Público", attributes.audience);
   }
-  if (product?.productType === "decant") add("Perfume de origen", resolveDecantSource(product, allProducts));
-  add("Notas de salida", attributes.topNotes);
-  add("Notas de corazón", attributes.heartNotes);
-  add("Notas de fondo", attributes.baseNotes);
-  if (!details.some(item => /Notas de/u.test(item.label))) add("Notas olfativas", attributes.olfactoryNotes);
-  const listValue = value => Array.isArray(value) ? value.filter(Boolean).join(", ") : value;
-  add("Carácter", listValue(attributes.characterTraits));
-  add("Intensidad", attributes.intensityLevel);
-  add("Proyección", attributes.projectionLevel);
-  add("Estela", attributes.sillageLevel);
-  add("Momentos de uso", listValue(attributes.timesOfDay));
-  add("Clima recomendado", listValue(attributes.climateTags));
   return details;
+}
+
+function productNotes(product) {
+  const attributes = product?.attributes || {};
+  const notes = [
+    { label: "Salida", value: clean(attributes.topNotes) },
+    { label: "Corazón", value: clean(attributes.heartNotes) },
+    { label: "Fondo", value: clean(attributes.baseNotes) },
+  ].filter(item => item.value);
+  if (notes.length) return notes;
+  const olfactoryNotes = clean(attributes.olfactoryNotes);
+  return olfactoryNotes ? [{ label: "Notas", value: olfactoryNotes }] : [];
 }
 
 function imageSource(item, resolver) {
@@ -155,33 +169,37 @@ function renderProduct(product, {
   const attributes = product.attributes || {};
   const image = (Array.isArray(product.images) ? product.images : [])
     .map(item => imageSource(item, imageUrl)).find(Boolean);
-  const inspiration = clean(attributes.classification) === "Inspiración"
-    ? "Inspirado en " + clean(attributes.inspiredBy) + (clean(attributes.inspiredBrand) ? " de " + clean(attributes.inspiredBrand) : "")
-    : "";
-  const classification = productClassification(attributes);
-  const category = categories.find(item => String(item.id) === String(product.catalogCategoryId));
-  const categoryName = category?.name || TYPE_LABELS[product.productType] || "Fragancia";
+  const isInspiration = clean(attributes.classification) === "Inspiración";
+  const inspirationName = isInspiration ? clean(attributes.inspiredBy) : "";
+  const inspirationBrand = isInspiration ? clean(attributes.inspiredBrand) : "";
+  const commercialBrand = !isInspiration ? clean(attributes.brand) : "";
   const availability = availabilityOf(product);
   const status = availability === "on_order" ? "Bajo pedido" : "Disponible";
   const statusClass = availability === "on_order" ? "on-order" : "available";
   const details = productDetails(product, allProducts);
+  const notes = productNotes(product);
   const visual = image
     ? '<img class="product-image" src="' + escapeHtml(image) + '" alt="' + escapeHtml(product.name) + '">'
     : '<div class="product-placeholder">JB</div>';
   const detailMarkup = details.length
-    ? '<dl class="details">' + details.map(item =>
+    ? '<div class="product-specs" aria-label="Características del producto">' + details.map(item =>
+      '<span class="product-spec"><strong>' + escapeHtml(item.label) + '</strong> ' + escapeHtml(item.value) + '</span>',
+    ).join("") + "</div>"
+    : "";
+  const notesMarkup = notes.length
+    ? '<dl class="product-notes">' + notes.map(item =>
       '<div><dt>' + escapeHtml(item.label) + '</dt><dd>' + escapeHtml(item.value) + '</dd></div>',
     ).join("") + "</dl>"
     : "";
-  return '<article class="product-card"><div class="product-visual">' + visual + '</div>' +
-    '<div class="product-copy"><p class="category">' + escapeHtml(categoryName) + '</p>' +
-    '<p class="availability ' + statusClass + '">' + status + '</p>' +
-    (classification ? '<p class="classification">' + escapeHtml(classification) + "</p>" : "") +
-    '<h2>' + escapeHtml(product.name) + "</h2>" +
-    (attributes.brand ? '<p class="brand">' + escapeHtml(attributes.brand) + "</p>" : "") +
-    (inspiration ? '<p class="inspiration">' + escapeHtml(inspiration) + "</p>" : "") +
-    (product.description ? '<p class="description">' + escapeHtml(product.description) + "</p>" : "") +
-    detailMarkup + '<p class="price">' + escapeHtml(formatMoney(product)) + "</p>" +
+  const inspirationMarkup = inspirationName
+    ? '<p class="inspiration"><strong>Inspirado en:</strong> ' + escapeHtml(inspirationName) + "</p>" +
+      (inspirationBrand ? '<p class="brand"><strong>Marca de referencia:</strong> ' + escapeHtml(inspirationBrand) + "</p>" : "")
+    : (commercialBrand ? '<p class="brand">' + escapeHtml(commercialBrand) + "</p>" : "");
+  return '<article class="product-card"><div class="product-visual">' + visual + "</div>" +
+    '<div class="product-copy">' +
+    '<div class="product-title-row"><h2>' + escapeHtml(product.name) + '</h2><span class="availability ' + statusClass + '">' + status + "</span></div>" +
+    inspirationMarkup + detailMarkup + notesMarkup +
+    '<p class="price">' + escapeHtml(formatMoney(product)) + "</p>" +
     renderProductActions(product, primaryContact, publicUrl) + "</div></article>";
 }
 
@@ -282,11 +300,11 @@ export function buildCatalogPdfHtml({
     ? '<section class="pdf-cover" aria-label="Portada del catálogo"><img class="pdf-cover-image" data-cover="true" src="' + escapeHtml(coverImageUrl) + '" alt="Perfumería JB · Catálogo de fragancias de inspiración"></section>'
     : "";
   const pdfDesign = resolvePdfDesign(design);
-  const hasWatermarkVisual = pdfDesign.watermark.enabled && (pdfDesign.watermark.text || (pdfDesign.watermark.includeLogo && clean(watermarkUrl)));
+  const hasWatermarkVisual = pdfDesign.watermark.enabled && pdfDesign.watermark.includeLogo && clean(watermarkUrl);
+  const watermarkLogoCount = pdfDesign.watermark.position === "tile" ? 6 : 1;
   const watermarkMarkup = hasWatermarkVisual
-    ? '<div class="watermark watermark--' + pdfDesign.watermark.position + '" style="--watermark-opacity:' + pdfDesign.watermark.opacity + ';--watermark-size:' + pdfDesign.watermark.size + '%;--watermark-font-size:' + (pdfDesign.watermark.size * 0.48) + 'pt" aria-hidden="true">' +
-      (pdfDesign.watermark.includeLogo && clean(watermarkUrl) ? '<img data-watermark="true" src="' + escapeHtml(watermarkUrl) + '" alt="">' : "") +
-      (pdfDesign.watermark.text ? Array.from({ length: pdfDesign.watermark.position === "tile" ? 6 : 1 }, () => '<span class="watermark-text">' + escapeHtml(pdfDesign.watermark.text) + '</span>').join("") : "") +
+    ? '<div class="watermark watermark--' + pdfDesign.watermark.position + '" style="--watermark-opacity:' + pdfDesign.watermark.opacity + ';--watermark-size:' + pdfDesign.watermark.size + '%" aria-hidden="true">' +
+      Array.from({ length: watermarkLogoCount }, () => '<img data-watermark="true" src="' + escapeHtml(watermarkUrl) + '" alt="">').join("") +
       '</div>'
     : "";
 
@@ -295,7 +313,7 @@ export function buildCatalogPdfHtml({
     '@page{size:A4;margin:13mm}' + (coverMarkup ? '@page :first{margin:0}' : '') + '*{box-sizing:border-box}body{margin:0;color:#251e18;background:#fff;font:9pt/1.42 Arial,sans-serif}' +
     '.preview-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#251e18;color:#fff;padding:12px 16px;margin:-20px -20px 22px}' +
     '.preview-toolbar strong{font:500 13pt Georgia,serif}.preview-toolbar div{display:flex;gap:8px;flex-wrap:wrap}.preview-toolbar button{border:1px solid #d6c5ad;background:#fff;color:#251e18;padding:8px 12px;font:600 9pt Arial,sans-serif;cursor:pointer}' +
-    '.pdf-cover{position:relative;z-index:1;width:210mm;height:297mm;margin:0 auto;overflow:hidden;background:#171411;break-after:page;page-break-after:always}.pdf-cover-image{display:block;width:100%;height:100%;object-fit:cover}.page{position:relative;z-index:1;max-width:900px;margin:0 auto}.watermark{position:fixed;inset:0;z-index:0;display:flex;align-items:center;justify-content:center;gap:18px;pointer-events:none;opacity:var(--watermark-opacity,.065);overflow:hidden}.watermark img{display:block;width:min(var(--watermark-size,52%),560px);height:auto;max-height:82vh;object-fit:contain}.watermark-text{display:block;max-width:85%;font:700 var(--watermark-font-size,25pt)/1.1 Georgia,serif;letter-spacing:.12em;text-align:center;color:var(--pdf-accent);opacity:.9}.watermark--diagonal{transform:rotate(-28deg)}.watermark--tile{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:center;justify-items:center;gap:45px;transform:rotate(-25deg)}.watermark--tile .watermark-text{font-size:var(--watermark-font-size,25pt)}.product-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.product-action{display:inline-block;padding:5px 9px;border:1px solid #b28b56;border-radius:3px;font-size:7pt;font-weight:700;text-decoration:none}.whatsapp-action{background:#176b43;border-color:#176b43;color:#fff!important}.advisor-action{background:#f6f1e8;color:#76552e!important}.logo,.logo-placeholder{width:52px;height:52px;object-fit:contain;flex:0 0 52px}.logo-placeholder{display:grid;place-items:center;background:#f6f2ec;color:#9a7747;font:22pt Georgia,serif}.header-copy{flex:1;min-width:0}.eyebrow{margin:0 0 4px;color:#9a7747;font-size:7pt;letter-spacing:.2em;font-weight:700}h1{margin:0;font:500 24pt/1.1 Georgia,serif}.date{color:#776d62;font-size:8pt;text-align:right;white-space:nowrap}' +
+    '.pdf-cover{position:relative;z-index:1;width:210mm;height:297mm;margin:0 auto;overflow:hidden;background:#171411;break-after:page;page-break-after:always}.pdf-cover-image{display:block;width:100%;height:100%;object-fit:cover}.page{position:relative;z-index:1;max-width:900px;margin:0 auto}.watermark{position:fixed;inset:0;z-index:0;display:flex;align-items:center;justify-content:center;gap:18px;pointer-events:none;opacity:var(--watermark-opacity,.1);overflow:hidden}.watermark img{display:block;width:min(var(--watermark-size,60%),560px);height:auto;max-height:82vh;object-fit:contain}.watermark--diagonal{transform:rotate(-28deg)}.watermark--tile{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:center;justify-items:center;gap:28px;transform:rotate(-25deg)}.watermark--tile img{width:min(25%,260px);max-height:42vh}.product-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.product-action{display:inline-block;padding:5px 9px;border:1px solid #b28b56;border-radius:3px;font-size:7pt;font-weight:700;text-decoration:none}.whatsapp-action{background:#176b43;border-color:#176b43;color:#fff!important}.advisor-action{background:#f6f1e8;color:#76552e!important}.logo,.logo-placeholder{width:52px;height:52px;object-fit:contain;flex:0 0 52px}.logo-placeholder{display:grid;place-items:center;background:#f6f2ec;color:#9a7747;font:22pt Georgia,serif}.header-copy{flex:1;min-width:0}.eyebrow{margin:0 0 4px;color:#9a7747;font-size:7pt;letter-spacing:.2em;font-weight:700}h1{margin:0;font:500 24pt/1.1 Georgia,serif}.date{color:#776d62;font-size:8pt;text-align:right;white-space:nowrap}' +
     '.intro{margin:0 0 14px;color:#70665c;font-size:8pt}.section-title{font:500 17pt Georgia,serif;color:#76552e;border-bottom:1px solid #b28b56;padding:0 0 6px;margin:17px 0 10px;break-after:avoid;page-break-after:avoid}.inspiration-collection.starts-new-page{break-before:page;page-break-before:always}.collection-title{font:500 20pt Georgia,serif;color:#76552e;border-bottom:2px solid #b28b56;padding:0 0 8px;margin:0 0 8px}.collection-intro{margin:0 0 12px;color:#70665c;font-size:8pt}.availability{display:inline-block;margin:2px 0 4px;padding:2px 6px;border-radius:3px;background:#f3eee6;color:#735a38;font-size:6.5pt;font-weight:700}.availability.on-order{background:#f3ece5;color:#8c6138}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}' +
     '.product-card{display:grid;grid-template-columns:32% minmax(0,1fr);gap:9px;border:1px solid #e8dfd4;padding:8px;break-inside:avoid;page-break-inside:avoid;min-width:0}.product-visual{min-width:0;min-height:116px;background:#f6f2ec;display:grid;place-items:center}.product-image,.product-placeholder{display:grid;width:100%;height:116px;object-fit:contain;place-items:center}.product-placeholder{font:23pt Georgia,serif;color:#9a7747}' +
     '.product-copy{min-width:0;overflow-wrap:anywhere}.category{margin:0 0 3px;color:#9a7747;font-size:6.5pt;letter-spacing:.1em;text-transform:uppercase}.classification{margin:0 0 3px;color:#5c4931;font-size:7pt;font-weight:700}h2{font:500 12.5pt/1.15 Georgia,serif;margin:0 0 3px}.brand{font-weight:700;font-size:7.5pt;margin:0 0 3px}.inspiration{font-size:7.5pt;color:#80613a;margin:3px 0}.description{font-size:7.5pt;color:#70665c;margin:4px 0}.details{display:grid;gap:2px;margin:5px 0 0;font-size:6.8pt;color:#655b51}.details div{display:flex;gap:4px;align-items:baseline}.details dt{font-weight:700;flex:0 0 auto}.details dd{margin:0;min-width:0}.price{font-size:11pt;font-weight:700;color:#76552e;margin:7px 0 0}' +
@@ -305,34 +323,37 @@ export function buildCatalogPdfHtml({
     'body.pdf-template-editorial .header{border-bottom:2px solid var(--pdf-accent);padding-bottom:10px}body.pdf-template-editorial h1,body.pdf-template-editorial .section-title{letter-spacing:.015em}' +
     'body.pdf-template-luxury .header{background:#171411;color:#fff8ee;padding:14px;border-bottom:3px solid var(--pdf-accent)}body.pdf-template-luxury .header h1{color:#fff8ee}body.pdf-template-luxury .eyebrow,body.pdf-template-luxury .section-title,body.pdf-template-luxury .price{color:var(--pdf-accent)}body.pdf-template-luxury .product-card{border-color:#c7ad87}' +
     'body.pdf-template-modern .header{border-bottom:4px solid var(--pdf-accent);padding-bottom:10px}body.pdf-template-modern .product-card{border:0;border-left:3px solid var(--pdf-accent);background:#fafafa}body.pdf-template-modern .section-title{color:var(--pdf-accent)}' +
-    "/* Bloque 2 — catálogo PDF de ancho completo y lectura A4. */" +
-    ".grid{grid-template-columns:minmax(0,1fr);gap:12px}" +
-    ".product-card{grid-template-columns:minmax(110px,26%) minmax(0,1fr);gap:14px;padding:12px;align-items:start}" +
-    ".product-visual{min-height:148px}" +
-    ".product-image,.product-placeholder{height:148px}" +
+    "/* Bloque 1 — fichas comerciales compactas, con fotografía y datos esenciales. */" +
+    ".grid{grid-template-columns:minmax(0,1fr);gap:8px}" +
+    ".product-card{grid-template-columns:minmax(108px,21%) minmax(0,1fr);gap:12px;padding:8px 10px;align-items:center}" +
+    ".product-visual{min-height:112px;align-self:stretch}" +
+    ".product-image,.product-placeholder{height:112px}" +
     ".product-copy{min-width:0;overflow-wrap:anywhere;word-break:normal}" +
-    ".product-copy h2{font-size:15pt;line-height:1.2;overflow-wrap:anywhere}" +
-    ".category{font-size:7.5pt;letter-spacing:.08em}" +
-    ".classification{font-size:8pt}" +
-    ".inspiration,.description{font-size:8.2pt;line-height:1.5;overflow-wrap:anywhere}" +
-    ".details{gap:5px;margin-top:7px;font-size:7.8pt;line-height:1.4}" +
-    ".details div{display:grid;grid-template-columns:minmax(88px,26%) minmax(0,1fr);gap:8px;align-items:start}" +
-    ".details dt{flex:initial}" +
-    ".details dd{min-width:0;overflow-wrap:anywhere}" +
-    ".price{font-size:12pt;margin-top:9px}" +
-    ".product-actions{gap:7px;margin-top:9px}" +
-    ".product-action{padding:6px 10px;font-size:7.5pt}" +
+    ".product-title-row{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}" +
+    ".product-copy h2{font-size:13pt;line-height:1.16;margin:0 0 4px;overflow-wrap:anywhere}" +
+    ".availability{flex:0 0 auto;margin:0 0 3px;padding:2px 5px;font-size:6pt}" +
+    ".inspiration,.brand{font-size:7.6pt;line-height:1.25;margin:3px 0;overflow-wrap:anywhere}" +
+    ".inspiration strong,.brand strong{color:#79664f;font-weight:700}" +
+    ".product-specs{display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin:5px 0}" +
+    ".product-spec{display:inline-flex;gap:3px;padding:3px 5px;border:1px solid #e9dfd1;border-radius:3px;background:#faf7f1;font-size:6.8pt;line-height:1.15}" +
+    ".product-spec strong{color:#80643d;font-weight:700}" +
+    ".product-notes{display:grid;gap:2px;margin:5px 0 0;font-size:7.2pt;line-height:1.25}" +
+    ".product-notes div{display:grid;grid-template-columns:48px minmax(0,1fr);gap:5px;align-items:start}" +
+    ".product-notes dt{color:#80643d;font-weight:700}" +
+    ".product-notes dd{min-width:0;margin:0;overflow-wrap:anywhere}" +
+    ".price{font-size:12pt;line-height:1.1;margin:6px 0 0;color:#76552e;font-weight:700}" +
+    ".product-actions{gap:5px;margin-top:5px}" +
+    ".product-action{padding:4px 8px;font-size:6.8pt}" +
     ".section-title,.collection-title{break-after:avoid;page-break-after:avoid}" +
     ".footer{break-inside:avoid;page-break-inside:avoid}" +
-    "@media screen and (max-width:600px){body{box-sizing:border-box;width:100%;max-width:100%;margin:0 auto;padding:10px;overflow-x:hidden}.preview-toolbar{margin:0 0 14px;max-width:100%;flex-wrap:wrap}.preview-toolbar div{min-width:0}.pdf-cover{width:100%;height:auto;aspect-ratio:210/297}.page{width:100%;max-width:none;min-width:0;padding:12px}.grid{grid-template-columns:minmax(0,1fr)}.product-card{grid-template-columns:minmax(96px,32%) minmax(0,1fr);gap:10px;padding:9px}.product-visual{min-height:126px}.product-image,.product-placeholder{height:126px}.product-copy h2{font-size:13pt}.details{font-size:7.5pt}.details div{grid-template-columns:minmax(78px,36%) minmax(0,1fr);gap:6px}.product-action{padding:6px 8px}}" +
-    "@media print{.grid{grid-template-columns:minmax(0,1fr);gap:10px}.product-card{grid-template-columns:minmax(110px,26%) minmax(0,1fr);break-inside:avoid;page-break-inside:avoid}.product-visual,.product-image,.product-placeholder{min-height:142px;height:142px}.details{font-size:8pt}}" +
+    "@media screen and (max-width:600px){body{box-sizing:border-box;width:100%;max-width:100%;margin:0 auto;padding:10px;overflow-x:hidden}.preview-toolbar{margin:0 0 14px;max-width:100%;flex-wrap:wrap}.preview-toolbar div{min-width:0}.pdf-cover{width:100%;height:auto;aspect-ratio:210/297}.page{width:100%;max-width:none;min-width:0;padding:12px}.grid{grid-template-columns:minmax(0,1fr);gap:8px}.product-card{grid-template-columns:minmax(100px,29%) minmax(0,1fr);gap:9px;padding:8px}.product-visual{min-height:108px}.product-image,.product-placeholder{height:108px}.product-copy h2{font-size:12pt}.product-notes{font-size:7pt}.product-notes div{grid-template-columns:44px minmax(0,1fr)}.product-action{padding:4px 7px}}" +
+    "@media print{.grid{grid-template-columns:minmax(0,1fr);gap:7px}.product-card{grid-template-columns:minmax(108px,21%) minmax(0,1fr);gap:10px;padding:7px 9px;break-inside:avoid;page-break-inside:avoid}.product-visual,.product-image,.product-placeholder{min-height:106px;height:106px}.product-copy h2{font-size:12.5pt}.product-notes{font-size:7pt}.product-notes div{grid-template-columns:46px minmax(0,1fr)}.price{font-size:11pt}.product-actions{margin-top:4px}}" +
+    '@page{size:A4;margin:10mm}@media print{.header{gap:8px;margin:0 0 8px}.logo,.logo-placeholder{width:42px;height:42px;flex-basis:42px}.eyebrow{margin-bottom:2px;font-size:6pt}h1{font-size:20pt;line-height:1.05}.date{font-size:7pt}.intro{margin:0 0 7px;font-size:7pt}.collection-title{font-size:16pt;padding-bottom:5px;margin:0 0 5px}.collection-intro{margin:0 0 6px;font-size:7pt}.section-title{font-size:13pt;padding-bottom:3px;margin:8px 0 5px}.grid{gap:5px}.product-card{grid-template-columns:minmax(90px,17%) minmax(0,1fr);gap:8px;padding:5px 7px}.product-visual,.product-image,.product-placeholder{min-height:82px;height:82px}.product-copy h2{font-size:12pt;margin:0 0 3px}.inspiration,.brand{font-size:7pt;line-height:1.15;margin:2px 0}.product-specs{gap:3px;margin:3px 0}.product-spec{font-size:6.2pt;padding:2px 4px;line-height:1.1}.product-notes{gap:1px;margin:3px 0 0;font-size:6.8pt;line-height:1.15}.product-notes div{grid-template-columns:42px minmax(0,1fr);gap:3px}.price{font-size:10.5pt;margin:4px 0 0}.product-actions{gap:4px;margin-top:3px}.product-action{padding:3px 6px;font-size:6.2pt}.footer{margin-top:8px;padding-top:5px;font-size:6.5pt;gap:4px}}' +
     '</style></head><body class="pdf-template-' + pdfDesign.templateId + '" style="--pdf-accent:' + pdfDesign.accent + ';--pdf-paper:' + pdfDesign.paper + '">' + watermarkMarkup + '<nav class="preview-toolbar"><strong>Vista previa · Catálogo Perfumería JB</strong><div><button id="print-catalog" type="button">Imprimir / Guardar PDF</button><button id="close-catalog" type="button">Cerrar</button></div></nav>' + coverMarkup +
     '<main class="page"><header class="header">' + safeLogo +
     '<div class="header-copy"><p class="eyebrow">' + escapeHtml(pdfDesign.campaignName || "SELECCIÓN JB") + '</p><h1>Catálogo de fragancias</h1></div>' +
     '<div class="date">' + escapeHtml(dateLabel) + "<br>" + products.length + (products.length === 1 ? " producto" : " productos") + '</div></header>' +
-    '<p class="intro">Productos publicados y visibles en el catálogo público. ' +
-    (filterDescription ? escapeHtml(filterDescription) + ". " : "") +
-    "Precios y disponibilidad sujetos a confirmación al momento de la consulta.</p>" +
+    '<p class="intro">Precios y disponibilidad sujetos a confirmación.</p>' +
     sections +
     '<footer class="footer"><strong>Perfumería JB · Esencia que te define</strong>' +
     (publicLink ? '<div>Catálogo público: ' + publicLink + "</div>" : "") +

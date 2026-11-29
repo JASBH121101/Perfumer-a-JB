@@ -11,7 +11,7 @@ async function optimizeProductImageFile(file) {
 }
 let catalogPdfModulePromise = null;
 async function loadCatalogPdfModule() {
-  catalogPdfModulePromise ||= import("./catalog-pdf.js?v=20261129-a4-single-column-mobile-v2");
+  catalogPdfModulePromise ||= import("./catalog-pdf.js?v=20261129-compact-commercial-card-v1");
   return catalogPdfModulePromise;
 }
 let catalogTransferModulePromise = null;
@@ -29,7 +29,7 @@ import {
   parseProductTags,
   isCategoryActive,
 } from "./catalog-options.js?v=20261116-active-pdf-types-v1";
-import { resolvePdfDesign } from "./campaign-templates.js?v=20261120-pdf-campaign-templates-v1";
+import { resolvePdfDesign } from "./campaign-templates.js?v=20261129-brand-watermark-v1";
 import { buildInventoryKpiGroups, buildInventoryTypeBreakdown, buildInventoryAudienceBreakdown, buildInventoryCapitalByType, buildInventoryStockAlerts, getProductUnitEconomics } from "./inventory-metrics.js?v=20261123-audience-breakdown-v1";
 import { readAdminSessionToken, saveAdminSessionToken, clearAdminSessionToken, isAdminSessionRemembered, setAdminSessionRememberedPreference, switchAdminSessionPersistence } from "./admin-session.js?v=20261122-remember-me-v2";
 const $ = selector => document.querySelector(selector);
@@ -1407,10 +1407,9 @@ function readPdfDesignOptions() {
     templateId: $("#pdf-template")?.value || "classic",
     campaignId: $("#pdf-campaign")?.value || "none",
     customCampaignName: $("#pdf-custom-campaign-name")?.value || "",
-    watermarkMode: $("#pdf-watermark-mode")?.value || "auto",
-    watermarkText: $("#pdf-watermark-text")?.value || "",
-    watermarkOpacity: Number($("#pdf-watermark-opacity")?.value || 6.5),
-    watermarkSize: Number($("#pdf-watermark-size")?.value || 68),
+    watermarkMode: $("#pdf-watermark-mode")?.value || "brand",
+    watermarkOpacity: Number($("#pdf-watermark-opacity")?.value || 10),
+    watermarkSize: Number($("#pdf-watermark-size")?.value || 60),
     watermarkPosition: $("#pdf-watermark-position")?.value || "center",
   };
 }
