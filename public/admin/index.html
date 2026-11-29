@@ -116,6 +116,20 @@
           </section>
         </dialog>
       </section>
+      <dialog id="customer-profile-dialog" class="customer-profile-dialog" aria-labelledby="customer-profile-title">
+        <header class="customer-profile-dialog__header">
+          <div><p class="eyebrow">EXPEDIENTE DEL CLIENTE</p><h2 id="customer-profile-title">Cliente</h2><p id="customer-profile-contact" class="muted"></p></div>
+          <button id="customer-profile-close" class="button button-outline" type="button">Cerrar</button>
+        </header>
+        <section aria-labelledby="customer-profile-finance-title">
+          <div class="card-heading"><h3 id="customer-profile-finance-title">Resumen de cuenta</h3></div>
+          <div id="customer-profile-summary" class="customer-profile-summary"><p class="muted">Cargando resumen…</p></div>
+        </section>
+        <section class="customer-profile-history" aria-labelledby="customer-profile-history-title">
+          <div class="card-heading"><h3 id="customer-profile-history-title">Historial de compras</h3><span id="customer-profile-order-count" class="muted">—</span></div>
+          <div id="customer-profile-orders" class="customer-profile-orders"><p class="muted">Cargando compras…</p></div>
+        </section>
+      </dialog>
 
       <section id="admin-panel-pdf" class="admin-module" data-admin-panel="pdf" role="region" aria-labelledby="admin-nav-pdf" hidden>
       <section class="pdf-export-panel" aria-labelledby="pdf-export-title">
@@ -286,6 +300,15 @@
             <p class="muted">Saldo por cobrar: <strong id="dashboard-credit-balance">—</strong></p><small></small>
           </div>
           <button class="button button-outline" type="button" data-admin-nav="credits">Gestionar clientes</button>
+        </section>
+
+        <section class="admin-card admin-home-finance-summary" aria-labelledby="dashboard-finance-title">
+          <div class="card-heading">
+            <div><p class="eyebrow">RESULTADOS DEL NEGOCIO</p><h2 id="dashboard-finance-title">Resumen financiero</h2><p class="muted">Ventas, cobros, cuentas pendientes y utilidad, sin mezclar monedas.</p></div>
+            <button class="button button-outline" type="button" data-admin-nav="sales">Ver ventas</button>
+          </div>
+          <div id="dashboard-finance-summary" class="dashboard-finance-summary" aria-live="polite"><p class="muted">Cargando resultados…</p></div>
+          <p class="muted dashboard-finance-note">La utilidad es estimada: resta costo de mercancía y gastos adicionales asociados a cada venta. No incluye gastos generales que todavía no se registran en el sistema.</p>
         </section>
 
         <section class="admin-card inventory-stock-alerts-card" aria-labelledby="inventory-stock-alerts-title">
