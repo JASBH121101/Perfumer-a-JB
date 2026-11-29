@@ -274,6 +274,10 @@ async function handleAdmin(request, url, application, database, now, env) {
   const contactMatch = pathname.match(/^\/api\/admin\/contacts\/([^/]+)$/u);
   const customerMatch = pathname.match(/^\/api\/admin\/customers\/([^/]+)$/u);
   const customerStatusMatch = pathname.match(/^\/api\/admin\/customers\/([^/]+)\/status$/u);
+  const supplierMatch = pathname.match(/^\/api\/admin\/suppliers\/([^/]+)$/u);
+  const supplierStatusMatch = pathname.match(/^\/api\/admin\/suppliers\/([^/]+)\/status$/u);
+  const supplierProfileMatch = pathname.match(/^\/api\/admin\/suppliers\/([^/]+)\/profile$/u);
+  const purchasePaymentMatch = pathname.match(/^\/api\/admin\/purchases\/([^/]+)\/payments$/u);
 
   if (pathname === "/api/admin/catalog-settings" && request.method === "PUT") {
     assertSameOrigin(request, url, env);
@@ -352,6 +356,77 @@ async function handleAdmin(request, url, application, database, now, env) {
     const customer = await application.setCustomerActive(decodeURIComponent(customerStatusMatch[1]), body.isActive);
     if (!customer) throw new HttpError(404, "customer_not_found", "El cliente no existe");
     return json({ success: true, customer });
+  }
+
+  if (pathname === "/api/admin/suppliers" && request.method === "GET") {
+    return json({ success: true, suppliers: await application.listSuppliers() });
+  }
+  if (pathname === "/api/admin/suppliers" && request.method === "POST") {
+    assertSameOrigin(request, url, env);
+    try {
+      return json({ success: true, supplier: await application.saveSupplier(await readJson(request)) }, 201);
+    } catch (error) {
+      if (error instanceof TypeError) throw new HttpError(400, "invalid_supplier", error.message);
+      throw error;
+    }
+  }
+  if (supplierMatch && request.method === "PUT") {
+    assertSameOrigin(request, url, env);
+    try {
+      const supplier = await application.saveSupplier({ ...await readJson(request), id: decodeURIComponent(supplierMatch[1]) });
+      return json({ success: true, supplier });
+    } catch (error) {
+      if (error instanceof TypeError) throw new HttpError(400, "invalid_supplier", error.message);
+      throw error;
+    }
+  }
+  if (supplierStatusMatch && request.method === "PATCH") {
+    assertSameOrigin(request, url, env);
+    const body = await readJson(request);
+    if (typeof body.isActive !== "boolean") throw new HttpError(400, "invalid_supplier_status", "isActive debe ser verdadero o falso");
+    const supplier = await application.setSupplierActive(decodeURIComponent(supplierStatusMatch[1]), body.isActive);
+    if (!supplier) throw new HttpError(404, "supplier_not_found", "El proveedor no existe");
+    return json({ success: true, supplier });
+  }
+  if (supplierProfileMatch && request.method === "GET") {
+    const profile = await application.getSupplierProfile(decodeURIComponent(supplierProfileMatch[1]));
+    if (!profile) throw new HttpError(404, "supplier_not_found", "El proveedor no existe");
+    return json({ success: true, profile });
+  }
+
+  if (pathname === "/api/admin/purchases" && request.method === "GET") {
+    const supplierId = url.searchParams.get("supplierId") || null;
+    const rawLimit = url.searchParams.get("limit");
+    const limit = rawLimit === null ? 100 : Number(rawLimit);
+    if (!Number.isSafeInteger(limit) || limit < 1 || limit > 200) {
+      throw new HttpError(400, "invalid_purchase_limit", "El límite debe estar entre 1 y 200 registros.");
+    }
+    return json({ success: true, purchases: await application.listPurchases({ supplierId, limit }) });
+  }
+  if (pathname === "/api/admin/purchases" && request.method === "POST") {
+    assertSameOrigin(request, url, env);
+    try {
+      return json({ success: true, purchase: await application.createPurchaseOrder(await readJson(request)) }, 201);
+    } catch (error) {
+      if (error instanceof TypeError) throw new HttpError(400, "invalid_purchase", error.message);
+      throw error;
+    }
+  }
+  if (purchasePaymentMatch && request.method === "GET") {
+    return json({ success: true, payments: await application.listPurchasePayments(decodeURIComponent(purchasePaymentMatch[1])) });
+  }
+  if (purchasePaymentMatch && request.method === "POST") {
+    assertSameOrigin(request, url, env);
+    try {
+      const result = await application.registerPurchasePayment(decodeURIComponent(purchasePaymentMatch[1]), await readJson(request));
+      return json({ success: true, ...result }, 201);
+    } catch (error) {
+      if (error instanceof TypeError) throw new HttpError(400, "invalid_purchase_payment", error.message);
+      throw error;
+    }
+  }
+  if (pathname === "/api/admin/inventory/intelligence" && request.method === "GET") {
+    return json({ success: true, products: await application.getInventoryIntelligence() });
   }
 
   if (pathname === "/api/admin/photos" && request.method === "POST") {
