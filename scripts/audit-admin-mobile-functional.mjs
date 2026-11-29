@@ -754,7 +754,7 @@ try{
   assert.equal(watermarkControls.customTextLabels,0,"The old custom watermark label must not be visible");
   assert.deepEqual(watermarkControls.options,["brand","none"],"Only JB logo and no-watermark options are allowed");
   assert.equal(watermarkControls.selected,"brand","The official JB logo is the default watermark");
-  assert.equal(watermarkControls.opacity,"22","The default official JB logo opacity is 12.5 percent");
+  assert.equal(watermarkControls.opacity,"22","The default official JB logo opacity is 22 percent");
   assert.equal(watermarkControls.size,"72","The default logo size is 60 percent");
   await page.screenshot({path:resolve(screenshots,"pdf-watermark-settings-mobile.png"),fullPage:true});
   await page.locator("#pdf-design-cancel").click();
