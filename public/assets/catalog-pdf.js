@@ -126,7 +126,7 @@ body.pdf-template-minimal .product-spec{background:#f7f7f7;border-color:#f0f0f0;
 body.pdf-template-minimal .product-spec strong,body.pdf-template-minimal .product-notes dt{color:#555}
 body.pdf-template-minimal .product-notes{font:7pt/1.3 Arial,sans-serif}
 body.pdf-template-minimal .price{color:#222;font:700 11pt Arial,sans-serif}
-body.pdf-template-minimal .footer{border-color:#ececec;color:#777}
+body.pdf-template-minimal .footer{border-color:#ececec;color:#666}
 /* Responsive/print rules preserve the campaign composition and A4 layout. */
 @media screen and (max-width:600px){.campaign-hero{grid-template-columns:minmax(0,1fr) 25%;min-height:104px;padding:13px 14px;margin-bottom:14px}.campaign-hero__copy h2{font-size:18pt}.campaign-hero__copy>p:not(.campaign-hero__kicker){font-size:7pt}.campaign-hero__art span{font-size:31pt}}
 @media print{.campaign-hero{min-height:27mm;margin:0 0 6mm;padding:5mm 7mm;break-inside:avoid;page-break-inside:avoid}.campaign-hero__copy h2{font-size:19pt}.campaign-hero__art{min-height:20mm}.campaign-hero__art::before{width:23mm;height:23mm}.campaign-hero__art span{font-size:36pt}}
