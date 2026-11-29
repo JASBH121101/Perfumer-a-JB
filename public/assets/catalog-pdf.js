@@ -103,7 +103,7 @@ body.pdf-template-luxury .availability{background:#3c3021;color:#f0d49e}
 body.pdf-template-luxury .availability.on-order{background:#493326;color:#f3c89d}
 body.pdf-template-luxury .price{color:#e3c27b}
 body.pdf-template-luxury .footer{border-color:#6e5735;color:#cfc3ae}
-body.pdf-template-luxury .footer strong,body.pdf-template-luxury .footer a{color:#e3c27b}
+body.pdf-template-luxury .footer strong,body.pdf-template-luxury .footer a{color:#e3c27b}body.pdf-template-luxury .footer-note{color:#cfc3ae}
 body.pdf-template-luxury .whatsapp-action{background:#176b43}
 /* Comercial — tarjetas con acento lateral y superficies suaves. */
 body.pdf-template-modern .header{display:grid;grid-template-columns:52px minmax(0,1fr) auto;align-items:center;padding:12px;background:linear-gradient(105deg,#edf5f2,#fff);border-bottom:4px solid var(--pdf-accent)}
