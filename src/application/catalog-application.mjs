@@ -203,11 +203,11 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
         }
 
         if (isHistorical) {
-          const productName = String(raw.productName ?? raw.name ?? "").trim().replace(/\\s+/gu, " ");
+          const productName = String(raw.productName ?? raw.name ?? "").trim().replace(/\s+/gu, " ");
           if (productName.length < 2 || productName.length > 120) {
             throw new TypeError("El nombre del perfume histórico debe contener entre 2 y 120 caracteres");
           }
-          const dedupeKey = productName.normalize("NFD").replace(/[\\u0300-\\u036f]/gu, "").toLocaleLowerCase("es-NI");
+          const dedupeKey = productName.normalize("NFD").replace(/[\u0300-\u036f]/gu, "").toLocaleLowerCase("es-NI");
           if (seenProducts.has(dedupeKey)) throw new TypeError("Cada perfume histórico debe aparecer una sola vez en el detalle");
           seenProducts.add(dedupeKey);
           const unitSaleMinor = amount(raw.unitSalePrice, "Precio de venta");
