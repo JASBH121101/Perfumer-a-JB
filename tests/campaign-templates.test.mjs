@@ -146,7 +146,7 @@ test("Admin exposes the PDF design selector and applies it to both preview and g
   const styles = readFileSync(new URL("../public/assets/styles.css", import.meta.url), "utf8");
   const serviceWorker = readFileSync(new URL("../public/admin/sw.js", import.meta.url), "utf8");
   const adminScript = script;
-  assert.match(serviceWorker, /perfumeria-jb-admin-shell-v33/u, "Watermark UI fix invalidates previous Admin shell cache");
+  assert.match(serviceWorker, /perfumeria-jb-admin-shell-v34/u, "Watermark UI fix invalidates previous Admin shell cache");
   assert.doesNotMatch(serviceWorker, /perfumeria-jb-admin-shell-v32/u, "Old shell cache must not remain active");
   assert.ok(serviceWorker.includes("request.mode") && serviceWorker.includes("fetch(request)"), "Admin HTML must remain network-only to avoid stale UI");
   assert.doesNotMatch(admin, /pdf-watermark-text|Texto personalizado de marca de agua|Automática \(JB o campaña\)/u,
