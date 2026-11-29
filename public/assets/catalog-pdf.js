@@ -1,4 +1,4 @@
-import { resolvePdfDesign } from "./campaign-templates.js?v=20261129-pdf-campaigns-templates-v1";
+import { resolvePdfDesign } from "./campaign-templates.js?v=20261129-pdf-watermark-legibility-v1";
 
 const PUBLIC_STATUSES = new Set(["active", "published"]);
 const PERFUME_TYPES = new Set([
@@ -40,7 +40,7 @@ const PDF_VARIANT_STYLES = `
 /* Bloques 3 y 4 — identidades reales de campaña y composición de plantillas PDF. */
 .campaign-hero{position:relative;isolation:isolate;display:grid;grid-template-columns:minmax(0,1fr) 27%;align-items:center;min-height:34mm;margin:0 0 8mm;padding:7mm 9mm;overflow:hidden;border:1px solid var(--campaign-accent);border-left:5px solid var(--campaign-accent);background:linear-gradient(112deg,var(--campaign-paper),#fff);color:var(--campaign-ink)}
 .campaign-hero__copy{position:relative;z-index:2;min-width:0}
-.campaign-hero__kicker{margin:0 0 3px;color:var(--campaign-accent);font-size:6.5pt;font-weight:800;letter-spacing:.22em}
+.campaign-hero__kicker{margin:0 0 3px;color:var(--campaign-deep);font-size:6.5pt;font-weight:800;letter-spacing:.22em}
 .campaign-hero__copy h2{margin:0 0 4px;color:var(--campaign-ink);font:500 22pt/1.04 Georgia,serif;letter-spacing:.01em}
 .campaign-hero__copy>p:not(.campaign-hero__kicker){max-width:125mm;margin:0;color:var(--campaign-ink);font-size:8pt;line-height:1.3}
 .campaign-hero__badge{display:inline-block;margin-top:6px;padding:3px 7px;border:1px solid var(--campaign-accent);color:var(--campaign-deep);font-size:6pt;font-weight:800;letter-spacing:.13em}
@@ -62,11 +62,11 @@ body.pdf-campaign-agostinas .campaign-hero__art span::before{content:"☀"}
 body.pdf-campaign-independence .campaign-hero{background:linear-gradient(180deg,#eaf1fa 0 22%,#fff 22% 78%,#eaf1fa 78%);border-color:#7593b8}
 body.pdf-campaign-independence .campaign-hero__art span::before{content:"✦"}
 body.pdf-campaign-halloween .campaign-hero{background:radial-gradient(circle at 83% 45%,#6f4b67 0 2%,transparent 2.5%),linear-gradient(120deg,#28202e,#3d2a3f);border-color:#a96b3f}
-body.pdf-campaign-halloween .campaign-hero__copy h2,body.pdf-campaign-halloween .campaign-hero__copy>p:not(.campaign-hero__kicker){color:#fff0df}
+body.pdf-campaign-halloween .campaign-hero__copy h2,body.pdf-campaign-halloween .campaign-hero__copy>p:not(.campaign-hero__kicker){color:#fff0df}body.pdf-campaign-halloween .campaign-hero__kicker{color:#f0c18a}
 body.pdf-campaign-halloween .campaign-hero__badge{color:#ffd39d;border-color:#b46b32}
 body.pdf-campaign-halloween .campaign-hero__art span::before{content:"☾";color:#e2a45e}
 body.pdf-campaign-black-november .campaign-hero{background:radial-gradient(circle at 86% 44%,#8d713d 0 1px,transparent 2px),linear-gradient(120deg,#211e1a,#393027);border-color:#b99a5d}
-body.pdf-campaign-black-november .campaign-hero__copy h2,body.pdf-campaign-black-november .campaign-hero__copy>p:not(.campaign-hero__kicker){color:#fff5e3}
+body.pdf-campaign-black-november .campaign-hero__copy h2,body.pdf-campaign-black-november .campaign-hero__copy>p:not(.campaign-hero__kicker){color:#fff5e3}body.pdf-campaign-black-november .campaign-hero__kicker{color:#e4c57e}
 body.pdf-campaign-black-november .campaign-hero__badge{color:#f2d69b;border-color:#c5a15d}
 body.pdf-campaign-black-november .campaign-hero__art span::before{content:"✦";color:#d8b66e}
 body.pdf-campaign-christmas .campaign-hero{background:radial-gradient(circle at 82% 20%,#d2b66e 0 2px,transparent 3px),radial-gradient(circle at 92% 66%,#a84d43 0 3px,transparent 4px),linear-gradient(115deg,#edf5ef,#d7e8dc);border-color:#8aa995}
@@ -88,7 +88,7 @@ body.pdf-template-editorial .product-notes div{display:block;border-left:1px sol
 body.pdf-template-editorial .product-notes dt{display:block;margin-bottom:2px;text-transform:uppercase;letter-spacing:.08em;font-size:6pt}
 /* Luxury — superficie oscura, marco dorado y contraste premium. */
 body.pdf-template-luxury{background:#171411;color:#f7eddb}
-body.pdf-template-luxury .page{background:#171411;color:#f7eddb}
+body.pdf-template-luxury .page{background:transparent;color:#f7eddb}
 body.pdf-template-luxury .header{background:#211d18;color:#fff7e8;padding:13px 15px;border:1px solid #9d7a43;border-bottom:3px solid #c5a15d}
 body.pdf-template-luxury .header h1,body.pdf-template-luxury .date{color:#fff4df}
 body.pdf-template-luxury .eyebrow,body.pdf-template-luxury .section-title,body.pdf-template-luxury .collection-title{color:#d3b16f}
@@ -103,21 +103,21 @@ body.pdf-template-luxury .availability{background:#3c3021;color:#f0d49e}
 body.pdf-template-luxury .availability.on-order{background:#493326;color:#f3c89d}
 body.pdf-template-luxury .price{color:#e3c27b}
 body.pdf-template-luxury .footer{border-color:#6e5735;color:#cfc3ae}
-body.pdf-template-luxury .footer strong,body.pdf-template-luxury .footer a{color:#e3c27b}
+body.pdf-template-luxury .footer strong,body.pdf-template-luxury .footer a{color:#e3c27b}body.pdf-template-luxury .footer-note{color:#cfc3ae}
 body.pdf-template-luxury .whatsapp-action{background:#176b43}
 /* Comercial — tarjetas con acento lateral y superficies suaves. */
 body.pdf-template-modern .header{display:grid;grid-template-columns:52px minmax(0,1fr) auto;align-items:center;padding:12px;background:linear-gradient(105deg,#edf5f2,#fff);border-bottom:4px solid var(--pdf-accent)}
 body.pdf-template-modern .product-card{background:#f2f7f5;border:0;border-left:5px solid var(--pdf-accent);border-radius:5px;padding:9px 11px}
 body.pdf-template-modern .product-visual{background:#e6efeb;border-radius:4px}
-body.pdf-template-modern .section-title{color:var(--pdf-accent);border-bottom:2px solid var(--pdf-accent);text-transform:uppercase;letter-spacing:.08em;font:700 11pt Arial,sans-serif}
+body.pdf-template-modern .section-title{color:var(--campaign-deep);border-bottom:2px solid var(--pdf-accent);text-transform:uppercase;letter-spacing:.08em;font:700 11pt Arial,sans-serif}
 body.pdf-template-modern .product-spec{border-color:#d2e1db;background:#e8f1ed}
 body.pdf-template-modern .price{color:#28584f}
 /* Minimalista — composición silenciosa, casi sin bordes ni ornamentos. */
 body.pdf-template-minimal .header{display:grid;grid-template-columns:42px minmax(0,1fr) auto;align-items:end;gap:12px;padding:0 0 14px;border:0;border-bottom:1px solid #e5e5e5}
 body.pdf-template-minimal .header-copy{padding-left:12px;border-left:1px solid #dedede}
-body.pdf-template-minimal .eyebrow{color:#777;letter-spacing:.2em;font:700 6pt Arial,sans-serif}
+body.pdf-template-minimal .eyebrow{color:#666;letter-spacing:.2em;font:700 6pt Arial,sans-serif}
 body.pdf-template-minimal .header h1{color:#222;font:300 21pt/1.08 Arial,sans-serif;letter-spacing:-.035em}
-body.pdf-template-minimal .date{color:#888;font:7pt Arial,sans-serif}
+body.pdf-template-minimal .date{color:#666;font:7pt Arial,sans-serif}
 body.pdf-template-minimal .section-title,body.pdf-template-minimal .collection-title{border:0;color:#333;font:400 12pt Arial,sans-serif;letter-spacing:.12em;text-transform:uppercase}
 body.pdf-template-minimal .product-card{border:0;border-bottom:1px solid #ececec;padding:8px 0;background:#fff}
 body.pdf-template-minimal .product-visual{background:#fafafa}
@@ -126,7 +126,7 @@ body.pdf-template-minimal .product-spec{background:#f7f7f7;border-color:#f0f0f0;
 body.pdf-template-minimal .product-spec strong,body.pdf-template-minimal .product-notes dt{color:#555}
 body.pdf-template-minimal .product-notes{font:7pt/1.3 Arial,sans-serif}
 body.pdf-template-minimal .price{color:#222;font:700 11pt Arial,sans-serif}
-body.pdf-template-minimal .footer{border-color:#ececec;color:#777}
+body.pdf-template-minimal .footer{border-color:#ececec;color:#666}
 /* Responsive/print rules preserve the campaign composition and A4 layout. */
 @media screen and (max-width:600px){.campaign-hero{grid-template-columns:minmax(0,1fr) 25%;min-height:104px;padding:13px 14px;margin-bottom:14px}.campaign-hero__copy h2{font-size:18pt}.campaign-hero__copy>p:not(.campaign-hero__kicker){font-size:7pt}.campaign-hero__art span{font-size:31pt}}
 @media print{.campaign-hero{min-height:27mm;margin:0 0 6mm;padding:5mm 7mm;break-inside:avoid;page-break-inside:avoid}.campaign-hero__copy h2{font-size:19pt}.campaign-hero__art{min-height:20mm}.campaign-hero__art::before{width:23mm;height:23mm}.campaign-hero__art span{font-size:36pt}}
@@ -413,15 +413,15 @@ export function buildCatalogPdfHtml({
 
   return '<!doctype html><html lang="es"><head><meta charset="utf-8">' +
     '<meta name="viewport" content="width=device-width,initial-scale=1"><title>Catálogo Perfumería JB</title><style>' +
-    '@page{size:A4;margin:13mm}' + (coverMarkup ? '@page :first{margin:0}' : '') + '*{box-sizing:border-box}body{margin:0;color:#251e18;background:#fff;font:9pt/1.42 Arial,sans-serif}' +
+    '@page{size:A4;margin:13mm}' + (coverMarkup ? '@page :first{margin:0}' : '') + '*{box-sizing:border-box}body{margin:0;color:#251e18;background:var(--pdf-paper,#fff);font:9pt/1.42 Arial,sans-serif}' +
     '.preview-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#251e18;color:#fff;padding:12px 16px;margin:-20px -20px 22px}' +
     '.preview-toolbar strong{font:500 13pt Georgia,serif}.preview-toolbar div{display:flex;gap:8px;flex-wrap:wrap}.preview-toolbar button{border:1px solid #d6c5ad;background:#fff;color:#251e18;padding:8px 12px;font:600 9pt Arial,sans-serif;cursor:pointer}' +
-    '.pdf-cover{position:relative;z-index:1;width:210mm;height:297mm;margin:0 auto;overflow:hidden;background:#171411;break-after:page;page-break-after:always}.pdf-cover-image{display:block;width:100%;height:100%;object-fit:cover}.page{position:relative;z-index:1;max-width:900px;margin:0 auto}.watermark{position:fixed;inset:0;z-index:0;display:flex;align-items:center;justify-content:center;gap:18px;pointer-events:none;opacity:var(--watermark-opacity,.1);overflow:hidden}.watermark img{display:block;width:min(var(--watermark-size,60%),560px);height:auto;max-height:82vh;object-fit:contain}.watermark--diagonal{transform:rotate(-28deg)}.watermark--tile{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:center;justify-items:center;gap:28px;transform:rotate(-25deg)}.watermark--tile img{width:min(25%,260px);max-height:42vh}.product-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.product-action{display:inline-block;padding:5px 9px;border:1px solid #b28b56;border-radius:3px;font-size:7pt;font-weight:700;text-decoration:none}.whatsapp-action{background:#176b43;border-color:#176b43;color:#fff!important}.advisor-action{background:#f6f1e8;color:#76552e!important}.logo,.logo-placeholder{width:52px;height:52px;object-fit:contain;flex:0 0 52px}.logo-placeholder{display:grid;place-items:center;background:#f6f2ec;color:#9a7747;font:22pt Georgia,serif}.header-copy{flex:1;min-width:0}.eyebrow{margin:0 0 4px;color:#9a7747;font-size:7pt;letter-spacing:.2em;font-weight:700}h1{margin:0;font:500 24pt/1.1 Georgia,serif}.date{color:#776d62;font-size:8pt;text-align:right;white-space:nowrap}' +
+    '.pdf-cover{position:relative;z-index:1;width:210mm;height:297mm;margin:0 auto;overflow:hidden;background:#171411;break-after:page;page-break-after:always}.pdf-cover-image{display:block;width:100%;height:100%;object-fit:cover}.page{position:relative;z-index:1;max-width:900px;margin:0 auto}.watermark{position:fixed;inset:0;z-index:0;display:flex;align-items:center;justify-content:center;gap:18px;pointer-events:none;opacity:var(--watermark-opacity,.1);overflow:hidden}.watermark img{display:block;width:min(var(--watermark-size,60%),560px);height:auto;max-height:82vh;object-fit:contain}.watermark--diagonal{transform:rotate(-28deg)}.watermark--tile{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:center;justify-items:center;gap:28px;transform:rotate(-25deg)}.watermark--tile img{width:min(25%,260px);max-height:42vh}.product-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.product-action{display:inline-block;padding:5px 9px;border:1px solid #b28b56;border-radius:3px;font-size:7pt;font-weight:700;text-decoration:none}.whatsapp-action{background:#176b43;border-color:#176b43;color:#fff!important}.advisor-action{background:#f6f1e8;color:#76552e!important}.logo,.logo-placeholder{width:52px;height:52px;object-fit:contain;flex:0 0 52px}.logo-placeholder{display:grid;place-items:center;background:#f6f2ec;color:#9a7747;font:22pt Georgia,serif}.header-copy{flex:1;min-width:0}.eyebrow{margin:0 0 4px;color:#805d32;font-size:7pt;letter-spacing:.2em;font-weight:700}h1{margin:0;font:500 24pt/1.1 Georgia,serif}.date{color:#776d62;font-size:8pt;text-align:right;white-space:nowrap}' +
     '.intro{margin:0 0 14px;color:#70665c;font-size:8pt}.section-title{font:500 17pt Georgia,serif;color:#76552e;border-bottom:1px solid #b28b56;padding:0 0 6px;margin:17px 0 10px;break-after:avoid;page-break-after:avoid}.inspiration-collection.starts-new-page{break-before:page;page-break-before:always}.collection-title{font:500 20pt Georgia,serif;color:#76552e;border-bottom:2px solid #b28b56;padding:0 0 8px;margin:0 0 8px}.collection-intro{margin:0 0 12px;color:#70665c;font-size:8pt}.availability{display:inline-block;margin:2px 0 4px;padding:2px 6px;border-radius:3px;background:#f3eee6;color:#735a38;font-size:6.5pt;font-weight:700}.availability.on-order{background:#f3ece5;color:#8c6138}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}' +
-    '.product-card{display:grid;grid-template-columns:32% minmax(0,1fr);gap:9px;border:1px solid #e8dfd4;padding:8px;break-inside:avoid;page-break-inside:avoid;min-width:0}.product-visual{min-width:0;min-height:116px;background:#f6f2ec;display:grid;place-items:center}.product-image,.product-placeholder{display:grid;width:100%;height:116px;object-fit:contain;place-items:center}.product-placeholder{font:23pt Georgia,serif;color:#9a7747}' +
-    '.product-copy{min-width:0;overflow-wrap:anywhere}.category{margin:0 0 3px;color:#9a7747;font-size:6.5pt;letter-spacing:.1em;text-transform:uppercase}.classification{margin:0 0 3px;color:#5c4931;font-size:7pt;font-weight:700}h2{font:500 12.5pt/1.15 Georgia,serif;margin:0 0 3px}.brand{font-weight:700;font-size:7.5pt;margin:0 0 3px}.inspiration{font-size:7.5pt;color:#80613a;margin:3px 0}.description{font-size:7.5pt;color:#70665c;margin:4px 0}.details{display:grid;gap:2px;margin:5px 0 0;font-size:6.8pt;color:#655b51}.details div{display:flex;gap:4px;align-items:baseline}.details dt{font-weight:700;flex:0 0 auto}.details dd{margin:0;min-width:0}.price{font-size:11pt;font-weight:700;color:#76552e;margin:7px 0 0}' +
-    '.footer{border-top:1px solid #e8dfd4;margin-top:18px;padding-top:9px;color:#81766b;font-size:7.5pt;display:grid;gap:6px}.footer strong{color:#76552e}.footer-contacts{display:flex;gap:8px 16px;flex-wrap:wrap}.footer a{color:#76552e;text-decoration:underline;overflow-wrap:anywhere}.footer-note{color:#81766b;font-size:7pt;margin:0}' +
-    '@media screen{body{max-width:940px;margin:24px auto;padding:20px;background:#f5f1eb}.page{background:#fff;padding:20px;box-shadow:0 8px 28px #00000012}}' +
+    '.product-card{display:grid;grid-template-columns:32% minmax(0,1fr);gap:9px;border:1px solid #e8dfd4;padding:8px;break-inside:avoid;page-break-inside:avoid;min-width:0}.product-visual{min-width:0;min-height:116px;background:#f6f2ec;display:grid;place-items:center}.product-image,.product-placeholder{display:grid;width:100%;height:116px;object-fit:contain;place-items:center}.product-placeholder{font:23pt Georgia,serif;color:#805d32}' +
+    '.product-copy{min-width:0;overflow-wrap:anywhere}.category{margin:0 0 3px;color:#805d32;font-size:6.5pt;letter-spacing:.1em;text-transform:uppercase}.classification{margin:0 0 3px;color:#5c4931;font-size:7pt;font-weight:700}h2{font:500 12.5pt/1.15 Georgia,serif;margin:0 0 3px}.brand{font-weight:700;font-size:7.5pt;margin:0 0 3px}.inspiration{font-size:7.5pt;color:#80613a;margin:3px 0}.description{font-size:7.5pt;color:#70665c;margin:4px 0}.details{display:grid;gap:2px;margin:5px 0 0;font-size:6.8pt;color:#655b51}.details div{display:flex;gap:4px;align-items:baseline}.details dt{font-weight:700;flex:0 0 auto}.details dd{margin:0;min-width:0}.price{font-size:11pt;font-weight:700;color:#76552e;margin:7px 0 0}' +
+    '.footer{border-top:1px solid #e8dfd4;margin-top:18px;padding-top:9px;color:#72675d;font-size:7.5pt;display:grid;gap:6px}.footer strong{color:#76552e}.footer-contacts{display:flex;gap:8px 16px;flex-wrap:wrap}.footer a{color:#76552e;text-decoration:underline;overflow-wrap:anywhere}.footer-note{color:#72675d;font-size:7pt;margin:0}' +
+    '@media screen{body{max-width:940px;margin:24px auto;padding:20px;background:var(--pdf-paper,#fff)}.page{background:transparent;padding:20px;box-shadow:0 8px 28px #00000012}}' +
     '@media print{body{background:#fff}.preview-toolbar{display:none!important}.pdf-cover{width:210mm;height:297mm;margin:0;break-after:page;page-break-after:always}.pdf-cover-image{width:100%;height:100%;object-fit:cover}.watermark{position:fixed;inset:0;z-index:0}.watermark--diagonal{transform:rotate(-28deg)}.watermark--tile{transform:rotate(-25deg)}.page{position:relative;z-index:1;max-width:none;margin:0;padding:0;background:transparent;box-shadow:none}.product-card{break-inside:avoid;page-break-inside:avoid}.section-title{break-after:avoid;page-break-after:avoid}.footer a{color:#251e18;text-decoration:none}.product-actions a{text-decoration:none!important}}' +
     'body.pdf-template-editorial .header{border-bottom:2px solid var(--pdf-accent);padding-bottom:10px}body.pdf-template-editorial h1,body.pdf-template-editorial .section-title{letter-spacing:.015em}' +
     'body.pdf-template-luxury .header{background:#171411;color:#fff8ee;padding:14px;border-bottom:3px solid var(--pdf-accent)}body.pdf-template-luxury .header h1{color:#fff8ee}body.pdf-template-luxury .eyebrow,body.pdf-template-luxury .section-title,body.pdf-template-luxury .price{color:var(--pdf-accent)}body.pdf-template-luxury .product-card{border-color:#c7ad87}' +
