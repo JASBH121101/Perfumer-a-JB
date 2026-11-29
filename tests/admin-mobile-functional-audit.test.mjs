@@ -118,7 +118,7 @@ test("Browser audit exercises cart orders, credit balances, stock ledger and gen
     "Synthetic order API independently rejects an over-stock cart",
     "Cash cart records the discounted order total, costs, expenses and stock deduction once",
     "Customer directory creates a customer through the synthetic preview API",
-    "Credit order links customer, C$200 initial payment and C$450 receivable without double-counting revenue",
+    "Credit order links one customer to two distinct products, applies the duo discount once, collects the initial payment, and preserves revenue/inventory consistency",
     "Credit payment history records the initial payment and two installments, rejects overpayment, and settles the balance",
     "Inventory ledger displays initial stock, adjustment, and cash/credit order deductions",
     "PDF button creates a rendered, non-empty PDF",
