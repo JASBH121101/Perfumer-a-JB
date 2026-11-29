@@ -924,7 +924,7 @@ export class PostgresCatalogRepository {
     const salesByCurrency = new Map(rows.map(row => [row.currency_code, row]));
     const expensesByCurrency = new Map(expenseRows.map(row => [row.currency_code, row]));
     const currencies = new Map((await this.listEnabledCurrencies()).map(item => [item.code, item]));
-    const codes = [...new Set([...salesByCurrency.keys(), ...expensesByCurrency.keys()])].sort();
+    const codes = [...new Set([...salesByCurrency.keys(), ...expensesByCurrency.keys()])];
     return codes.map(code => {
       const row = salesByCurrency.get(code) ?? {};
       const scale = 10 ** (currencies.get(code)?.minorUnit ?? 2);
