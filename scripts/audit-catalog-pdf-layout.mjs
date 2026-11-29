@@ -72,11 +72,12 @@ const result = {
 };
 const check = (name, details = {}) => result.checks.push({ name, passed: true, ...details });
 async function inspectWatermark(page) {
-  return page.evaluate((officialSource) => {
+  return page.evaluate(async (officialSource) => {
     const layer = document.querySelector(".watermark");
     const image = layer?.querySelector('img[data-watermark]');
     const paper = document.querySelector(".page");
     if (!layer || !image || !paper) throw new Error("The rendered PDF is missing its watermark or paper layer");
+    await image.decode();
     const parseColor = value => {
       const parts = String(value || "").match(/[0-9.]+/gu)?.map(Number) || [];
       if (parts.length < 3 || parts.slice(0, 3).some(part => !Number.isFinite(part))) return null;
@@ -96,12 +97,10 @@ async function inspectWatermark(page) {
     context.drawImage(image, 0, 0, 600, 600);
     context.globalAlpha = 1;
     const pixels = context.getImageData(0, 0, 600, 600).data;
-    const changedPixels = [];
     const colors = new Map();
     let maxChannelDelta = 0;
     let visiblePixelSamples = 0;
     for (let i = 0; i < pixels.length; i += 8) {
-      const pixelIndex = i / 4;
       const r = pixels[i], g = pixels[i + 1], b = pixels[i + 2];
       const delta = Math.max(
         Math.abs(r - bodyColor.rgb[0]),
@@ -128,7 +127,7 @@ async function inspectWatermark(page) {
     };
     const watermarkBackgrounds = [bodyColor.rgb, ...colors.values()];
     const textSelectors = [
-      ".eyebrow", ".date", ".section-title", ".collection-title", ".collection-intro",
+      ".eyebrow", ".date", ".header h1", ".intro", ".section-title", ".collection-title", ".collection-intro",
       ".product-copy h2", ".product-copy .inspiration", ".product-copy .brand",
       ".product-spec", ".product-notes dt", ".product-notes dd", ".price",
       ".availability", ".footer", ".footer strong", ".footer a", ".footer-note",
@@ -214,6 +213,7 @@ try {
   assert.ok(watermark.imageWidth >= 200, "The official mark must remain large enough to recognize in the mobile preview");
   assert.ok(watermark.visiblePixelSamples >= 500, "Rendered JB logo must produce a visible pixel footprint");
   assert.ok(watermark.maxChannelDelta >= 10, "The watermark must be perceptible against the paper color");
+  assert.ok(watermark.textReadability.length >= 10, "The visual audit must measure the catalog text layers");
   assert.equal(watermark.textContrastFailures.length, 0, "Watermark must not reduce catalog text below WCAG AA contrast");
   result.measurements.watermark = watermark;
   check("Official JB watermark is decoded, visibly rendered, layered behind content and preserves readable text", watermark);
