@@ -59,10 +59,10 @@ test("PDF templates have separate composition rules, including Minimalista", () 
     assert.match(html, new RegExp("pdf-template-" + template.id, "u"));
   }
   assert.ok(admin.includes('<option value="minimal">Minimalista — limpio y esencial</option>'));
-  assert.match(pdf, /body\.pdf-template-luxury \.product-card\\{background:#211d18/u);
-  assert.match(pdf, /body\.pdf-template-minimal \.product-card\\{border:0/u);
-  assert.match(pdf, /body\.pdf-template-editorial \.product-notes\\{grid-template-columns:repeat\(3/u);
-  assert.match(pdf, /body\.pdf-template-modern \.product-card\\{background:#f2f7f5/u);
+  assert.ok(pdf.includes("body.pdf-template-luxury .product-card{background:#211d18"));
+  assert.ok(pdf.includes("body.pdf-template-minimal .product-card{border:0"));
+  assert.ok(pdf.includes("body.pdf-template-editorial .product-notes{grid-template-columns:repeat(3"));
+  assert.ok(pdf.includes("body.pdf-template-modern .product-card{background:#f2f7f5"));
 });
 
 test("Every campaign keeps the official JB logo as its only watermark", () => {
