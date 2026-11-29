@@ -155,6 +155,9 @@ try {
   const pdf = await page.pdf({ path: pdfPath, format: "A4", printBackground: true, preferCSSPageSize: true });
   assert.ok(pdf.byteLength > 8000, "The generated A4 PDF must contain rendered content");
   assert.equal(pdf.subarray(0, 4).toString("ascii"), "%PDF", "The generated artifact must be a valid PDF");
+  const pdfPages = (pdf.toString("latin1").match(/\/Type\s*\/Page\b/gu) || []).length;
+  assert.equal(pdfPages, 1, "The compact four-product synthetic catalogue should fit on one A4 page");
+  result.measurements.pdfPages = pdfPages;
   result.measurements.pdfBytes = pdf.byteLength;
   check("Chromium generated a valid non-empty A4 PDF", { bytes: pdf.byteLength });
   result.passed = true;
