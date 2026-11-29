@@ -2276,3 +2276,79 @@
 .admin-body .inventory-rotation-status.is-low,.admin-body .inventory-rotation-status.is-no_sales{color:#9b5141;}
 .admin-body .inventory-rotation-status.is-no_stock,.admin-body .inventory-rotation-status.is-unavailable{color:var(--muted,#766a62);}
 @media(max-width:700px){.admin-body .inventory-rotation-heading{align-items:stretch;flex-direction:column;}.admin-body .inventory-rotation-period{width:100%;}.admin-body .inventory-rotation-summary{grid-template-columns:repeat(2,minmax(0,1fr));}}
+
+/* Tablet inventory turnover: keep the seven metrics inside the viewport. */
+@media (min-width:701px) and (max-width:900px) {
+  .admin-body .inventory-rotation-panel .admin-table-wrap {
+    width:100%;
+    max-width:100%;
+    min-width:0;
+    overflow:visible;
+  }
+  .admin-body .inventory-rotation-panel .admin-table-wrap table {
+    display:block;
+    width:100%;
+    min-width:0;
+    table-layout:fixed;
+  }
+  .admin-body .inventory-rotation-panel .admin-table-wrap thead { display:none; }
+  .admin-body .inventory-rotation-panel .admin-table-wrap tbody {
+    display:grid;
+    width:100%;
+    min-width:0;
+    gap:10px;
+  }
+  .admin-body .inventory-rotation-panel .admin-table-wrap tbody tr {
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:0 8px;
+    width:100%;
+    min-width:0;
+    padding:8px 10px;
+    border:1px solid var(--line);
+    border-radius:10px;
+    background:var(--surface,#fff);
+  }
+  .admin-body .inventory-rotation-panel .admin-table-wrap tbody td {
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    min-width:0;
+    padding:8px 4px;
+    white-space:normal;
+    overflow-wrap:anywhere;
+    word-break:normal;
+  }
+  .admin-body .inventory-rotation-panel .admin-table-wrap tbody td::before {
+    content:attr(data-label);
+    display:block;
+    margin-bottom:3px;
+    color:var(--muted);
+    font-size:12px;
+    font-weight:700;
+    letter-spacing:.04em;
+  }
+  .admin-body .inventory-rotation-panel .admin-table-wrap tbody td:first-child,
+  .admin-body .inventory-rotation-panel .admin-table-wrap tbody td:last-child {
+    grid-column:1/-1;
+  }
+  .admin-body .inventory-rotation-panel .admin-table-wrap tbody td[colspan] {
+    display:block;
+    grid-column:1/-1;
+    text-align:center;
+  }
+  .admin-body .inventory-rotation-panel .admin-table-wrap tbody td[colspan]::before {
+    content:none;
+  }
+  .admin-body .inventory-rotation-panel .inventory-rotation-status {
+    max-width:100%;
+    white-space:normal;
+    overflow-wrap:anywhere;
+    font-size:12px;
+  }
+  .admin-body .inventory-rotation-panel .eyebrow,
+  .admin-body .inventory-rotation-panel .inventory-rotation-summary small,
+  .admin-body #inventory-intelligence-count {
+    font-size:12px;
+  }
+}
