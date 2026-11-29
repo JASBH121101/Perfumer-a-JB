@@ -798,8 +798,11 @@ try{
   });
   assert.equal(generatedWatermark.logoCount,1,"Generated PDF uses one JB logo watermark by default");
   assert.equal(generatedWatermark.opacity,"0.1","Generated PDF applies the default 10 percent opacity");
-  assert.match(generatedWatermark.src,/logo-perfumeria-jb\.svg(?:\?|$)/u,"Watermark source must be the official JB logo asset");
-  assert.equal(generatedWatermark.imageLoaded,true,"Official JB watermark asset must load successfully");
+  assert.match(generatedWatermark.src,/^data:image\\/svg\\+xml;charset=UTF-8,/u,"The official JB logo SVG must be embedded into the PDF preview");
+  const embeddedLogoSvg=decodeURIComponent(generatedWatermark.src.slice(generatedWatermark.src.indexOf(",")+1));
+  assert.match(embeddedLogoSvg,/<svg\\b/u,"Embedded watermark must contain valid SVG markup");
+  assert.match(embeddedLogoSvg,/<title[^>]*>Perfumería JB<\\/title>/u,"Embedded SVG must be the official Perfumería JB brand asset");
+  assert.equal(generatedWatermark.imageLoaded,true,"Official embedded JB watermark image must load successfully");
   assert.equal(generatedWatermark.text,"","Campaign lettering must never replace the brand watermark");
   check("PDF modal exposes logo-only watermark settings and generated document embeds the official JB logo",generatedWatermark);
   await pdfPopup.evaluate(()=>{
