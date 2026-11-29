@@ -18,7 +18,7 @@ test("PDF template registry keeps the JB classic design as the default", () => {
   assert.equal(design.watermark.text, "");
   assert.equal(design.watermark.size, 60, "uses a legible but discreet JB logo watermark scale");
   assert.equal(design.watermark.opacity, 0.1, "makes the JB logo visible on the catalogue background");
-  assert.deepEqual(getPdfTemplateOptions().map(item => item.id), ["classic", "editorial", "luxury", "modern"]);
+  assert.deepEqual(getPdfTemplateOptions().map(item => item.id), ["classic", "editorial", "luxury", "modern", "minimal"]);
 });
 
 test("campaign registry includes all requested seasonal campaigns and custom campaigns", () => {
@@ -26,6 +26,43 @@ test("campaign registry includes all requested seasonal campaigns and custom cam
     "none", "valentines", "mothers-day", "fathers-day", "agostinas",
     "independence", "halloween", "black-november", "christmas", "custom",
   ]);
+});
+
+test("Each seasonal campaign resolves its own art direction and renders a campaign hero", () => {
+  const products = [{ id: "test", name: "Fragancia de prueba", status: "published", productType: "perfume", attributes: {} }];
+  const campaigns = getPdfCampaignOptions().filter(item => item.id !== "none");
+  const motifs = new Set();
+  for (const campaign of campaigns) {
+    const design = resolvePdfDesign({ campaignId: campaign.id });
+    assert.ok(design.campaignSubtitle, campaign.id + " has campaign-specific supporting copy");
+    assert.ok(design.campaignKicker, campaign.id + " has a campaign-specific kicker");
+    assert.ok(design.campaignBadge, campaign.id + " has a visual campaign badge");
+    assert.ok(design.campaignTheme.accent && design.campaignTheme.deep && design.campaignTheme.paper && design.campaignTheme.ink,
+      campaign.id + " defines a complete palette");
+    assert.notEqual(design.campaignMotif, "none", campaign.id + " has a decorative motif");
+    motifs.add(design.campaignMotif);
+    const html = buildCatalogPdfHtml({ products, design: { campaignId: campaign.id } });
+    assert.match(html, new RegExp("pdf-campaign-" + campaign.id, "u"));
+    assert.match(html, /class="campaign-hero"/u);
+    assert.match(html, /campaign-hero__art/u);
+  }
+  assert.equal(motifs.size, campaigns.length, "Every campaign has its own recognizable decorative motif");
+});
+
+test("PDF templates have separate composition rules, including Minimalista", () => {
+  const admin = readFileSync(new URL("../public/admin/index.html", import.meta.url), "utf8");
+  const pdf = readFileSync(new URL("../public/assets/catalog-pdf.js", import.meta.url), "utf8");
+  const templates = getPdfTemplateOptions();
+  for (const template of templates) {
+    assert.ok(pdf.includes("body.pdf-template-" + template.id), template.id + " has dedicated PDF layout rules");
+    const html = buildCatalogPdfHtml({ design: { templateId: template.id } });
+    assert.match(html, new RegExp("pdf-template-" + template.id, "u"));
+  }
+  assert.ok(admin.includes('<option value="minimal">Minimalista — limpio y esencial</option>'));
+  assert.match(pdf, /body\.pdf-template-luxury \.product-card\\{background:#211d18/u);
+  assert.match(pdf, /body\.pdf-template-minimal \.product-card\\{border:0/u);
+  assert.match(pdf, /body\.pdf-template-editorial \.product-notes\\{grid-template-columns:repeat\(3/u);
+  assert.match(pdf, /body\.pdf-template-modern \.product-card\\{background:#f2f7f5/u);
 });
 
 test("Every campaign keeps the official JB logo as its only watermark", () => {
