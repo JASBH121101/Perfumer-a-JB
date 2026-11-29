@@ -23,7 +23,8 @@ test("Mobile credit ledger overrides the desktop min-width and renders card rows
   assert.match(block, /\.credits-order-history table\{display:block;width:100%;min-width:0;/u);
   assert.match(block, /\.credits-order-history tbody\{display:grid;/u);
   assert.match(block, /\.credits-order-history tbody tr\{[\s\S]*?grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/u);
-  assert.match(block, /nth-child\(3\),[\s\S]*?nth-child\(8\)\{grid-column:1\/-1\}/u);
+  assert.ok(block.includes(".admin-body .credits-order-history tbody td:nth-child(3),"));
+  assert.ok(block.includes(".admin-body .credits-order-history tbody td:nth-child(8){grid-column:1/-1;}"));
   assert.match(block, /credit-payment-open\{[\s\S]*?min-height:42px/u);
 });
 
