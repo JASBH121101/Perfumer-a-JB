@@ -1100,7 +1100,12 @@ export class PostgresCatalogRepository {
         outstanding: Number(row.balance_minor) / scale, lastPurchaseAt: row.last_purchase_at ?? null,
       };
     });
-    return { supplier, summary, purchases: await this.listPurchases({ supplierId, limit: 200 }) };
+    const purchases = await this.listPurchases({ supplierId, limit: 200 });
+    const purchaseHistory = await Promise.all(purchases.map(async purchase => ({
+      ...purchase,
+      payments: await this.listPurchasePayments(purchase.id),
+    })));
+    return { supplier, summary, purchases: purchaseHistory };
   }
 
   async createPurchaseOrder(order) {
