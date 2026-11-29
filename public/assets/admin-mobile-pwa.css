@@ -2346,9 +2346,10 @@
     overflow-wrap:anywhere;
     font-size:12px;
   }
-  .admin-body .inventory-rotation-panel .eyebrow,
-  .admin-body .inventory-rotation-panel .inventory-rotation-summary small,
-  .admin-body #inventory-intelligence-count {
+  .admin-body .eyebrow,
+  .admin-body small,
+  .admin-body #inventory-intelligence-count,
+  .admin-body .inventory-rotation-panel .inventory-rotation-status {
     font-size:12px;
   }
 }
