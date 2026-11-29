@@ -185,6 +185,15 @@ test("Order migration keeps cart details, payments and receivable balances separ
   assert.match(sql, /payment_kind IN \('initial', 'installment'\)/u);
 });
 
+test("Historical sales migration defaults all existing orders to standard origin", () => {
+  const sql = readFileSync(new URL("../migrations/0008_historical_sales_origin.sql", import.meta.url), "utf8");
+  assert.match(sql, /ALTER TABLE sales_orders/u);
+  assert.match(sql, /ADD COLUMN IF NOT EXISTS is_historical SMALLINT NOT NULL DEFAULT 0/u);
+  assert.match(sql, /CHECK \(is_historical IN \(0, 1\)\)/u);
+  assert.match(sql, /idx_sales_orders_historical_date/u);
+  assert.match(sql, /do not run automatically against production/u);
+});
+
 test("Repository persists order, inventory changes, items and initial payment in one batch", async () => {
   const batches = [];
   const database = {
