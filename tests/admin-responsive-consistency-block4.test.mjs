@@ -8,7 +8,7 @@ const baseStyles = await readFile(new URL("../public/assets/styles.css", import.
 const worker = await readFile(new URL("../public/admin/sw.js", import.meta.url), "utf8");
 
 test("Block 4 responsive overrides load after the base Admin stylesheet", () => {
-  assert.ok(html.indexOf("styles.css?v=") < html.indexOf("admin-mobile-pwa.css?v=20261128-credit-installments-v1"));
+  assert.ok(html.indexOf("styles.css?v=") < html.indexOf("admin-mobile-pwa.css?v=20261129-credit-wallet-mobile-v1"));
 });
 
 test("Block 4 preserves the six Admin modules and the fixed-navigation cache contract", () => {
