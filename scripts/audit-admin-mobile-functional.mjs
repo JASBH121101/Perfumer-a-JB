@@ -607,6 +607,10 @@ try{
   await page.locator("#customers-list [data-customer-profile]").first().click();
   const customerProfile=page.locator("#customer-profile-dialog");
   await customerProfile.waitFor({state:"visible"});
+  await page.waitForFunction(()=>{
+    const summary=document.querySelector("#customer-profile-summary");
+    return summary && !summary.textContent.includes("Cargando resumen del cliente…");
+  },null,{timeout:10000});
   const profileSummary=await page.locator("#customer-profile-summary").innerText();
   assert.match(profileSummary,/1,200|1200/u,"Customer profile must summarize purchases and received payments");
   assert.match(profileSummary,/Saldo pendiente/u,"Customer profile must expose the receivable balance");
