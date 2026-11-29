@@ -132,10 +132,10 @@ function recordSyntheticStockMovement({ productId = null, productName, type, qua
 }
 function buildSyntheticSalesSummary() {
   const groups = new Map();
-  const add = (sale, revenue, cost, units, expenses) => {
+  const add = (sale, revenue, cost, units, expenses, collected = revenue, outstanding = 0) => {
     let group = groups.get(sale.currency);
     if (!group) {
-      group = { currency: sale.currency, saleCount: 0, units: 0, revenue: 0, cost: 0, expenses: 0 };
+      group = { currency: sale.currency, saleCount: 0, units: 0, revenue: 0, cost: 0, expenses: 0, collected: 0, outstanding: 0 };
       groups.set(sale.currency, group);
     }
     group.saleCount++;
@@ -143,9 +143,11 @@ function buildSyntheticSalesSummary() {
     group.revenue += revenue;
     group.cost += cost;
     group.expenses += expenses;
+    group.collected += collected;
+    group.outstanding += outstanding;
   };
   for (const sale of syntheticSales) add(sale, sale.unitSalePrice * sale.quantity, sale.unitCost * sale.quantity, sale.quantity, sale.extraExpense);
-  for (const order of syntheticSaleOrders) add(order, order.total, order.totalCost, order.quantity, order.extraExpense);
+  for (const order of syntheticSaleOrders) add(order, order.total, order.totalCost, order.quantity, order.extraExpense, order.paid, order.balance);
   return [...groups.values()].map(group => ({ ...group, grossProfit: group.revenue - group.cost, netProfit: group.revenue - group.cost - group.expenses }));
 }
 function buildSyntheticCreditSummary() {
@@ -183,7 +185,7 @@ function isSyntheticAdminRequest(request) {
   return request.headers.authorization === "Bearer synthetic-qa-session";
 }
 
-function apiResponse(pathname) {
+function apiResponse(pathname, url) {
   if (pathname === "/api/catalog") {
     const activeCategories = adminBootstrap.categories.filter(category => category.isActive === true);
     const activeCategoryIds = new Set(activeCategories.map(category => category.id));
@@ -224,7 +226,16 @@ function apiResponse(pathname) {
     const order = syntheticSaleOrders.find(item => String(item.id) === paymentHistoryMatch[1]);
     return order ? { success: true, payments: [...(order.payments || [])] } : { success: true, payments: [] };
   }
-  if (pathname === "/api/admin/sales/orders") return { success: true, orders: syntheticSaleOrders.filter(order => order.paymentType === "credit") };
+  if (pathname === "/api/admin/sales/orders") {
+    let orders = [...syntheticSaleOrders];
+    const paymentType = url.searchParams.get("paymentType");
+    const customerId = url.searchParams.get("customerId");
+    const rawLimit = url.searchParams.get("limit");
+    const limit = rawLimit === null ? 100 : Math.min(500, Math.max(1, Number.parseInt(rawLimit, 10) || 100));
+    if (paymentType) orders = orders.filter(order => order.paymentType === paymentType);
+    if (customerId) orders = orders.filter(order => String(order.customerId) === customerId);
+    return { success: true, orders: orders.slice(0, limit) };
+  }
   if (pathname === "/api/admin/sales/credit-summary") return { success: true, summary: buildSyntheticCreditSummary() };
   if (pathname === "/api/admin/sales/summary") return { success: true, summary: buildSyntheticSalesSummary() };
   if (pathname === "/api/auth/logout") return { success: true };
@@ -896,7 +907,7 @@ const server = createServer(async (request, response) => {
       }
       if (pathname === "/api/catalog") await sleep(65);
       if (pathname.startsWith("/api/admin/sales")) await sleep(55);
-      const payload = apiResponse(pathname);
+      const payload = apiResponse(pathname, url);
       if (payload) {
         sendJson(response, 200, payload);
         return;
