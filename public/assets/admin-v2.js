@@ -1349,16 +1349,17 @@ async function generateCatalogPdf({ printImmediately = false, design = {} } = {}
     }[filters.productType] || filters.productType),
     selectedCategory ? "Categoría: " + selectedCategory.name : "",
   ].filter(Boolean);
+  const officialLogoUrl = new URL("/assets/logo-perfumeria-jb.svg", location.origin).href;
   const html = buildCatalogPdfHtml({
     products,
     allProducts: data.products,
     categories: data.categories,
     contacts: data.contacts || [],
     imageUrl: imageItemSource,
-    logoUrl: new URL("../assets/logo-perfumeria-jb.svg", location.href).href,
-    watermarkUrl: pdfDesign.watermark.includeLogo ? new URL("../assets/logo-perfumeria-jb.svg", location.href).href : "",
+    logoUrl: officialLogoUrl,
+    watermarkUrl: pdfDesign.watermark.includeLogo ? officialLogoUrl : "",
     design,
-    coverImageUrl: new URL("../assets/pdf-cover-jb.avif", location.href).href,
+    coverImageUrl: new URL("/assets/pdf-cover-jb.avif", location.origin).href,
     publicUrl: new URL("../", location.href).href,
     dateLabel: new Date().toLocaleDateString("es-NI", {
       year: "numeric", month: "long", day: "numeric",
