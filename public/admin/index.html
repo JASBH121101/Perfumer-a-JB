@@ -162,21 +162,15 @@
           </label>
           <label>Marca de agua
             <select id="pdf-watermark-mode">
-              <option value="auto">Automática (JB o campaña)</option>
-              <option value="brand">Logo de Perfumería JB</option>
-              <option value="campaign">Texto de la campaña</option>
-              <option value="combined">Logo + campaña</option>
+              <option value="brand">Logo JB (automático)</option>
               <option value="none">Sin marca de agua</option>
             </select>
           </label>
-          <label>Texto personalizado de marca de agua
-            <input id="pdf-watermark-text" type="text" maxlength="48" placeholder="Opcional; reemplaza el texto automático">
+          <label>Opacidad <output id="pdf-watermark-opacity-value" for="pdf-watermark-opacity">10%</output>
+            <input id="pdf-watermark-opacity" type="range" min="2" max="15" step="0.5" value="10">
           </label>
-          <label>Opacidad <output id="pdf-watermark-opacity-value" for="pdf-watermark-opacity">6.5%</output>
-            <input id="pdf-watermark-opacity" type="range" min="2" max="15" step="0.5" value="6.5">
-          </label>
-          <label>Tamaño <output id="pdf-watermark-size-value" for="pdf-watermark-size">68%</output>
-            <input id="pdf-watermark-size" type="range" min="20" max="80" step="2" value="68">
+          <label>Tamaño <output id="pdf-watermark-size-value" for="pdf-watermark-size">60%</output>
+            <input id="pdf-watermark-size" type="range" min="20" max="80" step="2" value="60">
           </label>
           <label>Posición
             <select id="pdf-watermark-position">
@@ -186,7 +180,7 @@
             </select>
           </label>
         </div>
-        <p class="pdf-design-dialog__hint">La marca de agua será discreta para no tapar fotografías, nombres, notas ni precios. Estos ajustes se aplican solamente al PDF que estás generando.</p>
+        <p class="pdf-design-dialog__hint">El logo oficial de Perfumería JB se incluye automáticamente como marca de agua. Ajustá su opacidad, tamaño y posición según la presentación que necesités.</p>
         <div class="pdf-design-dialog__actions">
           <button id="pdf-design-cancel" class="button button-outline" type="button">Cancelar</button>
           <button id="pdf-design-preview" class="button button-outline" type="button">Vista previa</button>
