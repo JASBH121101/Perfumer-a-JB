@@ -94,7 +94,7 @@ export function resolvePdfDesign(options = {}) {
     ? (customCampaignName || "Campaña especial")
     : campaign.name;
   const watermarkEnabled = watermarkMode !== "none";
-  const opacity = boundedNumber(options.watermarkOpacity, 10, 2, 15);
+  const opacity = boundedNumber(options.watermarkOpacity, 12.5, 2, 15);
   const size = boundedNumber(options.watermarkSize, 60, 20, 80);
   const accent = campaign.id === "none" ? template.accent : campaign.accent;
 
