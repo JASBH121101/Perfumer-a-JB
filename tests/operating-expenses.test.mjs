@@ -6,6 +6,11 @@ function memoryRepository() {
   const records = [];
   return {
     records,
+    async listProducts() { return []; },
+    async listCategories() { return []; },
+    async listFieldDefinitions() { return []; },
+    async getCatalogSettings() { return {}; },
+    async listBusinessContacts() { return []; },
     async listEnabledCurrencies() {
       return [{ code: "NIO", minorUnit: 2, enabled: true }, { code: "USD", minorUnit: 2, enabled: true }];
     },

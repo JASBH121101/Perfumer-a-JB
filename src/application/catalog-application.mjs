@@ -113,7 +113,7 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
     async listOperatingExpenses({ from = null, to = null, limit = 100 } = {}) {
       if (typeof repository.listOperatingExpenses !== "function") throw new Error("Operating expense ledger is not available in this repository");
       const validDate = value => value === null || value === undefined ||
-        (/^\\d{4}-\\d{2}-\\d{2}$/u.test(String(value)) &&
+        (/^\d{4}-\d{2}-\d{2}$/u.test(String(value)) &&
           new Date(String(value) + "T12:00:00Z").toISOString().slice(0, 10) === String(value));
       if (!validDate(from) || !validDate(to) || (from && to && from > to)) throw new TypeError("El rango de fechas de los gastos no es válido");
       const safeLimit = Number(limit);
@@ -124,7 +124,7 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
     async createOperatingExpense(input) {
       if (!input || typeof input !== "object" || Array.isArray(input)) throw new TypeError("El gasto debe ser un objeto válido");
       if (typeof repository.createOperatingExpense !== "function") throw new Error("Operating expense persistence is not available in this repository");
-      const description = String(input.description ?? "").trim().replace(/\\s+/gu, " ");
+      const description = String(input.description ?? "").trim().replace(/\s+/gu, " ");
       if (description.length < 2 || description.length > 160) throw new TypeError("La descripción debe contener entre 2 y 160 caracteres");
       const category = String(input.category ?? "").trim().toLowerCase();
       const allowedCategories = ["delivery", "marketing", "rent", "utilities", "supplies", "packaging", "fees", "transport", "taxes", "other"];
@@ -139,7 +139,7 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
         throw new TypeError("El monto debe ser mayor que cero y válido para " + currency);
       }
       const expenseDate = String(input.expenseDate ?? "").trim();
-      if (!/^\\d{4}-\\d{2}-\\d{2}$/u.test(expenseDate) ||
+      if (!/^\d{4}-\d{2}-\d{2}$/u.test(expenseDate) ||
           new Date(expenseDate + "T12:00:00Z").toISOString().slice(0, 10) !== expenseDate) {
         throw new TypeError("La fecha del gasto no es válida");
       }

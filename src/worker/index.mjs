@@ -501,7 +501,7 @@ async function handleAdmin(request, url, application, database, now, env) {
     const from = url.searchParams.get("from") || null;
     const to = url.searchParams.get("to") || null;
     for (const value of [from, to]) {
-      if (value && (!/^\\d{4}-\\d{2}-\\d{2}$/u.test(value) ||
+      if (value && (!/^\d{4}-\d{2}-\d{2}$/u.test(value) ||
           new Date(value + "T12:00:00Z").toISOString().slice(0, 10) !== value)) {
         throw new HttpError(400, "invalid_expense_date_range", "El rango de fechas no es válido");
       }
@@ -532,7 +532,7 @@ async function handleAdmin(request, url, application, database, now, env) {
     if (period === "30d") from = new Date(now.getTime() - 30 * 86400000).toISOString().slice(0, 10);
     if (period === "month") {
       const month = url.searchParams.get("month") || now.toISOString().slice(0, 7);
-      const match = month.match(/^(\\d{4})-(0[1-9]|1[0-2])$/u);
+      const match = month.match(/^(\d{4})-(0[1-9]|1[0-2])$/u);
       if (!match) throw new HttpError(400, "invalid_month", "El mes solicitado no es válido");
       from = month + "-01";
       to = new Date(Date.UTC(Number(match[1]), Number(match[2]), 0)).toISOString().slice(0, 10);
