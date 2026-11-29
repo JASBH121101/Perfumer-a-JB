@@ -2106,3 +2106,96 @@
 .admin-body .customer-profile-payment-details summary,
 .admin-body .customer-profile-payment-details li,
 .admin-body .customer-profile-payment-details li small{font-size:12px;}
+
+
+/* Bloques 3–4 — proveedores, compras e inteligencia de inventario. */
+.admin-body .procurement-card{display:grid;gap:16px;margin-top:16px;padding:16px;}
+.admin-body .procurement-heading{align-items:flex-start;justify-content:space-between;gap:12px;}
+.admin-body .procurement-heading h2{margin:0;color:#342329;font-size:19px;}
+.admin-body .procurement-heading p.muted{margin:5px 0 0;font-size:12px;}
+.admin-body .procurement-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start;}
+.admin-body .procurement-panel{min-width:0;padding:13px;border:1px solid #eadfd7;border-radius:12px;background:#fffdfa;}
+.admin-body .procurement-panel h3{margin:0;color:#342329;font-size:15px;}
+.admin-body .procurement-form{gap:10px;}
+.admin-body .procurement-form label{min-width:0;font-size:12px;}
+.admin-body .procurement-form input,.admin-body .procurement-form select,.admin-body .procurement-form textarea{min-height:42px;font-size:13px;}
+.admin-body .procurement-form textarea{min-height:66px;}
+.admin-body .procurement-panel .form-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;}
+.admin-body .supplier-search-label{display:grid;gap:5px;font-size:12px;font-weight:650;}
+.admin-body .supplier-search-label input{min-height:42px;padding:9px 11px;border:1px solid var(--line);border-radius:8px;}
+.admin-body .supplier-list{display:grid;gap:8px;margin-top:8px;}
+.admin-body .supplier-list-item{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding:10px;border:1px solid #eee6df;border-radius:10px;background:#fff;}
+.admin-body .supplier-list-copy{display:grid;gap:4px;min-width:0;}
+.admin-body .supplier-list-copy strong{font-size:13px;overflow-wrap:anywhere;}
+.admin-body .supplier-list-copy small{color:#766a62;font-size:12px;line-height:1.4;overflow-wrap:anywhere;}
+.admin-body .supplier-list-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:5px;flex:0 0 auto;}
+.admin-body .supplier-list-actions button,.admin-body .purchase-cart-items button{min-height:34px;padding:5px 8px;border:1px solid #d8c9bf;border-radius:7px;background:#fffdfa;color:#65434d;font-size:12px;font-weight:650;}
+.admin-body .purchase-entry-panel,.admin-body .purchase-history-panel{display:grid;gap:12px;}
+.admin-body .purchase-item-builder,.admin-body .purchase-cart-panel{padding:12px;border:1px solid #eee6df;border-radius:10px;background:#fff;}
+.admin-body .purchase-add-action{display:flex;align-items:end;}
+.admin-body .purchase-add-action button{min-height:42px;}
+.admin-body .purchase-cart-panel h4{margin:0;font-size:13px;}
+.admin-body .purchase-cart-items{display:grid;gap:7px;margin:0;padding:0;list-style:none;}
+.admin-body .purchase-cart-items li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:9px;padding:8px 0;border-bottom:1px solid #eee6df;}
+.admin-body .purchase-cart-items li>span{display:grid;gap:3px;min-width:0;}
+.admin-body .purchase-cart-items strong{font-size:12px;overflow-wrap:anywhere;}
+.admin-body .purchase-cart-items small{color:#766a62;font-size:12px;}
+.admin-body .purchase-totals{display:grid;gap:6px;margin-top:10px;padding-top:9px;border-top:1px solid #e9dfd6;}
+.admin-body .purchase-totals p{display:flex;justify-content:space-between;gap:10px;margin:0;color:#766a62;font-size:12px;}
+.admin-body .purchase-totals strong{color:#342329;font-variant-numeric:tabular-nums;}
+.admin-body .purchase-totals .purchase-grand-total{color:#342329;font-weight:750;}
+.admin-body .purchase-history-panel .table-wrap{max-width:100%;}
+.admin-body .purchase-payment-open{min-height:36px;padding:6px 9px;font-size:12px;}
+.admin-body .supplier-profile-dialog,.admin-body .purchase-payment-dialog{width:min(720px,calc(100vw - 24px));max-width:720px;max-height:min(90dvh,820px);overflow:auto;margin:auto;padding:17px;border:1px solid #e7d9d9;border-radius:15px;background:#fffdfa;color:var(--ink,#27211d);box-shadow:0 24px 70px #1b151533;}
+.admin-body .supplier-profile-dialog::backdrop,.admin-body .purchase-payment-dialog::backdrop{background:#17141188;backdrop-filter:blur(3px);}
+.admin-body .supplier-dialog-header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:12px;}
+.admin-body .supplier-dialog-header h2{margin:0;color:#342329;font-size:20px;}
+.admin-body .supplier-dialog-header p:last-child{margin:5px 0 0;font-size:12px;overflow-wrap:anywhere;}
+.admin-body .supplier-profile-summary{display:grid;gap:9px;}
+.admin-body .supplier-profile-currency{padding:11px;border:1px solid #e9dfd6;border-radius:10px;background:#fffefa;}
+.admin-body .supplier-profile-currency h3{margin:0 0 8px;color:#68404c;font-size:13px;}
+.admin-body .supplier-profile-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;}
+.admin-body .supplier-profile-metrics>div{min-width:0;padding:8px;border:1px solid #eee6df;border-radius:8px;background:#fff;}
+.admin-body .supplier-profile-metrics span{display:block;color:#766a62;font-size:12px;}
+.admin-body .supplier-profile-metrics strong{display:block;margin-top:4px;font-size:13px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums;}
+.admin-body .supplier-profile-currency>small,.admin-body .supplier-profile-purchase small{display:block;margin-top:7px;color:#766a62;font-size:12px;}
+.admin-body .supplier-profile-history{margin-top:14px;}
+.admin-body .supplier-profile-purchases{display:grid;gap:8px;}
+.admin-body .supplier-profile-purchase{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 10px;padding:10px;border:1px solid #eee6df;border-radius:9px;}
+.admin-body .supplier-profile-purchase>strong{font-variant-numeric:tabular-nums;}
+.admin-body .supplier-profile-purchase>small:last-child{grid-column:1/-1;}
+.admin-body .purchase-payment-history{display:grid;gap:7px;margin:12px 0 0;padding:0;list-style:none;}
+.admin-body .purchase-payment-history li{display:flex;justify-content:space-between;gap:12px;padding:8px;border-radius:8px;background:#f8f3ee;font-size:12px;}
+.admin-body .purchase-payment-history strong{font-variant-numeric:tabular-nums;}
+.admin-body .inventory-intelligence-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:11px 0;}
+.admin-body .inventory-intelligence-summary article{display:grid;gap:4px;padding:10px;border:1px solid #eee6df;border-radius:9px;background:#fffdfa;}
+.admin-body .inventory-intelligence-summary span{color:#766a62;font-size:12px;}
+.admin-body .inventory-intelligence-summary strong{font-size:17px;font-variant-numeric:tabular-nums;}
+.admin-body .inventory-intelligence-status{display:block;margin-top:4px;font-size:12px;font-weight:650;}
+.admin-body .inventory-intelligence-status.out{color:#a34436;}
+.admin-body .inventory-intelligence-status.low{color:#95651d;}
+.admin-body .inventory-intelligence-status.healthy{color:#397356;}
+.admin-body .inventory-intelligence-note{margin-top:9px;font-size:12px;line-height:1.5;}
+@media(max-width:900px){
+  .admin-body .procurement-layout{grid-template-columns:minmax(0,1fr);}
+}
+@media(max-width:650px){
+  .admin-body .procurement-card{padding:12px;}
+  .admin-body .procurement-heading{flex-direction:column;align-items:flex-start;}
+  .admin-body .procurement-layout{gap:10px;}
+  .admin-body .procurement-panel{padding:11px;}
+  .admin-body .supplier-list-item{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;}
+  .admin-body .supplier-list-actions{justify-content:flex-start;}
+  .admin-body .supplier-list-actions button{min-height:40px;padding:7px 10px;}
+  .admin-body .purchase-add-action button{width:100%;min-height:44px;}
+  .admin-body .purchase-cart-items li{grid-template-columns:minmax(0,1fr) auto;gap:6px;}
+  .admin-body .purchase-cart-items li button{grid-column:1/-1;justify-self:start;min-height:38px;}
+  .admin-body .supplier-profile-dialog,.admin-body .purchase-payment-dialog{width:calc(100vw - 18px);max-height:calc(100dvh - 18px);padding:13px;}
+  .admin-body .supplier-dialog-header{align-items:center;}
+  .admin-body .supplier-profile-metrics{grid-template-columns:repeat(2,minmax(0,1fr));}
+  .admin-body .inventory-intelligence-summary{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;}
+  .admin-body .inventory-intelligence-summary article{padding:8px 6px;}
+  .admin-body .inventory-intelligence-summary span{font-size:12px;}
+  .admin-body .inventory-intelligence-summary strong{font-size:15px;}
+  .admin-body .purchase-entry-panel .form-actions button{width:100%;min-height:44px;}
+}
