@@ -17,7 +17,7 @@ test("PDF template registry keeps the JB classic design as the default", () => {
   assert.equal(design.watermark.includeLogo, true);
   assert.equal(design.watermark.text, "");
   assert.equal(design.watermark.size, 60, "uses a legible but discreet JB logo watermark scale");
-  assert.equal(design.watermark.opacity, 0.1, "makes the JB logo visible on the catalogue background");
+  assert.equal(design.watermark.opacity, 0.125, "uses a visible but discreet JB watermark opacity");
   assert.deepEqual(getPdfTemplateOptions().map(item => item.id), ["classic", "editorial", "luxury", "modern", "minimal"]);
 });
 
@@ -63,6 +63,26 @@ test("PDF templates have separate composition rules, including Minimalista", () 
   assert.ok(pdf.includes("body.pdf-template-minimal .product-card{border:0"));
   assert.ok(pdf.includes("body.pdf-template-editorial .product-notes{grid-template-columns:repeat(3"));
   assert.ok(pdf.includes("body.pdf-template-modern .product-card{background:#f2f7f5"));
+});
+
+test("The official Perfumería JB logo is the watermark asset and contains its readable identity", () => {
+  const logo = readFileSync(new URL("../public/assets/logo-perfumeria-jb.svg", import.meta.url), "utf8");
+  const admin = readFileSync(new URL("../public/assets/admin-v2.js", import.meta.url), "utf8");
+  assert.match(logo, /<title id="title">Perfumería JB<\/title>/u);
+  assert.match(logo, /<desc id="desc">Emblema circular dorado/u);
+  assert.match(logo, />JB<\/text>/u);
+  assert.match(logo, />PERFUMERÍA JB<\/text>/u);
+  assert.match(admin, /new URL\("\/assets\/logo-perfumeria-jb\.svg", location\.origin\)/u);
+  assert.match(admin, /watermarkUrl = "data:image\/svg\+xml/u);
+});
+
+test("PDF watermark is visible above the paper layer but behind catalogue content in preview and print", () => {
+  const pdf = readFileSync(new URL("../public/assets/catalog-pdf.js", import.meta.url), "utf8");
+  assert.match(pdf, /\.watermark\{position:fixed;inset:0;z-index:0/u);
+  assert.match(pdf, /\.page\{position:relative;z-index:1/u);
+  assert.ok(pdf.includes(".page{background:transparent"), "Screen and print page surfaces must not hide the watermark layer");
+  assert.ok(pdf.includes("body.pdf-template-luxury .page{background:transparent"), "Luxury must retain its dark body surface without masking the watermark");
+  assert.ok(pdf.includes("background:var(--pdf-paper,#fff)"), "The document paper color remains template-specific while the logo is visible");
 });
 
 test("Every campaign keeps the official JB logo as its only watermark", () => {
@@ -146,7 +166,7 @@ test("Admin exposes the PDF design selector and applies it to both preview and g
   const styles = readFileSync(new URL("../public/assets/styles.css", import.meta.url), "utf8");
   const serviceWorker = readFileSync(new URL("../public/admin/sw.js", import.meta.url), "utf8");
   const adminScript = script;
-  assert.match(serviceWorker, /perfumeria-jb-admin-shell-v34/u, "Watermark UI fix invalidates previous Admin shell cache");
+  assert.match(serviceWorker, /perfumeria-jb-admin-shell-v35/u, "Watermark UI fix invalidates previous Admin shell cache");
   assert.doesNotMatch(serviceWorker, /perfumeria-jb-admin-shell-v32/u, "Old shell cache must not remain active");
   assert.ok(serviceWorker.includes("request.mode") && serviceWorker.includes("fetch(request)"), "Admin HTML must remain network-only to avoid stale UI");
   assert.doesNotMatch(admin, /pdf-watermark-text|Texto personalizado de marca de agua|Automática \(JB o campaña\)/u,
@@ -160,7 +180,7 @@ test("Admin exposes the PDF design selector and applies it to both preview and g
   assert.doesNotMatch(adminScript, /watermarkText|pdf-watermark-text/u,
     "Admin must not read or transmit a custom watermark string");
   assert.match(admin, /<option value="brand">Logo JB \(automático\)<\/option>/u);
-  assert.match(admin, /pdf-watermark-opacity-value[^>]*>10%/u);
+  assert.match(admin, /pdf-watermark-opacity-value[^>]*>12\.5%/u);
   assert.match(admin, /pdf-watermark-size-value[^>]*>60%/u);
   for (const id of ["pdf-design-dialog", "pdf-template", "pdf-campaign", "pdf-watermark-mode", "pdf-watermark-opacity", "pdf-watermark-size", "pdf-watermark-position"]) {
     assert.ok(admin.includes(`id="${id}"`), `Admin contains ${id}`);
