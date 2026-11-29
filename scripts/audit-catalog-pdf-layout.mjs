@@ -82,10 +82,19 @@ try {
   await page.setContent(html, { waitUntil: "load", timeout: 30000 });
   await page.locator(".product-image").first().evaluate(image => image.decode());
   await page.locator(".watermark img[data-watermark]").first().evaluate(image => image.decode());
+  const watermark = await page.locator(".watermark").evaluate(node => ({
+    logoCount: node.querySelectorAll('img[data-watermark]').length,
+    opacity: getComputedStyle(node).opacity,
+  }));
+  assert.equal(watermark.logoCount, 1, "The JB logo must be the only default watermark element");
+  assert.equal(watermark.opacity, "0.1", "The default logo watermark must be visible but discreet");
+  result.measurements.watermark = watermark;
+  check("The automatic watermark is the JB logo at the visible default opacity", watermark);
   const compactCard = await page.locator(".inspiration-collection .product-card").first().innerText();
-  for (const required of ["Ámbar Intenso", "Amber Oud Gold Edition", "Orientica", "Unisex", "EDP", "100 ml", "Salida", "Bergamota", /C\$\s*750/u]) {
+  for (const required of ["Ámbar Intenso", "Amber Oud Gold Edition", "Orientica", "Unisex", "EDP", "100 ml", "Salida", "Bergamota"]) {
     assert.ok(compactCard.includes(required), "Compact card must show " + required);
   }
+  assert.match(compactCard, /C\$\s*750/u, "Compact card must show the product price");
   assert.doesNotMatch(compactCard, /Una fragancia equilibrada y envolvente|Intensidad|Proyección|Clima recomendado/u);
   check("Compact product card shows photograph, name, inspiration reference, maker, specs, notes and price without long description");
   await page.screenshot({ path: resolve(screenshotDir, "pdf-catalog-mobile-preview.png"), fullPage: true });
