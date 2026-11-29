@@ -574,6 +574,12 @@ function syncPurchaseSupplier() {
 function renderPurchases() {
   const host=$("#purchase-history-table");if(!host)return;
   const count=$("#purchase-history-count");if(count)count.textContent=purchases.length+" compras";
+  const payableHost=$("#purchase-payables-summary");
+  if(payableHost){
+    const balances=new Map();
+    for(const purchase of purchases)if(Number(purchase.balance)>0)balances.set(purchase.currency,(balances.get(purchase.currency)||0)+Number(purchase.balance));
+    payableHost.innerHTML=[...balances.entries()].sort(([a],[b])=>a.localeCompare(b)).map(([currency,balance])=>'<article><span>Por pagar · '+escapeHtml(currency)+'</span><strong>'+formatMoney(balance,currency)+'</strong></article>').join("")||'<p class="muted">No hay saldos pendientes con proveedores.</p>';
+  }
   host.innerHTML=purchases.map(item=>{
     const detail=item.items.map(line=>escapeHtml(line.productName)+" × "+Number(line.quantity)).join(", ");
     return '<tr><td data-label="Fecha">'+escapeHtml(item.purchasedAt)+'</td><td data-label="Proveedor">'+escapeHtml(item.supplierName)+'</td><td data-label="Detalle">'+detail+'</td><td data-label="Total">'+formatMoney(item.total,item.currency)+'</td><td data-label="Pagado">'+formatMoney(item.paid,item.currency)+'</td><td data-label="Pendiente">'+formatMoney(item.balance,item.currency)+'</td><td data-label="Acciones"><button type="button" class="button button-outline purchase-payment-open" data-purchase-payment="'+escapeHtml(item.id)+'">'+(Number(item.balance)>0?"Abonar":"Ver pagos")+'</button></td></tr>';
@@ -643,6 +649,7 @@ async function openPurchasePayment(id) {
   $("#purchase-payment-title").textContent="Abonos · "+order.supplierName;
   $("#purchase-payment-summary").textContent="Total "+formatMoney(order.total,order.currency)+" · Pendiente "+formatMoney(order.balance,order.currency);
   $("#purchase-payment-amount").max=String(order.balance);$("#purchase-payment-amount").value="";
+  $("#purchase-payment-form").hidden=Number(order.balance)<=0;
   $("#purchase-payment-date").value=new Date().toLocaleDateString("en-CA");
   $("#purchase-payment-history").innerHTML='<li class="muted">Cargando pagos…</li>';
   const dialog=$("#purchase-payment-dialog");
