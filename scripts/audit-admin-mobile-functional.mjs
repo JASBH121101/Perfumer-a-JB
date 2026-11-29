@@ -509,20 +509,20 @@ try{
   await page.locator("#credit-payment-amount").fill("100");
   await page.locator("#credit-payment-form button[type=submit]").click();
   await page.waitForFunction(()=>document.querySelector("#credit-payment-message")?.textContent.includes("Abono registrado"));
-  assert.match(await page.locator("#credit-orders-table").innerText(),/350/u,"A C$100 installment must reduce the C$450 balance to C$350");
-  assert.match(await page.locator("#credits-credit-outstanding").innerText(),/350/u,"Credit portfolio must reflect the partial installment");
+  assert.match(await page.locator("#credit-orders-table").innerText(),/900/u,"A C$100 installment must reduce the C$1,000 balance to C$900");
+  assert.match(await page.locator("#credits-credit-outstanding").innerText(),/900/u,"Credit portfolio must reflect the partial installment");
   const overpayment=await page.evaluate(async({orderId})=>{
     const token=sessionStorage.getItem("jb_session_token");
     const response=await fetch("/api/admin/sales/orders/"+encodeURIComponent(orderId)+"/payments",{
       method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},
-      body:JSON.stringify({amount:351,paidAt:document.querySelector("#credit-payment-date").value,paymentMethod:"cash"})
+      body:JSON.stringify({amount:901,paidAt:document.querySelector("#credit-payment-date").value,paymentMethod:"cash"})
     });
     return {status:response.status,body:await response.json()};
   },{orderId:creditOrderId});
   assert.equal(overpayment.status,400,"Server must reject an installment greater than the current balance");
   assert.match(overpayment.body.message,/no puede superar/u);
-  assert.match(await page.locator("#credit-orders-table").innerText(),/350/u,"Rejected overpayment must not alter the receivable");
-  await page.locator("#credit-payment-amount").fill("350");
+  assert.match(await page.locator("#credit-orders-table").innerText(),/900/u,"Rejected overpayment must not alter the receivable");
+  await page.locator("#credit-payment-amount").fill("900");
   await page.locator("#credit-payment-form button[type=submit]").click();
   await page.waitForFunction(()=>document.querySelector("#credit-payment-message")?.textContent.includes("liquidada"));
   assert.match(await page.locator("#credit-orders-table").innerText(),/0,00|0\.00|C\$0/u,"Final installment must settle the credit account");
@@ -533,7 +533,7 @@ try{
   await page.locator("#credit-payment-close").click();
   assert.match(await page.locator("#credits-credit-outstanding").innerText(),/—|Sin saldos/u,"Fully settled credit must leave no receivable balance");
   const revenueAfterInstallments=await page.locator("#sales-summary-cards").innerText();
-  assert.match(revenueAfterInstallments,/1,850|1850/u,"Installments must never be counted as additional sales revenue");
+  assert.match(revenueAfterInstallments,/2,400|2400/u,"Installments must never be counted as additional sales revenue");
   check("Credit payment history records the initial payment and two installments, rejects overpayment, and settles the balance");
   await page.screenshot({path:resolve(screenshots,"credit-installments-mobile.png"),fullPage:true});
 
@@ -545,7 +545,8 @@ try{
   assert.ok(await saleMovement.count()>=2,"Inventory ledger must display both order stock movements");
   const saleSnapshots=await saleMovement.evaluateAll(rows=>rows.map(row=>Array.from(row.cells).map(cell=>cell.innerText.trim())));
   assert.ok(saleSnapshots.some(row=>row[3]==="-2"&&row[4]==="5"&&row[5]==="3"),"Cash order must record stock 5 → 3");
-  assert.ok(saleSnapshots.some(row=>row[3]==="-1"&&row[4]==="3"&&row[5]==="2"),"Credit order must record stock 3 → 2");
+  assert.ok(saleSnapshots.some(row=>row[3]==="-1"&&row[4]==="3"&&row[5]==="2"),"Credit order must record the first perfume stock 3 → 2");
+  assert.ok(saleSnapshots.some(row=>row[3]==="-1"&&row[4]==="5"&&row[5]==="4"),"Credit order must record the second distinct perfume stock 5 → 4");
   const adjustmentMovement=page.locator("#stock-movements-table tr").filter({hasText:"Ajuste positivo de QA"});
   assert.ok(await adjustmentMovement.count()>0,"The inventory ledger must display stock adjustments");
   check("Inventory ledger displays initial stock, adjustment, and cash/credit order deductions with before/after snapshots");
