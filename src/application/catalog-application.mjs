@@ -106,7 +106,63 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
       return repository.listStockMovements({ limit });
     },
 
-    async getSalesSummary({ from = null } = {}) { return repository.getSalesSummary({ from }); },
+    async getSalesSummary({ from = null, to = null } = {}) {
+      return repository.getSalesSummary({ from, to });
+    },
+
+    async listOperatingExpenses({ from = null, to = null, limit = 100 } = {}) {
+      if (typeof repository.listOperatingExpenses !== "function") throw new Error("Operating expense ledger is not available in this repository");
+      const validDate = value => {
+        if (value === null || value === undefined) return true;
+        const dateValue = String(value);
+        if (!/^\d{4}-\d{2}-\d{2}$/u.test(dateValue)) return false;
+        const parsed = new Date(dateValue + "T12:00:00Z");
+        return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === dateValue;
+      };
+      if (!validDate(from) || !validDate(to) || (from && to && from > to)) throw new TypeError("El rango de fechas de los gastos no es válido");
+      const safeLimit = Number(limit);
+      if (!Number.isSafeInteger(safeLimit) || safeLimit < 1 || safeLimit > 300) throw new TypeError("El límite debe estar entre 1 y 300 gastos");
+      return repository.listOperatingExpenses({ from, to, limit: safeLimit });
+    },
+
+    async createOperatingExpense(input) {
+      if (!input || typeof input !== "object" || Array.isArray(input)) throw new TypeError("El gasto debe ser un objeto válido");
+      if (typeof repository.createOperatingExpense !== "function") throw new Error("Operating expense persistence is not available in this repository");
+      const description = String(input.description ?? "").trim().replace(/\s+/gu, " ");
+      if (description.length < 2 || description.length > 160) throw new TypeError("La descripción debe contener entre 2 y 160 caracteres");
+      const category = String(input.category ?? "").trim().toLowerCase();
+      const allowedCategories = ["delivery", "marketing", "rent", "utilities", "supplies", "packaging", "fees", "transport", "taxes", "other"];
+      if (!allowedCategories.includes(category)) throw new TypeError("Seleccioná una categoría de gasto válida");
+      const currency = String(input.currency ?? "").trim().toUpperCase();
+      const currencyDefinition = (await repository.listEnabledCurrencies()).find(item => item.code === currency);
+      if (!currencyDefinition) throw new TypeError("Seleccioná una moneda habilitada");
+      const precision = 10 ** (Number.isInteger(currencyDefinition.minorUnit) ? currencyDefinition.minorUnit : 2);
+      const amount = Number(input.amount);
+      if (!Number.isFinite(amount) || amount <= 0 || amount > 999999999 ||
+          Math.abs(Math.round(amount * precision) / precision - amount) > 1e-8) {
+        throw new TypeError("El monto debe ser mayor que cero y válido para " + currency);
+      }
+      const expenseDate = String(input.expenseDate ?? "").trim();
+      const parsedExpenseDate = new Date(expenseDate + "T12:00:00Z");
+      if (!/^\d{4}-\d{2}-\d{2}$/u.test(expenseDate) ||
+          !Number.isFinite(parsedExpenseDate.getTime()) ||
+          parsedExpenseDate.toISOString().slice(0, 10) !== expenseDate) {
+        throw new TypeError("La fecha del gasto no es válida");
+      }
+      const notes = String(input.notes ?? "").trim();
+      if (notes.length > 500) throw new TypeError("Las notas admiten hasta 500 caracteres");
+      return repository.createOperatingExpense({
+        id: String(typeof idFactory === "function" ? idFactory() : globalThis.crypto.randomUUID()),
+        description, category, currency, amountMinor: Math.round(amount * precision), expenseDate, notes,
+      });
+    },
+
+    async deleteOperatingExpense(expenseId) {
+      const id = String(expenseId ?? "").trim();
+      if (!id || id.length > 128) throw new TypeError("El identificador del gasto no es válido");
+      if (typeof repository.deleteOperatingExpense !== "function") throw new Error("Operating expense deletion is not available in this repository");
+      return repository.deleteOperatingExpense(id);
+    },
 
     async createSale(input) {
       if (!input || typeof input !== "object" || Array.isArray(input)) throw new TypeError("Sale input must be an object");
@@ -788,6 +844,12 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
       if (typeof repository.getInventoryIntelligence !== "function") throw new Error("Inventory intelligence is not available in this repository");
       const settings = await repository.getCatalogSettings();
       return repository.getInventoryIntelligence({ lowStockThreshold: settings?.stockLowThreshold ?? 3 });
+    },
+    async getInventoryRotation({ days = 30 } = {}) {
+      const period = Number(days);
+      if (![30, 60, 90].includes(period)) throw new TypeError("El período debe ser de 30, 60 o 90 días");
+      if (typeof repository.getInventoryRotation !== "function") throw new Error("Inventory rotation is not available in this repository");
+      return repository.getInventoryRotation({ days: period });
     },
 
     async getAdminBootstrapData() {

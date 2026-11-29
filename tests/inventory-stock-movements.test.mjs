@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const migration = readFileSync(new URL("../migrations/0004_inventory_stock_movements.sql", import.meta.url), "utf8");
+const integrityMigration = readFileSync(new URL("../migrations/0011_inventory_movement_integrity.sql", import.meta.url), "utf8");
 const repository = readFileSync(new URL("../src/platform/postgres-catalog-repository.mjs", import.meta.url), "utf8");
 const worker = readFileSync(new URL("../src/worker/index.mjs", import.meta.url), "utf8");
 const adminHtml = readFileSync(new URL("../public/admin/index.html", import.meta.url), "utf8");
@@ -44,5 +45,25 @@ test("stock movement history is exposed only through the authenticated admin rou
   assert.match(previewServer, /sale_reversal/u);
   assert.match(adminJs, /name="stockMovementReason"/u);
   const serviceWorker = readFileSync(new URL("../public/admin/sw.js", import.meta.url), "utf8");
-  assert.match(serviceWorker, /perfumeria-jb-admin-shell-v(?:9|11|12|13|14|15|16|17|18|19|20|21|22|23|24|25|26|27|28|29|30|31|32|33|34|35|36|37|38)/u);
+  assert.match(serviceWorker, /perfumeria-jb-admin-shell-v[0-9]+/u);
+});
+
+test("Admin exposes a selectable inventory-turnover report with quality warnings", () => {
+  const html = readFileSync(new URL("../public/admin/index.html", import.meta.url), "utf8");
+  const js = readFileSync(new URL("../public/assets/admin-v2.js", import.meta.url), "utf8");
+  assert.match(html, /id="inventory-rotation-days"/u);
+  assert.match(html, /id="inventory-rotation-summary"/u);
+  assert.match(html, /id="inventory-rotation-table"/u);
+  assert.match(js, /refreshInventoryRotation/u);
+  assert.match(js, /historyLimited/u);
+});
+
+
+test("purchase stock movements are allowed and opening snapshots start when tracking is enabled", () => {
+  assert.match(repository, /'purchase'/u);
+  assert.match(integrityMigration, /'purchase'/u);
+  assert.match(integrityMigration, /DROP CONSTRAINT IF EXISTS inventory_stock_movements_movement_type_check/u);
+  assert.match(integrityMigration, /SET created_at = CURRENT_TIMESTAMP::text/u);
+  assert.match(integrityMigration, /id LIKE 'stock-backfill-%'/u);
+  assert.match(integrityMigration, /fecha de inicio corregida/u);
 });

@@ -196,6 +196,7 @@ test("sales summary converts minor units and calculates gross and net profit sep
   const database = new FakePostgresDatabase();
   const originalAll = database.all.bind(database);
   database.all = (sql, values) => {
+    if (sql.includes("FROM operating_expenses")) return [];
     if (sql.includes("GROUP BY currency_code")) return [
       { currency_code: "USD", sale_count: 2, units: 3, revenue_minor: 6000, cost_minor: 2500, expense_minor: 500, collected_minor: 5000, outstanding_minor: 1000 },
       { currency_code: "NIO", sale_count: 1, units: 2, revenue_minor: 100000, cost_minor: 60000, expense_minor: 1000, collected_minor: 80000, outstanding_minor: 20000 },
@@ -205,8 +206,8 @@ test("sales summary converts minor units and calculates gross and net profit sep
   const repository = new PostgresCatalogRepository(database);
   const summary = await repository.getSalesSummary({ from: "2026-10-21" });
   assert.deepEqual(summary, [
-    { currency: "USD", saleCount: 2, units: 3, revenue: 60, cost: 25, expenses: 5, collected: 50, outstanding: 10, grossProfit: 35, netProfit: 30 },
-    { currency: "NIO", saleCount: 1, units: 2, revenue: 1000, cost: 600, expenses: 10, collected: 800, outstanding: 200, grossProfit: 400, netProfit: 390 },
+    { currency: "USD", saleCount: 2, units: 3, revenue: 60, cost: 25, expenses: 5, operatingExpenses: 0, totalExpenses: 5, collected: 50, outstanding: 10, grossProfit: 35, netProfit: 30 },
+    { currency: "NIO", saleCount: 1, units: 2, revenue: 1000, cost: 600, expenses: 10, operatingExpenses: 0, totalExpenses: 10, collected: 800, outstanding: 200, grossProfit: 400, netProfit: 390 },
   ]);
 });
 

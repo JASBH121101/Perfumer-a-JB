@@ -47,6 +47,7 @@ on:
       - "feature/inventory-type-chart"
       - "feature/inventory-stock-alerts"
       - "feature/suppliers-procurement-inventory-intelligence"
+      - "feature/blocks-5-6-expenses-ux"
     paths:
       - "*.html"
       - "**/*.html"
@@ -306,7 +307,7 @@ jobs:
             --output=.jb-expert-qa/reports/admin-browser-audit.json
           test -s .jb-expert-qa/reports/admin-browser-audit.json
 
-      - name: Matriz responsive de los seis módulos Admin (PR)
+      - name: Matriz responsive de los siete módulos Admin (PR)
         if: steps.source.outputs.found == 'true' && github.event_name == 'pull_request'
         env:
           PLAYWRIGHT_MODULE: ${{ runner.temp }}/jb-expert-qa/node_modules/playwright/index.mjs

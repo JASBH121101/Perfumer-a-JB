@@ -1,5 +1,6 @@
 import { normalizeStorefrontSettings } from "../domain/storefront-settings.mjs";
 import { DEFAULT_CATALOG_SETTINGS, normalizeCatalogSettings, normalizeStockLowThreshold } from "../domain/catalog-settings.mjs";
+import { calculateInventoryRotationMetrics } from "../domain/inventory-rotation.mjs";
 const PRODUCT_SELECT = `
   SELECT
     p.id, p.sku, p.name, p.slug, p.template_category_id, p.catalog_category_id,
@@ -877,8 +878,11 @@ export class PostgresCatalogRepository {
     return [...legacy, ...orderRows].sort((a, b) => String(b.soldAt).localeCompare(String(a.soldAt)));
   }
 
-  async getSalesSummary({ from = null } = {}) {
-    const where = from ? "WHERE sold_at >= ?" : "";
+  async getSalesSummary({ from = null, to = null } = {}) {
+    const filters = [], values = [];
+    if (from) { filters.push("sold_at >= ?"); values.push(from); }
+    if (to) { filters.push("sold_at <= ?"); values.push(to); }
+    const where = filters.length ? "WHERE " + filters.join(" AND ") : "";
     const rows = await this.queryAll(`
       WITH ledger AS (
         SELECT currency_code, sold_at, quantity AS units,
@@ -908,18 +912,35 @@ export class PostgresCatalogRepository {
         COALESCE(SUM(outstanding_minor),0) AS outstanding_minor
       FROM ledger ${where}
       GROUP BY currency_code ORDER BY currency_code
-    `, from ? [from] : []);
+    `, values);
+    const expenseFilters = [], expenseValues = [];
+    if (from) { expenseFilters.push("expense_date >= ?"); expenseValues.push(from); }
+    if (to) { expenseFilters.push("expense_date <= ?"); expenseValues.push(to); }
+    const expenseWhere = expenseFilters.length ? "WHERE " + expenseFilters.join(" AND ") : "";
+    const expenseRows = await this.queryAll(`
+      SELECT currency_code, COALESCE(SUM(amount_minor),0) AS operating_expense_minor
+      FROM operating_expenses ${expenseWhere}
+      GROUP BY currency_code ORDER BY currency_code
+    `, expenseValues);
+    const salesByCurrency = new Map(rows.map(row => [row.currency_code, row]));
+    const expensesByCurrency = new Map(expenseRows.map(row => [row.currency_code, row]));
     const currencies = new Map((await this.listEnabledCurrencies()).map(item => [item.code, item]));
-    return rows.map(row => {
-      const scale = 10 ** (currencies.get(row.currency_code)?.minorUnit ?? 2);
-      const revenue = Number(row.revenue_minor) / scale;
-      const cost = Number(row.cost_minor) / scale;
-      const expenses = Number(row.expense_minor) / scale;
-      const collected = Number(row.collected_minor) / scale;
-      const outstanding = Number(row.outstanding_minor) / scale;
-      return { currency: row.currency_code, saleCount: Number(row.sale_count), units: Number(row.units),
-        revenue, cost, expenses, collected, outstanding,
-        grossProfit: revenue - cost, netProfit: revenue - cost - expenses };
+    const codes = [...new Set([...salesByCurrency.keys(), ...expensesByCurrency.keys()])];
+    return codes.map(code => {
+      const row = salesByCurrency.get(code) ?? {};
+      const scale = 10 ** (currencies.get(code)?.minorUnit ?? 2);
+      const revenue = Number(row.revenue_minor ?? 0) / scale;
+      const cost = Number(row.cost_minor ?? 0) / scale;
+      const expenses = Number(row.expense_minor ?? 0) / scale;
+      const operatingExpenses = Number(expensesByCurrency.get(code)?.operating_expense_minor ?? 0) / scale;
+      const collected = Number(row.collected_minor ?? 0) / scale;
+      const outstanding = Number(row.outstanding_minor ?? 0) / scale;
+      return {
+        currency: code, saleCount: Number(row.sale_count ?? 0), units: Number(row.units ?? 0),
+        revenue, cost, expenses, operatingExpenses, totalExpenses: expenses + operatingExpenses,
+        collected, outstanding, grossProfit: revenue - cost,
+        netProfit: revenue - cost - expenses - operatingExpenses,
+      };
     });
   }
 
@@ -957,6 +978,52 @@ export class PostgresCatalogRepository {
       now,
     ]);
     return Number(row?.deleted_count ?? 0) > 0;
+  }
+
+  async listOperatingExpenses({ from = null, to = null, limit = 100 } = {}) {
+    const safeLimit = Number.isSafeInteger(limit) ? Math.min(Math.max(limit, 1), 300) : 100;
+    const filters = [], values = [];
+    if (from) { filters.push("e.expense_date >= ?"); values.push(from); }
+    if (to) { filters.push("e.expense_date <= ?"); values.push(to); }
+    const where = filters.length ? "WHERE " + filters.join(" AND ") : "";
+    const rows = await this.queryAll(`
+      SELECT e.id, e.description, e.category, e.currency_code, e.amount_minor,
+        e.expense_date, e.notes, e.created_at, c.minor_unit
+      FROM operating_expenses e
+      JOIN currencies c ON c.code = e.currency_code
+      ${where}
+      ORDER BY e.expense_date DESC, e.created_at DESC, e.id DESC
+      LIMIT ?
+    `, [...values, safeLimit]);
+    return rows.map(row => ({
+      id: String(row.id), description: String(row.description), category: String(row.category),
+      currency: String(row.currency_code),
+      amount: Number(row.amount_minor) / (10 ** (Number.isInteger(row.minor_unit) ? row.minor_unit : 2)),
+      expenseDate: String(row.expense_date), notes: String(row.notes ?? ""),
+      createdAt: String(row.created_at ?? ""),
+    }));
+  }
+
+  async createOperatingExpense(expense) {
+    if (!expense?.id || !expense?.description || !expense?.currency ||
+        !Number.isSafeInteger(expense.amountMinor) || expense.amountMinor <= 0) {
+      throw new TypeError("A validated operating expense is required");
+    }
+    const timestampValue = this.clock();
+    const createdAt = (timestampValue instanceof Date ? timestampValue : new Date(timestampValue)).toISOString();
+    await this.queryRun(`
+      INSERT INTO operating_expenses
+        (id, description, category, currency_code, amount_minor, expense_date, notes, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    `, [String(expense.id), String(expense.description), String(expense.category),
+      String(expense.currency), expense.amountMinor, String(expense.expenseDate),
+      String(expense.notes ?? ""), createdAt]);
+    return (await this.listOperatingExpenses({ limit: 300 })).find(item => item.id === String(expense.id)) ?? null;
+  }
+
+  async deleteOperatingExpense(expenseId) {
+    const row = await this.queryFirst("DELETE FROM operating_expenses WHERE id = ? RETURNING id", [String(expenseId)]);
+    return Boolean(row?.id);
   }
 
   async listSuppliers() {
@@ -1266,6 +1333,151 @@ export class PostgresCatalogRepository {
         lastPurchaseAt: row.last_purchase_at ?? null, lastSupplierName: row.last_supplier_name ?? null,
       };
     });
+  }
+
+
+  /**
+   * Reconstructs each product's time-weighted average stock from the auditable
+   * movement ledger, then divides stock-deducted units sold by that average.
+   */
+  async getInventoryRotation({ days = 30 } = {}) {
+    const requestedDays = Number(days);
+    if (![30, 60, 90].includes(requestedDays)) throw new TypeError("El período debe ser de 30, 60 o 90 días");
+    const clockValue = this.clock();
+    const endAt = (clockValue instanceof Date ? clockValue : new Date(clockValue)).toISOString();
+    const endMs = new Date(endAt).getTime();
+    const requestedStartMs = endMs - requestedDays * 86400000;
+    const history = await this.queryFirst(`
+      SELECT MIN(created_at)::text AS history_start_at,
+        (SELECT COUNT(*)::integer FROM products p
+         WHERE p.stock_quantity > 0 AND NOT EXISTS (
+           SELECT 1 FROM inventory_stock_movements m WHERE m.product_id = p.id
+         )) AS untracked_products
+      FROM inventory_stock_movements
+    `);
+    const rawHistoryStart = history?.history_start_at ?? null;
+    const parsedHistoryStart = rawHistoryStart ? new Date(rawHistoryStart).getTime() : Number.NaN;
+    const historyStartMs = Number.isFinite(parsedHistoryStart) && parsedHistoryStart <= endMs ? parsedHistoryStart : null;
+    const startMs = historyStartMs === null ? endMs : Math.max(requestedStartMs, historyStartMs);
+    const startAt = new Date(startMs).toISOString();
+    const effectiveDays = Math.max(0, (endMs - startMs) / 86400000);
+    const historyStartDate = historyStartMs === null ? null : new Date(historyStartMs).toISOString();
+    const untrackedProducts = Number(history?.untracked_products ?? 0);
+    const historyAvailable = historyStartMs !== null && effectiveDays > 0;
+    const historyLimited = !historyAvailable || startMs > requestedStartMs + 60000;
+
+    if (!historyAvailable) {
+      return {
+        requestedDays, effectiveDays: 0, from: null, to: endAt, historyStartDate,
+        historyAvailable: false, historyLimited: true,
+        dataQuality: { complete: untrackedProducts === 0, untrackedProducts },
+        summary: { unitsSold: null, averageStockUnits: null, rotationRate: null, daysPerTurn: null, status: "insufficient_history" },
+        items: [],
+      };
+    }
+
+    const startDate = startAt.slice(0, 10), endDate = endAt.slice(0, 10);
+    const rows = await this.queryAll(`
+      WITH movement_rows AS (
+        SELECT COALESCE(product_id, reference_id) AS product_id, product_name,
+          created_at::timestamptz AS point_at, quantity_after::numeric AS quantity_after, id
+        FROM inventory_stock_movements
+        WHERE COALESCE(product_id, reference_id) IS NOT NULL
+          AND created_at::timestamptz <= ?::timestamptz
+      ),
+      product_ids AS (SELECT DISTINCT product_id FROM movement_rows),
+      opening AS (
+        SELECT DISTINCT ON (product_id) product_id, product_name, quantity_after, point_at, id
+        FROM movement_rows WHERE point_at <= ?::timestamptz
+        ORDER BY product_id, point_at DESC, id DESC
+      ),
+      latest_names AS (
+        SELECT DISTINCT ON (product_id) product_id, product_name
+        FROM movement_rows ORDER BY product_id, point_at DESC, id DESC
+      ),
+      anchors AS (
+        SELECT ids.product_id,
+          COALESCE(p.name, opening.product_name, latest_names.product_name, 'Producto retirado') AS product_name,
+          COALESCE(opening.quantity_after, 0)::numeric AS quantity_after,
+          ?::timestamptz AS point_at, '0'::text AS movement_id
+        FROM product_ids ids
+        LEFT JOIN products p ON p.id = ids.product_id
+        LEFT JOIN opening ON opening.product_id = ids.product_id
+        LEFT JOIN latest_names ON latest_names.product_id = ids.product_id
+      ),
+      movement_points AS (
+        SELECT product_id, product_name, quantity_after, point_at, id AS movement_id
+        FROM movement_rows WHERE point_at > ?::timestamptz AND point_at < ?::timestamptz
+      ),
+      timeline AS (
+        SELECT * FROM anchors
+        UNION ALL SELECT * FROM movement_points
+      ),
+      intervals AS (
+        SELECT product_id, product_name, quantity_after, point_at,
+          LEAD(point_at, 1, ?::timestamptz) OVER (
+            PARTITION BY product_id ORDER BY point_at, movement_id
+          ) AS next_at
+        FROM timeline
+      ),
+      average_stock AS (
+        SELECT product_id, MAX(product_name) AS product_name,
+          SUM(quantity_after * GREATEST(EXTRACT(EPOCH FROM (next_at - point_at)), 0))
+          / NULLIF(EXTRACT(EPOCH FROM (?::timestamptz - ?::timestamptz)), 0) AS average_stock_units
+        FROM intervals GROUP BY product_id
+      ),
+      sold AS (
+        SELECT product_id, SUM(quantity)::integer AS units_sold FROM (
+          SELECT product_id, quantity FROM sales
+          WHERE stock_deducted = 1 AND product_id IS NOT NULL AND sold_at >= ? AND sold_at <= ?
+          UNION ALL
+          SELECT i.product_id, i.quantity FROM sales_order_items i
+          JOIN sales_orders o ON o.id = i.order_id
+          WHERE i.stock_deducted = 1 AND i.product_id IS NOT NULL
+            AND o.is_historical = 0 AND o.sold_at >= ? AND o.sold_at <= ?
+        ) sale_rows GROUP BY product_id
+      ),
+      all_product_ids AS (
+        SELECT product_id FROM average_stock UNION SELECT product_id FROM sold
+      )
+      SELECT ids.product_id,
+        COALESCE(p.name, average_stock.product_name, 'Producto retirado') AS product_name,
+        COALESCE(p.stock_quantity, 0)::integer AS current_stock,
+        COALESCE(average_stock.average_stock_units, 0)::numeric AS average_stock_units,
+        COALESCE(sold.units_sold, 0)::integer AS units_sold
+      FROM all_product_ids ids
+      LEFT JOIN products p ON p.id = ids.product_id
+      LEFT JOIN average_stock ON average_stock.product_id = ids.product_id
+      LEFT JOIN sold ON sold.product_id = ids.product_id
+      ORDER BY units_sold ASC, lower(COALESCE(p.name, average_stock.product_name, '')) ASC
+    `, [endAt, startAt, startAt, startAt, endAt, endAt, endAt, startAt, startDate, endDate, startDate, endDate]);
+
+    const round = (value, places = 2) => {
+      const numeric = Number(value), factor = 10 ** places;
+      return Number.isFinite(numeric) ? Math.round(numeric * factor) / factor : 0;
+    };
+    const items = rows.map(row => {
+      const unitsSold = Number(row.units_sold ?? 0);
+      const averageStockUnits = Number(row.average_stock_units ?? 0);
+      return {
+        productId: String(row.product_id), productName: String(row.product_name ?? "Producto sin nombre"),
+        currentStock: Number(row.current_stock ?? 0), unitsSold,
+        averageStockUnits: round(averageStockUnits),
+        ...calculateInventoryRotationMetrics({ unitsSold, averageStockUnits, periodDays: effectiveDays }),
+      };
+    });
+    const unitsSold = items.reduce((sum, item) => sum + item.unitsSold, 0);
+    const averageStockUnits = items.reduce((sum, item) => sum + item.averageStockUnits, 0);
+    return {
+      requestedDays, effectiveDays: round(effectiveDays), from: startAt, to: endAt,
+      historyStartDate, historyAvailable: true, historyLimited,
+      dataQuality: { complete: untrackedProducts === 0, untrackedProducts },
+      summary: {
+        unitsSold, averageStockUnits: round(averageStockUnits),
+        ...calculateInventoryRotationMetrics({ unitsSold, averageStockUnits, periodDays: effectiveDays }),
+      },
+      items,
+    };
   }
 
   async listStockMovements({ limit = 50 } = {}) {

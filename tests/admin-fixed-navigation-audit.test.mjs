@@ -17,7 +17,7 @@ test("Fixed navigation browser audit retains the complete responsive matrix", ()
     assert.ok(audit.includes(viewport), `Missing viewport coverage: ${viewport}`);
   }
   assert.ok(audit.includes('const themes=["light","dark"]'));
-  assert.ok(audit.includes('const modules=["home","catalog","sales","credits","pdf","settings"]'));
+  assert.ok(audit.includes('const modules=["home","catalog","sales","expenses","credits","pdf","settings"]'));
 });
 
 test("Fixed navigation browser audit protects accessibility and interaction checks", () => {

@@ -83,6 +83,9 @@ let suppliers = [];
 let purchases = [];
 let purchaseCart = [];
 let inventoryIntelligence = [];
+let operatingExpenses = [];
+let operatingExpensesLoaded = false;
+let operatingExpensesLoadingPromise = null;
 let editingSupplierId = null;
 let activeSupplierId = null;
 let activePurchaseId = null;
@@ -467,6 +470,7 @@ async function refresh() {
   data=result;
   renderProducts(); renderCategories(); renderPdfFilters(); renderContactsAdmin(); renderStats(); renderInventorySummary(); renderInventoryTypeChart(); renderInventoryAudienceChart(); renderInventoryCapitalChart(); syncDashboardInsightsVisibility(); renderInventoryStockAlerts(); renderCatalogSettings(); renderStorefrontSettings();
   initializeSalesForm();
+  initializeOperatingExpenses();
   initializeProcurement();
   await refreshStockMovements();
   try { await ensureCustomersLoaded(); }
@@ -483,6 +487,11 @@ async function refresh() {
   try { await refreshInventoryIntelligence(); }
   catch {
     const details=$("#inventory-intelligence");if(details)details.hidden=true;
+  }
+  try { await refreshInventoryRotation(); }
+  catch (error) {
+    const quality=$("#inventory-rotation-quality");
+    if(quality)quality.textContent="No se pudo calcular la rotación: " + error.message;
   }
 }
 
@@ -622,7 +631,63 @@ async function refreshInventoryIntelligence() {
     const lastCost=item.lastPurchaseCost===null?"—":formatMoney(item.lastPurchaseCost,item.currency);
     return '<tr><td data-label="Producto"><strong>'+escapeHtml(item.productName)+'</strong><small class="inventory-intelligence-status '+escapeHtml(item.status)+'">'+stockStatus+'</small></td><td data-label="Stock">'+Number(item.stock).toLocaleString("es-NI")+'</td><td data-label="Vendidos · 30 días">'+Number(item.unitsSold30d).toLocaleString("es-NI")+'</td><td data-label="Cobertura">'+coverage+'</td><td data-label="Reponer">'+(item.suggestedReorder?Number(item.suggestedReorder).toLocaleString("es-NI"):"—")+'</td><td data-label="Último proveedor">'+escapeHtml(item.lastSupplierName||"—")+'</td><td data-label="Último costo">'+lastCost+'</td></tr>';
   }).join("")||'<tr><td colspan="7" class="muted">Todavía no hay productos en el inventario.</td></tr>';
+
   details.hidden=inventoryIntelligence.length===0;
+}
+let inventoryRotationRequest = 0;
+async function refreshInventoryRotation() {
+  const selector = $("#inventory-rotation-days");
+  if (!selector) return;
+  if (selector.dataset.rotationBound !== "true") {
+    selector.dataset.rotationBound = "true";
+    selector.addEventListener("change", () => void refreshInventoryRotation());
+  }
+  const days = [30, 60, 90].includes(Number(selector.value)) ? Number(selector.value) : 30;
+  const requestId = ++inventoryRotationRequest;
+  const result = await api("/api/admin/inventory/rotation?days=" + days);
+  if (requestId !== inventoryRotationRequest) return;
+  const report = result.rotation || {}, summary = report.summary || {};
+  const summaryHost = $("#inventory-rotation-summary"), tableHost = $("#inventory-rotation-table");
+  const qualityHost = $("#inventory-rotation-quality"), details = $("#inventory-intelligence");
+  if (!summaryHost || !tableHost || !qualityHost || !details) return;
+  const number = value => Number(value || 0).toLocaleString("es-NI", { maximumFractionDigits: 2 });
+  const turnover = summary.rotationRate == null ? "—" : number(summary.rotationRate) + "×";
+  const perTurn = summary.daysPerTurn == null ? "—" : number(summary.daysPerTurn) + " días";
+  const card = (label, value, hint = "") => '<article><span>' + escapeHtml(label) + '</span><strong>' +
+    escapeHtml(value) + '</strong>' + (hint ? '<small>' + escapeHtml(hint) + '</small>' : '') + '</article>';
+  if (!report.historyAvailable) {
+    summaryHost.innerHTML = card("Rotación", "Sin historial", "No hay movimientos suficientes");
+    tableHost.innerHTML = '<tr><td colspan="7" class="muted">La rotación estará disponible cuando el historial de existencias tenga movimientos registrados.</td></tr>';
+  } else {
+    summaryHost.innerHTML = card("Rotación general", turnover, "Vueltas en " + days + " días") +
+      card("Stock promedio", number(summary.averageStockUnits) + " u.") +
+      card("Unidades vendidas", number(summary.unitsSold) + " u.") +
+      card("Días por vuelta", perTurn);
+    const labels = { high: "Alta", moderate: "Moderada", low: "Baja", no_sales: "Sin ventas", no_stock: "Sin stock promedio", unavailable: "No calculable" };
+    const items = Array.isArray(report.items) ? report.items : [];
+    tableHost.innerHTML = items.map(item => {
+      const rate = item.rotationRate == null ? "—" : number(item.rotationRate) + "×";
+      const daysText = item.daysPerTurn == null ? "—" : number(item.daysPerTurn) + " días";
+      const status = labels[item.status] || "No disponible";
+      return '<tr><td data-label="Producto"><strong>' + escapeHtml(item.productName) + '</strong></td>' +
+        '<td data-label="Stock actual">' + number(item.currentStock) + '</td>' +
+        '<td data-label="Stock promedio">' + number(item.averageStockUnits) + '</td>' +
+        '<td data-label="Unidades vendidas">' + number(item.unitsSold) + '</td>' +
+        '<td data-label="Rotación"><strong>' + escapeHtml(rate) + '</strong></td>' +
+        '<td data-label="Días por vuelta">' + escapeHtml(daysText) + '</td>' +
+        '<td data-label="Comportamiento"><span class="inventory-rotation-status is-' + escapeHtml(item.status || "unknown") + '">' + escapeHtml(status) + '</span></td></tr>';
+    }).join("") || '<tr><td colspan="7" class="muted">No hay ventas o existencias con movimientos trazables en este período.</td></tr>';
+  }
+  const dateLabel = report.historyStartDate ? new Date(report.historyStartDate).toLocaleDateString("es-NI") : "sin fecha disponible";
+  const actualDays = Number(report.effectiveDays || 0).toLocaleString("es-NI", { maximumFractionDigits: 2 });
+  let quality = report.historyAvailable
+    ? "Período analizado: " + actualDays + " de " + days + " días. Historial desde " + dateLabel + "."
+    : "No existe historial suficiente para calcular la rotación con precisión.";
+  if (report.historyLimited && report.historyAvailable) quality += " El cálculo se limita al historial disponible; no se estiman movimientos anteriores.";
+  const untracked = Number(report.dataQuality?.untrackedProducts || 0);
+  if (untracked > 0) quality += " Atención: " + untracked + " producto(s) con stock positivo no tienen movimientos asociados; los totales pueden estar incompletos.";
+  qualityHost.textContent = quality;
+  details.hidden = !inventoryIntelligence.length && !report.items?.length && !report.historyAvailable;
 }
 async function openSupplierProfile(id) {
   activeSupplierId=String(id);
@@ -1823,7 +1888,11 @@ function renderDashboardFinanceSummary(rows) {
     '<article><span>Ventas</span><strong>'+formatMoney(row.revenue,row.currency)+'</strong></article>'+
     '<article><span>Cobrado</span><strong>'+formatMoney(row.collected,row.currency)+'</strong></article>'+
     '<article><span>Por cobrar</span><strong>'+formatMoney(row.outstanding,row.currency)+'</strong></article>'+
-    '<article class="is-profit"><span>Utilidad estimada</span><strong>'+formatMoney(row.netProfit,row.currency)+'</strong></article>'+
+    '<article><span>Costo de mercancía</span><strong>'+formatMoney(row.cost,row.currency)+'</strong></article>'+
+    '<article><span>Ganancia bruta</span><strong>'+formatMoney(row.grossProfit,row.currency)+'</strong></article>'+
+    '<article><span>Gastos vinculados a ventas</span><strong>'+formatMoney(row.expenses,row.currency)+'</strong></article>'+
+    '<article><span>Gastos operativos</span><strong>'+formatMoney(row.operatingExpenses||0,row.currency)+'</strong></article>'+
+    '<article class="is-profit"><span>Utilidad neta</span><strong>'+formatMoney(row.netProfit,row.currency)+'</strong></article>'+
     '<article><span>Unidades</span><strong>'+Number(row.units||0).toLocaleString("es-NI")+'</strong></article>'+
     '<article><span>Margen estimado</span><strong>'+(Number(row.revenue)>0?new Intl.NumberFormat("es-NI",{style:"percent",maximumFractionDigits:1}).format(Number(row.netProfit)/Number(row.revenue)):"—")+'</strong></article>'+
   '</div></section>').join("");
@@ -1836,6 +1905,120 @@ async function refreshDashboardFinanceSummary() {
   const result=await api("/api/admin/sales/summary?period=all");
   renderDashboardFinanceSummary(Array.isArray(result.summary)?result.summary:[]);
 }
+const operatingExpenseCategoryLabels = {
+  delivery:"Entrega / delivery",marketing:"Publicidad / marketing",rent:"Alquiler",
+  utilities:"Servicios básicos",supplies:"Suministros",packaging:"Empaque",
+  fees:"Comisiones / tarifas",transport:"Transporte",taxes:"Impuestos",other:"Otros"
+};
+function currentLocalDate() {
+  const now=new Date();
+  return now.getFullYear()+"-"+String(now.getMonth()+1).padStart(2,"0")+"-"+String(now.getDate()).padStart(2,"0");
+}
+function renderOperatingExpenseSummary(rows) {
+  const host=$("#operating-expense-summary");
+  if(!host)return;
+  if(!rows.length) { host.innerHTML='<p class="muted">No hay ventas ni gastos operativos registrados en este período.</p>'; return; }
+  host.innerHTML=rows.map(row=>'<section class="operating-expense-currency"><h4>'+escapeHtml(row.currency)+'</h4><div class="operating-expense-metrics">'+
+    '<article><span>Ventas</span><strong>'+formatMoney(row.revenue,row.currency)+'</strong></article>'+
+    '<article><span>Costo de mercancía</span><strong>'+formatMoney(row.cost,row.currency)+'</strong></article>'+
+    '<article><span>Ganancia bruta</span><strong>'+formatMoney(row.grossProfit,row.currency)+'</strong></article>'+
+    '<article><span>Gastos de ventas</span><strong>'+formatMoney(row.expenses,row.currency)+'</strong></article>'+
+    '<article><span>Gastos operativos</span><strong>'+formatMoney(row.operatingExpenses||0,row.currency)+'</strong></article>'+
+    '<article class="is-profit"><span>Utilidad neta</span><strong>'+formatMoney(row.netProfit,row.currency)+'</strong></article>'+
+    '</div></section>').join("");
+}
+function renderOperatingExpenses(rows) {
+  const host=$("#operating-expenses-list"),count=$("#operating-expenses-count");
+  if(count)count.textContent=rows.length+(rows.length===1?" movimiento":" movimientos");
+  if(!host)return;
+  host.innerHTML=rows.map(expense=>'<article class="operating-expense-item"><div class="operating-expense-item-copy"><strong>'+
+    escapeHtml(expense.description)+'</strong><small>'+escapeHtml(expense.expenseDate)+' · '+
+    escapeHtml(operatingExpenseCategoryLabels[expense.category]||"Otros")+
+    (expense.notes?' · '+escapeHtml(expense.notes):"")+'</small></div><strong class="operating-expense-item-amount">'+
+    formatMoney(expense.amount,expense.currency)+'</strong><button type="button" data-delete-operating-expense="'+
+    escapeHtml(expense.id)+'">Eliminar</button></article>').join("")||
+    '<p class="muted">No hay gastos operativos registrados para este mes.</p>';
+  host.querySelectorAll("[data-delete-operating-expense]").forEach(button=>{
+    button.addEventListener("click",async()=>{
+      if(!confirm("¿Eliminar este gasto? La utilidad del período se recalculará."))return;
+      button.disabled=true;
+      try {
+        await api("/api/admin/operating-expenses/"+encodeURIComponent(button.dataset.deleteOperatingExpense),{method:"DELETE"});
+        operatingExpensesLoaded=false;
+        await refreshOperatingExpenses();
+        await refreshDashboardFinanceSummary().catch(()=>{});
+        message("#operating-expense-message","Gasto eliminado y resultados actualizados.");
+      } catch(error) {
+        message("#operating-expense-message",error.message,true);
+        button.disabled=false;
+      }
+    });
+  });
+}
+function expenseMonthRange(month) {
+  if(!/^\d{4}-(0[1-9]|1[0-2])$/u.test(month))throw new Error("Seleccioná un mes válido.");
+  const [year,monthNumber]=month.split("-").map(Number);
+  return {from:month+"-01",to:new Date(Date.UTC(year,monthNumber,0)).toISOString().slice(0,10)};
+}
+async function refreshOperatingExpenses() {
+  const month=$("#expenses-month")?.value||currentLocalDate().slice(0,7);
+  const {from,to}=expenseMonthRange(month);
+  const [expenseResult,summaryResult]=await Promise.all([
+    api("/api/admin/operating-expenses?from="+encodeURIComponent(from)+"&to="+encodeURIComponent(to)),
+    api("/api/admin/sales/summary?period=month&month="+encodeURIComponent(month))
+  ]);
+  operatingExpenses=Array.isArray(expenseResult.expenses)?expenseResult.expenses:[];
+  renderOperatingExpenses(operatingExpenses);
+  renderOperatingExpenseSummary(Array.isArray(summaryResult.summary)?summaryResult.summary:[]);
+  operatingExpensesLoaded=true;
+}
+function ensureOperatingExpensesLoaded() {
+  if(operatingExpensesLoaded)return Promise.resolve();
+  if(!operatingExpensesLoadingPromise) {
+    operatingExpensesLoadingPromise=refreshOperatingExpenses()
+      .catch(error=>{message("#operating-expense-message",error.message,true);throw error;})
+      .finally(()=>{operatingExpensesLoadingPromise=null;});
+  }
+  return operatingExpensesLoadingPromise;
+}
+function initializeOperatingExpenses() {
+  const form=$("#operating-expense-form"),monthInput=$("#expenses-month");
+  const dateInput=$("#operating-expense-date"),currencySelect=$("#operating-expense-currency");
+  if(!form||!monthInput||!dateInput||!currencySelect)return;
+  if(!monthInput.value)monthInput.value=currentLocalDate().slice(0,7);
+  if(!dateInput.value)dateInput.value=currentLocalDate();
+  const options=(data.currencies||[]).filter(item=>item?.enabled!==false)
+    .map(item=>'<option value="'+escapeHtml(item.code)+'">'+escapeHtml(item.code+' · '+item.name)+'</option>').join("");
+  const previous=currencySelect.value;
+  currencySelect.innerHTML=options;
+  currencySelect.value=previous&&[...currencySelect.options].some(option=>option.value===previous)
+    ?previous:(data.settings?.primaryCurrency||data.currencies?.[0]?.code||"NIO");
+  if(form.dataset.initialized==="true")return;
+  form.dataset.initialized="true";
+  monthInput.addEventListener("change",()=>{operatingExpensesLoaded=false;void ensureOperatingExpensesLoaded().catch(()=>{});});
+  form.addEventListener("submit",async event=>{
+    event.preventDefault();
+    const submit=form.querySelector('[type="submit"]'),values=new FormData(form);
+    const payload={
+      description:values.get("description"),category:values.get("category"),currency:values.get("currency"),
+      amount:values.get("amount"),expenseDate:values.get("expenseDate"),notes:values.get("notes")
+    };
+    submit.disabled=true;
+    message("#operating-expense-message","Guardando gasto…");
+    try {
+      const result=await api("/api/admin/operating-expenses",{method:"POST",body:JSON.stringify(payload)});
+      if(!result?.success||!result.expense)throw new Error("La API no confirmó el registro del gasto.");
+      const keepCurrency=currencySelect.value;
+      form.reset();currencySelect.value=keepCurrency;dateInput.value=currentLocalDate();
+      operatingExpensesLoaded=false;
+      await refreshOperatingExpenses();
+      await refreshDashboardFinanceSummary().catch(()=>{});
+      message("#operating-expense-message","Gasto registrado. La utilidad neta ya incluye este movimiento.");
+    } catch(error) {
+      message("#operating-expense-message",error.message,true);
+    } finally { submit.disabled=false; }
+  });
+}
 function renderSalesSummary(rows) {
   const host=$("#sales-summary-cards");
   if(!host)return;
@@ -1844,7 +2027,8 @@ function renderSalesSummary(rows) {
     <article><span>Ventas</span><strong>${formatMoney(row.revenue,row.currency)}</strong></article>
     <article><span>Costo de mercancía</span><strong>${formatMoney(row.cost,row.currency)}</strong></article>
     <article><span>Ganancia bruta</span><strong>${formatMoney(row.grossProfit,row.currency)}</strong></article>
-    <article><span>Gastos adicionales</span><strong>${formatMoney(row.expenses,row.currency)}</strong></article>
+    <article><span>Gastos vinculados a ventas</span><strong>${formatMoney(row.expenses,row.currency)}</strong></article>
+    <article><span>Gastos operativos</span><strong>${formatMoney(row.operatingExpenses||0,row.currency)}</strong></article>
     <article class="sales-net"><span>Ganancia neta</span><strong>${formatMoney(row.netProfit,row.currency)}</strong></article>
     <article><span>Unidades vendidas</span><strong>${Number(row.units)||0}</strong></article>
     <article><span>Dinero cobrado</span><strong>${formatMoney(row.collected,row.currency)}</strong></article>
@@ -2323,9 +2507,13 @@ function openCreditSaleFromWallet() {
 $("#credit-new-order")?.addEventListener("click", openCreditSaleFromWallet);
 $("#dashboard")?.addEventListener("jb:admin-module-change", event => {
   if (event.detail?.module === "sales") void ensureSalesLoaded().catch(() => {});
+  if (event.detail?.module === "expenses") void ensureOperatingExpensesLoaded().catch(() => {});
 });
 if ($("#dashboard")?.dataset.activeModule === "sales") {
   void ensureSalesLoaded().catch(() => {});
+}
+if ($("#dashboard")?.dataset.activeModule === "expenses") {
+  void ensureOperatingExpensesLoaded().catch(() => {});
 }
 $("#export-json").addEventListener("click",exportCatalogJSON);
 $("#export-csv").addEventListener("click",exportCatalogCSV);
