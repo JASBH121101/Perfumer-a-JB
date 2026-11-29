@@ -1826,6 +1826,7 @@ function renderDashboardFinanceSummary(rows) {
   host.innerHTML=rows.map(row=>'<section class="dashboard-finance-currency"><h3>'+escapeHtml(row.currency)+'</h3><div class="dashboard-finance-metrics">'+
     '<article><span>Ventas</span><strong>'+formatMoney(row.revenue,row.currency)+'</strong></article>'+
     '<article><span>Cobrado</span><strong>'+formatMoney(row.collected,row.currency)+'</strong></article>'+
+    '<article><span>Por cobrar</span><strong>'+formatMoney(row.outstanding,row.currency)+'</strong></article>'+
     '<article><span>Costo de mercancía</span><strong>'+formatMoney(row.cost,row.currency)+'</strong></article>'+
     '<article><span>Ganancia bruta</span><strong>'+formatMoney(row.grossProfit,row.currency)+'</strong></article>'+
     '<article><span>Gastos vinculados a ventas</span><strong>'+formatMoney(row.expenses,row.currency)+'</strong></article>'+
