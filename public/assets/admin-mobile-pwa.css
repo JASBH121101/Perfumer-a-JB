@@ -2199,3 +2199,17 @@
   .admin-body .inventory-intelligence-summary strong{font-size:15px;}
   .admin-body .purchase-entry-panel .form-actions button{width:100%;min-height:44px;}
 }
+
+
+.admin-body .purchase-payables-summary{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 12px;}
+.admin-body .purchase-payables-summary article{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:min(100%,220px);padding:9px 11px;border:1px solid #eadfd7;border-radius:9px;background:#fbf6f1;}
+.admin-body .purchase-payables-summary article span{color:#766a62;font-size:12px;}
+.admin-body .purchase-payables-summary article strong{color:#68404c;font-size:13px;font-variant-numeric:tabular-nums;}
+.admin-body .supplier-profile-purchase-details{grid-column:1/-1;margin-top:5px;padding-top:7px;border-top:1px solid #eee6df;}
+.admin-body .supplier-profile-purchase-details summary{color:#68404c;font-size:12px;font-weight:700;cursor:pointer;}
+.admin-body .supplier-profile-purchase-details ul{display:grid;gap:5px;margin:8px 0 0;padding-left:18px;font-size:12px;}
+.admin-body .supplier-profile-purchase-details .purchase-payment-history{padding:0;list-style:none;}
+@media(max-width:650px){
+  .admin-body .purchase-payables-summary{display:grid;grid-template-columns:1fr;}
+  .admin-body .purchase-payables-summary article{min-width:0;}
+}
