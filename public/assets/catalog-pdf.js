@@ -120,6 +120,7 @@ body.pdf-template-minimal .eyebrow{color:#666;letter-spacing:.2em;font:700 6pt A
 body.pdf-template-minimal .header h1{color:#222;font:300 21pt/1.08 Arial,sans-serif;letter-spacing:-.035em}
 body.pdf-template-minimal .date{color:#666;font:7pt Arial,sans-serif}
 body.pdf-template-minimal .section-title,body.pdf-template-minimal .collection-title{border:0;color:#333;font:400 12pt Arial,sans-serif;letter-spacing:.12em;text-transform:uppercase}
+body.pdf-template-minimal .collection-intro{color:#4f4438}
 body.pdf-template-minimal .product-card{border:0;border-bottom:1px solid #ececec;padding:8px 0;background:#fff}
 body.pdf-template-minimal .product-visual{background:#fafafa}
 body.pdf-template-minimal .availability{background:#f4f4f4;color:#555;border-radius:0}
