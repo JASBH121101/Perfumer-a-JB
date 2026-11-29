@@ -15,7 +15,7 @@
   <link rel="stylesheet" href="../assets/admin-mobile-pwa.css?v=20261129-credit-wallet-pdf-shortcut-v2">
   <script src="../assets/runtime-config.js"></script>
   <script type="module" src="../assets/admin-navigation.js?v=20261128-credit-installments-v1"></script>
-  <script type="module" src="../assets/admin-v2.js?v=20261129-pdf-watermark-logo-only-v2"></script>
+  <script type="module" src="../assets/admin-v2.js?v=20261129-pdf-campaigns-templates-v1"></script>
 </head>
 <body class="admin-body">
   <header class="site-header admin-header"><a class="brand" href="../"><img class="brand-logo" src="../assets/logo-perfumeria-jb.svg" alt="Perfumería JB" width="66" height="66"></a><a class="header-link" href="../">Ver tienda ↗</a></header>
@@ -131,7 +131,7 @@
       </section>
       <dialog id="pdf-design-dialog" class="pdf-design-dialog" aria-labelledby="pdf-design-title">
         <div class="pdf-design-dialog__header">
-          <div><p class="eyebrow">PERSONALIZACIÓN DEL DOCUMENTO</p><h2 id="pdf-design-title">Diseño del catálogo PDF</h2><p>Elegí una plantilla y la presentación de la marca de agua antes de generar el documento.</p></div>
+          <div><p class="eyebrow">PERSONALIZACIÓN DEL DOCUMENTO</p><h2 id="pdf-design-title">Diseño del catálogo PDF</h2><p>Elegí una plantilla y una campaña. Cada combinación cambia la composición, la paleta y los detalles visuales del PDF.</p></div>
           <button id="pdf-design-cancel-top" class="button button-outline" type="button" aria-label="Cerrar opciones">×</button>
         </div>
         <div class="pdf-design-dialog__grid">
@@ -141,6 +141,7 @@
               <option value="editorial">Editorial — limpio y cálido</option>
               <option value="luxury">Luxury — negro y dorado</option>
               <option value="modern">Comercial — dinámico y moderno</option>
+              <option value="minimal">Minimalista — limpio y esencial</option>
             </select>
           </label>
           <label>Campaña
