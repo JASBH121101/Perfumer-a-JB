@@ -60,7 +60,7 @@ test("Block 4 supports tablet and short landscape layouts without clipping the d
 
 test("Admin references the refreshed responsive stylesheet and PWA shell cache", () => {
   assert.match(html, /admin-mobile-pwa\.css\?v=20261129-operating-expenses-ux-v1/u);
-  assert.match(worker, /perfumeria-jb-admin-shell-v40/u);
+  assert.match(worker, /perfumeria-jb-admin-shell-v41/u);
 });
 
 
@@ -88,4 +88,14 @@ test("Block 6 applies the premium Admin visual refresh without weakening respons
   assert.match(block, /\.product-list-toolbar[\s\S]*?background:linear-gradient/u);
   assert.match(block, /@media\(max-width:650px\)[\s\S]*?admin-title \.admin-actions/u);
   assert.match(block, /@media\(prefers-reduced-motion:reduce\)/u);
+});
+
+
+test("Tablet inventory turnover report stays within the viewport and keeps supporting text legible", () => {
+  assert.match(styles, /@media \(min-width:701px\) and \(max-width:900px\)/u);
+  assert.match(styles, /\.inventory-rotation-panel \.admin-table-wrap table\s*\{[\s\S]*?display:block[\s\S]*?min-width:0/u);
+  assert.match(styles, /\.inventory-rotation-panel \.admin-table-wrap tbody tr\s*\{[\s\S]*?grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/u);
+  assert.match(styles, /\.inventory-rotation-panel \.inventory-rotation-status\s*\{[\s\S]*?font-size:12px/u);
+  assert.match(styles, /#inventory-intelligence-count\s*\{\s*font-size:12px/u);
+  assert.match(html, /inventory-rotation-table/u);
 });
