@@ -185,7 +185,7 @@ try {
         design: {
           templateId: template.id,
           campaignId: campaign.id,
-          customCampaignName: "Lanzamiento especial JB",
+          customCampaignName: campaign.id === "custom" ? campaign.name : "",
           watermarkMode: "brand",
           watermarkOpacity: 10,
           watermarkSize: 60,
