@@ -2090,7 +2090,8 @@
 
 
 /* Bloques 1–2 — legibilidad: elevar microtexto administrativo a 12px. */
-.admin-body p.eyebrow{font-size:12px;}
+/* Preserve 12px minimum despite section-specific eyebrow rules declared earlier. */
+.admin-body p.eyebrow{font-size:12px!important;}
 .admin-body .admin-title .admin-actions .button,
 .admin-body .admin-home-finance-summary>.card-heading .button{font-size:12px;}
 .admin-body .admin-home-dashboard .stat-card span{font-size:12px;line-height:1.2;}
