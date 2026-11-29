@@ -197,16 +197,16 @@ test("sales summary converts minor units and calculates gross and net profit sep
   const originalAll = database.all.bind(database);
   database.all = (sql, values) => {
     if (sql.includes("GROUP BY currency_code")) return [
-      { currency_code: "USD", sale_count: 2, units: 3, revenue_minor: 6000, cost_minor: 2500, expense_minor: 500 },
-      { currency_code: "NIO", sale_count: 1, units: 2, revenue_minor: 100000, cost_minor: 60000, expense_minor: 1000 },
+      { currency_code: "USD", sale_count: 2, units: 3, revenue_minor: 6000, cost_minor: 2500, expense_minor: 500, collected_minor: 5000, outstanding_minor: 1000 },
+      { currency_code: "NIO", sale_count: 1, units: 2, revenue_minor: 100000, cost_minor: 60000, expense_minor: 1000, collected_minor: 80000, outstanding_minor: 20000 },
     ];
     return originalAll(sql, values);
   };
   const repository = new PostgresCatalogRepository(database);
   const summary = await repository.getSalesSummary({ from: "2026-10-21" });
   assert.deepEqual(summary, [
-    { currency: "USD", saleCount: 2, units: 3, revenue: 60, cost: 25, expenses: 5, grossProfit: 35, netProfit: 30 },
-    { currency: "NIO", saleCount: 1, units: 2, revenue: 1000, cost: 600, expenses: 10, grossProfit: 400, netProfit: 390 },
+    { currency: "USD", saleCount: 2, units: 3, revenue: 60, cost: 25, expenses: 5, collected: 50, outstanding: 10, grossProfit: 35, netProfit: 30 },
+    { currency: "NIO", saleCount: 1, units: 2, revenue: 1000, cost: 600, expenses: 10, collected: 800, outstanding: 200, grossProfit: 400, netProfit: 390 },
   ]);
 });
 
@@ -332,4 +332,31 @@ test("catalog settings update uses one atomic batch and preserves unrelated busi
     item.sql.includes("INSERT INTO business_settings") &&
     item.sql.includes("ON CONFLICT (setting_key) DO UPDATE")
   ));
+});
+
+
+test("sale-order listing binds a customer filter and caps history page size", async () => {
+  const database = new FakePostgresDatabase();
+  const originalAll = database.all.bind(database);
+  database.all = (sql, values) => {
+    if (sql.includes("FROM sales_orders o")) {
+      assert.deepEqual(values, ["customer-9", 500]);
+      return [{
+        id: "order-c9", customer_id: "customer-9", customer_name: "Cliente Demo",
+        currency_code: "NIO", payment_type: "cash", subtotal_minor: 75000,
+        discount_minor: 0, total_minor: 75000, paid_minor: 75000, balance_minor: 0,
+        extra_expense_minor: 0, due_date: null, sold_at: "2026-11-29", notes: "",
+        is_historical: 0, item_count: 1, units: 1, products: "Perfume Demo × 1", cost_minor: 55000,
+      }];
+    }
+    return originalAll(sql, values);
+  };
+  const repository = new PostgresCatalogRepository(database);
+  const orders = await repository.listSaleOrders({ customerId: "customer-9", limit: 500 });
+  assert.equal(orders.length, 1);
+  assert.equal(orders[0].customerId, "customer-9");
+  assert.equal(orders[0].customerName, "Cliente Demo");
+  assert.equal(orders[0].total, 750);
+  assert.equal(orders[0].paid, 750);
+  assert.equal(orders[0].balance, 0);
 });
