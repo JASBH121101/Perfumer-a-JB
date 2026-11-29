@@ -4,7 +4,6 @@ import { resolve, dirname } from "node:path";
 import { pathToFileURL } from "node:url";
 import { buildCatalogPdfHtml } from "../public/assets/catalog-pdf.js";
 import { getPdfCampaignOptions, getPdfTemplateOptions, resolvePdfDesign } from "../public/assets/campaign-templates.js";
-
 const playwrightModule = process.env.PLAYWRIGHT_MODULE;
 if (!playwrightModule) throw new Error("PLAYWRIGHT_MODULE is required");
 const { chromium } = await import(pathToFileURL(resolve(playwrightModule)).href);
@@ -17,8 +16,8 @@ const outputPath = resolve(readArg("output", ".jb-expert-qa/reports/pdf-catalog-
 const screenshotDir = resolve(readArg("screenshots", ".jb-expert-qa/reports/pdf-catalog-layout-evidence"));
 const pdfPath = resolve(readArg("pdf", ".jb-expert-qa/reports/pdf-catalog-layout-evidence/catalog-preview.pdf"));
 const officialLogoSvg = await readFile(new URL("../public/assets/logo-perfumeria-jb.svg", import.meta.url), "utf8");
-assert.match(officialLogoSvg, /<title id="title">Perfumería JB<\\/title>/u, "Official JB logo SVG must identify the brand");
-assert.match(officialLogoSvg, />PERFUMERÍA JB<\\/text>/u, "Official JB logo SVG must include its readable wordmark");
+assert.ok(officialLogoSvg.includes('<title id="title">Perfumería JB</title>'), "Official JB logo SVG must identify the brand");
+assert.ok(officialLogoSvg.includes(">PERFUMERÍA JB</text>"), "Official JB logo SVG must include its readable wordmark");
 const officialLogoUrl = "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(officialLogoSvg);
 const imageSvg = '<svg xmlns="http://www.w3.org/2000/svg" width="360" height="420" viewBox="0 0 360 420"><rect width="360" height="420" fill="#f2eadf"/><rect x="126" y="116" width="108" height="210" rx="20" fill="#ad8a58"/><rect x="151" y="70" width="58" height="52" rx="6" fill="#493a2a"/><text x="180" y="230" text-anchor="middle" font-family="Georgia" font-size="25" fill="#fff">JB</text></svg>';
 const imageUrl = "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(imageSvg);
@@ -53,7 +52,6 @@ const products = Array.from({ length: 4 }, (_, index) => ({
     climateTags: ["Templado", "Cálido"],
   },
 }));
-
 const html = buildCatalogPdfHtml({
   products,
   imageUrl: () => imageUrl,
@@ -73,7 +71,6 @@ const result = {
   failures: [],
 };
 const check = (name, details = {}) => result.checks.push({ name, passed: true, ...details });
-
 async function inspectWatermark(page) {
   return page.evaluate((officialSource) => {
     const layer = document.querySelector(".watermark");
@@ -81,9 +78,7 @@ async function inspectWatermark(page) {
     const paper = document.querySelector(".page");
     if (!layer || !image || !paper) throw new Error("The rendered PDF is missing its watermark or paper layer");
     const parseColor = value => {
-      const match = String(value || "").match(/rgba?\\(([^)]+)\\)/u);
-      if (!match) return null;
-      const parts = match[1].split(",").map(Number);
+      const parts = String(value || "").match(/[0-9.]+/gu)?.map(Number) || [];
       if (parts.length < 3 || parts.slice(0, 3).some(part => !Number.isFinite(part))) return null;
       return { rgb: parts.slice(0, 3).map(Math.round), alpha: parts.length > 3 ? parts[3] : 1 };
     };
@@ -230,7 +225,6 @@ try {
   assert.doesNotMatch(compactCard, /Una fragancia equilibrada y envolvente|Intensidad|Proyección|Clima recomendado/u);
   check("Compact product card shows photograph, name, inspiration reference, maker, specs, notes and price without long description");
   await page.screenshot({ path: resolve(screenshotDir, "pdf-catalog-mobile-preview.png"), fullPage: true });
-
   const screen = await page.evaluate(() => {
     const root = document.documentElement;
     const grid = document.querySelector(".inspiration-collection .grid");
@@ -260,7 +254,6 @@ try {
   assert.ok(screen.photoWidth >= 88, "The product photograph must have a useful minimum width");
   assert.ok(screen.copyWidth >= 155, "The product details must have a readable text column");
   check("Mobile preview renders inspiration cards in one full-width column without horizontal overflow", screen);
-
   await page.emulateMedia({ media: "print" });
   const print = await page.evaluate(() => {
     const grid = document.querySelector(".inspiration-collection .grid");
@@ -298,7 +291,6 @@ try {
   result.measurements.pdfPages = pdfPages;
   result.measurements.pdfBytes = pdf.byteLength;
   check("Chromium generated a valid non-empty A4 PDF", { bytes: pdf.byteLength });
-
   const variantPage = await browser.newPage({
     viewport: { width: 1365, height: 900 },
     deviceScaleFactor: 1,
