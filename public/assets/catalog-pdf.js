@@ -131,7 +131,7 @@ function productDetails(product, allProducts) {
     add("Aroma", attributes.aroma);
   } else if (product?.productType === "perfume_set") {
     add("Público", attributes.audience);
-    add("Contenido", attributes.contents);
+    add("Productos incluidos", attributes.contents);
     if (attributes.pieceCount !== null && attributes.pieceCount !== undefined && clean(attributes.pieceCount)) {
       add("Presentación", clean(attributes.pieceCount) + " piezas");
     }
