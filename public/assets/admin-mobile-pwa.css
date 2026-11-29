@@ -2077,7 +2077,7 @@
 @media(max-width:650px){
   .admin-body .admin-home-finance-summary{padding:13px 12px;}
   .admin-body .admin-home-finance-summary>.card-heading{align-items:flex-start;flex-direction:column;}
-  .admin-body .admin-home-finance-summary>.card-heading .button{min-height:38px;padding:6px 10px;font-size:11px;}
+  .admin-body .admin-home-finance-summary>.card-heading .button{min-height:44px;padding:6px 10px;font-size:11px;}
   .admin-body .dashboard-finance-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;}
   .admin-body .dashboard-finance-metrics article,.admin-body .customer-profile-metrics article{padding:9px 8px;}
   .admin-body .dashboard-finance-metrics strong,.admin-body .customer-profile-metrics strong{font-size:13px;}
