@@ -11,7 +11,7 @@ async function optimizeProductImageFile(file) {
 }
 let catalogPdfModulePromise = null;
 async function loadCatalogPdfModule() {
-  catalogPdfModulePromise ||= import("./catalog-pdf.js?v=20261120-pdf-campaign-templates-v1");
+  catalogPdfModulePromise ||= import("./catalog-pdf.js?v=20261129-a4-single-column-mobile-v2");
   return catalogPdfModulePromise;
 }
 let catalogTransferModulePromise = null;
@@ -1864,6 +1864,28 @@ function initializeSalesForm() {
   });
   renderSaleCart();
 }
+function openCreditSaleFromWallet() {
+  const salesNavigation = $("#admin-nav-sales");
+  const formDetails = document.querySelector(".sales-entry-details");
+  const paymentType = $("#sale-payment-type");
+  if (!salesNavigation || !formDetails || !paymentType) {
+    message("#admin-message", "No se pudo abrir el registro de ventas a crédito.", true);
+    return;
+  }
+
+  salesNavigation.click();
+  formDetails.open = true;
+  paymentType.value = "credit";
+  paymentType.dispatchEvent(new Event("change", { bubbles: true }));
+  syncSaleCreditFields();
+
+  const saleForm = $("#sale-form");
+  saleForm?.scrollIntoView({ behavior: "smooth", block: "start" });
+  $("#sale-product")?.focus({ preventScroll: true });
+  message("#sale-message", "Registro de compra a crédito listo. Seleccioná cliente, productos, cantidades y precio.");
+}
+
+$("#credit-new-order")?.addEventListener("click", openCreditSaleFromWallet);
 $("#dashboard")?.addEventListener("jb:admin-module-change", event => {
   if (event.detail?.module === "sales") void ensureSalesLoaded().catch(() => {});
 });
