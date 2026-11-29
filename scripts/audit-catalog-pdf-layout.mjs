@@ -55,6 +55,8 @@ const html = buildCatalogPdfHtml({
   publicUrl: "https://perfumeria-jb.pages.dev/",
   contacts: [{ label: "WhatsApp", phone: "+505 57683840", showPublic: true, isPrimary: true }],
   dateLabel: "29 de noviembre de 2026",
+  watermarkUrl: "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text x="50" y="65" text-anchor="middle" font-size="52" fill="#b28b56">JB</text></svg>'),
+  design: { watermarkMode: "brand", watermarkOpacity: 10, watermarkSize: 60, watermarkPosition: "center" },
 });
 const result = {
   schemaVersion: 1,
