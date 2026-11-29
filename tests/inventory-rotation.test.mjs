@@ -23,7 +23,7 @@ test("zero sales and zero stock do not divide by zero", () => {
 });
 test("invalid period produces an explicit insufficient-history status", () => {
   assert.equal(calculateInventoryRotationMetrics({ unitsSold: 2, averageStockUnits: 4, periodDays: 0 }).status, "insufficient_history");
-  assert.equal(calculateInventoryRotationMetrics({ unitsSold: -2, averageStockUnits: Number.NaN }).rotationRate, 0);
+  assert.equal(calculateInventoryRotationMetrics({ unitsSold: -2, averageStockUnits: Number.NaN }).status, "no_stock");
 });
 test("repository uses auditable movement snapshots and only stock-deducted sales", () => {
   assert.match(repository, /async getInventoryRotation/u);
@@ -37,6 +37,12 @@ test("application validates periods and delegates to the repository", async () =
   let received;
   const { createCatalogApplication } = await import("../src/application/catalog-application.mjs");
   const app = createCatalogApplication({ repository: {
+    listProducts: async () => [],
+    listCategories: async () => [],
+    listEnabledCurrencies: async () => [],
+    listFieldDefinitions: async () => [],
+    getCatalogSettings: async () => ({}),
+    listBusinessContacts: async () => [],
     getInventoryRotation: async options => { received = options; return { historyAvailable: true, items: [] }; },
   } });
   const result = await app.getInventoryRotation({ days: 60 });
