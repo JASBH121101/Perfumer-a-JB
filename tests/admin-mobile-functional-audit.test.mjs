@@ -22,6 +22,8 @@ test("Admin mobile functional audit is confined to local synthetic preview", () 
   assert.ok(audit.includes("Installment writes must use the synthetic owner session"));
   assert.ok(audit.includes("Operating expense create must use the synthetic owner session"));
   assert.ok(audit.includes("Operating expense delete must use the synthetic owner session"));
+  assert.ok(audit.includes("Operating expense create must use the synthetic owner session"));
+  assert.ok(audit.includes("Operating expense delete must use the synthetic owner session"));
   assert.match(audit, /#credit-new-order/);
   assert.match(audit, /Credits shortcut must preselect credit as the payment type/);
   assert.match(audit, /credit-payment-history/);
