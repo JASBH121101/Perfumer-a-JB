@@ -183,20 +183,53 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
       }
       const notes = String(input.notes ?? "").trim();
       if (notes.length > 500) throw new TypeError("La nota admite hasta 500 caracteres");
+      const isHistorical = input.isHistorical === true;
+      if (input.isHistorical !== undefined && typeof input.isHistorical !== "boolean") {
+        throw new TypeError("El tipo de registro histórico no es válido");
+      }
+      if (isHistorical) {
+        const clockValue = typeof clock === "function" ? clock() : new Date();
+        const today = (clockValue instanceof Date ? clockValue : new Date(clockValue)).toISOString().slice(0, 10);
+        if (soldAt > today) throw new TypeError("Una venta histórica no puede tener una fecha futura");
+      }
       const products = await repository.listProducts();
       const customers = typeof repository.listCustomers === "function" ? await repository.listCustomers() : [];
       const seenProducts = new Set();
       const items = input.items.map(raw => {
         if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw new TypeError("Un producto del carrito no es válido");
+        const quantity = Number(raw.quantity);
+        if (!Number.isSafeInteger(quantity) || quantity < 1 || quantity > 100000) {
+          throw new TypeError("La cantidad de cada producto debe ser un entero mayor que cero");
+        }
+
+        if (isHistorical) {
+          const productName = String(raw.productName ?? raw.name ?? "").trim().replace(/\\s+/gu, " ");
+          if (productName.length < 2 || productName.length > 120) {
+            throw new TypeError("El nombre del perfume histórico debe contener entre 2 y 120 caracteres");
+          }
+          const dedupeKey = productName.normalize("NFD").replace(/[\\u0300-\\u036f]/gu, "").toLocaleLowerCase("es-NI");
+          if (seenProducts.has(dedupeKey)) throw new TypeError("Cada perfume histórico debe aparecer una sola vez en el detalle");
+          seenProducts.add(dedupeKey);
+          const unitSaleMinor = amount(raw.unitSalePrice, "Precio de venta");
+          const unitCostMinor = amount(raw.unitCost, "Costo de compra");
+          return {
+            id: "",
+            productId: null,
+            productName,
+            categoryId: "",
+            quantity,
+            currency,
+            unitSaleMinor,
+            unitCostMinor,
+            stockDeducted: false,
+          };
+        }
+
         const productId = String(raw.productId ?? "").trim();
         if (!productId || seenProducts.has(productId)) throw new TypeError("Cada producto debe aparecer una sola vez en el carrito");
         seenProducts.add(productId);
         const product = products.find(item => String(item.id) === productId);
         if (!product) throw new TypeError("Uno de los productos del carrito ya no existe");
-        const quantity = Number(raw.quantity);
-        if (!Number.isSafeInteger(quantity) || quantity < 1 || quantity > 100000) {
-          throw new TypeError("La cantidad de cada producto debe ser un entero mayor que cero");
-        }
         const productCurrency = String(product.purchaseCostCurrencyCode ?? product.price?.currency ?? "").toUpperCase();
         if (currency !== productCurrency) throw new TypeError("Todos los productos y sus costos deben usar la moneda " + currency);
         const catalogPrice = product.prices?.[currency] ?? (product.price?.currency === currency ? product.price?.amount : undefined);
@@ -222,9 +255,9 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
       });
       const subtotalMinor = items.reduce((sum, item) => sum + item.unitSaleMinor * item.quantity, 0);
       if (!Number.isSafeInteger(subtotalMinor) || subtotalMinor > 999999999999999) throw new TypeError("El subtotal supera el límite permitido");
-      const perfumeSubtotalMinor = items.filter(item => item.categoryId === "perfumes")
+      const perfumeSubtotalMinor = isHistorical ? 0 : items.filter(item => item.categoryId === "perfumes")
         .reduce((sum, item) => sum + item.unitSaleMinor * item.quantity, 0);
-      const perfumeUnits = items.filter(item => item.categoryId === "perfumes")
+      const perfumeUnits = isHistorical ? 0 : items.filter(item => item.categoryId === "perfumes")
         .reduce((sum, item) => sum + item.quantity, 0);
       // Approved Perfumería JB combo rules: NIO C$100 off a duo and C$200 off a trio.
       // The discount is included once in the order total, never recorded as a second sale.
@@ -241,6 +274,7 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
         if (!customer || customer.isActive === false) throw new TypeError("Seleccioná un cliente activo");
       }
       if (paymentType === "credit" && !customerId) throw new TypeError("Las ventas al crédito requieren un cliente registrado y activo");
+      if (isHistorical && !customerId) throw new TypeError("Las ventas históricas requieren asociar un cliente registrado y activo");
       const initialPaymentMinor = paymentType === "cash"
         ? totalMinor
         : amount(input.initialPayment ?? 0, "Prima o abono inicial", { optional: true });
@@ -267,7 +301,7 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
         paidAt: soldAt,
       } : null;
       const order = {
-        id: orderId, customerId, customerName: customer?.fullName ?? null, currency, paymentType,
+        id: orderId, customerId, customerName: customer?.fullName ?? null, currency, paymentType, isHistorical,
         subtotalMinor, discountMinor, totalMinor, paidMinor: initialPaymentMinor, balanceMinor,
         extraExpenseMinor, dueDate: balanceMinor > 0 ? dueDate : null, soldAt, notes, createdAt,
         items, initialPayment,
