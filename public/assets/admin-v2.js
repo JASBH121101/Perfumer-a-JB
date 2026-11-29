@@ -1006,7 +1006,7 @@ function renderStockMovements(rows) {
   details.hidden=entries.length===0;
   const count=$("#stock-movements-count");
   if(count)count.textContent=entries.length.toLocaleString("es-NI")+" movimientos";
-  const labels={initial:"Stock inicial",adjustment:"Ajuste",sale:"Venta",sale_reversal:"Reintegro",product_removed:"Producto retirado"};
+  const labels={initial:"Stock inicial",adjustment:"Ajuste",sale:"Venta",sale_reversal:"Reintegro",purchase:"Compra recibida",product_removed:"Producto retirado"};
   body.innerHTML=entries.map(item=>{
     const change=Number(item.quantityChange)||0;
     const sign=change>0?"+":"";
