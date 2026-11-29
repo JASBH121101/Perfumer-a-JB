@@ -1022,6 +1022,43 @@ try{
   check("Synthetic login flow restores dashboard and stores returned token");
   await page.screenshot({path:resolve(screenshots,"login-success-mobile.png"),fullPage:true});
 
+  // Standard cash purchase — customer association is optional and must be present in the 360° profile.
+  await page.locator('.admin-nav [data-admin-nav="credits"]').click();
+  await page.waitForFunction(()=>document.querySelector("#customers-list")?.textContent.includes("QA Credit Customer"),null,{timeout:10000});
+  await page.locator('.admin-nav [data-admin-nav="sales"]').click();
+  const cashSaleDetails=page.locator(".sales-entry-details");
+  if(!(await cashSaleDetails.evaluate(node=>node.open))) await cashSaleDetails.locator("summary").click();
+  await page.locator("#sale-record-mode").selectOption("standard");
+  await page.locator("#sale-payment-type").selectOption("cash");
+  assert.equal(await page.locator("#sale-customer-fields").isVisible(),true,"Customer association must be available for standard cash sales");
+  assert.equal(await page.locator("#sale-customer").getAttribute("required"),null,"Customer identity must remain optional for cash sales");
+  await page.locator("#sale-customer").selectOption({label:"QA Credit Customer"});
+  await page.locator("#sale-product").selectOption(creditDuoProductId);
+  await page.locator('#sale-form [name="quantity"]').fill("1");
+  await page.locator("#add-sale-item").click();
+  await page.locator("#sale-form button[type=submit]").click();
+  await page.waitForFunction(()=>document.querySelector("#sale-message")?.textContent.includes("Venta registrada y pagada correctamente"),null,{timeout:10000});
+  check("Standard cash sale optionally records its customer while anonymous cash sales remain allowed");
+
+  await page.locator('.admin-nav [data-admin-nav="credits"]').click();
+  await page.waitForFunction(()=>document.querySelector("#customers-list")?.textContent.includes("QA Credit Customer"),null,{timeout:10000});
+  await page.locator("#customers-list li").filter({hasText:"QA Credit Customer"}).locator("[data-customer-profile]").click();
+  const cashLinkedProfile=page.locator("#customer-profile-dialog");
+  await cashLinkedProfile.waitFor({state:"visible"});
+  await page.waitForFunction(()=>!document.querySelector("#customer-profile-summary")?.textContent.includes("Cargando resumen del cliente…"),null,{timeout:10000});
+  const linkedSummary=await page.locator("#customer-profile-summary").innerText();
+  assert.match(linkedSummary,/1,850|1850/u,"Customer profile must combine the C$1,200 credit sale and C$650 cash sale");
+  const linkedOrders=page.locator("#customer-profile-orders .customer-profile-order");
+  assert.equal(await linkedOrders.count(),2,"Customer profile must list both linked purchase modalities");
+  const linkedCashOrder=linkedOrders.filter({hasText:"Contado"});
+  assert.equal(await linkedCashOrder.count(),1,"The new cash purchase must be classified as contado in customer history");
+  const linkedCashPayments=linkedCashOrder.locator("details[data-customer-order-payments]");
+  await linkedCashPayments.locator("summary").click();
+  await page.waitForFunction(()=>document.querySelectorAll("#customer-profile-orders details[data-customer-order-payments]")[0]?.dataset.loaded==="true" || [...document.querySelectorAll("#customer-profile-orders details[data-customer-order-payments]")].some(node=>node.dataset.loaded==="true"),null,{timeout:10000});
+  assert.match(await linkedCashPayments.innerText(),/650/u,"The cash sale payment must appear in the customer's purchase details");
+  check("Customer profile combines cash and credit purchases and exposes the cash payment detail");
+  await page.locator("#customer-profile-close").click();
+
   assert.equal(result.externalRequests.length,0,"External requests were observed: "+result.externalRequests.join(", "));
   const allowedSyntheticWrite = item =>
     item.path==="/api/auth/login" ||
