@@ -86,17 +86,18 @@ async function inspectWatermark(page) {
     const opacity = Number(getComputedStyle(layer).opacity);
     const bodyColor = parseColor(getComputedStyle(document.body).backgroundColor);
     const paperColor = parseColor(getComputedStyle(paper).backgroundColor);
+    const imageRect = image.getBoundingClientRect();
     const canvas = document.createElement("canvas");
-    canvas.width = 600;
-    canvas.height = 600;
+    canvas.width = Math.max(1, Math.ceil(innerWidth));
+    canvas.height = Math.max(1, Math.ceil(innerHeight));
     const context = canvas.getContext("2d", { willReadFrequently: true });
     if (!context || !bodyColor) throw new Error("Unable to sample the printed watermark and paper colors");
     context.fillStyle = "rgb(" + bodyColor.rgb.join(",") + ")";
-    context.fillRect(0, 0, 600, 600);
+    context.fillRect(0, 0, canvas.width, canvas.height);
     context.globalAlpha = opacity;
-    context.drawImage(image, 0, 0, 600, 600);
+    context.drawImage(image, imageRect.left, imageRect.top, imageRect.width, imageRect.height);
     context.globalAlpha = 1;
-    const pixels = context.getImageData(0, 0, 600, 600).data;
+    const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
     const colors = new Map();
     let maxChannelDelta = 0;
     let visiblePixelSamples = 0;
@@ -111,7 +112,26 @@ async function inspectWatermark(page) {
       if (delta >= 5) visiblePixelSamples += 1;
       if (delta >= 3) colors.set(r + "," + g + "," + b, [r, g, b]);
     }
-    const imageRect = image.getBoundingClientRect();
+    const sampleBackgroundColors = bounds => {
+      const left = Math.max(0, Math.floor(bounds.left));
+      const top = Math.max(0, Math.floor(bounds.top));
+      const right = Math.min(canvas.width, Math.ceil(bounds.right));
+      const bottom = Math.min(canvas.height, Math.ceil(bounds.bottom));
+      if (right <= left || bottom <= top) return [bodyColor.rgb];
+      const width = right - left, height = bottom - top;
+      const stepX = Math.max(1, Math.floor(width / 24));
+      const stepY = Math.max(1, Math.floor(height / 8));
+      const region = context.getImageData(left, top, width, height).data;
+      const sampled = new Map();
+      for (let y = 0; y < height; y += stepY) {
+        for (let x = 0; x < width; x += stepX) {
+          const index = (y * width + x) * 4;
+          const rgb = [region[index], region[index + 1], region[index + 2]];
+          sampled.set(rgb.join(","), rgb);
+        }
+      }
+      return sampled.size ? [...sampled.values()] : [bodyColor.rgb];
+    };
     const layerStyle = getComputedStyle(layer);
     const paperStyle = getComputedStyle(paper);
     const paperTransparent = Boolean(paperColor && paperColor.alpha < 0.02);
@@ -125,7 +145,6 @@ async function inspectWatermark(page) {
       const a = luminance(foreground), b = luminance(background);
       return (Math.max(a, b) + .05) / (Math.min(a, b) + .05);
     };
-    const watermarkBackgrounds = [bodyColor.rgb, ...colors.values()];
     const textSelectors = [
       ".eyebrow", ".date", ".header h1", ".intro", ".section-title", ".collection-title", ".collection-intro",
       ".product-copy h2", ".product-copy .inspiration", ".product-copy .brand",
@@ -148,7 +167,7 @@ async function inspectWatermark(page) {
             break;
           }
         }
-        const backgrounds = opaqueBackground ? [opaqueBackground] : watermarkBackgrounds;
+        const backgrounds = opaqueBackground ? [opaqueBackground] : sampleBackgroundColors(bounds);
         const minimumContrast = Math.min(...backgrounds.map(background => contrast(foreground.rgb, background)));
         const font = getComputedStyle(node);
         const fontSize = Number.parseFloat(font.fontSize) || 0;
@@ -160,7 +179,8 @@ async function inspectWatermark(page) {
           text: node.textContent.trim().slice(0, 50),
           contrast: Number(minimumContrast.toFixed(2)),
           threshold,
-          background: opaqueBackground ? "opaque-content-surface" : "watermark-over-paper",
+          background: opaqueBackground ? "opaque-content-surface" : "actual-watermark-under-text-region",
+          sampledBackgroundCount: backgrounds.length,
         });
       }
     }
@@ -214,7 +234,7 @@ try {
   assert.ok(watermark.visiblePixelSamples >= 500, "Rendered JB logo must produce a visible pixel footprint");
   assert.ok(watermark.maxChannelDelta >= 10, "The watermark must be perceptible against the paper color");
   assert.ok(watermark.textReadability.length >= 10, "The visual audit must measure the catalog text layers");
-  assert.equal(watermark.textContrastFailures.length, 0, "Watermark must not reduce catalog text below WCAG AA contrast");
+  assert.equal(watermark.textContrastFailures.length, 0, "Watermark must not reduce catalog text below WCAG AA contrast: " + JSON.stringify(watermark.textContrastFailures));
   result.measurements.watermark = watermark;
   check("Official JB watermark is decoded, visibly rendered, layered behind content and preserves readable text", watermark);
   const compactCard = await page.locator(".inspiration-collection .product-card").first().innerText();
@@ -279,7 +299,7 @@ try {
   const printWatermark = await inspectWatermark(page);
   assert.equal(printWatermark.paperBackgroundTransparent, true, "Print media must expose the watermark through the paper layer");
   assert.ok(printWatermark.visiblePixelSamples >= 500, "Official JB logo remains visible in print media");
-  assert.equal(printWatermark.textContrastFailures.length, 0, "Printed text remains readable with the logo underneath");
+  assert.equal(printWatermark.textContrastFailures.length, 0, "Printed text remains readable with the logo underneath: " + JSON.stringify(printWatermark.textContrastFailures));
   result.measurements.printWatermark = printWatermark;
   await page.screenshot({ path: resolve(screenshotDir, "pdf-catalog-print-layout.png"), fullPage: true });
   await page.screenshot({ path: resolve(screenshotDir, "pdf-catalog-print-watermark.png"), fullPage: true });
@@ -400,7 +420,7 @@ try {
       assert.equal(printMetrics.watermark.paperBackgroundTransparent, true, template.id + "/" + campaign.id + " keeps the watermark visible through paper");
       assert.ok(printMetrics.watermark.visiblePixelSamples >= 500, template.id + "/" + campaign.id + " visibly renders the watermark");
       assert.ok(printMetrics.watermark.maxChannelDelta >= 10, template.id + "/" + campaign.id + " watermark has perceptible contrast");
-      assert.equal(printMetrics.watermark.textContrastFailures.length, 0, template.id + "/" + campaign.id + " preserves text contrast over the watermark");
+      assert.equal(printMetrics.watermark.textContrastFailures.length, 0, template.id + "/" + campaign.id + " preserves text contrast over the watermark: " + JSON.stringify(printMetrics.watermark.textContrastFailures));
       if (campaign.id === "none") {
         await variantPage.screenshot({
           path: resolve(screenshotDir, "watermark-" + template.id + "-print.png"),
