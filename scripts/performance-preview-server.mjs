@@ -222,9 +222,9 @@ function apiResponse(pathname, url) {
   if (pathname === "/api/admin/suppliers") return { success: true, suppliers: [] };
   if (pathname === "/api/admin/purchases") return { success: true, purchases: [] };
   if (pathname === "/api/admin/inventory/intelligence") return { success: true, products: [] };
-  const supplierProfileMatch = pathname.match(/^\\/api\\/admin\\/suppliers\\/([^/]+)\\/profile$/u);
+  const supplierProfileMatch = pathname.match(/^\/api\/admin\/suppliers\/([^/]+)\/profile$/u);
   if (supplierProfileMatch) return { success: true, profile: null };
-  const purchasePaymentMatch = pathname.match(/^\\/api\\/admin\\/purchases\\/([^/]+)\\/payments$/u);
+  const purchasePaymentMatch = pathname.match(/^\/api\/admin\/purchases\/([^/]+)\/payments$/u);
   if (purchasePaymentMatch) return { success: true, payments: [] };
   if (pathname === "/api/admin/stock-movements") return { success: true, movements: [...syntheticStockMovements] };
   if (pathname === "/api/admin/customers") return { success: true, customers: [...syntheticCustomers] };
