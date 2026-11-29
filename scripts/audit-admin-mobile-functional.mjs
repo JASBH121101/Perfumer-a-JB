@@ -1096,8 +1096,8 @@ try{
   const expenseWrites=result.apiMutations.filter(item=>item.path==="/api/admin/operating-expenses"||item.path.startsWith("/api/admin/operating-expenses/"));
   assert.ok(salesWrites.filter(item=>item.method==="POST"&&Boolean(item.authorization)).length>=3,"Cash, credit and server-side stock-rejection orders must use the synthetic owner session");
   assert.ok(customerWrites.some(item=>item.method==="POST"&&Boolean(item.authorization)),"Synthetic customer creation must use the owner session");
-  assert.ok(expenseWrites.some(item=>item.method==="POST"&&Boolean(item.authorization),"Operating expense create must use the synthetic owner session");
-  assert.ok(expenseWrites.some(item=>item.method==="DELETE"&&Boolean(item.authorization),"Operating expense delete must use the synthetic owner session");
+  assert.ok(expenseWrites.some(item=>item.method==="POST"&&Boolean(item.authorization)),"Operating expense create must use the synthetic owner session");
+  assert.ok(expenseWrites.some(item=>item.method==="DELETE"&&Boolean(item.authorization)),"Operating expense delete must use the synthetic owner session");
   assert.ok(result.expectedApiResponses.some(item=>item.method==="POST"&&item.path==="/api/admin/sales/orders"&&item.status===400),"Synthetic server-side over-stock order must return HTTP 400");
   assert.ok(result.apiMutations.some(item=>item.method==="POST"&&/^\/api\/admin\/sales\/orders\/[^/]+\/payments$/u.test(item.path)&&Boolean(item.authorization)),"Installment writes must use the synthetic owner session");
   assert.ok(result.expectedApiResponses.some(item=>item.method==="POST"&&/^\/api\/admin\/sales\/orders\/[^/]+\/payments$/u.test(item.path)&&item.status===400),"Synthetic overpayment must be rejected with HTTP 400");

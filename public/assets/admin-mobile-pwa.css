@@ -2253,3 +2253,6 @@
   .admin-body .operating-expense-item-amount{text-align:left;}
   .admin-body .operating-expense-item button{grid-column:1;justify-self:start;min-height:38px;}
 }
+
+/* Preserve 44px tap widths on 320px phones with seven modules. */
+@media(max-width:380px){.admin-body .admin-nav{left:0;right:0;gap:0;padding-inline:2px;border-radius:10px;}}
