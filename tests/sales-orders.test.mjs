@@ -175,6 +175,20 @@ test("Sale order does not apply the NIO combo discount to other currencies or bo
   assert.equal(mist.discountMinor, 0);
 });
 
+test("Admin exposes a separate no-photo historical sale form and marks its submission", () => {
+  const html = readFileSync(new URL("../public/admin/index.html", import.meta.url), "utf8");
+  const script = readFileSync(new URL("../public/assets/admin-v2.js", import.meta.url), "utf8");
+  assert.match(html, /id="sale-record-mode"/u);
+  assert.match(html, /value="historical"/u);
+  assert.match(html, /id="sale-historical-product-name"/u);
+  assert.match(html, /id="sale-historical-unit-sale-price"/u);
+  assert.match(html, /id="sale-historical-unit-cost"/u);
+  assert.match(html, /id="sale-customer-fields"/u);
+  assert.match(script, /isHistorical:true/u);
+  assert.match(script, /Registrando venta histórica sin mover inventario/u);
+  assert.match(script, /control\.disabled=historical/u);
+});
+
 test("Order migration keeps cart details, payments and receivable balances separate from legacy sales", () => {
   const sql = readFileSync(new URL("../migrations/0007_credit_sales_orders.sql", import.meta.url), "utf8");
   assert.match(sql, /CREATE TABLE IF NOT EXISTS sales_orders/u);
