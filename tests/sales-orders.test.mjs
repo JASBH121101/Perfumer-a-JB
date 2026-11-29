@@ -29,9 +29,12 @@ function createMemoryRepository() {
       const order = state.orders.find(item => String(item.id) === String(id));
       return order ? { ...structuredClone(order), balance: order.balanceMinor / 100, paid: order.paidMinor / 100, balanceMinor: order.balanceMinor } : null;
     },
-    async listSaleOrders({ orderId } = {}) {
-      const orders = orderId ? state.orders.filter(item => String(item.id) === String(orderId)) : state.orders;
-      return orders.map(order => ({ ...structuredClone(order), balance: order.balanceMinor / 100, paid: order.paidMinor / 100, balanceMinor: order.balanceMinor }));
+    async listSaleOrders({ orderId, customerId, paymentType, limit = 100 } = {}) {
+      let orders = state.orders;
+      if (orderId) orders = orders.filter(item => String(item.id) === String(orderId));
+      if (customerId) orders = orders.filter(item => String(item.customerId) === String(customerId));
+      if (paymentType) orders = orders.filter(item => String(item.paymentType) === String(paymentType));
+      return orders.slice(0, limit).map(order => ({ ...structuredClone(order), balance: order.balanceMinor / 100, paid: order.paidMinor / 100, balanceMinor: order.balanceMinor }));
     },
     async saveCreditPayment(payment) {
       const order = state.orders.find(item => String(item.id) === String(payment.orderId));
@@ -315,4 +318,16 @@ test("Credit installment repository uses one guarded statement for balance and p
   assert.match(batches[0][0].sql, /balance_minor >= \?/u);
   assert.match(batches[0][0].sql, /INSERT INTO sales_order_payments/u);
   assert.match(batches[0][0].sql, /'installment'/u);
+});
+
+test("Customer history retrieves both cash and credit purchases", async () => {
+  let sequence=0;
+  const repository=createMemoryRepository();
+  const app=createCatalogApplication({repository,idFactory:()=>["cash-order","credit-order"][sequence++],clock:()=>new Date("2026-11-29T12:00:00Z")});
+  await app.createSaleOrder({currency:"NIO",paymentType:"cash",soldAt:"2026-11-28",customerId:"c1",items:[{productId:"p1",quantity:1}]});
+  await app.createSaleOrder({currency:"NIO",paymentType:"credit",soldAt:"2026-11-29",customerId:"c1",initialPayment:100,dueDate:"2026-12-15",items:[{productId:"p2",quantity:1}]});
+  const history=await app.listSaleOrders({customerId:"c1",limit:500});
+  assert.equal(history.length,2);
+  assert.deepEqual(history.map(order=>order.paymentType).sort(),["cash","credit"]);
+  assert.equal(history.find(order=>order.paymentType==="credit").balance,700);
 });
