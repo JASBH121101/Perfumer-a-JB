@@ -222,6 +222,34 @@ test("PDF groups inspiration fragrances in a dedicated JB collection without dup
 });
 
 
+test("PDF uses full-width product cards and readable olfactory detail columns", () => {
+  const html = buildCatalogPdfHtml({
+    products: [{
+      id: "inspiration-layout",
+      name: "Inspiración Ámbar Intenso",
+      status: "published",
+      productType: "perfume",
+      attributes: {
+        classification: "Inspiración",
+        inspiredBy: "Amber Oud Gold Edition",
+        inspiredBrand: "Orientica",
+        topNotes: "Bergamota, notas verdes y frutas dulces",
+        heartNotes: "Rosa, jazmín y notas florales",
+        baseNotes: "Ámbar, vainilla, almizcle y maderas cálidas",
+      },
+      images: [{ path: "/media/inspiration.webp" }],
+    }],
+    imageUrl: () => "data:image/webp;base64,UklGRiIAAABXRUJQVlA4IBYAAAAwAQCdASoBAAEAAUAmJaQAA3AA/v89WAAAAA==",
+  });
+  const baseGrid = html.indexOf(".grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}");
+  const readableGrid = html.indexOf(".grid{grid-template-columns:minmax(0,1fr);gap:12px}");
+  assert.ok(baseGrid >= 0, "The base catalog grid rule remains identifiable");
+  assert.ok(readableGrid > baseGrid, "The readable single-column print layout overrides the two-column base grid");
+  assert.match(html, /\.product-card\{grid-template-columns:minmax\(110px,26%\) minmax\(0,1fr\);gap:14px;padding:12px/u);
+  assert.match(html, /\.details div\{display:grid;grid-template-columns:minmax\(88px,26%\) minmax\(0,1fr\)/u);
+  assert.match(html, /@media print\{[\s\S]*?\.grid\{grid-template-columns:minmax\(0,1fr\)/u);
+});
+
 test("PDF cover is a distinct first A4 page and product content starts after it", () => {
   const html = buildCatalogPdfHtml({
     products: [products[0]],
