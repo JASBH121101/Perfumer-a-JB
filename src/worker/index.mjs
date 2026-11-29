@@ -501,8 +501,9 @@ async function handleAdmin(request, url, application, database, now, env) {
     const from = url.searchParams.get("from") || null;
     const to = url.searchParams.get("to") || null;
     for (const value of [from, to]) {
+      const parsed = value ? new Date(value + "T12:00:00Z") : null;
       if (value && (!/^\d{4}-\d{2}-\d{2}$/u.test(value) ||
-          new Date(value + "T12:00:00Z").toISOString().slice(0, 10) !== value)) {
+          !Number.isFinite(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== value)) {
         throw new HttpError(400, "invalid_expense_date_range", "El rango de fechas no es válido");
       }
     }

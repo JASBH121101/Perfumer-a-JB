@@ -118,6 +118,8 @@ let syntheticCustomerSequence = 0;
 let syntheticPaymentSequence = 0;
 let syntheticStockMovements = [];
 let syntheticMovementSequence = 0;
+let syntheticOperatingExpenses = [];
+let syntheticOperatingExpenseSequence = 0;
 let syntheticBootstrapFailures = 0;
 // This state exists only for the lifetime of the local QA preview process.
 
@@ -130,14 +132,31 @@ function recordSyntheticStockMovement({ productId = null, productName, type, qua
     createdAt: new Date().toISOString()
   });
 }
-function buildSyntheticSalesSummary() {
+function buildSyntheticSalesSummary(url = null) {
   const groups = new Map();
-  const add = (sale, revenue, cost, units, expenses, collected = revenue, outstanding = 0) => {
-    let group = groups.get(sale.currency);
-    if (!group) {
-      group = { currency: sale.currency, saleCount: 0, units: 0, revenue: 0, cost: 0, expenses: 0, collected: 0, outstanding: 0 };
-      groups.set(sale.currency, group);
+  let from = null, to = null;
+  const period = url?.searchParams?.get("period") || "all";
+  if (period === "month") {
+    const month = url.searchParams.get("month") || new Date().toISOString().slice(0, 7);
+    if (/^\d{4}-(0[1-9]|1[0-2])$/u.test(month)) {
+      const [year, monthNumber] = month.split("-").map(Number);
+      from = month + "-01";
+      to = new Date(Date.UTC(year, monthNumber, 0)).toISOString().slice(0, 10);
     }
+  } else if (period === "30d") {
+    from = new Date(Date.now() - 30 * 86400000).toISOString().slice(0, 10);
+  }
+  const withinRange = date => (!from || String(date) >= from) && (!to || String(date) <= to);
+  const ensure = currency => {
+    let group = groups.get(currency);
+    if (!group) {
+      group = { currency, saleCount: 0, units: 0, revenue: 0, cost: 0, expenses: 0, operatingExpenses: 0, collected: 0, outstanding: 0 };
+      groups.set(currency, group);
+    }
+    return group;
+  };
+  const add = (sale, revenue, cost, units, expenses, collected = revenue, outstanding = 0) => {
+    const group = ensure(sale.currency);
     group.saleCount++;
     group.units += units;
     group.revenue += revenue;
@@ -146,9 +165,14 @@ function buildSyntheticSalesSummary() {
     group.collected += collected;
     group.outstanding += outstanding;
   };
-  for (const sale of syntheticSales) add(sale, sale.unitSalePrice * sale.quantity, sale.unitCost * sale.quantity, sale.quantity, sale.extraExpense);
-  for (const order of syntheticSaleOrders) add(order, order.total, order.totalCost, order.quantity, order.extraExpense, order.paid, order.balance);
-  return [...groups.values()].map(group => ({ ...group, grossProfit: group.revenue - group.cost, netProfit: group.revenue - group.cost - group.expenses }));
+  for (const sale of syntheticSales.filter(item => withinRange(item.soldAt))) add(sale, sale.unitSalePrice * sale.quantity, sale.unitCost * sale.quantity, sale.quantity, sale.extraExpense);
+  for (const order of syntheticSaleOrders.filter(item => withinRange(item.soldAt))) add(order, order.total, order.totalCost, order.quantity, order.extraExpense, order.paid, order.balance);
+  for (const expense of syntheticOperatingExpenses.filter(item => withinRange(item.expenseDate))) ensure(expense.currency).operatingExpenses += expense.amount;
+  return [...groups.values()].map(group => ({
+    ...group, grossProfit: group.revenue - group.cost,
+    totalExpenses: group.expenses + group.operatingExpenses,
+    netProfit: group.revenue - group.cost - group.expenses - group.operatingExpenses
+  }));
 }
 function buildSyntheticCreditSummary() {
   const groups = new Map();
@@ -238,6 +262,13 @@ function apiResponse(pathname, url) {
   if (supplierProfileMatch) return { success: true, profile: null };
   const purchasePaymentMatch = pathname.match(/^\/api\/admin\/purchases\/([^/]+)\/payments$/u);
   if (purchasePaymentMatch) return { success: true, payments: [] };
+  if (pathname === "/api/admin/operating-expenses") {
+    const from = url.searchParams.get("from"), to = url.searchParams.get("to");
+    const expenses = syntheticOperatingExpenses.filter(item =>
+      (!from || item.expenseDate >= from) && (!to || item.expenseDate <= to)
+    );
+    return { success: true, expenses: [...expenses].sort((a,b)=>b.expenseDate.localeCompare(a.expenseDate)) };
+  }
   if (pathname === "/api/admin/stock-movements") return { success: true, movements: [...syntheticStockMovements] };
   if (pathname === "/api/admin/customers") return { success: true, customers: [...syntheticCustomers] };
   if (pathname === "/api/admin/sales") return { success: true, sales: [...syntheticSales, ...syntheticSaleOrders] };
@@ -257,7 +288,7 @@ function apiResponse(pathname, url) {
     return { success: true, orders: orders.slice(0, limit) };
   }
   if (pathname === "/api/admin/sales/credit-summary") return { success: true, summary: buildSyntheticCreditSummary() };
-  if (pathname === "/api/admin/sales/summary") return { success: true, summary: buildSyntheticSalesSummary() };
+  if (pathname === "/api/admin/sales/summary") return { success: true, summary: buildSyntheticSalesSummary(url) };
   if (pathname === "/api/auth/logout") return { success: true };
   return null;
 }
@@ -329,6 +360,8 @@ const server = createServer(async (request, response) => {
       syntheticPaymentSequence = 0;
       syntheticStockMovements = [];
       syntheticMovementSequence = 0;
+      syntheticOperatingExpenses = [];
+      syntheticOperatingExpenseSequence = 0;
       syntheticBootstrapFailures = 0;
       sendJson(response, 200, { success: true, reset: true });
       return;
@@ -731,6 +764,47 @@ const server = createServer(async (request, response) => {
         } catch (error) {
           sendJson(response, 400, { message: error instanceof Error ? error.message : "Estado sintético inválido." });
         }
+        return;
+      }
+
+      // Operating expenses are synthetic and remain isolated to this local preview process.
+      // Browser QA never persists these records to Neon or production.
+      const syntheticExpenseMatch = pathname.match(/^\/api\/admin\/operating-expenses\/([^/]+)$/u);
+      if (request.method === "POST" && pathname === "/api/admin/operating-expenses") {
+        if (!isSyntheticAdminRequest(request)) { sendJson(response, 401, { message: "Sesión sintética requerida." }); return; }
+        try {
+          const payload = await readJsonBody(request);
+          const description = String(payload.description ?? "").trim();
+          const category = String(payload.category ?? "");
+          const currency = String(payload.currency ?? "").toUpperCase();
+          const amount = Number(payload.amount);
+          const expenseDate = String(payload.expenseDate ?? "");
+          const notes = String(payload.notes ?? "").trim();
+          if (description.length < 2 || description.length > 160) throw new TypeError("La descripción debe contener entre 2 y 160 caracteres.");
+          if (!["delivery","marketing","rent","utilities","supplies","packaging","fees","transport","taxes","other"].includes(category)) throw new TypeError("Categoría de gasto inválida.");
+          if (!adminBootstrap.currencies.some(item=>item.code===currency&&item.enabled!==false)) throw new TypeError("Moneda de gasto inválida.");
+          if (!Number.isFinite(amount) || amount <= 0 || Math.round(amount*100)!==amount*100) throw new TypeError("El monto del gasto no es válido.");
+          const parsedDate = new Date(expenseDate+"T12:00:00Z");
+          if (!/^\d{4}-\d{2}-\d{2}$/u.test(expenseDate) || !Number.isFinite(parsedDate.getTime()) || parsedDate.toISOString().slice(0,10)!==expenseDate) throw new TypeError("La fecha del gasto no es válida.");
+          if (notes.length > 500) throw new TypeError("La nota admite hasta 500 caracteres.");
+          const expense = {
+            id:"qa-operating-expense-"+(++syntheticOperatingExpenseSequence),
+            description,category,currency,amount,expenseDate,notes,createdAt:new Date().toISOString()
+          };
+          syntheticOperatingExpenses.unshift(expense);
+          sendJson(response,201,{success:true,expense});
+        } catch(error) {
+          sendJson(response,400,{message:error instanceof Error?error.message:"Gasto sintético inválido."});
+        }
+        return;
+      }
+      if (request.method === "DELETE" && syntheticExpenseMatch) {
+        if (!isSyntheticAdminRequest(request)) { sendJson(response, 401, { message: "Sesión sintética requerida." }); return; }
+        const id = decodeURIComponent(syntheticExpenseMatch[1]);
+        const index = syntheticOperatingExpenses.findIndex(item=>item.id===id);
+        if(index<0){sendJson(response,404,{message:"El gasto sintético no existe."});return;}
+        syntheticOperatingExpenses.splice(index,1);
+        sendJson(response,200,{success:true,deleted:true});
         return;
       }
 

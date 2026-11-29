@@ -112,9 +112,13 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
 
     async listOperatingExpenses({ from = null, to = null, limit = 100 } = {}) {
       if (typeof repository.listOperatingExpenses !== "function") throw new Error("Operating expense ledger is not available in this repository");
-      const validDate = value => value === null || value === undefined ||
-        (/^\d{4}-\d{2}-\d{2}$/u.test(String(value)) &&
-          new Date(String(value) + "T12:00:00Z").toISOString().slice(0, 10) === String(value));
+      const validDate = value => {
+        if (value === null || value === undefined) return true;
+        const dateValue = String(value);
+        if (!/^\d{4}-\d{2}-\d{2}$/u.test(dateValue)) return false;
+        const parsed = new Date(dateValue + "T12:00:00Z");
+        return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === dateValue;
+      };
       if (!validDate(from) || !validDate(to) || (from && to && from > to)) throw new TypeError("El rango de fechas de los gastos no es válido");
       const safeLimit = Number(limit);
       if (!Number.isSafeInteger(safeLimit) || safeLimit < 1 || safeLimit > 300) throw new TypeError("El límite debe estar entre 1 y 300 gastos");
@@ -139,8 +143,10 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
         throw new TypeError("El monto debe ser mayor que cero y válido para " + currency);
       }
       const expenseDate = String(input.expenseDate ?? "").trim();
+      const parsedExpenseDate = new Date(expenseDate + "T12:00:00Z");
       if (!/^\d{4}-\d{2}-\d{2}$/u.test(expenseDate) ||
-          new Date(expenseDate + "T12:00:00Z").toISOString().slice(0, 10) !== expenseDate) {
+          !Number.isFinite(parsedExpenseDate.getTime()) ||
+          parsedExpenseDate.toISOString().slice(0, 10) !== expenseDate) {
         throw new TypeError("La fecha del gasto no es válida");
       }
       const notes = String(input.notes ?? "").trim();
