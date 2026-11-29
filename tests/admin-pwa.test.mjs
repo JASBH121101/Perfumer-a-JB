@@ -33,7 +33,7 @@ test("iOS home-screen icon is a valid 180x180 PNG with standalone web-app metada
 });
 
 test("Service worker precaches only the static app shell and offline explanation", () => {
-  assert.match(worker, /perfumeria-jb-admin-shell-v(?:9|11|12|13|14|15|16|17|18|19|20|21|22|23|24|25|26|27|28|29|30|31)/);
+  assert.match(worker, /perfumeria-jb-admin-shell-v(?:9|11|12|13|14|15|16|17|18|19|20|21|22|23|24|25|26|27|28|29|30|31|32)/);
   assert.match(worker, /const OFFLINE_PAGE="\/admin\/offline\.html"/);
   assert.match(worker, /"\/manifest-admin\.json"/);
   assert.match(worker, /"\/assets\/admin-pwa-install\.js"/);
@@ -43,10 +43,10 @@ test("Service worker precaches only the static app shell and offline explanation
   assert.match(worker, /"\/assets\/catalog-transfer\.js"/);
   assert.match(worker, /"\/assets\/catalog-pdf\.js"/);
   assert.match(worker, /"\/assets\/campaign-templates\.js"/);
-  assert.match(adminHtml, /admin-v2\.js\?v=20261129-pdf-compact-brand-watermark-v1/u);
+  assert.match(adminHtml, /admin-v2\.js\?v=20261129-pdf-watermark-logo-only-v2/u);
   assert.match(adminHtml, /admin-mobile-pwa\.css\?v=20261129-credit-wallet-pdf-shortcut-v2/u);
-  assert.match(adminJs, /catalog-pdf\.js\?v=20261129-compact-commercial-card-v1/u);
-  assert.match(adminJs, /campaign-templates\.js\?v=20261129-brand-watermark-v1/u);
+  assert.match(adminJs, /catalog-pdf\.js\?v=20261129-watermark-logo-only-v2/u);
+  assert.match(adminJs, /campaign-templates\.js\?v=20261129-watermark-logo-only-v2/u);
   assert.ok(adminJs.includes("admin-session.js?v=20261122-remember-me-v2"));
   assert.match(worker, /"\/assets\/pwa-admin-apple-touch-icon\.png"/);
   assert.match(worker, /cache\.addAll\(STATIC_ASSETS\)/);
@@ -85,6 +85,11 @@ test("Install UI supports the current Web Install API and the beforeinstallpromp
 
 test("Service worker registration uses an explicit Admin-only absolute scope", () => {
   assert.match(installScript, /navigator\.serviceWorker\.register\("\/admin\/sw\.js",\{scope:"\/admin\/"\}\)/);
+  assert.match(installScript, /registration\.update\(\)/,
+    "Admin checks for an updated PWA worker when opened");
+  assert.match(installScript, /controllerchange/);
+  assert.match(installScript, /window\.location\.reload\(\)/,
+    "An already-open PWA reloads once after the new worker takes control");
   assert.match(manifest.start_url, /^\/admin\//);
   assert.equal(manifest.scope, "/admin/");
 });

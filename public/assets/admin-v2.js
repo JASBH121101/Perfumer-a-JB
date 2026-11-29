@@ -11,7 +11,7 @@ async function optimizeProductImageFile(file) {
 }
 let catalogPdfModulePromise = null;
 async function loadCatalogPdfModule() {
-  catalogPdfModulePromise ||= import("./catalog-pdf.js?v=20261129-compact-commercial-card-v1");
+  catalogPdfModulePromise ||= import("./catalog-pdf.js?v=20261129-watermark-logo-only-v2");
   return catalogPdfModulePromise;
 }
 let catalogTransferModulePromise = null;
@@ -29,7 +29,7 @@ import {
   parseProductTags,
   isCategoryActive,
 } from "./catalog-options.js?v=20261116-active-pdf-types-v1";
-import { resolvePdfDesign } from "./campaign-templates.js?v=20261129-brand-watermark-v1";
+import { resolvePdfDesign } from "./campaign-templates.js?v=20261129-watermark-logo-only-v2";
 import { buildInventoryKpiGroups, buildInventoryTypeBreakdown, buildInventoryAudienceBreakdown, buildInventoryCapitalByType, buildInventoryStockAlerts, getProductUnitEconomics } from "./inventory-metrics.js?v=20261123-audience-breakdown-v1";
 import { readAdminSessionToken, saveAdminSessionToken, clearAdminSessionToken, isAdminSessionRemembered, setAdminSessionRememberedPreference, switchAdminSessionPersistence } from "./admin-session.js?v=20261122-remember-me-v2";
 const $ = selector => document.querySelector(selector);
@@ -1349,16 +1349,31 @@ async function generateCatalogPdf({ printImmediately = false, design = {} } = {}
     }[filters.productType] || filters.productType),
     selectedCategory ? "Categoría: " + selectedCategory.name : "",
   ].filter(Boolean);
+  const officialLogoUrl = new URL("/assets/logo-perfumeria-jb.svg", location.origin).href;
+  let watermarkUrl = "";
+  if (pdfDesign.watermark.includeLogo) {
+    try {
+      const logoResponse = await fetch(officialLogoUrl, { credentials: "same-origin", cache: "force-cache" });
+      if (!logoResponse.ok) throw new Error("HTTP " + logoResponse.status);
+      const logoSvg = await logoResponse.text();
+      if (!/^\s*<svg[\s>]/iu.test(logoSvg)) throw new Error("El archivo no contiene un SVG válido");
+      watermarkUrl = "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(logoSvg);
+    } catch {
+      printWindow.close();
+      message("#admin-message", "No se pudo cargar el logo oficial de Perfumería JB para la marca de agua. Revisá la conexión y volvé a intentar.", true);
+      return;
+    }
+  }
   const html = buildCatalogPdfHtml({
     products,
     allProducts: data.products,
     categories: data.categories,
     contacts: data.contacts || [],
     imageUrl: imageItemSource,
-    logoUrl: new URL("../assets/logo-perfumeria-jb.svg", location.href).href,
-    watermarkUrl: pdfDesign.watermark.includeLogo ? new URL("../assets/logo-perfumeria-jb.svg", location.href).href : "",
+    logoUrl: officialLogoUrl,
+    watermarkUrl,
     design,
-    coverImageUrl: new URL("../assets/pdf-cover-jb.avif", location.href).href,
+    coverImageUrl: new URL("/assets/pdf-cover-jb.avif", location.origin).href,
     publicUrl: new URL("../", location.href).href,
     dateLabel: new Date().toLocaleDateString("es-NI", {
       year: "numeric", month: "long", day: "numeric",

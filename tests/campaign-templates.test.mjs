@@ -28,6 +28,15 @@ test("campaign registry includes all requested seasonal campaigns and custom cam
   ]);
 });
 
+test("Every campaign keeps the official JB logo as its only watermark", () => {
+  for (const campaign of getPdfCampaignOptions()) {
+    const design = resolvePdfDesign({ campaignId: campaign.id, watermarkMode: "brand" });
+    assert.equal(design.watermark.enabled, true, campaign.id + " keeps the logo watermark enabled");
+    assert.equal(design.watermark.includeLogo, true, campaign.id + " uses the official JB logo");
+    assert.equal(design.watermark.text, "", campaign.id + " never substitutes campaign lettering");
+  }
+});
+
 test("JB logo remains the automatic watermark in normal and seasonal catalogues", () => {
   const normal = resolvePdfDesign({ campaignId: "none" });
   const seasonal = resolvePdfDesign({ campaignId: "christmas" });
@@ -98,7 +107,17 @@ test("Admin exposes the PDF design selector and applies it to both preview and g
   const admin = readFileSync(new URL("../public/admin/index.html", import.meta.url), "utf8");
   const script = readFileSync(new URL("../public/assets/admin-v2.js", import.meta.url), "utf8");
   const styles = readFileSync(new URL("../public/assets/styles.css", import.meta.url), "utf8");
-  assert.doesNotMatch(admin, /pdf-watermark-text/u, "The manual watermark text field must remain removed");
+  const adminScript = script;
+  assert.doesNotMatch(admin, /pdf-watermark-text|Texto personalizado de marca de agua|Automática \(JB o campaña\)/u,
+    "The old custom/automatic text watermark controls must remain removed");
+  const watermarkSelect = admin.match(/<select id="pdf-watermark-mode">([\s\S]*?)<\/select>/u)?.[1] || "";
+  assert.deepEqual(
+    [...watermarkSelect.matchAll(/<option value="([^"]+)"/gu)].map(match => match[1]),
+    ["brand", "none"],
+    "The watermark selector exposes only the official JB logo or no watermark",
+  );
+  assert.doesNotMatch(adminScript, /watermarkText|pdf-watermark-text/u,
+    "Admin must not read or transmit a custom watermark string");
   assert.match(admin, /<option value="brand">Logo JB \(automático\)<\/option>/u);
   assert.match(admin, /pdf-watermark-opacity-value[^>]*>10%/u);
   assert.match(admin, /pdf-watermark-size-value[^>]*>60%/u);

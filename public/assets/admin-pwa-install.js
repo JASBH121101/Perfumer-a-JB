@@ -76,10 +76,23 @@ window.addEventListener("appinstalled",()=>{
 });
 
 if("serviceWorker" in navigator){
-  window.addEventListener("load",()=>{
-    navigator.serviceWorker.register("/admin/sw.js",{scope:"/admin/"}).catch(()=>{
-      setStatus("No se pudo activar el modo de aplicación. Comprobá la conexión y recargá la página.");
+  const hadActiveController=Boolean(navigator.serviceWorker.controller);
+  let reloadedAfterUpdate=false;
+
+  if(hadActiveController){
+    navigator.serviceWorker.addEventListener("controllerchange",()=>{
+      if(reloadedAfterUpdate)return;
+      reloadedAfterUpdate=true;
+      window.location.reload();
     });
+  }
+
+  window.addEventListener("load",()=>{
+    navigator.serviceWorker.register("/admin/sw.js",{scope:"/admin/"})
+      .then(registration=>registration.update().catch(()=>null))
+      .catch(()=>{
+        setStatus("No se pudo activar el modo de aplicación. Comprobá la conexión y recargá la página.");
+      });
   },{once:true});
 }else{
   setStatus("Este navegador no admite el modo de aplicación instalable.");
