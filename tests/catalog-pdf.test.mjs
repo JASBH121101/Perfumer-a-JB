@@ -75,15 +75,16 @@ test("PDF filter applies category and preserves storefront featured/sort orderin
   );
 });
 
-test("PDF renders classification, inspiration reference, brand, notes and separate currency values", () => {
+test("PDF renders the inspiration reference and only the commercial perfume essentials", () => {
   const html = buildCatalogPdfHtml({
     products: [{
       id: "fragrance", name: "JB Blue", status: "published", catalogCategoryId: "perfumes",
-      productType: "perfume", description: "Aroma fresco",
+      productType: "perfume", description: "Aroma fresco que no debe aparecer en el PDF",
       attributes: {
         classification: "Inspiración", inspiredBy: "Sauvage", inspiredBrand: "Dior",
         brand: "Maison Alhambra", concentration: "EDP", volumeMl: 100, audience: "Hombre",
         olfactoryFamily: "Amaderada", topNotes: "Bergamota", heartNotes: "Lavanda", baseNotes: "Ambroxan",
+        intensityLevel: "Intensa", projectionLevel: "Alta", sillageLevel: "Alta", timesOfDay: ["Día"], climateTags: ["Cálido"],
       },
       prices: { USD: 49.99, NIO: 1830 },
       images: [{ path: "/media/products/blue.webp" }],
@@ -94,18 +95,25 @@ test("PDF renders classification, inspiration reference, brand, notes and separa
     publicUrl: "https://site.example.test/",
     dateLabel: "15 de noviembre de 2026",
   });
-  assert.match(html, /Inspirado en Sauvage de Dior/u);
-  assert.match(html, /Inspiración/u);
-  assert.match(html, /Maison Alhambra/u);
-  assert.match(html, /Notas de salida/u);
-  assert.match(html, /Bergamota/u);
+  assert.match(html, /JB Blue/u);
+  assert.match(html, /Inspirado en:<\/strong> Sauvage/u);
+  assert.match(html, /Marca de referencia:<\/strong> Dior/u);
+  assert.match(html, /EDP/u);
   assert.match(html, /100 ml/u);
-  assert.match(html, /USD/u);
+  assert.match(html, /Hombre/u);
+  assert.match(html, /Salida/u);
+  assert.match(html, /Bergamota/u);
+  assert.match(html, /Corazón/u);
+  assert.match(html, /Lavanda/u);
+  assert.match(html, /Fondo/u);
+  assert.match(html, /Ambroxan/u);
+  assert.match(html, /\$49\.99/u);
   assert.match(html, /C\$/u);
   assert.match(html, /photos\.example\.test\/media\/products\/blue\.webp/u);
-  assert.match(html, /site\.example\.test/u);
+  assert.doesNotMatch(html, /Aroma fresco que no debe aparecer/u);
+  assert.doesNotMatch(html, /Maison Alhambra/u);
+  assert.doesNotMatch(html, /Amaderada|Intensa|Proyección|Estela|Momentos de uso|Clima recomendado/u);
 });
-
 test("PDF renders format-specific fields for Body mist and Sets", () => {
   const html = buildCatalogPdfHtml({
     products: [
@@ -155,7 +163,7 @@ test("PDF safely escapes product text and provides a branded image fallback", ()
     products: [{ id: "p", name: "<script>alert(1)</script>", status: "published", productType: "perfume", description: "A & B", attributes: {}, images: [] }],
   });
   assert.match(html, /&lt;script&gt;alert\(1\)&lt;\/script&gt;/u);
-  assert.match(html, /A &amp; B/u);
+  assert.doesNotMatch(html, /A &amp; B/u, "Product descriptions are intentionally excluded from the compact PDF");
   assert.match(html, /product-placeholder/u);
   assert.match(html, /Imprimir \/ Guardar PDF/u);
 });
@@ -184,26 +192,28 @@ test("PDF renders product-specific WhatsApp and advisor links using the primary 
   assert.doesNotMatch(html, /88881111/u);
 });
 
-test("PDF includes optional JB Advisor profile attributes and hides empty attributes", () => {
+test("PDF omits long advisor profile text and retains only useful perfume specifications", () => {
   const html = buildCatalogPdfHtml({
     products: [{
       id: "p", name: "Fragancia Completa", status: "published", productType: "perfume",
+      description: "Descripción larga para la web, no para el PDF",
       attributes: {
+        concentration: "EDP", volumeMl: 100, audience: "Unisex",
+        topNotes: "Bergamota", heartNotes: "Jazmín", baseNotes: "Vainilla",
         characterTraits: ["Fresco", "Limpio"], intensityLevel: "moderada",
         projectionLevel: "media", sillageLevel: "moderada", timesOfDay: ["Día", "Noche"],
-        climateTags: ["Cálido"], topNotes: "", heartNotes: null,
+        climateTags: ["Cálido"],
       },
     }],
   });
-  assert.match(html, /Carácter/u);
-  assert.match(html, /Fresco, Limpio/u);
-  assert.match(html, /Momentos de uso/u);
-  assert.match(html, /Clima recomendado/u);
-  assert.doesNotMatch(html, /Notas de salida/u);
-  assert.doesNotMatch(html, /Notas de corazón/u);
+  assert.match(html, /EDP/u);
+  assert.match(html, /100 ml/u);
+  assert.match(html, /Unisex/u);
+  assert.match(html, /Bergamota/u);
+  assert.match(html, /Jazmín/u);
+  assert.match(html, /Vainilla/u);
+  assert.doesNotMatch(html, /Descripción larga|Fresco, Limpio|Intensidad|Proyección|Estela|Momentos de uso|Clima recomendado/u);
 });
-
-
 test("PDF groups inspiration fragrances in a dedicated JB collection without duplicating them", () => {
   const html = buildCatalogPdfHtml({
     products: [
@@ -245,7 +255,9 @@ test("PDF uses full-width product cards and readable olfactory detail columns", 
   const readableGrid = html.indexOf(".grid{grid-template-columns:minmax(0,1fr);gap:12px}");
   assert.ok(baseGrid >= 0, "The base catalog grid rule remains identifiable");
   assert.ok(readableGrid > baseGrid, "The readable single-column print layout overrides the two-column base grid");
-  assert.match(html, /\.product-card\{grid-template-columns:minmax\(110px,26%\) minmax\(0,1fr\);gap:14px;padding:12px/u);
+  assert.match(html, /\.product-card\{grid-template-columns:minmax\(108px,21%\) minmax\(0,1fr\);gap:12px;padding:8px 10px;align-items:center\}/u);
+  assert.match(html, /\.product-notes\{display:grid;gap:2px;margin:5px 0 0/u);
+  assert.match(html, /\.product-specs\{display:flex;align-items:center;gap:4px;flex-wrap:wrap/u);
   assert.match(html, /\.details div\{display:grid;grid-template-columns:minmax\(88px,26%\) minmax\(0,1fr\)/u);
   assert.match(html, /@media print\{[\s\S]*?\.grid\{grid-template-columns:minmax\(0,1fr\)/u);
   assert.match(html, /@media screen and \(max-width:600px\)\{body\{box-sizing:border-box;width:100%;max-width:100%/u);
