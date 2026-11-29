@@ -91,6 +91,7 @@ test("PDF templates have separate composition rules, including Minimalista", () 
   assert.ok(pdf.includes("body.pdf-template-minimal .product-card{border:0"));
   assert.ok(pdf.includes("body.pdf-template-editorial .product-notes{grid-template-columns:repeat(3"));
   assert.ok(pdf.includes("body.pdf-template-modern .product-card{background:#f2f7f5"));
+  assert.ok(pdf.includes("body.pdf-template-luxury .footer-note{color:#cfc3ae"));
 });
 
 test("The official Perfumería JB logo is the watermark asset and contains its readable identity", () => {
