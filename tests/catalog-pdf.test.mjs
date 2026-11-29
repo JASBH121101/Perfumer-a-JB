@@ -248,6 +248,9 @@ test("PDF uses full-width product cards and readable olfactory detail columns", 
   assert.match(html, /\.product-card\{grid-template-columns:minmax\(110px,26%\) minmax\(0,1fr\);gap:14px;padding:12px/u);
   assert.match(html, /\.details div\{display:grid;grid-template-columns:minmax\(88px,26%\) minmax\(0,1fr\)/u);
   assert.match(html, /@media print\{[\s\S]*?\.grid\{grid-template-columns:minmax\(0,1fr\)/u);
+  assert.match(html, /@media screen and \(max-width:600px\)\{body\{box-sizing:border-box;width:100%;max-width:100%/u);
+  assert.match(html, /\.page\{width:100%;max-width:none;min-width:0;padding:12px\}/u);
+  assert.match(html, /\.pdf-cover\{width:100%;height:auto;aspect-ratio:210\/297\}/u);
 });
 
 test("PDF cover is a distinct first A4 page and product content starts after it", () => {
