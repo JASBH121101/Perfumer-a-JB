@@ -82,18 +82,34 @@ try{
   const navPosition=await nav.evaluate(node=>getComputedStyle(node).position);
   assert.equal(navPosition,"fixed","Mobile Admin navigation must be fixed at the viewport bottom");
   const touchTargets=await page.locator(".admin-nav [data-admin-nav]").evaluateAll(nodes=>nodes.map(node=>({id:node.id,width:node.getBoundingClientRect().width,height:node.getBoundingClientRect().height})));
-  assert.equal(touchTargets.length,6);
+  assert.equal(touchTargets.length,7);
   assert.ok(touchTargets.every(target=>target.width>=44&&target.height>=44),"Every mobile navigation target must be at least 44×44 CSS px");
   check("Bottom navigation position and 44px minimum touch targets", {position:navPosition,touchTargets});
 
-  for(const section of ["home","catalog","sales","credits","pdf","settings"]){
+  for(const section of ["home","catalog","sales","expenses","credits","pdf","settings"]){
     await page.locator(`.admin-nav [data-admin-nav="${section}"]`).click();
     const panel=page.locator(`[data-admin-panel="${section}"]`);
     assert.equal(await panel.isVisible(),true,`Admin panel ${section} should be visible`);
     assert.equal(await page.locator(`.admin-nav [data-admin-nav="${section}"]`).getAttribute("aria-current"),"page");
     assert.equal(await page.locator("[data-admin-panel]:not([hidden])").count(),1,"Only one module panel should be active");
   }
-  check("All six modules navigate and expose the active ARIA state");
+  check("All seven modules navigate and expose the active ARIA state");
+  await page.locator('.admin-nav [data-admin-nav="expenses"]').click();
+  await page.waitForFunction(()=>Boolean(document.querySelector("#operating-expenses-count")),null,{timeout:8000});
+  const expenseForm=page.locator("#operating-expense-form");
+  await expenseForm.locator('[name="description"]').fill("QA gasto operativo");
+  await expenseForm.locator('[name="category"]').selectOption("marketing");
+  await expenseForm.locator('[name="currency"]').selectOption("NIO");
+  await expenseForm.locator('[name="amount"]').fill("25.50");
+  await expenseForm.locator('[name="expenseDate"]').fill(new Date().toISOString().slice(0,10));
+  await expenseForm.locator('[type="submit"]').click();
+  await page.waitForFunction(()=>document.querySelector("#operating-expenses-list")?.innerText.includes("QA gasto operativo"),null,{timeout:8000});
+  assert.match(await page.locator("#operating-expenses-list").innerText(),/25\.50|25,50/u);
+  assert.match(await page.locator("#operating-expense-summary").innerText(),/Gastos operativos/u);
+  page.once("dialog",dialog=>dialog.accept());
+  await page.locator('#operating-expenses-list [data-delete-operating-expense]').click();
+  await page.waitForFunction(()=>document.querySelector("#operating-expenses-count")?.textContent.startsWith("0"),null,{timeout:8000});
+  check("Operating expense form creates, lists, reflects in financial totals and deletes a synthetic expense");
 
   await page.locator('.admin-nav [data-admin-nav="catalog"]').click();
   const newProductButton=page.locator("#new-product");
@@ -1070,13 +1086,18 @@ try{
     (item.path==="/api/admin/products"||item.path.startsWith("/api/admin/products/")) ||
     (item.path==="/api/admin/customers"&&item.method==="POST") ||
     (item.path==="/api/admin/sales/orders"&&item.method==="POST") ||
-    (/^\/api\/admin\/sales\/orders\/[^/]+\/payments$/u.test(item.path)&&item.method==="POST");
-  assert.ok(result.apiMutations.every(allowedSyntheticWrite),"Only synthetic auth, product/customer CRUD and in-memory order writes may mutate in this audit");
+    (/^\/api\/admin\/sales\/orders\/[^/]+\/payments$/u.test(item.path)&&item.method==="POST") ||
+    (item.path==="/api/admin/operating-expenses"&&item.method==="POST") ||
+    (/^\/api\/admin\/operating-expenses\/[^/]+$/u.test(item.path)&&item.method==="DELETE");
+  assert.ok(result.apiMutations.every(allowedSyntheticWrite),"Only synthetic auth, product/customer CRUD, in-memory order and operating expense writes may mutate in this audit");
   const productWrites=result.apiMutations.filter(item=>item.path==="/api/admin/products"||item.path.startsWith("/api/admin/products/"));
   const salesWrites=result.apiMutations.filter(item=>item.path==="/api/admin/sales/orders");
   const customerWrites=result.apiMutations.filter(item=>item.path==="/api/admin/customers");
+  const expenseWrites=result.apiMutations.filter(item=>item.path==="/api/admin/operating-expenses"||item.path.startsWith("/api/admin/operating-expenses/"));
   assert.ok(salesWrites.filter(item=>item.method==="POST"&&Boolean(item.authorization)).length>=3,"Cash, credit and server-side stock-rejection orders must use the synthetic owner session");
   assert.ok(customerWrites.some(item=>item.method==="POST"&&Boolean(item.authorization)),"Synthetic customer creation must use the owner session");
+  assert.ok(expenseWrites.some(item=>item.method==="POST"&&Boolean(item.authorization),"Operating expense create must use the synthetic owner session");
+  assert.ok(expenseWrites.some(item=>item.method==="DELETE"&&Boolean(item.authorization),"Operating expense delete must use the synthetic owner session");
   assert.ok(result.expectedApiResponses.some(item=>item.method==="POST"&&item.path==="/api/admin/sales/orders"&&item.status===400),"Synthetic server-side over-stock order must return HTTP 400");
   assert.ok(result.apiMutations.some(item=>item.method==="POST"&&/^\/api\/admin\/sales\/orders\/[^/]+\/payments$/u.test(item.path)&&Boolean(item.authorization)),"Installment writes must use the synthetic owner session");
   assert.ok(result.expectedApiResponses.some(item=>item.method==="POST"&&/^\/api\/admin\/sales\/orders\/[^/]+\/payments$/u.test(item.path)&&item.status===400),"Synthetic overpayment must be rejected with HTTP 400");

@@ -18,8 +18,10 @@ test("Admin mobile functional audit is confined to local synthetic preview", () 
   assert.match(audit, /serviceWorkers:"block"/);
   assert.match(audit, /acceptDownloads:true/);
   assert.match(audit, /Synthetic-Password-123!/);
-  assert.ok(audit.includes("Only synthetic auth, product/customer CRUD and in-memory order writes may mutate in this audit"));
+  assert.ok(audit.includes("Only synthetic auth, product/customer CRUD, in-memory order and operating expense writes may mutate in this audit"));
   assert.ok(audit.includes("Installment writes must use the synthetic owner session"));
+  assert.ok(audit.includes("Operating expense create must use the synthetic owner session"));
+  assert.ok(audit.includes("Operating expense delete must use the synthetic owner session"));
   assert.match(audit, /#credit-new-order/);
   assert.match(audit, /Credits shortcut must preselect credit as the payment type/);
   assert.match(audit, /credit-payment-history/);
@@ -29,8 +31,8 @@ test("Admin mobile functional audit is confined to local synthetic preview", () 
   assert.match(audit, /Unauthenticated DELETE must return HTTP 401/);
 });
 
-test("Functional audit covers six navigation modules, modal, forms, PDF and exports", () => {
-  for (const name of ["home","catalog","sales","credits","pdf","settings"]) assert.ok(audit.includes('"'+name+'"'));
+test("Functional audit covers seven navigation modules, modal, forms, PDF and exports", () => {
+  for (const name of ["home","catalog","sales","expenses","credits","pdf","settings"]) assert.ok(audit.includes('"'+name+'"'));
   assert.match(audit, /44px minimum touch targets/);
   assert.match(audit, /\.admin-nav \[data-admin-nav\]/);
   assert.ok(audit.includes('.admin-nav [data-admin-nav="${section}"]'));

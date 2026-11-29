@@ -9,7 +9,7 @@ const storeScript = await readFile(new URL("../public/assets/store.js", import.m
 const navigationScript = await readFile(new URL("../public/assets/admin-navigation.js", import.meta.url), "utf8");
 const styles = await readFile(new URL("../public/assets/styles.css", import.meta.url), "utf8");
 
-const modules = ["home", "catalog", "sales", "credits", "pdf", "settings"];
+const modules = ["home", "catalog", "sales", "expenses", "credits", "pdf", "settings"];
 const existingHooks = [
   "setup-panel", "login-panel", "dashboard", "export-json", "export-csv", "verify-catalog-backup", "catalog-backup-file", "logout-button",
   "pdf-availability", "pdf-classification", "pdf-product-type", "pdf-category", "preview-pdf",
@@ -17,14 +17,14 @@ const existingHooks = [
   "sale-currency", "sale-message", "sales-table", "stat-products", "stat-published", "stat-drafts",
   "new-product", "admin-message", "products-table", "category-form", "category-name", "category-list",
   "contact-form", "contact-id", "contact-label", "contact-phone", "contact-primary", "contact-public",
-  "admin-nav-credits", "admin-panel-credits", "credit-new-order", "customer-form", "customer-id", "customer-full-name", "customer-phone", "customer-email", "customer-notes", "customer-active", "save-customer", "cancel-customer-edit", "customer-message", "customers-search", "customers-list", "credits-customer-total", "credits-customer-active", "dashboard-total-customers", "dashboard-active-customers", "new-customer",
+  "admin-nav-expenses", "admin-panel-expenses", "expenses-month", "operating-expense-form", "operating-expense-currency", "operating-expense-date", "operating-expense-summary", "operating-expenses-list", "admin-nav-credits", "admin-panel-credits", "credit-new-order", "customer-form", "customer-id", "customer-full-name", "customer-phone", "customer-email", "customer-notes", "customer-active", "save-customer", "cancel-customer-edit", "customer-message", "customers-search", "customers-list", "credits-customer-total", "credits-customer-active", "dashboard-total-customers", "dashboard-active-customers", "new-customer",
   "save-contact", "cancel-contact-edit", "contact-message", "contact-list", "product-editor",
   "editor-title", "cancel-editor", "product-form", "inventory-type-chart", "inventory-capital-chart", "template-category", "template-category-id",
   "catalog-category", "attribute-fields", "price-fields", "product-images", "image-summary",
   "product-image-gallery", "image-upload-status", "retry-photo-uploads", "editor-message"
 ];
 
-test("Admin exposes six navigation controls and matching labelled regions", () => {
+test("Admin exposes seven navigation controls and matching labelled regions", () => {
   for (const module of modules) {
     assert.match(html, new RegExp('data-admin-nav="' + module + '"'));
     assert.match(html, new RegExp('data-admin-panel="' + module + '"'));
@@ -32,7 +32,7 @@ test("Admin exposes six navigation controls and matching labelled regions", () =
   assert.match(html, /aria-label="Secciones de administración"/);
   assert.match(html, /id="admin-panel-home"[^>]*data-admin-panel="home"[^>]*role="region" aria-labelledby="admin-nav-home"/u);
   for (const module of modules) assert.match(html, new RegExp(`data-admin-panel="${module}"[^>]*role="region" aria-labelledby="admin-nav-${module}"`));
-  assert.match(html, /admin-navigation\.js\?v=20261128-credit-installments-v1/);
+  assert.match(html, /admin-navigation\.js\?v=20261129-operating-expenses-ux-v1/);
   assert.equal((html.match(/admin-navigation\.js/g) || []).length, 1);
   assert.match(html, /styles\.css\?v=\d{8}-[a-z0-9-]+/u);
 });
