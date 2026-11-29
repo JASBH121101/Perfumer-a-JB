@@ -12,10 +12,10 @@
   <link rel="apple-touch-icon" href="../assets/pwa-admin-apple-touch-icon.png" sizes="180x180" type="image/png">
   <title>Administración — Perfumería JB</title>
   <link rel="stylesheet" href="../assets/styles.css?v=20261123-audience-chart-v1">
-  <link rel="stylesheet" href="../assets/admin-mobile-pwa.css?v=20261129-finance-customer-profile-v1">
+  <link rel="stylesheet" href="../assets/admin-mobile-pwa.css?v=20261129-suppliers-procurement-inventory-v1">
   <script src="../assets/runtime-config.js"></script>
   <script type="module" src="../assets/admin-navigation.js?v=20261128-credit-installments-v1"></script>
-  <script type="module" src="../assets/admin-v2.js?v=20261129-finance-customer-profile-v1"></script>
+  <script type="module" src="../assets/admin-v2.js?v=20261129-suppliers-procurement-inventory-v1"></script>
 </head>
 <body class="admin-body">
   <header class="site-header admin-header"><a class="brand" href="../"><img class="brand-logo" src="../assets/logo-perfumeria-jb.svg" alt="Perfumería JB" width="66" height="66"></a><a class="header-link" href="../">Ver tienda ↗</a></header>
@@ -344,6 +344,19 @@
           </div>
         </details>
 
+        <details id="inventory-intelligence" class="admin-card inventory-intelligence" hidden>
+          <summary class="admin-home-details-summary">
+            <span><span class="eyebrow">REPOSICIÓN Y ROTACIÓN</span><strong>Inteligencia de inventario</strong><small>Velocidad de venta, días de cobertura y sugerencia de reposición.</small></span>
+            <span id="inventory-intelligence-count" class="admin-home-details-count">Ver análisis</span>
+          </summary>
+          <div id="inventory-intelligence-summary" class="inventory-intelligence-summary" aria-live="polite"></div>
+          <div class="table-wrap admin-table-wrap">
+            <table><thead><tr><th>Producto</th><th>Stock</th><th>Vendidos · 30 días</th><th>Cobertura</th><th>Reponer</th><th>Último proveedor</th><th>Último costo</th></tr></thead>
+            <tbody id="inventory-intelligence-table"></tbody></table>
+          </div>
+          <p class="muted inventory-intelligence-note">La cobertura usa las ventas registradas de los últimos 30 días. La sugerencia es una referencia de reposición, no una orden automática.</p>
+        </details>
+
         <details id="stock-movement-details" class="admin-card stock-movement-history" hidden>
           <summary class="admin-home-details-summary">
             <span><span class="eyebrow">TRAZABILIDAD</span><strong id="stock-movement-title">Movimientos de inventario</strong><small>Ajustes, ventas, reintegros y retiros.</small></span>
@@ -384,6 +397,110 @@
             <form id="category-form" class="inline-form"><label class="sr-only" for="category-name">Nombre de categoría</label><input id="category-name" name="name" maxlength="80" required><button class="button button-outline" type="submit">Agregar</button></form><ul id="category-list" class="category-list"></ul>
           </section>
         </div>
+        <section class="admin-card procurement-card" aria-labelledby="procurement-title">
+          <div class="card-heading procurement-heading">
+            <div><p class="eyebrow">ABASTECIMIENTO</p><h2 id="procurement-title">Proveedores y compras</h2><p class="muted">Registrá entradas de mercancía, costos y pagos pendientes en un solo lugar.</p></div>
+            <span id="procurement-summary-count" class="muted">—</span>
+          </div>
+          <div class="procurement-layout">
+            <section class="procurement-panel" aria-labelledby="supplier-form-title">
+              <div class="card-heading"><div><h3 id="supplier-form-title">Registrar proveedor</h3></div></div>
+              <form id="supplier-form" class="form-grid procurement-form">
+                <input id="supplier-id" name="id" type="hidden">
+                <label class="field-wide">Nombre comercial<input id="supplier-name" name="name" required maxlength="140" autocomplete="organization"></label>
+                <label>Persona de contacto<input id="supplier-contact-name" name="contactName" maxlength="120" autocomplete="name"></label>
+                <label>Teléfono / WhatsApp<input id="supplier-phone" name="phone" type="tel" inputmode="tel" maxlength="24" autocomplete="tel"></label>
+                <label>Correo<input id="supplier-email" name="email" type="email" maxlength="160" autocomplete="email"></label>
+                <label>País<input id="supplier-country" name="country" value="Nicaragua" maxlength="80"></label>
+                <label>Ciudad<input id="supplier-city" name="city" maxlength="80"></label>
+                <label>Tipo de proveedor<select id="supplier-type" name="supplierType"><option value="inspired">Inspiraciones</option><option value="arabic">Árabes</option><option value="designer">Diseñador</option><option value="niche">Nicho</option><option value="wholesale">Mayorista</option><option value="other">Otro</option></select></label>
+                <label>Moneda habitual<select id="supplier-currency" name="currencyCode" required></select></label>
+                <label class="field-wide">Condiciones de pago<input id="supplier-payment-terms" name="paymentTerms" maxlength="120" placeholder="Ej. Contado, 15 días, 50% anticipo"></label>
+                <label class="field-wide">Notas internas<textarea id="supplier-notes" name="notes" rows="2" maxlength="500"></textarea></label>
+                <label class="checkbox-row field-wide"><input id="supplier-active" name="isActive" type="checkbox" checked> Proveedor activo</label>
+                <div class="field-wide form-actions">
+                  <button id="supplier-save" class="button button-dark" type="submit">Guardar proveedor</button>
+                  <button id="supplier-cancel-edit" class="button button-outline" type="button" hidden>Cancelar edición</button>
+                  <p id="supplier-message" class="form-message" role="status" aria-live="polite"></p>
+                </div>
+              </form>
+            </section>
+            <section class="procurement-panel" aria-labelledby="supplier-directory-title">
+              <div class="card-heading"><div><h3 id="supplier-directory-title">Directorio de proveedores</h3></div></div>
+              <label class="supplier-search-label">Buscar proveedor<input id="suppliers-search" type="search" autocomplete="off" spellcheck="false" placeholder="Nombre, contacto o ciudad"></label>
+              <p id="suppliers-list-summary" class="product-list-summary" role="status" aria-live="polite">Cargando proveedores…</p>
+              <ul id="suppliers-list" class="category-list supplier-list"></ul>
+            </section>
+          </div>
+          <section class="procurement-panel purchase-entry-panel" aria-labelledby="purchase-form-title">
+            <div class="card-heading"><div><p class="eyebrow">ENTRADA DE MERCANCÍA</p><h3 id="purchase-form-title">Registrar compra</h3></div></div>
+            <form id="purchase-form" class="form-grid procurement-form">
+              <label>Proveedor<select id="purchase-supplier" name="supplierId" required><option value="">Seleccionar proveedor</option></select></label>
+              <label>Fecha de compra<input id="purchase-date" name="purchasedAt" type="date" required></label>
+              <label>Moneda<select id="purchase-currency" name="currency" required></select></label>
+              <label>Factura / referencia<input id="purchase-invoice" name="invoiceNumber" maxlength="80"></label>
+              <div class="field-wide purchase-item-builder">
+                <div class="form-grid">
+                  <label>Producto<select id="purchase-product" required><option value="">Seleccionar producto</option></select></label>
+                  <label>Cantidad<input id="purchase-quantity" type="number" min="1" max="100000" step="1" value="1" required></label>
+                  <label>Costo unitario<input id="purchase-unit-cost" type="number" min="0" step="0.01" required></label>
+                  <div class="purchase-add-action"><button id="purchase-add-item" class="button button-outline" type="button">＋ Agregar producto</button></div>
+                </div>
+              </div>
+              <div class="field-wide purchase-cart-panel">
+                <div class="card-heading"><h4>Detalle de la compra</h4><span id="purchase-cart-count" class="muted">0 productos</span></div>
+                <ul id="purchase-cart-items" class="purchase-cart-items"><li class="muted">Agregá los productos recibidos.</li></ul>
+                <div class="purchase-totals">
+                  <p><span>Subtotal</span><strong id="purchase-subtotal">—</strong></p>
+                  <p><span>Descuento</span><strong id="purchase-discount-preview">—</strong></p>
+                  <p class="purchase-grand-total"><span>Total</span><strong id="purchase-total">—</strong></p>
+                </div>
+              </div>
+              <label>Descuento<input id="purchase-discount" name="discount" type="number" min="0" step="0.01" value="0"></label>
+              <label>Abono inicial<input id="purchase-initial-payment" name="initialPayment" type="number" min="0" step="0.01" value="0"></label>
+              <label>Forma de pago<select id="purchase-payment-method" name="paymentMethod"><option value="cash">Efectivo</option><option value="transfer">Transferencia</option><option value="card">Tarjeta</option><option value="other">Otro</option></select></label>
+              <label>Vencimiento (si queda saldo)<input id="purchase-due-date" name="dueDate" type="date"></label>
+              <label class="field-wide">Notas<input id="purchase-notes" name="notes" maxlength="500"></label>
+              <div class="field-wide form-actions">
+                <button id="purchase-submit" class="button button-dark" type="submit">Registrar compra y entrada de stock</button>
+                <p id="purchase-message" class="form-message" role="status" aria-live="polite"></p>
+              </div>
+            </form>
+          </section>
+          <section class="procurement-panel purchase-history-panel" aria-labelledby="purchase-history-title">
+            <div class="card-heading"><div><p class="eyebrow">HISTORIAL</p><h3 id="purchase-history-title">Compras a proveedores</h3></div><span id="purchase-history-count" class="muted">—</span></div>
+            <div id="purchase-payables-summary" class="purchase-payables-summary" aria-live="polite"></div>
+            <div class="table-wrap admin-table-wrap">
+              <table><thead><tr><th>Fecha</th><th>Proveedor</th><th>Detalle</th><th>Total</th><th>Pagado</th><th>Pendiente</th><th>Acciones</th></tr></thead>
+              <tbody id="purchase-history-table"><tr><td colspan="7" class="muted">Cargando compras…</td></tr></tbody></table>
+            </div>
+          </section>
+        </section>
+        <dialog id="supplier-profile-dialog" class="supplier-profile-dialog" aria-labelledby="supplier-profile-title">
+          <header class="supplier-dialog-header">
+            <div><p class="eyebrow">EXPEDIENTE DE PROVEEDOR</p><h2 id="supplier-profile-title">Proveedor</h2><p id="supplier-profile-contact" class="muted"></p></div>
+            <button id="supplier-profile-close" class="button button-outline" type="button">Cerrar</button>
+          </header>
+          <div id="supplier-profile-summary" class="supplier-profile-summary"><p class="muted">Cargando resumen…</p></div>
+          <section class="supplier-profile-history">
+            <div class="card-heading"><h3>Historial de compras</h3></div>
+            <div id="supplier-profile-purchases" class="supplier-profile-purchases"></div>
+          </section>
+        </dialog>
+        <dialog id="purchase-payment-dialog" class="purchase-payment-dialog" aria-labelledby="purchase-payment-title">
+          <header class="supplier-dialog-header">
+            <div><p class="eyebrow">CUENTA POR PAGAR</p><h2 id="purchase-payment-title">Abonos al proveedor</h2></div>
+            <button id="purchase-payment-close" class="button button-outline" type="button">Cerrar</button>
+          </header>
+          <p id="purchase-payment-summary" class="muted"></p>
+          <form id="purchase-payment-form" class="form-grid">
+            <label>Importe del abono<input id="purchase-payment-amount" type="number" min="0.01" step="0.01" required></label>
+            <label>Fecha<input id="purchase-payment-date" type="date" required></label>
+            <label class="field-wide">Forma de pago<select id="purchase-payment-method"><option value="cash">Efectivo</option><option value="transfer">Transferencia</option><option value="card">Tarjeta</option><option value="other">Otro</option></select></label>
+            <div class="field-wide"><button class="button button-dark" type="submit">Registrar abono</button><p id="purchase-payment-message" class="form-message" role="status" aria-live="polite"></p></div>
+          </form>
+          <ul id="purchase-payment-history" class="purchase-payment-history"></ul>
+        </dialog>
       </section>
       <section id="admin-panel-settings" class="admin-module" data-admin-panel="settings" role="region" aria-labelledby="admin-nav-settings" hidden>
         <header class="admin-settings-heading">

@@ -79,6 +79,14 @@ let editingCustomerId = null;
 let saleCart = [];
 let creditOverview = [];
 let creditOrders = [];
+let suppliers = [];
+let purchases = [];
+let purchaseCart = [];
+let inventoryIntelligence = [];
+let editingSupplierId = null;
+let activeSupplierId = null;
+let activePurchaseId = null;
+let procurementInitialized = false;
 let activeCreditOrderId = null;
 let activeCustomerProfileId = null;
 let editingId = null;
@@ -459,6 +467,7 @@ async function refresh() {
   data=result;
   renderProducts(); renderCategories(); renderPdfFilters(); renderContactsAdmin(); renderStats(); renderInventorySummary(); renderInventoryTypeChart(); renderInventoryAudienceChart(); renderInventoryCapitalChart(); syncDashboardInsightsVisibility(); renderInventoryStockAlerts(); renderCatalogSettings(); renderStorefrontSettings();
   initializeSalesForm();
+  initializeProcurement();
   await refreshStockMovements();
   try { await ensureCustomersLoaded(); }
   catch { renderCustomerSummary(); }
@@ -466,7 +475,278 @@ async function refresh() {
   catch { renderCreditPortfolioUnavailable(); }
   try { await refreshDashboardFinanceSummary(); }
   catch { renderDashboardFinanceUnavailable(); }
+  try { await refreshProcurement(); }
+  catch(error) {
+    const host=$("#suppliers-list-summary");
+    if(host)host.textContent="Proveedores y compras requieren la migración 0009 y la API actualizada.";
+  }
+  try { await refreshInventoryIntelligence(); }
+  catch {
+    const details=$("#inventory-intelligence");if(details)details.hidden=true;
+  }
 }
+
+function supplierCurrencyOptions(selected = "") {
+  const select=$("#supplier-currency");
+  const purchaseCurrency=$("#purchase-currency");
+  const currencies=(data.currencies||[]).filter(item=>item?.enabled!==false);
+  if(select)select.innerHTML=currencies.map(item=>'<option value="'+escapeHtml(item.code)+'">'+escapeHtml(item.code+' · '+item.name)+'</option>').join("");
+  if(select)select.value=currencies.some(item=>item.code===selected)?selected:(currencies[0]?.code||"");
+  if(purchaseCurrency){
+    purchaseCurrency.innerHTML=currencies.map(item=>'<option value="'+escapeHtml(item.code)+'">'+escapeHtml(item.code)+'</option>').join("");
+    purchaseCurrency.value=currencies.some(item=>item.code===selected)?selected:(currencies[0]?.code||"");
+  }
+}
+function renderSuppliers() {
+  const host=$("#suppliers-list"),summary=$("#suppliers-list-summary");
+  if(!host)return;
+  const query=String($("#suppliers-search")?.value||"").normalize("NFD").replace(/[\u0300-\u036f]/gu,"").toLowerCase().trim();
+  const visible=suppliers.filter(item=>!query||[item.name,item.contactName,item.phone,item.city,item.country,item.email].join(" ").normalize("NFD").replace(/[\u0300-\u036f]/gu,"").toLowerCase().includes(query));
+  if(summary)summary.textContent=visible.length+" de "+suppliers.length+" proveedores";
+  const typeLabels={inspired:"Inspiraciones",arabic:"Árabes",designer:"Diseñador",niche:"Nicho",wholesale:"Mayorista",other:"Otro"};
+  host.innerHTML=visible.map(item=>'<li class="supplier-list-item"><span class="supplier-list-copy"><strong>'+escapeHtml(item.name)+'</strong><small>'+escapeHtml(typeLabels[item.supplierType]||"Otro")+' · '+escapeHtml([item.city,item.country].filter(Boolean).join(", ")||"Ubicación no indicada")+'</small><small>'+escapeHtml(item.phone||item.email||"Sin contacto")+' · '+Number(item.purchaseCount||0)+' compras</small></span><span class="supplier-list-actions"><button type="button" data-supplier-profile="'+escapeHtml(item.id)+'">Expediente</button><button type="button" data-supplier-edit="'+escapeHtml(item.id)+'">Editar</button><button type="button" data-supplier-toggle="'+escapeHtml(item.id)+'" data-active="'+(item.isActive?"false":"true")+'">'+(item.isActive?"Desactivar":"Activar")+'</button></span></li>').join("")||'<li class="muted">No hay proveedores que coincidan.</li>';
+  host.querySelectorAll("[data-supplier-edit]").forEach(button=>button.addEventListener("click",()=>editSupplier(button.dataset.supplierEdit)));
+  host.querySelectorAll("[data-supplier-profile]").forEach(button=>button.addEventListener("click",()=>void openSupplierProfile(button.dataset.supplierProfile)));
+  host.querySelectorAll("[data-supplier-toggle]").forEach(button=>button.addEventListener("click",()=>void toggleSupplier(button.dataset.supplierToggle,button.dataset.active==="true")));
+  const active=suppliers.filter(item=>item.isActive).length;
+  const count=$("#procurement-summary-count");if(count)count.textContent=active+" activos · "+suppliers.length+" total";
+}
+function resetSupplierForm() {
+  const form=$("#supplier-form");if(!form)return;
+  form.reset();$("#supplier-id").value="";$("#supplier-country").value="Nicaragua";$("#supplier-active").checked=true;
+  editingSupplierId=null;$("#supplier-form-title").textContent="Registrar proveedor";
+  $("#supplier-save").textContent="Guardar proveedor";$("#supplier-cancel-edit").hidden=true;
+}
+function editSupplier(id) {
+  const item=suppliers.find(row=>String(row.id)===String(id));if(!item)return;
+  editingSupplierId=String(item.id);
+  $("#supplier-id").value=item.id;$("#supplier-name").value=item.name;
+  $("#supplier-contact-name").value=item.contactName||"";$("#supplier-phone").value=item.phone||"";
+  $("#supplier-email").value=item.email||"";$("#supplier-country").value=item.country||"Nicaragua";
+  $("#supplier-city").value=item.city||"";$("#supplier-type").value=item.supplierType||"other";
+  supplierCurrencyOptions(item.currencyCode);$("#supplier-payment-terms").value=item.paymentTerms||"";
+  $("#supplier-notes").value=item.notes||"";$("#supplier-active").checked=item.isActive!==false;
+  $("#supplier-form-title").textContent="Editar proveedor";$("#supplier-save").textContent="Guardar cambios";
+  $("#supplier-cancel-edit").hidden=false;$("#supplier-form").scrollIntoView({behavior:"smooth",block:"start"});
+  $("#supplier-name").focus({preventScroll:true});
+}
+async function toggleSupplier(id,isActive) {
+  try{
+    const result=await api("/api/admin/suppliers/"+encodeURIComponent(id)+"/status",{method:"PATCH",body:JSON.stringify({isActive})});
+    if(!result.success)throw new Error("No se confirmó el cambio de estado");
+    await refreshProcurement();
+    message("#supplier-message",isActive?"Proveedor activado.":"Proveedor desactivado.");
+  }catch(error){message("#supplier-message",error.message,true);}
+}
+function renderPurchaseCart() {
+  const host=$("#purchase-cart-items");if(!host)return;
+  const currency=$("#purchase-currency")?.value||"NIO";
+  const subtotal=purchaseCart.reduce((sum,item)=>sum+item.unitCost*item.quantity,0);
+  const discount=Math.max(0,Number($("#purchase-discount")?.value)||0);
+  const total=Math.max(0,subtotal-discount);
+  const count=$("#purchase-cart-count");if(count)count.textContent=purchaseCart.length+" productos";
+  host.innerHTML=purchaseCart.map(item=>'<li><span><strong>'+escapeHtml(item.productName)+'</strong><small>'+item.quantity+' × '+formatMoney(item.unitCost,currency)+'</small></span><strong>'+formatMoney(item.quantity*item.unitCost,currency)+'</strong><button type="button" data-purchase-remove="'+escapeHtml(item.productId)+'" aria-label="Quitar '+escapeHtml(item.productName)+'">Quitar</button></li>').join("")||'<li class="muted">Agregá los productos recibidos.</li>';
+  host.querySelectorAll("[data-purchase-remove]").forEach(button=>button.addEventListener("click",()=>{purchaseCart=purchaseCart.filter(item=>item.productId!==button.dataset.purchaseRemove);renderPurchaseCart();}));
+  $("#purchase-subtotal").textContent=purchaseCart.length?formatMoney(subtotal,currency):"—";
+  $("#purchase-discount-preview").textContent=purchaseCart.length?formatMoney(discount,currency):"—";
+  $("#purchase-total").textContent=purchaseCart.length?formatMoney(total,currency):"—";
+  const payment=$("#purchase-initial-payment");
+  if(payment){payment.max=String(total);if(Number(payment.value)>total)payment.value=String(total);}
+}
+function syncPurchaseProductOptions() {
+  const currency=$("#purchase-currency")?.value||"";
+  const select=$("#purchase-product");if(!select)return;
+  const selected=select.value;
+  const products=(data.products||[]).filter(item=>String(item.purchaseCostCurrencyCode||item.price?.currency||"").toUpperCase()===String(currency).toUpperCase());
+  select.innerHTML='<option value="">Seleccionar producto</option>'+products.map(item=>'<option value="'+escapeHtml(item.id)+'">'+escapeHtml(item.name)+'</option>').join("");
+  if(products.some(item=>String(item.id)===selected))select.value=selected;
+  const product=products.find(item=>String(item.id)===String(select.value));
+  if(product)$("#purchase-unit-cost").value=String(product.purchaseCost??0);
+  else $("#purchase-unit-cost").value="";
+}
+function syncPurchaseSupplier() {
+  const supplier=suppliers.find(item=>String(item.id)===$("#purchase-supplier")?.value);
+  const currency=$("#purchase-currency");
+  if(!supplier){currency.disabled=false;syncPurchaseProductOptions();return;}
+  currency.value=supplier.currencyCode;currency.disabled=true;
+  syncPurchaseProductOptions();renderPurchaseCart();
+}
+function renderPurchases() {
+  const host=$("#purchase-history-table");if(!host)return;
+  const count=$("#purchase-history-count");if(count)count.textContent=purchases.length+" compras";
+  const payableHost=$("#purchase-payables-summary");
+  if(payableHost){
+    const balances=new Map();
+    for(const purchase of purchases)if(Number(purchase.balance)>0)balances.set(purchase.currency,(balances.get(purchase.currency)||0)+Number(purchase.balance));
+    payableHost.innerHTML=[...balances.entries()].sort(([a],[b])=>a.localeCompare(b)).map(([currency,balance])=>'<article><span>Por pagar · '+escapeHtml(currency)+'</span><strong>'+formatMoney(balance,currency)+'</strong></article>').join("")||'<p class="muted">No hay saldos pendientes con proveedores.</p>';
+  }
+  host.innerHTML=purchases.map(item=>{
+    const detail=item.items.map(line=>escapeHtml(line.productName)+" × "+Number(line.quantity)).join(", ");
+    return '<tr><td data-label="Fecha">'+escapeHtml(item.purchasedAt)+'</td><td data-label="Proveedor">'+escapeHtml(item.supplierName)+'</td><td data-label="Detalle">'+detail+'</td><td data-label="Total">'+formatMoney(item.total,item.currency)+'</td><td data-label="Pagado">'+formatMoney(item.paid,item.currency)+'</td><td data-label="Pendiente">'+formatMoney(item.balance,item.currency)+'</td><td data-label="Acciones"><button type="button" class="button button-outline purchase-payment-open" data-purchase-payment="'+escapeHtml(item.id)+'">'+(Number(item.balance)>0?"Abonar":"Ver pagos")+'</button></td></tr>';
+  }).join("")||'<tr><td colspan="7" class="muted">Todavía no hay compras registradas.</td></tr>';
+  host.querySelectorAll("[data-purchase-payment]").forEach(button=>button.addEventListener("click",()=>void openPurchasePayment(button.dataset.purchasePayment)));
+}
+async function refreshProcurement() {
+  const [supplierResult,purchaseResult]=await Promise.all([
+    api("/api/admin/suppliers"),api("/api/admin/purchases?limit=100")
+  ]);
+  suppliers=Array.isArray(supplierResult.suppliers)?supplierResult.suppliers:[];
+  purchases=Array.isArray(purchaseResult.purchases)?purchaseResult.purchases:[];
+  const supplierSelect=$("#purchase-supplier");
+  const current=supplierSelect?.value||"";
+  if(supplierSelect){
+    const active=suppliers.filter(item=>item.isActive);
+    supplierSelect.innerHTML='<option value="">Seleccionar proveedor</option>'+active.map(item=>'<option value="'+escapeHtml(item.id)+'">'+escapeHtml(item.name)+'</option>').join("");
+    supplierSelect.value=active.some(item=>String(item.id)===current)?current:"";
+  }
+  supplierCurrencyOptions($("#supplier-currency")?.value||data.settings?.primaryCurrency||data.currencies?.[0]?.code||"NIO");
+  renderSuppliers();renderPurchases();syncPurchaseSupplier();
+}
+async function refreshInventoryIntelligence() {
+  const result=await api("/api/admin/inventory/intelligence");
+  inventoryIntelligence=Array.isArray(result.products)?result.products:[];
+  const details=$("#inventory-intelligence");if(!details)return;
+  const active=inventoryIntelligence.filter(item=>item.status!=="healthy").length;
+  const count=$("#inventory-intelligence-count");
+  if(count)count.textContent=active+" alertas · "+inventoryIntelligence.length+" productos";
+  const host=$("#inventory-intelligence-table"),summary=$("#inventory-intelligence-summary");
+  if(summary){
+    const out=inventoryIntelligence.filter(item=>item.status==="out").length;
+    const low=inventoryIntelligence.filter(item=>item.status==="low").length;
+    const reorder=inventoryIntelligence.reduce((sum,item)=>sum+Number(item.suggestedReorder||0),0);
+    summary.innerHTML='<article><span>Agotados</span><strong>'+out+'</strong></article><article><span>Stock bajo</span><strong>'+low+'</strong></article><article><span>Unidades sugeridas</span><strong>'+reorder+'</strong></article>';
+  }
+  if(host)host.innerHTML=inventoryIntelligence.map(item=>{
+    const stockStatus=item.status==="out"?"Agotado":item.status==="low"?"Stock bajo":"Normal";
+    const coverage=item.coverageDays===null?"Sin rotación":Number(item.coverageDays).toLocaleString("es-NI",{maximumFractionDigits:1})+" días";
+    const lastCost=item.lastPurchaseCost===null?"—":formatMoney(item.lastPurchaseCost,item.currency);
+    return '<tr><td data-label="Producto"><strong>'+escapeHtml(item.productName)+'</strong><small class="inventory-intelligence-status '+escapeHtml(item.status)+'">'+stockStatus+'</small></td><td data-label="Stock">'+Number(item.stock).toLocaleString("es-NI")+'</td><td data-label="Vendidos · 30 días">'+Number(item.unitsSold30d).toLocaleString("es-NI")+'</td><td data-label="Cobertura">'+coverage+'</td><td data-label="Reponer">'+(item.suggestedReorder?Number(item.suggestedReorder).toLocaleString("es-NI"):"—")+'</td><td data-label="Último proveedor">'+escapeHtml(item.lastSupplierName||"—")+'</td><td data-label="Último costo">'+lastCost+'</td></tr>';
+  }).join("")||'<tr><td colspan="7" class="muted">Todavía no hay productos en el inventario.</td></tr>';
+  details.hidden=inventoryIntelligence.length===0;
+}
+async function openSupplierProfile(id) {
+  activeSupplierId=String(id);
+  const dialog=$("#supplier-profile-dialog");
+  $("#supplier-profile-summary").innerHTML='<p class="muted">Cargando resumen…</p>';
+  $("#supplier-profile-purchases").innerHTML="";
+  try{
+    const result=await api("/api/admin/suppliers/"+encodeURIComponent(activeSupplierId)+"/profile");
+    const profile=result.profile,supplier=profile.supplier;
+    $("#supplier-profile-title").textContent=supplier.name;
+    $("#supplier-profile-contact").textContent=[supplier.contactName,supplier.phone,supplier.email,[supplier.city,supplier.country].filter(Boolean).join(", ")].filter(Boolean).join(" · ");
+    $("#supplier-profile-summary").innerHTML=(profile.summary||[]).map(row=>'<article class="supplier-profile-currency"><h3>'+escapeHtml(row.currency)+'</h3><div class="supplier-profile-metrics"><div><span>Comprado</span><strong>'+formatMoney(row.purchased,row.currency)+'</strong></div><div><span>Pagado</span><strong>'+formatMoney(row.paid,row.currency)+'</strong></div><div><span>Pendiente</span><strong>'+formatMoney(row.outstanding,row.currency)+'</strong></div><div><span>Órdenes</span><strong>'+Number(row.orderCount)+'</strong></div></div><small>Última compra: '+escapeHtml(row.lastPurchaseAt||"—")+'</small></article>').join("")||'<p class="muted">Este proveedor todavía no tiene compras.</p>';
+    $("#supplier-profile-purchases").innerHTML=(profile.purchases||[]).map(order=>{
+      const items=order.items.map(item=>'<li>'+escapeHtml(item.productName)+' · '+Number(item.quantity)+' × '+formatMoney(item.unitCost,order.currency)+'</li>').join("");
+      const payments=(order.payments||[]).map(payment=>'<li><span>'+escapeHtml(payment.paidAt)+' · '+escapeHtml(payment.paymentMethod)+'</span><strong>'+formatMoney(payment.amount,order.currency)+'</strong></li>').join("");
+      return '<article class="supplier-profile-purchase"><div><strong>'+escapeHtml(order.invoiceNumber||"Compra sin factura")+'</strong><small>'+escapeHtml(order.purchasedAt)+' · '+order.items.length+' productos</small></div><strong>'+formatMoney(order.total,order.currency)+'</strong><small>Pagado '+formatMoney(order.paid,order.currency)+' · Pendiente '+formatMoney(order.balance,order.currency)+'</small><details class="supplier-profile-purchase-details"><summary>Ver productos y pagos</summary><ul>'+items+'</ul><ul class="purchase-payment-history">'+(payments||'<li class="muted">Sin abonos registrados</li>')+'</ul></details></article>';
+    }).join("")||'<p class="muted">Sin historial de compras.</p>';
+    if(typeof dialog.showModal==="function")dialog.showModal();else dialog.hidden=false;
+  }catch(error){message("#supplier-message",error.message,true);}
+}
+async function openPurchasePayment(id) {
+  const order=purchases.find(item=>String(item.id)===String(id));if(!order)return;
+  activePurchaseId=String(order.id);
+  $("#purchase-payment-title").textContent="Abonos · "+order.supplierName;
+  $("#purchase-payment-summary").textContent="Total "+formatMoney(order.total,order.currency)+" · Pendiente "+formatMoney(order.balance,order.currency);
+  $("#purchase-payment-amount").max=String(order.balance);$("#purchase-payment-amount").value="";
+  $("#purchase-payment-form").hidden=Number(order.balance)<=0;
+  $("#purchase-payment-date").value=new Date().toLocaleDateString("en-CA");
+  $("#purchase-payment-history").innerHTML='<li class="muted">Cargando pagos…</li>';
+  const dialog=$("#purchase-payment-dialog");
+  try{
+    const result=await api("/api/admin/purchases/"+encodeURIComponent(order.id)+"/payments");
+    $("#purchase-payment-history").innerHTML=(result.payments||[]).map(payment=>'<li><span>'+escapeHtml(payment.paidAt)+' · '+escapeHtml(payment.paymentMethod)+'</span><strong>'+formatMoney(payment.amount,payment.currency)+'</strong></li>').join("")||'<li class="muted">No hay pagos registrados.</li>';
+    if(typeof dialog.showModal==="function")dialog.showModal();else dialog.hidden=false;
+  }catch(error){message("#purchase-payment-message",error.message,true);}
+}
+function initializeProcurement() {
+  if(procurementInitialized)return;
+  const supplierForm=$("#supplier-form"),purchaseForm=$("#purchase-form");
+  if(!supplierForm||!purchaseForm)return;
+  procurementInitialized=true;
+  supplierForm.addEventListener("submit",async event=>{
+    event.preventDefault();
+    const button=$("#supplier-save");button.disabled=true;
+    const payload={
+      name:$("#supplier-name").value,contactName:$("#supplier-contact-name").value,
+      phone:$("#supplier-phone").value,email:$("#supplier-email").value,
+      country:$("#supplier-country").value,city:$("#supplier-city").value,
+      supplierType:$("#supplier-type").value,currencyCode:$("#supplier-currency").value,
+      paymentTerms:$("#supplier-payment-terms").value,notes:$("#supplier-notes").value,
+      isActive:$("#supplier-active").checked
+    };
+    try{
+      const route=editingSupplierId?"/api/admin/suppliers/"+encodeURIComponent(editingSupplierId):"/api/admin/suppliers";
+      const result=await api(route,{method:editingSupplierId?"PUT":"POST",body:JSON.stringify(payload)});
+      if(!result.success||!result.supplier)throw new Error("La API no confirmó el proveedor.");
+      resetSupplierForm();await refreshProcurement();message("#supplier-message","Proveedor guardado correctamente.");
+    }catch(error){message("#supplier-message",error.message,true);}
+    finally{button.disabled=false;}
+  });
+  $("#supplier-cancel-edit").addEventListener("click",resetSupplierForm);
+  $("#suppliers-search").addEventListener("input",renderSuppliers);
+  $("#purchase-supplier").addEventListener("change",syncPurchaseSupplier);
+  $("#purchase-currency").addEventListener("change",()=>{syncPurchaseProductOptions();renderPurchaseCart();});
+  $("#purchase-product").addEventListener("change",syncPurchaseProductOptions);
+  $("#purchase-discount").addEventListener("input",renderPurchaseCart);
+  $("#purchase-initial-payment").addEventListener("input",renderPurchaseCart);
+  $("#purchase-add-item").addEventListener("click",()=>{
+    const productId=$("#purchase-product").value,product=data.products.find(item=>String(item.id)===String(productId));
+    const quantity=Number($("#purchase-quantity").value),unitCost=Number($("#purchase-unit-cost").value);
+    if(!product||!Number.isSafeInteger(quantity)||quantity<1||quantity>100000||!Number.isFinite(unitCost)||unitCost<0){
+      message("#purchase-message","Revisá el producto, la cantidad y el costo unitario.",true);return;
+    }
+    const existing=purchaseCart.find(item=>item.productId===productId);
+    if(existing){existing.quantity+=quantity;existing.unitCost=unitCost;}
+    else purchaseCart.push({productId,productName:product.name,quantity,unitCost});
+    $("#purchase-quantity").value="1";renderPurchaseCart();message("#purchase-message",product.name+" añadido a la compra.");
+  });
+  purchaseForm.addEventListener("submit",async event=>{
+    event.preventDefault();
+    if(!purchaseCart.length){message("#purchase-message","Agregá al menos un producto recibido.",true);return;}
+    const button=$("#purchase-submit");button.disabled=true;
+    const payload={
+      supplierId:$("#purchase-supplier").value,currency:$("#purchase-currency").value,
+      purchasedAt:$("#purchase-date").value,invoiceNumber:$("#purchase-invoice").value,
+      items:purchaseCart.map(item=>({productId:item.productId,quantity:item.quantity,unitCost:item.unitCost})),
+      discount:Number($("#purchase-discount").value||0),initialPayment:Number($("#purchase-initial-payment").value||0),
+      paymentMethod:$("#purchase-payment-method").value,dueDate:$("#purchase-due-date").value,
+      notes:$("#purchase-notes").value
+    };
+    try{
+      const result=await api("/api/admin/purchases",{method:"POST",body:JSON.stringify(payload)});
+      if(!result.success||!result.purchase)throw new Error("La API no confirmó la compra.");
+      purchaseCart=[];purchaseForm.reset();$("#purchase-quantity").value="1";
+      $("#purchase-date").value=new Date().toLocaleDateString("en-CA");
+      $("#purchase-discount").value="0";$("#purchase-initial-payment").value="0";
+      await refresh();await refreshProcurement();await refreshInventoryIntelligence();
+      renderPurchaseCart();message("#purchase-message","Compra registrada. Se sumó el stock y se actualizó el costo de compra.");
+    }catch(error){message("#purchase-message",error.message,true);}
+    finally{button.disabled=false;}
+  });
+  $("#purchase-payment-form").addEventListener("submit",async event=>{
+    event.preventDefault();if(!activePurchaseId)return;
+    const amount=Number($("#purchase-payment-amount").value);
+    const button=event.currentTarget.querySelector('button[type="submit"]');button.disabled=true;
+    try{
+      const result=await api("/api/admin/purchases/"+encodeURIComponent(activePurchaseId)+"/payments",{method:"POST",body:JSON.stringify({
+        amount,paidAt:$("#purchase-payment-date").value,paymentMethod:$("#purchase-payment-method").value
+      })});
+      if(!result.success)throw new Error("La API no confirmó el abono.");
+      $("#purchase-payment-dialog").close();await refreshProcurement();
+      message("#purchase-message","Abono registrado. La cuenta pendiente se actualizó.");
+    }catch(error){message("#purchase-payment-message",error.message,true);}
+    finally{button.disabled=false;}
+  });
+  $("#supplier-profile-close").addEventListener("click",()=>$("#supplier-profile-dialog").close());
+  $("#purchase-payment-close").addEventListener("click",()=>$("#purchase-payment-dialog").close());
+  $("#purchase-date").value=new Date().toLocaleDateString("en-CA");
+  $("#purchase-quantity").value="1";
+  $("#purchase-discount").value="0";$("#purchase-initial-payment").value="0";
+  supplierCurrencyOptions(data.settings?.primaryCurrency||data.currencies?.[0]?.code||"NIO");
+  renderPurchaseCart();
+}
+
 function renderStats() {
   $("#stat-products").textContent=data.products.length;
   $("#stat-published").textContent=data.products.filter(item=>item.status==="published").length;
@@ -733,7 +1013,7 @@ function renderStockMovements(rows) {
   details.hidden=entries.length===0;
   const count=$("#stock-movements-count");
   if(count)count.textContent=entries.length.toLocaleString("es-NI")+" movimientos";
-  const labels={initial:"Stock inicial",adjustment:"Ajuste",sale:"Venta",sale_reversal:"Reintegro",product_removed:"Producto retirado"};
+  const labels={initial:"Stock inicial",adjustment:"Ajuste",sale:"Venta",sale_reversal:"Reintegro",purchase:"Compra recibida",product_removed:"Producto retirado"};
   body.innerHTML=entries.map(item=>{
     const change=Number(item.quantityChange)||0;
     const sign=change>0?"+":"";

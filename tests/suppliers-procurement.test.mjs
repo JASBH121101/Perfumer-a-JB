@@ -1,0 +1,127 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { spawnSync } from "node:child_process";
+
+const read = path => readFile(new URL("../" + path, import.meta.url), "utf8");
+const migration = await read("migrations/0009_suppliers_procurement.sql");
+const repository = await read("src/platform/postgres-catalog-repository.mjs");
+const application = await read("src/application/catalog-application.mjs");
+const worker = await read("src/worker/index.mjs");
+const html = await read("public/admin/index.html");
+const js = await read("public/assets/admin-v2.js");
+const css = await read("public/assets/admin-mobile-pwa.css");
+const serviceWorker = await read("public/admin/sw.js");
+const previewServer = await read("scripts/performance-preview-server.mjs");
+
+test("Migration 0009 creates supplier directory, purchase orders, items and payment history", () => {
+  for (const table of ["suppliers", "purchase_orders", "purchase_order_items", "purchase_order_payments"]) {
+    assert.match(migration, new RegExp("CREATE TABLE IF NOT EXISTS " + table, "u"));
+  }
+  assert.match(migration, /supplier_type[\s\S]*?inspired[\s\S]*?arabic[\s\S]*?designer[\s\S]*?niche/u);
+  assert.match(migration, /REFERENCES suppliers\(id\) ON DELETE RESTRICT/u);
+  assert.match(migration, /REFERENCES products\(id\) ON DELETE RESTRICT/u);
+  assert.match(migration, /'purchase'/u);
+  assert.match(migration, /ALTER TABLE inventory_stock_movements/u);
+});
+
+test("Purchase intake atomically inserts lines, increases stock and appends an auditable movement", () => {
+  assert.match(repository, /async createPurchaseOrder\(order\)/u);
+  assert.match(repository, /stock_quantity = p\.stock_quantity \+ i\.quantity/u);
+  assert.match(repository, /purchase_cost_minor = x\.unit_cost_minor/u);
+  assert.match(repository, /'purchase'/u);
+  assert.match(repository, /quantity_before, quantity_after/u);
+  assert.match(repository, /movement_id: item\.movementId/u);
+  assert.match(repository, /product_id: item\.productId/u);
+});
+
+test("Supplier payments update the payable balance and retain a dated payment ledger", () => {
+  assert.match(repository, /async registerPurchasePayment\(orderId, payment\)/u);
+  assert.match(repository, /paid_minor = paid_minor \+ \?, balance_minor = balance_minor - \?/u);
+  assert.match(repository, /INSERT INTO purchase_order_payments/u);
+  assert.match(application, /async registerPurchasePayment\(orderId, input\)/u);
+  assert.match(application, /numeric > order\.balance/u);
+});
+
+test("Inventory intelligence combines recent physical sales and excludes historical sales", () => {
+  assert.match(repository, /async getInventoryIntelligence/u);
+  assert.match(repository, /o\.is_historical = 0/u);
+  assert.match(repository, /units_30d/u);
+  assert.match(repository, /coverageDays/u);
+  assert.match(repository, /suggestedReorder/u);
+  assert.match(repository, /last_supplier_name/u);
+});
+
+test("Worker exposes authenticated supplier, purchase and inventory intelligence endpoints", () => {
+  for (const route of [
+    "/api/admin/suppliers",
+    "/api/admin/purchases",
+    "/api/admin/inventory/intelligence",
+    "purchasePaymentMatch",
+    "supplierProfileMatch"
+  ]) assert.ok(worker.includes(route), "Worker route includes " + route);
+  assert.match(worker, /application\.createPurchaseOrder/u);
+  assert.match(worker, /application\.registerPurchasePayment/u);
+  assert.match(worker, /application\.getInventoryIntelligence/u);
+});
+
+test("Admin includes supplier directory, purchase intake, supplier dossier and payment dialog", () => {
+  for (const id of [
+    "supplier-form", "suppliers-list", "purchase-form", "purchase-cart-items",
+    "purchase-history-table", "purchase-payables-summary", "supplier-profile-dialog", "purchase-payment-dialog"
+  ]) assert.ok(html.includes('id="' + id + '"'), "Admin includes " + id);
+  assert.match(html, /Proveedores y compras/u);
+  assert.match(html, /Registrar compra y entrada de stock/u);
+});
+
+test("Admin wires procurement operations and inventory intelligence without adding navigation tabs", () => {
+  for (const route of [
+    "/api/admin/suppliers", "/api/admin/purchases",
+    "/api/admin/inventory/intelligence"
+  ]) assert.ok(js.includes(route), "Admin calls " + route);
+  assert.match(js, /refreshProcurement\(\)/u);
+  assert.match(js, /refreshInventoryIntelligence\(\)/u);
+  assert.match(html, /data-admin-nav="home"/u);
+  assert.match(html, /data-admin-nav="catalog"/u);
+  assert.match(html, /data-admin-nav="sales"/u);
+  assert.match(html, /data-admin-nav="credits"/u);
+  assert.match(html, /data-admin-nav="pdf"/u);
+  assert.match(html, /data-admin-nav="settings"/u);
+});
+
+test("Mobile procurement controls remain compact and touch-friendly", () => {
+  assert.match(css, /\.procurement-form input,[\s\S]*?min-height:42px/u);
+  assert.match(css, /@media\(max-width:650px\)/u);
+  assert.match(css, /\.supplier-list-actions button\{min-height:40px/u);
+  assert.match(css, /\.purchase-add-action button\{width:100%;min-height:44px/u);
+});
+
+test("Mobile functional QA seeds the synthetic owner session before first Admin reads", async () => {
+  const audit = await read("scripts/audit-admin-mobile-functional.mjs");
+  assert.match(audit, /sessionStorage\.setItem\("jb_session_token", "synthetic-qa-session"\)/u);
+  assert.match(audit, /initialSyntheticSession/u);
+  assert.match(audit, /Synthetic owner session must exist before Admin makes authenticated supplier\/procurement reads/u);
+});
+
+test("Synthetic preview permits only no-data procurement GET fixtures without a session", async () => {
+  const preview = await read("scripts/performance-preview-server.mjs");
+  assert.match(preview, /function isSyntheticReadOnlyProcurementRequest\(request, pathname\)/u);
+  assert.match(preview, /if \(request\.method !== "GET"\) return false/u);
+  for (const route of ["/api/admin/suppliers", "/api/admin/purchases", "/api/admin/inventory/intelligence"]) {
+    assert.ok(preview.includes('pathname === "' + route + '"'), "Read-only fixture includes " + route);
+  }
+  assert.match(preview, /!isSyntheticReadOnlyProcurementRequest\(request, pathname\)/u);
+  assert.match(preview, /if \(pathname\.startsWith\("\/api\/admin\/"\) &&\s*!isSyntheticAdminRequest\(request\)\s*&&\s*!isSyntheticReadOnlyProcurementRequest/u);
+});
+
+test("Synthetic performance preview server passes Node.js syntax validation", () => {
+  const path = new URL("../scripts/performance-preview-server.mjs", import.meta.url);
+  const result = spawnSync(process.execPath, ["--check", path.pathname], { encoding: "utf8" });
+  assert.equal(result.status, 0, result.stderr || result.stdout || "Preview server syntax check failed");
+});
+
+test("Admin assets and PWA shell cache are versioned for the new modules", () => {
+  assert.match(html, /admin-mobile-pwa\.css\?v=20261129-suppliers-procurement-inventory-v1/u);
+  assert.match(html, /admin-v2\.js\?v=20261129-suppliers-procurement-inventory-v1/u);
+  assert.match(serviceWorker, /perfumeria-jb-admin-shell-v38/u);
+});

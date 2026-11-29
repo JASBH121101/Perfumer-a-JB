@@ -33,7 +33,7 @@ test("iOS home-screen icon is a valid 180x180 PNG with standalone web-app metada
 });
 
 test("Service worker precaches only the static app shell and offline explanation", () => {
-  assert.match(worker, /perfumeria-jb-admin-shell-v(?:9|11|12|13|14|15|16|17|18|19|20|21|22|23|24|25|26|27|28|29|30|31|32|33|34|35|36|37)/);
+  assert.match(worker, /perfumeria-jb-admin-shell-v(?:9|11|12|13|14|15|16|17|18|19|20|21|22|23|24|25|26|27|28|29|30|31|32|33|34|35|36|37|38)/);
   assert.match(worker, /const OFFLINE_PAGE="\/admin\/offline\.html"/);
   assert.match(worker, /"\/manifest-admin\.json"/);
   assert.match(worker, /"\/assets\/admin-pwa-install\.js"/);
@@ -43,8 +43,8 @@ test("Service worker precaches only the static app shell and offline explanation
   assert.match(worker, /"\/assets\/catalog-transfer\.js"/);
   assert.match(worker, /"\/assets\/catalog-pdf\.js"/);
   assert.match(worker, /"\/assets\/campaign-templates\.js"/);
-  assert.match(adminHtml, /admin-v2\.js\?v=20261129-finance-customer-profile-v1/u);
-  assert.match(adminHtml, /admin-mobile-pwa\.css\?v=20261129-finance-customer-profile-v1/u);
+  assert.match(adminHtml, /admin-v2\.js\?v=20261129-suppliers-procurement-inventory-v1/u);
+  assert.match(adminHtml, /admin-mobile-pwa\.css\?v=20261129-suppliers-procurement-inventory-v1/u);
   assert.match(adminJs, /catalog-pdf\.js\?v=20261129-pdf-mobile-readable-v2/u);
   assert.match(adminJs, /campaign-templates\.js\?v=20261129-pdf-mobile-readable-v2/u);
   assert.ok(adminJs.includes("admin-session.js?v=20261122-remember-me-v2"));
