@@ -22,7 +22,7 @@ const viewports=[
 ];
 const themes=["light","dark"];
 const modules=["home","catalog","sales","credits","pdf","settings"];
-const result={schemaVersion:1,target:baseUrl.origin,viewports:[],checks:[],runtimeErrors:[],passed:false};
+const result={schemaVersion:1,target:baseUrl.origin,viewports:[],creditLedgerViewports:[],checks:[],runtimeErrors:[],passed:false};
 const check=(name,details={})=>result.checks.push({name,passed:true,...details});
 
 await mkdir(screenshotRoot,{recursive:true});
@@ -64,6 +64,45 @@ try{
           assert.ok(controls.every(item=>item.visible&&item.height>=44),"All product filters must remain visible and touch-friendly");
           assert.ok(controls.every(item=>item.left>=0&&item.right<=geometry.viewportWidth+1),"Product filters must stay inside the viewport");
           assert.ok(geometry.scrollWidth<=geometry.width+1,"Product filter toolbar must not overflow horizontally");
+        }
+        if(module==="credits"&&viewport.width<=650){
+          const ledger=await page.evaluate(()=>{
+            const panel=document.querySelector('[data-admin-panel="credits"]');
+            const wrap=panel?.querySelector(".credits-order-history .table-wrap");
+            const table=panel?.querySelector(".credits-order-history table");
+            const body=table?.querySelector("tbody");
+            const row=body?.querySelector("tr");
+            const heading=panel?.querySelector(".credits-order-history .card-heading");
+            const count=panel?.querySelector("#credit-orders-count");
+            const bounds=node=>node?node.getBoundingClientRect():null;
+            const tableRect=bounds(table),wrapRect=bounds(wrap),headingRect=bounds(heading);
+            return {
+              viewportWidth:document.documentElement.clientWidth,
+              wrapperWidth:wrap?.clientWidth??0,
+              wrapperScrollWidth:wrap?.scrollWidth??0,
+              wrapperOverflowX:wrap?getComputedStyle(wrap).overflowX:"",
+              tableWidth:tableRect?.width??0,
+              tableMinWidth:table?getComputedStyle(table).minWidth:"",
+              tableDisplay:table?getComputedStyle(table).display:"",
+              headDisplay:table?.querySelector("thead")?getComputedStyle(table.querySelector("thead")).display:"",
+              bodyDisplay:body?getComputedStyle(body).display:"",
+              rowDisplay:row?getComputedStyle(row).display:"",
+              rowWidth:bounds(row)?.width??0,
+              headingWidth:headingRect?.width??0,
+              headingScrollWidth:heading?.scrollWidth??0,
+              countText:count?.textContent?.trim()??""
+            };
+          });
+          assert.ok(ledger.wrapperWidth>0,"Credit ledger wrapper must be visible");
+          assert.ok(ledger.wrapperScrollWidth<=ledger.wrapperWidth+1,"Credit ledger must not need horizontal scrolling on mobile: "+JSON.stringify(ledger));
+          assert.ok(ledger.tableWidth<=ledger.wrapperWidth+1,"Credit ledger table must fit its mobile card: "+JSON.stringify(ledger));
+          assert.equal(ledger.tableMinWidth,"0px","Credit ledger must drop the desktop minimum table width on mobile");
+          assert.equal(ledger.headDisplay,"none","Mobile credit cards must hide the desktop table header");
+          assert.equal(ledger.bodyDisplay,"grid","Mobile credit rows must use the card grid layout");
+          assert.equal(ledger.rowDisplay,"grid","Each mobile credit row must render as a card");
+          assert.ok(ledger.headingScrollWidth<=ledger.headingWidth+1,"Credit ledger title and account count must fit the heading");
+          result.creditLedgerViewports.push({name:viewport.name,theme,...ledger});
+          check("Credit ledger becomes full-width responsive cards without horizontal scrolling",{viewport:viewport.name,theme,...ledger});
         }
         const metrics=await page.evaluate(({module})=>{
           const nav=document.querySelector(".admin-nav");

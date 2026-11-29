@@ -305,6 +305,27 @@ export function buildCatalogPdfHtml({
     'body.pdf-template-editorial .header{border-bottom:2px solid var(--pdf-accent);padding-bottom:10px}body.pdf-template-editorial h1,body.pdf-template-editorial .section-title{letter-spacing:.015em}' +
     'body.pdf-template-luxury .header{background:#171411;color:#fff8ee;padding:14px;border-bottom:3px solid var(--pdf-accent)}body.pdf-template-luxury .header h1{color:#fff8ee}body.pdf-template-luxury .eyebrow,body.pdf-template-luxury .section-title,body.pdf-template-luxury .price{color:var(--pdf-accent)}body.pdf-template-luxury .product-card{border-color:#c7ad87}' +
     'body.pdf-template-modern .header{border-bottom:4px solid var(--pdf-accent);padding-bottom:10px}body.pdf-template-modern .product-card{border:0;border-left:3px solid var(--pdf-accent);background:#fafafa}body.pdf-template-modern .section-title{color:var(--pdf-accent)}' +
+    "/* Bloque 2 — catálogo PDF de ancho completo y lectura A4. */" +
+    ".grid{grid-template-columns:minmax(0,1fr);gap:12px}" +
+    ".product-card{grid-template-columns:minmax(110px,26%) minmax(0,1fr);gap:14px;padding:12px;align-items:start}" +
+    ".product-visual{min-height:148px}" +
+    ".product-image,.product-placeholder{height:148px}" +
+    ".product-copy{min-width:0;overflow-wrap:anywhere;word-break:normal}" +
+    ".product-copy h2{font-size:15pt;line-height:1.2;overflow-wrap:anywhere}" +
+    ".category{font-size:7.5pt;letter-spacing:.08em}" +
+    ".classification{font-size:8pt}" +
+    ".inspiration,.description{font-size:8.2pt;line-height:1.5;overflow-wrap:anywhere}" +
+    ".details{gap:5px;margin-top:7px;font-size:7.8pt;line-height:1.4}" +
+    ".details div{display:grid;grid-template-columns:minmax(88px,26%) minmax(0,1fr);gap:8px;align-items:start}" +
+    ".details dt{flex:initial}" +
+    ".details dd{min-width:0;overflow-wrap:anywhere}" +
+    ".price{font-size:12pt;margin-top:9px}" +
+    ".product-actions{gap:7px;margin-top:9px}" +
+    ".product-action{padding:6px 10px;font-size:7.5pt}" +
+    ".section-title,.collection-title{break-after:avoid;page-break-after:avoid}" +
+    ".footer{break-inside:avoid;page-break-inside:avoid}" +
+    "@media screen and (max-width:600px){body{margin:8px auto;padding:10px}.preview-toolbar{margin:0 0 14px;max-width:100%;flex-wrap:wrap}.preview-toolbar div{min-width:0}.page{padding:12px}.product-card{grid-template-columns:minmax(96px,32%) minmax(0,1fr);gap:10px;padding:9px}.product-visual{min-height:126px}.product-image,.product-placeholder{height:126px}.product-copy h2{font-size:13pt}.details{font-size:7.5pt}.details div{grid-template-columns:minmax(78px,36%) minmax(0,1fr);gap:6px}.product-action{padding:6px 8px}}" +
+    "@media print{.grid{grid-template-columns:minmax(0,1fr);gap:10px}.product-card{grid-template-columns:minmax(110px,26%) minmax(0,1fr);break-inside:avoid;page-break-inside:avoid}.product-visual,.product-image,.product-placeholder{min-height:142px;height:142px}.details{font-size:8pt}}" +
     '</style></head><body class="pdf-template-' + pdfDesign.templateId + '" style="--pdf-accent:' + pdfDesign.accent + ';--pdf-paper:' + pdfDesign.paper + '">' + watermarkMarkup + '<nav class="preview-toolbar"><strong>Vista previa · Catálogo Perfumería JB</strong><div><button id="print-catalog" type="button">Imprimir / Guardar PDF</button><button id="close-catalog" type="button">Cerrar</button></div></nav>' + coverMarkup +
     '<main class="page"><header class="header">' + safeLogo +
     '<div class="header-copy"><p class="eyebrow">' + escapeHtml(pdfDesign.campaignName || "SELECCIÓN JB") + '</p><h1>Catálogo de fragancias</h1></div>' +

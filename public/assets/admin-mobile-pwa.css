@@ -1948,3 +1948,64 @@
   .admin-body .credit-payment-dialog__actions .button{width:100%;min-height:42px;}
   .admin-body .credit-payment-history__list li{align-items:flex-start;}
 }
+
+
+/* Bloque 3 — cartera móvil en tarjetas legibles, sin tabla desplazable. */
+@media(max-width:650px){
+  .admin-body .credits-order-history .table-wrap{overflow:visible;}
+  .admin-body .credits-order-history table{display:block;width:100%;min-width:0;table-layout:fixed;}
+  .admin-body .credits-order-history thead{display:none;}
+  .admin-body .credits-order-history tbody{display:grid;gap:10px;}
+  .admin-body .credits-order-history tbody tr{
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:0 9px;
+    min-width:0;
+    padding:7px 9px;
+    border:1px solid var(--line);
+    border-radius:10px;
+    background:var(--white);
+  }
+  .admin-body .credits-order-history tbody td{
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    min-width:0;
+    padding:8px 4px;
+    border-top:1px solid var(--line);
+    white-space:normal;
+    overflow-wrap:anywhere;
+    font-size:12px;
+    line-height:1.4;
+  }
+  .admin-body .credits-order-history tbody td::before{
+    content:attr(data-label);
+    display:block;
+    margin-bottom:3px;
+    color:var(--muted);
+    font-size:9px;
+    font-weight:700;
+    letter-spacing:.06em;
+    text-transform:uppercase;
+  }
+  .admin-body .credits-order-history tbody td:nth-child(1),
+  .admin-body .credits-order-history tbody td:nth-child(2){border-top:0;}
+  .admin-body .credits-order-history tbody td:nth-child(3),
+  .admin-body .credits-order-history tbody td:nth-child(8){grid-column:1/-1;}
+  .admin-body .credits-order-history tbody td:nth-child(3){font-weight:600;}
+  .admin-body .credits-order-history tbody td:nth-child(8){padding-top:10px;}
+  .admin-body .credits-order-history tbody td:nth-child(8) .credit-payment-open{
+    width:100%;
+    min-height:42px;
+    white-space:normal;
+  }
+  .admin-body .credits-order-history .card-heading{
+    align-items:flex-start;
+    flex-wrap:wrap;
+    gap:8px;
+  }
+  .admin-body .credits-order-history .card-heading>span{
+    flex:0 0 auto;
+    white-space:nowrap;
+  }
+}

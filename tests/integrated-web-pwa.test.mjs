@@ -190,7 +190,7 @@ test("Block 4 stock alert module is connected to dashboard and cache version is 
   assert.match(adminJs, /renderInventoryStockAlerts\(\)/u);
   assert.match(adminJs, /data\.settings\?\.stockLowThreshold \?\? 3/u);
   assert.match(adminHtml, /Alerta naranja de stock bajo/u);
-  assert.match(serviceWorker, /perfumeria-jb-admin-shell-v(?:27|28)/u);
+  assert.match(serviceWorker, /perfumeria-jb-admin-shell-v(?:27|28|29)/u);
 });
 
 
@@ -200,7 +200,7 @@ test("Inventory audience chart uses catalog audience and the stock-weighted brea
   assert.match(adminJs, /buildInventoryAudienceBreakdown\(data\.products\)/u);
   assert.match(adminJs, /renderInventoryAudienceChart\(\)/u);
   assert.match(adminJs, /\["audience","Público","select",\["Mujer","Hombre","Unisex"\]\]/u);
-  assert.match(serviceWorker, /perfumeria-jb-admin-shell-v(?:27|28)/u);
+  assert.match(serviceWorker, /perfumeria-jb-admin-shell-v(?:27|28|29)/u);
 });
 
 test("Block 3 capital chart preserves currency separation and renders its investment breakdown", () => {
@@ -209,5 +209,5 @@ test("Block 3 capital chart preserves currency separation and renders its invest
   assert.match(adminJs, /renderInventoryCapitalChart\(\)/u);
   assert.match(adminJs, /formatMoney\(segment\.investment, group\.currency\)/u);
   assert.match(adminHtml, /Cada moneda se presenta por separado/u);
-  assert.match(serviceWorker, /perfumeria-jb-admin-shell-v(?:27|28)/u);
+  assert.match(serviceWorker, /perfumeria-jb-admin-shell-v(?:27|28|29)/u);
 });

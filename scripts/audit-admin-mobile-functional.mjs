@@ -415,15 +415,33 @@ try{
   check("Cash cart records the discounted order total, costs, expenses and stock deduction once");
   await page.screenshot({path:resolve(screenshots,"sales-recorded-mobile.png"),fullPage:true});
 
-  // Create an isolated synthetic customer and record a credit sale with a down payment.
+  // Create an isolated synthetic customer; customer registration stays separate from credit-sale creation.
   await page.locator('.admin-nav [data-admin-nav="credits"]').click();
   await page.locator("#customer-full-name").fill("QA Credit Customer");
   await page.locator("#customer-phone").fill("87654321");
   await page.locator("#customer-form button[type=submit]").click();
   await page.waitForFunction(()=>document.querySelector("#customers-list")?.textContent.includes("QA Credit Customer"));
-  check("Customer directory creates a customer through the synthetic preview API");
+  check("Customer directory creates a customer through the synthetic preview API, independently from a sale");
 
+  // Create a second, distinct published perfume in the same isolated catalog.
+  await page.locator('.admin-nav [data-admin-nav="catalog"]').click();
+  await fillPerfume("QA Credit Duo Fragrance");
+  await page.locator('#product-form [name="status"]').selectOption("published");
+  await page.locator("#product-form button[type=submit]").click();
+  await page.waitForFunction(()=>document.querySelector("#products-table")?.textContent.includes("QA Credit Duo Fragrance"));
+  const duoProductRow=page.locator("#products-table tr").filter({hasText:"QA Credit Duo Fragrance"});
+  const creditDuoProductId=await duoProductRow.locator("[data-edit]").getAttribute("data-edit");
+  assert.ok(creditDuoProductId&&creditDuoProductId!=="qa-product-1","The credit combo must contain two distinct real product IDs");
+  check("A second published perfume with its own inventory ID is available for the credit combo",{creditDuoProductId});
+
+  // Reload the isolated Admin so the sale selector is repopulated from the saved synthetic products/customers.
+  await page.reload({waitUntil:"domcontentloaded"});
+  await page.waitForFunction(()=>document.querySelector("#dashboard")&&!document.querySelector("#dashboard").hidden,null,{timeout:15000});
   await page.locator('.admin-nav [data-admin-nav="sales"]').click();
+  const creditSaleDetails=page.locator(".sales-entry-details");
+  if(!(await creditSaleDetails.evaluate(node=>node.open)))await creditSaleDetails.locator("summary").click();
+  await creditSaleDetails.waitFor({state:"visible"});
+  await page.locator("#sale-product").waitFor({state:"visible"});
   await page.locator("#sale-product").selectOption("qa-product-1");
   await page.waitForFunction(()=>document.querySelector("#sale-unit-sale-price")?.value==="650");
   await page.locator('#sale-form [name="quantity"]').fill("1");
@@ -436,19 +454,112 @@ try{
   });
   await page.locator("#sale-due-date").fill(dueDate);
   await page.locator("#add-sale-item").click();
+  await page.locator("#sale-product").selectOption(creditDuoProductId);
+  await page.waitForFunction(()=>document.querySelector("#sale-unit-sale-price")?.value==="650");
+  await page.locator('#sale-form [name="quantity"]').fill("1");
+  await page.locator("#add-sale-item").click();
   assert.equal(await page.locator("#sale-credit-fields").isVisible(),true);
+  assert.equal(await page.locator("#sale-cart-items [data-remove-sale-item]").count(),2,"Credit order must retain both distinct perfume lines");
+  assert.match(await page.locator("#sale-cart-total").innerText(),/1,200|1200/u,"The duo discount of C$100 must apply once to two C$650 perfumes");
   await page.locator("#sale-form button[type=submit]").click();
   await page.waitForFunction(()=>document.querySelector("#sale-message")?.textContent.includes("Saldo pendiente"));
   await page.waitForFunction(()=>document.querySelector("#credit-orders-table")?.textContent.includes("QA Credit Customer"));
-  assert.match(await page.locator("#credit-orders-table").innerText(),/450/u,"Credit order must retain C$450 after its C$200 initial payment");
-  assert.match(await page.locator("#credits-credit-sold").innerText(),/650/u,"Credit sold must use the full sale value");
-  assert.match(await page.locator("#credits-credit-outstanding").innerText(),/450/u,"Outstanding must exclude the initial payment");
-  assert.match(await page.locator("#dashboard-credit-balance").innerText(),/450/u,"Dashboard must show the same receivable balance");
+  assert.match(await page.locator("#credit-orders-table").innerText(),/1,000|1000/u,"A C$1,200 credit sale with C$200 initial payment must retain C$1,000");
+  assert.match(await page.locator("#credits-credit-sold").innerText(),/1,200|1200/u,"Credit sold must use the discounted full order value");
+  assert.match(await page.locator("#credits-credit-outstanding").innerText(),/1,000|1000/u,"Outstanding must exclude the initial payment");
+  assert.match(await page.locator("#dashboard-credit-balance").innerText(),/1,000|1000/u,"Dashboard must show the same receivable balance");
   const salesSummaryText=await page.locator("#sales-summary-cards").innerText();
-  assert.match(salesSummaryText,/1,850|1850/u,"Revenue must include the cash and credit orders but not count the initial payment twice");
+  assert.match(salesSummaryText,/2,400|2400/u,"Revenue must include the cash and discounted credit orders but not count the initial payment twice");
   assert.equal((await page.locator("#products-table tr").filter({hasText:"QA Perfume CRUD Edited"}).locator(".product-stock-value").innerText()).trim(),"2");
-  check("Credit order links customer, C$200 initial payment and C$450 receivable without double-counting revenue");
+  assert.equal((await page.locator("#products-table tr").filter({hasText:"QA Credit Duo Fragrance"}).locator(".product-stock-value").innerText()).trim(),"4");
+  check("Credit order links one customer to two distinct products, applies the duo discount once, collects the initial payment, and preserves revenue/inventory consistency");
+
+  // Block 5 — reconcile persisted synthetic sales, credit and stock ledgers at the API boundary.
+  const financialLedgerSnapshot=await page.evaluate(async()=>{
+    const token=sessionStorage.getItem("jb_session_token");
+    const headers={Authorization:"Bearer "+token};
+    const paths=["/api/admin/bootstrap-data","/api/admin/stock-movements","/api/admin/sales/summary?period=all","/api/admin/sales/credit-summary","/api/admin/sales/orders?paymentType=credit"];
+    const responses=await Promise.all(paths.map(path=>fetch(path,{headers})));
+    const payloads=await Promise.all(responses.map(async response=>({ok:response.ok,status:response.status,body:await response.json()})));
+    if(payloads.some(item=>!item.ok))throw new Error("Financial reconciliation API returned a non-success status: "+JSON.stringify(payloads.map(item=>item.status)));
+    const [bootstrap,movementResult,salesResult,creditResult,ordersResult]=payloads.map(item=>item.body);
+    const movements=movementResult.movements||[];
+    const stockReconciliation=(bootstrap.products||[]).map(product=>{
+      const productMovements=movements.filter(item=>String(item.productId||"")===String(product.id));
+      const movementNet=productMovements.reduce((sum,item)=>sum+Number(item.quantityChange||0),0);
+      return {id:product.id,name:product.name,stock:Number(product.stockQuantity||0),movementNet,movementCount:productMovements.length};
+    });
+    const creditOrder=(ordersResult.orders||[]).find(order=>order.customerName==="QA Credit Customer")||null;
+    return {
+      products:bootstrap.products||[],
+      movementCount:movements.length,
+      stockReconciliation,
+      salesSummary:salesResult.summary||[],
+      creditSummary:creditResult.summary||[],
+      creditOrder
+    };
+  });
+  assert.ok(financialLedgerSnapshot.products.length>=3,"Financial audit must include independently created synthetic products");
+  assert.ok(financialLedgerSnapshot.movementCount>=8,"Inventory audit must include initial stock, adjustments and order deductions");
+  for(const product of financialLedgerSnapshot.stockReconciliation){
+    assert.equal(product.movementNet,product.stock,"Stock must reconcile to the complete movement ledger for "+product.name+": "+JSON.stringify(product));
+  }
+  const nioSales=financialLedgerSnapshot.salesSummary.find(row=>row.currency==="NIO");
+  assert.ok(nioSales,"NIO sales summary group must exist");
+  assert.equal(nioSales.saleCount,2,"The ledger must count one cash order and one credit order");
+  assert.equal(nioSales.units,4,"Sales units must count all order lines and quantities");
+  assert.equal(nioSales.revenue,2400,"Discounted order totals, not collected payments, must form revenue");
+  assert.equal(nioSales.cost,1000,"Cost of goods must use each order line's saved unit cost");
+  assert.equal(nioSales.grossProfit,1400,"Gross profit must equal discounted revenue minus product cost");
+  assert.equal(nioSales.expenses,50,"Extra expenses must be recognized once");
+  assert.equal(nioSales.netProfit,1350,"Net profit must deduct product cost and extra expenses exactly once");
+  const nioCredit=financialLedgerSnapshot.creditSummary.find(row=>row.currency==="NIO");
+  assert.ok(nioCredit,"NIO receivable summary group must exist");
+  assert.equal(nioCredit.orderCount,1);
+  assert.equal(nioCredit.creditSold,1200);
+  assert.equal(nioCredit.collected,200);
+  assert.equal(nioCredit.outstanding,1000);
+  assert.equal(nioCredit.openOrders,1);
+  const persistedCreditOrder=financialLedgerSnapshot.creditOrder;
+  assert.ok(persistedCreditOrder,"Credit order must be present in the credit ledger");
+  assert.equal(persistedCreditOrder.itemCount,2,"Credit order must retain two separate product rows");
+  assert.equal(persistedCreditOrder.quantity,2);
+  assert.equal(persistedCreditOrder.subtotal,1300);
+  assert.equal(persistedCreditOrder.discount,100);
+  assert.equal(persistedCreditOrder.total,1200);
+  assert.equal(persistedCreditOrder.paid,200);
+  assert.equal(persistedCreditOrder.balance,1000);
+  assert.equal(persistedCreditOrder.totalCost,500);
+  assert.ok(persistedCreditOrder.productName.includes("QA Perfume CRUD Edited"));
+  assert.ok(persistedCreditOrder.productName.includes("QA Credit Duo Fragrance"));
+  check("Financial ledger reconciles cash and credit orders, discounts, costs, expenses, receivables and every product stock movement",{stockReconciliation:financialLedgerSnapshot.stockReconciliation,salesSummary:nioSales,creditSummary:nioCredit,creditOrder:persistedCreditOrder});
+
   await page.locator('.admin-nav [data-admin-nav="credits"]').click();
+  const ledgerGeometry=await page.evaluate(()=>{
+    const wrap=document.querySelector(".credits-order-history .table-wrap");
+    const table=document.querySelector(".credits-order-history table");
+    const row=table?.querySelector("tbody tr");
+    const heading=document.querySelector(".credits-order-history .card-heading");
+    return {
+      viewportWidth:document.documentElement.clientWidth,
+      wrapperWidth:wrap?.clientWidth??0,
+      wrapperScrollWidth:wrap?.scrollWidth??0,
+      tableWidth:table?.getBoundingClientRect().width??0,
+      tableMinWidth:table?getComputedStyle(table).minWidth:"",
+      rowWidth:row?.getBoundingClientRect().width??0,
+      rowDisplay:row?getComputedStyle(row).display:"",
+      headerScrollWidth:heading?.scrollWidth??0,
+      headerWidth:heading?.getBoundingClientRect().width??0
+    };
+  });
+  assert.ok(ledgerGeometry.wrapperWidth>0);
+  assert.ok(ledgerGeometry.wrapperScrollWidth<=ledgerGeometry.wrapperWidth+1,"Credit ledger must not scroll horizontally on mobile: "+JSON.stringify(ledgerGeometry));
+  assert.ok(ledgerGeometry.tableWidth<=ledgerGeometry.wrapperWidth+1,"Credit ledger table must fit the card on mobile");
+  assert.equal(ledgerGeometry.tableMinWidth,"0px");
+  assert.equal(ledgerGeometry.rowDisplay,"grid");
+  assert.ok(ledgerGeometry.headerScrollWidth<=ledgerGeometry.headerWidth+1,"Credit ledger title and account count must fit without clipping");
+  check("Mobile credit portfolio presents the order as a full-width card",{ledgerGeometry});
+  await page.screenshot({path:resolve(screenshots,"credit-ledger-mobile.png"),fullPage:true});
   await page.locator("#credit-orders-table [data-credit-order-payment]").first().waitFor({state:"visible"});
   const creditOrderId=await page.locator("#credit-orders-table [data-credit-order-payment]").first().getAttribute("data-credit-order-payment");
   await page.locator("#credit-orders-table [data-credit-order-payment]").first().click();
@@ -463,20 +574,20 @@ try{
   await page.locator("#credit-payment-amount").fill("100");
   await page.locator("#credit-payment-form button[type=submit]").click();
   await page.waitForFunction(()=>document.querySelector("#credit-payment-message")?.textContent.includes("Abono registrado"));
-  assert.match(await page.locator("#credit-orders-table").innerText(),/350/u,"A C$100 installment must reduce the C$450 balance to C$350");
-  assert.match(await page.locator("#credits-credit-outstanding").innerText(),/350/u,"Credit portfolio must reflect the partial installment");
+  assert.match(await page.locator("#credit-orders-table").innerText(),/900/u,"A C$100 installment must reduce the C$1,000 balance to C$900");
+  assert.match(await page.locator("#credits-credit-outstanding").innerText(),/900/u,"Credit portfolio must reflect the partial installment");
   const overpayment=await page.evaluate(async({orderId})=>{
     const token=sessionStorage.getItem("jb_session_token");
     const response=await fetch("/api/admin/sales/orders/"+encodeURIComponent(orderId)+"/payments",{
       method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},
-      body:JSON.stringify({amount:351,paidAt:document.querySelector("#credit-payment-date").value,paymentMethod:"cash"})
+      body:JSON.stringify({amount:901,paidAt:document.querySelector("#credit-payment-date").value,paymentMethod:"cash"})
     });
     return {status:response.status,body:await response.json()};
   },{orderId:creditOrderId});
   assert.equal(overpayment.status,400,"Server must reject an installment greater than the current balance");
   assert.match(overpayment.body.message,/no puede superar/u);
-  assert.match(await page.locator("#credit-orders-table").innerText(),/350/u,"Rejected overpayment must not alter the receivable");
-  await page.locator("#credit-payment-amount").fill("350");
+  assert.match(await page.locator("#credit-orders-table").innerText(),/900/u,"Rejected overpayment must not alter the receivable");
+  await page.locator("#credit-payment-amount").fill("900");
   await page.locator("#credit-payment-form button[type=submit]").click();
   await page.waitForFunction(()=>document.querySelector("#credit-payment-message")?.textContent.includes("liquidada"));
   assert.match(await page.locator("#credit-orders-table").innerText(),/0,00|0\.00|C\$0/u,"Final installment must settle the credit account");
@@ -487,11 +598,118 @@ try{
   await page.locator("#credit-payment-close").click();
   assert.match(await page.locator("#credits-credit-outstanding").innerText(),/—|Sin saldos/u,"Fully settled credit must leave no receivable balance");
   const revenueAfterInstallments=await page.locator("#sales-summary-cards").innerText();
-  assert.match(revenueAfterInstallments,/1,850|1850/u,"Installments must never be counted as additional sales revenue");
+  assert.match(revenueAfterInstallments,/2,400|2400/u,"Installments must never be counted as additional sales revenue");
+  const settledFinanceSnapshot=await page.evaluate(async()=>{
+    const token=sessionStorage.getItem("jb_session_token");
+    const headers={Authorization:"Bearer "+token};
+    const [creditResponse,salesResponse,movementResponse,orderResponse]=await Promise.all([
+      fetch("/api/admin/sales/credit-summary",{headers}),
+      fetch("/api/admin/sales/summary?period=all",{headers}),
+      fetch("/api/admin/stock-movements",{headers}),
+      fetch("/api/admin/sales/orders?paymentType=credit",{headers})
+    ]);
+    const [credit,sales,movements,orders]=await Promise.all([creditResponse,salesResponse,movementResponse,orderResponse].map(response=>response.json()));
+    return {credit:credit.summary||[],sales:sales.summary||[],movementCount:(movements.movements||[]).length,orders:orders.orders||[]};
+  });
+  const settledCredit=settledFinanceSnapshot.credit.find(row=>row.currency==="NIO");
+  const settledSales=settledFinanceSnapshot.sales.find(row=>row.currency==="NIO");
+  const settledOrder=settledFinanceSnapshot.orders.find(row=>row.customerName==="QA Credit Customer");
+  assert.equal(settledCredit?.creditSold,1200);
+  assert.equal(settledCredit?.collected,1200,"Initial payment and installments must reconcile to the full credit order total");
+  assert.equal(settledCredit?.outstanding,0,"Settled account must leave no receivable");
+  assert.equal(settledCredit?.openOrders,0);
+  assert.equal(settledOrder?.paid,1200);
+  assert.equal(settledOrder?.balance,0);
+  assert.equal(settledSales?.revenue,2400,"Settling a credit account must not create additional revenue");
+  assert.equal(settledSales?.cost,1000);
+  assert.equal(settledSales?.grossProfit,1400);
+  assert.equal(settledSales?.expenses,50);
+  assert.equal(settledSales?.netProfit,1350);
+  assert.equal(settledFinanceSnapshot.movementCount,financialLedgerSnapshot.movementCount,"Payments must not change inventory quantities or stock movement history");
+  check("Final settlement reconciles customer collections to the order total without changing revenue, profit or inventory", {settledCredit,settledSales,movementCount:settledFinanceSnapshot.movementCount});
   check("Credit payment history records the initial payment and two installments, rejects overpayment, and settles the balance");
   await page.screenshot({path:resolve(screenshots,"credit-installments-mobile.png"),fullPage:true});
 
   await page.locator('.admin-nav [data-admin-nav="home"]').click();
+  const expectedInventoryByCurrency=new Map();
+  for(const product of financialLedgerSnapshot.products){
+    const stock=Number(product.stockQuantity||0);
+    if(!Number.isSafeInteger(stock)||stock<=0)continue;
+    const currency=String(product.purchaseCostCurrencyCode||product.price?.currency||"USD").toUpperCase();
+    const price=Number(product.prices?.[currency]??(product.price?.currency===currency?product.price?.amount:0))||0;
+    const cost=Number(product.purchaseCost)||0;
+    const group=expectedInventoryByCurrency.get(currency)||{investment:0,units:0,revenue:0,profit:0};
+    group.investment+=cost*stock;
+    group.units+=stock;
+    group.revenue+=price*stock;
+    group.profit+=(price-cost)*stock;
+    expectedInventoryByCurrency.set(currency,group);
+  }
+  const inventoryPresentation=await page.evaluate(()=>{
+    const host=document.querySelector("#inventory-summary-cards");
+    const panel=document.querySelector(".inventory-dashboard");
+    const parseLocalized=value=>{
+      const parts=new Intl.NumberFormat("es-NI").formatToParts(12345.6);
+      const group=parts.find(item=>item.type==="group")?.value||",";
+      const decimal=parts.find(item=>item.type==="decimal")?.value||".";
+      const normalized=String(value||"").replaceAll(group,"").replaceAll(decimal,".").replace(/[^0-9.-]/gu,"");
+      return Number(normalized);
+    };
+    const groups=[...(host?.querySelectorAll(".inventory-currency-group")||[])].map(group=>{
+      const currency=group.querySelector(".inventory-kpi-heading h3")?.textContent.trim()||"";
+      const metrics={};
+      for(const card of group.querySelectorAll(".inventory-kpi-card")){
+        const label=card.querySelector("span")?.textContent.trim()||"";
+        const value=card.querySelector("strong")?.textContent.trim()||"";
+        metrics[label]=parseLocalized(value);
+      }
+      const rect=group.getBoundingClientRect();
+      return {currency,metrics,width:rect.width,left:rect.left,right:rect.right,scrollWidth:group.scrollWidth,clientWidth:group.clientWidth};
+    });
+    const containerRect=host?.getBoundingClientRect();
+    return {
+      visible:panel?!panel.hidden:false,
+      viewportWidth:document.documentElement.clientWidth,
+      containerWidth:host?.clientWidth||0,
+      containerScrollWidth:host?.scrollWidth||0,
+      groups,
+      left:containerRect?.left??0,
+      right:containerRect?.right??0
+    };
+  });
+  assert.ok(inventoryPresentation.visible,"Dashboard inventory valuation must be visible when synthetic products have stock");
+  assert.ok(inventoryPresentation.groups.length>0,"Dashboard must display inventory valuations");
+  assert.ok(inventoryPresentation.containerWidth>0&&inventoryPresentation.containerScrollWidth<=inventoryPresentation.containerWidth+1,"Inventory KPI cards must not overflow horizontally on mobile");
+  assert.ok(inventoryPresentation.left>=-1&&inventoryPresentation.right<=inventoryPresentation.viewportWidth+1,"Inventory KPI container must remain inside the mobile viewport");
+  for(const group of inventoryPresentation.groups){
+    const expected=expectedInventoryByCurrency.get(group.currency);
+    assert.ok(expected,"Dashboard must not display an unregistered currency group");
+    assert.ok(group.width>0&&group.scrollWidth<=group.clientWidth+1,"Inventory currency KPI group must not clip its content");
+    assert.ok(group.left>=-1&&group.right<=inventoryPresentation.viewportWidth+1,"Inventory currency KPI group must fit the viewport");
+    for(const [label,value] of [["Capital invertido",expected.investment],["Unidades en stock",expected.units],["Valor al vender todo",expected.revenue],["Ganancia bruta potencial",expected.profit]]){
+      assert.ok(Number.isFinite(group.metrics[label]),"Visible inventory KPI is missing: "+label);
+      assert.ok(Math.abs(group.metrics[label]-value)<0.01,"Inventory KPI "+label+" must match remaining product stock for "+group.currency+": "+JSON.stringify({actual:group.metrics[label],expected:value}));
+    }
+  }
+  check("Dashboard inventory capital, units, potential revenue and gross profit reconcile with product stock and fit the mobile viewport",{inventoryPresentation,expectedInventory:Object.fromEntries(expectedInventoryByCurrency)});
+  const inventoryInsights=page.locator("#inventory-insights");
+  if(await inventoryInsights.isVisible()){
+    if(!(await inventoryInsights.evaluate(node=>node.open)))await inventoryInsights.locator("summary").click();
+    const chartGeometry=await inventoryInsights.evaluate(node=>{
+      const rect=node.getBoundingClientRect();
+      const chartCards=[...node.querySelectorAll(".admin-home-chart-grid>.admin-card")].filter(card=>!card.hidden).map(card=>{
+        const box=card.getBoundingClientRect();
+        return {title:card.querySelector("h2")?.textContent.trim()||"",width:box.width,left:box.left,right:box.right,scrollWidth:card.scrollWidth,clientWidth:card.clientWidth};
+      });
+      return {width:rect.width,scrollWidth:node.scrollWidth,clientWidth:node.clientWidth,chartCards,viewportWidth:document.documentElement.clientWidth};
+    });
+    assert.ok(chartGeometry.scrollWidth<=chartGeometry.clientWidth+1,"Dashboard analysis charts must not overflow on mobile");
+    assert.ok(chartGeometry.chartCards.length>0,"At least one inventory analysis chart must render with stock data");
+    assert.ok(chartGeometry.chartCards.every(card=>card.width>0&&card.left>=-1&&card.right<=chartGeometry.viewportWidth+1&&card.scrollWidth<=card.clientWidth+1),"Dashboard chart cards must stay legible within the mobile viewport: "+JSON.stringify(chartGeometry));
+    check("Expanded inventory charts remain legible and within mobile viewport bounds", {chartGeometry});
+  }
+  await page.screenshot({path:resolve(screenshots,"financial-inventory-dashboard-mobile.png"),fullPage:true});
+
   const movementDetails=page.locator("#stock-movement-details");
   await movementDetails.waitFor({state:"visible"});
   if(!(await movementDetails.evaluate(node=>node.open)))await movementDetails.locator("summary").click();
@@ -499,7 +717,8 @@ try{
   assert.ok(await saleMovement.count()>=2,"Inventory ledger must display both order stock movements");
   const saleSnapshots=await saleMovement.evaluateAll(rows=>rows.map(row=>Array.from(row.cells).map(cell=>cell.innerText.trim())));
   assert.ok(saleSnapshots.some(row=>row[3]==="-2"&&row[4]==="5"&&row[5]==="3"),"Cash order must record stock 5 → 3");
-  assert.ok(saleSnapshots.some(row=>row[3]==="-1"&&row[4]==="3"&&row[5]==="2"),"Credit order must record stock 3 → 2");
+  assert.ok(saleSnapshots.some(row=>row[3]==="-1"&&row[4]==="3"&&row[5]==="2"),"Credit order must record the first perfume stock 3 → 2");
+  assert.ok(saleSnapshots.some(row=>row[3]==="-1"&&row[4]==="5"&&row[5]==="4"),"Credit order must record the second distinct perfume stock 5 → 4");
   const adjustmentMovement=page.locator("#stock-movements-table tr").filter({hasText:"Ajuste positivo de QA"});
   assert.ok(await adjustmentMovement.count()>0,"The inventory ledger must display stock adjustments");
   check("Inventory ledger displays initial stock, adjustment, and cash/credit order deductions with before/after snapshots");

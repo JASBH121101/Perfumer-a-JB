@@ -118,7 +118,11 @@ test("Browser audit exercises cart orders, credit balances, stock ledger and gen
     "Synthetic order API independently rejects an over-stock cart",
     "Cash cart records the discounted order total, costs, expenses and stock deduction once",
     "Customer directory creates a customer through the synthetic preview API",
-    "Credit order links customer, C$200 initial payment and C$450 receivable without double-counting revenue",
+    "Credit order links one customer to two distinct products, applies the duo discount once, collects the initial payment, and preserves revenue/inventory consistency",
+    "Financial ledger reconciles cash and credit orders, discounts, costs, expenses, receivables and every product stock movement",
+    "Final settlement reconciles customer collections to the order total without changing revenue, profit or inventory",
+    "Dashboard inventory capital, units, potential revenue and gross profit reconcile with product stock and fit the mobile viewport",
+    "Expanded inventory charts remain legible and within mobile viewport bounds",
     "Credit payment history records the initial payment and two installments, rejects overpayment, and settles the balance",
     "Inventory ledger displays initial stock, adjustment, and cash/credit order deductions",
     "PDF button creates a rendered, non-empty PDF",
@@ -126,6 +130,25 @@ test("Browser audit exercises cart orders, credit balances, stock ledger and gen
   assert.ok(audit.includes('pdfPopup.pdf({format:"A4",printBackground:true})'));
   assert.ok(audit.includes('salesWrites.filter(item=>item.method==="POST"&&Boolean(item.authorization)).length>=3'));
   assert.ok(audit.includes('customerWrites.some(item=>item.method==="POST"&&Boolean(item.authorization))'));
+});
+
+
+test("Financial and inventory reconciliation audit stays isolated from production", async () => {
+  assert.match(audit, /\/api\/admin\/sales\/summary\?period=all/u);
+  assert.match(audit, /\/api\/admin\/sales\/credit-summary/u);
+  assert.match(audit, /\/api\/admin\/stock-movements/u);
+  assert.match(audit, /movementNet,product\.stock/u);
+  const preview = await readFile(new URL("../scripts/performance-preview-server.mjs", import.meta.url), "utf8");
+  assert.match(preview, /itemCount: items\.length/u);
+  assert.match(audit, /persistedCreditOrder\.itemCount,2/u);
+  assert.match(audit, /totalCost,500/u);
+  assert.match(audit, /grossProfit,1400/u);
+  assert.match(audit, /netProfit,1350/u);
+  assert.match(audit, /inventory-summary-cards/u);
+  assert.match(audit, /financial-inventory-dashboard-mobile\.png/u);
+  assert.match(audit, /const creditSaleDetails=page\.locator\("\.sales-entry-details"\)/u);
+  assert.match(audit, /creditSaleDetails\.locator\("summary"\)\.click\(\)/u);
+  assert.match(audit, /restricted to isolated local preview/u);
 });
 
 test("Browser audit verifies the product save action stays visible while form fields scroll", () => {
