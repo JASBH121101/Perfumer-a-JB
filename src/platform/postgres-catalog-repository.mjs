@@ -877,8 +877,11 @@ export class PostgresCatalogRepository {
     return [...legacy, ...orderRows].sort((a, b) => String(b.soldAt).localeCompare(String(a.soldAt)));
   }
 
-  async getSalesSummary({ from = null } = {}) {
-    const where = from ? "WHERE sold_at >= ?" : "";
+  async getSalesSummary({ from = null, to = null } = {}) {
+    const filters = [], values = [];
+    if (from) { filters.push("sold_at >= ?"); values.push(from); }
+    if (to) { filters.push("sold_at <= ?"); values.push(to); }
+    const where = filters.length ? "WHERE " + filters.join(" AND ") : "";
     const rows = await this.queryAll(`
       WITH ledger AS (
         SELECT currency_code, sold_at, quantity AS units,
@@ -908,18 +911,35 @@ export class PostgresCatalogRepository {
         COALESCE(SUM(outstanding_minor),0) AS outstanding_minor
       FROM ledger ${where}
       GROUP BY currency_code ORDER BY currency_code
-    `, from ? [from] : []);
+    `, values);
+    const expenseFilters = [], expenseValues = [];
+    if (from) { expenseFilters.push("expense_date >= ?"); expenseValues.push(from); }
+    if (to) { expenseFilters.push("expense_date <= ?"); expenseValues.push(to); }
+    const expenseWhere = expenseFilters.length ? "WHERE " + expenseFilters.join(" AND ") : "";
+    const expenseRows = await this.queryAll(`
+      SELECT currency_code, COALESCE(SUM(amount_minor),0) AS operating_expense_minor
+      FROM operating_expenses ${expenseWhere}
+      GROUP BY currency_code ORDER BY currency_code
+    `, expenseValues);
+    const salesByCurrency = new Map(rows.map(row => [row.currency_code, row]));
+    const expensesByCurrency = new Map(expenseRows.map(row => [row.currency_code, row]));
     const currencies = new Map((await this.listEnabledCurrencies()).map(item => [item.code, item]));
-    return rows.map(row => {
-      const scale = 10 ** (currencies.get(row.currency_code)?.minorUnit ?? 2);
-      const revenue = Number(row.revenue_minor) / scale;
-      const cost = Number(row.cost_minor) / scale;
-      const expenses = Number(row.expense_minor) / scale;
-      const collected = Number(row.collected_minor) / scale;
-      const outstanding = Number(row.outstanding_minor) / scale;
-      return { currency: row.currency_code, saleCount: Number(row.sale_count), units: Number(row.units),
-        revenue, cost, expenses, collected, outstanding,
-        grossProfit: revenue - cost, netProfit: revenue - cost - expenses };
+    const codes = [...new Set([...salesByCurrency.keys(), ...expensesByCurrency.keys()])].sort();
+    return codes.map(code => {
+      const row = salesByCurrency.get(code) ?? {};
+      const scale = 10 ** (currencies.get(code)?.minorUnit ?? 2);
+      const revenue = Number(row.revenue_minor ?? 0) / scale;
+      const cost = Number(row.cost_minor ?? 0) / scale;
+      const expenses = Number(row.expense_minor ?? 0) / scale;
+      const operatingExpenses = Number(expensesByCurrency.get(code)?.operating_expense_minor ?? 0) / scale;
+      const collected = Number(row.collected_minor ?? 0) / scale;
+      const outstanding = Number(row.outstanding_minor ?? 0) / scale;
+      return {
+        currency: code, saleCount: Number(row.sale_count ?? 0), units: Number(row.units ?? 0),
+        revenue, cost, expenses, operatingExpenses, totalExpenses: expenses + operatingExpenses,
+        collected, outstanding, grossProfit: revenue - cost,
+        netProfit: revenue - cost - expenses - operatingExpenses,
+      };
     });
   }
 
@@ -957,6 +977,52 @@ export class PostgresCatalogRepository {
       now,
     ]);
     return Number(row?.deleted_count ?? 0) > 0;
+  }
+
+  async listOperatingExpenses({ from = null, to = null, limit = 100 } = {}) {
+    const safeLimit = Number.isSafeInteger(limit) ? Math.min(Math.max(limit, 1), 300) : 100;
+    const filters = [], values = [];
+    if (from) { filters.push("e.expense_date >= ?"); values.push(from); }
+    if (to) { filters.push("e.expense_date <= ?"); values.push(to); }
+    const where = filters.length ? "WHERE " + filters.join(" AND ") : "";
+    const rows = await this.queryAll(`
+      SELECT e.id, e.description, e.category, e.currency_code, e.amount_minor,
+        e.expense_date, e.notes, e.created_at, c.minor_unit
+      FROM operating_expenses e
+      JOIN currencies c ON c.code = e.currency_code
+      ${where}
+      ORDER BY e.expense_date DESC, e.created_at DESC, e.id DESC
+      LIMIT ?
+    `, [...values, safeLimit]);
+    return rows.map(row => ({
+      id: String(row.id), description: String(row.description), category: String(row.category),
+      currency: String(row.currency_code),
+      amount: Number(row.amount_minor) / (10 ** (Number.isInteger(row.minor_unit) ? row.minor_unit : 2)),
+      expenseDate: String(row.expense_date), notes: String(row.notes ?? ""),
+      createdAt: String(row.created_at ?? ""),
+    }));
+  }
+
+  async createOperatingExpense(expense) {
+    if (!expense?.id || !expense?.description || !expense?.currency ||
+        !Number.isSafeInteger(expense.amountMinor) || expense.amountMinor <= 0) {
+      throw new TypeError("A validated operating expense is required");
+    }
+    const timestampValue = this.clock();
+    const createdAt = (timestampValue instanceof Date ? timestampValue : new Date(timestampValue)).toISOString();
+    await this.queryRun(`
+      INSERT INTO operating_expenses
+        (id, description, category, currency_code, amount_minor, expense_date, notes, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    `, [String(expense.id), String(expense.description), String(expense.category),
+      String(expense.currency), expense.amountMinor, String(expense.expenseDate),
+      String(expense.notes ?? ""), createdAt]);
+    return (await this.listOperatingExpenses({ limit: 300 })).find(item => item.id === String(expense.id)) ?? null;
+  }
+
+  async deleteOperatingExpense(expenseId) {
+    const row = await this.queryFirst("DELETE FROM operating_expenses WHERE id = ? RETURNING id", [String(expenseId)]);
+    return Boolean(row?.id);
   }
 
   async listSuppliers() {

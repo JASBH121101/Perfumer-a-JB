@@ -278,6 +278,7 @@ async function handleAdmin(request, url, application, database, now, env) {
   const supplierStatusMatch = pathname.match(/^\/api\/admin\/suppliers\/([^/]+)\/status$/u);
   const supplierProfileMatch = pathname.match(/^\/api\/admin\/suppliers\/([^/]+)\/profile$/u);
   const purchasePaymentMatch = pathname.match(/^\/api\/admin\/purchases\/([^/]+)\/payments$/u);
+  const operatingExpenseMatch = pathname.match(/^\\/api\\/admin\\/operating-expenses\\/([^/]+)$/u);
 
   if (pathname === "/api/admin/catalog-settings" && request.method === "PUT") {
     assertSameOrigin(request, url, env);
@@ -496,11 +497,47 @@ async function handleAdmin(request, url, application, database, now, env) {
   if (pathname === "/api/admin/stock-movements" && request.method === "GET") {
     return json({ success: true, movements: await application.listStockMovements() });
   }
+  if (pathname === "/api/admin/operating-expenses" && request.method === "GET") {
+    const from = url.searchParams.get("from") || null;
+    const to = url.searchParams.get("to") || null;
+    for (const value of [from, to]) {
+      if (value && (!/^\\d{4}-\\d{2}-\\d{2}$/u.test(value) ||
+          new Date(value + "T12:00:00Z").toISOString().slice(0, 10) !== value)) {
+        throw new HttpError(400, "invalid_expense_date_range", "El rango de fechas no es válido");
+      }
+    }
+    if (from && to && from > to) throw new HttpError(400, "invalid_expense_date_range", "La fecha inicial no puede superar la fecha final");
+    return json({ success: true, expenses: await application.listOperatingExpenses({ from, to }) });
+  }
+  if (pathname === "/api/admin/operating-expenses" && request.method === "POST") {
+    assertSameOrigin(request, url, env);
+    try {
+      return json({ success: true, expense: await application.createOperatingExpense(await readJson(request)) }, 201);
+    } catch (error) {
+      if (error instanceof TypeError) throw new HttpError(400, "invalid_operating_expense", error.message);
+      throw error;
+    }
+  }
+  if (operatingExpenseMatch && request.method === "DELETE") {
+    assertSameOrigin(request, url, env);
+    const deleted = await application.deleteOperatingExpense(decodeURIComponent(operatingExpenseMatch[1]));
+    if (!deleted) throw new HttpError(404, "operating_expense_not_found", "El gasto no existe");
+    return json({ success: true, deleted: true });
+  }
+
   if (pathname === "/api/admin/sales/summary" && request.method === "GET") {
     const period = url.searchParams.get("period") || "all";
-    if (!["all", "30d"].includes(period)) throw new HttpError(400, "invalid_period", "El período solicitado no es válido");
-    const from = period === "30d" ? new Date(now.getTime() - 30 * 86400000).toISOString().slice(0, 10) : null;
-    return json({ success: true, summary: await application.getSalesSummary({ from }) });
+    if (!["all", "30d", "month"].includes(period)) throw new HttpError(400, "invalid_period", "El período solicitado no es válido");
+    let from = null, to = null;
+    if (period === "30d") from = new Date(now.getTime() - 30 * 86400000).toISOString().slice(0, 10);
+    if (period === "month") {
+      const month = url.searchParams.get("month") || now.toISOString().slice(0, 7);
+      const match = month.match(/^(\\d{4})-(0[1-9]|1[0-2])$/u);
+      if (!match) throw new HttpError(400, "invalid_month", "El mes solicitado no es válido");
+      from = month + "-01";
+      to = new Date(Date.UTC(Number(match[1]), Number(match[2]), 0)).toISOString().slice(0, 10);
+    }
+    return json({ success: true, summary: await application.getSalesSummary({ from, to }) });
   }
   if (pathname === "/api/admin/sales" && request.method === "POST") {
     assertSameOrigin(request, url, env);
