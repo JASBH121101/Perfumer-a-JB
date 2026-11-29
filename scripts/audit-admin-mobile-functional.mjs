@@ -761,6 +761,12 @@ try{
   assert.equal(await pdfDialog.isHidden(),true);
   check("PDF preview opens accessible design dialog and closes without generating/printing");
 
+  const officialLogoUrl=new URL("/assets/logo-perfumeria-jb.svg",baseUrl).href;
+  const officialLogoResponse=await page.request.get(officialLogoUrl);
+  assert.equal(officialLogoResponse.status(),200,"Official JB logo SVG must be reachable from the Admin origin");
+  assert.match(officialLogoResponse.headers()["content-type"]||"",/image\/svg\+xml/u,"Official JB logo must be served as SVG");
+  check("The official JB watermark SVG is reachable from the Admin origin",{url:officialLogoUrl,status:officialLogoResponse.status()});
+
   await page.locator("#export-pdf").click();
   await pdfDialog.waitFor({state:"visible"});
   const pdfPopupPromise=page.waitForEvent("popup");
@@ -768,6 +774,14 @@ try{
   const pdfPopup=await pdfPopupPromise;
   await pdfPopup.locator("#print-catalog").waitFor({state:"visible",timeout:20000});
   assert.ok((await pdfPopup.locator("body").innerText()).includes("QA PDF Published Perfume"),"Generated PDF document must contain the published synthetic product");
+  const watermarkMarkup=await pdfPopup.evaluate(()=>({
+    layers:document.querySelectorAll(".watermark").length,
+    logoCount:document.querySelectorAll(".watermark img[data-watermark]").length,
+    images:[...document.images].map(image=>({src:image.currentSrc||image.src,complete:image.complete,naturalWidth:image.naturalWidth})),
+    url:location.href,
+  }));
+  assert.equal(watermarkMarkup.layers,1,"Generated PDF must contain a watermark layer: "+JSON.stringify(watermarkMarkup));
+  assert.equal(watermarkMarkup.logoCount,1,"Generated PDF watermark must contain exactly one official JB logo: "+JSON.stringify(watermarkMarkup));
   await pdfPopup.waitForFunction(()=>{
     const image=document.querySelector(".watermark img[data-watermark]");
     return Boolean(image&&image.complete);
