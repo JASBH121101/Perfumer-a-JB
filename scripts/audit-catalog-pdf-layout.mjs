@@ -81,6 +81,13 @@ try {
   page.on("pageerror", error => result.failures.push("Browser runtime: " + error.message));
   await page.setContent(html, { waitUntil: "load", timeout: 30000 });
   await page.locator(".product-image").first().evaluate(image => image.decode());
+  await page.locator(".watermark img[data-watermark]").first().evaluate(image => image.decode());
+  const compactCard = await page.locator(".inspiration-collection .product-card").first().innerText();
+  for (const required of ["Ámbar Intenso", "Amber Oud Gold Edition", "Orientica", "Unisex", "EDP", "100 ml", "Salida", "Bergamota", "C$750"]) {
+    assert.ok(compactCard.includes(required), "Compact card must show " + required);
+  }
+  assert.doesNotMatch(compactCard, /Una fragancia equilibrada y envolvente|Intensidad|Proyección|Clima recomendado/u);
+  check("Compact product card shows photograph, name, inspiration reference, maker, specs, notes and price without long description");
   await page.screenshot({ path: resolve(screenshotDir, "pdf-catalog-mobile-preview.png"), fullPage: true });
 
   const screen = await page.evaluate(() => {
