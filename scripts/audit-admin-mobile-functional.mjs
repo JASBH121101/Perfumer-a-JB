@@ -438,6 +438,10 @@ try{
   await page.reload({waitUntil:"domcontentloaded"});
   await page.waitForFunction(()=>document.querySelector("#dashboard")&&!document.querySelector("#dashboard").hidden,null,{timeout:15000});
   await page.locator('.admin-nav [data-admin-nav="sales"]').click();
+  const creditSaleDetails=page.locator(".sales-entry-details");
+  if(!(await creditSaleDetails.evaluate(node=>node.open)))await creditSaleDetails.locator("summary").click();
+  await creditSaleDetails.waitFor({state:"visible"});
+  await page.locator("#sale-product").waitFor({state:"visible"});
   await page.locator("#sale-product").selectOption("qa-product-1");
   await page.waitForFunction(()=>document.querySelector("#sale-unit-sale-price")?.value==="650");
   await page.locator('#sale-form [name="quantity"]').fill("1");
