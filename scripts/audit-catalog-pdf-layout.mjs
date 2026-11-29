@@ -141,7 +141,9 @@ try {
       cardWidth: first?.getBoundingClientRect().width ?? 0,
       cardCount: cards.length,
       imageHeight: first?.querySelector(".product-image")?.getBoundingClientRect().height ?? 0,
-      detailsFontSize: first ? getComputedStyle(first.querySelector(".details")).fontSize : "",
+      notesFontSize: first?.querySelector(".product-notes")
+        ? getComputedStyle(first.querySelector(".product-notes")).fontSize
+        : "",
     };
   });
   result.measurements.print = print;
