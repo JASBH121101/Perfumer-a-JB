@@ -149,7 +149,8 @@ test("Financial and inventory reconciliation audit stays isolated from productio
   assert.match(audit, /inventory-summary-cards/u);
   assert.match(audit, /financial-inventory-dashboard-mobile\.png/u);
   assert.match(audit, /const creditSaleDetails=page\.locator\("\.sales-entry-details"\)/u);
-  assert.match(audit, /creditSaleDetails\.locator\("summary"\)\.click\(\)/u);
+  assert.match(audit, /page\.locator\("#credit-new-order"\)\.click\(\)/u);
+  assert.match(audit, /creditSaleDetails\.evaluate\(node=>node\.open\)/u);
   assert.match(audit, /restricted to isolated local preview/u);
 });
 
