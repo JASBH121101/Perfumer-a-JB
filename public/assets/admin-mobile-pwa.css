@@ -2087,3 +2087,21 @@
   .admin-body .customer-profile-metrics{grid-template-columns:repeat(2,minmax(0,1fr));}
   .admin-body .customer-profile-order-main{align-items:flex-start;}
 }
+
+
+/* Bloques 1–2 — legibilidad: elevar microtexto administrativo a 12px. */
+.admin-body p.eyebrow{font-size:12px;}
+.admin-body .admin-title .admin-actions .button,
+.admin-body .admin-home-finance-summary>.card-heading .button{font-size:12px;}
+.admin-body .admin-home-dashboard .stat-card span{font-size:12px;line-height:1.2;}
+.admin-body .credits-overview-card>span,
+.admin-body .dashboard-finance-metrics span,
+.admin-body .customer-profile-metrics span{font-size:12px;}
+.admin-body small.muted,
+.admin-body .dashboard-finance-note,
+.admin-body .customer-profile-currency>small,
+.admin-body .customer-profile-order-main small,
+.admin-body .customer-profile-order-meta,
+.admin-body .customer-profile-payment-details summary,
+.admin-body .customer-profile-payment-details li,
+.admin-body .customer-profile-payment-details li small{font-size:12px;}
