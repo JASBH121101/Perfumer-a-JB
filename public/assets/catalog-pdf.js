@@ -81,6 +81,7 @@ body.pdf-template-editorial .header{display:grid;grid-template-columns:44px minm
 body.pdf-template-editorial .header-copy{padding-left:12px;border-left:1px solid var(--pdf-accent)}
 body.pdf-template-editorial .eyebrow{letter-spacing:.25em}
 body.pdf-template-editorial .section-title{border:0;color:#4f4438;text-transform:uppercase;letter-spacing:.16em;font:700 10pt Arial,sans-serif}
+body.pdf-template-editorial .collection-intro{color:#4f4438}
 body.pdf-template-editorial .product-card{border:0;border-bottom:1px solid #d8d0c6;padding:10px 2px;background:transparent}
 body.pdf-template-editorial .product-visual{background:#f2eee8}
 body.pdf-template-editorial .product-notes{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
