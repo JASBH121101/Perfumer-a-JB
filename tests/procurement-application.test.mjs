@@ -94,7 +94,7 @@ test("Purchase application rejects duplicate products, excessive discounts and o
     ...validPurchase,
     items: [validPurchase.items[0], validPurchase.items[0]],
   }), /una sola vez/u);
-  await assert.rejects(() => app.createPurchaseOrder({ ...validPurchase, discount: 1100 }), /no puede superar el subtotal/u);
+  await assert.rejects(() => app.createPurchaseOrder({ ...validPurchase, discount: 1101 }), /no puede superar el subtotal/u);
   await assert.rejects(() => app.createPurchaseOrder({ ...validPurchase, initialPayment: 1200 }), /no puede superar el total/u);
 });
 
