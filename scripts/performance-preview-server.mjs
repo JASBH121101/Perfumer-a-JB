@@ -776,6 +776,7 @@ const server = createServer(async (request, response) => {
             extraExpense: Number(payload.extraExpense || 0),
             netProfit: total-items.reduce((sum,item)=>sum+item.unitCost*item.quantity,0)-Number(payload.extraExpense||0),
             dueDate, soldAt: String(payload.soldAt || ""), notes: String(payload.notes || ""),
+            itemCount: items.length,
             quantity: items.reduce((sum,item)=>sum+item.quantity,0),
             productName: items.map(item=>item.product.name+" × "+item.quantity).join(", "),
             isCredit: paymentType === "credit",
