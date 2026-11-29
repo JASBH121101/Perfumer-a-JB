@@ -6,16 +6,16 @@ const TEMPLATE_DEFINITIONS = [
 ];
 
 const CAMPAIGN_DEFINITIONS = [
-  { id: "none", name: "Sin campaña", watermark: "PERFUMERÍA JB", accent: "#9a7747" },
-  { id: "valentines", name: "San Valentín", watermark: "SAN VALENTÍN", accent: "#a84562" },
-  { id: "mothers-day", name: "Día de la Madre", watermark: "DÍA DE LA MADRE", accent: "#a56f80" },
-  { id: "fathers-day", name: "Día del Padre", watermark: "DÍA DEL PADRE", accent: "#53687d" },
-  { id: "agostinas", name: "Fiestas Agostinas", watermark: "FIESTAS AGOSTINAS", accent: "#b76c30" },
-  { id: "independence", name: "Independencia", watermark: "ORGULLO NICARAGÜENSE", accent: "#28558a" },
-  { id: "halloween", name: "Halloween", watermark: "HALLOWEEN", accent: "#9b5a2c" },
-  { id: "black-november", name: "Black November", watermark: "BLACK NOVEMBER", accent: "#8b7048" },
-  { id: "christmas", name: "Navidad", watermark: "FELIZ NAVIDAD", accent: "#9b3f36" },
-  { id: "custom", name: "Campaña personalizada", watermark: "", accent: "#9a7747" },
+  { id: "none", name: "Sin campaña", accent: "#9a7747" },
+  { id: "valentines", name: "San Valentín", accent: "#a84562" },
+  { id: "mothers-day", name: "Día de la Madre", accent: "#a56f80" },
+  { id: "fathers-day", name: "Día del Padre", accent: "#53687d" },
+  { id: "agostinas", name: "Fiestas Agostinas", accent: "#b76c30" },
+  { id: "independence", name: "Independencia", accent: "#28558a" },
+  { id: "halloween", name: "Halloween", accent: "#9b5a2c" },
+  { id: "black-november", name: "Black November", accent: "#8b7048" },
+  { id: "christmas", name: "Navidad", accent: "#9b3f36" },
+  { id: "custom", name: "Campaña personalizada", accent: "#9a7747" },
 ];
 
 const WATERMARK_MODES = new Set(["brand", "none"]);
