@@ -16,8 +16,8 @@ test("PDF template registry keeps the JB classic design as the default", () => {
   assert.equal(design.watermark.enabled, true);
   assert.equal(design.watermark.includeLogo, true);
   assert.equal(design.watermark.text, "");
-  assert.equal(design.watermark.size, 60, "uses a legible but discreet JB logo watermark scale");
-  assert.equal(design.watermark.opacity, 0.125, "uses a visible but discreet JB watermark opacity");
+  assert.equal(design.watermark.size, 72, "uses a legible but discreet JB logo watermark scale");
+  assert.equal(design.watermark.opacity, 0.22, "uses a visible but discreet JB watermark opacity");
   assert.deepEqual(getPdfTemplateOptions().map(item => item.id), ["classic", "editorial", "luxury", "modern", "minimal"]);
 });
 
@@ -148,8 +148,8 @@ test("watermark options keep the JB logo fixed and support only disable or visua
   assert.equal(branded.watermark.includeLogo, true);
   assert.equal(branded.watermark.text, "");
   assert.equal(branded.watermark.position, "tile");
-  assert.equal(branded.watermark.opacity, 0.15);
-  assert.equal(branded.watermark.size, 20);
+  assert.equal(branded.watermark.opacity, 0.35);
+  assert.equal(branded.watermark.size, 35);
   const none = resolvePdfDesign({ watermarkMode: "none" });
   assert.equal(none.watermark.enabled, false);
   assert.equal(none.watermark.includeLogo, false);
@@ -197,7 +197,7 @@ test("Admin exposes the PDF design selector and applies it to both preview and g
   const styles = readFileSync(new URL("../public/assets/styles.css", import.meta.url), "utf8");
   const serviceWorker = readFileSync(new URL("../public/admin/sw.js", import.meta.url), "utf8");
   const adminScript = script;
-  assert.match(serviceWorker, /perfumeria-jb-admin-shell-v35/u, "Watermark UI fix invalidates previous Admin shell cache");
+  assert.match(serviceWorker, /perfumeria-jb-admin-shell-v36/u, "Watermark UI fix invalidates previous Admin shell cache");
   assert.doesNotMatch(serviceWorker, /perfumeria-jb-admin-shell-v32/u, "Old shell cache must not remain active");
   assert.doesNotMatch(serviceWorker, /perfumeria-jb-admin-shell-v34/u, "Previous shell cache must be invalidated for watermark legibility updates");
   assert.ok(serviceWorker.includes("request.mode") && serviceWorker.includes("fetch(request)"), "Admin HTML must remain network-only to avoid stale UI");
