@@ -1110,9 +1110,9 @@ export class PostgresCatalogRepository {
     const nowValue = this.clock();
     const now = (nowValue instanceof Date ? nowValue : new Date(nowValue)).toISOString();
     const itemPayload = order.items.map(item => ({
-      id: item.id, movementId: item.movementId, productId: item.productId,
-      productName: item.productName, quantity: item.quantity,
-      unitCostMinor: item.unitCostMinor, lineTotalMinor: item.lineTotalMinor,
+      id: item.id, movement_id: item.movementId, product_id: item.productId,
+      product_name: item.productName, quantity: item.quantity,
+      unit_cost_minor: item.unitCostMinor, line_total_minor: item.lineTotalMinor,
     }));
     const inserted = await this.queryFirst(`
       WITH order_row AS (
