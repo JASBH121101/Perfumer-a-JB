@@ -959,6 +959,310 @@ export class PostgresCatalogRepository {
     return Number(row?.deleted_count ?? 0) > 0;
   }
 
+  async listSuppliers() {
+    const rows = await this.queryAll(`
+      SELECT s.id, s.name, s.contact_name, s.phone, s.email, s.country, s.city,
+        s.supplier_type, s.currency_code, s.payment_terms, s.notes, s.is_active,
+        s.created_at, s.updated_at,
+        COUNT(DISTINCT po.id)::integer AS purchase_count
+      FROM suppliers s
+      LEFT JOIN purchase_orders po ON po.supplier_id = s.id
+      GROUP BY s.id
+      ORDER BY s.is_active DESC, lower(s.name) ASC, s.id ASC
+    `);
+    return rows.map(row => ({
+      id: String(row.id), name: String(row.name), contactName: String(row.contact_name ?? ""),
+      phone: String(row.phone ?? ""), email: String(row.email ?? ""), country: String(row.country ?? ""),
+      city: String(row.city ?? ""), supplierType: String(row.supplier_type ?? "other"),
+      currencyCode: String(row.currency_code), paymentTerms: String(row.payment_terms ?? ""),
+      notes: String(row.notes ?? ""), isActive: asBoolean(row.is_active),
+      purchaseCount: Number(row.purchase_count ?? 0), createdAt: String(row.created_at ?? ""),
+      updatedAt: String(row.updated_at ?? ""),
+    }));
+  }
+
+  async saveSupplier(supplier) {
+    if (!supplier?.id || !supplier?.name || !supplier?.currencyCode) {
+      throw new TypeError("A validated supplier record is required");
+    }
+    const nowValue = this.clock();
+    const now = (nowValue instanceof Date ? nowValue : new Date(nowValue)).toISOString();
+    await this.queryRun(`
+      INSERT INTO suppliers
+        (id, name, contact_name, phone, email, country, city, supplier_type,
+         currency_code, payment_terms, notes, is_active, created_at, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(id) DO UPDATE SET
+        name = excluded.name, contact_name = excluded.contact_name, phone = excluded.phone,
+        email = excluded.email, country = excluded.country, city = excluded.city,
+        supplier_type = excluded.supplier_type, currency_code = excluded.currency_code,
+        payment_terms = excluded.payment_terms, notes = excluded.notes,
+        is_active = excluded.is_active, updated_at = excluded.updated_at
+    `, [
+      String(supplier.id), String(supplier.name), String(supplier.contactName ?? ""),
+      String(supplier.phone ?? ""), String(supplier.email ?? ""), String(supplier.country ?? "Nicaragua"),
+      String(supplier.city ?? ""), String(supplier.supplierType ?? "other"),
+      String(supplier.currencyCode), String(supplier.paymentTerms ?? ""), String(supplier.notes ?? ""),
+      supplier.isActive === false ? 0 : 1, now, now,
+    ]);
+    return (await this.listSuppliers()).find(item => item.id === String(supplier.id)) ?? null;
+  }
+
+  async setSupplierActive(supplierId, isActive) {
+    if (typeof isActive !== "boolean") throw new TypeError("Supplier active state must be boolean");
+    const nowValue = this.clock();
+    const now = (nowValue instanceof Date ? nowValue : new Date(nowValue)).toISOString();
+    await this.queryRun("UPDATE suppliers SET is_active = ?, updated_at = ? WHERE id = ?", [
+      isActive ? 1 : 0, now, String(supplierId),
+    ]);
+    return (await this.listSuppliers()).find(item => item.id === String(supplierId)) ?? null;
+  }
+
+  async listPurchases({ supplierId = null, limit = 100 } = {}) {
+    const safeLimit = Number.isSafeInteger(limit) ? Math.min(Math.max(limit, 1), 200) : 100;
+    const where = supplierId ? "WHERE po.supplier_id = ?" : "";
+    const rows = await this.queryAll(`
+      SELECT po.id, po.supplier_id, s.name AS supplier_name, po.currency_code,
+        po.invoice_number, po.status, po.subtotal_minor, po.discount_minor, po.total_minor,
+        po.paid_minor, po.balance_minor, po.due_date, po.purchased_at, po.notes,
+        po.created_at, po.updated_at, c.minor_unit,
+        COALESCE((
+          SELECT json_agg(json_build_object(
+            'id', i.id, 'productId', i.product_id, 'productName', i.product_name,
+            'quantity', i.quantity, 'unitCostMinor', i.unit_cost_minor,
+            'lineTotalMinor', i.line_total_minor
+          ) ORDER BY i.product_name)
+          FROM purchase_order_items i WHERE i.order_id = po.id
+        ), '[]'::json) AS items_json
+      FROM purchase_orders po
+      JOIN suppliers s ON s.id = po.supplier_id
+      JOIN currencies c ON c.code = po.currency_code
+      ${where}
+      ORDER BY po.purchased_at DESC, po.created_at DESC
+      LIMIT ?
+    `, supplierId ? [String(supplierId), safeLimit] : [safeLimit]);
+    return rows.map(row => {
+      const scale = 10 ** (Number.isInteger(row.minor_unit) ? row.minor_unit : 2);
+      const items = Array.isArray(row.items_json) ? row.items_json : parseJson(row.items_json, [], "purchase items");
+      return {
+        id: String(row.id), supplierId: String(row.supplier_id), supplierName: String(row.supplier_name),
+        currency: String(row.currency_code), invoiceNumber: String(row.invoice_number ?? ""),
+        status: String(row.status), subtotal: Number(row.subtotal_minor) / scale,
+        discount: Number(row.discount_minor) / scale, total: Number(row.total_minor) / scale,
+        paid: Number(row.paid_minor) / scale, balance: Number(row.balance_minor) / scale,
+        dueDate: row.due_date ?? null, purchasedAt: String(row.purchased_at), notes: String(row.notes ?? ""),
+        items: items.map(item => ({
+          id: String(item.id), productId: item.productId == null ? null : String(item.productId),
+          productName: String(item.productName ?? ""), quantity: Number(item.quantity),
+          unitCost: Number(item.unitCostMinor) / scale, lineTotal: Number(item.lineTotalMinor) / scale,
+        })),
+      };
+    });
+  }
+
+  async listPurchasePayments(orderId) {
+    const row = await this.queryFirst(
+      "SELECT currency_code FROM purchase_orders WHERE id = ?", [String(orderId)],
+    );
+    if (!row) return null;
+    const currency = (await this.listEnabledCurrencies()).find(item => item.code === row.currency_code);
+    const scale = 10 ** (currency?.minorUnit ?? 2);
+    const rows = await this.queryAll(`
+      SELECT id, amount_minor, payment_method, paid_at, created_at
+      FROM purchase_order_payments WHERE order_id = ?
+      ORDER BY paid_at DESC, created_at DESC
+    `, [String(orderId)]);
+    return rows.map(payment => ({
+      id: String(payment.id), amount: Number(payment.amount_minor) / scale,
+      currency: row.currency_code, paymentMethod: String(payment.payment_method),
+      paidAt: String(payment.paid_at), createdAt: String(payment.created_at),
+    }));
+  }
+
+  async getSupplierProfile(supplierId) {
+    const supplier = (await this.listSuppliers()).find(item => item.id === String(supplierId));
+    if (!supplier) return null;
+    const summaryRows = await this.queryAll(`
+      SELECT currency_code, COUNT(*)::integer AS order_count,
+        COALESCE(SUM(total_minor), 0) AS purchased_minor,
+        COALESCE(SUM(paid_minor), 0) AS paid_minor,
+        COALESCE(SUM(balance_minor), 0) AS balance_minor,
+        MAX(purchased_at) AS last_purchase_at
+      FROM purchase_orders WHERE supplier_id = ?
+      GROUP BY currency_code ORDER BY currency_code
+    `, [String(supplierId)]);
+    const currencies = new Map((await this.listEnabledCurrencies()).map(item => [item.code, item]));
+    const summary = summaryRows.map(row => {
+      const scale = 10 ** (currencies.get(row.currency_code)?.minorUnit ?? 2);
+      return {
+        currency: row.currency_code, orderCount: Number(row.order_count),
+        purchased: Number(row.purchased_minor) / scale, paid: Number(row.paid_minor) / scale,
+        outstanding: Number(row.balance_minor) / scale, lastPurchaseAt: row.last_purchase_at ?? null,
+      };
+    });
+    return { supplier, summary, purchases: await this.listPurchases({ supplierId, limit: 200 }) };
+  }
+
+  async createPurchaseOrder(order) {
+    if (!order?.id || !Array.isArray(order.items) || order.items.length === 0) {
+      throw new TypeError("A validated purchase order is required");
+    }
+    const nowValue = this.clock();
+    const now = (nowValue instanceof Date ? nowValue : new Date(nowValue)).toISOString();
+    const itemPayload = order.items.map(item => ({
+      id: item.id, movementId: item.movementId, productId: item.productId,
+      productName: item.productName, quantity: item.quantity,
+      unitCostMinor: item.unitCostMinor, lineTotalMinor: item.lineTotalMinor,
+    }));
+    const inserted = await this.queryFirst(`
+      WITH order_row AS (
+        INSERT INTO purchase_orders
+          (id, supplier_id, currency_code, invoice_number, status, subtotal_minor,
+           discount_minor, total_minor, paid_minor, balance_minor, due_date,
+           purchased_at, notes, created_at, updated_at)
+        VALUES (?, ?, ?, ?, 'received', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        RETURNING id
+      ),
+      input_rows AS (
+        SELECT * FROM jsonb_to_recordset(?::jsonb) AS x(
+          id text, movement_id text, product_id text, product_name text,
+          quantity integer, unit_cost_minor bigint, line_total_minor bigint
+        )
+      ),
+      inserted_items AS (
+        INSERT INTO purchase_order_items
+          (id, order_id, product_id, product_name, quantity, unit_cost_minor, line_total_minor, created_at)
+        SELECT x.id, o.id, x.product_id, x.product_name, x.quantity,
+          x.unit_cost_minor, x.line_total_minor, ?
+        FROM input_rows x CROSS JOIN order_row o
+        RETURNING id, product_id, product_name, quantity
+      ),
+      updated_products AS (
+        UPDATE products p
+        SET stock_quantity = p.stock_quantity + i.quantity,
+          purchase_cost_minor = x.unit_cost_minor,
+          purchase_cost_currency_code = ?,
+          updated_at = ?
+        FROM inserted_items i
+        JOIN input_rows x ON x.id = i.id
+        WHERE p.id = i.product_id
+        RETURNING p.id, p.name, p.stock_quantity, i.quantity, x.movement_id
+      ),
+      inserted_movements AS (
+        INSERT INTO inventory_stock_movements
+          (id, product_id, product_name, movement_type, quantity_change,
+           quantity_before, quantity_after, reason, reference_id, created_at)
+        SELECT u.movement_id, u.id, u.name, 'purchase', u.quantity,
+          u.stock_quantity - u.quantity, u.stock_quantity,
+          ?, o.id, ?
+        FROM updated_products u CROSS JOIN order_row o
+        RETURNING id
+      ),
+      inserted_payment AS (
+        INSERT INTO purchase_order_payments
+          (id, order_id, amount_minor, payment_method, paid_at, created_at)
+        SELECT ?, o.id, ?, ?, ?, ?
+        FROM order_row o WHERE ? > 0
+        RETURNING id
+      )
+      SELECT id FROM order_row
+    `, [
+      order.id, order.supplierId, order.currency, order.invoiceNumber,
+      order.subtotalMinor, order.discountMinor, order.totalMinor, order.paidMinor,
+      order.balanceMinor, order.dueDate, order.purchasedAt, order.notes, now, now,
+      JSON.stringify(itemPayload), now, order.currency, now,
+      order.movementReason, now,
+      order.initialPaymentId, order.paidMinor, order.paymentMethod, order.purchasedAt, now, order.paidMinor,
+    ]);
+    if (!inserted?.id) throw new Error("La compra no pudo registrarse");
+    return (await this.listPurchases({ supplierId: order.supplierId, limit: 200 }))
+      .find(item => item.id === String(order.id)) ?? null;
+  }
+
+  async registerPurchasePayment(orderId, payment) {
+    const nowValue = this.clock();
+    const now = (nowValue instanceof Date ? nowValue : new Date(nowValue)).toISOString();
+    const result = await this.queryFirst(`
+      WITH updated AS (
+        UPDATE purchase_orders
+        SET paid_minor = paid_minor + ?, balance_minor = balance_minor - ?, updated_at = ?
+        WHERE id = ? AND balance_minor >= ?
+        RETURNING id
+      ),
+      inserted AS (
+        INSERT INTO purchase_order_payments
+          (id, order_id, amount_minor, payment_method, paid_at, created_at)
+        SELECT ?, updated.id, ?, ?, ?, ? FROM updated
+        RETURNING id
+      )
+      SELECT id FROM updated
+    `, [
+      payment.amountMinor, payment.amountMinor, now, String(orderId), payment.amountMinor,
+      payment.id, payment.amountMinor, payment.paymentMethod, payment.paidAt, now,
+    ]);
+    if (!result?.id) throw new Error("El abono supera el saldo pendiente o la compra ya no existe");
+    const payments = await this.listPurchasePayments(orderId);
+    return { order: (await this.listPurchases({ limit: 200 })).find(item => item.id === String(orderId)) ?? null, payments };
+  }
+
+  async getInventoryIntelligence({ from = null, lowStockThreshold = 3 } = {}) {
+    const start = from || new Date(new Date(this.clock()).getTime() - 30 * 86400000).toISOString().slice(0, 10);
+    const rows = await this.queryAll(`
+      WITH sold AS (
+        SELECT product_id, SUM(quantity)::integer AS units_30d
+        FROM (
+          SELECT product_id, quantity FROM sales
+          WHERE stock_deducted = 1 AND sold_at >= ?
+          UNION ALL
+          SELECT i.product_id, i.quantity
+          FROM sales_order_items i
+          JOIN sales_orders o ON o.id = i.order_id
+          WHERE i.stock_deducted = 1 AND i.product_id IS NOT NULL
+            AND o.is_historical = 0 AND o.sold_at >= ?
+        ) all_sales
+        WHERE product_id IS NOT NULL
+        GROUP BY product_id
+      )
+      SELECT p.id, p.name, p.product_type, p.stock_quantity,
+        p.purchase_cost_minor, p.purchase_cost_currency_code, c.minor_unit,
+        COALESCE(s.units_30d, 0)::integer AS units_30d,
+        (SELECT po.purchased_at FROM purchase_order_items i
+          JOIN purchase_orders po ON po.id = i.order_id
+          WHERE i.product_id = p.id ORDER BY po.purchased_at DESC, po.created_at DESC LIMIT 1) AS last_purchase_at,
+        (SELECT i.unit_cost_minor FROM purchase_order_items i
+          JOIN purchase_orders po ON po.id = i.order_id
+          WHERE i.product_id = p.id ORDER BY po.purchased_at DESC, po.created_at DESC LIMIT 1) AS last_purchase_cost_minor,
+        (SELECT sp.name FROM purchase_order_items i
+          JOIN purchase_orders po ON po.id = i.order_id
+          JOIN suppliers sp ON sp.id = po.supplier_id
+          WHERE i.product_id = p.id ORDER BY po.purchased_at DESC, po.created_at DESC LIMIT 1) AS last_supplier_name
+      FROM products p
+      LEFT JOIN sold s ON s.product_id = p.id
+      LEFT JOIN currencies c ON c.code = p.purchase_cost_currency_code
+      ORDER BY p.stock_quantity ASC, lower(p.name) ASC
+    `, [start, start]);
+    const threshold = Math.max(1, Number(lowStockThreshold) || 3);
+    return rows.map(row => {
+      const scale = 10 ** (Number.isInteger(row.minor_unit) ? row.minor_unit : 2);
+      const stock = Number(row.stock_quantity ?? 0);
+      const units30d = Number(row.units_30d ?? 0);
+      const averageDaily = units30d / 30;
+      const coverageDays = averageDaily > 0 ? Math.round((stock / averageDaily) * 10) / 10 : null;
+      const targetStock = Math.max(threshold * 2, Math.ceil(averageDaily * 30));
+      const suggestedReorder = stock <= threshold ? Math.max(1, targetStock - stock) : 0;
+      const cost = Number(row.purchase_cost_minor ?? 0) / scale;
+      const lastCost = row.last_purchase_cost_minor == null ? null : Number(row.last_purchase_cost_minor) / scale;
+      return {
+        productId: String(row.id), productName: String(row.name), productType: String(row.product_type ?? ""),
+        stock, threshold, status: stock === 0 ? "out" : stock <= threshold ? "low" : "healthy",
+        unitsSold30d: units30d, averageDailySales: Math.round(averageDaily * 100) / 100,
+        coverageDays, suggestedReorder, currency: String(row.purchase_cost_currency_code),
+        stockValue: cost * stock, currentUnitCost: cost, lastPurchaseCost: lastCost,
+        lastPurchaseAt: row.last_purchase_at ?? null, lastSupplierName: row.last_supplier_name ?? null,
+      };
+    });
+  }
+
   async listStockMovements({ limit = 50 } = {}) {
     const safeLimit = Number.isSafeInteger(limit) ? Math.min(Math.max(limit, 1), 100) : 50;
     const rows = await this.queryAll(`
