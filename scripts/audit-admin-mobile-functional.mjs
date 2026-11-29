@@ -294,7 +294,8 @@ try{
   await editForm.locator('[name="attribute:brand"]').fill("JB QA Edited");
   await page.locator("#product-form button[type=submit]").click();
   await page.waitForFunction(()=>document.querySelector("#products-table")?.textContent.includes("QA Perfume CRUD Edited"));
-  assert.equal(await editor.isHidden(),true,"Successful update closes the editor");
+  await page.waitForFunction(()=>!document.querySelector("#product-form")?.hasAttribute("aria-busy"));
+  assert.equal(await editor.isHidden(),true,"Successful update closes the editor and finishes its refresh");
   assert.ok(!(await page.locator("#products-table").innerText()).includes("QA Perfume Create Success"),"The previous product name must no longer be shown");
   check("Web Admin successfully updates a product through the real form, PUT endpoint and refresh path");
 
