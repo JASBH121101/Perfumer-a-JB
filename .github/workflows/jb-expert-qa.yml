@@ -47,6 +47,7 @@ on:
       - "feature/inventory-type-chart"
       - "feature/inventory-stock-alerts"
       - "feature/suppliers-procurement-inventory-intelligence"
+      - "feature/blocks-5-6-expenses-ux"
     paths:
       - "*.html"
       - "**/*.html"

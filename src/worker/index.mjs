@@ -278,7 +278,7 @@ async function handleAdmin(request, url, application, database, now, env) {
   const supplierStatusMatch = pathname.match(/^\/api\/admin\/suppliers\/([^/]+)\/status$/u);
   const supplierProfileMatch = pathname.match(/^\/api\/admin\/suppliers\/([^/]+)\/profile$/u);
   const purchasePaymentMatch = pathname.match(/^\/api\/admin\/purchases\/([^/]+)\/payments$/u);
-  const operatingExpenseMatch = pathname.match(/^\\/api\\/admin\\/operating-expenses\\/([^/]+)$/u);
+  const operatingExpenseMatch = pathname.match(/^\/api\/admin\/operating-expenses\/([^/]+)$/u);
 
   if (pathname === "/api/admin/catalog-settings" && request.method === "PUT") {
     assertSameOrigin(request, url, env);
