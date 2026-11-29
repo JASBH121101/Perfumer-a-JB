@@ -133,7 +133,7 @@ test("Browser audit exercises cart orders, credit balances, stock ledger and gen
 });
 
 
-test("Financial and inventory reconciliation audit stays isolated from production", () => {
+test("Financial and inventory reconciliation audit stays isolated from production", async () => {
   assert.match(audit, /\/api\/admin\/sales\/summary\?period=all/u);
   assert.match(audit, /\/api\/admin\/sales\/credit-summary/u);
   assert.match(audit, /\/api\/admin\/stock-movements/u);
