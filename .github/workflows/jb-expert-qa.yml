@@ -428,6 +428,23 @@ jobs:
 
       # The production Admin is protected by Cloudflare Access; audit it on the isolated synthetic PR preview instead.
 
+      - name: Instalar Chromium para auditoría del PDF en integración
+        if: steps.source.outputs.found == 'true' && github.event_name == 'push' && startsWith(github.ref, 'refs/heads/integration/')
+        run: "$RUNNER_TEMP/jb-expert-qa/node_modules/.bin/playwright install --with-deps chromium"
+
+      - name: Auditoría visual A4 del catálogo PDF — datos sintéticos
+        if: steps.source.outputs.found == 'true' && github.event_name == 'push' && startsWith(github.ref, 'refs/heads/integration/')
+        env:
+          PLAYWRIGHT_MODULE: ${{ runner.temp }}/jb-expert-qa/node_modules/playwright/index.mjs
+        run: |
+          set -euo pipefail
+          mkdir -p .jb-expert-qa/reports/pdf-catalog-layout-evidence
+          node scripts/audit-catalog-pdf-layout.mjs \
+            --output=.jb-expert-qa/reports/pdf-catalog-layout.json \
+            --screenshots=.jb-expert-qa/reports/pdf-catalog-layout-evidence \
+            --pdf=.jb-expert-qa/reports/pdf-catalog-layout-evidence/catalog-preview.pdf
+          test -s .jb-expert-qa/reports/pdf-catalog-layout.json
+
       - name: Publicar reportes compactos de QA
         if: always() && steps.source.outputs.found == 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
@@ -438,6 +455,7 @@ jobs:
             .jb-expert-qa/reports/admin-*-evidence/**
             .jb-expert-qa/reports/performance-evidence/**
             .jb-expert-qa/reports/visual-evidence/**
+            .jb-expert-qa/reports/pdf-catalog-layout-evidence/**
             .jb-expert-qa/reports/storefront-variant-evidence/classic--custom--light--desktop.png
             .jb-expert-qa/reports/storefront-variant-evidence/classic--custom--dark--desktop.png
             .jb-expert-qa/reports/storefront-variant-evidence/modern--custom--light--desktop.png
