@@ -8,15 +8,15 @@ const baseStyles = await readFile(new URL("../public/assets/styles.css", import.
 const worker = await readFile(new URL("../public/admin/sw.js", import.meta.url), "utf8");
 
 test("Block 4 responsive overrides load after the base Admin stylesheet", () => {
-  assert.ok(html.indexOf("styles.css?v=") < html.indexOf("admin-mobile-pwa.css?v=20261129-suppliers-procurement-inventory-v1"));
+  assert.ok(html.indexOf("styles.css?v=") < html.indexOf("admin-mobile-pwa.css?v=20261129-operating-expenses-ux-v1"));
 });
 
-test("Block 4 preserves the six Admin modules and the fixed-navigation cache contract", () => {
-  for (const module of ["home", "catalog", "sales", "credits", "pdf", "settings"]) {
+test("Block 4 preserves the seven Admin modules and the fixed-navigation cache contract", () => {
+  for (const module of ["home", "catalog", "sales", "expenses", "credits", "pdf", "settings"]) {
     assert.match(html, new RegExp('data-admin-nav="' + module + '"'));
     assert.match(html, new RegExp('data-admin-panel="' + module + '"'));
   }
-  assert.match(worker, /perfumeria-jb-admin-shell-v38/u);
+  assert.match(worker, /perfumeria-jb-admin-shell-v39/u);
   assert.match(worker, /"\/assets\/admin-mobile-pwa\.css"/u);
 });
 
