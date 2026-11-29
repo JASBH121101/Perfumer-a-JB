@@ -85,7 +85,7 @@ body.pdf-template-editorial .product-card{border:0;border-bottom:1px solid #d8d0
 body.pdf-template-editorial .product-visual{background:#f2eee8}
 body.pdf-template-editorial .product-notes{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 body.pdf-template-editorial .product-notes div{display:block;border-left:1px solid #d9cfc3;padding-left:5px}
-body.pdf-template-editorial .product-notes dt{display:block;margin-bottom:2px;text-transform:uppercase;letter-spacing:.08em;font-size:6pt}
+body.pdf-template-editorial .product-notes dt{display:block;margin-bottom:2px;color:#5f4b2f;text-transform:uppercase;letter-spacing:.08em;font-size:6pt}
 /* Luxury — superficie oscura, marco dorado y contraste premium. */
 body.pdf-template-luxury{background:#171411;color:#f7eddb}
 body.pdf-template-luxury .page{background:transparent;color:#f7eddb}
