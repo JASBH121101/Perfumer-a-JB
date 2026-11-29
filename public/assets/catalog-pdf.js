@@ -1,4 +1,4 @@
-import { resolvePdfDesign } from "./campaign-templates.js?v=20261129-pdf-watermark-legibility-v1";
+import { resolvePdfDesign } from "./campaign-templates.js?v=20261129-pdf-mobile-readable-v2";
 
 const PUBLIC_STATUSES = new Set(["active", "published"]);
 const PERFUME_TYPES = new Set([
