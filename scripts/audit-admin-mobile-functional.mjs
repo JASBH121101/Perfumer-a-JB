@@ -415,14 +415,28 @@ try{
   check("Cash cart records the discounted order total, costs, expenses and stock deduction once");
   await page.screenshot({path:resolve(screenshots,"sales-recorded-mobile.png"),fullPage:true});
 
-  // Create an isolated synthetic customer and record a credit sale with a down payment.
+  // Create an isolated synthetic customer; customer registration stays separate from credit-sale creation.
   await page.locator('.admin-nav [data-admin-nav="credits"]').click();
   await page.locator("#customer-full-name").fill("QA Credit Customer");
   await page.locator("#customer-phone").fill("87654321");
   await page.locator("#customer-form button[type=submit]").click();
   await page.waitForFunction(()=>document.querySelector("#customers-list")?.textContent.includes("QA Credit Customer"));
-  check("Customer directory creates a customer through the synthetic preview API");
+  check("Customer directory creates a customer through the synthetic preview API, independently from a sale");
 
+  // Create a second, distinct published perfume in the same isolated catalog.
+  await page.locator('.admin-nav [data-admin-nav="catalog"]').click();
+  await fillPerfume("QA Credit Duo Fragrance");
+  await page.locator('#product-form [name="status"]').selectOption("published");
+  await page.locator("#product-form button[type=submit]").click();
+  await page.waitForFunction(()=>document.querySelector("#products-table")?.textContent.includes("QA Credit Duo Fragrance"));
+  const duoProductRow=page.locator("#products-table tr").filter({hasText:"QA Credit Duo Fragrance"});
+  const creditDuoProductId=await duoProductRow.locator("[data-edit]").getAttribute("data-edit");
+  assert.ok(creditDuoProductId&&creditDuoProductId!=="qa-product-1","The credit combo must contain two distinct real product IDs");
+  check("A second published perfume with its own inventory ID is available for the credit combo",{creditDuoProductId});
+
+  // Reload the isolated Admin so the sale selector is repopulated from the saved synthetic products/customers.
+  await page.reload({waitUntil:"domcontentloaded"});
+  await page.waitForFunction(()=>document.querySelector("#dashboard")&&!document.querySelector("#dashboard").hidden,null,{timeout:15000});
   await page.locator('.admin-nav [data-admin-nav="sales"]').click();
   await page.locator("#sale-product").selectOption("qa-product-1");
   await page.waitForFunction(()=>document.querySelector("#sale-unit-sale-price")?.value==="650");
@@ -436,19 +450,51 @@ try{
   });
   await page.locator("#sale-due-date").fill(dueDate);
   await page.locator("#add-sale-item").click();
+  await page.locator("#sale-product").selectOption(creditDuoProductId);
+  await page.waitForFunction(()=>document.querySelector("#sale-unit-sale-price")?.value==="650");
+  await page.locator('#sale-form [name="quantity"]').fill("1");
+  await page.locator("#add-sale-item").click();
   assert.equal(await page.locator("#sale-credit-fields").isVisible(),true);
+  assert.equal(await page.locator("#sale-cart-items [data-remove-sale-item]").count(),2,"Credit order must retain both distinct perfume lines");
+  assert.match(await page.locator("#sale-cart-total").innerText(),/1,200|1200/u,"The duo discount of C$100 must apply once to two C$650 perfumes");
   await page.locator("#sale-form button[type=submit]").click();
   await page.waitForFunction(()=>document.querySelector("#sale-message")?.textContent.includes("Saldo pendiente"));
   await page.waitForFunction(()=>document.querySelector("#credit-orders-table")?.textContent.includes("QA Credit Customer"));
-  assert.match(await page.locator("#credit-orders-table").innerText(),/450/u,"Credit order must retain C$450 after its C$200 initial payment");
-  assert.match(await page.locator("#credits-credit-sold").innerText(),/650/u,"Credit sold must use the full sale value");
-  assert.match(await page.locator("#credits-credit-outstanding").innerText(),/450/u,"Outstanding must exclude the initial payment");
-  assert.match(await page.locator("#dashboard-credit-balance").innerText(),/450/u,"Dashboard must show the same receivable balance");
+  assert.match(await page.locator("#credit-orders-table").innerText(),/1,000|1000/u,"A C$1,200 credit sale with C$200 initial payment must retain C$1,000");
+  assert.match(await page.locator("#credits-credit-sold").innerText(),/1,200|1200/u,"Credit sold must use the discounted full order value");
+  assert.match(await page.locator("#credits-credit-outstanding").innerText(),/1,000|1000/u,"Outstanding must exclude the initial payment");
+  assert.match(await page.locator("#dashboard-credit-balance").innerText(),/1,000|1000/u,"Dashboard must show the same receivable balance");
   const salesSummaryText=await page.locator("#sales-summary-cards").innerText();
-  assert.match(salesSummaryText,/1,850|1850/u,"Revenue must include the cash and credit orders but not count the initial payment twice");
+  assert.match(salesSummaryText,/2,400|2400/u,"Revenue must include the cash and discounted credit orders but not count the initial payment twice");
   assert.equal((await page.locator("#products-table tr").filter({hasText:"QA Perfume CRUD Edited"}).locator(".product-stock-value").innerText()).trim(),"2");
-  check("Credit order links customer, C$200 initial payment and C$450 receivable without double-counting revenue");
+  assert.equal((await page.locator("#products-table tr").filter({hasText:"QA Credit Duo Fragrance"}).locator(".product-stock-value").innerText()).trim(),"4");
+  check("Credit order links one customer to two distinct products, applies the duo discount once, collects the initial payment, and preserves revenue/inventory consistency");
   await page.locator('.admin-nav [data-admin-nav="credits"]').click();
+  const ledgerGeometry=await page.evaluate(()=>{
+    const wrap=document.querySelector(".credits-order-history .table-wrap");
+    const table=document.querySelector(".credits-order-history table");
+    const row=table?.querySelector("tbody tr");
+    const heading=document.querySelector(".credits-order-history .card-heading");
+    return {
+      viewportWidth:document.documentElement.clientWidth,
+      wrapperWidth:wrap?.clientWidth??0,
+      wrapperScrollWidth:wrap?.scrollWidth??0,
+      tableWidth:table?.getBoundingClientRect().width??0,
+      tableMinWidth:table?getComputedStyle(table).minWidth:"",
+      rowWidth:row?.getBoundingClientRect().width??0,
+      rowDisplay:row?getComputedStyle(row).display:"",
+      headerScrollWidth:heading?.scrollWidth??0,
+      headerWidth:heading?.getBoundingClientRect().width??0
+    };
+  });
+  assert.ok(ledgerGeometry.wrapperWidth>0);
+  assert.ok(ledgerGeometry.wrapperScrollWidth<=ledgerGeometry.wrapperWidth+1,"Credit ledger must not scroll horizontally on mobile: "+JSON.stringify(ledgerGeometry));
+  assert.ok(ledgerGeometry.tableWidth<=ledgerGeometry.wrapperWidth+1,"Credit ledger table must fit the card on mobile");
+  assert.equal(ledgerGeometry.tableMinWidth,"0px");
+  assert.equal(ledgerGeometry.rowDisplay,"grid");
+  assert.ok(ledgerGeometry.headerScrollWidth<=ledgerGeometry.headerWidth+1,"Credit ledger title and account count must fit without clipping");
+  check("Mobile credit portfolio presents the order as a full-width card",{ledgerGeometry});
+  await page.screenshot({path:resolve(screenshots,"credit-ledger-mobile.png"),fullPage:true});
   await page.locator("#credit-orders-table [data-credit-order-payment]").first().waitFor({state:"visible"});
   const creditOrderId=await page.locator("#credit-orders-table [data-credit-order-payment]").first().getAttribute("data-credit-order-payment");
   await page.locator("#credit-orders-table [data-credit-order-payment]").first().click();
