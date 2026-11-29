@@ -60,8 +60,9 @@ const html = buildCatalogPdfHtml({
   publicUrl: "https://perfumeria-jb.pages.dev/",
   contacts: [{ label: "WhatsApp", phone: "+505 57683840", showPublic: true, isPrimary: true }],
   dateLabel: "29 de noviembre de 2026",
-  watermarkUrl: "officialLogoUrl,
-  design: { watermarkMode: "brand", watermarkOpacity: 10, watermarkSize: 60, watermarkPosition: "center" },
+  logoUrl: officialLogoUrl,
+  watermarkUrl: officialLogoUrl,
+  design: { watermarkMode: "brand", watermarkOpacity: 12.5, watermarkSize: 60, watermarkPosition: "center" },
 });
 const result = {
   schemaVersion: 1,
@@ -317,7 +318,8 @@ try {
         publicUrl: "https://perfumeria-jb.pages.dev/",
         contacts: [{ label: "WhatsApp", phone: "+505 57683840", showPublic: true, isPrimary: true }],
         dateLabel: "29 de noviembre de 2026",
-        watermarkUrl: "officialLogoUrl,
+        logoUrl: officialLogoUrl,
+        watermarkUrl: officialLogoUrl,
         design: {
           templateId: template.id,
           campaignId: campaign.id,
