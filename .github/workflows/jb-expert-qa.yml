@@ -46,6 +46,7 @@ on:
       - "feature/dashboard-inventory-kpis"
       - "feature/inventory-type-chart"
       - "feature/inventory-stock-alerts"
+      - "feature/suppliers-procurement-inventory-intelligence"
     paths:
       - "*.html"
       - "**/*.html"
