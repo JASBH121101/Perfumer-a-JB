@@ -83,7 +83,7 @@ try {
   await page.locator(".product-image").first().evaluate(image => image.decode());
   await page.locator(".watermark img[data-watermark]").first().evaluate(image => image.decode());
   const compactCard = await page.locator(".inspiration-collection .product-card").first().innerText();
-  for (const required of ["Ámbar Intenso", "Amber Oud Gold Edition", "Orientica", "Unisex", "EDP", "100 ml", "Salida", "Bergamota", "C$750"]) {
+  for (const required of ["Ámbar Intenso", "Amber Oud Gold Edition", "Orientica", "Unisex", "EDP", "100 ml", "Salida", "Bergamota", /C\$\s*750/u]) {
     assert.ok(compactCard.includes(required), "Compact card must show " + required);
   }
   assert.doesNotMatch(compactCard, /Una fragancia equilibrada y envolvente|Intensidad|Proyección|Clima recomendado/u);
