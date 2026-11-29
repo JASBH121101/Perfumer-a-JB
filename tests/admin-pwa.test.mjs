@@ -33,7 +33,7 @@ test("iOS home-screen icon is a valid 180x180 PNG with standalone web-app metada
 });
 
 test("Service worker precaches only the static app shell and offline explanation", () => {
-  assert.match(worker, /perfumeria-jb-admin-shell-v(?:9|11|12|13|14|15|16|17|18|19|20|21|22|23|24|25|26|27|28|29|30|31)/);
+  assert.match(worker, /perfumeria-jb-admin-shell-v(?:9|11|12|13|14|15|16|17|18|19|20|21|22|23|24|25|26|27|28|29|30|31|32)/);
   assert.match(worker, /const OFFLINE_PAGE="\/admin\/offline\.html"/);
   assert.match(worker, /"\/manifest-admin\.json"/);
   assert.match(worker, /"\/assets\/admin-pwa-install\.js"/);
@@ -85,6 +85,11 @@ test("Install UI supports the current Web Install API and the beforeinstallpromp
 
 test("Service worker registration uses an explicit Admin-only absolute scope", () => {
   assert.match(installScript, /navigator\.serviceWorker\.register\("\/admin\/sw\.js",\{scope:"\/admin\/"\}\)/);
+  assert.match(installScript, /registration\.update\(\)/,
+    "Admin checks for an updated PWA worker when opened");
+  assert.match(installScript, /controllerchange/);
+  assert.match(installScript, /window\.location\.reload\(\)/,
+    "An already-open PWA reloads once after the new worker takes control");
   assert.match(manifest.start_url, /^\/admin\//);
   assert.equal(manifest.scope, "/admin/");
 });
