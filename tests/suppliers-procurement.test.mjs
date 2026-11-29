@@ -103,6 +103,17 @@ test("Mobile functional QA seeds the synthetic owner session before first Admin 
   assert.match(audit, /Synthetic owner session must exist before Admin makes authenticated supplier\/procurement reads/u);
 });
 
+test("Synthetic preview permits only no-data procurement GET fixtures without a session", async () => {
+  const preview = await read("scripts/performance-preview-server.mjs");
+  assert.match(preview, /function isSyntheticReadOnlyProcurementRequest\(request, pathname\)/u);
+  assert.match(preview, /if \(request\.method !== "GET"\) return false/u);
+  for (const route of ["/api/admin/suppliers", "/api/admin/purchases", "/api/admin/inventory/intelligence"]) {
+    assert.ok(preview.includes('pathname === "' + route + '"'), "Read-only fixture includes " + route);
+  }
+  assert.match(preview, /!isSyntheticReadOnlyProcurementRequest\(request, pathname\)/u);
+  assert.match(preview, /if \(pathname\.startsWith\("\/api\/admin\/"\) &&\s*!isSyntheticAdminRequest\(request\)\s*&&\s*!isSyntheticReadOnlyProcurementRequest/u);
+});
+
 test("Synthetic performance preview server passes Node.js syntax validation", () => {
   const path = new URL("../scripts/performance-preview-server.mjs", import.meta.url);
   const result = spawnSync(process.execPath, ["--check", path.pathname], { encoding: "utf8" });
