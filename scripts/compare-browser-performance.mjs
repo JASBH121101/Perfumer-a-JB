@@ -278,12 +278,13 @@ async function runSample(browser, variant, surface, viewport, iteration) {
     const initialSalesSummary = apiCalls["/api/admin/sales/summary"] || 0;
     const pdfLoadedAtStart = metrics.catalogPdfLoadedAtStart;
     await page.locator("#admin-nav-sales").click();
-    await page.waitForFunction(() =>
+    const salesEndpointPath = new URL("/api/admin/sales", variant.baseUrl).pathname;
+    await page.waitForFunction((expectedPath) =>
       performance.getEntriesByType("resource").some((entry) => {
-        try { return new URL(entry.name).pathname === new URL("/api/admin/sales", variant.baseUrl).pathname; }
+        try { return new URL(entry.name).pathname === expectedPath; }
         catch { return false; }
       }),
-      null,
+      salesEndpointPath,
       { timeout: 8000 }
     );
     await page.waitForTimeout(120);
