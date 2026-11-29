@@ -45,7 +45,7 @@ test("stock movement history is exposed only through the authenticated admin rou
   assert.match(previewServer, /sale_reversal/u);
   assert.match(adminJs, /name="stockMovementReason"/u);
   const serviceWorker = readFileSync(new URL("../public/admin/sw.js", import.meta.url), "utf8");
-  assert.match(serviceWorker, /perfumeria-jb-admin-shell-v\\d+/u);
+  assert.match(serviceWorker, /perfumeria-jb-admin-shell-v[0-9]+/u);
 });
 
 test("Admin exposes a selectable inventory-turnover report with quality warnings", () => {
