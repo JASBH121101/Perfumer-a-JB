@@ -53,7 +53,10 @@
       <section id="admin-panel-credits" class="admin-module admin-credits-module" data-admin-panel="credits" role="region" aria-labelledby="admin-nav-credits" hidden>
         <header class="admin-settings-heading admin-credits-heading">
           <div><p class="eyebrow">CLIENTES Y CARTERA</p><h2>Créditos y clientes</h2><p class="muted">Administrá clientes, ventas financiadas y saldos pendientes desde un mismo expediente.</p></div>
-          <button id="new-customer" class="button button-dark" type="button">＋ Nuevo cliente</button>
+          <div class="admin-credits-heading-actions">
+            <button id="credit-new-order" class="button button-dark" type="button">＋ Registrar compra a crédito</button>
+            <button id="new-customer" class="button button-outline" type="button">＋ Nuevo cliente</button>
+          </div>
         </header>
         <div class="credits-overview-grid" aria-label="Resumen de clientes y estado del módulo">
           <article class="admin-card credits-overview-card"><span>Clientes registrados</span><strong id="credits-customer-total">—</strong></article>
