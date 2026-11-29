@@ -23,8 +23,8 @@ test("Fixed Admin navigation exposes seven real button controls and panel relati
 });
 
 test("Seven-module mobile navigation stays in one seven-column row", () => {
-  assert.match(styles, /grid-template-columns:repeat\\(7,minmax\\(0,1fr\\)\\)/u);
-  assert.doesNotMatch(styles, /admin-nav\\{grid-template-columns:repeat\\(6/u);
+  assert.ok(styles.includes("grid-template-columns:repeat(7,minmax(0,1fr))"));
+  assert.equal(styles.includes(".admin-body .admin-nav{grid-template-columns:repeat(6"), false);
 });
 
 test("Mobile navigation is fixed, safe-area aware and reserves content space", () => {
