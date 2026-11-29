@@ -28,6 +28,34 @@ test("campaign registry includes all requested seasonal campaigns and custom cam
   ]);
 });
 
+const relativeLuminance = hex => {
+  const channels = [1, 3, 5].map(index => parseInt(hex.slice(index, index + 2), 16) / 255)
+    .map(value => value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4);
+  return 0.2126 * channels[0] + 0.7152 * channels[1] + 0.0722 * channels[2];
+};
+const contrastRatio = (foreground, background) => {
+  const a = relativeLuminance(foreground), b = relativeLuminance(background);
+  return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+};
+
+test("Seasonal campaign title, kicker and badge palettes maintain readable contrast", () => {
+  const darkCampaigns = {
+    halloween: { background: "#28202e", title: "#fff0df", kicker: "#f0c18a", badge: "#ffd39d" },
+    "black-november": { background: "#211e1a", title: "#fff5e3", kicker: "#e4c57e", badge: "#f2d69b" },
+  };
+  for (const campaign of getPdfCampaignOptions().filter(item => item.id !== "none")) {
+    const design = resolvePdfDesign({ campaignId: campaign.id });
+    const dark = darkCampaigns[campaign.id];
+    const background = dark?.background || design.campaignTheme.paper;
+    const title = dark?.title || design.campaignTheme.ink;
+    const kicker = dark?.kicker || design.campaignTheme.deep;
+    const badge = dark?.badge || design.campaignTheme.deep;
+    assert.ok(contrastRatio(title, background) >= 4.5, campaign.id + " campaign title meets AA contrast");
+    assert.ok(contrastRatio(kicker, background) >= 4.5, campaign.id + " campaign kicker meets AA contrast");
+    assert.ok(contrastRatio(badge, background) >= 4.5, campaign.id + " campaign badge meets AA contrast");
+  }
+});
+
 test("Each seasonal campaign resolves its own art direction and renders a campaign hero", () => {
   const products = [{ id: "test", name: "Fragancia de prueba", status: "published", productType: "perfume", attributes: {} }];
   const campaigns = getPdfCampaignOptions().filter(item => item.id !== "none");
@@ -168,6 +196,7 @@ test("Admin exposes the PDF design selector and applies it to both preview and g
   const adminScript = script;
   assert.match(serviceWorker, /perfumeria-jb-admin-shell-v35/u, "Watermark UI fix invalidates previous Admin shell cache");
   assert.doesNotMatch(serviceWorker, /perfumeria-jb-admin-shell-v32/u, "Old shell cache must not remain active");
+  assert.doesNotMatch(serviceWorker, /perfumeria-jb-admin-shell-v34/u, "Previous shell cache must be invalidated for watermark legibility updates");
   assert.ok(serviceWorker.includes("request.mode") && serviceWorker.includes("fetch(request)"), "Admin HTML must remain network-only to avoid stale UI");
   assert.doesNotMatch(admin, /pdf-watermark-text|Texto personalizado de marca de agua|Automática \(JB o campaña\)/u,
     "The old custom/automatic text watermark controls must remain removed");
