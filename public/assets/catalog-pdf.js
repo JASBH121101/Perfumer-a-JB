@@ -323,7 +323,7 @@ export function buildCatalogPdfHtml({
     'body.pdf-template-editorial .header{border-bottom:2px solid var(--pdf-accent);padding-bottom:10px}body.pdf-template-editorial h1,body.pdf-template-editorial .section-title{letter-spacing:.015em}' +
     'body.pdf-template-luxury .header{background:#171411;color:#fff8ee;padding:14px;border-bottom:3px solid var(--pdf-accent)}body.pdf-template-luxury .header h1{color:#fff8ee}body.pdf-template-luxury .eyebrow,body.pdf-template-luxury .section-title,body.pdf-template-luxury .price{color:var(--pdf-accent)}body.pdf-template-luxury .product-card{border-color:#c7ad87}' +
     'body.pdf-template-modern .header{border-bottom:4px solid var(--pdf-accent);padding-bottom:10px}body.pdf-template-modern .product-card{border:0;border-left:3px solid var(--pdf-accent);background:#fafafa}body.pdf-template-modern .section-title{color:var(--pdf-accent)}' +
-    "/* Bloque 3 — fichas comerciales compactas, con fotografía y datos esenciales. */" +
+    "/* Bloque 1 — fichas comerciales compactas, con fotografía y datos esenciales. */" +
     ".grid{grid-template-columns:minmax(0,1fr);gap:8px}" +
     ".product-card{grid-template-columns:minmax(108px,21%) minmax(0,1fr);gap:12px;padding:8px 10px;align-items:center}" +
     ".product-visual{min-height:112px;align-self:stretch}" +
