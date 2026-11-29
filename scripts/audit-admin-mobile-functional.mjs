@@ -599,6 +599,27 @@ try{
   assert.equal((paymentHistoryText.match(/Abono/g)||[]).length,2,"History must retain both later installments");
   await page.locator("#credit-payment-close").click();
   assert.match(await page.locator("#credits-credit-outstanding").innerText(),/—|Sin saldos/u,"Fully settled credit must leave no receivable balance");
+
+  // Customer account profile — exercise the new Blocks 1–2 UI against isolated synthetic data.
+  await page.locator("#customers-list [data-customer-profile]").first().click();
+  const customerProfile=page.locator("#customer-profile-dialog");
+  await customerProfile.waitFor({state:"visible"});
+  const profileSummary=await page.locator("#customer-profile-summary").innerText();
+  assert.match(profileSummary,/1,200|1200/u,"Customer profile must summarize purchases and received payments");
+  assert.match(profileSummary,/Saldo pendiente/u,"Customer profile must expose the receivable balance");
+  assert.match(profileSummary,/0,00|0\.00|C\$0/u,"Settled customer's balance must be zero");
+  const profileOrder=page.locator("#customer-profile-orders .customer-profile-order");
+  assert.equal(await profileOrder.count(),1,"Customer profile must filter the history to this customer's order");
+  assert.match(await profileOrder.innerText(),/QA Credit Duo Fragrance/u);
+  const orderPaymentDetails=profileOrder.locator("details[data-customer-order-payments]");
+  await orderPaymentDetails.locator("summary").click();
+  await page.waitForFunction(()=>document.querySelector("#customer-profile-orders details[data-customer-order-payments]")?.dataset.loaded==="true");
+  const customerPayments=await orderPaymentDetails.innerText();
+  assert.match(customerPayments,/Prima inicial/u);
+  assert.equal((customerPayments.match(/Abono/g)||[]).length,2,"Customer profile must retain both installments in the order timeline");
+  check("Customer financial profile shows purchase, collections, zero balance and initial payment plus two installments");
+  await page.locator("#customer-profile-close").click();
+
   const revenueAfterInstallments=await page.locator("#sales-summary-cards").innerText();
   assert.match(revenueAfterInstallments,/2,400|2400/u,"Installments must never be counted as additional sales revenue");
   const settledFinanceSnapshot=await page.evaluate(async()=>{
@@ -633,6 +654,12 @@ try{
   await page.screenshot({path:resolve(screenshots,"credit-installments-mobile.png"),fullPage:true});
 
   await page.locator('.admin-nav [data-admin-nav="home"]').click();
+  const dashboardFinanceText=await page.locator("#dashboard-finance-summary").innerText();
+  assert.match(dashboardFinanceText,/Ventas/u);
+  assert.match(dashboardFinanceText,/Cobrado/u);
+  assert.match(dashboardFinanceText,/Por cobrar/u);
+  assert.match(dashboardFinanceText,/Utilidad estimada/u);
+  check("Dashboard financial summary exposes sales, cash collected, receivables and estimated net profit");
   const expectedInventoryByCurrency=new Map();
   for(const product of financialLedgerSnapshot.products){
     const stock=Number(product.stockQuantity||0);
