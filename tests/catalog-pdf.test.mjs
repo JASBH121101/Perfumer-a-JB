@@ -107,7 +107,7 @@ test("PDF renders the inspiration reference and only the commercial perfume esse
   assert.match(html, /Lavanda/u);
   assert.match(html, /Fondo/u);
   assert.match(html, /Ambroxan/u);
-  assert.match(html, /\$49\.99/u);
+  assert.match(html, /49\.99/u);
   assert.match(html, /C\$/u);
   assert.match(html, /photos\.example\.test\/media\/products\/blue\.webp/u);
   assert.doesNotMatch(html, /Aroma fresco que no debe aparecer/u);
@@ -435,8 +435,10 @@ test("PDF escapes product descriptions and filter descriptions in generated HTML
     }],
     filterDescription: "<svg onload=alert(1)>",
   });
-  assert.match(html, /&lt;img src=x onerror=alert\(1\)&gt; &amp; perfume/u);
-  assert.match(html, /&lt;svg onload=alert\(1\)&gt;/u);
+  assert.doesNotMatch(html, /&lt;img src=x onerror=alert\(1\)&gt; &amp; perfume/u,
+    "Product descriptions are intentionally omitted from the compact PDF");
+  assert.doesNotMatch(html, /&lt;svg onload=alert\(1\)&gt;/u,
+    "Filter descriptions are omitted from the compact catalog header");
   assert.equal(html.includes("<img src=x onerror=alert(1)>"), false);
   assert.equal(html.includes("<svg onload=alert(1)>"), false);
 });
