@@ -212,7 +212,7 @@ test("Admin exposes the PDF design selector and applies it to both preview and g
   assert.doesNotMatch(adminScript, /watermarkText|pdf-watermark-text/u,
     "Admin must not read or transmit a custom watermark string");
   assert.match(admin, /<option value="brand">Logo JB \(automático\)<\/option>/u);
-  assert.match(admin, /pdf-watermark-opacity-value[^>]*>12\.5%/u);
+  assert.match(admin, /pdf-watermark-opacity-value[^>]*>22%/u);
   assert.match(admin, /pdf-watermark-size-value[^>]*>72%/u);
   for (const id of ["pdf-design-dialog", "pdf-template", "pdf-campaign", "pdf-watermark-mode", "pdf-watermark-opacity", "pdf-watermark-size", "pdf-watermark-position"]) {
     assert.ok(admin.includes(`id="${id}"`), `Admin contains ${id}`);
