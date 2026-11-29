@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { spawnSync } from "node:child_process";
 
 const read = path => readFile(new URL("../" + path, import.meta.url), "utf8");
 const migration = await read("migrations/0009_suppliers_procurement.sql");
@@ -93,6 +94,12 @@ test("Mobile procurement controls remain compact and touch-friendly", () => {
   assert.match(css, /@media\(max-width:650px\)/u);
   assert.match(css, /\.supplier-list-actions button\{min-height:40px/u);
   assert.match(css, /\.purchase-add-action button\{width:100%;min-height:44px/u);
+});
+
+test("Synthetic performance preview server passes Node.js syntax validation", () => {
+  const path = new URL("../scripts/performance-preview-server.mjs", import.meta.url);
+  const result = spawnSync(process.execPath, ["--check", path.pathname], { encoding: "utf8" });
+  assert.equal(result.status, 0, result.stderr || result.stdout || "Preview server syntax check failed");
 });
 
 test("Admin assets and PWA shell cache are versioned for the new modules", () => {
