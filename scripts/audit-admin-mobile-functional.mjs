@@ -320,6 +320,7 @@ try{
     const row=[...document.querySelectorAll("#products-table tr")].find(item=>item.textContent.includes("QA Perfume CRUD Edited"));
     return row?.querySelector(".product-stock-value")?.textContent.trim()==="6";
   });
+  await page.waitForFunction(()=>!document.querySelector("#product-form")?.hasAttribute("aria-busy"));
   check("Editing product stock creates a visible positive adjustment and updates the inventory count");
   await page.locator('#products-table [data-edit="qa-product-1"]').click();
   await editor.waitFor({state:"visible"});
@@ -330,6 +331,7 @@ try{
     const row=[...document.querySelectorAll("#products-table tr")].find(item=>item.textContent.includes("QA Perfume CRUD Edited"));
     return row?.querySelector(".product-stock-value")?.textContent.trim()==="5";
   });
+  await page.waitForFunction(()=>!document.querySelector("#product-form")?.hasAttribute("aria-busy"));
   check("Editing product stock downward records the count correction without losing product data");
 
   await page.locator("#new-product").click();
