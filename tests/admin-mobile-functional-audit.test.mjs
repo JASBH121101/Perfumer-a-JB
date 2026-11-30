@@ -12,9 +12,9 @@ test("Mobile CRUD and catalog settings audits enter the new Products subview bef
   const mobileAudit = await readFile(new URL("../scripts/audit-admin-mobile-functional.mjs", import.meta.url), "utf8");
   const catalogAudit = await readFile(new URL("../scripts/audit-admin-catalog-settings.mjs", import.meta.url), "utf8");
   assert.match(mobileAudit, /data-catalog-open="products"/u);
-  assert.match(mobileAudit, /catalog-products-view.*waitFor\(\{state:"visible"\}\)/u);
+  assert.match(mobileAudit, /data-catalog-open="products"[\s\S]*?locator\("#catalog-products-view"\)\.waitFor\(\{\s*state:\s*"visible"\s*\}\)/u);
   assert.match(catalogAudit, /data-catalog-open="products"/u);
-  assert.match(catalogAudit, /catalog-products-view.*waitFor\(\{state:"visible"\}\)/u);
+  assert.match(catalogAudit, /data-catalog-open="products"[\s\S]*?locator\("#catalog-products-view"\)\.waitFor\(\{\s*state:\s*"visible"\s*\}\)/u);
 });
 
 test("Admin mobile functional audit is confined to local synthetic preview", () => {
