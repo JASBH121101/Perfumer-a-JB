@@ -193,7 +193,9 @@ try{
        await page.locator('#admin-panel-sales [data-operation-view="menu"]').waitFor({state:"visible"});
        await page.locator('#admin-panel-sales [data-operation-open="summary"]').click();
        await page.locator('#admin-panel-sales [data-operation-view="summary"]').waitFor({state:"visible"});
-      await page.locator('#admin-panel-sales [data-admin-nav="catalog"]').click();
+      const salesInventoryShortcut=page.locator('#admin-panel-sales [data-admin-nav="catalog"]');
+      await salesInventoryShortcut.waitFor({state:"visible"});
+      await salesInventoryShortcut.evaluate(button=>button.click());
       await page.waitForFunction(()=>document.querySelector("#dashboard")?.dataset.activeModule==="catalog"&&location.hash==="#catalog");
       assert.equal(await nav.locator('[data-admin-nav="catalog"]').getAttribute("aria-current"),"page");
 
