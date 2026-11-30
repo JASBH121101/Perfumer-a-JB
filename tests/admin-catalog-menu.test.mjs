@@ -1,0 +1,49 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const html = await readFile(new URL("../public/admin/index.html", import.meta.url), "utf8");
+const controller = await readFile(new URL("../public/assets/admin-catalog-navigation.js", import.meta.url), "utf8");
+const styles = await readFile(new URL("../assets/admin-mobile-pwa.css", import.meta.url), "utf8");
+
+test("Catalog opens with progressive-disclosure operation cards only", () => {
+  const catalogStart = html.indexOf('id="admin-panel-catalog"');
+  const catalogEnd = html.indexOf('data-admin-panel="settings"', catalogStart);
+  const section = html.slice(catalogStart, catalogEnd);
+  assert.ok(catalogStart >= 0 && catalogEnd > catalogStart);
+  assert.match(section, /id="catalog-menu"[^>]*class="admin-card catalog-module-menu"/u);
+  for (const action of ["products", "new-product", "sale", "suppliers"]) {
+    assert.match(section, new RegExp('data-catalog-open="' + action + '"', "u"));
+  }
+  assert.match(section, /data-catalog-view="products"[^>]*hidden/u);
+  assert.match(section, /data-catalog-view="suppliers"[^>]*hidden/u);
+  assert.match(section, /id="products-table"/u);
+  assert.match(section, /id="category-form"/u);
+  assert.match(section, /id="product-editor"/u);
+  assert.match(controller, /menu\.hidden = false/u);
+  assert.match(controller, /catalogViews\.forEach\(section => \{ section\.hidden = true; \}\)/u);
+});
+
+test("Supplier operations are separated into register, directory, purchase and history views", () => {
+  for (const operation of ["register", "directory", "purchase", "history"]) {
+    assert.match(html, new RegExp('data-supplier-open="' + operation + '"', "u"));
+    assert.match(html, new RegExp('data-supplier-view="' + operation + '"[^>]*hidden', "u"));
+  }
+  for (const id of ["supplier-form", "suppliers-list", "purchase-form", "purchase-history-table"]) {
+    assert.match(html, new RegExp('id="' + id + '"', "u"));
+  }
+  assert.match(controller, /setSupplierView\(button\.dataset\.supplierOpen\)/u);
+  assert.match(controller, /data-supplier-back/u);
+});
+
+test("Catalog menu actions route to the existing modules without replacing their handlers", () => {
+  assert.match(controller, /#new-product\?\.click\(\)/u);
+  assert.match(controller, /\[data-admin-nav="sales"\]\[data-open-sale-form\]/u);
+  assert.match(html, /data-admin-nav="sales" data-open-sale-form/u);
+});
+
+test("Catalog operation cards remain responsive, touch-friendly and keyboard focusable", () => {
+  assert.match(styles, /\.catalog-module-card\{[\s\S]*?min-height:82px/u);
+  assert.match(styles, /\.catalog-module-card:focus-visible\{outline:2px/u);
+  assert.match(styles, /@media\(max-width:650px\)[\s\S]*?catalog-module-grid[\s\S]*?grid-template-columns:minmax\(0,1fr\)/u);
+});
