@@ -2,11 +2,12 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-const [html, js, css, serviceWorker] = await Promise.all([
+const [html, js, css, serviceWorker, mobileAudit] = await Promise.all([
   readFile(new URL("../public/admin/index.html", import.meta.url), "utf8"),
   readFile(new URL("../public/assets/admin-v2.js", import.meta.url), "utf8"),
   readFile(new URL("../public/assets/admin-mobile-pwa.css", import.meta.url), "utf8"),
   readFile(new URL("../public/admin/sw.js", import.meta.url), "utf8"),
+  readFile(new URL("../scripts/audit-admin-mobile-functional.mjs", import.meta.url), "utf8"),
 ]);
 
 test("Block 1 presents Catalog as a compact operation menu instead of expanding every tool", () => {
@@ -73,6 +74,14 @@ test("Block 2 keeps Android visual-viewport handling and independently scrollabl
   assert.match(js, /function alignFocusedProductEditorField\(/u);
   assert.match(css, /#product-editor \.product-form-scroll\s*\{[\s\S]*?overflow:auto/u);
   assert.match(css, /#product-editor \.product-form-actions\s*\{[\s\S]*?flex:0 0 auto/u);
+});
+
+
+test("Mobile Admin audit follows the modular Catalog navigation before touching hidden controls", () => {
+  assert.match(mobileAudit, /catalog-workspace-menu \\[data-catalog-workspace-open="products"\\]/u);
+  assert.match(mobileAudit, /catalog-workspace-menu \\[data-catalog-workspace-open="categories"\\]/u);
+  assert.match(mobileAudit, /catalog-workspace-products.{0,120}waitFor\\(\\{state:"visible"/u);
+  assert.match(mobileAudit, /catalog-workspace-categories.{0,120}waitFor\\(\\{state:"visible"/u);
 });
 
 test("Block 1–2 versioned assets and Admin shell cache are refreshed", () => {
