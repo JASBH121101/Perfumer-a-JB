@@ -134,7 +134,7 @@ test("All Admin modules remain dashboard siblings and client profile dialog clos
 
 test("Operation menus and subviews remain touch-friendly and responsive",()=>{
   assert.match(styles,/\.admin-operation-subview-heading/u);
-  assert.match(styles,/\.admin-operation-menu-intro h2\\{[^}]*font-size:clamp\\(20px,2\\.5vw,22px\\)/u);
+  assert.match(styles,/\.admin-operation-menu-intro h2\{[^}]*font-size:clamp\(20px,2\.5vw,22px\)/u);
   assert.match(styles,/\.admin-operation-back\{[^}]*min-height:44px/u);
   assert.ok(styles.includes(".admin-body .admin-operation-view[hidden]{display:none!important;}"));
   assert.match(styles,/\.catalog-module-card:focus-visible/u);
