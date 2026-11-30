@@ -45,7 +45,12 @@ try{
       const nav=page.locator(".admin-nav");
       assert.equal(await nav.count(),1,"Admin navigation exists");
       for(const module of modules){
-        await nav.locator(`[data-admin-nav="${module}"]`).click();
+         if(module!=="home") await nav.locator(`[data-admin-nav="${module}"]`).click();
+         await page.waitForFunction(expectedModule=>{
+           const dashboard=document.querySelector("#dashboard");
+           const panel=document.querySelector(`[data-admin-panel="${expectedModule}"]`);
+           return dashboard?.dataset.activeModule===expectedModule && panel?.hidden===false;
+         },module,{timeout:5000});
         const panel=page.locator(`[data-admin-panel="${module}"]`);
         await panel.waitFor({state:"visible",timeout:5000});
         if(module==="home"){
