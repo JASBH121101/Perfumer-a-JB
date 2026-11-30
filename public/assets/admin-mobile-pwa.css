@@ -2417,7 +2417,7 @@
 /* Progressive operation menus — Blocks 3 and 4 */
 .admin-body .admin-operations-menu{display:grid;gap:13px;min-width:0;}
 .admin-body .admin-operation-menu-intro{display:grid;gap:5px;min-width:0;padding:2px 1px 3px;}
-.admin-body .admin-operation-menu-intro h2{margin:0;color:var(--ink);font-size:clamp(20px,2.5vw,25px);line-height:1.2;}
+.admin-body .admin-operation-menu-intro h2{margin:0;color:var(--ink);font-size:clamp(20px,2.5vw,22px);line-height:1.2;}
 .admin-body .admin-operation-menu-intro>p:last-child{margin:0;max-width:760px;font-size:13px;line-height:1.55;}
 .admin-body .admin-operation-view[hidden]{display:none!important;}
 .admin-body .admin-operation-view:not([hidden]){display:grid;gap:13px;min-width:0;}
