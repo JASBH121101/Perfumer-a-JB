@@ -32,7 +32,80 @@ import {
 import { resolvePdfDesign } from "./campaign-templates.js?v=20261129-pdf-mobile-readable-v2";
 import { buildInventoryKpiGroups, buildInventoryTypeBreakdown, buildInventoryAudienceBreakdown, buildInventoryCapitalByType, buildInventoryStockAlerts, getProductUnitEconomics } from "./inventory-metrics.js?v=20261123-audience-breakdown-v1";
 import { readAdminSessionToken, saveAdminSessionToken, clearAdminSessionToken, isAdminSessionRemembered, setAdminSessionRememberedPreference, switchAdminSessionPersistence } from "./admin-session.js?v=20261122-remember-me-v2";
+
 const $ = selector => document.querySelector(selector);
+
+function initializeCatalogWorkspaces() {
+  const catalog = $("#admin-panel-catalog");
+  const menu = $("#catalog-workspace-menu");
+  const procurementArea = $("#catalog-procurement-area");
+  const dashboard = $("#dashboard");
+  if (!catalog || !menu || menu.dataset.initialized === "true") return;
+
+  const panels = {
+    products: $("#catalog-workspace-products"),
+    categories: $("#catalog-workspace-categories"),
+    suppliers: $("#catalog-workspace-suppliers"),
+    purchase: $("#catalog-workspace-purchase"),
+    history: $("#catalog-workspace-history"),
+  };
+  const openButtons = [...menu.querySelectorAll("[data-catalog-workspace-open]")];
+  let lastTrigger = null;
+
+  const hidePanels = () => {
+    Object.values(panels).forEach(panel => {
+      if (panel) panel.hidden = true;
+    });
+    if (procurementArea) procurementArea.hidden = true;
+    openButtons.forEach(button => button.setAttribute("aria-expanded", "false"));
+  };
+
+  const returnToMenu = ({ restoreFocus = false } = {}) => {
+    hidePanels();
+    menu.hidden = false;
+    if (restoreFocus && lastTrigger?.isConnected) lastTrigger.focus({ preventScroll: true });
+    lastTrigger = null;
+  };
+
+  const openPanel = (name, trigger) => {
+    const target = panels[name];
+    if (!target) return;
+    hidePanels();
+    if (name === "suppliers" || name === "purchase" || name === "history") {
+      if (procurementArea) procurementArea.hidden = false;
+    }
+    menu.hidden = true;
+    target.hidden = false;
+    lastTrigger = trigger;
+    trigger?.setAttribute("aria-expanded", "true");
+    target.scrollIntoView({ behavior: "smooth", block: "start" });
+    target.querySelector("[data-catalog-workspace-back]")?.focus({ preventScroll: true });
+  };
+
+  menu.addEventListener("click", event => {
+    const trigger = event.target.closest("[data-catalog-workspace-open]");
+    if (!trigger || !menu.contains(trigger)) return;
+    openPanel(trigger.dataset.catalogWorkspaceOpen, trigger);
+  });
+
+  catalog.addEventListener("click", event => {
+    if (event.target.closest("[data-catalog-workspace-back]")) {
+      event.preventDefault();
+      returnToMenu({ restoreFocus: true });
+      menu.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  });
+
+  dashboard?.addEventListener("jb:admin-module-change", event => {
+    if (event.detail?.module !== "catalog") returnToMenu();
+  });
+
+  menu.dataset.initialized = "true";
+  hidePanels();
+  menu.hidden = false;
+}
+
+initializeCatalogWorkspaces();
 const apiBaseUrl = String(globalThis.PERFUMERIA_CONFIG?.apiBaseUrl ?? "").trim();
 const API_ROOT = apiBaseUrl
   ? new URL(apiBaseUrl.endsWith("/") ? apiBaseUrl : apiBaseUrl + "/")
