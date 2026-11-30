@@ -30,6 +30,14 @@ test("Block 4 scopes responsive density and touch sizing to the Admin interface"
   assert.match(block, /overscroll-behavior:contain/u);
 });
 
+test("Admin secondary labels, counters and inventory rotation statuses enforce 12px", () => {
+  const block = responsive.slice(responsive.lastIndexOf("/* QA follow-up — enforce the 12px minimum"));
+  assert.ok(block.length > 0);
+  assert.match(block, /\.admin-body \.eyebrow,[\s\S]*?\.admin-body small,[\s\S]*?font-size:12px!important/u);
+  assert.match(block, /#inventory-intelligence-count/u);
+  assert.match(block, /inventory-rotation-panel \.inventory-rotation-status/u);
+});
+
 test("Block 4 leaves catalog and sale application logic and base global styles untouched", async () => {
   const adminJs = await readFile(new URL("../public/assets/admin-v2.js", import.meta.url), "utf8");
   assert.match(html, /admin-navigation\.js\?/u);
