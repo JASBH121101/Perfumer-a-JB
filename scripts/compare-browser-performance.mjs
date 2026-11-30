@@ -291,6 +291,8 @@ async function runSample(browser, variant, surface, viewport, iteration) {
     const salesAfterClick = apiCalls["/api/admin/sales"] || 0;
     const salesSummaryAfterClick = apiCalls["/api/admin/sales/summary"] || 0;
     await page.locator("#admin-nav-pdf").click();
+    await page.locator('#admin-panel-pdf [data-operation-view="menu"] [data-operation-open="filters"]').click();
+    await page.locator('#admin-panel-pdf [data-operation-view="filters"]').waitFor({state:"visible"});
     await page.locator("#preview-pdf").click();
     // The PDF export now opens a design chooser before loading the PDF module.
     if (await page.locator("#pdf-design-dialog").count()) {
