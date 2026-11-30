@@ -55,7 +55,9 @@ function initializeAdminCatalogNavigation() {
         setCatalogView("products");
         catalog.querySelector("#new-product")?.click();
       } else if (action === "sale") {
-        catalog.querySelector('[data-admin-nav="sales"][data-open-sale-form]')?.click();
+        dashboard?.querySelector('.admin-nav [data-admin-nav="sales"]')?.click();
+        const saleForm = dashboard?.querySelector(".sales-entry-details");
+        if (saleForm) saleForm.open = true;
       } else if (action === "suppliers") {
         catalogReturnFocus = button;
         setCatalogView("suppliers");
