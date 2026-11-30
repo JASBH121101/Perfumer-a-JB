@@ -32,6 +32,8 @@ import {
 import { resolvePdfDesign } from "./campaign-templates.js?v=20261129-pdf-mobile-readable-v2";
 import { buildInventoryKpiGroups, buildInventoryTypeBreakdown, buildInventoryAudienceBreakdown, buildInventoryCapitalByType, buildInventoryStockAlerts, getProductUnitEconomics } from "./inventory-metrics.js?v=20261123-audience-breakdown-v1";
 import { readAdminSessionToken, saveAdminSessionToken, clearAdminSessionToken, isAdminSessionRemembered, setAdminSessionRememberedPreference, switchAdminSessionPersistence } from "./admin-session.js?v=20261122-remember-me-v2";
+import { bindDayFirstDateInput, setDayFirstDateInputValue, readDayFirstDateInputValue, setDayFirstDateMinimum } from "./admin-date-format.js?v=20261130-date-dmy-v1";
+document.querySelectorAll('[data-date-format="dmy"]').forEach(bindDayFirstDateInput);
 const $ = selector => document.querySelector(selector);
 const apiBaseUrl = String(globalThis.PERFUMERIA_CONFIG?.apiBaseUrl ?? "").trim();
 const API_ROOT = apiBaseUrl
@@ -715,7 +717,7 @@ async function openPurchasePayment(id) {
   $("#purchase-payment-summary").textContent="Total "+formatMoney(order.total,order.currency)+" · Pendiente "+formatMoney(order.balance,order.currency);
   $("#purchase-payment-amount").max=String(order.balance);$("#purchase-payment-amount").value="";
   $("#purchase-payment-form").hidden=Number(order.balance)<=0;
-  $("#purchase-payment-date").value=new Date().toLocaleDateString("en-CA");
+  setDayFirstDateInputValue($("#purchase-payment-date"),currentLocalDate());
   $("#purchase-payment-history").innerHTML='<li class="muted">Cargando pagos…</li>';
   const dialog=$("#purchase-payment-dialog");
   try{
@@ -772,17 +774,17 @@ function initializeProcurement() {
     const button=$("#purchase-submit");button.disabled=true;
     const payload={
       supplierId:$("#purchase-supplier").value,currency:$("#purchase-currency").value,
-      purchasedAt:$("#purchase-date").value,invoiceNumber:$("#purchase-invoice").value,
+      purchasedAt:readDayFirstDateInputValue($("#purchase-date")),invoiceNumber:$("#purchase-invoice").value,
       items:purchaseCart.map(item=>({productId:item.productId,quantity:item.quantity,unitCost:item.unitCost})),
       discount:Number($("#purchase-discount").value||0),initialPayment:Number($("#purchase-initial-payment").value||0),
-      paymentMethod:$("#purchase-payment-method").value,dueDate:$("#purchase-due-date").value,
+      paymentMethod:$("#purchase-payment-method").value,dueDate:readDayFirstDateInputValue($("#purchase-due-date")),
       notes:$("#purchase-notes").value
     };
     try{
       const result=await api("/api/admin/purchases",{method:"POST",body:JSON.stringify(payload)});
       if(!result.success||!result.purchase)throw new Error("La API no confirmó la compra.");
       purchaseCart=[];purchaseForm.reset();$("#purchase-quantity").value="1";
-      $("#purchase-date").value=new Date().toLocaleDateString("en-CA");
+      setDayFirstDateInputValue($("#purchase-date"),currentLocalDate());
       $("#purchase-discount").value="0";$("#purchase-initial-payment").value="0";
       await refresh();await refreshProcurement();await refreshInventoryIntelligence();
       renderPurchaseCart();message("#purchase-message","Compra registrada. Se sumó el stock y se actualizó el costo de compra.");
@@ -795,7 +797,7 @@ function initializeProcurement() {
     const button=event.currentTarget.querySelector('button[type="submit"]');button.disabled=true;
     try{
       const result=await api("/api/admin/purchases/"+encodeURIComponent(activePurchaseId)+"/payments",{method:"POST",body:JSON.stringify({
-        amount,paidAt:$("#purchase-payment-date").value,paymentMethod:$("#purchase-payment-method").value
+        amount,paidAt:readDayFirstDateInputValue($("#purchase-payment-date")),paymentMethod:$("#purchase-payment-method").value
       })});
       if(!result.success)throw new Error("La API no confirmó el abono.");
       $("#purchase-payment-dialog").close();await refreshProcurement();
@@ -1464,7 +1466,8 @@ function openEditor(product=null) {
   $("#product-form-scroll").scrollTop=0;
   editor.scrollIntoView({behavior:"smooth",block:"start"});
   const firstField=form.querySelector('input:not([type="hidden"]):not([disabled]),select:not([disabled]),textarea:not([disabled]),button:not([disabled])');
-  (firstField||editor).focus({preventScroll:true});
+  const touchDevice=window.matchMedia?.("(pointer: coarse)")?.matches===true;
+  (touchDevice?editor:(firstField||editor)).focus({preventScroll:true});
   message("#editor-message","");
 }
 function handleNewProductClick(event) {
@@ -1986,7 +1989,7 @@ function initializeOperatingExpenses() {
   const dateInput=$("#operating-expense-date"),currencySelect=$("#operating-expense-currency");
   if(!form||!monthInput||!dateInput||!currencySelect)return;
   if(!monthInput.value)monthInput.value=currentLocalDate().slice(0,7);
-  if(!dateInput.value)dateInput.value=currentLocalDate();
+  if(!dateInput.value)setDayFirstDateInputValue(dateInput,currentLocalDate());
   const options=(data.currencies||[]).filter(item=>item?.enabled!==false)
     .map(item=>'<option value="'+escapeHtml(item.code)+'">'+escapeHtml(item.code+' · '+item.name)+'</option>').join("");
   const previous=currencySelect.value;
@@ -2001,7 +2004,7 @@ function initializeOperatingExpenses() {
     const submit=form.querySelector('[type="submit"]'),values=new FormData(form);
     const payload={
       description:values.get("description"),category:values.get("category"),currency:values.get("currency"),
-      amount:values.get("amount"),expenseDate:values.get("expenseDate"),notes:values.get("notes")
+      amount:values.get("amount"),expenseDate:readDayFirstDateInputValue(dateInput),notes:values.get("notes")
     };
     submit.disabled=true;
     message("#operating-expense-message","Guardando gasto…");
@@ -2009,7 +2012,7 @@ function initializeOperatingExpenses() {
       const result=await api("/api/admin/operating-expenses",{method:"POST",body:JSON.stringify(payload)});
       if(!result?.success||!result.expense)throw new Error("La API no confirmó el registro del gasto.");
       const keepCurrency=currencySelect.value;
-      form.reset();currencySelect.value=keepCurrency;dateInput.value=currentLocalDate();
+      form.reset();currencySelect.value=keepCurrency;setDayFirstDateInputValue(dateInput,currentLocalDate());
       operatingExpensesLoaded=false;
       await refreshOperatingExpenses();
       await refreshDashboardFinanceSummary().catch(()=>{});
@@ -2108,8 +2111,8 @@ async function openCreditPaymentDialog(orderId) {
   const currencyDefinition=data.currencies.find(item=>item.code===order.currency);
   const step=1/(10**(Number.isInteger(currencyDefinition?.minorUnit)?currencyDefinition.minorUnit:2));
   amount.min=String(step);amount.max=String(Math.max(0,Number(order.balance)||0));amount.step=String(step);amount.value="";
-  $("#credit-payment-date").value=new Date().toLocaleDateString("en-CA");
-  $("#credit-payment-date").min=String(order.soldAt||"");
+  setDayFirstDateMinimum($("#credit-payment-date"),order.soldAt||"");
+  setDayFirstDateInputValue($("#credit-payment-date"),currentLocalDate());
   $("#credit-payment-method").value="cash";
   $("#credit-payment-submit").disabled=Number(order.balance)<=0;
   message("#credit-payment-message",Number(order.balance)>0?"Registrá el importe efectivamente recibido. El saldo se actualizará automáticamente.":"Cuenta liquidada. Podés consultar el historial de pagos.");
@@ -2129,7 +2132,7 @@ $("#credit-payment-form")?.addEventListener("submit",async event=>{
   const form=event.currentTarget,submit=$("#credit-payment-submit");
   const payload={
     amount:Number($("#credit-payment-amount").value),
-    paidAt:$("#credit-payment-date").value,
+    paidAt:readDayFirstDateInputValue($("#credit-payment-date")),
     paymentMethod:$("#credit-payment-method").value
   };
   submit.disabled=true;
@@ -2405,7 +2408,7 @@ function ensureSalesLoaded() {
 }
 function initializeSalesForm() {
   const form=$("#sale-form");if(!form)return;
-  const date=$("#sale-date");if(!date.value)date.value=new Date().toLocaleDateString("en-CA");
+  const date=$("#sale-date");if(!date.value)setDayFirstDateInputValue(date,currentLocalDate());
   $("#sale-product").innerHTML='<option value="">Seleccionar producto</option>'+data.products.map(p=>'<option value="'+escapeHtml(p.id)+'">'+escapeHtml(p.name)+'</option>').join("");
   $("#sale-currency").innerHTML=data.currencies.map(c=>'<option value="'+escapeHtml(c.code)+'">'+escapeHtml(c.code)+'</option>').join("");
   $("#sale-historical-currency").innerHTML=data.currencies.map(c=>'<option value="'+escapeHtml(c.code)+'">'+escapeHtml(c.code)+'</option>').join("");
@@ -2443,10 +2446,10 @@ function initializeSalesForm() {
         unitSalePrice:Number($("#sale-historical-unit-sale-price").value),
         unitCost:Number($("#sale-historical-unit-cost").value)
       }],
-      currency:$("#sale-historical-currency").value,soldAt:date.value,paymentType,
+      currency:$("#sale-historical-currency").value,soldAt:readDayFirstDateInputValue(date),paymentType,
       customerId:$("#sale-customer").value||null,
       initialPayment:paymentType==="credit"?Number($("#sale-initial-payment").value||0):0,
-      dueDate:paymentType==="credit"?$("#sale-due-date").value:"",
+      dueDate:paymentType==="credit"?readDayFirstDateInputValue($("#sale-due-date")):"",
       paymentMethod:$("#sale-payment-method").value,
       extraExpense:Number(form.elements.extraExpense.value||0),notes:String(form.elements.notes.value||"")
     }:{
@@ -2463,7 +2466,7 @@ function initializeSalesForm() {
     try{
       const result=await api("/api/admin/sales/orders",{method:"POST",body:JSON.stringify(payload)});
       if(!result?.success||!result.order)throw new Error("La API no confirmó el registro de la venta.");
-      const order=result.order;saleCart=[];form.reset();date.value=new Date().toLocaleDateString("en-CA");
+      const order=result.order;saleCart=[];form.reset();setDayFirstDateInputValue(date,currentLocalDate());
       form.elements.quantity.value="1";form.elements.extraExpense.value="0";$("#sale-initial-payment").value="0";
       $("#sale-historical-quantity").value="1";$("#sale-historical-currency").value=data.settings?.primaryCurrency||data.currencies[0]?.code||"NIO";
       syncSaleModeFields();renderSaleCart();await refresh();salesLoaded=false;await refreshSales();await refreshCreditPortfolio();
