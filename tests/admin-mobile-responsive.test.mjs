@@ -6,6 +6,7 @@ const html = await readFile(new URL("../public/admin/index.html", import.meta.ur
 const styles = await readFile(new URL("../public/assets/admin-mobile-pwa.css", import.meta.url), "utf8");
 const worker = await readFile(new URL("../public/admin/sw.js", import.meta.url), "utf8");
 const adminScript = await readFile(new URL("../public/assets/admin-v2.js", import.meta.url), "utf8");
+const previewServer = await readFile(new URL("../scripts/performance-preview-server.mjs", import.meta.url), "utf8");
 
 test("Admin loads responsive overrides after the base stylesheet", () => {
   const base = html.indexOf("styles.css?v=");
@@ -59,7 +60,7 @@ test("Block 4 supports tablet and short landscape layouts without clipping the d
 });
 
 test("Admin references the refreshed responsive stylesheet and PWA shell cache", () => {
-  assert.match(html, /admin-mobile-pwa\.css\?v=20261129-inventory-rotation-tablet-v3/u);
+  assert.match(html, /admin-mobile-pwa\.css\?v=20261130-admin-legibility-12px-v1/u);
   assert.match(worker, /perfumeria-jb-admin-shell-v42/u);
 });
 
@@ -98,4 +99,11 @@ test("Tablet inventory turnover report stays within the viewport and keeps suppo
   assert.match(styles, /\.inventory-rotation-panel \.inventory-rotation-status\s*\{[\s\S]*?font-size:12px/u);
   assert.match(styles, /\.admin-body \.eyebrow,\s*\.admin-body small,[\s\S]*?font-size:12px/u);
   assert.match(html, /inventory-rotation-table/u);
+});
+
+
+test("Synthetic mobile audit preview arms the delete-recovery bootstrap failure explicitly", () => {
+  assert.match(previewServer, /pathname === "\/__qa\/fail-next-bootstrap"/u);
+  assert.match(previewServer, /if \(payload\.name === "QA Simulated Refresh Failure"\) syntheticBootstrapFailures = 1/u);
+  assert.match(previewServer, /syntheticBootstrapFailures = 1;[\s\S]*?armed: true/u);
 });
