@@ -34,7 +34,9 @@ function initializeAdminOperationNavigation() {
       }
     }
 
-    panel.scrollIntoView({ block: "start", behavior: "auto" });
+    // Module changes already restore page scroll in the primary navigation controller.
+    // Only explicit subview navigation should scroll the panel into view.
+    if (focusTarget) panel.scrollIntoView({ block: "start", behavior: "auto" });
     return true;
   };
 
