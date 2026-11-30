@@ -110,7 +110,9 @@ try{
   await expenseForm.locator('[name="category"]').selectOption("marketing");
   await expenseForm.locator('[name="currency"]').selectOption("NIO");
   await expenseForm.locator('[name="amount"]').fill("25.50");
-  await expenseForm.locator('[name="expenseDate"]').fill(new Date().toISOString().slice(0,10));
+  const today=new Date();
+  const expenseDate=[String(today.getDate()).padStart(2,"0"),String(today.getMonth()+1).padStart(2,"0"),String(today.getFullYear())].join("/");
+  await expenseForm.locator('[name="expenseDate"]').fill(expenseDate);
   await expenseForm.locator('[type="submit"]').click();
   await openOperationView("expenses","history");
   await page.waitForFunction(()=>document.querySelector("#operating-expenses-list")?.innerText.includes("QA gasto operativo"),null,{timeout:8000});
@@ -502,7 +504,7 @@ try{
   await page.locator("#sale-initial-payment").fill("200");
   const dueDate=await page.evaluate(()=>{
     const date=new Date();date.setDate(date.getDate()+14);
-    return [date.getFullYear(),String(date.getMonth()+1).padStart(2,"0"),String(date.getDate()).padStart(2,"0")].join("-");
+    return [String(date.getDate()).padStart(2,"0"),String(date.getMonth()+1).padStart(2,"0"),String(date.getFullYear())].join("/");
   });
   await page.locator("#sale-due-date").fill(dueDate);
   await page.locator("#add-sale-item").click();
