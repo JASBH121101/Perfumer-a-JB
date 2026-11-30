@@ -49,10 +49,19 @@ try{
          await page.waitForFunction(expectedModule=>{
            const dashboard=document.querySelector("#dashboard");
            const panel=document.querySelector(`[data-admin-panel="${expectedModule}"]`);
-           return dashboard?.dataset.activeModule===expectedModule && panel?.hidden===false;
+           if(dashboard?.dataset.activeModule!==expectedModule || !panel || panel.hidden) return false;
+           const style=getComputedStyle(panel);
+           const rect=panel.getBoundingClientRect();
+           return style.display!=="none" && style.visibility!=="hidden" && rect.width>0 && rect.height>0;
          },module,{timeout:5000});
         const panel=page.locator(`[data-admin-panel="${module}"]`);
-        await panel.waitFor({state:"visible",timeout:5000});
+        const panelVisibility=await panel.evaluate(node=>{
+          const style=getComputedStyle(node);
+          const rect=node.getBoundingClientRect();
+          return {hidden:node.hidden,display:style.display,visibility:style.visibility,width:rect.width,height:rect.height,parentHidden:Boolean(node.parentElement.closest("[hidden]"))};
+        });
+        assert.ok(panelVisibility.width>0&&panelVisibility.height>0&&!panelVisibility.parentHidden,
+          `${viewport.name}/${theme}/${module}: active module is not rendered: ${JSON.stringify(panelVisibility)}`);
         if(module==="home"){
           const disclosures=await page.evaluate(()=>{
             const insights=document.querySelector("#inventory-insights");
