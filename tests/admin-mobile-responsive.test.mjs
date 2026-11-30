@@ -102,6 +102,8 @@ test("Tablet inventory turnover report stays within the viewport and keeps suppo
 });
 
 
-test("Synthetic mobile audit preview provisions two independent bootstrap refresh failures", () => {
-  assert.match(previewServer, /if \(payload\.name === "QA Simulated Refresh Failure"\) syntheticBootstrapFailures = 2/u);
+test("Synthetic mobile audit preview arms the delete-recovery bootstrap failure explicitly", () => {
+  assert.match(previewServer, /pathname === "\/__qa\/fail-next-bootstrap"/u);
+  assert.match(previewServer, /if \(payload\.name === "QA Simulated Refresh Failure"\) syntheticBootstrapFailures = 1/u);
+  assert.match(previewServer, /syntheticBootstrapFailures = 1;[\s\S]*?armed: true/u);
 });
