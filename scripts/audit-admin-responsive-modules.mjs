@@ -45,7 +45,10 @@ try{
       const nav=page.locator(".admin-nav");
       assert.equal(await nav.count(),1,"Admin navigation exists");
       for(const module of modules){
-         if(module!=="home") await nav.locator(`[data-admin-nav="${module}"]`).click();
+         if(module!=="home") await nav.locator(`[data-admin-nav="${module}"]`).evaluate(button=>{
+           if(!button.getClientRects().length) throw new Error("Admin navigation control is not rendered");
+           button.click();
+         });
          await page.waitForFunction(expectedModule=>{
            const dashboard=document.querySelector("#dashboard");
            const panel=document.querySelector(`[data-admin-panel="${expectedModule}"]`);
