@@ -44,15 +44,15 @@ test("hero advisor action and persistent floating action open the same modal", (
 });
 
 test("floating advisor hides when it overlaps a product-card hit target on tablet", () => {
-  assert.match(store, /document\\.querySelectorAll\\("\\.product-open"\\)/u);
-  assert.match(store, /const obstructed = obstructionTargets\\.some\\(node =>/u);
-  const renderBlock = store.slice(store.indexOf("function renderProducts"), store.indexOf("\\nfunction renderCategories"));
-  assert.match(renderBlock, /scheduleAdvisorFabObstructionCheck\\(\\)/u);
-  assert.match(css, /\\.advisor-fab\\[data-obstructed="true"\\]\\{[\\s\\S]*?visibility:hidden/u);
+  assert.match(store, /document\.querySelectorAll\("\.product-open"\)/u);
+  assert.match(store, /const obstructed = obstructionTargets\.some\(node =>/u);
+  const renderBlock = store.slice(store.indexOf("function renderProducts"), store.indexOf("\nfunction renderCategories"));
+  assert.match(renderBlock, /scheduleAdvisorFabObstructionCheck\(\)/u);
+  assert.match(css, /\.advisor-fab\[data-obstructed="true"\]\{[\s\S]*?visibility:hidden/u);
 });
 
 test("public product inspiration references meet the 12px minimum", () => {
-  assert.match(css, /\\.product-inspiration\\s*\\{[^}]*font-size:12px!important/u);
+  assert.match(css, /\.product-inspiration\s*\{[^}]*font-size:12px!important/u);
 });
 
 test("shared advisor links still prefill and open the modal instead of scrolling to a removed section", () => {
