@@ -28,3 +28,8 @@ test("Shared Admin form controls are responsive and do not force horizontal over
   assert.match(css, /.admin-body input:not\(\[type=checkbox\]\):not\(\[type=radio\]\):not\(\[type=file\]\),.admin-body select,.admin-body textarea\{box-sizing:border-box;min-width:0;max-width:100%;\}/u);
   assert.match(css, /\.admin-body \.form-grid input[\s\S]*?width:100%/u);
 });
+
+test("Supplier operation grid rule is a valid standalone CSS selector", () => {
+  assert.doesNotMatch(css, /\\n\.admin-body \.procurement-layout/u, "CSS must not contain a literal backslash-n before the supplier grid rule");
+  assert.match(css, /\n\.admin-body \.procurement-layout\[data-procurement-layout\]>.supplier-operation-view:not\(\[hidden\]\)\{grid-column:1\/-1;\}/u);
+});
