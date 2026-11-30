@@ -2413,3 +2413,28 @@
 
 /* Hidden state must win over display-grid module/view rules. */
 .admin-body .catalog-module-menu[hidden],.admin-body .catalog-subview[hidden],.admin-body .supplier-module-menu[hidden],.admin-body .supplier-operation-view[hidden]{display:none!important;}
+
+/* Progressive operation menus — Blocks 3 and 4 */
+.admin-body .admin-operations-menu{display:grid;gap:13px;min-width:0;}
+.admin-body .admin-operation-menu-intro{display:grid;gap:5px;min-width:0;padding:2px 1px 3px;}
+.admin-body .admin-operation-menu-intro h2{margin:0;color:var(--ink);font-size:clamp(20px,2.5vw,25px);line-height:1.2;}
+.admin-body .admin-operation-menu-intro>p:last-child{margin:0;max-width:760px;font-size:13px;line-height:1.55;}
+.admin-body .admin-operation-view[hidden]{display:none!important;}
+.admin-body .admin-operation-view:not([hidden]){display:grid;gap:13px;min-width:0;}
+.admin-body .admin-operation-subview-heading{display:flex;align-items:center;gap:12px;min-width:0;padding:1px 0 3px;}
+.admin-body .admin-operation-subview-heading>div{display:grid;gap:3px;min-width:0;}
+.admin-body .admin-operation-subview-heading .eyebrow{margin:0;}
+.admin-body .admin-operation-subview-heading h2{margin:0;color:var(--ink);font-size:clamp(18px,2.3vw,23px);line-height:1.25;overflow-wrap:anywhere;}
+.admin-body .admin-operation-back{flex:0 0 auto;min-height:44px;padding:8px 12px;}
+.admin-body .admin-operation-view>.admin-card,
+.admin-body .admin-operation-view>.admin-layout{min-width:0;}
+.admin-body .pdf-operation-design-card{display:grid;gap:12px;padding:16px;}
+.admin-body .pdf-operation-design-card p{margin:0;color:var(--muted);font-size:13px;line-height:1.55;}
+.admin-body .pdf-operation-design-card .button{justify-self:start;min-height:44px;}
+.admin-body .credits-menu-action{font:inherit;}
+@media(max-width:650px){
+  .admin-body .admin-operation-subview-heading{align-items:flex-start;flex-direction:column;gap:7px;}
+  .admin-body .admin-operation-back{min-height:44px;}
+  .admin-body .pdf-operation-design-card{padding:12px;}
+  .admin-body .pdf-operation-design-card .button{width:100%;}
+}
