@@ -302,7 +302,9 @@ async function runSample(browser, variant, surface, viewport, iteration) {
     await page.waitForTimeout(120);
     const salesAfterClick = apiCalls["/api/admin/sales"] || 0;
     const salesSummaryAfterClick = apiCalls["/api/admin/sales/summary"] || 0;
-    await page.locator("#admin-nav-pdf").click();
+    await page.evaluate(() => {
+      window.location.hash = "pdf";
+    });
     await page.waitForFunction(() => document.querySelector("#dashboard")?.dataset.activeModule === "pdf" &&
       document.querySelector('#admin-nav-pdf')?.getAttribute("aria-current") === "page" &&
       document.querySelector("#admin-panel-pdf")?.hidden === false, null, { timeout: 5000 });
