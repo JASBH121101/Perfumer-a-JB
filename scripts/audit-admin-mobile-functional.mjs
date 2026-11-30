@@ -899,6 +899,7 @@ try{
 
   // Validate forms only while their owning panel/details are visible and focusable.
   await page.locator('.admin-nav [data-admin-nav="catalog"]').click();
+  await openProductsView();
   const categoryValid=await page.locator("#category-form").evaluate(form=>{form.requestSubmit();return form.checkValidity();});
   assert.equal(categoryValid,false,"Empty category must be rejected by required validation");
   await page.locator('.admin-nav [data-admin-nav="settings"]').click();
