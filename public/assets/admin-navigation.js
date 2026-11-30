@@ -50,7 +50,8 @@ function initializeAdminNavigation() {
     navigation.dataset.activeModule = key;
 
     if (updateLocation) writeModuleLocation(key, { replace: replaceLocation });
-    if (scrollToTop && changed) window.scrollTo({ top: 0, behavior: "auto" });
+    // Module changes must jump immediately even when the page uses global smooth scrolling.
+    if (scrollToTop && changed) window.scrollTo({ top: 0, behavior: "instant" });
     if (changed) {
       dashboard.dispatchEvent(new CustomEvent("jb:admin-module-change", {
         bubbles: false,
