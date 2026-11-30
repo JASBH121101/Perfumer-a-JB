@@ -52,6 +52,9 @@ try{
   });
   const openOperationView=async(module,view)=>{
     const panel=page.locator('[data-admin-panel="'+module+'"]');
+    const active=panel.locator('[data-operation-view]:not([hidden])');
+    const activeView=await active.getAttribute("data-operation-view");
+    if(activeView&&activeView!=="menu")await active.locator("[data-operation-back]").click();
     await panel.locator('[data-operation-view="menu"] [data-operation-open="'+view+'"]').click();
     await panel.locator('[data-operation-view="'+view+'"]').waitFor({state:"visible"});
   };
@@ -451,6 +454,7 @@ try{
   assert.match(await page.locator("#sale-cart-total").innerText(),/1,200|1200/u,"Duo discount must reduce the two-unit order by C$100");
   await page.locator("#sale-form button[type=submit]").click();
   await page.waitForFunction(()=>document.querySelector("#sale-message")?.textContent.includes("Venta registrada y pagada correctamente"));
+  await openOperationView("sales","history");
   await page.waitForFunction(()=>document.querySelector("#sales-table")?.textContent.includes("QA Perfume CRUD Edited"));
   const cashOrderRow=page.locator("#sales-table tr").filter({hasText:"QA Perfume CRUD Edited"});
   assert.equal((await cashOrderRow.locator("td").nth(2).innerText()).trim(),"2");
@@ -652,6 +656,7 @@ try{
   assert.match(await page.locator("#credits-credit-outstanding").innerText(),/—|Sin saldos/u,"Fully settled credit must leave no receivable balance");
 
   // Customer account profile — exercise the new Blocks 1–2 UI against isolated synthetic data.
+  await openOperationView("credits","customer-directory");
   await page.locator("#customers-list [data-customer-profile]").first().click();
   const customerProfile=page.locator("#customer-profile-dialog");
   await customerProfile.waitFor({state:"visible"});
