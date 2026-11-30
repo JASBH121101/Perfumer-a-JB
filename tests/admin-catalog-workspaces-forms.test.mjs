@@ -50,6 +50,7 @@ test("Block 1 opens one requested workspace and returns to the operation menu", 
   assert.match(js, /menu\.addEventListener\("click",[\s\S]*?openPanel\(trigger\.dataset\.catalogWorkspaceOpen, trigger\)/u);
   assert.match(js, /const hidePanels = \(\) => \{[\s\S]*?Object\.values\(panels\)\.forEach/u);
   assert.match(js, /catalog\.addEventListener\("click",[\s\S]*?returnToMenu\(\{ restoreFocus: true \}\)/u);
+  assert.match(js, /dashboard\?\.addEventListener\("click",[\s\S]*?closest\("\[data-admin-nav\]"\)[\s\S]*?returnToMenu\(\)/u);
   assert.match(js, /dashboard\?\.addEventListener\("jb:admin-module-change"/u);
   assert.match(js, /aria-expanded", "true"/u);
 });
