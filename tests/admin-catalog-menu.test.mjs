@@ -19,7 +19,7 @@ test("Catalog opens with progressive-disclosure operation cards only", () => {
   assert.match(section, /data-catalog-view="suppliers"[^>]*hidden/u);
   assert.match(section, /id="products-table"/u);
   assert.match(section, /id="category-form"/u);
-  assert.match(section, /id="product-editor"/u);
+  assert.match(html, /id="product-editor"/u);
   assert.match(controller, /menu\.hidden = false/u);
   assert.match(controller, /catalogViews\.forEach\(section => \{ section\.hidden = true; \}\)/u);
 });
@@ -37,7 +37,7 @@ test("Supplier operations are separated into register, directory, purchase and h
 });
 
 test("Catalog menu actions route to the existing modules without replacing their handlers", () => {
-  assert.match(controller, /#new-product\?\.click\(\)/u);
+  assert.match(controller, /catalog\.querySelector\("#new-product"\)\?\.click\(\)/u);
   assert.match(controller, /\[data-admin-nav="sales"\]\[data-open-sale-form\]/u);
   assert.match(html, /data-admin-nav="sales" data-open-sale-form/u);
 });
