@@ -255,6 +255,8 @@ try{
   assert.equal(await editor.isHidden(),true,"Successful create closes the editor");
   assert.ok((await page.locator("#products-table").innerText()).includes("QA Perfume Create Success"),"Successful product must appear after refresh");
   check("Web Admin successfully creates a synthetic perfume through the real form, API and refresh path");
+  await page.locator('#catalog-workspace-menu [data-catalog-workspace-open="products"]').click();
+  await page.locator("#catalog-workspace-products").waitFor({state:"visible",timeout:5000});
   const productSearch=page.locator("#product-search");
   await productSearch.fill("jb qa");
   assert.match(await page.locator("#products-table").innerText(),/QA Perfume Create Success/u,"Search must match the saved product brand");
@@ -888,6 +890,8 @@ try{
 
   // Validate forms only while their owning panel/details are visible and focusable.
   await page.locator('.admin-nav [data-admin-nav="catalog"]').click();
+  await page.locator('#catalog-workspace-menu [data-catalog-workspace-open="categories"]').click();
+  await page.locator("#catalog-workspace-categories").waitFor({state:"visible",timeout:5000});
   const categoryValid=await page.locator("#category-form").evaluate(form=>{form.requestSubmit();return form.checkValidity();});
   assert.equal(categoryValid,false,"Empty category must be rejected by required validation");
   await page.locator('.admin-nav [data-admin-nav="settings"]').click();
