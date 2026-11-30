@@ -92,6 +92,7 @@ test("Operation navigation supports back focus, resets on module changes and acc
   assert.match(controller,/returnFocus\.set\(module, opener\)/u);
   assert.match(controller,/jb:admin-module-change/u);
   assert.match(controller,/jb:admin-operation-open/u);
+  assert.ok(controller.includes('if (focusTarget) panel.scrollIntoView({ block: "start", behavior: "auto" });'));
   assert.match(controller,/data-operation-action="open-pdf-design"/u);
   assert.match(navigation,/jb:admin-operation-open/u);
   assert.match(catalogNavigation,/jb:admin-operation-open/u);
