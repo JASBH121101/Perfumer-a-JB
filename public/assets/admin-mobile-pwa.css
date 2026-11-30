@@ -2516,3 +2516,25 @@
     font-size:16px;
   }
 }
+
+
+/* Mobile product entry: keep the Android keyboard closed until the user taps a field.
+   Use a neutral, readable typeface for editable values while preserving branded labels. */
+#product-editor .product-form-fields input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+#product-editor .product-form-fields select,
+#product-editor .product-form-fields textarea{
+  font-family:system-ui,-apple-system,"Segoe UI",sans-serif;
+  font-size:15px;
+  font-weight:400;
+  line-height:1.4;
+  letter-spacing:normal;
+  color:var(--ink,#201b17);
+  caret-color:var(--gold-contrast,#8a673d);
+}
+@media(max-width:650px){
+  #product-editor .product-form-fields input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+  #product-editor .product-form-fields select,
+  #product-editor .product-form-fields textarea{
+    font-size:16px;
+  }
+}
