@@ -1001,6 +1001,15 @@ try{
     observer.observe(node, { childList: true, characterData: true, subtree: true });
     window.__qaAdminMessageObserver = observer;
   });
+  const armDeleteRefreshFailure = await page.evaluate(async () => {
+    const response = await fetch("/__qa/fail-next-bootstrap", {
+      method: "POST",
+      headers: { Authorization: "Bearer " + sessionStorage.getItem("jb_session_token") }
+    });
+    return { status: response.status, ...await response.json() };
+  });
+  assert.deepEqual(armDeleteRefreshFailure, { status: 200, success: true, armed: true },
+    "The isolated preview must arm a separate bootstrap failure for the delete-recovery scenario");
   const deleteRefreshFailure = page.waitForResponse(response => {
     const url = new URL(response.url());
     return url.pathname === "/api/admin/bootstrap-data" &&
