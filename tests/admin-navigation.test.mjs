@@ -98,6 +98,7 @@ test("Navigation switches panels and communicates the active section", () => {
   assert.match(navigationScript, /panel\.hidden = panel !== activePanel/);
   assert.match(navigationScript, /setAttribute\("aria-current", "page"\)/);
   assert.match(navigationScript, /hasAttribute\("data-open-sale-form"\)/);
+  assert.match(navigationScript, /window\\.scrollTo\\(\\{ top: 0, behavior: "instant" \\}\\)/u);
   assert.match(html, /data-open-sale-form/);
   assert.match(navigationScript, /window\.history\.pushState\(currentState, "", url\)/u);
   assert.match(navigationScript, /window\.addEventListener\("popstate", syncFromLocation\)/u);
