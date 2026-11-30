@@ -22,7 +22,7 @@ const viewports=[
 ];
 const themes=["light","dark"];
 const modules=["home","catalog","sales","expenses","credits","pdf","settings"];
-const result={schemaVersion:1,target:baseUrl.origin,viewports:[],creditLedgerViewports:[],catalogViewports:[],checks:[],runtimeErrors:[],passed:false};
+const result={schemaVersion:1,target:baseUrl.origin,viewports:[],creditLedgerViewports:[],catalogViewports:[],operationViewports:[],checks:[],runtimeErrors:[],passed:false};
 const check=(name,details={})=>result.checks.push({name,passed:true,...details});
 
 await mkdir(screenshotRoot,{recursive:true});
@@ -160,6 +160,52 @@ try{
           assert.ok(ledger.headingScrollWidth<=ledger.headingWidth+1,"Credit ledger title and account count must fit the heading");
           result.creditLedgerViewports.push({name:viewport.name,theme,...ledger});
           check("Credit ledger becomes full-width responsive cards without horizontal scrolling",{viewport:viewport.name,theme,...ledger});
+        }
+        const operationViews = {
+          sales: ["register","summary","history"],
+          expenses: ["register","summary","history"],
+          credits: ["customer-form","customer-directory","portfolio"],
+          pdf: ["filters","design"]
+        };
+        if (operationViews[module]) {
+          for (const view of operationViews[module]) {
+            const operationPanel = page.locator('[data-admin-panel="' + module + '"]');
+            const menuCard = operationPanel.locator('[data-operation-view="menu"] [data-operation-open="' + view + '"]');
+            await menuCard.click();
+            const operationView = operationPanel.locator('[data-operation-view="' + view + '"]');
+            await operationView.waitFor({state:"visible",timeout:5000});
+            const geometry = await operationView.evaluate(node => {
+              const rect = node.getBoundingClientRect();
+              const html = document.documentElement;
+              const rendered = element => element.getClientRects().length > 0 && !element.closest("[hidden]");
+              return {
+                viewportWidth: html.clientWidth,
+                documentWidth: html.scrollWidth,
+                left: rect.left,
+                right: rect.right,
+                width: rect.width,
+                scrollWidth: node.scrollWidth,
+                backButtonHeight: node.querySelector("[data-operation-back]")?.getBoundingClientRect().height ?? 0,
+                actionHeights: [...node.querySelectorAll("button,a.button")]
+                  .filter(rendered)
+                  .map(button => Number(button.getBoundingClientRect().height.toFixed(1)))
+              };
+            });
+            assert.ok(geometry.width > 0, `${viewport.name}/${theme}/${module}/${view}: operation view is not visible`);
+            assert.ok(geometry.left >= -1 && geometry.right <= geometry.viewportWidth + 1,
+              `${viewport.name}/${theme}/${module}/${view}: operation view exceeds viewport bounds: ${JSON.stringify(geometry)}`);
+            assert.ok(geometry.documentWidth <= geometry.viewportWidth + 1,
+              `${viewport.name}/${theme}/${module}/${view}: operation view causes horizontal page overflow: ${JSON.stringify(geometry)}`);
+            assert.ok(geometry.backButtonHeight >= 43,
+              `${viewport.name}/${theme}/${module}/${view}: back action is not touch-friendly: ${JSON.stringify(geometry)}`);
+            assert.ok(geometry.actionHeights.every(height => height >= 43),
+              `${viewport.name}/${theme}/${module}/${view}: action target is smaller than 44px: ${JSON.stringify(geometry)}`);
+            result.operationViewports.push({viewport:viewport.name,theme,module,view,...geometry,passed:true});
+            await operationView.locator("[data-operation-back]").click();
+            await operationPanel.locator('[data-operation-view="menu"]').waitFor({state:"visible"});
+          }
+          check("Every financial and PDF operation subview fits its responsive viewport",
+            {viewport:viewport.name,theme,module,views:operationViews[module]});
         }
         const metrics=await page.evaluate(({module})=>{
           const nav=document.querySelector(".admin-nav");
