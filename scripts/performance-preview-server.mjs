@@ -359,6 +359,20 @@ const server = createServer(async (request, response) => {
       sendJson(response, 200, { success: true, enabled: true });
       return;
     }
+    if (pathname === "/__qa/fail-next-bootstrap") {
+      if (request.method !== "POST") {
+        sendJson(response, 405, { message: "El fallo sintético requiere POST." });
+        return;
+      }
+      if (!isSyntheticAdminRequest(request)) {
+        sendJson(response, 401, { message: "Sesión sintética requerida." });
+        return;
+      }
+      syntheticBootstrapFailures = 1;
+      sendJson(response, 200, { success: true, armed: true });
+      return;
+    }
+
     if (pathname === "/__qa/reset-products") {
       if (request.method !== "POST") {
         sendJson(response, 405, { message: "El reset sintético requiere POST." });
@@ -615,8 +629,8 @@ const server = createServer(async (request, response) => {
             quantityChange: product.stockQuantity, quantityBefore: 0, quantityAfter: product.stockQuantity,
             reason: payload.stockMovementReason || "Stock inicial registrado", referenceId: id
           });
-          // The mobile QA audit verifies recovery after both a successful create and a successful delete.
-          if (payload.name === "QA Simulated Refresh Failure") syntheticBootstrapFailures = 2;
+         // The first create scenario consumes this one-shot failure; the delete scenario is armed explicitly by the test.
+          if (payload.name === "QA Simulated Refresh Failure") syntheticBootstrapFailures = 1;
           sendJson(response, 201, { success: true, product });
         } catch (error) {
           sendJson(response, 400, { message: error instanceof Error ? error.message : "Producto sintético inválido." });
