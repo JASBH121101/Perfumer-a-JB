@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 
 const html = await readFile(new URL("../public/admin/index.html", import.meta.url), "utf8");
 const controller = await readFile(new URL("../public/assets/admin-catalog-navigation.js", import.meta.url), "utf8");
-const styles = await readFile(new URL("../assets/admin-mobile-pwa.css", import.meta.url), "utf8");
+const styles = await readFile(new URL("../public/assets/admin-mobile-pwa.css", import.meta.url), "utf8");
 
 test("Catalog opens with progressive-disclosure operation cards only", () => {
   const catalogStart = html.indexOf('id="admin-panel-catalog"');
