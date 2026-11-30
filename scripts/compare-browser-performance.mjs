@@ -39,6 +39,13 @@ const surfaces = [
       const dashboard = document.querySelector("#dashboard");
       return dashboard && !dashboard.hidden;
     }, null, { timeout: 12000 });
+    await page.waitForFunction(() => {
+      const dashboard = document.querySelector("#dashboard");
+      const navigation = document.querySelector(".admin-nav");
+      return navigation?.dataset.initialized === "true" &&
+        dashboard?.dataset.operationNavigationInitialized === "true" &&
+        dashboard?.dataset.activeModule === "home";
+    }, null, { timeout: 10000 });
   } }
 ];
 const viewports = [
@@ -278,6 +285,8 @@ async function runSample(browser, variant, surface, viewport, iteration) {
     const initialSalesSummary = apiCalls["/api/admin/sales/summary"] || 0;
     const pdfLoadedAtStart = metrics.catalogPdfLoadedAtStart;
     await page.locator("#admin-nav-sales").click();
+    await page.waitForFunction(() => document.querySelector("#dashboard")?.dataset.activeModule === "sales" &&
+      document.querySelector('#admin-nav-sales')?.getAttribute("aria-current") === "page", null, { timeout: 5000 });
     const salesEndpointPath = new URL("/api/admin/sales", variant.baseUrl).pathname;
     await page.waitForFunction((expectedPath) =>
       performance.getEntriesByType("resource").some((entry) => {
@@ -291,6 +300,9 @@ async function runSample(browser, variant, surface, viewport, iteration) {
     const salesAfterClick = apiCalls["/api/admin/sales"] || 0;
     const salesSummaryAfterClick = apiCalls["/api/admin/sales/summary"] || 0;
     await page.locator("#admin-nav-pdf").click();
+    await page.waitForFunction(() => document.querySelector("#dashboard")?.dataset.activeModule === "pdf" &&
+      document.querySelector('#admin-nav-pdf')?.getAttribute("aria-current") === "page" &&
+      document.querySelector("#admin-panel-pdf")?.hidden === false, null, { timeout: 5000 });
     await page.locator("#admin-panel-pdf").waitFor({state:"visible",timeout:5000});
     if (variant.name === "candidate") {
       const pdfMenu = page.locator('#admin-panel-pdf [data-operation-view="menu"]');
