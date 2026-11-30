@@ -50,6 +50,11 @@ try{
   page.on("console",message=>{
     if(message.type()==="error")result.consoleErrors.push(message.text());
   });
+  const openOperationView=async(module,view)=>{
+    const panel=page.locator('[data-admin-panel="'+module+'"]');
+    await panel.locator('[data-operation-view="menu"] [data-operation-open="'+view+'"]').click();
+    await panel.locator('[data-operation-view="'+view+'"]').waitFor({state:"visible"});
+  };
   page.on("request",request=>{
     const url=new URL(request.url());
     if(!["127.0.0.1","localhost"].includes(url.hostname))result.externalRequests.push(url.origin);
@@ -95,6 +100,7 @@ try{
   }
   check("All seven modules navigate and expose the active ARIA state");
   await page.locator('.admin-nav [data-admin-nav="expenses"]').click();
+  await openOperationView("expenses","register");
   await page.waitForFunction(()=>Boolean(document.querySelector("#operating-expenses-count")),null,{timeout:8000});
   const expenseForm=page.locator("#operating-expense-form");
   await expenseForm.locator('[name="description"]').fill("QA gasto operativo");
@@ -103,9 +109,12 @@ try{
   await expenseForm.locator('[name="amount"]').fill("25.50");
   await expenseForm.locator('[name="expenseDate"]').fill(new Date().toISOString().slice(0,10));
   await expenseForm.locator('[type="submit"]').click();
+  await openOperationView("expenses","history");
   await page.waitForFunction(()=>document.querySelector("#operating-expenses-list")?.innerText.includes("QA gasto operativo"),null,{timeout:8000});
   assert.match(await page.locator("#operating-expenses-list").innerText(),/25\.50|25,50/u);
+  await openOperationView("expenses","summary");
   assert.match(await page.locator("#operating-expense-summary").innerText(),/Gastos operativos/u);
+  await openOperationView("expenses","history");
   page.once("dialog",dialog=>dialog.accept());
   await page.locator('#operating-expenses-list [data-delete-operating-expense]').click();
   await page.waitForFunction(()=>document.querySelector("#operating-expenses-count")?.textContent.startsWith("0"),null,{timeout:8000});
@@ -397,6 +406,7 @@ try{
   check("Saved product appears after a manual reload following a transient bootstrap refresh failure");
 
   await page.locator('.admin-nav [data-admin-nav="sales"]').click();
+  await openOperationView("sales","register");
   const saleDetails=page.locator(".sales-entry-details");
   if(!(await saleDetails.evaluate(node=>node.open)))await saleDetails.locator("summary").click();
   const invalidSale=await page.locator("#sale-form").evaluate(form=>{form.requestSubmit();return !form.checkValidity();});
@@ -445,12 +455,14 @@ try{
   const cashOrderRow=page.locator("#sales-table tr").filter({hasText:"QA Perfume CRUD Edited"});
   assert.equal((await cashOrderRow.locator("td").nth(2).innerText()).trim(),"2");
   assert.equal((await page.locator("#products-table tr").filter({hasText:"QA Perfume CRUD Edited"}).locator(".product-stock-value").innerText()).trim(),"3");
+  await openOperationView("sales","summary");
   assert.ok((await page.locator("#sales-summary-cards").innerText()).includes("650"),"Net profit must use discounted revenue less cost and expense");
   check("Cash cart records the discounted order total, costs, expenses and stock deduction once");
   await page.screenshot({path:resolve(screenshots,"sales-recorded-mobile.png"),fullPage:true});
 
   // Create an isolated synthetic customer; customer registration stays separate from credit-sale creation.
   await page.locator('.admin-nav [data-admin-nav="credits"]').click();
+  await openOperationView("credits","customer-form");
   await page.locator("#customer-full-name").fill("QA Credit Customer");
   await page.locator("#customer-phone").fill("87654321");
   await page.locator("#customer-form button[type=submit]").click();
@@ -501,9 +513,13 @@ try{
   await page.waitForFunction(()=>document.querySelector("#sale-message")?.textContent.includes("Saldo pendiente"));
   await page.waitForFunction(()=>document.querySelector("#credit-orders-table")?.textContent.includes("QA Credit Customer"));
   assert.match(await page.locator("#credit-orders-table").innerText(),/1,000|1000/u,"A C$1,200 credit sale with C$200 initial payment must retain C$1,000");
+  await page.locator('.admin-nav [data-admin-nav="credits"]').click();
+  await openOperationView("credits","portfolio");
   assert.match(await page.locator("#credits-credit-sold").innerText(),/1,200|1200/u,"Credit sold must use the discounted full order value");
   assert.match(await page.locator("#credits-credit-outstanding").innerText(),/1,000|1000/u,"Outstanding must exclude the initial payment");
   assert.match(await page.locator("#dashboard-credit-balance").innerText(),/1,000|1000/u,"Dashboard must show the same receivable balance");
+  await page.locator('.admin-nav [data-admin-nav="sales"]').click();
+  await openOperationView("sales","summary");
   const salesSummaryText=await page.locator("#sales-summary-cards").innerText();
   assert.match(salesSummaryText,/2,400|2400/u,"Revenue must include the cash and discounted credit orders but not count the initial payment twice");
   assert.equal((await page.locator("#products-table tr").filter({hasText:"QA Perfume CRUD Edited"}).locator(".product-stock-value").innerText()).trim(),"2");
@@ -571,6 +587,7 @@ try{
   check("Financial ledger reconciles cash and credit orders, discounts, costs, expenses, receivables and every product stock movement",{stockReconciliation:financialLedgerSnapshot.stockReconciliation,salesSummary:nioSales,creditSummary:nioCredit,creditOrder:persistedCreditOrder});
 
   await page.locator('.admin-nav [data-admin-nav="credits"]').click();
+  await openOperationView("credits","portfolio");
   const ledgerGeometry=await page.evaluate(()=>{
     const wrap=document.querySelector(".credits-order-history .table-wrap");
     const table=document.querySelector(".credits-order-history table");
@@ -658,6 +675,8 @@ try{
   check("Customer financial profile shows purchase, collections, zero balance and initial payment plus two installments");
   await page.locator("#customer-profile-close").click();
 
+  await page.locator('.admin-nav [data-admin-nav="sales"]').click();
+  await openOperationView("sales","summary");
   const revenueAfterInstallments=await page.locator("#sales-summary-cards").innerText();
   assert.match(revenueAfterInstallments,/2,400|2400/u,"Installments must never be counted as additional sales revenue");
   const settledFinanceSnapshot=await page.evaluate(async()=>{
@@ -802,6 +821,7 @@ try{
   check("A published synthetic product is available to the PDF generator");
 
   await page.locator('.admin-nav [data-admin-nav="pdf"]').click();
+  await openOperationView("pdf","filters");
   await page.locator("#preview-pdf").click();
   const pdfDialog=page.locator("#pdf-design-dialog");
   await pdfDialog.waitFor({state:"visible"});
@@ -1105,8 +1125,10 @@ try{
 
   // Standard cash purchase — customer association is optional and must be present in the 360° profile.
   await page.locator('.admin-nav [data-admin-nav="credits"]').click();
+  await openOperationView("credits","customer-directory");
   await page.waitForFunction(()=>document.querySelector("#customers-list")?.textContent.includes("QA Credit Customer"),null,{timeout:10000});
   await page.locator('.admin-nav [data-admin-nav="sales"]').click();
+  await openOperationView("sales","register");
   const cashSaleDetails=page.locator(".sales-entry-details");
   if(!(await cashSaleDetails.evaluate(node=>node.open))) await cashSaleDetails.locator("summary").click();
   await page.locator("#sale-record-mode").selectOption("standard");
