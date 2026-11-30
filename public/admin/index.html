@@ -415,14 +415,21 @@
       </section>
 
       <section id="admin-panel-catalog" class="admin-module" data-admin-panel="catalog" role="region" aria-labelledby="admin-nav-catalog">
-        <div class="admin-layout">
-          <section class="admin-card product-catalog-admin-card">
+        <header class="catalog-workspace-intro">
+          <div><p class="eyebrow">OPERACIONES DEL CATÁLOGO</p><h2>¿Qué necesitás hacer?</h2><p class="muted">Elegí una operación para abrir únicamente las herramientas que vas a utilizar.</p></div>
+        </header>
+        <div id="catalog-workspace-menu" class="catalog-workspace-menu" aria-label="Operaciones del catálogo">
+          <button class="catalog-workspace-tile" type="button" data-catalog-workspace-open="products" aria-controls="catalog-workspace-products" aria-expanded="false"><span class="catalog-workspace-tile-icon" aria-hidden="true">▤</span><strong>Productos</strong><small>Buscar, consultar y editar existencias</small><span class="catalog-workspace-tile-arrow" aria-hidden="true">↗</span></button>
+          <button id="new-product" class="catalog-workspace-tile" type="button" aria-haspopup="dialog" aria-controls="product-editor"><span class="catalog-workspace-tile-icon" aria-hidden="true">＋</span><strong>Nuevo producto</strong><small>Registrar una fragancia o presentación</small><span class="catalog-workspace-tile-arrow" aria-hidden="true">↗</span></button>
+          <button class="catalog-workspace-tile" type="button" data-admin-nav="sales" data-open-sale-form><span class="catalog-workspace-tile-icon" aria-hidden="true">＄</span><strong>Registrar venta / reventa</strong><small>Venta actual o registro histórico</small><span class="catalog-workspace-tile-arrow" aria-hidden="true">↗</span></button>
+          <button class="catalog-workspace-tile" type="button" data-catalog-workspace-open="categories" aria-controls="catalog-workspace-categories" aria-expanded="false"><span class="catalog-workspace-tile-icon" aria-hidden="true">▦</span><strong>Categorías</strong><small>Organizar las categorías del catálogo</small><span class="catalog-workspace-tile-arrow" aria-hidden="true">↗</span></button>
+          <button class="catalog-workspace-tile" type="button" data-catalog-workspace-open="suppliers" aria-controls="catalog-workspace-suppliers" aria-expanded="false"><span class="catalog-workspace-tile-icon" aria-hidden="true">♙</span><strong>Proveedores</strong><small>Registrar y consultar proveedores</small><span class="catalog-workspace-tile-arrow" aria-hidden="true">↗</span></button>
+          <button class="catalog-workspace-tile" type="button" data-catalog-workspace-open="purchase" aria-controls="catalog-workspace-purchase" aria-expanded="false"><span class="catalog-workspace-tile-icon" aria-hidden="true">＋</span><strong>Registrar compra</strong><small>Agregar mercancía y aumentar stock</small><span class="catalog-workspace-tile-arrow" aria-hidden="true">↗</span></button>
+          <button class="catalog-workspace-tile" type="button" data-catalog-workspace-open="history" aria-controls="catalog-workspace-history" aria-expanded="false"><span class="catalog-workspace-tile-icon" aria-hidden="true">▧</span><strong>Historial de compras</strong><small>Revisar compras, pagos y saldos</small><span class="catalog-workspace-tile-arrow" aria-hidden="true">↗</span></button>
+        </div>
+        <section id="catalog-workspace-products" class="catalog-workspace-panel" hidden><div class="catalog-workspace-panel-head"><button class="button button-outline" type="button" data-catalog-workspace-back>← Volver a operaciones</button><span>INVENTARIO</span></div> <section class="admin-card product-catalog-admin-card">
             <div class="card-heading">
-              <div><p class="eyebrow">INVENTARIO DEL CATÁLOGO</p><h2>Productos</h2></div>
-              <div class="admin-module-actions">
-                <button class="button button-outline" type="button" data-admin-nav="sales" data-open-sale-form>Registrar venta</button>
-                <button id="new-product" type="button" class="button button-dark" aria-haspopup="dialog" aria-controls="product-editor">＋ Nuevo producto</button>
-              </div>
+              <div><p class="eyebrow">INVENTARIO DEL CATÁLOGO</p><h2>Productos</h2><p class="muted">Consultá fichas, precios, existencias y estado de publicación.</p></div>
             </div>
             <div id="admin-message" class="form-message" role="status"></div>
             <div class="product-list-toolbar" role="search" aria-label="Buscar y filtrar productos">
@@ -435,18 +442,19 @@
             <div class="table-wrap admin-table-wrap products-table-wrap">
               <table><thead><tr><th>Producto</th><th>Tipo</th><th>Precio</th><th>Stock</th><th>Ganancia / unidad</th><th>Margen bruto</th><th>Estado</th><th>Acciones</th></tr></thead><tbody id="products-table"></tbody></table>
             </div>
-          </section>
-          <section class="admin-card">
+          </section></section>
+        <section id="catalog-workspace-categories" class="catalog-workspace-panel" hidden><div class="catalog-workspace-panel-head"><button class="button button-outline" type="button" data-catalog-workspace-back>← Volver a operaciones</button><span>ORGANIZACIÓN</span></div> <section class="admin-card">
             <div class="card-heading"><div><p class="eyebrow">ORGANIZACIÓN</p><h2>Categorías</h2></div></div>
             <form id="category-form" class="inline-form"><label class="sr-only" for="category-name">Nombre de categoría</label><input id="category-name" name="name" maxlength="80" required><button class="button button-outline" type="submit">Agregar</button></form><ul id="category-list" class="category-list"></ul>
-          </section>
-        </div>
-        <section class="admin-card procurement-card" aria-labelledby="procurement-title">
+          </section></section>
+        <section id="catalog-procurement-area" class="admin-card procurement-card" aria-labelledby="procurement-title" hidden>
           <div class="card-heading procurement-heading">
             <div><p class="eyebrow">ABASTECIMIENTO</p><h2 id="procurement-title">Proveedores y compras</h2><p class="muted">Registrá entradas de mercancía, costos y pagos pendientes en un solo lugar.</p></div>
             <span id="procurement-summary-count" class="muted">—</span>
           </div>
-          <div class="procurement-layout">
+          <section id="catalog-workspace-suppliers" class="catalog-workspace-panel procurement-workspace-panel" hidden>
+            <div class="catalog-workspace-panel-head"><button class="button button-outline" type="button" data-catalog-workspace-back>← Volver a operaciones</button><span>PROVEEDORES</span></div>
+            <div class="procurement-layout">
             <section class="procurement-panel" aria-labelledby="supplier-form-title">
               <div class="card-heading"><div><h3 id="supplier-form-title">Registrar proveedor</h3></div></div>
               <form id="supplier-form" class="form-grid procurement-form">
@@ -476,7 +484,10 @@
               <ul id="suppliers-list" class="category-list supplier-list"></ul>
             </section>
           </div>
-          <section class="procurement-panel purchase-entry-panel" aria-labelledby="purchase-form-title">
+          </section>
+          <section id="catalog-workspace-purchase" class="catalog-workspace-panel procurement-workspace-panel" hidden>
+            <div class="catalog-workspace-panel-head"><button class="button button-outline" type="button" data-catalog-workspace-back>← Volver a operaciones</button><span>ENTRADA DE MERCANCÍA</span></div>
+            <section class="procurement-panel purchase-entry-panel" aria-labelledby="purchase-form-title">
             <div class="card-heading"><div><p class="eyebrow">ENTRADA DE MERCANCÍA</p><h3 id="purchase-form-title">Registrar compra</h3></div></div>
             <form id="purchase-form" class="form-grid procurement-form">
               <label>Proveedor<select id="purchase-supplier" name="supplierId" required><option value="">Seleccionar proveedor</option></select></label>
@@ -511,7 +522,10 @@
               </div>
             </form>
           </section>
-          <section class="procurement-panel purchase-history-panel" aria-labelledby="purchase-history-title">
+          </section>
+          <section id="catalog-workspace-history" class="catalog-workspace-panel procurement-workspace-panel" hidden>
+            <div class="catalog-workspace-panel-head"><button class="button button-outline" type="button" data-catalog-workspace-back>← Volver a operaciones</button><span>HISTORIAL</span></div>
+            <section class="procurement-panel purchase-history-panel" aria-labelledby="purchase-history-title">
             <div class="card-heading"><div><p class="eyebrow">HISTORIAL</p><h3 id="purchase-history-title">Compras a proveedores</h3></div><span id="purchase-history-count" class="muted">—</span></div>
             <div id="purchase-payables-summary" class="purchase-payables-summary" aria-live="polite"></div>
             <div class="table-wrap admin-table-wrap">
@@ -520,7 +534,8 @@
             </div>
           </section>
         </section>
-        <dialog id="supplier-profile-dialog" class="supplier-profile-dialog" aria-labelledby="supplier-profile-title">
+          </section>
+          <dialog id="supplier-profile-dialog" class="supplier-profile-dialog" aria-labelledby="supplier-profile-title">
           <header class="supplier-dialog-header">
             <div><p class="eyebrow">EXPEDIENTE DE PROVEEDOR</p><h2 id="supplier-profile-title">Proveedor</h2><p id="supplier-profile-contact" class="muted"></p></div>
             <button id="supplier-profile-close" class="button button-outline" type="button">Cerrar</button>
@@ -545,6 +560,7 @@
           </form>
           <ul id="purchase-payment-history" class="purchase-payment-history"></ul>
         </dialog>
+      </section>
       </section>
       <section id="admin-panel-settings" class="admin-module" data-admin-panel="settings" role="region" aria-labelledby="admin-nav-settings" hidden>
         <header class="admin-settings-heading">
