@@ -119,7 +119,7 @@ test("Existing business-operation IDs and event handlers remain unique",()=>{
 test("Operation menus and subviews remain touch-friendly and responsive",()=>{
   assert.match(styles,/\.admin-operation-subview-heading/u);
   assert.match(styles,/\.admin-operation-back\{[^}]*min-height:44px/u);
-  assert.match(styles,/\.admin-operation-view\[hidden\]\{display:none!important\}/u);
+  assert.match(styles,/\\.admin-body \\.admin-operation-view\\[hidden\\]\\{display:none!important\\}/u);
   assert.match(styles,/\.catalog-module-card:focus-visible/u);
   assert.match(styles,/@media\(max-width:650px\)/u);
 });
