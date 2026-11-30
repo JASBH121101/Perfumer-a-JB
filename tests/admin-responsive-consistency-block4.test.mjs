@@ -8,7 +8,7 @@ const baseStyles = await readFile(new URL("../public/assets/styles.css", import.
 const worker = await readFile(new URL("../public/admin/sw.js", import.meta.url), "utf8");
 
 test("Block 4 responsive overrides load after the base Admin stylesheet", () => {
-  assert.ok(html.indexOf("styles.css?v=") < html.indexOf("admin-mobile-pwa.css?v=20261129-inventory-rotation-tablet-v3"));
+  assert.ok(html.indexOf("styles.css?v=") < html.indexOf("admin-mobile-pwa.css?v=20261130-admin-legibility-12px-v1"));
 });
 
 test("Block 4 preserves the seven Admin modules and the fixed-navigation cache contract", () => {
@@ -28,6 +28,14 @@ test("Block 4 scopes responsive density and touch sizing to the Admin interface"
   assert.match(block, /min-height:44px/u);
   assert.match(block, /min-width:0/u);
   assert.match(block, /overscroll-behavior:contain/u);
+});
+
+test("Admin secondary labels, counters and inventory rotation statuses enforce 12px", () => {
+  const block = responsive.slice(responsive.lastIndexOf("/* QA follow-up — enforce the 12px minimum"));
+  assert.ok(block.length > 0);
+  assert.match(block, /\.admin-body \.eyebrow,[\s\S]*?\.admin-body small,[\s\S]*?font-size:12px!important/u);
+  assert.match(block, /#inventory-intelligence-count/u);
+  assert.match(block, /inventory-rotation-panel \.inventory-rotation-status/u);
 });
 
 test("Block 4 leaves catalog and sale application logic and base global styles untouched", async () => {
