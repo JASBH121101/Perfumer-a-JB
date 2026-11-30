@@ -919,6 +919,7 @@ try{
   await page.screenshot({path:resolve(screenshots,"pdf-mobile.png"),fullPage:true});
 
   await page.locator('.admin-nav [data-admin-nav="settings"]').click();
+  await openOperationView("settings","storefront");
   const publicUrl=await page.locator("#public-catalog-url").inputValue();
   assert.ok(publicUrl.startsWith(baseUrl.href),"Public catalog sharing URL should target the preview origin");
 
@@ -928,14 +929,17 @@ try{
   const categoryValid=await page.locator("#category-form").evaluate(form=>{form.requestSubmit();return form.checkValidity();});
   assert.equal(categoryValid,false,"Empty category must be rejected by required validation");
   await page.locator('.admin-nav [data-admin-nav="settings"]').click();
+  await openOperationView("settings","contacts");
   const contactDetails=page.locator(".admin-settings-details");
   if(!(await contactDetails.evaluate(node=>node.open)))await contactDetails.locator("summary").click();
   const contactValid=await page.locator("#contact-form").evaluate(form=>{form.requestSubmit();return form.checkValidity();});
   assert.equal(contactValid,false,"Empty contact fields must be rejected by required validation");
+  await openOperationView("settings","storefront");
   await page.locator("#copy-public-catalog-url").click();
   await page.waitForFunction(()=>/copiado|seleccioná el enlace/i.test(document.querySelector("#public-catalog-copy-status")?.textContent||""));
   check("Settings required-field validation and public catalog URL copy fallback");
   await page.screenshot({path:resolve(screenshots,"settings-mobile.png"),fullPage:true});
+  await openOperationView("settings","data");
 
   const jsonDownloadPromise=page.waitForEvent("download");
   await page.locator("#export-json").click();
@@ -1111,6 +1115,7 @@ try{
   await page.setViewportSize({width:390,height:844});
 
   await page.locator('.admin-nav [data-admin-nav="settings"]').click();
+  await openOperationView("settings","account");
   await page.locator("#logout-button").waitFor({state:"visible"});
   await page.locator("#logout-button").click();
   await page.waitForFunction(()=>document.querySelector("#login-panel")&&!document.querySelector("#login-panel").hidden);
