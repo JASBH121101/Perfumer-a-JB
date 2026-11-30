@@ -807,7 +807,7 @@ function initializeProcurement() {
   });
   $("#supplier-profile-close").addEventListener("click",()=>$("#supplier-profile-dialog").close());
   $("#purchase-payment-close").addEventListener("click",()=>$("#purchase-payment-dialog").close());
-  $("#purchase-date").value=new Date().toLocaleDateString("en-CA");
+  setDayFirstDateInputValue($("#purchase-date"),currentLocalDate());
   $("#purchase-quantity").value="1";
   $("#purchase-discount").value="0";$("#purchase-initial-payment").value="0";
   supplierCurrencyOptions(data.settings?.primaryCurrency||data.currencies?.[0]?.code||"NIO");
