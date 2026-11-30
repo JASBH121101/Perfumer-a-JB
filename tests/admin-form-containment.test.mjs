@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const html = await readFile(new URL("../public/admin/index.html", import.meta.url), "utf8");
-const css = await readFile(new URL("../assets/admin-mobile-pwa.css", import.meta.url), "utf8");
+const css = await readFile(new URL("../public/assets/admin-mobile-pwa.css", import.meta.url), "utf8");
 
 test("Block 2 applies border-box and width containment to text controls and labels", () => {
   const block = css.slice(css.lastIndexOf("UX Blocks 1–2"));
