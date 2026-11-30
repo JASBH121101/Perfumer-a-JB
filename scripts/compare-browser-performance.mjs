@@ -291,9 +291,12 @@ async function runSample(browser, variant, surface, viewport, iteration) {
     const salesAfterClick = apiCalls["/api/admin/sales"] || 0;
     const salesSummaryAfterClick = apiCalls["/api/admin/sales/summary"] || 0;
     await page.locator("#admin-nav-pdf").click();
+    await page.locator("#admin-panel-pdf").waitFor({state:"visible",timeout:5000});
     if (variant.name === "candidate") {
-      await page.locator('#admin-panel-pdf [data-operation-view="menu"] [data-operation-open="filters"]').click();
-      await page.locator('#admin-panel-pdf [data-operation-view="filters"]').waitFor({state:"visible"});
+      const pdfMenu = page.locator('#admin-panel-pdf [data-operation-view="menu"]');
+      await pdfMenu.waitFor({state:"visible",timeout:5000});
+      await pdfMenu.locator('[data-operation-open="filters"]').click();
+      await page.locator('#admin-panel-pdf [data-operation-view="filters"]').waitFor({state:"visible",timeout:5000});
     }
     await page.locator("#preview-pdf").click();
     // The PDF export now opens a design chooser before loading the PDF module.
