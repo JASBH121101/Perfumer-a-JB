@@ -22,7 +22,7 @@ export function formatDayFirstDate(value) {
     const formatted = iso[3] + "/" + iso[2] + "/" + iso[1];
     return parseDayFirstDate(formatted) ? formatted : "";
   }
-  return raw;
+  return parseDayFirstDate(raw) ? raw : "";
 }
 
 export function maskDayFirstDate(value) {
