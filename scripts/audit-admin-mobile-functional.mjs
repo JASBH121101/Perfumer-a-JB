@@ -968,6 +968,7 @@ try{
   check("Invalid backup is rejected locally without changing server data");
 
   await page.locator('.admin-nav [data-admin-nav="catalog"]').click();
+  await openProductsView();
   await page.locator('#products-table [data-delete="qa-product-2"]').waitFor({state:"visible"});
   const deleteCountBeforeCancel=result.apiMutations.filter(item=>item.method==="DELETE"&&item.path==="/api/admin/products/qa-product-2"&&Boolean(item.authorization)).length;
   page.once("dialog",dialog=>dialog.dismiss());
