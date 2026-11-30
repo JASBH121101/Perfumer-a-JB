@@ -38,7 +38,7 @@ test("Supplier operations are separated into register, directory, purchase and h
 
 test("Catalog menu actions route to the existing modules without replacing their handlers", () => {
   assert.match(controller, /catalog\.querySelector\("#new-product"\)\?\.click\(\)/u);
-  assert.match(controller, /\.admin-nav \\[data-admin-nav="sales"\\]/u);
+  assert.match(controller, /\.admin-nav \[data-admin-nav="sales"\]/u);
   assert.match(controller, /sales-entry-details/u);
   assert.match(html, /data-admin-nav="sales"/u);
 });
