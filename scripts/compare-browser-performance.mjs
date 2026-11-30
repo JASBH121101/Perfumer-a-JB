@@ -39,13 +39,7 @@ const surfaces = [
       const dashboard = document.querySelector("#dashboard");
       return dashboard && !dashboard.hidden;
     }, null, { timeout: 12000 });
-    await page.waitForFunction((requiresOperationNavigation) => {
-      const dashboard = document.querySelector("#dashboard");
-      const navigation = document.querySelector(".admin-nav");
-      return navigation?.dataset.initialized === "true" &&
-        (!requiresOperationNavigation || dashboard?.dataset.operationNavigationInitialized === "true") &&
-        dashboard?.dataset.activeModule === "home";
-    }, variant.name === "candidate", { timeout: 10000 });
+
   } }
 ];
 const viewports = [
@@ -116,6 +110,15 @@ async function runSample(browser, variant, surface, viewport, iteration) {
   const started = Date.now();
   await page.goto(targetUrl, { waitUntil: "load", timeout: 30000 });
   await surface.ready(page);
+  if (surface.name === "admin") {
+    await page.waitForFunction((requiresOperationNavigation) => {
+      const dashboard = document.querySelector("#dashboard");
+      const navigation = document.querySelector(".admin-nav");
+      return navigation?.dataset.initialized === "true" &&
+        (!requiresOperationNavigation || dashboard?.dataset.operationNavigationInitialized === "true") &&
+        dashboard?.dataset.activeModule === "home";
+    }, variant.name === "candidate", { timeout: 10000 });
+  }
   await page.waitForLoadState("networkidle", { timeout: 5000 }).catch(() => {});
   await Promise.race([
     page.evaluate(() => document.fonts?.ready),
