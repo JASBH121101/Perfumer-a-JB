@@ -16,7 +16,8 @@ const operationModules={
   sales:["register","summary","history"],
   expenses:["register","summary","history"],
   credits:["customer-form","customer-directory","portfolio"],
-  pdf:["filters","design"]
+  pdf:["filters","design"],
+  settings:["storefront","data","contacts","account"]
 };
 
 test("Sales module separates registration, financial summary and transaction history",()=>{
@@ -92,7 +93,7 @@ test("Operation navigation supports back focus, resets on module changes and acc
   assert.match(controller,/returnFocus\.set\(module, opener\)/u);
   assert.match(controller,/jb:admin-module-change/u);
   assert.match(controller,/jb:admin-operation-open/u);
-  assert.ok(controller.includes('if (focusTarget) panel.scrollIntoView({ block: "start", behavior: "auto" });'));
+  assert.ok(controller.includes('if (focusTarget) panel.scrollIntoView({ block: "start", behavior: "instant" });'));
   assert.match(controller,/data-operation-action="open-pdf-design"/u);
   assert.match(navigation,/jb:admin-operation-open/u);
   assert.match(catalogNavigation,/jb:admin-operation-open/u);
@@ -140,6 +141,26 @@ test("Operation menus and subviews remain touch-friendly and responsive",()=>{
   assert.ok(styles.includes(".admin-body .admin-operation-view[hidden]{display:none!important;}"));
   assert.match(styles,/\.catalog-module-card:focus-visible/u);
   assert.match(styles,/@media\(max-width:650px\)/u);
+});
+
+
+test("Settings module groups existing configuration controls into four operation categories",()=>{
+  const start=html.indexOf('id="admin-panel-settings"');
+  const end=html.indexOf('id="product-editor"',start);
+  const panel=html.slice(start,end);
+  assert.match(panel,/data-operation-view="menu"/u);
+  for(const view of operationModules.settings){
+    assert.match(panel,new RegExp('data-operation-view="'+view+'"'));
+    assert.match(panel,new RegExp('data-operation-view="'+view+'"[^>]*hidden'));
+    assert.match(panel,new RegExp('data-operation-open="'+view+'"'));
+  }
+  for(const id of ["open-public-catalog","public-catalog-url","copy-public-catalog-url","catalog-settings-form","storefront-form","export-json","export-csv","verify-catalog-backup","contact-form","contact-list","remember-session-setting","logout-button"]){
+    assert.equal((panel.match(new RegExp('id="'+id+'"',"g"))||[]).length,1,"Expected one settings control: "+id);
+  }
+  for(const id of ["public-catalog-share","catalog-settings-card","storefront-admin-card"])assert.match(panel.slice(panel.indexOf('data-operation-view="storefront"'),panel.indexOf('data-operation-view="data"')),new RegExp(id));
+  assert.match(panel.slice(panel.indexOf('data-operation-view="data"'),panel.indexOf('data-operation-view="contacts"')),/admin-backup-card/u);
+  assert.match(panel.slice(panel.indexOf('data-operation-view="contacts"'),panel.indexOf('data-operation-view="account"')),/contact-form/u);
+  assert.match(panel.slice(panel.indexOf('data-operation-view="account"'),panel.length),/logout-button/u);
 });
 
 test("PWA shell precaches the operation controller and rotates its shell cache",()=>{
