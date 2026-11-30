@@ -159,6 +159,7 @@ function renderProducts(products) {
   const grid = $("#product-grid");
   if (!products.length) {
     grid.innerHTML = '<div class="empty-state">No encontramos productos con esos filtros.</div>';
+    scheduleAdvisorFabObstructionCheck();
     return;
   }
   grid.innerHTML = products.map(product => {
@@ -182,6 +183,7 @@ function renderProducts(products) {
       </article>`;
   }).join("");
   grid.querySelectorAll("[data-product]").forEach(button => button.addEventListener("click", () => showDetail(button.dataset.product)));
+  scheduleAdvisorFabObstructionCheck();
 }
 function renderCategories(categories) {
   const select = $("#category-filter");
