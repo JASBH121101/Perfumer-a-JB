@@ -148,7 +148,28 @@ jobs:
                 fail("Unauthenticated business contacts endpoint must return application JSON 401 for " + origin);
               }
 
-              if (!process.exitCode) console.log("PASS: public routes, CORS and Neon owner-session authorization work for " + origin);
+              // Blocks 5–6: the newly deployed inventory-rotation and expense
+              // endpoints must resolve in the application and remain session-protected.
+              for (const [path, label] of [
+                ["/admin/inventory/rotation?days=30", "inventory rotation"],
+                ["/admin/operating-expenses", "operating expenses"],
+                ["/admin/sales/summary?period=month", "monthly profitability summary"],
+              ]) {
+                const protectedRoute = await request(path, {
+                  headers: { Origin: origin, Accept: "application/json" },
+                });
+                if (protectedRoute.response.status !== 401 || protectedRoute.json?.error !== "authentication_required") {
+                  fail("Unauthenticated " + label + " must return application JSON 401 for " + origin);
+                }
+                if ((protectedRoute.response.headers.get("content-type") || "").includes("text/html")) {
+                  fail("Cloudflare Access intercepted " + label + " instead of application authentication for " + origin);
+                }
+                if (protectedRoute.response.headers.get("access-control-allow-origin") !== origin) {
+                  fail(label + " response is missing CORS allow-origin for " + origin);
+                }
+              }
+
+              if (!process.exitCode) console.log("PASS: public routes, CORS, Neon, Blocks 5–6 route resolution and owner-session authorization work for " + origin);
             }
           } catch (error) {
             fail(error instanceof Error ? error.stack || error.message : String(error));
