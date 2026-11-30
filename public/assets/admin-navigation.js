@@ -68,6 +68,9 @@ function initializeAdminNavigation() {
       if (!activated) return;
 
       if (button.hasAttribute("data-open-sale-form")) {
+        dashboard.dispatchEvent(new CustomEvent("jb:admin-operation-open", {
+          detail: { module: "sales", view: "register" }
+        }));
         const formDetails = dashboard.querySelector(".sales-entry-details");
         if (formDetails) formDetails.open = true;
       }
