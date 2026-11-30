@@ -2,7 +2,7 @@ function initializeAdminOperationNavigation() {
   const dashboard = document.querySelector("#dashboard");
   if (!dashboard || dashboard.dataset.operationNavigationInitialized === "true") return;
 
-  const modules = ["sales", "expenses", "credits", "pdf"];
+  const modules = ["sales", "expenses", "credits", "pdf", "settings"];
   const panels = new Map(modules.map(key => [
     key,
     dashboard.querySelector('[data-admin-panel="' + key + '"]')
@@ -36,7 +36,7 @@ function initializeAdminOperationNavigation() {
 
     // Module changes already restore page scroll in the primary navigation controller.
     // Only explicit subview navigation should scroll the panel into view.
-    if (focusTarget) panel.scrollIntoView({ block: "start", behavior: "auto" });
+    if (focusTarget) panel.scrollIntoView({ block: "start", behavior: "instant" });
     return true;
   };
 
