@@ -2491,6 +2491,9 @@ function openCreditSaleFromWallet() {
   }
 
   salesNavigation.click();
+  document.querySelector("#dashboard")?.dispatchEvent(new CustomEvent("jb:admin-operation-open", {
+    detail: { module: "sales", view: "register" }
+  }));
   formDetails.open = true;
   const recordMode=$("#sale-record-mode");
   if(recordMode){recordMode.value="standard";recordMode.dispatchEvent(new Event("change",{bubbles:true}));}
