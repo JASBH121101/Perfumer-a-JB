@@ -96,6 +96,11 @@ function initializeCatalogWorkspaces() {
     }
   });
 
+  // Leaving or re-entering a top-level module always resets Catalog to its operation menu.
+  // Workspace buttons live outside the Admin module navigation and keep their own open state.
+  dashboard?.addEventListener("click", event => {
+    if (event.target.closest("[data-admin-nav]")) returnToMenu();
+  });
   dashboard?.addEventListener("jb:admin-module-change", event => {
     if (event.detail?.module !== "catalog") returnToMenu();
   });
