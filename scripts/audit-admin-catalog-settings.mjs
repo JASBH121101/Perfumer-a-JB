@@ -22,6 +22,16 @@ const screenshotRoot = resolve(readArg("screenshots", ".jb-expert-qa/reports/adm
 const adminUrl = new URL("admin/", baseUrl).href;
 const result = { schemaVersion: 1, target: baseUrl.origin, passed: false, checks: [], apiWrites: [], publicCatalogSnapshots: [], runtimeErrors: [], failures: [] };
 const check = (name, details = {}) => result.checks.push({ name, passed: true, ...details });
+const openOperationView = async (module, view, page) => {
+  const panel = page.locator('[data-admin-panel="' + module + '"]');
+  const active = panel.locator('[data-operation-view]:not([hidden])');
+  const activeView = await active.getAttribute("data-operation-view");
+  if (activeView && activeView !== "menu") {
+    await active.locator("[data-operation-back]").click();
+  }
+  await panel.locator('[data-operation-view="menu"] [data-operation-open="' + view + '"]').click();
+  await panel.locator('[data-operation-view="' + view + '"]').waitFor({ state: "visible" });
+};
 
 await mkdir(screenshotRoot, { recursive: true });
 const browser = await chromium.launch({ headless: true });
@@ -77,7 +87,7 @@ try {
   check("Synthetic catalog fixtures reset before testing");
 
   await page.locator('[data-admin-nav="settings"]').click();
-  await openOperationView("settings","storefront");
+  await openOperationView("settings","storefront", page);
   await page.locator("#catalog-settings-form").waitFor({ state: "visible" });
   assert.equal(await page.locator("#catalog-primary-currency").inputValue(), "NIO");
   assert.equal(await page.locator("#catalog-photos-enabled").isChecked(), true);
@@ -154,7 +164,7 @@ try {
   check("Category activation state controls what is exposed by the public catalog");
 
   await page.locator('[data-admin-nav="settings"]').click();
-  await openOperationView("settings","contacts");
+  await openOperationView("settings","contacts", page);
   const contactsDisclosure = page.locator("summary.admin-settings-summary").filter({ hasText: "WhatsApp y contactos" });
   await contactsDisclosure.click();
   await page.locator("#contact-form").waitFor({ state: "visible" });
