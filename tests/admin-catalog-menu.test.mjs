@@ -47,3 +47,23 @@ test("Catalog operation cards remain responsive, touch-friendly and keyboard foc
   assert.match(styles, /\.catalog-module-card:focus-visible\{outline:2px/u);
   assert.match(styles, /@media\(max-width:650px\)[\s\S]*?catalog-module-grid[\s\S]*?grid-template-columns:minmax\(0,1fr\)/u);
 });
+
+test("Catalog section and its supplier dialogs retain balanced semantic section nesting", () => {
+  const start = html.indexOf('<section id="admin-panel-catalog"');
+  const end = html.indexOf('<section id="admin-panel-settings"', start);
+  assert.ok(start >= 0 && end > start, "Catalog module is bounded before Settings");
+  const sectionMarkup = html.slice(start, end);
+  const stack = [];
+  let unexpectedClosures = 0;
+  for (const match of sectionMarkup.matchAll(/<\/?section\b[^>]*>/gu)) {
+    if (match[0].startsWith("</")) {
+      if (!stack.length) unexpectedClosures += 1;
+      else stack.pop();
+    } else {
+      stack.push(match[0].match(/\bid="([^"]+)"/u)?.[1] ?? "(anonymous)");
+    }
+  }
+  assert.equal(unexpectedClosures, 0, "Catalog must not close a section owned by its parent");
+  assert.deepEqual(stack, [], "Catalog, procurement views and supplier dialogs must close every section they open");
+  assert.ok(sectionMarkup.indexOf('<dialog id="supplier-profile-dialog"') < sectionMarkup.lastIndexOf("</section>"));
+});
