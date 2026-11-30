@@ -105,10 +105,18 @@ function updateAdvisorFabObstruction() {
   if (!fab) return;
   const fabRect = fab.getBoundingClientRect();
   const mobile = window.matchMedia("(max-width: 650px)").matches;
-  const selectors = ["#search", "#segment-filter-wrap", "#category-filter-wrap"];
-  const obstructed = mobile && selectors.some(selector => {
-    const node = $(selector);
-    if (!node || node.hidden || getComputedStyle(node).display === "none") return false;
+  const mobileControls = mobile
+    ? ["#search", "#segment-filter-wrap", "#category-filter-wrap"].map($).filter(Boolean)
+    : [];
+  // The fixed advisor must never cover a product card's full clickable hit target.
+  // This check runs at every viewport; filter controls are an additional mobile-only guard.
+  const obstructionTargets = [
+    ...document.querySelectorAll(".product-open"),
+    ...mobileControls,
+  ];
+  const obstructed = obstructionTargets.some(node => {
+    const style = getComputedStyle(node);
+    if (node.hidden || style.display === "none" || style.visibility === "hidden") return false;
     const box = node.getBoundingClientRect();
     return box.width > 0 && box.height > 0 &&
       fabRect.left < box.right && fabRect.right > box.left &&
