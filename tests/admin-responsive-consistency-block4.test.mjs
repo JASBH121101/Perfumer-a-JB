@@ -8,7 +8,7 @@ const baseStyles = await readFile(new URL("../public/assets/styles.css", import.
 const worker = await readFile(new URL("../public/admin/sw.js", import.meta.url), "utf8");
 
 test("Block 4 responsive overrides load after the base Admin stylesheet", () => {
-  assert.ok(html.indexOf("styles.css?v=") < html.indexOf("admin-mobile-pwa.css?v=20261130-admin-legibility-12px-v1"));
+  assert.ok(html.indexOf("styles.css?v=") < html.indexOf("admin-mobile-pwa.css?v=20261130-catalog-menu-form-containment-v1"));
 });
 
 test("Block 4 preserves the seven Admin modules and the fixed-navigation cache contract", () => {
@@ -16,7 +16,7 @@ test("Block 4 preserves the seven Admin modules and the fixed-navigation cache c
     assert.match(html, new RegExp('data-admin-nav="' + module + '"'));
     assert.match(html, new RegExp('data-admin-panel="' + module + '"'));
   }
-  assert.match(worker, /perfumeria-jb-admin-shell-v42/u);
+  assert.match(worker, /perfumeria-jb-admin-shell-v43/u);
   assert.match(worker, /"\/assets\/admin-mobile-pwa\.css"/u);
 });
 
