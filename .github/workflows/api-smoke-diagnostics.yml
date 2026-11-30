@@ -1,5 +1,7 @@
 name: Perfumería JB — Production API smoke test (CORS + Access)
 
+# Post-activation regression: exercise the live Blocks 5–6 routes from GitHub-hosted runners.
+
 on:
   push:
     branches:
