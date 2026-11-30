@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="../assets/styles.css?v=20261123-audience-chart-v1">
   <link rel="stylesheet" href="../assets/admin-mobile-pwa.css?v=20261130-finance-operations-v1">
   <script src="../assets/runtime-config.js"></script>
-  <script type="module" src="../assets/admin-operations-navigation.js?v=20261130-finance-operations-v1"></script>
+  <script type="module" src="../assets/admin-operations-navigation.js?v=20261130-settings-operations-v1"></script>
   <script type="module" src="../assets/admin-navigation.js?v=20261130-finance-operations-v1"></script>
   <script type="module" src="../assets/admin-catalog-navigation.js?v=20261130-finance-operations-v1"></script>
   <script type="module" src="../assets/admin-v2.js?v=20261130-finance-operations-v1"></script>
@@ -576,11 +576,19 @@
         </dialog>
       </section>
       <section id="admin-panel-settings" class="admin-module" data-admin-panel="settings" role="region" aria-labelledby="admin-nav-settings" hidden>
-        <header class="admin-settings-heading">
-          <div><p class="eyebrow">PREFERENCIAS</p><h2>Configuración</h2></div>
-        </header>
-        <div class="admin-settings-grid">
-          <section class="admin-card public-catalog-share" aria-labelledby="public-catalog-share-title">
+        <header class="admin-settings-heading"><div><p class="eyebrow">PREFERENCIAS</p><h2>Configuración</h2><p class="muted">Administrá la tienda por categorías, sin mezclar operaciones.</p></div></header>
+        <section class="admin-operation-view admin-operations-menu" data-operation-view="menu" role="region" aria-labelledby="settings-menu-title">
+          <div class="admin-operation-menu-intro"><p class="eyebrow">CONFIGURACIÓN</p><h2 id="settings-menu-title">¿Qué necesitás configurar?</h2><p class="muted">Cada categoría reúne los controles relacionados.</p></div>
+          <div class="catalog-module-grid">
+            <button class="catalog-module-card" type="button" data-operation-open="storefront"><span class="catalog-module-icon" aria-hidden="true">▣</span><span><strong>Tienda y catálogo</strong><small>Enlace público, moneda, inventario y presentación.</small></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button>
+            <button class="catalog-module-card" type="button" data-operation-open="data"><span class="catalog-module-icon" aria-hidden="true">▤</span><span><strong>Seguridad y datos</strong><small>Respaldos, exportación y preferencia de sesión.</small></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button>
+            <button class="catalog-module-card" type="button" data-operation-open="contacts"><span class="catalog-module-icon" aria-hidden="true">☏</span><span><strong>WhatsApp y contactos</strong><small>Administrar los números visibles de la tienda.</small></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button>
+            <button class="catalog-module-card" type="button" data-operation-open="account"><span class="catalog-module-icon" aria-hidden="true">♙</span><span><strong>Cuenta</strong><small>Acceso y cierre de sesión del administrador.</small></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button>
+          </div>
+        </section>
+        <section class="admin-operation-view" data-operation-view="storefront" hidden role="region" aria-labelledby="settings-storefront-title">
+          <header class="admin-operation-subview-heading"><button class="button button-outline admin-operation-back" type="button" data-operation-back aria-label="Volver al menú de Ajustes">← Volver</button><div><p class="eyebrow">AJUSTES</p><h2 id="settings-storefront-title">Tienda y catálogo</h2></div></header>
+          <div class="admin-settings-grid"><section class="admin-card public-catalog-share" aria-labelledby="public-catalog-share-title">
             <div class="public-catalog-share-heading">
               <div>
                 <p class="eyebrow">ENLACE PÚBLICO</p>
@@ -594,9 +602,7 @@
               <button id="copy-public-catalog-url" class="button button-dark" type="button">Copiar enlace</button>
             </div>
             <p id="public-catalog-copy-status" class="form-message public-catalog-copy-status" role="status" aria-live="polite">Enlace público de tu tienda.</p>
-          </section>
-
-          <section class="admin-card catalog-settings-card" aria-labelledby="catalog-settings-title">
+          </section><section class="admin-card catalog-settings-card" aria-labelledby="catalog-settings-title">
             <div class="card-heading">
               <div><p class="eyebrow">CATÁLOGO</p><h2 id="catalog-settings-title">Preferencias del catálogo</h2></div>
             </div>
@@ -622,9 +628,7 @@
                 <p id="catalog-settings-message" class="form-message" role="status" aria-live="polite"></p>
               </div>
             </form>
-          </section>
-
-          <section class="admin-card storefront-admin-card" aria-labelledby="storefront-settings-title">
+          </section><section class="admin-card storefront-admin-card" aria-labelledby="storefront-settings-title">
             <div class="card-heading">
               <div><p class="eyebrow">PRESENTACIÓN</p><h2 id="storefront-settings-title">Diseño de la tienda</h2></div>
             </div>
@@ -670,9 +674,11 @@
                 <p id="storefront-settings-message" class="form-message" role="status" aria-live="polite"></p>
               </div>
             </form>
-          </section>
-
-          <section class="admin-card admin-backup-card" aria-labelledby="admin-backup-title">
+          </section></div>
+        </section>
+        <section class="admin-operation-view" data-operation-view="data" hidden role="region" aria-labelledby="settings-data-title">
+          <header class="admin-operation-subview-heading"><button class="button button-outline admin-operation-back" type="button" data-operation-back aria-label="Volver al menú de Ajustes">← Volver</button><div><p class="eyebrow">AJUSTES</p><h2 id="settings-data-title">Seguridad y datos</h2></div></header>
+          <div class="admin-settings-grid"><section class="admin-card admin-backup-card" aria-labelledby="admin-backup-title">
             <div class="admin-backup-heading">
               <p class="eyebrow">SEGURIDAD Y DATOS</p>
               <h2 id="admin-backup-title">Respaldo y exportación</h2>
@@ -684,9 +690,21 @@
               <button id="verify-catalog-backup" class="button button-outline admin-backup-action" type="button">Verificar respaldo</button>
               <input id="catalog-backup-file" type="file" accept=".json,.csv,application/json,text/csv" hidden>
             </div>
-          </section>
-
-          <details class="admin-settings-details">
+          </section><section class="admin-card admin-remember-settings" aria-labelledby="remember-session-settings-title">
+            <div>
+              <p class="eyebrow">ESTE DISPOSITIVO</p>
+              <h2 id="remember-session-settings-title">Recordar sesión</h2>
+            </div>
+            <label class="checkbox-row admin-remember-settings-toggle">
+              <input id="remember-session-setting" type="checkbox">
+              Mantener mi acceso
+            </label>
+            <p id="remember-session-setting-message" class="form-message" role="status" aria-live="polite"></p>
+          </section></div>
+        </section>
+        <section class="admin-operation-view" data-operation-view="contacts" hidden role="region" aria-labelledby="settings-contacts-title">
+          <header class="admin-operation-subview-heading"><button class="button button-outline admin-operation-back" type="button" data-operation-back aria-label="Volver al menú de Ajustes">← Volver</button><div><p class="eyebrow">AJUSTES</p><h2 id="settings-contacts-title">WhatsApp y contactos</h2></div></header>
+          <div class="admin-settings-grid"><details class="admin-settings-details">
             <summary class="admin-settings-summary" aria-controls="contact-form">
               <span class="admin-settings-summary-copy">
                 <strong>WhatsApp y contactos</strong>
@@ -709,25 +727,15 @@
               </form>
               <ul id="contact-list" class="category-list"></ul>
             </section>
-          </details>
-
-          <section class="admin-card admin-remember-settings" aria-labelledby="remember-session-settings-title">
-            <div>
-              <p class="eyebrow">ESTE DISPOSITIVO</p>
-              <h2 id="remember-session-settings-title">Recordar sesión</h2>
-            </div>
-            <label class="checkbox-row admin-remember-settings-toggle">
-              <input id="remember-session-setting" type="checkbox">
-              Mantener mi acceso
-            </label>
-            <p id="remember-session-setting-message" class="form-message" role="status" aria-live="polite"></p>
-          </section>
-
-          <section class="admin-card admin-session-card" aria-labelledby="admin-session-title">
+          </details></div>
+        </section>
+        <section class="admin-operation-view" data-operation-view="account" hidden role="region" aria-labelledby="settings-account-title">
+          <header class="admin-operation-subview-heading"><button class="button button-outline admin-operation-back" type="button" data-operation-back aria-label="Volver al menú de Ajustes">← Volver</button><div><p class="eyebrow">AJUSTES</p><h2 id="settings-account-title">Cuenta</h2></div></header>
+          <div class="admin-settings-grid"><section class="admin-card admin-session-card" aria-labelledby="admin-session-title">
             <div><p class="eyebrow">CUENTA</p><h2 id="admin-session-title">Acceso de administrador</h2></div>
             <button id="logout-button" class="button button-outline" type="button">Cerrar sesión</button>
-          </section>
-        </div>
+          </section></div>
+        </section>
       </section>
       <section id="product-editor" class="admin-card editor-card" role="dialog" aria-modal="true" aria-labelledby="editor-title" tabindex="-1" hidden>
         <div class="card-heading product-editor-header">
