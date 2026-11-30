@@ -112,6 +112,8 @@ try{
   check("Operating expense form creates, lists, reflects in financial totals and deletes a synthetic expense");
 
   await page.locator('.admin-nav [data-admin-nav="catalog"]').click();
+  await page.locator('[data-catalog-open="products"]').click();
+  await page.locator("#catalog-products-view").waitFor({state:"visible"});
   const newProductButton=page.locator("#new-product");
   assert.equal(await newProductButton.getAttribute("type"),"button","Add-product trigger must never submit a surrounding form");
   assert.equal(await newProductButton.isEnabled(),true,"Add-product trigger must be enabled");
