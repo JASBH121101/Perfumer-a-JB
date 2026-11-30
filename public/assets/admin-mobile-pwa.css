@@ -2366,7 +2366,7 @@
 .admin-body .catalog-workspace-intro h2{
   margin:2px 0 5px;
   color:var(--ink);
-  font-size:clamp(21px,2.4vw,26px);
+  font-size:clamp(21px,1.6vw,22px);
 }
 .admin-body .catalog-workspace-intro p.muted{
   max-width:620px;
