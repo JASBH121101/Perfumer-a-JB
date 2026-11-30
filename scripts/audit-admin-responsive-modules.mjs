@@ -73,7 +73,7 @@ try{
           assert.ok(controls.every(item=>item.visible&&item.height>=44),"All product filters must remain visible and touch-friendly");
           assert.ok(controls.every(item=>item.left>=0&&item.right<=geometry.viewportWidth+1),"Product filters must stay inside the viewport");
           assert.ok(geometry.scrollWidth<=geometry.width+1,"Product filter toolbar must not overflow horizontally");
-          await page.locator("[data-catalog-back]").click();
+          await page.locator("#catalog-products-view [data-catalog-back]").click();
           await page.locator("#catalog-menu").waitFor({state:"visible"});
           assert.equal(await productsMenuCard.evaluate(node=>document.activeElement===node),true,"Returning from Products restores focus to its menu card");
           await page.locator('[data-catalog-open="new-product"]').click();
@@ -90,7 +90,7 @@ try{
           assert.ok(!formGeometry.fieldOverflow,"Product form controls must stay inside modal bounds");
           await page.locator("#cancel-editor").click();
           await page.locator("#catalog-products-view").waitFor({state:"visible"});
-          await page.locator("[data-catalog-back]").click();
+          await page.locator("#catalog-products-view [data-catalog-back]").click();
           const suppliersMenuCard=page.locator('[data-catalog-open="suppliers"]');
           await suppliersMenuCard.click();
           await page.locator("#catalog-suppliers-view").waitFor({state:"visible"});
@@ -108,7 +108,7 @@ try{
             await page.locator("#supplier-module-menu").waitFor({state:"visible"});
             assert.equal(await supplierMenuCard.evaluate(node=>document.activeElement===node),true,"Returning from "+operation+" restores focus to its menu card");
           }
-          await page.locator("[data-catalog-back]").click();
+          await page.locator("#catalog-suppliers-view [data-catalog-back]").click();
           await page.locator("#catalog-menu").waitFor({state:"visible"});
           assert.equal(await suppliersMenuCard.evaluate(node=>document.activeElement===node),true,"Returning from Suppliers restores focus to its catalog menu card");
           await page.locator('[data-catalog-open="sale"]').click();
