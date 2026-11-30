@@ -215,6 +215,10 @@ try{
           assert.ok(ledger.headingScrollWidth<=ledger.headingWidth+1,"Credit ledger title and account count must fit the heading");
           result.creditLedgerViewports.push({name:viewport.name,theme,...ledger});
           check("Credit ledger becomes full-width responsive cards without horizontal scrolling",{viewport:viewport.name,theme,...ledger});
+          // Return to the operation menu before testing the other credit subviews.
+          const portfolioBack=page.locator('[data-admin-panel="credits"] [data-operation-view="portfolio"] [data-operation-back]');
+          await portfolioBack.click();
+          await page.locator('[data-admin-panel="credits"] [data-operation-view="menu"]').waitFor({state:"visible",timeout:5000});
         }
         const operationViews = {
           sales: ["register","summary","history"],
