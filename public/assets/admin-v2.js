@@ -2454,10 +2454,10 @@ function initializeSalesForm() {
       extraExpense:Number(form.elements.extraExpense.value||0),notes:String(form.elements.notes.value||"")
     }:{
       items:saleCart.map(i=>({productId:i.productId,quantity:i.quantity,unitSalePrice:i.unitSalePrice})),
-      currency:saleCart[0].currency,soldAt:date.value,paymentType,
+      currency:saleCart[0].currency,soldAt:readDayFirstDateInputValue(date),paymentType,
       customerId:$("#sale-customer").value||null,
       initialPayment:paymentType==="credit"?Number($("#sale-initial-payment").value||0):0,
-      dueDate:paymentType==="credit"?$("#sale-due-date").value:"",
+      dueDate:paymentType==="credit"?readDayFirstDateInputValue($("#sale-due-date")):"",
       paymentMethod:$("#sale-payment-method").value,
       extraExpense:Number(form.elements.extraExpense.value||0),notes:String(form.elements.notes.value||"")
     };
