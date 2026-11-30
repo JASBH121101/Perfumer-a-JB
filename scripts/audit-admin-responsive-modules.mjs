@@ -78,6 +78,11 @@ try{
                visibility:style?.visibility,
                width:rect?.width,
                height:rect?.height,
+               dashboardHidden:dashboard?.hidden,
+               dashboardStyle:dashboard?getComputedStyle(dashboard).display:null,
+               dashboardRect:dashboard?(()=>{const box=dashboard.getBoundingClientRect();return {width:box.width,height:box.height,left:box.left,right:box.right};})():null,
+               shellRect:dashboard?.parentElement?(()=>{const box=dashboard.parentElement.getBoundingClientRect();return {width:box.width,height:box.height};})():null,
+               viewport:{innerWidth,innerHeight,documentWidth:document.documentElement.scrollWidth},
                parentHidden:Boolean(panel?.parentElement.closest("[hidden]"))
              };
            },module);
