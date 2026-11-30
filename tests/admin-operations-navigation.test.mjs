@@ -126,10 +126,10 @@ test("All Admin modules remain dashboard siblings and client profile dialog clos
   const profileEnd=html.indexOf('</dialog>',html.indexOf('<dialog id="customer-profile-dialog"'));
   const pdfStart=html.indexOf('<section id="admin-panel-pdf"');
   assert.ok(profileEnd>0 && profileEnd<pdfStart,"Customer profile dialog must close before PDF module starts");
-  const creditsStart=html.indexOf('<section id="admin-panel-credits"');
-  const creditsEnd=html.indexOf('</section>',profileEnd);
-  assert.ok(creditsStart>0 && creditsEnd>profileEnd,"Credits module must close after its customer profile dialog");
-  assert.ok(profileEnd<pdfStart,"PDF must not be nested inside the client profile dialog");
+  const afterProfileDialog=html.slice(profileEnd+"</dialog>".length,pdfStart);
+  assert.match(afterProfileDialog,/^\\s*$/u,"No stray section closing tag may appear between the profile dialog and PDF module");
+  const dashboardClose=html.lastIndexOf("</section>\\n  </main>");
+  assert.ok(dashboardClose>pdfStart,"PDF module must remain inside the dashboard root");
 });
 
 test("Operation menus and subviews remain touch-friendly and responsive",()=>{
