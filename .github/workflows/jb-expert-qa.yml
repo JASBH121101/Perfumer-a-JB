@@ -79,6 +79,7 @@ on:
       - "tests/**"
       - "schemas/**"
       # Changes to browser audit scripts must always rerun the full QA workflow.
+      # Workspace-aware mobile audit paths must stay covered by the same full browser matrix.
       # Includes CRUD create/edit/delete, isolated fixtures, export, and logout regression checks.
       - "scripts/**"
       - "jb-expert-qa.config.json"
