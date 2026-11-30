@@ -67,3 +67,13 @@ test("Catalog section and its supplier dialogs retain balanced semantic section 
   assert.deepEqual(stack, [], "Catalog, procurement views and supplier dialogs must close every section they open");
   assert.ok(sectionMarkup.indexOf('<dialog id="supplier-profile-dialog"') < sectionMarkup.lastIndexOf("</section>"));
 });
+
+test("Catalog and supplier subviews move keyboard focus forward and restore it on back navigation", () => {
+  assert.match(controller, /catalogReturnFocus = button/u);
+  assert.match(controller, /supplierReturnFocus = button/u);
+  assert.match(controller, /focus\(target\?\.querySelector\("\[data-catalog-back\]"\)\)/u);
+  assert.match(controller, /focus\(target\?\.querySelector\("\[data-supplier-back\]"\)\)/u);
+  assert.match(controller, /focus\(catalogReturnFocus \|\| menu\.querySelector\("\[data-catalog-open\]"\)\)/u);
+  assert.match(controller, /focus\(supplierReturnFocus \|\| target\?\.querySelector\("\[data-supplier-open\]"\)\)/u);
+  assert.match(controller, /jb:admin-module-change/u);
+});
