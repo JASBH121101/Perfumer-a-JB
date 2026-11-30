@@ -968,6 +968,9 @@ try{
   assert.equal(result.apiMutations.length,mutationsBeforeBackupCheck,"Invalid backup validation must not write to the API");
   check("Invalid backup is rejected locally without changing server data");
 
+  // Product row destructive controls are intentionally hidden in the mobile layout.
+  // Switch to desktop width for the delete/recovery CRUD cross-check; mobile flows resume below.
+  await page.setViewportSize({width:1280,height:900});
   await page.locator('.admin-nav [data-admin-nav="catalog"]').click();
   await openProductsView();
   await page.locator('#products-table [data-delete="qa-product-2"]').waitFor({state:"visible"});
@@ -1048,6 +1051,7 @@ try{
   await page.locator('.admin-nav [data-admin-nav="catalog"]').click();
   await page.waitForFunction(()=>!document.querySelector('#products-table [data-edit="qa-product-2"]'));
   check("Successful DELETE followed by refresh failure is reported accurately; reload confirms the record is gone");
+  await page.setViewportSize({width:390,height:844});
 
   await page.locator('.admin-nav [data-admin-nav="settings"]').click();
   await page.locator("#logout-button").waitFor({state:"visible"});
