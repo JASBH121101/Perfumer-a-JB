@@ -35,6 +35,13 @@ try{
       page.on("pageerror",error=>result.runtimeErrors.push({viewport:viewport.name,theme,message:error.message}));
       await page.goto(adminUrl,{waitUntil:"domcontentloaded",timeout:30000});
       await page.waitForFunction(()=>{const node=document.querySelector("#dashboard");return node&&!node.hidden;},null,{timeout:15000});
+       await page.waitForFunction(()=>{
+         const dashboard=document.querySelector("#dashboard");
+         const navigation=document.querySelector(".admin-nav");
+         return navigation?.dataset.initialized==="true" &&
+           dashboard?.dataset.operationNavigationInitialized==="true" &&
+           dashboard?.dataset.activeModule==="home";
+       },null,{timeout:10000});
       const nav=page.locator(".admin-nav");
       assert.equal(await nav.count(),1,"Admin navigation exists");
       for(const module of modules){
