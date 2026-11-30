@@ -39,13 +39,13 @@ const surfaces = [
       const dashboard = document.querySelector("#dashboard");
       return dashboard && !dashboard.hidden;
     }, null, { timeout: 12000 });
-    await page.waitForFunction(() => {
+    await page.waitForFunction((requiresOperationNavigation) => {
       const dashboard = document.querySelector("#dashboard");
       const navigation = document.querySelector(".admin-nav");
       return navigation?.dataset.initialized === "true" &&
-        dashboard?.dataset.operationNavigationInitialized === "true" &&
+        (!requiresOperationNavigation || dashboard?.dataset.operationNavigationInitialized === "true") &&
         dashboard?.dataset.activeModule === "home";
-    }, null, { timeout: 10000 });
+    }, variant.name === "candidate", { timeout: 10000 });
   } }
 ];
 const viewports = [
