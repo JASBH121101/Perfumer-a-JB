@@ -41,7 +41,7 @@ test("Block 1 preserves every existing Catalog form, table and operational hook"
     "purchase-cart-items", "purchase-history-table", "supplier-profile-dialog", "purchase-payment-dialog",
   ]) assert.ok(html.includes('id="' + id + '"'), "Existing Catalog control remains: " + id);
   assert.match(js, /function initializeProcurement\(\)/u);
-  assert.match(js, /function renderProducts\(products\)/u);
+  assert.match(js, /function renderProducts\(\)/u);
   assert.match(js, /function initializeCatalogWorkspaces\(\)/u);
 });
 
