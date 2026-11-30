@@ -13,6 +13,7 @@ const outputPath=resolve(readArg("output",".jb-expert-qa/reports/admin-mobile-fu
 const screenshots=resolve(readArg("screenshots",".jb-expert-qa/reports/admin-mobile-functional-evidence"));
 if(!["127.0.0.1","localhost"].includes(baseUrl.hostname))throw new Error("Admin mobile functional audit is restricted to isolated local preview");
 // Workspace-aware audit: open Catalog workspaces before touching their hidden controls.
+// Integration certification run: exercise the final Catalog workspace flow on this branch.
 const adminUrl=new URL("admin/",baseUrl).href;
 const result={schemaVersion:1,target:baseUrl.origin,passed:false,checks:[],runtimeErrors:[],consoleErrors:[],expectedApiResponses:[],expectedNetworkConsoleErrors:[],externalRequests:[],apiMutations:[],downloads:[],failures:[]};
 const check=(name,details={})=>result.checks.push({name,passed:true,...details});
