@@ -1154,6 +1154,7 @@ try{
   check("Standard cash sale optionally records its customer while anonymous cash sales remain allowed");
 
   await page.locator('.admin-nav [data-admin-nav="credits"]').click();
+  await openOperationView("credits","customer-directory");
   await page.waitForFunction(()=>document.querySelector("#customers-list")?.textContent.includes("QA Credit Customer"),null,{timeout:10000});
   await page.locator("#customers-list li").filter({hasText:"QA Credit Customer"}).locator("[data-customer-profile]").click();
   const cashLinkedProfile=page.locator("#customer-profile-dialog");
