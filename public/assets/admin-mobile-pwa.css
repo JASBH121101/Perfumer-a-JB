@@ -2438,3 +2438,15 @@
   .admin-body .pdf-operation-design-card{padding:12px;}
   .admin-body .pdf-operation-design-card .button{width:100%;}
 }
+
+
+/* QA fix — keep Admin modules in the single-column mobile dashboard grid. */
+@media(max-width:650px){
+  .admin-body .admin-shell #dashboard>.admin-module{
+    grid-column:1 / -1;
+    grid-row:auto;
+    width:100%;
+    max-width:100%;
+    min-width:0;
+  }
+}
