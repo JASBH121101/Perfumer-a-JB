@@ -2353,3 +2353,12 @@
     font-size:12px;
   }
 }
+
+
+/* QA follow-up — enforce the 12px minimum for Admin secondary labels and status text. */
+.admin-body .eyebrow,
+.admin-body small,
+.admin-body #inventory-intelligence-count,
+.admin-body .inventory-rotation-panel .inventory-rotation-status{
+  font-size:12px!important;
+}
