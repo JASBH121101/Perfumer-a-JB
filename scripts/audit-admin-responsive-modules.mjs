@@ -54,7 +54,12 @@ try{
           assert.equal(disclosures.movementsHidden,disclosures.movementCount===0,"Dashboard must hide an empty movement history");
         }
         if(module==="catalog"){
+          // Catalog now opens as a workspace menu. Enter Products before measuring
+          // product filters; hidden controls must not be treated as viewport failures.
+          await page.locator('#catalog-workspace-menu [data-catalog-workspace-open="products"]').click();
+          await page.locator("#catalog-workspace-products").waitFor({state:"visible",timeout:5000});
           const toolbar=page.locator(".product-list-toolbar");
+          await toolbar.waitFor({state:"visible",timeout:5000});
           const controls=await toolbar.locator("input,select").evaluateAll(nodes=>nodes.map(node=>{
             const rect=node.getBoundingClientRect();
             return {visible:rect.width>0&&rect.height>0,height:rect.height,left:rect.left,right:rect.right};
