@@ -77,6 +77,7 @@ try {
   check("Synthetic catalog fixtures reset before testing");
 
   await page.locator('[data-admin-nav="settings"]').click();
+  await openOperationView("settings","storefront");
   await page.locator("#catalog-settings-form").waitFor({ state: "visible" });
   assert.equal(await page.locator("#catalog-primary-currency").inputValue(), "NIO");
   assert.equal(await page.locator("#catalog-photos-enabled").isChecked(), true);
@@ -153,6 +154,7 @@ try {
   check("Category activation state controls what is exposed by the public catalog");
 
   await page.locator('[data-admin-nav="settings"]').click();
+  await openOperationView("settings","contacts");
   const contactsDisclosure = page.locator("summary.admin-settings-summary").filter({ hasText: "WhatsApp y contactos" });
   await contactsDisclosure.click();
   await page.locator("#contact-form").waitFor({ state: "visible" });
