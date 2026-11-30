@@ -10,7 +10,7 @@ test("Block 2 applies border-box and width containment to text controls and labe
   assert.match(block, /\.admin-body input[^\n]*box-sizing:border-box/u);
   assert.match(block, /\.admin-body \.form-grid>label[^\n]*min-width:0/u);
   assert.match(block, /#product-editor \.product-form-fields input[\s\S]*?box-sizing:border-box;width:100%;min-width:0;max-width:100%/u);
-  assert.match(block, /#product-editor \.product-form-fields textarea\{min-height:68px;max-height:200px;resize:vertical;overflow:auto\}/u);
+  assert.match(block, /#product-editor \.product-form-fields textarea\{min-height:68px;max-height:200px;resize:vertical;overflow:auto;\}/u);
 });
 
 test("Product editor is bounded by viewport width and compact on small phones", () => {
@@ -25,6 +25,6 @@ test("Shared Admin form controls are responsive and do not force horizontal over
   for (const selector of [".form-grid", ".field-grid", ".inline-form", ".procurement-layout", ".procurement-form"]) {
     assert.ok(css.includes(selector), "CSS contains containment selector " + selector);
   }
-  assert.match(css, /.admin-body input:not\(\[type=checkbox\]\):not\(\[type=radio\]\):not\(\[type=file\]\),.admin-body select,.admin-body textarea\{box-sizing:border-box;min-width:0;max-width:100%\}/u);
+  assert.match(css, /.admin-body input:not\(\[type=checkbox\]\):not\(\[type=radio\]\):not\(\[type=file\]\),.admin-body select,.admin-body textarea\{box-sizing:border-box;min-width:0;max-width:100%;\}/u);
   assert.match(css, /\.admin-body \.form-grid input[\s\S]*?width:100%/u);
 });
