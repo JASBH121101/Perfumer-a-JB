@@ -116,6 +116,22 @@ test("Existing business-operation IDs and event handlers remain unique",()=>{
   assert.match(adminJs,/\$\("#credit-new-order"\)\?\.addEventListener\("click", openCreditSaleFromWallet\)/u);
 });
 
+test("All Admin modules remain dashboard siblings and client profile dialog closes before PDF",()=>{
+  const dashboardStart=html.indexOf('<section id="dashboard"');
+  const dashboardEnd=html.indexOf('</main>',dashboardStart);
+  const dashboard=html.slice(dashboardStart,dashboardEnd);
+  for(const module of ["home","catalog","sales","expenses","credits","pdf","settings"]){
+    assert.match(dashboard,new RegExp('<section id="admin-panel-'+module+'"[^>]*data-admin-panel="'+module+'"'));
+  }
+  const profileEnd=html.indexOf('</dialog>',html.indexOf('<dialog id="customer-profile-dialog"'));
+  const pdfStart=html.indexOf('<section id="admin-panel-pdf"');
+  assert.ok(profileEnd>0 && profileEnd<pdfStart,"Customer profile dialog must close before PDF module starts");
+  const creditsStart=html.indexOf('<section id="admin-panel-credits"');
+  const creditsEnd=html.indexOf('</section>',profileEnd);
+  assert.ok(creditsStart>0 && creditsEnd>profileEnd,"Credits module must close after its customer profile dialog");
+  assert.ok(profileEnd<pdfStart,"PDF must not be nested inside the client profile dialog");
+});
+
 test("Operation menus and subviews remain touch-friendly and responsive",()=>{
   assert.match(styles,/\.admin-operation-subview-heading/u);
   assert.match(styles,/\.admin-operation-back\{[^}]*min-height:44px/u);
