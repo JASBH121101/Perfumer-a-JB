@@ -8,6 +8,15 @@ const audit = await readFile(new URL("../scripts/audit-admin-mobile-functional.m
 const adminScript = await readFile(new URL("../public/assets/admin-v2.js", import.meta.url), "utf8");
 const adminHtml = await readFile(new URL("../public/admin/index.html", import.meta.url), "utf8");
 
+test("Mobile CRUD and catalog settings audits enter the new Products subview before accessing product controls", async () => {
+  const mobileAudit = await readFile(new URL("../scripts/audit-admin-mobile-functional.mjs", import.meta.url), "utf8");
+  const catalogAudit = await readFile(new URL("../scripts/audit-admin-catalog-settings.mjs", import.meta.url), "utf8");
+  assert.match(mobileAudit, /data-catalog-open="products"/u);
+  assert.match(mobileAudit, /catalog-products-view.*waitFor\(\{state:"visible"\}\)/u);
+  assert.match(catalogAudit, /data-catalog-open="products"/u);
+  assert.match(catalogAudit, /catalog-products-view.*waitFor\(\{state:"visible"\}\)/u);
+});
+
 test("Admin mobile functional audit is confined to local synthetic preview", () => {
   assert.match(audit, /127\.0\.0\.1","localhost/);
   assert.match(audit, /isolated local preview/);
