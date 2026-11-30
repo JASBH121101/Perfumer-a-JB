@@ -43,6 +43,18 @@ test("hero advisor action and persistent floating action open the same modal", (
   assert.match(css, /\.hero-image-hotspot-advisor\{appearance:none;border:0;padding:0;background:transparent/u);
 });
 
+test("floating advisor hides when it overlaps a product-card hit target on tablet", () => {
+  assert.match(store, /document\.querySelectorAll\("\.product-open"\)/u);
+  assert.match(store, /const obstructed = obstructionTargets\.some\(node =>/u);
+  const renderBlock = store.slice(store.indexOf("function renderProducts"), store.indexOf("\nfunction renderCategories"));
+  assert.match(renderBlock, /scheduleAdvisorFabObstructionCheck\(\)/u);
+  assert.match(css, /\.advisor-fab\[data-obstructed="true"\]\{[\s\S]*?visibility:hidden/u);
+});
+
+test("public product inspiration references meet the 12px minimum", () => {
+  assert.match(css, /\.product-inspiration\s*\{[^}]*font-size:12px!important/u);
+});
+
 test("shared advisor links still prefill and open the modal instead of scrolling to a removed section", () => {
   assert.match(store, /get\("asesoria"\)/u);
   assert.match(store, /loadAdvisorModule\(\)/u);
@@ -124,8 +136,8 @@ test("segment options are built with DOM APIs rather than a dynamic HTML sink", 
 
 test("storefront and Admin point to refreshed accessible CSS and JS assets", () => {
   const admin = readFileSync(new URL("../public/admin/index.html", import.meta.url), "utf8");
-  assert.ok(html.includes("styles.css?v=20261122-final-audit-v1"));
-  assert.ok(html.includes("store.js?v=20261122-final-audit-v1"));
+  assert.ok(html.includes("styles.css?v=20261130-storefront-tablet-advisor-v1"));
+  assert.ok(html.includes("store.js?v=20261130-storefront-tablet-advisor-v1"));
   assert.match(admin, /styles\.css\?v=\d{8}-[a-z0-9-]+/u);
 });
 
