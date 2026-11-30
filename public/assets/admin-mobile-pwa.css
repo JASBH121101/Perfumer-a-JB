@@ -2385,7 +2385,8 @@
 .admin-body .supplier-operation-view{display:grid;gap:12px;min-width:0;}
 .admin-body .supplier-operation-heading{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-width:0;}
 .admin-body .supplier-operation-heading h3{margin:0;font-size:18px;}
-.admin-body .supplier-operation-view .procurement-panel{min-width:0;}\n.admin-body .procurement-layout[data-procurement-layout]>.supplier-operation-view:not([hidden]){grid-column:1/-1;}
+.admin-body .supplier-operation-view .procurement-panel{min-width:0;}
+.admin-body .procurement-layout[data-procurement-layout]>.supplier-operation-view:not([hidden]){grid-column:1/-1;}
 .admin-body .supplier-module-grid{grid-template-columns:repeat(2,minmax(0,1fr));}
 @media(max-width:650px){
  .admin-body .catalog-module-grid,.admin-body .supplier-module-grid{grid-template-columns:minmax(0,1fr);gap:8px;}
