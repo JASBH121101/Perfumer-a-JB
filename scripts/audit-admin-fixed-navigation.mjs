@@ -187,6 +187,8 @@ try{
       await page.locator('#admin-panel-catalog [data-catalog-open="sale"]').click();
       await page.waitForFunction(()=>document.querySelector("#dashboard")?.dataset.activeModule==="sales"&&location.hash==="#sales");
       assert.equal(await page.locator(".sales-entry-details").evaluate(node=>node.open),true);
+       await page.locator('#admin-panel-sales [data-operation-view="register"] [data-operation-back]').click();
+       await page.locator('#admin-panel-sales [data-operation-view="menu"]').waitFor({state:"visible"});
        await page.locator('#admin-panel-sales [data-operation-open="summary"]').click();
        await page.locator('#admin-panel-sales [data-operation-view="summary"]').waitFor({state:"visible"});
       await page.locator('#admin-panel-sales [data-admin-nav="catalog"]').click();
