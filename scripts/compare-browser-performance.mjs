@@ -325,9 +325,13 @@ async function runSample(browser, variant, surface, viewport, iteration) {
       if (!preview) throw new Error("PDF preview control is missing");
       preview.click();
     });
-    // The PDF export now opens a design chooser before loading the PDF module.
+    // The PDF export opens a design chooser before loading the PDF module.
     if (await page.locator("#pdf-design-dialog").count()) {
-      await page.locator("#pdf-design-preview").click();
+      await page.waitForFunction(() => document.querySelector("#pdf-design-dialog")?.open === true,
+        null,
+        { timeout: 5000 }
+      );
+      await page.evaluate(() => document.querySelector("#pdf-design-preview")?.click());
     }
     await page.waitForFunction(() =>
       performance.getEntriesByType("resource").some((entry) => entry.name.includes("catalog-pdf.js")),
