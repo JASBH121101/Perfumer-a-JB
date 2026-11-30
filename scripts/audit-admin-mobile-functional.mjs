@@ -221,7 +221,14 @@ try{
   check("Product editor opens, closes, reopens and closes with Escape; active/inactive categories are respected",{categoryOptions});
   await page.screenshot({path:resolve(screenshots,"catalog-editor-mobile.png"),fullPage:true});
 
+  async function openProductsView(){
+    const productsMenu=page.locator('[data-catalog-open="products"]');
+    if(await productsMenu.isVisible()) await productsMenu.click();
+    await page.locator("#catalog-products-view").waitFor({state:"visible"});
+  }
+
   async function fillPerfume(name){
+    await openProductsView();
     await page.locator("#new-product").click();
     await page.locator("#template-category").selectOption("qa-category-perfume-fragancia");
     const form=page.locator("#product-form");
@@ -356,6 +363,7 @@ try{
   await page.waitForFunction(()=>!document.querySelector("#product-form")?.hasAttribute("aria-busy"));
   check("Editing product stock downward records the count correction without losing product data");
 
+  await openProductsView();
   await page.locator("#new-product").click();
   await page.locator("#template-category").selectOption("qa-category-body-mist");
   const mistForm=page.locator("#product-form");
@@ -384,6 +392,7 @@ try{
   await page.reload({waitUntil:"domcontentloaded"});
   await page.waitForFunction(()=>document.querySelector("#dashboard")&&!document.querySelector("#dashboard").hidden,null,{timeout:15000});
   await page.locator('.admin-nav [data-admin-nav="catalog"]').click();
+  await openProductsView();
   await page.waitForFunction(()=>document.querySelector("#products-table")?.textContent.includes("QA Simulated Refresh Failure"));
   check("Saved product appears after a manual reload following a transient bootstrap refresh failure");
 
