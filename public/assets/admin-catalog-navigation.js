@@ -1,0 +1,94 @@
+function initializeAdminCatalogNavigation() {
+  const catalog = document.querySelector("#admin-panel-catalog");
+  if (!catalog || catalog.dataset.catalogMenuInitialized === "true") return;
+
+  const dashboard = document.querySelector("#dashboard");
+  const menu = catalog.querySelector("#catalog-menu");
+  const catalogViews = [...catalog.querySelectorAll("[data-catalog-view]")];
+  const supplierViews = [...catalog.querySelectorAll("[data-supplier-view]")];
+  let catalogReturnFocus = null;
+  let supplierReturnFocus = null;
+
+  const focus = element => element?.focus({ preventScroll: true });
+
+  const setSupplierView = (view) => {
+    supplierViews.forEach(section => {
+      section.hidden = section.dataset.supplierView !== view;
+    });
+    const target = catalog.querySelector('[data-supplier-view="' + view + '"]');
+    if (view === "menu") {
+      focus(supplierReturnFocus || target?.querySelector("[data-supplier-open]"));
+      supplierReturnFocus = null;
+    } else {
+      focus(target?.querySelector("[data-supplier-back]"));
+    }
+    catalog.scrollIntoView({ block: "start", behavior: "auto" });
+  };
+
+  const setCatalogView = (view) => {
+    const isMenu = view === "menu";
+    menu.hidden = !isMenu;
+    catalogViews.forEach(section => {
+      section.hidden = section.dataset.catalogView !== view;
+    });
+    if (view === "suppliers") {
+      supplierReturnFocus = null;
+      setSupplierView("menu");
+    } else if (isMenu) {
+      focus(catalogReturnFocus || menu.querySelector("[data-catalog-open]"));
+      catalogReturnFocus = null;
+    } else {
+      const target = catalog.querySelector('[data-catalog-view="' + view + '"]');
+      focus(target?.querySelector("[data-catalog-back]"));
+    }
+    catalog.scrollIntoView({ block: "start", behavior: "auto" });
+  };
+
+  catalog.querySelectorAll("[data-catalog-open]").forEach(button => {
+    button.addEventListener("click", () => {
+      const action = button.dataset.catalogOpen;
+      if (action === "products") {
+        catalogReturnFocus = button;
+        setCatalogView("products");
+      } else if (action === "new-product") {
+        catalogReturnFocus = button;
+        setCatalogView("products");
+        catalog.querySelector("#new-product")?.click();
+      } else if (action === "sale") {
+        dashboard?.querySelector('.admin-nav [data-admin-nav="sales"]')?.click();
+        const saleForm = dashboard?.querySelector(".sales-entry-details");
+        if (saleForm) saleForm.open = true;
+      } else if (action === "suppliers") {
+        catalogReturnFocus = button;
+        setCatalogView("suppliers");
+      }
+    });
+  });
+
+  catalog.querySelectorAll("[data-catalog-back]").forEach(button => {
+    button.addEventListener("click", () => setCatalogView("menu"));
+  });
+  catalog.querySelectorAll("[data-supplier-open]").forEach(button => {
+    button.addEventListener("click", () => {
+      supplierReturnFocus = button;
+      setSupplierView(button.dataset.supplierOpen);
+    });
+  });
+  catalog.querySelectorAll("[data-supplier-back]").forEach(button => {
+    button.addEventListener("click", () => setSupplierView("menu"));
+  });
+
+  // Re-entering Catalog starts from the operations menu rather than a stale subview.
+  dashboard?.addEventListener("jb:admin-module-change", event => {
+    if (event.detail?.module !== "catalog") return;
+    catalogReturnFocus = null;
+    supplierReturnFocus = null;
+    setCatalogView("menu");
+  });
+
+  menu.hidden = false;
+  catalogViews.forEach(section => { section.hidden = true; });
+  supplierViews.forEach(section => { section.hidden = section.dataset.supplierView !== "menu"; });
+  catalog.dataset.catalogMenuInitialized = "true";
+}
+initializeAdminCatalogNavigation();

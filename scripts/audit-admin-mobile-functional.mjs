@@ -112,6 +112,8 @@ try{
   check("Operating expense form creates, lists, reflects in financial totals and deletes a synthetic expense");
 
   await page.locator('.admin-nav [data-admin-nav="catalog"]').click();
+  await page.locator('[data-catalog-open="products"]').click();
+  await page.locator("#catalog-products-view").waitFor({state:"visible"});
   const newProductButton=page.locator("#new-product");
   assert.equal(await newProductButton.getAttribute("type"),"button","Add-product trigger must never submit a surrounding form");
   assert.equal(await newProductButton.isEnabled(),true,"Add-product trigger must be enabled");
@@ -219,7 +221,14 @@ try{
   check("Product editor opens, closes, reopens and closes with Escape; active/inactive categories are respected",{categoryOptions});
   await page.screenshot({path:resolve(screenshots,"catalog-editor-mobile.png"),fullPage:true});
 
+  async function openProductsView(){
+    const productsMenu=page.locator('[data-catalog-open="products"]');
+    if(await productsMenu.isVisible()) await productsMenu.click();
+    await page.locator("#catalog-products-view").waitFor({state:"visible"});
+  }
+
   async function fillPerfume(name){
+    await openProductsView();
     await page.locator("#new-product").click();
     await page.locator("#template-category").selectOption("qa-category-perfume-fragancia");
     const form=page.locator("#product-form");
@@ -354,6 +363,7 @@ try{
   await page.waitForFunction(()=>!document.querySelector("#product-form")?.hasAttribute("aria-busy"));
   check("Editing product stock downward records the count correction without losing product data");
 
+  await openProductsView();
   await page.locator("#new-product").click();
   await page.locator("#template-category").selectOption("qa-category-body-mist");
   const mistForm=page.locator("#product-form");
@@ -382,6 +392,7 @@ try{
   await page.reload({waitUntil:"domcontentloaded"});
   await page.waitForFunction(()=>document.querySelector("#dashboard")&&!document.querySelector("#dashboard").hidden,null,{timeout:15000});
   await page.locator('.admin-nav [data-admin-nav="catalog"]').click();
+  await openProductsView();
   await page.waitForFunction(()=>document.querySelector("#products-table")?.textContent.includes("QA Simulated Refresh Failure"));
   check("Saved product appears after a manual reload following a transient bootstrap refresh failure");
 
@@ -888,6 +899,7 @@ try{
 
   // Validate forms only while their owning panel/details are visible and focusable.
   await page.locator('.admin-nav [data-admin-nav="catalog"]').click();
+  await openProductsView();
   const categoryValid=await page.locator("#category-form").evaluate(form=>{form.requestSubmit();return form.checkValidity();});
   assert.equal(categoryValid,false,"Empty category must be rejected by required validation");
   await page.locator('.admin-nav [data-admin-nav="settings"]').click();
@@ -956,7 +968,11 @@ try{
   assert.equal(result.apiMutations.length,mutationsBeforeBackupCheck,"Invalid backup validation must not write to the API");
   check("Invalid backup is rejected locally without changing server data");
 
+  // Product row destructive controls are intentionally hidden in the mobile layout.
+  // Switch to desktop width for the delete/recovery CRUD cross-check; mobile flows resume below.
+  await page.setViewportSize({width:1280,height:900});
   await page.locator('.admin-nav [data-admin-nav="catalog"]').click();
+  await openProductsView();
   await page.locator('#products-table [data-delete="qa-product-2"]').waitFor({state:"visible"});
   const deleteCountBeforeCancel=result.apiMutations.filter(item=>item.method==="DELETE"&&item.path==="/api/admin/products/qa-product-2"&&Boolean(item.authorization)).length;
   page.once("dialog",dialog=>dialog.dismiss());
@@ -991,8 +1007,40 @@ try{
   await page.locator('#products-table [data-edit="qa-product-2"]').click();
   await editor.waitFor({state:"visible"});
   await page.locator('#product-form [name="name"]').fill("QA Simulated Delete Refresh Failure");
+  const recoveryEditValidity = await page.locator("#product-form").evaluate(form => ({
+    valid: form.checkValidity(),
+    invalidFields: [...form.elements].filter(field => !field.checkValidity()).map(field => ({
+      name: field.name || field.id || field.tagName,
+      value: field.value,
+      message: field.validationMessage
+    }))
+  }));
+  assert.equal(recoveryEditValidity.valid, true,
+    "The product retained after a simulated DELETE failure must remain editable: " + JSON.stringify(recoveryEditValidity));
+  const recoveryEditResponsePromise = page.waitForResponse(response => {
+    const url = new URL(response.url());
+    return url.pathname === "/api/admin/products/qa-product-2" && response.request().method() === "PUT";
+  }, { timeout: 10000 }).catch(() => null);
   await page.locator("#product-form button[type=submit]").click();
-  await page.waitForFunction(()=>document.querySelector("#products-table")?.textContent.includes("QA Simulated Delete Refresh Failure"));
+  const recoveryEditResponse = await recoveryEditResponsePromise;
+  if (!recoveryEditResponse) {
+    const recoveryEditState = await page.locator("#product-form").evaluate(form => ({
+      editorHidden: document.querySelector("#product-editor")?.hidden,
+      busy: form.hasAttribute("aria-busy"),
+      saveDisabled: form.querySelector('button[type="submit"]')?.disabled,
+      formMessage: document.querySelector("#editor-message")?.textContent,
+      adminMessage: document.querySelector("#admin-message")?.textContent,
+      name: form.elements.name?.value,
+      invalidFields: [...form.elements].filter(field => !field.checkValidity()).map(field => ({
+        name: field.name || field.id || field.tagName,
+        value: field.value,
+        message: field.validationMessage
+      }))
+    }));
+    throw new Error("Editing the retained synthetic product did not send PUT: " + JSON.stringify(recoveryEditState));
+  }
+  assert.equal(recoveryEditResponse.status(), 200, "The retained product must save before the simulated refresh failure");
+  await page.waitForFunction(()=>document.querySelector("#products-table")?.textContent.includes("QA Simulated Delete Refresh Failure"),null,{timeout:10000});
   await page.evaluate(() => {
     window.__qaAdminMessageHistory = [];
     const node = document.querySelector("#admin-message");
@@ -1035,6 +1083,7 @@ try{
   await page.locator('.admin-nav [data-admin-nav="catalog"]').click();
   await page.waitForFunction(()=>!document.querySelector('#products-table [data-edit="qa-product-2"]'));
   check("Successful DELETE followed by refresh failure is reported accurately; reload confirms the record is gone");
+  await page.setViewportSize({width:390,height:844});
 
   await page.locator('.admin-nav [data-admin-nav="settings"]').click();
   await page.locator("#logout-button").waitFor({state:"visible"});

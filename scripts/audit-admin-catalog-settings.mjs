@@ -118,6 +118,8 @@ try {
   await page.screenshot({ path: resolve(screenshotRoot, "catalog-settings-photos-visible.png"), fullPage: true });
 
   await page.locator("#admin-nav-catalog").click();
+  await page.locator('[data-catalog-open="products"]').click();
+  await page.locator("#catalog-products-view").waitFor({ state: "visible" });
   await page.locator("#category-form").waitFor({ state: "visible" });
   await page.locator("#category-name").fill("QA Colección temporal");
   await page.locator('#category-form button[type="submit"]').click();

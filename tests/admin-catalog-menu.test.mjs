@@ -1,0 +1,80 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const html = await readFile(new URL("../public/admin/index.html", import.meta.url), "utf8");
+const controller = await readFile(new URL("../public/assets/admin-catalog-navigation.js", import.meta.url), "utf8");
+const styles = await readFile(new URL("../public/assets/admin-mobile-pwa.css", import.meta.url), "utf8");
+
+test("Catalog opens with progressive-disclosure operation cards only", () => {
+  const catalogStart = html.indexOf('id="admin-panel-catalog"');
+  const catalogEnd = html.indexOf('data-admin-panel="settings"', catalogStart);
+  const section = html.slice(catalogStart, catalogEnd);
+  assert.ok(catalogStart >= 0 && catalogEnd > catalogStart);
+  assert.match(section, /id="catalog-menu"[^>]*class="admin-card catalog-module-menu"/u);
+  for (const action of ["products", "new-product", "sale", "suppliers"]) {
+    assert.match(section, new RegExp('data-catalog-open="' + action + '"', "u"));
+  }
+  assert.match(section, /data-catalog-view="products"[^>]*hidden/u);
+  assert.match(section, /data-catalog-view="suppliers"[^>]*hidden/u);
+  assert.match(section, /id="products-table"/u);
+  assert.match(section, /id="category-form"/u);
+  assert.match(html, /id="product-editor"/u);
+  assert.match(controller, /menu\.hidden = false/u);
+  assert.match(controller, /catalogViews\.forEach\(section => \{ section\.hidden = true; \}\)/u);
+});
+
+test("Supplier operations are separated into register, directory, purchase and history views", () => {
+  for (const operation of ["register", "directory", "purchase", "history"]) {
+    assert.match(html, new RegExp('data-supplier-open="' + operation + '"', "u"));
+    assert.match(html, new RegExp('data-supplier-view="' + operation + '"[^>]*hidden', "u"));
+  }
+  for (const id of ["supplier-form", "suppliers-list", "purchase-form", "purchase-history-table"]) {
+    assert.match(html, new RegExp('id="' + id + '"', "u"));
+  }
+  assert.match(controller, /setSupplierView\(button\.dataset\.supplierOpen\)/u);
+  assert.match(controller, /data-supplier-back/u);
+});
+
+test("Catalog menu actions route to the existing modules without replacing their handlers", () => {
+  assert.match(controller, /catalog\.querySelector\("#new-product"\)\?\.click\(\)/u);
+  assert.match(controller, /\.admin-nav \[data-admin-nav="sales"\]/u);
+  assert.match(controller, /sales-entry-details/u);
+  assert.match(html, /data-admin-nav="sales"/u);
+});
+
+test("Catalog operation cards remain responsive, touch-friendly and keyboard focusable", () => {
+  assert.match(styles, /\.catalog-module-card\{[\s\S]*?min-height:82px/u);
+  assert.match(styles, /\.catalog-module-card:focus-visible\{outline:2px/u);
+  assert.match(styles, /@media\(max-width:650px\)[\s\S]*?catalog-module-grid[\s\S]*?grid-template-columns:minmax\(0,1fr\)/u);
+});
+
+test("Catalog section and its supplier dialogs retain balanced semantic section nesting", () => {
+  const start = html.indexOf('<section id="admin-panel-catalog"');
+  const end = html.indexOf('<section id="admin-panel-settings"', start);
+  assert.ok(start >= 0 && end > start, "Catalog module is bounded before Settings");
+  const sectionMarkup = html.slice(start, end);
+  const stack = [];
+  let unexpectedClosures = 0;
+  for (const match of sectionMarkup.matchAll(/<\/?section\b[^>]*>/gu)) {
+    if (match[0].startsWith("</")) {
+      if (!stack.length) unexpectedClosures += 1;
+      else stack.pop();
+    } else {
+      stack.push(match[0].match(/\bid="([^"]+)"/u)?.[1] ?? "(anonymous)");
+    }
+  }
+  assert.equal(unexpectedClosures, 0, "Catalog must not close a section owned by its parent");
+  assert.deepEqual(stack, [], "Catalog, procurement views and supplier dialogs must close every section they open");
+  assert.ok(sectionMarkup.indexOf('<dialog id="supplier-profile-dialog"') < sectionMarkup.lastIndexOf("</section>"));
+});
+
+test("Catalog and supplier subviews move keyboard focus forward and restore it on back navigation", () => {
+  assert.match(controller, /catalogReturnFocus = button/u);
+  assert.match(controller, /supplierReturnFocus = button/u);
+  assert.match(controller, /focus\(target\?\.querySelector\("\[data-catalog-back\]"\)\)/u);
+  assert.match(controller, /focus\(target\?\.querySelector\("\[data-supplier-back\]"\)\)/u);
+  assert.match(controller, /focus\(catalogReturnFocus \|\| menu\.querySelector\("\[data-catalog-open\]"\)\)/u);
+  assert.match(controller, /focus\(supplierReturnFocus \|\| target\?\.querySelector\("\[data-supplier-open\]"\)\)/u);
+  assert.match(controller, /jb:admin-module-change/u);
+});

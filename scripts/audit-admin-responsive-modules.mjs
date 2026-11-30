@@ -22,7 +22,7 @@ const viewports=[
 ];
 const themes=["light","dark"];
 const modules=["home","catalog","sales","expenses","credits","pdf","settings"];
-const result={schemaVersion:1,target:baseUrl.origin,viewports:[],creditLedgerViewports:[],checks:[],runtimeErrors:[],passed:false};
+const result={schemaVersion:1,target:baseUrl.origin,viewports:[],creditLedgerViewports:[],catalogViewports:[],checks:[],runtimeErrors:[],passed:false};
 const check=(name,details={})=>result.checks.push({name,passed:true,...details});
 
 await mkdir(screenshotRoot,{recursive:true});
@@ -54,6 +54,15 @@ try{
           assert.equal(disclosures.movementsHidden,disclosures.movementCount===0,"Dashboard must hide an empty movement history");
         }
         if(module==="catalog"){
+          const catalogMenu=page.locator("#catalog-menu");
+          assert.ok(await catalogMenu.isVisible(),"Catalog should open on its operations menu");
+          const menuButtons=await catalogMenu.locator("[data-catalog-open]").evaluateAll(nodes=>nodes.map(node=>({label:node.innerText.trim(),height:node.getBoundingClientRect().height})));
+          assert.equal(menuButtons.length,4,"Catalog menu exposes products, new product, sale and suppliers");
+          assert.ok(menuButtons.every(item=>item.height>=44),"Catalog operation cards must be touch-friendly");
+          const productsMenuCard=page.locator('[data-catalog-open="products"]');
+          await productsMenuCard.click();
+          await page.locator("#catalog-products-view").waitFor({state:"visible"});
+          assert.equal(await page.locator("#catalog-products-view [data-catalog-back]").evaluate(node=>document.activeElement===node),true,"Opening Products moves keyboard focus to its back control");
           const toolbar=page.locator(".product-list-toolbar");
           const controls=await toolbar.locator("input,select").evaluateAll(nodes=>nodes.map(node=>{
             const rect=node.getBoundingClientRect();
@@ -64,6 +73,52 @@ try{
           assert.ok(controls.every(item=>item.visible&&item.height>=44),"All product filters must remain visible and touch-friendly");
           assert.ok(controls.every(item=>item.left>=0&&item.right<=geometry.viewportWidth+1),"Product filters must stay inside the viewport");
           assert.ok(geometry.scrollWidth<=geometry.width+1,"Product filter toolbar must not overflow horizontally");
+          await page.locator("#catalog-products-view [data-catalog-back]").click();
+          await page.locator("#catalog-menu").waitFor({state:"visible"});
+          assert.equal(await productsMenuCard.evaluate(node=>document.activeElement===node),true,"Returning from Products restores focus to its menu card");
+          await page.locator('[data-catalog-open="new-product"]').click();
+          const editor=page.locator("#product-editor");
+          await editor.waitFor({state:"visible"});
+          const formGeometry=await editor.evaluate(node=>{
+            const rect=node.getBoundingClientRect(),viewport=document.documentElement.clientWidth;
+            const fields=[...node.querySelectorAll("input:not([type=checkbox]):not([type=file]),select,textarea")].filter(el=>el.getClientRects().length).map(el=>{
+              const box=el.getBoundingClientRect();return {right:box.right,left:box.left,width:box.width};
+            });
+            return {left:rect.left,right:rect.right,width:rect.width,viewport,fieldCount:fields.length,fieldOverflow:fields.some(box=>box.left<rect.left-1||box.right>rect.right+1)};
+          });
+          assert.ok(formGeometry.left>=-1&&formGeometry.right<=formGeometry.viewport+1,"Product editor must fit the viewport: "+JSON.stringify(formGeometry));
+          assert.ok(!formGeometry.fieldOverflow,"Product form controls must stay inside modal bounds");
+          await page.locator("#cancel-editor").click();
+          await page.locator("#catalog-products-view").waitFor({state:"visible"});
+          await page.locator("#catalog-products-view [data-catalog-back]").click();
+          const suppliersMenuCard=page.locator('[data-catalog-open="suppliers"]');
+          await suppliersMenuCard.click();
+          await page.locator("#catalog-suppliers-view").waitFor({state:"visible"});
+          for(const operation of ["register","directory","purchase","history"]){
+            const supplierMenuCard=page.locator('[data-supplier-open="'+operation+'"]');
+            await supplierMenuCard.click();
+            const view=page.locator('[data-supplier-view="'+operation+'"]');
+            await view.waitFor({state:"visible"});
+            assert.equal(await view.locator("[data-supplier-back]").evaluate(node=>document.activeElement===node),true,"Opening "+operation+" moves keyboard focus to its back control");
+            const geometry=await view.evaluate(node=>{const r=node.getBoundingClientRect();return {left:r.left,right:r.right,width:r.width,scrollWidth:node.scrollWidth,viewport:document.documentElement.clientWidth};});
+            assert.ok(geometry.width>0&&geometry.left>=-1&&geometry.right<=geometry.viewport+1,"Supplier "+operation+" view stays within viewport: "+JSON.stringify(geometry));
+            assert.ok(geometry.scrollWidth<=geometry.width+1,"Supplier "+operation+" view has no horizontal overflow");
+            result.catalogViewports.push({viewport:viewport.name,theme,operation,...geometry});
+            await view.locator("[data-supplier-back]").click();
+            await page.locator("#supplier-module-menu").waitFor({state:"visible"});
+            assert.equal(await supplierMenuCard.evaluate(node=>document.activeElement===node),true,"Returning from "+operation+" restores focus to its menu card");
+          }
+          await page.locator("#catalog-suppliers-view [data-catalog-back]").click();
+          await page.locator("#catalog-menu").waitFor({state:"visible"});
+          assert.equal(await suppliersMenuCard.evaluate(node=>document.activeElement===node),true,"Returning from Suppliers restores focus to its catalog menu card");
+          await page.locator('[data-catalog-open="sale"]').click();
+          await page.locator('[data-admin-panel="sales"]').waitFor({state:"visible"});
+          const salesDetails=page.locator(".sales-entry-details");
+          assert.ok(await salesDetails.evaluate(node=>node.open===true),"Catalog sale shortcut should open the sale form");
+          await nav.locator('[data-admin-nav="catalog"]').click();
+          await page.locator("#catalog-menu").waitFor({state:"visible"});
+          assert.equal(await page.locator("#catalog-menu [data-catalog-open]").first().evaluate(node=>document.activeElement===node),true,"Re-entering Catalog starts at the menu with keyboard focus restored");
+          check("Catalog progressive menus, focus restoration and product editor fit responsive viewport",{viewport:viewport.name,theme,menuButtons,formGeometry,supplierSubviewCount:4});
         }
         if(module==="credits"&&viewport.width<=650){
           const ledger=await page.evaluate(()=>{

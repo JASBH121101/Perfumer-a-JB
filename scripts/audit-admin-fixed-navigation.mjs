@@ -184,7 +184,7 @@ try{
       await page.waitForFunction(()=>document.querySelector("#dashboard")?.dataset.activeModule==="catalog");
       assert.equal(await nav.locator('[data-admin-nav="catalog"]').getAttribute("aria-current"),"page");
       await nav.locator('[data-admin-nav="catalog"]').click();
-      await page.locator('#admin-panel-catalog [data-admin-nav="sales"][data-open-sale-form]').click();
+      await page.locator('#admin-panel-catalog [data-catalog-open="sale"]').click();
       await page.waitForFunction(()=>document.querySelector("#dashboard")?.dataset.activeModule==="sales"&&location.hash==="#sales");
       assert.equal(await page.locator(".sales-entry-details").evaluate(node=>node.open),true);
       await page.locator('#admin-panel-sales [data-admin-nav="catalog"]').click();
