@@ -61,7 +61,8 @@ test("Credits module separates customer form, customer directory and credit port
   assert.match(panel,/id="customers-list"/u);
   assert.match(panel,/id="credits-credit-outstanding"/u);
   assert.match(panel,/id="credit-orders-table"/u);
-  assert.match(panel,/id="credit-new-order"[^>]*class="catalog-module-card"/u);
+  assert.match(panel,/id="credit-new-order"/u);
+  assert.match(panel,/class="catalog-module-card credits-menu-action"/u);
   assert.match(panel,/Registrar venta a crédito/u);
   assert.match(panel,/id="credit-payment-dialog"/u);
 });
