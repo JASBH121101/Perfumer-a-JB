@@ -32,7 +32,7 @@ test("Admin exposes seven navigation controls and matching labelled regions", ()
   assert.match(html, /aria-label="Secciones de administración"/);
   assert.match(html, /id="admin-panel-home"[^>]*data-admin-panel="home"[^>]*role="region" aria-labelledby="admin-nav-home"/u);
   for (const module of modules) assert.match(html, new RegExp(`data-admin-panel="${module}"[^>]*role="region" aria-labelledby="admin-nav-${module}"`));
-  assert.match(html, /admin-navigation\.js\?v=20261130-catalog-menu-v1/);
+  assert.match(html, /admin-navigation\.js\?v=20261130-finance-operations-v1/);
   assert.equal((html.match(/admin-navigation\.js/g) || []).length, 1);
   assert.match(html, /styles\.css\?v=\d{8}-[a-z0-9-]+/u);
 });
@@ -79,7 +79,7 @@ test("Credits directory is linked to navigation and the dashboard without fabric
   assert.match(html, /id="admin-nav-credits"[^>]*data-admin-nav="credits"[^>]*aria-controls="admin-panel-credits"/u);
   assert.match(html, /id="admin-panel-credits"[^>]*data-admin-panel="credits"[^>]*role="region"/u);
   assert.match(html, /id="customer-form"/u);
-  assert.match(html, /id="credit-new-order"[^>]*>＋ Registrar compra a crédito/u);
+  assert.match(html, /id="credit-new-order"[^>]*class="catalog-module-card"[^>]*>[\\s\\S]*?Registrar venta a crédito/u);
   assert.match(script, /function openCreditSaleFromWallet\(\)[\s\S]*?salesNavigation\.click\(\)[\s\S]*?formDetails\.open = true[\s\S]*?paymentType\.value = "credit"/u);
   assert.match(script, /\$\("#credit-new-order"\)\?\.addEventListener\("click", openCreditSaleFromWallet\)/u);
   assert.match(html, /id="customers-list"/u);
