@@ -127,8 +127,8 @@ test("All Admin modules remain dashboard siblings and client profile dialog clos
   const pdfStart=html.indexOf('<section id="admin-panel-pdf"');
   assert.ok(profileEnd>0 && profileEnd<pdfStart,"Customer profile dialog must close before PDF module starts");
   const afterProfileDialog=html.slice(profileEnd+"</dialog>".length,pdfStart);
-  assert.match(afterProfileDialog,/^\\s*$/u,"No stray section closing tag may appear between the profile dialog and PDF module");
-  const dashboardClose=html.lastIndexOf("</section>\\n  </main>");
+  assert.match(afterProfileDialog,/^\s*$/u,"No stray section closing tag may appear between the profile dialog and PDF module");
+  const dashboardClose=html.lastIndexOf("</section>\n  </main>");
   assert.ok(dashboardClose>pdfStart,"PDF module must remain inside the dashboard root");
 });
 
