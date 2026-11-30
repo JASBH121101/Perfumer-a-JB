@@ -106,11 +106,12 @@ test("Navigation switches panels and communicates the active section", () => {
   assert.match(script, /initializeSalesForm\(\)/);
 });
 
-test("Module navigation provides working catalog-to-sales and sales-to-inventory quick actions", () => {
-  assert.match(html, /class="admin-module-actions"[\s\S]*?data-admin-nav="sales" data-open-sale-form/u);
-  assert.match(html, /class="sales-summary-toolbar"[\s\S]*?data-admin-nav="catalog">Ver inventario/u);
-  assert.match(script, /jb:admin-module-change[\s\S]*?ensureSalesLoaded\(\)/u);
-});
+test("Module navigation provides catalog-menu sales access and sales-to-inventory quick actions", () => {
+  assert.match(html, /id="catalog-workspace-menu"[\\s\\S]*?data-admin-nav="sales" data-open-sale-form/u);
+  assert.match(html, /id="new-product" type="button"[^>]*aria-haspopup="dialog" aria-controls="product-editor"/u);
+  assert.match(html, /class="sales-summary-toolbar"[\\s\\S]*?data-admin-nav="catalog">Ver inventario/u);
+  assert.match(script, /jb:admin-module-change[\\s\\S]*?ensureSalesLoaded\\(\\)/u);
+};
 
 test("Compact navigation adapts to mobile and keeps the product editor in an overlay", () => {
   assert.match(styles, /\.admin-nav\{[^}]*position:sticky/s);
