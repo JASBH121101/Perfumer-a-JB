@@ -50,7 +50,8 @@ function initializeAdminNavigation() {
     navigation.dataset.activeModule = key;
 
     if (updateLocation) writeModuleLocation(key, { replace: replaceLocation });
-    if (scrollToTop && changed) window.scrollTo({ top: 0, behavior: "auto" });
+    // Module changes must jump immediately even when the page uses global smooth scrolling.
+    if (scrollToTop && changed) window.scrollTo({ top: 0, behavior: "instant" });
     if (changed) {
       dashboard.dispatchEvent(new CustomEvent("jb:admin-module-change", {
         bubbles: false,
@@ -68,6 +69,9 @@ function initializeAdminNavigation() {
       if (!activated) return;
 
       if (button.hasAttribute("data-open-sale-form")) {
+        dashboard.dispatchEvent(new CustomEvent("jb:admin-operation-open", {
+          detail: { module: "sales", view: "register" }
+        }));
         const formDetails = dashboard.querySelector(".sales-entry-details");
         if (formDetails) formDetails.open = true;
       }

@@ -12,11 +12,12 @@
   <link rel="apple-touch-icon" href="../assets/pwa-admin-apple-touch-icon.png" sizes="180x180" type="image/png">
   <title>Administración — Perfumería JB</title>
   <link rel="stylesheet" href="../assets/styles.css?v=20261123-audience-chart-v1">
-  <link rel="stylesheet" href="../assets/admin-mobile-pwa.css?v=20261130-catalog-menu-form-containment-v1">
+  <link rel="stylesheet" href="../assets/admin-mobile-pwa.css?v=20261130-finance-operations-v1">
   <script src="../assets/runtime-config.js"></script>
-  <script type="module" src="../assets/admin-navigation.js?v=20261130-catalog-menu-v1"></script>
-  <script type="module" src="../assets/admin-catalog-navigation.js?v=20261130-catalog-menu-v1"></script>
-  <script type="module" src="../assets/admin-v2.js?v=20261129-operating-expenses-ux-v1"></script>
+  <script type="module" src="../assets/admin-operations-navigation.js?v=20261130-settings-operations-v1"></script>
+  <script type="module" src="../assets/admin-navigation.js?v=20261130-finance-operations-v1"></script>
+  <script type="module" src="../assets/admin-catalog-navigation.js?v=20261130-finance-operations-v1"></script>
+  <script type="module" src="../assets/admin-v2.js?v=20261130-finance-operations-v1"></script>
 </head>
 <body class="admin-body">
   <header class="site-header admin-header"><a class="brand" href="../"><img class="brand-logo" src="../assets/logo-perfumeria-jb.svg" alt="Perfumería JB" width="66" height="66"></a><a class="header-link" href="../">Ver tienda ↗</a></header>
@@ -53,22 +54,10 @@
         <button id="admin-nav-settings" type="button" data-admin-nav="settings" aria-controls="admin-panel-settings"><span aria-hidden="true">⚙</span><strong>Ajustes</strong></button>
       </nav>
       <section id="admin-panel-credits" class="admin-module admin-credits-module" data-admin-panel="credits" role="region" aria-labelledby="admin-nav-credits" hidden>
-        <header class="admin-settings-heading admin-credits-heading">
-          <div><p class="eyebrow">CLIENTES Y CARTERA</p><h2>Créditos y clientes</h2><p class="muted">Administrá clientes, ventas financiadas y saldos pendientes desde un mismo expediente.</p></div>
-          <div class="admin-credits-heading-actions">
-            <button id="credit-new-order" class="button button-dark" type="button">＋ Registrar compra a crédito</button>
-            <button id="new-customer" class="button button-outline" type="button">＋ Nuevo cliente</button>
-          </div>
-        </header>
-        <div class="credits-overview-grid" aria-label="Resumen de clientes y estado del módulo">
-          <article class="admin-card credits-overview-card"><span>Clientes registrados</span><strong id="credits-customer-total">—</strong></article>
-          <article class="admin-card credits-overview-card"><span>Clientes activos</span><strong id="credits-customer-active">—</strong></article>
-          <article class="admin-card credits-overview-card"><span>Crédito vendido</span><strong id="credits-credit-sold">—</strong><small id="credits-credit-count">Ventas a crédito</small></article>
-          <article class="admin-card credits-overview-card"><span>Saldo por cobrar</span><strong id="credits-credit-outstanding">—</strong><small id="credits-overdue-count">Sin vencimientos cargados</small></article>
-        </div>
-        <div class="admin-layout credits-customer-layout">
-          <section class="admin-card credits-customer-form-card" aria-labelledby="customer-form-title">
-            <div class="card-heading"><div><p class="eyebrow">EXPEDIENTE</p><h2 id="customer-form-title">Registrar cliente</h2></div></div>
+        <header class="admin-settings-heading admin-credits-heading"><div><p class="eyebrow">CLIENTES Y CARTERA</p><h2>Créditos y clientes</h2><p class="muted">Gestioná expedientes, ventas financiadas, abonos y saldos pendientes.</p></div></header>
+        <section class="admin-operation-view admin-operations-menu" data-operation-view="menu" role="region" aria-labelledby="credits-menu-title"><div class="admin-operation-menu-intro"><p class="eyebrow">CARTERA Y CLIENTES</p><h2 id="credits-menu-title">¿Qué necesitás gestionar?</h2><p class="muted">Cada operación tiene su propio espacio para mantener claro el registro y seguimiento.</p></div><div class="catalog-module-grid"><button class="catalog-module-card" type="button" data-operation-open="customer-form"><span class="catalog-module-icon" aria-hidden="true">＋</span><span><strong>Registrar cliente</strong><small>Crear o actualizar el expediente del cliente.</small></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button><button class="catalog-module-card" type="button" data-operation-open="customer-directory"><span class="catalog-module-icon" aria-hidden="true">♙</span><span><strong>Directorio de clientes</strong><small>Buscar, consultar y administrar clientes.</small></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button><button class="catalog-module-card" type="button" data-operation-open="portfolio"><span class="catalog-module-icon" aria-hidden="true">▤</span><span><strong>Cartera y abonos</strong><small>Ver saldos, ventas a crédito e historial de cobros.</small></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button><button id="credit-new-order" class="catalog-module-card credits-menu-action" type="button"><span class="catalog-module-icon" aria-hidden="true">＄</span><span><strong>Registrar venta a crédito</strong><small>Continuar al registro de venta con modalidad de crédito.</small></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button></div></section>
+        <section class="admin-operation-view" data-operation-view="customer-form" hidden role="region" aria-labelledby="Créditos-customer-form-title"><header class="admin-operation-subview-heading"><button class="button button-outline admin-operation-back" type="button" data-operation-back aria-label="Volver al menú de Créditos">← Volver</button><div><p class="eyebrow">CRÉDITOS</p><h2 id="Créditos-customer-form-title">Registrar cliente</h2></div></header><section class="admin-card credits-customer-form-card" aria-labelledby="customer-form-title">
+            <div class="card-heading"><div><p class="eyebrow">EXPEDIENTE</p><h2 id="customer-form-title">Registrar cliente</h2></div><button id="new-customer" class="button button-outline" type="button">＋ Nuevo cliente</button></div>
             <form id="customer-form" class="form-grid">
               <input id="customer-id" name="id" type="hidden">
               <label class="field-wide">Nombre completo<input id="customer-full-name" name="fullName" type="text" autocomplete="name" minlength="2" maxlength="120" required></label>
@@ -82,19 +71,23 @@
                 <p id="customer-message" class="form-message" role="status" aria-live="polite"></p>
               </div>
             </form>
-          </section>
-          <section class="admin-card credits-customer-directory" aria-labelledby="customer-directory-title">
+          </section></section>
+        <section class="admin-operation-view" data-operation-view="customer-directory" hidden role="region" aria-labelledby="Créditos-customer-directory-title"><header class="admin-operation-subview-heading"><button class="button button-outline admin-operation-back" type="button" data-operation-back aria-label="Volver al menú de Créditos">← Volver</button><div><p class="eyebrow">CRÉDITOS</p><h2 id="Créditos-customer-directory-title">Directorio de clientes</h2></div></header><section class="admin-card credits-customer-directory" aria-labelledby="customer-directory-title">
             <div class="card-heading"><div><p class="eyebrow">DIRECTORIO</p><h2 id="customer-directory-title">Clientes registrados</h2></div></div>
             <label class="credits-customer-search">Buscar cliente<input id="customers-search" type="search" autocomplete="off" spellcheck="false" aria-label="Buscar clientes por nombre, teléfono o correo"></label>
             <p id="customers-list-summary" class="product-list-summary" role="status" aria-live="polite">Cargando clientes…</p>
             <ul id="customers-list" class="category-list credits-customer-list"></ul>
             <p class="muted credits-next-step-note">El expediente se conserva aunque el cliente se desactive. Los cobros iniciales se reflejan como pagos, nunca como ventas adicionales. No se enviarán mensajes por WhatsApp desde este módulo.</p>
-          </section>
-        </div>
-        <section class="admin-card credits-order-history" aria-labelledby="credits-order-history-title">
+          </section></section>
+        <section class="admin-operation-view" data-operation-view="portfolio" hidden role="region" aria-labelledby="Créditos-portfolio-title"><header class="admin-operation-subview-heading"><button class="button button-outline admin-operation-back" type="button" data-operation-back aria-label="Volver al menú de Créditos">← Volver</button><div><p class="eyebrow">CRÉDITOS</p><h2 id="Créditos-portfolio-title">Cartera y abonos</h2></div></header><div class="credits-overview-grid" aria-label="Resumen de clientes y estado del módulo">
+          <article class="admin-card credits-overview-card"><span>Clientes registrados</span><strong id="credits-customer-total">—</strong></article>
+          <article class="admin-card credits-overview-card"><span>Clientes activos</span><strong id="credits-customer-active">—</strong></article>
+          <article class="admin-card credits-overview-card"><span>Crédito vendido</span><strong id="credits-credit-sold">—</strong><small id="credits-credit-count">Ventas a crédito</small></article>
+          <article class="admin-card credits-overview-card"><span>Saldo por cobrar</span><strong id="credits-credit-outstanding">—</strong><small id="credits-overdue-count">Sin vencimientos cargados</small></article>
+        </div><section class="admin-card credits-order-history" aria-labelledby="credits-order-history-title">
           <div class="card-heading"><div><p class="eyebrow">CARTERA</p><h2 id="credits-order-history-title">Ventas a crédito</h2></div><span id="credit-orders-count" class="muted">—</span></div>
           <div class="table-wrap admin-table-wrap"><table><thead><tr><th>Fecha</th><th>Cliente</th><th>Productos</th><th>Total</th><th>Cobrado</th><th>Pendiente</th><th>Vence</th><th>Acciones</th></tr></thead><tbody id="credit-orders-table"><tr><td colspan="8" class="muted">Cargando cartera…</td></tr></tbody></table></div>
-        </section>
+        </section></section>
         <dialog id="credit-payment-dialog" class="credit-payment-dialog" aria-labelledby="credit-payment-title">
           <div class="credit-payment-dialog__header">
             <div><p class="eyebrow">EXPEDIENTE DE COBROS</p><h2 id="credit-payment-title">Abonos de la cuenta</h2></div>
@@ -132,9 +125,9 @@
           <div id="customer-profile-orders" class="customer-profile-orders"><p class="muted">Cargando compras…</p></div>
         </section>
       </dialog>
-
       <section id="admin-panel-pdf" class="admin-module" data-admin-panel="pdf" role="region" aria-labelledby="admin-nav-pdf" hidden>
-      <section class="pdf-export-panel" aria-labelledby="pdf-export-title">
+        <section class="admin-operation-view admin-operations-menu" data-operation-view="menu" role="region" aria-labelledby="pdf-menu-title"><div class="admin-operation-menu-intro"><p class="eyebrow">DOCUMENTOS COMERCIALES</p><h2 id="pdf-menu-title">Catálogo PDF</h2><p class="muted">Prepará los productos que querés compartir y personalizá la presentación del documento.</p></div><div class="catalog-module-grid"><button class="catalog-module-card" type="button" data-operation-open="filters"><span class="catalog-module-icon" aria-hidden="true">▤</span><span><strong>Productos y filtros</strong><small>Elegir disponibilidad, clasificación y categorías para el PDF.</small></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button><button class="catalog-module-card" type="button" data-operation-open="design"><span class="catalog-module-icon" aria-hidden="true">✧</span><span><strong>Diseño y campañas</strong><small>Personalizar plantilla, campaña y marca de agua.</small></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button></div></section>
+        <section class="admin-operation-view" data-operation-view="filters" hidden role="region" aria-labelledby="PDF-filters-title"><header class="admin-operation-subview-heading"><button class="button button-outline admin-operation-back" type="button" data-operation-back aria-label="Volver al menú de PDF">← Volver</button><div><p class="eyebrow">PDF</p><h2 id="PDF-filters-title">Productos y filtros</h2></div></header>      <section class="pdf-export-panel" aria-labelledby="pdf-export-title">
         <div class="pdf-export-heading"><p class="eyebrow">CATÁLOGO COMERCIAL</p><h2 id="pdf-export-title">Preparar PDF</h2><p>Elegí qué productos querés incluir antes de generar el catálogo.</p></div>
         <div class="pdf-export-controls">
           <label>Disponibilidad<select id="pdf-availability" aria-label="Disponibilidad para exportar"><option value="both">Todas</option><option value="available">Disponibles</option><option value="on_order">Bajo pedido</option></select></label>
@@ -143,7 +136,8 @@
           <label>Categoría<select id="pdf-category" aria-label="Categoría para exportar"><option value="all">Todas las categorías</option></select></label>
           <div class="pdf-export-buttons"><button id="preview-pdf" class="button button-outline" type="button">Vista previa</button><button id="export-pdf" class="button button-dark" type="button">Generar PDF</button></div>
         </div>
-      </section>
+      </section></section>
+        <section class="admin-operation-view" data-operation-view="design" hidden role="region" aria-labelledby="PDF-design-title"><header class="admin-operation-subview-heading"><button class="button button-outline admin-operation-back" type="button" data-operation-back aria-label="Volver al menú de PDF">← Volver</button><div><p class="eyebrow">PDF</p><h2 id="PDF-design-title">Diseño y campañas</h2></div></header><section class="admin-card pdf-operation-design-card"><p>Personalizá la plantilla, la campaña y la marca de agua antes de generar el catálogo.</p><button class="button button-dark" type="button" data-operation-action="open-pdf-design">Abrir opciones de diseño</button></section></section>
       </section>
       <dialog id="pdf-design-dialog" class="pdf-design-dialog" aria-labelledby="pdf-design-title">
         <div class="pdf-design-dialog__header">
@@ -205,18 +199,8 @@
         </div>
       </dialog>
       <section id="admin-panel-sales" class="admin-module" data-admin-panel="sales" role="region" aria-labelledby="admin-nav-sales" hidden>
-      <section class="admin-card sales-summary" aria-labelledby="sales-summary-title">
-        <div class="card-heading">
-          <div><p class="eyebrow">CONTROL TEMPORAL</p><h2 id="sales-summary-title">Resumen de ventas y ganancias</h2></div>
-          <div class="sales-summary-toolbar">
-            <button class="button button-outline" type="button" data-admin-nav="catalog">Ver inventario</button>
-            <label class="sales-period-label">Período<select id="sales-period"><option value="all">Todo el historial</option><option value="30d">Últimos 30 días</option></select></label>
-          </div>
-        </div>
-        <p class="muted">Los totales se separan por moneda para no mezclar córdobas y dólares.</p>
-        <div id="sales-summary-cards" class="sales-summary-cards" aria-live="polite"></div>
-      </section>
-      <section class="admin-card sales-register">
+        <section class="admin-operation-view admin-operations-menu" data-operation-view="menu" role="region" aria-labelledby="sales-menu-title"><div class="admin-operation-menu-intro"><p class="eyebrow">OPERACIONES COMERCIALES</p><h2 id="sales-menu-title">Ventas</h2><p class="muted">Elegí una tarea para registrar movimientos o consultar resultados.</p></div><div class="catalog-module-grid"><button class="catalog-module-card" type="button" data-operation-open="register"><span class="catalog-module-icon" aria-hidden="true">＋</span><span><strong>Registrar una venta</strong><small>Venta desde inventario o registro histórico.</small></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button><button class="catalog-module-card" type="button" data-operation-open="summary"><span class="catalog-module-icon" aria-hidden="true">▥</span><span><strong>Resumen y ganancias</strong><small>Totales, costos, utilidad y cobros por período.</small></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button><button class="catalog-module-card" type="button" data-operation-open="history"><span class="catalog-module-icon" aria-hidden="true">▤</span><span><strong>Historial de ventas</strong><small>Consultar movimientos, detalle y registros.</small></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button></div></section>
+        <section class="admin-operation-view" data-operation-view="register" hidden role="region" aria-labelledby="Ventas-register-title"><header class="admin-operation-subview-heading"><button class="button button-outline admin-operation-back" type="button" data-operation-back aria-label="Volver al menú de Ventas">← Volver</button><div><p class="eyebrow">VENTAS</p><h2 id="Ventas-register-title">Registrar una venta</h2></div></header><section class="admin-card sales-register">
         <details class="sales-entry-details">
           <summary class="sales-entry-summary"><span>＋ Registrar una venta</span><small>Elegí venta actual o histórica; las ventas históricas no requieren foto ni mueven inventario</small></summary>
           <div class="sales-entry-body">
@@ -276,23 +260,30 @@
         </form>
           </div>
         </details>
-      </section>
-      <section class="admin-card sales-history">
+      </section></section>
+        <section class="admin-operation-view" data-operation-view="summary" hidden role="region" aria-labelledby="Ventas-summary-title"><header class="admin-operation-subview-heading"><button class="button button-outline admin-operation-back" type="button" data-operation-back aria-label="Volver al menú de Ventas">← Volver</button><div><p class="eyebrow">VENTAS</p><h2 id="Ventas-summary-title">Resumen de ventas y ganancias</h2></div></header><section class="admin-card sales-summary" aria-labelledby="sales-summary-title">
+        <div class="card-heading">
+          <div><p class="eyebrow">CONTROL TEMPORAL</p><h2 id="sales-summary-title">Resumen de ventas y ganancias</h2></div>
+          <div class="sales-summary-toolbar">
+            <button class="button button-outline" type="button" data-admin-nav="catalog">Ver inventario</button>
+            <label class="sales-period-label">Período<select id="sales-period"><option value="all">Todo el historial</option><option value="30d">Últimos 30 días</option></select></label>
+          </div>
+        </div>
+        <p class="muted">Los totales se separan por moneda para no mezclar córdobas y dólares.</p>
+        <div id="sales-summary-cards" class="sales-summary-cards" aria-live="polite"></div>
+      </section></section>
+        <section class="admin-operation-view" data-operation-view="history" hidden role="region" aria-labelledby="Ventas-history-title"><header class="admin-operation-subview-heading"><button class="button button-outline admin-operation-back" type="button" data-operation-back aria-label="Volver al menú de Ventas">← Volver</button><div><p class="eyebrow">VENTAS</p><h2 id="Ventas-history-title">Historial de ventas</h2></div></header><section class="admin-card sales-history">
         <div class="card-heading"><div><p class="eyebrow">MOVIMIENTOS</p><h2>Ventas registradas</h2></div></div>
         <div class="table-wrap admin-table-wrap sales-table-wrap"><table><thead><tr><th>Fecha</th><th>Producto</th><th>Cantidad</th><th>Venta</th><th>Costo</th><th>Ganancia neta</th><th>Acción</th></tr></thead><tbody id="sales-table"></tbody></table></div>
-      </section>
+      </section></section>
       </section>
       <section id="admin-panel-expenses" class="admin-module admin-expenses-module" data-admin-panel="expenses" role="region" aria-labelledby="admin-nav-expenses" hidden>
         <header class="admin-settings-heading admin-expenses-heading">
           <div><p class="eyebrow">CONTROL FINANCIERO</p><h2>Gastos operativos</h2><p class="muted">Registrá los costos generales del negocio y revisá cómo afectan la utilidad neta mensual.</p></div>
           <label class="admin-expenses-month">Mes del informe<input id="expenses-month" type="month" aria-label="Mes del informe de gastos"></label>
         </header>
-        <section class="admin-card admin-expenses-summary-card" aria-labelledby="operating-expense-summary-title">
-          <div class="card-heading"><div><p class="eyebrow">RESULTADO DEL PERÍODO</p><h3 id="operating-expense-summary-title">Ganancia y gastos</h3></div></div>
-          <div id="operating-expense-summary" class="operating-expense-summary" aria-live="polite"><p class="muted">Seleccioná un mes para consultar los resultados.</p></div>
-          <p class="muted operating-expense-summary-note">La ganancia bruta resta el costo de mercancía. La utilidad neta también descuenta gastos vinculados a ventas y gastos operativos registrados. Las compras de inventario no se vuelven a restar aquí: su costo se reconoce al vender el producto.</p>
-        </section>
-        <section class="admin-card operating-expense-register" aria-labelledby="operating-expense-form-title">
+        <section class="admin-operation-view admin-operations-menu" data-operation-view="menu" role="region" aria-labelledby="expenses-menu-title"><div class="admin-operation-menu-intro"><p class="eyebrow">CONTROL FINANCIERO</p><h2 id="expenses-menu-title">Gastos operativos</h2><p class="muted">Registrá un gasto o consultá cómo afecta los resultados del período seleccionado.</p></div><div class="catalog-module-grid"><button class="catalog-module-card" type="button" data-operation-open="register"><span class="catalog-module-icon" aria-hidden="true">＋</span><span><strong>Registrar gasto</strong><small>Capturar descripción, categoría, monto y fecha.</small></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button><button class="catalog-module-card" type="button" data-operation-open="summary"><span class="catalog-module-icon" aria-hidden="true">▥</span><span><strong>Resumen del período</strong><small>Ventas, costos, gastos y utilidad neta.</small></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button><button class="catalog-module-card" type="button" data-operation-open="history"><span class="catalog-module-icon" aria-hidden="true">▤</span><span><strong>Movimientos del mes</strong><small>Consultar o eliminar gastos registrados.</small></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button></div></section>
+        <section class="admin-operation-view" data-operation-view="register" hidden role="region" aria-labelledby="Gastos-register-title"><header class="admin-operation-subview-heading"><button class="button button-outline admin-operation-back" type="button" data-operation-back aria-label="Volver al menú de Gastos">← Volver</button><div><p class="eyebrow">GASTOS</p><h2 id="Gastos-register-title">Registrar gasto</h2></div></header><section class="admin-card operating-expense-register" aria-labelledby="operating-expense-form-title">
           <div class="card-heading"><div><p class="eyebrow">NUEVO MOVIMIENTO</p><h3 id="operating-expense-form-title">Registrar gasto</h3></div></div>
           <form id="operating-expense-form" class="form-grid">
             <label class="field-wide">Descripción<input name="description" type="text" minlength="2" maxlength="160" required placeholder="Ej. Publicidad de Facebook"></label>
@@ -309,11 +300,16 @@
             <label class="field-wide">Nota (opcional)<input name="notes" type="text" maxlength="500" placeholder="Referencia, proveedor o detalle"></label>
             <div class="field-wide form-actions"><button class="button button-dark" type="submit">Guardar gasto</button><p id="operating-expense-message" class="form-message" role="status" aria-live="polite"></p></div>
           </form>
-        </section>
-        <section class="admin-card operating-expense-history" aria-labelledby="operating-expense-history-title">
+        </section></section>
+        <section class="admin-operation-view" data-operation-view="summary" hidden role="region" aria-labelledby="Gastos-summary-title"><header class="admin-operation-subview-heading"><button class="button button-outline admin-operation-back" type="button" data-operation-back aria-label="Volver al menú de Gastos">← Volver</button><div><p class="eyebrow">GASTOS</p><h2 id="Gastos-summary-title">Resumen del período</h2></div></header><section class="admin-card admin-expenses-summary-card" aria-labelledby="operating-expense-summary-title">
+          <div class="card-heading"><div><p class="eyebrow">RESULTADO DEL PERÍODO</p><h3 id="operating-expense-summary-title">Ganancia y gastos</h3></div></div>
+          <div id="operating-expense-summary" class="operating-expense-summary" aria-live="polite"><p class="muted">Seleccioná un mes para consultar los resultados.</p></div>
+          <p class="muted operating-expense-summary-note">La ganancia bruta resta el costo de mercancía. La utilidad neta también descuenta gastos vinculados a ventas y gastos operativos registrados. Las compras de inventario no se vuelven a restar aquí: su costo se reconoce al vender el producto.</p>
+        </section></section>
+        <section class="admin-operation-view" data-operation-view="history" hidden role="region" aria-labelledby="Gastos-history-title"><header class="admin-operation-subview-heading"><button class="button button-outline admin-operation-back" type="button" data-operation-back aria-label="Volver al menú de Gastos">← Volver</button><div><p class="eyebrow">GASTOS</p><h2 id="Gastos-history-title">Movimientos del mes</h2></div></header><section class="admin-card operating-expense-history" aria-labelledby="operating-expense-history-title">
           <div class="card-heading"><div><p class="eyebrow">MOVIMIENTOS DEL MES</p><h3 id="operating-expense-history-title">Gastos registrados</h3></div><span id="operating-expenses-count" class="muted">—</span></div>
           <div id="operating-expenses-list" class="operating-expenses-list" aria-live="polite"><p class="muted">Cargando gastos…</p></div>
-        </section>
+        </section></section>
       </section>
       <section id="admin-panel-home" class="admin-module admin-home-dashboard" data-admin-panel="home" role="region" aria-labelledby="admin-nav-home">
         <div class="admin-home-heading">
@@ -580,11 +576,19 @@
         </dialog>
       </section>
       <section id="admin-panel-settings" class="admin-module" data-admin-panel="settings" role="region" aria-labelledby="admin-nav-settings" hidden>
-        <header class="admin-settings-heading">
-          <div><p class="eyebrow">PREFERENCIAS</p><h2>Configuración</h2></div>
-        </header>
-        <div class="admin-settings-grid">
-          <section class="admin-card public-catalog-share" aria-labelledby="public-catalog-share-title">
+        <header class="admin-settings-heading"><div><p class="eyebrow">PREFERENCIAS</p><h2>Configuración</h2><p class="muted">Administrá la tienda por categorías, sin mezclar operaciones.</p></div></header>
+        <section class="admin-operation-view admin-operations-menu" data-operation-view="menu" role="region" aria-labelledby="settings-menu-title">
+          <div class="admin-operation-menu-intro"><p class="eyebrow">CONFIGURACIÓN</p><h2 id="settings-menu-title">¿Qué necesitás configurar?</h2><p class="muted">Cada categoría reúne los controles relacionados.</p></div>
+          <div class="catalog-module-grid">
+            <button class="catalog-module-card" type="button" data-operation-open="storefront"><span class="catalog-module-icon" aria-hidden="true">▣</span><span><strong>Tienda y catálogo</strong><small>Enlace público, moneda, inventario y presentación.</small></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button>
+            <button class="catalog-module-card" type="button" data-operation-open="data"><span class="catalog-module-icon" aria-hidden="true">▤</span><span><strong>Seguridad y datos</strong><small>Respaldos, exportación y preferencia de sesión.</small></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button>
+            <button class="catalog-module-card" type="button" data-operation-open="contacts"><span class="catalog-module-icon" aria-hidden="true">☏</span><span><strong>WhatsApp y contactos</strong><small>Administrar los números visibles de la tienda.</small></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button>
+            <button class="catalog-module-card" type="button" data-operation-open="account"><span class="catalog-module-icon" aria-hidden="true">♙</span><span><strong>Cuenta</strong><small>Acceso y cierre de sesión del administrador.</small></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button>
+          </div>
+        </section>
+        <section class="admin-operation-view" data-operation-view="storefront" hidden role="region" aria-labelledby="settings-storefront-title">
+          <header class="admin-operation-subview-heading"><button class="button button-outline admin-operation-back" type="button" data-operation-back aria-label="Volver al menú de Ajustes">← Volver</button><div><p class="eyebrow">AJUSTES</p><h2 id="settings-storefront-title">Tienda y catálogo</h2></div></header>
+          <div class="admin-settings-grid"><section class="admin-card public-catalog-share" aria-labelledby="public-catalog-share-title">
             <div class="public-catalog-share-heading">
               <div>
                 <p class="eyebrow">ENLACE PÚBLICO</p>
@@ -598,9 +602,7 @@
               <button id="copy-public-catalog-url" class="button button-dark" type="button">Copiar enlace</button>
             </div>
             <p id="public-catalog-copy-status" class="form-message public-catalog-copy-status" role="status" aria-live="polite">Enlace público de tu tienda.</p>
-          </section>
-
-          <section class="admin-card catalog-settings-card" aria-labelledby="catalog-settings-title">
+          </section><section class="admin-card catalog-settings-card" aria-labelledby="catalog-settings-title">
             <div class="card-heading">
               <div><p class="eyebrow">CATÁLOGO</p><h2 id="catalog-settings-title">Preferencias del catálogo</h2></div>
             </div>
@@ -626,9 +628,7 @@
                 <p id="catalog-settings-message" class="form-message" role="status" aria-live="polite"></p>
               </div>
             </form>
-          </section>
-
-          <section class="admin-card storefront-admin-card" aria-labelledby="storefront-settings-title">
+          </section><section class="admin-card storefront-admin-card" aria-labelledby="storefront-settings-title">
             <div class="card-heading">
               <div><p class="eyebrow">PRESENTACIÓN</p><h2 id="storefront-settings-title">Diseño de la tienda</h2></div>
             </div>
@@ -674,9 +674,11 @@
                 <p id="storefront-settings-message" class="form-message" role="status" aria-live="polite"></p>
               </div>
             </form>
-          </section>
-
-          <section class="admin-card admin-backup-card" aria-labelledby="admin-backup-title">
+          </section></div>
+        </section>
+        <section class="admin-operation-view" data-operation-view="data" hidden role="region" aria-labelledby="settings-data-title">
+          <header class="admin-operation-subview-heading"><button class="button button-outline admin-operation-back" type="button" data-operation-back aria-label="Volver al menú de Ajustes">← Volver</button><div><p class="eyebrow">AJUSTES</p><h2 id="settings-data-title">Seguridad y datos</h2></div></header>
+          <div class="admin-settings-grid"><section class="admin-card admin-backup-card" aria-labelledby="admin-backup-title">
             <div class="admin-backup-heading">
               <p class="eyebrow">SEGURIDAD Y DATOS</p>
               <h2 id="admin-backup-title">Respaldo y exportación</h2>
@@ -688,9 +690,21 @@
               <button id="verify-catalog-backup" class="button button-outline admin-backup-action" type="button">Verificar respaldo</button>
               <input id="catalog-backup-file" type="file" accept=".json,.csv,application/json,text/csv" hidden>
             </div>
-          </section>
-
-          <details class="admin-settings-details">
+          </section><section class="admin-card admin-remember-settings" aria-labelledby="remember-session-settings-title">
+            <div>
+              <p class="eyebrow">ESTE DISPOSITIVO</p>
+              <h2 id="remember-session-settings-title">Recordar sesión</h2>
+            </div>
+            <label class="checkbox-row admin-remember-settings-toggle">
+              <input id="remember-session-setting" type="checkbox">
+              Mantener mi acceso
+            </label>
+            <p id="remember-session-setting-message" class="form-message" role="status" aria-live="polite"></p>
+          </section></div>
+        </section>
+        <section class="admin-operation-view" data-operation-view="contacts" hidden role="region" aria-labelledby="settings-contacts-title">
+          <header class="admin-operation-subview-heading"><button class="button button-outline admin-operation-back" type="button" data-operation-back aria-label="Volver al menú de Ajustes">← Volver</button><div><p class="eyebrow">AJUSTES</p><h2 id="settings-contacts-title">WhatsApp y contactos</h2></div></header>
+          <div class="admin-settings-grid"><details class="admin-settings-details">
             <summary class="admin-settings-summary" aria-controls="contact-form">
               <span class="admin-settings-summary-copy">
                 <strong>WhatsApp y contactos</strong>
@@ -713,25 +727,15 @@
               </form>
               <ul id="contact-list" class="category-list"></ul>
             </section>
-          </details>
-
-          <section class="admin-card admin-remember-settings" aria-labelledby="remember-session-settings-title">
-            <div>
-              <p class="eyebrow">ESTE DISPOSITIVO</p>
-              <h2 id="remember-session-settings-title">Recordar sesión</h2>
-            </div>
-            <label class="checkbox-row admin-remember-settings-toggle">
-              <input id="remember-session-setting" type="checkbox">
-              Mantener mi acceso
-            </label>
-            <p id="remember-session-setting-message" class="form-message" role="status" aria-live="polite"></p>
-          </section>
-
-          <section class="admin-card admin-session-card" aria-labelledby="admin-session-title">
+          </details></div>
+        </section>
+        <section class="admin-operation-view" data-operation-view="account" hidden role="region" aria-labelledby="settings-account-title">
+          <header class="admin-operation-subview-heading"><button class="button button-outline admin-operation-back" type="button" data-operation-back aria-label="Volver al menú de Ajustes">← Volver</button><div><p class="eyebrow">AJUSTES</p><h2 id="settings-account-title">Cuenta</h2></div></header>
+          <div class="admin-settings-grid"><section class="admin-card admin-session-card" aria-labelledby="admin-session-title">
             <div><p class="eyebrow">CUENTA</p><h2 id="admin-session-title">Acceso de administrador</h2></div>
             <button id="logout-button" class="button button-outline" type="button">Cerrar sesión</button>
-          </section>
-        </div>
+          </section></div>
+        </section>
       </section>
       <section id="product-editor" class="admin-card editor-card" role="dialog" aria-modal="true" aria-labelledby="editor-title" tabindex="-1" hidden>
         <div class="card-heading product-editor-header">

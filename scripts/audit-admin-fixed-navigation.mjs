@@ -43,6 +43,8 @@ try{
       page.on("pageerror",error=>result.runtimeErrors.push({viewport:viewport.name,theme,message:error.message}));
       await page.goto(adminUrl,{waitUntil:"domcontentloaded",timeout:30000});
       await page.waitForFunction(()=>{const node=document.querySelector("#dashboard");return node&&!node.hidden;},null,{timeout:15000});
+      // Deterministic interaction checks: honor reduced-motion mode across all Admin stylesheets.
+      await page.addStyleTag({content:"html{scroll-behavior:auto!important}*,*::before,*::after{animation:none!important;transition:none!important}"});
 
       const nav=page.locator(".admin-nav");
       assert.equal(await nav.count(),1,"Exactly one Admin navigation is present");
@@ -187,7 +189,13 @@ try{
       await page.locator('#admin-panel-catalog [data-catalog-open="sale"]').click();
       await page.waitForFunction(()=>document.querySelector("#dashboard")?.dataset.activeModule==="sales"&&location.hash==="#sales");
       assert.equal(await page.locator(".sales-entry-details").evaluate(node=>node.open),true);
-      await page.locator('#admin-panel-sales [data-admin-nav="catalog"]').click();
+       await page.locator('#admin-panel-sales [data-operation-view="register"] [data-operation-back]').click();
+       await page.locator('#admin-panel-sales [data-operation-view="menu"]').waitFor({state:"visible"});
+       await page.locator('#admin-panel-sales [data-operation-open="summary"]').click();
+       await page.locator('#admin-panel-sales [data-operation-view="summary"]').waitFor({state:"visible"});
+      const salesInventoryShortcut=page.locator('#admin-panel-sales [data-admin-nav="catalog"]');
+      await salesInventoryShortcut.waitFor({state:"visible"});
+      await salesInventoryShortcut.evaluate(button=>button.click());
       await page.waitForFunction(()=>document.querySelector("#dashboard")?.dataset.activeModule==="catalog"&&location.hash==="#catalog");
       assert.equal(await nav.locator('[data-admin-nav="catalog"]').getAttribute("aria-current"),"page");
 

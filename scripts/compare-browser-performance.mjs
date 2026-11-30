@@ -39,6 +39,7 @@ const surfaces = [
       const dashboard = document.querySelector("#dashboard");
       return dashboard && !dashboard.hidden;
     }, null, { timeout: 12000 });
+
   } }
 ];
 const viewports = [
@@ -109,6 +110,15 @@ async function runSample(browser, variant, surface, viewport, iteration) {
   const started = Date.now();
   await page.goto(targetUrl, { waitUntil: "load", timeout: 30000 });
   await surface.ready(page);
+  if (surface.name === "admin") {
+    await page.waitForFunction((requiresOperationNavigation) => {
+      const dashboard = document.querySelector("#dashboard");
+      const navigation = document.querySelector(".admin-nav");
+      return navigation?.dataset.initialized === "true" &&
+        (!requiresOperationNavigation || dashboard?.dataset.operationNavigationInitialized === "true") &&
+        dashboard?.dataset.activeModule === "home";
+    }, variant.name === "candidate", { timeout: 10000 });
+  }
   await page.waitForLoadState("networkidle", { timeout: 5000 }).catch(() => {});
   await Promise.race([
     page.evaluate(() => document.fonts?.ready),
@@ -278,6 +288,8 @@ async function runSample(browser, variant, surface, viewport, iteration) {
     const initialSalesSummary = apiCalls["/api/admin/sales/summary"] || 0;
     const pdfLoadedAtStart = metrics.catalogPdfLoadedAtStart;
     await page.locator("#admin-nav-sales").click();
+    await page.waitForFunction(() => document.querySelector("#dashboard")?.dataset.activeModule === "sales" &&
+      document.querySelector('#admin-nav-sales')?.getAttribute("aria-current") === "page", null, { timeout: 5000 });
     const salesEndpointPath = new URL("/api/admin/sales", variant.baseUrl).pathname;
     await page.waitForFunction((expectedPath) =>
       performance.getEntriesByType("resource").some((entry) => {
@@ -290,11 +302,36 @@ async function runSample(browser, variant, surface, viewport, iteration) {
     await page.waitForTimeout(120);
     const salesAfterClick = apiCalls["/api/admin/sales"] || 0;
     const salesSummaryAfterClick = apiCalls["/api/admin/sales/summary"] || 0;
-    await page.locator("#admin-nav-pdf").click();
-    await page.locator("#preview-pdf").click();
-    // The PDF export now opens a design chooser before loading the PDF module.
+    await page.evaluate(() => {
+      window.location.hash = "pdf";
+    });
+    await page.waitForFunction(() => document.querySelector("#dashboard")?.dataset.activeModule === "pdf" &&
+      document.querySelector('#admin-nav-pdf')?.getAttribute("aria-current") === "page" &&
+      document.querySelector("#admin-panel-pdf")?.hidden === false, null, { timeout: 5000 });
+    if (variant.name === "candidate") {
+      await page.evaluate(() => {
+        const filters = document.querySelector('#admin-panel-pdf [data-operation-view="menu"] [data-operation-open="filters"]');
+        if (!filters) throw new Error("PDF filter operation is missing from the candidate Admin");
+        filters.click();
+      });
+      await page.waitForFunction(() =>
+        document.querySelector('#admin-panel-pdf [data-operation-view="filters"]')?.hidden === false,
+        null,
+        { timeout: 5000 }
+      );
+    }
+    await page.evaluate(() => {
+      const preview = document.querySelector("#preview-pdf");
+      if (!preview) throw new Error("PDF preview control is missing");
+      preview.click();
+    });
+    // The PDF export opens a design chooser before loading the PDF module.
     if (await page.locator("#pdf-design-dialog").count()) {
-      await page.locator("#pdf-design-preview").click();
+      await page.waitForFunction(() => document.querySelector("#pdf-design-dialog")?.open === true,
+        null,
+        { timeout: 5000 }
+      );
+      await page.evaluate(() => document.querySelector("#pdf-design-preview")?.click());
     }
     await page.waitForFunction(() =>
       performance.getEntriesByType("resource").some((entry) => entry.name.includes("catalog-pdf.js")),

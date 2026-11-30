@@ -1,0 +1,171 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const [html,controller,navigation,catalogNavigation,adminJs,styles,worker]=await Promise.all([
+  readFile(new URL("../public/admin/index.html",import.meta.url),"utf8"),
+  readFile(new URL("../public/assets/admin-operations-navigation.js",import.meta.url),"utf8"),
+  readFile(new URL("../public/assets/admin-navigation.js",import.meta.url),"utf8"),
+  readFile(new URL("../public/assets/admin-catalog-navigation.js",import.meta.url),"utf8"),
+  readFile(new URL("../public/assets/admin-v2.js",import.meta.url),"utf8"),
+  readFile(new URL("../public/assets/admin-mobile-pwa.css",import.meta.url),"utf8"),
+  readFile(new URL("../public/admin/sw.js",import.meta.url),"utf8")
+]);
+
+const operationModules={
+  sales:["register","summary","history"],
+  expenses:["register","summary","history"],
+  credits:["customer-form","customer-directory","portfolio"],
+  pdf:["filters","design"],
+  settings:["storefront","data","contacts","account"]
+};
+
+test("Sales module separates registration, financial summary and transaction history",()=>{
+  const start=html.indexOf('id="admin-panel-sales"');
+  const end=html.indexOf('id="admin-panel-expenses"',start);
+  const panel=html.slice(start,end);
+  assert.match(panel,/data-operation-view="menu"/u);
+  for(const view of operationModules.sales){
+    assert.match(panel,new RegExp('data-operation-view="'+view+'"'));
+    assert.match(panel,new RegExp('data-operation-view="'+view+'"[^>]*hidden'));
+  }
+  for(const action of operationModules.sales)assert.match(panel,new RegExp('data-operation-open="'+action+'"'));
+  assert.match(panel,/class="sales-entry-details"/u);
+  assert.match(panel,/id="sales-summary-cards"/u);
+  assert.match(panel,/id="sales-table"/u);
+});
+
+test("Expenses module separates registration, monthly results and expense movements",()=>{
+  const start=html.indexOf('id="admin-panel-expenses"');
+  const end=html.indexOf('id="admin-panel-home"',start);
+  const panel=html.slice(start,end);
+  for(const view of operationModules.expenses){
+    assert.match(panel,new RegExp('data-operation-view="'+view+'"'));
+    assert.match(panel,new RegExp('data-operation-open="'+view+'"'));
+  }
+  assert.match(panel,/id="expenses-month"/u);
+  assert.match(panel,/id="operating-expense-form"/u);
+  assert.match(panel,/id="operating-expense-summary"/u);
+  assert.match(panel,/id="operating-expenses-list"/u);
+});
+
+test("Credits module separates customer form, customer directory and credit portfolio",()=>{
+  const start=html.indexOf('id="admin-panel-credits"');
+  const end=html.indexOf('id="admin-panel-pdf"',start);
+  const panel=html.slice(start,end);
+  for(const view of operationModules.credits){
+    assert.match(panel,new RegExp('data-operation-view="'+view+'"'));
+    assert.match(panel,new RegExp('data-operation-view="'+view+'"[^>]*hidden'));
+  }
+  assert.match(panel,/id="new-customer"/u);
+  assert.match(panel,/id="customer-form"/u);
+  assert.match(panel,/id="customers-list"/u);
+  assert.match(panel,/id="credits-credit-outstanding"/u);
+  assert.match(panel,/id="credit-orders-table"/u);
+  assert.match(panel,/id="credit-new-order"/u);
+  assert.match(panel,/class="catalog-module-card credits-menu-action"/u);
+  assert.match(panel,/Registrar venta a crédito/u);
+  assert.match(panel,/id="credit-payment-dialog"/u);
+});
+
+test("PDF module separates product filters from design, campaign and watermark options",()=>{
+  const start=html.indexOf('id="admin-panel-pdf"');
+  const end=html.indexOf('id="pdf-design-dialog"',start);
+  const panel=html.slice(start,end);
+  for(const view of operationModules.pdf){
+    assert.match(panel,new RegExp('data-operation-view="'+view+'"'));
+  }
+  for(const id of ["pdf-availability","pdf-classification","pdf-product-type","pdf-category","preview-pdf","export-pdf"]){
+    assert.match(panel,new RegExp('id="'+id+'"'));
+  }
+  assert.match(panel,/data-operation-action="open-pdf-design"/u);
+  assert.match(html,/id="pdf-template"/u);
+  assert.match(html,/id="pdf-campaign"/u);
+  assert.match(html,/id="pdf-watermark-mode"/u);
+  assert.match(html,/id="pdf-watermark-opacity"/u);
+  assert.match(html,/id="pdf-watermark-size"/u);
+});
+
+test("Operation navigation supports back focus, resets on module changes and accepts quick-operation routes",()=>{
+  assert.match(controller,/function initializeAdminOperationNavigation\(\)/u);
+  assert.match(controller,/data-operation-open/u);
+  assert.match(controller,/data-operation-back/u);
+  assert.match(controller,/returnFocus\.set\(module, opener\)/u);
+  assert.match(controller,/jb:admin-module-change/u);
+  assert.match(controller,/jb:admin-operation-open/u);
+  assert.ok(controller.includes('if (focusTarget) panel.scrollIntoView({ block: "start", behavior: "instant" });'));
+  assert.match(controller,/data-operation-action="open-pdf-design"/u);
+  assert.match(navigation,/jb:admin-operation-open/u);
+  assert.match(catalogNavigation,/jb:admin-operation-open/u);
+  assert.match(adminJs,/jb:admin-operation-open/u);
+});
+
+test("Existing business-operation IDs and event handlers remain unique",()=>{
+  for(const id of [
+    "sale-form","sales-period","sales-summary-cards","sales-table",
+    "operating-expense-form","expenses-month","operating-expense-summary","operating-expenses-list",
+    "customer-form","customer-full-name","customers-list","credit-new-order","credit-orders-table",
+    "credit-payment-dialog","credit-payment-form","credit-payment-history",
+    "pdf-availability","pdf-classification","pdf-product-type","pdf-category",
+    "preview-pdf","export-pdf","pdf-design-dialog","pdf-design-generate"
+  ]){
+    assert.equal((html.match(new RegExp('id="'+id+'"',"g"))||[]).length,1,"Expected one existing hook for "+id);
+  }
+  assert.match(adminJs,/function initializeSalesForm\(\)/u);
+  assert.match(adminJs,/function initializeOperatingExpenses\(\)/u);
+  assert.match(adminJs,/function openCreditSaleFromWallet\(\)/u);
+  assert.match(adminJs,/async function generateCatalogPdf/u);
+  assert.match(adminJs,/\$\("#credit-new-order"\)\?\.addEventListener\("click", openCreditSaleFromWallet\)/u);
+});
+
+test("All Admin modules remain dashboard siblings and client profile dialog closes before PDF",()=>{
+  const dashboardStart=html.indexOf('<section id="dashboard"');
+  const dashboardEnd=html.indexOf('</main>',dashboardStart);
+  const dashboard=html.slice(dashboardStart,dashboardEnd);
+  for(const module of ["home","catalog","sales","expenses","credits","pdf","settings"]){
+    assert.match(dashboard,new RegExp('<section id="admin-panel-'+module+'"[^>]*data-admin-panel="'+module+'"'));
+  }
+  const profileEnd=html.indexOf('</dialog>',html.indexOf('<dialog id="customer-profile-dialog"'));
+  const pdfStart=html.indexOf('<section id="admin-panel-pdf"');
+  assert.ok(profileEnd>0 && profileEnd<pdfStart,"Customer profile dialog must close before PDF module starts");
+  const afterProfileDialog=html.slice(profileEnd+"</dialog>".length,pdfStart);
+  assert.match(afterProfileDialog,/^\s*$/u,"No stray section closing tag may appear between the profile dialog and PDF module");
+  const dashboardClose=html.lastIndexOf("</section>\n  </main>");
+  assert.ok(dashboardClose>pdfStart,"PDF module must remain inside the dashboard root");
+});
+
+test("Operation menus and subviews remain touch-friendly and responsive",()=>{
+  assert.match(styles,/\.admin-operation-subview-heading/u);
+  assert.match(styles,/\.admin-operation-menu-intro h2\{[^}]*font-size:clamp\(20px,2\.5vw,22px\)/u);
+  assert.match(styles,/\.admin-operation-back\{[^}]*min-height:44px/u);
+  assert.ok(styles.includes(".admin-body .admin-operation-view[hidden]{display:none!important;}"));
+  assert.match(styles,/\.catalog-module-card:focus-visible/u);
+  assert.match(styles,/@media\(max-width:650px\)/u);
+});
+
+
+test("Settings module groups existing configuration controls into four operation categories",()=>{
+  const start=html.indexOf('id="admin-panel-settings"');
+  const end=html.indexOf('id="product-editor"',start);
+  const panel=html.slice(start,end);
+  assert.match(panel,/data-operation-view="menu"/u);
+  for(const view of operationModules.settings){
+    assert.match(panel,new RegExp('data-operation-view="'+view+'"'));
+    assert.match(panel,new RegExp('data-operation-view="'+view+'"[^>]*hidden'));
+    assert.match(panel,new RegExp('data-operation-open="'+view+'"'));
+  }
+  for(const id of ["open-public-catalog","public-catalog-url","copy-public-catalog-url","catalog-settings-form","storefront-form","export-json","export-csv","verify-catalog-backup","contact-form","contact-list","remember-session-setting","logout-button"]){
+    assert.equal((panel.match(new RegExp('id="'+id+'"',"g"))||[]).length,1,"Expected one settings control: "+id);
+  }
+  for(const id of ["public-catalog-share","catalog-settings-card","storefront-admin-card"])assert.match(panel.slice(panel.indexOf('data-operation-view="storefront"'),panel.indexOf('data-operation-view="data"')),new RegExp(id));
+  assert.match(panel.slice(panel.indexOf('data-operation-view="data"'),panel.indexOf('data-operation-view="contacts"')),/admin-backup-card/u);
+  assert.match(panel.slice(panel.indexOf('data-operation-view="contacts"'),panel.indexOf('data-operation-view="account"')),/contact-form/u);
+  assert.match(panel.slice(panel.indexOf('data-operation-view="account"'),panel.length),/logout-button/u);
+});
+
+test("PWA shell precaches the operation controller and rotates its shell cache",()=>{
+  assert.match(html,/admin-operations-navigation\.js\?v=20261130-settings-operations-v1/u);
+  assert.match(worker,/perfumeria-jb-admin-shell-v45/u);
+  assert.match(worker,/"\/assets\/admin-operations-navigation\.js"/u);
+  assert.match(worker,/cache\.addAll\(STATIC_ASSETS\)/u);
+});

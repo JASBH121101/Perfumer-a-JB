@@ -56,6 +56,9 @@ function initializeAdminCatalogNavigation() {
         catalog.querySelector("#new-product")?.click();
       } else if (action === "sale") {
         dashboard?.querySelector('.admin-nav [data-admin-nav="sales"]')?.click();
+        dashboard?.dispatchEvent(new CustomEvent("jb:admin-operation-open", {
+          detail: { module: "sales", view: "register" }
+        }));
         const saleForm = dashboard?.querySelector(".sales-entry-details");
         if (saleForm) saleForm.open = true;
       } else if (action === "suppliers") {

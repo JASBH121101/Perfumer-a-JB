@@ -57,7 +57,7 @@ test("Navigation activation updates active state and hides every inactive panel"
   assert.match(navigation, /setAttribute\("aria-current", "page"\)/);
   assert.match(navigation, /dashboard\.dataset\.activeModule = key/);
   assert.match(navigation, /navigation\.dataset\.activeModule = key/);
-  assert.match(navigation, /window\.scrollTo\(\{ top: 0, behavior: "auto" \}\)/);
+  assert.match(navigation, /window\.scrollTo\(\{ top: 0, behavior: "instant" \}\)/);
 });
 
 test("Quick actions still open the corresponding module and sale entry", () => {
