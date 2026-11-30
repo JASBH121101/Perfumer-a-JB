@@ -46,8 +46,8 @@
 - Confirmada la presencia de las rutas `/api/admin/inventory/rotation` y `/api/admin/operating-expenses` en el script activo.
 - Se preservaron los bindings existentes: `DATABASE_URL`, `AUTH_PEPPER`, `JB_RATE_LIMIT_IDENTITY_SECRET`, bucket R2 `perfumeria-jb-assets`, `ALLOWED_ORIGINS` y los cuatro rate limits (10/40/20/120 por minuto).
 - El Worker separado `jb-parfums-erp-api-production` y los recursos del ERP `erp-perfume` no se modificaron.
-- Verificación HTTP externa posterior al despliegue ejecutada desde GitHub Actions run `#1475` (commit `19d66dc1a05ab357188b2a7673e19a90888d29e6`): CORS preflight `204`, health `200` con Neon `connected`, setup-status `200`, catálogo `200` y autorización `401` JSON para sesión, bootstrap, contactos, rotación 30 días, gastos operativos y resumen mensual. Pasó para `https://jasbh121101.github.io` y `https://perfumeria-jb.pages.dev`.
-- JB Expert QA run `#1475` sobre el mismo commit terminó `success`: dependencias, tests de contrato/migración, Worker dry-run, auditoría JB Expert QA y responsive/accesibilidad en verde. Las auditorías de PR y medición visual de storefront en vivo se omitieron por ser un evento push, no PR/dispatch.
+- Verificación HTTP externa posterior al despliegue ejecutada desde GitHub Actions run `#663` (commit `19d66dc1a05ab357188b2a7673e19a90888d29e6`): CORS preflight `204`, health `200` con Neon `connected`, setup-status `200`, catálogo `200` y autorización `401` JSON para sesión, bootstrap, contactos, rotación 30 días, gastos operativos y resumen mensual. Pasó para `https://jasbh121101.github.io` y `https://perfumeria-jb.pages.dev`.
+- JB Expert QA run `#1474` sobre el mismo commit terminó `success`: dependencias, tests de contrato/migración, Worker dry-run, auditoría JB Expert QA y responsive/accesibilidad en verde. Las auditorías de PR y medición visual de storefront en vivo se omitieron por ser un evento push, no PR/dispatch.
 
 ## Estado real de rotación al cierre
 - La base contiene 3 productos, todos con `stock_quantity = 0`.
