@@ -78,10 +78,10 @@ test("Block 2 keeps Android visual-viewport handling and independently scrollabl
 
 
 test("Mobile Admin audit follows the modular Catalog navigation before touching hidden controls", () => {
-  assert.match(mobileAudit, /catalog-workspace-menu \\[data-catalog-workspace-open="products"\\]/u);
-  assert.match(mobileAudit, /catalog-workspace-menu \\[data-catalog-workspace-open="categories"\\]/u);
-  assert.match(mobileAudit, /catalog-workspace-products.{0,120}waitFor\\(\\{state:"visible"/u);
-  assert.match(mobileAudit, /catalog-workspace-categories.{0,120}waitFor\\(\\{state:"visible"/u);
+  assert.match(mobileAudit, /catalog-workspace-menu \[data-catalog-workspace-open="products"\]/u);
+  assert.match(mobileAudit, /catalog-workspace-menu \[data-catalog-workspace-open="categories"\]/u);
+  assert.match(mobileAudit, /catalog-workspace-products.{0,120}waitFor\(\{state:"visible"/u);
+  assert.match(mobileAudit, /catalog-workspace-categories.{0,120}waitFor\(\{state:"visible"/u);
 });
 
 test("Block 1–2 versioned assets and Admin shell cache are refreshed", () => {
