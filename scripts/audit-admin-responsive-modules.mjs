@@ -49,14 +49,40 @@ try{
            if(!button.getClientRects().length) throw new Error("Admin navigation control is not rendered");
            button.click();
          });
-         await page.waitForFunction(expectedModule=>{
-           const dashboard=document.querySelector("#dashboard");
-           const panel=document.querySelector(`[data-admin-panel="${expectedModule}"]`);
-           if(dashboard?.dataset.activeModule!==expectedModule || !panel || panel.hidden) return false;
-           const style=getComputedStyle(panel);
-           const rect=panel.getBoundingClientRect();
-           return style.display!=="none" && style.visibility!=="hidden" && rect.width>0 && rect.height>0;
-         },module,{timeout:5000});
+         try {
+           await page.waitForFunction(expectedModule=>{
+             const dashboard=document.querySelector("#dashboard");
+             const panel=document.querySelector(`[data-admin-panel="${expectedModule}"]`);
+             if(dashboard?.dataset.activeModule!==expectedModule || !panel || panel.hidden) return false;
+             const style=getComputedStyle(panel);
+             const rect=panel.getBoundingClientRect();
+             return style.display!=="none" && style.visibility!=="hidden" && rect.width>0 && rect.height>0;
+           },module,{timeout:5000});
+         } catch(error) {
+           const state=await page.evaluate(expectedModule=>{
+             const dashboard=document.querySelector("#dashboard");
+             const panel=document.querySelector(`[data-admin-panel="${expectedModule}"]`);
+             const button=document.querySelector(`.admin-nav [data-admin-nav="${expectedModule}"]`);
+             const rect=panel?.getBoundingClientRect();
+             const style=panel?getComputedStyle(panel):null;
+             return {
+               expectedModule,
+               activeModule:dashboard?.dataset.activeModule,
+               hash:location.hash,
+               navigationInitialized:document.querySelector(".admin-nav")?.dataset.initialized,
+               operationNavigationInitialized:dashboard?.dataset.operationNavigationInitialized,
+               ariaCurrent:button?.getAttribute("aria-current"),
+               buttonDisabled:button?.disabled,
+               panelHidden:panel?.hidden,
+               display:style?.display,
+               visibility:style?.visibility,
+               width:rect?.width,
+               height:rect?.height,
+               parentHidden:Boolean(panel?.parentElement.closest("[hidden]"))
+             };
+           },module);
+           throw new Error(`Responsive navigation failed for ${viewport.name}/${theme}/${module}: ${JSON.stringify(state)}; ${error.message}`);
+         }
         const panel=page.locator(`[data-admin-panel="${module}"]`);
         const panelVisibility=await panel.evaluate(node=>{
           const style=getComputedStyle(node);
