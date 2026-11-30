@@ -121,6 +121,8 @@ try{
           check("Catalog progressive menus, focus restoration and product editor fit responsive viewport",{viewport:viewport.name,theme,menuButtons,formGeometry,supplierSubviewCount:4});
         }
         if(module==="credits"&&viewport.width<=650){
+          await page.locator('[data-admin-panel="credits"] [data-operation-open="portfolio"]').click();
+          await page.locator('[data-admin-panel="credits"] [data-operation-view="portfolio"]').waitFor({state:"visible"});
           const ledger=await page.evaluate(()=>{
             const panel=document.querySelector('[data-admin-panel="credits"]');
             const wrap=panel?.querySelector(".credits-order-history .table-wrap");
