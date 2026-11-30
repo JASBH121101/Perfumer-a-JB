@@ -1007,8 +1007,40 @@ try{
   await page.locator('#products-table [data-edit="qa-product-2"]').click();
   await editor.waitFor({state:"visible"});
   await page.locator('#product-form [name="name"]').fill("QA Simulated Delete Refresh Failure");
+  const recoveryEditValidity = await page.locator("#product-form").evaluate(form => ({
+    valid: form.checkValidity(),
+    invalidFields: [...form.elements].filter(field => !field.checkValidity()).map(field => ({
+      name: field.name || field.id || field.tagName,
+      value: field.value,
+      message: field.validationMessage
+    }))
+  }));
+  assert.equal(recoveryEditValidity.valid, true,
+    "The product retained after a simulated DELETE failure must remain editable: " + JSON.stringify(recoveryEditValidity));
+  const recoveryEditResponsePromise = page.waitForResponse(response => {
+    const url = new URL(response.url());
+    return url.pathname === "/api/admin/products/qa-product-2" && response.request().method() === "PUT";
+  }, { timeout: 10000 }).catch(() => null);
   await page.locator("#product-form button[type=submit]").click();
-  await page.waitForFunction(()=>document.querySelector("#products-table")?.textContent.includes("QA Simulated Delete Refresh Failure"));
+  const recoveryEditResponse = await recoveryEditResponsePromise;
+  if (!recoveryEditResponse) {
+    const recoveryEditState = await page.locator("#product-form").evaluate(form => ({
+      editorHidden: document.querySelector("#product-editor")?.hidden,
+      busy: form.hasAttribute("aria-busy"),
+      saveDisabled: form.querySelector('button[type="submit"]')?.disabled,
+      formMessage: document.querySelector("#editor-message")?.textContent,
+      adminMessage: document.querySelector("#admin-message")?.textContent,
+      name: form.elements.name?.value,
+      invalidFields: [...form.elements].filter(field => !field.checkValidity()).map(field => ({
+        name: field.name || field.id || field.tagName,
+        value: field.value,
+        message: field.validationMessage
+      }))
+    }));
+    throw new Error("Editing the retained synthetic product did not send PUT: " + JSON.stringify(recoveryEditState));
+  }
+  assert.equal(recoveryEditResponse.status(), 200, "The retained product must save before the simulated refresh failure");
+  await page.waitForFunction(()=>document.querySelector("#products-table")?.textContent.includes("QA Simulated Delete Refresh Failure"),null,{timeout:10000});
   await page.evaluate(() => {
     window.__qaAdminMessageHistory = [];
     const node = document.querySelector("#admin-message");
