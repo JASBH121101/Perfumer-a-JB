@@ -10,6 +10,7 @@ const STATIC_ASSETS=[
   "/assets/admin-catalog-navigation.js",
   "/assets/admin-v2.js",
   "/assets/admin-session.js",
+  "/assets/admin-date-format.js",
   "/assets/inventory-metrics.js",
   "/assets/catalog-transfer.js",
   "/assets/catalog-pdf.js",
