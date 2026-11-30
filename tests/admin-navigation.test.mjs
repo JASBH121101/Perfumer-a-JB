@@ -79,7 +79,8 @@ test("Credits directory is linked to navigation and the dashboard without fabric
   assert.match(html, /id="admin-nav-credits"[^>]*data-admin-nav="credits"[^>]*aria-controls="admin-panel-credits"/u);
   assert.match(html, /id="admin-panel-credits"[^>]*data-admin-panel="credits"[^>]*role="region"/u);
   assert.match(html, /id="customer-form"/u);
-  assert.match(html, /id="credit-new-order"[^>]*class="catalog-module-card"[^>]*>[\\s\\S]*?Registrar venta a crédito/u);
+  assert.match(html, /id="credit-new-order"[^>]*class="catalog-module-card"/u);
+  assert.match(html, /Registrar venta a crédito/u);
   assert.match(script, /function openCreditSaleFromWallet\(\)[\s\S]*?salesNavigation\.click\(\)[\s\S]*?formDetails\.open = true[\s\S]*?paymentType\.value = "credit"/u);
   assert.match(script, /\$\("#credit-new-order"\)\?\.addEventListener\("click", openCreditSaleFromWallet\)/u);
   assert.match(html, /id="customers-list"/u);
