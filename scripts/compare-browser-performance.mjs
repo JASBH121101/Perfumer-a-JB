@@ -308,14 +308,23 @@ async function runSample(browser, variant, surface, viewport, iteration) {
     await page.waitForFunction(() => document.querySelector("#dashboard")?.dataset.activeModule === "pdf" &&
       document.querySelector('#admin-nav-pdf')?.getAttribute("aria-current") === "page" &&
       document.querySelector("#admin-panel-pdf")?.hidden === false, null, { timeout: 5000 });
-    await page.locator("#admin-panel-pdf").waitFor({state:"visible",timeout:5000});
     if (variant.name === "candidate") {
-      const pdfMenu = page.locator('#admin-panel-pdf [data-operation-view="menu"]');
-      await pdfMenu.waitFor({state:"visible",timeout:5000});
-      await pdfMenu.locator('[data-operation-open="filters"]').click();
-      await page.locator('#admin-panel-pdf [data-operation-view="filters"]').waitFor({state:"visible",timeout:5000});
+      await page.evaluate(() => {
+        const filters = document.querySelector('#admin-panel-pdf [data-operation-view="menu"] [data-operation-open="filters"]');
+        if (!filters) throw new Error("PDF filter operation is missing from the candidate Admin");
+        filters.click();
+      });
+      await page.waitForFunction(() =>
+        document.querySelector('#admin-panel-pdf [data-operation-view="filters"]')?.hidden === false,
+        null,
+        { timeout: 5000 }
+      );
     }
-    await page.locator("#preview-pdf").click();
+    await page.evaluate(() => {
+      const preview = document.querySelector("#preview-pdf");
+      if (!preview) throw new Error("PDF preview control is missing");
+      preview.click();
+    });
     // The PDF export now opens a design chooser before loading the PDF module.
     if (await page.locator("#pdf-design-dialog").count()) {
       await page.locator("#pdf-design-preview").click();
