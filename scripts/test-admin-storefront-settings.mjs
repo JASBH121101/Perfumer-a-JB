@@ -30,6 +30,12 @@ const result = {
   passed: false
 };
 const check = (name, details = {}) => result.checks.push({ name, passed: true, ...details });
+const openStorefrontSettings = async () => {
+  const settingsPanel = page.locator("#admin-panel-settings");
+  await settingsPanel.locator('[data-operation-open="storefront"]').click();
+  await settingsPanel.locator('[data-operation-view="storefront"]').waitFor({ state: "visible", timeout: 5000 });
+  await settingsPanel.locator("#storefront-form").waitFor({ state: "visible", timeout: 5000 });
+};
 const recordFailure = (name, error) => {
   result.checks.push({ name, passed: false, error: error instanceof Error ? error.message : String(error) });
 };
@@ -78,7 +84,7 @@ try {
   check("Synthetic session opens the real Admin dashboard");
 
   await page.locator('[data-admin-nav="settings"]').click();
-  await page.locator("#storefront-form").waitFor({ state: "visible" });
+  await openStorefrontSettings();
   assert.equal(await page.locator("#storefront-template").inputValue(), "classic");
   assert.equal(await page.locator("#storefront-campaign").inputValue(), "none");
   assert.equal(await page.locator("#storefront-campaign-enabled").isDisabled(), true);
@@ -107,7 +113,7 @@ try {
     return dashboard && !dashboard.hidden;
   }, null, { timeout: 15000 });
   await page.locator('[data-admin-nav="settings"]').click();
-  await page.locator("#storefront-template").waitFor({ state: "visible" });
+  await openStorefrontSettings();
   assert.equal(await page.locator("#storefront-template").inputValue(), "editorial");
   assert.equal(await page.locator("#storefront-campaign").inputValue(), "mothers-day");
   assert.equal(await page.locator("#storefront-campaign-enabled").isChecked(), true);
