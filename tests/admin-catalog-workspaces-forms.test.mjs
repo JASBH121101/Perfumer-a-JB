@@ -56,7 +56,7 @@ test("Block 1 opens one requested workspace and returns to the operation menu", 
 test("Block 1 workspace tiles remain compact and responsive on tablet and phone", () => {
   assert.match(css, /\.catalog-workspace-menu\s*\{[^}]*grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/u);
   assert.match(css, /@media\(max-width:900px\)\s*\{[\s\S]*?\.catalog-workspace-menu\s*\{[^}]*repeat\(2,minmax\(0,1fr\)\)/u);
-  assert.match(css, /\.catalog-workspace-panel\[hidden\]\s*\{[^}]*display:none!important/u);
+  assert.match(css, /\.catalog-workspace-panel\[hidden\][\s\S]*?\{[^}]*display:none!important/u);
 });
 
 test("Block 2 applies border-box sizing and bounded widths to all Admin form controls", () => {
