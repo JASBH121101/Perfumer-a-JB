@@ -14,7 +14,8 @@
   <link rel="stylesheet" href="../assets/styles.css?v=20261123-audience-chart-v1">
   <link rel="stylesheet" href="../assets/admin-mobile-pwa.css?v=20261130-admin-legibility-12px-v1">
   <script src="../assets/runtime-config.js"></script>
-  <script type="module" src="../assets/admin-navigation.js?v=20261129-operating-expenses-ux-v1"></script>
+  <script type="module" src="../assets/admin-navigation.js?v=20261130-catalog-menu-v1"></script>
+  <script type="module" src="../assets/admin-catalog-navigation.js?v=20261130-catalog-menu-v1"></script>
   <script type="module" src="../assets/admin-v2.js?v=20261129-operating-expenses-ux-v1"></script>
 </head>
 <body class="admin-body">
@@ -415,6 +416,17 @@
       </section>
 
       <section id="admin-panel-catalog" class="admin-module" data-admin-panel="catalog" role="region" aria-labelledby="admin-nav-catalog">
+        <section id="catalog-menu" class="admin-card catalog-module-menu" aria-labelledby="catalog-menu-title">
+          <header class="catalog-menu-heading"><p class="eyebrow">OPERACIONES</p><h2 id="catalog-menu-title">Catálogo</h2><p class="muted">Elegí qué querés administrar.</p></header>
+          <div class="catalog-module-grid">
+            <button class="catalog-module-card" type="button" data-catalog-open="products"><span class="catalog-module-icon" aria-hidden="true">▤</span><span><strong>Productos</strong><small>Consultar, buscar, filtrar y editar inventario</small></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button>
+            <button class="catalog-module-card" type="button" data-catalog-open="new-product"><span class="catalog-module-icon" aria-hidden="true">＋</span><span><strong>Nuevo producto</strong><small>Registrar una fragancia o artículo</small></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button>
+            <button class="catalog-module-card" type="button" data-catalog-open="sale"><span class="catalog-module-icon" aria-hidden="true">＄</span><span><strong>Registrar venta / reventa</strong><small>Abrir el registro de ventas</small></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button>
+            <button class="catalog-module-card" type="button" data-catalog-open="suppliers"><span class="catalog-module-icon" aria-hidden="true">♧</span><span><strong>Proveedores y compras</strong><small>Agregar proveedor, registrar compra y consultar historial</small></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button>
+          </div>
+        </section>
+        <section id="catalog-products-view" class="catalog-subview" data-catalog-view="products" hidden>
+          <header class="catalog-subview-heading"><button type="button" class="button button-outline" data-catalog-back>← Menú Catálogo</button><div><p class="eyebrow">INVENTARIO</p><h2>Productos</h2></div></header>
         <div class="admin-layout">
           <section class="admin-card product-catalog-admin-card">
             <div class="card-heading">
@@ -441,12 +453,25 @@
             <form id="category-form" class="inline-form"><label class="sr-only" for="category-name">Nombre de categoría</label><input id="category-name" name="name" maxlength="80" required><button class="button button-outline" type="submit">Agregar</button></form><ul id="category-list" class="category-list"></ul>
           </section>
         </div>
+        </section>
+        <section id="catalog-suppliers-view" class="catalog-subview" data-catalog-view="suppliers" hidden>
+          <header class="catalog-subview-heading"><button type="button" class="button button-outline" data-catalog-back>← Menú Catálogo</button><div><p class="eyebrow">ABASTECIMIENTO</p><h2>Proveedores y compras</h2></div></header>
         <section class="admin-card procurement-card" aria-labelledby="procurement-title">
           <div class="card-heading procurement-heading">
             <div><p class="eyebrow">ABASTECIMIENTO</p><h2 id="procurement-title">Proveedores y compras</h2><p class="muted">Registrá entradas de mercancía, costos y pagos pendientes en un solo lugar.</p></div>
             <span id="procurement-summary-count" class="muted">—</span>
           </div>
-          <div class="procurement-layout">
+          <section id="supplier-module-menu" class="supplier-module-menu" data-supplier-view="menu">
+            <div class="catalog-module-grid supplier-module-grid">
+              <button class="catalog-module-card" type="button" data-supplier-open="register"><span class="catalog-module-icon" aria-hidden="true">＋</span><span><strong>Agregar proveedor</strong><small>Registrar datos y condiciones</small></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button>
+              <button class="catalog-module-card" type="button" data-supplier-open="directory"><span class="catalog-module-icon" aria-hidden="true">☷</span><span><strong>Directorio</strong><small>Buscar y administrar proveedores</small></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button>
+              <button class="catalog-module-card" type="button" data-supplier-open="purchase"><span class="catalog-module-icon" aria-hidden="true">↙</span><span><strong>Registrar compra</strong><small>Entrada de mercancía y pagos</small></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button>
+              <button class="catalog-module-card" type="button" data-supplier-open="history"><span class="catalog-module-icon" aria-hidden="true">◷</span><span><strong>Historial de compras</strong><small>Consultar compras y saldos</small></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button>
+            </div>
+          </section>
+          <div class="procurement-layout" data-procurement-layout>
+
+                        <section id="supplier-register-view" class="supplier-operation-view" data-supplier-view="register" hidden><header class="supplier-operation-heading"><button type="button" class="button button-outline" data-supplier-back>← Proveedores y compras</button><h3>Agregar proveedor</h3></header>
             <section class="procurement-panel" aria-labelledby="supplier-form-title">
               <div class="card-heading"><div><h3 id="supplier-form-title">Registrar proveedor</h3></div></div>
               <form id="supplier-form" class="form-grid procurement-form">
@@ -469,13 +494,17 @@
                 </div>
               </form>
             </section>
+                        </section>
+            <section id="supplier-directory-view" class="supplier-operation-view" data-supplier-view="directory" hidden><header class="supplier-operation-heading"><button type="button" class="button button-outline" data-supplier-back>← Proveedores y compras</button><h3>Directorio de proveedores</h3></header>
             <section class="procurement-panel" aria-labelledby="supplier-directory-title">
               <div class="card-heading"><div><h3 id="supplier-directory-title">Directorio de proveedores</h3></div></div>
               <label class="supplier-search-label">Buscar proveedor<input id="suppliers-search" type="search" autocomplete="off" spellcheck="false" placeholder="Nombre, contacto o ciudad"></label>
               <p id="suppliers-list-summary" class="product-list-summary" role="status" aria-live="polite">Cargando proveedores…</p>
               <ul id="suppliers-list" class="category-list supplier-list"></ul>
             </section>
+            </section>
           </div>
+          <section id="supplier-purchase-view" class="supplier-operation-view" data-supplier-view="purchase" hidden><header class="supplier-operation-heading"><button type="button" class="button button-outline" data-supplier-back>← Proveedores y compras</button><h3>Registrar compra</h3></header>
           <section class="procurement-panel purchase-entry-panel" aria-labelledby="purchase-form-title">
             <div class="card-heading"><div><p class="eyebrow">ENTRADA DE MERCANCÍA</p><h3 id="purchase-form-title">Registrar compra</h3></div></div>
             <form id="purchase-form" class="form-grid procurement-form">
@@ -511,13 +540,19 @@
               </div>
             </form>
           </section>
-          <section class="procurement-panel purchase-history-panel" aria-labelledby="purchase-history-title">
+                      </section>
+          </section>
+          <section id="supplier-history-view" class="supplier-operation-view" data-supplier-view="history" hidden><header class="supplier-operation-heading"><button type="button" class="button button-outline" data-supplier-back>← Proveedores y compras</button><h3>Historial de compras</h3></header>
+            <section class="procurement-panel purchase-history-panel" aria-labelledby="purchase-history-title">
             <div class="card-heading"><div><p class="eyebrow">HISTORIAL</p><h3 id="purchase-history-title">Compras a proveedores</h3></div><span id="purchase-history-count" class="muted">—</span></div>
             <div id="purchase-payables-summary" class="purchase-payables-summary" aria-live="polite"></div>
             <div class="table-wrap admin-table-wrap">
               <table><thead><tr><th>Fecha</th><th>Proveedor</th><th>Detalle</th><th>Total</th><th>Pagado</th><th>Pendiente</th><th>Acciones</th></tr></thead>
               <tbody id="purchase-history-table"><tr><td colspan="7" class="muted">Cargando compras…</td></tr></tbody></table>
             </div>
+          </section>
+        </section>
+            </section>
           </section>
         </section>
         <dialog id="supplier-profile-dialog" class="supplier-profile-dialog" aria-labelledby="supplier-profile-title">
