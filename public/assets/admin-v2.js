@@ -635,13 +635,13 @@ async function refreshInventoryIntelligence() {
     const out=inventoryIntelligence.filter(item=>item.status==="out").length;
     const low=inventoryIntelligence.filter(item=>item.status==="low").length;
     const reorder=inventoryIntelligence.reduce((sum,item)=>sum+Number(item.suggestedReorder||0),0);
-    summary.innerHTML='<article><span>Agotados</span><strong>'+out+'</strong></article><article><span>Stock bajo</span><strong>'+low+'</strong></article><article><span>Unidades sugeridas</span><strong>'+reorder+'</strong></article>';
+    summary.innerHTML='<article><span>Agotados</span><strong>'+out+'</strong></article><article><span>Stock bajo</span><strong>'+low+'</strong></article><article><span>Reposición · 14 días</span><strong>'+reorder+'</strong></article>';
   }
   if(host)host.innerHTML=inventoryIntelligence.map(item=>{
     const stockStatus=item.status==="out"?"Agotado":item.status==="low"?"Stock bajo":"Normal";
     const coverage=item.coverageDays===null?"Sin rotación":Number(item.coverageDays).toLocaleString("es-NI",{maximumFractionDigits:1})+" días";
     const lastCost=item.lastPurchaseCost===null?"—":formatMoney(item.lastPurchaseCost,item.currency);
-    return '<tr><td data-label="Producto"><strong>'+escapeHtml(item.productName)+'</strong><small class="inventory-intelligence-status '+escapeHtml(item.status)+'">'+stockStatus+'</small></td><td data-label="Stock">'+Number(item.stock).toLocaleString("es-NI")+'</td><td data-label="Vendidos · 30 días">'+Number(item.unitsSold30d).toLocaleString("es-NI")+'</td><td data-label="Cobertura">'+coverage+'</td><td data-label="Reponer">'+(item.suggestedReorder?Number(item.suggestedReorder).toLocaleString("es-NI"):"—")+'</td><td data-label="Último proveedor">'+escapeHtml(item.lastSupplierName||"—")+'</td><td data-label="Último costo">'+lastCost+'</td></tr>';
+    return '<tr><td data-label="Producto"><strong>'+escapeHtml(item.productName)+'</strong><small class="inventory-intelligence-status '+escapeHtml(item.status)+'">'+stockStatus+'</small></td><td data-label="Stock">'+Number(item.stock).toLocaleString("es-NI")+'</td><td data-label="Vendidos · 30 días">'+Number(item.unitsSold30d).toLocaleString("es-NI")+'</td><td data-label="Cobertura">'+coverage+'</td><td data-label="Reponer">'+Number(item.suggestedReorder||0).toLocaleString("es-NI")+'</td><td data-label="Último proveedor">'+escapeHtml(item.lastSupplierName||"—")+'</td><td data-label="Último costo">'+lastCost+'</td></tr>';
   }).join("")||'<tr><td colspan="7" class="muted">Todavía no hay productos en el inventario.</td></tr>';
 
   details.hidden=inventoryIntelligence.length===0;
