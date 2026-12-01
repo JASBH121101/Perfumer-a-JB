@@ -511,10 +511,18 @@ function supplierCurrencyOptions(selected = "") {
 function renderSuppliers() {
   const host=$("#suppliers-list"),summary=$("#suppliers-list-summary");
   if(!host)return;
-  const query=String($("#suppliers-search")?.value||"").normalize("NFD").replace(/[\u0300-\u036f]/gu,"").toLowerCase().trim();
+  const query=normalizeProductSearch($("#suppliers-search")?.value||"");
+  const typeFilter=$("#suppliers-type-filter")?.value||"all";
+  const statusFilter=$("#suppliers-status-filter")?.value||"all";
+  const sort=$("#suppliers-sort")?.value||"name-asc";
   const collator=new Intl.Collator("es-NI",{sensitivity:"base",numeric:true});
-  const visible=suppliers.filter(item=>!query||[item.name,item.contactName,item.phone,item.city,item.country,item.email].join(" ").normalize("NFD").replace(/[\u0300-\u036f]/gu,"").toLowerCase().includes(query))
-    .sort((a,b)=>collator.compare(a.name||"",b.name||""));
+  const visible=suppliers.filter(item=>{
+    if(typeFilter!=="all"&&item.supplierType!==typeFilter)return false;
+    if(statusFilter==="active"&&!item.isActive)return false;
+    if(statusFilter==="inactive"&&item.isActive)return false;
+    const searchText=[item.name,item.contactName,item.phone,item.city,item.country,item.email].map(normalizeProductSearch).join(" ");
+    return !query||searchText.includes(query);
+  }).sort((a,b)=>collator.compare(a.name||"",b.name||"")*(sort==="name-desc"?-1:1));
   if(summary)summary.textContent=visible.length+" de "+suppliers.length+" proveedores";
   const typeLabels={inspired:"Inspiraciones",arabic:"Árabes",designer:"Diseñador",niche:"Nicho",wholesale:"Mayorista",other:"Otro"};
   host.innerHTML=visible.map(item=>'<li class="supplier-list-item"><span class="supplier-list-copy"><strong>'+escapeHtml(item.name)+'</strong><small>'+escapeHtml(typeLabels[item.supplierType]||"Otro")+' · '+escapeHtml([item.city,item.country].filter(Boolean).join(", ")||"Ubicación no indicada")+'</small><small>'+escapeHtml(item.phone||item.email||"Sin contacto")+' · '+Number(item.purchaseCount||0)+' compras</small></span><span class="supplier-list-actions"><button type="button" data-supplier-profile="'+escapeHtml(item.id)+'">Expediente</button><button type="button" data-supplier-edit="'+escapeHtml(item.id)+'">Editar</button><button type="button" data-supplier-toggle="'+escapeHtml(item.id)+'" data-active="'+(item.isActive?"false":"true")+'">'+(item.isActive?"Desactivar":"Activar")+'</button></span></li>').join("")||'<li class="muted">No hay proveedores que coincidan.</li>';
@@ -754,6 +762,7 @@ function initializeProcurement() {
   });
   $("#supplier-cancel-edit").addEventListener("click",resetSupplierForm);
   $("#suppliers-search").addEventListener("input",renderSuppliers);
+  ["#suppliers-type-filter","#suppliers-status-filter","#suppliers-sort"].forEach(selector=>$(selector)?.addEventListener("change",renderSuppliers));
   $("#purchase-supplier").addEventListener("change",syncPurchaseSupplier);
   $("#purchase-currency").addEventListener("change",()=>{syncPurchaseProductOptions();renderPurchaseCart();});
   $("#purchase-product").addEventListener("change",syncPurchaseProductOptions);
@@ -1134,6 +1143,7 @@ function getVisibleProducts(){
     return true;
   });
   if(sort==="name-asc")filtered.sort((a,b)=>collator.compare(a.name||"",b.name||""));
+  else if(sort==="name-desc")filtered.sort((a,b)=>collator.compare(b.name||"",a.name||""));
   else if(sort==="stock-desc")filtered.sort((a,b)=>(Number(b.stockQuantity)||0)-(Number(a.stockQuantity)||0));
   else if(sort==="stock-asc")filtered.sort((a,b)=>(Number(a.stockQuantity)||0)-(Number(b.stockQuantity)||0));
   return filtered;
@@ -1193,9 +1203,17 @@ function renderProducts() {
 });
 
 function renderCategories() {
+  const query=normalizeProductSearch($("#category-search")?.value||"");
+  const statusFilter=$("#category-status-filter")?.value||"all";
+  const sort=$("#category-sort")?.value||"name-asc";
   const collator=new Intl.Collator("es-NI",{sensitivity:"base",numeric:true});
-  const categories=[...data.categories].sort((a,b)=>collator.compare(a.name||"",b.name||""));
-  $("#category-list").innerHTML=categories.map(category=>`<li><span>${escapeHtml(category.name)}</span><span>${category.isActive?"Activa":"Inactiva"} <button data-toggle-category="${escapeHtml(category.id)}" data-active="${category.isActive?"false":"true"}">${category.isActive?"Desactivar":"Activar"}</button></span></li>`).join("");
+  const categories=data.categories.filter(category=>{
+    if(statusFilter==="active"&&!category.isActive)return false;
+    if(statusFilter==="inactive"&&category.isActive)return false;
+    return !query||normalizeProductSearch(category.name).includes(query);
+  }).sort((a,b)=>collator.compare(a.name||"",b.name||"")*(sort==="name-desc"?-1:1));
+  $("#category-list").innerHTML=categories.map(category=>`<li><span>${escapeHtml(category.name)}</span><span>${category.isActive?"Activa":"Inactiva"} <button data-toggle-category="${escapeHtml(category.id)}" data-active="${category.isActive?"false":"true"}">${category.isActive?"Desactivar":"Activar"}</button></span></li>`).join("")
+    || '<li class="muted">'+(data.categories.length?"No hay categorías que coincidan.":"Todavía no hay categorías registradas.")+'</li>';
   $("#category-list").querySelectorAll("[data-toggle-category]").forEach(button=>button.addEventListener("click",()=>toggleCategory(button.dataset.toggleCategory,button.dataset.active==="true")));
 }
 function renderTemplateCategories(selectedCatalogCategoryId=null,preferredTemplateId="perfumes") {
@@ -2235,12 +2253,18 @@ $("#customer-profile-close")?.addEventListener("click",()=>$("#customer-profile-
 function renderCustomers() {
   const list = $("#customers-list");
   if (!list) return;
-  const search = String($("#customers-search")?.value ?? "").trim().toLocaleLowerCase("es-NI");
+  const search = normalizeProductSearch($("#customers-search")?.value || "");
+  const statusFilter = $("#customers-status-filter")?.value || "all";
+  const sort = $("#customers-sort")?.value || "name-asc";
   const collator = new Intl.Collator("es-NI", { sensitivity: "base", numeric: true });
-  const rows = customers.filter(customer => [customer.fullName, customer.phone, customer.email].join(" ").toLocaleLowerCase("es-NI").includes(search))
-    .sort((a, b) => collator.compare(a.fullName || "", b.fullName || ""));
+  const rows = customers.filter(customer => {
+    if (statusFilter === "active" && !customer.isActive) return false;
+    if (statusFilter === "inactive" && customer.isActive) return false;
+    const searchText = [customer.fullName, customer.phone, customer.email].map(normalizeProductSearch).join(" ");
+    return !search || searchText.includes(search);
+  }).sort((a, b) => collator.compare(a.fullName || "", b.fullName || "") * (sort === "name-desc" ? -1 : 1));
   const summary = $("#customers-list-summary");
-  if (summary) summary.textContent = rows.length === customers.length
+  if (summary) summary.textContent = rows.length === customers.length && !search && statusFilter === "all"
     ? customers.length + (customers.length === 1 ? " cliente registrado" : " clientes registrados")
     : "Mostrando " + rows.length + " de " + customers.length + " clientes";
   list.innerHTML = rows.map(customer => {
@@ -2326,6 +2350,8 @@ $("#customer-form")?.addEventListener("submit", async event => {
 $("#new-customer")?.addEventListener("click", () => { resetCustomerForm(); $("#customer-full-name").focus(); });
 $("#cancel-customer-edit")?.addEventListener("click", resetCustomerForm);
 $("#customers-search")?.addEventListener("input", renderCustomers);
+$("#customers-status-filter")?.addEventListener("change", renderCustomers);
+$("#customers-sort")?.addEventListener("change", renderCustomers);
 $("#dashboard")?.addEventListener("jb:admin-module-change", event => {
   if (event.detail?.module === "credits") void ensureCustomersLoaded().catch(() => {});
 });
@@ -2811,6 +2837,9 @@ $("#contact-form").addEventListener("submit",async event=>{
   }catch(error){message("#contact-message",error.message,true);}
 });
 $("#cancel-contact-edit").addEventListener("click",resetContactForm);
+$("#category-search")?.addEventListener("input",renderCategories);
+$("#category-status-filter")?.addEventListener("change",renderCategories);
+$("#category-sort")?.addEventListener("change",renderCategories);
 $("#category-form").addEventListener("submit",async event=>{
   event.preventDefault();const input=$("#category-name");const name=input.value.trim();if(!name)return;
   try{await api("/api/admin/categories",{method:"POST",body:JSON.stringify({name})});input.value="";await refresh();message("#admin-message","Categoría creada.");}
