@@ -2362,7 +2362,7 @@ function syncSaleTypeFields() {
     const selector=$("#sale-type");if(selector)selector.disabled=false;
     if(payment){
       if(type==="credit"){payment.value="credit";payment.disabled=true;}
-      else {payment.value="cash";payment.disabled=type==="general";}
+      else {payment.value="cash";payment.disabled=true;}
     }
   }
   syncSaleCreditFields();
@@ -2452,6 +2452,7 @@ function initializeSalesForm() {
   $("#sale-historical-unit-sale-price").addEventListener("input",syncSaleCreditFields);
   $("#sale-historical-quantity").addEventListener("input",syncSaleCreditFields);
   $("#sale-record-mode").addEventListener("change",()=>{syncSaleModeFields();syncSaleTypeFields();});
+  syncSaleTypeFields();
   form.addEventListener("submit",async event=>{
     event.preventDefault();
     const isHistorical=$("#sale-record-mode").value==="historical";
