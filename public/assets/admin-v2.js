@@ -2351,6 +2351,63 @@ function renderSaleCart() {
   $("#sale-currency").disabled=saleCart.length>0;
   syncSaleCreditFields();
 }
+function getHistoricalSaleItems() {
+  const rows=$("#sale-historical-items")?.querySelectorAll("[data-sale-history-item]")||[];
+  return Array.from(rows).map(row=>({
+    productName:String(row.querySelector("[data-historical-name]")?.value||"").trim(),
+    quantity:Number(row.querySelector("[data-historical-quantity]")?.value||0),
+    unitSalePrice:Number(row.querySelector("[data-historical-sale-price]")?.value||0),
+    unitCost:Number(row.querySelector("[data-historical-unit-cost]")?.value||0)
+  }));
+}
+function historicalSaleItemMarkup(index, removable=true) {
+  return '<fieldset class="sale-history-item" data-sale-history-item>'+
+    '<legend>Perfume '+index+'</legend><div class="form-grid">'+
+    '<label class="field-wide">Nombre del perfume<input type="text" maxlength="120" autocomplete="off" data-historical-name required></label>'+
+    '<label>Cantidad<input type="number" min="1" max="100000" step="1" value="1" data-historical-quantity required></label>'+
+    '<label>Precio de venta por unidad<input type="number" min="0" step="0.01" data-historical-sale-price required></label>'+
+    '<label class="field-wide">Costo de compra por unidad<input type="number" min="0" step="0.01" data-historical-unit-cost required></label>'+
+    (removable?'<div class="field-wide form-actions"><button class="button button-outline" type="button" data-remove-historical-item>Quitar perfume</button></div>':"")+
+    '</div></fieldset>';
+}
+function updateHistoricalSaleSummary() {
+  const list=$("#sale-historical-items");
+  const rows=Array.from(list?.querySelectorAll("[data-sale-history-item]")||[]);
+  rows.forEach((row,index)=>{
+    const legend=row.querySelector("legend");if(legend)legend.textContent="Perfume "+(index+1);
+    const remove=row.querySelector("[data-remove-historical-item]");if(remove)remove.setAttribute("aria-label","Quitar perfume "+(index+1));
+  });
+  const items=getHistoricalSaleItems();
+  const units=items.reduce((sum,item)=>sum+(Number.isSafeInteger(item.quantity)&&item.quantity>0?item.quantity:0),0);
+  const count=$("#sale-historical-items-count");
+  if(count)count.textContent=rows.length+" "+(rows.length===1?"perfume":"perfumes")+" · "+units+" "+(units===1?"unidad":"unidades");
+  const total=$("#sale-historical-total");
+  if(total){
+    const amount=items.reduce((sum,item)=>sum+(Number.isFinite(item.unitSalePrice)&&item.unitSalePrice>=0&&Number.isSafeInteger(item.quantity)&&item.quantity>0?item.unitSalePrice*item.quantity:0),0);
+    total.textContent=formatMoney(amount,$("#sale-historical-currency")?.value||"NIO");
+  }
+  syncSaleCreditFields();
+}
+function addHistoricalSaleItem() {
+  const list=$("#sale-historical-items");
+  const count=list?.querySelectorAll("[data-sale-history-item]").length||0;
+  if(!list)return;
+  if(count>=30){message("#sale-message","Una venta puede incluir hasta 30 perfumes diferentes.",true);return;}
+  list.insertAdjacentHTML("beforeend",historicalSaleItemMarkup(count+1,true));
+  updateHistoricalSaleSummary();
+  list.querySelector("[data-sale-history-item]:last-child [data-historical-name]")?.focus();
+}
+function removeHistoricalSaleItem(event) {
+  const button=event.target.closest("[data-remove-historical-item]");
+  if(!button)return;
+  button.closest("[data-sale-history-item]")?.remove();
+  updateHistoricalSaleSummary();
+}
+function resetHistoricalSaleItems() {
+  const list=$("#sale-historical-items");
+  if(list)list.innerHTML=historicalSaleItemMarkup(1,false);
+  updateHistoricalSaleSummary();
+}
 function syncSaleTypeFields() {
   const type=$("#sale-type")?.value||"general";
   const historical=$("#sale-record-mode")?.value==="historical";
@@ -2376,7 +2433,7 @@ function syncSaleCreditFields() {
   if(fields)fields.hidden=!credit;
   if(customerFields)customerFields.hidden=!registered;
   const customer=$("#sale-customer");if(customer)customer.required=registered;
-  const historyTotal=Number($("#sale-historical-unit-sale-price")?.value||0)*Number($("#sale-historical-quantity")?.value||0);
+  const historyTotal=getHistoricalSaleItems().reduce((sum,item)=>sum+item.unitSalePrice*item.quantity,0);
   const standardTotal=saleCart.reduce((sum,i)=>sum+i.unitSalePrice*i.quantity,0)-comboDiscountForCart(saleCart,saleCart[0]?.currency||$("#sale-currency")?.value||"NIO");
   const total=historical?historyTotal:standardTotal;
   const due=$("#sale-due-date");if(due)due.required=credit&&total-Number($("#sale-initial-payment")?.value||0)>0;
@@ -2432,7 +2489,7 @@ function initializeSalesForm() {
   $("#sale-historical-currency").innerHTML=data.currencies.map(c=>'<option value="'+escapeHtml(c.code)+'">'+escapeHtml(c.code)+'</option>').join("");
   $("#sale-historical-currency").value=data.settings?.primaryCurrency||data.currencies[0]?.code||"NIO";
   populateSaleCustomers();
-  if(form.dataset.initialized==="true"){renderSaleCart();syncSaleModeFields();syncSaleTypeFields();return;}
+  if(form.dataset.initialized==="true"){renderSaleCart();updateHistoricalSaleSummary();syncSaleModeFields();syncSaleTypeFields();return;}
   form.dataset.initialized="true";
   const applyProductPricing=()=>{
     const p=data.products.find(item=>String(item.id)===$("#sale-product").value);if(!p)return;
@@ -2449,8 +2506,10 @@ function initializeSalesForm() {
   $("#sale-type").addEventListener("change",syncSaleTypeFields);
     $("#sale-payment-type").addEventListener("change",syncSaleCreditFields);
   $("#sale-initial-payment").addEventListener("input",syncSaleCreditFields);
-  $("#sale-historical-unit-sale-price").addEventListener("input",syncSaleCreditFields);
-  $("#sale-historical-quantity").addEventListener("input",syncSaleCreditFields);
+  $("#sale-historical-items").addEventListener("input",updateHistoricalSaleSummary);
+  $("#sale-historical-items").addEventListener("click",removeHistoricalSaleItem);
+  $("#sale-historical-currency").addEventListener("change",updateHistoricalSaleSummary);
+  $("#add-sale-historical-item").addEventListener("click",addHistoricalSaleItem);
   $("#sale-record-mode").addEventListener("change",()=>{syncSaleModeFields();syncSaleTypeFields();});
   syncSaleTypeFields();
   form.addEventListener("submit",async event=>{
@@ -2460,12 +2519,7 @@ function initializeSalesForm() {
     const paymentType=$("#sale-payment-type").value;
     const payload=isHistorical?{
       isHistorical:true,
-      items:[{
-        productName:String($("#sale-historical-product-name").value||"").trim(),
-        quantity:Number($("#sale-historical-quantity").value),
-        unitSalePrice:Number($("#sale-historical-unit-sale-price").value),
-        unitCost:Number($("#sale-historical-unit-cost").value)
-      }],
+      items:getHistoricalSaleItems(),
       currency:$("#sale-historical-currency").value,soldAt:readDayFirstDateInputValue(date),paymentType,
       customerId:$("#sale-customer").value||null,
       initialPayment:paymentType==="credit"?Number($("#sale-initial-payment").value||0):0,
@@ -2488,7 +2542,7 @@ function initializeSalesForm() {
       if(!result?.success||!result.order)throw new Error("La API no confirmó el registro de la venta.");
       const order=result.order;saleCart=[];form.reset();setDayFirstDateInputValue(date,currentLocalDate());
       form.elements.quantity.value="1";form.elements.extraExpense.value="0";$("#sale-initial-payment").value="0";
-      $("#sale-historical-quantity").value="1";$("#sale-historical-currency").value=data.settings?.primaryCurrency||data.currencies[0]?.code||"NIO";
+      $("#sale-historical-currency").value=data.settings?.primaryCurrency||data.currencies[0]?.code||"NIO";resetHistoricalSaleItems();
       syncSaleModeFields();renderSaleCart();await refresh();salesLoaded=false;await refreshSales();await refreshCreditPortfolio();
       const balance=Number(order.balance||0);
       await refreshDashboardFinanceSummary().catch(()=>{});
