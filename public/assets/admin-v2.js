@@ -1356,7 +1356,7 @@ function renderPrices(prices={},preferredCurrency=null,purchaseCost="",purchaseC
     `<label>Precio de venta (catálogo)<input name="priceAmount" type="number" min="0" step="0.01" value="${escapeHtml(amount)}" required></label>`+
     `<label>Precio de compra por unidad<input name="purchaseCost" type="number" min="0.01" step="0.01" value="${escapeHtml(purchaseCost)}" required></label>`+
     `<label>Existencias iniciales / actuales<input name="stockQuantity" type="number" min="0" max="1000000" step="1" value="${escapeHtml(stockQuantity)}" required></label>`+
-    '<label class="field-wide">Motivo del movimiento de stock (opcional)<input name="stockMovementReason" maxlength="180" placeholder="Ej.: reposición, corrección de conteo, compra"></label>'+
+    '<label class="field-wide">Motivo del movimiento de stock (opcional)<input name="stockMovementReason" maxlength="180"></label>'+
     '<p id="product-profit-preview" class="field-wide product-profit-preview" aria-live="polite"></p>';
   const updateProfit=()=>{
     const sale=Number($("#price-fields [name=priceAmount]").value)||0;
