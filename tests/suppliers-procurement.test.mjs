@@ -49,8 +49,8 @@ test("Inventory intelligence combines recent physical sales and excludes histori
   assert.match(repository, /units_30d/u);
   assert.match(repository, /coverageDays/u);
   assert.match(repository, /suggestedReorder/u);
-  assert.match(repository, /calculateInventoryReplenishment\\(\\{\\s*stock,\\s*unitsSold:\\s*units30d\\s*\\}\\)/u);
-  assert.doesNotMatch(repository, /Math\\.max\\(threshold\\s*\\*\\s*2/u);
+  assert.ok(repository.includes("calculateInventoryReplenishment({ stock, unitsSold: units30d })"));
+  assert.equal(repository.includes("Math.max(threshold * 2"), false);
   assert.match(repository, /reorderCoverageDays/u);
   assert.match(html, /Objetivo de 14 días, basado en ventas de los últimos 30/u);
   assert.match(js, /Reposición · 14 días/u);
