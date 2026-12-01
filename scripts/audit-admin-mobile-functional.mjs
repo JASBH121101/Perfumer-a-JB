@@ -1144,9 +1144,10 @@ try{
   const cashSaleDetails=page.locator(".sales-entry-details");
   if(!(await cashSaleDetails.evaluate(node=>node.open))) await cashSaleDetails.locator("summary").click();
   await page.locator("#sale-record-mode").selectOption("standard");
-  await page.locator("#sale-payment-type").selectOption("cash");
-  assert.equal(await page.locator("#sale-customer-fields").isVisible(),true,"Customer association must be available for standard cash sales");
-  assert.equal(await page.locator("#sale-customer").getAttribute("required"),null,"Customer identity must remain optional for cash sales");
+  await page.locator("#sale-type").selectOption("registered");
+  assert.equal(await page.locator("#sale-payment-type").inputValue(),"cash","Registered-client sales must remain cash sales");
+  assert.equal(await page.locator("#sale-customer-fields").isVisible(),true,"Registered-client sales must expose customer selection");
+  assert.notEqual(await page.locator("#sale-customer").getAttribute("required"),null,"Registered-client sales must require a customer");
   await page.locator("#sale-customer").selectOption({label:"QA Credit Customer"});
   await page.locator("#sale-product").selectOption(creditDuoProductId);
   await page.locator('#sale-form [name="quantity"]').fill("1");
