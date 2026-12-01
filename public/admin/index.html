@@ -12,12 +12,12 @@
   <link rel="apple-touch-icon" href="../assets/pwa-admin-apple-touch-icon.png" sizes="180x180" type="image/png">
   <title>Administración — Perfumería JB</title>
   <link rel="stylesheet" href="../assets/styles.css?v=20261123-audience-chart-v1">
-  <link rel="stylesheet" href="../assets/admin-mobile-pwa.css?v=20261130-date-dmy-mobile-v2">
+  <link rel="stylesheet" href="../assets/admin-mobile-pwa.css?v=20261201-historical-sale-multi-v1">
   <script src="../assets/runtime-config.js"></script>
   <script type="module" src="../assets/admin-operations-navigation.js?v=20261130-settings-operations-v1"></script>
   <script type="module" src="../assets/admin-navigation.js?v=20261130-finance-operations-v1"></script>
   <script type="module" src="../assets/admin-catalog-navigation.js?v=20261130-finance-operations-v1"></script>
-  <script type="module" src="../assets/admin-v2.js?v=20261130-date-dmy-v2"></script>
+  <script type="module" src="../assets/admin-v2.js?v=20261201-historical-sale-multi-v1"></script>
 </head>
 <body class="admin-body">
   <header class="site-header admin-header"><a class="brand" href="../"><img class="brand-logo" src="../assets/logo-perfumeria-jb.svg" alt="Perfumería JB" width="66" height="66"></a><a class="header-link" href="../">Ver tienda ↗</a></header>
@@ -238,12 +238,27 @@
           </div>
           <div id="sale-historical-fields" class="field-wide sale-mode-fields" hidden>
             <div class="form-grid">
-              <label class="field-wide">Nombre del perfume<input id="sale-historical-product-name" type="text" maxlength="120" autocomplete="off" required></label>
-              <label>Cantidad<input id="sale-historical-quantity" type="number" min="1" max="100000" step="1" value="1" required></label>
-              <label>Moneda<select id="sale-historical-currency" required></select></label>
-              <label>Precio de venta por unidad<input id="sale-historical-unit-sale-price" type="number" min="0" step="0.01" required></label>
-              <label>Costo de compra por unidad<input id="sale-historical-unit-cost" type="number" min="0" step="0.01" required></label>
-              <p class="field-wide sale-history-note">No necesitás subir fotografía. Se guarda el nombre, el precio y el costo para calcular la ganancia; esta modalidad no descuenta inventario ni aplica descuentos automáticos por combo.</p>
+              <label class="field-wide">Moneda<select id="sale-historical-currency" required></select></label>
+              <section class="field-wide sale-history-products" aria-labelledby="sale-historical-products-title">
+                <div class="card-heading">
+                  <div><p class="eyebrow">DETALLE DE LA VENTA</p><h3 id="sale-historical-products-title">Perfumes incluidos</h3></div>
+                  <span id="sale-historical-items-count" class="muted">1 perfume · 1 unidad</span>
+                </div>
+                <div id="sale-historical-items">
+                  <fieldset class="sale-history-item" data-sale-history-item>
+                    <legend>Perfume 1</legend>
+                    <div class="form-grid">
+                      <label class="field-wide">Nombre del perfume<input type="text" maxlength="120" autocomplete="off" data-historical-name required></label>
+                      <label>Cantidad<input type="number" min="1" max="100000" step="1" value="1" data-historical-quantity required></label>
+                      <label>Precio de venta por unidad<input type="number" min="0" step="0.01" data-historical-sale-price required></label>
+                      <label class="field-wide">Costo de compra por unidad<input type="number" min="0" step="0.01" data-historical-unit-cost required></label>
+                    </div>
+                  </fieldset>
+                </div>
+                <button id="add-sale-historical-item" class="button button-outline" type="button">＋ Añadir perfume</button>
+                <p class="sale-history-total"><span>Total de la venta histórica</span><strong id="sale-historical-total">—</strong></p>
+                <p class="sale-history-note">Registrá cada perfume con su cantidad, precio real de venta y costo. Podés usar precios de combo, por ejemplo C$700 por unidad aunque el precio normal sea C$750. No se aplican descuentos automáticos ni se mueve inventario.</p>
+              </section>
             </div>
           </div>
           <label>Fecha<input name="soldAt" id="sale-date" type="text" required inputmode="numeric" pattern="[0-9]{2}/[0-9]{2}/[0-9]{4}" maxlength="10" autocomplete="off" data-date-format="dmy" title="Formato DD/MM/AAAA"></label>
