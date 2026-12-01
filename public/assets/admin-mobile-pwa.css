@@ -2563,3 +2563,51 @@
     font-size:16px;
   }
 }
+
+
+/* Compact directory search, filter and sort controls. */
+.admin-body .admin-list-toolbar {
+  display:grid;
+  grid-template-columns:minmax(180px,1.7fr) repeat(3,minmax(110px,1fr));
+  align-items:end;
+  gap:8px;
+  margin:10px 0;
+}
+.admin-body .admin-list-toolbar--compact {
+  grid-template-columns:minmax(180px,2fr) repeat(2,minmax(120px,1fr));
+}
+.admin-body .admin-list-toolbar label {
+  display:grid;
+  gap:4px;
+  min-width:0;
+  color:var(--muted);
+  font-size:11px;
+  font-weight:650;
+}
+.admin-body .admin-list-toolbar input,
+.admin-body .admin-list-toolbar select {
+  width:100%;
+  min-width:0;
+  min-height:42px;
+  padding:8px 10px;
+  border:1px solid var(--line);
+  border-radius:8px;
+  background:var(--white);
+  color:var(--ink);
+  font:inherit;
+  font-size:12px;
+}
+.admin-body .admin-list-toolbar input:focus-visible,
+.admin-body .admin-list-toolbar select:focus-visible {
+  outline:2px solid var(--gold-contrast);
+  outline-offset:2px;
+}
+@media(max-width:760px) {
+  .admin-body .admin-list-toolbar,
+  .admin-body .admin-list-toolbar--compact {
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+  .admin-body .admin-list-toolbar .admin-list-search {
+    grid-column:1/-1;
+  }
+}
