@@ -16,11 +16,11 @@ test("Admin main navigation follows the operational priority order", () => {
 });
 
 test("Admin operation cards keep their main labels without redundant subtitles", () => {
-  const cards = [...html.matchAll(/<button\\b[^>]*class="[^"]*\\bcatalog-module-card\\b[^"]*"[^>]*>[\\s\\S]*?<\\/button>/gu)];
+  const cards = [...html.matchAll(/<button\b[^>]*class="[^"]*\bcatalog-module-card\b[^"]*"[^>]*>[\s\S]*?<\/button>/gu)];
   assert.ok(cards.length > 0);
   assert.ok(cards.every(match => !/<small>/u.test(match[0])));
-  assert.doesNotMatch(html, /Elegí qué querés administrar\\./u);
-  assert.doesNotMatch(html, /Cada categoría reúne los controles relacionados\\./u);
+  assert.doesNotMatch(html, /Elegí qué querés administrar\./u);
+  assert.doesNotMatch(html, /Cada categoría reúne los controles relacionados\./u);
 });
 
 test("Name directories expose search, relevant filters and A-Z/Z-A ordering", () => {
@@ -30,20 +30,20 @@ test("Name directories expose search, relevant filters and A-Z/Z-A ordering", ()
     "category-search", "category-status-filter", "category-sort"
   ]) assert.match(html, new RegExp('id="' + id + '"', "u"));
   assert.match(html, /value="name-desc">Nombre Z–A/u);
-  assert.match(script, /function normalizeProductSearch\\(/u);
-  assert.match(script, /statusFilter===\\"active\\"/u);
-  assert.match(script, /sort===\\"name-desc\\"/u);
+  assert.match(script, /function normalizeProductSearch\(/u);
+  assert.match(script, /statusFilter\s*===?\s*"active"/u);
+  assert.match(script, /sort\s*===?\s*"name-desc"/u);
   assert.match(script, /category-search/u);
 });
 
 test("Directory filter controls remain compact and responsive on mobile", () => {
-  assert.match(styles, /\\.admin-list-toolbar/);
-  assert.match(styles, /grid-template-columns:\\s*repeat\\(2,minmax\\(0,1fr\\)\\)/);
-  assert.match(styles, /\\.admin-list-search/);
+  assert.match(styles, /\.admin-list-toolbar/u);
+  assert.match(styles, /grid-template-columns:\s*repeat\(2,minmax\(0,1fr\)\)/u);
+  assert.match(styles, /\.admin-list-search/u);
 });
 
 test("Admin assets and PWA shell invalidate the previous cached interface", () => {
-  assert.match(html, /admin-mobile-pwa\\.css\\?v=20261201-admin-compact-organization-v1/u);
-  assert.match(html, /admin-v2\\.js\\?v=20261201-admin-compact-organization-v1/u);
+  assert.match(html, /admin-mobile-pwa\.css\?v=20261201-admin-compact-organization-v1/u);
+  assert.match(html, /admin-v2\.js\?v=20261201-admin-compact-organization-v1/u);
   assert.match(worker, /perfumeria-jb-admin-shell-v49/u);
 });
