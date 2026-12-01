@@ -205,6 +205,10 @@
           <summary class="sales-entry-summary"><span>＋ Registrar una venta</span><small>Elegí venta actual o histórica; las ventas históricas no requieren foto ni mueven inventario</small></summary>
           <div class="sales-entry-body">
         <form id="sale-form" class="form-grid">
+          <label class="field-wide">Tipo de venta
+            <select id="sale-type" name="saleType"><option value="general">Consumidor general (sin datos)</option><option value="registered">Cliente registrado</option><option value="credit">Venta a crédito</option></select>
+            <small class="muted">Consumidor general no requiere nombre. Cliente registrado conserva historial. Crédito requiere cliente y seguimiento de saldo.</small>
+          </label>
           <label class="field-wide">Tipo de registro
             <select id="sale-record-mode" name="recordMode">
               <option value="standard">Venta desde inventario</option>
