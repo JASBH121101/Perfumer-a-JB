@@ -49,6 +49,11 @@ test("Inventory intelligence combines recent physical sales and excludes histori
   assert.match(repository, /units_30d/u);
   assert.match(repository, /coverageDays/u);
   assert.match(repository, /suggestedReorder/u);
+  assert.match(repository, /calculateInventoryReplenishment\\(\\{\\s*stock,\\s*unitsSold:\\s*units30d\\s*\\}\\)/u);
+  assert.doesNotMatch(repository, /Math\\.max\\(threshold\\s*\\*\\s*2/u);
+  assert.match(repository, /reorderCoverageDays/u);
+  assert.match(html, /Objetivo de 14 días, basado en ventas de los últimos 30/u);
+  assert.match(js, /Reposición · 14 días/u);
   assert.match(repository, /last_supplier_name/u);
 });
 
@@ -121,7 +126,7 @@ test("Synthetic performance preview server passes Node.js syntax validation", ()
 });
 
 test("Admin assets and PWA shell cache are versioned for the new modules", () => {
-  assert.match(html, /admin-mobile-pwa\.css\?v=20261201-admin-compact-organization-v1/u);
-  assert.match(html, /admin-v2\.js\?v=20261201-admin-compact-organization-v1/u);
-  assert.match(serviceWorker, /perfumeria-jb-admin-shell-v49/u);
+  assert.match(html, /admin-mobile-pwa\.css\?v=20261201-demand-replenishment-v1/u);
+  assert.match(html, /admin-v2\.js\?v=20261201-demand-replenishment-v1/u);
+  assert.match(serviceWorker, /perfumeria-jb-admin-shell-v50/u);
 });
