@@ -84,7 +84,7 @@ test("Credit order requires an active customer and valid due date; initial payme
   const repository = createMemoryRepository();
   const app = createCatalogApplication({ repository, idFactory: () => "credit-1" });
   const base = {
-    currency: "NIO", paymentType: "credit", soldAt: "2026-11-28",
+    currency: "NIO", saleType: "credit", paymentType: "credit", soldAt: "2026-11-28",
     customerId: "c1", initialPayment: 500, dueDate: "2026-12-15",
     items: [{ productId: "p1", quantity: 1 }],
   };
@@ -111,12 +111,13 @@ test("Historical sales accept a custom perfume without a catalog photo or invent
     currency: "NIO",
     paymentType: "cash",
     soldAt: "2026-11-28",
-    customerId: "c1",
+    saleType: "general",
     extraExpense: 25,
     items: [{ productName: "Perfume vendido sin foto", quantity: 1, unitSalePrice: 800, unitCost: 550 }],
   });
   assert.equal(order.isHistorical, true);
-  assert.equal(order.customerName, "María López");
+  assert.equal(order.customerId, null);
+  assert.equal(order.customerName, null);
   assert.equal(order.items[0].productId, null);
   assert.equal(order.items[0].productName, "Perfume vendido sin foto");
   assert.equal(order.items[0].unitSaleMinor, 80000);
@@ -129,7 +130,7 @@ test("Historical sales accept a custom perfume without a catalog photo or invent
   assert.equal(order.extraExpenseMinor, 2500);
 });
 
-test("Historical sales require an active customer, valid unit costs and a non-future date", async () => {
+test("Historical sales allow anonymous consumers but require an active identity for registered customers", async () => {
   const app = createCatalogApplication({
     repository: createMemoryRepository(),
     idFactory: () => "historical-validation",
@@ -139,15 +140,35 @@ test("Historical sales require an active customer, valid unit costs and a non-fu
     isHistorical: true,
     currency: "NIO",
     soldAt: "2026-11-28",
+    saleType: "general",
     paymentType: "cash",
-    customerId: "c1",
     items: [{ productName: "Born in Roma", quantity: 1, unitSalePrice: 800, unitCost: 550 }],
   };
-  await assert.rejects(() => app.createSaleOrder({ ...base, customerId: "" }), /requieren asociar un cliente/u);
-  await assert.rejects(() => app.createSaleOrder({ ...base, customerId: "c2" }), /cliente activo/u);
+  const anonymous = await app.createSaleOrder({ ...base, saleType: "general" });
+  assert.equal(anonymous.customerId, null);
+  await assert.rejects(() => app.createSaleOrder({ ...base, saleType: "registered" }), /cliente registrado y activo/u);
+  await assert.rejects(() => app.createSaleOrder({ ...base, saleType: "registered", customerId: "c2" }), /cliente activo/u);
   await assert.rejects(() => app.createSaleOrder({ ...base, soldAt: "2026-11-30" }), /fecha futura/u);
   await assert.rejects(() => app.createSaleOrder({ ...base, items: [{ ...base.items[0], unitCost: undefined }] }), /Costo de compra no es válido/u);
   await assert.rejects(() => app.createSaleOrder({ ...base, items: [{ ...base.items[0], productName: "A" }] }), /entre 2 y 120 caracteres/u);
+});
+
+test("Sale type policy separates anonymous consumers, registered customers and credit", async () => {
+  const app=createCatalogApplication({repository:createMemoryRepository(),idFactory:(()=>{let n=0;return()=> "sale-type-"+(++n);})()});
+  const base={currency:"NIO",soldAt:"2026-11-28",items:[{productId:"p1",quantity:1}]};
+  const general=await app.createSaleOrder({...base,saleType:"general",paymentType:"cash"});
+  assert.equal(general.customerId,null);
+  assert.equal(general.customerName,null);
+  assert.equal(general.paymentType,"cash");
+  await assert.rejects(()=>app.createSaleOrder({...base,saleType:"registered",paymentType:"cash"}),/cliente registrado y activo/u);
+  const registered=await app.createSaleOrder({...base,saleType:"registered",paymentType:"cash",customerId:"c1"});
+  assert.equal(registered.customerId,"c1");
+  assert.equal(registered.customerName,"María López");
+  assert.equal(registered.paymentType,"cash");
+  await assert.rejects(()=>app.createSaleOrder({...base,saleType:"general",paymentType:"cash",customerId:"c1"}),/consumidor general/u);
+  await assert.rejects(()=>app.createSaleOrder({...base,saleType:"registered",paymentType:"credit",customerId:"c1"}),/no coincide/u);
+  await assert.rejects(()=>app.createSaleOrder({...base,saleType:"other",paymentType:"cash"}),/modalidad de venta/u);
+  await assert.rejects(()=>app.createSaleOrder({...base,saleType:"credit",paymentType:"credit"}),/requieren un cliente registrado/u);
 });
 
 test("Sale order validates product, currency, stock and duplicate cart rows", async () => {
@@ -187,6 +208,12 @@ test("Admin exposes a separate no-photo historical sale form and marks its submi
   assert.match(html, /id="sale-historical-unit-sale-price"/u);
   assert.match(html, /id="sale-historical-unit-cost"/u);
   assert.match(html, /id="sale-customer-fields"/u);
+  assert.ok(html.includes('<option value="general">Consumidor general</option>'));
+  assert.ok(html.includes('<option value="registered">Cliente registrado</option>'));
+  assert.ok(html.includes('<option value="credit">Venta a crédito</option>'));
+  assert.match(html, /id="sale-open-customer-registration"/u);
+  assert.ok(script.includes('const paymentType=saleType==="credit"?"credit":"cash"'));
+  assert.match(script, /returnToSalesAfterCustomerSave&&createdCustomerId/u);
   assert.match(script, /isHistorical:true/u);
   assert.match(script, /Registrando venta histórica sin mover inventario/u);
   assert.match(script, /control\.disabled=historical/u);
