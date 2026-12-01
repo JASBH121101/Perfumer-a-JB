@@ -512,7 +512,9 @@ function renderSuppliers() {
   const host=$("#suppliers-list"),summary=$("#suppliers-list-summary");
   if(!host)return;
   const query=String($("#suppliers-search")?.value||"").normalize("NFD").replace(/[\u0300-\u036f]/gu,"").toLowerCase().trim();
-  const visible=suppliers.filter(item=>!query||[item.name,item.contactName,item.phone,item.city,item.country,item.email].join(" ").normalize("NFD").replace(/[\u0300-\u036f]/gu,"").toLowerCase().includes(query));
+  const collator=new Intl.Collator("es-NI",{sensitivity:"base",numeric:true});
+  const visible=suppliers.filter(item=>!query||[item.name,item.contactName,item.phone,item.city,item.country,item.email].join(" ").normalize("NFD").replace(/[\u0300-\u036f]/gu,"").toLowerCase().includes(query))
+    .sort((a,b)=>collator.compare(a.name||"",b.name||""));
   if(summary)summary.textContent=visible.length+" de "+suppliers.length+" proveedores";
   const typeLabels={inspired:"Inspiraciones",arabic:"Árabes",designer:"Diseñador",niche:"Nicho",wholesale:"Mayorista",other:"Otro"};
   host.innerHTML=visible.map(item=>'<li class="supplier-list-item"><span class="supplier-list-copy"><strong>'+escapeHtml(item.name)+'</strong><small>'+escapeHtml(typeLabels[item.supplierType]||"Otro")+' · '+escapeHtml([item.city,item.country].filter(Boolean).join(", ")||"Ubicación no indicada")+'</small><small>'+escapeHtml(item.phone||item.email||"Sin contacto")+' · '+Number(item.purchaseCount||0)+' compras</small></span><span class="supplier-list-actions"><button type="button" data-supplier-profile="'+escapeHtml(item.id)+'">Expediente</button><button type="button" data-supplier-edit="'+escapeHtml(item.id)+'">Editar</button><button type="button" data-supplier-toggle="'+escapeHtml(item.id)+'" data-active="'+(item.isActive?"false":"true")+'">'+(item.isActive?"Desactivar":"Activar")+'</button></span></li>').join("")||'<li class="muted">No hay proveedores que coincidan.</li>';
@@ -1115,7 +1117,7 @@ function getVisibleProducts(){
   const query=normalizeProductSearch($("#product-search")?.value||"");
   const stockFilter=$("#product-stock-filter")?.value||"all";
   const statusFilter=$("#product-status-filter")?.value||"all";
-  const sort=$("#product-sort")?.value||"default";
+  const sort=$("#product-sort")?.value||"name-asc";
   const threshold=Math.max(1,Number(data.settings?.stockLowThreshold)||3);
   const collator=new Intl.Collator("es-NI",{sensitivity:"base",numeric:true});
   const filtered=data.products.filter(product=>{
@@ -1191,7 +1193,9 @@ function renderProducts() {
 });
 
 function renderCategories() {
-  $("#category-list").innerHTML=data.categories.map(category=>`<li><span>${escapeHtml(category.name)}</span><span>${category.isActive?"Activa":"Inactiva"} <button data-toggle-category="${escapeHtml(category.id)}" data-active="${category.isActive?"false":"true"}">${category.isActive?"Desactivar":"Activar"}</button></span></li>`).join("");
+  const collator=new Intl.Collator("es-NI",{sensitivity:"base",numeric:true});
+  const categories=[...data.categories].sort((a,b)=>collator.compare(a.name||"",b.name||""));
+  $("#category-list").innerHTML=categories.map(category=>`<li><span>${escapeHtml(category.name)}</span><span>${category.isActive?"Activa":"Inactiva"} <button data-toggle-category="${escapeHtml(category.id)}" data-active="${category.isActive?"false":"true"}">${category.isActive?"Desactivar":"Activar"}</button></span></li>`).join("");
   $("#category-list").querySelectorAll("[data-toggle-category]").forEach(button=>button.addEventListener("click",()=>toggleCategory(button.dataset.toggleCategory,button.dataset.active==="true")));
 }
 function renderTemplateCategories(selectedCatalogCategoryId=null,preferredTemplateId="perfumes") {
@@ -2232,7 +2236,9 @@ function renderCustomers() {
   const list = $("#customers-list");
   if (!list) return;
   const search = String($("#customers-search")?.value ?? "").trim().toLocaleLowerCase("es-NI");
-  const rows = customers.filter(customer => [customer.fullName, customer.phone, customer.email].join(" ").toLocaleLowerCase("es-NI").includes(search));
+  const collator = new Intl.Collator("es-NI", { sensitivity: "base", numeric: true });
+  const rows = customers.filter(customer => [customer.fullName, customer.phone, customer.email].join(" ").toLocaleLowerCase("es-NI").includes(search))
+    .sort((a, b) => collator.compare(a.fullName || "", b.fullName || ""));
   const summary = $("#customers-list-summary");
   if (summary) summary.textContent = rows.length === customers.length
     ? customers.length + (customers.length === 1 ? " cliente registrado" : " clientes registrados")
