@@ -205,6 +205,10 @@
           <summary class="sales-entry-summary"><span>＋ Registrar una venta</span><small>Elegí venta actual o histórica; las ventas históricas no requieren foto ni mueven inventario</small></summary>
           <div class="sales-entry-body">
         <form id="sale-form" class="form-grid">
+          <label class="field-wide">Tipo de venta
+            <select id="sale-type" name="saleType"><option value="general">Consumidor general (sin datos)</option><option value="registered">Cliente registrado</option><option value="credit">Venta a crédito</option></select>
+            <small class="muted">Consumidor general no requiere nombre. Cliente registrado conserva historial. Crédito requiere cliente y seguimiento de saldo.</small>
+          </label>
           <label class="field-wide">Tipo de registro
             <select id="sale-record-mode" name="recordMode">
               <option value="standard">Venta desde inventario</option>
@@ -243,7 +247,7 @@
             </div>
           </div>
           <label>Fecha<input name="soldAt" id="sale-date" type="text" required inputmode="numeric" placeholder="DD/MM/AAAA" pattern="[0-9]{2}/[0-9]{2}/[0-9]{4}" maxlength="10" autocomplete="off" data-date-format="dmy" title="Formato DD/MM/AAAA"></label>
-          <label>Tipo de venta<select id="sale-payment-type" name="paymentType"><option value="cash">Contado</option><option value="credit">Al crédito</option></select></label>
+          <label>Modalidad de pago<select id="sale-payment-type" name="paymentType"><option value="cash">Contado</option><option value="credit">Al crédito</option></select></label>
           <label>Forma de pago inicial<select id="sale-payment-method" name="paymentMethod"><option value="cash">Efectivo</option><option value="transfer">Transferencia</option><option value="card">Tarjeta</option><option value="other">Otro</option></select></label>
           <div id="sale-customer-fields" class="field-wide sale-credit-fields" hidden>
             <label>Cliente<select id="sale-customer" name="customerId"><option value="">Seleccionar cliente activo</option></select></label>
