@@ -226,8 +226,8 @@ test("Admin exposes a separate no-photo historical sale form and marks its submi
   assert.match(script, /items:getHistoricalSaleItems\(\)/u);
   assert.match(script, /getHistoricalSaleItems\(\)\.reduce/u);
   assert.match(script, /data-remove-historical-item/u);
-  assert.match(html, /id="sale-historical-unit-sale-price"/u);
-  assert.match(html, /id="sale-historical-unit-cost"/u);
+  assert.match(html, /data-historical-sale-price/u);
+  assert.match(html, /data-historical-unit-cost/u);
   assert.match(html, /id="sale-customer-fields"/u);
   assert.match(script, /isHistorical:true/u);
   assert.match(script, /Registrando venta histórica sin mover inventario/u);
