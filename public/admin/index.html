@@ -74,7 +74,11 @@
           </section></section>
         <section class="admin-operation-view" data-operation-view="customer-directory" hidden role="region" aria-labelledby="Créditos-customer-directory-title"><header class="admin-operation-subview-heading"><button class="button button-outline admin-operation-back" type="button" data-operation-back aria-label="Volver al menú de Créditos">← Volver</button><div><p class="eyebrow">CRÉDITOS</p><h2 id="Créditos-customer-directory-title">Directorio de clientes</h2></div></header><section class="admin-card credits-customer-directory" aria-labelledby="customer-directory-title">
             <div class="card-heading"><div><p class="eyebrow">DIRECTORIO</p><h2 id="customer-directory-title">Clientes registrados</h2></div></div>
-            <label class="credits-customer-search">Buscar cliente<input id="customers-search" type="search" autocomplete="off" spellcheck="false" aria-label="Buscar clientes por nombre, teléfono o correo"></label>
+            <div class="admin-list-toolbar" role="search" aria-label="Buscar y filtrar clientes">
+              <label class="admin-list-search">Buscar cliente<input id="customers-search" type="search" autocomplete="off" spellcheck="false" aria-label="Buscar clientes por nombre, teléfono o correo"></label>
+              <label>Estado<select id="customers-status-filter" aria-label="Filtrar clientes por estado"><option value="all">Todos</option><option value="active">Activos</option><option value="inactive">Inactivos</option></select></label>
+              <label>Ordenar<select id="customers-sort" aria-label="Ordenar clientes"><option value="name-asc">Nombre A–Z</option><option value="name-desc">Nombre Z–A</option></select></label>
+            </div>
             <p id="customers-list-summary" class="product-list-summary" role="status" aria-live="polite">Cargando clientes…</p>
             <ul id="customers-list" class="category-list credits-customer-list"></ul>
             <p class="muted credits-next-step-note">El expediente se conserva aunque el cliente se desactive. Los cobros iniciales se reflejan como pagos, nunca como ventas adicionales. No se enviarán mensajes por WhatsApp desde este módulo.</p>
@@ -456,7 +460,7 @@
               <label class="product-search-field"><span>Buscar</span><input id="product-search" type="search" autocomplete="off" spellcheck="false" aria-label="Buscar por nombre, marca, SKU o tipo" /></label>
               <label><span>Existencias</span><select id="product-stock-filter" aria-label="Filtrar por existencias"><option value="all">Todas</option><option value="available">Con stock</option><option value="low">Stock bajo</option><option value="out">Agotados</option></select></label>
               <label><span>Publicación</span><select id="product-status-filter" aria-label="Filtrar por publicación"><option value="all">Todos</option><option value="published">Publicados</option><option value="draft">Borradores</option></select></label>
-              <label><span>Ordenar</span><select id="product-sort" aria-label="Ordenar productos"><option value="default">Orden original</option><option value="name-asc" selected>Nombre A–Z</option><option value="stock-desc">Más existencias</option><option value="stock-asc">Menos existencias</option></select></label>
+              <label><span>Ordenar</span><select id="product-sort" aria-label="Ordenar productos"><option value="default">Orden original</option><option value="name-asc" selected>Nombre A–Z</option><option value="name-desc">Nombre Z–A</option><option value="stock-desc">Más existencias</option><option value="stock-asc">Menos existencias</option></select></label>
             </div>
             <p id="product-list-summary" class="product-list-summary" role="status" aria-live="polite">Cargando productos…</p>
             <div class="table-wrap admin-table-wrap products-table-wrap">
@@ -465,7 +469,13 @@
           </section>
           <section class="admin-card">
             <div class="card-heading"><div><p class="eyebrow">ORGANIZACIÓN</p><h2>Categorías</h2></div></div>
-            <form id="category-form" class="inline-form"><label class="sr-only" for="category-name">Nombre de categoría</label><input id="category-name" name="name" maxlength="80" required><button class="button button-outline" type="submit">Agregar</button></form><ul id="category-list" class="category-list"></ul>
+            <form id="category-form" class="inline-form"><label class="sr-only" for="category-name">Nombre de categoría</label><input id="category-name" name="name" maxlength="80" required><button class="button button-outline" type="submit">Agregar</button></form>
+            <div class="admin-list-toolbar" role="search" aria-label="Buscar y filtrar categorías">
+              <label class="admin-list-search">Buscar categoría<input id="category-search" type="search" autocomplete="off" spellcheck="false"></label>
+              <label>Estado<select id="category-status-filter" aria-label="Filtrar categorías por estado"><option value="all">Todas</option><option value="active">Activas</option><option value="inactive">Inactivas</option></select></label>
+              <label>Ordenar<select id="category-sort" aria-label="Ordenar categorías"><option value="name-asc">Nombre A–Z</option><option value="name-desc">Nombre Z–A</option></select></label>
+            </div>
+            <ul id="category-list" class="category-list"></ul>
           </section>
         </div>
         </section>
@@ -513,7 +523,12 @@
             <section id="supplier-directory-view" class="supplier-operation-view" data-supplier-view="directory" hidden><header class="supplier-operation-heading"><button type="button" class="button button-outline" data-supplier-back>← Proveedores y compras</button><h3>Directorio de proveedores</h3></header>
             <section class="procurement-panel" aria-labelledby="supplier-directory-title">
               <div class="card-heading"><div><h3 id="supplier-directory-title">Directorio de proveedores</h3></div></div>
-              <label class="supplier-search-label">Buscar proveedor<input id="suppliers-search" type="search" autocomplete="off" spellcheck="false"></label>
+              <div class="admin-list-toolbar" role="search" aria-label="Buscar y filtrar proveedores">
+                <label class="admin-list-search">Buscar proveedor<input id="suppliers-search" type="search" autocomplete="off" spellcheck="false" aria-label="Buscar proveedores por nombre o contacto"></label>
+                <label>Tipo<select id="suppliers-type-filter" aria-label="Filtrar proveedores por tipo"><option value="all">Todos</option><option value="inspired">Inspiraciones</option><option value="arabic">Árabes</option><option value="designer">Diseñador</option><option value="niche">Nicho</option><option value="wholesale">Mayorista</option><option value="other">Otro</option></select></label>
+                <label>Estado<select id="suppliers-status-filter" aria-label="Filtrar proveedores por estado"><option value="all">Todos</option><option value="active">Activos</option><option value="inactive">Inactivos</option></select></label>
+                <label>Ordenar<select id="suppliers-sort" aria-label="Ordenar proveedores"><option value="name-asc">Nombre A–Z</option><option value="name-desc">Nombre Z–A</option></select></label>
+              </div>
               <p id="suppliers-list-summary" class="product-list-summary" role="status" aria-live="polite">Cargando proveedores…</p>
               <ul id="suppliers-list" class="category-list supplier-list"></ul>
             </section>
