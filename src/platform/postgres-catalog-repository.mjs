@@ -1,6 +1,7 @@
 import { normalizeStorefrontSettings } from "../domain/storefront-settings.mjs";
 import { DEFAULT_CATALOG_SETTINGS, normalizeCatalogSettings, normalizeStockLowThreshold } from "../domain/catalog-settings.mjs";
 import { calculateInventoryRotationMetrics } from "../domain/inventory-rotation.mjs";
+import { calculateInventoryReplenishment } from "../domain/inventory-replenishment.mjs";
 const PRODUCT_SELECT = `
   SELECT
     p.id, p.sku, p.name, p.slug, p.template_category_id, p.catalog_category_id,
@@ -1320,15 +1321,16 @@ export class PostgresCatalogRepository {
       const units30d = Number(row.units_30d ?? 0);
       const averageDaily = units30d / 30;
       const coverageDays = averageDaily > 0 ? Math.round((stock / averageDaily) * 10) / 10 : null;
-      const targetStock = Math.max(threshold * 2, Math.ceil(averageDaily * 30));
-      const suggestedReorder = stock <= threshold ? Math.max(1, targetStock - stock) : 0;
+      const replenishment = calculateInventoryReplenishment({ stock, unitsSold: units30d });
       const cost = Number(row.purchase_cost_minor ?? 0) / scale;
       const lastCost = row.last_purchase_cost_minor == null ? null : Number(row.last_purchase_cost_minor) / scale;
       return {
         productId: String(row.id), productName: String(row.name), productType: String(row.product_type ?? ""),
         stock, threshold, status: stock === 0 ? "out" : stock <= threshold ? "low" : "healthy",
         unitsSold30d: units30d, averageDailySales: Math.round(averageDaily * 100) / 100,
-        coverageDays, suggestedReorder, currency: String(row.purchase_cost_currency_code),
+        coverageDays, suggestedReorder: replenishment.suggestedReorder,
+        reorderTargetStock: replenishment.targetStock, reorderCoverageDays: replenishment.targetCoverageDays,
+        currency: String(row.purchase_cost_currency_code),
         stockValue: cost * stock, currentUnitCost: cost, lastPurchaseCost: lastCost,
         lastPurchaseAt: row.last_purchase_at ?? null, lastSupplierName: row.last_supplier_name ?? null,
       };

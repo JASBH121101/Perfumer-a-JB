@@ -17,7 +17,7 @@
   <script type="module" src="../assets/admin-operations-navigation.js?v=20261130-settings-operations-v1"></script>
   <script type="module" src="../assets/admin-navigation.js?v=20261130-finance-operations-v1"></script>
   <script type="module" src="../assets/admin-catalog-navigation.js?v=20261130-finance-operations-v1"></script>
-  <script type="module" src="../assets/admin-v2.js?v=20261201-admin-compact-organization-v1"></script>
+  <script type="module" src="../assets/admin-v2.js?v=20261201-demand-replenishment-v1"></script>
 </head>
 <body class="admin-body">
   <header class="site-header admin-header"><a class="brand" href="../"><img class="brand-logo" src="../assets/logo-perfumeria-jb.svg" alt="Perfumería JB" width="66" height="66"></a><a class="header-link" href="../">Ver tienda ↗</a></header>
@@ -400,15 +400,15 @@
 
         <details id="inventory-intelligence" class="admin-card inventory-intelligence" hidden>
           <summary class="admin-home-details-summary">
-            <span><span class="eyebrow">REPOSICIÓN Y ROTACIÓN</span><strong>Inteligencia de inventario</strong><small>Velocidad de venta, días de cobertura y sugerencia de reposición.</small></span>
+            <span><span class="eyebrow">REPOSICIÓN Y ROTACIÓN</span><strong>Inteligencia de inventario</strong><small>Objetivo de 14 días, basado en ventas de los últimos 30.</small></span>
             <span id="inventory-intelligence-count" class="admin-home-details-count">Ver análisis</span>
           </summary>
           <div id="inventory-intelligence-summary" class="inventory-intelligence-summary" aria-live="polite"></div>
           <div class="table-wrap admin-table-wrap">
-            <table><thead><tr><th>Producto</th><th>Stock</th><th>Vendidos · 30 días</th><th>Cobertura</th><th>Reponer</th><th>Último proveedor</th><th>Último costo</th></tr></thead>
+            <table><thead><tr><th>Producto</th><th>Stock</th><th>Vendidos · 30 días</th><th>Cobertura</th><th>Reponer · 14 d</th><th>Último proveedor</th><th>Último costo</th></tr></thead>
             <tbody id="inventory-intelligence-table"></tbody></table>
           </div>
-          <p class="muted inventory-intelligence-note">La cobertura usa las ventas registradas de los últimos 30 días. La sugerencia es una referencia de reposición, no una orden automática.</p>
+          <p class="muted inventory-intelligence-note">Sin ventas en los últimos 30 días, la sugerencia es 0. Es una referencia, no una orden de compra.</p>
           <section class="inventory-rotation-panel" aria-labelledby="inventory-rotation-title">
             <div class="card-heading inventory-rotation-heading">
               <div><p class="eyebrow">MOVIMIENTO REAL</p><h3 id="inventory-rotation-title">Rotación de inventario</h3><p class="muted">Unidades vendidas ÷ promedio ponderado de existencias durante el período.</p></div>
