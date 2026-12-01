@@ -2475,7 +2475,7 @@ function initializeSalesForm() {
     }:{
       items:saleCart.map(i=>({productId:i.productId,quantity:i.quantity,unitSalePrice:i.unitSalePrice})),
       currency:saleCart[0].currency,soldAt:readDayFirstDateInputValue(date),paymentType,
-      customerId:$("#sale-type").value==="general"?null:($("#sale-customer").value||null),
+      customerId:paymentType==="credit"||$("#sale-type").value!=="general"?($("#sale-customer").value||null):null,
       initialPayment:paymentType==="credit"?Number($("#sale-initial-payment").value||0):0,
       dueDate:paymentType==="credit"?readDayFirstDateInputValue($("#sale-due-date")):"",
       paymentMethod:$("#sale-payment-method").value,
@@ -2520,6 +2520,8 @@ function openCreditSaleFromWallet() {
   formDetails.open = true;
   const recordMode=$("#sale-record-mode");
   if(recordMode){recordMode.value="standard";recordMode.dispatchEvent(new Event("change",{bubbles:true}));}
+  const saleType=$("#sale-type");
+  if(saleType){saleType.value="credit";saleType.dispatchEvent(new Event("change",{bubbles:true}));}
   paymentType.value = "credit";
   paymentType.dispatchEvent(new Event("change", { bubbles: true }));
   syncSaleCreditFields();
