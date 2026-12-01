@@ -2352,12 +2352,15 @@ function renderSaleCart() {
   syncSaleCreditFields();
 }
 function syncSaleCreditFields() {
-  const credit=$("#sale-payment-type")?.value==="credit";
+  const saleType=$("#sale-customer-type")?.value||"consumer_general";
+  const credit=saleType==="credit";
+  const registered=saleType==="registered_customer";
   const historical=$("#sale-record-mode")?.value==="historical";
   const fields=$("#sale-credit-fields"),customerFields=$("#sale-customer-fields");
+  const customerType=$("#sale-customer-type");if(paymentType)paymentType.value=credit?"credit":"cash";
   if(fields)fields.hidden=!credit;
-  if(customerFields)customerFields.hidden=false;
-  const customer=$("#sale-customer");if(customer)customer.required=credit||historical;
+  if(customerFields)customerFields.hidden=saleType==="consumer_general";
+  const customer=$("#sale-customer");if(customer)customer.required=credit||registered;
   const historyTotal=Number($("#sale-historical-unit-sale-price")?.value||0)*Number($("#sale-historical-quantity")?.value||0);
   const standardTotal=saleCart.reduce((sum,i)=>sum+i.unitSalePrice*i.quantity,0)-comboDiscountForCart(saleCart,saleCart[0]?.currency||$("#sale-currency")?.value||"NIO");
   const total=historical?historyTotal:standardTotal;
@@ -2428,6 +2431,7 @@ function initializeSalesForm() {
   $("#sale-currency").addEventListener("change",applyProductPricing);
   $("#add-sale-item").addEventListener("click",addSaleCartItem);
   $("#sale-cart-items").addEventListener("click",event=>{const b=event.target.closest("[data-remove-sale-item]");if(!b)return;saleCart=saleCart.filter(i=>i.productId!==b.dataset.removeSaleItem);renderSaleCart();});
+  $("#sale-customer-type").addEventListener("change",syncSaleCreditFields);
   $("#sale-payment-type").addEventListener("change",syncSaleCreditFields);
   $("#sale-initial-payment").addEventListener("input",syncSaleCreditFields);
   $("#sale-historical-unit-sale-price").addEventListener("input",syncSaleCreditFields);
@@ -2447,7 +2451,7 @@ function initializeSalesForm() {
         unitCost:Number($("#sale-historical-unit-cost").value)
       }],
       currency:$("#sale-historical-currency").value,soldAt:readDayFirstDateInputValue(date),paymentType,
-      customerId:$("#sale-customer").value||null,
+      customerId:$("#sale-customer-type").value==="consumer_general"?null:($("#sale-customer").value||null),
       initialPayment:paymentType==="credit"?Number($("#sale-initial-payment").value||0):0,
       dueDate:paymentType==="credit"?readDayFirstDateInputValue($("#sale-due-date")):"",
       paymentMethod:$("#sale-payment-method").value,
@@ -2455,7 +2459,7 @@ function initializeSalesForm() {
     }:{
       items:saleCart.map(i=>({productId:i.productId,quantity:i.quantity,unitSalePrice:i.unitSalePrice})),
       currency:saleCart[0].currency,soldAt:readDayFirstDateInputValue(date),paymentType,
-      customerId:$("#sale-customer").value||null,
+      customerId:$("#sale-customer-type").value==="consumer_general"?null:($("#sale-customer").value||null),
       initialPayment:paymentType==="credit"?Number($("#sale-initial-payment").value||0):0,
       dueDate:paymentType==="credit"?readDayFirstDateInputValue($("#sale-due-date")):"",
       paymentMethod:$("#sale-payment-method").value,
@@ -2500,8 +2504,8 @@ function openCreditSaleFromWallet() {
   formDetails.open = true;
   const recordMode=$("#sale-record-mode");
   if(recordMode){recordMode.value="standard";recordMode.dispatchEvent(new Event("change",{bubbles:true}));}
-  paymentType.value = "credit";
-  paymentType.dispatchEvent(new Event("change", { bubbles: true }));
+  customerType.value = "credit";
+  customerType.dispatchEvent(new Event("change", { bubbles: true }));
   syncSaleCreditFields();
 
   const saleForm = $("#sale-form");
