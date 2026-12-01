@@ -186,7 +186,7 @@ test("Admin exposes a separate no-photo historical sale form and marks its submi
   assert.match(html, /Cliente registrado/u);
   assert.match(html, /Venta a crédito/u);
   assert.match(script, /function syncSaleTypeFields\(\)/u);
-  assert.match(script, /customerId:\$\("#sale-type"\)\.value==="general"\?null/u);
+  assert.match(script, /customerId:paymentType==="credit"\|\|\$\("#sale-type"\)\.value!=="general"\?/u);
   assert.match(html, /id="sale-record-mode"/u);
   assert.match(html, /value="historical"/u);
   assert.match(html, /id="sale-historical-product-name"/u);
