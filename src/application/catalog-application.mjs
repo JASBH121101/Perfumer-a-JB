@@ -329,8 +329,14 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
         customer = customers.find(item => String(item.id) === customerId);
         if (!customer || customer.isActive === false) throw new TypeError("Seleccioná un cliente activo");
       }
-      if (paymentType === "credit" && !customerId) throw new TypeError("Las ventas al crédito requieren un cliente registrado y activo");
-      if (isHistorical && !customerId) throw new TypeError("Las ventas históricas requieren asociar un cliente registrado y activo");
+      const requestedSaleType = input.saleType === undefined || input.saleType === null || input.saleType === ""
+        ? null : String(input.saleType).trim().toLowerCase();
+      const saleType = requestedSaleType ?? (paymentType === "credit" ? "credit" : customerId ? "registered" : "general");
+      if (!["general", "registered", "credit"].includes(saleType)) throw new TypeError("La modalidad de venta no es válida");
+      if ((saleType === "credit") !== (paymentType === "credit")) throw new TypeError("La modalidad de venta no coincide con el tipo de pago");
+      if (saleType === "general" && customerId) throw new TypeError("La venta a consumidor general no debe asociar un cliente");
+      if (saleType === "registered" && !customerId) throw new TypeError("La venta a cliente registrado requiere un cliente registrado y activo");
+      if (saleType === "credit" && !customerId) throw new TypeError("Las ventas al crédito requieren un cliente registrado y activo");
       const initialPaymentMinor = paymentType === "cash"
         ? totalMinor
         : amount(input.initialPayment ?? 0, "Prima o abono inicial", { optional: true });
