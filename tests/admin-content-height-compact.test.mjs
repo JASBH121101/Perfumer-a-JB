@@ -18,6 +18,6 @@ test("Block 6 mobile Admin panels and cards are content-sized", () => {
 
 test("Block 6 avoids duplicate bottom padding while preserving fixed navigation clearance", () => {
   assert.match(styles, /\.admin-body\s*\{[\s\S]*?padding-bottom:\s*calc\(88px/u);
-  assert.match(html, /admin-mobile-pwa\.css\?v=20261201-historical-sale-multi-v1/u);
+  assert.match(html, /admin-mobile-pwa\.css\?v=20261201-admin-compact-organization-v1/u);
   assert.match(worker, /perfumeria-jb-admin-shell-v49/u);
 });
