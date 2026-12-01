@@ -129,6 +129,35 @@ test("Historical sales accept a custom perfume without a catalog photo or invent
   assert.equal(order.extraExpenseMinor, 2500);
 });
 
+test("Historical combo sales save multiple perfume lines at the actual per-unit price without inventory or automatic discount", async () => {
+  const repository = createMemoryRepository();
+  const app = createCatalogApplication({
+    repository,
+    idFactory: () => "historical-combo-1",
+    clock: () => new Date("2026-11-29T12:00:00.000Z"),
+  });
+  const order = await app.createSaleOrder({
+    isHistorical: true,
+    currency: "NIO",
+    paymentType: "cash",
+    soldAt: "2026-11-28",
+    customerId: "c1",
+    items: [
+      { productName: "Yara Candy", quantity: 1, unitSalePrice: 700, unitCost: 550 },
+      { productName: "Born in Roma", quantity: 1, unitSalePrice: 700, unitCost: 550 },
+    ],
+  });
+  assert.equal(order.items.length, 2);
+  assert.deepEqual(order.items.map(item => item.unitSaleMinor), [70000, 70000]);
+  assert.deepEqual(order.items.map(item => item.stockDeducted), [false, false]);
+  assert.equal(order.subtotalMinor, 140000);
+  assert.equal(order.discountMinor, 0, "historical combo prices are final; no second automatic discount");
+  assert.equal(order.totalMinor, 140000);
+  assert.equal(order.totalMinor - order.items.reduce((sum, item) => sum + item.unitCostMinor * item.quantity, 0), 30000);
+  assert.equal(repository.state.products[0].stockQuantity, 8);
+  assert.equal(repository.state.products[1].stockQuantity, 4);
+});
+
 test("Historical sales require an active customer, valid unit costs and a non-future date", async () => {
   const app = createCatalogApplication({
     repository: createMemoryRepository(),
@@ -189,7 +218,14 @@ test("Admin exposes a separate no-photo historical sale form and marks its submi
   assert.match(script, /customerId:paymentType==="credit"\|\|\$\("#sale-type"\)\.value!=="general"\?/u);
   assert.match(html, /id="sale-record-mode"/u);
   assert.match(html, /value="historical"/u);
-  assert.match(html, /id="sale-historical-product-name"/u);
+  assert.match(html, /id="sale-historical-items"/u);
+  assert.match(html, /id="add-sale-historical-item"/u);
+  assert.match(html, /data-historical-sale-price/u);
+  assert.match(html, /id="sale-historical-total"/u);
+  assert.match(script, /function getHistoricalSaleItems\(\)/u);
+  assert.match(script, /items:getHistoricalSaleItems\(\)/u);
+  assert.match(script, /getHistoricalSaleItems\(\)\.reduce/u);
+  assert.match(script, /data-remove-historical-item/u);
   assert.match(html, /id="sale-historical-unit-sale-price"/u);
   assert.match(html, /id="sale-historical-unit-cost"/u);
   assert.match(html, /id="sale-customer-fields"/u);
