@@ -7,9 +7,9 @@ const js = readFileSync(new URL("../public/assets/admin-v2.js", import.meta.url)
 
 test("sale registration offers consumer general, registered customer and credit", () => {
   assert.match(html, /id="sale-customer-type"/);
-  assert.match(html, /value="consumer_general"/);
-  assert.match(html, /value="registered_customer"/);
-  assert.match(html, /value="credit"/);
+  assert.match(html, /<option value="consumer_general">/);
+  assert.match(html, /<option value="registered_customer">/);
+  assert.match(html, /<option value="credit">Venta a crédito/);
 });
 
 test("sale type controls client fields and cash/credit behavior", () => {
@@ -20,12 +20,13 @@ test("sale type controls client fields and cash/credit behavior", () => {
 });
 
 test("consumer-general sales omit customer while client and credit payloads retain selected customer", () => {
-  assert.match(js, /customerId:\$\("#sale-customer-type"\)\.value==="consumer_general"\?null:\(\$\("#sale-customer"\)\.value\|\|null\)/);
+  assert.equal((js.match(/customerId:\$\("#sale-customer-type"\)\.value==="consumer_general"\?null:\(\$\("#sale-customer"\)\.value\|\|null\)/g)||[]).length,2);
   assert.match(js, /customerType\.value = "credit"/);
+  assert.match(js, /const customerType = \$\("#sale-customer-type"\)/);
 });
 
 test("credit flow remains customer-linked and initial payment/due date fields remain wired", () => {
   assert.match(html, /id="sale-initial-payment"/);
   assert.match(html, /id="sale-due-date"/);
-  assert.match(js, /due\.required=credit\&\&total-Number/);
+  assert.match(js, /due\.required=credit&&total-Number/);
 });
