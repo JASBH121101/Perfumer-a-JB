@@ -94,6 +94,7 @@ let activePurchaseId = null;
 let procurementInitialized = false;
 let activeCreditOrderId = null;
 let activeCustomerProfileId = null;
+let returnToSalesAfterCustomerSave = false;
 let editingId = null;
 let editorReturnFocus = null;
 let productEditorHistoryOpen = false;
@@ -2043,7 +2044,7 @@ function renderSalesTable(rows) {
   body.innerHTML=rows.map(s=>{
     const revenue=Number(s.totalRevenue??s.unitSalePrice*s.quantity),cost=Number(s.totalCost??s.unitCost*s.quantity);
     const net=Number(s.netProfit??(revenue-cost-Number(s.extraExpense||0)));
-    const meta=[s.isHistorical?"Venta histórica · Sin movimiento de inventario":"",s.customerName?"Cliente: "+s.customerName:"",s.isCredit?"Al crédito · Pendiente: "+formatMoney(s.balance,s.currency):s.orderId?"Contado":"",s.discount?"Descuento: "+formatMoney(s.discount,s.currency):""].filter(Boolean).join(" · ");
+    const meta=[s.isHistorical?"Venta histórica · Sin movimiento de inventario":"",s.customerName?"Cliente registrado: "+s.customerName:s.orderId?"Consumidor general":"",s.isCredit?"Al crédito · Pendiente: "+formatMoney(s.balance,s.currency):s.orderId?"Contado":"",s.discount?"Descuento: "+formatMoney(s.discount,s.currency):""].filter(Boolean).join(" · ");
     const product='<strong>'+escapeHtml(s.productName)+'</strong>'+(meta?'<small class="sales-row-meta">'+escapeHtml(meta)+'</small>':"");
     const action=s.orderId?'<span class="muted">—</span>':'<button type="button" data-delete-sale="'+escapeHtml(s.id)+'">Eliminar</button>';
     return '<tr><td data-label="Fecha">'+escapeHtml(s.soldAt)+'</td><td data-label="Producto">'+product+'</td><td data-label="Cantidad">'+s.quantity+'</td><td data-label="Venta">'+formatMoney(revenue,s.currency)+'</td><td data-label="Costo">'+formatMoney(cost,s.currency)+'</td><td data-label="Ganancia neta">'+formatMoney(net,s.currency)+'</td><td data-label="Acción">'+action+'</td></tr>';
@@ -2312,12 +2313,29 @@ $("#customer-form")?.addEventListener("submit", async event => {
       method: id ? "PUT" : "POST", body: JSON.stringify(payload)
     });
     if (!result?.success || !result.customer) throw new Error("La API no confirmó el guardado del cliente.");
+    const createdCustomerId=!id?String(result.customer.id||""):"";
     resetCustomerForm(); await refreshCustomers();
     message("#customer-message", id ? "Cliente actualizado." : "Cliente registrado.");
+    if(returnToSalesAfterCustomerSave&&createdCustomerId){
+      returnToSalesAfterCustomerSave=false;
+      $("#admin-nav-sales")?.click();
+      document.querySelector("#dashboard")?.dispatchEvent(new CustomEvent("jb:admin-operation-open",{detail:{module:"sales",view:"register"}}));
+      populateSaleCustomers();
+      const saleCustomer=$("#sale-customer");if(saleCustomer)saleCustomer.value=createdCustomerId;
+      syncSaleCreditFields();
+      message("#sale-message","Cliente registrado y seleccionado para esta venta.");
+    }
   } catch (error) { message("#customer-message", error.message, true); }
   finally { button.disabled = false; }
 });
 $("#new-customer")?.addEventListener("click", () => { resetCustomerForm(); $("#customer-full-name").focus(); });
+$("#sale-open-customer-registration")?.addEventListener("click",()=>{
+  returnToSalesAfterCustomerSave=true;
+  $("#admin-nav-credits")?.click();
+  document.querySelector("#dashboard")?.dispatchEvent(new CustomEvent("jb:admin-operation-open",{detail:{module:"credits",view:"customer-form"}}));
+  $("#customer-full-name")?.focus({preventScroll:true});
+  message("#customer-message","Registrá el cliente. Al guardar, regresarás a la venta.",false);
+});
 $("#cancel-customer-edit")?.addEventListener("click", resetCustomerForm);
 $("#customers-search")?.addEventListener("input", renderCustomers);
 $("#dashboard")?.addEventListener("jb:admin-module-change", event => {
@@ -2352,12 +2370,14 @@ function renderSaleCart() {
   syncSaleCreditFields();
 }
 function syncSaleCreditFields() {
-  const credit=$("#sale-payment-type")?.value==="credit";
+  const saleType=$("#sale-payment-type")?.value||"general";
+  const credit=saleType==="credit";
+  const needsCustomer=saleType==="registered"||credit;
   const historical=$("#sale-record-mode")?.value==="historical";
   const fields=$("#sale-credit-fields"),customerFields=$("#sale-customer-fields");
   if(fields)fields.hidden=!credit;
-  if(customerFields)customerFields.hidden=false;
-  const customer=$("#sale-customer");if(customer)customer.required=credit||historical;
+  if(customerFields)customerFields.hidden=!needsCustomer;
+  const customer=$("#sale-customer");if(customer)customer.required=needsCustomer;
   const historyTotal=Number($("#sale-historical-unit-sale-price")?.value||0)*Number($("#sale-historical-quantity")?.value||0);
   const standardTotal=saleCart.reduce((sum,i)=>sum+i.unitSalePrice*i.quantity,0)-comboDiscountForCart(saleCart,saleCart[0]?.currency||$("#sale-currency")?.value||"NIO");
   const total=historical?historyTotal:standardTotal;
@@ -2428,7 +2448,10 @@ function initializeSalesForm() {
   $("#sale-currency").addEventListener("change",applyProductPricing);
   $("#add-sale-item").addEventListener("click",addSaleCartItem);
   $("#sale-cart-items").addEventListener("click",event=>{const b=event.target.closest("[data-remove-sale-item]");if(!b)return;saleCart=saleCart.filter(i=>i.productId!==b.dataset.removeSaleItem);renderSaleCart();});
-  $("#sale-payment-type").addEventListener("change",syncSaleCreditFields);
+  $("#sale-payment-type").addEventListener("change",()=>{
+    if($("#sale-payment-type").value==="general")$("#sale-customer").value="";
+    syncSaleCreditFields();
+  });
   $("#sale-initial-payment").addEventListener("input",syncSaleCreditFields);
   $("#sale-historical-unit-sale-price").addEventListener("input",syncSaleCreditFields);
   $("#sale-historical-quantity").addEventListener("input",syncSaleCreditFields);
@@ -2437,7 +2460,10 @@ function initializeSalesForm() {
     event.preventDefault();
     const isHistorical=$("#sale-record-mode").value==="historical";
     if(!isHistorical&&!saleCart.length){message("#sale-message","Añadí al menos un producto al carrito.",true);return;}
-    const paymentType=$("#sale-payment-type").value;
+    const saleType=$("#sale-payment-type").value;
+    const paymentType=saleType==="credit"?"credit":"cash";
+    const customerId=saleType==="general"?null:(String($("#sale-customer").value||"").trim()||null);
+    if(saleType!=="general"&&!customerId){message("#sale-message",saleType==="credit"?"Seleccioná un cliente registrado para la venta a crédito.":"Seleccioná un cliente registrado.",true);return;}
     const payload=isHistorical?{
       isHistorical:true,
       items:[{
@@ -2446,16 +2472,16 @@ function initializeSalesForm() {
         unitSalePrice:Number($("#sale-historical-unit-sale-price").value),
         unitCost:Number($("#sale-historical-unit-cost").value)
       }],
-      currency:$("#sale-historical-currency").value,soldAt:readDayFirstDateInputValue(date),paymentType,
-      customerId:$("#sale-customer").value||null,
+      currency:$("#sale-historical-currency").value,soldAt:readDayFirstDateInputValue(date),saleType,paymentType,
+      customerId,
       initialPayment:paymentType==="credit"?Number($("#sale-initial-payment").value||0):0,
       dueDate:paymentType==="credit"?readDayFirstDateInputValue($("#sale-due-date")):"",
       paymentMethod:$("#sale-payment-method").value,
       extraExpense:Number(form.elements.extraExpense.value||0),notes:String(form.elements.notes.value||"")
     }:{
       items:saleCart.map(i=>({productId:i.productId,quantity:i.quantity,unitSalePrice:i.unitSalePrice})),
-      currency:saleCart[0].currency,soldAt:readDayFirstDateInputValue(date),paymentType,
-      customerId:$("#sale-customer").value||null,
+      currency:saleCart[0].currency,soldAt:readDayFirstDateInputValue(date),saleType,paymentType,
+      customerId,
       initialPayment:paymentType==="credit"?Number($("#sale-initial-payment").value||0):0,
       dueDate:paymentType==="credit"?readDayFirstDateInputValue($("#sale-due-date")):"",
       paymentMethod:$("#sale-payment-method").value,
