@@ -2491,6 +2491,7 @@ function initializeSalesForm() {
 function openCreditSaleFromWallet() {
   const salesNavigation = $("#admin-nav-sales");
   const formDetails = document.querySelector(".sales-entry-details");
+  const customerType = $("#sale-customer-type");
   const paymentType = $("#sale-payment-type");
   if (!salesNavigation || !formDetails || !paymentType) {
     message("#admin-message", "No se pudo abrir el registro de ventas a crédito.", true);
