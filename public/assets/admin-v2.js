@@ -2556,7 +2556,7 @@ function initializeSalesForm() {
     try{await api("/api/admin/sales/"+encodeURIComponent(b.dataset.deleteSale),{method:"DELETE"});await refresh();salesLoaded=false;await refreshSales();}
     catch(error){message("#sale-message",error.message,true);}
   });
-  renderSaleCart();syncSaleModeFields();
+  renderSaleCart();updateHistoricalSaleSummary();syncSaleModeFields();
 }
 function openCreditSaleFromWallet() {
   const salesNavigation = $("#admin-nav-sales");
