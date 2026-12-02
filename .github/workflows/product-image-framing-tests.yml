@@ -1,0 +1,30 @@
+name: Product Image Framing Tests
+
+on:
+  pull_request:
+    paths:
+      - "public/assets/product-image-framing.js"
+      - "tests/product-image-framing.test.mjs"
+      - ".github/workflows/product-image-framing-tests.yml"
+  push:
+    branches: [main]
+    paths:
+      - "public/assets/product-image-framing.js"
+      - "tests/product-image-framing.test.mjs"
+
+permissions:
+  contents: read
+
+jobs:
+  framing-unit-tests:
+    name: Product image framing unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Run framing tests
+        run: node --test tests/product-image-framing.test.mjs
