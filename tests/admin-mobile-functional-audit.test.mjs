@@ -156,6 +156,10 @@ test("Financial and inventory reconciliation audit stays isolated from productio
   assert.match(audit, /movementNet,product\.stock/u);
   const preview = await readFile(new URL("../scripts/performance-preview-server.mjs", import.meta.url), "utf8");
   assert.match(preview, /itemCount: items\.length/u);
+  assert.match(preview, /Array\.isArray\(payload\.initialPayments\)/u);
+  assert.match(preview, /initialPayments\.map\(payment => \(\{/u);
+  assert.match(preview, /Array\.isArray\(payload\.payments\)/u);
+  assert.match(preview, /order\.payments\.unshift\(\.\.\.rows\)/u);
   assert.match(audit, /persistedCreditOrder\.itemCount,2/u);
   assert.match(audit, /totalCost,500/u);
   assert.match(audit, /grossProfit,1400/u);
