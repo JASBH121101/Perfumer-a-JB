@@ -136,8 +136,8 @@ test("segment options are built with DOM APIs rather than a dynamic HTML sink", 
 
 test("storefront and Admin point to refreshed accessible CSS and JS assets", () => {
   const admin = readFileSync(new URL("../public/admin/index.html", import.meta.url), "utf8");
-  assert.ok(html.includes("styles.css?v=20261202-image-framing-gallery-v1"));
-  assert.ok(html.includes("store.js?v=20261202-image-framing-gallery-v1"));
+  assert.ok(html.includes("styles.css?v=20261202-catalog-compact-v2"));
+  assert.ok(html.includes("store.js?v=20261202-catalog-compact-v2"));
   assert.match(admin, /styles\.css\?v=\d{8}-[a-z0-9-]+/u);
 });
 
@@ -148,4 +148,16 @@ test("product-detail WhatsApp links are derived from validated phone digits, not
   assert.match(store, /return "https:\/\/wa\.me\/" \+ digits/u);
   assert.match(store, /contacts\.map\(contact => safeWhatsAppContactUrl\(contact\)\)\.filter\(Boolean\)/u);
   assert.doesNotMatch(store, /href="\$\{escapeHtml\(contact\.url\)\}"/u);
+});
+
+test("storefront product cards keep long descriptions inside the detail view and prioritize photography", () => {
+  const start = store.indexOf("function renderProducts(products)");
+  const end = store.indexOf("\nfunction renderCategories", start);
+  const renderer = store.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  assert.equal(renderer.includes("product.description"), false);
+  assert.ok(renderer.includes("product.images"));
+  assert.ok(css.includes(".product-info>p:not(.product-inspiration){display:none}"));
+  assert.ok(css.includes(".product-grid{grid-template-columns:minmax(0,1fr);gap:12px}"));
+  assert.ok(css.includes(".product-visual{height:clamp(190px"));
 });

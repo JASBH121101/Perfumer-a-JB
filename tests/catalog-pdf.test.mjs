@@ -255,7 +255,7 @@ test("PDF uses full-width product cards and readable olfactory detail columns", 
   const readableGrid = html.indexOf(".grid{grid-template-columns:minmax(0,1fr);gap:8px}");
   assert.ok(baseGrid >= 0, "The base catalog grid rule remains identifiable");
   assert.ok(readableGrid > baseGrid, "The readable single-column print layout overrides the two-column base grid");
-  assert.match(html, /\.product-card\{grid-template-columns:minmax\(50mm,34%\) minmax\(0,1fr\);gap:11px;padding:7px 8px;align-items:stretch\}/u);
+  assert.match(html, /\.product-card\{grid-template-columns:minmax\(50mm,34%\) minmax\(0,1fr\);gap:10px;padding:6px 8px;align-items:center\}/u);
   assert.match(html, /\.product-visual\{position:relative;display:block;min-width:0;width:100%;height:40mm;min-height:40mm;padding:0;border:0;overflow:hidden/u);
   assert.match(html, /data-product-image-frame="true"[^>]*loading="eager" decoding="async"/u);
   assert.ok(html.includes("body.pdf-template-editorial .product-copy .inspiration{color:#674820}"));
@@ -330,7 +330,7 @@ test("storefront keeps the catalog CTA and opens the advisor modal without addin
   assert.match(storefront, /class="hero-image-hotspot hero-image-hotspot-advisor" type="button" data-open-advisor/u);
   assert.ok(storefront.includes('id="advisor-fab"'));
   assert.ok(storefront.includes('<dialog id="advisor-dialog"'));
-  assert.ok(storefront.includes('store.js?v=20261202-image-framing-gallery-v1'));
+  assert.ok(storefront.includes('store.js?v=20261202-catalog-compact-v2'));
   assert.ok(styles.includes(".hero-image-hotspot-catalog"));
   assert.ok(styles.includes(".hero-image-hotspot-advisor"));
   assert.match(store, /document\.addEventListener\("click", event =>/u);
@@ -450,8 +450,8 @@ test("PDF escapes product descriptions and filter descriptions in generated HTML
 test("storefront and Admin reference fresh cache-busted performance assets", () => {
   const storefront = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
   const admin = readFileSync(new URL("../public/admin/index.html", import.meta.url), "utf8");
-  assert.ok(storefront.includes("styles.css?v=20261202-image-framing-gallery-v1"));
-  assert.ok(storefront.includes("store.js?v=20261202-image-framing-gallery-v1"));
+  assert.ok(storefront.includes("styles.css?v=20261202-catalog-compact-v2"));
+  assert.ok(storefront.includes("store.js?v=20261202-catalog-compact-v2"));
   assert.match(admin, /styles\.css\?v=\d{8}-[a-z0-9-]+/u);
   assert.match(admin, /admin-v2\.js\?v=\d{8}-[a-z0-9-]+/u);
 });
@@ -473,4 +473,16 @@ test("PDF product photo is eager, marked for safe framing and fills a 40 mm imag
   assert.ok(html.includes('loading="eager" decoding="async"'));
   assert.match(html, /\.product-visual\{position:relative;display:block;min-width:0;width:100%;height:40mm;min-height:40mm;padding:0;border:0;overflow:hidden/u);
   assert.match(html, /\.product-image\{position:absolute;inset:0;display:block;width:100%;height:100%;padding:0;border:0;object-fit:contain/u);
+});
+
+test("PDF uses a tighter photo frame and flows inspiration products into available page space", () => {
+  const html = buildCatalogPdfHtml({
+    products: [
+      { id: "standard", name: "Perfume estándar", status: "published", productType: "perfume", attributes: { classification: "Original" } },
+      { id: "inspiration", name: "Perfume inspiración", status: "published", productType: "perfume", attributes: { classification: "Inspiración", inspiredBy: "Referencia" } },
+    ],
+  });
+  assert.ok(html.includes("height:40mm;min-height:40mm"));
+  assert.ok(html.includes(".inspiration-collection.starts-new-page{break-before:auto;page-break-before:auto}"));
+  assert.ok(html.lastIndexOf(".inspiration-collection.starts-new-page{break-before:auto;page-break-before:auto}") > html.indexOf(".inspiration-collection.starts-new-page{break-before:page"));
 });

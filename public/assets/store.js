@@ -177,7 +177,6 @@ function renderProducts(products) {
             <div class="product-category">${escapeHtml(product.attributes?.brand || product.productType || "Fragancia")}</div>
             <h3>${escapeHtml(product.name)}</h3>
             ${inspiration ? '<p class="product-inspiration">'+escapeHtml(inspiration)+'</p>' : ""}
-            <p>${escapeHtml(product.description || product.attributes?.olfactoryNotes || "Descubre los detalles de esta fragancia.")}</p>
             <div class="product-bottom"><span class="product-price">${escapeHtml(priceText(product))}</span><span class="text-link">Ver detalles ↗</span></div>
           </div>
         </button>
