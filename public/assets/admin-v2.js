@@ -2460,7 +2460,7 @@ function collectSaleInitialPayments() {
   return Array.from($("#sale-initial-payment-rows")?.querySelectorAll("[data-sale-payment-line]")||[])
     .map(row=>{
       const amount=String(row.querySelector("[data-sale-payment-amount]")?.value??"").trim();
-      if(!amount)return null;
+      if(!amount||Number(amount)<=0)return null;
       return {amount:Number(amount),paymentMethod:row.querySelector("[data-sale-payment-method]")?.value||"cash"};
     }).filter(Boolean);
 }
@@ -2548,7 +2548,7 @@ function initializeSaleInitialPaymentRows() {
 function creditPaymentLineMarkup(index, method = "cash") {
   return '<fieldset class="sale-payment-row" data-credit-payment-line>'+
     '<legend>Pago '+index+'</legend><div class="sale-payment-row-fields">'+
-    '<label>Importe recibido<input type="number" inputmode="decimal" min="0" step="0.01" value="" data-credit-payment-amount></label>'+
+    '<label>Importe recibido<input type="number" inputmode="decimal" min="0.01" step="0.01" value="" data-credit-payment-amount></label>'+
     '<label>Forma de pago<select data-credit-payment-method>'+salePaymentMethodOptions(method)+'</select></label>'+
     '</div>'+(index>1?'<button class="button button-outline" type="button" data-remove-credit-payment>Quitar forma</button>':"")+
     '</fieldset>';
@@ -2557,7 +2557,7 @@ function collectCreditPaymentLines() {
   return Array.from($("#credit-payment-rows")?.querySelectorAll("[data-credit-payment-line]")||[])
     .map(row=>{
       const amount=String(row.querySelector("[data-credit-payment-amount]")?.value??"").trim();
-      if(!amount)return null;
+      if(!amount||Number(amount)<=0)return null;
       return {amount:Number(amount),paymentMethod:row.querySelector("[data-credit-payment-method]")?.value||"cash"};
     }).filter(Boolean);
 }
@@ -2577,7 +2577,7 @@ function updateCreditPaymentTotal() {
       :"El importe supera el saldo pendiente en "+formatMoney(Math.abs(remaining),order.currency);
   }
   const submit=$("#credit-payment-submit");
-  if(submit)submit.disabled=!order||Number(order.balance||0)<=0||total<=0||total>Number(order.balance||0);
+  if(submit)submit.disabled=!order||!Number.isFinite(total)||Number(order.balance||0)<=0||total<=0||total>Number(order.balance||0);
 }
 function resetCreditPaymentLines() {
   const container=$("#credit-payment-rows");
