@@ -363,7 +363,7 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
       const balanceMinor = totalMinor - initialPaymentMinor;
       const dueDate = String(input.dueDate ?? "").trim() || null;
       if (paymentType === "credit" && balanceMinor > 0) {
-        if (!dueDate || !/^\\d{4}-\\d{2}-\\d{2}$/u.test(dueDate) ||
+        if (!dueDate || !/^\d{4}-\d{2}-\d{2}$/u.test(dueDate) ||
             new Date(dueDate + "T12:00:00Z").toISOString().slice(0, 10) !== dueDate || dueDate < soldAt) {
           throw new TypeError("La fecha de vencimiento debe ser válida y no anterior a la fecha de venta");
         }
