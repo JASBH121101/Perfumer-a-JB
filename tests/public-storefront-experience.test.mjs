@@ -149,3 +149,15 @@ test("product-detail WhatsApp links are derived from validated phone digits, not
   assert.match(store, /contacts\.map\(contact => safeWhatsAppContactUrl\(contact\)\)\.filter\(Boolean\)/u);
   assert.doesNotMatch(store, /href="\$\{escapeHtml\(contact\.url\)\}"/u);
 });
+
+test("storefront product cards keep long descriptions inside the detail view and prioritize photography", () => {
+  const start = store.indexOf("function renderProducts(products)");
+  const end = store.indexOf("\\nfunction renderCategories", start);
+  const renderer = store.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  assert.doesNotMatch(renderer, /product\\.description\\s*\\|\\|/u);
+  assert.match(renderer, /product\\.images\\s*\\|\\|\\s*\\[\\]/u);
+  assert.match(css, /\\.product-info>p:not\\(\\.product-inspiration\\)\\{display:none\\}/u);
+  assert.match(css, /@media\\(max-width:650px\\)\\{[\\s\\S]*?\\.product-grid\\{grid-template-columns:minmax\\(0,1fr\\)\\}/u);
+  assert.match(css, /\\.product-visual\\{height:clamp\\(190px/u);
+});
