@@ -38,7 +38,7 @@ const escapeHtml = value => String(value ?? "").replace(/[&<>"']/gu, char => ({
 })[char]);
 const PDF_VARIANT_STYLES = `
 /* Bloques 3 y 4 — identidades reales de campaña y composición de plantillas PDF. */
-.campaign-hero{position:relative;isolation:isolate;display:grid;grid-template-columns:minmax(0,1fr) 27%;align-items:center;min-height:34mm;margin:0 0 8mm;padding:7mm 9mm;overflow:hidden;border:1px solid var(--campaign-accent);border-left:5px solid var(--campaign-accent);background:linear-gradient(112deg,var(--campaign-paper),#fff);color:var(--campaign-ink)}
+.campaign-hero{position:relative;isolation:isolate;display:grid;grid-template-columns:minmax(0,1fr) 27%;align-items:center;min-height:40mm;margin:0 0 8mm;padding:7mm 9mm;overflow:hidden;border:1px solid var(--campaign-accent);border-left:5px solid var(--campaign-accent);background:linear-gradient(112deg,var(--campaign-paper),#fff);color:var(--campaign-ink)}
 .campaign-hero__copy{position:relative;z-index:2;min-width:0}
 .campaign-hero__kicker{margin:0 0 3px;color:var(--campaign-deep);font-size:6.5pt;font-weight:800;letter-spacing:.22em}
 .campaign-hero__copy h2{margin:0 0 4px;color:var(--campaign-ink);font:500 22pt/1.04 Georgia,serif;letter-spacing:.01em}
@@ -458,12 +458,12 @@ export function buildCatalogPdfHtml({
     "body.pdf-template-editorial .product-copy .inspiration{color:#674820}" +
     "/* Bloque 3 — fotografía proporcionada para vista previa e impresión A4. */" +
     ".product-card{grid-template-columns:minmax(50mm,34%) minmax(0,1fr);gap:10px;padding:6px 8px;align-items:center}" +
-    ".product-visual{position:relative;display:block;min-width:0;width:100%;height:34mm;min-height:34mm;padding:0;border:0;overflow:hidden;background:#f4f0e9}" +
+    ".product-visual{position:relative;display:block;min-width:0;width:100%;height:40mm;min-height:40mm;padding:0;border:0;overflow:hidden;background:#f4f0e9}" +
     ".product-image{position:absolute;inset:0;display:block;width:100%;height:100%;padding:0;border:0;object-fit:contain;object-position:center}" +
     ".product-image.is-subject-framed{padding:0!important;border:0!important}" +
-    ".product-placeholder{display:grid;width:100%;height:34mm;min-height:34mm;place-items:center;background:#f4f0e9}" +
-    "@media screen and (max-width:600px){.product-card{grid-template-columns:minmax(96px,32%) minmax(0,1fr);gap:8px;padding:7px}.product-visual,.product-image,.product-placeholder{height:34mm;min-height:34mm}}" +
-    "@media print{.product-card{grid-template-columns:minmax(50mm,34%) minmax(0,1fr);gap:9px;padding:6px 7px;break-inside:avoid;page-break-inside:avoid}.product-visual,.product-placeholder{height:34mm;min-height:34mm}.product-image{height:100%;min-height:0}.product-copy{min-width:0}.product-notes{font-size:7.3pt;line-height:1.16}}" +
+    ".product-placeholder{display:grid;width:100%;height:40mm;min-height:40mm;place-items:center;background:#f4f0e9}" +
+    "@media screen and (max-width:600px){.product-card{grid-template-columns:minmax(108px,36%) minmax(0,1fr);gap:8px;padding:7px}.product-visual,.product-image,.product-placeholder{height:40mm;min-height:40mm}}" +
+    "@media print{.product-card{grid-template-columns:minmax(50mm,34%) minmax(0,1fr);gap:9px;padding:6px 7px;break-inside:avoid;page-break-inside:avoid}.product-visual,.product-placeholder{height:40mm;min-height:40mm}.product-image{height:100%;min-height:0}.product-copy{min-width:0}.product-notes{font-size:7.3pt;line-height:1.16}}" +
     "/* Reutiliza el espacio restante antes de iniciar la colección de inspiración. */" +
     ".inspiration-collection.starts-new-page{break-before:auto;page-break-before:auto}" +
     '</style></head><body class="pdf-template-' + pdfDesign.templateId + ' pdf-campaign-' + pdfDesign.campaignId + '" style="--pdf-accent:' + pdfDesign.accent + ';--pdf-paper:' + pdfDesign.paper + ';--campaign-accent:' + pdfDesign.campaignTheme.accent + ';--campaign-deep:' + pdfDesign.campaignTheme.deep + ';--campaign-paper:' + pdfDesign.campaignTheme.paper + ';--campaign-ink:' + pdfDesign.campaignTheme.ink + '">' + watermarkMarkup + '<nav class="preview-toolbar"><strong>Vista previa · Catálogo Perfumería JB</strong><div><button id="print-catalog" type="button">Imprimir / Guardar PDF</button><button id="close-catalog" type="button">Cerrar</button></div></nav>' + coverMarkup +
