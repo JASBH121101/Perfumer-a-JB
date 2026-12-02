@@ -1,0 +1,30 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const html = await readFile(new URL("../public/admin/index.html", import.meta.url), "utf8");
+const admin = await readFile(new URL("../public/assets/admin-v2.js", import.meta.url), "utf8");
+const css = await readFile(new URL("../public/assets/admin-mobile-pwa.css", import.meta.url), "utf8");
+
+test("Sales capture multiple initial payment methods and preview the amount received", () => {
+  assert.match(html, /id="sale-initial-payment-rows"/u);
+  assert.match(html, /id="add-sale-payment-line"/u);
+  assert.match(html, /id="sale-initial-payment-total"/u);
+  assert.match(admin, /initialPayments:collectSaleInitialPayments\(\)/u);
+  assert.match(admin, /Una venta admite hasta 5 formas de pago/u);
+  assert.match(admin, /El total está cubierto/u);
+});
+
+test("Credit installment capture splits one abono across several methods and previews its remaining balance", () => {
+  assert.match(html, /id="credit-payment-rows"/u);
+  assert.match(html, /id="add-credit-payment-line"/u);
+  assert.match(html, /id="credit-payment-total-note"/u);
+  assert.match(admin, /payments:collectCreditPaymentLines\(\)/u);
+  assert.match(admin, /Un abono admite hasta 5 formas de pago/u);
+  assert.match(admin, /Saldo después de este abono/u);
+});
+
+test("Split payment controls adapt to mobile without horizontal layout requirements", () => {
+  assert.match(css, /\.sale-payment-rows\s*\{[^}]*grid-template-columns:repeat\(auto-fit/u);
+  assert.match(css, /@media\(max-width:650px\)\{[\s\S]*?\.sale-payment-rows\{grid-template-columns:minmax\(0,1fr\)\}/u);
+});
