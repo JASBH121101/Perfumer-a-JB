@@ -13,7 +13,7 @@ const [css, storefrontHtml, storeScript, adminHtml, worker, workflow] = await Pr
 
 test("Final storefront fixes are loaded through versioned assets", () => {
   assert.match(storefrontHtml, /styles\.css\?v=\d{8}-[a-z0-9-]+/u);
-  assert.match(storefrontHtml, /store\.js\?v=20261202-image-framing-gallery-v1/u);
+  assert.match(storefrontHtml, /store\.js\?v=20261202-catalog-compact-v2/u);
 });
 
 test("Final Admin stylesheet and PWA shell versions are aligned", () => {
