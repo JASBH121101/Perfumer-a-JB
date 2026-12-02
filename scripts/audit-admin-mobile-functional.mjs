@@ -868,6 +868,10 @@ try{
   await page.locator("#pdf-design-generate").click();
   const pdfPopup=await pdfPopupPromise;
   await pdfPopup.locator("#print-catalog").waitFor({state:"visible",timeout:20000});
+  await pdfPopup.waitForFunction(() => {
+    const button = document.querySelector("#print-catalog");
+    return Boolean(button && !button.disabled);
+  }, null, { timeout: 30000 });
   assert.ok((await pdfPopup.locator("body").innerText()).includes("QA PDF Published Perfume"),"Generated PDF document must contain the published synthetic product");
   const watermarkMarkup=await pdfPopup.evaluate(()=>({
     layers:document.querySelectorAll(".watermark").length,

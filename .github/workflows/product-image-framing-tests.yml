@@ -6,6 +6,7 @@ on:
       - "public/assets/product-image-framing.js"
       - "public/assets/product-image-framing-ui.js"
       - "public/assets/admin-v2.js"
+      - "public/assets/catalog-pdf.js"
       - "public/assets/store.js"
       - "public/assets/styles.css"
       - "public/admin/index.html"
@@ -13,6 +14,9 @@ on:
       - "public/index.html"
       - "tests/product-image-framing.test.mjs"
       - "tests/product-image-framing-ui.test.mjs"
+      - "tests/catalog-pdf.test.mjs"
+      - "tests/admin-form.test.mjs"
+      - "scripts/audit-catalog-pdf-layout.mjs"
       - ".github/workflows/product-image-framing-tests.yml"
   push:
     branches: [main]
@@ -20,6 +24,7 @@ on:
       - "public/assets/product-image-framing.js"
       - "public/assets/product-image-framing-ui.js"
       - "public/assets/admin-v2.js"
+      - "public/assets/catalog-pdf.js"
       - "public/assets/store.js"
       - "public/assets/styles.css"
       - "public/admin/index.html"
@@ -27,13 +32,16 @@ on:
       - "public/index.html"
       - "tests/product-image-framing.test.mjs"
       - "tests/product-image-framing-ui.test.mjs"
+      - "tests/catalog-pdf.test.mjs"
+      - "tests/admin-form.test.mjs"
+      - "scripts/audit-catalog-pdf-layout.mjs"
 
 permissions:
   contents: read
 
 jobs:
   framing-unit-tests:
-    name: Product image framing unit tests
+    name: Product image framing and PDF unit tests
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -42,5 +50,43 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 24
-      - name: Run framing tests
-        run: node --test tests/product-image-framing.test.mjs tests/product-image-framing-ui.test.mjs
+      - name: Run framing, Admin and PDF tests
+        run: >-
+          node --test
+          tests/product-image-framing.test.mjs
+          tests/product-image-framing-ui.test.mjs
+          tests/catalog-pdf.test.mjs
+          tests/admin-form.test.mjs
+
+  pdf-a4-visual-layout:
+    name: PDF A4 visual and print layout audit
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install temporary Playwright outside the project
+        run: npm install --prefix "$RUNNER_TEMP/pdf-audit" --no-audit --no-fund playwright
+      - name: Install Chromium
+        run: "$RUNNER_TEMP/pdf-audit/node_modules/.bin/playwright install --with-deps chromium"
+      - name: Audit mobile preview and A4 PDF output
+        env:
+          PLAYWRIGHT_MODULE: ${{ runner.temp }}/pdf-audit/node_modules/playwright/index.mjs
+        run: >-
+          node scripts/audit-catalog-pdf-layout.mjs
+          --output="$RUNNER_TEMP/pdf-audit/report.json"
+          --screenshots="$RUNNER_TEMP/pdf-audit/screenshots"
+          --pdf="$RUNNER_TEMP/pdf-audit/catalog.pdf"
+      - name: Upload PDF audit evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: product-image-pdf-a4-evidence
+          path: |
+            ${{ runner.temp }}/pdf-audit/report.json
+            ${{ runner.temp }}/pdf-audit/screenshots/
+            ${{ runner.temp }}/pdf-audit/catalog.pdf
+          if-no-files-found: warn

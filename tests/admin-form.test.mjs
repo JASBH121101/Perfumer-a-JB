@@ -181,7 +181,7 @@ test("Admin exposes availability editing and JB Advisor fragrance profile fields
 
 test("Admin cache key points to the unified inspiration-capable PDF module", () => {
   assert.match(adminMarkup, /admin-v2\.js\?v=\d{8}-[a-z0-9-]+/u);
-  assert.ok(source.includes("catalog-pdf.js?v=20261129-pdf-mobile-readable-v2"));
+  assert.ok(source.includes("catalog-pdf.js?v=20261202-pdf-image-framing-v1"));
 });
 
 test("PDF type selector is populated only from active template categories", () => {
@@ -227,4 +227,16 @@ test("image optimizer is loaded only when the owner uploads a product photo", ()
   assert.match(source, /async function optimizeProductImageFile\(file\)/u);
   assert.match(source, /import\(["']\.\/product-image-optimizer\.js["']\)/u);
   assert.match(source, /optimizeProductImageFile\(file\)/u);
+});
+
+
+test("PDF prepares and frames loaded product photos before enabling print", () => {
+  assert.ok(source.includes('catalog-pdf.js?v=20261202-pdf-image-framing-v1'));
+  assert.ok(source.includes("printButton.disabled = true"));
+  assert.ok(source.includes('frameAdminProductImage(image, image.closest(".product-visual"), { timeoutMs: 5000 })'));
+  assert.ok(source.includes("printButton.disabled = false"));
+  assert.ok(source.includes("void waitForAssets();"), "PDF image preparation starts immediately after popup document close");
+  assert.ok(source.includes("waitWithTimeout(image.decode(), 8000)"), "PDF image decoding has a bounded safe fallback");
+  assert.ok(source.includes("{ timeoutMs: 5000 }"), "PDF framing analysis cannot indefinitely block printing");
+  assert.ok(source.includes("controller.abort()"), "A stalled image-analysis request is cancelled");
 });

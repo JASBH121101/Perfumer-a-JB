@@ -1,5 +1,5 @@
 let productImageFramingUiPromise = null;
-async function frameAdminProductImage(image, frameElement) {
+async function frameAdminProductImage(image, frameElement, { timeoutMs = 0 } = {}) {
   if (!productImageFramingUiPromise) {
     productImageFramingUiPromise = import("./product-image-framing-ui.js?v=20261202-image-framing-gallery-v1").catch(error => {
       productImageFramingUiPromise = null;
@@ -7,7 +7,24 @@ async function frameAdminProductImage(image, frameElement) {
     });
   }
   const { applyProductImageFraming } = await productImageFramingUiPromise;
-  return applyProductImageFraming(image, { frameElement, source: image.currentSrc || image.src });
+  const controller = timeoutMs > 0 && typeof AbortController === "function"
+    ? new AbortController()
+    : null;
+  const timeout = controller
+    ? setTimeout(() => controller.abort(), timeoutMs)
+    : null;
+  const fetcher = controller
+    ? (url, options = {}) => fetch(url, { ...options, signal: controller.signal })
+    : fetch;
+  try {
+    return await applyProductImageFraming(image, {
+      frameElement,
+      source: image.currentSrc || image.src,
+      fetcher,
+    });
+  } finally {
+    if (timeout !== null) clearTimeout(timeout);
+  }
 }
 let productImageOptimizerPromise = null;
 async function optimizeProductImageFile(file) {
@@ -22,7 +39,7 @@ async function optimizeProductImageFile(file) {
 }
 let catalogPdfModulePromise = null;
 async function loadCatalogPdfModule() {
-  catalogPdfModulePromise ||= import("./catalog-pdf.js?v=20261129-pdf-mobile-readable-v2");
+  catalogPdfModulePromise ||= import("./catalog-pdf.js?v=20261202-pdf-image-framing-v1");
   return catalogPdfModulePromise;
 }
 let catalogTransferModulePromise = null;
@@ -1772,22 +1789,38 @@ async function generateCatalogPdf({ printImmediately = false, design = {} } = {}
   printWindow.document.open();
   printWindow.document.write(html);
   printWindow.document.close();
-  printWindow.document.getElementById("print-catalog")?.addEventListener("click", () => {
-    printWindow.focus();
-    printWindow.print();
-  });
+  const printButton = printWindow.document.getElementById("print-catalog");
+  if (printButton) {
+    printButton.disabled = true;
+    printButton.setAttribute("aria-describedby", "pdf-image-preparation");
+    printButton.addEventListener("click", () => {
+      if (printButton.disabled) return;
+      printWindow.focus();
+      printWindow.print();
+    });
+  }
   printWindow.document.getElementById("close-catalog")?.addEventListener("click", () => printWindow.close());
 
   const waitForAssets = async () => {
+    const waitWithTimeout = (task, timeoutMs) => new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error("Tiempo límite preparando una imagen del PDF.")), timeoutMs);
+      Promise.resolve(task).then(value => {
+        clearTimeout(timer);
+        resolve(value);
+      }, error => {
+        clearTimeout(timer);
+        reject(error);
+      });
+    });
     const images = [...printWindow.document.images];
     await Promise.all(images.map(async image => {
       try {
-        if (typeof image.decode === "function") await image.decode();
-        else if (!image.complete) await new Promise(resolve => {
+        if (typeof image.decode === "function") await waitWithTimeout(image.decode(), 8000);
+        else if (!image.complete) await waitWithTimeout(new Promise(resolve => {
           image.addEventListener("load", resolve, { once: true });
           image.addEventListener("error", resolve, { once: true });
-        });
-      } catch { /* A missing photo is replaced with a safe placeholder below. */ }
+        }), 8000);
+      } catch { /* A stalled or failed photo uses the safe placeholder/contain fallback. */ }
       if (!image.naturalWidth) {
         if (image.dataset.cover) image.closest(".pdf-cover")?.remove();
         else if (image.dataset.logo || image.dataset.watermark) image.remove();
@@ -1799,11 +1832,25 @@ async function generateCatalogPdf({ printImmediately = false, design = {} } = {}
         }
       }
     }));
+
+    // The shared framing engine only analyzes decoded images. CORS/network stalls
+    // are aborted after five seconds; the original image remains in full-image contain.
+    const productImages = images.filter(image =>
+      image.dataset.productImageFrame && image.isConnected && image.naturalWidth > 0
+    );
+    await Promise.all(productImages.map(image =>
+      frameAdminProductImage(image, image.closest(".product-visual"), { timeoutMs: 5000 }).catch(() => null)
+    ));
+
+    if (printButton) {
+      printButton.disabled = false;
+      printButton.removeAttribute("aria-describedby");
+    }
     printWindow.focus();
     if (printImmediately) printWindow.print();
   };
-  if (printWindow.document.readyState === "complete") await waitForAssets();
-  else printWindow.addEventListener("load", () => { void waitForAssets(); }, { once: true });
+  // Start immediately after document.close(); the popup load event can fire before a listener is attached.
+  void waitForAssets();
   message("#admin-message", products.length + " productos preparados. Revisá la vista previa antes de guardar el PDF.");
 }
 function readPdfDesignOptions() {
