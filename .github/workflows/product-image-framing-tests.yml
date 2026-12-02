@@ -4,29 +4,29 @@ on:
   pull_request:
     paths:
       - "public/assets/product-image-framing.js"
+      - "public/assets/product-image-framing-ui.js"
+      - "public/assets/admin-v2.js"
+      - "public/assets/store.js"
+      - "public/assets/styles.css"
+      - "public/admin/index.html"
+      - "public/admin/sw.js"
+      - "public/index.html"
       - "tests/product-image-framing.test.mjs"
       - "tests/product-image-framing-ui.test.mjs"
-      - "public/assets/product-image-framing-ui.js"
-      - "public/assets/admin-v2.js"
-      - "public/assets/store.js"
-      - "public/assets/styles.css"
-      - "public/admin/index.html"
-      - "public/index.html"
-      - "public/admin/sw.js"
-      - "tests/product-image-framing-ui.test.mjs"
-      - "public/assets/product-image-framing-ui.js"
-      - "public/assets/admin-v2.js"
-      - "public/assets/store.js"
-      - "public/assets/styles.css"
-      - "public/admin/index.html"
-      - "public/index.html"
-      - "public/admin/sw.js"
       - ".github/workflows/product-image-framing-tests.yml"
   push:
     branches: [main]
     paths:
       - "public/assets/product-image-framing.js"
+      - "public/assets/product-image-framing-ui.js"
+      - "public/assets/admin-v2.js"
+      - "public/assets/store.js"
+      - "public/assets/styles.css"
+      - "public/admin/index.html"
+      - "public/admin/sw.js"
+      - "public/index.html"
       - "tests/product-image-framing.test.mjs"
+      - "tests/product-image-framing-ui.test.mjs"
 
 permissions:
   contents: read
@@ -43,4 +43,4 @@ jobs:
         with:
           node-version: 24
       - name: Run framing tests
-        run: node --test tests/product-image-framing.test.mjs
+        run: node --test tests/product-image-framing.test.mjs tests/product-image-framing-ui.test.mjs
