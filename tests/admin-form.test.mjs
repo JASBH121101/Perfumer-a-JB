@@ -233,7 +233,7 @@ test("image optimizer is loaded only when the owner uploads a product photo", ()
 test("PDF prepares and frames loaded product photos before enabling print", () => {
   assert.ok(source.includes('catalog-pdf.js?v=20261202-pdf-image-framing-v1'));
   assert.ok(source.includes("printButton.disabled = true"));
-  assert.ok(source.includes('frameAdminProductImage(image, image.closest(".product-visual"))'));
+  assert.ok(source.includes('frameAdminProductImage(image, image.closest(".product-visual"), { timeoutMs: 5000 })'));
   assert.ok(source.includes("printButton.disabled = false"));
   assert.ok(source.includes("void waitForAssets();"), "PDF image preparation starts immediately after popup document close");
   assert.ok(source.includes("waitWithTimeout(image.decode(), 8000)"), "PDF image decoding has a bounded safe fallback");
