@@ -2439,7 +2439,7 @@ function salePaymentMethodOptions(selected = "cash", prefix = "sale") {
 function salePaymentLineMarkup(index, { amount = "", method = "cash", autoAmount = false } = {}) {
   return '<fieldset class="sale-payment-row" data-sale-payment-line data-auto-amount="'+(autoAmount?"true":"false")+'">'+
     '<legend>Pago '+index+'</legend><div class="sale-payment-row-fields">'+
-    '<label>Importe recibido<input type="number" inputmode="decimal" min="0" step="0.01" value="'+escapeHtml(amount)+'" data-sale-payment-amount></label>'+
+    '<label>Importe recibido<input type="number" inputmode="decimal" min="0.01" step="0.01" value="'+escapeHtml(amount)+'" data-sale-payment-amount></label>'+
     '<label>Forma de pago<select data-sale-payment-method>'+salePaymentMethodOptions(method)+'</select></label>'+
     '</div>'+(index>1?'<button class="button button-outline" type="button" data-remove-sale-payment>Quitar forma</button>':"")+
     '</fieldset>';
