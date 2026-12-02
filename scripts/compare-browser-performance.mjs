@@ -109,7 +109,24 @@ async function runSample(browser, variant, surface, viewport, iteration) {
   const targetUrl = variant.baseUrl + surface.path;
   const started = Date.now();
   await page.goto(targetUrl, { waitUntil: "load", timeout: 30000 });
-  await surface.ready(page);
+  try {
+    await surface.ready(page);
+  } catch (error) {
+    const state = await page.evaluate(() => ({
+      dashboardHidden: document.querySelector("#dashboard")?.hidden,
+      dashboardText: document.querySelector("#dashboard")?.innerText?.slice(0,800),
+      setupHidden: document.querySelector("#setup-panel")?.hidden,
+      loginHidden: document.querySelector("#login-panel")?.hidden,
+      loginMessage: document.querySelector("#login-message")?.textContent,
+      setupMessage: document.querySelector("#setup-message")?.textContent,
+      apiConfig: globalThis.PERFUMERIA_CONFIG,
+      token: sessionStorage.getItem("jb_session_token"),
+    }));
+    throw new Error("Surface readiness failed: " + JSON.stringify({
+      variant: variant.name, surface: surface.name, state, pageErrors, consoleErrors,
+      httpErrors, requestFailures, apiCalls, error: error.message,
+    }));
+  }
   if (surface.name === "admin") {
     await page.waitForFunction((requiresOperationNavigation) => {
       const dashboard = document.querySelector("#dashboard");
