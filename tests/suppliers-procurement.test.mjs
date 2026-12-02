@@ -87,7 +87,7 @@ test("Purchase conversion UI displays exchange rate and inventory base total", (
   assert.match(html, /id="purchase-fx-summary"/u);
   assert.match(html, /id="purchase-base-total"/u);
   assert.match(js, /purchaseConversion\(currency\)/u);
-  assert.match(js, /convertPurchaseAmount\(total,currency\)/u);
+  assert.match(js, /convertPurchaseAmount\(total,String\(currency\)\.toUpperCase\(\)\)/u);
   assert.match(js, /lastPurchaseCurrency\|\|item\.currency/u);
   assert.match(js, /Configurá la tasa USD\/NIO en Ajustes/u);
 });
