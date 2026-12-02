@@ -49,6 +49,9 @@ on:
       - "feature/inventory-stock-alerts"
       - "feature/suppliers-procurement-inventory-intelligence"
       - "feature/blocks-5-6-expenses-ux"
+      - "feature/product-image-framing-foundation-isolated"
+      - "feature/product-image-gallery-integration"
+      - "feature/product-image-pdf-integration"
     paths:
       - "*.html"
       - "**/*.html"
