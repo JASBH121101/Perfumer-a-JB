@@ -55,7 +55,8 @@ test("applies calculated subject framing to a safe product image without changin
   });
   assert.equal(result.mode, "subject");
   assert.equal(analysisSource, "image/jpeg");
-  assert.match(image.src, /perfume-\\d+\\.webp/u);
+  assert.ok(image.src.startsWith("https://images.example.test/perfume-"));
+  assert.ok(image.src.endsWith(".webp"));
   assert.equal(image.style.left, "-4.2%");
   assert.equal(image.style.top, "-18.5%");
   assert.equal(image.style.transform, "scale(1.35)");
@@ -81,13 +82,14 @@ test("keeps the entire photo in contain mode when background analysis is uncerta
 
 test("falls back to the original full image if CORS/network fetching is unavailable", async () => {
   const image = fakeImage();
+  const originalSource = image.src;
   const result = await applyProductImageFraming(image, {
     frameElement: fakeFrame(),
     fetcher: async () => { throw new Error("CORS"); },
   });
   assert.equal(result.mode, "contain");
   assert.equal(result.reason, "image-framing-fallback");
-  assert.equal(image.src, "https://images.example.test/perfume.webp");
+  assert.equal(image.src, originalSource);
   assert.equal(image.classList.contains("is-subject-framed"), false);
 });
 
