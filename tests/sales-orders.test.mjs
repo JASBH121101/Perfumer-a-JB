@@ -432,7 +432,7 @@ test("cash sales and credit down-payments accept multiple initial payment method
     dueDate: "2026-12-15",
     initialPayments: [{ amount: 800, paymentMethod: "cash" }],
     items: [{ productId: "p1", quantity: 1 }],
-  }), /no pueden superar/u);
+  }), /no puede superar/u);
   await assert.rejects(() => cashApp.createSaleOrder({
     currency: "NIO", paymentType: "cash", soldAt: "2026-11-28",
     initialPayments: [{ amount: 300, paymentMethod: "cash" }],
