@@ -12,12 +12,12 @@
   <link rel="apple-touch-icon" href="../assets/pwa-admin-apple-touch-icon.png" sizes="180x180" type="image/png">
   <title>Administración — Perfumería JB</title>
   <link rel="stylesheet" href="../assets/styles.css?v=20261202-image-framing-gallery-v1">
-  <link rel="stylesheet" href="../assets/admin-mobile-pwa.css?v=20261201-admin-compact-organization-v1">
+  <link rel="stylesheet" href="../assets/admin-mobile-pwa.css?v=20261202-hybrid-payments-v1">
   <script src="../assets/runtime-config.js"></script>
   <script type="module" src="../assets/admin-operations-navigation.js?v=20261130-settings-operations-v1"></script>
   <script type="module" src="../assets/admin-navigation.js?v=20261130-finance-operations-v1"></script>
   <script type="module" src="../assets/admin-catalog-navigation.js?v=20261130-finance-operations-v1"></script>
-  <script type="module" src="../assets/admin-v2.js?v=20261202-pdf-image-framing-v3"></script>
+  <script type="module" src="../assets/admin-v2.js?v=20261202-hybrid-payments-v1"></script>
 </head>
 <body class="admin-body">
   <header class="site-header admin-header"><a class="brand" href="../"><img class="brand-logo" src="../assets/logo-perfumeria-jb.svg" alt="Perfumería JB" width="66" height="66"></a><a class="header-link" href="../">Ver tienda ↗</a></header>
@@ -104,6 +104,7 @@
                 <div class="card-heading"><h3 id="credit-payment-lines-title">Formas de pago recibidas</h3><button id="add-credit-payment-line" class="button button-outline" type="button">＋ Agregar forma</button></div>
                 <div id="credit-payment-rows" class="sale-payment-rows" aria-live="polite"></div>
                 <div class="sale-payment-total"><span>Total de este abono</span><strong id="credit-payment-total">—</strong></div>
+                <p id="credit-payment-total-note" class="muted" aria-live="polite"></p>
               </section>
               <label class="field-wide">Fecha de recepción<input id="credit-payment-date" name="paidAt" type="text" required inputmode="numeric" pattern="[0-9]{2}/[0-9]{2}/[0-9]{4}" maxlength="10" autocomplete="off" data-date-format="dmy" title="Formato DD/MM/AAAA"></label>
             </div>
