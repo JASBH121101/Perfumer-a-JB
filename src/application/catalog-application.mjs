@@ -357,7 +357,7 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
       });
       const initialPaymentMinor = initialPayments.reduce((sum, payment) => sum + payment.amountMinor, 0);
       if (!Number.isSafeInteger(initialPaymentMinor)) throw new TypeError("La suma de los pagos iniciales supera el límite permitido");
-      if (initialPaymentMinor > totalMinor) throw new TypeError("Los pagos iniciales no pueden superar el total de la venta");
+      if (initialPaymentMinor > totalMinor) throw new TypeError("La suma de los pagos iniciales no puede superar el total de la venta");
       if (paymentType === "cash" && initialPaymentMinor !== totalMinor) {
         throw new TypeError("En una venta de contado, los pagos recibidos deben cubrir el total de la venta");
       }
