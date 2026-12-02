@@ -12,7 +12,7 @@ function clearImageFramingStyles(image) {
   if (image.dataset) delete image.dataset.imageFrame;
 }
 
-function getAnalysis(source, fetcher) {
+function getAnalysis(source, fetcher, analyze) {
   if (analysisCache.has(source)) return analysisCache.get(source);
   const pending = (async () => {
     const response = await fetcher(source, {
@@ -26,7 +26,7 @@ function getAnalysis(source, fetcher) {
     if (!blob || !String(blob.type || "").startsWith("image/")) {
       throw new TypeError("La respuesta no contiene una imagen.");
     }
-    return analyzeProductImage(blob);
+    return analyze(blob);
   })();
   analysisCache.set(source, pending);
   if (analysisCache.size > MAX_CACHED_ANALYSES) {
@@ -73,7 +73,7 @@ export async function applyProductImageFraming(image, {
       return { mode: "contain", reason: "image-dimensions-unavailable" };
     }
 
-    const analysis = await getAnalysis(source, fetcher);
+    const analysis = await getAnalysis(source, fetcher, analyze);
     const rect = frameElement.getBoundingClientRect?.() || {};
     const frameWidth = Number(rect.width) || Number(frameElement.clientWidth) || 1;
     const frameHeight = Number(rect.height) || Number(frameElement.clientHeight) || 1;
