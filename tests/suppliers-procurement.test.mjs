@@ -38,8 +38,8 @@ test("Migration 0012 backfills historical purchases without inventing rates and 
 test("Purchase intake atomically inserts lines, increases stock and appends an auditable movement", () => {
   assert.match(repository, /async createPurchaseOrder\(order\)/u);
   assert.match(repository, /stock_quantity = p\.stock_quantity \+ i\.quantity/u);
-  assert.match(repository, /purchase_cost_minor = x\\.unit_cost_base_minor/u);
-  assert.match(repository, /purchase_cost_currency_code = o\\.base_currency_code/u);
+  assert.match(repository, /purchase_cost_minor = x\.unit_cost_base_minor/u);
+  assert.match(repository, /purchase_cost_currency_code = o\.base_currency_code/u);
   assert.match(repository, /base_currency_code, exchange_rate/u);
   assert.match(repository, /unit_cost_base_minor/u);
   assert.match(repository, /'purchase'/u);
@@ -81,6 +81,26 @@ test("Worker exposes authenticated supplier, purchase and inventory intelligence
   assert.match(worker, /application\.createPurchaseOrder/u);
   assert.match(worker, /application\.registerPurchasePayment/u);
   assert.match(worker, /application\.getInventoryIntelligence/u);
+});
+
+test("Purchase conversion UI displays exchange rate and inventory base total", () => {
+  assert.match(html, /id="purchase-fx-summary"/u);
+  assert.match(html, /id="purchase-base-total"/u);
+  assert.match(js, /purchaseConversion\(currency\)/u);
+  assert.match(js, /convertPurchaseAmount\(total,currency\)/u);
+  assert.match(js, /lastPurchaseCurrency\|\|item\.currency/u);
+  assert.match(js, /Configurá la tasa USD\/NIO en Ajustes/u);
+});
+
+test("Synthetic procurement audit exercises a cross-currency purchase without production writes", async () => {
+  const audit = await read("scripts/audit-admin-catalog-settings.mjs");
+  assert.match(audit, /__qa\/seed-procurement/u);
+  assert.match(audit, /purchase-fx-summary/u);
+  assert.match(audit, /purchase-base-total/u);
+  assert.match(audit, /USD supplier invoice is preserved while C\$ base inventory cost/u);
+  assert.match(previewServer, /__qa\/seed-procurement/u);
+  assert.match(previewServer, /pathname === "\/api\/admin\/purchases"/u);
+  assert.match(previewServer, /request\.method === "POST" && pathname === "\/api\/admin\/purchases"/u);
 });
 
 test("Admin includes supplier directory, purchase intake, supplier dossier and payment dialog", () => {

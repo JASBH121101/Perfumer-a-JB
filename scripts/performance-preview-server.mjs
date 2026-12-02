@@ -359,6 +359,11 @@ const server = createServer(async (request, response) => {
       adminBootstrap.categories = structuredClone(initialAdminCategories);
       adminBootstrap.contacts = [];
       catalogSettings = { primaryCurrency: "NIO", photosEnabled: true };
+      currencySettings = { ...DEFAULT_CURRENCY_SETTINGS };
+      syntheticSuppliers = [];
+      syntheticPurchases = [];
+      syntheticPurchasePayments = new Map();
+      syntheticPurchaseSequence = 0;
       syntheticContactSequence = 0;
       syntheticCategorySequence = 0;
       syntheticCatalogCrudEnabled = false;
