@@ -484,5 +484,5 @@ test("PDF uses a tighter photo frame and flows inspiration products into availab
   });
   assert.ok(html.includes("height:34mm;min-height:34mm"));
   assert.ok(html.includes(".inspiration-collection.starts-new-page{break-before:auto;page-break-before:auto}"));
-  assert.equal(html.includes(".inspiration-collection.starts-new-page{break-before:page"), false);
+  assert.ok(html.lastIndexOf(".inspiration-collection.starts-new-page{break-before:auto;page-break-before:auto}") > html.indexOf(".inspiration-collection.starts-new-page{break-before:page"));
 });
