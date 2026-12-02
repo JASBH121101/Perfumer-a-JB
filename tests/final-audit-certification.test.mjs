@@ -67,5 +67,16 @@ test("Uniform product cards do not clip product names, inspiration labels or des
   assert.match(block, /\.product-grid\s*\{[^}]*grid-auto-rows:1fr/u);
   assert.match(block, /\.product-info h3\s*\{[^}]*min-height:2\.2em/u);
   assert.match(block, /\.product-info p\s*\{[^}]*min-height:3\.1em/u);
-  assert.doesNotMatch(block, /-webkit-line-clamp|overflow:hidden/u);
+  const textRules = [
+    /\.product-category\s*\{[^}]*\}/u,
+    /\.product-info\s+h3\s*\{[^}]*\}/u,
+    /\.product-info\s+p\s*\{[^}]*\}/u,
+    /\.product-info\s+\.product-inspiration\s*\{[^}]*\}/u
+  ].map((pattern) => {
+    const rule = block.match(pattern)?.[0];
+    assert.ok(rule, `Expected text layout rule: ${pattern}`);
+    return rule;
+  }).join("\n");
+  assert.doesNotMatch(textRules, /-webkit-line-clamp|overflow\s*:\s*hidden/u,
+    "Product text must remain unclipped; image-frame overflow is allowed");
 });
