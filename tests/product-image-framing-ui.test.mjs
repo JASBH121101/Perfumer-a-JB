@@ -5,11 +5,13 @@ import {
   frameProductImages,
 } from "../public/assets/product-image-framing-ui.js";
 
+let imageCounter = 0;
 function fakeImage() {
   const classes = new Set();
+  const source = "https://images.example.test/perfume-" + (++imageCounter) + ".webp";
   const image = {
-    src: "https://images.example.test/perfume.webp",
-    currentSrc: "https://images.example.test/perfume.webp",
+    src: source,
+    currentSrc: source,
     naturalWidth: 1200,
     naturalHeight: 1600,
     complete: true,
@@ -53,7 +55,7 @@ test("applies calculated subject framing to a safe product image without changin
   });
   assert.equal(result.mode, "subject");
   assert.equal(analysisSource, "image/jpeg");
-  assert.equal(image.src, "https://images.example.test/perfume.webp");
+  assert.match(image.src, /perfume-\\d+\\.webp/u);
   assert.equal(image.style.left, "-4.2%");
   assert.equal(image.style.top, "-18.5%");
   assert.equal(image.style.transform, "scale(1.35)");
@@ -103,4 +105,26 @@ test("frames only images explicitly marked by a rendered catalog/gallery", () =>
   frameProductImages(root);
   assert.equal(typeof listeners.load, "function");
   assert.equal(typeof listeners.error, "function");
+});
+
+test("Admin editor and public catalog both invoke the shared framing helper", async () => {
+  const { readFileSync } = await import("node:fs");
+  const admin = readFileSync(new URL("../public/assets/admin-v2.js", import.meta.url), "utf8");
+  const storefront = readFileSync(new URL("../public/assets/store.js", import.meta.url), "utf8");
+  const styles = readFileSync(new URL("../public/assets/styles.css", import.meta.url), "utf8");
+  const adminHtml = readFileSync(new URL("../public/admin/index.html", import.meta.url), "utf8");
+  const storeHtml = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
+
+  assert.match(admin, /product-image-framing-ui\\.js\\?v=20261202-image-framing-gallery-v1/u);
+  assert.match(admin, /frameAdminProductImage\\(image,visual\\)/u);
+  assert.match(admin, /card\\.append\\(visual,badge,caption,progress,controls\\)/u);
+  assert.match(storefront, /import \\{ frameProductImages \\} from "\\.\\/product-image-framing-ui\\.js\\?v=20261202-image-framing-gallery-v1"/u);
+  assert.match(storefront, /frameProductImages\\(grid\\)/u);
+  assert.match(storefront, /data-product-image-frame/u);
+  assert.match(storefront, /detail-image-frame/u);
+  assert.match(styles, /\\.product-image-card-visual>img/u);
+  assert.match(styles, /\\.detail-image-frame>img/u);
+  assert.match(styles, /\\.product-visual img\\.is-subject-framed/u);
+  assert.match(adminHtml, /admin-v2\\.js\\?v=20261202-image-framing-gallery-v1/u);
+  assert.match(storeHtml, /store\\.js\\?v=20261202-image-framing-gallery-v1/u);
 });
