@@ -5,6 +5,7 @@ import { readFile } from "node:fs/promises";
 const html = await readFile(new URL("../public/admin/index.html", import.meta.url), "utf8");
 const css = await readFile(new URL("../public/assets/admin-mobile-pwa.css", import.meta.url), "utf8");
 const responsiveAudit = await readFile(new URL("../scripts/audit-admin-responsive-modules.mjs", import.meta.url), "utf8");
+const admin = await readFile(new URL("../public/assets/admin-v2.js", import.meta.url), "utf8");
 
 test("Credit ledger retains all eight fields and the account count in Admin", () => {
   assert.match(html, /id="credits-order-history-title">Ventas a crédito/u);
