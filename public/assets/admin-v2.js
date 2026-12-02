@@ -2692,6 +2692,7 @@ function syncSaleTypeFields() {
       else {payment.value="cash";payment.disabled=true;}
     }
   }
+  updateSaleInitialPaymentSummary({refreshAutoAmount:true});
   syncSaleCreditFields();
 }
 function syncSaleCreditFields() {
@@ -2758,6 +2759,8 @@ function initializeSalesForm() {
   $("#sale-historical-currency").innerHTML=data.currencies.map(c=>'<option value="'+escapeHtml(c.code)+'">'+escapeHtml(c.code)+'</option>').join("");
   $("#sale-historical-currency").value=data.settings?.primaryCurrency||data.currencies[0]?.code||"NIO";
   populateSaleCustomers();
+  initializeSaleInitialPaymentRows();
+  initializeCreditPaymentLines();
   if(form.dataset.initialized==="true"){renderSaleCart();updateHistoricalSaleSummary();syncSaleModeFields();syncSaleTypeFields();return;}
   form.dataset.initialized="true";
   const applyProductPricing=()=>{
@@ -2773,8 +2776,7 @@ function initializeSalesForm() {
   $("#add-sale-item").addEventListener("click",addSaleCartItem);
   $("#sale-cart-items").addEventListener("click",event=>{const b=event.target.closest("[data-remove-sale-item]");if(!b)return;saleCart=saleCart.filter(i=>i.productId!==b.dataset.removeSaleItem);renderSaleCart();});
   $("#sale-type").addEventListener("change",syncSaleTypeFields);
-    $("#sale-payment-type").addEventListener("change",syncSaleCreditFields);
-  $("#sale-initial-payment").addEventListener("input",syncSaleCreditFields);
+    $("#sale-payment-type").addEventListener("change",()=>{updateSaleInitialPaymentSummary({refreshAutoAmount:true});syncSaleCreditFields();});
   $("#sale-historical-items").addEventListener("input",updateHistoricalSaleSummary);
   $("#sale-historical-items").addEventListener("click",removeHistoricalSaleItem);
   $("#sale-historical-currency").addEventListener("change",updateHistoricalSaleSummary);
@@ -2791,17 +2793,19 @@ function initializeSalesForm() {
       items:getHistoricalSaleItems(),
       currency:$("#sale-historical-currency").value,soldAt:readDayFirstDateInputValue(date),paymentType,
       customerId:$("#sale-customer").value||null,
-      initialPayment:paymentType==="credit"?Number($("#sale-initial-payment").value||0):0,
+      initialPayments:collectSaleInitialPayments(),
+      initialPayment:Number($("#sale-initial-payment").value||0),
       dueDate:paymentType==="credit"?readDayFirstDateInputValue($("#sale-due-date")):"",
-      paymentMethod:$("#sale-payment-method").value,
+      paymentMethod:collectSaleInitialPayments()[0]?.paymentMethod||"cash",
       extraExpense:Number(form.elements.extraExpense.value||0),notes:String(form.elements.notes.value||"")
     }:{
       items:saleCart.map(i=>({productId:i.productId,quantity:i.quantity,unitSalePrice:i.unitSalePrice})),
       currency:saleCart[0].currency,soldAt:readDayFirstDateInputValue(date),paymentType,
       customerId:paymentType==="credit"||$("#sale-type").value!=="general"?($("#sale-customer").value||null):null,
-      initialPayment:paymentType==="credit"?Number($("#sale-initial-payment").value||0):0,
+      initialPayments:collectSaleInitialPayments(),
+      initialPayment:Number($("#sale-initial-payment").value||0),
       dueDate:paymentType==="credit"?readDayFirstDateInputValue($("#sale-due-date")):"",
-      paymentMethod:$("#sale-payment-method").value,
+      paymentMethod:collectSaleInitialPayments()[0]?.paymentMethod||"cash",
       extraExpense:Number(form.elements.extraExpense.value||0),notes:String(form.elements.notes.value||"")
     };
     const submit=form.querySelector('button[type="submit"]');submit.disabled=true;
@@ -2810,7 +2814,7 @@ function initializeSalesForm() {
       const result=await api("/api/admin/sales/orders",{method:"POST",body:JSON.stringify(payload)});
       if(!result?.success||!result.order)throw new Error("La API no confirmó el registro de la venta.");
       const order=result.order;saleCart=[];form.reset();setDayFirstDateInputValue(date,currentLocalDate());
-      form.elements.quantity.value="1";form.elements.extraExpense.value="0";$("#sale-initial-payment").value="0";
+      form.elements.quantity.value="1";form.elements.extraExpense.value="0";resetSaleInitialPaymentRows();
       $("#sale-historical-currency").value=data.settings?.primaryCurrency||data.currencies[0]?.code||"NIO";resetHistoricalSaleItems();
       syncSaleModeFields();renderSaleCart();await refresh();salesLoaded=false;await refreshSales();await refreshCreditPortfolio();
       const balance=Number(order.balance||0);
