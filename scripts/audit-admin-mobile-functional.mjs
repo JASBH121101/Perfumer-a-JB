@@ -553,13 +553,21 @@ try{
       return {id:product.id,name:product.name,stock:Number(product.stockQuantity||0),movementNet,movementCount:productMovements.length};
     });
     const creditOrder=(ordersResult.orders||[]).find(order=>order.customerName==="QA Credit Customer")||null;
+    const creditPaymentsResponse=creditOrder
+      ?await fetch("/api/admin/sales/orders/"+encodeURIComponent(creditOrder.id)+"/payments",{headers})
+      :null;
+    if(creditPaymentsResponse&&!creditPaymentsResponse.ok){
+      throw new Error("Credit payment ledger returned HTTP "+creditPaymentsResponse.status);
+    }
+    const creditPaymentRows=creditPaymentsResponse?(await creditPaymentsResponse.json()).payments||[]:[];
     return {
       products:bootstrap.products||[],
       movementCount:movements.length,
       stockReconciliation,
       salesSummary:salesResult.summary||[],
       creditSummary:creditResult.summary||[],
-      creditOrder
+      creditOrder,
+      creditPaymentRows
     };
   });
   assert.ok(financialLedgerSnapshot.products.length>=3,"Financial audit must include independently created synthetic products");
@@ -595,7 +603,11 @@ try{
   assert.equal(persistedCreditOrder.totalCost,500);
   assert.ok(persistedCreditOrder.productName.includes("QA Perfume CRUD Edited"));
   assert.ok(persistedCreditOrder.productName.includes("QA Credit Duo Fragrance"));
-  check("Financial ledger reconciles cash and credit orders, discounts, costs, expenses, receivables and every product stock movement",{stockReconciliation:financialLedgerSnapshot.stockReconciliation,salesSummary:nioSales,creditSummary:nioCredit,creditOrder:persistedCreditOrder});
+  const initialPaymentRows=financialLedgerSnapshot.creditPaymentRows.filter(payment=>payment.paymentKind==="initial");
+  assert.equal(initialPaymentRows.length,2,"The initial credit payment must be persisted as two distinct ledger rows");
+  assert.equal(initialPaymentRows.reduce((sum,payment)=>sum+Number(payment.amount||0),0),200,"Initial payment ledger rows must sum to the received C$200");
+  assert.deepEqual(initialPaymentRows.map(payment=>payment.paymentMethod).sort(),["cash","transfer"],"Initial payment ledger must preserve both received methods");
+  check("Financial ledger reconciles cash and credit orders, discounts, costs, expenses, receivables, split payment methods and every product stock movement",{stockReconciliation:financialLedgerSnapshot.stockReconciliation,salesSummary:nioSales,creditSummary:nioCredit,creditOrder:persistedCreditOrder,creditPaymentRows:initialPaymentRows});
 
   await page.locator('.admin-nav [data-admin-nav="credits"]').click();
   await openOperationView("credits","portfolio");
