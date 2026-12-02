@@ -18,7 +18,7 @@ test("Final storefront fixes are loaded through versioned assets", () => {
 
 test("Final Admin stylesheet and PWA shell versions are aligned", () => {
   assert.match(adminHtml, /styles\.css\?v=\d{8}-[a-z0-9-]+/u);
-  assert.match(worker, /perfumeria-jb-admin-shell-v52/u);
+  assert.match(worker, /perfumeria-jb-admin-shell-v53/u);
   assert.match(worker, /"\/assets\/admin-mobile-pwa\.css"/u);
 });
 
@@ -79,4 +79,11 @@ test("Uniform product cards do not clip product names, inspiration labels or des
   }).join("\n");
   assert.doesNotMatch(textRules, /-webkit-line-clamp|overflow\s*:\s*hidden/u,
     "Product text must remain unclipped; image-frame overflow is allowed");
+});
+
+
+test("Hybrid payment forms load the refreshed Admin assets and PWA shell", () => {
+  assert.ok(adminHtml.includes("admin-mobile-pwa.css?v=20261202-hybrid-payments-v1"));
+  assert.ok(adminHtml.includes("admin-v2.js?v=20261202-hybrid-payments-v1"));
+  assert.match(worker, /perfumeria-jb-admin-shell-v53/u);
 });
