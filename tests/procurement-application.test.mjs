@@ -2,10 +2,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createCatalogApplication } from "../src/application/catalog-application.mjs";
 
-function makeRepository({ activeSupplier = true, productCurrency = "NIO", stockQuantity = 4 } = {}) {
+function makeRepository({ activeSupplier = true, supplierCurrency = "NIO", productCurrency = "NIO", stockQuantity = 4, baseCurrency = "NIO", usdToNioRate = null } = {}) {
   const calls = { purchase: null, payment: null };
   const suppliers = [{
-    id: "supplier-1", name: "Proveedor de prueba", currencyCode: "NIO",
+    id: "supplier-1", name: "Proveedor de prueba", currencyCode: supplierCurrency,
     isActive: activeSupplier, supplierType: "arabic",
   }];
   const products = [{
@@ -27,6 +27,7 @@ function makeRepository({ activeSupplier = true, productCurrency = "NIO", stockQ
     ],
     listFieldDefinitions: async () => [],
     getCatalogSettings: async () => ({ primaryCurrency: "NIO", stockLowThreshold: 3 }),
+    getCurrencySettings: async () => ({ baseCurrency, usdToNioRate }),
     listBusinessContacts: async () => [],
     listSuppliers: async () => structuredClone(suppliers),
     saveSupplier: async supplier => structuredClone(supplier),
@@ -81,11 +82,56 @@ test("Purchase application calculates subtotal, discount, initial payment and pa
   assert.equal(repository.calls.purchase.movementReason, "Entrada por compra · Factura FAC-001");
 });
 
-test("Purchase application requires an active supplier and a single matching currency", async () => {
+test("Purchase application requires an active supplier and the supplier invoice currency", async () => {
   const inactiveRepository = makeRepository({ activeSupplier: false });
   await assert.rejects(() => createApp(inactiveRepository).createPurchaseOrder(validPurchase), /proveedor activo/u);
-  const mismatchRepository = makeRepository({ productCurrency: "USD" });
-  await assert.rejects(() => createApp(mismatchRepository).createPurchaseOrder(validPurchase), /No se puede mezclar ni convertir monedas/u);
+  const mismatchRepository = makeRepository({ supplierCurrency: "USD" });
+  await assert.rejects(() => createApp(mismatchRepository).createPurchaseOrder(validPurchase), /moneda habitual del proveedor/u);
+});
+
+test("Purchase application converts USD invoices into NIO inventory cost and snapshots the rate", async () => {
+  const repository = makeRepository({ supplierCurrency: "USD", productCurrency: "NIO", baseCurrency: "NIO", usdToNioRate: 36.5 });
+  const purchase = {
+    ...validPurchase, currency: "USD", discount: 0, initialPayment: 0,
+    items: [{ productId: "product-1", quantity: 2, unitCost: 10 }],
+  };
+  await createApp(repository).createPurchaseOrder(purchase);
+  const saved = repository.calls.purchase;
+  assert.equal(saved.currency, "USD");
+  assert.equal(saved.baseCurrency, "NIO");
+  assert.equal(saved.exchangeRate, 36.5);
+  assert.equal(saved.items[0].unitCostMinor, 1000);
+  assert.equal(saved.items[0].unitCostBaseMinor, 36500);
+  assert.equal(saved.items[0].lineTotalBaseMinor, 73000);
+  assert.equal(saved.baseSubtotalMinor, 73000);
+  assert.equal(saved.baseTotalMinor, 73000);
+});
+
+test("Purchase application converts NIO invoices into USD inventory cost using the inverse rate", async () => {
+  const repository = makeRepository({ supplierCurrency: "NIO", productCurrency: "USD", baseCurrency: "USD", usdToNioRate: 36.5 });
+  const purchase = { ...validPurchase, currency: "NIO", discount: 0, initialPayment: 0, items: [{ productId: "product-1", quantity: 1, unitCost: 365 }] };
+  await createApp(repository).createPurchaseOrder(purchase);
+  const saved = repository.calls.purchase;
+  assert.equal(saved.baseCurrency, "USD");
+  assert.equal(saved.exchangeRate, 0.0273972603);
+  assert.equal(saved.items[0].unitCostBaseMinor, 1000);
+  assert.equal(saved.baseTotalMinor, 1000);
+});
+
+test("Purchase application refuses cross-currency stock intake when the exchange rate is missing", async () => {
+  const repository = makeRepository({ supplierCurrency: "USD", baseCurrency: "NIO", usdToNioRate: null });
+  const purchase = { ...validPurchase, currency: "USD", items: [{ productId: "product-1", quantity: 1, unitCost: 10 }] };
+  await assert.rejects(
+    () => createApp(repository).createPurchaseOrder(purchase),
+    /Configurá la tasa vigente 1 USD/u,
+  );
+});
+
+test("Purchase application uses a 1:1 exchange snapshot when invoice and accounting currency match", async () => {
+  const repository = makeRepository({ supplierCurrency: "NIO", baseCurrency: "NIO", usdToNioRate: null });
+  await createApp(repository).createPurchaseOrder(validPurchase);
+  assert.equal(repository.calls.purchase.exchangeRate, 1);
+  assert.equal(repository.calls.purchase.baseCurrency, "NIO");
 });
 
 test("Purchase application rejects duplicate products, excessive discounts and overpayment", async () => {

@@ -5,6 +5,7 @@ import { spawnSync } from "node:child_process";
 
 const read = path => readFile(new URL("../" + path, import.meta.url), "utf8");
 const migration = await read("migrations/0009_suppliers_procurement.sql");
+const currencyMigration = await read("migrations/0012_multicurrency_procurement.sql");
 const repository = await read("src/platform/postgres-catalog-repository.mjs");
 const application = await read("src/application/catalog-application.mjs");
 const worker = await read("src/worker/index.mjs");
@@ -25,10 +26,22 @@ test("Migration 0009 creates supplier directory, purchase orders, items and paym
   assert.match(migration, /ALTER TABLE inventory_stock_movements/u);
 });
 
+test("Migration 0012 backfills historical purchases without inventing rates and adds base-cost snapshots", () => {
+  assert.match(currencyMigration, /ADD COLUMN IF NOT EXISTS base_currency_code/u);
+  assert.match(currencyMigration, /ADD COLUMN IF NOT EXISTS exchange_rate NUMERIC/u);
+  assert.match(currencyMigration, /base_currency_code = currency_code/u);
+  assert.match(currencyMigration, /exchange_rate = 1/u);
+  assert.match(currencyMigration, /unit_cost_base_minor = unit_cost_minor/u);
+  assert.match(currencyMigration, /line_total_base_minor = line_total_minor/u);
+});
+
 test("Purchase intake atomically inserts lines, increases stock and appends an auditable movement", () => {
   assert.match(repository, /async createPurchaseOrder\(order\)/u);
   assert.match(repository, /stock_quantity = p\.stock_quantity \+ i\.quantity/u);
-  assert.match(repository, /purchase_cost_minor = x\.unit_cost_minor/u);
+  assert.match(repository, /purchase_cost_minor = x\\.unit_cost_base_minor/u);
+  assert.match(repository, /purchase_cost_currency_code = o\\.base_currency_code/u);
+  assert.match(repository, /base_currency_code, exchange_rate/u);
+  assert.match(repository, /unit_cost_base_minor/u);
   assert.match(repository, /'purchase'/u);
   assert.match(repository, /quantity_before, quantity_after/u);
   assert.match(repository, /movement_id: item\.movementId/u);
