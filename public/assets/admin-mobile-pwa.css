@@ -2611,3 +2611,111 @@
     grid-column:1/-1;
   }
 }
+
+
+/* Hybrid sales payments — compact multi-method receipts for desktop and mobile. */
+.sale-initial-payment-panel,
+.credit-payment-lines{
+  min-width:0;
+  padding:12px;
+  border:1px solid var(--line,#e5ded3);
+  border-radius:10px;
+  background:var(--surface,#fff);
+}
+.sale-initial-payment-panel>.card-heading,
+.credit-payment-lines>.card-heading{
+  align-items:center;
+  gap:10px;
+  flex-wrap:wrap;
+}
+.sale-initial-payment-panel>.card-heading h3,
+.credit-payment-lines>.card-heading h3{
+  margin:0;
+  font-size:15px;
+}
+.sale-payment-rows{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));
+  gap:10px;
+  min-width:0;
+}
+.sale-payment-row{
+  display:grid;
+  gap:8px;
+  min-width:0;
+  margin:0;
+  padding:10px;
+  border:1px solid var(--line,#e5ded3);
+  border-radius:8px;
+  background:var(--paper,#faf8f4);
+}
+.sale-payment-row legend{
+  padding:0 5px;
+  color:var(--muted,#776f64);
+  font-size:11px;
+  font-weight:700;
+}
+.sale-payment-row-fields{
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:8px;
+}
+.sale-payment-row-fields label{
+  display:grid;
+  gap:4px;
+  min-width:0;
+  color:var(--muted,#776f64);
+  font-size:11px;
+  font-weight:650;
+}
+.sale-payment-row-fields input,
+.sale-payment-row-fields select{
+  width:100%;
+  min-width:0;
+  min-height:42px;
+  padding:8px 10px;
+  border:1px solid var(--line,#ded5c8);
+  border-radius:7px;
+  background:var(--white,#fff);
+  color:var(--ink,#211b16);
+  font:inherit;
+  font-size:14px;
+}
+.sale-payment-row>[data-remove-sale-payment],
+.sale-payment-row>[data-remove-credit-payment]{
+  justify-self:start;
+  min-height:34px;
+  padding:5px 9px;
+  font-size:11px;
+}
+.sale-payment-total{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:12px;
+  margin-top:10px;
+  padding-top:9px;
+  border-top:1px solid var(--line,#e5ded3);
+  font-size:13px;
+}
+.sale-payment-total strong{
+  color:var(--ink,#211b16);
+  font-size:17px;
+  font-variant-numeric:tabular-nums;
+}
+#sale-initial-payment-balance,
+#credit-payment-total-note{
+  margin:6px 0 0;
+  font-size:12px;
+  line-height:1.4;
+  overflow-wrap:anywhere;
+}
+@media(max-width:650px){
+  .sale-initial-payment-panel,
+  .credit-payment-lines{padding:10px}
+  .sale-payment-rows{grid-template-columns:minmax(0,1fr)}
+  .sale-payment-row-fields{grid-template-columns:minmax(0,1fr)}
+  .sale-initial-payment-panel>.card-heading,
+  .credit-payment-lines>.card-heading{align-items:flex-start}
+  .sale-payment-total strong{font-size:16px}
+}
