@@ -14,5 +14,5 @@ test("currency settings reject unsupported or disabled base currencies",()=>{
 test("currency settings reject invalid exchange rates",()=>{for(const usdToNioRate of [0,-1,100001,"36.1234567","abc","1e3"])assert.throws(()=>normalizeCurrencySettings({baseCurrency:"NIO",usdToNioRate},{enabledCurrencies:currencies}),/tasa/u);});
 test("currency settings reject malformed payloads and currency lists",()=>{
  assert.throws(()=>normalizeCurrencySettings(null,{enabledCurrencies:currencies}),/objeto/u);
- assert.throws(()=>normalizeCurrencySettings({},"USD"),/lista/u);
+ assert.throws(()=>normalizeCurrencySettings({},{enabledCurrencies:"USD"}),/lista/u);
 });

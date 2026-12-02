@@ -20,6 +20,11 @@ class FakePostgresDatabase {
     this.batches = [];
     this.runs = [];
     this.firstCalls = [];
+    this.settingsRows = [
+      { setting_key: "primaryCurrency", setting_value: "USD" },
+      { setting_key: "photosEnabled", setting_value: "true" },
+      { setting_key: "stockLowThreshold", setting_value: "5" },
+    ];
     this.productRows = [
       {
         id: "p-1", sku: "JB-001", name: "Citrus Woods", slug: "citrus-woods",
@@ -52,13 +57,7 @@ class FakePostgresDatabase {
   prepare(sql) { return new FakeStatement(this, sql); }
   all(sql) {
     if (sql.includes("FROM products p")) return this.productRows;
-    if (sql.includes("SELECT setting_key")) {
-      return [
-        { setting_key: "primaryCurrency", setting_value: "USD" },
-        { setting_key: "photosEnabled", setting_value: "true" },
-        { setting_key: "stockLowThreshold", setting_value: "5" },
-      ];
-    }
+    if (sql.includes("SELECT setting_key")) return this.settingsRows;
     if (sql.includes("FROM currencies")) return [
       { code: "USD", name: "Dólar", minor_unit: 2 },
       { code: "NIO", name: "Córdoba", minor_unit: 2 },
@@ -335,6 +334,27 @@ test("catalog settings update uses one atomic batch and preserves unrelated busi
   ));
 });
 
+
+test("currency settings read the safe NIO default and preserve stored historical values", async () => {
+  const database = new FakePostgresDatabase();
+  const repository = new PostgresCatalogRepository(database);
+  assert.deepEqual(await repository.getCurrencySettings(), { baseCurrency: "NIO", usdToNioRate: null });
+  database.settingsRows.push({
+    setting_key: "currencySettings",
+    setting_value: JSON.stringify({ baseCurrency: "USD", usdToNioRate: 36.5 }),
+  });
+  assert.deepEqual(await repository.getCurrencySettings(), { baseCurrency: "USD", usdToNioRate: 36.5 });
+});
+
+test("currency settings persist as one independent business preference", async () => {
+  const database = new FakePostgresDatabase();
+  const repository = new PostgresCatalogRepository(database);
+  const saved = await repository.saveCurrencySettings({ baseCurrency: "USD", usdToNioRate: "36.5" });
+  assert.deepEqual(saved, { baseCurrency: "USD", usdToNioRate: 36.5 });
+  assert.equal(database.runs.length, 1);
+  assert.match(database.runs[0].sql, /INSERT INTO business_settings/u);
+  assert.deepEqual(database.runs[0].values, ["currencySettings", '{"baseCurrency":"USD","usdToNioRate":36.5}']);
+});
 
 test("sale-order listing binds a customer filter and caps history page size", async () => {
   const database = new FakePostgresDatabase();

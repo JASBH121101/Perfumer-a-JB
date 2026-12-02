@@ -17,7 +17,7 @@ const operationModules={
   expenses:["register","summary","history"],
   credits:["customer-form","customer-directory","portfolio"],
   pdf:["filters","design"],
-  settings:["storefront","data","contacts","account"]
+  settings:["currency","storefront","data","contacts","account"]
 };
 
 test("Sales module separates registration, financial summary and transaction history",()=>{
@@ -154,7 +154,7 @@ test("Settings module groups existing configuration controls into four operation
     assert.match(panel,new RegExp('data-operation-view="'+view+'"[^>]*hidden'));
     assert.match(panel,new RegExp('data-operation-open="'+view+'"'));
   }
-  for(const id of ["open-public-catalog","public-catalog-url","copy-public-catalog-url","catalog-settings-form","storefront-form","export-json","export-csv","verify-catalog-backup","contact-form","contact-list","remember-session-setting","logout-button"]){
+  for(const id of ["currency-settings-form","accounting-base-currency","usd-to-nio-rate","currency-settings-summary","save-currency-settings","currency-settings-message","open-public-catalog","public-catalog-url","copy-public-catalog-url","catalog-settings-form","storefront-form","export-json","export-csv","verify-catalog-backup","contact-form","contact-list","remember-session-setting","logout-button"]){
     assert.equal((panel.match(new RegExp('id="'+id+'"',"g"))||[]).length,1,"Expected one settings control: "+id);
   }
   for(const id of ["public-catalog-share","catalog-settings-card","storefront-admin-card"])assert.match(panel.slice(panel.indexOf('data-operation-view="storefront"'),panel.indexOf('data-operation-view="data"')),new RegExp(id));

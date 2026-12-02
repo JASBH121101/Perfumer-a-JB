@@ -87,6 +87,24 @@ try {
   check("Synthetic catalog fixtures reset before testing");
 
   await page.locator('[data-admin-nav="settings"]').click();
+  await openOperationView("settings","currency", page);
+  assert.equal(await page.locator("#accounting-base-currency").inputValue(), "NIO");
+  assert.equal(await page.locator("#usd-to-nio-rate").inputValue(), "");
+  check("Currency settings default to NIO and do not invent an exchange rate");
+  await page.locator("#accounting-base-currency").selectOption("USD");
+  await page.locator("#usd-to-nio-rate").fill("36.5");
+  await page.locator("#save-currency-settings").click();
+  await page.getByText("Configuración de monedas guardada.").waitFor({ timeout: 10000 });
+  assert.equal(result.apiWrites.at(-1)?.method, "PUT");
+  assert.equal(result.apiWrites.at(-1)?.path, "/api/admin/currency-settings");
+  const currencyBootstrap = await page.evaluate(async () => {
+    const response = await fetch("/api/admin/bootstrap-data", { headers: { Authorization: "Bearer synthetic-qa-session" } });
+    return response.json();
+  });
+  assert.deepEqual(currencyBootstrap.currencySettings, { baseCurrency: "USD", usdToNioRate: 36.5 });
+  check("Accounting currency and manual USD-to-NIO rate persist independently from catalog currency");
+  await page.screenshot({ path: resolve(screenshotRoot, "currency-settings-mobile.png"), fullPage: true });
+
   await openOperationView("settings","storefront", page);
   await page.locator("#catalog-settings-form").waitFor({ state: "visible" });
   assert.equal(await page.locator("#catalog-primary-currency").inputValue(), "NIO");
