@@ -1446,3 +1446,29 @@ body[data-storefront-template="luxury"] .advisor-fab{
   .product-price{font-size:14px}
   .text-link{font-size:11px}
 }
+
+
+/* Product label position — keep all category text outside product photography. */
+.product-kind{
+  align-self:flex-start;
+  max-width:100%;
+  margin:0 0 2px;
+  padding:4px 7px;
+  border:1px solid rgba(155,125,77,.35);
+  border-radius:2px;
+  color:#80613a;
+  background:#f8f4ec;
+  font-size:10px;
+  font-weight:600;
+  line-height:1.2;
+  letter-spacing:.08em;
+  text-transform:uppercase;
+  overflow-wrap:anywhere;
+}
+.product-visual{
+  position:relative;
+  overflow:hidden;
+}
+@media(max-width:650px){
+  .product-kind{font-size:9px;padding:3px 6px;margin-bottom:1px}
+}

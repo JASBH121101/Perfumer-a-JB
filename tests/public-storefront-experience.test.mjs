@@ -136,8 +136,8 @@ test("segment options are built with DOM APIs rather than a dynamic HTML sink", 
 
 test("storefront and Admin point to refreshed accessible CSS and JS assets", () => {
   const admin = readFileSync(new URL("../public/admin/index.html", import.meta.url), "utf8");
-  assert.ok(html.includes("styles.css?v=20261202-catalog-compact-v2"));
-  assert.ok(html.includes("store.js?v=20261202-catalog-compact-v2"));
+  assert.ok(html.includes("styles.css?v=20261202-product-kind-label-v1"));
+  assert.ok(html.includes("store.js?v=20261202-product-kind-label-v1"));
   assert.match(admin, /styles\.css\?v=\d{8}-[a-z0-9-]+/u);
 });
 
@@ -160,4 +160,16 @@ test("storefront product cards keep long descriptions inside the detail view and
   assert.ok(css.includes(".product-info>p:not(.product-inspiration){display:none}"));
   assert.ok(css.includes(".product-grid{grid-template-columns:minmax(0,1fr);gap:12px}"));
   assert.ok(css.includes(".product-visual{height:clamp(190px"));
+});
+
+
+test("storefront product category label renders beside product details, never over the image", () => {
+  const start = store.indexOf("function renderProducts(products)");
+  const end = store.indexOf("\nfunction renderCategories", start);
+  const renderer = store.slice(start, end);
+  assert.ok(start >= 0 && end > start);
+  assert.match(renderer, /product-kind[\s\S]*?product\.categoryName/u);
+  assert.doesNotMatch(renderer, /product-visual[^\n]*categoryName/u);
+  assert.doesNotMatch(renderer, /<span>.*categoryName/u);
+  assert.match(css, /\.product-kind\s*\{[^}]*overflow-wrap:anywhere/u);
 });
