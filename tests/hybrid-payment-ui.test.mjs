@@ -28,3 +28,10 @@ test("Split payment controls adapt to mobile without horizontal layout requireme
   assert.match(css, /\.sale-payment-rows\s*\{[^}]*grid-template-columns:repeat\(auto-fit/u);
   assert.match(css, /@media\(max-width:650px\)\{[\s\S]*?\.sale-payment-rows\{grid-template-columns:minmax\(0,1fr\)\}/u);
 });
+
+
+test("Sale registration rejects overpayment and incomplete cash collection before submit", () => {
+  assert.match(admin, /const overpaid=received>total\+0\.005/u);
+  assert.match(admin, /!overpaid/u);
+  assert.match(admin, /Math\.abs\(balance\)<0\.005/u);
+});
