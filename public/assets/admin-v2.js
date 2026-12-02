@@ -1,3 +1,14 @@
+let productImageFramingUiPromise = null;
+async function frameAdminProductImage(image, frameElement) {
+  if (!productImageFramingUiPromise) {
+    productImageFramingUiPromise = import("./product-image-framing-ui.js?v=20261202-image-framing-gallery-v1").catch(error => {
+      productImageFramingUiPromise = null;
+      throw error;
+    });
+  }
+  const { applyProductImageFraming } = await productImageFramingUiPromise;
+  return applyProductImageFraming(image, { frameElement, source: image.currentSrc || image.src });
+}
 let productImageOptimizerPromise = null;
 async function optimizeProductImageFile(file) {
   if (!productImageOptimizerPromise) {
@@ -238,10 +249,13 @@ function renderImagePreview(){
     const card=document.createElement("figure");
     card.className="product-image-card";
     card.dataset.imageItemId=item.id;
+    const visual=document.createElement("div");
+    visual.className="product-image-card-visual";
     const image=document.createElement("img");
     image.src=imageItemSource(item);
     image.alt="Fotografía "+(index+1)+" del producto";
     image.loading="lazy";
+    image.dataset.productImageFrame="";
     image.onerror=()=>{image.classList.add("is-broken");};
     const badge=document.createElement("span");
     badge.className="product-image-cover"+(index===0?" is-active":"");
@@ -278,8 +292,10 @@ function renderImagePreview(){
     const remove=document.createElement("button");
     remove.type="button";remove.textContent="Quitar";remove.dataset.removeImage="true";
     controls.append(remove);
-    card.append(image,badge,caption,progress,controls);
+    visual.append(image);
+    card.append(visual,badge,caption,progress,controls);
     gallery.append(card);
+    void frameAdminProductImage(image,visual).catch(()=>null);
     if(item.uploadState)updateImageItemProgress(item);
   });
   updateImageUploadSummary();
