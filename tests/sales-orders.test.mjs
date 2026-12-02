@@ -494,7 +494,7 @@ test("split credit payments are persisted in one guarded SQL statement", async (
   assert.equal(updated.id, "order-split");
   assert.equal(batches.length, 1);
   assert.equal(batches[0].length, 1);
-  assert.match(batches[0][0].sql, /UPDATE sales_orders[\\s\\S]*?balance_minor >= \\?[\\s\\S]*?INSERT INTO sales_order_payments/u);
+  assert.match(batches[0][0].sql, /UPDATE sales_orders[\s\S]*?balance_minor >= \?[\s\S]*?INSERT INTO sales_order_payments/u);
   assert.deepEqual(batches[0][0].values.slice(0, 4), [2500, 2500, "order-split", 2500]);
   assert.deepEqual(batches[0][0].values.slice(-10), [
     "split-cash", 1000, "cash", "2026-11-29", "2026-11-29T12:00:00.000Z",
