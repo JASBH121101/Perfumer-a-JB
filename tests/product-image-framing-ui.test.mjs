@@ -1,0 +1,106 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  applyProductImageFraming,
+  frameProductImages,
+} from "../public/assets/product-image-framing-ui.js";
+
+function fakeImage() {
+  const classes = new Set();
+  const image = {
+    src: "https://images.example.test/perfume.webp",
+    currentSrc: "https://images.example.test/perfume.webp",
+    naturalWidth: 1200,
+    naturalHeight: 1600,
+    complete: true,
+    style: {},
+    dataset: {},
+    classList: {
+      add(name) { classes.add(name); },
+      remove(name) { classes.delete(name); },
+      contains(name) { return classes.has(name); },
+    },
+    classes,
+    decode: async () => {},
+  };
+  return image;
+}
+function fakeFrame() {
+  return {
+    style: {},
+    getBoundingClientRect: () => ({ width: 240, height: 220 }),
+  };
+}
+const response = {
+  ok: true,
+  blob: async () => new Blob(["image"], { type: "image/jpeg" }),
+};
+
+test("applies calculated subject framing to a safe product image without changing its source", async () => {
+  const image = fakeImage();
+  const frameElement = fakeFrame();
+  let analysisSource = null;
+  const result = await applyProductImageFraming(image, {
+    frameElement,
+    fetcher: async () => response,
+    analyze: async blob => {
+      analysisSource = blob.type;
+      return { canAutoFrame: true, contentBounds: { left: .3, top: .1, right: .7, bottom: .9 } };
+    },
+    frameCalculator: () => ({
+      mode: "subject", zoom: 1.35, leftPercent: -4.2, topPercent: -18.5, reason: "safe-subject-fill",
+    }),
+  });
+  assert.equal(result.mode, "subject");
+  assert.equal(analysisSource, "image/jpeg");
+  assert.equal(image.src, "https://images.example.test/perfume.webp");
+  assert.equal(image.style.left, "-4.2%");
+  assert.equal(image.style.top, "-18.5%");
+  assert.equal(image.style.transform, "scale(1.35)");
+  assert.equal(image.style.padding, "0");
+  assert.equal(image.style.objectFit, "contain");
+  assert.equal(frameElement.style.overflow, "hidden");
+  assert.equal(image.classList.contains("is-subject-framed"), true);
+});
+
+test("keeps the entire photo in contain mode when background analysis is uncertain", async () => {
+  const image = fakeImage();
+  const result = await applyProductImageFraming(image, {
+    frameElement: fakeFrame(),
+    fetcher: async () => response,
+    analyze: async () => ({ canAutoFrame: false, contentBounds: null, reason: "background-not-uniform-or-neutral" }),
+    frameCalculator: () => ({ mode: "contain", zoom: 1, reason: "background-not-uniform-or-neutral" }),
+  });
+  assert.equal(result.mode, "contain");
+  assert.equal(image.classList.contains("is-subject-framed"), false);
+  assert.equal(image.style.transform, "");
+  assert.equal(image.style.padding, "");
+});
+
+test("falls back to the original full image if CORS/network fetching is unavailable", async () => {
+  const image = fakeImage();
+  const result = await applyProductImageFraming(image, {
+    frameElement: fakeFrame(),
+    fetcher: async () => { throw new Error("CORS"); },
+  });
+  assert.equal(result.mode, "contain");
+  assert.equal(result.reason, "image-framing-fallback");
+  assert.equal(image.src, "https://images.example.test/perfume.webp");
+  assert.equal(image.classList.contains("is-subject-framed"), false);
+});
+
+test("frames only images explicitly marked by a rendered catalog/gallery", () => {
+  const image = fakeImage();
+  const listeners = {};
+  image.complete = false;
+  image.naturalWidth = 0;
+  image.addEventListener = (name, callback) => { listeners[name] = callback; };
+  image.parentElement = fakeFrame();
+  const root = { querySelectorAll: selector => {
+    assert.equal(selector, "img[data-product-image-frame]");
+    return [image];
+  } };
+  frameProductImages(root);
+  assert.equal(typeof listeners.load, "function");
+  assert.equal(typeof listeners.error, "function");
+});
