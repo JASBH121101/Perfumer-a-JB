@@ -56,3 +56,13 @@ test("Legacy single-payment controls are replaced by visible split-payment rows"
   assert.match(admin, /function updateSaleInitialPaymentSummary/u);
   assert.match(admin, /function updateCreditPaymentTotal/u);
 });
+
+
+test("Integration certification covers both initial split payments and later split installments", () => {
+  assert.match(html, /id="sale-initial-payment-rows"/u);
+  assert.match(html, /id="credit-payment-rows"/u);
+  assert.match(admin, /initialPayments:collectSaleInitialPayments\(\)/u);
+  assert.match(admin, /payments:collectCreditPaymentLines\(\)/u);
+  assert.match(css, /\.sale-payment-row-fields\s+input/u);
+  assert.match(css, /\.sale-payment-row-fields\s+select/u);
+});
