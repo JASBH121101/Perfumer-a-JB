@@ -122,6 +122,10 @@ let syntheticStockMovements = [];
 let syntheticMovementSequence = 0;
 let syntheticOperatingExpenses = [];
 let syntheticOperatingExpenseSequence = 0;
+let syntheticSuppliers = [];
+let syntheticPurchases = [];
+let syntheticPurchasePayments = new Map();
+let syntheticPurchaseSequence = 0;
 let syntheticBootstrapFailures = 0;
 // This state exists only for the lifetime of the local QA preview process.
 
@@ -257,10 +261,23 @@ function apiResponse(pathname, url) {
   if (pathname === "/api/admin/bootstrap-data") {
     return { ...adminBootstrap, products: syntheticProducts, settings: { ...adminBootstrap.settings, ...catalogSettings, storefront: { ...storefrontSettings } }, currencySettings: { ...currencySettings } };
   }
-  // Procurement/stock-intelligence GET fixtures remain isolated to this QA process.
-  if (pathname === "/api/admin/suppliers") return { success: true, suppliers: [] };
-  if (pathname === "/api/admin/purchases") return { success: true, purchases: [] };
-  if (pathname === "/api/admin/inventory/intelligence") return { success: true, products: [] };
+  // Procurement fixtures and mutations are isolated to this synthetic preview process.
+  if (pathname === "/api/admin/suppliers") return { success: true, suppliers: structuredClone(syntheticSuppliers) };
+  if (pathname === "/api/admin/purchases") {
+    const limit = Math.min(200, Math.max(1, Number.parseInt(url.searchParams.get("limit") || "100", 10) || 100));
+    return { success: true, purchases: structuredClone(syntheticPurchases.slice(0, limit)) };
+  }
+  if (pathname === "/api/admin/inventory/intelligence") return { success: true, products: syntheticProducts.map(product => ({
+    productId: product.id, productName: product.name, productType: product.productType,
+    stock: Number(product.stockQuantity || 0), threshold: 3,
+    status: Number(product.stockQuantity || 0) === 0 ? "out" : Number(product.stockQuantity || 0) <= 3 ? "low" : "healthy",
+    unitsSold30d: 0, averageDailySales: 0, coverageDays: null, suggestedReorder: 0,
+    reorderTargetStock: 0, reorderCoverageDays: 14,
+    currency: product.purchaseCostCurrencyCode, stockValue: Number(product.purchaseCost || 0) * Number(product.stockQuantity || 0),
+    currentUnitCost: Number(product.purchaseCost || 0), lastPurchaseCost: product.lastPurchaseCost ?? null,
+    lastPurchaseCurrency: product.lastPurchaseCurrency ?? null, lastPurchaseAt: product.lastPurchaseAt ?? null,
+    lastSupplierName: product.lastSupplierName ?? null,
+  })) };
   if (pathname === "/api/admin/inventory/rotation") {
     const days = [30, 60, 90].includes(Number(url.searchParams.get("days"))) ? Number(url.searchParams.get("days")) : 30;
     const items = [
@@ -282,7 +299,7 @@ function apiResponse(pathname, url) {
   const supplierProfileMatch = pathname.match(/^\/api\/admin\/suppliers\/([^/]+)\/profile$/u);
   if (supplierProfileMatch) return { success: true, profile: null };
   const purchasePaymentMatch = pathname.match(/^\/api\/admin\/purchases\/([^/]+)\/payments$/u);
-  if (purchasePaymentMatch) return { success: true, payments: [] };
+  if (purchasePaymentMatch) return { success: true, payments: structuredClone(syntheticPurchasePayments.get(purchasePaymentMatch[1]) || []) };
   if (pathname === "/api/admin/operating-expenses") {
     const from = url.searchParams.get("from"), to = url.searchParams.get("to");
     const expenses = syntheticOperatingExpenses.filter(item =>
@@ -397,8 +414,42 @@ const server = createServer(async (request, response) => {
       syntheticMovementSequence = 0;
       syntheticOperatingExpenses = [];
       syntheticOperatingExpenseSequence = 0;
+      syntheticSuppliers = [];
+      syntheticPurchases = [];
+      syntheticPurchasePayments = new Map();
+      syntheticPurchaseSequence = 0;
       syntheticBootstrapFailures = 0;
       sendJson(response, 200, { success: true, reset: true });
+      return;
+    }
+
+    if (pathname === "/__qa/seed-procurement") {
+      if (request.method !== "POST") {
+        sendJson(response, 405, { message: "La semilla sintética requiere POST." });
+        return;
+      }
+      if (!isSyntheticAdminRequest(request)) {
+        sendJson(response, 401, { message: "Sesión sintética requerida." });
+        return;
+      }
+      syntheticSuppliers = [{
+        id: "qa-supplier-usd", name: "Proveedor USD QA", contactName: "QA",
+        phone: "", email: "", country: "Nicaragua", city: "Granada",
+        supplierType: "arabic", currencyCode: "USD", paymentTerms: "", notes: "",
+        isActive: true, purchaseCount: 0,
+      }];
+      syntheticProducts = [{
+        id: "qa-product-multicurrency", sku: "QA-FX-001", name: "Fragancia multimoneda QA",
+        slug: "fragancia-multimoneda-qa", categoryId: "perfumes", catalogCategoryId: "qa-category-perfume-fragancia",
+        productType: "perfume", description: "Producto sintético para probar conversión de compras.",
+        status: "published", isFeatured: false, sortOrder: 0, attributes: { classification: "Inspiración" },
+        images: [], tags: [], prices: { NIO: 800, USD: 21.92 }, price: { currency: "NIO", amount: 800 },
+        purchaseCost: 550, purchaseCostCurrencyCode: "NIO", stockQuantity: 2,
+      }];
+      syntheticPurchases = [];
+      syntheticPurchasePayments = new Map();
+      syntheticPurchaseSequence = 0;
+      sendJson(response, 200, { success: true, seeded: true });
       return;
     }
 
@@ -457,6 +508,84 @@ const server = createServer(async (request, response) => {
         }catch(error){sendJson(response,400,{message:error instanceof Error?error.message:"Configuración de monedas inválida."});}
         return;
       }
+      if (request.method === "POST" && pathname === "/api/admin/purchases") {
+        if (!isSyntheticAdminRequest(request)) {
+          sendJson(response, 401, { message: "Sesión sintética requerida." });
+          return;
+        }
+        try {
+          const payload = await readJsonBody(request);
+          const supplier = syntheticSuppliers.find(item => item.id === String(payload.supplierId) && item.isActive);
+          if (!supplier) throw new TypeError("Seleccioná un proveedor activo.");
+          const currency = String(payload.currency || supplier.currencyCode).toUpperCase();
+          if (currency !== supplier.currencyCode) throw new TypeError("La moneda de la compra debe coincidir con la moneda habitual del proveedor.");
+          const baseCurrency = String(currencySettings.baseCurrency || "NIO").toUpperCase();
+          let exchangeRate = 1;
+          if (currency !== baseCurrency) {
+            const rate = Number(currencySettings.usdToNioRate);
+            if (!Number.isFinite(rate) || rate <= 0) throw new TypeError("Configurá la tasa vigente 1 USD = C$… en Ajustes antes de registrar compras en otra moneda.");
+            if (baseCurrency === "NIO" && currency === "USD") exchangeRate = rate;
+            else if (baseCurrency === "USD" && currency === "NIO") exchangeRate = 1 / rate;
+            else throw new TypeError("No existe una conversión habilitada para estas monedas.");
+          }
+          const items = (Array.isArray(payload.items) ? payload.items : []).map(raw => {
+            const product = syntheticProducts.find(item => item.id === String(raw.productId));
+            const quantity = Number(raw.quantity), unitCost = Number(raw.unitCost);
+            if (!product || !Number.isSafeInteger(quantity) || quantity < 1 || !Number.isFinite(unitCost) || unitCost < 0) {
+              throw new TypeError("Revisá los productos, cantidades y costos de la compra.");
+            }
+            const unitCostBase = Math.round(unitCost * exchangeRate * 100) / 100;
+            return { productId: product.id, productName: product.name, quantity, unitCost, lineTotal: unitCost * quantity,
+              unitCostBase, lineTotalBase: unitCostBase * quantity };
+          });
+          if (!items.length) throw new TypeError("Agregá al menos un producto recibido.");
+          if (new Set(items.map(item => item.productId)).size !== items.length) throw new TypeError("Cada producto debe aparecer una sola vez en la compra.");
+          const subtotal = items.reduce((sum, item) => sum + item.lineTotal, 0);
+          const baseSubtotal = items.reduce((sum, item) => sum + item.lineTotalBase, 0);
+          const discount = Number(payload.discount || 0), paid = Number(payload.initialPayment || 0);
+          if (!Number.isFinite(discount) || discount < 0 || discount > subtotal) throw new TypeError("El descuento no puede superar el subtotal.");
+          const total = subtotal - discount;
+          if (!Number.isFinite(paid) || paid < 0 || paid > total) throw new TypeError("El abono inicial no puede superar el total de la compra.");
+          const baseDiscount = Math.min(baseSubtotal, Math.round(discount * exchangeRate * 100) / 100);
+          const id = "qa-purchase-" + (++syntheticPurchaseSequence);
+          const purchase = {
+            id, supplierId: supplier.id, supplierName: supplier.name, currency, baseCurrency, exchangeRate,
+            invoiceNumber: String(payload.invoiceNumber || ""), status: "received",
+            purchasedAt: String(payload.purchasedAt || ""), subtotal, discount, total,
+            baseSubtotal, baseDiscount, baseTotal: baseSubtotal - baseDiscount,
+            paid, balance: total - paid, dueDate: payload.dueDate || null, notes: String(payload.notes || ""),
+            items: items.map((item,index) => ({ ...item, id: id + "-item-" + (index + 1) })),
+          };
+          for (const item of items) {
+            const product = syntheticProducts.find(record => record.id === item.productId);
+            const before = Number(product.stockQuantity || 0);
+            product.stockQuantity = before + item.quantity;
+            product.purchaseCost = item.unitCostBase;
+            product.purchaseCostCurrencyCode = baseCurrency;
+            product.lastPurchaseCost = item.unitCostBase;
+            product.lastPurchaseCurrency = baseCurrency;
+            product.lastPurchaseAt = purchase.purchasedAt;
+            product.lastSupplierName = supplier.name;
+            recordSyntheticStockMovement({
+              productId: product.id, productName: product.name, type: "purchase",
+              quantityChange: item.quantity, quantityBefore: before, quantityAfter: product.stockQuantity,
+              reason: purchase.invoiceNumber ? "Entrada por compra · Factura " + purchase.invoiceNumber : "Entrada por compra",
+              referenceId: id,
+            });
+          }
+          syntheticPurchases.unshift(purchase);
+          supplier.purchaseCount = Number(supplier.purchaseCount || 0) + 1;
+          syntheticPurchasePayments.set(id, paid > 0 ? [{
+            id: id + "-payment-1", amount: paid, currency, paymentMethod: String(payload.paymentMethod || "cash"),
+            paidAt: purchase.purchasedAt, createdAt: new Date().toISOString(),
+          }] : []);
+          sendJson(response, 201, { success: true, purchase });
+        } catch (error) {
+          sendJson(response, 400, { message: error instanceof Error ? error.message : "Compra sintética inválida." });
+        }
+        return;
+      }
+
       if (request.method === "POST" && pathname === "/api/admin/categories") {
         if (!isSyntheticAdminRequest(request)) {
           sendJson(response, 401, { message: "Sesión sintética requerida." });
