@@ -2192,15 +2192,11 @@ async function openCreditPaymentDialog(orderId) {
   activeCreditOrderId=String(order.id);
   $("#credit-payment-title").textContent="Pagos · "+(order.customerName||"Cliente");
   $("#credit-payment-order-summary").textContent="Venta "+order.soldAt+" · Total "+formatMoney(order.total,order.currency)+" · Cobrado "+formatMoney(order.paid,order.currency)+" · Saldo "+formatMoney(order.balance,order.currency);
-  const amount=$("#credit-payment-amount");
-  const currencyDefinition=data.currencies.find(item=>item.code===order.currency);
-  const step=1/(10**(Number.isInteger(currencyDefinition?.minorUnit)?currencyDefinition.minorUnit:2));
-  amount.min=String(step);amount.max=String(Math.max(0,Number(order.balance)||0));amount.step=String(step);amount.value="";
+  resetCreditPaymentLines();
   setDayFirstDateMinimum($("#credit-payment-date"),order.soldAt||"");
   setDayFirstDateInputValue($("#credit-payment-date"),currentLocalDate());
-  $("#credit-payment-method").value="cash";
   $("#credit-payment-submit").disabled=Number(order.balance)<=0;
-  message("#credit-payment-message",Number(order.balance)>0?"Registrá el importe efectivamente recibido. El saldo se actualizará automáticamente.":"Cuenta liquidada. Podés consultar el historial de pagos.");
+  message("#credit-payment-message",Number(order.balance)>0?"Podés dividir este abono entre varias formas de pago. La suma no puede superar el saldo pendiente.":"Cuenta liquidada. Podés consultar el historial de pagos.");
   const dialog=$("#credit-payment-dialog");
   if(!dialog.open)dialog.showModal();
   try{await loadCreditPaymentHistory(activeCreditOrderId);}
@@ -2216,9 +2212,8 @@ $("#credit-payment-form")?.addEventListener("submit",async event=>{
   if(!activeCreditOrderId)return;
   const form=event.currentTarget,submit=$("#credit-payment-submit");
   const payload={
-    amount:Number($("#credit-payment-amount").value),
-    paidAt:readDayFirstDateInputValue($("#credit-payment-date")),
-    paymentMethod:$("#credit-payment-method").value
+    payments:collectCreditPaymentLines(),
+    paidAt:readDayFirstDateInputValue($("#credit-payment-date"))
   };
   submit.disabled=true;
   message("#credit-payment-message","Registrando abono…");
@@ -2230,10 +2225,9 @@ $("#credit-payment-form")?.addEventListener("submit",async event=>{
     const updated=creditOrders.find(item=>String(item.id)===activeCreditOrderId);
     if(updated){
       $("#credit-payment-order-summary").textContent="Venta "+updated.soldAt+" · Total "+formatMoney(updated.total,updated.currency)+" · Cobrado "+formatMoney(updated.paid,updated.currency)+" · Saldo "+formatMoney(updated.balance,updated.currency);
-      $("#credit-payment-amount").max=String(Math.max(0,Number(updated.balance)||0));
       $("#credit-payment-submit").disabled=Number(updated.balance)<=0;
     }
-    $("#credit-payment-amount").value="";
+    resetCreditPaymentLines();
     await loadCreditPaymentHistory(activeCreditOrderId);
     message("#credit-payment-message",updated&&Number(updated.balance)<=0?"Abono registrado. La cuenta quedó liquidada.":"Abono registrado. El saldo pendiente fue actualizado.");
     if(salesLoaded)await refreshSales();
