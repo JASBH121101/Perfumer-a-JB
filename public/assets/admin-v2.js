@@ -487,6 +487,16 @@ function renderCatalogSettings() {
   $("#catalog-photos-enabled").checked=data.settings?.photosEnabled!==false;
   $("#inventory-low-stock-threshold").value=String(data.settings?.stockLowThreshold ?? 3);
 }
+function renderCurrencySettings() {
+  const settings=data.currencySettings||{baseCurrency:"NIO",usdToNioRate:null};
+  const enabled=new Set((data.currencies||[]).filter(item=>item?.enabled!==false).map(item=>String(item.code).toUpperCase()));
+  const base=String(settings.baseCurrency||"NIO").toUpperCase(),select=$("#accounting-base-currency");
+  select.value=enabled.has(base)?base:(enabled.has("NIO")?"NIO":"USD");
+  select.disabled=!enabled.has("NIO")&&!enabled.has("USD");
+  $("#save-currency-settings").disabled=select.disabled;
+  $("#usd-to-nio-rate").value=settings.usdToNioRate==null?"":String(settings.usdToNioRate);
+  $("#currency-settings-summary").textContent=settings.usdToNioRate==null?"Tasa sin configurar. No se realizarán conversiones entre USD y NIO.":"Tasa vigente guardada: 1 USD = C$"+Number(settings.usdToNioRate).toLocaleString("es-NI",{minimumFractionDigits:2,maximumFractionDigits:6});
+}
 function renderStorefrontSettings() {
   const settings = data.settings?.storefront || {
     template: "classic", campaignId: "none", customCampaignName: "",
@@ -503,7 +513,7 @@ function renderStorefrontSettings() {
 async function refresh() {
   const result=await api("/api/admin/bootstrap-data");
   data=result;
-  renderProducts(); renderCategories(); renderPdfFilters(); renderContactsAdmin(); renderStats(); renderInventorySummary(); renderInventoryTypeChart(); renderInventoryAudienceChart(); renderInventoryCapitalChart(); syncDashboardInsightsVisibility(); renderInventoryStockAlerts(); renderCatalogSettings(); renderStorefrontSettings();
+  renderProducts(); renderCategories(); renderPdfFilters(); renderContactsAdmin(); renderStats(); renderInventorySummary(); renderInventoryTypeChart(); renderInventoryAudienceChart(); renderInventoryCapitalChart(); syncDashboardInsightsVisibility(); renderInventoryStockAlerts(); renderCatalogSettings(); renderCurrencySettings(); renderStorefrontSettings();
   initializeSalesForm();
   initializeOperatingExpenses();
   initializeProcurement();
@@ -3021,6 +3031,19 @@ $("#catalog-settings-form").addEventListener("submit",async event=>{
   }finally{
     button.disabled=false;
   }
+});
+$("#currency-settings-form").addEventListener("submit",async event=>{
+  event.preventDefault();
+  const baseCurrency=$("#accounting-base-currency").value,rateInput=$("#usd-to-nio-rate").value.trim(),rate=rateInput===""?null:Number(rateInput);
+  if(rate!==null&&(!Number.isFinite(rate)||rate<=0||rate>100000||!/^\d{1,6}(?:\.\d{1,6})?$/u.test(rateInput))){
+    message("#currency-settings-message","Ingresá una tasa mayor que cero, con máximo 6 decimales y no mayor que 100000.",true);return;
+  }
+  const button=$("#save-currency-settings");button.disabled=true;message("#currency-settings-message","Guardando configuración…");
+  try{
+    await api("/api/admin/currency-settings",{method:"PUT",body:JSON.stringify({baseCurrency,usdToNioRate:rate})});
+    await refresh();message("#currency-settings-message","Configuración de monedas guardada.");
+  }catch(error){message("#currency-settings-message",error.message,true);}
+  finally{button.disabled=false;}
 });
 $("#storefront-campaign").addEventListener("change", syncStorefrontCampaignFields);
 $("#storefront-form").addEventListener("submit", async event => {

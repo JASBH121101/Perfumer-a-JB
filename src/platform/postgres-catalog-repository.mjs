@@ -1,5 +1,6 @@
 import { normalizeStorefrontSettings } from "../domain/storefront-settings.mjs";
 import { DEFAULT_CATALOG_SETTINGS, normalizeCatalogSettings, normalizeStockLowThreshold } from "../domain/catalog-settings.mjs";
+import { DEFAULT_CURRENCY_SETTINGS, normalizeCurrencySettings } from "../domain/currency-settings.mjs";
 import { calculateInventoryRotationMetrics } from "../domain/inventory-rotation.mjs";
 import { calculateInventoryReplenishment } from "../domain/inventory-replenishment.mjs";
 const PRODUCT_SELECT = `
@@ -176,6 +177,18 @@ export class PostgresCatalogRepository {
     };
   }
 
+  async getCurrencySettings() {
+    const [rows,enabledCurrencies]=await Promise.all([this.queryAll("SELECT setting_key, setting_value FROM business_settings"),this.listEnabledCurrencies()]);
+    const values=Object.fromEntries(rows.map(row=>[row.setting_key,row.setting_value]));
+    try{return normalizeCurrencySettings(values.currencySettings?JSON.parse(values.currencySettings):DEFAULT_CURRENCY_SETTINGS,{enabledCurrencies});}
+    catch{return normalizeCurrencySettings(DEFAULT_CURRENCY_SETTINGS,{enabledCurrencies});}
+  }
+  async saveCurrencySettings(settings) {
+    const enabledCurrencies=await this.listEnabledCurrencies();
+    const normalized=normalizeCurrencySettings(settings,{enabledCurrencies});
+    await this.queryRun("INSERT INTO business_settings (setting_key, setting_value) VALUES (?, ?) ON CONFLICT (setting_key) DO UPDATE SET setting_value = excluded.setting_value",["currencySettings",JSON.stringify(normalized)]);
+    return normalized;
+  }
   async saveStorefrontSettings(settings) {
     const normalized = normalizeStorefrontSettings(settings);
     await this.queryRun(

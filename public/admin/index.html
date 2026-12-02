@@ -17,7 +17,7 @@
   <script type="module" src="../assets/admin-operations-navigation.js?v=20261130-settings-operations-v1"></script>
   <script type="module" src="../assets/admin-navigation.js?v=20261130-finance-operations-v1"></script>
   <script type="module" src="../assets/admin-catalog-navigation.js?v=20261130-finance-operations-v1"></script>
-  <script type="module" src="../assets/admin-v2.js?v=20261202-hybrid-payments-v1"></script>
+  <script type="module" src="../assets/admin-v2.js?v=20261202-currency-settings-v1"></script>
 </head>
 <body class="admin-body">
   <header class="site-header admin-header"><a class="brand" href="../"><img class="brand-logo" src="../assets/logo-perfumeria-jb.svg" alt="Perfumería JB" width="66" height="66"></a><a class="header-link" href="../">Ver tienda ↗</a></header>
@@ -627,11 +627,33 @@
         <section class="admin-operation-view admin-operations-menu" data-operation-view="menu" role="region" aria-labelledby="settings-menu-title">
           <div class="admin-operation-menu-intro"><h2 id="settings-menu-title">Opciones</h2></div>
           <div class="catalog-module-grid">
+            <button class="catalog-module-card" type="button" data-operation-open="currency"><span class="catalog-module-icon" aria-hidden="true">$</span><span><strong>Monedas y tasa de cambio</strong></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button>
             <button class="catalog-module-card" type="button" data-operation-open="storefront"><span class="catalog-module-icon" aria-hidden="true">▣</span><span><strong>Tienda y catálogo</strong></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button>
             <button class="catalog-module-card" type="button" data-operation-open="data"><span class="catalog-module-icon" aria-hidden="true">▤</span><span><strong>Seguridad y datos</strong></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button>
             <button class="catalog-module-card" type="button" data-operation-open="contacts"><span class="catalog-module-icon" aria-hidden="true">☏</span><span><strong>WhatsApp y contactos</strong></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button>
             <button class="catalog-module-card" type="button" data-operation-open="account"><span class="catalog-module-icon" aria-hidden="true">♙</span><span><strong>Cuenta</strong></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button>
           </div>
+        </section>
+        <section class="admin-operation-view" data-operation-view="currency" hidden role="region" aria-labelledby="currency-settings-title">
+          <header class="admin-operation-subview-heading"><button class="button button-outline admin-operation-back" type="button" data-operation-back aria-label="Volver al menú de Ajustes">← Volver</button><div><p class="eyebrow">AJUSTES</p><h2 id="currency-settings-title">Monedas y tasa de cambio</h2></div></header>
+          <section class="admin-card" aria-labelledby="currency-settings-card-title">
+            <div class="card-heading"><div><p class="eyebrow">CONFIGURACIÓN FINANCIERA</p><h2 id="currency-settings-card-title">Preferencias de moneda</h2></div></div>
+            <form id="currency-settings-form" class="form-grid">
+              <label>Moneda base contable
+                <select id="accounting-base-currency" name="baseCurrency" required>
+                  <option value="NIO">NIO · Córdoba nicaragüense (C$)</option>
+                  <option value="USD">USD · Dólar estadounidense (US$)</option>
+                </select>
+                <small class="muted">Define la moneda principal para los próximos cálculos y resúmenes. No cambia los precios registrados.</small>
+              </label>
+              <label class="field-wide">Tasa de cambio (1 USD = C$)
+                <input id="usd-to-nio-rate" name="usdToNioRate" type="number" min="0.000001" max="100000" step="0.000001" inputmode="decimal" placeholder="Ingresá la tasa vigente">
+                <small class="muted">Configuración manual. Dejá el campo vacío mientras no tengas una tasa definida.</small>
+              </label>
+              <p id="currency-settings-summary" class="muted field-wide" role="status" aria-live="polite"></p>
+              <div class="field-wide storefront-settings-actions"><button id="save-currency-settings" class="button button-dark" type="submit">Guardar configuración</button><p id="currency-settings-message" class="form-message" role="status" aria-live="polite"></p></div>
+            </form>
+          </section>
         </section>
         <section class="admin-operation-view" data-operation-view="storefront" hidden role="region" aria-labelledby="settings-storefront-title">
           <header class="admin-operation-subview-heading"><button class="button button-outline admin-operation-back" type="button" data-operation-back aria-label="Volver al menú de Ajustes">← Volver</button><div><p class="eyebrow">AJUSTES</p><h2 id="settings-storefront-title">Tienda y catálogo</h2></div></header>

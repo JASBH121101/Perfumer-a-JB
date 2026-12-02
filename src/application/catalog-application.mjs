@@ -1,5 +1,6 @@
 import { normalizeStorefrontSettings, resolvePublicStorefrontSettings } from "../domain/storefront-settings.mjs";
 import { normalizeCatalogSettings } from "../domain/catalog-settings.mjs";
+import { DEFAULT_CURRENCY_SETTINGS, normalizeCurrencySettings } from "../domain/currency-settings.mjs";
 import { buildFragranceAdvice } from "../advisor/fragrance/advisor.mjs";
 import {
   createAdminCategory,
@@ -706,6 +707,11 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
       const settings = normalizeCatalogSettings(input, { enabledCurrencies: currencies });
       return repository.saveCatalogSettings(settings);
     },
+    async updateCurrencySettings(input) {
+      if (typeof repository.saveCurrencySettings !== "function") throw new Error("Currency settings persistence is not available");
+      const currencies = await repository.listEnabledCurrencies();
+      return repository.saveCurrencySettings(normalizeCurrencySettings(input,{enabledCurrencies:currencies}));
+    },
 
     async listSuppliers() {
       if (typeof repository.listSuppliers !== "function") throw new Error("Supplier directory is not available in this repository");
@@ -903,15 +909,12 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
     },
 
     async getAdminBootstrapData() {
-      const [products, categories, currencies, fieldDefinitions, settings, contacts] = await Promise.all([
-        repository.listProducts(),
-        repository.listCategories(),
-        repository.listEnabledCurrencies(),
-        repository.listFieldDefinitions(),
-        repository.getCatalogSettings(),
-        repository.listBusinessContacts(),
+      const [products, categories, currencies, fieldDefinitions, settings, contacts, currencySettings] = await Promise.all([
+        repository.listProducts(), repository.listCategories(), repository.listEnabledCurrencies(),
+        repository.listFieldDefinitions(), repository.getCatalogSettings(), repository.listBusinessContacts(),
+        typeof repository.getCurrencySettings==="function" ? repository.getCurrencySettings() : Promise.resolve({...DEFAULT_CURRENCY_SETTINGS}),
       ]);
-      return { products, categories, currencies, fieldDefinitions, settings, contacts };
+      return { products, categories, currencies, fieldDefinitions, settings, contacts, currencySettings };
     },
   });
 }

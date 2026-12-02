@@ -8,6 +8,7 @@ import {
   resolvePublicStorefrontSettings
 } from "../src/domain/storefront-settings.mjs";
 import { normalizeCatalogSettings } from "../src/domain/catalog-settings.mjs";
+import { DEFAULT_CURRENCY_SETTINGS, normalizeCurrencySettings } from "../src/domain/currency-settings.mjs";
 
 const root = await realpath(resolve(process.env.PREVIEW_ROOT || "public"));
 const axeFile = process.env.AXE_SCRIPT ? await realpath(resolve(process.env.AXE_SCRIPT)) : null;
@@ -107,6 +108,7 @@ let catalogSettings = {
   primaryCurrency: adminBootstrap.settings.primaryCurrency,
   photosEnabled: adminBootstrap.settings.photosEnabled,
 };
+let currencySettings={...DEFAULT_CURRENCY_SETTINGS};
 let syntheticProducts = [];
 let syntheticProductSequence = 0;
 let syntheticSales = [];
@@ -253,7 +255,7 @@ function apiResponse(pathname, url) {
   }
   if (pathname === "/api/auth/setup-status") return { setupRequired: false };
   if (pathname === "/api/admin/bootstrap-data") {
-    return { ...adminBootstrap, products: syntheticProducts, settings: { ...adminBootstrap.settings, ...catalogSettings, storefront: { ...storefrontSettings } } };
+    return { ...adminBootstrap, products: syntheticProducts, settings: { ...adminBootstrap.settings, ...catalogSettings, storefront: { ...storefrontSettings } }, currencySettings: { ...currencySettings } };
   }
   // Procurement/stock-intelligence GET fixtures remain isolated to this QA process.
   if (pathname === "/api/admin/suppliers") return { success: true, suppliers: [] };
@@ -447,6 +449,14 @@ const server = createServer(async (request, response) => {
         return;
       }
 
+      if(request.method==="PUT"&&pathname==="/api/admin/currency-settings"){
+        if(!isSyntheticAdminRequest(request)){sendJson(response,401,{message:"Sesión sintética requerida."});return;}
+        try{
+          currencySettings=normalizeCurrencySettings(await readJsonBody(request),{enabledCurrencies:adminBootstrap.currencies});
+          sendJson(response,200,{success:true,settings:{...currencySettings}});
+        }catch(error){sendJson(response,400,{message:error instanceof Error?error.message:"Configuración de monedas inválida."});}
+        return;
+      }
       if (request.method === "POST" && pathname === "/api/admin/categories") {
         if (!isSyntheticAdminRequest(request)) {
           sendJson(response, 401, { message: "Sesión sintética requerida." });
