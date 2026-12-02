@@ -513,3 +513,5 @@ jobs:
       - name: Auditar dependencias instaladas
         if: steps.dependencies.outputs.found == 'true'
         run: npm audit --audit-level=high
+
+# Keep the full browser and live-storefront QA suite enabled for hybrid split-payment changes.

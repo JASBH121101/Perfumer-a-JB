@@ -501,7 +501,12 @@ try{
   await page.locator('#sale-form [name="quantity"]').fill("1");
   assert.equal(await page.locator("#sale-payment-type").inputValue(),"credit");
   await page.locator("#sale-customer").selectOption({label:"QA Credit Customer"});
-  await page.locator("#sale-initial-payment").fill("200");
+  const salePaymentRows=page.locator("#sale-initial-payment-rows");
+  await salePaymentRows.locator("[data-sale-payment-amount]").nth(0).fill("100");
+  await salePaymentRows.locator("[data-sale-payment-method]").nth(0).selectOption("cash");
+  await page.locator("#add-sale-payment-line").click();
+  await salePaymentRows.locator("[data-sale-payment-amount]").nth(1).fill("100");
+  await salePaymentRows.locator("[data-sale-payment-method]").nth(1).selectOption("transfer");
   const dueDate=await page.evaluate(()=>{
     const date=new Date();date.setDate(date.getDate()+14);
     return [String(date.getDate()).padStart(2,"0"),String(date.getMonth()+1).padStart(2,"0"),String(date.getFullYear())].join("/");
@@ -548,13 +553,21 @@ try{
       return {id:product.id,name:product.name,stock:Number(product.stockQuantity||0),movementNet,movementCount:productMovements.length};
     });
     const creditOrder=(ordersResult.orders||[]).find(order=>order.customerName==="QA Credit Customer")||null;
+    const creditPaymentsResponse=creditOrder
+      ?await fetch("/api/admin/sales/orders/"+encodeURIComponent(creditOrder.id)+"/payments",{headers})
+      :null;
+    if(creditPaymentsResponse&&!creditPaymentsResponse.ok){
+      throw new Error("Credit payment ledger returned HTTP "+creditPaymentsResponse.status);
+    }
+    const creditPaymentRows=creditPaymentsResponse?(await creditPaymentsResponse.json()).payments||[]:[];
     return {
       products:bootstrap.products||[],
       movementCount:movements.length,
       stockReconciliation,
       salesSummary:salesResult.summary||[],
       creditSummary:creditResult.summary||[],
-      creditOrder
+      creditOrder,
+      creditPaymentRows
     };
   });
   assert.ok(financialLedgerSnapshot.products.length>=3,"Financial audit must include independently created synthetic products");
@@ -590,7 +603,11 @@ try{
   assert.equal(persistedCreditOrder.totalCost,500);
   assert.ok(persistedCreditOrder.productName.includes("QA Perfume CRUD Edited"));
   assert.ok(persistedCreditOrder.productName.includes("QA Credit Duo Fragrance"));
-  check("Financial ledger reconciles cash and credit orders, discounts, costs, expenses, receivables and every product stock movement",{stockReconciliation:financialLedgerSnapshot.stockReconciliation,salesSummary:nioSales,creditSummary:nioCredit,creditOrder:persistedCreditOrder});
+  const initialPaymentRows=financialLedgerSnapshot.creditPaymentRows.filter(payment=>payment.paymentKind==="initial");
+  assert.equal(initialPaymentRows.length,2,"The initial credit payment must be persisted as two distinct ledger rows");
+  assert.equal(initialPaymentRows.reduce((sum,payment)=>sum+Number(payment.amount||0),0),200,"Initial payment ledger rows must sum to the received C$200");
+  assert.deepEqual(initialPaymentRows.map(payment=>payment.paymentMethod).sort(),["cash","transfer"],"Initial payment ledger must preserve both received methods");
+  check("Financial ledger reconciles cash and credit orders, discounts, costs, expenses, receivables, split payment methods and every product stock movement",{stockReconciliation:financialLedgerSnapshot.stockReconciliation,salesSummary:nioSales,creditSummary:nioCredit,creditOrder:persistedCreditOrder,creditPaymentRows:initialPaymentRows});
 
   await page.locator('.admin-nav [data-admin-nav="credits"]').click();
   await openOperationView("credits","portfolio");
@@ -630,7 +647,11 @@ try{
   },null,{timeout:10000});
   const initialPaymentHistory=await page.locator("#credit-payment-history").innerText();
   assert.match(initialPaymentHistory,/Prima inicial/u,"Payment history must include the original down payment; history state: "+initialPaymentHistory);
-  await page.locator("#credit-payment-amount").fill("100");
+  await page.locator("#credit-payment-rows [data-credit-payment-amount]").nth(0).fill("60");
+  await page.locator("#credit-payment-rows [data-credit-payment-method]").nth(0).selectOption("cash");
+  await page.locator("#add-credit-payment-line").click();
+  await page.locator("#credit-payment-rows [data-credit-payment-amount]").nth(1).fill("40");
+  await page.locator("#credit-payment-rows [data-credit-payment-method]").nth(1).selectOption("transfer");
   await page.locator("#credit-payment-form button[type=submit]").click();
   await page.waitForFunction(()=>document.querySelector("#credit-payment-message")?.textContent.includes("Abono registrado"));
   assert.match(await page.locator("#credit-orders-table").innerText(),/900/u,"A C$100 installment must reduce the C$1,000 balance to C$900");
@@ -639,21 +660,21 @@ try{
     const token=sessionStorage.getItem("jb_session_token");
     const response=await fetch("/api/admin/sales/orders/"+encodeURIComponent(orderId)+"/payments",{
       method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},
-      body:JSON.stringify({amount:901,paidAt:document.querySelector("#credit-payment-date").value,paymentMethod:"cash"})
+      body:JSON.stringify({payments:[{amount:901,paymentMethod:"cash"}],paidAt:document.querySelector("#credit-payment-date").value})
     });
     return {status:response.status,body:await response.json()};
   },{orderId:creditOrderId});
   assert.equal(overpayment.status,400,"Server must reject an installment greater than the current balance");
   assert.match(overpayment.body.message,/no puede superar/u);
   assert.match(await page.locator("#credit-orders-table").innerText(),/900/u,"Rejected overpayment must not alter the receivable");
-  await page.locator("#credit-payment-amount").fill("900");
+  await page.locator("#credit-payment-rows [data-credit-payment-amount]").nth(0).fill("900");
   await page.locator("#credit-payment-form button[type=submit]").click();
   await page.waitForFunction(()=>document.querySelector("#credit-payment-message")?.textContent.includes("liquidada"));
   assert.match(await page.locator("#credit-orders-table").innerText(),/0,00|0\.00|C\$0/u,"Final installment must settle the credit account");
   assert.equal(await page.locator("#credit-payment-submit").isDisabled(),true,"Settled accounts must not accept additional installments");
   const paymentHistoryText=await page.locator("#credit-payment-history").innerText();
   assert.match(paymentHistoryText,/Prima inicial/u);
-  assert.equal((paymentHistoryText.match(/Abono/g)||[]).length,2,"History must retain both later installments");
+  assert.equal((paymentHistoryText.match(/Abono/g)||[]).length,3,"History must retain both split rows from the first installment and the final installment");
   await page.locator("#credit-payment-close").click();
   assert.match(await page.locator("#credits-credit-outstanding").innerText(),/—|Sin saldos/u,"Fully settled credit must leave no receivable balance");
 
@@ -678,7 +699,7 @@ try{
   await page.waitForFunction(()=>document.querySelector("#customer-profile-orders details[data-customer-order-payments]")?.dataset.loaded==="true");
   const customerPayments=await orderPaymentDetails.innerText();
   assert.match(customerPayments,/Prima inicial/u);
-  assert.equal((customerPayments.match(/Abono/g)||[]).length,2,"Customer profile must retain both installments in the order timeline");
+  assert.equal((customerPayments.match(/Abono/g)||[]).length,3,"Customer profile must retain every split payment row across both installments");
   check("Customer financial profile shows purchase, collections, zero balance and initial payment plus two installments");
   await page.locator("#customer-profile-close").click();
 
