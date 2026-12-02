@@ -44,16 +44,28 @@ function createMemoryRepository() {
       state.payments.push(structuredClone(payment));
       return this.getSaleOrder(payment.orderId);
     },
+    async saveCreditPayments(payments) {
+      const order = state.orders.find(item => String(item.id) === String(payments[0]?.orderId));
+      const total = payments.reduce((sum, payment) => sum + payment.amountMinor, 0);
+      if (!order || order.paymentType !== "credit" || order.balanceMinor < total || order.balanceMinor <= 0) return null;
+      order.paidMinor += total;
+      order.balanceMinor -= total;
+      state.payments.push(...structuredClone(payments));
+      return this.getSaleOrder(payments[0].orderId);
+    },
     async listSaleOrderPayments(orderId) {
       const order = state.orders.find(item => String(item.id) === String(orderId));
-      const initial = order?.initialPayment ? [{
-        id: order.initialPayment.id,
-        amount: order.initialPayment.amountMinor / 100,
+      const initialRows = Array.isArray(order?.initialPayments)
+        ? order.initialPayments
+        : (order?.initialPayment ? [order.initialPayment] : []);
+      const initial = initialRows.map(payment => ({
+        id: payment.id,
+        amount: payment.amountMinor / 100,
         currency: order.currency,
-        paymentMethod: order.initialPayment.method,
+        paymentMethod: payment.method,
         paymentKind: "initial",
-        paidAt: order.initialPayment.paidAt,
-      }] : [];
+        paidAt: payment.paidAt,
+      }));
       const later = state.payments.filter(item => String(item.orderId) === String(orderId)).map(item => ({
         id: item.id, amount: item.amountMinor / 100, currency: order.currency,
         paymentMethod: item.method, paymentKind: item.paymentKind, paidAt: item.paidAt,
@@ -372,4 +384,167 @@ test("Customer history retrieves both cash and credit purchases", async () => {
   assert.equal(history.length,2);
   assert.deepEqual(history.map(order=>order.paymentType).sort(),["cash","credit"]);
   assert.equal(history.find(order=>order.paymentType==="credit").balance,700);
+});
+
+
+test("cash sales and credit down-payments accept multiple initial payment methods", async () => {
+  const cashRepository = createMemoryRepository();
+  const cashApp = createCatalogApplication({ repository: cashRepository, idFactory: () => "cash-split" });
+  const cashOrder = await cashApp.createSaleOrder({
+    currency: "NIO",
+    paymentType: "cash",
+    soldAt: "2026-11-28",
+    initialPayments: [
+      { amount: 300, paymentMethod: "cash" },
+      { amount: 450, paymentMethod: "transfer" },
+    ],
+    items: [{ productId: "p1", quantity: 1 }],
+  });
+  assert.equal(cashOrder.totalMinor, 75000);
+  assert.equal(cashOrder.paidMinor, 75000);
+  assert.equal(cashOrder.balanceMinor, 0);
+  assert.equal(cashOrder.initialPayment, null);
+  assert.deepEqual(cashOrder.initialPayments.map(item => [item.amountMinor, item.method]), [
+    [30000, "cash"], [45000, "transfer"],
+  ]);
+  const cashHistory = await cashApp.listSaleOrderPayments("cash-split");
+  assert.deepEqual(cashHistory.map(item => item.paymentMethod), ["cash", "transfer"]);
+
+  const creditRepository = createMemoryRepository();
+  const creditApp = createCatalogApplication({ repository: creditRepository, idFactory: () => "credit-split" });
+  const creditOrder = await creditApp.createSaleOrder({
+    currency: "NIO",
+    paymentType: "credit",
+    customerId: "c1",
+    soldAt: "2026-11-28",
+    dueDate: "2026-12-15",
+    initialPayments: [
+      { amount: 200, paymentMethod: "cash" },
+      { amount: 100, paymentMethod: "transfer" },
+    ],
+    items: [{ productId: "p1", quantity: 1 }],
+  });
+  assert.equal(creditOrder.paidMinor, 30000);
+  assert.equal(creditOrder.balanceMinor, 45000);
+  assert.deepEqual(creditOrder.initialPayments.map(item => item.method), ["cash", "transfer"]);
+  await assert.rejects(() => creditApp.createSaleOrder({
+    currency: "NIO", paymentType: "credit", customerId: "c1", soldAt: "2026-11-28",
+    dueDate: "2026-12-15",
+    initialPayments: [{ amount: 800, paymentMethod: "cash" }],
+    items: [{ productId: "p1", quantity: 1 }],
+  }), /no pueden superar/u);
+  await assert.rejects(() => cashApp.createSaleOrder({
+    currency: "NIO", paymentType: "cash", soldAt: "2026-11-28",
+    initialPayments: [{ amount: 300, paymentMethod: "cash" }],
+    items: [{ productId: "p2", quantity: 1 }],
+  }), /deben cubrir el total/u);
+});
+
+test("credit installments accept a split between cash and transfer and preserve the balance", async () => {
+  const repository = createMemoryRepository();
+  const app = createCatalogApplication({
+    repository,
+    idFactory: (() => { let id = 0; return () => "split-payment-" + (++id); })(),
+  });
+  const order = await app.createSaleOrder({
+    currency: "NIO", paymentType: "credit", customerId: "c1", soldAt: "2026-11-28",
+    initialPayment: 100, dueDate: "2026-12-15",
+    items: [{ productId: "p1", quantity: 1 }],
+  });
+  const updated = await app.registerCreditPayment(order.id, {
+    paidAt: "2026-11-29",
+    payments: [
+      { amount: 200, paymentMethod: "cash" },
+      { amount: 150, paymentMethod: "transfer" },
+    ],
+  });
+  assert.equal(updated.paidMinor, 45000);
+  assert.equal(updated.balanceMinor, 30000);
+  const history = await app.listSaleOrderPayments(order.id);
+  assert.equal(history.length, 3);
+  assert.deepEqual(history.filter(item => item.paymentKind === "installment").map(item => item.paymentMethod), ["cash", "transfer"]);
+  await assert.rejects(() => app.registerCreditPayment(order.id, {
+    paidAt: "2026-11-29",
+    payments: [
+      { amount: 200, paymentMethod: "cash" },
+      { amount: 150, paymentMethod: "transfer" },
+    ],
+  }), /no puede superar el saldo pendiente/u);
+});
+
+test("split credit payments are persisted in one guarded SQL statement", async () => {
+  const batches = [];
+  const database = {
+    prepare(sql) {
+      let values = [];
+      return { sql, get values() { return values; }, bind(...args) { values = args; return this; } };
+    },
+    async batch(statements) {
+      batches.push(statements);
+      return [{ success: true, meta: { changes: 2 } }];
+    },
+  };
+  const repository = new PostgresCatalogRepository(database);
+  repository.getSaleOrder = async id => ({ id, balance: 15, paid: 85 });
+  const payments = [
+    { id: "split-cash", orderId: "order-split", amountMinor: 1000, method: "cash", paidAt: "2026-11-29", createdAt: "2026-11-29T12:00:00.000Z" },
+    { id: "split-transfer", orderId: "order-split", amountMinor: 1500, method: "transfer", paidAt: "2026-11-29", createdAt: "2026-11-29T12:00:00.000Z" },
+  ];
+  const updated = await repository.saveCreditPayments(payments);
+  assert.equal(updated.id, "order-split");
+  assert.equal(batches.length, 1);
+  assert.equal(batches[0].length, 1);
+  assert.match(batches[0][0].sql, /UPDATE sales_orders[\s\S]*?balance_minor >= \?[\s\S]*?INSERT INTO sales_order_payments/u);
+  assert.deepEqual(batches[0][0].values.slice(0, 4), [2500, 2500, "order-split", 2500]);
+  assert.deepEqual(batches[0][0].values.slice(-10), [
+    "split-cash", 1000, "cash", "2026-11-29", "2026-11-29T12:00:00.000Z",
+    "split-transfer", 1500, "transfer", "2026-11-29", "2026-11-29T12:00:00.000Z",
+  ]);
+});
+
+
+test("sale repository persists each initial payment method as an individual ledger row", async () => {
+  const statements = [];
+  const database = {
+    prepare(sql) {
+      let values = [];
+      return { sql, get values() { return values; }, bind(...args) { values = args; return this; } };
+    },
+    async batch(rows) { statements.push(...rows); return rows.map(() => ({ success: true, meta: { changes: 1 } })); },
+  };
+  const repository = new PostgresCatalogRepository(database);
+  repository.getSaleOrder = async id => ({ id });
+  const result = await repository.saveSaleOrder({
+    id: "cash-transfer-sale",
+    customerId: "c1",
+    currency: "NIO",
+    paymentType: "cash",
+    subtotalMinor: 75000,
+    discountMinor: 0,
+    totalMinor: 75000,
+    paidMinor: 75000,
+    balanceMinor: 0,
+    extraExpenseMinor: 0,
+    dueDate: null,
+    soldAt: "2026-11-28",
+    notes: "",
+    isHistorical: false,
+    createdAt: "2026-11-28T12:00:00.000Z",
+    items: [{
+      id: "cash-transfer-sale-item-1", productId: "p1", productName: "Perfume A",
+      quantity: 1, unitSaleMinor: 75000, unitCostMinor: 55000, stockDeducted: false,
+    }],
+    initialPayment: null,
+    initialPayments: [
+      { id: "cash-transfer-sale-initial-payment-1", amountMinor: 30000, method: "cash", paymentKind: "initial", paidAt: "2026-11-28" },
+      { id: "cash-transfer-sale-initial-payment-2", amountMinor: 45000, method: "transfer", paymentKind: "initial", paidAt: "2026-11-28" },
+    ],
+  });
+  assert.equal(result.id, "cash-transfer-sale");
+  const paymentStatements = statements.filter(item => item.sql.includes("INSERT INTO sales_order_payments"));
+  assert.equal(paymentStatements.length, 2);
+  assert.deepEqual(paymentStatements.map(item => item.values.slice(0, 5)), [
+    ["cash-transfer-sale-initial-payment-1", "cash-transfer-sale", 30000, "cash", "initial"],
+    ["cash-transfer-sale-initial-payment-2", "cash-transfer-sale", 45000, "transfer", "initial"],
+  ]);
 });
