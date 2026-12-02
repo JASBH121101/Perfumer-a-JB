@@ -331,6 +331,7 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
       }
       if (paymentType === "credit" && !customerId) throw new TypeError("Las ventas al crédito requieren un cliente registrado y activo");
       if (isHistorical && !customerId) throw new TypeError("Las ventas históricas requieren asociar un cliente registrado y activo");
+      if (input.initialPayments !== undefined && !Array.isArray(input.initialPayments)) throw new TypeError("Las formas de pago iniciales deben enviarse en una lista");
       const suppliedInitialPayments = Array.isArray(input.initialPayments);
       const legacyInitialPaymentMinor = paymentType === "cash"
         ? totalMinor
