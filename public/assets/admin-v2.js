@@ -22,7 +22,7 @@ async function optimizeProductImageFile(file) {
 }
 let catalogPdfModulePromise = null;
 async function loadCatalogPdfModule() {
-  catalogPdfModulePromise ||= import("./catalog-pdf.js?v=20261129-pdf-mobile-readable-v2");
+  catalogPdfModulePromise ||= import("./catalog-pdf.js?v=20261202-pdf-image-framing-v1");
   return catalogPdfModulePromise;
 }
 let catalogTransferModulePromise = null;
@@ -1772,10 +1772,16 @@ async function generateCatalogPdf({ printImmediately = false, design = {} } = {}
   printWindow.document.open();
   printWindow.document.write(html);
   printWindow.document.close();
-  printWindow.document.getElementById("print-catalog")?.addEventListener("click", () => {
-    printWindow.focus();
-    printWindow.print();
-  });
+  const printButton = printWindow.document.getElementById("print-catalog");
+  if (printButton) {
+    printButton.disabled = true;
+    printButton.setAttribute("aria-describedby", "pdf-image-preparation");
+    printButton.addEventListener("click", () => {
+      if (printButton.disabled) return;
+      printWindow.focus();
+      printWindow.print();
+    });
+  }
   printWindow.document.getElementById("close-catalog")?.addEventListener("click", () => printWindow.close());
 
   const waitForAssets = async () => {
@@ -1799,6 +1805,20 @@ async function generateCatalogPdf({ printImmediately = false, design = {} } = {}
         }
       }
     }));
+
+    // The shared framing engine runs only after source images have decoded.
+    // Complex backgrounds or CORS failures stay untouched in full-image contain.
+    const productImages = images.filter(image =>
+      image.dataset.productImageFrame && image.isConnected && image.naturalWidth > 0
+    );
+    await Promise.all(productImages.map(image =>
+      frameAdminProductImage(image, image.closest(".product-visual")).catch(() => null)
+    ));
+
+    if (printButton) {
+      printButton.disabled = false;
+      printButton.removeAttribute("aria-describedby");
+    }
     printWindow.focus();
     if (printImmediately) printWindow.print();
   };

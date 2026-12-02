@@ -262,6 +262,7 @@ try {
       cardCount: cards.length,
       cardWidth: first?.getBoundingClientRect().width ?? 0,
       photoWidth: visual?.getBoundingClientRect().width ?? 0,
+      photoHeight: visual?.getBoundingClientRect().height ?? 0,
       copyWidth: copy?.getBoundingClientRect().width ?? 0,
       cardWidths: cards.map(card => Math.round(card.getBoundingClientRect().width)),
     };
@@ -271,7 +272,8 @@ try {
   assert.equal(screen.gridTrackCount, 1, "Inspiration products must use one full-width column");
   assert.ok(screen.documentWidth <= screen.viewportWidth + 1, "The mobile PDF preview must not overflow horizontally");
   assert.ok(screen.cardWidth >= screen.gridWidth * 0.95, "Each card must use almost the full catalog width");
-  assert.ok(screen.photoWidth >= 88, "The product photograph must have a useful minimum width");
+  assert.ok(screen.photoWidth >= 108, "The enlarged product photo column must remain at least 108 px wide");
+  assert.ok(screen.photoHeight >= 145, "The mobile preview must preserve the 40 mm photo frame");
   assert.ok(screen.copyWidth >= 155, "The product details must have a readable text column");
   check("Mobile preview renders inspiration cards in one full-width column without horizontal overflow", screen);
   await page.emulateMedia({ media: "print" });
@@ -285,6 +287,7 @@ try {
       gridTrackCount: tracks.length,
       cardWidth: first?.getBoundingClientRect().width ?? 0,
       cardCount: cards.length,
+      imageWidth: first?.querySelector(".product-image")?.getBoundingClientRect().width ?? 0,
       imageHeight: first?.querySelector(".product-image")?.getBoundingClientRect().height ?? 0,
       notesFontSize: first?.querySelector(".product-notes")
         ? getComputedStyle(first.querySelector(".product-notes")).fontSize
@@ -295,7 +298,9 @@ try {
   assert.equal(print.gridTrackCount, 1, "Printed PDF must retain a single full-width product column");
   assert.equal(print.cardCount, 4);
   assert.ok(print.cardWidth > 0);
-  check("Print media retains the A4 full-width layout and readable details", print);
+  assert.ok(print.imageWidth >= 150, "The printed photo column must use the enlarged A4 width");
+  assert.ok(print.imageHeight >= 145, "The printed photo frame must remain at least 40 mm high");
+  check("Print media retains the A4 full-width layout and enlarged high-quality product photos", print);
   const printWatermark = await inspectWatermark(page);
   assert.equal(printWatermark.paperBackgroundTransparent, true, "Print media must expose the watermark through the paper layer");
   assert.ok(printWatermark.visiblePixelSamples >= 500, "Official JB logo remains visible in print media");
