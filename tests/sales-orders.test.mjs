@@ -501,3 +501,50 @@ test("split credit payments are persisted in one guarded SQL statement", async (
     "split-transfer", 1500, "transfer", "2026-11-29", "2026-11-29T12:00:00.000Z",
   ]);
 });
+
+
+test("sale repository persists each initial payment method as an individual ledger row", async () => {
+  const statements = [];
+  const database = {
+    prepare(sql) {
+      let values = [];
+      return { sql, get values() { return values; }, bind(...args) { values = args; return this; } };
+    },
+    async batch(rows) { statements.push(...rows); return rows.map(() => ({ success: true, meta: { changes: 1 } })); },
+  };
+  const repository = new PostgresCatalogRepository(database);
+  repository.getSaleOrder = async id => ({ id });
+  const result = await repository.saveSaleOrder({
+    id: "cash-transfer-sale",
+    customerId: "c1",
+    currency: "NIO",
+    paymentType: "cash",
+    subtotalMinor: 75000,
+    discountMinor: 0,
+    totalMinor: 75000,
+    paidMinor: 75000,
+    balanceMinor: 0,
+    extraExpenseMinor: 0,
+    dueDate: null,
+    soldAt: "2026-11-28",
+    notes: "",
+    isHistorical: false,
+    createdAt: "2026-11-28T12:00:00.000Z",
+    items: [{
+      id: "cash-transfer-sale-item-1", productId: "p1", productName: "Perfume A",
+      quantity: 1, unitSaleMinor: 75000, unitCostMinor: 55000, stockDeducted: false,
+    }],
+    initialPayment: null,
+    initialPayments: [
+      { id: "cash-transfer-sale-initial-payment-1", amountMinor: 30000, method: "cash", paymentKind: "initial", paidAt: "2026-11-28" },
+      { id: "cash-transfer-sale-initial-payment-2", amountMinor: 45000, method: "transfer", paymentKind: "initial", paidAt: "2026-11-28" },
+    ],
+  });
+  assert.equal(result.id, "cash-transfer-sale");
+  const paymentStatements = statements.filter(item => item.sql.includes("INSERT INTO sales_order_payments"));
+  assert.equal(paymentStatements.length, 2);
+  assert.deepEqual(paymentStatements.map(item => item.values.slice(0, 5)), [
+    ["cash-transfer-sale-initial-payment-1", "cash-transfer-sale", 30000, "cash", "initial"],
+    ["cash-transfer-sale-initial-payment-2", "cash-transfer-sale", 45000, "transfer", "initial"],
+  ]);
+});
