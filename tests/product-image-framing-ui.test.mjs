@@ -115,16 +115,16 @@ test("Admin editor and public catalog both invoke the shared framing helper", as
   const adminHtml = readFileSync(new URL("../public/admin/index.html", import.meta.url), "utf8");
   const storeHtml = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
 
-  assert.match(admin, /product-image-framing-ui\\.js\\?v=20261202-image-framing-gallery-v1/u);
-  assert.match(admin, /frameAdminProductImage\\(image,visual\\)/u);
-  assert.match(admin, /card\\.append\\(visual,badge,caption,progress,controls\\)/u);
-  assert.match(storefront, /import \\{ frameProductImages \\} from "\\.\\/product-image-framing-ui\\.js\\?v=20261202-image-framing-gallery-v1"/u);
-  assert.match(storefront, /frameProductImages\\(grid\\)/u);
-  assert.match(storefront, /data-product-image-frame/u);
-  assert.match(storefront, /detail-image-frame/u);
-  assert.match(styles, /\\.product-image-card-visual>img/u);
-  assert.match(styles, /\\.detail-image-frame>img/u);
-  assert.match(styles, /\\.product-visual img\\.is-subject-framed/u);
-  assert.match(adminHtml, /admin-v2\\.js\\?v=20261202-image-framing-gallery-v1/u);
-  assert.match(storeHtml, /store\\.js\\?v=20261202-image-framing-gallery-v1/u);
+  assert.ok(admin.includes("product-image-framing-ui.js?v=20261202-image-framing-gallery-v1"));
+  assert.ok(admin.includes("frameAdminProductImage(image,visual)"));
+  assert.ok(admin.includes("card.append(visual,badge,caption,progress,controls)"));
+  assert.ok(storefront.includes('import { frameProductImages } from "./product-image-framing-ui.js?v=20261202-image-framing-gallery-v1";'));
+  assert.ok(storefront.includes("frameProductImages(grid)"));
+  assert.ok(storefront.includes("data-product-image-frame"));
+  assert.ok(storefront.includes("detail-image-frame"));
+  assert.ok(styles.includes(".product-image-card-visual>img"));
+  assert.ok(styles.includes(".detail-image-frame>img"));
+  assert.ok(styles.includes(".product-visual img.is-subject-framed"));
+  assert.ok(adminHtml.includes("admin-v2.js?v=20261202-image-framing-gallery-v1"));
+  assert.ok(storeHtml.includes("store.js?v=20261202-image-framing-gallery-v1"));
 });
