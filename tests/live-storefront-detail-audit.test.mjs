@@ -8,5 +8,5 @@ test("Live storefront detail audit waits for a real API response and visible pro
   assert.match(audit, /timeout:\s*45000/u);
   assert.match(audit, /#product-dialog\[open\]/u);
   assert.match(audit, /dialogOpened/u);
-  assert.match(audit, /detailResponse\.status\(\) === 200/u);
+  assert.match(audit, /item\.productDetail\.status === 200/u);
 });
