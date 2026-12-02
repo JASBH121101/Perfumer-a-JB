@@ -548,3 +548,33 @@ test("sale repository persists each initial payment method as an individual ledg
     ["cash-transfer-sale-initial-payment-2", "cash-transfer-sale", 45000, "transfer", "initial"],
   ]);
 });
+
+
+test("split payment collections are bounded and reject unsupported methods", async () => {
+  const repository = createMemoryRepository();
+  const app = createCatalogApplication({ repository, idFactory: () => "split-limits" });
+  const base = {
+    currency: "NIO",
+    paymentType: "cash",
+    soldAt: "2026-11-28",
+    items: [{ productId: "p1", quantity: 1 }],
+  };
+  await assert.rejects(() => app.createSaleOrder({
+    ...base,
+    initialPayments: Array.from({ length: 6 }, () => ({ amount: 125, paymentMethod: "cash" })),
+  }), /hasta 5/u);
+  await assert.rejects(() => app.createSaleOrder({
+    ...base,
+    initialPayments: [{ amount: 750, paymentMethod: "cheque" }],
+  }), /forma de pago válida/u);
+  const creditRepository = createMemoryRepository();
+  const creditApp = createCatalogApplication({ repository: creditRepository, idFactory: () => "split-credit-limits" });
+  const creditOrder = await creditApp.createSaleOrder({
+    currency: "NIO", paymentType: "credit", customerId: "c1", soldAt: "2026-11-28",
+    initialPayment: 0, dueDate: "2026-12-15", items: [{ productId: "p1", quantity: 1 }],
+  });
+  await assert.rejects(() => creditApp.registerCreditPayment(creditOrder.id, {
+    paidAt: "2026-11-29",
+    payments: Array.from({ length: 6 }, () => ({ amount: 10, paymentMethod: "cash" })),
+  }), /entre 1 y 5/u);
+});
