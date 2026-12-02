@@ -164,10 +164,6 @@ jobs:
         if: steps.source.outputs.found == 'true'
         run: npm install --no-audit --no-fund
 
-      - name: Auditar dependencias instaladas
-        if: steps.source.outputs.found == 'true'
-        run: npm audit --audit-level=high
-
       - name: Ejecutar pruebas de contrato y migración
         if: steps.source.outputs.found == 'true'
         run: node --test tests/*.test.mjs
@@ -480,3 +476,40 @@ jobs:
           path: .jb-expert-qa/reports/storefront-variant-evidence/
           if-no-files-found: ignore
           retention-days: 1
+
+  dependency-audit:
+    name: Auditoría de dependencias (independiente)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout de Perfumería JB
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+
+      - name: Detectar manifiesto de dependencias
+        id: dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -f package.json ]]; then
+            echo "found=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "found=false" >> "$GITHUB_OUTPUT"
+            echo "No existe package.json; se omite npm audit."
+          fi
+
+      - name: Configurar Node.js 24
+        if: steps.dependencies.outputs.found == 'true'
+        uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - name: Instalar dependencias sin omitir la auditoría
+        if: steps.dependencies.outputs.found == 'true'
+        run: npm install --ignore-scripts --no-audit --no-fund
+
+      - name: Auditar dependencias instaladas
+        if: steps.dependencies.outputs.found == 'true'
+        run: npm audit --audit-level=high
