@@ -501,7 +501,12 @@ try{
   await page.locator('#sale-form [name="quantity"]').fill("1");
   assert.equal(await page.locator("#sale-payment-type").inputValue(),"credit");
   await page.locator("#sale-customer").selectOption({label:"QA Credit Customer"});
-  await page.locator("#sale-initial-payment").fill("200");
+  const salePaymentRows=page.locator("#sale-initial-payment-rows");
+  await salePaymentRows.locator("[data-sale-payment-amount]").nth(0).fill("100");
+  await salePaymentRows.locator("[data-sale-payment-method]").nth(0).selectOption("cash");
+  await page.locator("#add-sale-payment-line").click();
+  await salePaymentRows.locator("[data-sale-payment-amount]").nth(1).fill("100");
+  await salePaymentRows.locator("[data-sale-payment-method]").nth(1).selectOption("transfer");
   const dueDate=await page.evaluate(()=>{
     const date=new Date();date.setDate(date.getDate()+14);
     return [String(date.getDate()).padStart(2,"0"),String(date.getMonth()+1).padStart(2,"0"),String(date.getFullYear())].join("/");
@@ -682,7 +687,7 @@ try{
   await page.waitForFunction(()=>document.querySelector("#customer-profile-orders details[data-customer-order-payments]")?.dataset.loaded==="true");
   const customerPayments=await orderPaymentDetails.innerText();
   assert.match(customerPayments,/Prima inicial/u);
-  assert.equal((customerPayments.match(/Abono/g)||[]).length,2,"Customer profile must retain both installments in the order timeline");
+  assert.equal((customerPayments.match(/Abono/g)||[]).length,3,"Customer profile must retain every split payment row across both installments");
   check("Customer financial profile shows purchase, collections, zero balance and initial payment plus two installments");
   await page.locator("#customer-profile-close").click();
 
