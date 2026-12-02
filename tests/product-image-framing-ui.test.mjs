@@ -117,10 +117,10 @@ test("Admin editor and public catalog both invoke the shared framing helper", as
   const adminHtml = readFileSync(new URL("../public/admin/index.html", import.meta.url), "utf8");
   const storeHtml = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
 
-  assert.ok(admin.includes("product-image-framing-ui.js?v=20261202-image-framing-gallery-v1"));
+  assert.ok(admin.includes("product-image-framing-ui.js?v=20261202-catalog-compact-v2"));
   assert.ok(admin.includes("frameAdminProductImage(image,visual)"));
   assert.ok(admin.includes("card.append(visual,badge,caption,progress,controls)"));
-  assert.ok(storefront.includes('import { frameProductImages } from "./product-image-framing-ui.js?v=20261202-image-framing-gallery-v1";'));
+  assert.ok(storefront.includes('import { frameProductImages } from "./product-image-framing-ui.js?v=20261202-catalog-compact-v2";'));
   assert.ok(storefront.includes("frameProductImages(grid)"));
   assert.ok(storefront.includes("data-product-image-frame"));
   assert.ok(storefront.includes("detail-image-frame"));
@@ -128,5 +128,5 @@ test("Admin editor and public catalog both invoke the shared framing helper", as
   assert.ok(styles.includes(".detail-image-frame>img"));
   assert.ok(styles.includes(".product-visual img.is-subject-framed"));
   assert.ok(adminHtml.includes("admin-v2.js?v=20261202-pdf-image-framing-v3"));
-  assert.ok(storeHtml.includes("store.js?v=20261202-image-framing-gallery-v1"));
+  assert.ok(storeHtml.includes("store.js?v=20261202-catalog-compact-v2"));
 });
