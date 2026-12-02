@@ -44,3 +44,15 @@ test("Hybrid payment forms support several methods without overflowing mobile sc
   assert.match(css, /\.sale-payment-rows\s*\{[^}]*grid-template-columns:repeat\(auto-fit/u);
   assert.match(css, /@media\(max-width:650px\)\{[\s\S]*?\.sale-payment-rows\{grid-template-columns:minmax\(0,1fr\)\}/u);
 });
+
+
+test("Legacy single-payment controls are replaced by visible split-payment rows", () => {
+  assert.match(html, /id="sale-initial-payment-rows"/u);
+  assert.doesNotMatch(html, /id="sale-payment-method"/u);
+  assert.doesNotMatch(html, /id="credit-payment-amount"/u);
+  assert.doesNotMatch(html, /id="credit-payment-method"/u);
+  assert.match(admin, /initialPayments:collectSaleInitialPayments\(\)/u);
+  assert.match(admin, /payments:collectCreditPaymentLines\(\)/u);
+  assert.match(admin, /function updateSaleInitialPaymentSummary/u);
+  assert.match(admin, /function updateCreditPaymentTotal/u);
+});
