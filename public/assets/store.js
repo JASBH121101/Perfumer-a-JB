@@ -174,6 +174,7 @@ function renderProducts(products) {
         <button class="product-open" data-product="${escapeHtml(product.slug)}"  style="display:block;width:100%;padding:0;border:0;background:none;text-align:left">
           ${visual}
           <div class="product-info">
+            <div class="product-kind">${escapeHtml(product.categoryName || "Perfume / Fragancia")}</div>
             <div class="product-category">${escapeHtml(product.attributes?.brand || product.productType || "Fragancia")}</div>
             <h3>${escapeHtml(product.name)}</h3>
             ${inspiration ? '<p class="product-inspiration">'+escapeHtml(inspiration)+'</p>' : ""}
