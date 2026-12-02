@@ -1822,8 +1822,8 @@ async function generateCatalogPdf({ printImmediately = false, design = {} } = {}
     printWindow.focus();
     if (printImmediately) printWindow.print();
   };
-  if (printWindow.document.readyState === "complete") await waitForAssets();
-  else printWindow.addEventListener("load", () => { void waitForAssets(); }, { once: true });
+  // Start immediately after document.close(); the popup load event can fire before a listener is attached.
+  void waitForAssets();
   message("#admin-message", products.length + " productos preparados. Revisá la vista previa antes de guardar el PDF.");
 }
 function readPdfDesignOptions() {

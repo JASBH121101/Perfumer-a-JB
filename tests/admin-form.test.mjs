@@ -235,4 +235,5 @@ test("PDF prepares and frames loaded product photos before enabling print", () =
   assert.ok(source.includes("printButton.disabled = true"));
   assert.ok(source.includes('frameAdminProductImage(image, image.closest(".product-visual"))'));
   assert.ok(source.includes("printButton.disabled = false"));
+  assert.ok(source.includes("void waitForAssets();"), "PDF image preparation starts immediately after popup document close");
 });
