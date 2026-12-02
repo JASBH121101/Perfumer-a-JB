@@ -2192,15 +2192,11 @@ async function openCreditPaymentDialog(orderId) {
   activeCreditOrderId=String(order.id);
   $("#credit-payment-title").textContent="Pagos · "+(order.customerName||"Cliente");
   $("#credit-payment-order-summary").textContent="Venta "+order.soldAt+" · Total "+formatMoney(order.total,order.currency)+" · Cobrado "+formatMoney(order.paid,order.currency)+" · Saldo "+formatMoney(order.balance,order.currency);
-  const amount=$("#credit-payment-amount");
-  const currencyDefinition=data.currencies.find(item=>item.code===order.currency);
-  const step=1/(10**(Number.isInteger(currencyDefinition?.minorUnit)?currencyDefinition.minorUnit:2));
-  amount.min=String(step);amount.max=String(Math.max(0,Number(order.balance)||0));amount.step=String(step);amount.value="";
+  resetCreditPaymentLines();
   setDayFirstDateMinimum($("#credit-payment-date"),order.soldAt||"");
   setDayFirstDateInputValue($("#credit-payment-date"),currentLocalDate());
-  $("#credit-payment-method").value="cash";
-  $("#credit-payment-submit").disabled=Number(order.balance)<=0;
-  message("#credit-payment-message",Number(order.balance)>0?"Registrá el importe efectivamente recibido. El saldo se actualizará automáticamente.":"Cuenta liquidada. Podés consultar el historial de pagos.");
+  updateCreditPaymentTotal();
+  message("#credit-payment-message",Number(order.balance)>0?"Podés dividir este abono entre varias formas de pago. La suma no puede superar el saldo pendiente.":"Cuenta liquidada. Podés consultar el historial de pagos.");
   const dialog=$("#credit-payment-dialog");
   if(!dialog.open)dialog.showModal();
   try{await loadCreditPaymentHistory(activeCreditOrderId);}
@@ -2216,9 +2212,8 @@ $("#credit-payment-form")?.addEventListener("submit",async event=>{
   if(!activeCreditOrderId)return;
   const form=event.currentTarget,submit=$("#credit-payment-submit");
   const payload={
-    amount:Number($("#credit-payment-amount").value),
-    paidAt:readDayFirstDateInputValue($("#credit-payment-date")),
-    paymentMethod:$("#credit-payment-method").value
+    payments:collectCreditPaymentLines(),
+    paidAt:readDayFirstDateInputValue($("#credit-payment-date"))
   };
   submit.disabled=true;
   message("#credit-payment-message","Registrando abono…");
@@ -2230,15 +2225,14 @@ $("#credit-payment-form")?.addEventListener("submit",async event=>{
     const updated=creditOrders.find(item=>String(item.id)===activeCreditOrderId);
     if(updated){
       $("#credit-payment-order-summary").textContent="Venta "+updated.soldAt+" · Total "+formatMoney(updated.total,updated.currency)+" · Cobrado "+formatMoney(updated.paid,updated.currency)+" · Saldo "+formatMoney(updated.balance,updated.currency);
-      $("#credit-payment-amount").max=String(Math.max(0,Number(updated.balance)||0));
       $("#credit-payment-submit").disabled=Number(updated.balance)<=0;
     }
-    $("#credit-payment-amount").value="";
+    resetCreditPaymentLines();
     await loadCreditPaymentHistory(activeCreditOrderId);
     message("#credit-payment-message",updated&&Number(updated.balance)<=0?"Abono registrado. La cuenta quedó liquidada.":"Abono registrado. El saldo pendiente fue actualizado.");
     if(salesLoaded)await refreshSales();
   }catch(error){message("#credit-payment-message",error.message,true);}
-  finally{submit.disabled=Number(creditOrders.find(item=>String(item.id)===activeCreditOrderId)?.balance||0)<=0;}
+  finally{updateCreditPaymentTotal();}
 });
 const customerProfileMethods = Object.freeze({cash:"Contado",credit:"Crédito",initial:"Prima inicial",installment:"Abono"});
 function customerProfileTotals(orders) {
@@ -2434,6 +2428,195 @@ function comboDiscountForCart(items,currency) {
   const subtotal=perfumes.reduce((sum,i)=>sum+i.unitSalePrice*i.quantity,0);
   return Math.min(subtotal,Math.floor(units/3)*200+(units%3===2?100:0));
 }
+const SALE_PAYMENT_METHODS = Object.freeze([
+  ["cash", "Efectivo"], ["transfer", "Transferencia"], ["card", "Tarjeta"], ["other", "Otro"]
+]);
+function salePaymentMethodOptions(selected = "cash", prefix = "sale") {
+  return SALE_PAYMENT_METHODS.map(([value,label]) =>
+    '<option value="'+value+'"'+(selected===value?" selected":"")+'>'+label+'</option>'
+  ).join("");
+}
+function salePaymentLineMarkup(index, { amount = "", method = "cash", autoAmount = false } = {}) {
+  return '<fieldset class="sale-payment-row" data-sale-payment-line data-auto-amount="'+(autoAmount?"true":"false")+'">'+
+    '<legend>Pago '+index+'</legend><div class="sale-payment-row-fields">'+
+    '<label>Importe recibido<input type="number" inputmode="decimal" min="0.01" step="0.01" value="'+escapeHtml(amount)+'" data-sale-payment-amount></label>'+
+    '<label>Forma de pago<select data-sale-payment-method>'+salePaymentMethodOptions(method)+'</select></label>'+
+    '</div>'+(index>1?'<button class="button button-outline" type="button" data-remove-sale-payment>Quitar forma</button>':"")+
+    '</fieldset>';
+}
+function currentSaleTotalAndCurrency() {
+  const historical=$("#sale-record-mode")?.value==="historical";
+  if(historical){
+    const total=getHistoricalSaleItems().reduce((sum,item)=>sum+
+      (Number.isFinite(item.unitSalePrice)&&item.unitSalePrice>=0&&Number.isSafeInteger(item.quantity)&&item.quantity>0
+        ?item.unitSalePrice*item.quantity:0),0);
+    return {total,currency:$("#sale-historical-currency")?.value||"NIO"};
+  }
+  const currency=saleCart[0]?.currency||$("#sale-currency")?.value||data.settings?.primaryCurrency||"NIO";
+  const subtotal=saleCart.reduce((sum,item)=>sum+item.unitSalePrice*item.quantity,0);
+  return {total:subtotal-comboDiscountForCart(saleCart,currency),currency};
+}
+function collectSaleInitialPayments() {
+  return Array.from($("#sale-initial-payment-rows")?.querySelectorAll("[data-sale-payment-line]")||[])
+    .map(row=>{
+      const amount=String(row.querySelector("[data-sale-payment-amount]")?.value??"").trim();
+      if(!amount||Number(amount)<=0)return null;
+      return {amount:Number(amount),paymentMethod:row.querySelector("[data-sale-payment-method]")?.value||"cash"};
+    }).filter(Boolean);
+}
+function updateSaleInitialPaymentSummary({ refreshAutoAmount = false } = {}) {
+  const container=$("#sale-initial-payment-rows");
+  const hidden=$("#sale-initial-payment");
+  if(!container||!hidden)return;
+  const {total,currency}=currentSaleTotalAndCurrency();
+  const isCredit=$("#sale-payment-type")?.value==="credit";
+  const rows=Array.from(container.querySelectorAll("[data-sale-payment-line]"));
+  const autoRow=rows.find(row=>row.dataset.autoAmount==="true");
+  if(refreshAutoAmount&&autoRow){
+    const input=autoRow.querySelector("[data-sale-payment-amount]");
+    if(input)input.value=!isCredit&&total>0?String(Number(total.toFixed(2))):"";
+  }
+  const payments=collectSaleInitialPayments();
+  const received=payments.reduce((sum,payment)=>sum+payment.amount,0);
+  hidden.value=String(Number.isFinite(received)?received:0);
+  const totalLabel=$("#sale-initial-payment-total");
+  if(totalLabel)totalLabel.textContent=Number.isFinite(received)?formatMoney(received,currency):"Revisá los importes";
+  const balance=total-received;
+  const overpaid=received>total+0.005;
+  const note=$("#sale-initial-payment-balance");
+  if(note){
+    if(!Number.isFinite(total)||!Number.isFinite(received))note.textContent="Revisá los importes introducidos.";
+    else if(overpaid)note.textContent="Los pagos superan el total de la venta en "+formatMoney(received-total,currency)+".";
+    else if(isCredit)note.textContent="Saldo a crédito: "+formatMoney(Math.max(0,balance),currency)+". "+(balance>0?"Se asociará al cliente.":"La venta quedará liquidada.");
+    else note.textContent=Math.abs(balance)<0.005?"El total está cubierto.":"Falta recibir "+formatMoney(Math.max(0,balance),currency)+" para completar el total.";
+  }
+  const due=$("#sale-due-date");
+  if(due)due.required=isCredit&&balance>0;
+  const submit=$("#sale-form button[type=submit]");
+  if(submit){
+    const valid=Number.isFinite(total)&&Number.isFinite(received)&&!overpaid&&
+      (isCredit||Math.abs(balance)<0.005);
+    submit.disabled=!valid;
+  }
+}
+function resetSaleInitialPaymentRows() {
+  const container=$("#sale-initial-payment-rows");
+  if(!container)return;
+  container.innerHTML=salePaymentLineMarkup(1,{autoAmount:true});
+  updateSaleInitialPaymentSummary({refreshAutoAmount:true});
+}
+function initializeSaleInitialPaymentRows() {
+  const container=$("#sale-initial-payment-rows");
+  if(!container||container.dataset.initialized==="true")return;
+  container.dataset.initialized="true";
+  resetSaleInitialPaymentRows();
+  $("#add-sale-payment-line")?.addEventListener("click",()=>{
+    const rows=[...container.querySelectorAll("[data-sale-payment-line]")];
+    if(rows.length>=5){message("#sale-message","Una venta admite hasta 5 formas de pago.",true);return;}
+    const firstAutomatic=rows.find(row=>row.dataset.autoAmount==="true");
+    if(firstAutomatic){
+      const input=firstAutomatic.querySelector("[data-sale-payment-amount]");
+      if(input)input.value="";
+      firstAutomatic.dataset.autoAmount="false";
+    }
+    container.insertAdjacentHTML("beforeend",salePaymentLineMarkup(rows.length+1));
+    updateSaleInitialPaymentSummary();
+  });
+  container.addEventListener("input",event=>{
+    if(event.target.matches("[data-sale-payment-amount]")){
+      event.target.closest("[data-sale-payment-line]").dataset.autoAmount="false";
+      updateSaleInitialPaymentSummary();
+    }
+  });
+  container.addEventListener("change",event=>{
+    if(event.target.matches("[data-sale-payment-method]"))updateSaleInitialPaymentSummary();
+  });
+  container.addEventListener("click",event=>{
+    const button=event.target.closest("[data-remove-sale-payment]");
+    if(!button)return;
+    const rows=container.querySelectorAll("[data-sale-payment-line]");
+    if(rows.length<=1)return;
+    button.closest("[data-sale-payment-line]")?.remove();
+    container.querySelectorAll("[data-sale-payment-line]").forEach((row,index)=>{
+      const legend=row.querySelector("legend");if(legend)legend.textContent="Pago "+(index+1);
+      const remove=row.querySelector("[data-remove-sale-payment]");
+      if(remove)remove.setAttribute("aria-label","Quitar forma de pago "+(index+1));
+    });
+    updateSaleInitialPaymentSummary();
+  });
+}
+function creditPaymentLineMarkup(index, method = "cash") {
+  return '<fieldset class="sale-payment-row" data-credit-payment-line>'+
+    '<legend>Pago '+index+'</legend><div class="sale-payment-row-fields">'+
+    '<label>Importe recibido<input type="number" inputmode="decimal" min="0.01" step="0.01" value="" data-credit-payment-amount></label>'+
+    '<label>Forma de pago<select data-credit-payment-method>'+salePaymentMethodOptions(method)+'</select></label>'+
+    '</div>'+(index>1?'<button class="button button-outline" type="button" data-remove-credit-payment>Quitar forma</button>':"")+
+    '</fieldset>';
+}
+function collectCreditPaymentLines() {
+  return Array.from($("#credit-payment-rows")?.querySelectorAll("[data-credit-payment-line]")||[])
+    .map(row=>{
+      const amount=String(row.querySelector("[data-credit-payment-amount]")?.value??"").trim();
+      if(!amount||Number(amount)<=0)return null;
+      return {amount:Number(amount),paymentMethod:row.querySelector("[data-credit-payment-method]")?.value||"cash"};
+    }).filter(Boolean);
+}
+function updateCreditPaymentTotal() {
+  const lines=collectCreditPaymentLines();
+  const total=lines.reduce((sum,line)=>sum+line.amount,0);
+  const label=$("#credit-payment-total");
+  const order=creditOrders.find(item=>String(item.id)===String(activeCreditOrderId));
+  if(!label)return;
+  if(!Number.isFinite(total)){label.textContent="Revisá los importes";return;}
+  label.textContent=formatMoney(total,order?.currency||"NIO");
+  const note=$("#credit-payment-total-note");
+  if(note&&order){
+    const remaining=Number(order.balance||0)-total;
+    note.textContent=remaining>=0
+      ?"Saldo después de este abono: "+formatMoney(remaining,order.currency)
+      :"El importe supera el saldo pendiente en "+formatMoney(Math.abs(remaining),order.currency);
+  }
+  const submit=$("#credit-payment-submit");
+  if(submit)submit.disabled=!order||!Number.isFinite(total)||Number(order.balance||0)<=0||total<=0||total>Number(order.balance||0);
+}
+function resetCreditPaymentLines() {
+  const container=$("#credit-payment-rows");
+  if(!container)return;
+  container.innerHTML=creditPaymentLineMarkup(1);
+  updateCreditPaymentTotal();
+}
+function initializeCreditPaymentLines() {
+  const container=$("#credit-payment-rows");
+  if(!container||container.dataset.initialized==="true")return;
+  container.dataset.initialized="true";
+  resetCreditPaymentLines();
+  $("#add-credit-payment-line")?.addEventListener("click",()=>{
+    const rows=container.querySelectorAll("[data-credit-payment-line]");
+    if(rows.length>=5){message("#credit-payment-message","Un abono admite hasta 5 formas de pago.",true);return;}
+    container.insertAdjacentHTML("beforeend",creditPaymentLineMarkup(rows.length+1));
+    updateCreditPaymentTotal();
+  });
+  container.addEventListener("input",event=>{
+    if(event.target.matches("[data-credit-payment-amount]"))updateCreditPaymentTotal();
+  });
+  container.addEventListener("change",event=>{
+    if(event.target.matches("[data-credit-payment-method]"))updateCreditPaymentTotal();
+  });
+  container.addEventListener("click",event=>{
+    const button=event.target.closest("[data-remove-credit-payment]");
+    if(!button)return;
+    const rows=container.querySelectorAll("[data-credit-payment-line]");
+    if(rows.length<=1)return;
+    button.closest("[data-credit-payment-line]")?.remove();
+    container.querySelectorAll("[data-credit-payment-line]").forEach((row,index)=>{
+      const legend=row.querySelector("legend");if(legend)legend.textContent="Pago "+(index+1);
+      const remove=row.querySelector("[data-remove-credit-payment]");
+      if(remove)remove.setAttribute("aria-label","Quitar forma de pago "+(index+1));
+    });
+    updateCreditPaymentTotal();
+  });
+}
+
 function renderSaleCart() {
   const list=$("#sale-cart-items");if(!list)return;
   const currency=saleCart[0]?.currency||$("#sale-currency")?.value||data.settings?.primaryCurrency||"NIO";
@@ -2444,6 +2627,7 @@ function renderSaleCart() {
   $("#sale-cart-discount").textContent="−"+formatMoney(discount,currency);
   $("#sale-cart-total").textContent=formatMoney(subtotal-discount,currency);
   $("#sale-currency").disabled=saleCart.length>0;
+  updateSaleInitialPaymentSummary({refreshAutoAmount:true});
   syncSaleCreditFields();
 }
 function getHistoricalSaleItems() {
@@ -2481,6 +2665,7 @@ function updateHistoricalSaleSummary() {
     const amount=items.reduce((sum,item)=>sum+(Number.isFinite(item.unitSalePrice)&&item.unitSalePrice>=0&&Number.isSafeInteger(item.quantity)&&item.quantity>0?item.unitSalePrice*item.quantity:0),0);
     total.textContent=formatMoney(amount,$("#sale-historical-currency")?.value||"NIO");
   }
+  updateSaleInitialPaymentSummary({refreshAutoAmount:true});
   syncSaleCreditFields();
 }
 function addHistoricalSaleItem() {
@@ -2517,6 +2702,7 @@ function syncSaleTypeFields() {
       else {payment.value="cash";payment.disabled=true;}
     }
   }
+  updateSaleInitialPaymentSummary({refreshAutoAmount:true});
   syncSaleCreditFields();
 }
 function syncSaleCreditFields() {
@@ -2528,10 +2714,9 @@ function syncSaleCreditFields() {
   if(fields)fields.hidden=!credit;
   if(customerFields)customerFields.hidden=!registered;
   const customer=$("#sale-customer");if(customer)customer.required=registered;
-  const historyTotal=getHistoricalSaleItems().reduce((sum,item)=>sum+item.unitSalePrice*item.quantity,0);
-  const standardTotal=saleCart.reduce((sum,i)=>sum+i.unitSalePrice*i.quantity,0)-comboDiscountForCart(saleCart,saleCart[0]?.currency||$("#sale-currency")?.value||"NIO");
-  const total=historical?historyTotal:standardTotal;
-  const due=$("#sale-due-date");if(due)due.required=credit&&total-Number($("#sale-initial-payment")?.value||0)>0;
+  const {total}=currentSaleTotalAndCurrency();
+  const initialPayment=Number($("#sale-initial-payment")?.value||0);
+  const due=$("#sale-due-date");if(due)due.required=credit&&total-initialPayment>0.005;
 }
 function syncSaleModeFields() {
   const historical=$("#sale-record-mode")?.value==="historical";
@@ -2584,6 +2769,8 @@ function initializeSalesForm() {
   $("#sale-historical-currency").innerHTML=data.currencies.map(c=>'<option value="'+escapeHtml(c.code)+'">'+escapeHtml(c.code)+'</option>').join("");
   $("#sale-historical-currency").value=data.settings?.primaryCurrency||data.currencies[0]?.code||"NIO";
   populateSaleCustomers();
+  initializeSaleInitialPaymentRows();
+  initializeCreditPaymentLines();
   if(form.dataset.initialized==="true"){renderSaleCart();updateHistoricalSaleSummary();syncSaleModeFields();syncSaleTypeFields();return;}
   form.dataset.initialized="true";
   const applyProductPricing=()=>{
@@ -2599,8 +2786,7 @@ function initializeSalesForm() {
   $("#add-sale-item").addEventListener("click",addSaleCartItem);
   $("#sale-cart-items").addEventListener("click",event=>{const b=event.target.closest("[data-remove-sale-item]");if(!b)return;saleCart=saleCart.filter(i=>i.productId!==b.dataset.removeSaleItem);renderSaleCart();});
   $("#sale-type").addEventListener("change",syncSaleTypeFields);
-    $("#sale-payment-type").addEventListener("change",syncSaleCreditFields);
-  $("#sale-initial-payment").addEventListener("input",syncSaleCreditFields);
+    $("#sale-payment-type").addEventListener("change",()=>{updateSaleInitialPaymentSummary({refreshAutoAmount:true});syncSaleCreditFields();});
   $("#sale-historical-items").addEventListener("input",updateHistoricalSaleSummary);
   $("#sale-historical-items").addEventListener("click",removeHistoricalSaleItem);
   $("#sale-historical-currency").addEventListener("change",updateHistoricalSaleSummary);
@@ -2617,17 +2803,19 @@ function initializeSalesForm() {
       items:getHistoricalSaleItems(),
       currency:$("#sale-historical-currency").value,soldAt:readDayFirstDateInputValue(date),paymentType,
       customerId:$("#sale-customer").value||null,
-      initialPayment:paymentType==="credit"?Number($("#sale-initial-payment").value||0):0,
+      initialPayments:collectSaleInitialPayments(),
+      initialPayment:Number($("#sale-initial-payment").value||0),
       dueDate:paymentType==="credit"?readDayFirstDateInputValue($("#sale-due-date")):"",
-      paymentMethod:$("#sale-payment-method").value,
+      paymentMethod:collectSaleInitialPayments()[0]?.paymentMethod||"cash",
       extraExpense:Number(form.elements.extraExpense.value||0),notes:String(form.elements.notes.value||"")
     }:{
       items:saleCart.map(i=>({productId:i.productId,quantity:i.quantity,unitSalePrice:i.unitSalePrice})),
       currency:saleCart[0].currency,soldAt:readDayFirstDateInputValue(date),paymentType,
       customerId:paymentType==="credit"||$("#sale-type").value!=="general"?($("#sale-customer").value||null):null,
-      initialPayment:paymentType==="credit"?Number($("#sale-initial-payment").value||0):0,
+      initialPayments:collectSaleInitialPayments(),
+      initialPayment:Number($("#sale-initial-payment").value||0),
       dueDate:paymentType==="credit"?readDayFirstDateInputValue($("#sale-due-date")):"",
-      paymentMethod:$("#sale-payment-method").value,
+      paymentMethod:collectSaleInitialPayments()[0]?.paymentMethod||"cash",
       extraExpense:Number(form.elements.extraExpense.value||0),notes:String(form.elements.notes.value||"")
     };
     const submit=form.querySelector('button[type="submit"]');submit.disabled=true;
@@ -2636,7 +2824,7 @@ function initializeSalesForm() {
       const result=await api("/api/admin/sales/orders",{method:"POST",body:JSON.stringify(payload)});
       if(!result?.success||!result.order)throw new Error("La API no confirmó el registro de la venta.");
       const order=result.order;saleCart=[];form.reset();setDayFirstDateInputValue(date,currentLocalDate());
-      form.elements.quantity.value="1";form.elements.extraExpense.value="0";$("#sale-initial-payment").value="0";
+      form.elements.quantity.value="1";form.elements.extraExpense.value="0";resetSaleInitialPaymentRows();
       $("#sale-historical-currency").value=data.settings?.primaryCurrency||data.currencies[0]?.code||"NIO";resetHistoricalSaleItems();
       syncSaleModeFields();renderSaleCart();await refresh();salesLoaded=false;await refreshSales();await refreshCreditPortfolio();
       const balance=Number(order.balance||0);

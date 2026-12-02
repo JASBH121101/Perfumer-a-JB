@@ -852,20 +852,36 @@ const server = createServer(async (request, response) => {
           const order = syntheticSaleOrders.find(item => String(item.id) === creditPaymentMatch[1]);
           if (!order) throw new TypeError("La cuenta de crédito no existe.");
           if (order.paymentType !== "credit") throw new TypeError("Solo se pueden registrar abonos en ventas al crédito.");
-          const amount = Number(payload.amount);
-          if (!Number.isFinite(amount) || amount <= 0 || Math.round(amount * 100) !== amount * 100) throw new TypeError("El abono debe ser un importe mayor que cero.");
+          const rawPayments = Array.isArray(payload.payments)
+            ? payload.payments
+            : [{ amount: payload.amount, paymentMethod: payload.paymentMethod }];
+          if (rawPayments.length < 1 || rawPayments.length > 5) throw new TypeError("Un abono admite entre 1 y 5 formas de pago.");
+          const payments = rawPayments.map((raw, index) => {
+            const amount = Number(raw?.amount);
+            if (!Number.isFinite(amount) || amount <= 0 || Math.round(amount * 100) !== amount * 100) {
+              throw new TypeError("Cada forma de pago debe tener un importe mayor que cero.");
+            }
+            const paymentMethod = String(raw.paymentMethod || raw.method || "cash");
+            if (!["cash", "transfer", "card", "other"].includes(paymentMethod)) throw new TypeError("La forma de pago no es válida.");
+            return { amount, paymentMethod };
+          });
+          const amount = Math.round(payments.reduce((sum, payment) => sum + payment.amount, 0) * 100) / 100;
+          if (!Number.isFinite(amount) || amount <= 0) throw new TypeError("El abono debe ser un importe mayor que cero.");
           if (amount > order.balance) throw new TypeError("El abono no puede superar el saldo pendiente de " + order.balance + " " + order.currency);
           const paidAt = String(payload.paidAt || "");
           if (!/^\d{4}-\d{2}-\d{2}$/u.test(paidAt) || new Date(paidAt + "T12:00:00Z").toISOString().slice(0, 10) !== paidAt || paidAt < order.soldAt) throw new TypeError("La fecha del abono no es válida.");
-          const paymentMethod = String(payload.paymentMethod || "cash");
-          if (!["cash", "transfer", "card", "other"].includes(paymentMethod)) throw new TypeError("La forma de pago no es válida.");
+          const rows = payments.map(payment => ({
+            id: "qa-payment-" + (++syntheticPaymentSequence),
+            amount: payment.amount,
+            currency: order.currency,
+            paymentMethod: payment.paymentMethod,
+            paymentKind: "installment",
+            paidAt
+          }));
           order.paid = Math.round((order.paid + amount) * 100) / 100;
           order.balance = Math.max(0, Math.round((order.total - order.paid) * 100) / 100);
           order.payments ||= [];
-          order.payments.unshift({
-            id: "qa-payment-" + (++syntheticPaymentSequence), amount, currency: order.currency,
-            paymentMethod, paymentKind: "installment", paidAt
-          });
+          order.payments.unshift(...rows);
           sendJson(response, 201, { success: true, order });
         } catch (error) { sendJson(response, 400, { message: error instanceof Error ? error.message : "Abono sintético inválido." }); }
         return;
@@ -898,17 +914,34 @@ const server = createServer(async (request, response) => {
           const perfumeSubtotal = perfumeItems.reduce((sum, item) => sum + item.unitSalePrice * item.quantity, 0);
           const discount = currency === "NIO" ? Math.min(perfumeSubtotal, Math.floor(perfumeUnits / 3) * 200 + (perfumeUnits % 3 === 2 ? 100 : 0)) : 0;
           const total = subtotal - discount;
-          const paid = paymentType === "cash" ? total : Number(payload.initialPayment || 0);
-          if (!Number.isFinite(paid) || paid < 0 || paid > total) throw new TypeError("La prima no es válida.");
-          const balance = total - paid;
+          const paymentMethods = new Set(["cash", "transfer", "card", "other"]);
+          const rawPayments = Array.isArray(payload.initialPayments)
+            ? payload.initialPayments
+            : (Number(payload.initialPayment || 0) > 0
+              ? [{ amount: Number(payload.initialPayment), paymentMethod: payload.paymentMethod || "cash" }]
+              : []);
+          if (rawPayments.length > 5) throw new TypeError("Una venta admite hasta 5 formas de pago.");
+          const initialPayments = rawPayments.map(raw => {
+            const amount = Number(raw?.amount);
+            if (!Number.isFinite(amount) || amount <= 0 || Math.round(amount * 100) !== amount * 100) throw new TypeError("Cada forma de pago inicial debe tener un importe mayor que cero.");
+            const paymentMethod = String(raw.paymentMethod || raw.method || "cash");
+            if (!paymentMethods.has(paymentMethod)) throw new TypeError("La forma de pago inicial no es válida.");
+            return { amount, paymentMethod };
+          });
+          if (paymentType === "cash" && initialPayments.length === 0) initialPayments.push({ amount: total, paymentMethod: "cash" });
+          const paid = Math.round(initialPayments.reduce((sum, payment) => sum + payment.amount, 0) * 100) / 100;
+          if (!Number.isFinite(paid) || paid > total) throw new TypeError("La suma de las formas de pago no puede superar el total de la venta.");
+          if (paymentType === "cash" && Math.abs(paid - total) > 0.005) throw new TypeError("Los pagos de contado deben cubrir el total de la venta.");
+          const balance = Math.max(0, Math.round((total - paid) * 100) / 100);
           const dueDate = balance > 0 ? String(payload.dueDate || "") : null;
           if (balance > 0 && (!/^\d{4}-\d{2}-\d{2}$/u.test(dueDate) || dueDate < String(payload.soldAt || ""))) throw new TypeError("La fecha de vencimiento no es válida.");
           for (const item of items) if (item.stockDeducted) {
             item.product.stockQuantity = item.stockBefore - item.quantity;
             recordSyntheticStockMovement({ productId: item.product.id, productName: item.product.name, type: "sale", quantityChange: -item.quantity, quantityBefore: item.stockBefore, quantityAfter: item.product.stockQuantity, reason: "Salida por venta registrada", referenceId: "qa-order-" + (syntheticSaleOrderSequence + 1) });
           }
+          const orderId = "qa-order-" + (++syntheticSaleOrderSequence);
           const order = {
-            id: "qa-order-" + (++syntheticSaleOrderSequence), orderId: "qa-order-" + syntheticSaleOrderSequence,
+            id: orderId, orderId,
             customerId: customer?.id || null, customerName: customer?.fullName || "",
             currency, paymentType, subtotal, discount, total, paid, balance,
             totalRevenue: total, totalCost: items.reduce((sum,item)=>sum+item.unitCost*item.quantity,0),
@@ -919,11 +952,14 @@ const server = createServer(async (request, response) => {
             quantity: items.reduce((sum,item)=>sum+item.quantity,0),
             productName: items.map(item=>item.product.name+" × "+item.quantity).join(", "),
             isCredit: paymentType === "credit",
-            payments: paid > 0 ? [{
-              id: "qa-payment-initial-" + syntheticSaleOrderSequence,
-              amount: paid, currency, paymentMethod: String(payload.paymentMethod || "cash"),
-              paymentKind: "initial", paidAt: String(payload.soldAt || "")
-            }] : []
+            payments: initialPayments.map(payment => ({
+              id: "qa-payment-initial-" + (++syntheticPaymentSequence),
+              amount: payment.amount,
+              currency,
+              paymentMethod: payment.paymentMethod,
+              paymentKind: "initial",
+              paidAt: String(payload.soldAt || "")
+            }))
           };
           syntheticSaleOrders.unshift(order);
           sendJson(response, 201, { success: true, order });

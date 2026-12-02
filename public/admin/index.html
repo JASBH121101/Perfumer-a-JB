@@ -12,12 +12,12 @@
   <link rel="apple-touch-icon" href="../assets/pwa-admin-apple-touch-icon.png" sizes="180x180" type="image/png">
   <title>Administración — Perfumería JB</title>
   <link rel="stylesheet" href="../assets/styles.css?v=20261202-image-framing-gallery-v1">
-  <link rel="stylesheet" href="../assets/admin-mobile-pwa.css?v=20261201-admin-compact-organization-v1">
+  <link rel="stylesheet" href="../assets/admin-mobile-pwa.css?v=20261202-hybrid-payments-v1">
   <script src="../assets/runtime-config.js"></script>
   <script type="module" src="../assets/admin-operations-navigation.js?v=20261130-settings-operations-v1"></script>
   <script type="module" src="../assets/admin-navigation.js?v=20261130-finance-operations-v1"></script>
   <script type="module" src="../assets/admin-catalog-navigation.js?v=20261130-finance-operations-v1"></script>
-  <script type="module" src="../assets/admin-v2.js?v=20261202-pdf-image-framing-v3"></script>
+  <script type="module" src="../assets/admin-v2.js?v=20261202-hybrid-payments-v1"></script>
 </head>
 <body class="admin-body">
   <header class="site-header admin-header"><a class="brand" href="../"><img class="brand-logo" src="../assets/logo-perfumeria-jb.svg" alt="Perfumería JB" width="66" height="66"></a><a class="header-link" href="../">Ver tienda ↗</a></header>
@@ -100,9 +100,13 @@
           <p id="credit-payment-order-summary" class="credit-payment-order-summary"></p>
           <form id="credit-payment-form" class="stack-form">
             <div class="credit-payment-form-grid">
-              <label>Importe del abono<input id="credit-payment-amount" name="amount" type="number" inputmode="decimal" min="0.01" step="0.01" required></label>
-              <label>Fecha de recepción<input id="credit-payment-date" name="paidAt" type="text" required inputmode="numeric" pattern="[0-9]{2}/[0-9]{2}/[0-9]{4}" maxlength="10" autocomplete="off" data-date-format="dmy" title="Formato DD/MM/AAAA"></label>
-              <label class="field-wide">Forma de pago<select id="credit-payment-method" name="paymentMethod"><option value="cash">Efectivo</option><option value="transfer">Transferencia</option><option value="card">Tarjeta</option><option value="other">Otro</option></select></label>
+              <section class="field-wide credit-payment-lines" aria-labelledby="credit-payment-lines-title">
+                <div class="card-heading"><h3 id="credit-payment-lines-title">Formas de pago recibidas</h3><button id="add-credit-payment-line" class="button button-outline" type="button">＋ Agregar forma</button></div>
+                <div id="credit-payment-rows" class="sale-payment-rows" aria-live="polite"></div>
+                <div class="sale-payment-total"><span>Total de este abono</span><strong id="credit-payment-total">—</strong></div>
+                <p id="credit-payment-total-note" class="muted" aria-live="polite"></p>
+              </section>
+              <label class="field-wide">Fecha de recepción<input id="credit-payment-date" name="paidAt" type="text" required inputmode="numeric" pattern="[0-9]{2}/[0-9]{2}/[0-9]{4}" maxlength="10" autocomplete="off" data-date-format="dmy" title="Formato DD/MM/AAAA"></label>
             </div>
             <p id="credit-payment-message" class="form-message" role="status" aria-live="polite"></p>
             <div class="credit-payment-dialog__actions">
@@ -267,15 +271,24 @@
           </div>
           <label>Fecha<input name="soldAt" id="sale-date" type="text" required inputmode="numeric" pattern="[0-9]{2}/[0-9]{2}/[0-9]{4}" maxlength="10" autocomplete="off" data-date-format="dmy" title="Formato DD/MM/AAAA"></label>
           <label>Modalidad de pago<select id="sale-payment-type" name="paymentType"><option value="cash">Contado</option><option value="credit">Al crédito</option></select></label>
-          <label>Forma de pago inicial<select id="sale-payment-method" name="paymentMethod"><option value="cash">Efectivo</option><option value="transfer">Transferencia</option><option value="card">Tarjeta</option><option value="other">Otro</option></select></label>
+          <section class="field-wide sale-initial-payment-panel" aria-labelledby="sale-initial-payment-title">
+            <div class="card-heading">
+              <div><p class="eyebrow">COBROS RECIBIDOS</p><h3 id="sale-initial-payment-title">Formas de pago</h3></div>
+              <button id="add-sale-payment-line" class="button button-outline" type="button">＋ Agregar forma</button>
+            </div>
+            <p class="muted">Registrá cada parte recibida: efectivo, transferencia, tarjeta u otro. Si queda un saldo, elegí «Al crédito» para asociarlo al cliente.</p>
+            <div id="sale-initial-payment-rows" class="sale-payment-rows" aria-live="polite"></div>
+            <div class="sale-payment-total"><span>Total recibido</span><strong id="sale-initial-payment-total">—</strong></div>
+            <p id="sale-initial-payment-balance" class="form-message" role="status" aria-live="polite"></p>
+            <input id="sale-initial-payment" name="initialPayment" type="hidden" value="0">
+          </section>
           <div id="sale-customer-fields" class="field-wide sale-credit-fields" hidden>
             <label>Cliente<select id="sale-customer" name="customerId"><option value="">Seleccionar cliente activo</option></select></label>
             <p class="muted">Asociá la venta a un cliente para conservar su historial. Es opcional en ventas de contado y obligatorio en ventas históricas o a crédito.</p>
           </div>
           <div id="sale-credit-fields" class="field-wide sale-credit-fields" hidden>
-            <label>Prima / abono inicial<input id="sale-initial-payment" name="initialPayment" type="number" min="0" step="0.01" value="0"></label>
             <label>Fecha de vencimiento<input id="sale-due-date" name="dueDate" type="text" inputmode="numeric" pattern="[0-9]{2}/[0-9]{2}/[0-9]{4}" maxlength="10" autocomplete="off" data-date-format="dmy" title="Formato DD/MM/AAAA"></label>
-            <p class="muted field-wide">La prima se registra como cobro inicial; el saldo pendiente queda asociado al cliente. No se duplica como ingreso.</p>
+            <p class="muted field-wide">El total recibido se descuenta del total de venta; el saldo restante queda como deuda del cliente y conserva su fecha de vencimiento.</p>
           </div>
           <label>Gasto adicional de esta venta<input name="extraExpense" type="number" min="0" step="0.01" value="0" required></label>
           <label class="field-wide">Nota (opcional)<input name="notes" maxlength="500"></label>

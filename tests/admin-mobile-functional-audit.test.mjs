@@ -135,7 +135,7 @@ test("Browser audit exercises cart orders, credit balances, stock ledger and gen
     "Cash cart records the discounted order total, costs, expenses and stock deduction once",
     "Customer directory creates a customer through the synthetic preview API",
     "Credit order links one customer to two distinct products, applies the duo discount once, collects the initial payment, and preserves revenue/inventory consistency",
-    "Financial ledger reconciles cash and credit orders, discounts, costs, expenses, receivables and every product stock movement",
+    "Financial ledger reconciles cash and credit orders, discounts, costs, expenses, receivables, split payment methods and every product stock movement",
     "Final settlement reconciles customer collections to the order total without changing revenue, profit or inventory",
     "Dashboard inventory capital, units, potential revenue and gross profit reconcile with product stock and fit the mobile viewport",
     "Expanded inventory charts remain legible and within mobile viewport bounds",
@@ -156,6 +156,10 @@ test("Financial and inventory reconciliation audit stays isolated from productio
   assert.match(audit, /movementNet,product\.stock/u);
   const preview = await readFile(new URL("../scripts/performance-preview-server.mjs", import.meta.url), "utf8");
   assert.match(preview, /itemCount: items\.length/u);
+  assert.match(preview, /Array\.isArray\(payload\.initialPayments\)/u);
+  assert.match(preview, /initialPayments\.map\(payment => \(\{/u);
+  assert.match(preview, /Array\.isArray\(payload\.payments\)/u);
+  assert.match(preview, /order\.payments\.unshift\(\.\.\.rows\)/u);
   assert.match(audit, /persistedCreditOrder\.itemCount,2/u);
   assert.match(audit, /totalCost,500/u);
   assert.match(audit, /grossProfit,1400/u);

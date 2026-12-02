@@ -707,15 +707,17 @@ export class PostgresCatalogRepository {
         ));
       }
     }
-    if (order.initialPayment) {
+    const initialPayments = Array.isArray(order.initialPayments)
+      ? order.initialPayments
+      : (order.initialPayment ? [order.initialPayment] : []);
+    for (const payment of initialPayments) {
       statements.push(this.db.prepare(`
         INSERT INTO sales_order_payments
           (id, order_id, amount_minor, payment_method, payment_kind, paid_at, created_at)
         VALUES (?, ?, ?, ?, ?, ?, ?)
       `).bind(
-        order.initialPayment.id, order.id, order.initialPayment.amountMinor,
-        order.initialPayment.method, order.initialPayment.paymentKind,
-        order.initialPayment.paidAt, order.createdAt,
+        payment.id, order.id, payment.amountMinor,
+        payment.method, payment.paymentKind, payment.paidAt, order.createdAt,
       ));
     }
     await this.db.batch(statements);
@@ -746,6 +748,43 @@ export class PostgresCatalogRepository {
     )]);
     if (Number(results?.[0]?.meta?.changes ?? 0) !== 1) return null;
     return this.getSaleOrder(payment.orderId);
+  }
+
+  async saveCreditPayments(payments) {
+    if (!Array.isArray(payments) || payments.length < 2 || payments.length > 5) {
+      throw new TypeError("Between two and five validated credit payments are required");
+    }
+    const orderId = String(payments[0]?.orderId ?? "");
+    const totalMinor = payments.reduce((sum, payment) => sum + Number(payment?.amountMinor ?? 0), 0);
+    if (!orderId || !Number.isSafeInteger(totalMinor) || totalMinor <= 0 ||
+        payments.some(payment => !payment?.id || String(payment.orderId) !== orderId ||
+          !Number.isSafeInteger(payment.amountMinor) || payment.amountMinor <= 0 ||
+          !["cash", "transfer", "card", "other"].includes(payment.method) ||
+          !payment.paidAt || !payment.createdAt)) {
+      throw new TypeError("Validated split credit payments are required");
+    }
+    const paymentRows = payments.map(() => "(?, ?, ?, 'installment', ?, ?)").join(", ");
+    const values = payments.flatMap(payment => [
+      payment.id, payment.amountMinor, payment.method, payment.paidAt, payment.createdAt,
+    ]);
+    const results = await this.db.batch([this.db.prepare(`
+      WITH updated AS (
+        UPDATE sales_orders
+        SET paid_minor = paid_minor + ?, balance_minor = balance_minor - ?
+        WHERE id = ? AND payment_type = 'credit' AND balance_minor > 0 AND balance_minor >= ?
+        RETURNING id
+      ),
+      payment_rows (id, amount_minor, payment_method, payment_kind, paid_at, created_at) AS (
+        VALUES ${paymentRows}
+      )
+      INSERT INTO sales_order_payments
+        (id, order_id, amount_minor, payment_method, payment_kind, paid_at, created_at)
+      SELECT p.id, updated.id, p.amount_minor, p.payment_method, p.payment_kind, p.paid_at, p.created_at
+      FROM payment_rows p CROSS JOIN updated
+      RETURNING id
+    `).bind(totalMinor, totalMinor, orderId, totalMinor, ...values)]);
+    if (Number(results?.[0]?.meta?.changes ?? 0) !== payments.length) return null;
+    return this.getSaleOrder(orderId);
   }
 
   async listSaleOrderPayments(orderId) {
