@@ -1396,3 +1396,20 @@ body[data-storefront-template="luxury"] .advisor-fab{
 .inventory-stock-alerts-empty>span{
   font-size:12px;
 }
+
+
+/* Product photography framing — Block 2. Original files remain untouched. */
+.product-visual.has-image{background:#f2eee8}
+.product-visual img.is-subject-framed{padding:0!important;background:transparent}
+.detail-image-frame{position:relative;min-width:0;min-height:0;aspect-ratio:1;overflow:hidden;background:#f0e8dc}
+.detail-image-frame>img{position:absolute;inset:0;display:block;width:100%;height:100%;padding:0;object-fit:contain;object-position:center;background:transparent}
+.detail-image-frame>img.is-subject-framed{padding:0!important}
+.product-image-card-visual{position:relative;display:block;width:100%;aspect-ratio:1;min-height:140px;overflow:hidden;background:#f1eadd}
+.product-image-card-visual>img{position:absolute;inset:0;display:block;width:100%;height:100%;padding:0;object-fit:contain;object-position:center;background:transparent}
+.product-image-card-visual>img.is-subject-framed{padding:0!important}
+.product-image-card-visual>img.is-broken{visibility:hidden}
+.product-image-card{padding:6px;gap:6px}
+@media(max-width:650px){
+  .product-image-card-visual{min-height:130px}
+  .detail-image-frame{aspect-ratio:1}
+}

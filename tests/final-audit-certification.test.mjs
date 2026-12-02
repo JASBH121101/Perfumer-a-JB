@@ -13,12 +13,12 @@ const [css, storefrontHtml, storeScript, adminHtml, worker, workflow] = await Pr
 
 test("Final storefront fixes are loaded through versioned assets", () => {
   assert.match(storefrontHtml, /styles\.css\?v=\d{8}-[a-z0-9-]+/u);
-  assert.match(storefrontHtml, /store\.js\?v=20261130-storefront-tablet-advisor-v1/u);
+  assert.match(storefrontHtml, /store\.js\?v=20261202-image-framing-gallery-v1/u);
 });
 
 test("Final Admin stylesheet and PWA shell versions are aligned", () => {
   assert.match(adminHtml, /styles\.css\?v=\d{8}-[a-z0-9-]+/u);
-  assert.match(worker, /perfumeria-jb-admin-shell-v50/u);
+  assert.match(worker, /perfumeria-jb-admin-shell-v51/u);
   assert.match(worker, /"\/assets\/admin-mobile-pwa\.css"/u);
 });
 
@@ -67,5 +67,16 @@ test("Uniform product cards do not clip product names, inspiration labels or des
   assert.match(block, /\.product-grid\s*\{[^}]*grid-auto-rows:1fr/u);
   assert.match(block, /\.product-info h3\s*\{[^}]*min-height:2\.2em/u);
   assert.match(block, /\.product-info p\s*\{[^}]*min-height:3\.1em/u);
-  assert.doesNotMatch(block, /-webkit-line-clamp|overflow:hidden/u);
+  const textRules = [
+    /\.product-category\s*\{[^}]*\}/u,
+    /\.product-info\s+h3\s*\{[^}]*\}/u,
+    /\.product-info\s+p\s*\{[^}]*\}/u,
+    /\.product-info\s+\.product-inspiration\s*\{[^}]*\}/u
+  ].map((pattern) => {
+    const rule = block.match(pattern)?.[0];
+    assert.ok(rule, `Expected text layout rule: ${pattern}`);
+    return rule;
+  }).join("\n");
+  assert.doesNotMatch(textRules, /-webkit-line-clamp|overflow\s*:\s*hidden/u,
+    "Product text must remain unclipped; image-frame overflow is allowed");
 });
