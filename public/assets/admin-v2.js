@@ -2503,8 +2503,14 @@ function initializeSaleInitialPaymentRows() {
   container.dataset.initialized="true";
   resetSaleInitialPaymentRows();
   $("#add-sale-payment-line")?.addEventListener("click",()=>{
-    const rows=container.querySelectorAll("[data-sale-payment-line]");
+    const rows=[...container.querySelectorAll("[data-sale-payment-line]")];
     if(rows.length>=5){message("#sale-message","Una venta admite hasta 5 formas de pago.",true);return;}
+    const firstAutomatic=rows.find(row=>row.dataset.autoAmount==="true");
+    if(firstAutomatic){
+      const input=firstAutomatic.querySelector("[data-sale-payment-amount]");
+      if(input)input.value="";
+      firstAutomatic.dataset.autoAmount="false";
+    }
     container.insertAdjacentHTML("beforeend",salePaymentLineMarkup(rows.length+1));
     updateSaleInitialPaymentSummary();
   });
