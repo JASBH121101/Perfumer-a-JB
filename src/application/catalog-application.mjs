@@ -407,7 +407,6 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
         ? await repository.getSaleOrder(normalizedId)
         : (await repository.listSaleOrders({ orderId: normalizedId, limit: 1 }))[0] ?? null;
       if (!order) throw new TypeError("La cuenta de crédito no existe");
-      if (order.paymentType !== "credit") throw new TypeError("La venta seleccionada no es una cuenta de crédito");
       return repository.listSaleOrderPayments(normalizedId);
     },
 
@@ -424,35 +423,62 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
       const currencyDefinition = (await repository.listEnabledCurrencies()).find(item => item.code === currency);
       if (!currencyDefinition) throw new TypeError("La moneda de la cuenta ya no está habilitada");
       const precision = 10 ** (Number.isInteger(currencyDefinition.minorUnit) ? currencyDefinition.minorUnit : 2);
-      const numericAmount = Number(input.amount);
-      if (input.amount === undefined || input.amount === null || input.amount === "" ||
-          !Number.isFinite(numericAmount) || numericAmount <= 0 || numericAmount > 999999999 ||
-          Math.abs(Math.round(numericAmount * precision) / precision - numericAmount) > 1e-8) {
-        throw new TypeError("El abono debe ser un importe mayor que cero y válido para " + currency);
+      const rawPayments = Array.isArray(input.payments)
+        ? input.payments
+        : [{ amount: input.amount, paymentMethod: input.paymentMethod }];
+      if (rawPayments.length < 1 || rawPayments.length > 5) {
+        throw new TypeError("Un abono admite entre 1 y 5 formas de pago");
       }
-      const amountMinor = Math.round(numericAmount * precision);
+      const payments = rawPayments.map((rawPayment, index) => {
+        if (!rawPayment || typeof rawPayment !== "object" || Array.isArray(rawPayment)) {
+          throw new TypeError("La forma de pago " + (index + 1) + " no es válida");
+        }
+        const numericAmount = Number(rawPayment.amount);
+        if (rawPayment.amount === undefined || rawPayment.amount === null || rawPayment.amount === "" ||
+            !Number.isFinite(numericAmount) || numericAmount <= 0 || numericAmount > 999999999 ||
+            Math.abs(Math.round(numericAmount * precision) / precision - numericAmount) > 1e-8) {
+          throw new TypeError("Cada importe del abono debe ser mayor que cero y válido para " + currency);
+        }
+        const method = String(rawPayment.paymentMethod ?? rawPayment.method ?? "cash").trim().toLowerCase();
+        if (!["cash", "transfer", "card", "other"].includes(method)) {
+          throw new TypeError("Seleccioná una forma de pago válida para cada importe");
+        }
+        return { amountMinor: Math.round(numericAmount * precision), method };
+      });
+      const amountMinor = payments.reduce((sum, payment) => sum + payment.amountMinor, 0);
+      if (!Number.isSafeInteger(amountMinor)) throw new TypeError("La suma del abono supera el límite permitido");
       const balanceMinor = Number.isSafeInteger(order.balanceMinor)
         ? order.balanceMinor
         : Math.round(Number(order.balance ?? 0) * precision);
       if (balanceMinor <= 0) throw new TypeError("Esta cuenta ya está liquidada; no admite más abonos");
       if (amountMinor > balanceMinor) throw new TypeError("El abono no puede superar el saldo pendiente de " + (balanceMinor / precision) + " " + currency);
-      const paymentMethod = String(input.paymentMethod ?? "cash").trim().toLowerCase();
-      if (!["cash", "transfer", "card", "other"].includes(paymentMethod)) throw new TypeError("Seleccioná una forma de pago válida");
       const paidAt = String(input.paidAt ?? "").trim();
       if (!/^\d{4}-\d{2}-\d{2}$/u.test(paidAt) ||
           new Date(paidAt + "T12:00:00Z").toISOString().slice(0, 10) !== paidAt ||
           paidAt < String(order.soldAt ?? "")) {
         throw new TypeError("La fecha del abono debe ser válida y no anterior a la venta");
       }
-      if (typeof repository.saveCreditPayment !== "function") throw new Error("Credit payment persistence is not available in this repository");
       const createdAtValue = typeof clock === "function" ? clock() : new Date();
       const createdAt = (createdAtValue instanceof Date ? createdAtValue : new Date(createdAtValue)).toISOString();
-      const payment = {
+      const paymentRows = payments.map((payment, index) => ({
         id: String(typeof idFactory === "function" ? idFactory() : globalThis.crypto.randomUUID()),
-        orderId: normalizedId, amountMinor, method: paymentMethod,
-        paymentKind: "installment", paidAt, createdAt,
-      };
-      const updatedOrder = await repository.saveCreditPayment(payment);
+        orderId: normalizedId,
+        amountMinor: payment.amountMinor,
+        method: payment.method,
+        paymentKind: "installment",
+        paidAt,
+        createdAt,
+      }));
+      let updatedOrder;
+      if (paymentRows.length === 1) {
+        if (typeof repository.saveCreditPayment !== "function") throw new Error("Credit payment persistence is not available in this repository");
+        updatedOrder = await repository.saveCreditPayment(paymentRows[0]);
+      } else {
+        if (typeof repository.saveCreditPayments !== "function") {
+          throw new Error("Split credit payment persistence is not available in this repository");
+        }
+        updatedOrder = await repository.saveCreditPayments(paymentRows);
+      }
       if (!updatedOrder) throw new TypeError("El saldo cambió durante el registro. Actualizá la cartera e intentá de nuevo");
       return updatedOrder;
     },
