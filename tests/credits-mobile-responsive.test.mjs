@@ -34,3 +34,13 @@ test("JB Expert QA responsive audit measures internal credit-table overflow at m
   assert.match(responsiveAudit, /tableMinWidth,"0px"/u);
   assert.match(responsiveAudit, /bodyDisplay,"grid"/u);
 });
+
+
+test("Hybrid payment forms support several methods without overflowing mobile screens", () => {
+  assert.match(html, /id="sale-initial-payment-rows"/u);
+  assert.match(html, /id="add-sale-payment-line"/u);
+  assert.match(html, /id="credit-payment-rows"/u);
+  assert.match(html, /id="add-credit-payment-line"/u);
+  assert.match(css, /\.sale-payment-rows\s*\{[^}]*grid-template-columns:repeat\(auto-fit/u);
+  assert.match(css, /@media\(max-width:650px\)\{[\s\S]*?\.sale-payment-rows\{grid-template-columns:minmax\(0,1fr\)\}/u);
+});
