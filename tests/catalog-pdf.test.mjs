@@ -454,3 +454,22 @@ test("storefront and Admin reference fresh cache-busted performance assets", () 
   assert.match(admin, /styles\.css\?v=\d{8}-[a-z0-9-]+/u);
   assert.match(admin, /admin-v2\.js\?v=\d{8}-[a-z0-9-]+/u);
 });
+
+test("PDF product photo is eager, marked for safe framing and fills a 40 mm image frame", () => {
+  const source = "https://images.example.test/perfume-original.webp";
+  const html = buildCatalogPdfHtml({
+    products: [{
+      id: "photo-frame",
+      name: "Perfume con fotografía",
+      status: "published",
+      productType: "perfume",
+      attributes: {},
+      images: [{ path: source }],
+    }],
+  });
+  assert.ok(html.includes('data-product-image-frame="true"'));
+  assert.ok(html.includes('src="https://images.example.test/perfume-original.webp"'));
+  assert.ok(html.includes('loading="eager" decoding="async"'));
+  assert.match(html, /\.product-visual\{position:relative;display:block;min-width:0;width:100%;height:40mm;min-height:40mm;padding:0;border:0;overflow:hidden/u);
+  assert.match(html, /\.product-image\{position:absolute;inset:0;display:block;width:100%;height:100%;padding:0;border:0;object-fit:contain/u);
+});
