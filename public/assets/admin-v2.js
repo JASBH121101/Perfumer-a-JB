@@ -2195,7 +2195,7 @@ async function openCreditPaymentDialog(orderId) {
   resetCreditPaymentLines();
   setDayFirstDateMinimum($("#credit-payment-date"),order.soldAt||"");
   setDayFirstDateInputValue($("#credit-payment-date"),currentLocalDate());
-  $("#credit-payment-submit").disabled=Number(order.balance)<=0;
+  updateCreditPaymentTotal();
   message("#credit-payment-message",Number(order.balance)>0?"Podés dividir este abono entre varias formas de pago. La suma no puede superar el saldo pendiente.":"Cuenta liquidada. Podés consultar el historial de pagos.");
   const dialog=$("#credit-payment-dialog");
   if(!dialog.open)dialog.showModal();
@@ -2232,7 +2232,7 @@ $("#credit-payment-form")?.addEventListener("submit",async event=>{
     message("#credit-payment-message",updated&&Number(updated.balance)<=0?"Abono registrado. La cuenta quedó liquidada.":"Abono registrado. El saldo pendiente fue actualizado.");
     if(salesLoaded)await refreshSales();
   }catch(error){message("#credit-payment-message",error.message,true);}
-  finally{submit.disabled=Number(creditOrders.find(item=>String(item.id)===activeCreditOrderId)?.balance||0)<=0;}
+  finally{updateCreditPaymentTotal();}
 });
 const customerProfileMethods = Object.freeze({cash:"Contado",credit:"Crédito",initial:"Prima inicial",installment:"Abono"});
 function customerProfileTotals(orders) {
@@ -2568,6 +2568,8 @@ function updateCreditPaymentTotal() {
       ?"Saldo después de este abono: "+formatMoney(remaining,order.currency)
       :"El importe supera el saldo pendiente en "+formatMoney(Math.abs(remaining),order.currency);
   }
+  const submit=$("#credit-payment-submit");
+  if(submit)submit.disabled=!order||Number(order.balance||0)<=0||total<=0||total>Number(order.balance||0);
 }
 function resetCreditPaymentLines() {
   const container=$("#credit-payment-rows");
