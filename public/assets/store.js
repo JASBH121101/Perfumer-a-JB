@@ -1,4 +1,5 @@
 import { getInspirationLabel } from "./catalog-options.js?v=20261116-catalog-complete-v1";
+import { frameProductImages } from "./product-image-framing-ui.js?v=20261202-image-framing-gallery-v1";
 const $ = selector => document.querySelector(selector);
 const apiBaseUrl = String(globalThis.PERFUMERIA_CONFIG?.apiBaseUrl ?? "").trim();
 const API_ROOT = apiBaseUrl
@@ -166,7 +167,7 @@ function renderProducts(products) {
     const inspiration = getInspirationLabel(product.attributes || {});
     const cover = (product.images || []).map(publicImageUrl).find(Boolean);
     const visual = cover
-      ? '<div class="product-visual has-image"><img src="' + escapeHtml(cover) + '" alt="' + escapeHtml(product.name) + '" width="1000" height="1000" loading="lazy"><span>' + escapeHtml(product.categoryName || "Perfumería JB") + '</span></div>'
+      ? '<div class="product-visual has-image" data-product-image-frame><img data-product-image-frame src="' + escapeHtml(cover) + '" alt="' + escapeHtml(product.name) + '" width="1000" height="1000" loading="lazy"><span>' + escapeHtml(product.categoryName || "Perfumería JB") + '</span></div>'
       : '<div class="product-visual"><span>' + escapeHtml(product.categoryName || "Perfumería JB") + '</span></div>';
     return `
       <article class="product-card">
@@ -183,6 +184,7 @@ function renderProducts(products) {
       </article>`;
   }).join("");
   grid.querySelectorAll("[data-product]").forEach(button => button.addEventListener("click", () => showDetail(button.dataset.product)));
+  frameProductImages(grid);
   scheduleAdvisorFabObstructionCheck();
 }
 function renderCategories(categories) {
@@ -305,7 +307,7 @@ async function showDetail(slug) {
     const contacts = product.contacts || [];
     const images = (product.images || []).map(image => publicImageUrl(image)).filter(Boolean);
     const gallery = images.length
-      ? '<div class="detail-gallery">' + images.map((src,index) => '<img src="' + escapeHtml(src) + '" alt="' + escapeHtml(product.name + " · foto " + (index + 1)) + '" width="1000" height="1000" loading="lazy">').join("") + '</div>'
+      ? '<div class="detail-gallery">' + images.map((src,index) => '<div class="detail-image-frame"><img data-product-image-frame src="' + escapeHtml(src) + '" alt="' + escapeHtml(product.name + " · foto " + (index + 1)) + '" width="1000" height="1000" loading="lazy"></div>').join("") + '</div>'
       : '<div class="detail-art"></div>';
     $("#product-detail").innerHTML = `
       ${gallery}<p class="eyebrow">${escapeHtml(product.categoryName)}</p>
@@ -317,6 +319,7 @@ async function showDetail(slug) {
       <div class="detail-attributes">${attributes.map(([key,value]) => `<div><b>${escapeHtml(PRODUCT_ATTRIBUTE_LABELS[key] || key.replace(/[A-Z]/gu, c => " "+c).replace(/^./u,c=>c.toUpperCase()))}</b>${escapeHtml(value)}</div>`).join("")}</div>
       <div style="margin-top:25px;display:flex;gap:10px;flex-wrap:wrap">${contacts.map(contact => safeWhatsAppContactUrl(contact)).filter(Boolean).map(url => `<a class="button button-dark" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">Consultar por WhatsApp ↗</a>`).join("")}</div>`;
     $("#product-dialog").showModal();
+    frameProductImages($("#product-detail"));
   } catch (error) {
     $("#catalog-status").textContent = error.message;
   }
