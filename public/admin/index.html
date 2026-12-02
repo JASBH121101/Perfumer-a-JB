@@ -17,7 +17,7 @@
   <script type="module" src="../assets/admin-operations-navigation.js?v=20261130-settings-operations-v1"></script>
   <script type="module" src="../assets/admin-navigation.js?v=20261130-finance-operations-v1"></script>
   <script type="module" src="../assets/admin-catalog-navigation.js?v=20261130-finance-operations-v1"></script>
-  <script type="module" src="../assets/admin-v2.js?v=20261202-currency-settings-v1"></script>
+  <script type="module" src="../assets/admin-v2.js?v=20261202-procurement-multicurrency-v1"></script>
 </head>
 <body class="admin-body">
   <header class="site-header admin-header"><a class="brand" href="../"><img class="brand-logo" src="../assets/logo-perfumeria-jb.svg" alt="Perfumería JB" width="66" height="66"></a><a class="header-link" href="../">Ver tienda ↗</a></header>
@@ -555,6 +555,7 @@
               <label>Fecha de compra<input id="purchase-date" name="purchasedAt" type="text" required inputmode="numeric" pattern="[0-9]{2}/[0-9]{2}/[0-9]{4}" maxlength="10" autocomplete="off" data-date-format="dmy" title="Formato DD/MM/AAAA"></label>
               <label>Moneda<select id="purchase-currency" name="currency" required></select></label>
               <label>Factura / referencia<input id="purchase-invoice" name="invoiceNumber" maxlength="80"></label>
+              <p id="purchase-fx-summary" class="muted field-wide" role="status" aria-live="polite">La conversión se calcula con la tasa configurada en Ajustes.</p>
               <div class="field-wide purchase-item-builder">
                 <div class="form-grid">
                   <label>Producto<select id="purchase-product" required><option value="">Seleccionar producto</option></select></label>
@@ -569,7 +570,8 @@
                 <div class="purchase-totals">
                   <p><span>Subtotal</span><strong id="purchase-subtotal">—</strong></p>
                   <p><span>Descuento</span><strong id="purchase-discount-preview">—</strong></p>
-                  <p class="purchase-grand-total"><span>Total</span><strong id="purchase-total">—</strong></p>
+                  <p class="purchase-grand-total"><span>Total de factura</span><strong id="purchase-total">—</strong></p>
+                  <p class="purchase-base-total"><span>Valor de entrada en moneda base</span><strong id="purchase-base-total">—</strong></p>
                 </div>
               </div>
               <label>Descuento<input id="purchase-discount" name="discount" type="number" min="0" step="0.01" value="0"></label>

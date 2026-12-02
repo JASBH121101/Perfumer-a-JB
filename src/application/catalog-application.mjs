@@ -797,20 +797,51 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
       const supplier = suppliers.find(item => item.id === supplierId && item.isActive);
       if (!supplier) throw new TypeError("Seleccioná un proveedor activo");
       const currency = String(input.currency ?? supplier.currencyCode).trim().toUpperCase();
-      const currencyDefinition = (await repository.listEnabledCurrencies()).find(item => item.code === currency);
+      const enabledCurrencies = await repository.listEnabledCurrencies();
+      const currencyDefinition = enabledCurrencies.find(item => item.code === currency);
       if (!currencyDefinition || currency !== supplier.currencyCode) {
         throw new TypeError("La moneda de la compra debe coincidir con la moneda habitual del proveedor");
       }
-      const precision = 10 ** (Number.isInteger(currencyDefinition.minorUnit) ? currencyDefinition.minorUnit : 2);
+
+      const currencySettings = typeof repository.getCurrencySettings === "function"
+        ? await repository.getCurrencySettings()
+        : DEFAULT_CURRENCY_SETTINGS;
+      const baseCurrency = String(currencySettings?.baseCurrency ?? DEFAULT_CURRENCY_SETTINGS.baseCurrency).trim().toUpperCase();
+      const baseCurrencyDefinition = enabledCurrencies.find(item => item.code === baseCurrency);
+      if (!baseCurrencyDefinition || !["USD", "NIO"].includes(baseCurrency)) {
+        throw new TypeError("Configurá una moneda base contable habilitada (USD o NIO)");
+      }
+
+      let exchangeRate = 1;
+      if (currency !== baseCurrency) {
+        const usdToNioRate = Number(currencySettings?.usdToNioRate);
+        if (!Number.isFinite(usdToNioRate) || usdToNioRate <= 0) {
+          throw new TypeError("Configurá la tasa vigente 1 USD = C$… en Ajustes → Monedas y tasa de cambio antes de registrar compras en otra moneda");
+        }
+        if (baseCurrency === "NIO" && currency === "USD") exchangeRate = usdToNioRate;
+        else if (baseCurrency === "USD" && currency === "NIO") exchangeRate = 1 / usdToNioRate;
+        else throw new TypeError("No existe una conversión habilitada entre " + currency + " y " + baseCurrency);
+      }
+      exchangeRate = Number(exchangeRate.toFixed(10));
+      if (!Number.isFinite(exchangeRate) || exchangeRate <= 0) throw new TypeError("La tasa de cambio calculada no es válida");
+
+      const transactionScale = 10 ** (Number.isInteger(currencyDefinition.minorUnit) ? currencyDefinition.minorUnit : 2);
+      const baseScale = 10 ** (Number.isInteger(baseCurrencyDefinition.minorUnit) ? baseCurrencyDefinition.minorUnit : 2);
       const amount = (value, field, { optional = false } = {}) => {
         if (optional && (value === undefined || value === null || value === "")) return 0;
         const numeric = Number(value);
         if (!Number.isFinite(numeric) || numeric < 0 || numeric > 999999999 ||
-            Math.abs(Math.round(numeric * precision) / precision - numeric) > 1e-8) {
+            Math.abs(Math.round(numeric * transactionScale) / transactionScale - numeric) > 1e-8) {
           throw new TypeError(field + " no es válido para " + currency);
         }
-        return Math.round(numeric * precision);
+        return Math.round(numeric * transactionScale);
       };
+      const toBaseMinor = transactionMinor => {
+        const converted = Math.round((transactionMinor / transactionScale) * exchangeRate * baseScale + Number.EPSILON);
+        if (!Number.isSafeInteger(converted) || converted < 0) throw new TypeError("El costo convertido supera el límite permitido");
+        return converted;
+      };
+
       const products = await repository.listProducts();
       const seen = new Set();
       const items = input.items.map(raw => {
@@ -819,27 +850,35 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
         seen.add(productId);
         const product = products.find(item => String(item.id) === productId);
         if (!product) throw new TypeError("Uno de los productos de la compra ya no existe");
-        const productCurrency = String(product.purchaseCostCurrencyCode ?? product.price?.currency ?? "").toUpperCase();
-        if (productCurrency !== currency) {
-          throw new TypeError("El costo de " + product.name + " está registrado en " + productCurrency + ". No se puede mezclar ni convertir monedas automáticamente");
-        }
         const quantity = Number(raw.quantity);
         if (!Number.isSafeInteger(quantity) || quantity < 1 || quantity > 100000) {
           throw new TypeError("La cantidad de cada producto debe ser un entero entre 1 y 100000");
         }
         const unitCostMinor = amount(raw.unitCost, "Costo unitario");
+        const unitCostBaseMinor = toBaseMinor(unitCostMinor);
+        const lineTotalMinor = unitCostMinor * quantity;
+        const lineTotalBaseMinor = unitCostBaseMinor * quantity;
+        if (!Number.isSafeInteger(lineTotalMinor) || !Number.isSafeInteger(lineTotalBaseMinor)) {
+          throw new TypeError("El total de una línea de compra supera el límite permitido");
+        }
         return {
           id: String(typeof idFactory === "function" ? idFactory() : globalThis.crypto.randomUUID()),
           movementId: "stock-purchase-" + String(typeof idFactory === "function" ? idFactory() : globalThis.crypto.randomUUID()),
-          productId, productName: product.name, quantity, unitCostMinor,
-          lineTotalMinor: unitCostMinor * quantity,
+          productId, productName: product.name, quantity, unitCostMinor, lineTotalMinor,
+          unitCostBaseMinor, lineTotalBaseMinor,
         };
       });
       const subtotalMinor = items.reduce((sum, item) => sum + item.lineTotalMinor, 0);
-      if (!Number.isSafeInteger(subtotalMinor) || subtotalMinor > 999999999999999) throw new TypeError("El subtotal de la compra supera el límite permitido");
+      const baseSubtotalMinor = items.reduce((sum, item) => sum + item.lineTotalBaseMinor, 0);
+      if (!Number.isSafeInteger(subtotalMinor) || subtotalMinor > 999999999999999 ||
+          !Number.isSafeInteger(baseSubtotalMinor) || baseSubtotalMinor > 999999999999999) {
+        throw new TypeError("El subtotal convertido de la compra supera el límite permitido");
+      }
       const discountMinor = amount(input.discount ?? 0, "Descuento");
       if (discountMinor > subtotalMinor) throw new TypeError("El descuento no puede superar el subtotal");
       const totalMinor = subtotalMinor - discountMinor;
+      const baseDiscountMinor = Math.min(baseSubtotalMinor, toBaseMinor(discountMinor));
+      const baseTotalMinor = baseSubtotalMinor - baseDiscountMinor;
       const paidMinor = amount(input.initialPayment ?? 0, "Abono inicial");
       if (paidMinor > totalMinor) throw new TypeError("El abono inicial no puede superar el total de la compra");
       const purchasedAt = String(input.purchasedAt ?? "").trim();
@@ -863,9 +902,10 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
       const timestampValue = typeof clock === "function" ? clock() : new Date();
       const createdAt = (timestampValue instanceof Date ? timestampValue : new Date(timestampValue)).toISOString();
       return repository.createPurchaseOrder({
-        id, supplierId, currency, invoiceNumber, subtotalMinor, discountMinor, totalMinor,
+        id, supplierId, currency, baseCurrency, exchangeRate, invoiceNumber, subtotalMinor, discountMinor, totalMinor,
+        baseSubtotalMinor, baseDiscountMinor, baseTotalMinor,
         paidMinor, balanceMinor: totalMinor - paidMinor, dueDate: dueDate || null,
-        purchasedAt, notes, items, initialPaymentId: paymentId, paymentMethod,
+        purchasedAt, notes, items, initialPaymentId: paymentId, paymentMethod, createdAt,
         movementReason: invoiceNumber ? "Entrada por compra · Factura " + invoiceNumber : "Entrada por compra",
       });
     },

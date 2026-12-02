@@ -1143,38 +1143,48 @@ export class PostgresCatalogRepository {
     const where = supplierId ? "WHERE po.supplier_id = ?" : "";
     const rows = await this.queryAll(`
       SELECT po.id, po.supplier_id, s.name AS supplier_name, po.currency_code,
-        po.invoice_number, po.status, po.subtotal_minor, po.discount_minor, po.total_minor,
+        po.base_currency_code, po.exchange_rate, po.base_subtotal_minor, po.base_discount_minor,
+        po.base_total_minor, po.invoice_number, po.status, po.subtotal_minor, po.discount_minor, po.total_minor,
         po.paid_minor, po.balance_minor, po.due_date, po.purchased_at, po.notes,
-        po.created_at, po.updated_at, c.minor_unit,
+        po.created_at, po.updated_at, c.minor_unit, bc.minor_unit AS base_minor_unit,
         COALESCE((
           SELECT json_agg(json_build_object(
             'id', i.id, 'productId', i.product_id, 'productName', i.product_name,
             'quantity', i.quantity, 'unitCostMinor', i.unit_cost_minor,
-            'lineTotalMinor', i.line_total_minor
+            'lineTotalMinor', i.line_total_minor, 'unitCostBaseMinor', i.unit_cost_base_minor,
+            'lineTotalBaseMinor', i.line_total_base_minor
           ) ORDER BY i.product_name)
           FROM purchase_order_items i WHERE i.order_id = po.id
         ), '[]'::json) AS items_json
       FROM purchase_orders po
       JOIN suppliers s ON s.id = po.supplier_id
       JOIN currencies c ON c.code = po.currency_code
+      JOIN currencies bc ON bc.code = po.base_currency_code
       ${where}
       ORDER BY po.purchased_at DESC, po.created_at DESC
       LIMIT ?
     `, supplierId ? [String(supplierId), safeLimit] : [safeLimit]);
     return rows.map(row => {
       const scale = 10 ** (Number.isInteger(row.minor_unit) ? row.minor_unit : 2);
+      const baseScale = 10 ** (Number.isInteger(row.base_minor_unit) ? row.base_minor_unit : 2);
       const items = Array.isArray(row.items_json) ? row.items_json : parseJson(row.items_json, [], "purchase items");
       return {
         id: String(row.id), supplierId: String(row.supplier_id), supplierName: String(row.supplier_name),
-        currency: String(row.currency_code), invoiceNumber: String(row.invoice_number ?? ""),
+        currency: String(row.currency_code), baseCurrency: String(row.base_currency_code),
+        exchangeRate: Number(row.exchange_rate), invoiceNumber: String(row.invoice_number ?? ""),
         status: String(row.status), subtotal: Number(row.subtotal_minor) / scale,
         discount: Number(row.discount_minor) / scale, total: Number(row.total_minor) / scale,
+        baseSubtotal: Number(row.base_subtotal_minor) / baseScale,
+        baseDiscount: Number(row.base_discount_minor) / baseScale,
+        baseTotal: Number(row.base_total_minor) / baseScale,
         paid: Number(row.paid_minor) / scale, balance: Number(row.balance_minor) / scale,
         dueDate: row.due_date ?? null, purchasedAt: String(row.purchased_at), notes: String(row.notes ?? ""),
         items: items.map(item => ({
           id: String(item.id), productId: item.productId == null ? null : String(item.productId),
           productName: String(item.productName ?? ""), quantity: Number(item.quantity),
           unitCost: Number(item.unitCostMinor) / scale, lineTotal: Number(item.lineTotalMinor) / scale,
+          unitCostBase: Number(item.unitCostBaseMinor) / baseScale,
+          lineTotalBase: Number(item.lineTotalBaseMinor) / baseScale,
         })),
       };
     });
@@ -1238,38 +1248,42 @@ export class PostgresCatalogRepository {
       id: item.id, movement_id: item.movementId, product_id: item.productId,
       product_name: item.productName, quantity: item.quantity,
       unit_cost_minor: item.unitCostMinor, line_total_minor: item.lineTotalMinor,
+      unit_cost_base_minor: item.unitCostBaseMinor, line_total_base_minor: item.lineTotalBaseMinor,
     }));
     const inserted = await this.queryFirst(`
       WITH order_row AS (
         INSERT INTO purchase_orders
-          (id, supplier_id, currency_code, invoice_number, status, subtotal_minor,
-           discount_minor, total_minor, paid_minor, balance_minor, due_date,
-           purchased_at, notes, created_at, updated_at)
-        VALUES (?, ?, ?, ?, 'received', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-        RETURNING id
+          (id, supplier_id, currency_code, base_currency_code, exchange_rate, invoice_number, status,
+           subtotal_minor, discount_minor, total_minor, base_subtotal_minor, base_discount_minor,
+           base_total_minor, paid_minor, balance_minor, due_date, purchased_at, notes, created_at, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, 'received', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        RETURNING id, base_currency_code
       ),
       input_rows AS (
         SELECT * FROM jsonb_to_recordset(?::jsonb) AS x(
           id text, movement_id text, product_id text, product_name text,
-          quantity integer, unit_cost_minor bigint, line_total_minor bigint
+          quantity integer, unit_cost_minor bigint, line_total_minor bigint,
+          unit_cost_base_minor bigint, line_total_base_minor bigint
         )
       ),
       inserted_items AS (
         INSERT INTO purchase_order_items
-          (id, order_id, product_id, product_name, quantity, unit_cost_minor, line_total_minor, created_at)
+          (id, order_id, product_id, product_name, quantity, unit_cost_minor,
+           line_total_minor, unit_cost_base_minor, line_total_base_minor, created_at)
         SELECT x.id, o.id, x.product_id, x.product_name, x.quantity,
-          x.unit_cost_minor, x.line_total_minor, ?
+          x.unit_cost_minor, x.line_total_minor, x.unit_cost_base_minor, x.line_total_base_minor, ?
         FROM input_rows x CROSS JOIN order_row o
         RETURNING id, product_id, product_name, quantity
       ),
       updated_products AS (
         UPDATE products p
         SET stock_quantity = p.stock_quantity + i.quantity,
-          purchase_cost_minor = x.unit_cost_minor,
-          purchase_cost_currency_code = ?,
+          purchase_cost_minor = x.unit_cost_base_minor,
+          purchase_cost_currency_code = o.base_currency_code,
           updated_at = ?
         FROM inserted_items i
         JOIN input_rows x ON x.id = i.id
+        CROSS JOIN order_row o
         WHERE p.id = i.product_id
         RETURNING p.id, p.name, p.stock_quantity, i.quantity, x.movement_id
       ),
@@ -1292,10 +1306,11 @@ export class PostgresCatalogRepository {
       )
       SELECT id FROM order_row
     `, [
-      order.id, order.supplierId, order.currency, order.invoiceNumber,
-      order.subtotalMinor, order.discountMinor, order.totalMinor, order.paidMinor,
-      order.balanceMinor, order.dueDate, order.purchasedAt, order.notes, now, now,
-      JSON.stringify(itemPayload), now, order.currency, now,
+      order.id, order.supplierId, order.currency, order.baseCurrency, String(order.exchangeRate),
+      order.invoiceNumber, order.subtotalMinor, order.discountMinor, order.totalMinor,
+      order.baseSubtotalMinor, order.baseDiscountMinor, order.baseTotalMinor,
+      order.paidMinor, order.balanceMinor, order.dueDate, order.purchasedAt, order.notes, now, now,
+      JSON.stringify(itemPayload), now, now,
       order.movementReason, now,
       order.initialPaymentId, order.paidMinor, order.paymentMethod, order.purchasedAt, now, order.paidMinor,
     ]);
@@ -1354,9 +1369,16 @@ export class PostgresCatalogRepository {
         (SELECT po.purchased_at FROM purchase_order_items i
           JOIN purchase_orders po ON po.id = i.order_id
           WHERE i.product_id = p.id ORDER BY po.purchased_at DESC, po.created_at DESC LIMIT 1) AS last_purchase_at,
-        (SELECT i.unit_cost_minor FROM purchase_order_items i
+        (SELECT i.unit_cost_base_minor FROM purchase_order_items i
           JOIN purchase_orders po ON po.id = i.order_id
-          WHERE i.product_id = p.id ORDER BY po.purchased_at DESC, po.created_at DESC LIMIT 1) AS last_purchase_cost_minor,
+          WHERE i.product_id = p.id ORDER BY po.purchased_at DESC, po.created_at DESC LIMIT 1) AS last_purchase_cost_base_minor,
+        (SELECT po.base_currency_code FROM purchase_order_items i
+          JOIN purchase_orders po ON po.id = i.order_id
+          WHERE i.product_id = p.id ORDER BY po.purchased_at DESC, po.created_at DESC LIMIT 1) AS last_purchase_base_currency,
+        (SELECT bc.minor_unit FROM purchase_order_items i
+          JOIN purchase_orders po ON po.id = i.order_id
+          JOIN currencies bc ON bc.code = po.base_currency_code
+          WHERE i.product_id = p.id ORDER BY po.purchased_at DESC, po.created_at DESC LIMIT 1) AS last_purchase_base_minor_unit,
         (SELECT sp.name FROM purchase_order_items i
           JOIN purchase_orders po ON po.id = i.order_id
           JOIN suppliers sp ON sp.id = po.supplier_id
@@ -1375,7 +1397,8 @@ export class PostgresCatalogRepository {
       const coverageDays = averageDaily > 0 ? Math.round((stock / averageDaily) * 10) / 10 : null;
       const replenishment = calculateInventoryReplenishment({ stock, unitsSold: units30d });
       const cost = Number(row.purchase_cost_minor ?? 0) / scale;
-      const lastCost = row.last_purchase_cost_minor == null ? null : Number(row.last_purchase_cost_minor) / scale;
+      const lastBaseScale = 10 ** (Number.isInteger(row.last_purchase_base_minor_unit) ? row.last_purchase_base_minor_unit : 2);
+      const lastCost = row.last_purchase_cost_base_minor == null ? null : Number(row.last_purchase_cost_base_minor) / lastBaseScale;
       return {
         productId: String(row.id), productName: String(row.name), productType: String(row.product_type ?? ""),
         stock, threshold, status: stock === 0 ? "out" : stock <= threshold ? "low" : "healthy",
@@ -1384,6 +1407,7 @@ export class PostgresCatalogRepository {
         reorderTargetStock: replenishment.targetStock, reorderCoverageDays: replenishment.targetCoverageDays,
         currency: String(row.purchase_cost_currency_code),
         stockValue: cost * stock, currentUnitCost: cost, lastPurchaseCost: lastCost,
+        lastPurchaseCurrency: row.last_purchase_base_currency ?? null,
         lastPurchaseAt: row.last_purchase_at ?? null, lastSupplierName: row.last_supplier_name ?? null,
       };
     });

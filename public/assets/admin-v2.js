@@ -614,26 +614,55 @@ function renderPurchaseCart() {
   $("#purchase-subtotal").textContent=purchaseCart.length?formatMoney(subtotal,currency):"—";
   $("#purchase-discount-preview").textContent=purchaseCart.length?formatMoney(discount,currency):"—";
   $("#purchase-total").textContent=purchaseCart.length?formatMoney(total,currency):"—";
+  const converted=convertPurchaseAmount(total,String(currency).toUpperCase());
+  $("#purchase-base-total").textContent=purchaseCart.length&&converted!==null?formatMoney(converted,data.currencySettings?.baseCurrency||"NIO"):(purchaseCart.length?"Tasa pendiente":"—");
+  renderPurchaseFxSummary();
   const payment=$("#purchase-initial-payment");
   if(payment){payment.max=String(total);if(Number(payment.value)>total)payment.value=String(total);}
+}
+function purchaseConversion(currency) {
+  const settings=data.currencySettings||{};
+  const base=String(settings.baseCurrency||"NIO").toUpperCase();
+  if(currency===base)return 1;
+  const rate=Number(settings.usdToNioRate);
+  if(!Number.isFinite(rate)||rate<=0)return null;
+  if(base==="NIO"&&currency==="USD")return rate;
+  if(base==="USD"&&currency==="NIO")return 1/rate;
+  return null;
+}
+function convertPurchaseAmount(amount,currency) {
+  const conversion=purchaseConversion(currency);
+  return conversion===null?null:Number(amount)*conversion;
+}
+function renderPurchaseFxSummary() {
+  const host=$("#purchase-fx-summary");if(!host)return;
+  const currency=String($("#purchase-currency")?.value||"NIO").toUpperCase();
+  const base=String(data.currencySettings?.baseCurrency||"NIO").toUpperCase();
+  const conversion=purchaseConversion(currency);
+  if(conversion===null) {
+    host.textContent="Falta configurar 1 USD = C$… en Ajustes. No se puede registrar esta entrada hasta definir la tasa.";
+    return;
+  }
+  if(currency===base) {
+    host.textContent="Compra e inventario en "+base+". No requiere conversión.";
+    return;
+  }
+  const rate=Number(data.currencySettings?.usdToNioRate);
+  host.textContent="Tasa guardada: 1 USD = C$"+rate.toLocaleString("es-NI",{minimumFractionDigits:2,maximumFractionDigits:6})+". La factura "+currency+" se conservará y el costo de inventario se guardará en "+base+".";
 }
 function syncPurchaseProductOptions() {
   const currency=$("#purchase-currency")?.value||"";
   const select=$("#purchase-product");if(!select)return;
   const selected=select.value;
-  const products=(data.products||[]).filter(item=>String(item.purchaseCostCurrencyCode||item.price?.currency||"").toUpperCase()===String(currency).toUpperCase());
+  const products=data.products||[];
   select.innerHTML='<option value="">Seleccionar producto</option>'+products.map(item=>'<option value="'+escapeHtml(item.id)+'">'+escapeHtml(item.name)+'</option>').join("");
   if(products.some(item=>String(item.id)===selected))select.value=selected;
   const product=products.find(item=>String(item.id)===String(select.value));
-  if(product)$("#purchase-unit-cost").value=String(product.purchaseCost??0);
-  else $("#purchase-unit-cost").value="";
-}
-function syncPurchaseSupplier() {
-  const supplier=suppliers.find(item=>String(item.id)===$("#purchase-supplier")?.value);
-  const currency=$("#purchase-currency");
-  if(!supplier){currency.disabled=false;syncPurchaseProductOptions();return;}
-  currency.value=supplier.currencyCode;currency.disabled=true;
-  syncPurchaseProductOptions();renderPurchaseCart();
+  if(product&&String(product.purchaseCostCurrencyCode||product.price?.currency||"").toUpperCase()===String(currency).toUpperCase()) {
+    $("#purchase-unit-cost").value=String(product.purchaseCost??0);
+  } else {
+    $("#purchase-unit-cost").value="";
+  }
 }
 function renderPurchases() {
   const host=$("#purchase-history-table");if(!host)return;
@@ -646,7 +675,10 @@ function renderPurchases() {
   }
   host.innerHTML=purchases.map(item=>{
     const detail=item.items.map(line=>escapeHtml(line.productName)+" × "+Number(line.quantity)).join(", ");
-    return '<tr><td data-label="Fecha">'+escapeHtml(item.purchasedAt)+'</td><td data-label="Proveedor">'+escapeHtml(item.supplierName)+'</td><td data-label="Detalle">'+detail+'</td><td data-label="Total">'+formatMoney(item.total,item.currency)+'</td><td data-label="Pagado">'+formatMoney(item.paid,item.currency)+'</td><td data-label="Pendiente">'+formatMoney(item.balance,item.currency)+'</td><td data-label="Acciones"><button type="button" class="button button-outline purchase-payment-open" data-purchase-payment="'+escapeHtml(item.id)+'">'+(Number(item.balance)>0?"Abonar":"Ver pagos")+'</button></td></tr>';
+    const conversion=item.baseCurrency&&item.baseCurrency!==item.currency
+      ? '<small class="purchase-fx-history">Inventario: '+formatMoney(item.baseTotal,item.baseCurrency)+' · Tasa '+Number(item.exchangeRate).toLocaleString("es-NI",{maximumFractionDigits:10})+'</small>'
+      : '<small class="purchase-fx-history">Inventario en '+escapeHtml(item.baseCurrency||item.currency)+'</small>';
+    return '<tr><td data-label="Fecha">'+escapeHtml(item.purchasedAt)+'</td><td data-label="Proveedor">'+escapeHtml(item.supplierName)+'</td><td data-label="Detalle">'+detail+conversion+'</td><td data-label="Total">'+formatMoney(item.total,item.currency)+'</td><td data-label="Pagado">'+formatMoney(item.paid,item.currency)+'</td><td data-label="Pendiente">'+formatMoney(item.balance,item.currency)+'</td><td data-label="Acciones"><button type="button" class="button button-outline purchase-payment-open" data-purchase-payment="'+escapeHtml(item.id)+'">'+(Number(item.balance)>0?"Abonar":"Ver pagos")+'</button></td></tr>';
   }).join("")||'<tr><td colspan="7" class="muted">Todavía no hay compras registradas.</td></tr>';
   host.querySelectorAll("[data-purchase-payment]").forEach(button=>button.addEventListener("click",()=>void openPurchasePayment(button.dataset.purchasePayment)));
 }
@@ -683,7 +715,7 @@ async function refreshInventoryIntelligence() {
   if(host)host.innerHTML=inventoryIntelligence.map(item=>{
     const stockStatus=item.status==="out"?"Agotado":item.status==="low"?"Stock bajo":"Normal";
     const coverage=item.coverageDays===null?"Sin rotación":Number(item.coverageDays).toLocaleString("es-NI",{maximumFractionDigits:1})+" días";
-    const lastCost=item.lastPurchaseCost===null?"—":formatMoney(item.lastPurchaseCost,item.currency);
+    const lastCost=item.lastPurchaseCost===null?"—":formatMoney(item.lastPurchaseCost,item.lastPurchaseCurrency||item.currency);
     return '<tr><td data-label="Producto"><strong>'+escapeHtml(item.productName)+'</strong><small class="inventory-intelligence-status '+escapeHtml(item.status)+'">'+stockStatus+'</small></td><td data-label="Stock">'+Number(item.stock).toLocaleString("es-NI")+'</td><td data-label="Vendidos · 30 días">'+Number(item.unitsSold30d).toLocaleString("es-NI")+'</td><td data-label="Cobertura">'+coverage+'</td><td data-label="Reponer">'+Number(item.suggestedReorder||0).toLocaleString("es-NI")+'</td><td data-label="Último proveedor">'+escapeHtml(item.lastSupplierName||"—")+'</td><td data-label="Último costo">'+lastCost+'</td></tr>';
   }).join("")||'<tr><td colspan="7" class="muted">Todavía no hay productos en el inventario.</td></tr>';
 
@@ -825,6 +857,8 @@ function initializeProcurement() {
   purchaseForm.addEventListener("submit",async event=>{
     event.preventDefault();
     if(!purchaseCart.length){message("#purchase-message","Agregá al menos un producto recibido.",true);return;}
+    const selectedCurrency=String($("#purchase-currency").value||"").toUpperCase();
+    if(purchaseConversion(selectedCurrency)===null){message("#purchase-message","Configurá la tasa USD/NIO en Ajustes antes de registrar esta compra.",true);return;}
     const button=$("#purchase-submit");button.disabled=true;
     const payload={
       supplierId:$("#purchase-supplier").value,currency:$("#purchase-currency").value,
