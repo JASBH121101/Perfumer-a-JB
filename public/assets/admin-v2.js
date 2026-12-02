@@ -2482,14 +2482,22 @@ function updateSaleInitialPaymentSummary({ refreshAutoAmount = false } = {}) {
   const totalLabel=$("#sale-initial-payment-total");
   if(totalLabel)totalLabel.textContent=Number.isFinite(received)?formatMoney(received,currency):"Revisá los importes";
   const balance=total-received;
+  const overpaid=received>total+0.005;
   const note=$("#sale-initial-payment-balance");
   if(note){
     if(!Number.isFinite(total)||!Number.isFinite(received))note.textContent="Revisá los importes introducidos.";
+    else if(overpaid)note.textContent="Los pagos superan el total de la venta en "+formatMoney(received-total,currency)+".";
     else if(isCredit)note.textContent="Saldo a crédito: "+formatMoney(Math.max(0,balance),currency)+". "+(balance>0?"Se asociará al cliente.":"La venta quedará liquidada.");
     else note.textContent=Math.abs(balance)<0.005?"El total está cubierto.":"Falta recibir "+formatMoney(Math.max(0,balance),currency)+" para completar el total.";
   }
   const due=$("#sale-due-date");
   if(due)due.required=isCredit&&balance>0;
+  const submit=$("#sale-form button[type=submit]");
+  if(submit){
+    const valid=Number.isFinite(total)&&Number.isFinite(received)&&!overpaid&&
+      (isCredit||Math.abs(balance)<0.005);
+    submit.disabled=!valid;
+  }
 }
 function resetSaleInitialPaymentRows() {
   const container=$("#sale-initial-payment-rows");
