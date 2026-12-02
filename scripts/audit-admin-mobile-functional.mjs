@@ -630,7 +630,11 @@ try{
   },null,{timeout:10000});
   const initialPaymentHistory=await page.locator("#credit-payment-history").innerText();
   assert.match(initialPaymentHistory,/Prima inicial/u,"Payment history must include the original down payment; history state: "+initialPaymentHistory);
-  await page.locator("#credit-payment-amount").fill("100");
+  await page.locator("#credit-payment-rows [data-credit-payment-amount]").nth(0).fill("60");
+  await page.locator("#credit-payment-rows [data-credit-payment-method]").nth(0).selectOption("cash");
+  await page.locator("#add-credit-payment-line").click();
+  await page.locator("#credit-payment-rows [data-credit-payment-amount]").nth(1).fill("40");
+  await page.locator("#credit-payment-rows [data-credit-payment-method]").nth(1).selectOption("transfer");
   await page.locator("#credit-payment-form button[type=submit]").click();
   await page.waitForFunction(()=>document.querySelector("#credit-payment-message")?.textContent.includes("Abono registrado"));
   assert.match(await page.locator("#credit-orders-table").innerText(),/900/u,"A C$100 installment must reduce the C$1,000 balance to C$900");
@@ -639,21 +643,21 @@ try{
     const token=sessionStorage.getItem("jb_session_token");
     const response=await fetch("/api/admin/sales/orders/"+encodeURIComponent(orderId)+"/payments",{
       method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},
-      body:JSON.stringify({amount:901,paidAt:document.querySelector("#credit-payment-date").value,paymentMethod:"cash"})
+      body:JSON.stringify({payments:[{amount:901,paymentMethod:"cash"}],paidAt:document.querySelector("#credit-payment-date").value})
     });
     return {status:response.status,body:await response.json()};
   },{orderId:creditOrderId});
   assert.equal(overpayment.status,400,"Server must reject an installment greater than the current balance");
   assert.match(overpayment.body.message,/no puede superar/u);
   assert.match(await page.locator("#credit-orders-table").innerText(),/900/u,"Rejected overpayment must not alter the receivable");
-  await page.locator("#credit-payment-amount").fill("900");
+  await page.locator("#credit-payment-rows [data-credit-payment-amount]").nth(0).fill("900");
   await page.locator("#credit-payment-form button[type=submit]").click();
   await page.waitForFunction(()=>document.querySelector("#credit-payment-message")?.textContent.includes("liquidada"));
   assert.match(await page.locator("#credit-orders-table").innerText(),/0,00|0\.00|C\$0/u,"Final installment must settle the credit account");
   assert.equal(await page.locator("#credit-payment-submit").isDisabled(),true,"Settled accounts must not accept additional installments");
   const paymentHistoryText=await page.locator("#credit-payment-history").innerText();
   assert.match(paymentHistoryText,/Prima inicial/u);
-  assert.equal((paymentHistoryText.match(/Abono/g)||[]).length,2,"History must retain both later installments");
+  assert.equal((paymentHistoryText.match(/Abono/g)||[]).length,3,"History must retain both split rows from the first installment and the final installment");
   await page.locator("#credit-payment-close").click();
   assert.match(await page.locator("#credits-credit-outstanding").innerText(),/—|Sin saldos/u,"Fully settled credit must leave no receivable balance");
 
