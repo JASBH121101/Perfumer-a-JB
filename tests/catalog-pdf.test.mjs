@@ -255,7 +255,9 @@ test("PDF uses full-width product cards and readable olfactory detail columns", 
   const readableGrid = html.indexOf(".grid{grid-template-columns:minmax(0,1fr);gap:8px}");
   assert.ok(baseGrid >= 0, "The base catalog grid rule remains identifiable");
   assert.ok(readableGrid > baseGrid, "The readable single-column print layout overrides the two-column base grid");
-  assert.match(html, /\.product-card\{grid-template-columns:minmax\(108px,21%\) minmax\(0,1fr\);gap:12px;padding:8px 10px;align-items:center\}/u);
+  assert.match(html, /\.product-card\{grid-template-columns:minmax\(50mm,34%\) minmax\(0,1fr\);gap:11px;padding:7px 8px;align-items:stretch\}/u);
+  assert.match(html, /\.product-visual\{position:relative;display:block;min-width:0;width:100%;height:40mm;min-height:40mm;padding:0;border:0;overflow:hidden/u);
+  assert.match(html, /data-product-image-frame="true"[^>]*loading="eager" decoding="async"/u);
   assert.match(html, /\.product-notes\{display:grid;gap:2px;margin:5px 0 0/u);
   assert.match(html, /\.product-specs\{display:flex;align-items:center;gap:4px;flex-wrap:wrap/u);
   assert.match(html, /\.product-notes div\{display:grid;grid-template-columns:48px minmax\(0,1fr\)/u);
