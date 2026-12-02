@@ -144,7 +144,7 @@ test("Operation menus and subviews remain touch-friendly and responsive",()=>{
 });
 
 
-test("Settings module groups existing configuration controls into four operation categories",()=>{
+test("Settings module groups existing configuration controls into five operation categories",()=>{
   const start=html.indexOf('id="admin-panel-settings"');
   const end=html.indexOf('id="product-editor"',start);
   const panel=html.slice(start,end);
@@ -165,7 +165,7 @@ test("Settings module groups existing configuration controls into four operation
 
 test("PWA shell precaches the operation controller and rotates its shell cache",()=>{
   assert.match(html,/admin-operations-navigation\.js\?v=20261130-settings-operations-v1/u);
-  assert.match(worker,/perfumeria-jb-admin-shell-v53/u);
+  assert.match(worker,/perfumeria-jb-admin-shell-v54/u);
   assert.match(worker,/"\/assets\/admin-operations-navigation\.js"/u);
   assert.match(worker,/cache\.addAll\(STATIC_ASSETS\)/u);
 });

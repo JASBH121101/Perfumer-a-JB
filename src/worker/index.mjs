@@ -294,10 +294,12 @@ async function handleAdmin(request, url, application, database, now, env) {
   }
 
   if (pathname === "/api/admin/currency-settings" && request.method === "PUT") {
-    assertSameOrigin(request,url,env);
-    try { return json({success:true,settings:await application.updateCurrencySettings(await readJson(request))}); }
-    catch(error) {
-      if(error instanceof TypeError) throw new HttpError(400,"invalid_currency_settings",error.message);
+    assertSameOrigin(request, url, env);
+    try {
+      const settings = await application.updateCurrencySettings(await readJson(request));
+      return json({ success: true, settings });
+    } catch (error) {
+      if (error instanceof TypeError) throw new HttpError(400, "invalid_currency_settings", error.message);
       throw error;
     }
   }
