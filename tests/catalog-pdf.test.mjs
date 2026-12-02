@@ -255,7 +255,7 @@ test("PDF uses full-width product cards and readable olfactory detail columns", 
   const readableGrid = html.indexOf(".grid{grid-template-columns:minmax(0,1fr);gap:8px}");
   assert.ok(baseGrid >= 0, "The base catalog grid rule remains identifiable");
   assert.ok(readableGrid > baseGrid, "The readable single-column print layout overrides the two-column base grid");
-  assert.match(html, /\.product-card\{grid-template-columns:minmax\(50mm,34%\) minmax\(0,1fr\);gap:11px;padding:7px 8px;align-items:stretch\}/u);
+  assert.match(html, /\.product-card\{grid-template-columns:minmax\(42mm,29%\) minmax\(0,1fr\);gap:10px;padding:6px 8px;align-items:center\}/u);
   assert.match(html, /\.product-visual\{position:relative;display:block;min-width:0;width:100%;height:34mm;min-height:34mm;padding:0;border:0;overflow:hidden/u);
   assert.match(html, /data-product-image-frame="true"[^>]*loading="eager" decoding="async"/u);
   assert.ok(html.includes("body.pdf-template-editorial .product-copy .inspiration{color:#674820}"));
@@ -482,7 +482,7 @@ test("PDF uses a tighter photo frame and flows inspiration products into availab
       { id: "inspiration", name: "Perfume inspiración", status: "published", productType: "perfume", attributes: { classification: "Inspiración", inspiredBy: "Referencia" } },
     ],
   });
-  assert.match(html, /height:34mm;min-height:34mm/u);
-  assert.match(html, /\\.inspiration-collection\\.starts-new-page\\{break-before:auto;page-break-before:auto\\}/u);
-  assert.doesNotMatch(html, /\\.inspiration-collection\\.starts-new-page\\{break-before:page/u);
+  assert.ok(html.includes("height:34mm;min-height:34mm"));
+  assert.ok(html.includes(".inspiration-collection.starts-new-page{break-before:auto;page-break-before:auto}"));
+  assert.equal(html.includes(".inspiration-collection.starts-new-page{break-before:page"), false);
 });
