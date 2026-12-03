@@ -1984,7 +1984,7 @@ export class PostgresCatalogRepository {
       payment.baseCurrency, payment.baseAmountMinor, String(payment.exchangeRateToBase),
       payment.paidAt, now,
     ]);
-    if (!result?.id) throw new Error("El abono supera el saldo pendiente o la compra ya no existe");
+    if (!result?.id) return null;
     const payments = await this.listPurchasePayments(orderId);
     return { order: (await this.listPurchases({ limit: 200 })).find(item => item.id === String(orderId)) ?? null, payments };
   }
