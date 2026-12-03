@@ -31,7 +31,7 @@ test("Split payment controls adapt to mobile without horizontal layout requireme
 
 
 test("Sale registration rejects overpayment and incomplete cash collection before submit", () => {
-  assert.match(admin, /const overpaid = received > total \\+ 0\\.005/u);
+  assert.match(admin, /const overpaid = received > total \+ 0\.005/u);
   assert.match(admin, /!overpaid/u);
   assert.match(admin, /Math\\.abs\\(balance\\) < 0\\.005/u);
 });
