@@ -1762,7 +1762,7 @@ export class PostgresCatalogRepository {
     const currency = (await this.listEnabledCurrencies()).find(item => item.code === row.currency_code);
     const scale = 10 ** (currency?.minorUnit ?? 2);
     const rows = await this.queryAll(`
-      SELECT p.id, p.amount_minor, p.payment_method, p.base_currency_code,
+      SELECT p.id, p.amount_minor, p.payment_method, p.payment_kind, p.base_currency_code,
         p.base_amount_minor, p.exchange_rate_to_base, p.paid_at, p.created_at,
         base_currency.minor_unit AS base_minor_unit
       FROM purchase_order_payments p
@@ -1773,6 +1773,7 @@ export class PostgresCatalogRepository {
     return rows.map(payment => ({
       id: String(payment.id), amount: Number(payment.amount_minor) / scale,
       currency: row.currency_code, paymentMethod: String(payment.payment_method),
+      paymentKind: String(payment.payment_kind ?? "installment"),
       baseCurrency: payment.base_currency_code == null ? null : String(payment.base_currency_code),
       baseAmount: payment.base_amount_minor == null ? null :
         Number(payment.base_amount_minor) / (10 ** (Number.isInteger(payment.base_minor_unit) ? payment.base_minor_unit : 2)),
@@ -1828,8 +1829,8 @@ export class PostgresCatalogRepository {
           (id, supplier_id, currency_code, base_currency_code, exchange_rate, invoice_number, status,
            subtotal_minor, discount_minor, total_minor, base_subtotal_minor, base_discount_minor,
            base_total_minor, paid_minor, balance_minor, due_date, purchased_at, notes, created_at, updated_at)
-        VALUES (?, ?, ?, ?, ?, ?, 'received', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-        RETURNING id, base_currency_code
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        RETURNING id, base_currency_code, status
       ),
       input_rows AS (
         SELECT * FROM jsonb_to_recordset(?::jsonb) AS x(
@@ -1856,7 +1857,7 @@ export class PostgresCatalogRepository {
         FROM inserted_items i
         JOIN input_rows x ON x.id = i.id
         CROSS JOIN order_row o
-        WHERE p.id = i.product_id
+        WHERE p.id = i.product_id AND o.status = 'received'
         RETURNING p.id, p.name, p.stock_quantity, i.quantity, x.movement_id
       ),
       inserted_movements AS (
@@ -1871,21 +1872,21 @@ export class PostgresCatalogRepository {
       ),
       inserted_payment AS (
         INSERT INTO purchase_order_payments
-          (id, order_id, amount_minor, payment_method, base_currency_code,
+          (id, order_id, amount_minor, payment_method, payment_kind, base_currency_code,
            base_amount_minor, exchange_rate_to_base, paid_at, created_at)
-        SELECT ?, o.id, ?, ?, ?, ?, ?, ?, ?
+        SELECT ?, o.id, ?, ?, ?, ?, ?, ?, ?, ?
         FROM order_row o WHERE ? > 0
         RETURNING id
       )
       SELECT id FROM order_row
     `, [
       order.id, order.supplierId, order.currency, order.baseCurrency, String(order.exchangeRate),
-      order.invoiceNumber, order.subtotalMinor, order.discountMinor, order.totalMinor,
+      order.invoiceNumber, order.status ?? "received", order.subtotalMinor, order.discountMinor,
       order.baseSubtotalMinor, order.baseDiscountMinor, order.baseTotalMinor,
       order.paidMinor, order.balanceMinor, order.dueDate, order.purchasedAt, order.notes, now, now,
       JSON.stringify(itemPayload), now, now,
       order.movementReason, now,
-      order.initialPaymentId, order.paidMinor, order.paymentMethod,
+      order.initialPaymentId, order.paidMinor, order.paymentMethod, order.initialPaymentKind ?? "installment",
       order.initialPaymentBaseCurrency ?? order.baseCurrency,
       order.initialPaymentBaseAmountMinor ?? order.paidMinor,
       String(order.initialPaymentExchangeRateToBase ?? order.exchangeRate),
@@ -1908,15 +1909,15 @@ export class PostgresCatalogRepository {
       ),
       inserted AS (
         INSERT INTO purchase_order_payments
-          (id, order_id, amount_minor, payment_method, base_currency_code,
+          (id, order_id, amount_minor, payment_method, payment_kind, base_currency_code,
            base_amount_minor, exchange_rate_to_base, paid_at, created_at)
-        SELECT ?, updated.id, ?, ?, ?, ?, ?, ?, ? FROM updated
+        SELECT ?, updated.id, ?, ?, ?, ?, ?, ?, ?, ? FROM updated
         RETURNING id
       )
       SELECT id FROM updated
     `, [
       payment.amountMinor, payment.amountMinor, now, String(orderId), payment.amountMinor,
-      payment.id, payment.amountMinor, payment.paymentMethod,
+      payment.id, payment.amountMinor, payment.paymentMethod, payment.paymentKind ?? "installment",
       payment.baseCurrency, payment.baseAmountMinor, String(payment.exchangeRateToBase),
       payment.paidAt, now,
     ]);
