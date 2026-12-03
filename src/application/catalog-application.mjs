@@ -142,7 +142,7 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
       const validDate = value => {
         if (value === null || value === undefined) return true;
         const dateValue = String(value);
-        if (!/^\\d{4}-\\d{2}-\\d{2}$/u.test(dateValue)) return false;
+        if (!/^\d{4}-\d{2}-\d{2}$/u.test(dateValue)) return false;
         const parsed = new Date(dateValue + "T12:00:00Z");
         return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === dateValue;
       };
