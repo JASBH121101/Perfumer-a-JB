@@ -18,7 +18,7 @@ function syncCatalogUrl({ push = false } = {}) {
   const target = buildShopifyCatalogUrl(location.href, state);
   const method = push ? "pushState" : "replaceState";
   history[method](
-    { ...history.state, jbCatalogState: true, jbProductModal: Boolean(state.productSlug) },
+    { ...history.state, jbCatalogState: true, jbProductModal: false },
     "",
     target,
   );
