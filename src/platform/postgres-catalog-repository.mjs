@@ -1829,7 +1829,7 @@ export class PostgresCatalogRepository {
           (id, supplier_id, currency_code, base_currency_code, exchange_rate, invoice_number, status,
            subtotal_minor, discount_minor, total_minor, base_subtotal_minor, base_discount_minor,
            base_total_minor, paid_minor, balance_minor, due_date, purchased_at, notes, created_at, updated_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         RETURNING id, base_currency_code, status
       ),
       input_rows AS (
@@ -1881,7 +1881,7 @@ export class PostgresCatalogRepository {
       SELECT id FROM order_row
     `, [
       order.id, order.supplierId, order.currency, order.baseCurrency, String(order.exchangeRate),
-      order.invoiceNumber, order.status ?? "received", order.subtotalMinor, order.discountMinor,
+      order.invoiceNumber, order.status ?? "received", order.subtotalMinor, order.discountMinor, order.totalMinor,
       order.baseSubtotalMinor, order.baseDiscountMinor, order.baseTotalMinor,
       order.paidMinor, order.balanceMinor, order.dueDate, order.purchasedAt, order.notes, now, now,
       JSON.stringify(itemPayload), now, now,
