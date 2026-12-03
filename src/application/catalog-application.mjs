@@ -842,7 +842,7 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
           pages: page.pages,
           categories: availableCategories,
           segments: page.segments,
-          collections: buildCatalogCollectionIndex({ categories: availableCategories, segments: page.segments }),
+          collections: buildCatalogCollectionIndex({ categories: availableCategories, segments: page.segments, products: projectedProducts }),
           search: String(filters.q ?? filters.search ?? "").trim(),
           selectedCategory: categoryLookup?.slug ?? "",
           selectedSegment: page.selectedSegment ?? "",
