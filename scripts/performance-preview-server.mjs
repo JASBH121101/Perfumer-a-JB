@@ -693,7 +693,7 @@ const server = createServer(async (request, response) => {
         return;
       }
 
-      const syntheticPurchasePaymentMatch = pathname.match(/^\\/api\\/admin\\/purchases\\/([^/]+)\\/payments$/u);
+      const syntheticPurchasePaymentMatch = pathname.match(/^\/api\/admin\/purchases\/([^/]+)\/payments$/u);
       if (request.method === "POST" && syntheticPurchasePaymentMatch) {
         if (!isSyntheticAdminRequest(request)) {
           sendJson(response, 401, { message: "Sesión sintética requerida." });
@@ -711,7 +711,7 @@ const server = createServer(async (request, response) => {
           const paymentMethod = String(payload.paymentMethod||"cash");
           if (!["cash","transfer","card","other"].includes(paymentMethod)) throw new TypeError("La forma de pago no es válida.");
           const paidAt = String(payload.paidAt||"");
-          if (!/^\\d{4}-\\d{2}-\\d{2}$/u.test(paidAt)||!Number.isFinite(new Date(paidAt+"T12:00:00Z").getTime())) {
+          if (!/^\d{4}-\d{2}-\d{2}$/u.test(paidAt)||!Number.isFinite(new Date(paidAt+"T12:00:00Z").getTime())) {
             throw new TypeError("La fecha del abono no es válida.");
           }
           const baseCurrency = String(currencySettings.baseCurrency||"NIO").toUpperCase();
