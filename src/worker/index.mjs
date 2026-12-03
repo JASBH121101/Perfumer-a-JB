@@ -1,5 +1,5 @@
 import { normalizeStorefrontSettings } from "../domain/storefront-settings.mjs";
-import { createCatalogApplication, PurchaseStateConflictError } from "../application/catalog-application.mjs";
+import { createCatalogApplication, PurchasePaymentConflictError, PurchaseStateConflictError } from "../application/catalog-application.mjs";
 import { PostgresCatalogRepository } from "../platform/postgres-catalog-repository.mjs";
 import { NeonDatabase } from "../platform/neon-database.mjs";
 import { checkOwnerAuthRateLimit, checkPublicCatalogRateLimit, checkPublicAdvisorRateLimit, checkPublicMediaRateLimit } from "./security-guard.mjs";
@@ -450,6 +450,9 @@ async function handleAdmin(request, url, application, database, now, env) {
       const result = await application.registerPurchasePayment(decodeURIComponent(purchasePaymentMatch[1]), await readJson(request));
       return json({ success: true, ...result }, 201);
     } catch (error) {
+      if (error instanceof PurchasePaymentConflictError) {
+        throw new HttpError(409, "purchase_payment_conflict", error.message);
+      }
       if (error instanceof TypeError) throw new HttpError(400, "invalid_purchase_payment", error.message);
       throw error;
     }
