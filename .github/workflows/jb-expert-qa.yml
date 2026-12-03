@@ -404,6 +404,17 @@ jobs:
             --output=.jb-expert-qa/reports/admin-catalog-settings.json \
             --screenshots=.jb-expert-qa/reports/admin-catalog-settings-evidence
 
+      - name: Auditoría comercial del catálogo público — pedido WhatsApp y PDF
+        if: steps.source.outputs.found == 'true' && (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.run_full_qa) || (github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/hybrid-sales-payments-recertification')))
+        env:
+          PLAYWRIGHT_MODULE: ${{ runner.temp }}/jb-expert-qa/node_modules/playwright/index.mjs
+          TARGET_URL: http://127.0.0.1:8787/
+        run: |
+          set -euo pipefail
+          node scripts/audit-public-commercial-flow.mjs \
+            --url="$TARGET_URL" \
+            --output=.jb-expert-qa/reports/public-commercial-flow.json
+
       - name: Detener preview visual local de la PR
         if: always() && (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.run_full_qa) || (github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/hybrid-sales-payments-recertification')))
         run: |
