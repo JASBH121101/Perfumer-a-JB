@@ -262,14 +262,24 @@ try {
 
   const amberQuantity = page.locator('input[data-order-quantity="amber-night"]');
   await amberQuantity.fill("3");
+  await amberQuantity.press("Tab");
+  await page.waitForFunction(() => {
+    const href = document.querySelector("#send-order-whatsapp")?.getAttribute("href") || "";
+    if (!href) return false;
+    const message = new URL(href).searchParams.get("text") || "";
+    return message.includes("Amber Night × 3");
+  }, null, { timeout: 5000 });
   const whatsappHref = await page.locator("#send-order-whatsapp").getAttribute("href");
   const whatsappUrl = new URL(whatsappHref);
-  const whatsappMessage = decodeURIComponent(whatsappUrl.searchParams.get("text") || "");
+  const whatsappMessage = whatsappUrl.searchParams.get("text") || "";
   verify(whatsappUrl.hostname === "wa.me" && whatsappUrl.pathname === "/50588887777", "Order uses only the primary public WhatsApp contact", {
     hostname: whatsappUrl.hostname,
     recipient: whatsappUrl.pathname.slice(1),
   });
-  verify(whatsappMessage.includes("Amber Night × 3") && whatsappMessage.includes("Yara Candy × 1"), "WhatsApp request includes the selected products and adjusted quantities");
+  verify(whatsappMessage.includes("Amber Night × 3") && whatsappMessage.includes("Yara Candy × 1"), "WhatsApp request includes the selected products and adjusted quantities", {
+    message: whatsappMessage,
+    amberQuantity: await page.locator('input[data-order-quantity="amber-night"]').inputValue(),
+  });
   verify(whatsappMessage.includes("Bajo pedido") && whatsappMessage.includes("no confirma una compra ni un pago"), "WhatsApp request preserves availability and the non-binding order disclaimer");
   verify(!whatsappMessage.includes("50586665555") && !whatsappMessage.includes("50589990000"), "WhatsApp request does not leak secondary or private contact numbers");
   verify(!whatsappMessage.includes("purchaseCost") && !whatsappMessage.includes("stockQuantity"), "WhatsApp request excludes internal purchase and stock fields");
