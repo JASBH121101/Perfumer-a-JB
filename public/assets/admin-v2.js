@@ -2890,8 +2890,8 @@ function syncSaleModeFields() {
 function addSaleCartItem() {
   const productId=String($("#sale-product")?.value||""),product=data.products.find(p=>String(p.id)===productId);
   if(!product){message("#sale-message","Seleccioná un producto válido.",true);return;}
-  const currency=String(product.purchaseCostCurrencyCode||product.price?.currency||"").toUpperCase();
-  if(currency!==String($("#sale-currency").value||"").toUpperCase()||(saleCart.length&&saleCart[0].currency!==currency)){message("#sale-message","No se pueden mezclar productos de distintas monedas en una misma venta.",true);return;}
+  const currency=String($("#sale-currency").value||data.settings?.primaryCurrency||"NIO").toUpperCase();
+  if(saleCart.length&&saleCart[0].currency!==currency){message("#sale-message","No se pueden mezclar monedas de factura dentro de una misma venta.",true);return;}
   const quantity=Number($("#sale-form [name=quantity]").value),price=Number($("#sale-unit-sale-price").value);
   const existing=saleCart.find(i=>i.productId===productId),next=quantity+Number(existing?.quantity||0),stock=Number(product.stockQuantity||0);
   if(next>stock&&product.attributes?.availability!=="on_order"){message("#sale-message","La cantidad supera las existencias disponibles de "+product.name+".",true);return;}
