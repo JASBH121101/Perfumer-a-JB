@@ -39,6 +39,33 @@ function resolveCurrencyExchangeRate(fromCurrency, toCurrency, usdToNioRate) {
   return null;
 }
 
+function normalizeCashRegisterAmounts(rawAmounts, currencies, label) {
+  if (!rawAmounts || typeof rawAmounts !== "object" || Array.isArray(rawAmounts)) {
+    throw new TypeError("Ingresá los importes de apertura o arqueo por moneda");
+  }
+  const supported = new Map(currencies.map(currency => [String(currency.code).toUpperCase(), currency]));
+  for (const code of Object.keys(rawAmounts)) {
+    if (!supported.has(String(code).toUpperCase())) {
+      throw new TypeError("La moneda " + code + " no está habilitada para caja");
+    }
+  }
+  if (!supported.size) throw new TypeError("No hay monedas habilitadas para abrir caja");
+  return [...supported.values()].map(currency => {
+    const code = String(currency.code).toUpperCase();
+    if (!Object.prototype.hasOwnProperty.call(rawAmounts, code)) {
+      throw new TypeError("Falta el importe de " + code + " en " + label);
+    }
+    const amount = Number(rawAmounts[code]);
+    const minorUnit = Number.isInteger(currency.minorUnit) ? currency.minorUnit : 2;
+    const precision = 10 ** minorUnit;
+    if (!Number.isFinite(amount) || amount < 0 || amount > 999999999 ||
+        Math.abs(Math.round(amount * precision) / precision - amount) > 1e-8) {
+      throw new TypeError("El importe de " + code + " debe ser cero o mayor y respetar sus decimales");
+    }
+    return { currency: code, amountMinor: Math.round(amount * precision) };
+  });
+}
+
 function convertCurrencyMinor(amountMinor, fromCurrency, toCurrency, rate) {
   if (!Number.isSafeInteger(amountMinor) || amountMinor < 0 || !Number.isFinite(rate) || rate <= 0) {
     throw new TypeError("El importe o la tasa de conversión no son válidos");
@@ -129,6 +156,98 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
         throw new Error("Stock movement history is not available in this repository");
       }
       return repository.listStockMovements({ limit });
+    },
+
+    async getCashRegisterState() {
+      if (typeof repository.getCashRegisterState !== "function") {
+        throw new Error("Cash register persistence is not available in this repository");
+      }
+      return repository.getCashRegisterState();
+    },
+
+    async openCashRegisterSession(input) {
+      if (!input || typeof input !== "object" || Array.isArray(input)) {
+        throw new TypeError("Los datos de apertura de caja no son válidos");
+      }
+      if (typeof repository.openCashRegisterSession !== "function") {
+        throw new Error("Cash register opening is not available in this repository");
+      }
+      const currencies = await repository.listEnabledCurrencies();
+      const openingBalances = normalizeCashRegisterAmounts(input.openingBalances, currencies, "la apertura");
+      const note = String(input.note ?? "").trim();
+      if (note.length > 500) throw new TypeError("La nota de apertura admite hasta 500 caracteres");
+      const created = await repository.openCashRegisterSession({
+        id: String(typeof idFactory === "function" ? idFactory() : globalThis.crypto.randomUUID()),
+        openingBalances, note,
+      });
+      if (!created) throw new TypeError("Ya existe una caja abierta. Cerrá la sesión actual antes de abrir otra.");
+      return created;
+    },
+
+    async closeCashRegisterSession(input) {
+      if (!input || typeof input !== "object" || Array.isArray(input)) {
+        throw new TypeError("Los datos de cierre de caja no son válidos");
+      }
+      if (typeof repository.getCashRegisterState !== "function" ||
+          typeof repository.closeCashRegisterSession !== "function") {
+        throw new Error("Cash register closing is not available in this repository");
+      }
+      const state = await repository.getCashRegisterState();
+      const session = state?.session;
+      if (!session || session.status !== "open") {
+        throw new TypeError("No hay una sesión de caja abierta para cerrar");
+      }
+      const currencies = (session.balances ?? []).map(balance => ({
+        code: balance.currency, minorUnit: balance.minorUnit,
+      }));
+      const closingBalances = normalizeCashRegisterAmounts(input.closingBalances, currencies, "el arqueo");
+      const note = String(input.note ?? "").trim();
+      if (note.length > 500) throw new TypeError("La nota de cierre admite hasta 500 caracteres");
+      const closed = await repository.closeCashRegisterSession({
+        id: session.id, closingBalances, note,
+      });
+      if (!closed) throw new TypeError("La sesión de caja ya fue cerrada o dejó de estar disponible");
+      return closed;
+    },
+
+    async recordCashRegisterMovement(input) {
+      if (!input || typeof input !== "object" || Array.isArray(input)) {
+        throw new TypeError("El movimiento de caja no es válido");
+      }
+      if (typeof repository.getCashRegisterState !== "function" ||
+          typeof repository.createCashRegisterMovement !== "function") {
+        throw new Error("Manual cash movements are not available in this repository");
+      }
+      const state = await repository.getCashRegisterState();
+      const session = state?.session;
+      if (!session || session.status !== "open") {
+        throw new TypeError("Abrí una sesión de caja antes de registrar entradas o retiros");
+      }
+      const direction = String(input.direction ?? "").trim().toLowerCase();
+      if (!["inflow", "outflow"].includes(direction)) {
+        throw new TypeError("Seleccioná si el efectivo entra o sale de caja");
+      }
+      const currency = String(input.currency ?? "").trim().toUpperCase();
+      const currencyRow = (session.balances ?? []).find(item => item.currency === currency);
+      if (!currencyRow) throw new TypeError("Seleccioná una moneda incluida en la caja abierta");
+      const amount = Number(input.amount);
+      const precision = 10 ** (Number.isInteger(currencyRow.minorUnit) ? currencyRow.minorUnit : 2);
+      if (!Number.isFinite(amount) || amount <= 0 || amount > 999999999 ||
+          Math.abs(Math.round(amount * precision) / precision - amount) > 1e-8) {
+        throw new TypeError("El importe del movimiento debe ser mayor que cero y válido para " + currency);
+      }
+      const reason = String(input.reason ?? "").trim().replace(/\s+/gu, " ");
+      if (reason.length < 2 || reason.length > 160) {
+        throw new TypeError("El motivo debe contener entre 2 y 160 caracteres");
+      }
+      const notes = String(input.notes ?? "").trim();
+      if (notes.length > 500) throw new TypeError("La nota del movimiento admite hasta 500 caracteres");
+      const created = await repository.createCashRegisterMovement({
+        id: String(typeof idFactory === "function" ? idFactory() : globalThis.crypto.randomUUID()),
+        direction, currency, amountMinor: Math.round(amount * precision), reason, notes,
+      });
+      if (!created) throw new TypeError("La caja ya está cerrada. Actualizá el estado antes de continuar.");
+      return created;
     },
 
     async getSalesSummary({ from = null, to = null } = {}) {
