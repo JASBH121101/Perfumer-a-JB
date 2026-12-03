@@ -16,6 +16,13 @@ import {
   getPublicSearchableKeys,
 } from "../engines/site-engine.mjs";
 
+export class PurchaseStateConflictError extends Error {
+  constructor(message = "La compra ya fue recibida o ya no está reservada; no se modificó el inventario.") {
+    super(message);
+    this.name = "PurchaseStateConflictError";
+  }
+}
+
 function assertRepository(repository) {
   const required = [
     "listProducts", "listCategories", "listEnabledCurrencies",
@@ -1205,6 +1212,52 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
         initialPaymentExchangeRateToBase: exchangeRate,
         movementReason: invoiceNumber ? "Entrada por compra · Factura " + invoiceNumber : "Entrada por compra",
       });
+    },
+
+    async receivePurchaseOrder(orderId, input = {}) {
+      if (!input || typeof input !== "object" || Array.isArray(input)) {
+        throw new TypeError("Los datos de recepción no son válidos");
+      }
+      const id = String(orderId ?? "").trim();
+      if (!id) throw new TypeError("El identificador de la compra no es válido");
+      const order = (await repository.listPurchases({ limit: 200 }))
+        .find(item => String(item.id) === id);
+      if (!order) return null;
+      if (order.status !== "reserved") throw new PurchaseStateConflictError();
+
+      const timestampValue = typeof clock === "function" ? clock() : new Date();
+      const clockDate = timestampValue instanceof Date ? timestampValue : new Date(timestampValue);
+      if (!Number.isFinite(clockDate.getTime())) throw new Error("The application clock returned an invalid date");
+      const receivedAt = String(input.receivedAt ?? clockDate.toISOString().slice(0, 10)).trim();
+      if (!/^\d{4}-\d{2}-\d{2}$/u.test(receivedAt) ||
+          new Date(receivedAt + "T12:00:00Z").toISOString().slice(0, 10) !== receivedAt) {
+        throw new TypeError("La fecha de recepción no es válida");
+      }
+      if (receivedAt < String(order.purchasedAt ?? "")) {
+        throw new TypeError("La fecha de recepción no puede ser anterior a la fecha de compra");
+      }
+      if (!Array.isArray(order.items) || order.items.length === 0 ||
+          order.items.some(item => !item.id || !item.productId || !Number.isSafeInteger(Number(item.quantity)) || Number(item.quantity) < 1)) {
+        throw new TypeError("La compra no tiene un detalle de productos válido para recibir");
+      }
+      if (typeof repository.receivePurchaseOrder !== "function") {
+        throw new Error("Purchase receiving is not available in this repository");
+      }
+      const movements = order.items.map(item => ({
+        purchaseItemId: String(item.id),
+        movementId: "stock-purchase-receipt-" + String(
+          typeof idFactory === "function" ? idFactory() : globalThis.crypto.randomUUID(),
+        ),
+      }));
+      const received = await repository.receivePurchaseOrder(id, {
+        receivedAt,
+        movements,
+        movementReason: order.invoiceNumber
+          ? "Recepción de apartado · Factura " + order.invoiceNumber
+          : "Recepción de apartado",
+      });
+      if (!received) throw new PurchaseStateConflictError();
+      return received;
     },
 
     async registerPurchasePayment(orderId, input) {
