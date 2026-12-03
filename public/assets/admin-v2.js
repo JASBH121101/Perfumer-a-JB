@@ -443,6 +443,7 @@ async function verifySession() {
     const result = await api("/api/auth/me");
     if (result.user) { showDashboard(); await refresh(); return; }
   } catch (error) {
+    console.error("Admin session initialization failed:", error instanceof Error ? error.message : String(error));
     if (error?.status === 401) clearAdminSessionToken();
   }
   try {
