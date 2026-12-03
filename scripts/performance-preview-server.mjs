@@ -127,6 +127,9 @@ let syntheticSuppliers = [];
 let syntheticPurchases = [];
 let syntheticPurchasePayments = new Map();
 let syntheticPurchaseSequence = 0;
+let syntheticCashRegisterSession = null;
+let syntheticCashRegisterMovements = [];
+let syntheticCashRegisterSequence = 0;
 let syntheticBootstrapFailures = 0;
 // This state exists only for the lifetime of the local QA preview process.
 
@@ -299,6 +302,30 @@ function buildSyntheticCreditSummary() {
   }
   return [...groups.values()];
 }
+function buildSyntheticCashRegisterState() {
+  const currencies=(adminBootstrap.currencies||[]).filter(item=>item?.enabled!==false);
+  const session=syntheticCashRegisterSession;
+  if(!session)return {currencies,session:null,cashMovements:[]};
+  const movements=[...syntheticCashRegisterMovements];
+  const balances=(session.balances||[]).map(balance=>{
+    const rows=movements.filter(row=>row.currency===balance.currency);
+    const cashIn=rows.filter(row=>row.direction==="inflow").reduce((sum,row)=>sum+Number(row.amount||0),0);
+    const cashOut=rows.filter(row=>row.direction==="outflow").reduce((sum,row)=>sum+Number(row.amount||0),0);
+    const expected=Number(balance.opening||0)+cashIn-cashOut;
+    return {
+      ...balance,cashIn,cashOut,expected,
+      closing:session.status==="closed"?Number(balance.closing||0):null,
+      difference:session.status==="closed"?Number(balance.closing||0)-expected:null
+    };
+  });
+  const grouped=new Map();
+  for(const row of movements){
+    const key=[row.source,row.direction,row.currency].join("|");
+    const current=grouped.get(key)||{source:row.source,direction:row.direction,currency:row.currency,eventCount:0,amount:0};
+    current.eventCount++;current.amount+=Number(row.amount||0);grouped.set(key,current);
+  }
+  return { currencies,session:{...session,balances},cashMovements:[...grouped.values()] };
+}
 let storefrontSettings = { ...DEFAULT_STOREFRONT_SETTINGS };
 
 async function readJsonBody(request, maxBytes = 8192) {
@@ -431,6 +458,7 @@ function apiResponse(pathname, url) {
     if (customerId) orders = orders.filter(order => String(order.customerId) === customerId);
     return { success: true, orders: orders.slice(0, limit) };
   }
+  if (pathname === "/api/admin/cash-register/session") return { success:true,...buildSyntheticCashRegisterState() };
   if (pathname === "/api/admin/sales/credit-summary") return { success: true, summary: buildSyntheticCreditSummary() };
   if (pathname === "/api/admin/finance/reconciliation") return { success: true, reconciliation: buildSyntheticFinanceReconciliation(url) };
   if (pathname === "/api/admin/sales/summary") return { success: true, summary: buildSyntheticSalesSummary(url) };
@@ -530,6 +558,9 @@ const server = createServer(async (request, response) => {
       syntheticPurchases = [];
       syntheticPurchasePayments = new Map();
       syntheticPurchaseSequence = 0;
+      syntheticCashRegisterSession = null;
+      syntheticCashRegisterMovements = [];
+      syntheticCashRegisterSequence = 0;
       syntheticBootstrapFailures = 0;
       sendJson(response, 200, { success: true, reset: true });
       return;
@@ -743,6 +774,75 @@ const server = createServer(async (request, response) => {
           sendJson(response,201,{success:true,order:purchase,payments:syntheticPurchasePayments.get(purchaseId)});
         } catch(error) {
           sendJson(response,400,{message:error instanceof Error?error.message:"Abono sintético inválido."});
+        }
+        return;
+      }
+
+      if (request.method === "POST" && pathname.startsWith("/api/admin/cash-register/")) {
+        if (!isSyntheticAdminRequest(request)) {
+          sendJson(response, 401, { message: "Sesión sintética requerida." });
+          return;
+        }
+        try {
+          const payload = await readJsonBody(request);
+          if (pathname === "/api/admin/cash-register/open") {
+            if (syntheticCashRegisterSession?.status === "open") throw new TypeError("Ya existe una caja abierta.");
+            const openingBalances = payload.openingBalances || {};
+            const currencies = (adminBootstrap.currencies||[]).filter(item=>item?.enabled!==false);
+            const balances = currencies.map(currency=>{
+              const amount=Number(openingBalances[currency.code]);
+              if(!Number.isFinite(amount)||amount<0||amount>999999999||
+                Math.abs(Math.round(amount*100)/100-amount)>1e-8)throw new TypeError("Importe de apertura inválido para "+currency.code);
+              return {currency:currency.code,currencyName:currency.name,minorUnit:currency.minorUnit||2,opening:amount,closing:null};
+            });
+            if(!balances.length)throw new TypeError("No hay monedas habilitadas para abrir caja.");
+            syntheticCashRegisterSession={
+              id:"qa-cash-session-"+(++syntheticCashRegisterSequence),status:"open",
+              openedAt:new Date().toISOString(),closedAt:null,
+              openingNote:String(payload.note||""),closingNote:"",balances
+            };
+            syntheticCashRegisterMovements=[];
+            sendJson(response,201,{success:true,...buildSyntheticCashRegisterState()});
+            return;
+          }
+          if (pathname === "/api/admin/cash-register/close") {
+            if(syntheticCashRegisterSession?.status!=="open")throw new TypeError("No hay una sesión de caja abierta para cerrar.");
+            const closing=payload.closingBalances||{};
+            for(const balance of syntheticCashRegisterSession.balances){
+              const amount=Number(closing[balance.currency]);
+              if(!Number.isFinite(amount)||amount<0||amount>999999999||
+                Math.abs(Math.round(amount*100)/100-amount)>1e-8)throw new TypeError("Arqueo inválido para "+balance.currency);
+              balance.closing=amount;
+            }
+            syntheticCashRegisterSession.status="closed";
+            syntheticCashRegisterSession.closedAt=new Date().toISOString();
+            syntheticCashRegisterSession.closingNote=String(payload.note||"");
+            sendJson(response,200,{success:true,...buildSyntheticCashRegisterState()});
+            return;
+          }
+          if (pathname === "/api/admin/cash-register/movements") {
+            if(syntheticCashRegisterSession?.status!=="open")throw new TypeError("Abrí una sesión de caja antes de registrar entradas o retiros.");
+            const direction=String(payload.direction||"");
+            const currency=String(payload.currency||"").toUpperCase();
+            const balance=syntheticCashRegisterSession.balances.find(item=>item.currency===currency);
+            const amount=Number(payload.amount);
+            const reason=String(payload.reason||"").trim();
+            if(!["inflow","outflow"].includes(direction)||!balance||
+              !Number.isFinite(amount)||amount<=0||amount>999999999||
+              Math.abs(Math.round(amount*100)/100-amount)>1e-8||reason.length<2||reason.length>160) {
+              throw new TypeError("Revisá el tipo, moneda, importe y motivo del movimiento.");
+            }
+            syntheticCashRegisterMovements.push({
+              id:"qa-cash-movement-"+((++syntheticCashRegisterSequence)),
+              source:"manual",direction,currency,amount,reason,
+              notes:String(payload.notes||""),createdAt:new Date().toISOString()
+            });
+            sendJson(response,201,{success:true,...buildSyntheticCashRegisterState()});
+            return;
+          }
+          sendJson(response,404,{message:"Ruta de caja sintética desconocida."});
+        } catch(error) {
+          sendJson(response,400,{message:error instanceof Error?error.message:"Movimiento de caja sintético inválido."});
         }
         return;
       }
