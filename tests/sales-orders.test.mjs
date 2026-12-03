@@ -22,6 +22,7 @@ function createMemoryRepository() {
     async listEnabledCurrencies() { return [{ code: "NIO", minorUnit: 2, enabled: true }, { code: "USD", minorUnit: 2, enabled: true }]; },
     async listFieldDefinitions() { return []; },
     async getCatalogSettings() { return { primaryCurrency: "NIO", photosEnabled: true }; },
+    async getCurrencySettings() { return { baseCurrency: "NIO", usdToNioRate: 36.5 }; },
     async listBusinessContacts() { return []; },
     async listCustomers() { return structuredClone(state.customers); },
     async saveSaleOrder(order) { state.orders.push(structuredClone(order)); return structuredClone(order); },
@@ -41,6 +42,10 @@ function createMemoryRepository() {
       if (!order || order.paymentType !== "credit" || order.balanceMinor < payment.amountMinor || order.balanceMinor <= 0) return null;
       order.paidMinor += payment.amountMinor;
       order.balanceMinor -= payment.amountMinor;
+      if (payment.baseAmountMinor != null) {
+        order.baseCurrency ??= payment.baseCurrency;
+        order.baseReceivedMinor = Number(order.baseReceivedMinor || 0) + payment.baseAmountMinor;
+      }
       state.payments.push(structuredClone(payment));
       return this.getSaleOrder(payment.orderId);
     },
@@ -50,6 +55,13 @@ function createMemoryRepository() {
       if (!order || order.paymentType !== "credit" || order.balanceMinor < total || order.balanceMinor <= 0) return null;
       order.paidMinor += total;
       order.balanceMinor -= total;
+      const baseCurrency = payments[0]?.baseCurrency ?? null;
+      const baseAmounts = payments.map(payment => payment.baseAmountMinor);
+      if (baseCurrency && baseAmounts.every(Number.isSafeInteger)) {
+        if (payments.some(payment => payment.baseCurrency !== baseCurrency)) return null;
+        order.baseCurrency ??= baseCurrency;
+        order.baseReceivedMinor = Number(order.baseReceivedMinor || 0) + baseAmounts.reduce((sum, amount) => sum + amount, 0);
+      }
       state.payments.push(...structuredClone(payments));
       return this.getSaleOrder(payments[0].orderId);
     },
@@ -60,14 +72,26 @@ function createMemoryRepository() {
         : (order?.initialPayment ? [order.initialPayment] : []);
       const initial = initialRows.map(payment => ({
         id: payment.id,
-        amount: payment.amountMinor / 100,
-        currency: order.currency,
+        amount: (payment.tenderAmountMinor ?? payment.amountMinor) / 100,
+        currency: payment.tenderCurrency ?? order.currency,
+        appliedAmount: payment.amountMinor / 100,
+        appliedCurrency: order.currency,
+        exchangeRateToOrder: payment.exchangeRateToOrder ?? 1,
+        baseAmount: payment.baseAmountMinor == null ? null : payment.baseAmountMinor / 100,
+        baseCurrency: payment.baseCurrency ?? null,
+        exchangeRateToBase: payment.exchangeRateToBase ?? null,
         paymentMethod: payment.method,
         paymentKind: "initial",
         paidAt: payment.paidAt,
       }));
       const later = state.payments.filter(item => String(item.orderId) === String(orderId)).map(item => ({
-        id: item.id, amount: item.amountMinor / 100, currency: order.currency,
+        id: item.id, amount: (item.tenderAmountMinor ?? item.amountMinor) / 100,
+        currency: item.tenderCurrency ?? order.currency,
+        appliedAmount: item.amountMinor / 100, appliedCurrency: order.currency,
+        exchangeRateToOrder: item.exchangeRateToOrder ?? 1,
+        baseAmount: item.baseAmountMinor == null ? null : item.baseAmountMinor / 100,
+        baseCurrency: item.baseCurrency ?? null,
+        exchangeRateToBase: item.exchangeRateToBase ?? null,
         paymentMethod: item.method, paymentKind: item.paymentKind, paidAt: item.paidAt,
       }));
       return [...later, ...initial];
