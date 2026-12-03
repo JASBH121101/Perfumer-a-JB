@@ -89,3 +89,13 @@ test("collection navigation and product sharing are connected to the storefront"
   assert.match(store, /id="share-product-link"/u);
   assert.match(css, /\.collection-nav-link\[aria-pressed="true"\]/u);
 });
+
+
+test("Shopify mobile product cards keep inspiration, availability and action labels readable", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const styles = await readFile(new URL("../public/assets/styles.css", import.meta.url), "utf8");
+  const sharing = await readFile(new URL("../public/assets/catalog-sharing.css", import.meta.url), "utf8");
+  assert.match(styles, /\.product-info \.product-inspiration\\{font-size:12px!important;\\}/u);
+  assert.match(styles, /\.product-bottom \.text-link\\{font-size:12px;\\}/u);
+  assert.match(sharing, /\.product-availability\\{font-size:12px\\}/u);
+});
