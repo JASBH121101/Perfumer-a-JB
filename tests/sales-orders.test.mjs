@@ -686,6 +686,31 @@ test("mixed-currency credit installment refuses to exceed the converted outstand
 });
 
 
+test("migration 0013 preserves tender currency and does not invent historical accounting rates", () => {
+  const migration = readFileSync(new URL("../migrations/0013_multicurrency_sales.sql", import.meta.url), "utf8");
+  assert.match(migration, /ADD COLUMN IF NOT EXISTS base_currency_code TEXT REFERENCES currencies\(code\)/u);
+  assert.match(migration, /ADD COLUMN IF NOT EXISTS base_exchange_rate NUMERIC/u);
+  assert.match(migration, /ADD COLUMN IF NOT EXISTS tender_currency_code TEXT REFERENCES currencies\(code\)/u);
+  assert.match(migration, /ADD COLUMN IF NOT EXISTS tender_amount_minor BIGINT/u);
+  assert.match(migration, /exchange_rate_to_order NUMERIC/u);
+  assert.match(migration, /exchange_rate_to_base NUMERIC/u);
+  assert.match(migration, /tender_currency_code = o\.currency_code/u);
+  assert.match(migration, /exchange_rate_to_order = 1/u);
+  assert.doesNotMatch(migration, /UPDATE sales_orders[\s\S]*base_exchange_rate\s*=/u);
+});
+
+test("Admin payment lines expose tender currency and preview the converted invoice amount", () => {
+  const html = readFileSync(new URL("../public/admin/index.html", import.meta.url), "utf8");
+  const script = readFileSync(new URL("../public/assets/admin-v2.js", import.meta.url), "utf8");
+  assert.match(html, /id="sale-initial-payment-rows"/u);
+  assert.match(html, /id="credit-payment-rows"/u);
+  assert.match(script, /data-sale-payment-currency/u);
+  assert.match(script, /data-credit-payment-currency/u);
+  assert.match(script, /function paymentExchangeRate\(/u);
+  assert.match(script, /function convertPaymentAmount\(/u);
+  assert.match(script, /Aplicado a la factura/u);
+});
+
 test("split payment collections are bounded and reject unsupported methods", async () => {
   const repository = createMemoryRepository();
   const app = createCatalogApplication({ repository, idFactory: () => "split-limits" });
