@@ -431,9 +431,18 @@ function closeProductDetail() {
   dialog.close();
 }
 
-async function showDetail(slug, { syncHistory = true } = {}) {
+let skipNextProductHistoryPush = false;
+
+function showProductFromCurrentRoute(slug) {
+  skipNextProductHistoryPush = true;
+  return showDetail(slug);
+}
+
+async function showDetail(slug) {
   const productSlug = String(slug ?? "").trim();
   if (!productSlug) return;
+  const syncHistory = !skipNextProductHistoryPush;
+  skipNextProductHistoryPush = false;
   state.productSlug = productSlug;
   if (syncHistory) {
     history.pushState(
@@ -562,14 +571,14 @@ window.addEventListener("popstate", () => {
     if (dialog?.open) dialog.close();
   }
   void loadCatalog().then(() => {
-    if (next.productSlug) return showDetail(next.productSlug, { syncHistory: false });
+    if (next.productSlug) return showProductFromCurrentRoute(next.productSlug);
   });
 });
 $("#search").value = state.query;
 $("#year").textContent = new Date().getFullYear();
 renderCatalogSkeletons();
 void loadCatalog().then(() => {
-  if (state.productSlug) return showDetail(state.productSlug, { syncHistory: false });
+  if (state.productSlug) return showProductFromCurrentRoute(state.productSlug);
 });
 
 let advisorModulePromise = null;

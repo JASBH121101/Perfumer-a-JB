@@ -74,7 +74,7 @@ test("collection navigation and product sharing are connected to the storefront"
   assert.ok(html.includes("shopify-catalog.css?v=20261203-shopify-navigation-v1"));
   assert.match(store, /renderCollectionNavigation(data.collections || [])/u);
   assert.match(store, /history.pushState/u);
-  assert.match(store, /window.addEventListener("popstate"/u);
+  assert.match(store, /window\.addEventListener\("popstate"/u);
   assert.match(store, /id="copy-product-link"/u);
   assert.match(store, /id="share-product-link"/u);
   assert.match(css, /.collection-nav-link[aria-pressed="true"]/u);
