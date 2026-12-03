@@ -22,14 +22,14 @@ test("product inquiry includes product, displayed price and commercial availabil
     availability: "out_of_stock",
   });
   assert.match(message, /Amber Night/u);
-  assert.match(message, /C\\$800\\.00/u);
+  assert.match(message, /C\$800\.00/u);
   assert.match(message, /Agotado/u);
   assert.doesNotMatch(message, /stockQuantity|purchaseCost|inventario interno/iu);
 });
 
 test("catalog WhatsApp share URL contains only the public catalog link", () => {
   const result = buildCatalogWhatsAppShareUrl("https://perfumeria-jb.pages.dev/");
-  assert.match(result, /^https:\/\/wa\\.me\\/\\?text=/u);
+  assert.match(result, /^https:\/\/wa\.me\/\?text=/u);
   assert.match(decodeURIComponent(result), /https:\/\/perfumeria-jb\\.pages\\.dev\\//u);
   assert.throws(() => buildCatalogWhatsAppShareUrl("javascript:alert(1)"), /HTTP or HTTPS/u);
 });
@@ -43,7 +43,7 @@ test("local QR generator produces a valid scalable SVG without a network service
   qr.addData("https://perfumeria-jb.pages.dev/");
   qr.make();
   const svg = qr.createSvgTag({ cellSize: 6, margin: 4, scalable: true });
-  assert.match(svg, /^<svg[\\s>]/u);
+  assert.match(svg, /^<svg[\s>]/u);
   assert.match(svg, /<path/u);
   assert.doesNotMatch(svg, /<script|https?:\\/\\//iu);
 });
