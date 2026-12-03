@@ -20,6 +20,7 @@ const postMergeSteps = [
   "Auditoría funcional móvil Admin — navegación, formularios, exportaciones y sesión (PR)",
   "Matriz visual de plantillas y campañas del catálogo (PR)",
   "Auditoría funcional del catálogo, configuraciones y contactos (PR)",
+  "Auditoría comercial del catálogo público — pedido WhatsApp y PDF",
   "Detener preview visual local de la PR",
 ];
 
