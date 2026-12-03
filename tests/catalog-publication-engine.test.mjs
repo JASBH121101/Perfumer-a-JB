@@ -1,0 +1,96 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  buildCatalogCollectionIndex,
+  getCatalogProductCollections,
+  isCatalogProductPublic,
+  projectCatalogPublication,
+  resolveCatalogAvailability,
+} from "../public/assets/catalog-publication.js";
+import { buildPublicCatalog, getPublicProductDetail } from "../src/engines/site-engine.mjs";
+import { buildCatalogPdfHtml, filterCatalogProductsForPdf } from "../public/assets/catalog-pdf.js";
+
+test("publication availability uses order flag first and physical stock otherwise", () => {
+  assert.equal(resolveCatalogAvailability({ attributes: { availability: "on_order" }, stockQuantity: 0 }), "on_order");
+  assert.equal(resolveCatalogAvailability({ attributes: {}, stockQuantity: 4 }), "available");
+  assert.equal(resolveCatalogAvailability({ attributes: { availability: "available" }, stockQuantity: 0 }), "out_of_stock");
+  assert.equal(resolveCatalogAvailability({ attributes: {} }), "available");
+});
+
+test("public product projection exposes availability and stable collection references but never stock or cost", () => {
+  const product = {
+    id: "p-1",
+    slug: "amber-night",
+    name: "Amber Night",
+    status: "published",
+    stockQuantity: 0,
+    purchaseCost: 12,
+    attributes: { classification: "Inspiración", commercialFamily: "Árabe", brand: "JB" },
+  };
+  const category = { id: "cat-1", name: "Perfumes", slug: "perfumes" };
+  const fields = projectCatalogPublication(product, { category });
+  assert.equal(fields.availability, "out_of_stock");
+  assert.deepEqual(fields.collectionIds, [
+    "category:perfumes",
+    "classification:inspiracion",
+    "family:arabe",
+  ]);
+  assert.equal(isCatalogProductPublic(product), true);
+  assert.equal(isCatalogProductPublic({ ...product, status: "draft" }), false);
+  assert.equal("stockQuantity" in fields, false);
+  assert.equal("purchaseCost" in fields, false);
+});
+
+test("collection index combines categories and commercial facets without duplicates", () => {
+  const result = buildCatalogCollectionIndex({
+    categories: [
+      { id: "c1", name: "Perfumes", slug: "perfumes", isActive: true },
+      { id: "c2", name: "Oculta", slug: "oculta", isActive: false },
+    ],
+    segments: [
+      { id: "classification:inspiracion", label: "Inspiraciones" },
+      { id: "family:arabe", label: "Árabe" },
+      { id: "family:arabe", label: "Árabe" },
+    ],
+  });
+  assert.deepEqual(result.map(item => item.id), [
+    "category:perfumes",
+    "classification:inspiracion",
+    "family:arabe",
+  ]);
+});
+
+test("Site Engine includes shared availability and collection references in list and detail", () => {
+  const product = {
+    id: "p-1", slug: "amber-night", name: "Amber Night", categoryId: "perfumes",
+    catalogCategoryId: "cat-1", productType: "perfume", status: "published",
+    stockQuantity: 0,
+    attributes: { classification: "Inspiración", commercialFamily: "Árabe", brand: "JB" },
+    prices: { NIO: 800 }, images: [], tags: [],
+  };
+  const categories = [{ id: "cat-1", name: "Perfumes", slug: "perfumes", isActive: true }];
+  const catalog = buildPublicCatalog({ products: [product], categories });
+  assert.equal(catalog.products[0].availability, "out_of_stock");
+  assert.deepEqual(catalog.products[0].collectionIds, [
+    "category:perfumes", "classification:inspiracion", "family:arabe",
+  ]);
+  assert.deepEqual(catalog.collections.map(item => item.id), [
+    "category:perfumes", "classification:inspiracion", "family:arabe",
+  ]);
+  const detail = getPublicProductDetail({ products: [product], categories, slug: "amber-night" });
+  assert.equal(detail.availability, "out_of_stock");
+  assert.deepEqual(detail.collectionIds, catalog.products[0].collectionIds);
+  assert.equal("stockQuantity" in catalog.products[0], false);
+  assert.equal("purchaseCost" in catalog.products[0], false);
+});
+
+test("PDF and web use the same availability rule for zero-stock products", () => {
+  const product = {
+    id: "zero", name: "Sin existencias", status: "published", productType: "perfume",
+    stockQuantity: 0, attributes: { availability: "available" },
+  };
+  assert.equal(filterCatalogProductsForPdf([product], [])[0].id, "zero");
+  assert.deepEqual(filterCatalogProductsForPdf([product], [], { availability: "available" }), []);
+  const html = buildCatalogPdfHtml({ products: [product] });
+  assert.match(html, /Agotado/u);
+});
