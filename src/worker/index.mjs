@@ -556,6 +556,25 @@ async function handleAdmin(request, url, application, database, now, env) {
     }
     return json({ success: true, summary: await application.getSalesSummary({ from, to }) });
   }
+  if (pathname === "/api/admin/finance/reconciliation" && request.method === "GET") {
+    const period = url.searchParams.get("period") || "all";
+    if (!["all", "30d", "month"].includes(period)) throw new HttpError(400, "invalid_period", "El período solicitado no es válido");
+    let from = null, to = null;
+    if (period === "30d") from = new Date(now.getTime() - 30 * 86400000).toISOString().slice(0, 10);
+    if (period === "month") {
+      const month = url.searchParams.get("month") || now.toISOString().slice(0, 7);
+      const match = month.match(/^(\\d{4})-(0[1-9]|1[0-2])$/u);
+      if (!match) throw new HttpError(400, "invalid_month", "El mes solicitado no es válido");
+      from = month + "-01";
+      to = new Date(Date.UTC(Number(match[1]), Number(match[2]), 0)).toISOString().slice(0, 10);
+    }
+    try {
+      return json({ success: true, reconciliation: await application.getFinancialReconciliation({ from, to }) });
+    } catch (error) {
+      if (error instanceof TypeError) throw new HttpError(400, "invalid_finance_range", error.message);
+      throw error;
+    }
+  }
   if (pathname === "/api/admin/sales" && request.method === "POST") {
     assertSameOrigin(request, url, env);
     try { return json({ success: true, sale: await application.createSale(await readJson(request)) }, 201); }
