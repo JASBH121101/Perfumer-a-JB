@@ -495,9 +495,17 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
         : (await repository.listSaleOrders({ orderId: normalizedId, limit: 1 }))[0] ?? null;
       if (!order) throw new TypeError("La cuenta de crédito no existe");
       if (order.paymentType !== "credit") throw new TypeError("Solo se pueden registrar abonos en ventas al crédito");
+      const enabledCurrencies = await repository.listEnabledCurrencies();
       const currency = String(order.currency ?? "").toUpperCase();
-      const currencyDefinition = (await repository.listEnabledCurrencies()).find(item => item.code === currency);
+      const currencyDefinition = enabledCurrencies.find(item => item.code === currency);
       if (!currencyDefinition) throw new TypeError("La moneda de la cuenta ya no está habilitada");
+      const savedCurrencySettings = typeof repository.getCurrencySettings === "function"
+        ? await repository.getCurrencySettings()
+        : { baseCurrency: order.baseCurrency || currency, usdToNioRate: null };
+      const baseCurrency = String(order.baseCurrency ?? savedCurrencySettings?.baseCurrency ?? currency).trim().toUpperCase();
+      const baseCurrencyDefinition = enabledCurrencies.find(item => item.code === baseCurrency);
+      if (!baseCurrencyDefinition) throw new TypeError("La moneda base contable de la cuenta ya no está habilitada");
+      const usdToNioRate = savedCurrencySettings?.usdToNioRate;
       const precision = 10 ** (Number.isInteger(currencyDefinition.minorUnit) ? currencyDefinition.minorUnit : 2);
       const rawPayments = Array.isArray(input.payments)
         ? input.payments
@@ -509,25 +517,44 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
         if (!rawPayment || typeof rawPayment !== "object" || Array.isArray(rawPayment)) {
           throw new TypeError("La forma de pago " + (index + 1) + " no es válida");
         }
+        const tenderCurrency = String(rawPayment.currency ?? rawPayment.currencyCode ?? currency).trim().toUpperCase();
+        const tenderCurrencyDefinition = enabledCurrencies.find(item => item.code === tenderCurrency);
+        if (!tenderCurrencyDefinition) throw new TypeError("Seleccioná una moneda habilitada para cada cobro");
+        const tenderScale = 10 ** (Number.isInteger(tenderCurrencyDefinition.minorUnit) ? tenderCurrencyDefinition.minorUnit : 2);
         const numericAmount = Number(rawPayment.amount);
         if (rawPayment.amount === undefined || rawPayment.amount === null || rawPayment.amount === "" ||
             !Number.isFinite(numericAmount) || numericAmount <= 0 || numericAmount > 999999999 ||
-            Math.abs(Math.round(numericAmount * precision) / precision - numericAmount) > 1e-8) {
-          throw new TypeError("Cada importe del abono debe ser mayor que cero y válido para " + currency);
+            Math.abs(Math.round(numericAmount * tenderScale) / tenderScale - numericAmount) > 1e-8) {
+          throw new TypeError("Cada importe del abono debe ser mayor que cero y válido para " + tenderCurrency);
         }
+        const tenderAmountMinor = Math.round(numericAmount * tenderScale);
+        const exchangeRateToOrder = resolveCurrencyExchangeRate(tenderCurrency, currency, usdToNioRate);
+        if (exchangeRateToOrder === null) {
+          throw new TypeError("No hay tasa configurada para convertir " + tenderCurrency + " a " + currency);
+        }
+        const amountMinor = convertCurrencyMinor(tenderAmountMinor, tenderCurrencyDefinition, currencyDefinition, exchangeRateToOrder);
+        if (amountMinor <= 0) throw new TypeError("El importe recibido no cubre ninguna unidad mínima de " + currency);
+        const exchangeRateToBase = resolveCurrencyExchangeRate(tenderCurrency, baseCurrency, usdToNioRate);
+        if (exchangeRateToBase === null) {
+          throw new TypeError("No hay tasa configurada para convertir " + tenderCurrency + " a " + baseCurrency);
+        }
+        const baseAmountMinor = convertCurrencyMinor(tenderAmountMinor, tenderCurrencyDefinition, baseCurrencyDefinition, exchangeRateToBase);
         const method = String(rawPayment.paymentMethod ?? rawPayment.method ?? "cash").trim().toLowerCase();
         if (!["cash", "transfer", "card", "other"].includes(method)) {
           throw new TypeError("Seleccioná una forma de pago válida para cada importe");
         }
-        return { amountMinor: Math.round(numericAmount * precision), method };
+        return { amountMinor, tenderAmountMinor, tenderCurrency, exchangeRateToOrder, baseAmountMinor, baseCurrency, exchangeRateToBase, method };
       });
       const amountMinor = payments.reduce((sum, payment) => sum + payment.amountMinor, 0);
-      if (!Number.isSafeInteger(amountMinor)) throw new TypeError("La suma del abono supera el límite permitido");
+      const baseAmountMinor = payments.reduce((sum, payment) => sum + payment.baseAmountMinor, 0);
+      if (!Number.isSafeInteger(amountMinor) || !Number.isSafeInteger(baseAmountMinor)) {
+        throw new TypeError("La suma del abono convertido supera el límite permitido");
+      }
       const balanceMinor = Number.isSafeInteger(order.balanceMinor)
         ? order.balanceMinor
         : Math.round(Number(order.balance ?? 0) * precision);
       if (balanceMinor <= 0) throw new TypeError("Esta cuenta ya está liquidada; no admite más abonos");
-      if (amountMinor > balanceMinor) throw new TypeError("El abono no puede superar el saldo pendiente de " + (balanceMinor / precision) + " " + currency);
+      if (amountMinor > balanceMinor) throw new TypeError("El abono convertido no puede superar el saldo pendiente de " + (balanceMinor / precision) + " " + currency);
       const paidAt = String(input.paidAt ?? "").trim();
       if (!/^\d{4}-\d{2}-\d{2}$/u.test(paidAt) ||
           new Date(paidAt + "T12:00:00Z").toISOString().slice(0, 10) !== paidAt ||
@@ -536,10 +563,16 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
       }
       const createdAtValue = typeof clock === "function" ? clock() : new Date();
       const createdAt = (createdAtValue instanceof Date ? createdAtValue : new Date(createdAtValue)).toISOString();
-      const paymentRows = payments.map((payment, index) => ({
+      const paymentRows = payments.map(payment => ({
         id: String(typeof idFactory === "function" ? idFactory() : globalThis.crypto.randomUUID()),
         orderId: normalizedId,
         amountMinor: payment.amountMinor,
+        tenderAmountMinor: payment.tenderAmountMinor,
+        tenderCurrency: payment.tenderCurrency,
+        exchangeRateToOrder: payment.exchangeRateToOrder,
+        baseAmountMinor: payment.baseAmountMinor,
+        baseCurrency: payment.baseCurrency,
+        exchangeRateToBase: payment.exchangeRateToBase,
         method: payment.method,
         paymentKind: "installment",
         paidAt,
