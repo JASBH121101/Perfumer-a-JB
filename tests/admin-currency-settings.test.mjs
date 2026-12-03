@@ -36,5 +36,5 @@ test("currency settings are isolated in the synthetic QA preview", () => {
   assert.ok(preview.includes('pathname==="/api/admin/currency-settings"'));
   assert.ok(preview.includes("normalizeCurrencySettings"));
   assert.ok(preview.includes("currencySettings: { ...currencySettings }"));
-  assert.ok(serviceWorker.includes("perfumeria-jb-admin-shell-v55"));
+  assert.ok(serviceWorker.includes("perfumeria-jb-admin-shell-v56"));
 });
