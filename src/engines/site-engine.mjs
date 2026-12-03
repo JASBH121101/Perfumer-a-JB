@@ -1,3 +1,4 @@
+import { buildCatalogCollectionIndex, projectCatalogPublication } from "../../public/assets/catalog-publication.js";
 import {
   getNexoraPerfumeryTemplate,
   projectNexoraPublicProduct,
@@ -118,7 +119,7 @@ function publicProduct(product, {
   if (product.catalogCategoryId != null && !catalogCategory) return null;
   const templateCategory = categoryDefinition(product.categoryId, locale);
   const images = photosEnabled ? (templateProduct.images || []) : [];
-  return {
+  const publicProduct = {
     id: product.id,
     slug: product.slug || slugify(product.name),
     name: templateProduct.name,
@@ -135,6 +136,13 @@ function publicProduct(product, {
     isFeatured: Boolean(product.isFeatured ?? product.is_featured),
     sortOrder: Number.isInteger(product.sortOrder ?? product.sort_order) ? (product.sortOrder ?? product.sort_order) : 0,
     status: "published",
+  };
+  return {
+    ...publicProduct,
+    ...projectCatalogPublication(
+      { ...publicProduct, stockQuantity: product.stockQuantity ?? product.stock_quantity },
+      { category: catalogCategory ?? templateCategory },
+    ),
   };
 }
 
@@ -253,6 +261,7 @@ export function buildPublicCatalog({
     pages,
     categories: availableCategories,
     segments: availableSegments,
+    collections: buildCatalogCollectionIndex({ categories: availableCategories, segments: availableSegments, products: projected }),
     search: query,
     selectedCategory: categoryLookup?.slug ?? "",
     selectedSegment,
