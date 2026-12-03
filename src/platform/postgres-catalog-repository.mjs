@@ -385,7 +385,7 @@ export class PostgresCatalogRepository {
       )
       SELECT
         p.id, p.sku, p.name, p.slug, p.template_category_id, p.catalog_category_id,
-        p.product_type, p.description, p.status, p.is_featured, p.sort_order,
+        p.product_type, p.description, p.status, p.is_featured, p.sort_order, p.stock_quantity,
         p.attributes_json, p.images_json, p.tags_json, p.created_at, p.updated_at,
         pp.currency_code, pp.amount_minor, c.minor_unit
       FROM page_ids page
