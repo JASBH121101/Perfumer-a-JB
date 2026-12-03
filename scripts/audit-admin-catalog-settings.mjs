@@ -128,6 +128,7 @@ try {
   await page.locator("#purchase-supplier").selectOption("qa-supplier-usd");
   assert.equal(await page.locator("#purchase-currency").inputValue(), "USD");
   assert.equal(await page.locator("#purchase-product option").count(), 2);
+  await page.locator("#purchase-product").selectOption("qa-product-multicurrency");
   await page.locator("#purchase-quantity").fill("2");
   await page.locator("#purchase-unit-cost").fill("10");
   await page.locator("#purchase-add-item").click();
