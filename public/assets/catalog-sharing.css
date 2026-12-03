@@ -1,0 +1,62 @@
+/* Treinta-style public catalogue sharing and live availability states. */
+.product-availability{
+  display:inline-flex;
+  align-items:center;
+  width:max-content;
+  max-width:100%;
+  padding:5px 9px;
+  border:1px solid transparent;
+  border-radius:999px;
+  font:700 10px/1.2 var(--sans);
+  letter-spacing:.035em;
+  overflow-wrap:anywhere;
+}
+.product-availability[data-availability="available"]{
+  color:#315d3d;
+  background:#eaf2e9;
+  border-color:#d2e4d1;
+}
+.product-availability[data-availability="on-order"]{
+  color:#805a29;
+  background:#f6efe4;
+  border-color:#ead9bd;
+}
+.product-availability[data-availability="out-of-stock"]{
+  color:#8b403a;
+  background:#f5e9e7;
+  border-color:#ebd0cc;
+}
+.product-detail-availability{margin:10px 0 4px}
+.public-catalog-qr-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.public-catalog-qr-actions .button{min-height:42px}
+.public-catalog-qr-panel{
+  display:grid;
+  grid-template-columns:minmax(150px,220px) minmax(0,1fr);
+  align-items:center;
+  gap:16px;
+  margin-top:16px;
+  padding:14px;
+  border:1px solid var(--line);
+  background:#fbfaf7;
+}
+.public-catalog-qr-output{
+  display:grid;
+  place-items:center;
+  min-width:0;
+  padding:8px;
+  background:#fff;
+  border:1px solid #eee8df;
+}
+.public-catalog-qr-output svg{display:block;width:100%;height:auto;max-width:220px}
+.public-catalog-qr-copy{min-width:0}
+.public-catalog-qr-copy p{margin:0 0 10px}
+.public-catalog-qr-copy .button{width:100%}
+.public-catalog-qr-status{margin:10px 0 0;min-height:18px}
+@media(max-width:650px){
+  .public-catalog-qr-actions{display:grid;grid-template-columns:1fr}
+  .public-catalog-qr-actions .button{width:100%}
+  .public-catalog-qr-panel{grid-template-columns:minmax(0,1fr);justify-items:center}
+  .public-catalog-qr-output{width:min(100%,260px)}
+  .public-catalog-qr-copy{width:100%}
+  .product-availability{font-size:10px}
+}
