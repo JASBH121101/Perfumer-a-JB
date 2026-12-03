@@ -196,6 +196,10 @@ try {
     movementsBeforeReceipt: reservationState.movements.length,
   });
 
+  await page.locator("#supplier-purchase-view [data-supplier-back]").click();
+  await page.locator("#supplier-module-menu").waitFor({ state: "visible" });
+  await page.locator('#supplier-module-menu [data-supplier-open="history"]').click();
+  await page.locator("#supplier-history-view").waitFor({ state: "visible" });
   await page.locator('[data-purchase-receive="' + reservation.id + '"]').click();
   await page.locator("#purchase-receive-dialog").waitFor({ state: "visible" });
   await page.locator("#purchase-receive-date").fill("03/12/2026");
