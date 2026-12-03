@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createCatalogApplication, PurchaseStateConflictError } from "../src/application/catalog-application.mjs";
+import { createCatalogApplication, PurchasePaymentConflictError, PurchaseStateConflictError } from "../src/application/catalog-application.mjs";
 
 function makeRepository({ activeSupplier = true, supplierCurrency = "NIO", productCurrency = "NIO", stockQuantity = 4, baseCurrency = "NIO", usdToNioRate = null } = {}) {
   const calls = { purchase: null, payment: null, receipt: null };
@@ -252,6 +252,18 @@ test("Supplier payment application rejects amounts above outstanding and records
   assert.equal(repository.calls.payment.baseAmountMinor, 25000);
   assert.equal(repository.calls.payment.exchangeRateToBase, 1);
   assert.ok(result);
+});
+
+test("Supplier payment application reports a balance conflict when the atomic repository update no longer applies", async () => {
+  const repository = makeRepository();
+  repository.registerPurchasePayment = async () => null;
+  await assert.rejects(
+    () => createApp(repository).registerPurchasePayment("purchase-1", {
+      amount: 250, paidAt: "2026-11-29", paymentMethod: "cash",
+    }),
+    PurchasePaymentConflictError,
+  );
+  assert.equal(repository.calls.payment, null);
 });
 
 test("Supplier installments snapshot the exchange rate active on the payment date", async () => {
