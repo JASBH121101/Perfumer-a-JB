@@ -668,12 +668,16 @@ export class PostgresCatalogRepository {
     const statements = [this.db.prepare(`
       INSERT INTO sales_orders
         (id, customer_id, currency_code, payment_type, subtotal_minor, discount_minor,
-         total_minor, paid_minor, balance_minor, extra_expense_minor, due_date, sold_at, notes, is_historical, created_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+         total_minor, paid_minor, balance_minor, extra_expense_minor, due_date, sold_at, notes,
+         is_historical, created_at, base_currency_code, base_exchange_rate,
+         base_subtotal_minor, base_discount_minor, base_total_minor, base_received_minor)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `).bind(
       order.id, order.customerId, order.currency, order.paymentType, order.subtotalMinor,
       order.discountMinor, order.totalMinor, order.paidMinor, order.balanceMinor,
       order.extraExpenseMinor, order.dueDate, order.soldAt, order.notes, order.isHistorical ? 1 : 0, order.createdAt,
+      order.baseCurrency ?? null, order.baseExchangeRate ?? null, order.baseSubtotalMinor ?? null,
+      order.baseDiscountMinor ?? null, order.baseTotalMinor ?? null, order.baseReceivedMinor ?? null,
     )];
     for (const item of order.items) {
       if (item.stockDeducted) {
@@ -726,10 +730,16 @@ export class PostgresCatalogRepository {
     for (const payment of initialPayments) {
       statements.push(this.db.prepare(`
         INSERT INTO sales_order_payments
-          (id, order_id, amount_minor, payment_method, payment_kind, paid_at, created_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?)
+          (id, order_id, amount_minor, tender_currency_code, tender_amount_minor,
+           exchange_rate_to_order, base_currency_code, base_amount_minor, exchange_rate_to_base,
+           payment_method, payment_kind, paid_at, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `).bind(
         payment.id, order.id, payment.amountMinor,
+        payment.tenderCurrency ?? order.currency, payment.tenderAmountMinor ?? payment.amountMinor,
+        String(payment.exchangeRateToOrder ?? 1), payment.baseCurrency ?? null,
+        payment.baseAmountMinor ?? null,
+        payment.exchangeRateToBase == null ? null : String(payment.exchangeRateToBase),
         payment.method, payment.paymentKind, payment.paidAt, order.createdAt,
       ));
     }
