@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createCatalogApplication } from "../src/application/catalog-application.mjs";
+import { PostgresCatalogRepository } from "../src/platform/postgres-catalog-repository.mjs";
 
 function cashRepository() {
   const currencies = [
@@ -172,4 +173,90 @@ test("cash session migration and Admin UI expose opening, close and currency-sep
   assert.match(worker, /\/api\/admin\/cash-register\/open/u);
   assert.match(worker, /\/api\/admin\/cash-register\/close/u);
   assert.match(worker, /\/api\/admin\/cash-register\/movements/u);
+});
+
+test("Postgres cash register reads only physical cash events and persists the close snapshot atomically", async () => {
+  const calls=[];
+  let sessionRow=null;
+  let balanceRows=[];
+  const eventRows=[
+    {source:"sale",direction:"inflow",currency_code:"NIO",event_count:2,amount_minor:25000},
+    {source:"operating_expense",direction:"outflow",currency_code:"NIO",event_count:1,amount_minor:10000},
+    {source:"purchase",direction:"outflow",currency_code:"USD",event_count:1,amount_minor:500},
+  ];
+  const database={
+    prepare(sql){
+      let values=[];
+      return {
+        bind(...items){values=items;return this;},
+        async first(){
+          calls.push({kind:"first",sql,values});
+          if(sql.includes("INSERT INTO cash_register_sessions")){
+            sessionRow={id:"db-cash-1",status:"open",opened_at:"2026-12-03T12:00:00.000Z",closed_at:null,opening_note:"Apertura",closing_note:""};
+            balanceRows=[
+              {currency_code:"NIO",currency_name:"Córdoba",minor_unit:2,opening_minor:100000,closing_minor:null,expected_minor:null,difference_minor:null},
+              {currency_code:"USD",currency_name:"Dólar",minor_unit:2,opening_minor:2000,closing_minor:null,expected_minor:null,difference_minor:null},
+            ];
+            return {id:"db-cash-1"};
+          }
+          if(sql.includes("INSERT INTO cash_register_movements")) return {id:"db-manual-1"};
+          if(sql.includes("WITH closed AS")){
+            sessionRow={...sessionRow,status:"closed",closed_at:"2026-12-03T20:00:00.000Z",closing_note:"Arqueo"};
+            balanceRows=[
+              {...balanceRows[0],closing_minor:115000,expected_minor:115000,difference_minor:0},
+              {...balanceRows[1],closing_minor:1500,expected_minor:1500,difference_minor:0},
+            ];
+            return {id:"db-cash-1"};
+          }
+          if(sql.includes("FROM cash_register_sessions"))return sessionRow;
+          return null;
+        },
+        async all(){
+          calls.push({kind:"all",sql,values});
+          if(sql.includes("FROM cash_register_session_balances"))return {success:true,results:balanceRows};
+          if(sql.includes("WITH cash_events"))return {success:true,results:eventRows};
+          if(sql.includes("FROM currencies"))return {success:true,results:[
+            {code:"NIO",name:"Córdoba",minor_unit:2,enabled:true},
+            {code:"USD",name:"Dólar",minor_unit:2,enabled:true},
+          ]};
+          return {success:true,results:[]};
+        },
+        async run(){calls.push({kind:"run",sql,values});return {success:true,meta:{changes:1}};}
+      };
+    },
+    async batch(){return [];}
+  };
+  const repository=new PostgresCatalogRepository(database,{clock:()=>new Date("2026-12-03T20:00:00.000Z")});
+  const opened=await repository.openCashRegisterSession({
+    id:"db-cash-1",note:"Apertura",
+    openingBalances:[{currency:"NIO",amountMinor:100000},{currency:"USD",amountMinor:2000}]
+  });
+  assert.equal(opened.session.status,"open");
+  assert.equal(opened.session.balances.find(row=>row.currency==="NIO").expected,1150);
+  assert.equal(opened.session.balances.find(row=>row.currency==="USD").expected,15);
+  const openSql=calls.find(call=>call.sql.includes("INSERT INTO cash_register_sessions"));
+  assert.match(openSql.sql,/ON CONFLICT DO NOTHING/u);
+  assert.deepEqual(JSON.parse(openSql.values.at(-1)),[
+    {currency_code:"NIO",opening_minor:100000},{currency_code:"USD",opening_minor:2000}
+  ]);
+
+  const movement=await repository.createCashRegisterMovement({
+    id:"db-manual-1",direction:"outflow",currency:"NIO",amountMinor:500,
+    reason:"Retiro",notes:"Cambio"
+  });
+  assert.equal(movement.session.status,"open");
+  const closeSqlExpected = `p.payment_method = 'cash'`;
+  const closed=await repository.closeCashRegisterSession({
+    id:"db-cash-1",note:"Arqueo",
+    closingBalances:[{currency:"NIO",amountMinor:115000},{currency:"USD",amountMinor:1500}]
+  });
+  assert.equal(closed.session.status,"closed");
+  assert.equal(closed.session.balances.find(row=>row.currency==="NIO").difference,0);
+  const closeCall=calls.find(call=>call.sql.includes("WITH closed AS"));
+  assert.match(closeCall.sql,/UPDATE cash_register_sessions[\s\S]*status = 'closed'/u);
+  assert.ok(closeCall.sql.includes(closeSqlExpected));
+  assert.match(closeCall.sql,/pp.payment_method = 'cash'/u);
+  assert.match(closeCall.sql,/e.payment_method = 'cash'/u);
+  assert.match(closeCall.sql,/cash_register_movements/u);
+  assert.match(closeCall.sql,/closing_minor - calculated.expected_minor|difference_minor = calculated.closing_minor - calculated.expected_minor/u);
 });
