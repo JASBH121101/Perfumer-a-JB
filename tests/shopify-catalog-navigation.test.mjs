@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   buildShopifyCatalogUrl,
   buildShopifyProductShareUrl,
+  hasShopifyCatalogRouteChanged,
   readShopifyCatalogRoute,
 } from "../public/assets/shopify-catalog.mjs";
 
@@ -27,6 +28,13 @@ test("legacy category and segment links remain readable", () => {
   assert.equal(route.category, "perfumes");
   assert.equal(route.segment, "classification:inspiracion");
   assert.equal(route.collection, "classification:inspiracion");
+});
+
+test("browser history treats product modal changes separately from catalogue route changes", () => {
+  const catalogue = { page: 2, query: "ambar", category: "perfumes", segment: "family:arabe", collection: "family:arabe" };
+  assert.equal(hasShopifyCatalogRouteChanged(catalogue, { ...catalogue, productSlug: "amber-night" }), false);
+  assert.equal(hasShopifyCatalogRouteChanged(catalogue, { ...catalogue, page: 1 }), true);
+  assert.equal(hasShopifyCatalogRouteChanged(catalogue, { ...catalogue, collection: "category:perfumes" }), true);
 });
 
 test("product detail URL preserves collection and search context", () => {
@@ -76,6 +84,7 @@ test("collection navigation and product sharing are connected to the storefront"
   assert.match(store, /history.pushState/u);
   assert.match(store, /jbProductModal: false/u);
   assert.match(store, /window\.addEventListener\("popstate"/u);
+  assert.match(store, /hasShopifyCatalogRouteChanged\(previous, next\)/u);
   assert.match(store, /id="copy-product-link"/u);
   assert.match(store, /id="share-product-link"/u);
   assert.match(css, /\.collection-nav-link\[aria-pressed="true"\]/u);

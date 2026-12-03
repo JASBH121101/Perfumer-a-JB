@@ -4,6 +4,7 @@ import { buildProductInquiryMessage, getAvailabilityPresentation } from "./catal
 import {
   buildShopifyCatalogUrl,
   buildShopifyProductShareUrl,
+  hasShopifyCatalogRouteChanged,
   readShopifyCatalogRoute,
 } from "./shopify-catalog.mjs?v=20261203-shopify-navigation-v1";
 const $ = selector => document.querySelector(selector);
@@ -565,10 +566,22 @@ $("#product-dialog").addEventListener("cancel", event => {
   closeProductDetail();
 });
 window.addEventListener("popstate", () => {
+  const previous = {
+    page: state.page,
+    query: state.query,
+    category: state.category,
+    segment: state.segment,
+    collection: state.collection,
+  };
   const next = routeStateFromLocation();
+  const catalogRouteChanged = hasShopifyCatalogRouteChanged(previous, next);
   if (!next.productSlug) {
     const dialog = $("#product-dialog");
     if (dialog?.open) dialog.close();
+  }
+  if (!catalogRouteChanged) {
+    if (next.productSlug) return showProductFromCurrentRoute(next.productSlug);
+    return;
   }
   void loadCatalog().then(() => {
     if (next.productSlug) return showProductFromCurrentRoute(next.productSlug);

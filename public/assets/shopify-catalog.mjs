@@ -26,6 +26,12 @@ export function readShopifyCatalogRoute(search = "") {
   };
 }
 
+export function hasShopifyCatalogRouteChanged(previous = {}, next = {}) {
+  return ["page", "query", "category", "segment", "collection"].some(key =>
+    String(previous[key] ?? "") !== String(next[key] ?? "")
+  );
+}
+
 export function buildShopifyCatalogUrl(currentUrl, state = {}) {
   const url = new URL(String(currentUrl));
   for (const key of ["category", "segment", "categoria", "coleccion", "q", "page", "producto"]) {
