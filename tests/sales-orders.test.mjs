@@ -522,11 +522,11 @@ test("split credit payments are persisted in one guarded SQL statement", async (
   assert.deepEqual(batches[0][0].values.slice(0, 7), [2500, 2500, "NIO", 2500, 2500, "order-split", 2500]);
   assert.deepEqual(batches[0][0].values.slice(7, 18), [
     "split-cash", 1000, "cash", "2026-11-29", "2026-11-29T12:00:00.000Z",
-    "NIO", 1000, "1", "NIO", 1000, 1,
+    "NIO", 1000, "1", "NIO", 1000, "1",
   ]);
   assert.deepEqual(batches[0][0].values.slice(18), [
     "split-transfer", 1500, "transfer", "2026-11-29", "2026-11-29T12:00:00.000Z",
-    "NIO", 1500, "1", "NIO", 1500, 1,
+    "NIO", 1500, "1", "NIO", 1500, "1",
   ]);
 });
 
