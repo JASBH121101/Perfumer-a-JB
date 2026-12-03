@@ -770,9 +770,8 @@ export class PostgresCatalogRepository {
       WITH updated AS (
         UPDATE sales_orders
         SET paid_minor = paid_minor + ?, balance_minor = balance_minor - ?,
-            base_currency_code = COALESCE(base_currency_code, ?),
-            base_received_minor = CASE WHEN ? IS NULL THEN base_received_minor
-              ELSE COALESCE(base_received_minor, 0) + ? END
+            base_received_minor = CASE WHEN base_currency_code = ? AND ? IS NOT NULL
+              THEN COALESCE(base_received_minor, 0) + ? ELSE base_received_minor END
         WHERE id = ? AND payment_type = 'credit' AND balance_minor > 0 AND balance_minor >= ?
         RETURNING id
       )
@@ -842,9 +841,8 @@ export class PostgresCatalogRepository {
       WITH updated AS (
         UPDATE sales_orders
         SET paid_minor = paid_minor + ?, balance_minor = balance_minor - ?,
-            base_currency_code = COALESCE(base_currency_code, ?),
-            base_received_minor = CASE WHEN ? IS NULL THEN base_received_minor
-              ELSE COALESCE(base_received_minor, 0) + ? END
+            base_received_minor = CASE WHEN base_currency_code = ? AND ? IS NOT NULL
+              THEN COALESCE(base_received_minor, 0) + ? ELSE base_received_minor END
         WHERE id = ? AND payment_type = 'credit' AND balance_minor > 0 AND balance_minor >= ?
         RETURNING id
       ),
