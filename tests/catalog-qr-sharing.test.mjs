@@ -21,7 +21,7 @@ test("Admin settings expose catalog link, WhatsApp sharing and QR download contr
 
 test("QR generation is local, lazy-loaded and produces a downloadable SVG", () => {
   assert.match(qrModule, /function loadQrLibrary\(\)/u);
-  assert.match(qrModule, /new URL\("\\.\\/qrcode-generator\\.js", import\.meta\.url\)/u);
+  assert.match(qrModule, /new URL\("\.\/qrcode-generator\.js", import\.meta\.url\)/u);
   assert.match(qrModule, /qr\.createSvgTag\(\{ cellSize: 8, margin: 4, scalable: true \}\)/u);
   assert.match(qrModule, /image\/svg\+xml;charset=utf-8/u);
   assert.match(qrModule, /perfumeria-jb-catalogo-qr\.svg/u);
