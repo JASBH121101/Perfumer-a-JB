@@ -6,7 +6,7 @@ const audit = await readFile(new URL("../scripts/measure-live-storefront.mjs", i
 
 test("Live storefront detail audit waits for a real API response and visible product page", () => {
   assert.match(audit, /timeout:\s*45000/u);
-  assert.match(audit, /#product-dialog\[open\]/u);
+  assert.match(audit, /#product-page:not\(\[hidden\]\)/u);
   assert.match(audit, /productPageOpened/u);
   assert.match(audit, /item\.productDetail\.status === 200/u);
 });
