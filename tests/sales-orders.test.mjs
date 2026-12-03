@@ -221,7 +221,7 @@ test("Sale order validates product, currency, stock and duplicate cart rows", as
   await assert.rejects(() => app.createSaleOrder({ ...base, items: [{ productId: "missing", quantity: 1 }] }), /no existe/u);
   await assert.rejects(() => app.createSaleOrder({ ...base, items: [{ productId: "p1", quantity: 9 }] }), /Existencias insuficientes/u);
   await assert.rejects(() => app.createSaleOrder({ ...base, items: [{ productId: "p1", quantity: 1 }, { productId: "p1", quantity: 1 }] }), /una sola vez/u);
-  await assert.rejects(() => app.createSaleOrder({ ...base, currency: "USD" }), /moneda USD/u);
+  await assert.rejects(() => app.createSaleOrder({ ...base, currency: "EUR" }), /moneda habilitada/u);
 });
 
 test("Sale order does not apply the NIO combo discount to other currencies or body mist items", async () => {
