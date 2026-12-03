@@ -140,6 +140,13 @@ test("Purchase conversion UI displays exchange rate and inventory base total", (
   assert.match(js, /Configurá la tasa USD\/NIO en Ajustes/u);
 });
 
+test("Synthetic procurement audit covers stale supplier payment conflicts", async () => {
+  const audit = await read("scripts/audit-admin-catalog-settings.mjs");
+  assert.match(audit, /Stale supplier payment returns HTTP 409 without a second balance deduction or payment record/u);
+  assert.match(audit, /staleStatus, 409/u);
+  assert.match(audit, /paymentCount, 2/u);
+});
+
 test("Synthetic procurement audit exercises a cross-currency purchase without production writes", async () => {
   const audit = await read("scripts/audit-admin-catalog-settings.mjs");
   assert.match(audit, /__qa\/seed-procurement/u);
