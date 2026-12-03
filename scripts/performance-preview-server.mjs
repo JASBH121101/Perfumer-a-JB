@@ -252,17 +252,24 @@ function buildSyntheticFinanceReconciliation(url = null) {
     }
   }
   for(const purchase of syntheticPurchases){
+    if(inRange(purchase.purchasedAt)&&purchase.exchangeRate){
+      rateAudit.push({source:"purchase invoice",date:purchase.purchasedAt,currency:purchase.currency,
+        baseCurrency:purchase.baseCurrency,exchangeRate:Number(purchase.exchangeRate),amount:Number(purchase.total||0),
+        baseAmount:Number(purchase.baseTotal||0),eventCount:1});
+    }
     for(const payment of syntheticPurchasePayments.get(purchase.id)||[]){
       if(inRange(payment.paidAt||purchase.purchasedAt)&&payment.exchangeRateToBase){
         rateAudit.push({source:"purchase payment",date:payment.paidAt||purchase.purchasedAt,currency:payment.currency||purchase.currency,
-          baseCurrency:payment.baseCurrency||baseCurrency,exchangeRate:Number(payment.exchangeRateToBase),eventCount:1});
+          baseCurrency:payment.baseCurrency||baseCurrency,exchangeRate:Number(payment.exchangeRateToBase),
+          amount:Number(payment.amount||0),baseAmount:Number(payment.baseAmount||0),eventCount:1});
       }
     }
   }
   for(const expense of syntheticOperatingExpenses){
     if(inRange(expense.expenseDate)&&expense.exchangeRateToBase){
       rateAudit.push({source:"operating expense",date:expense.expenseDate,currency:expense.currency,
-        baseCurrency:expense.baseCurrency||baseCurrency,exchangeRate:Number(expense.exchangeRateToBase),eventCount:1});
+        baseCurrency:expense.baseCurrency||baseCurrency,exchangeRate:Number(expense.exchangeRateToBase),
+        amount:Number(expense.amount||0),baseAmount:Number(expense.baseAmount||0),eventCount:1});
     }
   }
   return {

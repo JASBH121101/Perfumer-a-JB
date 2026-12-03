@@ -1243,28 +1243,48 @@ export class PostgresCatalogRepository {
       baseCurrency, ...dateFilters("p.paid_at").values,
       baseCurrency, ...dateFilters("pp.paid_at").values,
     ]);
-    const rateRows = await this.queryAll(`
-      SELECT source, event_date, currency_code, base_currency_code, exchange_rate, COUNT(*)::integer AS event_count
+    const rateRows = await this.queryAll(\`
+      SELECT source, event_date, currency_code, base_currency_code, exchange_rate,
+        COUNT(*)::integer AS event_count,
+        COALESCE(SUM(amount_minor),0)::bigint AS amount_minor,
+        COALESCE(SUM(base_amount_minor),0)::bigint AS base_amount_minor
       FROM (
-        SELECT 'sale collection'::text AS source, p.paid_at::date AS event_date,
-          p.tender_currency_code AS currency_code, p.base_currency_code,
-          p.exchange_rate_to_base AS exchange_rate
+        SELECT 'sale invoice'::text AS source, o.sold_at::date AS event_date,
+          o.currency_code, o.base_currency_code, o.base_exchange_rate AS exchange_rate,
+          o.total_minor AS amount_minor, o.base_total_minor AS base_amount_minor
+        FROM sales_orders o
+        WHERE o.base_currency_code IS NOT NULL AND o.base_exchange_rate IS NOT NULL
+          AND o.base_total_minor IS NOT NULL
+        UNION ALL
+        SELECT 'sale collection', p.paid_at::date, p.tender_currency_code, p.base_currency_code,
+          p.exchange_rate_to_base, p.tender_amount_minor, p.base_amount_minor
         FROM sales_order_payments p
         WHERE p.base_currency_code IS NOT NULL AND p.exchange_rate_to_base IS NOT NULL
+          AND p.base_amount_minor IS NOT NULL
         UNION ALL
-        SELECT 'purchase payment', pp.paid_at::date, po.currency_code, pp.base_currency_code, pp.exchange_rate_to_base
+        SELECT 'purchase invoice', po.purchased_at::date, po.currency_code, po.base_currency_code,
+          po.exchange_rate, po.total_minor, po.base_total_minor
+        FROM purchase_orders po
+        WHERE po.base_currency_code IS NOT NULL AND po.exchange_rate IS NOT NULL
+          AND po.base_total_minor IS NOT NULL
+        UNION ALL
+        SELECT 'purchase payment', pp.paid_at::date, po.currency_code, pp.base_currency_code,
+          pp.exchange_rate_to_base, pp.amount_minor, pp.base_amount_minor
         FROM purchase_order_payments pp JOIN purchase_orders po ON po.id = pp.order_id
         WHERE pp.base_currency_code IS NOT NULL AND pp.exchange_rate_to_base IS NOT NULL
+          AND pp.base_amount_minor IS NOT NULL
         UNION ALL
-        SELECT 'operating expense', e.expense_date::date, e.currency_code, e.base_currency_code, e.exchange_rate_to_base
+        SELECT 'operating expense', e.expense_date::date, e.currency_code, e.base_currency_code,
+          e.exchange_rate_to_base, e.amount_minor, e.base_amount_minor
         FROM operating_expenses e
         WHERE e.base_currency_code IS NOT NULL AND e.exchange_rate_to_base IS NOT NULL
+          AND e.base_amount_minor IS NOT NULL
       ) snapshots
-      WHERE 1=1 ${dateFilters("event_date").sql}
+      WHERE 1=1 \${dateFilters("event_date").sql}
       GROUP BY source, event_date, currency_code, base_currency_code, exchange_rate
       ORDER BY event_date DESC, source, currency_code
       LIMIT 100
-    `, dateFilters("event_date").values);
+    \`, dateFilters("event_date").values);
 
     const summary = salesRows[0] ?? {};
     const expenses = Number(expenseRows[0]?.operating_expense_minor ?? 0);
@@ -1290,6 +1310,9 @@ export class PostgresCatalogRepository {
     const rateAudit = rateRows.map(row => ({
       source: String(row.source), date: String(row.event_date), currency: String(row.currency_code),
       baseCurrency: String(row.base_currency_code), exchangeRate: Number(row.exchange_rate),
+      amount: Number(row.amount_minor ?? 0) / (10 ** (currencyMap.get(row.currency_code)?.minorUnit ?? 2)),
+      baseAmount: Number(row.base_amount_minor ?? 0) /
+        (10 ** (currencyMap.get(row.base_currency_code)?.minorUnit ?? 2)),
       eventCount: Number(row.event_count ?? 0),
     }));
     const missing = unconvertedRows[0] ?? {};

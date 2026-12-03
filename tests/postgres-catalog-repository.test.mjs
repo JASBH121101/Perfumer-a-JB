@@ -247,11 +247,18 @@ test("financial reconciliation consolidates only compatible currency snapshots a
     if (sql.includes("SELECT source, event_date, currency_code")) return [
       {
         source: "sale collection", event_date: "2026-12-01", currency_code: "USD",
-        base_currency_code: "NIO", exchange_rate: 36.5, event_count: 2,
+        base_currency_code: "NIO", exchange_rate: 36.5, amount_minor: 2000,
+        base_amount_minor: 73000, event_count: 2,
+      },
+      {
+        source: "purchase invoice", event_date: "2026-11-30", currency_code: "USD",
+        base_currency_code: "NIO", exchange_rate: 36.5, amount_minor: 1000,
+        base_amount_minor: 36500, event_count: 1,
       },
       {
         source: "purchase payment", event_date: "2026-12-02", currency_code: "NIO",
-        base_currency_code: "USD", exchange_rate: 0.0273972603, event_count: 1,
+        base_currency_code: "USD", exchange_rate: 0.0273972603, amount_minor: 36500,
+        base_amount_minor: 1000, event_count: 1,
       },
     ];
     return originalAll(sql, values);
@@ -269,7 +276,14 @@ test("financial reconciliation consolidates only compatible currency snapshots a
   assert.equal(report.cashMovements[0].baseAmount, 50);
   assert.equal(report.cashMovements[1].source, "purchase");
   assert.equal(report.cashMovements[1].baseAmount, 365);
-  assert.equal(report.rateAudit.find(item => item.source === "purchase payment").exchangeRate, 0.0273972603);
+  const purchaseInvoiceRate = report.rateAudit.find(item => item.source === "purchase invoice");
+  assert.equal(purchaseInvoiceRate.exchangeRate, 36.5);
+  assert.equal(purchaseInvoiceRate.amount, 10);
+  assert.equal(purchaseInvoiceRate.baseAmount, 365);
+  const supplierPaymentRate = report.rateAudit.find(item => item.source === "purchase payment");
+  assert.equal(supplierPaymentRate.exchangeRate, 0.0273972603);
+  assert.equal(supplierPaymentRate.amount, 365);
+  assert.equal(supplierPaymentRate.baseAmount, 10);
   assert.equal(report.reconciliation[0].mismatchCount, 1);
   assert.equal(report.reconciliation[1].mismatchCount, 0);
   assert.deepEqual(report.unconverted, {
