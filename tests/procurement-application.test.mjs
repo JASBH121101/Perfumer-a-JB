@@ -1,9 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createCatalogApplication } from "../src/application/catalog-application.mjs";
+import { createCatalogApplication, PurchaseStateConflictError } from "../src/application/catalog-application.mjs";
 
 function makeRepository({ activeSupplier = true, supplierCurrency = "NIO", productCurrency = "NIO", stockQuantity = 4, baseCurrency = "NIO", usdToNioRate = null } = {}) {
-  const calls = { purchase: null, payment: null };
+  const calls = { purchase: null, payment: null, receipt: null };
   const suppliers = [{
     id: "supplier-1", name: "Proveedor de prueba", currencyCode: supplierCurrency,
     isActive: activeSupplier, supplierType: "arabic",
@@ -14,8 +14,13 @@ function makeRepository({ activeSupplier = true, supplierCurrency = "NIO", produ
     stockQuantity,
   }];
   const order = {
-    id: "purchase-1", supplierId: "supplier-1", currency: "NIO",
+    id: "purchase-1", supplierId: "supplier-1", supplierName: "Proveedor de prueba",
+    currency: "NIO", status: "reserved", purchasedAt: "2026-11-20",
     total: 1000, paid: 300, balance: 700,
+    items: [{
+      id: "item-1", productId: "product-1", productName: "Fragancia QA",
+      quantity: 2, unitCost: 550, unitCostBase: 550,
+    }],
   };
   return {
     calls,
@@ -38,6 +43,13 @@ function makeRepository({ activeSupplier = true, supplierCurrency = "NIO", produ
     createPurchaseOrder: async purchase => {
       calls.purchase = structuredClone(purchase);
       return structuredClone(purchase);
+    },
+    receivePurchaseOrder: async (id, receipt) => {
+      calls.receipt = { id, ...structuredClone(receipt) };
+      if (order.status !== "reserved") return null;
+      order.status = "received";
+      order.receivedAt = receipt.receivedAt;
+      return structuredClone(order);
     },
     registerPurchasePayment: async (id, payment) => {
       calls.payment = { id, ...structuredClone(payment) };
@@ -174,6 +186,53 @@ test("Purchase application validates purchase and due dates", async () => {
   const app = createApp(makeRepository());
   await assert.rejects(() => app.createPurchaseOrder({ ...validPurchase, purchasedAt: "2026-02-31" }), /fecha de compra/u);
   await assert.rejects(() => app.createPurchaseOrder({ ...validPurchase, dueDate: "2026-11-28" }), /vencimiento/u);
+});
+
+test("Receiving a reserved purchase updates once with one movement ID per purchase line", async () => {
+  const repository = makeRepository();
+  const result = await createApp(repository, ["receipt-movement-1"]).receivePurchaseOrder("purchase-1", {
+    receivedAt: "2026-11-30",
+  });
+  assert.equal(result.status, "received");
+  assert.equal(result.receivedAt, "2026-11-30");
+  assert.equal(repository.calls.receipt.id, "purchase-1");
+  assert.equal(repository.calls.receipt.receivedAt, "2026-11-30");
+  assert.deepEqual(repository.calls.receipt.movements, [{
+    purchaseItemId: "item-1",
+    movementId: "stock-purchase-receipt-receipt-movement-1",
+  }]);
+  assert.equal(repository.calls.receipt.movementReason, "Recepción de apartado");
+});
+
+test("Receiving rejects missing, already received, invalid-date and pre-purchase requests", async () => {
+  const missing = makeRepository();
+  missing.listPurchases = async () => [];
+  assert.equal(await createApp(missing).receivePurchaseOrder("missing", { receivedAt: "2026-11-30" }), null);
+
+  const received = makeRepository();
+  received.listPurchases = async () => [{ id: "purchase-1", status: "received" }];
+  await assert.rejects(
+    () => createApp(received).receivePurchaseOrder("purchase-1", { receivedAt: "2026-11-30" }),
+    PurchaseStateConflictError,
+  );
+
+  const invalidDate = makeRepository();
+  await assert.rejects(
+    () => createApp(invalidDate).receivePurchaseOrder("purchase-1", { receivedAt: "2026-02-31" }),
+    /fecha de recepción no es válida/u,
+  );
+  const beforePurchase = makeRepository();
+  await assert.rejects(
+    () => createApp(beforePurchase).receivePurchaseOrder("purchase-1", { receivedAt: "2026-11-19" }),
+    /no puede ser anterior/u,
+  );
+
+  const raced = makeRepository();
+  raced.receivePurchaseOrder = async () => null;
+  await assert.rejects(
+    () => createApp(raced).receivePurchaseOrder("purchase-1", { receivedAt: "2026-11-30" }),
+    PurchaseStateConflictError,
+  );
 });
 
 test("Supplier payment application rejects amounts above outstanding and records valid installments", async () => {
