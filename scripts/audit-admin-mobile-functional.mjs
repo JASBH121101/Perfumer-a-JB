@@ -1241,7 +1241,7 @@ try{
   await cashAdjustmentForm.locator('[type="submit"]').click();
   await page.waitForFunction(()=>document.querySelector("#cash-register-adjustment-message")?.textContent.includes("Movimiento registrado"),null,{timeout:10000});
   const cashAfterMovements=await page.evaluate(async()=>{
-    const response=await fetch("/api/admin/cash-register/session");
+    const response=await fetch("/api/admin/cash-register/session",{headers:{Authorization:"Bearer "+sessionStorage.getItem("jb_session_token")}});
     return {status:response.status,...await response.json()};
   });
   assert.equal(cashAfterMovements.status,200);
@@ -1260,7 +1260,7 @@ try{
   await cashClosingForm.locator('[type="submit"]').click();
   await page.waitForFunction(()=>document.querySelector("#cash-register-closing-message")?.textContent.includes("Cierre guardado"),null,{timeout:10000});
   const cashClosed=await page.evaluate(async()=>{
-    const response=await fetch("/api/admin/cash-register/session");
+    const response=await fetch("/api/admin/cash-register/session",{headers:{Authorization:"Bearer "+sessionStorage.getItem("jb_session_token")}});
     return {status:response.status,...await response.json()};
   });
   assert.equal(cashClosed.status,200);
