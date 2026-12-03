@@ -159,20 +159,8 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
       const allowedCategories = ["delivery", "marketing", "rent", "utilities", "supplies", "packaging", "fees", "transport", "taxes", "other"];
       if (!allowedCategories.includes(category)) throw new TypeError("Seleccioná una categoría de gasto válida");
       const currency = String(input.currency ?? "").trim().toUpperCase();
-      const enabledCurrencies = await repository.listEnabledCurrencies();
-      const currencyDefinition = enabledCurrencies.find(item => item.code === currency);
+      const currencyDefinition = (await repository.listEnabledCurrencies()).find(item => item.code === currency);
       if (!currencyDefinition) throw new TypeError("Seleccioná una moneda habilitada");
-      const savedCurrencySettings = typeof repository.getCurrencySettings === "function"
-        ? await repository.getCurrencySettings()
-        : { baseCurrency: currency, usdToNioRate: null };
-      const baseCurrency = String(savedCurrencySettings?.baseCurrency ?? currency).trim().toUpperCase();
-      const baseCurrencyDefinition = enabledCurrencies.find(item => item.code === baseCurrency);
-      if (!baseCurrencyDefinition) throw new TypeError("La moneda base contable ya no está habilitada");
-      const usdToNioRate = savedCurrencySettings?.usdToNioRate;
-      const baseExchangeRate = resolveCurrencyExchangeRate(currency, baseCurrency, usdToNioRate);
-      if (baseExchangeRate === null) {
-        throw new TypeError("Configurá la tasa vigente 1 USD = C$… en Ajustes antes de registrar ventas en otra moneda");
-      }
       const precision = 10 ** (Number.isInteger(currencyDefinition.minorUnit) ? currencyDefinition.minorUnit : 2);
       const amount = Number(input.amount);
       if (!Number.isFinite(amount) || amount <= 0 || amount > 999999999 ||
@@ -258,8 +246,20 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
       const paymentType = String(input.paymentType ?? "cash").trim().toLowerCase();
       if (!["cash", "credit"].includes(paymentType)) throw new TypeError("El tipo de venta no es válido");
       const currency = String(input.currency ?? "").trim().toUpperCase();
-      const currencyDefinition = (await repository.listEnabledCurrencies()).find(item => item.code === currency);
+      const enabledCurrencies = await repository.listEnabledCurrencies();
+      const currencyDefinition = enabledCurrencies.find(item => item.code === currency);
       if (!currencyDefinition) throw new TypeError("Seleccioná una moneda habilitada");
+      const savedCurrencySettings = typeof repository.getCurrencySettings === "function"
+        ? await repository.getCurrencySettings()
+        : { baseCurrency: currency, usdToNioRate: null };
+      const baseCurrency = String(savedCurrencySettings?.baseCurrency ?? currency).trim().toUpperCase();
+      const baseCurrencyDefinition = enabledCurrencies.find(item => item.code === baseCurrency);
+      if (!baseCurrencyDefinition) throw new TypeError("La moneda base contable ya no está habilitada");
+      const usdToNioRate = savedCurrencySettings?.usdToNioRate;
+      const baseExchangeRate = resolveCurrencyExchangeRate(currency, baseCurrency, usdToNioRate);
+      if (baseExchangeRate === null) {
+        throw new TypeError("Configurá la tasa vigente 1 USD = C$… en Ajustes antes de registrar ventas en otra moneda");
+      }
       const precision = 10 ** (Number.isInteger(currencyDefinition.minorUnit) ? currencyDefinition.minorUnit : 2);
       const amount = (value, field, { optional = false } = {}) => {
         if (optional && (value === undefined || value === null || value === "")) return 0;
