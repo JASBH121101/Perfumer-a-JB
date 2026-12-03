@@ -394,6 +394,50 @@
           <p id="finance-unconverted-note" class="muted">Los movimientos históricos sin snapshot contable se conservan en su moneda original y no se convierten con la tasa actual.</p>
         </section>
 
+        <section class="admin-card admin-home-cash-register" aria-labelledby="cash-register-title">
+          <div class="card-heading">
+            <div><p class="eyebrow">EFECTIVO FÍSICO</p><h2 id="cash-register-title">Apertura, cierre y arqueo de caja</h2><p class="muted">El saldo esperado se calcula solo con pagos en efectivo. Transferencias y tarjetas quedan fuera del conteo físico.</p></div>
+            <span id="cash-register-status" class="muted" aria-live="polite">Consultando caja…</span>
+          </div>
+          <div id="cash-register-last-session" class="dashboard-finance-summary" aria-live="polite"></div>
+
+          <section id="cash-register-opening-panel" class="admin-card" aria-labelledby="cash-register-opening-title" hidden>
+            <div class="card-heading"><div><p class="eyebrow">INICIO DE TURNO</p><h3 id="cash-register-opening-title">Abrir caja</h3></div></div>
+            <p class="muted">Contá el efectivo físico inicial por moneda. Ingresá el total contado para cada moneda habilitada.</p>
+            <form id="cash-register-open-form" class="form-grid">
+              <div id="cash-register-opening-counts" class="field-wide form-grid"></div>
+              <label class="field-wide">Nota de apertura (opcional)<input name="note" type="text" maxlength="500"></label>
+              <div class="field-wide form-actions"><button class="button button-dark" type="submit">Abrir caja</button><p id="cash-register-opening-message" class="form-message" role="status" aria-live="polite"></p></div>
+            </form>
+          </section>
+
+          <section id="cash-register-active-panel" class="admin-card" aria-labelledby="cash-register-active-title" hidden>
+            <div class="card-heading"><div><p class="eyebrow">TURNO ACTIVO</p><h3 id="cash-register-active-title">Saldo esperado por moneda</h3></div></div>
+            <div id="cash-register-balance-summary" class="dashboard-finance-summary" aria-live="polite"></div>
+            <h3>Ingresos y retiros manuales</h3>
+            <p class="muted">Usá esto para movimientos físicos no registrados como cobro o gasto. No modifica utilidad ni ventas.</p>
+            <form id="cash-register-adjustment-form" class="form-grid">
+              <label>Movimiento<select name="direction" required><option value="inflow">Entrada de efectivo</option><option value="outflow">Retiro de efectivo</option></select></label>
+              <label>Moneda<select id="cash-register-adjustment-currency" name="currency" required></select></label>
+              <label>Importe<input name="amount" type="number" min="0.01" max="999999999" step="0.01" required inputmode="decimal"></label>
+              <label>Motivo<input name="reason" type="text" minlength="2" maxlength="160" required></label>
+              <label class="field-wide">Nota (opcional)<input name="notes" type="text" maxlength="500"></label>
+              <div class="field-wide form-actions"><button class="button button-outline" type="submit">Registrar movimiento</button><p id="cash-register-adjustment-message" class="form-message" role="status" aria-live="polite"></p></div>
+            </form>
+            <h3>Movimientos del turno</h3>
+            <div id="cash-register-movements" class="dashboard-finance-summary" aria-live="polite"></div>
+            <div class="divider" role="separator"></div>
+            <h3>Cerrar caja y realizar arqueo</h3>
+            <p class="muted">Contá nuevamente el efectivo físico. El sistema calculará sobrante o faltante frente al saldo esperado.</p>
+            <form id="cash-register-close-form" class="form-grid">
+              <div id="cash-register-closing-counts" class="field-wide form-grid"></div>
+              <label class="field-wide">Nota de cierre (opcional)<input name="note" type="text" maxlength="500"></label>
+              <div class="field-wide form-actions"><button class="button button-dark" type="submit">Cerrar caja y guardar arqueo</button><p id="cash-register-closing-message" class="form-message" role="status" aria-live="polite"></p></div>
+            </form>
+          </section>
+          <p class="muted">El cierre conserva el resultado por moneda. Un sobrante o faltante es una diferencia de arqueo, no un ingreso o gasto contable automático.</p>
+        </section>
+
         <section class="admin-card inventory-stock-alerts-card" aria-labelledby="inventory-stock-alerts-title">
           <div class="card-heading"><div><p class="eyebrow">PRIORIDAD</p><h2 id="inventory-stock-alerts-title">Alertas de inventario</h2></div></div>
           <p class="muted admin-home-hint">Productos agotados o con existencias por debajo del umbral configurado.</p>
