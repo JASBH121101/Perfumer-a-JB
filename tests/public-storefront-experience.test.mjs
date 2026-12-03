@@ -150,7 +150,7 @@ test("product-detail WhatsApp links are derived from validated phone digits, not
   assert.match(store, /function safeWhatsAppContactUrl\(contact, message = ""\)/u);
   assert.match(store, /digits\.length < 8 \|\| digits\.length > 15/u);
   assert.match(store, /return "https:\/\/wa\.me\/" \+ digits \+ \(query \? "\?text=" \+ encodeURIComponent\(query\) : ""\)/u);
-  assert.match(store, /contacts\.map\(contact => safeWhatsAppContactUrl\(contact, inquiryMessage\)\)\.filter\(Boolean\)/u);
+  assert.match(detailPage, /contacts\.map\(contact => safeWhatsAppContactUrl\(contact, inquiryMessage\)\)\.filter\(Boolean\)/u);
   assert.doesNotMatch(store, /href="\$\{escapeHtml\(contact\.url\)\}"/u);
 });
 
@@ -180,7 +180,7 @@ test("storefront product category label renders beside product details, never ov
 
 
 test("storefront cards and product details show the real public availability state", () => {
-  assert.match(store, /getAvailabilityPresentation\(product\.availability\)/u);
+  assert.match(detailPage, /getAvailabilityPresentation\(product\.availability\)/u);
   assert.match(store, /class="product-availability" data-availability=/u);
   assert.match(detailPage, /product-detail-availability/u);
   assert.match(detailPage, /buildProductInquiryMessage/u);
