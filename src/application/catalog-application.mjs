@@ -2,6 +2,7 @@ import { normalizeStorefrontSettings, resolvePublicStorefrontSettings } from "..
 import { normalizeCatalogSettings } from "../domain/catalog-settings.mjs";
 import { DEFAULT_CURRENCY_SETTINGS, normalizeCurrencySettings } from "../domain/currency-settings.mjs";
 import { buildFragranceAdvice } from "../advisor/fragrance/advisor.mjs";
+import { buildCatalogCollectionIndex } from "../../public/assets/catalog-publication.js";
 import {
   createAdminCategory,
   createAdminProduct,
@@ -841,6 +842,7 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
           pages: page.pages,
           categories: availableCategories,
           segments: page.segments,
+          collections: buildCatalogCollectionIndex({ categories: availableCategories, segments: page.segments }),
           search: String(filters.q ?? filters.search ?? "").trim(),
           selectedCategory: categoryLookup?.slug ?? "",
           selectedSegment: page.selectedSegment ?? "",
