@@ -751,23 +751,45 @@ export class PostgresCatalogRepository {
     if (!payment || !payment.id || !payment.orderId || !Number.isSafeInteger(payment.amountMinor) || payment.amountMinor <= 0) {
       throw new TypeError("A validated credit payment is required");
     }
-    // The balance guard and payment insert live in one PostgreSQL statement.
+    const existingOrder = await this.getSaleOrder(payment.orderId);
+    const tenderCurrency = String(payment.tenderCurrency ?? existingOrder?.currency ?? "NIO").toUpperCase();
+    const baseCurrency = payment.baseCurrency == null ? null : String(payment.baseCurrency).toUpperCase();
+    const tenderAmountMinor = payment.tenderAmountMinor ?? payment.amountMinor;
+    const exchangeRateToOrder = Number(payment.exchangeRateToOrder ?? 1);
+    const baseAmountMinor = payment.baseAmountMinor ?? null;
+    const exchangeRateToBase = payment.exchangeRateToBase == null ? null : Number(payment.exchangeRateToBase);
+    if (!Number.isSafeInteger(tenderAmountMinor) || tenderAmountMinor <= 0 ||
+        !Number.isFinite(exchangeRateToOrder) || exchangeRateToOrder <= 0 ||
+        (baseAmountMinor !== null && (!Number.isSafeInteger(baseAmountMinor) || baseAmountMinor < 0)) ||
+        (exchangeRateToBase !== null && (!Number.isFinite(exchangeRateToBase) || exchangeRateToBase <= 0))) {
+      throw new TypeError("A validated tender currency snapshot is required");
+    }
+    // The balance guard, accounting snapshot and payment insert live in one PostgreSQL statement.
     // Concurrent requests cannot over-collect the same receivable.
     const results = await this.db.batch([this.db.prepare(`
       WITH updated AS (
         UPDATE sales_orders
-        SET paid_minor = paid_minor + ?, balance_minor = balance_minor - ?
+        SET paid_minor = paid_minor + ?, balance_minor = balance_minor - ?,
+            base_currency_code = COALESCE(base_currency_code, ?),
+            base_received_minor = CASE WHEN ? IS NULL THEN base_received_minor
+              ELSE COALESCE(base_received_minor, 0) + ? END
         WHERE id = ? AND payment_type = 'credit' AND balance_minor > 0 AND balance_minor >= ?
         RETURNING id
       )
       INSERT INTO sales_order_payments
-        (id, order_id, amount_minor, payment_method, payment_kind, paid_at, created_at)
-      SELECT ?, updated.id, ?, ?, 'installment', ?, ?
+        (id, order_id, amount_minor, payment_method, payment_kind, paid_at, created_at,
+         tender_currency_code, tender_amount_minor, exchange_rate_to_order,
+         base_currency_code, base_amount_minor, exchange_rate_to_base)
+      SELECT ?, updated.id, ?, ?, 'installment', ?, ?, ?, ?, ?, ?, ?, ?
       FROM updated
       RETURNING id
     `).bind(
-      payment.amountMinor, payment.amountMinor, payment.orderId, payment.amountMinor,
+      payment.amountMinor, payment.amountMinor, baseCurrency,
+      baseAmountMinor, baseAmountMinor,
+      payment.orderId, payment.amountMinor,
       payment.id, payment.amountMinor, payment.method, payment.paidAt, payment.createdAt,
+      tenderCurrency, tenderAmountMinor, String(exchangeRateToOrder),
+      baseCurrency, baseAmountMinor, exchangeRateToBase == null ? null : String(exchangeRateToBase),
     )]);
     if (Number(results?.[0]?.meta?.changes ?? 0) !== 1) return null;
     return this.getSaleOrder(payment.orderId);
@@ -778,52 +800,101 @@ export class PostgresCatalogRepository {
       throw new TypeError("Between two and five validated credit payments are required");
     }
     const orderId = String(payments[0]?.orderId ?? "");
-    const totalMinor = payments.reduce((sum, payment) => sum + Number(payment?.amountMinor ?? 0), 0);
+    const existingOrder = await this.getSaleOrder(orderId);
+    const fallbackCurrency = String(existingOrder?.currency ?? "NIO").toUpperCase();
+    const normalized = payments.map(payment => ({
+      ...payment,
+      tenderCurrency: String(payment.tenderCurrency ?? fallbackCurrency).toUpperCase(),
+      tenderAmountMinor: payment.tenderAmountMinor ?? payment.amountMinor,
+      exchangeRateToOrder: Number(payment.exchangeRateToOrder ?? 1),
+      baseCurrency: payment.baseCurrency == null ? null : String(payment.baseCurrency).toUpperCase(),
+      baseAmountMinor: payment.baseAmountMinor ?? null,
+      exchangeRateToBase: payment.exchangeRateToBase == null ? null : Number(payment.exchangeRateToBase),
+    }));
+    const totalMinor = normalized.reduce((sum, payment) => sum + Number(payment?.amountMinor ?? 0), 0);
+    const baseCurrency = normalized[0]?.baseCurrency ?? null;
     if (!orderId || !Number.isSafeInteger(totalMinor) || totalMinor <= 0 ||
-        payments.some(payment => !payment?.id || String(payment.orderId) !== orderId ||
+        normalized.some(payment => !payment?.id || String(payment.orderId) !== orderId ||
           !Number.isSafeInteger(payment.amountMinor) || payment.amountMinor <= 0 ||
+          !Number.isSafeInteger(payment.tenderAmountMinor) || payment.tenderAmountMinor <= 0 ||
+          !Number.isFinite(payment.exchangeRateToOrder) || payment.exchangeRateToOrder <= 0 ||
+          (payment.baseCurrency !== baseCurrency) ||
+          (payment.baseAmountMinor !== null && (!Number.isSafeInteger(payment.baseAmountMinor) || payment.baseAmountMinor < 0)) ||
+          (payment.exchangeRateToBase !== null && (!Number.isFinite(payment.exchangeRateToBase) || payment.exchangeRateToBase <= 0)) ||
           !["cash", "transfer", "card", "other"].includes(payment.method) ||
           !payment.paidAt || !payment.createdAt)) {
       throw new TypeError("Validated split credit payments are required");
     }
-    const paymentRows = payments.map(() => "(?, ?, ?, 'installment', ?, ?)").join(", ");
-    const values = payments.flatMap(payment => [
+    const baseTotalMinor = normalized.every(payment => payment.baseAmountMinor !== null)
+      ? normalized.reduce((sum, payment) => sum + payment.baseAmountMinor, 0)
+      : null;
+    if (baseTotalMinor !== null && !Number.isSafeInteger(baseTotalMinor)) {
+      throw new TypeError("The base-currency payment total is outside the supported range");
+    }
+    const paymentRows = normalized.map(() => "(?, ?, ?, 'installment', ?, ?, ?, ?, ?, ?, ?, ?)").join(", ");
+    const values = normalized.flatMap(payment => [
       payment.id, payment.amountMinor, payment.method, payment.paidAt, payment.createdAt,
+      payment.tenderCurrency, payment.tenderAmountMinor, String(payment.exchangeRateToOrder),
+      payment.baseCurrency, payment.baseAmountMinor,
+      payment.exchangeRateToBase == null ? null : String(payment.exchangeRateToBase),
     ]);
     const results = await this.db.batch([this.db.prepare(`
       WITH updated AS (
         UPDATE sales_orders
-        SET paid_minor = paid_minor + ?, balance_minor = balance_minor - ?
+        SET paid_minor = paid_minor + ?, balance_minor = balance_minor - ?,
+            base_currency_code = COALESCE(base_currency_code, ?),
+            base_received_minor = CASE WHEN ? IS NULL THEN base_received_minor
+              ELSE COALESCE(base_received_minor, 0) + ? END
         WHERE id = ? AND payment_type = 'credit' AND balance_minor > 0 AND balance_minor >= ?
         RETURNING id
       ),
-      payment_rows (id, amount_minor, payment_method, payment_kind, paid_at, created_at) AS (
+      payment_rows (id, amount_minor, payment_method, payment_kind, paid_at, created_at,
+        tender_currency_code, tender_amount_minor, exchange_rate_to_order,
+        base_currency_code, base_amount_minor, exchange_rate_to_base) AS (
         VALUES ${paymentRows}
       )
       INSERT INTO sales_order_payments
-        (id, order_id, amount_minor, payment_method, payment_kind, paid_at, created_at)
-      SELECT p.id, updated.id, p.amount_minor, p.payment_method, p.payment_kind, p.paid_at, p.created_at
+        (id, order_id, amount_minor, payment_method, payment_kind, paid_at, created_at,
+         tender_currency_code, tender_amount_minor, exchange_rate_to_order,
+         base_currency_code, base_amount_minor, exchange_rate_to_base)
+      SELECT p.id, updated.id, p.amount_minor, p.payment_method, p.payment_kind, p.paid_at, p.created_at,
+        p.tender_currency_code, p.tender_amount_minor, p.exchange_rate_to_order,
+        p.base_currency_code, p.base_amount_minor, p.exchange_rate_to_base
       FROM payment_rows p CROSS JOIN updated
       RETURNING id
-    `).bind(totalMinor, totalMinor, orderId, totalMinor, ...values)]);
-    if (Number(results?.[0]?.meta?.changes ?? 0) !== payments.length) return null;
+    `).bind(totalMinor, totalMinor, baseCurrency, baseTotalMinor, baseTotalMinor,
+      orderId, totalMinor, ...values)]);
+    if (Number(results?.[0]?.meta?.changes ?? 0) !== normalized.length) return null;
     return this.getSaleOrder(orderId);
   }
 
   async listSaleOrderPayments(orderId) {
     const rows = await this.queryAll(`
       SELECT p.id, p.amount_minor, p.payment_method, p.payment_kind, p.paid_at,
-        o.currency_code, c.minor_unit
+        p.tender_currency_code, p.tender_amount_minor, p.exchange_rate_to_order,
+        p.base_currency_code, p.base_amount_minor, p.exchange_rate_to_base,
+        o.currency_code AS order_currency_code, order_currency.minor_unit AS order_minor_unit,
+        tender_currency.minor_unit AS tender_minor_unit,
+        base_currency.minor_unit AS base_minor_unit
       FROM sales_order_payments p
       JOIN sales_orders o ON o.id = p.order_id
-      JOIN currencies c ON c.code = o.currency_code
+      JOIN currencies order_currency ON order_currency.code = o.currency_code
+      JOIN currencies tender_currency ON tender_currency.code = p.tender_currency_code
+      LEFT JOIN currencies base_currency ON base_currency.code = p.base_currency_code
       WHERE p.order_id = ?
       ORDER BY p.paid_at DESC, p.created_at DESC
     `, [String(orderId)]);
     return rows.map(row => ({
       id: String(row.id),
-      amount: Number(row.amount_minor) / (10 ** (Number.isInteger(row.minor_unit) ? row.minor_unit : 2)),
-      currency: row.currency_code,
+      amount: Number(row.tender_amount_minor) / (10 ** (Number.isInteger(row.tender_minor_unit) ? row.tender_minor_unit : 2)),
+      currency: row.tender_currency_code,
+      appliedAmount: Number(row.amount_minor) / (10 ** (Number.isInteger(row.order_minor_unit) ? row.order_minor_unit : 2)),
+      appliedCurrency: row.order_currency_code,
+      exchangeRateToOrder: Number(row.exchange_rate_to_order),
+      baseAmount: row.base_amount_minor == null ? null
+        : Number(row.base_amount_minor) / (10 ** (Number.isInteger(row.base_minor_unit) ? row.base_minor_unit : 2)),
+      baseCurrency: row.base_currency_code == null ? null : row.base_currency_code,
+      exchangeRateToBase: row.exchange_rate_to_base == null ? null : Number(row.exchange_rate_to_base),
       paymentMethod: row.payment_method,
       paymentKind: row.payment_kind,
       paidAt: String(row.paid_at),
