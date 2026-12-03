@@ -691,9 +691,13 @@ function renderPurchases() {
     const conversion=item.baseCurrency&&item.baseCurrency!==item.currency
       ? '<small class="purchase-fx-history">Inventario: '+formatMoney(item.baseTotal,item.baseCurrency)+' · Tasa '+Number(item.exchangeRate).toLocaleString("es-NI",{maximumFractionDigits:10})+'</small>'
       : '<small class="purchase-fx-history">Inventario en '+escapeHtml(item.baseCurrency||item.currency)+'</small>';
-    return '<tr><td data-label="Fecha">'+escapeHtml(item.purchasedAt)+'</td><td data-label="Proveedor">'+escapeHtml(item.supplierName)+'</td><td data-label="Detalle">'+detail+'<small class="purchase-status">'+escapeHtml(statusLabel)+'</small>'+conversion+'</td><td data-label="Total">'+formatMoney(item.total,item.currency)+'</td><td data-label="Pagado">'+formatMoney(item.paid,item.currency)+'</td><td data-label="Pendiente">'+formatMoney(item.balance,item.currency)+'</td><td data-label="Acciones"><button type="button" class="button button-outline purchase-payment-open" data-purchase-payment="'+escapeHtml(item.id)+'">'+(Number(item.balance)>0?"Abonar":"Ver pagos")+'</button></td></tr>';
+    const receiveAction=item.status==="reserved"
+      ?'<button type="button" class="button button-outline purchase-receive-open" data-purchase-receive="'+escapeHtml(item.id)+'">Registrar recepción</button>'
+      :"";
+    return '<tr><td data-label="Fecha">'+escapeHtml(item.purchasedAt)+'</td><td data-label="Proveedor">'+escapeHtml(item.supplierName)+'</td><td data-label="Detalle">'+detail+'<small class="purchase-status">'+escapeHtml(statusLabel)+'</small>'+conversion+'</td><td data-label="Total">'+formatMoney(item.total,item.currency)+'</td><td data-label="Pagado">'+formatMoney(item.paid,item.currency)+'</td><td data-label="Pendiente">'+formatMoney(item.balance,item.currency)+'</td><td data-label="Acciones"><div class="purchase-history-actions">'+receiveAction+'<button type="button" class="button button-outline purchase-payment-open" data-purchase-payment="'+escapeHtml(item.id)+'">'+(Number(item.balance)>0?"Abonar":"Ver pagos")+'</button></div></td></tr>';
   }).join("")||'<tr><td colspan="7" class="muted">Todavía no hay compras registradas.</td></tr>';
   host.querySelectorAll("[data-purchase-payment]").forEach(button=>button.addEventListener("click",()=>void openPurchasePayment(button.dataset.purchasePayment)));
+  host.querySelectorAll("[data-purchase-receive]").forEach(button=>button.addEventListener("click",()=>void openPurchaseReceive(button.dataset.purchaseReceive)));
 }
 async function refreshProcurement() {
   const [supplierResult,purchaseResult]=await Promise.all([
@@ -814,6 +818,18 @@ async function openSupplierProfile(id) {
     if(typeof dialog.showModal==="function")dialog.showModal();else dialog.hidden=false;
   }catch(error){message("#supplier-message",error.message,true);}
 }
+async function openPurchaseReceive(id) {
+  const order=purchases.find(item=>String(item.id)===String(id));
+  if(!order||order.status!=="reserved")return;
+  activePurchaseId=String(order.id);
+  const lines=(order.items||[]).map(item=>escapeHtml(item.productName)+" × "+Number(item.quantity)).join(", ");
+  $("#purchase-receive-title").textContent="Recibir · "+order.supplierName;
+  $("#purchase-receive-summary").textContent="Compra "+(order.invoiceNumber||"sin factura")+" · "+lines+". Al confirmar se ingresará este detalle al inventario.";
+  setDayFirstDateInputValue($("#purchase-receive-date"),currentLocalDate());
+  $("#purchase-receive-message").textContent="";
+  const dialog=$("#purchase-receive-dialog");
+  if(typeof dialog.showModal==="function")dialog.showModal();else dialog.hidden=false;
+}
 async function openPurchasePayment(id) {
   const order=purchases.find(item=>String(item.id)===String(id));if(!order)return;
   activePurchaseId=String(order.id);
@@ -923,6 +939,21 @@ function initializeProcurement() {
     }catch(error){message("#purchase-message",error.message,true);}
     finally{button.disabled=false;}
   });
+  $("#purchase-receive-form").addEventListener("submit",async event=>{
+    event.preventDefault();if(!activePurchaseId)return;
+    const button=$("#purchase-receive-submit");button.disabled=true;
+    try{
+      const result=await api("/api/admin/purchases/"+encodeURIComponent(activePurchaseId)+"/receive",{
+        method:"POST",
+        body:JSON.stringify({receivedAt:readDayFirstDateInputValue($("#purchase-receive-date"))})
+      });
+      if(!result.success||!result.purchase||result.purchase.status!=="received")throw new Error("La API no confirmó la recepción.");
+      $("#purchase-receive-dialog").close();
+      await refresh();await refreshProcurement();await refreshInventoryIntelligence();
+      message("#purchase-message","Recepción registrada. El stock y el costo de inventario se actualizaron una sola vez.");
+    }catch(error){message("#purchase-receive-message",error.message,true);}
+    finally{button.disabled=false;}
+  });
   $("#purchase-payment-form").addEventListener("submit",async event=>{
     event.preventDefault();if(!activePurchaseId)return;
     const amount=Number($("#purchase-payment-amount").value);
@@ -940,6 +971,7 @@ function initializeProcurement() {
   });
   $("#supplier-profile-close").addEventListener("click",()=>$("#supplier-profile-dialog").close());
   $("#purchase-payment-close").addEventListener("click",()=>$("#purchase-payment-dialog").close());
+  $("#purchase-receive-close").addEventListener("click",()=>$("#purchase-receive-dialog").close());
   setDayFirstDateInputValue($("#purchase-date"),currentLocalDate());
   $("#purchase-quantity").value="1";
   $("#purchase-discount").value="0";$("#purchase-initial-payment").value="0";
