@@ -7,6 +7,7 @@ const read = path => readFile(new URL("../" + path, import.meta.url), "utf8");
 const migration = await read("migrations/0009_suppliers_procurement.sql");
 const currencyMigration = await read("migrations/0012_multicurrency_procurement.sql");
 const reservationMigration = await read("migrations/0016_procurement_reservations_payment_kinds.sql");
+const receiptMigration = await read("migrations/0017_procurement_receipt_date.sql");
 const repository = await read("src/platform/postgres-catalog-repository.mjs");
 const application = await read("src/application/catalog-application.mjs");
 const worker = await read("src/worker/index.mjs");
@@ -42,6 +43,12 @@ test("Migration 0016 supports reserved orders and typed supplier payments withou
   assert.match(reservationMigration, /'reservation', 'pickup', 'installment'/u);
 });
 
+test("Migration 0017 adds a receipt date and only backfills the historical date already available", () => {
+  assert.match(receiptMigration, /ADD COLUMN IF NOT EXISTS received_at TEXT/u);
+  assert.match(receiptMigration, /SET received_at = purchased_at/u);
+  assert.match(receiptMigration, /WHERE status = 'received' AND received_at IS NULL/u);
+});
+
 test("Purchase intake atomically inserts lines, increases stock only for received orders and appends an auditable movement", () => {
   assert.match(repository, /async createPurchaseOrder\(order\)/u);
   assert.match(repository, /stock_quantity = p\.stock_quantity \+ i\.quantity/u);
@@ -54,6 +61,20 @@ test("Purchase intake atomically inserts lines, increases stock only for receive
   assert.match(repository, /quantity_before, quantity_after/u);
   assert.match(repository, /movement_id: item\.movementId/u);
   assert.match(repository, /product_id: item\.productId/u);
+});
+
+test("Receiving a reserved order atomically marks it received, updates stock and appends one movement per item", () => {
+  assert.match(repository, /async receivePurchaseOrder\(orderId, receipt\)/u);
+  assert.match(repository, /WHERE id = \? AND status = 'reserved'/u);
+  assert.match(repository, /SET status = 'received', received_at = \?/u);
+  assert.match(repository, /stock_quantity = p\.stock_quantity \+ i\.quantity/u);
+  assert.match(repository, /INSERT INTO inventory_stock_movements/u);
+  assert.match(repository, /JOIN received_order o ON o\.id = i\.order_id/u);
+  assert.match(application, /async receivePurchaseOrder\(orderId, input = \{\}\)/u);
+  assert.match(application, /PurchaseStateConflictError/u);
+  assert.match(worker, /purchaseReceiveMatch/u);
+  assert.match(worker, /application\.receivePurchaseOrder/u);
+  assert.match(worker, /purchase_already_received/u);
 });
 
 test("Supplier payments update the payable balance and retain a dated payment ledger", () => {
@@ -87,6 +108,7 @@ test("Worker exposes authenticated supplier, purchase and inventory intelligence
     "/api/admin/purchases",
     "/api/admin/inventory/intelligence",
     "purchasePaymentMatch",
+    "purchaseReceiveMatch",
     "supplierProfileMatch"
   ]) assert.ok(worker.includes(route), "Worker route includes " + route);
   assert.match(worker, /application\.createPurchaseOrder/u);
@@ -120,12 +142,16 @@ test("Synthetic procurement audit exercises a cross-currency purchase without pr
   assert.match(previewServer, /__qa\/seed-procurement/u);
   assert.match(previewServer, /pathname === "\/api\/admin\/purchases"/u);
   assert.match(previewServer, /request\.method === "POST" && pathname === "\/api\/admin\/purchases"/u);
+  assert.match(previewServer, /syntheticPurchaseReceiveMatch/u);
+  assert.match(previewServer, /purchase\.status !== "reserved"/u);
+  assert.match(previewServer, /status = "received"/u);
 });
 
 test("Admin includes supplier directory, purchase intake, supplier dossier and payment dialog", () => {
   for (const id of [
     "supplier-form", "suppliers-list", "purchase-form", "purchase-cart-items",
-    "purchase-history-table", "purchase-payables-summary", "supplier-profile-dialog", "purchase-payment-dialog"
+    "purchase-history-table", "purchase-payables-summary", "supplier-profile-dialog", "purchase-payment-dialog",
+    "purchase-receive-dialog", "purchase-receive-form", "purchase-receive-date"
   ]) assert.ok(html.includes('id="' + id + '"'), "Admin includes " + id);
   assert.match(html, /Proveedores y compras/u);
   assert.match(html, /Registrar compra y entrada de stock/u);
@@ -134,6 +160,10 @@ test("Admin includes supplier directory, purchase intake, supplier dossier and p
   assert.match(html, /id="purchase-payment-kind"/u);
   assert.match(js, /Apartada · pendiente de retiro/u);
   assert.match(js, /paymentKindLabels/u);
+  assert.match(js, /data-purchase-receive/u);
+  assert.match(js, /\/receive/u);
+  assert.match(js, /Registrar recepción/u);
+  assert.match(css, /purchase-history-actions/u);
   assert.match(previewServer, /status === "reserved"/u);
   assert.match(previewServer, /paymentKind/u);
 });
@@ -192,6 +222,6 @@ test("Synthetic performance preview server passes Node.js syntax validation", ()
 
 test("Admin assets and PWA shell cache are versioned for the new modules", () => {
   assert.match(html, /admin-mobile-pwa\.css\?v=20261202-hybrid-payments-v1/u);
-  assert.match(html, /admin-v2\.js\?v=20261203-procurement-reservations-v1/u);
-  assert.match(serviceWorker, /perfumeria-jb-admin-shell-v61/u);
+  assert.match(html, /admin-v2\.js\?v=20261203-procurement-reservations-v2/u);
+  assert.match(serviceWorker, /perfumeria-jb-admin-shell-v62/u);
 });
