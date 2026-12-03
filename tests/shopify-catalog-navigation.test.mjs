@@ -95,7 +95,7 @@ test("Shopify mobile product cards keep inspiration, availability and action lab
   const { readFile } = await import("node:fs/promises");
   const styles = await readFile(new URL("../public/assets/styles.css", import.meta.url), "utf8");
   const sharing = await readFile(new URL("../public/assets/catalog-sharing.css", import.meta.url), "utf8");
-  assert.match(styles, /\.product-info \.product-inspiration\\{font-size:12px!important;\\}/u);
-  assert.match(styles, /\.product-bottom \.text-link\\{font-size:12px;\\}/u);
-  assert.match(sharing, /\.product-availability\\{font-size:12px\\}/u);
+  assert.ok(styles.includes(".product-info .product-inspiration{font-size:12px!important;}"));
+  assert.ok(styles.includes(".product-bottom .text-link{font-size:12px;}"));
+  assert.ok(sharing.includes(".product-availability{font-size:12px}"));
 });
