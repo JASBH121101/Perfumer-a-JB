@@ -6,7 +6,8 @@ const html = readFileSync(new URL("../public/index.html", import.meta.url), "utf
 const store = readFileSync(new URL("../public/assets/store.js", import.meta.url), "utf8");
 const advisor = readFileSync(new URL("../public/assets/advisor-ui.js", import.meta.url), "utf8");
 const worker = readFileSync(new URL("../src/worker/index.mjs", import.meta.url), "utf8");
-const css = readFileSync(new URL("../public/assets/shopify-catalog.css", import.meta.url), "utf8");
+const css = readFileSync(new URL("../public/assets/styles.css", import.meta.url), "utf8");
+const shopifyCss = readFileSync(new URL("../public/assets/shopify-catalog.css", import.meta.url), "utf8");
 const commercialUi = readFileSync(new URL("../public/assets/catalog-commercial-ui.mjs", import.meta.url), "utf8");
 
 test("public page proceeds from the hero directly to the catalogue", () => {
@@ -138,7 +139,7 @@ test("segment options are built with DOM APIs rather than a dynamic HTML sink", 
 test("storefront and Admin point to refreshed accessible CSS and JS assets", () => {
   const admin = readFileSync(new URL("../public/admin/index.html", import.meta.url), "utf8");
   assert.ok(html.includes("styles.css?v=20261203-shopify-readable-mobile-v1"));
-  assert.ok(html.includes("store.js?v=20261203-commercial-order-block5-v1"));
+  assert.ok(html.includes("store.js?v=20261203-product-page-block1-v1"));
   assert.match(admin, /styles\.css\?v=\d{8}-[a-z0-9-]+/u);
   assert.ok(html.includes("catalog-sharing.css?v=20261203-shopify-readable-mobile-v1"));
 });
@@ -207,9 +208,9 @@ test("product page presents gallery, olfactory notes and real related products",
   assert.match(store, /topNotes/u);
   assert.match(store, /heartNotes/u);
   assert.match(store, /baseNotes/u);
-  assert.match(css, /\.product-detail-layout\{display:grid;grid-template-columns/u);
-  assert.match(css, /\.product-olfactory-note-grid\{display:grid;grid-template-columns:repeat\(3/u);
-  assert.match(css, /\.related-product-grid\{display:grid/u);
+  assert.match(shopifyCss, /\.product-detail-layout\{display:grid;grid-template-columns/u);
+  assert.match(shopifyCss, /\.product-olfactory-note-grid\{display:grid;grid-template-columns:repeat\(3/u);
+  assert.match(shopifyCss, /\.related-product-grid\{display:grid/u);
 });
 
 test("product detail retains order, WhatsApp, advisor and share actions", () => {
