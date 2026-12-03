@@ -1098,6 +1098,249 @@ export class PostgresCatalogRepository {
     });
   }
 
+  async getCashRegisterState() {
+    const currencies = await this.listEnabledCurrencies();
+    const session = await this.queryFirst(`
+      SELECT id, status, opened_at, closed_at, opening_note, closing_note
+      FROM cash_register_sessions
+      ORDER BY CASE WHEN status = 'open' THEN 0 ELSE 1 END, opened_at DESC
+      LIMIT 1
+    `);
+    if (!session) return { currencies, session: null, cashMovements: [] };
+
+    const balanceRows = await this.queryAll(`
+      SELECT b.currency_code, b.opening_minor, b.closing_minor,
+        b.expected_minor, b.difference_minor, c.minor_unit, c.name AS currency_name
+      FROM cash_register_session_balances b
+      JOIN currencies c ON c.code = b.currency_code
+      WHERE b.session_id = ?
+      ORDER BY b.currency_code
+    `, [String(session.id)]);
+    const until = session.closed_at ?? ((this.clock() instanceof Date ? this.clock() : new Date(this.clock())).toISOString());
+    const eventRows = await this.queryAll(`
+      WITH cash_events AS (
+        SELECT 'sale'::text AS source, 'inflow'::text AS direction,
+          p.tender_currency_code AS currency_code, p.tender_amount_minor AS amount_minor
+        FROM sales_order_payments p
+        WHERE p.payment_method = 'cash'
+          AND p.created_at::timestamptz > ?::timestamptz
+          AND p.created_at::timestamptz <= ?::timestamptz
+        UNION ALL
+        SELECT 'purchase', 'outflow', po.currency_code, pp.amount_minor
+        FROM purchase_order_payments pp
+        JOIN purchase_orders po ON po.id = pp.order_id
+        WHERE pp.payment_method = 'cash'
+          AND pp.created_at::timestamptz > ?::timestamptz
+          AND pp.created_at::timestamptz <= ?::timestamptz
+        UNION ALL
+        SELECT 'operating_expense', 'outflow', e.currency_code, e.amount_minor
+        FROM operating_expenses e
+        WHERE e.payment_method = 'cash'
+          AND e.created_at::timestamptz > ?::timestamptz
+          AND e.created_at::timestamptz <= ?::timestamptz
+        UNION ALL
+        SELECT 'manual', m.direction, m.currency_code, m.amount_minor
+        FROM cash_register_movements m
+        WHERE m.session_id = ?
+          AND m.created_at::timestamptz > ?::timestamptz
+          AND m.created_at::timestamptz <= ?::timestamptz
+      )
+      SELECT source, direction, currency_code,
+        COUNT(*)::integer AS event_count,
+        COALESCE(SUM(amount_minor),0)::bigint AS amount_minor
+      FROM cash_events
+      GROUP BY source, direction, currency_code
+      ORDER BY currency_code, source, direction
+    `, [
+      String(session.opened_at), until,
+      String(session.opened_at), until,
+      String(session.opened_at), until,
+      String(session.id), String(session.opened_at), until,
+    ]);
+    const currencyMap = new Map(currencies.map(item => [item.code, item]));
+    const balances = balanceRows.map(row => {
+      const minorUnit = Number.isInteger(row.minor_unit) ? row.minor_unit : 2;
+      const scale = 10 ** minorUnit;
+      const openingMinor = Number(row.opening_minor);
+      const events = eventRows.filter(event => event.currency_code === row.currency_code);
+      const inflowMinor = events.filter(event => event.direction === "inflow")
+        .reduce((sum, event) => sum + Number(event.amount_minor), 0);
+      const outflowMinor = events.filter(event => event.direction === "outflow")
+        .reduce((sum, event) => sum + Number(event.amount_minor), 0);
+      const calculatedExpected = openingMinor + inflowMinor - outflowMinor;
+      const expectedMinor = row.expected_minor == null ? calculatedExpected : Number(row.expected_minor);
+      return {
+        currency: String(row.currency_code), currencyName: String(row.currency_name),
+        minorUnit, opening: openingMinor / scale,
+        cashIn: inflowMinor / scale, cashOut: outflowMinor / scale,
+        expected: expectedMinor / scale,
+        closing: row.closing_minor == null ? null : Number(row.closing_minor) / scale,
+        difference: row.difference_minor == null ? null : Number(row.difference_minor) / scale,
+        openingMinor, expectedMinor,
+        closingMinor: row.closing_minor == null ? null : Number(row.closing_minor),
+        differenceMinor: row.difference_minor == null ? null : Number(row.difference_minor),
+      };
+    });
+    return {
+      currencies,
+      session: {
+        id: String(session.id), status: String(session.status),
+        openedAt: String(session.opened_at),
+        closedAt: session.closed_at == null ? null : String(session.closed_at),
+        openingNote: String(session.opening_note ?? ""),
+        closingNote: String(session.closing_note ?? ""),
+        balances,
+      },
+      cashMovements: eventRows.map(row => {
+        const currency = currencyMap.get(row.currency_code);
+        const scale = 10 ** (currency?.minorUnit ?? 2);
+        return {
+          source: String(row.source), direction: String(row.direction),
+          currency: String(row.currency_code), eventCount: Number(row.event_count ?? 0),
+          amount: Number(row.amount_minor ?? 0) / scale,
+        };
+      }),
+    };
+  }
+
+  async openCashRegisterSession(session) {
+    if (!session?.id || !Array.isArray(session.openingBalances) || session.openingBalances.length === 0) {
+      throw new TypeError("A validated cash register opening is required");
+    }
+    const nowValue = this.clock();
+    const now = (nowValue instanceof Date ? nowValue : new Date(nowValue)).toISOString();
+    const row = await this.queryFirst(`
+      WITH opened AS (
+        INSERT INTO cash_register_sessions
+          (id, status, opened_at, closed_at, opening_note, closing_note, created_at, updated_at)
+        VALUES (?, 'open', ?::timestamptz, NULL, ?, '', ?, ?)
+        ON CONFLICT DO NOTHING
+        RETURNING id
+      ), balances AS (
+        INSERT INTO cash_register_session_balances (session_id, currency_code, opening_minor)
+        SELECT opened.id, balance.currency_code, balance.opening_minor
+        FROM opened
+        CROSS JOIN jsonb_to_recordset(?::jsonb) AS balance(currency_code text, opening_minor bigint)
+        RETURNING session_id
+      )
+      SELECT id FROM opened
+    `, [
+      String(session.id), now, String(session.note ?? ""), now, now,
+      JSON.stringify(session.openingBalances.map(item => ({
+        currency_code: String(item.currency), opening_minor: item.amountMinor,
+      }))),
+    ]);
+    if (!row?.id) return null;
+    return this.getCashRegisterState();
+  }
+
+  async closeCashRegisterSession({ id, closingBalances, note = "" } = {}) {
+    if (!id || !Array.isArray(closingBalances) || closingBalances.length === 0) {
+      throw new TypeError("A validated cash register closing is required");
+    }
+    const nowValue = this.clock();
+    const now = (nowValue instanceof Date ? nowValue : new Date(nowValue)).toISOString();
+    const row = await this.queryFirst(`
+      WITH closed AS (
+        UPDATE cash_register_sessions
+        SET status = 'closed', closed_at = ?::timestamptz,
+            closing_note = ?, updated_at = ?
+        WHERE id = ? AND status = 'open'
+        RETURNING id, opened_at, closed_at
+      ), counted AS (
+        SELECT currency_code, closing_minor
+        FROM jsonb_to_recordset(?::jsonb) AS counts(currency_code text, closing_minor bigint)
+      ), cash_events AS (
+        SELECT 'inflow'::text AS direction, p.tender_currency_code AS currency_code,
+          p.tender_amount_minor AS amount_minor
+        FROM closed c
+        JOIN sales_order_payments p
+          ON p.created_at::timestamptz > c.opened_at
+         AND p.created_at::timestamptz <= c.closed_at
+        WHERE p.payment_method = 'cash'
+        UNION ALL
+        SELECT 'outflow', po.currency_code, pp.amount_minor
+        FROM closed c
+        JOIN purchase_order_payments pp
+          ON pp.created_at::timestamptz > c.opened_at
+         AND pp.created_at::timestamptz <= c.closed_at
+        JOIN purchase_orders po ON po.id = pp.order_id
+        WHERE pp.payment_method = 'cash'
+        UNION ALL
+        SELECT 'outflow', e.currency_code, e.amount_minor
+        FROM closed c
+        JOIN operating_expenses e
+          ON e.created_at::timestamptz > c.opened_at
+         AND e.created_at::timestamptz <= c.closed_at
+        WHERE e.payment_method = 'cash'
+        UNION ALL
+        SELECT m.direction, m.currency_code, m.amount_minor
+        FROM closed c
+        JOIN cash_register_movements m
+          ON m.session_id = c.id
+         AND m.created_at::timestamptz > c.opened_at
+         AND m.created_at::timestamptz <= c.closed_at
+      ), totals AS (
+        SELECT currency_code,
+          COALESCE(SUM(CASE WHEN direction = 'inflow' THEN amount_minor ELSE -amount_minor END),0)::bigint AS net_minor
+        FROM cash_events
+        GROUP BY currency_code
+      ), calculated AS (
+        SELECT b.session_id, b.currency_code, b.opening_minor,
+          counted.closing_minor,
+          (b.opening_minor + COALESCE(totals.net_minor,0))::bigint AS expected_minor
+        FROM cash_register_session_balances b
+        JOIN closed c ON c.id = b.session_id
+        JOIN counted ON counted.currency_code = b.currency_code
+        LEFT JOIN totals ON totals.currency_code = b.currency_code
+      ), updated AS (
+        UPDATE cash_register_session_balances b
+        SET closing_minor = calculated.closing_minor,
+            expected_minor = calculated.expected_minor,
+            difference_minor = calculated.closing_minor - calculated.expected_minor
+        FROM calculated
+        WHERE b.session_id = calculated.session_id
+          AND b.currency_code = calculated.currency_code
+        RETURNING b.session_id
+      )
+      SELECT id FROM closed
+    `, [
+      now, String(note), now, String(id),
+      JSON.stringify(closingBalances.map(item => ({
+        currency_code: String(item.currency), closing_minor: item.amountMinor,
+      }))),
+    ]);
+    if (!row?.id) return null;
+    return this.getCashRegisterState();
+  }
+
+  async createCashRegisterMovement(movement) {
+    if (!movement?.id || !["inflow", "outflow"].includes(movement.direction) ||
+        !movement.currency || !Number.isSafeInteger(movement.amountMinor) || movement.amountMinor <= 0 ||
+        !movement.reason) {
+      throw new TypeError("A validated manual cash movement is required");
+    }
+    const nowValue = this.clock();
+    const now = (nowValue instanceof Date ? nowValue : new Date(nowValue)).toISOString();
+    const row = await this.queryFirst(`
+      WITH opened AS (
+        SELECT id FROM cash_register_sessions WHERE status = 'open'
+      ), inserted AS (
+        INSERT INTO cash_register_movements
+          (id, session_id, direction, currency_code, amount_minor, reason, notes, created_at)
+        SELECT ?, opened.id, ?, ?, ?, ?, ?, ?
+        FROM opened
+        RETURNING id
+      )
+      SELECT id FROM inserted
+    `, [
+      String(movement.id), String(movement.direction), String(movement.currency),
+      movement.amountMinor, String(movement.reason), String(movement.notes ?? ""), now,
+    ]);
+    if (!row?.id) return null;
+    return this.getCashRegisterState();
+  }
+
   async getFinancialReconciliation({ from = null, to = null } = {}) {
     const settings = await this.getCurrencySettings();
     const baseCurrency = String(settings?.baseCurrency ?? "NIO");
