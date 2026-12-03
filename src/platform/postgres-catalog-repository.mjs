@@ -670,14 +670,15 @@ export class PostgresCatalogRepository {
         (id, customer_id, currency_code, payment_type, subtotal_minor, discount_minor,
          total_minor, paid_minor, balance_minor, extra_expense_minor, due_date, sold_at, notes,
          is_historical, created_at, base_currency_code, base_exchange_rate,
-         base_subtotal_minor, base_discount_minor, base_total_minor, base_received_minor)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+         base_subtotal_minor, base_discount_minor, base_total_minor, base_extra_expense_minor, base_received_minor)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `).bind(
       order.id, order.customerId, order.currency, order.paymentType, order.subtotalMinor,
       order.discountMinor, order.totalMinor, order.paidMinor, order.balanceMinor,
       order.extraExpenseMinor, order.dueDate, order.soldAt, order.notes, order.isHistorical ? 1 : 0, order.createdAt,
       order.baseCurrency ?? null, order.baseExchangeRate ?? null, order.baseSubtotalMinor ?? null,
-      order.baseDiscountMinor ?? null, order.baseTotalMinor ?? null, order.baseReceivedMinor ?? null,
+      order.baseDiscountMinor ?? null, order.baseTotalMinor ?? null, order.baseExtraExpenseMinor ?? null,
+      order.baseReceivedMinor ?? null,
     )];
     for (const item of order.items) {
       if (item.stockDeducted) {
@@ -690,9 +691,10 @@ export class PostgresCatalogRepository {
           inserted AS (
             INSERT INTO sales_order_items
               (id, order_id, product_id, product_name, quantity, currency_code,
-               unit_sale_minor, unit_cost_minor, stock_deducted, created_at)
+               unit_sale_minor, unit_cost_minor, stock_deducted, created_at,
+               base_cost_currency_code, base_unit_cost_minor)
             SELECT CASE WHEN EXISTS (SELECT 1 FROM updated) THEN ? ELSE NULL END,
-              ?, ?, ?, ?, ?, ?, ?, 1, ?
+              ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?
             FROM (SELECT 1) AS guard
             RETURNING id, product_id, quantity
           ),
@@ -711,16 +713,19 @@ export class PostgresCatalogRepository {
           item.quantity, item.productId, item.quantity, item.id, order.id, item.productId,
           item.productName, item.quantity, order.currency, item.unitSaleMinor, item.unitCostMinor,
           order.createdAt, "stock-sale-order-" + item.id, order.createdAt,
+          item.baseCostCurrencyCode ?? null, item.baseUnitCostMinor ?? null,
         ));
       } else {
         statements.push(this.db.prepare(`
           INSERT INTO sales_order_items
             (id, order_id, product_id, product_name, quantity, currency_code,
-             unit_sale_minor, unit_cost_minor, stock_deducted, created_at)
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?)
+             unit_sale_minor, unit_cost_minor, stock_deducted, created_at,
+             base_cost_currency_code, base_unit_cost_minor)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?)
         `).bind(
           item.id, order.id, item.productId, item.productName, item.quantity, order.currency,
           item.unitSaleMinor, item.unitCostMinor, order.createdAt,
+          item.baseCostCurrencyCode ?? null, item.baseUnitCostMinor ?? null,
         ));
       }
     }
@@ -928,8 +933,10 @@ export class PostgresCatalogRepository {
         o.payment_type, o.subtotal_minor, o.discount_minor, o.total_minor, o.paid_minor,
         o.balance_minor, o.extra_expense_minor, o.due_date, o.sold_at, o.notes, o.is_historical, o.created_at,
         o.base_currency_code, o.base_exchange_rate, o.base_subtotal_minor, o.base_discount_minor,
-        o.base_total_minor, o.base_received_minor,
-        COUNT(DISTINCT i.id) AS item_count, COALESCE(SUM(i.quantity),0) AS units,
+        o.base_total_minor, o.base_extra_expense_minor, o.base_received_minor,
+        COUNT(DISTINCT i.id) AS item_count, COUNT(i.base_unit_cost_minor) AS base_cost_item_count,
+        COALESCE(SUM(i.quantity * i.base_unit_cost_minor),0) AS base_cost_minor,
+        COALESCE(SUM(i.quantity),0) AS units,
         COALESCE(STRING_AGG(i.product_name || ' × ' || i.quantity::text, ', ' ORDER BY i.product_name), '') AS products,
         COALESCE(SUM(i.quantity * i.unit_cost_minor),0) AS cost_minor
       FROM sales_orders o
@@ -959,7 +966,13 @@ export class PostgresCatalogRepository {
         baseSubtotal: row.base_subtotal_minor == null ? null : Number(row.base_subtotal_minor) / baseScale,
         baseDiscount: row.base_discount_minor == null ? null : Number(row.base_discount_minor) / baseScale,
         baseTotal: row.base_total_minor == null ? null : Number(row.base_total_minor) / baseScale,
+        baseExtraExpense: row.base_extra_expense_minor == null ? null : Number(row.base_extra_expense_minor) / baseScale,
         baseReceived: row.base_received_minor == null ? null : Number(row.base_received_minor) / baseScale,
+        baseCost: row.base_currency_code == null || Number(row.base_cost_item_count) !== Number(row.item_count)
+          ? null : Number(row.base_cost_minor) / baseScale,
+        baseNetProfit: row.base_total_minor == null || row.base_extra_expense_minor == null ||
+          Number(row.base_currency_code == null || Number(row.base_cost_item_count) !== Number(row.item_count))
+          ? null : (Number(row.base_total_minor) - Number(row.base_cost_minor) - Number(row.base_extra_expense_minor)) / baseScale,
         totalRevenue: total, totalCost: cost, extraExpense: expenses, netProfit: total - cost - expenses,
         dueDate: row.due_date == null ? null : String(row.due_date), soldAt: String(row.sold_at),
         notes: String(row.notes ?? ""), itemCount: Number(row.item_count), quantity: Number(row.units),
