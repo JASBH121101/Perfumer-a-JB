@@ -1,6 +1,7 @@
 import { getInspirationLabel } from "./catalog-options.js?v=20261116-catalog-complete-v1";
 import { frameProductImages } from "./product-image-framing-ui.js?v=20261202-image-framing-gallery-v1";
 import { buildProductInquiryMessage, getAvailabilityPresentation } from "./catalog-sharing.mjs?v=20261203-treinta-catalog-v1";
+import { initializeCatalogCommercialUI } from "./catalog-commercial-ui.mjs?v=20261203-commercial-order-ui-block5-v1";
 import {
   buildShopifyCatalogUrl,
   buildShopifyProductShareUrl,
@@ -14,6 +15,7 @@ const API_ROOT = apiBaseUrl
   : new URL("../api/", import.meta.url);
 const API_NOT_CONFIGURED = !apiBaseUrl;
 const state = readShopifyCatalogRoute(location.search);
+
 
 function syncCatalogUrl({ push = false } = {}) {
   const target = buildShopifyCatalogUrl(location.href, state);
@@ -108,6 +110,21 @@ function publicImageUrl(image) {
     return null;
   }
 }
+const catalogCommercialUi = initializeCatalogCommercialUI({
+  $,
+  request,
+  escapeHtml,
+  priceText,
+  publicImageUrl,
+  getAvailabilityPresentation,
+  buildProductUrl: slug => buildShopifyProductShareUrl(location.href, slug),
+  onProductAdded: () => {
+    const url = new URL(location.href);
+    url.searchParams.delete("producto");
+    state.productSlug = "";
+    history.replaceState({ ...history.state, jbProductModal: false }, "", url);
+  },
+});
 function safeWhatsAppContactUrl(contact, message = "") {
   const digits = String(contact?.phone || "").replace(/\D/gu, "");
   if (digits.length < 8 || digits.length > 15) return null;
@@ -353,6 +370,7 @@ async function loadCatalog() {
     renderSegments(data.segments || []);
     renderCollectionNavigation(data.collections || []);
     scheduleAdvisorFabObstructionCheck();
+    catalogCommercialUi.setContacts(data.contacts || []);
     renderContacts(data.contacts || []);
     state.pages = data.pages || 1;
     state.page = data.page || 1;
@@ -488,12 +506,14 @@ async function showDetail(slug) {
       ${tagMarkup}
       <div class="detail-attributes">${attributes.map(([key,value]) => `<div><b>${escapeHtml(PRODUCT_ATTRIBUTE_LABELS[key] || key.replace(/[A-Z]/gu, c => " "+c).replace(/^./u,c=>c.toUpperCase()))}</b>${escapeHtml(value)}</div>`).join("")}</div>
       <div class="product-detail-actions">
+        <button id="add-product-to-order" class="button button-dark" type="button" ${availability.key === "out-of-stock" ? "disabled" : ""}>${availability.key === "out-of-stock" ? "Agotado" : "Añadir al pedido"}</button>
         <button id="copy-product-link" class="button button-outline" type="button">Copiar enlace</button>
         <button id="share-product-link" class="button button-dark" type="button">Compartir producto</button>
         ${contacts.map(contact => safeWhatsAppContactUrl(contact, inquiryMessage)).filter(Boolean).map(url => `<a class="button button-light" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">Consultar por WhatsApp ↗</a>`).join("")}
       </div>
       <p id="product-share-status" class="product-share-status" role="status" aria-live="polite"></p>`;
     $("#product-dialog").showModal();
+    $("#add-product-to-order")?.addEventListener("click", () => catalogCommercialUi.addProduct(product));
     $("#copy-product-link")?.addEventListener("click", async () => {
       const url = buildShopifyProductShareUrl(location.href, product.slug);
       const copied = await copyShareText(url);
@@ -558,6 +578,7 @@ $("#next-page").addEventListener("click", () => {
   }
 });
 $("#close-dialog").addEventListener("click", closeProductDetail);
+catalogCommercialUi.initialize();
 $("#product-dialog").addEventListener("click", event => {
   if (event.target === $("#product-dialog")) closeProductDetail();
 });
