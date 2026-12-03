@@ -1,0 +1,32 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const script = await readFile(new URL("../scripts/audit-public-commercial-flow.mjs", import.meta.url), "utf8");
+const workflow = await readFile(new URL("../.github/workflows/jb-expert-qa.yml", import.meta.url), "utf8");
+
+test("Block 6 runs the public commercial browser audit on pull requests and main", () => {
+  const name = "Auditoría comercial del catálogo público — pedido WhatsApp y PDF";
+  const marker = "- name: " + name;
+  const start = workflow.indexOf(marker);
+  assert.notEqual(start, -1, "The full QA workflow must include the public commercial audit");
+  const next = workflow.indexOf("\n      - name:", start + marker.length);
+  const block = workflow.slice(start, next < 0 ? workflow.length : next);
+  assert.match(block, /github\.event_name == 'pull_request'/u);
+  assert.match(block, /github\.ref == 'refs\/heads\/main'/u);
+  assert.match(block, /scripts\/audit-public-commercial-flow\.mjs/u);
+  assert.match(block, /public-commercial-flow\.json/u);
+});
+
+test("Commercial browser audit is isolated, GET-only, and checks cart, WhatsApp and PDF behavior", () => {
+  assert.match(script, /127\.0\.0\.1/u);
+  assert.match(script, /synthetic API fixtures/u);
+  assert.match(script, /route\.request\(\)/u);
+  assert.match(script, /request\.method\(\) !== "GET"/u);
+  assert.match(script, /Amber Night × 3/u);
+  assert.match(script, /Yara Candy × 1/u);
+  assert.match(script, /wa\.me/u);
+  assert.match(script, /Out-of-stock product cannot be added/u);
+  assert.match(script, /pdfProductCount === 3/u);
+  assert.match(script, /API writes/u);
+});
