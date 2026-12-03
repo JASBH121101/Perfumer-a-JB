@@ -125,6 +125,7 @@ try {
   await page.locator("#catalog-suppliers-view").waitFor({ state: "visible" });
   await page.locator('[data-supplier-open="purchase"]').click();
   await page.locator("#purchase-form").waitFor({ state: "visible" });
+  await page.locator("#purchase-supplier").selectOption("qa-supplier-usd");
   assert.equal(await page.locator("#purchase-currency").inputValue(), "USD");
   assert.equal(await page.locator("#purchase-product option").count(), 2);
   await page.locator("#purchase-quantity").fill("2");
