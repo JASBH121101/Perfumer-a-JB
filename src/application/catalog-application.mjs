@@ -28,6 +28,30 @@ function assertRepository(repository) {
   }
 }
 
+function resolveCurrencyExchangeRate(fromCurrency, toCurrency, usdToNioRate) {
+  const from = String(fromCurrency ?? "").trim().toUpperCase();
+  const to = String(toCurrency ?? "").trim().toUpperCase();
+  if (from === to) return 1;
+  const rate = Number(usdToNioRate);
+  if (!Number.isFinite(rate) || rate <= 0) return null;
+  if (from === "USD" && to === "NIO") return rate;
+  if (from === "NIO" && to === "USD") return Number((1 / rate).toFixed(10));
+  return null;
+}
+
+function convertCurrencyMinor(amountMinor, fromCurrency, toCurrency, rate) {
+  if (!Number.isSafeInteger(amountMinor) || amountMinor < 0 || !Number.isFinite(rate) || rate <= 0) {
+    throw new TypeError("El importe o la tasa de conversión no son válidos");
+  }
+  const fromScale = 10 ** (Number.isInteger(fromCurrency?.minorUnit) ? fromCurrency.minorUnit : 2);
+  const toScale = 10 ** (Number.isInteger(toCurrency?.minorUnit) ? toCurrency.minorUnit : 2);
+  const converted = Math.round((amountMinor / fromScale) * rate * toScale + Number.EPSILON);
+  if (!Number.isSafeInteger(converted) || converted < 0) {
+    throw new TypeError("El importe convertido supera el límite permitido");
+  }
+  return converted;
+}
+
 export function createCatalogApplication({ repository, clock, idFactory } = {}) {
   assertRepository(repository);
 
@@ -135,8 +159,20 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
       const allowedCategories = ["delivery", "marketing", "rent", "utilities", "supplies", "packaging", "fees", "transport", "taxes", "other"];
       if (!allowedCategories.includes(category)) throw new TypeError("Seleccioná una categoría de gasto válida");
       const currency = String(input.currency ?? "").trim().toUpperCase();
-      const currencyDefinition = (await repository.listEnabledCurrencies()).find(item => item.code === currency);
+      const enabledCurrencies = await repository.listEnabledCurrencies();
+      const currencyDefinition = enabledCurrencies.find(item => item.code === currency);
       if (!currencyDefinition) throw new TypeError("Seleccioná una moneda habilitada");
+      const savedCurrencySettings = typeof repository.getCurrencySettings === "function"
+        ? await repository.getCurrencySettings()
+        : { baseCurrency: currency, usdToNioRate: null };
+      const baseCurrency = String(savedCurrencySettings?.baseCurrency ?? currency).trim().toUpperCase();
+      const baseCurrencyDefinition = enabledCurrencies.find(item => item.code === baseCurrency);
+      if (!baseCurrencyDefinition) throw new TypeError("La moneda base contable ya no está habilitada");
+      const usdToNioRate = savedCurrencySettings?.usdToNioRate;
+      const baseExchangeRate = resolveCurrencyExchangeRate(currency, baseCurrency, usdToNioRate);
+      if (baseExchangeRate === null) {
+        throw new TypeError("Configurá la tasa vigente 1 USD = C$… en Ajustes antes de registrar ventas en otra moneda");
+      }
       const precision = 10 ** (Number.isInteger(currencyDefinition.minorUnit) ? currencyDefinition.minorUnit : 2);
       const amount = Number(input.amount);
       if (!Number.isFinite(amount) || amount <= 0 || amount > 999999999 ||
@@ -350,19 +386,56 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
         if (!rawPayment || typeof rawPayment !== "object" || Array.isArray(rawPayment)) {
           throw new TypeError("La forma de pago inicial " + (index + 1) + " no es válida");
         }
-        const amountMinor = amount(rawPayment.amount, "Importe del pago inicial " + (index + 1));
-        if (amountMinor <= 0) throw new TypeError("Cada forma de pago debe tener un importe mayor que cero");
+        const tenderCurrency = String(rawPayment.currency ?? rawPayment.currencyCode ?? currency).trim().toUpperCase();
+        const tenderCurrencyDefinition = enabledCurrencies.find(item => item.code === tenderCurrency);
+        if (!tenderCurrencyDefinition) throw new TypeError("Seleccioná una moneda habilitada para cada cobro");
+        const tenderScale = 10 ** (Number.isInteger(tenderCurrencyDefinition.minorUnit) ? tenderCurrencyDefinition.minorUnit : 2);
+        const numericAmount = Number(rawPayment.amount);
+        if (rawPayment.amount === undefined || rawPayment.amount === null || rawPayment.amount === "" ||
+            !Number.isFinite(numericAmount) || numericAmount <= 0 || numericAmount > 999999999 ||
+            Math.abs(Math.round(numericAmount * tenderScale) / tenderScale - numericAmount) > 1e-8) {
+          throw new TypeError("Cada importe recibido debe ser mayor que cero y válido para " + tenderCurrency);
+        }
+        const tenderAmountMinor = Math.round(numericAmount * tenderScale);
+        const exchangeRateToOrder = resolveCurrencyExchangeRate(tenderCurrency, currency, usdToNioRate);
+        if (exchangeRateToOrder === null) {
+          throw new TypeError("No hay tasa configurada para convertir " + tenderCurrency + " a " + currency);
+        }
+        const appliedAmountMinor = convertCurrencyMinor(tenderAmountMinor, tenderCurrencyDefinition, currencyDefinition, exchangeRateToOrder);
+        if (appliedAmountMinor <= 0) throw new TypeError("El importe recibido no cubre ninguna unidad mínima de " + currency);
+        const exchangeRateToBase = resolveCurrencyExchangeRate(tenderCurrency, baseCurrency, usdToNioRate);
+        if (exchangeRateToBase === null) {
+          throw new TypeError("No hay tasa configurada para convertir " + tenderCurrency + " a " + baseCurrency);
+        }
+        const baseAmountMinor = convertCurrencyMinor(tenderAmountMinor, tenderCurrencyDefinition, baseCurrencyDefinition, exchangeRateToBase);
         const method = String(rawPayment.paymentMethod ?? rawPayment.method ?? "cash").trim().toLowerCase();
         if (!paymentMethodSet.has(method)) throw new TypeError("Seleccioná una forma de pago válida para cada importe");
-        return { amountMinor, method, paymentKind: "initial", paidAt: soldAt };
+        return {
+          amountMinor: appliedAmountMinor,
+          tenderAmountMinor,
+          tenderCurrency,
+          exchangeRateToOrder,
+          baseCurrency,
+          baseAmountMinor,
+          exchangeRateToBase,
+          method,
+          paymentKind: "initial",
+          paidAt: soldAt,
+        };
       });
       const initialPaymentMinor = initialPayments.reduce((sum, payment) => sum + payment.amountMinor, 0);
-      if (!Number.isSafeInteger(initialPaymentMinor)) throw new TypeError("La suma de los pagos iniciales supera el límite permitido");
-      if (initialPaymentMinor > totalMinor) throw new TypeError("La suma de los pagos iniciales no puede superar el total de la venta");
+      const baseReceivedMinor = initialPayments.reduce((sum, payment) => sum + payment.baseAmountMinor, 0);
+      if (!Number.isSafeInteger(initialPaymentMinor) || !Number.isSafeInteger(baseReceivedMinor)) {
+        throw new TypeError("La suma de los pagos iniciales supera el límite permitido");
+      }
+      if (initialPaymentMinor > totalMinor) throw new TypeError("La suma de los pagos iniciales convertida no puede superar el total de la venta");
       if (paymentType === "cash" && initialPaymentMinor !== totalMinor) {
-        throw new TypeError("En una venta de contado, los pagos recibidos deben cubrir el total de la venta");
+        throw new TypeError("En una venta de contado, los pagos convertidos deben cubrir el total de la venta");
       }
       const balanceMinor = totalMinor - initialPaymentMinor;
+      const baseSubtotalMinor = convertCurrencyMinor(subtotalMinor, currencyDefinition, baseCurrencyDefinition, baseExchangeRate);
+      const baseDiscountMinor = convertCurrencyMinor(discountMinor, currencyDefinition, baseCurrencyDefinition, baseExchangeRate);
+      const baseTotalMinor = baseSubtotalMinor - baseDiscountMinor;
       const dueDate = String(input.dueDate ?? "").trim() || null;
       if (paymentType === "credit" && balanceMinor > 0) {
         if (!dueDate || !/^\d{4}-\d{2}-\d{2}$/u.test(dueDate) ||
@@ -384,6 +457,7 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
       const order = {
         id: orderId, customerId, customerName: customer?.fullName ?? null, currency, paymentType, isHistorical,
         subtotalMinor, discountMinor, totalMinor, paidMinor: initialPaymentMinor, balanceMinor,
+        baseCurrency, baseExchangeRate, baseSubtotalMinor, baseDiscountMinor, baseTotalMinor, baseReceivedMinor,
         extraExpenseMinor, dueDate: balanceMinor > 0 ? dueDate : null, soldAt, notes, createdAt,
         items, initialPayment, initialPayments: recordedInitialPayments,
       };
