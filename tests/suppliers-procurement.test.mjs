@@ -6,6 +6,7 @@ import { spawnSync } from "node:child_process";
 const read = path => readFile(new URL("../" + path, import.meta.url), "utf8");
 const migration = await read("migrations/0009_suppliers_procurement.sql");
 const currencyMigration = await read("migrations/0012_multicurrency_procurement.sql");
+const reservationMigration = await read("migrations/0016_procurement_reservations_payment_kinds.sql");
 const repository = await read("src/platform/postgres-catalog-repository.mjs");
 const application = await read("src/application/catalog-application.mjs");
 const worker = await read("src/worker/index.mjs");
@@ -35,9 +36,16 @@ test("Migration 0012 backfills historical purchases without inventing rates and 
   assert.match(currencyMigration, /line_total_base_minor = line_total_minor/u);
 });
 
-test("Purchase intake atomically inserts lines, increases stock and appends an auditable movement", () => {
+test("Migration 0016 supports reserved orders and typed supplier payments without changing legacy classification", () => {
+  assert.match(reservationMigration, /CHECK \(status IN \('reserved', 'received'\)\)/u);
+  assert.match(reservationMigration, /ADD COLUMN IF NOT EXISTS payment_kind TEXT NOT NULL DEFAULT 'installment'/u);
+  assert.match(reservationMigration, /'reservation', 'pickup', 'installment'/u);
+});
+
+test("Purchase intake atomically inserts lines, increases stock only for received orders and appends an auditable movement", () => {
   assert.match(repository, /async createPurchaseOrder\(order\)/u);
   assert.match(repository, /stock_quantity = p\.stock_quantity \+ i\.quantity/u);
+  assert.match(repository, /WHERE p\.id = i\.product_id AND o\.status = 'received'/u);
   assert.match(repository, /purchase_cost_minor = x\.unit_cost_base_minor/u);
   assert.match(repository, /purchase_cost_currency_code = o\.base_currency_code/u);
   assert.match(repository, /base_currency_code, exchange_rate/u);
@@ -52,8 +60,11 @@ test("Supplier payments update the payable balance and retain a dated payment le
   assert.match(repository, /async registerPurchasePayment\(orderId, payment\)/u);
   assert.match(repository, /paid_minor = paid_minor \+ \?, balance_minor = balance_minor - \?/u);
   assert.match(repository, /INSERT INTO purchase_order_payments/u);
+  assert.match(repository, /payment_kind/u);
   assert.match(application, /async registerPurchasePayment\(orderId, input\)/u);
   assert.match(application, /numeric > order\.balance/u);
+  assert.match(application, /initialPaymentKind/u);
+  assert.match(application, /paymentKind/u);
 });
 
 test("Inventory intelligence combines recent physical sales and excludes historical sales", () => {
@@ -118,6 +129,13 @@ test("Admin includes supplier directory, purchase intake, supplier dossier and p
   ]) assert.ok(html.includes('id="' + id + '"'), "Admin includes " + id);
   assert.match(html, /Proveedores y compras/u);
   assert.match(html, /Registrar compra y entrada de stock/u);
+  assert.match(html, /id="purchase-status"/u);
+  assert.match(html, /id="purchase-initial-payment-kind"/u);
+  assert.match(html, /id="purchase-payment-kind"/u);
+  assert.match(js, /Apartada · pendiente de retiro/u);
+  assert.match(js, /paymentKindLabels/u);
+  assert.match(previewServer, /status === "reserved"/u);
+  assert.match(previewServer, /paymentKind/u);
 });
 
 test("Admin wires procurement operations and inventory intelligence without adding navigation tabs", () => {
