@@ -730,17 +730,17 @@ export class PostgresCatalogRepository {
     for (const payment of initialPayments) {
       statements.push(this.db.prepare(`
         INSERT INTO sales_order_payments
-          (id, order_id, amount_minor, tender_currency_code, tender_amount_minor,
-           exchange_rate_to_order, base_currency_code, base_amount_minor, exchange_rate_to_base,
-           payment_method, payment_kind, paid_at, created_at)
+          (id, order_id, amount_minor, payment_method, payment_kind, paid_at, created_at,
+           tender_currency_code, tender_amount_minor, exchange_rate_to_order,
+           base_currency_code, base_amount_minor, exchange_rate_to_base)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `).bind(
         payment.id, order.id, payment.amountMinor,
+        payment.method, payment.paymentKind, payment.paidAt, order.createdAt,
         payment.tenderCurrency ?? order.currency, payment.tenderAmountMinor ?? payment.amountMinor,
         String(payment.exchangeRateToOrder ?? 1), payment.baseCurrency ?? null,
         payment.baseAmountMinor ?? null,
         payment.exchangeRateToBase == null ? null : String(payment.exchangeRateToBase),
-        payment.method, payment.paymentKind, payment.paidAt, order.createdAt,
       ));
     }
     await this.db.batch(statements);
