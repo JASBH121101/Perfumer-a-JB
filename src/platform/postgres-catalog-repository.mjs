@@ -1243,7 +1243,7 @@ export class PostgresCatalogRepository {
       baseCurrency, ...dateFilters("p.paid_at").values,
       baseCurrency, ...dateFilters("pp.paid_at").values,
     ]);
-    const rateRows = await this.queryAll(\`
+    const rateRows = await this.queryAll(`
       SELECT source, event_date, currency_code, base_currency_code, exchange_rate,
         COUNT(*)::integer AS event_count,
         COALESCE(SUM(amount_minor),0)::bigint AS amount_minor,
@@ -1280,11 +1280,11 @@ export class PostgresCatalogRepository {
         WHERE e.base_currency_code IS NOT NULL AND e.exchange_rate_to_base IS NOT NULL
           AND e.base_amount_minor IS NOT NULL
       ) snapshots
-      WHERE 1=1 \${dateFilters("event_date").sql}
+      WHERE 1=1 ${dateFilters("event_date").sql}
       GROUP BY source, event_date, currency_code, base_currency_code, exchange_rate
       ORDER BY event_date DESC, source, currency_code
       LIMIT 100
-    \`, dateFilters("event_date").values);
+    `, dateFilters("event_date").values);
 
     const summary = salesRows[0] ?? {};
     const expenses = Number(expenseRows[0]?.operating_expense_minor ?? 0);
