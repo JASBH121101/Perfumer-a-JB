@@ -759,7 +759,7 @@ const server = createServer(async (request, response) => {
           }
           const payload = await readJsonBody(request);
           const receivedAt = String(payload.receivedAt || "");
-          if (!/^\\d{4}-\\d{2}-\\d{2}$/u.test(receivedAt) ||
+          if (!/^\d{4}-\d{2}-\d{2}$/u.test(receivedAt) ||
               new Date(receivedAt + "T12:00:00Z").toISOString().slice(0, 10) !== receivedAt ||
               receivedAt < String(purchase.purchasedAt || "")) {
             throw new TypeError("La fecha de recepción no es válida.");
