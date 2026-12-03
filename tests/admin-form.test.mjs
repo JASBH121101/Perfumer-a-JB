@@ -66,6 +66,7 @@ test("admin browser modules pass Node syntax validation", () => {
 });
 
 const storefrontSource = readFileSync(new URL("../public/assets/store.js", import.meta.url), "utf8");
+const productDetailSource = readFileSync(new URL("../public/assets/product-detail-page.mjs", import.meta.url), "utf8");
 
 test("inspiration reference fields appear conditionally and are required in the admin form", () => {
   assert.match(source, /\["inspiredBy","Perfume de referencia","text"\]/u);
@@ -80,7 +81,7 @@ test("storefront renders the inspiration label in product cards and product deta
   assert.match(storefrontSource, /getInspirationLabel\(product\.attributes\s*\|\|\s*\{\}\)/u);
   assert.match(storefrontSource, /product-inspiration/u);
   assert.match(storefrontSource, /detail-product-inspiration/u);
-  assert.match(storefrontSource, /"classification","commercialFamily","inspiredBy","inspiredBrand"/u);
+  assert.match(productDetailSource, /"classification","commercialFamily","inspiredBy","inspiredBrand"/u);
 });
 
 test("admin form separates tags with Enter and explains catalogue sort order", () => {
@@ -106,7 +107,7 @@ test("admin displays commercial family only for Original classification", () => 
   assert.match(source, /event\.target\.name==="attribute:classification"/u);
   assert.match(source, /commercialFamilyDraftValue/u);
   assert.match(storefrontSource, /async function showDetail\(slug\)/u);
-  assert.match(storefrontSource, /product\.attributes\?\.commercialFamily/u);
+  assert.match(productDetailSource, /product\.attributes\?\.commercialFamily/u);
   assert.doesNotMatch(storefrontSource, /async const PRODUCT_ATTRIBUTE_LABELS/u);
 });
 
