@@ -1472,3 +1472,10 @@ body[data-storefront-template="luxury"] .advisor-fab{
 @media(max-width:650px){
   .product-kind{font-size:9px;padding:3px 6px;margin-bottom:1px}
 }
+
+
+/* Block 4 — Shopify catalog readability certification: enforce legible mobile product metadata. */
+@media(max-width:650px){
+  .product-info .product-inspiration{font-size:12px!important;}
+  .product-bottom .text-link{font-size:12px;}
+}
