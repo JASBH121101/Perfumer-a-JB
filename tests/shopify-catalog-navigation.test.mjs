@@ -77,6 +77,7 @@ test("collection navigation and product sharing are connected to the storefront"
   const { readFile } = await import("node:fs/promises");
   const html = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
   const store = await readFile(new URL("../public/assets/store.js", import.meta.url), "utf8");
+  const productDetail = await readFile(new URL("../public/assets/product-detail-page.mjs", import.meta.url), "utf8");
   const css = await readFile(new URL("../public/assets/shopify-catalog.css", import.meta.url), "utf8");
   assert.ok(html.includes('id="collection-navigation"'));
   assert.ok(html.includes("shopify-catalog.css?v=20261203-product-page-block1-v1"));
@@ -85,8 +86,8 @@ test("collection navigation and product sharing are connected to the storefront"
   assert.match(store, /jbProductPage: false/u);
   assert.match(store, /window\.addEventListener\("popstate"/u);
   assert.match(store, /hasShopifyCatalogRouteChanged\(previous, next\)/u);
-  assert.match(store, /id="copy-product-link"/u);
-  assert.match(store, /id="share-product-link"/u);
+  assert.match(productDetail, /id="copy-product-link"/u);
+  assert.match(productDetail, /id="share-product-link"/u);
   assert.match(css, /\.collection-nav-link\[aria-pressed="true"\]/u);
 });
 
