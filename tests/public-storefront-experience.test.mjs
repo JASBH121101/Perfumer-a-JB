@@ -137,7 +137,7 @@ test("segment options are built with DOM APIs rather than a dynamic HTML sink", 
 test("storefront and Admin point to refreshed accessible CSS and JS assets", () => {
   const admin = readFileSync(new URL("../public/admin/index.html", import.meta.url), "utf8");
   assert.ok(html.includes("styles.css?v=20261203-shopify-readable-mobile-v1"));
-  assert.ok(html.includes("store.js?v=20261203-treinta-catalog-v1"));
+  assert.ok(html.includes("store.js?v=20261203-commercial-order-block5-v1"));
   assert.match(admin, /styles\.css\?v=\d{8}-[a-z0-9-]+/u);
   assert.ok(html.includes("catalog-sharing.css?v=20261203-shopify-readable-mobile-v1"));
 });
