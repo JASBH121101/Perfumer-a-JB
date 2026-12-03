@@ -222,11 +222,18 @@ test("financial reconciliation consolidates only compatible currency snapshots a
       }];
     }
     if (sql.includes("operating_expense_minor")) return [{ operating_expense_minor: 250, included_count: 1 }];
-    if (sql.includes("WITH cash_events")) return [{
-      direction: "inflow", source: "sale", payment_method: "cash", currency_code: "NIO",
-      base_currency_code: "NIO", event_count: 1, amount_minor: 5000,
-      base_amount_minor: 5000, unconverted_count: 0,
-    }];
+    if (sql.includes("WITH cash_events")) return [
+      {
+        direction: "inflow", source: "sale", payment_method: "cash", currency_code: "NIO",
+        base_currency_code: "NIO", event_count: 1, amount_minor: 5000,
+        base_amount_minor: 5000, unconverted_count: 0,
+      },
+      {
+        direction: "outflow", source: "purchase", payment_method: "transfer", currency_code: "USD",
+        base_currency_code: "NIO", event_count: 1, amount_minor: 1000,
+        base_amount_minor: 36500, unconverted_count: 0,
+      },
+    ];
     if (sql.includes("FROM sales_orders o LEFT JOIN payment_totals")) return [{
       source: "sales", currency_code: "NIO", order_count: 2, mismatch_count: 1, difference_minor: 500,
     }];
@@ -235,11 +242,18 @@ test("financial reconciliation consolidates only compatible currency snapshots a
     }];
     if (sql.includes("AS legacy_sales")) return [{
       legacy_sales: 3, sales_orders: 1, purchases: 2, operating_expenses: 4, sales_payments: 5,
+      purchase_payments: 6,
     }];
-    if (sql.includes("SELECT source, event_date, currency_code")) return [{
-      source: "sale collection", event_date: "2026-12-01", currency_code: "USD",
-      base_currency_code: "NIO", exchange_rate: 36.5, event_count: 2,
-    }];
+    if (sql.includes("SELECT source, event_date, currency_code")) return [
+      {
+        source: "sale collection", event_date: "2026-12-01", currency_code: "USD",
+        base_currency_code: "NIO", exchange_rate: 36.5, event_count: 2,
+      },
+      {
+        source: "purchase payment", event_date: "2026-12-02", currency_code: "NIO",
+        base_currency_code: "USD", exchange_rate: 0.0273972603, event_count: 1,
+      },
+    ];
     return originalAll(sql, values);
   };
   const repository = new PostgresCatalogRepository(database);
@@ -253,10 +267,14 @@ test("financial reconciliation consolidates only compatible currency snapshots a
   assert.equal(report.summary.netProfit, 142.5);
   assert.equal(report.cashMovements[0].amount, 50);
   assert.equal(report.cashMovements[0].baseAmount, 50);
+  assert.equal(report.cashMovements[1].source, "purchase");
+  assert.equal(report.cashMovements[1].baseAmount, 365);
+  assert.equal(report.rateAudit.find(item => item.source === "purchase payment").exchangeRate, 0.0273972603);
   assert.equal(report.reconciliation[0].mismatchCount, 1);
   assert.equal(report.reconciliation[1].mismatchCount, 0);
   assert.deepEqual(report.unconverted, {
-    legacySales: 3, salesOrders: 1, purchases: 2, operatingExpenses: 4, salesPayments: 5,
+    legacySales: 3, salesOrders: 1, purchases: 2, operatingExpenses: 4,
+    salesPayments: 5, purchasePayments: 6,
   });
   assert.equal(report.rateAudit[0].exchangeRate, 36.5);
 });
