@@ -474,13 +474,13 @@ function showProductFromCurrentRoute(slug) {
 }
 
 function relatedProductMarkup(product) {
-  const sourceTags = new Set((product.tags || []).map(tag => String(tag).trim().toLowerCase()).filter(Boolean));
+  const sourceTags = new Set((Array.isArray(product.tags) ? product.tags : []).map(tag => String(tag).trim().toLowerCase()).filter(Boolean));
   const sourceFamily = String(product.attributes?.olfactoryFamily || "").trim().toLowerCase();
   const candidates = currentCatalogProducts
     .filter(item => item && item.slug && item.slug !== product.slug)
     .map(item => {
       const attrs = item.attributes || {};
-      const itemTags = (item.tags || []).map(tag => String(tag).trim().toLowerCase()).filter(Boolean);
+      const itemTags = (Array.isArray(item.tags) ? item.tags : []).map(tag => String(tag).trim().toLowerCase()).filter(Boolean);
       const sameCategory = Boolean(
         (product.catalogCategoryId && item.catalogCategoryId && product.catalogCategoryId === item.catalogCategoryId) ||
         (product.categoryName && item.categoryName && product.categoryName === item.categoryName)
