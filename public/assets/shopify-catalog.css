@@ -1,0 +1,73 @@
+/* Shopify-style collection discovery and shareable product-detail controls. */
+.collection-navigation{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  max-width:100%;
+  margin:0 0 20px;
+  padding:3px 1px 10px;
+  overflow-x:auto;
+  overscroll-behavior-inline:contain;
+  scrollbar-width:thin;
+}
+.collection-nav-link{
+  flex:0 0 auto;
+  min-height:38px;
+  padding:8px 14px;
+  border:1px solid var(--line);
+  border-radius:999px;
+  background:var(--white);
+  color:var(--ink);
+  font-size:11px;
+  font-weight:700;
+  white-space:nowrap;
+  transition:background .16s,border-color .16s,color .16s;
+}
+.collection-nav-link:hover{border-color:var(--gold);color:#76552f}
+.collection-nav-link.is-active,
+.collection-nav-link[aria-pressed="true"]{
+  border-color:var(--dark);
+  background:var(--dark);
+  color:#fff7ec;
+}
+.product-detail-tags{
+  display:flex;
+  flex-wrap:wrap;
+  gap:7px;
+  margin:14px 0 4px;
+}
+.product-detail-tags span{
+  display:inline-flex;
+  align-items:center;
+  min-height:26px;
+  padding:4px 9px;
+  border:1px solid var(--line);
+  border-radius:999px;
+  background:#f4eee5;
+  color:#67543d;
+  font-size:10px;
+  font-weight:700;
+}
+.product-detail-actions{
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:9px;
+  margin-top:24px;
+}
+.product-detail-actions .button{min-height:42px}
+.product-share-status{
+  min-height:18px;
+  margin:9px 0 0;
+  color:var(--muted);
+  font-size:11px;
+}
+@media(max-width:650px){
+  .collection-navigation{margin-right:-18px;padding-right:18px}
+  .collection-nav-link{min-height:40px;padding-inline:13px}
+  .product-detail-actions{display:grid;grid-template-columns:1fr}
+  .product-detail-actions .button{width:100%}
+}
+@media(prefers-reduced-motion:reduce){
+  .collection-nav-link{transition:none}
+}

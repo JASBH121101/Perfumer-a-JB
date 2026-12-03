@@ -1,0 +1,81 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  buildShopifyCatalogUrl,
+  buildShopifyProductShareUrl,
+  readShopifyCatalogRoute,
+} from "../public/assets/shopify-catalog.mjs";
+
+test("Shopify collection route restores a category from a shareable collection URL", () => {
+  const route = readShopifyCatalogRoute("?coleccion=category%3Afragancias&page=2&q=ambar");
+  assert.equal(route.category, "fragancias");
+  assert.equal(route.segment, "");
+  assert.equal(route.collection, "category:fragancias");
+  assert.equal(route.page, 2);
+  assert.equal(route.query, "ambar");
+});
+
+test("Shopify collection route preserves category context for a commercial family", () => {
+  const route = readShopifyCatalogRoute("?categoria=perfumes&coleccion=family%3Aarabe");
+  assert.equal(route.category, "perfumes");
+  assert.equal(route.segment, "family:arabe");
+  assert.equal(route.collection, "family:arabe");
+});
+
+test("legacy category and segment links remain readable", () => {
+  const route = readShopifyCatalogRoute("?category=perfumes&segment=classification%3Ainspiracion");
+  assert.equal(route.category, "perfumes");
+  assert.equal(route.segment, "classification:inspiracion");
+  assert.equal(route.collection, "classification:inspiracion");
+});
+
+test("product detail URL preserves collection and search context", () => {
+  const url = buildShopifyProductShareUrl(
+    "https://perfumeria-jb.pages.dev/?coleccion=family%3Aarabe&q=ambar",
+    "amber-night",
+  );
+  const parsed = new URL(url);
+  assert.equal(parsed.searchParams.get("coleccion"), "family:arabe");
+  assert.equal(parsed.searchParams.get("q"), "ambar");
+  assert.equal(parsed.searchParams.get("producto"), "amber-night");
+});
+
+test("catalog state writes stable shareable collection and product parameters", () => {
+  const url = buildShopifyCatalogUrl("https://perfumeria-jb.pages.dev/?category=old", {
+    category: "perfumes",
+    segment: "family:arabe",
+    collection: "family:arabe",
+    query: "ambar",
+    page: 3,
+    productSlug: "amber-night",
+  });
+  const parsed = new URL(url);
+  assert.equal(parsed.searchParams.get("category"), null);
+  assert.equal(parsed.searchParams.get("categoria"), "perfumes");
+  assert.equal(parsed.searchParams.get("coleccion"), "family:arabe");
+  assert.equal(parsed.searchParams.get("q"), "ambar");
+  assert.equal(parsed.searchParams.get("page"), "3");
+  assert.equal(parsed.searchParams.get("producto"), "amber-night");
+});
+
+test("route parser rejects invalid page values and bounds product slugs", () => {
+  const route = readShopifyCatalogRoute("?page=-1&producto=" + "x".repeat(200));
+  assert.equal(route.page, 1);
+  assert.equal(route.productSlug.length, 160);
+  assert.throws(() => buildShopifyProductShareUrl("https://perfumeria-jb.pages.dev/", ""), /slug/u);
+});
+
+test("collection navigation and product sharing are connected to the storefront", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const html = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
+  const store = await readFile(new URL("../public/assets/store.js", import.meta.url), "utf8");
+  const css = await readFile(new URL("../public/assets/shopify-catalog.css", import.meta.url), "utf8");
+  assert.ok(html.includes('id="collection-navigation"'));
+  assert.ok(html.includes("shopify-catalog.css?v=20261203-shopify-navigation-v1"));
+  assert.match(store, /renderCollectionNavigation(data.collections || [])/u);
+  assert.match(store, /history.pushState/u);
+  assert.match(store, /window.addEventListener("popstate"/u);
+  assert.match(store, /id="copy-product-link"/u);
+  assert.match(store, /id="share-product-link"/u);
+  assert.match(css, /.collection-nav-link[aria-pressed="true"]/u);
+});
