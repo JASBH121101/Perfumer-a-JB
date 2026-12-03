@@ -79,7 +79,7 @@ test("collection navigation and product sharing are connected to the storefront"
   const store = await readFile(new URL("../public/assets/store.js", import.meta.url), "utf8");
   const css = await readFile(new URL("../public/assets/shopify-catalog.css", import.meta.url), "utf8");
   assert.ok(html.includes('id="collection-navigation"'));
-  assert.ok(html.includes("shopify-catalog.css?v=20261203-shopify-navigation-v1"));
+  assert.ok(html.includes("shopify-catalog.css?v=20261203-product-page-block1-v1"));
   assert.match(store, /renderCollectionNavigation(data.collections || [])/u);
   assert.match(store, /history.pushState/u);
   assert.match(store, /jbProductPage: false/u);
