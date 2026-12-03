@@ -660,6 +660,10 @@ const server = createServer(async (request, response) => {
         }
         try {
           const payload = await readJsonBody(request);
+          const status = String(payload.status || "received").toLowerCase();
+          if (!["reserved", "received"].includes(status)) throw new TypeError("El estado de la compra no es válido.");
+          const initialPaymentKind = String(payload.initialPaymentKind || (status === "reserved" ? "reservation" : "installment")).toLowerCase();
+          if (!["reservation", "pickup", "installment"].includes(initialPaymentKind)) throw new TypeError("El concepto del pago inicial no es válido.");
           const supplier = syntheticSuppliers.find(item => item.id === String(payload.supplierId) && item.isActive);
           if (!supplier) throw new TypeError("Seleccioná un proveedor activo.");
           const currency = String(payload.currency || supplier.currencyCode).toUpperCase();
@@ -695,34 +699,36 @@ const server = createServer(async (request, response) => {
           const id = "qa-purchase-" + (++syntheticPurchaseSequence);
           const purchase = {
             id, supplierId: supplier.id, supplierName: supplier.name, currency, baseCurrency, exchangeRate,
-            invoiceNumber: String(payload.invoiceNumber || ""), status: "received",
+            invoiceNumber: String(payload.invoiceNumber || ""), status,
             purchasedAt: String(payload.purchasedAt || ""), subtotal, discount, total,
             baseSubtotal, baseDiscount, baseTotal: baseSubtotal - baseDiscount,
             paid, balance: total - paid, dueDate: payload.dueDate || null, notes: String(payload.notes || ""),
             items: items.map((item,index) => ({ ...item, id: id + "-item-" + (index + 1) })),
           };
-          for (const item of items) {
-            const product = syntheticProducts.find(record => record.id === item.productId);
-            const before = Number(product.stockQuantity || 0);
-            product.stockQuantity = before + item.quantity;
-            product.purchaseCost = item.unitCostBase;
-            product.purchaseCostCurrencyCode = baseCurrency;
-            product.lastPurchaseCost = item.unitCostBase;
-            product.lastPurchaseCurrency = baseCurrency;
-            product.lastPurchaseAt = purchase.purchasedAt;
-            product.lastSupplierName = supplier.name;
-            recordSyntheticStockMovement({
-              productId: product.id, productName: product.name, type: "purchase",
-              quantityChange: item.quantity, quantityBefore: before, quantityAfter: product.stockQuantity,
-              reason: purchase.invoiceNumber ? "Entrada por compra · Factura " + purchase.invoiceNumber : "Entrada por compra",
-              referenceId: id,
-            });
+          if (status === "received") {
+            for (const item of items) {
+              const product = syntheticProducts.find(record => record.id === item.productId);
+              const before = Number(product.stockQuantity || 0);
+              product.stockQuantity = before + item.quantity;
+              product.purchaseCost = item.unitCostBase;
+              product.purchaseCostCurrencyCode = baseCurrency;
+              product.lastPurchaseCost = item.unitCostBase;
+              product.lastPurchaseCurrency = baseCurrency;
+              product.lastPurchaseAt = purchase.purchasedAt;
+              product.lastSupplierName = supplier.name;
+              recordSyntheticStockMovement({
+                productId: product.id, productName: product.name, type: "purchase",
+                quantityChange: item.quantity, quantityBefore: before, quantityAfter: product.stockQuantity,
+                reason: purchase.invoiceNumber ? "Entrada por compra · Factura " + purchase.invoiceNumber : "Entrada por compra",
+                referenceId: id,
+              });
+            }
           }
           syntheticPurchases.unshift(purchase);
           supplier.purchaseCount = Number(supplier.purchaseCount || 0) + 1;
           syntheticPurchasePayments.set(id, paid > 0 ? [{
             id: id + "-payment-1", amount: paid, currency, paymentMethod: String(payload.paymentMethod || "cash"),
-            baseCurrency, baseAmount: Math.round(paid * exchangeRate * 100) / 100,
+            paymentKind: initialPaymentKind, baseCurrency, baseAmount: Math.round(paid * exchangeRate * 100) / 100,
             exchangeRateToBase: exchangeRate,
             paidAt: purchase.purchasedAt, createdAt: new Date().toISOString(),
           }] : []);
@@ -750,6 +756,8 @@ const server = createServer(async (request, response) => {
           }
           const paymentMethod = String(payload.paymentMethod||"cash");
           if (!["cash","transfer","card","other"].includes(paymentMethod)) throw new TypeError("La forma de pago no es válida.");
+          const paymentKind = String(payload.paymentKind || "installment").toLowerCase();
+          if (!["reservation","pickup","installment"].includes(paymentKind)) throw new TypeError("El concepto del pago no es válido.");
           const paidAt = String(payload.paidAt||"");
           if (!/^\d{4}-\d{2}-\d{2}$/u.test(paidAt)||!Number.isFinite(new Date(paidAt+"T12:00:00Z").getTime())) {
             throw new TypeError("La fecha del abono no es válida.");
@@ -767,7 +775,7 @@ const server = createServer(async (request, response) => {
           const baseAmount=Math.round(amount*exchangeRateToBase*100)/100;
           const payment={
             id:purchaseId+"-payment-"+((syntheticPurchasePayments.get(purchaseId)||[]).length+1),
-            amount,currency:purchase.currency,paymentMethod,baseCurrency,baseAmount,exchangeRateToBase,
+            amount,currency:purchase.currency,paymentMethod,paymentKind,baseCurrency,baseAmount,exchangeRateToBase,
             paidAt,createdAt:new Date().toISOString()
           };
           purchase.paid=Number(purchase.paid||0)+amount;
