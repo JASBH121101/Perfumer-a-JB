@@ -81,8 +81,27 @@ test("Purchase application calculates subtotal, discount, initial payment and pa
   assert.equal(repository.calls.purchase.initialPaymentBaseAmountMinor, 30000);
   assert.equal(repository.calls.purchase.initialPaymentExchangeRateToBase, 1);
   assert.equal(order.currency, "NIO");
+  assert.equal(repository.calls.purchase.status, "received");
+  assert.equal(repository.calls.purchase.initialPaymentKind, "installment");
   assert.equal(order.items[0].lineTotalMinor, 110000);
   assert.equal(repository.calls.purchase.movementReason, "Entrada por compra · Factura FAC-001");
+});
+
+test("Purchase reservations retain their deposit without treating the merchandise as received", async () => {
+  const repository = makeRepository();
+  await createApp(repository).createPurchaseOrder({
+    ...validPurchase, status: "reserved", initialPaymentKind: "reservation",
+  });
+  assert.equal(repository.calls.purchase.status, "reserved");
+  assert.equal(repository.calls.purchase.initialPaymentKind, "reservation");
+  assert.equal(repository.calls.purchase.paidMinor, 30000);
+  assert.equal(repository.calls.purchase.balanceMinor, 70000);
+  await assert.rejects(() => createApp(makeRepository()).createPurchaseOrder({
+    ...validPurchase, status: "in_transit",
+  }), /estado de la compra/u);
+  await assert.rejects(() => createApp(makeRepository()).createPurchaseOrder({
+    ...validPurchase, status: "reserved", initialPaymentKind: "unknown",
+  }), /concepto del pago inicial/u);
 });
 
 test("Purchase application requires an active supplier and the supplier invoice currency", async () => {
@@ -164,11 +183,12 @@ test("Supplier payment application rejects amounts above outstanding and records
     amount: 701, paidAt: "2026-11-29", paymentMethod: "cash",
   }), /no superar el saldo/u);
   const result = await app.registerPurchasePayment("purchase-1", {
-    amount: 250, paidAt: "2026-11-29", paymentMethod: "cash",
+    amount: 250, paidAt: "2026-11-29", paymentMethod: "cash", paymentKind: "pickup",
   });
   assert.equal(repository.calls.payment.id, "purchase-1");
   assert.equal(repository.calls.payment.amountMinor, 25000);
   assert.equal(repository.calls.payment.paymentMethod, "cash");
+  assert.equal(repository.calls.payment.paymentKind, "pickup");
   assert.equal(repository.calls.payment.baseCurrency, "NIO");
   assert.equal(repository.calls.payment.baseAmountMinor, 25000);
   assert.equal(repository.calls.payment.exchangeRateToBase, 1);
