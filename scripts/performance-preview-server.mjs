@@ -803,8 +803,12 @@ const server = createServer(async (request, response) => {
           if (!purchase) throw new TypeError("La compra no existe.");
           const payload = await readJsonBody(request);
           const amount = Number(payload.amount);
-          if (!Number.isFinite(amount) || amount <= 0 || amount > Number(purchase.balance||0)) {
-            throw new TypeError("El abono debe ser mayor que cero y no superar el saldo pendiente.");
+          if (!Number.isFinite(amount) || amount <= 0) {
+            throw new TypeError("El abono debe ser mayor que cero.");
+          }
+          if (amount > Number(purchase.balance||0)) {
+            sendJson(response, 409, { code: "purchase_payment_conflict", message: "El saldo cambió mientras se registraba el abono. Actualizá el historial antes de volver a intentar." });
+            return;
           }
           const paymentMethod = String(payload.paymentMethod||"cash");
           if (!["cash","transfer","card","other"].includes(paymentMethod)) throw new TypeError("La forma de pago no es válida.");
