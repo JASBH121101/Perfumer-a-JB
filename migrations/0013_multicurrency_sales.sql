@@ -9,13 +9,15 @@ ALTER TABLE sales_orders
   ADD COLUMN IF NOT EXISTS base_subtotal_minor BIGINT,
   ADD COLUMN IF NOT EXISTS base_discount_minor BIGINT,
   ADD COLUMN IF NOT EXISTS base_total_minor BIGINT,
+  ADD COLUMN IF NOT EXISTS base_extra_expense_minor BIGINT,
   ADD COLUMN IF NOT EXISTS base_received_minor BIGINT;
 
 ALTER TABLE sales_orders
   DROP CONSTRAINT IF EXISTS sales_orders_base_exchange_rate_positive,
   DROP CONSTRAINT IF EXISTS sales_orders_base_totals_valid,
   DROP CONSTRAINT IF EXISTS sales_orders_base_received_nonnegative,
-  DROP CONSTRAINT IF EXISTS sales_orders_base_currency_rate_pair;
+  DROP CONSTRAINT IF EXISTS sales_orders_base_currency_rate_pair,
+  DROP CONSTRAINT IF EXISTS sales_orders_base_extra_expense_nonnegative;
 
 ALTER TABLE sales_orders
   ADD CONSTRAINT sales_orders_base_exchange_rate_positive
@@ -39,6 +41,22 @@ ALTER TABLE sales_orders
     CHECK (
       (base_currency_code IS NULL AND base_exchange_rate IS NULL)
       OR (base_currency_code IS NOT NULL AND base_exchange_rate IS NOT NULL AND base_exchange_rate > 0)
+    ),
+  ADD CONSTRAINT sales_orders_base_extra_expense_nonnegative
+    CHECK (base_extra_expense_minor IS NULL OR base_extra_expense_minor >= 0);
+
+ALTER TABLE sales_order_items
+  ADD COLUMN IF NOT EXISTS base_cost_currency_code TEXT REFERENCES currencies(code),
+  ADD COLUMN IF NOT EXISTS base_unit_cost_minor BIGINT;
+
+ALTER TABLE sales_order_items
+  DROP CONSTRAINT IF EXISTS sales_order_items_base_cost_snapshot_valid;
+
+ALTER TABLE sales_order_items
+  ADD CONSTRAINT sales_order_items_base_cost_snapshot_valid
+    CHECK (
+      (base_cost_currency_code IS NULL AND base_unit_cost_minor IS NULL)
+      OR (base_cost_currency_code IS NOT NULL AND base_unit_cost_minor IS NOT NULL AND base_unit_cost_minor >= 0)
     );
 
 ALTER TABLE sales_order_payments
