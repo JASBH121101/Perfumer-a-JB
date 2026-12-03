@@ -687,10 +687,11 @@ function renderPurchases() {
   }
   host.innerHTML=purchases.map(item=>{
     const detail=item.items.map(line=>escapeHtml(line.productName)+" × "+Number(line.quantity)).join(", ");
+    const statusLabel=item.status==="reserved"?"Apartada · pendiente de retiro":"Recibida · stock ingresado";
     const conversion=item.baseCurrency&&item.baseCurrency!==item.currency
       ? '<small class="purchase-fx-history">Inventario: '+formatMoney(item.baseTotal,item.baseCurrency)+' · Tasa '+Number(item.exchangeRate).toLocaleString("es-NI",{maximumFractionDigits:10})+'</small>'
       : '<small class="purchase-fx-history">Inventario en '+escapeHtml(item.baseCurrency||item.currency)+'</small>';
-    return '<tr><td data-label="Fecha">'+escapeHtml(item.purchasedAt)+'</td><td data-label="Proveedor">'+escapeHtml(item.supplierName)+'</td><td data-label="Detalle">'+detail+conversion+'</td><td data-label="Total">'+formatMoney(item.total,item.currency)+'</td><td data-label="Pagado">'+formatMoney(item.paid,item.currency)+'</td><td data-label="Pendiente">'+formatMoney(item.balance,item.currency)+'</td><td data-label="Acciones"><button type="button" class="button button-outline purchase-payment-open" data-purchase-payment="'+escapeHtml(item.id)+'">'+(Number(item.balance)>0?"Abonar":"Ver pagos")+'</button></td></tr>';
+    return '<tr><td data-label="Fecha">'+escapeHtml(item.purchasedAt)+'</td><td data-label="Proveedor">'+escapeHtml(item.supplierName)+'</td><td data-label="Detalle">'+detail+'<small class="purchase-status">'+escapeHtml(statusLabel)+'</small>'+conversion+'</td><td data-label="Total">'+formatMoney(item.total,item.currency)+'</td><td data-label="Pagado">'+formatMoney(item.paid,item.currency)+'</td><td data-label="Pendiente">'+formatMoney(item.balance,item.currency)+'</td><td data-label="Acciones"><button type="button" class="button button-outline purchase-payment-open" data-purchase-payment="'+escapeHtml(item.id)+'">'+(Number(item.balance)>0?"Abonar":"Ver pagos")+'</button></td></tr>';
   }).join("")||'<tr><td colspan="7" class="muted">Todavía no hay compras registradas.</td></tr>';
   host.querySelectorAll("[data-purchase-payment]").forEach(button=>button.addEventListener("click",()=>void openPurchasePayment(button.dataset.purchasePayment)));
 }
@@ -824,11 +825,12 @@ async function openPurchasePayment(id) {
   const dialog=$("#purchase-payment-dialog");
   try{
     const result=await api("/api/admin/purchases/"+encodeURIComponent(order.id)+"/payments");
+    const paymentKindLabels={reservation:"Apartado / reserva",pickup:"Pago al retirar",installment:"Abono adicional"};
     $("#purchase-payment-history").innerHTML=(result.payments||[]).map(payment=>{
       const snapshot=payment.baseAmount!==null&&payment.baseAmount!==undefined
         ?'<small>Contable: '+formatMoney(payment.baseAmount,payment.baseCurrency)+' · tasa '+Number(payment.exchangeRateToBase).toLocaleString("es-NI",{maximumFractionDigits:10})+'</small>'
         :'<small>Sin snapshot contable histórico</small>';
-      return '<li><span>'+escapeHtml(payment.paidAt)+' · '+escapeHtml(payment.paymentMethod)+snapshot+'</span><strong>'+formatMoney(payment.amount,payment.currency)+'</strong></li>';
+      return '<li><span><strong>'+escapeHtml(paymentKindLabels[payment.paymentKind]||"Pago")+'</strong><small>'+escapeHtml(payment.paidAt)+' · '+escapeHtml(payment.paymentMethod)+snapshot+'</small></span><strong>'+formatMoney(payment.amount,payment.currency)+'</strong></li>';
     }).join("")||'<li class="muted">No hay pagos registrados.</li>';
     if(typeof dialog.showModal==="function")dialog.showModal();else dialog.hidden=false;
   }catch(error){message("#purchase-payment-message",error.message,true);}
@@ -884,6 +886,7 @@ function initializeProcurement() {
     const button=$("#purchase-submit");button.disabled=true;
     const payload={
       supplierId:$("#purchase-supplier").value,currency:$("#purchase-currency").value,
+      status:$("#purchase-status").value,initialPaymentKind:$("#purchase-initial-payment-kind").value,
       purchasedAt:readDayFirstDateInputValue($("#purchase-date")),invoiceNumber:$("#purchase-invoice").value,
       items:purchaseCart.map(item=>({productId:item.productId,quantity:item.quantity,unitCost:item.unitCost})),
       discount:Number($("#purchase-discount").value||0),initialPayment:Number($("#purchase-initial-payment").value||0),
@@ -896,8 +899,12 @@ function initializeProcurement() {
       purchaseCart=[];purchaseForm.reset();$("#purchase-quantity").value="1";
       setDayFirstDateInputValue($("#purchase-date"),currentLocalDate());
       $("#purchase-discount").value="0";$("#purchase-initial-payment").value="0";
-      await refresh();await refreshProcurement();await refreshInventoryIntelligence();
-      renderPurchaseCart();message("#purchase-message","Compra registrada. Se sumó el stock y se actualizó el costo de compra.");
+      await refresh();await refreshProcurement();
+      if(payload.status==="received")await refreshInventoryIntelligence();
+      renderPurchaseCart();
+      message("#purchase-message",payload.status==="reserved"
+        ?"Apartado registrado. El abono quedó guardado y el inventario no se modificó."
+        :"Compra registrada. Se sumó el stock y se actualizó el costo de compra.");
     }catch(error){message("#purchase-message",error.message,true);}
     finally{button.disabled=false;}
   });
@@ -907,7 +914,8 @@ function initializeProcurement() {
     const button=event.currentTarget.querySelector('button[type="submit"]');button.disabled=true;
     try{
       const result=await api("/api/admin/purchases/"+encodeURIComponent(activePurchaseId)+"/payments",{method:"POST",body:JSON.stringify({
-        amount,paidAt:readDayFirstDateInputValue($("#purchase-payment-date")),paymentMethod:$("#purchase-payment-method").value
+        amount,paymentKind:$("#purchase-payment-kind").value,
+        paidAt:readDayFirstDateInputValue($("#purchase-payment-date")),paymentMethod:$("#purchase-payment-method").value
       })});
       if(!result.success)throw new Error("La API no confirmó el abono.");
       $("#purchase-payment-dialog").close();await refreshProcurement();
