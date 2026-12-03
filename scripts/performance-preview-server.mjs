@@ -97,7 +97,8 @@ const adminBootstrap = {
     { code: "USD", name: "Dólar estadounidense", symbol: "$", enabled: true }
   ],
   contacts: [],
-  settings: { primaryCurrency: "NIO", photosEnabled: true }
+  settings: { primaryCurrency: "NIO", photosEnabled: true },
+  currencySettings: { baseCurrency: "NIO", usdToNioRate: 36.5 }
 };
 // All catalog, category, contact and product writes in this preview remain in process memory.
 const initialAdminCategories = structuredClone(adminBootstrap.categories);
@@ -179,6 +180,67 @@ function buildSyntheticSalesSummary(url = null) {
     totalExpenses: group.expenses + group.operatingExpenses,
     netProfit: group.revenue - group.cost - group.expenses - group.operatingExpenses
   }));
+}
+function buildSyntheticFinanceReconciliation(url = null) {
+  const baseCurrency = adminBootstrap.currencySettings?.baseCurrency || "NIO";
+  const period = url?.searchParams?.get("period") || "all";
+  const month = url?.searchParams?.get("month") || new Date().toISOString().slice(0,7);
+  const now = new Date();
+  const from = period === "30d"
+    ? new Date(now.getTime() - 30 * 86400000).toISOString().slice(0,10)
+    : period === "month" ? month + "-01" : null;
+  const to = period === "month"
+    ? new Date(Date.UTC(Number(month.slice(0,4)),Number(month.slice(5,7)),0)).toISOString().slice(0,10)
+    : null;
+  const inRange = value => (!from || String(value) >= from) && (!to || String(value) <= to);
+  const payments = syntheticSaleOrders.flatMap(order => (order.payments || [])
+    .filter(payment => inRange(payment.paidAt || order.soldAt))
+    .map(payment => ({
+      direction:"inflow",source:"sale",paymentMethod:payment.paymentMethod||"other",
+      currency:payment.currency||order.currency,amount:Number(payment.amount||0),
+      baseCurrency:payment.baseCurrency===baseCurrency?baseCurrency:null,
+      baseAmount:payment.baseCurrency===baseCurrency?Number(payment.baseAmount||0):null,
+      eventCount:1,unconvertedCount:payment.baseCurrency===baseCurrency?0:1
+    })));
+  for (const expense of syntheticOperatingExpenses.filter(item=>inRange(item.expenseDate))) {
+    payments.push({
+      direction:"outflow",source:"operating_expense",paymentMethod:expense.paymentMethod||"other",
+      currency:expense.currency,amount:Number(expense.amount||0),
+      baseCurrency:expense.baseCurrency===baseCurrency?baseCurrency:null,
+      baseAmount:expense.baseCurrency===baseCurrency?Number(expense.baseAmount||0):null,
+      eventCount:1,unconvertedCount:expense.baseCurrency===baseCurrency?0:1
+    });
+  }
+  const groupMap = new Map();
+  for(const event of payments){
+    const key=[event.direction,event.source,event.paymentMethod,event.currency,event.baseCurrency||""].join("|");
+    const current=groupMap.get(key)||{...event,eventCount:0,amount:0,baseAmount:event.baseCurrency?0:null,unconvertedCount:0};
+    current.eventCount++;
+    current.amount+=event.amount;
+    if(current.baseAmount!==null&&event.baseAmount!==null)current.baseAmount+=event.baseAmount;
+    current.unconvertedCount+=event.unconvertedCount;
+    groupMap.set(key,current);
+  }
+  const summaryRows=buildSyntheticSalesSummary(url);
+  const summary=summaryRows.filter(row=>row.currency===baseCurrency).reduce((result,row)=>({
+    saleOrderCount:result.saleOrderCount+Number(row.saleCount||0),
+    revenue:result.revenue+Number(row.revenue||0),collected:result.collected+Number(row.collected||0),
+    outstanding:result.outstanding+Number(row.outstanding||0),cost:result.cost+Number(row.cost||0),
+    sellingExpenses:result.sellingExpenses+Number(row.expenses||0),
+    operatingExpenses:result.operatingExpenses+Number(row.operatingExpenses||0),
+    grossProfit:result.grossProfit+Number(row.grossProfit||0),netProfit:result.netProfit+Number(row.netProfit||0)
+  }),{saleOrderCount:0,revenue:0,collected:0,outstanding:0,cost:0,sellingExpenses:0,operatingExpenses:0,grossProfit:0,netProfit:0});
+  return {
+    baseCurrency,exchangeRate:adminBootstrap.currencySettings?.usdToNioRate??null,summary,
+    cashMovements:[...groupMap.values()],reconciliation:[],rateAudit:[],
+    unconverted:{
+      legacySales:syntheticSales.filter(item=>inRange(item.soldAt)).length,
+      salesOrders:syntheticSaleOrders.filter(item=>inRange(item.soldAt)&&!item.baseCurrency).length,
+      purchases:syntheticPurchases.filter(item=>inRange(item.purchasedAt)&&!item.baseCurrency).length,
+      operatingExpenses:syntheticOperatingExpenses.filter(item=>inRange(item.expenseDate)&&!item.baseCurrency).length,
+      salesPayments:syntheticSaleOrders.flatMap(item=>item.payments||[]).filter(item=>!item.baseCurrency).length
+    }
+  };
 }
 function buildSyntheticCreditSummary() {
   const groups = new Map();
@@ -326,6 +388,7 @@ function apiResponse(pathname, url) {
     return { success: true, orders: orders.slice(0, limit) };
   }
   if (pathname === "/api/admin/sales/credit-summary") return { success: true, summary: buildSyntheticCreditSummary() };
+  if (pathname === "/api/admin/finance/reconciliation") return { success: true, reconciliation: buildSyntheticFinanceReconciliation(url) };
   if (pathname === "/api/admin/sales/summary") return { success: true, summary: buildSyntheticSalesSummary(url) };
   if (pathname === "/api/auth/logout") return { success: true };
   return null;
@@ -958,6 +1021,8 @@ const server = createServer(async (request, response) => {
           const amount = Number(payload.amount);
           const expenseDate = String(payload.expenseDate ?? "");
           const notes = String(payload.notes ?? "").trim();
+          const paymentMethod = String(payload.paymentMethod || "other");
+          if (!["cash","transfer","card","other"].includes(paymentMethod)) throw new TypeError("Método de pago inválido.");
           if (description.length < 2 || description.length > 160) throw new TypeError("La descripción debe contener entre 2 y 160 caracteres.");
           if (!["delivery","marketing","rent","utilities","supplies","packaging","fees","transport","taxes","other"].includes(category)) throw new TypeError("Categoría de gasto inválida.");
           if (!adminBootstrap.currencies.some(item=>item.code===currency&&item.enabled!==false)) throw new TypeError("Moneda de gasto inválida.");
@@ -965,9 +1030,15 @@ const server = createServer(async (request, response) => {
           const parsedDate = new Date(expenseDate+"T12:00:00Z");
           if (!/^\d{4}-\d{2}-\d{2}$/u.test(expenseDate) || !Number.isFinite(parsedDate.getTime()) || parsedDate.toISOString().slice(0,10)!==expenseDate) throw new TypeError("La fecha del gasto no es válida.");
           if (notes.length > 500) throw new TypeError("La nota admite hasta 500 caracteres.");
+          const baseCurrency = adminBootstrap.currencySettings?.baseCurrency || "NIO";
+          const usdToNioRate = Number(adminBootstrap.currencySettings?.usdToNioRate);
+          const rate = currency===baseCurrency?1:currency==="USD"&&baseCurrency==="NIO"?usdToNioRate:currency==="NIO"&&baseCurrency==="USD"?1/usdToNioRate:null;
+          if(!Number.isFinite(rate)||rate<=0)throw new TypeError("La tasa contable no está disponible.");
+          const baseAmount = Math.round(amount*rate*100)/100;
           const expense = {
             id:"qa-operating-expense-"+(++syntheticOperatingExpenseSequence),
-            description,category,currency,amount,expenseDate,notes,createdAt:new Date().toISOString()
+            description,category,currency,amount,paymentMethod,expenseDate,notes,
+            baseCurrency,baseAmount,exchangeRateToBase:rate,createdAt:new Date().toISOString()
           };
           syntheticOperatingExpenses.unshift(expense);
           sendJson(response,201,{success:true,expense});
