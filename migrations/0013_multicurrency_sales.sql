@@ -86,7 +86,8 @@ ALTER TABLE sales_order_payments
 ALTER TABLE sales_order_payments
   DROP CONSTRAINT IF EXISTS sales_order_payments_tender_amount_valid,
   DROP CONSTRAINT IF EXISTS sales_order_payments_exchange_rates_positive,
-  DROP CONSTRAINT IF EXISTS sales_order_payments_base_amount_valid;
+  DROP CONSTRAINT IF EXISTS sales_order_payments_base_amount_valid,
+  DROP CONSTRAINT IF EXISTS sales_order_payments_base_snapshot_pair;
 
 ALTER TABLE sales_order_payments
   ADD CONSTRAINT sales_order_payments_tender_amount_valid
@@ -94,7 +95,13 @@ ALTER TABLE sales_order_payments
   ADD CONSTRAINT sales_order_payments_exchange_rates_positive
     CHECK (exchange_rate_to_order > 0 AND (exchange_rate_to_base IS NULL OR exchange_rate_to_base > 0)),
   ADD CONSTRAINT sales_order_payments_base_amount_valid
-    CHECK (base_amount_minor IS NULL OR base_amount_minor >= 0);
+    CHECK (base_amount_minor IS NULL OR base_amount_minor >= 0),
+  ADD CONSTRAINT sales_order_payments_base_snapshot_pair
+    CHECK (
+      (base_currency_code IS NULL AND base_amount_minor IS NULL AND exchange_rate_to_base IS NULL)
+      OR (base_currency_code IS NOT NULL AND base_amount_minor IS NOT NULL
+        AND exchange_rate_to_base IS NOT NULL AND exchange_rate_to_base > 0)
+    );
 
 CREATE INDEX IF NOT EXISTS idx_sales_order_payments_tender_currency_date
   ON sales_order_payments(tender_currency_code, paid_at DESC);
