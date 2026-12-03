@@ -511,18 +511,22 @@ test("split credit payments are persisted in one guarded SQL statement", async (
   const repository = new PostgresCatalogRepository(database);
   repository.getSaleOrder = async id => ({ id, balance: 15, paid: 85 });
   const payments = [
-    { id: "split-cash", orderId: "order-split", amountMinor: 1000, method: "cash", paidAt: "2026-11-29", createdAt: "2026-11-29T12:00:00.000Z" },
-    { id: "split-transfer", orderId: "order-split", amountMinor: 1500, method: "transfer", paidAt: "2026-11-29", createdAt: "2026-11-29T12:00:00.000Z" },
+    { id: "split-cash", orderId: "order-split", amountMinor: 1000, tenderAmountMinor: 1000, tenderCurrency: "NIO", exchangeRateToOrder: 1, baseCurrency: "NIO", baseAmountMinor: 1000, exchangeRateToBase: 1, method: "cash", paidAt: "2026-11-29", createdAt: "2026-11-29T12:00:00.000Z" },
+    { id: "split-transfer", orderId: "order-split", amountMinor: 1500, tenderAmountMinor: 1500, tenderCurrency: "NIO", exchangeRateToOrder: 1, baseCurrency: "NIO", baseAmountMinor: 1500, exchangeRateToBase: 1, method: "transfer", paidAt: "2026-11-29", createdAt: "2026-11-29T12:00:00.000Z" },
   ];
   const updated = await repository.saveCreditPayments(payments);
   assert.equal(updated.id, "order-split");
   assert.equal(batches.length, 1);
   assert.equal(batches[0].length, 1);
   assert.match(batches[0][0].sql, /UPDATE sales_orders[\s\S]*?balance_minor >= \?[\s\S]*?INSERT INTO sales_order_payments/u);
-  assert.deepEqual(batches[0][0].values.slice(0, 4), [2500, 2500, "order-split", 2500]);
-  assert.deepEqual(batches[0][0].values.slice(-10), [
+  assert.deepEqual(batches[0][0].values.slice(0, 7), [2500, 2500, "NIO", 2500, 2500, "order-split", 2500]);
+  assert.deepEqual(batches[0][0].values.slice(7, 18), [
     "split-cash", 1000, "cash", "2026-11-29", "2026-11-29T12:00:00.000Z",
+    "NIO", 1000, "1", "NIO", 1000, 1,
+  ]);
+  assert.deepEqual(batches[0][0].values.slice(18), [
     "split-transfer", 1500, "transfer", "2026-11-29", "2026-11-29T12:00:00.000Z",
+    "NIO", 1500, "1", "NIO", 1500, 1,
   ]);
 });
 
