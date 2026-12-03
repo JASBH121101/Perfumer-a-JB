@@ -2,10 +2,11 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-const [css, storefrontHtml, storeScript, adminHtml, worker, workflow] = await Promise.all([
+const [css, storefrontHtml, storeScript, productDetailPageScript, adminHtml, worker, workflow] = await Promise.all([
   readFile(new URL("../public/assets/styles.css", import.meta.url), "utf8"),
   readFile(new URL("../public/index.html", import.meta.url), "utf8"),
   readFile(new URL("../public/assets/store.js", import.meta.url), "utf8"),
+  readFile(new URL("../public/assets/product-detail-page.mjs", import.meta.url), "utf8"),
   readFile(new URL("../public/admin/index.html", import.meta.url), "utf8"),
   readFile(new URL("../public/admin/sw.js", import.meta.url), "utf8"),
   readFile(new URL("../.github/workflows/jb-expert-qa.yml", import.meta.url), "utf8")
@@ -24,7 +25,7 @@ test("Final Admin stylesheet and PWA shell versions are aligned", () => {
 
 test("Dynamic storefront product and detail images reserve intrinsic dimensions", () => {
   assert.match(storeScript, /escapeHtml\(cover\)[\s\S]*?width="1000" height="1000" loading="lazy"/u);
-  assert.match(storeScript, /escapeHtml\(images\[0\]\)[\s\S]*?width="1200" height="1200" fetchpriority="high"/u);
+  assert.match(productDetailPageScript, /escapeHtml\(images\[0\]\)[\s\S]*?width="1200" height="1200" fetchpriority="high"/u);
 });
 
 test("Admin visual QA runs on an isolated simulated preview, not the Access-protected live route", () => {
