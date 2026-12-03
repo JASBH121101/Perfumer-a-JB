@@ -77,5 +77,5 @@ test("collection navigation and product sharing are connected to the storefront"
   assert.match(store, /window\.addEventListener\("popstate"/u);
   assert.match(store, /id="copy-product-link"/u);
   assert.match(store, /id="share-product-link"/u);
-  assert.match(css, /.collection-nav-link[aria-pressed="true"]/u);
+  assert.match(css, /\.collection-nav-link\[aria-pressed="true"\]/u);
 });
