@@ -2491,182 +2491,271 @@ function salePaymentMethodOptions(selected = "cash", prefix = "sale") {
     '<option value="'+value+'"'+(selected===value?" selected":"")+'>'+label+'</option>'
   ).join("");
 }
-function salePaymentLineMarkup(index, { amount = "", method = "cash", autoAmount = false } = {}) {
-  return '<fieldset class="sale-payment-row" data-sale-payment-line data-auto-amount="'+(autoAmount?"true":"false")+'">'+
-    '<legend>Pago '+index+'</legend><div class="sale-payment-row-fields">'+
-    '<label>Importe recibido<input type="number" inputmode="decimal" min="0.01" step="0.01" value="'+escapeHtml(amount)+'" data-sale-payment-amount></label>'+
-    '<label>Forma de pago<select data-sale-payment-method>'+salePaymentMethodOptions(method)+'</select></label>'+
-    '</div>'+(index>1?'<button class="button button-outline" type="button" data-remove-sale-payment>Quitar forma</button>':"")+
+function enabledTenderCurrencies() {
+  return (data.currencies || []).filter(item => item?.enabled !== false && ["NIO", "USD"].includes(String(item.code || "").toUpperCase()));
+}
+function paymentCurrencyOptions(selected = "NIO") {
+  const code = String(selected || "NIO").toUpperCase();
+  return enabledTenderCurrencies().map(item => {
+    const value = String(item.code).toUpperCase();
+    const label = value === "NIO" ? "NIO · Córdobas (C$)" : value === "USD" ? "USD · Dólares (US$)" : value;
+    return '<option value="' + escapeHtml(value) + '"' + (value === code ? " selected" : "") + '>' + escapeHtml(label) + '</option>';
+  }).join("");
+}
+function paymentCurrencyScale(code) {
+  const currency = enabledTenderCurrencies().find(item => String(item.code).toUpperCase() === String(code).toUpperCase());
+  return 10 ** (Number.isInteger(currency?.minorUnit) ? currency.minorUnit : 2);
+}
+function paymentExchangeRate(fromCurrency, toCurrency) {
+  const from = String(fromCurrency || "").toUpperCase(), to = String(toCurrency || "").toUpperCase();
+  if (!from || !to) return null;
+  if (from === to) return 1;
+  const rate = Number(data.currencySettings?.usdToNioRate);
+  if (!Number.isFinite(rate) || rate <= 0) return null;
+  if (from === "USD" && to === "NIO") return rate;
+  if (from === "NIO" && to === "USD") return 1 / rate;
+  return null;
+}
+function convertPaymentAmount(amount, fromCurrency, toCurrency) {
+  const rate = paymentExchangeRate(fromCurrency, toCurrency);
+  if (rate === null) return null;
+  const convertedMinor = Math.round(Number(amount) * rate * paymentCurrencyScale(toCurrency) + Number.EPSILON);
+  return Number.isSafeInteger(convertedMinor) ? convertedMinor / paymentCurrencyScale(toCurrency) : null;
+}
+function salePaymentLineMarkup(index, { amount = "", method = "cash", currency = "", autoAmount = false } = {}) {
+  const defaultCurrency = currency || data.settings?.primaryCurrency || data.currencySettings?.baseCurrency || "NIO";
+  return '<fieldset class="sale-payment-row" data-sale-payment-line data-auto-amount="' + (autoAmount ? "true" : "false") + '">' +
+    '<legend>Pago ' + index + '</legend><div class="sale-payment-row-fields">' +
+    '<label>Importe recibido<input type="number" inputmode="decimal" min="0.01" step="0.01" value="' + escapeHtml(amount) + '" data-sale-payment-amount></label>' +
+    '<label>Moneda recibida<select data-sale-payment-currency>' + paymentCurrencyOptions(defaultCurrency) + '</select></label>' +
+    '<label>Forma de pago<select data-sale-payment-method>' + salePaymentMethodOptions(method) + '</select></label>' +
+    '</div><small class="muted" data-sale-payment-preview aria-live="polite"></small>' +
+    (index > 1 ? '<button class="button button-outline" type="button" data-remove-sale-payment>Quitar forma</button>' : "") +
     '</fieldset>';
 }
 function currentSaleTotalAndCurrency() {
-  const historical=$("#sale-record-mode")?.value==="historical";
-  if(historical){
-    const total=getHistoricalSaleItems().reduce((sum,item)=>sum+
-      (Number.isFinite(item.unitSalePrice)&&item.unitSalePrice>=0&&Number.isSafeInteger(item.quantity)&&item.quantity>0
-        ?item.unitSalePrice*item.quantity:0),0);
-    return {total,currency:$("#sale-historical-currency")?.value||"NIO"};
+  const historical = $("#sale-record-mode")?.value === "historical";
+  if (historical) {
+    const total = getHistoricalSaleItems().reduce((sum, item) => sum +
+      (Number.isFinite(item.unitSalePrice) && item.unitSalePrice >= 0 && Number.isSafeInteger(item.quantity) && item.quantity > 0
+        ? item.unitSalePrice * item.quantity : 0), 0);
+    return { total, currency: $("#sale-historical-currency")?.value || "NIO" };
   }
-  const currency=saleCart[0]?.currency||$("#sale-currency")?.value||data.settings?.primaryCurrency||"NIO";
-  const subtotal=saleCart.reduce((sum,item)=>sum+item.unitSalePrice*item.quantity,0);
-  return {total:subtotal-comboDiscountForCart(saleCart,currency),currency};
+  const currency = saleCart[0]?.currency || $("#sale-currency")?.value || data.settings?.primaryCurrency || "NIO";
+  const subtotal = saleCart.reduce((sum, item) => sum + item.unitSalePrice * item.quantity, 0);
+  return { total: subtotal - comboDiscountForCart(saleCart, currency), currency };
 }
 function collectSaleInitialPayments() {
-  return Array.from($("#sale-initial-payment-rows")?.querySelectorAll("[data-sale-payment-line]")||[])
-    .map(row=>{
-      const amount=String(row.querySelector("[data-sale-payment-amount]")?.value??"").trim();
-      if(!amount||Number(amount)<=0)return null;
-      return {amount:Number(amount),paymentMethod:row.querySelector("[data-sale-payment-method]")?.value||"cash"};
+  return Array.from($("#sale-initial-payment-rows")?.querySelectorAll("[data-sale-payment-line]") || [])
+    .map(row => {
+      const amount = String(row.querySelector("[data-sale-payment-amount]")?.value ?? "").trim();
+      if (!amount || Number(amount) <= 0) return null;
+      return {
+        amount: Number(amount),
+        currency: row.querySelector("[data-sale-payment-currency]")?.value || data.settings?.primaryCurrency || "NIO",
+        paymentMethod: row.querySelector("[data-sale-payment-method]")?.value || "cash",
+      };
     }).filter(Boolean);
 }
 function updateSaleInitialPaymentSummary({ refreshAutoAmount = false } = {}) {
-  const container=$("#sale-initial-payment-rows");
-  const hidden=$("#sale-initial-payment");
-  if(!container||!hidden)return;
-  const {total,currency}=currentSaleTotalAndCurrency();
-  const isCredit=$("#sale-payment-type")?.value==="credit";
-  const rows=Array.from(container.querySelectorAll("[data-sale-payment-line]"));
-  const autoRow=rows.find(row=>row.dataset.autoAmount==="true");
-  if(refreshAutoAmount&&autoRow){
-    const input=autoRow.querySelector("[data-sale-payment-amount]");
-    if(input)input.value=!isCredit&&total>0?String(Number(total.toFixed(2))):"";
+  const container = $("#sale-initial-payment-rows");
+  const hidden = $("#sale-initial-payment");
+  if (!container || !hidden) return;
+  const { total, currency } = currentSaleTotalAndCurrency();
+  const isCredit = $("#sale-payment-type")?.value === "credit";
+  const rows = Array.from(container.querySelectorAll("[data-sale-payment-line]"));
+  const autoRow = rows.find(row => row.dataset.autoAmount === "true");
+  if (refreshAutoAmount && autoRow) {
+    const input = autoRow.querySelector("[data-sale-payment-amount]");
+    const tenderCurrency = autoRow.querySelector("[data-sale-payment-currency]")?.value || currency;
+    const amount = !isCredit && total > 0 ? convertPaymentAmount(total, currency, tenderCurrency) : null;
+    if (input) input.value = amount === null ? "" : String(Number(amount.toFixed(2)));
   }
-  const payments=collectSaleInitialPayments();
-  const received=payments.reduce((sum,payment)=>sum+payment.amount,0);
-  hidden.value=String(Number.isFinite(received)?received:0);
-  const totalLabel=$("#sale-initial-payment-total");
-  if(totalLabel)totalLabel.textContent=Number.isFinite(received)?formatMoney(received,currency):"Revisá los importes";
-  const balance=total-received;
-  const overpaid=received>total+0.005;
-  const note=$("#sale-initial-payment-balance");
-  if(note){
-    if(!Number.isFinite(total)||!Number.isFinite(received))note.textContent="Revisá los importes introducidos.";
-    else if(overpaid)note.textContent="Los pagos superan el total de la venta en "+formatMoney(received-total,currency)+".";
-    else if(isCredit)note.textContent="Saldo a crédito: "+formatMoney(Math.max(0,balance),currency)+". "+(balance>0?"Se asociará al cliente.":"La venta quedará liquidada.");
-    else note.textContent=Math.abs(balance)<0.005?"El total está cubierto.":"Falta recibir "+formatMoney(Math.max(0,balance),currency)+" para completar el total.";
+  const payments = collectSaleInitialPayments();
+  let received = 0, conversionMissing = false;
+  for (const row of rows) {
+    const amountInput = row.querySelector("[data-sale-payment-amount]");
+    const amount = Number(amountInput?.value || 0);
+    const tenderCurrency = row.querySelector("[data-sale-payment-currency]")?.value || currency;
+    const preview = row.querySelector("[data-sale-payment-preview]");
+    if (!amount || amount <= 0) {
+      if (preview) preview.textContent = "";
+      continue;
+    }
+    const converted = convertPaymentAmount(amount, tenderCurrency, currency);
+    if (converted === null) {
+      conversionMissing = true;
+      if (preview) preview.textContent = "Falta configurar la tasa para convertir " + tenderCurrency + " a " + currency + ".";
+    } else {
+      received += converted;
+      if (preview) preview.textContent = "Se aplican " + formatMoney(converted, currency) + " al total de la venta.";
+    }
   }
-  const due=$("#sale-due-date");
-  if(due)due.required=isCredit&&balance>0;
-  const submit=$("#sale-form button[type=submit]");
-  if(submit){
-    const valid=Number.isFinite(total)&&Number.isFinite(received)&&!overpaid&&
-      (isCredit||Math.abs(balance)<0.005);
-    submit.disabled=!valid;
+  received = Number(received.toFixed(2));
+  hidden.value = String(Number.isFinite(received) ? received : 0);
+  const totalLabel = $("#sale-initial-payment-total");
+  if (totalLabel) totalLabel.textContent = Number.isFinite(received)
+    ? formatMoney(received, currency) + (payments.some(payment => payment.currency !== currency) ? " · equivalente" : "")
+    : "Revisá los importes";
+  const balance = total - received;
+  const overpaid = received > total + 0.005;
+  const note = $("#sale-initial-payment-balance");
+  if (note) {
+    if (conversionMissing) note.textContent = "No se puede validar el cobro: configurá la tasa de cambio en Ajustes.";
+    else if (!Number.isFinite(total) || !Number.isFinite(received)) note.textContent = "Revisá los importes introducidos.";
+    else if (overpaid) note.textContent = "Los pagos convertidos superan el total de la venta en " + formatMoney(received - total, currency) + ".";
+    else if (isCredit) note.textContent = "Saldo a crédito: " + formatMoney(Math.max(0, balance), currency) + ". " + (balance > 0 ? "Se asociará al cliente." : "La venta quedará liquidada.");
+    else note.textContent = Math.abs(balance) < 0.005 ? "El total está cubierto." : "Falta recibir " + formatMoney(Math.max(0, balance), currency) + " para completar el total.";
+  }
+  const due = $("#sale-due-date");
+  if (due) due.required = isCredit && balance > 0;
+  const submit = $("#sale-form button[type=submit]");
+  if (submit) {
+    const valid = Number.isFinite(total) && Number.isFinite(received) && !conversionMissing && !overpaid &&
+      (isCredit || Math.abs(balance) < 0.005);
+    submit.disabled = !valid;
   }
 }
 function resetSaleInitialPaymentRows() {
-  const container=$("#sale-initial-payment-rows");
-  if(!container)return;
-  container.innerHTML=salePaymentLineMarkup(1,{autoAmount:true});
-  updateSaleInitialPaymentSummary({refreshAutoAmount:true});
+  const container = $("#sale-initial-payment-rows");
+  if (!container) return;
+  container.innerHTML = salePaymentLineMarkup(1, { autoAmount: true });
+  updateSaleInitialPaymentSummary({ refreshAutoAmount: true });
 }
 function initializeSaleInitialPaymentRows() {
-  const container=$("#sale-initial-payment-rows");
-  if(!container||container.dataset.initialized==="true")return;
-  container.dataset.initialized="true";
+  const container = $("#sale-initial-payment-rows");
+  if (!container || container.dataset.initialized === "true") return;
+  container.dataset.initialized = "true";
   resetSaleInitialPaymentRows();
-  $("#add-sale-payment-line")?.addEventListener("click",()=>{
-    const rows=[...container.querySelectorAll("[data-sale-payment-line]")];
-    if(rows.length>=5){message("#sale-message","Una venta admite hasta 5 formas de pago.",true);return;}
-    const firstAutomatic=rows.find(row=>row.dataset.autoAmount==="true");
-    if(firstAutomatic){
-      const input=firstAutomatic.querySelector("[data-sale-payment-amount]");
-      if(input)input.value="";
-      firstAutomatic.dataset.autoAmount="false";
+  $("#add-sale-payment-line")?.addEventListener("click", () => {
+    const rows = [...container.querySelectorAll("[data-sale-payment-line]")];
+    if (rows.length >= 5) { message("#sale-message", "Una venta admite hasta 5 formas de pago.", true); return; }
+    const firstAutomatic = rows.find(row => row.dataset.autoAmount === "true");
+    if (firstAutomatic) {
+      const input = firstAutomatic.querySelector("[data-sale-payment-amount]");
+      if (input) input.value = "";
+      firstAutomatic.dataset.autoAmount = "false";
     }
-    container.insertAdjacentHTML("beforeend",salePaymentLineMarkup(rows.length+1));
+    container.insertAdjacentHTML("beforeend", salePaymentLineMarkup(rows.length + 1));
     updateSaleInitialPaymentSummary();
   });
-  container.addEventListener("input",event=>{
-    if(event.target.matches("[data-sale-payment-amount]")){
-      event.target.closest("[data-sale-payment-line]").dataset.autoAmount="false";
+  container.addEventListener("input", event => {
+    if (event.target.matches("[data-sale-payment-amount]")) {
+      event.target.closest("[data-sale-payment-line]").dataset.autoAmount = "false";
       updateSaleInitialPaymentSummary();
     }
   });
-  container.addEventListener("change",event=>{
-    if(event.target.matches("[data-sale-payment-method]"))updateSaleInitialPaymentSummary();
+  container.addEventListener("change", event => {
+    if (event.target.matches("[data-sale-payment-method]")) updateSaleInitialPaymentSummary();
+    if (event.target.matches("[data-sale-payment-currency]")) updateSaleInitialPaymentSummary({ refreshAutoAmount: true });
   });
-  container.addEventListener("click",event=>{
-    const button=event.target.closest("[data-remove-sale-payment]");
-    if(!button)return;
-    const rows=container.querySelectorAll("[data-sale-payment-line]");
-    if(rows.length<=1)return;
+  container.addEventListener("click", event => {
+    const button = event.target.closest("[data-remove-sale-payment]");
+    if (!button) return;
+    const rows = container.querySelectorAll("[data-sale-payment-line]");
+    if (rows.length <= 1) return;
     button.closest("[data-sale-payment-line]")?.remove();
-    container.querySelectorAll("[data-sale-payment-line]").forEach((row,index)=>{
-      const legend=row.querySelector("legend");if(legend)legend.textContent="Pago "+(index+1);
-      const remove=row.querySelector("[data-remove-sale-payment]");
-      if(remove)remove.setAttribute("aria-label","Quitar forma de pago "+(index+1));
+    container.querySelectorAll("[data-sale-payment-line]").forEach((row, index) => {
+      const legend = row.querySelector("legend"); if (legend) legend.textContent = "Pago " + (index + 1);
+      const remove = row.querySelector("[data-remove-sale-payment]");
+      if (remove) remove.setAttribute("aria-label", "Quitar forma de pago " + (index + 1));
     });
     updateSaleInitialPaymentSummary();
   });
 }
-function creditPaymentLineMarkup(index, method = "cash") {
-  return '<fieldset class="sale-payment-row" data-credit-payment-line>'+
-    '<legend>Pago '+index+'</legend><div class="sale-payment-row-fields">'+
-    '<label>Importe recibido<input type="number" inputmode="decimal" min="0.01" step="0.01" value="" data-credit-payment-amount></label>'+
-    '<label>Forma de pago<select data-credit-payment-method>'+salePaymentMethodOptions(method)+'</select></label>'+
-    '</div>'+(index>1?'<button class="button button-outline" type="button" data-remove-credit-payment>Quitar forma</button>':"")+
+function creditPaymentLineMarkup(index, method = "cash", currency = "") {
+  const defaultCurrency = currency || data.settings?.primaryCurrency || data.currencySettings?.baseCurrency || "NIO";
+  return '<fieldset class="sale-payment-row" data-credit-payment-line>' +
+    '<legend>Pago ' + index + '</legend><div class="sale-payment-row-fields">' +
+    '<label>Importe recibido<input type="number" inputmode="decimal" min="0.01" step="0.01" value="" data-credit-payment-amount></label>' +
+    '<label>Moneda recibida<select data-credit-payment-currency>' + paymentCurrencyOptions(defaultCurrency) + '</select></label>' +
+    '<label>Forma de pago<select data-credit-payment-method>' + salePaymentMethodOptions(method) + '</select></label>' +
+    '</div><small class="muted" data-credit-payment-preview aria-live="polite"></small>' +
+    (index > 1 ? '<button class="button button-outline" type="button" data-remove-credit-payment>Quitar forma</button>' : "") +
     '</fieldset>';
 }
 function collectCreditPaymentLines() {
-  return Array.from($("#credit-payment-rows")?.querySelectorAll("[data-credit-payment-line]")||[])
-    .map(row=>{
-      const amount=String(row.querySelector("[data-credit-payment-amount]")?.value??"").trim();
-      if(!amount||Number(amount)<=0)return null;
-      return {amount:Number(amount),paymentMethod:row.querySelector("[data-credit-payment-method]")?.value||"cash"};
+  return Array.from($("#credit-payment-rows")?.querySelectorAll("[data-credit-payment-line]") || [])
+    .map(row => {
+      const amount = String(row.querySelector("[data-credit-payment-amount]")?.value ?? "").trim();
+      if (!amount || Number(amount) <= 0) return null;
+      return {
+        amount: Number(amount),
+        currency: row.querySelector("[data-credit-payment-currency]")?.value || data.settings?.primaryCurrency || "NIO",
+        paymentMethod: row.querySelector("[data-credit-payment-method]")?.value || "cash",
+      };
     }).filter(Boolean);
 }
 function updateCreditPaymentTotal() {
-  const lines=collectCreditPaymentLines();
-  const total=lines.reduce((sum,line)=>sum+line.amount,0);
-  const label=$("#credit-payment-total");
-  const order=creditOrders.find(item=>String(item.id)===String(activeCreditOrderId));
-  if(!label)return;
-  if(!Number.isFinite(total)){label.textContent="Revisá los importes";return;}
-  label.textContent=formatMoney(total,order?.currency||"NIO");
-  const note=$("#credit-payment-total-note");
-  if(note&&order){
-    const remaining=Number(order.balance||0)-total;
-    note.textContent=remaining>=0
-      ?"Saldo después de este abono: "+formatMoney(remaining,order.currency)
-      :"El importe supera el saldo pendiente en "+formatMoney(Math.abs(remaining),order.currency);
+  const lines = collectCreditPaymentLines();
+  const order = creditOrders.find(item => String(item.id) === String(activeCreditOrderId));
+  const label = $("#credit-payment-total");
+  if (!label) return;
+  if (!order) { label.textContent = "—"; return; }
+  let total = 0, conversionMissing = false;
+  for (const row of Array.from($("#credit-payment-rows")?.querySelectorAll("[data-credit-payment-line]") || [])) {
+    const amount = Number(row.querySelector("[data-credit-payment-amount]")?.value || 0);
+    const tenderCurrency = row.querySelector("[data-credit-payment-currency]")?.value || order.currency;
+    const preview = row.querySelector("[data-credit-payment-preview]");
+    if (!amount || amount <= 0) { if (preview) preview.textContent = ""; continue; }
+    const converted = convertPaymentAmount(amount, tenderCurrency, order.currency);
+    if (converted === null) {
+      conversionMissing = true;
+      if (preview) preview.textContent = "Falta configurar la tasa para convertir " + tenderCurrency + " a " + order.currency + ".";
+    } else {
+      total += converted;
+      if (preview) preview.textContent = "Se aplican " + formatMoney(converted, order.currency) + " al saldo.";
+    }
   }
-  const submit=$("#credit-payment-submit");
-  if(submit)submit.disabled=!order||!Number.isFinite(total)||Number(order.balance||0)<=0||total<=0||total>Number(order.balance||0);
+  total = Number(total.toFixed(2));
+  label.textContent = formatMoney(total, order.currency) + (lines.some(line => line.currency !== order.currency) ? " · equivalente" : "");
+  const note = $("#credit-payment-total-note");
+  if (note) {
+    const remaining = Number(order.balance || 0) - total;
+    note.textContent = conversionMissing
+      ? "Falta configurar la tasa de cambio en Ajustes."
+      : remaining >= -0.005
+        ? "Saldo después de este abono: " + formatMoney(Math.max(0, remaining), order.currency)
+        : "El importe convertido supera el saldo pendiente en " + formatMoney(Math.abs(remaining), order.currency);
+  }
+  const submit = $("#credit-payment-submit");
+  if (submit) submit.disabled = conversionMissing || Number(order.balance || 0) <= 0 || total <= 0 || total > Number(order.balance || 0) + 0.005;
 }
 function resetCreditPaymentLines() {
-  const container=$("#credit-payment-rows");
-  if(!container)return;
-  container.innerHTML=creditPaymentLineMarkup(1);
+  const container = $("#credit-payment-rows");
+  if (!container) return;
+  const order = creditOrders.find(item => String(item.id) === String(activeCreditOrderId));
+  container.innerHTML = creditPaymentLineMarkup(1, "cash", order?.currency || data.settings?.primaryCurrency || "NIO");
   updateCreditPaymentTotal();
 }
 function initializeCreditPaymentLines() {
-  const container=$("#credit-payment-rows");
-  if(!container||container.dataset.initialized==="true")return;
-  container.dataset.initialized="true";
+  const container = $("#credit-payment-rows");
+  if (!container || container.dataset.initialized === "true") return;
+  container.dataset.initialized = "true";
   resetCreditPaymentLines();
-  $("#add-credit-payment-line")?.addEventListener("click",()=>{
-    const rows=container.querySelectorAll("[data-credit-payment-line]");
-    if(rows.length>=5){message("#credit-payment-message","Un abono admite hasta 5 formas de pago.",true);return;}
-    container.insertAdjacentHTML("beforeend",creditPaymentLineMarkup(rows.length+1));
+  $("#add-credit-payment-line")?.addEventListener("click", () => {
+    const rows = container.querySelectorAll("[data-credit-payment-line]");
+    if (rows.length >= 5) { message("#credit-payment-message", "Un abono admite hasta 5 formas de pago.", true); return; }
+    const order = creditOrders.find(item => String(item.id) === String(activeCreditOrderId));
+    container.insertAdjacentHTML("beforeend", creditPaymentLineMarkup(rows.length + 1, "cash", order?.currency || "NIO"));
     updateCreditPaymentTotal();
   });
-  container.addEventListener("input",event=>{
-    if(event.target.matches("[data-credit-payment-amount]"))updateCreditPaymentTotal();
+  container.addEventListener("input", event => {
+    if (event.target.matches("[data-credit-payment-amount]")) updateCreditPaymentTotal();
   });
-  container.addEventListener("change",event=>{
-    if(event.target.matches("[data-credit-payment-method]"))updateCreditPaymentTotal();
+  container.addEventListener("change", event => {
+    if (event.target.matches("[data-credit-payment-method],[data-credit-payment-currency]")) updateCreditPaymentTotal();
   });
-  container.addEventListener("click",event=>{
-    const button=event.target.closest("[data-remove-credit-payment]");
-    if(!button)return;
-    const rows=container.querySelectorAll("[data-credit-payment-line]");
-    if(rows.length<=1)return;
+  container.addEventListener("click", event => {
+    const button = event.target.closest("[data-remove-credit-payment]");
+    if (!button) return;
+    const rows = container.querySelectorAll("[data-credit-payment-line]");
+    if (rows.length <= 1) return;
     button.closest("[data-credit-payment-line]")?.remove();
-    container.querySelectorAll("[data-credit-payment-line]").forEach((row,index)=>{
-      const legend=row.querySelector("legend");if(legend)legend.textContent="Pago "+(index+1);
-      const remove=row.querySelector("[data-remove-credit-payment]");
-      if(remove)remove.setAttribute("aria-label","Quitar forma de pago "+(index+1));
+    container.querySelectorAll("[data-credit-payment-line]").forEach((row, index) => {
+      const legend = row.querySelector("legend"); if (legend) legend.textContent = "Pago " + (index + 1);
+      const remove = row.querySelector("[data-remove-credit-payment]");
+      if (remove) remove.setAttribute("aria-label", "Quitar forma de pago " + (index + 1));
     });
     updateCreditPaymentTotal();
   });
