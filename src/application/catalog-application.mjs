@@ -1229,8 +1229,11 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
       const clockDate = timestampValue instanceof Date ? timestampValue : new Date(timestampValue);
       if (!Number.isFinite(clockDate.getTime())) throw new Error("The application clock returned an invalid date");
       const receivedAt = String(input.receivedAt ?? clockDate.toISOString().slice(0, 10)).trim();
-      if (!/^\d{4}-\d{2}-\d{2}$/u.test(receivedAt) ||
-          new Date(receivedAt + "T12:00:00Z").toISOString().slice(0, 10) !== receivedAt) {
+      const receivedDate = /^\d{4}-\d{2}-\d{2}$/u.test(receivedAt)
+        ? new Date(receivedAt + "T12:00:00Z")
+        : null;
+      if (!receivedDate || !Number.isFinite(receivedDate.getTime()) ||
+          receivedDate.toISOString().slice(0, 10) !== receivedAt) {
         throw new TypeError("La fecha de recepción no es válida");
       }
       if (receivedAt < String(order.purchasedAt ?? "")) {
