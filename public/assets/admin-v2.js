@@ -950,7 +950,7 @@ function initializeProcurement() {
       if(!result.success||!result.purchase||result.purchase.status!=="received")throw new Error("La API no confirmó la recepción.");
       $("#purchase-receive-dialog").close();
       await refresh();await refreshProcurement();await refreshInventoryIntelligence();
-      message("#purchase-message","Recepción registrada. El stock y el costo de inventario se actualizaron una sola vez.");
+      message("#purchase-history-message","Recepción registrada. El stock y el costo de inventario se actualizaron una sola vez.");
     }catch(error){message("#purchase-receive-message",error.message,true);}
     finally{button.disabled=false;}
   });
