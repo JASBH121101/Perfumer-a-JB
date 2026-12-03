@@ -261,7 +261,7 @@ export function buildPublicCatalog({
     pages,
     categories: availableCategories,
     segments: availableSegments,
-    collections: buildCatalogCollectionIndex({ categories: availableCategories, segments: availableSegments }),
+    collections: buildCatalogCollectionIndex({ categories: availableCategories, segments: availableSegments, products: projected }),
     search: query,
     selectedCategory: categoryLookup?.slug ?? "",
     selectedSegment,
