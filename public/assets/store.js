@@ -552,7 +552,8 @@ async function showDetail(slug) {
     })).filter(item => item.value);
     const attributes = Object.entries(productAttributes).filter(([key, value]) =>
       value !== null && value !== "" && !Array.isArray(value) &&
-      !["classification", "commercialFamily", "inspiredBy", "inspiredBrand", "topNotes", "heartNotes", "baseNotes"].includes(key));
+      !["classification","commercialFamily","inspiredBy","inspiredBrand"].includes(key) &&
+      !["topNotes","heartNotes","baseNotes"].includes(key));
     const contacts = Array.isArray(product.contacts) ? product.contacts : [];
     const tags = Array.isArray(product.tags)
       ? product.tags.map(tag => String(tag ?? "").trim()).filter(Boolean).slice(0, 8)
@@ -564,7 +565,7 @@ async function showDetail(slug) {
     const images = (product.images || []).map(publicImageUrl).filter(Boolean);
     const gallery = images.length
       ? '<div class="detail-gallery">' +
-        '<figure class="detail-gallery-main"><img id="product-main-image" data-product-image-frame src="' + escapeHtml(images[0]) + '" alt="' + escapeHtml(product.name + " · foto 1") + '" width="1200" height="1200" fetchpriority="high"></figure>' +
+        '<figure class="detail-gallery-main detail-image-frame"><img id="product-main-image" data-product-image-frame src="' + escapeHtml(images[0]) + '" alt="' + escapeHtml(product.name + " · foto 1") + '" width="1200" height="1200" fetchpriority="high"></figure>' +
         (images.length > 1
           ? '<div class="detail-gallery-thumbnails" role="group" aria-label="Fotografías de ' + escapeHtml(product.name) + '">' +
             images.map((src, index) => '<button class="detail-gallery-thumb' + (index === 0 ? ' is-active' : '') + '" type="button" data-product-image-index="' + index + '" aria-label="Ver foto ' + (index + 1) + '" aria-pressed="' + (index === 0 ? 'true' : 'false') + '"><img src="' + escapeHtml(src) + '" alt="" width="180" height="180" loading="lazy"></button>').join("") +
@@ -583,7 +584,7 @@ async function showDetail(slug) {
         '<section class="product-detail-summary" aria-label="Información del perfume">' +
           '<p class="eyebrow">' + escapeHtml(product.categoryName || "Fragancia") + '</p>' +
           '<h1 id="product-page-title" class="detail-title">' + escapeHtml(product.name) + '</h1>' +
-          (productAttributes.commercialFamily ? '<p class="product-inspiration detail-product-inspiration">' + escapeHtml(productAttributes.commercialFamily) + '</p>' : "") +
+          (product.attributes?.commercialFamily ? '<p class="product-inspiration detail-product-inspiration">' + escapeHtml(productAttributes.commercialFamily) + '</p>' : "") +
           (inspiration ? '<p class="product-inspiration detail-product-inspiration">' + escapeHtml(inspiration) + '</p>' : "") +
           '<p class="product-availability product-detail-availability" data-availability="' + availability.key + '">' + availability.label + '</p>' +
           '<p class="product-detail-price">' + escapeHtml(priceText(product)) + '</p>' +
