@@ -1169,7 +1169,7 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
       if (paidMinor > totalMinor) throw new TypeError("El abono inicial no puede superar el total de la compra");
       const status = String(input.status ?? "received").trim().toLowerCase();
       if (!["reserved", "received"].includes(status)) {
-        throw new TypeError("Seleccioná si la compra queda apartada o ya fue recibida");
+        throw new TypeError("El estado de la compra no es válido. Seleccioná si queda apartada o ya fue recibida.");
       }
       const initialPaymentKind = String(input.initialPaymentKind ?? (status === "reserved" ? "reservation" : "installment")).trim().toLowerCase();
       if (!["reservation", "pickup", "installment"].includes(initialPaymentKind)) {
