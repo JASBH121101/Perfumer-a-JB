@@ -1164,17 +1164,11 @@ export class PostgresCatalogRepository {
         UNION ALL
         SELECT 'outflow', 'purchase', pp.payment_method, po.currency_code,
           pp.amount_minor,
-          CASE WHEN po.base_currency_code = ? THEN
-            ROUND(pp.amount_minor * po.exchange_rate *
-              power(10::numeric, base_currency.minor_unit) /
-              power(10::numeric, transaction_currency.minor_unit))::bigint
-            ELSE NULL END,
-          CASE WHEN po.base_currency_code = ? THEN po.base_currency_code ELSE NULL END,
+          CASE WHEN pp.base_currency_code = ? THEN pp.base_amount_minor ELSE NULL END,
+          CASE WHEN pp.base_currency_code = ? THEN pp.base_currency_code ELSE NULL END,
           pp.paid_at::date
         FROM purchase_order_payments pp
         JOIN purchase_orders po ON po.id = pp.order_id
-        JOIN currencies transaction_currency ON transaction_currency.code = po.currency_code
-        JOIN currencies base_currency ON base_currency.code = po.base_currency_code
         UNION ALL
         SELECT 'outflow', 'operating_expense', e.payment_method, e.currency_code,
           e.amount_minor,
@@ -1237,13 +1231,17 @@ export class PostgresCatalogRepository {
           ${unconvertedRangeExpenses.sql})::integer AS operating_expenses,
         (SELECT COUNT(*) FROM sales_order_payments p WHERE
           (p.base_currency_code IS NULL OR p.base_currency_code <> ?)
-          ${dateFilters("p.paid_at").sql})::integer AS sales_payments
+          ${dateFilters("p.paid_at").sql})::integer AS sales_payments,
+        (SELECT COUNT(*) FROM purchase_order_payments pp WHERE
+          (pp.base_currency_code IS NULL OR pp.base_currency_code <> ?)
+          ${dateFilters("pp.paid_at").sql})::integer AS purchase_payments
     `, [
       ...unconvertedRangeSales.values,
       baseCurrency, ...dateFilters("o.sold_at").values,
       baseCurrency, ...unconvertedRangePurchases.values,
       baseCurrency, ...unconvertedRangeExpenses.values,
       baseCurrency, ...dateFilters("p.paid_at").values,
+      baseCurrency, ...dateFilters("pp.paid_at").values,
     ]);
     const rateRows = await this.queryAll(`
       SELECT source, event_date, currency_code, base_currency_code, exchange_rate, COUNT(*)::integer AS event_count
@@ -1254,9 +1252,9 @@ export class PostgresCatalogRepository {
         FROM sales_order_payments p
         WHERE p.base_currency_code IS NOT NULL AND p.exchange_rate_to_base IS NOT NULL
         UNION ALL
-        SELECT 'purchase payment', pp.paid_at::date, po.currency_code, po.base_currency_code, po.exchange_rate
+        SELECT 'purchase payment', pp.paid_at::date, po.currency_code, pp.base_currency_code, pp.exchange_rate_to_base
         FROM purchase_order_payments pp JOIN purchase_orders po ON po.id = pp.order_id
-        WHERE po.base_currency_code IS NOT NULL AND po.exchange_rate IS NOT NULL
+        WHERE pp.base_currency_code IS NOT NULL AND pp.exchange_rate_to_base IS NOT NULL
         UNION ALL
         SELECT 'operating expense', e.expense_date::date, e.currency_code, e.base_currency_code, e.exchange_rate_to_base
         FROM operating_expenses e
@@ -1298,7 +1296,7 @@ export class PostgresCatalogRepository {
     const unconverted = {
       legacySales: Number(missing.legacy_sales ?? 0), salesOrders: Number(missing.sales_orders ?? 0),
       purchases: Number(missing.purchases ?? 0), operatingExpenses: Number(missing.operating_expenses ?? 0),
-      salesPayments: Number(missing.sales_payments ?? 0),
+      salesPayments: Number(missing.sales_payments ?? 0), purchasePayments: Number(missing.purchase_payments ?? 0),
     };
     return {
       baseCurrency,
@@ -1534,13 +1532,21 @@ export class PostgresCatalogRepository {
     const currency = (await this.listEnabledCurrencies()).find(item => item.code === row.currency_code);
     const scale = 10 ** (currency?.minorUnit ?? 2);
     const rows = await this.queryAll(`
-      SELECT id, amount_minor, payment_method, paid_at, created_at
-      FROM purchase_order_payments WHERE order_id = ?
-      ORDER BY paid_at DESC, created_at DESC
+      SELECT p.id, p.amount_minor, p.payment_method, p.base_currency_code,
+        p.base_amount_minor, p.exchange_rate_to_base, p.paid_at, p.created_at,
+        base_currency.minor_unit AS base_minor_unit
+      FROM purchase_order_payments p
+      LEFT JOIN currencies base_currency ON base_currency.code = p.base_currency_code
+      WHERE p.order_id = ?
+      ORDER BY p.paid_at DESC, p.created_at DESC
     `, [String(orderId)]);
     return rows.map(payment => ({
       id: String(payment.id), amount: Number(payment.amount_minor) / scale,
       currency: row.currency_code, paymentMethod: String(payment.payment_method),
+      baseCurrency: payment.base_currency_code == null ? null : String(payment.base_currency_code),
+      baseAmount: payment.base_amount_minor == null ? null :
+        Number(payment.base_amount_minor) / (10 ** (Number.isInteger(payment.base_minor_unit) ? payment.base_minor_unit : 2)),
+      exchangeRateToBase: payment.exchange_rate_to_base == null ? null : Number(payment.exchange_rate_to_base),
       paidAt: String(payment.paid_at), createdAt: String(payment.created_at),
     }));
   }
@@ -1635,8 +1641,9 @@ export class PostgresCatalogRepository {
       ),
       inserted_payment AS (
         INSERT INTO purchase_order_payments
-          (id, order_id, amount_minor, payment_method, paid_at, created_at)
-        SELECT ?, o.id, ?, ?, ?, ?
+          (id, order_id, amount_minor, payment_method, base_currency_code,
+           base_amount_minor, exchange_rate_to_base, paid_at, created_at)
+        SELECT ?, o.id, ?, ?, ?, ?, ?, ?, ?
         FROM order_row o WHERE ? > 0
         RETURNING id
       )
@@ -1648,7 +1655,11 @@ export class PostgresCatalogRepository {
       order.paidMinor, order.balanceMinor, order.dueDate, order.purchasedAt, order.notes, now, now,
       JSON.stringify(itemPayload), now, now,
       order.movementReason, now,
-      order.initialPaymentId, order.paidMinor, order.paymentMethod, order.purchasedAt, now, order.paidMinor,
+      order.initialPaymentId, order.paidMinor, order.paymentMethod,
+      order.initialPaymentBaseCurrency ?? order.baseCurrency,
+      order.initialPaymentBaseAmountMinor ?? order.paidMinor,
+      String(order.initialPaymentExchangeRateToBase ?? order.exchangeRate),
+      order.purchasedAt, now, order.paidMinor,
     ]);
     if (!inserted?.id) throw new Error("La compra no pudo registrarse");
     return (await this.listPurchases({ supplierId: order.supplierId, limit: 200 }))
@@ -1667,14 +1678,17 @@ export class PostgresCatalogRepository {
       ),
       inserted AS (
         INSERT INTO purchase_order_payments
-          (id, order_id, amount_minor, payment_method, paid_at, created_at)
-        SELECT ?, updated.id, ?, ?, ?, ? FROM updated
+          (id, order_id, amount_minor, payment_method, base_currency_code,
+           base_amount_minor, exchange_rate_to_base, paid_at, created_at)
+        SELECT ?, updated.id, ?, ?, ?, ?, ?, ?, ? FROM updated
         RETURNING id
       )
       SELECT id FROM updated
     `, [
       payment.amountMinor, payment.amountMinor, now, String(orderId), payment.amountMinor,
-      payment.id, payment.amountMinor, payment.paymentMethod, payment.paidAt, now,
+      payment.id, payment.amountMinor, payment.paymentMethod,
+      payment.baseCurrency, payment.baseAmountMinor, String(payment.exchangeRateToBase),
+      payment.paidAt, now,
     ]);
     if (!result?.id) throw new Error("El abono supera el saldo pendiente o la compra ya no existe");
     const payments = await this.listPurchasePayments(orderId);
