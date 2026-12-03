@@ -1,5 +1,5 @@
 import { normalizeStorefrontSettings } from "../domain/storefront-settings.mjs";
-import { createCatalogApplication } from "../application/catalog-application.mjs";
+import { createCatalogApplication, PurchaseStateConflictError } from "../application/catalog-application.mjs";
 import { PostgresCatalogRepository } from "../platform/postgres-catalog-repository.mjs";
 import { NeonDatabase } from "../platform/neon-database.mjs";
 import { checkOwnerAuthRateLimit, checkPublicCatalogRateLimit, checkPublicAdvisorRateLimit, checkPublicMediaRateLimit } from "./security-guard.mjs";
@@ -278,6 +278,7 @@ async function handleAdmin(request, url, application, database, now, env) {
   const supplierStatusMatch = pathname.match(/^\/api\/admin\/suppliers\/([^/]+)\/status$/u);
   const supplierProfileMatch = pathname.match(/^\/api\/admin\/suppliers\/([^/]+)\/profile$/u);
   const purchasePaymentMatch = pathname.match(/^\/api\/admin\/purchases\/([^/]+)\/payments$/u);
+  const purchaseReceiveMatch = pathname.match(/^\/api\/admin\/purchases\/([^/]+)\/receive$/u);
   const operatingExpenseMatch = pathname.match(/^\/api\/admin\/operating-expenses\/([^/]+)$/u);
 
   if (pathname === "/api/admin/catalog-settings" && request.method === "PUT") {
@@ -420,6 +421,23 @@ async function handleAdmin(request, url, application, database, now, env) {
       return json({ success: true, purchase: await application.createPurchaseOrder(await readJson(request)) }, 201);
     } catch (error) {
       if (error instanceof TypeError) throw new HttpError(400, "invalid_purchase", error.message);
+      throw error;
+    }
+  }
+  if (purchaseReceiveMatch && request.method === "POST") {
+    assertSameOrigin(request, url, env);
+    try {
+      const purchase = await application.receivePurchaseOrder(
+        decodeURIComponent(purchaseReceiveMatch[1]),
+        await readJson(request),
+      );
+      if (!purchase) throw new HttpError(404, "purchase_not_found", "La compra no existe");
+      return json({ success: true, purchase });
+    } catch (error) {
+      if (error instanceof PurchaseStateConflictError) {
+        throw new HttpError(409, "purchase_already_received", error.message);
+      }
+      if (error instanceof TypeError) throw new HttpError(400, "invalid_purchase_receipt", error.message);
       throw error;
     }
   }
