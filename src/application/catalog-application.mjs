@@ -305,6 +305,7 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
           seenProducts.add(dedupeKey);
           const unitSaleMinor = amount(raw.unitSalePrice, "Precio de venta");
           const unitCostMinor = amount(raw.unitCost, "Costo de compra");
+          const baseUnitCostMinor = convertCurrencyMinor(unitCostMinor, currencyDefinition, baseCurrencyDefinition, baseExchangeRate);
           return {
             id: "",
             productId: null,
@@ -314,6 +315,8 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
             currency,
             unitSaleMinor,
             unitCostMinor,
+            baseCostCurrencyCode: baseCurrency,
+            baseUnitCostMinor,
             stockDeducted: false,
           };
         }
@@ -323,11 +326,24 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
         seenProducts.add(productId);
         const product = products.find(item => String(item.id) === productId);
         if (!product) throw new TypeError("Uno de los productos del carrito ya no existe");
-        const productCurrency = String(product.purchaseCostCurrencyCode ?? product.price?.currency ?? "").toUpperCase();
-        if (currency !== productCurrency) throw new TypeError("Todos los productos y sus costos deben usar la moneda " + currency);
+        const productCostCurrency = String(product.purchaseCostCurrencyCode ?? product.price?.currency ?? "").trim().toUpperCase();
+        const productCostCurrencyDefinition = enabledCurrencies.find(item => item.code === productCostCurrency);
+        if (!productCostCurrencyDefinition) throw new TypeError("La moneda del costo de inventario no está habilitada");
         const catalogPrice = product.prices?.[currency] ?? (product.price?.currency === currency ? product.price?.amount : undefined);
         const unitSaleMinor = amount(raw.unitSalePrice === undefined || raw.unitSalePrice === "" ? catalogPrice : raw.unitSalePrice, "Precio de venta");
-        const unitCostMinor = amount(product.purchaseCost, "Costo de compra");
+        const rawPurchaseCost = Number(product.purchaseCost);
+        const purchaseCostPrecision = 10 ** (Number.isInteger(productCostCurrencyDefinition.minorUnit) ? productCostCurrencyDefinition.minorUnit : 2);
+        if (!Number.isFinite(rawPurchaseCost) || rawPurchaseCost < 0 || rawPurchaseCost > 999999999 ||
+            Math.abs(Math.round(rawPurchaseCost * purchaseCostPrecision) / purchaseCostPrecision - rawPurchaseCost) > 1e-8) {
+          throw new TypeError("El costo de inventario no es válido para " + productCostCurrency);
+        }
+        const purchaseCostMinor = Math.round(rawPurchaseCost * purchaseCostPrecision);
+        const costRateToSale = resolveCurrencyExchangeRate(productCostCurrency, currency, usdToNioRate);
+        if (costRateToSale === null) throw new TypeError("Configurá la tasa para convertir el costo de " + productCostCurrency + " a " + currency);
+        const unitCostMinor = convertCurrencyMinor(purchaseCostMinor, productCostCurrencyDefinition, currencyDefinition, costRateToSale);
+        const costRateToBase = resolveCurrencyExchangeRate(productCostCurrency, baseCurrency, usdToNioRate);
+        if (costRateToBase === null) throw new TypeError("Configurá la tasa para convertir el costo de " + productCostCurrency + " a " + baseCurrency);
+        const baseUnitCostMinor = convertCurrencyMinor(purchaseCostMinor, productCostCurrencyDefinition, baseCurrencyDefinition, costRateToBase);
         const stockQuantity = Number(product.stockQuantity ?? 0);
         const isOnOrder = product.attributes?.availability === "on_order";
         const stockDeducted = stockQuantity >= quantity;
@@ -343,6 +359,8 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
           currency,
           unitSaleMinor,
           unitCostMinor,
+          baseCostCurrencyCode: baseCurrency,
+          baseUnitCostMinor,
           stockDeducted,
         };
       });
@@ -436,6 +454,9 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
       const baseSubtotalMinor = convertCurrencyMinor(subtotalMinor, currencyDefinition, baseCurrencyDefinition, baseExchangeRate);
       const baseDiscountMinor = convertCurrencyMinor(discountMinor, currencyDefinition, baseCurrencyDefinition, baseExchangeRate);
       const baseTotalMinor = baseSubtotalMinor - baseDiscountMinor;
+      const baseExtraExpenseMinor = convertCurrencyMinor(extraExpenseMinor, currencyDefinition, baseCurrencyDefinition, baseExchangeRate);
+      const baseCostMinor = items.reduce((sum, item) => sum + item.baseUnitCostMinor * item.quantity, 0);
+      if (!Number.isSafeInteger(baseCostMinor) || baseCostMinor < 0) throw new TypeError("El costo base de la venta supera el límite permitido");
       const dueDate = String(input.dueDate ?? "").trim() || null;
       if (paymentType === "credit" && balanceMinor > 0) {
         if (!dueDate || !/^\d{4}-\d{2}-\d{2}$/u.test(dueDate) ||
@@ -457,7 +478,8 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
       const order = {
         id: orderId, customerId, customerName: customer?.fullName ?? null, currency, paymentType, isHistorical,
         subtotalMinor, discountMinor, totalMinor, paidMinor: initialPaymentMinor, balanceMinor,
-        baseCurrency, baseExchangeRate, baseSubtotalMinor, baseDiscountMinor, baseTotalMinor, baseReceivedMinor,
+        baseCurrency, baseExchangeRate, baseSubtotalMinor, baseDiscountMinor, baseTotalMinor, baseExtraExpenseMinor,
+        baseReceivedMinor, baseCostMinor,
         extraExpenseMinor, dueDate: balanceMinor > 0 ? dueDate : null, soldAt, notes, createdAt,
         items, initialPayment, initialPayments: recordedInitialPayments,
       };
