@@ -139,14 +139,15 @@ test("storefront and Admin point to refreshed accessible CSS and JS assets", () 
   assert.ok(html.includes("styles.css?v=20261202-product-kind-label-v1"));
   assert.ok(html.includes("store.js?v=20261203-treinta-catalog-v1"));
   assert.match(admin, /styles\.css\?v=\d{8}-[a-z0-9-]+/u);
+  assert.ok(html.includes("catalog-sharing.css?v=20261203-treinta-catalog-v1"));
 });
 
 
 test("product-detail WhatsApp links are derived from validated phone digits, not stored URLs", () => {
-  assert.match(store, /function safeWhatsAppContactUrl\(contact\)/u);
+  assert.match(store, /function safeWhatsAppContactUrl\(contact, message = ""\)/u);
   assert.match(store, /digits\.length < 8 \|\| digits\.length > 15/u);
   assert.match(store, /return "https:\/\/wa\.me\/" \+ digits \+ \(query \? "\?text=" \+ encodeURIComponent\(query\) : ""\)/u);
-  assert.match(store, /contacts\.map\(contact => safeWhatsAppContactUrl\(contact\)\)\.filter\(Boolean\)/u);
+  assert.match(store, /contacts\.map\(contact => safeWhatsAppContactUrl\(contact, inquiryMessage\)\)\.filter\(Boolean\)/u);
   assert.doesNotMatch(store, /href="\$\{escapeHtml\(contact\.url\)\}"/u);
 });
 
