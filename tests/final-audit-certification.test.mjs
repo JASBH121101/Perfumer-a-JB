@@ -13,7 +13,7 @@ const [css, storefrontHtml, storeScript, adminHtml, worker, workflow] = await Pr
 
 test("Final storefront fixes are loaded through versioned assets", () => {
   assert.match(storefrontHtml, /styles\.css\?v=\d{8}-[a-z0-9-]+/u);
-  assert.match(storefrontHtml, /store\.js\?v=20261203-commercial-order-block5-v1/u);
+  assert.match(storefrontHtml, /store\.js\?v=20261203-product-page-block1-v1/u);
 });
 
 test("Final Admin stylesheet and PWA shell versions are aligned", () => {
@@ -24,7 +24,7 @@ test("Final Admin stylesheet and PWA shell versions are aligned", () => {
 
 test("Dynamic storefront product and detail images reserve intrinsic dimensions", () => {
   assert.match(storeScript, /escapeHtml\(cover\)[\s\S]*?width="1000" height="1000" loading="lazy"/u);
-  assert.match(storeScript, /escapeHtml\(src\)[\s\S]*?width="1000" height="1000" loading="lazy"/u);
+  assert.match(storeScript, /escapeHtml\(images\[0\]\)[\s\S]*?width="1200" height="1200" fetchpriority="high"/u);
 });
 
 test("Admin visual QA runs on an isolated simulated preview, not the Access-protected live route", () => {
