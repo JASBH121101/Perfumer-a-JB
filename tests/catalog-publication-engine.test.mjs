@@ -11,6 +11,7 @@ import { buildCatalogPdfHtml, filterCatalogProductsForPdf } from "../public/asse
 
 test("publication availability uses order flag first and physical stock otherwise", () => {
   assert.equal(resolveCatalogAvailability({ attributes: { availability: "on_order" }, stockQuantity: 0 }), "on_order");
+  assert.equal(resolveCatalogAvailability({ attributes: { availability: "Bajo pedido" }, stockQuantity: 0 }), "on_order");
   assert.equal(resolveCatalogAvailability({ attributes: {}, stockQuantity: 4 }), "available");
   assert.equal(resolveCatalogAvailability({ attributes: { availability: "available" }, stockQuantity: 0 }), "out_of_stock");
   assert.equal(resolveCatalogAvailability({ attributes: {} }), "available");
