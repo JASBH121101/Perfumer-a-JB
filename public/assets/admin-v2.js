@@ -800,7 +800,12 @@ async function openSupplierProfile(id) {
     $("#supplier-profile-summary").innerHTML=(profile.summary||[]).map(row=>'<article class="supplier-profile-currency"><h3>'+escapeHtml(row.currency)+'</h3><div class="supplier-profile-metrics"><div><span>Comprado</span><strong>'+formatMoney(row.purchased,row.currency)+'</strong></div><div><span>Pagado</span><strong>'+formatMoney(row.paid,row.currency)+'</strong></div><div><span>Pendiente</span><strong>'+formatMoney(row.outstanding,row.currency)+'</strong></div><div><span>Órdenes</span><strong>'+Number(row.orderCount)+'</strong></div></div><small>Última compra: '+escapeHtml(row.lastPurchaseAt||"—")+'</small></article>').join("")||'<p class="muted">Este proveedor todavía no tiene compras.</p>';
     $("#supplier-profile-purchases").innerHTML=(profile.purchases||[]).map(order=>{
       const items=order.items.map(item=>'<li>'+escapeHtml(item.productName)+' · '+Number(item.quantity)+' × '+formatMoney(item.unitCost,order.currency)+'</li>').join("");
-      const payments=(order.payments||[]).map(payment=>'<li><span>'+escapeHtml(payment.paidAt)+' · '+escapeHtml(payment.paymentMethod)+'</span><strong>'+formatMoney(payment.amount,order.currency)+'</strong></li>').join("");
+      const payments=(order.payments||[]).map(payment=>{
+        const snapshot=payment.baseAmount!==null&&payment.baseAmount!==undefined
+          ?' · Contable '+formatMoney(payment.baseAmount,payment.baseCurrency)+' · tasa '+Number(payment.exchangeRateToBase).toLocaleString("es-NI",{maximumFractionDigits:10})
+          :' · Sin snapshot contable';
+        return '<li><span>'+escapeHtml(payment.paidAt)+' · '+escapeHtml(payment.paymentMethod)+escapeHtml(snapshot)+'</span><strong>'+formatMoney(payment.amount,order.currency)+'</strong></li>';
+      }).join("");
       return '<article class="supplier-profile-purchase"><div><strong>'+escapeHtml(order.invoiceNumber||"Compra sin factura")+'</strong><small>'+escapeHtml(order.purchasedAt)+' · '+order.items.length+' productos</small></div><strong>'+formatMoney(order.total,order.currency)+'</strong><small>Pagado '+formatMoney(order.paid,order.currency)+' · Pendiente '+formatMoney(order.balance,order.currency)+'</small><details class="supplier-profile-purchase-details"><summary>Ver productos y pagos</summary><ul>'+items+'</ul><ul class="purchase-payment-history">'+(payments||'<li class="muted">Sin abonos registrados</li>')+'</ul></details></article>';
     }).join("")||'<p class="muted">Sin historial de compras.</p>';
     if(typeof dialog.showModal==="function")dialog.showModal();else dialog.hidden=false;
@@ -818,7 +823,12 @@ async function openPurchasePayment(id) {
   const dialog=$("#purchase-payment-dialog");
   try{
     const result=await api("/api/admin/purchases/"+encodeURIComponent(order.id)+"/payments");
-    $("#purchase-payment-history").innerHTML=(result.payments||[]).map(payment=>'<li><span>'+escapeHtml(payment.paidAt)+' · '+escapeHtml(payment.paymentMethod)+'</span><strong>'+formatMoney(payment.amount,payment.currency)+'</strong></li>').join("")||'<li class="muted">No hay pagos registrados.</li>';
+    $("#purchase-payment-history").innerHTML=(result.payments||[]).map(payment=>{
+      const snapshot=payment.baseAmount!==null&&payment.baseAmount!==undefined
+        ?'<small>Contable: '+formatMoney(payment.baseAmount,payment.baseCurrency)+' · tasa '+Number(payment.exchangeRateToBase).toLocaleString("es-NI",{maximumFractionDigits:10})+'</small>'
+        :'<small>Sin snapshot contable histórico</small>';
+      return '<li><span>'+escapeHtml(payment.paidAt)+' · '+escapeHtml(payment.paymentMethod)+snapshot+'</span><strong>'+formatMoney(payment.amount,payment.currency)+'</strong></li>';
+    }).join("")||'<li class="muted">No hay pagos registrados.</li>';
     if(typeof dialog.showModal==="function")dialog.showModal();else dialog.hidden=false;
   }catch(error){message("#purchase-payment-message",error.message,true);}
 }
@@ -2079,7 +2089,7 @@ function renderFinanceReconciliation(data) {
   const skipped=[
     ["Ventas históricas",missing.legacySales],["Órdenes sin base contable vigente",missing.salesOrders],
     ["Compras en otra moneda base",missing.purchases],["Gastos sin snapshot",missing.operatingExpenses],
-    ["Cobros sin snapshot",missing.salesPayments]
+    ["Cobros sin snapshot",missing.salesPayments],["Pagos a proveedores sin snapshot",missing.purchasePayments]
   ].filter(([,count])=>Number(count||0)>0);
   const note=$("#finance-unconverted-note");
   if(note){

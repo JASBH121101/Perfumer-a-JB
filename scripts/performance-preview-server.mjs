@@ -202,6 +202,18 @@ function buildSyntheticFinanceReconciliation(url = null) {
       baseAmount:payment.baseCurrency===baseCurrency?Number(payment.baseAmount||0):null,
       eventCount:1,unconvertedCount:payment.baseCurrency===baseCurrency?0:1
     })));
+  for (const purchase of syntheticPurchases) {
+    const supplierPayments = syntheticPurchasePayments.get(purchase.id) || [];
+    for (const payment of supplierPayments.filter(item=>inRange(item.paidAt||purchase.purchasedAt))) {
+      payments.push({
+        direction:"outflow",source:"purchase",paymentMethod:payment.paymentMethod||"other",
+        currency:payment.currency||purchase.currency,amount:Number(payment.amount||0),
+        baseCurrency:payment.baseCurrency===baseCurrency?baseCurrency:null,
+        baseAmount:payment.baseCurrency===baseCurrency?Number(payment.baseAmount||0):null,
+        eventCount:1,unconvertedCount:payment.baseCurrency===baseCurrency?0:1
+      });
+    }
+  }
   for (const expense of syntheticOperatingExpenses.filter(item=>inRange(item.expenseDate))) {
     payments.push({
       direction:"outflow",source:"operating_expense",paymentMethod:expense.paymentMethod||"other",
@@ -230,15 +242,40 @@ function buildSyntheticFinanceReconciliation(url = null) {
     operatingExpenses:result.operatingExpenses+Number(row.operatingExpenses||0),
     grossProfit:result.grossProfit+Number(row.grossProfit||0),netProfit:result.netProfit+Number(row.netProfit||0)
   }),{saleOrderCount:0,revenue:0,collected:0,outstanding:0,cost:0,sellingExpenses:0,operatingExpenses:0,grossProfit:0,netProfit:0});
+  const rateAudit=[];
+  for(const order of syntheticSaleOrders){
+    for(const payment of order.payments||[]){
+      if(inRange(payment.paidAt||order.soldAt)&&payment.exchangeRateToBase){
+        rateAudit.push({source:"sale collection",date:payment.paidAt||order.soldAt,currency:payment.currency||order.currency,
+          baseCurrency:payment.baseCurrency||baseCurrency,exchangeRate:Number(payment.exchangeRateToBase),eventCount:1});
+      }
+    }
+  }
+  for(const purchase of syntheticPurchases){
+    for(const payment of syntheticPurchasePayments.get(purchase.id)||[]){
+      if(inRange(payment.paidAt||purchase.purchasedAt)&&payment.exchangeRateToBase){
+        rateAudit.push({source:"purchase payment",date:payment.paidAt||purchase.purchasedAt,currency:payment.currency||purchase.currency,
+          baseCurrency:payment.baseCurrency||baseCurrency,exchangeRate:Number(payment.exchangeRateToBase),eventCount:1});
+      }
+    }
+  }
+  for(const expense of syntheticOperatingExpenses){
+    if(inRange(expense.expenseDate)&&expense.exchangeRateToBase){
+      rateAudit.push({source:"operating expense",date:expense.expenseDate,currency:expense.currency,
+        baseCurrency:expense.baseCurrency||baseCurrency,exchangeRate:Number(expense.exchangeRateToBase),eventCount:1});
+    }
+  }
   return {
     baseCurrency,exchangeRate:adminBootstrap.currencySettings?.usdToNioRate??null,summary,
-    cashMovements:[...groupMap.values()],reconciliation:[],rateAudit:[],
+    cashMovements:[...groupMap.values()],reconciliation:[],rateAudit,
     unconverted:{
       legacySales:syntheticSales.filter(item=>inRange(item.soldAt)).length,
       salesOrders:syntheticSaleOrders.filter(item=>inRange(item.soldAt)&&!item.baseCurrency).length,
       purchases:syntheticPurchases.filter(item=>inRange(item.purchasedAt)&&!item.baseCurrency).length,
       operatingExpenses:syntheticOperatingExpenses.filter(item=>inRange(item.expenseDate)&&!item.baseCurrency).length,
-      salesPayments:syntheticSaleOrders.flatMap(item=>item.payments||[]).filter(item=>!item.baseCurrency).length
+      salesPayments:syntheticSaleOrders.flatMap(item=>item.payments||[]).filter(item=>inRange(item.paidAt)&&!item.baseCurrency).length,
+      purchasePayments:syntheticPurchases.reduce((count,purchase)=>count+(syntheticPurchasePayments.get(purchase.id)||[])
+        .filter(item=>inRange(item.paidAt||purchase.purchasedAt)&&!item.baseCurrency).length,0)
     }
   };
 }
@@ -645,11 +682,60 @@ const server = createServer(async (request, response) => {
           supplier.purchaseCount = Number(supplier.purchaseCount || 0) + 1;
           syntheticPurchasePayments.set(id, paid > 0 ? [{
             id: id + "-payment-1", amount: paid, currency, paymentMethod: String(payload.paymentMethod || "cash"),
+            baseCurrency, baseAmount: Math.round(paid * exchangeRate * 100) / 100,
+            exchangeRateToBase: exchangeRate,
             paidAt: purchase.purchasedAt, createdAt: new Date().toISOString(),
           }] : []);
           sendJson(response, 201, { success: true, purchase });
         } catch (error) {
           sendJson(response, 400, { message: error instanceof Error ? error.message : "Compra sintética inválida." });
+        }
+        return;
+      }
+
+      const syntheticPurchasePaymentMatch = pathname.match(/^\\/api\\/admin\\/purchases\\/([^/]+)\\/payments$/u);
+      if (request.method === "POST" && syntheticPurchasePaymentMatch) {
+        if (!isSyntheticAdminRequest(request)) {
+          sendJson(response, 401, { message: "Sesión sintética requerida." });
+          return;
+        }
+        try {
+          const purchaseId = syntheticPurchasePaymentMatch[1];
+          const purchase = syntheticPurchases.find(item => item.id === purchaseId);
+          if (!purchase) throw new TypeError("La compra no existe.");
+          const payload = await readJsonBody(request);
+          const amount = Number(payload.amount);
+          if (!Number.isFinite(amount) || amount <= 0 || amount > Number(purchase.balance||0)) {
+            throw new TypeError("El abono debe ser mayor que cero y no superar el saldo pendiente.");
+          }
+          const paymentMethod = String(payload.paymentMethod||"cash");
+          if (!["cash","transfer","card","other"].includes(paymentMethod)) throw new TypeError("La forma de pago no es válida.");
+          const paidAt = String(payload.paidAt||"");
+          if (!/^\\d{4}-\\d{2}-\\d{2}$/u.test(paidAt)||!Number.isFinite(new Date(paidAt+"T12:00:00Z").getTime())) {
+            throw new TypeError("La fecha del abono no es válida.");
+          }
+          const baseCurrency = String(currencySettings.baseCurrency||"NIO").toUpperCase();
+          const rateNioPerUsd = Number(currencySettings.usdToNioRate);
+          let exchangeRateToBase = 1;
+          if (purchase.currency!==baseCurrency) {
+            if (!Number.isFinite(rateNioPerUsd)||rateNioPerUsd<=0) throw new TypeError("La tasa contable no está disponible.");
+            if (baseCurrency==="NIO"&&purchase.currency==="USD") exchangeRateToBase=rateNioPerUsd;
+            else if (baseCurrency==="USD"&&purchase.currency==="NIO") exchangeRateToBase=1/rateNioPerUsd;
+            else throw new TypeError("No existe conversión habilitada.");
+          }
+          exchangeRateToBase=Number(exchangeRateToBase.toFixed(10));
+          const baseAmount=Math.round(amount*exchangeRateToBase*100)/100;
+          const payment={
+            id:purchaseId+"-payment-"+((syntheticPurchasePayments.get(purchaseId)||[]).length+1),
+            amount,currency:purchase.currency,paymentMethod,baseCurrency,baseAmount,exchangeRateToBase,
+            paidAt,createdAt:new Date().toISOString()
+          };
+          purchase.paid=Number(purchase.paid||0)+amount;
+          purchase.balance=Math.max(0,Number(purchase.total||0)-purchase.paid);
+          syntheticPurchasePayments.set(purchaseId,[...(syntheticPurchasePayments.get(purchaseId)||[]),payment]);
+          sendJson(response,201,{success:true,order:purchase,payments:syntheticPurchasePayments.get(purchaseId)});
+        } catch(error) {
+          sendJson(response,400,{message:error instanceof Error?error.message:"Abono sintético inválido."});
         }
         return;
       }
