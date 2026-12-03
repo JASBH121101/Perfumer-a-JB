@@ -1116,7 +1116,8 @@ export class PostgresCatalogRepository {
       WHERE b.session_id = ?
       ORDER BY b.currency_code
     `, [String(session.id)]);
-    const until = session.closed_at ?? ((this.clock() instanceof Date ? this.clock() : new Date(this.clock())).toISOString());
+    const nowValue = this.clock();
+    const until = session.closed_at ?? (nowValue instanceof Date ? nowValue : new Date(nowValue)).toISOString();
     const eventRows = await this.queryAll(`
       WITH cash_events AS (
         SELECT 'sale'::text AS source, 'inflow'::text AS direction,
