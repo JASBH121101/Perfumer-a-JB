@@ -30,7 +30,7 @@ test("legacy category and segment links remain readable", () => {
   assert.equal(route.collection, "classification:inspiracion");
 });
 
-test("browser history treats product modal changes separately from catalogue route changes", () => {
+test("browser history treats product page changes separately from catalogue route changes", () => {
   const catalogue = { page: 2, query: "ambar", category: "perfumes", segment: "family:arabe", collection: "family:arabe" };
   assert.equal(hasShopifyCatalogRouteChanged(catalogue, { ...catalogue, productSlug: "amber-night" }), false);
   assert.equal(hasShopifyCatalogRouteChanged(catalogue, { ...catalogue, page: 1 }), true);
@@ -82,7 +82,7 @@ test("collection navigation and product sharing are connected to the storefront"
   assert.ok(html.includes("shopify-catalog.css?v=20261203-shopify-navigation-v1"));
   assert.match(store, /renderCollectionNavigation(data.collections || [])/u);
   assert.match(store, /history.pushState/u);
-  assert.match(store, /jbProductModal: false/u);
+  assert.match(store, /jbProductPage: false/u);
   assert.match(store, /window\.addEventListener\("popstate"/u);
   assert.match(store, /hasShopifyCatalogRouteChanged\(previous, next\)/u);
   assert.match(store, /id="copy-product-link"/u);
