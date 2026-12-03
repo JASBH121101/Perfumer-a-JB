@@ -102,6 +102,13 @@ test("Inventory intelligence combines recent physical sales and excludes histori
   assert.match(repository, /last_supplier_name/u);
 });
 
+test("Concurrent supplier payment balance changes return HTTP 409 instead of an internal error", () => {
+  assert.match(application, /PurchasePaymentConflictError/u);
+  assert.match(repository, /if \(!result\?\.id\) return null/u);
+  assert.match(worker, /error instanceof PurchasePaymentConflictError[\s\S]*?HttpError\(409, "purchase_payment_conflict"/u);
+  assert.match(previewServer, /sendJson\(response, 409,[\s\S]*?purchase_payment_conflict/u);
+});
+
 test("Worker exposes authenticated supplier, purchase and inventory intelligence endpoints", () => {
   for (const route of [
     "/api/admin/suppliers",
