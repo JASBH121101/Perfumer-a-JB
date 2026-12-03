@@ -60,3 +60,7 @@
   .public-catalog-qr-copy{width:100%}
   .product-availability{font-size:10px}
 }
+
+
+/* Block 4 — availability labels meet the 12px mobile readability threshold. */
+@media(max-width:650px){.product-availability{font-size:12px}}
