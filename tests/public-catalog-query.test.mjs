@@ -9,7 +9,7 @@ const productRow = {
   product_type: "perfume", description: "Fragancia cítrica", status: "published",
   is_featured: 1, sort_order: 0,
   attributes_json: '{"classification":"Inspiración","olfactoryFamily":"Cítrica"}',
-  images_json: "[]", tags_json: "[]",
+  images_json: "[]", tags_json: "[]", stock_quantity: 0,
   created_at: "2026-11-14T20:00:00.000Z", updated_at: "2026-11-14T20:00:00.000Z",
   currency_code: "USD", amount_minor: 4500, minor_unit: 2,
 };
@@ -72,6 +72,7 @@ test("Postgres public catalog applies search, facets, ordering and pagination in
   assert.equal(result.pageSize, 12);
   assert.equal(result.products.length, 1);
   assert.equal(result.products[0].price.amount, 45);
+  assert.equal(result.products[0].stockQuantity, 0);
   assert.deepEqual(result.categoryIds, ["category-perfumes"]);
   assert.deepEqual(result.segments, [
     { id: "classification:inspiracion", label: "Inspiraciones", count: 4 },
@@ -93,6 +94,7 @@ test("Postgres public catalog applies search, facets, ordering and pagination in
   ]);
 
   const pageCall = database.calls.find(call => call.kind === "all" && call.sql.includes("WITH page_ids"));
+  assert.ok(pageCall.sql.includes("p.stock_quantity"), "Public page query must hydrate stock for availability only");
   assert.ok(pageCall.sql.includes("LIMIT ? OFFSET ?"));
   assert.match(pageCall.sql, /ORDER BY p\.is_featured DESC, p\.sort_order ASC, lower\(p\.name\) ASC/u);
   assert.deepEqual(pageCall.values.slice(-2), [12, 12]);
@@ -175,6 +177,7 @@ test("application uses bounded repository methods for public list and detail", a
     categoryId: "perfumes", catalogCategoryId: "category-perfumes",
     productType: "perfume", status: "published",
     attributes: { classification: "Inspiración", olfactoryFamily: "Cítrica" },
+    stockQuantity: 0,
     prices: { USD: 45 }, images: [], tags: [],
   };
   const calls = [];
@@ -211,11 +214,15 @@ test("application uses bounded repository methods for public list and detail", a
   assert.equal(catalog.total, 41);
   assert.equal(catalog.page, 2);
   assert.equal(catalog.products[0].name, "Citrus Woods");
+  assert.equal(catalog.products[0].availability, "out_of_stock");
+  assert.equal("stockQuantity" in catalog.products[0], false);
   assert.equal(catalog.contacts[0].phone, "50588881111");
   assert.ok(Array.isArray(calls[0].searchableKeysByCategory.perfumes));
   assert.ok(Array.isArray(calls[0].searchableKeysByCategory.decants));
 
   const detail = await application.getPublicProduct("citrus-woods");
   assert.equal(detail.name, "Citrus Woods");
+  assert.equal(detail.availability, "out_of_stock");
+  assert.equal("stockQuantity" in detail, false);
   assert.equal(detail.contacts[0].url.startsWith("https://wa.me/50588881111"), true);
 });
