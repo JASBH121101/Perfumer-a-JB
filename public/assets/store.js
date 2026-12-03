@@ -690,7 +690,7 @@ async function showDetail(slug) {
       ${tagMarkup}
       <div class="detail-attributes">${attributes.map(([key,value]) => `<div><b>${escapeHtml(PRODUCT_ATTRIBUTE_LABELS[key] || key.replace(/[A-Z]/gu, c => " "+c).replace(/^./u,c=>c.toUpperCase()))}</b>${escapeHtml(value)}</div>`).join("")}</div>
       <div class="product-detail-actions">
-        <button id="add-product-to-order" class="button button-dark" type="button" \${availability.key === "out-of-stock" ? "disabled" : ""}>\${availability.key === "out-of-stock" ? "Agotado" : "Añadir al pedido"}</button>
+        <button id="add-product-to-order" class="button button-dark" type="button" ${availability.key === "out-of-stock" ? "disabled" : ""}>${availability.key === "out-of-stock" ? "Agotado" : "Añadir al pedido"}</button>
         <button id="copy-product-link" class="button button-outline" type="button">Copiar enlace</button>
         <button id="share-product-link" class="button button-dark" type="button">Compartir producto</button>
         ${contacts.map(contact => safeWhatsAppContactUrl(contact, inquiryMessage)).filter(Boolean).map(url => `<a class="button button-light" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">Consultar por WhatsApp ↗</a>`).join("")}
