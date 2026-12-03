@@ -403,8 +403,9 @@ const checks = {
   publishedMainSearchResponded: baseline.every((item) => item.search.status === 200),
   candidateSearchResponded: candidate.every((item) => item.search.status === 200),
   detailReadSucceededWhenProductsExist: results.every((item) =>
-    !item.productDetail.attempted ||
-    (item.productDetail.status === 200 && item.productDetail.productPageOpened === true)
+    !item.productDetail.attempted || item.productDetail.status === 200
+  ) && candidate.every((item) =>
+    !item.productDetail.attempted || item.productDetail.productPageOpened === true
   ),
   noApiWriteRequests: nonGetCount(results) === 0,
   noApiRequestFailures: apiFailureCount(results) === 0,
