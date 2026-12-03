@@ -264,9 +264,16 @@ function renderCollectionNavigation(collections) {
   const items = Array.isArray(collections) ? collections.filter(item =>
     item && typeof item.id === "string" && typeof item.name === "string") : [];
   nav.hidden = items.length === 0;
-  const activeCollection = state.collection ||
+  let activeCollection = state.collection ||
     (state.segment ? state.segment : state.category ? "category:" + state.category : "");
-  state.collection = activeCollection;
+  if (activeCollection && !items.some(item => item.id === activeCollection)) {
+    const categoryCollection = state.category ? "category:" + state.category : "";
+    activeCollection = state.segment && items.some(item => item.id === state.segment)
+      ? state.segment
+      : categoryCollection && items.some(item => item.id === categoryCollection)
+        ? categoryCollection : "";
+    state.collection = activeCollection;
+  }
   const fragment = document.createDocumentFragment();
 
   const addLink = (label, id, selected) => {
