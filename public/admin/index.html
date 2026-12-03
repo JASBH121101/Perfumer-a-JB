@@ -13,11 +13,13 @@
   <title>Administración — Perfumería JB</title>
   <link rel="stylesheet" href="../assets/styles.css?v=20261202-image-framing-gallery-v1">
   <link rel="stylesheet" href="../assets/admin-mobile-pwa.css?v=20261202-hybrid-payments-v1">
+  <link rel="stylesheet" href="../assets/catalog-sharing.css?v=20261203-treinta-catalog-v1">
   <script src="../assets/runtime-config.js"></script>
   <script type="module" src="../assets/admin-operations-navigation.js?v=20261130-settings-operations-v1"></script>
   <script type="module" src="../assets/admin-navigation.js?v=20261130-finance-operations-v1"></script>
   <script type="module" src="../assets/admin-catalog-navigation.js?v=20261130-finance-operations-v1"></script>
   <script type="module" src="../assets/admin-v2.js?v=20261203-shared-catalog-v1"></script>
+  <script type="module" src="../assets/catalog-share-qr.js?v=20261203-treinta-catalog-v1"></script>
 </head>
 <body class="admin-body">
   <header class="site-header admin-header"><a class="brand" href="../"><img class="brand-logo" src="../assets/logo-perfumeria-jb.svg" alt="Perfumería JB" width="66" height="66"></a><a class="header-link" href="../">Ver tienda ↗</a></header>
@@ -732,7 +734,20 @@
               <input id="public-catalog-url" class="public-catalog-url" type="url" readonly inputmode="url" spellcheck="false" aria-describedby="public-catalog-copy-status">
               <button id="copy-public-catalog-url" class="button button-dark" type="button">Copiar enlace</button>
             </div>
-            <p id="public-catalog-copy-status" class="form-message public-catalog-copy-status" role="status" aria-live="polite">Enlace público de tu tienda.</p>
+            <p id="public-catalog-copy-status" class="form-message public-catalog-copy-status" role="status" aria-live="polite">Tus clientes pueden abrir el catálogo desde este enlace sin instalar una aplicación.</p>
+            <div class="public-catalog-qr-actions">
+              <a id="share-public-catalog-whatsapp" class="button button-light" href="https://wa.me/" target="_blank" rel="noopener noreferrer">Compartir por WhatsApp ↗</a>
+              <button id="generate-public-catalog-qr" class="button button-outline" type="button">Generar código QR</button>
+            </div>
+            <section id="public-catalog-qr-panel" class="public-catalog-qr-panel" aria-label="Código QR del catálogo" hidden>
+              <div id="public-catalog-qr-output" class="public-catalog-qr-output" role="img" aria-label="Código QR para abrir el catálogo público"></div>
+              <div class="public-catalog-qr-copy">
+                <p class="eyebrow">ESCANEÁ Y EXPLORÁ</p>
+                <p class="muted">Imprimí este código o colocálo en tu mostrador. Abre directamente el catálogo público de Perfumería JB.</p>
+                <button id="download-public-catalog-qr" class="button button-dark" type="button">Descargar QR en SVG</button>
+              </div>
+            </section>
+            <p id="public-catalog-qr-status" class="form-message public-catalog-qr-status" role="status" aria-live="polite"></p>
           </section><section class="admin-card catalog-settings-card" aria-labelledby="catalog-settings-title">
             <div class="card-heading">
               <div><p class="eyebrow">CATÁLOGO</p><h2 id="catalog-settings-title">Preferencias del catálogo</h2></div>
