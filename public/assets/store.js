@@ -15,21 +15,7 @@ const API_ROOT = apiBaseUrl
   : new URL("../api/", import.meta.url);
 const API_NOT_CONFIGURED = !apiBaseUrl;
 const state = readShopifyCatalogRoute(location.search);
-const catalogCommercialUi = initializeCatalogCommercialUI({
-  $,
-  request,
-  escapeHtml,
-  priceText,
-  publicImageUrl,
-  getAvailabilityPresentation,
-  buildProductUrl: slug => buildShopifyProductShareUrl(location.href, slug),
-  onProductAdded: () => {
-    const url = new URL(location.href);
-    url.searchParams.delete("producto");
-    state.productSlug = "";
-    history.replaceState({ ...history.state, jbProductModal: false }, "", url);
-  },
-});
+
 
 function syncCatalogUrl({ push = false } = {}) {
   const target = buildShopifyCatalogUrl(location.href, state);
@@ -124,6 +110,21 @@ function publicImageUrl(image) {
     return null;
   }
 }
+const catalogCommercialUi = initializeCatalogCommercialUI({
+  $,
+  request,
+  escapeHtml,
+  priceText,
+  publicImageUrl,
+  getAvailabilityPresentation,
+  buildProductUrl: slug => buildShopifyProductShareUrl(location.href, slug),
+  onProductAdded: () => {
+    const url = new URL(location.href);
+    url.searchParams.delete("producto");
+    state.productSlug = "";
+    history.replaceState({ ...history.state, jbProductModal: false }, "", url);
+  },
+});
 function safeWhatsAppContactUrl(contact, message = "") {
   const digits = String(contact?.phone || "").replace(/\D/gu, "");
   if (digits.length < 8 || digits.length > 15) return null;
