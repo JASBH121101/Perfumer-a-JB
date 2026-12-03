@@ -17,7 +17,7 @@
   <script type="module" src="../assets/admin-operations-navigation.js?v=20261130-settings-operations-v1"></script>
   <script type="module" src="../assets/admin-navigation.js?v=20261130-finance-operations-v1"></script>
   <script type="module" src="../assets/admin-catalog-navigation.js?v=20261130-finance-operations-v1"></script>
-  <script type="module" src="../assets/admin-v2.js?v=20261202-hybrid-payments-v1"></script>
+  <script type="module" src="../assets/admin-v2.js?v=20261203-cash-register-v1"></script>
 </head>
 <body class="admin-body">
   <header class="site-header admin-header"><a class="brand" href="../"><img class="brand-logo" src="../assets/logo-perfumeria-jb.svg" alt="Perfumería JB" width="66" height="66"></a><a class="header-link" href="../">Ver tienda ↗</a></header>
@@ -331,6 +331,7 @@
               <option value="taxes">Impuestos</option><option value="other">Otros</option>
             </select></label>
             <label>Moneda<select id="operating-expense-currency" name="currency" required></select></label>
+            <label>Método de pago<select name="paymentMethod" required><option value="cash">Efectivo</option><option value="transfer">Transferencia</option><option value="card">Tarjeta</option><option value="other" selected>Otro / no especificado</option></select></label>
             <label>Monto<input name="amount" type="number" min="0.01" max="999999999" step="0.01" required inputmode="decimal"></label>
             <label>Fecha<input id="operating-expense-date" name="expenseDate" type="text" required inputmode="numeric" pattern="[0-9]{2}/[0-9]{2}/[0-9]{4}" maxlength="10" autocomplete="off" data-date-format="dmy" title="Formato DD/MM/AAAA"></label>
             <label class="field-wide">Nota (opcional)<input name="notes" type="text" maxlength="500"></label>
@@ -376,6 +377,65 @@
           </div>
           <div id="dashboard-finance-summary" class="dashboard-finance-summary" aria-live="polite"><p class="muted">Cargando resultados…</p></div>
           <p class="muted dashboard-finance-note">La utilidad neta descuenta costo de mercancía, gastos vinculados a ventas y gastos operativos registrados en el libro de gastos.</p>
+        </section>
+
+        <section class="admin-card admin-home-finance-reconciliation" aria-labelledby="finance-reconciliation-title">
+          <div class="card-heading">
+            <div><p class="eyebrow">CAJA Y CONTROL CONTABLE</p><h2 id="finance-reconciliation-title">Caja, conciliación y consolidado</h2><p class="muted">Movimientos reales por método de pago y resultados con snapshots de moneda base.</p></div>
+            <label>Período<select id="finance-reconciliation-period"><option value="all">Todo el historial</option><option value="30d">Últimos 30 días</option><option value="month">Mes actual</option></select></label>
+          </div>
+          <div id="finance-consolidated-summary" class="dashboard-finance-summary" aria-live="polite"><p class="muted">Cargando consolidado contable…</p></div>
+          <h3>Movimientos de caja y pagos</h3>
+          <div id="finance-cash-movements" class="dashboard-finance-summary" aria-live="polite"><p class="muted">Cargando movimientos…</p></div>
+          <h3>Conciliación de órdenes y pagos</h3>
+          <div id="finance-reconciliation-checks" class="dashboard-finance-summary" aria-live="polite"><p class="muted">Comprobando libros…</p></div>
+          <h3>Registro de tasas aplicadas</h3>
+          <div id="finance-rate-audit" class="dashboard-finance-summary" aria-live="polite"><p class="muted">Cargando snapshots…</p></div>
+          <p id="finance-unconverted-note" class="muted">Los movimientos históricos sin snapshot contable se conservan en su moneda original y no se convierten con la tasa actual.</p>
+        </section>
+
+        <section class="admin-card admin-home-cash-register" aria-labelledby="cash-register-title">
+          <div class="card-heading">
+            <div><p class="eyebrow">EFECTIVO FÍSICO</p><h2 id="cash-register-title">Apertura, cierre y arqueo de caja</h2><p class="muted">El saldo esperado se calcula solo con pagos en efectivo. Transferencias y tarjetas quedan fuera del conteo físico.</p></div>
+            <span id="cash-register-status" class="muted" aria-live="polite">Consultando caja…</span>
+          </div>
+          <div id="cash-register-last-session" class="dashboard-finance-summary" aria-live="polite"></div>
+
+          <section id="cash-register-opening-panel" class="admin-card" aria-labelledby="cash-register-opening-title" hidden>
+            <div class="card-heading"><div><p class="eyebrow">INICIO DE TURNO</p><h3 id="cash-register-opening-title">Abrir caja</h3></div></div>
+            <p class="muted">Contá el efectivo físico inicial por moneda. Ingresá el total contado para cada moneda habilitada.</p>
+            <form id="cash-register-open-form" class="form-grid">
+              <div id="cash-register-opening-counts" class="field-wide form-grid"></div>
+              <label class="field-wide">Nota de apertura (opcional)<input name="note" type="text" maxlength="500"></label>
+              <div class="field-wide form-actions"><button class="button button-dark" type="submit">Abrir caja</button><p id="cash-register-opening-message" class="form-message" role="status" aria-live="polite"></p></div>
+            </form>
+          </section>
+
+          <section id="cash-register-active-panel" class="admin-card" aria-labelledby="cash-register-active-title" hidden>
+            <div class="card-heading"><div><p class="eyebrow">TURNO ACTIVO</p><h3 id="cash-register-active-title">Saldo esperado por moneda</h3></div></div>
+            <div id="cash-register-balance-summary" class="dashboard-finance-summary" aria-live="polite"></div>
+            <h3>Ingresos y retiros manuales</h3>
+            <p class="muted">Usá esto para movimientos físicos no registrados como cobro o gasto. No modifica utilidad ni ventas.</p>
+            <form id="cash-register-adjustment-form" class="form-grid">
+              <label>Movimiento<select name="direction" required><option value="inflow">Entrada de efectivo</option><option value="outflow">Retiro de efectivo</option></select></label>
+              <label>Moneda<select id="cash-register-adjustment-currency" name="currency" required></select></label>
+              <label>Importe<input name="amount" type="number" min="0.01" max="999999999" step="0.01" required inputmode="decimal"></label>
+              <label>Motivo<input name="reason" type="text" minlength="2" maxlength="160" required></label>
+              <label class="field-wide">Nota (opcional)<input name="notes" type="text" maxlength="500"></label>
+              <div class="field-wide form-actions"><button class="button button-outline" type="submit">Registrar movimiento</button><p id="cash-register-adjustment-message" class="form-message" role="status" aria-live="polite"></p></div>
+            </form>
+            <h3>Movimientos del turno</h3>
+            <div id="cash-register-movements" class="dashboard-finance-summary" aria-live="polite"></div>
+            <div class="divider" role="separator"></div>
+            <h3>Cerrar caja y realizar arqueo</h3>
+            <p class="muted">Contá nuevamente el efectivo físico. El sistema calculará sobrante o faltante frente al saldo esperado.</p>
+            <form id="cash-register-close-form" class="form-grid">
+              <div id="cash-register-closing-counts" class="field-wide form-grid"></div>
+              <label class="field-wide">Nota de cierre (opcional)<input name="note" type="text" maxlength="500"></label>
+              <div class="field-wide form-actions"><button class="button button-dark" type="submit">Cerrar caja y guardar arqueo</button><p id="cash-register-closing-message" class="form-message" role="status" aria-live="polite"></p></div>
+            </form>
+          </section>
+          <p class="muted">El cierre conserva el resultado por moneda. Un sobrante o faltante es una diferencia de arqueo, no un ingreso o gasto contable automático.</p>
         </section>
 
         <section class="admin-card inventory-stock-alerts-card" aria-labelledby="inventory-stock-alerts-title">
@@ -555,6 +615,7 @@
               <label>Fecha de compra<input id="purchase-date" name="purchasedAt" type="text" required inputmode="numeric" pattern="[0-9]{2}/[0-9]{2}/[0-9]{4}" maxlength="10" autocomplete="off" data-date-format="dmy" title="Formato DD/MM/AAAA"></label>
               <label>Moneda<select id="purchase-currency" name="currency" required></select></label>
               <label>Factura / referencia<input id="purchase-invoice" name="invoiceNumber" maxlength="80"></label>
+              <p id="purchase-fx-summary" class="muted field-wide" role="status" aria-live="polite">La conversión se calcula con la tasa configurada en Ajustes.</p>
               <div class="field-wide purchase-item-builder">
                 <div class="form-grid">
                   <label>Producto<select id="purchase-product" required><option value="">Seleccionar producto</option></select></label>
@@ -569,7 +630,8 @@
                 <div class="purchase-totals">
                   <p><span>Subtotal</span><strong id="purchase-subtotal">—</strong></p>
                   <p><span>Descuento</span><strong id="purchase-discount-preview">—</strong></p>
-                  <p class="purchase-grand-total"><span>Total</span><strong id="purchase-total">—</strong></p>
+                  <p class="purchase-grand-total"><span>Total de factura</span><strong id="purchase-total">—</strong></p>
+                  <p class="purchase-base-total"><span>Valor de entrada en moneda base</span><strong id="purchase-base-total">—</strong></p>
                 </div>
               </div>
               <label>Descuento<input id="purchase-discount" name="discount" type="number" min="0" step="0.01" value="0"></label>
@@ -627,11 +689,33 @@
         <section class="admin-operation-view admin-operations-menu" data-operation-view="menu" role="region" aria-labelledby="settings-menu-title">
           <div class="admin-operation-menu-intro"><h2 id="settings-menu-title">Opciones</h2></div>
           <div class="catalog-module-grid">
+            <button class="catalog-module-card" type="button" data-operation-open="currency"><span class="catalog-module-icon" aria-hidden="true">$</span><span><strong>Monedas y tasa de cambio</strong></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button>
             <button class="catalog-module-card" type="button" data-operation-open="storefront"><span class="catalog-module-icon" aria-hidden="true">▣</span><span><strong>Tienda y catálogo</strong></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button>
             <button class="catalog-module-card" type="button" data-operation-open="data"><span class="catalog-module-icon" aria-hidden="true">▤</span><span><strong>Seguridad y datos</strong></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button>
             <button class="catalog-module-card" type="button" data-operation-open="contacts"><span class="catalog-module-icon" aria-hidden="true">☏</span><span><strong>WhatsApp y contactos</strong></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button>
             <button class="catalog-module-card" type="button" data-operation-open="account"><span class="catalog-module-icon" aria-hidden="true">♙</span><span><strong>Cuenta</strong></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button>
           </div>
+        </section>
+        <section class="admin-operation-view" data-operation-view="currency" hidden role="region" aria-labelledby="currency-settings-title">
+          <header class="admin-operation-subview-heading"><button class="button button-outline admin-operation-back" type="button" data-operation-back aria-label="Volver al menú de Ajustes">← Volver</button><div><p class="eyebrow">AJUSTES</p><h2 id="currency-settings-title">Monedas y tasa de cambio</h2></div></header>
+          <section class="admin-card" aria-labelledby="currency-settings-card-title">
+            <div class="card-heading"><div><p class="eyebrow">CONFIGURACIÓN FINANCIERA</p><h2 id="currency-settings-card-title">Preferencias de moneda</h2></div></div>
+            <form id="currency-settings-form" class="form-grid">
+              <label>Moneda base contable
+                <select id="accounting-base-currency" name="baseCurrency" required>
+                  <option value="NIO">NIO · Córdoba nicaragüense (C$)</option>
+                  <option value="USD">USD · Dólar estadounidense (US$)</option>
+                </select>
+                <small class="muted">Define la moneda principal para los próximos cálculos y resúmenes. No cambia los precios registrados.</small>
+              </label>
+              <label class="field-wide">Tasa de cambio (1 USD = C$)
+                <input id="usd-to-nio-rate" name="usdToNioRate" type="number" min="0.000001" max="100000" step="0.000001" inputmode="decimal" placeholder="Ingresá la tasa vigente">
+                <small class="muted">Configuración manual. Dejá el campo vacío mientras no tengas una tasa definida.</small>
+              </label>
+              <p id="currency-settings-summary" class="muted field-wide" role="status" aria-live="polite"></p>
+              <div class="field-wide storefront-settings-actions"><button id="save-currency-settings" class="button button-dark" type="submit">Guardar configuración</button><p id="currency-settings-message" class="form-message" role="status" aria-live="polite"></p></div>
+            </form>
+          </section>
         </section>
         <section class="admin-operation-view" data-operation-view="storefront" hidden role="region" aria-labelledby="settings-storefront-title">
           <header class="admin-operation-subview-heading"><button class="button button-outline admin-operation-back" type="button" data-operation-back aria-label="Volver al menú de Ajustes">← Volver</button><div><p class="eyebrow">AJUSTES</p><h2 id="settings-storefront-title">Tienda y catálogo</h2></div></header>

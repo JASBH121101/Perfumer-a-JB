@@ -14,6 +14,8 @@ function memoryRepository() {
     async listEnabledCurrencies() {
       return [{ code: "NIO", minorUnit: 2, enabled: true }, { code: "USD", minorUnit: 2, enabled: true }];
     },
+    async getCurrencySettings() { return { baseCurrency: "NIO", usdToNioRate: 36.5 }; },
+    async getFinancialReconciliation(range) { return { baseCurrency: "NIO", range }; },
     async listOperatingExpenses({ from = null, to = null } = {}) {
       return records.filter(item => (!from || item.expenseDate >= from) && (!to || item.expenseDate <= to));
     },
@@ -41,6 +43,10 @@ test("operating expenses validate and persist amounts in minor currency units", 
   assert.equal(expense.id, "expense-001");
   assert.equal(expense.amountMinor, 8050);
   assert.equal(expense.currency, "NIO");
+  assert.equal(expense.paymentMethod, "other");
+  assert.equal(expense.baseCurrency, "NIO");
+  assert.equal(expense.baseAmountMinor, 8050);
+  assert.equal(expense.exchangeRateToBase, 1);
   assert.equal(repository.records.length, 1);
 });
 
@@ -60,7 +66,34 @@ test("expense queries validate monthly ranges and pass them through to finance s
   const range = { from: "2026-11-01", to: "2026-11-30" };
   assert.deepEqual(await app.listOperatingExpenses(range), []);
   assert.deepEqual(await app.getSalesSummary(range), range);
+  assert.deepEqual(await app.getFinancialReconciliation(range), { baseCurrency: "NIO", range });
   await assert.rejects(() => app.listOperatingExpenses({ from: "2026-12-01", to: "2026-11-30" }), /rango/u);
+  await assert.rejects(() => app.getFinancialReconciliation({ from: "2026-12-01", to: "2026-11-30" }), /conciliación/u);
+});
+test("expense snapshots preserve the configured exchange rate and block missing rates", async () => {
+  const repository = memoryRepository();
+  const app = createCatalogApplication({ repository, idFactory: () => "expense-usd" });
+  const expense = await app.createOperatingExpense({
+    description: "Publicidad USD", category: "marketing", currency: "USD",
+    amount: 10, expenseDate: "2026-11-29", paymentMethod: "transfer",
+  });
+  assert.equal(expense.baseCurrency, "NIO");
+  assert.equal(expense.baseAmountMinor, 36500);
+  assert.equal(expense.exchangeRateToBase, 36.5);
+  assert.equal(expense.paymentMethod, "transfer");
+  await assert.rejects(() => app.createOperatingExpense({
+    description: "Otro gasto", category: "other", currency: "EUR",
+    amount: 10, expenseDate: "2026-11-29",
+  }), /moneda/u);
+  repository.getCurrencySettings = async () => ({ baseCurrency: "NIO", usdToNioRate: null });
+  await assert.rejects(() => app.createOperatingExpense({
+    description: "Sin tasa", category: "other", currency: "USD",
+    amount: 10, expenseDate: "2026-11-29",
+  }), /tasa vigente/u);
+  await assert.rejects(() => app.createOperatingExpense({
+    description: "Método no válido", category: "other", currency: "NIO",
+    amount: 10, expenseDate: "2026-11-29", paymentMethod: "crypto",
+  }), /método de pago/u);
 });
 
 test("operating expenses can be removed without mutating other ledger entries", async () => {

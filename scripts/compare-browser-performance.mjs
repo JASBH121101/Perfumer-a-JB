@@ -109,7 +109,24 @@ async function runSample(browser, variant, surface, viewport, iteration) {
   const targetUrl = variant.baseUrl + surface.path;
   const started = Date.now();
   await page.goto(targetUrl, { waitUntil: "load", timeout: 30000 });
-  await surface.ready(page);
+  try {
+    await surface.ready(page);
+  } catch (error) {
+    const state = await page.evaluate(() => ({
+      dashboardHidden: document.querySelector("#dashboard")?.hidden,
+      dashboardText: document.querySelector("#dashboard")?.innerText?.slice(0,800),
+      setupHidden: document.querySelector("#setup-panel")?.hidden,
+      loginHidden: document.querySelector("#login-panel")?.hidden,
+      loginMessage: document.querySelector("#login-message")?.textContent,
+      setupMessage: document.querySelector("#setup-message")?.textContent,
+      apiConfig: globalThis.PERFUMERIA_CONFIG,
+      token: sessionStorage.getItem("jb_session_token"),
+    }));
+    throw new Error("Surface readiness failed: " + JSON.stringify({
+      variant: variant.name, surface: surface.name, state, pageErrors, consoleErrors,
+      httpErrors, requestFailures, apiCalls, error: error.message,
+    }));
+  }
   if (surface.name === "admin") {
     await page.waitForFunction((requiresOperationNavigation) => {
       const dashboard = document.querySelector("#dashboard");
@@ -287,7 +304,22 @@ async function runSample(browser, variant, surface, viewport, iteration) {
     const initialSales = apiCalls["/api/admin/sales"] || 0;
     const initialSalesSummary = apiCalls["/api/admin/sales/summary"] || 0;
     const pdfLoadedAtStart = metrics.catalogPdfLoadedAtStart;
-    await page.locator("#admin-nav-sales").click();
+    try {
+      await page.locator("#admin-nav-sales").click();
+    } catch (error) {
+      const state = await page.evaluate(() => ({
+        dashboardHidden: document.querySelector("#dashboard")?.hidden,
+        dashboardClass: document.querySelector("#dashboard")?.className,
+        activeModule: document.querySelector("#dashboard")?.dataset.activeModule,
+        setupHidden: document.querySelector("#setup-panel")?.hidden,
+        loginHidden: document.querySelector("#login-panel")?.hidden,
+        navigationHidden: document.querySelector(".admin-nav")?.hidden,
+      }));
+      throw new Error("Admin navigation is not visible: " + JSON.stringify({
+        state, pageErrors, consoleErrors, httpErrors, requestFailures: requestFailures.slice(-12),
+        apiCalls, error: error.message,
+      }));
+    }
     await page.waitForFunction(() => document.querySelector("#dashboard")?.dataset.activeModule === "sales" &&
       document.querySelector('#admin-nav-sales')?.getAttribute("aria-current") === "page", null, { timeout: 5000 });
     const salesEndpointPath = new URL("/api/admin/sales", variant.baseUrl).pathname;

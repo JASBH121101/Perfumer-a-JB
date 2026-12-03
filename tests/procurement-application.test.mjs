@@ -2,10 +2,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createCatalogApplication } from "../src/application/catalog-application.mjs";
 
-function makeRepository({ activeSupplier = true, productCurrency = "NIO", stockQuantity = 4 } = {}) {
+function makeRepository({ activeSupplier = true, supplierCurrency = "NIO", productCurrency = "NIO", stockQuantity = 4, baseCurrency = "NIO", usdToNioRate = null } = {}) {
   const calls = { purchase: null, payment: null };
   const suppliers = [{
-    id: "supplier-1", name: "Proveedor de prueba", currencyCode: "NIO",
+    id: "supplier-1", name: "Proveedor de prueba", currencyCode: supplierCurrency,
     isActive: activeSupplier, supplierType: "arabic",
   }];
   const products = [{
@@ -27,6 +27,7 @@ function makeRepository({ activeSupplier = true, productCurrency = "NIO", stockQ
     ],
     listFieldDefinitions: async () => [],
     getCatalogSettings: async () => ({ primaryCurrency: "NIO", stockLowThreshold: 3 }),
+    getCurrencySettings: async () => ({ baseCurrency, usdToNioRate }),
     listBusinessContacts: async () => [],
     listSuppliers: async () => structuredClone(suppliers),
     saveSupplier: async supplier => structuredClone(supplier),
@@ -76,16 +77,68 @@ test("Purchase application calculates subtotal, discount, initial payment and pa
   assert.equal(order.totalMinor, 100000);
   assert.equal(order.paidMinor, 30000);
   assert.equal(order.balanceMinor, 70000);
+  assert.equal(repository.calls.purchase.initialPaymentBaseCurrency, "NIO");
+  assert.equal(repository.calls.purchase.initialPaymentBaseAmountMinor, 30000);
+  assert.equal(repository.calls.purchase.initialPaymentExchangeRateToBase, 1);
   assert.equal(order.currency, "NIO");
   assert.equal(order.items[0].lineTotalMinor, 110000);
   assert.equal(repository.calls.purchase.movementReason, "Entrada por compra · Factura FAC-001");
 });
 
-test("Purchase application requires an active supplier and a single matching currency", async () => {
+test("Purchase application requires an active supplier and the supplier invoice currency", async () => {
   const inactiveRepository = makeRepository({ activeSupplier: false });
   await assert.rejects(() => createApp(inactiveRepository).createPurchaseOrder(validPurchase), /proveedor activo/u);
-  const mismatchRepository = makeRepository({ productCurrency: "USD" });
-  await assert.rejects(() => createApp(mismatchRepository).createPurchaseOrder(validPurchase), /No se puede mezclar ni convertir monedas/u);
+  const mismatchRepository = makeRepository({ supplierCurrency: "USD" });
+  await assert.rejects(() => createApp(mismatchRepository).createPurchaseOrder(validPurchase), /moneda habitual del proveedor/u);
+});
+
+test("Purchase application converts USD invoices into NIO inventory cost and snapshots the rate", async () => {
+  const repository = makeRepository({ supplierCurrency: "USD", productCurrency: "NIO", baseCurrency: "NIO", usdToNioRate: 36.5 });
+  const purchase = {
+    ...validPurchase, currency: "USD", discount: 0, initialPayment: 0,
+    items: [{ productId: "product-1", quantity: 2, unitCost: 10 }],
+  };
+  const paidPurchase = { ...purchase, initialPayment: 10 };
+  await createApp(repository).createPurchaseOrder(paidPurchase);
+  const saved = repository.calls.purchase;
+  assert.equal(saved.initialPaymentBaseCurrency, "NIO");
+  assert.equal(saved.initialPaymentBaseAmountMinor, 36500);
+  assert.equal(saved.initialPaymentExchangeRateToBase, 36.5);
+  assert.equal(saved.currency, "USD");
+  assert.equal(saved.baseCurrency, "NIO");
+  assert.equal(saved.exchangeRate, 36.5);
+  assert.equal(saved.items[0].unitCostMinor, 1000);
+  assert.equal(saved.items[0].unitCostBaseMinor, 36500);
+  assert.equal(saved.items[0].lineTotalBaseMinor, 73000);
+  assert.equal(saved.baseSubtotalMinor, 73000);
+  assert.equal(saved.baseTotalMinor, 73000);
+});
+
+test("Purchase application converts NIO invoices into USD inventory cost using the inverse rate", async () => {
+  const repository = makeRepository({ supplierCurrency: "NIO", productCurrency: "USD", baseCurrency: "USD", usdToNioRate: 36.5 });
+  const purchase = { ...validPurchase, currency: "NIO", discount: 0, initialPayment: 0, items: [{ productId: "product-1", quantity: 1, unitCost: 365 }] };
+  await createApp(repository).createPurchaseOrder(purchase);
+  const saved = repository.calls.purchase;
+  assert.equal(saved.baseCurrency, "USD");
+  assert.equal(saved.exchangeRate, 0.0273972603);
+  assert.equal(saved.items[0].unitCostBaseMinor, 1000);
+  assert.equal(saved.baseTotalMinor, 1000);
+});
+
+test("Purchase application refuses cross-currency stock intake when the exchange rate is missing", async () => {
+  const repository = makeRepository({ supplierCurrency: "USD", baseCurrency: "NIO", usdToNioRate: null });
+  const purchase = { ...validPurchase, currency: "USD", items: [{ productId: "product-1", quantity: 1, unitCost: 10 }] };
+  await assert.rejects(
+    () => createApp(repository).createPurchaseOrder(purchase),
+    /Configurá la tasa vigente 1 USD/u,
+  );
+});
+
+test("Purchase application uses a 1:1 exchange snapshot when invoice and accounting currency match", async () => {
+  const repository = makeRepository({ supplierCurrency: "NIO", baseCurrency: "NIO", usdToNioRate: null });
+  await createApp(repository).createPurchaseOrder(validPurchase);
+  assert.equal(repository.calls.purchase.exchangeRate, 1);
+  assert.equal(repository.calls.purchase.baseCurrency, "NIO");
 });
 
 test("Purchase application rejects duplicate products, excessive discounts and overpayment", async () => {
@@ -116,7 +169,29 @@ test("Supplier payment application rejects amounts above outstanding and records
   assert.equal(repository.calls.payment.id, "purchase-1");
   assert.equal(repository.calls.payment.amountMinor, 25000);
   assert.equal(repository.calls.payment.paymentMethod, "cash");
+  assert.equal(repository.calls.payment.baseCurrency, "NIO");
+  assert.equal(repository.calls.payment.baseAmountMinor, 25000);
+  assert.equal(repository.calls.payment.exchangeRateToBase, 1);
   assert.ok(result);
+});
+
+test("Supplier installments snapshot the exchange rate active on the payment date", async () => {
+  const repository = makeRepository({ baseCurrency: "USD", usdToNioRate: 36.5 });
+  const app = createApp(repository);
+  await app.registerPurchasePayment("purchase-1", {
+    amount: 365, paidAt: "2026-11-29", paymentMethod: "transfer",
+  });
+  assert.equal(repository.calls.payment.baseCurrency, "USD");
+  assert.equal(repository.calls.payment.baseAmountMinor, 1000);
+  assert.equal(repository.calls.payment.exchangeRateToBase, 0.0273972603);
+  assert.equal(repository.calls.payment.paymentMethod, "transfer");
+});
+
+test("Supplier installments block cross-currency settlement without the current exchange rate", async () => {
+  const repository = makeRepository({ baseCurrency: "USD", usdToNioRate: null });
+  await assert.rejects(() => createApp(repository).registerPurchasePayment("purchase-1", {
+    amount: 10, paidAt: "2026-11-29", paymentMethod: "cash",
+  }), /tasa vigente/u);
 });
 
 test("Inventory intelligence inherits the configured low-stock threshold", async () => {

@@ -8,6 +8,7 @@ import {
   resolvePublicStorefrontSettings
 } from "../src/domain/storefront-settings.mjs";
 import { normalizeCatalogSettings } from "../src/domain/catalog-settings.mjs";
+import { DEFAULT_CURRENCY_SETTINGS, normalizeCurrencySettings } from "../src/domain/currency-settings.mjs";
 
 const root = await realpath(resolve(process.env.PREVIEW_ROOT || "public"));
 const axeFile = process.env.AXE_SCRIPT ? await realpath(resolve(process.env.AXE_SCRIPT)) : null;
@@ -96,7 +97,8 @@ const adminBootstrap = {
     { code: "USD", name: "Dólar estadounidense", symbol: "$", enabled: true }
   ],
   contacts: [],
-  settings: { primaryCurrency: "NIO", photosEnabled: true }
+  settings: { primaryCurrency: "NIO", photosEnabled: true },
+  currencySettings: { baseCurrency: "NIO", usdToNioRate: 36.5 }
 };
 // All catalog, category, contact and product writes in this preview remain in process memory.
 const initialAdminCategories = structuredClone(adminBootstrap.categories);
@@ -107,6 +109,7 @@ let catalogSettings = {
   primaryCurrency: adminBootstrap.settings.primaryCurrency,
   photosEnabled: adminBootstrap.settings.photosEnabled,
 };
+let currencySettings={...DEFAULT_CURRENCY_SETTINGS};
 let syntheticProducts = [];
 let syntheticProductSequence = 0;
 let syntheticSales = [];
@@ -120,6 +123,13 @@ let syntheticStockMovements = [];
 let syntheticMovementSequence = 0;
 let syntheticOperatingExpenses = [];
 let syntheticOperatingExpenseSequence = 0;
+let syntheticSuppliers = [];
+let syntheticPurchases = [];
+let syntheticPurchasePayments = new Map();
+let syntheticPurchaseSequence = 0;
+let syntheticCashRegisterSession = null;
+let syntheticCashRegisterMovements = [];
+let syntheticCashRegisterSequence = 0;
 let syntheticBootstrapFailures = 0;
 // This state exists only for the lifetime of the local QA preview process.
 
@@ -174,6 +184,111 @@ function buildSyntheticSalesSummary(url = null) {
     netProfit: group.revenue - group.cost - group.expenses - group.operatingExpenses
   }));
 }
+function buildSyntheticFinanceReconciliation(url = null) {
+  const baseCurrency = adminBootstrap.currencySettings?.baseCurrency || "NIO";
+  const period = url?.searchParams?.get("period") || "all";
+  const month = url?.searchParams?.get("month") || new Date().toISOString().slice(0,7);
+  const now = new Date();
+  const from = period === "30d"
+    ? new Date(now.getTime() - 30 * 86400000).toISOString().slice(0,10)
+    : period === "month" ? month + "-01" : null;
+  const to = period === "month"
+    ? new Date(Date.UTC(Number(month.slice(0,4)),Number(month.slice(5,7)),0)).toISOString().slice(0,10)
+    : null;
+  const inRange = value => (!from || String(value) >= from) && (!to || String(value) <= to);
+  const payments = syntheticSaleOrders.flatMap(order => (order.payments || [])
+    .filter(payment => inRange(payment.paidAt || order.soldAt))
+    .map(payment => ({
+      direction:"inflow",source:"sale",paymentMethod:payment.paymentMethod||"other",
+      currency:payment.currency||order.currency,amount:Number(payment.amount||0),
+      baseCurrency:payment.baseCurrency===baseCurrency?baseCurrency:null,
+      baseAmount:payment.baseCurrency===baseCurrency?Number(payment.baseAmount||0):null,
+      eventCount:1,unconvertedCount:payment.baseCurrency===baseCurrency?0:1
+    })));
+  for (const purchase of syntheticPurchases) {
+    const supplierPayments = syntheticPurchasePayments.get(purchase.id) || [];
+    for (const payment of supplierPayments.filter(item=>inRange(item.paidAt||purchase.purchasedAt))) {
+      payments.push({
+        direction:"outflow",source:"purchase",paymentMethod:payment.paymentMethod||"other",
+        currency:payment.currency||purchase.currency,amount:Number(payment.amount||0),
+        baseCurrency:payment.baseCurrency===baseCurrency?baseCurrency:null,
+        baseAmount:payment.baseCurrency===baseCurrency?Number(payment.baseAmount||0):null,
+        eventCount:1,unconvertedCount:payment.baseCurrency===baseCurrency?0:1
+      });
+    }
+  }
+  for (const expense of syntheticOperatingExpenses.filter(item=>inRange(item.expenseDate))) {
+    payments.push({
+      direction:"outflow",source:"operating_expense",paymentMethod:expense.paymentMethod||"other",
+      currency:expense.currency,amount:Number(expense.amount||0),
+      baseCurrency:expense.baseCurrency===baseCurrency?baseCurrency:null,
+      baseAmount:expense.baseCurrency===baseCurrency?Number(expense.baseAmount||0):null,
+      eventCount:1,unconvertedCount:expense.baseCurrency===baseCurrency?0:1
+    });
+  }
+  const groupMap = new Map();
+  for(const event of payments){
+    const key=[event.direction,event.source,event.paymentMethod,event.currency,event.baseCurrency||""].join("|");
+    const current=groupMap.get(key)||{...event,eventCount:0,amount:0,baseAmount:event.baseCurrency?0:null,unconvertedCount:0};
+    current.eventCount++;
+    current.amount+=event.amount;
+    if(current.baseAmount!==null&&event.baseAmount!==null)current.baseAmount+=event.baseAmount;
+    current.unconvertedCount+=event.unconvertedCount;
+    groupMap.set(key,current);
+  }
+  const summaryRows=buildSyntheticSalesSummary(url);
+  const summary=summaryRows.filter(row=>row.currency===baseCurrency).reduce((result,row)=>({
+    saleOrderCount:result.saleOrderCount+Number(row.saleCount||0),
+    revenue:result.revenue+Number(row.revenue||0),collected:result.collected+Number(row.collected||0),
+    outstanding:result.outstanding+Number(row.outstanding||0),cost:result.cost+Number(row.cost||0),
+    sellingExpenses:result.sellingExpenses+Number(row.expenses||0),
+    operatingExpenses:result.operatingExpenses+Number(row.operatingExpenses||0),
+    grossProfit:result.grossProfit+Number(row.grossProfit||0),netProfit:result.netProfit+Number(row.netProfit||0)
+  }),{saleOrderCount:0,revenue:0,collected:0,outstanding:0,cost:0,sellingExpenses:0,operatingExpenses:0,grossProfit:0,netProfit:0});
+  const rateAudit=[];
+  for(const order of syntheticSaleOrders){
+    for(const payment of order.payments||[]){
+      if(inRange(payment.paidAt||order.soldAt)&&payment.exchangeRateToBase){
+        rateAudit.push({source:"sale collection",date:payment.paidAt||order.soldAt,currency:payment.currency||order.currency,
+          baseCurrency:payment.baseCurrency||baseCurrency,exchangeRate:Number(payment.exchangeRateToBase),eventCount:1});
+      }
+    }
+  }
+  for(const purchase of syntheticPurchases){
+    if(inRange(purchase.purchasedAt)&&purchase.exchangeRate){
+      rateAudit.push({source:"purchase invoice",date:purchase.purchasedAt,currency:purchase.currency,
+        baseCurrency:purchase.baseCurrency,exchangeRate:Number(purchase.exchangeRate),amount:Number(purchase.total||0),
+        baseAmount:Number(purchase.baseTotal||0),eventCount:1});
+    }
+    for(const payment of syntheticPurchasePayments.get(purchase.id)||[]){
+      if(inRange(payment.paidAt||purchase.purchasedAt)&&payment.exchangeRateToBase){
+        rateAudit.push({source:"purchase payment",date:payment.paidAt||purchase.purchasedAt,currency:payment.currency||purchase.currency,
+          baseCurrency:payment.baseCurrency||baseCurrency,exchangeRate:Number(payment.exchangeRateToBase),
+          amount:Number(payment.amount||0),baseAmount:Number(payment.baseAmount||0),eventCount:1});
+      }
+    }
+  }
+  for(const expense of syntheticOperatingExpenses){
+    if(inRange(expense.expenseDate)&&expense.exchangeRateToBase){
+      rateAudit.push({source:"operating expense",date:expense.expenseDate,currency:expense.currency,
+        baseCurrency:expense.baseCurrency||baseCurrency,exchangeRate:Number(expense.exchangeRateToBase),
+        amount:Number(expense.amount||0),baseAmount:Number(expense.baseAmount||0),eventCount:1});
+    }
+  }
+  return {
+    baseCurrency,exchangeRate:adminBootstrap.currencySettings?.usdToNioRate??null,summary,
+    cashMovements:[...groupMap.values()],reconciliation:[],rateAudit,
+    unconverted:{
+      legacySales:syntheticSales.filter(item=>inRange(item.soldAt)).length,
+      salesOrders:syntheticSaleOrders.filter(item=>inRange(item.soldAt)&&!item.baseCurrency).length,
+      purchases:syntheticPurchases.filter(item=>inRange(item.purchasedAt)&&!item.baseCurrency).length,
+      operatingExpenses:syntheticOperatingExpenses.filter(item=>inRange(item.expenseDate)&&!item.baseCurrency).length,
+      salesPayments:syntheticSaleOrders.flatMap(item=>item.payments||[]).filter(item=>inRange(item.paidAt)&&!item.baseCurrency).length,
+      purchasePayments:syntheticPurchases.reduce((count,purchase)=>count+(syntheticPurchasePayments.get(purchase.id)||[])
+        .filter(item=>inRange(item.paidAt||purchase.purchasedAt)&&!item.baseCurrency).length,0)
+    }
+  };
+}
 function buildSyntheticCreditSummary() {
   const groups = new Map();
   for (const order of syntheticSaleOrders.filter(item => item.paymentType === "credit")) {
@@ -186,6 +301,30 @@ function buildSyntheticCreditSummary() {
     if (order.balance > 0) group.openOrders++;
   }
   return [...groups.values()];
+}
+function buildSyntheticCashRegisterState() {
+  const currencies=(adminBootstrap.currencies||[]).filter(item=>item?.enabled!==false);
+  const session=syntheticCashRegisterSession;
+  if(!session)return {currencies,session:null,cashMovements:[]};
+  const movements=[...syntheticCashRegisterMovements];
+  const balances=(session.balances||[]).map(balance=>{
+    const rows=movements.filter(row=>row.currency===balance.currency);
+    const cashIn=rows.filter(row=>row.direction==="inflow").reduce((sum,row)=>sum+Number(row.amount||0),0);
+    const cashOut=rows.filter(row=>row.direction==="outflow").reduce((sum,row)=>sum+Number(row.amount||0),0);
+    const expected=Number(balance.opening||0)+cashIn-cashOut;
+    return {
+      ...balance,cashIn,cashOut,expected,
+      closing:session.status==="closed"?Number(balance.closing||0):null,
+      difference:session.status==="closed"?Number(balance.closing||0)-expected:null
+    };
+  });
+  const grouped=new Map();
+  for(const row of movements){
+    const key=[row.source,row.direction,row.currency].join("|");
+    const current=grouped.get(key)||{source:row.source,direction:row.direction,currency:row.currency,eventCount:0,amount:0};
+    current.eventCount++;current.amount+=Number(row.amount||0);grouped.set(key,current);
+  }
+  return { currencies,session:{...session,balances},cashMovements:[...grouped.values()] };
 }
 let storefrontSettings = { ...DEFAULT_STOREFRONT_SETTINGS };
 
@@ -253,12 +392,25 @@ function apiResponse(pathname, url) {
   }
   if (pathname === "/api/auth/setup-status") return { setupRequired: false };
   if (pathname === "/api/admin/bootstrap-data") {
-    return { ...adminBootstrap, products: syntheticProducts, settings: { ...adminBootstrap.settings, ...catalogSettings, storefront: { ...storefrontSettings } } };
+    return { ...adminBootstrap, products: syntheticProducts, settings: { ...adminBootstrap.settings, ...catalogSettings, storefront: { ...storefrontSettings } }, currencySettings: { ...currencySettings } };
   }
-  // Procurement/stock-intelligence GET fixtures remain isolated to this QA process.
-  if (pathname === "/api/admin/suppliers") return { success: true, suppliers: [] };
-  if (pathname === "/api/admin/purchases") return { success: true, purchases: [] };
-  if (pathname === "/api/admin/inventory/intelligence") return { success: true, products: [] };
+  // Procurement fixtures and mutations are isolated to this synthetic preview process.
+  if (pathname === "/api/admin/suppliers") return { success: true, suppliers: structuredClone(syntheticSuppliers) };
+  if (pathname === "/api/admin/purchases") {
+    const limit = Math.min(200, Math.max(1, Number.parseInt(url.searchParams.get("limit") || "100", 10) || 100));
+    return { success: true, purchases: structuredClone(syntheticPurchases.slice(0, limit)) };
+  }
+  if (pathname === "/api/admin/inventory/intelligence") return { success: true, products: syntheticProducts.map(product => ({
+    productId: product.id, productName: product.name, productType: product.productType,
+    stock: Number(product.stockQuantity || 0), threshold: 3,
+    status: Number(product.stockQuantity || 0) === 0 ? "out" : Number(product.stockQuantity || 0) <= 3 ? "low" : "healthy",
+    unitsSold30d: 0, averageDailySales: 0, coverageDays: null, suggestedReorder: 0,
+    reorderTargetStock: 0, reorderCoverageDays: 14,
+    currency: product.purchaseCostCurrencyCode, stockValue: Number(product.purchaseCost || 0) * Number(product.stockQuantity || 0),
+    currentUnitCost: Number(product.purchaseCost || 0), lastPurchaseCost: product.lastPurchaseCost ?? null,
+    lastPurchaseCurrency: product.lastPurchaseCurrency ?? null, lastPurchaseAt: product.lastPurchaseAt ?? null,
+    lastSupplierName: product.lastSupplierName ?? null,
+  })) };
   if (pathname === "/api/admin/inventory/rotation") {
     const days = [30, 60, 90].includes(Number(url.searchParams.get("days"))) ? Number(url.searchParams.get("days")) : 30;
     const items = [
@@ -280,7 +432,7 @@ function apiResponse(pathname, url) {
   const supplierProfileMatch = pathname.match(/^\/api\/admin\/suppliers\/([^/]+)\/profile$/u);
   if (supplierProfileMatch) return { success: true, profile: null };
   const purchasePaymentMatch = pathname.match(/^\/api\/admin\/purchases\/([^/]+)\/payments$/u);
-  if (purchasePaymentMatch) return { success: true, payments: [] };
+  if (purchasePaymentMatch) return { success: true, payments: structuredClone(syntheticPurchasePayments.get(purchasePaymentMatch[1]) || []) };
   if (pathname === "/api/admin/operating-expenses") {
     const from = url.searchParams.get("from"), to = url.searchParams.get("to");
     const expenses = syntheticOperatingExpenses.filter(item =>
@@ -306,7 +458,9 @@ function apiResponse(pathname, url) {
     if (customerId) orders = orders.filter(order => String(order.customerId) === customerId);
     return { success: true, orders: orders.slice(0, limit) };
   }
+  if (pathname === "/api/admin/cash-register/session") return { success:true,...buildSyntheticCashRegisterState() };
   if (pathname === "/api/admin/sales/credit-summary") return { success: true, summary: buildSyntheticCreditSummary() };
+  if (pathname === "/api/admin/finance/reconciliation") return { success: true, reconciliation: buildSyntheticFinanceReconciliation(url) };
   if (pathname === "/api/admin/sales/summary") return { success: true, summary: buildSyntheticSalesSummary(url) };
   if (pathname === "/api/auth/logout") return { success: true };
   return null;
@@ -340,6 +494,11 @@ const server = createServer(async (request, response) => {
       adminBootstrap.categories = structuredClone(initialAdminCategories);
       adminBootstrap.contacts = [];
       catalogSettings = { primaryCurrency: "NIO", photosEnabled: true };
+      currencySettings = { ...DEFAULT_CURRENCY_SETTINGS };
+      syntheticSuppliers = [];
+      syntheticPurchases = [];
+      syntheticPurchasePayments = new Map();
+      syntheticPurchaseSequence = 0;
       syntheticContactSequence = 0;
       syntheticCategorySequence = 0;
       syntheticCatalogCrudEnabled = false;
@@ -395,8 +554,45 @@ const server = createServer(async (request, response) => {
       syntheticMovementSequence = 0;
       syntheticOperatingExpenses = [];
       syntheticOperatingExpenseSequence = 0;
+      syntheticSuppliers = [];
+      syntheticPurchases = [];
+      syntheticPurchasePayments = new Map();
+      syntheticPurchaseSequence = 0;
+      syntheticCashRegisterSession = null;
+      syntheticCashRegisterMovements = [];
+      syntheticCashRegisterSequence = 0;
       syntheticBootstrapFailures = 0;
       sendJson(response, 200, { success: true, reset: true });
+      return;
+    }
+
+    if (pathname === "/__qa/seed-procurement") {
+      if (request.method !== "POST") {
+        sendJson(response, 405, { message: "La semilla sintética requiere POST." });
+        return;
+      }
+      if (!isSyntheticAdminRequest(request)) {
+        sendJson(response, 401, { message: "Sesión sintética requerida." });
+        return;
+      }
+      syntheticSuppliers = [{
+        id: "qa-supplier-usd", name: "Proveedor USD QA", contactName: "QA",
+        phone: "", email: "", country: "Nicaragua", city: "Granada",
+        supplierType: "arabic", currencyCode: "USD", paymentTerms: "", notes: "",
+        isActive: true, purchaseCount: 0,
+      }];
+      syntheticProducts = [{
+        id: "qa-product-multicurrency", sku: "QA-FX-001", name: "Fragancia multimoneda QA",
+        slug: "fragancia-multimoneda-qa", categoryId: "perfumes", catalogCategoryId: "qa-category-perfume-fragancia",
+        productType: "perfume", description: "Producto sintético para probar conversión de compras.",
+        status: "published", isFeatured: false, sortOrder: 0, attributes: { classification: "Inspiración" },
+        images: [], tags: [], prices: { NIO: 800, USD: 21.92 }, price: { currency: "NIO", amount: 800 },
+        purchaseCost: 550, purchaseCostCurrencyCode: "NIO", stockQuantity: 2,
+      }];
+      syntheticPurchases = [];
+      syntheticPurchasePayments = new Map();
+      syntheticPurchaseSequence = 0;
+      sendJson(response, 200, { success: true, seeded: true });
       return;
     }
 
@@ -443,6 +639,210 @@ const server = createServer(async (request, response) => {
           sendJson(response, 200, { success: true, settings: { ...catalogSettings } });
         } catch (error) {
           sendJson(response, 400, { message: error instanceof Error ? error.message : "Configuración de catálogo inválida." });
+        }
+        return;
+      }
+
+      if(request.method==="PUT"&&pathname==="/api/admin/currency-settings"){
+        if(!isSyntheticAdminRequest(request)){sendJson(response,401,{message:"Sesión sintética requerida."});return;}
+        try{
+          currencySettings=normalizeCurrencySettings(await readJsonBody(request),{enabledCurrencies:adminBootstrap.currencies});
+          sendJson(response,200,{success:true,settings:{...currencySettings}});
+        }catch(error){sendJson(response,400,{message:error instanceof Error?error.message:"Configuración de monedas inválida."});}
+        return;
+      }
+      if (request.method === "POST" && pathname === "/api/admin/purchases") {
+        if (!isSyntheticAdminRequest(request)) {
+          sendJson(response, 401, { message: "Sesión sintética requerida." });
+          return;
+        }
+        try {
+          const payload = await readJsonBody(request);
+          const supplier = syntheticSuppliers.find(item => item.id === String(payload.supplierId) && item.isActive);
+          if (!supplier) throw new TypeError("Seleccioná un proveedor activo.");
+          const currency = String(payload.currency || supplier.currencyCode).toUpperCase();
+          if (currency !== supplier.currencyCode) throw new TypeError("La moneda de la compra debe coincidir con la moneda habitual del proveedor.");
+          const baseCurrency = String(currencySettings.baseCurrency || "NIO").toUpperCase();
+          let exchangeRate = 1;
+          if (currency !== baseCurrency) {
+            const rate = Number(currencySettings.usdToNioRate);
+            if (!Number.isFinite(rate) || rate <= 0) throw new TypeError("Configurá la tasa vigente 1 USD = C$… en Ajustes antes de registrar compras en otra moneda.");
+            if (baseCurrency === "NIO" && currency === "USD") exchangeRate = rate;
+            else if (baseCurrency === "USD" && currency === "NIO") exchangeRate = 1 / rate;
+            else throw new TypeError("No existe una conversión habilitada para estas monedas.");
+          }
+          const items = (Array.isArray(payload.items) ? payload.items : []).map(raw => {
+            const product = syntheticProducts.find(item => item.id === String(raw.productId));
+            const quantity = Number(raw.quantity), unitCost = Number(raw.unitCost);
+            if (!product || !Number.isSafeInteger(quantity) || quantity < 1 || !Number.isFinite(unitCost) || unitCost < 0) {
+              throw new TypeError("Revisá los productos, cantidades y costos de la compra.");
+            }
+            const unitCostBase = Math.round(unitCost * exchangeRate * 100) / 100;
+            return { productId: product.id, productName: product.name, quantity, unitCost, lineTotal: unitCost * quantity,
+              unitCostBase, lineTotalBase: unitCostBase * quantity };
+          });
+          if (!items.length) throw new TypeError("Agregá al menos un producto recibido.");
+          if (new Set(items.map(item => item.productId)).size !== items.length) throw new TypeError("Cada producto debe aparecer una sola vez en la compra.");
+          const subtotal = items.reduce((sum, item) => sum + item.lineTotal, 0);
+          const baseSubtotal = items.reduce((sum, item) => sum + item.lineTotalBase, 0);
+          const discount = Number(payload.discount || 0), paid = Number(payload.initialPayment || 0);
+          if (!Number.isFinite(discount) || discount < 0 || discount > subtotal) throw new TypeError("El descuento no puede superar el subtotal.");
+          const total = subtotal - discount;
+          if (!Number.isFinite(paid) || paid < 0 || paid > total) throw new TypeError("El abono inicial no puede superar el total de la compra.");
+          const baseDiscount = Math.min(baseSubtotal, Math.round(discount * exchangeRate * 100) / 100);
+          const id = "qa-purchase-" + (++syntheticPurchaseSequence);
+          const purchase = {
+            id, supplierId: supplier.id, supplierName: supplier.name, currency, baseCurrency, exchangeRate,
+            invoiceNumber: String(payload.invoiceNumber || ""), status: "received",
+            purchasedAt: String(payload.purchasedAt || ""), subtotal, discount, total,
+            baseSubtotal, baseDiscount, baseTotal: baseSubtotal - baseDiscount,
+            paid, balance: total - paid, dueDate: payload.dueDate || null, notes: String(payload.notes || ""),
+            items: items.map((item,index) => ({ ...item, id: id + "-item-" + (index + 1) })),
+          };
+          for (const item of items) {
+            const product = syntheticProducts.find(record => record.id === item.productId);
+            const before = Number(product.stockQuantity || 0);
+            product.stockQuantity = before + item.quantity;
+            product.purchaseCost = item.unitCostBase;
+            product.purchaseCostCurrencyCode = baseCurrency;
+            product.lastPurchaseCost = item.unitCostBase;
+            product.lastPurchaseCurrency = baseCurrency;
+            product.lastPurchaseAt = purchase.purchasedAt;
+            product.lastSupplierName = supplier.name;
+            recordSyntheticStockMovement({
+              productId: product.id, productName: product.name, type: "purchase",
+              quantityChange: item.quantity, quantityBefore: before, quantityAfter: product.stockQuantity,
+              reason: purchase.invoiceNumber ? "Entrada por compra · Factura " + purchase.invoiceNumber : "Entrada por compra",
+              referenceId: id,
+            });
+          }
+          syntheticPurchases.unshift(purchase);
+          supplier.purchaseCount = Number(supplier.purchaseCount || 0) + 1;
+          syntheticPurchasePayments.set(id, paid > 0 ? [{
+            id: id + "-payment-1", amount: paid, currency, paymentMethod: String(payload.paymentMethod || "cash"),
+            baseCurrency, baseAmount: Math.round(paid * exchangeRate * 100) / 100,
+            exchangeRateToBase: exchangeRate,
+            paidAt: purchase.purchasedAt, createdAt: new Date().toISOString(),
+          }] : []);
+          sendJson(response, 201, { success: true, purchase });
+        } catch (error) {
+          sendJson(response, 400, { message: error instanceof Error ? error.message : "Compra sintética inválida." });
+        }
+        return;
+      }
+
+      const syntheticPurchasePaymentMatch = pathname.match(/^\/api\/admin\/purchases\/([^/]+)\/payments$/u);
+      if (request.method === "POST" && syntheticPurchasePaymentMatch) {
+        if (!isSyntheticAdminRequest(request)) {
+          sendJson(response, 401, { message: "Sesión sintética requerida." });
+          return;
+        }
+        try {
+          const purchaseId = syntheticPurchasePaymentMatch[1];
+          const purchase = syntheticPurchases.find(item => item.id === purchaseId);
+          if (!purchase) throw new TypeError("La compra no existe.");
+          const payload = await readJsonBody(request);
+          const amount = Number(payload.amount);
+          if (!Number.isFinite(amount) || amount <= 0 || amount > Number(purchase.balance||0)) {
+            throw new TypeError("El abono debe ser mayor que cero y no superar el saldo pendiente.");
+          }
+          const paymentMethod = String(payload.paymentMethod||"cash");
+          if (!["cash","transfer","card","other"].includes(paymentMethod)) throw new TypeError("La forma de pago no es válida.");
+          const paidAt = String(payload.paidAt||"");
+          if (!/^\d{4}-\d{2}-\d{2}$/u.test(paidAt)||!Number.isFinite(new Date(paidAt+"T12:00:00Z").getTime())) {
+            throw new TypeError("La fecha del abono no es válida.");
+          }
+          const baseCurrency = String(currencySettings.baseCurrency||"NIO").toUpperCase();
+          const rateNioPerUsd = Number(currencySettings.usdToNioRate);
+          let exchangeRateToBase = 1;
+          if (purchase.currency!==baseCurrency) {
+            if (!Number.isFinite(rateNioPerUsd)||rateNioPerUsd<=0) throw new TypeError("La tasa contable no está disponible.");
+            if (baseCurrency==="NIO"&&purchase.currency==="USD") exchangeRateToBase=rateNioPerUsd;
+            else if (baseCurrency==="USD"&&purchase.currency==="NIO") exchangeRateToBase=1/rateNioPerUsd;
+            else throw new TypeError("No existe conversión habilitada.");
+          }
+          exchangeRateToBase=Number(exchangeRateToBase.toFixed(10));
+          const baseAmount=Math.round(amount*exchangeRateToBase*100)/100;
+          const payment={
+            id:purchaseId+"-payment-"+((syntheticPurchasePayments.get(purchaseId)||[]).length+1),
+            amount,currency:purchase.currency,paymentMethod,baseCurrency,baseAmount,exchangeRateToBase,
+            paidAt,createdAt:new Date().toISOString()
+          };
+          purchase.paid=Number(purchase.paid||0)+amount;
+          purchase.balance=Math.max(0,Number(purchase.total||0)-purchase.paid);
+          syntheticPurchasePayments.set(purchaseId,[...(syntheticPurchasePayments.get(purchaseId)||[]),payment]);
+          sendJson(response,201,{success:true,order:purchase,payments:syntheticPurchasePayments.get(purchaseId)});
+        } catch(error) {
+          sendJson(response,400,{message:error instanceof Error?error.message:"Abono sintético inválido."});
+        }
+        return;
+      }
+
+      if (request.method === "POST" && pathname.startsWith("/api/admin/cash-register/")) {
+        if (!isSyntheticAdminRequest(request)) {
+          sendJson(response, 401, { message: "Sesión sintética requerida." });
+          return;
+        }
+        try {
+          const payload = await readJsonBody(request);
+          if (pathname === "/api/admin/cash-register/open") {
+            if (syntheticCashRegisterSession?.status === "open") throw new TypeError("Ya existe una caja abierta.");
+            const openingBalances = payload.openingBalances || {};
+            const currencies = (adminBootstrap.currencies||[]).filter(item=>item?.enabled!==false);
+            const balances = currencies.map(currency=>{
+              const amount=Number(openingBalances[currency.code]);
+              if(!Number.isFinite(amount)||amount<0||amount>999999999||
+                Math.abs(Math.round(amount*100)/100-amount)>1e-8)throw new TypeError("Importe de apertura inválido para "+currency.code);
+              return {currency:currency.code,currencyName:currency.name,minorUnit:currency.minorUnit||2,opening:amount,closing:null};
+            });
+            if(!balances.length)throw new TypeError("No hay monedas habilitadas para abrir caja.");
+            syntheticCashRegisterSession={
+              id:"qa-cash-session-"+(++syntheticCashRegisterSequence),status:"open",
+              openedAt:new Date().toISOString(),closedAt:null,
+              openingNote:String(payload.note||""),closingNote:"",balances
+            };
+            syntheticCashRegisterMovements=[];
+            sendJson(response,201,{success:true,...buildSyntheticCashRegisterState()});
+            return;
+          }
+          if (pathname === "/api/admin/cash-register/close") {
+            if(syntheticCashRegisterSession?.status!=="open")throw new TypeError("No hay una sesión de caja abierta para cerrar.");
+            const closing=payload.closingBalances||{};
+            for(const balance of syntheticCashRegisterSession.balances){
+              const amount=Number(closing[balance.currency]);
+              if(!Number.isFinite(amount)||amount<0||amount>999999999||
+                Math.abs(Math.round(amount*100)/100-amount)>1e-8)throw new TypeError("Arqueo inválido para "+balance.currency);
+              balance.closing=amount;
+            }
+            syntheticCashRegisterSession.status="closed";
+            syntheticCashRegisterSession.closedAt=new Date().toISOString();
+            syntheticCashRegisterSession.closingNote=String(payload.note||"");
+            sendJson(response,200,{success:true,...buildSyntheticCashRegisterState()});
+            return;
+          }
+          if (pathname === "/api/admin/cash-register/movements") {
+            if(syntheticCashRegisterSession?.status!=="open")throw new TypeError("Abrí una sesión de caja antes de registrar entradas o retiros.");
+            const direction=String(payload.direction||"");
+            const currency=String(payload.currency||"").toUpperCase();
+            const balance=syntheticCashRegisterSession.balances.find(item=>item.currency===currency);
+            const amount=Number(payload.amount);
+            const reason=String(payload.reason||"").trim();
+            if(!["inflow","outflow"].includes(direction)||!balance||
+              !Number.isFinite(amount)||amount<=0||amount>999999999||
+              Math.abs(Math.round(amount*100)/100-amount)>1e-8||reason.length<2||reason.length>160) {
+              throw new TypeError("Revisá el tipo, moneda, importe y motivo del movimiento.");
+            }
+            syntheticCashRegisterMovements.push({
+              id:"qa-cash-movement-"+((++syntheticCashRegisterSequence)),
+              source:"manual",direction,currency,amount,reason,
+              notes:String(payload.notes||""),createdAt:new Date().toISOString()
+            });
+            sendJson(response,201,{success:true,...buildSyntheticCashRegisterState()});
+            return;
+          }
+          sendJson(response,404,{message:"Ruta de caja sintética desconocida."});
+        } catch(error) {
+          sendJson(response,400,{message:error instanceof Error?error.message:"Movimiento de caja sintético inválido."});
         }
         return;
       }
@@ -814,6 +1214,8 @@ const server = createServer(async (request, response) => {
           const amount = Number(payload.amount);
           const expenseDate = String(payload.expenseDate ?? "");
           const notes = String(payload.notes ?? "").trim();
+          const paymentMethod = String(payload.paymentMethod || "other");
+          if (!["cash","transfer","card","other"].includes(paymentMethod)) throw new TypeError("Método de pago inválido.");
           if (description.length < 2 || description.length > 160) throw new TypeError("La descripción debe contener entre 2 y 160 caracteres.");
           if (!["delivery","marketing","rent","utilities","supplies","packaging","fees","transport","taxes","other"].includes(category)) throw new TypeError("Categoría de gasto inválida.");
           if (!adminBootstrap.currencies.some(item=>item.code===currency&&item.enabled!==false)) throw new TypeError("Moneda de gasto inválida.");
@@ -821,9 +1223,15 @@ const server = createServer(async (request, response) => {
           const parsedDate = new Date(expenseDate+"T12:00:00Z");
           if (!/^\d{4}-\d{2}-\d{2}$/u.test(expenseDate) || !Number.isFinite(parsedDate.getTime()) || parsedDate.toISOString().slice(0,10)!==expenseDate) throw new TypeError("La fecha del gasto no es válida.");
           if (notes.length > 500) throw new TypeError("La nota admite hasta 500 caracteres.");
+          const baseCurrency = adminBootstrap.currencySettings?.baseCurrency || "NIO";
+          const usdToNioRate = Number(adminBootstrap.currencySettings?.usdToNioRate);
+          const rate = currency===baseCurrency?1:currency==="USD"&&baseCurrency==="NIO"?usdToNioRate:currency==="NIO"&&baseCurrency==="USD"?1/usdToNioRate:null;
+          if(!Number.isFinite(rate)||rate<=0)throw new TypeError("La tasa contable no está disponible.");
+          const baseAmount = Math.round(amount*rate*100)/100;
           const expense = {
             id:"qa-operating-expense-"+(++syntheticOperatingExpenseSequence),
-            description,category,currency,amount,expenseDate,notes,createdAt:new Date().toISOString()
+            description,category,currency,amount,paymentMethod,expenseDate,notes,
+            baseCurrency,baseAmount,exchangeRateToBase:rate,createdAt:new Date().toISOString()
           };
           syntheticOperatingExpenses.unshift(expense);
           sendJson(response,201,{success:true,expense});

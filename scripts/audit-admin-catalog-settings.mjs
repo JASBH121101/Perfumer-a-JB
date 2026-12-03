@@ -23,7 +23,9 @@ const adminUrl = new URL("admin/", baseUrl).href;
 const result = { schemaVersion: 1, target: baseUrl.origin, passed: false, checks: [], apiWrites: [], publicCatalogSnapshots: [], runtimeErrors: [], failures: [] };
 const check = (name, details = {}) => result.checks.push({ name, passed: true, ...details });
 const openOperationView = async (module, view, page) => {
+  await page.locator("#admin-nav-" + module).click();
   const panel = page.locator('[data-admin-panel="' + module + '"]');
+  await panel.waitFor({ state: "visible" });
   const active = panel.locator('[data-operation-view]:not([hidden])');
   const activeView = await active.getAttribute("data-operation-view");
   if (activeView && activeView !== "menu") {
@@ -87,6 +89,81 @@ try {
   check("Synthetic catalog fixtures reset before testing");
 
   await page.locator('[data-admin-nav="settings"]').click();
+  await openOperationView("settings","currency", page);
+  assert.equal(await page.locator("#accounting-base-currency").inputValue(), "NIO");
+  assert.equal(await page.locator("#usd-to-nio-rate").inputValue(), "");
+  check("Currency settings default to NIO and do not invent an exchange rate");
+  await page.locator("#accounting-base-currency").selectOption("USD");
+  await page.locator("#usd-to-nio-rate").fill("36.5");
+  await page.locator("#save-currency-settings").click();
+  await page.getByText("Configuración de monedas guardada.").waitFor({ timeout: 10000 });
+  assert.equal(result.apiWrites.at(-1)?.method, "PUT");
+  assert.equal(result.apiWrites.at(-1)?.path, "/api/admin/currency-settings");
+  const currencyBootstrap = await page.evaluate(async () => {
+    const response = await fetch("/api/admin/bootstrap-data", { headers: { Authorization: "Bearer synthetic-qa-session" } });
+    return response.json();
+  });
+  assert.deepEqual(currencyBootstrap.currencySettings, { baseCurrency: "USD", usdToNioRate: 36.5 });
+  check("Accounting currency and manual USD-to-NIO rate persist independently from catalog currency");
+  await page.screenshot({ path: resolve(screenshotRoot, "currency-settings-mobile.png"), fullPage: true });
+
+  await page.locator("#accounting-base-currency").selectOption("NIO");
+  await page.locator("#usd-to-nio-rate").fill("36.5");
+  await page.locator("#save-currency-settings").click();
+  await page.getByText("Configuración de monedas guardada.").waitFor({ timeout: 10000 });
+  const procurementSeed = await page.evaluate(async () => {
+    const response = await fetch("/__qa/seed-procurement", { method: "POST", headers: { Authorization: "Bearer synthetic-qa-session" } });
+    return { status: response.status, body: await response.json() };
+  });
+  assert.equal(procurementSeed.status, 200);
+  assert.equal(procurementSeed.body.seeded, true);
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await page.waitForFunction(() => {
+    const dashboard = document.querySelector("#dashboard");
+    return dashboard && !dashboard.hidden;
+  }, null, { timeout: 15000 });
+  await page.locator("#admin-nav-catalog").click();
+  await page.locator('[data-catalog-open="suppliers"]').click();
+  await page.locator("#catalog-suppliers-view").waitFor({ state: "visible" });
+  await page.locator('[data-supplier-open="purchase"]').click();
+  await page.locator("#purchase-form").waitFor({ state: "visible" });
+  await page.locator("#purchase-supplier").selectOption("qa-supplier-usd");
+  assert.equal(await page.locator("#purchase-currency").inputValue(), "USD");
+  assert.equal(await page.locator("#purchase-product option").count(), 2);
+  await page.locator("#purchase-product").selectOption("qa-product-multicurrency");
+  await page.locator("#purchase-quantity").fill("2");
+  await page.locator("#purchase-unit-cost").fill("10");
+  await page.locator("#purchase-add-item").click();
+  assert.match(await page.locator("#purchase-fx-summary").innerText(), /1 USD = C\$36\.50/u);
+  assert.match(await page.locator("#purchase-base-total").innerText(), /730/u);
+  await page.locator("#purchase-form").locator("#purchase-submit").click();
+  await page.getByText("Compra registrada. Se sumó el stock y se actualizó el costo de compra.").waitFor({ timeout: 10000 });
+  const procurementResult = await page.evaluate(async () => {
+    const headers = { Authorization: "Bearer synthetic-qa-session" };
+    const purchases = await (await fetch("/api/admin/purchases?limit=100", { headers })).json();
+    const inventory = await (await fetch("/api/admin/inventory/intelligence", { headers })).json();
+    const movements = await (await fetch("/api/admin/stock-movements", { headers })).json();
+    return { purchases: purchases.purchases, inventory: inventory.products, movements: movements.movements };
+  });
+  assert.equal(procurementResult.purchases.length, 1);
+  assert.equal(procurementResult.purchases[0].currency, "USD");
+  assert.equal(procurementResult.purchases[0].baseCurrency, "NIO");
+  assert.equal(procurementResult.purchases[0].exchangeRate, 36.5);
+  assert.equal(procurementResult.purchases[0].baseTotal, 730);
+  assert.equal(procurementResult.inventory[0].stock, 4);
+  assert.equal(procurementResult.inventory[0].currency, "NIO");
+  assert.equal(procurementResult.inventory[0].currentUnitCost, 365);
+  assert.equal(procurementResult.movements[0].type, "purchase");
+  check("USD supplier invoice is preserved while C$ base inventory cost, stock and movement ledger are updated", {
+    invoiceCurrency: procurementResult.purchases[0].currency,
+    baseCurrency: procurementResult.purchases[0].baseCurrency,
+    exchangeRate: procurementResult.purchases[0].exchangeRate,
+    baseTotal: procurementResult.purchases[0].baseTotal,
+    stockAfter: procurementResult.inventory[0].stock,
+    unitCostBase: procurementResult.inventory[0].currentUnitCost,
+  });
+  await page.screenshot({ path: resolve(screenshotRoot, "purchase-multicurrency-mobile.png"), fullPage: true });
+
   await openOperationView("settings","storefront", page);
   await page.locator("#catalog-settings-form").waitFor({ state: "visible" });
   assert.equal(await page.locator("#catalog-primary-currency").inputValue(), "NIO");

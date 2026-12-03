@@ -20,6 +20,11 @@ class FakePostgresDatabase {
     this.batches = [];
     this.runs = [];
     this.firstCalls = [];
+    this.settingsRows = [
+      { setting_key: "primaryCurrency", setting_value: "USD" },
+      { setting_key: "photosEnabled", setting_value: "true" },
+      { setting_key: "stockLowThreshold", setting_value: "5" },
+    ];
     this.productRows = [
       {
         id: "p-1", sku: "JB-001", name: "Citrus Woods", slug: "citrus-woods",
@@ -52,13 +57,7 @@ class FakePostgresDatabase {
   prepare(sql) { return new FakeStatement(this, sql); }
   all(sql) {
     if (sql.includes("FROM products p")) return this.productRows;
-    if (sql.includes("SELECT setting_key")) {
-      return [
-        { setting_key: "primaryCurrency", setting_value: "USD" },
-        { setting_key: "photosEnabled", setting_value: "true" },
-        { setting_key: "stockLowThreshold", setting_value: "5" },
-      ];
-    }
+    if (sql.includes("SELECT setting_key")) return this.settingsRows;
     if (sql.includes("FROM currencies")) return [
       { code: "USD", name: "Dólar", minor_unit: 2 },
       { code: "NIO", name: "Córdoba", minor_unit: 2 },
@@ -211,6 +210,89 @@ test("sales summary converts minor units and calculates gross and net profit sep
   ]);
 });
 
+test("financial reconciliation consolidates only compatible currency snapshots and exposes cash controls", async () => {
+  const database = new FakePostgresDatabase();
+  const originalAll = database.all.bind(database);
+  database.all = (sql, values) => {
+    if (sql.includes("WITH item_totals")) {
+      assert.equal(values.length, 5, "sales snapshot query must bind the four item/payment currencies and accounting base");
+      return [{
+        order_count: 2, revenue_minor: 20000, cost_minor: 5000,
+        selling_expense_minor: 500, collected_minor: 15000, outstanding_minor: 5000,
+      }];
+    }
+    if (sql.includes("operating_expense_minor")) return [{ operating_expense_minor: 250, included_count: 1 }];
+    if (sql.includes("WITH cash_events")) return [
+      {
+        direction: "inflow", source: "sale", payment_method: "cash", currency_code: "NIO",
+        base_currency_code: "NIO", event_count: 1, amount_minor: 5000,
+        base_amount_minor: 5000, unconverted_count: 0,
+      },
+      {
+        direction: "outflow", source: "purchase", payment_method: "transfer", currency_code: "USD",
+        base_currency_code: "NIO", event_count: 1, amount_minor: 1000,
+        base_amount_minor: 36500, unconverted_count: 0,
+      },
+    ];
+    if (sql.includes("FROM sales_orders o LEFT JOIN payment_totals")) return [{
+      source: "sales", currency_code: "NIO", order_count: 2, mismatch_count: 1, difference_minor: 500,
+    }];
+    if (sql.includes("FROM purchase_orders po LEFT JOIN payment_totals")) return [{
+      source: "purchases", currency_code: "USD", order_count: 1, mismatch_count: 0, difference_minor: 0,
+    }];
+    if (sql.includes("AS legacy_sales")) return [{
+      legacy_sales: 3, sales_orders: 1, purchases: 2, operating_expenses: 4, sales_payments: 5,
+      purchase_payments: 6,
+    }];
+    if (sql.includes("SELECT source, event_date, currency_code")) return [
+      {
+        source: "sale collection", event_date: "2026-12-01", currency_code: "USD",
+        base_currency_code: "NIO", exchange_rate: 36.5, amount_minor: 2000,
+        base_amount_minor: 73000, event_count: 2,
+      },
+      {
+        source: "purchase invoice", event_date: "2026-11-30", currency_code: "USD",
+        base_currency_code: "NIO", exchange_rate: 36.5, amount_minor: 1000,
+        base_amount_minor: 36500, event_count: 1,
+      },
+      {
+        source: "purchase payment", event_date: "2026-12-02", currency_code: "NIO",
+        base_currency_code: "USD", exchange_rate: 0.0273972603, amount_minor: 36500,
+        base_amount_minor: 1000, event_count: 1,
+      },
+    ];
+    return originalAll(sql, values);
+  };
+  const repository = new PostgresCatalogRepository(database);
+  const report = await repository.getFinancialReconciliation();
+  assert.equal(report.baseCurrency, "NIO");
+  assert.equal(report.summary.revenue, 200);
+  assert.equal(report.summary.cost, 50);
+  assert.equal(report.summary.collected, 150);
+  assert.equal(report.summary.outstanding, 50);
+  assert.equal(report.summary.operatingExpenses, 2.5);
+  assert.equal(report.summary.netProfit, 142.5);
+  assert.equal(report.cashMovements[0].amount, 50);
+  assert.equal(report.cashMovements[0].baseAmount, 50);
+  assert.equal(report.cashMovements[1].source, "purchase");
+  assert.equal(report.cashMovements[1].baseAmount, 365);
+  const purchaseInvoiceRate = report.rateAudit.find(item => item.source === "purchase invoice");
+  assert.equal(purchaseInvoiceRate.exchangeRate, 36.5);
+  assert.equal(purchaseInvoiceRate.amount, 10);
+  assert.equal(purchaseInvoiceRate.baseAmount, 365);
+  const supplierPaymentRate = report.rateAudit.find(item => item.source === "purchase payment");
+  assert.equal(supplierPaymentRate.exchangeRate, 0.0273972603);
+  assert.equal(supplierPaymentRate.amount, 365);
+  assert.equal(supplierPaymentRate.baseAmount, 10);
+  assert.equal(report.reconciliation[0].mismatchCount, 1);
+  assert.equal(report.reconciliation[1].mismatchCount, 0);
+  assert.deepEqual(report.unconverted, {
+    legacySales: 3, salesOrders: 1, purchases: 2, operatingExpenses: 4,
+    salesPayments: 5, purchasePayments: 6,
+  });
+  assert.equal(report.rateAudit[0].exchangeRate, 36.5);
+});
+
 test("sales listing preserves whether stock was actually deducted", async () => {
   const database = new FakePostgresDatabase();
   const originalAll = database.all.bind(database);
@@ -335,6 +417,27 @@ test("catalog settings update uses one atomic batch and preserves unrelated busi
   ));
 });
 
+
+test("currency settings read the safe NIO default and preserve stored historical values", async () => {
+  const database = new FakePostgresDatabase();
+  const repository = new PostgresCatalogRepository(database);
+  assert.deepEqual(await repository.getCurrencySettings(), { baseCurrency: "NIO", usdToNioRate: null });
+  database.settingsRows.push({
+    setting_key: "currencySettings",
+    setting_value: JSON.stringify({ baseCurrency: "USD", usdToNioRate: 36.5 }),
+  });
+  assert.deepEqual(await repository.getCurrencySettings(), { baseCurrency: "USD", usdToNioRate: 36.5 });
+});
+
+test("currency settings persist as one independent business preference", async () => {
+  const database = new FakePostgresDatabase();
+  const repository = new PostgresCatalogRepository(database);
+  const saved = await repository.saveCurrencySettings({ baseCurrency: "USD", usdToNioRate: "36.5" });
+  assert.deepEqual(saved, { baseCurrency: "USD", usdToNioRate: 36.5 });
+  assert.equal(database.runs.length, 1);
+  assert.match(database.runs[0].sql, /INSERT INTO business_settings/u);
+  assert.deepEqual(database.runs[0].values, ["currencySettings", '{"baseCurrency":"USD","usdToNioRate":36.5}']);
+});
 
 test("sale-order listing binds a customer filter and caps history page size", async () => {
   const database = new FakePostgresDatabase();

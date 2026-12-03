@@ -15,6 +15,21 @@ test("Sales capture multiple initial payment methods and preview the amount rece
   assert.match(admin, /El total está cubierto/u);
 });
 
+test("Sale invoice currency follows catalog pricing while inventory cost converts independently", () => {
+  assert.match(admin, /preferredCurrency=String\(p\.price\?\.currency\|\|data\.settings\?\.primaryCurrency\|\|Object\.keys\(p\.prices\|\|\{\}\)\[0\]\|\|"NIO"\)/u);
+  assert.match(admin, /keepSelectedCurrency&&data\.currencies\.some/u);
+  assert.match(admin, /const costCurrency=String\(p\.purchaseCostCurrencyCode\|\|p\.price\?\.currency\|\|currency\)/u);
+  assert.match(admin, /convertPaymentAmount\(Number\(p\.purchaseCost\),costCurrency,currency\)/u);
+  assert.match(admin, /data-sale-payment-currency/u);
+});
+
+test("Sale cart uses the selected invoice currency rather than the inventory purchase currency", () => {
+  assert.match(admin, /const currency=String\(\$\("#sale-currency"\)\.value\|\|data\.settings\?\.primaryCurrency\|\|"NIO"\)\.toUpperCase\(\)/u);
+  assert.match(admin, /preferredCurrency=String\(p\.price\?\.currency\|\|data\.settings\?\.primaryCurrency/u);
+  assert.match(admin, /const costCurrency=String\(p\.purchaseCostCurrencyCode\|\|p\.price\?\.currency\|\|currency\)/u);
+  assert.match(admin, /convertPaymentAmount\(Number\(p\.purchaseCost\),costCurrency,currency\)/u);
+});
+
 test("Credit installment capture splits one abono across several methods and previews its remaining balance", () => {
   assert.match(html, /id="credit-payment-rows"/u);
   assert.match(html, /id="add-credit-payment-line"/u);
@@ -31,7 +46,7 @@ test("Split payment controls adapt to mobile without horizontal layout requireme
 
 
 test("Sale registration rejects overpayment and incomplete cash collection before submit", () => {
-  assert.match(admin, /const overpaid=received>total\+0\.005/u);
+  assert.match(admin, /const overpaid = received > total \+ 0\.005/u);
   assert.match(admin, /!overpaid/u);
-  assert.match(admin, /Math\.abs\(balance\)<0\.005/u);
+  assert.match(admin, /Math\.abs\(balance\) < 0\.005/u);
 });

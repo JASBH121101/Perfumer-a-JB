@@ -5,6 +5,7 @@ import { spawnSync } from "node:child_process";
 
 const read = path => readFile(new URL("../" + path, import.meta.url), "utf8");
 const migration = await read("migrations/0009_suppliers_procurement.sql");
+const currencyMigration = await read("migrations/0012_multicurrency_procurement.sql");
 const repository = await read("src/platform/postgres-catalog-repository.mjs");
 const application = await read("src/application/catalog-application.mjs");
 const worker = await read("src/worker/index.mjs");
@@ -25,10 +26,22 @@ test("Migration 0009 creates supplier directory, purchase orders, items and paym
   assert.match(migration, /ALTER TABLE inventory_stock_movements/u);
 });
 
+test("Migration 0012 backfills historical purchases without inventing rates and adds base-cost snapshots", () => {
+  assert.match(currencyMigration, /ADD COLUMN IF NOT EXISTS base_currency_code/u);
+  assert.match(currencyMigration, /ADD COLUMN IF NOT EXISTS exchange_rate NUMERIC/u);
+  assert.match(currencyMigration, /base_currency_code = currency_code/u);
+  assert.match(currencyMigration, /exchange_rate = 1/u);
+  assert.match(currencyMigration, /unit_cost_base_minor = unit_cost_minor/u);
+  assert.match(currencyMigration, /line_total_base_minor = line_total_minor/u);
+});
+
 test("Purchase intake atomically inserts lines, increases stock and appends an auditable movement", () => {
   assert.match(repository, /async createPurchaseOrder\(order\)/u);
   assert.match(repository, /stock_quantity = p\.stock_quantity \+ i\.quantity/u);
-  assert.match(repository, /purchase_cost_minor = x\.unit_cost_minor/u);
+  assert.match(repository, /purchase_cost_minor = x\.unit_cost_base_minor/u);
+  assert.match(repository, /purchase_cost_currency_code = o\.base_currency_code/u);
+  assert.match(repository, /base_currency_code, exchange_rate/u);
+  assert.match(repository, /unit_cost_base_minor/u);
   assert.match(repository, /'purchase'/u);
   assert.match(repository, /quantity_before, quantity_after/u);
   assert.match(repository, /movement_id: item\.movementId/u);
@@ -68,6 +81,34 @@ test("Worker exposes authenticated supplier, purchase and inventory intelligence
   assert.match(worker, /application\.createPurchaseOrder/u);
   assert.match(worker, /application\.registerPurchasePayment/u);
   assert.match(worker, /application\.getInventoryIntelligence/u);
+});
+
+test("Purchase supplier selection synchronizes invoice currency and conversion preview", () => {
+  assert.match(js, /function syncPurchaseSupplier\(\)/u);
+  assert.match(js, /currency\.value=supplier\.currencyCode/u);
+  assert.match(js, /currency\.disabled=true/u);
+  assert.match(js, /syncPurchaseProductOptions\(\);\s*renderPurchaseCart\(\);/u);
+  assert.match(js, /syncPurchaseSupplier\(\)/u);
+});
+
+test("Purchase conversion UI displays exchange rate and inventory base total", () => {
+  assert.match(html, /id="purchase-fx-summary"/u);
+  assert.match(html, /id="purchase-base-total"/u);
+  assert.match(js, /purchaseConversion\(currency\)/u);
+  assert.match(js, /convertPurchaseAmount\(total,String\(currency\)\.toUpperCase\(\)\)/u);
+  assert.match(js, /lastPurchaseCurrency\|\|item\.currency/u);
+  assert.match(js, /Configurá la tasa USD\/NIO en Ajustes/u);
+});
+
+test("Synthetic procurement audit exercises a cross-currency purchase without production writes", async () => {
+  const audit = await read("scripts/audit-admin-catalog-settings.mjs");
+  assert.match(audit, /__qa\/seed-procurement/u);
+  assert.match(audit, /purchase-fx-summary/u);
+  assert.match(audit, /purchase-base-total/u);
+  assert.match(audit, /USD supplier invoice is preserved while C\$ base inventory cost/u);
+  assert.match(previewServer, /__qa\/seed-procurement/u);
+  assert.match(previewServer, /pathname === "\/api\/admin\/purchases"/u);
+  assert.match(previewServer, /request\.method === "POST" && pathname === "\/api\/admin\/purchases"/u);
 });
 
 test("Admin includes supplier directory, purchase intake, supplier dossier and payment dialog", () => {
@@ -127,6 +168,6 @@ test("Synthetic performance preview server passes Node.js syntax validation", ()
 
 test("Admin assets and PWA shell cache are versioned for the new modules", () => {
   assert.match(html, /admin-mobile-pwa\.css\?v=20261202-hybrid-payments-v1/u);
-  assert.match(html, /admin-v2\.js\?v=20261202-hybrid-payments-v1/u);
-  assert.match(serviceWorker, /perfumeria-jb-admin-shell-v53/u);
+  assert.match(html, /admin-v2\.js\?v=20261203-cash-register-v1/u);
+  assert.match(serviceWorker, /perfumeria-jb-admin-shell-v58/u);
 });

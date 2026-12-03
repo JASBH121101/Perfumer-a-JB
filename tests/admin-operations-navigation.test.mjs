@@ -17,7 +17,7 @@ const operationModules={
   expenses:["register","summary","history"],
   credits:["customer-form","customer-directory","portfolio"],
   pdf:["filters","design"],
-  settings:["storefront","data","contacts","account"]
+  settings:["currency","storefront","data","contacts","account"]
 };
 
 test("Sales module separates registration, financial summary and transaction history",()=>{
@@ -144,7 +144,7 @@ test("Operation menus and subviews remain touch-friendly and responsive",()=>{
 });
 
 
-test("Settings module groups existing configuration controls into four operation categories",()=>{
+test("Settings module groups existing configuration controls into five operation categories",()=>{
   const start=html.indexOf('id="admin-panel-settings"');
   const end=html.indexOf('id="product-editor"',start);
   const panel=html.slice(start,end);
@@ -154,7 +154,7 @@ test("Settings module groups existing configuration controls into four operation
     assert.match(panel,new RegExp('data-operation-view="'+view+'"[^>]*hidden'));
     assert.match(panel,new RegExp('data-operation-open="'+view+'"'));
   }
-  for(const id of ["open-public-catalog","public-catalog-url","copy-public-catalog-url","catalog-settings-form","storefront-form","export-json","export-csv","verify-catalog-backup","contact-form","contact-list","remember-session-setting","logout-button"]){
+  for(const id of ["currency-settings-form","accounting-base-currency","usd-to-nio-rate","currency-settings-summary","save-currency-settings","currency-settings-message","open-public-catalog","public-catalog-url","copy-public-catalog-url","catalog-settings-form","storefront-form","export-json","export-csv","verify-catalog-backup","contact-form","contact-list","remember-session-setting","logout-button"]){
     assert.equal((panel.match(new RegExp('id="'+id+'"',"g"))||[]).length,1,"Expected one settings control: "+id);
   }
   for(const id of ["public-catalog-share","catalog-settings-card","storefront-admin-card"])assert.match(panel.slice(panel.indexOf('data-operation-view="storefront"'),panel.indexOf('data-operation-view="data"')),new RegExp(id));
@@ -165,7 +165,7 @@ test("Settings module groups existing configuration controls into four operation
 
 test("PWA shell precaches the operation controller and rotates its shell cache",()=>{
   assert.match(html,/admin-operations-navigation\.js\?v=20261130-settings-operations-v1/u);
-  assert.match(worker,/perfumeria-jb-admin-shell-v53/u);
+  assert.match(worker,/perfumeria-jb-admin-shell-v58/u);
   assert.match(worker,/"\/assets\/admin-operations-navigation\.js"/u);
   assert.match(worker,/cache\.addAll\(STATIC_ASSETS\)/u);
 });

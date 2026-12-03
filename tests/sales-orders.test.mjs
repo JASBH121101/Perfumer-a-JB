@@ -22,6 +22,7 @@ function createMemoryRepository() {
     async listEnabledCurrencies() { return [{ code: "NIO", minorUnit: 2, enabled: true }, { code: "USD", minorUnit: 2, enabled: true }]; },
     async listFieldDefinitions() { return []; },
     async getCatalogSettings() { return { primaryCurrency: "NIO", photosEnabled: true }; },
+    async getCurrencySettings() { return { baseCurrency: "NIO", usdToNioRate: 36.5 }; },
     async listBusinessContacts() { return []; },
     async listCustomers() { return structuredClone(state.customers); },
     async saveSaleOrder(order) { state.orders.push(structuredClone(order)); return structuredClone(order); },
@@ -41,6 +42,10 @@ function createMemoryRepository() {
       if (!order || order.paymentType !== "credit" || order.balanceMinor < payment.amountMinor || order.balanceMinor <= 0) return null;
       order.paidMinor += payment.amountMinor;
       order.balanceMinor -= payment.amountMinor;
+      if (payment.baseAmountMinor != null) {
+        order.baseCurrency ??= payment.baseCurrency;
+        order.baseReceivedMinor = Number(order.baseReceivedMinor || 0) + payment.baseAmountMinor;
+      }
       state.payments.push(structuredClone(payment));
       return this.getSaleOrder(payment.orderId);
     },
@@ -50,6 +55,13 @@ function createMemoryRepository() {
       if (!order || order.paymentType !== "credit" || order.balanceMinor < total || order.balanceMinor <= 0) return null;
       order.paidMinor += total;
       order.balanceMinor -= total;
+      const baseCurrency = payments[0]?.baseCurrency ?? null;
+      const baseAmounts = payments.map(payment => payment.baseAmountMinor);
+      if (baseCurrency && baseAmounts.every(Number.isSafeInteger)) {
+        if (payments.some(payment => payment.baseCurrency !== baseCurrency)) return null;
+        order.baseCurrency ??= baseCurrency;
+        order.baseReceivedMinor = Number(order.baseReceivedMinor || 0) + baseAmounts.reduce((sum, amount) => sum + amount, 0);
+      }
       state.payments.push(...structuredClone(payments));
       return this.getSaleOrder(payments[0].orderId);
     },
@@ -60,14 +72,26 @@ function createMemoryRepository() {
         : (order?.initialPayment ? [order.initialPayment] : []);
       const initial = initialRows.map(payment => ({
         id: payment.id,
-        amount: payment.amountMinor / 100,
-        currency: order.currency,
+        amount: (payment.tenderAmountMinor ?? payment.amountMinor) / 100,
+        currency: payment.tenderCurrency ?? order.currency,
+        appliedAmount: payment.amountMinor / 100,
+        appliedCurrency: order.currency,
+        exchangeRateToOrder: payment.exchangeRateToOrder ?? 1,
+        baseAmount: payment.baseAmountMinor == null ? null : payment.baseAmountMinor / 100,
+        baseCurrency: payment.baseCurrency ?? null,
+        exchangeRateToBase: payment.exchangeRateToBase ?? null,
         paymentMethod: payment.method,
         paymentKind: "initial",
         paidAt: payment.paidAt,
       }));
       const later = state.payments.filter(item => String(item.orderId) === String(orderId)).map(item => ({
-        id: item.id, amount: item.amountMinor / 100, currency: order.currency,
+        id: item.id, amount: (item.tenderAmountMinor ?? item.amountMinor) / 100,
+        currency: item.tenderCurrency ?? order.currency,
+        appliedAmount: item.amountMinor / 100, appliedCurrency: order.currency,
+        exchangeRateToOrder: item.exchangeRateToOrder ?? 1,
+        baseAmount: item.baseAmountMinor == null ? null : item.baseAmountMinor / 100,
+        baseCurrency: item.baseCurrency ?? null,
+        exchangeRateToBase: item.exchangeRateToBase ?? null,
         paymentMethod: item.method, paymentKind: item.paymentKind, paidAt: item.paidAt,
       }));
       return [...later, ...initial];
@@ -197,7 +221,7 @@ test("Sale order validates product, currency, stock and duplicate cart rows", as
   await assert.rejects(() => app.createSaleOrder({ ...base, items: [{ productId: "missing", quantity: 1 }] }), /no existe/u);
   await assert.rejects(() => app.createSaleOrder({ ...base, items: [{ productId: "p1", quantity: 9 }] }), /Existencias insuficientes/u);
   await assert.rejects(() => app.createSaleOrder({ ...base, items: [{ productId: "p1", quantity: 1 }, { productId: "p1", quantity: 1 }] }), /una sola vez/u);
-  await assert.rejects(() => app.createSaleOrder({ ...base, currency: "USD" }), /moneda USD/u);
+  await assert.rejects(() => app.createSaleOrder({ ...base, currency: "EUR" }), /moneda habilitada/u);
 });
 
 test("Sale order does not apply the NIO combo discount to other currencies or body mist items", async () => {
@@ -487,18 +511,22 @@ test("split credit payments are persisted in one guarded SQL statement", async (
   const repository = new PostgresCatalogRepository(database);
   repository.getSaleOrder = async id => ({ id, balance: 15, paid: 85 });
   const payments = [
-    { id: "split-cash", orderId: "order-split", amountMinor: 1000, method: "cash", paidAt: "2026-11-29", createdAt: "2026-11-29T12:00:00.000Z" },
-    { id: "split-transfer", orderId: "order-split", amountMinor: 1500, method: "transfer", paidAt: "2026-11-29", createdAt: "2026-11-29T12:00:00.000Z" },
+    { id: "split-cash", orderId: "order-split", amountMinor: 1000, tenderAmountMinor: 1000, tenderCurrency: "NIO", exchangeRateToOrder: 1, baseCurrency: "NIO", baseAmountMinor: 1000, exchangeRateToBase: 1, method: "cash", paidAt: "2026-11-29", createdAt: "2026-11-29T12:00:00.000Z" },
+    { id: "split-transfer", orderId: "order-split", amountMinor: 1500, tenderAmountMinor: 1500, tenderCurrency: "NIO", exchangeRateToOrder: 1, baseCurrency: "NIO", baseAmountMinor: 1500, exchangeRateToBase: 1, method: "transfer", paidAt: "2026-11-29", createdAt: "2026-11-29T12:00:00.000Z" },
   ];
   const updated = await repository.saveCreditPayments(payments);
   assert.equal(updated.id, "order-split");
   assert.equal(batches.length, 1);
   assert.equal(batches[0].length, 1);
   assert.match(batches[0][0].sql, /UPDATE sales_orders[\s\S]*?balance_minor >= \?[\s\S]*?INSERT INTO sales_order_payments/u);
-  assert.deepEqual(batches[0][0].values.slice(0, 4), [2500, 2500, "order-split", 2500]);
-  assert.deepEqual(batches[0][0].values.slice(-10), [
+  assert.deepEqual(batches[0][0].values.slice(0, 7), [2500, 2500, "NIO", 2500, 2500, "order-split", 2500]);
+  assert.deepEqual(batches[0][0].values.slice(7, 18), [
     "split-cash", 1000, "cash", "2026-11-29", "2026-11-29T12:00:00.000Z",
+    "NIO", 1000, "1", "NIO", 1000, "1",
+  ]);
+  assert.deepEqual(batches[0][0].values.slice(18), [
     "split-transfer", 1500, "transfer", "2026-11-29", "2026-11-29T12:00:00.000Z",
+    "NIO", 1500, "1", "NIO", 1500, "1",
   ]);
 });
 
@@ -549,6 +577,174 @@ test("sale repository persists each initial payment method as an individual ledg
   ]);
 });
 
+
+test("cash sale converts USD tender into NIO invoice value and stores accounting snapshots", async () => {
+  const repository = createMemoryRepository();
+  const app = createCatalogApplication({
+    repository,
+    idFactory: (() => { let id = 0; return () => "mixed-cash-" + (++id); })(),
+    clock: () => new Date("2026-12-03T12:00:00.000Z"),
+  });
+  const order = await app.createSaleOrder({
+    currency: "NIO",
+    paymentType: "cash",
+    soldAt: "2026-12-03",
+    initialPayments: [
+      { amount: 202.5, currency: "NIO", paymentMethod: "cash" },
+      { amount: 15, currency: "USD", paymentMethod: "transfer" },
+    ],
+    items: [{ productId: "p1", quantity: 1 }],
+  });
+  assert.equal(order.totalMinor, 75000);
+  assert.equal(order.paidMinor, 75000);
+  assert.equal(order.balanceMinor, 0);
+  assert.equal(order.baseCurrency, "NIO");
+  assert.equal(order.baseExchangeRate, 1);
+  assert.equal(order.baseTotalMinor, 75000);
+  assert.equal(order.baseReceivedMinor, 75000);
+  assert.deepEqual(order.initialPayments.map(payment => ({
+    actual: payment.tenderAmountMinor, actualCurrency: payment.tenderCurrency,
+    applied: payment.amountMinor, rate: payment.exchangeRateToOrder, base: payment.baseAmountMinor,
+  })), [
+    { actual: 20250, actualCurrency: "NIO", applied: 20250, rate: 1, base: 20250 },
+    { actual: 1500, actualCurrency: "USD", applied: 54750, rate: 36.5, base: 54750 },
+  ]);
+  const history = await app.listSaleOrderPayments(order.id);
+  assert.deepEqual(history.map(payment => [payment.amount, payment.currency, payment.appliedAmount, payment.appliedCurrency]), [
+    [202.5, "NIO", 202.5, "NIO"],
+    [15, "USD", 547.5, "NIO"],
+  ]);
+});
+
+test("USD sale converts NIO inventory cost into invoice currency and preserves base margin", async () => {
+  const repository = createMemoryRepository();
+  repository.state.products[0].prices.USD = 20.55;
+  const app = createCatalogApplication({
+    repository,
+    idFactory: (() => { let id = 0; return () => "usd-sale-" + (++id); })(),
+    clock: () => new Date("2026-12-03T12:00:00.000Z"),
+  });
+  const order = await app.createSaleOrder({
+    currency: "USD",
+    paymentType: "cash",
+    soldAt: "2026-12-03",
+    initialPayments: [{ amount: 20.55, currency: "USD", paymentMethod: "cash" }],
+    items: [{ productId: "p1", quantity: 1, unitSalePrice: 20.55 }],
+  });
+  assert.equal(order.currency, "USD");
+  assert.equal(order.totalMinor, 2055);
+  assert.equal(order.baseCurrency, "NIO");
+  assert.equal(order.baseTotalMinor, 75008);
+  assert.equal(order.baseExtraExpenseMinor, 0);
+  assert.equal(order.baseCostMinor, 55000);
+  assert.equal(order.items[0].unitCostMinor, 1507);
+  assert.equal(order.items[0].baseCostCurrencyCode, "NIO");
+  assert.equal(order.items[0].baseUnitCostMinor, 55000);
+  assert.equal(order.paidMinor, 2055);
+  assert.equal(order.baseReceivedMinor, 75008);
+});
+
+test("credit installment converts a USD payment into the NIO receivable and tracks base received", async () => {
+  const repository = createMemoryRepository();
+  const app = createCatalogApplication({
+    repository,
+    idFactory: (() => { let id = 0; return () => "mixed-credit-" + (++id); })(),
+    clock: () => new Date("2026-12-03T12:00:00.000Z"),
+  });
+  const order = await app.createSaleOrder({
+    currency: "NIO",
+    paymentType: "credit",
+    customerId: "c1",
+    soldAt: "2026-12-03",
+    dueDate: "2026-12-15",
+    initialPayments: [{ amount: 200, currency: "NIO", paymentMethod: "cash" }],
+    items: [{ productId: "p1", quantity: 1 }],
+  });
+  assert.equal(order.balanceMinor, 55000);
+  const updated = await app.registerCreditPayment(order.id, {
+    paidAt: "2026-12-03",
+    payments: [{ amount: 10, currency: "USD", paymentMethod: "transfer" }],
+  });
+  assert.equal(updated.paidMinor, 56500);
+  assert.equal(updated.balanceMinor, 18500);
+  assert.equal(updated.baseReceivedMinor, 56500);
+  const history = await app.listSaleOrderPayments(order.id);
+  const foreignPayment = history.find(payment => payment.currency === "USD");
+  assert.equal(foreignPayment.amount, 10);
+  assert.equal(foreignPayment.appliedAmount, 365);
+  assert.equal(foreignPayment.appliedCurrency, "NIO");
+  assert.equal(foreignPayment.baseAmount, 365);
+  assert.equal(foreignPayment.exchangeRateToOrder, 36.5);
+});
+
+test("mixed-currency sale payments refuse missing or unsupported exchange rates", async () => {
+  const noRateRepository = createMemoryRepository();
+  noRateRepository.getCurrencySettings = async () => ({ baseCurrency: "NIO", usdToNioRate: null });
+  const noRateApp = createCatalogApplication({ repository: noRateRepository, idFactory: () => "mixed-no-rate" });
+  await assert.rejects(() => noRateApp.createSaleOrder({
+    currency: "NIO", paymentType: "credit", customerId: "c1",
+    soldAt: "2026-12-03", dueDate: "2026-12-15",
+    initialPayments: [{ amount: 10, currency: "USD", paymentMethod: "cash" }],
+    items: [{ productId: "p1", quantity: 1 }],
+  }), /tasa configurada/u);
+
+  const unsupportedRepository = createMemoryRepository();
+  unsupportedRepository.listEnabledCurrencies = async () => [
+    { code: "NIO", minorUnit: 2, enabled: true },
+    { code: "USD", minorUnit: 2, enabled: true },
+    { code: "EUR", minorUnit: 2, enabled: true },
+  ];
+  const unsupportedApp = createCatalogApplication({ repository: unsupportedRepository, idFactory: () => "mixed-eur" });
+  await assert.rejects(() => unsupportedApp.createSaleOrder({
+    currency: "NIO", paymentType: "credit", customerId: "c1",
+    soldAt: "2026-12-03", dueDate: "2026-12-15",
+    initialPayments: [{ amount: 10, currency: "EUR", paymentMethod: "cash" }],
+    items: [{ productId: "p1", quantity: 1 }],
+  }), /No hay tasa configurada/u);
+});
+
+test("mixed-currency credit installment refuses to exceed the converted outstanding balance", async () => {
+  const repository = createMemoryRepository();
+  const app = createCatalogApplication({ repository, idFactory: () => "mixed-credit-limit" });
+  const order = await app.createSaleOrder({
+    currency: "NIO", paymentType: "credit", customerId: "c1",
+    soldAt: "2026-12-03", dueDate: "2026-12-15",
+    initialPayment: 700, items: [{ productId: "p1", quantity: 1 }],
+  });
+  await assert.rejects(() => app.registerCreditPayment(order.id, {
+    paidAt: "2026-12-03",
+    payments: [{ amount: 2, currency: "USD", paymentMethod: "transfer" }],
+  }), /no puede superar el saldo pendiente/u);
+});
+
+
+test("migration 0013 preserves tender currency and does not invent historical accounting rates", () => {
+  const migration = readFileSync(new URL("../migrations/0013_multicurrency_sales.sql", import.meta.url), "utf8");
+  assert.match(migration, /ADD COLUMN IF NOT EXISTS base_currency_code TEXT REFERENCES currencies\(code\)/u);
+  assert.match(migration, /ADD COLUMN IF NOT EXISTS base_exchange_rate NUMERIC/u);
+  assert.match(migration, /ADD COLUMN IF NOT EXISTS tender_currency_code TEXT REFERENCES currencies\(code\)/u);
+  assert.match(migration, /ADD COLUMN IF NOT EXISTS tender_amount_minor BIGINT/u);
+  assert.match(migration, /exchange_rate_to_order NUMERIC/u);
+  assert.match(migration, /exchange_rate_to_base NUMERIC/u);
+  assert.match(migration, /ADD COLUMN IF NOT EXISTS base_extra_expense_minor BIGINT/u);
+  assert.match(migration, /ADD COLUMN IF NOT EXISTS base_cost_currency_code TEXT REFERENCES currencies\(code\)/u);
+  assert.match(migration, /ADD COLUMN IF NOT EXISTS base_unit_cost_minor BIGINT/u);
+  assert.match(migration, /tender_currency_code = o\.currency_code/u);
+  assert.match(migration, /exchange_rate_to_order = 1/u);
+  assert.doesNotMatch(migration, /UPDATE sales_orders[\s\S]*base_exchange_rate\s*=/u);
+});
+
+test("Admin payment lines expose tender currency and preview the converted invoice amount", () => {
+  const html = readFileSync(new URL("../public/admin/index.html", import.meta.url), "utf8");
+  const script = readFileSync(new URL("../public/assets/admin-v2.js", import.meta.url), "utf8");
+  assert.match(html, /id="sale-initial-payment-rows"/u);
+  assert.match(html, /id="credit-payment-rows"/u);
+  assert.match(script, /data-sale-payment-currency/u);
+  assert.match(script, /data-credit-payment-currency/u);
+  assert.match(script, /function paymentExchangeRate\(/u);
+  assert.match(script, /function convertPaymentAmount\(/u);
+  assert.match(script, /Aplicado a la factura/u);
+});
 
 test("split payment collections are bounded and reject unsupported methods", async () => {
   const repository = createMemoryRepository();

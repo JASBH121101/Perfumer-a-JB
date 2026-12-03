@@ -1,5 +1,6 @@
 import { normalizeStorefrontSettings, resolvePublicStorefrontSettings } from "../domain/storefront-settings.mjs";
 import { normalizeCatalogSettings } from "../domain/catalog-settings.mjs";
+import { DEFAULT_CURRENCY_SETTINGS, normalizeCurrencySettings } from "../domain/currency-settings.mjs";
 import { buildFragranceAdvice } from "../advisor/fragrance/advisor.mjs";
 import {
   createAdminCategory,
@@ -25,6 +26,57 @@ function assertRepository(repository) {
       throw new TypeError("Catalog repository must implement " + method + "()");
     }
   }
+}
+
+function resolveCurrencyExchangeRate(fromCurrency, toCurrency, usdToNioRate) {
+  const from = String(fromCurrency ?? "").trim().toUpperCase();
+  const to = String(toCurrency ?? "").trim().toUpperCase();
+  if (from === to) return 1;
+  const rate = Number(usdToNioRate);
+  if (!Number.isFinite(rate) || rate <= 0) return null;
+  if (from === "USD" && to === "NIO") return rate;
+  if (from === "NIO" && to === "USD") return Number((1 / rate).toFixed(10));
+  return null;
+}
+
+function normalizeCashRegisterAmounts(rawAmounts, currencies, label) {
+  if (!rawAmounts || typeof rawAmounts !== "object" || Array.isArray(rawAmounts)) {
+    throw new TypeError("Ingresá los importes de apertura o arqueo por moneda");
+  }
+  const supported = new Map(currencies.map(currency => [String(currency.code).toUpperCase(), currency]));
+  for (const code of Object.keys(rawAmounts)) {
+    if (!supported.has(String(code).toUpperCase())) {
+      throw new TypeError("La moneda " + code + " no está habilitada para caja");
+    }
+  }
+  if (!supported.size) throw new TypeError("No hay monedas habilitadas para abrir caja");
+  return [...supported.values()].map(currency => {
+    const code = String(currency.code).toUpperCase();
+    if (!Object.prototype.hasOwnProperty.call(rawAmounts, code)) {
+      throw new TypeError("Falta el importe de " + code + " en " + label);
+    }
+    const amount = Number(rawAmounts[code]);
+    const minorUnit = Number.isInteger(currency.minorUnit) ? currency.minorUnit : 2;
+    const precision = 10 ** minorUnit;
+    if (!Number.isFinite(amount) || amount < 0 || amount > 999999999 ||
+        Math.abs(Math.round(amount * precision) / precision - amount) > 1e-8) {
+      throw new TypeError("El importe de " + code + " debe ser cero o mayor y respetar sus decimales");
+    }
+    return { currency: code, amountMinor: Math.round(amount * precision) };
+  });
+}
+
+function convertCurrencyMinor(amountMinor, fromCurrency, toCurrency, rate) {
+  if (!Number.isSafeInteger(amountMinor) || amountMinor < 0 || !Number.isFinite(rate) || rate <= 0) {
+    throw new TypeError("El importe o la tasa de conversión no son válidos");
+  }
+  const fromScale = 10 ** (Number.isInteger(fromCurrency?.minorUnit) ? fromCurrency.minorUnit : 2);
+  const toScale = 10 ** (Number.isInteger(toCurrency?.minorUnit) ? toCurrency.minorUnit : 2);
+  const converted = Math.round((amountMinor / fromScale) * rate * toScale + Number.EPSILON);
+  if (!Number.isSafeInteger(converted) || converted < 0) {
+    throw new TypeError("El importe convertido supera el límite permitido");
+  }
+  return converted;
 }
 
 export function createCatalogApplication({ repository, clock, idFactory } = {}) {
@@ -106,8 +158,117 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
       return repository.listStockMovements({ limit });
     },
 
+    async getCashRegisterState() {
+      if (typeof repository.getCashRegisterState !== "function") {
+        throw new Error("Cash register persistence is not available in this repository");
+      }
+      return repository.getCashRegisterState();
+    },
+
+    async openCashRegisterSession(input) {
+      if (!input || typeof input !== "object" || Array.isArray(input)) {
+        throw new TypeError("Los datos de apertura de caja no son válidos");
+      }
+      if (typeof repository.openCashRegisterSession !== "function") {
+        throw new Error("Cash register opening is not available in this repository");
+      }
+      const currencies = await repository.listEnabledCurrencies();
+      const openingBalances = normalizeCashRegisterAmounts(input.openingBalances, currencies, "la apertura");
+      const note = String(input.note ?? "").trim();
+      if (note.length > 500) throw new TypeError("La nota de apertura admite hasta 500 caracteres");
+      const created = await repository.openCashRegisterSession({
+        id: String(typeof idFactory === "function" ? idFactory() : globalThis.crypto.randomUUID()),
+        openingBalances, note,
+      });
+      if (!created) throw new TypeError("Ya existe una caja abierta. Cerrá la sesión actual antes de abrir otra.");
+      return created;
+    },
+
+    async closeCashRegisterSession(input) {
+      if (!input || typeof input !== "object" || Array.isArray(input)) {
+        throw new TypeError("Los datos de cierre de caja no son válidos");
+      }
+      if (typeof repository.getCashRegisterState !== "function" ||
+          typeof repository.closeCashRegisterSession !== "function") {
+        throw new Error("Cash register closing is not available in this repository");
+      }
+      const state = await repository.getCashRegisterState();
+      const session = state?.session;
+      if (!session || session.status !== "open") {
+        throw new TypeError("No hay una sesión de caja abierta para cerrar");
+      }
+      const currencies = (session.balances ?? []).map(balance => ({
+        code: balance.currency, minorUnit: balance.minorUnit,
+      }));
+      const closingBalances = normalizeCashRegisterAmounts(input.closingBalances, currencies, "el arqueo");
+      const note = String(input.note ?? "").trim();
+      if (note.length > 500) throw new TypeError("La nota de cierre admite hasta 500 caracteres");
+      const closed = await repository.closeCashRegisterSession({
+        id: session.id, closingBalances, note,
+      });
+      if (!closed) throw new TypeError("La sesión de caja ya fue cerrada o dejó de estar disponible");
+      return closed;
+    },
+
+    async recordCashRegisterMovement(input) {
+      if (!input || typeof input !== "object" || Array.isArray(input)) {
+        throw new TypeError("El movimiento de caja no es válido");
+      }
+      if (typeof repository.getCashRegisterState !== "function" ||
+          typeof repository.createCashRegisterMovement !== "function") {
+        throw new Error("Manual cash movements are not available in this repository");
+      }
+      const state = await repository.getCashRegisterState();
+      const session = state?.session;
+      if (!session || session.status !== "open") {
+        throw new TypeError("Abrí una sesión de caja antes de registrar entradas o retiros");
+      }
+      const direction = String(input.direction ?? "").trim().toLowerCase();
+      if (!["inflow", "outflow"].includes(direction)) {
+        throw new TypeError("Seleccioná si el efectivo entra o sale de caja");
+      }
+      const currency = String(input.currency ?? "").trim().toUpperCase();
+      const currencyRow = (session.balances ?? []).find(item => item.currency === currency);
+      if (!currencyRow) throw new TypeError("Seleccioná una moneda incluida en la caja abierta");
+      const amount = Number(input.amount);
+      const precision = 10 ** (Number.isInteger(currencyRow.minorUnit) ? currencyRow.minorUnit : 2);
+      if (!Number.isFinite(amount) || amount <= 0 || amount > 999999999 ||
+          Math.abs(Math.round(amount * precision) / precision - amount) > 1e-8) {
+        throw new TypeError("El importe del movimiento debe ser mayor que cero y válido para " + currency);
+      }
+      const reason = String(input.reason ?? "").trim().replace(/\s+/gu, " ");
+      if (reason.length < 2 || reason.length > 160) {
+        throw new TypeError("El motivo debe contener entre 2 y 160 caracteres");
+      }
+      const notes = String(input.notes ?? "").trim();
+      if (notes.length > 500) throw new TypeError("La nota del movimiento admite hasta 500 caracteres");
+      const created = await repository.createCashRegisterMovement({
+        id: String(typeof idFactory === "function" ? idFactory() : globalThis.crypto.randomUUID()),
+        direction, currency, amountMinor: Math.round(amount * precision), reason, notes,
+      });
+      if (!created) throw new TypeError("La caja ya está cerrada. Actualizá el estado antes de continuar.");
+      return created;
+    },
+
     async getSalesSummary({ from = null, to = null } = {}) {
       return repository.getSalesSummary({ from, to });
+    },
+
+    async getFinancialReconciliation({ from = null, to = null } = {}) {
+      if (typeof repository.getFinancialReconciliation !== "function") {
+        throw new Error("Financial reconciliation is not available in this repository");
+      }
+      const validDate = value => {
+        if (value === null || value === undefined) return true;
+        const dateValue = String(value);
+        if (!/^\d{4}-\d{2}-\d{2}$/u.test(dateValue)) return false;
+        const parsed = new Date(dateValue + "T12:00:00Z");
+        return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === dateValue;
+      };
+      if (!validDate(from) || !validDate(to) || (from && to && from > to)) {
+        throw new TypeError("El rango de fechas de conciliación no es válido");
+      }
+      return repository.getFinancialReconciliation({ from, to });
     },
 
     async listOperatingExpenses({ from = null, to = null, limit = 100 } = {}) {
@@ -149,11 +310,30 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
           parsedExpenseDate.toISOString().slice(0, 10) !== expenseDate) {
         throw new TypeError("La fecha del gasto no es válida");
       }
+      const paymentMethod = String(input.paymentMethod ?? "other").trim().toLowerCase();
+      if (!["cash", "transfer", "card", "other"].includes(paymentMethod)) {
+        throw new TypeError("Seleccioná un método de pago válido");
+      }
+      const currencySettings = typeof repository.getCurrencySettings === "function"
+        ? await repository.getCurrencySettings()
+        : DEFAULT_CURRENCY_SETTINGS;
+      const baseCurrency = String(currencySettings?.baseCurrency ?? DEFAULT_CURRENCY_SETTINGS.baseCurrency).trim().toUpperCase();
+      const baseCurrencyDefinition = (await repository.listEnabledCurrencies()).find(item => item.code === baseCurrency);
+      if (!baseCurrencyDefinition || !["NIO", "USD"].includes(baseCurrency)) {
+        throw new TypeError("Configurá una moneda base contable habilitada (NIO o USD)");
+      }
+      const exchangeRateToBase = resolveCurrencyExchangeRate(currency, baseCurrency, currencySettings?.usdToNioRate);
+      if (exchangeRateToBase === null) {
+        throw new TypeError("Configurá la tasa vigente 1 USD = C$… antes de registrar gastos en una moneda distinta a la base contable");
+      }
+      const amountMinor = Math.round(amount * precision);
+      const baseAmountMinor = convertCurrencyMinor(amountMinor, currencyDefinition, baseCurrencyDefinition, exchangeRateToBase);
       const notes = String(input.notes ?? "").trim();
       if (notes.length > 500) throw new TypeError("Las notas admiten hasta 500 caracteres");
       return repository.createOperatingExpense({
         id: String(typeof idFactory === "function" ? idFactory() : globalThis.crypto.randomUUID()),
-        description, category, currency, amountMinor: Math.round(amount * precision), expenseDate, notes,
+        description, category, currency, amountMinor, expenseDate, notes, paymentMethod,
+        baseCurrency, baseAmountMinor, exchangeRateToBase,
       });
     },
 
@@ -221,8 +401,20 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
       const paymentType = String(input.paymentType ?? "cash").trim().toLowerCase();
       if (!["cash", "credit"].includes(paymentType)) throw new TypeError("El tipo de venta no es válido");
       const currency = String(input.currency ?? "").trim().toUpperCase();
-      const currencyDefinition = (await repository.listEnabledCurrencies()).find(item => item.code === currency);
+      const enabledCurrencies = await repository.listEnabledCurrencies();
+      const currencyDefinition = enabledCurrencies.find(item => item.code === currency);
       if (!currencyDefinition) throw new TypeError("Seleccioná una moneda habilitada");
+      const savedCurrencySettings = typeof repository.getCurrencySettings === "function"
+        ? await repository.getCurrencySettings()
+        : { baseCurrency: currency, usdToNioRate: null };
+      const baseCurrency = String(savedCurrencySettings?.baseCurrency ?? currency).trim().toUpperCase();
+      const baseCurrencyDefinition = enabledCurrencies.find(item => item.code === baseCurrency);
+      if (!baseCurrencyDefinition) throw new TypeError("La moneda base contable ya no está habilitada");
+      const usdToNioRate = savedCurrencySettings?.usdToNioRate;
+      const baseExchangeRate = resolveCurrencyExchangeRate(currency, baseCurrency, usdToNioRate);
+      if (baseExchangeRate === null) {
+        throw new TypeError("Configurá la tasa vigente 1 USD = C$… en Ajustes antes de registrar ventas en otra moneda");
+      }
       const precision = 10 ** (Number.isInteger(currencyDefinition.minorUnit) ? currencyDefinition.minorUnit : 2);
       const amount = (value, field, { optional = false } = {}) => {
         if (optional && (value === undefined || value === null || value === "")) return 0;
@@ -268,6 +460,7 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
           seenProducts.add(dedupeKey);
           const unitSaleMinor = amount(raw.unitSalePrice, "Precio de venta");
           const unitCostMinor = amount(raw.unitCost, "Costo de compra");
+          const baseUnitCostMinor = convertCurrencyMinor(unitCostMinor, currencyDefinition, baseCurrencyDefinition, baseExchangeRate);
           return {
             id: "",
             productId: null,
@@ -277,6 +470,8 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
             currency,
             unitSaleMinor,
             unitCostMinor,
+            baseCostCurrencyCode: baseCurrency,
+            baseUnitCostMinor,
             stockDeducted: false,
           };
         }
@@ -286,11 +481,24 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
         seenProducts.add(productId);
         const product = products.find(item => String(item.id) === productId);
         if (!product) throw new TypeError("Uno de los productos del carrito ya no existe");
-        const productCurrency = String(product.purchaseCostCurrencyCode ?? product.price?.currency ?? "").toUpperCase();
-        if (currency !== productCurrency) throw new TypeError("Todos los productos y sus costos deben usar la moneda " + currency);
+        const productCostCurrency = String(product.purchaseCostCurrencyCode ?? product.price?.currency ?? "").trim().toUpperCase();
+        const productCostCurrencyDefinition = enabledCurrencies.find(item => item.code === productCostCurrency);
+        if (!productCostCurrencyDefinition) throw new TypeError("La moneda del costo de inventario no está habilitada");
         const catalogPrice = product.prices?.[currency] ?? (product.price?.currency === currency ? product.price?.amount : undefined);
         const unitSaleMinor = amount(raw.unitSalePrice === undefined || raw.unitSalePrice === "" ? catalogPrice : raw.unitSalePrice, "Precio de venta");
-        const unitCostMinor = amount(product.purchaseCost, "Costo de compra");
+        const rawPurchaseCost = Number(product.purchaseCost);
+        const purchaseCostPrecision = 10 ** (Number.isInteger(productCostCurrencyDefinition.minorUnit) ? productCostCurrencyDefinition.minorUnit : 2);
+        if (!Number.isFinite(rawPurchaseCost) || rawPurchaseCost < 0 || rawPurchaseCost > 999999999 ||
+            Math.abs(Math.round(rawPurchaseCost * purchaseCostPrecision) / purchaseCostPrecision - rawPurchaseCost) > 1e-8) {
+          throw new TypeError("El costo de inventario no es válido para " + productCostCurrency);
+        }
+        const purchaseCostMinor = Math.round(rawPurchaseCost * purchaseCostPrecision);
+        const costRateToSale = resolveCurrencyExchangeRate(productCostCurrency, currency, usdToNioRate);
+        if (costRateToSale === null) throw new TypeError("Configurá la tasa para convertir el costo de " + productCostCurrency + " a " + currency);
+        const unitCostMinor = convertCurrencyMinor(purchaseCostMinor, productCostCurrencyDefinition, currencyDefinition, costRateToSale);
+        const costRateToBase = resolveCurrencyExchangeRate(productCostCurrency, baseCurrency, usdToNioRate);
+        if (costRateToBase === null) throw new TypeError("Configurá la tasa para convertir el costo de " + productCostCurrency + " a " + baseCurrency);
+        const baseUnitCostMinor = convertCurrencyMinor(purchaseCostMinor, productCostCurrencyDefinition, baseCurrencyDefinition, costRateToBase);
         const stockQuantity = Number(product.stockQuantity ?? 0);
         const isOnOrder = product.attributes?.availability === "on_order";
         const stockDeducted = stockQuantity >= quantity;
@@ -306,6 +514,8 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
           currency,
           unitSaleMinor,
           unitCostMinor,
+          baseCostCurrencyCode: baseCurrency,
+          baseUnitCostMinor,
           stockDeducted,
         };
       });
@@ -349,19 +559,59 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
         if (!rawPayment || typeof rawPayment !== "object" || Array.isArray(rawPayment)) {
           throw new TypeError("La forma de pago inicial " + (index + 1) + " no es válida");
         }
-        const amountMinor = amount(rawPayment.amount, "Importe del pago inicial " + (index + 1));
-        if (amountMinor <= 0) throw new TypeError("Cada forma de pago debe tener un importe mayor que cero");
+        const tenderCurrency = String(rawPayment.currency ?? rawPayment.currencyCode ?? currency).trim().toUpperCase();
+        const tenderCurrencyDefinition = enabledCurrencies.find(item => item.code === tenderCurrency);
+        if (!tenderCurrencyDefinition) throw new TypeError("Seleccioná una moneda habilitada para cada cobro");
+        const tenderScale = 10 ** (Number.isInteger(tenderCurrencyDefinition.minorUnit) ? tenderCurrencyDefinition.minorUnit : 2);
+        const numericAmount = Number(rawPayment.amount);
+        if (rawPayment.amount === undefined || rawPayment.amount === null || rawPayment.amount === "" ||
+            !Number.isFinite(numericAmount) || numericAmount <= 0 || numericAmount > 999999999 ||
+            Math.abs(Math.round(numericAmount * tenderScale) / tenderScale - numericAmount) > 1e-8) {
+          throw new TypeError("Cada importe recibido debe ser mayor que cero y válido para " + tenderCurrency);
+        }
+        const tenderAmountMinor = Math.round(numericAmount * tenderScale);
+        const exchangeRateToOrder = resolveCurrencyExchangeRate(tenderCurrency, currency, usdToNioRate);
+        if (exchangeRateToOrder === null) {
+          throw new TypeError("No hay tasa configurada para convertir " + tenderCurrency + " a " + currency);
+        }
+        const appliedAmountMinor = convertCurrencyMinor(tenderAmountMinor, tenderCurrencyDefinition, currencyDefinition, exchangeRateToOrder);
+        if (appliedAmountMinor <= 0) throw new TypeError("El importe recibido no cubre ninguna unidad mínima de " + currency);
+        const exchangeRateToBase = resolveCurrencyExchangeRate(tenderCurrency, baseCurrency, usdToNioRate);
+        if (exchangeRateToBase === null) {
+          throw new TypeError("No hay tasa configurada para convertir " + tenderCurrency + " a " + baseCurrency);
+        }
+        const baseAmountMinor = convertCurrencyMinor(tenderAmountMinor, tenderCurrencyDefinition, baseCurrencyDefinition, exchangeRateToBase);
         const method = String(rawPayment.paymentMethod ?? rawPayment.method ?? "cash").trim().toLowerCase();
         if (!paymentMethodSet.has(method)) throw new TypeError("Seleccioná una forma de pago válida para cada importe");
-        return { amountMinor, method, paymentKind: "initial", paidAt: soldAt };
+        return {
+          amountMinor: appliedAmountMinor,
+          tenderAmountMinor,
+          tenderCurrency,
+          exchangeRateToOrder,
+          baseCurrency,
+          baseAmountMinor,
+          exchangeRateToBase,
+          method,
+          paymentKind: "initial",
+          paidAt: soldAt,
+        };
       });
       const initialPaymentMinor = initialPayments.reduce((sum, payment) => sum + payment.amountMinor, 0);
-      if (!Number.isSafeInteger(initialPaymentMinor)) throw new TypeError("La suma de los pagos iniciales supera el límite permitido");
-      if (initialPaymentMinor > totalMinor) throw new TypeError("La suma de los pagos iniciales no puede superar el total de la venta");
+      const baseReceivedMinor = initialPayments.reduce((sum, payment) => sum + payment.baseAmountMinor, 0);
+      if (!Number.isSafeInteger(initialPaymentMinor) || !Number.isSafeInteger(baseReceivedMinor)) {
+        throw new TypeError("La suma de los pagos iniciales supera el límite permitido");
+      }
+      if (initialPaymentMinor > totalMinor) throw new TypeError("La suma de los pagos iniciales convertida no puede superar el total de la venta");
       if (paymentType === "cash" && initialPaymentMinor !== totalMinor) {
-        throw new TypeError("En una venta de contado, los pagos recibidos deben cubrir el total de la venta");
+        throw new TypeError("En una venta de contado, los pagos convertidos deben cubrir el total de la venta");
       }
       const balanceMinor = totalMinor - initialPaymentMinor;
+      const baseSubtotalMinor = convertCurrencyMinor(subtotalMinor, currencyDefinition, baseCurrencyDefinition, baseExchangeRate);
+      const baseDiscountMinor = convertCurrencyMinor(discountMinor, currencyDefinition, baseCurrencyDefinition, baseExchangeRate);
+      const baseTotalMinor = baseSubtotalMinor - baseDiscountMinor;
+      const baseExtraExpenseMinor = convertCurrencyMinor(extraExpenseMinor, currencyDefinition, baseCurrencyDefinition, baseExchangeRate);
+      const baseCostMinor = items.reduce((sum, item) => sum + item.baseUnitCostMinor * item.quantity, 0);
+      if (!Number.isSafeInteger(baseCostMinor) || baseCostMinor < 0) throw new TypeError("El costo base de la venta supera el límite permitido");
       const dueDate = String(input.dueDate ?? "").trim() || null;
       if (paymentType === "credit" && balanceMinor > 0) {
         if (!dueDate || !/^\d{4}-\d{2}-\d{2}$/u.test(dueDate) ||
@@ -383,6 +633,8 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
       const order = {
         id: orderId, customerId, customerName: customer?.fullName ?? null, currency, paymentType, isHistorical,
         subtotalMinor, discountMinor, totalMinor, paidMinor: initialPaymentMinor, balanceMinor,
+        baseCurrency, baseExchangeRate, baseSubtotalMinor, baseDiscountMinor, baseTotalMinor, baseExtraExpenseMinor,
+        baseReceivedMinor, baseCostMinor,
         extraExpenseMinor, dueDate: balanceMinor > 0 ? dueDate : null, soldAt, notes, createdAt,
         items, initialPayment, initialPayments: recordedInitialPayments,
       };
@@ -420,9 +672,17 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
         : (await repository.listSaleOrders({ orderId: normalizedId, limit: 1 }))[0] ?? null;
       if (!order) throw new TypeError("La cuenta de crédito no existe");
       if (order.paymentType !== "credit") throw new TypeError("Solo se pueden registrar abonos en ventas al crédito");
+      const enabledCurrencies = await repository.listEnabledCurrencies();
       const currency = String(order.currency ?? "").toUpperCase();
-      const currencyDefinition = (await repository.listEnabledCurrencies()).find(item => item.code === currency);
+      const currencyDefinition = enabledCurrencies.find(item => item.code === currency);
       if (!currencyDefinition) throw new TypeError("La moneda de la cuenta ya no está habilitada");
+      const savedCurrencySettings = typeof repository.getCurrencySettings === "function"
+        ? await repository.getCurrencySettings()
+        : { baseCurrency: order.baseCurrency || currency, usdToNioRate: null };
+      const baseCurrency = String(order.baseCurrency ?? savedCurrencySettings?.baseCurrency ?? currency).trim().toUpperCase();
+      const baseCurrencyDefinition = enabledCurrencies.find(item => item.code === baseCurrency);
+      if (!baseCurrencyDefinition) throw new TypeError("La moneda base contable de la cuenta ya no está habilitada");
+      const usdToNioRate = savedCurrencySettings?.usdToNioRate;
       const precision = 10 ** (Number.isInteger(currencyDefinition.minorUnit) ? currencyDefinition.minorUnit : 2);
       const rawPayments = Array.isArray(input.payments)
         ? input.payments
@@ -434,25 +694,44 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
         if (!rawPayment || typeof rawPayment !== "object" || Array.isArray(rawPayment)) {
           throw new TypeError("La forma de pago " + (index + 1) + " no es válida");
         }
+        const tenderCurrency = String(rawPayment.currency ?? rawPayment.currencyCode ?? currency).trim().toUpperCase();
+        const tenderCurrencyDefinition = enabledCurrencies.find(item => item.code === tenderCurrency);
+        if (!tenderCurrencyDefinition) throw new TypeError("Seleccioná una moneda habilitada para cada cobro");
+        const tenderScale = 10 ** (Number.isInteger(tenderCurrencyDefinition.minorUnit) ? tenderCurrencyDefinition.minorUnit : 2);
         const numericAmount = Number(rawPayment.amount);
         if (rawPayment.amount === undefined || rawPayment.amount === null || rawPayment.amount === "" ||
             !Number.isFinite(numericAmount) || numericAmount <= 0 || numericAmount > 999999999 ||
-            Math.abs(Math.round(numericAmount * precision) / precision - numericAmount) > 1e-8) {
-          throw new TypeError("Cada importe del abono debe ser mayor que cero y válido para " + currency);
+            Math.abs(Math.round(numericAmount * tenderScale) / tenderScale - numericAmount) > 1e-8) {
+          throw new TypeError("Cada importe del abono debe ser mayor que cero y válido para " + tenderCurrency);
         }
+        const tenderAmountMinor = Math.round(numericAmount * tenderScale);
+        const exchangeRateToOrder = resolveCurrencyExchangeRate(tenderCurrency, currency, usdToNioRate);
+        if (exchangeRateToOrder === null) {
+          throw new TypeError("No hay tasa configurada para convertir " + tenderCurrency + " a " + currency);
+        }
+        const amountMinor = convertCurrencyMinor(tenderAmountMinor, tenderCurrencyDefinition, currencyDefinition, exchangeRateToOrder);
+        if (amountMinor <= 0) throw new TypeError("El importe recibido no cubre ninguna unidad mínima de " + currency);
+        const exchangeRateToBase = resolveCurrencyExchangeRate(tenderCurrency, baseCurrency, usdToNioRate);
+        if (exchangeRateToBase === null) {
+          throw new TypeError("No hay tasa configurada para convertir " + tenderCurrency + " a " + baseCurrency);
+        }
+        const baseAmountMinor = convertCurrencyMinor(tenderAmountMinor, tenderCurrencyDefinition, baseCurrencyDefinition, exchangeRateToBase);
         const method = String(rawPayment.paymentMethod ?? rawPayment.method ?? "cash").trim().toLowerCase();
         if (!["cash", "transfer", "card", "other"].includes(method)) {
           throw new TypeError("Seleccioná una forma de pago válida para cada importe");
         }
-        return { amountMinor: Math.round(numericAmount * precision), method };
+        return { amountMinor, tenderAmountMinor, tenderCurrency, exchangeRateToOrder, baseAmountMinor, baseCurrency, exchangeRateToBase, method };
       });
       const amountMinor = payments.reduce((sum, payment) => sum + payment.amountMinor, 0);
-      if (!Number.isSafeInteger(amountMinor)) throw new TypeError("La suma del abono supera el límite permitido");
+      const baseAmountMinor = payments.reduce((sum, payment) => sum + payment.baseAmountMinor, 0);
+      if (!Number.isSafeInteger(amountMinor) || !Number.isSafeInteger(baseAmountMinor)) {
+        throw new TypeError("La suma del abono convertido supera el límite permitido");
+      }
       const balanceMinor = Number.isSafeInteger(order.balanceMinor)
         ? order.balanceMinor
         : Math.round(Number(order.balance ?? 0) * precision);
       if (balanceMinor <= 0) throw new TypeError("Esta cuenta ya está liquidada; no admite más abonos");
-      if (amountMinor > balanceMinor) throw new TypeError("El abono no puede superar el saldo pendiente de " + (balanceMinor / precision) + " " + currency);
+      if (amountMinor > balanceMinor) throw new TypeError("El abono convertido no puede superar el saldo pendiente de " + (balanceMinor / precision) + " " + currency);
       const paidAt = String(input.paidAt ?? "").trim();
       if (!/^\d{4}-\d{2}-\d{2}$/u.test(paidAt) ||
           new Date(paidAt + "T12:00:00Z").toISOString().slice(0, 10) !== paidAt ||
@@ -461,10 +740,16 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
       }
       const createdAtValue = typeof clock === "function" ? clock() : new Date();
       const createdAt = (createdAtValue instanceof Date ? createdAtValue : new Date(createdAtValue)).toISOString();
-      const paymentRows = payments.map((payment, index) => ({
+      const paymentRows = payments.map(payment => ({
         id: String(typeof idFactory === "function" ? idFactory() : globalThis.crypto.randomUUID()),
         orderId: normalizedId,
         amountMinor: payment.amountMinor,
+        tenderAmountMinor: payment.tenderAmountMinor,
+        tenderCurrency: payment.tenderCurrency,
+        exchangeRateToOrder: payment.exchangeRateToOrder,
+        baseAmountMinor: payment.baseAmountMinor,
+        baseCurrency: payment.baseCurrency,
+        exchangeRateToBase: payment.exchangeRateToBase,
         method: payment.method,
         paymentKind: "installment",
         paidAt,
@@ -706,6 +991,11 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
       const settings = normalizeCatalogSettings(input, { enabledCurrencies: currencies });
       return repository.saveCatalogSettings(settings);
     },
+    async updateCurrencySettings(input) {
+      if (typeof repository.saveCurrencySettings !== "function") throw new Error("Currency settings persistence is not available");
+      const currencies = await repository.listEnabledCurrencies();
+      return repository.saveCurrencySettings(normalizeCurrencySettings(input,{enabledCurrencies:currencies}));
+    },
 
     async listSuppliers() {
       if (typeof repository.listSuppliers !== "function") throw new Error("Supplier directory is not available in this repository");
@@ -791,20 +1081,51 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
       const supplier = suppliers.find(item => item.id === supplierId && item.isActive);
       if (!supplier) throw new TypeError("Seleccioná un proveedor activo");
       const currency = String(input.currency ?? supplier.currencyCode).trim().toUpperCase();
-      const currencyDefinition = (await repository.listEnabledCurrencies()).find(item => item.code === currency);
+      const enabledCurrencies = await repository.listEnabledCurrencies();
+      const currencyDefinition = enabledCurrencies.find(item => item.code === currency);
       if (!currencyDefinition || currency !== supplier.currencyCode) {
         throw new TypeError("La moneda de la compra debe coincidir con la moneda habitual del proveedor");
       }
-      const precision = 10 ** (Number.isInteger(currencyDefinition.minorUnit) ? currencyDefinition.minorUnit : 2);
+
+      const currencySettings = typeof repository.getCurrencySettings === "function"
+        ? await repository.getCurrencySettings()
+        : DEFAULT_CURRENCY_SETTINGS;
+      const baseCurrency = String(currencySettings?.baseCurrency ?? DEFAULT_CURRENCY_SETTINGS.baseCurrency).trim().toUpperCase();
+      const baseCurrencyDefinition = enabledCurrencies.find(item => item.code === baseCurrency);
+      if (!baseCurrencyDefinition || !["USD", "NIO"].includes(baseCurrency)) {
+        throw new TypeError("Configurá una moneda base contable habilitada (USD o NIO)");
+      }
+
+      let exchangeRate = 1;
+      if (currency !== baseCurrency) {
+        const usdToNioRate = Number(currencySettings?.usdToNioRate);
+        if (!Number.isFinite(usdToNioRate) || usdToNioRate <= 0) {
+          throw new TypeError("Configurá la tasa vigente 1 USD = C$… en Ajustes → Monedas y tasa de cambio antes de registrar compras en otra moneda");
+        }
+        if (baseCurrency === "NIO" && currency === "USD") exchangeRate = usdToNioRate;
+        else if (baseCurrency === "USD" && currency === "NIO") exchangeRate = 1 / usdToNioRate;
+        else throw new TypeError("No existe una conversión habilitada entre " + currency + " y " + baseCurrency);
+      }
+      exchangeRate = Number(exchangeRate.toFixed(10));
+      if (!Number.isFinite(exchangeRate) || exchangeRate <= 0) throw new TypeError("La tasa de cambio calculada no es válida");
+
+      const transactionScale = 10 ** (Number.isInteger(currencyDefinition.minorUnit) ? currencyDefinition.minorUnit : 2);
+      const baseScale = 10 ** (Number.isInteger(baseCurrencyDefinition.minorUnit) ? baseCurrencyDefinition.minorUnit : 2);
       const amount = (value, field, { optional = false } = {}) => {
         if (optional && (value === undefined || value === null || value === "")) return 0;
         const numeric = Number(value);
         if (!Number.isFinite(numeric) || numeric < 0 || numeric > 999999999 ||
-            Math.abs(Math.round(numeric * precision) / precision - numeric) > 1e-8) {
+            Math.abs(Math.round(numeric * transactionScale) / transactionScale - numeric) > 1e-8) {
           throw new TypeError(field + " no es válido para " + currency);
         }
-        return Math.round(numeric * precision);
+        return Math.round(numeric * transactionScale);
       };
+      const toBaseMinor = transactionMinor => {
+        const converted = Math.round((transactionMinor / transactionScale) * exchangeRate * baseScale + Number.EPSILON);
+        if (!Number.isSafeInteger(converted) || converted < 0) throw new TypeError("El costo convertido supera el límite permitido");
+        return converted;
+      };
+
       const products = await repository.listProducts();
       const seen = new Set();
       const items = input.items.map(raw => {
@@ -813,27 +1134,35 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
         seen.add(productId);
         const product = products.find(item => String(item.id) === productId);
         if (!product) throw new TypeError("Uno de los productos de la compra ya no existe");
-        const productCurrency = String(product.purchaseCostCurrencyCode ?? product.price?.currency ?? "").toUpperCase();
-        if (productCurrency !== currency) {
-          throw new TypeError("El costo de " + product.name + " está registrado en " + productCurrency + ". No se puede mezclar ni convertir monedas automáticamente");
-        }
         const quantity = Number(raw.quantity);
         if (!Number.isSafeInteger(quantity) || quantity < 1 || quantity > 100000) {
           throw new TypeError("La cantidad de cada producto debe ser un entero entre 1 y 100000");
         }
         const unitCostMinor = amount(raw.unitCost, "Costo unitario");
+        const unitCostBaseMinor = toBaseMinor(unitCostMinor);
+        const lineTotalMinor = unitCostMinor * quantity;
+        const lineTotalBaseMinor = unitCostBaseMinor * quantity;
+        if (!Number.isSafeInteger(lineTotalMinor) || !Number.isSafeInteger(lineTotalBaseMinor)) {
+          throw new TypeError("El total de una línea de compra supera el límite permitido");
+        }
         return {
           id: String(typeof idFactory === "function" ? idFactory() : globalThis.crypto.randomUUID()),
           movementId: "stock-purchase-" + String(typeof idFactory === "function" ? idFactory() : globalThis.crypto.randomUUID()),
-          productId, productName: product.name, quantity, unitCostMinor,
-          lineTotalMinor: unitCostMinor * quantity,
+          productId, productName: product.name, quantity, unitCostMinor, lineTotalMinor,
+          unitCostBaseMinor, lineTotalBaseMinor,
         };
       });
       const subtotalMinor = items.reduce((sum, item) => sum + item.lineTotalMinor, 0);
-      if (!Number.isSafeInteger(subtotalMinor) || subtotalMinor > 999999999999999) throw new TypeError("El subtotal de la compra supera el límite permitido");
+      const baseSubtotalMinor = items.reduce((sum, item) => sum + item.lineTotalBaseMinor, 0);
+      if (!Number.isSafeInteger(subtotalMinor) || subtotalMinor > 999999999999999 ||
+          !Number.isSafeInteger(baseSubtotalMinor) || baseSubtotalMinor > 999999999999999) {
+        throw new TypeError("El subtotal convertido de la compra supera el límite permitido");
+      }
       const discountMinor = amount(input.discount ?? 0, "Descuento");
       if (discountMinor > subtotalMinor) throw new TypeError("El descuento no puede superar el subtotal");
       const totalMinor = subtotalMinor - discountMinor;
+      const baseDiscountMinor = Math.min(baseSubtotalMinor, toBaseMinor(discountMinor));
+      const baseTotalMinor = baseSubtotalMinor - baseDiscountMinor;
       const paidMinor = amount(input.initialPayment ?? 0, "Abono inicial");
       if (paidMinor > totalMinor) throw new TypeError("El abono inicial no puede superar el total de la compra");
       const purchasedAt = String(input.purchasedAt ?? "").trim();
@@ -857,9 +1186,13 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
       const timestampValue = typeof clock === "function" ? clock() : new Date();
       const createdAt = (timestampValue instanceof Date ? timestampValue : new Date(timestampValue)).toISOString();
       return repository.createPurchaseOrder({
-        id, supplierId, currency, invoiceNumber, subtotalMinor, discountMinor, totalMinor,
+        id, supplierId, currency, baseCurrency, exchangeRate, invoiceNumber, subtotalMinor, discountMinor, totalMinor,
+        baseSubtotalMinor, baseDiscountMinor, baseTotalMinor,
         paidMinor, balanceMinor: totalMinor - paidMinor, dueDate: dueDate || null,
-        purchasedAt, notes, items, initialPaymentId: paymentId, paymentMethod,
+        purchasedAt, notes, items, initialPaymentId: paymentId, paymentMethod, createdAt,
+        initialPaymentBaseCurrency: baseCurrency,
+        initialPaymentBaseAmountMinor: toBaseMinor(paidMinor),
+        initialPaymentExchangeRateToBase: exchangeRate,
         movementReason: invoiceNumber ? "Entrada por compra · Factura " + invoiceNumber : "Entrada por compra",
       });
     },
@@ -870,8 +1203,10 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
       if (!order) throw new TypeError("La compra no existe");
       if (Number(order.balance) <= 0) throw new TypeError("La compra ya está pagada");
       const currency = String(order.currency).toUpperCase();
-      const currencyDefinition = (await repository.listEnabledCurrencies()).find(item => item.code === currency);
-      const precision = 10 ** (currencyDefinition?.minorUnit ?? 2);
+      const enabledCurrencies = await repository.listEnabledCurrencies();
+      const currencyDefinition = enabledCurrencies.find(item => item.code === currency);
+      if (!currencyDefinition) throw new TypeError("La moneda de la compra ya no está habilitada");
+      const precision = 10 ** (currencyDefinition.minorUnit ?? 2);
       const numeric = Number(input.amount);
       if (!Number.isFinite(numeric) || numeric <= 0 || numeric > order.balance ||
           Math.abs(Math.round(numeric * precision) / precision - numeric) > 1e-8) {
@@ -884,9 +1219,23 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
           new Date(paidAt + "T12:00:00Z").toISOString().slice(0, 10) !== paidAt) {
         throw new TypeError("La fecha del abono no es válida");
       }
+      const currencySettings = typeof repository.getCurrencySettings === "function"
+        ? await repository.getCurrencySettings()
+        : DEFAULT_CURRENCY_SETTINGS;
+      const baseCurrency = String(currencySettings?.baseCurrency ?? DEFAULT_CURRENCY_SETTINGS.baseCurrency).trim().toUpperCase();
+      const baseCurrencyDefinition = enabledCurrencies.find(item => item.code === baseCurrency);
+      if (!baseCurrencyDefinition || !["NIO", "USD"].includes(baseCurrency)) {
+        throw new TypeError("Configurá una moneda base contable habilitada (NIO o USD)");
+      }
+      const exchangeRateToBase = resolveCurrencyExchangeRate(currency, baseCurrency, currencySettings?.usdToNioRate);
+      if (exchangeRateToBase === null) {
+        throw new TypeError("Configurá la tasa vigente 1 USD = C$… antes de registrar pagos a proveedores en otra moneda");
+      }
+      const amountMinor = Math.round(numeric * precision);
+      const baseAmountMinor = convertCurrencyMinor(amountMinor, currencyDefinition, baseCurrencyDefinition, exchangeRateToBase);
       return repository.registerPurchasePayment(orderId, {
         id: String(typeof idFactory === "function" ? idFactory() : globalThis.crypto.randomUUID()),
-        amountMinor: Math.round(numeric * precision), paymentMethod, paidAt,
+        amountMinor, paymentMethod, paidAt, baseCurrency, baseAmountMinor, exchangeRateToBase,
       });
     },
 
@@ -903,15 +1252,12 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
     },
 
     async getAdminBootstrapData() {
-      const [products, categories, currencies, fieldDefinitions, settings, contacts] = await Promise.all([
-        repository.listProducts(),
-        repository.listCategories(),
-        repository.listEnabledCurrencies(),
-        repository.listFieldDefinitions(),
-        repository.getCatalogSettings(),
-        repository.listBusinessContacts(),
+      const [products, categories, currencies, fieldDefinitions, settings, contacts, currencySettings] = await Promise.all([
+        repository.listProducts(), repository.listCategories(), repository.listEnabledCurrencies(),
+        repository.listFieldDefinitions(), repository.getCatalogSettings(), repository.listBusinessContacts(),
+        typeof repository.getCurrencySettings==="function" ? repository.getCurrencySettings() : Promise.resolve({...DEFAULT_CURRENCY_SETTINGS}),
       ]);
-      return { products, categories, currencies, fieldDefinitions, settings, contacts };
+      return { products, categories, currencies, fieldDefinitions, settings, contacts, currencySettings };
     },
   });
 }
