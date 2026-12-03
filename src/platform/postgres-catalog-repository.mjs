@@ -971,7 +971,7 @@ export class PostgresCatalogRepository {
         baseCost: row.base_currency_code == null || Number(row.base_cost_item_count) !== Number(row.item_count)
           ? null : Number(row.base_cost_minor) / baseScale,
         baseNetProfit: row.base_total_minor == null || row.base_extra_expense_minor == null ||
-          Number(row.base_currency_code == null || Number(row.base_cost_item_count) !== Number(row.item_count))
+          row.base_currency_code == null || Number(row.base_cost_item_count) !== Number(row.item_count)
           ? null : (Number(row.base_total_minor) - Number(row.base_cost_minor) - Number(row.base_extra_expense_minor)) / baseScale,
         totalRevenue: total, totalCost: cost, extraExpense: expenses, netProfit: total - cost - expenses,
         dueDate: row.due_date == null ? null : String(row.due_date), soldAt: String(row.sold_at),
