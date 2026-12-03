@@ -820,6 +820,7 @@ async function openPurchasePayment(id) {
   $("#purchase-payment-title").textContent="Abonos · "+order.supplierName;
   $("#purchase-payment-summary").textContent="Total "+formatMoney(order.total,order.currency)+" · Pendiente "+formatMoney(order.balance,order.currency);
   $("#purchase-payment-amount").max=String(order.balance);$("#purchase-payment-amount").value="";
+  $("#purchase-payment-kind").value=order.status==="reserved"?"pickup":"installment";
   $("#purchase-payment-form").hidden=Number(order.balance)<=0;
   setDayFirstDateInputValue($("#purchase-payment-date"),currentLocalDate());
   $("#purchase-payment-history").innerHTML='<li class="muted">Cargando pagos…</li>';
