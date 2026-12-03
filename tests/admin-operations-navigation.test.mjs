@@ -165,7 +165,7 @@ test("Settings module groups existing configuration controls into five operation
 
 test("PWA shell precaches the operation controller and rotates its shell cache",()=>{
   assert.match(html,/admin-operations-navigation\.js\?v=20261130-settings-operations-v1/u);
-  assert.match(worker,/perfumeria-jb-admin-shell-v56/u);
+  assert.match(worker,/perfumeria-jb-admin-shell-v57/u);
   assert.match(worker,/"\/assets\/admin-operations-navigation\.js"/u);
   assert.match(worker,/cache\.addAll\(STATIC_ASSETS\)/u);
 });
