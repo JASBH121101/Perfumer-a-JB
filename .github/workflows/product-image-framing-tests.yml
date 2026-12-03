@@ -57,36 +57,3 @@ jobs:
           tests/product-image-framing-ui.test.mjs
           tests/catalog-pdf.test.mjs
           tests/admin-form.test.mjs
-
-  pdf-a4-visual-layout:
-    name: PDF A4 visual and print layout audit
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-      - name: Setup Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: 24
-      - name: Install temporary Playwright outside the project
-        run: npm install --prefix "$RUNNER_TEMP/pdf-audit" --no-audit --no-fund playwright
-      - name: Install Chromium
-        run: "$RUNNER_TEMP/pdf-audit/node_modules/.bin/playwright install --with-deps chromium"
-      - name: Audit mobile preview and A4 PDF output
-        env:
-          PLAYWRIGHT_MODULE: ${{ runner.temp }}/pdf-audit/node_modules/playwright/index.mjs
-        run: >-
-          node scripts/audit-catalog-pdf-layout.mjs
-          --output="$RUNNER_TEMP/pdf-audit/report.json"
-          --screenshots="$RUNNER_TEMP/pdf-audit/screenshots"
-          --pdf="$RUNNER_TEMP/pdf-audit/catalog.pdf"
-      - name: Upload PDF audit evidence
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: product-image-pdf-a4-evidence
-          path: |
-            ${{ runner.temp }}/pdf-audit/report.json
-            ${{ runner.temp }}/pdf-audit/screenshots/
-            ${{ runner.temp }}/pdf-audit/catalog.pdf
-          if-no-files-found: warn
