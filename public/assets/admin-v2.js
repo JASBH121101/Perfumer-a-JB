@@ -2183,7 +2183,7 @@ function renderSalesTable(rows) {
   body.innerHTML=rows.map(s=>{
     const revenue=Number(s.totalRevenue??s.unitSalePrice*s.quantity),cost=Number(s.totalCost??s.unitCost*s.quantity);
     const net=Number(s.netProfit??(revenue-cost-Number(s.extraExpense||0)));
-    const meta=[s.isHistorical?"Venta histórica · Sin movimiento de inventario":"",s.customerName?"Cliente: "+s.customerName:"",s.isCredit?"Al crédito · Pendiente: "+formatMoney(s.balance,s.currency):s.orderId?"Contado":"",s.discount?"Descuento: "+formatMoney(s.discount,s.currency):""].filter(Boolean).join(" · ");
+    const meta=[s.isHistorical?"Venta histórica · Sin movimiento de inventario":"",s.customerName?"Cliente: "+s.customerName:"",s.isCredit?"Al crédito · Pendiente: "+formatMoney(s.balance,s.currency):s.orderId?"Contado":"",s.discount?"Descuento: "+formatMoney(s.discount,s.currency):"",s.baseCurrency&&s.baseTotal!=null?"Contable: "+formatMoney(s.baseTotal,s.baseCurrency):""].filter(Boolean).join(" · ");
     const product='<strong>'+escapeHtml(s.productName)+'</strong>'+(meta?'<small class="sales-row-meta">'+escapeHtml(meta)+'</small>':"");
     const action=s.orderId?'<span class="muted">—</span>':'<button type="button" data-delete-sale="'+escapeHtml(s.id)+'">Eliminar</button>';
     return '<tr><td data-label="Fecha">'+escapeHtml(s.soldAt)+'</td><td data-label="Producto">'+product+'</td><td data-label="Cantidad">'+s.quantity+'</td><td data-label="Venta">'+formatMoney(revenue,s.currency)+'</td><td data-label="Costo">'+formatMoney(cost,s.currency)+'</td><td data-label="Ganancia neta">'+formatMoney(net,s.currency)+'</td><td data-label="Acción">'+action+'</td></tr>';
@@ -2233,7 +2233,15 @@ function renderCreditPaymentHistory(payments) {
   const list=$("#credit-payment-history");if(!list)return;
   const methodLabels={cash:"Efectivo",transfer:"Transferencia",card:"Tarjeta",other:"Otro"};
   const kindLabels={initial:"Prima inicial",installment:"Abono"};
-  list.innerHTML=payments.map(payment=>'<li><span><strong>'+escapeHtml(kindLabels[payment.paymentKind]||"Pago")+'</strong><small>'+escapeHtml(payment.paidAt)+' · '+escapeHtml(methodLabels[payment.paymentMethod]||"Otro")+'</small></span><strong>'+formatMoney(payment.amount,payment.currency)+'</strong></li>').join("")||'<li class="muted">Esta cuenta todavía no tiene pagos registrados.</li>';
+  list.innerHTML=payments.map(payment=>{
+    const applied=payment.appliedCurrency&&payment.appliedCurrency!==payment.currency
+      ?'<small>Aplicado a la factura: '+formatMoney(payment.appliedAmount,payment.appliedCurrency)+' · Tasa '+Number(payment.exchangeRateToOrder||0).toLocaleString("es-NI",{maximumFractionDigits:10})+'</small>'
+      :"";
+    const base=payment.baseCurrency&&payment.baseAmount!=null
+      ?'<small>Valor contable: '+formatMoney(payment.baseAmount,payment.baseCurrency)+'</small>'
+      :"";
+    return '<li><span><strong>'+escapeHtml(kindLabels[payment.paymentKind]||"Pago")+'</strong><small>'+escapeHtml(payment.paidAt)+' · '+escapeHtml(methodLabels[payment.paymentMethod]||"Otro")+'</small>'+applied+base+'</span><strong>'+formatMoney(payment.amount,payment.currency)+'</strong></li>';
+  }).join("")||'<li class="muted">Esta cuenta todavía no tiene pagos registrados.</li>';
 }
 async function loadCreditPaymentHistory(orderId) {
   const list=$("#credit-payment-history");
@@ -2246,7 +2254,7 @@ async function openCreditPaymentDialog(orderId) {
   if(!order)return;
   activeCreditOrderId=String(order.id);
   $("#credit-payment-title").textContent="Pagos · "+(order.customerName||"Cliente");
-  $("#credit-payment-order-summary").textContent="Venta "+order.soldAt+" · Total "+formatMoney(order.total,order.currency)+" · Cobrado "+formatMoney(order.paid,order.currency)+" · Saldo "+formatMoney(order.balance,order.currency);
+  $("#credit-payment-order-summary").textContent="Venta "+order.soldAt+" · Total "+formatMoney(order.total,order.currency)+" · Cobrado "+formatMoney(order.paid,order.currency)+" · Saldo "+formatMoney(order.balance,order.currency)+(order.baseCurrency&&order.baseTotal!=null?" · Contable "+formatMoney(order.baseTotal,order.baseCurrency):"");
   resetCreditPaymentLines();
   setDayFirstDateMinimum($("#credit-payment-date"),order.soldAt||"");
   setDayFirstDateInputValue($("#credit-payment-date"),currentLocalDate());
@@ -2333,7 +2341,15 @@ function renderCustomerProfile(orders) {
         const rows=Array.isArray(result.payments)?result.payments:[];
         const method={cash:"Efectivo",transfer:"Transferencia",card:"Tarjeta",other:"Otro"};
         const kind={initial:"Prima inicial",installment:"Abono"};
-        if(list)list.innerHTML=rows.map(payment=>'<li><span><strong>'+escapeHtml(kind[payment.paymentKind]||"Pago")+'</strong><small>'+escapeHtml(payment.paidAt||"")+' · '+escapeHtml(method[payment.paymentMethod]||"Otro")+'</small></span><strong>'+formatMoney(payment.amount,payment.currency)+'</strong></li>').join("")||'<li class="muted">No hay pagos registrados.</li>';
+        if(list)list.innerHTML=rows.map(payment=>{
+          const applied=payment.appliedCurrency&&payment.appliedCurrency!==payment.currency
+            ?'<small>Aplicado a la factura: '+formatMoney(payment.appliedAmount,payment.appliedCurrency)+'</small>'
+            :"";
+          const base=payment.baseCurrency&&payment.baseAmount!=null
+            ?'<small>Valor contable: '+formatMoney(payment.baseAmount,payment.baseCurrency)+'</small>'
+            :"";
+          return '<li><span><strong>'+escapeHtml(kind[payment.paymentKind]||"Pago")+'</strong><small>'+escapeHtml(payment.paidAt||"")+' · '+escapeHtml(method[payment.paymentMethod]||"Otro")+'</small>'+applied+base+'</span><strong>'+formatMoney(payment.amount,payment.currency)+'</strong></li>';
+        }).join("")||'<li class="muted">No hay pagos registrados.</li>';
         details.dataset.loaded="true";
       }catch(error){if(list)list.innerHTML='<li class="muted">'+escapeHtml(error.message)+'</li>';}
       finally{details.dataset.loading="false";}
