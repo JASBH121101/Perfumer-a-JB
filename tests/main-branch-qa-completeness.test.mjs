@@ -45,5 +45,5 @@ test("The main-branch audit keeps the real storefront measurement read-only", ()
 
 test("Browser runtime remains shared instead of installing a second Chromium", () => {
   assert.equal((workflow.match(/playwright install --with-deps chromium/gu) || []).length, 1);
-  assert.match(workflow, /PLAYWRIGHT_MODULE: \$\{\{ runner\.temp \}\/jb-expert-qa\/node_modules\/playwright\/index\.mjs/u);
+  assert.ok(workflow.includes("PLAYWRIGHT_MODULE: ${{ runner.temp }}/jb-expert-qa/node_modules/playwright/index.mjs"));
 });
