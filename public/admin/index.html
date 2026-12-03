@@ -617,6 +617,7 @@
               <label>Fecha de compra<input id="purchase-date" name="purchasedAt" type="text" required inputmode="numeric" pattern="[0-9]{2}/[0-9]{2}/[0-9]{4}" maxlength="10" autocomplete="off" data-date-format="dmy" title="Formato DD/MM/AAAA"></label>
               <label>Moneda<select id="purchase-currency" name="currency" required></select></label>
               <label>Factura / referencia<input id="purchase-invoice" name="invoiceNumber" maxlength="80"></label>
+              <label>Estado de mercancía<select id="purchase-status" name="status"><option value="received" selected>Ya recibí los productos · ingresar al inventario</option><option value="reserved">Solo apartado · pendiente de retiro</option></select><small class="muted">Una compra apartada no aumenta el inventario hasta registrar su recepción.</small></label>
               <p id="purchase-fx-summary" class="muted field-wide" role="status" aria-live="polite">La conversión se calcula con la tasa configurada en Ajustes.</p>
               <div class="field-wide purchase-item-builder">
                 <div class="form-grid">
@@ -638,6 +639,7 @@
               </div>
               <label>Descuento<input id="purchase-discount" name="discount" type="number" min="0" step="0.01" value="0"></label>
               <label>Abono inicial<input id="purchase-initial-payment" name="initialPayment" type="number" min="0" step="0.01" value="0"></label>
+              <label>Concepto del primer pago<select id="purchase-initial-payment-kind" name="initialPaymentKind"><option value="reservation" selected>Apartado / reserva</option><option value="pickup">Pago al retirar</option><option value="installment">Abono adicional</option></select></label>
               <label>Forma de pago<select id="purchase-payment-method" name="paymentMethod"><option value="cash">Efectivo</option><option value="transfer">Transferencia</option><option value="card">Tarjeta</option><option value="other">Otro</option></select></label>
               <label>Vencimiento (si queda saldo)<input id="purchase-due-date" name="dueDate" type="text" inputmode="numeric" pattern="[0-9]{2}/[0-9]{2}/[0-9]{4}" maxlength="10" autocomplete="off" data-date-format="dmy" title="Formato DD/MM/AAAA"></label>
               <label class="field-wide">Notas<input id="purchase-notes" name="notes" maxlength="500"></label>
@@ -679,6 +681,7 @@
           <p id="purchase-payment-summary" class="muted"></p>
           <form id="purchase-payment-form" class="form-grid">
             <label>Importe del abono<input id="purchase-payment-amount" type="number" min="0.01" step="0.01" required></label>
+            <label>Concepto del pago<select id="purchase-payment-kind"><option value="pickup" selected>Pago al retirar</option><option value="reservation">Apartado / reserva</option><option value="installment">Abono adicional</option></select></label>
             <label>Fecha<input id="purchase-payment-date" type="text" required inputmode="numeric" pattern="[0-9]{2}/[0-9]{2}/[0-9]{4}" maxlength="10" autocomplete="off" data-date-format="dmy" title="Formato DD/MM/AAAA"></label>
             <label class="field-wide">Forma de pago<select id="purchase-payment-method"><option value="cash">Efectivo</option><option value="transfer">Transferencia</option><option value="card">Tarjeta</option><option value="other">Otro</option></select></label>
             <div class="field-wide"><button class="button button-dark" type="submit">Registrar abono</button><p id="purchase-payment-message" class="form-message" role="status" aria-live="polite"></p></div>
