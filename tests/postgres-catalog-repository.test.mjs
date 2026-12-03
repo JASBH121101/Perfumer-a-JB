@@ -210,6 +210,57 @@ test("sales summary converts minor units and calculates gross and net profit sep
   ]);
 });
 
+test("financial reconciliation consolidates only compatible currency snapshots and exposes cash controls", async () => {
+  const database = new FakePostgresDatabase();
+  const originalAll = database.all.bind(database);
+  database.all = (sql, values) => {
+    if (sql.includes("WITH item_totals")) {
+      assert.equal(values.length, 5, "sales snapshot query must bind the four item/payment currencies and accounting base");
+      return [{
+        order_count: 2, revenue_minor: 20000, cost_minor: 5000,
+        selling_expense_minor: 500, collected_minor: 15000, outstanding_minor: 5000,
+      }];
+    }
+    if (sql.includes("operating_expense_minor")) return [{ operating_expense_minor: 250, included_count: 1 }];
+    if (sql.includes("WITH cash_events")) return [{
+      direction: "inflow", source: "sale", payment_method: "cash", currency_code: "NIO",
+      base_currency_code: "NIO", event_count: 1, amount_minor: 5000,
+      base_amount_minor: 5000, unconverted_count: 0,
+    }];
+    if (sql.includes("FROM sales_orders o LEFT JOIN payment_totals")) return [{
+      source: "sales", currency_code: "NIO", order_count: 2, mismatch_count: 1, difference_minor: 500,
+    }];
+    if (sql.includes("FROM purchase_orders po LEFT JOIN payment_totals")) return [{
+      source: "purchases", currency_code: "USD", order_count: 1, mismatch_count: 0, difference_minor: 0,
+    }];
+    if (sql.includes("AS legacy_sales")) return [{
+      legacy_sales: 3, sales_orders: 1, purchases: 2, operating_expenses: 4, sales_payments: 5,
+    }];
+    if (sql.includes("SELECT source, event_date, currency_code")) return [{
+      source: "sale collection", event_date: "2026-12-01", currency_code: "USD",
+      base_currency_code: "NIO", exchange_rate: 36.5, event_count: 2,
+    }];
+    return originalAll(sql, values);
+  };
+  const repository = new PostgresCatalogRepository(database);
+  const report = await repository.getFinancialReconciliation();
+  assert.equal(report.baseCurrency, "NIO");
+  assert.equal(report.summary.revenue, 200);
+  assert.equal(report.summary.cost, 50);
+  assert.equal(report.summary.collected, 150);
+  assert.equal(report.summary.outstanding, 50);
+  assert.equal(report.summary.operatingExpenses, 2.5);
+  assert.equal(report.summary.netProfit, 142.5);
+  assert.equal(report.cashMovements[0].amount, 50);
+  assert.equal(report.cashMovements[0].baseAmount, 50);
+  assert.equal(report.reconciliation[0].mismatchCount, 1);
+  assert.equal(report.reconciliation[1].mismatchCount, 0);
+  assert.deepEqual(report.unconverted, {
+    legacySales: 3, salesOrders: 1, purchases: 2, operatingExpenses: 4, salesPayments: 5,
+  });
+  assert.equal(report.rateAudit[0].exchangeRate, 36.5);
+});
+
 test("sales listing preserves whether stock was actually deducted", async () => {
   const database = new FakePostgresDatabase();
   const originalAll = database.all.bind(database);
