@@ -6,7 +6,8 @@ const html = readFileSync(new URL("../public/index.html", import.meta.url), "utf
 const store = readFileSync(new URL("../public/assets/store.js", import.meta.url), "utf8");
 const advisor = readFileSync(new URL("../public/assets/advisor-ui.js", import.meta.url), "utf8");
 const worker = readFileSync(new URL("../src/worker/index.mjs", import.meta.url), "utf8");
-const css = readFileSync(new URL("../public/assets/styles.css", import.meta.url), "utf8");
+const css = readFileSync(new URL("../public/assets/shopify-catalog.css", import.meta.url), "utf8");
+const commercialUi = readFileSync(new URL("../public/assets/catalog-commercial-ui.mjs", import.meta.url), "utf8");
 
 test("public page proceeds from the hero directly to the catalogue", () => {
   const heroIndex = html.indexOf('<section class="hero hero-image"');
@@ -182,4 +183,41 @@ test("storefront cards and product details show the real public availability sta
   assert.match(store, /product-detail-availability/u);
   assert.match(store, /buildProductInquiryMessage/u);
   assert.match(store, /safeWhatsAppContactUrl\(contact, inquiryMessage\)/u);
+});
+
+
+test("product detail is a full in-page view, not a floating dialog", () => {
+  assert.match(html, /<main id="storefront-main">/u);
+  assert.match(html, /<main id="product-page" class="product-page" hidden/u);
+  assert.match(html, /id="product-detail" class="product-detail-page"/u);
+  assert.equal(html.includes('id="product-dialog"'), false);
+  assert.match(store, /function hideProductPage\(/u);
+  assert.match(store, /page\.hidden = false/u);
+  assert.match(store, /catalogue\.hidden = true/u);
+  assert.match(store, /document\.body\.classList\.add\("is-product-page"\)/u);
+  assert.doesNotMatch(store, /\$\("#product-dialog"\)\.showModal\(\)/u);
+  assert.match(store, /\$\("#back-to-catalog"\)\.addEventListener\("click", closeProductDetail\)/u);
+});
+
+test("product page presents gallery, olfactory notes and real related products", () => {
+  assert.match(store, /id="product-main-image"/u);
+  assert.match(store, /data-product-image-index/u);
+  assert.match(store, /function relatedProductMarkup\(product\)/u);
+  assert.match(store, /currentCatalogProducts/u);
+  assert.match(store, /topNotes/u);
+  assert.match(store, /heartNotes/u);
+  assert.match(store, /baseNotes/u);
+  assert.match(css, /\.product-detail-layout\{display:grid;grid-template-columns/u);
+  assert.match(css, /\.product-olfactory-note-grid\{display:grid;grid-template-columns:repeat\(3/u);
+  assert.match(css, /\.related-product-grid\{display:grid/u);
+});
+
+test("product detail retains order, WhatsApp, advisor and share actions", () => {
+  assert.match(store, /id="add-product-to-order"/u);
+  assert.match(store, /id="product-advisor-action"/u);
+  assert.match(store, /safeWhatsAppContactUrl\(contact, inquiryMessage\)/u);
+  assert.match(store, /id="copy-product-link"/u);
+  assert.match(store, /id="share-product-link"/u);
+  assert.match(store, /hideProductPage\(\{ restoreScroll: false \}\)/u);
+  assert.match(commercialUi, /const productPage = \$\("#product-page"\)/u);
 });
