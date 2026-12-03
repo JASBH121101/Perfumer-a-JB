@@ -125,7 +125,7 @@ test("Admin editor and public catalog both invoke the shared framing helper", as
   assert.ok(storefront.includes("frameProductImages(grid)"));
   assert.ok(storefront.includes("data-product-image-frame"));
   assert.ok(productDetailPage.includes("detail-image-frame"));
-  assert.ok(productDetailPage.includes("frameProductImages($("#));
+  assert.ok(productDetailPage.includes('frameProductImages($("#product-detail"))'));
   assert.ok(styles.includes(".product-image-card-visual>img"));
   assert.ok(styles.includes(".detail-image-frame>img"));
   assert.ok(styles.includes(".product-visual img.is-subject-framed"));
