@@ -1111,7 +1111,7 @@ export class PostgresCatalogRepository {
       return { sql: clauses.length ? " AND " + clauses.join(" AND ") : "", values };
     };
 
-    const salesRange = dateFilters("o.sold_at", [baseCurrency, baseCurrency]);
+    const salesRange = dateFilters("o.sold_at");
     const salesRows = await this.queryAll(`
       WITH item_totals AS (
         SELECT i.order_id, COUNT(*)::integer AS item_count,
@@ -1141,7 +1141,7 @@ export class PostgresCatalogRepository {
         AND i.item_count > 0 AND i.item_count = i.base_cost_count
         AND COALESCE(p.payment_count,0) = COALESCE(p.base_payment_count,0)
         ${salesRange.sql}
-    `, [baseCurrency, baseCurrency, baseCurrency, baseCurrency, ...salesRange.values]);
+    `, [baseCurrency, baseCurrency, baseCurrency, baseCurrency, baseCurrency, ...salesRange.values]);
     const expenseRange = dateFilters("expense_date", [baseCurrency]);
     const expenseRows = await this.queryAll(`
       SELECT COALESCE(SUM(base_amount_minor),0)::bigint AS operating_expense_minor,
