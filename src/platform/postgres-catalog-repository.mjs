@@ -929,6 +929,8 @@ export class PostgresCatalogRepository {
       SELECT o.id, o.customer_id, c.full_name AS customer_name, o.currency_code,
         o.payment_type, o.subtotal_minor, o.discount_minor, o.total_minor, o.paid_minor,
         o.balance_minor, o.extra_expense_minor, o.due_date, o.sold_at, o.notes, o.is_historical, o.created_at,
+        o.base_currency_code, o.base_exchange_rate, o.base_subtotal_minor, o.base_discount_minor,
+        o.base_total_minor, o.base_received_minor,
         COUNT(DISTINCT i.id) AS item_count, COALESCE(SUM(i.quantity),0) AS units,
         COALESCE(STRING_AGG(i.product_name || ' × ' || i.quantity::text, ', ' ORDER BY i.product_name), '') AS products,
         COALESCE(SUM(i.quantity * i.unit_cost_minor),0) AS cost_minor
@@ -943,6 +945,7 @@ export class PostgresCatalogRepository {
     const currencies = new Map((await this.listEnabledCurrencies()).map(item => [item.code, item]));
     return rows.map(row => {
       const scale = 10 ** (currencies.get(row.currency_code)?.minorUnit ?? 2);
+      const baseScale = 10 ** (currencies.get(row.base_currency_code)?.minorUnit ?? 2);
       const total = Number(row.total_minor) / scale;
       const cost = Number(row.cost_minor) / scale;
       const expenses = Number(row.extra_expense_minor) / scale;
@@ -953,6 +956,12 @@ export class PostgresCatalogRepository {
         currency: row.currency_code, paymentType: row.payment_type, isHistorical: row.is_historical === true || Number(row.is_historical) === 1,
         subtotal: Number(row.subtotal_minor) / scale, discount: Number(row.discount_minor) / scale,
         total, paid: Number(row.paid_minor) / scale, balance: Number(row.balance_minor) / scale,
+        baseCurrency: row.base_currency_code == null ? null : String(row.base_currency_code),
+        baseExchangeRate: row.base_exchange_rate == null ? null : Number(row.base_exchange_rate),
+        baseSubtotal: row.base_subtotal_minor == null ? null : Number(row.base_subtotal_minor) / baseScale,
+        baseDiscount: row.base_discount_minor == null ? null : Number(row.base_discount_minor) / baseScale,
+        baseTotal: row.base_total_minor == null ? null : Number(row.base_total_minor) / baseScale,
+        baseReceived: row.base_received_minor == null ? null : Number(row.base_received_minor) / baseScale,
         totalRevenue: total, totalCost: cost, extraExpense: expenses, netProfit: total - cost - expenses,
         dueDate: row.due_date == null ? null : String(row.due_date), soldAt: String(row.sold_at),
         notes: String(row.notes ?? ""), itemCount: Number(row.item_count), quantity: Number(row.units),
