@@ -23,7 +23,9 @@ const adminUrl = new URL("admin/", baseUrl).href;
 const result = { schemaVersion: 1, target: baseUrl.origin, passed: false, checks: [], apiWrites: [], publicCatalogSnapshots: [], runtimeErrors: [], failures: [] };
 const check = (name, details = {}) => result.checks.push({ name, passed: true, ...details });
 const openOperationView = async (module, view, page) => {
+  await page.locator("#admin-nav-" + module).click();
   const panel = page.locator('[data-admin-panel="' + module + '"]');
+  await panel.waitFor({ state: "visible" });
   const active = panel.locator('[data-operation-view]:not([hidden])');
   const activeView = await active.getAttribute("data-operation-view");
   if (activeView && activeView !== "menu") {
