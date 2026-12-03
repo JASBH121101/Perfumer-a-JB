@@ -18,7 +18,7 @@
   <script type="module" src="../assets/admin-operations-navigation.js?v=20261130-settings-operations-v1"></script>
   <script type="module" src="../assets/admin-navigation.js?v=20261130-finance-operations-v1"></script>
   <script type="module" src="../assets/admin-catalog-navigation.js?v=20261130-finance-operations-v1"></script>
-  <script type="module" src="../assets/admin-v2.js?v=20261203-procurement-reservations-v1"></script>
+  <script type="module" src="../assets/admin-v2.js?v=20261203-procurement-reservations-v2"></script>
   <script type="module" src="../assets/catalog-share-qr.js?v=20261203-treinta-catalog-v1"></script>
 </head>
 <body class="admin-body">
@@ -672,6 +672,18 @@
             <div class="card-heading"><h3>Historial de compras</h3></div>
             <div id="supplier-profile-purchases" class="supplier-profile-purchases"></div>
           </section>
+        </dialog>
+        <dialog id="purchase-receive-dialog" class="purchase-payment-dialog" aria-labelledby="purchase-receive-title">
+          <header class="supplier-dialog-header">
+            <div><p class="eyebrow">ENTRADA A INVENTARIO</p><h2 id="purchase-receive-title">Registrar recepción</h2></div>
+            <button id="purchase-receive-close" class="button button-outline" type="button">Cerrar</button>
+          </header>
+          <p id="purchase-receive-summary" class="muted"></p>
+          <form id="purchase-receive-form" class="form-grid">
+            <label>Fecha de recepción<input id="purchase-receive-date" type="text" required inputmode="numeric" pattern="[0-9]{2}/[0-9]{2}/[0-9]{4}" maxlength="10" autocomplete="off" data-date-format="dmy" title="Formato DD/MM/AAAA"></label>
+            <p class="muted field-wide">Al confirmar, los productos se sumarán al inventario una sola vez y se registrará un movimiento de compra por producto.</p>
+            <div class="field-wide"><button id="purchase-receive-submit" class="button button-dark" type="submit">Confirmar recepción e ingresar stock</button><p id="purchase-receive-message" class="form-message" role="status" aria-live="polite"></p></div>
+          </form>
         </dialog>
         <dialog id="purchase-payment-dialog" class="purchase-payment-dialog" aria-labelledby="purchase-payment-title">
           <header class="supplier-dialog-header">
