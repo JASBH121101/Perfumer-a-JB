@@ -1098,6 +1098,227 @@ export class PostgresCatalogRepository {
     });
   }
 
+  async getFinancialReconciliation({ from = null, to = null } = {}) {
+    const settings = await this.getCurrencySettings();
+    const baseCurrency = String(settings?.baseCurrency ?? "NIO");
+    const enabled = await this.listEnabledCurrencies();
+    const currencyMap = new Map(enabled.map(item => [item.code, item]));
+    const baseScale = 10 ** (currencyMap.get(baseCurrency)?.minorUnit ?? 2);
+    const dateFilters = (column, values = []) => {
+      const clauses = [];
+      if (from) { clauses.push(column + " >= ?"); values.push(from); }
+      if (to) { clauses.push(column + " <= ?"); values.push(to); }
+      return { sql: clauses.length ? " AND " + clauses.join(" AND ") : "", values };
+    };
+
+    const salesRange = dateFilters("o.sold_at", [baseCurrency, baseCurrency]);
+    const salesRows = await this.queryAll(`
+      WITH item_totals AS (
+        SELECT i.order_id, COUNT(*)::integer AS item_count,
+          COUNT(*) FILTER (WHERE i.base_cost_currency_code = ? AND i.base_unit_cost_minor IS NOT NULL)::integer AS base_cost_count,
+          COALESCE(SUM(i.quantity * i.base_unit_cost_minor)
+            FILTER (WHERE i.base_cost_currency_code = ? AND i.base_unit_cost_minor IS NOT NULL), 0)::bigint AS cost_minor
+        FROM sales_order_items i GROUP BY i.order_id
+      ),
+      payment_totals AS (
+        SELECT p.order_id, COUNT(*)::integer AS payment_count,
+          COUNT(*) FILTER (WHERE p.base_currency_code = ? AND p.base_amount_minor IS NOT NULL)::integer AS base_payment_count,
+          COALESCE(SUM(p.base_amount_minor)
+            FILTER (WHERE p.base_currency_code = ? AND p.base_amount_minor IS NOT NULL), 0)::bigint AS collected_minor
+        FROM sales_order_payments p GROUP BY p.order_id
+      )
+      SELECT COUNT(*)::integer AS order_count,
+        COALESCE(SUM(o.base_total_minor),0)::bigint AS revenue_minor,
+        COALESCE(SUM(i.cost_minor),0)::bigint AS cost_minor,
+        COALESCE(SUM(o.base_extra_expense_minor),0)::bigint AS selling_expense_minor,
+        COALESCE(SUM(COALESCE(p.collected_minor,0)),0)::bigint AS collected_minor,
+        COALESCE(SUM(o.base_total_minor - COALESCE(p.collected_minor,0)),0)::bigint AS outstanding_minor
+      FROM sales_orders o
+      JOIN item_totals i ON i.order_id = o.id
+      LEFT JOIN payment_totals p ON p.order_id = o.id
+      WHERE o.base_currency_code = ? AND o.base_total_minor IS NOT NULL
+        AND o.base_extra_expense_minor IS NOT NULL
+        AND i.item_count > 0 AND i.item_count = i.base_cost_count
+        AND COALESCE(p.payment_count,0) = COALESCE(p.base_payment_count,0)
+        ${salesRange.sql}
+    `, [baseCurrency, baseCurrency, baseCurrency, baseCurrency, ...salesRange.values]);
+    const expenseRange = dateFilters("expense_date", [baseCurrency]);
+    const expenseRows = await this.queryAll(`
+      SELECT COALESCE(SUM(base_amount_minor),0)::bigint AS operating_expense_minor,
+        COUNT(*)::integer AS included_count
+      FROM operating_expenses
+      WHERE base_currency_code = ? AND base_amount_minor IS NOT NULL
+        ${expenseRange.sql}
+    `, expenseRange.values);
+
+    const cashDate = dateFilters("event_date");
+    const cashRows = await this.queryAll(`
+      WITH cash_events AS (
+        SELECT 'inflow'::text AS direction, 'sale'::text AS source,
+          p.payment_method, p.tender_currency_code AS currency_code,
+          p.tender_amount_minor AS amount_minor,
+          CASE WHEN p.base_currency_code = ? THEN p.base_amount_minor ELSE NULL END AS base_amount_minor,
+          CASE WHEN p.base_currency_code = ? THEN p.base_currency_code ELSE NULL END AS base_currency_code,
+          p.paid_at::date AS event_date
+        FROM sales_order_payments p
+        UNION ALL
+        SELECT 'outflow', 'purchase', pp.payment_method, po.currency_code,
+          pp.amount_minor,
+          CASE WHEN po.base_currency_code = ? THEN
+            ROUND(pp.amount_minor * po.exchange_rate *
+              power(10::numeric, base_currency.minor_unit) /
+              power(10::numeric, transaction_currency.minor_unit))::bigint
+            ELSE NULL END,
+          CASE WHEN po.base_currency_code = ? THEN po.base_currency_code ELSE NULL END,
+          pp.paid_at::date
+        FROM purchase_order_payments pp
+        JOIN purchase_orders po ON po.id = pp.order_id
+        JOIN currencies transaction_currency ON transaction_currency.code = po.currency_code
+        JOIN currencies base_currency ON base_currency.code = po.base_currency_code
+        UNION ALL
+        SELECT 'outflow', 'operating_expense', e.payment_method, e.currency_code,
+          e.amount_minor,
+          CASE WHEN e.base_currency_code = ? THEN e.base_amount_minor ELSE NULL END,
+          CASE WHEN e.base_currency_code = ? THEN e.base_currency_code ELSE NULL END,
+          e.expense_date::date
+        FROM operating_expenses e
+      )
+      SELECT direction, source, payment_method, currency_code, base_currency_code,
+        COUNT(*)::integer AS event_count,
+        COALESCE(SUM(amount_minor),0)::bigint AS amount_minor,
+        SUM(base_amount_minor)::bigint AS base_amount_minor,
+        COUNT(*) FILTER (WHERE base_amount_minor IS NULL)::integer AS unconverted_count
+      FROM cash_events
+      WHERE 1=1 ${cashDate.sql}
+      GROUP BY direction, source, payment_method, currency_code, base_currency_code
+      ORDER BY direction, source, currency_code, payment_method
+    `, [baseCurrency, baseCurrency, baseCurrency, baseCurrency, baseCurrency, baseCurrency, ...cashDate.values]);
+
+    const reconciliationRangeSales = dateFilters("o.sold_at", [baseCurrency]);
+    const reconciliationSales = await this.queryAll(`
+      WITH payment_totals AS (
+        SELECT order_id, COALESCE(SUM(amount_minor),0)::bigint AS recorded_paid_minor
+        FROM sales_order_payments GROUP BY order_id
+      )
+      SELECT 'sales'::text AS source, o.currency_code,
+        COUNT(*)::integer AS order_count,
+        COUNT(*) FILTER (WHERE COALESCE(p.recorded_paid_minor,0) <> o.paid_minor)::integer AS mismatch_count,
+        COALESCE(SUM(ABS(COALESCE(p.recorded_paid_minor,0) - o.paid_minor)),0)::bigint AS difference_minor
+      FROM sales_orders o LEFT JOIN payment_totals p ON p.order_id = o.id
+      WHERE o.base_currency_code = ? ${reconciliationRangeSales.sql}
+      GROUP BY o.currency_code
+    `, reconciliationRangeSales.values);
+    const reconciliationRangePurchases = dateFilters("po.purchased_at", [baseCurrency]);
+    const reconciliationPurchases = await this.queryAll(`
+      WITH payment_totals AS (
+        SELECT order_id, COALESCE(SUM(amount_minor),0)::bigint AS recorded_paid_minor
+        FROM purchase_order_payments GROUP BY order_id
+      )
+      SELECT 'purchases'::text AS source, po.currency_code,
+        COUNT(*)::integer AS order_count,
+        COUNT(*) FILTER (WHERE COALESCE(p.recorded_paid_minor,0) <> po.paid_minor)::integer AS mismatch_count,
+        COALESCE(SUM(ABS(COALESCE(p.recorded_paid_minor,0) - po.paid_minor)),0)::bigint AS difference_minor
+      FROM purchase_orders po LEFT JOIN payment_totals p ON p.order_id = po.id
+      WHERE po.base_currency_code = ? ${reconciliationRangePurchases.sql}
+      GROUP BY po.currency_code
+    `, reconciliationRangePurchases.values);
+
+    const unconvertedRangeSales = dateFilters("sold_at");
+    const unconvertedRangePurchases = dateFilters("purchased_at");
+    const unconvertedRangeExpenses = dateFilters("expense_date");
+    const unconvertedRows = await this.queryAll(`
+      SELECT
+        (SELECT COUNT(*) FROM sales WHERE 1=1 ${unconvertedRangeSales.sql})::integer AS legacy_sales,
+        (SELECT COUNT(*) FROM sales_orders o WHERE (o.base_currency_code IS NULL OR o.base_currency_code <> ?)
+          ${dateFilters("o.sold_at").sql})::integer AS sales_orders,
+        (SELECT COUNT(*) FROM purchase_orders po WHERE (po.base_currency_code IS NULL OR po.base_currency_code <> ?)
+          ${unconvertedRangePurchases.sql})::integer AS purchases,
+        (SELECT COUNT(*) FROM operating_expenses e WHERE (e.base_currency_code IS NULL OR e.base_currency_code <> ?)
+          ${unconvertedRangeExpenses.sql})::integer AS operating_expenses,
+        (SELECT COUNT(*) FROM sales_order_payments p WHERE
+          (p.base_currency_code IS NULL OR p.base_currency_code <> ?)
+          ${dateFilters("p.paid_at").sql})::integer AS sales_payments
+    `, [
+      ...unconvertedRangeSales.values,
+      baseCurrency, ...dateFilters("o.sold_at").values,
+      baseCurrency, ...unconvertedRangePurchases.values,
+      baseCurrency, ...unconvertedRangeExpenses.values,
+      baseCurrency, ...dateFilters("p.paid_at").values,
+    ]);
+    const rateRows = await this.queryAll(`
+      SELECT source, event_date, currency_code, base_currency_code, exchange_rate, COUNT(*)::integer AS event_count
+      FROM (
+        SELECT 'sale collection'::text AS source, p.paid_at::date AS event_date,
+          p.tender_currency_code AS currency_code, p.base_currency_code,
+          p.exchange_rate_to_base AS exchange_rate
+        FROM sales_order_payments p
+        WHERE p.base_currency_code IS NOT NULL AND p.exchange_rate_to_base IS NOT NULL
+        UNION ALL
+        SELECT 'purchase payment', pp.paid_at::date, po.currency_code, po.base_currency_code, po.exchange_rate
+        FROM purchase_order_payments pp JOIN purchase_orders po ON po.id = pp.order_id
+        WHERE po.base_currency_code IS NOT NULL AND po.exchange_rate IS NOT NULL
+        UNION ALL
+        SELECT 'operating expense', e.expense_date::date, e.currency_code, e.base_currency_code, e.exchange_rate_to_base
+        FROM operating_expenses e
+        WHERE e.base_currency_code IS NOT NULL AND e.exchange_rate_to_base IS NOT NULL
+      ) snapshots
+      WHERE 1=1 ${dateFilters("event_date").sql}
+      GROUP BY source, event_date, currency_code, base_currency_code, exchange_rate
+      ORDER BY event_date DESC, source, currency_code
+      LIMIT 100
+    `, dateFilters("event_date").values);
+
+    const summary = salesRows[0] ?? {};
+    const expenses = Number(expenseRows[0]?.operating_expense_minor ?? 0);
+    const reconciliation = [...reconciliationSales, ...reconciliationPurchases].map(row => {
+      const scale = 10 ** (currencyMap.get(row.currency_code)?.minorUnit ?? 2);
+      return {
+        source: row.source, currency: row.currency_code, orderCount: Number(row.order_count ?? 0),
+        mismatchCount: Number(row.mismatch_count ?? 0),
+        difference: Number(row.difference_minor ?? 0) / scale,
+      };
+    });
+    const cashMovements = cashRows.map(row => {
+      const scale = 10 ** (currencyMap.get(row.currency_code)?.minorUnit ?? 2);
+      return {
+        direction: row.direction, source: row.source, paymentMethod: row.payment_method,
+        currency: row.currency_code, eventCount: Number(row.event_count ?? 0),
+        amount: Number(row.amount_minor ?? 0) / scale,
+        baseCurrency: row.base_currency_code ?? null,
+        baseAmount: row.base_amount_minor == null ? null : Number(row.base_amount_minor) / baseScale,
+        unconvertedCount: Number(row.unconverted_count ?? 0),
+      };
+    });
+    const rateAudit = rateRows.map(row => ({
+      source: String(row.source), date: String(row.event_date), currency: String(row.currency_code),
+      baseCurrency: String(row.base_currency_code), exchangeRate: Number(row.exchange_rate),
+      eventCount: Number(row.event_count ?? 0),
+    }));
+    const missing = unconvertedRows[0] ?? {};
+    const unconverted = {
+      legacySales: Number(missing.legacy_sales ?? 0), salesOrders: Number(missing.sales_orders ?? 0),
+      purchases: Number(missing.purchases ?? 0), operatingExpenses: Number(missing.operating_expenses ?? 0),
+      salesPayments: Number(missing.sales_payments ?? 0),
+    };
+    return {
+      baseCurrency,
+      exchangeRate: settings?.usdToNioRate ?? null,
+      summary: {
+        saleOrderCount: Number(summary.order_count ?? 0),
+        revenue: Number(summary.revenue_minor ?? 0) / baseScale,
+        collected: Number(summary.collected_minor ?? 0) / baseScale,
+        outstanding: Number(summary.outstanding_minor ?? 0) / baseScale,
+        cost: Number(summary.cost_minor ?? 0) / baseScale,
+        sellingExpenses: Number(summary.selling_expense_minor ?? 0) / baseScale,
+        operatingExpenses: expenses / baseScale,
+        grossProfit: (Number(summary.revenue_minor ?? 0) - Number(summary.cost_minor ?? 0)) / baseScale,
+        netProfit: (Number(summary.revenue_minor ?? 0) - Number(summary.cost_minor ?? 0) -
+          Number(summary.selling_expense_minor ?? 0)) / baseScale - expenses / baseScale,
+      },
+      cashMovements, reconciliation, rateAudit, unconverted,
+    };
+  }
+
   async deleteSale(saleId) {
     const nowValue = this.clock();
     const now = (nowValue instanceof Date ? nowValue : new Date(nowValue)).toISOString();
@@ -1142,9 +1363,12 @@ export class PostgresCatalogRepository {
     const where = filters.length ? "WHERE " + filters.join(" AND ") : "";
     const rows = await this.queryAll(`
       SELECT e.id, e.description, e.category, e.currency_code, e.amount_minor,
-        e.expense_date, e.notes, e.created_at, c.minor_unit
+        e.payment_method, e.base_currency_code, e.base_amount_minor, e.exchange_rate_to_base,
+        e.expense_date, e.notes, e.created_at, c.minor_unit,
+        base_currency.minor_unit AS base_minor_unit
       FROM operating_expenses e
       JOIN currencies c ON c.code = e.currency_code
+      LEFT JOIN currencies base_currency ON base_currency.code = e.base_currency_code
       ${where}
       ORDER BY e.expense_date DESC, e.created_at DESC, e.id DESC
       LIMIT ?
@@ -1153,6 +1377,11 @@ export class PostgresCatalogRepository {
       id: String(row.id), description: String(row.description), category: String(row.category),
       currency: String(row.currency_code),
       amount: Number(row.amount_minor) / (10 ** (Number.isInteger(row.minor_unit) ? row.minor_unit : 2)),
+      paymentMethod: String(row.payment_method ?? "other"),
+      baseCurrency: row.base_currency_code == null ? null : String(row.base_currency_code),
+      baseAmount: row.base_amount_minor == null ? null :
+        Number(row.base_amount_minor) / (10 ** (Number.isInteger(row.base_minor_unit) ? row.base_minor_unit : 2)),
+      exchangeRateToBase: row.exchange_rate_to_base == null ? null : Number(row.exchange_rate_to_base),
       expenseDate: String(row.expense_date), notes: String(row.notes ?? ""),
       createdAt: String(row.created_at ?? ""),
     }));
@@ -1160,18 +1389,24 @@ export class PostgresCatalogRepository {
 
   async createOperatingExpense(expense) {
     if (!expense?.id || !expense?.description || !expense?.currency ||
-        !Number.isSafeInteger(expense.amountMinor) || expense.amountMinor <= 0) {
-      throw new TypeError("A validated operating expense is required");
+        !Number.isSafeInteger(expense.amountMinor) || expense.amountMinor <= 0 ||
+        !["cash", "transfer", "card", "other"].includes(expense.paymentMethod) ||
+        !expense.baseCurrency || !Number.isSafeInteger(expense.baseAmountMinor) || expense.baseAmountMinor <= 0 ||
+        !Number.isFinite(expense.exchangeRateToBase) || expense.exchangeRateToBase <= 0) {
+      throw new TypeError("A validated operating expense with accounting snapshot is required");
     }
     const timestampValue = this.clock();
     const createdAt = (timestampValue instanceof Date ? timestampValue : new Date(timestampValue)).toISOString();
     await this.queryRun(`
       INSERT INTO operating_expenses
-        (id, description, category, currency_code, amount_minor, expense_date, notes, created_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        (id, description, category, currency_code, amount_minor, payment_method,
+         base_currency_code, base_amount_minor, exchange_rate_to_base,
+         expense_date, notes, created_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `, [String(expense.id), String(expense.description), String(expense.category),
-      String(expense.currency), expense.amountMinor, String(expense.expenseDate),
-      String(expense.notes ?? ""), createdAt]);
+      String(expense.currency), expense.amountMinor, String(expense.paymentMethod),
+      String(expense.baseCurrency), expense.baseAmountMinor, String(expense.exchangeRateToBase),
+      String(expense.expenseDate), String(expense.notes ?? ""), createdAt]);
     return (await this.listOperatingExpenses({ limit: 300 })).find(item => item.id === String(expense.id)) ?? null;
   }
 
