@@ -22,14 +22,14 @@
   <title>Perfumería JB — Fragancias</title>
   <link rel="stylesheet" href="./assets/styles.css?v=20261203-shopify-readable-mobile-v1">
   <link rel="stylesheet" href="./assets/catalog-sharing.css?v=20261203-shopify-readable-mobile-v1">
-  <link rel="stylesheet" href="./assets/shopify-catalog.css?v=20261203-shopify-navigation-v1">
+  <link rel="stylesheet" href="./assets/shopify-catalog.css?v=20261203-product-page-block1-v1">
   <link rel="stylesheet" href="./assets/catalog-commercial.css?v=20261203-commercial-order-block5-v1">
   <link rel="stylesheet" href="./assets/hero-buttons.css?v=20261117-balanced-ctas-v1">
   <script src="./assets/runtime-config.js"></script>
-  <script type="module" src="./assets/store.js?v=20261203-commercial-order-block5-v1"></script>
+  <script type="module" src="./assets/store.js?v=20261203-product-page-block1-v1"></script>
 </head>
 <body data-storefront-template="classic" data-storefront-campaign="none">
-  <main>
+  <main id="storefront-main">
     <section class="hero hero-image" aria-label="Perfumería JB, fragancias de inspiración">
       <h1 class="sr-only">Fragancias de inspiración para vos</h1>
       <picture class="hero-image-picture">
@@ -69,6 +69,15 @@
     </section>
     <section class="about-section" id="nosotros"><p class="eyebrow">PERFUMERÍA JB</p><h2>Un aroma para cada historia.</h2><p>Descubre fragancias seleccionadas para acompañarte todos los días y en tus ocasiones especiales.</p></section>
   </main>
+  <main id="product-page" class="product-page" hidden aria-label="Detalle del perfume">
+    <div class="product-page-shell">
+      <header class="product-page-header">
+        <button id="back-to-catalog" class="product-back-button" type="button">← Volver al catálogo</button>
+        <a class="product-page-brand" href="./" aria-label="Perfumería JB, inicio">PERFUMERÍA JB</a>
+      </header>
+      <div id="product-detail" class="product-detail-page"></div>
+    </div>
+  </main>
   <footer id="contacto" class="site-footer"><a class="brand brand-footer" href="./"><img class="brand-logo" src="./assets/logo-perfumeria-jb.svg" alt="Perfumería JB" width="86" height="86"></a><div class="footer-contact"><p>Consultas y pedidos directamente por WhatsApp.</p><div id="contact-links" class="contact-links" hidden></div></div><span class="footer-note">© <span id="year"></span> Perfumería JB</span></footer>
   <button id="advisor-fab" class="advisor-fab" type="button" aria-haspopup="dialog" aria-controls="advisor-dialog">
     <span class="advisor-fab-icon" aria-hidden="true">✦</span><span>Asesor JB</span>
@@ -91,7 +100,6 @@
       <div id="advisor-results" class="advisor-results" aria-live="polite"></div>
     </div>
   </dialog>
-  <dialog id="product-dialog" class="product-dialog"><button id="close-dialog" class="dialog-close" aria-label="Cerrar">×</button><div id="product-detail"></div></dialog>
   <dialog id="order-dialog" class="order-dialog" aria-labelledby="order-dialog-title">
     <section class="order-dialog-inner">
       <header class="order-dialog-heading">
