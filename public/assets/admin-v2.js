@@ -2040,6 +2040,68 @@ function renderDashboardFinanceSummary(rows) {
     '<article><span>Margen estimado</span><strong>'+(Number(row.revenue)>0?new Intl.NumberFormat("es-NI",{style:"percent",maximumFractionDigits:1}).format(Number(row.netProfit)/Number(row.revenue)):"—")+'</strong></article>'+
   '</div></section>').join("");
 }
+const operatingExpensePaymentMethodLabels = {
+  cash:"Efectivo",transfer:"Transferencia",card:"Tarjeta",other:"Otro / no especificado"
+};
+function renderFinanceReconciliation(data) {
+  const summaryHost=$("#finance-consolidated-summary");
+  const cashHost=$("#finance-cash-movements");
+  const checksHost=$("#finance-reconciliation-checks");
+  const ratesHost=$("#finance-rate-audit");
+  if(!data)return;
+  const base=String(data.baseCurrency||"NIO");
+  const totals=data.summary||{};
+  const cards=[
+    ["Ventas con snapshot",totals.revenue],
+    ["Cobros registrados",totals.collected],
+    ["Cuentas por cobrar",totals.outstanding],
+    ["Costo vendido",totals.cost],
+    ["Gastos vinculados",totals.sellingExpenses],
+    ["Gastos operativos",totals.operatingExpenses],
+    ["Utilidad bruta",totals.grossProfit],
+    ["Utilidad neta",totals.netProfit]
+  ];
+  if(summaryHost)summaryHost.innerHTML='<section class="dashboard-finance-currency"><h3>Consolidado · '+escapeHtml(base)+'</h3><div class="dashboard-finance-metrics">'+cards.map(([label,value],index)=>'<article'+(index===7?' class="is-profit"':'')+'><span>'+escapeHtml(label)+'</span><strong>'+formatMoney(Number(value||0),base)+'</strong></article>').join("")+'</div><p class="muted">Órdenes incluidas: '+Number(totals.saleOrderCount||0).toLocaleString("es-NI")+'. No se reexpresan operaciones históricas con la tasa de hoy.</p></section>';
+  const sourceLabels={sale:"Cobro de venta",purchase:"Pago a proveedor",operating_expense:"Gasto operativo"};
+  const directionLabels={inflow:"Entrada",outflow:"Salida"};
+  if(cashHost)cashHost.innerHTML=(data.cashMovements||[]).map(row=>{
+    const snapshot=row.baseAmount===null||row.baseAmount===undefined
+      ?'<small>Sin conversión válida a '+escapeHtml(base)+' ('+Number(row.unconvertedCount||0)+' movimiento(s))</small>'
+      :'<small>Equivalente contable: '+formatMoney(row.baseAmount,base)+'</small>';
+    return '<section class="dashboard-finance-currency"><h3>'+escapeHtml(directionLabels[row.direction]||row.direction)+' · '+escapeHtml(sourceLabels[row.source]||row.source)+'</h3><div class="dashboard-finance-metrics"><article><span>'+escapeHtml(operatingExpensePaymentMethodLabels[row.paymentMethod]||row.paymentMethod)+'</span><strong>'+formatMoney(row.amount,row.currency)+'</strong>'+snapshot+'</article><article><span>Movimientos</span><strong>'+Number(row.eventCount||0).toLocaleString("es-NI")+'</strong></article></div></section>';
+  }).join("")||'<p class="muted">No hay cobros o pagos registrados para este período.</p>';
+  if(checksHost)checksHost.innerHTML=(data.reconciliation||[]).map(row=>{
+    const ok=Number(row.mismatchCount||0)===0;
+    return '<section class="dashboard-finance-currency"><h3>'+escapeHtml(row.source==="sales"?"Ventas":"Compras")+' · '+escapeHtml(row.currency)+'</h3><div class="dashboard-finance-metrics"><article><span>Órdenes revisadas</span><strong>'+Number(row.orderCount||0)+'</strong></article><article><span>Estado</span><strong>'+ (ok?"Conciliado":"Diferencias detectadas")+'</strong></article><article><span>Órdenes con diferencia</span><strong>'+Number(row.mismatchCount||0)+'</strong></article><article><span>Diferencia acumulada</span><strong>'+formatMoney(row.difference,row.currency)+'</strong></article></div></section>';
+  }).join("")||'<p class="muted">No hay órdenes en este período para conciliar.</p>';
+  if(ratesHost)ratesHost.innerHTML=(data.rateAudit||[]).map(row=>'<section class="dashboard-finance-currency"><h3>'+escapeHtml(row.source)+' · '+escapeHtml(row.date)+'</h3><div class="dashboard-finance-metrics"><article><span>Conversión registrada</span><strong>'+escapeHtml(row.currency)+' → '+escapeHtml(row.baseCurrency)+'</strong></article><article><span>Tasa aplicada</span><strong>'+Number(row.exchangeRate).toLocaleString("es-NI",{maximumFractionDigits:10})+'</strong></article><article><span>Registros</span><strong>'+Number(row.eventCount||0)+'</strong></article></div></section>').join("")||'<p class="muted">No hay snapshots de tasas en este período.</p>';
+  const missing=data.unconverted||{};
+  const skipped=[
+    ["Ventas históricas",missing.legacySales],["Órdenes sin base contable vigente",missing.salesOrders],
+    ["Compras en otra moneda base",missing.purchases],["Gastos sin snapshot",missing.operatingExpenses],
+    ["Cobros sin snapshot",missing.salesPayments]
+  ].filter(([,count])=>Number(count||0)>0);
+  const note=$("#finance-unconverted-note");
+  if(note){
+    note.textContent=skipped.length
+      ?"Excluidos del consolidado por falta de snapshot compatible: "+skipped.map(([label,count])=>label+": "+Number(count)).join(" · ")+". Se conservan en su moneda original; no se usa la tasa actual para reconstruir importes históricos."
+      :"Los movimientos incluidos cuentan con snapshots compatibles con la moneda base actual: "+base+".";
+  }
+}
+function renderFinanceReconciliationUnavailable() {
+  const targets=["#finance-consolidated-summary","#finance-cash-movements","#finance-reconciliation-checks","#finance-rate-audit"];
+  for(const selector of targets){const host=$(selector);if(host)host.innerHTML='<p class="muted">No se pudo cargar este reporte. Revisá la conexión con la API y la migración financiera.</p>';}
+}
+async function refreshFinanceReconciliation(period = null) {
+  const selected=period||$("#finance-reconciliation-period")?.value||"all";
+  const params=new URLSearchParams({period:selected});
+  if(selected==="month")params.set("month",currentLocalDate().slice(0,7));
+  const result=await api("/api/admin/finance/reconciliation?"+params.toString());
+  if(!result?.success||!result.reconciliation)throw new Error("La API no confirmó el reporte de conciliación.");
+  renderFinanceReconciliation(result.reconciliation);
+}
+$("#finance-reconciliation-period")?.addEventListener("change",()=>void refreshFinanceReconciliation().catch(()=>renderFinanceReconciliationUnavailable()));
+
 function renderDashboardFinanceUnavailable() {
   const host=$("#dashboard-finance-summary");
   if(host)host.innerHTML='<p class="muted">No se pudo cargar el resumen financiero. Revisá la conexión con la API.</p>';
@@ -2047,6 +2109,8 @@ function renderDashboardFinanceUnavailable() {
 async function refreshDashboardFinanceSummary() {
   const result=await api("/api/admin/sales/summary?period=all");
   renderDashboardFinanceSummary(Array.isArray(result.summary)?result.summary:[]);
+  try { await refreshFinanceReconciliation(); }
+  catch { renderFinanceReconciliationUnavailable(); }
 }
 const operatingExpenseCategoryLabels = {
   delivery:"Entrega / delivery",marketing:"Publicidad / marketing",rent:"Alquiler",
@@ -2076,7 +2140,11 @@ function renderOperatingExpenses(rows) {
   if(!host)return;
   host.innerHTML=rows.map(expense=>'<article class="operating-expense-item"><div class="operating-expense-item-copy"><strong>'+
     escapeHtml(expense.description)+'</strong><small>'+escapeHtml(expense.expenseDate)+' · '+
-    escapeHtml(operatingExpenseCategoryLabels[expense.category]||"Otros")+
+    escapeHtml(operatingExpenseCategoryLabels[expense.category]||"Otros")+' · '+
+    escapeHtml(operatingExpensePaymentMethodLabels[expense.paymentMethod]||"Otro / no especificado")+
+    (expense.baseAmount!==null&&expense.baseAmount!==undefined
+      ?' · Contable: '+formatMoney(expense.baseAmount,expense.baseCurrency)+' · Tasa '+Number(expense.exchangeRateToBase).toLocaleString("es-NI",{maximumFractionDigits:10})
+      :' · Sin snapshot contable')+
     (expense.notes?' · '+escapeHtml(expense.notes):"")+'</small></div><strong class="operating-expense-item-amount">'+
     formatMoney(expense.amount,expense.currency)+'</strong><button type="button" data-delete-operating-expense="'+
     escapeHtml(expense.id)+'">Eliminar</button></article>').join("")||
@@ -2144,7 +2212,8 @@ function initializeOperatingExpenses() {
     const submit=form.querySelector('[type="submit"]'),values=new FormData(form);
     const payload={
       description:values.get("description"),category:values.get("category"),currency:values.get("currency"),
-      amount:values.get("amount"),expenseDate:readDayFirstDateInputValue(dateInput),notes:values.get("notes")
+      paymentMethod:values.get("paymentMethod")||"other",amount:values.get("amount"),
+      expenseDate:readDayFirstDateInputValue(dateInput),notes:values.get("notes")
     };
     submit.disabled=true;
     message("#operating-expense-message","Guardando gasto…");
