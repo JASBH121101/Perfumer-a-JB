@@ -23,6 +23,13 @@ export class PurchaseStateConflictError extends Error {
   }
 }
 
+export class PurchasePaymentConflictError extends Error {
+  constructor(message = "El saldo de la compra cambió mientras se registraba el abono. Actualizá el historial antes de volver a intentar.") {
+    super(message);
+    this.name = "PurchasePaymentConflictError";
+  }
+}
+
 function assertRepository(repository) {
   const required = [
     "listProducts", "listCategories", "listEnabledCurrencies",
@@ -1301,10 +1308,12 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
       }
       const amountMinor = Math.round(numeric * precision);
       const baseAmountMinor = convertCurrencyMinor(amountMinor, currencyDefinition, baseCurrencyDefinition, exchangeRateToBase);
-      return repository.registerPurchasePayment(orderId, {
+      const result = await repository.registerPurchasePayment(orderId, {
         id: String(typeof idFactory === "function" ? idFactory() : globalThis.crypto.randomUUID()),
         amountMinor, paymentMethod, paymentKind, paidAt, baseCurrency, baseAmountMinor, exchangeRateToBase,
       });
+      if (!result) throw new PurchasePaymentConflictError();
+      return result;
     },
 
     async getInventoryIntelligence() {
