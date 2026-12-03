@@ -30,7 +30,7 @@ test("product inquiry includes product, displayed price and commercial availabil
 test("catalog WhatsApp share URL contains only the public catalog link", () => {
   const result = buildCatalogWhatsAppShareUrl("https://perfumeria-jb.pages.dev/");
   assert.match(result, /^https:\/\/wa\.me\/\?text=/u);
-  assert.match(decodeURIComponent(result), /https:\/\/perfumeria-jb\\.pages\\.dev\\//u);
+  assert.match(decodeURIComponent(result), /https:\/\/perfumeria-jb\.pages\.dev\//u);
   assert.throws(() => buildCatalogWhatsAppShareUrl("javascript:alert(1)"), /HTTP or HTTPS/u);
 });
 
@@ -45,5 +45,5 @@ test("local QR generator produces a valid scalable SVG without a network service
   const svg = qr.createSvgTag({ cellSize: 6, margin: 4, scalable: true });
   assert.match(svg, /^<svg[\s>]/u);
   assert.match(svg, /<path/u);
-  assert.doesNotMatch(svg, /<script|https?:\\/\\//iu);
+  assert.doesNotMatch(svg, /<(?:script|foreignObject)|(?:href|xlink:href)=["']https?:\/\//iu);
 });
