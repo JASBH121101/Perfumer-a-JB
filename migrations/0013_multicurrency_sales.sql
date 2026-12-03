@@ -14,7 +14,8 @@ ALTER TABLE sales_orders
 ALTER TABLE sales_orders
   DROP CONSTRAINT IF EXISTS sales_orders_base_exchange_rate_positive,
   DROP CONSTRAINT IF EXISTS sales_orders_base_totals_valid,
-  DROP CONSTRAINT IF EXISTS sales_orders_base_received_nonnegative;
+  DROP CONSTRAINT IF EXISTS sales_orders_base_received_nonnegative,
+  DROP CONSTRAINT IF EXISTS sales_orders_base_currency_rate_pair;
 
 ALTER TABLE sales_orders
   ADD CONSTRAINT sales_orders_base_exchange_rate_positive
