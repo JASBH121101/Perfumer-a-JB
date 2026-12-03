@@ -80,7 +80,7 @@ test("inspiration reference fields appear conditionally and are required in the 
 test("storefront renders the inspiration label in product cards and product detail", () => {
   assert.match(storefrontSource, /getInspirationLabel\(product\.attributes\s*\|\|\s*\{\}\)/u);
   assert.match(storefrontSource, /product-inspiration/u);
-  assert.match(storefrontSource, /detail-product-inspiration/u);
+  assert.match(productDetailSource, /detail-product-inspiration/u);
   assert.match(productDetailSource, /"classification","commercialFamily","inspiredBy","inspiredBrand"/u);
 });
 
