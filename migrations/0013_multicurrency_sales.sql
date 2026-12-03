@@ -21,15 +21,24 @@ ALTER TABLE sales_orders
     CHECK (base_exchange_rate IS NULL OR base_exchange_rate > 0),
   ADD CONSTRAINT sales_orders_base_totals_valid
     CHECK (
-      (base_subtotal_minor IS NULL AND base_discount_minor IS NULL AND base_total_minor IS NULL)
+      (
+        base_subtotal_minor IS NULL AND base_discount_minor IS NULL AND base_total_minor IS NULL
+      )
       OR (
-        base_subtotal_minor >= 0 AND base_discount_minor >= 0 AND base_total_minor >= 0
+        base_subtotal_minor IS NOT NULL AND base_discount_minor IS NOT NULL AND base_total_minor IS NOT NULL
+        AND base_subtotal_minor >= 0 AND base_discount_minor >= 0 AND base_total_minor >= 0
         AND base_discount_minor <= base_subtotal_minor
         AND base_total_minor = base_subtotal_minor - base_discount_minor
+        AND base_currency_code IS NOT NULL AND base_exchange_rate IS NOT NULL
       )
     ),
   ADD CONSTRAINT sales_orders_base_received_nonnegative
-    CHECK (base_received_minor IS NULL OR base_received_minor >= 0);
+    CHECK (base_received_minor IS NULL OR base_received_minor >= 0),
+  ADD CONSTRAINT sales_orders_base_currency_rate_pair
+    CHECK (
+      (base_currency_code IS NULL AND base_exchange_rate IS NULL)
+      OR (base_currency_code IS NOT NULL AND base_exchange_rate IS NOT NULL AND base_exchange_rate > 0)
+    );
 
 ALTER TABLE sales_order_payments
   ADD COLUMN IF NOT EXISTS tender_currency_code TEXT REFERENCES currencies(code),
