@@ -164,6 +164,86 @@ try {
   });
   await page.screenshot({ path: resolve(screenshotRoot, "purchase-multicurrency-mobile.png"), fullPage: true });
 
+  await page.locator("#purchase-supplier").selectOption("qa-supplier-usd");
+  await page.locator("#purchase-product").selectOption("qa-product-multicurrency");
+  await page.locator("#purchase-quantity").fill("3");
+  await page.locator("#purchase-unit-cost").fill("10");
+  await page.locator("#purchase-add-item").click();
+  await page.locator("#purchase-status").selectOption("reserved");
+  await page.locator("#purchase-initial-payment").fill("5");
+  await page.locator("#purchase-form").locator("#purchase-submit").click();
+  await page.getByText("Apartado registrado. El abono quedó guardado y el inventario no se modificó.").waitFor({ timeout: 10000 });
+  const reservationState = await page.evaluate(async () => {
+    const headers = { Authorization: "Bearer synthetic-qa-session" };
+    const purchases = await (await fetch("/api/admin/purchases?limit=100", { headers })).json();
+    const inventory = await (await fetch("/api/admin/inventory/intelligence", { headers })).json();
+    const movements = await (await fetch("/api/admin/stock-movements", { headers })).json();
+    return { purchases: purchases.purchases, inventory: inventory.products, movements: movements.movements };
+  });
+  assert.equal(reservationState.purchases.length, 2);
+  const reservation = reservationState.purchases[0];
+  assert.equal(reservation.status, "reserved");
+  assert.equal(reservation.paid, 5);
+  assert.equal(reservation.balance, reservation.total - 5);
+  assert.equal(reservation.receivedAt, null);
+  assert.equal(reservationState.inventory[0].stock, 4);
+  assert.equal(reservationState.movements.length, 1);
+  check("Supplier reservation records deposit and balance without increasing stock or creating a movement", {
+    reservationStatus: reservation.status,
+    paid: reservation.paid,
+    balance: reservation.balance,
+    stockBeforeReceipt: reservationState.inventory[0].stock,
+    movementsBeforeReceipt: reservationState.movements.length,
+  });
+
+  await page.locator('[data-purchase-receive="' + reservation.id + '"]').click();
+  await page.locator("#purchase-receive-dialog").waitFor({ state: "visible" });
+  await page.locator("#purchase-receive-date").fill("03/12/2026");
+  await page.locator("#purchase-receive-submit").click();
+  await page.getByText("Recepción registrada. El stock y el costo de inventario se actualizaron una sola vez.").waitFor({ timeout: 10000 });
+  const receivedState = await page.evaluate(async () => {
+    const headers = { Authorization: "Bearer synthetic-qa-session" };
+    const purchases = await (await fetch("/api/admin/purchases?limit=100", { headers })).json();
+    const inventory = await (await fetch("/api/admin/inventory/intelligence", { headers })).json();
+    const movements = await (await fetch("/api/admin/stock-movements", { headers })).json();
+    return { purchases: purchases.purchases, inventory: inventory.products, movements: movements.movements };
+  });
+  const receivedPurchase = receivedState.purchases.find(item => item.id === reservation.id);
+  assert.equal(receivedPurchase.status, "received");
+  assert.equal(receivedPurchase.receivedAt, "2026-12-03");
+  assert.equal(receivedState.inventory[0].stock, 7);
+  assert.equal(receivedState.movements.length, 2);
+  assert.equal(receivedState.movements[0].type, "purchase");
+  check("Receiving a reserved supplier purchase adds stock and records a single purchase movement", {
+    status: receivedPurchase.status,
+    receivedAt: receivedPurchase.receivedAt,
+    stockAfterReceipt: receivedState.inventory[0].stock,
+    movementCount: receivedState.movements.length,
+  });
+
+  const duplicateReceipt = await page.evaluate(async purchaseId => {
+    const response = await fetch("/api/admin/purchases/" + encodeURIComponent(purchaseId) + "/receive", {
+      method: "POST",
+      headers: { Authorization: "Bearer synthetic-qa-session", "Content-Type": "application/json" },
+      body: JSON.stringify({ receivedAt: "2026-12-03" }),
+    });
+    return { status: response.status, body: await response.json() };
+  }, reservation.id);
+  assert.equal(duplicateReceipt.status, 409);
+  const afterDuplicateReceipt = await page.evaluate(async () => {
+    const headers = { Authorization: "Bearer synthetic-qa-session" };
+    const inventory = await (await fetch("/api/admin/inventory/intelligence", { headers })).json();
+    const movements = await (await fetch("/api/admin/stock-movements", { headers })).json();
+    return { stock: inventory.products[0].stock, movementCount: movements.movements.length };
+  });
+  assert.equal(afterDuplicateReceipt.stock, 7);
+  assert.equal(afterDuplicateReceipt.movementCount, 2);
+  check("Duplicate receipt request returns HTTP 409 without changing stock or movement count", {
+    duplicateStatus: duplicateReceipt.status,
+    stockAfterRetry: afterDuplicateReceipt.stock,
+    movementsAfterRetry: afterDuplicateReceipt.movementCount,
+  });
+
   await openOperationView("settings","storefront", page);
   await page.locator("#catalog-settings-form").waitFor({ state: "visible" });
   assert.equal(await page.locator("#catalog-primary-currency").inputValue(), "NIO");
