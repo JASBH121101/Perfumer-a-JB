@@ -2539,7 +2539,7 @@ function convertPaymentAmount(amount, fromCurrency, toCurrency) {
   return Number.isSafeInteger(convertedMinor) ? convertedMinor / paymentCurrencyScale(toCurrency) : null;
 }
 function salePaymentLineMarkup(index, { amount = "", method = "cash", currency = "", autoAmount = false } = {}) {
-  const defaultCurrency = currency || data.settings?.primaryCurrency || data.currencySettings?.baseCurrency || "NIO";
+  const defaultCurrency = currency || currentSaleTotalAndCurrency().currency || data.currencySettings?.baseCurrency || data.settings?.primaryCurrency || "NIO";
   return '<fieldset class="sale-payment-row" data-sale-payment-line data-auto-amount="' + (autoAmount ? "true" : "false") + '">' +
     '<legend>Pago ' + index + '</legend><div class="sale-payment-row-fields">' +
     '<label>Importe recibido<input type="number" inputmode="decimal" min="0.01" step="0.01" value="' + escapeHtml(amount) + '" data-sale-payment-amount></label>' +
