@@ -665,6 +665,16 @@ function syncPurchaseProductOptions() {
     $("#purchase-unit-cost").value="";
   }
 }
+function syncPurchaseSupplier() {
+  const supplier=suppliers.find(item=>String(item.id)===$("#purchase-supplier")?.value);
+  const currency=$("#purchase-currency");
+  if(!currency)return;
+  if(!supplier){currency.disabled=false;syncPurchaseProductOptions();renderPurchaseCart();return;}
+  currency.value=supplier.currencyCode;
+  currency.disabled=true;
+  syncPurchaseProductOptions();
+  renderPurchaseCart();
+}
 function renderPurchases() {
   const host=$("#purchase-history-table");if(!host)return;
   const count=$("#purchase-history-count");if(count)count.textContent=purchases.length+" compras";

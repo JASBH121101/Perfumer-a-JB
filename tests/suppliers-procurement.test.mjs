@@ -83,6 +83,14 @@ test("Worker exposes authenticated supplier, purchase and inventory intelligence
   assert.match(worker, /application\.getInventoryIntelligence/u);
 });
 
+test("Purchase supplier selection synchronizes invoice currency and conversion preview", () => {
+  assert.match(js, /function syncPurchaseSupplier\\(\\)/u);
+  assert.match(js, /currency\\.value=supplier\\.currencyCode/u);
+  assert.match(js, /currency\\.disabled=true/u);
+  assert.match(js, /syncPurchaseProductOptions\\(\\);\\s*renderPurchaseCart\\(\\);/u);
+  assert.match(js, /syncPurchaseSupplier\\(\\)/u);
+});
+
 test("Purchase conversion UI displays exchange rate and inventory base total", () => {
   assert.match(html, /id="purchase-fx-summary"/u);
   assert.match(html, /id="purchase-base-total"/u);
