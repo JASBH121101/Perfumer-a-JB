@@ -25,7 +25,7 @@ export function isCatalogProductPublic(product) {
  */
 export function resolveCatalogAvailability(product) {
   const explicit = normalizeText(product?.attributes?.availability);
-  if (["on_order", "bajo pedido"].includes(explicit.replace(/\s+/gu, "_"))) return "on_order";
+  if (["on_order", "bajo_pedido"].includes(explicit.replace(/\s+/gu, "_"))) return "on_order";
   if (["out_of_stock", "agotado", "sin stock", "unavailable"].includes(explicit)) return "out_of_stock";
 
   const rawQuantity = product?.stockQuantity ?? product?.stock_quantity;
@@ -63,12 +63,18 @@ export function getCatalogProductCollections(product, category = null) {
     ? product.attributes : {};
   const classification = String(attributes.classification ?? "").trim();
   const classificationSlug = slugifyCatalogValue(classification);
-  if (classificationSlug) {
-    const label = normalizeText(classification) === "inspiracion"
+  const family = String(attributes.commercialFamily ?? "").trim();
+  const familySlug = slugifyCatalogValue(family);
+  const normalizedClassification = normalizeText(classification);
+
+  // Match the established public facet precedence so every product reference
+  // resolves to a collection in the same channel-neutral index.
+  if (normalizedClassification === "inspiracion" || (!familySlug && classificationSlug)) {
+    const label = normalizedClassification === "inspiracion"
       ? "Inspiraciones"
-      : normalizeText(classification) === "original"
+      : normalizedClassification === "original"
         ? "Originales"
-        : normalizeText(classification) === "generico"
+        : normalizedClassification === "generico"
           ? "Genéricos" : classification;
     addCollection(collections, {
       id: "classification:" + classificationSlug,
@@ -76,16 +82,14 @@ export function getCatalogProductCollections(product, category = null) {
       kind: "classification",
       slug: classificationSlug,
     });
+  } else if (familySlug) {
+    addCollection(collections, {
+      id: "family:" + familySlug,
+      name: family,
+      kind: "family",
+      slug: familySlug,
+    });
   }
-
-  const family = String(attributes.commercialFamily ?? "").trim();
-  const familySlug = slugifyCatalogValue(family);
-  if (familySlug) addCollection(collections, {
-    id: "family:" + familySlug,
-    name: family,
-    kind: "family",
-    slug: familySlug,
-  });
 
   return collections;
 }
@@ -106,7 +110,7 @@ export function projectCatalogPublication(product, { category = null } = {}) {
  * Builds the navigable collection index from already-authorized public
  * category and facet data. It does not query inventory or expose stock.
  */
-export function buildCatalogCollectionIndex({ categories = [], segments = [] } = {}) {
+export function buildCatalogCollectionIndex({ categories = [], segments = [], products = [] } = {}) {
   const collections = [];
   for (const category of Array.isArray(categories) ? categories : []) {
     if (!category || category.isActive === false || category.is_active === false || category.active === false) continue;
@@ -129,6 +133,14 @@ export function buildCatalogCollectionIndex({ categories = [], segments = [] } =
       kind,
       slug,
     });
+  }
+  for (const product of Array.isArray(products) ? products : []) {
+    const category = product && (product.categoryId != null || product.categoryName || product.categorySlug)
+      ? { id: product.categoryId, name: product.categoryName, slug: product.categorySlug }
+      : null;
+    for (const reference of getCatalogProductCollections(product, category)) {
+      addCollection(collections, reference);
+    }
   }
   const order = { category: 0, classification: 1, family: 2 };
   return collections.sort((a, b) =>
