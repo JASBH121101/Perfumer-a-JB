@@ -1201,6 +1201,76 @@ try{
   check("Customer profile combines cash and credit purchases and exposes the cash payment detail");
   await page.locator("#customer-profile-close").click();
 
+
+  // Cash register: run the actual Admin forms against the isolated in-memory QA API.
+  await page.locator('.admin-nav [data-admin-nav="home"]').click();
+  const cashCard=page.locator(".admin-home-cash-register");
+  await cashCard.waitFor({state:"visible"});
+  await page.waitForFunction(()=>document.querySelector("#cash-register-status")?.textContent.includes("Caja cerrada"),null,{timeout:10000});
+  assert.equal(await page.locator("#cash-register-opening-panel").isVisible(),true);
+  const cashOpeningForm=page.locator("#cash-register-open-form");
+  assert.equal(await cashOpeningForm.locator("[data-cash-currency]").count(),2,"Opening must expose NIO and USD physical counts");
+  await cashOpeningForm.locator('[data-cash-currency="NIO"]').fill("1000");
+  await cashOpeningForm.locator('[data-cash-currency="USD"]').fill("20");
+  await cashOpeningForm.locator('[name="note"]').fill("Apertura QA móvil");
+  await cashOpeningForm.locator('[type="submit"]').click();
+  await page.waitForFunction(()=>document.querySelector("#cash-register-opening-message")?.textContent.includes("Caja abierta"),null,{timeout:10000});
+  assert.equal(await page.locator("#cash-register-active-panel").isVisible(),true);
+  check("Cash register opens from the mobile Admin form with separate NIO and USD opening counts");
+  const cashLayout=await page.evaluate(()=>{
+    const card=document.querySelector(".admin-home-cash-register");
+    const rect=card?.getBoundingClientRect();
+    return {viewportWidth:window.innerWidth,documentWidth:document.documentElement.scrollWidth,cardWidth:rect?.width??0,cardScrollWidth:card?.scrollWidth??0};
+  });
+  assert.ok(cashLayout.cardWidth>0&&cashLayout.documentWidth<=cashLayout.viewportWidth+1,"Cash register must not introduce horizontal overflow on mobile");
+  check("Cash register card remains within the mobile viewport",cashLayout);
+  await page.screenshot({path:resolve(screenshots,"cash-register-open-mobile.png"),fullPage:true});
+
+  const cashAdjustmentForm=page.locator("#cash-register-adjustment-form");
+  await cashAdjustmentForm.locator('[name="direction"]').selectOption("inflow");
+  await cashAdjustmentForm.locator('[name="currency"]').selectOption("NIO");
+  await cashAdjustmentForm.locator('[name="amount"]').fill("100");
+  await cashAdjustmentForm.locator('[name="reason"]').fill("Entrada de cambio QA");
+  await cashAdjustmentForm.locator('[name="notes"]').fill("Movimiento sintético");
+  await cashAdjustmentForm.locator('[type="submit"]').click();
+  await page.waitForFunction(()=>document.querySelector("#cash-register-adjustment-message")?.textContent.includes("Movimiento registrado"),null,{timeout:10000});
+  await cashAdjustmentForm.locator('[name="direction"]').selectOption("outflow");
+  await cashAdjustmentForm.locator('[name="currency"]').selectOption("USD");
+  await cashAdjustmentForm.locator('[name="amount"]').fill("5");
+  await cashAdjustmentForm.locator('[name="reason"]').fill("Retiro de caja QA");
+  await cashAdjustmentForm.locator('[type="submit"]').click();
+  await page.waitForFunction(()=>document.querySelector("#cash-register-adjustment-message")?.textContent.includes("Movimiento registrado"),null,{timeout:10000});
+  const cashAfterMovements=await page.evaluate(async()=>{
+    const response=await fetch("/api/admin/cash-register/session");
+    return {status:response.status,...await response.json()};
+  });
+  assert.equal(cashAfterMovements.status,200);
+  assert.equal(cashAfterMovements.session.status,"open");
+  assert.equal(cashAfterMovements.session.balances.find(item=>item.currency==="NIO").expected,1100);
+  assert.equal(cashAfterMovements.session.balances.find(item=>item.currency==="USD").expected,15);
+  assert.match(await page.locator("#cash-register-movements").innerText(),/Entrada de cambio QA|Ajustes manuales/u);
+  check("Manual cash inflow/outflow updates expected physical balances independently for NIO and USD");
+  await page.screenshot({path:resolve(screenshots,"cash-register-movements-mobile.png"),fullPage:true});
+
+  const cashClosingForm=page.locator("#cash-register-close-form");
+  await cashClosingForm.locator('[data-cash-currency="NIO"]').fill("1090");
+  await cashClosingForm.locator('[data-cash-currency="USD"]').fill("15");
+  await cashClosingForm.locator('[name="note"]').fill("Cierre QA móvil");
+  page.once("dialog",dialog=>dialog.accept());
+  await cashClosingForm.locator('[type="submit"]').click();
+  await page.waitForFunction(()=>document.querySelector("#cash-register-closing-message")?.textContent.includes("Cierre guardado"),null,{timeout:10000});
+  const cashClosed=await page.evaluate(async()=>{
+    const response=await fetch("/api/admin/cash-register/session");
+    return {status:response.status,...await response.json()};
+  });
+  assert.equal(cashClosed.status,200);
+  assert.equal(cashClosed.session.status,"closed");
+  assert.equal(cashClosed.session.balances.find(item=>item.currency==="NIO").difference,-10);
+  assert.equal(cashClosed.session.balances.find(item=>item.currency==="USD").difference,0);
+  assert.match(await page.locator("#cash-register-last-session").innerText(),/Faltante/u);
+  check("Cash close preserves a per-currency shortage/square result without auto-adjusting accounting");
+  await page.screenshot({path:resolve(screenshots,"cash-register-close-mobile.png"),fullPage:true});
+
   assert.equal(result.externalRequests.length,0,"External requests were observed: "+result.externalRequests.join(", "));
   const allowedSyntheticWrite = item =>
     item.path==="/api/auth/login" ||
@@ -1210,8 +1280,19 @@ try{
     (item.path==="/api/admin/sales/orders"&&item.method==="POST") ||
     (/^\/api\/admin\/sales\/orders\/[^/]+\/payments$/u.test(item.path)&&item.method==="POST") ||
     (item.path==="/api/admin/operating-expenses"&&item.method==="POST") ||
-    (/^\/api\/admin\/operating-expenses\/[^/]+$/u.test(item.path)&&item.method==="DELETE");
+    (/^\/api\/admin\/operating-expenses\/[^/]+$/u.test(item.path)&&item.method==="DELETE") ||
+    (item.path==="/api/admin/cash-register/open"&&item.method==="POST") ||
+    (item.path==="/api/admin/cash-register/movements"&&item.method==="POST") ||
+    (item.path==="/api/admin/cash-register/close"&&item.method==="POST");
   assert.ok(result.apiMutations.every(allowedSyntheticWrite),"Only synthetic auth, product/customer CRUD, in-memory order and operating expense writes may mutate in this audit");
+  const cashWrites=result.apiMutations.filter(item=>item.path.startsWith("/api/admin/cash-register/"));
+  assert.deepEqual(cashWrites.map(item=>item.path),[
+    "/api/admin/cash-register/open",
+    "/api/admin/cash-register/movements",
+    "/api/admin/cash-register/movements",
+    "/api/admin/cash-register/close"
+  ],"Cash register UI must use only the expected isolated API writes");
+  assert.ok(cashWrites.every(item=>item.method==="POST"&&Boolean(item.authorization)),"Every cash register write must carry the synthetic owner session");
   const productWrites=result.apiMutations.filter(item=>item.path==="/api/admin/products"||item.path.startsWith("/api/admin/products/"));
   const salesWrites=result.apiMutations.filter(item=>item.path==="/api/admin/sales/orders");
   const customerWrites=result.apiMutations.filter(item=>item.path==="/api/admin/customers");
