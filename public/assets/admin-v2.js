@@ -517,6 +517,7 @@ async function refresh() {
   renderProducts(); renderCategories(); renderPdfFilters(); renderContactsAdmin(); renderStats(); renderInventorySummary(); renderInventoryTypeChart(); renderInventoryAudienceChart(); renderInventoryCapitalChart(); syncDashboardInsightsVisibility(); renderInventoryStockAlerts(); renderCatalogSettings(); renderCurrencySettings(); renderStorefrontSettings();
   initializeSalesForm();
   initializeOperatingExpenses();
+  initializeCashRegister();
   initializeProcurement();
   await refreshStockMovements();
   try { await ensureCustomersLoaded(); }
@@ -2111,6 +2112,144 @@ async function refreshFinanceReconciliation(period = null) {
   renderFinanceReconciliation(result.reconciliation);
 }
 $("#finance-reconciliation-period")?.addEventListener("change",()=>void refreshFinanceReconciliation().catch(()=>renderFinanceReconciliationUnavailable()));
+
+let cashRegisterState=null;
+function renderCashRegisterAmountFields(hostId,currencies,{attribute,valueKey,blank=false}={}) {
+  const host=$(hostId);
+  if(!host)return;
+  host.innerHTML=(currencies||[]).map(currency=>{
+    const code=String(currency.code||currency.currency||"").toUpperCase();
+    const minorUnit=Number.isInteger(currency.minorUnit)?currency.minorUnit:2;
+    const step=minorUnit>0?String(1/(10**minorUnit)):"1";
+    const raw=valueKey?currency[valueKey]:undefined;
+    const value=blank?"":raw==null?"0":String(raw);
+    return '<label>'+escapeHtml(code)+' · '+escapeHtml(currency.name||currency.currencyName||code)+
+      '<input type="number" min="0" max="999999999" step="'+step+'" required inputmode="decimal" data-cash-currency="'+escapeHtml(code)+'" value="'+escapeHtml(value)+'"></label>';
+  }).join("");
+}
+function cashRegisterSourceLabel(source) {
+  return ({sale:"Cobros de ventas",purchase:"Pagos a proveedores",operating_expense:"Gastos operativos",manual:"Ajustes manuales"})[source]||source;
+}
+function renderCashRegister(data) {
+  cashRegisterState=data;
+  const session=data?.session||null;
+  const status=$("#cash-register-status");
+  const openingPanel=$("#cash-register-opening-panel");
+  const activePanel=$("#cash-register-active-panel");
+  const lastHost=$("#cash-register-last-session");
+  if(status)status.textContent=session?.status==="open"?"Caja abierta · "+new Date(session.openedAt).toLocaleString("es-NI"):"Caja cerrada";
+  if(openingPanel)openingPanel.hidden=session?.status==="open";
+  if(activePanel)activePanel.hidden=session?.status!=="open";
+  const currencies=session?.balances||data?.currencies||[];
+  if(session?.status!=="open"){
+    renderCashRegisterAmountFields("#cash-register-opening-counts",data?.currencies||[],{attribute:"opening"});
+    if(lastHost){
+      if(session?.status==="closed"){
+        lastHost.innerHTML='<section class="dashboard-finance-currency"><h3>Último cierre · '+escapeHtml(new Date(session.closedAt).toLocaleString("es-NI"))+'</h3><div class="dashboard-finance-metrics">'+
+          session.balances.map(balance=>{
+            const variance=Number(balance.difference||0);
+            const label=variance===0?"Cuadrado":variance>0?"Sobrante":"Faltante";
+            return '<article><span>'+escapeHtml(balance.currency)+' · contado</span><strong>'+formatMoney(balance.closing,balance.currency)+'</strong><small>Esperado: '+formatMoney(balance.expected,balance.currency)+' · '+label+': '+formatMoney(Math.abs(variance),balance.currency)+'</small></article>';
+          }).join("")+'</div><p class="muted">'+escapeHtml(session.closingNote||"Sin nota de cierre")+'</p></section>';
+      }else lastHost.innerHTML='<p class="muted">Todavía no hay una sesión de caja registrada.</p>';
+    }
+    return;
+  }
+  renderCashRegisterAmountFields("#cash-register-closing-counts",currencies,{attribute:"closing",blank:true});
+  const balanceHost=$("#cash-register-balance-summary");
+  if(balanceHost)balanceHost.innerHTML='<section class="dashboard-finance-currency"><h3>Sesión · '+escapeHtml(session.id)+'</h3><div class="dashboard-finance-metrics">'+
+    session.balances.map(balance=>'<article><span>'+escapeHtml(balance.currency)+' · Saldo inicial</span><strong>'+formatMoney(balance.opening,balance.currency)+'</strong><small>Entradas: '+formatMoney(balance.cashIn,balance.currency)+'</small><small>Salidas: '+formatMoney(balance.cashOut,balance.currency)+'</small><small>Esperado ahora: '+formatMoney(balance.expected,balance.currency)+'</small></article>').join("")+
+    '</div><p class="muted">Abierta: '+escapeHtml(new Date(session.openedAt).toLocaleString("es-NI"))+
+    (session.openingNote?' · '+escapeHtml(session.openingNote):"")+'</p></section>';
+  const adjustmentCurrency=$("#cash-register-adjustment-currency");
+  if(adjustmentCurrency){
+    const previous=adjustmentCurrency.value;
+    adjustmentCurrency.innerHTML=currencies.map(item=>'<option value="'+escapeHtml(item.currency)+'">'+escapeHtml(item.currency)+'</option>').join("");
+    adjustmentCurrency.value=currencies.some(item=>item.currency===previous)?previous:(currencies[0]?.currency||"");
+  }
+  const movementHost=$("#cash-register-movements");
+  if(movementHost)movementHost.innerHTML=(data.cashMovements||[]).map(row=>'<section class="dashboard-finance-currency"><h3>'+escapeHtml(cashRegisterSourceLabel(row.source))+' · '+escapeHtml(row.currency)+'</h3><div class="dashboard-finance-metrics"><article><span>'+escapeHtml(row.direction==="inflow"?"Entrada":"Salida")+'</span><strong>'+formatMoney(row.amount,row.currency)+'</strong></article><article><span>Movimientos</span><strong>'+Number(row.eventCount||0).toLocaleString("es-NI")+'</strong></article></div></section>').join("")||'<p class="muted">Todavía no hay movimientos de efectivo en esta sesión.</p>';
+}
+function renderCashRegisterUnavailable(error) {
+  const status=$("#cash-register-status");
+  if(status)status.textContent="Caja no disponible";
+  const last=$("#cash-register-last-session");
+  if(last)last.innerHTML='<p class="muted">No se pudo consultar la caja. Verificá que la migración 0015 esté aplicada y que la API esté actualizada. '+escapeHtml(error?.message||"")+'</p>';
+  const opening=$("#cash-register-opening-panel");if(opening)opening.hidden=true;
+  const active=$("#cash-register-active-panel");if(active)active.hidden=true;
+}
+async function refreshCashRegister() {
+  const result=await api("/api/admin/cash-register/session");
+  if(!result?.success||!Array.isArray(result.currencies))throw new Error("La API no confirmó el estado de caja.");
+  renderCashRegister(result);
+}
+function cashRegisterFormAmounts(form) {
+  return Object.fromEntries([...form.querySelectorAll("[data-cash-currency]")].map(input=>[input.dataset.cashCurrency,input.value]));
+}
+function initializeCashRegister() {
+  const openForm=$("#cash-register-open-form");
+  const closeForm=$("#cash-register-close-form");
+  const adjustmentForm=$("#cash-register-adjustment-form");
+  if(!openForm||!closeForm||!adjustmentForm)return;
+  if(openForm.dataset.initialized!=="true"){
+    openForm.dataset.initialized="true";
+    openForm.addEventListener("submit",async event=>{
+      event.preventDefault();
+      const button=openForm.querySelector('[type="submit"]');
+      button.disabled=true;
+      message("#cash-register-opening-message","Guardando apertura…");
+      try{
+        const result=await api("/api/admin/cash-register/open",{method:"POST",body:JSON.stringify({
+          openingBalances:cashRegisterFormAmounts(openForm),note:new FormData(openForm).get("note")
+        })});
+        if(!result?.success||result.session?.status!=="open")throw new Error("La API no confirmó la apertura de caja.");
+        openForm.reset();
+        renderCashRegister(result);
+        message("#cash-register-opening-message","Caja abierta. El saldo inicial quedó registrado por moneda.");
+      }catch(error){message("#cash-register-opening-message",error.message,true);}
+      finally{button.disabled=false;}
+    });
+    closeForm.addEventListener("submit",async event=>{
+      event.preventDefault();
+      if(!confirm("¿Confirmás el cierre de caja y el arqueo físico de todas las monedas?"))return;
+      const button=closeForm.querySelector('[type="submit"]');
+      button.disabled=true;
+      message("#cash-register-closing-message","Calculando arqueo y guardando cierre…");
+      try{
+        const result=await api("/api/admin/cash-register/close",{method:"POST",body:JSON.stringify({
+          closingBalances:cashRegisterFormAmounts(closeForm),note:new FormData(closeForm).get("note")
+        })});
+        if(!result?.success||result.session?.status!=="closed")throw new Error("La API no confirmó el cierre de caja.");
+        renderCashRegister(result);
+        const differences=(result.session.balances||[]).filter(item=>Number(item.difference||0)!==0);
+        message("#cash-register-closing-message",differences.length
+          ?"Cierre guardado con diferencias en "+differences.map(item=>item.currency).join(", ")+". Revisá el último arqueo."
+          :"Cierre guardado. Todas las monedas quedaron cuadradas.");
+      }catch(error){message("#cash-register-closing-message",error.message,true);}
+      finally{button.disabled=false;}
+    });
+    adjustmentForm.addEventListener("submit",async event=>{
+      event.preventDefault();
+      const form=new FormData(adjustmentForm),button=adjustmentForm.querySelector('[type="submit"]');
+      button.disabled=true;
+      message("#cash-register-adjustment-message","Registrando movimiento…");
+      try{
+        const result=await api("/api/admin/cash-register/movements",{method:"POST",body:JSON.stringify({
+          direction:form.get("direction"),currency:form.get("currency"),
+          amount:form.get("amount"),reason:form.get("reason"),notes:form.get("notes")
+        })});
+        if(!result?.success||result.session?.status!=="open")throw new Error("La API no confirmó el movimiento de caja.");
+        const currency=$("#cash-register-adjustment-currency").value;
+        adjustmentForm.reset();
+        $("#cash-register-adjustment-currency").value=currency;
+        renderCashRegister(result);
+        message("#cash-register-adjustment-message","Movimiento registrado. El saldo esperado se actualizó.");
+      }catch(error){message("#cash-register-adjustment-message",error.message,true);}
+      finally{button.disabled=false;}
+    });
+  }
+  void refreshCashRegister().catch(renderCashRegisterUnavailable);
+}
 
 function renderDashboardFinanceUnavailable() {
   const host=$("#dashboard-finance-summary");
