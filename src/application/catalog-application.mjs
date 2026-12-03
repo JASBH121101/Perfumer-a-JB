@@ -1071,6 +1071,9 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
         baseSubtotalMinor, baseDiscountMinor, baseTotalMinor,
         paidMinor, balanceMinor: totalMinor - paidMinor, dueDate: dueDate || null,
         purchasedAt, notes, items, initialPaymentId: paymentId, paymentMethod, createdAt,
+        initialPaymentBaseCurrency: baseCurrency,
+        initialPaymentBaseAmountMinor: toBaseMinor(paidMinor),
+        initialPaymentExchangeRateToBase: exchangeRate,
         movementReason: invoiceNumber ? "Entrada por compra · Factura " + invoiceNumber : "Entrada por compra",
       });
     },
@@ -1081,8 +1084,10 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
       if (!order) throw new TypeError("La compra no existe");
       if (Number(order.balance) <= 0) throw new TypeError("La compra ya está pagada");
       const currency = String(order.currency).toUpperCase();
-      const currencyDefinition = (await repository.listEnabledCurrencies()).find(item => item.code === currency);
-      const precision = 10 ** (currencyDefinition?.minorUnit ?? 2);
+      const enabledCurrencies = await repository.listEnabledCurrencies();
+      const currencyDefinition = enabledCurrencies.find(item => item.code === currency);
+      if (!currencyDefinition) throw new TypeError("La moneda de la compra ya no está habilitada");
+      const precision = 10 ** (currencyDefinition.minorUnit ?? 2);
       const numeric = Number(input.amount);
       if (!Number.isFinite(numeric) || numeric <= 0 || numeric > order.balance ||
           Math.abs(Math.round(numeric * precision) / precision - numeric) > 1e-8) {
@@ -1095,9 +1100,23 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
           new Date(paidAt + "T12:00:00Z").toISOString().slice(0, 10) !== paidAt) {
         throw new TypeError("La fecha del abono no es válida");
       }
+      const currencySettings = typeof repository.getCurrencySettings === "function"
+        ? await repository.getCurrencySettings()
+        : DEFAULT_CURRENCY_SETTINGS;
+      const baseCurrency = String(currencySettings?.baseCurrency ?? DEFAULT_CURRENCY_SETTINGS.baseCurrency).trim().toUpperCase();
+      const baseCurrencyDefinition = enabledCurrencies.find(item => item.code === baseCurrency);
+      if (!baseCurrencyDefinition || !["NIO", "USD"].includes(baseCurrency)) {
+        throw new TypeError("Configurá una moneda base contable habilitada (NIO o USD)");
+      }
+      const exchangeRateToBase = resolveCurrencyExchangeRate(currency, baseCurrency, currencySettings?.usdToNioRate);
+      if (exchangeRateToBase === null) {
+        throw new TypeError("Configurá la tasa vigente 1 USD = C$… antes de registrar pagos a proveedores en otra moneda");
+      }
+      const amountMinor = Math.round(numeric * precision);
+      const baseAmountMinor = convertCurrencyMinor(amountMinor, currencyDefinition, baseCurrencyDefinition, exchangeRateToBase);
       return repository.registerPurchasePayment(orderId, {
         id: String(typeof idFactory === "function" ? idFactory() : globalThis.crypto.randomUUID()),
-        amountMinor: Math.round(numeric * precision), paymentMethod, paidAt,
+        amountMinor, paymentMethod, paidAt, baseCurrency, baseAmountMinor, exchangeRateToBase,
       });
     },
 
