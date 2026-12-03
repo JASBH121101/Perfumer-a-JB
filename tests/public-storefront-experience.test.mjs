@@ -137,7 +137,7 @@ test("segment options are built with DOM APIs rather than a dynamic HTML sink", 
 test("storefront and Admin point to refreshed accessible CSS and JS assets", () => {
   const admin = readFileSync(new URL("../public/admin/index.html", import.meta.url), "utf8");
   assert.ok(html.includes("styles.css?v=20261202-product-kind-label-v1"));
-  assert.ok(html.includes("store.js?v=20261202-product-kind-label-v1"));
+  assert.ok(html.includes("store.js?v=20261203-treinta-catalog-v1"));
   assert.match(admin, /styles\.css\?v=\d{8}-[a-z0-9-]+/u);
 });
 
@@ -145,7 +145,7 @@ test("storefront and Admin point to refreshed accessible CSS and JS assets", () 
 test("product-detail WhatsApp links are derived from validated phone digits, not stored URLs", () => {
   assert.match(store, /function safeWhatsAppContactUrl\(contact\)/u);
   assert.match(store, /digits\.length < 8 \|\| digits\.length > 15/u);
-  assert.match(store, /return "https:\/\/wa\.me\/" \+ digits/u);
+  assert.match(store, /return "https:\/\/wa\.me\/" \+ digits \+ \(query \? "\?text=" \+ encodeURIComponent\(query\) : ""\)/u);
   assert.match(store, /contacts\.map\(contact => safeWhatsAppContactUrl\(contact\)\)\.filter\(Boolean\)/u);
   assert.doesNotMatch(store, /href="\$\{escapeHtml\(contact\.url\)\}"/u);
 });
@@ -172,4 +172,13 @@ test("storefront product category label renders beside product details, never ov
   assert.doesNotMatch(renderer, /product-visual[^\n]*categoryName/u);
   assert.doesNotMatch(renderer, /<span>.*categoryName/u);
   assert.match(css, /\.product-kind\s*\{[^}]*overflow-wrap:anywhere/u);
+});
+
+
+test("storefront cards and product details show the real public availability state", () => {
+  assert.match(store, /getAvailabilityPresentation\(product\.availability\)/u);
+  assert.match(store, /class="product-availability" data-availability=/u);
+  assert.match(store, /product-detail-availability/u);
+  assert.match(store, /buildProductInquiryMessage/u);
+  assert.match(store, /safeWhatsAppContactUrl\(contact, inquiryMessage\)/u);
 });
