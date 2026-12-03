@@ -2933,16 +2933,21 @@ function initializeSalesForm() {
   initializeCreditPaymentLines();
   if(form.dataset.initialized==="true"){renderSaleCart();updateHistoricalSaleSummary();syncSaleModeFields();syncSaleTypeFields();return;}
   form.dataset.initialized="true";
-  const applyProductPricing=()=>{
+  const applyProductPricing=({keepSelectedCurrency=false}={})=>{
     const p=data.products.find(item=>String(item.id)===$("#sale-product").value);if(!p)return;
-    const currency=String(p.purchaseCostCurrencyCode||p.price?.currency||data.settings?.primaryCurrency||"USD").toUpperCase();
+    const preferredCurrency=String(p.price?.currency||data.settings?.primaryCurrency||Object.keys(p.prices||{})[0]||"NIO").toUpperCase();
+    const selectedCurrency=String($("#sale-currency").value||"").toUpperCase();
+    const currency=keepSelectedCurrency&&data.currencies.some(item=>String(item.code).toUpperCase()===selectedCurrency)
+      ?selectedCurrency:preferredCurrency;
     if(saleCart.length&&saleCart[0].currency!==currency){$("#sale-unit-sale-price").value="";$("#sale-unit-cost").value="";message("#sale-message","El carrito ya usa "+saleCart[0].currency+". Finalizá o vaciá esa venta antes de cambiar de moneda.",true);return;}
     $("#sale-currency").value=currency;
     $("#sale-unit-sale-price").value=p.prices?.[currency]??(p.price?.currency===currency?p.price?.amount:"");
-    $("#sale-unit-cost").value=p.purchaseCost??"";
+    const costCurrency=String(p.purchaseCostCurrencyCode||p.price?.currency||currency).toUpperCase();
+    const convertedCost=convertPaymentAmount(Number(p.purchaseCost),costCurrency,currency);
+    $("#sale-unit-cost").value=convertedCost===null?"":String(Number(convertedCost.toFixed(2)));
   };
-  $("#sale-product").addEventListener("change",applyProductPricing);
-  $("#sale-currency").addEventListener("change",applyProductPricing);
+  $("#sale-product").addEventListener("change",()=>applyProductPricing());
+  $("#sale-currency").addEventListener("change",()=>applyProductPricing({keepSelectedCurrency:true}));
   $("#add-sale-item").addEventListener("click",addSaleCartItem);
   $("#sale-cart-items").addEventListener("click",event=>{const b=event.target.closest("[data-remove-sale-item]");if(!b)return;saleCart=saleCart.filter(i=>i.productId!==b.dataset.removeSaleItem);renderSaleCart();});
   $("#sale-type").addEventListener("change",syncSaleTypeFields);
