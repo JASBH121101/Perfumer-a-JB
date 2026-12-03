@@ -348,15 +348,17 @@ function isSyntheticAdminRequest(request) {
   return request.headers.authorization === "Bearer synthetic-qa-session";
 }
 
-// Local QA only: these read-only procurement fixtures contain no real data and
-// may be loaded before the synthetic Admin session is initialized. Production
-// Worker routes continue to require the authenticated owner session.
-function isSyntheticReadOnlyProcurementRequest(request, pathname) {
+// Local QA only: these GET routes return synthetic in-memory fixtures, contain
+// no real owner data and have no side effects. They may be read while the
+// mobile audit exercises logout/login transitions. Every mutation remains
+// protected by the synthetic owner session; production routes are unchanged.
+function isSyntheticReadOnlyAdminRequest(request, pathname) {
   if (request.method !== "GET") return false;
   return pathname === "/api/admin/suppliers" ||
     pathname === "/api/admin/purchases" ||
     pathname === "/api/admin/inventory/intelligence" ||
     pathname === "/api/admin/inventory/rotation" ||
+    pathname === "/api/admin/finance/reconciliation" ||
     /^\/api\/admin\/suppliers\/[^/]+\/profile$/u.test(pathname) ||
     /^\/api\/admin\/purchases\/[^/]+\/payments$/u.test(pathname);
 }
@@ -1475,7 +1477,7 @@ const server = createServer(async (request, response) => {
       }
       if (pathname.startsWith("/api/admin/") &&
           !isSyntheticAdminRequest(request) &&
-          !isSyntheticReadOnlyProcurementRequest(request, pathname)) {
+          !isSyntheticReadOnlyAdminRequest(request, pathname)) {
         sendJson(response, 401, { message: "Sesión sintética requerida." });
         return;
       }

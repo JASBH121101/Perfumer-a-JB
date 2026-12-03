@@ -1,5 +1,6 @@
 import { getInspirationLabel } from "./catalog-options.js?v=20261116-catalog-complete-v1";
 import { frameProductImages } from "./product-image-framing-ui.js?v=20261202-image-framing-gallery-v1";
+import { buildProductInquiryMessage, getAvailabilityPresentation } from "./catalog-sharing.mjs?v=20261203-treinta-catalog-v1";
 const $ = selector => document.querySelector(selector);
 const apiBaseUrl = String(globalThis.PERFUMERIA_CONFIG?.apiBaseUrl ?? "").trim();
 const API_ROOT = apiBaseUrl
@@ -83,10 +84,11 @@ function publicImageUrl(image) {
     return null;
   }
 }
-function safeWhatsAppContactUrl(contact) {
+function safeWhatsAppContactUrl(contact, message = "") {
   const digits = String(contact?.phone || "").replace(/\D/gu, "");
   if (digits.length < 8 || digits.length > 15) return null;
-  return "https://wa.me/" + digits;
+  const query = String(message ?? "").trim();
+  return "https://wa.me/" + digits + (query ? "?text=" + encodeURIComponent(query) : "");
 }
 function renderContacts(contacts = []) {
   const container = $("#contact-links");
@@ -165,6 +167,7 @@ function renderProducts(products) {
   }
   grid.innerHTML = products.map(product => {
     const inspiration = getInspirationLabel(product.attributes || {});
+    const availability = getAvailabilityPresentation(product.availability);
     const cover = (product.images || []).map(publicImageUrl).find(Boolean);
     const visual = cover
       ? '<div class="product-visual has-image" data-product-image-frame><img data-product-image-frame src="' + escapeHtml(cover) + '" alt="' + escapeHtml(product.name) + '" width="1000" height="1000" loading="lazy"></div>'
@@ -178,6 +181,7 @@ function renderProducts(products) {
             <div class="product-category">${escapeHtml(product.attributes?.brand || product.productType || "Fragancia")}</div>
             <h3>${escapeHtml(product.name)}</h3>
             ${inspiration ? '<p class="product-inspiration">'+escapeHtml(inspiration)+'</p>' : ""}
+            <span class="product-availability" data-availability="${availability.key}">${availability.label}</span>
             <div class="product-bottom"><span class="product-price">${escapeHtml(priceText(product))}</span><span class="text-link">Ver detalles ↗</span></div>
           </div>
         </button>
@@ -301,6 +305,12 @@ async function showDetail(slug) {
     const data = await request("/api/catalog/" + encodeURIComponent(slug) + "?locale=es");
     const product = data.product;
     const inspiration = getInspirationLabel(product.attributes || {});
+    const availability = getAvailabilityPresentation(product.availability);
+    const inquiryMessage = buildProductInquiryMessage({
+      name: product.name,
+      price: priceText(product),
+      availability: product.availability,
+    });
     const attributes = Object.entries(product.attributes || {}).filter(([key,value]) =>
       value !== null && value !== "" && !Array.isArray(value) &&
       !["classification","commercialFamily","inspiredBy","inspiredBrand"].includes(key));
@@ -314,10 +324,11 @@ async function showDetail(slug) {
       <h2 class="detail-title">${escapeHtml(product.name)}</h2>
       ${product.attributes?.commercialFamily ? '<p class="product-inspiration detail-product-inspiration">'+escapeHtml(product.attributes.commercialFamily)+'</p>' : ""}
       ${inspiration ? '<p class="product-inspiration detail-product-inspiration">'+escapeHtml(inspiration)+'</p>' : ""}
+      <p class="product-availability product-detail-availability" data-availability="${availability.key}">${availability.label}</p>
       <p class="muted">${escapeHtml(product.description)}</p>
       <div class="detail-prices">${(product.prices || []).map(item => `<strong>${escapeHtml(money(item.amount,item.currency))}</strong>`).join("")}</div>
       <div class="detail-attributes">${attributes.map(([key,value]) => `<div><b>${escapeHtml(PRODUCT_ATTRIBUTE_LABELS[key] || key.replace(/[A-Z]/gu, c => " "+c).replace(/^./u,c=>c.toUpperCase()))}</b>${escapeHtml(value)}</div>`).join("")}</div>
-      <div style="margin-top:25px;display:flex;gap:10px;flex-wrap:wrap">${contacts.map(contact => safeWhatsAppContactUrl(contact)).filter(Boolean).map(url => `<a class="button button-dark" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">Consultar por WhatsApp ↗</a>`).join("")}</div>`;
+      <div style="margin-top:25px;display:flex;gap:10px;flex-wrap:wrap">${contacts.map(contact => safeWhatsAppContactUrl(contact, inquiryMessage)).filter(Boolean).map(url => `<a class="button button-dark" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">Consultar por WhatsApp ↗</a>`).join("")}</div>`;
     $("#product-dialog").showModal();
     frameProductImages($("#product-detail"));
   } catch (error) {
