@@ -105,11 +105,8 @@ export function initializeCatalogCommercialUI({
       });
     }
     renderOrderCart();
-    const productDialog = $("#product-dialog");
-    if (productDialog?.open) {
-      productDialog.close();
-      onProductAdded();
-    }
+    const productPage = $("#product-page");
+    if (productPage && !productPage.hidden) onProductAdded();
     openOrderDialog();
     setStatus(name + " se agregó a tu pedido.");
     return true;
