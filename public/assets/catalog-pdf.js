@@ -1,6 +1,7 @@
 import { resolvePdfDesign } from "./campaign-templates.js?v=20261129-pdf-mobile-readable-v2";
+import { isCatalogProductPublic, resolveCatalogAvailability } from "./catalog-publication.js";
 
-const PUBLIC_STATUSES = new Set(["active", "published"]);
+
 const PERFUME_TYPES = new Set([
   "perfume", "traditional_attar", "concentrated_perfume_oil",
   "attar_labelled_perfume_oil", "attar_oil", "travel_spray", "manufacturer_sample",
@@ -101,7 +102,7 @@ body.pdf-template-luxury .product-copy h2,body.pdf-template-luxury .product-note
 body.pdf-template-luxury .inspiration,body.pdf-template-luxury .product-notes dt,body.pdf-template-luxury .product-spec strong{color:#d8b978}
 body.pdf-template-luxury .product-spec{background:#332a1e;border-color:#6e5735;color:#f6ebd8}
 body.pdf-template-luxury .availability{background:#3c3021;color:#f0d49e}
-body.pdf-template-luxury .availability.on-order{background:#493326;color:#f3c89d}
+body.pdf-template-luxury .availability.on-order{background:#493326;color:#f3c89d}body.pdf-template-luxury .availability.out-of-stock{background:#492b29;color:#f0b8b0}
 body.pdf-template-luxury .price{color:#e3c27b}
 body.pdf-template-luxury .footer{border-color:#6e5735;color:#cfc3ae}
 body.pdf-template-luxury .footer strong,body.pdf-template-luxury .footer a{color:#e3c27b}body.pdf-template-luxury .footer-note{color:#cfc3ae}
@@ -135,7 +136,7 @@ body.pdf-template-minimal .footer{border-color:#ececec;color:#666}
 `;
 
 const clean = value => String(value ?? "").trim();
-const availabilityOf = product => ["on_order", "bajo pedido"].includes(String(product?.attributes?.availability ?? "").toLocaleLowerCase("es")) ? "on_order" : "available";
+const availabilityOf = resolveCatalogAvailability;
 const normalizeClassification = value => ["Original", "Inspiración", "Genérico"].includes(value) ? value : "";
 
 export function filterCatalogProductsForPdf(products, categories, filters = {}) {
@@ -149,7 +150,7 @@ export function filterCatalogProductsForPdf(products, categories, filters = {}) 
 
   return (Array.isArray(products) ? products : [])
     .filter(product => {
-      if (!product || !PUBLIC_STATUSES.has(product.status)) return false;
+      if (!isCatalogProductPublic(product)) return false;
       if (product.catalogCategoryId != null) {
         const category = categoryMap.get(String(product.catalogCategoryId));
         if (!category || category.isActive === false || category.is_active === false || category.active === false) return false;
@@ -272,8 +273,8 @@ function renderProduct(product, {
   const inspirationBrand = isInspiration ? clean(attributes.inspiredBrand) : "";
   const commercialBrand = !isInspiration ? clean(attributes.brand) : "";
   const availability = availabilityOf(product);
-  const status = availability === "on_order" ? "Bajo pedido" : "Disponible";
-  const statusClass = availability === "on_order" ? "on-order" : "available";
+  const status = availability === "on_order" ? "Bajo pedido" : availability === "out_of_stock" ? "Agotado" : "Disponible";
+  const statusClass = availability === "on_order" ? "on-order" : availability === "out_of_stock" ? "out-of-stock" : "available";
   const details = productDetails(product, allProducts);
   const notes = productNotes(product);
   const visual = image
@@ -365,6 +366,7 @@ export function buildCatalogPdfHtml({
   const renderGroups = items => [
     { key: "available", title: "Disponibles", products: items.filter(product => availabilityOf(product) === "available") },
     { key: "on_order", title: "Bajo pedido", products: items.filter(product => availabilityOf(product) === "on_order") },
+    { key: "out_of_stock", title: "Agotados", products: items.filter(product => availabilityOf(product) === "out_of_stock") },
   ].filter(group => group.products.length).map(group =>
     '<section class="catalog-section"><h2 class="section-title">' + group.title + '</h2>' +
     '<div class="grid">' + group.products.map(product => renderProduct(product, {
@@ -419,7 +421,7 @@ export function buildCatalogPdfHtml({
     '.preview-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#251e18;color:#fff;padding:12px 16px;margin:-20px -20px 22px}' +
     '.preview-toolbar strong{font:500 13pt Georgia,serif}.preview-toolbar div{display:flex;gap:8px;flex-wrap:wrap}.preview-toolbar button{border:1px solid #d6c5ad;background:#fff;color:#251e18;padding:8px 12px;font:600 9pt Arial,sans-serif;cursor:pointer}.preview-toolbar button:disabled{opacity:.55;cursor:wait}' +
     '.pdf-cover{position:relative;z-index:1;width:210mm;height:297mm;margin:0 auto;overflow:hidden;background:#171411;break-after:page;page-break-after:always}.pdf-cover-image{display:block;width:100%;height:100%;object-fit:cover}.page{position:relative;z-index:1;max-width:900px;margin:0 auto}.watermark{position:fixed;inset:0;z-index:0;display:flex;align-items:center;justify-content:center;gap:18px;pointer-events:none;opacity:var(--watermark-opacity,.1);overflow:hidden}.watermark img{display:block;width:min(var(--watermark-size,60%),560px);height:auto;max-height:82vh;object-fit:contain}.watermark--diagonal{transform:rotate(-28deg)}.watermark--tile{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:center;justify-items:center;gap:28px;transform:rotate(-25deg)}.watermark--tile img{width:min(25%,260px);max-height:42vh}.product-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.product-action{display:inline-block;padding:5px 9px;border:1px solid #b28b56;border-radius:3px;font-size:7pt;font-weight:700;text-decoration:none}.whatsapp-action{background:#176b43;border-color:#176b43;color:#fff!important}.advisor-action{background:#f6f1e8;color:#76552e!important}.logo,.logo-placeholder{width:52px;height:52px;object-fit:contain;flex:0 0 52px}.logo-placeholder{display:grid;place-items:center;background:#f6f2ec;color:#9a7747;font:22pt Georgia,serif}.header-copy{flex:1;min-width:0}.eyebrow{margin:0 0 4px;color:#805d32;font-size:7pt;letter-spacing:.2em;font-weight:700}h1{margin:0;font:500 24pt/1.1 Georgia,serif}.date{color:#776d62;font-size:8pt;text-align:right;white-space:nowrap}' +
-    '.intro{margin:0 0 14px;color:#70665c;font-size:8pt}.section-title{font:500 17pt Georgia,serif;color:#76552e;border-bottom:1px solid #b28b56;padding:0 0 6px;margin:17px 0 10px;break-after:avoid;page-break-after:avoid}.inspiration-collection.starts-new-page{break-before:page;page-break-before:always}.collection-title{font:500 20pt Georgia,serif;color:#76552e;border-bottom:2px solid #b28b56;padding:0 0 8px;margin:0 0 8px}.collection-intro{margin:0 0 12px;color:#70665c;font-size:8pt}.availability{display:inline-block;margin:2px 0 4px;padding:2px 6px;border-radius:3px;background:#f3eee6;color:#735a38;font-size:6.5pt;font-weight:700}.availability.on-order{background:#f3ece5;color:#8c6138}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}' +
+    '.intro{margin:0 0 14px;color:#70665c;font-size:8pt}.section-title{font:500 17pt Georgia,serif;color:#76552e;border-bottom:1px solid #b28b56;padding:0 0 6px;margin:17px 0 10px;break-after:avoid;page-break-after:avoid}.inspiration-collection.starts-new-page{break-before:page;page-break-before:always}.collection-title{font:500 20pt Georgia,serif;color:#76552e;border-bottom:2px solid #b28b56;padding:0 0 8px;margin:0 0 8px}.collection-intro{margin:0 0 12px;color:#70665c;font-size:8pt}.availability{display:inline-block;margin:2px 0 4px;padding:2px 6px;border-radius:3px;background:#f3eee6;color:#735a38;font-size:6.5pt;font-weight:700}.availability.on-order{background:#f3ece5;color:#8c6138}.availability.out-of-stock{background:#f3e8e7;color:#8b403a}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}' +
     '.product-card{display:grid;grid-template-columns:32% minmax(0,1fr);gap:9px;border:1px solid #e8dfd4;padding:8px;break-inside:avoid;page-break-inside:avoid;min-width:0}.product-visual{min-width:0;min-height:116px;background:#f6f2ec;display:grid;place-items:center}.product-image,.product-placeholder{display:grid;width:100%;height:116px;object-fit:contain;place-items:center}.product-placeholder{font:23pt Georgia,serif;color:#805d32}' +
     '.product-copy{min-width:0;overflow-wrap:anywhere}.category{margin:0 0 3px;color:#805d32;font-size:6.5pt;letter-spacing:.1em;text-transform:uppercase}.classification{margin:0 0 3px;color:#5c4931;font-size:7pt;font-weight:700}h2{font:500 12.5pt/1.15 Georgia,serif;margin:0 0 3px}.brand{font-weight:700;font-size:7.5pt;margin:0 0 3px}.inspiration{font-size:7.5pt;color:#80613a;margin:3px 0}.description{font-size:7.5pt;color:#70665c;margin:4px 0}.details{display:grid;gap:2px;margin:5px 0 0;font-size:6.8pt;color:#655b51}.details div{display:flex;gap:4px;align-items:baseline}.details dt{font-weight:700;flex:0 0 auto}.details dd{margin:0;min-width:0}.price{font-size:11pt;font-weight:700;color:#76552e;margin:7px 0 0}' +
     '.footer{border-top:1px solid #e8dfd4;margin-top:18px;padding-top:9px;color:#72675d;font-size:7.5pt;display:grid;gap:6px}.footer strong{color:#76552e}.footer-contacts{display:flex;gap:8px 16px;flex-wrap:wrap}.footer a{color:#76552e;text-decoration:underline;overflow-wrap:anywhere}.footer-note{color:#72675d;font-size:7pt;margin:0}' +
