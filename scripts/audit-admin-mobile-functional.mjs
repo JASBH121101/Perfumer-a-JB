@@ -218,10 +218,12 @@ try{
   assert.ok(!categoryOptions.some(option=>option.value==="qa-category-sets"||option.value==="qa-category-decants"||option.value==="qa-category-perfumes"),"Inactive catalog categories must not be selectable for new products");
   assert.equal(await page.locator("#product-form button[type=submit]").isDisabled(),false,"Save must be enabled when active catalog categories exist");
   const unauthorizedCreate=await page.evaluate(async()=>{
-    const token=sessionStorage.getItem("jb_session_token");
-    sessionStorage.removeItem("jb_session_token");
-    const response=await fetch("/api/admin/products",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"});
-    if(token)sessionStorage.setItem("jb_session_token",token);
+    const response=await fetch("/api/admin/products",{
+      method:"POST",
+      credentials:"omit",
+      headers:{"Content-Type":"application/json"},
+      body:"{}",
+    });
     return response.status;
   });
   assert.equal(unauthorizedCreate,401,"Synthetic product-create endpoint must reject requests without the owner session");
@@ -304,12 +306,13 @@ try{
 
 
   const unauthorizedCrud=await page.evaluate(async()=>{
-    const token=sessionStorage.getItem("jb_session_token");
-    sessionStorage.removeItem("jb_session_token");
     const headers={"Content-Type":"application/json"};
-    const update=await fetch("/api/admin/products/qa-product-1",{method:"PUT",headers,body:"{}"});
-    const remove=await fetch("/api/admin/products/qa-product-1",{method:"DELETE"});
-    if(token)sessionStorage.setItem("jb_session_token",token);
+    const update=await fetch("/api/admin/products/qa-product-1",{
+      method:"PUT", credentials:"omit", headers, body:"{}",
+    });
+    const remove=await fetch("/api/admin/products/qa-product-1",{
+      method:"DELETE", credentials:"omit",
+    });
     return {update:update.status,remove:remove.status};
   });
   assert.deepEqual(unauthorizedCrud,{update:401,remove:401},"Unauthenticated product updates and deletions must be rejected");
