@@ -1,0 +1,331 @@
+import assert from "node:assert/strict";
+import { mkdir, writeFile } from "node:fs/promises";
+import { dirname, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+
+const playwrightModule = process.env.PLAYWRIGHT_MODULE;
+if (!playwrightModule) throw new Error("PLAYWRIGHT_MODULE is required");
+const { chromium } = await import(pathToFileURL(resolve(playwrightModule)).href);
+
+const args = process.argv.slice(2);
+const readArg = (name, fallback) => {
+  const value = args.find((arg) => arg.startsWith("--" + name + "="));
+  return value ? value.slice(name.length + 3) : fallback;
+};
+const target = new URL(readArg("url", process.env.TARGET_URL || "http://127.0.0.1:8787/"));
+const outputPath = resolve(readArg("output", ".jb-expert-qa/reports/public-commercial-flow.json"));
+if (target.protocol !== "http:" || !["127.0.0.1", "localhost"].includes(target.hostname)) {
+  throw new Error("Public commercial QA is restricted to the isolated localhost preview.");
+}
+
+const category = {
+  id: "qa-commercial-perfumes",
+  name: "Perfumes",
+  slug: "perfumes",
+  isActive: true,
+  sortOrder: 0,
+};
+const publicContacts = [
+  { id: "qa-primary", label: "WhatsApp", phone: "+505 8888 7777", isPrimary: true, showPublic: true },
+  { id: "qa-secondary", label: "Atención", phone: "+505 8666 5555", isPrimary: false, showPublic: true },
+  { id: "qa-hidden", label: "Privado", phone: "+505 8999 0000", isPrimary: false, showPublic: false },
+];
+const products = [
+  {
+    id: "qa-commercial-amber",
+    slug: "amber-night",
+    sku: "QA-AMBER",
+    name: "Amber Night",
+    description: "Fragancia sintética para certificación del flujo comercial.",
+    status: "published",
+    isFeatured: true,
+    sortOrder: 0,
+    productType: "perfume",
+    categoryName: "Perfumes",
+    catalogCategoryId: category.id,
+    availability: "available",
+    prices: [{ amount: 800, currency: "NIO" }],
+    images: [],
+    attributes: {
+      classification: "Inspiración",
+      inspiredBy: "Amber Oud Gold Edition",
+      inspiredBrand: "Orientica",
+      concentration: "EDP",
+      volumeMl: 100,
+      audience: "Unisex",
+      olfactoryFamily: "Ambarada",
+      topNotes: "Bergamota y cítricos",
+      heartNotes: "Rosa y jazmín",
+      baseNotes: "Ámbar y vainilla",
+    },
+    tags: ["QA", "Unisex"],
+  },
+  {
+    id: "qa-commercial-yara",
+    slug: "yara-candy",
+    sku: "QA-YARA",
+    name: "Yara Candy",
+    description: "Fragancia sintética bajo pedido para certificación comercial.",
+    status: "published",
+    isFeatured: false,
+    sortOrder: 1,
+    productType: "perfume",
+    categoryName: "Perfumes",
+    catalogCategoryId: category.id,
+    availability: "on_order",
+    prices: [{ amount: 750, currency: "NIO" }],
+    images: [],
+    attributes: {
+      classification: "Inspiración",
+      inspiredBy: "Yara Candy",
+      inspiredBrand: "Lattafa",
+      concentration: "EDP",
+      volumeMl: 100,
+      audience: "Femenino",
+      olfactoryFamily: "Dulce",
+      topNotes: "Frutas",
+      heartNotes: "Flores",
+      baseNotes: "Vainilla",
+    },
+    tags: ["QA"],
+  },
+  {
+    id: "qa-commercial-sold-out",
+    slug: "sold-out-fragrance",
+    sku: "QA-OUT",
+    name: "Fragancia Agotada",
+    description: "Fixture agotado para validar el bloqueo del pedido.",
+    status: "published",
+    isFeatured: false,
+    sortOrder: 2,
+    productType: "perfume",
+    categoryName: "Perfumes",
+    catalogCategoryId: category.id,
+    availability: "out_of_stock",
+    prices: [{ amount: 700, currency: "NIO" }],
+    images: [],
+    attributes: {
+      classification: "Inspiración",
+      inspiredBy: "Referencia de prueba",
+      inspiredBrand: "JB QA",
+      concentration: "EDT",
+      volumeMl: 100,
+      audience: "Unisex",
+      olfactoryFamily: "Amaderada",
+    },
+    tags: ["QA"],
+  },
+];
+
+const reports = {
+  schemaVersion: 1,
+  target: target.origin + target.pathname,
+  generatedAt: new Date().toISOString(),
+  environment: "Playwright Chromium + isolated local preview + synthetic API fixtures",
+  passed: false,
+  checks: [],
+  measurements: {},
+  apiRequests: [],
+  apiMutations: [],
+  pageErrors: [],
+  consoleErrors: [],
+  failures: [],
+};
+
+const check = (name, details = {}) => reports.checks.push({ name, passed: true, ...details });
+const verify = (condition, name, details = {}) => {
+  if (!condition) {
+    const error = new Error(name);
+    reports.failures.push({ name, details });
+    throw error;
+  }
+  check(name, details);
+};
+const jsonHeaders = {
+  "content-type": "application/json; charset=utf-8",
+  "cache-control": "no-store",
+  "access-control-allow-origin": target.origin,
+  "access-control-allow-methods": "GET, OPTIONS",
+  "access-control-allow-headers": "Accept, Content-Type",
+  "access-control-allow-credentials": "true",
+  "vary": "Origin",
+};
+const listResponse = (page) => ({
+  success: true,
+  page,
+  pages: 2,
+  total: products.length,
+  products: page === 1 ? products.slice(0, 2) : products.slice(2),
+  categories: [category],
+  segments: [{ id: "perfumes", label: "Perfumes", count: products.length }],
+  collections: [],
+  contacts: publicContacts,
+  storefront: {},
+  photosEnabled: true,
+});
+const detailResponse = (slug) => {
+  const product = products.find((item) => item.slug === slug);
+  if (!product) return null;
+  return {
+    success: true,
+    product: {
+      ...product,
+      contacts: publicContacts,
+    },
+  };
+};
+
+let browser;
+try {
+  browser = await chromium.launch({ headless: true });
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    deviceScaleFactor: 1,
+    colorScheme: "light",
+    reducedMotion: "reduce",
+    serviceWorkers: "block",
+  });
+  const page = await context.newPage();
+  page.on("pageerror", (error) => reports.pageErrors.push(error.message));
+  page.on("console", (message) => {
+    if (message.type() === "error") reports.consoleErrors.push(message.text());
+  });
+  page.on("request", (request) => {
+    const url = new URL(request.url());
+    if (url.pathname.startsWith("/api/")) {
+      reports.apiRequests.push({ method: request.method(), pathname: url.pathname, query: url.search });
+      if (request.method() !== "GET") {
+        reports.apiMutations.push({ method: request.method(), pathname: url.pathname });
+      }
+    }
+  });
+
+  await page.route("**/api/**", async (route) => {
+    const request = route.request();
+    const url = new URL(request.url());
+    if (request.method() !== "GET") {
+      await route.fulfill({
+        status: 405,
+        headers: jsonHeaders,
+        body: JSON.stringify({ success: false, message: "The synthetic commercial audit is GET-only." }),
+      });
+      return;
+    }
+    if (url.pathname === "/api/catalog") {
+      const pageNumber = Math.max(1, Number(url.searchParams.get("page") || 1));
+      await route.fulfill({
+        status: 200,
+        headers: jsonHeaders,
+        body: JSON.stringify(listResponse(pageNumber)),
+      });
+      return;
+    }
+    if (url.pathname.startsWith("/api/catalog/")) {
+      const slug = decodeURIComponent(url.pathname.slice("/api/catalog/".length));
+      const payload = detailResponse(slug);
+      await route.fulfill({
+        status: payload ? 200 : 404,
+        headers: jsonHeaders,
+        body: JSON.stringify(payload || { success: false, error: "product_not_found" }),
+      });
+      return;
+    }
+    await route.fulfill({
+      status: 404,
+      headers: jsonHeaders,
+      body: JSON.stringify({ success: false, error: "route_not_in_commercial_fixture" }),
+    });
+  });
+
+  await page.goto(target.href, { waitUntil: "domcontentloaded", timeout: 30000 });
+  await page.locator("#catalog-count").waitFor({ state: "visible", timeout: 20000 });
+  await page.waitForFunction(() => /3 productos/u.test(document.querySelector("#catalog-count")?.textContent || ""), null, { timeout: 20000 });
+  const initialCards = await page.locator("#product-grid [data-product]").count();
+  verify(initialCards === 2, "Public catalog renders the first synthetic page", { cards: initialCards });
+  verify((await page.locator("#catalog-count").innerText()).includes("3 productos"), "Public catalog shows the complete synthetic result count");
+
+  await page.locator('#product-grid [data-product="amber-night"]').click();
+  await page.locator("#product-dialog[open]").waitFor({ state: "visible" });
+  verify((await page.locator("#add-product-to-order").innerText()).includes("Añadir al pedido"), "Available product detail exposes the order action");
+  await page.locator("#add-product-to-order").click();
+  await page.locator("#order-dialog[open]").waitFor({ state: "visible" });
+  verify((await page.locator("#open-order-dialog").innerText()).includes("(1)"), "Adding the first product opens the cart with one item");
+
+  await page.locator("#close-order-dialog").click();
+  await page.locator('#product-grid [data-product="yara-candy"]').click();
+  await page.locator("#product-dialog[open]").waitFor({ state: "visible" });
+  verify((await page.locator("#product-detail").innerText()).includes("Bajo pedido"), "On-order availability is shown in product detail");
+  await page.locator("#add-product-to-order").click();
+  await page.locator("#order-dialog[open]").waitFor({ state: "visible" });
+  const itemCountAfterAdd = await page.locator(".order-cart-row").count();
+  verify(itemCountAfterAdd === 2, "Available and on-order products coexist in one cart", { itemCount: itemCountAfterAdd });
+
+  const amberQuantity = page.locator('input[data-order-quantity="amber-night"]');
+  await amberQuantity.fill("3");
+  const whatsappHref = await page.locator("#send-order-whatsapp").getAttribute("href");
+  const whatsappUrl = new URL(whatsappHref);
+  const whatsappMessage = decodeURIComponent(whatsappUrl.searchParams.get("text") || "");
+  verify(whatsappUrl.hostname === "wa.me" && whatsappUrl.pathname === "/50588887777", "Order uses only the primary public WhatsApp contact", {
+    hostname: whatsappUrl.hostname,
+    recipient: whatsappUrl.pathname.slice(1),
+  });
+  verify(whatsappMessage.includes("Amber Night × 3") && whatsappMessage.includes("Yara Candy × 1"), "WhatsApp request includes the selected products and adjusted quantities");
+  verify(whatsappMessage.includes("Bajo pedido") && whatsappMessage.includes("no confirma una compra ni un pago"), "WhatsApp request preserves availability and the non-binding order disclaimer");
+  verify(!whatsappMessage.includes("50586665555") && !whatsappMessage.includes("50589990000"), "WhatsApp request does not leak secondary or private contact numbers");
+  verify(!whatsappMessage.includes("purchaseCost") && !whatsappMessage.includes("stockQuantity"), "WhatsApp request excludes internal purchase and stock fields");
+  reports.measurements.whatsappMessageLength = whatsappMessage.length;
+  reports.measurements.cartCountAfterAdd = itemCountAfterAdd;
+
+  await page.locator('[data-remove-order-item="yara-candy"]').click();
+  verify(await page.locator(".order-cart-row").count() === 1, "Removing one product preserves the remaining cart item");
+  await page.locator("#clear-order-cart").click();
+  verify(await page.locator(".order-cart-row").count() === 0, "Clear cart resets the local customer order");
+  verify(await page.locator("#send-order-whatsapp").isHidden(), "Empty cart hides the WhatsApp submit action");
+  await page.locator("#close-order-dialog").click();
+
+  await page.locator("#next-page").click();
+  await page.waitForFunction(() => document.querySelectorAll('#product-grid [data-product="sold-out-fragrance"]').length === 1, null, { timeout: 15000 });
+  await page.locator('#product-grid [data-product="sold-out-fragrance"]').click();
+  await page.locator("#product-dialog[open]").waitFor({ state: "visible" });
+  verify(await page.locator("#add-product-to-order").isDisabled(), "Out-of-stock product cannot be added to the customer order");
+  verify((await page.locator("#product-detail").innerText()).includes("Agotado"), "Out-of-stock status remains visible in product detail");
+  await page.locator("#close-dialog").click();
+
+  const popupPromise = page.waitForEvent("popup", { timeout: 30000 });
+  await page.locator("#catalog-pdf-download").click();
+  const pdfPreview = await popupPromise;
+  await pdfPreview.locator("#print-catalog").waitFor({ state: "visible", timeout: 30000 });
+  await page.waitForFunction(() => (document.querySelector("#catalog-commercial-status")?.textContent || "").includes("3 productos preparados"), null, { timeout: 30000 });
+  const pdfProductCount = await pdfPreview.locator(".product-card").count();
+  const pdfBodyText = await pdfPreview.locator("body").innerText();
+  verify(pdfProductCount === 3, "Public PDF combines every synthetic catalog page", { productCards: pdfProductCount });
+  verify(pdfBodyText.includes("Amber Night") && pdfBodyText.includes("Yara Candy") && pdfBodyText.includes("Fragancia Agotada"), "Public PDF includes published products across available and sold-out states");
+  verify(!(await pdfPreview.locator("#print-catalog").isDisabled()), "PDF print/save control is enabled after preview preparation");
+  reports.measurements.pdfProductCount = pdfProductCount;
+  await pdfPreview.close();
+
+  verify(reports.apiRequests.every((item) => item.method === "GET"), "The entire public commercial flow uses GET-only API requests");
+  verify(reports.apiMutations.length === 0, "The public commercial flow performs no API writes");
+  verify(reports.apiRequests.some((item) => item.pathname === "/api/catalog/amber-night"), "Product detail uses the public catalog detail endpoint");
+  verify(reports.apiRequests.some((item) => item.pathname === "/api/catalog" && item.query.includes("page=2")), "PDF requests the second catalog page");
+  verify(reports.pageErrors.length === 0, "Public commercial flow has no uncaught browser page errors", { pageErrors: reports.pageErrors });
+  verify(reports.consoleErrors.length === 0, "Public commercial flow has no browser console errors", { consoleErrors: reports.consoleErrors });
+  reports.measurements.apiRequestCount = reports.apiRequests.length;
+  reports.passed = reports.failures.length === 0;
+  await context.close();
+} catch (error) {
+  if (!reports.failures.length) {
+    reports.failures.push({ name: "Unexpected commercial audit runtime failure", message: error instanceof Error ? error.message : String(error) });
+  }
+} finally {
+  await browser?.close().catch(() => {});
+  await mkdir(dirname(outputPath), { recursive: true });
+  await writeFile(outputPath, JSON.stringify(reports, null, 2) + "\n");
+  process.stdout.write(JSON.stringify({
+    passed: reports.passed,
+    checks: reports.checks.length,
+    failures: reports.failures,
+    output: outputPath,
+  }, null, 2) + "\n");
+}
+if (!reports.passed) process.exitCode = 1;
