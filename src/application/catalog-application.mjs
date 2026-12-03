@@ -1167,6 +1167,14 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
       const baseTotalMinor = baseSubtotalMinor - baseDiscountMinor;
       const paidMinor = amount(input.initialPayment ?? 0, "Abono inicial");
       if (paidMinor > totalMinor) throw new TypeError("El abono inicial no puede superar el total de la compra");
+      const status = String(input.status ?? "received").trim().toLowerCase();
+      if (!["reserved", "received"].includes(status)) {
+        throw new TypeError("Seleccioná si la compra queda apartada o ya fue recibida");
+      }
+      const initialPaymentKind = String(input.initialPaymentKind ?? (status === "reserved" ? "reservation" : "installment")).trim().toLowerCase();
+      if (!["reservation", "pickup", "installment"].includes(initialPaymentKind)) {
+        throw new TypeError("El concepto del pago inicial no es válido");
+      }
       const purchasedAt = String(input.purchasedAt ?? "").trim();
       if (!/^\d{4}-\d{2}-\d{2}$/u.test(purchasedAt) ||
           new Date(purchasedAt + "T12:00:00Z").toISOString().slice(0, 10) !== purchasedAt) {
@@ -1190,8 +1198,8 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
       return repository.createPurchaseOrder({
         id, supplierId, currency, baseCurrency, exchangeRate, invoiceNumber, subtotalMinor, discountMinor, totalMinor,
         baseSubtotalMinor, baseDiscountMinor, baseTotalMinor,
-        paidMinor, balanceMinor: totalMinor - paidMinor, dueDate: dueDate || null,
-        purchasedAt, notes, items, initialPaymentId: paymentId, paymentMethod, createdAt,
+        paidMinor, balanceMinor: totalMinor - paidMinor, dueDate: dueDate || null, status,
+        purchasedAt, notes, items, initialPaymentId: paymentId, paymentMethod, initialPaymentKind, createdAt,
         initialPaymentBaseCurrency: baseCurrency,
         initialPaymentBaseAmountMinor: toBaseMinor(paidMinor),
         initialPaymentExchangeRateToBase: exchangeRate,
@@ -1216,6 +1224,8 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
       }
       const paymentMethod = String(input.paymentMethod ?? "cash").trim().toLowerCase();
       if (!["cash", "transfer", "card", "other"].includes(paymentMethod)) throw new TypeError("La forma de pago no es válida");
+      const paymentKind = String(input.paymentKind ?? "installment").trim().toLowerCase();
+      if (!["reservation", "pickup", "installment"].includes(paymentKind)) throw new TypeError("El concepto del abono no es válido");
       const paidAt = String(input.paidAt ?? "").trim();
       if (!/^\d{4}-\d{2}-\d{2}$/u.test(paidAt) ||
           new Date(paidAt + "T12:00:00Z").toISOString().slice(0, 10) !== paidAt) {
@@ -1237,7 +1247,7 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
       const baseAmountMinor = convertCurrencyMinor(amountMinor, currencyDefinition, baseCurrencyDefinition, exchangeRateToBase);
       return repository.registerPurchasePayment(orderId, {
         id: String(typeof idFactory === "function" ? idFactory() : globalThis.crypto.randomUUID()),
-        amountMinor, paymentMethod, paidAt, baseCurrency, baseAmountMinor, exchangeRateToBase,
+        amountMinor, paymentMethod, paymentKind, paidAt, baseCurrency, baseAmountMinor, exchangeRateToBase,
       });
     },
 
