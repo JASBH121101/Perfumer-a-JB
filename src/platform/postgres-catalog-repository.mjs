@@ -1391,7 +1391,7 @@ export class PostgresCatalogRepository {
     if (!expense?.id || !expense?.description || !expense?.currency ||
         !Number.isSafeInteger(expense.amountMinor) || expense.amountMinor <= 0 ||
         !["cash", "transfer", "card", "other"].includes(expense.paymentMethod) ||
-        !expense.baseCurrency || !Number.isSafeInteger(expense.baseAmountMinor) || expense.baseAmountMinor <= 0 ||
+        !expense.baseCurrency || !Number.isSafeInteger(expense.baseAmountMinor) || expense.baseAmountMinor < 0 ||
         !Number.isFinite(expense.exchangeRateToBase) || expense.exchangeRateToBase <= 0) {
       throw new TypeError("A validated operating expense with accounting snapshot is required");
     }

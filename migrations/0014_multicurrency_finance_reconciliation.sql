@@ -21,7 +21,7 @@ ALTER TABLE operating_expenses
       (base_currency_code IS NULL AND base_amount_minor IS NULL AND exchange_rate_to_base IS NULL)
       OR (
         base_currency_code IS NOT NULL AND base_amount_minor IS NOT NULL
-        AND base_amount_minor > 0 AND exchange_rate_to_base IS NOT NULL
+        AND base_amount_minor >= 0 AND exchange_rate_to_base IS NOT NULL
         AND exchange_rate_to_base > 0
       )
     );
