@@ -245,7 +245,7 @@ try {
   verify((await page.locator("#catalog-count").innerText()).includes("3 productos"), "Public catalog shows the complete synthetic result count");
 
   await page.locator('#product-grid [data-product="amber-night"]').click();
-  await page.locator("#product-page:not([hidden])").waitFor({ state: "visible" });
+  await page.locator("#product-page:not([hidden]) #add-product-to-order").waitFor({ state: "visible" });
   verify((await page.locator("#add-product-to-order").innerText()).includes("Añadir al pedido"), "Available product detail exposes the order action");
   await page.locator("#add-product-to-order").click();
   await page.locator("#order-dialog[open]").waitFor({ state: "visible" });
@@ -253,7 +253,7 @@ try {
 
   await page.locator("#close-order-dialog").click();
   await page.locator('#product-grid [data-product="yara-candy"]').click();
-  await page.locator("#product-page:not([hidden])").waitFor({ state: "visible" });
+  await page.locator("#product-page:not([hidden]) #add-product-to-order").waitFor({ state: "visible" });
   verify((await page.locator("#product-detail").innerText()).includes("Bajo pedido"), "On-order availability is shown in product detail");
   await page.locator("#add-product-to-order").click();
   await page.locator("#order-dialog[open]").waitFor({ state: "visible" });
@@ -296,7 +296,7 @@ try {
   await page.locator("#next-page").click();
   await page.waitForFunction(() => document.querySelectorAll('#product-grid [data-product="sold-out-fragrance"]').length === 1, null, { timeout: 15000 });
   await page.locator('#product-grid [data-product="sold-out-fragrance"]').click();
-  await page.locator("#product-page:not([hidden])").waitFor({ state: "visible" });
+  await page.locator("#product-page:not([hidden]) #add-product-to-order").waitFor({ state: "visible" });
   verify(await page.locator("#add-product-to-order").isDisabled(), "Out-of-stock product cannot be added to the customer order");
   verify((await page.locator("#product-detail").innerText()).includes("Agotado"), "Out-of-stock status remains visible in product detail");
   await page.locator("#back-to-catalog").click();
