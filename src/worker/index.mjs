@@ -542,6 +542,43 @@ async function handleAdmin(request, url, application, database, now, env) {
     return json({ success: true, deleted: true });
   }
 
+  if (pathname === "/api/admin/cash-register/session" && request.method === "GET") {
+    return json({ success: true, ...await application.getCashRegisterState() });
+  }
+  if (pathname === "/api/admin/cash-register/open" && request.method === "POST") {
+    assertSameOrigin(request, url, env);
+    try {
+      const state = await application.openCashRegisterSession(await readJson(request));
+      return json({ success: true, ...state }, 201);
+    } catch (error) {
+      if (error instanceof TypeError) {
+        const conflict = /Ya existe una caja abierta/u.test(error.message);
+        throw new HttpError(conflict ? 409 : 400, conflict ? "cash_register_already_open" : "invalid_cash_register_opening", error.message);
+      }
+      throw error;
+    }
+  }
+  if (pathname === "/api/admin/cash-register/close" && request.method === "POST") {
+    assertSameOrigin(request, url, env);
+    try {
+      const state = await application.closeCashRegisterSession(await readJson(request));
+      return json({ success: true, ...state });
+    } catch (error) {
+      if (error instanceof TypeError) throw new HttpError(400, "invalid_cash_register_closing", error.message);
+      throw error;
+    }
+  }
+  if (pathname === "/api/admin/cash-register/movements" && request.method === "POST") {
+    assertSameOrigin(request, url, env);
+    try {
+      const state = await application.recordCashRegisterMovement(await readJson(request));
+      return json({ success: true, ...state }, 201);
+    } catch (error) {
+      if (error instanceof TypeError) throw new HttpError(400, "invalid_cash_register_movement", error.message);
+      throw error;
+    }
+  }
+
   if (pathname === "/api/admin/sales/summary" && request.method === "GET") {
     const period = url.searchParams.get("period") || "all";
     if (!["all", "30d", "month"].includes(period)) throw new HttpError(400, "invalid_period", "El período solicitado no es válido");
