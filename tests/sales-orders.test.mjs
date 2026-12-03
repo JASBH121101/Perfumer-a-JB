@@ -574,6 +574,118 @@ test("sale repository persists each initial payment method as an individual ledg
 });
 
 
+test("cash sale converts USD tender into NIO invoice value and stores accounting snapshots", async () => {
+  const repository = createMemoryRepository();
+  const app = createCatalogApplication({
+    repository,
+    idFactory: (() => { let id = 0; return () => "mixed-cash-" + (++id); })(),
+    clock: () => new Date("2026-12-03T12:00:00.000Z"),
+  });
+  const order = await app.createSaleOrder({
+    currency: "NIO",
+    paymentType: "cash",
+    soldAt: "2026-12-03",
+    initialPayments: [
+      { amount: 202.5, currency: "NIO", paymentMethod: "cash" },
+      { amount: 15, currency: "USD", paymentMethod: "transfer" },
+    ],
+    items: [{ productId: "p1", quantity: 1 }],
+  });
+  assert.equal(order.totalMinor, 75000);
+  assert.equal(order.paidMinor, 75000);
+  assert.equal(order.balanceMinor, 0);
+  assert.equal(order.baseCurrency, "NIO");
+  assert.equal(order.baseExchangeRate, 1);
+  assert.equal(order.baseTotalMinor, 75000);
+  assert.equal(order.baseReceivedMinor, 75000);
+  assert.deepEqual(order.initialPayments.map(payment => ({
+    actual: payment.tenderAmountMinor, actualCurrency: payment.tenderCurrency,
+    applied: payment.amountMinor, rate: payment.exchangeRateToOrder, base: payment.baseAmountMinor,
+  })), [
+    { actual: 20250, actualCurrency: "NIO", applied: 20250, rate: 1, base: 20250 },
+    { actual: 1500, actualCurrency: "USD", applied: 54750, rate: 36.5, base: 54750 },
+  ]);
+  const history = await app.listSaleOrderPayments(order.id);
+  assert.deepEqual(history.map(payment => [payment.amount, payment.currency, payment.appliedAmount, payment.appliedCurrency]), [
+    [202.5, "NIO", 202.5, "NIO"],
+    [15, "USD", 547.5, "NIO"],
+  ]);
+});
+
+test("credit installment converts a USD payment into the NIO receivable and tracks base received", async () => {
+  const repository = createMemoryRepository();
+  const app = createCatalogApplication({
+    repository,
+    idFactory: (() => { let id = 0; return () => "mixed-credit-" + (++id); })(),
+    clock: () => new Date("2026-12-03T12:00:00.000Z"),
+  });
+  const order = await app.createSaleOrder({
+    currency: "NIO",
+    paymentType: "credit",
+    customerId: "c1",
+    soldAt: "2026-12-03",
+    dueDate: "2026-12-15",
+    initialPayments: [{ amount: 200, currency: "NIO", paymentMethod: "cash" }],
+    items: [{ productId: "p1", quantity: 1 }],
+  });
+  assert.equal(order.balanceMinor, 55000);
+  const updated = await app.registerCreditPayment(order.id, {
+    paidAt: "2026-12-03",
+    payments: [{ amount: 10, currency: "USD", paymentMethod: "transfer" }],
+  });
+  assert.equal(updated.paidMinor, 56500);
+  assert.equal(updated.balanceMinor, 18500);
+  assert.equal(updated.baseReceivedMinor, 56500);
+  const history = await app.listSaleOrderPayments(order.id);
+  const foreignPayment = history.find(payment => payment.currency === "USD");
+  assert.equal(foreignPayment.amount, 10);
+  assert.equal(foreignPayment.appliedAmount, 365);
+  assert.equal(foreignPayment.appliedCurrency, "NIO");
+  assert.equal(foreignPayment.baseAmount, 365);
+  assert.equal(foreignPayment.exchangeRateToOrder, 36.5);
+});
+
+test("mixed-currency sale payments refuse missing or unsupported exchange rates", async () => {
+  const noRateRepository = createMemoryRepository();
+  noRateRepository.getCurrencySettings = async () => ({ baseCurrency: "NIO", usdToNioRate: null });
+  const noRateApp = createCatalogApplication({ repository: noRateRepository, idFactory: () => "mixed-no-rate" });
+  await assert.rejects(() => noRateApp.createSaleOrder({
+    currency: "NIO", paymentType: "credit", customerId: "c1",
+    soldAt: "2026-12-03", dueDate: "2026-12-15",
+    initialPayments: [{ amount: 10, currency: "USD", paymentMethod: "cash" }],
+    items: [{ productId: "p1", quantity: 1 }],
+  }), /tasa configurada/u);
+
+  const unsupportedRepository = createMemoryRepository();
+  unsupportedRepository.listEnabledCurrencies = async () => [
+    { code: "NIO", minorUnit: 2, enabled: true },
+    { code: "USD", minorUnit: 2, enabled: true },
+    { code: "EUR", minorUnit: 2, enabled: true },
+  ];
+  const unsupportedApp = createCatalogApplication({ repository: unsupportedRepository, idFactory: () => "mixed-eur" });
+  await assert.rejects(() => unsupportedApp.createSaleOrder({
+    currency: "NIO", paymentType: "credit", customerId: "c1",
+    soldAt: "2026-12-03", dueDate: "2026-12-15",
+    initialPayments: [{ amount: 10, currency: "EUR", paymentMethod: "cash" }],
+    items: [{ productId: "p1", quantity: 1 }],
+  }), /No hay tasa configurada/u);
+});
+
+test("mixed-currency credit installment refuses to exceed the converted outstanding balance", async () => {
+  const repository = createMemoryRepository();
+  const app = createCatalogApplication({ repository, idFactory: () => "mixed-credit-limit" });
+  const order = await app.createSaleOrder({
+    currency: "NIO", paymentType: "credit", customerId: "c1",
+    soldAt: "2026-12-03", dueDate: "2026-12-15",
+    initialPayment: 700, items: [{ productId: "p1", quantity: 1 }],
+  });
+  await assert.rejects(() => app.registerCreditPayment(order.id, {
+    paidAt: "2026-12-03",
+    payments: [{ amount: 2, currency: "USD", paymentMethod: "transfer" }],
+  }), /no puede superar el saldo pendiente/u);
+});
+
+
 test("split payment collections are bounded and reject unsupported methods", async () => {
   const repository = createMemoryRepository();
   const app = createCatalogApplication({ repository, idFactory: () => "split-limits" });
