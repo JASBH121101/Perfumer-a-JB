@@ -727,7 +727,7 @@ test("migration 0013 preserves tender currency and does not invent historical ac
   assert.match(migration, /exchange_rate_to_order NUMERIC/u);
   assert.match(migration, /exchange_rate_to_base NUMERIC/u);
   assert.match(migration, /ADD COLUMN IF NOT EXISTS base_extra_expense_minor BIGINT/u);
-  assert.match(migration, /ADD COLUMN IF NOT EXISTS base_cost_currency_code TEXT REFERENCES currencies\\(code\\)/u);
+  assert.match(migration, /ADD COLUMN IF NOT EXISTS base_cost_currency_code TEXT REFERENCES currencies\(code\)/u);
   assert.match(migration, /ADD COLUMN IF NOT EXISTS base_unit_cost_minor BIGINT/u);
   assert.match(migration, /tender_currency_code = o\.currency_code/u);
   assert.match(migration, /exchange_rate_to_order = 1/u);
