@@ -1708,7 +1708,7 @@ export class PostgresCatalogRepository {
     const rows = await this.queryAll(`
       SELECT po.id, po.supplier_id, s.name AS supplier_name, po.currency_code,
         po.base_currency_code, po.exchange_rate, po.base_subtotal_minor, po.base_discount_minor,
-        po.base_total_minor, po.invoice_number, po.status, po.subtotal_minor, po.discount_minor, po.total_minor,
+        po.base_total_minor, po.invoice_number, po.status, po.received_at, po.subtotal_minor, po.discount_minor, po.total_minor,
         po.paid_minor, po.balance_minor, po.due_date, po.purchased_at, po.notes,
         po.created_at, po.updated_at, c.minor_unit, bc.minor_unit AS base_minor_unit,
         COALESCE((
@@ -1736,7 +1736,7 @@ export class PostgresCatalogRepository {
         id: String(row.id), supplierId: String(row.supplier_id), supplierName: String(row.supplier_name),
         currency: String(row.currency_code), baseCurrency: String(row.base_currency_code),
         exchangeRate: Number(row.exchange_rate), invoiceNumber: String(row.invoice_number ?? ""),
-        status: String(row.status), subtotal: Number(row.subtotal_minor) / scale,
+        status: String(row.status), receivedAt: row.received_at ?? null, subtotal: Number(row.subtotal_minor) / scale,
         discount: Number(row.discount_minor) / scale, total: Number(row.total_minor) / scale,
         baseSubtotal: Number(row.base_subtotal_minor) / baseScale,
         baseDiscount: Number(row.base_discount_minor) / baseScale,
@@ -1826,10 +1826,10 @@ export class PostgresCatalogRepository {
     const inserted = await this.queryFirst(`
       WITH order_row AS (
         INSERT INTO purchase_orders
-          (id, supplier_id, currency_code, base_currency_code, exchange_rate, invoice_number, status,
+          (id, supplier_id, currency_code, base_currency_code, exchange_rate, invoice_number, status, received_at,
            subtotal_minor, discount_minor, total_minor, base_subtotal_minor, base_discount_minor,
            base_total_minor, paid_minor, balance_minor, due_date, purchased_at, notes, created_at, updated_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         RETURNING id, base_currency_code, status
       ),
       input_rows AS (
@@ -1881,7 +1881,9 @@ export class PostgresCatalogRepository {
       SELECT id FROM order_row
     `, [
       order.id, order.supplierId, order.currency, order.baseCurrency, String(order.exchangeRate),
-      order.invoiceNumber, order.status ?? "received", order.subtotalMinor, order.discountMinor, order.totalMinor,
+      order.invoiceNumber, order.status ?? "received",
+      order.receivedAt ?? ((order.status ?? "received") === "received" ? order.purchasedAt : null),
+      order.subtotalMinor, order.discountMinor, order.totalMinor,
       order.baseSubtotalMinor, order.baseDiscountMinor, order.baseTotalMinor,
       order.paidMinor, order.balanceMinor, order.dueDate, order.purchasedAt, order.notes, now, now,
       JSON.stringify(itemPayload), now, now,
@@ -1895,6 +1897,67 @@ export class PostgresCatalogRepository {
     if (!inserted?.id) throw new Error("La compra no pudo registrarse");
     return (await this.listPurchases({ supplierId: order.supplierId, limit: 200 }))
       .find(item => item.id === String(order.id)) ?? null;
+  }
+
+  async receivePurchaseOrder(orderId, receipt) {
+    if (!receipt?.receivedAt || !Array.isArray(receipt.movements) || receipt.movements.length === 0) {
+      throw new TypeError("A validated purchase receipt is required");
+    }
+    const nowValue = this.clock();
+    const now = (nowValue instanceof Date ? nowValue : new Date(nowValue)).toISOString();
+    const movementPayload = receipt.movements.map(item => ({
+      purchase_item_id: String(item.purchaseItemId),
+      movement_id: String(item.movementId),
+    }));
+    const received = await this.queryFirst(`
+      WITH received_order AS (
+        UPDATE purchase_orders
+        SET status = 'received', received_at = ?, updated_at = ?
+        WHERE id = ? AND status = 'reserved'
+        RETURNING id, base_currency_code, invoice_number
+      ),
+      movement_ids AS (
+        SELECT * FROM jsonb_to_recordset(?::jsonb) AS x(
+          purchase_item_id text, movement_id text
+        )
+      ),
+      receipt_items AS (
+        SELECT i.id, i.product_id, i.product_name, i.quantity,
+          i.unit_cost_base_minor, m.movement_id
+        FROM purchase_order_items i
+        JOIN movement_ids m ON m.purchase_item_id = i.id
+        JOIN received_order o ON o.id = i.order_id
+      ),
+      updated_products AS (
+        UPDATE products p
+        SET stock_quantity = p.stock_quantity + i.quantity,
+          purchase_cost_minor = i.unit_cost_base_minor,
+          purchase_cost_currency_code = o.base_currency_code,
+          updated_at = ?
+        FROM receipt_items i
+        CROSS JOIN received_order o
+        WHERE p.id = i.product_id
+        RETURNING p.id, p.name, p.stock_quantity, i.quantity, i.movement_id
+      ),
+      inserted_movements AS (
+        INSERT INTO inventory_stock_movements
+          (id, product_id, product_name, movement_type, quantity_change,
+           quantity_before, quantity_after, reason, reference_id, created_at)
+        SELECT u.movement_id, u.id, u.name, 'purchase', u.quantity,
+          u.stock_quantity - u.quantity, u.stock_quantity,
+          ?, o.id, ?
+        FROM updated_products u
+        CROSS JOIN received_order o
+        RETURNING id
+      )
+      SELECT id FROM received_order
+    `, [
+      receipt.receivedAt, now, String(orderId), JSON.stringify(movementPayload),
+      now, receipt.movementReason, now,
+    ]);
+    if (!received?.id) return null;
+    return (await this.listPurchases({ limit: 200 }))
+      .find(item => item.id === String(orderId)) ?? null;
   }
 
   async registerPurchasePayment(orderId, payment) {
