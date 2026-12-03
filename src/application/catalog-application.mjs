@@ -135,6 +135,23 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
       return repository.getSalesSummary({ from, to });
     },
 
+    async getFinancialReconciliation({ from = null, to = null } = {}) {
+      if (typeof repository.getFinancialReconciliation !== "function") {
+        throw new Error("Financial reconciliation is not available in this repository");
+      }
+      const validDate = value => {
+        if (value === null || value === undefined) return true;
+        const dateValue = String(value);
+        if (!/^\\d{4}-\\d{2}-\\d{2}$/u.test(dateValue)) return false;
+        const parsed = new Date(dateValue + "T12:00:00Z");
+        return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === dateValue;
+      };
+      if (!validDate(from) || !validDate(to) || (from && to && from > to)) {
+        throw new TypeError("El rango de fechas de conciliación no es válido");
+      }
+      return repository.getFinancialReconciliation({ from, to });
+    },
+
     async listOperatingExpenses({ from = null, to = null, limit = 100 } = {}) {
       if (typeof repository.listOperatingExpenses !== "function") throw new Error("Operating expense ledger is not available in this repository");
       const validDate = value => {
@@ -174,11 +191,30 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
           parsedExpenseDate.toISOString().slice(0, 10) !== expenseDate) {
         throw new TypeError("La fecha del gasto no es válida");
       }
+      const paymentMethod = String(input.paymentMethod ?? "other").trim().toLowerCase();
+      if (!["cash", "transfer", "card", "other"].includes(paymentMethod)) {
+        throw new TypeError("Seleccioná un método de pago válido");
+      }
+      const currencySettings = typeof repository.getCurrencySettings === "function"
+        ? await repository.getCurrencySettings()
+        : DEFAULT_CURRENCY_SETTINGS;
+      const baseCurrency = String(currencySettings?.baseCurrency ?? DEFAULT_CURRENCY_SETTINGS.baseCurrency).trim().toUpperCase();
+      const baseCurrencyDefinition = (await repository.listEnabledCurrencies()).find(item => item.code === baseCurrency);
+      if (!baseCurrencyDefinition || !["NIO", "USD"].includes(baseCurrency)) {
+        throw new TypeError("Configurá una moneda base contable habilitada (NIO o USD)");
+      }
+      const exchangeRateToBase = resolveCurrencyExchangeRate(currency, baseCurrency, currencySettings?.usdToNioRate);
+      if (exchangeRateToBase === null) {
+        throw new TypeError("Configurá la tasa vigente 1 USD = C$… antes de registrar gastos en una moneda distinta a la base contable");
+      }
+      const amountMinor = Math.round(amount * precision);
+      const baseAmountMinor = convertCurrencyMinor(amountMinor, currencyDefinition, baseCurrencyDefinition, exchangeRateToBase);
       const notes = String(input.notes ?? "").trim();
       if (notes.length > 500) throw new TypeError("Las notas admiten hasta 500 caracteres");
       return repository.createOperatingExpense({
         id: String(typeof idFactory === "function" ? idFactory() : globalThis.crypto.randomUUID()),
-        description, category, currency, amountMinor: Math.round(amount * precision), expenseDate, notes,
+        description, category, currency, amountMinor, expenseDate, notes, paymentMethod,
+        baseCurrency, baseAmountMinor, exchangeRateToBase,
       });
     },
 
