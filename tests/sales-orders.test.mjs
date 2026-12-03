@@ -616,6 +616,34 @@ test("cash sale converts USD tender into NIO invoice value and stores accounting
   ]);
 });
 
+test("USD sale converts NIO inventory cost into invoice currency and preserves base margin", async () => {
+  const repository = createMemoryRepository();
+  repository.state.products[0].prices.USD = 20.55;
+  const app = createCatalogApplication({
+    repository,
+    idFactory: (() => { let id = 0; return () => "usd-sale-" + (++id); })(),
+    clock: () => new Date("2026-12-03T12:00:00.000Z"),
+  });
+  const order = await app.createSaleOrder({
+    currency: "USD",
+    paymentType: "cash",
+    soldAt: "2026-12-03",
+    initialPayments: [{ amount: 20.55, currency: "USD", paymentMethod: "cash" }],
+    items: [{ productId: "p1", quantity: 1, unitSalePrice: 20.55 }],
+  });
+  assert.equal(order.currency, "USD");
+  assert.equal(order.totalMinor, 2055);
+  assert.equal(order.baseCurrency, "NIO");
+  assert.equal(order.baseTotalMinor, 75008);
+  assert.equal(order.baseExtraExpenseMinor, 0);
+  assert.equal(order.baseCostMinor, 55000);
+  assert.equal(order.items[0].unitCostMinor, 1507);
+  assert.equal(order.items[0].baseCostCurrencyCode, "NIO");
+  assert.equal(order.items[0].baseUnitCostMinor, 55000);
+  assert.equal(order.paidMinor, 2055);
+  assert.equal(order.baseReceivedMinor, 75008);
+});
+
 test("credit installment converts a USD payment into the NIO receivable and tracks base received", async () => {
   const repository = createMemoryRepository();
   const app = createCatalogApplication({
@@ -698,6 +726,9 @@ test("migration 0013 preserves tender currency and does not invent historical ac
   assert.match(migration, /ADD COLUMN IF NOT EXISTS tender_amount_minor BIGINT/u);
   assert.match(migration, /exchange_rate_to_order NUMERIC/u);
   assert.match(migration, /exchange_rate_to_base NUMERIC/u);
+  assert.match(migration, /ADD COLUMN IF NOT EXISTS base_extra_expense_minor BIGINT/u);
+  assert.match(migration, /ADD COLUMN IF NOT EXISTS base_cost_currency_code TEXT REFERENCES currencies\\(code\\)/u);
+  assert.match(migration, /ADD COLUMN IF NOT EXISTS base_unit_cost_minor BIGINT/u);
   assert.match(migration, /tender_currency_code = o\.currency_code/u);
   assert.match(migration, /exchange_rate_to_order = 1/u);
   assert.doesNotMatch(migration, /UPDATE sales_orders[\s\S]*base_exchange_rate\s*=/u);
