@@ -2,7 +2,6 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   buildCatalogCollectionIndex,
-  getCatalogProductCollections,
   isCatalogProductPublic,
   projectCatalogPublication,
   resolveCatalogAvailability,
@@ -33,7 +32,6 @@ test("public product projection exposes availability and stable collection refer
   assert.deepEqual(fields.collectionIds, [
     "category:perfumes",
     "classification:inspiracion",
-    "family:arabe",
   ]);
   assert.equal(isCatalogProductPublic(product), true);
   assert.equal(isCatalogProductPublic({ ...product, status: "draft" }), false);
@@ -72,10 +70,10 @@ test("Site Engine includes shared availability and collection references in list
   const catalog = buildPublicCatalog({ products: [product], categories });
   assert.equal(catalog.products[0].availability, "out_of_stock");
   assert.deepEqual(catalog.products[0].collectionIds, [
-    "category:perfumes", "classification:inspiracion", "family:arabe",
+    "category:perfumes", "classification:inspiracion",
   ]);
   assert.deepEqual(catalog.collections.map(item => item.id), [
-    "category:perfumes", "classification:inspiracion", "family:arabe",
+    "category:perfumes", "classification:inspiracion",
   ]);
   const detail = getPublicProductDetail({ products: [product], categories, slug: "amber-night" });
   assert.equal(detail.availability, "out_of_stock");
