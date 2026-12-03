@@ -1,13 +1,37 @@
 import { getInspirationLabel } from "./catalog-options.js?v=20261116-catalog-complete-v1";
 import { frameProductImages } from "./product-image-framing-ui.js?v=20261202-image-framing-gallery-v1";
 import { buildProductInquiryMessage, getAvailabilityPresentation } from "./catalog-sharing.mjs?v=20261203-treinta-catalog-v1";
+import {
+  buildShopifyCatalogUrl,
+  buildShopifyProductShareUrl,
+  hasShopifyCatalogRouteChanged,
+  readShopifyCatalogRoute,
+} from "./shopify-catalog.mjs?v=20261203-shopify-navigation-v1";
 const $ = selector => document.querySelector(selector);
 const apiBaseUrl = String(globalThis.PERFUMERIA_CONFIG?.apiBaseUrl ?? "").trim();
 const API_ROOT = apiBaseUrl
   ? new URL(apiBaseUrl.endsWith("/") ? apiBaseUrl : apiBaseUrl + "/")
   : new URL("../api/", import.meta.url);
 const API_NOT_CONFIGURED = !apiBaseUrl;
-const state = { page: 1, query: "", category: "", segment: "", pages: 1 };
+const state = readShopifyCatalogRoute(location.search);
+
+function syncCatalogUrl({ push = false } = {}) {
+  const target = buildShopifyCatalogUrl(location.href, state);
+  const method = push ? "pushState" : "replaceState";
+  history[method](
+    { ...history.state, jbCatalogState: true, jbProductModal: false },
+    "",
+    target,
+  );
+}
+
+function routeStateFromLocation() {
+  const next = readShopifyCatalogRoute(location.search);
+  Object.assign(state, next);
+  const search = $("#search");
+  if (search) search.value = state.query;
+  return next;
+}
 let catalogRequestSequence = 0;
 let catalogAbortController = null;
 
@@ -235,6 +259,58 @@ function renderSegments(segments) {
   select.value = state.segment;
 }
 
+function renderCollectionNavigation(collections) {
+  const nav = $("#collection-navigation");
+  if (!nav) return;
+  const items = Array.isArray(collections) ? collections.filter(item =>
+    item && typeof item.id === "string" && typeof item.name === "string") : [];
+  nav.hidden = items.length === 0;
+  let activeCollection = state.collection ||
+    (state.segment ? state.segment : state.category ? "category:" + state.category : "");
+  if (activeCollection && !items.some(item => item.id === activeCollection)) {
+    const categoryCollection = state.category ? "category:" + state.category : "";
+    activeCollection = state.segment && items.some(item => item.id === state.segment)
+      ? state.segment
+      : categoryCollection && items.some(item => item.id === categoryCollection)
+        ? categoryCollection : "";
+    state.collection = activeCollection;
+  }
+  const fragment = document.createDocumentFragment();
+
+  const addLink = (label, id, selected) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "collection-nav-link" + (selected ? " is-active" : "");
+    button.dataset.collection = id;
+    button.setAttribute("aria-pressed", selected ? "true" : "false");
+    button.textContent = label;
+    button.addEventListener("click", () => {
+      state.collection = id;
+      if (!id) {
+        state.category = "";
+        state.segment = "";
+      } else if (id.startsWith("category:")) {
+        state.category = id.slice("category:".length);
+        state.segment = "";
+      } else {
+        state.segment = id;
+      }
+      state.page = 1;
+      syncCatalogUrl({ push: true });
+      void loadCatalogImmediately();
+    });
+    fragment.append(button);
+  };
+
+  addLink("Todos", "", !activeCollection);
+  for (const item of items) {
+    const label = String(item.name).trim();
+    if (!label) continue;
+    addLink(label, item.id, item.id === activeCollection);
+  }
+  nav.replaceChildren(fragment);
+}
+
 function renderCatalogSkeletons() {
   const grid = $("#product-grid");
   if (!grid || grid.children.length) return;
@@ -275,6 +351,7 @@ async function loadCatalog() {
     renderProducts(data.products || []);
     renderCategories(data.categories || []);
     renderSegments(data.segments || []);
+    renderCollectionNavigation(data.collections || []);
     scheduleAdvisorFabObstructionCheck();
     renderContacts(data.contacts || []);
     state.pages = data.pages || 1;
@@ -284,6 +361,7 @@ async function loadCatalog() {
     $("#previous-page").disabled = state.page <= 1;
     $("#next-page").disabled = state.page >= state.pages;
     $("#catalog-status").textContent = "";
+    syncCatalogUrl();
   } catch (error) {
     if (requestSequence !== catalogRequestSequence || error?.name === "AbortError") return;
     $("#product-grid").innerHTML = "";
@@ -300,9 +378,82 @@ const PRODUCT_ATTRIBUTE_LABELS = Object.freeze({
   heartNotes: "Notas de corazón",
   baseNotes: "Notas de fondo",
 });
-async function showDetail(slug) {
+async function copyShareText(value) {
+  const text = String(value ?? "");
+  if (!text) return false;
   try {
-    const data = await request("/api/catalog/" + encodeURIComponent(slug) + "?locale=es");
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch {}
+  const field = document.createElement("textarea");
+  field.value = text;
+  field.setAttribute("readonly", "");
+  field.style.position = "fixed";
+  field.style.opacity = "0";
+  document.body.append(field);
+  field.select();
+  let copied = false;
+  try { copied = document.execCommand("copy"); } catch {}
+  field.remove();
+  return copied;
+}
+
+async function shareProduct(slug, name) {
+  const url = buildShopifyProductShareUrl(location.href, slug);
+  const title = "Perfumería JB — " + String(name || "Producto");
+  if (typeof navigator.share === "function") {
+    try {
+      await navigator.share({ title, text: "Conocé esta fragancia de Perfumería JB.", url });
+      return;
+    } catch (error) {
+      if (error?.name === "AbortError") return;
+    }
+  }
+  const copied = await copyShareText(url);
+  const status = $("#product-share-status");
+  if (status) status.textContent = copied
+    ? "Enlace del producto copiado."
+    : "No se pudo copiar el enlace. Copialo desde la barra del navegador.";
+}
+
+function closeProductDetail() {
+  const dialog = $("#product-dialog");
+  if (!dialog?.open) return;
+  if (history.state?.jbProductModal === true) {
+    history.back();
+    return;
+  }
+  const url = new URL(location.href);
+  url.searchParams.delete("producto");
+  history.replaceState({ ...history.state, jbProductModal: false }, "", url);
+  state.productSlug = "";
+  dialog.close();
+}
+
+let skipNextProductHistoryPush = false;
+
+function showProductFromCurrentRoute(slug) {
+  skipNextProductHistoryPush = true;
+  return showDetail(slug);
+}
+
+async function showDetail(slug) {
+  const productSlug = String(slug ?? "").trim();
+  if (!productSlug) return;
+  const syncHistory = !skipNextProductHistoryPush;
+  skipNextProductHistoryPush = false;
+  state.productSlug = productSlug;
+  if (syncHistory) {
+    history.pushState(
+      { ...history.state, jbCatalogState: true, jbProductModal: true },
+      "",
+      buildShopifyCatalogUrl(location.href, state),
+    );
+  }
+  try {
+    const data = await request("/api/catalog/" + encodeURIComponent(productSlug) + "?locale=es");
     const product = data.product;
     const inspiration = getInspirationLabel(product.attributes || {});
     const availability = getAvailabilityPresentation(product.availability);
@@ -315,6 +466,13 @@ async function showDetail(slug) {
       value !== null && value !== "" && !Array.isArray(value) &&
       !["classification","commercialFamily","inspiredBy","inspiredBrand"].includes(key));
     const contacts = product.contacts || [];
+    const tags = Array.isArray(product.tags)
+      ? product.tags.map(tag => String(tag ?? "").trim()).filter(Boolean).slice(0, 8)
+      : [];
+    const tagMarkup = tags.length
+      ? '<div class="product-detail-tags" aria-label="Etiquetas del producto">' +
+        tags.map(tag => '<span>' + escapeHtml(tag) + '</span>').join("") + '</div>'
+      : "";
     const images = (product.images || []).map(image => publicImageUrl(image)).filter(Boolean);
     const gallery = images.length
       ? '<div class="detail-gallery">' + images.map((src,index) => '<div class="detail-image-frame"><img data-product-image-frame src="' + escapeHtml(src) + '" alt="' + escapeHtml(product.name + " · foto " + (index + 1)) + '" width="1000" height="1000" loading="lazy"></div>').join("") + '</div>'
@@ -327,9 +485,24 @@ async function showDetail(slug) {
       <p class="product-availability product-detail-availability" data-availability="${availability.key}">${availability.label}</p>
       <p class="muted">${escapeHtml(product.description)}</p>
       <div class="detail-prices">${(product.prices || []).map(item => `<strong>${escapeHtml(money(item.amount,item.currency))}</strong>`).join("")}</div>
+      ${tagMarkup}
       <div class="detail-attributes">${attributes.map(([key,value]) => `<div><b>${escapeHtml(PRODUCT_ATTRIBUTE_LABELS[key] || key.replace(/[A-Z]/gu, c => " "+c).replace(/^./u,c=>c.toUpperCase()))}</b>${escapeHtml(value)}</div>`).join("")}</div>
-      <div style="margin-top:25px;display:flex;gap:10px;flex-wrap:wrap">${contacts.map(contact => safeWhatsAppContactUrl(contact, inquiryMessage)).filter(Boolean).map(url => `<a class="button button-dark" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">Consultar por WhatsApp ↗</a>`).join("")}</div>`;
+      <div class="product-detail-actions">
+        <button id="copy-product-link" class="button button-outline" type="button">Copiar enlace</button>
+        <button id="share-product-link" class="button button-dark" type="button">Compartir producto</button>
+        ${contacts.map(contact => safeWhatsAppContactUrl(contact, inquiryMessage)).filter(Boolean).map(url => `<a class="button button-light" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">Consultar por WhatsApp ↗</a>`).join("")}
+      </div>
+      <p id="product-share-status" class="product-share-status" role="status" aria-live="polite"></p>`;
     $("#product-dialog").showModal();
+    $("#copy-product-link")?.addEventListener("click", async () => {
+      const url = buildShopifyProductShareUrl(location.href, product.slug);
+      const copied = await copyShareText(url);
+      const status = $("#product-share-status");
+      if (status) status.textContent = copied ? "Enlace del producto copiado." : "No se pudo copiar el enlace.";
+    });
+    $("#share-product-link")?.addEventListener("click", () => {
+      void shareProduct(product.slug, product.name);
+    });
     frameProductImages($("#product-detail"));
   } catch (error) {
     $("#catalog-status").textContent = error.message;
@@ -347,6 +520,7 @@ function loadCatalogImmediately() {
 $("#search").addEventListener("input", event => {
   state.query = event.target.value.trim();
   state.page = 1;
+  syncCatalogUrl();
   catalogAbortController?.abort();
   if (searchDebounceTimer !== null) clearTimeout(searchDebounceTimer);
   searchDebounceTimer = setTimeout(() => {
@@ -357,21 +531,68 @@ $("#search").addEventListener("input", event => {
 $("#category-filter")?.addEventListener("change", event => {
   state.category = event.target.value;
   state.segment = "";
+  state.collection = state.category ? "category:" + state.category : "";
   state.page = 1;
+  syncCatalogUrl({ push: true });
   void loadCatalogImmediately();
 });
 $("#segment-filter")?.addEventListener("change", event => {
   state.segment = event.target.value;
+  state.collection = state.segment || (state.category ? "category:" + state.category : "");
   state.page = 1;
+  syncCatalogUrl({ push: true });
   void loadCatalogImmediately();
 });
-$("#previous-page").addEventListener("click", () => { if (state.page > 1) { state.page--; void loadCatalogImmediately(); } });
-$("#next-page").addEventListener("click", () => { if (state.page < state.pages) { state.page++; void loadCatalogImmediately(); } });
-$("#close-dialog").addEventListener("click", () => $("#product-dialog").close());
-$("#product-dialog").addEventListener("click", event => { if (event.target === $("#product-dialog")) $("#product-dialog").close(); });
+$("#previous-page").addEventListener("click", () => {
+  if (state.page > 1) {
+    state.page--;
+    syncCatalogUrl({ push: true });
+    void loadCatalogImmediately();
+  }
+});
+$("#next-page").addEventListener("click", () => {
+  if (state.page < state.pages) {
+    state.page++;
+    syncCatalogUrl({ push: true });
+    void loadCatalogImmediately();
+  }
+});
+$("#close-dialog").addEventListener("click", closeProductDetail);
+$("#product-dialog").addEventListener("click", event => {
+  if (event.target === $("#product-dialog")) closeProductDetail();
+});
+$("#product-dialog").addEventListener("cancel", event => {
+  event.preventDefault();
+  closeProductDetail();
+});
+window.addEventListener("popstate", () => {
+  const previous = {
+    page: state.page,
+    query: state.query,
+    category: state.category,
+    segment: state.segment,
+    collection: state.collection,
+  };
+  const next = routeStateFromLocation();
+  const catalogRouteChanged = hasShopifyCatalogRouteChanged(previous, next);
+  if (!next.productSlug) {
+    const dialog = $("#product-dialog");
+    if (dialog?.open) dialog.close();
+  }
+  if (!catalogRouteChanged) {
+    if (next.productSlug) return showProductFromCurrentRoute(next.productSlug);
+    return;
+  }
+  void loadCatalog().then(() => {
+    if (next.productSlug) return showProductFromCurrentRoute(next.productSlug);
+  });
+});
+$("#search").value = state.query;
 $("#year").textContent = new Date().getFullYear();
 renderCatalogSkeletons();
-void loadCatalog();
+void loadCatalog().then(() => {
+  if (state.productSlug) return showProductFromCurrentRoute(state.productSlug);
+});
 
 let advisorModulePromise = null;
 function loadAdvisorModule() {
