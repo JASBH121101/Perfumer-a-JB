@@ -21,7 +21,9 @@ GitHub Pages no ejecuta el Worker ni se conecta directamente a Neon/R2. El naveg
 - Commit fijado en el workflow: `151f37d2fd786ac9692eae48e8c64c4ad900620e`.
 - La revisión del 17 de noviembre de 2026 comparó los archivos de CLI y auditoría usados por el workflow con `main` de JB Expert QA (`5e3f78420e7afb904ada528ba0ce59bcf3f1eb26`): las rutas relevantes revisadas permanecían iguales.
 - Se conserva la referencia inmutable fijada para que las ejecuciones sean reproducibles. No hace falta actualizar el commit solo porque `main` tenga cambios en otros motores.
-- La auditoría estática y las pruebas se ejecutan en CI. La auditoría Chromium responsive/visual continúa siendo una ejecución manual mediante `workflow_dispatch` con `target_url`; no debe confundirse un resultado estático con una certificación visual.
+- La auditoría estática y las pruebas se ejecutan en CI. La suite visual comparte un único runtime de Playwright/Chromium instalado por `.github/workflows/jb-expert-qa.yml`; la auditoría de catálogo/Admin y la auditoría visual A4 del PDF consumen el mismo paquete del motor y el mismo navegador dentro del job `project-audit`.
+- La auditoría A4 genera JSON, capturas y PDF sintético en `.jb-expert-qa/reports/pdf-catalog-layout-evidence/`; sus evidencias se publican tanto en el paquete consolidado de JB Expert QA como en `product-image-pdf-a4-evidence`.
+- El workflow `product-image-framing-tests.yml` conserva únicamente las pruebas unitarias de encuadre, Admin y PDF. No instala Playwright ni Chromium; la validación visual pertenece al job compartido de JB Expert QA.
 
 La última evidencia de base revisada el 16 de noviembre de 2026 informó 205 pruebas aprobadas y cero fallos de ejecución. Es un resultado histórico de esa ejecución, no el resultado de esta rama; los nuevos tests se deben validar en el workflow de pull request.
 
