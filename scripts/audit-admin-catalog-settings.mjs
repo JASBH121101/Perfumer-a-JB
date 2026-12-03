@@ -248,6 +248,32 @@ try {
     movementsAfterRetry: afterDuplicateReceipt.movementCount,
   });
 
+  const supplierPaymentRetry = await page.evaluate(async purchaseId => {
+    const headers = { Authorization: "Bearer synthetic-qa-session", "Content-Type": "application/json" };
+    const firstResponse = await fetch("/api/admin/purchases/" + encodeURIComponent(purchaseId) + "/payments", {
+      method: "POST", headers,
+      body: JSON.stringify({ amount: 10, paymentKind: "installment", paidAt: "2026-12-03", paymentMethod: "cash" }),
+    });
+    const first = { status: firstResponse.status, body: await firstResponse.json() };
+    const staleResponse = await fetch("/api/admin/purchases/" + encodeURIComponent(purchaseId) + "/payments", {
+      method: "POST", headers,
+      body: JSON.stringify({ amount: 20, paymentKind: "installment", paidAt: "2026-12-03", paymentMethod: "transfer" }),
+    });
+    const stale = { status: staleResponse.status, body: await staleResponse.json() };
+    const purchases = await (await fetch("/api/admin/purchases?limit=100", { headers })).json();
+    const payments = await (await fetch("/api/admin/purchases/" + encodeURIComponent(purchaseId) + "/payments", {
+      headers: { Authorization: "Bearer synthetic-qa-session" },
+    })).json();
+    const current = purchases.purchases.find(item => item.id === purchaseId);
+    return { firstStatus: first.status, staleStatus: stale.status, paid: current.paid, balance: current.balance, paymentCount: payments.payments.length };
+  }, reservation.id);
+  assert.equal(supplierPaymentRetry.firstStatus, 201);
+  assert.equal(supplierPaymentRetry.staleStatus, 409);
+  assert.equal(supplierPaymentRetry.paid, 15);
+  assert.equal(supplierPaymentRetry.balance, 15);
+  assert.equal(supplierPaymentRetry.paymentCount, 2);
+  check("Stale supplier payment returns HTTP 409 without a second balance deduction or payment record", supplierPaymentRetry);
+
   await openOperationView("settings","storefront", page);
   await page.locator("#catalog-settings-form").waitFor({ state: "visible" });
   assert.equal(await page.locator("#catalog-primary-currency").inputValue(), "NIO");
