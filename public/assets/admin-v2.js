@@ -51,7 +51,6 @@ import {
   formatCatalogPrice,
   getCurrencySymbol,
   getConcentrationLabel,
-  getInspirationLabel,
   isInspirationClassification,
   getProductTypeLabel,
   getTemplateCategories,
@@ -122,7 +121,6 @@ let activeSupplierId = null;
 let activePurchaseId = null;
 let procurementInitialized = false;
 let activeCreditOrderId = null;
-let activeCustomerProfileId = null;
 let editingId = null;
 let editorReturnFocus = null;
 let productEditorHistoryOpen = false;
@@ -2157,7 +2155,6 @@ async function refreshFinanceReconciliation(period = null) {
 }
 $("#finance-reconciliation-period")?.addEventListener("change",()=>void refreshFinanceReconciliation().catch(()=>renderFinanceReconciliationUnavailable()));
 
-let cashRegisterState=null;
 function renderCashRegisterAmountFields(hostId,currencies,{attribute,valueKey,blank=false}={}) {
   const host=$(hostId);
   if(!host)return;
@@ -2175,7 +2172,6 @@ function cashRegisterSourceLabel(source) {
   return ({sale:"Cobros de ventas",purchase:"Pagos a proveedores",operating_expense:"Gastos operativos",manual:"Ajustes manuales"})[source]||source;
 }
 function renderCashRegister(data) {
-  cashRegisterState=data;
   const session=data?.session||null;
   const status=$("#cash-register-status");
   const openingPanel=$("#cash-register-opening-panel");
@@ -2621,7 +2617,6 @@ function renderCustomerProfile(orders) {
 async function openCustomerProfile(customerId) {
   const customer=customers.find(item=>String(item.id)===String(customerId));
   if(!customer)return;
-  activeCustomerProfileId=String(customer.id);
   $("#customer-profile-title").textContent=customer.fullName;
   $("#customer-profile-contact").textContent=[customer.phone,customer.email].filter(Boolean).join(" · ")||"Sin teléfono ni correo registrado";
   $("#customer-profile-summary").innerHTML='<p class="muted">Cargando resumen del cliente…</p>';
