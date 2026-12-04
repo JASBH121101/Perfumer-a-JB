@@ -450,7 +450,33 @@ try {
   await page.locator("#close-order-dialog").click();
   await page.locator("#storefront-main").waitFor({ state: "visible" });
 
+  const paginationStateBeforeNext = await page.evaluate(() => ({
+    pageLabel: document.querySelector("#page-label")?.textContent?.trim() || "",
+    nextDisabled: Boolean(document.querySelector("#next-page")?.disabled),
+    catalogCount: document.querySelector("#catalog-count")?.textContent?.trim() || "",
+    query: new URL(location.href).searchParams.get("q") || "",
+    pageParam: new URL(location.href).searchParams.get("page") || "1",
+    visibleProductSlugs: [...document.querySelectorAll("#product-grid [data-product]")].map(node => node.getAttribute("data-product")),
+    historyPage: window.history.state?.jbCatalogPage ?? null,
+  }));
+  verify(
+    !paginationStateBeforeNext.nextDisabled && paginationStateBeforeNext.pageLabel === "Página 1 de 2",
+    "Second catalog page is available after closing the order dialog",
+    paginationStateBeforeNext,
+  );
+  const pageTwoResponsePromise = page.waitForResponse(response => {
+    const url = new URL(response.url());
+    return response.request().method() === "GET" &&
+      url.pathname === "/api/catalog" &&
+      url.searchParams.get("page") === "2";
+  }, { timeout: 10000 }).catch(() => null);
   await page.locator("#next-page").click();
+  const pageTwoResponse = await pageTwoResponsePromise;
+  verify(
+    Boolean(pageTwoResponse && pageTwoResponse.status() === 200),
+    "Next-page control requests the second synthetic catalog page",
+    { responseStatus: pageTwoResponse?.status() ?? null, paginationStateBeforeNext },
+  );
   await page.waitForFunction(() => document.querySelectorAll('#product-grid [data-product="sold-out-fragrance"]').length === 1, null, { timeout: 15000 });
   await page.locator('#product-grid [data-product="sold-out-fragrance"]').click();
   await page.waitForFunction(() =>
