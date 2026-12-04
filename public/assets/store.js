@@ -3,7 +3,7 @@ import { initializeProductHistoryNavigation } from "./product-history-navigation
 import { frameProductImages } from "./product-image-framing-ui.js?v=20261204-reuse-decoded-image-v2";
 import { buildProductInquiryMessage, getAvailabilityPresentation } from "./catalog-sharing.mjs?v=20261203-treinta-catalog-v1";
 import { initializeCatalogCommercialUI } from "./catalog-commercial-ui.mjs?v=20261203-commercial-order-ui-block5-v1";
-import { initializeProductDetailPage } from "./product-detail-page.mjs?v=20261203-product-page-block1-v2";
+import { initializeProductDetailPage } from "./product-detail-page.mjs?v=20261204-whatsapp-carrier-actions-v1";
 import {
   buildShopifyCatalogUrl,
   buildShopifyProductShareUrl,
