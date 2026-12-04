@@ -560,7 +560,8 @@ async function showDetail(slug, { fromHistory = false, direct = false } = {}) {
   const savedProductScroll = Number(history.state?.jbProductScrollY);
   await productDetailPage.render(productSlug);
   if (fromHistory && Number.isFinite(savedProductScroll) && savedProductScroll > 0) {
-    page.scrollTop = savedProductScroll;
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    page.scrollTop = Math.min(savedProductScroll, Math.max(0, page.scrollHeight - page.clientHeight));
   }
 }
 
