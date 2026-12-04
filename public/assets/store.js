@@ -601,15 +601,16 @@ $("#previous-page").addEventListener("click", () => {
     void loadCatalogImmediately();
   }
 });
-$("#next-page").addEventListener("click", () => {
-  // The URL is the canonical source of pagination state after Back/Forward
-  // and product/cart navigation, so never increment a stale in-memory page.
-  state.page = readShopifyCatalogRoute(location.search).page;
-  if (state.page < state.pages) {
-    state.page++;
-    syncCatalogUrl({ push: true });
-    void loadCatalogImmediately();
-  }
+$("#next-page").addEventListener("click", event => {
+  const button = event.currentTarget;
+  // The rendered control is authoritative: loadCatalog updates its disabled
+  // state from the latest API response. Avoid blocking navigation when the
+  // in-memory page-count snapshot is stale after history/cart transitions.
+  if (button.disabled) return;
+  const route = readShopifyCatalogRoute(location.search);
+  state.page = Math.max(1, Number(route.page) || 1) + 1;
+  syncCatalogUrl({ push: true });
+  void loadCatalogImmediately();
 });
 $("#back-to-catalog").addEventListener("click", closeProductDetail);
 productHistoryNavigation.initializeProductScrollPersistence();
