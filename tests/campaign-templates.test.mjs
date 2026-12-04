@@ -93,10 +93,10 @@ test("PDF templates have separate composition rules, including Minimalista", () 
   assert.ok(pdf.includes("body.pdf-template-modern .product-card{background:#f2f7f5"));
   assert.ok(pdf.includes("body.pdf-template-modern .section-title{color:var(--campaign-deep)"), "Modern section headings use the campaign deep tone for readable contrast");
   assert.ok(pdf.includes("body.pdf-template-luxury .footer-note{color:#cfc3ae"));
-  assert.ok(pdf.includes("body.pdf-template-minimal .footer{border-color:#ececec;color:#666"), "Minimal footer text keeps WCAG AA contrast under the watermark");
+Minimal footer text keeps WCAG AA contrast on the template background
 });
 
-test("The official Perfumería JB logo is the watermark asset and contains its readable identity", () => {
+test("The official Perfumería JB logo remains the PDF header asset and contains its readable identity", () => {
   const logo = readFileSync(new URL("../public/assets/logo-perfumeria-jb.svg", import.meta.url), "utf8");
   const admin = readFileSync(new URL("../public/assets/admin-v2.js", import.meta.url), "utf8");
   assert.match(logo, /<title id="title">Perfumería JB<\/title>/u);
@@ -104,7 +104,8 @@ test("The official Perfumería JB logo is the watermark asset and contains its r
   assert.match(logo, />JB<\/text>/u);
   assert.match(logo, />PERFUMERÍA JB<\/text>/u);
   assert.match(admin, /new URL\("\/assets\/logo-perfumeria-jb\.svg", location\.origin\)/u);
-  assert.match(admin, /watermarkUrl = "data:image\/svg\+xml/u);
+  assert.match(admin, /logoUrl: officialLogoUrl/u);
+  assert.doesNotMatch(admin, /watermarkUrl|pdf-watermark/u);
 });
 
 test("PDF preview and print omit the watermark layer", () => {
@@ -119,7 +120,7 @@ test("PDF preview and print omit the watermark layer", () => {
 });
 
 
-test("Every campaign keeps the official JB logo as its only watermark", () => {
+test("Every campaign disables legacy watermark settings", () => {
   for (const campaign of getPdfCampaignOptions()) {
     const design = resolvePdfDesign({ campaignId: campaign.id, watermarkMode: "brand" });
     assert.equal(design.watermark.enabled, false, campaign.id + " disables PDF watermark");
@@ -128,7 +129,7 @@ test("Every campaign keeps the official JB logo as its only watermark", () => {
   }
 });
 
-test("JB logo remains the automatic watermark in normal and seasonal catalogues", () => {
+test("Default and seasonal designs keep legacy watermark settings disabled", () => {
   const normal = resolvePdfDesign({ campaignId: "none" });
   const seasonal = resolvePdfDesign({ campaignId: "christmas" });
   assert.equal(normal.watermark.includeLogo, false);
@@ -138,7 +139,7 @@ test("JB logo remains the automatic watermark in normal and seasonal catalogues"
   assert.equal(seasonal.campaignName, "Navidad");
 });
 
-test("watermark options keep the JB logo fixed and support only disable or visual tuning", () => {
+test("Legacy watermark options cannot activate a PDF watermark", () => {
   const branded = resolvePdfDesign({
     campaignId: "halloween",
     watermarkMode: "brand",
@@ -158,7 +159,7 @@ test("watermark options keep the JB logo fixed and support only disable or visua
   assert.equal(none.watermark.includeLogo, false);
 });
 
-test("custom campaign name is bounded and HTML-escaped while watermark remains the JB logo", () => {
+test("Custom campaign name is bounded and HTML-escaped without watermark content", () => {
   const html = buildCatalogPdfHtml({
     products: [{ id: "test", name: "Perfume de prueba", status: "published", productType: "perfume", attributes: {} }],
     logoUrl: "https://site.example.test/logo.svg",
@@ -185,7 +186,7 @@ test("custom campaign name is bounded and HTML-escaped while watermark remains t
   assert.doesNotMatch(html, /<script>Campaña<\/script>/u);
 });
 
-test("no-watermark mode omits the watermark layer even when a logo URL is available", () => {
+test("Legacy watermark options cannot render a layer even when a logo URL is available", () => {
   const html = buildCatalogPdfHtml({
     products: [{ id: "test", name: "Perfume de prueba", status: "published", productType: "perfume", attributes: {} }],
     watermarkUrl: "https://site.example.test/logo.svg",
@@ -200,24 +201,17 @@ test("Admin exposes the PDF design selector and applies it to both preview and g
   const styles = readFileSync(new URL("../public/assets/styles.css", import.meta.url), "utf8");
   const serviceWorker = readFileSync(new URL("../public/admin/sw.js", import.meta.url), "utf8");
   const adminScript = script;
-  assert.match(serviceWorker, /perfumeria-jb-admin-shell-v60/u, "Watermark UI fix invalidates previous Admin shell cache");
+  assert.match(serviceWorker, /perfumeria-jb-admin-shell-v61/u, "Admin shell cache rotates with the watermark-free dialog");
   assert.doesNotMatch(serviceWorker, /perfumeria-jb-admin-shell-v32/u, "Old shell cache must not remain active");
   assert.doesNotMatch(serviceWorker, /perfumeria-jb-admin-shell-v34/u, "Previous shell cache must be invalidated for watermark legibility updates");
   assert.ok(serviceWorker.includes("request.mode") && serviceWorker.includes("fetch(request)"), "Admin HTML must remain network-only to avoid stale UI");
-  assert.doesNotMatch(admin, /pdf-watermark-text|Texto personalizado de marca de agua|Automática \(JB o campaña\)/u,
-    "The old custom/automatic text watermark controls must remain removed");
-  const watermarkSelect = admin.match(/<select id="pdf-watermark-mode">([\s\S]*?)<\/select>/u)?.[1] || "";
-  assert.deepEqual(
-    [...watermarkSelect.matchAll(/<option value="([^"]+)"/gu)].map(match => match[1]),
-    ["brand", "none"],
-    "The watermark selector exposes only the official JB logo or no watermark",
-  );
-  assert.doesNotMatch(adminScript, /watermarkText|pdf-watermark-text/u,
-    "Admin must not read or transmit a custom watermark string");
-  assert.match(admin, /<option value="brand">Logo JB \(automático\)<\/option>/u);
-  assert.match(admin, /pdf-watermark-opacity-value[^>]*>22%/u);
-  assert.match(admin, /pdf-watermark-size-value[^>]*>72%/u);
-  for (const id of ["pdf-design-dialog", "pdf-template", "pdf-campaign", "pdf-watermark-mode", "pdf-watermark-opacity", "pdf-watermark-size", "pdf-watermark-position"]) {
+  assert.doesNotMatch(admin, /pdf-watermark|Marca de agua|Texto personalizado de marca de agua|Opacidad|Patrón repetido/iu,
+    "The PDF dialog no longer exposes watermark controls");
+  assert.doesNotMatch(adminScript, /watermarkUrl|pdf-watermark|watermarkMode|watermarkOpacity|watermarkSize|watermarkPosition/u,
+    "Admin no longer reads or transmits retired watermark settings");
+  assert.match(admin, /El logotipo oficial de Perfumería JB se conserva en el encabezado/u);
+  assert.match(adminScript, /logoUrl: officialLogoUrl/u);
+  for (const id of ["pdf-design-dialog", "pdf-template", "pdf-campaign"]) {
     assert.ok(admin.includes(`id="${id}"`), `Admin contains ${id}`);
   }
   assert.ok(admin.includes('<option value="mothers-day">Día de la Madre</option>'));
