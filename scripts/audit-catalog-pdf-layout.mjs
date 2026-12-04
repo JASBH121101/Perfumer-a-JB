@@ -71,140 +71,10 @@ const result = {
   failures: [],
 };
 const check = (name, details = {}) => result.checks.push({ name, passed: true, ...details });
-async function inspectWatermark(page) {
-  return page.evaluate(async (officialSource) => {
-    const layer = document.querySelector(".watermark");
-    const image = layer?.querySelector('img[data-watermark]');
-    const paper = document.querySelector(".page");
-    if (!layer || !image || !paper) throw new Error("The rendered PDF is missing its watermark or paper layer");
-    await image.decode();
-    const parseColor = value => {
-      const parts = String(value || "").match(/[0-9.]+/gu)?.map(Number) || [];
-      if (parts.length < 3 || parts.slice(0, 3).some(part => !Number.isFinite(part))) return null;
-      return { rgb: parts.slice(0, 3).map(Math.round), alpha: parts.length > 3 ? parts[3] : 1 };
-    };
-    const opacity = Number(getComputedStyle(layer).opacity);
-    const bodyColor = parseColor(getComputedStyle(document.body).backgroundColor);
-    const paperColor = parseColor(getComputedStyle(paper).backgroundColor);
-    const imageRect = image.getBoundingClientRect();
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.max(1, Math.ceil(innerWidth));
-    canvas.height = Math.max(1, Math.ceil(innerHeight));
-    const context = canvas.getContext("2d", { willReadFrequently: true });
-    if (!context || !bodyColor) throw new Error("Unable to sample the printed watermark and paper colors");
-    context.fillStyle = "rgb(" + bodyColor.rgb.join(",") + ")";
-    context.fillRect(0, 0, canvas.width, canvas.height);
-    context.globalAlpha = opacity;
-    context.drawImage(image, imageRect.left, imageRect.top, imageRect.width, imageRect.height);
-    context.globalAlpha = 1;
-    const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
-    const colors = new Map();
-    let maxChannelDelta = 0;
-    let visiblePixelSamples = 0;
-    for (let i = 0; i < pixels.length; i += 8) {
-      const r = pixels[i], g = pixels[i + 1], b = pixels[i + 2];
-      const delta = Math.max(
-        Math.abs(r - bodyColor.rgb[0]),
-        Math.abs(g - bodyColor.rgb[1]),
-        Math.abs(b - bodyColor.rgb[2]),
-      );
-      maxChannelDelta = Math.max(maxChannelDelta, delta);
-      if (delta >= 5) visiblePixelSamples += 1;
-      if (delta >= 3) colors.set(r + "," + g + "," + b, [r, g, b]);
-    }
-    const sampleBackgroundColors = bounds => {
-      const left = Math.max(0, Math.floor(bounds.left));
-      const top = Math.max(0, Math.floor(bounds.top));
-      const right = Math.min(canvas.width, Math.ceil(bounds.right));
-      const bottom = Math.min(canvas.height, Math.ceil(bounds.bottom));
-      if (right <= left || bottom <= top) return [bodyColor.rgb];
-      const width = right - left, height = bottom - top;
-      const stepX = Math.max(1, Math.floor(width / 24));
-      const stepY = Math.max(1, Math.floor(height / 8));
-      const region = context.getImageData(left, top, width, height).data;
-      const sampled = new Map();
-      for (let y = 0; y < height; y += stepY) {
-        for (let x = 0; x < width; x += stepX) {
-          const index = (y * width + x) * 4;
-          const rgb = [region[index], region[index + 1], region[index + 2]];
-          sampled.set(rgb.join(","), rgb);
-        }
-      }
-      return sampled.size ? [...sampled.values()] : [bodyColor.rgb];
-    };
-    const layerStyle = getComputedStyle(layer);
-    const paperStyle = getComputedStyle(paper);
-    const paperTransparent = Boolean(paperColor && paperColor.alpha < 0.02);
-    const luminance = rgb => {
-      const linear = rgb.map(value => value / 255).map(value =>
-        value <= .04045 ? value / 12.92 : ((value + .055) / 1.055) ** 2.4,
-      );
-      return .2126 * linear[0] + .7152 * linear[1] + .0722 * linear[2];
-    };
-    const contrast = (foreground, background) => {
-      const a = luminance(foreground), b = luminance(background);
-      return (Math.max(a, b) + .05) / (Math.min(a, b) + .05);
-    };
-    const textSelectors = [
-      ".eyebrow", ".date", ".header h1", ".intro", ".section-title", ".collection-title", ".collection-intro",
-      ".product-copy h2", ".product-copy .inspiration", ".product-copy .brand",
-      ".product-spec", ".product-notes dt", ".product-notes dd", ".price",
-      ".availability", ".footer", ".footer strong", ".footer a", ".footer-note",
-    ];
-    const textReadability = [];
-    for (const selector of textSelectors) {
-      for (const node of document.querySelectorAll(selector)) {
-        if (!node.textContent.trim() || node.closest(".campaign-hero") || node.closest("[hidden]")) continue;
-        const bounds = node.getBoundingClientRect();
-        if (!bounds.width || !bounds.height) continue;
-        const foreground = parseColor(getComputedStyle(node).color);
-        if (!foreground) continue;
-        let opaqueBackground = null;
-        for (let current = node; current && current !== document.body; current = current.parentElement) {
-          const color = parseColor(getComputedStyle(current).backgroundColor);
-          if (color && color.alpha >= .98) {
-            opaqueBackground = color.rgb;
-            break;
-          }
-        }
-        const backgrounds = opaqueBackground ? [opaqueBackground] : sampleBackgroundColors(bounds);
-        const minimumContrast = Math.min(...backgrounds.map(background => contrast(foreground.rgb, background)));
-        const font = getComputedStyle(node);
-        const fontSize = Number.parseFloat(font.fontSize) || 0;
-        const fontWeight = Number.parseInt(font.fontWeight, 10) || 400;
-        const largeText = fontSize >= 24 || (fontSize >= 18.67 && fontWeight >= 700);
-        const threshold = largeText ? 3 : 4.5;
-        textReadability.push({
-          selector,
-          text: node.textContent.trim().slice(0, 50),
-          contrast: Number(minimumContrast.toFixed(2)),
-          threshold,
-          background: opaqueBackground ? "opaque-content-surface" : "actual-watermark-under-text-region",
-          sampledBackgroundCount: backgrounds.length,
-        });
-      }
-    }
-    return {
-      logoCount: layer.querySelectorAll('img[data-watermark="true"]').length,
-      logoLoaded: image.complete && image.naturalWidth > 0 && image.naturalHeight > 0,
-      sourceMatchesOfficial: image.getAttribute("src") === officialSource,
-      logoAlt: image.getAttribute("alt"),
-      layerHiddenFromAssistiveTechnology: layer.getAttribute("aria-hidden") === "true",
-      opacity: String(opacity),
-      imageWidth: Number(imageRect.width.toFixed(1)),
-      imageHeight: Number(imageRect.height.toFixed(1)),
-      layerZIndex: layerStyle.zIndex,
-      paperZIndex: getComputedStyle(paper).zIndex,
-      paperBackground: paperStyle.backgroundColor,
-      paperBackgroundTransparent: paperTransparent,
-      bodyBackground: getComputedStyle(document.body).backgroundColor,
-      visiblePixelSamples,
-      maxChannelDelta,
-      uniqueWatermarkColors: colors.size,
-      textReadability,
-      textContrastFailures: textReadability.filter(item => item.contrast + .01 < item.threshold),
-    };
-  }, officialLogoUrl);
+async function assertPdfWatermarkRemoved(page, context) {
+  const watermarkElementCount = await page.locator(".watermark, [data-watermark='true']").count();
+  assert.equal(watermarkElementCount, 0, "PDF " + context + " must not contain a watermark layer or image");
+  return { watermarkElementCount };
 }
 await mkdir(dirname(outputPath), { recursive: true });
 await mkdir(screenshotDir, { recursive: true });
@@ -220,23 +90,10 @@ try {
   page.on("pageerror", error => result.failures.push("Browser runtime: " + error.message));
   await page.setContent(html, { waitUntil: "load", timeout: 30000 });
   await page.locator(".product-image").first().evaluate(image => image.decode());
-  await page.locator(".watermark img[data-watermark]").first().evaluate(image => image.decode());
-  const watermark = await inspectWatermark(page);
-  assert.equal(watermark.logoCount, 1, "The JB logo must be the only default watermark element");
-  assert.equal(watermark.logoLoaded, true, "The official JB logo SVG must decode in Chromium");
-  assert.equal(watermark.sourceMatchesOfficial, true, "The watermark must use the exact official JB SVG");
-  assert.equal(watermark.logoAlt, "", "The decorative watermark must not create duplicate screen-reader text");
-  assert.equal(watermark.layerHiddenFromAssistiveTechnology, true);
-  assert.equal(watermark.opacity, "0.22", "The official mark uses the more visible 22% default opacity");
-  assert.equal(watermark.paperBackgroundTransparent, true, "The paper surface must not cover the watermark");
-  assert.ok(Number(watermark.layerZIndex) < Number(watermark.paperZIndex), "Watermark remains behind text/content");
-  assert.ok(watermark.imageWidth >= 200, "The official mark must remain large enough to recognize in the mobile preview");
-  assert.ok(watermark.visiblePixelSamples >= 500, "Rendered JB logo must produce a visible pixel footprint");
-  assert.ok(watermark.maxChannelDelta >= 10, "The watermark must be perceptible against the paper color");
-  assert.ok(watermark.textReadability.length >= 10, "The visual audit must measure the catalog text layers");
-  assert.equal(watermark.textContrastFailures.length, 0, "Watermark must not reduce catalog text below WCAG AA contrast: " + JSON.stringify(watermark.textContrastFailures));
-  result.measurements.watermark = watermark;
-  check("Official JB watermark is decoded, visibly rendered, layered behind content and preserves readable text", watermark);
+  await page.locator('.logo[data-logo="true"]').first().evaluate(image => image.decode());
+  const screenWatermarkRemoval = await assertPdfWatermarkRemoved(page, "screen preview");
+  result.measurements.screenWatermarkRemoval = screenWatermarkRemoval;
+  check("PDF screen preview does not render a watermark", screenWatermarkRemoval);
   const compactCard = await page.locator(".inspiration-collection .product-card").first().innerText();
   for (const required of ["Ámbar Intenso", "Amber Oud Gold Edition", "Orientica", "Unisex", "EDP", "100 ml", "Salida", "Bergamota"]) {
     assert.ok(compactCard.includes(required), "Compact card must show " + required);
@@ -301,13 +158,10 @@ try {
   assert.ok(print.imageWidth >= 150, "The printed photo column must use the enlarged A4 width");
   assert.ok(print.imageHeight >= 145, "The printed photo frame must remain at least 40 mm high");
   check("Print media retains the A4 full-width layout and enlarged high-quality product photos", print);
-  const printWatermark = await inspectWatermark(page);
-  assert.equal(printWatermark.paperBackgroundTransparent, true, "Print media must expose the watermark through the paper layer");
-  assert.ok(printWatermark.visiblePixelSamples >= 500, "Official JB logo remains visible in print media");
-  assert.equal(printWatermark.textContrastFailures.length, 0, "Printed text remains readable with the logo underneath: " + JSON.stringify(printWatermark.textContrastFailures));
-  result.measurements.printWatermark = printWatermark;
+  const printWatermarkRemoval = await assertPdfWatermarkRemoved(page, "print preview");
+  result.measurements.printWatermarkRemoval = printWatermarkRemoval;
+  check("PDF print preview does not render a watermark", printWatermarkRemoval);
   await page.screenshot({ path: resolve(screenshotDir, "pdf-catalog-print-layout.png"), fullPage: true });
-  await page.screenshot({ path: resolve(screenshotDir, "pdf-catalog-print-watermark.png"), fullPage: true });
   const pdf = await page.pdf({ path: pdfPath, format: "A4", printBackground: true, preferCSSPageSize: true });
   assert.ok(pdf.byteLength > 8000, "The generated A4 PDF must contain rendered content");
   assert.equal(pdf.subarray(0, 4).toString("ascii"), "%PDF", "The generated artifact must be a valid PDF");
@@ -383,12 +237,14 @@ try {
           heroTitle: hero?.querySelector("h2")?.textContent || "",
           heroRect: rect(hero),
           cardRect: rect(card),
+          watermarkCount: document.querySelectorAll(".watermark, [data-watermark='true']").length,
           horizontalOverflow: document.documentElement.scrollWidth > innerWidth,
         };
       });
       assert.equal(metrics.templateClass, "pdf-template-" + template.id, template.id + " class is applied");
       assert.equal(metrics.campaignClass, "pdf-campaign-" + campaign.id, campaign.id + " class is applied");
       assert.equal(metrics.horizontalOverflow, false, template.id + "/" + campaign.id + " must not overflow");
+      assert.equal(metrics.watermarkCount, 0, template.id + "/" + campaign.id + " screen preview must omit the watermark");
       if (campaign.id === "none") {
         assert.equal(metrics.heroVisible, false, "No campaign must not render seasonal artwork");
         templateSignatures.set(template.id, JSON.stringify([
@@ -413,26 +269,11 @@ try {
       const printMetrics = await variantPage.evaluate(() => ({
         cardVisible: Boolean(document.querySelector(".product-card")?.getBoundingClientRect().height),
         campaignVisible: Boolean(document.querySelector(".campaign-hero")?.getBoundingClientRect().height),
-        watermarkCount: document.querySelectorAll(".watermark img[data-watermark]").length,
+        watermarkCount: document.querySelectorAll(".watermark, [data-watermark='true']").length,
       }));
-      printMetrics.watermark = await inspectWatermark(variantPage);
       assert.equal(printMetrics.cardVisible, true, template.id + "/" + campaign.id + " product card must survive print media");
       assert.equal(printMetrics.campaignVisible, campaign.id !== "none", template.id + "/" + campaign.id + " campaign artwork must survive print media");
-      assert.equal(printMetrics.watermarkCount, 1, template.id + "/" + campaign.id + " keeps one JB logo watermark");
-      assert.equal(printMetrics.watermark.logoLoaded, true, template.id + "/" + campaign.id + " loads the official logo");
-      assert.equal(printMetrics.watermark.sourceMatchesOfficial, true, template.id + "/" + campaign.id + " uses the official SVG");
-      assert.equal(printMetrics.watermark.opacity, "0.22", template.id + "/" + campaign.id + " keeps the default watermark opacity");
-      assert.equal(printMetrics.watermark.paperBackgroundTransparent, true, template.id + "/" + campaign.id + " keeps the watermark visible through paper");
-      assert.ok(printMetrics.watermark.visiblePixelSamples >= 500, template.id + "/" + campaign.id + " visibly renders the watermark");
-      assert.ok(printMetrics.watermark.maxChannelDelta >= 10, template.id + "/" + campaign.id + " watermark has perceptible contrast");
-      assert.equal(printMetrics.watermark.textContrastFailures.length, 0, template.id + "/" + campaign.id + " preserves text contrast over the watermark: " + JSON.stringify(printMetrics.watermark.textContrastFailures));
-      if (campaign.id === "none") {
-        await variantPage.screenshot({
-          path: resolve(screenshotDir, "watermark-" + template.id + "-print.png"),
-          fullPage: true,
-          animations: "disabled",
-        });
-      }
+      assert.equal(printMetrics.watermarkCount, 0, template.id + "/" + campaign.id + " print output must omit the watermark");
       designMatrix.push({
         template: template.id,
         campaign: campaign.id,
