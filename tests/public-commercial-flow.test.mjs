@@ -34,4 +34,7 @@ test("Commercial browser audit is isolated, GET-only, and checks cart, WhatsApp 
   assert.match(script, /Adding a product to the order returns the customer to the catalog/u);
   assert.match(script, /Adding an on-order product also returns the customer to the catalog/u);
   assert.match(script, /#product-page"\)\.waitFor\(\{ state: "hidden" \}\)/u);
+  assert.doesNotMatch(script, /backToAmbarResponse|backToInitialResponse|forwardToAmbarResponse/u);
+  assert.match(script, /Browser Back restores the previous search input and result route/u);
+  assert.match(script, /Browser Forward restores the confirmed search/u);
 });

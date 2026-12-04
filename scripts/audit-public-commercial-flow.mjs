@@ -264,26 +264,38 @@ try {
   await secondSearchResponse;
   verify(new URL(page.url()).searchParams.get("q") === "santal", "A new confirmed search creates a separate history entry");
 
-  const backToAmbarResponse = waitForCatalogRoute({ q: "ambar" });
   await page.goBack();
-  await backToAmbarResponse;
+  await page.waitForFunction(() =>
+    new URL(location.href).searchParams.get("q") === "ambar" &&
+    document.querySelector("#search")?.value === "ambar",
+    null,
+    { timeout: 10000 },
+  );
   verify(await searchInput.inputValue() === "ambar", "Browser Back restores the previous search input and result route");
 
-  const backToInitialResponse = waitForCatalogRoute({ q: null });
   await page.goBack();
-  await backToInitialResponse;
+  await page.waitForFunction(() =>
+    !new URL(location.href).searchParams.has("q") &&
+    document.querySelector("#search")?.value === "",
+    null,
+    { timeout: 10000 },
+  );
   verify(await searchInput.inputValue() === "", "Browser Back restores the original unfiltered catalog");
 
-  const forwardToAmbarResponse = waitForCatalogRoute({ q: "ambar" });
   await page.goForward();
-  await forwardToAmbarResponse;
+  await page.waitForFunction(() =>
+    new URL(location.href).searchParams.get("q") === "ambar" &&
+    document.querySelector("#search")?.value === "ambar",
+    null,
+    { timeout: 10000 },
+  );
   verify(await searchInput.inputValue() === "ambar", "Browser Forward restores the confirmed search");
 
   await page.evaluate(() => {
     document.querySelector("#storefront-main").style.minHeight = "2400px";
     window.scrollTo({ top: 620, behavior: "auto" });
   });
-  await page.waitForFunction(() => Number(history.state?.jbCatalogScrollY) >= 600, null, { timeout: 5000 });
+  await page.waitForFunction(() => Number(window.history.state?.jbCatalogScrollY) >= 600, null, { timeout: 5000 });
   await page.evaluate(() => document.querySelector('#product-grid [data-product="amber-night"]')?.click());
   await page.locator("#product-page:not([hidden]) #product-page-title").waitFor({ state: "visible", timeout: 15000 });
   await page.evaluate(() => {
@@ -293,7 +305,7 @@ try {
     document.querySelector("#product-detail").append(spacer);
     document.querySelector("#product-page").scrollTop = 520;
   });
-  await page.waitForFunction(() => Number(history.state?.jbProductScrollY) >= 500, null, { timeout: 5000 });
+  await page.waitForFunction(() => Number(window.history.state?.jbProductScrollY) >= 500, null, { timeout: 5000 });
   const catalogScrollBeforeDetail = await page.evaluate(() => window.scrollY);
   const detailBounds = await page.locator("#product-page").boundingBox();
   await page.evaluate(() => { document.querySelector("#product-page").scrollTop = 0; });
@@ -318,7 +330,7 @@ try {
   );
 
   await page.evaluate(() => { document.querySelector("#product-page").scrollTop = 520; });
-  await page.waitForFunction(() => Number(history.state?.jbProductScrollY) >= 500, null, { timeout: 5000 });
+  await page.waitForFunction(() => Number(window.history.state?.jbProductScrollY) >= 500, null, { timeout: 5000 });
   await page.goBack();
   await page.locator("#product-page").waitFor({ state: "hidden", timeout: 10000 });
   await page.waitForFunction(() => Math.abs(window.scrollY - 620) < 12, null, { timeout: 5000 });
