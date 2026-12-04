@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 
 const html = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
 const store = readFileSync(new URL("../public/assets/store.js", import.meta.url), "utf8");
+const productCards = readFileSync(new URL("../public/assets/catalog-product-cards.mjs", import.meta.url), "utf8");
 const advisor = readFileSync(new URL("../public/assets/advisor-ui.js", import.meta.url), "utf8");
 const worker = readFileSync(new URL("../src/worker/index.mjs", import.meta.url), "utf8");
 const css = readFileSync(new URL("../public/assets/styles.css", import.meta.url), "utf8");
@@ -113,18 +114,14 @@ test("storefront has a semantic main heading and a named fragrance search contro
 });
 
 test("product card buttons use their visible content as the accessible name", () => {
-  const buttonStart = store.indexOf('<button class="product-open"');
-  const buttonEnd = store.indexOf(">", buttonStart);
-  assert.ok(buttonStart >= 0 && buttonEnd > buttonStart);
-  assert.equal(store.slice(buttonStart, buttonEnd).includes("aria-label="), false);
-  assert.ok(store.includes('<span class="text-link">Ver detalles ↗</span>'));
-  assert.match(store, /<a class="product-whatsapp-cta"/u);
-  assert.match(store, /function getProductWhatsAppUrl\(product\)/u);
-  const renderer = store.slice(store.indexOf("function renderProducts"), store.indexOf("\nfunction renderCategories"));
-  const openStart = renderer.indexOf('<button class="product-open"');
-  const openEnd = renderer.indexOf("</button>", openStart);
-  assert.ok(openStart >= 0 && openEnd > openStart);
-  assert.equal(renderer.slice(openStart, openEnd).includes("<a "), false, "WhatsApp is a sibling action, never nested inside the detail button");
+  assert.match(store, /renderCatalogProductCards/u);
+  assert.match(productCards, /openButton\.className = "product-open"/u);
+  assert.match(productCards, /detailsLabel\.textContent = "Ver detalles ↗"/u);
+  assert.match(productCards, /whatsappLink\.className = "product-whatsapp-cta"/u);
+  assert.match(productCards, /article\.append\(openButton\)/u);
+  assert.match(productCards, /article\.append\(whatsappLink\)/u);
+  assert.match(productCards, /openButton\.addEventListener\("click"/u);
+  assert.doesNotMatch(productCards, /innerHTML|outerHTML|insertAdjacentHTML/u);
 });
 
 test("catalogue skeletons are constructed through DOM APIs without HTML sinks", () => {
@@ -169,12 +166,8 @@ test("product-detail WhatsApp links are derived from validated phone digits, not
 });
 
 test("storefront product cards keep long descriptions inside the detail view and prioritize photography", () => {
-  const start = store.indexOf("function renderProducts(products)");
-  const end = store.indexOf("\nfunction renderCategories", start);
-  const renderer = store.slice(start, end);
-  assert.ok(start >= 0 && end > start);
-  assert.equal(renderer.includes("product.description"), false);
-  assert.ok(renderer.includes("product.images"));
+  assert.equal(productCards.includes("product.description"), false);
+  assert.match(productCards, /\(product\.images \|\| \[\]\)/u);
   assert.ok(css.includes(".product-info>p:not(.product-inspiration){display:none}"));
   assert.ok(css.includes(".product-grid{grid-template-columns:minmax(0,1fr);gap:12px}"));
   assert.ok(css.includes(".product-visual{height:clamp(190px"));
@@ -182,20 +175,17 @@ test("storefront product cards keep long descriptions inside the detail view and
 
 
 test("storefront product category label renders beside product details, never over the image", () => {
-  const start = store.indexOf("function renderProducts(products)");
-  const end = store.indexOf("\nfunction renderCategories", start);
-  const renderer = store.slice(start, end);
-  assert.ok(start >= 0 && end > start);
-  assert.match(renderer, /product-kind[\s\S]*?product\.categoryName/u);
-  assert.doesNotMatch(renderer, /product-visual[^\n]*categoryName/u);
-  assert.doesNotMatch(renderer, /<span>.*categoryName/u);
+  assert.match(productCards, /kind\.className = "product-kind"/u);
+  assert.match(productCards, /kind\.textContent = String\(product\.categoryName/u);
+  assert.doesNotMatch(productCards, /visual[^\n]*categoryName/u);
   assert.match(css, /\.product-kind\s*\{[^}]*overflow-wrap:anywhere/u);
 });
 
 
 test("storefront cards and product details show the real public availability state", () => {
   assert.match(detailPage, /getAvailabilityPresentation\(product\.availability\)/u);
-  assert.match(store, /class="product-availability" data-availability=/u);
+  assert.match(productCards, /availabilityLabel\.className = "product-availability"/u);
+  assert.match(productCards, /availabilityLabel\.dataset\.availability = availability\.key/u);
   assert.match(detailPage, /product-detail-availability/u);
   assert.match(detailPage, /buildProductInquiryMessage/u);
   assert.match(detailPage, /safeWhatsAppContactUrl\((?:entry|primaryPublicContact)\.contact, inquiryMessage\)/u);
