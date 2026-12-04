@@ -80,6 +80,6 @@ test("public storefront exposes the commercial PDF and WhatsApp order flow", () 
   assert.match(commercialUi, /data-remove-order-item/u);
   assert.doesNotMatch(store, /\/api\/admin\/sales\/orders/u);
   assert.match(css, /\.order-dialog/u);
-  assert.match(css, /overscroll-behavior:\\s*contain/u);
-  assert.match(css, /touch-action:\\s*pan-y/u);
+  assert.match(css, /overscroll-behavior:\s*contain/u);
+  assert.match(css, /touch-action:\s*pan-y/u);
 });
