@@ -15,7 +15,7 @@ test("PDF A4 visual audit reuses the Chromium runtime installed by JB Expert QA"
   const installStart = qaWorkflow.indexOf("- name: Instalar Chromium para la suite visual de JB Expert QA");
   const installEnd = qaWorkflow.indexOf("\n      - name:", installStart + 1);
   const installStep = qaWorkflow.slice(installStart, installEnd);
-  assert.match(installStep, /PLAYWRIGHT_MODULE: \\$\\{\\{ runner\\.temp \\}\\}\\/jb-expert-qa\\/node_modules\\/playwright\\/index\\.mjs/u);
+  assert.ok(installStep.includes("PLAYWRIGHT_MODULE: ${{ runner.temp }}/jb-expert-qa/node_modules/playwright/index.mjs"));
   assert.match(qaWorkflow, /PLAYWRIGHT_MODULE: \$\{\{ runner\.temp \}\}\/jb-expert-qa\/node_modules\/playwright\/index\.mjs[\s\S]*?node scripts\/audit-catalog-pdf-layout\.mjs/u);
   assert.match(qaWorkflow, /name: product-image-pdf-a4-evidence/u);
   assert.match(qaWorkflow, /pdf-catalog-layout-evidence\/catalog-preview\.pdf/u);
