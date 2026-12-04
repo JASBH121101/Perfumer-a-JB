@@ -143,18 +143,19 @@ test("PDF resolves a decant origin name and never exposes an opaque product iden
   assert.doesNotMatch(unknown, /e3e70682-c209/u);
 });
 
-test("PDF uses only the primary public WhatsApp contact", () => {
+test("PDF shows both public WhatsApp contacts by carrier and hides private contacts", () => {
   const html = buildCatalogPdfHtml({
     products: [{ id: "p", name: "Perfume", status: "published", productType: "perfume", attributes: {} }],
     contacts: [
-      { label: "Secundario", phone: "+505 8888 1111", showPublic: true, isPrimary: false },
-      { label: "Principal", phone: "+505 7777 2222", showPublic: true, isPrimary: true },
+      { label: "Tigo", phone: "+505 8888 1111", showPublic: true, isPrimary: false },
+      { label: "Claro", phone: "+505 7777 2222", showPublic: true, isPrimary: true },
       { label: "Privado", phone: "+505 6666 3333", showPublic: false, isPrimary: false },
     ],
   });
-  assert.match(html, /Principal/u);
-  assert.match(html, /https:\/\/wa\.me\/50577772222/u);
-  assert.doesNotMatch(html, /Secundario/u);
+  assert.match(html, /WhatsApp Claro/u);
+  assert.match(html, /WhatsApp Tigo/u);
+  assert.match(html, /wa\.me\/50577772222/u);
+  assert.match(html, /wa\.me\/50588881111/u);
   assert.doesNotMatch(html, /Privado/u);
 });
 
@@ -169,27 +170,32 @@ test("PDF safely escapes product text and provides a branded image fallback", ()
 });
 
 
-test("PDF renders product-specific WhatsApp and advisor links using the primary contact", () => {
+test("PDF renders product-specific WhatsApp Claro and Tigo links plus advisor", () => {
   const html = buildCatalogPdfHtml({
     products: [{ id: "p", name: "Noches de Oro", slug: "noches-de-oro", status: "published", productType: "perfume", attributes: {} }],
     contacts: [
-      { label: "Secundario", phone: "+505 8888 1111", showPublic: true, isPrimary: false },
-      { label: "Principal", phone: "+505 7777 2222", showPublic: true, isPrimary: true },
+      { label: "Tigo", phone: "+505 8888 1111", showPublic: true, isPrimary: false },
+      { label: "Claro", phone: "+505 7777 2222", showPublic: true, isPrimary: true },
     ],
     publicUrl: "https://jasbh121101.github.io/Perfumer-a-JB/",
     logoUrl: "https://jasbh121101.github.io/Perfumer-a-JB/assets/logo-perfumeria-jb.svg",
     watermarkUrl: "https://jasbh121101.github.io/Perfumer-a-JB/assets/logo-perfumeria-jb.svg",
   });
   assert.match(html, /wa\.me\/50577772222\?text=/u);
+  assert.match(html, /wa\.me\/50588881111\?text=/u);
+  assert.match(html, /WhatsApp Claro/u);
+  assert.match(html, /WhatsApp Tigo/u);
   const whatsappHref = html.match(/href="(https:\/\/wa\.me\/50577772222\?text=[^"]+)"/u)?.[1];
-  assert.ok(whatsappHref, "product WhatsApp link is present");
+  assert.ok(whatsappHref, "product WhatsApp Claro link is present");
   const whatsappMessage = new URL(whatsappHref).searchParams.get("text");
   assert.equal(whatsappMessage, "Hola, Perfumería JB. Estoy interesado en Noches de Oro. ¿Podrían brindarme más información?");
   assert.match(html, /asesoria=Noches\+de\+Oro#asesor/u);
-  assert.match(html, /class="product-action whatsapp-action"/u);
+  assert.match(html, /class="product-action whatsapp-action whatsapp-claro"/u);
+  assert.match(html, /class="product-action whatsapp-action whatsapp-tigo"/u);
+  assert.match(html, /border-radius:999px/u);
+  assert.match(html, /min-height:32px/u);
   assert.match(html, /class="product-action advisor-action"/u);
   assert.doesNotMatch(html, /data-watermark="true"|class="watermark/u, "PDF must not render a watermark layer");
-  assert.doesNotMatch(html, /88881111/u);
 });
 
 test("PDF omits long advisor profile text and retains only useful perfume specifications", () => {
