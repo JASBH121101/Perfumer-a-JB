@@ -200,12 +200,12 @@ function renderProducts(products) {
     scheduleAdvisorFabObstructionCheck();
     return;
   }
-  grid.innerHTML = products.map(product => {
+  grid.innerHTML = products.map((product, index) => {
     const inspiration = getInspirationLabel(product.attributes || {});
     const availability = getAvailabilityPresentation(product.availability);
     const cover = (product.images || []).map(publicImageUrl).find(Boolean);
     const visual = cover
-      ? '<div class="product-visual has-image" data-product-image-frame><img data-product-image-frame src="' + escapeHtml(cover) + '" alt="' + escapeHtml(product.name) + '" width="1000" height="1000" loading="lazy"></div>'
+      ? '<div class="product-visual has-image" data-product-image-frame><img data-product-image-frame src="' + escapeHtml(cover) + '" alt="' + escapeHtml(product.name) + '" width="1000" height="1000" loading="${index < 2 ? "eager" : "lazy"}" fetchpriority="${index === 0 ? "high" : "auto"}" decoding="async"></div>'
       : '<div class="product-visual" aria-hidden="true"></div>';
     return `
       <article class="product-card">
