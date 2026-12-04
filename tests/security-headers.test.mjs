@@ -4,7 +4,6 @@ import { applyCloudflareWorkerSecurityHeaders } from "../src/security/jb-securit
 import worker from "../src/worker/index.mjs";
 
 const API_ORIGIN = "https://perfumeria.example";
-const TEST_RATE_LIMIT_SECRET = ["unit", "test", "rate", "limit", "fixture", "key", "material"].join("-");
 
 test("Worker security headers cover API errors and retain JSON no-store", async () => {
   const response = await worker.fetch(new Request(API_ORIGIN + "/api/not-a-route"), {});
