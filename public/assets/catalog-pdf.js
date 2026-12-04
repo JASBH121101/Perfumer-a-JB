@@ -1,4 +1,5 @@
 import { resolvePdfDesign } from "./campaign-templates.js?v=20261204-pdf-clean-v1";
+import { formatCatalogPrice } from "./catalog-options.js?v=20261204-currency-spanish-v1";
 import { isCatalogProductPublic, resolveCatalogAvailability } from "./catalog-publication.js";
 
 
@@ -20,10 +21,10 @@ const TYPE_LABELS = Object.freeze({
   attar_oil: "Aceite attar",
   travel_spray: "Atomizador de viaje",
   manufacturer_sample: "Muestra del fabricante",
-  body_mist: "Body mist",
-  body_spray: "Body spray",
-  perfume_set: "Set de perfumes",
-  decant: "Decant",
+  body_mist: "Bruma corporal",
+  body_spray: "Aerosol corporal",
+  perfume_set: "Estuche de perfumes",
+  decant: "Muestra fraccionada",
 });
 const CONCENTRATION_LABELS = Object.freeze({
   Parfum: "Parfum",
@@ -182,7 +183,7 @@ function formatMoney(product) {
     entries.push([product.price.currency, Number(product.price.amount)]);
   }
   return entries.map(([currency, amount]) =>
-    new Intl.NumberFormat("es-NI", { style: "currency", currency }).format(Number(amount)),
+    formatCatalogPrice(amount, currency),
   ).join(" · ") || "Consultar";
 }
 
