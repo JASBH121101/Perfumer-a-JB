@@ -12,6 +12,46 @@ export function initializeCatalogCommercialUI({
 } = {}) {
   let publicContacts = [];
   let orderCart = [];
+  let orderDialogScrollLock = null;
+
+  function lockOrderDialogBackground() {
+    if (orderDialogScrollLock || typeof document === "undefined") return;
+    const body = document.body;
+    const root = document.documentElement;
+    if (!body || !root) return;
+    const properties = ["position", "top", "left", "right", "width", "overflow", "paddingRight"];
+    const bodyStyles = Object.fromEntries(properties.map(property => [property, body.style[property]]));
+    const rootOverflow = root.style.overflow;
+    const scrollX = window.scrollX || window.pageXOffset || 0;
+    const scrollY = window.scrollY || window.pageYOffset || 0;
+    orderDialogScrollLock = { bodyStyles, rootOverflow, scrollX, scrollY };
+    const scrollbarWidth = Math.max(0, window.innerWidth - root.clientWidth);
+    body.style.position = "fixed";
+    body.style.top = "-" + scrollY + "px";
+    body.style.left = "-" + scrollX + "px";
+    body.style.right = "0";
+    body.style.width = "100%";
+    body.style.overflow = "hidden";
+    if (scrollbarWidth > 0) {
+      const currentPadding = Number.parseFloat(window.getComputedStyle(body).paddingRight) || 0;
+      body.style.paddingRight = (currentPadding + scrollbarWidth) + "px";
+    }
+    root.style.overflow = "hidden";
+  }
+
+  function unlockOrderDialogBackground() {
+    if (!orderDialogScrollLock || typeof document === "undefined") return;
+    const body = document.body;
+    const root = document.documentElement;
+    const locked = orderDialogScrollLock;
+    orderDialogScrollLock = null;
+    if (!body || !root) return;
+    for (const [property, value] of Object.entries(locked.bodyStyles)) {
+      body.style[property] = value;
+    }
+    root.style.overflow = locked.rootOverflow;
+    window.scrollTo(locked.scrollX, locked.scrollY);
+  }
 
   const setStatus = message => {
     const status = $("#catalog-commercial-status");
@@ -71,7 +111,10 @@ export function initializeCatalogCommercialUI({
   function openOrderDialog() {
     renderOrderCart();
     const dialog = $("#order-dialog");
-    if (dialog && !dialog.open) dialog.showModal();
+    if (dialog && !dialog.open) {
+      dialog.showModal();
+      lockOrderDialogBackground();
+    }
   }
 
   function addProduct(product) {
@@ -209,6 +252,7 @@ export function initializeCatalogCommercialUI({
     $("#open-order-dialog")?.addEventListener("click", openOrderDialog);
     $("#catalog-pdf-download")?.addEventListener("click", () => { void openPublicCatalogPdf(); });
     $("#close-order-dialog")?.addEventListener("click", () => $("#order-dialog")?.close());
+    $("#order-dialog")?.addEventListener("close", unlockOrderDialogBackground);
     $("#order-dialog")?.addEventListener("click", event => {
       if (event.target === $("#order-dialog")) $("#order-dialog").close();
     });
