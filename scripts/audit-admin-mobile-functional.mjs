@@ -897,42 +897,8 @@ try{
     return Boolean(button && !button.disabled);
   }, null, { timeout: 30000 });
   assert.ok((await pdfPopup.locator("body").innerText()).includes("QA PDF Published Perfume"),"Generated PDF document must contain the published synthetic product");
-  const watermarkMarkup=await pdfPopup.evaluate(()=>({
-    layers:document.querySelectorAll(".watermark").length,
-    logoCount:document.querySelectorAll(".watermark img[data-watermark]").length,
-    images:[...document.images].map(image=>({src:image.currentSrc||image.src,complete:image.complete,naturalWidth:image.naturalWidth})),
-    url:location.href,
-  }));
-  assert.equal(watermarkMarkup.layers,1,"Generated PDF must contain a watermark layer: "+JSON.stringify(watermarkMarkup));
-  assert.equal(watermarkMarkup.logoCount,1,"Generated PDF watermark must contain exactly one official JB logo: "+JSON.stringify(watermarkMarkup));
-  await pdfPopup.waitForFunction(()=>{
-    const image=document.querySelector(".watermark img[data-watermark]");
-    return Boolean(image&&image.complete);
-  },null,{timeout:10000});
-  const generatedWatermark=await pdfPopup.locator(".watermark").evaluate(layer=>{
-    const image=layer.querySelector('img[data-watermark]');
-    return {
-      logoCount:layer.querySelectorAll('img[data-watermark]').length,
-      opacity:getComputedStyle(layer).opacity,
-      src:image?.getAttribute("src")||"",
-      imageLoaded:Boolean(image?.complete&&image.naturalWidth>0),
-      text:layer.textContent.trim(),
-      layerZIndex:getComputedStyle(layer).zIndex,
-      paperBackground:getComputedStyle(document.querySelector(".page")).backgroundColor,
-      paperZIndex:getComputedStyle(document.querySelector(".page")).zIndex,
-    };
-  });
-  assert.equal(generatedWatermark.logoCount,1,"Generated PDF uses one JB logo watermark by default");
-  assert.equal(generatedWatermark.opacity,"0.22","Generated PDF applies the default 22 percent opacity");
-  assert.match(generatedWatermark.src,/^data:image\/svg\+xml;charset=UTF-8,/u,"The official JB logo SVG must be embedded into the PDF preview");
-  const embeddedLogoSvg=decodeURIComponent(generatedWatermark.src.slice(generatedWatermark.src.indexOf(",")+1));
-  assert.match(embeddedLogoSvg,/<svg\b/u,"Embedded watermark must contain valid SVG markup");
-  assert.match(embeddedLogoSvg,/<title[^>]*>Perfumería JB<\/title>/u,"Embedded SVG must be the official Perfumería JB brand asset");
-  assert.equal(generatedWatermark.imageLoaded,true,"Official embedded JB watermark image must load successfully");
-  assert.equal(generatedWatermark.paperBackground,"rgba(0, 0, 0, 0)","Paper surface must not hide the official watermark");
-  assert.ok(Number(generatedWatermark.layerZIndex)<Number(generatedWatermark.paperZIndex),"Watermark must remain behind content");
-  assert.equal(generatedWatermark.text,"","Campaign lettering must never replace the brand watermark");
-  check("PDF modal exposes logo-only watermark settings and generated document embeds the official JB logo",generatedWatermark);
+  assert.equal(await pdfPopup.locator(".watermark, [data-watermark]").count(),0,"Generated PDF must not render a watermark");
+  check("Generated PDF omits the watermark layer");
   await pdfPopup.evaluate(()=>{
     window.__jbPrintCalls=0;
     window.print=()=>{window.__jbPrintCalls++;};
