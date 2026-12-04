@@ -39,7 +39,7 @@ async function optimizeProductImageFile(file) {
 }
 let catalogPdfModulePromise = null;
 async function loadCatalogPdfModule() {
-  catalogPdfModulePromise ||= import("./catalog-pdf.js?v=20261203-shared-publication-v1");
+  catalogPdfModulePromise ||= import("./catalog-pdf.js?v=20261204-no-pdf-watermark-v1");
   return catalogPdfModulePromise;
 }
 let catalogTransferModulePromise = null;
@@ -57,7 +57,7 @@ import {
   parseProductTags,
   isCategoryActive,
 } from "./catalog-options.js?v=20261116-active-pdf-types-v1";
-import { resolvePdfDesign } from "./campaign-templates.js?v=20261129-pdf-mobile-readable-v2";
+import { resolvePdfDesign } from "./campaign-templates.js?v=20261204-no-pdf-watermark-v1";
 import { buildInventoryKpiGroups, buildInventoryTypeBreakdown, buildInventoryAudienceBreakdown, buildInventoryCapitalByType, buildInventoryStockAlerts, getProductUnitEconomics } from "./inventory-metrics.js?v=20261123-audience-breakdown-v1";
 import { readAdminSessionToken, saveAdminSessionToken, clearAdminSessionToken, isAdminSessionRemembered, setAdminSessionRememberedPreference, switchAdminSessionPersistence } from "./admin-session.js?v=20261122-remember-me-v2";
 import { bindDayFirstDateInput, setDayFirstDateInputValue, readDayFirstDateInputValue, setDayFirstDateMinimum } from "./admin-date-format.js?v=20261130-date-dmy-v1";
