@@ -85,7 +85,7 @@ export function initializeProductDetailPage(dependencies) {
       const primaryContact = contacts.find(contact => contact.isPrimary) || contacts[0] || null;
       const secondaryContacts = contacts.filter(contact => contact !== primaryContact);
       const primaryWhatsAppUrl = primaryContact ? safeWhatsAppContactUrl(primaryContact, inquiryMessage) : "";
-      const primaryPhone = primaryContact ? String(primaryContact.phone || "").replace(/\\D/gu, "") : "";
+      const primaryPhone = primaryContact ? String(primaryContact.phone || "").replace(/\D/gu, "") : "";
       const contactMarkup = (primaryWhatsAppUrl
         ? '<a class="button button-light product-primary-whatsapp" href="' + escapeHtml(primaryWhatsAppUrl) + '" target="_blank" rel="noopener noreferrer">Consultar por WhatsApp ↗</a>'
         : "") +
@@ -95,7 +95,7 @@ export function initializeProductDetailPage(dependencies) {
         (secondaryContacts.length
           ? '<details class="product-alternate-contacts"><summary>Ver otro número de contacto</summary><div>' +
             secondaryContacts.map(contact => {
-              const phone = String(contact.phone || "").replace(/\\D/gu, "");
+              const phone = String(contact.phone || "").replace(/\D/gu, "");
               const url = safeWhatsAppContactUrl(contact, inquiryMessage);
               return '<a href="' + escapeHtml(url) + '" target="_blank" rel="noopener noreferrer">WhatsApp · ' + escapeHtml(contact.label || "Alternativo") + ' ↗</a>' +
                 (phone ? '<a href="tel:+' + escapeHtml(phone) + '">Llamar · ' + escapeHtml(contact.label || "Alternativo") + '</a>' : "");
