@@ -7,9 +7,9 @@ const qaWorkflow = read(".github/workflows/jb-expert-qa.yml");
 const framingWorkflow = read(".github/workflows/product-image-framing-tests.yml");
 
 test("PDF A4 visual audit reuses the Chromium runtime installed by JB Expert QA", () => {
-  const chromiumInstallations = qaWorkflow.match(/playwright install chromium/gu) ?? [];
+  const chromiumInstallations = qaWorkflow.match(/install chromium/gu) ?? [];
   assert.equal(chromiumInstallations.length, 1, "JB Expert QA must install Chromium only when it is not already available");
-  assert.doesNotMatch(qaWorkflow, /playwright install --with-deps chromium/u, "Do not reinstall system dependencies on every run");
+  assert.doesNotMatch(qaWorkflow, /install --with-deps chromium/u, "Do not reinstall system dependencies on every run");
   assert.match(qaWorkflow, /chromium\.executablePath\(\)/u);
   assert.match(qaWorkflow, /if \[\[ -x "\$chromium_path" \]\]/u);
   const installStart = qaWorkflow.indexOf("- name: Instalar Chromium para la suite visual de JB Expert QA");
