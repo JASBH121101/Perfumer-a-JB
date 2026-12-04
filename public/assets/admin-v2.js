@@ -1,7 +1,7 @@
 let productImageFramingUiPromise = null;
 async function frameAdminProductImage(image, frameElement, { timeoutMs = 0 } = {}) {
   if (!productImageFramingUiPromise) {
-    productImageFramingUiPromise = import("./product-image-framing-ui.js?v=20261202-image-framing-gallery-v1").catch(error => {
+    productImageFramingUiPromise = import("./product-image-framing-ui.js?v=20261204-reuse-decoded-image-v2").catch(error => {
       productImageFramingUiPromise = null;
       throw error;
     });

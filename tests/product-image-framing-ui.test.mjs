@@ -42,11 +42,12 @@ test("applies calculated subject framing to a safe product image without changin
   const image = fakeImage();
   const frameElement = fakeFrame();
   let analysisSource = null;
+  let fetchCount = 0;
   const result = await applyProductImageFraming(image, {
     frameElement,
-    fetcher: async () => response,
-    analyze: async blob => {
-      analysisSource = blob.type;
+    fetcher: async () => { fetchCount += 1; return response; },
+    analyze: async decodedImage => {
+      analysisSource = decodedImage;
       return { canAutoFrame: true, contentBounds: { left: .3, top: .1, right: .7, bottom: .9 } };
     },
     frameCalculator: () => ({
@@ -54,7 +55,8 @@ test("applies calculated subject framing to a safe product image without changin
     }),
   });
   assert.equal(result.mode, "subject");
-  assert.equal(analysisSource, "image/jpeg");
+  assert.equal(analysisSource, image);
+  assert.equal(fetchCount, 0, "image framing must not download the same URL a second time");
   assert.ok(image.src.startsWith("https://images.example.test/perfume-"));
   assert.ok(image.src.endsWith(".webp"));
   assert.equal(image.style.left, "-4.2%");
@@ -80,15 +82,18 @@ test("keeps the entire photo in contain mode when background analysis is uncerta
   assert.equal(image.style.padding, "");
 });
 
-test("falls back to the original full image if CORS/network fetching is unavailable", async () => {
+test("keeps the original photo and contain fallback without a second network request", async () => {
   const image = fakeImage();
   const originalSource = image.src;
+  let fetchCount = 0;
   const result = await applyProductImageFraming(image, {
     frameElement: fakeFrame(),
-    fetcher: async () => { throw new Error("CORS"); },
+    fetcher: async () => { fetchCount += 1; throw new Error("should not fetch"); },
+    analyze: async () => { throw new Error("analysis unavailable"); },
   });
   assert.equal(result.mode, "contain");
   assert.equal(result.reason, "image-framing-fallback");
+  assert.equal(fetchCount, 0);
   assert.equal(image.src, originalSource);
   assert.equal(image.classList.contains("is-subject-framed"), false);
 });
@@ -118,10 +123,10 @@ test("Admin editor and public catalog both invoke the shared framing helper", as
   const adminHtml = readFileSync(new URL("../public/admin/index.html", import.meta.url), "utf8");
   const storeHtml = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
 
-  assert.ok(admin.includes("product-image-framing-ui.js?v=20261202-image-framing-gallery-v1"));
+  assert.ok(admin.includes("product-image-framing-ui.js?v=20261204-reuse-decoded-image-v2"));
   assert.ok(admin.includes("frameAdminProductImage(image,visual)"));
   assert.ok(admin.includes("card.append(visual,badge,caption,progress,controls)"));
-  assert.ok(storefront.includes('import { frameProductImages } from "./product-image-framing-ui.js?v=20261202-image-framing-gallery-v1";'));
+  assert.ok(storefront.includes('import { frameProductImages } from "./product-image-framing-ui.js?v=20261204-reuse-decoded-image-v2";'));
   assert.ok(storefront.includes("frameProductImages(grid)"));
   assert.ok(storefront.includes("data-product-image-frame"));
   assert.ok(productDetailPage.includes("detail-image-frame"));
@@ -130,5 +135,5 @@ test("Admin editor and public catalog both invoke the shared framing helper", as
   assert.ok(styles.includes(".detail-image-frame>img"));
   assert.ok(styles.includes(".product-visual img.is-subject-framed"));
   assert.ok(adminHtml.includes("admin-v2.js?v=20261204-finance-date-controls-v1"));
-  assert.ok(storeHtml.includes("store.js?v=20261204-search-history-backfix-v2"));
+  assert.ok(storeHtml.includes("store.js?v=20261204-image-load-performance-v1"));
 });

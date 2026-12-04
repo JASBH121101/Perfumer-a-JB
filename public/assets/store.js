@@ -1,6 +1,6 @@
 import { getInspirationLabel } from "./catalog-options.js?v=20261116-catalog-complete-v1";
 import { initializeProductHistoryNavigation } from "./product-history-navigation.mjs?v=20261204-search-history-v1";
-import { frameProductImages } from "./product-image-framing-ui.js?v=20261202-image-framing-gallery-v1";
+import { frameProductImages } from "./product-image-framing-ui.js?v=20261204-reuse-decoded-image-v2";
 import { buildProductInquiryMessage, getAvailabilityPresentation } from "./catalog-sharing.mjs?v=20261203-treinta-catalog-v1";
 import { initializeCatalogCommercialUI } from "./catalog-commercial-ui.mjs?v=20261203-commercial-order-ui-block5-v1";
 import { initializeProductDetailPage } from "./product-detail-page.mjs?v=20261203-product-page-block1-v2";
@@ -200,12 +200,12 @@ function renderProducts(products) {
     scheduleAdvisorFabObstructionCheck();
     return;
   }
-  grid.innerHTML = products.map(product => {
+  grid.innerHTML = products.map((product, index) => {
     const inspiration = getInspirationLabel(product.attributes || {});
     const availability = getAvailabilityPresentation(product.availability);
     const cover = (product.images || []).map(publicImageUrl).find(Boolean);
     const visual = cover
-      ? '<div class="product-visual has-image" data-product-image-frame><img data-product-image-frame src="' + escapeHtml(cover) + '" alt="' + escapeHtml(product.name) + '" width="1000" height="1000" loading="lazy"></div>'
+      ? '<div class="product-visual has-image" data-product-image-frame><img data-product-image-frame src="' + escapeHtml(cover) + '" alt="' + escapeHtml(product.name) + '" width="1000" height="1000" loading="' + (index < 2 ? "eager" : "lazy") + '" decoding="async"' + (index === 0 ? ' fetchpriority="high"' : "") + '></div>'
       : '<div class="product-visual" aria-hidden="true"></div>';
     return `
       <article class="product-card">

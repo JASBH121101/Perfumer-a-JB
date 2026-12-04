@@ -14,7 +14,7 @@ const [css, storefrontHtml, storeScript, productDetailPageScript, adminHtml, wor
 
 test("Final storefront fixes are loaded through versioned assets", () => {
   assert.match(storefrontHtml, /styles\.css\?v=\d{8}-[a-z0-9-]+/u);
-  assert.match(storefrontHtml, /store\.js\?v=20261204-search-history-backfix-v2/u);
+  assert.match(storefrontHtml, /store\.js\?v=20261204-image-load-performance-v1/u);
 });
 
 test("Final Admin stylesheet and PWA shell versions are aligned", () => {
@@ -24,7 +24,8 @@ test("Final Admin stylesheet and PWA shell versions are aligned", () => {
 });
 
 test("Dynamic storefront product and detail images reserve intrinsic dimensions", () => {
-  assert.match(storeScript, /escapeHtml\(cover\)[\s\S]*?width="1000" height="1000" loading="lazy"/u);
+  assert.ok(storeScript.includes(`loading="' + (index < 2 ? "eager" : "lazy") + '" decoding="async"`));
+  assert.ok(storeScript.includes(`index === 0 ? ' fetchpriority="high"' : ""`));
   assert.match(productDetailPageScript, /escapeHtml\(images\[0\]\)[\s\S]*?width="1200" height="1200" fetchpriority="high"/u);
 });
 
