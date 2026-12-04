@@ -68,6 +68,10 @@ test("admin product preparation validates template, category, status and multi-c
   assert.equal(prepared.stockQuantity, 5);
   assert.equal(prepared.slug, "citrus-woods");
   assert.equal(prepared.status, "published");
+  const unpublished = prepareAdminProduct({ ...perfume, status: "inactive" }, {
+    products: [], catalogCategories: categories, currencies, primaryCurrency: "NIO",
+  });
+  assert.equal(unpublished.status, "inactive");
 });
 
 test("admin rejects inactive categories, disabled currencies and invalid template options", () => {
