@@ -645,6 +645,8 @@ $("#search").addEventListener("input", event => {
   if (searchDebounceTimer !== null) clearTimeout(searchDebounceTimer);
   searchDebounceTimer = setTimeout(() => {
     searchDebounceTimer = null;
+    const previousRoute = readShopifyCatalogRoute(location.search);
+    syncCatalogUrl({ push: hasShopifyCatalogRouteChanged(previousRoute, state) });
     void loadCatalog();
   }, CATALOG_SEARCH_DEBOUNCE_MS);
 });
