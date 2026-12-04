@@ -28,7 +28,11 @@ function currentWindowScrollY() {
 function restoreCatalogScrollFromHistory(fallback = productPageReturnScrollY) {
   const saved = Number(history.state?.jbCatalogScrollY);
   const top = Number.isFinite(saved) && saved >= 0 ? saved : Math.max(0, Number(fallback) || 0);
+  const root = document.documentElement;
+  const previousScrollBehavior = root.style.scrollBehavior;
+  root.style.scrollBehavior = "auto";
   window.scrollTo({ top, behavior: "auto" });
+  root.style.scrollBehavior = previousScrollBehavior;
 }
 
 let catalogScrollPersistenceTimer = null;
