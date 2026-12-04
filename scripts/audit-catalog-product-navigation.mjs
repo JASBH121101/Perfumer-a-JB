@@ -221,6 +221,7 @@ try {
     "Product detail stays within the mobile viewport without horizontal overflow",
     detailGeometry,
   );
+  report.measurements.detailGeometry = detailGeometry;
 
   const bodyScrollBeforeEdges = await page.evaluate(() => window.scrollY);
   const scrollHost = page.locator("#product-page");
