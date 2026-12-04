@@ -201,6 +201,8 @@ jobs:
       # One browser installation is shared by every Chromium audit in this JB Expert QA job.
       - name: Instalar Chromium para la suite visual de JB Expert QA
         if: steps.source.outputs.found == 'true' && (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && (inputs.run_full_qa || inputs.target_url != '')) || (github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/integration/') || github.ref == 'refs/heads/feature/hybrid-sales-payments-recertification')))
+        env:
+          PLAYWRIGHT_MODULE: ${{ runner.temp }}/jb-expert-qa/node_modules/playwright/index.mjs
         run: |
           set -euo pipefail
           playwright_cli="$RUNNER_TEMP/jb-expert-qa/node_modules/.bin/playwright"
