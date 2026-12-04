@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   formatCatalogPrice,
   getCatalogCategoryLabel,
+  getCurrencySymbol,
   getConcentrationLabel,
   getInspirationLabel,
   parseProductTags,
@@ -44,6 +45,8 @@ test("product type options are presented in Spanish with a useful explanation", 
 });
 
 test("currency amounts use local display symbols without exposing storage codes", () => {
+  assert.equal(getCurrencySymbol("NIO"), "C$");
+  assert.equal(getCurrencySymbol("USD"), "$");
   assert.equal(formatCatalogPrice(750, "NIO"), "C$ 750.00");
   assert.equal(formatCatalogPrice(45, "USD"), "$ 45.00");
   assert.equal(formatCatalogPrice(1234.5, "NIO"), "C$ 1,234.50");
@@ -54,7 +57,7 @@ test("public category labels translate built-in English names", () => {
   assert.equal(getCatalogCategoryLabel("Body mist"), "Bruma corporal");
   assert.equal(getCatalogCategoryLabel("Sets"), "Estuches");
   assert.equal(getCatalogCategoryLabel("Decants"), "Muestras fraccionadas");
-  assert.equal(getCatalogCategoryLabel("Perfume/Fragancia"), "Perfume / Fragancia");
+  assert.equal(getCatalogCategoryLabel("Perfume/Fragancia"), "Perfume/Fragancia");
   assert.equal(getCatalogCategoryLabel("Colección de temporada"), "Colección de temporada");
 });
 
