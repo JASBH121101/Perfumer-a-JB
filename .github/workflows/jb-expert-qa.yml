@@ -255,7 +255,7 @@ jobs:
             --screenshots=.jb-expert-qa/reports/performance-evidence
 
       - name: Medir tienda pública con API real (solo GET)
-        if: (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.run_full_qa) || (github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/integration/') || github.ref == 'refs/heads/feature/hybrid-sales-payments-recertification')))
+        if: (github.event_name == 'workflow_dispatch' && inputs.run_full_qa) || (github.event_name == 'push' && github.ref == 'refs/heads/main')
         env:
           PLAYWRIGHT_MODULE: ${{ runner.temp }}/jb-expert-qa/node_modules/playwright/index.mjs
         run: |
