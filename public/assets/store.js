@@ -174,7 +174,6 @@ function scheduleAdvisorFabObstructionCheck() {
 }
 window.addEventListener("scroll", scheduleAdvisorFabObstructionCheck, { passive: true });
 window.addEventListener("resize", scheduleAdvisorFabObstructionCheck, { passive: true });
-
 function applyStorefrontSettings(settings = {}) {
   const allowedTemplates = new Set(["classic", "editorial", "luxury", "modern"]);
   const allowedCampaigns = new Set([
@@ -619,6 +618,7 @@ $("#back-to-catalog").addEventListener("click", closeProductDetail);
 productHistoryNavigation.initializeProductScrollPersistence();
 catalogCommercialUi.initialize();
 window.addEventListener("popstate", () => {
+  const currentProductPage = $("#product-page"); if (currentProductPage && !currentProductPage.hidden && state.productSlug) productHistoryNavigation.rememberProductScrollPosition(state.productSlug, currentProductPage.scrollTop);
   productHistoryNavigation.clearPendingScrollPersistence();
   if (searchDebounceTimer !== null) {
     clearTimeout(searchDebounceTimer);

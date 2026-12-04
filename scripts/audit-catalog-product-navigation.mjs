@@ -247,7 +247,7 @@ try {
   await scrollHost.evaluate(element => { element.scrollTop = Math.min(240, element.scrollHeight - element.clientHeight); });
   await page.waitForTimeout(80);
   const persistedDetailScroll = await scrollHost.evaluate(element => element.scrollTop);
-  await page.locator("#back-to-catalog").click();
+  await page.goBack();
   await page.waitForFunction(() => document.querySelector("#product-page")?.hidden === true, null, { timeout: 10000 });
   await page.waitForFunction(() => document.querySelector("#page-label")?.textContent?.includes("Página 2 de 2"), null, { timeout: 10000 });
 

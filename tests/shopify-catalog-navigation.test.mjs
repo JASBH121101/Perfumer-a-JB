@@ -112,6 +112,7 @@ test("product detail has isolated scroll and catalog history restores route and 
   const css = await readFile(new URL("../public/assets/shopify-catalog.css", import.meta.url), "utf8");
   assert.match(store, /history\.scrollRestoration = "manual"/u);
   assert.match(store, /loadCatalog\(\{ preserveHistoryScroll: true \}\)/u);
+  assert.match(store, /rememberProductScrollPosition\(state\.productSlug, currentProductPage\.scrollTop\)/u);
   assert.match(store, /productHistoryNavigation\.clearPendingScrollPersistence\(\)/u);
   assert.match(historyNavigation, /jbCatalogScrollY/u);
   assert.match(historyNavigation, /jbProductScrollY/u);
