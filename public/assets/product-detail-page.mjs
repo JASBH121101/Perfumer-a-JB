@@ -22,9 +22,9 @@ export function initializeProductDetailPage(dependencies) {
 
   function whatsappCarrier(contact) {
     const label = String(contact?.label ?? "").normalize("NFD")
-      .replace(/[\\u0300-\\u036f]/gu, "").toLocaleLowerCase("es");
-    if (/\\bclaro\\b/u.test(label)) return { key: "claro", label: "WhatsApp Claro" };
-    if (/\\btigo\\b/u.test(label)) return { key: "tigo", label: "WhatsApp Tigo" };
+      .replace(/[\u0300-\u036f]/gu, "").toLocaleLowerCase("es");
+    if (/\bclaro\b/u.test(label)) return { key: "claro", label: "WhatsApp Claro" };
+    if (/\btigo\b/u.test(label)) return { key: "tigo", label: "WhatsApp Tigo" };
     const fallback = String(contact?.label ?? "").trim();
     return { key: "other", label: "WhatsApp" + (fallback ? " " + fallback : "") };
   }
