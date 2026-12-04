@@ -236,7 +236,7 @@ function renderProducts(products) {
       : "";
     return `
       <article class="product-card">
-        <button type="button" class="product-open" data-product="${escapeHtml(product.slug)}">
+        <button class="product-open" type="button" data-product=${escapeHtml(product.slug)}">
           ${visual}
           <div class="product-info">
             <div class="product-kind">${escapeHtml(product.categoryName || "Perfume / Fragancia")}</div>
