@@ -173,7 +173,10 @@ try {
   const catalogScrollY = await page.evaluate(() => window.scrollY);
   check(catalogScrollY > 0, "Catalog history stores a non-zero scroll position", { catalogScrollY });
 
-  await page.locator('#product-grid [data-product="sold-out-fragrance"]').click();
+  // Dispatch the same click handler without Playwright scrolling the target into view.
+  // The audit compares the catalog scroll before/after navigation, so pointer auto-scroll
+  // would otherwise create a false failure unrelated to storefront history restoration.
+  await page.locator('#product-grid [data-product="sold-out-fragrance"]').evaluate(button => button.click());
   await page.waitForFunction(() =>
     document.querySelector("#product-page-title")?.textContent?.trim() === "Fragancia Agotada" &&
     document.querySelector("#product-detail .product-detail-availability")?.getAttribute("data-availability") === "out-of-stock",
