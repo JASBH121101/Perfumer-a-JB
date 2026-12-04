@@ -22,6 +22,16 @@ const screenshotRoot = resolve(readArg("screenshots", ".jb-expert-qa/reports/adm
 const adminUrl = new URL("admin/", baseUrl).href;
 const result = { schemaVersion: 1, target: baseUrl.origin, passed: false, checks: [], apiWrites: [], publicCatalogSnapshots: [], runtimeErrors: [], failures: [] };
 const check = (name, details = {}) => result.checks.push({ name, passed: true, ...details });
+const fillDateSegments = async (scope, selector, value) => {
+  const match = /^(\d{2})\/(\d{2})\/(\d{4})$/u.exec(String(value));
+  assert.ok(match, "QA date must use DD/MM/YYYY: " + value);
+  const field = scope.locator(selector);
+  const id = await field.getAttribute("id");
+  assert.ok(id, "Date field must retain its stable ID: " + selector);
+  await scope.locator("#" + id + "-day").fill(match[1]);
+  await scope.locator("#" + id + "-month").fill(match[2]);
+  await scope.locator("#" + id + "-year").fill(match[3]);
+};
 const openOperationView = async (module, view, page) => {
   await page.locator("#admin-nav-" + module).click();
   const panel = page.locator('[data-admin-panel="' + module + '"]');
@@ -205,7 +215,7 @@ try {
   const receiptDateParts = String(reservation.purchasedAt || "").split("-");
   assert.equal(receiptDateParts.length, 3, "Reservation must retain its purchase date before receipt");
   const receiptDateInput = receiptDateParts[2] + "/" + receiptDateParts[1] + "/" + receiptDateParts[0];
-  await page.locator("#purchase-receive-date").fill(receiptDateInput);
+  await fillDateSegments(page, "#purchase-receive-date", receiptDateInput);
   await page.locator("#purchase-receive-submit").click();
   await page.getByText("Recepción registrada. El stock y el costo de inventario se actualizaron una sola vez.").waitFor({ timeout: 10000 });
   const receivedState = await page.evaluate(async () => {
