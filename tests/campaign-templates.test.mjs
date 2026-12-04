@@ -107,14 +107,17 @@ test("The official Perfumería JB logo is the watermark asset and contains its r
   assert.match(admin, /watermarkUrl = "data:image\/svg\+xml/u);
 });
 
-test("PDF watermark is visible above the paper layer but behind catalogue content in preview and print", () => {
+test("PDF preview and print omit the watermark layer", () => {
   const pdf = readFileSync(new URL("../public/assets/catalog-pdf.js", import.meta.url), "utf8");
-  assert.match(pdf, /\.watermark\{position:fixed;inset:0;z-index:0/u);
-  assert.match(pdf, /\.page\{position:relative;z-index:1/u);
-  assert.ok(pdf.includes(".page{background:transparent"), "Screen and print page surfaces must not hide the watermark layer");
-  assert.ok(pdf.includes("body.pdf-template-luxury .page{background:transparent"), "Luxury must retain its dark body surface without masking the watermark");
-  assert.ok(pdf.includes("background:var(--pdf-paper,#fff)"), "The document paper color remains template-specific while the logo is visible");
+  const html = buildCatalogPdfHtml({
+    products: [{ id: "p", name: "Perfume", status: "published", productType: "perfume", attributes: {} }],
+    watermarkUrl: "https://site.example.test/logo.svg",
+    design: { watermarkMode: "brand" },
+  });
+  assert.doesNotMatch(pdf, /\\.watermark\\{/u);
+  assert.doesNotMatch(html, /class="watermark|data-watermark="true"/u);
 });
+
 
 test("Every campaign keeps the official JB logo as its only watermark", () => {
   for (const campaign of getPdfCampaignOptions()) {
