@@ -106,7 +106,8 @@ test("admin displays commercial family only for Original classification", () => 
   assert.match(source, /const isCommercialFamily=key==="commercialFamily"/u);
   assert.match(source, /event\.target\.name==="attribute:classification"/u);
   assert.match(source, /commercialFamilyDraftValue/u);
-  assert.match(storefrontSource, /async function showDetail\(slug,\s*\{/u);\n  assert.match(storefrontSource, /await productDetailPage\.render\(productSlug\)/u);
+  assert.match(storefrontSource, /async function showDetail\(slug,\s*\{/u);
+  assert.match(storefrontSource, /await productDetailPage\.render\(productSlug\)/u);
   assert.match(productDetailSource, /product\.attributes\?\.commercialFamily/u);
   assert.doesNotMatch(storefrontSource, /async const PRODUCT_ATTRIBUTE_LABELS/u);
 });
