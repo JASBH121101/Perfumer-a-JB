@@ -32,5 +32,5 @@ test("migration 0016 adds a leading currency_code index for each currency foreig
 
 test("currency index migration is idempotent and does not alter existing records", () => {
   assert.equal((migration.match(/CREATE INDEX IF NOT EXISTS/gu) || []).length, 6);
-  assert.doesNotMatch(migration, /DROP TABLE|DELETE FROM|UPDATE \\w+ SET|ALTER TABLE/iu);
+  assert.doesNotMatch(migration, /DROP TABLE|DELETE FROM|UPDATE \w+ SET|ALTER TABLE/iu);
 });
