@@ -115,7 +115,7 @@ test("PDF preview and print omit the watermark layer", () => {
     watermarkUrl: "https://site.example.test/logo.svg",
     design: { watermarkMode: "brand" },
   });
-  assert.doesNotMatch(pdf, /\\.watermark\\{/u);
+  assert.equal(pdf.includes(".watermark{"), false, "PDF stylesheet has no watermark layer");
   assert.doesNotMatch(html, /class="watermark|data-watermark="true"/u);
 });
 
