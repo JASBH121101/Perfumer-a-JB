@@ -31,20 +31,26 @@ function restoreCatalogScrollFromHistory(fallback = productPageReturnScrollY) {
   window.scrollTo({ top, behavior: "auto" });
 }
 
-let catalogScrollPersistenceFrame = 0;
-window.addEventListener("scroll", () => {
+let catalogScrollPersistenceTimer = null;
+function persistCatalogScrollPosition() {
+  if (catalogScrollPersistenceTimer !== null) {
+    clearTimeout(catalogScrollPersistenceTimer);
+    catalogScrollPersistenceTimer = null;
+  }
+  if (history.state?.jbProductPage === true || document.body.classList.contains("is-product-page")) return;
+  history.replaceState(
+    { ...history.state, jbCatalogState: true, jbCatalogScrollY: currentWindowScrollY() },
+    "",
+    location.href,
+  );
+}
+function scheduleCatalogScrollPersistence() {
   if (document.body.classList.contains("is-product-page") || history.state?.jbProductPage === true) return;
-  if (catalogScrollPersistenceFrame) return;
-  catalogScrollPersistenceFrame = requestAnimationFrame(() => {
-    catalogScrollPersistenceFrame = 0;
-    if (history.state?.jbProductPage === true || document.body.classList.contains("is-product-page")) return;
-    history.replaceState(
-      { ...history.state, jbCatalogState: true, jbCatalogScrollY: currentWindowScrollY() },
-      "",
-      location.href,
-    );
-  });
-}, { passive: true });
+  if (catalogScrollPersistenceTimer !== null) clearTimeout(catalogScrollPersistenceTimer);
+  catalogScrollPersistenceTimer = setTimeout(persistCatalogScrollPosition, 140);
+}
+window.addEventListener("scroll", scheduleCatalogScrollPersistence, { passive: true });
+window.addEventListener("scrollend", persistCatalogScrollPosition, { passive: true });
 
 function syncCatalogUrl({ push = false, preserveScroll = false } = {}) {
   const target = buildShopifyCatalogUrl(location.href, state);
@@ -654,22 +660,39 @@ $("#next-page").addEventListener("click", () => {
   }
 });
 $("#back-to-catalog").addEventListener("click", closeProductDetail);
-let productScrollPersistenceFrame = 0;
-$("#product-page")?.addEventListener("scroll", () => {
-  if (history.state?.jbProductPage !== true || productScrollPersistenceFrame) return;
-  productScrollPersistenceFrame = requestAnimationFrame(() => {
-    productScrollPersistenceFrame = 0;
-    const page = $("#product-page");
-    if (!page || history.state?.jbProductPage !== true) return;
-    history.replaceState(
-      { ...history.state, jbProductScrollY: page.scrollTop },
-      "",
-      location.href,
-    );
-  });
-}, { passive: true });
+let productScrollPersistenceTimer = null;
+function persistProductScrollPosition() {
+  if (productScrollPersistenceTimer !== null) {
+    clearTimeout(productScrollPersistenceTimer);
+    productScrollPersistenceTimer = null;
+  }
+  const page = $("#product-page");
+  if (!page || history.state?.jbProductPage !== true) return;
+  history.replaceState(
+    { ...history.state, jbProductScrollY: page.scrollTop },
+    "",
+    location.href,
+  );
+}
+function scheduleProductScrollPersistence() {
+  if (history.state?.jbProductPage !== true || productScrollPersistenceTimer !== null) {
+    if (history.state?.jbProductPage !== true) return;
+    clearTimeout(productScrollPersistenceTimer);
+  }
+  productScrollPersistenceTimer = setTimeout(persistProductScrollPosition, 120);
+}
+$("#product-page")?.addEventListener("scroll", scheduleProductScrollPersistence, { passive: true });
+$("#product-page")?.addEventListener("scrollend", persistProductScrollPosition, { passive: true });
 catalogCommercialUi.initialize();
 window.addEventListener("popstate", () => {
+  if (catalogScrollPersistenceTimer !== null) {
+    clearTimeout(catalogScrollPersistenceTimer);
+    catalogScrollPersistenceTimer = null;
+  }
+  if (productScrollPersistenceTimer !== null) {
+    clearTimeout(productScrollPersistenceTimer);
+    productScrollPersistenceTimer = null;
+  }
   if (searchDebounceTimer !== null) {
     clearTimeout(searchDebounceTimer);
     searchDebounceTimer = null;

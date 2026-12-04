@@ -422,8 +422,8 @@ jobs:
           TARGET_URL: http://127.0.0.1:8787/
         run: |
           set -euo pipefail
-          node scripts/audit-catalog-product-navigation.mjs \\
-            --url="$TARGET_URL" \\
+          node scripts/audit-catalog-product-navigation.mjs \
+            --url="$TARGET_URL" \
             --output=.jb-expert-qa/reports/catalog-product-navigation.json
 
       - name: Auditoría comercial del catálogo público — pedido WhatsApp y PDF

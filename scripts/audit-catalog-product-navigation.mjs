@@ -1,4 +1,3 @@
-import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -155,7 +154,8 @@ try {
 
   await page.locator("#search").fill("ambar");
   await page.waitForFunction(() => new URL(location.href).searchParams.get("q") === "ambar", null, { timeout: 5000 });
-  await page.waitForTimeout(400);
+  await page.waitForFunction(() => Boolean(document.querySelector('#segment-filter option[value="family:arabe"]')), null, { timeout: 10000 });
+  await page.waitForTimeout(300);
   await page.locator("#segment-filter").selectOption(collection.id);
   await page.waitForFunction(() => {
     const url = new URL(location.href);
