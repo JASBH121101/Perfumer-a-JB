@@ -82,14 +82,14 @@ test("collection navigation and product sharing are connected to the storefront"
   const productDetail = await readFile(new URL("../public/assets/product-detail-page.mjs", import.meta.url), "utf8");
   const css = await readFile(new URL("../public/assets/shopify-catalog.css", import.meta.url), "utf8");
   assert.ok(html.includes('id="collection-navigation"'));
-  assert.ok(html.includes("shopify-catalog.css?v=20261204-premium-whatsapp-v1"));
+  assert.ok(html.includes("shopify-catalog.css?v=20261204-whatsapp-carrier-buttons-v2"));
   assert.match(store, /renderCollectionNavigation(data.collections || [])/u);
   assert.match(store, /history.pushState/u);
   assert.match(store, /jbProductPage: false/u);
   assert.match(store, /window\.addEventListener\("popstate"/u);
   assert.match(store, /hasShopifyCatalogRouteChanged\(previous, next\)/u);
   assert.match(historyNavigation, /syncCatalogUrl\(\{ push: hasShopifyCatalogRouteChanged\(previousRoute, state\) \}\)/u);
-  assert.match(productDetail, /id="copy-product-link"/u);
+  assert.doesNotMatch(productDetail, /id="copy-product-link"/u);
   assert.match(productDetail, /id="share-product-link"/u);
   assert.match(css, /\.collection-nav-link\[aria-pressed="true"\]/u);
 });
@@ -143,7 +143,7 @@ test("product detail has isolated scroll and catalog history restores route and 
   assert.match(historyNavigation, /jbProductScrollY: top/u);
   assert.match(css, /body\.is-product-page\{overflow:hidden/u);
   assert.match(css, /\.product-page\{[\s\S]*?position:fixed[\s\S]*?overflow-y:auto[\s\S]*?overscroll-behavior-y:contain/u);
-  assert.ok(html.includes("store.js?v=20261204-image-load-performance-v1"));
+  assert.ok(html.includes("store.js?v=20261204-product-contact-actions-v2"));
 });
 
 

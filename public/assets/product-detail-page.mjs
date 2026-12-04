@@ -12,10 +12,7 @@ export function initializeProductDetailPage(dependencies) {
     safeWhatsAppContactUrl,
     getCatalogProducts,
     onAddToOrder,
-    openAdvisorDialog,
-    copyShareText,
     shareProduct,
-    buildProductShareUrl,
     frameProductImages,
     onOpenProduct,
   } = dependencies;
@@ -141,8 +138,6 @@ export function initializeProductDetailPage(dependencies) {
               : "") +
             '<div class="product-detail-actions">' +
               '<button id="add-product-to-order" class="button button-dark" type="button" ' + (availability.key === "out-of-stock" ? "disabled" : "") + '>' + (availability.key === "out-of-stock" ? "Agotado" : "Añadir al pedido") + '</button>' +
-              '<button id="product-advisor-action" class="button button-outline" type="button">Solicitar asesoría</button>' +
-              '<button id="copy-product-link" class="button button-outline" type="button">Copiar enlace</button>' +
               '<button id="share-product-link" class="button button-dark" type="button">Compartir producto</button>' +
               (contactMarkup ? '<div class="product-whatsapp-actions" role="group" aria-label="Contactar por WhatsApp">' + contactMarkup + '</div>' : "") +
             '</div>' +
@@ -151,13 +146,6 @@ export function initializeProductDetailPage(dependencies) {
         '</div>' + relatedMarkup;
 
       $("#add-product-to-order")?.addEventListener("click", () => onAddToOrder(product));
-      $("#product-advisor-action")?.addEventListener("click", openAdvisorDialog);
-      $("#copy-product-link")?.addEventListener("click", async () => {
-        const url = buildProductShareUrl(product.slug);
-        const copied = await copyShareText(url);
-        const status = $("#product-share-status");
-        if (status) status.textContent = copied ? "Enlace del producto copiado." : "No se pudo copiar el enlace.";
-      });
       $("#share-product-link")?.addEventListener("click", () => {
         void shareProduct(product.slug, product.name);
       });
