@@ -52,7 +52,7 @@ test("floating advisor hides when it overlaps a product-card hit target on table
   assert.match(store, /document\.querySelectorAll\("\.product-open"\)/u);
   assert.match(store, /const obstructed = obstructionTargets\.some\(node =>/u);
   const renderBlock = store.slice(store.indexOf("function renderProducts"), store.indexOf("\nfunction renderCategories"));
-  assert.match(renderBlock, /scheduleAdvisorFabObstructionCheck\(\)/u);
+  assert.match(renderBlock, /onRendered: scheduleAdvisorFabObstructionCheck/u);
   assert.match(css, /\.advisor-fab\[data-obstructed="true"\]\{[\s\S]*?visibility:hidden/u);
 });
 
