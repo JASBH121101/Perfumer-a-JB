@@ -1,4 +1,5 @@
 import test from "node:test";
+import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import {
   buildCatalogCollectionIndex,
@@ -104,4 +105,12 @@ test("PDF and web use the same availability rule for zero-stock products", () =>
   assert.deepEqual(filterCatalogProductsForPdf([product], [], { availability: "available" }), []);
   const html = buildCatalogPdfHtml({ products: [product] });
   assert.match(html, /Agotado/u);
+});
+
+
+test("unpublished product status is supported by the forward database migration", () => {
+  const migration = readFileSync(new URL("../migrations/0018_product_unpublished_status.sql", import.meta.url), "utf8");
+  assert.match(migration, /DROP CONSTRAINT IF EXISTS products_status_check/u);
+  assert.match(migration, /CHECK \\(status IN \\('draft', 'published', 'inactive'\\)\\)/u);
+  assert.doesNotMatch(migration, /UPDATE\\s+products/u);
 });
