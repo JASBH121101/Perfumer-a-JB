@@ -263,7 +263,7 @@ function imageSource(item, resolver) {
 }
 
 function renderProduct(product, {
-  allProducts, categories, imageUrl, primaryContact, publicUrl,
+  allProducts, categories, imageUrl, contacts, publicUrl,
 }) {
   const attributes = product.attributes || {};
   const image = (Array.isArray(product.images) ? product.images : [])
@@ -299,7 +299,7 @@ function renderProduct(product, {
     '<div class="product-title-row"><h2>' + escapeHtml(product.name) + '</h2><span class="availability ' + statusClass + '">' + status + "</span></div>" +
     inspirationMarkup + detailMarkup + notesMarkup +
     '<p class="price">' + escapeHtml(formatMoney(product)) + "</p>" +
-    renderProductActions(product, primaryContact, publicUrl) + "</div></article>";
+    renderProductActions(product, contacts, publicUrl) + "</div></article>";
 }
 
 function buildProductAdvisorUrl(publicUrl, product) {
@@ -315,15 +315,16 @@ function buildProductAdvisorUrl(publicUrl, product) {
   }
 }
 
-function renderProductActions(product, primaryContact, publicUrl) {
+function renderProductActions(product, contacts, publicUrl) {
   const actions = [];
-  if (primaryContact) {
-    const digits = primaryContact.phone.replace(/\D/gu, "");
-    const message = "Hola, Perfumería JB. Estoy interesado en " + clean(product?.name) +
-      ". ¿Podrían brindarme más información?";
+  const message = "Hola, Perfumería JB. Estoy interesado en " + clean(product?.name) +
+    ". ¿Podrían brindarme más información?";
+  for (const contact of Array.isArray(contacts) ? contacts : []) {
+    const digits = contact.phone.replace(/\D/gu, "");
     const whatsappUrl = "https://wa.me/" + digits + "?text=" + encodeURIComponent(message);
-    actions.push('<a class="product-action whatsapp-action" href="' + escapeHtml(whatsappUrl) +
-      '" target="_blank" rel="noopener noreferrer">WhatsApp</a>');
+    actions.push('<a class="product-action whatsapp-action whatsapp-' + escapeHtml(contact.carrier) +
+      '" href="' + escapeHtml(whatsappUrl) +
+      '" target="_blank" rel="noopener noreferrer">' + escapeHtml(contact.label) + '</a>');
   }
   const advisorUrl = buildProductAdvisorUrl(publicUrl, product);
   if (advisorUrl) {
@@ -337,9 +338,17 @@ function formatContact(contact) {
   const phone = clean(contact?.phone);
   const digits = phone.replace(/\D/gu, "");
   if (!digits) return null;
-  const label = clean(contact.label) || "WhatsApp";
+  const rawLabel = clean(contact?.label);
+  const normalizedLabel = rawLabel.normalize("NFD")
+    .replace(/[\u0300-\u036f]/gu, "").toLocaleLowerCase("es");
+  const carrier = /\bclaro\b/u.test(normalizedLabel) ? "claro"
+    : /\btigo\b/u.test(normalizedLabel) ? "tigo" : "other";
+  const label = carrier === "claro" ? "WhatsApp Claro"
+    : carrier === "tigo" ? "WhatsApp Tigo"
+    : "WhatsApp" + (rawLabel ? " " + rawLabel : "");
   return {
     label,
+    carrier,
     phone,
     url: "https://wa.me/" + digits,
     primary: Boolean(contact.isPrimary ?? contact.is_primary),
@@ -359,6 +368,10 @@ export function buildCatalogPdfHtml({
   filterDescription = "",
   design = {},
 } = {}) {
+  const contactList = (Array.isArray(contacts) ? contacts : [])
+    .filter(contact => contact && (contact.showPublic ?? contact.show_public) !== false)
+    .map(formatContact).filter(Boolean)
+    .sort((a, b) => Number(b.primary) - Number(a.primary));
   const isInspirationProduct = product => clean(product?.attributes?.classification) === "Inspiración";
   const inspirationProducts = products.filter(isInspirationProduct);
   const standardProducts = products.filter(product => !isInspirationProduct(product));
@@ -369,18 +382,14 @@ export function buildCatalogPdfHtml({
   ].filter(group => group.products.length).map(group =>
     '<section class="catalog-section"><h2 class="section-title">' + group.title + '</h2>' +
     '<div class="grid">' + group.products.map(product => renderProduct(product, {
-      allProducts, categories, imageUrl, primaryContact, publicUrl,
+      allProducts, categories, imageUrl, contacts: contactList, publicUrl,
     })).join("") + "</div></section>",
   ).join("");
-  const contactList = (Array.isArray(contacts) ? contacts : [])
-    .filter(contact => contact && (contact.showPublic ?? contact.show_public) !== false)
-    .map(formatContact).filter(Boolean)
-    .sort((a, b) => Number(b.primary) - Number(a.primary));
-  const primaryContact = contactList.find(contact => contact.primary) || contactList[0] || null;
-  const contactMarkup = primaryContact
-    ? '<a href="' + escapeHtml(primaryContact.url) + '">' +
-      escapeHtml(primaryContact.label) + " · " + escapeHtml(primaryContact.phone) + "</a>"
-    : '<span>WhatsApp principal pendiente de configurar en Admin.</span>';
+  const contactMarkup = contactList.length
+    ? contactList.map(contact => '<a class="footer-whatsapp-link whatsapp-' + escapeHtml(contact.carrier) +
+      '" href="' + escapeHtml(contact.url) + '" target="_blank" rel="noopener noreferrer">' +
+      escapeHtml(contact.label) + " · " + escapeHtml(contact.phone) + "</a>").join("")
+    : '<span>WhatsApp pendiente de configurar en Admin.</span>';
   const publicLink = clean(publicUrl)
     ? '<a class="catalog-link" href="' + escapeHtml(publicUrl) + '">' + escapeHtml(publicUrl) + "</a>"
     : "";
@@ -413,7 +422,7 @@ export function buildCatalogPdfHtml({
     '@page{size:A4;margin:13mm}' + (coverMarkup ? '@page :first{margin:0}' : '') + '*{box-sizing:border-box}body{margin:0;color:#251e18;background:var(--pdf-paper,#fff);font:9pt/1.42 Arial,sans-serif}' +
     '.preview-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#251e18;color:#fff;padding:12px 16px;margin:-20px -20px 22px}' +
     '.preview-toolbar strong{font:500 13pt Georgia,serif}.preview-toolbar div{display:flex;gap:8px;flex-wrap:wrap}.preview-toolbar button{border:1px solid #d6c5ad;background:#fff;color:#251e18;padding:8px 12px;font:600 9pt Arial,sans-serif;cursor:pointer}.preview-toolbar button:disabled{opacity:.55;cursor:wait}' +
-    '.pdf-cover{position:relative;z-index:1;width:210mm;height:297mm;margin:0 auto;overflow:hidden;background:#171411;break-after:page;page-break-after:always}.pdf-cover-image{display:block;width:100%;height:100%;object-fit:cover}.page{position:relative;z-index:1;max-width:900px;margin:0 auto}.product-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.product-action{display:inline-flex;align-items:center;justify-content:center;min-height:28px;padding:6px 11px;border:1px solid #9a7442;border-radius:4px;font-size:8pt;line-height:1.2;font-weight:700;text-decoration:none}.whatsapp-action{background:#176b43;border-color:#176b43;color:#fff!important}.advisor-action{background:#f6f1e8;color:#76552e!important}.logo,.logo-placeholder{width:52px;height:52px;object-fit:contain;flex:0 0 52px}.logo-placeholder{display:grid;place-items:center;background:#f6f2ec;color:#9a7747;font:22pt Georgia,serif}.header-copy{flex:1;min-width:0}.eyebrow{margin:0 0 4px;color:#805d32;font-size:7pt;letter-spacing:.2em;font-weight:700}h1{margin:0;font:500 24pt/1.1 Georgia,serif}.date{color:#776d62;font-size:8pt;text-align:right;white-space:nowrap}' +
+    '.pdf-cover{position:relative;z-index:1;width:210mm;height:297mm;margin:0 auto;overflow:hidden;background:#171411;break-after:page;page-break-after:always}.pdf-cover-image{display:block;width:100%;height:100%;object-fit:cover}.page{position:relative;z-index:1;max-width:900px;margin:0 auto}.product-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.product-action{display:inline-flex;align-items:center;justify-content:center;min-height:32px;padding:6px 11px;border:1px solid #9a7442;border-radius:999px;font-size:7.4pt;line-height:1.2;font-weight:700;text-decoration:none;white-space:nowrap}.whatsapp-action{background:linear-gradient(135deg,#1d7048,#155d3a);border-color:#176b43;color:#fff!important}.whatsapp-action.whatsapp-tigo{background:linear-gradient(135deg,#fff9ed,#efe3ca);border-color:#b49a6c;color:#59452a!important}.whatsapp-action.whatsapp-other{background:#f4f7f2;border-color:#a7b8a7;color:#254b35!important}.advisor-action{background:#f6f1e8;color:#76552e!important}.logo,.logo-placeholder{width:52px;height:52px;object-fit:contain;flex:0 0 52px}.logo-placeholder{display:grid;place-items:center;background:#f6f2ec;color:#9a7747;font:22pt Georgia,serif}.header-copy{flex:1;min-width:0}.eyebrow{margin:0 0 4px;color:#805d32;font-size:7pt;letter-spacing:.2em;font-weight:700}h1{margin:0;font:500 24pt/1.1 Georgia,serif}.date{color:#776d62;font-size:8pt;text-align:right;white-space:nowrap}' +
     '.intro{margin:0 0 14px;color:#70665c;font-size:8pt}.section-title{font:500 17pt Georgia,serif;color:#76552e;border-bottom:1px solid #b28b56;padding:0 0 6px;margin:17px 0 10px;break-after:avoid;page-break-after:avoid}.inspiration-collection.starts-new-page{break-before:page;page-break-before:always}.collection-title{font:500 20pt Georgia,serif;color:#76552e;border-bottom:2px solid #b28b56;padding:0 0 8px;margin:0 0 8px}.collection-intro{margin:0 0 12px;color:#70665c;font-size:8pt}.availability{display:inline-block;margin:2px 0 4px;padding:2px 6px;border-radius:3px;background:#f3eee6;color:#735a38;font-size:6.5pt;font-weight:700}.availability.on-order{background:#f3ece5;color:#8c6138}.availability.out-of-stock{background:#f3e8e7;color:#8b403a}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}' +
     '.product-card{display:grid;grid-template-columns:32% minmax(0,1fr);gap:9px;border:1px solid #e8dfd4;padding:8px;break-inside:avoid;page-break-inside:avoid;min-width:0}.product-visual{min-width:0;min-height:116px;background:#f6f2ec;display:grid;place-items:center}.product-image,.product-placeholder{display:grid;width:100%;height:116px;object-fit:contain;place-items:center}.product-placeholder{font:23pt Georgia,serif;color:#805d32}' +
     '.product-copy{min-width:0;overflow-wrap:anywhere}.category{margin:0 0 3px;color:#805d32;font-size:6.5pt;letter-spacing:.1em;text-transform:uppercase}.classification{margin:0 0 3px;color:#5c4931;font-size:7pt;font-weight:700}h2{font:500 12.5pt/1.15 Georgia,serif;margin:0 0 3px}.brand{font-weight:700;font-size:7.5pt;margin:0 0 3px}.inspiration{font-size:7.5pt;color:#80613a;margin:3px 0}.description{font-size:7.5pt;color:#70665c;margin:4px 0}.details{display:grid;gap:2px;margin:5px 0 0;font-size:6.8pt;color:#655b51}.details div{display:flex;gap:4px;align-items:baseline}.details dt{font-weight:700;flex:0 0 auto}.details dd{margin:0;min-width:0}.price{font-size:11pt;font-weight:700;color:#76552e;margin:7px 0 0}' +
