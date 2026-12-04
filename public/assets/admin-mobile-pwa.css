@@ -2722,3 +2722,54 @@
   .credit-payment-lines>.card-heading{align-items:flex-start}
   .sale-payment-total strong{font-size:16px}
 }
+
+
+/* Date editor — independently editable day, month and year segments. */
+.admin-body .date-segment-group{
+  display:flex;
+  align-items:center;
+  gap:7px;
+  width:max-content;
+  max-width:100%;
+  min-height:44px;
+  margin-top:3px;
+  color:var(--muted,#766a62);
+  font-variant-numeric:tabular-nums;
+}
+.admin-body .date-segment-group .date-segment-field{
+  box-sizing:border-box;
+  min-height:42px;
+  margin:0;
+  padding:8px 9px;
+  border:1px solid var(--line,#ddd2c8);
+  border-radius:9px;
+  background:var(--surface,#fffdfa);
+  color:var(--ink,#342329);
+  font:inherit;
+  font-size:16px;
+  line-height:1.2;
+  text-align:center;
+  font-variant-numeric:tabular-nums;
+  outline-offset:2px;
+}
+.admin-body .date-segment-group .date-segment-day,
+.admin-body .date-segment-group .date-segment-month{width:58px;}
+.admin-body .date-segment-group .date-segment-year{width:88px;}
+.admin-body .date-segment-group .date-segment-field:focus{
+  border-color:var(--gold-contrast,#987244);
+  outline:2px solid color-mix(in srgb,var(--gold-contrast,#987244) 24%,transparent);
+}
+.admin-body .date-segment-group .date-segment-field[aria-invalid="true"]{
+  border-color:#b64b4b;
+}
+.admin-body .date-segment-group .date-segment-field::placeholder{
+  color:var(--muted,#8b8078);
+  opacity:.8;
+}
+@media(max-width:650px){
+  .admin-body .date-segment-group{gap:6px;min-height:44px;}
+  .admin-body .date-segment-group .date-segment-field{min-height:44px;font-size:16px;padding:8px 7px;}
+  .admin-body .date-segment-group .date-segment-day,
+  .admin-body .date-segment-group .date-segment-month{width:58px;}
+  .admin-body .date-segment-group .date-segment-year{width:88px;}
+}
