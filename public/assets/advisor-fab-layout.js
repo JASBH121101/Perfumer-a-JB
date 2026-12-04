@@ -27,7 +27,7 @@ function updateAdvisorFabObstruction() {
   fab.tabIndex = obstructed ? -1 : 0;
   if (obstructed && document.activeElement === fab) fab.blur();
 }
-function scheduleAdvisorFabObstructionCheck() {
+export function scheduleAdvisorFabObstructionCheck() {
   if (scheduledFrame) cancelAnimationFrame(scheduledFrame);
   scheduledFrame = requestAnimationFrame(() => {
     scheduledFrame = 0;
