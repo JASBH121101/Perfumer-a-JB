@@ -352,11 +352,10 @@ try {
   );
   await page.goForward();
   await page.locator("#product-page:not([hidden]) #product-page-title").waitFor({ state: "visible", timeout: 15000 });
-  await page.waitForFunction(() =>
-    document.querySelector("#product-page")?.dataset.historyScrollRestoration === "complete",
-    null,
-    { timeout: 10000 },
-  );
+  await page.waitForFunction(() => {
+    const detail = document.querySelector("#product-page");
+    return Boolean(detail && Math.abs(detail.scrollTop - 520) < 15);
+  }, null, { timeout: 10000 });
   const restoredProductScrollState = await page.locator("#product-page").evaluate(element => ({
     scrollTop: element.scrollTop,
     scrollHeight: element.scrollHeight,
