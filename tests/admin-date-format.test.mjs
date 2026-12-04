@@ -70,3 +70,13 @@ test("segmented date controls use a fluid grid that fits narrow form columns", (
   assert.match(css, /date-segment-group \.date-segment-field\s*\{[\s\S]*?min-width:0/u);
   assert.match(css, /width:min\(100%,250px\)/u);
 });
+
+
+test("mobile functional QA edits dates through visible segments instead of the hidden ISO field", () => {
+  const audit = readFileSync(new URL("../scripts/audit-admin-mobile-functional.mjs", import.meta.url), "utf8");
+  assert.match(audit, /const fillDateSegments=async\(scope,selector,value\)/u);
+  assert.match(audit, /fillDateSegments\(expenseForm, '\[name="expenseDate"\]', expenseDate\)/u);
+  assert.match(audit, /fillDateSegments\(page, "#sale-due-date", dueDate\)/u);
+  assert.doesNotMatch(audit, /locator\('\[name="expenseDate"\]'\)\.fill/u);
+  assert.doesNotMatch(audit, /page\.locator\("#sale-due-date"\)\.fill/u);
+});
