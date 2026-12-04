@@ -6,6 +6,7 @@ export function initializeProductDetailPage(dependencies) {
     priceText,
     publicImageUrl,
     getInspirationLabel,
+    getCatalogCategoryLabel,
     getAvailabilityPresentation,
     buildProductInquiryMessage,
     attributeLabels,
@@ -123,7 +124,7 @@ export function initializeProductDetailPage(dependencies) {
         '<div class="product-detail-layout">' +
           '<div class="product-detail-media">' + gallery + '</div>' +
           '<section class="product-detail-summary" aria-label="Información del perfume">' +
-            '<p class="eyebrow">' + escapeHtml(product.categoryName || "Fragancia") + '</p>' +
+            '<p class="eyebrow">' + escapeHtml(getCatalogCategoryLabel(product.categoryName) || "Fragancia") + '</p>' +
             '<h1 id="product-page-title" class="detail-title">' + escapeHtml(product.name) + '</h1>' +
             (product.attributes?.commercialFamily ? '<p class="product-inspiration detail-product-inspiration">' + escapeHtml(product.attributes.commercialFamily) + '</p>' : "") +
             (inspiration ? '<p class="product-inspiration detail-product-inspiration">' + escapeHtml(inspiration) + '</p>' : "") +
