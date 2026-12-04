@@ -126,8 +126,8 @@ test("product detail has isolated scroll and catalog history restores route and 
 test("direct product links persist as product history entries without requiring a prior catalog entry", async () => {
   const { readFile } = await import("node:fs/promises");
   const store = await readFile(new URL("../public/assets/store.js", import.meta.url), "utf8");
-  assert.match(store, /showProductFromCurrentRoute\\(state\\.productSlug, \\{ direct: true \\}\\)/u);
-  assert.match(store, /jbProductDirect: direct \\|\\| history\\.state\\?\\.jbProductDirect === true/u);
-  assert.match(store, /history\\.state\\?\\.jbProductDirect !== true/u);
-  assert.match(store, /jbProductDirect: false/u);
+  assert.ok(store.includes("showProductFromCurrentRoute(state.productSlug, { direct: true })"));
+  assert.ok(store.includes("jbProductDirect: direct || history.state?.jbProductDirect === true"));
+  assert.ok(store.includes("history.state?.jbProductDirect !== true"));
+  assert.ok(store.includes("jbProductDirect: false"));
 });
