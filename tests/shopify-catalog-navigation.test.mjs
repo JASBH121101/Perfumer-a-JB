@@ -34,6 +34,7 @@ test("browser history treats product page changes separately from catalogue rout
   const catalogue = { page: 2, query: "ambar", category: "perfumes", segment: "family:arabe", collection: "family:arabe" };
   assert.equal(hasShopifyCatalogRouteChanged(catalogue, { ...catalogue, productSlug: "amber-night" }), false);
   assert.equal(hasShopifyCatalogRouteChanged(catalogue, { ...catalogue, page: 1 }), true);
+  assert.equal(hasShopifyCatalogRouteChanged(catalogue, { ...catalogue, query: "santal" }), true);
   assert.equal(hasShopifyCatalogRouteChanged(catalogue, { ...catalogue, collection: "category:perfumes" }), true);
 });
 
@@ -86,6 +87,7 @@ test("collection navigation and product sharing are connected to the storefront"
   assert.match(store, /jbProductPage: false/u);
   assert.match(store, /window\.addEventListener\("popstate"/u);
   assert.match(store, /hasShopifyCatalogRouteChanged\(previous, next\)/u);
+  assert.ok(store.includes("syncCatalogUrl({ push: hasShopifyCatalogRouteChanged(previousRoute, state) }"));
   assert.match(productDetail, /id="copy-product-link"/u);
   assert.match(productDetail, /id="share-product-link"/u);
   assert.match(css, /\.collection-nav-link\[aria-pressed="true"\]/u);
