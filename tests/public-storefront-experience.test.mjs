@@ -234,7 +234,7 @@ test("product detail isolates scroll chaining and persists catalog/product histo
   assert.match(historyNavigation, /jbProductScrollY/u);
   assert.match(store, /restoreCatalogScrollFromHistory\(\)/u);
   assert.match(store, /loadCatalog\(\{ preserveHistoryScroll: true \}\)/u);
-  assert.match(store, /root\.style\.scrollBehavior = "auto"/u);
+  assert.match(historyNavigation, /root\.style\.scrollBehavior = "auto"/u);
 });
 
 
