@@ -74,6 +74,7 @@
 
 
 /* Product-page experience: full in-page detail, no floating product modal. */
+body.is-product-page{overflow:hidden;overscroll-behavior-y:none}
 body.is-product-page > #storefront-main,
 body.is-product-page > #contacto,
 body.is-product-page > #advisor-fab{display:none!important}

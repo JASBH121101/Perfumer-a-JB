@@ -220,7 +220,7 @@ test("product detail retains order, WhatsApp, advisor and share actions", () => 
   assert.match(detailPage, /safeWhatsAppContactUrl\(contact, inquiryMessage\)/u);
   assert.match(detailPage, /id="copy-product-link"/u);
   assert.match(detailPage, /id="share-product-link"/u);
-  assert.match(store, /hideProductPage\(\{ restoreScroll: false \}\)/u);
+  assert.match(store, /hideProductPage\(\)/u);
   assert.match(commercialUi, /const productPage = \$\("#product-page"\)/u);
 });
 

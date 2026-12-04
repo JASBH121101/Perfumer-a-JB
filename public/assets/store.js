@@ -181,7 +181,7 @@ const catalogCommercialUi = initializeCatalogCommercialUI({
     url.searchParams.delete("producto");
     state.productSlug = "";
     history.replaceState({ ...history.state, jbProductPage: false }, "", url);
-    hideProductPage({ restoreScroll: false });
+    hideProductPage();
   },
 });
 function safeWhatsAppContactUrl(contact, message = "") {
