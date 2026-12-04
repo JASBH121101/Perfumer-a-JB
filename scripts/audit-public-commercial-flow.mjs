@@ -321,6 +321,12 @@ try {
   await page.locator("#next-page").click();
   await page.waitForFunction(() => document.querySelectorAll('#product-grid [data-product="sold-out-fragrance"]').length === 1, null, { timeout: 15000 });
   await page.locator('#product-grid [data-product="sold-out-fragrance"]').click();
+  await page.waitForFunction(() =>
+    document.querySelector("#product-page-title")?.textContent?.trim() === "Fragancia Agotada" &&
+    document.querySelector("#product-detail .product-detail-availability")?.getAttribute("data-availability") === "out-of-stock",
+    null,
+    { timeout: 15000 },
+  );
   await page.locator("#product-page:not([hidden]) #add-product-to-order").waitFor({ state: "visible" });
   verify(await page.locator("#add-product-to-order").isDisabled(), "Out-of-stock product cannot be added to the customer order");
   verify((await page.locator("#product-detail").innerText()).includes("Agotado"), "Out-of-stock status remains visible in product detail");
