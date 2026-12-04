@@ -1,4 +1,4 @@
-import { getInspirationLabel } from "./catalog-options.js?v=20261116-catalog-complete-v1";
+import { formatCatalogPrice, getCatalogCategoryLabel, getInspirationLabel, getProductTypeLabel } from "./catalog-options.js?v=20261204-currency-spanish-v1";
 import { initializeProductHistoryNavigation } from "./product-history-navigation.mjs?v=20261204-search-history-v1";
 import { frameProductImages } from "./product-image-framing-ui.js?v=20261204-reuse-decoded-image-v2";
 import { buildProductInquiryMessage, getAvailabilityPresentation } from "./catalog-sharing.mjs?v=20261203-treinta-catalog-v1";
@@ -63,7 +63,7 @@ document.addEventListener("click", event => {
   event.preventDefault();
   target.scrollIntoView({ block: "start", behavior: "auto" });
 });
-const money = (amount, currency) => new Intl.NumberFormat("es-NI", { style: "currency", currency, maximumFractionDigits: 2 }).format(amount);
+const money = formatCatalogPrice;
 const escapeHtml = value => String(value ?? "").replace(/[&<>"']/gu, char => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" })[char]);
 async function request(url, { signal } = {}) {
   if (API_NOT_CONFIGURED) throw new Error("Vista GitHub Pages: falta enlazar la API segura para consultar el catálogo real. Neon/R2 se conectarán mediante el backend.");
@@ -212,8 +212,8 @@ function renderProducts(products) {
         <button class="product-open" data-product="${escapeHtml(product.slug)}"  style="display:block;width:100%;padding:0;border:0;background:none;text-align:left">
           ${visual}
           <div class="product-info">
-            <div class="product-kind">${escapeHtml(product.categoryName || "Perfume / Fragancia")}</div>
-            <div class="product-category">${escapeHtml(product.attributes?.brand || product.productType || "Fragancia")}</div>
+            <div class="product-kind">${escapeHtml(getCatalogCategoryLabel(product.categoryName) || getProductTypeLabel(product.productType) || "Fragancia")}</div>
+            <div class="product-category">${escapeHtml(product.attributes?.brand || getProductTypeLabel(product.productType) || "Fragancia")}</div>
             <h3>${escapeHtml(product.name)}</h3>
             ${inspiration ? '<p class="product-inspiration">'+escapeHtml(inspiration)+'</p>' : ""}
             <span class="product-availability" data-availability="${availability.key}">${availability.label}</span>
@@ -242,7 +242,7 @@ function renderCategories(categories) {
   }
   const isCurrentAvailable = categories.some(item => item.slug === current || item.id === current);
   state.category = isCurrentAvailable ? current : "";
-  select.innerHTML = '<option value="">Todas las categorías</option>' + categories.map(item => `<option value="${escapeHtml(item.slug)}">${escapeHtml(item.name)}</option>`).join("");
+  select.innerHTML = '<option value="">Todas las categorías</option>' + categories.map(item => `<option value="${escapeHtml(item.slug)}">${escapeHtml(getCatalogCategoryLabel(item.name || item.slug))}</option>`).join("");
   select.value = state.category;
 }
 
@@ -262,7 +262,7 @@ function renderSegments(segments) {
     if (!item || item.id === null || item.id === undefined) continue;
     const id = String(item.id);
     const count = Number(item.count);
-    const label = String(item.label ?? "");
+    const label = getCatalogCategoryLabel(item.label ?? "") || String(item.label ?? "");
     const suffix = Number.isFinite(count) && count > 0 ? " (" + count + ")" : "";
     fragment.append(new Option(label + suffix, id));
   }
@@ -315,7 +315,7 @@ function renderCollectionNavigation(collections) {
 
   addLink("Todos", "", !activeCollection);
   for (const item of items) {
-    const label = String(item.name).trim();
+    const label = getCatalogCategoryLabel(String(item.name).trim());
     if (!label) continue;
     addLink(label, item.id, item.id === activeCollection);
   }
@@ -386,10 +386,26 @@ async function loadCatalog({ preserveHistoryScroll = false } = {}) {
   }
 }
 const PRODUCT_ATTRIBUTE_LABELS = Object.freeze({
-  olfactoryFamily: "Familia olfativa específica",
+  brand: "Marca",
+  concentration: "Concentración",
+  volumeMl: "Contenido",
+  audience: "Público",
+  olfactoryFamily: "Familia olfativa",
   topNotes: "Notas de salida",
   heartNotes: "Notas de corazón",
+  middleNotes: "Notas de corazón",
   baseNotes: "Notas de fondo",
+  characterTraits: "Carácter del aroma",
+  intensityLevel: "Intensidad",
+  projectionLevel: "Proyección",
+  sillageLevel: "Estela",
+  timesOfDay: "Ocasión / momento",
+  climateTags: "Clima recomendado",
+  aroma: "Aroma",
+  contents: "Productos incluidos",
+  pieceCount: "Cantidad de piezas",
+  parentFragranceId: "Perfume de origen",
+  olfactoryNotes: "Notas olfativas",
 });
 async function copyShareText(value) {
   const text = String(value ?? "");
@@ -438,6 +454,7 @@ const productDetailPage = initializeProductDetailPage({
   priceText,
   publicImageUrl,
   getInspirationLabel,
+  getCatalogCategoryLabel,
   getAvailabilityPresentation,
   buildProductInquiryMessage,
   attributeLabels: PRODUCT_ATTRIBUTE_LABELS,
