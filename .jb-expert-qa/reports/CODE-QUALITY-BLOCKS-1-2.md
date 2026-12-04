@@ -45,8 +45,8 @@ Se extrajeron los mapeadores y utilidades puras de PostgreSQL desde `postgres-ca
 - Construcción de segmentos públicos.
 - Agrupación de filas de producto y precios.
 
-El repositorio conserva su interfaz pública y ahora importa estas responsabilidades desde un módulo dedicado. No se cambió el esquema, no se ejecutaron migraciones y no se accedió a Neon.
+El repositorio conserva su interfaz pública y ahora importa estas responsabilidades desde un módulo dedicado. El archivo principal pasó de 2,400 a 2,291 líneas (109 líneas menos); todavía supera el umbral de 700 y seguirá siendo objetivo de los siguientes bloques. No se cambió el esquema, no se ejecutaron migraciones y no se accedió a Neon.
 
 ## Validación pendiente
 
-La refactorización no se considera certificada hasta que CI/JB Expert QA ejecute las pruebas del PR. No se cambió ningún umbral ni regla del auditor.
+Se añadieron tres pruebas unitarias para normalización de texto, slugs, escape de patrones LIKE, parseo JSON y agrupación de precios multimoneda. También existe cobertura de integración previa para el contrato del repositorio. La ejecución de la suite completa de este PR y la nueva certificación JB Expert QA siguen pendientes. No se cambió ningún umbral ni regla del auditor.
