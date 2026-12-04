@@ -1008,6 +1008,14 @@ try{
   await page.locator('#product-form [name="name"]').fill("QA Simulated Delete Failure");
   await page.locator("#product-form button[type=submit]").click();
   await page.waitForFunction(()=>document.querySelector("#products-table")?.textContent.includes("QA Simulated Delete Failure"));
+  await page.waitForFunction(() => {
+    const editor = document.querySelector("#product-editor");
+    const form = document.querySelector("#product-form");
+    const save = form?.querySelector('button[type="submit"]');
+    return editor?.hidden === true &&
+      form?.hasAttribute("aria-busy") === false &&
+      save?.disabled === false;
+  }, null, { timeout: 10000 });
   page.once("dialog",dialog=>dialog.accept());
   const simulatedDeleteResponse=page.waitForResponse(response=>{
     const url=new URL(response.url());
