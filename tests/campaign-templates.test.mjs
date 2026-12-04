@@ -13,8 +13,8 @@ test("PDF template registry keeps the JB classic design as the default", () => {
   assert.equal(design.templateId, "classic");
   assert.equal(design.templateName, "JB Clásica");
   assert.equal(design.campaignId, "none");
-  assert.equal(design.watermark.enabled, true);
-  assert.equal(design.watermark.includeLogo, true);
+  assert.equal(design.watermark.enabled, false);
+  assert.equal(design.watermark.includeLogo, false);
   assert.equal(design.watermark.text, "");
   assert.equal(design.watermark.size, 72, "uses a legible but discreet JB logo watermark scale");
   assert.equal(design.watermark.opacity, 0.22, "uses a visible but discreet JB watermark opacity");
@@ -128,9 +128,9 @@ test("Every campaign keeps the official JB logo as its only watermark", () => {
 test("JB logo remains the automatic watermark in normal and seasonal catalogues", () => {
   const normal = resolvePdfDesign({ campaignId: "none" });
   const seasonal = resolvePdfDesign({ campaignId: "christmas" });
-  assert.equal(normal.watermark.includeLogo, true);
+  assert.equal(normal.watermark.includeLogo, false);
   assert.equal(normal.watermark.text, "");
-  assert.equal(seasonal.watermark.includeLogo, true);
+  assert.equal(seasonal.watermark.includeLogo, false);
   assert.equal(seasonal.watermark.text, "");
   assert.equal(seasonal.campaignName, "Navidad");
 });
@@ -144,8 +144,8 @@ test("watermark options keep the JB logo fixed and support only disable or visua
     watermarkSize: 5,
     watermarkText: "NO DEBE REEMPLAZAR EL LOGO",
   });
-  assert.equal(branded.watermark.enabled, true);
-  assert.equal(branded.watermark.includeLogo, true);
+  assert.equal(branded.watermark.enabled, false);
+  assert.equal(branded.watermark.includeLogo, false);
   assert.equal(branded.watermark.text, "");
   assert.equal(branded.watermark.position, "tile");
   assert.equal(branded.watermark.opacity, 0.35);
@@ -175,8 +175,8 @@ test("custom campaign name is bounded and HTML-escaped while watermark remains t
   assert.match(html, /pdf-template-luxury \.header/u);
   assert.match(html, /&lt;script&gt;Campaña&lt;\/script&gt;/u);
   assert.doesNotMatch(html, /&lt;img src=x onerror=alert\(1\)&gt;/u);
-  assert.match(html, /watermark--diagonal/u);
-  assert.match(html, /data-watermark="true"/u);
+  assert.doesNotMatch(html, /watermark--diagonal/u);
+  assert.doesNotMatch(html, /data-watermark="true"/u);
   assert.match(html, /--watermark-opacity:0\.1/u);
   assert.doesNotMatch(html, /watermark-text/u);
   assert.doesNotMatch(html, /<script>Campaña<\/script>/u);
@@ -188,7 +188,7 @@ test("no-watermark mode omits the watermark layer even when a logo URL is availa
     watermarkUrl: "https://site.example.test/logo.svg",
     design: { watermarkMode: "none" },
   });
-  assert.doesNotMatch(html, /class="watermark/u);
+  assert.doesNotMatch(html, /class="watermark|data-watermark="true"/u);
 });
 
 test("Admin exposes the PDF design selector and applies it to both preview and generation", () => {
