@@ -317,7 +317,7 @@ test("Repository persists order, inventory changes, items and initial payment in
   assert.match(batches[0][0].sql, /is_historical/u);
   assert.equal(batches[0][0].values[13], 1, "the historical origin must persist without changing the existing insert batch");
   for (const statement of batches[0]) {
-    assert.equal((statement.sql.match(/\\?/gu) ?? []).length, statement.values.length,
+    assert.equal((statement.sql.match(/\?/gu) ?? []).length, statement.values.length,
       "each sale statement must bind exactly one value per SQL placeholder");
   }
   assert.match(batches[0][1].sql, /UPDATE products/u);
