@@ -172,3 +172,27 @@
   #open-order-dialog{min-width:0}
   .order-dialog-footer .button{min-height:52px;font-size:14px}
 }
+
+
+/* Prevent touch scroll chaining from the order dialog into the product page. */
+.order-dialog{
+  overscroll-behavior:contain;
+  overscroll-behavior-y:contain;
+  -webkit-overflow-scrolling:touch;
+  touch-action:pan-y;
+  max-height:min(90dvh,calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)));
+}
+.order-dialog::backdrop{
+  overscroll-behavior:contain;
+}
+.order-dialog-inner,
+.order-cart-items{
+  overscroll-behavior:contain;
+}
+body.is-product-page{
+  overscroll-behavior-y:none;
+}
+.product-page{
+  overscroll-behavior:contain;
+  touch-action:pan-y;
+}
