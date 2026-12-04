@@ -128,28 +128,6 @@ function safeWhatsAppContactUrl(contact, message = "") {
   const query = String(message ?? "").trim();
   return "https://wa.me/" + digits + (query ? "?text=" + encodeURIComponent(query) : "");
 }
-function getPrimaryPublicContact() {
-  const candidates = currentPublicContacts
-    .filter(contact => contact && (contact.showPublic ?? contact.show_public) !== false)
-    .map(contact => ({
-      ...contact,
-      digits: String(contact.phone || "").replace(/\D/gu, ""),
-      primary: Boolean(contact.isPrimary ?? contact.is_primary),
-    }))
-    .filter(contact => contact.digits.length >= 8 && contact.digits.length <= 15)
-    .sort((a, b) => Number(b.primary) - Number(a.primary));
-  return candidates[0] || null;
-}
-function getProductWhatsAppUrl(product) {
-  const contact = getPrimaryPublicContact();
-  if (!contact) return null;
-  const message = buildProductInquiryMessage({
-    name: product.name,
-    price: priceText(product),
-    availability: product.availability,
-  });
-  return safeWhatsAppContactUrl(contact, message);
-}
 function renderContacts(contacts = []) {
   const container = $("#contact-links");
   if (!container) return;
@@ -235,7 +213,9 @@ function renderProducts(products) {
     getInspirationLabel,
     publicImageUrl,
     priceText,
-    getProductWhatsAppUrl,
+    contacts: currentPublicContacts,
+    buildProductInquiryMessage,
+    safeWhatsAppContactUrl,
     onOpenProduct: showDetail,
     frameProductImages,
     onRendered: scheduleAdvisorFabObstructionCheck,
