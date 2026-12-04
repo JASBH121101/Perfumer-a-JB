@@ -12,22 +12,11 @@ function clearImageFramingStyles(image) {
   if (image.dataset) delete image.dataset.imageFrame;
 }
 
-function getAnalysis(source, fetcher, analyze) {
+function getAnalysis(source, image, analyze) {
   if (analysisCache.has(source)) return analysisCache.get(source);
-  const pending = (async () => {
-    const response = await fetcher(source, {
-      method: "GET",
-      mode: "cors",
-      credentials: "omit",
-      cache: "force-cache",
-    });
-    if (!response?.ok) throw new Error("No se pudo leer la fotografía para encuadrarla.");
-    const blob = await response.blob();
-    if (!blob || !String(blob.type || "").startsWith("image/")) {
-      throw new TypeError("La respuesta no contiene una imagen.");
-    }
-    return analyze(blob);
-  })();
+  // Reuse the decoded HTMLImageElement. Fetching its URL again duplicated
+  // every product-photo transfer just for the framing analysis.
+  const pending = Promise.resolve().then(() => analyze(image));
   analysisCache.set(source, pending);
   if (analysisCache.size > MAX_CACHED_ANALYSES) {
     const oldest = analysisCache.keys().next().value;
@@ -53,7 +42,7 @@ export async function applyProductImageFraming(image, {
   safeMargin = 0.08,
   maxZoom,
 } = {}) {
-  if (!image?.style || !frameElement || typeof fetcher !== "function" || !source) {
+  if (!image?.style || !frameElement || !source) {
     if (image?.style) clearImageFramingStyles(image);
     return { mode: "contain", reason: "image-framing-unavailable" };
   }
@@ -73,7 +62,7 @@ export async function applyProductImageFraming(image, {
       return { mode: "contain", reason: "image-dimensions-unavailable" };
     }
 
-    const analysis = await getAnalysis(source, fetcher, analyze);
+    const analysis = await getAnalysis(source, image, analyze);
     const rect = frameElement.getBoundingClientRect?.() || {};
     const frameWidth = Number(rect.width) || Number(frameElement.clientWidth) || 1;
     const frameHeight = Number(rect.height) || Number(frameElement.clientHeight) || 1;
