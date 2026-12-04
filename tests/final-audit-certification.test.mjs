@@ -14,7 +14,7 @@ const [css, storefrontHtml, storeScript, productDetailPageScript, adminHtml, wor
 
 test("Final storefront fixes are loaded through versioned assets", () => {
   assert.match(storefrontHtml, /styles\.css\?v=\d{8}-[a-z0-9-]+/u);
-  assert.match(storefrontHtml, /store\.js\?v=20261204-product-contact-actions-v2/u);
+  assert.match(storefrontHtml, /store\.js\?v=20261204-contact-actions-refresh-v3/u);
 });
 
 test("Final Admin stylesheet and PWA shell versions are aligned", () => {
