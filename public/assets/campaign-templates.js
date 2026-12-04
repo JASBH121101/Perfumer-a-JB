@@ -67,7 +67,6 @@ const CAMPAIGN_DEFINITIONS = [
   },
 ];
 
-const WATERMARK_MODES = new Set(["brand", "none"]);
 const WATERMARK_POSITIONS = new Set(["center", "diagonal", "tile"]);
 const clean = value => String(value ?? "").trim();
 
@@ -87,7 +86,6 @@ export function getPdfCampaignOptions() {
 export function resolvePdfDesign(options = {}) {
   const template = TEMPLATE_DEFINITIONS.find(item => item.id === options.templateId) || TEMPLATE_DEFINITIONS[0];
   const campaign = CAMPAIGN_DEFINITIONS.find(item => item.id === options.campaignId) || CAMPAIGN_DEFINITIONS[0];
-  const watermarkMode = WATERMARK_MODES.has(options.watermarkMode) ? options.watermarkMode : "brand";
   const position = WATERMARK_POSITIONS.has(options.watermarkPosition) ? options.watermarkPosition : "center";
   const customCampaignName = clean(options.customCampaignName).slice(0, 60);
   const campaignName = campaign.id === "custom"

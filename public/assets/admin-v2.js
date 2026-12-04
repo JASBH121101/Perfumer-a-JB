@@ -1,3 +1,4 @@
+import { formatFileSize, toDateTimeLocal, fromDateTimeLocal } from "./admin-formatting.mjs";
 let productImageFramingUiPromise = null;
 async function frameAdminProductImage(image, frameElement, { timeoutMs = 0 } = {}) {
   if (!productImageFramingUiPromise) {
@@ -51,7 +52,6 @@ import {
   formatCatalogPrice,
   getCurrencySymbol,
   getConcentrationLabel,
-  getInspirationLabel,
   isInspirationClassification,
   getProductTypeLabel,
   getTemplateCategories,
@@ -122,7 +122,6 @@ let activeSupplierId = null;
 let activePurchaseId = null;
 let procurementInitialized = false;
 let activeCreditOrderId = null;
-let activeCustomerProfileId = null;
 let editingId = null;
 let editorReturnFocus = null;
 let productEditorHistoryOpen = false;
@@ -177,10 +176,6 @@ async function checkSetup() {
   const result = await api("/api/auth/setup-status");
   if (result.setupRequired) showSetup();
   else showLogin();
-}
-function formatFileSize(bytes) {
-  const size=Number(bytes)||0;
-  return size>=1024*1024?(size/(1024*1024)).toFixed(2)+" MB":Math.max(1,Math.round(size/1024))+" KB";
 }
 async function uploadPhoto(file,index,total,{onProgress,onStage,item}={}) {
   if (API_NOT_CONFIGURED) throw new Error(API_SETUP_MESSAGE);
@@ -454,18 +449,6 @@ async function verifySession() {
     const detail = error instanceof Error ? error.message : "Error de conexión desconocido.";
     message("#login-message","No se pudo comprobar el estado del acceso: " + detail,true);
   }
-}
-function toDateTimeLocal(value) {
-  if (!value) return "";
-  const date = new Date(value);
-  if (!Number.isFinite(date.getTime())) return "";
-  return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
-}
-function fromDateTimeLocal(value) {
-  if (!value) return null;
-  const date = new Date(value);
-  if (!Number.isFinite(date.getTime())) throw new Error("Revisá la fecha y la hora programadas.");
-  return date.toISOString();
 }
 function syncStorefrontCampaignFields() {
   const campaignId = $("#storefront-campaign").value;
@@ -2157,7 +2140,6 @@ async function refreshFinanceReconciliation(period = null) {
 }
 $("#finance-reconciliation-period")?.addEventListener("change",()=>void refreshFinanceReconciliation().catch(()=>renderFinanceReconciliationUnavailable()));
 
-let cashRegisterState=null;
 function renderCashRegisterAmountFields(hostId,currencies,{attribute,valueKey,blank=false}={}) {
   const host=$(hostId);
   if(!host)return;
@@ -2175,7 +2157,6 @@ function cashRegisterSourceLabel(source) {
   return ({sale:"Cobros de ventas",purchase:"Pagos a proveedores",operating_expense:"Gastos operativos",manual:"Ajustes manuales"})[source]||source;
 }
 function renderCashRegister(data) {
-  cashRegisterState=data;
   const session=data?.session||null;
   const status=$("#cash-register-status");
   const openingPanel=$("#cash-register-opening-panel");
@@ -2621,7 +2602,6 @@ function renderCustomerProfile(orders) {
 async function openCustomerProfile(customerId) {
   const customer=customers.find(item=>String(item.id)===String(customerId));
   if(!customer)return;
-  activeCustomerProfileId=String(customer.id);
   $("#customer-profile-title").textContent=customer.fullName;
   $("#customer-profile-contact").textContent=[customer.phone,customer.email].filter(Boolean).join(" · ")||"Sin teléfono ni correo registrado";
   $("#customer-profile-summary").innerHTML='<p class="muted">Cargando resumen del cliente…</p>';
