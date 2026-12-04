@@ -207,3 +207,67 @@ body.is-product-page > #advisor-fab{display:none!important}
   }
   .product-detail-actions #add-product-to-order{min-height:58px}
 }
+
+
+/* Refined fragrance detail actions and compact contact hierarchy. */
+.product-detail-actions{gap:8px;margin-top:20px}
+.product-detail-actions .button{
+  min-height:44px;
+  padding:10px 16px;
+  border-radius:4px;
+  font-size:13px;
+  font-weight:650;
+  letter-spacing:.015em;
+}
+.product-detail-actions #add-product-to-order{
+  min-height:46px;
+  padding-inline:20px;
+  box-shadow:none;
+}
+.product-detail-actions .product-primary-whatsapp{min-height:44px}
+.product-call-link{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-height:34px;
+  color:var(--muted);
+  font-size:12px;
+  text-decoration:underline;
+  text-underline-offset:3px;
+}
+.product-alternate-contacts{
+  width:100%;
+  border-top:1px solid var(--line);
+  padding-top:8px;
+  color:var(--muted);
+  font-size:12px;
+}
+.product-alternate-contacts summary{
+  width:max-content;
+  max-width:100%;
+  cursor:pointer;
+  padding:5px 0;
+  color:var(--gold-contrast);
+  font-weight:650;
+}
+.product-alternate-contacts>div{
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px 18px;
+  padding:7px 0 2px;
+}
+.product-alternate-contacts a{
+  color:var(--ink);
+  text-decoration:underline;
+  text-underline-offset:3px;
+}
+@media(max-width:650px){
+  .product-detail-actions{gap:7px;margin-top:18px}
+  .product-detail-actions .button{
+    min-height:44px;
+    padding:10px 14px;
+    font-size:13px;
+  }
+  .product-detail-actions #add-product-to-order{min-height:46px}
+  .product-call-link{justify-content:flex-start;min-height:30px}
+}
