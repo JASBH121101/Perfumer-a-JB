@@ -59,7 +59,7 @@ import {
 } from "./catalog-options.js?v=20261116-active-pdf-types-v1";
 import { buildInventoryKpiGroups, buildInventoryTypeBreakdown, buildInventoryAudienceBreakdown, buildInventoryCapitalByType, buildInventoryStockAlerts, getProductUnitEconomics } from "./inventory-metrics.js?v=20261123-audience-breakdown-v1";
 import { readAdminSessionToken, saveAdminSessionToken, clearAdminSessionToken, isAdminSessionRemembered, setAdminSessionRememberedPreference, switchAdminSessionPersistence } from "./admin-session.js?v=20261122-remember-me-v2";
-import { bindDayFirstDateInput, setDayFirstDateInputValue, readDayFirstDateInputValue, setDayFirstDateMinimum } from "./admin-date-format.js?v=20261130-date-dmy-v1";
+import { bindDayFirstDateInput, setDayFirstDateInputValue, readDayFirstDateInputValue, setDayFirstDateMinimum, formatFinanceEventDate } from "./admin-date-format.js?v=20261204-date-segments-v1";
 document.querySelectorAll('[data-date-format="dmy"]').forEach(bindDayFirstDateInput);
 const $ = selector => document.querySelector(selector);
 const apiBaseUrl = String(globalThis.PERFUMERIA_CONFIG?.apiBaseUrl ?? "").trim();
@@ -2113,7 +2113,18 @@ function renderFinanceReconciliation(data) {
     const ok=Number(row.mismatchCount||0)===0;
     return '<section class="dashboard-finance-currency"><h3>'+escapeHtml(row.source==="sales"?"Ventas":"Compras")+' · '+escapeHtml(row.currency)+'</h3><div class="dashboard-finance-metrics"><article><span>Órdenes revisadas</span><strong>'+Number(row.orderCount||0)+'</strong></article><article><span>Estado</span><strong>'+ (ok?"Conciliado":"Diferencias detectadas")+'</strong></article><article><span>Órdenes con diferencia</span><strong>'+Number(row.mismatchCount||0)+'</strong></article><article><span>Diferencia acumulada</span><strong>'+formatMoney(row.difference,row.currency)+'</strong></article></div></section>';
   }).join("")||'<p class="muted">No hay órdenes en este período para conciliar.</p>';
-  if(ratesHost)ratesHost.innerHTML=(data.rateAudit||[]).map(row=>'<section class="dashboard-finance-currency"><h3>'+escapeHtml(row.source)+' · '+escapeHtml(row.date)+'</h3><div class="dashboard-finance-metrics"><article><span>Conversión registrada</span><strong>'+escapeHtml(row.currency)+' → '+escapeHtml(row.baseCurrency)+'</strong></article><article><span>Monto origen</span><strong>'+formatMoney(row.amount,row.currency)+'</strong></article><article><span>Equivalente contable</span><strong>'+formatMoney(row.baseAmount,row.baseCurrency)+'</strong></article><article><span>Tasa aplicada</span><strong>'+Number(row.exchangeRate).toLocaleString("es-NI",{maximumFractionDigits:10})+'</strong></article><article><span>Registros</span><strong>'+Number(row.eventCount||0)+'</strong></article></div></section>').join("")||'<p class="muted">No hay snapshots de tasas en este período.</p>';
+  const rateSourceLabels={
+    "sale invoice":"Factura de venta",
+    "sale collection":"Cobro de venta",
+    "purchase invoice":"Factura de compra",
+    "purchase payment":"Pago a proveedor",
+    "operating expense":"Gasto operativo"
+  };
+  if(ratesHost)ratesHost.innerHTML=(data.rateAudit||[]).map(row=>{
+    const source=rateSourceLabels[row.source]||String(row.source||"Movimiento");
+    const eventDate=formatFinanceEventDate(row.date);
+    return '<section class="dashboard-finance-currency finance-rate-audit-card"><h3>'+escapeHtml(source)+' · <time>'+escapeHtml(eventDate)+'</time></h3><div class="dashboard-finance-metrics"><article><span>Conversión registrada</span><strong>'+escapeHtml(row.currency)+' → '+escapeHtml(row.baseCurrency)+'</strong></article><article><span>Monto en moneda original</span><strong>'+formatMoney(row.amount,row.currency)+'</strong></article><article><span>Equivalente contable</span><strong>'+formatMoney(row.baseAmount,row.baseCurrency)+'</strong></article><article><span>Tasa aplicada</span><strong>'+Number(row.exchangeRate).toLocaleString("es-NI",{maximumFractionDigits:10})+'</strong></article><article><span>Operaciones agrupadas</span><strong>'+Number(row.eventCount||0).toLocaleString("es-NI")+'</strong></article></div></section>';
+  }).join("")||'<p class="muted">No hay snapshots de tasas en este período.</p>';
   const missing=data.unconverted||{};
   const skipped=[
     ["Ventas históricas",missing.legacySales],["Órdenes sin base contable vigente",missing.salesOrders],
