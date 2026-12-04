@@ -15,6 +15,16 @@ if(!["127.0.0.1","localhost"].includes(baseUrl.hostname))throw new Error("Admin 
 const adminUrl=new URL("admin/",baseUrl).href;
 const result={schemaVersion:1,target:baseUrl.origin,passed:false,checks:[],runtimeErrors:[],consoleErrors:[],expectedApiResponses:[],expectedNetworkConsoleErrors:[],externalRequests:[],apiMutations:[],downloads:[],failures:[]};
 const check=(name,details={})=>result.checks.push({name,passed:true,...details});
+const fillDateSegments=async(scope,selector,value)=>{
+  const match=/^(\d{2})\/(\d{2})\/(\d{4})$/u.exec(String(value));
+  assert.ok(match,"QA date must use DD/MM/YYYY: "+value);
+  const field=scope.locator(selector);
+  const id=await field.getAttribute("id");
+  assert.ok(id,"Date field must retain its stable ID: "+selector);
+  await scope.locator("#"+id+"-day").fill(match[1]);
+  await scope.locator("#"+id+"-month").fill(match[2]);
+  await scope.locator("#"+id+"-year").fill(match[3]);
+};
 await mkdir(screenshots,{recursive:true});
 await mkdir(dirname(outputPath),{recursive:true});
 const browser=await chromium.launch({headless:true});
@@ -112,7 +122,7 @@ try{
   await expenseForm.locator('[name="amount"]').fill("25.50");
   const today=new Date();
   const expenseDate=[String(today.getDate()).padStart(2,"0"),String(today.getMonth()+1).padStart(2,"0"),String(today.getFullYear())].join("/");
-  await expenseForm.locator('[name="expenseDate"]').fill(expenseDate);
+  await fillDateSegments(expenseForm, '[name="expenseDate"]', expenseDate);
   await expenseForm.locator('[type="submit"]').click();
   await openOperationView("expenses","history");
   await page.waitForFunction(()=>document.querySelector("#operating-expenses-list")?.innerText.includes("QA gasto operativo"),null,{timeout:8000});
@@ -514,7 +524,7 @@ try{
     const date=new Date();date.setDate(date.getDate()+14);
     return [String(date.getDate()).padStart(2,"0"),String(date.getMonth()+1).padStart(2,"0"),String(date.getFullYear())].join("/");
   });
-  await page.locator("#sale-due-date").fill(dueDate);
+  await fillDateSegments(page, "#sale-due-date", dueDate);
   await page.locator("#add-sale-item").click();
   await page.locator("#sale-product").selectOption(creditDuoProductId);
   await page.waitForFunction(()=>document.querySelector("#sale-unit-sale-price")?.value==="650");
