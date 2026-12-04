@@ -39,7 +39,7 @@ async function optimizeProductImageFile(file) {
 }
 let catalogPdfModulePromise = null;
 async function loadCatalogPdfModule() {
-  catalogPdfModulePromise ||= import("./catalog-pdf.js?v=20261204-dual-whatsapp-v1");
+  catalogPdfModulePromise ||= import("./catalog-pdf.js?v=20261204-currency-spanish-v1");
   return catalogPdfModulePromise;
 }
 let catalogTransferModulePromise = null;
@@ -48,6 +48,7 @@ async function loadCatalogTransferModule() {
   return catalogTransferModulePromise;
 }
 import {
+  formatCatalogPrice,
   getConcentrationLabel,
   getInspirationLabel,
   isInspirationClassification,
@@ -56,7 +57,7 @@ import {
   getActiveTemplateTypeOptions,
   parseProductTags,
   isCategoryActive,
-} from "./catalog-options.js?v=20261116-active-pdf-types-v1";
+} from "./catalog-options.js?v=20261204-currency-spanish-v1";
 import { buildInventoryKpiGroups, buildInventoryTypeBreakdown, buildInventoryAudienceBreakdown, buildInventoryCapitalByType, buildInventoryStockAlerts, getProductUnitEconomics } from "./inventory-metrics.js?v=20261123-audience-breakdown-v1";
 import { readAdminSessionToken, saveAdminSessionToken, clearAdminSessionToken, isAdminSessionRemembered, setAdminSessionRememberedPreference, switchAdminSessionPersistence } from "./admin-session.js?v=20261122-remember-me-v2";
 import { bindDayFirstDateInput, setDayFirstDateInputValue, readDayFirstDateInputValue, setDayFirstDateMinimum, formatFinanceEventDate } from "./admin-date-format.js?v=20261204-date-segments-v1";
@@ -1270,7 +1271,7 @@ async function refreshStockMovements() {
 }
 function formatPrices(product) {
   const prices=product.prices||{};
-  return Object.entries(prices).map(([currency,amount])=>new Intl.NumberFormat("es-NI",{style:"currency",currency}).format(amount)).join(" · ") || "—";
+  return Object.entries(prices).map(([currency,amount])=>formatCatalogPrice(amount,currency)).join(" · ") || "—";
 }
 function normalizeProductSearch(value){
   return String(value??"").normalize("NFD").replace(/[\u0300-\u036f]/gu,"").toLocaleLowerCase("es-NI").trim();
