@@ -111,6 +111,6 @@ test("PDF and web use the same availability rule for zero-stock products", () =>
 test("unpublished product status is supported by the forward database migration", () => {
   const migration = readFileSync(new URL("../migrations/0018_product_unpublished_status.sql", import.meta.url), "utf8");
   assert.match(migration, /DROP CONSTRAINT IF EXISTS products_status_check/u);
-  assert.match(migration, /CHECK \\(status IN \\('draft', 'published', 'inactive'\\)\\)/u);
-  assert.doesNotMatch(migration, /UPDATE\\s+products/u);
+  assert.match(migration, /CHECK \(status IN \('draft', 'published', 'inactive'\)\)/u);
+  assert.doesNotMatch(migration, /UPDATE\s+products/u);
 });
