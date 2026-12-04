@@ -464,3 +464,55 @@ test("sale-order listing binds a customer filter and caps history page size", as
   assert.equal(orders[0].paid, 750);
   assert.equal(orders[0].balance, 0);
 });
+
+
+test("stock-deducting sale order binds base-cost values before inventory movement timestamp", async () => {
+  const database = new FakePostgresDatabase();
+  const repository = new PostgresCatalogRepository(database);
+  repository.getSaleOrder = async id => ({ id, saved: true });
+  await repository.saveSaleOrder({
+    id: "order-bind-regression",
+    customerId: "customer-1",
+    currency: "NIO",
+    paymentType: "cash",
+    subtotalMinor: 75000,
+    discountMinor: 0,
+    totalMinor: 75000,
+    paidMinor: 75000,
+    balanceMinor: 0,
+    extraExpenseMinor: 0,
+    dueDate: null,
+    soldAt: "2026-12-04",
+    notes: "",
+    isHistorical: false,
+    createdAt: "2026-12-04T01:07:54.231Z",
+    baseCurrency: "NIO",
+    baseExchangeRate: 1,
+    baseSubtotalMinor: 75000,
+    baseDiscountMinor: 0,
+    baseTotalMinor: 75000,
+    baseExtraExpenseMinor: 0,
+    baseReceivedMinor: 75000,
+    items: [{
+      id: "order-bind-regression-item-1",
+      productId: "p-1",
+      productName: "Perfume Demo",
+      quantity: 1,
+      unitSaleMinor: 75000,
+      unitCostMinor: 55000,
+      stockDeducted: true,
+      baseCostCurrencyCode: "NIO",
+      baseUnitCostMinor: 55000,
+    }],
+    initialPayments: [],
+  });
+  const stockStatement = database.batches[0][1];
+  assert.match(stockStatement.sql, /INSERT INTO sales_order_items/u);
+  assert.deepEqual(stockStatement.values.slice(11), [
+    "2026-12-04T01:07:54.231Z",
+    "NIO",
+    55000,
+    "stock-sale-order-order-bind-regression-item-1",
+    "2026-12-04T01:07:54.231Z",
+  ]);
+});

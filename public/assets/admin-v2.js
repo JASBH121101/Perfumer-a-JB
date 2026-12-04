@@ -39,7 +39,7 @@ async function optimizeProductImageFile(file) {
 }
 let catalogPdfModulePromise = null;
 async function loadCatalogPdfModule() {
-  catalogPdfModulePromise ||= import("./catalog-pdf.js?v=20261203-shared-publication-v1");
+  catalogPdfModulePromise ||= import("./catalog-pdf.js?v=20261204-pdf-clean-v1");
   return catalogPdfModulePromise;
 }
 let catalogTransferModulePromise = null;
@@ -57,7 +57,6 @@ import {
   parseProductTags,
   isCategoryActive,
 } from "./catalog-options.js?v=20261116-active-pdf-types-v1";
-import { resolvePdfDesign } from "./campaign-templates.js?v=20261129-pdf-mobile-readable-v2";
 import { buildInventoryKpiGroups, buildInventoryTypeBreakdown, buildInventoryAudienceBreakdown, buildInventoryCapitalByType, buildInventoryStockAlerts, getProductUnitEconomics } from "./inventory-metrics.js?v=20261123-audience-breakdown-v1";
 import { readAdminSessionToken, saveAdminSessionToken, clearAdminSessionToken, isAdminSessionRemembered, setAdminSessionRememberedPreference, switchAdminSessionPersistence } from "./admin-session.js?v=20261122-remember-me-v2";
 import { bindDayFirstDateInput, setDayFirstDateInputValue, readDayFirstDateInputValue, setDayFirstDateMinimum } from "./admin-date-format.js?v=20261130-date-dmy-v1";
@@ -1794,7 +1793,6 @@ async function generateCatalogPdf({ printImmediately = false, design = {} } = {}
     message("#admin-message", "El navegador bloqueó la vista previa. Permití las ventanas emergentes para este sitio e intentá de nuevo.", true);
     return;
   }
-  const pdfDesign = resolvePdfDesign(design);
   const { buildCatalogPdfHtml, filterCatalogProductsForPdf } = await loadCatalogPdfModule();
   const filters = {
     availability: $("#pdf-availability")?.value || "both",
@@ -1822,20 +1820,6 @@ async function generateCatalogPdf({ printImmediately = false, design = {} } = {}
     selectedCategory ? "Categoría: " + selectedCategory.name : "",
   ].filter(Boolean);
   const officialLogoUrl = new URL("/assets/logo-perfumeria-jb.svg", location.origin).href;
-  let watermarkUrl = "";
-  if (pdfDesign.watermark.includeLogo) {
-    try {
-      const logoResponse = await fetch(officialLogoUrl, { credentials: "same-origin", cache: "force-cache" });
-      if (!logoResponse.ok) throw new Error("HTTP " + logoResponse.status);
-      const logoSvg = await logoResponse.text();
-      if (!/^\s*<svg[\s>]/iu.test(logoSvg)) throw new Error("El archivo no contiene un SVG válido");
-      watermarkUrl = "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(logoSvg);
-    } catch {
-      printWindow.close();
-      message("#admin-message", "No se pudo cargar el logo oficial de Perfumería JB para la marca de agua. Revisá la conexión y volvé a intentar.", true);
-      return;
-    }
-  }
   const html = buildCatalogPdfHtml({
     products,
     allProducts: data.products,
@@ -1843,7 +1827,6 @@ async function generateCatalogPdf({ printImmediately = false, design = {} } = {}
     contacts: data.contacts || [],
     imageUrl: imageItemSource,
     logoUrl: officialLogoUrl,
-    watermarkUrl,
     design,
     coverImageUrl: new URL("/assets/pdf-cover-jb.avif", location.origin).href,
     publicUrl: new URL("../", location.href).href,
@@ -1889,7 +1872,7 @@ async function generateCatalogPdf({ printImmediately = false, design = {} } = {}
       } catch { /* A stalled or failed photo uses the safe placeholder/contain fallback. */ }
       if (!image.naturalWidth) {
         if (image.dataset.cover) image.closest(".pdf-cover")?.remove();
-        else if (image.dataset.logo || image.dataset.watermark) image.remove();
+        else if (image.dataset.logo) image.remove();
         else {
           const fallback = printWindow.document.createElement("div");
           fallback.className = "product-placeholder";
@@ -1924,10 +1907,6 @@ function readPdfDesignOptions() {
     templateId: $("#pdf-template")?.value || "classic",
     campaignId: $("#pdf-campaign")?.value || "none",
     customCampaignName: $("#pdf-custom-campaign-name")?.value || "",
-    watermarkMode: $("#pdf-watermark-mode")?.value || "brand",
-    watermarkOpacity: Number($("#pdf-watermark-opacity")?.value || 22),
-    watermarkSize: Number($("#pdf-watermark-size")?.value || 72),
-    watermarkPosition: $("#pdf-watermark-position")?.value || "center",
   };
 }
 function openPdfDesignDialog() {
@@ -2016,12 +1995,6 @@ $("#pdf-design-preview").addEventListener("click", () => runPdfWithSelectedDesig
 $("#pdf-design-generate").addEventListener("click", () => runPdfWithSelectedDesign(true));
 $("#pdf-campaign").addEventListener("change", () => {
   $("#pdf-custom-campaign-field").hidden = $("#pdf-campaign").value !== "custom";
-});
-$("#pdf-watermark-opacity").addEventListener("input", event => {
-  $("#pdf-watermark-opacity-value").textContent = Number(event.currentTarget.value).toFixed(1) + "%";
-});
-$("#pdf-watermark-size").addEventListener("input", event => {
-  $("#pdf-watermark-size-value").textContent = Number(event.currentTarget.value) + "%";
 });
 function formatMoney(value,currency) {
   const number=Number(value)||0;

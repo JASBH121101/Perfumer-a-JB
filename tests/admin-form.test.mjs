@@ -66,6 +66,7 @@ test("admin browser modules pass Node syntax validation", () => {
 });
 
 const storefrontSource = readFileSync(new URL("../public/assets/store.js", import.meta.url), "utf8");
+const productDetailSource = readFileSync(new URL("../public/assets/product-detail-page.mjs", import.meta.url), "utf8");
 
 test("inspiration reference fields appear conditionally and are required in the admin form", () => {
   assert.match(source, /\["inspiredBy","Perfume de referencia","text"\]/u);
@@ -79,8 +80,8 @@ test("inspiration reference fields appear conditionally and are required in the 
 test("storefront renders the inspiration label in product cards and product detail", () => {
   assert.match(storefrontSource, /getInspirationLabel\(product\.attributes\s*\|\|\s*\{\}\)/u);
   assert.match(storefrontSource, /product-inspiration/u);
-  assert.match(storefrontSource, /detail-product-inspiration/u);
-  assert.match(storefrontSource, /"classification","commercialFamily","inspiredBy","inspiredBrand"/u);
+  assert.match(productDetailSource, /detail-product-inspiration/u);
+  assert.match(productDetailSource, /"classification","commercialFamily","inspiredBy","inspiredBrand"/u);
 });
 
 test("admin form separates tags with Enter and explains catalogue sort order", () => {
@@ -105,8 +106,9 @@ test("admin displays commercial family only for Original classification", () => 
   assert.match(source, /const isCommercialFamily=key==="commercialFamily"/u);
   assert.match(source, /event\.target\.name==="attribute:classification"/u);
   assert.match(source, /commercialFamilyDraftValue/u);
-  assert.match(storefrontSource, /async function showDetail\(slug\)/u);
-  assert.match(storefrontSource, /product\.attributes\?\.commercialFamily/u);
+  assert.match(storefrontSource, /async function showDetail\(slug,\s*\{/u);
+  assert.match(storefrontSource, /await productDetailPage\.render\(productSlug\)/u);
+  assert.match(productDetailSource, /product\.attributes\?\.commercialFamily/u);
   assert.doesNotMatch(storefrontSource, /async const PRODUCT_ATTRIBUTE_LABELS/u);
 });
 
@@ -181,7 +183,7 @@ test("Admin exposes availability editing and JB Advisor fragrance profile fields
 
 test("Admin cache key points to the unified inspiration-capable PDF module", () => {
   assert.match(adminMarkup, /admin-v2\.js\?v=\d{8}-[a-z0-9-]+/u);
-  assert.ok(source.includes("catalog-pdf.js?v=20261203-shared-publication-v1"));
+  assert.ok(source.includes("catalog-pdf.js?v=20261204-pdf-clean-v1"));
 });
 
 test("PDF type selector is populated only from active template categories", () => {
@@ -231,7 +233,7 @@ test("image optimizer is loaded only when the owner uploads a product photo", ()
 
 
 test("PDF prepares and frames loaded product photos before enabling print", () => {
-  assert.ok(source.includes('catalog-pdf.js?v=20261203-shared-publication-v1'));
+  assert.ok(source.includes('catalog-pdf.js?v=20261204-pdf-clean-v1'));
   assert.ok(source.includes("printButton.disabled = true"));
   assert.ok(source.includes('frameAdminProductImage(image, image.closest(".product-visual"), { timeoutMs: 5000 })'));
   assert.ok(source.includes("printButton.disabled = false"));

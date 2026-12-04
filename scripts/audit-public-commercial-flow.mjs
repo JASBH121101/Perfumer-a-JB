@@ -36,7 +36,7 @@ const products = [
     slug: "amber-night",
     sku: "QA-AMBER",
     name: "Amber Night",
-    description: "Fragancia sintética para certificación del flujo comercial.",
+    description: Array.from({ length: 24 }, () => "Fragancia sintética de prueba con información descriptiva extensa para comprobar que la posición de desplazamiento de la ficha se conserva al usar Atrás y Adelante.").join(" "),
     status: "published",
     isFeatured: true,
     sortOrder: 0,
@@ -244,19 +244,174 @@ try {
   verify(initialCards === 2, "Public catalog renders the first synthetic page", { cards: initialCards });
   verify((await page.locator("#catalog-count").innerText()).includes("3 productos"), "Public catalog shows the complete synthetic result count");
 
+  const waitForCatalogRoute = (expected) => page.waitForResponse((response) => {
+    const url = new URL(response.url());
+    if (url.pathname !== "/api/catalog" || response.request().method() !== "GET") return false;
+    for (const [key, value] of Object.entries(expected)) {
+      if (value === null ? url.searchParams.has(key) : url.searchParams.get(key) !== String(value)) return false;
+    }
+    return true;
+  }, { timeout: 10000 });
+
+  const searchInput = page.locator("#search");
+  const firstSearchResponse = waitForCatalogRoute({ q: "ambar" });
+  await searchInput.fill("ambar");
+  await firstSearchResponse;
+  verify(new URL(page.url()).searchParams.get("q") === "ambar", "Confirmed search query is written to the shareable URL");
+
+  const secondSearchResponse = waitForCatalogRoute({ q: "santal" });
+  await searchInput.fill("santal");
+  await secondSearchResponse;
+  verify(new URL(page.url()).searchParams.get("q") === "santal", "A new confirmed search creates a separate history entry");
+
+  await page.goBack();
+  await page.waitForFunction(() =>
+    new URL(location.href).searchParams.get("q") === "ambar" &&
+    document.querySelector("#search")?.value === "ambar",
+    null,
+    { timeout: 10000 },
+  );
+  verify(await searchInput.inputValue() === "ambar", "Browser Back restores the previous search input and result route");
+
+  await page.goBack();
+  await page.waitForFunction(() =>
+    !new URL(location.href).searchParams.has("q") &&
+    document.querySelector("#search")?.value === "",
+    null,
+    { timeout: 10000 },
+  );
+  verify(await searchInput.inputValue() === "", "Browser Back restores the original unfiltered catalog");
+
+  await page.goForward();
+  await page.waitForFunction(() =>
+    new URL(location.href).searchParams.get("q") === "ambar" &&
+    document.querySelector("#search")?.value === "ambar",
+    null,
+    { timeout: 10000 },
+  );
+  verify(await searchInput.inputValue() === "ambar", "Browser Forward restores the confirmed search");
+
+  await page.evaluate(() => {
+    document.querySelector("#storefront-main").style.minHeight = "2400px";
+    window.scrollTo({ top: 620, behavior: "auto" });
+  });
+  await page.waitForFunction(() => Number(window.history.state?.jbCatalogScrollY) >= 600, null, { timeout: 5000 });
+  await page.evaluate(() => document.querySelector('#product-grid [data-product="amber-night"]')?.click());
+  await page.locator("#product-page:not([hidden]) #product-page-title").waitFor({ state: "visible", timeout: 15000 });
+  const productScrollCapacity = await page.locator("#product-page").evaluate(element =>
+    element.scrollHeight - element.clientHeight,
+  );
+  verify(
+    productScrollCapacity >= 520,
+    "Synthetic product detail has enough natural content to exercise scroll restoration",
+    { productScrollCapacity },
+  );
+  await page.locator("#product-page").evaluate(element => { element.scrollTop = 520; });
+  await page.waitForFunction(() => Number(window.history.state?.jbProductScrollY) >= 500, null, { timeout: 5000 });
+  const catalogScrollBeforeDetail = await page.evaluate(() => window.scrollY);
+  const detailBounds = await page.locator("#product-page").boundingBox();
+  await page.evaluate(() => { document.querySelector("#product-page").scrollTop = 0; });
+  await page.mouse.move(detailBounds.x + 120, detailBounds.y + 180);
+  await page.mouse.wheel(0, -900);
+  const catalogScrollAtDetailTop = await page.evaluate(() => window.scrollY);
+  verify(
+    Math.abs(catalogScrollAtDetailTop - catalogScrollBeforeDetail) < 2,
+    "Overscroll at the top of product detail does not move the catalog behind it",
+    { catalogScrollBeforeDetail, catalogScrollAtDetailTop },
+  );
+  await page.evaluate(() => {
+    const detailPage = document.querySelector("#product-page");
+    detailPage.scrollTop = detailPage.scrollHeight;
+  });
+  await page.mouse.wheel(0, 900);
+  const catalogScrollAtDetailBottom = await page.evaluate(() => window.scrollY);
+  verify(
+    Math.abs(catalogScrollAtDetailBottom - catalogScrollBeforeDetail) < 2,
+    "Overscroll at the bottom of product detail does not move the catalog behind it",
+    { catalogScrollBeforeDetail, catalogScrollAtDetailBottom },
+  );
+
+  await page.evaluate(() => { document.querySelector("#product-page").scrollTop = 520; });
+  await page.waitForFunction(() =>
+    Math.abs(Number(window.history.state?.jbProductScrollY) - 520) < 15,
+    null,
+    { timeout: 5000 },
+  );
+  const savedProductScrollBeforeBack = await page.evaluate(() => window.history.state?.jbProductScrollY ?? null);
+  verify(
+    Math.abs(Number(savedProductScrollBeforeBack) - 520) < 15,
+    "Product-detail scroll persistence stores the latest settled position before Back",
+    { savedProductScrollBeforeBack },
+  );
+  await page.goBack();
+  await page.locator("#product-page").waitFor({ state: "hidden", timeout: 10000 });
+  await page.waitForFunction(() => Math.abs(window.scrollY - 620) < 12, null, { timeout: 5000 });
+  verify(
+    Math.abs(await page.evaluate(() => window.scrollY) - 620) < 12,
+    "Browser Back restores the catalog scroll position",
+  );
+  await page.goForward();
+  await page.locator("#product-page:not([hidden]) #product-page-title").waitFor({ state: "visible", timeout: 15000 });
+  await page.waitForFunction(() => {
+    const detail = document.querySelector("#product-page");
+    return Boolean(detail && Math.abs(detail.scrollTop - 520) < 15);
+  }, null, { timeout: 10000 });
+  const restoredProductScrollState = await page.locator("#product-page").evaluate(element => ({
+    scrollTop: element.scrollTop,
+    scrollHeight: element.scrollHeight,
+    clientHeight: element.clientHeight,
+    historyScrollY: window.history.state?.jbProductScrollY ?? null,
+    restoration: element.dataset.historyScrollRestoration,
+  }));
+  verify(
+    Math.abs(restoredProductScrollState.scrollTop - 520) < 15,
+    "Browser Forward restores the product-detail scroll position",
+    restoredProductScrollState,
+  );
+  await page.locator("#back-to-catalog").click();
+  await page.locator("#product-page").waitFor({ state: "hidden", timeout: 10000 });
+  verify(
+    Math.abs(await page.evaluate(() => window.scrollY) - 620) < 12,
+    "Closing product detail returns to the preserved catalog position",
+  );
+
   await page.locator('#product-grid [data-product="amber-night"]').click();
-  await page.locator("#product-dialog[open]").waitFor({ state: "visible" });
+  await page.locator("#product-page:not([hidden]) #add-product-to-order").waitFor({ state: "visible" });
   verify((await page.locator("#add-product-to-order").innerText()).includes("Añadir al pedido"), "Available product detail exposes the order action");
   await page.locator("#add-product-to-order").click();
   await page.locator("#order-dialog[open]").waitFor({ state: "visible" });
   verify((await page.locator("#open-order-dialog").innerText()).includes("(1)"), "Adding the first product opens the cart with one item");
 
   await page.locator("#close-order-dialog").click();
+  await page.locator("#product-page").waitFor({ state: "hidden" });
+  await page.locator("#storefront-main").waitFor({ state: "visible" });
+  verify(await page.locator("#product-page").isHidden(), "Adding a product to the order returns the customer to the catalog");
   await page.locator('#product-grid [data-product="yara-candy"]').click();
-  await page.locator("#product-dialog[open]").waitFor({ state: "visible" });
-  verify((await page.locator("#product-detail").innerText()).includes("Bajo pedido"), "On-order availability is shown in product detail");
+  await page.waitForFunction(() =>
+    document.querySelector("#product-page-title")?.textContent?.trim() === "Yara Candy" &&
+    document.querySelector("#product-detail .product-detail-availability")?.getAttribute("data-availability") === "on-order",
+    null,
+    { timeout: 15000 },
+  );
+  await page.locator("#product-page:not([hidden]) #add-product-to-order").waitFor({ state: "visible" });
+  const onOrderDetailText = await page.locator("#product-detail").innerText();
+  const onOrderAvailabilityBadge = page.locator("#product-detail .product-detail-availability");
+  const onOrderAvailability = await onOrderAvailabilityBadge.getAttribute("data-availability").catch(() => null);
+  const onOrderAvailabilityLabel = await onOrderAvailabilityBadge.innerText().catch(() => "");
+  verify(
+    onOrderAvailability === "on-order" && onOrderAvailabilityLabel.includes("Bajo pedido") && onOrderDetailText.includes("Bajo pedido"),
+    "On-order availability is shown in product detail",
+    {
+      detailText: onOrderDetailText,
+      availabilityAttribute: onOrderAvailability,
+      availabilityLabel: onOrderAvailabilityLabel,
+    },
+  );
   await page.locator("#add-product-to-order").click();
   await page.locator("#order-dialog[open]").waitFor({ state: "visible" });
+  await page.locator("#product-page").waitFor({ state: "hidden" });
+  await page.locator("#storefront-main").waitFor({ state: "visible" });
+  verify(await page.locator("#product-page").isHidden(), "Adding an on-order product also returns the customer to the catalog");
   const itemCountAfterAdd = await page.locator(".order-cart-row").count();
   verify(itemCountAfterAdd === 2, "Available and on-order products coexist in one cart", { itemCount: itemCountAfterAdd });
 
@@ -292,14 +447,56 @@ try {
   verify(await page.locator(".order-cart-row").count() === 0, "Clear cart resets the local customer order");
   verify(await page.locator("#send-order-whatsapp").isHidden(), "Empty cart hides the WhatsApp submit action");
   await page.locator("#close-order-dialog").click();
+  await page.locator("#storefront-main").waitFor({ state: "visible" });
 
-  await page.locator("#next-page").click();
+  const paginationStateBeforeNext = await page.evaluate(() => ({
+    pageLabel: document.querySelector("#page-label")?.textContent?.trim() || "",
+    nextDisabled: Boolean(document.querySelector("#next-page")?.disabled),
+    catalogCount: document.querySelector("#catalog-count")?.textContent?.trim() || "",
+    query: new URL(location.href).searchParams.get("q") || "",
+    pageParam: new URL(location.href).searchParams.get("page") || "1",
+    visibleProductSlugs: [...document.querySelectorAll("#product-grid [data-product]")].map(node => node.getAttribute("data-product")),
+    historyPage: window.history.state?.jbCatalogPage ?? null,
+  }));
+  verify(
+    !paginationStateBeforeNext.nextDisabled && paginationStateBeforeNext.pageLabel === "Página 1 de 2",
+    "Second catalog page is available after closing the order dialog",
+    paginationStateBeforeNext,
+  );
+  const orderDialogOpenBeforePagination = await page.locator("#order-dialog").evaluate(dialog => dialog.open);
+  verify(
+    orderDialogOpenBeforePagination === false,
+    "Order dialog is fully closed before continuing the catalog flow",
+    { orderDialogOpen: orderDialogOpenBeforePagination },
+  );
+  const pageTwoResponsePromise = page.waitForResponse(response => {
+    const url = new URL(response.url());
+    return response.request().method() === "GET" &&
+      url.pathname === "/api/catalog" &&
+      url.searchParams.get("page") === "2";
+  }, { timeout: 10000 }).catch(() => null);
+  // The dedicated catalog-navigation audit exercises the real pointer click.
+  // Trigger this same button's click event to isolate the later commercial
+  // scenario from native dialog/backdrop pointer hit-testing.
+  await page.locator("#next-page").evaluate(button => button.click());
+  const pageTwoResponse = await pageTwoResponsePromise;
+  verify(
+    Boolean(pageTwoResponse && pageTwoResponse.status() === 200),
+    "Next-page control requests the second synthetic catalog page",
+    { responseStatus: pageTwoResponse?.status() ?? null, paginationStateBeforeNext },
+  );
   await page.waitForFunction(() => document.querySelectorAll('#product-grid [data-product="sold-out-fragrance"]').length === 1, null, { timeout: 15000 });
   await page.locator('#product-grid [data-product="sold-out-fragrance"]').click();
-  await page.locator("#product-dialog[open]").waitFor({ state: "visible" });
+  await page.waitForFunction(() =>
+    document.querySelector("#product-page-title")?.textContent?.trim() === "Fragancia Agotada" &&
+    document.querySelector("#product-detail .product-detail-availability")?.getAttribute("data-availability") === "out-of-stock",
+    null,
+    { timeout: 15000 },
+  );
+  await page.locator("#product-page:not([hidden]) #add-product-to-order").waitFor({ state: "visible" });
   verify(await page.locator("#add-product-to-order").isDisabled(), "Out-of-stock product cannot be added to the customer order");
   verify((await page.locator("#product-detail").innerText()).includes("Agotado"), "Out-of-stock status remains visible in product detail");
-  await page.locator("#close-dialog").click();
+  await page.locator("#back-to-catalog").click();
 
   const popupPromise = page.waitForEvent("popup", { timeout: 30000 });
   await page.locator("#catalog-pdf-download").click();

@@ -2,10 +2,11 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-const [css, storefrontHtml, storeScript, adminHtml, worker, workflow] = await Promise.all([
+const [css, storefrontHtml, storeScript, productDetailPageScript, adminHtml, worker, workflow] = await Promise.all([
   readFile(new URL("../public/assets/styles.css", import.meta.url), "utf8"),
   readFile(new URL("../public/index.html", import.meta.url), "utf8"),
   readFile(new URL("../public/assets/store.js", import.meta.url), "utf8"),
+  readFile(new URL("../public/assets/product-detail-page.mjs", import.meta.url), "utf8"),
   readFile(new URL("../public/admin/index.html", import.meta.url), "utf8"),
   readFile(new URL("../public/admin/sw.js", import.meta.url), "utf8"),
   readFile(new URL("../.github/workflows/jb-expert-qa.yml", import.meta.url), "utf8")
@@ -13,18 +14,18 @@ const [css, storefrontHtml, storeScript, adminHtml, worker, workflow] = await Pr
 
 test("Final storefront fixes are loaded through versioned assets", () => {
   assert.match(storefrontHtml, /styles\.css\?v=\d{8}-[a-z0-9-]+/u);
-  assert.match(storefrontHtml, /store\.js\?v=20261203-commercial-order-block5-v1/u);
+  assert.match(storefrontHtml, /store\.js\?v=20261204-search-history-backfix-v2/u);
 });
 
 test("Final Admin stylesheet and PWA shell versions are aligned", () => {
   assert.match(adminHtml, /styles\.css\?v=\d{8}-[a-z0-9-]+/u);
-  assert.match(worker, /perfumeria-jb-admin-shell-v60/u);
+  assert.match(worker, /perfumeria-jb-admin-shell-v61/u);
   assert.match(worker, /"\/assets\/admin-mobile-pwa\.css"/u);
 });
 
 test("Dynamic storefront product and detail images reserve intrinsic dimensions", () => {
   assert.match(storeScript, /escapeHtml\(cover\)[\s\S]*?width="1000" height="1000" loading="lazy"/u);
-  assert.match(storeScript, /escapeHtml\(src\)[\s\S]*?width="1000" height="1000" loading="lazy"/u);
+  assert.match(productDetailPageScript, /escapeHtml\(images\[0\]\)[\s\S]*?width="1200" height="1200" fetchpriority="high"/u);
 });
 
 test("Admin visual QA runs on an isolated simulated preview, not the Access-protected live route", () => {
@@ -84,6 +85,6 @@ test("Uniform product cards do not clip product names, inspiration labels or des
 
 test("Hybrid payment forms load the refreshed Admin assets and PWA shell", () => {
   assert.ok(adminHtml.includes("admin-mobile-pwa.css?v=20261202-hybrid-payments-v1"));
-  assert.ok(adminHtml.includes("admin-v2.js?v=20261203-shared-catalog-v1"));
-  assert.match(worker, /perfumeria-jb-admin-shell-v60/u);
+  assert.ok(adminHtml.includes("admin-v2.js?v=20261204-pdf-clean-v1"));
+  assert.match(worker, /perfumeria-jb-admin-shell-v61/u);
 });

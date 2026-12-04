@@ -6,6 +6,7 @@ const html = await readFile(new URL("../public/admin/index.html", import.meta.ur
 const script = await readFile(new URL("../public/assets/admin-v2.js", import.meta.url), "utf8");
 const adminScript = script;
 const storeScript = await readFile(new URL("../public/assets/store.js", import.meta.url), "utf8");
+const historyScript = await readFile(new URL("../public/assets/product-history-navigation.mjs", import.meta.url), "utf8");
 const navigationScript = await readFile(new URL("../public/assets/admin-navigation.js", import.meta.url), "utf8");
 const styles = await readFile(new URL("../public/assets/styles.css", import.meta.url), "utf8");
 
@@ -185,10 +186,13 @@ test("Public catalog URL is derived from the app path and copied with a manual f
 });
 
 test("Storefront search debounces typing and aborts requests made obsolete by newer filters", () => {
-  assert.match(storeScript, /const CATALOG_SEARCH_DEBOUNCE_MS = 280/u);
-  assert.match(storeScript, /let searchDebounceTimer = null/u);
-  assert.match(storeScript, /setTimeout\(\(\) => \{[\s\S]*?loadCatalog\(\);[\s\S]*?\}, CATALOG_SEARCH_DEBOUNCE_MS\)/u);
-  assert.match(storeScript, /clearTimeout\(searchDebounceTimer\)/u);
+  assert.match(historyScript, /debounceMs = 280/u);
+  assert.match(historyScript, /function bindSearchInput\(/u);
+  assert.match(historyScript, /input\?\.addEventListener\("input"/u);
+  assert.match(historyScript, /setTimeout\(\(\) => \{[\s\S]*?loadCatalog\(\);[\s\S]*?\}, debounceMs\)/u);
+  assert.match(historyScript, /clearTimeout\(timer\)/u);
+  assert.match(historyScript, /abortCurrentRequest\?\.\(\)/u);
+  assert.match(storeScript, /productHistoryNavigation\.bindSearchInput\(/u);
   assert.match(storeScript, /catalogAbortController\?\.abort\(\)/u);
   assert.match(storeScript, /signal: controller\.signal/u);
   assert.match(storeScript, /error\?\.name === "AbortError"/u);

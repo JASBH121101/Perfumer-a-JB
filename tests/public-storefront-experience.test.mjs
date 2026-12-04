@@ -7,6 +7,10 @@ const store = readFileSync(new URL("../public/assets/store.js", import.meta.url)
 const advisor = readFileSync(new URL("../public/assets/advisor-ui.js", import.meta.url), "utf8");
 const worker = readFileSync(new URL("../src/worker/index.mjs", import.meta.url), "utf8");
 const css = readFileSync(new URL("../public/assets/styles.css", import.meta.url), "utf8");
+const shopifyCss = readFileSync(new URL("../public/assets/shopify-catalog.css", import.meta.url), "utf8");
+const historyNavigation = readFileSync(new URL("../public/assets/product-history-navigation.mjs", import.meta.url), "utf8");
+const commercialUi = readFileSync(new URL("../public/assets/catalog-commercial-ui.mjs", import.meta.url), "utf8");
+const detailPage = readFileSync(new URL("../public/assets/product-detail-page.mjs", import.meta.url), "utf8");
 
 test("public page proceeds from the hero directly to the catalogue", () => {
   const heroIndex = html.indexOf('<section class="hero hero-image"');
@@ -79,14 +83,18 @@ test("Advisor UI is removed from the initial store bundle and loaded on demand",
 });
 
 
-test("catalogue cancels obsolete requests and keeps search debounce", () => {
+test("catalogue cancels obsolete requests and keeps the debounced search in its navigation module", () => {
   assert.match(store, /let catalogAbortController = null/u);
   assert.match(store, /async function request\(url, \{ signal \} = \{\}\)/u);
   assert.match(store, /catalogAbortController\?\.abort\(\)/u);
   assert.match(store, /signal: controller\.signal/u);
   assert.match(store, /error\?\.name === "AbortError"/u);
-  assert.match(store, /CATALOG_SEARCH_DEBOUNCE_MS = 280/u);
-  assert.match(store, /function loadCatalogImmediately\(\)/u);
+  assert.match(historyNavigation, /debounceMs = 280/u);
+  assert.match(historyNavigation, /function bindSearchInput\(/u);
+  assert.match(historyNavigation, /clearTimeout\(timer\)/u);
+  assert.match(historyNavigation, /abortCurrentRequest\?\.\(\)/u);
+  assert.match(store, /productHistoryNavigation\.bindSearchInput\(/u);
+  assert.match(store, /function loadCatalogImmediately\(options = \{\}\)/u);
 });
 
 test("first catalogue load uses accessible skeletons and reduced-motion styling", () => {
@@ -114,7 +122,7 @@ test("product card buttons use their visible content as the accessible name", ()
 
 test("catalogue skeletons are constructed through DOM APIs without HTML sinks", () => {
   const start = store.indexOf("function renderCatalogSkeletons()");
-  const end = store.indexOf("\nasync function loadCatalog()", start);
+  const end = store.indexOf("\nasync function loadCatalog(", start);
   assert.ok(start >= 0 && end > start);
   const renderer = store.slice(start, end);
   assert.ok(renderer.includes("document.createDocumentFragment()"));
@@ -137,9 +145,9 @@ test("segment options are built with DOM APIs rather than a dynamic HTML sink", 
 test("storefront and Admin point to refreshed accessible CSS and JS assets", () => {
   const admin = readFileSync(new URL("../public/admin/index.html", import.meta.url), "utf8");
   assert.ok(html.includes("styles.css?v=20261203-shopify-readable-mobile-v1"));
-  assert.ok(html.includes("store.js?v=20261203-commercial-order-block5-v1"));
+  assert.ok(html.includes("store.js?v=20261204-search-history-backfix-v2"));
   assert.match(admin, /styles\.css\?v=\d{8}-[a-z0-9-]+/u);
-  assert.ok(html.includes("catalog-sharing.css?v=20261203-shopify-readable-mobile-v1"));
+  assert.ok(html.includes("catalog-sharing.css?v=20261204-block4-a11y-v2"));
 });
 
 
@@ -147,7 +155,7 @@ test("product-detail WhatsApp links are derived from validated phone digits, not
   assert.match(store, /function safeWhatsAppContactUrl\(contact, message = ""\)/u);
   assert.match(store, /digits\.length < 8 \|\| digits\.length > 15/u);
   assert.match(store, /return "https:\/\/wa\.me\/" \+ digits \+ \(query \? "\?text=" \+ encodeURIComponent\(query\) : ""\)/u);
-  assert.match(store, /contacts\.map\(contact => safeWhatsAppContactUrl\(contact, inquiryMessage\)\)\.filter\(Boolean\)/u);
+  assert.match(detailPage, /contacts\.map\(contact => safeWhatsAppContactUrl\(contact, inquiryMessage\)\)\.filter\(Boolean\)/u);
   assert.doesNotMatch(store, /href="\$\{escapeHtml\(contact\.url\)\}"/u);
 });
 
@@ -177,9 +185,65 @@ test("storefront product category label renders beside product details, never ov
 
 
 test("storefront cards and product details show the real public availability state", () => {
-  assert.match(store, /getAvailabilityPresentation\(product\.availability\)/u);
+  assert.match(detailPage, /getAvailabilityPresentation\(product\.availability\)/u);
   assert.match(store, /class="product-availability" data-availability=/u);
-  assert.match(store, /product-detail-availability/u);
-  assert.match(store, /buildProductInquiryMessage/u);
-  assert.match(store, /safeWhatsAppContactUrl\(contact, inquiryMessage\)/u);
+  assert.match(detailPage, /product-detail-availability/u);
+  assert.match(detailPage, /buildProductInquiryMessage/u);
+  assert.match(detailPage, /safeWhatsAppContactUrl\(contact, inquiryMessage\)/u);
+});
+
+
+test("product detail is a full in-page view, not a floating dialog", () => {
+  assert.match(html, /<main id="storefront-main">/u);
+  assert.match(html, /<main id="product-page" class="product-page" hidden/u);
+  assert.match(html, /id="product-detail" class="product-detail-page"/u);
+  assert.equal(html.includes('id="product-dialog"'), false);
+  assert.match(store, /function hideProductPage\(/u);
+  assert.match(store, /page\.hidden = false/u);
+  assert.match(store, /catalogue\.hidden = true/u);
+  assert.match(store, /document\.body\.classList\.add\("is-product-page"\)/u);
+  assert.doesNotMatch(store, /\$\("#product-dialog"\)\.showModal\(\)/u);
+  assert.match(store, /\$\("#back-to-catalog"\)\.addEventListener\("click", closeProductDetail\)/u);
+});
+
+test("product page presents gallery, olfactory notes and real related products", () => {
+  assert.match(detailPage, /id="product-main-image"/u);
+  assert.match(detailPage, /data-product-image-index/u);
+  assert.match(detailPage, /function relatedProductMarkup\(product\)/u);
+  assert.match(store, /currentCatalogProducts/u);
+  assert.match(detailPage, /topNotes/u);
+  assert.match(detailPage, /heartNotes/u);
+  assert.match(detailPage, /baseNotes/u);
+  assert.match(shopifyCss, /\.product-detail-layout\{display:grid;grid-template-columns/u);
+  assert.match(shopifyCss, /\.product-olfactory-note-grid\{display:grid;grid-template-columns:repeat\(3/u);
+  assert.match(shopifyCss, /\.related-product-grid\{display:grid/u);
+});
+
+test("product detail retains order, WhatsApp, advisor and share actions", () => {
+  assert.match(detailPage, /id="add-product-to-order"/u);
+  assert.match(detailPage, /id="product-advisor-action"/u);
+  assert.match(detailPage, /safeWhatsAppContactUrl\(contact, inquiryMessage\)/u);
+  assert.match(detailPage, /id="copy-product-link"/u);
+  assert.match(detailPage, /id="share-product-link"/u);
+  assert.match(store, /hideProductPage\(\)/u);
+  assert.match(commercialUi, /const productPage = \$\("#product-page"\)/u);
+});
+
+
+test("product detail isolates scroll chaining and persists catalog/product history positions", () => {
+  assert.match(shopifyCss, /body\.is-product-page\{overflow:hidden/u);
+  assert.match(shopifyCss, /\.product-page\{[\s\S]*?position:fixed[\s\S]*?overflow-y:auto[\s\S]*?overscroll-behavior-y:contain/u);
+  assert.match(store, /history\.scrollRestoration = "manual"/u);
+  assert.match(historyNavigation, /jbCatalogScrollY/u);
+  assert.match(historyNavigation, /jbProductScrollY/u);
+  assert.match(store, /restoreCatalogScrollFromHistory\(\)/u);
+  assert.match(store, /loadCatalog\(\{ preserveHistoryScroll: true \}\)/u);
+  assert.match(historyNavigation, /root\.style\.scrollBehavior = "auto"/u);
+});
+
+
+test("direct product routes are closable without browser-back navigation to an external page", () => {
+  assert.ok(store.includes("function showProductFromCurrentRoute(slug, { direct = false } = {})"));
+  assert.ok(store.includes("showProductFromCurrentRoute(state.productSlug, { direct: true })"));
+  assert.ok(store.includes("history.state?.jbProductDirect !== true"));
 });

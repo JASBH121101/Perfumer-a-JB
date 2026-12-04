@@ -30,10 +30,11 @@ test("legacy category and segment links remain readable", () => {
   assert.equal(route.collection, "classification:inspiracion");
 });
 
-test("browser history treats product modal changes separately from catalogue route changes", () => {
+test("browser history treats product page changes separately from catalogue route changes", () => {
   const catalogue = { page: 2, query: "ambar", category: "perfumes", segment: "family:arabe", collection: "family:arabe" };
   assert.equal(hasShopifyCatalogRouteChanged(catalogue, { ...catalogue, productSlug: "amber-night" }), false);
   assert.equal(hasShopifyCatalogRouteChanged(catalogue, { ...catalogue, page: 1 }), true);
+  assert.equal(hasShopifyCatalogRouteChanged(catalogue, { ...catalogue, query: "santal" }), true);
   assert.equal(hasShopifyCatalogRouteChanged(catalogue, { ...catalogue, collection: "category:perfumes" }), true);
 });
 
@@ -77,17 +78,39 @@ test("collection navigation and product sharing are connected to the storefront"
   const { readFile } = await import("node:fs/promises");
   const html = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
   const store = await readFile(new URL("../public/assets/store.js", import.meta.url), "utf8");
+  const historyNavigation = await readFile(new URL("../public/assets/product-history-navigation.mjs", import.meta.url), "utf8");
+  const productDetail = await readFile(new URL("../public/assets/product-detail-page.mjs", import.meta.url), "utf8");
   const css = await readFile(new URL("../public/assets/shopify-catalog.css", import.meta.url), "utf8");
   assert.ok(html.includes('id="collection-navigation"'));
-  assert.ok(html.includes("shopify-catalog.css?v=20261203-shopify-navigation-v1"));
+  assert.ok(html.includes("shopify-catalog.css?v=20261204-product-scroll-block2-v1"));
   assert.match(store, /renderCollectionNavigation(data.collections || [])/u);
   assert.match(store, /history.pushState/u);
-  assert.match(store, /jbProductModal: false/u);
+  assert.match(store, /jbProductPage: false/u);
   assert.match(store, /window\.addEventListener\("popstate"/u);
   assert.match(store, /hasShopifyCatalogRouteChanged\(previous, next\)/u);
-  assert.match(store, /id="copy-product-link"/u);
-  assert.match(store, /id="share-product-link"/u);
+  assert.match(historyNavigation, /syncCatalogUrl\(\{ push: hasShopifyCatalogRouteChanged\(previousRoute, state\) \}\)/u);
+  assert.match(productDetail, /id="copy-product-link"/u);
+  assert.match(productDetail, /id="share-product-link"/u);
   assert.match(css, /\.collection-nav-link\[aria-pressed="true"\]/u);
+});
+
+
+test("search debounce preserves confirmed browser history through the shared navigation module", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const store = await readFile(new URL("../public/assets/store.js", import.meta.url), "utf8");
+  const navigation = await readFile(new URL("../public/assets/product-history-navigation.mjs", import.meta.url), "utf8");
+  const start = navigation.indexOf("function bindSearchInput(");
+  const end = navigation.indexOf("\n  function persistProductScrollPosition", start);
+  const handler = navigation.slice(start, end);
+  assert.ok(store.includes("productHistoryNavigation.bindSearchInput("));
+  assert.ok(store.includes("searchNavigation.cancel();"));
+  assert.ok(handler.includes('input?.addEventListener("input", event => {'));
+  assert.ok(handler.includes("previousConfirmedRoute = readShopifyCatalogRoute(location.search)"));
+  assert.ok(handler.includes("const previousRoute = previousConfirmedRoute || readShopifyCatalogRoute(location.search)"));
+  assert.ok(handler.includes("syncCatalogUrl({ push: hasShopifyCatalogRouteChanged(previousRoute, state) })"));
+  assert.ok(handler.includes("previousConfirmedRoute = null"));
+  assert.doesNotMatch(handler, /syncCatalogUrl\(\);/u,
+    "Typing must not replace the confirmed history entry before the debounced search is committed");
 });
 
 
@@ -98,4 +121,49 @@ test("Shopify mobile product cards keep inspiration, availability and action lab
   assert.ok(styles.includes(".product-info .product-inspiration{font-size:12px!important;}"));
   assert.ok(styles.includes(".product-bottom .text-link{font-size:12px;}"));
   assert.ok(sharing.includes(".product-availability{font-size:12px}"));
+});
+
+
+test("product detail has isolated scroll and catalog history restores route and scroll state", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const store = await readFile(new URL("../public/assets/store.js", import.meta.url), "utf8");
+  const historyNavigation = await readFile(new URL("../public/assets/product-history-navigation.mjs", import.meta.url), "utf8");
+  const html = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
+  const css = await readFile(new URL("../public/assets/shopify-catalog.css", import.meta.url), "utf8");
+  assert.match(store, /history\.scrollRestoration = "manual"/u);
+  assert.match(store, /loadCatalog\(\{ preserveHistoryScroll: true \}\)/u);
+  assert.match(store, /rememberProductScrollPosition\(state\.productSlug, currentProductPage\.scrollTop\)/u);
+  assert.match(store, /productHistoryNavigation\.clearPendingScrollPersistence\(\)/u);
+  assert.match(historyNavigation, /jbCatalogScrollY/u);
+  assert.match(historyNavigation, /jbProductScrollY/u);
+  assert.match(historyNavigation, /restoreCatalogScrollFromHistory\(fallback = 0\)/u);
+  assert.match(historyNavigation, /root\.style\.scrollBehavior = "auto"/u);
+  assert.match(historyNavigation, /setTimeout\(persistCatalogScrollPosition, 140\)/u);
+  assert.match(historyNavigation, /setTimeout\(persistProductScrollPosition, 120\)/u);
+  assert.match(historyNavigation, /jbProductScrollY: top/u);
+  assert.match(css, /body\.is-product-page\{overflow:hidden/u);
+  assert.match(css, /\.product-page\{[\s\S]*?position:fixed[\s\S]*?overflow-y:auto[\s\S]*?overscroll-behavior-y:contain/u);
+  assert.ok(html.includes("store.js?v=20261204-search-history-backfix-v2"));
+});
+
+
+
+test("direct product links persist as product history entries without requiring a prior catalog entry", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const store = await readFile(new URL("../public/assets/store.js", import.meta.url), "utf8");
+  assert.ok(store.includes("showProductFromCurrentRoute(state.productSlug, { direct: true })"));
+  assert.ok(store.includes("jbProductDirect: direct || history.state?.jbProductDirect === true"));
+  assert.ok(store.includes("history.state?.jbProductDirect !== true"));
+  assert.ok(store.includes("jbProductDirect: false"));
+});
+
+test("product history navigation retains the per-product scroll position independently of transient history state", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const source = await readFile(new URL("../public/assets/product-history-navigation.mjs", import.meta.url), "utf8");
+  assert.match(source, /const productScrollPositions = new Map\(\)/u);
+  assert.match(source, /function rememberProductScrollPosition\(slug, value\)/u);
+  assert.match(source, /function readProductScrollPosition\(slug\)/u);
+  assert.match(source, /productScrollPositions\.get\(key\)/u);
+  assert.match(source, /rememberProductScrollPosition\(state\.productSlug, page\.scrollTop\)/u);
+  assert.match(source, /jbProductScrollY: top/u);
 });

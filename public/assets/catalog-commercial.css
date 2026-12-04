@@ -127,7 +127,7 @@
 .order-dialog-footer [hidden]{display:none!important}
 @media(max-width:650px){
   .catalog-commercial-actions{display:grid;grid-template-columns:1fr 1fr;width:100%;gap:8px;margin-top:8px}
-  .catalog-commercial-actions .button{width:100%;min-width:0;padding:10px 8px;font-size:11px}
+  .catalog-commercial-actions .button{width:100%;min-width:0;padding:10px 8px;font-size:12px}
   .order-dialog{width:calc(100% - 16px);max-height:calc(90dvh - env(safe-area-inset-top,0px))}
   .order-dialog-inner{padding:18px 14px}
   .order-dialog-heading .dialog-close{right:-10px;top:-10px}
@@ -135,4 +135,11 @@
   .order-cart-remove{grid-column:1/-1;width:100%}
   .order-dialog-footer{display:grid;grid-template-columns:1fr}
   .order-dialog-footer .button{width:100%}
+}
+
+/* Block 4 — WCAG non-text contrast for public catalog actions in both color schemes. */
+#catalog-pdf-download{border-color:var(--gold-contrast);color:var(--gold-contrast)}
+@media(prefers-color-scheme:dark){
+  #catalog-pdf-download{border-color:#e4c98e;color:#e4c98e}
+  #open-order-dialog{border:1px solid #e4c98e;background:#e4c98e;color:#171411}
 }

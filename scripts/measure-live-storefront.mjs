@@ -239,7 +239,7 @@ async function runSample(browser, variant, viewport, iteration) {
     pending: images.filter((image) => !image.complete).length
   }));
 
-  let detailInteraction = { attempted: false, status: null, durationMs: null, dialogOpened: false };
+  let detailInteraction = { attempted: false, status: null, durationMs: null, productPageOpened: false };
   if (initialProductCards > 0 && iteration === 0) {
     const firstProduct = page.locator("#product-grid [data-product]").first();
     const productSlug = await firstProduct.getAttribute("data-product");
@@ -250,7 +250,7 @@ async function runSample(browser, variant, viewport, iteration) {
         url.pathname !== "/api/catalog";
     }, { timeout: 45000 }).catch(() => null);
     await firstProduct.click();
-    const dialogOpened = await page.locator("#product-dialog[open]")
+    const productPageOpened = await page.locator("#product-page:not([hidden])")
       .waitFor({ state: "visible", timeout: 45000 })
       .then(() => true)
       .catch(() => false);
@@ -266,7 +266,7 @@ async function runSample(browser, variant, viewport, iteration) {
         durationMs: record?.durationMs ?? null,
         pathname: url.pathname,
         productSlug,
-        dialogOpened,
+        productPageOpened,
       };
     } else {
       detailInteraction = {
@@ -274,13 +274,13 @@ async function runSample(browser, variant, viewport, iteration) {
         status: null,
         durationMs: null,
         productSlug,
-        dialogOpened,
-        error: dialogOpened
-          ? "Product dialog opened without an observed detail API response"
-          : "Product detail did not open and no detail API response was observed",
+        productPageOpened,
+        error: productPageOpened
+          ? "Product page opened without an observed detail API response"
+          : "Product page did not open and no detail API response was observed",
       };
     }
-    if (dialogOpened) await page.locator("#close-dialog").click().catch(() => {});
+    if (productPageOpened) await page.locator("#back-to-catalog").click().catch(() => {});
   }
 
   const searchPromise = page.waitForResponse((response) => {
@@ -403,8 +403,9 @@ const checks = {
   publishedMainSearchResponded: baseline.every((item) => item.search.status === 200),
   candidateSearchResponded: candidate.every((item) => item.search.status === 200),
   detailReadSucceededWhenProductsExist: results.every((item) =>
-    !item.productDetail.attempted ||
-    (item.productDetail.status === 200 && item.productDetail.dialogOpened === true)
+    !item.productDetail.attempted || item.productDetail.status === 200
+  ) && candidate.every((item) =>
+    !item.productDetail.attempted || item.productDetail.productPageOpened === true
   ),
   noApiWriteRequests: nonGetCount(results) === 0,
   noApiRequestFailures: apiFailureCount(results) === 0,

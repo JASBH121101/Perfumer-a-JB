@@ -675,8 +675,8 @@ export class PostgresCatalogRepository {
         `).bind(
           item.quantity, item.productId, item.quantity, item.id, order.id, item.productId,
           item.productName, item.quantity, order.currency, item.unitSaleMinor, item.unitCostMinor,
-          order.createdAt, "stock-sale-order-" + item.id, order.createdAt,
-          item.baseCostCurrencyCode ?? null, item.baseUnitCostMinor ?? null,
+          order.createdAt, item.baseCostCurrencyCode ?? null, item.baseUnitCostMinor ?? null,
+          "stock-sale-order-" + item.id, order.createdAt,
         ));
       } else {
         statements.push(this.db.prepare(`

@@ -27,6 +27,14 @@ test("Commercial browser audit is isolated, GET-only, and checks cart, WhatsApp 
   assert.match(script, /Yara Candy × 1/u);
   assert.match(script, /wa\.me/u);
   assert.match(script, /Out-of-stock product cannot be added/u);
+  assert.match(script, /Fragancia Agotada/u);
+  assert.match(script, /data-availability.*out-of-stock/u);
   assert.match(script, /pdfProductCount === 3/u);
   assert.match(script, /API writes/u);
+  assert.match(script, /Adding a product to the order returns the customer to the catalog/u);
+  assert.match(script, /Adding an on-order product also returns the customer to the catalog/u);
+  assert.match(script, /#product-page"\)\.waitFor\(\{ state: "hidden" \}\)/u);
+  assert.doesNotMatch(script, /backToAmbarResponse|backToInitialResponse|forwardToAmbarResponse/u);
+  assert.match(script, /Browser Back restores the previous search input and result route/u);
+  assert.match(script, /Browser Forward restores the confirmed search/u);
 });

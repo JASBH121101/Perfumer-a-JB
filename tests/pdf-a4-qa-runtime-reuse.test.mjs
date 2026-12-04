@@ -7,8 +7,15 @@ const qaWorkflow = read(".github/workflows/jb-expert-qa.yml");
 const framingWorkflow = read(".github/workflows/product-image-framing-tests.yml");
 
 test("PDF A4 visual audit reuses the Chromium runtime installed by JB Expert QA", () => {
-  const chromiumInstallations = qaWorkflow.match(/playwright install --with-deps chromium/gu) ?? [];
-  assert.equal(chromiumInstallations.length, 1, "JB Expert QA must install Chromium only once per job");
+  const chromiumInstallations = qaWorkflow.match(/install chromium/gu) ?? [];
+  assert.equal(chromiumInstallations.length, 1, "JB Expert QA must install Chromium only when it is not already available");
+  assert.doesNotMatch(qaWorkflow, /install --with-deps chromium/u, "Do not reinstall system dependencies on every run");
+  assert.match(qaWorkflow, /chromium\.executablePath\(\)/u);
+  assert.match(qaWorkflow, /if \[\[ -x "\$chromium_path" \]\]/u);
+  const installStart = qaWorkflow.indexOf("- name: Instalar Chromium para la suite visual de JB Expert QA");
+  const installEnd = qaWorkflow.indexOf("\n      - name:", installStart + 1);
+  const installStep = qaWorkflow.slice(installStart, installEnd);
+  assert.ok(installStep.includes("PLAYWRIGHT_MODULE: ${{ runner.temp }}/jb-expert-qa/node_modules/playwright/index.mjs"));
   assert.match(qaWorkflow, /PLAYWRIGHT_MODULE: \$\{\{ runner\.temp \}\}\/jb-expert-qa\/node_modules\/playwright\/index\.mjs[\s\S]*?node scripts\/audit-catalog-pdf-layout\.mjs/u);
   assert.match(qaWorkflow, /name: product-image-pdf-a4-evidence/u);
   assert.match(qaWorkflow, /pdf-catalog-layout-evidence\/catalog-preview\.pdf/u);

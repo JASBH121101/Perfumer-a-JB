@@ -68,7 +68,7 @@ test("Credits module separates customer form, customer directory and credit port
   assert.match(panel,/id="credit-payment-dialog"/u);
 });
 
-test("PDF module separates product filters from design, campaign and watermark options",()=>{
+test("PDF module separates product filters from design and campaign options",()=>{
   const start=html.indexOf('id="admin-panel-pdf"');
   const end=html.indexOf('id="pdf-design-dialog"',start);
   const panel=html.slice(start,end);
@@ -81,9 +81,11 @@ test("PDF module separates product filters from design, campaign and watermark o
   assert.match(panel,/data-operation-action="open-pdf-design"/u);
   assert.match(html,/id="pdf-template"/u);
   assert.match(html,/id="pdf-campaign"/u);
-  assert.match(html,/id="pdf-watermark-mode"/u);
-  assert.match(html,/id="pdf-watermark-opacity"/u);
-  assert.match(html,/id="pdf-watermark-size"/u);
+  const dialogStart=html.indexOf('<dialog id="pdf-design-dialog"');
+  const dialogEnd=html.indexOf("</dialog>",dialogStart);
+  const pdfDesignDialog=html.slice(dialogStart,dialogEnd);
+  assert.doesNotMatch(pdfDesignDialog,/pdf-watermark|Marca de agua|Opacidad/iu);
+  assert.doesNotMatch(adminJs,/pdf-watermark|watermarkMode|watermarkOpacity|watermarkSize|watermarkPosition/u);
 });
 
 test("Operation navigation supports back focus, resets on module changes and accepts quick-operation routes",()=>{
@@ -165,7 +167,7 @@ test("Settings module groups existing configuration controls into five operation
 
 test("PWA shell precaches the operation controller and rotates its shell cache",()=>{
   assert.match(html,/admin-operations-navigation\.js\?v=20261130-settings-operations-v1/u);
-  assert.match(worker,/perfumeria-jb-admin-shell-v60/u);
+  assert.match(worker,/perfumeria-jb-admin-shell-v61/u);
   assert.match(worker,/"\/assets\/admin-operations-navigation\.js"/u);
   assert.match(worker,/cache\.addAll\(STATIC_ASSETS\)/u);
 });

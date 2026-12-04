@@ -113,6 +113,7 @@ test("Admin editor and public catalog both invoke the shared framing helper", as
   const { readFileSync } = await import("node:fs");
   const admin = readFileSync(new URL("../public/assets/admin-v2.js", import.meta.url), "utf8");
   const storefront = readFileSync(new URL("../public/assets/store.js", import.meta.url), "utf8");
+  const productDetailPage = readFileSync(new URL("../public/assets/product-detail-page.mjs", import.meta.url), "utf8");
   const styles = readFileSync(new URL("../public/assets/styles.css", import.meta.url), "utf8");
   const adminHtml = readFileSync(new URL("../public/admin/index.html", import.meta.url), "utf8");
   const storeHtml = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
@@ -123,10 +124,11 @@ test("Admin editor and public catalog both invoke the shared framing helper", as
   assert.ok(storefront.includes('import { frameProductImages } from "./product-image-framing-ui.js?v=20261202-image-framing-gallery-v1";'));
   assert.ok(storefront.includes("frameProductImages(grid)"));
   assert.ok(storefront.includes("data-product-image-frame"));
-  assert.ok(storefront.includes("detail-image-frame"));
+  assert.ok(productDetailPage.includes("detail-image-frame"));
+  assert.ok(productDetailPage.includes('frameProductImages($("#product-detail"))'));
   assert.ok(styles.includes(".product-image-card-visual>img"));
   assert.ok(styles.includes(".detail-image-frame>img"));
   assert.ok(styles.includes(".product-visual img.is-subject-framed"));
-  assert.ok(adminHtml.includes("admin-v2.js?v=20261203-shared-catalog-v1"));
-  assert.ok(storeHtml.includes("store.js?v=20261203-commercial-order-block5-v1"));
+  assert.ok(adminHtml.includes("admin-v2.js?v=20261204-pdf-clean-v1"));
+  assert.ok(storeHtml.includes("store.js?v=20261204-search-history-backfix-v2"));
 });
