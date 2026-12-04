@@ -8,6 +8,7 @@ const advisor = readFileSync(new URL("../public/assets/advisor-ui.js", import.me
 const worker = readFileSync(new URL("../src/worker/index.mjs", import.meta.url), "utf8");
 const css = readFileSync(new URL("../public/assets/styles.css", import.meta.url), "utf8");
 const shopifyCss = readFileSync(new URL("../public/assets/shopify-catalog.css", import.meta.url), "utf8");
+const historyNavigation = readFileSync(new URL("../public/assets/product-history-navigation.mjs", import.meta.url), "utf8");
 const commercialUi = readFileSync(new URL("../public/assets/catalog-commercial-ui.mjs", import.meta.url), "utf8");
 const detailPage = readFileSync(new URL("../public/assets/product-detail-page.mjs", import.meta.url), "utf8");
 
@@ -229,8 +230,8 @@ test("product detail isolates scroll chaining and persists catalog/product histo
   assert.match(shopifyCss, /body\.is-product-page\{overflow:hidden/u);
   assert.match(shopifyCss, /\.product-page\{[\s\S]*?position:fixed[\s\S]*?overflow-y:auto[\s\S]*?overscroll-behavior-y:contain/u);
   assert.match(store, /history\.scrollRestoration = "manual"/u);
-  assert.match(store, /jbCatalogScrollY/u);
-  assert.match(store, /jbProductScrollY/u);
+  assert.match(historyNavigation, /jbCatalogScrollY/u);
+  assert.match(historyNavigation, /jbProductScrollY/u);
   assert.match(store, /restoreCatalogScrollFromHistory\(\)/u);
   assert.match(store, /loadCatalog\(\{ preserveHistoryScroll: true \}\)/u);
   assert.match(store, /root\.style\.scrollBehavior = "auto"/u);
