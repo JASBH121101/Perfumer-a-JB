@@ -1,4 +1,5 @@
 import { getInspirationLabel } from "./catalog-options.js?v=20261116-catalog-complete-v1";
+import { initializeProductHistoryNavigation } from "./product-history-navigation.mjs?v=20261204-search-history-v1";
 import { frameProductImages } from "./product-image-framing-ui.js?v=20261202-image-framing-gallery-v1";
 import { buildProductInquiryMessage, getAvailabilityPresentation } from "./catalog-sharing.mjs?v=20261203-treinta-catalog-v1";
 import { initializeCatalogCommercialUI } from "./catalog-commercial-ui.mjs?v=20261203-commercial-order-ui-block5-v1";
@@ -19,83 +20,18 @@ const state = readShopifyCatalogRoute(location.search);
 let currentCatalogProducts = [];
 let productPageReturnScrollY = 0;
 if ("scrollRestoration" in history) history.scrollRestoration = "manual";
-
-function currentWindowScrollY() {
-  const value = Number(window.scrollY ?? document.documentElement?.scrollTop ?? 0);
-  return Number.isFinite(value) ? Math.max(0, value) : 0;
-}
-
-function restoreCatalogScrollFromHistory(fallback = productPageReturnScrollY) {
-  const saved = Number(history.state?.jbCatalogScrollY);
-  const top = Number.isFinite(saved) && saved >= 0 ? saved : Math.max(0, Number(fallback) || 0);
-  const root = document.documentElement;
-  const previousScrollBehavior = root.style.scrollBehavior;
-  root.style.scrollBehavior = "auto";
-  window.scrollTo({ top, behavior: "auto" });
-  root.style.scrollBehavior = previousScrollBehavior;
-}
-
-let catalogScrollPersistenceTimer = null;
-function persistCatalogScrollPosition() {
-  if (catalogScrollPersistenceTimer !== null) {
-    clearTimeout(catalogScrollPersistenceTimer);
-    catalogScrollPersistenceTimer = null;
-  }
-  if (history.state?.jbProductPage === true || document.body.classList.contains("is-product-page")) return;
-  history.replaceState(
-    { ...history.state, jbCatalogState: true, jbCatalogScrollY: currentWindowScrollY() },
-    "",
-    location.href,
-  );
-}
-function scheduleCatalogScrollPersistence() {
-  if (document.body.classList.contains("is-product-page") || history.state?.jbProductPage === true) return;
-  if (catalogScrollPersistenceTimer !== null) clearTimeout(catalogScrollPersistenceTimer);
-  catalogScrollPersistenceTimer = setTimeout(persistCatalogScrollPosition, 140);
-}
-window.addEventListener("scroll", scheduleCatalogScrollPersistence, { passive: true });
-window.addEventListener("scrollend", persistCatalogScrollPosition, { passive: true });
-
-function syncCatalogUrl({ push = false, preserveScroll = false } = {}) {
-  const target = buildShopifyCatalogUrl(location.href, state);
-  const storedScroll = Number(history.state?.jbCatalogScrollY);
-  const scrollY = preserveScroll && Number.isFinite(storedScroll) && storedScroll >= 0
-    ? storedScroll
-    : currentWindowScrollY();
-
-  if (push) {
-    history.replaceState(
-      { ...history.state, jbCatalogState: true, jbProductPage: false, jbCatalogScrollY: currentWindowScrollY() },
-      "",
-      location.href,
-    );
-    history.pushState(
-      { ...history.state, jbCatalogState: true, jbProductPage: false, jbCatalogScrollY: currentWindowScrollY(), jbProductScrollY: 0 },
-      "",
-      target,
-    );
-    return;
-  }
-
-  history.replaceState(
-    {
-      ...history.state,
-      jbCatalogState: true,
-      jbProductPage: Boolean(state.productSlug && history.state?.jbProductPage === true),
-      jbCatalogScrollY: scrollY,
-    },
-    "",
-    target,
-  );
-}
-
-function routeStateFromLocation() {
-  const next = readShopifyCatalogRoute(location.search);
-  Object.assign(state, next);
-  const search = $("#search");
-  if (search) search.value = state.query;
-  return next;
-}
+const productHistoryNavigation = initializeProductHistoryNavigation({
+  $,
+  state,
+  buildShopifyCatalogUrl,
+  readShopifyCatalogRoute,
+});
+const {
+  currentWindowScrollY,
+  restoreCatalogScrollFromHistory,
+  syncCatalogUrl,
+  routeStateFromLocation,
+} = productHistoryNavigation;
 let catalogRequestSequence = 0;
 let catalogAbortController = null;
 
@@ -534,7 +470,7 @@ function hideProductPage({ restoreScroll = true } = {}) {
   }
   document.body.classList.remove("is-product-page");
   state.productSlug = "";
-  if (restoreScroll) restoreCatalogScrollFromHistory();
+  if (restoreScroll) restoreCatalogScrollFromHistory(productPageReturnScrollY);
 }
 
 function closeProductDetail() {
@@ -680,39 +616,10 @@ $("#next-page").addEventListener("click", () => {
   }
 });
 $("#back-to-catalog").addEventListener("click", closeProductDetail);
-let productScrollPersistenceTimer = null;
-function persistProductScrollPosition() {
-  if (productScrollPersistenceTimer !== null) {
-    clearTimeout(productScrollPersistenceTimer);
-    productScrollPersistenceTimer = null;
-  }
-  const page = $("#product-page");
-  if (!page || history.state?.jbProductPage !== true) return;
-  history.replaceState(
-    { ...history.state, jbProductScrollY: page.scrollTop },
-    "",
-    location.href,
-  );
-}
-function scheduleProductScrollPersistence() {
-  if (history.state?.jbProductPage !== true || productScrollPersistenceTimer !== null) {
-    if (history.state?.jbProductPage !== true) return;
-    clearTimeout(productScrollPersistenceTimer);
-  }
-  productScrollPersistenceTimer = setTimeout(persistProductScrollPosition, 120);
-}
-$("#product-page")?.addEventListener("scroll", scheduleProductScrollPersistence, { passive: true });
-$("#product-page")?.addEventListener("scrollend", persistProductScrollPosition, { passive: true });
+productHistoryNavigation.initializeProductScrollPersistence();
 catalogCommercialUi.initialize();
 window.addEventListener("popstate", () => {
-  if (catalogScrollPersistenceTimer !== null) {
-    clearTimeout(catalogScrollPersistenceTimer);
-    catalogScrollPersistenceTimer = null;
-  }
-  if (productScrollPersistenceTimer !== null) {
-    clearTimeout(productScrollPersistenceTimer);
-    productScrollPersistenceTimer = null;
-  }
+  productHistoryNavigation.clearPendingScrollPersistence();
   if (searchDebounceTimer !== null) {
     clearTimeout(searchDebounceTimer);
     searchDebounceTimer = null;
