@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  PRODUCT_SELECT,
+  PUBLIC_SEGMENT_SQL,
   asBoolean,
   escapeLikePattern,
   groupProductRows,
@@ -51,4 +53,11 @@ test("catalog mapper groups product price rows without losing minor-unit precisi
   assert.equal(products[0].isFeatured, true);
   assert.equal(asBoolean(1), true);
   assert.equal(asBoolean(0), false);
+});
+
+test("extracted SQL templates preserve catalog query contracts", () => {
+  assert.match(PRODUCT_SELECT, /LEFT JOIN product_prices pp/u);
+  assert.match(PRODUCT_SELECT, /purchase_currency\.minor_unit/u);
+  assert.match(PUBLIC_SEGMENT_SQL, /classification:inspiracion/u);
+  assert.match(PUBLIC_SEGMENT_SQL, /commercialFamily/u);
 });
