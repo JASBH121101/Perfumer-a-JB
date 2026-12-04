@@ -254,7 +254,19 @@ try {
   await page.locator("#close-order-dialog").click();
   await page.locator('#product-grid [data-product="yara-candy"]').click();
   await page.locator("#product-page:not([hidden]) #add-product-to-order").waitFor({ state: "visible" });
-  verify((await page.locator("#product-detail").innerText()).includes("Bajo pedido"), "On-order availability is shown in product detail");
+  const onOrderDetailText = await page.locator("#product-detail").innerText();
+  const onOrderAvailabilityBadge = page.locator("#product-detail .product-detail-availability");
+  const onOrderAvailability = await onOrderAvailabilityBadge.getAttribute("data-availability").catch(() => null);
+  const onOrderAvailabilityLabel = await onOrderAvailabilityBadge.innerText().catch(() => "");
+  verify(
+    onOrderAvailability === "on-order" && onOrderAvailabilityLabel.includes("Bajo pedido") && onOrderDetailText.includes("Bajo pedido"),
+    "On-order availability is shown in product detail",
+    {
+      detailText: onOrderDetailText,
+      availabilityAttribute: onOrderAvailability,
+      availabilityLabel: onOrderAvailabilityLabel,
+    },
+  );
   await page.locator("#add-product-to-order").click();
   await page.locator("#order-dialog[open]").waitFor({ state: "visible" });
   const itemCountAfterAdd = await page.locator(".order-cart-row").count();
