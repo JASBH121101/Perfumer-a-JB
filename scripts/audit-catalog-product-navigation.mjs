@@ -301,7 +301,7 @@ try {
     restoration: element.dataset.historyScrollRestoration,
   }));
   const restoredDetailScroll = restoredDetailState.scrollTop;
-  const restoredHistoryScroll = await page.evaluate(() => history.state?.jbProductScrollY ?? null);
+  const restoredHistoryScroll = await page.evaluate(() => window.history.state?.jbProductScrollY ?? null);
   check(
     new URL(page.url()).searchParams.get("producto") === "sold-out-fragrance" &&
     Math.abs(restoredDetailScroll - persistedDetailScroll) <= 3,
@@ -320,8 +320,8 @@ try {
   await page.waitForFunction(() =>
     document.querySelector("#product-page")?.hidden === false &&
     document.querySelector("#product-page-title")?.textContent?.trim() === "Fragancia Agotada" &&
-    history.state?.jbProductPage === true &&
-    history.state?.jbProductDirect === true,
+    window.history.state?.jbProductPage === true &&
+    window.history.state?.jbProductDirect === true,
     null,
     { timeout: 15000 },
   );
@@ -344,9 +344,14 @@ try {
     "Closing a direct product link returns to the filtered catalog instead of leaving the site",
     { url: page.url() },
   );
+  const closedProductRouteState = await page.evaluate(() => ({
+    productPage: window.history.state?.jbProductPage,
+    bodyLocked: document.body.classList.contains("is-product-page"),
+  }));
   check(
-    history.state?.jbProductPage === false && !document.body.classList.contains("is-product-page"),
+    closedProductRouteState.productPage === false && !closedProductRouteState.bodyLocked,
     "Closing a direct product route clears the product-history marker and releases the body scroll lock",
+    closedProductRouteState,
   );
 
   check(report.apiMutations.length === 0, "Navigation audit performs no API mutations");
