@@ -4,14 +4,8 @@ import { DEFAULT_CURRENCY_SETTINGS, normalizeCurrencySettings } from "../domain/
 import { calculateInventoryRotationMetrics } from "../domain/inventory-rotation.mjs";
 import { calculateInventoryReplenishment } from "../domain/inventory-replenishment.mjs";
 import {
-  PRODUCT_SELECT,
-  PUBLIC_SEGMENT_SQL,
-  parseJson,
-  asBoolean,
-  normalizeCatalogText,
-  escapeLikePattern,
-  publicSegmentFromRows,
-  groupProductRows,
+  PRODUCT_SELECT, PUBLIC_SEGMENT_SQL, parseJson, asBoolean, normalizeCatalogText,
+  escapeLikePattern, publicSegmentFromRows, groupProductRows,
 } from "./postgres-catalog-mappers.mjs";
 
 /**
