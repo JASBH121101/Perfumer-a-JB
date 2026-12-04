@@ -56,7 +56,10 @@ const html = buildCatalogPdfHtml({
   products,
   imageUrl: () => imageUrl,
   publicUrl: "https://perfumeria-jb.pages.dev/",
-  contacts: [{ label: "WhatsApp", phone: "+505 57683840", showPublic: true, isPrimary: true }],
+  contacts: [
+    { label: "Claro", phone: "+505 5555 0001", showPublic: true, isPrimary: true },
+    { label: "Tigo", phone: "+505 5555 0002", showPublic: true, isPrimary: false },
+  ],
   dateLabel: "29 de noviembre de 2026",
   logoUrl: officialLogoUrl,
   watermarkUrl: officialLogoUrl,
