@@ -89,7 +89,7 @@ test("catalogue cancels obsolete requests and keeps search debounce", () => {
   assert.match(store, /signal: controller\.signal/u);
   assert.match(store, /error\?\.name === "AbortError"/u);
   assert.match(store, /CATALOG_SEARCH_DEBOUNCE_MS = 280/u);
-  assert.match(store, /function loadCatalogImmediately\\(options = \\{\\}\\)/u);
+  assert.match(store, /function loadCatalogImmediately\(options = \{\}\)/u);
 });
 
 test("first catalogue load uses accessible skeletons and reduced-motion styling", () => {
