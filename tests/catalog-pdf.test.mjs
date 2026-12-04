@@ -187,7 +187,10 @@ test("PDF renders product-specific WhatsApp and advisor links using the primary 
   assert.equal(whatsappMessage, "Hola, Perfumería JB. Estoy interesado en Noches de Oro. ¿Podrían brindarme más información?");
   assert.match(html, /asesoria=Noches\+de\+Oro#asesor/u);
   assert.match(html, /class="product-action whatsapp-action"/u);
+  assert.match(html, /Consultar por WhatsApp/u);
   assert.match(html, /class="product-action advisor-action"/u);
+  assert.match(html, /Solicitar asesoría/u);
+  assert.match(html, /product-action\\{display:inline-flex;align-items:center;justify-content:center;min-height:26px/u);
   assert.doesNotMatch(html, /data-watermark="true"|class="watermark/u, "PDF must not render a watermark layer");
   assert.doesNotMatch(html, /88881111/u);
 });
