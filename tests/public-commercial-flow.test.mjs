@@ -27,6 +27,8 @@ test("Commercial browser audit is isolated, GET-only, and checks cart, WhatsApp 
   assert.match(script, /Yara Candy × 1/u);
   assert.match(script, /wa\.me/u);
   assert.match(script, /Out-of-stock product cannot be added/u);
+  assert.match(script, /Fragancia Agotada/u);
+  assert.match(script, /data-availability.*out-of-stock/u);
   assert.match(script, /pdfProductCount === 3/u);
   assert.match(script, /API writes/u);
   assert.match(script, /Adding a product to the order returns the customer to the catalog/u);
