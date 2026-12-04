@@ -1479,3 +1479,40 @@ body[data-storefront-template="luxury"] .advisor-fab{
   .product-info .product-inspiration{font-size:12px!important;}
   .product-bottom .text-link{font-size:12px;}
 }
+
+
+/* Public catalogue — remove empty status spacers and compact mobile cards. */
+#catalog-commercial-status:empty,
+#catalog-status:empty{
+  display:none!important;
+  min-height:0;
+  margin:0;
+}
+#product-grid{margin-top:6px}
+@media(max-width:650px){
+  .catalog-section{padding:26px 12px 38px}
+  .catalog-tools{margin:12px 0 8px;gap:8px}
+  .catalog-commercial-actions{margin:0 0 2px}
+  #catalog-commercial-status:not(:empty),
+  #catalog-status:not(:empty){min-height:0;margin:5px 0}
+  #product-grid{
+    grid-auto-rows:auto;
+    gap:10px;
+    margin-top:4px;
+  }
+  .product-info{padding:10px;gap:3px}
+  .product-kind{margin:0;padding:3px 6px;font-size:9px}
+  .product-category{line-height:1.12}
+  .product-info h3{font-size:17px;line-height:1.12;margin:0}
+  .product-info .product-inspiration{
+    min-height:0;
+    margin:0;
+    font-size:12px!important;
+    line-height:1.25;
+    -webkit-line-clamp:2;
+  }
+  .product-availability{padding:4px 8px;font-size:11px}
+  .product-bottom{padding-top:5px;gap:6px}
+  .product-price{font-size:14px}
+  .product-bottom .text-link{min-height:40px;font-size:12px}
+}
