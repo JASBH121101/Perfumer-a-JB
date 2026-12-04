@@ -118,6 +118,13 @@ test("product card buttons use their visible content as the accessible name", ()
   assert.ok(buttonStart >= 0 && buttonEnd > buttonStart);
   assert.equal(store.slice(buttonStart, buttonEnd).includes("aria-label="), false);
   assert.ok(store.includes('<span class="text-link">Ver detalles ↗</span>'));
+  assert.match(store, /<a class="product-whatsapp-cta"/u);
+  assert.match(store, /function getProductWhatsAppUrl\(product\)/u);
+  const renderer = store.slice(store.indexOf("function renderProducts"), store.indexOf("\nfunction renderCategories"));
+  const openStart = renderer.indexOf('<button class="product-open"');
+  const openEnd = renderer.indexOf("</button>", openStart);
+  assert.ok(openStart >= 0 && openEnd > openStart);
+  assert.equal(renderer.slice(openStart, openEnd).includes("<a "), false, "WhatsApp is a sibling action, never nested inside the detail button");
 });
 
 test("catalogue skeletons are constructed through DOM APIs without HTML sinks", () => {
@@ -144,8 +151,9 @@ test("segment options are built with DOM APIs rather than a dynamic HTML sink", 
 
 test("storefront and Admin point to refreshed accessible CSS and JS assets", () => {
   const admin = readFileSync(new URL("../public/admin/index.html", import.meta.url), "utf8");
-  assert.ok(html.includes("styles.css?v=20261203-shopify-readable-mobile-v1"));
-  assert.ok(html.includes("store.js?v=20261204-search-history-backfix-v2"));
+  assert.ok(html.includes("styles.css?v=20261204-storefront-cta-refresh-v1"));
+  assert.ok(html.includes("store.js?v=20261204-storefront-cta-refresh-v1"));
+  assert.ok(html.includes("shopify-catalog.css?v=20261204-storefront-cta-refresh-v1"));
   assert.match(admin, /styles\.css\?v=\d{8}-[a-z0-9-]+/u);
   assert.ok(html.includes("catalog-sharing.css?v=20261204-block4-a11y-v2"));
 });
@@ -155,7 +163,8 @@ test("product-detail WhatsApp links are derived from validated phone digits, not
   assert.match(store, /function safeWhatsAppContactUrl\(contact, message = ""\)/u);
   assert.match(store, /digits\.length < 8 \|\| digits\.length > 15/u);
   assert.match(store, /return "https:\/\/wa\.me\/" \+ digits \+ \(query \? "\?text=" \+ encodeURIComponent\(query\) : ""\)/u);
-  assert.match(detailPage, /contacts\.map\(contact => safeWhatsAppContactUrl\(contact, inquiryMessage\)\)\.filter\(Boolean\)/u);
+  assert.match(detailPage, /primaryPublicContact = contacts[\s\S]*?safeWhatsAppContactUrl\(entry\.contact, inquiryMessage\)/u);
+  assert.match(detailPage, /id="product-whatsapp-action"/u);
   assert.doesNotMatch(store, /href="\$\{escapeHtml\(contact\.url\)\}"/u);
 });
 
@@ -189,7 +198,7 @@ test("storefront cards and product details show the real public availability sta
   assert.match(store, /class="product-availability" data-availability=/u);
   assert.match(detailPage, /product-detail-availability/u);
   assert.match(detailPage, /buildProductInquiryMessage/u);
-  assert.match(detailPage, /safeWhatsAppContactUrl\(contact, inquiryMessage\)/u);
+  assert.match(detailPage, /safeWhatsAppContactUrl\((?:entry|primaryPublicContact)\.contact, inquiryMessage\)/u);
 });
 
 
@@ -222,7 +231,7 @@ test("product page presents gallery, olfactory notes and real related products",
 test("product detail retains order, WhatsApp, advisor and share actions", () => {
   assert.match(detailPage, /id="add-product-to-order"/u);
   assert.match(detailPage, /id="product-advisor-action"/u);
-  assert.match(detailPage, /safeWhatsAppContactUrl\(contact, inquiryMessage\)/u);
+  assert.match(detailPage, /safeWhatsAppContactUrl\((?:entry|primaryPublicContact)\.contact, inquiryMessage\)/u);
   assert.match(detailPage, /id="copy-product-link"/u);
   assert.match(detailPage, /id="share-product-link"/u);
   assert.match(store, /hideProductPage\(\)/u);

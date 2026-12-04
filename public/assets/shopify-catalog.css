@@ -168,3 +168,25 @@ body.is-product-page > #advisor-fab{display:none!important}
   .related-product-copy{padding:10px}
   .related-product-copy strong{font-size:15px}
 }
+
+
+/* Product detail conversion refresh — prominent primary WhatsApp action and larger controls. */
+.product-page-header{min-height:54px}
+.product-back-button{display:inline-flex;align-items:center;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:4px;background:var(--white);color:var(--ink);font-size:13px}
+.product-back-button:hover{border-color:var(--gold);color:var(--gold-contrast)}
+.detail-gallery-main,.detail-gallery-empty{border-radius:6px}
+.product-detail-price{display:inline-flex;align-items:center;min-height:50px;margin:8px 0 18px;padding:10px 16px;border-left:4px solid var(--gold);border-radius:0 4px 4px 0;background:#f0e8dc;color:#342617;font-size:clamp(24px,2.5vw,32px)}
+.product-detail-actions{gap:11px;margin-top:28px}
+.product-detail-actions .button{min-height:50px;padding:12px 18px;border-radius:4px;font-size:13px;font-weight:750}
+.product-detail-actions #product-whatsapp-action{flex:1 1 100%;width:100%;min-height:54px;border:1px solid #176b43;background:#176b43;color:#fff;font-size:14px;letter-spacing:.01em}
+.product-detail-actions #product-whatsapp-action:hover{border-color:#145d3a;background:#145d3a;color:#fff}
+.product-detail-actions .button:focus-visible{outline:3px solid var(--gold-contrast);outline-offset:3px}
+.product-detail-actions .button:disabled{opacity:.55;cursor:not-allowed}
+@media(max-width:650px){
+ .product-page-header{min-height:48px}
+ .product-back-button{min-height:44px;padding:8px 10px;font-size:12px}
+ .product-detail-price{min-height:48px;padding:9px 13px;font-size:25px}
+ .product-detail-actions{gap:9px;margin-top:22px}
+ .product-detail-actions .button{width:100%;min-height:50px;padding:12px 15px;font-size:13px}
+ .product-detail-actions #product-whatsapp-action{min-height:54px;font-size:14px}
+}

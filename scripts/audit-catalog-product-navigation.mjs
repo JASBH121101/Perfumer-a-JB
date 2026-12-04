@@ -18,6 +18,7 @@ if (target.protocol !== "http:" || !["127.0.0.1", "localhost"].includes(target.h
 
 const category = { id: "qa-perfumes", name: "Perfumes", slug: "perfumes", isActive: true, sortOrder: 0 };
 const collection = { id: "family:arabe", name: "Árabes" };
+const publicContact = { label: "WhatsApp", phone: "+505 8888 0000", showPublic: true, isPrimary: true };
 const products = [
   {
     id: "qa-amber", slug: "amber-night", sku: "QA-AMBER", name: "Amber Night",
@@ -92,13 +93,13 @@ const listResponse = (page) => ({
   categories: [category],
   segments: [{ id: collection.id, label: "Árabes", count: products.length }],
   collections: [collection],
-  contacts: [],
+  contacts: [publicContact],
   storefront: {},
   photosEnabled: true,
 });
 const detailResponse = (slug) => {
   const product = products.find((item) => item.slug === slug);
-  return product ? { success: true, product: { ...product, contacts: [] } } : null;
+  return product ? { success: true, product: { ...product, contacts: [publicContact] } } : null;
 };
 
 let browser;
@@ -151,6 +152,24 @@ try {
   await page.goto(target.href, { waitUntil: "domcontentloaded", timeout: 30000 });
   await page.locator("#catalog-count").waitFor({ state: "visible", timeout: 20000 });
   await page.waitForFunction(() => document.querySelectorAll("#product-grid [data-product]").length === 2, null, { timeout: 15000 });
+  const cardWhatsApp = page.locator("#product-grid .product-whatsapp-cta").first();
+  await cardWhatsApp.waitFor({ state: "visible", timeout: 10000 });
+  const cardCtaMetrics = await cardWhatsApp.evaluate(element => ({
+    height: element.getBoundingClientRect().height,
+    label: element.textContent.trim(),
+    href: element.href,
+    target: element.target,
+    nestedInDetailButton: Boolean(element.closest("button")),
+  }));
+  check(
+    cardCtaMetrics.height >= 48 &&
+    cardCtaMetrics.label.includes("Consultar por WhatsApp") &&
+    cardCtaMetrics.href.startsWith("https://wa.me/50588880000?text=") &&
+    cardCtaMetrics.target === "_blank" &&
+    !cardCtaMetrics.nestedInDetailButton,
+    "Product cards expose a separate, comfortably sized WhatsApp CTA",
+    cardCtaMetrics,
+  );
 
   await page.locator("#search").fill("ambar");
   await page.waitForFunction(() => new URL(location.href).searchParams.get("q") === "ambar", null, { timeout: 5000 });
@@ -179,6 +198,20 @@ try {
     document.querySelector("#product-detail .product-detail-availability")?.getAttribute("data-availability") === "out-of-stock",
     null,
     { timeout: 15000 },
+  );
+  const detailWhatsApp = page.locator("#product-whatsapp-action");
+  await detailWhatsApp.waitFor({ state: "visible", timeout: 10000 });
+  const detailCtaMetrics = await detailWhatsApp.evaluate(element => ({
+    height: element.getBoundingClientRect().height,
+    label: element.textContent.trim(),
+    href: element.href,
+  }));
+  check(
+    detailCtaMetrics.height >= 50 &&
+    detailCtaMetrics.label.includes("Consultar por WhatsApp") &&
+    detailCtaMetrics.href.startsWith("https://wa.me/50588880000?text="),
+    "Full-screen product view features a prominent WhatsApp action",
+    detailCtaMetrics,
   );
   const productUrl = new URL(page.url());
   check(
