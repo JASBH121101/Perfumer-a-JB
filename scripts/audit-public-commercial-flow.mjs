@@ -342,10 +342,22 @@ try {
   );
   await page.goForward();
   await page.locator("#product-page:not([hidden]) #product-page-title").waitFor({ state: "visible", timeout: 15000 });
-  await page.waitForFunction(() => Math.abs(document.querySelector("#product-page").scrollTop - 520) < 15, null, { timeout: 10000 });
+  await page.waitForFunction(() =>
+    document.querySelector("#product-page")?.dataset.historyScrollRestoration === "complete",
+    null,
+    { timeout: 10000 },
+  );
+  const restoredProductScrollState = await page.locator("#product-page").evaluate(element => ({
+    scrollTop: element.scrollTop,
+    scrollHeight: element.scrollHeight,
+    clientHeight: element.clientHeight,
+    historyScrollY: window.history.state?.jbProductScrollY ?? null,
+    restoration: element.dataset.historyScrollRestoration,
+  }));
   verify(
-    Math.abs(await page.locator("#product-page").evaluate((node) => node.scrollTop) - 520) < 15,
+    Math.abs(restoredProductScrollState.scrollTop - 520) < 15,
     "Browser Forward restores the product-detail scroll position",
+    restoredProductScrollState,
   );
   await page.locator("#back-to-catalog").click();
   await page.locator("#product-page").waitFor({ state: "hidden", timeout: 10000 });
