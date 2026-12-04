@@ -188,7 +188,7 @@ test("PDF renders product-specific WhatsApp and advisor links using the primary 
   assert.match(html, /asesoria=Noches\+de\+Oro#asesor/u);
   assert.match(html, /class="product-action whatsapp-action"/u);
   assert.match(html, /class="product-action advisor-action"/u);
-  assert.match(html, /data-watermark="true"/u);
+  assert.doesNotMatch(html, /data-watermark="true"|class="watermark/u, "PDF must not render a watermark layer");
   assert.doesNotMatch(html, /88881111/u);
 });
 
