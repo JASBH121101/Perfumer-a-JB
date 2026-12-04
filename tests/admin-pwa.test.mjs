@@ -5,6 +5,7 @@ import { readFile } from "node:fs/promises";
 const manifest = JSON.parse(await readFile(new URL("../public/manifest-admin.json", import.meta.url), "utf8"));
 const adminHtml = await readFile(new URL("../public/admin/index.html", import.meta.url), "utf8");
 const adminJs = await readFile(new URL("../public/assets/admin-v2.js", import.meta.url), "utf8");
+const catalogPdf = await readFile(new URL("../public/assets/catalog-pdf.js", import.meta.url), "utf8");
 const worker = await readFile(new URL("../public/admin/sw.js", import.meta.url), "utf8");
 const installScript = await readFile(new URL("../public/assets/admin-pwa-install.js", import.meta.url), "utf8");
 const offlineHtml = await readFile(new URL("../public/admin/offline.html", import.meta.url), "utf8");
@@ -52,7 +53,7 @@ test("Service worker precaches only the static app shell and offline explanation
   assert.match(adminHtml, /catalog-share-qr\.js\?v=20261203-treinta-catalog-v1/u);
   assert.match(adminHtml, /admin-mobile-pwa\.css\?v=20261202-hybrid-payments-v1/u);
   assert.match(adminJs, /catalog-pdf\.js\?v=20261204-pdf-clean-v1/u);
-  assert.match(adminJs, /campaign-templates\.js\?v=20261129-pdf-mobile-readable-v2/u);
+  assert.match(catalogPdf, /campaign-templates\\.js\\?v=20261204-pdf-clean-v1/u);
   assert.ok(adminJs.includes("admin-session.js?v=20261122-remember-me-v2"));
   assert.match(worker, /"\/assets\/pwa-admin-apple-touch-icon\.png"/);
   assert.match(worker, /cache\.addAll\(STATIC_ASSETS\)/);
