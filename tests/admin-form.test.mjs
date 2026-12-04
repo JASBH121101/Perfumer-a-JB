@@ -27,6 +27,7 @@ test("async owner setup and login never call form.reset after awaiting the API",
 
 const adminMarkup = readFileSync(new URL("../public/admin/index.html", import.meta.url), "utf8");
 const storefrontMarkup = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
+const storefrontCardsSource = readFileSync(new URL("../public/assets/catalog-product-cards.mjs", import.meta.url), "utf8");
 const adminStyles = readFileSync(new URL("../public/assets/styles.css", import.meta.url), "utf8");
 
 test("product form includes an accessible multi-image gallery and individual retry controls", () => {
@@ -78,8 +79,8 @@ test("inspiration reference fields appear conditionally and are required in the 
 });
 
 test("storefront renders the inspiration label in product cards and product detail", () => {
-  assert.match(storefrontSource, /getInspirationLabel\(product\.attributes\s*\|\|\s*\{\}\)/u);
-  assert.match(storefrontSource, /product-inspiration/u);
+  assert.match(storefrontCardsSource, /getInspirationLabel\(product\.attributes\s*\|\|\s*\{\}\)/u);
+  assert.match(storefrontCardsSource, /product-inspiration/u);
   assert.match(productDetailSource, /detail-product-inspiration/u);
   assert.match(productDetailSource, /"classification","commercialFamily","inspiredBy","inspiredBrand"/u);
 });
