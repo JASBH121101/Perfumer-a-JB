@@ -78,6 +78,7 @@ test("collection navigation and product sharing are connected to the storefront"
   const { readFile } = await import("node:fs/promises");
   const html = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
   const store = await readFile(new URL("../public/assets/store.js", import.meta.url), "utf8");
+  const historyNavigation = await readFile(new URL("../public/assets/product-history-navigation.mjs", import.meta.url), "utf8");
   const productDetail = await readFile(new URL("../public/assets/product-detail-page.mjs", import.meta.url), "utf8");
   const css = await readFile(new URL("../public/assets/shopify-catalog.css", import.meta.url), "utf8");
   assert.ok(html.includes('id="collection-navigation"'));
@@ -87,29 +88,31 @@ test("collection navigation and product sharing are connected to the storefront"
   assert.match(store, /jbProductPage: false/u);
   assert.match(store, /window\.addEventListener\("popstate"/u);
   assert.match(store, /hasShopifyCatalogRouteChanged\(previous, next\)/u);
-  assert.ok(store.includes("syncCatalogUrl({ push: hasShopifyCatalogRouteChanged(previousRoute, state) }"));
+  assert.match(historyNavigation, /syncCatalogUrl\(\{ push: hasShopifyCatalogRouteChanged\(previousRoute, state\) \}\)/u);
   assert.match(productDetail, /id="copy-product-link"/u);
   assert.match(productDetail, /id="share-product-link"/u);
   assert.match(css, /\.collection-nav-link\[aria-pressed="true"\]/u);
 });
 
 
-test("search debounce keeps the last confirmed route as the browser-history predecessor", async () => {
+test("search debounce preserves confirmed browser history through the shared navigation module", async () => {
   const { readFile } = await import("node:fs/promises");
   const store = await readFile(new URL("../public/assets/store.js", import.meta.url), "utf8");
-  const start = store.indexOf('$("#search").addEventListener("input", event => {');
-  const end = store.indexOf("\n});", start);
-  const inputHandler = store.slice(start, end);
-  assert.match(store, /let pendingSearchRoute = null/u);
-  assert.ok(inputHandler.includes("pendingSearchRoute = readShopifyCatalogRoute(location.search)"));
-  assert.ok(inputHandler.includes("const previousRoute = pendingSearchRoute || readShopifyCatalogRoute(location.search)"));
-  assert.ok(inputHandler.includes("syncCatalogUrl({ push: hasShopifyCatalogRouteChanged(previousRoute, state) })"));
-  assert.ok(inputHandler.includes("pendingSearchRoute = null"));
-  assert.doesNotMatch(inputHandler, /syncCatalogUrl\(\);/u,
+  const navigation = await readFile(new URL("../public/assets/product-history-navigation.mjs", import.meta.url), "utf8");
+  const start = navigation.indexOf("function bindSearchInput(");
+  const end = navigation.indexOf("\n  function persistProductScrollPosition", start);
+  const handler = navigation.slice(start, end);
+  assert.ok(store.includes("productHistoryNavigation.bindSearchInput("));
+  assert.ok(store.includes("searchNavigation.cancel();"));
+  assert.ok(handler.includes('input?.addEventListener("input", event => {'));
+  assert.ok(handler.includes("previousConfirmedRoute = readShopifyCatalogRoute(location.search)"));
+  assert.ok(handler.includes("const previousRoute = previousConfirmedRoute || readShopifyCatalogRoute(location.search)"));
+  assert.ok(handler.includes("syncCatalogUrl({ push: hasShopifyCatalogRouteChanged(previousRoute, state) })"));
+  assert.ok(handler.includes("previousConfirmedRoute = null"));
+  assert.doesNotMatch(handler, /syncCatalogUrl\(\);/u,
     "Typing must not replace the confirmed history entry before the debounced search is committed");
-  assert.ok(store.includes("pendingSearchRoute = null;\n  catalogAbortController?.abort();"),
-    "Browser Back/Forward cancels an uncommitted search route");
 });
+
 
 test("Shopify mobile product cards keep inspiration, availability and action labels readable", async () => {
   const { readFile } = await import("node:fs/promises");

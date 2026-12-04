@@ -24,6 +24,7 @@ const productHistoryNavigation = initializeProductHistoryNavigation({
   state,
   buildShopifyCatalogUrl,
   readShopifyCatalogRoute,
+  hasShopifyCatalogRouteChanged,
 });
 const {
   currentWindowScrollY,
@@ -563,33 +564,15 @@ async function showDetail(slug, { fromHistory = false, direct = false } = {}) {
   page.dataset.historyScrollRestoration = "complete";
 }
 
-const CATALOG_SEARCH_DEBOUNCE_MS = 280;
-let searchDebounceTimer = null;
-let pendingSearchRoute = null;
+const searchNavigation = productHistoryNavigation.bindSearchInput({
+  input: $("#search"),
+  loadCatalog,
+  abortCurrentRequest: () => catalogAbortController?.abort(),
+});
 function loadCatalogImmediately(options = {}) {
-  if (searchDebounceTimer !== null) {
-    clearTimeout(searchDebounceTimer);
-    searchDebounceTimer = null;
-  }
-  pendingSearchRoute = null;
+  searchNavigation.cancel();
   return loadCatalog(options);
 }
-$("#search").addEventListener("input", event => {
-  if (searchDebounceTimer === null) {
-    pendingSearchRoute = readShopifyCatalogRoute(location.search);
-  }
-  state.query = event.target.value.trim();
-  state.page = 1;
-  catalogAbortController?.abort();
-  if (searchDebounceTimer !== null) clearTimeout(searchDebounceTimer);
-  searchDebounceTimer = setTimeout(() => {
-    searchDebounceTimer = null;
-    const previousRoute = pendingSearchRoute || readShopifyCatalogRoute(location.search);
-    pendingSearchRoute = null;
-    syncCatalogUrl({ push: hasShopifyCatalogRouteChanged(previousRoute, state) });
-    void loadCatalog();
-  }, CATALOG_SEARCH_DEBOUNCE_MS);
-});
 $("#category-filter")?.addEventListener("change", event => {
   state.category = event.target.value;
   state.segment = "";
@@ -625,11 +608,7 @@ catalogCommercialUi.initialize();
 window.addEventListener("popstate", () => {
   const currentProductPage = $("#product-page"); if (currentProductPage && !currentProductPage.hidden && state.productSlug) productHistoryNavigation.rememberProductScrollPosition(state.productSlug, currentProductPage.scrollTop);
   productHistoryNavigation.clearPendingScrollPersistence();
-  if (searchDebounceTimer !== null) {
-    clearTimeout(searchDebounceTimer);
-    searchDebounceTimer = null;
-  }
-  pendingSearchRoute = null;
+  searchNavigation.cancel();
   catalogAbortController?.abort();
   const previous = {
     page: state.page,

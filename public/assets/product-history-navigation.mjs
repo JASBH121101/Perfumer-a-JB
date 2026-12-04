@@ -3,6 +3,7 @@ export function initializeProductHistoryNavigation({
   state,
   buildShopifyCatalogUrl,
   readShopifyCatalogRoute,
+  hasShopifyCatalogRouteChanged,
 }) {
   let catalogScrollPersistenceTimer = null;
   let productScrollPersistenceTimer = null;
@@ -98,6 +99,34 @@ export function initializeProductHistoryNavigation({
     return next;
   }
 
+  function bindSearchInput({ input, loadCatalog, abortCurrentRequest, debounceMs = 280 } = {}) {
+    let timer = null;
+    let previousConfirmedRoute = null;
+
+    function cancel() {
+      if (timer !== null) clearTimeout(timer);
+      timer = null;
+      previousConfirmedRoute = null;
+    }
+
+    input?.addEventListener("input", event => {
+      if (timer === null) previousConfirmedRoute = readShopifyCatalogRoute(location.search);
+      state.query = event.target.value.trim();
+      state.page = 1;
+      abortCurrentRequest?.();
+      if (timer !== null) clearTimeout(timer);
+      timer = setTimeout(() => {
+        timer = null;
+        const previousRoute = previousConfirmedRoute || readShopifyCatalogRoute(location.search);
+        previousConfirmedRoute = null;
+        syncCatalogUrl({ push: hasShopifyCatalogRouteChanged(previousRoute, state) });
+        void loadCatalog();
+      }, debounceMs);
+    });
+
+    return { cancel };
+  }
+
   function persistProductScrollPosition() {
     if (productScrollPersistenceTimer !== null) {
       clearTimeout(productScrollPersistenceTimer);
@@ -150,6 +179,7 @@ export function initializeProductHistoryNavigation({
     restoreCatalogScrollFromHistory,
     syncCatalogUrl,
     routeStateFromLocation,
+    bindSearchInput,
     initializeProductScrollPersistence,
     clearPendingScrollPersistence,
     rememberProductScrollPosition,
