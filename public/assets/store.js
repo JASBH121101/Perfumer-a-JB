@@ -594,6 +594,7 @@ $("#segment-filter")?.addEventListener("change", event => {
   void loadCatalogImmediately();
 });
 $("#previous-page").addEventListener("click", () => {
+  state.page = readShopifyCatalogRoute(location.search).page;
   if (state.page > 1) {
     state.page--;
     syncCatalogUrl({ push: true });
@@ -601,6 +602,9 @@ $("#previous-page").addEventListener("click", () => {
   }
 });
 $("#next-page").addEventListener("click", () => {
+  // The URL is the canonical source of pagination state after Back/Forward
+  // and product/cart navigation, so never increment a stale in-memory page.
+  state.page = readShopifyCatalogRoute(location.search).page;
   if (state.page < state.pages) {
     state.page++;
     syncCatalogUrl({ push: true });
