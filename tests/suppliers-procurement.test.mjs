@@ -97,7 +97,7 @@ test("Purchase conversion UI displays exchange rate and inventory base total", (
   assert.match(js, /purchaseConversion\(currency\)/u);
   assert.match(js, /convertPurchaseAmount\(total,String\(currency\)\.toUpperCase\(\)\)/u);
   assert.match(js, /lastPurchaseCurrency\|\|item\.currency/u);
-  assert.match(js, /Configurá la tasa \\$\/C\\$ en Ajustes/u);
+  assert.match(js, /Configurá la tasa \$\/C\$ en Ajustes/u);
 });
 
 test("Synthetic procurement audit exercises a cross-currency purchase without production writes", async () => {
