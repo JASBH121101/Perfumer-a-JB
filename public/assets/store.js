@@ -501,6 +501,7 @@ async function showDetail(slug, { fromHistory = false, direct = false } = {}) {
   const catalogue = $("#storefront-main");
   if (!page || !catalogue) return;
   const pageWasAlreadyOpen = !page.hidden;
+  page.dataset.historyScrollRestoration = "pending";
 
   if (!pageWasAlreadyOpen) {
     const savedCatalogScroll = Number(history.state?.jbCatalogScrollY);
@@ -562,6 +563,7 @@ async function showDetail(slug, { fromHistory = false, direct = false } = {}) {
     await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
     page.scrollTop = Math.min(savedProductScroll, Math.max(0, page.scrollHeight - page.clientHeight));
   }
+  page.dataset.historyScrollRestoration = "complete";
 }
 
 const CATALOG_SEARCH_DEBOUNCE_MS = 280;

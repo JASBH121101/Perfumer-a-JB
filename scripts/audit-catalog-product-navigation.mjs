@@ -288,17 +288,25 @@ try {
   await page.goForward();
   await page.waitForFunction(() =>
     document.querySelector("#product-page")?.hidden === false &&
-    document.querySelector("#product-page-title")?.textContent?.trim() === "Fragancia Agotada",
+    document.querySelector("#product-page-title")?.textContent?.trim() === "Fragancia Agotada" &&
+    document.querySelector("#product-page")?.dataset.historyScrollRestoration === "complete",
     null,
     { timeout: 10000 },
   );
   await page.waitForTimeout(180);
-  const restoredDetailScroll = await scrollHost.evaluate(element => element.scrollTop);
+  const restoredDetailState = await scrollHost.evaluate(element => ({
+    scrollTop: element.scrollTop,
+    scrollHeight: element.scrollHeight,
+    clientHeight: element.clientHeight,
+    restoration: element.dataset.historyScrollRestoration,
+  }));
+  const restoredDetailScroll = restoredDetailState.scrollTop;
+  const restoredHistoryScroll = await page.evaluate(() => history.state?.jbProductScrollY ?? null);
   check(
     new URL(page.url()).searchParams.get("producto") === "sold-out-fragrance" &&
     Math.abs(restoredDetailScroll - persistedDetailScroll) <= 3,
     "Browser forward reopens the same product and restores its detail scroll position",
-    { url: page.url(), persistedDetailScroll, restoredDetailScroll },
+    { url: page.url(), persistedDetailScroll, restoredDetailScroll, restoredHistoryScroll, ...restoredDetailState },
   );
   await page.locator("#back-to-catalog").click();
   await page.waitForFunction(() => document.querySelector("#product-page")?.hidden === true, null, { timeout: 10000 });
