@@ -145,7 +145,8 @@ test("segment options are built with DOM APIs rather than a dynamic HTML sink", 
 test("storefront and Admin point to refreshed accessible CSS and JS assets", () => {
   const admin = readFileSync(new URL("../public/admin/index.html", import.meta.url), "utf8");
   assert.ok(html.includes("styles.css?v=20261203-shopify-readable-mobile-v1"));
-  assert.ok(html.includes("store.js?v=20261204-image-load-performance-v1"));
+  assert.ok(html.includes("store.js?v=20261204-product-contact-actions-v2"));
+  assert.ok(html.includes("shopify-catalog.css?v=20261204-whatsapp-carrier-buttons-v2"));
   assert.match(admin, /styles\.css\?v=\d{8}-[a-z0-9-]+/u);
   assert.ok(html.includes("catalog-sharing.css?v=20261204-block4-a11y-v2"));
 });
@@ -225,24 +226,26 @@ test("product page presents gallery, olfactory notes and real related products",
   assert.match(shopifyCss, /\.related-product-grid\{display:grid/u);
 });
 
-test("product detail retains order, WhatsApp, advisor and share actions", () => {
+test("product detail keeps order, labelled WhatsApp and share actions without redundant shortcuts", () => {
   assert.match(detailPage, /id="add-product-to-order"/u);
-  assert.match(detailPage, /id="product-advisor-action"/u);
+  assert.doesNotMatch(detailPage, /id="product-advisor-action"/u);
+  assert.doesNotMatch(detailPage, /Solicitar asesoría/u);
+  assert.doesNotMatch(detailPage, /id="copy-product-link"/u);
+  assert.doesNotMatch(detailPage, /Copiar enlace/u);
   assert.match(detailPage, /safeWhatsAppContactUrl\(contact, inquiryMessage\)/u);
-  assert.match(detailPage, /id="copy-product-link"/u);
   assert.match(detailPage, /id="share-product-link"/u);
   assert.match(store, /hideProductPage\(\)/u);
   assert.match(commercialUi, /const productPage = \$\("#product-page"\)/u);
 });
 
-
-test("product-detail WhatsApp buttons are carrier-labelled, rounded and touch-sized", () => {
+test("product-detail WhatsApp buttons are carrier-labelled, compact and touch-sized", () => {
   assert.match(detailPage, /WhatsApp Claro/u);
   assert.match(detailPage, /WhatsApp Tigo/u);
   assert.match(shopifyCss, /\.product-whatsapp-actions\{[\s\S]*?grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/u);
   assert.match(shopifyCss, /min-height:46px/u);
   assert.match(shopifyCss, /border-radius:999px/u);
-  assert.match(shopifyCss, /@media\(max-width:380px\)/u);
+  assert.match(shopifyCss, /@media\(max-width:340px\)/u);
+  assert.match(shopifyCss, /max-width:520px/u);
 });
 
 test("order dialog locks background scrolling until the dialog closes", () => {
