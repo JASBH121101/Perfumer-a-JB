@@ -151,7 +151,7 @@ export function bindDayFirstDateInput(input) {
   const required = input.required;
   const label = input.closest("label");
   const title = input.getAttribute("title") || "Fecha";
-  const stem = input.id || "admin-date-" + Math.random().toString(36).slice(2, 8);
+  const stem = input.id || "admin-date-" + (++generatedDateInputId);
   const group = document.createElement("div");
   group.className = "date-segment-group";
   group.dataset.dateSegmentGroup = stem;
