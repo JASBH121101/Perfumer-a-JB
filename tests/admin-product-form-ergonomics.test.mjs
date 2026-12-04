@@ -62,7 +62,7 @@ test("Block 2 improves validation and save feedback without losing product form 
 
 test("Admin reloads the new form assets and invalidates the previous PWA shell cache", () => {
   assert.match(html, /admin-mobile-pwa\.css\?v=20261204-finance-date-controls-v1/u);
-  assert.match(html, /admin-v2\.js\?v=20261204-publication-controls-v1/u);
+  assert.match(html, /admin-v2\.js\?v=20261204-fragrance-terms-v2/u);
   assert.match(worker, /perfumeria-jb-admin-shell-v65/u);
   assert.doesNotMatch(worker, /perfumeria-jb-admin-shell-v18/u);
 });

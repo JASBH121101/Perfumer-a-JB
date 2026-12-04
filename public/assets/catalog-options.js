@@ -1,21 +1,21 @@
 export const TEMPLATE_CATEGORY_META = Object.freeze([
   Object.freeze({ id: "perfumes", name: "Perfumes" }),
-  Object.freeze({ id: "body-mist", name: "Bruma corporal" }),
-  Object.freeze({ id: "sets", name: "Estuches" }),
-  Object.freeze({ id: "decants", name: "Muestras fraccionadas" }),
+  Object.freeze({ id: "body-mist", name: "Body mist" }),
+  Object.freeze({ id: "sets", name: "Sets" }),
+  Object.freeze({ id: "decants", name: "Decants" }),
 ]);
 
 const CATALOG_CATEGORY_LABELS = Object.freeze({
-  "body mist": "Bruma corporal",
-  "bruma corporal": "Bruma corporal",
-  set: "Estuche",
-  sets: "Estuches",
-  estuche: "Estuche",
-  estuches: "Estuches",
-  decant: "Muestra fraccionada",
-  decants: "Muestras fraccionadas",
-  "muestra fraccionada": "Muestra fraccionada",
-  "muestras fraccionadas": "Muestras fraccionadas",
+  "body mist": "Body mist",
+  "bruma corporal": "Body mist",
+  set: "Set",
+  sets: "Sets",
+  estuche: "Set",
+  estuches: "Sets",
+  decant: "Decant",
+  decants: "Decants",
+  "muestra fraccionada": "Decant",
+  "muestras fraccionadas": "Decants",
   "perfume/fragrance": "Perfume / Fragancia",
   fragrance: "Fragancia",
   fragrances: "Fragancias",
@@ -53,10 +53,10 @@ export const PRODUCT_TYPE_LABELS = Object.freeze({
   attar_oil: "Aceite attar",
   travel_spray: "Atomizador de viaje",
   manufacturer_sample: "Muestra del fabricante",
-  body_mist: "Bruma corporal",
+  body_mist: "Body mist",
   body_spray: "Aerosol corporal",
-  perfume_set: "Estuche de perfumes",
-  decant: "Muestra fraccionada",
+  perfume_set: "Set",
+  decant: "Decant",
 });
 
 export const PRODUCT_TYPE_HELP = Object.freeze({

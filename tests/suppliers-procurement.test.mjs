@@ -97,7 +97,7 @@ test("Purchase conversion UI displays exchange rate and inventory base total", (
   assert.match(js, /purchaseConversion\(currency\)/u);
   assert.match(js, /convertPurchaseAmount\(total,String\(currency\)\.toUpperCase\(\)\)/u);
   assert.match(js, /lastPurchaseCurrency\|\|item\.currency/u);
-  assert.match(js, /Configurá la tasa USD\/NIO en Ajustes/u);
+  assert.match(js, /Configurá la tasa \$\/C\$ en Ajustes/u);
 });
 
 test("Synthetic procurement audit exercises a cross-currency purchase without production writes", async () => {
@@ -174,7 +174,7 @@ test("Synthetic performance preview server passes Node.js syntax validation", ()
 
 test("Admin assets and PWA shell cache are versioned for the new modules", () => {
   assert.match(html, /admin-mobile-pwa\.css\?v=20261204-finance-date-controls-v1/u);
-  assert.match(html, /admin-v2\.js\?v=20261204-publication-controls-v1/u);
+  assert.match(html, /admin-v2\.js\?v=20261204-fragrance-terms-v2/u);
   assert.match(serviceWorker, /perfumeria-jb-admin-shell-v65/u);
 });
 

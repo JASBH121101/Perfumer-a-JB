@@ -38,9 +38,9 @@ test("an existing product keeps its inactive category visible while it is edited
 
 test("product type options are presented in Spanish with a useful explanation", () => {
   assert.equal(getProductTypeLabel("traditional_attar"), "Attar tradicional");
-  assert.equal(getProductTypeLabel("body_mist"), "Bruma corporal");
-  assert.equal(getProductTypeLabel("perfume_set"), "Estuche de perfumes");
-  assert.equal(getProductTypeLabel("decant"), "Muestra fraccionada");
+  assert.equal(getProductTypeLabel("body_mist"), "Body mist");
+  assert.equal(getProductTypeLabel("perfume_set"), "Set");
+  assert.equal(getProductTypeLabel("decant"), "Decant");
   assert.match(getProductTypeHelp("travel_spray"), /envase, no la concentración/u);
 });
 
@@ -54,9 +54,12 @@ test("currency amounts use local display symbols without exposing storage codes"
 });
 
 test("public category labels translate built-in English names", () => {
-  assert.equal(getCatalogCategoryLabel("Body mist"), "Bruma corporal");
-  assert.equal(getCatalogCategoryLabel("Sets"), "Estuches");
-  assert.equal(getCatalogCategoryLabel("Decants"), "Muestras fraccionadas");
+  assert.equal(getCatalogCategoryLabel("Body mist"), "Body mist");
+  assert.equal(getCatalogCategoryLabel("Sets"), "Sets");
+  assert.equal(getCatalogCategoryLabel("Decants"), "Decants");
+  assert.equal(getCatalogCategoryLabel("Bruma corporal"), "Body mist");
+  assert.equal(getCatalogCategoryLabel("Estuches"), "Sets");
+  assert.equal(getCatalogCategoryLabel("Muestras fraccionadas"), "Decants");
   assert.equal(getCatalogCategoryLabel("Perfume/Fragancia"), "Perfume/Fragancia");
   assert.equal(getCatalogCategoryLabel("Colección de temporada"), "Colección de temporada");
 });
@@ -136,6 +139,6 @@ test("PDF type filters expose only active template categories and deduplicate ma
     { id: "c-perfume-custom", name: "Perfume/Fragancia", slug: "perfume-fragancia", isActive: true },
   ]);
   assert.deepEqual(activeTypes.map(item => item.id), ["perfumes", "body-mist"]);
-  assert.deepEqual(activeTypes.map(item => item.name), ["Perfumes", "Bruma corporal"]);
+  assert.deepEqual(activeTypes.map(item => item.name), ["Perfumes", "Body mist"]);
   assert.ok(!activeTypes.some(item => item.id === "sets" || item.id === "decants"));
 });
