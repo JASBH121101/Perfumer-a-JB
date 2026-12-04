@@ -155,7 +155,13 @@ test("product-detail WhatsApp links are derived from validated phone digits, not
   assert.match(store, /function safeWhatsAppContactUrl\(contact, message = ""\)/u);
   assert.match(store, /digits\.length < 8 \|\| digits\.length > 15/u);
   assert.match(store, /return "https:\/\/wa\.me\/" \+ digits \+ \(query \? "\?text=" \+ encodeURIComponent\(query\) : ""\)/u);
-  assert.match(detailPage, /contacts\.map\(contact => safeWhatsAppContactUrl\(contact, inquiryMessage\)\)\.filter\(Boolean\)/u);
+  assert.match(detailPage, /\.map\(contact => \(\{ contact, url: safeWhatsAppContactUrl\(contact, inquiryMessage\) \}\)\)/u);
+  assert.match(detailPage, /function whatsappCarrier\(contact\)/u);
+  assert.match(detailPage, /WhatsApp Claro/u);
+  assert.match(detailPage, /WhatsApp Tigo/u);
+  assert.match(detailPage, /product-whatsapp-actions/u);
+  assert.match(shopifyCss, /\.product-whatsapp-button\{[\s\S]*?min-height:46px[\s\S]*?border-radius:999px/u);
+  assert.doesNotMatch(detailPage, /isPrimary === true \|\|.*WhatsApp Claro/u);
   assert.doesNotMatch(store, /href="\$\{escapeHtml\(contact\.url\)\}"/u);
 });
 
@@ -229,6 +235,15 @@ test("product detail retains order, WhatsApp, advisor and share actions", () => 
   assert.match(commercialUi, /const productPage = \$\("#product-page"\)/u);
 });
 
+
+test("product-detail WhatsApp buttons are carrier-labelled, rounded and touch-sized", () => {
+  assert.match(detailPage, /WhatsApp Claro/u);
+  assert.match(detailPage, /WhatsApp Tigo/u);
+  assert.match(shopifyCss, /\.product-whatsapp-actions\{[\s\S]*?grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/u);
+  assert.match(shopifyCss, /min-height:46px/u);
+  assert.match(shopifyCss, /border-radius:999px/u);
+  assert.match(shopifyCss, /@media\(max-width:380px\)/u);
+});
 
 test("order dialog locks background scrolling until the dialog closes", () => {
   assert.match(commercialUi, /function lockOrderDialogBackground\(\)/u);
