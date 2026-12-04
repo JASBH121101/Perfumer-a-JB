@@ -332,7 +332,17 @@ try {
   );
 
   await page.evaluate(() => { document.querySelector("#product-page").scrollTop = 520; });
-  await page.waitForFunction(() => Number(window.history.state?.jbProductScrollY) >= 500, null, { timeout: 5000 });
+  await page.waitForFunction(() =>
+    Math.abs(Number(window.history.state?.jbProductScrollY) - 520) < 15,
+    null,
+    { timeout: 5000 },
+  );
+  const savedProductScrollBeforeBack = await page.evaluate(() => window.history.state?.jbProductScrollY ?? null);
+  verify(
+    Math.abs(Number(savedProductScrollBeforeBack) - 520) < 15,
+    "Product-detail scroll persistence stores the latest settled position before Back",
+    { savedProductScrollBeforeBack },
+  );
   await page.goBack();
   await page.locator("#product-page").waitFor({ state: "hidden", timeout: 10000 });
   await page.waitForFunction(() => Math.abs(window.scrollY - 620) < 12, null, { timeout: 5000 });
