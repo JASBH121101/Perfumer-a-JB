@@ -12,13 +12,13 @@
   <link rel="apple-touch-icon" href="../assets/pwa-admin-apple-touch-icon.png" sizes="180x180" type="image/png">
   <title>Administración — Perfumería JB</title>
   <link rel="stylesheet" href="../assets/styles.css?v=20261202-image-framing-gallery-v1">
-  <link rel="stylesheet" href="../assets/admin-mobile-pwa.css?v=20261202-hybrid-payments-v1">
+  <link rel="stylesheet" href="../assets/admin-mobile-pwa.css?v=20261204-procurement-reservations-v3">
   <link rel="stylesheet" href="../assets/catalog-sharing.css?v=20261203-treinta-catalog-v1">
   <script src="../assets/runtime-config.js"></script>
   <script type="module" src="../assets/admin-operations-navigation.js?v=20261130-settings-operations-v1"></script>
   <script type="module" src="../assets/admin-navigation.js?v=20261130-finance-operations-v1"></script>
   <script type="module" src="../assets/admin-catalog-navigation.js?v=20261130-finance-operations-v1"></script>
-  <script type="module" src="../assets/admin-v2.js?v=20261204-pdf-clean-v1"></script>
+  <script type="module" src="../assets/admin-v2.js?v=20261204-procurement-reservations-v3"></script>
   <script type="module" src="../assets/catalog-share-qr.js?v=20261203-treinta-catalog-v1"></script>
 </head>
 <body class="admin-body">
@@ -598,6 +598,7 @@
               <label>Fecha de compra<input id="purchase-date" name="purchasedAt" type="text" required inputmode="numeric" pattern="[0-9]{2}/[0-9]{2}/[0-9]{4}" maxlength="10" autocomplete="off" data-date-format="dmy" title="Formato DD/MM/AAAA"></label>
               <label>Moneda<select id="purchase-currency" name="currency" required></select></label>
               <label>Factura / referencia<input id="purchase-invoice" name="invoiceNumber" maxlength="80"></label>
+              <label>Estado de mercancía<select id="purchase-status" name="status"><option value="received" selected>Ya recibí los productos · ingresar al inventario</option><option value="reserved">Solo apartado · pendiente de retiro</option></select><small class="muted">Una compra apartada no aumenta el inventario hasta registrar su recepción.</small></label>
               <p id="purchase-fx-summary" class="muted field-wide" role="status" aria-live="polite">La conversión se calcula con la tasa configurada en Ajustes.</p>
               <div class="field-wide purchase-item-builder">
                 <div class="form-grid">
@@ -609,7 +610,7 @@
               </div>
               <div class="field-wide purchase-cart-panel">
                 <div class="card-heading"><h4>Detalle de la compra</h4><span id="purchase-cart-count" class="muted">0 productos</span></div>
-                <ul id="purchase-cart-items" class="purchase-cart-items"><li class="muted">Agregá los productos recibidos.</li></ul>
+                <ul id="purchase-cart-items" class="purchase-cart-items"><li class="muted">Agregá los productos de la compra.</li></ul>
                 <div class="purchase-totals">
                   <p><span>Subtotal</span><strong id="purchase-subtotal">—</strong></p>
                   <p><span>Descuento</span><strong id="purchase-discount-preview">—</strong></p>
@@ -619,6 +620,7 @@
               </div>
               <label>Descuento<input id="purchase-discount" name="discount" type="number" min="0" step="0.01" value="0"></label>
               <label>Abono inicial<input id="purchase-initial-payment" name="initialPayment" type="number" min="0" step="0.01" value="0"></label>
+              <label>Concepto del primer pago<select id="purchase-initial-payment-kind" name="initialPaymentKind"><option value="reservation" selected>Apartado / reserva</option><option value="pickup">Pago al retirar</option><option value="installment">Abono adicional</option></select></label>
               <label>Forma de pago<select id="purchase-payment-method" name="paymentMethod"><option value="cash">Efectivo</option><option value="transfer">Transferencia</option><option value="card">Tarjeta</option><option value="other">Otro</option></select></label>
               <label>Vencimiento (si queda saldo)<input id="purchase-due-date" name="dueDate" type="text" inputmode="numeric" pattern="[0-9]{2}/[0-9]{2}/[0-9]{4}" maxlength="10" autocomplete="off" data-date-format="dmy" title="Formato DD/MM/AAAA"></label>
               <label class="field-wide">Notas<input id="purchase-notes" name="notes" maxlength="500"></label>
@@ -633,6 +635,7 @@
             <section class="procurement-panel purchase-history-panel" aria-labelledby="purchase-history-title">
             <div class="card-heading"><div><p class="eyebrow">HISTORIAL</p><h3 id="purchase-history-title">Compras a proveedores</h3></div><span id="purchase-history-count" class="muted">—</span></div>
             <div id="purchase-payables-summary" class="purchase-payables-summary" aria-live="polite"></div>
+            <p id="purchase-history-message" class="form-message" role="status" aria-live="polite"></p>
             <div class="table-wrap admin-table-wrap">
               <table><thead><tr><th>Fecha</th><th>Proveedor</th><th>Detalle</th><th>Total</th><th>Pagado</th><th>Pendiente</th><th>Acciones</th></tr></thead>
               <tbody id="purchase-history-table"><tr><td colspan="7" class="muted">Cargando compras…</td></tr></tbody></table>
@@ -652,6 +655,18 @@
             <div id="supplier-profile-purchases" class="supplier-profile-purchases"></div>
           </section>
         </dialog>
+        <dialog id="purchase-receive-dialog" class="purchase-payment-dialog" aria-labelledby="purchase-receive-title">
+          <header class="supplier-dialog-header">
+            <div><p class="eyebrow">ENTRADA A INVENTARIO</p><h2 id="purchase-receive-title">Registrar recepción</h2></div>
+            <button id="purchase-receive-close" class="button button-outline" type="button">Cerrar</button>
+          </header>
+          <p id="purchase-receive-summary" class="muted"></p>
+          <form id="purchase-receive-form" class="form-grid">
+            <label>Fecha de recepción<input id="purchase-receive-date" type="text" required inputmode="numeric" pattern="[0-9]{2}/[0-9]{2}/[0-9]{4}" maxlength="10" autocomplete="off" data-date-format="dmy" title="Formato DD/MM/AAAA"></label>
+            <p class="muted field-wide">Al confirmar, los productos se sumarán al inventario una sola vez y se registrará un movimiento de compra por producto.</p>
+            <div class="field-wide"><button id="purchase-receive-submit" class="button button-dark" type="submit">Confirmar recepción e ingresar stock</button><p id="purchase-receive-message" class="form-message" role="status" aria-live="polite"></p></div>
+          </form>
+        </dialog>
         <dialog id="purchase-payment-dialog" class="purchase-payment-dialog" aria-labelledby="purchase-payment-title">
           <header class="supplier-dialog-header">
             <div><p class="eyebrow">CUENTA POR PAGAR</p><h2 id="purchase-payment-title">Abonos al proveedor</h2></div>
@@ -660,6 +675,7 @@
           <p id="purchase-payment-summary" class="muted"></p>
           <form id="purchase-payment-form" class="form-grid">
             <label>Importe del abono<input id="purchase-payment-amount" type="number" min="0.01" step="0.01" required></label>
+            <label>Concepto del pago<select id="purchase-payment-kind"><option value="pickup" selected>Pago al retirar</option><option value="reservation">Apartado / reserva</option><option value="installment">Abono adicional</option></select></label>
             <label>Fecha<input id="purchase-payment-date" type="text" required inputmode="numeric" pattern="[0-9]{2}/[0-9]{2}/[0-9]{4}" maxlength="10" autocomplete="off" data-date-format="dmy" title="Formato DD/MM/AAAA"></label>
             <label class="field-wide">Forma de pago<select id="purchase-payment-method"><option value="cash">Efectivo</option><option value="transfer">Transferencia</option><option value="card">Tarjeta</option><option value="other">Otro</option></select></label>
             <div class="field-wide"><button class="button button-dark" type="submit">Registrar abono</button><p id="purchase-payment-message" class="form-message" role="status" aria-live="polite"></p></div>

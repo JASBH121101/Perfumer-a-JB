@@ -610,7 +610,7 @@ function renderPurchaseCart() {
   const discount=Math.max(0,Number($("#purchase-discount")?.value)||0);
   const total=Math.max(0,subtotal-discount);
   const count=$("#purchase-cart-count");if(count)count.textContent=purchaseCart.length+" productos";
-  host.innerHTML=purchaseCart.map(item=>'<li><span><strong>'+escapeHtml(item.productName)+'</strong><small>'+item.quantity+' × '+formatMoney(item.unitCost,currency)+'</small></span><strong>'+formatMoney(item.quantity*item.unitCost,currency)+'</strong><button type="button" data-purchase-remove="'+escapeHtml(item.productId)+'" aria-label="Quitar '+escapeHtml(item.productName)+'">Quitar</button></li>').join("")||'<li class="muted">Agregá los productos recibidos.</li>';
+  host.innerHTML=purchaseCart.map(item=>'<li><span><strong>'+escapeHtml(item.productName)+'</strong><small>'+item.quantity+' × '+formatMoney(item.unitCost,currency)+'</small></span><strong>'+formatMoney(item.quantity*item.unitCost,currency)+'</strong><button type="button" data-purchase-remove="'+escapeHtml(item.productId)+'" aria-label="Quitar '+escapeHtml(item.productName)+'">Quitar</button></li>').join("")||'<li class="muted">Agregá los productos de la compra.</li>';
   host.querySelectorAll("[data-purchase-remove]").forEach(button=>button.addEventListener("click",()=>{purchaseCart=purchaseCart.filter(item=>item.productId!==button.dataset.purchaseRemove);renderPurchaseCart();}));
   $("#purchase-subtotal").textContent=purchaseCart.length?formatMoney(subtotal,currency):"—";
   $("#purchase-discount-preview").textContent=purchaseCart.length?formatMoney(discount,currency):"—";
@@ -686,12 +686,17 @@ function renderPurchases() {
   }
   host.innerHTML=purchases.map(item=>{
     const detail=item.items.map(line=>escapeHtml(line.productName)+" × "+Number(line.quantity)).join(", ");
+    const statusLabel=item.status==="reserved"?"Apartada · pendiente de retiro":"Recibida · stock ingresado";
     const conversion=item.baseCurrency&&item.baseCurrency!==item.currency
       ? '<small class="purchase-fx-history">Inventario: '+formatMoney(item.baseTotal,item.baseCurrency)+' · Tasa '+Number(item.exchangeRate).toLocaleString("es-NI",{maximumFractionDigits:10})+'</small>'
       : '<small class="purchase-fx-history">Inventario en '+escapeHtml(item.baseCurrency||item.currency)+'</small>';
-    return '<tr><td data-label="Fecha">'+escapeHtml(item.purchasedAt)+'</td><td data-label="Proveedor">'+escapeHtml(item.supplierName)+'</td><td data-label="Detalle">'+detail+conversion+'</td><td data-label="Total">'+formatMoney(item.total,item.currency)+'</td><td data-label="Pagado">'+formatMoney(item.paid,item.currency)+'</td><td data-label="Pendiente">'+formatMoney(item.balance,item.currency)+'</td><td data-label="Acciones"><button type="button" class="button button-outline purchase-payment-open" data-purchase-payment="'+escapeHtml(item.id)+'">'+(Number(item.balance)>0?"Abonar":"Ver pagos")+'</button></td></tr>';
+    const receiveAction=item.status==="reserved"
+      ?'<button type="button" class="button button-outline purchase-receive-open" data-purchase-receive="'+escapeHtml(item.id)+'">Registrar recepción</button>'
+      :"";
+    return '<tr><td data-label="Fecha">'+escapeHtml(item.purchasedAt)+'</td><td data-label="Proveedor">'+escapeHtml(item.supplierName)+'</td><td data-label="Detalle">'+detail+'<small class="purchase-status">'+escapeHtml(statusLabel)+'</small>'+conversion+'</td><td data-label="Total">'+formatMoney(item.total,item.currency)+'</td><td data-label="Pagado">'+formatMoney(item.paid,item.currency)+'</td><td data-label="Pendiente">'+formatMoney(item.balance,item.currency)+'</td><td data-label="Acciones"><div class="purchase-history-actions">'+receiveAction+'<button type="button" class="button button-outline purchase-payment-open" data-purchase-payment="'+escapeHtml(item.id)+'">'+(Number(item.balance)>0?"Abonar":"Ver pagos")+'</button></div></td></tr>';
   }).join("")||'<tr><td colspan="7" class="muted">Todavía no hay compras registradas.</td></tr>';
   host.querySelectorAll("[data-purchase-payment]").forEach(button=>button.addEventListener("click",()=>void openPurchasePayment(button.dataset.purchasePayment)));
+  host.querySelectorAll("[data-purchase-receive]").forEach(button=>button.addEventListener("click",()=>void openPurchaseReceive(button.dataset.purchaseReceive)));
 }
 async function refreshProcurement() {
   const [supplierResult,purchaseResult]=await Promise.all([
@@ -800,16 +805,29 @@ async function openSupplierProfile(id) {
     $("#supplier-profile-summary").innerHTML=(profile.summary||[]).map(row=>'<article class="supplier-profile-currency"><h3>'+escapeHtml(row.currency)+'</h3><div class="supplier-profile-metrics"><div><span>Comprado</span><strong>'+formatMoney(row.purchased,row.currency)+'</strong></div><div><span>Pagado</span><strong>'+formatMoney(row.paid,row.currency)+'</strong></div><div><span>Pendiente</span><strong>'+formatMoney(row.outstanding,row.currency)+'</strong></div><div><span>Órdenes</span><strong>'+Number(row.orderCount)+'</strong></div></div><small>Última compra: '+escapeHtml(row.lastPurchaseAt||"—")+'</small></article>').join("")||'<p class="muted">Este proveedor todavía no tiene compras.</p>';
     $("#supplier-profile-purchases").innerHTML=(profile.purchases||[]).map(order=>{
       const items=order.items.map(item=>'<li>'+escapeHtml(item.productName)+' · '+Number(item.quantity)+' × '+formatMoney(item.unitCost,order.currency)+'</li>').join("");
+      const paymentKindLabels={reservation:"Apartado / reserva",pickup:"Pago al retirar",installment:"Abono adicional"};
       const payments=(order.payments||[]).map(payment=>{
         const snapshot=payment.baseAmount!==null&&payment.baseAmount!==undefined
           ?' · Contable '+formatMoney(payment.baseAmount,payment.baseCurrency)+' · tasa '+Number(payment.exchangeRateToBase).toLocaleString("es-NI",{maximumFractionDigits:10})
           :' · Sin snapshot contable';
-        return '<li><span>'+escapeHtml(payment.paidAt)+' · '+escapeHtml(payment.paymentMethod)+escapeHtml(snapshot)+'</span><strong>'+formatMoney(payment.amount,order.currency)+'</strong></li>';
+        return '<li><span><strong>'+escapeHtml(paymentKindLabels[payment.paymentKind]||"Pago")+'</strong><small>'+escapeHtml(payment.paidAt)+' · '+escapeHtml(payment.paymentMethod)+escapeHtml(snapshot)+'</small></span><strong>'+formatMoney(payment.amount,order.currency)+'</strong></li>';
       }).join("");
       return '<article class="supplier-profile-purchase"><div><strong>'+escapeHtml(order.invoiceNumber||"Compra sin factura")+'</strong><small>'+escapeHtml(order.purchasedAt)+' · '+order.items.length+' productos</small></div><strong>'+formatMoney(order.total,order.currency)+'</strong><small>Pagado '+formatMoney(order.paid,order.currency)+' · Pendiente '+formatMoney(order.balance,order.currency)+'</small><details class="supplier-profile-purchase-details"><summary>Ver productos y pagos</summary><ul>'+items+'</ul><ul class="purchase-payment-history">'+(payments||'<li class="muted">Sin abonos registrados</li>')+'</ul></details></article>';
     }).join("")||'<p class="muted">Sin historial de compras.</p>';
     if(typeof dialog.showModal==="function")dialog.showModal();else dialog.hidden=false;
   }catch(error){message("#supplier-message",error.message,true);}
+}
+async function openPurchaseReceive(id) {
+  const order=purchases.find(item=>String(item.id)===String(id));
+  if(!order||order.status!=="reserved")return;
+  activePurchaseId=String(order.id);
+  const lines=(order.items||[]).map(item=>escapeHtml(item.productName)+" × "+Number(item.quantity)).join(", ");
+  $("#purchase-receive-title").textContent="Recibir · "+order.supplierName;
+  $("#purchase-receive-summary").textContent="Compra "+(order.invoiceNumber||"sin factura")+" · "+lines+". Al confirmar se ingresará este detalle al inventario.";
+  setDayFirstDateInputValue($("#purchase-receive-date"),currentLocalDate());
+  $("#purchase-receive-message").textContent="";
+  const dialog=$("#purchase-receive-dialog");
+  if(typeof dialog.showModal==="function")dialog.showModal();else dialog.hidden=false;
 }
 async function openPurchasePayment(id) {
   const order=purchases.find(item=>String(item.id)===String(id));if(!order)return;
@@ -817,20 +835,31 @@ async function openPurchasePayment(id) {
   $("#purchase-payment-title").textContent="Abonos · "+order.supplierName;
   $("#purchase-payment-summary").textContent="Total "+formatMoney(order.total,order.currency)+" · Pendiente "+formatMoney(order.balance,order.currency);
   $("#purchase-payment-amount").max=String(order.balance);$("#purchase-payment-amount").value="";
+  $("#purchase-payment-kind").value=order.status==="reserved"?"pickup":"installment";
   $("#purchase-payment-form").hidden=Number(order.balance)<=0;
   setDayFirstDateInputValue($("#purchase-payment-date"),currentLocalDate());
   $("#purchase-payment-history").innerHTML='<li class="muted">Cargando pagos…</li>';
   const dialog=$("#purchase-payment-dialog");
   try{
     const result=await api("/api/admin/purchases/"+encodeURIComponent(order.id)+"/payments");
+    const paymentKindLabels={reservation:"Apartado / reserva",pickup:"Pago al retirar",installment:"Abono adicional"};
     $("#purchase-payment-history").innerHTML=(result.payments||[]).map(payment=>{
       const snapshot=payment.baseAmount!==null&&payment.baseAmount!==undefined
         ?'<small>Contable: '+formatMoney(payment.baseAmount,payment.baseCurrency)+' · tasa '+Number(payment.exchangeRateToBase).toLocaleString("es-NI",{maximumFractionDigits:10})+'</small>'
         :'<small>Sin snapshot contable histórico</small>';
-      return '<li><span>'+escapeHtml(payment.paidAt)+' · '+escapeHtml(payment.paymentMethod)+snapshot+'</span><strong>'+formatMoney(payment.amount,payment.currency)+'</strong></li>';
+      return '<li><span><strong>'+escapeHtml(paymentKindLabels[payment.paymentKind]||"Pago")+'</strong><small>'+escapeHtml(payment.paidAt)+' · '+escapeHtml(payment.paymentMethod)+snapshot+'</small></span><strong>'+formatMoney(payment.amount,payment.currency)+'</strong></li>';
     }).join("")||'<li class="muted">No hay pagos registrados.</li>';
     if(typeof dialog.showModal==="function")dialog.showModal();else dialog.hidden=false;
   }catch(error){message("#purchase-payment-message",error.message,true);}
+}
+function syncPurchaseStatusControls() {
+  const status=String($("#purchase-status")?.value||"received");
+  const kind=$("#purchase-initial-payment-kind");
+  if(kind&&kind.dataset.touched!=="true")kind.value=status==="reserved"?"reservation":"installment";
+  const submit=$("#purchase-submit");
+  if(submit)submit.textContent=status==="reserved"?"Registrar apartado":"Registrar compra y entrada de stock";
+  const list=$("#purchase-cart-items");
+  if(list&&purchaseCart.length===0)list.innerHTML='<li class="muted">'+(status==="reserved"?"Agregá los productos que vas a retirar.":"Agregá los productos de la compra.")+'</li>';
 }
 function initializeProcurement() {
   if(procurementInitialized)return;
@@ -864,6 +893,8 @@ function initializeProcurement() {
   $("#purchase-product").addEventListener("change",syncPurchaseProductOptions);
   $("#purchase-discount").addEventListener("input",renderPurchaseCart);
   $("#purchase-initial-payment").addEventListener("input",renderPurchaseCart);
+  $("#purchase-status").addEventListener("change",syncPurchaseStatusControls);
+  $("#purchase-initial-payment-kind").addEventListener("change",event=>{event.currentTarget.dataset.touched="true";});
   $("#purchase-add-item").addEventListener("click",()=>{
     const productId=$("#purchase-product").value,product=data.products.find(item=>String(item.id)===String(productId));
     const quantity=Number($("#purchase-quantity").value),unitCost=Number($("#purchase-unit-cost").value);
@@ -883,6 +914,7 @@ function initializeProcurement() {
     const button=$("#purchase-submit");button.disabled=true;
     const payload={
       supplierId:$("#purchase-supplier").value,currency:$("#purchase-currency").value,
+      status:$("#purchase-status").value,initialPaymentKind:$("#purchase-initial-payment-kind").value,
       purchasedAt:readDayFirstDateInputValue($("#purchase-date")),invoiceNumber:$("#purchase-invoice").value,
       items:purchaseCart.map(item=>({productId:item.productId,quantity:item.quantity,unitCost:item.unitCost})),
       discount:Number($("#purchase-discount").value||0),initialPayment:Number($("#purchase-initial-payment").value||0),
@@ -895,9 +927,30 @@ function initializeProcurement() {
       purchaseCart=[];purchaseForm.reset();$("#purchase-quantity").value="1";
       setDayFirstDateInputValue($("#purchase-date"),currentLocalDate());
       $("#purchase-discount").value="0";$("#purchase-initial-payment").value="0";
-      await refresh();await refreshProcurement();await refreshInventoryIntelligence();
-      renderPurchaseCart();message("#purchase-message","Compra registrada. Se sumó el stock y se actualizó el costo de compra.");
+      $("#purchase-status").value="received";
+      $("#purchase-initial-payment-kind").dataset.touched="";
+      await refresh();await refreshProcurement();
+      if(payload.status==="received")await refreshInventoryIntelligence();
+      renderPurchaseCart();syncPurchaseStatusControls();
+      message("#purchase-message",payload.status==="reserved"
+        ?"Apartado registrado. El abono quedó guardado y el inventario no se modificó."
+        :"Compra registrada. Se sumó el stock y se actualizó el costo de compra.");
     }catch(error){message("#purchase-message",error.message,true);}
+    finally{button.disabled=false;}
+  });
+  $("#purchase-receive-form").addEventListener("submit",async event=>{
+    event.preventDefault();if(!activePurchaseId)return;
+    const button=$("#purchase-receive-submit");button.disabled=true;
+    try{
+      const result=await api("/api/admin/purchases/"+encodeURIComponent(activePurchaseId)+"/receive",{
+        method:"POST",
+        body:JSON.stringify({receivedAt:readDayFirstDateInputValue($("#purchase-receive-date"))})
+      });
+      if(!result.success||!result.purchase||result.purchase.status!=="received")throw new Error("La API no confirmó la recepción.");
+      $("#purchase-receive-dialog").close();
+      await refresh();await refreshProcurement();await refreshInventoryIntelligence();
+      message("#purchase-history-message","Recepción registrada. El stock y el costo de inventario se actualizaron una sola vez.");
+    }catch(error){message("#purchase-receive-message",error.message,true);}
     finally{button.disabled=false;}
   });
   $("#purchase-payment-form").addEventListener("submit",async event=>{
@@ -906,7 +959,8 @@ function initializeProcurement() {
     const button=event.currentTarget.querySelector('button[type="submit"]');button.disabled=true;
     try{
       const result=await api("/api/admin/purchases/"+encodeURIComponent(activePurchaseId)+"/payments",{method:"POST",body:JSON.stringify({
-        amount,paidAt:readDayFirstDateInputValue($("#purchase-payment-date")),paymentMethod:$("#purchase-payment-method").value
+        amount,paymentKind:$("#purchase-payment-kind").value,
+        paidAt:readDayFirstDateInputValue($("#purchase-payment-date")),paymentMethod:$("#purchase-payment-method").value
       })});
       if(!result.success)throw new Error("La API no confirmó el abono.");
       $("#purchase-payment-dialog").close();await refreshProcurement();
@@ -916,11 +970,12 @@ function initializeProcurement() {
   });
   $("#supplier-profile-close").addEventListener("click",()=>$("#supplier-profile-dialog").close());
   $("#purchase-payment-close").addEventListener("click",()=>$("#purchase-payment-dialog").close());
+  $("#purchase-receive-close").addEventListener("click",()=>$("#purchase-receive-dialog").close());
   setDayFirstDateInputValue($("#purchase-date"),currentLocalDate());
   $("#purchase-quantity").value="1";
   $("#purchase-discount").value="0";$("#purchase-initial-payment").value="0";
   supplierCurrencyOptions(data.settings?.primaryCurrency||data.currencies?.[0]?.code||"NIO");
-  renderPurchaseCart();
+  syncPurchaseStatusControls();renderPurchaseCart();
 }
 
 function renderStats() {
