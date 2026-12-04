@@ -209,6 +209,19 @@ try {
     scrollStyle,
   );
 
+  const detailGeometry = await page.locator("#product-page").evaluate(element => ({
+    viewportWidth: document.documentElement.clientWidth,
+    documentScrollWidth: document.documentElement.scrollWidth,
+    detailClientWidth: element.clientWidth,
+    detailScrollWidth: element.scrollWidth,
+  }));
+  check(
+    detailGeometry.documentScrollWidth <= detailGeometry.viewportWidth &&
+    detailGeometry.detailScrollWidth <= detailGeometry.detailClientWidth,
+    "Product detail stays within the mobile viewport without horizontal overflow",
+    detailGeometry,
+  );
+
   const bodyScrollBeforeEdges = await page.evaluate(() => window.scrollY);
   const scrollHost = page.locator("#product-page");
   await scrollHost.evaluate(element => { element.scrollTop = element.scrollHeight; });
