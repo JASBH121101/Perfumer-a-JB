@@ -107,17 +107,19 @@ test("Shopify mobile product cards keep inspiration, availability and action lab
 test("product detail has isolated scroll and catalog history restores route and scroll state", async () => {
   const { readFile } = await import("node:fs/promises");
   const store = await readFile(new URL("../public/assets/store.js", import.meta.url), "utf8");
+  const historyNavigation = await readFile(new URL("../public/assets/product-history-navigation.mjs", import.meta.url), "utf8");
   const html = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
   const css = await readFile(new URL("../public/assets/shopify-catalog.css", import.meta.url), "utf8");
   assert.match(store, /history\.scrollRestoration = "manual"/u);
-  assert.match(store, /jbCatalogScrollY/u);
-  assert.match(store, /jbProductScrollY/u);
-  assert.match(store, /restoreCatalogScrollFromHistory\(\)/u);
   assert.match(store, /loadCatalog\(\{ preserveHistoryScroll: true \}\)/u);
-  assert.match(store, /root\.style\.scrollBehavior = "auto"/u);
-  assert.match(store, /setTimeout\(persistCatalogScrollPosition, 140\)/u);
-  assert.match(store, /setTimeout\(persistProductScrollPosition, 120\)/u);
-  assert.match(store, /jbProductScrollY: page\.scrollTop/u);
+  assert.match(store, /productHistoryNavigation\.clearPendingScrollPersistence\(\)/u);
+  assert.match(historyNavigation, /jbCatalogScrollY/u);
+  assert.match(historyNavigation, /jbProductScrollY/u);
+  assert.match(historyNavigation, /restoreCatalogScrollFromHistory\(fallback = 0\)/u);
+  assert.match(historyNavigation, /root\.style\.scrollBehavior = "auto"/u);
+  assert.match(historyNavigation, /setTimeout\(persistCatalogScrollPosition, 140\)/u);
+  assert.match(historyNavigation, /setTimeout\(persistProductScrollPosition, 120\)/u);
+  assert.match(historyNavigation, /jbProductScrollY: page\.scrollTop/u);
   assert.match(css, /body\.is-product-page\{overflow:hidden/u);
   assert.match(css, /\.product-page\{[\s\S]*?position:fixed[\s\S]*?overflow-y:auto[\s\S]*?overscroll-behavior-y:contain/u);
   assert.ok(html.includes("store.js?v=20261204-product-history-scroll-block2-v1"));
