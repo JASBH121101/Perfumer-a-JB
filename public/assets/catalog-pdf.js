@@ -470,6 +470,8 @@ export function buildCatalogPdfHtml({
     "@media print{.product-card{grid-template-columns:minmax(50mm,34%) minmax(0,1fr);gap:9px;padding:6px 7px;break-inside:avoid;page-break-inside:avoid}.product-visual,.product-placeholder{height:40mm;min-height:40mm}.product-image{height:100%;min-height:0}.product-copy{min-width:0}.product-notes{font-size:7.3pt;line-height:1.16}}" +
     "/* Reutiliza el espacio restante antes de iniciar la colección de inspiración. */" +
     ".inspiration-collection.starts-new-page{break-before:auto;page-break-before:auto}" +
+    "/* Keep the branded PDF footer compact so it does not spill onto a mostly blank A4 page. */" +
+    "@media print{.footer{margin-top:2px;padding-top:3px;gap:2px;font-size:6pt;line-height:1.1}.footer-contacts{gap:2px 10px}.footer-note{font-size:6pt;line-height:1.1}}" +
     '</style></head><body class="pdf-template-' + pdfDesign.templateId + ' pdf-campaign-' + pdfDesign.campaignId + '" style="--pdf-accent:' + pdfDesign.accent + ';--pdf-paper:' + pdfDesign.paper + ';--campaign-accent:' + pdfDesign.campaignTheme.accent + ';--campaign-deep:' + pdfDesign.campaignTheme.deep + ';--campaign-paper:' + pdfDesign.campaignTheme.paper + ';--campaign-ink:' + pdfDesign.campaignTheme.ink + '">' + '<nav class="preview-toolbar"><strong>Vista previa · Catálogo Perfumería JB</strong><div><button id="print-catalog" type="button">Imprimir / Guardar PDF</button><button id="close-catalog" type="button">Cerrar</button></div></nav>' + coverMarkup +
     '<main class="page"><header class="header">' + safeLogo +
     '<div class="header-copy"><p class="eyebrow">' + escapeHtml(pdfDesign.campaignName || "SELECCIÓN JB") + '</p><h1>Catálogo de fragancias</h1></div>' +
