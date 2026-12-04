@@ -64,12 +64,13 @@ test("Site Engine includes shared availability and collection references in list
     id: "p-1", slug: "amber-night", name: "Amber Night", categoryId: "perfumes",
     catalogCategoryId: "cat-1", productType: "perfume", status: "published",
     stockQuantity: 0,
-    attributes: { classification: "Inspiración", commercialFamily: "Árabe", brand: "JB" },
+    attributes: { classification: "Inspiración", commercialFamily: "Árabe", brand: "JB", availability: "on_order" },
     prices: { NIO: 800 }, images: [], tags: [],
   };
   const categories = [{ id: "cat-1", name: "Perfumes", slug: "perfumes", isActive: true }];
   const catalog = buildPublicCatalog({ products: [product], categories });
-  assert.equal(catalog.products[0].availability, "out_of_stock");
+  assert.equal(catalog.products[0].availability, "on_order");
+  assert.equal("availability" in catalog.products[0].attributes, false, "private system availability is not exposed as a raw attribute");
   assert.deepEqual(catalog.products[0].collectionIds, [
     "category:perfumes", "classification:inspiracion",
   ]);
@@ -77,10 +78,21 @@ test("Site Engine includes shared availability and collection references in list
     "category:perfumes", "classification:inspiracion",
   ]);
   const detail = getPublicProductDetail({ products: [product], categories, slug: "amber-night" });
-  assert.equal(detail.availability, "out_of_stock");
+  assert.equal(detail.availability, "on_order");
   assert.deepEqual(detail.collectionIds, catalog.products[0].collectionIds);
   assert.equal("stockQuantity" in catalog.products[0], false);
   assert.equal("purchaseCost" in catalog.products[0], false);
+});
+
+test("inactive products remain saved but are excluded from the public web catalogue and PDF", () => {
+  const inactive = {
+    id: "hidden", slug: "hidden-fragrance", name: "Fragancia no publicada",
+    categoryId: "perfumes", productType: "perfume", status: "inactive",
+    attributes: { availability: "on_order" }, images: [], tags: [],
+  };
+  assert.equal(isCatalogProductPublic(inactive), false);
+  assert.equal(buildPublicCatalog({ products: [inactive] }).products.length, 0);
+  assert.deepEqual(filterCatalogProductsForPdf([inactive], []), []);
 });
 
 test("PDF and web use the same availability rule for zero-stock products", () => {
