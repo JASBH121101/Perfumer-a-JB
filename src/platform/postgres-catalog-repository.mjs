@@ -3,7 +3,16 @@ import { DEFAULT_CATALOG_SETTINGS, normalizeCatalogSettings, normalizeStockLowTh
 import { DEFAULT_CURRENCY_SETTINGS, normalizeCurrencySettings } from "../domain/currency-settings.mjs";
 import { calculateInventoryRotationMetrics } from "../domain/inventory-rotation.mjs";
 import { calculateInventoryReplenishment } from "../domain/inventory-replenishment.mjs";
-import { PRODUCT_SELECT, PUBLIC_SEGMENT_SQL, parseJson, asBoolean, normalizeCatalogText, escapeLikePattern, slugifyCatalogSegment, publicSegmentFromRows, groupProductRows } from "./postgres-catalog-mappers.mjs";
+import {
+  PRODUCT_SELECT,
+  PUBLIC_SEGMENT_SQL,
+  parseJson,
+  asBoolean,
+  normalizeCatalogText,
+  escapeLikePattern,
+  publicSegmentFromRows,
+  groupProductRows,
+} from "./postgres-catalog-mappers.mjs";
 
 /**
  * Neon PostgreSQL persistence adapter for the existing NEXORA Admin/Site contracts.
