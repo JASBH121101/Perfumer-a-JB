@@ -140,7 +140,16 @@ function publicProduct(product, {
   return {
     ...publicProduct,
     ...projectCatalogPublication(
-      { ...publicProduct, stockQuantity: product.stockQuantity ?? product.stock_quantity },
+      {
+        ...publicProduct,
+        // Availability is a private system field: use it to calculate the
+        // public badge without adding it to the customer-facing attributes.
+        attributes: {
+          ...publicProduct.attributes,
+          availability: product.attributes?.availability,
+        },
+        stockQuantity: product.stockQuantity ?? product.stock_quantity,
+      },
       { category: catalogCategory ?? templateCategory },
     ),
   };
