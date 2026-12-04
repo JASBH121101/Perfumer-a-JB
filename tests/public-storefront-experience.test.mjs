@@ -230,6 +230,15 @@ test("product detail retains order, WhatsApp, advisor and share actions", () => 
 });
 
 
+test("order dialog locks background scrolling until the dialog closes", () => {
+  assert.match(commercialUi, /function lockOrderDialogBackground\(\)/u);
+  assert.match(commercialUi, /body\.style\.position = "fixed"/u);
+  assert.match(commercialUi, /root\.style\.overflow = "hidden"/u);
+  assert.match(commercialUi, /function unlockOrderDialogBackground\(\)/u);
+  assert.match(commercialUi, /window\.scrollTo\(locked\.scrollX, locked\.scrollY\)/u);
+  assert.match(commercialUi, /addEventListener\("close", unlockOrderDialogBackground\)/u);
+  assert.match(commercialUi, /dialog\.showModal\(\)[\s\S]*?lockOrderDialogBackground\(\)/u);
+});
 test("product detail isolates scroll chaining and persists catalog/product history positions", () => {
   assert.match(shopifyCss, /body\.is-product-page\{overflow:hidden/u);
   assert.match(shopifyCss, /\.product-page\{[\s\S]*?position:fixed[\s\S]*?overflow-y:auto[\s\S]*?overscroll-behavior-y:contain/u);
