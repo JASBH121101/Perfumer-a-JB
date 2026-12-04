@@ -113,6 +113,7 @@ test("product detail has isolated scroll and catalog history restores route and 
   assert.match(store, /restoreCatalogScrollFromHistory\(\)/u);
   assert.match(store, /loadCatalog\(\{ preserveHistoryScroll: true \}\)/u);
   assert.match(store, /jbProductScrollY: page\.scrollTop/u);
+  assert.match(css, /body\.is-product-page\{overflow:hidden/u);
   assert.match(css, /\.product-page\{[\s\S]*?position:fixed[\s\S]*?overflow-y:auto[\s\S]*?overscroll-behavior-y:contain/u);
   assert.ok(html.includes("store.js?v=20261204-product-history-scroll-block2-v1"));
 });

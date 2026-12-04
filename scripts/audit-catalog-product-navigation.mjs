@@ -278,6 +278,7 @@ try {
     null,
     { timeout: 10000 },
   );
+  await page.waitForTimeout(180);
   const restoredDetailScroll = await scrollHost.evaluate(element => element.scrollTop);
   check(
     new URL(page.url()).searchParams.get("producto") === "sold-out-fragrance" &&

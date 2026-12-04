@@ -226,6 +226,7 @@ test("product detail retains order, WhatsApp, advisor and share actions", () => 
 
 
 test("product detail isolates scroll chaining and persists catalog/product history positions", () => {
+  assert.match(shopifyCss, /body\.is-product-page\{overflow:hidden/u);
   assert.match(shopifyCss, /\.product-page\{[\s\S]*?position:fixed[\s\S]*?overflow-y:auto[\s\S]*?overscroll-behavior-y:contain/u);
   assert.match(store, /history\.scrollRestoration = "manual"/u);
   assert.match(store, /jbCatalogScrollY/u);
