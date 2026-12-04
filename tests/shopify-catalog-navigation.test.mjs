@@ -80,7 +80,7 @@ test("collection navigation and product sharing are connected to the storefront"
   const productDetail = await readFile(new URL("../public/assets/product-detail-page.mjs", import.meta.url), "utf8");
   const css = await readFile(new URL("../public/assets/shopify-catalog.css", import.meta.url), "utf8");
   assert.ok(html.includes('id="collection-navigation"'));
-  assert.ok(html.includes("shopify-catalog.css?v=20261203-product-page-block1-v1"));
+  assert.ok(html.includes("shopify-catalog.css?v=20261204-product-scroll-block2-v1"));
   assert.match(store, /renderCollectionNavigation(data.collections || [])/u);
   assert.match(store, /history.pushState/u);
   assert.match(store, /jbProductPage: false/u);
@@ -99,4 +99,20 @@ test("Shopify mobile product cards keep inspiration, availability and action lab
   assert.ok(styles.includes(".product-info .product-inspiration{font-size:12px!important;}"));
   assert.ok(styles.includes(".product-bottom .text-link{font-size:12px;}"));
   assert.ok(sharing.includes(".product-availability{font-size:12px}"));
+});
+
+
+test("product detail has isolated scroll and catalog history restores route and scroll state", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const store = await readFile(new URL("../public/assets/store.js", import.meta.url), "utf8");
+  const html = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
+  const css = await readFile(new URL("../public/assets/shopify-catalog.css", import.meta.url), "utf8");
+  assert.match(store, /history\.scrollRestoration = "manual"/u);
+  assert.match(store, /jbCatalogScrollY/u);
+  assert.match(store, /jbProductScrollY/u);
+  assert.match(store, /restoreCatalogScrollFromHistory\(\)/u);
+  assert.match(store, /loadCatalog\(\{ preserveHistoryScroll: true \}\)/u);
+  assert.match(store, /jbProductScrollY: page\.scrollTop/u);
+  assert.match(css, /\.product-page\{[\s\S]*?position:fixed[\s\S]*?overflow-y:auto[\s\S]*?overscroll-behavior-y:contain/u);
+  assert.ok(html.includes("store.js?v=20261204-product-history-scroll-block2-v1"));
 });

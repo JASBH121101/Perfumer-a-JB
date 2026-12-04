@@ -1,0 +1,315 @@
+import assert from "node:assert/strict";
+import { mkdir, writeFile } from "node:fs/promises";
+import { dirname, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+
+const playwrightModule = process.env.PLAYWRIGHT_MODULE;
+if (!playwrightModule) throw new Error("PLAYWRIGHT_MODULE is required");
+const { chromium } = await import(pathToFileURL(resolve(playwrightModule)).href);
+const args = process.argv.slice(2);
+const readArg = (name, fallback) => {
+  const value = args.find((arg) => arg.startsWith("--" + name + "="));
+  return value ? value.slice(name.length + 3) : fallback;
+};
+const target = new URL(readArg("url", process.env.TARGET_URL || "http://127.0.0.1:8787/"));
+const outputPath = resolve(readArg("output", ".jb-expert-qa/reports/catalog-product-navigation.json"));
+if (target.protocol !== "http:" || !["127.0.0.1", "localhost"].includes(target.hostname)) {
+  throw new Error("Catalog navigation QA is restricted to the isolated localhost preview.");
+}
+
+const category = { id: "qa-perfumes", name: "Perfumes", slug: "perfumes", isActive: true, sortOrder: 0 };
+const collection = { id: "family:arabe", name: "Árabes" };
+const products = [
+  {
+    id: "qa-amber", slug: "amber-night", sku: "QA-AMBER", name: "Amber Night",
+    description: "Fragancia sintética para validar navegación, historial y scroll. ".repeat(3),
+    status: "published", isFeatured: true, sortOrder: 0, productType: "perfume",
+    categoryName: "Perfumes", catalogCategoryId: category.id, availability: "available",
+    prices: [{ amount: 800, currency: "NIO" }], images: [],
+    attributes: {
+      classification: "Inspiración", inspiredBy: "Amber Oud Gold Edition", inspiredBrand: "Orientica",
+      concentration: "EDP", volumeMl: 100, audience: "Unisex", olfactoryFamily: "Amaderada",
+      topNotes: "Bergamota y cítricos", heartNotes: "Rosa y jazmín", baseNotes: "Ámbar y vainilla",
+    },
+    tags: ["QA", "Unisex"],
+  },
+  {
+    id: "qa-yara", slug: "yara-candy", sku: "QA-YARA", name: "Yara Candy",
+    description: "Fragancia sintética para pruebas de catálogo.", status: "published",
+    isFeatured: false, sortOrder: 1, productType: "perfume", categoryName: "Perfumes",
+    catalogCategoryId: category.id, availability: "on_order", prices: [{ amount: 750, currency: "NIO" }],
+    images: [], attributes: { classification: "Inspiración", concentration: "EDP", volumeMl: 100, audience: "Femenino" },
+    tags: ["QA"],
+  },
+  {
+    id: "qa-sold-out", slug: "sold-out-fragrance", sku: "QA-OUT", name: "Fragancia Agotada",
+    description: "Producto agotado para validar la navegación del detalle. ".repeat(14),
+    status: "published", isFeatured: false, sortOrder: 2, productType: "perfume",
+    categoryName: "Perfumes", catalogCategoryId: category.id, availability: "out_of_stock",
+    prices: [{ amount: 700, currency: "NIO" }], images: [],
+    attributes: {
+      classification: "Inspiración", concentration: "EDT", volumeMl: 100, audience: "Unisex",
+      olfactoryFamily: "Amaderada", topNotes: "Cítricos", heartNotes: "Maderas", baseNotes: "Ámbar",
+    },
+    tags: ["QA"],
+  },
+];
+
+const report = {
+  schemaVersion: 1,
+  target: target.origin + target.pathname,
+  generatedAt: new Date().toISOString(),
+  environment: "Playwright Chromium + isolated local preview + synthetic GET-only API fixtures",
+  passed: false,
+  checks: [],
+  measurements: {},
+  failures: [],
+  apiMutations: [],
+  pageErrors: [],
+  consoleErrors: [],
+};
+const check = (condition, name, details = {}) => {
+  if (!condition) {
+    report.failures.push({ name, details });
+    throw new Error(name);
+  }
+  report.checks.push({ name, passed: true, ...details });
+};
+const jsonHeaders = {
+  "content-type": "application/json; charset=utf-8",
+  "cache-control": "no-store",
+  "access-control-allow-origin": target.origin,
+  "access-control-allow-methods": "GET, OPTIONS",
+  "access-control-allow-headers": "Accept, Content-Type",
+  "access-control-allow-credentials": "true",
+  vary: "Origin",
+};
+const listResponse = (page) => ({
+  success: true,
+  page,
+  pages: 2,
+  total: products.length,
+  products: page === 1 ? products.slice(0, 2) : products.slice(2),
+  categories: [category],
+  segments: [{ id: collection.id, label: "Árabes", count: products.length }],
+  collections: [collection],
+  contacts: [],
+  storefront: {},
+  photosEnabled: true,
+});
+const detailResponse = (slug) => {
+  const product = products.find((item) => item.slug === slug);
+  return product ? { success: true, product: { ...product, contacts: [] } } : null;
+};
+
+let browser;
+try {
+  browser = await chromium.launch({ headless: true });
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    deviceScaleFactor: 1,
+    reducedMotion: "reduce",
+    serviceWorkers: "block",
+  });
+  const page = await context.newPage();
+  page.on("pageerror", error => report.pageErrors.push(error.message));
+  page.on("console", message => {
+    if (message.type() === "error") report.consoleErrors.push(message.text());
+  });
+  page.on("request", request => {
+    const url = new URL(request.url());
+    if (url.pathname.startsWith("/api/") && request.method() !== "GET") {
+      report.apiMutations.push({ method: request.method(), path: url.pathname });
+    }
+  });
+  await page.route("**/api/**", async route => {
+    const incoming = route.request();
+    const url = new URL(incoming.url());
+    if (incoming.method() !== "GET") {
+      await route.fulfill({
+        status: 405, headers: jsonHeaders,
+        body: JSON.stringify({ success: false, message: "Navigation QA uses GET-only synthetic fixtures." }),
+      });
+      return;
+    }
+    if (url.pathname === "/api/catalog") {
+      const pageNumber = Math.max(1, Number(url.searchParams.get("page") || 1));
+      await route.fulfill({ status: 200, headers: jsonHeaders, body: JSON.stringify(listResponse(pageNumber)) });
+      return;
+    }
+    if (url.pathname.startsWith("/api/catalog/")) {
+      const slug = decodeURIComponent(url.pathname.slice("/api/catalog/".length));
+      const payload = detailResponse(slug);
+      await route.fulfill({
+        status: payload ? 200 : 404, headers: jsonHeaders,
+        body: JSON.stringify(payload || { success: false, error: "product_not_found" }),
+      });
+      return;
+    }
+    await route.fulfill({ status: 404, headers: jsonHeaders, body: JSON.stringify({ success: false }) });
+  });
+
+  await page.goto(target.href, { waitUntil: "domcontentloaded", timeout: 30000 });
+  await page.locator("#catalog-count").waitFor({ state: "visible", timeout: 20000 });
+  await page.waitForFunction(() => document.querySelectorAll("#product-grid [data-product]").length === 2, null, { timeout: 15000 });
+
+  await page.locator("#search").fill("ambar");
+  await page.waitForFunction(() => new URL(location.href).searchParams.get("q") === "ambar", null, { timeout: 5000 });
+  await page.waitForTimeout(400);
+  await page.locator("#segment-filter").selectOption(collection.id);
+  await page.waitForFunction(() => {
+    const url = new URL(location.href);
+    return url.searchParams.get("q") === "ambar" && url.searchParams.get("coleccion") === "family:arabe";
+  }, null, { timeout: 5000 });
+  await page.locator("#next-page").click();
+  await page.waitForFunction(() => {
+    const url = new URL(location.href);
+    return url.searchParams.get("page") === "2" &&
+      document.querySelector("#page-label")?.textContent?.includes("Página 2 de 2") &&
+      Boolean(document.querySelector('[data-product="sold-out-fragrance"]'));
+  }, null, { timeout: 15000 });
+
+  await page.evaluate(() => window.scrollTo({ top: 500, behavior: "auto" }));
+  const catalogScrollY = await page.evaluate(() => window.scrollY);
+  check(catalogScrollY > 0, "Catalog history stores a non-zero scroll position", { catalogScrollY });
+
+  await page.locator('#product-grid [data-product="sold-out-fragrance"]').click();
+  await page.waitForFunction(() =>
+    document.querySelector("#product-page-title")?.textContent?.trim() === "Fragancia Agotada" &&
+    document.querySelector("#product-detail .product-detail-availability")?.getAttribute("data-availability") === "out-of-stock",
+    null,
+    { timeout: 15000 },
+  );
+  const productUrl = new URL(page.url());
+  check(
+    productUrl.searchParams.get("q") === "ambar" &&
+    productUrl.searchParams.get("coleccion") === "family:arabe" &&
+    productUrl.searchParams.get("page") === "2" &&
+    productUrl.searchParams.get("producto") === "sold-out-fragrance",
+    "Product URL preserves search, collection and pagination context",
+    { url: productUrl.href },
+  );
+
+  const scrollStyle = await page.locator("#product-page").evaluate(element => {
+    const style = getComputedStyle(element);
+    return {
+      position: style.position,
+      overflowY: style.overflowY,
+      overscrollBehaviorY: style.overscrollBehaviorY,
+      scrollHeight: element.scrollHeight,
+      clientHeight: element.clientHeight,
+    };
+  });
+  check(
+    scrollStyle.position === "fixed" &&
+    ["auto", "scroll"].includes(scrollStyle.overflowY) &&
+    scrollStyle.overscrollBehaviorY === "contain" &&
+    scrollStyle.scrollHeight > scrollStyle.clientHeight,
+    "Product detail is an isolated vertical scroll container",
+    scrollStyle,
+  );
+
+  const bodyScrollBeforeEdges = await page.evaluate(() => window.scrollY);
+  const scrollHost = page.locator("#product-page");
+  await scrollHost.evaluate(element => { element.scrollTop = element.scrollHeight; });
+  const detailAtBottom = await scrollHost.evaluate(element => element.scrollTop);
+  await page.mouse.move(190, 420);
+  await page.mouse.wheel(0, 700);
+  await page.waitForTimeout(120);
+  const bodyScrollAtBottom = await page.evaluate(() => window.scrollY);
+  await scrollHost.evaluate(element => { element.scrollTop = 0; });
+  const detailAtTop = await scrollHost.evaluate(element => element.scrollTop);
+  await page.mouse.wheel(0, -700);
+  await page.waitForTimeout(120);
+  const bodyScrollAtTop = await page.evaluate(() => window.scrollY);
+  check(
+    detailAtBottom > 0 && detailAtTop === 0 &&
+    bodyScrollAtBottom === bodyScrollBeforeEdges &&
+    bodyScrollAtTop === bodyScrollBeforeEdges,
+    "Detail top/bottom scroll boundaries never chain into the catalog behind",
+    { bodyScrollBeforeEdges, bodyScrollAtBottom, bodyScrollAtTop, detailAtBottom, detailAtTop },
+  );
+
+  await scrollHost.evaluate(element => { element.scrollTop = Math.min(240, element.scrollHeight - element.clientHeight); });
+  await page.waitForTimeout(80);
+  const persistedDetailScroll = await scrollHost.evaluate(element => element.scrollTop);
+  await page.locator("#back-to-catalog").click();
+  await page.waitForFunction(() => document.querySelector("#product-page")?.hidden === true, null, { timeout: 10000 });
+  await page.waitForFunction(() => document.querySelector("#page-label")?.textContent?.includes("Página 2 de 2"), null, { timeout: 10000 });
+
+  const restoredCatalog = await page.evaluate(() => ({
+    query: document.querySelector("#search")?.value,
+    segment: document.querySelector("#segment-filter")?.value,
+    label: document.querySelector("#page-label")?.textContent,
+    scrollY: window.scrollY,
+    url: location.href,
+  }));
+  check(
+    restoredCatalog.query === "ambar" &&
+    restoredCatalog.segment === collection.id &&
+    restoredCatalog.label.includes("Página 2 de 2") &&
+    !new URL(restoredCatalog.url).searchParams.has("producto") &&
+    Math.abs(restoredCatalog.scrollY - catalogScrollY) <= 3,
+    "Back to catalog restores search, collection, page and scroll position",
+    restoredCatalog,
+  );
+
+  await page.goBack();
+  await page.waitForFunction(() => document.querySelector("#page-label")?.textContent?.includes("Página 1 de 2"), null, { timeout: 10000 });
+  const previousCatalogUrl = new URL(page.url());
+  const previousSearch = await page.locator("#search").inputValue();
+  const previousSegment = await page.locator("#segment-filter").inputValue();
+  check(
+    previousCatalogUrl.searchParams.get("q") === "ambar" &&
+    previousCatalogUrl.searchParams.get("coleccion") === "family:arabe" &&
+    !previousCatalogUrl.searchParams.has("page") &&
+    previousSearch === "ambar" &&
+    previousSegment === collection.id,
+    "Browser back restores the previous filtered catalog entry",
+    { url: previousCatalogUrl.href, previousSearch, previousSegment },
+  );
+
+  await page.goForward();
+  await page.waitForFunction(() => document.querySelector("#page-label")?.textContent?.includes("Página 2 de 2"), null, { timeout: 10000 });
+  await page.goForward();
+  await page.waitForFunction(() =>
+    document.querySelector("#product-page")?.hidden === false &&
+    document.querySelector("#product-page-title")?.textContent?.trim() === "Fragancia Agotada",
+    null,
+    { timeout: 10000 },
+  );
+  const restoredDetailScroll = await scrollHost.evaluate(element => element.scrollTop);
+  check(
+    new URL(page.url()).searchParams.get("producto") === "sold-out-fragrance" &&
+    Math.abs(restoredDetailScroll - persistedDetailScroll) <= 3,
+    "Browser forward reopens the same product and restores its detail scroll position",
+    { url: page.url(), persistedDetailScroll, restoredDetailScroll },
+  );
+  await page.locator("#back-to-catalog").click();
+  await page.waitForFunction(() => document.querySelector("#product-page")?.hidden === true, null, { timeout: 10000 });
+
+  check(report.apiMutations.length === 0, "Navigation audit performs no API mutations");
+  check(report.pageErrors.length === 0, "Navigation flow has no uncaught browser errors", { pageErrors: report.pageErrors });
+  check(report.consoleErrors.length === 0, "Navigation flow has no browser console errors", { consoleErrors: report.consoleErrors });
+  report.measurements.catalogScrollY = catalogScrollY;
+  report.measurements.persistedDetailScroll = persistedDetailScroll;
+  report.measurements.restoredDetailScroll = restoredDetailScroll;
+  report.passed = report.failures.length === 0;
+  await context.close();
+} catch (error) {
+  if (!report.failures.length) report.failures.push({
+    name: "Unexpected catalog navigation audit runtime failure",
+    message: error instanceof Error ? error.message : String(error),
+  });
+} finally {
+  await browser?.close().catch(() => {});
+  await mkdir(dirname(outputPath), { recursive: true });
+  await writeFile(outputPath, JSON.stringify(report, null, 2) + "\n");
+  process.stdout.write(JSON.stringify({
+    passed: report.passed,
+    checks: report.checks.length,
+    failures: report.failures,
+    output: outputPath,
+  }, null, 2) + "\n");
+}
+if (!report.passed) process.exitCode = 1;
