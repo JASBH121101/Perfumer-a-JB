@@ -13,7 +13,7 @@ test("public availability labels use a readable 12px base size", () => {
 test("public catalog action buttons keep at least 12px text on mobile", () => {
   assert.match(
     commercialCss,
-    /\.catalog-commercial-actions \.button\{width:100%;min-width:0;padding:10px 8px;font-size:12px\}/
+    /\.catalog-commercial-actions \.button\{width:100%;min-width:0;min-height:48px;padding:10px 10px;font-size:12\.5px\}/
   );
 });
 
@@ -33,5 +33,5 @@ test("dark theme preserves non-text contrast for PDF and order actions", () => {
 
 test("public storefront references the refreshed accessibility CSS cache versions", () => {
   assert.match(storefrontHtml, /catalog-sharing\.css\?v=20261204-block4-a11y-v2/);
-  assert.match(storefrontHtml, /catalog-commercial\.css\?v=20261204-block4-a11y-v2/);
+  assert.match(storefrontHtml, /catalog-commercial\.css\?v=20261204-storefront-cta-refresh-v1/);
 });
