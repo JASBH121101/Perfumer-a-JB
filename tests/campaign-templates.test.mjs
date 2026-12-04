@@ -93,10 +93,10 @@ test("PDF templates have separate composition rules, including Minimalista", () 
   assert.ok(pdf.includes("body.pdf-template-modern .product-card{background:#f2f7f5"));
   assert.ok(pdf.includes("body.pdf-template-modern .section-title{color:var(--campaign-deep)"), "Modern section headings use the campaign deep tone for readable contrast");
   assert.ok(pdf.includes("body.pdf-template-luxury .footer-note{color:#cfc3ae"));
-  assert.ok(pdf.includes("body.pdf-template-minimal .footer{border-color:#ececec;color:#666"), "Minimal footer text keeps WCAG AA contrast under the watermark");
+  assert.ok(pdf.includes("body.pdf-template-minimal .footer{border-color:#ececec;color:#666"), "Minimal footer text keeps its readable template contrast");
 });
 
-test("The official Perfumería JB logo is the watermark asset and contains its readable identity", () => {
+test("The official Perfumería JB logo asset remains available for the PDF header", () => {
   const logo = readFileSync(new URL("../public/assets/logo-perfumeria-jb.svg", import.meta.url), "utf8");
   const admin = readFileSync(new URL("../public/assets/admin-v2.js", import.meta.url), "utf8");
   assert.match(logo, /<title id="title">Perfumería JB<\/title>/u);
@@ -107,25 +107,28 @@ test("The official Perfumería JB logo is the watermark asset and contains its r
   assert.match(admin, /watermarkUrl = "data:image\/svg\+xml/u);
 });
 
-test("PDF watermark is visible above the paper layer but behind catalogue content in preview and print", () => {
+test("PDF output contains no watermark styles or layer in preview or print", () => {
   const pdf = readFileSync(new URL("../public/assets/catalog-pdf.js", import.meta.url), "utf8");
-  assert.match(pdf, /\.watermark\{position:fixed;inset:0;z-index:0/u);
+  assert.doesNotMatch(pdf, /\.watermark(?:--[a-z]+)?\{|data-watermark=/u);
   assert.match(pdf, /\.page\{position:relative;z-index:1/u);
-  assert.ok(pdf.includes(".page{background:transparent"), "Screen and print page surfaces must not hide the watermark layer");
-  assert.ok(pdf.includes("body.pdf-template-luxury .page{background:transparent"), "Luxury must retain its dark body surface without masking the watermark");
-  assert.ok(pdf.includes("background:var(--pdf-paper,#fff)"), "The document paper color remains template-specific while the logo is visible");
+  assert.ok(pdf.includes(".page{background:transparent"), "Screen and print page surfaces remain transparent where required");
+  assert.ok(pdf.includes("body.pdf-template-luxury .page{background:transparent"), "Luxury retains its dark body surface");
+  assert.ok(pdf.includes("background:var(--pdf-paper,#fff)"), "The document paper color remains template-specific");
 });
 
-test("Every campaign keeps the official JB logo as its only watermark", () => {
+test("Every campaign renders without a PDF watermark, even with legacy brand settings", () => {
   for (const campaign of getPdfCampaignOptions()) {
-    const design = resolvePdfDesign({ campaignId: campaign.id, watermarkMode: "brand" });
-    assert.equal(design.watermark.enabled, true, campaign.id + " keeps the logo watermark enabled");
-    assert.equal(design.watermark.includeLogo, true, campaign.id + " uses the official JB logo");
-    assert.equal(design.watermark.text, "", campaign.id + " never substitutes campaign lettering");
+    const html = buildCatalogPdfHtml({
+      logoUrl: "https://site.example.test/logo.svg",
+      watermarkUrl: "https://site.example.test/logo.svg",
+      design: { campaignId: campaign.id, watermarkMode: "brand" },
+    });
+    assert.match(html, /data-logo="true"/u, campaign.id + " retains the header logo");
+    assert.doesNotMatch(html, /class="watermark\\b|data-watermark=/u, campaign.id + " omits the PDF watermark");
   }
 });
 
-test("JB logo remains the automatic watermark in normal and seasonal catalogues", () => {
+test("Normal and seasonal PDF catalogues omit watermark while keeping their campaign identity", () => {
   const normal = resolvePdfDesign({ campaignId: "none" });
   const seasonal = resolvePdfDesign({ campaignId: "christmas" });
   assert.equal(normal.watermark.includeLogo, true);
@@ -155,7 +158,7 @@ test("watermark options keep the JB logo fixed and support only disable or visua
   assert.equal(none.watermark.includeLogo, false);
 });
 
-test("custom campaign name is bounded and HTML-escaped while watermark remains the JB logo", () => {
+test("custom campaign name is bounded and HTML-escaped without rendering a watermark", () => {
   const html = buildCatalogPdfHtml({
     products: [{ id: "test", name: "Perfume de prueba", status: "published", productType: "perfume", attributes: {} }],
     logoUrl: "https://site.example.test/logo.svg",
@@ -175,9 +178,9 @@ test("custom campaign name is bounded and HTML-escaped while watermark remains t
   assert.match(html, /pdf-template-luxury \.header/u);
   assert.match(html, /&lt;script&gt;Campaña&lt;\/script&gt;/u);
   assert.doesNotMatch(html, /&lt;img src=x onerror=alert\(1\)&gt;/u);
-  assert.match(html, /watermark--diagonal/u);
-  assert.match(html, /data-watermark="true"/u);
-  assert.match(html, /--watermark-opacity:0\.1/u);
+  assert.match(html, /data-logo="true"/u, "The official logo remains in the header");
+  assert.doesNotMatch(html, /watermark--diagonal|data-watermark=|--watermark-opacity/u,
+    "Custom campaign and legacy settings do not render a PDF watermark");
   assert.doesNotMatch(html, /watermark-text/u);
   assert.doesNotMatch(html, /<script>Campaña<\/script>/u);
 });
@@ -188,7 +191,7 @@ test("no-watermark mode omits the watermark layer even when a logo URL is availa
     watermarkUrl: "https://site.example.test/logo.svg",
     design: { watermarkMode: "none" },
   });
-  assert.doesNotMatch(html, /class="watermark/u);
+  assert.doesNotMatch(html, /class="watermark\\b|data-watermark=/u);
 });
 
 test("Admin exposes the PDF design selector and applies it to both preview and generation", () => {
