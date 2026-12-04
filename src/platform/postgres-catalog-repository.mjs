@@ -25,16 +25,18 @@ import {
   getCreditSummary as getCreditSummaryOperation,
   listSales as listSalesOperation,
   getSalesSummary as getSalesSummaryOperation,
+  deleteSale as deleteSaleOperation,
+} from "./postgres-sales-operations.mjs";
+import {
   getCashRegisterState as getCashRegisterStateOperation,
   openCashRegisterSession as openCashRegisterSessionOperation,
   closeCashRegisterSession as closeCashRegisterSessionOperation,
   createCashRegisterMovement as createCashRegisterMovementOperation,
   getFinancialReconciliation as getFinancialReconciliationOperation,
-  deleteSale as deleteSaleOperation,
   listOperatingExpenses as listOperatingExpensesOperation,
   createOperatingExpense as createOperatingExpenseOperation,
   deleteOperatingExpense as deleteOperatingExpenseOperation,
-} from "./postgres-sales-operations.mjs";
+} from "./postgres-finance-operations.mjs";
 import {
   listSuppliers as listSuppliersOperation,
   saveSupplier as saveSupplierOperation,
