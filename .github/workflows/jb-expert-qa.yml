@@ -201,7 +201,16 @@ jobs:
       # One browser installation is shared by every Chromium audit in this JB Expert QA job.
       - name: Instalar Chromium para la suite visual de JB Expert QA
         if: steps.source.outputs.found == 'true' && (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && (inputs.run_full_qa || inputs.target_url != '')) || (github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/integration/') || github.ref == 'refs/heads/feature/hybrid-sales-payments-recertification')))
-        run: "$RUNNER_TEMP/jb-expert-qa/node_modules/.bin/playwright install --with-deps chromium"
+        run: |
+          set -euo pipefail
+          playwright_cli="$RUNNER_TEMP/jb-expert-qa/node_modules/.bin/playwright"
+          chromium_path="$(node --input-type=module -e 'const { chromium } = await import(process.env.PLAYWRIGHT_MODULE); process.stdout.write(chromium.executablePath())')"
+          if [[ -x "$chromium_path" ]]; then
+            echo "Chromium de Playwright ya está instalado: $chromium_path"
+          else
+            echo "Chromium de Playwright no está en caché; instalando solo el navegador."
+            "$playwright_cli" install chromium
+          fi
 
       - name: Iniciar previews aisladas de main y de la rama optimizada
         if: (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.run_full_qa) || (github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/feature/hybrid-sales-payments-recertification')))
