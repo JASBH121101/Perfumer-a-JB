@@ -33,13 +33,6 @@ const {
   routeStateFromLocation,
   clearPendingScrollPersistence,
 } = catalogHistory;
-function routeStateFromLocation() {
-  const next = readShopifyCatalogRoute(location.search);
-  Object.assign(state, next);
-  const search = $("#search");
-  if (search) search.value = state.query;
-  return next;
-}
 let catalogRequestSequence = 0;
 let catalogAbortController = null;
 

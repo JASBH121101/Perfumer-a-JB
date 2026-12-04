@@ -115,6 +115,7 @@ test("product detail has isolated scroll and catalog history restores route and 
   assert.match(historySource, /function restoreCatalogScrollFromHistory\(/u);
   assert.match(store, /loadCatalog\(\{ preserveHistoryScroll: true \}\)/u);
   assert.match(store, /initializeCatalogHistory/u);
+  assert.doesNotMatch(store, /function routeStateFromLocation\(\)/u);
   assert.match(historySource, /root\.style\.scrollBehavior = "auto"/u);
   assert.match(historySource, /setTimeout\(persistCatalogScrollPosition, 140\)/u);
   assert.match(historySource, /setTimeout\(persistProductScrollPosition, 120\)/u);
