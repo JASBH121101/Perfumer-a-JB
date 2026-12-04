@@ -34,3 +34,10 @@ export function buildCatalogWhatsAppShareUrl(catalogUrl) {
   const message = "Te comparto el catálogo de Perfumería JB: " + url.href;
   return "https://wa.me/?text=" + encodeURIComponent(message);
 }
+
+function safeWhatsAppContactUrl(contact, message = "") {
+  const digits = String(contact?.phone || "").replace(/\D/gu, "");
+  if (digits.length < 8 || digits.length > 15) return null;
+  const query = String(message ?? "").trim();
+  return "https://wa.me/" + digits + (query ? "?text=" + encodeURIComponent(query) : "");
+}

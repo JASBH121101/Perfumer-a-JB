@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 
 const html = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
 const store = readFileSync(new URL("../public/assets/store.js", import.meta.url), "utf8");
+const catalogHistory = readFileSync(new URL("../public/assets/catalog-history.mjs", import.meta.url), "utf8");
 const advisor = readFileSync(new URL("../public/assets/advisor-ui.js", import.meta.url), "utf8");
 const worker = readFileSync(new URL("../src/worker/index.mjs", import.meta.url), "utf8");
 const css = readFileSync(new URL("../public/assets/styles.css", import.meta.url), "utf8");
@@ -228,12 +229,13 @@ test("product detail retains order, WhatsApp, advisor and share actions", () => 
 test("product detail isolates scroll chaining and persists catalog/product history positions", () => {
   assert.match(shopifyCss, /body\.is-product-page\{overflow:hidden/u);
   assert.match(shopifyCss, /\.product-page\{[\s\S]*?position:fixed[\s\S]*?overflow-y:auto[\s\S]*?overscroll-behavior-y:contain/u);
-  assert.match(store, /history\.scrollRestoration = "manual"/u);
-  assert.match(store, /jbCatalogScrollY/u);
-  assert.match(store, /jbProductScrollY/u);
-  assert.match(store, /restoreCatalogScrollFromHistory\(\)/u);
+  assert.match(catalogHistory, /history\.scrollRestoration = "manual"/u);
+  assert.match(catalogHistory, /jbCatalogScrollY/u);
+  assert.match(catalogHistory, /jbProductScrollY/u);
+  assert.match(catalogHistory, /restoreCatalogScrollFromHistory\(\)/u);
   assert.match(store, /loadCatalog\(\{ preserveHistoryScroll: true \}\)/u);
-  assert.match(store, /root\.style\.scrollBehavior = "auto"/u);
+  assert.match(store, /initializeCatalogHistory/u);
+  assert.match(catalogHistory, /root\.style\.scrollBehavior = "auto"/u);
 });
 
 
