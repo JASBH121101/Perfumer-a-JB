@@ -93,7 +93,7 @@ export function resolvePdfDesign(options = {}) {
   const campaignName = campaign.id === "custom"
     ? (customCampaignName || "Campaña especial")
     : campaign.name;
-  const watermarkEnabled = watermarkMode !== "none";
+  const watermarkEnabled = false; // Bloque 3: el catálogo PDF ya no renderiza marcas de agua.
   const opacity = boundedNumber(options.watermarkOpacity, 22, 5, 35);
   const size = boundedNumber(options.watermarkSize, 72, 35, 90);
   const accent = campaign.id === "none" ? template.accent : campaign.accent;
