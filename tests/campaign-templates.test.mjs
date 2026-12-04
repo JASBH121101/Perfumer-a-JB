@@ -122,8 +122,8 @@ test("PDF preview and print omit the watermark layer", () => {
 test("Every campaign keeps the official JB logo as its only watermark", () => {
   for (const campaign of getPdfCampaignOptions()) {
     const design = resolvePdfDesign({ campaignId: campaign.id, watermarkMode: "brand" });
-    assert.equal(design.watermark.enabled, true, campaign.id + " keeps the logo watermark enabled");
-    assert.equal(design.watermark.includeLogo, true, campaign.id + " uses the official JB logo");
+    assert.equal(design.watermark.enabled, false, campaign.id + " disables PDF watermark");
+    assert.equal(design.watermark.includeLogo, false, campaign.id + " omits the logo watermark");
     assert.equal(design.watermark.text, "", campaign.id + " never substitutes campaign lettering");
   }
 });
@@ -180,7 +180,7 @@ test("custom campaign name is bounded and HTML-escaped while watermark remains t
   assert.doesNotMatch(html, /&lt;img src=x onerror=alert\(1\)&gt;/u);
   assert.doesNotMatch(html, /watermark--diagonal/u);
   assert.doesNotMatch(html, /data-watermark="true"/u);
-  assert.match(html, /--watermark-opacity:0\.1/u);
+  assert.doesNotMatch(html, /--watermark-opacity/u);
   assert.doesNotMatch(html, /watermark-text/u);
   assert.doesNotMatch(html, /<script>Campaña<\/script>/u);
 });
