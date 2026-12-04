@@ -3,7 +3,7 @@ import { initializeProductHistoryNavigation } from "./product-history-navigation
 import { frameProductImages } from "./product-image-framing-ui.js?v=20261202-image-framing-gallery-v1";
 import { buildProductInquiryMessage, getAvailabilityPresentation } from "./catalog-sharing.mjs?v=20261203-treinta-catalog-v1";
 import { initializeCatalogCommercialUI } from "./catalog-commercial-ui.mjs?v=20261203-commercial-order-ui-block5-v1";
-import { initializeProductDetailPage } from "./product-detail-page.mjs?v=20261203-product-page-block1-v2";
+import { initializeProductDetailPage } from "./product-detail-page.mjs?v=20261204-storefront-cta-refresh-v1";
 import {
   buildShopifyCatalogUrl,
   buildShopifyProductShareUrl,
@@ -17,7 +17,7 @@ const API_ROOT = apiBaseUrl
   : new URL("../api/", import.meta.url);
 const API_NOT_CONFIGURED = !apiBaseUrl;
 const state = readShopifyCatalogRoute(location.search);
-let currentCatalogProducts = []; let productPageReturnScrollY = 0; let renderedProductDetailSlug = "";
+let currentCatalogProducts = []; let currentPublicContacts = []; let productPageReturnScrollY = 0; let renderedProductDetailSlug = "";
 if ("scrollRestoration" in history) history.scrollRestoration = "manual";
 const productHistoryNavigation = initializeProductHistoryNavigation({
   $,
@@ -127,6 +127,28 @@ function safeWhatsAppContactUrl(contact, message = "") {
   const query = String(message ?? "").trim();
   return "https://wa.me/" + digits + (query ? "?text=" + encodeURIComponent(query) : "");
 }
+function getPrimaryPublicContact() {
+  const candidates = currentPublicContacts
+    .filter(contact => contact && (contact.showPublic ?? contact.show_public) !== false)
+    .map(contact => ({
+      ...contact,
+      digits: String(contact.phone || "").replace(/\D/gu, ""),
+      primary: Boolean(contact.isPrimary ?? contact.is_primary),
+    }))
+    .filter(contact => contact.digits.length >= 8 && contact.digits.length <= 15)
+    .sort((a, b) => Number(b.primary) - Number(a.primary));
+  return candidates[0] || null;
+}
+function getProductWhatsAppUrl(product) {
+  const contact = getPrimaryPublicContact();
+  if (!contact) return null;
+  const message = buildProductInquiryMessage({
+    name: product.name,
+    price: priceText(product),
+    availability: product.availability,
+  });
+  return safeWhatsAppContactUrl(contact, message);
+}
 function renderContacts(contacts = []) {
   const container = $("#contact-links");
   if (!container) return;
@@ -151,6 +173,7 @@ function updateAdvisorFabObstruction() {
   // This check runs at every viewport; filter controls are an additional mobile-only guard.
   const obstructionTargets = [
     ...document.querySelectorAll(".product-open"),
+    ...document.querySelectorAll(".product-whatsapp-cta"),
     ...mobileControls,
   ];
   const obstructed = obstructionTargets.some(node => {
@@ -207,9 +230,13 @@ function renderProducts(products) {
     const visual = cover
       ? '<div class="product-visual has-image" data-product-image-frame><img data-product-image-frame src="' + escapeHtml(cover) + '" alt="' + escapeHtml(product.name) + '" width="1000" height="1000" loading="lazy"></div>'
       : '<div class="product-visual" aria-hidden="true"></div>';
+    const whatsappUrl = getProductWhatsAppUrl(product);
+    const whatsappAction = whatsappUrl
+      ? '<a class="product-whatsapp-cta" href="' + escapeHtml(whatsappUrl) + '" target="_blank" rel="noopener noreferrer" aria-label="Consultar ' + escapeHtml(product.name) + ' por WhatsApp"><span>Consultar por WhatsApp</span><span aria-hidden="true">↗</span></a>'
+      : "";
     return `
       <article class="product-card">
-        <button class="product-open" data-product="${escapeHtml(product.slug)}"  style="display:block;width:100%;padding:0;border:0;background:none;text-align:left">
+        <button type="button" class="product-open" data-product="${escapeHtml(product.slug)}">
           ${visual}
           <div class="product-info">
             <div class="product-kind">${escapeHtml(product.categoryName || "Perfume / Fragancia")}</div>
@@ -220,6 +247,7 @@ function renderProducts(products) {
             <div class="product-bottom"><span class="product-price">${escapeHtml(priceText(product))}</span><span class="text-link">Ver detalles ↗</span></div>
           </div>
         </button>
+        ${whatsappAction}
       </article>`;
   }).join("");
   grid.querySelectorAll("[data-product]").forEach(button => button.addEventListener("click", () => showDetail(button.dataset.product)));
@@ -360,13 +388,14 @@ async function loadCatalog({ preserveHistoryScroll = false } = {}) {
     if (requestSequence !== catalogRequestSequence) return;
     applyStorefrontSettings(data.storefront || {});
     currentCatalogProducts = Array.isArray(data.products) ? data.products : [];
+    currentPublicContacts = Array.isArray(data.contacts) ? data.contacts : [];
+    catalogCommercialUi.setContacts(currentPublicContacts);
     renderProducts(currentCatalogProducts);
     renderCategories(data.categories || []);
     renderSegments(data.segments || []);
     renderCollectionNavigation(data.collections || []);
     scheduleAdvisorFabObstructionCheck();
-    catalogCommercialUi.setContacts(data.contacts || []);
-    renderContacts(data.contacts || []);
+    renderContacts(currentPublicContacts);
     state.pages = data.pages || 1;
     state.page = data.page || 1;
     $("#catalog-count").textContent = (data.total || 0) + " productos";
