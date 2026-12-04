@@ -17,8 +17,7 @@ const API_ROOT = apiBaseUrl
   : new URL("../api/", import.meta.url);
 const API_NOT_CONFIGURED = !apiBaseUrl;
 const state = readShopifyCatalogRoute(location.search);
-let currentCatalogProducts = [];
-let productPageReturnScrollY = 0;
+let currentCatalogProducts = []; let productPageReturnScrollY = 0;
 if ("scrollRestoration" in history) history.scrollRestoration = "manual";
 const productHistoryNavigation = initializeProductHistoryNavigation({
   $,
