@@ -18,7 +18,7 @@
   <script type="module" src="../assets/admin-operations-navigation.js?v=20261130-settings-operations-v1"></script>
   <script type="module" src="../assets/admin-navigation.js?v=20261130-finance-operations-v1"></script>
   <script type="module" src="../assets/admin-catalog-navigation.js?v=20261130-finance-operations-v1"></script>
-  <script type="module" src="../assets/admin-v2.js?v=20261203-shared-catalog-v1"></script>
+  <script type="module" src="../assets/admin-v2.js?v=20261204-pdf-clean-v1"></script>
   <script type="module" src="../assets/catalog-share-qr.js?v=20261203-treinta-catalog-v1"></script>
 </head>
 <body class="admin-body">
@@ -147,7 +147,7 @@
           <div class="pdf-export-buttons"><button id="preview-pdf" class="button button-outline" type="button">Vista previa</button><button id="export-pdf" class="button button-dark" type="button">Generar PDF</button></div>
         </div>
       </section></section>
-        <section class="admin-operation-view" data-operation-view="design" hidden role="region" aria-labelledby="PDF-design-title"><header class="admin-operation-subview-heading"><button class="button button-outline admin-operation-back" type="button" data-operation-back aria-label="Volver al menú de PDF">← Volver</button><div><p class="eyebrow">PDF</p><h2 id="PDF-design-title">Diseño y campañas</h2></div></header><section class="admin-card pdf-operation-design-card"><p>Personalizá la plantilla, la campaña y la marca de agua antes de generar el catálogo.</p><button class="button button-dark" type="button" data-operation-action="open-pdf-design">Abrir opciones de diseño</button></section></section>
+        <section class="admin-operation-view" data-operation-view="design" hidden role="region" aria-labelledby="PDF-design-title"><header class="admin-operation-subview-heading"><button class="button button-outline admin-operation-back" type="button" data-operation-back aria-label="Volver al menú de PDF">← Volver</button><div><p class="eyebrow">PDF</p><h2 id="PDF-design-title">Diseño y campañas</h2></div></header><section class="admin-card pdf-operation-design-card"><p>Personalizá la plantilla y la campaña antes de generar el catálogo.</p><button class="button button-dark" type="button" data-operation-action="open-pdf-design">Abrir opciones de diseño</button></section></section>
       </section>
       <dialog id="pdf-design-dialog" class="pdf-design-dialog" aria-labelledby="pdf-design-title">
         <div class="pdf-design-dialog__header">
@@ -181,27 +181,8 @@
           <label id="pdf-custom-campaign-field" hidden>Nombre de la campaña
             <input id="pdf-custom-campaign-name" type="text" maxlength="60">
           </label>
-          <label>Marca de agua
-            <select id="pdf-watermark-mode">
-              <option value="brand">Logo JB (automático)</option>
-              <option value="none">Sin marca de agua</option>
-            </select>
-          </label>
-          <label>Opacidad <output id="pdf-watermark-opacity-value" for="pdf-watermark-opacity">22%</output>
-            <input id="pdf-watermark-opacity" type="range" min="5" max="35" step="0.5" value="22">
-          </label>
-          <label>Tamaño <output id="pdf-watermark-size-value" for="pdf-watermark-size">72%</output>
-            <input id="pdf-watermark-size" type="range" min="35" max="90" step="1" value="72">
-          </label>
-          <label>Posición
-            <select id="pdf-watermark-position">
-              <option value="center">Centro</option>
-              <option value="diagonal">Diagonal</option>
-              <option value="tile">Patrón repetido</option>
-            </select>
-          </label>
         </div>
-        <p class="pdf-design-dialog__hint">El logo oficial de Perfumería JB se incluye automáticamente como marca de agua. Ajustá su opacidad, tamaño y posición según la presentación que necesités.</p>
+        <p class="pdf-design-dialog__hint">El logotipo oficial de Perfumería JB se conserva en el encabezado del catálogo. Las plantillas y campañas solo modifican la presentación del documento.</p>
         <div class="pdf-design-dialog__actions">
           <button id="pdf-design-cancel" class="button button-outline" type="button">Cancelar</button>
           <button id="pdf-design-preview" class="button button-outline" type="button">Vista previa</button>

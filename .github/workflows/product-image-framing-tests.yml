@@ -16,6 +16,8 @@ on:
       - "tests/product-image-framing-ui.test.mjs"
       - "tests/catalog-pdf.test.mjs"
       - "tests/admin-form.test.mjs"
+      - "tests/campaign-templates.test.mjs"
+      - "tests/admin-operations-navigation.test.mjs"
       - "scripts/audit-catalog-pdf-layout.mjs"
       - ".github/workflows/product-image-framing-tests.yml"
   push:
@@ -34,6 +36,8 @@ on:
       - "tests/product-image-framing-ui.test.mjs"
       - "tests/catalog-pdf.test.mjs"
       - "tests/admin-form.test.mjs"
+      - "tests/campaign-templates.test.mjs"
+      - "tests/admin-operations-navigation.test.mjs"
       - "scripts/audit-catalog-pdf-layout.mjs"
 
 permissions:
@@ -57,3 +61,5 @@ jobs:
           tests/product-image-framing-ui.test.mjs
           tests/catalog-pdf.test.mjs
           tests/admin-form.test.mjs
+          tests/campaign-templates.test.mjs
+          tests/admin-operations-navigation.test.mjs
