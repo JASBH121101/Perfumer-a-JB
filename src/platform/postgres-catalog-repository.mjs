@@ -657,7 +657,7 @@ export class PostgresCatalogRepository {
                unit_sale_minor, unit_cost_minor, stock_deducted, created_at,
                base_cost_currency_code, base_unit_cost_minor)
             SELECT CASE WHEN EXISTS (SELECT 1 FROM updated) THEN ? ELSE NULL END,
-              ?, ?, ?, ?, ?, ?, 1, ?, ?, ?
+              ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?
             FROM (SELECT 1) AS guard
             RETURNING id, product_id, quantity
           ),
