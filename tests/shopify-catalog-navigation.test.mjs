@@ -106,12 +106,13 @@ test("Shopify mobile product cards keep inspiration, availability and action lab
 test("product detail has isolated scroll and catalog history restores route and scroll state", async () => {
   const { readFile } = await import("node:fs/promises");
   const store = await readFile(new URL("../public/assets/store.js", import.meta.url), "utf8");
+  const historySource = await readFile(new URL("../public/assets/catalog-history.mjs", import.meta.url), "utf8");
   const html = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
   const css = await readFile(new URL("../public/assets/shopify-catalog.css", import.meta.url), "utf8");
   assert.match(historySource, /history\.scrollRestoration = "manual"/u);
   assert.match(historySource, /jbCatalogScrollY/u);
   assert.match(historySource, /jbProductScrollY/u);
-  assert.match(historySource, /restoreCatalogScrollFromHistory\(\)/u);
+  assert.match(historySource, /function restoreCatalogScrollFromHistory\(/u);
   assert.match(store, /loadCatalog\(\{ preserveHistoryScroll: true \}\)/u);
   assert.match(store, /initializeCatalogHistory/u);
   assert.match(historySource, /root\.style\.scrollBehavior = "auto"/u);

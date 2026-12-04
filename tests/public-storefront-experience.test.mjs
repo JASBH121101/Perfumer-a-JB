@@ -10,6 +10,7 @@ const worker = readFileSync(new URL("../src/worker/index.mjs", import.meta.url),
 const css = readFileSync(new URL("../public/assets/styles.css", import.meta.url), "utf8");
 const shopifyCss = readFileSync(new URL("../public/assets/shopify-catalog.css", import.meta.url), "utf8");
 const commercialUi = readFileSync(new URL("../public/assets/catalog-commercial-ui.mjs", import.meta.url), "utf8");
+const catalogSharing = readFileSync(new URL("../public/assets/catalog-sharing.mjs", import.meta.url), "utf8");
 const detailPage = readFileSync(new URL("../public/assets/product-detail-page.mjs", import.meta.url), "utf8");
 
 test("public page proceeds from the hero directly to the catalogue", () => {
@@ -148,9 +149,9 @@ test("storefront and Admin point to refreshed accessible CSS and JS assets", () 
 
 
 test("product-detail WhatsApp links are derived from validated phone digits, not stored URLs", () => {
-  assert.match(store, /function safeWhatsAppContactUrl\(contact, message = ""\)/u);
-  assert.match(store, /digits\.length < 8 \|\| digits\.length > 15/u);
-  assert.match(store, /return "https:\/\/wa\.me\/" \+ digits \+ \(query \? "\?text=" \+ encodeURIComponent\(query\) : ""\)/u);
+  assert.match(catalogSharing, /function safeWhatsAppContactUrl\(contact, message = ""\)/u);
+  assert.match(catalogSharing, /digits\.length < 8 \|\| digits\.length > 15/u);
+  assert.match(catalogSharing, /return "https:\/\/wa\.me\/" \+ digits \+ \(query \? "\?text=" \+ encodeURIComponent\(query\) : ""\)/u);
   assert.match(detailPage, /contacts\.map\(contact => safeWhatsAppContactUrl\(contact, inquiryMessage\)\)\.filter\(Boolean\)/u);
   assert.doesNotMatch(store, /href="\$\{escapeHtml\(contact\.url\)\}"/u);
 });
@@ -232,7 +233,7 @@ test("product detail isolates scroll chaining and persists catalog/product histo
   assert.match(catalogHistory, /history\.scrollRestoration = "manual"/u);
   assert.match(catalogHistory, /jbCatalogScrollY/u);
   assert.match(catalogHistory, /jbProductScrollY/u);
-  assert.match(catalogHistory, /restoreCatalogScrollFromHistory\(\)/u);
+  assert.match(catalogHistory, /function restoreCatalogScrollFromHistory\(/u);
   assert.match(store, /loadCatalog\(\{ preserveHistoryScroll: true \}\)/u);
   assert.match(store, /initializeCatalogHistory/u);
   assert.match(catalogHistory, /root\.style\.scrollBehavior = "auto"/u);
