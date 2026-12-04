@@ -169,6 +169,14 @@ test("admin exposes PDF preview and filters for availability, classification, ty
 });
 
 
+test("product editor supports publish, draft and non-public states with contextual unpublish wording", () => {
+  assert.match(adminMarkup, /name="status"><option value="inactive">No publicar<\/option><option value="published">Publicar<\/option><option value="draft">Borrador<\/option>/u);
+  assert.match(adminMarkup, /id="product-status-filter"[^]*?<option value="inactive">No publicados<\/option>/u);
+  assert.match(source, /statusField\.value=product\?\.status\|\|"draft"/u);
+  assert.match(source, /inactiveStatusOption\.textContent=product\?\.status==="published"\?"Despublicar":"No publicar"/u);
+  assert.match(source, /product\.status==="inactive"\?"No publicado"/u);
+});
+
 test("Admin exposes availability editing and JB Advisor fragrance profile fields", () => {
   assert.match(adminMarkup, /name="attribute:availability"/u);
   assert.match(source, /form\.elements\["attribute:availability"\]/u);
