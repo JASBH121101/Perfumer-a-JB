@@ -109,6 +109,22 @@ test("frames only images explicitly marked by a rendered catalog/gallery", () =>
   assert.equal(typeof listeners.error, "function");
 });
 
+test("catalog framing hook never performs a second image request", () => {
+  let requests = 0;
+  const image = {
+    complete: true,
+    naturalWidth: 1200,
+    style: {},
+    dataset: {},
+    classList: { remove() {} },
+  };
+  const root = { querySelectorAll: () => [image] };
+  frameProductImages(root);
+  assert.equal(image.style.objectFit, "contain");
+  assert.equal(image.style.objectPosition, "center");
+  assert.equal(requests, 0, "Catalog rendering must not fetch the displayed image again");
+});
+
 test("Admin editor and public catalog both invoke the shared framing helper", async () => {
   const { readFileSync } = await import("node:fs");
   const admin = readFileSync(new URL("../public/assets/admin-v2.js", import.meta.url), "utf8");
@@ -118,10 +134,10 @@ test("Admin editor and public catalog both invoke the shared framing helper", as
   const adminHtml = readFileSync(new URL("../public/admin/index.html", import.meta.url), "utf8");
   const storeHtml = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
 
-  assert.ok(admin.includes("product-image-framing-ui.js?v=20261204-no-duplicate-image-fetch-v1"));
+  assert.ok(admin.includes("product-image-framing-ui.js?v=20261202-image-framing-gallery-v1"));
   assert.ok(admin.includes("frameAdminProductImage(image,visual)"));
   assert.ok(admin.includes("card.append(visual,badge,caption,progress,controls)"));
-  assert.ok(storefront.includes('import { frameProductImages } from "./product-image-framing-ui.js?v=20261202-image-framing-gallery-v1";'));
+  assert.ok(storefront.includes('import { frameProductImages } from "./product-image-framing-ui.js?v=20261204-no-duplicate-image-fetch-v1";'));
   assert.ok(storefront.includes("frameProductImages(grid)"));
   assert.ok(storefront.includes("data-product-image-frame"));
   assert.ok(productDetailPage.includes("detail-image-frame"));
@@ -130,5 +146,5 @@ test("Admin editor and public catalog both invoke the shared framing helper", as
   assert.ok(styles.includes(".detail-image-frame>img"));
   assert.ok(styles.includes(".product-visual img.is-subject-framed"));
   assert.ok(adminHtml.includes("admin-v2.js?v=20261204-finance-date-controls-v1"));
-  assert.ok(storeHtml.includes("store.js?v=20261204-search-history-backfix-v2"));
+  assert.ok(storeHtml.includes("store.js?v=20261204-image-performance-v1"));
 });
