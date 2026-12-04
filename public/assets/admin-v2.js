@@ -39,7 +39,7 @@ async function optimizeProductImageFile(file) {
 }
 let catalogPdfModulePromise = null;
 async function loadCatalogPdfModule() {
-  catalogPdfModulePromise ||= import("./catalog-pdf.js?v=20261204-no-pdf-watermark-v2");
+  catalogPdfModulePromise ||= import("./catalog-pdf.js?v=20261204-pdf-clean-v1");
   return catalogPdfModulePromise;
 }
 let catalogTransferModulePromise = null;
