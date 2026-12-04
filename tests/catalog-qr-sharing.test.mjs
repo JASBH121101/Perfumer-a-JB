@@ -20,13 +20,13 @@ test("Admin settings expose catalog link, WhatsApp sharing and QR download contr
 });
 
 test("QR generation is local, lazy-loaded and produces a downloadable SVG", () => {
-  assert.match(qrModule, /function loadQrLibrary\(\)/u);
-  assert.match(qrModule, /new URL\("\.\/qrcode-generator\.js", import\.meta\.url\)/u);
-  assert.match(qrModule, /qr\.createSvgTag\(\{ cellSize: 8, margin: 4, scalable: true \}\)/u);
-  assert.match(qrModule, /image\/svg\+xml;charset=utf-8/u);
-  assert.match(qrModule, /perfumeria-jb-catalogo-qr\.svg/u);
-  assert.doesNotMatch(qrModule, /api\.qrserver|quickchart|unpkg\.com|jsdelivr\.net/iu);
-  assert.match(qrLibrary, /Copyright \(c\) 2009 Kazuhiko Arase/u);
+  assert.match(qrModule, /function loadQrLibrary\\(\\)/u);
+  assert.match(qrModule, /new URL\\("\\\\.\\/qrcode-generator\\.js", import\\.meta\\.url\\)/u);
+  assert.match(qrModule, /qr\\.createSvgTag\\(\\{ cellSize: 8, margin: 4, scalable: true \\}\\)/u);
+  assert.match(qrModule, /image\\/svg\\+xml;charset=utf-8/u);
+  assert.match(qrModule, /perfumeria-jb-catalogo-qr\\.svg/u);
+  assert.doesNotMatch(qrModule, /api\\.qrserver|quickchart|unpkg\\.com|jsdelivr\\.net/iu);
+  assert.match(qrLibrary, /Copyright \\(c\\) 2009 Kazuhiko Arase/u);
   assert.match(qrLibrary, /Licensed under the MIT license/u);
 });
 
@@ -42,8 +42,8 @@ test("Service worker precaches the new sharing UI and local QR encoder", () => {
 
 test("public storefront loads availability presentation and sharing styles", () => {
   assert.ok(storefrontHtml.includes("catalog-sharing.css?v=20261204-block4-a11y-v2"));
-  assert.ok(storefrontHtml.includes("store.js?v=20261204-product-contact-actions-v2"));
-  assert.match(sharingStyles, /\.product-availability\[data-availability="available"\]/u);
-  assert.match(sharingStyles, /\.product-availability\[data-availability="on-order"\]/u);
-  assert.match(sharingStyles, /\.product-availability\[data-availability="out-of-stock"\]/u);
+  assert.ok(storefrontHtml.includes("store.js?v=20261204-contact-actions-refresh-v3"));
+  assert.match(sharingStyles, /\\.product-availability\\[data-availability="available"\\]/u);
+  assert.match(sharingStyles, /\\.product-availability\\[data-availability="on-order"\\]/u);
+  assert.match(sharingStyles, /\\.product-availability\\[data-availability="out-of-stock"\\]/u);
 });
