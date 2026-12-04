@@ -2,6 +2,7 @@ import { getInspirationLabel } from "./catalog-options.js?v=20261116-catalog-com
 import { initializeProductHistoryNavigation } from "./product-history-navigation.mjs?v=20261204-search-history-v1";
 import { frameProductImages } from "./product-image-framing-ui.js?v=20261202-image-framing-gallery-v1";
 import { buildProductInquiryMessage, getAvailabilityPresentation } from "./catalog-sharing.mjs?v=20261203-treinta-catalog-v1";
+import { renderCatalogProductCards } from "./catalog-product-cards.mjs?v=20261204-storefront-cta-refresh-v1";
 import { initializeCatalogCommercialUI } from "./catalog-commercial-ui.mjs?v=20261203-commercial-order-ui-block5-v1";
 import { initializeProductDetailPage } from "./product-detail-page.mjs?v=20261204-storefront-cta-refresh-v1";
 import {
@@ -152,12 +153,22 @@ function getProductWhatsAppUrl(product) {
 function renderContacts(contacts = []) {
   const container = $("#contact-links");
   if (!container) return;
-  const valid = contacts.filter(item => typeof item.phone === "string" && item.phone.replace(/\D/gu, "").length >= 8);
-  container.innerHTML = valid.map(item => {
+  const fragment = document.createDocumentFragment();
+  const valid = contacts.filter(item =>
+    typeof item.phone === "string" && item.phone.replace(/\D/gu, "").length >= 8
+  );
+  for (const item of valid) {
     const digits = item.phone.replace(/\D/gu, "");
     const url = "https://wa.me/" + digits + "?text=" + encodeURIComponent("Hola, Perfumería JB. Me gustaría realizar una consulta.");
-    return '<a class="button button-light" href="' + escapeHtml(url) + '" target="_blank" rel="noopener noreferrer">WhatsApp · ' + escapeHtml(item.label || "Consultar") + ' ↗</a>';
-  }).join("");
+    const link = document.createElement("a");
+    link.className = "button button-light";
+    link.href = url;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.textContent = "WhatsApp · " + String(item.label || "Consultar") + " ↗";
+    fragment.append(link);
+  }
+  container.replaceChildren(fragment);
   container.hidden = valid.length === 0;
 }
 let advisorFabCheckFrame = 0;
@@ -217,42 +228,18 @@ function applyStorefrontSettings(settings = {}) {
   banner.hidden = !campaignActive;
 }
 function renderProducts(products) {
-  const grid = $("#product-grid");
-  if (!products.length) {
-    grid.innerHTML = '<div class="empty-state">No encontramos productos con esos filtros.</div>';
-    scheduleAdvisorFabObstructionCheck();
-    return;
-  }
-  grid.innerHTML = products.map(product => {
-    const inspiration = getInspirationLabel(product.attributes || {});
-    const availability = getAvailabilityPresentation(product.availability);
-    const cover = (product.images || []).map(publicImageUrl).find(Boolean);
-    const visual = cover
-      ? '<div class="product-visual has-image" data-product-image-frame><img data-product-image-frame src="' + escapeHtml(cover) + '" alt="' + escapeHtml(product.name) + '" width="1000" height="1000" loading="lazy"></div>'
-      : '<div class="product-visual" aria-hidden="true"></div>';
-    const whatsappUrl = getProductWhatsAppUrl(product);
-    const whatsappAction = whatsappUrl
-      ? '<a class="product-whatsapp-cta" href="' + escapeHtml(whatsappUrl) + '" target="_blank" rel="noopener noreferrer" aria-label="Consultar ' + escapeHtml(product.name) + ' por WhatsApp"><span>Consultar por WhatsApp</span><span aria-hidden="true">↗</span></a>'
-      : "";
-    return `
-      <article class="product-card">
-        <button class="product-open" type="button" data-product=${escapeHtml(product.slug)}">
-          ${visual}
-          <div class="product-info">
-            <div class="product-kind">${escapeHtml(product.categoryName || "Perfume / Fragancia")}</div>
-            <div class="product-category">${escapeHtml(product.attributes?.brand || product.productType || "Fragancia")}</div>
-            <h3>${escapeHtml(product.name)}</h3>
-            ${inspiration ? '<p class="product-inspiration">'+escapeHtml(inspiration)+'</p>' : ""}
-            <span class="product-availability" data-availability="${availability.key}">${availability.label}</span>
-            <div class="product-bottom"><span class="product-price">${escapeHtml(priceText(product))}</span><span class="text-link">Ver detalles ↗</span></div>
-          </div>
-        </button>
-        ${whatsappAction}
-      </article>`;
-  }).join("");
-  grid.querySelectorAll("[data-product]").forEach(button => button.addEventListener("click", () => showDetail(button.dataset.product)));
-  frameProductImages(grid);
-  scheduleAdvisorFabObstructionCheck();
+  renderCatalogProductCards({
+    grid: $("#product-grid"),
+    products,
+    getAvailabilityPresentation,
+    getInspirationLabel,
+    publicImageUrl,
+    priceText,
+    getProductWhatsAppUrl,
+    onOpenProduct: showDetail,
+    frameProductImages,
+    onRendered: scheduleAdvisorFabObstructionCheck,
+  });
 }
 function renderCategories(categories) {
   const select = $("#category-filter");
