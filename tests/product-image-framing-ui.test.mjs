@@ -130,5 +130,5 @@ test("Admin editor and public catalog both invoke the shared framing helper", as
   assert.ok(styles.includes(".detail-image-frame>img"));
   assert.ok(styles.includes(".product-visual img.is-subject-framed"));
   assert.ok(adminHtml.includes("admin-v2.js?v=20261203-shared-catalog-v1"));
-  assert.ok(storeHtml.includes("store.js?v=20261203-product-page-block1-v1"));
+  assert.ok(storeHtml.includes("store.js?v=20261204-product-history-scroll-block2-v1"));
 });

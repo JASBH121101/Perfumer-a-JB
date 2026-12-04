@@ -89,7 +89,7 @@ test("catalogue cancels obsolete requests and keeps search debounce", () => {
   assert.match(store, /signal: controller\.signal/u);
   assert.match(store, /error\?\.name === "AbortError"/u);
   assert.match(store, /CATALOG_SEARCH_DEBOUNCE_MS = 280/u);
-  assert.match(store, /function loadCatalogImmediately\(\)/u);
+  assert.match(store, /function loadCatalogImmediately\(options = \{\}\)/u);
 });
 
 test("first catalogue load uses accessible skeletons and reduced-motion styling", () => {
@@ -117,7 +117,7 @@ test("product card buttons use their visible content as the accessible name", ()
 
 test("catalogue skeletons are constructed through DOM APIs without HTML sinks", () => {
   const start = store.indexOf("function renderCatalogSkeletons()");
-  const end = store.indexOf("\nasync function loadCatalog()", start);
+  const end = store.indexOf("\nasync function loadCatalog({ preserveHistoryScroll = false } = {})", start);
   assert.ok(start >= 0 && end > start);
   const renderer = store.slice(start, end);
   assert.ok(renderer.includes("document.createDocumentFragment()"));
