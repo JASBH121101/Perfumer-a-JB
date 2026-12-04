@@ -18,7 +18,7 @@
   <script type="module" src="../assets/admin-operations-navigation.js?v=20261130-settings-operations-v1"></script>
   <script type="module" src="../assets/admin-navigation.js?v=20261130-finance-operations-v1"></script>
   <script type="module" src="../assets/admin-catalog-navigation.js?v=20261130-finance-operations-v1"></script>
-  <script type="module" src="../assets/admin-v2.js?v=20261204-finance-date-controls-v1"></script>
+  <script type="module" src="../assets/admin-v2.js?v=20261204-publication-controls-v1"></script>
   <script type="module" src="../assets/catalog-share-qr.js?v=20261203-treinta-catalog-v1"></script>
 </head>
 <body class="admin-body">
@@ -515,7 +515,7 @@
             <div class="product-list-toolbar" role="search" aria-label="Buscar y filtrar productos">
               <label class="product-search-field"><span>Buscar</span><input id="product-search" type="search" autocomplete="off" spellcheck="false" aria-label="Buscar por nombre, marca, SKU o tipo" /></label>
               <label><span>Existencias</span><select id="product-stock-filter" aria-label="Filtrar por existencias"><option value="all">Todas</option><option value="available">Con stock</option><option value="low">Stock bajo</option><option value="out">Agotados</option></select></label>
-              <label><span>Publicación</span><select id="product-status-filter" aria-label="Filtrar por publicación"><option value="all">Todos</option><option value="published">Publicados</option><option value="draft">Borradores</option></select></label>
+              <label><span>Publicación</span><select id="product-status-filter" aria-label="Filtrar por publicación"><option value="all">Todos</option><option value="published">Publicados</option><option value="inactive">No publicados</option><option value="draft">Borradores</option></select></label>
               <label><span>Ordenar</span><select id="product-sort" aria-label="Ordenar productos"><option value="default">Orden original</option><option value="name-asc" selected>Nombre A–Z</option><option value="name-desc">Nombre Z–A</option><option value="stock-desc">Más existencias</option><option value="stock-asc">Menos existencias</option></select></label>
             </div>
             <p id="product-list-summary" class="product-list-summary" role="status" aria-live="polite">Cargando productos…</p>
@@ -858,7 +858,7 @@
             <section class="admin-card contact-admin">
               <form id="contact-form" class="form-grid">
                 <input id="contact-id" name="id" type="hidden">
-                <label>Etiqueta<input id="contact-label" name="label" required maxlength="60"></label>
+                <label>Operador / etiqueta<input id="contact-label" name="label" placeholder="Claro o Tigo" required maxlength="60"><span class="sort-order-help">Escribí Claro o Tigo para identificar correctamente cada botón de WhatsApp.</span></label>
                 <label>WhatsApp con código de país<input id="contact-phone" name="phone" type="tel" inputmode="tel" required maxlength="24"></label>
                 <label class="checkbox-row"><input id="contact-primary" name="isPrimary" type="checkbox"> Contacto principal</label>
                 <label class="checkbox-row"><input id="contact-public" name="showPublic" type="checkbox" checked> Mostrar en la tienda</label>
@@ -925,7 +925,7 @@
               <label>Etiquetas<textarea name="tags" rows="3"></textarea><span class="sort-order-help">Una etiqueta por línea. Presioná Enter para agregar la siguiente.</span></label>
               <label>Orden en catálogo<input name="sortOrder" type="number" min="0" step="1" value="0"><span class="sort-order-help">Los destacados aparecen primero; dentro de cada grupo, el número menor va antes. 0 aparece primero.</span></label>
               <label class="checkbox-row"><input name="isFeatured" type="checkbox"> Destacar en la tienda</label>
-              <label>Estado<select name="status"><option value="draft">Borrador</option><option value="published">Publicado</option></select></label>
+              <label>Publicación<select name="status"><option value="inactive">No publicar</option><option value="published">Publicar</option><option value="draft">Borrador</option></select></label>
               <label>Disponibilidad<select name="attribute:availability"><option value="available">Disponible</option><option value="on_order">Bajo pedido</option></select><span class="sort-order-help">Se usa para separar los productos en el catálogo PDF.</span></label>
             </div>
           </div>

@@ -3,7 +3,7 @@ import {
   validateNexoraPerfumeryProduct,
 } from "./nexora/index.mjs";
 
-const PRODUCT_STATUSES = new Set(["draft", "published"]);
+const PRODUCT_STATUSES = new Set(["draft", "published", "inactive"]);
 const SYSTEM_PRODUCT_FIELDS = Object.freeze([
   {
     key: "availability",
@@ -252,7 +252,7 @@ export function prepareAdminProduct(input, {
   }
 
   const status = input.status ?? "draft";
-  if (!PRODUCT_STATUSES.has(status)) throw new TypeError("status must be draft or published");
+  if (!PRODUCT_STATUSES.has(status)) throw new TypeError("status must be draft, published or inactive");
   if (input.isFeatured !== undefined && typeof input.isFeatured !== "boolean") {
     throw new TypeError("isFeatured must be boolean");
   }

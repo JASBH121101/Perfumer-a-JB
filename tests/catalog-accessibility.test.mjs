@@ -33,5 +33,5 @@ test("dark theme preserves non-text contrast for PDF and order actions", () => {
 
 test("public storefront references the refreshed accessibility CSS cache versions", () => {
   assert.match(storefrontHtml, /catalog-sharing\.css\?v=20261204-block4-a11y-v2/);
-  assert.match(storefrontHtml, /catalog-commercial\.css\?v=20261204-conversion-ux-v1/);
+  assert.match(storefrontHtml, /catalog-commercial\.css\?v=20261204-scroll-isolation-v1/);
 });

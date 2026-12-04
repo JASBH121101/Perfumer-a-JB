@@ -20,6 +20,15 @@ export function initializeProductDetailPage(dependencies) {
     onOpenProduct,
   } = dependencies;
 
+  function whatsappCarrier(contact) {
+    const label = String(contact?.label ?? "").normalize("NFD")
+      .replace(/[\u0300-\u036f]/gu, "").toLocaleLowerCase("es");
+    if (/\bclaro\b/u.test(label)) return { key: "claro", label: "WhatsApp Claro" };
+    if (/\btigo\b/u.test(label)) return { key: "tigo", label: "WhatsApp Tigo" };
+    const fallback = String(contact?.label ?? "").trim();
+    return { key: "other", label: "WhatsApp" + (fallback ? " " + fallback : "") };
+  }
+
   function relatedProductMarkup(product) {
     const sourceTags = new Set((Array.isArray(product.tags) ? product.tags : []).map(tag => String(tag).trim().toLowerCase()).filter(Boolean));
     const sourceFamily = String(product.attributes?.olfactoryFamily || "").trim().toLowerCase();
@@ -80,7 +89,16 @@ export function initializeProductDetailPage(dependencies) {
         value !== null && value !== "" && !Array.isArray(value) &&
         !["classification","commercialFamily","inspiredBy","inspiredBrand"].includes(key) &&
         !["topNotes","heartNotes","baseNotes"].includes(key));
-      const contacts = Array.isArray(product.contacts) ? product.contacts : [];
+      const contacts = (Array.isArray(product.contacts) ? product.contacts : [])
+        .filter(contact => contact && contact.showPublic !== false)
+        .map(contact => ({ contact, url: safeWhatsAppContactUrl(contact, inquiryMessage) }))
+        .filter(item => item.url);
+      const contactMarkup = contacts.map(({ contact, url }) => {
+        const carrier = whatsappCarrier(contact);
+        return '<a class="product-whatsapp-button whatsapp-' + carrier.key + '" href="' +
+          escapeHtml(url) + '" target="_blank" rel="noopener noreferrer">' +
+          escapeHtml(carrier.label) + ' ↗</a>';
+      }).join("");
       const tags = Array.isArray(product.tags)
         ? product.tags.map(tag => String(tag ?? "").trim()).filter(Boolean).slice(0, 8)
         : [];
@@ -126,9 +144,7 @@ export function initializeProductDetailPage(dependencies) {
               '<button id="product-advisor-action" class="button button-outline" type="button">Solicitar asesoría</button>' +
               '<button id="copy-product-link" class="button button-outline" type="button">Copiar enlace</button>' +
               '<button id="share-product-link" class="button button-dark" type="button">Compartir producto</button>' +
-              contacts.map(contact => safeWhatsAppContactUrl(contact, inquiryMessage)).filter(Boolean).map(url =>
-                '<a class="button button-light" href="' + escapeHtml(url) + '" target="_blank" rel="noopener noreferrer">Consultar por WhatsApp ↗</a>'
-              ).join("") +
+              (contactMarkup ? '<div class="product-whatsapp-actions" role="group" aria-label="Contactar por WhatsApp">' + contactMarkup + '</div>' : "") +
             '</div>' +
             '<p id="product-share-status" class="product-share-status" role="status" aria-live="polite"></p>' +
           '</section>' +

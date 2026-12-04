@@ -39,7 +39,7 @@ async function optimizeProductImageFile(file) {
 }
 let catalogPdfModulePromise = null;
 async function loadCatalogPdfModule() {
-  catalogPdfModulePromise ||= import("./catalog-pdf.js?v=20261204-pdf-clean-v1");
+  catalogPdfModulePromise ||= import("./catalog-pdf.js?v=20261204-dual-whatsapp-v1");
   return catalogPdfModulePromise;
 }
 let catalogTransferModulePromise = null;
@@ -1331,7 +1331,7 @@ function renderProducts() {
       '<td data-label="Stock"><span class="product-stock-value">'+stock.toLocaleString("es-NI")+'</span><span class="product-stock-state '+stockClass+'">'+stockLabel+'</span></td>'+
       '<td data-label="Ganancia / unidad">'+formatMoney(unitProfit,currency)+'</td>'+
       '<td data-label="Margen bruto">'+unitMargin+'</td>'+
-      '<td data-label="Estado"><span class="pill-status '+(product.status==="published"?"published":"")+'">'+(product.status==="published"?"Publicado":"Borrador")+'</span></td>'+
+      '<td data-label="Estado"><span class="pill-status '+(product.status==="published"?"published":"")+'">'+(product.status==="published"?"Publicado":product.status==="inactive"?"No publicado":"Borrador")+'</span></td>'+
       '<td data-label="Acciones"><div class="table-actions"><button type="button" data-edit="'+escapeHtml(product.id)+'">Editar</button><button type="button" data-delete="'+escapeHtml(product.id)+'">Eliminar</button></div></td>'+
     '</tr>';
   }).join("") || (data.products.length
@@ -1621,7 +1621,12 @@ function openEditor(product=null) {
   form.elements.description.value=product?.description||"";
   const availability=String(product?.attributes?.availability??"").toLocaleLowerCase("es");
   form.elements["attribute:availability"].value=availability==="on_order"||availability==="bajo pedido"?"on_order":"available";
-  form.elements.status.value=product?.status||"draft";
+  const statusField=form.elements.status;
+  const inactiveStatusOption=statusField.querySelector('option[value="inactive"]');
+  const publishedStatusOption=statusField.querySelector('option[value="published"]');
+  if(inactiveStatusOption)inactiveStatusOption.textContent=product?.status==="published"?"Despublicar":"No publicar";
+  if(publishedStatusOption)publishedStatusOption.textContent=product?.status==="published"?"Publicado":"Publicar";
+  statusField.value=product?.status||"draft";
   form.elements.tags.value=(product?.tags||[]).join("\n");
   form.elements.sortOrder.value=Number.isInteger(product?.sortOrder)?product.sortOrder:data.products.length;
   form.elements.isFeatured.checked=Boolean(product?.isFeatured);

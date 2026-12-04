@@ -71,7 +71,7 @@ test("public storefront exposes the commercial PDF and WhatsApp order flow", () 
   assert.match(html, /id="catalog-pdf-download"/u);
   assert.match(html, /id="order-dialog"/u);
   assert.match(html, /id="send-order-whatsapp"/u);
-  assert.match(html, /catalog-commercial\.css\?v=20261204-conversion-ux-v1/u);
+  assert.match(html, /catalog-commercial\.css\?v=20261204-scroll-isolation-v1/u);
   assert.match(commercialUi, /filterCatalogProductsForPdf/u);
   assert.match(store, /initializeCatalogCommercialUI/u);
   assert.match(commercialUi, /buildCatalogOrderWhatsAppUrl/u);
@@ -80,4 +80,6 @@ test("public storefront exposes the commercial PDF and WhatsApp order flow", () 
   assert.match(commercialUi, /data-remove-order-item/u);
   assert.doesNotMatch(store, /\/api\/admin\/sales\/orders/u);
   assert.match(css, /\.order-dialog/u);
+  assert.match(css, /overscroll-behavior:\s*contain/u);
+  assert.match(css, /touch-action:\s*pan-y/u);
 });

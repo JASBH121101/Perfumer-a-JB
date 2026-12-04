@@ -155,7 +155,13 @@ test("product-detail WhatsApp links are derived from validated phone digits, not
   assert.match(store, /function safeWhatsAppContactUrl\(contact, message = ""\)/u);
   assert.match(store, /digits\.length < 8 \|\| digits\.length > 15/u);
   assert.match(store, /return "https:\/\/wa\.me\/" \+ digits \+ \(query \? "\?text=" \+ encodeURIComponent\(query\) : ""\)/u);
-  assert.match(detailPage, /contacts\.map\(contact => safeWhatsAppContactUrl\(contact, inquiryMessage\)\)\.filter\(Boolean\)/u);
+  assert.match(detailPage, /\.map\(contact => \(\{ contact, url: safeWhatsAppContactUrl\(contact, inquiryMessage\) \}\)\)/u);
+  assert.match(detailPage, /function whatsappCarrier\(contact\)/u);
+  assert.match(detailPage, /WhatsApp Claro/u);
+  assert.match(detailPage, /WhatsApp Tigo/u);
+  assert.match(detailPage, /product-whatsapp-actions/u);
+  assert.match(shopifyCss, /\.product-whatsapp-button\{[\s\S]*?min-height:46px[\s\S]*?border-radius:999px/u);
+  assert.doesNotMatch(detailPage, /isPrimary === true \|\|.*WhatsApp Claro/u);
   assert.doesNotMatch(store, /href="\$\{escapeHtml\(contact\.url\)\}"/u);
 });
 
@@ -230,6 +236,24 @@ test("product detail retains order, WhatsApp, advisor and share actions", () => 
 });
 
 
+test("product-detail WhatsApp buttons are carrier-labelled, rounded and touch-sized", () => {
+  assert.match(detailPage, /WhatsApp Claro/u);
+  assert.match(detailPage, /WhatsApp Tigo/u);
+  assert.match(shopifyCss, /\.product-whatsapp-actions\{[\s\S]*?grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/u);
+  assert.match(shopifyCss, /min-height:46px/u);
+  assert.match(shopifyCss, /border-radius:999px/u);
+  assert.match(shopifyCss, /@media\(max-width:380px\)/u);
+});
+
+test("order dialog locks background scrolling until the dialog closes", () => {
+  assert.match(commercialUi, /function lockOrderDialogBackground\(\)/u);
+  assert.match(commercialUi, /body\.style\.position = "fixed"/u);
+  assert.match(commercialUi, /root\.style\.overflow = "hidden"/u);
+  assert.match(commercialUi, /function unlockOrderDialogBackground\(\)/u);
+  assert.match(commercialUi, /window\.scrollTo\(locked\.scrollX, locked\.scrollY\)/u);
+  assert.match(commercialUi, /addEventListener\("close", unlockOrderDialogBackground\)/u);
+  assert.match(commercialUi, /dialog\.showModal\(\)[\s\S]*?lockOrderDialogBackground\(\)/u);
+});
 test("product detail isolates scroll chaining and persists catalog/product history positions", () => {
   assert.match(shopifyCss, /body\.is-product-page\{overflow:hidden/u);
   assert.match(shopifyCss, /\.product-page\{[\s\S]*?position:fixed[\s\S]*?overflow-y:auto[\s\S]*?overscroll-behavior-y:contain/u);
