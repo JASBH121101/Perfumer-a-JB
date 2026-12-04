@@ -120,7 +120,14 @@ export async function applyProductImageFraming(image, {
 export function frameProductImages(root) {
   if (!root?.querySelectorAll) return;
   root.querySelectorAll("img[data-product-image-frame]").forEach(image => {
-    image.style.objectFit = "contain";
-    image.style.objectPosition = "center";
+    const apply = () => {
+      image.style.objectFit = "contain";
+      image.style.objectPosition = "center";
+    };
+    if (image.complete && image.naturalWidth > 0) apply();
+    else {
+      image.addEventListener("load", apply, { once: true });
+      image.addEventListener("error", () => clearImageFramingStyles(image), { once: true });
+    }
   });
 }
