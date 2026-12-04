@@ -336,6 +336,10 @@ try {
     "Closing a direct product link returns to the filtered catalog instead of leaving the site",
     { url: page.url() },
   );
+  check(
+    history.state?.jbProductPage === false && !document.body.classList.contains("is-product-page"),
+    "Closing a direct product route clears the product-history marker and releases the body scroll lock",
+  );
 
   check(report.apiMutations.length === 0, "Navigation audit performs no API mutations");
   check(report.pageErrors.length === 0, "Navigation flow has no uncaught browser errors", { pageErrors: report.pageErrors });
