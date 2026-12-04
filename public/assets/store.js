@@ -31,8 +31,7 @@ const {
   syncCatalogUrl,
   routeStateFromLocation,
 } = productHistoryNavigation;
-let catalogRequestSequence = 0;
-let catalogAbortController = null;
+let catalogRequestSequence = 0; let catalogAbortController = null;
 
 // Keep same-page navigation inside the document without appending #fragments.
 function clearLegacySectionHash() {
@@ -500,8 +499,7 @@ async function showDetail(slug, { fromHistory = false, direct = false } = {}) {
   const page = $("#product-page");
   const catalogue = $("#storefront-main");
   if (!page || !catalogue) return;
-  const pageWasAlreadyOpen = !page.hidden;
-  page.dataset.historyScrollRestoration = "pending";
+  const pageWasAlreadyOpen = !page.hidden; page.dataset.historyScrollRestoration = "pending";
 
   if (!pageWasAlreadyOpen) {
     const savedCatalogScroll = Number(history.state?.jbCatalogScrollY);
