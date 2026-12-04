@@ -497,7 +497,7 @@ function renderCurrencySettings() {
   select.disabled=!enabled.has("NIO")&&!enabled.has("USD");
   $("#save-currency-settings").disabled=select.disabled;
   $("#usd-to-nio-rate").value=settings.usdToNioRate==null?"":String(settings.usdToNioRate);
-  $("#currency-settings-summary").textContent=settings.usdToNioRate==null?"Tasa sin configurar. No se realizarán conversiones entre USD y NIO.":"Tasa vigente guardada: 1 USD = C$"+Number(settings.usdToNioRate).toLocaleString("es-NI",{minimumFractionDigits:2,maximumFractionDigits:6});
+  $("#currency-settings-summary").textContent=settings.usdToNioRate==null?"Tasa sin configurar. No se realizarán conversiones entre $ y C$.":"Tasa vigente guardada: 1 $ = C$"+Number(settings.usdToNioRate).toLocaleString("es-NI",{minimumFractionDigits:2,maximumFractionDigits:6});
 }
 function renderStorefrontSettings() {
   const settings = data.settings?.storefront || {
@@ -643,15 +643,15 @@ function renderPurchaseFxSummary() {
   const base=String(data.currencySettings?.baseCurrency||"NIO").toUpperCase();
   const conversion=purchaseConversion(currency);
   if(conversion===null) {
-    host.textContent="Falta configurar 1 USD = C$… en Ajustes. No se puede registrar esta entrada hasta definir la tasa.";
+    host.textContent="Falta configurar 1 $ = C$… en Ajustes. No se puede registrar esta entrada hasta definir la tasa.";
     return;
   }
   if(currency===base) {
-    host.textContent="Compra e inventario en "+base+". No requiere conversión.";
+    host.textContent="Compra e inventario en "+getCurrencySymbol(base)+". No requiere conversión.";
     return;
   }
   const rate=Number(data.currencySettings?.usdToNioRate);
-  host.textContent="Tasa guardada: 1 USD = C$"+rate.toLocaleString("es-NI",{minimumFractionDigits:2,maximumFractionDigits:6})+". La factura "+currency+" se conservará y el costo de inventario se guardará en "+base+".";
+  host.textContent="Tasa guardada: 1 $ = C$"+rate.toLocaleString("es-NI",{minimumFractionDigits:2,maximumFractionDigits:6})+". La factura "+getCurrencySymbol(currency)+" se conservará y el costo de inventario se guardará en "+getCurrencySymbol(base)+".";
 }
 function syncPurchaseProductOptions() {
   const currency=$("#purchase-currency")?.value||"";
@@ -684,7 +684,7 @@ function renderPurchases() {
   if(payableHost){
     const balances=new Map();
     for(const purchase of purchases)if(Number(purchase.balance)>0)balances.set(purchase.currency,(balances.get(purchase.currency)||0)+Number(purchase.balance));
-    payableHost.innerHTML=[...balances.entries()].sort(([a],[b])=>a.localeCompare(b)).map(([currency,balance])=>'<article><span>Por pagar · '+escapeHtml(currency)+'</span><strong>'+formatMoney(balance,currency)+'</strong></article>').join("")||'<p class="muted">No hay saldos pendientes con proveedores.</p>';
+    payableHost.innerHTML=[...balances.entries()].sort(([a],[b])=>a.localeCompare(b)).map(([currency,balance])=>'<article><span>Por pagar · '+escapeHtml(getCurrencySymbol(currency))+'</span><strong>'+formatMoney(balance,currency)+'</strong></article>').join("")||'<p class="muted">No hay saldos pendientes con proveedores.</p>';
   }
   host.innerHTML=purchases.map(item=>{
     const detail=item.items.map(line=>escapeHtml(line.productName)+" × "+Number(line.quantity)).join(", ");
@@ -912,7 +912,7 @@ function initializeProcurement() {
     event.preventDefault();
     if(!purchaseCart.length){message("#purchase-message","Agregá al menos un producto recibido.",true);return;}
     const selectedCurrency=String($("#purchase-currency").value||"").toUpperCase();
-    if(purchaseConversion(selectedCurrency)===null){message("#purchase-message","Configurá la tasa USD/NIO en Ajustes antes de registrar esta compra.",true);return;}
+    if(purchaseConversion(selectedCurrency)===null){message("#purchase-message","Configurá la tasa $/C$ en Ajustes antes de registrar esta compra.",true);return;}
     const button=$("#purchase-submit");button.disabled=true;
     const payload={
       supplierId:$("#purchase-supplier").value,currency:$("#purchase-currency").value,
@@ -2105,7 +2105,7 @@ function renderFinanceReconciliation(data) {
     ["Utilidad bruta",totals.grossProfit],
     ["Utilidad neta",totals.netProfit]
   ];
-  if(summaryHost)summaryHost.innerHTML='<section class="dashboard-finance-currency"><h3>Consolidado · '+escapeHtml(base)+'</h3><div class="dashboard-finance-metrics">'+cards.map(([label,value],index)=>'<article'+(index===7?' class="is-profit"':'')+'><span>'+escapeHtml(label)+'</span><strong>'+formatMoney(Number(value||0),base)+'</strong></article>').join("")+'</div><p class="muted">Órdenes incluidas: '+Number(totals.saleOrderCount||0).toLocaleString("es-NI")+'. No se reexpresan operaciones históricas con la tasa de hoy.</p></section>';
+  if(summaryHost)summaryHost.innerHTML='<section class="dashboard-finance-currency"><h3>Consolidado · '+escapeHtml(getCurrencySymbol(base))+'</h3><div class="dashboard-finance-metrics">'+cards.map(([label,value],index)=>'<article'+(index===7?' class="is-profit"':'')+'><span>'+escapeHtml(label)+'</span><strong>'+formatMoney(Number(value||0),base)+'</strong></article>').join("")+'</div><p class="muted">Órdenes incluidas: '+Number(totals.saleOrderCount||0).toLocaleString("es-NI")+'. No se reexpresan operaciones históricas con la tasa de hoy.</p></section>';
   const sourceLabels={sale:"Cobro de venta",purchase:"Pago a proveedor",operating_expense:"Gasto operativo"};
   const directionLabels={inflow:"Entrada",outflow:"Salida"};
   if(cashHost)cashHost.innerHTML=(data.cashMovements||[]).map(row=>{
@@ -2776,7 +2776,7 @@ function paymentCurrencyOptions(selected = "NIO") {
   const code = String(selected || "NIO").toUpperCase();
   return enabledTenderCurrencies().map(item => {
     const value = String(item.code).toUpperCase();
-    const label = value === "NIO" ? "NIO · Córdobas (C$)" : value === "USD" ? "USD · Dólares (US$)" : value;
+    const label = value === "NIO" ? "C$ · Córdobas" : value === "USD" ? "$ · Dólares" : value;
     return '<option value="' + escapeHtml(value) + '"' + (value === code ? " selected" : "") + '>' + escapeHtml(label) + '</option>';
   }).join("");
 }
