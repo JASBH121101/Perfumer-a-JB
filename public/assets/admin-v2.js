@@ -57,7 +57,6 @@ import {
   parseProductTags,
   isCategoryActive,
 } from "./catalog-options.js?v=20261116-active-pdf-types-v1";
-import { resolvePdfDesign } from "./campaign-templates.js?v=20261204-no-pdf-watermark-v2";
 import { buildInventoryKpiGroups, buildInventoryTypeBreakdown, buildInventoryAudienceBreakdown, buildInventoryCapitalByType, buildInventoryStockAlerts, getProductUnitEconomics } from "./inventory-metrics.js?v=20261123-audience-breakdown-v1";
 import { readAdminSessionToken, saveAdminSessionToken, clearAdminSessionToken, isAdminSessionRemembered, setAdminSessionRememberedPreference, switchAdminSessionPersistence } from "./admin-session.js?v=20261122-remember-me-v2";
 import { bindDayFirstDateInput, setDayFirstDateInputValue, readDayFirstDateInputValue, setDayFirstDateMinimum } from "./admin-date-format.js?v=20261130-date-dmy-v1";
@@ -1794,7 +1793,6 @@ async function generateCatalogPdf({ printImmediately = false, design = {} } = {}
     message("#admin-message", "El navegador bloqueó la vista previa. Permití las ventanas emergentes para este sitio e intentá de nuevo.", true);
     return;
   }
-  const pdfDesign = resolvePdfDesign(design);
   const { buildCatalogPdfHtml, filterCatalogProductsForPdf } = await loadCatalogPdfModule();
   const filters = {
     availability: $("#pdf-availability")?.value || "both",
