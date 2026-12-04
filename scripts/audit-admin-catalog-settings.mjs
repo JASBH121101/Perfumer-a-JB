@@ -202,7 +202,10 @@ try {
   await page.locator("#supplier-history-view").waitFor({ state: "visible" });
   await page.locator('[data-purchase-receive="' + reservation.id + '"]').click();
   await page.locator("#purchase-receive-dialog").waitFor({ state: "visible" });
-  await page.locator("#purchase-receive-date").fill("03/12/2026");
+  const receiptDateParts = String(reservation.purchasedAt || "").split("-");
+  assert.equal(receiptDateParts.length, 3, "Reservation must retain its purchase date before receipt");
+  const receiptDateInput = receiptDateParts[2] + "/" + receiptDateParts[1] + "/" + receiptDateParts[0];
+  await page.locator("#purchase-receive-date").fill(receiptDateInput);
   await page.locator("#purchase-receive-submit").click();
   await page.getByText("Recepción registrada. El stock y el costo de inventario se actualizaron una sola vez.").waitFor({ timeout: 10000 });
   const receivedState = await page.evaluate(async () => {
@@ -214,7 +217,7 @@ try {
   });
   const receivedPurchase = receivedState.purchases.find(item => item.id === reservation.id);
   assert.equal(receivedPurchase.status, "received");
-  assert.equal(receivedPurchase.receivedAt, "2026-12-03");
+  assert.equal(receivedPurchase.receivedAt, reservation.purchasedAt);
   assert.equal(receivedState.inventory[0].stock, 7);
   assert.equal(receivedState.movements.length, 2);
   assert.equal(receivedState.movements[0].type, "purchase");
