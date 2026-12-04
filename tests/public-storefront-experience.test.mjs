@@ -83,13 +83,17 @@ test("Advisor UI is removed from the initial store bundle and loaded on demand",
 });
 
 
-test("catalogue cancels obsolete requests and keeps search debounce", () => {
+test("catalogue cancels obsolete requests and keeps the debounced search in its navigation module", () => {
   assert.match(store, /let catalogAbortController = null/u);
   assert.match(store, /async function request\(url, \{ signal \} = \{\}\)/u);
   assert.match(store, /catalogAbortController\?\.abort\(\)/u);
   assert.match(store, /signal: controller\.signal/u);
   assert.match(store, /error\?\.name === "AbortError"/u);
-  assert.match(store, /CATALOG_SEARCH_DEBOUNCE_MS = 280/u);
+  assert.match(historyNavigation, /debounceMs = 280/u);
+  assert.match(historyNavigation, /function bindSearchInput\(/u);
+  assert.match(historyNavigation, /clearTimeout\(timer\)/u);
+  assert.match(historyNavigation, /abortCurrentRequest\?\.\(\)/u);
+  assert.match(store, /productHistoryNavigation\.bindSearchInput\(/u);
   assert.match(store, /function loadCatalogImmediately\(options = \{\}\)/u);
 });
 
