@@ -2773,3 +2773,23 @@
   .admin-body .date-segment-group .date-segment-month{width:58px;}
   .admin-body .date-segment-group .date-segment-year{width:88px;}
 }
+
+
+/* Narrow form columns: keep all three date segments inside their label. */
+.admin-body .date-segment-group{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1.4fr);
+  gap:4px;
+  width:min(100%,250px);
+  max-width:100%;
+}
+.admin-body .date-segment-group .date-segment-field{
+  width:100%;
+  min-width:0;
+  padding-inline:3px;
+}
+.admin-body .date-segment-group .date-segment-day,
+.admin-body .date-segment-group .date-segment-month,
+.admin-body .date-segment-group .date-segment-year{
+  width:100%;
+}

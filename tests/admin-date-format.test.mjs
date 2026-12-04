@@ -62,3 +62,11 @@ test("date fields are converted into accessible independent segments", () => {
   assert.match(helper, /año/u);
   assert.match(helper, /setSelectionRange/u);
 });
+
+
+test("segmented date controls use a fluid grid that fits narrow form columns", () => {
+  const css = readFileSync(new URL("../public/assets/admin-mobile-pwa.css", import.meta.url), "utf8");
+  assert.match(css, /date-segment-group\s*\{[\s\S]*?grid-template-columns:minmax\(0,1fr\) auto minmax\(0,1fr\) auto minmax\(0,1\.4fr\)/u);
+  assert.match(css, /date-segment-group \.date-segment-field\s*\{[\s\S]*?min-width:0/u);
+  assert.match(css, /width:min\(100%,250px\)/u);
+});
