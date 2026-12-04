@@ -69,7 +69,7 @@ test("admin product preparation validates template, category, status and multi-c
   assert.equal(prepared.slug, "citrus-woods");
   assert.equal(prepared.status, "published");
   const unpublished = prepareAdminProduct({ ...perfume, status: "inactive" }, {
-    products: [], catalogCategories: categories, currencies, primaryCurrency: "NIO",
+    products: [], catalogCategories: categories, currencies, primaryCurrency: "USD",
   });
   assert.equal(unpublished.status, "inactive");
 });
