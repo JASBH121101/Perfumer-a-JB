@@ -119,7 +119,7 @@ test("product detail has isolated scroll and catalog history restores route and 
   assert.match(historyNavigation, /root\.style\.scrollBehavior = "auto"/u);
   assert.match(historyNavigation, /setTimeout\(persistCatalogScrollPosition, 140\)/u);
   assert.match(historyNavigation, /setTimeout\(persistProductScrollPosition, 120\)/u);
-  assert.match(historyNavigation, /jbProductScrollY: page\.scrollTop/u);
+  assert.match(historyNavigation, /jbProductScrollY: top/u);
   assert.match(css, /body\.is-product-page\{overflow:hidden/u);
   assert.match(css, /\.product-page\{[\s\S]*?position:fixed[\s\S]*?overflow-y:auto[\s\S]*?overscroll-behavior-y:contain/u);
   assert.ok(html.includes("store.js?v=20261204-product-history-scroll-block2-v1"));
@@ -136,11 +136,13 @@ test("direct product links persist as product history entries without requiring 
   assert.ok(store.includes("jbProductDirect: false"));
 });
 
-test("product history navigation retains the per-product scroll position independently of transient history state", () => {
-  const source = readFileSync(new URL("../public/assets/product-history-navigation.mjs", import.meta.url), "utf8");
+test("product history navigation retains the per-product scroll position independently of transient history state", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const source = await readFile(new URL("../public/assets/product-history-navigation.mjs", import.meta.url), "utf8");
   assert.match(source, /const productScrollPositions = new Map\(\)/u);
   assert.match(source, /function rememberProductScrollPosition\(slug, value\)/u);
   assert.match(source, /function readProductScrollPosition\(slug\)/u);
   assert.match(source, /productScrollPositions\.get\(key\)/u);
   assert.match(source, /rememberProductScrollPosition\(state\.productSlug, page\.scrollTop\)/u);
+  assert.match(source, /jbProductScrollY: top/u);
 });
