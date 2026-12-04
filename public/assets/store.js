@@ -565,22 +565,27 @@ async function showDetail(slug, { fromHistory = false, direct = false } = {}) {
 
 const CATALOG_SEARCH_DEBOUNCE_MS = 280;
 let searchDebounceTimer = null;
+let pendingSearchRoute = null;
 function loadCatalogImmediately(options = {}) {
   if (searchDebounceTimer !== null) {
     clearTimeout(searchDebounceTimer);
     searchDebounceTimer = null;
   }
+  pendingSearchRoute = null;
   return loadCatalog(options);
 }
 $("#search").addEventListener("input", event => {
+  if (searchDebounceTimer === null) {
+    pendingSearchRoute = readShopifyCatalogRoute(location.search);
+  }
   state.query = event.target.value.trim();
   state.page = 1;
-  syncCatalogUrl();
   catalogAbortController?.abort();
   if (searchDebounceTimer !== null) clearTimeout(searchDebounceTimer);
   searchDebounceTimer = setTimeout(() => {
     searchDebounceTimer = null;
-    const previousRoute = readShopifyCatalogRoute(location.search);
+    const previousRoute = pendingSearchRoute || readShopifyCatalogRoute(location.search);
+    pendingSearchRoute = null;
     syncCatalogUrl({ push: hasShopifyCatalogRouteChanged(previousRoute, state) });
     void loadCatalog();
   }, CATALOG_SEARCH_DEBOUNCE_MS);
@@ -624,6 +629,7 @@ window.addEventListener("popstate", () => {
     clearTimeout(searchDebounceTimer);
     searchDebounceTimer = null;
   }
+  pendingSearchRoute = null;
   catalogAbortController?.abort();
   const previous = {
     page: state.page,

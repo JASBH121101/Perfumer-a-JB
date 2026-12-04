@@ -94,6 +94,23 @@ test("collection navigation and product sharing are connected to the storefront"
 });
 
 
+test("search debounce keeps the last confirmed route as the browser-history predecessor", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const store = await readFile(new URL("../public/assets/store.js", import.meta.url), "utf8");
+  const start = store.indexOf('$("#search").addEventListener("input", event => {');
+  const end = store.indexOf("\n});", start);
+  const inputHandler = store.slice(start, end);
+  assert.match(store, /let pendingSearchRoute = null/u);
+  assert.ok(inputHandler.includes("pendingSearchRoute = readShopifyCatalogRoute(location.search)"));
+  assert.ok(inputHandler.includes("const previousRoute = pendingSearchRoute || readShopifyCatalogRoute(location.search)"));
+  assert.ok(inputHandler.includes("syncCatalogUrl({ push: hasShopifyCatalogRouteChanged(previousRoute, state) })"));
+  assert.ok(inputHandler.includes("pendingSearchRoute = null"));
+  assert.doesNotMatch(inputHandler, /syncCatalogUrl\(\);/u,
+    "Typing must not replace the confirmed history entry before the debounced search is committed");
+  assert.ok(store.includes("pendingSearchRoute = null;\n  catalogAbortController?.abort();"),
+    "Browser Back/Forward cancels an uncommitted search route");
+});
+
 test("Shopify mobile product cards keep inspiration, availability and action labels readable", async () => {
   const { readFile } = await import("node:fs/promises");
   const styles = await readFile(new URL("../public/assets/styles.css", import.meta.url), "utf8");
@@ -123,7 +140,7 @@ test("product detail has isolated scroll and catalog history restores route and 
   assert.match(historyNavigation, /jbProductScrollY: top/u);
   assert.match(css, /body\.is-product-page\{overflow:hidden/u);
   assert.match(css, /\.product-page\{[\s\S]*?position:fixed[\s\S]*?overflow-y:auto[\s\S]*?overscroll-behavior-y:contain/u);
-  assert.ok(html.includes("store.js?v=20261204-product-history-scroll-block2-v1"));
+  assert.ok(html.includes("store.js?v=20261204-search-history-backfix-v2"));
 });
 
 
