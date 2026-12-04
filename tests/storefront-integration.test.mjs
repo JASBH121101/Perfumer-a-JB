@@ -8,6 +8,7 @@ const publicStore = read("../public/assets/store.js");
 const publicCss = read("../public/assets/styles.css");
 const adminHtml = read("../public/admin/index.html");
 const adminScript = read("../public/assets/admin-v2.js");
+const adminFormatting = read("../public/assets/admin-formatting.mjs");
 const worker = read("../src/worker/index.mjs");
 const repository = read("../src/platform/postgres-catalog-repository.mjs");
 
@@ -32,7 +33,7 @@ test("admin offers template, seasonal, custom and scheduled campaign controls", 
     "storefront-campaign-start", "storefront-campaign-end",
   ]) assert.ok(adminHtml.includes(`id="${id}"`), id);
   assert.ok(adminScript.includes('api("/api/admin/storefront-settings", { method: "PUT"'));
-  assert.ok(adminScript.includes("return date.toISOString()"));
+  assert.ok(adminFormatting.includes("return date.toISOString()"));
 });
 
 test("campaign configuration writes are owner-authenticated and same-origin protected", () => {
