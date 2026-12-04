@@ -81,6 +81,17 @@ export function initializeProductDetailPage(dependencies) {
         !["classification","commercialFamily","inspiredBy","inspiredBrand"].includes(key) &&
         !["topNotes","heartNotes","baseNotes"].includes(key));
       const contacts = Array.isArray(product.contacts) ? product.contacts : [];
+      const primaryPublicContact = contacts
+        .filter(contact => contact && (contact.showPublic ?? contact.show_public) !== false)
+        .map(contact => ({
+          contact,
+          primary: Boolean(contact.isPrimary ?? contact.is_primary),
+        }))
+        .sort((a, b) => Number(b.primary) - Number(a.primary))
+        .find(entry => safeWhatsAppContactUrl(entry.contact, inquiryMessage));
+      const whatsappUrl = primaryPublicContact
+        ? safeWhatsAppContactUrl(primaryPublicContact.contact, inquiryMessage)
+        : null;
       const tags = Array.isArray(product.tags)
         ? product.tags.map(tag => String(tag ?? "").trim()).filter(Boolean).slice(0, 8)
         : [];
@@ -122,13 +133,13 @@ export function initializeProductDetailPage(dependencies) {
               ).join("") + '</dl>'
               : "") +
             '<div class="product-detail-actions">' +
+              (whatsappUrl
+                ? '<a id="product-whatsapp-action" class="button product-whatsapp-action" href="' + escapeHtml(whatsappUrl) + '" target="_blank" rel="noopener noreferrer">Consultar por WhatsApp ↗</a>'
+                : "") +
               '<button id="add-product-to-order" class="button button-dark" type="button" ' + (availability.key === "out-of-stock" ? "disabled" : "") + '>' + (availability.key === "out-of-stock" ? "Agotado" : "Añadir al pedido") + '</button>' +
               '<button id="product-advisor-action" class="button button-outline" type="button">Solicitar asesoría</button>' +
               '<button id="copy-product-link" class="button button-outline" type="button">Copiar enlace</button>' +
               '<button id="share-product-link" class="button button-dark" type="button">Compartir producto</button>' +
-              contacts.map(contact => safeWhatsAppContactUrl(contact, inquiryMessage)).filter(Boolean).map(url =>
-                '<a class="button button-light" href="' + escapeHtml(url) + '" target="_blank" rel="noopener noreferrer">Consultar por WhatsApp ↗</a>'
-              ).join("") +
             '</div>' +
             '<p id="product-share-status" class="product-share-status" role="status" aria-live="polite"></p>' +
           '</section>' +
