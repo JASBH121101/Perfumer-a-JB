@@ -354,7 +354,6 @@ export function buildCatalogPdfHtml({
   imageUrl,
   logoUrl = "",
   publicUrl = "",
-  watermarkUrl = "",
   coverImageUrl = "",
   dateLabel = new Date().toLocaleDateString("es-NI", { year: "numeric", month: "long", day: "numeric" }),
   filterDescription = "",
