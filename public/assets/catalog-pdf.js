@@ -13,19 +13,6 @@ const TYPE_GROUPS = Object.freeze({
   sets: new Set(["perfume_set"]),
   decants: new Set(["decant"]),
 });
-const TYPE_LABELS = Object.freeze({
-  perfume: "Perfume",
-  traditional_attar: "Attar tradicional",
-  concentrated_perfume_oil: "Aceite de perfume",
-  attar_labelled_perfume_oil: "Aceite perfumado",
-  attar_oil: "Aceite attar",
-  travel_spray: "Atomizador de viaje",
-  manufacturer_sample: "Muestra del fabricante",
-  body_mist: "Body mist",
-  body_spray: "Aerosol corporal",
-  perfume_set: "Set",
-  decant: "Decant",
-});
 const CONCENTRATION_LABELS = Object.freeze({
   Parfum: "Parfum",
   Extrait: "Extrait de Parfum",
@@ -199,15 +186,6 @@ function resolveDecantSource(product, allProducts) {
   // Never expose a UUID or an opaque database identifier in a customer-facing PDF.
   if (/^[0-9a-f]{8}-[0-9a-f-]{27,}$/iu.test(raw) || /^\d{6,}$/u.test(raw)) return "Consultar en tienda";
   return raw;
-}
-
-function productClassification(attributes) {
-  const classification = normalizeClassification(attributes?.classification);
-  if (!classification) return "";
-  if (classification === "Original" && clean(attributes?.commercialFamily)) {
-    return "Original · " + clean(attributes.commercialFamily);
-  }
-  return classification;
 }
 
 function productDetails(product, allProducts) {
