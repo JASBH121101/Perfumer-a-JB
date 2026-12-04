@@ -80,7 +80,28 @@ export function initializeProductDetailPage(dependencies) {
         value !== null && value !== "" && !Array.isArray(value) &&
         !["classification","commercialFamily","inspiredBy","inspiredBrand"].includes(key) &&
         !["topNotes","heartNotes","baseNotes"].includes(key));
-      const contacts = Array.isArray(product.contacts) ? product.contacts : [];
+      const contacts = (Array.isArray(product.contacts) ? product.contacts : [])
+        .filter(contact => contact && contact.showPublic !== false && safeWhatsAppContactUrl(contact, inquiryMessage));
+      const primaryContact = contacts.find(contact => contact.isPrimary) || contacts[0] || null;
+      const secondaryContacts = contacts.filter(contact => contact !== primaryContact);
+      const primaryWhatsAppUrl = primaryContact ? safeWhatsAppContactUrl(primaryContact, inquiryMessage) : "";
+      const primaryPhone = primaryContact ? String(primaryContact.phone || "").replace(/\\D/gu, "") : "";
+      const contactMarkup = (primaryWhatsAppUrl
+        ? '<a class="button button-light product-primary-whatsapp" href="' + escapeHtml(primaryWhatsAppUrl) + '" target="_blank" rel="noopener noreferrer">Consultar por WhatsApp ↗</a>'
+        : "") +
+        (primaryPhone
+          ? '<a class="product-call-link" href="tel:+' + escapeHtml(primaryPhone) + '">¿No usás WhatsApp? Llamar a ' + escapeHtml(primaryContact.label || "Perfumería JB") + '</a>'
+          : "") +
+        (secondaryContacts.length
+          ? '<details class="product-alternate-contacts"><summary>Ver otro número de contacto</summary><div>' +
+            secondaryContacts.map(contact => {
+              const phone = String(contact.phone || "").replace(/\\D/gu, "");
+              const url = safeWhatsAppContactUrl(contact, inquiryMessage);
+              return '<a href="' + escapeHtml(url) + '" target="_blank" rel="noopener noreferrer">WhatsApp · ' + escapeHtml(contact.label || "Alternativo") + ' ↗</a>' +
+                (phone ? '<a href="tel:+' + escapeHtml(phone) + '">Llamar · ' + escapeHtml(contact.label || "Alternativo") + '</a>' : "");
+            }).join("") +
+          '</div></details>'
+          : "");
       const tags = Array.isArray(product.tags)
         ? product.tags.map(tag => String(tag ?? "").trim()).filter(Boolean).slice(0, 8)
         : [];
@@ -126,9 +147,7 @@ export function initializeProductDetailPage(dependencies) {
               '<button id="product-advisor-action" class="button button-outline" type="button">Solicitar asesoría</button>' +
               '<button id="copy-product-link" class="button button-outline" type="button">Copiar enlace</button>' +
               '<button id="share-product-link" class="button button-dark" type="button">Compartir producto</button>' +
-              contacts.map(contact => safeWhatsAppContactUrl(contact, inquiryMessage)).filter(Boolean).map(url =>
-                '<a class="button button-light" href="' + escapeHtml(url) + '" target="_blank" rel="noopener noreferrer">Consultar por WhatsApp ↗</a>'
-              ).join("") +
+              contactMarkup +
             '</div>' +
             '<p id="product-share-status" class="product-share-status" role="status" aria-live="polite"></p>' +
           '</section>' +
