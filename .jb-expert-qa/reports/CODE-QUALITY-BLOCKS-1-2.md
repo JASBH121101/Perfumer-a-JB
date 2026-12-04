@@ -45,7 +45,7 @@ Se extrajeron los mapeadores y utilidades puras de PostgreSQL desde `postgres-ca
 - Construcción de segmentos públicos.
 - Agrupación de filas de producto y precios.
 
-El repositorio conserva su interfaz pública y ahora importa estas responsabilidades desde un módulo dedicado. El archivo principal pasó de 2,400 a 2,291 líneas (109 líneas menos); todavía supera el umbral de 700 y seguirá siendo objetivo de los siguientes bloques. No se cambió el esquema, no se ejecutaron migraciones y no se accedió a Neon.
+El repositorio conserva su interfaz pública y ahora importa estas responsabilidades desde un módulo dedicado. El archivo principal pasó de 2,400 a 2,295 líneas (105 líneas menos); todavía supera el umbral de 700 y seguirá siendo objetivo de los siguientes bloques. No se cambió el esquema, no se ejecutaron migraciones y no se accedió a Neon.
 
 ## Validación pendiente
 
