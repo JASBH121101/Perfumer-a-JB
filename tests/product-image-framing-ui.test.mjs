@@ -123,7 +123,7 @@ test("Admin editor and public catalog both invoke the shared framing helper", as
   const adminHtml = readFileSync(new URL("../public/admin/index.html", import.meta.url), "utf8");
   const storeHtml = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
 
-  assert.ok(admin.includes("product-image-framing-ui.js?v=20261202-image-framing-gallery-v1"));
+  assert.ok(admin.includes("product-image-framing-ui.js?v=20261204-reuse-decoded-image-v2"));
   assert.ok(admin.includes("frameAdminProductImage(image,visual)"));
   assert.ok(admin.includes("card.append(visual,badge,caption,progress,controls)"));
   assert.ok(storefront.includes('import { frameProductImages } from "./product-image-framing-ui.js?v=20261204-reuse-decoded-image-v2";'));
