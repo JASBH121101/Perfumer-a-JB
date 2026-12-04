@@ -121,7 +121,7 @@ test("product card buttons use their visible content as the accessible name", ()
   assert.match(store, /<a class="product-whatsapp-cta"/u);
   assert.match(store, /function getProductWhatsAppUrl\(product\)/u);
   const renderer = store.slice(store.indexOf("function renderProducts"), store.indexOf("\nfunction renderCategories"));
-  const openStart = renderer.indexOf('<button type="button" class="product-open"');
+  const openStart = renderer.indexOf('<button class="product-open"');
   const openEnd = renderer.indexOf("</button>", openStart);
   assert.ok(openStart >= 0 && openEnd > openStart);
   assert.equal(renderer.slice(openStart, openEnd).includes("<a "), false, "WhatsApp is a sibling action, never nested inside the detail button");
