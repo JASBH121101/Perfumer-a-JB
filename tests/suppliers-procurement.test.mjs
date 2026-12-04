@@ -177,3 +177,11 @@ test("Admin assets and PWA shell cache are versioned for the new modules", () =>
   assert.match(html, /admin-v2\.js\?v=20261204-finance-date-controls-v1/u);
   assert.match(serviceWorker, /perfumeria-jb-admin-shell-v64/u);
 });
+
+
+test("Synthetic catalog settings audit enters receipt dates through visible segments", async () => {
+  const audit = await read("scripts/audit-admin-catalog-settings.mjs");
+  assert.match(audit, /const fillDateSegments = async \(scope, selector, value\)/u);
+  assert.match(audit, /fillDateSegments\(page, "#purchase-receive-date", receiptDateInput\)/u);
+  assert.doesNotMatch(audit, /page\.locator\("#purchase-receive-date"\)\.fill/u);
+});
