@@ -2171,6 +2171,9 @@
 .admin-body .purchase-totals .purchase-grand-total{color:#342329;font-weight:750;}
 .admin-body .purchase-history-panel .table-wrap{max-width:100%;}
 .admin-body .purchase-payment-open{min-height:36px;padding:6px 9px;font-size:12px;}
+.admin-body .purchase-history-actions{display:grid;gap:6px;min-width:124px;}
+.admin-body .purchase-history-actions button{min-height:36px;padding:6px 9px;font-size:12px;white-space:normal;}
+
 .admin-body .supplier-profile-dialog,.admin-body .purchase-payment-dialog{width:min(720px,calc(100vw - 24px));max-width:720px;max-height:min(90dvh,820px);overflow:auto;margin:auto;padding:17px;border:1px solid #e7d9d9;border-radius:15px;background:#fffdfa;color:var(--ink,#27211d);box-shadow:0 24px 70px #1b151533;}
 .admin-body .supplier-profile-dialog::backdrop,.admin-body .purchase-payment-dialog::backdrop{background:#17141188;backdrop-filter:blur(3px);}
 .admin-body .supplier-dialog-header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:12px;}

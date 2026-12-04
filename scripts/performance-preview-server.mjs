@@ -660,6 +660,10 @@ const server = createServer(async (request, response) => {
         }
         try {
           const payload = await readJsonBody(request);
+          const status = String(payload.status || "received").toLowerCase();
+          if (!["reserved", "received"].includes(status)) throw new TypeError("El estado de la compra no es válido.");
+          const initialPaymentKind = String(payload.initialPaymentKind || (status === "reserved" ? "reservation" : "installment")).toLowerCase();
+          if (!["reservation", "pickup", "installment"].includes(initialPaymentKind)) throw new TypeError("El concepto del pago inicial no es válido.");
           const supplier = syntheticSuppliers.find(item => item.id === String(payload.supplierId) && item.isActive);
           if (!supplier) throw new TypeError("Seleccioná un proveedor activo.");
           const currency = String(payload.currency || supplier.currencyCode).toUpperCase();
@@ -695,40 +699,94 @@ const server = createServer(async (request, response) => {
           const id = "qa-purchase-" + (++syntheticPurchaseSequence);
           const purchase = {
             id, supplierId: supplier.id, supplierName: supplier.name, currency, baseCurrency, exchangeRate,
-            invoiceNumber: String(payload.invoiceNumber || ""), status: "received",
-            purchasedAt: String(payload.purchasedAt || ""), subtotal, discount, total,
+            invoiceNumber: String(payload.invoiceNumber || ""), status,
+            purchasedAt: String(payload.purchasedAt || ""), receivedAt: status === "received" ? String(payload.purchasedAt || "") : null,
+            subtotal, discount, total,
             baseSubtotal, baseDiscount, baseTotal: baseSubtotal - baseDiscount,
             paid, balance: total - paid, dueDate: payload.dueDate || null, notes: String(payload.notes || ""),
             items: items.map((item,index) => ({ ...item, id: id + "-item-" + (index + 1) })),
           };
-          for (const item of items) {
-            const product = syntheticProducts.find(record => record.id === item.productId);
-            const before = Number(product.stockQuantity || 0);
-            product.stockQuantity = before + item.quantity;
-            product.purchaseCost = item.unitCostBase;
-            product.purchaseCostCurrencyCode = baseCurrency;
-            product.lastPurchaseCost = item.unitCostBase;
-            product.lastPurchaseCurrency = baseCurrency;
-            product.lastPurchaseAt = purchase.purchasedAt;
-            product.lastSupplierName = supplier.name;
-            recordSyntheticStockMovement({
-              productId: product.id, productName: product.name, type: "purchase",
-              quantityChange: item.quantity, quantityBefore: before, quantityAfter: product.stockQuantity,
-              reason: purchase.invoiceNumber ? "Entrada por compra · Factura " + purchase.invoiceNumber : "Entrada por compra",
-              referenceId: id,
-            });
+          if (status === "received") {
+            for (const item of items) {
+              const product = syntheticProducts.find(record => record.id === item.productId);
+              const before = Number(product.stockQuantity || 0);
+              product.stockQuantity = before + item.quantity;
+              product.purchaseCost = item.unitCostBase;
+              product.purchaseCostCurrencyCode = baseCurrency;
+              product.lastPurchaseCost = item.unitCostBase;
+              product.lastPurchaseCurrency = baseCurrency;
+              product.lastPurchaseAt = purchase.purchasedAt;
+              product.lastSupplierName = supplier.name;
+              recordSyntheticStockMovement({
+                productId: product.id, productName: product.name, type: "purchase",
+                quantityChange: item.quantity, quantityBefore: before, quantityAfter: product.stockQuantity,
+                reason: purchase.invoiceNumber ? "Entrada por compra · Factura " + purchase.invoiceNumber : "Entrada por compra",
+                referenceId: id,
+              });
+            }
           }
           syntheticPurchases.unshift(purchase);
           supplier.purchaseCount = Number(supplier.purchaseCount || 0) + 1;
           syntheticPurchasePayments.set(id, paid > 0 ? [{
             id: id + "-payment-1", amount: paid, currency, paymentMethod: String(payload.paymentMethod || "cash"),
-            baseCurrency, baseAmount: Math.round(paid * exchangeRate * 100) / 100,
+            paymentKind: initialPaymentKind, baseCurrency, baseAmount: Math.round(paid * exchangeRate * 100) / 100,
             exchangeRateToBase: exchangeRate,
             paidAt: purchase.purchasedAt, createdAt: new Date().toISOString(),
           }] : []);
           sendJson(response, 201, { success: true, purchase });
         } catch (error) {
           sendJson(response, 400, { message: error instanceof Error ? error.message : "Compra sintética inválida." });
+        }
+        return;
+      }
+
+      const syntheticPurchaseReceiveMatch = pathname.match(/^\/api\/admin\/purchases\/([^/]+)\/receive$/u);
+      if (request.method === "POST" && syntheticPurchaseReceiveMatch) {
+        if (!isSyntheticAdminRequest(request)) {
+          sendJson(response, 401, { message: "Sesión sintética requerida." });
+          return;
+        }
+        try {
+          const purchaseId = syntheticPurchaseReceiveMatch[1];
+          const purchase = syntheticPurchases.find(item => item.id === purchaseId);
+          if (!purchase) {
+            sendJson(response, 404, { message: "La compra no existe." });
+            return;
+          }
+          if (purchase.status !== "reserved") {
+            sendJson(response, 409, { message: "La compra ya fue recibida; el inventario no se modificó nuevamente." });
+            return;
+          }
+          const payload = await readJsonBody(request);
+          const receivedAt = String(payload.receivedAt || "");
+          if (!/^\d{4}-\d{2}-\d{2}$/u.test(receivedAt) ||
+              new Date(receivedAt + "T12:00:00Z").toISOString().slice(0, 10) !== receivedAt ||
+              receivedAt < String(purchase.purchasedAt || "")) {
+            throw new TypeError("La fecha de recepción no es válida.");
+          }
+          for (const item of purchase.items) {
+            const product = syntheticProducts.find(record => record.id === item.productId);
+            if (!product) throw new TypeError("Uno de los productos de la compra ya no existe.");
+            const before = Number(product.stockQuantity || 0);
+            product.stockQuantity = before + item.quantity;
+            product.purchaseCost = item.unitCostBase;
+            product.purchaseCostCurrencyCode = purchase.baseCurrency;
+            product.lastPurchaseCost = item.unitCostBase;
+            product.lastPurchaseCurrency = purchase.baseCurrency;
+            product.lastPurchaseAt = receivedAt;
+            product.lastSupplierName = purchase.supplierName;
+            recordSyntheticStockMovement({
+              productId: product.id, productName: product.name, type: "purchase",
+              quantityChange: item.quantity, quantityBefore: before, quantityAfter: product.stockQuantity,
+              reason: purchase.invoiceNumber ? "Recepción de apartado · Factura " + purchase.invoiceNumber : "Recepción de apartado",
+              referenceId: purchaseId,
+            });
+          }
+          purchase.status = "received";
+          purchase.receivedAt = receivedAt;
+          sendJson(response, 200, { success: true, purchase });
+        } catch (error) {
+          sendJson(response, 400, { message: error instanceof Error ? error.message : "Recepción sintética inválida." });
         }
         return;
       }
@@ -745,11 +803,17 @@ const server = createServer(async (request, response) => {
           if (!purchase) throw new TypeError("La compra no existe.");
           const payload = await readJsonBody(request);
           const amount = Number(payload.amount);
-          if (!Number.isFinite(amount) || amount <= 0 || amount > Number(purchase.balance||0)) {
-            throw new TypeError("El abono debe ser mayor que cero y no superar el saldo pendiente.");
+          if (!Number.isFinite(amount) || amount <= 0) {
+            throw new TypeError("El abono debe ser mayor que cero.");
+          }
+          if (amount > Number(purchase.balance||0)) {
+            sendJson(response, 409, { code: "purchase_payment_conflict", message: "El saldo cambió mientras se registraba el abono. Actualizá el historial antes de volver a intentar." });
+            return;
           }
           const paymentMethod = String(payload.paymentMethod||"cash");
           if (!["cash","transfer","card","other"].includes(paymentMethod)) throw new TypeError("La forma de pago no es válida.");
+          const paymentKind = String(payload.paymentKind || "installment").toLowerCase();
+          if (!["reservation","pickup","installment"].includes(paymentKind)) throw new TypeError("El concepto del pago no es válido.");
           const paidAt = String(payload.paidAt||"");
           if (!/^\d{4}-\d{2}-\d{2}$/u.test(paidAt)||!Number.isFinite(new Date(paidAt+"T12:00:00Z").getTime())) {
             throw new TypeError("La fecha del abono no es válida.");
@@ -767,7 +831,7 @@ const server = createServer(async (request, response) => {
           const baseAmount=Math.round(amount*exchangeRateToBase*100)/100;
           const payment={
             id:purchaseId+"-payment-"+((syntheticPurchasePayments.get(purchaseId)||[]).length+1),
-            amount,currency:purchase.currency,paymentMethod,baseCurrency,baseAmount,exchangeRateToBase,
+            amount,currency:purchase.currency,paymentMethod,paymentKind,baseCurrency,baseAmount,exchangeRateToBase,
             paidAt,createdAt:new Date().toISOString()
           };
           purchase.paid=Number(purchase.paid||0)+amount;
