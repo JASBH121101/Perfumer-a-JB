@@ -144,7 +144,7 @@ try {
   await page.locator("#purchase-quantity").fill("2");
   await page.locator("#purchase-unit-cost").fill("10");
   await page.locator("#purchase-add-item").click();
-  assert.match(await page.locator("#purchase-fx-summary").innerText(), /1 USD = C\$36\.50/u);
+  assert.match(await page.locator("#purchase-fx-summary").innerText(), /1 \$ = C\$36\.50/u);
   assert.match(await page.locator("#purchase-base-total").innerText(), /730/u);
   await page.locator("#purchase-form").locator("#purchase-submit").click();
   await page.getByText("Compra registrada. Se sumó el stock y se actualizó el costo de compra.").waitFor({ timeout: 10000 });

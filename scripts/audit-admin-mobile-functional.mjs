@@ -786,7 +786,8 @@ try{
       return Number(normalized);
     };
     const groups=[...(host?.querySelectorAll(".inventory-currency-group")||[])].map(group=>{
-      const currency=group.querySelector(".inventory-kpi-heading h3")?.textContent.trim()||"";
+      const currencyLabel=group.querySelector(".inventory-kpi-heading h3")?.textContent.trim()||"";
+      const currency=currencyLabel==="C$"?"NIO":currencyLabel==="$"?"USD":currencyLabel;
       const metrics={};
       for(const card of group.querySelectorAll(".inventory-kpi-card")){
         const label=card.querySelector("span")?.textContent.trim()||"";
@@ -794,7 +795,7 @@ try{
         metrics[label]=parseLocalized(value);
       }
       const rect=group.getBoundingClientRect();
-      return {currency,metrics,width:rect.width,left:rect.left,right:rect.right,scrollWidth:group.scrollWidth,clientWidth:group.clientWidth};
+      return {currency,currencyLabel,metrics,width:rect.width,left:rect.left,right:rect.right,scrollWidth:group.scrollWidth,clientWidth:group.clientWidth};
     });
     const containerRect=host?.getBoundingClientRect();
     return {
@@ -814,6 +815,8 @@ try{
   for(const group of inventoryPresentation.groups){
     const expected=expectedInventoryByCurrency.get(group.currency);
     assert.ok(expected,"Dashboard must not display an unregistered currency group");
+    const expectedLabel=group.currency==="NIO"?"C$":group.currency==="USD"?"$":group.currency;
+    assert.equal(group.currencyLabel,expectedLabel,"Dashboard must display the configured symbol for "+group.currency);
     assert.ok(group.width>0&&group.scrollWidth<=group.clientWidth+1,"Inventory currency KPI group must not clip its content");
     assert.ok(group.left>=-1&&group.right<=inventoryPresentation.viewportWidth+1,"Inventory currency KPI group must fit the viewport");
     for(const [label,value] of [["Capital invertido",expected.investment],["Unidades en stock",expected.units],["Valor al vender todo",expected.revenue],["Ganancia bruta potencial",expected.profit]]){
