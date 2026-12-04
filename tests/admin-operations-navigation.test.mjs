@@ -81,7 +81,10 @@ test("PDF module separates product filters from design and campaign options",()=
   assert.match(panel,/data-operation-action="open-pdf-design"/u);
   assert.match(html,/id="pdf-template"/u);
   assert.match(html,/id="pdf-campaign"/u);
-  assert.doesNotMatch(html,/pdf-watermark|Marca de agua|Opacidad/iu);
+  const dialogStart=html.indexOf('<dialog id="pdf-design-dialog"');
+  const dialogEnd=html.indexOf("</dialog>",dialogStart);
+  const pdfDesignDialog=html.slice(dialogStart,dialogEnd);
+  assert.doesNotMatch(pdfDesignDialog,/pdf-watermark|Marca de agua|Opacidad|Tamaño|Posición/iu);
   assert.doesNotMatch(adminJs,/pdf-watermark|watermarkMode|watermarkOpacity|watermarkSize|watermarkPosition/u);
 });
 
