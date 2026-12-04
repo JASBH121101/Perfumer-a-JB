@@ -1,5 +1,5 @@
 import { resolvePdfDesign } from "./campaign-templates.js?v=20261204-pdf-clean-v1";
-import { formatCatalogPrice } from "./catalog-options.js?v=20261204-currency-spanish-v1";
+import { formatCatalogPrice } from "./catalog-options.js?v=20261204-fragrance-terms-v2";
 import { isCatalogProductPublic, resolveCatalogAvailability } from "./catalog-publication.js";
 
 
