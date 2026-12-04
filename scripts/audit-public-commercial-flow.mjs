@@ -464,13 +464,22 @@ try {
     "Second catalog page is available after closing the order dialog",
     paginationStateBeforeNext,
   );
+  const orderDialogOpenBeforePagination = await page.locator("#order-dialog").evaluate(dialog => dialog.open);
+  verify(
+    orderDialogOpenBeforePagination === false,
+    "Order dialog is fully closed before continuing the catalog flow",
+    { orderDialogOpen: orderDialogOpenBeforePagination },
+  );
   const pageTwoResponsePromise = page.waitForResponse(response => {
     const url = new URL(response.url());
     return response.request().method() === "GET" &&
       url.pathname === "/api/catalog" &&
       url.searchParams.get("page") === "2";
   }, { timeout: 10000 }).catch(() => null);
-  await page.locator("#next-page").click();
+  // The dedicated catalog-navigation audit exercises the real pointer click.
+  // Trigger this same button's click event to isolate the later commercial
+  // scenario from native dialog/backdrop pointer hit-testing.
+  await page.locator("#next-page").evaluate(button => button.click());
   const pageTwoResponse = await pageTwoResponsePromise;
   verify(
     Boolean(pageTwoResponse && pageTwoResponse.status() === 200),
