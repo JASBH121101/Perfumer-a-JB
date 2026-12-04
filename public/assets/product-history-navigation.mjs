@@ -6,6 +6,22 @@ export function initializeProductHistoryNavigation({
 }) {
   let catalogScrollPersistenceTimer = null;
   let productScrollPersistenceTimer = null;
+  const productScrollPositions = new Map();
+
+  function rememberProductScrollPosition(slug, value) {
+    const key = String(slug ?? "").trim();
+    const numeric = Number(value);
+    const top = Number.isFinite(numeric) ? Math.max(0, numeric) : 0;
+    if (key) productScrollPositions.set(key, top);
+    return top;
+  }
+
+  function readProductScrollPosition(slug) {
+    const key = String(slug ?? "").trim();
+    const persisted = Number(history.state?.jbProductScrollY);
+    const cached = productScrollPositions.get(key) ?? 0;
+    return Math.max(Number.isFinite(persisted) && persisted >= 0 ? persisted : 0, cached);
+  }
 
   function currentWindowScrollY() {
     const value = Number(window.scrollY ?? document.documentElement?.scrollTop ?? 0);
@@ -88,9 +104,11 @@ export function initializeProductHistoryNavigation({
       productScrollPersistenceTimer = null;
     }
     const page = $("#product-page");
-    if (!page || history.state?.jbProductPage !== true) return;
+    if (!page) return;
+    const top = rememberProductScrollPosition(state.productSlug, page.scrollTop);
+    if (history.state?.jbProductPage !== true) return;
     history.replaceState(
-      { ...history.state, jbProductScrollY: page.scrollTop },
+      { ...history.state, jbProductScrollY: top },
       "",
       location.href,
     );
@@ -134,5 +152,7 @@ export function initializeProductHistoryNavigation({
     routeStateFromLocation,
     initializeProductScrollPersistence,
     clearPendingScrollPersistence,
+    rememberProductScrollPosition,
+    readProductScrollPosition,
   };
 }

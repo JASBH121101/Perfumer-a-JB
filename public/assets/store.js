@@ -32,7 +32,6 @@ const {
   routeStateFromLocation,
 } = productHistoryNavigation;
 let catalogRequestSequence = 0; let catalogAbortController = null;
-
 // Keep same-page navigation inside the document without appending #fragments.
 function clearLegacySectionHash() {
   if (!location.hash) return;
@@ -48,7 +47,6 @@ function clearLegacySectionHash() {
   target.scrollIntoView({ block: "start", behavior: "auto" });
 }
 clearLegacySectionHash();
-
 document.addEventListener("click", event => {
   const origin = event.target instanceof Element ? event.target : event.target?.parentElement;
   const link = origin?.closest('a[href^="#"]');
@@ -139,7 +137,6 @@ function renderContacts(contacts = []) {
   }).join("");
   container.hidden = valid.length === 0;
 }
-
 let advisorFabCheckFrame = 0;
 function updateAdvisorFabObstruction() {
   const fab = $("#advisor-fab");
@@ -474,6 +471,7 @@ function hideProductPage({ restoreScroll = true } = {}) {
 function closeProductDetail() {
   const page = $("#product-page");
   if (!page || page.hidden) return;
+  productHistoryNavigation.rememberProductScrollPosition(state.productSlug, page.scrollTop);
   if (history.state?.jbProductPage === true && history.state?.jbProductDirect !== true) {
     history.replaceState(
       { ...history.state, jbProductScrollY: page.scrollTop },
@@ -514,6 +512,7 @@ async function showDetail(slug, { fromHistory = false, direct = false } = {}) {
       );
     }
   } else if (!fromHistory && history.state?.jbProductPage === true) {
+    productHistoryNavigation.rememberProductScrollPosition(state.productSlug, page.scrollTop);
     history.replaceState(
       { ...history.state, jbProductScrollY: page.scrollTop },
       "",
@@ -522,6 +521,7 @@ async function showDetail(slug, { fromHistory = false, direct = false } = {}) {
   }
 
   state.productSlug = productSlug;
+  if (!fromHistory) productHistoryNavigation.rememberProductScrollPosition(productSlug, 0);
   if (!fromHistory) {
     history.pushState(
       {
@@ -555,7 +555,7 @@ async function showDetail(slug, { fromHistory = false, direct = false } = {}) {
   page.hidden = false;
   document.body.classList.add("is-product-page");
   page.scrollTop = 0;
-  const savedProductScroll = Number(history.state?.jbProductScrollY);
+  const savedProductScroll = fromHistory ? productHistoryNavigation.readProductScrollPosition(productSlug) : 0;
   await productDetailPage.render(productSlug);
   if (fromHistory && Number.isFinite(savedProductScroll) && savedProductScroll > 0) {
     await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));

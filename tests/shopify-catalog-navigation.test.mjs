@@ -135,3 +135,12 @@ test("direct product links persist as product history entries without requiring 
   assert.ok(store.includes("history.state?.jbProductDirect !== true"));
   assert.ok(store.includes("jbProductDirect: false"));
 });
+
+test("product history navigation retains the per-product scroll position independently of transient history state", () => {
+  const source = readFileSync(new URL("../public/assets/product-history-navigation.mjs", import.meta.url), "utf8");
+  assert.match(source, /const productScrollPositions = new Map\(\)/u);
+  assert.match(source, /function rememberProductScrollPosition\(slug, value\)/u);
+  assert.match(source, /function readProductScrollPosition\(slug\)/u);
+  assert.match(source, /productScrollPositions\.get\(key\)/u);
+  assert.match(source, /rememberProductScrollPosition\(state\.productSlug, page\.scrollTop\)/u);
+});
