@@ -1,0 +1,88 @@
+/* Perfumería JB — visual merchandising and conversion-focused catalog cards. */
+.product-card{
+  border-color:#e4d8c8;
+  border-radius:5px;
+  box-shadow:0 5px 18px rgba(47,35,22,.045);
+  transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease;
+}
+.product-card:hover{
+  border-color:#c7a675;
+  box-shadow:0 14px 30px rgba(47,35,22,.11);
+}
+.product-open{cursor:pointer}
+.product-open:focus-visible{
+  outline:3px solid var(--gold);
+  outline-offset:3px;
+  position:relative;
+  z-index:1;
+}
+.product-visual{
+  background:linear-gradient(145deg,#f2ece3 0%,#fffdf9 56%,#e8ddce 100%);
+}
+.product-info{gap:7px}
+.product-info h3{font-size:clamp(18px,1.5vw,22px);line-height:1.16}
+.product-price{font-size:17px;letter-spacing:-.02em}
+.product-bottom{
+  align-items:center;
+  gap:10px;
+  padding-top:12px;
+}
+.product-bottom .text-link{
+  display:inline-flex;
+  min-height:40px;
+  align-items:center;
+  justify-content:center;
+  padding:9px 13px;
+  border:1px solid #211b15;
+  border-radius:4px;
+  background:#211b15;
+  color:#fff7ec;
+  font-size:12px;
+  font-weight:750;
+  line-height:1.15;
+  transition:background .16s ease,border-color .16s ease,transform .16s ease;
+}
+.product-open:hover .product-bottom .text-link{
+  border-color:#80613a;
+  background:#80613a;
+  transform:translateY(-1px);
+}
+.catalog-tools .search-wrap,
+.catalog-tools select{
+  min-height:50px;
+  border-radius:4px;
+}
+.catalog-tools .search-wrap input{height:48px;font-size:14px}
+.pagination .button{
+  min-height:46px;
+  min-width:112px;
+  padding:11px 18px;
+  font-size:13px;
+}
+@media(max-width:900px){
+  .product-info{padding:14px}
+}
+@media(max-width:650px){
+  .product-card{border-radius:5px}
+  .product-visual{min-height:158px}
+  .product-info{padding:12px 11px;gap:5px}
+  .product-info h3{font-size:17px}
+  .product-price{font-size:15px}
+  .product-bottom{
+    align-items:stretch;
+    flex-direction:column;
+    gap:8px;
+    padding-top:8px;
+  }
+  .product-bottom .text-link{
+    width:100%;
+    min-height:42px;
+    padding:10px 8px;
+    font-size:12px;
+  }
+  .pagination{gap:10px}
+  .pagination .button{min-width:0;flex:1;min-height:46px;padding:10px 12px}
+}
+@media(prefers-reduced-motion:reduce){
+  .product-card,.product-bottom .text-link{transition:none}
+}

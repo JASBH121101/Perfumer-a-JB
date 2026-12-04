@@ -143,3 +143,32 @@
   #catalog-pdf-download{border-color:#e4c98e;color:#e4c98e}
   #open-order-dialog{border:1px solid #e4c98e;background:#e4c98e;color:#171411}
 }
+
+
+/* Catalog conversion refresh — stronger purchase hierarchy and comfortable touch targets. */
+.catalog-commercial-actions .button{
+  min-height:50px;
+  padding:12px 20px;
+  border-radius:4px;
+  font-size:13px;
+  font-weight:750;
+}
+#open-order-dialog{
+  min-width:150px;
+  box-shadow:0 6px 16px rgba(33,27,21,.14);
+}
+#catalog-pdf-download{border-width:1.5px}
+.order-dialog-footer .button,
+.order-cart-remove{min-height:46px}
+.order-dialog-footer .button{padding:12px 18px;font-size:13px}
+@media(max-width:650px){
+  .catalog-commercial-actions{grid-template-columns:1fr 1fr;gap:10px}
+  .catalog-commercial-actions .button{
+    min-height:52px;
+    padding:11px 9px;
+    font-size:12px;
+    line-height:1.25;
+  }
+  #open-order-dialog{min-width:0}
+  .order-dialog-footer .button{min-height:52px;font-size:14px}
+}

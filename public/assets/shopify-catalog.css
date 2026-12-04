@@ -168,3 +168,42 @@ body.is-product-page > #advisor-fab{display:none!important}
   .related-product-copy{padding:10px}
   .related-product-copy strong{font-size:15px}
 }
+
+
+/* Conversion-focused product detail actions: larger touch targets and clear hierarchy. */
+.product-detail-actions .button{
+  min-height:50px;
+  padding:13px 19px;
+  border-radius:4px;
+  font-size:13px;
+  font-weight:750;
+  letter-spacing:.01em;
+}
+.product-detail-actions #add-product-to-order{
+  min-height:54px;
+  padding-inline:24px;
+  background:#211b15;
+  box-shadow:0 7px 18px rgba(33,27,21,.14);
+}
+.product-detail-actions a.button-light{
+  border:1px solid #176b43;
+  background:#176b43;
+  color:#fff;
+}
+.product-detail-actions .button-outline{
+  border-width:1.5px;
+}
+.product-detail-actions .button:focus-visible,
+.product-back-button:focus-visible{
+  outline:3px solid var(--gold);
+  outline-offset:3px;
+}
+@media(max-width:650px){
+  .product-detail-actions{gap:11px;margin-top:22px}
+  .product-detail-actions .button{
+    min-height:54px;
+    padding:14px 18px;
+    font-size:14px;
+  }
+  .product-detail-actions #add-product-to-order{min-height:58px}
+}
