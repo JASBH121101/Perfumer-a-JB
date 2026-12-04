@@ -39,7 +39,7 @@ async function optimizeProductImageFile(file) {
 }
 let catalogPdfModulePromise = null;
 async function loadCatalogPdfModule() {
-  catalogPdfModulePromise ||= import("./catalog-pdf.js?v=20261204-dual-whatsapp-v1");
+  catalogPdfModulePromise ||= import("./catalog-pdf.js?v=20261204-currency-spanish-v1");
   return catalogPdfModulePromise;
 }
 let catalogTransferModulePromise = null;
@@ -48,6 +48,8 @@ async function loadCatalogTransferModule() {
   return catalogTransferModulePromise;
 }
 import {
+  formatCatalogPrice,
+  getCurrencySymbol,
   getConcentrationLabel,
   getInspirationLabel,
   isInspirationClassification,
@@ -56,7 +58,7 @@ import {
   getActiveTemplateTypeOptions,
   parseProductTags,
   isCategoryActive,
-} from "./catalog-options.js?v=20261116-active-pdf-types-v1";
+} from "./catalog-options.js?v=20261204-currency-spanish-v1";
 import { buildInventoryKpiGroups, buildInventoryTypeBreakdown, buildInventoryAudienceBreakdown, buildInventoryCapitalByType, buildInventoryStockAlerts, getProductUnitEconomics } from "./inventory-metrics.js?v=20261123-audience-breakdown-v1";
 import { readAdminSessionToken, saveAdminSessionToken, clearAdminSessionToken, isAdminSessionRemembered, setAdminSessionRememberedPreference, switchAdminSessionPersistence } from "./admin-session.js?v=20261122-remember-me-v2";
 import { bindDayFirstDateInput, setDayFirstDateInputValue, readDayFirstDateInputValue, setDayFirstDateMinimum, formatFinanceEventDate } from "./admin-date-format.js?v=20261204-date-segments-v1";
@@ -480,7 +482,7 @@ function renderCatalogSettings() {
   const select=$("#catalog-primary-currency");
   const currencies=(Array.isArray(data.currencies)?data.currencies:[]).filter(item=>item?.enabled!==false);
   const current=String(data.settings?.primaryCurrency||"USD").toUpperCase();
-  select.innerHTML=currencies.map(item=>'<option value="'+escapeHtml(item.code)+'">'+escapeHtml(item.code+' · '+item.name)+'</option>').join("");
+  select.innerHTML=currencies.map(item=>'<option value="'+escapeHtml(item.code)+'">'+escapeHtml(getCurrencySymbol(item.code)+' · '+item.name)+'</option>').join("");
   select.value=currencies.some(item=>item.code===current)?current:(currencies[0]?.code||"");
   select.disabled=currencies.length===0;
   $("#save-catalog-settings").disabled=currencies.length===0;
@@ -495,7 +497,7 @@ function renderCurrencySettings() {
   select.disabled=!enabled.has("NIO")&&!enabled.has("USD");
   $("#save-currency-settings").disabled=select.disabled;
   $("#usd-to-nio-rate").value=settings.usdToNioRate==null?"":String(settings.usdToNioRate);
-  $("#currency-settings-summary").textContent=settings.usdToNioRate==null?"Tasa sin configurar. No se realizarán conversiones entre USD y NIO.":"Tasa vigente guardada: 1 USD = C$"+Number(settings.usdToNioRate).toLocaleString("es-NI",{minimumFractionDigits:2,maximumFractionDigits:6});
+  $("#currency-settings-summary").textContent=settings.usdToNioRate==null?"Tasa sin configurar. No se realizarán conversiones entre $ y C$.":"Tasa vigente guardada: 1 $ = C$"+Number(settings.usdToNioRate).toLocaleString("es-NI",{minimumFractionDigits:2,maximumFractionDigits:6});
 }
 function renderStorefrontSettings() {
   const settings = data.settings?.storefront || {
@@ -545,10 +547,10 @@ function supplierCurrencyOptions(selected = "") {
   const select=$("#supplier-currency");
   const purchaseCurrency=$("#purchase-currency");
   const currencies=(data.currencies||[]).filter(item=>item?.enabled!==false);
-  if(select)select.innerHTML=currencies.map(item=>'<option value="'+escapeHtml(item.code)+'">'+escapeHtml(item.code+' · '+item.name)+'</option>').join("");
+  if(select)select.innerHTML=currencies.map(item=>'<option value="'+escapeHtml(item.code)+'">'+escapeHtml(getCurrencySymbol(item.code)+' · '+item.name)+'</option>').join("");
   if(select)select.value=currencies.some(item=>item.code===selected)?selected:(currencies[0]?.code||"");
   if(purchaseCurrency){
-    purchaseCurrency.innerHTML=currencies.map(item=>'<option value="'+escapeHtml(item.code)+'">'+escapeHtml(item.code)+'</option>').join("");
+    purchaseCurrency.innerHTML=currencies.map(item=>'<option value="'+escapeHtml(item.code)+'">'+escapeHtml(getCurrencySymbol(item.code))+'</option>').join("");
     purchaseCurrency.value=currencies.some(item=>item.code===selected)?selected:(currencies[0]?.code||"");
   }
 }
@@ -641,15 +643,15 @@ function renderPurchaseFxSummary() {
   const base=String(data.currencySettings?.baseCurrency||"NIO").toUpperCase();
   const conversion=purchaseConversion(currency);
   if(conversion===null) {
-    host.textContent="Falta configurar 1 USD = C$… en Ajustes. No se puede registrar esta entrada hasta definir la tasa.";
+    host.textContent="Falta configurar 1 $ = C$… en Ajustes. No se puede registrar esta entrada hasta definir la tasa.";
     return;
   }
   if(currency===base) {
-    host.textContent="Compra e inventario en "+base+". No requiere conversión.";
+    host.textContent="Compra e inventario en "+getCurrencySymbol(base)+". No requiere conversión.";
     return;
   }
   const rate=Number(data.currencySettings?.usdToNioRate);
-  host.textContent="Tasa guardada: 1 USD = C$"+rate.toLocaleString("es-NI",{minimumFractionDigits:2,maximumFractionDigits:6})+". La factura "+currency+" se conservará y el costo de inventario se guardará en "+base+".";
+  host.textContent="Tasa guardada: 1 $ = C$"+rate.toLocaleString("es-NI",{minimumFractionDigits:2,maximumFractionDigits:6})+". La factura "+getCurrencySymbol(currency)+" se conservará y el costo de inventario se guardará en "+getCurrencySymbol(base)+".";
 }
 function syncPurchaseProductOptions() {
   const currency=$("#purchase-currency")?.value||"";
@@ -682,14 +684,14 @@ function renderPurchases() {
   if(payableHost){
     const balances=new Map();
     for(const purchase of purchases)if(Number(purchase.balance)>0)balances.set(purchase.currency,(balances.get(purchase.currency)||0)+Number(purchase.balance));
-    payableHost.innerHTML=[...balances.entries()].sort(([a],[b])=>a.localeCompare(b)).map(([currency,balance])=>'<article><span>Por pagar · '+escapeHtml(currency)+'</span><strong>'+formatMoney(balance,currency)+'</strong></article>').join("")||'<p class="muted">No hay saldos pendientes con proveedores.</p>';
+    payableHost.innerHTML=[...balances.entries()].sort(([a],[b])=>a.localeCompare(b)).map(([currency,balance])=>'<article><span>Por pagar · '+escapeHtml(getCurrencySymbol(currency))+'</span><strong>'+formatMoney(balance,currency)+'</strong></article>').join("")||'<p class="muted">No hay saldos pendientes con proveedores.</p>';
   }
   host.innerHTML=purchases.map(item=>{
     const detail=item.items.map(line=>escapeHtml(line.productName)+" × "+Number(line.quantity)).join(", ");
     const statusLabel=item.status==="reserved"?"Apartada · pendiente de retiro":"Recibida · stock ingresado";
     const conversion=item.baseCurrency&&item.baseCurrency!==item.currency
       ? '<small class="purchase-fx-history">Inventario: '+formatMoney(item.baseTotal,item.baseCurrency)+' · Tasa '+Number(item.exchangeRate).toLocaleString("es-NI",{maximumFractionDigits:10})+'</small>'
-      : '<small class="purchase-fx-history">Inventario en '+escapeHtml(item.baseCurrency||item.currency)+'</small>';
+      : '<small class="purchase-fx-history">Inventario en '+escapeHtml(getCurrencySymbol(item.baseCurrency||item.currency))+'</small>';
     const receiveAction=item.status==="reserved"
       ?'<button type="button" class="button button-outline purchase-receive-open" data-purchase-receive="'+escapeHtml(item.id)+'">Registrar recepción</button>'
       :"";
@@ -802,7 +804,7 @@ async function openSupplierProfile(id) {
     const profile=result.profile,supplier=profile.supplier;
     $("#supplier-profile-title").textContent=supplier.name;
     $("#supplier-profile-contact").textContent=[supplier.contactName,supplier.phone,supplier.email,[supplier.city,supplier.country].filter(Boolean).join(", ")].filter(Boolean).join(" · ");
-    $("#supplier-profile-summary").innerHTML=(profile.summary||[]).map(row=>'<article class="supplier-profile-currency"><h3>'+escapeHtml(row.currency)+'</h3><div class="supplier-profile-metrics"><div><span>Comprado</span><strong>'+formatMoney(row.purchased,row.currency)+'</strong></div><div><span>Pagado</span><strong>'+formatMoney(row.paid,row.currency)+'</strong></div><div><span>Pendiente</span><strong>'+formatMoney(row.outstanding,row.currency)+'</strong></div><div><span>Órdenes</span><strong>'+Number(row.orderCount)+'</strong></div></div><small>Última compra: '+escapeHtml(row.lastPurchaseAt||"—")+'</small></article>').join("")||'<p class="muted">Este proveedor todavía no tiene compras.</p>';
+    $("#supplier-profile-summary").innerHTML=(profile.summary||[]).map(row=>'<article class="supplier-profile-currency"><h3>'+escapeHtml(getCurrencySymbol(row.currency))+'</h3><div class="supplier-profile-metrics"><div><span>Comprado</span><strong>'+formatMoney(row.purchased,row.currency)+'</strong></div><div><span>Pagado</span><strong>'+formatMoney(row.paid,row.currency)+'</strong></div><div><span>Pendiente</span><strong>'+formatMoney(row.outstanding,row.currency)+'</strong></div><div><span>Órdenes</span><strong>'+Number(row.orderCount)+'</strong></div></div><small>Última compra: '+escapeHtml(row.lastPurchaseAt||"—")+'</small></article>').join("")||'<p class="muted">Este proveedor todavía no tiene compras.</p>';
     $("#supplier-profile-purchases").innerHTML=(profile.purchases||[]).map(order=>{
       const items=order.items.map(item=>'<li>'+escapeHtml(item.productName)+' · '+Number(item.quantity)+' × '+formatMoney(item.unitCost,order.currency)+'</li>').join("");
       const paymentKindLabels={reservation:"Apartado / reserva",pickup:"Pago al retirar",installment:"Abono adicional"};
@@ -910,7 +912,7 @@ function initializeProcurement() {
     event.preventDefault();
     if(!purchaseCart.length){message("#purchase-message","Agregá al menos un producto recibido.",true);return;}
     const selectedCurrency=String($("#purchase-currency").value||"").toUpperCase();
-    if(purchaseConversion(selectedCurrency)===null){message("#purchase-message","Configurá la tasa USD/NIO en Ajustes antes de registrar esta compra.",true);return;}
+    if(purchaseConversion(selectedCurrency)===null){message("#purchase-message","Configurá la tasa $/C$ en Ajustes antes de registrar esta compra.",true);return;}
     const button=$("#purchase-submit");button.disabled=true;
     const payload={
       supplierId:$("#purchase-supplier").value,currency:$("#purchase-currency").value,
@@ -990,8 +992,8 @@ function renderInventorySummary() {
   const groups=buildInventoryKpiGroups(data.products);
   if(!groups.length){host.innerHTML="";if(card)card.hidden=true;return;}
   if(card)card.hidden=false;
-  host.innerHTML=groups.map(group=>'<article class="inventory-currency-group" aria-label="Indicadores de inventario en '+escapeHtml(group.currency)+'">'+
-    '<div class="inventory-kpi-heading"><h3>'+escapeHtml(group.currency)+'</h3><span>'+group.products.toLocaleString("es-NI")+' productos con stock</span></div>'+
+  host.innerHTML=groups.map(group=>'<article class="inventory-currency-group" aria-label="Indicadores de inventario en '+escapeHtml(getCurrencySymbol(group.currency))+'">'+
+    '<div class="inventory-kpi-heading"><h3>'+escapeHtml(getCurrencySymbol(group.currency))+'</h3><span>'+group.products.toLocaleString("es-NI")+' productos con stock</span></div>'+
     '<div class="inventory-kpi-grid">'+group.metrics.map(metric=>'<article class="inventory-kpi-card '+(metric.key==="profit"?"is-profit":"")+'"><span>'+
       escapeHtml(metric.label)+'</span><strong>'+(metric.valueType==="count"?Number(metric.value||0).toLocaleString("es-NI"):formatMoney(metric.value,group.currency))+'</strong></article>').join("")+'</div></article>'
   ).join("");
@@ -1180,9 +1182,9 @@ function renderInventoryCapitalChart() {
         '</svg>'
       : '<div class="inventory-capital-no-value" role="img" aria-label="No hay costos de compra positivos para graficar">Sin capital valorado</div>';
 
-    return '<article class="inventory-capital-currency-group" aria-label="Capital invertido en ' + escapeHtml(group.currency) + '">' +
+    return '<article class="inventory-capital-currency-group" aria-label="Capital invertido en ' + escapeHtml(getCurrencySymbol(group.currency)) + '">' +
       '<div class="inventory-capital-group-heading">' +
-        '<div><h3>' + escapeHtml(group.currency) + '</h3><span>Capital invertido</span></div>' +
+        '<div><h3>' + escapeHtml(getCurrencySymbol(group.currency)) + '</h3><span>Capital invertido</span></div>' +
         '<strong>' + escapeHtml(totalLabel) + '</strong>' +
       '</div>' +
       '<div class="inventory-capital-chart-layout">' +
@@ -1270,7 +1272,7 @@ async function refreshStockMovements() {
 }
 function formatPrices(product) {
   const prices=product.prices||{};
-  return Object.entries(prices).map(([currency,amount])=>new Intl.NumberFormat("es-NI",{style:"currency",currency}).format(amount)).join(" · ") || "—";
+  return Object.entries(prices).map(([currency,amount])=>formatCatalogPrice(amount,currency)).join(" · ") || "—";
 }
 function normalizeProductSearch(value){
   return String(value??"").normalize("NFD").replace(/[\u0300-\u036f]/gu,"").toLocaleLowerCase("es-NI").trim();
@@ -1525,7 +1527,7 @@ function renderPrices(prices={},preferredCurrency=null,purchaseCost="",purchaseC
     ? preferred
     : savedPrice?.[0] || data.settings?.primaryCurrency || data.currencies[0]?.code || "";
   const amount=prices[selectedCurrency]??(savedPrice?.[0]===selectedCurrency?savedPrice[1]:"");
-  const options=data.currencies.map(currency=>`<option value="${escapeHtml(currency.code)}" ${currency.code===selectedCurrency?"selected":""}>${escapeHtml(currency.name)} (${escapeHtml(currency.code)})</option>`).join("");
+  const options=data.currencies.map(currency=>`<option value="${escapeHtml(currency.code)}" ${currency.code===selectedCurrency?"selected":""}>${escapeHtml(getCurrencySymbol(currency.code))} · ${escapeHtml(currency.name)}</option>`).join("");
   $("#price-fields").innerHTML='<p class="eyebrow field-wide">PRECIOS E INVENTARIO</p>'+
     `<label>Moneda<select name="priceCurrency" required>${options}</select></label>`+
     `<label>Precio de venta (catálogo)<input name="priceAmount" type="number" min="0" step="0.01" value="${escapeHtml(amount)}" required></label>`+
@@ -2057,9 +2059,7 @@ $("#pdf-campaign").addEventListener("change", () => {
   $("#pdf-custom-campaign-field").hidden = $("#pdf-campaign").value !== "custom";
 });
 function formatMoney(value,currency) {
-  const number=Number(value)||0;
-  try{return new Intl.NumberFormat("es-NI",{style:"currency",currency,maximumFractionDigits:2}).format(number);}
-  catch{return number.toFixed(2)+" "+currency;}
+  return formatCatalogPrice(Number(value)||0,currency);
 }
 function formatGrossMargin(salePrice,cost) {
   const sale=Number(salePrice);
@@ -2071,7 +2071,7 @@ function renderDashboardFinanceSummary(rows) {
   const host=$("#dashboard-finance-summary");
   if(!host)return;
   if(!rows.length){host.innerHTML='<p class="muted">Todavía no hay ventas registradas.</p>';return;}
-  host.innerHTML=rows.map(row=>'<section class="dashboard-finance-currency"><h3>'+escapeHtml(row.currency)+'</h3><div class="dashboard-finance-metrics">'+
+  host.innerHTML=rows.map(row=>'<section class="dashboard-finance-currency"><h3>'+escapeHtml(getCurrencySymbol(row.currency))+'</h3><div class="dashboard-finance-metrics">'+
     '<article><span>Ventas</span><strong>'+formatMoney(row.revenue,row.currency)+'</strong></article>'+
     '<article><span>Cobrado</span><strong>'+formatMoney(row.collected,row.currency)+'</strong></article>'+
     '<article><span>Por cobrar</span><strong>'+formatMoney(row.outstanding,row.currency)+'</strong></article>'+
@@ -2105,7 +2105,7 @@ function renderFinanceReconciliation(data) {
     ["Utilidad bruta",totals.grossProfit],
     ["Utilidad neta",totals.netProfit]
   ];
-  if(summaryHost)summaryHost.innerHTML='<section class="dashboard-finance-currency"><h3>Consolidado · '+escapeHtml(base)+'</h3><div class="dashboard-finance-metrics">'+cards.map(([label,value],index)=>'<article'+(index===7?' class="is-profit"':'')+'><span>'+escapeHtml(label)+'</span><strong>'+formatMoney(Number(value||0),base)+'</strong></article>').join("")+'</div><p class="muted">Órdenes incluidas: '+Number(totals.saleOrderCount||0).toLocaleString("es-NI")+'. No se reexpresan operaciones históricas con la tasa de hoy.</p></section>';
+  if(summaryHost)summaryHost.innerHTML='<section class="dashboard-finance-currency"><h3>Consolidado · '+escapeHtml(getCurrencySymbol(base))+'</h3><div class="dashboard-finance-metrics">'+cards.map(([label,value],index)=>'<article'+(index===7?' class="is-profit"':'')+'><span>'+escapeHtml(label)+'</span><strong>'+formatMoney(Number(value||0),base)+'</strong></article>').join("")+'</div><p class="muted">Órdenes incluidas: '+Number(totals.saleOrderCount||0).toLocaleString("es-NI")+'. No se reexpresan operaciones históricas con la tasa de hoy.</p></section>';
   const sourceLabels={sale:"Cobro de venta",purchase:"Pago a proveedor",operating_expense:"Gasto operativo"};
   const directionLabels={inflow:"Entrada",outflow:"Salida"};
   if(cashHost)cashHost.innerHTML=(data.cashMovements||[]).map(row=>{
@@ -2116,7 +2116,7 @@ function renderFinanceReconciliation(data) {
   }).join("")||'<p class="muted">No hay cobros o pagos registrados para este período.</p>';
   if(checksHost)checksHost.innerHTML=(data.reconciliation||[]).map(row=>{
     const ok=Number(row.mismatchCount||0)===0;
-    return '<section class="dashboard-finance-currency"><h3>'+escapeHtml(row.source==="sales"?"Ventas":"Compras")+' · '+escapeHtml(row.currency)+'</h3><div class="dashboard-finance-metrics"><article><span>Órdenes revisadas</span><strong>'+Number(row.orderCount||0)+'</strong></article><article><span>Estado</span><strong>'+ (ok?"Conciliado":"Diferencias detectadas")+'</strong></article><article><span>Órdenes con diferencia</span><strong>'+Number(row.mismatchCount||0)+'</strong></article><article><span>Diferencia acumulada</span><strong>'+formatMoney(row.difference,row.currency)+'</strong></article></div></section>';
+    return '<section class="dashboard-finance-currency"><h3>'+escapeHtml(row.source==="sales"?"Ventas":"Compras")+' · '+escapeHtml(getCurrencySymbol(row.currency))+'</h3><div class="dashboard-finance-metrics"><article><span>Órdenes revisadas</span><strong>'+Number(row.orderCount||0)+'</strong></article><article><span>Estado</span><strong>'+ (ok?"Conciliado":"Diferencias detectadas")+'</strong></article><article><span>Órdenes con diferencia</span><strong>'+Number(row.mismatchCount||0)+'</strong></article><article><span>Diferencia acumulada</span><strong>'+formatMoney(row.difference,row.currency)+'</strong></article></div></section>';
   }).join("")||'<p class="muted">No hay órdenes en este período para conciliar.</p>';
   const rateSourceLabels={
     "sale invoice":"Factura de venta",
@@ -2128,7 +2128,7 @@ function renderFinanceReconciliation(data) {
   if(ratesHost)ratesHost.innerHTML=(data.rateAudit||[]).map(row=>{
     const source=rateSourceLabels[row.source]||String(row.source||"Movimiento");
     const eventDate=formatFinanceEventDate(row.date);
-    return '<section class="dashboard-finance-currency finance-rate-audit-card"><h3>'+escapeHtml(source)+' · <time>'+escapeHtml(eventDate)+'</time></h3><div class="dashboard-finance-metrics"><article><span>Conversión registrada</span><strong>'+escapeHtml(row.currency)+' → '+escapeHtml(row.baseCurrency)+'</strong></article><article><span>Monto en moneda original</span><strong>'+formatMoney(row.amount,row.currency)+'</strong></article><article><span>Equivalente contable</span><strong>'+formatMoney(row.baseAmount,row.baseCurrency)+'</strong></article><article><span>Tasa aplicada</span><strong>'+Number(row.exchangeRate).toLocaleString("es-NI",{maximumFractionDigits:10})+'</strong></article><article><span>Operaciones agrupadas</span><strong>'+Number(row.eventCount||0).toLocaleString("es-NI")+'</strong></article></div></section>';
+    return '<section class="dashboard-finance-currency finance-rate-audit-card"><h3>'+escapeHtml(source)+' · <time>'+escapeHtml(eventDate)+'</time></h3><div class="dashboard-finance-metrics"><article><span>Conversión registrada</span><strong>'+escapeHtml(getCurrencySymbol(row.currency))+' → '+escapeHtml(getCurrencySymbol(row.baseCurrency))+'</strong></article><article><span>Monto en moneda original</span><strong>'+formatMoney(row.amount,row.currency)+'</strong></article><article><span>Equivalente contable</span><strong>'+formatMoney(row.baseAmount,row.baseCurrency)+'</strong></article><article><span>Tasa aplicada</span><strong>'+Number(row.exchangeRate).toLocaleString("es-NI",{maximumFractionDigits:10})+'</strong></article><article><span>Operaciones agrupadas</span><strong>'+Number(row.eventCount||0).toLocaleString("es-NI")+'</strong></article></div></section>';
   }).join("")||'<p class="muted">No hay snapshots de tasas en este período.</p>';
   const missing=data.unconverted||{};
   const skipped=[
@@ -2167,7 +2167,7 @@ function renderCashRegisterAmountFields(hostId,currencies,{attribute,valueKey,bl
     const step=minorUnit>0?String(1/(10**minorUnit)):"1";
     const raw=valueKey?currency[valueKey]:undefined;
     const value=blank?"":raw==null?"0":String(raw);
-    return '<label>'+escapeHtml(code)+' · '+escapeHtml(currency.name||currency.currencyName||code)+
+    return '<label>'+escapeHtml(getCurrencySymbol(code))+' · '+escapeHtml(currency.name||currency.currencyName||code)+
       '<input type="number" min="0" max="999999999" step="'+step+'" required inputmode="decimal" data-cash-currency="'+escapeHtml(code)+'" value="'+escapeHtml(value)+'"></label>';
   }).join("");
 }
@@ -2193,7 +2193,7 @@ function renderCashRegister(data) {
           session.balances.map(balance=>{
             const variance=Number(balance.difference||0);
             const label=variance===0?"Cuadrado":variance>0?"Sobrante":"Faltante";
-            return '<article><span>'+escapeHtml(balance.currency)+' · contado</span><strong>'+formatMoney(balance.closing,balance.currency)+'</strong><small>Esperado: '+formatMoney(balance.expected,balance.currency)+' · '+label+': '+formatMoney(Math.abs(variance),balance.currency)+'</small></article>';
+            return '<article><span>'+escapeHtml(getCurrencySymbol(balance.currency))+' · contado</span><strong>'+formatMoney(balance.closing,balance.currency)+'</strong><small>Esperado: '+formatMoney(balance.expected,balance.currency)+' · '+label+': '+formatMoney(Math.abs(variance),balance.currency)+'</small></article>';
           }).join("")+'</div><p class="muted">'+escapeHtml(session.closingNote||"Sin nota de cierre")+'</p></section>';
       }else lastHost.innerHTML='<p class="muted">Todavía no hay una sesión de caja registrada.</p>';
     }
@@ -2202,17 +2202,17 @@ function renderCashRegister(data) {
   renderCashRegisterAmountFields("#cash-register-closing-counts",currencies,{attribute:"closing",blank:true});
   const balanceHost=$("#cash-register-balance-summary");
   if(balanceHost)balanceHost.innerHTML='<section class="dashboard-finance-currency"><h3>Sesión · '+escapeHtml(session.id)+'</h3><div class="dashboard-finance-metrics">'+
-    session.balances.map(balance=>'<article><span>'+escapeHtml(balance.currency)+' · Saldo inicial</span><strong>'+formatMoney(balance.opening,balance.currency)+'</strong><small>Entradas: '+formatMoney(balance.cashIn,balance.currency)+'</small><small>Salidas: '+formatMoney(balance.cashOut,balance.currency)+'</small><small>Esperado ahora: '+formatMoney(balance.expected,balance.currency)+'</small></article>').join("")+
+    session.balances.map(balance=>'<article><span>'+escapeHtml(getCurrencySymbol(balance.currency))+' · Saldo inicial</span><strong>'+formatMoney(balance.opening,balance.currency)+'</strong><small>Entradas: '+formatMoney(balance.cashIn,balance.currency)+'</small><small>Salidas: '+formatMoney(balance.cashOut,balance.currency)+'</small><small>Esperado ahora: '+formatMoney(balance.expected,balance.currency)+'</small></article>').join("")+
     '</div><p class="muted">Abierta: '+escapeHtml(new Date(session.openedAt).toLocaleString("es-NI"))+
     (session.openingNote?' · '+escapeHtml(session.openingNote):"")+'</p></section>';
   const adjustmentCurrency=$("#cash-register-adjustment-currency");
   if(adjustmentCurrency){
     const previous=adjustmentCurrency.value;
-    adjustmentCurrency.innerHTML=currencies.map(item=>'<option value="'+escapeHtml(item.currency)+'">'+escapeHtml(item.currency)+'</option>').join("");
+    adjustmentCurrency.innerHTML=currencies.map(item=>'<option value="'+escapeHtml(item.currency)+'">'+escapeHtml(getCurrencySymbol(item.currency))+'</option>').join("");
     adjustmentCurrency.value=currencies.some(item=>item.currency===previous)?previous:(currencies[0]?.currency||"");
   }
   const movementHost=$("#cash-register-movements");
-  if(movementHost)movementHost.innerHTML=(data.cashMovements||[]).map(row=>'<section class="dashboard-finance-currency"><h3>'+escapeHtml(cashRegisterSourceLabel(row.source))+' · '+escapeHtml(row.currency)+'</h3><div class="dashboard-finance-metrics"><article><span>'+escapeHtml(row.direction==="inflow"?"Entrada":"Salida")+'</span><strong>'+formatMoney(row.amount,row.currency)+'</strong></article><article><span>Movimientos</span><strong>'+Number(row.eventCount||0).toLocaleString("es-NI")+'</strong></article></div></section>').join("")||'<p class="muted">Todavía no hay movimientos de efectivo en esta sesión.</p>';
+  if(movementHost)movementHost.innerHTML=(data.cashMovements||[]).map(row=>'<section class="dashboard-finance-currency"><h3>'+escapeHtml(cashRegisterSourceLabel(row.source))+' · '+escapeHtml(getCurrencySymbol(row.currency))+'</h3><div class="dashboard-finance-metrics"><article><span>'+escapeHtml(row.direction==="inflow"?"Entrada":"Salida")+'</span><strong>'+formatMoney(row.amount,row.currency)+'</strong></article><article><span>Movimientos</span><strong>'+Number(row.eventCount||0).toLocaleString("es-NI")+'</strong></article></div></section>').join("")||'<p class="muted">Todavía no hay movimientos de efectivo en esta sesión.</p>';
 }
 function renderCashRegisterUnavailable(error) {
   const status=$("#cash-register-status");
@@ -2318,7 +2318,7 @@ function renderOperatingExpenseSummary(rows) {
   const host=$("#operating-expense-summary");
   if(!host)return;
   if(!rows.length) { host.innerHTML='<p class="muted">No hay ventas ni gastos operativos registrados en este período.</p>'; return; }
-  host.innerHTML=rows.map(row=>'<section class="operating-expense-currency"><h4>'+escapeHtml(row.currency)+'</h4><div class="operating-expense-metrics">'+
+  host.innerHTML=rows.map(row=>'<section class="operating-expense-currency"><h4>'+escapeHtml(getCurrencySymbol(row.currency))+'</h4><div class="operating-expense-metrics">'+
     '<article><span>Ventas</span><strong>'+formatMoney(row.revenue,row.currency)+'</strong></article>'+
     '<article><span>Costo de mercancía</span><strong>'+formatMoney(row.cost,row.currency)+'</strong></article>'+
     '<article><span>Ganancia bruta</span><strong>'+formatMoney(row.grossProfit,row.currency)+'</strong></article>'+
@@ -2392,7 +2392,7 @@ function initializeOperatingExpenses() {
   if(!monthInput.value)monthInput.value=currentLocalDate().slice(0,7);
   if(!dateInput.value)setDayFirstDateInputValue(dateInput,currentLocalDate());
   const options=(data.currencies||[]).filter(item=>item?.enabled!==false)
-    .map(item=>'<option value="'+escapeHtml(item.code)+'">'+escapeHtml(item.code+' · '+item.name)+'</option>').join("");
+    .map(item=>'<option value="'+escapeHtml(item.code)+'">'+escapeHtml(getCurrencySymbol(item.code)+' · '+item.name)+'</option>').join("");
   const previous=currencySelect.value;
   currencySelect.innerHTML=options;
   currencySelect.value=previous&&[...currencySelect.options].some(option=>option.value===previous)
@@ -2428,7 +2428,7 @@ function renderSalesSummary(rows) {
   const host=$("#sales-summary-cards");
   if(!host)return;
   if(!rows.length){host.innerHTML='<p class="muted">Todavía no hay ventas registradas.</p>';return;}
-  host.innerHTML=rows.map(row=>`<div class="sales-currency-group"><h3>${escapeHtml(row.currency)}</h3><div class="sales-metrics">
+  host.innerHTML=rows.map(row=>`<div class="sales-currency-group"><h3>${escapeHtml(getCurrencySymbol(row.currency))}</h3><div class="sales-metrics">
     <article><span>Ventas</span><strong>${formatMoney(row.revenue,row.currency)}</strong></article>
     <article><span>Costo de mercancía</span><strong>${formatMoney(row.cost,row.currency)}</strong></article>
     <article><span>Ganancia bruta</span><strong>${formatMoney(row.grossProfit,row.currency)}</strong></article>
@@ -2578,7 +2578,7 @@ function renderCustomerProfile(orders) {
   const summary=$("#customer-profile-summary"),history=$("#customer-profile-orders");
   if(!summary||!history)return;
   const totals=customerProfileTotals(orders);
-  summary.innerHTML=totals.map(row=>'<section class="customer-profile-currency"><h3>'+escapeHtml(row.currency)+'</h3><div class="customer-profile-metrics">'+
+  summary.innerHTML=totals.map(row=>'<section class="customer-profile-currency"><h3>'+escapeHtml(getCurrencySymbol(row.currency))+'</h3><div class="customer-profile-metrics">'+
     '<article><span>Compras</span><strong>'+formatMoney(row.purchases,row.currency)+'</strong></article>'+
     '<article><span>Pagado</span><strong>'+formatMoney(row.collected,row.currency)+'</strong></article>'+
     '<article><span>Saldo pendiente</span><strong>'+formatMoney(row.balance,row.currency)+'</strong></article>'+
@@ -2776,7 +2776,7 @@ function paymentCurrencyOptions(selected = "NIO") {
   const code = String(selected || "NIO").toUpperCase();
   return enabledTenderCurrencies().map(item => {
     const value = String(item.code).toUpperCase();
-    const label = value === "NIO" ? "NIO · Córdobas (C$)" : value === "USD" ? "USD · Dólares (US$)" : value;
+    const label = value === "NIO" ? "C$ · Córdobas" : value === "USD" ? "$ · Dólares" : value;
     return '<option value="' + escapeHtml(value) + '"' + (value === code ? " selected" : "") + '>' + escapeHtml(label) + '</option>';
   }).join("");
 }
@@ -3187,8 +3187,8 @@ function initializeSalesForm() {
   const form=$("#sale-form");if(!form)return;
   const date=$("#sale-date");if(!date.value)setDayFirstDateInputValue(date,currentLocalDate());
   $("#sale-product").innerHTML='<option value="">Seleccionar producto</option>'+data.products.map(p=>'<option value="'+escapeHtml(p.id)+'">'+escapeHtml(p.name)+'</option>').join("");
-  $("#sale-currency").innerHTML=data.currencies.map(c=>'<option value="'+escapeHtml(c.code)+'">'+escapeHtml(c.code)+'</option>').join("");
-  $("#sale-historical-currency").innerHTML=data.currencies.map(c=>'<option value="'+escapeHtml(c.code)+'">'+escapeHtml(c.code)+'</option>').join("");
+  $("#sale-currency").innerHTML=data.currencies.map(c=>'<option value="'+escapeHtml(c.code)+'">'+escapeHtml(getCurrencySymbol(c.code))+'</option>').join("");
+  $("#sale-historical-currency").innerHTML=data.currencies.map(c=>'<option value="'+escapeHtml(c.code)+'">'+escapeHtml(getCurrencySymbol(c.code))+'</option>').join("");
   $("#sale-historical-currency").value=data.settings?.primaryCurrency||data.currencies[0]?.code||"NIO";
   populateSaleCustomers();
   initializeSaleInitialPaymentRows();

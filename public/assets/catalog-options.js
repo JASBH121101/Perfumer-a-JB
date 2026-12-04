@@ -1,9 +1,49 @@
 export const TEMPLATE_CATEGORY_META = Object.freeze([
   Object.freeze({ id: "perfumes", name: "Perfumes" }),
-  Object.freeze({ id: "body-mist", name: "Body mist" }),
-  Object.freeze({ id: "sets", name: "Sets" }),
-  Object.freeze({ id: "decants", name: "Decants" }),
+  Object.freeze({ id: "body-mist", name: "Bruma corporal" }),
+  Object.freeze({ id: "sets", name: "Estuches" }),
+  Object.freeze({ id: "decants", name: "Muestras fraccionadas" }),
 ]);
+
+const CATALOG_CATEGORY_LABELS = Object.freeze({
+  "body mist": "Bruma corporal",
+  "bruma corporal": "Bruma corporal",
+  set: "Estuche",
+  sets: "Estuches",
+  estuche: "Estuche",
+  estuches: "Estuches",
+  decant: "Muestra fraccionada",
+  decants: "Muestras fraccionadas",
+  "muestra fraccionada": "Muestra fraccionada",
+  "muestras fraccionadas": "Muestras fraccionadas",
+  "perfume/fragrance": "Perfume / Fragancia",
+  fragrance: "Fragancia",
+  fragrances: "Fragancias",
+});
+
+export function getCatalogCategoryLabel(value) {
+  const label = String(value ?? "").trim();
+  if (!label) return "";
+  const key = label.normalize("NFD").replace(/[\u0300-\u036f]/gu, "")
+    .toLocaleLowerCase("es").replace(/[_-]+/gu, " ").replace(/\s*\/\s*/gu, "/")
+    .replace(/\s+/gu, " ").trim();
+  return CATALOG_CATEGORY_LABELS[key] || label;
+}
+
+export function getCurrencySymbol(currency) {
+  const code = String(currency ?? "").trim().toUpperCase();
+  return code === "NIO" ? "C$" : code === "USD" ? "$" : code;
+}
+
+export function formatCatalogPrice(amount, currency) {
+  const code = String(currency ?? "").trim().toUpperCase();
+  const value = new Intl.NumberFormat("es-NI", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(Number(amount));
+  const symbol = getCurrencySymbol(code);
+  return symbol ? symbol + " " + value : value;
+}
 
 export const PRODUCT_TYPE_LABELS = Object.freeze({
   perfume: "Perfume",
@@ -13,10 +53,10 @@ export const PRODUCT_TYPE_LABELS = Object.freeze({
   attar_oil: "Aceite attar",
   travel_spray: "Atomizador de viaje",
   manufacturer_sample: "Muestra del fabricante",
-  body_mist: "Bruma corporal (Body mist)",
-  body_spray: "Aerosol corporal (Body spray)",
-  perfume_set: "Set o estuche de perfumes",
-  decant: "Decant o muestra fraccionada",
+  body_mist: "Bruma corporal",
+  body_spray: "Aerosol corporal",
+  perfume_set: "Estuche de perfumes",
+  decant: "Muestra fraccionada",
 });
 
 export const PRODUCT_TYPE_HELP = Object.freeze({
@@ -30,7 +70,7 @@ export const PRODUCT_TYPE_HELP = Object.freeze({
   body_mist: "Bruma corporal ligera. No es una categoría equivalente a EDP o EDT.",
   body_spray: "Aerosol corporal. Registrá la denominación declarada por el fabricante.",
   perfume_set: "Conjunto de dos o más productos vendidos como estuche.",
-  decant: "Fracción de una fragancia original trasladada a un atomizador pequeño.",
+  decant: "Muestra fraccionada de una fragancia original, trasladada a un atomizador pequeño.",
 });
 
 export const CONCENTRATION_LABELS = Object.freeze({
@@ -70,7 +110,7 @@ export function getTemplateCategories(categories, selectedId = null) {
     return [{
       id: templateId,
       templateId,
-      name: String(category.name || template?.name || "Perfumes"),
+      name: getCatalogCategoryLabel(category.name || category.slug || template?.name || "Perfumes"),
       catalogCategoryId: String(category.id),
       active,
     }];
@@ -96,7 +136,7 @@ export function getVisibleCatalogCategories(categories, selectedId = null) {
     .filter(category => isCategoryActive(category) || String(category.id) === String(selectedId || ""))
     .map(category => ({
       id: String(category.id),
-      name: String(category.name || ""),
+      name: getCatalogCategoryLabel(category.name || category.slug || ""),
       active: isCategoryActive(category),
     }));
 }
