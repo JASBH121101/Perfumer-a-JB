@@ -540,7 +540,7 @@ function hideProductPage({ restoreScroll = true } = {}) {
 function closeProductDetail() {
   const page = $("#product-page");
   if (!page || page.hidden) return;
-  if (history.state?.jbProductPage === true) {
+  if (history.state?.jbProductPage === true && history.state?.jbProductDirect !== true) {
     history.replaceState(
       { ...history.state, jbProductScrollY: page.scrollTop },
       "",
@@ -551,15 +551,15 @@ function closeProductDetail() {
   }
   const url = new URL(location.href);
   url.searchParams.delete("producto");
-  history.replaceState({ ...history.state, jbProductPage: false }, "", url);
+  history.replaceState({ ...history.state, jbProductPage: false, jbProductDirect: false }, "", url);
   hideProductPage();
 }
 
-function showProductFromCurrentRoute(slug) {
-  return showDetail(slug, { fromHistory: true });
+function showProductFromCurrentRoute(slug, { direct = false } = {}) {
+  return showDetail(slug, { fromHistory: true, direct });
 }
 
-async function showDetail(slug, { fromHistory = false } = {}) {
+async function showDetail(slug, { fromHistory = false, direct = false } = {}) {
   const productSlug = String(slug ?? "").trim();
   if (!productSlug) return;
   const page = $("#product-page");
@@ -594,11 +594,25 @@ async function showDetail(slug, { fromHistory = false } = {}) {
         ...history.state,
         jbCatalogState: true,
         jbProductPage: true,
+        jbProductDirect: false,
         jbCatalogScrollY: productPageReturnScrollY,
         jbProductScrollY: 0,
       },
       "",
       buildShopifyCatalogUrl(location.href, state),
+    );
+  } else {
+    history.replaceState(
+      {
+        ...history.state,
+        jbCatalogState: true,
+        jbProductPage: true,
+        jbProductDirect: direct || history.state?.jbProductDirect === true,
+        jbCatalogScrollY: productPageReturnScrollY,
+        jbProductScrollY: Math.max(0, Number(history.state?.jbProductScrollY) || 0),
+      },
+      "",
+      location.href,
     );
   }
 
@@ -730,7 +744,7 @@ $("#search").value = state.query;
 $("#year").textContent = new Date().getFullYear();
 renderCatalogSkeletons();
 void loadCatalog().then(() => {
-  if (state.productSlug) return showProductFromCurrentRoute(state.productSlug);
+  if (state.productSlug) return showProductFromCurrentRoute(state.productSlug, { direct: true });
 });
 
 let advisorModulePromise = null;

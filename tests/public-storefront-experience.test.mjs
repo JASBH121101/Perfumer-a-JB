@@ -235,3 +235,10 @@ test("product detail isolates scroll chaining and persists catalog/product histo
   assert.match(store, /loadCatalog\(\{ preserveHistoryScroll: true \}\)/u);
   assert.match(store, /root\.style\.scrollBehavior = "auto"/u);
 });
+
+
+test("direct product routes are closable without browser-back navigation to an external page", () => {
+  assert.match(store, /function showProductFromCurrentRoute\\(slug, \\{ direct = false \\} = \\{\\}\\)/u);
+  assert.match(store, /showProductFromCurrentRoute\\(state\\.productSlug, \\{ direct: true \\}\\)/u);
+  assert.match(store, /history\\.state\\?\\.jbProductDirect !== true/u);
+});

@@ -289,6 +289,40 @@ try {
   await page.locator("#back-to-catalog").click();
   await page.waitForFunction(() => document.querySelector("#product-page")?.hidden === true, null, { timeout: 10000 });
 
+  const directUrl = new URL(target.href);
+  directUrl.searchParams.set("q", "ambar");
+  directUrl.searchParams.set("coleccion", collection.id);
+  directUrl.searchParams.set("page", "2");
+  directUrl.searchParams.set("producto", "sold-out-fragrance");
+  await page.goto(directUrl.href, { waitUntil: "domcontentloaded", timeout: 30000 });
+  await page.waitForFunction(() =>
+    document.querySelector("#product-page")?.hidden === false &&
+    document.querySelector("#product-page-title")?.textContent?.trim() === "Fragancia Agotada" &&
+    history.state?.jbProductPage === true &&
+    history.state?.jbProductDirect === true,
+    null,
+    { timeout: 15000 },
+  );
+  check(
+    new URL(page.url()).searchParams.get("producto") === "sold-out-fragrance",
+    "A shareable product URL opens the complete detail page directly",
+    { url: page.url() },
+  );
+  await page.locator("#back-to-catalog").click();
+  await page.waitForFunction(() =>
+    document.querySelector("#product-page")?.hidden === true &&
+    !new URL(location.href).searchParams.has("producto"),
+    null,
+    { timeout: 10000 },
+  );
+  check(
+    new URL(page.url()).searchParams.get("q") === "ambar" &&
+    new URL(page.url()).searchParams.get("coleccion") === collection.id &&
+    new URL(page.url()).searchParams.get("page") === "2",
+    "Closing a direct product link returns to the filtered catalog instead of leaving the site",
+    { url: page.url() },
+  );
+
   check(report.apiMutations.length === 0, "Navigation audit performs no API mutations");
   check(report.pageErrors.length === 0, "Navigation flow has no uncaught browser errors", { pageErrors: report.pageErrors });
   check(report.consoleErrors.length === 0, "Navigation flow has no browser console errors", { consoleErrors: report.consoleErrors });

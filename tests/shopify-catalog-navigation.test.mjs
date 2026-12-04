@@ -120,3 +120,14 @@ test("product detail has isolated scroll and catalog history restores route and 
   assert.match(css, /\.product-page\{[\s\S]*?position:fixed[\s\S]*?overflow-y:auto[\s\S]*?overscroll-behavior-y:contain/u);
   assert.ok(html.includes("store.js?v=20261204-product-history-scroll-block2-v1"));
 });
+
+
+
+test("direct product links persist as product history entries without requiring a prior catalog entry", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const store = await readFile(new URL("../public/assets/store.js", import.meta.url), "utf8");
+  assert.match(store, /showProductFromCurrentRoute\\(state\\.productSlug, \\{ direct: true \\}\\)/u);
+  assert.match(store, /jbProductDirect: direct \\|\\| history\\.state\\?\\.jbProductDirect === true/u);
+  assert.match(store, /history\\.state\\?\\.jbProductDirect !== true/u);
+  assert.match(store, /jbProductDirect: false/u);
+});
