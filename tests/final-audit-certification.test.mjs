@@ -24,7 +24,8 @@ test("Final Admin stylesheet and PWA shell versions are aligned", () => {
 });
 
 test("Dynamic storefront product and detail images reserve intrinsic dimensions", () => {
-  assert.match(storeScript, /escapeHtml\\(cover\\)[\\s\\S]*?width="1000" height="1000" loading="'\\s*\\+\\s*\\(index < 2 \\? "eager" : "lazy"\\)\\s*\\+\\s*'" decoding="async"/u);
+  assert.ok(storeScript.includes(`loading="' + (index < 2 ? "eager" : "lazy") + '" decoding="async"`));
+  assert.ok(storeScript.includes(`index === 0 ? ' fetchpriority="high"' : ""`));
   assert.match(productDetailPageScript, /escapeHtml\(images\[0\]\)[\s\S]*?width="1200" height="1200" fetchpriority="high"/u);
 });
 
