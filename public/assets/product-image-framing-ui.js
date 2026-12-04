@@ -113,20 +113,14 @@ export async function applyProductImageFraming(image, {
   }
 }
 
-/** Frame loaded images within a rendered part of the UI. */
+/** Keep the existing image URL/cache request as the only image transfer.
+ * The former framing pass fetched every displayed image again as a Blob,
+ * doubling bandwidth on mobile. Product cards now use native object-fit:contain.
+ */
 export function frameProductImages(root) {
   if (!root?.querySelectorAll) return;
   root.querySelectorAll("img[data-product-image-frame]").forEach(image => {
-    let started = false;
-    const apply = () => {
-      if (started) return;
-      started = true;
-      void applyProductImageFraming(image, { frameElement: image.parentElement });
-    };
-    if (image.complete && image.naturalWidth > 0) apply();
-    else {
-      image.addEventListener("load", apply, { once: true });
-      image.addEventListener("error", () => clearImageFramingStyles(image), { once: true });
-    }
+    image.style.objectFit = "contain";
+    image.style.objectPosition = "center";
   });
 }
