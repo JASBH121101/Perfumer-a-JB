@@ -39,6 +39,7 @@ on:
       - "**/*.sql"
       - "migrations/**"
       - "src/**"
+      - "scripts/**"
       - "tests/**"
       - "schemas/**"
       - "jb-expert-qa.config.json"
