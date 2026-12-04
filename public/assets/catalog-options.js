@@ -16,7 +16,6 @@ const CATALOG_CATEGORY_LABELS = Object.freeze({
   decants: "Muestras fraccionadas",
   "muestra fraccionada": "Muestra fraccionada",
   "muestras fraccionadas": "Muestras fraccionadas",
-  "perfume/fragancia": "Perfume / Fragancia",
   "perfume/fragrance": "Perfume / Fragancia",
   fragrance: "Fragancia",
   fragrances: "Fragancias",
@@ -31,13 +30,18 @@ export function getCatalogCategoryLabel(value) {
   return CATALOG_CATEGORY_LABELS[key] || label;
 }
 
+export function getCurrencySymbol(currency) {
+  const code = String(currency ?? "").trim().toUpperCase();
+  return code === "NIO" ? "C$" : code === "USD" ? "$" : code;
+}
+
 export function formatCatalogPrice(amount, currency) {
   const code = String(currency ?? "").trim().toUpperCase();
   const value = new Intl.NumberFormat("es-NI", {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   }).format(Number(amount));
-  const symbol = code === "NIO" ? "C$" : code === "USD" ? "$" : code;
+  const symbol = getCurrencySymbol(code);
   return symbol ? symbol + " " + value : value;
 }
 
