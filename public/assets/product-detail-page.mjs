@@ -85,8 +85,9 @@ export function initializeProductDetailPage(dependencies) {
         .map(contact => ({ contact, url: safeWhatsAppContactUrl(contact, inquiryMessage) }))
         .filter(item => item.url);
       const contactMarkup = contacts.map(({ contact, url }, index) => {
-        const label = String(contact.label || (index === 0 ? "WhatsApp principal" : "WhatsApp alternativo")).trim();
-        return '<a class="button button-light product-primary-whatsapp" href="' + escapeHtml(url) + '" target="_blank" rel="noopener noreferrer">Consultar por ' + escapeHtml(label) + ' ↗</a>';
+        const isClaro = contact.isPrimary === true || (!contacts.some(item => item.contact.isPrimary) && index === 0);
+        const label = isClaro ? "WhatsApp Claro" : "WhatsApp Tigo";
+        return '<a class="button button-light product-primary-whatsapp" href="' + escapeHtml(url) + '" target="_blank" rel="noopener noreferrer">Consultar por ' + label + ' ↗</a>';
       }).join("");
       const tags = Array.isArray(product.tags)
         ? product.tags.map(tag => String(tag ?? "").trim()).filter(Boolean).slice(0, 8)
