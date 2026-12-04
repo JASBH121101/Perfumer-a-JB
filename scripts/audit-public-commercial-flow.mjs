@@ -36,7 +36,7 @@ const products = [
     slug: "amber-night",
     sku: "QA-AMBER",
     name: "Amber Night",
-    description: "Fragancia sintética para certificación del flujo comercial.",
+    description: Array.from({ length: 24 }, () => "Fragancia sintética de prueba con información descriptiva extensa para comprobar que la posición de desplazamiento de la ficha se conserva al usar Atrás y Adelante.").join(" "),
     status: "published",
     isFeatured: true,
     sortOrder: 0,
@@ -298,13 +298,15 @@ try {
   await page.waitForFunction(() => Number(window.history.state?.jbCatalogScrollY) >= 600, null, { timeout: 5000 });
   await page.evaluate(() => document.querySelector('#product-grid [data-product="amber-night"]')?.click());
   await page.locator("#product-page:not([hidden]) #product-page-title").waitFor({ state: "visible", timeout: 15000 });
-  await page.evaluate(() => {
-    const spacer = document.createElement("div");
-    spacer.dataset.qaScrollSpacer = "true";
-    spacer.style.height = "1600px";
-    document.querySelector("#product-detail").append(spacer);
-    document.querySelector("#product-page").scrollTop = 520;
-  });
+  const productScrollCapacity = await page.locator("#product-page").evaluate(element =>
+    element.scrollHeight - element.clientHeight,
+  );
+  verify(
+    productScrollCapacity >= 520,
+    "Synthetic product detail has enough natural content to exercise scroll restoration",
+    { productScrollCapacity },
+  );
+  await page.locator("#product-page").evaluate(element => { element.scrollTop = 520; });
   await page.waitForFunction(() => Number(window.history.state?.jbProductScrollY) >= 500, null, { timeout: 5000 });
   const catalogScrollBeforeDetail = await page.evaluate(() => window.scrollY);
   const detailBounds = await page.locator("#product-page").boundingBox();
