@@ -1,4 +1,4 @@
-import { resolvePdfDesign } from "./campaign-templates.js?v=20261204-no-pdf-watermark-v1";
+import { resolvePdfDesign } from "./campaign-templates.js?v=20261204-no-pdf-watermark-v2";
 import { isCatalogProductPublic, resolveCatalogAvailability } from "./catalog-publication.js";
 
 
