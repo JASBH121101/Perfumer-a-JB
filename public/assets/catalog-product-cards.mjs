@@ -5,12 +5,23 @@ export function renderCatalogProductCards({
   getInspirationLabel,
   publicImageUrl,
   priceText,
-  getProductWhatsAppUrl,
+  contacts = [],
+  buildProductInquiryMessage,
+  safeWhatsAppContactUrl,
   onOpenProduct,
   frameProductImages,
   onRendered,
 } = {}) {
   if (!grid) return;
+  const primaryContact = contacts
+    .filter(contact => contact && (contact.showPublic ?? contact.show_public) !== false)
+    .map(contact => ({
+      ...contact,
+      digits: String(contact.phone || "").replace(/\D/gu, ""),
+      primary: Boolean(contact.isPrimary ?? contact.is_primary),
+    }))
+    .filter(contact => contact.digits.length >= 8 && contact.digits.length <= 15)
+    .sort((a, b) => Number(b.primary) - Number(a.primary))[0] || null;
   const fragment = document.createDocumentFragment();
   if (!products.length) {
     const empty = document.createElement("div");
@@ -93,7 +104,14 @@ export function renderCatalogProductCards({
     openButton.append(visual, info);
     article.append(openButton);
 
-    const whatsappUrl = getProductWhatsAppUrl(product);
+    const inquiryMessage = buildProductInquiryMessage({
+      name: product.name,
+      price: priceText(product),
+      availability: product.availability,
+    });
+    const whatsappUrl = primaryContact
+      ? safeWhatsAppContactUrl(primaryContact, inquiryMessage)
+      : null;
     if (whatsappUrl) {
       const whatsappLink = document.createElement("a");
       whatsappLink.className = "product-whatsapp-cta";
