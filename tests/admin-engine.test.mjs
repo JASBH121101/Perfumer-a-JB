@@ -74,6 +74,29 @@ test("admin product preparation validates template, category, status and multi-c
   assert.equal(unpublished.status, "inactive");
 });
 
+test("admin can unpublish a published product without converting it to a draft", async () => {
+  const original = prepareAdminProduct({ ...perfume, status: "published" }, {
+    catalogCategories: categories, currencies,
+  });
+  const state = { product: structuredClone(original) };
+  const repository = {
+    getProduct: async id => id === state.product.id ? structuredClone(state.product) : null,
+    listProducts: async () => [structuredClone(state.product)],
+    listCategories: async () => categories,
+    listEnabledCurrencies: async () => currencies,
+    getCatalogSettings: async () => ({ primaryCurrency: "USD", photosEnabled: true }),
+    saveProduct: async product => { state.product = structuredClone(product); return structuredClone(product); },
+  };
+  const saved = await updateAdminProduct({
+    repository,
+    productId: original.id,
+    input: { status: "inactive" },
+    clock: () => new Date("2026-12-05T12:00:00.000Z"),
+  });
+  assert.equal(saved.status, "inactive");
+  assert.equal(state.product.status, "inactive");
+});
+
 test("admin rejects inactive categories, disabled currencies and invalid template options", () => {
   assert.throws(() => prepareAdminProduct({ ...perfume, catalogCategoryId: "cat-hidden" }, {
     catalogCategories: categories, currencies,

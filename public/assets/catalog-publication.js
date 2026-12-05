@@ -36,7 +36,7 @@ export function normalizeCatalogAvailability(value) {
  * authoritative. Stock quantities and purchase costs are never returned.
  */
 export function resolveCatalogAvailability(product) {
-  const rawAvailability = product?.attributes?.availability;
+  const rawAvailability = product?.attributes?.availability ?? product?.availability;
   const explicit = normalizeCatalogAvailability(rawAvailability);
   if (explicit === "on_order" || explicit === "out_of_stock") return explicit;
 

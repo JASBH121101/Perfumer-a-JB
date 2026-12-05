@@ -141,7 +141,8 @@ body.is-product-page > #advisor-fab{display:none!important}
 .related-product-placeholder{font:30px var(--serif);color:#9d8057}
 .related-product-copy{display:grid;gap:5px;padding:12px}
 .related-product-copy strong{font:500 17px/1.2 var(--serif);overflow-wrap:anywhere}
-.related-product-copy>span{font-size:12px;font-weight:700}
+.related-product-audience{justify-self:start;padding:3px 8px;border:1px solid #d9cfbd;border-radius:999px;background:#f7f2e8;color:#725c3b;font-size:10px;font-weight:700;letter-spacing:.04em;line-height:1.4}
+.related-product-copy>span:not(.related-product-audience){font-size:12px;font-weight:700}
 @media(max-width:900px){
   .product-detail-layout{grid-template-columns:minmax(0,1fr);gap:26px}
   .detail-gallery-main,.detail-gallery-empty{min-height:min(76vw,620px)}

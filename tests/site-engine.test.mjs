@@ -34,6 +34,11 @@ const products = [
     catalogCategoryId: "cat-hidden", productType: "perfume", status: "published",
     attributes: { brand: "Private" }, images: [], tags: [],
   },
+  {
+    id: "p-5", slug: "unpublished-product", name: "Unpublished Product", categoryId: "perfumes",
+    catalogCategoryId: "cat-frag", productType: "perfume", status: "inactive",
+    attributes: { brand: "Private", audience: "Mujer" }, images: [], tags: [],
+  },
 ];
 const contacts = [
   { id: "main", phone: "+505 8888-1111", isPrimary: true, showPublic: true },
@@ -48,6 +53,18 @@ test("public catalog exposes only published items and active categories", () => 
   assert.equal(result.total, 2);
   assert.equal(result.contacts.length, 1);
   assert.equal(result.contacts[0].phone, "50588881111");
+});
+
+test("public projection preserves target audience and explicit availability from normalized DTOs", () => {
+  const source = {
+    ...products[0],
+    attributes: { brand: "Casa Aroma", audience: "Unisex" },
+    availability: "on_order",
+    stockQuantity: 0,
+  };
+  const result = buildPublicCatalog({ products: [source], categories });
+  assert.equal(result.products[0].attributes.audience, "Unisex");
+  assert.equal(result.products[0].availability, "on_order");
 });
 
 test("public projection never exposes private attributes and supports photo opt-out", () => {

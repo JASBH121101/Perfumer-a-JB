@@ -179,6 +179,10 @@ test("product editor supports publish, draft and non-public states with contextu
   assert.match(source, /product\.status==="inactive"\?"No publicado"/u);
 });
 
+test("Admin labels the existing controlled audience selector as target audience", () => {
+  assert.match(source, /\["audience","Público objetivo","select",\["Mujer","Hombre","Unisex"\]\]/u);
+});
+
 test("Admin exposes availability editing and JB Advisor fragrance profile fields", () => {
   assert.match(adminMarkup, /name="attribute:availability"/u);
   assert.match(source, /form\.elements\["attribute:availability"\]/u);

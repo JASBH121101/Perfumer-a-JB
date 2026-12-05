@@ -1,5 +1,14 @@
 import { formatOlfactoryNotes } from "./olfactory-notes.js?v=20261205-olfactory-notes-v1";
 
+export function normalizeProductAudience(value) {
+  const normalized = String(value ?? "").normalize("NFD")
+    .replace(/[\u0300-\u036f]/gu, "").toLocaleLowerCase("es").trim();
+  if (["mujer", "femenino", "femenina", "women", "woman"].includes(normalized)) return "Mujer";
+  if (["hombre", "masculino", "masculina", "men", "man"].includes(normalized)) return "Hombre";
+  if (["unisex", "neutro", "neutral"].includes(normalized)) return "Unisex";
+  return "";
+}
+
 export function initializeProductDetailPage(dependencies) {
   const {
     $,
@@ -32,6 +41,7 @@ export function initializeProductDetailPage(dependencies) {
   function relatedProductMarkup(product) {
     const sourceTags = new Set((Array.isArray(product.tags) ? product.tags : []).map(tag => String(tag).trim().toLowerCase()).filter(Boolean));
     const sourceFamily = String(product.attributes?.olfactoryFamily || "").trim().toLowerCase();
+    const sourceAudience = normalizeProductAudience(product.attributes?.audience);
     const catalogProducts = getCatalogProducts();
     const candidates = catalogProducts
       .filter(item => item && item.slug && item.slug !== product.slug)
@@ -43,8 +53,10 @@ export function initializeProductDetailPage(dependencies) {
           (product.categoryName && item.categoryName && product.categoryName === item.categoryName)
         );
         const sameFamily = Boolean(sourceFamily && String(attrs.olfactoryFamily || "").trim().toLowerCase() === sourceFamily);
+        const itemAudience = normalizeProductAudience(attrs.audience);
+        const sameAudience = Boolean(sourceAudience && itemAudience && sourceAudience === itemAudience);
         const sharedTags = itemTags.filter(tag => sourceTags.has(tag)).length;
-        const score = (sameFamily ? 3 : 0) + (sameCategory ? 2 : 0) + sharedTags;
+        const score = (sameFamily ? 3 : 0) + (sameCategory ? 2 : 0) + (sameAudience ? 2 : 0) + sharedTags;
         return { item, score };
       })
       .filter(entry => entry.score > 0)
@@ -58,9 +70,13 @@ export function initializeProductDetailPage(dependencies) {
         const image = cover
           ? '<img src="' + escapeHtml(cover) + '" alt="" width="480" height="480" loading="lazy">'
           : '<span class="related-product-placeholder" aria-hidden="true">JB</span>';
+        const audienceLabel = normalizeProductAudience(item.attributes?.audience);
+        const audienceMarkup = audienceLabel
+          ? '<span class="related-product-audience" data-audience="' + audienceLabel.toLocaleLowerCase("es") + '">' + escapeHtml(audienceLabel) + '</span>'
+          : "";
         return '<button class="related-product-card" type="button" data-related-product="' + escapeHtml(item.slug) + '">' +
           '<span class="related-product-image">' + image + '</span>' +
-          '<span class="related-product-copy"><strong>' + escapeHtml(item.name) + '</strong><span>' + escapeHtml(priceText(item)) + '</span></span>' +
+          '<span class="related-product-copy"><strong>' + escapeHtml(item.name) + '</strong>' + audienceMarkup + '<span>' + escapeHtml(priceText(item)) + '</span></span>' +
         '</button>';
       }).join("") + '</div></section>';
   }
