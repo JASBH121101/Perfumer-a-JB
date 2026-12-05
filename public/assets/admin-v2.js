@@ -43,7 +43,7 @@ async function optimizeProductImageFile(file) {
 }
 let catalogPdfModulePromise = null;
 async function loadCatalogPdfModule() {
-  catalogPdfModulePromise ||= import("./catalog-pdf.js?v=20261205-availability-normalization-v1");
+  catalogPdfModulePromise ||= import("./catalog-pdf.js?v=20261205-photo-fill-campaign-art-v1");
   return catalogPdfModulePromise;
 }
 let catalogTransferModulePromise = null;
