@@ -162,6 +162,10 @@
 }
 
 
+@media(prefers-color-scheme:dark){
+  #open-order-dialog{border:1px solid #e4c98e;background:#e4c98e;color:#171411}
+}
+
 /* Prevent touch scroll chaining from the order dialog into the product page. */
 .order-dialog{
   overscroll-behavior:contain;
