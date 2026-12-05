@@ -1,10 +1,10 @@
-const NOTE_SPLIT_PATTERN = /\\r\\n?|\\n|[;,|·]/u;
-const NOTE_PREFIX_PATTERN = /^[\\s•▪◦–—-]+/u;
+const NOTE_SPLIT_PATTERN = /\r\n?|\n|[;,|·]/u;
+const NOTE_PREFIX_PATTERN = /^[\s•▪◦–—-]+/u;
 
 function normalizeKey(value) {
   return String(value ?? "")
     .normalize("NFD")
-    .replace(/[\\u0300-\\u036f]/gu, "")
+    .replace(/[\u0300-\u036f]/gu, "")
     .toLocaleLowerCase("es-NI");
 }
 
@@ -38,5 +38,5 @@ export function formatOlfactoryNotes(value) {
 }
 
 export function serializeOlfactoryNotes(value) {
-  return parseOlfactoryNotes(value).join("\\n");
+  return parseOlfactoryNotes(value).join("\n");
 }
