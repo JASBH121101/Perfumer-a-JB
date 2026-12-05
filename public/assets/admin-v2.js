@@ -1635,8 +1635,8 @@ function openEditor(product=null) {
   form.elements.name.value=product?.name||"";
   form.elements.categoryId.value=categoryId;
   form.elements.description.value=product?.description||"";
-  const availability=String(product?.attributes?.availability??"").toLocaleLowerCase("es");
-  form.elements["attribute:availability"].value=availability==="on_order"||availability==="bajo pedido"?"on_order":"available";
+  const availability=String(product?.attributes?.availability??"").normalize("NFD").replace(/[\u0300-\u036f]/gu,"").toLocaleLowerCase("es").replace(/[\s-]+/gu,"_");
+  form.elements["attribute:availability"].value=["on_order","bajo_pedido","por_encargo","pedido"].includes(availability)?"on_order":"available";
   const statusField=form.elements.status;
   const inactiveStatusOption=statusField.querySelector('option[value="inactive"]');
   const publishedStatusOption=statusField.querySelector('option[value="published"]');
