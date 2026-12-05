@@ -222,7 +222,7 @@ test("Home dashboard exposes the inventory-by-type chart and renders it from cur
   assert.match(html, /id="inventory-type-chart" class="inventory-type-chart" aria-live="polite"/u);
   assert.match(script, /function renderInventoryTypeChart\(inventoryMetrics\)/u);
   assert.match(script, /inventoryMetrics\.typeBreakdown/u);
-  assert.match(script, /renderInventoryTypeChart\(\)/u);
+  assert.match(script, /renderInventoryTypeChart\(inventoryMetrics\)/u);
   assert.match(styles, /\.inventory-type-chart-layout/u);
   assert.match(styles, /\.inventory-type-legend/u);
 });
@@ -233,7 +233,7 @@ test("Home dashboard exposes the investment-by-type chart and binds it to curren
   assert.match(html, /id="inventory-capital-chart" class="inventory-capital-chart" aria-live="polite"/u);
   assert.match(script, /function renderInventoryCapitalChart\(inventoryMetrics\)/u);
   assert.match(script, /inventoryMetrics\.capitalByType/u);
-  assert.match(script, /renderInventoryCapitalChart\(\)/u);
+  assert.match(script, /renderInventoryCapitalChart\(inventoryMetrics\)/u);
   assert.match(styles, /\.inventory-capital-chart-layout/u);
   assert.match(styles, /\.inventory-capital-legend/u);
 });
