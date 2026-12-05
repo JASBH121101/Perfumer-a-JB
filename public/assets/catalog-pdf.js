@@ -416,7 +416,7 @@ export function buildCatalogPdfHtml({
       '<div class="campaign-hero__copy"><p class="campaign-hero__kicker">' + escapeHtml(pdfDesign.campaignKicker) + '</p>' +
       '<h2>' + escapeHtml(pdfDesign.campaignName) + '</h2><p>' + escapeHtml(pdfDesign.campaignSubtitle) + '</p>' +
       '<span class="campaign-hero__badge">' + escapeHtml(pdfDesign.campaignBadge) + '</span></div>' +
-      '<div class="campaign-hero__art" aria-hidden="true"><span></span><i></i><b></b></div></section>'
+      '<div class="campaign-hero__art" aria-hidden="true"><span></span><i></i><b></b><em></em><small></small></div></section>'
     : "";
 
 
@@ -488,6 +488,21 @@ export function buildCatalogPdfHtml({
     '.campaign-hero__art::after{width:21mm;height:21mm;border-width:1px;transform:translate(11mm,-8mm) rotate(45deg)}' +
     '.campaign-hero__art span{font-size:49pt;text-shadow:0 2px 8px #0002}' +
     '.campaign-hero__art i,.campaign-hero__art b{width:5mm;height:5mm}' +
+     '.campaign-hero{border-radius:2mm;box-shadow:inset 0 0 0 2mm color-mix(in srgb,var(--campaign-accent) 7%,transparent),0 2mm 6mm #21160f18;background-image:repeating-linear-gradient(135deg,transparent 0 9mm,color-mix(in srgb,var(--campaign-accent) 4%,transparent) 9.2mm 9.5mm,transparent 9.7mm 19mm),radial-gradient(circle at 88% 18%,color-mix(in srgb,var(--campaign-accent) 22%,transparent) 0 1.2mm,transparent 1.5mm),linear-gradient(112deg,var(--campaign-paper),#fff 72%)}' +
+     '.campaign-hero__copy::before{content:"✧  PERFUMERÍA JB  ✧";display:block;width:max-content;margin:0 0 4mm;padding:1mm 2mm;border-block:1px solid color-mix(in srgb,var(--campaign-accent) 60%,transparent);color:var(--campaign-deep);font:700 6pt Arial,sans-serif;letter-spacing:.2em}' +
+     '.campaign-hero__art em{position:absolute;width:39mm;height:39mm;border:1px solid color-mix(in srgb,var(--campaign-accent) 55%,transparent);transform:rotate(45deg);opacity:.28;box-shadow:0 0 0 3mm color-mix(in srgb,var(--campaign-accent) 7%,transparent),inset 0 0 0 2mm color-mix(in srgb,var(--campaign-accent) 7%,transparent)}' +
+     '.campaign-hero__art small{position:absolute;right:3mm;top:2mm;width:3mm;height:3mm;border:1px solid var(--campaign-accent);transform:rotate(45deg);box-shadow:-24mm 18mm 0 -1mm var(--campaign-accent),-18mm -13mm 0 -1mm var(--campaign-accent);opacity:.65}' +
+     '.section-title,.collection-title{position:relative;padding-left:3mm;border-left:2px solid var(--campaign-accent);background:linear-gradient(90deg,color-mix(in srgb,var(--campaign-accent) 7%,transparent),transparent 72%)}' +
+     '.product-card{border-radius:1mm;box-shadow:0 1mm 2mm color-mix(in srgb,var(--campaign-deep) 7%,transparent)}' +
+     'body.pdf-campaign-valentines .campaign-hero{background-image:radial-gradient(circle at 88% 20%,#e7a8ba 0 2mm,transparent 2.5mm),radial-gradient(circle at 78% 78%,#f2cbd5 0 4mm,transparent 4.5mm),repeating-linear-gradient(45deg,transparent 0 10mm,#b447650b 10.2mm 10.6mm,transparent 10.8mm 21mm),linear-gradient(120deg,#fff0f4,#f5d9e2)}' +
+     'body.pdf-campaign-mothers-day .campaign-hero{background-image:radial-gradient(circle at 87% 18%,#d8a6b4 0 2mm,transparent 2.5mm),radial-gradient(circle at 94% 75%,#e7c5d0 0 5mm,transparent 5.5mm),repeating-linear-gradient(45deg,transparent 0 11mm,#aa788b0c 11.2mm 11.6mm,transparent 11.8mm 22mm),linear-gradient(115deg,#fff8f7,#f4e1e6)}' +
+     'body.pdf-campaign-fathers-day .campaign-hero{background-image:radial-gradient(circle at 86% 20%,#9fb7cb 0 2mm,transparent 2.5mm),repeating-linear-gradient(135deg,transparent 0 10mm,#526f8b12 10.2mm 10.6mm,transparent 10.8mm 21mm),linear-gradient(110deg,#eef3f8 0 68%,#d7e2ed 68% 70%,#f7fafc 70%)}' +
+     'body.pdf-campaign-agostinas .campaign-hero{background-image:repeating-conic-gradient(from 8deg at 88% 50%,#f6d7a8 0 8deg,#fff0d8 8deg 16deg),radial-gradient(circle at 85% 20%,#bd7137 0 2mm,transparent 2.5mm)}' +
+     'body.pdf-campaign-independence .campaign-hero{background-image:repeating-linear-gradient(0deg,transparent 0 8mm,#28558a0d 8.2mm 8.5mm,transparent 8.7mm 17mm),linear-gradient(180deg,#eaf1fa 0 22%,#fff 22% 78%,#eaf1fa 78%)}' +
+     'body.pdf-campaign-halloween .campaign-hero{background-image:radial-gradient(circle at 86% 20%,#e5a05b 0 1.5mm,transparent 2mm),repeating-linear-gradient(135deg,transparent 0 9mm,#ffffff0b 9.2mm 9.5mm,transparent 9.7mm 19mm),linear-gradient(120deg,#28202e,#49304a)}' +
+     'body.pdf-campaign-black-november .campaign-hero{background-image:radial-gradient(circle at 88% 20%,#c5a15d 0 1mm,transparent 1.5mm),repeating-linear-gradient(135deg,transparent 0 9mm,#c5a15d12 9.2mm 9.5mm,transparent 9.7mm 19mm),linear-gradient(120deg,#211e1a,#393027)}' +
+     'body.pdf-campaign-christmas .campaign-hero{background-image:radial-gradient(circle at 84% 20%,#d2b66e 0 2mm,transparent 2.5mm),radial-gradient(circle at 94% 72%,#a84d43 0 2.5mm,transparent 3mm),repeating-linear-gradient(45deg,transparent 0 10mm,#51836b12 10.2mm 10.6mm,transparent 10.8mm 21mm),linear-gradient(115deg,#edf5ef,#d7e8dc)}' +
+     'body.pdf-campaign-custom .campaign-hero{background-image:radial-gradient(circle at 88% 20%,#b89a71 0 1.5mm,transparent 2mm),repeating-linear-gradient(135deg,transparent 0 10mm,#9b784d0d 10.2mm 10.5mm,transparent 10.7mm 20mm),linear-gradient(120deg,#f8f2e8,#eee2d0)}' +
     '.section-title,.collection-title{border-color:var(--campaign-accent)}' +
     '.product-card{border-left:3px solid var(--campaign-accent)}' +
     '.product-spec{border-color:color-mix(in srgb,var(--campaign-accent) 28%,#e9dfd1)}' +
