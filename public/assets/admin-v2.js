@@ -59,7 +59,7 @@ import {
   parseProductTags,
   isCategoryActive,
 } from "./catalog-options.js?v=20261204-fragrance-terms-v2";
-import { buildInventoryKpiGroups, buildInventoryTypeBreakdown, buildInventoryAudienceBreakdown, buildInventoryCapitalByType, buildInventoryStockAlerts, getProductUnitEconomics } from "./inventory-metrics.js?v=20261123-audience-breakdown-v1";
+import { buildInventoryDashboardMetrics, getProductUnitEconomics } from "./inventory-metrics.js?v=20261205-single-pass-dashboard-v1";
 import { readAdminSessionToken, saveAdminSessionToken, clearAdminSessionToken, isAdminSessionRemembered, setAdminSessionRememberedPreference, switchAdminSessionPersistence } from "./admin-session.js?v=20261122-remember-me-v2";
 import { bindDayFirstDateInput, setDayFirstDateInputValue, readDayFirstDateInputValue, setDayFirstDateMinimum, formatFinanceEventDate } from "./admin-date-format.js?v=20261204-date-segments-v1";
 document.querySelectorAll('[data-date-format="dmy"]').forEach(bindDayFirstDateInput);
@@ -515,7 +515,8 @@ function renderStorefrontSettings() {
 async function refresh() {
   const result=await api("/api/admin/bootstrap-data");
   data=result;
-  renderProducts(); renderCategories(); renderPdfFilters(); renderContactsAdmin(); renderStats(); renderInventorySummary(); renderInventoryTypeChart(); renderInventoryAudienceChart(); renderInventoryCapitalChart(); syncDashboardInsightsVisibility(); renderInventoryStockAlerts(); renderCatalogSettings(); renderCurrencySettings(); renderStorefrontSettings();
+  const inventoryMetrics = buildInventoryDashboardMetrics(data.products, data.settings?.stockLowThreshold ?? 3);
+  renderProducts(); renderCategories(); renderPdfFilters(); renderContactsAdmin(); renderStats(inventoryMetrics); renderInventorySummary(inventoryMetrics); renderInventoryTypeChart(inventoryMetrics); renderInventoryAudienceChart(inventoryMetrics); renderInventoryCapitalChart(inventoryMetrics); syncDashboardInsightsVisibility(); renderInventoryStockAlerts(inventoryMetrics); renderCatalogSettings(); renderCurrencySettings(); renderStorefrontSettings();
   initializeSalesForm();
   initializeOperatingExpenses();
   initializeCashRegister();
@@ -980,16 +981,16 @@ function initializeProcurement() {
   syncPurchaseStatusControls();renderPurchaseCart();
 }
 
-function renderStats() {
-  $("#stat-products").textContent=data.products.length;
-  $("#stat-published").textContent=data.products.filter(item=>item.status==="published").length;
-  $("#stat-drafts").textContent=data.products.filter(item=>item.status==="draft").length;
+function renderStats(inventoryMetrics) {
+  $("#stat-products").textContent=inventoryMetrics.productCount;
+  $("#stat-published").textContent=inventoryMetrics.publishedCount;
+  $("#stat-drafts").textContent=inventoryMetrics.draftCount;
 }
-function renderInventorySummary() {
+function renderInventorySummary(inventoryMetrics) {
   const host=$("#inventory-summary-cards");
   if(!host)return;
   const card=host.closest(".inventory-dashboard");
-  const groups=buildInventoryKpiGroups(data.products);
+  const groups=inventoryMetrics.kpiGroups;
   if(!groups.length){host.innerHTML="";if(card)card.hidden=true;return;}
   if(card)card.hidden=false;
   host.innerHTML=groups.map(group=>'<article class="inventory-currency-group" aria-label="Indicadores de inventario en '+escapeHtml(getCurrencySymbol(group.currency))+'">'+
@@ -1005,11 +1006,11 @@ const inventoryTypeColorClasses = Object.freeze({
   inspiration: "is-inspiration",
   other: "is-other",
 });
-function renderInventoryTypeChart() {
+function renderInventoryTypeChart(inventoryMetrics) {
   const host = $("#inventory-type-chart");
   if (!host) return;
 
-  const summary = buildInventoryTypeBreakdown(data.products);
+  const summary = inventoryMetrics.typeBreakdown;
   const card=host.closest(".inventory-type-card");
   if (!summary.totalUnits || !summary.segments.length) { host.innerHTML=""; if(card)card.hidden=true; return; }
   if(card)card.hidden=false;
@@ -1066,11 +1067,11 @@ const inventoryAudienceColorClasses = Object.freeze({
   unclassified: "is-unclassified",
 });
 
-function renderInventoryAudienceChart() {
+function renderInventoryAudienceChart(inventoryMetrics) {
   const host = $("#inventory-audience-chart");
   if (!host) return;
 
-  const summary = buildInventoryAudienceBreakdown(data.products);
+  const summary = inventoryMetrics.audienceBreakdown;
   const card=host.closest(".inventory-audience-card");
   if (!summary.totalUnits || !summary.segments.length) { host.innerHTML=""; if(card)card.hidden=true; return; }
   if(card)card.hidden=false;
@@ -1122,11 +1123,11 @@ function renderInventoryAudienceChart() {
 }
 
 
-function renderInventoryCapitalChart() {
+function renderInventoryCapitalChart(inventoryMetrics) {
   const host = $("#inventory-capital-chart");
   if (!host) return;
 
-  const groups = buildInventoryCapitalByType(data.products);
+  const groups = inventoryMetrics.capitalByType;
   const card=host.closest(".inventory-capital-card");
   if (!groups.length) { host.innerHTML=""; if(card)card.hidden=true; return; }
   if(card)card.hidden=false;
@@ -1209,10 +1210,10 @@ function syncDashboardInsightsVisibility(){
   const count=$("#inventory-insights-count");
   if(count)count.textContent=visibleCount?visibleCount+" gráficos":"Ver gráficos";
 }
-function renderInventoryStockAlerts() {
+function renderInventoryStockAlerts(inventoryMetrics) {
   const host = $("#inventory-stock-alerts");
   if (!host) return;
-  const summary = buildInventoryStockAlerts(data.products, data.settings?.stockLowThreshold ?? 3);
+  const summary = inventoryMetrics.stockAlerts;
   if (!summary.totalAlerts) {
     host.innerHTML = '<div class="inventory-stock-alerts-empty"><span aria-hidden="true">✓</span><p>Sin alertas de inventario. Todos los productos tienen más de ' + summary.threshold + ' unidades.</p></div>';
     return;
