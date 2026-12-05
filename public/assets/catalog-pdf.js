@@ -468,6 +468,7 @@ export function buildCatalogPdfHtml({
     ".product-visual{position:relative;display:block;min-width:0;width:100%;height:40mm;min-height:40mm;padding:0;border:0;overflow:hidden;background:#f4f0e9}" +
     ".product-image{position:absolute;inset:0;display:block;width:100%;height:100%;padding:0;border:0;object-fit:contain;object-position:center}" +
     ".product-image.is-subject-framed{padding:0!important;border:0!important}" +
+    ".product-image:not(.is-subject-framed){object-position:center top;transform:scale(1.22);transform-origin:center 4%}" +
     ".product-placeholder{display:grid;width:100%;height:40mm;min-height:40mm;place-items:center;background:#f4f0e9}" +
     "@media screen and (max-width:600px){.product-card{grid-template-columns:minmax(108px,36%) minmax(0,1fr);gap:8px;padding:7px}.product-visual,.product-image,.product-placeholder{height:40mm;min-height:40mm}}" +
     "@media print{.product-card{grid-template-columns:minmax(50mm,34%) minmax(0,1fr);gap:9px;padding:6px 7px;break-inside:avoid;page-break-inside:avoid}.product-visual,.product-placeholder{height:40mm;min-height:40mm}.product-image{height:100%;min-height:0}.product-copy{min-width:0}.product-notes{font-size:7.3pt;line-height:1.16}}" +
@@ -475,6 +476,36 @@ export function buildCatalogPdfHtml({
     ".inspiration-collection.starts-new-page{break-before:auto;page-break-before:auto}" +
     "/* Keep the branded PDF footer compact so it does not spill onto a mostly blank A4 page. */" +
     "@media print{.footer{margin-top:2px;padding-top:3px;gap:2px;font-size:6pt;line-height:1.1}.footer-contacts{gap:2px 10px}.footer-note{font-size:6pt;line-height:1.1}}" +
+    "/* Campaign art direction: stronger color, texture and emblem per season. */" +
+    ".campaign-hero{min-height:47mm;padding:8mm 10mm;border:0;border-left:6px solid var(--campaign-accent);border-radius:3mm;background:linear-gradient(112deg,var(--campaign-paper) 0%,#fff 56%,var(--campaign-paper) 100%);box-shadow:inset 0 0 0 1px var(--campaign-accent),0 2px 8px #20170f12}" +
+    ".campaign-hero__art{min-height:32mm}" +
+    ".campaign-hero__art::before{width:34mm;height:34mm;border:2px solid var(--campaign-accent);background:radial-gradient(circle,var(--campaign-accent) 0 5%,transparent 6% 35%,var(--campaign-accent) 36% 38%,transparent 39% 57%,var(--campaign-accent) 58% 60%,transparent 61%);opacity:.42}" +
+    ".campaign-hero__art::after{width:25mm;height:25mm;border:2px solid var(--campaign-accent);transform:translate(7mm,-5mm);opacity:.7}" +
+    ".campaign-hero__art span{font-size:51pt;filter:drop-shadow(0 2px 2px #0002)}" +
+    ".campaign-hero__badge{padding:4px 9px;border-width:1.5px;border-radius:999px;background:#ffffff70;font-size:6.3pt}" +
+    "body.pdf-campaign-valentines .campaign-hero{background:radial-gradient(circle at 86% 25%,#fff 0 3%,transparent 3.5%),radial-gradient(circle at 78% 80%,#d77b96 0 7%,transparent 7.5%),linear-gradient(118deg,#fff0f4 0%,#f5cbd7 58%,#df9caf 100%);border-color:#b44765}" +
+    "body.pdf-campaign-valentines .campaign-hero__art span::before{content:\"♥\";color:#b44765}" +
+    "body.pdf-campaign-mothers-day .campaign-hero{background:radial-gradient(ellipse at 88% 20%,#e5b6c5 0 8%,transparent 8.5%),radial-gradient(ellipse at 78% 82%,#d69aaf 0 10%,transparent 10.5%),linear-gradient(120deg,#fff5f6,#f2dce4 65%,#e8c2d0);border-color:#aa788b}" +
+    "body.pdf-campaign-mothers-day .campaign-hero__art span::before{content:\"✿\";color:#aa788b}" +
+    "body.pdf-campaign-fathers-day .campaign-hero{background:linear-gradient(115deg,#eef4fa 0%,#d5e3f0 48%,#8eaac5 100%);border-color:#355d83;box-shadow:inset 0 0 0 1px #526f8b,0 2px 8px #203c5820}" +
+    "body.pdf-campaign-fathers-day .campaign-hero__art::before{background:repeating-conic-gradient(from 0deg,#526f8b 0 8deg,#dbe7f2 8deg 16deg);border:4px solid #fff;opacity:.32}" +
+    "body.pdf-campaign-fathers-day .campaign-hero__art span::before{content:\"✦\";color:#203c58}" +
+    "body.pdf-campaign-agostinas .campaign-hero{background:repeating-conic-gradient(from 5deg at 86% 50%,#f4d39d 0 9deg,#fff0d8 9deg 18deg);border-color:#bd7137}" +
+    "body.pdf-campaign-agostinas .campaign-hero__art span::before{content:\"☀\";color:#9a4e20}" +
+    "body.pdf-campaign-independence .campaign-hero{background:linear-gradient(180deg,#28558a 0 18%,#fff 18% 82%,#28558a 82%);border-color:#28558a}" +
+    "body.pdf-campaign-independence .campaign-hero__copy h2,body.pdf-campaign-independence .campaign-hero__copy>p:not(.campaign-hero__kicker){color:#203b5a}" +
+    "body.pdf-campaign-independence .campaign-hero__art span::before{content:\"✦\";color:#28558a}" +
+    "body.pdf-campaign-halloween .campaign-hero{background:radial-gradient(circle at 84% 45%,#87516f 0 3%,transparent 3.5%),linear-gradient(120deg,#28202e,#493049 65%,#6b3d36);border-color:#b46b32}" +
+    "body.pdf-campaign-halloween .campaign-hero__copy h2,body.pdf-campaign-halloween .campaign-hero__copy>p:not(.campaign-hero__kicker){color:#fff0df}body.pdf-campaign-halloween .campaign-hero__kicker{color:#f0c18a}" +
+    "body.pdf-campaign-halloween .campaign-hero__badge{color:#ffd39d;border-color:#b46b32;background:#38283b}body.pdf-campaign-halloween .campaign-hero__art span::before{content:\"☾\";color:#e2a45e}" +
+    "body.pdf-campaign-black-november .campaign-hero{background:radial-gradient(circle at 84% 45%,#b28b56 0 2px,transparent 3px),linear-gradient(120deg,#211e1a,#423629 68%,#171411);border-color:#c5a15d}" +
+    "body.pdf-campaign-black-november .campaign-hero__copy h2,body.pdf-campaign-black-november .campaign-hero__copy>p:not(.campaign-hero__kicker){color:#fff5e3}body.pdf-campaign-black-november .campaign-hero__kicker{color:#e4c57e}" +
+    "body.pdf-campaign-black-november .campaign-hero__badge{color:#f2d69b;border-color:#c5a15d;background:#29231c}body.pdf-campaign-black-november .campaign-hero__art span::before{content:\"✦\";color:#d8b66e}" +
+    "body.pdf-campaign-christmas .campaign-hero{background:radial-gradient(circle at 84% 25%,#c5a15d 0 3px,transparent 4px),radial-gradient(circle at 93% 74%,#a84d43 0 5px,transparent 6px),linear-gradient(115deg,#edf5ef,#c8dfd1 58%,#194637);border-color:#194637}" +
+    "body.pdf-campaign-christmas .campaign-hero__art span::before{content:\"✧\";color:#c5a15d}" +
+    "body.pdf-campaign-custom .campaign-hero{background:linear-gradient(120deg,#f8f2e8,#e8d6b8 58%,#c9aa7c);border-color:#9a7747}" +
+    "body.pdf-campaign-custom .campaign-hero__art span::before{content:\"✧\";color:#9a7747}" +
+    "@media print{.campaign-hero{min-height:43mm;padding:7mm 9mm}.campaign-hero__art{min-height:29mm}.campaign-hero__art span{font-size:46pt}}" +
     '</style></head><body class="pdf-template-' + pdfDesign.templateId + ' pdf-campaign-' + pdfDesign.campaignId + '" style="--pdf-accent:' + pdfDesign.accent + ';--pdf-paper:' + pdfDesign.paper + ';--campaign-accent:' + pdfDesign.campaignTheme.accent + ';--campaign-deep:' + pdfDesign.campaignTheme.deep + ';--campaign-paper:' + pdfDesign.campaignTheme.paper + ';--campaign-ink:' + pdfDesign.campaignTheme.ink + '">' + '<nav class="preview-toolbar"><strong>Vista previa · Catálogo Perfumería JB</strong><div><button id="print-catalog" type="button">Imprimir / Guardar PDF</button><button id="close-catalog" type="button">Cerrar</button></div></nav>' + coverMarkup +
     '<main class="page"><header class="header">' + safeLogo +
     '<div class="header-copy"><p class="eyebrow">' + escapeHtml(pdfDesign.campaignName || "SELECCIÓN JB") + '</p><h1>Catálogo de fragancias</h1></div>' +
