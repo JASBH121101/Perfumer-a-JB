@@ -31,7 +31,7 @@ class FakePostgresDatabase {
         template_category_id: "perfumes", catalog_category_id: "category-perfumes",
         product_type: "perfume", description: "Cítrico", status: "published",
         is_featured: 1, sort_order: 0,
-        attributes_json: '{"brand":"Casa Aroma"}',
+        attributes_json: '{"brand":"Casa Aroma","availability":"on_order"}',
         images_json: '[{"path":"media/citrus.webp"}]',
         tags_json: '["nuevo"]',
         purchase_cost_minor: 1000, purchase_cost_currency_code: "USD",
@@ -44,7 +44,7 @@ class FakePostgresDatabase {
         template_category_id: "perfumes", catalog_category_id: "category-perfumes",
         product_type: "perfume", description: "Cítrico", status: "published",
         is_featured: 1, sort_order: 0,
-        attributes_json: '{"brand":"Casa Aroma"}',
+        attributes_json: '{"brand":"Casa Aroma","availability":"on_order"}',
         images_json: '[{"path":"media/citrus.webp"}]',
         tags_json: '["nuevo"]',
         purchase_cost_minor: 1000, purchase_cost_currency_code: "USD",
@@ -101,6 +101,7 @@ test("Postgres repository groups product-price rows and preserves catalog contra
   assert.equal(products[0].purchaseCostCurrencyCode, "USD");
   assert.equal(products[0].stockQuantity, 5);
   assert.equal(products[0].attributes.brand, "Casa Aroma");
+  assert.equal(products[0].attributes.availability, "on_order", "the repository must preserve the made-to-order flag from attributes_json");
   assert.equal(products[0].images[0].path, "media/citrus.webp");
   assert.deepEqual(products[0].tags, ["nuevo"]);
 });

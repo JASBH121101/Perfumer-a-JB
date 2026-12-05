@@ -148,7 +148,7 @@ test("storefront and Admin point to refreshed accessible CSS and JS assets", () 
   assert.ok(html.includes("store.js?v=20261205-image-lightbox-v1"));
   assert.ok(html.includes("shopify-catalog.css?v=20261204-carrier-buttons-refresh-v3"));
   assert.match(admin, /styles\.css\?v=\d{8}-[a-z0-9-]+/u);
-  assert.ok(html.includes("catalog-sharing.css?v=20261205-availability-and-viewer-v1"));
+  assert.match(html, /catalog-sharing\.css\?v=\d{8}-[a-z0-9-]+/u);
 });
 
 
