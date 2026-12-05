@@ -479,6 +479,7 @@ test("PDF product photo is eager, marked for safe framing and fills a 40 mm imag
   assert.ok(html.includes('loading="eager" decoding="async"'));
   assert.match(html, /\.product-visual\{position:relative;display:block;min-width:0;width:100%;height:40mm;min-height:40mm;padding:0;border:0;overflow:hidden/u);
   assert.match(html, /\.product-image\{position:absolute;inset:0;display:block;width:100%;height:100%;padding:0;border:0;object-fit:contain/u);
+  assert.ok(html.includes(".product-image:not(.is-subject-framed){object-position:center top;transform:scale(1.22);transform-origin:center 4%}"), "fallback framing zooms toward the upper bottle edge to reclaim empty space below without cropping the cap");
 });
 
 test("PDF uses a tighter photo frame and flows inspiration products into available page space", () => {
