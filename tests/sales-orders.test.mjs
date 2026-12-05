@@ -327,7 +327,7 @@ test("Repository persists order, inventory changes, items and initial payment in
 });
 
 test("Sales summary uses the final order total, not initial payments, as revenue", () => {
-  const source = readFileSync(new URL("../src/platform/postgres-catalog-repository.mjs", import.meta.url), "utf8");
+  const source = readFileSync(new URL("../src/platform/postgres-sales-operations.mjs", import.meta.url), "utf8");
   assert.match(source, /o\.total_minor AS revenue_minor/u);
   assert.match(source, /INSERT INTO sales_order_payments/u);
   assert.match(source, /balance_minor/u);
