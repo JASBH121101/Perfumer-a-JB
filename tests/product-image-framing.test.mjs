@@ -32,6 +32,27 @@ test("detects a centered product on a clean white background and returns safe su
   assert.ok(analysis.contentBounds.bottom > 174 / height);
 });
 
+test("detects product bottles against a clean mid-tone grey photographic background", () => {
+  const width = 160, height = 200;
+  const data = rgbaImage(width, height, [138, 137, 135, 255]);
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      const shade = 134 + ((x * 3 + y * 5) % 9);
+      data.set([shade, shade - 1, shade - 2, 255], (y * width + x) * 4);
+    }
+  }
+  paintRect(data, width, 54, 28, 106, 174, [24, 21, 18, 255]);
+  const analysis = analyzeProductImagePixels({ width, height, data });
+  assert.equal(analysis.backgroundType, "uniform-neutral");
+  assert.equal(analysis.canAutoFrame, true);
+  assert.equal(analysis.strategy, "subject");
+  assert.match(analysis.reason, /uniform-neutral-subject-bounds/u);
+  assert.ok(analysis.contentBounds.left < 54 / width);
+  assert.ok(analysis.contentBounds.right > 106 / width);
+  assert.ok(analysis.contentBounds.top < 28 / height);
+  assert.ok(analysis.contentBounds.bottom > 174 / height);
+});
+
 test("detects transparent product cutouts without treating transparent pixels as content", () => {
   const width = 160, height = 200;
   const data = rgbaImage(width, height, [255, 255, 255, 0]);
