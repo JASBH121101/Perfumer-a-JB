@@ -3,7 +3,8 @@ import {
   validateNexoraPerfumeryProduct,
 } from "./nexora/index.mjs";
 
-const PRODUCT_STATUSES = new Set(["draft", "published", "inactive"]);
+export const ADMIN_PRODUCT_STATUSES = Object.freeze(["draft", "published", "inactive"]);
+const PRODUCT_STATUSES = new Set(ADMIN_PRODUCT_STATUSES);
 const SYSTEM_PRODUCT_FIELDS = Object.freeze([
   {
     key: "availability",

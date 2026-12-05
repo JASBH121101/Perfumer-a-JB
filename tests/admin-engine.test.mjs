@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  ADMIN_PRODUCT_STATUSES,
   createAdminProduct,
   createAdminCategory,
   deleteAdminProduct,
@@ -72,6 +73,49 @@ test("admin product preparation validates template, category, status and multi-c
     products: [], catalogCategories: categories, currencies, primaryCurrency: "USD",
   });
   assert.equal(unpublished.status, "inactive");
+});
+
+test("inactive publication, availability and audience use one stable Admin contract", async () => {
+  assert.deepEqual(ADMIN_PRODUCT_STATUSES, ["draft", "published", "inactive"]);
+  const form = getAdminProductFormDefinition({
+    categoryId: "perfumes", catalogCategories: categories, currencies,
+  });
+  const audience = form.fields.find(field => field.key === "audience");
+  assert.ok(audience, "audience must reuse the existing NEXORA perfume field");
+  assert.deepEqual(audience.options, ["Mujer", "Hombre", "Unisex"]);
+  assert.equal(audience.showPublic, true);
+
+  for (const target of ["Mujer", "Hombre", "Unisex"]) {
+    const prepared = prepareAdminProduct({
+      ...perfume,
+      status: "inactive",
+      attributes: { ...perfume.attributes, availability: "on_order", audience: target },
+    }, { catalogCategories: categories, currencies });
+    assert.equal(prepared.status, "inactive");
+    assert.equal(prepared.attributes.availability, "on_order");
+    assert.equal(prepared.attributes.audience, target);
+  }
+
+  const original = prepareAdminProduct({
+    ...perfume,
+    attributes: { ...perfume.attributes, availability: "available", audience: "Mujer" },
+  }, { catalogCategories: categories, currencies });
+  const repository = {
+    getProduct: async id => id === original.id ? structuredClone(original) : null,
+    listProducts: async () => [structuredClone(original)],
+    listCategories: async () => categories,
+    listEnabledCurrencies: async () => currencies,
+    getCatalogSettings: async () => ({ primaryCurrency: "USD", photosEnabled: true }),
+    saveProduct: async product => structuredClone(product),
+  };
+  const updated = await updateAdminProduct({
+    repository,
+    productId: original.id,
+    input: { status: "inactive", attributes: { availability: "on_order", audience: "Unisex" } },
+  });
+  assert.equal(updated.status, "inactive");
+  assert.equal(updated.attributes.availability, "on_order");
+  assert.equal(updated.attributes.audience, "Unisex");
 });
 
 test("admin rejects inactive categories, disabled currencies and invalid template options", () => {

@@ -4,7 +4,7 @@ import { initializeProductHistoryNavigation } from "./product-history-navigation
 import { frameProductImages } from "./product-image-framing-ui.js?v=20261205-neutral-framing-v1";
 import { buildProductInquiryMessage, getAvailabilityPresentation } from "./catalog-sharing.mjs?v=20261205-availability-normalization-v1";
 import { initializeCatalogCommercialUI } from "./catalog-commercial-ui.mjs?v=20261204-fragrance-terms-v2";
-import { initializeProductDetailPage } from "./product-detail-page.mjs?v=20261205-olfactory-notes-v1";
+import { initializeProductDetailPage } from "./product-detail-page.mjs?v=20261205-related-audience-v2";
 import {
   buildShopifyCatalogUrl,
   buildShopifyProductShareUrl,

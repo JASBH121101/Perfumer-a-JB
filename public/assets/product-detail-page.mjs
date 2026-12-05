@@ -1,5 +1,12 @@
 import { formatOlfactoryNotes } from "./olfactory-notes.js?v=20261205-olfactory-notes-v1";
 
+const RELATED_PRODUCT_AUDIENCES = Object.freeze(["Hombre", "Mujer", "Unisex"]);
+
+export function normalizeRelatedProductAudience(value) {
+  const normalized = String(value ?? "").trim().toLocaleLowerCase("es");
+  return RELATED_PRODUCT_AUDIENCES.find(label => label.toLocaleLowerCase("es") === normalized) || "";
+}
+
 export function initializeProductDetailPage(dependencies) {
   const {
     $,
@@ -58,9 +65,13 @@ export function initializeProductDetailPage(dependencies) {
         const image = cover
           ? '<img src="' + escapeHtml(cover) + '" alt="" width="480" height="480" loading="lazy">'
           : '<span class="related-product-placeholder" aria-hidden="true">JB</span>';
+        const audience = normalizeRelatedProductAudience(item.attributes?.audience);
+        const audienceMarkup = audience
+          ? '<span class="related-product-audience" data-audience="' + audience.toLocaleLowerCase("es") + '">' + escapeHtml(audience) + '</span>'
+          : "";
         return '<button class="related-product-card" type="button" data-related-product="' + escapeHtml(item.slug) + '">' +
           '<span class="related-product-image">' + image + '</span>' +
-          '<span class="related-product-copy"><strong>' + escapeHtml(item.name) + '</strong><span>' + escapeHtml(priceText(item)) + '</span></span>' +
+          '<span class="related-product-copy"><strong>' + escapeHtml(item.name) + '</strong>' + audienceMarkup + '<span>' + escapeHtml(priceText(item)) + '</span></span>' +
         '</button>';
       }).join("") + '</div></section>';
   }
