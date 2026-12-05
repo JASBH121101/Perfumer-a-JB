@@ -1,10 +1,11 @@
 import { normalizeStorefrontSettings } from "../domain/storefront-settings.mjs";
-import { createCatalogApplication, PurchasePaymentConflictError, PurchaseStateConflictError } from "../application/catalog-application.mjs";
+import { createCatalogApplication, CreditPaymentConflictError, PurchasePaymentConflictError, PurchaseStateConflictError } from "../application/catalog-application.mjs";
 import { PostgresCatalogRepository } from "../platform/postgres-catalog-repository.mjs";
 import { NeonDatabase } from "../platform/neon-database.mjs";
 import { checkOwnerAuthRateLimit, checkPublicCatalogRateLimit, checkPublicAdvisorRateLimit, checkPublicMediaRateLimit } from "./security-guard.mjs";
 import { applyCloudflareWorkerSecurityHeaders } from "../security/jb-security-guard/cloudflare-worker-security-headers.js";
-import { inspectProductPhotoUpload, PhotoUploadError } from "../security/jb-security-guard/cloudflare-worker-upload-inspector.js";
+import { HttpError, json, decodePathSegment, resolveRequestId, createErrorResponse, logUnexpectedError, logCleanupFailure } from "./http-errors.mjs";
+import { inspectProductPhotoUpload } from "../security/jb-security-guard/cloudflare-worker-upload-inspector.js";
 import {
   createAdminSession,
   resolveAdminSession,
@@ -46,7 +47,7 @@ function corsHeaders(request, env = {}) {
     "Access-Control-Allow-Methods": "GET, POST, PUT, PATCH, DELETE, OPTIONS",
     "Access-Control-Allow-Headers": "Accept, Authorization, Content-Type",
     "Access-Control-Allow-Credentials": "true",
-    "Access-Control-Expose-Headers": "Server-Timing, CF-Ray",
+    "Access-Control-Expose-Headers": "Server-Timing, CF-Ray, X-Request-Id",
     "Access-Control-Max-Age": "86400",
     "Vary": "Origin",
   };
@@ -57,31 +58,18 @@ function withCors(response, request, env = {}) {
   return new Response(response.body, {status:response.status,statusText:response.statusText,headers});
 }
 
-function secureResponse(response, request, env = {}, startedAt = null) {
+function secureResponse(response, request, env = {}, startedAt = null, requestId = null) {
   const secured = applyCloudflareWorkerSecurityHeaders(withCors(response, request, env), request);
-  if (startedAt === null) return secured;
   const headers = new Headers(secured.headers);
-  const duration = Math.max(0, performance.now() - startedAt);
-  headers.set("Server-Timing", "app;dur=" + duration.toFixed(1));
+  if (requestId) headers.set("X-Request-Id", requestId);
+  if (startedAt !== null) {
+    const duration = Math.max(0, performance.now() - startedAt);
+    headers.set("Server-Timing", "app;dur=" + duration.toFixed(1));
+  }
   return new Response(secured.body, {
     status: secured.status,
     statusText: secured.statusText,
     headers,
-  });
-}
-
-class HttpError extends Error {
-  constructor(status, code, message) {
-    super(message);
-    this.status = status;
-    this.code = code;
-  }
-}
-
-function json(data, status = 200, extraHeaders = {}) {
-  return new Response(JSON.stringify(data), {
-    status,
-    headers: { ...JSON_HEADERS, ...extraHeaders },
   });
 }
 
@@ -326,12 +314,12 @@ async function handleAdmin(request, url, application, database, now, env) {
   }
   if (contactMatch && request.method === "PUT") {
     assertSameOrigin(request, url, env);
-    const contact = await application.saveBusinessContact({ ...await readJson(request), id: decodeURIComponent(contactMatch[1]) });
+    const contact = await application.saveBusinessContact({ ...await readJson(request), id: decodePathSegment(contactMatch[1]) });
     return json({ success: true, contact });
   }
   if (contactMatch && request.method === "DELETE") {
     assertSameOrigin(request, url, env);
-    const deleted = await application.deleteBusinessContact(decodeURIComponent(contactMatch[1]));
+    const deleted = await application.deleteBusinessContact(decodePathSegment(contactMatch[1]));
     if (!deleted) throw new HttpError(404, "contact_not_found", "Business contact was not found");
     return json({ success: true, deleted: true });
   }
@@ -352,7 +340,7 @@ async function handleAdmin(request, url, application, database, now, env) {
   if (customerMatch && request.method === "PUT") {
     assertSameOrigin(request, url, env);
     try {
-      const customer = await application.saveCustomer({ ...await readJson(request), id: decodeURIComponent(customerMatch[1]) });
+      const customer = await application.saveCustomer({ ...await readJson(request), id: decodePathSegment(customerMatch[1]) });
       return json({ success: true, customer });
     } catch (error) {
       if (error instanceof TypeError) throw new HttpError(400, "invalid_customer", error.message);
@@ -365,7 +353,7 @@ async function handleAdmin(request, url, application, database, now, env) {
     if (typeof body.isActive !== "boolean") {
       throw new HttpError(400, "invalid_customer_status", "isActive debe ser verdadero o falso");
     }
-    const customer = await application.setCustomerActive(decodeURIComponent(customerStatusMatch[1]), body.isActive);
+    const customer = await application.setCustomerActive(decodePathSegment(customerStatusMatch[1]), body.isActive);
     if (!customer) throw new HttpError(404, "customer_not_found", "El cliente no existe");
     return json({ success: true, customer });
   }
@@ -385,7 +373,7 @@ async function handleAdmin(request, url, application, database, now, env) {
   if (supplierMatch && request.method === "PUT") {
     assertSameOrigin(request, url, env);
     try {
-      const supplier = await application.saveSupplier({ ...await readJson(request), id: decodeURIComponent(supplierMatch[1]) });
+      const supplier = await application.saveSupplier({ ...await readJson(request), id: decodePathSegment(supplierMatch[1]) });
       return json({ success: true, supplier });
     } catch (error) {
       if (error instanceof TypeError) throw new HttpError(400, "invalid_supplier", error.message);
@@ -396,12 +384,12 @@ async function handleAdmin(request, url, application, database, now, env) {
     assertSameOrigin(request, url, env);
     const body = await readJson(request);
     if (typeof body.isActive !== "boolean") throw new HttpError(400, "invalid_supplier_status", "isActive debe ser verdadero o falso");
-    const supplier = await application.setSupplierActive(decodeURIComponent(supplierStatusMatch[1]), body.isActive);
+    const supplier = await application.setSupplierActive(decodePathSegment(supplierStatusMatch[1]), body.isActive);
     if (!supplier) throw new HttpError(404, "supplier_not_found", "El proveedor no existe");
     return json({ success: true, supplier });
   }
   if (supplierProfileMatch && request.method === "GET") {
-    const profile = await application.getSupplierProfile(decodeURIComponent(supplierProfileMatch[1]));
+    const profile = await application.getSupplierProfile(decodePathSegment(supplierProfileMatch[1]));
     if (!profile) throw new HttpError(404, "supplier_not_found", "El proveedor no existe");
     return json({ success: true, profile });
   }
@@ -428,7 +416,7 @@ async function handleAdmin(request, url, application, database, now, env) {
     assertSameOrigin(request, url, env);
     try {
       const purchase = await application.receivePurchaseOrder(
-        decodeURIComponent(purchaseReceiveMatch[1]),
+        decodePathSegment(purchaseReceiveMatch[1]),
         await readJson(request),
       );
       if (!purchase) throw new HttpError(404, "purchase_not_found", "La compra no existe");
@@ -442,12 +430,12 @@ async function handleAdmin(request, url, application, database, now, env) {
     }
   }
   if (purchasePaymentMatch && request.method === "GET") {
-    return json({ success: true, payments: await application.listPurchasePayments(decodeURIComponent(purchasePaymentMatch[1])) });
+    return json({ success: true, payments: await application.listPurchasePayments(decodePathSegment(purchasePaymentMatch[1])) });
   }
   if (purchasePaymentMatch && request.method === "POST") {
     assertSameOrigin(request, url, env);
     try {
-      const result = await application.registerPurchasePayment(decodeURIComponent(purchasePaymentMatch[1]), await readJson(request));
+      const result = await application.registerPurchasePayment(decodePathSegment(purchasePaymentMatch[1]), await readJson(request));
       return json({ success: true, ...result }, 201);
     } catch (error) {
       if (error instanceof PurchasePaymentConflictError) {
@@ -479,7 +467,7 @@ async function handleAdmin(request, url, application, database, now, env) {
   if (photoDeleteMatch && request.method === "DELETE") {
     assertOrigin(request, url, env);
     if (!env?.PHOTOS || typeof env.PHOTOS.delete !== "function") throw new HttpError(503, "photo_storage_unavailable", "El almacenamiento de fotos no está configurado.");
-    const key = decodeURIComponent(photoDeleteMatch[1]);
+    const key = decodePathSegment(photoDeleteMatch[1], { allowSlash: true });
     if (!key.startsWith("products/") || key.includes("..")) throw new HttpError(400, "invalid_photo_key", "La ruta de la imagen no es válida.");
     await env.PHOTOS.delete(key);
     return json({success:true,deleted:true});
@@ -503,28 +491,34 @@ async function handleAdmin(request, url, application, database, now, env) {
     try {
       return json({ success: true, order: await application.createSaleOrder(await readJson(request)) }, 201);
     } catch (error) {
-      throw new HttpError(400, "invalid_sale_order", error.message);
+      if (error instanceof TypeError) throw new HttpError(400, "invalid_sale_order", error.message);
+      throw error;
     }
   }
 
   const creditPaymentsMatch = pathname.match(/^\/api\/admin\/sales\/orders\/([^/]+)\/payments$/u);
   if (creditPaymentsMatch && request.method === "GET") {
     try {
-      return json({ success: true, payments: await application.listSaleOrderPayments(decodeURIComponent(creditPaymentsMatch[1])) });
+      return json({ success: true, payments: await application.listSaleOrderPayments(decodePathSegment(creditPaymentsMatch[1])) });
     } catch (error) {
-      throw new HttpError(404, "credit_payment_history_not_found", error.message);
+      if (error instanceof TypeError) throw new HttpError(404, "credit_payment_history_not_found", error.message);
+      throw error;
     }
   }
   if (creditPaymentsMatch && request.method === "POST") {
     assertSameOrigin(request, url, env);
     try {
       const order = await application.registerCreditPayment(
-        decodeURIComponent(creditPaymentsMatch[1]),
+        decodePathSegment(creditPaymentsMatch[1]),
         await readJson(request),
       );
       return json({ success: true, order }, 201);
     } catch (error) {
-      throw new HttpError(400, "invalid_credit_payment", error.message);
+      if (error instanceof CreditPaymentConflictError) {
+        throw new HttpError(409, "credit_payment_conflict", error.message);
+      }
+      if (error instanceof TypeError) throw new HttpError(400, "invalid_credit_payment", error.message);
+      throw error;
     }
   }
 
@@ -558,7 +552,7 @@ async function handleAdmin(request, url, application, database, now, env) {
   }
   if (operatingExpenseMatch && request.method === "DELETE") {
     assertSameOrigin(request, url, env);
-    const deleted = await application.deleteOperatingExpense(decodeURIComponent(operatingExpenseMatch[1]));
+    const deleted = await application.deleteOperatingExpense(decodePathSegment(operatingExpenseMatch[1]));
     if (!deleted) throw new HttpError(404, "operating_expense_not_found", "El gasto no existe");
     return json({ success: true, deleted: true });
   }
@@ -636,12 +630,15 @@ async function handleAdmin(request, url, application, database, now, env) {
   if (pathname === "/api/admin/sales" && request.method === "POST") {
     assertSameOrigin(request, url, env);
     try { return json({ success: true, sale: await application.createSale(await readJson(request)) }, 201); }
-    catch (error) { throw new HttpError(400, "invalid_sale", error.message); }
+    catch (error) {
+      if (error instanceof TypeError) throw new HttpError(400, "invalid_sale", error.message);
+      throw error;
+    }
   }
   const saleMatch = pathname.match(/^\/api\/admin\/sales\/([^/]+)$/u);
   if (saleMatch && request.method === "DELETE") {
     assertSameOrigin(request, url, env);
-    const deleted = await application.deleteSale(decodeURIComponent(saleMatch[1]));
+    const deleted = await application.deleteSale(decodePathSegment(saleMatch[1]));
     if (!deleted) throw new HttpError(404, "sale_not_found", "La venta no existe");
     return json({ success: true, deleted: true });
   }
@@ -659,13 +656,13 @@ async function handleAdmin(request, url, application, database, now, env) {
   }
   if (productMatch && request.method === "PUT") {
     assertSameOrigin(request, url, env);
-    const productId = decodeURIComponent(productMatch[1]);
+    const productId = decodePathSegment(productMatch[1]);
     const product = await application.updateProduct(productId, await readJson(request));
     return json({ success: true, product });
   }
   if (productMatch && request.method === "DELETE") {
     assertSameOrigin(request, url, env);
-    const productId = decodeURIComponent(productMatch[1]);
+    const productId = decodePathSegment(productMatch[1]);
     const deleted = await application.deleteProduct(productId);
     if (!deleted) throw new HttpError(404, "product_not_found", "Product was not found");
     return json({ success: true, deleted: true });
@@ -680,7 +677,7 @@ async function handleAdmin(request, url, application, database, now, env) {
   }
   if (categoryStatusMatch && request.method === "PATCH") {
     assertSameOrigin(request, url, env);
-    const categoryId = decodeURIComponent(categoryStatusMatch[1]);
+    const categoryId = decodePathSegment(categoryStatusMatch[1]);
     const body = await readJson(request);
     if (typeof body.isActive !== "boolean") {
       throw new HttpError(400, "invalid_category_status", "isActive must be a boolean");
@@ -730,7 +727,7 @@ export async function handleRequest(request, env, { clock } = {}) {
   }
   if (url.pathname.startsWith("/media/") && request.method === "GET") {
     if (!env?.PHOTOS || typeof env.PHOTOS.get !== "function") throw new HttpError(503, "photo_storage_unavailable", "El almacenamiento de fotos no está configurado.");
-    const key = decodeURIComponent(url.pathname.slice("/media/".length));
+    const key = decodePathSegment(url.pathname.slice("/media/".length), { allowSlash: true });
     if (!key.startsWith("products/") || key.includes("..")) throw new HttpError(400, "invalid_photo_key", "La ruta de la imagen no es válida.");
     const object = await env.PHOTOS.get(key);
     if (!object) throw new HttpError(404, "photo_not_found", "La imagen no existe.");
@@ -761,7 +758,7 @@ export async function handleRequest(request, env, { clock } = {}) {
   }
   if (url.pathname.startsWith("/api/catalog/") && request.method === "GET") {
     const database = requireDatabase(env);
-    const slug = decodeURIComponent(url.pathname.slice("/api/catalog/".length));
+    const slug = decodePathSegment(url.pathname.slice("/api/catalog/".length));
     if (!slug || slug.includes("/")) throw new HttpError(400, "invalid_product_slug", "A valid product slug is required");
     const application = createCatalogApplication({ repository: new PostgresCatalogRepository(database) });
     const product = await application.getPublicProduct(slug, {
@@ -781,38 +778,39 @@ export async function handleRequest(request, env, { clock } = {}) {
 export default {
   async fetch(request, env) {
     const requestStartedAt = performance.now();
+    const requestId = resolveRequestId(request);
     const url = new URL(request.url);
     let client = null;
     try {
       if (url.pathname.startsWith("/api/") && request.method === "OPTIONS") {
         if (!isAllowedOrigin(request, env)) {
-          return secureResponse(json({ success:false, error:"origin_rejected", message:"Request origin is not allowed" },403), request, env || {}, requestStartedAt);
+          return secureResponse(json({ success:false, error:"origin_rejected", message:"Request origin is not allowed" },403), request, env || {}, requestStartedAt, requestId);
         }
-        return secureResponse(new Response(null, { status:204 }), request, env, requestStartedAt);
+        return secureResponse(new Response(null, { status:204 }), request, env, requestStartedAt, requestId);
       }
       if (!url.pathname.startsWith("/api/") && !url.pathname.startsWith("/media/")) {
-        if (env?.ASSETS?.fetch) return secureResponse(await env.ASSETS.fetch(request), request, env, requestStartedAt);
-        return secureResponse(json({ success:false, error:"static_assets_not_configured" },404), request, env || {}, requestStartedAt);
+        if (env?.ASSETS?.fetch) return secureResponse(await env.ASSETS.fetch(request), request, env, requestStartedAt, requestId);
+        return secureResponse(json({ success:false, error:"static_assets_not_configured" },404), request, env || {}, requestStartedAt, requestId);
       }
       if (request.method === "POST" &&
           (url.pathname === "/api/auth/login" || url.pathname === "/api/auth/setup")) {
         const rateLimitResponse = await checkOwnerAuthRateLimit(request, env || {}, url.pathname);
-        if (rateLimitResponse) return secureResponse(rateLimitResponse, request, env || {}, requestStartedAt);
+        if (rateLimitResponse) return secureResponse(rateLimitResponse, request, env || {}, requestStartedAt, requestId);
       }
 
       if (request.method === "GET" && (url.pathname === "/api/catalog" || url.pathname.startsWith("/api/catalog/"))) {
         const rateLimitResponse = await checkPublicCatalogRateLimit(request, env || {});
-        if (rateLimitResponse) return secureResponse(rateLimitResponse, request, env || {}, requestStartedAt);
+        if (rateLimitResponse) return secureResponse(rateLimitResponse, request, env || {}, requestStartedAt, requestId);
       }
 
       if (request.method === "POST" && url.pathname === "/api/advisor/fragrance") {
         const rateLimitResponse = await checkPublicAdvisorRateLimit(request, env || {});
-        if (rateLimitResponse) return secureResponse(rateLimitResponse, request, env || {}, requestStartedAt);
+        if (rateLimitResponse) return secureResponse(rateLimitResponse, request, env || {}, requestStartedAt, requestId);
       }
 
       if (request.method === "GET" && url.pathname.startsWith("/media/")) {
         const rateLimitResponse = await checkPublicMediaRateLimit(request, env || {});
-        if (rateLimitResponse) return secureResponse(rateLimitResponse, request, env || {}, requestStartedAt);
+        if (rateLimitResponse) return secureResponse(rateLimitResponse, request, env || {}, requestStartedAt, requestId);
       }
       let requestEnv = env || {};
       if (!requestEnv.DB && requestEnv.DATABASE_URL) {
@@ -821,19 +819,21 @@ export default {
         await client.connect();
         requestEnv = { ...requestEnv, DB:new NeonDatabase(client) };
       }
-      return secureResponse(await handleRequest(request,requestEnv), request, requestEnv, requestStartedAt);
+      return secureResponse(await handleRequest(request,requestEnv), request, requestEnv, requestStartedAt, requestId);
     } catch(error) {
-      let response;
-      if (error instanceof HttpError) response = json({success:false,error:error.code,message:error.message},error.status);
-      else if (error instanceof PhotoUploadError) response = json({success:false,error:error.code,message:error.message},error.status);
-      else if (error instanceof TypeError) response = json({success:false,error:"validation_failed",message:error.message},400);
-      else {
-        console.error(JSON.stringify({level:"error",event:"perfumeria_api_error",message:error instanceof Error?error.message:"Unknown error",path:url.pathname,method:request.method}));
-        response = json({success:false,error:"internal_error",message:"The request could not be completed"},500);
+      const mapped = createErrorResponse(error);
+      if (mapped.shouldLog) {
+        logUnexpectedError(error, { requestId, path: url.pathname, method: request.method });
       }
-      return secureResponse(response, request, env || {}, requestStartedAt);
+      return secureResponse(mapped.response, request, env || {}, requestStartedAt, requestId);
     } finally {
-      if(client) { try { await client.end(); } catch {} }
+      if (client) {
+        try {
+          await client.end();
+        } catch (cleanupError) {
+          logCleanupFailure(cleanupError, { requestId, path: url.pathname, method: request.method });
+        }
+      }
     }
   },
 };
