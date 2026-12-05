@@ -145,10 +145,10 @@ test("segment options are built with DOM APIs rather than a dynamic HTML sink", 
 test("storefront and Admin point to refreshed accessible CSS and JS assets", () => {
   const admin = readFileSync(new URL("../public/admin/index.html", import.meta.url), "utf8");
   assert.ok(html.includes("styles.css?v=20261203-shopify-readable-mobile-v1"));
-  assert.ok(html.includes("store.js?v=20261205-olfactory-notes-v1"));
+  assert.ok(html.includes("store.js?v=20261205-image-lightbox-v1"));
   assert.ok(html.includes("shopify-catalog.css?v=20261204-carrier-buttons-refresh-v3"));
   assert.match(admin, /styles\.css\?v=\d{8}-[a-z0-9-]+/u);
-  assert.ok(html.includes("catalog-sharing.css?v=20261204-block4-a11y-v2"));
+  assert.ok(html.includes("catalog-sharing.css?v=20261205-availability-and-viewer-v1"));
 });
 
 
@@ -190,6 +190,19 @@ test("storefront product category label renders beside product details, never ov
   assert.match(css, /\.product-kind\s*\{[^}]*overflow-wrap:anywhere/u);
 });
 
+
+test("product photo opens a separate fullscreen viewer while details remain a distinct action", () => {
+  const viewer = readFileSync(new URL("../public/assets/product-image-lightbox.mjs", import.meta.url), "utf8");
+  const sharingStyles = readFileSync(new URL("../public/assets/catalog-sharing.css", import.meta.url), "utf8");
+  assert.ok(store.includes('<picture class="product-image-frame"'));
+  assert.ok(store.includes("data-image-preview="));
+  assert.ok(store.includes('<button class="product-open" data-product='));
+  assert.ok(viewer.includes('IMAGE_TRIGGER = "[data-image-preview]"'));
+  assert.ok(viewer.includes("event.stopPropagation?.()"));
+  assert.ok(sharingStyles.includes(".product-image-lightbox[open]"));
+  assert.ok(sharingStyles.includes("#product-grid>.product-card{"));
+  assert.ok(sharingStyles.includes("#product-grid>.product-card>.product-open{"));
+});
 
 test("storefront cards and product details show the real public availability state", () => {
   assert.match(detailPage, /getAvailabilityPresentation\(product\.availability\)/u);

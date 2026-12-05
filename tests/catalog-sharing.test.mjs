@@ -11,8 +11,11 @@ import {
 test("public availability has clear states without revealing exact inventory", () => {
   assert.deepEqual(getAvailabilityPresentation("available"), { key: "available", label: "Disponible" });
   assert.deepEqual(getAvailabilityPresentation("on_order"), { key: "on-order", label: "Bajo pedido" });
+  assert.deepEqual(getAvailabilityPresentation("on-order"), { key: "on-order", label: "Bajo pedido" });
+  assert.deepEqual(getAvailabilityPresentation("Bajo pedido"), { key: "on-order", label: "Bajo pedido" });
   assert.deepEqual(getAvailabilityPresentation("out_of_stock"), { key: "out-of-stock", label: "Agotado" });
-  assert.deepEqual(getAvailabilityPresentation(undefined), { key: "available", label: "Disponible" });
+  assert.deepEqual(getAvailabilityPresentation("unknown legacy state"), { key: "unknown", label: "Por confirmar" });
+  assert.deepEqual(getAvailabilityPresentation(undefined), { key: "unknown", label: "Por confirmar" });
 });
 
 test("product inquiry includes product, displayed price and commercial availability only", () => {

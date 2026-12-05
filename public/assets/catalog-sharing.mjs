@@ -1,12 +1,15 @@
+import { normalizeCatalogAvailability } from "./catalog-publication.js?v=20261205-availability-normalization-v1";
+
 const AVAILABILITY = Object.freeze({
   available: Object.freeze({ key: "available", label: "Disponible" }),
   on_order: Object.freeze({ key: "on-order", label: "Bajo pedido" }),
   out_of_stock: Object.freeze({ key: "out-of-stock", label: "Agotado" }),
+  unknown: Object.freeze({ key: "unknown", label: "Por confirmar" }),
 });
 
 export function getAvailabilityPresentation(value) {
-  const key = String(value ?? "").trim().toLowerCase();
-  return AVAILABILITY[key] || AVAILABILITY.available;
+  const key = normalizeCatalogAvailability(value);
+  return AVAILABILITY[key] || AVAILABILITY.unknown;
 }
 
 export function buildProductInquiryMessage({ name, price, availability } = {}) {

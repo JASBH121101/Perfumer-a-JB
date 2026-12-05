@@ -5,7 +5,7 @@ const OLFACTORY_NOTE_FIELDS = new Set(["topNotes", "heartNotes", "baseNotes"]);
 let productImageFramingUiPromise = null;
 async function frameAdminProductImage(image, frameElement, { timeoutMs = 0 } = {}) {
   if (!productImageFramingUiPromise) {
-    productImageFramingUiPromise = import("./product-image-framing-ui.js?v=20261204-reuse-decoded-image-v2").catch(error => {
+    productImageFramingUiPromise = import("./product-image-framing-ui.js?v=20261205-neutral-framing-v1").catch(error => {
       productImageFramingUiPromise = null;
       throw error;
     });
@@ -43,7 +43,7 @@ async function optimizeProductImageFile(file) {
 }
 let catalogPdfModulePromise = null;
 async function loadCatalogPdfModule() {
-  catalogPdfModulePromise ||= import("./catalog-pdf.js?v=20261205-olfactory-notes-v1");
+  catalogPdfModulePromise ||= import("./catalog-pdf.js?v=20261205-availability-normalization-v1");
   return catalogPdfModulePromise;
 }
 let catalogTransferModulePromise = null;
@@ -1635,8 +1635,8 @@ function openEditor(product=null) {
   form.elements.name.value=product?.name||"";
   form.elements.categoryId.value=categoryId;
   form.elements.description.value=product?.description||"";
-  const availability=String(product?.attributes?.availability??"").toLocaleLowerCase("es");
-  form.elements["attribute:availability"].value=availability==="on_order"||availability==="bajo pedido"?"on_order":"available";
+  const availability=String(product?.attributes?.availability??"").normalize("NFD").replace(/[\u0300-\u036f]/gu,"").toLocaleLowerCase("es").replace(/[\s-]+/gu,"_");
+  form.elements["attribute:availability"].value=["on_order","bajo_pedido","por_encargo","pedido"].includes(availability)?"on_order":"available";
   const statusField=form.elements.status;
   const inactiveStatusOption=statusField.querySelector('option[value="inactive"]');
   const publishedStatusOption=statusField.querySelector('option[value="published"]');

@@ -1,7 +1,8 @@
 import { formatCatalogPrice, getCatalogCategoryLabel, getInspirationLabel, getProductTypeLabel } from "./catalog-options.js?v=20261204-fragrance-terms-v2";
+import { initializeProductImageLightbox } from "./product-image-lightbox.mjs?v=20261205-image-lightbox-v1";
 import { initializeProductHistoryNavigation } from "./product-history-navigation.mjs?v=20261204-search-history-v1";
-import { frameProductImages } from "./product-image-framing-ui.js?v=20261204-reuse-decoded-image-v2";
-import { buildProductInquiryMessage, getAvailabilityPresentation } from "./catalog-sharing.mjs?v=20261203-treinta-catalog-v1";
+import { frameProductImages } from "./product-image-framing-ui.js?v=20261205-neutral-framing-v1";
+import { buildProductInquiryMessage, getAvailabilityPresentation } from "./catalog-sharing.mjs?v=20261205-availability-normalization-v1";
 import { initializeCatalogCommercialUI } from "./catalog-commercial-ui.mjs?v=20261204-fragrance-terms-v2";
 import { initializeProductDetailPage } from "./product-detail-page.mjs?v=20261205-olfactory-notes-v1";
 import {
@@ -11,6 +12,7 @@ import {
   readShopifyCatalogRoute,
 } from "./shopify-catalog.mjs?v=20261203-shopify-navigation-v1";
 const $ = selector => document.querySelector(selector);
+initializeProductImageLightbox({ root: $("#product-grid") });
 const apiBaseUrl = String(globalThis.PERFUMERIA_CONFIG?.apiBaseUrl ?? "").trim();
 const API_ROOT = apiBaseUrl
   ? new URL(apiBaseUrl.endsWith("/") ? apiBaseUrl : apiBaseUrl + "/")
@@ -205,12 +207,12 @@ function renderProducts(products) {
     const availability = getAvailabilityPresentation(product.availability);
     const cover = (product.images || []).map(publicImageUrl).find(Boolean);
     const visual = cover
-      ? '<div class="product-visual has-image" data-product-image-frame><img data-product-image-frame src="' + escapeHtml(cover) + '" alt="' + escapeHtml(product.name) + '" width="1000" height="1000" loading="' + (index < 2 ? "eager" : "lazy") + '" decoding="async"' + (index === 0 ? ' fetchpriority="high"' : "") + '></div>'
+      ? '<div class="product-visual has-image"><button class="product-image-open" type="button" data-image-preview="' + escapeHtml(cover) + '" data-image-alt="' + escapeHtml(product.name) + '" aria-label="Ampliar fotografía de ' + escapeHtml(product.name) + '"><picture class="product-image-frame" data-product-image-frame><img data-product-image-frame src="' + escapeHtml(cover) + '" alt="" width="1000" height="1000" loading="' + (index < 2 ? "eager" : "lazy") + '" decoding="async"' + (index === 0 ? ' fetchpriority="high"' : "") + '></picture></button></div>'
       : '<div class="product-visual" aria-hidden="true"></div>';
     return `
       <article class="product-card">
-        <button class="product-open" data-product="${escapeHtml(product.slug)}"  style="display:block;width:100%;padding:0;border:0;background:none;text-align:left">
-          ${visual}
+        ${visual}
+        <button class="product-open" data-product="${escapeHtml(product.slug)}" style="display:block;width:100%;padding:0;border:0;background:none;text-align:left">
           <div class="product-info">
             <div class="product-kind">${escapeHtml(getCatalogCategoryLabel(product.categoryName) || getProductTypeLabel(product.productType) || "Fragancia")}</div>
             <div class="product-category">${escapeHtml(product.attributes?.brand || getProductTypeLabel(product.productType) || "Fragancia")}</div>
