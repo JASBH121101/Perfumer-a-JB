@@ -171,7 +171,8 @@ export function analyzeProductImagePixels({ width, height, data } = {}) {
   const boundsHeight = bounds ? bounds.bottom - bounds.top : 1;
   const meaningfulWhitespace = boundsWidth <= 0.94 || boundsHeight <= 0.94;
   const canAutoFrame = Boolean(bounds && meaningfulWhitespace &&
-    (backgroundType === "transparent" || backgroundType === "uniform-light"));
+    (backgroundType === "transparent" || backgroundType === "uniform-light" ||
+      backgroundType === "uniform-neutral"));
 
   return Object.freeze({
     backgroundType,
