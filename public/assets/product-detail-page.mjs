@@ -129,7 +129,7 @@ export function initializeProductDetailPage(dependencies) {
       const images = (product.images || []).map(publicImageUrl).filter(Boolean);
       const firstImageAlt = product.name + " · foto 1";
       const gallery = images.length
-        ? '<div class="detail-gallery">' +
+        ? '<div class="detail-gallery' + (images.length === 1 ? ' detail-gallery-single' : '') + '">' +
           '<button id="product-main-image-open" class="detail-gallery-main detail-image-frame" type="button" data-image-preview="' + escapeHtml(images[0]) + '" data-image-alt="' + escapeHtml(firstImageAlt) + '" aria-label="Ampliar fotografía de ' + escapeHtml(firstImageAlt) + '">' +
             '<img id="product-main-image" data-product-image-frame src="' + escapeHtml(images[0]) + '" alt="' + escapeHtml(firstImageAlt) + '" width="1200" height="1200" fetchpriority="high">' +
           '</button>' +
