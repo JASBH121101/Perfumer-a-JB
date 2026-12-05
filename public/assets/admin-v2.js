@@ -1461,7 +1461,10 @@ function renderTemplateField([key,label,type,options],values={}){
   const required=isInspirationField||isCommercialFamily?' required aria-required="true"':"";
   const requiredMark=isInspirationField||isCommercialFamily?' <span class="required-mark" aria-hidden="true">*</span>':"";
   if(type==="select") return `<label>${escapeHtml(label)}${requiredMark}<select name="attribute:${key}"${required}><option value="">Seleccionar</option>${options.map(option=>`<option value="${escapeHtml(option)}" ${value===option?"selected":""}>${escapeHtml(key==="classification"&&option==="Inspiración"?"Inspiración":key==="concentration"?getConcentrationLabel(option):option)}</option>`).join("")}</select></label>`;
-  if(type==="textarea") return `<label>${escapeHtml(label)}${requiredMark}<textarea name="attribute:${key}" rows="3"${required}>${escapeHtml(value)}</textarea></label>`;
+  if(type==="textarea") {
+    const noteHint=isOlfactoryNoteField?' placeholder="Una nota por línea"':"";
+    return `<label>${escapeHtml(label)}${requiredMark}<textarea name="attribute:${key}" rows="3"${required}${noteHint}>${escapeHtml(value)}</textarea></label>`;
+  }
   return `<label>${escapeHtml(label)}${requiredMark}<input name="attribute:${key}" type="${type}" ${type==="number"?'step="any" min="0"':""}${required} value="${escapeHtml(value)}"></label>`;
 }
 function renderTemplateFields(categoryId, values={}){
