@@ -34,6 +34,11 @@ const products = [
     catalogCategoryId: "cat-hidden", productType: "perfume", status: "published",
     attributes: { brand: "Private" }, images: [], tags: [],
   },
+  {
+    id: "p-5", slug: "unpublished-product", name: "Unpublished Product", categoryId: "perfumes",
+    catalogCategoryId: "cat-frag", productType: "perfume", status: "inactive",
+    attributes: { brand: "Private", audience: "Mujer" }, images: [], tags: [],
+  },
 ];
 const contacts = [
   { id: "main", phone: "+505 8888-1111", isPrimary: true, showPublic: true },
