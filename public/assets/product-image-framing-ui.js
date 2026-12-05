@@ -1,4 +1,4 @@
-import { analyzeProductImage, calculateProductImageFrame } from "./product-image-framing.js";
+import { analyzeProductImage, calculateProductImageFrame } from "./product-image-framing.js?v=20261205-neutral-framing-v1";
 
 const analysisCache = new Map();
 const MAX_CACHED_ANALYSES = 240;
