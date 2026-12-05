@@ -1,3 +1,7 @@
+import { serializeOlfactoryNotes } from "./olfactory-notes.js?v=20261205-olfactory-notes-v1";
+
+const OLFACTORY_NOTE_FIELDS = new Set(["topNotes", "heartNotes", "baseNotes"]);
+
 let productImageFramingUiPromise = null;
 async function frameAdminProductImage(image, frameElement, { timeoutMs = 0 } = {}) {
   if (!productImageFramingUiPromise) {
@@ -39,7 +43,7 @@ async function optimizeProductImageFile(file) {
 }
 let catalogPdfModulePromise = null;
 async function loadCatalogPdfModule() {
-  catalogPdfModulePromise ||= import("./catalog-pdf.js?v=20261204-fragrance-terms-v2");
+  catalogPdfModulePromise ||= import("./catalog-pdf.js?v=20261205-olfactory-notes-v1");
   return catalogPdfModulePromise;
 }
 let catalogTransferModulePromise = null;
@@ -1449,12 +1453,21 @@ function renderTemplateField([key,label,type,options],values={}){
   const isInspirationField=key==="inspiredBy"||key==="inspiredBrand";
   if(isInspirationField&&!isInspirationClassification(values.classification))return "";
   if(key==="commercialFamily"&&values.classification!=="Original")return "";
-  const value=values[key]??"";
+  const isOlfactoryNoteField=OLFACTORY_NOTE_FIELDS.has(key);
+  const value=isOlfactoryNoteField ? serializeOlfactoryNotes(values[key]) : values[key]??"";
   const isCommercialFamily=key==="commercialFamily";
   const required=isInspirationField||isCommercialFamily?' required aria-required="true"':"";
   const requiredMark=isInspirationField||isCommercialFamily?' <span class="required-mark" aria-hidden="true">*</span>':"";
   if(type==="select") return `<label>${escapeHtml(label)}${requiredMark}<select name="attribute:${key}"${required}><option value="">Seleccionar</option>${options.map(option=>`<option value="${escapeHtml(option)}" ${value===option?"selected":""}>${escapeHtml(key==="classification"&&option==="Inspiración"?"Inspiración":key==="concentration"?getConcentrationLabel(option):option)}</option>`).join("")}</select></label>`;
-  if(type==="textarea") return `<label>${escapeHtml(label)}${requiredMark}<textarea name="attribute:${key}" rows="3"${required}>${escapeHtml(value)}</textarea></label>`;
+  if(type==="textarea") {
+    const noteAttributes=isOlfactoryNoteField
+      ? ` rows="5" placeholder="Una nota por línea" aria-describedby="${key}-notes-help"`
+      : ' rows="3"';
+    const noteHelp=isOlfactoryNoteField
+      ? `<small id="${key}-notes-help" class="muted olfactory-notes-help">Escribí una nota y presioná Enter para agregar la siguiente.</small>`
+      : "";
+    return `<label>${escapeHtml(label)}${requiredMark}<textarea name="attribute:${key}"${noteAttributes}${required}>${escapeHtml(value)}</textarea>${noteHelp}</label>`;
+  }
   return `<label>${escapeHtml(label)}${requiredMark}<input name="attribute:${key}" type="${type}" ${type==="number"?'step="any" min="0"':""}${required} value="${escapeHtml(value)}"></label>`;
 }
 function renderTemplateFields(categoryId, values={}){
@@ -1492,7 +1505,8 @@ function renderTemplateFields(categoryId, values={}){
 function collectTemplateAttributeValues(){
   const values={};
   $("#attribute-fields").querySelectorAll('[name^="attribute:"]').forEach(field=>{
-    values[field.name.slice(10)]=field.value;
+    const key=field.name.slice(10);
+    values[key]=OLFACTORY_NOTE_FIELDS.has(key) ? serializeOlfactoryNotes(field.value) : field.value;
   });
   return values;
 }
