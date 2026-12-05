@@ -26,7 +26,9 @@ class FakeElement {
     this.listeners.set(name, (this.listeners.get(name) || []).filter(item => item !== callback));
   }
   dispatch(name, event = {}) {
-    for (const callback of this.listeners.get(name) || []) callback({ target: this, ...event });
+    const dispatched = { target: this, ...event };
+    for (const callback of this.listeners.get(name) || []) callback(dispatched);
+    return dispatched;
   }
   append(...items) { this.children.push(...items); }
   remove() { this.removed = true; }
@@ -66,13 +68,13 @@ test("opens the selected product photo in a modal viewer without triggering prod
   trigger.dataset.imagePreview = "https://assets.example.test/santal.webp";
   trigger.dataset.imageAlt = "Santal 33";
   const event = clickEvent(trigger);
-  root.dispatch("click", event);
+  const dispatched = root.dispatch("click", event);
 
   assert.equal(viewer.dialog.open, true);
   assert.equal(viewer.image.src, "https://assets.example.test/santal.webp");
   assert.equal(viewer.image.alt, "Santal 33");
-  assert.equal(event.defaultPrevented, true);
-  assert.equal(event.propagationStopped, true);
+  assert.equal(dispatched.defaultPrevented, true);
+  assert.equal(dispatched.propagationStopped, true);
 });
 
 test("closes the viewer and releases the image reference", () => {
