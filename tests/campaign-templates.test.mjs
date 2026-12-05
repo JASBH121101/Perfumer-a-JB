@@ -77,6 +77,15 @@ test("Each seasonal campaign resolves its own art direction and renders a campai
   assert.equal(motifs.size, campaigns.length, "Every campaign has its own recognizable decorative motif");
 });
 
+test("campaign identity is carried into the product cards as well as the hero", () => {
+  const products = [{ id: "test", name: "Fragancia de prueba", status: "published", productType: "perfume", attributes: {} }];
+  for (const id of ["valentines","mothers-day","fathers-day","agostinas","independence","halloween","black-november","christmas","custom"]) {
+    const html = buildCatalogPdfHtml({ products, design: { campaignId: id } });
+    assert.ok(html.includes("body.pdf-campaign-" + id + " .product-card"), id + " styles the product cards");
+    assert.ok(html.includes("body.pdf-campaign-" + id + " .section-title"), id + " styles section headings");
+  }
+});
+
 test("PDF templates have separate composition rules, including Minimalista", () => {
   const admin = readFileSync(new URL("../public/admin/index.html", import.meta.url), "utf8");
   const pdf = readFileSync(new URL("../public/assets/catalog-pdf.js", import.meta.url), "utf8");
