@@ -275,8 +275,8 @@ function renderProduct(product, {
   const inspirationBrand = isInspiration ? clean(attributes.inspiredBrand) : "";
   const commercialBrand = !isInspiration ? clean(attributes.brand) : "";
   const availability = availabilityOf(product);
-  const status = availability === "on_order" ? "Bajo pedido" : availability === "out_of_stock" ? "Agotado" : "Disponible";
-  const statusClass = availability === "on_order" ? "on-order" : availability === "out_of_stock" ? "out-of-stock" : "available";
+  const status = availability === "on_order" ? "Bajo pedido" : availability === "out_of_stock" ? "Agotado" : availability === "unknown" ? "Por confirmar" : "Disponible";
+  const statusClass = availability === "on_order" ? "on-order" : availability === "out_of_stock" ? "out-of-stock" : availability === "unknown" ? "unknown" : "available";
   const details = productDetails(product, allProducts);
   const notes = productNotes(product);
   const visual = image
