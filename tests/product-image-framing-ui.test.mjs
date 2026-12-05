@@ -142,8 +142,8 @@ test("Admin editor and public catalog both invoke the shared framing helper", as
   assert.ok(productDetailPage.includes("detail-image-frame"));
   assert.ok(productDetailPage.includes("data-image-preview"));
   assert.ok(productDetailPage.includes('previewButton.setAttribute("data-image-preview", images[index])'));
-  assert.doesNotMatch(commercialUi, /frameProductImages|openPublicCatalogPdf|catalog-pdf\\.js/u, "public commercial UI must not contain PDF generation or its image-processing pipeline");
-  assert.match(storefront, /frameProductImages\\(grid\\)/u, "public product cards continue using the shared image-framing helper");
+  assert.doesNotMatch(commercialUi, /frameProductImages|openPublicCatalogPdf|catalog-pdf\.js/u, "public commercial UI must not contain PDF generation or its image-processing pipeline");
+  assert.match(storefront, /frameProductImages\(grid\)/u, "public product cards continue using the shared image-framing helper");
   assert.match(adminHtml, /id="export-pdf"[^>]*>Generar PDF/u, "PDF generation remains available in Admin");
   assert.ok(productDetailPage.includes("detail-gallery-single"));
   assert.ok(productDetailPage.includes('frameProductImages($("#product-detail"))'));
