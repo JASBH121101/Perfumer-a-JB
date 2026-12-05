@@ -146,7 +146,7 @@ function publicProduct(product, {
         // public badge without adding it to the customer-facing attributes.
         attributes: {
           ...publicProduct.attributes,
-          availability: product.attributes?.availability,
+          availability: product.attributes?.availability ?? product.availability,
         },
         stockQuantity: product.stockQuantity ?? product.stock_quantity,
       },
