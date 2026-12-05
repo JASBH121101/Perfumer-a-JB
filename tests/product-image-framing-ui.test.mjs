@@ -135,7 +135,7 @@ test("Admin editor and public catalog both invoke the shared framing helper", as
   assert.ok(productDetailPage.includes("detail-image-frame"));
   assert.ok(productDetailPage.includes('frameProductImages($("#product-detail"))'));
   assert.ok(styles.includes(".product-image-card-visual>img"));
-  assert.match(storeHtml, /catalog-sharing\\.css\\?v=\\d{8}-[a-z0-9-]+/u);
+  assert.match(storeHtml, /catalog-sharing\.css\?v=\d{8}-[a-z0-9-]+/u);
   assert.ok(adminHtml.includes("catalog-sharing.css?v=20261205-availability-and-viewer-v1"));
   assert.ok(styles.includes(".detail-image-frame>img"));
   assert.ok(styles.includes(".product-visual img.is-subject-framed"));
