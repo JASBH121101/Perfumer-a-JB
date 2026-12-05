@@ -127,9 +127,12 @@ export function initializeProductDetailPage(dependencies) {
           tags.map(tag => '<span>' + escapeHtml(tag) + '</span>').join("") + '</div>'
         : "";
       const images = (product.images || []).map(publicImageUrl).filter(Boolean);
+      const firstImageAlt = product.name + " · foto 1";
       const gallery = images.length
         ? '<div class="detail-gallery">' +
-          '<figure class="detail-gallery-main detail-image-frame"><img id="product-main-image" data-product-image-frame src="' + escapeHtml(images[0]) + '" alt="' + escapeHtml(product.name + " · foto 1") + '" width="1200" height="1200" fetchpriority="high"></figure>' +
+          '<button id="product-main-image-open" class="detail-gallery-main detail-image-frame" type="button" data-image-preview="' + escapeHtml(images[0]) + '" data-image-alt="' + escapeHtml(firstImageAlt) + '" aria-label="Ampliar fotografía de ' + escapeHtml(firstImageAlt) + '">' +
+            '<img id="product-main-image" data-product-image-frame src="' + escapeHtml(images[0]) + '" alt="' + escapeHtml(firstImageAlt) + '" width="1200" height="1200" fetchpriority="high">' +
+          '</button>' +
           (images.length > 1
             ? '<div class="detail-gallery-thumbnails" role="group" aria-label="Fotografías de ' + escapeHtml(product.name) + '">' +
               images.map((src, index) => '<button class="detail-gallery-thumb' + (index === 0 ? ' is-active' : '') + '" type="button" data-product-image-index="' + index + '" aria-label="Ver foto ' + (index + 1) + '" aria-pressed="' + (index === 0 ? 'true' : 'false') + '"><img src="' + escapeHtml(src) + '" alt="" width="180" height="180" loading="lazy"></button>').join("") +
@@ -179,6 +182,12 @@ export function initializeProductDetailPage(dependencies) {
           if (!Number.isInteger(index) || !images[index] || !image) return;
           image.src = images[index];
           image.alt = product.name + " · foto " + (index + 1);
+          const previewButton = $("#product-main-image-open");
+          if (previewButton) {
+            previewButton.setAttribute("data-image-preview", images[index]);
+            previewButton.setAttribute("data-image-alt", image.alt);
+            previewButton.setAttribute("aria-label", "Ampliar fotografía de " + image.alt);
+          }
           $("#product-detail").querySelectorAll("[data-product-image-index]").forEach(thumb => {
             const active = thumb === button;
             thumb.classList.toggle("is-active", active);
