@@ -16,7 +16,8 @@ import {
 } from "../platform/admin-auth.mjs";
 import { setupOwner, getSetupStatus, login } from "./authentication.mjs";
 
-const DEFAULT_ALLOWED_ORIGINS = ["halue = clock ? clock() : new Date();
+function nowFrom(clock) {
+  const value = clock ? clock() : new Date();
   return value instanceof Date ? value : new Date(value);
 }
 
