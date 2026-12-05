@@ -43,7 +43,7 @@ async function optimizeProductImageFile(file) {
 }
 let catalogPdfModulePromise = null;
 async function loadCatalogPdfModule() {
-  catalogPdfModulePromise ||= import("./catalog-pdf.js?v=20261205-seasonal-campaign-visual-v1");
+  catalogPdfModulePromise ||= import("./catalog-pdf.js?v=20261205-pdf-preview-card-height-v2");
   return catalogPdfModulePromise;
 }
 let catalogTransferModulePromise = null;
@@ -1869,7 +1869,31 @@ async function generateCatalogPdf({ printImmediately = false, design = {} } = {}
     message("#admin-message", "El navegador bloqueó la vista previa. Permití las ventanas emergentes para este sitio e intentá de nuevo.", true);
     return;
   }
-  const { buildCatalogPdfHtml, filterCatalogProductsForPdf } = await loadCatalogPdfModule();
+  printWindow.document.open();
+  printWindow.document.write('<!doctype html><html lang="es"><meta charset="utf-8"><title>Preparando catálogo</title><body style="font:16px Arial,sans-serif;padding:24px;color:#251e18"><h1 style="font-size:22px">Preparando el catálogo de Perfumería JB…</h1><p>Estamos cargando los productos y las fotografías.</p></body></html>');
+  printWindow.document.close();
+  const showPreviewError = error => {
+    if (printWindow.closed) return;
+    const detail = error instanceof Error ? error.message : "Error inesperado al preparar el PDF.";
+    const panel = printWindow.document.createElement("main");
+    panel.style.cssText = "max-width:680px;margin:10vh auto;padding:28px;border:1px solid #decfbd;border-radius:12px;background:#fffaf3;color:#251e18;font:16px/1.5 Arial,sans-serif";
+    const heading = printWindow.document.createElement("h1");
+    heading.textContent = "No se pudo abrir la vista previa";
+    const description = printWindow.document.createElement("p");
+    description.textContent = detail;
+    const hint = printWindow.document.createElement("p");
+    hint.textContent = "Cerrá esta ventana y volvé a intentar generar el catálogo desde Perfumería JB.";
+    const close = printWindow.document.createElement("button");
+    close.type = "button";
+    close.textContent = "Cerrar";
+    close.style.cssText = "padding:9px 16px;border:1px solid #9a7442;border-radius:8px;background:#251e18;color:#fff;font:600 14px Arial,sans-serif";
+    close.addEventListener("click", () => printWindow.close());
+    panel.append(heading, description, hint, close);
+    printWindow.document.body.replaceChildren(panel);
+    printWindow.document.title = "Error al preparar el catálogo PDF";
+  };
+  try {
+    const { buildCatalogPdfHtml, filterCatalogProductsForPdf } = await loadCatalogPdfModule();
   const filters = {
     availability: $("#pdf-availability")?.value || "both",
     classification: $("#pdf-classification")?.value || "all",
@@ -1896,21 +1920,28 @@ async function generateCatalogPdf({ printImmediately = false, design = {} } = {}
     selectedCategory ? "Categoría: " + selectedCategory.name : "",
   ].filter(Boolean);
   const officialLogoUrl = new URL("/assets/logo-perfumeria-jb.svg", location.origin).href;
-  const html = buildCatalogPdfHtml({
-    products,
-    allProducts: data.products,
-    categories: data.categories,
-    contacts: data.contacts || [],
-    imageUrl: imageItemSource,
-    logoUrl: officialLogoUrl,
-    design,
-    coverImageUrl: new URL("/assets/pdf-cover-jb.avif", location.origin).href,
-    publicUrl: new URL("../", location.href).href,
-    dateLabel: new Date().toLocaleDateString("es-NI", {
-      year: "numeric", month: "long", day: "numeric",
-    }),
-    filterDescription: filterLabels.join(" · "),
-  });
+  let html;
+  try {
+    html = buildCatalogPdfHtml({
+      products,
+      allProducts: data.products,
+      categories: data.categories,
+      contacts: data.contacts || [],
+      imageUrl: imageItemSource,
+      logoUrl: officialLogoUrl,
+      design,
+      coverImageUrl: new URL("/assets/pdf-cover-jb.avif", location.origin).href,
+      publicUrl: new URL("../", location.href).href,
+      dateLabel: new Date().toLocaleDateString("es-NI", {
+        year: "numeric", month: "long", day: "numeric",
+      }),
+      filterDescription: filterLabels.join(" · "),
+    });
+  } catch (error) {
+    showPreviewError(error);
+    message("#admin-message", error instanceof Error ? error.message : "No se pudo construir el catálogo PDF.", true);
+    return;
+  }
   printWindow.document.open();
   printWindow.document.write(html);
   printWindow.document.close();
@@ -1975,8 +2006,15 @@ async function generateCatalogPdf({ printImmediately = false, design = {} } = {}
     if (printImmediately) printWindow.print();
   };
   // Start immediately after document.close(); the popup load event can fire before a listener is attached.
-  void waitForAssets();
+  void waitForAssets().catch(error => {
+    showPreviewError(error);
+    message("#admin-message", error instanceof Error ? error.message : "No se pudo preparar la vista previa PDF.", true);
+  });
   message("#admin-message", products.length + " productos preparados. Revisá la vista previa antes de guardar el PDF.");
+  } catch (error) {
+    showPreviewError(error);
+    message("#admin-message", error instanceof Error ? error.message : "No se pudo abrir la vista previa del catálogo PDF.", true);
+  }
 }
 function readPdfDesignOptions() {
   return {
