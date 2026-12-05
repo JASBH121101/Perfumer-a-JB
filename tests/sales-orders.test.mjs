@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createCatalogApplication } from "../src/application/catalog-application.mjs";
 import { PostgresCatalogRepository } from "../src/platform/postgres-catalog-repository.mjs";
+import { createMemoryRepository } from "./helpers/sales-orders-memory-repository.mjs";
 
 function createMemoryRepository() {
   const state = {
