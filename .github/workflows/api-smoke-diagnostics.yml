@@ -128,6 +128,22 @@ jobs:
               if (catalog.response.status !== 200 || catalog.json?.success !== true) {
                 fail("Public catalog route failed for " + origin);
               }
+              const catalogProducts = Array.isArray(catalog.json?.products) ? catalog.json.products : [];
+              if (!catalogProducts.length) {
+                fail("Public catalog did not return a products array for " + origin);
+              }
+              for (const slug of ["divine", "santal-33", "invictus-clasico", "yara-candy"]) {
+                const product = catalogProducts.find(item => item.slug === slug);
+                if (!product) {
+                  fail("Expected published product was missing from the live catalog: " + slug);
+                } else if (product.availability !== "on_order") {
+                  fail("Live catalog must project on_order for " + slug + "; received " + String(product.availability));
+                }
+              }
+              const audiences = new Set(catalogProducts.map(item => item.attributes?.audience).filter(Boolean));
+              for (const audience of ["Hombre", "Mujer", "Unisex"]) {
+                if (!audiences.has(audience)) fail("Live catalog is missing the saved audience classification: " + audience);
+              }
 
               const sessionRoute = await request("/auth/me", { headers: { Origin: origin, Accept: "application/json" } });
               if (sessionRoute.response.status !== 401 || sessionRoute.json?.error !== "authentication_required") {
