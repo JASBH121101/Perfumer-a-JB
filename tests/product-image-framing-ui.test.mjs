@@ -144,6 +144,8 @@ test("Admin editor and public catalog both invoke the shared framing helper", as
   assert.ok(productDetailPage.includes('previewButton.setAttribute("data-image-preview", images[index])'));
   assert.ok(commercialUi.includes('import { frameProductImages } from "./product-image-framing-ui.js?v=20261205-neutral-framing-v2";'));
   assert.ok(commercialUi.includes("await frameProductImages(printWindow.document)"));
+  assert.ok(commercialUi.indexOf("await frameProductImages(printWindow.document)") < commercialUi.indexOf("if (printButton) printButton.disabled = false"), "PDF print must stay disabled until image framing is complete");
+  assert.ok(productDetailPage.includes("detail-gallery-single"));
   assert.ok(productDetailPage.includes('frameProductImages($("#product-detail"))'));
   assert.ok(styles.includes(".product-image-card-visual>img"));
   assert.match(storeHtml, /catalog-sharing\.css\?v=\d{8}-[a-z0-9-]+/u);
