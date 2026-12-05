@@ -230,7 +230,7 @@ test("product page presents gallery, olfactory notes and real related products",
   assert.match(detailPage, /id="product-main-image"/u);
   assert.match(detailPage, /data-product-image-index/u);
   assert.match(detailPage, /function relatedProductMarkup\(product\)/u);
-  assert.match(detailPage, /audienceLabel\(item\.attributes\?\.audience\)/u);
+  assert.match(detailPage, /normalizeRelatedProductAudience\(item\.attributes\?\.audience\)/u);
   assert.match(detailPage, /related-product-audience/u);
   assert.match(detailPage, /\["Hombre", "Mujer", "Unisex"\]/u);
   assert.match(shopifyCss, /\.related-product-audience\{[\s\S]*?border-radius:999px/u);
