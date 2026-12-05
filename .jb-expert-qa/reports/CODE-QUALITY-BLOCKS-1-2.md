@@ -64,4 +64,4 @@ Se añadieron pruebas unitarias para los mapeadores y plantillas SQL. La baterí
 
 ## Validación pendiente
 
-Se añadieron tres pruebas unitarias para normalización de texto, slugs, escape de patrones LIKE, parseo JSON y agrupación de precios multimoneda. También existe cobertura de integración previa para el contrato del repositorio. La ejecución de la suite completa de este PR y la nueva certificación JB Expert QA siguen pendientes. No se cambió ningún umbral ni regla del auditor.
+Se añadieron cuatro pruebas unitarias para normalización de texto, slugs, escape de patrones LIKE, parseo JSON y agrupación de precios multimoneda. También existe cobertura de integración previa para el contrato del repositorio. La ejecución de la suite completa de este PR y la nueva certificación JB Expert QA siguen pendientes. No se cambió ningún umbral ni regla del auditor.
