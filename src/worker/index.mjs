@@ -832,7 +832,19 @@ export default {
       }
       return secureResponse(response, request, env || {}, requestStartedAt);
     } finally {
-      if(client) { try { await client.end(); } catch {} }
+      if (client) {
+        try {
+          await client.end();
+        } catch (error) {
+          console.error(JSON.stringify({
+            level: "warn",
+            event: "neon_client_close_failed",
+            errorName: error instanceof Error ? error.name : "UnknownError",
+            path: url.pathname,
+            method: request.method,
+          }));
+        }
+      }
     }
   },
 };

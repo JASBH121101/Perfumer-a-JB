@@ -27,3 +27,38 @@ test("Neon batch wraps writes in a transaction and rolls back on error",async()=
   await assert.rejects(()=>db.batch([{sql:"BROKEN",values:[]}]),/query failed/u);
   assert.deepEqual(calls,["BEGIN","BROKEN","ROLLBACK"]);
 });
+
+
+test("Neon batch preserves the original failure and records a rollback failure", async () => {
+  const originalError = new Error("statement failed");
+  const rollbackError = new Error("rollback failed");
+  const calls = [];
+  const client = {
+    async query(sql) {
+      calls.push(sql);
+      if (sql === "BROKEN") throw originalError;
+      if (sql === "ROLLBACK") throw rollbackError;
+      return { rows: [], rowCount: 0 };
+    },
+  };
+  const db = new NeonDatabase(client);
+  const originalConsoleError = console.error;
+  const logs = [];
+  console.error = value => logs.push(value);
+  try {
+    await assert.rejects(
+      () => db.batch([{ sql: "BROKEN", values: [] }]),
+      error => error === originalError,
+    );
+  } finally {
+    console.error = originalConsoleError;
+  }
+  assert.deepEqual(calls, ["BEGIN", "BROKEN", "ROLLBACK"]);
+  assert.equal(logs.length, 1);
+  assert.deepEqual(JSON.parse(logs[0]), {
+    level: "error",
+    event: "neon_transaction_rollback_failed",
+    originalErrorName: "Error",
+    rollbackErrorName: "Error",
+  });
+});

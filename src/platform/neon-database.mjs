@@ -49,7 +49,16 @@ export class NeonDatabase {
       await this.client.query("COMMIT");
       return results;
     } catch (error) {
-      try { await this.client.query("ROLLBACK"); } catch {}
+      try {
+        await this.client.query("ROLLBACK");
+      } catch (rollbackError) {
+        console.error(JSON.stringify({
+          level: "error",
+          event: "neon_transaction_rollback_failed",
+          originalErrorName: error instanceof Error ? error.name : "UnknownError",
+          rollbackErrorName: rollbackError instanceof Error ? rollbackError.name : "UnknownError",
+        }));
+      }
       throw error;
     }
   }
