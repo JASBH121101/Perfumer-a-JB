@@ -157,4 +157,6 @@ test("Admin editor and public catalog both invoke the shared framing helper", as
   assert.ok(sharingStyles.includes(".product-image-frame>img"));
   assert.ok(adminHtml.includes("admin-v2.js?v=20261205-pdf-preview-runtime-v2"));
   assert.ok(storeHtml.includes("store.js?v=20261205-pdf-preview-runtime-v2"));
+  assert.ok(storefront.includes('import { initializeCatalogCommercialUI } from "./catalog-commercial-ui.mjs?v=20261205-pdf-preview-runtime-v2";'));
+  assert.ok(commercialUi.includes('await import("./catalog-pdf.js?v=20261205-pdf-preview-card-height-v2")'));
 });
