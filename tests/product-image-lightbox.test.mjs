@@ -89,7 +89,7 @@ test("closes the viewer and releases the image reference", () => {
 test("rejects unsafe or malformed image URLs", () => {
   const { viewer } = setup();
   assert.equal(viewer.open("javascript:alert(1)", "bad"), false);
-  assert.equal(viewer.open("not a valid absolute url :::: ", "bad"), false);
+  assert.equal(viewer.open("https://[", "bad"), false);
   assert.equal(viewer.dialog.open, false);
 });
 
