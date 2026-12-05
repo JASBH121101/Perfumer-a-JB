@@ -5,7 +5,7 @@ const OLFACTORY_NOTE_FIELDS = new Set(["topNotes", "heartNotes", "baseNotes"]);
 let productImageFramingUiPromise = null;
 async function frameAdminProductImage(image, frameElement, { timeoutMs = 0 } = {}) {
   if (!productImageFramingUiPromise) {
-    productImageFramingUiPromise = import("./product-image-framing-ui.js?v=20261204-reuse-decoded-image-v2").catch(error => {
+    productImageFramingUiPromise = import("./product-image-framing-ui.js?v=20261205-neutral-framing-v1").catch(error => {
       productImageFramingUiPromise = null;
       throw error;
     });
@@ -43,7 +43,7 @@ async function optimizeProductImageFile(file) {
 }
 let catalogPdfModulePromise = null;
 async function loadCatalogPdfModule() {
-  catalogPdfModulePromise ||= import("./catalog-pdf.js?v=20261205-olfactory-notes-v1");
+  catalogPdfModulePromise ||= import("./catalog-pdf.js?v=20261205-availability-normalization-v1");
   return catalogPdfModulePromise;
 }
 let catalogTransferModulePromise = null;
