@@ -220,8 +220,8 @@ test("Add-product trigger is an explicit, guarded action registered beside the e
 test("Home dashboard exposes the inventory-by-type chart and renders it from current stock data", () => {
   assert.match(html, /id="inventory-type-chart-heading">Inventario por tipo/u);
   assert.match(html, /id="inventory-type-chart" class="inventory-type-chart" aria-live="polite"/u);
-  assert.match(script, /function renderInventoryTypeChart\(\)/u);
-  assert.match(script, /buildInventoryTypeBreakdown\(data\.products\)/u);
+  assert.match(script, /function renderInventoryTypeChart\(inventoryMetrics\)/u);
+  assert.match(script, /inventoryMetrics\.typeBreakdown/u);
   assert.match(script, /renderInventoryTypeChart\(\)/u);
   assert.match(styles, /\.inventory-type-chart-layout/u);
   assert.match(styles, /\.inventory-type-legend/u);
@@ -231,8 +231,8 @@ test("Home dashboard exposes the inventory-by-type chart and renders it from cur
 test("Home dashboard exposes the investment-by-type chart and binds it to current stock costs", () => {
   assert.match(html, /id="inventory-capital-chart-heading">Capital invertido por tipo/u);
   assert.match(html, /id="inventory-capital-chart" class="inventory-capital-chart" aria-live="polite"/u);
-  assert.match(script, /function renderInventoryCapitalChart\(\)/u);
-  assert.match(script, /buildInventoryCapitalByType\(data\.products\)/u);
+  assert.match(script, /function renderInventoryCapitalChart\(inventoryMetrics\)/u);
+  assert.match(script, /inventoryMetrics\.capitalByType/u);
   assert.match(script, /renderInventoryCapitalChart\(\)/u);
   assert.match(styles, /\.inventory-capital-chart-layout/u);
   assert.match(styles, /\.inventory-capital-legend/u);
