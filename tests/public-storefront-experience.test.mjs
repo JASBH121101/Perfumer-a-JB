@@ -198,8 +198,8 @@ test("product photo opens a separate fullscreen viewer while details remain a di
   assert.match(viewer, /IMAGE_TRIGGER = "\\[data-image-preview\\]"/u);
   assert.match(viewer, /event\.stopPropagation\?\.\(\)/u);
   assert.match(css, /\\.product-image-lightbox\\[open\\]/u);
-  assert.match(css, /\\.product-card\\{[\\s\\S]*?grid-template-columns:minmax\\(0,36%\\) minmax\\(0,1fr\\)/u);
-  assert.match(css, /\\.product-card>\\.product-open\\{[\\s\\S]*?grid-column:2/u);
+  assert.match(css, /#product-grid>\\.product-card\\{[\\s\\S]*?grid-template-columns:minmax\\(0,36%\\) minmax\\(0,1fr\\)/u);
+  assert.match(css, /#product-grid>\\.product-card>\\.product-open\\{[\\s\\S]*?grid-column:2/u);
 });
 
 test("storefront cards and product details show the real public availability state", () => {
