@@ -59,5 +59,5 @@ test("admin, product detail and PDF use the same olfactory note helper", async (
   assert.match(detail, /formatOlfactoryNotes/u);
   assert.match(pdf, /formatOlfactoryNotes/u);
   assert.match(detail, /legacyNotes/u);
-  assert.match(pdf, /attributes\\.olfactoryNotes/u);
+  assert.match(pdf, /attributes\.olfactoryNotes/u);
 });
