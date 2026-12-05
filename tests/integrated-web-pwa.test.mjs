@@ -28,7 +28,15 @@ const [
   read("src/worker/index.mjs"),
   read("src/platform/admin-auth.mjs"),
   read("src/application/catalog-application.mjs"),
-  read("src/platform/postgres-catalog-repository.mjs"),
+  Promise.all([
+    "src/platform/postgres-catalog-repository.mjs",
+    "src/platform/postgres-catalog-operations.mjs",
+    "src/platform/postgres-sales-operations.mjs",
+    "src/platform/postgres-finance-operations.mjs",
+    "src/platform/postgres-procurement-operations.mjs",
+    "src/platform/postgres-inventory-operations.mjs",
+    "src/platform/postgres-catalog-mappers.mjs",
+  ].map(read)).then(sources => sources.join("\n")),
   read("migrations/0004_inventory_stock_movements.sql"),
   read("migrations/0003_inventory_cost_and_stock.sql"),
   read("src/domain/catalog-settings.mjs"),
@@ -146,7 +154,8 @@ test("PWA security boundary: Admin scope, offline shell and transfer module are 
   assert.equal(manifest.start_url, "/admin/?source=pwa");
   assert.match(pwaInstall, /register\("\/admin\/sw\.js",\{scope:"\/admin\/"\}\)/u);
   assert.match(serviceWorker, /"\/assets\/admin-v2\.js"/u);
-  assert.ok(serviceWorker.includes('"/assets/inventory-metrics.js"'));
+  assert.ok(serviceWorker.includes('"/assets/inventory-dashboard-metrics.js"'));
+  assert.ok(serviceWorker.includes('"/assets/inventory-economics.js"'));
   assert.ok(serviceWorker.includes('"/assets/admin-session.js"'));
   assert.match(serviceWorker, /"\/assets\/catalog-transfer\.js"/u);
   assert.match(serviceWorker, /if\(url\.pathname\.startsWith\("\/api\/"\)\)return/u);
@@ -186,28 +195,28 @@ test("All state-changing Admin routes require an owner session and same-origin p
 
 test("Block 4 stock alert module is connected to dashboard and cache version is updated", () => {
   assert.match(adminHtml, /id="inventory-stock-alerts"/u);
-  assert.match(adminJs, /buildInventoryStockAlerts\(data\.products, data\.settings\?\.stockLowThreshold \?\? 3\)/u);
-  assert.match(adminJs, /renderInventoryStockAlerts\(\)/u);
+  assert.match(adminJs, /buildInventoryDashboardMetrics\(data\.products, data\.settings\?\.stockLowThreshold \?\? 3\)/u);
+  assert.match(adminJs, /renderInventoryStockAlerts\(inventoryMetrics\)/u);
   assert.match(adminJs, /data\.settings\?\.stockLowThreshold \?\? 3/u);
   assert.match(adminHtml, /Alerta naranja de stock bajo/u);
-  assert.match(serviceWorker, /perfumeria-jb-admin-shell-v66/u);
+  assert.match(serviceWorker, /perfumeria-jb-admin-shell-v67/u);
 });
 
 
 test("Inventory audience chart uses catalog audience and the stock-weighted breakdown", () => {
   assert.match(adminHtml, /id="inventory-audience-chart"/u);
   assert.match(adminHtml, /Inventario por género/u);
-  assert.match(adminJs, /buildInventoryAudienceBreakdown\(data\.products\)/u);
-  assert.match(adminJs, /renderInventoryAudienceChart\(\)/u);
+  assert.match(adminJs, /inventoryMetrics\.audienceBreakdown/u);
+  assert.match(adminJs, /renderInventoryAudienceChart\(inventoryMetrics\)/u);
   assert.match(adminJs, /\["audience","Público","select",\["Mujer","Hombre","Unisex"\]\]/u);
-  assert.match(serviceWorker, /perfumeria-jb-admin-shell-v66/u);
+  assert.match(serviceWorker, /perfumeria-jb-admin-shell-v67/u);
 });
 
 test("Block 3 capital chart preserves currency separation and renders its investment breakdown", () => {
   assert.match(adminHtml, /id="inventory-capital-chart"/u);
-  assert.match(adminJs, /buildInventoryCapitalByType\(data\.products\)/u);
-  assert.match(adminJs, /renderInventoryCapitalChart\(\)/u);
+  assert.match(adminJs, /inventoryMetrics\.capitalByType/u);
+  assert.match(adminJs, /renderInventoryCapitalChart\(inventoryMetrics\)/u);
   assert.match(adminJs, /formatMoney\(segment\.investment, group\.currency\)/u);
   assert.match(adminHtml, /Cada moneda se presenta por separado/u);
-  assert.match(serviceWorker, /perfumeria-jb-admin-shell-v66/u);
+  assert.match(serviceWorker, /perfumeria-jb-admin-shell-v67/u);
 });

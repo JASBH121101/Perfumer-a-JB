@@ -3,23 +3,9 @@
  * Amounts are kept in the product's registered purchase-cost currency so the
  * dashboard never adds incomparable currency values.
  */
-export function getProductUnitEconomics(product = {}) {
-  const currency = product.purchaseCostCurrencyCode || product.price?.currency || "USD";
-  const salePriceValue = product.prices?.[currency]
-    ?? (product.price?.currency === currency ? product.price?.amount : 0);
-  const rawSalePrice = Number(salePriceValue);
-  const rawPurchaseCost = Number(product.purchaseCost);
-  const salePrice = Number.isFinite(rawSalePrice) && rawSalePrice >= 0 ? rawSalePrice : 0;
-  const purchaseCost = Number.isFinite(rawPurchaseCost) && rawPurchaseCost >= 0 ? rawPurchaseCost : 0;
-  const unitProfit = salePrice - purchaseCost;
-  return {
-    currency,
-    salePrice,
-    purchaseCost,
-    unitProfit,
-    grossMargin: salePrice > 0 ? unitProfit / salePrice : null,
-  };
-}
+import { getProductUnitEconomics } from "./inventory-economics.js";
+export { getProductUnitEconomics };
+
 
 export function calculateInventorySummary(products = []) {
   const totals = new Map();

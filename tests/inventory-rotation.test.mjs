@@ -3,7 +3,10 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { calculateInventoryRotationMetrics } from "../src/domain/inventory-rotation.mjs";
 
-const repository = readFileSync(new URL("../src/platform/postgres-catalog-repository.mjs", import.meta.url), "utf8");
+const repository = [
+  readFileSync(new URL("../src/platform/postgres-catalog-repository.mjs", import.meta.url), "utf8"),
+  readFileSync(new URL("../src/platform/postgres-inventory-operations.mjs", import.meta.url), "utf8"),
+].join("\n");
 const application = readFileSync(new URL("../src/application/catalog-application.mjs", import.meta.url), "utf8");
 const worker = readFileSync(new URL("../src/worker/index.mjs", import.meta.url), "utf8");
 

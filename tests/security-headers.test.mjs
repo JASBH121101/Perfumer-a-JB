@@ -123,6 +123,6 @@ test("allowed cross-origin preflights expose only the safe timing and edge trace
   });
   const response = await worker.fetch(request, { ALLOWED_ORIGINS: allowedOrigin });
   assert.equal(response.status, 204);
-  assert.equal(response.headers.get("Access-Control-Expose-Headers"), "Server-Timing, CF-Ray");
+  assert.equal(response.headers.get("Access-Control-Expose-Headers"), "Server-Timing, CF-Ray, X-Request-Id");
   assert.match(response.headers.get("Server-Timing") || "", /^app;dur=\d+(?:\.\d+)?$/u);
 });

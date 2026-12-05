@@ -6,7 +6,11 @@ import { spawnSync } from "node:child_process";
 const read = path => readFile(new URL("../" + path, import.meta.url), "utf8");
 const migration = await read("migrations/0009_suppliers_procurement.sql");
 const currencyMigration = await read("migrations/0012_multicurrency_procurement.sql");
-const repository = await read("src/platform/postgres-catalog-repository.mjs");
+const repository = [
+  await read("src/platform/postgres-catalog-repository.mjs"),
+  await read("src/platform/postgres-procurement-operations.mjs"),
+  await read("src/platform/postgres-inventory-operations.mjs"),
+].join("\n");
 const application = await read("src/application/catalog-application.mjs");
 const worker = await read("src/worker/index.mjs");
 const html = await read("public/admin/index.html");
@@ -174,8 +178,8 @@ test("Synthetic performance preview server passes Node.js syntax validation", ()
 
 test("Admin assets and PWA shell cache are versioned for the new modules", () => {
   assert.match(html, /admin-mobile-pwa\.css\?v=20261204-finance-date-controls-v1/u);
-  assert.match(html, /admin-v2\.js\?v=20261205-olfactory-notes-v1/u);
-  assert.match(serviceWorker, /perfumeria-jb-admin-shell-v66/u);
+  assert.match(html, /admin-v2\.js\?v=20261205-inventory-dashboard-v2/u);
+  assert.match(serviceWorker, /perfumeria-jb-admin-shell-v67/u);
 });
 
 
