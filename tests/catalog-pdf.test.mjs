@@ -319,56 +319,50 @@ test("PDF remains compatible when no cover image is passed", () => {
   assert.doesNotMatch(html, /@page :first/u);
 });
 
-test("public storefront removes the top admin/header container and keeps the brand in the hero", () => {
+test("public storefront uses compact, CTA-free desktop and mobile hero artwork", () => {
   const storefront = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
   const hero = readFileSync(new URL("../public/assets/hero-perfumeria-jb.svg", import.meta.url), "utf8");
+  const mobileHero = readFileSync(new URL("../public/assets/hero-perfumeria-jb-mobile.svg", import.meta.url), "utf8");
+  const styles = readFileSync(new URL("../public/assets/styles.css", import.meta.url), "utf8");
   assert.equal(storefront.includes('<header class="site-header">'), false);
   assert.equal(storefront.includes('class="header-link"'), false);
   assert.equal(storefront.includes(">Panel "), false);
-  const heroButtonStyles = readFileSync(new URL("../public/assets/hero-buttons.css", import.meta.url), "utf8");
-  const mobileHero = readFileSync(new URL("../public/assets/hero-perfumeria-jb-mobile.svg", import.meta.url), "utf8");
   assert.ok(storefront.includes('<picture class="hero-image-picture">'));
-  assert.ok(storefront.includes('<source media="(max-width: 650px)" srcset="./assets/hero-perfumeria-jb-mobile.svg?v=20261117-mobile-portrait-v1">'));
-  assert.ok(storefront.includes('src="./assets/hero-perfumeria-jb.svg?v=20261117-balanced-ctas-v1"'));
-  assert.ok(storefront.includes('href="./assets/hero-buttons.css?v=20261117-balanced-ctas-v1"'));
-  assert.ok(hero.includes('<rect x="185" y="414" width="310" height="62" rx="31"'));
-  assert.ok(hero.includes('<rect x="525" y="414" width="290" height="62" rx="31"'));
-  assert.ok(heroButtonStyles.includes("left: 18.5%"));
-  assert.ok(heroButtonStyles.includes("left: 52.5%"));
-  assert.ok(mobileHero.includes('<rect x="75" y="760" width="600" height="98" rx="49"'));
-  assert.ok(mobileHero.includes('<rect x="75" y="880" width="600" height="98" rx="49"'));
-  assert.ok(heroButtonStyles.includes("aspect-ratio: 750 / 1100"));
-  assert.ok(heroButtonStyles.includes("top: 80%"));
-  assert.ok(heroButtonStyles.includes("height: 8.9%"));
+  assert.ok(storefront.includes('hero-perfumeria-jb-mobile.svg?v=20261205-compact-hero-v1'));
+  assert.ok(storefront.includes('hero-perfumeria-jb.svg?v=20261205-compact-hero-v1'));
+  assert.ok(storefront.includes('width="1000" height="440"'));
+  assert.ok(hero.includes('viewBox="0 0 1000 440"'));
+  assert.ok(mobileHero.includes('viewBox="0 0 750 760"'));
   assert.ok(hero.includes("PERFUMERÍA <tspan"));
   assert.ok(hero.includes("JB</tspan>"));
-  assert.ok(hero.includes('<svg x="450" y="3" width="100" height="100"'));
-  assert.ok(hero.includes('font-size="760" font-weight="500" letter-spacing="-44" textLength="750" lengthAdjust="spacingAndGlyphs"'));
-  assert.ok(hero.includes('<text x="455" y="780" text-anchor="middle"'));
-  assert.ok(hero.includes('y="780" text-anchor="middle"'));
-  assert.ok(hero.includes("brandGold"));
   assert.ok(hero.includes("INSPIRACIONES"));
+  assert.ok(hero.includes("Fragancias de"));
+  assert.ok(hero.includes("inspiración"));
+  assert.ok(hero.includes("para vos"));
+  assert.ok(hero.includes("Encontrá tu aroma favorito"));
+  assert.doesNotMatch(hero, /Explorar catálogo|Asesoría de fragancias/u);
+  assert.doesNotMatch(mobileHero, /Explorar catálogo|Asesoría de fragancias/u);
+  assert.doesNotMatch(storefront, /hero-image-hotspot|hero-buttons\.css/u);
+  assert.ok(styles.includes("aspect-ratio:750/760"));
+  assert.ok(styles.includes("aspect-ratio:1000/440"));
   assert.equal(hero.includes("<image href="), false);
 });
 
-test("storefront keeps the catalog CTA and opens the advisor modal without adding a URL fragment", () => {
+test("public catalog keeps its order action and advisor access without hero CTAs or PDF export", () => {
   const storefront = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
-  const styles = readFileSync(new URL("../public/assets/styles.css", import.meta.url), "utf8");
   const store = readFileSync(new URL("../public/assets/store.js", import.meta.url), "utf8");
+  const commercial = readFileSync(new URL("../public/assets/catalog-commercial-ui.mjs", import.meta.url), "utf8");
   const advisor = readFileSync(new URL("../public/assets/advisor-ui.js", import.meta.url), "utf8");
+  const admin = readFileSync(new URL("../public/admin/index.html", import.meta.url), "utf8");
   assert.match(storefront, /class="hero hero-image"/u);
-  assert.ok(storefront.includes('width="1000" height="563"'));
-  assert.match(storefront, /href="#catalogo" aria-label="Explorar catálogo"/u);
-  assert.match(storefront, /class="hero-image-hotspot hero-image-hotspot-advisor" type="button" data-open-advisor/u);
+  assert.ok(storefront.includes('width="1000" height="440"'));
+  assert.ok(storefront.includes('id="open-order-dialog"'));
   assert.ok(storefront.includes('id="advisor-fab"'));
   assert.ok(storefront.includes('<dialog id="advisor-dialog"'));
-  assert.ok(storefront.includes('store.js?v=20261205-pdf-preview-runtime-v2'));
-  assert.ok(styles.includes(".hero-image-hotspot-catalog"));
-  assert.ok(styles.includes(".hero-image-hotspot-advisor"));
-  assert.match(store, /document\.addEventListener\("click", event =>/u);
-  assert.match(store, /event\.preventDefault\(\)/u);
-  assert.match(store, /target\.scrollIntoView\(\{ block: "start", behavior: "auto" \}\)/u);
-  assert.match(store, /history\.replaceState\(history\.state, "", location\.pathname \+ location\.search\)/u);
+  assert.doesNotMatch(storefront, /catalog-pdf-download|Generar catálogo PDF|hero-image-hotspot/u);
+  assert.doesNotMatch(commercial, /openPublicCatalogPdf|catalog-pdf-download|catalog-pdf\.js/u);
+  assert.doesNotMatch(store, /catalog-pdf-download/u);
+  assert.match(admin, /id="export-pdf"[^>]*>Generar PDF/u);
   assert.match(store, /function openAdvisorDialog\(\)/u);
   assert.match(advisor, /dialog\.showModal\(\)/u);
 });
@@ -379,18 +373,18 @@ test("PDF cover remains a valid optimized AVIF asset", () => {
   assert.equal(bytes.length, 32815);
 });
 
-test("storefront hero uses a scalable vector illustration with complete campaign copy", () => {
+test("storefront hero keeps its core brand copy in a compact SVG without call-to-action artwork", () => {
   const hero = readFileSync(new URL("../public/assets/hero-perfumeria-jb.svg", import.meta.url), "utf8");
-  assert.match(hero, /viewBox="0 0 1000 563"/u);
+  const mobileHero = readFileSync(new URL("../public/assets/hero-perfumeria-jb-mobile.svg", import.meta.url), "utf8");
+  assert.match(hero, /viewBox="0 0 1000 440"/u);
   assert.match(hero, /<title[^>]*>Perfumería JB — Fragancias de inspiración<\/title>/u);
-  assert.match(hero, /text-anchor="middle"/u);
   assert.match(hero, /INSPIRACIONES/u);
   assert.match(hero, /Fragancias de/u);
   assert.match(hero, /inspiración/u);
   assert.match(hero, /para vos/u);
   assert.match(hero, /Encontrá tu aroma favorito/u);
-  assert.match(hero, /Explorar catálogo/u);
-  assert.match(hero, /Asesoría de fragancias/u);
+  assert.doesNotMatch(hero, /Explorar catálogo|Asesoría de fragancias/u);
+  assert.doesNotMatch(mobileHero, /Explorar catálogo|Asesoría de fragancias/u);
   assert.doesNotMatch(hero, /<image\s+href=|bottle|flower|frasco|flor/iu);
 });
 
