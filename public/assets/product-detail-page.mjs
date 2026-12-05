@@ -30,6 +30,10 @@ export function initializeProductDetailPage(dependencies) {
   }
 
   function relatedProductMarkup(product) {
+    const audienceLabel = value => {
+      const normalized = String(value ?? "").trim().toLocaleLowerCase("es");
+      return ["Hombre", "Mujer", "Unisex"].find(label => label.toLocaleLowerCase("es") === normalized) || "";
+    };
     const sourceTags = new Set((Array.isArray(product.tags) ? product.tags : []).map(tag => String(tag).trim().toLowerCase()).filter(Boolean));
     const sourceFamily = String(product.attributes?.olfactoryFamily || "").trim().toLowerCase();
     const catalogProducts = getCatalogProducts();
@@ -58,9 +62,13 @@ export function initializeProductDetailPage(dependencies) {
         const image = cover
           ? '<img src="' + escapeHtml(cover) + '" alt="" width="480" height="480" loading="lazy">'
           : '<span class="related-product-placeholder" aria-hidden="true">JB</span>';
+        const audience = audienceLabel(item.attributes?.audience);
+        const audienceMarkup = audience
+          ? '<span class="related-product-audience" data-audience="' + audience.toLocaleLowerCase("es") + '">' + escapeHtml(audience) + '</span>'
+          : "";
         return '<button class="related-product-card" type="button" data-related-product="' + escapeHtml(item.slug) + '">' +
           '<span class="related-product-image">' + image + '</span>' +
-          '<span class="related-product-copy"><strong>' + escapeHtml(item.name) + '</strong><span>' + escapeHtml(priceText(item)) + '</span></span>' +
+          '<span class="related-product-copy"><strong>' + escapeHtml(item.name) + '</strong>' + audienceMarkup + '<span>' + escapeHtml(priceText(item)) + '</span></span>' +
         '</button>';
       }).join("") + '</div></section>';
   }
