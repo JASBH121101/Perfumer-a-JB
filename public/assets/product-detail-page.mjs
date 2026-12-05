@@ -2,7 +2,7 @@ import { formatOlfactoryNotes } from "./olfactory-notes.js?v=20261205-olfactory-
 
 export function normalizeProductAudience(value) {
   const normalized = String(value ?? "").normalize("NFD")
-    .replace(/[\\u0300-\\u036f]/gu, "").toLocaleLowerCase("es").trim();
+    .replace(/[\u0300-\u036f]/gu, "").toLocaleLowerCase("es").trim();
   if (["mujer", "femenino", "femenina", "women", "woman"].includes(normalized)) return "Mujer";
   if (["hombre", "masculino", "masculina", "men", "man"].includes(normalized)) return "Hombre";
   if (["unisex", "neutro", "neutral"].includes(normalized)) return "Unisex";
