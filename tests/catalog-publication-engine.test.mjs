@@ -72,12 +72,13 @@ test("Site Engine includes shared availability and collection references in list
     id: "p-1", slug: "amber-night", name: "Amber Night", categoryId: "perfumes",
     catalogCategoryId: "cat-1", productType: "perfume", status: "published",
     stockQuantity: 0,
-    attributes: { classification: "Inspiración", commercialFamily: "Árabe", brand: "JB", availability: "on_order" },
+    attributes: { classification: "Inspiración", commercialFamily: "Árabe", brand: "JB", availability: "on_order", audience: "Unisex" },
     prices: { NIO: 800 }, images: [], tags: [],
   };
   const categories = [{ id: "cat-1", name: "Perfumes", slug: "perfumes", isActive: true }];
   const catalog = buildPublicCatalog({ products: [product], categories });
   assert.equal(catalog.products[0].availability, "on_order");
+  assert.equal(catalog.products[0].attributes.audience, "Unisex", "approved template audience must reach the public catalogue");
   assert.equal("availability" in catalog.products[0].attributes, false, "private system availability is not exposed as a raw attribute");
   assert.deepEqual(catalog.products[0].collectionIds, [
     "category:perfumes", "classification:inspiracion",
@@ -87,6 +88,7 @@ test("Site Engine includes shared availability and collection references in list
   ]);
   const detail = getPublicProductDetail({ products: [product], categories, slug: "amber-night" });
   assert.equal(detail.availability, "on_order");
+  assert.equal(detail.attributes.audience, "Unisex", "approved template audience must reach the product detail");
   assert.deepEqual(detail.collectionIds, catalog.products[0].collectionIds);
   assert.equal("stockQuantity" in catalog.products[0], false);
   assert.equal("purchaseCost" in catalog.products[0], false);
