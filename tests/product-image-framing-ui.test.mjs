@@ -98,7 +98,7 @@ test("keeps the original photo and contain fallback without a second network req
   assert.equal(image.classList.contains("is-subject-framed"), false);
 });
 
-test("frames only images explicitly marked by a rendered catalog/gallery", () => {
+test("frames only images explicitly marked by a rendered catalog/gallery", async () => {
   const image = fakeImage();
   const listeners = {};
   image.complete = false;
