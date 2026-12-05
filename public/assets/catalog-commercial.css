@@ -1,19 +1,19 @@
-/* Bloque 5 — herramientas comerciales públicas: PDF y solicitud de pedido. */
+/* Herramientas comerciales públicas: solicitud de pedido. La exportación PDF es exclusiva del Admin. */
 .catalog-commercial-actions{
   display:flex;
   flex:1 0 100%;
-  justify-content:flex-end;
+  justify-content:flex-start;
   align-items:center;
   gap:9px;
   margin:2px 0 6px;
 }
 .catalog-commercial-actions .button{
-  min-height:44px;
-  padding:10px 16px;
+  min-height:46px;
+  padding:10px 18px;
 }
 .catalog-commercial-status{
-  min-height:18px;
-  margin:0 0 8px;
+  min-height:0;
+  margin:0 0 6px;
   color:var(--muted);
   font-size:12px;
 }
@@ -126,8 +126,8 @@
 }
 .order-dialog-footer [hidden]{display:none!important}
 @media(max-width:650px){
-  .catalog-commercial-actions{display:grid;grid-template-columns:1fr 1fr;width:100%;gap:8px;margin-top:8px}
-  .catalog-commercial-actions .button{width:100%;min-width:0;padding:10px 8px;font-size:12px}
+  .catalog-commercial-actions{display:flex;justify-content:flex-start;width:100%;gap:8px;margin:4px 0 2px}
+  .catalog-commercial-actions .button{width:min(100%,260px);min-width:0;min-height:46px;padding:10px 14px;font-size:12px}
   .order-dialog{width:calc(100% - 16px);max-height:calc(90dvh - env(safe-area-inset-top,0px))}
   .order-dialog-inner{padding:18px 14px}
   .order-dialog-heading .dialog-close{right:-10px;top:-10px}
@@ -135,13 +135,6 @@
   .order-cart-remove{grid-column:1/-1;width:100%}
   .order-dialog-footer{display:grid;grid-template-columns:1fr}
   .order-dialog-footer .button{width:100%}
-}
-
-/* Block 4 — WCAG non-text contrast for public catalog actions in both color schemes. */
-#catalog-pdf-download{border-color:var(--gold-contrast);color:var(--gold-contrast)}
-@media(prefers-color-scheme:dark){
-  #catalog-pdf-download{border-color:#e4c98e;color:#e4c98e}
-  #open-order-dialog{border:1px solid #e4c98e;background:#e4c98e;color:#171411}
 }
 
 
@@ -154,22 +147,17 @@
   font-weight:750;
 }
 #open-order-dialog{
-  min-width:150px;
+  min-width:190px;
+  max-width:260px;
   box-shadow:0 6px 16px rgba(33,27,21,.14);
 }
-#catalog-pdf-download{border-width:1.5px}
 .order-dialog-footer .button,
 .order-cart-remove{min-height:46px}
 .order-dialog-footer .button{padding:12px 18px;font-size:13px}
 @media(max-width:650px){
-  .catalog-commercial-actions{grid-template-columns:1fr 1fr;gap:10px}
-  .catalog-commercial-actions .button{
-    min-height:52px;
-    padding:11px 9px;
-    font-size:12px;
-    line-height:1.25;
-  }
-  #open-order-dialog{min-width:0}
+  .catalog-commercial-actions{display:flex;gap:8px}
+  .catalog-commercial-actions .button{min-height:46px;padding:10px 14px;font-size:12px;line-height:1.2}
+  #open-order-dialog{min-width:0;width:min(100%,260px)}
   .order-dialog-footer .button{min-height:52px;font-size:14px}
 }
 
