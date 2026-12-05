@@ -97,6 +97,8 @@ test("admin form renders the requested olfactory profile as a separate section",
   assert.match(source, /Notas de salida/u);
   assert.match(source, /Notas de corazón/u);
   assert.match(source, /Notas de fondo/u);
+  assert.match(source, /Una nota por línea/u);
+  assert.match(source, /serializeOlfactoryNotes/u);
   assert.match(adminStyles, /grid-template-columns:minmax\(0,1fr\)/u);
 });
 
@@ -191,7 +193,7 @@ test("Admin exposes availability editing and JB Advisor fragrance profile fields
 
 test("Admin cache key points to the unified inspiration-capable PDF module", () => {
   assert.match(adminMarkup, /admin-v2\.js\?v=\d{8}-[a-z0-9-]+/u);
-  assert.ok(source.includes("catalog-pdf.js?v=20261204-fragrance-terms-v2"));
+  assert.ok(source.includes("catalog-pdf.js?v=20261205-olfactory-notes-v1"));
 });
 
 test("PDF type selector is populated only from active template categories", () => {
@@ -241,7 +243,7 @@ test("image optimizer is loaded only when the owner uploads a product photo", ()
 
 
 test("PDF prepares and frames loaded product photos before enabling print", () => {
-  assert.ok(source.includes('catalog-pdf.js?v=20261204-fragrance-terms-v2'));
+  assert.ok(source.includes('catalog-pdf.js?v=20261205-olfactory-notes-v1'));
   assert.ok(source.includes("printButton.disabled = true"));
   assert.ok(source.includes('frameAdminProductImage(image, image.closest(".product-visual"), { timeoutMs: 5000 })'));
   assert.ok(source.includes("printButton.disabled = false"));

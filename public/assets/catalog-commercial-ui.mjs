@@ -180,7 +180,7 @@ export function initializeCatalogCommercialUI({
         for (const category of data.categories || []) categoriesById.set(String(category.id), category);
       }
       const { buildCatalogPdfHtml, filterCatalogProductsForPdf } =
-        await import("./catalog-pdf.js?v=20261204-fragrance-terms-v2");
+        await import("./catalog-pdf.js?v=20261205-olfactory-notes-v1");
       const categories = [...categoriesById.values()];
       const visibleProducts = filterCatalogProductsForPdf(products, categories, {
         availability: "both",
