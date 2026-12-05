@@ -127,6 +127,9 @@ test("Admin editor and public catalog both invoke the shared framing helper", as
   assert.ok(admin.includes("frameAdminProductImage(image,visual)"));
   assert.ok(admin.includes("card.append(visual,badge,caption,progress,controls)"));
   assert.ok(storefront.includes('import { frameProductImages } from "./product-image-framing-ui.js?v=20261204-reuse-decoded-image-v2";'));
+  assert.ok(storefront.includes('import { initializeProductImageLightbox } from "./product-image-lightbox.mjs?v=20261205-image-lightbox-v1";'));
+  assert.ok(storefront.includes("initializeProductImageLightbox({ root: $(\"#product-grid\") })"));
+  assert.ok(storefront.includes("data-image-preview"));
   assert.ok(storefront.includes("frameProductImages(grid)"));
   assert.ok(storefront.includes("data-product-image-frame"));
   assert.ok(productDetailPage.includes("detail-image-frame"));
@@ -134,6 +137,9 @@ test("Admin editor and public catalog both invoke the shared framing helper", as
   assert.ok(styles.includes(".product-image-card-visual>img"));
   assert.ok(styles.includes(".detail-image-frame>img"));
   assert.ok(styles.includes(".product-visual img.is-subject-framed"));
+  const sharingStyles = readFileSync(new URL("../public/assets/catalog-sharing.css", import.meta.url), "utf8");
+  assert.ok(sharingStyles.includes(".product-image-lightbox[open]"));
+  assert.ok(sharingStyles.includes(".product-image-frame>img"));
   assert.ok(adminHtml.includes("admin-v2.js?v=20261205-olfactory-notes-v1"));
   assert.ok(storeHtml.includes("store.js?v=20261205-olfactory-notes-v1"));
 });
