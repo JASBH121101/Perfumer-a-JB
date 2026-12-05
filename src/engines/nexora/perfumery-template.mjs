@@ -63,7 +63,7 @@ const template = {
           f("brand", "set_brand", "Marca comercial", "Brand", "text", { searchable: true }),
           f("contents", "set_contents", "Productos incluidos", "Included products", "textarea"),
           f("pieceCount", "set_items_count", "Cantidad de piezas", "Number of pieces", "number", { unitDimension: "count", unitCode: "piezas", minimum: 1 }),
-          f("audience", "set_audience", "Público", "Audience", "select", { options: ["Mujer", "Hombre", "Unisex"] }),
+          f("audience", "set_audience", "Público objetivo", "Audience", "select", { options: ["Mujer", "Hombre", "Unisex"] }),
         ],
       }],
     },
