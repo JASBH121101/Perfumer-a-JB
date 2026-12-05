@@ -2,7 +2,6 @@ import { buildCatalogOrderWhatsAppUrl } from "./catalog-commercial.mjs?v=2026120
 
 export function initializeCatalogCommercialUI({
   $,
-  request,
   escapeHtml,
   priceText,
   getAvailabilityPresentation,
