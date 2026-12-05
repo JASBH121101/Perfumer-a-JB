@@ -1481,6 +1481,7 @@ body[data-storefront-template="luxury"] .advisor-fab{
 }
 
 /* Product-detail gallery — the main photo is also an accessible fullscreen trigger. */
+.detail-gallery.detail-gallery-single{grid-template-columns:minmax(0,1fr)}
 button.detail-gallery-main{
   display:block;
   width:100%;
