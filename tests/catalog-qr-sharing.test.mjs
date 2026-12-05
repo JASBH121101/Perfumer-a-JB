@@ -37,12 +37,12 @@ test("Service worker precaches the new sharing UI and local QR encoder", () => {
     "/assets/catalog-share-qr.js",
     "/assets/qrcode-generator.js",
   ]) assert.ok(serviceWorker.includes('"' + asset + '"'), "Missing PWA cache asset " + asset);
-  assert.match(serviceWorker, /perfumeria-jb-admin-shell-v68/u);
+  assert.match(serviceWorker, /perfumeria-jb-admin-shell-v69/u);
 });
 
 test("public storefront loads availability presentation and sharing styles", () => {
   assert.match(storefrontHtml, /catalog-sharing\.css\?v=\d{8}-[a-z0-9-]+/u);
-  assert.ok(storefrontHtml.includes("store.js?v=20261205-seasonal-campaign-visual-v1"));
+  assert.ok(storefrontHtml.includes("store.js?v=20261205-pdf-preview-runtime-v2"));
   assert.match(sharingStyles, /\.product-availability\[data-availability="available"\]/u);
   assert.match(sharingStyles, /\.product-availability\[data-availability="on-order"\]/u);
   assert.match(sharingStyles, /\.product-availability\[data-availability="out-of-stock"\]/u);

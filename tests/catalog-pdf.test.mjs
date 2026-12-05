@@ -362,7 +362,7 @@ test("storefront keeps the catalog CTA and opens the advisor modal without addin
   assert.match(storefront, /class="hero-image-hotspot hero-image-hotspot-advisor" type="button" data-open-advisor/u);
   assert.ok(storefront.includes('id="advisor-fab"'));
   assert.ok(storefront.includes('<dialog id="advisor-dialog"'));
-  assert.ok(storefront.includes('store.js?v=20261205-seasonal-campaign-visual-v1'));
+  assert.ok(storefront.includes('store.js?v=20261205-pdf-preview-runtime-v2'));
   assert.ok(styles.includes(".hero-image-hotspot-catalog"));
   assert.ok(styles.includes(".hero-image-hotspot-advisor"));
   assert.match(store, /document\.addEventListener\("click", event =>/u);
@@ -483,7 +483,7 @@ test("storefront and Admin reference fresh cache-busted performance assets", () 
   const storefront = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
   const admin = readFileSync(new URL("../public/admin/index.html", import.meta.url), "utf8");
   assert.ok(storefront.includes("styles.css?v=20261205-seasonal-campaign-artwork-v2"));
-  assert.ok(storefront.includes("store.js?v=20261205-seasonal-campaign-visual-v1"));
+  assert.ok(storefront.includes("store.js?v=20261205-pdf-preview-runtime-v2"));
   assert.match(admin, /styles\.css\?v=\d{8}-[a-z0-9-]+/u);
   assert.match(admin, /admin-v2\.js\?v=\d{8}-[a-z0-9-]+/u);
 });

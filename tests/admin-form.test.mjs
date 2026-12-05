@@ -166,6 +166,10 @@ test("admin exposes PDF preview and filters for availability, classification, ty
   assert.match(source, /filterCatalogProductsForPdf\(data\.products,\s*data\.categories,\s*filters\)/u);
   assert.match(source, /buildCatalogPdfHtml\(/u);
   assert.match(source, /printWindow\.print\(\)/u);
+  assert.ok(source.includes("const showPreviewError = error =>"), "Admin must show a visible diagnostic instead of leaving a blank PDF popup");
+  assert.ok(source.includes("catalogPdfModulePromise = null;"), "Admin must allow retry after the PDF module import fails");
+  assert.ok(source.includes("printWindow.document.write('<!doctype html><html lang=\"es\"><meta charset=\"utf-8\"><title>Preparando catálogo</title>"), "Admin opens a preparation page synchronously before awaiting module imports");
+  assert.match(source, /void waitForAssets\(\)\.catch\(error =>/u, "PDF asset preparation failures must be visible");
   assert.match(source, /renderPdfFilters\(\)/u);
   assert.match(adminMarkup, /admin-v2\.js\?v=\d{8}-[a-z0-9-]+/u);
 });
@@ -199,7 +203,7 @@ test("Admin exposes availability editing and JB Advisor fragrance profile fields
 
 test("Admin cache key points to the unified inspiration-capable PDF module", () => {
   assert.match(adminMarkup, /admin-v2\.js\?v=\d{8}-[a-z0-9-]+/u);
-  assert.ok(source.includes("catalog-pdf.js?v=20261205-seasonal-campaign-visual-v1"));
+  assert.ok(source.includes("catalog-pdf.js?v=20261205-pdf-preview-card-height-v2"));
 });
 
 test("PDF type selector is populated only from active template categories", () => {
@@ -249,11 +253,11 @@ test("image optimizer is loaded only when the owner uploads a product photo", ()
 
 
 test("PDF prepares and frames loaded product photos before enabling print", () => {
-  assert.ok(source.includes('catalog-pdf.js?v=20261205-seasonal-campaign-visual-v1'));
+  assert.ok(source.includes('catalog-pdf.js?v=20261205-pdf-preview-card-height-v2'));
   assert.ok(source.includes("printButton.disabled = true"));
   assert.ok(source.includes('frameAdminProductImage(image, image.closest(".product-visual"), { timeoutMs: 5000 })'));
   assert.ok(source.includes("printButton.disabled = false"));
-  assert.ok(source.includes("void waitForAssets();"), "PDF image preparation starts immediately after popup document close");
+  assert.ok(source.includes("void waitForAssets().catch(error =>"), "PDF image preparation starts immediately and reports failures inside the preview");
   assert.ok(source.includes("waitWithTimeout(image.decode(), 8000)"), "PDF image decoding has a bounded safe fallback");
   assert.ok(source.includes("{ timeoutMs: 5000 }"), "PDF framing analysis cannot indefinitely block printing");
   assert.ok(source.includes("controller.abort()"), "A stalled image-analysis request is cancelled");
