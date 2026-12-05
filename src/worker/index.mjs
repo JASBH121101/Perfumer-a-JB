@@ -104,6 +104,11 @@ function decodePathSegment(value) {
   }
 }
 
+function mapValidationError(error, code) {
+  if (error instanceof TypeError) return new HttpError(400, code, error.message);
+  return error;
+}
+
 async function readJson(request) {
   const contentLength = request.headers.get("Content-Length");
   if (contentLength !== null) {
@@ -294,10 +299,7 @@ async function handleAdmin(request, url, application, database, now, env) {
       const settings = await application.updateCatalogSettings(await readJson(request));
       return json({ success: true, settings });
     } catch (error) {
-      if (error instanceof TypeError) {
-        throw new HttpError(400, "invalid_catalog_settings", error.message);
-      }
-      throw error;
+      throw mapValidationError(error, "invalid_catalog_settings");
     }
   }
 
@@ -307,8 +309,7 @@ async function handleAdmin(request, url, application, database, now, env) {
       const settings = await application.updateCurrencySettings(await readJson(request));
       return json({ success: true, settings });
     } catch (error) {
-      if (error instanceof TypeError) throw new HttpError(400, "invalid_currency_settings", error.message);
-      throw error;
+      throw mapValidationError(error, "invalid_currency_settings");
     }
   }
   if (pathname === "/api/admin/storefront-settings" && request.method === "PUT") {
@@ -318,10 +319,7 @@ async function handleAdmin(request, url, application, database, now, env) {
     try {
       settings = normalizeStorefrontSettings(body);
     } catch (error) {
-      if (error instanceof TypeError) {
-        throw new HttpError(400, "invalid_storefront_settings", error.message);
-      }
-      throw error;
+      throw mapValidationError(error, "invalid_storefront_settings");
     }
     return json({ success: true, settings: await application.updateStorefrontSettings(settings) });
   }
@@ -352,8 +350,7 @@ async function handleAdmin(request, url, application, database, now, env) {
     try {
       return json({ success: true, customer: await application.saveCustomer(await readJson(request)) }, 201);
     } catch (error) {
-      if (error instanceof TypeError) throw new HttpError(400, "invalid_customer", error.message);
-      throw error;
+      throw mapValidationError(error, "invalid_customer");
     }
   }
   if (customerMatch && request.method === "PUT") {
@@ -385,8 +382,7 @@ async function handleAdmin(request, url, application, database, now, env) {
     try {
       return json({ success: true, supplier: await application.saveSupplier(await readJson(request)) }, 201);
     } catch (error) {
-      if (error instanceof TypeError) throw new HttpError(400, "invalid_supplier", error.message);
-      throw error;
+      throw mapValidationError(error, "invalid_supplier");
     }
   }
   if (supplierMatch && request.method === "PUT") {
@@ -427,8 +423,7 @@ async function handleAdmin(request, url, application, database, now, env) {
     try {
       return json({ success: true, purchase: await application.createPurchaseOrder(await readJson(request)) }, 201);
     } catch (error) {
-      if (error instanceof TypeError) throw new HttpError(400, "invalid_purchase", error.message);
-      throw error;
+      throw mapValidationError(error, "invalid_purchase");
     }
   }
   if (purchaseReceiveMatch && request.method === "POST") {
@@ -444,8 +439,7 @@ async function handleAdmin(request, url, application, database, now, env) {
       if (error instanceof PurchaseStateConflictError) {
         throw new HttpError(409, "purchase_already_received", error.message);
       }
-      if (error instanceof TypeError) throw new HttpError(400, "invalid_purchase_receipt", error.message);
-      throw error;
+      throw mapValidationError(error, "invalid_purchase_receipt");
     }
   }
   if (purchasePaymentMatch && request.method === "GET") {
@@ -460,8 +454,7 @@ async function handleAdmin(request, url, application, database, now, env) {
       if (error instanceof PurchasePaymentConflictError) {
         throw new HttpError(409, "purchase_payment_conflict", error.message);
       }
-      if (error instanceof TypeError) throw new HttpError(400, "invalid_purchase_payment", error.message);
-      throw error;
+      throw mapValidationError(error, "invalid_purchase_payment");
     }
   }
   if (pathname === "/api/admin/inventory/intelligence" && request.method === "GET") {
@@ -510,7 +503,7 @@ async function handleAdmin(request, url, application, database, now, env) {
     try {
       return json({ success: true, order: await application.createSaleOrder(await readJson(request)) }, 201);
     } catch (error) {
-      throw new HttpError(400, "invalid_sale_order", error.message);
+      throw mapValidationError(error, "invalid_sale_order");
     }
   }
 
@@ -519,7 +512,10 @@ async function handleAdmin(request, url, application, database, now, env) {
     try {
       return json({ success: true, payments: await application.listSaleOrderPayments(decodePathSegment(creditPaymentsMatch[1])) });
     } catch (error) {
-      throw new HttpError(404, "credit_payment_history_not_found", error.message);
+      if (error instanceof TypeError) {
+        throw new HttpError(404, "credit_payment_history_not_found", error.message);
+      }
+      throw error;
     }
   }
   if (creditPaymentsMatch && request.method === "POST") {
@@ -531,7 +527,7 @@ async function handleAdmin(request, url, application, database, now, env) {
       );
       return json({ success: true, order }, 201);
     } catch (error) {
-      throw new HttpError(400, "invalid_credit_payment", error.message);
+      throw mapValidationError(error, "invalid_credit_payment");
     }
   }
 
@@ -559,8 +555,7 @@ async function handleAdmin(request, url, application, database, now, env) {
     try {
       return json({ success: true, expense: await application.createOperatingExpense(await readJson(request)) }, 201);
     } catch (error) {
-      if (error instanceof TypeError) throw new HttpError(400, "invalid_operating_expense", error.message);
-      throw error;
+      throw mapValidationError(error, "invalid_operating_expense");
     }
   }
   if (operatingExpenseMatch && request.method === "DELETE") {
@@ -592,8 +587,7 @@ async function handleAdmin(request, url, application, database, now, env) {
       const state = await application.closeCashRegisterSession(await readJson(request));
       return json({ success: true, ...state });
     } catch (error) {
-      if (error instanceof TypeError) throw new HttpError(400, "invalid_cash_register_closing", error.message);
-      throw error;
+      throw mapValidationError(error, "invalid_cash_register_closing");
     }
   }
   if (pathname === "/api/admin/cash-register/movements" && request.method === "POST") {
@@ -602,8 +596,7 @@ async function handleAdmin(request, url, application, database, now, env) {
       const state = await application.recordCashRegisterMovement(await readJson(request));
       return json({ success: true, ...state }, 201);
     } catch (error) {
-      if (error instanceof TypeError) throw new HttpError(400, "invalid_cash_register_movement", error.message);
-      throw error;
+      throw mapValidationError(error, "invalid_cash_register_movement");
     }
   }
 
@@ -636,14 +629,13 @@ async function handleAdmin(request, url, application, database, now, env) {
     try {
       return json({ success: true, reconciliation: await application.getFinancialReconciliation({ from, to }) });
     } catch (error) {
-      if (error instanceof TypeError) throw new HttpError(400, "invalid_finance_range", error.message);
-      throw error;
+      throw mapValidationError(error, "invalid_finance_range");
     }
   }
   if (pathname === "/api/admin/sales" && request.method === "POST") {
     assertSameOrigin(request, url, env);
     try { return json({ success: true, sale: await application.createSale(await readJson(request)) }, 201); }
-    catch (error) { throw new HttpError(400, "invalid_sale", error.message); }
+    catch (error) { throw mapValidationError(error, "invalid_sale"); }
   }
   const saleMatch = pathname.match(/^\/api\/admin\/sales\/([^/]+)$/u);
   if (saleMatch && request.method === "DELETE") {
