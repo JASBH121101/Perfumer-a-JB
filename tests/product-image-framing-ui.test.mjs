@@ -129,7 +129,7 @@ test("Admin editor and public catalog both invoke the shared framing helper", as
   const adminHtml = readFileSync(new URL("../public/admin/index.html", import.meta.url), "utf8");
   const storeHtml = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
 
-  assert.ok(admin.includes("product-image-framing-ui.js?v=20261205-neutral-framing-v1"));
+  assert.ok(admin.includes("product-image-framing-ui.js?v=20261205-seasonal-photo-fill-v1"));
   assert.ok(admin.includes("frameAdminProductImage(image,visual)"));
   assert.ok(admin.includes("card.append(visual,badge,caption,progress,controls)"));
   assert.ok(storefront.includes('import { frameProductImages } from "./product-image-framing-ui.js?v=20261205-neutral-framing-v2";'));
@@ -155,6 +155,6 @@ test("Admin editor and public catalog both invoke the shared framing helper", as
   const sharingStyles = readFileSync(new URL("../public/assets/catalog-sharing.css", import.meta.url), "utf8");
   assert.ok(sharingStyles.includes(".product-image-lightbox[open]"));
   assert.ok(sharingStyles.includes(".product-image-frame>img"));
-  assert.ok(adminHtml.includes("admin-v2.js?v=20261205-audience-target-v1"));
-  assert.ok(storeHtml.includes("store.js?v=20261205-detail-image-lightbox-v1"));
+  assert.ok(adminHtml.includes("admin-v2.js?v=20261205-seasonal-photo-fill-v1"));
+  assert.ok(storeHtml.includes("store.js?v=20261205-seasonal-campaign-visual-v1"));
 });
