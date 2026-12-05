@@ -46,4 +46,5 @@ test("public storefront loads availability presentation and sharing styles", () 
   assert.match(sharingStyles, /\.product-availability\[data-availability="available"\]/u);
   assert.match(sharingStyles, /\.product-availability\[data-availability="on-order"\]/u);
   assert.match(sharingStyles, /\.product-availability\[data-availability="out-of-stock"\]/u);
+  assert.match(sharingStyles, /\.product-availability\[data-availability="unknown"\]/u);
 });
