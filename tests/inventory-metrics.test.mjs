@@ -317,7 +317,6 @@ test("single-pass dashboard metrics preserve every existing inventory calculatio
 });
 
 test("dashboard metrics read stock quantity once per product instead of rescanning five collections", async () => {
-  const { buildInventoryDashboardMetrics } = await import("../public/assets/inventory-metrics.js");
   const reads = new Array(2500).fill(0);
   const products = reads.map((_, index) => new Proxy({
     id: "perf-" + index,
