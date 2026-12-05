@@ -142,10 +142,27 @@ test("segment options are built with DOM APIs rather than a dynamic HTML sink", 
   assert.doesNotMatch(renderer, /innerHTML|outerHTML|insertAdjacentHTML/u);
 });
 
+test("active seasonal campaigns use the PDF campaign copy and a full storefront art direction", () => {
+  assert.match(store, /resolvePdfDesign\(\{ campaignId: campaign\.id, customCampaignName: campaign\.name \}\)/u);
+  assert.ok(html.includes('id="storefront-campaign-kicker"'));
+  assert.ok(html.includes('id="storefront-campaign-subtitle"'));
+  assert.ok(html.includes('id="storefront-campaign-badge"'));
+  assert.ok(html.includes('class="storefront-campaign-banner__art"'));
+  for (const id of ["valentines","mothers-day","fathers-day","agostinas","independence","halloween","black-november","christmas","custom"]) {
+    assert.ok(css.includes('body[data-storefront-campaign="' + id + '"]'), id + " has a dedicated storefront palette");
+  }
+  assert.ok(css.includes(".storefront-campaign-banner__art span::before"));
+  assert.ok(css.includes(".product-card{border-color:var(--line);border-top:2px solid var(--campaign-line)"));
+  assert.match(css, /\.storefront-campaign-banner h2\{[^}]*overflow-wrap:anywhere/su);
+  assert.match(css, /\.storefront-campaign-banner h2\{[^}]*overflow:visible/su);
+  assert.match(css, /\.storefront-campaign-banner\{[^}]*background-color:var\(--campaign-deep/u);
+  assert.match(css, /\.text-link\{\s*color:var\(--campaign-ink,#fff8ee\)!important/su);
+});
+
 test("storefront and Admin point to refreshed accessible CSS and JS assets", () => {
   const admin = readFileSync(new URL("../public/admin/index.html", import.meta.url), "utf8");
-  assert.ok(html.includes("styles.css?v=20261205-detail-image-lightbox-v1"));
-  assert.ok(html.includes("store.js?v=20261205-detail-image-lightbox-v1"));
+  assert.ok(html.includes("styles.css?v=20261205-seasonal-campaign-visual-v1"));
+  assert.ok(html.includes("store.js?v=20261205-seasonal-campaign-visual-v1"));
   assert.ok(html.includes("shopify-catalog.css?v=20261205-audience-recommendations-v1"));
   assert.match(admin, /styles\.css\?v=\d{8}-[a-z0-9-]+/u);
   assert.match(html, /catalog-sharing\.css\?v=\d{8}-[a-z0-9-]+/u);

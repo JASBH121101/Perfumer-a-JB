@@ -5,6 +5,7 @@ import { frameProductImages } from "./product-image-framing-ui.js?v=20261205-neu
 import { buildProductInquiryMessage, getAvailabilityPresentation } from "./catalog-sharing.mjs?v=20261205-availability-normalization-v1";
 import { initializeCatalogCommercialUI } from "./catalog-commercial-ui.mjs?v=20261205-pdf-product-image-framing-v1";
 import { initializeProductDetailPage } from "./product-detail-page.mjs?v=20261205-detail-image-lightbox-v1";
+import { resolvePdfDesign } from "./campaign-templates.js?v=20261205-seasonal-visual-system-v1";
 import {
   buildShopifyCatalogUrl,
   buildShopifyProductShareUrl,
@@ -193,7 +194,18 @@ function applyStorefrontSettings(settings = {}) {
   const banner = $("#storefront-campaign-banner");
   const title = $("#storefront-campaign-title");
   if (!banner || !title) return;
-  title.textContent = campaignActive ? String(campaign.name || "Campaña especial") : "";
+  const campaignDesign = campaignActive
+    ? resolvePdfDesign({ campaignId: campaign.id, customCampaignName: campaign.name })
+    : null;
+  title.textContent = campaignActive ? String(campaign.name || campaignDesign?.campaignName || "Campaña especial") : "";
+  const kicker = $("#storefront-campaign-kicker");
+  const subtitle = $("#storefront-campaign-subtitle");
+  const badge = $("#storefront-campaign-badge");
+  if (kicker) kicker.textContent = campaignDesign?.campaignKicker || "EDICIÓN ESPECIAL";
+  if (subtitle) subtitle.textContent = campaignDesign?.campaignSubtitle || "Una selección especial de Perfumería JB para esta temporada.";
+  if (badge) badge.textContent = campaignDesign?.campaignBadge || "SELECCIÓN JB";
+  if (campaignDesign?.campaignMotif) banner.dataset.campaignMotif = campaignDesign.campaignMotif;
+  else delete banner.dataset.campaignMotif;
   banner.hidden = !campaignActive;
 }
 function renderProducts(products) {

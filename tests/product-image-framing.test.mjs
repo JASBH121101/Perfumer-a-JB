@@ -110,8 +110,9 @@ test("calculates a safe zoom and centers the complete detected subject in the ta
     frame.heightPercent / 100 * (analysis.contentBounds.top * baseHeight);
   const bottom = frame.topPercent / 100 +
     frame.heightPercent / 100 * (analysis.contentBounds.bottom * baseHeight);
-  assert.ok(top >= 0.07 - 0.01);
-  assert.ok(bottom <= 0.93 + 0.01);
+  assert.ok(top >= PRODUCT_IMAGE_FRAMING.safeMargin - 0.01);
+  assert.ok(bottom <= 1 - PRODUCT_IMAGE_FRAMING.safeMargin + 0.01);
+  assert.equal(PRODUCT_IMAGE_FRAMING.safeMargin, 0.025, "subject framing leaves a slim protective edge around the bottle");
 });
 
 test("preserves contain mode for uncertain images and low-resolution sources", () => {

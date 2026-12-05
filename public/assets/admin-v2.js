@@ -5,7 +5,7 @@ const OLFACTORY_NOTE_FIELDS = new Set(["topNotes", "heartNotes", "baseNotes"]);
 let productImageFramingUiPromise = null;
 async function frameAdminProductImage(image, frameElement, { timeoutMs = 0 } = {}) {
   if (!productImageFramingUiPromise) {
-    productImageFramingUiPromise = import("./product-image-framing-ui.js?v=20261205-neutral-framing-v1").catch(error => {
+    productImageFramingUiPromise = import("./product-image-framing-ui.js?v=20261205-seasonal-photo-fill-v1").catch(error => {
       productImageFramingUiPromise = null;
       throw error;
     });
@@ -43,7 +43,7 @@ async function optimizeProductImageFile(file) {
 }
 let catalogPdfModulePromise = null;
 async function loadCatalogPdfModule() {
-  catalogPdfModulePromise ||= import("./catalog-pdf.js?v=20261205-availability-normalization-v1");
+  catalogPdfModulePromise ||= import("./catalog-pdf.js?v=20261205-seasonal-campaign-visual-v1");
   return catalogPdfModulePromise;
 }
 let catalogTransferModulePromise = null;

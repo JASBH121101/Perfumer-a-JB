@@ -14,7 +14,7 @@ export const PRODUCT_IMAGE_FRAMING = Object.freeze({
   lightBackgroundLuminance: 190,
   lightBackgroundChroma: 62,
   transparentEdgeThreshold: 0.88,
-  safeMargin: 0.07,
+  safeMargin: 0.025,
   maxZoom: 2.2,
   minimumSourceDimension: 540,
 });
@@ -255,7 +255,7 @@ export function calculateProductImageFrame({
   sourceWidth,
   sourceHeight,
   frameAspectRatio = 1,
-  safeMargin = 0.08,
+  safeMargin = PRODUCT_IMAGE_FRAMING.safeMargin,
   maxZoom = PRODUCT_IMAGE_FRAMING.maxZoom,
 } = {}) {
   const width = Number(sourceWidth);

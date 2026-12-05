@@ -77,6 +77,15 @@ test("Each seasonal campaign resolves its own art direction and renders a campai
   assert.equal(motifs.size, campaigns.length, "Every campaign has its own recognizable decorative motif");
 });
 
+test("campaign identity is carried into the product cards as well as the hero", () => {
+  const products = [{ id: "test", name: "Fragancia de prueba", status: "published", productType: "perfume", attributes: {} }];
+  for (const id of ["valentines","mothers-day","fathers-day","agostinas","independence","halloween","black-november","christmas","custom"]) {
+    const html = buildCatalogPdfHtml({ products, design: { campaignId: id } });
+    assert.ok(html.includes("body.pdf-campaign-" + id + " .product-card"), id + " styles the product cards");
+    assert.ok(html.includes("body.pdf-campaign-" + id + " .section-title"), id + " styles section headings");
+  }
+});
+
 test("PDF templates have separate composition rules, including Minimalista", () => {
   const admin = readFileSync(new URL("../public/admin/index.html", import.meta.url), "utf8");
   const pdf = readFileSync(new URL("../public/assets/catalog-pdf.js", import.meta.url), "utf8");
@@ -201,7 +210,7 @@ test("Admin exposes the PDF design selector and applies it to both preview and g
   const styles = readFileSync(new URL("../public/assets/styles.css", import.meta.url), "utf8");
   const serviceWorker = readFileSync(new URL("../public/admin/sw.js", import.meta.url), "utf8");
   const adminScript = script;
-  assert.match(serviceWorker, /perfumeria-jb-admin-shell-v67/u, "Admin shell cache rotates with the watermark-free dialog");
+  assert.match(serviceWorker, /perfumeria-jb-admin-shell-v68/u, "Admin shell cache rotates with the watermark-free dialog");
   assert.doesNotMatch(serviceWorker, /perfumeria-jb-admin-shell-v32/u, "Old shell cache must not remain active");
   assert.doesNotMatch(serviceWorker, /perfumeria-jb-admin-shell-v34/u, "Previous shell cache must be invalidated for watermark legibility updates");
   assert.ok(serviceWorker.includes("request.mode") && serviceWorker.includes("fetch(request)"), "Admin HTML must remain network-only to avoid stale UI");

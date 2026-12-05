@@ -39,7 +39,7 @@ export async function applyProductImageFraming(image, {
   fetcher = globalThis.fetch,
   analyze = analyzeProductImage,
   frameCalculator = calculateProductImageFrame,
-  safeMargin = 0.08,
+  safeMargin = 0.025,
   maxZoom,
 } = {}) {
   if (!image?.style || !frameElement || !source) {
