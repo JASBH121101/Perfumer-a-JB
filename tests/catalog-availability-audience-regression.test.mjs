@@ -1,0 +1,71 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { buildPublicCatalog } from "../src/engines/site-engine.mjs";
+import { initializeProductDetailPage, normalizeProductAudience } from "../public/assets/product-detail-page.mjs";
+
+const categories = [{ id: "cat-perfumes", name: "Perfumes", slug: "perfumes", isActive: true }];
+
+test("audience labels normalize only supported target groups", () => {
+  assert.equal(normalizeProductAudience("Mujer"), "Mujer");
+  assert.equal(normalizeProductAudience("femenino"), "Mujer");
+  assert.equal(normalizeProductAudience("HOMBRE"), "Hombre");
+  assert.equal(normalizeProductAudience("masculino"), "Hombre");
+  assert.equal(normalizeProductAudience("Unisex"), "Unisex");
+  assert.equal(normalizeProductAudience(""), "");
+  assert.equal(normalizeProductAudience("sin clasificar"), "");
+});
+
+test("related product cards show the saved audience and prioritize matching audiences", async () => {
+  const product = {
+    id: "source", slug: "source", name: "Fragancia principal",
+    categoryId: "perfumes", catalogCategoryId: "cat-perfumes", categoryName: "Perfumes",
+    status: "published", productType: "perfume", attributes: { audience: "Hombre", olfactoryFamily: "Amaderada" },
+    images: [], tags: [],
+  };
+  const related = {
+    id: "related", slug: "related", name: "Fragancia sugerida",
+    categoryId: "perfumes", catalogCategoryId: "cat-perfumes", categoryName: "Perfumes",
+    status: "published", productType: "perfume", attributes: { audience: "Masculino", olfactoryFamily: "Amaderada" },
+    images: [], tags: [],
+  };
+  const detail = {
+    innerHTML: "",
+    querySelectorAll() { return []; },
+  };
+  const page = initializeProductDetailPage({
+    $: selector => selector === "#product-detail" ? detail : null,
+    request: async () => ({ product }),
+    escapeHtml: value => String(value ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#39;"),
+    priceText: () => "C$750.00",
+    publicImageUrl: () => null,
+    getInspirationLabel: () => "",
+    getCatalogCategoryLabel: value => value,
+    getAvailabilityPresentation: () => ({ key: "on-order", label: "Bajo pedido" }),
+    buildProductInquiryMessage: () => "Consulta",
+    attributeLabels: {},
+    safeWhatsAppContactUrl: () => null,
+    getCatalogProducts: () => [product, related],
+    onAddToOrder() {},
+    shareProduct: async () => {},
+    frameProductImages() {},
+    onOpenProduct() {},
+  });
+  await page.render("source");
+  assert.match(detail.innerHTML, /class="related-product-audience" data-audience="hombre">Hombre</u);
+  assert.match(detail.innerHTML, /Fragancia sugerida/u);
+  assert.match(detail.innerHTML, /C\$750\.00/u);
+});
+
+test("public catalog keeps audience public and resolves on-order status from normalized DTOs", () => {
+  const result = buildPublicCatalog({
+    categories,
+    products: [{
+      id: "p-1", slug: "p-1", name: "Perfume Unisex", categoryId: "perfumes",
+      catalogCategoryId: "cat-perfumes", productType: "perfume", status: "published",
+      attributes: { audience: "Unisex" }, availability: "on_order", stockQuantity: 0,
+      images: [], tags: [], prices: { NIO: 750 },
+    }],
+  });
+  assert.equal(result.products[0].attributes.audience, "Unisex");
+  assert.equal(result.products[0].availability, "on_order");
+});
