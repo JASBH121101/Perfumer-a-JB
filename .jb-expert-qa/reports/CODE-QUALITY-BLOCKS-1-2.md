@@ -62,6 +62,18 @@ Responsabilidades separadas:
 
 Se añadieron pruebas unitarias para los mapeadores y plantillas SQL. La batería existente de repositorio, ventas, caja, compras e inventario queda como cobertura de integración. No se alteró el esquema, no se ejecutaron migraciones y no se accedió a Neon.
 
-## Validación pendiente
+## Validación final — aprobada
 
-Se añadieron cuatro pruebas unitarias para normalización de texto, slugs, escape de patrones LIKE, parseo JSON y agrupación de precios multimoneda. También existe cobertura de integración previa para el contrato del repositorio. La ejecución de la suite completa de este PR y la nueva certificación JB Expert QA siguen pendientes. No se cambió ningún umbral ni regla del auditor.
+Ejecución: JB Expert QA workflow #2172, run `47451483136`, commit validado `3bfeef6d0666eab3f5a05f4f93466827fc6e65ad`.
+
+- Suite automatizada: **705/705 aprobadas**, 0 fallos.
+- Wrangler Worker bundle dry-run: aprobado; no se desplegó.
+- JB Expert QA Project Auditor 0.8.0: 35 reglas, 0 errores de ejecución, 36 hallazgos.
+- Puntuación general: **83/100** (mínimo 80, aprobado).
+- Especialista Code Quality: **50/100**, frente a 45/100 en la línea base.
+- Seguridad: 95/100; dependencias, base de datos e idioma: 100/100 cada uno.
+- Auditorías de dependencias, rendimiento/accesibilidad Chromium, responsive de catálogo y Admin, módulos Admin, navegación, PWA, funcionalidad móvil y layout PDF A4: aprobadas.
+- El hallazgo de tamaño del anterior `postgres-catalog-repository.mjs` desapareció; los seis módulos nuevos están por debajo de 700 líneas.
+- Los archivos largos que siguen listados y los avisos conservadores de referencias no utilizadas quedan documentados para bloques posteriores.
+
+Los cambios fueron validados sobre la rama de integración aislada. No se fusionaron a `main`, no se desplegaron en Cloudflare, no se ejecutaron migraciones ni se accedió a Neon. No se cambió ningún umbral o regla del auditor.
