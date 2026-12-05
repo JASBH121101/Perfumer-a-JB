@@ -194,7 +194,18 @@ function applyStorefrontSettings(settings = {}) {
   const banner = $("#storefront-campaign-banner");
   const title = $("#storefront-campaign-title");
   if (!banner || !title) return;
-  title.textContent = campaignActive ? String(campaign.name || "Campaña especial") : "";
+  const campaignDesign = campaignActive
+    ? resolvePdfDesign({ campaignId: campaign.id, customCampaignName: campaign.name })
+    : null;
+  title.textContent = campaignActive ? String(campaign.name || campaignDesign?.campaignName || "Campaña especial") : "";
+  const kicker = $("#storefront-campaign-kicker");
+  const subtitle = $("#storefront-campaign-subtitle");
+  const badge = $("#storefront-campaign-badge");
+  if (kicker) kicker.textContent = campaignDesign?.campaignKicker || "EDICIÓN ESPECIAL";
+  if (subtitle) subtitle.textContent = campaignDesign?.campaignSubtitle || "Una selección especial de Perfumería JB para esta temporada.";
+  if (badge) badge.textContent = campaignDesign?.campaignBadge || "SELECCIÓN JB";
+  if (campaignDesign?.campaignMotif) banner.dataset.campaignMotif = campaignDesign.campaignMotif;
+  else delete banner.dataset.campaignMotif;
   banner.hidden = !campaignActive;
 }
 function renderProducts(products) {
