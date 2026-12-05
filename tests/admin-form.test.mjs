@@ -167,6 +167,7 @@ test("admin exposes PDF preview and filters for availability, classification, ty
   assert.match(source, /buildCatalogPdfHtml\(/u);
   assert.match(source, /printWindow\.print\(\)/u);
   assert.ok(source.includes("const showPreviewError = error =>"), "Admin must show a visible diagnostic instead of leaving a blank PDF popup");
+  assert.ok(source.includes("catalogPdfModulePromise = null;"), "Admin must allow retry after the PDF module import fails");
   assert.ok(source.includes("printWindow.document.write('<!doctype html><html lang=\"es\"><meta charset=\"utf-8\"><title>Preparando catálogo</title>"), "Admin opens a preparation page synchronously before awaiting module imports");
   assert.match(source, /void waitForAssets\(\)\.catch\(error =>/u, "PDF asset preparation failures must be visible");
   assert.match(source, /renderPdfFilters\(\)/u);
