@@ -38,14 +38,29 @@ El tamaño es una señal para revisar responsabilidades, no prueba por sí sola 
 
 ## Bloque 2 — Refactorización estructural aplicada
 
-Se extrajeron los mapeadores y utilidades puras de PostgreSQL desde `postgres-catalog-repository.mjs` a `postgres-catalog-mappers.mjs`:
+Se mantuvo `PostgresCatalogRepository` como fachada compatible y se trasladó la lógica de persistencia a módulos por responsabilidad. Los métodos públicos conservan sus firmas y delegan en operaciones con el contexto del repositorio como `this`.
 
-- Constantes SQL del catálogo.
-- Normalización y conversión de texto/valores.
-- Construcción de segmentos públicos.
-- Agrupación de filas de producto y precios.
+| Módulo | Líneas |
+|---|---:|
+| `postgres-catalog-repository.mjs` (fachada) | 539 |
+| `postgres-catalog-mappers.mjs` | 111 |
+| `postgres-catalog-operations.mjs` | 308 |
+| `postgres-sales-operations.mjs` | 527 |
+| `postgres-finance-operations.mjs` | 551 |
+| `postgres-procurement-operations.mjs` | 344 |
+| `postgres-inventory-operations.mjs` | 236 |
 
-El repositorio conserva su interfaz pública y ahora importa estas responsabilidades desde un módulo dedicado. El archivo principal pasó de 2,400 a 2,294 líneas (106 líneas menos); todavía supera el umbral de 700 y seguirá siendo objetivo de los siguientes bloques. No se cambió el esquema, no se ejecutaron migraciones y no se accedió a Neon.
+El archivo principal pasó de 2,400 a 539 líneas: 1,861 líneas menos (77.5 %). Todos los módulos nuevos quedan por debajo del umbral de revisión de 700 líneas.
+
+Responsabilidades separadas:
+- Mapeadores de filas, precios, normalización de catálogo y fragmentos SQL.
+- Lecturas y escrituras del catálogo de productos.
+- Ventas, pedidos, pagos de crédito e historial.
+- Caja, conciliación financiera y gastos operativos.
+- Proveedores, órdenes de compra, recepción y abonos.
+- Inteligencia de inventario, rotación y movimientos de stock.
+
+Se añadieron pruebas unitarias para los mapeadores y plantillas SQL. La batería existente de repositorio, ventas, caja, compras e inventario queda como cobertura de integración. No se alteró el esquema, no se ejecutaron migraciones y no se accedió a Neon.
 
 ## Validación pendiente
 
