@@ -64,3 +64,104 @@
 
 /* Block 4 — availability labels meet the 12px mobile readability threshold. */
 @media(max-width:650px){.product-availability{font-size:12px}}
+
+/* Unknown availability is never presented as confirmed stock. */
+.product-availability[data-availability="unknown"]{
+  color:#705b3b;
+  background:#f2eee7;
+  border-color:#ded3c1;
+}
+
+/* Storefront product photos use the full image frame; safe subject detection
+   handles background whitespace without modifying source files. */
+.product-visual.has-image{position:relative;overflow:hidden;padding:0}
+.product-image-open{
+  position:absolute;
+  inset:0;
+  display:block;
+  width:100%;
+  height:100%;
+  padding:0;
+  border:0;
+  background:transparent;
+  cursor:zoom-in;
+}
+.product-image-frame{
+  position:absolute;
+  inset:0;
+  display:block;
+  width:100%;
+  height:100%;
+  overflow:hidden;
+  background:transparent;
+}
+.product-image-frame>img{
+  position:absolute;
+  inset:0;
+  display:block;
+  width:100%;
+  height:100%;
+  padding:0;
+  object-fit:contain;
+  object-position:center;
+  background:transparent;
+}
+.product-image-open:focus-visible{
+  outline:3px solid var(--gold);
+  outline-offset:-3px;
+}
+.product-image-lightbox{
+  position:fixed;
+  inset:0;
+  width:100vw;
+  height:100vh;
+  height:100dvh;
+  max-width:none;
+  max-height:none;
+  margin:0;
+  padding:0;
+  border:0;
+  overflow:hidden;
+  background:#100d0b;
+  color:#fff;
+}
+.product-image-lightbox::backdrop{background:#100d0b}
+.product-image-lightbox[open]{
+  display:grid;
+  place-items:center;
+}
+.product-image-lightbox__image{
+  display:block;
+  width:100%;
+  height:100%;
+  max-width:100vw;
+  max-height:100vh;
+  max-height:100dvh;
+  object-fit:contain;
+  object-position:center;
+  background:transparent;
+}
+.product-image-lightbox__close{
+  position:fixed;
+  z-index:2;
+  top:calc(env(safe-area-inset-top,0px) + 14px);
+  right:calc(env(safe-area-inset-right,0px) + 14px);
+  display:grid;
+  place-items:center;
+  width:44px;
+  height:44px;
+  padding:0;
+  border:1px solid #ffffff70;
+  border-radius:50%;
+  background:#171411d9;
+  color:#fff;
+  font:400 30px/1 Arial,sans-serif;
+  cursor:pointer;
+}
+.product-image-lightbox__close:focus-visible{
+  outline:3px solid #d9bc91;
+  outline-offset:3px;
+}
+@media(prefers-reduced-motion:reduce){
+  .product-image-open{transition:none}
+}
