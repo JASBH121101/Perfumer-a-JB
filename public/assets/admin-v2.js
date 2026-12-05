@@ -5,7 +5,7 @@ const OLFACTORY_NOTE_FIELDS = new Set(["topNotes", "heartNotes", "baseNotes"]);
 let productImageFramingUiPromise = null;
 async function frameAdminProductImage(image, frameElement, { timeoutMs = 0 } = {}) {
   if (!productImageFramingUiPromise) {
-    productImageFramingUiPromise = import("./product-image-framing-ui.js?v=20261205-neutral-framing-v1").catch(error => {
+    productImageFramingUiPromise = import("./product-image-framing-ui.js?v=20261205-seasonal-photo-fill-v1").catch(error => {
       productImageFramingUiPromise = null;
       throw error;
     });
