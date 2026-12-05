@@ -12,6 +12,16 @@ const historyNavigation = readFileSync(new URL("../public/assets/product-history
 const commercialUi = readFileSync(new URL("../public/assets/catalog-commercial-ui.mjs", import.meta.url), "utf8");
 const detailPage = readFileSync(new URL("../public/assets/product-detail-page.mjs", import.meta.url), "utf8");
 
+test("public catalogue does not expose PDF generation; PDF controls remain in Admin", () => {
+  assert.doesNotMatch(html, /catalog-pdf-download|Generar catálogo PDF/u);
+  assert.match(html, /id="open-order-dialog"/u);
+  assert.match(commercialUi, /function openOrderDialog\(\)/u);
+  assert.doesNotMatch(commercialUi, /openPublicCatalogPdf|catalog-pdf\.js/u);
+  const admin = readFileSync(new URL("../public/admin/index.html", import.meta.url), "utf8");
+  assert.match(admin, /id="export-pdf"[^>]*>Generar PDF/u);
+  assert.match(admin, /id="preview-pdf"[^>]*>Vista previa/u);
+});
+
 test("public page proceeds from the hero directly to the catalogue", () => {
   const heroIndex = html.indexOf('<section class="hero hero-image"');
   const catalogIndex = html.indexOf('<section class="catalog-section" id="catalogo">');
@@ -34,17 +44,15 @@ test("catalogue exposes data-driven fragrance type and category selectors", () =
   assert.match(worker, /segment: url\.searchParams\.get\("segment"\) \|\| ""/u);
 });
 
-test("hero advisor action and persistent floating action open the same modal", () => {
-  assert.match(html, /data-open-advisor[^>]*aria-controls="advisor-dialog"/u);
+test("floating advisor action opens the advisor modal without occupying hero space", () => {
+  assert.doesNotMatch(html, /data-open-advisor|hero-image-hotspot/u);
   assert.ok(html.includes('id="advisor-fab"'));
   assert.ok(html.includes('<dialog id="advisor-dialog"'));
   assert.ok(html.includes('id="advisor-form"'));
   assert.match(store, /import\("\.\/advisor-ui\.js\?v=20261117-lazy-advisor-v1"\)/u);
-  assert.match(store, /document\.querySelectorAll\("\[data-open-advisor\]"\)/u);
   assert.match(store, /\$\("#advisor-fab"\)\?\.addEventListener\("click", openAdvisorDialog\)/u);
   assert.match(advisor, /export function openAdvisorDialog\(\)/u);
   assert.match(advisor, /dialog\.showModal\(\)/u);
-  assert.match(css, /\.hero-image-hotspot-advisor\{appearance:none;border:0;padding:0;background:transparent/u);
 });
 
 test("floating advisor hides when it overlaps a product-card hit target on tablet", () => {
@@ -192,6 +200,8 @@ test("storefront product cards keep long descriptions inside the detail view and
   assert.ok(renderer.includes("product.images"));
   assert.ok(css.includes(".product-info>p:not(.product-inspiration){display:none}"));
   assert.ok(css.includes(".product-grid{grid-template-columns:minmax(0,1fr);gap:12px}"));
+  assert.ok(css.includes("flex:0 0 33%"));
+  assert.ok(css.includes("min-height:136px"));
   assert.ok(css.includes(".product-visual{height:clamp(190px"));
 });
 
