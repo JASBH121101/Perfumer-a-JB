@@ -1,3 +1,5 @@
+import { formatOlfactoryNotes } from "./olfactory-notes.js?v=20261205-olfactory-notes-v1";
+
 export function initializeProductDetailPage(dependencies) {
   const {
     $,
@@ -81,12 +83,16 @@ export function initializeProductDetailPage(dependencies) {
         ["baseNotes", "Fondo"],
       ].map(([key, label]) => ({
         label,
-        value: typeof productAttributes[key] === "string" ? productAttributes[key].trim() : "",
+        value: formatOlfactoryNotes(productAttributes[key]),
       })).filter(item => item.value);
+      if (!noteGroups.length) {
+        const legacyNotes = formatOlfactoryNotes(productAttributes.olfactoryNotes);
+        if (legacyNotes) noteGroups.push({ label: "Notas", value: legacyNotes });
+      }
       const attributes = Object.entries(productAttributes).filter(([key, value]) =>
         value !== null && value !== "" && !Array.isArray(value) &&
         !["classification","commercialFamily","inspiredBy","inspiredBrand"].includes(key) &&
-        !["topNotes","heartNotes","baseNotes"].includes(key));
+        !["topNotes","heartNotes","baseNotes","olfactoryNotes"].includes(key));
       const contacts = (Array.isArray(product.contacts) ? product.contacts : [])
         .filter(contact => contact && contact.showPublic !== false)
         .map(contact => ({ contact, url: safeWhatsAppContactUrl(contact, inquiryMessage) }))
