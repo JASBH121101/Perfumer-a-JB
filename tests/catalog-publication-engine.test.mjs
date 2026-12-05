@@ -121,3 +121,15 @@ test("unpublished product status is supported by the forward database migration"
   assert.match(migration, /CHECK \(status IN \('draft', 'published', 'inactive'\)\)/u);
   assert.doesNotMatch(migration, /UPDATE\s+products/u);
 });
+
+test("PDF marks unrecognized availability as Por confirmar", () => {
+  const product = {
+    id: "legacy-availability",
+    name: "Fragancia con estado legado",
+    status: "published",
+    productType: "perfume",
+    attributes: { availability: "pending_review" },
+  };
+  const html = buildCatalogPdfHtml({ products: [product] });
+  assert.match(html, /Por confirmar/u);
+});
