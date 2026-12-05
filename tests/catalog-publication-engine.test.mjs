@@ -127,9 +127,10 @@ test("PDF marks unrecognized availability as Por confirmar", () => {
     id: "legacy-availability",
     name: "Fragancia con estado legado",
     status: "published",
+    catalogCategoryId: "perfumes",
     productType: "perfume",
-    attributes: { availability: "pending_review" },
+    attributes: { classification: "Inspiración", availability: "pending_review" },
   };
-  const html = buildCatalogPdfHtml({ products: [product] });
+  const html = buildCatalogPdfHtml({ products: [product], categories: [{ id: "perfumes", name: "Perfumes", isActive: true }] });
   assert.match(html, /Por confirmar/u);
 });
