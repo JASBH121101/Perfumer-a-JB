@@ -1,5 +1,12 @@
 import { formatOlfactoryNotes } from "./olfactory-notes.js?v=20261205-olfactory-notes-v1";
 
+const RELATED_PRODUCT_AUDIENCES = Object.freeze(["Hombre", "Mujer", "Unisex"]);
+
+export function normalizeRelatedProductAudience(value) {
+  const normalized = String(value ?? "").trim().toLocaleLowerCase("es");
+  return RELATED_PRODUCT_AUDIENCES.find(label => label.toLocaleLowerCase("es") === normalized) || "";
+}
+
 export function initializeProductDetailPage(dependencies) {
   const {
     $,
@@ -30,10 +37,6 @@ export function initializeProductDetailPage(dependencies) {
   }
 
   function relatedProductMarkup(product) {
-    const audienceLabel = value => {
-      const normalized = String(value ?? "").trim().toLocaleLowerCase("es");
-      return ["Hombre", "Mujer", "Unisex"].find(label => label.toLocaleLowerCase("es") === normalized) || "";
-    };
     const sourceTags = new Set((Array.isArray(product.tags) ? product.tags : []).map(tag => String(tag).trim().toLowerCase()).filter(Boolean));
     const sourceFamily = String(product.attributes?.olfactoryFamily || "").trim().toLowerCase();
     const catalogProducts = getCatalogProducts();
@@ -62,7 +65,7 @@ export function initializeProductDetailPage(dependencies) {
         const image = cover
           ? '<img src="' + escapeHtml(cover) + '" alt="" width="480" height="480" loading="lazy">'
           : '<span class="related-product-placeholder" aria-hidden="true">JB</span>';
-        const audience = audienceLabel(item.attributes?.audience);
+        const audience = normalizeRelatedProductAudience(item.attributes?.audience);
         const audienceMarkup = audience
           ? '<span class="related-product-audience" data-audience="' + audience.toLocaleLowerCase("es") + '">' + escapeHtml(audience) + '</span>'
           : "";
