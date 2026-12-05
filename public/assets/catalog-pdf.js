@@ -475,6 +475,32 @@ export function buildCatalogPdfHtml({
     ".inspiration-collection.starts-new-page{break-before:auto;page-break-before:auto}" +
     "/* Keep the branded PDF footer compact so it does not spill onto a mostly blank A4 page. */" +
     "@media print{.footer{margin-top:2px;padding-top:3px;gap:2px;font-size:6pt;line-height:1.1}.footer-contacts{gap:2px 10px}.footer-note{font-size:6pt;line-height:1.1}}" +
+
+    /* Campaign direction system — richer editorial banner and coordinated product accents. */
+    '.campaign-hero{min-height:48mm;padding:8mm 10mm;border-width:1px 1px 1px 6px;border-radius:2mm;box-shadow:0 2mm 5mm #21160f12;background-image:radial-gradient(circle at 87% 48%,color-mix(in srgb,var(--campaign-accent) 20%,transparent) 0 18mm,transparent 18.5mm),linear-gradient(112deg,var(--campaign-paper),#fff 72%)}' +
+    '.campaign-hero::before{content:"";position:absolute;inset:3mm;border:1px solid color-mix(in srgb,var(--campaign-accent) 34%,transparent);pointer-events:none}' +
+    '.campaign-hero::after{content:"";position:absolute;right:25%;bottom:-22mm;width:55mm;height:55mm;border:1px solid color-mix(in srgb,var(--campaign-accent) 30%,transparent);border-radius:50%;box-shadow:0 0 0 5mm color-mix(in srgb,var(--campaign-accent) 5%,transparent)}' +
+    '.campaign-hero__copy h2{font-size:25pt;line-height:1.02;letter-spacing:.005em}' +
+    '.campaign-hero__copy>p:not(.campaign-hero__kicker){font-size:8.8pt;line-height:1.38}' +
+    '.campaign-hero__badge{padding:4px 9px;border-radius:99px;background:#ffffff18;letter-spacing:.16em}' +
+    '.campaign-hero__art{min-height:30mm;background:radial-gradient(circle,color-mix(in srgb,var(--campaign-accent) 10%,transparent) 0 22mm,transparent 22.5mm)}' +
+    '.campaign-hero__art::before{width:34mm;height:34mm;border-width:1.2px;box-shadow:0 0 0 4mm color-mix(in srgb,var(--campaign-accent) 8%,transparent),0 0 0 8mm color-mix(in srgb,var(--campaign-accent) 5%,transparent)}' +
+    '.campaign-hero__art::after{width:21mm;height:21mm;border-width:1px;transform:translate(11mm,-8mm) rotate(45deg)}' +
+    '.campaign-hero__art span{font-size:49pt;text-shadow:0 2px 8px #0002}' +
+    '.campaign-hero__art i,.campaign-hero__art b{width:5mm;height:5mm}' +
+    '.section-title,.collection-title{border-color:var(--campaign-accent)}' +
+    '.product-card{border-left:3px solid var(--campaign-accent)}' +
+    '.product-spec{border-color:color-mix(in srgb,var(--campaign-accent) 28%,#e9dfd1)}' +
+    'body.pdf-campaign-valentines .product-card{background:#fff7f9;border-color:#ead0d9;border-left-color:#b44765}body.pdf-campaign-valentines .section-title,body.pdf-campaign-valentines .collection-title{color:#63263d}' +
+    'body.pdf-campaign-mothers-day .product-card{background:#fff9f9;border-color:#ead5da;border-left-color:#aa788b}body.pdf-campaign-mothers-day .section-title,body.pdf-campaign-mothers-day .collection-title{color:#694353}' +
+    'body.pdf-campaign-fathers-day .product-card{background:#f7fafd;border-color:#d5e0e9;border-left-color:#526f8b}body.pdf-campaign-fathers-day .section-title,body.pdf-campaign-fathers-day .collection-title{color:#203c58}' +
+    'body.pdf-campaign-agostinas .product-card{background:#fff9ee;border-color:#ecd9bb;border-left-color:#bd7137}body.pdf-campaign-agostinas .section-title,body.pdf-campaign-agostinas .collection-title{color:#713d21}' +
+    'body.pdf-campaign-independence .product-card{background:#f7fbff;border-color:#d7e2ef;border-left-color:#28558a}body.pdf-campaign-independence .section-title,body.pdf-campaign-independence .collection-title{color:#173b68}' +
+    'body.pdf-campaign-halloween .product-card{background:#302638;border-color:#59415d;border-left-color:#b46b32;color:#fff0df}body.pdf-campaign-halloween .product-copy h2,body.pdf-campaign-halloween .product-notes dd,body.pdf-campaign-halloween .brand{color:#fff0df}body.pdf-campaign-halloween .product-notes dt,body.pdf-campaign-halloween .inspiration,body.pdf-campaign-halloween .price{color:#f0bd86}body.pdf-campaign-halloween .product-spec{background:#443449;border-color:#705471;color:#fff0df}body.pdf-campaign-halloween .section-title,body.pdf-campaign-halloween .collection-title{color:#f0bd86}' +
+    'body.pdf-campaign-black-november .product-card{background:#28231d;border-color:#5b4a31;border-left-color:#c5a15d;color:#fff5e3}body.pdf-campaign-black-november .product-copy h2,body.pdf-campaign-black-november .product-notes dd,body.pdf-campaign-black-november .brand{color:#fff5e3}body.pdf-campaign-black-november .product-notes dt,body.pdf-campaign-black-november .inspiration,body.pdf-campaign-black-november .price{color:#e6c77f}body.pdf-campaign-black-november .product-spec{background:#393024;border-color:#705a37;color:#fff5e3}body.pdf-campaign-black-november .section-title,body.pdf-campaign-black-november .collection-title{color:#e6c77f}' +
+    'body.pdf-campaign-christmas .product-card{background:#f7fbf7;border-color:#d4e4d8;border-left-color:#51836b}body.pdf-campaign-christmas .section-title,body.pdf-campaign-christmas .collection-title{color:#194637}' +
+    'body.pdf-campaign-custom .product-card{background:#fffaf1;border-color:#e8dcc7;border-left-color:#9b784d}body.pdf-campaign-custom .section-title,body.pdf-campaign-custom .collection-title{color:#55432f}' +
+    '@media print{.campaign-hero{min-height:45mm;padding:7mm 9mm;box-shadow:none}.campaign-hero__art{min-height:26mm}.campaign-hero__art::before{width:31mm;height:31mm}.campaign-hero__art span{font-size:45pt}}' +
     '</style></head><body class="pdf-template-' + pdfDesign.templateId + ' pdf-campaign-' + pdfDesign.campaignId + '" style="--pdf-accent:' + pdfDesign.accent + ';--pdf-paper:' + pdfDesign.paper + ';--campaign-accent:' + pdfDesign.campaignTheme.accent + ';--campaign-deep:' + pdfDesign.campaignTheme.deep + ';--campaign-paper:' + pdfDesign.campaignTheme.paper + ';--campaign-ink:' + pdfDesign.campaignTheme.ink + '">' + '<nav class="preview-toolbar"><strong>Vista previa · Catálogo Perfumería JB</strong><div><button id="print-catalog" type="button">Imprimir / Guardar PDF</button><button id="close-catalog" type="button">Cerrar</button></div></nav>' + coverMarkup +
     '<main class="page"><header class="header">' + safeLogo +
     '<div class="header-copy"><p class="eyebrow">' + escapeHtml(pdfDesign.campaignName || "SELECCIÓN JB") + '</p><h1>Catálogo de fragancias</h1></div>' +
