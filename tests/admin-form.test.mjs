@@ -256,7 +256,7 @@ test("PDF prepares and frames loaded product photos before enabling print", () =
   assert.ok(source.includes("printButton.disabled = true"));
   assert.ok(source.includes('frameAdminProductImage(image, image.closest(".product-visual"), { timeoutMs: 5000 })'));
   assert.ok(source.includes("printButton.disabled = false"));
-  assert.ok(source.includes("void waitForAssets();"), "PDF image preparation starts immediately after popup document close");
+  assert.ok(source.includes("void waitForAssets().catch(error =>"), "PDF image preparation starts immediately and reports failures inside the preview");
   assert.ok(source.includes("waitWithTimeout(image.decode(), 8000)"), "PDF image decoding has a bounded safe fallback");
   assert.ok(source.includes("{ timeoutMs: 5000 }"), "PDF framing analysis cannot indefinitely block printing");
   assert.ok(source.includes("controller.abort()"), "A stalled image-analysis request is cancelled");
