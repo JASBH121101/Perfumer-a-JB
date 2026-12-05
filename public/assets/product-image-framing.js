@@ -2,7 +2,7 @@
  * Safe, content-aware framing for product photography.
  *
  * This module does not edit or re-encode source images. It detects only
- * transparent cutouts and clean, uniform light backgrounds. Textured,
+ * transparent cutouts and clean, uniform neutral backgrounds. Textured,
  * dark, colored or uncertain backgrounds fall back to full-image contain.
  */
 export const PRODUCT_IMAGE_FRAMING = Object.freeze({
@@ -150,12 +150,18 @@ export function analyzeProductImagePixels({ width, height, data } = {}) {
     ).length / Math.max(1, opaqueEdges.length);
 
     const chroma = Math.max(...backgroundColor) - Math.min(...backgroundColor);
-    const isLightNeutral = luminance(backgroundColor) >=
-      PRODUCT_IMAGE_FRAMING.lightBackgroundLuminance &&
-      chroma <= PRODUCT_IMAGE_FRAMING.lightBackgroundChroma;
+    const backgroundLuminance = luminance(backgroundColor);
+    const isNeutral = chroma <= PRODUCT_IMAGE_FRAMING.lightBackgroundChroma;
+    const isLightNeutral = backgroundLuminance >= PRODUCT_IMAGE_FRAMING.lightBackgroundLuminance;
+    // Medium/dark grey photo backdrops are common in real product photography.
+    // Only accept them when the edge is still clean and neutral; textured or
+    // coloured backgrounds continue to use the safe full-image fallback.
+    const isMidToneNeutral = backgroundLuminance >= 55 &&
+      backgroundLuminance < PRODUCT_IMAGE_FRAMING.lightBackgroundLuminance;
 
-    if (isLightNeutral && edgeUniformity >= PRODUCT_IMAGE_FRAMING.edgeUniformityThreshold) {
-      backgroundType = "uniform-light";
+    if (isNeutral && edgeUniformity >= PRODUCT_IMAGE_FRAMING.edgeUniformityThreshold &&
+        (isLightNeutral || isMidToneNeutral)) {
+      backgroundType = isLightNeutral ? "uniform-light" : "uniform-neutral";
       detectedBounds = findForegroundBounds(imageWidth, imageHeight, data, backgroundColor, false);
     }
   }
@@ -175,7 +181,9 @@ export function analyzeProductImagePixels({ width, height, data } = {}) {
     canAutoFrame,
     strategy: canAutoFrame ? "subject" : "contain",
     reason: canAutoFrame
-      ? (backgroundType === "transparent" ? "transparent-subject-bounds" : "uniform-light-subject-bounds")
+      ? (backgroundType === "transparent" ? "transparent-subject-bounds"
+        : backgroundType === "uniform-neutral" ? "uniform-neutral-subject-bounds"
+          : "uniform-light-subject-bounds")
       : (backgroundType === "complex" ? "background-not-uniform-or-neutral" : "subject-already-fills-frame"),
     sampleWidth: imageWidth,
     sampleHeight: imageHeight,
