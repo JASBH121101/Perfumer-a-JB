@@ -1562,3 +1562,55 @@ body[data-storefront-campaign="custom"] .storefront-campaign-banner__art span::b
   .storefront-campaign-banner #storefront-campaign-subtitle{font-size:11px;line-height:1.4;margin-top:8px}
   .storefront-campaign-banner__badge{min-height:26px;margin-top:12px;padding:5px 8px;font-size:7px}
 }
+
+
+/* Final seasonal campaign QA fixes — opaque contrast base and flexible long titles. */
+body[data-storefront-campaign]:not([data-storefront-campaign="none"]) .storefront-campaign-banner{
+  background-color:var(--campaign-deep,var(--dark));
+}
+body[data-storefront-campaign]:not([data-storefront-campaign="none"]) .text-link{
+  color:var(--campaign-ink,#fff8ee)!important;
+}
+.storefront-campaign-banner{
+  grid-template-columns:minmax(0,1fr) minmax(112px,22%);
+  min-width:0;
+}
+.storefront-campaign-banner__copy{
+  width:100%;
+  max-width:none;
+  min-width:0;
+}
+.storefront-campaign-banner h2{
+  display:block;
+  width:100%;
+  max-width:100%;
+  height:auto;
+  min-height:0;
+  overflow:visible;
+  white-space:normal;
+  overflow-wrap:anywhere;
+  word-break:normal;
+  font-size:clamp(29px,3.8vw,48px);
+  line-height:1.08;
+  text-wrap:pretty;
+}
+@media(max-width:650px){
+  .storefront-campaign-banner{
+    grid-template-columns:minmax(0,1fr) 58px;
+    min-height:0;
+    padding:20px 14px;
+    align-items:center;
+  }
+  .storefront-campaign-banner__copy{width:100%;min-width:0}
+  .storefront-campaign-banner h2{
+    font-size:clamp(21px,6vw,27px);
+    line-height:1.12;
+    letter-spacing:0;
+    overflow-wrap:anywhere;
+    text-wrap:pretty;
+  }
+  .storefront-campaign-banner__art{min-width:0}
+  .storefront-campaign-banner__art span{font-size:43px}
+  .storefront-campaign-banner__art::before{width:58px;height:58px}
+  .storefront-campaign-banner__art::after{width:29px;height:29px}
+}
