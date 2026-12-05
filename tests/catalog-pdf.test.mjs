@@ -476,8 +476,8 @@ test("PDF escapes product descriptions and filter descriptions in generated HTML
 test("storefront and Admin reference fresh cache-busted performance assets", () => {
   const storefront = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
   const admin = readFileSync(new URL("../public/admin/index.html", import.meta.url), "utf8");
-  assert.ok(storefront.includes("styles.css?v=20261205-seasonal-campaign-artwork-v2"));
-  assert.ok(storefront.includes("store.js?v=20261205-pdf-preview-runtime-v2"));
+  assert.ok(storefront.includes("styles.css?v=20261205-public-compact-layout-v1"));
+  assert.ok(storefront.includes("store.js?v=20261205-admin-pdf-only-v1"));
   assert.match(admin, /styles\.css\?v=\d{8}-[a-z0-9-]+/u);
   assert.match(admin, /admin-v2\.js\?v=\d{8}-[a-z0-9-]+/u);
 });
