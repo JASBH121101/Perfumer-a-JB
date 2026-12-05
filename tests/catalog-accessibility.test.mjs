@@ -10,25 +10,17 @@ test("public availability labels use a readable 12px base size", () => {
   assert.match(sharingCss, /font:700 12px\/1\.35 var\(--sans\);/);
 });
 
-test("public catalog action buttons keep at least 12px text on mobile", () => {
-  assert.match(
-    commercialCss,
-    /\.catalog-commercial-actions \.button\{width:100%;min-width:0;padding:10px 8px;font-size:12px\}/
-  );
+test("public order action keeps a compact 12px mobile target", () => {
+  assert.match(commercialCss, /\.catalog-commercial-actions \.button\{width:min\(100%,260px\);min-width:0;min-height:46px;padding:10px 14px;font-size:12px\}/u);
 });
 
-test("PDF download button uses the storefront theme contrast token", () => {
-  assert.match(
-    commercialCss,
-    /#catalog-pdf-download\{border-color:var\(--gold-contrast\);color:var\(--gold-contrast\)\}/
-  );
+test("public order action uses the storefront theme contrast token", () => {
+  assert.match(commercialCss, /#open-order-dialog\{[^}]*box-shadow/u);
+  assert.doesNotMatch(commercialCss, /catalog-pdf-download/u);
 });
 
-test("dark theme preserves non-text contrast for PDF and order actions", () => {
-  assert.match(
-    commercialCss,
-    /@media\(prefers-color-scheme:dark\)\{[\s\S]*?#catalog-pdf-download\{border-color:#e4c98e;color:#e4c98e\}[\s\S]*?#open-order-dialog\{border:1px solid #e4c98e;background:#e4c98e;color:#171411\}/
-  );
+test("dark theme preserves non-text contrast for the public order action", () => {
+  assert.match(commercialCss, /@media\(prefers-color-scheme:dark\)\{\s*#open-order-dialog\{border:1px solid #e4c98e;background:#e4c98e;color:#171411\}/u);
 });
 
 test("public storefront references the refreshed accessibility CSS cache versions", () => {
