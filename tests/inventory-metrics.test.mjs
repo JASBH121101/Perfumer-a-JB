@@ -1,3 +1,4 @@
+import { buildInventoryDashboardMetrics } from "../public/assets/inventory-dashboard-metrics.js";
 import { buildInventoryAudienceBreakdown, buildInventoryStockAlerts } from "../public/assets/inventory-metrics.js";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -292,4 +293,53 @@ test("inventory audience breakdown returns a stable empty result", () => {
     totalProducts: 0,
     segments: [],
   });
+});
+
+
+test("single-pass dashboard metrics preserve every existing inventory calculation", async () => {
+  const products = [
+    { id: "p1", name: "Nicho", status: "published", stockQuantity: 4, purchaseCost: 10, purchaseCostCurrencyCode: "USD", prices: { USD: 22 }, attributes: { commercialFamily: "Nicho", audience: "Hombre" } },
+    { id: "p2", name: "Inspiración", status: "draft", stockQuantity: 2, purchaseCost: 5, purchaseCostCurrencyCode: "USD", prices: { USD: 12 }, attributes: { classification: "Inspiración", commercialFamily: "Árabe", audience: "Mujer" } },
+    { id: "p3", name: "Árabe", status: "published", stockQuantity: 3, purchaseCost: 0, purchaseCostCurrencyCode: "NIO", prices: { NIO: 450 }, attributes: { commercialFamily: "Árabe", audience: "Unisex" } },
+    { id: "p4", name: "Sin costo", status: "inactive", stockQuantity: 1, purchaseCost: -4, purchaseCostCurrencyCode: "NIO", attributes: { audience: "Otra" } },
+    { id: "p5", name: "Agotado", status: "published", stockQuantity: 0, purchaseCost: 8, purchaseCostCurrencyCode: "USD", attributes: {} },
+    { id: "p6", name: "Inválido", status: "draft", stockQuantity: "bad", attributes: {} },
+  ];
+  const result = buildInventoryDashboardMetrics(products, 2);
+  assert.deepEqual(result.kpiGroups, buildInventoryKpiGroups(products));
+  assert.deepEqual(result.typeBreakdown, buildInventoryTypeBreakdown(products));
+  assert.deepEqual(result.audienceBreakdown, buildInventoryAudienceBreakdown(products));
+  assert.deepEqual(result.capitalByType, buildInventoryCapitalByType(products));
+  assert.deepEqual(result.stockAlerts, buildInventoryStockAlerts(products, 2));
+  assert.deepEqual(
+    [result.productCount, result.publishedCount, result.draftCount],
+    [6, 3, 2],
+  );
+});
+
+test("dashboard metrics read stock quantity once per product instead of rescanning five collections", async () => {
+  const reads = new Array(2500).fill(0);
+  const products = reads.map((_, index) => new Proxy({
+    id: "perf-" + index,
+    name: "Producto " + index,
+    status: index % 4 === 0 ? "published" : "draft",
+    stockQuantity: index % 9,
+    purchaseCost: 5 + (index % 11),
+    purchaseCostCurrencyCode: index % 2 ? "USD" : "NIO",
+    prices: { USD: 20, NIO: 700 },
+    attributes: {
+      classification: index % 5 === 0 ? "Inspiración" : "Original",
+      commercialFamily: ["Nicho", "Árabe", "Diseñador"][index % 3],
+      audience: ["Hombre", "Mujer", "Unisex"][index % 3],
+    },
+  }, {
+    get(target, property, receiver) {
+      if (property === "stockQuantity") reads[index] += 1;
+      return Reflect.get(target, property, receiver);
+    },
+  }));
+  const result = buildInventoryDashboardMetrics(products, 3);
+  assert.ok(result.kpiGroups.length > 0);
+  assert.equal(reads.every(count => count === 1), true);
+  assert.equal(reads.reduce((sum, count) => sum + count, 0), products.length);
 });

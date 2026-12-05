@@ -34,14 +34,15 @@ test("iOS home-screen icon is a valid 180x180 PNG with standalone web-app metada
 });
 
 test("Service worker precaches only the static app shell and offline explanation", () => {
-  assert.match(worker, /perfumeria-jb-admin-shell-v66/);
+  assert.match(worker, /perfumeria-jb-admin-shell-v67/);
   assert.match(worker, /const OFFLINE_PAGE="\/admin\/offline\.html"/);
   assert.match(worker, /"\/manifest-admin\.json"/);
   assert.match(worker, /"\/assets\/admin-pwa-install\.js"/);
   assert.match(worker, /"\/assets\/admin-v2\.js"/);
   assert.match(worker, /"\/assets\/admin-session\.js"/);
   assert.match(worker, /"\/assets\/admin-date-format\.js"/);
-  assert.ok(worker.includes('"/assets/inventory-metrics.js"'));
+  assert.ok(worker.includes('"/assets/inventory-dashboard-metrics.js"'));
+  assert.ok(worker.includes('"/assets/inventory-economics.js"'));
   assert.match(worker, /"\/assets\/catalog-transfer\.js"/);
   assert.match(worker, /"\/assets\/catalog-pdf\.js"/);
   assert.match(worker, /"\/assets\/catalog-publication\.js"/);
@@ -49,10 +50,10 @@ test("Service worker precaches only the static app shell and offline explanation
   assert.match(worker, /"\/assets\/qrcode-generator\.js"/);
   assert.match(worker, /"\/assets\/catalog-sharing\.css"/);
   assert.match(worker, /"\/assets\/campaign-templates\.js"/);
-  assert.match(adminHtml, /admin-v2\.js\?v=20261205-olfactory-notes-v1/u);
+  assert.match(adminHtml, /admin-v2\.js\?v=20261205-inventory-dashboard-v2/u);
   assert.match(adminHtml, /catalog-share-qr\.js\?v=20261203-treinta-catalog-v1/u);
   assert.match(adminHtml, /admin-mobile-pwa\.css\?v=20261204-finance-date-controls-v1/u);
-  assert.match(adminJs, /catalog-pdf\.js\?v=20261205-olfactory-notes-v1/u);
+  assert.match(adminJs, /catalog-pdf\.js\?v=20261205-inventory-dashboard-v2/u);
   assert.match(catalogPdf, /campaign-templates\.js\?v=20261204-pdf-clean-v1/u);
   assert.ok(adminJs.includes("admin-session.js?v=20261122-remember-me-v2"));
   assert.match(worker, /"\/assets\/pwa-admin-apple-touch-icon\.png"/);
