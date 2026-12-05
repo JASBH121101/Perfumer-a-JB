@@ -144,7 +144,7 @@ test("inventory shows gross profit and per-unit gross margin in the Admin UI", (
   assert.match(adminMarkup, /<th>Margen bruto<\/th>/u);
   assert.match(adminMarkup, /admin-v2\.js\?v=\d{8}-[a-z0-9-]+/u);
   assert.match(source, /from "\.\/inventory-metrics\.js\?v=\d{8}-[a-z0-9-]+"/u);
-  assert.match(source, /buildInventoryKpiGroups\(data\.products\)/u);
+  assert.match(source, /buildInventoryDashboardMetrics\(data\.products,\s*data\.settings\?\.stockLowThreshold/);
   assert.match(source, /getProductUnitEconomics\(product\)/u);
   assert.match(source, /economics\.grossMargin===null\?"—"/u);
 });

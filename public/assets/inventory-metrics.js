@@ -328,7 +328,7 @@ export function buildInventoryDashboardMetrics(products = [], lowStockThreshold 
   const normalize = value => String(value ?? "")
     .trim()
     .normalize("NFD")
-    .replace(/[\\u0300-\\u036f]/gu, "")
+    .replace(/[\u0300-\u036f]/gu, "")
     .toLocaleLowerCase("es");
 
   const summaryTotals = new Map();
