@@ -142,6 +142,19 @@ test("segment options are built with DOM APIs rather than a dynamic HTML sink", 
   assert.doesNotMatch(renderer, /innerHTML|outerHTML|insertAdjacentHTML/u);
 });
 
+test("active seasonal campaigns use the PDF campaign copy and a full storefront art direction", () => {
+  assert.match(store, /resolvePdfDesign\(\{ campaignId: campaign\.id, customCampaignName: campaign\.name \}\)/u);
+  assert.ok(html.includes('id="storefront-campaign-kicker"'));
+  assert.ok(html.includes('id="storefront-campaign-subtitle"'));
+  assert.ok(html.includes('id="storefront-campaign-badge"'));
+  assert.ok(html.includes('class="storefront-campaign-banner__art"'));
+  for (const id of ["valentines","mothers-day","fathers-day","agostinas","independence","halloween","black-november","christmas","custom"]) {
+    assert.ok(css.includes('body[data-storefront-campaign="' + id + '"]'), id + " has a dedicated storefront palette");
+  }
+  assert.ok(css.includes(".storefront-campaign-banner__art span::before"));
+  assert.ok(css.includes(".product-card{border-color:var(--line);border-top:2px solid var(--campaign-line)"));
+});
+
 test("storefront and Admin point to refreshed accessible CSS and JS assets", () => {
   const admin = readFileSync(new URL("../public/admin/index.html", import.meta.url), "utf8");
   assert.ok(html.includes("styles.css?v=20261205-seasonal-campaign-visual-v1"));
