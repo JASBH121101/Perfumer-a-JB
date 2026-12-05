@@ -153,6 +153,10 @@ test("active seasonal campaigns use the PDF campaign copy and a full storefront 
   }
   assert.ok(css.includes(".storefront-campaign-banner__art span::before"));
   assert.ok(css.includes(".product-card{border-color:var(--line);border-top:2px solid var(--campaign-line)"));
+  assert.match(css, /\.storefront-campaign-banner\{[^}]*overflow-wrap:anywhere/su);
+  assert.match(css, /\.storefront-campaign-banner\{[^}]*overflow:visible/su);
+  assert.match(css, /\.storefront-campaign-banner\{[^}]*background-color:var\(--campaign-deep/u);
+  assert.match(css, /\.text-link\{\s*color:var\(--campaign-ink,#fff8ee\)!important/su);
 });
 
 test("storefront and Admin point to refreshed accessible CSS and JS assets", () => {
