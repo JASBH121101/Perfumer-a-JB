@@ -73,6 +73,7 @@ test("Each seasonal campaign resolves its own art direction and renders a campai
     assert.match(html, new RegExp("pdf-campaign-" + campaign.id, "u"));
     assert.match(html, /class="campaign-hero"/u);
     assert.match(html, /campaign-hero__art/u);
+    assert.match(html, /min-height:47mm;padding:8mm 10mm/u, campaign.id + " has a stronger campaign hero");
   }
   assert.equal(motifs.size, campaigns.length, "Every campaign has its own recognizable decorative motif");
 });
