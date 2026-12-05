@@ -76,3 +76,36 @@ test("public catalog keeps audience public and resolves on-order status from nor
   assert.equal(result.products[0].attributes.audience, "Unisex");
   assert.equal(result.products[0].availability, "on_order");
 });
+
+test("product detail exposes a keyboard-accessible fullscreen photo trigger", async () => {
+  const product = {
+    id: "photo-detail", slug: "photo-detail", name: "Fragancia principal",
+    categoryId: "perfumes", catalogCategoryId: "cat-perfumes", categoryName: "Perfumes",
+    status: "published", productType: "perfume", attributes: { audience: "Unisex" },
+    images: [{ path: "https://images.example.test/fragancia.webp" }], tags: [],
+  };
+  const detail = { innerHTML: "", querySelectorAll() { return []; } };
+  const page = initializeProductDetailPage({
+    $: selector => selector === "#product-detail" ? detail : null,
+    request: async () => ({ product }),
+    escapeHtml: value => String(value ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#39;"),
+    priceText: () => "C$750.00",
+    publicImageUrl: value => typeof value === "string" ? value : value?.path ?? null,
+    getInspirationLabel: () => "",
+    getCatalogCategoryLabel: value => value,
+    getAvailabilityPresentation: () => ({ key: "available", label: "Disponible" }),
+    buildProductInquiryMessage: () => "Consulta",
+    attributeLabels: {},
+    safeWhatsAppContactUrl: () => null,
+    getCatalogProducts: () => [product],
+    onAddToOrder() {},
+    shareProduct: async () => {},
+    frameProductImages() {},
+    onOpenProduct() {},
+  });
+
+  await page.render("photo-detail");
+  assert.match(detail.innerHTML, /<button id="product-main-image-open" class="detail-gallery-main detail-image-frame" type="button" data-image-preview="https:\/\/images\.example\.test\/fragancia\.webp"/u);
+  assert.match(detail.innerHTML, /aria-label="Ampliar fotografía de Fragancia principal · foto 1"/u);
+  assert.match(detail.innerHTML, /<img id="product-main-image" data-product-image-frame/u);
+});
