@@ -102,20 +102,42 @@ export async function applyProductImageFraming(image, {
   }
 }
 
-/** Frame loaded images within a rendered part of the UI. */
+/**
+ * Frames every marked image and resolves when all of them have completed.
+ * Callers that only need fire-and-forget rendering can continue to ignore the
+ * returned promise; print/export flows can await it before capturing the page.
+ */
 export function frameProductImages(root) {
-  if (!root?.querySelectorAll) return;
-  root.querySelectorAll("img[data-product-image-frame]").forEach(image => {
-    let started = false;
-    const apply = () => {
-      if (started) return;
-      started = true;
-      void applyProductImageFraming(image, { frameElement: image.parentElement });
-    };
-    if (image.complete && image.naturalWidth > 0) apply();
-    else {
-      image.addEventListener("load", apply, { once: true });
-      image.addEventListener("error", () => clearImageFramingStyles(image), { once: true });
+  if (!root?.querySelectorAll) return Promise.resolve([]);
+  const images = [...root.querySelectorAll("img[data-product-image-frame]")];
+  return Promise.all(images.map(image => {
+    const apply = () => applyProductImageFraming(image, { frameElement: image.parentElement });
+    if (image.complete && image.naturalWidth > 0) return apply();
+    if (image.complete) {
+      clearImageFramingStyles(image);
+      return Promise.resolve({ mode: "contain", reason: "image-load-failed" });
     }
-  });
+    return new Promise(resolve => {
+      let settled = false;
+      const cleanup = () => {
+        image.removeEventListener?.("load", onLoad);
+        image.removeEventListener?.("error", onError);
+      };
+      const onLoad = () => {
+        if (settled) return;
+        settled = true;
+        cleanup();
+        void apply().then(resolve);
+      };
+      const onError = () => {
+        if (settled) return;
+        settled = true;
+        cleanup();
+        clearImageFramingStyles(image);
+        resolve({ mode: "contain", reason: "image-load-failed" });
+      };
+      image.addEventListener("load", onLoad, { once: true });
+      image.addEventListener("error", onError, { once: true });
+    });
+  }));
 }

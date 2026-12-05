@@ -98,7 +98,7 @@ test("keeps the original photo and contain fallback without a second network req
   assert.equal(image.classList.contains("is-subject-framed"), false);
 });
 
-test("frames only images explicitly marked by a rendered catalog/gallery", () => {
+test("frames only images explicitly marked by a rendered catalog/gallery", async () => {
   const image = fakeImage();
   const listeners = {};
   image.complete = false;
@@ -109,9 +109,14 @@ test("frames only images explicitly marked by a rendered catalog/gallery", () =>
     assert.equal(selector, "img[data-product-image-frame]");
     return [image];
   } };
-  frameProductImages(root);
+  const pending = frameProductImages(root);
+  assert.ok(pending instanceof Promise, "framing returns a promise that export flows can await");
   assert.equal(typeof listeners.load, "function");
   assert.equal(typeof listeners.error, "function");
+  listeners.load();
+  const result = await pending;
+  assert.equal(result.length, 1);
+  assert.equal(result[0].mode, "contain");
 });
 
 test("Admin editor and public catalog both invoke the shared framing helper", async () => {
@@ -119,6 +124,7 @@ test("Admin editor and public catalog both invoke the shared framing helper", as
   const admin = readFileSync(new URL("../public/assets/admin-v2.js", import.meta.url), "utf8");
   const storefront = readFileSync(new URL("../public/assets/store.js", import.meta.url), "utf8");
   const productDetailPage = readFileSync(new URL("../public/assets/product-detail-page.mjs", import.meta.url), "utf8");
+  const commercialUi = readFileSync(new URL("../public/assets/catalog-commercial-ui.mjs", import.meta.url), "utf8");
   const styles = readFileSync(new URL("../public/assets/styles.css", import.meta.url), "utf8");
   const adminHtml = readFileSync(new URL("../public/admin/index.html", import.meta.url), "utf8");
   const storeHtml = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
@@ -126,13 +132,20 @@ test("Admin editor and public catalog both invoke the shared framing helper", as
   assert.ok(admin.includes("product-image-framing-ui.js?v=20261205-neutral-framing-v1"));
   assert.ok(admin.includes("frameAdminProductImage(image,visual)"));
   assert.ok(admin.includes("card.append(visual,badge,caption,progress,controls)"));
-  assert.ok(storefront.includes('import { frameProductImages } from "./product-image-framing-ui.js?v=20261205-neutral-framing-v1";'));
+  assert.ok(storefront.includes('import { frameProductImages } from "./product-image-framing-ui.js?v=20261205-neutral-framing-v2";'));
   assert.ok(storefront.includes('import { initializeProductImageLightbox } from "./product-image-lightbox.mjs?v=20261205-image-lightbox-v1";'));
   assert.ok(storefront.includes("initializeProductImageLightbox({ root: $(\"#product-grid\") })"));
+  assert.ok(storefront.includes("initializeProductImageLightbox({ root: $(\"#product-detail\") })"));
   assert.ok(storefront.includes("data-image-preview"));
   assert.ok(storefront.includes("frameProductImages(grid)"));
   assert.ok(storefront.includes("data-product-image-frame"));
   assert.ok(productDetailPage.includes("detail-image-frame"));
+  assert.ok(productDetailPage.includes("data-image-preview"));
+  assert.ok(productDetailPage.includes('previewButton.setAttribute("data-image-preview", images[index])'));
+  assert.ok(commercialUi.includes('import { frameProductImages } from "./product-image-framing-ui.js?v=20261205-neutral-framing-v2";'));
+  assert.ok(commercialUi.includes("await frameProductImages(printWindow.document)"));
+  assert.ok(commercialUi.indexOf("await frameProductImages(printWindow.document)") < commercialUi.indexOf("if (printButton) printButton.disabled = false"), "PDF print must stay disabled until image framing is complete");
+  assert.ok(productDetailPage.includes("detail-gallery-single"));
   assert.ok(productDetailPage.includes('frameProductImages($("#product-detail"))'));
   assert.ok(styles.includes(".product-image-card-visual>img"));
   assert.match(storeHtml, /catalog-sharing\.css\?v=\d{8}-[a-z0-9-]+/u);
@@ -143,5 +156,5 @@ test("Admin editor and public catalog both invoke the shared framing helper", as
   assert.ok(sharingStyles.includes(".product-image-lightbox[open]"));
   assert.ok(sharingStyles.includes(".product-image-frame>img"));
   assert.ok(adminHtml.includes("admin-v2.js?v=20261205-audience-target-v1"));
-  assert.ok(storeHtml.includes("store.js?v=20261205-audience-recommendations-v1"));
+  assert.ok(storeHtml.includes("store.js?v=20261205-detail-image-lightbox-v1"));
 });

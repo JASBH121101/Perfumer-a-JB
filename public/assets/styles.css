@@ -1479,3 +1479,25 @@ body[data-storefront-template="luxury"] .advisor-fab{
   .product-info .product-inspiration{font-size:12px!important;}
   .product-bottom .text-link{font-size:12px;}
 }
+
+/* Product-detail gallery — the main photo is also an accessible fullscreen trigger. */
+.detail-gallery.detail-gallery-single{grid-template-columns:minmax(0,1fr)}
+button.detail-gallery-main{
+  display:block;
+  width:100%;
+  min-width:0;
+  margin:0;
+  padding:0;
+  border:0;
+  border-radius:0;
+  appearance:none;
+  color:inherit;
+  font:inherit;
+  text-align:left;
+  cursor:zoom-in;
+  background:#f0e8dc;
+}
+button.detail-gallery-main:focus-visible{
+  outline:3px solid var(--gold,#9a7442);
+  outline-offset:3px;
+}

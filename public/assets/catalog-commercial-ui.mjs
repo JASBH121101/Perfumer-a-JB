@@ -1,4 +1,5 @@
 import { buildCatalogOrderWhatsAppUrl } from "./catalog-commercial.mjs?v=20261203-commercial-order-block5-v1";
+import { frameProductImages } from "./product-image-framing-ui.js?v=20261205-neutral-framing-v2";
 
 export function initializeCatalogCommercialUI({
   $,
@@ -239,6 +240,8 @@ export function initializeCatalogCommercialUI({
           }
         }
       }));
+      // Apply the same conservative subject framing used in the storefront before enabling print.
+      await frameProductImages(printWindow.document);
       if (printButton) printButton.disabled = false;
       printWindow.focus();
       setStatus(visibleProducts.length + " productos preparados. En la vista previa elegí “Imprimir / Guardar PDF”.");
