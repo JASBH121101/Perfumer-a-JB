@@ -28,6 +28,12 @@ test("related product cards show the saved audience and prioritize matching audi
     status: "published", productType: "perfume", attributes: { audience: "Masculino", olfactoryFamily: "Amaderada" },
     images: [], tags: [],
   };
+  const other = {
+    id: "other", slug: "other", name: "Fragancia para mujer",
+    categoryId: "perfumes", catalogCategoryId: "cat-perfumes", categoryName: "Perfumes",
+    status: "published", productType: "perfume", attributes: { audience: "Mujer", olfactoryFamily: "Amaderada" },
+    images: [], tags: [],
+  };
   const detail = {
     innerHTML: "",
     querySelectorAll() { return []; },
@@ -44,15 +50,16 @@ test("related product cards show the saved audience and prioritize matching audi
     buildProductInquiryMessage: () => "Consulta",
     attributeLabels: {},
     safeWhatsAppContactUrl: () => null,
-    getCatalogProducts: () => [product, related],
+    getCatalogProducts: () => [product, other, related],
     onAddToOrder() {},
     shareProduct: async () => {},
     frameProductImages() {},
     onOpenProduct() {},
   });
   await page.render("source");
-  assert.match(detail.innerHTML, /class="related-product-audience" data-audience="hombre">Hombre</u);
+  assert.match(detail.innerHTML, /class="related-product-audience" data-audience="hombre">Hombre<\/span>/u);
   assert.match(detail.innerHTML, /Fragancia sugerida/u);
+  assert.ok(detail.innerHTML.indexOf('data-related-product="related"') < detail.innerHTML.indexOf('data-related-product="other"'), "matching audience must rank ahead of a different audience");
   assert.match(detail.innerHTML, /C\$750\.00/u);
 });
 
