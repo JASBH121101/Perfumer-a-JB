@@ -1,10 +1,10 @@
 import { formatCatalogPrice, getCatalogCategoryLabel, getInspirationLabel, getProductTypeLabel } from "./catalog-options.js?v=20261204-fragrance-terms-v2";
 import { initializeProductImageLightbox } from "./product-image-lightbox.mjs?v=20261205-image-lightbox-v1";
 import { initializeProductHistoryNavigation } from "./product-history-navigation.mjs?v=20261204-search-history-v1";
-import { frameProductImages } from "./product-image-framing-ui.js?v=20261205-neutral-framing-v1";
+import { frameProductImages } from "./product-image-framing-ui.js?v=20261205-neutral-framing-v2";
 import { buildProductInquiryMessage, getAvailabilityPresentation } from "./catalog-sharing.mjs?v=20261205-availability-normalization-v1";
-import { initializeCatalogCommercialUI } from "./catalog-commercial-ui.mjs?v=20261204-fragrance-terms-v2";
-import { initializeProductDetailPage } from "./product-detail-page.mjs?v=20261205-audience-recommendations-v1";
+import { initializeCatalogCommercialUI } from "./catalog-commercial-ui.mjs?v=20261205-pdf-product-image-framing-v1";
+import { initializeProductDetailPage } from "./product-detail-page.mjs?v=20261205-detail-image-lightbox-v1";
 import {
   buildShopifyCatalogUrl,
   buildShopifyProductShareUrl,
@@ -13,6 +13,7 @@ import {
 } from "./shopify-catalog.mjs?v=20261203-shopify-navigation-v1";
 const $ = selector => document.querySelector(selector);
 initializeProductImageLightbox({ root: $("#product-grid") });
+initializeProductImageLightbox({ root: $("#product-detail") });
 const apiBaseUrl = String(globalThis.PERFUMERIA_CONFIG?.apiBaseUrl ?? "").trim();
 const API_ROOT = apiBaseUrl
   ? new URL(apiBaseUrl.endsWith("/") ? apiBaseUrl : apiBaseUrl + "/")
