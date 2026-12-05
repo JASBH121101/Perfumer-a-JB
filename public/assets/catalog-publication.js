@@ -19,14 +19,26 @@ export function isCatalogProductPublic(product) {
 }
 
 /**
+ * Canonicalize availability values used by older imports and Admin forms.
+ * Unknown non-empty values stay unknown; they must never imply "Disponible".
+ */
+export function normalizeCatalogAvailability(value) {
+  const normalized = normalizeText(value).replace(/[\s-]+/gu, "_");
+  if (["on_order", "bajo_pedido", "por_encargo", "pedido"].includes(normalized)) return "on_order";
+  if (["out_of_stock", "agotado", "sin_stock", "unavailable"].includes(normalized)) return "out_of_stock";
+  if (["available", "disponible", "in_stock", "en_stock"].includes(normalized)) return "available";
+  return normalized ? "unknown" : "";
+}
+
+/**
  * A single availability rule for storefront channels and generated catalogues.
  * An explicit "on_order" flag takes precedence; otherwise recorded stock is
  * authoritative. Stock quantities and purchase costs are never returned.
  */
 export function resolveCatalogAvailability(product) {
-  const explicit = normalizeText(product?.attributes?.availability);
-  if (["on_order", "bajo_pedido"].includes(explicit.replace(/\s+/gu, "_"))) return "on_order";
-  if (["out_of_stock", "agotado", "sin stock", "unavailable"].includes(explicit)) return "out_of_stock";
+  const rawAvailability = product?.attributes?.availability;
+  const explicit = normalizeCatalogAvailability(rawAvailability);
+  if (explicit === "on_order" || explicit === "out_of_stock") return explicit;
 
   const rawQuantity = product?.stockQuantity ?? product?.stock_quantity;
   if (rawQuantity !== undefined && rawQuantity !== null && rawQuantity !== "") {
@@ -35,7 +47,8 @@ export function resolveCatalogAvailability(product) {
       return quantity > 0 ? "available" : "out_of_stock";
     }
   }
-  return "available";
+  if (explicit === "available") return "available";
+  return String(rawAvailability ?? "").trim() ? "unknown" : "available";
 }
 
 function addCollection(collections, value) {
