@@ -95,6 +95,18 @@
   overflow:hidden;
   background:transparent;
 }
+/* Override the legacy badge selector without styling the new picture as a label. */
+.product-visual .product-image-frame{
+  top:0;
+  left:0;
+  right:0;
+  bottom:0;
+  padding:0;
+  border:0;
+  background:transparent;
+  letter-spacing:normal;
+  text-transform:none;
+}
 .product-image-frame>img{
   position:absolute;
   inset:0;
