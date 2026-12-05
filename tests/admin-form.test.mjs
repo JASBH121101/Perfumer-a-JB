@@ -182,6 +182,8 @@ test("product editor supports publish, draft and non-public states with contextu
 test("Admin exposes availability editing and JB Advisor fragrance profile fields", () => {
   assert.match(adminMarkup, /name="attribute:availability"/u);
   assert.match(source, /form\.elements\["attribute:availability"\]/u);
+  assert.ok(source.includes('.replace(/[\\s-]+/gu,"_")'), "Admin recognizes legacy availability separators");
+  assert.ok(source.includes('["on_order","bajo_pedido","por_encargo","pedido"].includes(availability)'), "Admin preserves under-order values when editing");
   assert.match(source, /key==="classification"&&option==="Inspiración"\?"Inspiración"/u);
   assert.doesNotMatch(source, /Inspiración olfativa/u);
   for (const key of ["characterTraits", "intensityLevel", "projectionLevel", "sillageLevel", "timesOfDay", "climateTags"]) {
