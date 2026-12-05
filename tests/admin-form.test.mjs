@@ -180,7 +180,7 @@ test("product editor supports publish, draft and non-public states with contextu
 });
 
 test("Admin labels the existing controlled audience selector as target audience", () => {
-  assert.match(adminMarkup, /name="attribute:audience"/u);
+  assert.match(source, /name="attribute:audience"/u);
   assert.match(source, /\["audience","Público objetivo","select",\["Mujer","Hombre","Unisex"\]\]/u);
 });
 
