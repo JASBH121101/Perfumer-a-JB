@@ -181,7 +181,7 @@ export function initializeCatalogCommercialUI({
         for (const category of data.categories || []) categoriesById.set(String(category.id), category);
       }
       const { buildCatalogPdfHtml, filterCatalogProductsForPdf } =
-        await import("./catalog-pdf.js?v=20261205-seasonal-campaign-visual-v1");
+        await import("./catalog-pdf.js?v=20261205-pdf-preview-card-height-v2");
       const categories = [...categoriesById.values()];
       const visibleProducts = filterCatalogProductsForPdf(products, categories, {
         availability: "both",
