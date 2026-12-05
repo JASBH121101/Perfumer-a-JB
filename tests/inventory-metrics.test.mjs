@@ -1,4 +1,4 @@
-import { buildInventoryAudienceBreakdown, buildInventoryStockAlerts } from "../public/assets/inventory-metrics.js";
+import { buildInventoryAudienceBreakdown, buildInventoryDashboardMetrics, buildInventoryStockAlerts } from "../public/assets/inventory-metrics.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { buildInventoryCapitalByType, buildInventoryKpiGroups, buildInventoryTypeBreakdown, calculateInventorySummary, getProductUnitEconomics } from "../public/assets/inventory-metrics.js";
@@ -296,7 +296,6 @@ test("inventory audience breakdown returns a stable empty result", () => {
 
 
 test("single-pass dashboard metrics preserve every existing inventory calculation", async () => {
-  const { buildInventoryDashboardMetrics } = await import("../public/assets/inventory-metrics.js");
   const products = [
     { id: "p1", name: "Nicho", status: "published", stockQuantity: 4, purchaseCost: 10, purchaseCostCurrencyCode: "USD", prices: { USD: 22 }, attributes: { commercialFamily: "Nicho", audience: "Hombre" } },
     { id: "p2", name: "Inspiración", status: "draft", stockQuantity: 2, purchaseCost: 5, purchaseCostCurrencyCode: "USD", prices: { USD: 12 }, attributes: { classification: "Inspiración", commercialFamily: "Árabe", audience: "Mujer" } },
