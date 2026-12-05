@@ -111,7 +111,6 @@ function publicImageUrl(image) {
 }
 const catalogCommercialUi = initializeCatalogCommercialUI({
   $,
-  request,
   escapeHtml,
   priceText,
   getAvailabilityPresentation,
