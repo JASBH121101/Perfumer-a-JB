@@ -247,3 +247,15 @@
   }
   .product-visual img{padding:0!important}
 }
+
+
+/* Mobile product cards are portrait-oriented. Fill the narrow frame to remove
+   top/bottom letterboxing; the centered bottle remains the visual focal point.
+   The fullscreen viewer deliberately keeps object-fit:contain to protect the
+   complete product from cropping. */
+@media(max-width:650px){
+  #product-grid>.product-card .product-image-frame>img{
+    object-fit:cover;
+    object-position:center center;
+  }
+}
