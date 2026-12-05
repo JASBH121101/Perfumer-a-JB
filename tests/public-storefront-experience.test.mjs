@@ -193,13 +193,14 @@ test("storefront product category label renders beside product details, never ov
 
 test("product photo opens a separate fullscreen viewer while details remain a distinct action", () => {
   const viewer = readFileSync(new URL("../public/assets/product-image-lightbox.mjs", import.meta.url), "utf8");
-  assert.match(store, /data-image-preview=/u);
+  const sharingStyles = readFileSync(new URL("../public/assets/catalog-sharing.css", import.meta.url), "utf8");
+  assert.match(store, /<picture class="product-image-frame"/u);\n  assert.match(store, /data-image-preview=/u);
   assert.match(store, /<button class="product-open" data-product=/u);
   assert.match(viewer, /IMAGE_TRIGGER = "\\[data-image-preview\\]"/u);
   assert.match(viewer, /event\.stopPropagation\?\.\(\)/u);
-  assert.match(css, /\\.product-image-lightbox\\[open\\]/u);
-  assert.match(css, /#product-grid>\\.product-card\\{[\\s\\S]*?grid-template-columns:minmax\\(0,36%\\) minmax\\(0,1fr\\)/u);
-  assert.match(css, /#product-grid>\\.product-card>\\.product-open\\{[\\s\\S]*?grid-column:2/u);
+  assert.match(sharingStyles, /\\.product-image-lightbox\\[open\\]/u);
+  assert.match(sharingStyles, /#product-grid>\\.product-card\\{[\\s\\S]*?grid-template-columns:minmax\\(0,36%\\) minmax\\(0,1fr\\)/u);
+  assert.match(sharingStyles, /#product-grid>\\.product-card>\\.product-open\\{[\\s\\S]*?grid-column:2/u);
 });
 
 test("storefront cards and product details show the real public availability state", () => {
