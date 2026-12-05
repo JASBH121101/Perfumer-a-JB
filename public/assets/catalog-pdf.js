@@ -476,6 +476,15 @@ export function buildCatalogPdfHtml({
     "/* Keep the branded PDF footer compact so it does not spill onto a mostly blank A4 page. */" +
     "@media print{.footer{margin-top:2px;padding-top:3px;gap:2px;font-size:6pt;line-height:1.1}.footer-contacts{gap:2px 10px}.footer-note{font-size:6pt;line-height:1.1}}" +
 
+    "/* Fix: photo column stretches to the full product-card height, not a fixed 40mm. */" +
+    ".product-card{align-items:stretch}" +
+    ".product-visual{height:auto;min-height:40mm;align-self:stretch}" +
+    ".product-image{height:100%;min-height:100%}" +
+    ".product-placeholder{height:100%;min-height:40mm;align-self:stretch}" +
+    "@media screen and (max-width:600px){.product-card{align-items:stretch}.product-visual{height:auto;min-height:40mm;align-self:stretch}.product-image{height:100%;min-height:100%}.product-placeholder{height:100%;min-height:40mm}}" +
+    "@media print{.product-card{align-items:stretch}.product-visual,.product-placeholder{height:auto;min-height:40mm;align-self:stretch}.product-image{height:100%;min-height:100%}}" +
+
+
     /* Campaign direction system — richer editorial banner and coordinated product accents. */
     '.campaign-hero{min-height:48mm;padding:8mm 10mm;border-width:1px 1px 1px 6px;border-radius:2mm;box-shadow:0 2mm 5mm #21160f12;background-image:radial-gradient(circle at 87% 48%,color-mix(in srgb,var(--campaign-accent) 20%,transparent) 0 18mm,transparent 18.5mm),linear-gradient(112deg,var(--campaign-paper),#fff 72%)}' +
     '.campaign-hero::before{content:"";position:absolute;inset:3mm;border:1px solid color-mix(in srgb,var(--campaign-accent) 34%,transparent);pointer-events:none}' +

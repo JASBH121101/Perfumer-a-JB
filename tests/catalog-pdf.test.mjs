@@ -274,6 +274,32 @@ test("PDF uses full-width product cards and readable olfactory detail columns", 
   assert.match(html, /\.pdf-cover\{width:100%;height:auto;aspect-ratio:210\/297\}/u);
 });
 
+test("PDF product photo column stretches to the full card height on screen and print", () => {
+  const html = buildCatalogPdfHtml({
+    products: [{
+      id: "tall-copy",
+      name: "Perfume con descripción extensa",
+      status: "published",
+      productType: "perfume",
+      attributes: {
+        topNotes: "Bergamota, mandarina, limón siciliano y hojas verdes",
+        heartNotes: "Jazmín, rosa, lavanda, especias suaves y flores blancas",
+        baseNotes: "Vainilla, ámbar, almizcle, cedro, sándalo y pachulí",
+      },
+      images: [{ path: "/media/perfume.webp" }],
+    }],
+  });
+  const fixedPhotoRule = html.indexOf(".product-visual{position:relative;display:block;min-width:0;width:100%;height:40mm;min-height:40mm");
+  const stretchRule = html.lastIndexOf(".product-visual{height:auto;min-height:40mm;align-self:stretch}");
+  const printStretchRule = html.lastIndexOf("@media print{.product-card{align-items:stretch}");
+  assert.ok(fixedPhotoRule >= 0, "the original minimum photo area remains as a floor");
+  assert.ok(stretchRule > fixedPhotoRule, "the photo column overrides the fixed height and stretches with its card");
+  assert.ok(printStretchRule > stretchRule, "the print stylesheet repeats the full-height stretch behavior");
+  assert.ok(html.includes(".product-card{align-items:stretch}"));
+  assert.ok(html.includes(".product-image{height:100%;min-height:100%}"));
+  assert.ok(html.includes(".product-placeholder{height:100%;min-height:40mm;align-self:stretch}"));
+});
+
 test("PDF cover is a distinct first A4 page and product content starts after it", () => {
   const html = buildCatalogPdfHtml({
     products: [products[0]],
