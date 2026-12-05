@@ -207,7 +207,7 @@ function renderProducts(products) {
     const availability = getAvailabilityPresentation(product.availability);
     const cover = (product.images || []).map(publicImageUrl).find(Boolean);
     const visual = cover
-      ? '<div class="product-visual has-image"><button class="product-image-open" type="button" data-image-preview="' + escapeHtml(cover) + '" data-image-alt="' + escapeHtml(product.name) + '" aria-label="Ampliar fotografía de ' + escapeHtml(product.name) + '"><div class="product-image-frame" data-product-image-frame><img data-product-image-frame src="' + escapeHtml(cover) + '" alt="" width="1000" height="1000" loading="' + (index < 2 ? "eager" : "lazy") + '" decoding="async"' + (index === 0 ? ' fetchpriority="high"' : "") + '></div></button></div>'
+      ? '<div class="product-visual has-image"><button class="product-image-open" type="button" data-image-preview="' + escapeHtml(cover) + '" data-image-alt="' + escapeHtml(product.name) + '" aria-label="Ampliar fotografía de ' + escapeHtml(product.name) + '"><picture class="product-image-frame" data-product-image-frame><img data-product-image-frame src="' + escapeHtml(cover) + '" alt="" width="1000" height="1000" loading="' + (index < 2 ? "eager" : "lazy") + '" decoding="async"' + (index === 0 ? ' fetchpriority="high"' : "") + '></picture></button></div>'
       : '<div class="product-visual" aria-hidden="true"></div>';
     return `
       <article class="product-card">
