@@ -1,4 +1,4 @@
-import { normalizeCatalogAvailability } from "./catalog-publication.js";
+import { normalizeCatalogAvailability } from "./catalog-publication.js?v=20261205-availability-normalization-v1";
 
 const AVAILABILITY = Object.freeze({
   available: Object.freeze({ key: "available", label: "Disponible" }),
