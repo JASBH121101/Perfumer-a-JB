@@ -191,6 +191,17 @@ test("storefront product category label renders beside product details, never ov
 });
 
 
+test("product photo opens a separate fullscreen viewer while details remain a distinct action", () => {
+  const viewer = readFileSync(new URL("../public/assets/product-image-lightbox.mjs", import.meta.url), "utf8");
+  assert.match(store, /data-image-preview=/u);
+  assert.match(store, /<button class="product-open" data-product=/u);
+  assert.match(viewer, /IMAGE_TRIGGER = "\\[data-image-preview\\]"/u);
+  assert.match(viewer, /event\.stopPropagation\?\.\(\)/u);
+  assert.match(css, /\\.product-image-lightbox\\[open\\]/u);
+  assert.match(css, /\\.product-card\\{[\\s\\S]*?grid-template-columns:minmax\\(0,36%\\) minmax\\(0,1fr\\)/u);
+  assert.match(css, /\\.product-card>\\.product-open\\{[\\s\\S]*?grid-column:2/u);
+});
+
 test("storefront cards and product details show the real public availability state", () => {
   assert.match(detailPage, /getAvailabilityPresentation\(product\.availability\)/u);
   assert.match(store, /class="product-availability" data-availability=/u);
