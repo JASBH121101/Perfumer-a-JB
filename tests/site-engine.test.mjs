@@ -50,6 +50,18 @@ test("public catalog exposes only published items and active categories", () => 
   assert.equal(result.contacts[0].phone, "50588881111");
 });
 
+test("public projection preserves target audience and explicit availability from normalized DTOs", () => {
+  const source = {
+    ...products[0],
+    attributes: { brand: "Casa Aroma", audience: "Unisex" },
+    availability: "on_order",
+    stockQuantity: 0,
+  };
+  const result = buildPublicCatalog({ products: [source], categories });
+  assert.equal(result.products[0].attributes.audience, "Unisex");
+  assert.equal(result.products[0].availability, "on_order");
+});
+
 test("public projection never exposes private attributes and supports photo opt-out", () => {
   const result = buildPublicCatalog({ products, categories, photosEnabled: false });
   const item = result.products[0];
