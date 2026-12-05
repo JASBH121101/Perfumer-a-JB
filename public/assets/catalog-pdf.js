@@ -1,6 +1,7 @@
 import { resolvePdfDesign } from "./campaign-templates.js?v=20261204-pdf-clean-v1";
 import { formatCatalogPrice } from "./catalog-options.js?v=20261204-fragrance-terms-v2";
 import { isCatalogProductPublic, resolveCatalogAvailability } from "./catalog-publication.js";
+import { formatOlfactoryNotes } from "./olfactory-notes.js?v=20261205-olfactory-notes-v1";
 
 
 const PERFUME_TYPES = new Set([
@@ -248,12 +249,12 @@ function productDetails(product, allProducts) {
 function productNotes(product) {
   const attributes = product?.attributes || {};
   const notes = [
-    { label: "Salida", value: clean(attributes.topNotes) },
-    { label: "Corazón", value: clean(attributes.heartNotes) },
-    { label: "Fondo", value: clean(attributes.baseNotes) },
+    { label: "Salida", value: formatOlfactoryNotes(attributes.topNotes) },
+    { label: "Corazón", value: formatOlfactoryNotes(attributes.heartNotes) },
+    { label: "Fondo", value: formatOlfactoryNotes(attributes.baseNotes) },
   ].filter(item => item.value);
   if (notes.length) return notes;
-  const olfactoryNotes = clean(attributes.olfactoryNotes);
+  const olfactoryNotes = formatOlfactoryNotes(attributes.olfactoryNotes);
   return olfactoryNotes ? [{ label: "Notas", value: olfactoryNotes }] : [];
 }
 
