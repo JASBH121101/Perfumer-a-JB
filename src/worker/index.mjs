@@ -1,12 +1,12 @@
 import { normalizeStorefrontSettings } from "../domain/storefront-settings.mjs";
 import {
-  API_API_JSON_HEADERS,
-  API_API_MAX_BODY_BYTES,
-  AUTH_AUTH_DUMMY_PASSWORD_HASH,
-  AUTH_AUTH_LOGIN_MAX_FAILURES,
-  AUTH_AUTH_LOGIN_LOCK_MINUTES,
+  API_JSON_HEADERS,
+  API_MAX_BODY_BYTES,
+  AUTH_DUMMY_PASSWORD_HASH,
+  AUTH_LOGIN_MAX_FAILURES,
+  AUTH_LOGIN_LOCK_MINUTES,
   DEFAULT_ALLOWED_ORIGINS,
-  OWNER_OWNER_USERNAME_PATTERN,
+  OWNER_USERNAME_PATTERN,
 } from "./config.mjs";
 import { createCatalogApplication, PurchasePaymentConflictError, PurchaseStateConflictError } from "../application/catalog-application.mjs";
 import { PostgresCatalogRepository } from "../platform/postgres-catalog-repository.mjs";
