@@ -1,4 +1,13 @@
 import { normalizeStorefrontSettings } from "../domain/storefront-settings.mjs";
+import {
+  API_API_JSON_HEADERS,
+  API_API_MAX_BODY_BYTES,
+  AUTH_AUTH_DUMMY_PASSWORD_HASH,
+  AUTH_AUTH_LOGIN_MAX_FAILURES,
+  AUTH_AUTH_LOGIN_LOCK_MINUTES,
+  DEFAULT_ALLOWED_ORIGINS,
+  OWNER_OWNER_USERNAME_PATTERN,
+} from "./config.mjs";
 import { createCatalogApplication, PurchasePaymentConflictError, PurchaseStateConflictError } from "../application/catalog-application.mjs";
 import { PostgresCatalogRepository } from "../platform/postgres-catalog-repository.mjs";
 import { NeonDatabase } from "../platform/neon-database.mjs";
@@ -17,18 +26,7 @@ import {
   verifyPassword,
 } from "../platform/admin-auth.mjs";
 
-const JSON_HEADERS = {
-  "Content-Type": "application/json; charset=utf-8",
-  "Cache-Control": "no-store",
-  "X-Content-Type-Options": "nosniff",
-  "Referrer-Policy": "same-origin",
-};
-const MAX_BODY_BYTES = 128 * 1024;
-const DUMMY_PASSWORD_HASH = "pbkdf2-sha256-peppered$100000$MDEyMzQ1Njc4OWFiY2RlZg$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
-const LOGIN_MAX_FAILURES = 6;
-const LOGIN_LOCK_MINUTES = 15;
-const USERNAME_PATTERN = /^[a-z0-9._-]{3,32}$/u;
-const DEFAULT_ALLOWED_ORIGINS = ["https://jasbh121101.github.io","http://localhost:8788","http://127.0.0.1:8788"];
+
 function allowedOrigins(env = {}) {
   const values = Array.isArray(env.ALLOWED_ORIGINS) ? env.ALLOWED_ORIGINS :
     typeof env.ALLOWED_ORIGINS === "string" ? env.ALLOWED_ORIGINS.split(",") : [];
@@ -73,6 +71,7 @@ function secureResponse(response, request, env = {}, startedAt = null) {
 class HttpError extends Error {
   constructor(status, code, message) {
     super(message);
+    this.name = "HttpError";
     this.status = status;
     this.code = code;
   }
@@ -81,7 +80,7 @@ class HttpError extends Error {
 function json(data, status = 200, extraHeaders = {}) {
   return new Response(JSON.stringify(data), {
     status,
-    headers: { ...JSON_HEADERS, ...extraHeaders },
+    headers: { ...API_JSON_HEADERS, ...extraHeaders },
   });
 }
 
@@ -97,11 +96,19 @@ function assertSameOrigin(request, url, env = {}) {
   if (!contentType.toLowerCase().startsWith("application/json")) throw new HttpError(415, "json_required", "Content-Type application/json is required");
 }
 
+function decodePathSegment(value) {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    throw new HttpError(400, "invalid_path_encoding", "A path parameter contains invalid URL encoding");
+  }
+}
+
 async function readJson(request) {
   const contentLength = request.headers.get("Content-Length");
   if (contentLength !== null) {
     const declaredLength = Number(contentLength);
-    if (Number.isFinite(declaredLength) && declaredLength > MAX_BODY_BYTES) {
+    if (Number.isFinite(declaredLength) && declaredLength > API_MAX_BODY_BYTES) {
       throw new HttpError(413, "payload_too_large", "Request body is too large");
     }
   }
@@ -117,7 +124,7 @@ async function readJson(request) {
       if (done) break;
       const chunk = value instanceof Uint8Array ? value : new Uint8Array(value);
       totalBytes += chunk.byteLength;
-      if (totalBytes > MAX_BODY_BYTES) {
+      if (totalBytes > API_MAX_BODY_BYTES) {
         await reader.cancel().catch(() => {});
         throw new HttpError(413, "payload_too_large", "Request body is too large");
       }
@@ -177,7 +184,7 @@ async function setupOwner(request, database, now, env = {}) {
   const username = String(body.username ?? "").trim().toLowerCase();
   const password = body.password;
   if (displayName.length < 2 || displayName.length > 100) throw new HttpError(400, "invalid_display_name", "El nombre debe tener entre 2 y 100 caracteres.");
-  if (!USERNAME_PATTERN.test(username)) throw new HttpError(400, "invalid_username", "El usuario debe tener entre 3 y 32 caracteres válidos.");
+  if (!OWNER_USERNAME_PATTERN.test(username)) throw new HttpError(400, "invalid_username", "El usuario debe tener entre 3 y 32 caracteres válidos.");
   if (typeof password !== "string" || password.length < 8 || password.length > 128) throw new HttpError(400, "weak_password", "La contraseña debe tener entre 8 y 128 caracteres.");
   if (password !== body.passwordConfirmation) throw new HttpError(400, "password_mismatch", "Las contraseñas no coinciden.");
   const passwordHash = await hashPassword(password, requireAuthPepper(env));
@@ -209,8 +216,8 @@ async function recordLoginFailure(database, username, now) {
   const failures = previous?.locked_until && previous.locked_until <= now.toISOString()
     ? 1
     : (previous?.failed_attempts ?? 0) + 1;
-  const lockedUntil = failures >= LOGIN_MAX_FAILURES
-    ? new Date(now.getTime() + LOGIN_LOCK_MINUTES * 60_000).toISOString()
+  const lockedUntil = failures >= AUTH_LOGIN_MAX_FAILURES
+    ? new Date(now.getTime() + AUTH_LOGIN_LOCK_MINUTES * 60_000).toISOString()
     : null;
   await database.prepare(`
     INSERT INTO auth_login_attempts (username, failed_attempts, locked_until, last_attempt_at)
@@ -230,12 +237,12 @@ async function login(request, database, now, env = {}) {
   }
   const rememberMe = body.rememberMe === true;
   const username = String(body.username ?? "").trim().toLowerCase();
-  if (!USERNAME_PATTERN.test(username)) throw new HttpError(400, "invalid_credentials", "Usuario o contraseña incorrectos.");
+  if (!OWNER_USERNAME_PATTERN.test(username)) throw new HttpError(400, "invalid_credentials", "Usuario o contraseña incorrectos.");
   const attempt = await database.prepare("SELECT failed_attempts, locked_until FROM auth_login_attempts WHERE username = ?").bind(username).first();
   if (attempt?.locked_until && attempt.locked_until > now.toISOString()) throw new HttpError(429, "login_temporarily_locked", "Demasiados intentos. Probá de nuevo más tarde.");
   const user = await database.prepare("SELECT id, username, email, display_name, password_hash, is_active FROM admin_users WHERE username = ? LIMIT 1").bind(username).first();
   const password = typeof body.password === "string" ? body.password : "";
-  const passwordMatches = await verifyPassword(password, user?.password_hash || DUMMY_PASSWORD_HASH, requireAuthPepper(env));
+  const passwordMatches = await verifyPassword(password, user?.password_hash || AUTH_DUMMY_PASSWORD_HASH, requireAuthPepper(env));
   if (!user || !passwordMatches || Number(user.is_active) !== 1) {
     await recordLoginFailure(database, username, now);
     throw new HttpError(401, "invalid_credentials", "Usuario o contraseña incorrectos.");
@@ -326,12 +333,12 @@ async function handleAdmin(request, url, application, database, now, env) {
   }
   if (contactMatch && request.method === "PUT") {
     assertSameOrigin(request, url, env);
-    const contact = await application.saveBusinessContact({ ...await readJson(request), id: decodeURIComponent(contactMatch[1]) });
+    const contact = await application.saveBusinessContact({ ...await readJson(request), id: decodePathSegment(contactMatch[1]) });
     return json({ success: true, contact });
   }
   if (contactMatch && request.method === "DELETE") {
     assertSameOrigin(request, url, env);
-    const deleted = await application.deleteBusinessContact(decodeURIComponent(contactMatch[1]));
+    const deleted = await application.deleteBusinessContact(decodePathSegment(contactMatch[1]));
     if (!deleted) throw new HttpError(404, "contact_not_found", "Business contact was not found");
     return json({ success: true, deleted: true });
   }
@@ -352,7 +359,7 @@ async function handleAdmin(request, url, application, database, now, env) {
   if (customerMatch && request.method === "PUT") {
     assertSameOrigin(request, url, env);
     try {
-      const customer = await application.saveCustomer({ ...await readJson(request), id: decodeURIComponent(customerMatch[1]) });
+      const customer = await application.saveCustomer({ ...await readJson(request), id: decodePathSegment(customerMatch[1]) });
       return json({ success: true, customer });
     } catch (error) {
       if (error instanceof TypeError) throw new HttpError(400, "invalid_customer", error.message);
@@ -365,7 +372,7 @@ async function handleAdmin(request, url, application, database, now, env) {
     if (typeof body.isActive !== "boolean") {
       throw new HttpError(400, "invalid_customer_status", "isActive debe ser verdadero o falso");
     }
-    const customer = await application.setCustomerActive(decodeURIComponent(customerStatusMatch[1]), body.isActive);
+    const customer = await application.setCustomerActive(decodePathSegment(customerStatusMatch[1]), body.isActive);
     if (!customer) throw new HttpError(404, "customer_not_found", "El cliente no existe");
     return json({ success: true, customer });
   }
@@ -385,7 +392,7 @@ async function handleAdmin(request, url, application, database, now, env) {
   if (supplierMatch && request.method === "PUT") {
     assertSameOrigin(request, url, env);
     try {
-      const supplier = await application.saveSupplier({ ...await readJson(request), id: decodeURIComponent(supplierMatch[1]) });
+      const supplier = await application.saveSupplier({ ...await readJson(request), id: decodePathSegment(supplierMatch[1]) });
       return json({ success: true, supplier });
     } catch (error) {
       if (error instanceof TypeError) throw new HttpError(400, "invalid_supplier", error.message);
@@ -396,12 +403,12 @@ async function handleAdmin(request, url, application, database, now, env) {
     assertSameOrigin(request, url, env);
     const body = await readJson(request);
     if (typeof body.isActive !== "boolean") throw new HttpError(400, "invalid_supplier_status", "isActive debe ser verdadero o falso");
-    const supplier = await application.setSupplierActive(decodeURIComponent(supplierStatusMatch[1]), body.isActive);
+    const supplier = await application.setSupplierActive(decodePathSegment(supplierStatusMatch[1]), body.isActive);
     if (!supplier) throw new HttpError(404, "supplier_not_found", "El proveedor no existe");
     return json({ success: true, supplier });
   }
   if (supplierProfileMatch && request.method === "GET") {
-    const profile = await application.getSupplierProfile(decodeURIComponent(supplierProfileMatch[1]));
+    const profile = await application.getSupplierProfile(decodePathSegment(supplierProfileMatch[1]));
     if (!profile) throw new HttpError(404, "supplier_not_found", "El proveedor no existe");
     return json({ success: true, profile });
   }
@@ -428,7 +435,7 @@ async function handleAdmin(request, url, application, database, now, env) {
     assertSameOrigin(request, url, env);
     try {
       const purchase = await application.receivePurchaseOrder(
-        decodeURIComponent(purchaseReceiveMatch[1]),
+        decodePathSegment(purchaseReceiveMatch[1]),
         await readJson(request),
       );
       if (!purchase) throw new HttpError(404, "purchase_not_found", "La compra no existe");
@@ -442,12 +449,12 @@ async function handleAdmin(request, url, application, database, now, env) {
     }
   }
   if (purchasePaymentMatch && request.method === "GET") {
-    return json({ success: true, payments: await application.listPurchasePayments(decodeURIComponent(purchasePaymentMatch[1])) });
+    return json({ success: true, payments: await application.listPurchasePayments(decodePathSegment(purchasePaymentMatch[1])) });
   }
   if (purchasePaymentMatch && request.method === "POST") {
     assertSameOrigin(request, url, env);
     try {
-      const result = await application.registerPurchasePayment(decodeURIComponent(purchasePaymentMatch[1]), await readJson(request));
+      const result = await application.registerPurchasePayment(decodePathSegment(purchasePaymentMatch[1]), await readJson(request));
       return json({ success: true, ...result }, 201);
     } catch (error) {
       if (error instanceof PurchasePaymentConflictError) {
@@ -479,7 +486,7 @@ async function handleAdmin(request, url, application, database, now, env) {
   if (photoDeleteMatch && request.method === "DELETE") {
     assertOrigin(request, url, env);
     if (!env?.PHOTOS || typeof env.PHOTOS.delete !== "function") throw new HttpError(503, "photo_storage_unavailable", "El almacenamiento de fotos no está configurado.");
-    const key = decodeURIComponent(photoDeleteMatch[1]);
+    const key = decodePathSegment(photoDeleteMatch[1]);
     if (!key.startsWith("products/") || key.includes("..")) throw new HttpError(400, "invalid_photo_key", "La ruta de la imagen no es válida.");
     await env.PHOTOS.delete(key);
     return json({success:true,deleted:true});
@@ -510,7 +517,7 @@ async function handleAdmin(request, url, application, database, now, env) {
   const creditPaymentsMatch = pathname.match(/^\/api\/admin\/sales\/orders\/([^/]+)\/payments$/u);
   if (creditPaymentsMatch && request.method === "GET") {
     try {
-      return json({ success: true, payments: await application.listSaleOrderPayments(decodeURIComponent(creditPaymentsMatch[1])) });
+      return json({ success: true, payments: await application.listSaleOrderPayments(decodePathSegment(creditPaymentsMatch[1])) });
     } catch (error) {
       throw new HttpError(404, "credit_payment_history_not_found", error.message);
     }
@@ -519,7 +526,7 @@ async function handleAdmin(request, url, application, database, now, env) {
     assertSameOrigin(request, url, env);
     try {
       const order = await application.registerCreditPayment(
-        decodeURIComponent(creditPaymentsMatch[1]),
+        decodePathSegment(creditPaymentsMatch[1]),
         await readJson(request),
       );
       return json({ success: true, order }, 201);
@@ -558,7 +565,7 @@ async function handleAdmin(request, url, application, database, now, env) {
   }
   if (operatingExpenseMatch && request.method === "DELETE") {
     assertSameOrigin(request, url, env);
-    const deleted = await application.deleteOperatingExpense(decodeURIComponent(operatingExpenseMatch[1]));
+    const deleted = await application.deleteOperatingExpense(decodePathSegment(operatingExpenseMatch[1]));
     if (!deleted) throw new HttpError(404, "operating_expense_not_found", "El gasto no existe");
     return json({ success: true, deleted: true });
   }
@@ -641,7 +648,7 @@ async function handleAdmin(request, url, application, database, now, env) {
   const saleMatch = pathname.match(/^\/api\/admin\/sales\/([^/]+)$/u);
   if (saleMatch && request.method === "DELETE") {
     assertSameOrigin(request, url, env);
-    const deleted = await application.deleteSale(decodeURIComponent(saleMatch[1]));
+    const deleted = await application.deleteSale(decodePathSegment(saleMatch[1]));
     if (!deleted) throw new HttpError(404, "sale_not_found", "La venta no existe");
     return json({ success: true, deleted: true });
   }
@@ -659,13 +666,13 @@ async function handleAdmin(request, url, application, database, now, env) {
   }
   if (productMatch && request.method === "PUT") {
     assertSameOrigin(request, url, env);
-    const productId = decodeURIComponent(productMatch[1]);
+    const productId = decodePathSegment(productMatch[1]);
     const product = await application.updateProduct(productId, await readJson(request));
     return json({ success: true, product });
   }
   if (productMatch && request.method === "DELETE") {
     assertSameOrigin(request, url, env);
-    const productId = decodeURIComponent(productMatch[1]);
+    const productId = decodePathSegment(productMatch[1]);
     const deleted = await application.deleteProduct(productId);
     if (!deleted) throw new HttpError(404, "product_not_found", "Product was not found");
     return json({ success: true, deleted: true });
@@ -680,7 +687,7 @@ async function handleAdmin(request, url, application, database, now, env) {
   }
   if (categoryStatusMatch && request.method === "PATCH") {
     assertSameOrigin(request, url, env);
-    const categoryId = decodeURIComponent(categoryStatusMatch[1]);
+    const categoryId = decodePathSegment(categoryStatusMatch[1]);
     const body = await readJson(request);
     if (typeof body.isActive !== "boolean") {
       throw new HttpError(400, "invalid_category_status", "isActive must be a boolean");
@@ -730,7 +737,7 @@ export async function handleRequest(request, env, { clock } = {}) {
   }
   if (url.pathname.startsWith("/media/") && request.method === "GET") {
     if (!env?.PHOTOS || typeof env.PHOTOS.get !== "function") throw new HttpError(503, "photo_storage_unavailable", "El almacenamiento de fotos no está configurado.");
-    const key = decodeURIComponent(url.pathname.slice("/media/".length));
+    const key = decodePathSegment(url.pathname.slice("/media/".length));
     if (!key.startsWith("products/") || key.includes("..")) throw new HttpError(400, "invalid_photo_key", "La ruta de la imagen no es válida.");
     const object = await env.PHOTOS.get(key);
     if (!object) throw new HttpError(404, "photo_not_found", "La imagen no existe.");
@@ -761,7 +768,7 @@ export async function handleRequest(request, env, { clock } = {}) {
   }
   if (url.pathname.startsWith("/api/catalog/") && request.method === "GET") {
     const database = requireDatabase(env);
-    const slug = decodeURIComponent(url.pathname.slice("/api/catalog/".length));
+    const slug = decodePathSegment(url.pathname.slice("/api/catalog/".length));
     if (!slug || slug.includes("/")) throw new HttpError(400, "invalid_product_slug", "A valid product slug is required");
     const application = createCatalogApplication({ repository: new PostgresCatalogRepository(database) });
     const product = await application.getPublicProduct(slug, {

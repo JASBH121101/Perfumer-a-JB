@@ -534,3 +534,15 @@ test("R2 product image delivery never consumes the auth rate-limit binding", asy
   assert.deepEqual(requestedKeys, ["products/perfume.webp"]);
   assert.equal(binding.keys.length, 0, "R2 image delivery must not consume authentication counters");
 });
+
+
+test("malformed percent-encoding in a public product path returns a controlled 400", async () => {
+  const response = await worker.fetch(
+    new Request(origin + "/api/catalog/%E0%A4%A"),
+    authEnv(new FakeDatabase()),
+  );
+  assert.equal(response.status, 400);
+  const payload = await response.json();
+  assert.equal(payload.error, "invalid_path_encoding");
+  assert.equal(payload.message, "A path parameter contains invalid URL encoding");
+});
