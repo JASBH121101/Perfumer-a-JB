@@ -104,7 +104,7 @@ body.pdf-template-luxury .product-copy h2,body.pdf-template-luxury .product-note
 body.pdf-template-luxury .inspiration,body.pdf-template-luxury .product-notes dt,body.pdf-template-luxury .product-spec strong{color:#d8b978}
 body.pdf-template-luxury .product-spec{background:#332a1e;border-color:#6e5735;color:#f6ebd8}
 body.pdf-template-luxury .availability{background:#3c3021;color:#f0d49e}
-body.pdf-template-luxury .availability.on-order{background:#493326;color:#f3c89d}body.pdf-template-luxury .availability.out-of-stock{background:#492b29;color:#f0b8b0}
+body.pdf-template-luxury .availability.on-order{background:#493326;color:#f3c89d}body.pdf-template-luxury .availability.out-of-stock{background:#492b29;color:#f0b8b0}body.pdf-template-luxury .availability.unknown{background:#3c3021;color:#ded2ba}
 body.pdf-template-luxury .price{color:#e3c27b}
 body.pdf-template-luxury .footer{border-color:#6e5735;color:#cfc3ae}
 body.pdf-template-luxury .footer strong,body.pdf-template-luxury .footer a{color:#e3c27b}body.pdf-template-luxury .footer-note{color:#cfc3ae}
