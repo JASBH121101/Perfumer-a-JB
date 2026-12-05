@@ -1501,3 +1501,64 @@ button.detail-gallery-main:focus-visible{
   outline:3px solid var(--gold,#9a7442);
   outline-offset:3px;
 }
+
+/* Seasonal campaign system — shared color language, ornament and merchandising accents. */
+.storefront-campaign-banner{position:relative;isolation:isolate;display:grid;grid-template-columns:minmax(0,1fr) minmax(150px,27%);align-items:center;gap:20px;min-height:230px;padding:clamp(28px,4.5vw,58px) clamp(20px,8vw,116px);overflow:hidden;text-align:left;border:0;border-block:1px solid var(--campaign-line,var(--line));background:linear-gradient(112deg,var(--campaign-deep,var(--dark)) 0%,var(--dark) 62%,var(--campaign-accent,var(--gold)) 170%);color:var(--campaign-ink,#fff8ee)}
+.storefront-campaign-banner::before,.storefront-campaign-banner::after{content:"";position:absolute;z-index:-1;pointer-events:none;border-radius:50%}
+.storefront-campaign-banner::before{width:390px;height:390px;right:7%;top:50%;transform:translateY(-50%);border:1px solid color-mix(in srgb,var(--campaign-accent,var(--gold)) 72%,transparent);box-shadow:0 0 0 22px color-mix(in srgb,var(--campaign-accent,var(--gold)) 8%,transparent),0 0 0 54px color-mix(in srgb,var(--campaign-accent,var(--gold)) 6%,transparent)}
+.storefront-campaign-banner::after{width:180px;height:180px;right:calc(7% + 105px);top:-94px;border:1px solid color-mix(in srgb,var(--campaign-accent,var(--gold)) 48%,transparent)}
+.storefront-campaign-banner__copy{position:relative;z-index:2;max-width:760px;min-width:0}
+.storefront-campaign-banner .eyebrow{margin:0 0 9px;color:var(--campaign-accent,var(--gold))!important;font-size:10px;letter-spacing:.24em}
+.storefront-campaign-banner h2{margin:0;color:var(--campaign-ink,#fff8ee);font:500 clamp(32px,4.8vw,58px)/1.04 var(--serif);text-wrap:balance}
+.storefront-campaign-banner #storefront-campaign-subtitle{max-width:560px;margin:12px 0 0;color:var(--campaign-ink,#fff8ee);opacity:.86;font-size:clamp(12px,1.2vw,15px);line-height:1.5}
+.storefront-campaign-banner__badge{display:inline-flex;align-items:center;min-height:30px;margin-top:18px;padding:6px 12px;border:1px solid var(--campaign-accent,var(--gold));color:var(--campaign-ink,#fff8ee);background:#ffffff0d;font-size:9px;font-weight:800;letter-spacing:.17em}
+.storefront-campaign-banner__art{position:relative;z-index:1;display:grid;place-items:center;min-height:150px;color:var(--campaign-accent,var(--gold))}
+.storefront-campaign-banner__art::before{content:"";width:116px;height:116px;border:1px solid currentColor;border-radius:50%;box-shadow:0 0 0 13px #ffffff08,0 0 0 29px #ffffff05;opacity:.72}
+.storefront-campaign-banner__art::after{content:"";position:absolute;width:56px;height:56px;border:1px solid currentColor;transform:rotate(45deg);opacity:.48}
+.storefront-campaign-banner__art span{position:absolute;z-index:2;font:400 74px/1 Georgia,serif;text-shadow:0 4px 20px #0002}
+.storefront-campaign-banner__art i,.storefront-campaign-banner__art b{position:absolute;display:block;width:8px;height:8px;border-radius:50%;background:currentColor;opacity:.65}
+.storefront-campaign-banner__art i{transform:translate(-82px,48px)}
+.storefront-campaign-banner__art b{width:5px;height:5px;transform:translate(83px,-48px)}
+body[data-storefront-campaign="valentines"]{--paper:#fbf0f3;--white:#fffafb;--line:#efd8df;--ink:#482638;--muted:#826874;--campaign-accent:#e6a0b1;--campaign-deep:#512435;--campaign-line:#c77d91;--campaign-ink:#fff4f5;--gold:#d88c9d;--gold-contrast:#8d4055;--dark:#512435}
+body[data-storefront-campaign="mothers-day"]{--paper:#faf0f1;--white:#fffafb;--line:#ecd9dc;--ink:#4c3540;--muted:#806b73;--campaign-accent:#e5adbb;--campaign-deep:#56352f;--campaign-line:#d1a2b0;--campaign-ink:#fff5f0;--gold:#e4a18e;--gold-contrast:#98513f;--dark:#56352f}
+body[data-storefront-campaign="fathers-day"]{--paper:#eef3f8;--white:#fbfdff;--line:#d5e0e9;--ink:#24394d;--muted:#667b8e;--campaign-accent:#a9c1d3;--campaign-deep:#203c58;--campaign-line:#8098b0;--campaign-ink:#f2f8fa;--gold:#8eabb4;--gold-contrast:#365b69;--dark:#203744}
+body[data-storefront-campaign="agostinas"]{--paper:#fbf2e5;--white:#fffaf2;--line:#ecd9bb;--ink:#57351f;--muted:#82694d;--campaign-accent:#f0c779;--campaign-deep:#713d21;--campaign-line:#d29358;--campaign-ink:#fff7e8;--gold:#d7b46e;--gold-contrast:#785b25;--dark:#713d21}
+body[data-storefront-campaign="independence"]{--paper:#eef4fb;--white:#fbfdff;--line:#d7e2ef;--ink:#203b5a;--muted:#617991;--campaign-accent:#a8c9e4;--campaign-deep:#173b68;--campaign-line:#7593b8;--campaign-ink:#f2f8ff;--gold:#8ab8d8;--gold-contrast:#315f84;--dark:#193b59}
+body[data-storefront-campaign="halloween"]{--paper:#211a25;--white:#2b2231;--line:#49354b;--ink:#fff0df;--muted:#c8b6ca;--campaign-accent:#e5a05b;--campaign-deep:#321f35;--campaign-line:#a96b3f;--campaign-ink:#fff1df;--gold:#e99a4b;--gold-contrast:#f0bd86;--dark:#241a17}
+body[data-storefront-campaign="black-november"]{--paper:#1a1816;--white:#25211c;--line:#4b4032;--ink:#fff5e3;--muted:#c8bba4;--campaign-accent:#d9b972;--campaign-deep:#171411;--campaign-line:#b99a5d;--campaign-ink:#fff5e3;--gold:#d8b875;--gold-contrast:#e5c98e;--dark:#11100f}
+body[data-storefront-campaign="christmas"]{--paper:#edf4ef;--white:#fbfefb;--line:#d3e3d8;--ink:#203d32;--muted:#627c70;--campaign-accent:#d8c47f;--campaign-deep:#194637;--campaign-line:#8aa995;--campaign-ink:#f7f3df;--gold:#d5bd78;--gold-contrast:#8b6c2f;--dark:#173a2b}
+body[data-storefront-campaign="custom"]{--paper:#f5f0e7;--white:#fffdf8;--line:#e7dccb;--ink:#3f3427;--muted:#7c6b59;--campaign-accent:#dfc08b;--campaign-deep:#55432f;--campaign-line:#b89a71;--campaign-ink:#fffaf0;--gold:#c5a36c;--gold-contrast:#80613a;--dark:#55432f}
+body[data-storefront-campaign]:not([data-storefront-campaign="none"]) .storefront-campaign-banner{border-color:var(--campaign-line);background:radial-gradient(ellipse at 86% 50%,color-mix(in srgb,var(--campaign-accent) 22%,transparent),transparent 42%),linear-gradient(112deg,var(--campaign-deep),var(--dark) 68%,color-mix(in srgb,var(--campaign-deep) 82%,var(--campaign-accent)))}
+body[data-storefront-campaign]:not([data-storefront-campaign="none"]) .catalog-section{background:linear-gradient(180deg,color-mix(in srgb,var(--paper) 86%,var(--white)),var(--paper) 55%,color-mix(in srgb,var(--paper) 92%,var(--campaign-accent)))}
+body[data-storefront-campaign]:not([data-storefront-campaign="none"]) .section-heading .eyebrow,
+body[data-storefront-campaign]:not([data-storefront-campaign="none"]) .product-category,
+body[data-storefront-campaign]:not([data-storefront-campaign="none"]) .product-kind{color:var(--gold-contrast)}
+body[data-storefront-campaign]:not([data-storefront-campaign="none"]) .product-card{border-color:var(--line);border-top:2px solid var(--campaign-line);box-shadow:0 10px 28px color-mix(in srgb,var(--campaign-deep) 9%,transparent)}
+body[data-storefront-campaign]:not([data-storefront-campaign="none"]) .product-visual,
+body[data-storefront-campaign]:not([data-storefront-campaign="none"]) .product-visual img{background:linear-gradient(145deg,color-mix(in srgb,var(--white) 86%,var(--campaign-accent)),var(--white) 58%,color-mix(in srgb,var(--paper) 78%,var(--campaign-accent)))}
+body[data-storefront-campaign]:not([data-storefront-campaign="none"]) .product-kind{background:var(--white);border-color:var(--line)}
+body[data-storefront-campaign]:not([data-storefront-campaign="none"]) .product-price{color:var(--gold-contrast)}
+body[data-storefront-campaign]:not([data-storefront-campaign="none"]) .text-link{color:var(--gold-contrast)}
+body[data-storefront-campaign]:not([data-storefront-campaign="none"]) .product-availability{border-color:var(--line)}
+body[data-storefront-campaign="valentines"] .storefront-campaign-banner__art span::before{content:"♥"}
+body[data-storefront-campaign="mothers-day"] .storefront-campaign-banner__art span::before{content:"✿"}
+body[data-storefront-campaign="fathers-day"] .storefront-campaign-banner__art span::before{content:"✦"}
+body[data-storefront-campaign="agostinas"] .storefront-campaign-banner__art span::before{content:"☀"}
+body[data-storefront-campaign="independence"] .storefront-campaign-banner__art span::before{content:"✧"}
+body[data-storefront-campaign="halloween"] .storefront-campaign-banner__art span::before{content:"☾"}
+body[data-storefront-campaign="black-november"] .storefront-campaign-banner__art span::before{content:"✦"}
+body[data-storefront-campaign="christmas"] .storefront-campaign-banner__art span::before{content:"✧"}
+body[data-storefront-campaign="custom"] .storefront-campaign-banner__art span::before{content:"✧"}
+@media(max-width:650px){
+  .storefront-campaign-banner{grid-template-columns:minmax(0,1fr) 76px;gap:8px;min-height:170px;padding:22px 16px;text-align:left}
+  .storefront-campaign-banner::before{width:190px;height:190px;right:-26px}
+  .storefront-campaign-banner::after{width:100px;height:100px;right:5px;top:-48px}
+  .storefront-campaign-banner__art{min-height:110px}
+  .storefront-campaign-banner__art::before{width:70px;height:70px;box-shadow:0 0 0 9px #ffffff08,0 0 0 20px #ffffff05}
+  .storefront-campaign-banner__art::after{width:36px;height:36px}
+  .storefront-campaign-banner__art span{font-size:48px}
+  .storefront-campaign-banner .eyebrow{font-size:8px;letter-spacing:.17em}
+  .storefront-campaign-banner h2{font-size:clamp(25px,7vw,34px)}
+  .storefront-campaign-banner #storefront-campaign-subtitle{font-size:11px;line-height:1.4;margin-top:8px}
+  .storefront-campaign-banner__badge{min-height:26px;margin-top:12px;padding:5px 8px;font-size:7px}
+}
