@@ -28,7 +28,7 @@ const [
   read("src/worker/index.mjs"),
   read("src/platform/admin-auth.mjs"),
   read("src/application/catalog-application.mjs"),
-  [
+  Promise.all([
     "src/platform/postgres-catalog-repository.mjs",
     "src/platform/postgres-catalog-operations.mjs",
     "src/platform/postgres-sales-operations.mjs",
@@ -36,7 +36,7 @@ const [
     "src/platform/postgres-procurement-operations.mjs",
     "src/platform/postgres-inventory-operations.mjs",
     "src/platform/postgres-catalog-mappers.mjs",
-  ].map(read).join("\n"),
+  ].map(read)).then(sources => sources.join("\n")),
   read("migrations/0004_inventory_stock_movements.sql"),
   read("migrations/0003_inventory_cost_and_stock.sql"),
   read("src/domain/catalog-settings.mjs"),
