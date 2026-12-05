@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import {
   buildCatalogCollectionIndex,
   isCatalogProductPublic,
+  normalizeCatalogAvailability,
   projectCatalogPublication,
   resolveCatalogAvailability,
 } from "../public/assets/catalog-publication.js";
@@ -13,6 +14,12 @@ import { buildCatalogPdfHtml, filterCatalogProductsForPdf } from "../public/asse
 test("publication availability uses order flag first and physical stock otherwise", () => {
   assert.equal(resolveCatalogAvailability({ attributes: { availability: "on_order" }, stockQuantity: 0 }), "on_order");
   assert.equal(resolveCatalogAvailability({ attributes: { availability: "Bajo pedido" }, stockQuantity: 0 }), "on_order");
+  assert.equal(resolveCatalogAvailability({ attributes: { availability: "on-order" }, stockQuantity: 0 }), "on_order");
+  assert.equal(resolveCatalogAvailability({ attributes: { availability: "POR ENCARGO" }, stockQuantity: 0 }), "on_order");
+  assert.equal(normalizeCatalogAvailability("Bajo-pedido"), "on_order");
+  assert.equal(normalizeCatalogAvailability("ON ORDER"), "on_order");
+  assert.equal(normalizeCatalogAvailability("legacy-value"), "unknown");
+  assert.equal(resolveCatalogAvailability({ attributes: { availability: "legacy-value" } }), "unknown");
   assert.equal(resolveCatalogAvailability({ attributes: {}, stockQuantity: 4 }), "available");
   assert.equal(resolveCatalogAvailability({ attributes: { availability: "available" }, stockQuantity: 0 }), "out_of_stock");
   assert.equal(resolveCatalogAvailability({ attributes: {} }), "available");
