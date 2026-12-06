@@ -92,6 +92,41 @@ test("Site Engine includes shared availability and collection references in list
   assert.equal("purchaseCost" in catalog.products[0], false);
 });
 
+test("public inventory projection provides a bounded order cap without exposing raw stock", () => {
+  const product = {
+    id: "stock-one", slug: "stock-one", name: "Stock One", categoryId: "perfumes",
+    productType: "perfume", status: "published", stockQuantity: 1,
+    attributes: { brand: "JB" }, prices: { NIO: 800 }, images: [], tags: [],
+  };
+  const categories = [{ id: "cat-1", name: "Perfumes", slug: "perfumes", isActive: true }];
+  const catalog = buildPublicCatalog({ products: [product], categories });
+  assert.equal(catalog.products[0].maxOrderQuantity, 1);
+  assert.equal("stockQuantity" in catalog.products[0], false);
+  const detail = getPublicProductDetail({ products: [product], categories, slug: "stock-one" });
+  assert.equal(detail.maxOrderQuantity, 1);
+  assert.equal("stockQuantity" in detail, false);
+
+  const largerStock = buildPublicCatalog({
+    products: [{ ...product, id: "stock-many", slug: "stock-many", stockQuantity: 80 }],
+    categories,
+  });
+  assert.equal(largerStock.products[0].maxOrderQuantity, 20);
+
+  const onOrder = buildPublicCatalog({
+    products: [{ ...product, id: "on-order", slug: "on-order", stockQuantity: 0, attributes: { brand: "JB", availability: "on_order" } }],
+    categories,
+  });
+  assert.equal(onOrder.products[0].availability, "on_order");
+  assert.equal(onOrder.products[0].maxOrderQuantity, 20);
+
+  const exhausted = buildPublicCatalog({
+    products: [{ ...product, id: "zero", slug: "zero", stockQuantity: 0 }],
+    categories,
+  });
+  assert.equal(exhausted.products[0].availability, "out_of_stock");
+  assert.equal(exhausted.products[0].maxOrderQuantity, 0);
+});
+
 test("inactive products remain saved but are excluded from the public web catalogue and PDF", () => {
   const inactive = {
     id: "hidden", slug: "hidden-fragrance", name: "Fragancia no publicada",
