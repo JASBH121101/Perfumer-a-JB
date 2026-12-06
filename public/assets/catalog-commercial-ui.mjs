@@ -130,12 +130,15 @@ export function initializeCatalogCommercialUI({
     const contact = getPrimaryPublicWhatsAppContact();
     if (sendButton) {
       if (contact) {
+        sendButton.dataset.contactChannel = String(contact.label || "").toLowerCase().includes("claro") ? "claro" :
+          String(contact.label || "").toLowerCase().includes("tigo") ? "tigo" : "otro";
         sendButton.href = buildCatalogOrderWhatsAppUrl(contact.phone, orderCart, {
           catalogUrl: location.origin + location.pathname,
         });
         sendButton.hidden = false;
       } else {
         sendButton.hidden = true;
+        delete sendButton.dataset.contactChannel;
       }
     }
   }
@@ -189,6 +192,9 @@ export function initializeCatalogCommercialUI({
       });
     }
     renderOrderCart();
+    window.dispatchEvent(new CustomEvent("jb:analytics-track", {
+      detail: { type: "cart_add", productId: product.id || null },
+    }));
     const productPage = $("#product-page");
     if (productPage && !productPage.hidden) onProductAdded();
     openOrderDialog();
