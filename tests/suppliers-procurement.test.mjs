@@ -166,6 +166,9 @@ test("Synthetic preview permits only no-data Admin GET fixtures without a sessio
   assert.match(preview, /if \(pathname\.startsWith\("\/api\/admin\/"\) &&\s*!isSyntheticAdminRequest\(request\)\s*&&\s*!isSyntheticReadOnlyAdminRequest/u);
   assert.match(preview, /if \(request\.method !== "GET"\) return false[\s\S]*?pathname === "\/api\/admin\/analytics\/dashboard"/u);
   assert.match(preview, /if \(pathname === "\/api\/admin\/analytics\/dashboard"\)[\s\S]*?dashboard: \{/u);
+  assert.match(preview, /whatsappClicks: 0/u);
+  assert.match(preview, /key: "whatsappClicks", label: "Clics a WhatsApp"/u);
+  assert.doesNotMatch(preview, /whatsappInquiries|Consultas por WhatsApp/u);
   for (const privacyFlag of ["storesIpAddresses: false", "storesRawUserAgents: false", "storesFullReferrerUrls: false", "usesPreciseGps: false"]) {
     assert.ok(preview.includes(privacyFlag), "Synthetic analytics fixture preserves privacy flag " + privacyFlag);
   }
