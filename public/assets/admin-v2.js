@@ -1625,12 +1625,19 @@ function syncAvailabilityModeControls() {
   if (!modeField || !availabilityField) return;
   const automatic = modeField.value !== "manual";
   availabilityField.disabled = automatic;
+  const stockQuantity = Number(form.elements["stockQuantity"]?.value ?? 0);
+  const availableOption = [...availabilityField.options].find(option => option.value === "available");
+  if (availableOption) availableOption.disabled = !automatic && stockQuantity <= 0;
+  if (!automatic && stockQuantity <= 0 && availabilityField.value === "available") {
+    availabilityField.value = "on_order";
+  }
   const help = availabilityField.closest("label")?.querySelector(".sort-order-help");
   if (help) help.textContent = automatic
     ? "Estado calculado automáticamente desde las existencias."
     : "Estado manual: elegí Disponible, Bajo pedido o Agotado.";
 }
 $("#product-form")?.elements["attribute:availabilityMode"]?.addEventListener("change", syncAvailabilityModeControls);
+$("#product-form")?.elements["stockQuantity"]?.addEventListener("input", syncAvailabilityModeControls);
 
 function openEditor(product=null) {
   editorReturnFocus=document.activeElement instanceof HTMLElement?document.activeElement:$("#new-product");
