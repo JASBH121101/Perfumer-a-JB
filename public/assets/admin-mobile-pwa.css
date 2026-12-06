@@ -2832,7 +2832,6 @@
 /* Resumen compacto — menú de acceso y avisos secundarios bajo demanda. */
 .admin-body .home-summary-module-grid{margin-top:2px}
 .admin-body .home-summary-module-grid .catalog-module-card{min-height:74px}
-.admin-body .home-summary-module-grid .catalog-module-card small{font-size:11px;line-height:1.35}
 .admin-body .jb-analytics-privacy-details{margin-top:10px;border-top:1px solid var(--line);padding-top:8px}
 .admin-body .jb-analytics-privacy-details summary{color:var(--muted);font-size:12px;cursor:pointer}
 .admin-body .jb-analytics-privacy-details .jb-analytics-privacy{margin:8px 0 0;font-size:11px;line-height:1.45}
