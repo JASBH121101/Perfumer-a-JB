@@ -244,7 +244,7 @@ if (root) {
       const result = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(result.message || "No se pudieron cargar las estadísticas.");
       renderDashboard(result.dashboard || {});
-      setStatus("Período: " + from + " a " + to + ". Los datos se actualizan al solicitar el reporte.");
+      setStatus("Período: " + from + " a " + to + ".");
     } catch (error) {
       setStatus(error instanceof Error ? error.message : "No se pudieron cargar las estadísticas.", true);
     } finally {
@@ -266,6 +266,9 @@ if (root) {
     if (home) observer.observe(home, { attributes: true, attributeFilter: ["hidden"] });
     dashboard.addEventListener("jb:admin-module-change", event => {
       if (event.detail?.module === "home") void loadDashboard();
+    });
+    dashboard.addEventListener("jb:admin-operation-view-change", event => {
+      if (event.detail?.module === "home" && event.detail?.view === "analytics") void loadDashboard();
     });
     maybeLoad();
   }
