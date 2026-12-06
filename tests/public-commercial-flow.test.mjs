@@ -24,6 +24,8 @@ test("Commercial browser audit is isolated, GET-only, and restricts PDF generati
   assert.match(script, /route\.request\(\)/u);
   assert.match(script, /request\.method\(\) !== "GET"/u);
   assert.match(script, /Amber Night × 3/u);
+  assert.match(script, /Cart quantity control uses the latest public inventory cap/u);
+  assert.match(script, /Cart rejects a quantity above real stock/u);
   assert.match(script, /Yara Candy × 1/u);
   assert.match(script, /wa\.me/u);
   assert.match(script, /Out-of-stock product cannot be added/u);

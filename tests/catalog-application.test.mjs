@@ -232,3 +232,37 @@ test("fragrance advice reads only publicly projected catalog fields and applies 
   assert.notEqual(fresh.candidates.find(item => item.name === "Cítrico de Inspiración")?.eligibility, "eligible");
   assert.equal(fresh.candidates.find(item => item.name === "Cítrico de Inspiración")?.privateScentCharacter, undefined);
 });
+
+test("Admin inventory updates are reflected by fresh public catalogue and detail reads", async () => {
+  const repository = createMemoryRepository();
+  const application = createCatalogApplication({ repository, idFactory: () => "product-stock-sync" });
+  const product = await application.createProduct({
+    name: "Stock Sync",
+    categoryId: "perfumes",
+    catalogCategoryId: "category-perfumes",
+    productType: "perfume",
+    status: "published",
+    attributes: { brand: "JB", concentration: "EDP" },
+    prices: { USD: 25 },
+    purchaseCost: 8,
+    purchaseCostCurrencyCode: "USD",
+    stockQuantity: 4,
+  });
+
+  let catalog = await application.getPublicCatalog();
+  assert.equal(catalog.products[0].maxOrderQuantity, 4);
+
+  await application.updateProduct(product.id, { stockQuantity: 1 });
+  catalog = await application.getPublicCatalog();
+  assert.equal(catalog.products[0].maxOrderQuantity, 1);
+  assert.equal(catalog.products[0].availability, "available");
+
+  const detail = await application.getPublicProduct(product.slug);
+  assert.equal(detail.maxOrderQuantity, 1);
+  assert.equal("stockQuantity" in detail, false);
+
+  await application.updateProduct(product.id, { stockQuantity: 0 });
+  catalog = await application.getPublicCatalog();
+  assert.equal(catalog.products[0].availability, "out_of_stock");
+  assert.equal(catalog.products[0].maxOrderQuantity, 0);
+});
