@@ -108,8 +108,8 @@ test("aggregates visits, funnel, product interest, geography and registered sale
   assert.equal(dashboard.privacy.storesIpAddresses, false);
   assert.equal(dashboard.privacy.usesPreciseGps, false);
   const sales = database.statements.find(item => item.sql.includes("AS registered_sales"));
-  assert.equal(sales.values.length, 24);
-  assert.deepEqual(sales.values, Array.from({ length: 12 }, () => ["2026-12-01", "2026-12-07"]).flat());
+  assert.equal(sales.values.length, 20);
+  assert.deepEqual(sales.values, Array.from({ length: 10 }, () => ["2026-12-01", "2026-12-07"]).flat());
   assert.match(sales.sql, /FROM sales_orders/u);
   assert.match(sales.sql, /is_historical = 0/u);
   assert.match(sales.sql, /o[.]is_historical = 0/u);
