@@ -286,7 +286,7 @@ export function prepareAdminProduct(input, {
     delete attributes.olfactoryNotes;
   }
   const rawAvailability = String(attributes.availability ?? existingProduct?.attributes?.availability ?? "")
-    .normalize("NFD").replace(/[\\u0300-\\u036f]/gu, "").toLowerCase().trim().replace(/[\\s-]+/gu, "_");
+    .normalize("NFD").replace(/[\u0300-\u036f]/gu, "").toLowerCase().trim().replace(/[\s-]+/gu, "_");
   const normalizedAvailability = ["on_order", "bajo_pedido", "por_encargo", "pedido"].includes(rawAvailability)
     ? "on_order"
     : ["out_of_stock", "agotado", "sin_stock", "unavailable"].includes(rawAvailability)
@@ -295,7 +295,7 @@ export function prepareAdminProduct(input, {
         ? "available" : "";
   if (normalizedAvailability) attributes.availability = normalizedAvailability;
   const legacyAvailability = String(existingProduct?.attributes?.availability ?? "")
-    .normalize("NFD").replace(/[\\u0300-\\u036f]/gu, "").toLowerCase().trim().replace(/[\\s-]+/gu, "_");
+    .normalize("NFD").replace(/[\u0300-\u036f]/gu, "").toLowerCase().trim().replace(/[\s-]+/gu, "_");
   attributes.availabilityMode = String(
     attributes.availabilityMode ??
     existingProduct?.attributes?.availabilityMode ??
