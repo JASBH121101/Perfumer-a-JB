@@ -402,7 +402,7 @@ function apiResponse(pathname, url) {
     const to = url.searchParams.get("to") || "";
     const summary = {
       visits: 0, sessions: 0, productViews: 0, productClicks: 0,
-      cartAdds: 0, whatsappInquiries: 0, confirmedSales: 0, confirmedUnits: 0
+      cartAdds: 0, whatsappClicks: 0, confirmedSales: 0, confirmedUnits: 0
     };
     return {
       success: true,
@@ -413,7 +413,7 @@ function apiResponse(pathname, url) {
           { key: "visits", label: "Visitas", value: 0 },
           { key: "productViews", label: "Productos vistos", value: 0 },
           { key: "cartAdds", label: "Agregados al pedido", value: 0 },
-          { key: "whatsappInquiries", label: "Consultas por WhatsApp", value: 0 }
+          { key: "whatsappClicks", label: "Clics a WhatsApp", value: 0 }
         ],
         topProducts: [],
         trafficSources: [],
