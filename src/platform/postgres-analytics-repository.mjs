@@ -218,35 +218,31 @@ export class PostgresAnalyticsRepository {
         LIMIT 8
       `, procurementPeriodValues),
       this.queryAll(`
-        SELECT i.product_name AS product_name, po.base_currency_code AS currency, bc.minor_unit,
-          SUM(i.quantity)::integer AS units,
-          COUNT(DISTINCT po.id)::integer AS order_count,
-          COALESCE(SUM(i.line_total_base_minor), 0)::bigint AS product_investment_minor
+        SELECT i.product_name AS product_name,
+          SUM(i.quantity)::integer AS product_units,
+          COUNT(DISTINCT po.id)::integer AS order_count
         FROM purchase_order_items i
         INNER JOIN purchase_orders po ON po.id = i.order_id
-        INNER JOIN currencies bc ON bc.code = po.base_currency_code
         WHERE po.status = 'received'
           AND COALESCE(po.received_at, po.purchased_at) >= ?
           AND COALESCE(po.received_at, po.purchased_at) < ?
-        GROUP BY i.product_id, i.product_name, po.base_currency_code, bc.minor_unit
-        ORDER BY units DESC, lower(i.product_name)
+        GROUP BY i.product_id, i.product_name
+        ORDER BY product_units DESC, lower(i.product_name)
         LIMIT 8
       `, procurementPeriodValues),
       this.queryAll(`
         SELECT COALESCE(NULLIF(trim(cc.name), ''), NULLIF(trim(p.product_type), ''), 'Sin categoría') AS category,
-          po.base_currency_code AS currency, bc.minor_unit,
-          SUM(i.quantity)::integer AS units,
-          COALESCE(SUM(i.line_total_base_minor), 0)::bigint AS category_investment_minor
+          SUM(i.quantity)::integer AS category_units,
+          COUNT(DISTINCT po.id)::integer AS order_count
         FROM purchase_order_items i
         INNER JOIN purchase_orders po ON po.id = i.order_id
-        INNER JOIN currencies bc ON bc.code = po.base_currency_code
         LEFT JOIN products p ON p.id = i.product_id
         LEFT JOIN catalog_categories cc ON cc.id = p.catalog_category_id
         WHERE po.status = 'received'
           AND COALESCE(po.received_at, po.purchased_at) >= ?
           AND COALESCE(po.received_at, po.purchased_at) < ?
-        GROUP BY 1, po.base_currency_code, bc.minor_unit
-        ORDER BY units DESC, category
+        GROUP BY 1
+        ORDER BY category_units DESC, category
       `, procurementPeriodValues),
     ]);
 
@@ -292,13 +288,12 @@ export class PostgresAnalyticsRepository {
           investment: Number(row.supplier_investment_minor ?? 0) / (10 ** (Number.isInteger(row.minor_unit) ? row.minor_unit : 2)),
         })),
         topProducts: productPurchaseRows.map(row => ({
-          name: String(row.product_name), currency: String(row.currency),
-          units: Number(row.units ?? 0), orderCount: Number(row.order_count ?? 0),
-          investment: Number(row.product_investment_minor ?? 0) / (10 ** (Number.isInteger(row.minor_unit) ? row.minor_unit : 2)),
+          name: String(row.product_name), units: Number(row.product_units ?? 0),
+          orderCount: Number(row.order_count ?? 0),
         })),
         categories: categoryPurchaseRows.map(row => ({
-          name: String(row.category), currency: String(row.currency), units: Number(row.units ?? 0),
-          investment: Number(row.category_investment_minor ?? 0) / (10 ** (Number.isInteger(row.minor_unit) ? row.minor_unit : 2)),
+          name: String(row.category), units: Number(row.category_units ?? 0),
+          orderCount: Number(row.order_count ?? 0),
         })),
         periodBasis: {
           orders: "purchased_at",
