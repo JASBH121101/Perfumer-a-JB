@@ -132,17 +132,54 @@ jobs:
               if (!catalogProducts.length) {
                 fail("Public catalog did not return a products array for " + origin);
               }
-              for (const slug of ["divine", "santal-33", "invictus-clasico", "yara-candy"]) {
-                const product = catalogProducts.find(item => item.slug === slug);
-                if (!product) {
-                  fail("Expected published product was missing from the live catalog: " + slug);
-                } else if (product.availability !== "on_order") {
-                  fail("Live catalog must project on_order for " + slug + "; received " + String(product.availability));
+              const allowedAvailability = new Set(["available", "on_order", "out_of_stock", "unknown"]);
+              for (const product of catalogProducts) {
+                if (!product || typeof product.slug !== "string" || !product.slug || typeof product.name !== "string") {
+                  fail("Live catalog returned a malformed public product for " + origin);
+                  continue;
+                }
+                if (!allowedAvailability.has(product.availability)) {
+                  fail("Live catalog returned an unknown availability value for " + product.slug);
+                }
+                if (!Number.isSafeInteger(product.maxOrderQuantity) || product.maxOrderQuantity < 0 || product.maxOrderQuantity > 20) {
+                  fail("Live catalog returned an invalid order limit for " + product.slug);
+                }
+                if (product.availability === "available" && product.maxOrderQuantity < 1) {
+                  fail("Available product must expose a positive order limit: " + product.slug);
+                }
+                if (product.availability === "on_order" && product.maxOrderQuantity !== 20) {
+                  fail("On-order product must expose the commercial order cap: " + product.slug);
+                }
+                if (["out_of_stock", "unknown"].includes(product.availability) && product.maxOrderQuantity !== 0) {
+                  fail("Unavailable product must expose a zero order limit: " + product.slug);
+                }
+                if ("stockQuantity" in product || "purchaseCost" in product ||
+                    "availabilityMode" in product || "stock_quantity" in product) {
+                  fail("Public product leaked an internal inventory or purchase-cost field: " + product.slug);
+                }
+                if (product.attributes && ("availability" in product.attributes ||
+                    "availabilityMode" in product.attributes || "purchaseCost" in product.attributes)) {
+                  fail("Public product attributes leaked a private system field: " + product.slug);
                 }
               }
-              const audiences = new Set(catalogProducts.map(item => item.attributes?.audience).filter(Boolean));
-              for (const audience of ["Hombre", "Mujer", "Unisex"]) {
-                if (!audiences.has(audience)) fail("Live catalog is missing the saved audience classification: " + audience);
+              if (catalogProducts.length) {
+                const sample = catalogProducts[0];
+                const detail = await request("/catalog/" + encodeURIComponent(sample.slug), {
+                  headers: { Origin: origin, Accept: "application/json" },
+                });
+                const detailProduct = detail.json?.product;
+                if (detail.response.status !== 200 || !detailProduct || detailProduct.slug !== sample.slug) {
+                  fail("Public product detail did not resolve the selected live catalog item: " + sample.slug);
+                } else {
+                  if (detailProduct.availability !== sample.availability ||
+                      detailProduct.maxOrderQuantity !== sample.maxOrderQuantity) {
+                    fail("Product detail and catalog availability projections differ for " + sample.slug);
+                  }
+                  if ("stockQuantity" in detailProduct || "purchaseCost" in detailProduct ||
+                      "availabilityMode" in detailProduct) {
+                    fail("Public product detail leaked an internal inventory or purchase-cost field: " + sample.slug);
+                  }
+                }
               }
 
               const sessionRoute = await request("/auth/me", { headers: { Origin: origin, Accept: "application/json" } });
