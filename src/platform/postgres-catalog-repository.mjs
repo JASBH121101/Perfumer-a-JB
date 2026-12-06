@@ -665,7 +665,7 @@ export class PostgresCatalogRepository {
                   OR (COALESCE(attributes_json::jsonb ->> 'availabilityMode', '') = ''
                     AND COALESCE(attributes_json::jsonb ->> 'availability', '') IN ('on_order', 'out_of_stock'))
                 THEN attributes_json
-                ELSE jsonb_set(COALESCE(attributes_json::jsonb, '{}'::jsonb), '{availability}',
+                ELSE jsonb_set(jsonb_set(COALESCE(attributes_json::jsonb, '{}'::jsonb), '{availabilityMode}', '"automatic"'::jsonb, true), '{availability}',
                   to_jsonb(CASE WHEN stock_quantity - ? > 0 THEN 'available' ELSE 'on_order' END), true)::text
               END
             WHERE id = ? AND stock_quantity >= ?
