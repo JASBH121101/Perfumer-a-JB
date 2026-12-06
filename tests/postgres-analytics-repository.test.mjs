@@ -37,7 +37,7 @@ class AnalyticsDatabase {
       async all() {
         database.statements.push({ kind: "all", sql, values });
         if (sql.includes("FROM analytics_events e")) return {
-          results: [{ product_id: "product-1", product_name: "Santal 33", views: 5, clicks: 4, cart_adds: 3, interest: 12 }],
+          results: [{ product_id: "product-1", product_name: "Santal 33", views: 5, clicks: 4, cart_adds: 3, whatsapp_clicks: 1, interest: 13 }],
         };
         if (sql.includes("GROUP BY traffic_source")) return { results: [{ source: "social", visits: 6 }] };
         if (sql.includes("GROUP BY device_type")) return { results: [{ device: "mobile", sessions: 7 }] };
@@ -91,6 +91,7 @@ test("aggregates visits, funnel, product interest, geography and registered sale
     whatsappInquiries: 2, confirmedSales: 2, confirmedUnits: 4,
   });
   assert.equal(dashboard.topProducts[0].name, "Santal 33");
+  assert.equal(dashboard.topProducts[0].whatsappClicks, 1);
   assert.equal(dashboard.trafficSources[0].source, "social");
   assert.equal(dashboard.devices[0].device, "mobile");
   assert.equal(dashboard.geography[0].city, "Granada");
