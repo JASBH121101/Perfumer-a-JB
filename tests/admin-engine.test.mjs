@@ -74,6 +74,42 @@ test("admin product preparation validates template, category, status and multi-c
   assert.equal(unpublished.status, "inactive");
 });
 
+test("admin availability defaults to automatic and supports explicit manual overrides", () => {
+  const automaticEmpty = prepareAdminProduct({ ...perfume, stockQuantity: 0 }, {
+    catalogCategories: categories, currencies,
+  });
+  assert.equal(automaticEmpty.attributes.availabilityMode, "automatic");
+  assert.equal(automaticEmpty.attributes.availability, "on_order");
+
+  const automaticRestocked = prepareAdminProduct({
+    ...perfume,
+    stockQuantity: 7,
+    attributes: { ...perfume.attributes, availabilityMode: "automatic", availability: "on_order" },
+  }, { catalogCategories: categories, currencies });
+  assert.equal(automaticRestocked.attributes.availability, "available");
+
+  const manualOrder = prepareAdminProduct({
+    ...perfume,
+    stockQuantity: 0,
+    attributes: { ...perfume.attributes, availabilityMode: "manual", availability: "on_order" },
+  }, { catalogCategories: categories, currencies });
+  assert.equal(manualOrder.attributes.availabilityMode, "manual");
+  assert.equal(manualOrder.attributes.availability, "on_order");
+
+  const manualSoldOut = prepareAdminProduct({
+    ...perfume,
+    stockQuantity: 6,
+    attributes: { ...perfume.attributes, availabilityMode: "manual", availability: "out_of_stock" },
+  }, { catalogCategories: categories, currencies });
+  assert.equal(manualSoldOut.attributes.availability, "out_of_stock");
+
+  assert.throws(() => prepareAdminProduct({
+    ...perfume,
+    stockQuantity: 0,
+    attributes: { ...perfume.attributes, availabilityMode: "manual", availability: "available" },
+  }, { catalogCategories: categories, currencies }), /existencias son cero/u);
+});
+
 test("admin can unpublish a published product without converting it to a draft", async () => {
   const original = prepareAdminProduct({ ...perfume, status: "published" }, {
     catalogCategories: categories, currencies,
