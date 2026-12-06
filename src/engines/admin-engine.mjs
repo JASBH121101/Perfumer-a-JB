@@ -6,10 +6,20 @@ import {
 const PRODUCT_STATUSES = new Set(["draft", "published", "inactive"]);
 const SYSTEM_PRODUCT_FIELDS = Object.freeze([
   {
-    key: "availability",
-    label: "Disponibilidad",
+    key: "availabilityMode",
+    label: "Control de disponibilidad",
     type: "select",
-    options: ["available", "on_order"],
+    options: ["automatic", "manual"],
+    required: false,
+    showPublic: false,
+    searchable: false,
+    width: "half",
+  },
+  {
+    key: "availability",
+    label: "Disponibilidad manual",
+    type: "select",
+    options: ["available", "on_order", "out_of_stock"],
     required: false,
     showPublic: false,
     searchable: false,
@@ -275,6 +285,28 @@ export function prepareAdminProduct(input, {
     }
     delete attributes.olfactoryNotes;
   }
+  const rawAvailability = String(attributes.availability ?? existingProduct?.attributes?.availability ?? "")
+    .normalize("NFD").replace(/[\\u0300-\\u036f]/gu, "").toLowerCase().trim().replace(/[\\s-]+/gu, "_");
+  const normalizedAvailability = ["on_order", "bajo_pedido", "por_encargo", "pedido"].includes(rawAvailability)
+    ? "on_order"
+    : ["out_of_stock", "agotado", "sin_stock", "unavailable"].includes(rawAvailability)
+      ? "out_of_stock"
+      : ["available", "disponible", "in_stock", "en_stock"].includes(rawAvailability)
+        ? "available" : "";
+  if (normalizedAvailability) attributes.availability = normalizedAvailability;
+  const legacyAvailability = String(existingProduct?.attributes?.availability ?? "")
+    .normalize("NFD").replace(/[\\u0300-\\u036f]/gu, "").toLowerCase().trim().replace(/[\\s-]+/gu, "_");
+  attributes.availabilityMode = String(
+    attributes.availabilityMode ??
+    existingProduct?.attributes?.availabilityMode ??
+    (["on_order", "bajo_pedido", "por_encargo", "pedido", "out_of_stock", "agotado", "sin_stock"].includes(legacyAvailability)
+      ? "manual" : "automatic")
+  ).trim().toLowerCase();
+  if (!["automatic", "manual"].includes(attributes.availabilityMode)) {
+    throw new TypeError("availabilityMode must be automatic or manual");
+  }
+  if (!attributes.availability) attributes.availability = "available";
+
   const definitions = allDefinitions(categoryId, fieldDefinitions);
   const allowedKeys = new Set(definitions.map(field => field.key));
   for (const key of Object.keys(attributes)) {
@@ -321,6 +353,16 @@ export function prepareAdminProduct(input, {
   const stockQuantity = Number(input.stockQuantity ?? existingProduct?.stockQuantity ?? 0);
   if (!Number.isSafeInteger(stockQuantity) || stockQuantity < 0 || stockQuantity > 1000000) {
     throw new TypeError("Stock quantity must be an integer between 0 and 1000000");
+  }
+  if (attributes.availabilityMode === "automatic") {
+    attributes.availability = stockQuantity > 0 ? "available" : "on_order";
+  } else {
+    if (!["available", "on_order", "out_of_stock"].includes(attributes.availability)) {
+      throw new TypeError("Seleccioná una disponibilidad manual válida");
+    }
+    if (attributes.availability === "available" && stockQuantity === 0) {
+      throw new TypeError("No podés marcar Disponible manualmente si las existencias son cero. Usá Bajo pedido o activá el modo automático.");
+    }
   }
   if (input.stockMovementReason != null && typeof input.stockMovementReason !== "string") {
     throw new TypeError("Stock movement reason must be text");
