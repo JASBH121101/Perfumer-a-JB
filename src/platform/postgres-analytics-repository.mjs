@@ -117,11 +117,11 @@ export class PostgresAnalyticsRepository {
       this.queryFirst(`
         SELECT
           ((SELECT COUNT(*) FROM sales WHERE sold_at >= ? AND sold_at < ?) +
-           (SELECT COUNT(*) FROM sales_orders WHERE sold_at >= ? AND sold_at < ?))::integer AS confirmed_sales,
+           (SELECT COUNT(*) FROM sales_orders WHERE sold_at >= ? AND sold_at < ? AND is_historical = 0))::integer AS confirmed_sales,
           ((SELECT COALESCE(SUM(quantity),0) FROM sales WHERE sold_at >= ? AND sold_at < ?) +
            (SELECT COALESCE(SUM(i.quantity),0) FROM sales_order_items i
              INNER JOIN sales_orders o ON o.id = i.order_id
-             WHERE o.sold_at >= ? AND o.sold_at < ?))::integer AS confirmed_units
+             WHERE o.sold_at >= ? AND o.sold_at < ? AND o.is_historical = 0))::integer AS confirmed_units
       `, [...values, ...values, ...values, ...values]),
     ]);
 
