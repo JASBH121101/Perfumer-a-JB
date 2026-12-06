@@ -44,6 +44,7 @@ const products = [
     categoryName: "Perfumes",
     catalogCategoryId: category.id,
     availability: "available",
+    maxOrderQuantity: 3,
     prices: [{ amount: 800, currency: "NIO" }],
     images: [],
     attributes: {
@@ -73,6 +74,7 @@ const products = [
     categoryName: "Perfumes",
     catalogCategoryId: category.id,
     availability: "on_order",
+    maxOrderQuantity: 20,
     prices: [{ amount: 750, currency: "NIO" }],
     images: [],
     attributes: {
@@ -102,6 +104,7 @@ const products = [
     categoryName: "Perfumes",
     catalogCategoryId: category.id,
     availability: "out_of_stock",
+    maxOrderQuantity: 0,
     prices: [{ amount: 700, currency: "NIO" }],
     images: [],
     attributes: {
@@ -416,6 +419,19 @@ try {
   verify(itemCountAfterAdd === 2, "Available and on-order products coexist in one cart", { itemCount: itemCountAfterAdd });
 
   const amberQuantity = page.locator('input[data-order-quantity="amber-night"]');
+  verify(await amberQuantity.getAttribute("max") === "3", "Cart quantity control uses the latest public inventory cap");
+  await amberQuantity.fill("4");
+  await amberQuantity.press("Tab");
+  await page.waitForFunction(() =>
+    document.querySelector('input[data-order-quantity="amber-night"]')?.value === "1",
+    null,
+    { timeout: 5000 },
+  );
+  verify(
+    (await amberQuantity.inputValue()) === "1" &&
+    (await page.locator("#catalog-commercial-status").innerText()).includes("hasta 3"),
+    "Cart rejects a quantity above real stock and restores the previous valid amount",
+  );
   await amberQuantity.fill("3");
   await amberQuantity.press("Tab");
   await page.waitForFunction(() => {
