@@ -18,7 +18,7 @@ test("Block 6 runs the public commercial browser audit on pull requests and main
   assert.match(block, /public-commercial-flow\.json/u);
 });
 
-test("Commercial browser audit is isolated, GET-only, and checks cart, WhatsApp and PDF behavior", () => {
+test("Commercial browser audit is isolated, GET-only, and restricts PDF generation to Admin", () => {
   assert.match(script, /127\.0\.0\.1/u);
   assert.match(script, /synthetic API fixtures/u);
   assert.match(script, /route\.request\(\)/u);
@@ -29,7 +29,10 @@ test("Commercial browser audit is isolated, GET-only, and checks cart, WhatsApp 
   assert.match(script, /Out-of-stock product cannot be added/u);
   assert.match(script, /Fragancia Agotada/u);
   assert.match(script, /data-availability.*out-of-stock/u);
-  assert.match(script, /pdfProductCount === 3/u);
+  assert.match(script, /publicPdfButtonCount === 0/u);
+  assert.match(script, /PDF preview and generation controls remain available in Admin/u);
+  assert.match(script, /catalogModuleSource/iu);
+  assert.match(script, /catalog-pdf\\.js/u);
   assert.match(script, /API writes/u);
   assert.match(script, /Adding a product to the order returns the customer to the catalog/u);
   assert.match(script, /Adding an on-order product also returns the customer to the catalog/u);
