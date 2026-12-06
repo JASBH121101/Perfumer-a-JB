@@ -103,11 +103,13 @@ test("admin availability defaults to automatic and supports explicit manual over
   }, { catalogCategories: categories, currencies });
   assert.equal(manualSoldOut.attributes.availability, "out_of_stock");
 
-  assert.throws(() => prepareAdminProduct({
+  const emptyManualAvailable = prepareAdminProduct({
     ...perfume,
     stockQuantity: 0,
     attributes: { ...perfume.attributes, availabilityMode: "manual", availability: "available" },
-  }, { catalogCategories: categories, currencies }), /existencias son cero/u);
+  }, { catalogCategories: categories, currencies });
+  assert.equal(emptyManualAvailable.attributes.availabilityMode, "manual");
+  assert.equal(emptyManualAvailable.attributes.availability, "on_order");
 });
 
 test("admin can unpublish a published product without converting it to a draft", async () => {
