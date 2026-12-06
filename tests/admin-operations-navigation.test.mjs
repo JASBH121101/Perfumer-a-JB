@@ -165,8 +165,27 @@ test("Settings module groups existing configuration controls into five operation
   assert.match(panel.slice(panel.indexOf('data-operation-view="account"'),panel.length),/logout-button/u);
 });
 
+test("Home summary is compact and separates reports into four subviews",()=>{
+  const start=html.indexOf('<section id="admin-panel-home"');
+  const end=html.indexOf('<section id="admin-panel-',start+35);
+  const panel=html.slice(start,end);
+  assert.match(panel,/data-operation-view="menu"/u);
+  for(const view of ["analytics","finance","cash","inventory"]){
+    assert.match(panel,new RegExp('data-operation-view="'+view+'"[^>]*hidden'));
+    assert.match(panel,new RegExp('data-operation-open="'+view+'"'));
+    assert.match(panel,new RegExp('data-operation-back'));
+  }
+  for(const id of ["stat-products","stat-published","stat-drafts","jb-analytics-root","dashboard-finance-summary","finance-consolidated-summary","cash-register-open-form","inventory-stock-alerts","inventory-intelligence-table","stock-movements-table"]){
+    assert.match(panel,new RegExp(id));
+  }
+  assert.match(panel,/Privacidad y uso de datos/u);
+  assert.doesNotMatch(panel,/<small><\/small>/u);
+  assert.match(controller,/\["home", "sales", "expenses", "credits", "pdf", "settings"\]/u);
+  assert.match(controller,/jb:admin-operation-view-change/u);
+});
+
 test("PWA shell precaches the operation controller and rotates its shell cache",()=>{
-  assert.match(html,/admin-operations-navigation\.js\?v=20261130-settings-operations-v1/u);
+  assert.match(html,/admin-operations-navigation\.js\?v=20261206-summary-submenus-v1/u);
   assert.match(worker,/perfumeria-jb-admin-shell-v71/u);
   assert.match(worker,/"\/assets\/admin-operations-navigation\.js"/u);
   assert.match(worker,/cache\.addAll\(STATIC_ASSETS\)/u);
