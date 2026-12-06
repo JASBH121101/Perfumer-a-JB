@@ -64,7 +64,7 @@ if (root) {
       ["Productos vistos", summary.productViews],
       ["Clics en productos", summary.productClicks],
       ["Agregados al pedido", summary.cartAdds],
-      ["Consultas WhatsApp", summary.whatsappInquiries],
+      ["Clics a WhatsApp", summary.whatsappInquiries],
       ["Ventas confirmadas", summary.confirmedSales],
       ["Unidades confirmadas", summary.confirmedUnits],
     ];
@@ -101,7 +101,7 @@ if (root) {
     host.innerHTML = '<div class="jb-analytics-product-list">' + rows.map((item, index) =>
       '<article><strong>' + (index + 1) + '. ' + escapeHtml(item.name) + '</strong>' +
       '<span>' + number(item.views) + ' vistos · ' + number(item.clicks) + ' clics · ' +
-      number(item.cartAdds) + ' agregados · ' + number(item.whatsappClicks) + ' WhatsApp</span></article>'
+      number(item.cartAdds) + ' agregados · ' + number(item.whatsappClicks) + ' clics WhatsApp</span></article>'
     ).join("") + '</div>';
   }
 
