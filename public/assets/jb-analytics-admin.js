@@ -192,11 +192,11 @@ if (root) {
     renderRows("[data-jb-analytics-purchase-products]", data.topProducts,
       "Todavía no hay productos recibidos en este período.", row =>
         '<article><strong>' + escapeHtml(row.name) + '</strong><span>' + number(row.units) +
-        ' unidades · ' + number(row.orderCount) + ' compras · ' + escapeHtml(formatMoney(row.investment, row.currency)) + '</span></article>');
+        ' unidades · ' + number(row.orderCount) + ' compras</span></article>');
     renderRows("[data-jb-analytics-purchase-categories]", data.categories,
       "No hay categorías con mercancía recibida en este período.", row =>
         '<article><strong>' + escapeHtml(row.name) + '</strong><span>' + number(row.units) +
-        ' unidades · ' + escapeHtml(formatMoney(row.investment, row.currency)) + '</span></article>');
+        ' unidades · ' + number(row.orderCount) + ' compras</span></article>');
   }
 
   function renderDashboard(data) {
