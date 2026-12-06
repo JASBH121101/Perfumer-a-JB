@@ -100,6 +100,38 @@ function createMemoryRepository() {
   };
 }
 
+test("automatic zero-stock products remain made-to-order without deducting unavailable inventory", async () => {
+  const repository = createMemoryRepository();
+  const product = repository.state.products.find(item => item.id === "p1");
+  product.stockQuantity = 0;
+  product.attributes = { availabilityMode: "automatic", availability: "on_order" };
+  const app = createCatalogApplication({ repository, idFactory: () => "order-on-order-stock", clock: () => new Date("2026-11-28T12:00:00.000Z") });
+  const order = await app.createSaleOrder({
+    currency: "NIO",
+    paymentType: "cash",
+    soldAt: "2026-11-28",
+    items: [{ productId: "p1", quantity: 2 }],
+  });
+  assert.equal(order.items[0].stockDeducted, false);
+  assert.equal(order.items[0].quantity, 2);
+  assert.equal(repository.state.products.find(item => item.id === "p1").stockQuantity, 0);
+});
+
+test("manual out-of-stock products are rejected even when physical stock exists", async () => {
+  const repository = createMemoryRepository();
+  const product = repository.state.products.find(item => item.id === "p1");
+  product.stockQuantity = 8;
+  product.attributes = { availabilityMode: "manual", availability: "out_of_stock" };
+  const app = createCatalogApplication({ repository, idFactory: () => "order-manual-out" });
+  await assert.rejects(() => app.createSaleOrder({
+    currency: "NIO",
+    paymentType: "cash",
+    soldAt: "2026-11-28",
+    items: [{ productId: "p1", quantity: 1 }],
+  }), /agotado/u);
+  assert.equal(repository.state.orders.length, 0);
+});
+
 test("Sale order calculates perfume duo/trio discounts once and preserves order totals", async () => {
   const repository = createMemoryRepository();
   const app = createCatalogApplication({ repository, idFactory: () => "order-1", clock: () => new Date("2026-11-28T12:00:00.000Z") });

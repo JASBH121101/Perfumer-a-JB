@@ -2,7 +2,7 @@ import { normalizeStorefrontSettings, resolvePublicStorefrontSettings } from "..
 import { normalizeCatalogSettings } from "../domain/catalog-settings.mjs";
 import { DEFAULT_CURRENCY_SETTINGS, normalizeCurrencySettings } from "../domain/currency-settings.mjs";
 import { buildFragranceAdvice } from "../advisor/fragrance/advisor.mjs";
-import { buildCatalogCollectionIndex } from "../../public/assets/catalog-publication.js";
+import { buildCatalogCollectionIndex, resolveCatalogAvailability } from "../../public/assets/catalog-publication.js";
 import {
   createAdminCategory,
   createAdminProduct,
@@ -390,9 +390,12 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
         ? catalogPrice : input.unitSalePrice;
       const unitCost = product.purchaseCost;
       const availableStock = Number(product.stockQuantity ?? 0);
-      const isOnOrder = product.attributes?.availability === "on_order";
+      const availability = resolveCatalogAvailability(product);
       const stockDeducted = availableStock >= quantity;
-      if (!stockDeducted && !isOnOrder) {
+      if (availability === "out_of_stock") {
+        throw new TypeError("El producto está marcado como agotado y no puede registrarse como venta.");
+      }
+      if (!stockDeducted && availability !== "on_order") {
         throw new TypeError("Existencias insuficientes. Actualizá el stock o marcá el producto como bajo pedido");
       }
       const sale = {
@@ -515,9 +518,12 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
         if (costRateToBase === null) throw new TypeError("Configurá la tasa para convertir el costo de " + productCostCurrency + " a " + baseCurrency);
         const baseUnitCostMinor = convertCurrencyMinor(purchaseCostMinor, productCostCurrencyDefinition, baseCurrencyDefinition, costRateToBase);
         const stockQuantity = Number(product.stockQuantity ?? 0);
-        const isOnOrder = product.attributes?.availability === "on_order";
+        const availability = resolveCatalogAvailability(product);
         const stockDeducted = stockQuantity >= quantity;
-        if (!stockDeducted && !isOnOrder) {
+        if (availability === "out_of_stock") {
+          throw new TypeError(product.name + " está marcado como agotado y no puede incluirse en una venta.");
+        }
+        if (!stockDeducted && availability !== "on_order") {
           throw new TypeError("Existencias insuficientes para " + product.name + ". Actualizá el inventario o marcá el producto como bajo pedido");
         }
         return {

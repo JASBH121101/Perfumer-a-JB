@@ -37,7 +37,7 @@ export class NeonDatabase {
     };
   }
 
-  async batch(statements) {
+  async batch(statements, { validateResults } = {}) {
     if (!Array.isArray(statements) || statements.length === 0) return [];
     await this.client.query("BEGIN");
     try {
@@ -46,6 +46,9 @@ export class NeonDatabase {
         const result = await this.client.query(statement.sql, statement.values || []);
         results.push({ success: true, meta: { changes: Number(result.rowCount ?? 0) }, results: result.rows || [] });
       }
+      // Callers may enforce domain invariants while the transaction is still
+      // open. A failed stock guard therefore rolls back the entire order.
+      if (typeof validateResults === "function") await validateResults(results);
       await this.client.query("COMMIT");
       return results;
     } catch (error) {

@@ -1618,6 +1618,27 @@ window.addEventListener("popstate",()=>{
   productEditorHistoryOpen=false;
   closeProductEditorUI();
 });
+function syncAvailabilityModeControls() {
+  const form = $("#product-form");
+  const modeField = form?.elements["attribute:availabilityMode"];
+  const availabilityField = form?.elements["attribute:availability"];
+  if (!modeField || !availabilityField) return;
+  const automatic = modeField.value !== "manual";
+  availabilityField.disabled = automatic;
+  const stockQuantity = Number(form.elements["stockQuantity"]?.value ?? 0);
+  const availableOption = [...availabilityField.options].find(option => option.value === "available");
+  if (availableOption) availableOption.disabled = !automatic && stockQuantity <= 0;
+  if (!automatic && stockQuantity <= 0 && availabilityField.value === "available") {
+    availabilityField.value = "on_order";
+  }
+  const help = availabilityField.closest("label")?.querySelector(".sort-order-help");
+  if (help) help.textContent = automatic
+    ? "Estado calculado automáticamente desde las existencias."
+    : "Estado manual: elegí Disponible, Bajo pedido o Agotado.";
+}
+$("#product-form")?.elements["attribute:availabilityMode"]?.addEventListener("change", syncAvailabilityModeControls);
+$("#product-form")?.elements["stockQuantity"]?.addEventListener("input", syncAvailabilityModeControls);
+
 function openEditor(product=null) {
   editorReturnFocus=document.activeElement instanceof HTMLElement?document.activeElement:$("#new-product");
   editingId=product?.id??null;
@@ -1639,7 +1660,10 @@ function openEditor(product=null) {
   form.elements.categoryId.value=categoryId;
   form.elements.description.value=product?.description||"";
   const availability=String(product?.attributes?.availability??"").normalize("NFD").replace(/[\u0300-\u036f]/gu,"").toLocaleLowerCase("es").replace(/[\s-]+/gu,"_");
-  form.elements["attribute:availability"].value=["on_order","bajo_pedido","por_encargo","pedido"].includes(availability)?"on_order":"available";
+  const manualAvailability=["on_order","bajo_pedido","por_encargo","pedido","out_of_stock","agotado","sin_stock"].includes(availability);
+  form.elements["attribute:availabilityMode"].value=product?.attributes?.availabilityMode==="manual"||(!product?.attributes?.availabilityMode&&manualAvailability)?"manual":"automatic";
+  form.elements["attribute:availability"].value=["on_order","bajo_pedido","por_encargo","pedido"].includes(availability)?"on_order":["out_of_stock","agotado","sin_stock"].includes(availability)?"out_of_stock":"available";
+  syncAvailabilityModeControls();
   const statusField=form.elements.status;
   const inactiveStatusOption=statusField.querySelector('option[value="inactive"]');
   const publishedStatusOption=statusField.querySelector('option[value="published"]');

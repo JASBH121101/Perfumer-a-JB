@@ -21,7 +21,11 @@ test("publication availability uses order flag first and physical stock otherwis
   assert.equal(normalizeCatalogAvailability("legacy-value"), "unknown");
   assert.equal(resolveCatalogAvailability({ attributes: { availability: "legacy-value" } }), "unknown");
   assert.equal(resolveCatalogAvailability({ attributes: {}, stockQuantity: 4 }), "available");
-  assert.equal(resolveCatalogAvailability({ attributes: { availability: "available" }, stockQuantity: 0 }), "out_of_stock");
+  assert.equal(resolveCatalogAvailability({ attributes: { availability: "available" }, stockQuantity: 0 }), "on_order");
+  assert.equal(resolveCatalogAvailability({ attributes: { availabilityMode: "automatic", availability: "on_order" }, stockQuantity: 4 }), "available");
+  assert.equal(resolveCatalogAvailability({ attributes: { availabilityMode: "automatic", availability: "available" }, stockQuantity: 0 }), "on_order");
+  assert.equal(resolveCatalogAvailability({ attributes: { availabilityMode: "manual", availability: "on_order" }, stockQuantity: 4 }), "on_order");
+  assert.equal(resolveCatalogAvailability({ attributes: { availabilityMode: "manual", availability: "out_of_stock" }, stockQuantity: 4 }), "out_of_stock");
   assert.equal(resolveCatalogAvailability({ attributes: {} }), "available");
 });
 
@@ -37,7 +41,7 @@ test("public product projection exposes availability and stable collection refer
   };
   const category = { id: "cat-1", name: "Perfumes", slug: "perfumes" };
   const fields = projectCatalogPublication(product, { category });
-  assert.equal(fields.availability, "out_of_stock");
+  assert.equal(fields.availability, "on_order");
   assert.deepEqual(fields.collectionIds, [
     "category:perfumes",
     "classification:inspiracion",
@@ -120,7 +124,7 @@ test("public inventory projection provides a bounded order cap without exposing 
   assert.equal(onOrder.products[0].maxOrderQuantity, 20);
 
   const exhausted = buildPublicCatalog({
-    products: [{ ...product, id: "zero", slug: "zero", stockQuantity: 0 }],
+    products: [{ ...product, id: "zero", slug: "zero", stockQuantity: 0, attributes: { brand: "JB", availabilityMode: "manual", availability: "out_of_stock" } }],
     categories,
   });
   assert.equal(exhausted.products[0].availability, "out_of_stock");
@@ -141,7 +145,7 @@ test("inactive products remain saved but are excluded from the public web catalo
 test("PDF and web use the same availability rule for zero-stock products", () => {
   const product = {
     id: "zero", name: "Sin existencias", status: "published", productType: "perfume",
-    stockQuantity: 0, attributes: { availability: "available" },
+    stockQuantity: 0, attributes: { availabilityMode: "manual", availability: "out_of_stock" },
   };
   assert.equal(filterCatalogProductsForPdf([product], [])[0].id, "zero");
   assert.deepEqual(filterCatalogProductsForPdf([product], [], { availability: "available" }), []);

@@ -1,6 +1,7 @@
 import { normalizeStorefrontSettings } from "../domain/storefront-settings.mjs";
 import { createCatalogApplication, PurchasePaymentConflictError, PurchaseStateConflictError } from "../application/catalog-application.mjs";
 import { PostgresCatalogRepository } from "../platform/postgres-catalog-repository.mjs";
+import { InventoryStockConflictError } from "../domain/inventory-errors.mjs";
 import { NeonDatabase } from "../platform/neon-database.mjs";
 import { checkOwnerAuthRateLimit, checkPublicCatalogRateLimit, checkPublicAdvisorRateLimit, checkPublicMediaRateLimit } from "./security-guard.mjs";
 import { applyCloudflareWorkerSecurityHeaders } from "../security/jb-security-guard/cloudflare-worker-security-headers.js";
@@ -503,6 +504,9 @@ async function handleAdmin(request, url, application, database, now, env) {
     try {
       return json({ success: true, order: await application.createSaleOrder(await readJson(request)) }, 201);
     } catch (error) {
+      if (error instanceof InventoryStockConflictError) {
+        throw new HttpError(409, "inventory_stock_conflict", error.message);
+      }
       throw new HttpError(400, "invalid_sale_order", error.message);
     }
   }
@@ -636,7 +640,12 @@ async function handleAdmin(request, url, application, database, now, env) {
   if (pathname === "/api/admin/sales" && request.method === "POST") {
     assertSameOrigin(request, url, env);
     try { return json({ success: true, sale: await application.createSale(await readJson(request)) }, 201); }
-    catch (error) { throw new HttpError(400, "invalid_sale", error.message); }
+    catch (error) {
+      if (error instanceof InventoryStockConflictError) {
+        throw new HttpError(409, "inventory_stock_conflict", error.message);
+      }
+      throw new HttpError(400, "invalid_sale", error.message);
+    }
   }
   const saleMatch = pathname.match(/^\/api\/admin\/sales\/([^/]+)$/u);
   if (saleMatch && request.method === "DELETE") {

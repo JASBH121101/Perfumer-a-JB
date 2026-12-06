@@ -36,18 +36,29 @@ export function normalizeCatalogAvailability(value) {
  * authoritative. Stock quantities and purchase costs are never returned.
  */
 export function resolveCatalogAvailability(product) {
-  const rawAvailability = product?.attributes?.availability ?? product?.availability;
+  const attributes = product?.attributes && typeof product.attributes === "object"
+    ? product.attributes : {};
+  const rawAvailability = attributes.availability ?? product?.availability;
   const explicit = normalizeCatalogAvailability(rawAvailability);
-  if (explicit === "on_order" || explicit === "out_of_stock") return explicit;
-
+  const mode = String(attributes.availabilityMode ?? "").trim().toLowerCase();
   const rawQuantity = product?.stockQuantity ?? product?.stock_quantity;
-  if (rawQuantity !== undefined && rawQuantity !== null && rawQuantity !== "") {
-    const quantity = Number(rawQuantity);
-    if (Number.isFinite(quantity) && quantity >= 0) {
-      return quantity > 0 ? "available" : "out_of_stock";
-    }
+  const hasQuantity = rawQuantity !== undefined && rawQuantity !== null && rawQuantity !== "";
+  const quantity = hasQuantity ? Number(rawQuantity) : null;
+  const validQuantity = Number.isFinite(quantity) && quantity >= 0;
+
+  // Preserve an explicit manual override. Legacy "Bajo pedido" and
+  // "Agotado" values remain manual until the owner opts into automation.
+  const legacyManual = !mode && (explicit === "on_order" || explicit === "out_of_stock");
+  if (mode === "manual" || legacyManual) {
+    if (explicit === "on_order" || explicit === "out_of_stock") return explicit;
+    if (explicit === "available" && validQuantity && quantity > 0) return "available";
+    if (explicit === "available" && validQuantity && quantity === 0) return "on_order";
+    return explicit === "available" ? "available" : "unknown";
   }
-  if (explicit === "available") return "available";
+
+  // Automatic mode derives the customer-facing status from real stock.
+  if (validQuantity) return quantity > 0 ? "available" : "on_order";
+  if (explicit === "available" || explicit === "on_order" || explicit === "out_of_stock") return explicit;
   return String(rawAvailability ?? "").trim() ? "unknown" : "available";
 }
 

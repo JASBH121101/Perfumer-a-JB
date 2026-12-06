@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { PostgresCatalogRepository } from "../src/platform/postgres-catalog-repository.mjs";
+import { InventoryStockConflictError } from "../src/domain/inventory-errors.mjs";
 
 class FakeStatement {
   constructor(database, sql) {
@@ -20,6 +21,7 @@ class FakePostgresDatabase {
     this.batches = [];
     this.runs = [];
     this.firstCalls = [];
+    this.batchRowCounts = null;
     this.settingsRows = [
       { setting_key: "primaryCurrency", setting_value: "USD" },
       { setting_key: "photosEnabled", setting_value: "true" },
@@ -83,9 +85,14 @@ class FakePostgresDatabase {
     this.runs.push({ sql, values });
     return { success: true, meta: { changes: 1 } };
   }
-  async batch(statements) {
+  async batch(statements, { validateResults } = {}) {
     this.batches.push(statements.map(statement => ({ sql: statement.sql, values: statement.values })));
-    return statements.map(() => ({ success: true, meta: { changes: 1 } }));
+    const results = statements.map((_, index) => ({
+      success: true,
+      meta: { changes: this.batchRowCounts?.[index] ?? 1 },
+    }));
+    if (typeof validateResults === "function") validateResults(results);
+    return results;
   }
 }
 
@@ -168,13 +175,15 @@ test("stock sale insertion is atomic and deleting that sale restores its quantit
   assert.match(insert.sql, /UPDATE products[\s\S]*stock_quantity = stock_quantity - \?/u);
   assert.match(insert.sql, /INSERT INTO sales[\s\S]*stock_deducted/u);
   assert.match(insert.sql, /INSERT INTO inventory_stock_movements/u);
-  assert.deepEqual(insert.values.slice(0, 3), [2, "p-1", 2]);
+  assert.deepEqual(insert.values.slice(0, 4), [2, 2, "p-1", 2]);
   assert.equal(await repository.deleteSale("sale-stock"), true);
   const remove = database.firstCalls.find(call => call.sql.includes("WITH removed AS"));
   assert.ok(remove);
   assert.match(remove.sql, /stock_quantity = products\.stock_quantity \+ removed\.quantity/u);
   assert.match(remove.sql, /inventory_stock_movements/u);
   assert.match(remove.sql, /'sale_reversal'/u);
+  assert.match(remove.sql, /availabilityMode/u);
+  assert.match(remove.sql, /jsonb_set/u);
   assert.deepEqual(remove.values.slice(0, 1), ["sale-stock"]);
 });
 
@@ -509,13 +518,50 @@ test("stock-deducting sale order binds base-cost values before inventory movemen
   });
   const stockStatement = database.batches[0][1];
   assert.match(stockStatement.sql, /INSERT INTO sales_order_items/u);
-  assert.deepEqual(stockStatement.values.slice(11), [
+  assert.match(stockStatement.sql, /INSERT INTO sales_order_items[\s\S]*FROM updated/u);
+  assert.doesNotMatch(stockStatement.sql, /FROM \\(SELECT 1\\) AS guard/u);
+  assert.match(stockStatement.sql, /availabilityMode/u);
+  assert.deepEqual(stockStatement.values.slice(12), [
     "2026-12-04T01:07:54.231Z",
     "NIO",
     55000,
     "stock-sale-order-order-bind-regression-item-1",
     "2026-12-04T01:07:54.231Z",
   ]);
+});
+
+test("sale order rolls back when stock is no longer available at the atomic decrement", async () => {
+  const database = new FakePostgresDatabase();
+  database.batchRowCounts = [1, 0];
+  const repository = new PostgresCatalogRepository(database);
+  repository.getSaleOrder = async id => ({ id, saved: true });
+  await assert.rejects(() => repository.saveSaleOrder({
+    id: "order-stock-race",
+    customerId: "customer-1",
+    currency: "NIO",
+    paymentType: "cash",
+    subtotalMinor: 75000,
+    discountMinor: 0,
+    totalMinor: 75000,
+    paidMinor: 75000,
+    balanceMinor: 0,
+    extraExpenseMinor: 0,
+    dueDate: null,
+    soldAt: "2026-12-06",
+    notes: "",
+    isHistorical: false,
+    createdAt: "2026-12-06T01:00:00.000Z",
+    items: [{
+      id: "order-stock-race-item-1",
+      productId: "p-1",
+      productName: "Citrus Woods",
+      quantity: 2,
+      unitSaleMinor: 75000,
+      unitCostMinor: 55000,
+      stockDeducted: true,
+    }],
+    initialPayments: [],
+  }), InventoryStockConflictError);
 });
 
 test("Postgres repository receives a reserved order atomically and never re-receives it", async () => {
