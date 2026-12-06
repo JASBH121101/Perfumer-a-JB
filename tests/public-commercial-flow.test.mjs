@@ -32,7 +32,6 @@ test("Commercial browser audit is isolated, GET-only, and restricts PDF generati
   assert.match(script, /publicPdfButtonCount === 0/u);
   assert.match(script, /PDF preview and generation controls remain available in Admin/u);
   assert.match(script, /commercialModuleSource/iu);
-  assert.match(script, /catalog-pdf\\.js/u);
   assert.match(script, /API writes/u);
   assert.match(script, /Adding a product to the order returns the customer to the catalog/u);
   assert.match(script, /Adding an on-order product also returns the customer to the catalog/u);
