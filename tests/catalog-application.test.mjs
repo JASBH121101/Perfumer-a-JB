@@ -263,6 +263,13 @@ test("Admin inventory updates are reflected by fresh public catalogue and detail
 
   await application.updateProduct(product.id, { stockQuantity: 0 });
   catalog = await application.getPublicCatalog();
+  assert.equal(catalog.products[0].availability, "on_order");
+  assert.equal(catalog.products[0].maxOrderQuantity, 20);
+
+  await application.updateProduct(product.id, {
+    attributes: { availabilityMode: "manual", availability: "out_of_stock" },
+  });
+  catalog = await application.getPublicCatalog();
   assert.equal(catalog.products[0].availability, "out_of_stock");
   assert.equal(catalog.products[0].maxOrderQuantity, 0);
 });
