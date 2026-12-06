@@ -341,6 +341,59 @@
           <article class="stat-card"><span>Publicados</span><strong id="stat-published">0</strong></article>
           <article class="stat-card"><span>Borradores</span><strong id="stat-drafts">0</strong></article>
         </div>
+        <section class="admin-card jb-analytics-card" data-jb-analytics-root aria-labelledby="jb-analytics-title">
+          <div class="card-heading jb-analytics-heading">
+            <div>
+              <p class="eyebrow">TRÁFICO Y CONVERSIÓN</p>
+              <h2 id="jb-analytics-title">JB Analytics</h2>
+              <p class="muted">Actividad del catálogo y ventas registradas, sin confundir consultas con compras.</p>
+            </div>
+            <label class="jb-analytics-period">Período
+              <select data-jb-analytics-period>
+                <option value="7">Últimos 7 días</option>
+                <option value="30" selected>Últimos 30 días</option>
+                <option value="90">Últimos 90 días</option>
+              </select>
+            </label>
+          </div>
+          <p class="form-message" data-jb-analytics-status role="status" aria-live="polite">Cargando estadísticas…</p>
+          <div class="jb-analytics-kpis" data-jb-analytics-kpis>
+            <article class="stat-card"><span>Visitas</span><strong>—</strong></article>
+            <article class="stat-card"><span>Sesiones</span><strong>—</strong></article>
+            <article class="stat-card"><span>Productos vistos</span><strong>—</strong></article>
+            <article class="stat-card"><span>Agregados al pedido</span><strong>—</strong></article>
+            <article class="stat-card"><span>Consultas WhatsApp</span><strong>—</strong></article>
+            <article class="stat-card"><span>Ventas confirmadas</span><strong>—</strong></article>
+          </div>
+          <div class="jb-analytics-grid">
+            <section class="jb-analytics-subcard">
+              <h3>Embudo de actividad</h3>
+              <div data-jb-analytics-funnel><p class="muted">Esperando datos…</p></div>
+            </section>
+            <section class="jb-analytics-subcard">
+              <h3>Productos con más interés</h3>
+              <div data-jb-analytics-products><p class="muted">Esperando datos…</p></div>
+            </section>
+            <section class="jb-analytics-subcard">
+              <h3>Fuentes de tráfico</h3>
+              <div data-jb-analytics-sources><p class="muted">Esperando datos…</p></div>
+            </section>
+            <section class="jb-analytics-subcard">
+              <h3>Dispositivos</h3>
+              <div data-jb-analytics-devices><p class="muted">Esperando datos…</p></div>
+            </section>
+            <section class="jb-analytics-subcard">
+              <h3>Procedencia aproximada</h3>
+              <div data-jb-analytics-geography><p class="muted">Esperando datos…</p></div>
+            </section>
+            <section class="jb-analytics-subcard">
+              <h3>WhatsApp por operador</h3>
+              <div data-jb-analytics-whatsapp><p class="muted">Esperando datos…</p></div>
+            </section>
+          </div>
+          <p class="muted jb-analytics-privacy">Privacidad: se usan ubicación aproximada de Cloudflare y datos agregados. No se guardan IP, agentes de usuario ni GPS. Las consultas por WhatsApp no se cuentan como ventas; una venta confirmada proviene del registro de ventas del Admin.</p>
+        </section>
+
 
         <section class="admin-card admin-home-credit-summary" aria-labelledby="admin-home-credit-title">
           <div class="admin-home-credit-copy">
@@ -938,6 +991,7 @@
       </section>
     </section>
   </main>
+  <script type="module" src="../assets/jb-analytics-admin.js?v=20261206-jb-analytics-g3-v1"></script>
   <script type="module" src="../assets/admin-pwa-install.js?v=20261121-admin-pwa-v1"></script>
 </body>
 </html>
