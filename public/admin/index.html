@@ -18,7 +18,7 @@
   <script type="module" src="../assets/admin-operations-navigation.js?v=20261130-settings-operations-v1"></script>
   <script type="module" src="../assets/admin-navigation.js?v=20261130-finance-operations-v1"></script>
   <script type="module" src="../assets/admin-catalog-navigation.js?v=20261130-finance-operations-v1"></script>
-  <script type="module" src="../assets/admin-v2.js?v=20261205-pdf-preview-runtime-v2"></script>
+  <script type="module" src="../assets/admin-v2.js?v=20261206-smart-inventory-f3-f4-v1"></script>
   <script type="module" src="../assets/catalog-share-qr.js?v=20261203-treinta-catalog-v1"></script>
 </head>
 <body class="admin-body">
@@ -926,7 +926,8 @@
               <label>Orden en catálogo<input name="sortOrder" type="number" min="0" step="1" value="0"><span class="sort-order-help">Los destacados aparecen primero; dentro de cada grupo, el número menor va antes. 0 aparece primero.</span></label>
               <label class="checkbox-row"><input name="isFeatured" type="checkbox"> Destacar en la tienda</label>
               <label>Publicación<select name="status"><option value="inactive">No publicar</option><option value="published">Publicar</option><option value="draft">Borrador</option></select></label>
-              <label>Disponibilidad<select name="attribute:availability"><option value="available">Disponible</option><option value="on_order">Bajo pedido</option></select><span class="sort-order-help">Se usa para separar los productos en el catálogo PDF.</span></label>
+              <label>Control de disponibilidad<select name="attribute:availabilityMode"><option value="automatic">Automático según existencias</option><option value="manual">Manual</option></select><span class="sort-order-help">Automático cambia a Bajo pedido al llegar a cero y vuelve a Disponible cuando se repone inventario. En Manual conservás el estado que elegís.</span></label>
+              <label>Disponibilidad manual<select name="attribute:availability"><option value="available">Disponible</option><option value="on_order">Bajo pedido</option><option value="out_of_stock">Agotado</option></select><span class="sort-order-help">Solo se usa cuando el control está en Manual.</span></label>
             </div>
           </div>
           <div class="form-actions product-form-actions">
