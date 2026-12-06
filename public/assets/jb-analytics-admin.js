@@ -1,3 +1,5 @@
+import { readAdminSessionToken } from "./admin-session.js?v=20261122-remember-me-v2";
+
 const root = document.querySelector("[data-jb-analytics-root]");
 if (root) {
   const apiBaseUrl = String(globalThis.PERFUMERIA_CONFIG?.apiBaseUrl ?? "").trim();
@@ -141,7 +143,7 @@ if (root) {
       setStatus("La API segura todavía no está configurada.", true);
       return;
     }
-    const token = sessionStorage.getItem("jb_session_token");
+    const token = readAdminSessionToken();
     if (!token) {
       setStatus("Iniciá sesión para consultar las estadísticas.");
       return;
