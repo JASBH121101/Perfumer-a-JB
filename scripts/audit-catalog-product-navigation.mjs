@@ -126,9 +126,25 @@ try {
       report.syntheticAnalyticsEvents.push({ method: request.method(), path: url.pathname });
     }
   });
+  const syntheticAnalyticsResponses = [];
+  page.on("response", response => {
+    const request = response.request();
+    const url = new URL(response.url());
+    if (request.method() === "POST" && url.pathname === "/api/analytics/events") {
+      syntheticAnalyticsResponses.push({ status: response.status(), body: response.status() === 202 ? "accepted" : "unexpected" });
+    }
+  });
   await page.route("**/api/**", async route => {
     const incoming = route.request();
     const url = new URL(incoming.url());
+    if (incoming.method() === "POST" && url.pathname === "/api/analytics/events") {
+      await route.fulfill({
+        status: 202,
+        headers: jsonHeaders,
+        body: JSON.stringify({ success: true, recorded: false, synthetic: true }),
+      });
+      return;
+    }
     if (incoming.method() !== "GET") {
       await route.fulfill({
         status: 405, headers: jsonHeaders,
@@ -360,7 +376,8 @@ try {
   );
 
   check(report.apiMutations.length === 0, "Navigation audit performs no business API mutations", { apiMutations: report.apiMutations });
-  check(report.syntheticAnalyticsEvents.every(event => event.path === "/api/analytics/events"), "Only synthetic analytics ingestion is permitted", { syntheticAnalyticsEvents: report.syntheticAnalyticsEvents });
+  check(report.syntheticAnalyticsEvents.length > 0 && report.syntheticAnalyticsEvents.every(event => event.path === "/api/analytics/events"), "Only synthetic analytics ingestion is permitted", { syntheticAnalyticsEvents: report.syntheticAnalyticsEvents });
+  check(syntheticAnalyticsResponses.length > 0 && syntheticAnalyticsResponses.every(response => response.status === 202), "Synthetic analytics POST receives 202 without persistence", { syntheticAnalyticsResponses });
   check(report.pageErrors.length === 0, "Navigation flow has no uncaught browser errors", { pageErrors: report.pageErrors });
   check(report.consoleErrors.length === 0, "Navigation flow has no browser console errors", { consoleErrors: report.consoleErrors });
   report.measurements.catalogScrollY = catalogScrollY;
