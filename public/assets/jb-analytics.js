@@ -58,7 +58,7 @@ function resolveContactChannel(element) {
   return "Otro";
 }
 
-document.addEventListener("jb:analytics-track", event => {
+window.addEventListener("jb:analytics-track", event => {
   const detail = event?.detail;
   if (!detail || typeof detail.type !== "string") return;
   track(detail.type, {
