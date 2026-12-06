@@ -214,7 +214,7 @@ test("application uses bounded repository methods for public list and detail", a
   assert.equal(catalog.total, 41);
   assert.equal(catalog.page, 2);
   assert.equal(catalog.products[0].name, "Citrus Woods");
-  assert.equal(catalog.products[0].availability, "out_of_stock");
+  assert.equal(catalog.products[0].availability, "on_order");
   assert.equal("stockQuantity" in catalog.products[0], false);
   assert.equal(catalog.contacts[0].phone, "50588881111");
   assert.ok(Array.isArray(calls[0].searchableKeysByCategory.perfumes));
@@ -222,7 +222,7 @@ test("application uses bounded repository methods for public list and detail", a
 
   const detail = await application.getPublicProduct("citrus-woods");
   assert.equal(detail.name, "Citrus Woods");
-  assert.equal(detail.availability, "out_of_stock");
+  assert.equal(detail.availability, "on_order");
   assert.equal("stockQuantity" in detail, false);
   assert.equal(detail.contacts[0].url.startsWith("https://wa.me/50588881111"), true);
 });
