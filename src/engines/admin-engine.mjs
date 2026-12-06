@@ -361,7 +361,9 @@ export function prepareAdminProduct(input, {
       throw new TypeError("Seleccioná una disponibilidad manual válida");
     }
     if (attributes.availability === "available" && stockQuantity === 0) {
-      throw new TypeError("No podés marcar Disponible manualmente si las existencias son cero. Usá Bajo pedido o activá el modo automático.");
+      // An explicit manual "Disponible" must never override an empty shelf.
+      // Keep manual mode, but normalize the effective status to "on_order".
+      attributes.availability = "on_order";
     }
   }
   if (input.stockMovementReason != null && typeof input.stockMovementReason !== "string") {
