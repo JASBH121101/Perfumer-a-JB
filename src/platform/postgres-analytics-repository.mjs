@@ -150,6 +150,106 @@ export class PostgresAnalyticsRepository {
       ]),
     ]);
 
+    // Procurement uses the same requested calendar range, but respects two distinct dates:
+    // purchased_at for orders/reservations and received_at for inventory actually received.
+    const procurementPeriodValues = [range.from, salesToExclusive];
+    const [purchaseSummaryRow, investmentRows, payableRows, supplierRows, productPurchaseRows, categoryPurchaseRows] = await Promise.all([
+      this.queryFirst(`
+        SELECT
+          (SELECT COUNT(*) FROM purchase_orders po
+           WHERE po.purchased_at >= ? AND po.purchased_at < ?)::integer AS registered_orders,
+          (SELECT COUNT(*) FROM purchase_orders po
+           WHERE po.status = 'received' AND COALESCE(po.received_at, po.purchased_at) >= ?
+             AND COALESCE(po.received_at, po.purchased_at) < ?)::integer AS received_orders,
+          (SELECT COUNT(*) FROM purchase_orders po
+           WHERE po.status = 'reserved' AND po.purchased_at >= ? AND po.purchased_at < ?)::integer AS reserved_orders,
+          (SELECT COALESCE(SUM(i.quantity), 0) FROM purchase_order_items i
+           INNER JOIN purchase_orders po ON po.id = i.order_id
+           WHERE po.status = 'received' AND COALESCE(po.received_at, po.purchased_at) >= ?
+             AND COALESCE(po.received_at, po.purchased_at) < ?)::integer AS received_units,
+          (SELECT COALESCE(SUM(i.quantity), 0) FROM purchase_order_items i
+           INNER JOIN purchase_orders po ON po.id = i.order_id
+           WHERE po.status = 'reserved' AND po.purchased_at >= ? AND po.purchased_at < ?)::integer AS reserved_units
+      `, [
+        ...procurementPeriodValues, ...procurementPeriodValues, ...procurementPeriodValues,
+        ...procurementPeriodValues, ...procurementPeriodValues,
+      ]),
+      this.queryAll(`
+        SELECT po.base_currency_code AS currency, c.minor_unit,
+          COUNT(*)::integer AS order_count,
+          COALESCE(SUM(po.base_total_minor), 0)::bigint AS investment_minor
+        FROM purchase_orders po
+        INNER JOIN currencies c ON c.code = po.base_currency_code
+        WHERE po.status = 'received'
+          AND COALESCE(po.received_at, po.purchased_at) >= ?
+          AND COALESCE(po.received_at, po.purchased_at) < ?
+        GROUP BY po.base_currency_code, c.minor_unit
+        ORDER BY po.base_currency_code
+      `, procurementPeriodValues),
+      // Current supplier liabilities are intentionally all-time, not restricted to the selected period.
+      this.queryAll(`
+        SELECT po.currency_code AS currency, c.minor_unit,
+          COUNT(*)::integer AS order_count,
+          COALESCE(SUM(po.balance_minor), 0)::bigint AS payable_minor
+        FROM purchase_orders po
+        INNER JOIN currencies c ON c.code = po.currency_code
+        WHERE po.balance_minor > 0
+        GROUP BY po.currency_code, c.minor_unit
+        ORDER BY po.currency_code
+      `),
+      this.queryAll(`
+        WITH item_totals AS (
+          SELECT order_id, SUM(quantity)::integer AS received_units
+          FROM purchase_order_items GROUP BY order_id
+        )
+        SELECT s.name AS supplier_name, po.base_currency_code AS currency, bc.minor_unit,
+          COUNT(*)::integer AS order_count,
+          COALESCE(SUM(item_totals.received_units), 0)::integer AS received_units,
+          COALESCE(SUM(po.base_total_minor), 0)::bigint AS supplier_investment_minor
+        FROM purchase_orders po
+        INNER JOIN suppliers s ON s.id = po.supplier_id
+        INNER JOIN currencies bc ON bc.code = po.base_currency_code
+        LEFT JOIN item_totals ON item_totals.order_id = po.id
+        WHERE po.status = 'received'
+          AND COALESCE(po.received_at, po.purchased_at) >= ?
+          AND COALESCE(po.received_at, po.purchased_at) < ?
+        GROUP BY s.id, s.name, po.base_currency_code, bc.minor_unit
+        ORDER BY supplier_investment_minor DESC, lower(s.name)
+        LIMIT 8
+      `, procurementPeriodValues),
+      this.queryAll(`
+        SELECT i.product_name AS product_name, po.base_currency_code AS currency, bc.minor_unit,
+          SUM(i.quantity)::integer AS units,
+          COUNT(DISTINCT po.id)::integer AS order_count,
+          COALESCE(SUM(i.line_total_base_minor), 0)::bigint AS product_investment_minor
+        FROM purchase_order_items i
+        INNER JOIN purchase_orders po ON po.id = i.order_id
+        INNER JOIN currencies bc ON bc.code = po.base_currency_code
+        WHERE po.status = 'received'
+          AND COALESCE(po.received_at, po.purchased_at) >= ?
+          AND COALESCE(po.received_at, po.purchased_at) < ?
+        GROUP BY i.product_id, i.product_name, po.base_currency_code, bc.minor_unit
+        ORDER BY units DESC, lower(i.product_name)
+        LIMIT 8
+      `, procurementPeriodValues),
+      this.queryAll(`
+        SELECT COALESCE(NULLIF(trim(cc.name), ''), NULLIF(trim(p.product_type), ''), 'Sin categoría') AS category,
+          po.base_currency_code AS currency, bc.minor_unit,
+          SUM(i.quantity)::integer AS units,
+          COALESCE(SUM(i.line_total_base_minor), 0)::bigint AS category_investment_minor
+        FROM purchase_order_items i
+        INNER JOIN purchase_orders po ON po.id = i.order_id
+        INNER JOIN currencies bc ON bc.code = po.base_currency_code
+        LEFT JOIN products p ON p.id = i.product_id
+        LEFT JOIN catalog_categories cc ON cc.id = p.catalog_category_id
+        WHERE po.status = 'received'
+          AND COALESCE(po.received_at, po.purchased_at) >= ?
+          AND COALESCE(po.received_at, po.purchased_at) < ?
+        GROUP BY 1, po.base_currency_code, bc.minor_unit
+        ORDER BY units DESC, category
+      `, procurementPeriodValues),
+    ]);
+
     const summary = {
       visits: Number(summaryRow?.visits ?? 0),
       sessions: Number(summaryRow?.sessions ?? 0),
@@ -168,6 +268,44 @@ export class PostgresAnalyticsRepository {
     return {
       range: { from: range.from, to: range.to },
       summary,
+      procurement: {
+        summary: {
+          registeredOrders: Number(purchaseSummaryRow?.registered_orders ?? 0),
+          receivedOrders: Number(purchaseSummaryRow?.received_orders ?? 0),
+          reservedOrders: Number(purchaseSummaryRow?.reserved_orders ?? 0),
+          receivedUnits: Number(purchaseSummaryRow?.received_units ?? 0),
+          reservedUnits: Number(purchaseSummaryRow?.reserved_units ?? 0),
+        },
+        investmentByCurrency: investmentRows.map(row => ({
+          currency: String(row.currency),
+          amount: Number(row.investment_minor ?? 0) / (10 ** (Number.isInteger(row.minor_unit) ? row.minor_unit : 2)),
+          orderCount: Number(row.order_count ?? 0),
+        })),
+        outstandingByCurrency: payableRows.map(row => ({
+          currency: String(row.currency),
+          amount: Number(row.payable_minor ?? 0) / (10 ** (Number.isInteger(row.minor_unit) ? row.minor_unit : 2)),
+          orderCount: Number(row.order_count ?? 0),
+        })),
+        suppliers: supplierRows.map(row => ({
+          name: String(row.supplier_name), currency: String(row.currency),
+          receivedUnits: Number(row.received_units ?? 0), orderCount: Number(row.order_count ?? 0),
+          investment: Number(row.supplier_investment_minor ?? 0) / (10 ** (Number.isInteger(row.minor_unit) ? row.minor_unit : 2)),
+        })),
+        topProducts: productPurchaseRows.map(row => ({
+          name: String(row.product_name), currency: String(row.currency),
+          units: Number(row.units ?? 0), orderCount: Number(row.order_count ?? 0),
+          investment: Number(row.product_investment_minor ?? 0) / (10 ** (Number.isInteger(row.minor_unit) ? row.minor_unit : 2)),
+        })),
+        categories: categoryPurchaseRows.map(row => ({
+          name: String(row.category), currency: String(row.currency), units: Number(row.units ?? 0),
+          investment: Number(row.category_investment_minor ?? 0) / (10 ** (Number.isInteger(row.minor_unit) ? row.minor_unit : 2)),
+        })),
+        periodBasis: {
+          orders: "purchased_at",
+          receivedInventory: "COALESCE(received_at, purchased_at)",
+          outstandingBalances: "all_open_supplier_orders",
+        },
+      },
       funnel: [
         { key: "visits", label: "Visitas", value: summary.visits },
         { key: "productViews", label: "Productos vistos", value: summary.productViews },
