@@ -44,8 +44,8 @@ function classifySource(utmSource, referer, origin) {
 
 function classifyDevice(userAgent) {
   const agent = String(userAgent || "").slice(0, 1000);
-  if (/ipad|tablet|kindle|silk/iu.test(agent)) return "tablet";
-  if (/mobi|iphone|ipod|android|windows phone/iu.test(agent)) return "mobile";
+  if (/ipad|tablet|kindle|silk|android(?!.*mobile)/iu.test(agent)) return "tablet";
+  if (/mobi|iphone|ipod|windows phone|android.*mobile/iu.test(agent)) return "mobile";
   return agent ? "desktop" : "unknown";
 }
 
