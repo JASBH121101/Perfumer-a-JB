@@ -85,6 +85,9 @@ export function initializeProductDetailPage(dependencies) {
     try {
       const data = await request("/api/catalog/" + encodeURIComponent(slug) + "?locale=es");
       const product = data.product;
+      window.dispatchEvent(new CustomEvent("jb:analytics-track", {
+        detail: { type: "product_view", productId: product.id },
+      }));
       const productAttributes = product.attributes || {};
       const inspiration = getInspirationLabel(productAttributes);
       const availability = getAvailabilityPresentation(product.availability);
@@ -115,7 +118,7 @@ export function initializeProductDetailPage(dependencies) {
         .filter(item => item.url);
       const contactMarkup = contacts.map(({ contact, url }) => {
         const carrier = whatsappCarrier(contact);
-        return '<a class="product-whatsapp-button whatsapp-' + carrier.key + '" href="' +
+        return '<a class="product-whatsapp-button whatsapp-' + carrier.key + '" data-contact-channel="' + carrier.key + '" href="' +
           escapeHtml(url) + '" target="_blank" rel="noopener noreferrer">' +
           escapeHtml(carrier.label) + ' ↗</a>';
       }).join("");
