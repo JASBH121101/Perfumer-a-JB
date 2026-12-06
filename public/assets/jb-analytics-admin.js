@@ -47,9 +47,11 @@ if (root) {
       ["Visitas", summary.visits],
       ["Sesiones", summary.sessions],
       ["Productos vistos", summary.productViews],
+      ["Clics en productos", summary.productClicks],
       ["Agregados al pedido", summary.cartAdds],
       ["Consultas WhatsApp", summary.whatsappInquiries],
       ["Ventas confirmadas", summary.confirmedSales],
+      ["Unidades confirmadas", summary.confirmedUnits],
     ];
     $("[data-jb-analytics-kpis]").innerHTML = metrics.map(([label, value]) =>
       '<article class="stat-card"><span>' + escapeHtml(label) + '</span><strong>' + number(value) + '</strong></article>'
