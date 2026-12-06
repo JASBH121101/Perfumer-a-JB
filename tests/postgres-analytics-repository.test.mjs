@@ -101,4 +101,6 @@ test("aggregates visits, funnel, product interest, geography and registered sale
   const sales = database.statements.find(item => item.sql.includes("AS confirmed_sales"));
   assert.equal(sales.values.length, 8);
   assert.match(sales.sql, /FROM sales_orders/u);
+  assert.match(sales.sql, /is_historical = 0/u);
+  assert.match(sales.sql, /o\\.is_historical = 0/u);
 });
