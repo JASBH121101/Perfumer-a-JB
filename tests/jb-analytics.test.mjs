@@ -103,8 +103,26 @@ test("normalizes the default rolling 30-day reporting window", () => {
   const range = normalizeAnalyticsDateRange({}, NOW);
   assert.equal(range.from, "2026-11-07");
   assert.equal(range.to, "2026-12-06");
-  assert.equal(range.fromInclusive, "2026-11-07T00:00:00.000Z");
-  assert.equal(range.toExclusive, "2026-12-07T00:00:00.000Z");
+  assert.equal(range.fromInclusive, "2026-11-07T06:00:00.000Z");
+  assert.equal(range.toExclusive, "2026-12-07T06:00:00.000Z");
+});
+
+test("analytics date windows follow Nicaragua calendar days and UTC boundaries", () => {
+  // 04:30Z on December 6 is still 22:30 on December 5 in Managua.
+  const now = new Date("2026-12-06T04:30:00.000Z");
+  const range = normalizeAnalyticsDateRange({}, now);
+  assert.equal(range.from, "2026-11-06");
+  assert.equal(range.to, "2026-12-05");
+  assert.equal(range.fromInclusive, "2026-11-06T06:00:00.000Z");
+  assert.equal(range.toExclusive, "2026-12-06T06:00:00.000Z");
+
+  const oneDay = normalizeAnalyticsDateRange({
+    from: "2026-12-05",
+    to: "2026-12-05",
+  }, now);
+  assert.equal(oneDay.fromInclusive, "2026-12-05T06:00:00.000Z");
+  assert.equal(oneDay.toExclusive, "2026-12-06T06:00:00.000Z");
+  assert.throws(() => normalizeAnalyticsDateRange({ to: "2026-12-06" }, now), /período/u);
 });
 
 test("rejects malformed, reversed, and future analytics date ranges", () => {
