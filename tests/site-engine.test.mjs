@@ -67,6 +67,28 @@ test("public projection preserves target audience and explicit availability from
   assert.equal(result.products[0].availability, "on_order");
 });
 
+test("public availability honors manual overrides and automatic restocking without exposing control fields", () => {
+  const manual = {
+    ...products[0],
+    stockQuantity: 6,
+    attributes: { ...products[0].attributes, availabilityMode: "manual", availability: "out_of_stock" },
+  };
+  const manualCatalog = buildPublicCatalog({ products: [manual], categories });
+  assert.equal(manualCatalog.products[0].availability, "out_of_stock");
+  assert.equal(manualCatalog.products[0].maxOrderQuantity, 0);
+  assert.equal(manualCatalog.products[0].attributes.availabilityMode, undefined);
+
+  const automatic = {
+    ...products[0],
+    stockQuantity: 6,
+    attributes: { ...products[0].attributes, availabilityMode: "automatic", availability: "on_order" },
+  };
+  const automaticCatalog = buildPublicCatalog({ products: [automatic], categories });
+  assert.equal(automaticCatalog.products[0].availability, "available");
+  assert.equal(automaticCatalog.products[0].maxOrderQuantity, 6);
+  assert.equal(automaticCatalog.products[0].attributes.availabilityMode, undefined);
+});
+
 test("public projection never exposes private attributes and supports photo opt-out", () => {
   const result = buildPublicCatalog({ products, categories, photosEnabled: false });
   const item = result.products[0];
