@@ -1619,8 +1619,9 @@ window.addEventListener("popstate",()=>{
   closeProductEditorUI();
 });
 function syncAvailabilityModeControls() {
-  const modeField = $("#product-form [name="attribute:availabilityMode"]");
-  const availabilityField = $("#product-form [name="attribute:availability"]");
+  const form = $("#product-form");
+  const modeField = form?.elements["attribute:availabilityMode"];
+  const availabilityField = form?.elements["attribute:availability"];
   if (!modeField || !availabilityField) return;
   const automatic = modeField.value !== "manual";
   availabilityField.disabled = automatic;
@@ -1629,7 +1630,7 @@ function syncAvailabilityModeControls() {
     ? "Estado calculado automáticamente desde las existencias."
     : "Estado manual: elegí Disponible, Bajo pedido o Agotado.";
 }
-$("#product-form [name="attribute:availabilityMode"]")?.addEventListener("change", syncAvailabilityModeControls);
+$("#product-form")?.elements["attribute:availabilityMode"]?.addEventListener("change", syncAvailabilityModeControls);
 
 function openEditor(product=null) {
   editorReturnFocus=document.activeElement instanceof HTMLElement?document.activeElement:$("#new-product");
