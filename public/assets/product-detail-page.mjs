@@ -118,7 +118,7 @@ export function initializeProductDetailPage(dependencies) {
         .filter(item => item.url);
       const contactMarkup = contacts.map(({ contact, url }) => {
         const carrier = whatsappCarrier(contact);
-        return '<a class="product-whatsapp-button whatsapp-' + carrier.key + '" data-contact-channel="' + carrier.key + '" href="' +
+        return '<a class="product-whatsapp-button whatsapp-' + carrier.key + '" data-contact-channel="' + carrier.key + '" data-product-id="' + escapeHtml(product.id) + '" href="' +
           escapeHtml(url) + '" target="_blank" rel="noopener noreferrer">' +
           escapeHtml(carrier.label) + ' ↗</a>';
       }).join("");
@@ -200,7 +200,16 @@ export function initializeProductDetailPage(dependencies) {
         });
       });
       $("#product-detail").querySelectorAll("[data-related-product]").forEach(button => {
-        button.addEventListener("click", () => void onOpenProduct(button.dataset.relatedProduct));
+        button.addEventListener("click", () => {
+          const slug = button.dataset.relatedProduct;
+          const related = getCatalogProducts().find(item => item?.slug === slug);
+          if (related?.id) {
+            window.dispatchEvent(new CustomEvent("jb:analytics-track", {
+              detail: { type: "product_click", productId: related.id },
+            }));
+          }
+          void onOpenProduct(slug);
+        });
       });
       frameProductImages($("#product-detail"));
     } catch (error) {
