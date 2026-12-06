@@ -1,0 +1,189 @@
+const root = document.querySelector("[data-jb-analytics-root]");
+if (root) {
+  const apiBaseUrl = String(globalThis.PERFUMERIA_CONFIG?.apiBaseUrl ?? "").trim();
+  const apiRoot = apiBaseUrl
+    ? new URL(apiBaseUrl.endsWith("/") ? apiBaseUrl : apiBaseUrl + "/")
+    : null;
+  const $ = selector => root.querySelector(selector);
+  const number = value => new Intl.NumberFormat("es-NI", { maximumFractionDigits: 0 }).format(Number(value) || 0);
+  const escapeHtml = value => String(value ?? "").replace(/[&<>"']/gu, char => ({
+    "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;",
+  })[char]);
+  const labels = {
+    direct:"Directo",
+    internal:"Interno",
+    search:"Buscadores",
+    social:"Redes sociales",
+    whatsapp:"WhatsApp",
+    campaign:"Campaña",
+    referral:"Referido",
+    mobile:"Móvil",
+    tablet:"Tableta",
+    desktop:"Escritorio",
+    unknown:"No identificado",
+    Claro:"Claro",
+    Tigo:"Tigo",
+    Otro:"Otro",
+  };
+  let loading = false;
+  let loaded = false;
+
+  function rangeFor(days) {
+    const end = new Date();
+    const start = new Date(end.getTime() - (Number(days) - 1) * 86_400_000);
+    const iso = value => value.toISOString().slice(0, 10);
+    return { from: iso(start), to: iso(end) };
+  }
+
+  function setStatus(message, error = false) {
+    const node = $("[data-jb-analytics-status]");
+    if (!node) return;
+    node.textContent = message;
+    node.style.color = error ? "#a34436" : "";
+  }
+
+  function renderMetricCards(summary = {}) {
+    const metrics = [
+      ["Visitas", summary.visits],
+      ["Sesiones", summary.sessions],
+      ["Productos vistos", summary.productViews],
+      ["Agregados al pedido", summary.cartAdds],
+      ["Consultas WhatsApp", summary.whatsappInquiries],
+      ["Ventas confirmadas", summary.confirmedSales],
+    ];
+    $("[data-jb-analytics-kpis]").innerHTML = metrics.map(([label, value]) =>
+      '<article class="stat-card"><span>' + escapeHtml(label) + '</span><strong>' + number(value) + '</strong></article>'
+    ).join("");
+  }
+
+  function renderBars(selector, rows, { labelKey, valueKey, labelMap = {} } = {}) {
+    const host = $(selector);
+    if (!host) return;
+    if (!Array.isArray(rows) || !rows.length) {
+      host.innerHTML = '<p class="muted">Todavía no hay actividad en este período.</p>';
+      return;
+    }
+    const max = Math.max(1, ...rows.map(row => Number(row[valueKey]) || 0));
+    host.innerHTML = rows.map(row => {
+      const value = Number(row[valueKey]) || 0;
+      const label = labelMap[row[labelKey]] || row[labelKey] || "No identificado";
+      const percent = Math.max(0, Math.min(100, value / max * 100));
+      return '<div class="jb-analytics-bar-row">' +
+        '<div class="jb-analytics-bar-label"><span>' + escapeHtml(label) + '</span><strong>' + number(value) + '</strong></div>' +
+        '<div class="jb-analytics-track" aria-hidden="true"><span style="width:' + percent.toFixed(1) + '%"></span></div>' +
+        '</div>';
+    }).join("");
+  }
+
+  function renderProducts(rows) {
+    const host = $("[data-jb-analytics-products]");
+    if (!Array.isArray(rows) || !rows.length) {
+      host.innerHTML = '<p class="muted">Aún no hay productos con actividad registrada.</p>';
+      return;
+    }
+    host.innerHTML = '<div class="jb-analytics-product-list">' + rows.map((item, index) =>
+      '<article><strong>' + (index + 1) + '. ' + escapeHtml(item.name) + '</strong>' +
+      '<span>' + number(item.views) + ' vistos · ' + number(item.clicks) + ' clics · ' +
+      number(item.cartAdds) + ' agregados</span></article>'
+    ).join("") + '</div>';
+  }
+
+  function renderGeography(rows) {
+    const host = $("[data-jb-analytics-geography]");
+    if (!Array.isArray(rows) || !rows.length) {
+      host.innerHTML = '<p class="muted">La ubicación aproximada aparecerá cuando Cloudflare la proporcione.</p>';
+      return;
+    }
+    host.innerHTML = '<div class="jb-analytics-product-list">' + rows.map(item => {
+      const place = [item.city, item.region, item.country].filter(Boolean).join(", ") || "Ubicación no identificada";
+      return '<article><strong>' + escapeHtml(place) + '</strong><span>' + number(item.sessions) + ' sesiones</span></article>';
+    }).join("") + '</div>';
+  }
+
+  function renderFunnel(rows) {
+    const host = $("[data-jb-analytics-funnel]");
+    if (!Array.isArray(rows) || !rows.length) {
+      host.innerHTML = '<p class="muted">Aún no hay actividad para calcular el embudo.</p>';
+      return;
+    }
+    const max = Math.max(1, ...rows.map(row => Number(row.value) || 0));
+    host.innerHTML = rows.map(row => {
+      const value = Number(row.value) || 0;
+      const percent = Math.max(0, Math.min(100, value / max * 100));
+      return '<div class="jb-analytics-funnel-row"><div><span>' + escapeHtml(row.label) +
+        '</span><strong>' + number(value) + '</strong></div><div class="jb-analytics-track"><span style="width:' +
+        percent.toFixed(1) + '%"></span></div></div>';
+    }).join("");
+  }
+
+  function renderDashboard(data) {
+    const summary = data.summary || {};
+    renderMetricCards(summary);
+    renderFunnel(data.funnel);
+    renderProducts(data.topProducts);
+    renderBars("[data-jb-analytics-sources]", data.trafficSources, {
+      labelKey: "source", valueKey: "visits", labelMap: labels,
+    });
+    renderBars("[data-jb-analytics-devices]", data.devices, {
+      labelKey: "device", valueKey: "sessions", labelMap: labels,
+    });
+    renderGeography(data.geography);
+    renderBars("[data-jb-analytics-whatsapp]", data.whatsappChannels, {
+      labelKey: "channel", valueKey: "clicks", labelMap: labels,
+    });
+  }
+
+  async function loadDashboard() {
+    if (loading || !root || root.closest("[hidden]")) return;
+    if (!apiRoot) {
+      setStatus("La API segura todavía no está configurada.", true);
+      return;
+    }
+    const token = sessionStorage.getItem("jb_session_token");
+    if (!token) {
+      setStatus("Iniciá sesión para consultar las estadísticas.");
+      return;
+    }
+    loading = true;
+    setStatus("Actualizando estadísticas…");
+    const { from, to } = rangeFor($("[data-jb-analytics-period]")?.value || 30);
+    const url = new URL("admin/analytics/dashboard", apiRoot);
+    url.searchParams.set("from", from);
+    url.searchParams.set("to", to);
+    try {
+      const response = await fetch(url, {
+        method: "GET",
+        credentials: "include",
+        cache: "no-store",
+        headers: { Accept: "application/json", Authorization: "Bearer " + token },
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.message || "No se pudieron cargar las estadísticas.");
+      renderDashboard(result.dashboard || {});
+      setStatus("Período: " + from + " a " + to + ". Los datos se actualizan al solicitar el reporte.");
+      loaded = true;
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : "No se pudieron cargar las estadísticas.", true);
+    } finally {
+      loading = false;
+    }
+  }
+
+  $("[data-jb-analytics-period]")?.addEventListener("change", () => void loadDashboard());
+
+  const dashboard = document.querySelector("#dashboard");
+  if (dashboard) {
+    const maybeLoad = () => {
+      const home = document.querySelector("#admin-panel-home");
+      if (!dashboard.hidden && home && !home.hidden) void loadDashboard();
+    };
+    const observer = new MutationObserver(maybeLoad);
+    observer.observe(dashboard, { attributes: true, attributeFilter: ["hidden"] });
+    const home = document.querySelector("#admin-panel-home");
+    if (home) observer.observe(home, { attributes: true, attributeFilter: ["hidden"] });
+    dashboard.addEventListener("jb:admin-module-change", event => {
+      if (event.detail?.module === "home") void loadDashboard();
+    });
+    maybeLoad();
+  }
+}
