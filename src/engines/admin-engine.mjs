@@ -294,7 +294,7 @@ export function prepareAdminProduct(input, {
       : ["available", "disponible", "in_stock", "en_stock"].includes(rawAvailability)
         ? "available" : "";
   if (normalizedAvailability) attributes.availability = normalizedAvailability;
-  const legacyAvailability = String(existingProduct?.attributes?.availability ?? "")
+  const legacyAvailability = String(attributes.availability ?? existingProduct?.attributes?.availability ?? "")
     .normalize("NFD").replace(/[\u0300-\u036f]/gu, "").toLowerCase().trim().replace(/[\s-]+/gu, "_");
   attributes.availabilityMode = String(
     attributes.availabilityMode ??
