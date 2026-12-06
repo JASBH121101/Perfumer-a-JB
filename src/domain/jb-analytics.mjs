@@ -54,8 +54,56 @@ function normalizeCoordinateLabel(value) {
   return label;
 }
 
+const BUSINESS_TIME_ZONE = "America/Managua";
+
+function calendarDateInBusinessTimeZone(value) {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: BUSINESS_TIME_ZONE,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(value);
+  const fields = Object.fromEntries(parts.map(part => [part.type, part.value]));
+  return fields.year + "-" + fields.month + "-" + fields.day;
+}
+
+function addCalendarDays(value, days) {
+  const [year, month, day] = value.split("-").map(Number);
+  return new Date(Date.UTC(year, month - 1, day + days)).toISOString().slice(0, 10);
+}
+
+function businessDayStartUtc(value) {
+  const [year, month, day] = value.split("-").map(Number);
+  const targetAsUtc = Date.UTC(year, month - 1, day);
+  let candidate = targetAsUtc;
+  const formatter = new Intl.DateTimeFormat("en-US", {
+    timeZone: BUSINESS_TIME_ZONE,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hourCycle: "h23",
+  });
+
+  // Convert local Managua midnight to UTC without assuming a fixed offset.
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const fields = Object.fromEntries(formatter.formatToParts(new Date(candidate))
+      .map(part => [part.type, part.value]));
+    const representedAsUtc = Date.UTC(
+      Number(fields.year), Number(fields.month) - 1, Number(fields.day),
+      Number(fields.hour), Number(fields.minute), Number(fields.second),
+    );
+    const adjustment = targetAsUtc - representedAsUtc;
+    candidate += adjustment;
+    if (adjustment === 0) break;
+  }
+  return new Date(candidate).toISOString();
+}
+
 function validDate(value) {
-  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/u.test(value)) return false;
+  if (typeof value !== "string" || !/^\\d{4}-\\d{2}-\\d{2}$/u.test(value)) return false;
   const parsed = new Date(value + "T00:00:00.000Z");
   return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
 }
@@ -121,19 +169,18 @@ export function normalizeAnalyticsEvent(input, {
 export function normalizeAnalyticsDateRange({ from, to } = {}, now = new Date()) {
   const current = now instanceof Date ? now : new Date(now);
   if (!Number.isFinite(current.getTime())) throw new TypeError("La fecha del reporte no es válida");
-  const today = current.toISOString().slice(0, 10);
-  const defaultStart = new Date(current.getTime() - 29 * 86_400_000).toISOString().slice(0, 10);
+  const today = calendarDateInBusinessTimeZone(current);
+  const defaultStart = addCalendarDays(today, -29);
   const start = from === undefined || from === null || from === "" ? defaultStart : String(from);
   const end = to === undefined || to === null || to === "" ? today : String(to);
   if (!validDate(start) || !validDate(end) || start > end || end > today) {
     throw new TypeError("El período de analítica no es válido");
   }
-  const endExclusive = new Date(Date.parse(end + "T00:00:00.000Z") + 86_400_000).toISOString();
   return Object.freeze({
     from: start,
     to: end,
-    fromInclusive: start + "T00:00:00.000Z",
-    toExclusive: endExclusive,
+    fromInclusive: businessDayStartUtc(start),
+    toExclusive: businessDayStartUtc(addCalendarDays(end, 1)),
   });
 }
 
