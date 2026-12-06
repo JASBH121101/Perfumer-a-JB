@@ -82,7 +82,7 @@ export class PostgresAnalyticsRepository {
           COUNT(*) FILTER (WHERE event_type = 'product_view')::integer AS product_views,
           COUNT(*) FILTER (WHERE event_type = 'product_click')::integer AS product_clicks,
           COUNT(*) FILTER (WHERE event_type = 'cart_add')::integer AS cart_adds,
-          COUNT(*) FILTER (WHERE event_type = 'whatsapp_click')::integer AS whatsapp_inquiries
+          COUNT(*) FILTER (WHERE event_type = 'whatsapp_click')::integer AS whatsapp_clicks
         FROM analytics_events WHERE ${where}
       `, values),
       this.queryAll(`
@@ -138,7 +138,7 @@ export class PostgresAnalyticsRepository {
       productViews: Number(summaryRow?.product_views ?? 0),
       productClicks: Number(summaryRow?.product_clicks ?? 0),
       cartAdds: Number(summaryRow?.cart_adds ?? 0),
-      whatsappInquiries: Number(summaryRow?.whatsapp_inquiries ?? 0),
+      whatsappClicks: Number(summaryRow?.whatsapp_clicks ?? 0),
       confirmedSales: Number(salesRow?.confirmed_sales ?? 0),
       confirmedUnits: Number(salesRow?.confirmed_units ?? 0),
     };
@@ -150,7 +150,7 @@ export class PostgresAnalyticsRepository {
         { key: "visits", label: "Visitas", value: summary.visits },
         { key: "productViews", label: "Productos vistos", value: summary.productViews },
         { key: "cartAdds", label: "Agregados al pedido", value: summary.cartAdds },
-        { key: "whatsappInquiries", label: "Clics a WhatsApp", value: summary.whatsappInquiries },
+        { key: "whatsappClicks", label: "Clics a WhatsApp", value: summary.whatsappClicks },
       ],
       topProducts: productRows.map(row => ({
         id: String(row.product_id),
