@@ -518,7 +518,7 @@ test("stock-deducting sale order binds base-cost values before inventory movemen
   });
   const stockStatement = database.batches[0][1];
   assert.match(stockStatement.sql, /INSERT INTO sales_order_items/u);
-  assert.match(stockStatement.sql, /INSERT INTO sales_order_items[\\s\\S]*FROM updated/u);
+  assert.match(stockStatement.sql, /INSERT INTO sales_order_items[\s\S]*FROM updated/u);
   assert.doesNotMatch(stockStatement.sql, /FROM \\(SELECT 1\\) AS guard/u);
   assert.match(stockStatement.sql, /availabilityMode/u);
   assert.deepEqual(stockStatement.values.slice(12), [
