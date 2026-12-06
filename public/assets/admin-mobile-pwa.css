@@ -2800,7 +2800,7 @@
 .jb-analytics-heading h2{margin:0 0 5px}
 .jb-analytics-period{display:grid;gap:5px;min-width:150px;color:var(--muted);font-size:11px}
 .jb-analytics-period select{width:100%;min-width:0}
-.jb-analytics-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:14px 0}
+.jb-analytics-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin:14px 0}
 .jb-analytics-kpis .stat-card{min-width:0;padding:12px}
 .jb-analytics-kpis .stat-card span{font-size:11px}
 .jb-analytics-kpis .stat-card strong{font-size:clamp(18px,2.3vw,25px);overflow-wrap:anywhere}
