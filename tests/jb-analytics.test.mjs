@@ -66,6 +66,14 @@ test("classifies source and device without storing raw browser metadata", () => 
   assert.equal(event.pagePath, "/producto/santal-33");
 });
 
+test("classifies WhatsApp referrals as a distinct traffic source", () => {
+  const event = normalizeAnalyticsEvent(
+    { type: "page_view", sessionId: SESSION_ID },
+    { referer: "https://wa.me/50588880000", origin: "https://perfumeria-jb.pages.dev", now: NOW, idFactory: () => ID },
+  );
+  assert.equal(event.trafficSource, "whatsapp");
+});
+
 test("validates product references, session UUIDs and contact-channel normalization", () => {
   assert.throws(
     () => normalizeAnalyticsEvent({ type: "product_view", sessionId: SESSION_ID }, { now: NOW }),
