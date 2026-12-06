@@ -94,7 +94,7 @@ export class PostgresAnalyticsRepository {
       `, values),
       this.queryAll(`
         SELECT traffic_source AS source, COUNT(*)::integer AS visits
-        FROM analytics_events WHERE ${where}
+        FROM analytics_events WHERE ${where} AND event_type = 'page_view'
         GROUP BY traffic_source ORDER BY visits DESC, source LIMIT 8
       `, values),
       this.queryAll(`
