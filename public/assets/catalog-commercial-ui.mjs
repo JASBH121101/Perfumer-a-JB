@@ -56,6 +56,40 @@ export function initializeCatalogCommercialUI({
     if (status) status.textContent = String(message || "");
   };
 
+  function resolveMaxOrderQuantity(product) {
+    const rawLimit = Number(product?.maxOrderQuantity);
+    if (Number.isSafeInteger(rawLimit) && rawLimit >= 0) return Math.min(20, rawLimit);
+    return getAvailabilityPresentation(product?.availability).key === "out-of-stock" ? 0 : 20;
+  }
+
+  function syncProductInventory(products) {
+    const refreshed = new Map((Array.isArray(products) ? products : [])
+      .filter(product => product && typeof product.slug === "string")
+      .map(product => [product.slug, product]));
+    if (!refreshed.size || !orderCart.length) return;
+    const removedNames = [];
+    orderCart = orderCart.flatMap(item => {
+      const product = refreshed.get(item.slug);
+      if (!product) return [item];
+      const maxQuantity = resolveMaxOrderQuantity(product);
+      if (maxQuantity < 1 || getAvailabilityPresentation(product.availability).key === "out-of-stock") {
+        removedNames.push(item.name);
+        return [];
+      }
+      return [{
+        ...item,
+        availability: product.availability,
+        price: priceText(product),
+        maxQuantity,
+        quantity: Math.min(item.quantity, maxQuantity),
+      }];
+    });
+    if (removedNames.length) {
+      setStatus("Actualizamos el inventario y retiramos del pedido los productos sin existencias: " + removedNames.join(", ") + ".");
+    }
+    renderOrderCart();
+  }
+
   function getPrimaryPublicWhatsAppContact() {
     const candidates = (Array.isArray(publicContacts) ? publicContacts : [])
       .filter(contact => contact && (contact.showPublic ?? contact.show_public) !== false)
@@ -88,7 +122,7 @@ export function initializeCatalogCommercialUI({
       return '<article class="order-cart-row">' +
         '<div class="order-cart-copy"><strong>' + escapeHtml(item.name) + '</strong>' +
         '<span>' + escapeHtml(item.price) + ' · ' + escapeHtml(availability.label) + '</span></div>' +
-        '<label class="order-cart-quantity">Cantidad<input type="number" min="1" max="20" step="1" inputmode="numeric" value="' + item.quantity + '" data-order-quantity="' + escapeHtml(item.slug) + '"></label>' +
+        '<label class="order-cart-quantity">Cantidad<input type="number" min="1" max="' + (item.maxQuantity ?? 20) + '" step="1" inputmode="numeric" value="' + item.quantity + '" data-order-quantity="' + escapeHtml(item.slug) + '"></label>' +
         '<button class="order-cart-remove" type="button" data-remove-order-item="' + escapeHtml(item.slug) + '">Quitar</button>' +
         '</article>';
     }).join("");
@@ -117,20 +151,28 @@ export function initializeCatalogCommercialUI({
 
   function addProduct(product) {
     const availability = getAvailabilityPresentation(product?.availability);
-    if (availability.key === "out-of-stock") {
-      setStatus("Este producto aparece agotado y no se puede agregar al pedido.");
-      return false;
-    }
     const slug = String(product?.slug ?? "").trim();
     const name = String(product?.name ?? "").trim();
     if (!slug || !name) return false;
+    const maxQuantity = resolveMaxOrderQuantity(product);
+    if (availability.key === "out-of-stock" || maxQuantity < 1) {
+      orderCart = orderCart.filter(item => item.slug !== slug);
+      renderOrderCart();
+      setStatus("Este producto no tiene existencias disponibles y no se puede agregar al pedido.");
+      return false;
+    }
     const existing = orderCart.find(item => item.slug === slug);
     if (existing) {
-      if (existing.quantity >= 20) {
-        setStatus("El máximo por producto es 20 unidades.");
+      existing.maxQuantity = maxQuantity;
+      existing.availability = product.availability;
+      existing.quantity = Math.min(existing.quantity, maxQuantity);
+      if (existing.quantity >= maxQuantity) {
+        renderOrderCart();
+        setStatus("Solo podés pedir hasta " + maxQuantity + " unidad(es) disponibles para " + name + ".");
         return false;
       }
       existing.quantity += 1;
+      existing.price = priceText(product);
     } else {
       if (orderCart.length >= 20) {
         setStatus("El pedido admite hasta 20 productos diferentes.");
@@ -142,6 +184,7 @@ export function initializeCatalogCommercialUI({
         price: priceText(product),
         availability: product.availability,
         quantity: 1,
+        maxQuantity,
         url: buildProductUrl(slug),
       });
     }
@@ -178,8 +221,9 @@ export function initializeCatalogCommercialUI({
       const item = orderCart.find(entry => entry.slug === input.dataset.orderQuantity);
       const quantity = Number(input.value);
       if (!item) return;
-      if (!Number.isSafeInteger(quantity) || quantity < 1 || quantity > 20) {
+      if (!Number.isSafeInteger(quantity) || quantity < 1 || quantity > item.maxQuantity) {
         input.value = String(item.quantity);
+        setStatus("Solo podés pedir hasta " + item.maxQuantity + " unidad(es) disponibles para " + item.name + ".");
         return;
       }
       item.quantity = quantity;
@@ -192,5 +236,9 @@ export function initializeCatalogCommercialUI({
     renderOrderCart();
   }
 
-  return { initialize, setContacts, addProduct };
+  function setProducts(products) {
+    syncProductInventory(products);
+  }
+
+  return { initialize, setContacts, setProducts, addProduct };
 }
