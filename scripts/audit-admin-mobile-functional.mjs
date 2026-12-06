@@ -761,6 +761,8 @@ try{
   assert.match(dashboardFinanceText,/Gastos operativos/u);
   assert.match(dashboardFinanceText,/Utilidad neta/u);
   check("Dashboard financial summary exposes sales, collections, receivables, gross profit, both expense ledgers and net profit");
+  await page.locator('#admin-panel-home [data-operation-open="inventory"]').click();
+  await page.locator("#inventory-summary-cards").waitFor({ state: "visible" });
   const expectedInventoryByCurrency=new Map();
   for(const product of financialLedgerSnapshot.products){
     const stock=Number(product.stockQuantity||0);
