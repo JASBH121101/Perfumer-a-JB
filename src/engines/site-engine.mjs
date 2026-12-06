@@ -146,6 +146,7 @@ function publicProduct(product, {
       attributes: {
         ...publicProduct.attributes,
         availability: product.attributes?.availability ?? product.availability,
+          availabilityMode: product.attributes?.availabilityMode,
       },
       stockQuantity: product.stockQuantity ?? product.stock_quantity,
     },
