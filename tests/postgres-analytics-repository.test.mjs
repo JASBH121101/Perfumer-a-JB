@@ -91,6 +91,9 @@ test("aggregates visits, funnel, product interest, geography and registered sale
     whatsappClicks: 2, confirmedSales: 2, confirmedUnits: 4,
   });
   assert.equal(dashboard.topProducts[0].name, "Santal 33");
+  const productQuery = database.statements.find(item => item.sql.includes("FROM analytics_events e"));
+  assert.match(productQuery.sql, /WHERE e[.]created_at >= [?] AND e[.]created_at < [?]/u);
+  assert.doesNotMatch(productQuery.sql, /WHERE e[.]created_at >= [?] AND created_at/u);
   assert.equal(dashboard.topProducts[0].whatsappClicks, 1);
   assert.equal(dashboard.trafficSources[0].source, "social");
   assert.equal(dashboard.devices[0].device, "mobile");
