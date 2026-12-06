@@ -14,7 +14,7 @@ const [css, storefrontHtml, storeScript, productDetailPageScript, adminHtml, wor
 
 test("Final storefront fixes are loaded through versioned assets", () => {
   assert.match(storefrontHtml, /styles\.css\?v=\d{8}-[a-z0-9-]+/u);
-  assert.match(storefrontHtml, /store\.js\?v=20261206-smart-inventory-f1-f2-v1/u);
+  assert.match(storefrontHtml, /store\.js\?v=20261206-jb-analytics-g1-g2-v2/u);
 });
 
 test("Final Admin stylesheet and PWA shell versions are aligned", () => {
