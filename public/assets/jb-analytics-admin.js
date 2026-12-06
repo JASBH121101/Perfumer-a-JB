@@ -28,13 +28,26 @@ if (root) {
     Otro:"Otro",
   };
   let loading = false;
-  let loaded = false;
+
+  function businessCalendarDate(date) {
+    const parts = new Intl.DateTimeFormat("en-US", {
+      timeZone: "America/Managua",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).formatToParts(date);
+    const fields = Object.fromEntries(parts.map(part => [part.type, part.value]));
+    return fields.year + "-" + fields.month + "-" + fields.day;
+  }
+
+  function addCalendarDays(value, days) {
+    const [year, month, day] = value.split("-").map(Number);
+    return new Date(Date.UTC(year, month - 1, day + days)).toISOString().slice(0, 10);
+  }
 
   function rangeFor(days) {
-    const end = new Date();
-    const start = new Date(end.getTime() - (Number(days) - 1) * 86_400_000);
-    const iso = value => value.toISOString().slice(0, 10);
-    return { from: iso(start), to: iso(end) };
+    const to = businessCalendarDate(new Date());
+    return { from: addCalendarDays(to, -(Number(days) - 1)), to };
   }
 
   function setStatus(message, error = false) {
@@ -165,7 +178,6 @@ if (root) {
       if (!response.ok) throw new Error(result.message || "No se pudieron cargar las estadísticas.");
       renderDashboard(result.dashboard || {});
       setStatus("Período: " + from + " a " + to + ". Los datos se actualizan al solicitar el reporte.");
-      loaded = true;
     } catch (error) {
       setStatus(error instanceof Error ? error.message : "No se pudieron cargar las estadísticas.", true);
     } finally {
