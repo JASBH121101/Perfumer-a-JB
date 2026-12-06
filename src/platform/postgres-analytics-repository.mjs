@@ -145,8 +145,8 @@ export class PostgresAnalyticsRepository {
              WHERE o.sold_at >= ? AND o.sold_at < ?
                AND o.is_historical = 0 AND o.balance_minor > 0)::integer AS receivable_units
       `, [
-        ...salesValues, ...salesValues, ...salesValues,
-        ...salesValues, ...salesValues, ...salesValues,
+        ...salesValues, ...salesValues, ...salesValues, ...salesValues, ...salesValues,
+        ...salesValues, ...salesValues, ...salesValues, ...salesValues, ...salesValues,
       ]),
     ]);
 
