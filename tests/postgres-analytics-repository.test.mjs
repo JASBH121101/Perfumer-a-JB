@@ -97,7 +97,7 @@ test("aggregates visits, funnel, product interest, geography and registered sale
   assert.equal(dashboard.whatsappChannels[0].channel, "Claro");
   assert.deepEqual(dashboard.funnel.map(item => item.value), [12, 5, 3, 2]);
   assert.equal(dashboard.privacy.storesIpAddresses, false);
-  assert.equal(dashboard.privacy.storesPreciseGps, undefined);
+  assert.equal(dashboard.privacy.usesPreciseGps, false);
   const sales = database.statements.find(item => item.sql.includes("AS confirmed_sales"));
   assert.equal(sales.values.length, 8);
   assert.match(sales.sql, /FROM sales_orders/u);
