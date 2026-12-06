@@ -3,7 +3,9 @@ import { createCatalogApplication, PurchasePaymentConflictError, PurchaseStateCo
 import { PostgresCatalogRepository } from "../platform/postgres-catalog-repository.mjs";
 import { InventoryStockConflictError } from "../domain/inventory-errors.mjs";
 import { NeonDatabase } from "../platform/neon-database.mjs";
-import { checkOwnerAuthRateLimit, checkPublicCatalogRateLimit, checkPublicAdvisorRateLimit, checkPublicMediaRateLimit } from "./security-guard.mjs";
+import { checkOwnerAuthRateLimit, checkPublicCatalogRateLimit, checkPublicAnalyticsRateLimit, checkPublicAdvisorRateLimit, checkPublicMediaRateLimit } from "./security-guard.mjs";
+import { normalizeAnalyticsEvent } from "../domain/jb-analytics.mjs";
+import { PostgresAnalyticsRepository } from "../platform/postgres-analytics-repository.mjs";
 import { applyCloudflareWorkerSecurityHeaders } from "../security/jb-security-guard/cloudflare-worker-security-headers.js";
 import { inspectProductPhotoUpload, PhotoUploadError } from "../security/jb-security-guard/cloudflare-worker-upload-inspector.js";
 import {
@@ -269,6 +271,16 @@ async function handlePublicCatalog(url, application) {
 async function handleAdmin(request, url, application, database, now, env) {
   const session = await requireAdmin(request, database, now);
   const pathname = url.pathname;
+  if (pathname === "/api/admin/analytics/dashboard" && request.method === "GET") {
+    try {
+      const dashboard = await new PostgresAnalyticsRepository(database, { clock: () => now })
+        .getDashboard({ from: url.searchParams.get("from"), to: url.searchParams.get("to") });
+      return json({ success: true, dashboard });
+    } catch (error) {
+      if (error instanceof TypeError) throw new HttpError(400, "invalid_analytics_range", error.message);
+      throw error;
+    }
+  }
   const productMatch = pathname.match(/^\/api\/admin\/products\/([^/]+)$/u);
   const categoryStatusMatch = pathname.match(/^\/api\/admin\/categories\/([^/]+)\/status$/u);
 
@@ -755,6 +767,19 @@ export async function handleRequest(request, env, { clock } = {}) {
     const result = await database.prepare("SELECT 1 AS ok").first();
     return json({ success: true, database: result?.ok === 1 ? "connected" : "unavailable" });
   }
+  if (url.pathname === "/api/analytics/events" && request.method === "POST") {
+    assertSameOrigin(request, url, env);
+    const event = normalizeAnalyticsEvent(await readJson(request), {
+      userAgent: request.headers.get("User-Agent") || "",
+      referer: request.headers.get("Referer") || "",
+      origin: request.headers.get("Origin") || "",
+      cf: request.cf || null,
+      now,
+    });
+    const result = await new PostgresAnalyticsRepository(requireDatabase(env), { clock: () => now })
+      .recordEvent(event);
+    return json({ success: true, recorded: result.recorded }, 202);
+  }
   if (url.pathname === "/api/advisor/fragrance" && request.method === "POST") {
     assertSameOrigin(request, url, env);
     const body = await readJson(request);
@@ -811,6 +836,11 @@ export default {
 
       if (request.method === "GET" && (url.pathname === "/api/catalog" || url.pathname.startsWith("/api/catalog/"))) {
         const rateLimitResponse = await checkPublicCatalogRateLimit(request, env || {});
+        if (rateLimitResponse) return secureResponse(rateLimitResponse, request, env || {}, requestStartedAt);
+      }
+
+      if (request.method === "POST" && url.pathname === "/api/analytics/events") {
+        const rateLimitResponse = await checkPublicAnalyticsRateLimit(request, env || {});
         if (rateLimitResponse) return secureResponse(rateLimitResponse, request, env || {}, requestStartedAt);
       }
 
