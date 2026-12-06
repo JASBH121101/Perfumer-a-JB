@@ -142,9 +142,9 @@ test("Admin editor and public catalog both invoke the shared framing helper", as
   assert.ok(productDetailPage.includes("detail-image-frame"));
   assert.ok(productDetailPage.includes("data-image-preview"));
   assert.ok(productDetailPage.includes('previewButton.setAttribute("data-image-preview", images[index])'));
-  assert.ok(commercialUi.includes('import { frameProductImages } from "./product-image-framing-ui.js?v=20261205-neutral-framing-v2";'));
-  assert.ok(commercialUi.includes("await frameProductImages(printWindow.document)"));
-  assert.ok(commercialUi.indexOf("await frameProductImages(printWindow.document)") < commercialUi.indexOf("if (printButton) printButton.disabled = false"), "PDF print must stay disabled until image framing is complete");
+  assert.doesNotMatch(commercialUi, /frameProductImages|openPublicCatalogPdf|catalog-pdf\.js/u, "public commercial UI must not contain PDF generation or its image-processing pipeline");
+  assert.match(storefront, /frameProductImages\(grid\)/u, "public product cards continue using the shared image-framing helper");
+  assert.match(adminHtml, /id="export-pdf"[^>]*>Generar PDF/u, "PDF generation remains available in Admin");
   assert.ok(productDetailPage.includes("detail-gallery-single"));
   assert.ok(productDetailPage.includes('frameProductImages($("#product-detail"))'));
   assert.ok(styles.includes(".product-image-card-visual>img"));
@@ -156,7 +156,7 @@ test("Admin editor and public catalog both invoke the shared framing helper", as
   assert.ok(sharingStyles.includes(".product-image-lightbox[open]"));
   assert.ok(sharingStyles.includes(".product-image-frame>img"));
   assert.ok(adminHtml.includes("admin-v2.js?v=20261205-pdf-preview-runtime-v2"));
-  assert.ok(storeHtml.includes("store.js?v=20261205-pdf-preview-runtime-v2"));
-  assert.ok(storefront.includes('import { initializeCatalogCommercialUI } from "./catalog-commercial-ui.mjs?v=20261205-pdf-preview-runtime-v2";'));
-  assert.ok(commercialUi.includes('await import("./catalog-pdf.js?v=20261205-pdf-preview-card-height-v2")'));
+  assert.ok(storeHtml.includes("store.js?v=20261205-admin-pdf-only-v1"));
+  assert.ok(storefront.includes('import { initializeCatalogCommercialUI } from "./catalog-commercial-ui.mjs?v=20261205-admin-pdf-only-v1";'));
+  assert.doesNotMatch(commercialUi, /catalog-pdf\.js/u, "public storefront must not load the PDF generator");
 });

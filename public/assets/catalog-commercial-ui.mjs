@@ -1,12 +1,9 @@
 import { buildCatalogOrderWhatsAppUrl } from "./catalog-commercial.mjs?v=20261203-commercial-order-block5-v1";
-import { frameProductImages } from "./product-image-framing-ui.js?v=20261205-neutral-framing-v2";
 
 export function initializeCatalogCommercialUI({
   $,
-  request,
   escapeHtml,
   priceText,
-  publicImageUrl,
   getAvailabilityPresentation,
   buildProductUrl,
   onProductAdded = () => {},
@@ -156,104 +153,9 @@ export function initializeCatalogCommercialUI({
     return true;
   }
 
-  async function openPublicCatalogPdf() {
-    const printWindow = window.open("", "_blank");
-    if (!printWindow) {
-      setStatus("El navegador bloqueó la vista previa. Permití ventanas emergentes para generar el PDF.");
-      return;
-    }
-    printWindow.document.open();
-    printWindow.document.write('<!doctype html><html lang="es"><meta charset="utf-8"><title>Preparando catálogo</title><body style="font:16px Arial,sans-serif;padding:24px">Preparando el catálogo de Perfumería JB…</body></html>');
-    printWindow.document.close();
-    setStatus("Preparando catálogo PDF…");
-    try {
-      const firstPage = await request("/api/catalog?page=1&locale=es");
-      const pageCount = Number(firstPage.pages || 1);
-      if (!Number.isSafeInteger(pageCount) || pageCount < 1 || pageCount > 100) {
-        throw new Error("El catálogo supera el límite de páginas admitido para generar el PDF.");
-      }
-      const products = [...(firstPage.products || [])];
-      const categoriesById = new Map((firstPage.categories || []).map(item => [String(item.id), item]));
-      const contacts = Array.isArray(firstPage.contacts) ? firstPage.contacts : [];
-      for (let page = 2; page <= pageCount; page += 1) {
-        const data = await request("/api/catalog?page=" + page + "&locale=es");
-        products.push(...(Array.isArray(data.products) ? data.products : []));
-        for (const category of data.categories || []) categoriesById.set(String(category.id), category);
-      }
-      const { buildCatalogPdfHtml, filterCatalogProductsForPdf } =
-        await import("./catalog-pdf.js?v=20261205-pdf-preview-card-height-v2");
-      const categories = [...categoriesById.values()];
-      const visibleProducts = filterCatalogProductsForPdf(products, categories, {
-        availability: "both",
-        classification: "all",
-        productType: "all",
-        categoryId: "all",
-      });
-      if (!visibleProducts.length) throw new Error("Todavía no hay productos publicados para incluir en el catálogo.");
-      const logoUrl = new URL("/assets/logo-perfumeria-jb.svg", location.origin).href;
-      const coverImageUrl = new URL("/assets/pdf-cover-jb.avif", location.origin).href;
-      const html = buildCatalogPdfHtml({
-        products: visibleProducts,
-        allProducts: visibleProducts,
-        categories,
-        contacts,
-        imageUrl: publicImageUrl,
-        logoUrl,
-        coverImageUrl,
-        publicUrl: location.origin + location.pathname,
-        dateLabel: new Date().toLocaleDateString("es-NI", {
-          year: "numeric", month: "long", day: "numeric",
-        }),
-        filterDescription: "Catálogo público · Productos publicados",
-      });
-      printWindow.document.open();
-      printWindow.document.write(html);
-      printWindow.document.close();
-      const printButton = printWindow.document.getElementById("print-catalog");
-      if (printButton) {
-        printButton.disabled = true;
-        printButton.addEventListener("click", () => {
-          if (printButton.disabled) return;
-          printWindow.focus();
-          printWindow.print();
-        });
-      }
-      printWindow.document.getElementById("close-catalog")?.addEventListener("click", () => printWindow.close());
-      const images = [...printWindow.document.images];
-      await Promise.all(images.map(async image => {
-        try {
-          if (typeof image.decode === "function") {
-            await Promise.race([
-              image.decode(),
-              new Promise(resolve => window.setTimeout(resolve, 7000)),
-            ]);
-          }
-        } catch { /* Failed images are replaced with the existing PDF placeholder below. */ }
-        if (!image.naturalWidth) {
-          if (image.dataset.cover) image.closest(".pdf-cover")?.remove();
-          else if (image.dataset.logo || image.dataset.watermark) image.remove();
-          else {
-            const fallback = printWindow.document.createElement("div");
-            fallback.className = "product-placeholder";
-            fallback.textContent = "JB";
-            image.replaceWith(fallback);
-          }
-        }
-      }));
-      // Apply the same conservative subject framing used in the storefront before enabling print.
-      await frameProductImages(printWindow.document);
-      if (printButton) printButton.disabled = false;
-      printWindow.focus();
-      setStatus(visibleProducts.length + " productos preparados. En la vista previa elegí “Imprimir / Guardar PDF”.");
-    } catch (error) {
-      printWindow.close();
-      setStatus(error instanceof Error ? error.message : "No se pudo generar el catálogo PDF.");
-    }
-  }
 
   function initialize() {
     $("#open-order-dialog")?.addEventListener("click", openOrderDialog);
-    $("#catalog-pdf-download")?.addEventListener("click", () => { void openPublicCatalogPdf(); });
     $("#close-order-dialog")?.addEventListener("click", () => $("#order-dialog")?.close());
     $("#order-dialog")?.addEventListener("close", unlockOrderDialogBackground);
     $("#order-dialog")?.addEventListener("click", event => {

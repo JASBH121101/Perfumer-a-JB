@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="750" height="1100" viewBox="0 0 750 1100" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" width="750" height="760" viewBox="0 0 750 760" role="img" aria-labelledby="title desc">
 <title id="title">Perfumería JB — Fragancias de inspiración</title>
-<desc id="desc">Versión vertical para celular de Perfumería JB, con el emblema de la marca y dos accesos grandes: explorar catálogo y asesoría de fragancias.</desc>
+<desc id="desc">Versión compacta para celular: logotipo JB, Inspiraciones, Fragancias de inspiración para vos. Encontrá tu aroma favorito.</desc>
 <defs>
   <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#090807"/><stop offset=".48" stop-color="#1b120b"/><stop offset="1" stop-color="#080706"/></linearGradient>
   <radialGradient id="glow"><stop stop-color="#684019" stop-opacity=".42"/><stop offset=".74" stop-color="#251709" stop-opacity=".12"/><stop offset="1" stop-color="#080706" stop-opacity="0"/></radialGradient>
@@ -10,17 +10,15 @@
   <linearGradient id="brandGoldSoft" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f8edce"/><stop offset="1" stop-color="#c89b42"/></linearGradient>
   <pattern id="grain" width="38" height="38" patternUnits="userSpaceOnUse"><circle cx="4" cy="7" r=".8" fill="#f2d18c" opacity=".12"/><circle cx="24" cy="25" r=".7" fill="#fff" opacity=".07"/><circle cx="34" cy="6" r=".6" fill="#d0a34f" opacity=".1"/></pattern>
 </defs>
-<rect width="750" height="1100" fill="url(#bg)"/>
-<ellipse cx="375" cy="515" rx="510" ry="600" fill="url(#glow)"/>
-<rect width="750" height="1100" fill="url(#grain)"/>
-<!-- Framing detail is kept away from the text and touch targets. -->
-<path d="M0 0H190C132 58 84 114 0 220Z" fill="url(#silk)" opacity=".88"/>
-<path d="M0 0C112 60 120 130 0 255" fill="none" stroke="#ffdf9a" stroke-width="5" opacity=".82"/>
-<path d="M750 0H560C618 58 666 114 750 220Z" fill="url(#silk)" opacity=".82"/>
-<path d="M750 0C638 60 630 130 750 255" fill="none" stroke="#ffdf9a" stroke-width="5" opacity=".78"/>
-<path d="M0 1055C145 1018 238 1080 370 1060S605 1020 750 1055V1100H0Z" fill="url(#silk)" opacity=".5"/>
-<!-- Official JB emblem. -->
-<svg x="310" y="28" width="130" height="130" viewBox="0 0 1000 1000" aria-hidden="true">
+<rect width="750" height="760" fill="url(#bg)"/>
+<ellipse cx="375" cy="365" rx="510" ry="490" fill="url(#glow)"/>
+<rect width="750" height="760" fill="url(#grain)"/>
+<path d="M0 0H150C100 45 58 84 0 164Z" fill="url(#silk)" opacity=".8"/>
+<path d="M0 0C90 55 94 105 0 194" fill="none" stroke="#ffdf9a" stroke-width="5" opacity=".82"/>
+<path d="M750 0H600C650 45 692 84 750 164Z" fill="url(#silk)" opacity=".78"/>
+<path d="M750 0C660 55 656 105 750 194" fill="none" stroke="#ffdf9a" stroke-width="5" opacity=".78"/>
+<path d="M0 716C145 681 238 741 370 720S605 680 750 716V760H0Z" fill="url(#silk)" opacity=".56"/>
+<svg x="315" y="20" width="120" height="120" viewBox="0 0 1000 1000" aria-hidden="true">
   <circle cx="500" cy="500" r="455" fill="none" stroke="url(#brandGold)" stroke-width="8"/>
   <path d="M385 175 L406 118 L454 159 L500 82 L546 159 L594 118 L615 175 Q500 205 385 175Z" fill="url(#brandGoldSoft)"/>
   <path d="M415 190 Q500 174 585 190" fill="none" stroke="url(#brandGold)" stroke-width="8"/>
@@ -28,20 +26,14 @@
   <text x="455" y="780" text-anchor="middle" font-family="Bodoni 72, Didot, 'Times New Roman', serif" font-size="760" font-weight="500" letter-spacing="-44" textLength="750" lengthAdjust="spacingAndGlyphs" fill="url(#brandGold)">JB</text>
 </svg>
 <g text-anchor="middle">
-  <text x="375" y="205" font-family="Arial,sans-serif" font-size="39" font-weight="600" letter-spacing="4" fill="#fff8eb">PERFUMERÍA <tspan fill="url(#gold)">JB</tspan></text>
-  <rect x="205" y="231" width="340" height="53" rx="26.5" fill="url(#gold)"/>
-  <text x="375" y="266" font-family="Arial,sans-serif" font-size="26" font-weight="700" letter-spacing="5" fill="#21170d">INSPIRACIONES</text>
-  <text x="375" y="405" font-family="Georgia,'Times New Roman',serif" font-size="67" font-weight="700" fill="#fff9ef">Fragancias de</text>
-  <text x="375" y="505" font-family="Georgia,'Times New Roman',serif" font-size="79" font-weight="700" font-style="italic" fill="url(#gold)">inspiración</text>
-  <text x="375" y="592" font-family="Georgia,'Times New Roman',serif" font-size="73" font-weight="700" fill="#fff9ef">para vos</text>
-  <text x="375" y="653" font-family="Arial,sans-serif" font-size="27" font-weight="500" fill="#f3e8d4">Encontrá tu aroma favorito</text>
+  <text x="375" y="176" font-family="Arial,sans-serif" font-size="35" font-weight="600" letter-spacing="3.5" fill="#fff8eb">PERFUMERÍA <tspan fill="url(#gold)">JB</tspan></text>
+  <rect x="245" y="192" width="260" height="38" rx="19" fill="url(#gold)"/>
+  <text x="375" y="217" font-family="Arial,sans-serif" font-size="19" font-weight="700" letter-spacing="4" fill="#21170d">INSPIRACIONES</text>
+  <text x="375" y="340" font-family="Georgia,'Times New Roman',serif" font-size="58" font-weight="700" fill="#fff9ef">Fragancias de</text>
+  <text x="375" y="410" font-family="Georgia,'Times New Roman',serif" font-size="65" font-weight="700" font-style="italic" fill="url(#gold)">inspiración</text>
+  <text x="375" y="480" font-family="Georgia,'Times New Roman',serif" font-size="59" font-weight="700" fill="#fff9ef">para vos</text>
+  <text x="375" y="530" font-family="Arial,sans-serif" font-size="24" font-weight="500" fill="#f3e8d4">Encontrá tu aroma favorito</text>
 </g>
-<!-- Larger, vertically stacked mobile buttons; matching HTML hit areas sit on top. -->
-<g>
-  <rect x="75" y="760" width="600" height="98" rx="49" fill="url(#gold)"/>
-  <rect x="75" y="760" width="600" height="98" rx="49" fill="none" stroke="#fff0be" stroke-width="2.5" stroke-opacity=".72"/>
-  <text x="375" y="820" text-anchor="middle" font-family="Arial,sans-serif" font-size="29" font-weight="700" fill="#21170d">Explorar catálogo  →</text>
-  <rect x="75" y="880" width="600" height="98" rx="49" fill="#100d09" stroke="url(#gold)" stroke-width="3"/>
-  <text x="375" y="940" text-anchor="middle" font-family="Arial,sans-serif" font-size="27" font-weight="600" fill="#fff0d0">Asesoría de fragancias</text>
-</g>
+<path d="M92 620H658" stroke="url(#gold)" stroke-width="1.5" opacity=".5"/>
+<circle cx="375" cy="620" r="4" fill="#e8c47a"/>
 </svg>
