@@ -37,7 +37,7 @@ function classifySource(utmSource, referer, origin) {
   if (refererHost && originHost && refererHost === originHost && !candidate) return "internal";
   if (/google|bing|yahoo|duckduckgo|search/iu.test(source)) return "search";
   if (/facebook|instagram|tiktok|twitter|(^|\.)x\.com|pinterest|youtube/iu.test(source)) return "social";
-  if (/(whatsapp|wa\\.me|whatsapp\\.com)/iu.test(source)) return "whatsapp";
+  if (/(whatsapp|wa[.]me|whatsapp[.]com)/iu.test(source)) return "whatsapp";
   if (candidate) return "campaign";
   return "referral";
 }
