@@ -28,7 +28,10 @@ class AnalyticsDatabase {
       async first() {
         database.statements.push({ kind: "first", sql, values });
         if (sql.includes("SELECT id FROM products")) return { id: "product-1" };
-        if (sql.includes("AS confirmed_sales")) return { confirmed_sales: 2, confirmed_units: 4 };
+        if (sql.includes("AS registered_sales")) return {
+          registered_sales: 5, paid_sales: 3, receivable_sales: 2,
+          registered_units: 5, paid_units: 3, receivable_units: 2,
+        };
         if (sql.includes("AS visits")) return {
           visits: 12, sessions: 8, product_views: 5, product_clicks: 4, cart_adds: 3, whatsapp_clicks: 2,
         };
@@ -88,7 +91,8 @@ test("aggregates visits, funnel, product interest, geography and registered sale
   const dashboard = await repository.getDashboard({ from: "2026-12-01", to: "2026-12-06" });
   assert.deepEqual(dashboard.summary, {
     visits: 12, sessions: 8, productViews: 5, productClicks: 4, cartAdds: 3,
-    whatsappClicks: 2, confirmedSales: 2, confirmedUnits: 4,
+    whatsappClicks: 2, registeredSales: 5, paidSales: 3, receivableSales: 2,
+    registeredUnits: 5, paidUnits: 3, receivableUnits: 2,
   });
   assert.equal(dashboard.topProducts[0].name, "Santal 33");
   const productQuery = database.statements.find(item => item.sql.includes("FROM analytics_events e"));
@@ -103,15 +107,12 @@ test("aggregates visits, funnel, product interest, geography and registered sale
   assert.equal(dashboard.funnel[3].label, "Clics a WhatsApp");
   assert.equal(dashboard.privacy.storesIpAddresses, false);
   assert.equal(dashboard.privacy.usesPreciseGps, false);
-  const sales = database.statements.find(item => item.sql.includes("AS confirmed_sales"));
-  assert.equal(sales.values.length, 8);
-  assert.deepEqual(sales.values, [
-    "2026-12-01", "2026-12-07",
-    "2026-12-01", "2026-12-07",
-    "2026-12-01", "2026-12-07",
-    "2026-12-01", "2026-12-07",
-  ]);
+  const sales = database.statements.find(item => item.sql.includes("AS registered_sales"));
+  assert.equal(sales.values.length, 24);
+  assert.deepEqual(sales.values, Array.from({ length: 12 }, () => ["2026-12-01", "2026-12-07"]).flat());
   assert.match(sales.sql, /FROM sales_orders/u);
   assert.match(sales.sql, /is_historical = 0/u);
   assert.match(sales.sql, /o[.]is_historical = 0/u);
+  assert.match(sales.sql, /balance_minor <= 0/u);
+  assert.match(sales.sql, /balance_minor > 0/u);
 });
