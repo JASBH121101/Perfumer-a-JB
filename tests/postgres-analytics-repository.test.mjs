@@ -30,7 +30,7 @@ class AnalyticsDatabase {
         if (sql.includes("SELECT id FROM products")) return { id: "product-1" };
         if (sql.includes("AS confirmed_sales")) return { confirmed_sales: 2, confirmed_units: 4 };
         if (sql.includes("AS visits")) return {
-          visits: 12, sessions: 8, product_views: 5, product_clicks: 4, cart_adds: 3, whatsapp_inquiries: 2,
+          visits: 12, sessions: 8, product_views: 5, product_clicks: 4, cart_adds: 3, whatsapp_clicks: 2,
         };
         return null;
       },
@@ -88,7 +88,7 @@ test("aggregates visits, funnel, product interest, geography and registered sale
   const dashboard = await repository.getDashboard({ from: "2026-12-01", to: "2026-12-06" });
   assert.deepEqual(dashboard.summary, {
     visits: 12, sessions: 8, productViews: 5, productClicks: 4, cartAdds: 3,
-    whatsappInquiries: 2, confirmedSales: 2, confirmedUnits: 4,
+    whatsappClicks: 2, confirmedSales: 2, confirmedUnits: 4,
   });
   assert.equal(dashboard.topProducts[0].name, "Santal 33");
   assert.equal(dashboard.topProducts[0].whatsappClicks, 1);
