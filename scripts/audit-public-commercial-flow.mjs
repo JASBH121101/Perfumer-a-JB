@@ -498,23 +498,32 @@ try {
   verify((await page.locator("#product-detail").innerText()).includes("Agotado"), "Out-of-stock status remains visible in product detail");
   await page.locator("#back-to-catalog").click();
 
-  const popupPromise = page.waitForEvent("popup", { timeout: 30000 });
-  await page.locator("#catalog-pdf-download").click();
-  const pdfPreview = await popupPromise;
-  await pdfPreview.locator("#print-catalog").waitFor({ state: "visible", timeout: 30000 });
-  await page.waitForFunction(() => (document.querySelector("#catalog-commercial-status")?.textContent || "").includes("3 productos preparados"), null, { timeout: 30000 });
-  const pdfProductCount = await pdfPreview.locator(".product-card").count();
-  const pdfBodyText = await pdfPreview.locator("body").innerText();
-  verify(pdfProductCount === 3, "Public PDF combines every synthetic catalog page", { productCards: pdfProductCount });
-  verify(pdfBodyText.includes("Amber Night") && pdfBodyText.includes("Yara Candy") && pdfBodyText.includes("Fragancia Agotada"), "Public PDF includes published products across available and sold-out states");
-  verify(!(await pdfPreview.locator("#print-catalog").isDisabled()), "PDF print/save control is enabled after preview preparation");
-  reports.measurements.pdfProductCount = pdfProductCount;
-  await pdfPreview.close();
+  const publicPdfButtonCount = await page.locator("#catalog-pdf-download").count();
+  verify(publicPdfButtonCount === 0, "Public storefront does not expose PDF generation", { buttonCount: publicPdfButtonCount });
+
+  const commercialModuleResponse = await page.request.get(new URL("/assets/catalog-commercial-ui.mjs", target).href);
+  const commercialModuleSource = commercialModuleResponse.ok() ? await commercialModuleResponse.text() : "";
+  verify(
+    commercialModuleResponse.ok() && !/openPublicCatalogPdf|catalog-pdf\\.js/u.test(commercialModuleSource),
+    "Public commercial module does not contain or load the PDF generator",
+    { status: commercialModuleResponse.status() },
+  );
+
+  const adminResponse = await page.request.get(new URL("/admin/", target).href);
+  const adminMarkup = adminResponse.ok() ? await adminResponse.text() : "";
+  verify(
+    adminResponse.ok() && adminMarkup.includes('id="preview-pdf"') && adminMarkup.includes('id="export-pdf"'),
+    "PDF preview and generation controls remain available in Admin",
+    { status: adminResponse.status() },
+  );
+  reports.measurements.publicPdfButtonCount = publicPdfButtonCount;
+  reports.measurements.adminPdfControlsAvailable = adminResponse.ok() &&
+    adminMarkup.includes('id="preview-pdf"') && adminMarkup.includes('id="export-pdf"');
 
   verify(reports.apiRequests.every((item) => item.method === "GET"), "The entire public commercial flow uses GET-only API requests");
   verify(reports.apiMutations.length === 0, "The public commercial flow performs no API writes");
   verify(reports.apiRequests.some((item) => item.pathname === "/api/catalog/amber-night"), "Product detail uses the public catalog detail endpoint");
-  verify(reports.apiRequests.some((item) => item.pathname === "/api/catalog" && item.query.includes("page=2")), "PDF requests the second catalog page");
+  verify(reports.apiRequests.some((item) => item.pathname === "/api/catalog" && item.query.includes("page=2")), "Catalog pagination requests the second synthetic catalog page");
   verify(reports.pageErrors.length === 0, "Public commercial flow has no uncaught browser page errors", { pageErrors: reports.pageErrors });
   verify(reports.consoleErrors.length === 0, "Public commercial flow has no browser console errors", { consoleErrors: reports.consoleErrors });
   reports.measurements.apiRequestCount = reports.apiRequests.length;
