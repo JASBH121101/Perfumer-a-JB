@@ -26,7 +26,8 @@ test("Neon batch wraps writes in a transaction and rolls back on error",async()=
   calls.length=0;
   await assert.rejects(()=>db.batch([{sql:"BROKEN",values:[]}]),/query failed/u);
   assert.deepEqual(calls,["BEGIN","BROKEN","ROLLBACK"]);
-});\n
+});
+
 test("Neon batch validates transaction results before commit and rolls back failed invariants", async () => {
   const calls = [];
   const client = {
