@@ -409,7 +409,7 @@ test("availability is a shared built-in product field with strict supported valu
   const field = form.fields.find(item => item.key === "availability");
   assert.ok(field, "availability must be part of the Admin product form contract");
   assert.equal(field.type, "select");
-  assert.deepEqual(field.options, ["available", "on_order"]);
+  assert.deepEqual(field.options, ["available", "on_order", "out_of_stock"]);
   assert.equal(field.showPublic, false);
 
   for (const availability of ["available", "on_order"]) {
