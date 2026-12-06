@@ -73,6 +73,7 @@ export class PostgresAnalyticsRepository {
       .toISOString().slice(0, 10);
     const salesValues = [range.from, salesToExclusive];
     const where = "created_at >= ? AND created_at < ?";
+    const productWhere = "e.created_at >= ? AND e.created_at < ?";
 
     const [summaryRow, productRows, sourceRows, deviceRows, geographyRows, channelRows, salesRow] = await Promise.all([
       this.queryFirst(`
@@ -94,7 +95,7 @@ export class PostgresAnalyticsRepository {
           COUNT(*) FILTER (WHERE e.event_type IN ('product_view','product_click','cart_add','whatsapp_click'))::integer AS interest
         FROM analytics_events e
         INNER JOIN products p ON p.id = e.product_id
-        WHERE e.${where}
+        WHERE ${productWhere}
         GROUP BY p.id, p.name
         ORDER BY interest DESC, views DESC, lower(p.name)
         LIMIT 8
