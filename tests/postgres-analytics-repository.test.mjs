@@ -55,11 +55,11 @@ class AnalyticsDatabase {
         if (sql.includes("AS supplier_investment_minor")) return {
           results: [{ supplier_name: "Aromáticos Nicaragua", currency: "NIO", minor_unit: 2, order_count: 2, received_units: 6, supplier_investment_minor: 125000 }],
         };
-        if (sql.includes("AS product_investment_minor")) return {
-          results: [{ product_name: "Santal 33", currency: "NIO", minor_unit: 2, units: 4, order_count: 2, product_investment_minor: 90000 }],
+        if (sql.includes("AS product_units")) return {
+          results: [{ product_name: "Santal 33", product_units: 4, order_count: 2 }],
         };
-        if (sql.includes("AS category_investment_minor")) return {
-          results: [{ category: "Inspiraciones", currency: "NIO", minor_unit: 2, units: 4, category_investment_minor: 90000 }],
+        if (sql.includes("AS category_units")) return {
+          results: [{ category: "Inspiraciones", category_units: 4, order_count: 2 }],
         };
         if (sql.includes("GROUP BY traffic_source")) return { results: [{ source: "social", visits: 6 }] };
         if (sql.includes("GROUP BY device_type")) return { results: [{ device: "mobile", sessions: 7 }] };
@@ -130,7 +130,9 @@ test("aggregates visits, funnel, product interest, geography and registered sale
   });
   assert.equal(dashboard.procurement.suppliers[0].name, "Aromáticos Nicaragua");
   assert.equal(dashboard.procurement.topProducts[0].units, 4);
+  assert.equal(dashboard.procurement.topProducts[0].orderCount, 2);
   assert.equal(dashboard.procurement.categories[0].name, "Inspiraciones");
+  assert.equal(dashboard.procurement.categories[0].orderCount, 2);
   assert.equal(dashboard.trafficSources[0].source, "social");
   assert.equal(dashboard.devices[0].device, "mobile");
   assert.equal(dashboard.geography[0].city, "Granada");
