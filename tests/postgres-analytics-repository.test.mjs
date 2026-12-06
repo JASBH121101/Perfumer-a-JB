@@ -32,6 +32,10 @@ class AnalyticsDatabase {
           registered_sales: 5, paid_sales: 3, receivable_sales: 2,
           registered_units: 5, paid_units: 3, receivable_units: 2,
         };
+        if (sql.includes("AS registered_orders")) return {
+          registered_orders: 4, received_orders: 2, reserved_orders: 2,
+          received_units: 6, reserved_units: 3,
+        };
         if (sql.includes("AS visits")) return {
           visits: 12, sessions: 8, product_views: 5, product_clicks: 4, cart_adds: 3, whatsapp_clicks: 2,
         };
@@ -41,6 +45,21 @@ class AnalyticsDatabase {
         database.statements.push({ kind: "all", sql, values });
         if (sql.includes("FROM analytics_events e")) return {
           results: [{ product_id: "product-1", product_name: "Santal 33", views: 5, clicks: 4, cart_adds: 3, whatsapp_clicks: 1, interest: 13 }],
+        };
+        if (sql.includes("AS investment_minor")) return {
+          results: [{ currency: "NIO", minor_unit: 2, order_count: 2, investment_minor: 125000 }],
+        };
+        if (sql.includes("AS payable_minor")) return {
+          results: [{ currency: "NIO", minor_unit: 2, order_count: 1, payable_minor: 80000 }],
+        };
+        if (sql.includes("AS supplier_investment_minor")) return {
+          results: [{ supplier_name: "Aromáticos Nicaragua", currency: "NIO", minor_unit: 2, order_count: 2, received_units: 6, supplier_investment_minor: 125000 }],
+        };
+        if (sql.includes("AS product_investment_minor")) return {
+          results: [{ product_name: "Santal 33", currency: "NIO", minor_unit: 2, units: 4, order_count: 2, product_investment_minor: 90000 }],
+        };
+        if (sql.includes("AS category_investment_minor")) return {
+          results: [{ category: "Inspiraciones", currency: "NIO", minor_unit: 2, units: 4, category_investment_minor: 90000 }],
         };
         if (sql.includes("GROUP BY traffic_source")) return { results: [{ source: "social", visits: 6 }] };
         if (sql.includes("GROUP BY device_type")) return { results: [{ device: "mobile", sessions: 7 }] };
@@ -99,6 +118,19 @@ test("aggregates visits, funnel, product interest, geography and registered sale
   assert.match(productQuery.sql, /WHERE e[.]created_at >= [?] AND e[.]created_at < [?]/u);
   assert.doesNotMatch(productQuery.sql, /WHERE e[.]created_at >= [?] AND created_at/u);
   assert.equal(dashboard.topProducts[0].whatsappClicks, 1);
+  assert.deepEqual(dashboard.procurement.summary, {
+    registeredOrders: 4, receivedOrders: 2, reservedOrders: 2,
+    receivedUnits: 6, reservedUnits: 3,
+  });
+  assert.deepEqual(dashboard.procurement.investmentByCurrency[0], {
+    currency: "NIO", amount: 1250, orderCount: 2,
+  });
+  assert.deepEqual(dashboard.procurement.outstandingByCurrency[0], {
+    currency: "NIO", amount: 800, orderCount: 1,
+  });
+  assert.equal(dashboard.procurement.suppliers[0].name, "Aromáticos Nicaragua");
+  assert.equal(dashboard.procurement.topProducts[0].units, 4);
+  assert.equal(dashboard.procurement.categories[0].name, "Inspiraciones");
   assert.equal(dashboard.trafficSources[0].source, "social");
   assert.equal(dashboard.devices[0].device, "mobile");
   assert.equal(dashboard.geography[0].city, "Granada");
@@ -107,6 +139,17 @@ test("aggregates visits, funnel, product interest, geography and registered sale
   assert.equal(dashboard.funnel[3].label, "Clics a WhatsApp");
   assert.equal(dashboard.privacy.storesIpAddresses, false);
   assert.equal(dashboard.privacy.usesPreciseGps, false);
+  const procurementSummary = database.statements.find(item => item.sql.includes("AS registered_orders"));
+  assert.equal(procurementSummary.values.length, 10);
+  assert.deepEqual(procurementSummary.values, Array.from({ length: 5 }, () => ["2026-12-01", "2026-12-07"]).flat());
+  assert.match(procurementSummary.sql, /status = 'reserved'/u);
+  assert.match(procurementSummary.sql, /COALESCE\(po[.]received_at, po[.]purchased_at\)/u);
+  const investment = database.statements.find(item => item.sql.includes("AS investment_minor"));
+  assert.match(investment.sql, /po[.]status = 'received'/u);
+  assert.match(investment.sql, /COALESCE\(po[.]received_at, po[.]purchased_at\)/u);
+  const payables = database.statements.find(item => item.sql.includes("AS payable_minor"));
+  assert.match(payables.sql, /po[.]balance_minor > 0/u);
+  assert.doesNotMatch(payables.sql, /purchased_at >=/u);
   const sales = database.statements.find(item => item.sql.includes("AS registered_sales"));
   assert.equal(sales.values.length, 20);
   assert.deepEqual(sales.values, Array.from({ length: 10 }, () => ["2026-12-01", "2026-12-07"]).flat());
