@@ -64,6 +64,26 @@ test("classifies source and device without storing raw browser metadata", () => 
   assert.equal(event.deviceType, "tablet");
   assert.equal(event.contactChannel, "Tigo");
   assert.equal(event.pagePath, "/producto/santal-33");
+
+  const reducedAndroidTablet = normalizeAnalyticsEvent(
+    { type: "page_view", sessionId: SESSION_ID },
+    {
+      userAgent: "Mozilla/5.0 (Linux; Android 14; K) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36",
+      now: NOW,
+      idFactory: () => ID,
+    },
+  );
+  assert.equal(reducedAndroidTablet.deviceType, "tablet");
+
+  const androidPhone = normalizeAnalyticsEvent(
+    { type: "page_view", sessionId: SESSION_ID },
+    {
+      userAgent: "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 Chrome/131.0.0.0 Mobile Safari/537.36",
+      now: NOW,
+      idFactory: () => ID,
+    },
+  );
+  assert.equal(androidPhone.deviceType, "mobile");
 });
 
 test("classifies WhatsApp referrals as a distinct traffic source", () => {
