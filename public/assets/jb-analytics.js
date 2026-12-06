@@ -72,6 +72,7 @@ document.addEventListener("click", event => {
   if (!link) return;
   track("whatsapp_click", {
     contactChannel: resolveContactChannel(link),
+    ...(link.dataset.productId ? { productId: String(link.dataset.productId) } : {}),
   });
 }, true);
 
