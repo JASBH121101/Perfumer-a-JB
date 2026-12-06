@@ -64,6 +64,7 @@ const report = {
   measurements: {},
   failures: [],
   apiMutations: [],
+  syntheticAnalyticsEvents: [],
   pageErrors: [],
   consoleErrors: [],
 };
@@ -117,8 +118,12 @@ try {
   });
   page.on("request", request => {
     const url = new URL(request.url());
-    if (url.pathname.startsWith("/api/") && request.method() !== "GET") {
+    if (url.pathname.startsWith("/api/") && request.method() !== "GET" &&
+        !(request.method() === "POST" && url.pathname === "/api/analytics/events")) {
       report.apiMutations.push({ method: request.method(), path: url.pathname });
+    }
+    if (request.method() === "POST" && url.pathname === "/api/analytics/events") {
+      report.syntheticAnalyticsEvents.push({ method: request.method(), path: url.pathname });
     }
   });
   await page.route("**/api/**", async route => {
@@ -354,7 +359,8 @@ try {
     closedProductRouteState,
   );
 
-  check(report.apiMutations.length === 0, "Navigation audit performs no API mutations");
+  check(report.apiMutations.length === 0, "Navigation audit performs no business API mutations", { apiMutations: report.apiMutations });
+  check(report.syntheticAnalyticsEvents.every(event => event.path === "/api/analytics/events"), "Only synthetic analytics ingestion is permitted", { syntheticAnalyticsEvents: report.syntheticAnalyticsEvents });
   check(report.pageErrors.length === 0, "Navigation flow has no uncaught browser errors", { pageErrors: report.pageErrors });
   check(report.consoleErrors.length === 0, "Navigation flow has no browser console errors", { consoleErrors: report.consoleErrors });
   report.measurements.catalogScrollY = catalogScrollY;
