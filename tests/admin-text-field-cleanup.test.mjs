@@ -27,5 +27,5 @@ test("Textareas remain readable and resizable, with consistent focus and validat
 test("Mobile fields use a 16px type size and PWA reloads the unified stylesheet", () => {
   assert.match(css, /@media\(max-width:650px\)[\s\S]*?font-size:16px/u);
   assert.match(html, /admin-mobile-pwa\.css\?v=20261204-finance-date-controls-v1/u);
-  assert.match(worker, /perfumeria-jb-admin-shell-v69/u);
+  assert.match(worker, /perfumeria-jb-admin-shell-v70/u);
 });
