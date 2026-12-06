@@ -662,6 +662,36 @@ const server = createServer(async (request, response) => {
         return;
       }
 
+      // Public analytics ingestion is acknowledged in the isolated preview only.
+      // Keep the browser QA representative without persisting events or reaching Neon.
+      if (request.method === "POST" && pathname === "/api/analytics/events") {
+        try {
+          const payload = await readJsonBody(request);
+          const eventTypes = new Set(["page_view", "product_view", "product_click", "cart_add", "whatsapp_click"]);
+          const productEventTypes = new Set(["product_view", "product_click", "cart_add"]);
+          const sessionId = String(payload.sessionId || "");
+          const validSessionId = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu.test(sessionId);
+          const validProduct = typeof payload.productId === "string" && payload.productId.trim().length > 0;
+          if (!eventTypes.has(String(payload.type || "")) || !validSessionId ||
+              (productEventTypes.has(payload.type) && !validProduct)) {
+            sendJson(response, 400, {
+              success: false,
+              error: "validation_failed",
+              message: "El evento sintético de analítica no es válido."
+            });
+            return;
+          }
+          sendJson(response, 202, { success: true, recorded: false, synthetic: true });
+        } catch (error) {
+          sendJson(response, 400, {
+            success: false,
+            error: "validation_failed",
+            message: error instanceof Error ? error.message : "El evento sintético de analítica no es válido."
+          });
+        }
+        return;
+      }
+
       // Catalog configuration writes are synthetic and isolated to this preview process.
       if (request.method === "PUT" && pathname === "/api/admin/catalog-settings") {
         if (!isSyntheticAdminRequest(request)) {
