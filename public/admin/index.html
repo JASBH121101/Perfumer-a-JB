@@ -345,10 +345,10 @@
         
         <div class="admin-operation-menu-intro"><h2 id="home-summary-menu-title">¿Qué querés consultar?</h2></div>
         <div class="catalog-module-grid home-summary-module-grid">
-          <button class="catalog-module-card" type="button" data-operation-open="analytics"><span class="catalog-module-icon" aria-hidden="true">▥</span><span><strong>Análisis del negocio</strong><small>Tráfico, conversiones y compras</small></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button>
-          <button class="catalog-module-card" type="button" data-operation-open="finance"><span class="catalog-module-icon" aria-hidden="true">$</span><span><strong>Ventas y finanzas</strong><small>Cobros, cartera y utilidad</small></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button>
-          <button class="catalog-module-card" type="button" data-operation-open="cash"><span class="catalog-module-icon" aria-hidden="true">▣</span><span><strong>Caja y arqueo</strong><small>Apertura, movimientos y cierre</small></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button>
-          <button class="catalog-module-card" type="button" data-operation-open="inventory"><span class="catalog-module-icon" aria-hidden="true">▤</span><span><strong>Inventario</strong><small>Alertas, existencias y rotación</small></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button>
+          <button class="catalog-module-card" type="button" data-operation-open="analytics"><span class="catalog-module-icon" aria-hidden="true">▥</span><span><strong>Análisis del negocio</strong></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button>
+          <button class="catalog-module-card" type="button" data-operation-open="finance"><span class="catalog-module-icon" aria-hidden="true">$</span><span><strong>Ventas y finanzas</strong></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button>
+          <button class="catalog-module-card" type="button" data-operation-open="cash"><span class="catalog-module-icon" aria-hidden="true">▣</span><span><strong>Caja y arqueo</strong></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button>
+          <button class="catalog-module-card" type="button" data-operation-open="inventory"><span class="catalog-module-icon" aria-hidden="true">▤</span><span><strong>Inventario</strong></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button>
         </div>
         </section>
 
@@ -453,6 +453,7 @@
             <p class="muted">Clientes registrados: <strong id="dashboard-total-customers">—</strong> · Activos: <strong id="dashboard-active-customers">—</strong></p>
             
             <p class="muted">Saldo por cobrar: <strong id="dashboard-credit-balance">—</strong></p>
+            <details class="admin-home-finance-note"><summary>Cómo se calcula la ganancia</summary><p class="muted">La ganancia se calcula una vez sobre la venta neta; las primas y abonos solo actualizan el saldo.</p></details>
           </div>
           <button class="button button-outline" type="button" data-admin-nav="credits">Gestionar clientes</button>
         </section>
@@ -492,7 +493,7 @@
         </header>
 <section class="admin-card admin-home-cash-register" aria-labelledby="cash-register-title">
           <div class="card-heading">
-            <div><p class="eyebrow">EFECTIVO FÍSICO</p><h2 id="cash-register-title">Apertura, cierre y arqueo de caja</h2><p class="muted">El arqueo incluye efectivo; transferencias y tarjetas no cuentan.</p></div>
+            <div><p class="eyebrow">EFECTIVO FÍSICO</p><h2 id="cash-register-title">Apertura, cierre y arqueo de caja</h2><p class="muted">Solo se cuentan pagos en efectivo. Transferencias y tarjetas quedan fuera del arqueo.</p></div>
             <span id="cash-register-status" class="muted" aria-live="polite">Consultando caja…</span>
           </div>
           <div id="cash-register-last-session" class="dashboard-finance-summary" aria-live="polite"></div>
