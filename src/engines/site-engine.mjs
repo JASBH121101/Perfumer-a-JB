@@ -5,6 +5,7 @@ import {
 } from "./nexora/index.mjs";
 
 const ACTIVE_STATUSES = new Set(["active", "published"]);
+const MAX_PUBLIC_ORDER_QUANTITY = 20;
 const isObject = value => value !== null && typeof value === "object" && !Array.isArray(value);
 const isActiveCategory = category => category?.isActive !== false && category?.is_active !== false && category?.active !== false;
 
@@ -137,22 +138,29 @@ function publicProduct(product, {
     sortOrder: Number.isInteger(product.sortOrder ?? product.sort_order) ? (product.sortOrder ?? product.sort_order) : 0,
     status: "published",
   };
-  return {
-    ...publicProduct,
-    ...projectCatalogPublication(
-      {
-        ...publicProduct,
-        // Availability is a private system field: use it to calculate the
-        // public badge without adding it to the customer-facing attributes.
-        attributes: {
-          ...publicProduct.attributes,
-          availability: product.attributes?.availability ?? product.availability,
-        },
-        stockQuantity: product.stockQuantity ?? product.stock_quantity,
+  const publication = projectCatalogPublication(
+    {
+      ...publicProduct,
+      // Availability is a private system field: use it to calculate the
+      // public badge without adding it to the customer-facing attributes.
+      attributes: {
+        ...publicProduct.attributes,
+        availability: product.attributes?.availability ?? product.availability,
       },
-      { category: catalogCategory ?? templateCategory },
-    ),
-  };
+      stockQuantity: product.stockQuantity ?? product.stock_quantity,
+    },
+    { category: catalogCategory ?? templateCategory },
+  );
+  const stockQuantity = Number(product.stockQuantity ?? product.stock_quantity ?? 0);
+  // The public API exposes only the order cap, never purchase cost or the
+  // raw inventory field. This projection is rebuilt from the latest DB row
+  // for both catalogue pages and product detail requests.
+  const maxOrderQuantity = publication.availability === "on_order"
+    ? MAX_PUBLIC_ORDER_QUANTITY
+    : publication.availability === "available" && Number.isSafeInteger(stockQuantity)
+      ? Math.max(0, Math.min(MAX_PUBLIC_ORDER_QUANTITY, stockQuantity))
+      : 0;
+  return { ...publicProduct, ...publication, maxOrderQuantity };
 }
 
 function visibleContacts(contacts = []) {
