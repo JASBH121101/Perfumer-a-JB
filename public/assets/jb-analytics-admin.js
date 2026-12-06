@@ -135,9 +135,74 @@ if (root) {
     }).join("");
   }
 
+  function formatMoney(value, currency) {
+    const code = String(currency || "").toUpperCase();
+    try {
+      return new Intl.NumberFormat("es-NI", {
+        style: "currency", currency: code, maximumFractionDigits: 2,
+      }).format(Number(value) || 0);
+    } catch {
+      return (Number(value) || 0).toLocaleString("es-NI", { maximumFractionDigits: 2 }) + " " + code;
+    }
+  }
+
+  function renderProcurement(data = {}) {
+    const summary = data.summary || {};
+    const metrics = [
+      ["Compras registradas", summary.registeredOrders],
+      ["Compras recibidas", summary.receivedOrders],
+      ["Reservas pendientes", summary.reservedOrders],
+      ["Unidades recibidas", summary.receivedUnits],
+      ["Unidades reservadas", summary.reservedUnits],
+    ];
+    $("[data-jb-analytics-purchase-kpis]").innerHTML = metrics.map(([label, value]) =>
+      '<article class="stat-card"><span>' + escapeHtml(label) + '</span><strong>' + number(value) + '</strong></article>'
+    ).join("");
+
+    const renderCurrencies = (selector, rows, emptyMessage, amountLabel) => {
+      const host = $(selector);
+      if (!host) return;
+      if (!Array.isArray(rows) || !rows.length) {
+        host.innerHTML = '<p class="muted">' + escapeHtml(emptyMessage) + '</p>';
+        return;
+      }
+      host.innerHTML = '<div class="jb-analytics-product-list">' + rows.map(row =>
+        '<article><strong>' + escapeHtml(formatMoney(row.amount, row.currency)) + '</strong>' +
+        '<span>' + number(row.orderCount) + ' ' + escapeHtml(amountLabel) + ' · ' + escapeHtml(row.currency) + '</span></article>'
+      ).join("") + '</div>';
+    };
+    renderCurrencies("[data-jb-analytics-purchase-investment]", data.investmentByCurrency,
+      "No hay mercancía recibida en este período.", "compras recibidas");
+    renderCurrencies("[data-jb-analytics-purchase-payables]", data.outstandingByCurrency,
+      "No hay saldos pendientes con proveedores.", "compras con saldo pendiente");
+
+    const renderRows = (selector, rows, emptyMessage, formatter) => {
+      const host = $(selector);
+      if (!host) return;
+      if (!Array.isArray(rows) || !rows.length) {
+        host.innerHTML = '<p class="muted">' + escapeHtml(emptyMessage) + '</p>';
+        return;
+      }
+      host.innerHTML = '<div class="jb-analytics-product-list">' + rows.map(formatter).join("") + '</div>';
+    };
+    renderRows("[data-jb-analytics-purchase-suppliers]", data.suppliers,
+      "Sin compras recibidas de proveedores en este período.", row =>
+        '<article><strong>' + escapeHtml(row.name) + '</strong><span>' + number(row.receivedUnits) +
+        ' unidades · ' + number(row.orderCount) + ' compras · ' + escapeHtml(formatMoney(row.investment, row.currency)) + '</span></article>');
+    renderRows("[data-jb-analytics-purchase-products]", data.topProducts,
+      "Todavía no hay productos recibidos en este período.", row =>
+        '<article><strong>' + escapeHtml(row.name) + '</strong><span>' + number(row.units) +
+        ' unidades · ' + number(row.orderCount) + ' compras</span></article>');
+    renderRows("[data-jb-analytics-purchase-categories]", data.categories,
+      "No hay categorías con mercancía recibida en este período.", row =>
+        '<article><strong>' + escapeHtml(row.name) + '</strong><span>' + number(row.units) +
+        ' unidades · ' + number(row.orderCount) + ' compras</span></article>');
+  }
+
   function renderDashboard(data) {
     const summary = data.summary || {};
     renderMetricCards(summary);
+    renderProcurement(data.procurement || {});
     renderFunnel(data.funnel);
     renderProducts(data.topProducts);
     renderBars("[data-jb-analytics-sources]", data.trafficSources, {
@@ -179,7 +244,7 @@ if (root) {
       const result = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(result.message || "No se pudieron cargar las estadísticas.");
       renderDashboard(result.dashboard || {});
-      setStatus("Período: " + from + " a " + to + ". Los datos se actualizan al solicitar el reporte.");
+      setStatus("Período: " + from + " a " + to + ".");
     } catch (error) {
       setStatus(error instanceof Error ? error.message : "No se pudieron cargar las estadísticas.", true);
     } finally {
@@ -201,6 +266,9 @@ if (root) {
     if (home) observer.observe(home, { attributes: true, attributeFilter: ["hidden"] });
     dashboard.addEventListener("jb:admin-module-change", event => {
       if (event.detail?.module === "home") void loadDashboard();
+    });
+    dashboard.addEventListener("jb:admin-operation-view-change", event => {
+      if (event.detail?.module === "home" && event.detail?.view === "analytics") void loadDashboard();
     });
     maybeLoad();
   }

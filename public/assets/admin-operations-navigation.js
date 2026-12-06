@@ -2,7 +2,7 @@ function initializeAdminOperationNavigation() {
   const dashboard = document.querySelector("#dashboard");
   if (!dashboard || dashboard.dataset.operationNavigationInitialized === "true") return;
 
-  const modules = ["sales", "expenses", "credits", "pdf", "settings"];
+  const modules = ["home", "sales", "expenses", "credits", "pdf", "settings"];
   const panels = new Map(modules.map(key => [
     key,
     dashboard.querySelector('[data-admin-panel="' + key + '"]')
@@ -23,6 +23,9 @@ function initializeAdminOperationNavigation() {
       section.hidden = section !== target;
     });
     panel.dataset.activeOperation = view;
+    dashboard.dispatchEvent(new CustomEvent("jb:admin-operation-view-change", {
+      detail: { module, view }
+    }));
 
     if (focusTarget) {
       if (view === "menu") {

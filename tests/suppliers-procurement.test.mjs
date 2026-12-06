@@ -65,7 +65,7 @@ test("Inventory intelligence combines recent physical sales and excludes histori
   assert.ok(repository.includes("calculateInventoryReplenishment({ stock, unitsSold: units30d })"));
   assert.equal(repository.includes("Math.max(threshold * 2"), false);
   assert.match(repository, /reorderCoverageDays/u);
-  assert.match(html, /Objetivo de 14 días, basado en ventas de los últimos 30/u);
+  assert.match(html, /Meta de 14 días con ventas de los últimos 30/u);
   assert.match(js, /Reposición · 14 días/u);
   assert.match(repository, /last_supplier_name/u);
 });

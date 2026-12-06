@@ -12,10 +12,10 @@
   <link rel="apple-touch-icon" href="../assets/pwa-admin-apple-touch-icon.png" sizes="180x180" type="image/png">
   <title>Administración — Perfumería JB</title>
   <link rel="stylesheet" href="../assets/styles.css?v=20261202-image-framing-gallery-v1">
-  <link rel="stylesheet" href="../assets/admin-mobile-pwa.css?v=20261206-jb-analytics-g3-v1">
+  <link rel="stylesheet" href="../assets/admin-mobile-pwa.css?v=20261206-jb-analytics-g3-v1&procurement=20261206-insights&summary=20261206-compact-v1">
   <link rel="stylesheet" href="../assets/catalog-sharing.css?v=20261205-availability-and-viewer-v1">
   <script src="../assets/runtime-config.js"></script>
-  <script type="module" src="../assets/admin-operations-navigation.js?v=20261130-settings-operations-v1"></script>
+  <script type="module" src="../assets/admin-operations-navigation.js?v=20261206-summary-submenus-v1"></script>
   <script type="module" src="../assets/admin-navigation.js?v=20261130-finance-operations-v1"></script>
   <script type="module" src="../assets/admin-catalog-navigation.js?v=20261130-finance-operations-v1"></script>
   <script type="module" src="../assets/admin-v2.js?v=20261206-smart-inventory-f3-f4-v1"></script>
@@ -331,22 +331,39 @@
           <div id="operating-expenses-list" class="operating-expenses-list" aria-live="polite"><p class="muted">Cargando gastos…</p></div>
         </section></section>
       </section>
-      <section id="admin-panel-home" class="admin-module admin-home-dashboard" data-admin-panel="home" role="region" aria-labelledby="admin-nav-home">
+      <section id="admin-panel-home" class="admin-module admin-home-dashboard" data-admin-panel="home" role="region" aria-labelledby="admin-nav-home"><section class="admin-operation-view admin-operation-menu admin-home-summary-menu" data-operation-view="menu" role="region" aria-labelledby="home-summary-menu-title">
+
         <div class="admin-home-heading">
-          <div><p class="eyebrow">VISTA GENERAL</p><h2>Resumen del catálogo</h2></div>
-          <div class="admin-home-actions"><button class="button button-outline" type="button" data-admin-nav="catalog">Gestionar productos</button><button class="button button-dark" type="button" data-admin-nav="sales" data-open-sale-form>Registrar una venta</button></div>
+          <div><p class="eyebrow">VISTA GENERAL</p><h2>Resumen general</h2></div>
+          <div class="admin-home-actions"><button class="button button-outline" type="button" data-admin-nav="catalog">Gestionar productos</button><button class="button button-dark" type="button" data-admin-nav="sales" data-open-sale-form>Registrar venta</button></div>
         </div>
-        <div class="stats-grid" aria-label="Estado de los productos">
+        <div class="stats-grid" aria-label="Indicadores del catálogo">
           <article class="stat-card"><span>Productos</span><strong id="stat-products">0</strong></article>
           <article class="stat-card"><span>Publicados</span><strong id="stat-published">0</strong></article>
           <article class="stat-card"><span>Borradores</span><strong id="stat-drafts">0</strong></article>
         </div>
-        <section class="admin-card jb-analytics-card" data-jb-analytics-root aria-labelledby="jb-analytics-title">
+        
+        <div class="admin-operation-menu-intro"><h2 id="home-summary-menu-title">¿Qué querés consultar?</h2></div>
+        <div class="catalog-module-grid home-summary-module-grid">
+          <button class="catalog-module-card" type="button" data-operation-open="analytics"><span class="catalog-module-icon" aria-hidden="true">▥</span><span><strong>Análisis del negocio</strong></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button>
+          <button class="catalog-module-card" type="button" data-operation-open="finance"><span class="catalog-module-icon" aria-hidden="true">$</span><span><strong>Ventas y finanzas</strong></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button>
+          <button class="catalog-module-card" type="button" data-operation-open="cash"><span class="catalog-module-icon" aria-hidden="true">▣</span><span><strong>Caja y arqueo</strong></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button>
+          <button class="catalog-module-card" type="button" data-operation-open="inventory"><span class="catalog-module-icon" aria-hidden="true">▤</span><span><strong>Inventario</strong></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button>
+        </div>
+        </section>
+
+        <section class="admin-operation-view" data-operation-view="analytics" hidden role="region" aria-labelledby="home-analytics-title">
+
+        <header class="admin-operation-subview-heading">
+          <button class="button button-outline admin-operation-back" type="button" data-operation-back aria-label="Volver al resumen">← Resumen</button>
+          <div><p class="eyebrow">ANÁLISIS</p><h2 id="home-analytics-title">Análisis del negocio</h2></div>
+        </header>
+<section class="admin-card jb-analytics-card" data-jb-analytics-root aria-labelledby="jb-analytics-title">
           <div class="card-heading jb-analytics-heading">
             <div>
               <p class="eyebrow">TRÁFICO Y CONVERSIÓN</p>
               <h2 id="jb-analytics-title">JB Analytics</h2>
-              <p class="muted">Actividad del catálogo y ventas registradas, sin confundir clics de contacto con compras.</p>
+              <p class="muted">Tráfico, conversiones y compras a proveedores.</p>
             </div>
             <label class="jb-analytics-period">Período
               <select data-jb-analytics-period>
@@ -361,9 +378,13 @@
             <article class="stat-card"><span>Visitas</span><strong>—</strong></article>
             <article class="stat-card"><span>Sesiones</span><strong>—</strong></article>
             <article class="stat-card"><span>Productos vistos</span><strong>—</strong></article>
+            <article class="stat-card"><span>Clics en productos</span><strong>—</strong></article>
             <article class="stat-card"><span>Agregados al pedido</span><strong>—</strong></article>
             <article class="stat-card"><span>Clics a WhatsApp</span><strong>—</strong></article>
-            <article class="stat-card"><span>Ventas confirmadas</span><strong>—</strong></article>
+            <article class="stat-card"><span>Pedidos registrados</span><strong>—</strong></article>
+            <article class="stat-card"><span>Ventas cobradas</span><strong>—</strong></article>
+            <article class="stat-card"><span>Crédito / por cobrar</span><strong>—</strong></article>
+            <article class="stat-card"><span>Unidades registradas</span><strong>—</strong></article>
           </div>
           <div class="jb-analytics-grid">
             <section class="jb-analytics-subcard">
@@ -391,33 +412,64 @@
               <div data-jb-analytics-whatsapp><p class="muted">Esperando datos…</p></div>
             </section>
           </div>
-          <p class="muted jb-analytics-privacy">Privacidad: se registran eventos asociados a un identificador aleatorio por pestaña y la ruta del catálogo; el dashboard los agrupa al consultarlos. Puede usarse ubicación aproximada de Cloudflare. No se guardan IP, User-Agent completo, referer completo ni GPS. Los clics a WhatsApp no se cuentan como ventas; las ventas confirmadas provienen del registro de ventas del Admin.</p>
+          <section class="jb-analytics-procurement" aria-labelledby="jb-analytics-procurement-title">
+            <div class="jb-analytics-procurement-heading">
+              <p class="eyebrow">COMPRAS Y ABASTECIMIENTO</p>
+              <h3 id="jb-analytics-procurement-title">Control de compras a proveedores</h3>
+              <p class="muted">Compras por fecha de registro; mercancía recibida por fecha de recepción. Los saldos pendientes son actuales.</p>
+            </div>
+            <div class="jb-analytics-kpis" data-jb-analytics-purchase-kpis>
+              <article class="stat-card"><span>Compras registradas</span><strong>—</strong></article>
+              <article class="stat-card"><span>Compras recibidas</span><strong>—</strong></article>
+              <article class="stat-card"><span>Reservas pendientes</span><strong>—</strong></article>
+              <article class="stat-card"><span>Unidades recibidas</span><strong>—</strong></article>
+              <article class="stat-card"><span>Unidades reservadas</span><strong>—</strong></article>
+            </div>
+            <div class="jb-analytics-grid jb-analytics-procurement-grid">
+              <section class="jb-analytics-subcard"><h3>Inversión en mercancía recibida</h3><div data-jb-analytics-purchase-investment><p class="muted">Esperando datos…</p></div></section>
+              <section class="jb-analytics-subcard"><h3>Saldo pendiente a proveedores</h3><div data-jb-analytics-purchase-payables><p class="muted">Esperando datos…</p></div></section>
+              <section class="jb-analytics-subcard"><h3>Proveedores con más abastecimiento</h3><div data-jb-analytics-purchase-suppliers><p class="muted">Esperando datos…</p></div></section>
+              <section class="jb-analytics-subcard"><h3>Productos más recibidos</h3><div data-jb-analytics-purchase-products><p class="muted">Esperando datos…</p></div></section>
+              <section class="jb-analytics-subcard"><h3>Abastecimiento por categoría</h3><div data-jb-analytics-purchase-categories><p class="muted">Esperando datos…</p></div></section>
+            </div>
+          </section>
+          <details class="jb-analytics-privacy-details"><summary>Privacidad y uso de datos</summary><p class="muted jb-analytics-privacy">Privacidad: se registran eventos asociados a un identificador aleatorio por pestaña y la ruta del catálogo; el dashboard los agrupa al consultarlos. Puede usarse ubicación aproximada de Cloudflare. No se guardan IP, User-Agent completo, referer completo ni GPS. Los clics a WhatsApp no se cuentan como ventas; los pedidos, cobros y saldos provienen del registro de ventas del Admin.</p></details>
         </section>
 
 
-        <section class="admin-card admin-home-credit-summary" aria-labelledby="admin-home-credit-title">
+        
+        </section>
+
+        <section class="admin-operation-view" data-operation-view="finance" hidden role="region" aria-labelledby="home-finance-title">
+
+        <header class="admin-operation-subview-heading">
+          <button class="button button-outline admin-operation-back" type="button" data-operation-back aria-label="Volver al resumen">← Resumen</button>
+          <div><p class="eyebrow">FINANZAS</p><h2 id="home-finance-title">Ventas y finanzas</h2></div>
+        </header>
+<section class="admin-card admin-home-credit-summary" aria-labelledby="admin-home-credit-title">
           <div class="admin-home-credit-copy">
             <p class="eyebrow">CLIENTES</p>
             <h3 id="admin-home-credit-title">Cartera de clientes</h3>
             <p class="muted">Clientes registrados: <strong id="dashboard-total-customers">—</strong> · Activos: <strong id="dashboard-active-customers">—</strong></p>
-            <small class="muted">La ganancia se calcula una vez sobre la venta neta; las primas y abonos solo actualizan el saldo.</small>
-            <p class="muted">Saldo por cobrar: <strong id="dashboard-credit-balance">—</strong></p><small></small>
+            
+            <p class="muted">Saldo por cobrar: <strong id="dashboard-credit-balance">—</strong></p>
+            <details class="admin-home-finance-note"><summary>Cómo se calcula la ganancia</summary><p class="muted">La ganancia se calcula una vez sobre la venta neta; las primas y abonos solo actualizan el saldo.</p></details>
           </div>
           <button class="button button-outline" type="button" data-admin-nav="credits">Gestionar clientes</button>
         </section>
 
         <section class="admin-card admin-home-finance-summary" aria-labelledby="dashboard-finance-title">
           <div class="card-heading">
-            <div><p class="eyebrow">RESULTADOS DEL NEGOCIO</p><h2 id="dashboard-finance-title">Resumen financiero</h2><p class="muted">Ventas, cobros, cuentas pendientes y utilidad, sin mezclar monedas.</p></div>
+            <div><p class="eyebrow">RESULTADOS DEL NEGOCIO</p><h2 id="dashboard-finance-title">Resumen financiero</h2><p class="muted">Ventas, cobros, saldos y utilidad por moneda.</p></div>
             <button class="button button-outline" type="button" data-admin-nav="sales">Ver ventas</button>
           </div>
           <div id="dashboard-finance-summary" class="dashboard-finance-summary" aria-live="polite"><p class="muted">Cargando resultados…</p></div>
-          <p class="muted dashboard-finance-note">La utilidad neta descuenta costo de mercancía, gastos vinculados a ventas y gastos operativos registrados en el libro de gastos.</p>
+          <p class="muted dashboard-finance-note">La utilidad neta descuenta el costo de mercancía y los gastos registrados.</p>
         </section>
 
         <section class="admin-card admin-home-finance-reconciliation" aria-labelledby="finance-reconciliation-title">
           <div class="card-heading">
-            <div><p class="eyebrow">CAJA Y CONTROL CONTABLE</p><h2 id="finance-reconciliation-title">Caja, conciliación y consolidado</h2><p class="muted">Movimientos reales por método de pago y resultados con snapshots de moneda base.</p></div>
+            <div><p class="eyebrow">CAJA Y CONTROL CONTABLE</p><h2 id="finance-reconciliation-title">Caja, conciliación y consolidado</h2><p class="muted">Caja, pagos y conciliación en moneda base.</p></div>
             <label>Período<select id="finance-reconciliation-period"><option value="all">Todo el historial</option><option value="30d">Últimos 30 días</option><option value="month">Mes actual</option></select></label>
           </div>
           <div id="finance-consolidated-summary" class="dashboard-finance-summary" aria-live="polite"><p class="muted">Cargando consolidado contable…</p></div>
@@ -427,19 +479,28 @@
           <div id="finance-reconciliation-checks" class="dashboard-finance-summary" aria-live="polite"><p class="muted">Comprobando libros…</p></div>
           <h3>Registro de tasas aplicadas</h3>
           <div id="finance-rate-audit" class="dashboard-finance-summary" aria-live="polite"><p class="muted">Cargando snapshots…</p></div>
-          <p id="finance-unconverted-note" class="muted">Los movimientos históricos sin snapshot contable se conservan en su moneda original y no se convierten con la tasa actual.</p>
+          <p id="finance-unconverted-note" class="muted">Los movimientos sin conversión histórica se conservan en su moneda original.</p>
         </section>
 
-        <section class="admin-card admin-home-cash-register" aria-labelledby="cash-register-title">
+        
+        </section>
+
+        <section class="admin-operation-view" data-operation-view="cash" hidden role="region" aria-labelledby="home-cash-title">
+
+        <header class="admin-operation-subview-heading">
+          <button class="button button-outline admin-operation-back" type="button" data-operation-back aria-label="Volver al resumen">← Resumen</button>
+          <div><p class="eyebrow">CAJA</p><h2 id="home-cash-title">Caja y arqueo</h2></div>
+        </header>
+<section class="admin-card admin-home-cash-register" aria-labelledby="cash-register-title">
           <div class="card-heading">
-            <div><p class="eyebrow">EFECTIVO FÍSICO</p><h2 id="cash-register-title">Apertura, cierre y arqueo de caja</h2><p class="muted">El saldo esperado se calcula solo con pagos en efectivo. Transferencias y tarjetas quedan fuera del conteo físico.</p></div>
+            <div><p class="eyebrow">EFECTIVO FÍSICO</p><h2 id="cash-register-title">Apertura, cierre y arqueo de caja</h2><p class="muted">Solo se cuentan pagos en efectivo. Transferencias y tarjetas quedan fuera del arqueo.</p></div>
             <span id="cash-register-status" class="muted" aria-live="polite">Consultando caja…</span>
           </div>
           <div id="cash-register-last-session" class="dashboard-finance-summary" aria-live="polite"></div>
 
           <section id="cash-register-opening-panel" class="admin-card" aria-labelledby="cash-register-opening-title" hidden>
             <div class="card-heading"><div><p class="eyebrow">INICIO DE TURNO</p><h3 id="cash-register-opening-title">Abrir caja</h3></div></div>
-            <p class="muted">Contá el efectivo físico inicial por moneda. Ingresá el total contado para cada moneda habilitada.</p>
+            <p class="muted">Ingresá el efectivo inicial de cada moneda.</p>
             <form id="cash-register-open-form" class="form-grid">
               <div id="cash-register-opening-counts" class="field-wide form-grid"></div>
               <label class="field-wide">Nota de apertura (opcional)<input name="note" type="text" maxlength="500"></label>
@@ -451,7 +512,7 @@
             <div class="card-heading"><div><p class="eyebrow">TURNO ACTIVO</p><h3 id="cash-register-active-title">Saldo esperado por moneda</h3></div></div>
             <div id="cash-register-balance-summary" class="dashboard-finance-summary" aria-live="polite"></div>
             <h3>Ingresos y retiros manuales</h3>
-            <p class="muted">Usá esto para movimientos físicos no registrados como cobro o gasto. No modifica utilidad ni ventas.</p>
+            <p class="muted">Registra movimientos físicos sin alterar ventas ni utilidad.</p>
             <form id="cash-register-adjustment-form" class="form-grid">
               <label>Movimiento<select name="direction" required><option value="inflow">Entrada de efectivo</option><option value="outflow">Retiro de efectivo</option></select></label>
               <label>Moneda<select id="cash-register-adjustment-currency" name="currency" required></select></label>
@@ -464,31 +525,40 @@
             <div id="cash-register-movements" class="dashboard-finance-summary" aria-live="polite"></div>
             <div class="divider" role="separator"></div>
             <h3>Cerrar caja y realizar arqueo</h3>
-            <p class="muted">Contá nuevamente el efectivo físico. El sistema calculará sobrante o faltante frente al saldo esperado.</p>
+            <p class="muted">Ingresá el efectivo contado; se calculará la diferencia.</p>
             <form id="cash-register-close-form" class="form-grid">
               <div id="cash-register-closing-counts" class="field-wide form-grid"></div>
               <label class="field-wide">Nota de cierre (opcional)<input name="note" type="text" maxlength="500"></label>
               <div class="field-wide form-actions"><button class="button button-dark" type="submit">Cerrar caja y guardar arqueo</button><p id="cash-register-closing-message" class="form-message" role="status" aria-live="polite"></p></div>
             </form>
           </section>
-          <p class="muted">El cierre conserva el resultado por moneda. Un sobrante o faltante es una diferencia de arqueo, no un ingreso o gasto contable automático.</p>
+          <p class="muted">Las diferencias de arqueo no generan ingresos ni gastos contables.</p>
         </section>
 
-        <section class="admin-card inventory-stock-alerts-card" aria-labelledby="inventory-stock-alerts-title">
+        
+        </section>
+
+        <section class="admin-operation-view" data-operation-view="inventory" hidden role="region" aria-labelledby="home-inventory-title">
+
+        <header class="admin-operation-subview-heading">
+          <button class="button button-outline admin-operation-back" type="button" data-operation-back aria-label="Volver al resumen">← Resumen</button>
+          <div><p class="eyebrow">INVENTARIO</p><h2 id="home-inventory-title">Inventario</h2></div>
+        </header>
+<section class="admin-card inventory-stock-alerts-card" aria-labelledby="inventory-stock-alerts-title">
           <div class="card-heading"><div><p class="eyebrow">PRIORIDAD</p><h2 id="inventory-stock-alerts-title">Alertas de inventario</h2></div></div>
-          <p class="muted admin-home-hint">Productos agotados o con existencias por debajo del umbral configurado.</p>
+          <p class="muted admin-home-hint">Agotados o por debajo del mínimo configurado.</p>
           <div id="inventory-stock-alerts" class="inventory-stock-alerts" aria-live="polite"><p class="muted">Revisando existencias…</p></div>
         </section>
 
         <section class="admin-card inventory-dashboard" aria-labelledby="inventory-summary-title" hidden>
           <div class="card-heading"><div><p class="eyebrow">CAPITAL Y RENTABILIDAD</p><h2 id="inventory-summary-title">Resumen de inventario</h2></div></div>
-          <p class="muted admin-home-hint">Importes separados por moneda · ganancia bruta potencial.</p>
+          <p class="muted admin-home-hint">Valores por moneda y ganancia bruta potencial.</p>
           <div id="inventory-summary-cards" class="inventory-summary-cards" aria-live="polite"></div>
         </section>
 
         <details id="inventory-insights" class="admin-card admin-home-insights" hidden>
           <summary class="admin-home-details-summary">
-            <span><span class="eyebrow">ANÁLISIS</span><strong>Distribución del inventario</strong><small>Consultá tipos, capital y público en gráficos compactos.</small></span>
+            <span><span class="eyebrow">ANÁLISIS</span><strong>Distribución del inventario</strong><small>Tipos, inversión y público.</small></span>
             <span id="inventory-insights-count" class="admin-home-details-count">Ver gráficos</span>
           </summary>
           <div class="admin-home-chart-grid">
@@ -509,7 +579,7 @@
 
         <details id="inventory-intelligence" class="admin-card inventory-intelligence" hidden>
           <summary class="admin-home-details-summary">
-            <span><span class="eyebrow">REPOSICIÓN Y ROTACIÓN</span><strong>Inteligencia de inventario</strong><small>Objetivo de 14 días, basado en ventas de los últimos 30.</small></span>
+            <span><span class="eyebrow">REPOSICIÓN Y ROTACIÓN</span><strong>Inteligencia de inventario</strong><small>Meta de 14 días con ventas de los últimos 30.</small></span>
             <span id="inventory-intelligence-count" class="admin-home-details-count">Ver análisis</span>
           </summary>
           <div id="inventory-intelligence-summary" class="inventory-intelligence-summary" aria-live="polite"></div>
@@ -517,16 +587,16 @@
             <table><thead><tr><th>Producto</th><th>Stock</th><th>Vendidos · 30 días</th><th>Cobertura</th><th>Reponer · 14 d</th><th>Último proveedor</th><th>Último costo</th></tr></thead>
             <tbody id="inventory-intelligence-table"></tbody></table>
           </div>
-          <p class="muted inventory-intelligence-note">Sin ventas en los últimos 30 días, la sugerencia es 0. Es una referencia, no una orden de compra.</p>
+          <p class="muted inventory-intelligence-note">Sin ventas en 30 días, la sugerencia es 0; no genera una orden de compra.</p>
           <section class="inventory-rotation-panel" aria-labelledby="inventory-rotation-title">
             <div class="card-heading inventory-rotation-heading">
-              <div><p class="eyebrow">MOVIMIENTO REAL</p><h3 id="inventory-rotation-title">Rotación de inventario</h3><p class="muted">Unidades vendidas ÷ promedio ponderado de existencias durante el período.</p></div>
+              <div><p class="eyebrow">MOVIMIENTO REAL</p><h3 id="inventory-rotation-title">Rotación de inventario</h3><p class="muted">Unidades vendidas ÷ stock promedio del período.</p></div>
               <label class="inventory-rotation-period">Período<select id="inventory-rotation-days" aria-label="Período para calcular la rotación"><option value="30">Últimos 30 días</option><option value="60">Últimos 60 días</option><option value="90">Últimos 90 días</option></select></label>
             </div>
             <div id="inventory-rotation-summary" class="inventory-rotation-summary" aria-live="polite"><p class="muted">Calculando rotación…</p></div>
             <p id="inventory-rotation-quality" class="inventory-rotation-quality" role="status" aria-live="polite"></p>
             <div class="table-wrap admin-table-wrap"><table><thead><tr><th>Producto</th><th>Stock actual</th><th>Stock promedio</th><th>Unidades vendidas</th><th>Rotación</th><th>Días por vuelta</th><th>Comportamiento</th></tr></thead><tbody id="inventory-rotation-table"><tr><td colspan="7" class="muted">Cargando rotación…</td></tr></tbody></table></div>
-            <p class="muted inventory-intelligence-note">La rotación se expresa en unidades, no en dinero. Un resultado de 1,0× significa que se vendió el equivalente al stock promedio del período.</p>
+            <p class="muted inventory-intelligence-note">La rotación se mide en unidades. Un resultado de 1,0× equivale al stock promedio del período.</p>
           </section>
         </details>
 
@@ -541,9 +611,9 @@
           </div>
           <p id="stock-movements-message" class="form-message" role="status" aria-live="polite"></p>
         </details>
-      </section>
-
-      <section id="admin-panel-catalog" class="admin-module" data-admin-panel="catalog" role="region" aria-labelledby="admin-nav-catalog">
+      
+        </section>
+      </section><section id="admin-panel-catalog" class="admin-module" data-admin-panel="catalog" role="region" aria-labelledby="admin-nav-catalog">
         <section id="catalog-menu" class="admin-card catalog-module-menu" aria-labelledby="catalog-menu-title">
           <header class="catalog-menu-heading"><p class="eyebrow">OPERACIONES</p><h2 id="catalog-menu-title">Catálogo</h2></header>
           <div class="catalog-module-grid">
@@ -991,7 +1061,7 @@
       </section>
     </section>
   </main>
-  <script type="module" src="../assets/jb-analytics-admin.js?v=20261206-jb-analytics-g3-v1"></script>
+  <script type="module" src="../assets/jb-analytics-admin.js?v=20261206-procurement-insights-v1&summary=20261206-compact-v1"></script>
   <script type="module" src="../assets/admin-pwa-install.js?v=20261121-admin-pwa-v1"></script>
 </body>
 </html>
