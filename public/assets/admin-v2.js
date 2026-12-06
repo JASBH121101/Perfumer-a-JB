@@ -1652,7 +1652,7 @@ function openEditor(product=null) {
   form.elements.name.value=product?.name||"";
   form.elements.categoryId.value=categoryId;
   form.elements.description.value=product?.description||"";
-  const availability=String(product?.attributes?.availability??"").normalize("NFD").replace(/[\\u0300-\\u036f]/gu,"").toLocaleLowerCase("es").replace(/[\\s-]+/gu,"_");
+  const availability=String(product?.attributes?.availability??"").normalize("NFD").replace(/[\u0300-\u036f]/gu,"").toLocaleLowerCase("es").replace(/[\s-]+/gu,"_");
   const manualAvailability=["on_order","bajo_pedido","por_encargo","pedido","out_of_stock","agotado","sin_stock"].includes(availability);
   form.elements["attribute:availabilityMode"].value=product?.attributes?.availabilityMode==="manual"||(!product?.attributes?.availabilityMode&&manualAvailability)?"manual":"automatic";
   form.elements["attribute:availability"].value=["on_order","bajo_pedido","por_encargo","pedido"].includes(availability)?"on_order":["out_of_stock","agotado","sin_stock"].includes(availability)?"out_of_stock":"available";
