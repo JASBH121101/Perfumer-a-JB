@@ -65,8 +65,10 @@ if (root) {
       ["Clics en productos", summary.productClicks],
       ["Agregados al pedido", summary.cartAdds],
       ["Clics a WhatsApp", summary.whatsappClicks],
-      ["Ventas confirmadas", summary.confirmedSales],
-      ["Unidades confirmadas", summary.confirmedUnits],
+      ["Pedidos registrados", summary.registeredSales],
+      ["Ventas cobradas", summary.paidSales],
+      ["Crédito / por cobrar", summary.receivableSales],
+      ["Unidades registradas", summary.registeredUnits],
     ];
     $("[data-jb-analytics-kpis]").innerHTML = metrics.map(([label, value]) =>
       '<article class="stat-card"><span>' + escapeHtml(label) + '</span><strong>' + number(value) + '</strong></article>'
