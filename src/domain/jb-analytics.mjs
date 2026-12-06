@@ -7,7 +7,6 @@ const EVENT_TYPES = new Set([
 ]);
 const PRODUCT_EVENT_TYPES = new Set(["product_view", "product_click", "cart_add"]);
 const SESSION_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
-const SAFE_SOURCE_PATTERN = /^[a-z0-9._-]{1,60}$/u;
 
 function safeLabel(value, maxLength = 80) {
   if (typeof value !== "string") return null;
@@ -38,7 +37,7 @@ function classifySource(utmSource, referer, origin) {
   if (refererHost && originHost && refererHost === originHost && !candidate) return "internal";
   if (/google|bing|yahoo|duckduckgo|search/iu.test(source)) return "search";
   if (/facebook|instagram|tiktok|twitter|(^|\.)x\.com|pinterest|youtube/iu.test(source)) return "social";
-  if (/whatsapp/iu.test(source)) return "whatsapp";
+  if (/(whatsapp|wa\\.me|whatsapp\\.com)/iu.test(source)) return "whatsapp";
   if (candidate) return "campaign";
   return "referral";
 }
@@ -112,7 +111,7 @@ export function normalizeAnalyticsEvent(input, {
     deviceType: classifyDevice(userAgent),
     countryCode: /^[A-Z]{2}$/u.test(String(cf?.country ?? "").toUpperCase())
       ? String(cf.country).toUpperCase() : null,
-    region: normalizeCoordinateLabel(cf?.regionCode || cf?.region),
+    region: normalizeCoordinateLabel(cf?.region || cf?.regionCode),
     city: normalizeCoordinateLabel(cf?.city),
     contactChannel,
     createdAt: timestamp.toISOString(),
