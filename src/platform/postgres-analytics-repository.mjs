@@ -84,7 +84,8 @@ export class PostgresAnalyticsRepository {
           COUNT(*) FILTER (WHERE e.event_type = 'product_view')::integer AS views,
           COUNT(*) FILTER (WHERE e.event_type = 'product_click')::integer AS clicks,
           COUNT(*) FILTER (WHERE e.event_type = 'cart_add')::integer AS cart_adds,
-          COUNT(*) FILTER (WHERE e.event_type IN ('product_view','product_click','cart_add'))::integer AS interest
+          COUNT(*) FILTER (WHERE e.event_type = 'whatsapp_click')::integer AS whatsapp_clicks,
+          COUNT(*) FILTER (WHERE e.event_type IN ('product_view','product_click','cart_add','whatsapp_click'))::integer AS interest
         FROM analytics_events e
         INNER JOIN products p ON p.id = e.product_id
         WHERE e.${where}
@@ -151,6 +152,7 @@ export class PostgresAnalyticsRepository {
         views: Number(row.views ?? 0),
         clicks: Number(row.clicks ?? 0),
         cartAdds: Number(row.cart_adds ?? 0),
+        whatsappClicks: Number(row.whatsapp_clicks ?? 0),
         interest: Number(row.interest ?? 0),
       })),
       trafficSources: sourceRows.map(row => ({ source: String(row.source), visits: Number(row.visits ?? 0) })),
