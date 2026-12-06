@@ -7,7 +7,7 @@ Fecha: 2026-12-06
 - Los productos nuevos trabajan en modo `automatic` por defecto.
 - En modo automático, el estado público se deriva de existencias: cantidad mayor que cero = `Disponible`; cero = `Bajo pedido`.
 - Los movimientos de stock de ventas, ventas en lote, anulaciones/reversiones y recepción de compras recalculan el estado dentro del mismo SQL que modifica el inventario.
-- El modo y estado manual permiten conservar `Disponible`, `Bajo pedido` o `Agotado` sin que la reposición reemplace la decisión del Admin.
+- El modo manual conserva `Bajo pedido` y `Agotado` ante movimientos y reposiciones. Si una venta agota la última unidad de un estado manual `Disponible`, el estado efectivo pasa a `Bajo pedido` por seguridad; el Admin puede volver a marcar `Disponible` después de reponer stock.
 - Los productos heredados con `Bajo pedido` o `Agotado` explícito y sin modo se tratan como manuales para evitar cambiar decisiones previas silenciosamente.
 - El Admin expone los dos controles y actualiza el estado de la disponibilidad manual en función del modo elegido.
 
