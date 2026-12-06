@@ -130,12 +130,18 @@ export function initializeCatalogCommercialUI({
     const contact = getPrimaryPublicWhatsAppContact();
     if (sendButton) {
       if (contact) {
+        sendButton.dataset.contactChannel = String(contact.label || "").toLowerCase().includes("claro") ? "claro" :
+          String(contact.label || "").toLowerCase().includes("tigo") ? "tigo" : "otro";
+        if (orderCart.length === 1) sendButton.dataset.productId = String(orderCart[0].id || "") || "";
+        else delete sendButton.dataset.productId;
         sendButton.href = buildCatalogOrderWhatsAppUrl(contact.phone, orderCart, {
           catalogUrl: location.origin + location.pathname,
         });
         sendButton.hidden = false;
       } else {
         sendButton.hidden = true;
+        delete sendButton.dataset.contactChannel;
+      delete sendButton.dataset.productId;
       }
     }
   }
@@ -172,6 +178,7 @@ export function initializeCatalogCommercialUI({
         return false;
       }
       existing.quantity += 1;
+      existing.id = product.id || existing.id || null;
       existing.price = priceText(product);
     } else {
       if (orderCart.length >= 20) {
@@ -179,6 +186,7 @@ export function initializeCatalogCommercialUI({
         return false;
       }
       orderCart.push({
+        id: product.id || null,
         slug,
         name,
         price: priceText(product),
@@ -189,6 +197,9 @@ export function initializeCatalogCommercialUI({
       });
     }
     renderOrderCart();
+    window.dispatchEvent(new CustomEvent("jb:analytics-track", {
+      detail: { type: "cart_add", productId: product.id || null },
+    }));
     const productPage = $("#product-page");
     if (productPage && !productPage.hidden) onProductAdded();
     openOrderDialog();

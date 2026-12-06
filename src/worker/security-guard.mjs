@@ -151,3 +151,13 @@ export function checkPublicMediaRateLimit(request, env) {
     scope: "public-media",
   });
 }
+
+
+/** Reuse the existing public catalogue limiter with a separate analytics-ingest scope. */
+export function checkPublicAnalyticsRateLimit(request, env) {
+  return checkPublicRateLimit(request, env, {
+    bindingName: "CATALOG_RATE_LIMIT",
+    namespace: "perfumeria-jb-public",
+    scope: "analytics-ingest",
+  });
+}

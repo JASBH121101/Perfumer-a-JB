@@ -354,7 +354,8 @@ function isSyntheticAdminRequest(request) {
 // protected by the synthetic owner session; production routes are unchanged.
 function isSyntheticReadOnlyAdminRequest(request, pathname) {
   if (request.method !== "GET") return false;
-  return pathname === "/api/admin/suppliers" ||
+  return pathname === "/api/admin/analytics/dashboard" ||
+    pathname === "/api/admin/suppliers" ||
     pathname === "/api/admin/purchases" ||
     pathname === "/api/admin/inventory/intelligence" ||
     pathname === "/api/admin/inventory/rotation" ||
@@ -395,6 +396,38 @@ function apiResponse(pathname, url) {
   if (pathname === "/api/auth/setup-status") return { setupRequired: false };
   if (pathname === "/api/admin/bootstrap-data") {
     return { ...adminBootstrap, products: syntheticProducts, settings: { ...adminBootstrap.settings, ...catalogSettings, storefront: { ...storefrontSettings } }, currencySettings: { ...currencySettings } };
+  }
+  if (pathname === "/api/admin/analytics/dashboard") {
+    const from = url.searchParams.get("from") || "";
+    const to = url.searchParams.get("to") || "";
+    const summary = {
+      visits: 0, sessions: 0, productViews: 0, productClicks: 0,
+      cartAdds: 0, whatsappClicks: 0, confirmedSales: 0, confirmedUnits: 0
+    };
+    return {
+      success: true,
+      dashboard: {
+        range: { from, to },
+        summary,
+        funnel: [
+          { key: "visits", label: "Visitas", value: 0 },
+          { key: "productViews", label: "Productos vistos", value: 0 },
+          { key: "cartAdds", label: "Agregados al pedido", value: 0 },
+          { key: "whatsappClicks", label: "Clics a WhatsApp", value: 0 }
+        ],
+        topProducts: [],
+        trafficSources: [],
+        devices: [],
+        geography: [],
+        whatsappChannels: [],
+        privacy: {
+          storesIpAddresses: false,
+          storesRawUserAgents: false,
+          storesFullReferrerUrls: false,
+          usesPreciseGps: false
+        }
+      }
+    };
   }
   // Procurement fixtures and mutations are isolated to this synthetic preview process.
   if (pathname === "/api/admin/suppliers") return { success: true, suppliers: structuredClone(syntheticSuppliers) };
@@ -626,6 +659,36 @@ const server = createServer(async (request, response) => {
           "access-control-max-age": "600"
         });
         response.end();
+        return;
+      }
+
+      // Public analytics ingestion is acknowledged in the isolated preview only.
+      // Keep the browser QA representative without persisting events or reaching Neon.
+      if (request.method === "POST" && pathname === "/api/analytics/events") {
+        try {
+          const payload = await readJsonBody(request);
+          const eventTypes = new Set(["page_view", "product_view", "product_click", "cart_add", "whatsapp_click"]);
+          const productEventTypes = new Set(["product_view", "product_click", "cart_add"]);
+          const sessionId = String(payload.sessionId || "");
+          const validSessionId = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu.test(sessionId);
+          const validProduct = typeof payload.productId === "string" && payload.productId.trim().length > 0;
+          if (!eventTypes.has(String(payload.type || "")) || !validSessionId ||
+              (productEventTypes.has(payload.type) && !validProduct)) {
+            sendJson(response, 400, {
+              success: false,
+              error: "validation_failed",
+              message: "El evento sintético de analítica no es válido."
+            });
+            return;
+          }
+          sendJson(response, 202, { success: true, recorded: false, synthetic: true });
+        } catch (error) {
+          sendJson(response, 400, {
+            success: false,
+            error: "validation_failed",
+            message: error instanceof Error ? error.message : "El evento sintético de analítica no es válido."
+          });
+        }
         return;
       }
 

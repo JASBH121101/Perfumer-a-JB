@@ -3,8 +3,8 @@ import { initializeProductImageLightbox } from "./product-image-lightbox.mjs?v=2
 import { initializeProductHistoryNavigation } from "./product-history-navigation.mjs?v=20261204-search-history-v1";
 import { frameProductImages } from "./product-image-framing-ui.js?v=20261205-neutral-framing-v2";
 import { buildProductInquiryMessage, getAvailabilityPresentation } from "./catalog-sharing.mjs?v=20261205-availability-normalization-v1";
-import { initializeCatalogCommercialUI } from "./catalog-commercial-ui.mjs?v=20261206-smart-inventory-f1-f2-v1";
-import { initializeProductDetailPage } from "./product-detail-page.mjs?v=20261205-detail-image-lightbox-v1";
+import { initializeCatalogCommercialUI } from "./catalog-commercial-ui.mjs?v=20261206-jb-analytics-g2-v2";
+import { initializeProductDetailPage } from "./product-detail-page.mjs?v=20261206-jb-analytics-g2-v2";
 import { resolvePdfDesign } from "./campaign-templates.js?v=20261205-seasonal-visual-system-v1";
 import {
   buildShopifyCatalogUrl,
@@ -223,7 +223,7 @@ function renderProducts(products) {
     return `
       <article class="product-card">
         ${visual}
-        <button class="product-open" data-product="${escapeHtml(product.slug)}" style="display:block;width:100%;padding:0;border:0;background:none;text-align:left">
+        <button class="product-open" data-product="${escapeHtml(product.slug)}" data-product-id="${escapeHtml(product.id)}" style="display:block;width:100%;padding:0;border:0;background:none;text-align:left">
           <div class="product-info">
             <div class="product-kind">${escapeHtml(getCatalogCategoryLabel(product.categoryName) || getProductTypeLabel(product.productType) || "Fragancia")}</div>
             <div class="product-category">${escapeHtml(product.attributes?.brand || getProductTypeLabel(product.productType) || "Fragancia")}</div>
@@ -235,7 +235,12 @@ function renderProducts(products) {
         </button>
       </article>`;
   }).join("");
-  grid.querySelectorAll("[data-product]").forEach(button => button.addEventListener("click", () => showDetail(button.dataset.product)));
+  grid.querySelectorAll("[data-product]").forEach(button => button.addEventListener("click", () => {
+    window.dispatchEvent(new CustomEvent("jb:analytics-track", {
+      detail: { type: "product_click", productId: button.dataset.productId || null },
+    }));
+    showDetail(button.dataset.product);
+  }));
   frameProductImages(grid);
   scheduleAdvisorFabObstructionCheck();
 }

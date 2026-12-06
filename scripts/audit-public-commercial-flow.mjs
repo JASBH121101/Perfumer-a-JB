@@ -148,7 +148,7 @@ const jsonHeaders = {
   "content-type": "application/json; charset=utf-8",
   "cache-control": "no-store",
   "access-control-allow-origin": target.origin,
-  "access-control-allow-methods": "GET, OPTIONS",
+  "access-control-allow-methods": "GET, POST, OPTIONS",
   "access-control-allow-headers": "Accept, Content-Type",
   "access-control-allow-credentials": "true",
   "vary": "Origin",
@@ -206,11 +206,15 @@ try {
   await page.route("**/api/**", async (route) => {
     const request = route.request();
     const url = new URL(request.url());
+    if (request.method() === "POST" && url.pathname === "/api/analytics/events") {
+      await route.fulfill({ status: 202, headers: jsonHeaders, body: JSON.stringify({ success: true, recorded: false, synthetic: true }) });
+      return;
+    }
     if (request.method() !== "GET") {
       await route.fulfill({
         status: 405,
         headers: jsonHeaders,
-        body: JSON.stringify({ success: false, message: "The synthetic commercial audit is GET-only." }),
+        body: JSON.stringify({ success: false, message: "Only synthetic analytics capture is permitted during this audit." }),
       });
       return;
     }
@@ -536,8 +540,11 @@ try {
   reports.measurements.adminPdfControlsAvailable = adminResponse.ok() &&
     adminMarkup.includes('id="preview-pdf"') && adminMarkup.includes('id="export-pdf"');
 
-  verify(reports.apiRequests.every((item) => item.method === "GET"), "The entire public commercial flow uses GET-only API requests");
-  verify(reports.apiMutations.length === 0, "The public commercial flow performs no API writes");
+  const analyticsCaptureRequests = reports.apiRequests.filter((item) => item.method === "POST" && item.pathname === "/api/analytics/events");
+  const forbiddenApiMutations = reports.apiMutations.filter((item) => !(item.method === "POST" && item.pathname === "/api/analytics/events"));
+  verify(reports.apiRequests.every((item) => item.method === "GET" || (item.method === "POST" && item.pathname === "/api/analytics/events")), "Public commercial flow uses GET for catalogue data and only the first-party analytics event POST", { analyticsCaptureRequests: analyticsCaptureRequests.length, apiRequests: reports.apiRequests.length });
+  verify(forbiddenApiMutations.length === 0, "The public commercial flow performs no business API writes", { forbiddenApiMutations });
+  verify(analyticsCaptureRequests.length > 0, "Public navigation emits first-party analytics events", { analyticsCaptureRequests: analyticsCaptureRequests.length });
   verify(reports.apiRequests.some((item) => item.pathname === "/api/catalog/amber-night"), "Product detail uses the public catalog detail endpoint");
   verify(reports.apiRequests.some((item) => item.pathname === "/api/catalog" && item.query.includes("page=2")), "Catalog pagination requests the second synthetic catalog page");
   verify(reports.pageErrors.length === 0, "Public commercial flow has no uncaught browser page errors", { pageErrors: reports.pageErrors });

@@ -1,5 +1,11 @@
 import { formatOlfactoryNotes } from "./olfactory-notes.js?v=20261205-olfactory-notes-v1";
 
+function dispatchAnalyticsEvent(detail) {
+  if (typeof window === "undefined" || typeof window.dispatchEvent !== "function" ||
+      typeof CustomEvent !== "function") return;
+  window.dispatchEvent(new CustomEvent("jb:analytics-track", { detail }));
+}
+
 export function normalizeProductAudience(value) {
   const normalized = String(value ?? "").normalize("NFD")
     .replace(/[\u0300-\u036f]/gu, "").toLocaleLowerCase("es").trim();
@@ -85,6 +91,7 @@ export function initializeProductDetailPage(dependencies) {
     try {
       const data = await request("/api/catalog/" + encodeURIComponent(slug) + "?locale=es");
       const product = data.product;
+      dispatchAnalyticsEvent({ type: "product_view", productId: product.id });
       const productAttributes = product.attributes || {};
       const inspiration = getInspirationLabel(productAttributes);
       const availability = getAvailabilityPresentation(product.availability);
@@ -115,7 +122,7 @@ export function initializeProductDetailPage(dependencies) {
         .filter(item => item.url);
       const contactMarkup = contacts.map(({ contact, url }) => {
         const carrier = whatsappCarrier(contact);
-        return '<a class="product-whatsapp-button whatsapp-' + carrier.key + '" href="' +
+        return '<a class="product-whatsapp-button whatsapp-' + carrier.key + '" data-contact-channel="' + carrier.key + '" data-product-id="' + escapeHtml(product.id) + '" href="' +
           escapeHtml(url) + '" target="_blank" rel="noopener noreferrer">' +
           escapeHtml(carrier.label) + ' ↗</a>';
       }).join("");
@@ -197,7 +204,14 @@ export function initializeProductDetailPage(dependencies) {
         });
       });
       $("#product-detail").querySelectorAll("[data-related-product]").forEach(button => {
-        button.addEventListener("click", () => void onOpenProduct(button.dataset.relatedProduct));
+        button.addEventListener("click", () => {
+          const slug = button.dataset.relatedProduct;
+          const related = getCatalogProducts().find(item => item?.slug === slug);
+          if (related?.id) {
+            dispatchAnalyticsEvent({ type: "product_click", productId: related.id });
+          }
+          void onOpenProduct(slug);
+        });
       });
       frameProductImages($("#product-detail"));
     } catch (error) {

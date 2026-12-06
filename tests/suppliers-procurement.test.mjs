@@ -154,6 +154,7 @@ test("Synthetic preview permits only no-data Admin GET fixtures without a sessio
   assert.match(preview, /function isSyntheticReadOnlyAdminRequest\(request, pathname\)/u);
   assert.match(preview, /if \(request\.method !== "GET"\) return false/u);
   for (const route of [
+    "/api/admin/analytics/dashboard",
     "/api/admin/suppliers",
     "/api/admin/purchases",
     "/api/admin/inventory/intelligence",
@@ -163,7 +164,14 @@ test("Synthetic preview permits only no-data Admin GET fixtures without a sessio
   }
   assert.match(preview, /!isSyntheticReadOnlyAdminRequest\(request, pathname\)/u);
   assert.match(preview, /if \(pathname\.startsWith\("\/api\/admin\/"\) &&\s*!isSyntheticAdminRequest\(request\)\s*&&\s*!isSyntheticReadOnlyAdminRequest/u);
-  assert.match(preview, /if \(request\.method !== "GET"\) return false[\s\S]*?pathname === "\/api\/admin\/finance\/reconciliation"/u);
+  assert.match(preview, /if \(request\.method !== "GET"\) return false[\s\S]*?pathname === "\/api\/admin\/analytics\/dashboard"/u);
+  assert.match(preview, /if \(pathname === "\/api\/admin\/analytics\/dashboard"\)[\s\S]*?dashboard: \{/u);
+  assert.match(preview, /whatsappClicks: 0/u);
+  assert.match(preview, /key: "whatsappClicks", label: "Clics a WhatsApp"/u);
+  assert.doesNotMatch(preview, /whatsappInquiries|Consultas por WhatsApp/u);
+  for (const privacyFlag of ["storesIpAddresses: false", "storesRawUserAgents: false", "storesFullReferrerUrls: false", "usesPreciseGps: false"]) {
+    assert.ok(preview.includes(privacyFlag), "Synthetic analytics fixture preserves privacy flag " + privacyFlag);
+  }
 });
 
 test("Synthetic performance preview server passes Node.js syntax validation", () => {
@@ -173,9 +181,9 @@ test("Synthetic performance preview server passes Node.js syntax validation", ()
 });
 
 test("Admin assets and PWA shell cache are versioned for the new modules", () => {
-  assert.match(html, /admin-mobile-pwa\.css\?v=20261204-finance-date-controls-v1/u);
+  assert.match(html, /admin-mobile-pwa\.css\?v=20261206-jb-analytics-g3-v1/u);
   assert.match(html, /admin-v2\.js\?v=20261206-smart-inventory-f3-f4-v1/u);
-  assert.match(serviceWorker, /perfumeria-jb-admin-shell-v70/u);
+  assert.match(serviceWorker, /perfumeria-jb-admin-shell-v71/u);
 });
 
 
