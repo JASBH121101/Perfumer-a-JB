@@ -1,5 +1,11 @@
 import { formatOlfactoryNotes } from "./olfactory-notes.js?v=20261205-olfactory-notes-v1";
 
+function dispatchAnalyticsEvent(detail) {
+  if (typeof window === "undefined" || typeof window.dispatchEvent !== "function" ||
+      typeof CustomEvent !== "function") return;
+  window.dispatchEvent(new CustomEvent("jb:analytics-track", { detail }));
+}
+
 export function normalizeProductAudience(value) {
   const normalized = String(value ?? "").normalize("NFD")
     .replace(/[\u0300-\u036f]/gu, "").toLocaleLowerCase("es").trim();
@@ -85,9 +91,7 @@ export function initializeProductDetailPage(dependencies) {
     try {
       const data = await request("/api/catalog/" + encodeURIComponent(slug) + "?locale=es");
       const product = data.product;
-      window.dispatchEvent(new CustomEvent("jb:analytics-track", {
-        detail: { type: "product_view", productId: product.id },
-      }));
+      dispatchAnalyticsEvent({ type: "product_view", productId: product.id });
       const productAttributes = product.attributes || {};
       const inspiration = getInspirationLabel(productAttributes);
       const availability = getAvailabilityPresentation(product.availability);
@@ -204,9 +208,7 @@ export function initializeProductDetailPage(dependencies) {
           const slug = button.dataset.relatedProduct;
           const related = getCatalogProducts().find(item => item?.slug === slug);
           if (related?.id) {
-            window.dispatchEvent(new CustomEvent("jb:analytics-track", {
-              detail: { type: "product_click", productId: related.id },
-            }));
+            dispatchAnalyticsEvent({ type: "product_click", productId: related.id });
           }
           void onOpenProduct(slug);
         });
