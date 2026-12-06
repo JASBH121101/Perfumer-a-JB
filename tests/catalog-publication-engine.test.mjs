@@ -145,7 +145,7 @@ test("inactive products remain saved but are excluded from the public web catalo
 test("PDF and web use the same availability rule for zero-stock products", () => {
   const product = {
     id: "zero", name: "Sin existencias", status: "published", productType: "perfume",
-    stockQuantity: 0, attributes: { availability: "available" },
+    stockQuantity: 0, attributes: { availabilityMode: "manual", availability: "out_of_stock" },
   };
   assert.equal(filterCatalogProductsForPdf([product], [])[0].id, "zero");
   assert.deepEqual(filterCatalogProductsForPdf([product], [], { availability: "available" }), []);
