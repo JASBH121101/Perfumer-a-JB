@@ -102,5 +102,5 @@ test("aggregates visits, funnel, product interest, geography and registered sale
   assert.equal(sales.values.length, 8);
   assert.match(sales.sql, /FROM sales_orders/u);
   assert.match(sales.sql, /is_historical = 0/u);
-  assert.match(sales.sql, /o\\.is_historical = 0/u);
+  assert.match(sales.sql, /o[.]is_historical = 0/u);
 });
