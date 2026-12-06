@@ -64,7 +64,7 @@ if (root) {
       ["Productos vistos", summary.productViews],
       ["Clics en productos", summary.productClicks],
       ["Agregados al pedido", summary.cartAdds],
-      ["Clics a WhatsApp", summary.whatsappInquiries],
+      ["Clics a WhatsApp", summary.whatsappClicks],
       ["Ventas confirmadas", summary.confirmedSales],
       ["Unidades confirmadas", summary.confirmedUnits],
     ];
