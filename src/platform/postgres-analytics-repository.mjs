@@ -150,7 +150,7 @@ export class PostgresAnalyticsRepository {
         { key: "visits", label: "Visitas", value: summary.visits },
         { key: "productViews", label: "Productos vistos", value: summary.productViews },
         { key: "cartAdds", label: "Agregados al pedido", value: summary.cartAdds },
-        { key: "whatsappInquiries", label: "Consultas por WhatsApp", value: summary.whatsappInquiries },
+        { key: "whatsappInquiries", label: "Clics a WhatsApp", value: summary.whatsappInquiries },
       ],
       topProducts: productRows.map(row => ({
         id: String(row.product_id),
