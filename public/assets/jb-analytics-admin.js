@@ -86,7 +86,7 @@ if (root) {
     host.innerHTML = '<div class="jb-analytics-product-list">' + rows.map((item, index) =>
       '<article><strong>' + (index + 1) + '. ' + escapeHtml(item.name) + '</strong>' +
       '<span>' + number(item.views) + ' vistos · ' + number(item.clicks) + ' clics · ' +
-      number(item.cartAdds) + ' agregados</span></article>'
+      number(item.cartAdds) + ' agregados · ' + number(item.whatsappClicks) + ' WhatsApp</span></article>'
     ).join("") + '</div>';
   }
 
