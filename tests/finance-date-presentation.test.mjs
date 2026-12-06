@@ -24,5 +24,5 @@ test("admin loads the segmented date helper and refreshed PWA assets", () => {
   assert.match(adminScript, /admin-date-format\.js\?v=20261204-date-segments-v1/u);
   assert.match(adminHtml, /admin-mobile-pwa\.css\?v=20261204-finance-date-controls-v1/u);
   assert.match(adminHtml, /admin-v2\.js\?v=20261205-pdf-preview-runtime-v2/u);
-  assert.match(serviceWorker, /perfumeria-jb-admin-shell-v69/u);
+  assert.match(serviceWorker, /perfumeria-jb-admin-shell-v70/u);
 });
