@@ -66,6 +66,12 @@ export class PostgresAnalyticsRepository {
   async getDashboard({ from = null, to = null } = {}) {
     const range = normalizeAnalyticsDateRange({ from, to }, this.clock());
     const values = [range.fromInclusive, range.toExclusive];
+    // Existing sales ledgers store sold_at as YYYY-MM-DD text, not timestamps.
+    // Keep their inclusive/exclusive bounds in the same date-only format so
+    // activity on both the first and final report day is counted.
+    const salesToExclusive = new Date(Date.parse(range.to + "T00:00:00.000Z") + 86_400_000)
+      .toISOString().slice(0, 10);
+    const salesValues = [range.from, salesToExclusive];
     const where = "created_at >= ? AND created_at < ?";
 
     const [summaryRow, productRows, sourceRows, deviceRows, geographyRows, channelRows, salesRow] = await Promise.all([
@@ -123,7 +129,7 @@ export class PostgresAnalyticsRepository {
            (SELECT COALESCE(SUM(i.quantity),0) FROM sales_order_items i
              INNER JOIN sales_orders o ON o.id = i.order_id
              WHERE o.sold_at >= ? AND o.sold_at < ? AND o.is_historical = 0))::integer AS confirmed_units
-      `, [...values, ...values, ...values, ...values]),
+      `, [...salesValues, ...salesValues, ...salesValues, ...salesValues]),
     ]);
 
     const summary = {
