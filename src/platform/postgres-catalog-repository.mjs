@@ -1,3 +1,4 @@
+import { InventoryStockConflictError } from "../domain/inventory-errors.mjs";
 import { normalizeStorefrontSettings } from "../domain/storefront-settings.mjs";
 import { DEFAULT_CATALOG_SETTINGS, normalizeCatalogSettings, normalizeStockLowThreshold } from "../domain/catalog-settings.mjs";
 import { DEFAULT_CURRENCY_SETTINGS, normalizeCurrencySettings } from "../domain/currency-settings.mjs";
@@ -585,7 +586,15 @@ export class PostgresCatalogRepository {
       const inserted = await this.db.prepare(`
         WITH updated AS (
           UPDATE products
-          SET stock_quantity = stock_quantity - ?
+          SET stock_quantity = stock_quantity - ?,
+            attributes_json = CASE
+              WHEN COALESCE(attributes_json::jsonb ->> 'availabilityMode', '') = 'manual'
+                OR (COALESCE(attributes_json::jsonb ->> 'availabilityMode', '') = ''
+                  AND COALESCE(attributes_json::jsonb ->> 'availability', '') IN ('on_order', 'out_of_stock'))
+              THEN attributes_json
+              ELSE jsonb_set(COALESCE(attributes_json::jsonb, '{}'::jsonb), '{availability}',
+                to_jsonb(CASE WHEN stock_quantity - ? > 0 THEN 'available' ELSE 'on_order' END), true)::text
+            END
           WHERE id = ? AND stock_quantity >= ?
           RETURNING id, name, stock_quantity
         ),
@@ -610,10 +619,10 @@ export class PostgresCatalogRepository {
         )
         SELECT id FROM inserted
       `).bind(
-        sale.quantity, sale.productId, sale.quantity, ...values,
+        sale.quantity, sale.quantity, sale.productId, sale.quantity, ...values,
         "stock-sale-" + sale.id, now,
       ).first();
-      if (!inserted) throw new Error("Las existencias cambiaron durante el registro. Actualizá el inventario e intentá nuevamente");
+      if (!inserted) throw new InventoryStockConflictError();
     } else {
       await this.queryRun(`INSERT INTO sales
         (id, product_id, product_name, quantity, currency_code, unit_sale_minor, unit_cost_minor,
@@ -643,11 +652,22 @@ export class PostgresCatalogRepository {
       order.baseDiscountMinor ?? null, order.baseTotalMinor ?? null, order.baseExtraExpenseMinor ?? null,
       order.baseReceivedMinor ?? null,
     )];
+    const stockStatementIndexes = [];
     for (const item of order.items) {
       if (item.stockDeducted) {
+        stockStatementIndexes.push(statements.length);
         statements.push(this.db.prepare(`
           WITH updated AS (
-            UPDATE products SET stock_quantity = stock_quantity - ?
+            UPDATE products
+            SET stock_quantity = stock_quantity - ?,
+              attributes_json = CASE
+                WHEN COALESCE(attributes_json::jsonb ->> 'availabilityMode', '') = 'manual'
+                  OR (COALESCE(attributes_json::jsonb ->> 'availabilityMode', '') = ''
+                    AND COALESCE(attributes_json::jsonb ->> 'availability', '') IN ('on_order', 'out_of_stock'))
+                THEN attributes_json
+                ELSE jsonb_set(COALESCE(attributes_json::jsonb, '{}'::jsonb), '{availability}',
+                  to_jsonb(CASE WHEN stock_quantity - ? > 0 THEN 'available' ELSE 'on_order' END), true)::text
+              END
             WHERE id = ? AND stock_quantity >= ?
             RETURNING id, name, stock_quantity
           ),
@@ -656,9 +676,8 @@ export class PostgresCatalogRepository {
               (id, order_id, product_id, product_name, quantity, currency_code,
                unit_sale_minor, unit_cost_minor, stock_deducted, created_at,
                base_cost_currency_code, base_unit_cost_minor)
-            SELECT CASE WHEN EXISTS (SELECT 1 FROM updated) THEN ? ELSE NULL END,
-              ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?
-            FROM (SELECT 1) AS guard
+            SELECT ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?
+            FROM updated
             RETURNING id, product_id, quantity
           ),
           movement AS (
@@ -673,7 +692,7 @@ export class PostgresCatalogRepository {
           )
           SELECT id FROM inserted
         `).bind(
-          item.quantity, item.productId, item.quantity, item.id, order.id, item.productId,
+          item.quantity, item.quantity, item.productId, item.quantity, item.id, order.id, item.productId,
           item.productName, item.quantity, order.currency, item.unitSaleMinor, item.unitCostMinor,
           order.createdAt, item.baseCostCurrencyCode ?? null, item.baseUnitCostMinor ?? null,
           "stock-sale-order-" + item.id, order.createdAt,
@@ -711,7 +730,15 @@ export class PostgresCatalogRepository {
         payment.exchangeRateToBase == null ? null : String(payment.exchangeRateToBase),
       ));
     }
-    await this.db.batch(statements);
+    await this.db.batch(statements, {
+      validateResults(results) {
+        for (const index of stockStatementIndexes) {
+          if (Number(results[index]?.meta?.changes ?? 0) !== 1) {
+            throw new InventoryStockConflictError();
+          }
+        }
+      },
+    });
     return this.getSaleOrder(order.id);
   }
 
@@ -1557,7 +1584,15 @@ export class PostgresCatalogRepository {
       ),
       restored AS (
         UPDATE products
-        SET stock_quantity = products.stock_quantity + removed.quantity
+        SET stock_quantity = products.stock_quantity + removed.quantity,
+          attributes_json = CASE
+            WHEN COALESCE(products.attributes_json::jsonb ->> 'availabilityMode', '') = 'manual'
+              OR (COALESCE(products.attributes_json::jsonb ->> 'availabilityMode', '') = ''
+                AND COALESCE(products.attributes_json::jsonb ->> 'availability', '') IN ('on_order', 'out_of_stock'))
+            THEN products.attributes_json
+            ELSE jsonb_set(COALESCE(products.attributes_json::jsonb, '{}'::jsonb), '{availability}',
+              to_jsonb(CASE WHEN products.stock_quantity + removed.quantity > 0 THEN 'available' ELSE 'on_order' END), true)::text
+          END
         FROM removed
         WHERE products.id = removed.product_id AND removed.stock_deducted = 1
         RETURNING products.id, products.name, products.stock_quantity
@@ -1851,6 +1886,14 @@ export class PostgresCatalogRepository {
       updated_products AS (
         UPDATE products p
         SET stock_quantity = p.stock_quantity + i.quantity,
+          attributes_json = CASE
+            WHEN COALESCE(p.attributes_json::jsonb ->> 'availabilityMode', '') = 'manual'
+              OR (COALESCE(p.attributes_json::jsonb ->> 'availabilityMode', '') = ''
+                AND COALESCE(p.attributes_json::jsonb ->> 'availability', '') IN ('on_order', 'out_of_stock'))
+            THEN p.attributes_json
+            ELSE jsonb_set(COALESCE(p.attributes_json::jsonb, '{}'::jsonb), '{availability}',
+              to_jsonb(CASE WHEN p.stock_quantity + i.quantity > 0 THEN 'available' ELSE 'on_order' END), true)::text
+          END,
           purchase_cost_minor = x.unit_cost_base_minor,
           purchase_cost_currency_code = o.base_currency_code,
           updated_at = ?
@@ -1931,6 +1974,14 @@ export class PostgresCatalogRepository {
       updated_products AS (
         UPDATE products p
         SET stock_quantity = p.stock_quantity + i.quantity,
+          attributes_json = CASE
+            WHEN COALESCE(p.attributes_json::jsonb ->> 'availabilityMode', '') = 'manual'
+              OR (COALESCE(p.attributes_json::jsonb ->> 'availabilityMode', '') = ''
+                AND COALESCE(p.attributes_json::jsonb ->> 'availability', '') IN ('on_order', 'out_of_stock'))
+            THEN p.attributes_json
+            ELSE jsonb_set(COALESCE(p.attributes_json::jsonb, '{}'::jsonb), '{availability}',
+              to_jsonb(CASE WHEN p.stock_quantity + i.quantity > 0 THEN 'available' ELSE 'on_order' END), true)::text
+          END,
           purchase_cost_minor = i.unit_cost_base_minor,
           purchase_cost_currency_code = o.base_currency_code,
           updated_at = ?
