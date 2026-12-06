@@ -354,7 +354,8 @@ function isSyntheticAdminRequest(request) {
 // protected by the synthetic owner session; production routes are unchanged.
 function isSyntheticReadOnlyAdminRequest(request, pathname) {
   if (request.method !== "GET") return false;
-  return pathname === "/api/admin/suppliers" ||
+  return pathname === "/api/admin/analytics/dashboard" ||
+    pathname === "/api/admin/suppliers" ||
     pathname === "/api/admin/purchases" ||
     pathname === "/api/admin/inventory/intelligence" ||
     pathname === "/api/admin/inventory/rotation" ||
@@ -395,6 +396,38 @@ function apiResponse(pathname, url) {
   if (pathname === "/api/auth/setup-status") return { setupRequired: false };
   if (pathname === "/api/admin/bootstrap-data") {
     return { ...adminBootstrap, products: syntheticProducts, settings: { ...adminBootstrap.settings, ...catalogSettings, storefront: { ...storefrontSettings } }, currencySettings: { ...currencySettings } };
+  }
+  if (pathname === "/api/admin/analytics/dashboard") {
+    const from = url.searchParams.get("from") || "";
+    const to = url.searchParams.get("to") || "";
+    const summary = {
+      visits: 0, sessions: 0, productViews: 0, productClicks: 0,
+      cartAdds: 0, whatsappInquiries: 0, confirmedSales: 0, confirmedUnits: 0
+    };
+    return {
+      success: true,
+      dashboard: {
+        range: { from, to },
+        summary,
+        funnel: [
+          { key: "visits", label: "Visitas", value: 0 },
+          { key: "productViews", label: "Productos vistos", value: 0 },
+          { key: "cartAdds", label: "Agregados al pedido", value: 0 },
+          { key: "whatsappInquiries", label: "Consultas por WhatsApp", value: 0 }
+        ],
+        topProducts: [],
+        trafficSources: [],
+        devices: [],
+        geography: [],
+        whatsappChannels: [],
+        privacy: {
+          storesIpAddresses: false,
+          storesRawUserAgents: false,
+          storesFullReferrerUrls: false,
+          usesPreciseGps: false
+        }
+      }
+    };
   }
   // Procurement fixtures and mutations are isolated to this synthetic preview process.
   if (pathname === "/api/admin/suppliers") return { success: true, suppliers: structuredClone(syntheticSuppliers) };
