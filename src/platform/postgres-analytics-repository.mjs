@@ -125,12 +125,29 @@ export class PostgresAnalyticsRepository {
       this.queryFirst(`
         SELECT
           ((SELECT COUNT(*) FROM sales WHERE sold_at >= ? AND sold_at < ?) +
-           (SELECT COUNT(*) FROM sales_orders WHERE sold_at >= ? AND sold_at < ? AND is_historical = 0))::integer AS confirmed_sales,
+           (SELECT COUNT(*) FROM sales_orders WHERE sold_at >= ? AND sold_at < ? AND is_historical = 0))::integer AS registered_sales,
+          ((SELECT COUNT(*) FROM sales WHERE sold_at >= ? AND sold_at < ?) +
+           (SELECT COUNT(*) FROM sales_orders WHERE sold_at >= ? AND sold_at < ?
+             AND is_historical = 0 AND balance_minor <= 0))::integer AS paid_sales,
+          (SELECT COUNT(*) FROM sales_orders WHERE sold_at >= ? AND sold_at < ?
+             AND is_historical = 0 AND balance_minor > 0)::integer AS receivable_sales,
           ((SELECT COALESCE(SUM(quantity),0) FROM sales WHERE sold_at >= ? AND sold_at < ?) +
            (SELECT COALESCE(SUM(i.quantity),0) FROM sales_order_items i
              INNER JOIN sales_orders o ON o.id = i.order_id
-             WHERE o.sold_at >= ? AND o.sold_at < ? AND o.is_historical = 0))::integer AS confirmed_units
-      `, [...salesValues, ...salesValues, ...salesValues, ...salesValues]),
+             WHERE o.sold_at >= ? AND o.sold_at < ? AND o.is_historical = 0))::integer AS registered_units,
+          ((SELECT COALESCE(SUM(quantity),0) FROM sales WHERE sold_at >= ? AND sold_at < ?) +
+           (SELECT COALESCE(SUM(i.quantity),0) FROM sales_order_items i
+             INNER JOIN sales_orders o ON o.id = i.order_id
+             WHERE o.sold_at >= ? AND o.sold_at < ?
+               AND o.is_historical = 0 AND o.balance_minor <= 0))::integer AS paid_units,
+          (SELECT COALESCE(SUM(i.quantity),0) FROM sales_order_items i
+             INNER JOIN sales_orders o ON o.id = i.order_id
+             WHERE o.sold_at >= ? AND o.sold_at < ?
+               AND o.is_historical = 0 AND o.balance_minor > 0)::integer AS receivable_units
+      `, [
+        ...salesValues, ...salesValues, ...salesValues, ...salesValues, ...salesValues,
+        ...salesValues, ...salesValues, ...salesValues, ...salesValues, ...salesValues,
+      ]),
     ]);
 
     const summary = {
@@ -140,8 +157,12 @@ export class PostgresAnalyticsRepository {
       productClicks: Number(summaryRow?.product_clicks ?? 0),
       cartAdds: Number(summaryRow?.cart_adds ?? 0),
       whatsappClicks: Number(summaryRow?.whatsapp_clicks ?? 0),
-      confirmedSales: Number(salesRow?.confirmed_sales ?? 0),
-      confirmedUnits: Number(salesRow?.confirmed_units ?? 0),
+      registeredSales: Number(salesRow?.registered_sales ?? 0),
+      paidSales: Number(salesRow?.paid_sales ?? 0),
+      receivableSales: Number(salesRow?.receivable_sales ?? 0),
+      registeredUnits: Number(salesRow?.registered_units ?? 0),
+      paidUnits: Number(salesRow?.paid_units ?? 0),
+      receivableUnits: Number(salesRow?.receivable_units ?? 0),
     };
 
     return {
