@@ -1196,6 +1196,8 @@ try{
 
   // Cash register: run the actual Admin forms against the isolated in-memory QA API.
   await page.locator('.admin-nav [data-admin-nav="home"]').click();
+  await page.locator('#admin-panel-home [data-operation-open="cash"]').click();
+  await page.locator('#admin-panel-home [data-operation-view="cash"]').waitFor({state:"visible"});
   const cashCard=page.locator(".admin-home-cash-register");
   await cashCard.waitFor({state:"visible"});
   await page.waitForFunction(()=>document.querySelector("#cash-register-status")?.textContent.includes("Caja cerrada"),null,{timeout:10000});
