@@ -30,6 +30,13 @@ export class PurchasePaymentConflictError extends Error {
   }
 }
 
+export class CreditPaymentConflictError extends Error {
+  constructor(message = "El saldo cambió durante el registro. Actualizá la cartera e intentá de nuevo.") {
+    super(message);
+    this.name = "CreditPaymentConflictError";
+  }
+}
+
 function assertRepository(repository) {
   const required = [
     "listProducts", "listCategories", "listEnabledCurrencies",
@@ -786,7 +793,7 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
         }
         updatedOrder = await repository.saveCreditPayments(paymentRows);
       }
-      if (!updatedOrder) throw new TypeError("El saldo cambió durante el registro. Actualizá la cartera e intentá de nuevo");
+      if (!updatedOrder) throw new CreditPaymentConflictError();
       return updatedOrder;
     },
 
