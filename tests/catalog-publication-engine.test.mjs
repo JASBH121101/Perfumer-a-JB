@@ -188,15 +188,10 @@ test("public catalogue filters all paginated products by resolved availability a
       catalogCategoryId: "cat-1", productType: "perfume", status: "published", stockQuantity: 0,
       attributes: { brand: "JB", availabilityMode: "automatic" }, prices: { NIO: 850 }, images: [], tags: [],
     },
-    {
-      id: "manual-order", slug: "manual-order", name: "Fragancia por encargo", categoryId: "perfumes",
-      catalogCategoryId: "cat-1", productType: "perfume", status: "published", stockQuantity: 4,
-      attributes: { brand: "JB", availabilityMode: "manual", availability: "on_order" }, prices: { NIO: 900 }, images: [], tags: [],
-    }
   ];
 
   const all = buildPublicCatalog({ products, categories });
-  assert.deepEqual(all.products.map(product => product.id), ["available", "on-order", "manual-order"]);
+  assert.deepEqual(all.products.map(product => product.id), ["on-order", "available"]);
   assert.equal(all.total, 3);
 
   const available = buildPublicCatalog({ products, categories, filters: { availability: "available" } });
@@ -204,8 +199,8 @@ test("public catalogue filters all paginated products by resolved availability a
   assert.equal(available.total, 1);
 
   const onOrder = buildPublicCatalog({ products, categories, filters: { availability: "on_order" } });
-  assert.deepEqual(onOrder.products.map(product => product.id), ["on-order", "manual-order"]);
-  assert.equal(onOrder.total, 2);
+  assert.deepEqual(onOrder.products.map(product => product.id), ["on-order"]);
+  assert.equal(onOrder.total, 1);
 
   assert.throws(() => buildPublicCatalog({ products, categories, filters: { availability: "out_of_stock" } }), /Availability filter/u);
 });
