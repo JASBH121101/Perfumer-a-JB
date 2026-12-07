@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 
 const html = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
 const store = readFileSync(new URL("../public/assets/store.js", import.meta.url), "utf8");
+const advisorFabLayout = readFileSync(new URL("../public/assets/advisor-fab-layout.js", import.meta.url), "utf8");
 const advisor = readFileSync(new URL("../public/assets/advisor-ui.js", import.meta.url), "utf8");
 const worker = readFileSync(new URL("../src/worker/index.mjs", import.meta.url), "utf8");
 const css = readFileSync(new URL("../public/assets/styles.css", import.meta.url), "utf8");
@@ -56,8 +57,8 @@ test("floating advisor action opens the advisor modal without occupying hero spa
 });
 
 test("floating advisor hides when it overlaps a product-card hit target on tablet", () => {
-  assert.match(store, /document\.querySelectorAll\("\.product-open"\)/u);
-  assert.match(store, /const obstructed = obstructionTargets\.some\(node =>/u);
+  assert.match(advisorFabLayout, /document\.querySelectorAll\("\.product-open"\)/u);
+  assert.match(advisorFabLayout, /const obstructed = obstructionTargets\.some\(node =>/u);
   const renderBlock = store.slice(store.indexOf("function renderProducts"), store.indexOf("\nfunction renderCategories"));
   assert.match(renderBlock, /scheduleAdvisorFabObstructionCheck\(\)/u);
   assert.match(css, /\.advisor-fab\[data-obstructed="true"\]\{[\s\S]*?visibility:hidden/u);
