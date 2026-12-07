@@ -41,7 +41,7 @@ test("Service worker precaches only the static app shell and offline explanation
   assert.match(worker, /"\/assets\/admin-v2\.js"/);
   assert.match(worker, /"\/assets\/admin-session\.js"/);
   assert.match(worker, /"\/assets\/admin-date-format\.js"/);
-  assert.match(worker, /"\\/assets\\/admin-formatting\\.mjs"/);
+  assert.ok(worker.includes('"/assets/admin-formatting.mjs"'));
   assert.ok(worker.includes('"/assets/inventory-metrics.js"'));
   assert.ok(worker.includes('"/assets/inventory-dashboard-metrics.js"'));
   assert.ok(worker.includes('"/assets/inventory-economics.js"'));
