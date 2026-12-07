@@ -17,8 +17,6 @@ const STATIC_ASSETS=[
   "/assets/inventory-metrics.js",
   "/assets/inventory-dashboard-metrics.js",
   "/assets/inventory-economics.js",
-  "/assets/inventory-dashboard-metrics.js",
-  "/assets/inventory-economics.js",
   "/assets/catalog-transfer.js",
   "/assets/catalog-pdf.js",
   "/assets/olfactory-notes.js",
