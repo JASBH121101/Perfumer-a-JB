@@ -4,7 +4,7 @@ import { InventoryStockConflictError } from "../domain/inventory-errors.mjs";
  * These functions run with a PostgresCatalogRepository instance as `this`.
  */
 
-export async saveSale(sale) {
+export async function saveSale(sale) {
   const nowValue = this.clock();
   const now = (nowValue instanceof Date ? nowValue : new Date(nowValue)).toISOString();
   const values = [
@@ -61,7 +61,7 @@ export async saveSale(sale) {
   return (await this.listSales()).find(item => item.id === sale.id) ?? null;
 }
 
-export async saveSaleOrder(order) {
+export async function saveSaleOrder(order) {
   if (!order || !order.id || !Array.isArray(order.items) || order.items.length < 1) {
     throw new TypeError("A validated sale order is required");
   }
@@ -516,7 +516,7 @@ export async function getSalesSummary({ from = null, to = null } = {}) {
   });
 }
 
-export async deleteSale(saleId) {
+export async function deleteSale(saleId) {
   const nowValue = this.clock();
   const now = (nowValue instanceof Date ? nowValue : new Date(nowValue)).toISOString();
   const row = await this.queryFirst(`
