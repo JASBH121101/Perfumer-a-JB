@@ -303,28 +303,34 @@ async function handleAdmin(request, url, application, database, now, env) {
       if (error instanceof InventoryStockConflictError) {
         throw new HttpError(409, "inventory_stock_conflict", error.message);
       }
-      throw new HttpError(400, "invalid_sale_order", error.message);
+      if (error instanceof TypeError) throw new HttpError(400, "invalid_sale_order", error.message);
+      throw error;
     }
   }
 
   const creditPaymentsMatch = pathname.match(/^\/api\/admin\/sales\/orders\/([^/]+)\/payments$/u);
   if (creditPaymentsMatch && request.method === "GET") {
     try {
-      return json({ success: true, payments: await application.listSaleOrderPayments(decodeURIComponent(creditPaymentsMatch[1])) });
+      return json({ success: true, payments: await application.listSaleOrderPayments(decodePathSegment(creditPaymentsMatch[1])) });
     } catch (error) {
-      throw new HttpError(404, "credit_payment_history_not_found", error.message);
+      if (error instanceof TypeError) throw new HttpError(404, "credit_payment_history_not_found", error.message);
+      throw error;
     }
   }
   if (creditPaymentsMatch && request.method === "POST") {
     assertSameOrigin(request, url, env);
     try {
       const order = await application.registerCreditPayment(
-        decodeURIComponent(creditPaymentsMatch[1]),
+        decodePathSegment(creditPaymentsMatch[1]),
         await readJson(request),
       );
       return json({ success: true, order }, 201);
     } catch (error) {
-      throw new HttpError(400, "invalid_credit_payment", error.message);
+      if (error instanceof CreditPaymentConflictError) {
+        throw new HttpError(409, "credit_payment_conflict", error.message);
+      }
+      if (error instanceof TypeError) throw new HttpError(400, "invalid_credit_payment", error.message);
+      throw error;
     }
   }
 
@@ -446,7 +452,7 @@ async function handleAdmin(request, url, application, database, now, env) {
   const saleMatch = pathname.match(/^\/api\/admin\/sales\/([^/]+)$/u);
   if (saleMatch && request.method === "DELETE") {
     assertSameOrigin(request, url, env);
-    const deleted = await application.deleteSale(decodeURIComponent(saleMatch[1]));
+    const deleted = await application.deleteSale(decodePathSegment(saleMatch[1]));
     if (!deleted) throw new HttpError(404, "sale_not_found", "La venta no existe");
     return json({ success: true, deleted: true });
   }
