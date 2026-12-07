@@ -6,7 +6,22 @@ import { spawnSync } from "node:child_process";
 const read = path => readFile(new URL("../" + path, import.meta.url), "utf8");
 const migration = await read("migrations/0009_suppliers_procurement.sql");
 const currencyMigration = await read("migrations/0012_multicurrency_procurement.sql");
-const repository = await read("src/platform/postgres-catalog-repository.mjs");
+const [
+  repositoryFacade,
+  catalogOperations,
+  salesOperations,
+  procurementOperations,
+  inventoryOperations,
+] = await Promise.all([
+  read("src/platform/postgres-catalog-repository.mjs"),
+  read("src/platform/postgres-catalog-operations.mjs"),
+  read("src/platform/postgres-sales-operations.mjs"),
+  read("src/platform/postgres-procurement-operations.mjs"),
+  read("src/platform/postgres-inventory-operations.mjs"),
+]);
+const repository = [
+  repositoryFacade, catalogOperations, salesOperations, procurementOperations, inventoryOperations,
+].join("\n");
 const application = await read("src/application/catalog-application.mjs");
 const worker = await read("src/worker/index.mjs");
 const html = await read("public/admin/index.html");
@@ -57,7 +72,7 @@ test("Supplier payments update the payable balance and retain a dated payment le
 });
 
 test("Inventory intelligence combines recent physical sales and excludes historical sales", () => {
-  assert.match(repository, /async getInventoryIntelligence/u);
+  assert.match(repository, /async function getInventoryIntelligence/u);
   assert.match(repository, /o\.is_historical = 0/u);
   assert.match(repository, /units_30d/u);
   assert.match(repository, /coverageDays/u);
