@@ -276,9 +276,13 @@ export class PostgresCatalogRepository {
     const query = String(filters.q ?? filters.search ?? "").trim();
     const categoryFilter = String(filters.category ?? "").trim();
     const segmentFilter = String(filters.segment ?? "").trim();
+    const availabilityFilter = String(filters.availability ?? "").trim();
     if (query.length > 100) throw new TypeError("Search query must contain at most 100 characters");
     if (categoryFilter.length > 100) throw new TypeError("Category filter must contain at most 100 characters");
     if (segmentFilter.length > 100) throw new TypeError("Segment filter must contain at most 100 characters");
+    if (availabilityFilter && !["available", "on_order"].includes(availabilityFilter)) {
+      throw new TypeError("Availability filter must be available or on_order");
+    }
 
     const safePageSize = Math.max(1, Math.min(48, Number.isInteger(pageSize) ? pageSize : 12));
     const requestedPage = Number.isInteger(Number(filters.page)) && Number(filters.page) > 0
@@ -344,6 +348,28 @@ export class PostgresCatalogRepository {
     if (selectedSegment) {
       where += " AND " + PUBLIC_SEGMENT_SQL + " = ?";
       values.push(selectedSegment);
+    }
+    if (availabilityFilter) {
+      const explicitAvailability = "regexp_replace(translate(lower(btrim(COALESCE(p.attributes_json::jsonb ->> 'availability', ''))), 'áéíóúüñ', 'aeiouun'), '[[:space:]-]+', '_', 'g')";
+      const availabilityMode = "lower(btrim(COALESCE(p.attributes_json::jsonb ->> 'availabilityMode', '')))";
+      const availabilitySql = `CASE
+        WHEN ${availabilityMode} = 'manual'
+          OR (${availabilityMode} = '' AND ${explicitAvailability} IN ('on_order', 'bajo_pedido', 'por_encargo', 'pedido', 'out_of_stock', 'agotado', 'sin_stock', 'unavailable'))
+        THEN CASE
+          WHEN ${explicitAvailability} IN ('on_order', 'bajo_pedido', 'por_encargo', 'pedido') THEN 'on_order'
+          WHEN ${explicitAvailability} IN ('out_of_stock', 'agotado', 'sin_stock', 'unavailable') THEN 'out_of_stock'
+          WHEN ${explicitAvailability} IN ('available', 'disponible', 'in_stock', 'en_stock') AND p.stock_quantity = 0 THEN 'on_order'
+          WHEN ${explicitAvailability} IN ('available', 'disponible', 'in_stock', 'en_stock') THEN 'available'
+          ELSE 'unknown'
+        END
+        WHEN p.stock_quantity IS NOT NULL THEN CASE WHEN p.stock_quantity > 0 THEN 'available' ELSE 'on_order' END
+        WHEN ${explicitAvailability} IN ('on_order', 'bajo_pedido', 'por_encargo', 'pedido') THEN 'on_order'
+        WHEN ${explicitAvailability} IN ('out_of_stock', 'agotado', 'sin_stock', 'unavailable') THEN 'out_of_stock'
+        WHEN ${explicitAvailability} IN ('available', 'disponible', 'in_stock', 'en_stock') OR ${explicitAvailability} = '' THEN 'available'
+        ELSE 'unknown'
+      END`;
+      where += " AND (" + availabilitySql + ") = ?";
+      values.push(availabilityFilter);
     }
 
     const normalizedQuery = normalizeCatalogText(query);
