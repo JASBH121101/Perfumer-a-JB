@@ -49,7 +49,7 @@
       <div class="storefront-campaign-banner__art" aria-hidden="true"><span></span><i></i><b></b><em></em><small></small></div>
     </aside>
     <section class="catalog-section" id="catalogo">
-      <div class="section-heading"><div><p class="eyebrow">SELECCIÓN JB</p><h2>El catálogo</h2></div><p id="catalog-count" class="muted" aria-live="polite">Cargando fragancias…</p></div>
+      <div class="section-heading catalog-section-heading"><h2>Catálogo de fragancias</h2><p id="catalog-count" class="muted" aria-live="polite">Cargando fragancias…</p></div>
       <div class="catalog-tools">
         <label class="search-wrap"><span aria-hidden="true">⌕</span><input id="search" type="search" maxlength="100" aria-label="Buscar fragancias"></label>
         <label id="segment-filter-wrap" class="filter-select-wrap" hidden>
@@ -59,6 +59,14 @@
         <label id="category-filter-wrap" class="filter-select-wrap" hidden>
           <span class="sr-only">Categoría</span>
           <select id="category-filter" aria-label="Filtrar por categoría"><option value="">Todas las categorías</option></select>
+        </label>
+        <label id="availability-filter-wrap" class="filter-select-wrap">
+          <span class="sr-only">Disponibilidad</span>
+          <select id="availability-filter" aria-label="Filtrar por disponibilidad">
+            <option value="">Todas</option>
+            <option value="available">Disponibles</option>
+            <option value="on_order">Bajo pedido</option>
+          </select>
         </label>
       </div>
       <div class="catalog-commercial-actions">
