@@ -173,3 +173,39 @@ test("PDF marks unrecognized availability as Por confirmar", () => {
   const html = buildCatalogPdfHtml({ products: [product], categories: [{ id: "perfumes", name: "Perfumes", isActive: true }] });
   assert.match(html, /Por confirmar/u);
 });
+
+
+test("public catalogue filters all paginated products by resolved availability and defaults to all", () => {
+  const categories = [{ id: "cat-1", name: "Perfumes", slug: "perfumes", isActive: true }];
+  const products = [
+    {
+      id: "available", slug: "available", name: "Fragancia disponible", categoryId: "perfumes",
+      catalogCategoryId: "cat-1", productType: "perfume", status: "published", stockQuantity: 3,
+      attributes: { brand: "JB", availabilityMode: "automatic" }, prices: { NIO: 800 }, images: [], tags: [],
+    },
+    {
+      id: "on-order", slug: "on-order", name: "Fragancia bajo pedido", categoryId: "perfumes",
+      catalogCategoryId: "cat-1", productType: "perfume", status: "published", stockQuantity: 0,
+      attributes: { brand: "JB", availabilityMode: "automatic" }, prices: { NIO: 850 }, images: [], tags: [],
+    },
+    {
+      id: "manual-order", slug: "manual-order", name: "Fragancia por encargo", categoryId: "perfumes",
+      catalogCategoryId: "cat-1", productType: "perfume", status: "published", stockQuantity: 4,
+      attributes: { brand: "JB", availabilityMode: "manual", availability: "on_order" }, prices: { NIO: 900 }, images: [], tags: [],
+    }
+  ];
+
+  const all = buildPublicCatalog({ products, categories });
+  assert.deepEqual(all.products.map(product => product.id), ["available", "on-order", "manual-order"]);
+  assert.equal(all.total, 3);
+
+  const available = buildPublicCatalog({ products, categories, filters: { availability: "available" } });
+  assert.deepEqual(available.products.map(product => product.id), ["available"]);
+  assert.equal(available.total, 1);
+
+  const onOrder = buildPublicCatalog({ products, categories, filters: { availability: "on_order" } });
+  assert.deepEqual(onOrder.products.map(product => product.id), ["on-order", "manual-order"]);
+  assert.equal(onOrder.total, 2);
+
+  assert.throws(() => buildPublicCatalog({ products, categories, filters: { availability: "out_of_stock" } }), /Availability filter/u);
+});
