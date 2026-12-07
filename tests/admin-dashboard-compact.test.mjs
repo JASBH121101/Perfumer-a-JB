@@ -41,5 +41,5 @@ test("Dashboard receives compact desktop and mobile layout rules", () => {
 });
 
 test("Dashboard PWA shell cache is bumped to prevent stale layout assets", () => {
-  assert.match(worker, /perfumeria-jb-admin-shell-v71/);
+  assert.match(worker, /perfumeria-jb-admin-shell-v72/);
 });
