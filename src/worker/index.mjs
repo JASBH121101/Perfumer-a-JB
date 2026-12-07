@@ -605,43 +605,44 @@ export async function handleRequest(request, env, { clock } = {}) {
 export default {
   async fetch(request, env) {
     const requestStartedAt = performance.now();
+    const requestId = resolveRequestId(request);
     const url = new URL(request.url);
     let client = null;
     try {
       if (url.pathname.startsWith("/api/") && request.method === "OPTIONS") {
         if (!isAllowedOrigin(request, env)) {
-          return secureResponse(json({ success:false, error:"origin_rejected", message:"Request origin is not allowed" },403), request, env || {}, requestStartedAt);
+          return secureResponse(json({ success:false, error:"origin_rejected", message:"Request origin is not allowed" },403), request, env || {}, requestStartedAt, requestId);
         }
-        return secureResponse(new Response(null, { status:204 }), request, env, requestStartedAt);
+        return secureResponse(new Response(null, { status:204 }), request, env, requestStartedAt, requestId);
       }
       if (!url.pathname.startsWith("/api/") && !url.pathname.startsWith("/media/")) {
-        if (env?.ASSETS?.fetch) return secureResponse(await env.ASSETS.fetch(request), request, env, requestStartedAt);
-        return secureResponse(json({ success:false, error:"static_assets_not_configured" },404), request, env || {}, requestStartedAt);
+        if (env?.ASSETS?.fetch) return secureResponse(await env.ASSETS.fetch(request), request, env, requestStartedAt, requestId);
+        return secureResponse(json({ success:false, error:"static_assets_not_configured" },404), request, env || {}, requestStartedAt, requestId);
       }
       if (request.method === "POST" &&
           (url.pathname === "/api/auth/login" || url.pathname === "/api/auth/setup")) {
         const rateLimitResponse = await checkOwnerAuthRateLimit(request, env || {}, url.pathname);
-        if (rateLimitResponse) return secureResponse(rateLimitResponse, request, env || {}, requestStartedAt);
+        if (rateLimitResponse) return secureResponse(rateLimitResponse, request, env || {}, requestStartedAt, requestId);
       }
 
       if (request.method === "GET" && (url.pathname === "/api/catalog" || url.pathname.startsWith("/api/catalog/"))) {
         const rateLimitResponse = await checkPublicCatalogRateLimit(request, env || {});
-        if (rateLimitResponse) return secureResponse(rateLimitResponse, request, env || {}, requestStartedAt);
+        if (rateLimitResponse) return secureResponse(rateLimitResponse, request, env || {}, requestStartedAt, requestId);
       }
 
       if (request.method === "POST" && url.pathname === "/api/analytics/events") {
         const rateLimitResponse = await checkPublicAnalyticsRateLimit(request, env || {});
-        if (rateLimitResponse) return secureResponse(rateLimitResponse, request, env || {}, requestStartedAt);
+        if (rateLimitResponse) return secureResponse(rateLimitResponse, request, env || {}, requestStartedAt, requestId);
       }
 
       if (request.method === "POST" && url.pathname === "/api/advisor/fragrance") {
         const rateLimitResponse = await checkPublicAdvisorRateLimit(request, env || {});
-        if (rateLimitResponse) return secureResponse(rateLimitResponse, request, env || {}, requestStartedAt);
+        if (rateLimitResponse) return secureResponse(rateLimitResponse, request, env || {}, requestStartedAt, requestId);
       }
 
       if (request.method === "GET" && url.pathname.startsWith("/media/")) {
         const rateLimitResponse = await checkPublicMediaRateLimit(request, env || {});
-        if (rateLimitResponse) return secureResponse(rateLimitResponse, request, env || {}, requestStartedAt);
+        if (rateLimitResponse) return secureResponse(rateLimitResponse, request, env || {}, requestStartedAt, requestId);
       }
       let requestEnv = env || {};
       if (!requestEnv.DB && requestEnv.DATABASE_URL) {
