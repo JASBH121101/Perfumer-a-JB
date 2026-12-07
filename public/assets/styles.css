@@ -1631,3 +1631,56 @@ body[data-storefront-campaign]:not([data-storefront-campaign="none"]) .section-h
 body[data-storefront-campaign]:not([data-storefront-campaign="none"]) .product-card{position:relative;border-radius:3px;overflow:hidden;background-image:linear-gradient(135deg,color-mix(in srgb,var(--campaign-accent) 5%,transparent),transparent 46%)}
 body[data-storefront-campaign]:not([data-storefront-campaign="none"]) .product-card::after{content:"✧";position:absolute;right:9px;top:7px;color:var(--campaign-line);font:14px Georgia,serif;opacity:.72;pointer-events:none}
 @media(max-width:650px){.storefront-campaign-banner__copy::before{margin-bottom:7px;font-size:6px;letter-spacing:.16em}.storefront-campaign-banner__art em{width:76px;height:76px}.storefront-campaign-banner__art small{transform:scale(.7) rotate(45deg)}body[data-storefront-campaign]:not([data-storefront-campaign="none"]) .section-heading h2::after{font-size:8px;letter-spacing:.08em}body[data-storefront-campaign]:not([data-storefront-campaign="none"]) .product-card::after{right:5px;top:5px;font-size:11px}}
+
+
+/* Public catalogue heading and availability filter. */
+.catalog-section .catalog-section-heading{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:10px;
+  margin:0 0 24px;
+  text-align:center;
+}
+.catalog-section-heading h2{
+  width:100%;
+  margin:0;
+  text-align:center;
+}
+.catalog-section-heading #catalog-count{
+  margin:0;
+  text-align:center;
+}
+.catalog-section .catalog-tools{
+  align-items:center;
+  flex-wrap:wrap;
+}
+.catalog-section .catalog-tools .filter-select-wrap{
+  flex:1 1 190px;
+  max-width:260px;
+}
+.catalog-section .catalog-tools .filter-select-wrap select{
+  width:100%;
+}
+@media(max-width:650px){
+  .catalog-section .catalog-section-heading{
+    gap:7px;
+    margin-bottom:20px;
+  }
+  .catalog-section .catalog-tools{
+    flex-direction:column;
+    align-items:stretch;
+    gap:9px;
+    margin:18px 0 12px;
+  }
+  .catalog-section .catalog-tools .search-wrap,
+  .catalog-section .catalog-tools .filter-select-wrap{
+    width:100%;
+    max-width:none;
+    min-width:0;
+  }
+  .catalog-section .catalog-tools .filter-select-wrap select{
+    width:100%;
+  }
+}
