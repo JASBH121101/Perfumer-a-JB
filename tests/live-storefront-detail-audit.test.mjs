@@ -10,3 +10,13 @@ test("Live storefront detail audit waits for a real API response and visible pro
   assert.match(audit, /productPageOpened/u);
   assert.match(audit, /item\.productDetail\.status === 200/u);
 });
+
+test("Read-only live measurement suppresses storefront analytics before page scripts run", () => {
+  const route = audit.indexOf('await page.route("**/assets/jb-analytics.js*"');
+  const navigation = audit.indexOf("await page.goto(siteUrl.href");
+  assert.ok(route >= 0, "The live audit must stub the analytics module");
+  assert.ok(navigation > route, "Analytics must be stubbed before navigation");
+  assert.match(audit, /body: ["']\/\* Analytics intentionally disabled for read-only QA\. \*\//u);
+  assert.match(audit, /noApiWriteRequests: nonGetCount\(results\) === 0/u);
+  assert.match(audit, /noApiRequestFailures: apiFailureCount\(results\) === 0/u);
+});

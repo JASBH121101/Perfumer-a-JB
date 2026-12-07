@@ -208,7 +208,11 @@ export function buildPublicCatalog({
   if (query.length > 100) throw new TypeError("Search query must contain at most 100 characters");
   const categoryFilter = String(filters.category ?? "").trim();
   const segmentFilter = String(filters.segment ?? "").trim();
+  const availabilityFilter = String(filters.availability ?? "").trim();
   if (segmentFilter.length > 100) throw new TypeError("Segment filter must contain at most 100 characters");
+  if (availabilityFilter && !["available", "on_order"].includes(availabilityFilter)) {
+    throw new TypeError("Availability filter must be available or on_order");
+  }
   const pageSizeValue = Math.max(1, Math.min(48, Number.isInteger(pageSize) ? pageSize : 12));
   const requestedPage = Number.isInteger(Number(filters.page)) && Number(filters.page) > 0 ? Number(filters.page) : 1;
   const normalizedQuery = normalizeText(query);
@@ -251,6 +255,7 @@ export function buildPublicCatalog({
 
   const searchable = categoryProducts.filter(product => {
     if (selectedSegment && publicCommercialSegment(product)?.id !== selectedSegment) return false;
+    if (availabilityFilter && product.availability !== availabilityFilter) return false;
     if (!normalizedQuery) return true;
     const sourceProduct = products.find(item => String(item.id) === String(product.id));
     const keys = searchableKeys(sourceProduct?.categoryId, fieldDefinitions, locale);

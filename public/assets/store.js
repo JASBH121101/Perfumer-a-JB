@@ -373,6 +373,7 @@ async function loadCatalog({ preserveHistoryScroll = false } = {}) {
   if (state.query) params.set("q", state.query);
   if (state.category) params.set("category", state.category);
   if (state.segment) params.set("segment", state.segment);
+  if (state.availability) params.set("availability", state.availability);
   try {
     const data = await request("/api/catalog?" + params, { signal: controller.signal });
     if (requestSequence !== catalogRequestSequence) return;
@@ -626,6 +627,12 @@ $("#segment-filter")?.addEventListener("change", event => {
   syncCatalogUrl({ push: true });
   void loadCatalogImmediately();
 });
+$("#availability-filter")?.addEventListener("change", event => {
+  state.availability = ["available", "on_order"].includes(event.target.value) ? event.target.value : "";
+  state.page = 1;
+  syncCatalogUrl({ push: true });
+  void loadCatalogImmediately();
+});
 $("#previous-page").addEventListener("click", () => {
   state.page = readShopifyCatalogRoute(location.search).page;
   if (state.page > 1) {
@@ -659,6 +666,7 @@ window.addEventListener("popstate", () => {
     category: state.category,
     segment: state.segment,
     collection: state.collection,
+    availability: state.availability,
   };
   const next = routeStateFromLocation();
   const catalogRouteChanged = hasShopifyCatalogRouteChanged(previous, next);
@@ -678,6 +686,7 @@ window.addEventListener("popstate", () => {
   });
 });
 $("#search").value = state.query;
+if ($("#availability-filter")) $("#availability-filter").value = state.availability || "";
 $("#year").textContent = new Date().getFullYear();
 renderCatalogSkeletons();
 void loadCatalog().then(() => {

@@ -260,6 +260,7 @@ async function handlePublicCatalog(url, application) {
       q: url.searchParams.get("q") || "",
       category: url.searchParams.get("category") || "",
       segment: url.searchParams.get("segment") || "",
+      availability: url.searchParams.get("availability") || "",
       page: url.searchParams.get("page") || "1",
     },
     locale: url.searchParams.get("locale") === "en" ? "en" : "es",
