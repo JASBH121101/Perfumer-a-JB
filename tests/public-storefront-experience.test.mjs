@@ -314,3 +314,21 @@ test("direct product routes are closable without browser-back navigation to an e
   assert.ok(store.includes("showProductFromCurrentRoute(state.productSlug, { direct: true })"));
   assert.ok(store.includes("history.state?.jbProductDirect !== true"));
 });
+
+
+test("public catalogue has a centered fragrance heading and a default-all availability selector", () => {
+  assert.match(html, /class="section-heading catalog-section-heading"><h2>Catálogo de fragancias<\/h2>/u);
+  assert.doesNotMatch(html, /<p class="eyebrow">SELECCIÓN JB<\/p><h2>El catálogo<\/h2>/u);
+  assert.match(html, /id="availability-filter"/u);
+  assert.match(html, /<option value="">Todas<\/option>/u);
+  assert.match(html, /<option value="available">Disponibles<\/option>/u);
+  assert.match(html, /<option value="on_order">Bajo pedido<\/option>/u);
+  assert.match(css, /\.catalog-section-heading[^]*?text-align:center/u);
+  assert.match(css, /\.catalog-section \.catalog-tools \.filter-select-wrap/u);
+  assert.match(store, /state\.availability\) params\.set\("availability", state\.availability\)/u);
+  assert.match(store, /\$\("#availability-filter"\)\?\.addEventListener\("change"/u);
+  assert.match(store, /state\.availability = \["available", "on_order"\]/u);
+  assert.match(worker, /availability: url\.searchParams\.get\("availability"\) \|\| ""/u);
+  assert.ok(html.includes("styles.css?v=20261207-catalog-heading-availability-v1"));
+  assert.ok(html.includes("store.js?v=20261207-availability-filter-v1"));
+});
