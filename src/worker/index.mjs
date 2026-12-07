@@ -123,12 +123,12 @@ async function handleAdmin(request, url, application, database, now, env) {
   }
   if (contactMatch && request.method === "PUT") {
     assertSameOrigin(request, url, env);
-    const contact = await application.saveBusinessContact({ ...await readJson(request), id: decodeURIComponent(contactMatch[1]) });
+    const contact = await application.saveBusinessContact({ ...await readJson(request), id: decodePathSegment(contactMatch[1]) });
     return json({ success: true, contact });
   }
   if (contactMatch && request.method === "DELETE") {
     assertSameOrigin(request, url, env);
-    const deleted = await application.deleteBusinessContact(decodeURIComponent(contactMatch[1]));
+    const deleted = await application.deleteBusinessContact(decodePathSegment(contactMatch[1]));
     if (!deleted) throw new HttpError(404, "contact_not_found", "Business contact was not found");
     return json({ success: true, deleted: true });
   }
@@ -149,7 +149,7 @@ async function handleAdmin(request, url, application, database, now, env) {
   if (customerMatch && request.method === "PUT") {
     assertSameOrigin(request, url, env);
     try {
-      const customer = await application.saveCustomer({ ...await readJson(request), id: decodeURIComponent(customerMatch[1]) });
+      const customer = await application.saveCustomer({ ...await readJson(request), id: decodePathSegment(customerMatch[1]) });
       return json({ success: true, customer });
     } catch (error) {
       if (error instanceof TypeError) throw new HttpError(400, "invalid_customer", error.message);
@@ -162,7 +162,7 @@ async function handleAdmin(request, url, application, database, now, env) {
     if (typeof body.isActive !== "boolean") {
       throw new HttpError(400, "invalid_customer_status", "isActive debe ser verdadero o falso");
     }
-    const customer = await application.setCustomerActive(decodeURIComponent(customerStatusMatch[1]), body.isActive);
+    const customer = await application.setCustomerActive(decodePathSegment(customerStatusMatch[1]), body.isActive);
     if (!customer) throw new HttpError(404, "customer_not_found", "El cliente no existe");
     return json({ success: true, customer });
   }
@@ -182,7 +182,7 @@ async function handleAdmin(request, url, application, database, now, env) {
   if (supplierMatch && request.method === "PUT") {
     assertSameOrigin(request, url, env);
     try {
-      const supplier = await application.saveSupplier({ ...await readJson(request), id: decodeURIComponent(supplierMatch[1]) });
+      const supplier = await application.saveSupplier({ ...await readJson(request), id: decodePathSegment(supplierMatch[1]) });
       return json({ success: true, supplier });
     } catch (error) {
       if (error instanceof TypeError) throw new HttpError(400, "invalid_supplier", error.message);
@@ -193,12 +193,12 @@ async function handleAdmin(request, url, application, database, now, env) {
     assertSameOrigin(request, url, env);
     const body = await readJson(request);
     if (typeof body.isActive !== "boolean") throw new HttpError(400, "invalid_supplier_status", "isActive debe ser verdadero o falso");
-    const supplier = await application.setSupplierActive(decodeURIComponent(supplierStatusMatch[1]), body.isActive);
+    const supplier = await application.setSupplierActive(decodePathSegment(supplierStatusMatch[1]), body.isActive);
     if (!supplier) throw new HttpError(404, "supplier_not_found", "El proveedor no existe");
     return json({ success: true, supplier });
   }
   if (supplierProfileMatch && request.method === "GET") {
-    const profile = await application.getSupplierProfile(decodeURIComponent(supplierProfileMatch[1]));
+    const profile = await application.getSupplierProfile(decodePathSegment(supplierProfileMatch[1]));
     if (!profile) throw new HttpError(404, "supplier_not_found", "El proveedor no existe");
     return json({ success: true, profile });
   }
@@ -225,7 +225,7 @@ async function handleAdmin(request, url, application, database, now, env) {
     assertSameOrigin(request, url, env);
     try {
       const purchase = await application.receivePurchaseOrder(
-        decodeURIComponent(purchaseReceiveMatch[1]),
+        decodePathSegment(purchaseReceiveMatch[1]),
         await readJson(request),
       );
       if (!purchase) throw new HttpError(404, "purchase_not_found", "La compra no existe");
@@ -239,12 +239,12 @@ async function handleAdmin(request, url, application, database, now, env) {
     }
   }
   if (purchasePaymentMatch && request.method === "GET") {
-    return json({ success: true, payments: await application.listPurchasePayments(decodeURIComponent(purchasePaymentMatch[1])) });
+    return json({ success: true, payments: await application.listPurchasePayments(decodePathSegment(purchasePaymentMatch[1])) });
   }
   if (purchasePaymentMatch && request.method === "POST") {
     assertSameOrigin(request, url, env);
     try {
-      const result = await application.registerPurchasePayment(decodeURIComponent(purchasePaymentMatch[1]), await readJson(request));
+      const result = await application.registerPurchasePayment(decodePathSegment(purchasePaymentMatch[1]), await readJson(request));
       return json({ success: true, ...result }, 201);
     } catch (error) {
       if (error instanceof PurchasePaymentConflictError) {
@@ -276,7 +276,7 @@ async function handleAdmin(request, url, application, database, now, env) {
   if (photoDeleteMatch && request.method === "DELETE") {
     assertOrigin(request, url, env);
     if (!env?.PHOTOS || typeof env.PHOTOS.delete !== "function") throw new HttpError(503, "photo_storage_unavailable", "El almacenamiento de fotos no está configurado.");
-    const key = decodeURIComponent(photoDeleteMatch[1]);
+    const key = decodePathSegment(photoDeleteMatch[1], { allowSlash: true });
     if (!key.startsWith("products/") || key.includes("..")) throw new HttpError(400, "invalid_photo_key", "La ruta de la imagen no es válida.");
     await env.PHOTOS.delete(key);
     return json({success:true,deleted:true});
@@ -358,7 +358,7 @@ async function handleAdmin(request, url, application, database, now, env) {
   }
   if (operatingExpenseMatch && request.method === "DELETE") {
     assertSameOrigin(request, url, env);
-    const deleted = await application.deleteOperatingExpense(decodeURIComponent(operatingExpenseMatch[1]));
+    const deleted = await application.deleteOperatingExpense(decodePathSegment(operatingExpenseMatch[1]));
     if (!deleted) throw new HttpError(404, "operating_expense_not_found", "El gasto no existe");
     return json({ success: true, deleted: true });
   }
@@ -464,13 +464,13 @@ async function handleAdmin(request, url, application, database, now, env) {
   }
   if (productMatch && request.method === "PUT") {
     assertSameOrigin(request, url, env);
-    const productId = decodeURIComponent(productMatch[1]);
+    const productId = decodePathSegment(productMatch[1]);
     const product = await application.updateProduct(productId, await readJson(request));
     return json({ success: true, product });
   }
   if (productMatch && request.method === "DELETE") {
     assertSameOrigin(request, url, env);
-    const productId = decodeURIComponent(productMatch[1]);
+    const productId = decodePathSegment(productMatch[1]);
     const deleted = await application.deleteProduct(productId);
     if (!deleted) throw new HttpError(404, "product_not_found", "Product was not found");
     return json({ success: true, deleted: true });
@@ -485,7 +485,7 @@ async function handleAdmin(request, url, application, database, now, env) {
   }
   if (categoryStatusMatch && request.method === "PATCH") {
     assertSameOrigin(request, url, env);
-    const categoryId = decodeURIComponent(categoryStatusMatch[1]);
+    const categoryId = decodePathSegment(categoryStatusMatch[1]);
     const body = await readJson(request);
     if (typeof body.isActive !== "boolean") {
       throw new HttpError(400, "invalid_category_status", "isActive must be a boolean");
@@ -535,7 +535,7 @@ export async function handleRequest(request, env, { clock } = {}) {
   }
   if (url.pathname.startsWith("/media/") && request.method === "GET") {
     if (!env?.PHOTOS || typeof env.PHOTOS.get !== "function") throw new HttpError(503, "photo_storage_unavailable", "El almacenamiento de fotos no está configurado.");
-    const key = decodeURIComponent(url.pathname.slice("/media/".length));
+    const key = decodePathSegment(url.pathname.slice("/media/".length), { allowSlash: true });
     if (!key.startsWith("products/") || key.includes("..")) throw new HttpError(400, "invalid_photo_key", "La ruta de la imagen no es válida.");
     const object = await env.PHOTOS.get(key);
     if (!object) throw new HttpError(404, "photo_not_found", "La imagen no existe.");
@@ -579,7 +579,7 @@ export async function handleRequest(request, env, { clock } = {}) {
   }
   if (url.pathname.startsWith("/api/catalog/") && request.method === "GET") {
     const database = requireDatabase(env);
-    const slug = decodeURIComponent(url.pathname.slice("/api/catalog/".length));
+    const slug = decodePathSegment(url.pathname.slice("/api/catalog/".length));
     if (!slug || slug.includes("/")) throw new HttpError(400, "invalid_product_slug", "A valid product slug is required");
     const application = createCatalogApplication({ repository: new PostgresCatalogRepository(database) });
     const product = await application.getPublicProduct(slug, {
@@ -644,19 +644,21 @@ export default {
         await client.connect();
         requestEnv = { ...requestEnv, DB:new NeonDatabase(client) };
       }
-      return secureResponse(await handleRequest(request,requestEnv), request, requestEnv, requestStartedAt);
+      return secureResponse(await handleRequest(request,requestEnv), request, requestEnv, requestStartedAt, requestId);
     } catch(error) {
-      let response;
-      if (error instanceof HttpError) response = json({success:false,error:error.code,message:error.message},error.status);
-      else if (error instanceof PhotoUploadError) response = json({success:false,error:error.code,message:error.message},error.status);
-      else if (error instanceof TypeError) response = json({success:false,error:"validation_failed",message:error.message},400);
-      else {
-        console.error(JSON.stringify({level:"error",event:"perfumeria_api_error",message:error instanceof Error?error.message:"Unknown error",path:url.pathname,method:request.method}));
-        response = json({success:false,error:"internal_error",message:"The request could not be completed"},500);
+      const mapped = createErrorResponse(error);
+      if (mapped.shouldLog) {
+        logUnexpectedError(error, { requestId, path: url.pathname, method: request.method });
       }
-      return secureResponse(response, request, env || {}, requestStartedAt);
+      return secureResponse(mapped.response, request, env || {}, requestStartedAt, requestId);
     } finally {
-      if(client) { try { await client.end(); } catch {} }
+      if (client) {
+        try {
+          await client.end();
+        } catch (cleanupError) {
+          logCleanupFailure(cleanupError, { requestId, path: url.pathname, method: request.method });
+        }
+      }
     }
   },
 };
