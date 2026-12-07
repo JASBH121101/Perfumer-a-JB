@@ -192,7 +192,7 @@ test("public catalogue filters all paginated products by resolved availability a
 
   const all = buildPublicCatalog({ products, categories });
   assert.deepEqual(all.products.map(product => product.id), ["on-order", "available"]);
-  assert.equal(all.total, 3);
+  assert.equal(all.total, 2);
 
   const available = buildPublicCatalog({ products, categories, filters: { availability: "available" } });
   assert.deepEqual(available.products.map(product => product.id), ["available"]);
