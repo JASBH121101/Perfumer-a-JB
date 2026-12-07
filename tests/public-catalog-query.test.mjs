@@ -226,3 +226,28 @@ test("application uses bounded repository methods for public list and detail", a
   assert.equal("stockQuantity" in detail, false);
   assert.equal(detail.contacts[0].url.startsWith("https://wa.me/50588881111"), true);
 });
+
+
+test("Postgres availability filters are applied before count and pagination", async () => {
+  const database = new QueryDatabase();
+  const repository = new PostgresCatalogRepository(database);
+  const result = await repository.getPublicCatalogPage({
+    filters: { availability: "on_order", page: "2" },
+    pageSize: 12,
+  });
+  assert.equal(result.total, 30);
+  assert.equal(result.page, 2);
+  const countCall = database.calls.find(call => call.kind === "first" && call.sql.includes("COUNT(*)"));
+  const pageCall = database.calls.find(call => call.kind === "all" && call.sql.includes("WITH page_ids"));
+  assert.match(countCall.sql, /availabilityMode/u);
+  assert.match(countCall.sql, /p\.stock_quantity/u);
+  assert.match(countCall.sql, /regexp_replace/u);
+  assert.ok(countCall.values.includes("on_order"));
+  assert.match(pageCall.sql, /availabilityMode/u);
+  assert.ok(pageCall.values.includes("on_order"));
+  assert.deepEqual(pageCall.values.slice(-2), [12, 12]);
+  await assert.rejects(
+    () => repository.getPublicCatalogPage({ filters: { availability: "out_of_stock" } }),
+    /Availability filter/u
+  );
+});
