@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const workflow = await readFile(new URL("../.github/workflows/jb-expert-qa.yml", import.meta.url), "utf8");
+const liveMeasurement = await readFile(new URL("../scripts/measure-live-storefront.mjs", import.meta.url), "utf8");
 
 const postMergeSteps = [
   "Preparar baseline de main para comparación de rendimiento",
@@ -49,4 +50,12 @@ test("Browser runtime remains shared instead of installing a second Chromium", (
   assert.doesNotMatch(workflow, /install --with-deps chromium/u);
   assert.match(workflow, /chromium\.executablePath\(\)/u);
   assert.ok(workflow.includes("PLAYWRIGHT_MODULE: ${{ runner.temp }}/jb-expert-qa/node_modules/playwright/index.mjs"));
+});
+
+test("The read-only live storefront measurement runs on same-repository pull requests", () => {
+  const block = stepBlock("Medir tienda pública con API real (solo GET)");
+  assert.match(block, /github\.event_name == 'pull_request'/u);
+  assert.match(block, /github\.event\.pull_request\.head\.repo\.full_name == github\.repository/u);
+  assert.ok(liveMeasurement.includes("noApiWriteRequests: nonGetCount(results) === 0"));
+  assert.ok(liveMeasurement.includes("noApiRequestFailures: apiFailureCount(results) === 0"));
 });
