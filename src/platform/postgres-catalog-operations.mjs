@@ -13,145 +13,172 @@ export async function getProductRows(filter, values = []) {
   return groupProductRows(rows, settings.primaryCurrency);
 }
 export async function getPublicCatalogPage({ filters = {}, pageSize = 12, searchableKeysByCategory = {} } = {}) {
-  const query = String(filters.q ?? filters.search ?? "").trim();
-  const categoryFilter = String(filters.category ?? "").trim();
-  const segmentFilter = String(filters.segment ?? "").trim();
-  if (query.length > 100) throw new TypeError("Search query must contain at most 100 characters");
-  if (categoryFilter.length > 100) throw new TypeError("Category filter must contain at most 100 characters");
-  if (segmentFilter.length > 100) throw new TypeError("Segment filter must contain at most 100 characters");
+    const query = String(filters.q ?? filters.search ?? "").trim();
+    const categoryFilter = String(filters.category ?? "").trim();
+    const segmentFilter = String(filters.segment ?? "").trim();
+    const availabilityFilter = String(filters.availability ?? "").trim();
+    if (query.length > 100) throw new TypeError("Search query must contain at most 100 characters");
+    if (categoryFilter.length > 100) throw new TypeError("Category filter must contain at most 100 characters");
+    if (segmentFilter.length > 100) throw new TypeError("Segment filter must contain at most 100 characters");
+    if (availabilityFilter && !["available", "on_order"].includes(availabilityFilter)) {
+      throw new TypeError("Availability filter must be available or on_order");
+    }
 
-  const safePageSize = Math.max(1, Math.min(48, Number.isInteger(pageSize) ? pageSize : 12));
-  const requestedPage = Number.isInteger(Number(filters.page)) && Number(filters.page) > 0
-    ? Number(filters.page) : 1;
+    const safePageSize = Math.max(1, Math.min(48, Number.isInteger(pageSize) ? pageSize : 12));
+    const requestedPage = Number.isInteger(Number(filters.page)) && Number(filters.page) > 0
+      ? Number(filters.page) : 1;
 
-  const baseScope = `p.status IN ('active', 'published')
-    AND (p.catalog_category_id IS NULL OR EXISTS (
-      SELECT 1 FROM catalog_categories active_category
-      WHERE active_category.id = p.catalog_category_id AND active_category.is_active = 1
-    ))`;
-
-  const categoryRows = await this.queryAll(`
-    SELECT DISTINCT p.catalog_category_id AS id
-    FROM products p
-    WHERE p.status IN ('active', 'published')
-      AND p.catalog_category_id IS NOT NULL
-      AND EXISTS (
+    const baseScope = `p.status IN ('active', 'published')
+      AND (p.catalog_category_id IS NULL OR EXISTS (
         SELECT 1 FROM catalog_categories active_category
         WHERE active_category.id = p.catalog_category_id AND active_category.is_active = 1
-      )
-  `);
-  const categoryIds = categoryRows.map(row => String(row.id));
+      ))`;
 
-  let categoryScope = baseScope;
-  const categoryValues = [];
-  if (categoryFilter) {
-    const category = await this.queryFirst(
-      "SELECT id FROM catalog_categories WHERE is_active = 1 AND (id = ? OR slug = ?) LIMIT 1",
-      [categoryFilter, categoryFilter],
-    );
-    if (category?.id && categoryIds.includes(String(category.id))) {
-      categoryScope += " AND p.catalog_category_id = ?";
-      categoryValues.push(String(category.id));
-    } else {
-      categoryScope += " AND 1 = 0";
-    }
-  }
+    const categoryRows = await this.queryAll(`
+      SELECT DISTINCT p.catalog_category_id AS id
+      FROM products p
+      WHERE p.status IN ('active', 'published')
+        AND p.catalog_category_id IS NOT NULL
+        AND EXISTS (
+          SELECT 1 FROM catalog_categories active_category
+          WHERE active_category.id = p.catalog_category_id AND active_category.is_active = 1
+        )
+    `);
+    const categoryIds = categoryRows.map(row => String(row.id));
 
-  const segmentRows = await this.queryAll(`
-    SELECT
-      COALESCE(p.attributes_json::jsonb ->> 'classification', '') AS classification,
-      COALESCE(p.attributes_json::jsonb ->> 'commercialFamily', '') AS commercial_family,
-      COUNT(DISTINCT p.id)::integer AS count
-    FROM products p
-    WHERE ${categoryScope}
-    GROUP BY 1, 2
-  `, categoryValues);
-
-  const segmentMap = new Map();
-  for (const row of segmentRows) {
-    const segment = publicSegmentFromRows(row);
-    if (!segment) continue;
-    const current = segmentMap.get(segment.id);
-    if (current) current.count += Number(row.count ?? 0);
-    else segmentMap.set(segment.id, { ...segment, count: Number(row.count ?? 0) });
-  }
-  const segments = [...segmentMap.values()]
-    .sort((a, b) => a.label.localeCompare(b.label, "es", { sensitivity: "base" }));
-  const selectedSegment = segments.find(item => item.id === segmentFilter)?.id ?? "";
-
-  let where = categoryScope;
-  const values = [...categoryValues];
-  if (selectedSegment) {
-    where += " AND " + PUBLIC_SEGMENT_SQL + " = ?";
-    values.push(selectedSegment);
-  }
-
-  const normalizedQuery = normalizeCatalogText(query);
-  if (normalizedQuery) {
-    const pattern = "%" + escapeLikePattern(normalizedQuery) + "%";
-    const searchable = [
-      "translate(lower(COALESCE(p.name, '')), 'áéíóúüñ', 'aeiouun') LIKE ? ESCAPE E'\\\\'",
-      "translate(lower(COALESCE(p.description, '')), 'áéíóúüñ', 'aeiouun') LIKE ? ESCAPE E'\\\\'",
-    ];
-    const searchValues = [pattern, pattern];
-    for (const [templateCategory, rawKeys] of Object.entries(searchableKeysByCategory)) {
-      const keys = Array.isArray(rawKeys)
-        ? [...new Set(rawKeys.filter(key => typeof key === "string" && key.length <= 100))]
-        : [];
-      for (const key of keys) {
-        searchable.push("(p.template_category_id = ? AND translate(lower(COALESCE(p.attributes_json::jsonb ->> ?, '')), 'áéíóúüñ', 'aeiouun') LIKE ? ESCAPE E'\\\\')");
-        searchValues.push(templateCategory, key, pattern);
+    let categoryScope = baseScope;
+    const categoryValues = [];
+    if (categoryFilter) {
+      const category = await this.queryFirst(
+        "SELECT id FROM catalog_categories WHERE is_active = 1 AND (id = ? OR slug = ?) LIMIT 1",
+        [categoryFilter, categoryFilter],
+      );
+      if (category?.id && categoryIds.includes(String(category.id))) {
+        categoryScope += " AND p.catalog_category_id = ?";
+        categoryValues.push(String(category.id));
+      } else {
+        categoryScope += " AND 1 = 0";
       }
     }
-    where += " AND (" + searchable.join(" OR ") + ")";
-    values.push(...searchValues);
+
+    const segmentRows = await this.queryAll(`
+      SELECT
+        COALESCE(p.attributes_json::jsonb ->> 'classification', '') AS classification,
+        COALESCE(p.attributes_json::jsonb ->> 'commercialFamily', '') AS commercial_family,
+        COUNT(DISTINCT p.id)::integer AS count
+      FROM products p
+      WHERE ${categoryScope}
+      GROUP BY 1, 2
+    `, categoryValues);
+
+    const segmentMap = new Map();
+    for (const row of segmentRows) {
+      const segment = publicSegmentFromRows(row);
+      if (!segment) continue;
+      const current = segmentMap.get(segment.id);
+      if (current) current.count += Number(row.count ?? 0);
+      else segmentMap.set(segment.id, { ...segment, count: Number(row.count ?? 0) });
+    }
+    const segments = [...segmentMap.values()]
+      .sort((a, b) => a.label.localeCompare(b.label, "es", { sensitivity: "base" }));
+    const selectedSegment = segments.find(item => item.id === segmentFilter)?.id ?? "";
+
+    let where = categoryScope;
+    const values = [...categoryValues];
+    if (selectedSegment) {
+      where += " AND " + PUBLIC_SEGMENT_SQL + " = ?";
+      values.push(selectedSegment);
+    }
+    if (availabilityFilter) {
+      const explicitAvailability = "regexp_replace(translate(lower(btrim(COALESCE(p.attributes_json::jsonb ->> 'availability', ''))), 'áéíóúüñ', 'aeiouun'), '[[:space:]-]+', '_', 'g')";
+      const availabilityMode = "lower(btrim(COALESCE(p.attributes_json::jsonb ->> 'availabilityMode', '')))";
+      const availabilitySql = `CASE
+        WHEN ${availabilityMode} = 'manual'
+          OR (${availabilityMode} = '' AND ${explicitAvailability} IN ('on_order', 'bajo_pedido', 'por_encargo', 'pedido', 'out_of_stock', 'agotado', 'sin_stock', 'unavailable'))
+        THEN CASE
+          WHEN ${explicitAvailability} IN ('on_order', 'bajo_pedido', 'por_encargo', 'pedido') THEN 'on_order'
+          WHEN ${explicitAvailability} IN ('out_of_stock', 'agotado', 'sin_stock', 'unavailable') THEN 'out_of_stock'
+          WHEN ${explicitAvailability} IN ('available', 'disponible', 'in_stock', 'en_stock') AND p.stock_quantity = 0 THEN 'on_order'
+          WHEN ${explicitAvailability} IN ('available', 'disponible', 'in_stock', 'en_stock') THEN 'available'
+          ELSE 'unknown'
+        END
+        WHEN p.stock_quantity IS NOT NULL THEN CASE WHEN p.stock_quantity > 0 THEN 'available' ELSE 'on_order' END
+        WHEN ${explicitAvailability} IN ('on_order', 'bajo_pedido', 'por_encargo', 'pedido') THEN 'on_order'
+        WHEN ${explicitAvailability} IN ('out_of_stock', 'agotado', 'sin_stock', 'unavailable') THEN 'out_of_stock'
+        WHEN ${explicitAvailability} IN ('available', 'disponible', 'in_stock', 'en_stock') OR ${explicitAvailability} = '' THEN 'available'
+        ELSE 'unknown'
+      END`;
+      where += " AND (" + availabilitySql + ") = ?";
+      values.push(availabilityFilter);
+    }
+
+    const normalizedQuery = normalizeCatalogText(query);
+    if (normalizedQuery) {
+      const pattern = "%" + escapeLikePattern(normalizedQuery) + "%";
+      const searchable = [
+        "translate(lower(COALESCE(p.name, '')), 'áéíóúüñ', 'aeiouun') LIKE ? ESCAPE E'\\\\'",
+        "translate(lower(COALESCE(p.description, '')), 'áéíóúüñ', 'aeiouun') LIKE ? ESCAPE E'\\\\'",
+      ];
+      const searchValues = [pattern, pattern];
+      for (const [templateCategory, rawKeys] of Object.entries(searchableKeysByCategory)) {
+        const keys = Array.isArray(rawKeys)
+          ? [...new Set(rawKeys.filter(key => typeof key === "string" && key.length <= 100))]
+          : [];
+        for (const key of keys) {
+          searchable.push("(p.template_category_id = ? AND translate(lower(COALESCE(p.attributes_json::jsonb ->> ?, '')), 'áéíóúüñ', 'aeiouun') LIKE ? ESCAPE E'\\\\')");
+          searchValues.push(templateCategory, key, pattern);
+        }
+      }
+      where += " AND (" + searchable.join(" OR ") + ")";
+      values.push(...searchValues);
+    }
+
+    const totalRow = await this.queryFirst(
+      "SELECT COUNT(*)::integer AS total FROM products p WHERE " + where,
+      values,
+    );
+    const total = Number(totalRow?.total ?? 0);
+    const pages = Math.max(1, Math.ceil(total / safePageSize));
+    const page = Math.min(requestedPage, pages);
+    const offset = (page - 1) * safePageSize;
+
+    const pageRowsSql = `
+      WITH page_ids AS (
+        SELECT p.id
+        FROM products p
+        WHERE ${where}
+        ORDER BY p.is_featured DESC, p.sort_order ASC, lower(p.name) ASC
+        LIMIT ? OFFSET ?
+      )
+      SELECT
+        p.id, p.sku, p.name, p.slug, p.template_category_id, p.catalog_category_id,
+        p.product_type, p.description, p.status, p.is_featured, p.sort_order, p.stock_quantity,
+        p.attributes_json, p.images_json, p.tags_json, p.created_at, p.updated_at,
+        pp.currency_code, pp.amount_minor, c.minor_unit
+      FROM page_ids page
+      INNER JOIN products p ON p.id = page.id
+      LEFT JOIN product_prices pp ON pp.product_id = p.id
+      LEFT JOIN currencies c ON c.code = pp.currency_code
+      ORDER BY p.is_featured DESC, p.sort_order ASC, lower(p.name) ASC, pp.currency_code ASC
+    `;
+    const [rows, settings] = await Promise.all([
+      this.queryAll(pageRowsSql, [...values, safePageSize, offset]),
+      this.getCatalogSettings(),
+    ]);
+
+    return {
+      products: groupProductRows(rows, settings.primaryCurrency),
+      total,
+      page,
+      pageSize: safePageSize,
+      pages,
+      categoryIds,
+      segments,
+      selectedSegment,
+      search: query,
+    };
   }
 
-  const totalRow = await this.queryFirst(
-    "SELECT COUNT(*)::integer AS total FROM products p WHERE " + where,
-    values,
-  );
-  const total = Number(totalRow?.total ?? 0);
-  const pages = Math.max(1, Math.ceil(total / safePageSize));
-  const page = Math.min(requestedPage, pages);
-  const offset = (page - 1) * safePageSize;
-
-  const pageRowsSql = `
-    WITH page_ids AS (
-      SELECT p.id
-      FROM products p
-      WHERE ${where}
-      ORDER BY p.is_featured DESC, p.sort_order ASC, lower(p.name) ASC
-      LIMIT ? OFFSET ?
-    )
-    SELECT
-      p.id, p.sku, p.name, p.slug, p.template_category_id, p.catalog_category_id,
-      p.product_type, p.description, p.status, p.is_featured, p.sort_order, p.stock_quantity,
-      p.attributes_json, p.images_json, p.tags_json, p.created_at, p.updated_at,
-      pp.currency_code, pp.amount_minor, c.minor_unit
-    FROM page_ids page
-    INNER JOIN products p ON p.id = page.id
-    LEFT JOIN product_prices pp ON pp.product_id = p.id
-    LEFT JOIN currencies c ON c.code = pp.currency_code
-    ORDER BY p.is_featured DESC, p.sort_order ASC, lower(p.name) ASC, pp.currency_code ASC
-  `;
-  const [rows, settings] = await Promise.all([
-    this.queryAll(pageRowsSql, [...values, safePageSize, offset]),
-    this.getCatalogSettings(),
-  ]);
-
-  return {
-    products: groupProductRows(rows, settings.primaryCurrency),
-    total,
-    page,
-    pageSize: safePageSize,
-    pages,
-    categoryIds,
-    segments,
-    selectedSegment,
-    search: query,
-  };
-}
 export async function listPublicAdvisorProducts() {
   return this.getProductRows(`p.status IN ('active', 'published')
     AND COALESCE(p.product_type, '') <> 'perfume_set'
