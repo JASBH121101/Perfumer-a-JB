@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 
 const html = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
 const store = readFileSync(new URL("../public/assets/store.js", import.meta.url), "utf8");
+const advisorFabLayout = readFileSync(new URL("../public/assets/advisor-fab-layout.js", import.meta.url), "utf8");
 const advisor = readFileSync(new URL("../public/assets/advisor-ui.js", import.meta.url), "utf8");
 const worker = readFileSync(new URL("../src/worker/index.mjs", import.meta.url), "utf8");
 const css = readFileSync(new URL("../public/assets/styles.css", import.meta.url), "utf8");
@@ -56,8 +57,8 @@ test("floating advisor action opens the advisor modal without occupying hero spa
 });
 
 test("floating advisor hides when it overlaps a product-card hit target on tablet", () => {
-  assert.match(store, /document\.querySelectorAll\("\.product-open"\)/u);
-  assert.match(store, /const obstructed = obstructionTargets\.some\(node =>/u);
+  assert.match(advisorFabLayout, /document\.querySelectorAll\("\.product-open"\)/u);
+  assert.match(advisorFabLayout, /const obstructed = obstructionTargets\.some\(node =>/u);
   const renderBlock = store.slice(store.indexOf("function renderProducts"), store.indexOf("\nfunction renderCategories"));
   assert.match(renderBlock, /scheduleAdvisorFabObstructionCheck\(\)/u);
   assert.match(css, /\.advisor-fab\[data-obstructed="true"\]\{[\s\S]*?visibility:hidden/u);
@@ -169,8 +170,8 @@ test("active seasonal campaigns use the PDF campaign copy and a full storefront 
 
 test("storefront and Admin point to refreshed accessible CSS and JS assets", () => {
   const admin = readFileSync(new URL("../public/admin/index.html", import.meta.url), "utf8");
-  assert.ok(html.includes("styles.css?v=20261205-public-compact-layout-v1"));
-  assert.ok(html.includes("store.js?v=20261206-jb-analytics-g1-g2-v2"));
+  assert.ok(html.includes("styles.css?v=20261207-catalog-heading-availability-v1"));
+  assert.ok(html.includes("store.js?v=20261207-availability-filter-fab-v1"));
   assert.ok(html.includes("shopify-catalog.css?v=20261205-audience-recommendations-v1"));
   assert.match(admin, /styles\.css\?v=\d{8}-[a-z0-9-]+/u);
   assert.match(html, /catalog-sharing\.css\?v=\d{8}-[a-z0-9-]+/u);
@@ -313,4 +314,22 @@ test("direct product routes are closable without browser-back navigation to an e
   assert.ok(store.includes("function showProductFromCurrentRoute(slug, { direct = false } = {})"));
   assert.ok(store.includes("showProductFromCurrentRoute(state.productSlug, { direct: true })"));
   assert.ok(store.includes("history.state?.jbProductDirect !== true"));
+});
+
+
+test("public catalogue has a centered fragrance heading and a default-all availability selector", () => {
+  assert.match(html, /class="section-heading catalog-section-heading"><h2>Catálogo de fragancias<\/h2>/u);
+  assert.doesNotMatch(html, /<p class="eyebrow">SELECCIÓN JB<\/p><h2>El catálogo<\/h2>/u);
+  assert.match(html, /id="availability-filter"/u);
+  assert.match(html, /<option value="">Todas<\/option>/u);
+  assert.match(html, /<option value="available">Disponibles<\/option>/u);
+  assert.match(html, /<option value="on_order">Bajo pedido<\/option>/u);
+  assert.match(css, /\.catalog-section-heading[^]*?text-align:center/u);
+  assert.match(css, /\.catalog-section \.catalog-tools \.filter-select-wrap/u);
+  assert.match(store, /state\.availability\) params\.set\("availability", state\.availability\)/u);
+  assert.match(store, /\$\("#availability-filter"\)\?\.addEventListener\("change"/u);
+  assert.match(store, /state\.availability = \["available", "on_order"\]/u);
+  assert.match(worker, /availability: url\.searchParams\.get\("availability"\) \|\| ""/u);
+  assert.ok(html.includes("styles.css?v=20261207-catalog-heading-availability-v1"));
+  assert.ok(html.includes("store.js?v=20261207-availability-filter-fab-v1"));
 });

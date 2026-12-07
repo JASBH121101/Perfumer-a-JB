@@ -143,7 +143,7 @@ test("product detail has isolated scroll and catalog history restores route and 
   assert.match(historyNavigation, /jbProductScrollY: top/u);
   assert.match(css, /body\.is-product-page\{overflow:hidden/u);
   assert.match(css, /\.product-page\{[\s\S]*?position:fixed[\s\S]*?overflow-y:auto[\s\S]*?overscroll-behavior-y:contain/u);
-  assert.ok(html.includes("store.js?v=20261206-jb-analytics-g1-g2-v2"));
+  assert.ok(html.includes("store.js?v=20261207-availability-filter-fab-v1"));
 });
 
 
@@ -166,4 +166,19 @@ test("product history navigation retains the per-product scroll position indepen
   assert.match(source, /productScrollPositions\.get\(key\)/u);
   assert.match(source, /rememberProductScrollPosition\(state\.productSlug, page\.scrollTop\)/u);
   assert.match(source, /jbProductScrollY: top/u);
+});
+
+
+test("availability filter defaults to all, accepts only available/on-order and survives shared routes", () => {
+  assert.equal(readShopifyCatalogRoute("?q=ambar").availability, "");
+  assert.equal(readShopifyCatalogRoute("?availability=available").availability, "available");
+  assert.equal(readShopifyCatalogRoute("?availability=on_order").availability, "on_order");
+  assert.equal(readShopifyCatalogRoute("?availability=out_of_stock").availability, "");
+  const route = { page: 1, query: "", category: "", segment: "", collection: "", availability: "" };
+  assert.equal(hasShopifyCatalogRouteChanged(route, { ...route, availability: "on_order" }), true);
+  const url = new URL(buildShopifyCatalogUrl("https://perfumeria-jb.pages.dev/", {
+    ...route, availability: "on_order"
+  }));
+  assert.equal(url.searchParams.get("availability"), "on_order");
+  assert.equal(readShopifyCatalogRoute(url.search).availability, "on_order");
 });

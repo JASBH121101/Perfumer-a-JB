@@ -145,8 +145,9 @@ test("changing perfume classification keeps the selected template ID when rerend
 test("inventory shows gross profit and per-unit gross margin in the Admin UI", () => {
   assert.match(adminMarkup, /<th>Margen bruto<\/th>/u);
   assert.match(adminMarkup, /admin-v2\.js\?v=\d{8}-[a-z0-9-]+/u);
-  assert.match(source, /from "\.\/inventory-metrics\.js\?v=\d{8}-[a-z0-9-]+"/u);
-  assert.match(source, /buildInventoryKpiGroups\(data\.products\)/u);
+  assert.match(source, /from "\.\/inventory-dashboard-metrics\.js\?v=\d{8}-[a-z0-9-]+"/u);
+  assert.match(source, /from "\.\/inventory-economics\.js\?v=\d{8}-[a-z0-9-]+"/u);
+  assert.match(source, /buildInventoryDashboardMetrics\(data\.products,\s*data\.settings\?\.stockLowThreshold/);
   assert.match(source, /getProductUnitEconomics\(product\)/u);
   assert.match(source, /economics\.grossMargin===null\?"—"/u);
 });
@@ -225,7 +226,7 @@ test("public advisor dialog floats over the catalogue and Admin dashboard remain
   assert.ok(adminStyles.includes(".pdf-export-panel{margin:10px 0 14px;padding:12px"));
 });
 test("storefront requests the current compact responsive stylesheet", () => {
-  assert.ok(storefrontMarkup.includes("styles.css?v=20261205-public-compact-layout-v1"));
+  assert.ok(storefrontMarkup.includes("styles.css?v=20261207-catalog-heading-availability-v1"));
 });
 
 

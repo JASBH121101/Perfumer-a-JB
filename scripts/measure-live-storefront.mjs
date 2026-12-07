@@ -111,6 +111,19 @@ async function runSample(browser, variant, viewport, iteration) {
   const page = await context.newPage();
   if (variant.useCandidateFiles) await installCandidateStaticFiles(page);
 
+  // This audit measures public GET/read behavior only. The storefront's optional
+  // analytics module emits page_view/product events with POST, so suppress that
+  // module in the browser rather than sending telemetry to the staging Worker.
+  // All other non-GET /api requests remain observable and fail the read-only check.
+  await page.route("**/assets/jb-analytics.js*", async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: "text/javascript; charset=utf-8",
+      headers: { "cache-control": "no-store" },
+      body: "/* Analytics intentionally disabled for read-only QA. */"
+    });
+  });
+
   const requestStarted = new Map();
   const apiResponses = [];
   const mediaResponses = [];

@@ -52,7 +52,15 @@ export class NeonDatabase {
       await this.client.query("COMMIT");
       return results;
     } catch (error) {
-      try { await this.client.query("ROLLBACK"); } catch {}
+      try {
+        await this.client.query("ROLLBACK");
+      } catch (rollbackError) {
+        throw new AggregateError(
+          [error, rollbackError],
+          "Neon transaction failed and rollback also failed",
+          { cause: error },
+        );
+      }
       throw error;
     }
   }

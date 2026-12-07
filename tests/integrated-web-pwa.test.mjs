@@ -43,6 +43,26 @@ const [
   read("scripts/audit-admin-mobile-functional.mjs"),
 ]);
 
+const [
+  catalogOperations,
+  salesOperations,
+  procurementOperations,
+  inventoryOperations,
+  inventoryDashboardMetrics,
+  inventoryEconomics,
+] = await Promise.all([
+  read("src/platform/postgres-catalog-operations.mjs"),
+  read("src/platform/postgres-sales-operations.mjs"),
+  read("src/platform/postgres-procurement-operations.mjs"),
+  read("src/platform/postgres-inventory-operations.mjs"),
+  read("public/assets/inventory-dashboard-metrics.js"),
+  read("public/assets/inventory-economics.js"),
+]);
+const repositorySource = [
+  repository, catalogOperations, salesOperations, procurementOperations, inventoryOperations,
+].join("\n");
+const adminSource = [adminJs, inventoryDashboardMetrics, inventoryEconomics].join("\n");
+
 const manifest = JSON.parse(manifestText);
 
 test("Block 1 + 2: Web Admin product create/edit/delete contract remains connected end to end", () => {
@@ -70,11 +90,11 @@ test("Block 3: inventory, sales and stock movement ledger stay connected and ato
   for (const movementType of ["initial", "adjustment", "sale", "sale_reversal", "product_removed"]) {
     assert.ok(stockMigration.includes("'" + movementType + "'"), "Missing stock movement type " + movementType);
   }
-  assert.match(repository, /INSERT INTO inventory_stock_movements/u);
-  assert.match(repository, /WITH updated AS/u);
-  assert.match(repository, /'sale_reversal'/u);
-  assert.match(repository, /async listStockMovements/u);
-  assert.match(repository, /async deleteSale\(saleId\)/u);
+  assert.match(repositorySource, /INSERT INTO inventory_stock_movements/u);
+  assert.match(repositorySource, /WITH updated AS/u);
+  assert.match(repositorySource, /'sale_reversal'/u);
+  assert.match(repositorySource, /async listStockMovements/u);
+  assert.match(repositorySource, /async deleteSale\(saleId\)/u);
   assert.match(application, /async createSale\(input\)/u);
   assert.match(application, /async deleteSale\(saleId\)/u);
   assert.match(worker, /pathname === "\/api\/admin\/sales" && request\.method === "POST"/u);
@@ -90,7 +110,7 @@ test("Block 4: catalog preferences and storefront settings are part of the same 
   assert.match(catalogSettingsDomain, /primaryCurrency/u);
   assert.match(catalogSettingsDomain, /photosEnabled/u);
   assert.match(catalogSettingsDomain, /stockLowThreshold/u);
-  assert.match(repository, /stockLowThreshold/u);
+  assert.match(repositorySource, /stockLowThreshold/u);
   assert.match(application, /async updateCatalogSettings\(input\)/u);
   assert.match(worker, /pathname === "\/api\/admin\/catalog-settings" && request\.method === "PUT"/u);
   assert.match(adminJs, /catalog-settings-form/u);
@@ -186,28 +206,31 @@ test("All state-changing Admin routes require an owner session and same-origin p
 
 test("Block 4 stock alert module is connected to dashboard and cache version is updated", () => {
   assert.match(adminHtml, /id="inventory-stock-alerts"/u);
-  assert.match(adminJs, /buildInventoryStockAlerts\(data\.products, data\.settings\?\.stockLowThreshold \?\? 3\)/u);
-  assert.match(adminJs, /renderInventoryStockAlerts\(\)/u);
+  assert.match(adminJs, /buildInventoryDashboardMetrics\(data\.products, data\.settings\?\.stockLowThreshold \?\? 3\)/u);
+  assert.match(inventoryDashboardMetrics, /stockAlerts/u);
+  assert.match(adminJs, /renderInventoryStockAlerts\(inventoryMetrics\)/u);
   assert.match(adminJs, /data\.settings\?\.stockLowThreshold \?\? 3/u);
   assert.match(adminHtml, /Alerta naranja de stock bajo/u);
-  assert.match(serviceWorker, /perfumeria-jb-admin-shell-v71/u);
+  assert.match(serviceWorker, /perfumeria-jb-admin-shell-v73/u);
 });
 
 
 test("Inventory audience chart uses catalog audience and the stock-weighted breakdown", () => {
   assert.match(adminHtml, /id="inventory-audience-chart"/u);
   assert.match(adminHtml, /Inventario por género/u);
-  assert.match(adminJs, /buildInventoryAudienceBreakdown\(data\.products\)/u);
-  assert.match(adminJs, /renderInventoryAudienceChart\(\)/u);
+  assert.match(adminJs, /buildInventoryDashboardMetrics\(data\.products/u);
+  assert.match(inventoryDashboardMetrics, /audienceBreakdown/u);
+  assert.match(adminJs, /renderInventoryAudienceChart\(inventoryMetrics\)/u);
   assert.match(adminJs, /\["audience","Público objetivo","select",\["Mujer","Hombre","Unisex"\]\]/u);
-  assert.match(serviceWorker, /perfumeria-jb-admin-shell-v71/u);
+  assert.match(serviceWorker, /perfumeria-jb-admin-shell-v73/u);
 });
 
 test("Block 3 capital chart preserves currency separation and renders its investment breakdown", () => {
   assert.match(adminHtml, /id="inventory-capital-chart"/u);
-  assert.match(adminJs, /buildInventoryCapitalByType\(data\.products\)/u);
-  assert.match(adminJs, /renderInventoryCapitalChart\(\)/u);
+  assert.match(adminJs, /buildInventoryDashboardMetrics\(data\.products/u);
+  assert.match(inventoryDashboardMetrics, /capitalByType/u);
+  assert.match(adminJs, /renderInventoryCapitalChart\(inventoryMetrics\)/u);
   assert.match(adminJs, /formatMoney\(segment\.investment, group\.currency\)/u);
   assert.match(adminHtml, /Cada moneda se presenta por separado/u);
-  assert.match(serviceWorker, /perfumeria-jb-admin-shell-v71/u);
+  assert.match(serviceWorker, /perfumeria-jb-admin-shell-v73/u);
 });

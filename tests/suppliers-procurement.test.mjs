@@ -6,7 +6,22 @@ import { spawnSync } from "node:child_process";
 const read = path => readFile(new URL("../" + path, import.meta.url), "utf8");
 const migration = await read("migrations/0009_suppliers_procurement.sql");
 const currencyMigration = await read("migrations/0012_multicurrency_procurement.sql");
-const repository = await read("src/platform/postgres-catalog-repository.mjs");
+const [
+  repositoryFacade,
+  catalogOperations,
+  salesOperations,
+  procurementOperations,
+  inventoryOperations,
+] = await Promise.all([
+  read("src/platform/postgres-catalog-repository.mjs"),
+  read("src/platform/postgres-catalog-operations.mjs"),
+  read("src/platform/postgres-sales-operations.mjs"),
+  read("src/platform/postgres-procurement-operations.mjs"),
+  read("src/platform/postgres-inventory-operations.mjs"),
+]);
+const repository = [
+  repositoryFacade, catalogOperations, salesOperations, procurementOperations, inventoryOperations,
+].join("\n");
 const application = await read("src/application/catalog-application.mjs");
 const worker = await read("src/worker/index.mjs");
 const html = await read("public/admin/index.html");
@@ -36,7 +51,7 @@ test("Migration 0012 backfills historical purchases without inventing rates and 
 });
 
 test("Purchase intake atomically inserts lines, increases stock and appends an auditable movement", () => {
-  assert.match(repository, /async createPurchaseOrder\(order\)/u);
+  assert.match(repository, /async function createPurchaseOrder\(order\)/u);
   assert.match(repository, /stock_quantity = p\.stock_quantity \+ i\.quantity/u);
   assert.match(repository, /purchase_cost_minor = x\.unit_cost_base_minor/u);
   assert.match(repository, /purchase_cost_currency_code = o\.base_currency_code/u);
@@ -49,7 +64,7 @@ test("Purchase intake atomically inserts lines, increases stock and appends an a
 });
 
 test("Supplier payments update the payable balance and retain a dated payment ledger", () => {
-  assert.match(repository, /async registerPurchasePayment\(orderId, payment\)/u);
+  assert.match(repository, /async function registerPurchasePayment\(orderId, payment\)/u);
   assert.match(repository, /paid_minor = paid_minor \+ \?, balance_minor = balance_minor - \?/u);
   assert.match(repository, /INSERT INTO purchase_order_payments/u);
   assert.match(application, /async registerPurchasePayment\(orderId, input\)/u);
@@ -57,7 +72,7 @@ test("Supplier payments update the payable balance and retain a dated payment le
 });
 
 test("Inventory intelligence combines recent physical sales and excludes historical sales", () => {
-  assert.match(repository, /async getInventoryIntelligence/u);
+  assert.match(repository, /async function getInventoryIntelligence/u);
   assert.match(repository, /o\.is_historical = 0/u);
   assert.match(repository, /units_30d/u);
   assert.match(repository, /coverageDays/u);
@@ -182,8 +197,8 @@ test("Synthetic performance preview server passes Node.js syntax validation", ()
 
 test("Admin assets and PWA shell cache are versioned for the new modules", () => {
   assert.match(html, /admin-mobile-pwa\.css\?v=20261206-jb-analytics-g3-v1/u);
-  assert.match(html, /admin-v2\.js\?v=20261206-smart-inventory-f3-f4-v1/u);
-  assert.match(serviceWorker, /perfumeria-jb-admin-shell-v71/u);
+  assert.match(html, /admin-v2\.js\?v=20261207-code-quality-consolidation-v1/u);
+  assert.match(serviceWorker, /perfumeria-jb-admin-shell-v73/u);
 });
 
 

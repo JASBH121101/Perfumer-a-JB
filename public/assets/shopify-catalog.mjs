@@ -18,6 +18,7 @@ export function readShopifyCatalogRoute(search = "") {
   return {
     page: Number.isSafeInteger(pageValue) && pageValue > 0 ? pageValue : 1,
     query: String(params.get("q") || "").slice(0, 100),
+    availability: ["available", "on_order"].includes(String(params.get("availability") || "").trim()) ? String(params.get("availability")).trim() : "",
     category,
     segment,
     collection: requestedCollection || (segment || (category ? "category:" + category : "")),
@@ -27,14 +28,14 @@ export function readShopifyCatalogRoute(search = "") {
 }
 
 export function hasShopifyCatalogRouteChanged(previous = {}, next = {}) {
-  return ["page", "query", "category", "segment", "collection"].some(key =>
+  return ["page", "query", "category", "segment", "collection", "availability"].some(key =>
     String(previous[key] ?? "") !== String(next[key] ?? "")
   );
 }
 
 export function buildShopifyCatalogUrl(currentUrl, state = {}) {
   const url = new URL(String(currentUrl));
-  for (const key of ["category", "segment", "categoria", "coleccion", "q", "page", "producto"]) {
+  for (const key of ["category", "segment", "categoria", "coleccion", "q", "page", "producto", "availability"]) {
     url.searchParams.delete(key);
   }
 
@@ -47,6 +48,7 @@ export function buildShopifyCatalogUrl(currentUrl, state = {}) {
     if (collection) url.searchParams.set("coleccion", collection);
   }
   if (state.query) url.searchParams.set("q", String(state.query).slice(0, 100));
+  if (["available", "on_order"].includes(state.availability)) url.searchParams.set("availability", state.availability);
   if (Number.isSafeInteger(Number(state.page)) && Number(state.page) > 1) {
     url.searchParams.set("page", String(Number(state.page)));
   }
