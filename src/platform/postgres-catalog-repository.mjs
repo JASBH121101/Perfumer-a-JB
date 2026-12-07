@@ -2,119 +2,58 @@ import { InventoryStockConflictError } from "../domain/inventory-errors.mjs";
 import { normalizeStorefrontSettings } from "../domain/storefront-settings.mjs";
 import { DEFAULT_CATALOG_SETTINGS, normalizeCatalogSettings, normalizeStockLowThreshold } from "../domain/catalog-settings.mjs";
 import { DEFAULT_CURRENCY_SETTINGS, normalizeCurrencySettings } from "../domain/currency-settings.mjs";
-import { calculateInventoryRotationMetrics } from "../domain/inventory-rotation.mjs";
-import { calculateInventoryReplenishment } from "../domain/inventory-replenishment.mjs";
-const PRODUCT_SELECT = `
-  SELECT
-    p.id, p.sku, p.name, p.slug, p.template_category_id, p.catalog_category_id,
-    p.product_type, p.description, p.status, p.is_featured, p.sort_order,
-    p.attributes_json, p.images_json, p.tags_json, p.created_at, p.updated_at,
-    p.stock_quantity, p.purchase_cost_minor, p.purchase_cost_currency_code,
-    purchase_currency.minor_unit AS purchase_cost_minor_unit,
-    pp.currency_code, pp.amount_minor, c.minor_unit
-  FROM products p
-  LEFT JOIN currencies purchase_currency ON purchase_currency.code = p.purchase_cost_currency_code
-  LEFT JOIN product_prices pp ON pp.product_id = p.id
-  LEFT JOIN currencies c ON c.code = pp.currency_code
-  WHERE /*FILTER*/
-  ORDER BY p.is_featured DESC, p.sort_order ASC, lower(p.name) ASC, pp.currency_code ASC
-`;
-
-function parseJson(value, fallback, label) {
-  if (value == null || value === "") return fallback;
-  try {
-    return JSON.parse(value);
-  } catch {
-    throw new Error("Stored " + label + " JSON is invalid");
-  }
-}
-
-function asBoolean(value) {
-  return value === true || value === 1;
-}
-
-function normalizeCatalogText(value) {
-  return String(value ?? "").normalize("NFD").replace(/[\u0300-\u036f]/gu, "").toLocaleLowerCase("es").trim();
-}
-
-function escapeLikePattern(value) {
-  return String(value).replace(/[\\%_]/gu, match => "\\" + match);
-}
-
-function slugifyCatalogSegment(value) {
-  return normalizeCatalogText(value).replace(/[^a-z0-9]+/gu, "-").replace(/^-+|-+$/gu, "");
-}
-
-function publicSegmentFromRows(row) {
-  const classification = String(row.classification ?? "").trim();
-  const family = String(row.commercial_family ?? "").trim();
-  const normalizedClassification = normalizeCatalogText(classification);
-  if (normalizedClassification === "inspiracion") {
-    return { id: "classification:inspiracion", label: "Inspiraciones" };
-  }
-  if (family) return { id: "family:" + slugifyCatalogSegment(family), label: family };
-  if (!classification) return null;
-  const label = normalizedClassification === "original" ? "Originales"
-    : normalizedClassification === "generico" ? "Genéricos"
-    : classification;
-  return { id: "classification:" + slugifyCatalogSegment(classification), label };
-}
-
-const PUBLIC_SEGMENT_SQL = (() => {
-  const normalize = expression => `translate(lower(trim(${expression})), 'áéíóúüñ', 'aeiouun')`;
-  const slug = expression => `trim(both '-' from regexp_replace(${normalize(expression)}, '[^a-z0-9]+', '-', 'g'))`;
-  const classification = "COALESCE(p.attributes_json::jsonb ->> 'classification', '')";
-  const family = "COALESCE(p.attributes_json::jsonb ->> 'commercialFamily', '')";
-  return `CASE
-    WHEN ${normalize(classification)} = 'inspiracion' THEN 'classification:inspiracion'
-    WHEN trim(${family}) <> '' THEN 'family:' || ${slug(family)}
-    WHEN trim(${classification}) <> '' THEN 'classification:' || ${slug(classification)}
-    ELSE ''
-  END`;
-})();
-
-function groupProductRows(rows, primaryCurrency = "USD") {
-  const grouped = new Map();
-  for (const row of rows) {
-    let product = grouped.get(row.id);
-    if (!product) {
-      product = {
-        id: row.id,
-        sku: row.sku ?? undefined,
-        name: row.name,
-        slug: row.slug,
-        categoryId: row.template_category_id,
-        catalogCategoryId: row.catalog_category_id ?? null,
-        productType: row.product_type,
-        description: row.description ?? "",
-        status: row.status,
-        isFeatured: asBoolean(row.is_featured),
-        sortOrder: Number(row.sort_order ?? 0),
-        attributes: parseJson(row.attributes_json, {}, "product attributes"),
-        images: parseJson(row.images_json, [], "product images"),
-        tags: parseJson(row.tags_json, [], "product tags"),
-        prices: {},
-        purchaseCost: Number(row.purchase_cost_minor ?? 0) / (10 ** (Number.isInteger(row.purchase_cost_minor_unit) ? row.purchase_cost_minor_unit : 2)),
-        purchaseCostCurrencyCode: row.purchase_cost_currency_code ?? "USD",
-        stockQuantity: Number(row.stock_quantity ?? 0),
-        createdAt: row.created_at,
-        updatedAt: row.updated_at,
-      };
-      grouped.set(row.id, product);
-    }
-    if (row.currency_code && row.amount_minor !== null && row.amount_minor !== undefined) {
-      const minorUnit = Number.isInteger(row.minor_unit) ? row.minor_unit : 2;
-      product.prices[row.currency_code] = Number(row.amount_minor) / (10 ** minorUnit);
-    }
-  }
-  for (const product of grouped.values()) {
-    const currency = product.prices[primaryCurrency] !== undefined
-      ? primaryCurrency : Object.keys(product.prices)[0];
-    if (currency) product.price = { currency, amount: product.prices[currency] };
-  }
-  return [...grouped.values()];
-}
-
+import {
+  parseJson,
+  asBoolean,
+} from "./postgres-catalog-mappers.mjs";
+import {
+  getProductRows as getProductRowsOperation,
+  getPublicCatalogPage as getPublicCatalogPageOperation,
+  listPublicAdvisorProducts as listPublicAdvisorProductsOperation,
+  getPublicProductBySlug as getPublicProductBySlugOperation,
+  listProducts as listProductsOperation,
+  getProduct as getProductOperation,
+  saveProduct as saveProductOperation,
+} from "./postgres-catalog-operations.mjs";
+import {
+  saveSale as saveSaleOperation,
+  saveSaleOrder as saveSaleOrderOperation,
+  saveCreditPayment as saveCreditPaymentOperation,
+  saveCreditPayments as saveCreditPaymentsOperation,
+  listSaleOrderPayments as listSaleOrderPaymentsOperation,
+  getSaleOrder as getSaleOrderOperation,
+  listSaleOrders as listSaleOrdersOperation,
+  getCreditSummary as getCreditSummaryOperation,
+  listSales as listSalesOperation,
+  getSalesSummary as getSalesSummaryOperation,
+  deleteSale as deleteSaleOperation,
+} from "./postgres-sales-operations.mjs";
+import {
+  getCashRegisterState as getCashRegisterStateOperation,
+  openCashRegisterSession as openCashRegisterSessionOperation,
+  closeCashRegisterSession as closeCashRegisterSessionOperation,
+  createCashRegisterMovement as createCashRegisterMovementOperation,
+  getFinancialReconciliation as getFinancialReconciliationOperation,
+  listOperatingExpenses as listOperatingExpensesOperation,
+  createOperatingExpense as createOperatingExpenseOperation,
+  deleteOperatingExpense as deleteOperatingExpenseOperation,
+} from "./postgres-finance-operations.mjs";
+import {
+  listSuppliers as listSuppliersOperation,
+  saveSupplier as saveSupplierOperation,
+  setSupplierActive as setSupplierActiveOperation,
+  listPurchases as listPurchasesOperation,
+  listPurchasePayments as listPurchasePaymentsOperation,
+  getSupplierProfile as getSupplierProfileOperation,
+  createPurchaseOrder as createPurchaseOrderOperation,
+  receivePurchaseOrder as receivePurchaseOrderOperation,
+  registerPurchasePayment as registerPurchasePaymentOperation,
+} from "./postgres-procurement-operations.mjs";
+import {
+  getInventoryIntelligence as getInventoryIntelligenceOperation,
+  getInventoryRotation as getInventoryRotationOperation,
+  listStockMovements as listStockMovementsOperation,
+} from "./postgres-inventory-operations.mjs";
 /**
  * Neon PostgreSQL persistence adapter for the existing NEXORA Admin/Site contracts.
  * All external values are supplied as prepared-statement bindings.
@@ -259,12 +198,7 @@ export class PostgresCatalogRepository {
   }
 
   async getProductRows(filter, values = []) {
-    const sql = PRODUCT_SELECT.replace("/*FILTER*/", filter);
-    const [rows, settings] = await Promise.all([
-      this.queryAll(sql, values),
-      this.getCatalogSettings(),
-    ]);
-    return groupProductRows(rows, settings.primaryCurrency);
+    return getProductRowsOperation.apply(this, arguments);
   }
 
 
