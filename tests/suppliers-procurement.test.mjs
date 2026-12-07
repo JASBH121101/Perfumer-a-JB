@@ -51,7 +51,7 @@ test("Migration 0012 backfills historical purchases without inventing rates and 
 });
 
 test("Purchase intake atomically inserts lines, increases stock and appends an auditable movement", () => {
-  assert.match(repository, /async createPurchaseOrder\(order\)/u);
+  assert.match(repository, /async function createPurchaseOrder\(order\)/u);
   assert.match(repository, /stock_quantity = p\.stock_quantity \+ i\.quantity/u);
   assert.match(repository, /purchase_cost_minor = x\.unit_cost_base_minor/u);
   assert.match(repository, /purchase_cost_currency_code = o\.base_currency_code/u);
@@ -64,7 +64,7 @@ test("Purchase intake atomically inserts lines, increases stock and appends an a
 });
 
 test("Supplier payments update the payable balance and retain a dated payment ledger", () => {
-  assert.match(repository, /async registerPurchasePayment\(orderId, payment\)/u);
+  assert.match(repository, /async function registerPurchasePayment\(orderId, payment\)/u);
   assert.match(repository, /paid_minor = paid_minor \+ \?, balance_minor = balance_minor - \?/u);
   assert.match(repository, /INSERT INTO purchase_order_payments/u);
   assert.match(application, /async registerPurchasePayment\(orderId, input\)/u);
