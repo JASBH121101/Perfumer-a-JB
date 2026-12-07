@@ -1,4 +1,5 @@
 import { formatCatalogPrice, getCatalogCategoryLabel, getInspirationLabel, getProductTypeLabel } from "./catalog-options.js?v=20261204-fragrance-terms-v2";
+import { scheduleAdvisorFabObstructionCheck } from "./advisor-fab-layout.js?v=20261207-advisor-fab-layout-v1";
 import { initializeProductImageLightbox } from "./product-image-lightbox.mjs?v=20261205-image-lightbox-v1";
 import { initializeProductHistoryNavigation } from "./product-history-navigation.mjs?v=20261204-search-history-v1";
 import { frameProductImages } from "./product-image-framing-ui.js?v=20261205-neutral-framing-v2";
@@ -140,43 +141,6 @@ function renderContacts(contacts = []) {
   }).join("");
   container.hidden = valid.length === 0;
 }
-let advisorFabCheckFrame = 0;
-function updateAdvisorFabObstruction() {
-  const fab = $("#advisor-fab");
-  if (!fab) return;
-  const fabRect = fab.getBoundingClientRect();
-  const mobile = window.matchMedia("(max-width: 650px)").matches;
-  const mobileControls = mobile
-    ? ["#search", "#segment-filter-wrap", "#category-filter-wrap"].map($).filter(Boolean)
-    : [];
-  // The fixed advisor must never cover a product card's full clickable hit target.
-  // This check runs at every viewport; filter controls are an additional mobile-only guard.
-  const obstructionTargets = [
-    ...document.querySelectorAll(".product-open"),
-    ...mobileControls,
-  ];
-  const obstructed = obstructionTargets.some(node => {
-    const style = getComputedStyle(node);
-    if (node.hidden || style.display === "none" || style.visibility === "hidden") return false;
-    const box = node.getBoundingClientRect();
-    return box.width > 0 && box.height > 0 &&
-      fabRect.left < box.right && fabRect.right > box.left &&
-      fabRect.top < box.bottom && fabRect.bottom > box.top;
-  });
-  fab.dataset.obstructed = obstructed ? "true" : "false";
-  fab.setAttribute("aria-hidden", obstructed ? "true" : "false");
-  fab.tabIndex = obstructed ? -1 : 0;
-  if (obstructed && document.activeElement === fab) fab.blur();
-}
-function scheduleAdvisorFabObstructionCheck() {
-  if (advisorFabCheckFrame) cancelAnimationFrame(advisorFabCheckFrame);
-  advisorFabCheckFrame = requestAnimationFrame(() => {
-    advisorFabCheckFrame = 0;
-    updateAdvisorFabObstruction();
-  });
-}
-window.addEventListener("scroll", scheduleAdvisorFabObstructionCheck, { passive: true });
-window.addEventListener("resize", scheduleAdvisorFabObstructionCheck, { passive: true });
 function applyStorefrontSettings(settings = {}) {
   const allowedTemplates = new Set(["classic", "editorial", "luxury", "modern"]);
   const allowedCampaigns = new Set([
