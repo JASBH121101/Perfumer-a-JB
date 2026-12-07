@@ -56,6 +56,6 @@ test("The read-only live storefront measurement runs on same-repository pull req
   const block = stepBlock("Medir tienda pública con API real (solo GET)");
   assert.match(block, /github\.event_name == 'pull_request'/u);
   assert.match(block, /github\.event\.pull_request\.head\.repo\.full_name == github\.repository/u);
-  assert.match(liveMeasurement, /noApiWriteRequests: nonGetCount\\(results\\) === 0/u);
-  assert.match(liveMeasurement, /noApiRequestFailures: apiFailureCount\\(results\\) === 0/u);
+  assert.ok(liveMeasurement.includes("noApiWriteRequests: nonGetCount(results) === 0"));
+  assert.ok(liveMeasurement.includes("noApiRequestFailures: apiFailureCount(results) === 0"));
 });
