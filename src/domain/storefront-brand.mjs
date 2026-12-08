@@ -62,10 +62,10 @@ export function applyStorefrontBrand(input = {}, root = globalThis.document) {
   setMeta('meta[property="og:title"]', pageTitle);
   setMeta('meta[property="og:description"]', brand.description);
   setMeta('meta[name="twitter:title"]', pageTitle);
-  setMeta('meta[name="twitter:description"]', brand.description);
+  setMeta('meta[name="twitter:description"]', brand.description);\n  setMeta('meta[property="og:image"]', new URL(brand.logoPath, root.baseURI).href);\n  setMeta('meta[name="twitter:image"]', new URL(brand.logoPath, root.baseURI).href);\n  setMeta('meta[property="og:image:alt"]', brand.logoAlt);
   root.querySelectorAll("[data-brand-name]").forEach(node => { node.textContent = brand.name || brand.shortName; });
   root.querySelectorAll("[data-brand-short]").forEach(node => { node.textContent = brand.shortName; });
-  root.querySelectorAll("[data-brand-tagline]").forEach(node => { node.textContent = brand.tagline; });
+  root.querySelectorAll("[data-brand-tagline]").forEach(node => { node.textContent = brand.tagline; });\n  root.querySelectorAll("[data-brand-catalog-title]").forEach(node => { node.textContent = brand.catalogTitle; });
   root.querySelectorAll("[data-brand-about-title]").forEach(node => { node.textContent = brand.aboutTitle; });
   root.querySelectorAll("[data-brand-about-description]").forEach(node => { node.textContent = brand.aboutDescription; });
   root.querySelectorAll("[data-brand-logo]").forEach(node => {
