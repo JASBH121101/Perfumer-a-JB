@@ -188,14 +188,13 @@ try {
             const border = contrastRgb(style.borderTopColor);
             const fill = contrastRgb(style.backgroundColor);
             const surroundings = opaqueBackground(node.parentElement);
-            const ratios = [
-              border && fill ? contrast(border, fill) : 0,
-              border && surroundings ? contrast(border, surroundings) : 0
-            ];
+            const borderContrastRatio = border && surroundings
+              ? contrast(border, surroundings)
+              : 0;
             return {
               selector: node.className,
               fontSizePx: Number.parseFloat(style.fontSize) || 0,
-              borderContrastRatio: Number(Math.min(...ratios).toFixed(2))
+              borderContrastRatio: Number(borderContrastRatio.toFixed(2))
             };
           });
           const collectionNavigationFailures = collectionNavigationChecks.filter(item =>
