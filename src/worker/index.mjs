@@ -3,6 +3,7 @@ import { createCatalogApplication, PurchasePaymentConflictError, PurchaseStateCo
 import { PostgresCatalogRepository } from "../platform/postgres-catalog-repository.mjs";
 import { PostgresInventoryReservationRepository, InventoryReservationConflictError, InventoryReservationStockError } from "../platform/postgres-inventory-reservation-repository.mjs";
 import { PostgresPublicOrderRepository, PublicOrderProductError, PublicOrderConflictError } from "../platform/postgres-public-order-repository.mjs";
+import { PostgresOrderDeliveryRepository, DeliveryConflictError } from "../platform/postgres-order-delivery-repository.mjs";
 import { InventoryStockConflictError } from "../domain/inventory-errors.mjs";
 import { NeonDatabase } from "../platform/neon-database.mjs";
 import { checkOwnerAuthRateLimit, checkPublicCatalogRateLimit, checkPublicAnalyticsRateLimit, checkPublicAdvisorRateLimit, checkPublicMediaRateLimit, checkPublicOrderRateLimit } from "./security-guard.mjs";
@@ -298,6 +299,113 @@ async function handleAdmin(request, url, application, database, now, env) {
   const pathname = url.pathname;
   const publicOrderDetailMatch = pathname.match(/^\/api\/admin\/public-orders\/([^/]+)$/u);
   const publicOrderStatusMatch = pathname.match(/^\/api\/admin\/public-orders\/([^/]+)\/status$/u);
+  const deliveryZoneMatch = pathname.match(/^\/api\/admin\/delivery-zones\/([^/]+)$/u);
+  const deliveryCarrierMatch = pathname.match(/^\/api\/admin\/delivery-carriers\/([^/]+)$/u);
+  const orderDeliveryQuoteMatch = pathname.match(/^\/api\/admin\/public-orders\/([^/]+)\/delivery$/u);
+  const deliveryStatusMatch = pathname.match(/^\/api\/admin\/deliveries\/([^/]+)\/status$/u);
+
+  const deliveryRepository = new PostgresOrderDeliveryRepository(database, { clock: () => now });
+  const deliveryActor = { type: "admin", id: session.userId ?? session.id ?? null };
+
+  if (pathname === "/api/admin/delivery-zones" && request.method === "GET") {
+    return json({ success: true, zones: await deliveryRepository.listZones() });
+  }
+  if (pathname === "/api/admin/delivery-zones" && request.method === "POST") {
+    assertSameOrigin(request, url, env);
+    try {
+      return json({ success: true, zone: await deliveryRepository.saveZone(await readJson(request)) }, 201);
+    } catch (error) {
+      if (error instanceof TypeError) throw new HttpError(400, "invalid_delivery_zone", error.message);
+      throw error;
+    }
+  }
+  if (deliveryZoneMatch && request.method === "PATCH") {
+    assertSameOrigin(request, url, env);
+    try {
+      const body = await readJson(request);
+      return json({ success: true, zone: await deliveryRepository.saveZone({ ...body, id: decodeURIComponent(deliveryZoneMatch[1]) }) });
+    } catch (error) {
+      if (error instanceof TypeError) throw new HttpError(400, "invalid_delivery_zone", error.message);
+      throw error;
+    }
+  }
+  if (pathname === "/api/admin/delivery-carriers" && request.method === "GET") {
+    return json({ success: true, carriers: await deliveryRepository.listCarriers() });
+  }
+  if (pathname === "/api/admin/delivery-carriers" && request.method === "POST") {
+    assertSameOrigin(request, url, env);
+    try {
+      return json({ success: true, carrier: await deliveryRepository.saveCarrier(await readJson(request)) }, 201);
+    } catch (error) {
+      if (error instanceof TypeError) throw new HttpError(400, "invalid_delivery_carrier", error.message);
+      throw error;
+    }
+  }
+  if (deliveryCarrierMatch && request.method === "PATCH") {
+    assertSameOrigin(request, url, env);
+    try {
+      const body = await readJson(request);
+      return json({ success: true, carrier: await deliveryRepository.saveCarrier({ ...body, id: decodeURIComponent(deliveryCarrierMatch[1]) }) });
+    } catch (error) {
+      if (error instanceof TypeError) throw new HttpError(400, "invalid_delivery_carrier", error.message);
+      throw error;
+    }
+  }
+  if (orderDeliveryQuoteMatch && request.method === "POST") {
+    assertSameOrigin(request, url, env);
+    try {
+      const delivery = await deliveryRepository.createQuote(
+        decodeURIComponent(orderDeliveryQuoteMatch[1]),
+        await readJson(request),
+        { actor: deliveryActor },
+      );
+      if (!delivery) throw new HttpError(404, "public_order_not_found", "El pedido no existe.");
+      return json({ success: true, delivery }, 201);
+    } catch (error) {
+      if (error instanceof HttpError) throw error;
+      if (error instanceof DeliveryConflictError) throw new HttpError(409, "delivery_conflict", error.message);
+      if (error instanceof TypeError) throw new HttpError(400, "invalid_delivery_quote", error.message);
+      if (error?.code === "delivery_manual_quote_required" || error?.code === "delivery_zone_required" || error?.code === "delivery_zone_inactive" || error?.code === "delivery_carrier_inactive") {
+        throw new HttpError(409, error.code, error.message);
+      }
+      throw error;
+    }
+  }
+  if (deliveryStatusMatch && request.method === "PATCH") {
+    assertSameOrigin(request, url, env);
+    const deliveryId = decodeURIComponent(deliveryStatusMatch[1]);
+    const body = await readJson(request);
+    const current = await deliveryRepository.getByOrder(body.orderId ?? "");
+    const detail = current?.id === deliveryId ? current : null;
+    const reservation = detail
+      ? await new PostgresInventoryReservationRepository(database, { clock: () => now }).getReservationByOrder(detail.orderId)
+      : null;
+    if (body.toStatus === "delivered" && reservation?.status !== "committed") {
+      throw new HttpError(409, "inventory_commit_required", "Comprometé el inventario antes de confirmar la entrega.");
+    }
+    if (body.toStatus === "return_pending" && reservation?.status !== "return_pending") {
+      throw new HttpError(409, "inventory_return_pending_required", "Primero registrá la devolución pendiente en el ciclo de inventario.");
+    }
+    if (body.toStatus === "returned" && reservation?.status !== "restocked") {
+      throw new HttpError(409, "inventory_restock_verification_required", "La devolución debe estar físicamente verificada y repuesta antes de cerrar el retorno logístico.");
+    }
+    try {
+      const delivery = await deliveryRepository.transition(deliveryId, {
+        toStatus: body.toStatus,
+        reason: body.reason || "",
+        publicMessage: body.publicMessage || "",
+        isPublic: body.isPublic === true,
+        metadata: body.metadata || {},
+      }, { actor: deliveryActor });
+      if (!delivery) throw new HttpError(404, "delivery_not_found", "La entrega no existe.");
+      return json({ success: true, delivery });
+    } catch (error) {
+      if (error instanceof HttpError) throw error;
+      if (error instanceof DeliveryConflictError) throw new HttpError(409, "delivery_conflict", error.message);
+      if (error instanceof TypeError) throw new HttpError(400, "invalid_delivery_transition", error.message);
+      throw error;
+    }
+  }
 
   if (pathname === "/api/admin/public-orders" && request.method === "GET") {
     const limitValue = Number(url.searchParams.get("limit") || 50);
@@ -314,12 +422,13 @@ async function handleAdmin(request, url, application, database, now, env) {
   if (publicOrderDetailMatch && request.method === "GET") {
     const orderId = decodeURIComponent(publicOrderDetailMatch[1]);
     const orderRepository = new PostgresPublicOrderRepository(database, { clock: () => now });
-    const [order, reservation] = await Promise.all([
+    const [order, reservation, delivery] = await Promise.all([
       orderRepository.getOrder(orderId),
       new PostgresInventoryReservationRepository(database, { clock: () => now }).getReservationByOrder(orderId),
+      new PostgresOrderDeliveryRepository(database, { clock: () => now }).getByOrder(orderId),
     ]);
     if (!order) throw new HttpError(404, "public_order_not_found", "El pedido no existe.");
-    return json({ success: true, order, reservation });
+    return json({ success: true, order, reservation, delivery });
   }
 
   if (publicOrderStatusMatch && request.method === "PATCH") {
@@ -947,6 +1056,24 @@ export async function handleRequest(request, env, { clock } = {}) {
       throw error;
     }
   }
+  const publicTrackingMatch = url.pathname.match(/^\/api\/public\/deliveries\/track\/([A-F0-9]{32})$/u);
+  if (publicTrackingMatch && request.method === "GET") {
+    const delivery = await new PostgresOrderDeliveryRepository(requireDatabase(env), { clock: () => now })
+      .getByTrackingReference(publicTrackingMatch[1]);
+    if (!delivery) throw new HttpError(404, "delivery_not_found", "No se encontró el seguimiento solicitado.");
+    return json({
+      success: true,
+      tracking: {
+        trackingReference: delivery.trackingReference,
+        status: delivery.status,
+        carrier: delivery.carrier,
+        estimatedMinDays: delivery.estimatedMinDays,
+        estimatedMaxDays: delivery.estimatedMaxDays,
+        updatedAt: delivery.updatedAt,
+        events: delivery.events,
+      },
+    });
+  }
   if (url.pathname === "/api/advisor/fragrance" && request.method === "POST") {
     assertSameOrigin(request, url, env);
     const body = await readJson(request);
@@ -1003,6 +1130,11 @@ export default {
 
       if (request.method === "GET" && (url.pathname === "/api/catalog" || url.pathname.startsWith("/api/catalog/"))) {
         const rateLimitResponse = await checkPublicCatalogRateLimit(request, env || {});
+        if (rateLimitResponse) return secureResponse(rateLimitResponse, request, env || {}, requestStartedAt);
+      }
+
+      if (request.method === "GET" && url.pathname.startsWith("/api/public/deliveries/track/")) {
+        const rateLimitResponse = await checkPublicOrderRateLimit(request, env || {});
         if (rateLimitResponse) return secureResponse(rateLimitResponse, request, env || {}, requestStartedAt);
       }
 
