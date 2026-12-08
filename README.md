@@ -1024,3 +1024,29 @@ El segundo workflow confirmó que QA-001 quedó corregida: la medición del cat�
 - `product-image-pdf-a4-evidence` — artifact ID `16221647414`, expira el 15 de diciembre de 2026 a las 21:46 UTC.
 
 **Protección:** `0023_public_order_customer_details.sql` está versionada y **no aplicada a Neon**. No hubo escrituras en Neon/R2 ni despliegues. Sin cambios a `main` y sin merge. PR #236 permanece abierta en draft. El Bloque 7 puede iniciar apilado sobre este HEAD certificado.
+
+#### CHECKPOINT — consolidación de continuidad del Bloque 6 — 2026-12-08 21:50 UTC
+
+**Estado:** LÍNEA CANÓNICA IDENTIFICADA / PR DUPLICADA CERRADA / CERTIFICACIÓN DEL HEAD VIGENTE EN CURSO.
+
+**Auditoría de duplicidad:**
+- Se compararon las PR #235 y #236, ambas propuestas para el Bloque 6 y ambas apiladas sobre `feature/tienda-jb-block-5-inventory-reservations`.
+- Se conserva como línea canónica la PR #236: `feature/tienda-jb-block-6-cart-persisted-requests`. Es la línea que contiene el carrito persistente del storefront, el historial acumulado de checkpoints de los Bloques 1–6 y la certificación previa registrada para el Bloque 6.
+- La PR #235 (`feature/tienda-jb-block-6-order-submission`) implementaba una alternativa paralela con una ruta API y una propuesta de migración `0023` diferentes. Mantener ambas abiertas habría dejado dos diseños incompatibles para el mismo bloque.
+- La PR #235 se cerró como duplicada/sustituida y se dejó un comentario explicando la decisión. **No se eliminó su rama ni se fusionó código.** Puede consultarse como referencia histórica, pero no debe retomarse como línea de implementación activa.
+- La PR #236 permanece abierta en draft y es la única línea activa del Bloque 6.
+
+**Estado de certificación y HEAD:**
+- La certificación previa del Bloque 6 sigue siendo válida únicamente para el SHA `69fcf2839f7d5040e112cc4f4b9ae89d9f5060ad`, cubierta por JB Expert QA run `48168012312`.
+- La rama canónica avanzó posteriormente hasta el HEAD `28d3f2ad657d8761219324fc08cfa097a39a865b`. Por tanto, no se debe extender automáticamente la certificación anterior a este nuevo HEAD.
+- JB Expert QA run [`48169143650`](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48169143650), sobre el SHA `28d3f2ad657d8761219324fc08cfa097a39a865b`, estaba **IN_PROGRESS** en la última comprobación de este checkpoint. La auditoría independiente de dependencias terminó SUCCESS; dentro del job principal, contratos/migraciones, Worker dry-run, auditoría estática, Chromium de rendimiento/accesibilidad y medición GET del storefront habían terminado SUCCESS. La matriz responsive de los siete módulos Admin era el paso en ejecución; las auditorías posteriores seguían pendientes.
+- Product Image Framing Tests [run `48169143673`](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48169143673): **SUCCESS** en el mismo SHA.
+- Production API smoke test [run `48169143666`](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48169143666): **SUCCESS** en el mismo SHA.
+- **Bloque 6 no se declara nuevamente certificado sobre `28d3f2a` hasta que JB Expert QA termine SUCCESS y se confirme que no quedan pasos obligatorios fallidos, cancelados ni pendientes.** Si falla, aislar el fallo por job/paso, corregir su causa y revalidar únicamente el alcance afectado más las regresiones necesarias.
+
+**Continuidad:**
+- No iniciar el Bloque 7 sobre el HEAD nuevo mientras su certificación siga en curso. Una vez completada, documentar el SHA final y apilar el Bloque 7 sobre la rama canónica certificada.
+- El cierre de la PR duplicada no autoriza merge de #236 ni de los bloques anteriores. Se mantiene el orden de certificación y autorización independiente para cualquier fusión.
+
+**Protección de alcance confirmada:** no se modificó `main`; no hubo merge ni despliegues; las migraciones del Bloque 6 siguen versionadas y no aplicadas a Neon; no hubo escrituras en Neon/R2 ni cambios de secretos, bindings o configuración de producción. La rama de #235 se conserva sin borrar.
+
