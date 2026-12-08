@@ -84,7 +84,7 @@ async function request(url, { signal } = {}) {
   return data;
 }
 async function postRequest(route, body) {
-  if (API_NOT_CONFIGURED) throw new Error("El asesor requiere que la API segura esté configurada.");
+  if (API_NOT_CONFIGURED) throw new Error("La API segura todavía no está configurada para registrar solicitudes.");
   const routePath = String(route).startsWith("/") ? String(route).slice(1) : String(route);
   const endpoint = new URL(routePath, API_ROOT);
   const response = await fetch(endpoint, {
@@ -117,6 +117,7 @@ const catalogCommercialUi = initializeCatalogCommercialUI({
   priceText,
   getAvailabilityPresentation,
   buildProductUrl: slug => buildShopifyProductShareUrl(location.href, slug),
+  createOrder: payload => postRequest("/api/public/orders", payload),
   onProductAdded: () => {
     const url = new URL(location.href);
     url.searchParams.delete("producto");
