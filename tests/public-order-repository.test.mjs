@@ -185,3 +185,14 @@ test("public order rejects invalid customer data and unsupported currency before
   await assert.rejects(repository.createOrder(request({ currencyCode: "EUR" })), PublicOrderProductError);
   assert.equal(db.orders.length, 0);
 });
+
+
+test("customer-details migration enforces normalized phone and bounded contact fields", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const migration = await readFile(new URL("../migrations/0023_public_order_customer_details.sql", import.meta.url), "utf8");
+  assert.match(migration, /customer_name TEXT/u);
+  assert.match(migration, /customer_phone TEXT/u);
+  assert.ok(migration.includes(String.raw`customer_phone ~ '^\+?[0-9]{8,15}$'`));
+  assert.match(migration, /delivery_address TEXT/u);
+  assert.match(migration, /customer_note TEXT/u);
+});
