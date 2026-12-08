@@ -130,6 +130,7 @@ const reports = {
   measurements: {},
   apiRequests: [],
   apiMutations: [],
+  publicOrderSubmissionCount: 0,
   pageErrors: [],
   consoleErrors: [],
   failures: [],
@@ -178,6 +179,40 @@ const detailResponse = (slug) => {
   };
 };
 
+const createOrderResponse = (input) => {
+  const items = (Array.isArray(input?.items) ? input.items : []).map((line) => {
+    const product = products.find((item) => item.id === line.productId);
+    if (!product) return null;
+    const price = product.prices.find((item) => item.currency === input.currencyCode);
+    if (!price) return null;
+    return {
+      id: "qa-order-item-" + product.id,
+      productId: product.id,
+      productName: product.name,
+      slug: product.slug,
+      sku: product.sku,
+      availability: product.availability,
+      quantity: line.quantity,
+      currencyCode: input.currencyCode,
+      minorUnit: 2,
+      unitPriceMinor: Math.round(price.amount * 100),
+      lineTotalMinor: Math.round(price.amount * 100) * line.quantity,
+    };
+  });
+  if (items.some((item) => !item)) return null;
+  return {
+    success: true,
+    created: true,
+    order: {
+      id: "qa-public-order-0001",
+      reference: "JB-20261208-QA0001",
+      status: "received",
+      currencyCode: input.currencyCode,
+      items,
+    },
+  };
+};
+
 let browser;
 try {
   browser = await chromium.launch({ headless: true });
@@ -203,11 +238,26 @@ try {
     }
   });
 
+  await page.route("https://wa.me/**", async (route) => {
+    await route.fulfill({ status: 200, contentType: "text/html; charset=utf-8", body: "<!doctype html><title>WhatsApp QA fixture</title><p>WhatsApp handoff fixture.</p>" });
+  });
+
   await page.route("**/api/**", async (route) => {
     const request = route.request();
     const url = new URL(request.url());
     if (request.method() === "POST" && url.pathname === "/api/analytics/events") {
       await route.fulfill({ status: 202, headers: jsonHeaders, body: JSON.stringify({ success: true, recorded: false, synthetic: true }) });
+      return;
+    }
+    if (request.method() === "POST" && url.pathname === "/api/public-orders") {
+      const submitted = await request.postDataJSON().catch(() => ({}));
+      const response = createOrderResponse(submitted);
+      reports.publicOrderSubmissionCount += 1;
+      if (!response) {
+        await route.fulfill({ status: 409, headers: jsonHeaders, body: JSON.stringify({ success: false, message: "Synthetic product or currency mismatch." }) });
+        return;
+      }
+      await route.fulfill({ status: 201, headers: jsonHeaders, body: JSON.stringify(response) });
       return;
     }
     if (request.method() !== "GET") {
@@ -438,28 +488,54 @@ try {
   );
   await amberQuantity.fill("3");
   await amberQuantity.press("Tab");
-  await page.waitForFunction(() => {
-    const href = document.querySelector("#send-order-whatsapp")?.getAttribute("href") || "";
-    if (!href) return false;
-    const message = new URL(href).searchParams.get("text") || "";
-    return message.includes("Amber Night × 3");
-  }, null, { timeout: 5000 });
-  const whatsappHref = await page.locator("#send-order-whatsapp").getAttribute("href");
-  const whatsappUrl = new URL(whatsappHref);
+  await page.locator("#order-customer-name").fill("Cliente QA");
+  await page.locator("#order-customer-phone").fill("+505 8777 6666");
+  await page.locator("#order-customer-email").fill("cliente.qa@example.com");
+  await page.locator("#order-customer-note").fill("Confirmar disponibilidad y entrega.");
+  await page.locator("#order-customer-consent").check();
+
+  const orderRequestPromise = page.waitForRequest((request) => {
+    const url = new URL(request.url());
+    return request.method() === "POST" && url.pathname === "/api/public-orders";
+  }, { timeout: 10000 });
+  const popupPromise = page.waitForEvent("popup", { timeout: 10000 });
+  await page.locator("#send-order-whatsapp").click();
+  const [orderRequest, whatsappPopup] = await Promise.all([orderRequestPromise, popupPromise]);
+  await whatsappPopup.waitForURL((url) => url.hostname === "wa.me", { timeout: 10000 });
+  const whatsappUrl = new URL(whatsappPopup.url());
   const whatsappMessage = whatsappUrl.searchParams.get("text") || "";
-  verify(whatsappUrl.hostname === "wa.me" && whatsappUrl.pathname === "/50588887777", "Order uses only the primary public WhatsApp contact", {
+  const publicOrderPayload = orderRequest.postDataJSON();
+  verify(whatsappUrl.hostname === "wa.me" && whatsappUrl.pathname === "/50588887777", "Persisted order opens only the primary public WhatsApp contact", {
     hostname: whatsappUrl.hostname,
     recipient: whatsappUrl.pathname.slice(1),
   });
-  verify(whatsappMessage.includes("Amber Night × 3") && whatsappMessage.includes("Yara Candy × 1"), "WhatsApp request includes the selected products and adjusted quantities", {
-    message: whatsappMessage,
-    amberQuantity: await page.locator('input[data-order-quantity="amber-night"]').inputValue(),
-  });
+  verify(whatsappMessage.includes("Referencia: JB-20261208-QA0001"), "WhatsApp handoff contains the server-generated public reference");
+  verify(whatsappMessage.includes("Amber Night × 3") && whatsappMessage.includes("Yara Candy × 1"), "WhatsApp request includes the selected products and adjusted quantities");
+  verify(whatsappMessage.includes("800") && whatsappMessage.includes("750"), "WhatsApp message uses server-priced item snapshots");
   verify(whatsappMessage.includes("Bajo pedido") && whatsappMessage.includes("no confirma una compra ni un pago"), "WhatsApp request preserves availability and the non-binding order disclaimer");
   verify(!whatsappMessage.includes("50586665555") && !whatsappMessage.includes("50589990000"), "WhatsApp request does not leak secondary or private contact numbers");
   verify(!whatsappMessage.includes("purchaseCost") && !whatsappMessage.includes("stockQuantity"), "WhatsApp request excludes internal purchase and stock fields");
+  verify(
+    typeof publicOrderPayload.idempotencyKey === "string" && publicOrderPayload.idempotencyKey.length >= 16 &&
+    publicOrderPayload.customer?.consent === true && publicOrderPayload.customer?.phone === "50587776666" &&
+    publicOrderPayload.items?.length === 2 && publicOrderPayload.items[0].quantity === 3,
+    "Public API receives customer consent, idempotency key and cart quantities",
+  );
+  verify(
+    publicOrderPayload.items.every((item) => !("price" in item) && !("unitPriceMinor" in item) && !("productName" in item)),
+    "Browser sends product IDs and quantities only; it cannot set prices or product snapshots",
+  );
+  reports.measurements.publicOrderRequest = {
+    itemCount: publicOrderPayload.items.length,
+    idempotencyKeyPresent: true,
+    customerConsentPresent: true,
+    clientSuppliedPriceFields: false,
+    serverReferencePresent: whatsappMessage.includes("JB-20261208-QA0001"),
+  };
   reports.measurements.whatsappMessageLength = whatsappMessage.length;
   reports.measurements.cartCountAfterAdd = itemCountAfterAdd;
+  reports.measurements.publicOrderRequestCount = reports.publicOrderSubmissionCount;
+  await whatsappPopup.close();
 
   await page.locator('[data-remove-order-item="yara-candy"]').click();
   verify(await page.locator(".order-cart-row").count() === 1, "Removing one product preserves the remaining cart item");
@@ -541,9 +617,17 @@ try {
     adminMarkup.includes('id="preview-pdf"') && adminMarkup.includes('id="export-pdf"');
 
   const analyticsCaptureRequests = reports.apiRequests.filter((item) => item.method === "POST" && item.pathname === "/api/analytics/events");
-  const forbiddenApiMutations = reports.apiMutations.filter((item) => !(item.method === "POST" && item.pathname === "/api/analytics/events"));
-  verify(reports.apiRequests.every((item) => item.method === "GET" || (item.method === "POST" && item.pathname === "/api/analytics/events")), "Public commercial flow uses GET for catalogue data and only the first-party analytics event POST", { analyticsCaptureRequests: analyticsCaptureRequests.length, apiRequests: reports.apiRequests.length });
-  verify(forbiddenApiMutations.length === 0, "The public commercial flow performs no business API writes", { forbiddenApiMutations });
+  const orderSubmissionRequests = reports.apiRequests.filter((item) => item.method === "POST" && item.pathname === "/api/public-orders");
+  const forbiddenApiMutations = reports.apiMutations.filter((item) =>
+    !(item.method === "POST" && item.pathname === "/api/analytics/events") &&
+    !(item.method === "POST" && item.pathname === "/api/public-orders"));
+  verify(reports.apiRequests.every((item) =>
+    item.method === "GET" ||
+    (item.method === "POST" && (item.pathname === "/api/analytics/events" || item.pathname === "/api/public-orders"))),
+    "Public commercial flow uses GET for catalog reads and only whitelisted analytics and order-submission POSTs",
+    { analyticsCaptureRequests: analyticsCaptureRequests.length, orderSubmissionRequests: orderSubmissionRequests.length, apiRequests: reports.apiRequests.length });
+  verify(orderSubmissionRequests.length === 1 && reports.publicOrderSubmissionCount === 1, "One public order request is persisted before WhatsApp handoff");
+  verify(forbiddenApiMutations.length === 0, "The public commercial flow performs no unapproved API writes", { forbiddenApiMutations });
   verify(analyticsCaptureRequests.length > 0, "Public navigation emits first-party analytics events", { analyticsCaptureRequests: analyticsCaptureRequests.length });
   verify(reports.apiRequests.some((item) => item.pathname === "/api/catalog/amber-night"), "Product detail uses the public catalog detail endpoint");
   verify(reports.apiRequests.some((item) => item.pathname === "/api/catalog" && item.query.includes("page=2")), "Catalog pagination requests the second synthetic catalog page");
