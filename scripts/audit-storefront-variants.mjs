@@ -131,6 +131,12 @@ try {
             ["#category-filter-wrap", rect("#category-filter-wrap")],
             ["#availability-filter-wrap", rect("#availability-filter-wrap")]
           ];
+          const searchWrap = document.querySelector(".search-wrap");
+          const catalogTools = document.querySelector(".catalog-section .catalog-tools");
+          const searchWrapWidth = searchWrap?.getBoundingClientRect().width ?? 0;
+          const catalogToolsWidth = catalogTools?.getBoundingClientRect().width ?? 0;
+          const tabletSearchWidthFailure = window.innerWidth > 650 && window.innerWidth <= 900
+            && searchWrapWidth < catalogToolsWidth * .7;
           const filterControlMetrics = Object.fromEntries(
             ["#segment-filter-wrap", "#category-filter-wrap", "#availability-filter-wrap"].map(selector => {
               const wrapper = document.querySelector(selector);
@@ -206,6 +212,15 @@ try {
               selector: node.className,
               fontSizePx: Number.parseFloat(getComputedStyle(node).fontSize)
             }));
+          const searchInput = document.querySelector("#search");
+          const placeholderStyle = searchInput ? getComputedStyle(searchInput, "::placeholder") : null;
+          const placeholderForeground = placeholderStyle ? contrastRgb(placeholderStyle.color) : null;
+          const placeholderBackground = searchInput ? opaqueBackground(searchInput) : null;
+          const placeholderContrastRatio = placeholderForeground && placeholderBackground
+            ? Number(contrast(placeholderForeground, placeholderBackground).toFixed(2))
+            : null;
+          const placeholderContrastFailure = placeholderContrastRatio !== null
+            && placeholderContrastRatio < 4.5;
           const contrastChecks = [".text-link",".product-inspiration","#storefront-campaign-banner h2","#storefront-campaign-banner .eyebrow"];
           const contrastFailures = [];
           for(const selector of contrastChecks){
@@ -238,6 +253,11 @@ try {
             advisorFabObstructed: fabNode?.dataset.obstructed === "true",
             advisorFabSuppressedForOverlap: rawFabOverlaps.length > 0 && fabHidden && fabNode?.dataset.obstructed === "true",
             filterRects: Object.fromEntries(filterRects),
+            searchWrapWidth,
+            catalogToolsWidth,
+            tabletSearchWidthFailure,
+            placeholderContrastRatio,
+            placeholderContrastFailure,
             filterControlMetrics,
             mobileFilterLayoutFailures,
             productCardHeights,
@@ -279,6 +299,8 @@ try {
         if (metrics.advisorOverlaps.length) issues.push("advisor-overlaps-filter");
         if (metrics.contrastFailures.length) issues.push("text-contrast-below-aa");
         if (metrics.mobileFilterLayoutFailures.length) issues.push("mobile-filter-layout-gap");
+        if (metrics.tabletSearchWidthFailure) issues.push("tablet-search-too-narrow");
+        if (metrics.placeholderContrastFailure) issues.push("search-placeholder-contrast");
         if (metrics.productCardHeightSpread > 8) issues.push("product-card-height-inconsistent");
         if (metrics.collectionNavigationFailures.length) issues.push("collection-navigation-accessibility");
         if (metrics.availabilityFontFailures.length) issues.push("availability-text-too-small");
@@ -332,6 +354,9 @@ const report = {
     advisorOverlapSuppressedCases: results.filter((item) => item.metrics.advisorFabSuppressedForOverlap).length,
     contrastFailureCases: results.filter((item) => item.issues.includes("text-contrast-below-aa")).length,
     mobileFilterLayoutGapCases: results.filter((item) => item.issues.includes("mobile-filter-layout-gap")).length,
+    tabletSearchTooNarrowCases: results.filter((item) => item.issues.includes("tablet-search-too-narrow")).length,
+    searchPlaceholderContrastCases: results.filter((item) => item.issues.includes("search-placeholder-contrast")).length,
+    minimumSearchPlaceholderContrastRatio: Math.min(Infinity, ...results.map(item => item.metrics.placeholderContrastRatio ?? Infinity)),
     inconsistentProductCardHeightCases: results.filter((item) => item.issues.includes("product-card-height-inconsistent")).length,
     collectionNavigationAccessibilityCases: results.filter((item) => item.issues.includes("collection-navigation-accessibility")).length,
     availabilityTextTooSmallCases: results.filter((item) => item.issues.includes("availability-text-too-small")).length,
