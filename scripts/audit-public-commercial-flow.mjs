@@ -232,6 +232,10 @@ try {
             currencyCode: payload.currencyCode,
             totalMinor: 155000,
             createdAt: "2026-12-08T21:00:00.000Z",
+            items: [
+              { productId: "qa-commercial-amber", productName: "Amber Night", quantity: 3, currencyCode: "NIO", minorUnit: 2, unitPriceMinor: 80000, lineTotalMinor: 240000 },
+              { productId: "qa-commercial-yara", productName: "Yara Candy", quantity: 1, currencyCode: "NIO", minorUnit: 2, unitPriceMinor: 75000, lineTotalMinor: 75000 },
+            ],
           },
         }),
       });
