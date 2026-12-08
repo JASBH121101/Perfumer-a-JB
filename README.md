@@ -773,3 +773,28 @@ El segundo workflow confirmó que QA-001 quedó corregida: la medición del cat�
 - Bloque 2 confirmado como certificado: JB Expert QA run `48143558589` y suites complementarias `48143558709` / `48143558561`, todas en SUCCESS.
 - Se documenta la regla de recertificación selectiva: ante fallo localizado, reparar causa raíz y ejecutar solo el job/parte/workflow afectado; ampliar regresión únicamente cuando la dependencia técnica lo exija. No repetir el bloque completo por defecto.
 - Sin merge, despliegue, cambios a `main`, migraciones ni escrituras en Neon/R2.
+
+
+#### CHECKPOINT — Bloque 3 / primera implementación multicategoría — 2026-12-08
+
+**Estado:** IMPLEMENTACIÓN INICIAL APLICADA / CERTIFICACIÓN PENDIENTE.
+
+- Se revisaron Site Engine, catálogo público, filtros actuales, rutas compartibles, navegación/historial, fichas de producto, contratos API y suites existentes.
+- La búsqueda ya utilizaba los atributos públicos marcados como buscables por plantilla y existían filtros por categoría, segmento comercial y disponibilidad. Se conserva ese contrato y no se exponen campos privados.
+- Se generalizó la presentación de tarjetas para usar el fallback neutral `Producto` en lugar de `Fragancia` cuando no exista categoría/tipo reconocible.
+- Se generalizó la ficha de producto: atributos multiselección se presentan como lista legible y atributos booleanos como Sí/No; se reemplazó el fallback visual especializado de perfumería por “Imagen no disponible”.
+- Se sustituyó la recomendación relacionada exclusiva por familia olfativa por una clasificación multicategoría basada en categoría, tipo de producto, marca, público cuando exista y etiquetas compartidas. El título pasó a “Productos relacionados”.
+- Se versionaron los bundles públicos para invalidar caché: `store.js?v=20261208-multicategory-catalog-v1` y `product-detail-page.mjs?v=20261208-multicategory-details-v1`.
+- Se actualizaron expectativas de caché en las suites afectadas y se añadieron aserciones de regresión para tarjetas/fichas multicategoría y recomendaciones generales.
+- Se amplió el filtro de ramas base del workflow JB Expert QA para incluir `feature/tienda-jb-block-2-product-model`, de modo que la PR apilada del Bloque 3 pueda ejecutar la certificación integral.
+
+**Commits de implementación relevantes:**
+- `8cae6e6a3c458f328c0d19a36be88ccc065614a5` — ficha y recomendaciones multicategoría.
+- `d50ea8a5d9bb35e1d9a4df8e0fe9726bddfd092b` — fallback neutral de tarjetas.
+- `f84c8811015a72527bf88bf25a1fd3011fdfd586` / `e293badb3e586c355cbdf11758fc08e44329bda9` — versionado de módulos públicos.
+- `690da9ab399a5d8d83d101571658e218323d6eda` / `2ac0b744c0ac47135edefe534eb8282acc95436f` — pruebas de regresión.
+- `4a12a9720a0cab30e9e8206cc495b75b8d206652` — activación del workflow JB Expert QA para la base apilada del Bloque 2.
+
+**Pendiente:** ejecución Node/Playwright/JB Expert QA en PR, revisión de evidencia visual móvil/escritorio y reparación de cualquier fallo. No declarar certificado hasta completar criterios obligatorios.
+
+**Protección de alcance:** rama apilada sobre el Bloque 2; no merge, no despliegue, no cambios a `main`, sin migraciones ni escrituras en Neon/R2.
