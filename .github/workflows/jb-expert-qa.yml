@@ -46,6 +46,7 @@ on:
     branches:
       - main
       - "feature/tienda-jb-block-1-identity"
+      - "feature/tienda-jb-block-2-product-model"
       - "feature/dashboard-inventory-kpis"
       - "feature/inventory-type-chart"
       - "feature/inventory-stock-alerts"
