@@ -49,7 +49,9 @@ function publicCommercialSegment(product) {
 function categoryDefinition(categoryId, locale, productTemplates = []) {
   const fragranceTemplate = getNexoraPerfumeryTemplate(locale).categories.find(item => item.id === categoryId);
   if (fragranceTemplate) return fragranceTemplate;
-  if (categoryId === GENERAL_PRODUCT_TEMPLATE_DEFINITION.id) return GENERAL_PRODUCT_TEMPLATE_DEFINITION;
+  if (categoryId === GENERAL_PRODUCT_TEMPLATE_DEFINITION.id) {
+    return normalizeProductTemplateDefinition(GENERAL_PRODUCT_TEMPLATE_DEFINITION);
+  }
   const template = productTemplates.find(item => String(item?.id) === String(categoryId) && item?.isActive !== false);
   if (!template) return null;
   return normalizeProductTemplateDefinition(template);
