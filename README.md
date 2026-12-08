@@ -1109,3 +1109,11 @@ El segundo workflow confirmó que QA-001 quedó corregida: la medición del cat�
 - Falló únicamente el paso de navegación fija: en el viewport `small-mobile` de 320 px, la cuadrícula de ocho columnas redujo el botón Inicio a 39,25 px, por debajo del objetivo táctil de 44 px.
 - Se corrige la navegación móvil para mantener una única fila fija desplazable horizontalmente cuando los ocho destinos no caben; cada botón mantiene un mínimo de 44 px, con scroll snapping y sin barra visual permanente. Se agrega una prueba de contrato CSS para evitar regresiones.
 - Los demás checks externos de ese SHA ya pasaron: API smoke y Product Image Framing SUCCESS. Se debe revalidar el job integral sobre el nuevo HEAD antes de declarar certificado el Bloque 7.
+
+
+#### Registro de reparación QA — auditoría funcional móvil — 2026-12-08
+
+- En JB Expert QA [run 48174615734](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48174615734), todos los pasos hasta la matriz responsive de ocho módulos y la navegación fija terminaron SUCCESS.
+- Falló únicamente la auditoría funcional móvil porque aún esperaba exactamente 7 botones y recorría una lista fija de 7 secciones. El Admin ya expone 8 módulos, incluido Pedidos; el flujo funcional de la propia auditoría ya contiene el ciclo integral de la bandeja de pedidos y reservas.
+- Se actualizan el contador, la lista de navegación y la etiqueta de resultado a los ocho módulos, y se añade una prueba de contrato para impedir que la auditoría móvil vuelva a omitir Pedidos.
+- Smoke API y Product Image Framing en el SHA anterior terminaron SUCCESS; la nueva certificación debe cubrir el HEAD posterior.

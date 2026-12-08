@@ -194,3 +194,10 @@ test("Browser audit exercises the dashboard disclosure and local product invento
     "Product catalogue search, stock filters, publication filters and sorting work locally",
   ]) assert.ok(audit.includes(phrase), "Browser audit covers " + phrase);
 });
+
+
+test("Mobile functional navigation explicitly covers eight Admin modules", () => {
+  assert.ok(audit.includes('assert.equal(touchTargets.length,8,"Eight Admin navigation modules must be present, including Orders")'));
+  assert.ok(audit.includes('for(const section of ["home","sales","orders","catalog","expenses","credits","pdf","settings"])'));
+  assert.ok(audit.includes("All eight modules navigate and expose the active ARIA state"));
+});
