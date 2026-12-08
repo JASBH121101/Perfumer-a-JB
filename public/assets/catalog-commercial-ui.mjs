@@ -1,4 +1,25 @@
-import { buildCatalogOrderWhatsAppUrl } from "./catalog-commercial.mjs?v=20261203-commercial-order-block5-v1";
+import { buildCatalogOrderWhatsAppUrl } from "./catalog-commercial.mjs?v=20261208-persisted-order-requests-v1";
+
+const CART_STORAGE_KEY = "jb-storefront-cart-v1";
+
+function readSavedCart() {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(CART_STORAGE_KEY) || "[]");
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(item =>
+      item && typeof item.id === "string" && item.id && typeof item.slug === "string" &&
+      typeof item.name === "string" && Number.isSafeInteger(item.quantity) &&
+      item.quantity >= 1 && item.quantity <= 20
+    ).slice(0, 20).map(item => ({
+      id: item.id, slug: item.slug, name: item.name, price: String(item.price || "Consultar precio"),
+      availability: item.availability || "available", quantity: item.quantity,
+      maxQuantity: Number.isSafeInteger(item.maxQuantity) ? Math.max(1, Math.min(20, item.maxQuantity)) : 20,
+      url: String(item.url || ""), currencyCode: String(item.currencyCode || "NIO").toUpperCase(),
+    }));
+  } catch {
+    return [];
+  }
+}
 
 export function initializeCatalogCommercialUI({
   $,
@@ -6,11 +27,37 @@ export function initializeCatalogCommercialUI({
   priceText,
   getAvailabilityPresentation,
   buildProductUrl,
+  createOrder = null,
   onProductAdded = () => {},
 } = {}) {
   let publicContacts = [];
-  let orderCart = [];
+  let orderCart = readSavedCart();
   let orderDialogScrollLock = null;
+  let submitting = false;
+  let pendingIdempotencyKey = null;
+
+  function persistCart() {
+    try {
+      localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(orderCart));
+    } catch {
+      // Cart remains usable for the current page session when storage is unavailable.
+    }
+  }
+
+  function invalidatePendingSubmission() {
+    pendingIdempotencyKey = null;
+    const fallback = $("#order-whatsapp-fallback");
+    if (fallback) fallback.hidden = true;
+  }
+
+  function idempotencyKey() {
+    if (!pendingIdempotencyKey) {
+      pendingIdempotencyKey = typeof globalThis.crypto?.randomUUID === "function"
+        ? globalThis.crypto.randomUUID()
+        : "jb-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2);
+    }
+    return pendingIdempotencyKey;
+  }
 
   function lockOrderDialogBackground() {
     if (orderDialogScrollLock || typeof document === "undefined") return;
@@ -44,9 +91,7 @@ export function initializeCatalogCommercialUI({
     const locked = orderDialogScrollLock;
     orderDialogScrollLock = null;
     if (!body || !root) return;
-    for (const [property, value] of Object.entries(locked.bodyStyles)) {
-      body.style[property] = value;
-    }
+    for (const [property, value] of Object.entries(locked.bodyStyles)) body.style[property] = value;
     root.style.overflow = locked.rootOverflow;
     window.scrollTo(locked.scrollX, locked.scrollY);
   }
@@ -54,6 +99,8 @@ export function initializeCatalogCommercialUI({
   const setStatus = message => {
     const status = $("#catalog-commercial-status");
     if (status) status.textContent = String(message || "");
+    const submissionStatus = $("#order-submission-status");
+    if (submissionStatus) submissionStatus.textContent = String(message || "");
   };
 
   function resolveMaxOrderQuantity(product) {
@@ -62,31 +109,45 @@ export function initializeCatalogCommercialUI({
     return getAvailabilityPresentation(product?.availability).key === "out-of-stock" ? 0 : 20;
   }
 
+  function resolveCurrencyCode(product) {
+    const code = product?.price?.currency || product?.currencyCode ||
+      (Array.isArray(product?.prices) ? product.prices[0]?.currency : "");
+    return String(code || "NIO").trim().toUpperCase();
+  }
+
   function syncProductInventory(products) {
     const refreshed = new Map((Array.isArray(products) ? products : [])
       .filter(product => product && typeof product.slug === "string")
       .map(product => [product.slug, product]));
     if (!refreshed.size || !orderCart.length) return;
     const removedNames = [];
+    let changed = false;
     orderCart = orderCart.flatMap(item => {
       const product = refreshed.get(item.slug);
       if (!product) return [item];
       const maxQuantity = resolveMaxOrderQuantity(product);
       if (maxQuantity < 1 || getAvailabilityPresentation(product.availability).key === "out-of-stock") {
         removedNames.push(item.name);
+        changed = true;
         return [];
       }
-      return [{
+      const next = {
         ...item,
+        id: String(product.id || item.id),
         availability: product.availability,
         price: priceText(product),
+        currencyCode: resolveCurrencyCode(product),
         maxQuantity,
         quantity: Math.min(item.quantity, maxQuantity),
-      }];
+      };
+      if (next.quantity !== item.quantity || next.price !== item.price || next.availability !== item.availability) changed = true;
+      return [next];
     });
-    if (removedNames.length) {
-      setStatus("Actualizamos el inventario y retiramos del pedido los productos sin existencias: " + removedNames.join(", ") + ".");
+    if (changed) {
+      invalidatePendingSubmission();
+      persistCart();
     }
+    if (removedNames.length) setStatus("Actualizamos el inventario y retiramos del pedido los productos sin existencias: " + removedNames.join(", ") + ".");
     renderOrderCart();
   }
 
@@ -129,20 +190,12 @@ export function initializeCatalogCommercialUI({
 
     const contact = getPrimaryPublicWhatsAppContact();
     if (sendButton) {
-      if (contact) {
-        sendButton.dataset.contactChannel = String(contact.label || "").toLowerCase().includes("claro") ? "claro" :
-          String(contact.label || "").toLowerCase().includes("tigo") ? "tigo" : "otro";
-        if (orderCart.length === 1) sendButton.dataset.productId = String(orderCart[0].id || "") || "";
-        else delete sendButton.dataset.productId;
-        sendButton.href = buildCatalogOrderWhatsAppUrl(contact.phone, orderCart, {
-          catalogUrl: location.origin + location.pathname,
-        });
-        sendButton.hidden = false;
-      } else {
-        sendButton.hidden = true;
-        delete sendButton.dataset.contactChannel;
-      delete sendButton.dataset.productId;
-      }
+      sendButton.hidden = !contact;
+      sendButton.disabled = submitting || !contact;
+      sendButton.dataset.contactChannel = contact
+        ? (String(contact.label || "").toLowerCase().includes("claro") ? "claro" :
+          String(contact.label || "").toLowerCase().includes("tigo") ? "tigo" : "otro")
+        : "";
     }
   }
 
@@ -155,6 +208,76 @@ export function initializeCatalogCommercialUI({
     }
   }
 
+  async function submitOrder(event) {
+    event.preventDefault();
+    if (submitting || !orderCart.length) return;
+    const form = $("#order-customer-form");
+    if (!form?.reportValidity()) return;
+    const contact = getPrimaryPublicWhatsAppContact();
+    if (!contact) {
+      setStatus("No hay un WhatsApp público configurado para recibir solicitudes.");
+      return;
+    }
+    if (typeof createOrder !== "function") {
+      setStatus("La API segura todavía no está conectada. Tu pedido sigue guardado en este dispositivo.");
+      return;
+    }
+    const currencies = new Set(orderCart.map(item => item.currencyCode || "NIO"));
+    if (currencies.size !== 1) {
+      setStatus("No se pueden combinar productos con monedas distintas en una misma solicitud. Separá el pedido por moneda.");
+      return;
+    }
+    const formData = new FormData(form);
+    const customer = {
+      name: String(formData.get("name") || "").trim(),
+      phone: String(formData.get("phone") || "").trim(),
+      email: String(formData.get("email") || "").trim(),
+      address: String(formData.get("address") || "").trim(),
+      note: String(formData.get("note") || "").trim(),
+    };
+    const popup = window.open("about:blank", "_blank");
+    submitting = true;
+    renderOrderCart();
+    setStatus("Registrando tu solicitud de pedido…");
+    try {
+      const response = await createOrder({
+        idempotencyKey: idempotencyKey(),
+        currencyCode: [...currencies][0],
+        customer,
+        items: orderCart.map(item => ({ productId: item.id, quantity: item.quantity })),
+      });
+      const order = response?.order || response;
+      if (!order?.reference) throw new Error("La solicitud se guardó, pero no recibimos su número de referencia. Contactanos para verificarla.");
+      const whatsappUrl = buildCatalogOrderWhatsAppUrl(contact.phone, orderCart, {
+        catalogUrl: location.origin + location.pathname,
+        orderReference: order.reference,
+        customerName: customer.name,
+      });
+      if (popup && !popup.closed) {
+        popup.location.replace(whatsappUrl);
+      } else {
+        const fallback = $("#order-whatsapp-fallback");
+        if (fallback) {
+          fallback.href = whatsappUrl;
+          fallback.hidden = false;
+        }
+      }
+      orderCart = [];
+      pendingIdempotencyKey = null;
+      persistCart();
+      form.reset();
+      renderOrderCart();
+      setStatus("Solicitud " + order.reference + " registrada. " +
+        (popup ? "Continuá en WhatsApp y enviá el mensaje para completar el contacto." : "Tocá “Continuar a WhatsApp” para enviar el mensaje."));
+    } catch (error) {
+      if (popup && !popup.closed) popup.close();
+      setStatus(error?.message || "No se pudo registrar la solicitud. Tu carrito sigue guardado; podés volver a intentarlo.");
+    } finally {
+      submitting = false;
+      renderOrderCart();
+    }
+  }
+
   function addProduct(product) {
     const availability = getAvailabilityPresentation(product?.availability);
     const slug = String(product?.slug ?? "").trim();
@@ -163,6 +286,8 @@ export function initializeCatalogCommercialUI({
     const maxQuantity = resolveMaxOrderQuantity(product);
     if (availability.key === "out-of-stock" || maxQuantity < 1) {
       orderCart = orderCart.filter(item => item.slug !== slug);
+      invalidatePendingSubmission();
+      persistCart();
       renderOrderCart();
       setStatus("Este producto no tiene existencias disponibles y no se puede agregar al pedido.");
       return false;
@@ -180,13 +305,14 @@ export function initializeCatalogCommercialUI({
       existing.quantity += 1;
       existing.id = product.id || existing.id || null;
       existing.price = priceText(product);
+      existing.currencyCode = resolveCurrencyCode(product);
     } else {
       if (orderCart.length >= 20) {
         setStatus("El pedido admite hasta 20 productos diferentes.");
         return false;
       }
       orderCart.push({
-        id: product.id || null,
+        id: String(product.id || ""),
         slug,
         name,
         price: priceText(product),
@@ -194,8 +320,11 @@ export function initializeCatalogCommercialUI({
         quantity: 1,
         maxQuantity,
         url: buildProductUrl(slug),
+        currencyCode: resolveCurrencyCode(product),
       });
     }
+    invalidatePendingSubmission();
+    persistCart();
     renderOrderCart();
     window.dispatchEvent(new CustomEvent("jb:analytics-track", {
       detail: { type: "cart_add", productId: product.id || null },
@@ -207,7 +336,6 @@ export function initializeCatalogCommercialUI({
     return true;
   }
 
-
   function initialize() {
     $("#open-order-dialog")?.addEventListener("click", openOrderDialog);
     $("#close-order-dialog")?.addEventListener("click", () => $("#order-dialog")?.close());
@@ -215,8 +343,11 @@ export function initializeCatalogCommercialUI({
     $("#order-dialog")?.addEventListener("click", event => {
       if (event.target === $("#order-dialog")) $("#order-dialog").close();
     });
+    $("#order-customer-form")?.addEventListener("submit", submitOrder);
     $("#clear-order-cart")?.addEventListener("click", () => {
       orderCart = [];
+      invalidatePendingSubmission();
+      persistCart();
       renderOrderCart();
       setStatus("Pedido vacío.");
     });
@@ -224,6 +355,8 @@ export function initializeCatalogCommercialUI({
       const button = event.target.closest("[data-remove-order-item]");
       if (!button) return;
       orderCart = orderCart.filter(item => item.slug !== button.dataset.removeOrderItem);
+      invalidatePendingSubmission();
+      persistCart();
       renderOrderCart();
     });
     $("#order-cart-items")?.addEventListener("change", event => {
@@ -238,6 +371,8 @@ export function initializeCatalogCommercialUI({
         return;
       }
       item.quantity = quantity;
+      invalidatePendingSubmission();
+      persistCart();
       renderOrderCart();
     });
   }
@@ -249,6 +384,7 @@ export function initializeCatalogCommercialUI({
 
   function setProducts(products) {
     syncProductInventory(products);
+    renderOrderCart();
   }
 
   return { initialize, setContacts, setProducts, addProduct };
