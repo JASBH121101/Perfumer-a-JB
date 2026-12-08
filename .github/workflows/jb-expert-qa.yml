@@ -51,6 +51,7 @@ on:
       - "feature/tienda-jb-block-4-order-domain"
       - "feature/tienda-jb-block-5-inventory-reservations"
       - "feature/tienda-jb-block-6-cart-persisted-requests"
+      - "feature/tienda-jb-block-7-admin-order-inbox"
       - "feature/dashboard-inventory-kpis"
       - "feature/inventory-type-chart"
       - "feature/inventory-stock-alerts"
