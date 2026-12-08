@@ -245,7 +245,7 @@ function renderDeliverySection(host, order, delivery) {
     section.append(form);
   } else {
     const summary = node("div", "delivery-summary");
-    summary.append(statusBadge(delivery.status));
+    summary.append(node("span", "public-order-status", DELIVERY_LABELS[delivery.status] || delivery.status));
     summary.append(node("p", "", delivery.zoneNameSnapshot + " · " + (delivery.carrierNameSnapshot || "Sin operador")));
     summary.append(node("p", "", "Tarifa: " + formatMoney(delivery.quotedFeeMinor, delivery.currencyCode, order.minorUnit)));
     if (delivery.estimatedMinDays != null) summary.append(node("p", "", "Plazo comunicado: " + delivery.estimatedMinDays + "–" + delivery.estimatedMaxDays + " día(s)"));
@@ -262,7 +262,8 @@ function renderDeliverySection(host, order, delivery) {
       events.append(row);
     }
     section.append(events);
-    const allowed = DELIVERY_TRANSITIONS[delivery.status] || [];
+    const allowed = [...(DELIVERY_TRANSITIONS[delivery.status] || [])];
+    if (delivery.deliveryMethod === "pickup" && delivery.status === "preparing") allowed.push("delivered");
     if (allowed.length) {
       const form = node("form", "delivery-status-form");
       form.id = "delivery-status-form";
@@ -285,12 +286,15 @@ function renderDeliverySection(host, order, delivery) {
       publicMessage.name = "publicMessage";
       publicMessage.maxLength = 240;
       publicMessage.rows = 2;
+      publicMessage.required = true;
+      publicMessage.placeholder = "Mensaje breve y seguro para el cliente";
       publicLabel.append(publicMessage);
       const isPublicLabel = node("label", "checkbox-row", "Publicar este evento en el seguimiento");
       const isPublic = node("input");
       isPublic.type = "checkbox";
       isPublic.name = "isPublic";
       isPublic.checked = true;
+      isPublic.addEventListener("change", () => { publicMessage.required = isPublic.checked; });
       isPublicLabel.prepend(isPublic);
       const submit = node("button", "button button-dark", "Actualizar seguimiento");
       submit.type = "submit";
