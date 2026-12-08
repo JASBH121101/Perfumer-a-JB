@@ -1323,8 +1323,20 @@ El segundo workflow confirmó que QA-001 quedó corregida: la medición del cat�
 
 **Revalidación vigente:**
 - HEAD de código: `c9a3565d272df3b150ff768dd2144c34b5c7977b`.
-- JB Expert QA push run `48191491208` (run #2715): **QUEUED** al momento de este checkpoint.
+- JB Expert QA push run `48191491208` (run #2715): **IN_PROGRESS**; contratos (843 tests), Worker dry-run, Project Auditor y dependencias ya están SUCCESS; Chromium y auditorías de navegador continúan.
 - Las corridas intermedias `48191303387` (push) y `48191312334` (PR) fueron canceladas por la regla de concurrencia al recibirse nuevos commits. No se cuentan como certificaciones. En SHA anterior `a57a0f9`, el smoke API y Product Image/PDF figuraron SUCCESS, pero no se transfieren automáticamente al HEAD actual porque después se modificó el Worker y el Admin.
 - Verificar todos los jobs del run #2715 y registrar sus resultados exactos. Ante un fallo, reparar causa raíz y validar únicamente el job/suite afectado y las regresiones relacionadas.
 
 **Estado de fusión y datos:** PR #239 continúa draft y sin merge. No despliegues; migración `0024` no aplicada a Neon. Sin escrituras en Neon/R2 ni cambios de secretos/bindings.
+
+
+#### CHECKPOINT — Bloque 8 / revalidación progresiva del run #2715 — 2026-12-08
+
+- Run JB Expert QA: `48191491208`, HEAD de código `c9a3565d272df3b150ff768dd2144c34b5c7977b`.
+- Job independiente de dependencias `147920186931`: **SUCCESS**.
+- Job de auditoría estática/visual `147920187387`: sigue **IN_PROGRESS** al guardar este checkpoint.
+- Steps ya terminados en SUCCESS: Node contracts/migrations; Worker Wrangler dry-run; Project Auditor; baseline de comparación; instalación de Chromium; previews aisladas.
+- La suite de contratos incluye la reparación del patrón de detección de PII, los guards de ciclo logístico/comercial, los contratos de Admin y el desglose WhatsApp.
+- El step activo al actualizar: `Auditoría responsive + accesibilidad — catálogo público (PR)`, posterior a la comparación de rendimiento/accesibilidad Chromium. Aún faltan la matriz visual y las auditorías funcionales/navegación/PDF siguientes del mismo job.
+- Este checkpoint es documental y no cambia código. No se atribuye certificación final hasta que el job termine y se revisen todos los steps.
+
