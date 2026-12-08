@@ -182,7 +182,7 @@ Actualizar este documento al iniciar un bloque, después de avances sustanciales
 | 3 | Catálogo público, búsqueda, filtros y fichas multicategoría | **CERTIFICADO** — QA run `48148147187`, suite imagen/PDF `48148146998`, SHA de código `13dcf1e4646fbb2b9de5391a60015b35be4c6945`; cierre documental `78e04083fb8471895b14abe54c63539ab121af81` |
 | 4 | Modelo de pedidos públicos, ítems, eventos y estados | **CERTIFICADO** — PR #232, rama `feature/tienda-jb-block-4-order-domain`, SHA `0f9696dc39cf61dc7bf7caec33454bfbf8ac7cee`; JB Expert QA run `48154215816` SUCCESS (todos los pasos visuales/funcionales y de dependencias) |
 | 5 | Reservas de inventario, expiración y concurrencia | **CERTIFICADO** — PR #234, rama `feature/tienda-jb-block-5-inventory-reservations`, HEAD de código certificado `92b98a0faf0bd3ff3aa1c5c00202dbafe1797412`; JB Expert QA run `48158375804` SUCCESS y smoke API `48158375858` SUCCESS |
-| 6 | Integración del carrito, persistencia de solicitudes y WhatsApp | **EN IMPLEMENTACIÓN / CERTIFICACIÓN PENDIENTE** — [PR #236](https://github.com/JASBH121101/Perfumer-a-JB/pull/236), rama `feature/tienda-jb-block-6-cart-persisted-requests`, apilada sobre Bloque 5 certificado |
+| 6 | Integración del carrito, persistencia de solicitudes y WhatsApp | **CERTIFICADO** — [PR #236](https://github.com/JASBH121101/Perfumer-a-JB/pull/236), HEAD de código `69fcf2839f7d5040e112cc4f4b9ae89d9f5060ad`; JB Expert QA y smoke API SUCCESS |
 | 7 | Bandeja administrativa y gestión del ciclo de pedidos | Pendiente |
 | 8 | Entregas, zonas, costos configurables y seguimiento | Pendiente |
 | 9 | Registro de pagos, conciliación y comprobantes | Pendiente |
@@ -989,7 +989,7 @@ El segundo workflow confirmó que QA-001 quedó corregida: la medición del cat�
 
 **Rama/PR:** `feature/tienda-jb-block-6-cart-persisted-requests` / [PR #236](https://github.com/JASBH121101/Perfumer-a-JB/pull/236), draft, base `feature/tienda-jb-block-5-inventory-reservations`.
 
-**HEAD de código inicial:** `3e21363f1f9a96be97b92f63c534287daf927795` (el checkpoint documental posterior no modifica el código).
+**HEAD de código certificado:** `69fcf2839f7d5040e112cc4f4b9ae89d9f5060ad` (los commits documentales posteriores no modifican el código).
 
 **Implementación en curso:**
 - Carrito público persistente en el dispositivo, con validación de existencias/cantidades y recuperación tras recarga.
@@ -1007,6 +1007,20 @@ El segundo workflow confirmó que QA-001 quedó corregida: la medición del cat�
 - Los reintentos con la misma clave de idempotencia devuelven la solicitud existente.
 - No se registra un clic como mensaje enviado: el usuario debe confirmar el envío en WhatsApp.
 
-**Certificación:** pendiente. Ejecutar JB Expert QA integral y reparar/re-certificar cada fallo sobre el HEAD actualizado. No marcar el Bloque 6 certificado hasta que el run integral y smoke API terminen SUCCESS.
+**Certificación final:** <badge color="success">SUCCESS</badge>
 
-**Protección:** `0023_public_order_customer_details.sql` solo está versionada; no se aplica a Neon. Sin escrituras en Neon/R2, sin despliegues, sin cambios a `main` y sin merge. Bloque 7 no inicia hasta certificar Bloque 6.
+- HEAD de código certificado: `69fcf2839f7d5040e112cc4f4b9ae89d9f5060ad`.
+- JB Expert QA integral [run 48168012312](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48168012312): **SUCCESS**.
+- Smoke API/CORS/Cloudflare Access [run 48168012175](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48168012175): **SUCCESS**.
+- Suite Node/contratos/migraciones: **819 pruebas SUCCESS**.
+- Wrangler Worker `--dry-run`, auditoría estática y auditoría independiente de dependencias: **SUCCESS**.
+- Chromium rendimiento/accesibilidad y medición storefront GET: **SUCCESS**.
+- Catálogo y Admin responsive/accesibilidad, matriz de siete módulos, navegación fija, PWA/offline, configuración sintética y auditoría funcional móvil: **SUCCESS**.
+- Matriz visual de plantillas/campañas, catálogo/configuración/contactos, navegación/historial y flujo comercial carrito → persistencia → WhatsApp/PDF: **SUCCESS**.
+- Auditoría visual A4 PDF y publicación de evidencias: **SUCCESS**.
+
+**Artefactos de certificación:**
+- `perfumeria-jb-qa-reports` — artifact ID `16222560061`, expira el 9 de diciembre de 2026 a las 21:46 UTC.
+- `product-image-pdf-a4-evidence` — artifact ID `16221647414`, expira el 15 de diciembre de 2026 a las 21:46 UTC.
+
+**Protección:** `0023_public_order_customer_details.sql` está versionada y **no aplicada a Neon**. No hubo escrituras en Neon/R2 ni despliegues. Sin cambios a `main` y sin merge. PR #236 permanece abierta en draft. El Bloque 7 puede iniciar apilado sobre este HEAD certificado.
