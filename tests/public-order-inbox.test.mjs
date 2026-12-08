@@ -62,6 +62,7 @@ test("QA preview simulates the public order inbox and reservation lifecycle with
     'publicOrderDetailMatch',
     'syntheticPublicOrderStatusMatch',
     'syntheticReservationActionMatch',
+    'action === "restock" ? "Devolución física verificada y repuesta"',
     'syntheticPublicOrders',
     'syntheticReservationSequence',
     'reservation_commit',

@@ -1138,3 +1138,10 @@ El segundo workflow confirmó que QA-001 quedó corregida: la medición del cat�
 #### Ajuste de consistencia del fixture de pedidos — 2026-12-08
 
 - El escenario de pedidos ahora crea y persiste `QA Admin Inbox Product` como producto nuevo; la aserción de snapshot del detalle debe validar ese nombre, no el producto CRUD eliminado/editado de una fase anterior. Se alinea la aserción y se refuerza el contrato estático.
+
+
+#### Registro de reparación QA — payload de reposición verificada — 2026-12-08
+
+- En JB Expert QA [run 48178595703](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48178595703), el flujo móvil llegó hasta el cierre de reserva: solicitud creada, tres transiciones de pedido, compromiso de inventario y devolución pendiente terminaron correctamente. Falló la acción de reposición porque el UI real envía `verificationReference` sin `reason` (el Worker acepta un motivo por defecto), mientras el mock sintético exigía `reason` para todas las acciones.
+- Se alinea el preview local con el contrato del repositorio/Worker: para `restock`, un motivo opcional usa el valor predeterminado `Devolución física verificada y repuesta`; la referencia física sigue siendo obligatoria. Se añade prueba de contrato.
+- La auditoría registró 54 comprobaciones previas sin errores de consola ni solicitudes externas; el único error runtime fue el HTTP 400 de reposición sintética. Esta corrección afecta solo al mock en memoria y no modifica el Worker ni los datos reales.

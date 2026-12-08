@@ -1292,7 +1292,7 @@ const server = createServer(async (request, response) => {
           const order = syntheticPublicOrders.find(item => item.reservation?.id === reservationId);
           if (!order?.reservation) { sendJson(response, 404, { message: "La reserva sintética no existe." }); return; }
           const reservation = order.reservation;
-          const reason = String(payload.reason || "").trim();
+          const reason = String(payload.reason || (action === "restock" ? "Devolución física verificada y repuesta" : "")).trim();
           if (reason.length < 3 || reason.length > 500) throw new TypeError("El motivo debe contener entre 3 y 500 caracteres.");
           if (action === "commit") {
             if (reservation.status !== "active") { sendJson(response, 409, { message: "Solo se puede comprometer una reserva activa." }); return; }
