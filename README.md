@@ -1125,3 +1125,11 @@ El segundo workflow confirmó que QA-001 quedó corregida: la medición del cat�
 - Se agregan handlers aislados en memoria para solicitudes públicas, bandeja/detalle Admin, transiciones y ciclo de reservas (activar, comprometer, devolución pendiente y reposición verificada). Los handlers requieren la sesión sintética para las acciones Admin y no usan Neon, R2 ni servicios de producción. Crear una solicitud no descuenta stock; el stock solo cambia al comprometer o reponer una reserva, conforme al escenario QA.
 - La auditoría vuelve a abrir explícitamente la subvista Productos tras recargar y antes de publicar la solicitud de prueba. Se añaden pruebas de contrato para que los endpoints sintéticos y el aislamiento local permanezcan cubiertos.
 - Esta reparación corrige el entorno QA y el escenario funcional automatizado; no altera rutas del Worker de producción, esquema ni datos reales. Debe volver a certificarse sobre el nuevo HEAD.
+
+
+#### Registro de reparación QA — fixture de producto del ciclo de pedidos — 2026-12-08
+
+- JB Expert QA [run 48177395056](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48177395056), sobre `b84e9270a15dbf5ec48989791c9d3c443ccf5a0f`, confirmó SUCCESS en auditoría independiente de dependencias y en los pasos de auditoría estática, contratos, Worker dry-run, Chromium, storefront GET, catálogo/Admin responsive, ocho módulos, navegación fija y PWA. Falló únicamente la auditoría funcional móvil en el cierre del ciclo Pedidos.
+- El log aisló la causa: el escenario CRUD previo elimina correctamente `qa-product-1`; el escenario de pedidos intentaba reutilizar ese producto deliberadamente eliminado. No era una regresión del módulo Pedidos, sino una dependencia rota entre dos fixtures del mismo guion.
+- Se cambia el escenario final para crear un producto sintético independiente `QA Admin Inbox Product`, recuperar su ID real desde el bootstrap Admin aislado, publicarlo y usar ese ID dinámico en la solicitud pública. Se añade una aserción de contrato para evitar reutilizar productos eliminados.
+- No se cambian rutas ni lógica de producción, esquema, datos reales o servicios externos. Se vuelve a certificar el job funcional sobre el nuevo HEAD.

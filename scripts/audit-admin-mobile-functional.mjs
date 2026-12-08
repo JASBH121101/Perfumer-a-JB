@@ -1139,14 +1139,27 @@ try{
   // Persist a synthetic storefront request and exercise the complete order/reservation lifecycle in the Admin inbox.
   await page.locator('.admin-nav [data-admin-nav="catalog"]').click();
   await openProductsView();
-  await page.locator('#products-table [data-edit="qa-product-1"]').click();
+  // qa-product-1 is intentionally deleted in the earlier CRUD recovery tests.
+  // Create a fresh synthetic product for the independent order/reservation lifecycle.
+  await fillPerfume("QA Admin Inbox Product");
+  await page.locator("#product-form button[type=submit]").click();
+  await page.waitForFunction(()=>document.querySelector("#products-table")?.textContent.includes("QA Admin Inbox Product"));
+  const orderProductId=await page.evaluate(async()=>{
+    const token=sessionStorage.getItem("jb_session_token");
+    const response=await fetch("/api/admin/bootstrap-data",{headers:{Authorization:"Bearer "+token}});
+    if(!response.ok) throw new Error("No se pudo consultar el producto sintético recién creado.");
+    const payload=await response.json();
+    return payload.products?.find(product=>product.name==="QA Admin Inbox Product")?.id || null;
+  });
+  assert.ok(orderProductId,"The order lifecycle must use the freshly created synthetic product, not a deleted fixture");
+  await page.locator('#products-table [data-edit="'+orderProductId+'"]').click();
   await page.locator("#product-form").waitFor({state:"visible"});
   await page.locator('#product-form [name="status"]').selectOption("published");
   await page.locator("#product-form button[type=submit]").click();
   await page.locator("#product-form").waitFor({state:"hidden"});
   await page.locator("#product-status-filter").selectOption("published");
-  await page.locator('#products-table [data-edit="qa-product-1"]').waitFor({state:"visible"});
-  const publicOrderSeed=await page.evaluate(async()=>{
+  await page.locator('#products-table [data-edit="'+orderProductId+'"]').waitFor({state:"visible"});
+  const publicOrderSeed=await page.evaluate(async(productId)=>{
     const response=await fetch("/api/public/orders",{
       method:"POST",
       headers:{"Content-Type":"application/json"},
@@ -1154,11 +1167,11 @@ try{
         idempotencyKey:"qa-admin-inbox-order-20261208-001",
         currencyCode:"NIO",
         customer:{name:"QA Inbox Customer",phone:"+50588887777",email:"qa-inbox@example.test",address:"Granada QA",note:"Solicitud sintética para auditoría"},
-        items:[{productId:"qa-product-1",quantity:1}],
+        items:[{productId,quantity:1}],
       }),
     });
     return {status:response.status,body:await response.json()};
-  });
+  },orderProductId);
   assert.equal(publicOrderSeed.status,201,"A published synthetic product must create a persisted storefront request");
   assert.ok(publicOrderSeed.body.order?.id,"Persisted public request must return an order ID");
   check("Public catalog request is persisted with synthetic customer details before Admin processing");

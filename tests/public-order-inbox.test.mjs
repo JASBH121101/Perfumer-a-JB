@@ -46,6 +46,8 @@ test("Admin includes the orders module, customer detail, event history and verif
 test("Admin mobile audit covers persisted request, atomic acceptance and verified inventory return", () => {
   assert.ok(audit.includes("/api/public/orders"));
   assert.ok(audit.includes("qa-admin-inbox-order-20261208-001"));
+  assert.ok(audit.includes('await fillPerfume("QA Admin Inbox Product");'));
+  assert.ok(audit.includes("items:[{productId,quantity:1}]"));
   assert.ok(audit.includes("Accepting a public order atomically"));
   assert.ok(audit.includes("QA-RETURN-VERIFIED-001"));
   assert.ok(audit.includes("No unexpected public API writes") || audit.includes("allowedSyntheticWrite"));
