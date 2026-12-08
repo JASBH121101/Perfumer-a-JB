@@ -307,3 +307,35 @@ Ningún bloque se considera terminado por el simple hecho de que el código comp
 **Fallos confirmados hasta este punto:** ninguno; todavía no se han ejecutado pruebas. Los textos de marca fija descritos arriba son hallazgos de inspección, no fallos de ejecución.
 
 **Cambios de código:** pendientes en el momento de esta anotación.
+
+
+#### Avance de implementación — 2026-12-08
+
+**Estado actual del Bloque 1:** EN IMPLEMENTACIÓN; todavía NO CERTIFICADO.
+
+**Cambios realizados en la rama `feature/tienda-jb-block-1-identity`:**
+- Se creó `public/assets/storefront-brand.mjs` para centralizar identidad configurable: nombre comercial opcional, marca corta JB, tagline, descripción, título del catálogo, textos institucionales, mensaje de contacto y logotipo.
+- Se añadieron límites de longitud y normalización de textos, y validación de ruta local del logotipo para rechazar esquemas inseguros.
+- Se conectó la configuración de marca al frontend público para actualizar título del documento, metadatos Open Graph/Twitter, textos marcados con atributos `data-brand-*`, año y logotipo.
+- Se sustituyó el hero especializado en fragancias por una pieza visual general de Tienda JB: `public/assets/hero-tienda-jb.svg`.
+- Se añadió el emblema independiente del nombre comercial: `public/assets/logo-jb-mark.svg`.
+- Se generalizaron textos visibles de catálogo, búsqueda, carrito, sección institucional, pie, detalle de producto y mensaje de contacto.
+- Se incorporó `tests/storefront-brand.test.mjs` con pruebas de valores predeterminados, normalización, límites, rutas de logo y uso sin DOM.
+- Se conservó la configuración de campañas/plantillas existente y no se ejecutaron migraciones ni escrituras de datos.
+
+**Incidencias detectadas y correcciones durante la implementación:**
+1. La primera ubicación del módulo de identidad quedó bajo `src/domain`, inaccesible desde el frontend estático servido por Pages. Se corrigió publicando el módulo en `public/assets/storefront-brand.mjs` y ajustando la prueba para importar el archivo realmente servido.
+2. Algunas sustituciones iniciales generaron secuencias literales de salto de línea en los archivos. Se normalizaron a saltos de línea reales y se volvió a guardar el HTML, JS y módulo.
+3. Una aserción inicial esperaba excepción por longitud excesiva, mientras el normalizador aplica truncamiento seguro. Se corrigió la prueba para validar el límite efectivo de 60 caracteres.
+
+**Pruebas:** se añadieron pruebas unitarias específicas, pero todavía no se ha ejecutado la suite Node ni Playwright/Chromium sobre esta rama. No declarar éxito hasta ejecutar las pruebas reales.
+
+**Pendientes para completar el bloque:**
+- Ejecutar `npm test` en CI y corregir cualquier fallo.
+- Ejecutar Playwright con Chromium en escritorio y móvil; verificar hero, metadatos, catálogo, detalle, pie y carrito.
+- Revisar visualmente contraste, encuadre y comportamiento responsive del nuevo hero.
+- Comprobar el mensaje de WhatsApp y que no se rompan los enlaces ni navegación de producto.
+- Revisar salidas públicas auxiliares (en particular PDF) y registrar explícitamente cualquier parte especializada que deba permanecer para el siguiente bloque.
+- Actualizar este README con evidencias y re-certificar después de cada reparación.
+
+**Fallos de pruebas confirmados:** ninguno todavía; las pruebas aún no se han ejecutado. **Certificación:** pendiente.
