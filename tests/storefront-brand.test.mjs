@@ -4,7 +4,7 @@ import {
   DEFAULT_STOREFRONT_BRAND,
   normalizeStorefrontBrand,
   applyStorefrontBrand,
-} from "../src/domain/storefront-brand.mjs";
+} from "../public/assets/storefront-brand.mjs";
 
 test("brand defaults support a category-neutral JB storefront", () => {
   const brand = normalizeStorefrontBrand();
