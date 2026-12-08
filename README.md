@@ -611,3 +611,21 @@ El segundo workflow confirmó que QA-001 quedó corregida: la medición del cat�
 4. Registrar los resultados, SHA y evidencias finales en este README.
 
 **Alcance de seguridad:** la migración `0020_product_templates.sql` solo está versionada en la rama; no se ha aplicado. No hubo cambios en `main`, producción, Neon, R2, secretos o bindings. El Bloque 2 permanece **NO CERTIFICADO**.
+
+
+#### CHECKPOINT — Bloque 2 / primer ciclo CI y reparación de pruebas — 2026-12-08
+
+**Estado:** RE-CERTIFICANDO / NO CERTIFICADO.
+
+- Primer SHA verificado por CI: `1b1780744c07d51e17597d7a0e3c42492b6f289f`.
+- JB Expert QA run `48136319106`: dependencia independiente completada **SUCCESS**; el job integral seguía ejecutándose al revisar.
+- Product Image Framing and PDF unit tests run `48136319209`: **FAILURE** en `tests/admin-form.test.mjs`.
+- Smoke-test de API run `48136319141`: **SUCCESS**.
+- El log identificó dos aserciones desactualizadas del test Admin: una esperaba la antigua firma de `getTemplateCategories` sin las plantillas recibidas en el bootstrap; otra exigía el literal `type==="date"`, aunque el renderer admite fecha mediante la lista de tipos de input permitidos.
+- Corrección aplicada solo en `tests/admin-form.test.mjs`: las aserciones ahora verifican la firma dinámica que acepta `data.productTemplates` y la expresión real `inputType=["text","number","date"].includes(type)`. No se cambió la funcionalidad para satisfacer una expectativa de test incorrecta.
+- Commit de reparación: `4f5f72655d79f92ef82f685eefa9bb0285fa9fde`.
+- HEAD al redactar este checkpoint: `4f5f72655d79f92ef82f685eefa9bb0285fa9fde`.
+
+**Siguiente control:** verificar nueva ejecución automática sobre el HEAD reparado; revisar el resultado completo de Product Image Framing/PDF y del job integral JB Expert QA. Si aparece un defecto reproducible de aplicación, corregirlo y volver a certificar. No marcar el Bloque 2 como aprobado mientras falte un job obligatorio o existan pruebas fallidas/omitidas.
+
+**Protección de alcance:** PR #229 y PR auxiliar #230 siguen abiertos en draft; sin merge. La migración `0020_product_templates.sql` sigue sin ejecutarse. Sin escrituras en Neon/R2, sin despliegue y sin modificaciones a `main`.
