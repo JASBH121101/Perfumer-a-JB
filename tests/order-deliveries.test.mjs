@@ -4,7 +4,6 @@ import {
   DELIVERY_STATUSES,
   DELIVERY_TRANSITIONS,
   DeliveryRuleError,
-  normalizeDeliveryArea,
   normalizeDeliveryCarrier,
   normalizeDeliveryZone,
   resolveDeliveryQuote,
@@ -180,4 +179,29 @@ test("Worker exposes authenticated delivery management and privacy-limited publi
   assert.match(adminClient, /\/api\/admin\/public-orders\/.*\/delivery/u);
   assert.match(adminClient, /delivery-status-form/u);
   assert.match(adminClient, /seguimiento/u);
+});
+
+test("delivery quote rejects unsupported delivery methods and non-boolean manual flags", () => {
+  assert.throws(
+    () => resolveDeliveryQuote({ deliveryMethod: "drone", destinationArea: "Granada" }, { zone: null, orderCurrencyCode: "NIO" }),
+    /Delivery method/u,
+  );
+  assert.throws(
+    () => resolveDeliveryQuote({ destinationArea: "Granada", manualQuote: "yes" }, { zone: null, orderCurrencyCode: "NIO" }),
+    /boolean/u,
+  );
+});
+
+test("public delivery event messages reject phone numbers and email addresses", () => {
+  const delivery = { id: "delivery-2", status: "quoted", events: [] };
+  const base = { toStatus: "assigned", actor: { type: "admin" }, isPublic: true };
+  assert.throws(() => transitionDelivery(delivery, {
+    ...base, publicMessage: "Contactame al +505 8888-1234 para coordinar",
+  }), /phone numbers or email/u);
+  assert.throws(() => transitionDelivery(delivery, {
+    ...base, publicMessage: "Escribí a cliente@example.com",
+  }), /phone numbers or email/u);
+  assert.throws(() => transitionDelivery(delivery, {
+    toStatus: "assigned", actor: { type: "admin" }, publicMessage: "Tu entrega está en camino", isPublic: "true",
+  }), /visibility must be a boolean/u);
 });
