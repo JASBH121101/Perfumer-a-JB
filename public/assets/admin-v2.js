@@ -3529,6 +3529,11 @@ $("#product-form").addEventListener("submit",async event=>{
         : undefined;
     if(value!==undefined&&(value!==""||["topNotes","heartNotes","baseNotes"].includes(fieldKey)))attributes[fieldKey]=value;
   }
+  // These operational availability controls remain static fields outside the template editor.
+  for(const systemKey of ["availabilityMode","availability"]){
+    const control=form.elements["attribute:"+systemKey];
+    if(control)attributes[systemKey]=control.value;
+  }
   const priceCurrency=String(values.get("priceCurrency")||"");
   const priceAmount=values.get("priceAmount");
   if(priceCurrency&&priceAmount!=="") prices[priceCurrency]=Number(priceAmount);
