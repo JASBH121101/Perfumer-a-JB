@@ -183,7 +183,7 @@ Actualizar este documento al iniciar un bloque, después de avances sustanciales
 | 4 | Modelo de pedidos públicos, ítems, eventos y estados | **CERTIFICADO** — PR #232, rama `feature/tienda-jb-block-4-order-domain`, SHA `0f9696dc39cf61dc7bf7caec33454bfbf8ac7cee`; JB Expert QA run `48154215816` SUCCESS (todos los pasos visuales/funcionales y de dependencias) |
 | 5 | Reservas de inventario, expiración y concurrencia | **CERTIFICADO** — PR #234, rama `feature/tienda-jb-block-5-inventory-reservations`, HEAD de código certificado `92b98a0faf0bd3ff3aa1c5c00202dbafe1797412`; JB Expert QA run `48158375804` SUCCESS y smoke API `48158375858` SUCCESS |
 | 6 | Integración del carrito, persistencia de solicitudes y WhatsApp | **CERTIFICADO** — [PR #236](https://github.com/JASBH121101/Perfumer-a-JB/pull/236), HEAD de código `69fcf2839f7d5040e112cc4f4b9ae89d9f5060ad`; JB Expert QA y smoke API SUCCESS |
-| 7 | Bandeja administrativa y gestión del ciclo de pedidos | Pendiente |
+| 7 | Bandeja administrativa y gestión del ciclo de pedidos | **EN IMPLEMENTACIÓN / CERTIFICACIÓN PENDIENTE** — [PR #237](https://github.com/JASBH121101/Perfumer-a-JB/pull/237), rama `feature/tienda-jb-block-7-admin-order-inbox`, apilada sobre Bloque 6 certificado |
 | 8 | Entregas, zonas, costos configurables y seguimiento | Pendiente |
 | 9 | Registro de pagos, conciliación y comprobantes | Pendiente |
 | 10 | Analítica del embudo, atención y políticas posventa | Pendiente |
@@ -1024,3 +1024,32 @@ El segundo workflow confirmó que QA-001 quedó corregida: la medición del cat�
 - `product-image-pdf-a4-evidence` — artifact ID `16221647414`, expira el 15 de diciembre de 2026 a las 21:46 UTC.
 
 **Protección:** `0023_public_order_customer_details.sql` está versionada y **no aplicada a Neon**. No hubo escrituras en Neon/R2 ni despliegues. Sin cambios a `main` y sin merge. PR #236 permanece abierta en draft. El Bloque 7 puede iniciar apilado sobre este HEAD certificado.
+
+
+#### CHECKPOINT — Bloque 7 en implementación — 2026-12-08
+
+**Título:** Bandeja administrativa y gestión del ciclo de pedidos.
+
+**Dependencia satisfecha:** Bloque 6 certificado sobre el SHA de código `69fcf2839f7d5040e112cc4f4b9ae89d9f5060ad`.
+
+**Rama/PR:** `feature/tienda-jb-block-7-admin-order-inbox` / [PR #237](https://github.com/JASBH121101/Perfumer-a-JB/pull/237), draft, base `feature/tienda-jb-block-6-cart-persisted-requests`.
+
+**Implementación en curso:**
+- Bandeja Admin de pedidos públicos con filtros por estado, lista, detalle de cliente/productos, totales y línea de eventos.
+- Repositorio de pedidos: `listOrders` y `transitionOrder`, con actualización condicional de estado y evento auditado en el mismo batch.
+- Aceptación atómica: `acceptOrderWithReservation` actualiza el pedido a `accepted`, crea la reserva, snapshot de ítems y evento de inventario dentro de una única transacción validada.
+- Reglas de seguridad del ciclo: un pedido no pasa a `delivered` hasta comprometer inventario; no se cancela con reserva activa o comprometida sin liberar o registrar devolución pendiente.
+- Panel de reserva: comprometer, liberar, marcar devolución pendiente y reponer solo tras referencia de verificación física.
+- Navegación Admin incorpora Pedidos; el panel carga al completar la sesión y se adapta a móvil/tablet/desktop.
+- Auditoría funcional móvil ampliada para sembrar un pedido sintético y ejecutar el ciclo recibido → revisión → confirmación → aceptado/reservado → comprometido → devolución pendiente → reposición verificada → cancelado.
+
+**Invariantes:**
+- Aceptar y reservar es atómico; si falta stock o falla una validación, el estado del pedido y la reserva se revierten juntos.
+- El movimiento de inventario ocurre al comprometer la reserva, no al aceptar.
+- Una devolución no repone stock hasta completar la verificación física.
+- Toda transición requiere motivo y se registra con actor y secuencia.
+- La bandeja exige sesión administrativa; las mutaciones validan same-origin y sesión.
+
+**Certificación:** pendiente. Ejecutar JB Expert QA integral, smoke API, Chromium y auditoría funcional móvil. Reparar cada fallo y volver a certificar el HEAD actualizado. No declarar Bloque 7 certificado hasta que todos los runs terminen SUCCESS y se revisen sus pasos.
+
+**Protección:** sin cambios a `main`, sin merge ni despliegues. No aplicar migraciones ni realizar escrituras en Neon/R2 productivos. El QA usa datos sintéticos en el entorno aislado. Bloque 8 queda bloqueado hasta certificar Bloque 7.
