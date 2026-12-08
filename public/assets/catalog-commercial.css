@@ -188,3 +188,20 @@ body.is-product-page{
   overscroll-behavior:contain;
   touch-action:pan-y;
 }
+
+
+/* Datos de contacto para solicitudes persistidas del catálogo público. */
+.order-customer-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:18px}
+.order-customer-heading{grid-column:1/-1}
+.order-customer-heading h3{margin:0 0 4px;font-size:16px}
+.order-customer-heading p{margin:0;color:var(--muted);font-size:11px}
+.order-customer-form label{display:grid;gap:5px;color:var(--muted);font-size:11px;font-weight:700}
+.order-customer-form label:nth-last-child(-n+2){grid-column:1/-1}
+.order-customer-form input,.order-customer-form textarea{width:100%;min-width:0;min-height:42px;border:1px solid var(--line);border-radius:3px;background:var(--white);color:var(--ink);padding:9px;font:inherit;font-weight:400}
+.order-customer-form textarea{min-height:76px;resize:vertical}
+.order-submission-status{min-height:0;margin:10px 0 0;color:var(--muted);font-size:12px;line-height:1.5}
+.order-dialog-footer button:disabled{opacity:.6;cursor:wait}
+@media(max-width:650px){
+  .order-customer-form{grid-template-columns:1fr;gap:10px}
+  .order-customer-form label,.order-customer-form label:nth-last-child(-n+2){grid-column:1}
+}
