@@ -125,7 +125,7 @@ export class PostgresInventoryReservationRepository {
     const allowed = new Set(["active", "committed", "released", "expired", "return_pending", "restocked"]);
     if (status != null && !allowed.has(String(status))) throw new TypeError("Unknown inventory reservation status");
     const rows = await this.queryAll(
-      "SELECT r.id, r.order_id, r.status, r.expires_at, r.created_at, r.updated_at, COUNT(i.id)::integer AS item_count, COALESCE(SUM(i.quantity), 0)::integer AS unit_count FROM inventory_reservations r LEFT JOIN inventory_reservation_items i ON i.reservation_id = r.id WHERE (? IS NULL OR r.status = ?) GROUP BY r.id ORDER BY r.created_at DESC, r.id DESC LIMIT ?",
+      "SELECT r.id, r.order_id, r.status, r.expires_at, r.created_at, r.updated_at, COUNT(i.id)::integer AS item_count, COALESCE(SUM(i.quantity), 0)::integer AS unit_count FROM inventory_reservations r LEFT JOIN inventory_reservation_items i ON i.reservation_id = r.id WHERE (CAST(? AS TEXT) IS NULL OR r.status = ?) GROUP BY r.id ORDER BY r.created_at DESC, r.id DESC LIMIT ?",
       [status, status, safeLimit],
     );
     return rows.map(row => ({
@@ -155,7 +155,7 @@ export class PostgresInventoryReservationRepository {
         "SELECT p.id FROM products p WHERE p.id IN (SELECT product_id FROM public_order_items WHERE order_id = ? AND product_id IS NOT NULL) ORDER BY p.id FOR UPDATE",
         [order]),
       makeStatement(this.db,
-        "SELECT id, idempotency_key, status FROM inventory_reservations WHERE order_id = ? FOR UPDATE",
+        "SELECT id, idempotency_key, status, expires_at FROM inventory_reservations WHERE order_id = ? FOR UPDATE",
         [order]),
       makeStatement(this.db,
         "WITH order_lines AS (SELECT product_id, SUM(quantity)::integer AS quantity FROM public_order_items WHERE order_id = ? GROUP BY product_id), availability AS (SELECT l.product_id, l.quantity, p.id AS existing_product_id, COALESCE(p.stock_quantity, 0) - COALESCE((SELECT SUM(ri.quantity) FROM inventory_reservation_items ri JOIN inventory_reservations active_r ON active_r.id = ri.reservation_id WHERE ri.product_id = l.product_id AND active_r.status = 'active' AND active_r.expires_at > ?), 0) AS available_quantity FROM order_lines l LEFT JOIN products p ON p.id = l.product_id) INSERT INTO inventory_reservations (id, order_id, idempotency_key, status, ttl_hours, extension_count, expires_at, reason, created_at, updated_at) SELECT ?, o.id, ?, 'active', ?, 0, ?, '', ?, ? FROM public_orders o WHERE o.id = ? AND o.status = 'accepted' AND NOT EXISTS (SELECT 1 FROM inventory_reservations WHERE order_id = o.id) AND EXISTS (SELECT 1 FROM availability) AND NOT EXISTS (SELECT 1 FROM availability WHERE existing_product_id IS NULL OR available_quantity < quantity) ON CONFLICT DO NOTHING RETURNING id",
@@ -177,7 +177,7 @@ export class PostgresInventoryReservationRepository {
           if (existing.idempotency_key !== request.idempotencyKey) {
             throw new InventoryReservationConflictError("Este pedido ya tiene una reserva con otra clave de idempotencia.");
           }
-          if (existing.status !== "active") {
+          if (existing.status !== "active" || new Date(existing.expires_at).getTime() <= new Date(now).getTime()) {
             throw new InventoryReservationConflictError("La reserva existente ya no está activa; no se puede reutilizar.");
           }
           return;
@@ -231,8 +231,8 @@ export class PostgresInventoryReservationRepository {
     const statements = [
       makeStatement(this.db, "SELECT id, status FROM inventory_reservations WHERE id = ? FOR UPDATE", [id]),
       makeStatement(this.db,
-        "UPDATE inventory_reservations SET status = 'released', released_at = ?, reason = ?, updated_at = ? WHERE id = ? AND status = 'active' RETURNING id",
-        [now, normalizedReason, now, id]),
+        "UPDATE inventory_reservations SET status = 'released', released_at = ?, reason = ?, updated_at = ? WHERE id = ? AND status = 'active' AND expires_at > ? RETURNING id",
+        [now, normalizedReason, now, id, now]),
       makeStatement(this.db,
         "INSERT INTO inventory_reservation_events (id, reservation_id, sequence, event_type, from_status, to_status, actor_type, reason, created_at) SELECT ?, r.id, (SELECT COALESCE(MAX(sequence), 0) + 1 FROM inventory_reservation_events WHERE reservation_id = r.id), 'released', 'active', 'released', 'admin', ?, ? FROM inventory_reservations r WHERE r.id = ? AND r.status = 'released' AND r.updated_at = ?",
         [eventId, normalizedReason, now, id, now]),
