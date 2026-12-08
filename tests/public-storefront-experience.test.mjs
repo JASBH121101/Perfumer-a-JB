@@ -335,7 +335,7 @@ test("public catalogue has a centered generic heading and a default-all availabi
 
 
 test("multicategory product cards and detail use neutral fallbacks instead of perfume-only copy", () => {
-  const cardRenderer = store.slice(store.indexOf("function renderProducts"), store.indexOf("\\nfunction renderCategories"));
+  const cardRenderer = store.slice(store.indexOf("function renderProducts"), store.indexOf("\nfunction renderCategories"));
   assert.match(cardRenderer, /getCatalogCategoryLabel\\(product\\.categoryName\\) \\|\\| getProductTypeLabel\\(product\\.productType\\) \\|\\| "Producto"/u);
   assert.doesNotMatch(cardRenderer, /"Fragancia"/u);
   assert.match(detailPage, /Productos relacionados/u);
