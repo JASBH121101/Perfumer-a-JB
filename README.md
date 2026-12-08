@@ -727,3 +727,26 @@ El segundo workflow confirmó que QA-001 quedó corregida: la medición del cat�
 - Política de recertificación selectiva documentada en este README. Commit de documentación: `8402fc74ccb8e8ca39bb9e75144330279566aecb`.
 
 **Bloque 2 certificado.** Esto no autoriza fusión ni despliegue: PR #229/#230 siguen sin fusionar; no se modifica `main`; migración `0020_product_templates.sql` no aplicada; sin escrituras en Neon/R2.
+
+
+#### CHECKPOINT — Revalidación integral del HEAD de Bloque 2 — 2026-12-08
+
+**Estado:** QA INTEGRAL APROBADO SOBRE HEAD `bfa2e9c4cacc65e731d9f78c958483d7b6f0f205`; checkpoint documental posterior requiere su propia revalidación.
+
+- JB Expert QA run `48144921611` (#2578): **SUCCESS** sobre el HEAD indicado.
+- Auditoría independiente de dependencias: **SUCCESS**.
+- Contratos/migraciones y Worker dry-run: **SUCCESS**.
+- Chromium, rendimiento/accesibilidad y medición de storefront mediante GET: **SUCCESS**.
+- Catálogo responsive y Admin responsive: **SUCCESS**.
+- Matriz responsive de siete módulos Admin: **SUCCESS**.
+- Navegación fija, PWA y auditoría funcional móvil del Admin: **SUCCESS**.
+- Matriz visual de plantillas/campañas, auditoría funcional del catálogo, navegación/historial y flujo comercial WhatsApp/PDF: **SUCCESS**.
+- Auditoría visual PDF A4, publicación de evidencias PDF A4 y reportes QA: **SUCCESS**.
+- Product Image Framing/PDF run `48144921777` (#655): **SUCCESS**.
+- Smoke test permitido (API CORS + Access, sin escrituras): run `48144921725` (#1312): **SUCCESS**.
+- Artefactos del run integral: `perfumeria-jb-qa-reports` y `product-image-pdf-a4-evidence`, ambos publicados y no expirados.
+- Los pasos genéricos `Ejecutar auditoría responsive y accesibilidad` y `Publicar galería visual completa bajo demanda` quedaron `skipped`; son pasos opcionales duplicados. Las verificaciones específicas requeridas de responsive, Admin, móvil, PDF A4 y reportes sí finalizaron en SUCCESS. No hubo pasos requeridos pendientes, omitidos, cancelados o fallidos.
+- PR #229 continúa abierta, sin merge. PR auxiliar #230 continúa abierta, sin merge.
+- La migración `0020_product_templates.sql` permanece sin aplicar. Sin cambios a `main`, sin despliegues, sin escrituras en Neon/R2 ni cambios a secretos o bindings.
+
+**Control final:** este checkpoint documental crea un nuevo HEAD; por política, no se transfiere automáticamente la certificación de `bfa2e9c`. Debe comprobarse la ejecución integral y las suites independientes sobre el commit documental resultante antes de cerrar #230 o iniciar el siguiente bloque.
