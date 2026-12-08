@@ -118,7 +118,7 @@ Ver `docs/fragrance-advisor.md` para arquitectura y limitaciones.
 
 ## Evolución planificada: Tienda JB (multicategoría)
 
-> **Estado de esta sección:** evolución en curso. Los Bloques 1, 2 y 3 están certificados en sus ramas correspondientes; sus PR permanecen sin fusionar. El Bloque 4 queda autorizado para implementación después del cierre certificado del Bloque 3. Los bloques posteriores se ejecutarán en secuencia y respetando dependencias. Esta sección registra decisiones y avances de la evolución comercial. No sustituye la documentación técnica histórica anterior, que describe el estado existente de Perfumería JB.
+> **Estado de esta sección:** evolución en curso. Los Bloques 1, 2, 3 y 4 están certificados en sus ramas correspondientes; sus PR permanecen sin fusionar. El Bloque 5 está en implementación y certificación inicial sobre una rama apilada en el Bloque 4 certificado. No se ha fusionado ni desplegado ningún bloque de esta evolución. Los siguientes bloques se ejecutarán en secuencia y respetando dependencias. Esta sección registra decisiones y avances de la evolución comercial. No sustituye la documentación técnica histórica anterior, que describe el estado existente de Perfumería JB.
 
 ### Objetivo general
 
@@ -180,8 +180,8 @@ Actualizar este documento al iniciar un bloque, después de avances sustanciales
 | 1 | Identidad configurable y desacoplamiento de la marca especializada en perfumería | **CERTIFICADO** — QA run #2560, SHA `4b87cdf0ed8ade4a6abaebeb87723e6a9e23be5a` |
 | 2 | Categorías, plantillas y atributos de producto generalizados | **CERTIFICADO** — QA run `48143558589`, SHA `eb7052a92d0537063c825236a2fe41350439706f`; cierre README `bfa2e9c4cacc65e731d9f78c958483d7b6f0f205` |
 | 3 | Catálogo público, búsqueda, filtros y fichas multicategoría | **CERTIFICADO** — QA run `48148147187`, suite imagen/PDF `48148146998`, SHA de código `13dcf1e4646fbb2b9de5391a60015b35be4c6945`; cierre documental `78e04083fb8471895b14abe54c63539ab121af81` |
-| 4 | Modelo de pedidos públicos, ítems, eventos y estados | **EN CERTIFICACIÓN** — PR #232, rama `feature/tienda-jb-block-4-order-domain`, código `b7d080a3d1e3dd7f7f2ae2d5ef4e067edcdc9888`; JB Expert QA run `48152652904` en curso |
-| 5 | Reservas de inventario, expiración y concurrencia | **BLOQUEADO POR DEPENDENCIA** — iniciar únicamente tras certificar Bloque 4 |
+| 4 | Modelo de pedidos públicos, ítems, eventos y estados | **CERTIFICADO** — PR #232, rama `feature/tienda-jb-block-4-order-domain`, SHA `0f9696dc39cf61dc7bf7caec33454bfbf8ac7cee`; JB Expert QA run `48154215816` SUCCESS (todos los pasos visuales/funcionales y de dependencias) |
+| 5 | Reservas de inventario, expiración y concurrencia | **EN IMPLEMENTACIÓN / EN CERTIFICACIÓN INICIAL** — PR #234, rama `feature/tienda-jb-block-5-inventory-reservations`, apilada sobre el SHA certificado del Bloque 4 |
 | 6 | Integración del carrito, persistencia de solicitudes y WhatsApp | Pendiente |
 | 7 | Bandeja administrativa y gestión del ciclo de pedidos | Pendiente |
 | 8 | Entregas, zonas, costos configurables y seguimiento | Pendiente |
@@ -920,3 +920,45 @@ El segundo workflow confirmó que QA-001 quedó corregida: la medición del cat�
 - La ejecución integral tarda porque incluye auditoría de rendimiento Chromium, lectura real del storefront y múltiples matrices responsive/funcionales/visuales del Admin y catálogo, aunque el cambio de este bloque sea principalmente de dominio y persistencia. Una etapa en curso no significa que haya fallado.
 - Próximo paso: esperar el resultado del run vigente. Si falla, inspeccionar el paso/log concreto, reparar y volver a certificar el SHA actualizado. No iniciar Bloque 5 antes de cerrar Bloque 4.
 - Sin merge, despliegue, cambios a `main`, aplicación de `0021_public_orders.sql` ni escrituras en Neon/R2.
+
+
+#### CERTIFICACIÓN FINAL — Bloque 4 — 2026-12-08
+
+**Estado:** CERTIFICADO.
+
+- PR: #232 — rama feature/tienda-jb-block-4-order-domain.
+- HEAD certificado: 0f9696dc39cf61dc7bf7caec33454bfbf8ac7cee.
+- JB Expert QA run [48154215816](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48154215816): **SUCCESS**.
+- Auditoría estática, contratos/migración, Worker dry-run, Chromium, medición del storefront (solo GET), catálogo y Admin responsive, navegación fija, PWA, configuración sintética, formularios/sesión móvil, matrices de plantillas, catálogo/contactos, historial público, flujo comercial WhatsApp/PDF y auditoría visual A4: **SUCCESS**.
+- Auditoría independiente de dependencias: **SUCCESS**.
+- La lectura de pasos del job confirmó el cierre satisfactorio, incluidos los pasos de publicación de evidencias PDF A4 y reportes QA.
+- PR #232 permanece abierta en draft y sin merge. No hay despliegue ni cambios a main.
+- La migración 0021_public_orders.sql está versionada; no se ha aplicado a Neon. Sin escrituras en Neon/R2.
+
+#### CHECKPOINT — Bloque 5 en implementación — 2026-12-08
+
+**Título:** Reservas de inventario, expiración y concurrencia.
+
+**Dependencia satisfecha:** Bloque 4 certificado sobre el SHA 0f9696dc39cf61dc7bf7caec33454bfbf8ac7cee.
+
+**Rama/PR:** feature/tienda-jb-block-5-inventory-reservations / [PR #234](https://github.com/JASBH121101/Perfumer-a-JB/pull/234), draft, base feature/tienda-jb-block-4-order-domain.
+
+**Implementación incorporada:**
+- src/domain/inventory-reservations.mjs: TTL predeterminado de 12 horas, validación de claves de idempotencia, extensión única, límites y transiciones active → committed/released/expired, committed → return_pending, return_pending → restocked.
+- migrations/0022_inventory_reservations.sql: persistencia de reservas por pedido, snapshots de ítems, eventos secuenciados e índices; amplía el ledger para reservation_commit y order_return.
+- src/platform/postgres-inventory-reservation-repository.mjs: creación idempotente para pedidos aceptados; bloqueos transaccionales ordenados de pedido/productos; cálculo de disponible descontando reservas activas no vencidas; extensión, liberación, expiración y operaciones de compromiso/devolución con transacciones y ledger.
+- src/worker/index.mjs: API administrativa autenticada para listar/ver detalle, crear reserva, extender, liberar, comprometer, expirar reservas vencidas y registrar devolución pendiente/reposición verificada.
+- tests/inventory-reservations.test.mjs: pruebas del TTL, disponibilidad, estados, esquema, contrato de concurrencia, ledger y rutas protegidas.
+
+**Invariantes del bloque:**
+- Crear una reserva no reduce products.stock_quantity; las reservas activas reducen únicamente la disponibilidad calculada.
+- Solo pedidos accepted pueden reservar inventario.
+- El compromiso reduce stock físico y crea movimientos reservation_commit en la misma transacción; si alguna línea no puede descontarse, se revierte toda la operación.
+- Solo se permite una extensión y debe ocurrir antes del vencimiento.
+- La expiración libera disponibilidad; la liberación manual no altera stock físico.
+- Un pedido contra entrega fallido pasa a return_pending; no se repone stock hasta registrar una referencia de verificación física. La reposición y el movimiento order_return son atómicos.
+- Las solicitudes administrativas pasan por la sesión del propietario y validación de origen.
+
+**Certificación:** pendiente sobre el HEAD final de la PR #234. La apertura de la PR inicia JB Expert QA; no declarar el Bloque 5 certificado hasta que JB Expert QA y las suites visuales/funcionales pertinentes finalicen SUCCESS. Reparar cualquier fallo, volver a ejecutar las pruebas afectadas y completar la certificación integral.
+
+**Protección de alcance:** 0022_inventory_reservations.sql está versionada y **no aplicada a Neon**. Sin escrituras en Neon/R2, sin cambios a main, sin despliegue Pages/Worker y sin merge. Las PR #232 y #234 permanecen abiertas en draft.
