@@ -9,6 +9,7 @@
 .collection-nav-link:hover,.collection-nav-link:focus-visible{border-color:var(--gold-contrast);color:var(--gold-contrast)}
 .collection-nav-link.is-active,.collection-nav-link[aria-pressed="true"]{border-color:var(--gold-contrast)}
 .collection-nav-link:focus-visible{outline:3px solid var(--gold-contrast);outline-offset:3px}
+#open-order-dialog{transition:none}
 .product-card{display:flex;height:100%;min-width:0;flex-direction:column}
 .product-card>.product-open{display:flex!important;flex:1 1 auto;flex-direction:column;min-width:0}
 .product-card>.product-open>.product-info{display:flex;flex:1 1 auto;flex-direction:column;min-width:0;gap:6px}
