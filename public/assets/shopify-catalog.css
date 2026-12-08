@@ -14,19 +14,23 @@
   flex:0 0 auto;
   min-height:38px;
   padding:8px 14px;
-  border:1px solid var(--line);
+  border:1px solid var(--gold-contrast);
   border-radius:999px;
   background:var(--white);
   color:var(--ink);
-  font-size:11px;
+  font-size:12px;
   font-weight:700;
   white-space:nowrap;
   transition:background .16s,border-color .16s,color .16s;
 }
-.collection-nav-link:hover{border-color:var(--gold);color:#76552f}
+.collection-nav-link:hover{border-color:var(--gold-contrast);color:var(--gold-contrast)}
+.collection-nav-link:focus-visible{
+  outline:3px solid var(--gold-contrast);
+  outline-offset:3px;
+}
 .collection-nav-link.is-active,
 .collection-nav-link[aria-pressed="true"]{
-  border-color:var(--dark);
+  border-color:var(--gold-contrast);
   background:var(--dark);
   color:#fff7ec;
 }
