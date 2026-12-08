@@ -1243,4 +1243,35 @@ El segundo workflow confirmó que QA-001 quedó corregida: la medición del cat�
 
 **Siguiente acción:** inspeccionar los contratos de pedidos, reservas e inventario del Bloque 7; implementar el dominio de entregas sobre esta rama y preparar sus pruebas aisladas. La certificación del Bloque 8 comenzará únicamente cuando exista un HEAD de implementación listo para QA.
 
+
+
+#### CHECKPOINT — Bloque 8 / dominio, persistencia inicial y API — 2026-12-08
+
+**Estado:** IMPLEMENTACIÓN PARCIAL; NO CERTIFICADO.
+
+**Avances incorporados en la rama del Bloque 8:**
+- `src/domain/order-deliveries.mjs`: estados/transiciones logísticas, normalización de zonas y cobertura, tarifas por moneda, operadores y rangos de entrega; cotización configurada/manual/recogida; eventos con actor, motivo y mensaje público opcional.
+- `src/platform/postgres-order-delivery-repository.mjs`: persistencia de zonas y tarifas, operadores, snapshots por pedido, referencia de tracking aleatoria y eventos; lectura administrativa y proyección pública limitada.
+- `migrations/0024_order_deliveries.sql`: esquema versionado para zonas, tarifas, operadores, entregas y eventos. **No aplicado a Neon.**
+- `tests/order-deliveries.test.mjs`: pruebas iniciales de normalización, moneda, cotización, ETA, transiciones y contrato de migración.
+- `src/worker/index.mjs`: rutas administrativas autenticadas para zonas, transportistas, cotización y cambios de estado; endpoint público GET de seguimiento con respuesta sin PII y rate limit.
+- Se amplió `.github/workflows/jb-expert-qa.yml` para incluir la rama del Bloque 8 tanto en pushes como en la matriz de PR apiladas.
+
+**Revisiones y reparaciones durante la implementación:**
+- Una aserción inicial esperaba que USD no tuviera tarifa, aunque el fixture sí define una tarifa USD. Se corrigió para validar USD=200 unidades menores y exigir cotización manual para EUR no configurado.
+- El primer guard del endpoint de transición buscaba la reserva mediante un `orderId` no definido por el contrato de esa ruta. Se reparó para resolver el pedido desde `order_deliveries` usando el ID de entrega antes de comprobar el estado de la reserva.
+- El evento inicial de cotización ahora registra como tipo el estado real (`quoted` o `assigned`) y no fuerza `quoted` cuando ya se asignó operador.
+
+**Commits de referencia hasta este checkpoint:**
+- Dominio: `edc9e96d6dcc6d8cd64b4cefd6d1fd7df2aa2d93`.
+- Repositorio inicial: `dc2ba11b11998bb80b86ac0ade8a93db0a6c2da4`; corrección del evento: `5cb10d1b3a2b8817e6c3c98478d9cdb40ab61484`.
+- Migración: `697b12c08cf51ccc3372d49c167701ccc4c4043c`.
+- Pruebas: `417e3267012a882053bd490ce75bfcbb2de6468f`; corrección de moneda: `17cfdd50ae1f28ac0e0519278b5bb048ac3fd521`.
+- API Worker: `dc17de47388bbb478e766808e451c1e968b6d2e2`; corrección del guard de reserva: `6cdfa47aad4ea1081bbb86bb7a2c640845a2e1dd`.
+- Workflow QA: `d6aef49e5b7528249734c1ec03e6c3c44c1dcb4f`.
+
+**Pendiente antes de certificar:** integrar la UI Admin y flujo de seguimiento; añadir pruebas de repositorio/API y cobertura de seguridad; comprobar ejecución de Node, Worker dry-run, JB Expert QA y smoke aplicable en previews. La consulta de Actions hasta el HEAD previo a la ampliación del workflow no devolvió runs ni checks, por lo que no se atribuye ningún resultado SUCCESS a este bloque.
+
+**Protecciones:** PR #239 permanece draft y sin merge; no se modifica `main`; no se despliega Pages/Worker; migración 0024 no aplicada; sin escrituras Neon/R2 ni cambios de secretos/bindings.
+
 **Protección de alcance:** no se modificó `main`, no hubo merge ni despliegue, ni escrituras en Neon/R2, ni cambios en secretos/bindings.
