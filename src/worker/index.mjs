@@ -375,11 +375,10 @@ async function handleAdmin(request, url, application, database, now, env) {
     assertSameOrigin(request, url, env);
     const deliveryId = decodeURIComponent(deliveryStatusMatch[1]);
     const body = await readJson(request);
-    const current = await deliveryRepository.getByOrder(body.orderId ?? "");
-    const detail = current?.id === deliveryId ? current : null;
-    const reservation = detail
-      ? await new PostgresInventoryReservationRepository(database, { clock: () => now }).getReservationByOrder(detail.orderId)
-      : null;
+    const deliveryRow = await database.prepare("SELECT order_id FROM order_deliveries WHERE id = ?").bind(deliveryId).first();
+    if (!deliveryRow) throw new HttpError(404, "delivery_not_found", "La entrega no existe.");
+    const reservation = await new PostgresInventoryReservationRepository(database, { clock: () => now })
+      .getReservationByOrder(deliveryRow.order_id);
     if (body.toStatus === "delivered" && reservation?.status !== "committed") {
       throw new HttpError(409, "inventory_commit_required", "Comprometé el inventario antes de confirmar la entrega.");
     }
