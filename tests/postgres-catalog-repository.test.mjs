@@ -22,6 +22,15 @@ class FakePostgresDatabase {
     this.runs = [];
     this.firstCalls = [];
     this.batchRowCounts = null;
+    this.templateRows = [{
+      id: "general-products",
+      name: "Producto general",
+      version: 1,
+      product_types_json: '["physical_product","clothing"]',
+      groups_json: '[{"id":"general-details","name":"Detalles","fields":[{"key":"brand","label":"Marca","type":"text","searchable":true}]}]',
+      is_active: 1,
+      is_system: 1,
+    }];
     this.settingsRows = [
       { setting_key: "primaryCurrency", setting_value: "USD" },
       { setting_key: "photosEnabled", setting_value: "true" },
@@ -58,6 +67,7 @@ class FakePostgresDatabase {
   }
   prepare(sql) { return new FakeStatement(this, sql); }
   all(sql) {
+    if (sql.includes("FROM product_templates")) return this.templateRows;
     if (sql.includes("FROM products p")) return this.productRows;
     if (sql.includes("SELECT setting_key")) return this.settingsRows;
     if (sql.includes("FROM currencies")) return [
@@ -65,7 +75,7 @@ class FakePostgresDatabase {
       { code: "NIO", name: "Córdoba", minor_unit: 2 },
     ];
     if (sql.includes("FROM catalog_categories")) {
-      return [{ id: "category-perfumes", name: "Perfumes", slug: "perfumes", is_active: 1, sort_order: 0 }];
+      return [{ id: "category-perfumes", name: "Perfumes", slug: "perfumes", template_id: "perfumes", is_active: 1, sort_order: 0 }];
     }
     if (sql.includes("FROM product_field_definitions")) return [];
     if (sql.includes("FROM business_contacts")) return [];
@@ -75,14 +85,28 @@ class FakePostgresDatabase {
     this.firstCalls.push({sql,values});
     if (sql.includes("WITH updated AS")) return { id: values[3] };
     if (sql.includes("WITH removed AS")) return { deleted_count: 1 };
+    if (sql.includes("SELECT is_system FROM product_templates")) {
+      const row = this.templateRows.find(item => item.id === values[0]);
+      return row ? { is_system: row.is_system } : null;
+    }
     if (sql.includes("FROM products p")) return this.productRows.find(row => row.id === values[0]) ?? null;
     if (sql.includes("FROM catalog_categories")) {
-      return { id: "category-perfumes", name: "Perfumes", slug: "perfumes", is_active: 1, sort_order: 0 };
+      return { id: "category-perfumes", name: "Perfumes", slug: "perfumes", template_id: "perfumes", is_active: 1, sort_order: 0 };
     }
     return null;
   }
   run(sql, values) {
     this.runs.push({ sql, values });
+    if (sql.includes("INSERT INTO product_templates")) {
+      const [id, name, version, productTypes, groups, isActive, createdAt, updatedAt] = values;
+      const existing = this.templateRows.find(item => item.id === id);
+      const row = {
+        id, name, version, product_types_json: productTypes, groups_json: groups,
+        is_active: isActive, is_system: 0, created_at: createdAt, updated_at: updatedAt,
+      };
+      if (existing) Object.assign(existing, row);
+      else this.templateRows.push(row);
+    }
     return { success: true, meta: { changes: 1 } };
   }
   async batch(statements, { validateResults } = {}) {
@@ -116,7 +140,7 @@ test("Postgres repository groups product-price rows and preserves catalog contra
 test("Postgres repository maps categories, currencies, custom fields, contacts and settings", async () => {
   const repository = new PostgresCatalogRepository(new FakePostgresDatabase());
   assert.deepEqual(await repository.listCategories(), [{
-    id: "category-perfumes", name: "Perfumes", slug: "perfumes", isActive: true, sortOrder: 0,
+    id: "category-perfumes", name: "Perfumes", slug: "perfumes", templateId: "perfumes", isActive: true, sortOrder: 0,
   }]);
   assert.deepEqual(await repository.listEnabledCurrencies(), [
     { code: "USD", name: "Dólar", minorUnit: 2, enabled: true },
@@ -613,4 +637,41 @@ test("Postgres repository receives a reserved order atomically and never re-rece
     movements: [{ purchaseItemId: "item-1", movementId: "movement-retry-1" }],
   }), null);
   assert.equal(retryCalls, 1);
+});
+
+
+test("Postgres repository reads and validates stored product template definitions", async () => {
+  const repository = new PostgresCatalogRepository(new FakePostgresDatabase());
+  const templates = await repository.listProductTemplates();
+  assert.equal(templates[0].id, "general-products");
+  assert.deepEqual(templates[0].productTypes, ["physical_product", "clothing"]);
+  assert.equal(templates[0].groups[0].fields[0].key, "brand");
+  assert.equal(templates[0].isSystem, true);
+});
+
+test("Postgres repository creates custom templates but protects system templates", async () => {
+  const database = new FakePostgresDatabase();
+  const repository = new PostgresCatalogRepository(database, {
+    clock: () => new Date("2026-12-08T18:40:00.000Z"),
+  });
+  const custom = {
+    id: "clothing",
+    name: "Ropa",
+    version: 1,
+    productTypes: ["clothing"],
+    groups: [{ id: "apparel", name: "Prenda", fields: [
+      { key: "size", label: "Talla", type: "select", options: ["S", "M", "L"], required: true },
+    ] }],
+  };
+  const saved = await repository.saveProductTemplate(custom);
+  assert.equal(saved.id, "clothing");
+  assert.equal(saved.isSystem, false);
+  assert.deepEqual(saved.productTypes, ["clothing"]);
+  assert.ok(database.runs.some(run => run.sql.includes("INSERT INTO product_templates")));
+  await assert.rejects(
+    () => repository.saveProductTemplate({
+      ...custom, id: "general-products", name: "Override",
+    }),
+    /System product templates are read-only/u,
+  );
 });
