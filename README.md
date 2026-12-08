@@ -118,7 +118,7 @@ Ver `docs/fragrance-advisor.md` para arquitectura y limitaciones.
 
 ## Evolución planificada: Tienda JB (multicategoría)
 
-> **Estado de esta sección:** evolución en curso. Los Bloques 1, 2, 3 y 4 están certificados en sus ramas correspondientes; sus PR permanecen sin fusionar. El Bloque 5 está en implementación y certificación inicial sobre una rama apilada en el Bloque 4 certificado. No se ha fusionado ni desplegado ningún bloque de esta evolución. Los siguientes bloques se ejecutarán en secuencia y respetando dependencias. Esta sección registra decisiones y avances de la evolución comercial. No sustituye la documentación técnica histórica anterior, que describe el estado existente de Perfumería JB.
+> **Estado de esta sección:** evolución en curso. Los Bloques 1–7 están certificados en sus ramas correspondientes; las PR siguen abiertas y sin fusionar. El Bloque 8 está planificado y se inicia en una rama apilada sobre el HEAD certificado del Bloque 7. No se ha fusionado ni desplegado ningún bloque de esta evolución. Los siguientes bloques se ejecutarán en secuencia y respetando dependencias. Esta sección registra decisiones y avances de la evolución comercial. No sustituye la documentación técnica histórica anterior, que describe el estado existente de Perfumería JB.
 
 ### Objetivo general
 
@@ -183,8 +183,8 @@ Actualizar este documento al iniciar un bloque, después de avances sustanciales
 | 4 | Modelo de pedidos públicos, ítems, eventos y estados | **CERTIFICADO** — PR #232, rama `feature/tienda-jb-block-4-order-domain`, SHA `0f9696dc39cf61dc7bf7caec33454bfbf8ac7cee`; JB Expert QA run `48154215816` SUCCESS (todos los pasos visuales/funcionales y de dependencias) |
 | 5 | Reservas de inventario, expiración y concurrencia | **CERTIFICADO** — PR #234, rama `feature/tienda-jb-block-5-inventory-reservations`, HEAD de código certificado `92b98a0faf0bd3ff3aa1c5c00202dbafe1797412`; JB Expert QA run `48158375804` SUCCESS y smoke API `48158375858` SUCCESS |
 | 6 | Integración del carrito, persistencia de solicitudes y WhatsApp | **CERTIFICADO** — [PR #236](https://github.com/JASBH121101/Perfumer-a-JB/pull/236), HEAD vigente `542e599044a8392ba68891d7ef895fa684c35272`; JB Expert QA run `48169907252`, smoke API run `48169907371` y Product Image Framing run `48169907181`: SUCCESS |
-| 7 | Bandeja administrativa y gestión del ciclo de pedidos | **EN IMPLEMENTACIÓN / CERTIFICACIÓN PENDIENTE** — [PR #237](https://github.com/JASBH121101/Perfumer-a-JB/pull/237), rama `feature/tienda-jb-block-7-admin-order-inbox`, apilada sobre Bloque 6 certificado |
-| 8 | Entregas, zonas, costos configurables y seguimiento | Pendiente |
+| 7 | Bandeja administrativa y gestión del ciclo de pedidos | **CERTIFICADO** — [PR #237](https://github.com/JASBH121101/Perfumer-a-JB/pull/237), HEAD `fc15ddc61fea713b5fdce7f46582e16588e6dd85`; JB Expert QA push `48184153953` y PR `48184169102`, API smoke `48184169105` y Product Image Framing `48184169143`: SUCCESS |
+| 8 | Entregas, zonas, costos configurables y seguimiento | **PLANIFICADO / EN PREPARACIÓN** — rama `feature/tienda-jb-block-8-delivery-zones-tracking`, apilada sobre Bloque 7 certificado |
 | 9 | Registro de pagos, conciliación y comprobantes | Pendiente |
 | 10 | Analítica del embudo, atención y políticas posventa | Pendiente |
 | 11 | Roles, permisos y auditoría de personal | Pendiente |
@@ -1152,3 +1152,68 @@ El segundo workflow confirmó que QA-001 quedó corregida: la medición del cat�
 - En JB Expert QA [run 48179721089](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48179721089), el flujo funcional móvil completó 56 comprobaciones; se creó la solicitud pública, se revisó, aceptó y reservó, se comprometió el inventario, se registró devolución pendiente, se repuso con referencia física verificada y se canceló el pedido. No hubo errores runtime ni solicitudes externas. Falló únicamente la aserción de cierre porque el botón `#logout-button` permanece oculto fuera de la subvista Cuenta.
 - Se ajusta el guion de auditoría para navegar explícitamente a Configuración → Cuenta después de completar/cancelar el pedido y antes de comprobar el botón de cerrar sesión. Se refuerza el test de contrato para mantener esa secuencia.
 - No se modifica lógica de producto ni datos; el arreglo es exclusivamente de navegación en el escenario de QA.
+
+#### CERTIFICACIÓN FINAL — Bloque 7 — 2026-12-08
+
+**Estado:** CERTIFICADO sobre el HEAD exacto de código `fc15ddc61fea713b5fdce7f46582e16588e6dd85`.
+
+- PR: [#237](https://github.com/JASBH121101/Perfumer-a-JB/pull/237), rama `feature/tienda-jb-block-7-admin-order-inbox`, permanece abierta en draft y sin merge.
+- JB Expert QA por push [run 48184153953](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48184153953): **SUCCESS**. Los jobs de auditoría estática/visual y dependencias terminaron SUCCESS; 35 pasos completados, cero fallos.
+- JB Expert QA de la PR [run 48184169102](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48184169102): **SUCCESS**. Ambos jobs terminaron SUCCESS; 35 pasos completados, cero fallos.
+- Production API smoke test [run 48184169105](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48184169105): **SUCCESS**.
+- Product Image Framing Tests [run 48184169143](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48184169143): **SUCCESS**.
+- La auditoría funcional móvil pasó el ciclo sintético completo: solicitud, revisión, aceptación/reserva, compromiso, devolución pendiente, reposición con referencia física verificada y cancelación. No se reportaron errores de runtime ni solicitudes externas inesperadas.
+- La matriz visual de plantillas/campañas completó 240 combinaciones (4 plantillas × 10 campañas × 3 viewports × 2 temas); catálogo, Admin, navegación, PWA, PDF A4 y publicación de evidencias terminaron correctamente.
+
+**Protección:** no se modificó `main`; PR #237 sigue sin merge. No hubo despliegues ni escrituras en Neon/R2 productivos; el QA utilizó previews y fixtures sintéticos. No se cambiaron secretos, bindings, servicios con costo ni configuración de producción.
+
+
+### Bloque 8 — ficha de trabajo
+
+**Título:** Entregas, zonas, costos configurables y seguimiento.
+
+**Dependencia:** Bloque 7 certificado sobre `fc15ddc61fea713b5fdce7f46582e16588e6dd85`. La rama del Bloque 8 se apila sobre ese HEAD; no modifica ni fusiona las ramas anteriores.
+
+**Objetivo:** permitir configurar cobertura y tarifas reales de entrega, cotizar el costo para una solicitud y registrar su ejecución/seguimiento, sin inventar precios o plazos ni exponer información privada del cliente.
+
+**Alcance previsto:**
+- Modelo de zonas de entrega configurable: nombre, cobertura/municipios o referencias de cobertura, estado activo/inactivo y notas operativas.
+- Tarifas por zona y moneda admitida por la tienda, sin conversión automática entre NIO y USD. Las tarifas se introducen desde Admin; no se codifican precios supuestos.
+- Configuración de operadores/transportistas y ventanas o rangos estimados de servicio, siempre introducidos por el administrador. No presentar un plazo cuando no exista configuración verificable.
+- Cotización de entrega antes de confirmar el total. Si el destino no está cubierto o no tiene tarifa configurada, la solicitud puede quedar marcada como cotización manual pendiente; no se inventa un costo.
+- Snapshot de zona, modalidad/operador, moneda, costo y rango comunicado en la solicitud/pedido para que cambios posteriores de configuración no alteren pedidos históricos.
+- Panel Admin para asignar zona/operador, confirmar el costo, preparar y registrar movimientos de entrega con fecha, actor y motivo.
+- Seguimiento con referencia aleatoria no enumerable y eventos ordenados. La consulta pública devuelve solo referencia, estado, fechas y mensajes operativos seguros; no debe exponer teléfono, dirección completa, notas privadas, datos de pago ni identificadores internos.
+- Separar el estado logístico del estado comercial del pedido. La entrega final debe respetar las invariantes del Bloque 7: inventario comprometido antes de completar la entrega y retorno físico verificado antes de reponer stock.
+- Manejo de incidencias, intento fallido y retorno; liberar/reponer inventario solo mediante las acciones seguras del ciclo de reservas existente, sin atajos.
+- Diseño responsive y accesible para cliente y Admin, con pruebas sobre direcciones de Granada y envíos nacionales mediante datos sintéticos, no clientes reales.
+
+**Fuera de alcance:**
+- Pasarelas, cobros, conciliación, anticipos y comprobantes financieros (Bloque 9).
+- Integración en tiempo real con APIs externas de transportistas, GPS o rastreo por geolocalización.
+- Tarifas, cobertura o tiempos preconfigurados que no hayan sido proporcionados y aprobados por el propietario.
+- Despliegue, escritura en Neon/R2 productivos, cambios de secretos/bindings o activación de servicios con costo.
+
+**Criterios de aceptación:**
+1. Admin puede crear, editar, activar/desactivar zonas y mantener tarifas por moneda sin conversiones implícitas.
+2. La cotización aplica únicamente tarifas activas configuradas; un destino sin cobertura/tarifa pasa a cotización manual sin inventar importes.
+3. Pedido conserva snapshot de tarifa, zona, operador y rango ofrecido aunque cambie después la configuración.
+4. Los estados/eventos logísticos son auditables y no se confunden con los estados comerciales definidos en Bloques 4 y 7.
+5. La referencia pública de seguimiento es no enumerable y la respuesta no filtra datos personales ni campos internos.
+6. Las transiciones de despacho, entrega fallida, retorno y entrega completada respetan reserva/inventario; no se entrega sin inventario comprometido ni se repone sin verificación física.
+7. API Admin requiere sesión y same-origin; consulta pública limita campos y aplica controles contra enumeración/abuso.
+8. Catálogo/seguimiento/Admin funcionan en móvil, tablet y escritorio con estados vacíos, errores y solicitudes pendientes claramente comunicados.
+9. Pruebas Node cubren dominio, cotización, snapshot, permisos, privacidad y transiciones; Chromium cubre flujo funcional, responsive, accesibilidad y tracking.
+10. QA usa previews aisladas y datos sintéticos; ningún test escribe en Neon/R2 productivos.
+
+**Archivos candidatos a inspección (no implica que todos deban modificarse):**
+- `src/domain/` y `src/platform/` para dominio/repositorios de entrega.
+- `src/worker/index.mjs` para rutas Admin y consulta pública protegida.
+- `public/assets/admin-public-orders.js`, el módulo de pedidos y las vistas del storefront para integrar cotización/seguimiento.
+- `public/admin/index.html`, `public/index.html`, estilos y navegación si la inspección confirma que hacen falta.
+- `migrations/` solo si el modelo requiere persistencia nueva; toda migración se versiona, se valida con tests y no se aplica a Neon productivo.
+- `tests/` y `scripts/` para contratos y auditorías sintéticas.
+
+**Plan QA y protección:** ejecutar primero pruebas de dominio/contratos y Worker dry-run; después JB Expert QA completo, API smoke solo si se justifica por cambios API, y auditoría visual/funcional con Chromium. Ante un fallo, aislarlo por job/paso, reparar y repetir únicamente el alcance afectado más las regresiones necesarias. No declarar certificado hasta SUCCESS completo. No modificar `main`, fusionar PR, desplegar, aplicar migraciones, escribir en Neon/R2 ni cambiar secretos/bindings sin autorización expresa.
+
+**Estado inicial:** ficha documentada; inspección e implementación todavía no iniciadas.
