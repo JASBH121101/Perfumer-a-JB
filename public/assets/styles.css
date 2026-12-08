@@ -1691,3 +1691,57 @@ body[data-storefront-campaign]:not([data-storefront-campaign="none"]) .product-c
 }
 
 /* QA rerun marker: advisor desktop clearance repair. */
+
+
+/* Tienda JB — delivery configuration and public tracking. */
+.delivery-settings{margin:18px 0;padding:16px;border:1px solid var(--line,#d8d0c4);border-radius:14px;background:var(--surface,#fff)}
+.delivery-settings>summary{display:flex;flex-wrap:wrap;align-items:center;gap:10px;cursor:pointer;list-style:none}
+.delivery-settings>summary::-webkit-details-marker{display:none}
+.delivery-settings>summary::after{content:"＋";margin-left:auto;font-size:20px}
+.delivery-settings[open]>summary::after{content:"−"}
+.delivery-settings-grid,.delivery-settings-lists,.delivery-rate-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.delivery-settings-grid{margin-top:18px}
+.delivery-settings-grid form{display:grid;gap:10px;align-content:start;padding:14px;border:1px solid var(--line,#d8d0c4);border-radius:10px}
+.delivery-settings-grid h3,.delivery-settings-lists h3{margin:0 0 4px;font-size:15px}
+.delivery-settings-grid label,.delivery-quote-form label,.delivery-status-form label{display:grid;gap:6px;font-size:13px;font-weight:600}
+.delivery-settings-grid input,.delivery-settings-grid textarea,.delivery-quote-form input,.delivery-quote-form select,.delivery-quote-form textarea,.delivery-status-form select,.delivery-status-form textarea{width:100%;min-width:0}
+.delivery-settings-lists{margin-top:18px}
+.delivery-setting-item{display:grid;gap:4px;padding:10px 0;border-bottom:1px solid var(--line,#d8d0c4)}
+.delivery-setting-item small{color:var(--muted,#777);overflow-wrap:anywhere}
+.delivery-management{display:grid;gap:12px;margin:18px 0;padding:16px;border:1px solid var(--line,#d8d0c4);border-radius:12px;background:var(--surface,#fff)}
+.delivery-management>h4{margin:0}
+.delivery-quote-form,.delivery-status-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:end}
+.delivery-quote-form [hidden],.delivery-status-form [hidden]{display:none!important}
+.delivery-quote-form button,.delivery-status-form button{justify-self:start}
+.delivery-quote-form .checkbox-row,.delivery-status-form .checkbox-row{display:flex;align-items:center;gap:8px}
+.delivery-quote-form .checkbox-row input,.delivery-status-form .checkbox-row input{width:auto}
+.delivery-summary{display:grid;gap:6px}
+.delivery-summary p{margin:0}
+.delivery-summary small{overflow-wrap:anywhere}
+.delivery-event-list{display:grid;gap:6px;border-top:1px solid var(--line,#d8d0c4);padding-top:12px}
+.delivery-event-list p{margin:0;font-size:13px}
+.delivery-tracking-page{min-height:100vh;background:var(--page,#f7f5f1);color:var(--text,#28231e)}
+.delivery-tracking-shell{width:min(720px,calc(100% - 32px));margin:0 auto;padding:32px 0 48px}
+.delivery-tracking-back{display:inline-block;margin-bottom:30px;color:inherit;text-decoration:none}
+.delivery-tracking-header{margin-bottom:24px}
+.delivery-tracking-header h1{margin:6px 0 10px;font-size:clamp(28px,6vw,42px)}
+.delivery-tracking-header p{max-width:560px}
+.delivery-tracking-form{display:grid;gap:10px;padding:18px;border:1px solid var(--line,#d8d0c4);border-radius:14px;background:var(--surface,#fff)}
+.delivery-tracking-form label{font-weight:600}
+.delivery-tracking-form input{width:100%;min-height:48px;padding:12px;border:1px solid var(--line,#d8d0c4);border-radius:8px;background:transparent;color:inherit;letter-spacing:.08em}
+.delivery-tracking-form button{justify-self:start;min-height:44px}
+.delivery-tracking-result{display:grid;gap:16px;margin-top:20px;padding:20px;border:1px solid var(--line,#d8d0c4);border-radius:14px;background:var(--surface,#fff)}
+.delivery-tracking-current-status h2{margin:5px 0 10px}
+.delivery-tracking-current-status p{margin:5px 0}
+.delivery-tracking-result h3{margin:0}
+.delivery-tracking-timeline{display:grid;gap:0;margin:0;padding:0 0 0 18px}
+.delivery-tracking-event{padding:0 0 18px 8px;border-left:1px solid var(--line,#c8bca9)}
+.delivery-tracking-event:last-child{border-left-color:transparent}
+.delivery-tracking-event p{margin:5px 0}
+.delivery-tracking-footer{margin-top:22px;color:var(--muted,#777);font-size:12px}
+@media(max-width:650px){
+ .delivery-settings-grid,.delivery-settings-lists,.delivery-rate-fields,.delivery-quote-form,.delivery-status-form{grid-template-columns:minmax(0,1fr)}
+ .delivery-settings{padding:12px}
+ .delivery-settings-grid form,.delivery-management{padding:12px}
+ .delivery-tracking-shell{padding-top:20px}
+}
