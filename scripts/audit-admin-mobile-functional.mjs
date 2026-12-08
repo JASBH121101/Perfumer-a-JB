@@ -1209,6 +1209,9 @@ try{
   await submitInboxTransition("cancelled","Solicitud de prueba cerrada después de verificar la devolución","Cancelado");
   assert.match(await page.locator("#public-order-detail").innerText(),/Cancelado/u);
   check("Admin inbox records the final cancellation after verified inventory return");
+  // The logout control lives inside the account settings view; switch there before asserting logout.
+  await page.locator('.admin-nav [data-admin-nav="settings"]').click();
+  await openOperationView("settings","account");
   await page.locator("#logout-button").waitFor({state:"visible"});
   await page.locator("#logout-button").click();
   await page.waitForFunction(()=>document.querySelector("#login-panel")&&!document.querySelector("#login-panel").hidden);

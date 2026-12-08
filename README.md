@@ -1145,3 +1145,10 @@ El segundo workflow confirmó que QA-001 quedó corregida: la medición del cat�
 - En JB Expert QA [run 48178595703](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48178595703), el flujo móvil llegó hasta el cierre de reserva: solicitud creada, tres transiciones de pedido, compromiso de inventario y devolución pendiente terminaron correctamente. Falló la acción de reposición porque el UI real envía `verificationReference` sin `reason` (el Worker acepta un motivo por defecto), mientras el mock sintético exigía `reason` para todas las acciones.
 - Se alinea el preview local con el contrato del repositorio/Worker: para `restock`, un motivo opcional usa el valor predeterminado `Devolución física verificada y repuesta`; la referencia física sigue siendo obligatoria. Se añade prueba de contrato.
 - La auditoría registró 54 comprobaciones previas sin errores de consola ni solicitudes externas; el único error runtime fue el HTTP 400 de reposición sintética. Esta corrección afecta solo al mock en memoria y no modifica el Worker ni los datos reales.
+
+
+#### Registro de reparación QA — navegación previa al cierre de sesión — 2026-12-08
+
+- En JB Expert QA [run 48179721089](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48179721089), el flujo funcional móvil completó 56 comprobaciones; se creó la solicitud pública, se revisó, aceptó y reservó, se comprometió el inventario, se registró devolución pendiente, se repuso con referencia física verificada y se canceló el pedido. No hubo errores runtime ni solicitudes externas. Falló únicamente la aserción de cierre porque el botón `#logout-button` permanece oculto fuera de la subvista Cuenta.
+- Se ajusta el guion de auditoría para navegar explícitamente a Configuración → Cuenta después de completar/cancelar el pedido y antes de comprobar el botón de cerrar sesión. Se refuerza el test de contrato para mantener esa secuencia.
+- No se modifica lógica de producto ni datos; el arreglo es exclusivamente de navegación en el escenario de QA.
