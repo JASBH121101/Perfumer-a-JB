@@ -49,6 +49,7 @@ on:
       - "feature/tienda-jb-block-2-product-model"
       - "feature/tienda-jb-block-3-public-catalog"
       - "feature/tienda-jb-block-4-order-domain"
+      - "feature/tienda-jb-block-5-inventory-reservations"
       - "feature/dashboard-inventory-kpis"
       - "feature/inventory-type-chart"
       - "feature/inventory-stock-alerts"
