@@ -2878,3 +2878,29 @@
 .public-order-whatsapp{display:inline-flex;margin-top:6px;font-size:12px;font-weight:700;color:var(--ink)}
 @media(max-width:900px){.public-orders-layout{grid-template-columns:minmax(0,1fr)}.public-orders-list{grid-template-columns:repeat(2,minmax(0,1fr))}.public-order-detail{margin-bottom:14px}}
 @media(max-width:560px){.public-orders-heading{align-items:stretch;flex-direction:column}.public-orders-heading .button{width:100%}.public-orders-toolbar{align-items:stretch;flex-direction:column}.public-orders-list{grid-template-columns:minmax(0,1fr)}.public-order-detail-grid{grid-template-columns:1fr}.public-order-detail{padding:12px}.public-order-detail-header{flex-direction:column}}
+
+
+/* Block 7 — retain accessible 44px targets for eight fixed-nav modules. */
+@media(max-width:900px){
+  .admin-body .admin-nav{
+    display:flex;
+    flex-direction:row;
+    flex-wrap:nowrap;
+    align-items:stretch;
+    gap:3px;
+    padding-inline:6px;
+    overflow-x:auto;
+    overflow-y:hidden;
+    overscroll-behavior-x:contain;
+    -webkit-overflow-scrolling:touch;
+    scrollbar-width:none;
+    scroll-snap-type:x proximity;
+  }
+  .admin-body .admin-nav::-webkit-scrollbar{display:none;}
+  .admin-body .admin-nav button{
+    flex:1 0 44px;
+    width:auto;
+    min-width:44px;
+    scroll-snap-align:center;
+  }
+}

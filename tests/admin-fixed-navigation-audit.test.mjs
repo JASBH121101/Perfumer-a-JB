@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const audit = await readFile(new URL("../scripts/audit-admin-fixed-navigation.mjs", import.meta.url), "utf8");
+const styles = await readFile(new URL("../public/assets/admin-mobile-pwa.css", import.meta.url), "utf8");
 
 test("Fixed navigation browser audit retains the complete responsive matrix", () => {
   for (const viewport of [
@@ -37,4 +38,12 @@ test("Fixed navigation browser audit protects accessibility and interaction chec
   ]) {
     assert.ok(audit.includes(assertion), `Missing browser audit assertion: ${assertion}`);
   }
+});
+
+
+test("Eight-module navigation preserves 44px touch targets on narrow viewports", () => {
+  assert.ok(styles.includes("overflow-x:auto;"), "Narrow navigation must allow horizontal touch scrolling");
+  assert.ok(styles.includes("overscroll-behavior-x:contain;"), "Horizontal navigation must contain scroll chaining");
+  assert.ok(styles.includes("flex:1 0 44px;"), "Navigation buttons must not shrink below 44px");
+  assert.ok(styles.includes("scroll-snap-type:x proximity;"), "Navigation items must provide a gentle snap target");
 });

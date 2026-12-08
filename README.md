@@ -1101,3 +1101,11 @@ El segundo workflow confirmó que QA-001 quedó corregida: la medición del cat�
 - `scripts/audit-admin-fixed-navigation.mjs` y `scripts/audit-admin-responsive-modules.mjs` ya recorren los ocho módulos, incluido Pedidos; el fallo estaba en las pruebas de contrato, que aún exigían la lista de siete módulos y el antiguo nombre del paso del workflow.
 - Se alinean `tests/admin-fixed-navigation-audit.test.mjs` y `tests/main-branch-qa-completeness.test.mjs` con la matriz de ocho módulos y el nombre vigente del paso. La certificación integral continúa pendiente de revalidación sobre el nuevo HEAD.
 - En el SHA anterior, API smoke [run 48173240195](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48173240195) y Product Image Framing [run 48173240325](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48173240325) terminaron SUCCESS.
+
+
+#### Registro de reparación QA — navegación fija móvil — 2026-12-08
+
+- En JB Expert QA [run 48173571269](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48173571269), los contratos Node, el Worker dry-run, la auditoría del proyecto, Chromium de rendimiento/accesibilidad, la medición GET del storefront, la auditoría responsive del catálogo/Admin y la matriz responsive de los ocho módulos terminaron SUCCESS.
+- Falló únicamente el paso de navegación fija: en el viewport `small-mobile` de 320 px, la cuadrícula de ocho columnas redujo el botón Inicio a 39,25 px, por debajo del objetivo táctil de 44 px.
+- Se corrige la navegación móvil para mantener una única fila fija desplazable horizontalmente cuando los ocho destinos no caben; cada botón mantiene un mínimo de 44 px, con scroll snapping y sin barra visual permanente. Se agrega una prueba de contrato CSS para evitar regresiones.
+- Los demás checks externos de ese SHA ya pasaron: API smoke y Product Image Framing SUCCESS. Se debe revalidar el job integral sobre el nuevo HEAD antes de declarar certificado el Bloque 7.
