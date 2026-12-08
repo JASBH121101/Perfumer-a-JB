@@ -463,3 +463,20 @@ El segundo workflow confirmó que QA-001 quedó corregida: la medición del cat�
 **Criterio de salida:** repetir la certificación completa en el HEAD vigente, incluyendo Node, auditoría estática/contratos, bundle Worker sin despliegue, Playwright + Chromium en móvil/escritorio y recorridos afectados. Registrar resultados de cada job. Si el reintento aislado no reactiva los recorridos omitidos o no cubre el HEAD vigente, iniciar una ejecución integral nueva antes de certificar.
 
 **Siguiente paso:** revisar el resultado del job reintentado; reparar cualquier fallo reproducible, actualizar este README y volver a certificar. El Bloque 2 permanece pendiente hasta que el Bloque 1 quede certificado.
+
+
+#### Checkpoint de ejecución integral — 2026-12-08 18:18 UTC
+
+**Estado:** EN CERTIFICACIÓN; Bloque 1 NO CERTIFICADO.
+
+- HEAD de la rama y del PR #228: `868a33bd420bd6e9e6241bbabe6e19757f021408`.
+- Se inició una ejecución integral nueva de JB Expert QA: run `48128380777` (#2559), sobre el HEAD actual. Al registrar este checkpoint continúa `in_progress`.
+- Auditoría independiente de dependencias: en ejecución; instalación Node.js 24 iniciada.
+- Auditoría estática/visual: en ejecución; instalación de dependencias del motor iniciada.
+- Workflow Product Image Framing Tests: run `48128380716` (#636), sobre el mismo HEAD, terminó `success`; pasos de checkout, Node y pruebas de encuadre/Admin/PDF completados.
+- El reintento de la ejecución antigua (#2557) no se usa como evidencia: quedó cancelado al iniciar su segundo intento. La ejecución integral nueva (#2559) es la referencia vigente.
+- No hay autorización ni operación de merge o despliegue. `main`, Neon, R2, secretos y bindings permanecen fuera de alcance.
+
+**Pendiente de certificación:** esperar ambos jobs de JB Expert QA, revisar cada step y sus resultados, confirmar que la matriz Chromium/Playwright de catálogo y Admin móvil/escritorio se ejecutó completa y sin omisiones. Cualquier fallo se registra, corrige y vuelve a probar en una nueva ejecución sobre el HEAD corregido.
+
+**Regla de avance:** Bloque 2 no inicia hasta que el Bloque 1 quede CERTIFICADO. Tras certificación, preparar su checkpoint y PR aislado sin fusionar a `main` sin autorización expresa.
