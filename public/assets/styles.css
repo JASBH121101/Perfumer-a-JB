@@ -1689,3 +1689,5 @@ body[data-storefront-campaign]:not([data-storefront-campaign="none"]) .product-c
 @media(min-width:901px){
   .advisor-fab{right:auto;left:8px}
 }
+
+/* QA rerun marker: advisor desktop clearance repair. */
