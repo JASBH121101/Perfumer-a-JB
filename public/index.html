@@ -5,21 +5,21 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://perfumeria-jb-stage.jaredblancoh19.workers.dev; font-src 'self' data:; connect-src 'self' https://perfumeria-jb-stage.jaredblancoh19.workers.dev; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'none'">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#171411">
-  <meta name="description" content="Catálogo de fragancias de inspiración de Perfumería JB. Explorá aromas y consultá disponibilidad por WhatsApp.">
+  <meta name="description" content="Descubrí una selección de productos elegidos para vos. Consultá disponibilidad y recibí atención personalizada.">
   <link rel="canonical" href="https://perfumeria-jb.pages.dev/">
-  <meta property="og:site_name" content="Perfumería JB">
+  <meta property="og:site_name" content="JB">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Perfumería JB — Catálogo de fragancias">
-  <meta property="og:description" content="Descubrí fragancias de inspiración en Perfumería JB. Consultá disponibilidad y recibí asesoría.">
+  <meta property="og:title" content="JB — Catálogo">
+  <meta property="og:description" content="Descubrí una selección de productos elegidos para vos. Consultá disponibilidad y recibí atención personalizada.">
   <meta property="og:url" content="https://perfumeria-jb.pages.dev/">
   <meta property="og:image" content="https://perfumeria-jb.pages.dev/assets/logo-perfumeria-jb.svg">
   <meta property="og:image:type" content="image/svg+xml">
   <meta property="og:image:width" content="1000">
   <meta property="og:image:height" content="1000">
-  <meta property="og:image:alt" content="Logotipo dorado de Perfumería JB sobre fondo blanco">
-  <meta name="twitter:card" content="summary_large_image">
+  <meta property="og:image:alt" content="Emblema JB dorado">
+  <meta name="twitter:card" content="summary_large_image">\n  <meta name="twitter:title" content="JB — Catálogo">\n  <meta name="twitter:description" content="Descubrí una selección de productos elegidos para vos.">
   <meta name="twitter:image" content="https://perfumeria-jb.pages.dev/assets/logo-perfumeria-jb.svg">
-  <title>Perfumería JB — Fragancias</title>
+  <title>JB — Catálogo</title>
   <link rel="stylesheet" href="./assets/styles.css?v=20261207-catalog-heading-availability-v1">
   <link rel="stylesheet" href="./assets/catalog-sharing.css?v=20261205-mobile-image-fill-v2">
   <link rel="stylesheet" href="./assets/shopify-catalog.css?v=20261205-audience-recommendations-v1">
@@ -44,7 +44,7 @@
       <div class="storefront-campaign-banner__copy">
         <p class="eyebrow" id="storefront-campaign-kicker">EDICIÓN ESPECIAL</p>
         <h2 id="storefront-campaign-title"></h2>
-        <p id="storefront-campaign-subtitle">Una selección especial de Perfumería JB para esta temporada.</p>
+        <p id="storefront-campaign-subtitle">Una selección especial para esta temporada.</p>
         <span id="storefront-campaign-badge" class="storefront-campaign-banner__badge">SELECCIÓN JB</span>
       </div>
       <div class="storefront-campaign-banner__art" aria-hidden="true"><span></span><i></i><b></b><em></em><small></small></div>
@@ -52,10 +52,10 @@
     <section class="catalog-section" id="catalogo">
       <div class="section-heading catalog-section-heading"><h2>Catálogo de fragancias</h2><p id="catalog-count" class="muted" aria-live="polite">Cargando fragancias…</p></div>
       <div class="catalog-tools">
-        <label class="search-wrap"><span aria-hidden="true">⌕</span><input id="search" type="search" maxlength="100" placeholder="Buscar por nombre, marca o inspiración" aria-label="Buscar fragancias"></label>
+        <label class="search-wrap"><span aria-hidden="true">⌕</span><input id="search" type="search" maxlength="100" placeholder="Buscar productos" aria-label="Buscar productos"></label>
         <label id="segment-filter-wrap" class="filter-select-wrap" hidden>
           <span class="sr-only">Tipo de fragancia</span>
-          <select id="segment-filter" aria-label="Filtrar por tipo de fragancia"><option value="">Todos los tipos</option></select>
+          <select id="segment-filter" aria-label="Filtrar por tipo"><option value="">Todos los tipos</option></select>
         </label>
         <label id="category-filter-wrap" class="filter-select-wrap" hidden>
           <span class="sr-only">Categoría</span>
@@ -79,18 +79,18 @@
       <div id="product-grid" class="product-grid"></div>
       <div class="pagination"><button id="previous-page" class="button button-outline" disabled>Anterior</button><span id="page-label" class="muted">Página 1</span><button id="next-page" class="button button-outline" disabled>Siguiente</button></div>
     </section>
-    <section class="about-section" id="nosotros"><p class="eyebrow">PERFUMERÍA JB</p><h2>Un aroma para cada historia.</h2><p>Descubre fragancias seleccionadas para acompañarte todos los días y en tus ocasiones especiales.</p></section>
+    <section class="about-section" id="nosotros"><p class="eyebrow" data-brand-short>JB</p><h2 data-brand-about-title>Calidad, elegancia y selección.</h2><p data-brand-about-description>Una selección de productos para acompañarte en cada momento.</p></section>
   </main>
-  <main id="product-page" class="product-page" hidden aria-label="Detalle del perfume">
+  <main id="product-page" class="product-page" hidden aria-label="Detalle del producto">
     <div class="product-page-shell">
       <header class="product-page-header">
         <button id="back-to-catalog" class="product-back-button" type="button">← Volver al catálogo</button>
-        <a class="product-page-brand" href="./" aria-label="Perfumería JB, inicio">PERFUMERÍA JB</a>
+        <a class="product-page-brand" href="./" aria-label="JB, inicio" data-brand-short>JB</a>
       </header>
       <div id="product-detail" class="product-detail-page"></div>
     </div>
   </main>
-  <footer id="contacto" class="site-footer"><a class="brand brand-footer" href="./"><img class="brand-logo" src="./assets/logo-perfumeria-jb.svg" alt="Perfumería JB" width="86" height="86"></a><div class="footer-contact"><p>Consultas y pedidos directamente por WhatsApp.</p><div id="contact-links" class="contact-links" hidden></div></div><span class="footer-note">© <span id="year"></span> Perfumería JB</span></footer>
+  <footer id="contacto" class="site-footer"><a class="brand brand-footer" href="./" aria-label="JB, inicio"><img class="brand-logo" data-brand-logo src="./assets/logo-jb-mark.svg" alt="Emblema JB" width="86" height="86"></a><div class="footer-contact"><p>Consultas y pedidos directamente por WhatsApp.</p><div id="contact-links" class="contact-links" hidden></div></div><span class="footer-note">© <span data-brand-year id="year"></span> <span data-brand-short>JB</span></span></footer>
   <button id="advisor-fab" class="advisor-fab" type="button" aria-haspopup="dialog" aria-controls="advisor-dialog">
     <span class="advisor-fab-icon" aria-hidden="true">✦</span><span>Asesor JB</span>
   </button>
@@ -115,7 +115,7 @@
   <dialog id="order-dialog" class="order-dialog" aria-labelledby="order-dialog-title">
     <section class="order-dialog-inner">
       <header class="order-dialog-heading">
-        <div><p class="eyebrow">PERFUMERÍA JB</p><h2 id="order-dialog-title">Prepará tu pedido</h2></div>
+        <div><p class="eyebrow" data-brand-short>JB</p><h2 id="order-dialog-title">Prepará tu pedido</h2></div>
         <button id="close-order-dialog" class="dialog-close" type="button" aria-label="Cerrar pedido">×</button>
       </header>
       <p class="order-dialog-note">Revisá los productos y cantidades. Tu solicitud se enviará por WhatsApp para confirmar precio, existencias y entrega; todavía no es una compra confirmada ni un pago.</p>
