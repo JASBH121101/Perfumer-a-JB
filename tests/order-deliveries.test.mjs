@@ -205,3 +205,23 @@ test("public delivery event messages reject phone numbers and email addresses", 
     toStatus: "assigned", actor: { type: "admin" }, publicMessage: "Tu entrega está en camino", isPublic: "true",
   }), /visibility must be a boolean/u);
 });
+
+test("Admin delivery settings exposes zone and carrier CRUD while preserving inactive records", async () => {
+  const moduleSource = await readFile(new URL("../public/assets/admin-delivery-settings.js", import.meta.url), "utf8");
+  const ordersSource = await readFile(new URL("../public/assets/admin-public-orders.js", import.meta.url), "utf8");
+  const adminHtml = await readFile(new URL("../public/admin/index.html", import.meta.url), "utf8");
+  assert.match(moduleSource, /delivery-zones/u);
+  assert.match(moduleSource, /delivery-carriers/u);
+  assert.match(moduleSource, /method: id \? "PATCH" : "POST"/u);
+  assert.match(moduleSource, /form\.dataset\.editActive === "true"/u);
+  assert.match(moduleSource, /active: !item\.active/u);
+  assert.match(moduleSource, /data-zone-action/u);
+  assert.match(moduleSource, /data-carrier-action/u);
+  assert.match(moduleSource, /deliverySettings/u);
+  assert.match(ordersSource, /deliverySettings\.zones\.filter/u);
+  assert.match(ordersSource, /deliverySettings\.carriers\.filter/u);
+  assert.match(ordersSource, /delivery-settings\.js\?v=20261208-delivery-settings-v2/u);
+  assert.match(adminHtml, /id="delivery-zone-form"/u);
+  assert.match(adminHtml, /id="delivery-carrier-form"/u);
+  assert.match(adminHtml, /id="delivery-settings"/u);
+});
