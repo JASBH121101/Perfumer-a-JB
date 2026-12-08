@@ -8,6 +8,7 @@ const advisor = readFileSync(new URL("../public/assets/advisor-ui.js", import.me
 const worker = readFileSync(new URL("../src/worker/index.mjs", import.meta.url), "utf8");
 const css = readFileSync(new URL("../public/assets/styles.css", import.meta.url), "utf8");
 const shopifyCss = readFileSync(new URL("../public/assets/shopify-catalog.css", import.meta.url), "utf8");
+const mobileCatalogCss = readFileSync(new URL("../public/assets/catalog-mobile-performance.css", import.meta.url), "utf8");
 const historyNavigation = readFileSync(new URL("../public/assets/product-history-navigation.mjs", import.meta.url), "utf8");
 const commercialUi = readFileSync(new URL("../public/assets/catalog-commercial-ui.mjs", import.meta.url), "utf8");
 const detailPage = readFileSync(new URL("../public/assets/product-detail-page.mjs", import.meta.url), "utf8");
@@ -169,9 +170,9 @@ test("active seasonal campaigns use the PDF campaign copy and a full storefront 
 
 test("storefront and Admin point to refreshed accessible CSS and JS assets", () => {
   const admin = readFileSync(new URL("../public/admin/index.html", import.meta.url), "utf8");
-  assert.ok(html.includes("styles.css?v=20261207-catalog-heading-availability-v1"));
+  assert.ok(html.includes("styles.css?v=20261208-catalog-mobile-accessibility-v1"));
   assert.ok(html.includes("store.js?v=20261207-availability-filter-v1"));
-  assert.ok(html.includes("shopify-catalog.css?v=20261205-audience-recommendations-v1"));
+  assert.ok(html.includes("shopify-catalog.css?v=20261208-collection-navigation-contrast-v1"));
   assert.match(admin, /styles\.css\?v=\d{8}-[a-z0-9-]+/u);
   assert.match(html, /catalog-sharing\.css\?v=\d{8}-[a-z0-9-]+/u);
 });
@@ -325,10 +326,13 @@ test("public catalogue has a centered fragrance heading and a default-all availa
   assert.match(html, /<option value="on_order">Bajo pedido<\/option>/u);
   assert.match(css, /\.catalog-section-heading[^]*?text-align:center/u);
   assert.match(css, /\.catalog-section \.catalog-tools \.filter-select-wrap/u);
+  assert.match(css, /\.catalog-section \.catalog-tools \.filter-select-wrap\{[^}]*flex:0 0 auto/su);
+  assert.match(mobileCatalogCss, /#product-grid\{\s*grid-auto-rows:auto;/u);
+  assert.match(mobileCatalogCss, /\.product-availability\{padding:4px 8px;font-size:12px\}/u);
   assert.match(store, /state\.availability\) params\.set\("availability", state\.availability\)/u);
   assert.match(store, /\$\("#availability-filter"\)\?\.addEventListener\("change"/u);
   assert.match(store, /state\.availability = \["available", "on_order"\]/u);
   assert.match(worker, /availability: url\.searchParams\.get\("availability"\) \|\| ""/u);
-  assert.ok(html.includes("styles.css?v=20261207-catalog-heading-availability-v1"));
+  assert.ok(html.includes("styles.css?v=20261208-catalog-mobile-accessibility-v1"));
   assert.ok(html.includes("store.js?v=20261207-availability-filter-v1"));
 });
