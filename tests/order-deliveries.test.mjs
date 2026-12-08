@@ -229,6 +229,9 @@ test("Admin delivery settings exposes zone and carrier CRUD while preserving ina
   assert.match(ordersSource, /Costo de entrega/u);
   assert.match(ordersSource, /Total estimado/u);
   assert.match(ordersSource, /quoteLines\.join/u);
+  assert.match(ordersSource, /awaiting_customer_acceptance.*return Boolean\(delivery\)/u);
+  assert.match(ordersSource, /value === "in_transit".*delivery\?\.status === "dispatched"/u);
+  assert.match(ordersSource, /value === "delivered".*delivery\?\.status === "delivered"/u);
   assert.match(adminHtml, /id="delivery-zone-form"/u);
   assert.match(adminHtml, /id="delivery-carrier-form"/u);
   assert.match(adminHtml, /id="delivery-settings"/u);
