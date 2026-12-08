@@ -955,7 +955,7 @@ El segundo workflow confirmó que QA-001 quedó corregida: la medición del cat�
 - Solo pedidos accepted pueden reservar inventario.
 - El compromiso reduce stock físico y crea movimientos reservation_commit en la misma transacción; si alguna línea no puede descontarse, se revierte toda la operación.
 - Solo se permite una extensión y debe ocurrir antes del vencimiento.
-- La expiración libera disponibilidad; la liberación manual no altera stock físico.
+- La expiración libera disponibilidad; el cron de Cloudflare Worker `*/5 * * * *` marca vencidas y registra eventos automáticamente. La liberación manual no altera stock físico.
 - Un pedido contra entrega fallido pasa a return_pending; no se repone stock hasta registrar una referencia de verificación física. La reposición y el movimiento order_return son atómicos.
 - Las solicitudes administrativas pasan por la sesión del propietario y validación de origen.
 
