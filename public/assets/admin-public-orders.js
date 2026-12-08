@@ -1,4 +1,5 @@
 import { readAdminSessionToken } from "./admin-session.js?v=20261122-remember-me-v2";
+import { deliverySettings } from "./admin-delivery-settings.js?v=20261208-delivery-settings-v1";
 
 const $ = selector => document.querySelector(selector);
 const dashboard = $("#dashboard");
@@ -46,8 +47,6 @@ let currentOrderId = null;
 let currentOrder = null;
 let currentReservation = null;
 let currentDelivery = null;
-let deliveryZones = [];
-let deliveryCarriers = [];
 let orders = [];
 let loading = false;
 
@@ -130,50 +129,6 @@ const DELIVERY_TRANSITIONS = Object.freeze({
   returned: [],
   cancelled: [],
 });
-function setDeliverySettingsMessage(message, tone = "") {
-  const target = $("#delivery-settings-message");
-  if (!target) return;
-  target.textContent = String(message || "");
-  target.dataset.tone = tone;
-}
-function renderDeliverySettings() {
-  const zoneHost = $("#delivery-zone-list");
-  const carrierHost = $("#delivery-carrier-list");
-  if (zoneHost) {
-    zoneHost.replaceChildren();
-    if (!deliveryZones.length) zoneHost.append(node("p", "muted", "Todavía no hay zonas registradas."));
-    for (const zone of deliveryZones) {
-      const row = node("article", "delivery-setting-item");
-      const rates = (zone.rates || []).map(rate => rate.currencyCode + ": " + rate.amountMinor + " unidades menores").join(" · ") || "Sin tarifas";
-      row.append(node("strong", "", zone.name), node("small", "", (zone.active ? "Activa" : "Inactiva") + " · " + zone.coverage.join(", ")), node("small", "", rates));
-      zoneHost.append(row);
-    }
-  }
-  if (carrierHost) {
-    carrierHost.replaceChildren();
-    if (!deliveryCarriers.length) carrierHost.append(node("p", "muted", "Todavía no hay operadores registrados."));
-    for (const carrier of deliveryCarriers) {
-      const row = node("article", "delivery-setting-item");
-      const eta = carrier.estimatedMinDays == null ? "Plazo no configurado" :
-        carrier.estimatedMinDays + "–" + carrier.estimatedMaxDays + " día(s)";
-      row.append(node("strong", "", carrier.name), node("small", "", (carrier.active ? "Activo" : "Inactivo") + " · " + eta));
-      carrierHost.append(row);
-    }
-  }
-}
-async function loadDeliverySettings() {
-  try {
-    const [zones, carriers] = await Promise.all([
-      adminApi("/api/admin/delivery-zones"),
-      adminApi("/api/admin/delivery-carriers"),
-    ]);
-    deliveryZones = Array.isArray(zones.zones) ? zones.zones : [];
-    deliveryCarriers = Array.isArray(carriers.carriers) ? carriers.carriers : [];
-    renderDeliverySettings();
-  } catch (error) {
-    setDeliverySettingsMessage(error?.message || "No se pudo cargar la configuración de entregas.", "error");
-  }
-}
 function appendSelectOption(select, value, label) {
   const option = node("option", "", label);
   option.value = value;
@@ -202,13 +157,13 @@ function renderDeliverySection(host, order, delivery) {
     const zone = node("select");
     zone.name = "zoneId";
     appendSelectOption(zone, "", "Seleccionar zona");
-    for (const item of deliveryZones.filter(entry => entry.active)) appendSelectOption(zone, item.id, item.name + " · " + item.coverage.join(", "));
+    for (const item of deliverySettings.zones.filter(entry => entry.active)) appendSelectOption(zone, item.id, item.name + " · " + item.coverage.join(", "));
     zoneLabel.append(zone);
     const carrierLabel = node("label", "", "Operador (opcional)");
     const carrier = node("select");
     carrier.name = "carrierId";
     appendSelectOption(carrier, "", "Sin operador asignado");
-    for (const item of deliveryCarriers.filter(entry => entry.active)) appendSelectOption(carrier, item.id, item.name);
+    for (const item of deliverySettings.carriers.filter(entry => entry.active)) appendSelectOption(carrier, item.id, item.name);
     carrierLabel.append(carrier);
     const manualLabel = node("label", "checkbox-row", "Cotización manual");
     const manual = node("input");
@@ -487,10 +442,8 @@ async function loadOrder(orderId) {
   currentOrderId = orderId;
   renderList();
   setMessage("Cargando detalle…");
-  const [result] = await Promise.all([
-    adminApi("/api/admin/public-orders/" + encodeURIComponent(orderId)),
-    loadDeliverySettings(),
-  ]);
+  const result = await adminApi("/api/admin/public-orders/" + encodeURIComponent(orderId));
+  await deliverySettings.load();
   currentOrder = result.order;
   currentReservation = result.reservation || null;
   currentDelivery = result.delivery || null;
@@ -658,58 +611,7 @@ panel?.addEventListener("submit", async event => {
     } finally { if (button) button.disabled = false; }
   }
 });
-$("#delivery-zone-form")?.addEventListener("submit", async event => {
-  event.preventDefault();
-  const form = event.target;
-  const data = new FormData(form);
-  const rates = [];
-  const nioRate = String(data.get("nioRate") || "").trim();
-  const usdRate = String(data.get("usdRate") || "").trim();
-  if (nioRate !== "") rates.push({ currencyCode: "NIO", amountMinor: Number(nioRate) });
-  if (usdRate !== "") rates.push({ currencyCode: "USD", amountMinor: Number(usdRate) });
-  const coverage = String(data.get("coverage") || "").split(",").map(value => value.trim()).filter(Boolean);
-  try {
-    await adminApi("/api/admin/delivery-zones", {
-      method: "POST",
-      body: JSON.stringify({
-        name: String(data.get("name") || "").trim(),
-        coverage, rates, notes: String(data.get("notes") || "").trim(), active: true,
-      }),
-    });
-    form.reset();
-    setDeliverySettingsMessage("Zona guardada correctamente.", "success");
-    await loadDeliverySettings();
-  } catch (error) {
-    setDeliverySettingsMessage(error?.message || "No se pudo guardar la zona.", "error");
-  }
-});
-$("#delivery-carrier-form")?.addEventListener("submit", async event => {
-  event.preventDefault();
-  const form = event.target;
-  const data = new FormData(form);
-  const min = String(data.get("estimatedMinDays") || "").trim();
-  const max = String(data.get("estimatedMaxDays") || "").trim();
-  try {
-    await adminApi("/api/admin/delivery-carriers", {
-      method: "POST",
-      body: JSON.stringify({
-        name: String(data.get("name") || "").trim(),
-        estimatedMinDays: min === "" ? null : Number(min),
-        estimatedMaxDays: max === "" ? null : Number(max),
-        notes: String(data.get("notes") || "").trim(),
-        active: true,
-      }),
-    });
-    form.reset();
-    setDeliverySettingsMessage("Operador guardado correctamente.", "success");
-    await loadDeliverySettings();
-  } catch (error) {
-    setDeliverySettingsMessage(error?.message || "No se pudo guardar el operador.", "error");
-  }
-});
-$("#delivery-settings")?.addEventListener("toggle", event => {
-  if (event.target.open) loadDeliverySettings();
-});
+deliverySettings.bind();
 $("#public-orders-refresh")?.addEventListener("click", () => loadOrders());
 $("#public-orders-status-filter")?.addEventListener("change", () => loadOrders({ keepSelection: false }));
 dashboard?.addEventListener("jb:admin-module-change", event => {
