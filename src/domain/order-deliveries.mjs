@@ -179,7 +179,11 @@ export function transitionDelivery(delivery, {
     throw new TypeError("A valid delivery record is required");
   }
   if (!DELIVERY_STATUSES.includes(toStatus)) throw new TypeError("Unknown delivery status");
-  if (!DELIVERY_TRANSITIONS[delivery.status].includes(toStatus)) {
+  const allowedTransitions = [...DELIVERY_TRANSITIONS[delivery.status]];
+  if (delivery.deliveryMethod === "pickup" && delivery.status === "preparing") {
+    allowedTransitions.push("delivered");
+  }
+  if (!allowedTransitions.includes(toStatus)) {
     throw new TypeError("Invalid delivery transition: " + delivery.status + " -> " + toStatus);
   }
   const normalizedReason = String(reason ?? "").trim();
