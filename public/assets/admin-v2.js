@@ -1374,6 +1374,23 @@ function renderProducts() {
 });
 
 function renderCategories() {
+  const templateSelect=$("#category-template");
+  if(templateSelect){
+    const existingValue=templateSelect.value;
+    const availableTemplates=(data.productTemplates||[]).filter(template=>template?.isActive!==false);
+    const fallbackTemplates=[
+      {id:"perfumes",name:"Perfumes"},
+      {id:"body-mist",name:"Body mist"},
+      {id:"sets",name:"Sets"},
+      {id:"decants",name:"Decants"},
+      {id:"general-products",name:"Productos generales"},
+    ];
+    const templates=availableTemplates.length?availableTemplates:fallbackTemplates;
+    templateSelect.innerHTML=templates.map(template=>'<option value="'+escapeHtml(template.id)+'">'+escapeHtml(template.name||template.id)+'</option>').join("");
+    templateSelect.value=templates.some(template=>String(template.id)===existingValue)
+      ?existingValue
+      :templates.some(template=>template.id==="general-products")?"general-products":String(templates[0]?.id||"");
+  }
   const query=normalizeProductSearch($("#category-search")?.value||"");
   const statusFilter=$("#category-status-filter")?.value||"all";
   const sort=$("#category-sort")?.value||"name-asc";
@@ -1704,7 +1721,7 @@ function openEditor(product=null) {
     attributes.topNotes=attributes.olfactoryNotes;
   }
   renderTemplateFields(categoryId,attributes);
-  renderProductTypes(categoryId,product?.productType||productTypes[categoryId]?.[0]);
+  renderProductTypes(categoryId,product?.productType||resolveTemplateProductTypes(categoryId)[0]);
   renderPrices(product?.prices||{},product?.price?.currency,product?.purchaseCost??"",product?.purchaseCostCurrencyCode,product?.stockQuantity??0);
   const editor=$("#product-editor");
   if(editor.hidden&&!productEditorHistoryOpen){
@@ -3638,7 +3655,8 @@ $("#category-status-filter")?.addEventListener("change",renderCategories);
 $("#category-sort")?.addEventListener("change",renderCategories);
 $("#category-form").addEventListener("submit",async event=>{
   event.preventDefault();const input=$("#category-name");const name=input.value.trim();if(!name)return;
-  try{await api("/api/admin/categories",{method:"POST",body:JSON.stringify({name})});input.value="";await refresh();message("#admin-message","Categoría creada.");}
+  const templateId=$("#category-template")?.value||"general-products";
+  try{await api("/api/admin/categories",{method:"POST",body:JSON.stringify({name,templateId})});input.value="";await refresh();message("#admin-message","Categoría creada con su plantilla de producto.");}
   catch(error){message("#admin-message",error.message,true);}
 });
 verifySession();
