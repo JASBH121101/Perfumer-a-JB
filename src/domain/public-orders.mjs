@@ -80,7 +80,7 @@ export function createPublicOrderAggregate(input, {
 
   const idempotencyKey = requiredText(input.idempotencyKey, "Idempotency key", 128);
   if (idempotencyKey.length < 16) throw new TypeError("Idempotency key must contain at least 16 characters");
-  const currencyCode = requiredText(input.currencyCode, "Currency code", 3).toUpperCase();
+  const currencyCode = requiredText(input.currencyCode, "Currency code", 12).toUpperCase();
   if (!/^[A-Z]{3}$/u.test(currencyCode)) throw new TypeError("Currency code must be a three-letter ISO-style code");
 
   const items = input.items.map((raw, index) => {
