@@ -98,3 +98,27 @@ test("general product template supports common attributes without perfume assump
   assert.ok(template.productTypes.includes("cosmetic"));
   assert.throws(() => validateProductTemplateAttributes({ weight: 0 }, template), /below its allowed minimum/u);
 });
+
+
+test("strict date values and extension field IDs are validated", () => {
+  const datedTemplate = {
+    id: "dated-products",
+    name: "Productos con fecha",
+    productTypes: ["physical_product"],
+    groups: [{ id: "dates", name: "Fechas", fields: [
+      { key: "expiryDate", label: "Vencimiento", type: "date", required: true },
+    ] }],
+  };
+  assert.throws(
+    () => validateProductTemplateAttributes({ expiryDate: "2026-02-30" }, datedTemplate),
+    /valid ISO date/u,
+  );
+  assert.throws(
+    () => validateProductTemplateAttributes(
+      { duplicateKey: "x" },
+      clothingTemplate,
+      { additionalFields: [{ key: "size", type: "text" }] },
+    ),
+    /Duplicate template field key/u,
+  );
+});
