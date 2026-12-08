@@ -103,13 +103,22 @@ const templateFields = {
     ["timesOfDay","Ocasión / momento","text"],["climateTags","Clima recomendado","text"]
   ],
   sets:[["brand","Marca comercial","text"],["contents","Productos incluidos","textarea"],["pieceCount","Cantidad de piezas","number"],["audience","Público objetivo","select",["Mujer","Hombre","Unisex"]]],
-  decants:[["parentFragranceId","ID del perfume de origen","text"],["volumeMl","Contenido del decant (ml)","number"]]
+  decants:[["parentFragranceId","ID del perfume de origen","text"],["volumeMl","Contenido del decant (ml)","number"]],
+  "general-products":[
+    ["brand","Marca","text"],["model","Modelo","text"],
+    ["condition","Condición","select",["Nuevo","Usado","Reacondicionado"]],
+    ["color","Color","text"],["size","Talla / tamaño","text"],["material","Material","text"],
+    ["dimensions","Dimensiones","text"],["weight","Peso (kg)","number"],
+    ["capacity","Capacidad / contenido","text"],["warrantyMonths","Garantía (meses)","number"],
+    ["manufacturerCountry","País de fabricación","text"],["details","Detalles adicionales","textarea"]
+  ]
 };
 const productTypes = {
   perfumes:["perfume","traditional_attar","concentrated_perfume_oil","attar_labelled_perfume_oil","attar_oil","travel_spray","manufacturer_sample"],
-  "body-mist":["body_mist","body_spray"],sets:["perfume_set"],decants:["decant"]
+  "body-mist":["body_mist","body_spray"],sets:["perfume_set"],decants:["decant"],
+  "general-products":["physical_product","clothing","cosmetic","accessory","electronics","home_goods","footwear"]
 };
-let data = { products:[], categories:[], currencies:[], settings:{} };
+let data = { products:[], categories:[], currencies:[], productTemplates:[], settings:{} };
 let customers = [];
 let customersLoaded = false;
 let customersLoadingPromise = null;
@@ -1380,7 +1389,7 @@ function renderCategories() {
 }
 function renderTemplateCategories(selectedCatalogCategoryId=null,preferredTemplateId="perfumes") {
   const select=$("#template-category");
-  const options=getTemplateCategories(data.categories,selectedCatalogCategoryId);
+  const options=getTemplateCategories(data.categories,selectedCatalogCategoryId,data.productTemplates);
   select.innerHTML=options.map(category=>'<option value="'+escapeHtml(category.catalogCategoryId)+'" data-template-id="'+escapeHtml(category.templateId)+'">'+escapeHtml(category.name)+(category.active?"":" · inactiva (solo edición)")+'</option>').join("")
     || '<option value="">No hay categorías activas</option>';
   select.disabled=options.length===0;
@@ -1452,15 +1461,15 @@ async function deleteBusinessContact(id) {
     message("#contact-message","Contacto eliminado.");
   }catch(error){message("#contact-message",error.message,true);}
 }
-function renderTemplateField([key,label,type,options],values={}){
+function renderTemplateField([key,label,type,options,fieldRequired],values={}){
   const isInspirationField=key==="inspiredBy"||key==="inspiredBrand";
   if(isInspirationField&&!isInspirationClassification(values.classification))return "";
   if(key==="commercialFamily"&&values.classification!=="Original")return "";
   const isOlfactoryNoteField=OLFACTORY_NOTE_FIELDS.has(key);
   const value=isOlfactoryNoteField ? serializeOlfactoryNotes(values[key]) : values[key]??"";
   const isCommercialFamily=key==="commercialFamily";
-  const required=isInspirationField||isCommercialFamily?' required aria-required="true"':"";
-  const requiredMark=isInspirationField||isCommercialFamily?' <span class="required-mark" aria-hidden="true">*</span>':"";
+  const required=isInspirationField||isCommercialFamily||fieldRequired===true?' required aria-required="true"':"";
+  const requiredMark=isInspirationField||isCommercialFamily||fieldRequired===true?' <span class="required-mark" aria-hidden="true">*</span>':"";
   if(type==="select") return `<label>${escapeHtml(label)}${requiredMark}<select name="attribute:${key}"${required}><option value="">Seleccionar</option>${options.map(option=>`<option value="${escapeHtml(option)}" ${value===option?"selected":""}>${escapeHtml(key==="classification"&&option==="Inspiración"?"Inspiración":key==="concentration"?getConcentrationLabel(option):option)}</option>`).join("")}</select></label>`;
   if(type==="textarea") {
     const noteAttributes=isOlfactoryNoteField
@@ -1473,11 +1482,27 @@ function renderTemplateField([key,label,type,options],values={}){
   }
   return `<label>${escapeHtml(label)}${requiredMark}<input name="attribute:${key}" type="${type}" ${type==="number"?'step="any" min="0"':""}${required} value="${escapeHtml(value)}"></label>`;
 }
+function resolveTemplateFieldTuples(categoryId){
+  const storedTemplate=(data.productTemplates||[]).find(item=>String(item?.id)===String(categoryId)&&item?.isActive!==false);
+  const storedFields=Array.isArray(storedTemplate?.groups)
+    ? storedTemplate.groups.flatMap(group=>(Array.isArray(group?.fields)?group.fields:[]).map(field=>[
+      field.key,field.label||field.key,field.type||"text",Array.isArray(field.options)?field.options:[],field.required===true,
+    ]))
+    : [];
+  return storedFields.length?storedFields:(templateFields[categoryId]||[]);
+}
+function resolveTemplateProductTypes(categoryId){
+  const storedTemplate=(data.productTemplates||[]).find(item=>String(item?.id)===String(categoryId)&&item?.isActive!==false);
+  return Array.isArray(storedTemplate?.productTypes)&&storedTemplate.productTypes.length
+    ? storedTemplate.productTypes
+    : (productTypes[categoryId]||[]);
+}
 function renderTemplateFields(categoryId, values={}){
-  const fields=templateFields[categoryId]||[];
+  const fields=resolveTemplateFieldTuples(categoryId);
+  const availableTypes=resolveTemplateProductTypes(categoryId);
   // Keep the product subtype in the payload without showing a duplicate selector.
-  const presentation=productTypes[categoryId]?.length
-    ? '<input type="hidden" name="productType" id="product-type" value="'+escapeHtml(values.productType||productTypes[categoryId][0])+'">'
+  const presentation=availableTypes.length
+    ? '<input type="hidden" name="productType" id="product-type" value="'+escapeHtml(values.productType||availableTypes[0])+'">'
     : "";
   const profileKeys=new Set(["olfactoryFamily","topNotes","heartNotes","baseNotes","characterTraits","intensityLevel","projectionLevel","sillageLevel","timesOfDay","climateTags"]);
   const legacyKeys=new Set(["olfactoryNotes"]);
@@ -1495,8 +1520,9 @@ function renderTemplateFields(categoryId, values={}){
         </div>
       </section>`
     : "";
+  const isPerfumeryTemplate=["perfumes","body-mist","sets","decants"].includes(categoryId);
   return $("#attribute-fields").innerHTML=
-    '<p class="eyebrow field-wide">DETALLES DE LA FRAGANCIA</p>'+
+    '<p class="eyebrow field-wide">'+(isPerfumeryTemplate?"DETALLES DE LA FRAGANCIA":"DETALLES DEL PRODUCTO")+'</p>'+
     presentation+
     regularMarkup+
     profileMarkup+
@@ -1533,7 +1559,7 @@ function refreshInspirationFields(){
 function renderProductTypes(categoryId, selected) {
   const input=$("#product-type");
   if(!input)return;
-  const values=productTypes[categoryId]||[];
+  const values=resolveTemplateProductTypes(categoryId);
   input.value=values.includes(selected)?selected:(values[0]||"");
 }
 
