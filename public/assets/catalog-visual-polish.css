@@ -1,6 +1,18 @@
 /* Public storefront visual repair — mobile layout, legibility and consistent cards. */
 :root{color-scheme:light}
 @media(prefers-color-scheme:dark){:root{color-scheme:dark}}
+#search::placeholder{color:var(--muted);opacity:1}
+@media(min-width:651px) and (max-width:900px){
+  .catalog-section .catalog-tools .search-wrap{flex:1 0 100%;width:100%;max-width:none}
+  .catalog-section .catalog-tools .filter-select-wrap{flex:1 1 190px;max-width:none}
+}
+@media(min-width:651px){
+  /* Let each card's content contribute to its intrinsic row height; a 1fr
+     row inside a percentage-height card can collapse to the photo height. */
+  .product-card{height:auto;grid-template-rows:auto auto}
+  .product-card>.product-open{height:auto}
+  .product-card>.product-open>.product-info{height:auto}
+}
 @media(max-width:650px){
   .catalog-section .catalog-tools .filter-select-wrap{flex:0 0 auto;height:auto;min-height:0;align-self:stretch}
   .catalog-section .catalog-tools .filter-select-wrap select{height:48px;min-height:48px}
