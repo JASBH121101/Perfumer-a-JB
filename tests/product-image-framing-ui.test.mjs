@@ -157,6 +157,6 @@ test("Admin editor and public catalog both invoke the shared framing helper", as
   assert.ok(sharingStyles.includes(".product-image-frame>img"));
   assert.ok(adminHtml.includes("admin-v2.js?v=20261208-product-template-dynamic-v1"));
   assert.ok(storeHtml.includes("store.js?v=20261208-multicategory-catalog-v1"));
-  assert.ok(storefront.includes('import { initializeCatalogCommercialUI } from "./catalog-commercial-ui.mjs?v=20261206-jb-analytics-g2-v2";'));
+  assert.ok(storefront.includes('import { initializeCatalogCommercialUI } from "./catalog-commercial-ui.mjs?v=20261208-order-submission-v1";'));
   assert.doesNotMatch(commercialUi, /catalog-pdf\.js/u, "public storefront must not load the PDF generator");
 });
