@@ -6,6 +6,7 @@ on:
       - main
       - "integration/**"
       - "feature/hybrid-sales-payments-recertification"
+      - "feature/tienda-jb-block-7-admin-order-inbox"
     paths:
       - "*.html"
       - "**/*.html"
