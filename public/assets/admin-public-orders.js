@@ -120,6 +120,7 @@ function renderList() {
     button.type = "button";
     button.dataset.orderId = order.id;
     button.setAttribute("aria-pressed", String(order.id === currentOrderId));
+    button.setAttribute("aria-label", "Abrir pedido " + order.reference + " de " + (order.customer?.name || "cliente"));
     const top = node("div", "public-order-list-top");
     top.append(node("strong", "", order.reference));
     top.append(statusBadge(order.status));
