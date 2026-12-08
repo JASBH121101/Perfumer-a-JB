@@ -380,7 +380,23 @@ function renderDetail(order, reservation, delivery) {
   const digits = String(customer.phone || "").replace(/\D/gu, "");
   if (digits.length >= 8 && digits.length <= 15) {
     const link = node("a", "public-order-whatsapp", "Contactar por WhatsApp ↗");
-    link.href = "https://wa.me/" + digits + "?text=" + encodeURIComponent("Hola " + (customer.name || "") + ", te contactamos por tu solicitud " + order.reference + " de Perfumería JB.");
+    const quoteLines = [
+      "Hola " + (customer.name || "") + ", te contactamos por tu solicitud " + order.reference + " de Perfumería JB.",
+      "Productos: " + formatMoney(order.totalMinor, order.currencyCode, order.minorUnit),
+    ];
+    if (delivery) {
+      const estimatedTotal = Number(order.totalMinor) + Number(delivery.quotedFeeMinor);
+      quoteLines.push(
+        (delivery.deliveryMethod === "pickup" ? "Modalidad: recogida" : "Entrega en: " + delivery.destinationArea),
+        "Costo de entrega: " + formatMoney(delivery.quotedFeeMinor, delivery.currencyCode, order.minorUnit),
+        "Total estimado: " + formatMoney(estimatedTotal, order.currencyCode, order.minorUnit),
+      );
+      if (delivery.estimatedMinDays != null) quoteLines.push("Plazo comunicado: " + delivery.estimatedMinDays + "–" + delivery.estimatedMaxDays + " día(s).");
+      quoteLines.push("Esta cotización requiere tu confirmación; todavía no representa una venta ni un pago.");
+    } else {
+      quoteLines.push("Estamos verificando la modalidad y el costo de entrega antes de confirmar el total.");
+    }
+    link.href = "https://wa.me/" + digits + "?text=" + encodeURIComponent(quoteLines.join("\n"));
     link.target = "_blank";
     link.rel = "noopener noreferrer";
     customerCard.append(link);
@@ -399,8 +415,21 @@ function renderDetail(order, reservation, delivery) {
     row.append(copy, node("strong", "", formatMoney(item.lineTotalMinor, item.currencyCode, item.minorUnit)));
     itemsSection.append(row);
   }
+  if (delivery) {
+    const deliveryAmount = Number(delivery.quotedFeeMinor);
+    const deliveryLine = node("div", "public-order-total");
+    deliveryLine.append(
+      node("span", "", delivery.deliveryMethod === "pickup" ? "Recogida" : "Costo de entrega"),
+      node("strong", "", formatMoney(deliveryAmount, delivery.currencyCode, order.minorUnit)),
+    );
+    itemsSection.append(deliveryLine);
+  }
   const total = node("div", "public-order-total");
-  total.append(node("span", "", "Total registrado"), node("strong", "", formatMoney(order.totalMinor, order.currencyCode, order.minorUnit)));
+  const estimatedTotal = Number(order.totalMinor) + Number(delivery?.quotedFeeMinor || 0);
+  total.append(
+    node("span", "", delivery ? "Total estimado" : "Subtotal de productos"),
+    node("strong", "", formatMoney(estimatedTotal, order.currencyCode, order.minorUnit)),
+  );
   itemsSection.append(total);
   host.append(itemsSection);
 
