@@ -125,7 +125,7 @@ function renderList() {
     top.append(statusBadge(order.status));
     const customer = node("div", "public-order-list-bottom");
     customer.append(node("span", "", order.customer?.name || "Cliente sin nombre"));
-    customer.append(node("strong", "", formatMoney(order.totalMinor, order.currencyCode)));
+    customer.append(node("strong", "", formatMoney(order.totalMinor, order.currencyCode, order.minorUnit)));
     button.append(top, customer, node("small", "", formatDate(order.createdAt) + " · " + order.unitCount + " unidad(es)"));
     host.append(button);
   }
@@ -214,11 +214,11 @@ function renderDetail(order, reservation) {
 
   const customer = order.customer || {};
   const customerLines = [
-    customer.name || "Nombre no registrado",
-    customer.phone || "Teléfono no registrado",
-    customer.email || "Sin correo electrónico",
-    customer.address || "Dirección pendiente",
-    customer.note ? "Indicaciones: " + customer.note : "Sin indicaciones adicionales",
+    "Nombre: " + (customer.name || "No registrado"),
+    "WhatsApp: " + (customer.phone || "No registrado"),
+    "Correo: " + (customer.email || "No registrado"),
+    "Dirección: " + (customer.address || "Pendiente"),
+    customer.note ? "Indicaciones: " + customer.note : "Indicaciones: Ninguna",
   ];
   const customerCard = renderInfoCard("Datos del cliente", customerLines);
   const digits = String(customer.phone || "").replace(/\D/gu, "");
@@ -244,7 +244,7 @@ function renderDetail(order, reservation) {
     itemsSection.append(row);
   }
   const total = node("div", "public-order-total");
-  total.append(node("span", "", "Total registrado"), node("strong", "", formatMoney(order.totalMinor, order.currencyCode)));
+  total.append(node("span", "", "Total registrado"), node("strong", "", formatMoney(order.totalMinor, order.currencyCode, order.minorUnit)));
   itemsSection.append(total);
   host.append(itemsSection);
 
