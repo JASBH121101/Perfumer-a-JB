@@ -685,3 +685,16 @@ El segundo workflow confirmó que QA-001 quedó corregida: la medición del cat�
 - Próximo paso: volver a ejecutar la suite de imagen/PDF y la certificación JB Expert QA sobre el HEAD con las cuatro expectativas actualizadas. La matriz visual debe confirmar que el asesor ya no se superpone a los filtros en escritorio y tema oscuro.
 
 **Protección de alcance:** PR #229/#230 siguen abiertas en draft y sin fusionar. Sin despliegue, sin cambios a `main`, sin escrituras en Neon/R2 y sin aplicar `0020_product_templates.sql`.
+
+#### CHECKPOINT — Bloque 2 / alineación de auditoría de creación de categorías — 2026-12-08
+
+**Estado:** ASSERTION DE QA CORREGIDA / RECERTIFICACIÓN PENDIENTE.
+
+- JB Expert QA run `48141225315` terminó **FAILURE** en `scripts/audit-admin-catalog-settings.mjs`, después de completar las pruebas de contrato, Worker, JB Expert QA, Chromium, rendimiento/accesibilidad, auditoría responsive, matriz de módulos Admin, PWA y matriz visual de catálogo.
+- El flujo real de Admin ya crea categorías enviando `{ name, templateId }` y confirma con el mensaje `Categoría creada con su plantilla de producto.`; el formulario `public/admin/index.html` incluye el selector `#category-template`.
+- La auditoría estaba esperando el texto antiguo `Categoría creada.`, que ya no coincide con el mensaje vigente. Los logs confirman que la operación POST de categoría se realizó y que el fallo ocurrió únicamente al esperar el texto obsoleto.
+- Se actualizó la aserción de Playwright para esperar el mensaje real del flujo actual. No se modificó el comportamiento de producción ni se relajó el criterio funcional.
+- Commit de reparación de QA: `d40c540b9f0c9205f5762af4001131ac595761be`.
+- Siguiente paso: ejecutar de nuevo la certificación sobre este HEAD y exigir que continúen las pruebas de navegación/historial, pedido WhatsApp/PDF, responsive/accesibilidad y PDF A4. Bloque 2 no se declara certificado hasta completar todo con éxito.
+
+**Protección de alcance:** PR #229/#230 permanecen abiertas en draft y sin merge. Sin despliegue, sin cambios a `main`, sin escrituras en Neon/R2 y sin aplicar `0020_product_templates.sql`.
