@@ -319,29 +319,21 @@ test("PDF remains compatible when no cover image is passed", () => {
   assert.doesNotMatch(html, /@page :first/u);
 });
 
-test("public storefront uses compact, CTA-free desktop and mobile hero artwork", () => {
+test("public storefront uses compact generic JB hero artwork with a responsive mobile crop", () => {
   const storefront = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
-  const hero = readFileSync(new URL("../public/assets/hero-perfumeria-jb.svg", import.meta.url), "utf8");
-  const mobileHero = readFileSync(new URL("../public/assets/hero-perfumeria-jb-mobile.svg", import.meta.url), "utf8");
+  const hero = readFileSync(new URL("../public/assets/hero-tienda-jb.svg", import.meta.url), "utf8");
   const styles = readFileSync(new URL("../public/assets/styles.css", import.meta.url), "utf8");
   assert.equal(storefront.includes('<header class="site-header">'), false);
   assert.equal(storefront.includes('class="header-link"'), false);
   assert.equal(storefront.includes(">Panel "), false);
-  assert.ok(storefront.includes('<picture class="hero-image-picture">'));
-  assert.ok(storefront.includes('hero-perfumeria-jb-mobile.svg?v=20261205-compact-hero-v1'));
-  assert.ok(storefront.includes('hero-perfumeria-jb.svg?v=20261205-compact-hero-v1'));
+  assert.match(storefront, /<section class="hero hero-image hero-brand"/u);
+  assert.ok(storefront.includes('src="./assets/hero-tienda-jb.svg"'));
+  assert.ok(storefront.includes('alt="JB. Calidad, elegancia y selección."'));
   assert.ok(storefront.includes('width="1000" height="440"'));
   assert.ok(hero.includes('viewBox="0 0 1000 440"'));
-  assert.ok(mobileHero.includes('viewBox="0 0 750 760"'));
-  assert.ok(hero.includes("PERFUMERÍA <tspan"));
-  assert.ok(hero.includes("JB</tspan>"));
-  assert.ok(hero.includes("INSPIRACIONES"));
-  assert.ok(hero.includes("Fragancias de"));
-  assert.ok(hero.includes("inspiración"));
-  assert.ok(hero.includes("para vos"));
-  assert.ok(hero.includes("Encontrá tu aroma favorito"));
-  assert.doesNotMatch(hero, /Explorar catálogo|Asesoría de fragancias/u);
-  assert.doesNotMatch(mobileHero, /Explorar catálogo|Asesoría de fragancias/u);
+  assert.match(hero, /<title[^>]*>Calidad, elegancia y selección<\/title>/u);
+  assert.ok(hero.includes("DESCUBRÍ NUESTRA SELECCIÓN"));
+  assert.doesNotMatch(hero, /Perfumería|fragancias|inspiraciones|decants|body mist/iu);
   assert.doesNotMatch(storefront, /hero-image-hotspot|hero-buttons\.css/u);
   assert.ok(styles.includes("aspect-ratio:750/760"));
   assert.ok(styles.includes("aspect-ratio:1000/440"));
@@ -373,22 +365,18 @@ test("PDF cover remains a valid optimized AVIF asset", () => {
   assert.equal(bytes.length, 32815);
 });
 
-test("storefront hero keeps its core brand copy in a compact SVG without call-to-action artwork", () => {
-  const hero = readFileSync(new URL("../public/assets/hero-perfumeria-jb.svg", import.meta.url), "utf8");
-  const mobileHero = readFileSync(new URL("../public/assets/hero-perfumeria-jb-mobile.svg", import.meta.url), "utf8");
+test("storefront hero keeps the generic JB promise in a compact SVG without embedded product imagery", () => {
+  const hero = readFileSync(new URL("../public/assets/hero-tienda-jb.svg", import.meta.url), "utf8");
   assert.match(hero, /viewBox="0 0 1000 440"/u);
-  assert.match(hero, /<title[^>]*>Perfumería JB — Fragancias de inspiración<\/title>/u);
-  assert.match(hero, /INSPIRACIONES/u);
-  assert.match(hero, /Fragancias de/u);
-  assert.match(hero, /inspiración/u);
-  assert.match(hero, /para vos/u);
-  assert.match(hero, /Encontrá tu aroma favorito/u);
-  assert.doesNotMatch(hero, /Explorar catálogo|Asesoría de fragancias/u);
-  assert.doesNotMatch(mobileHero, /Explorar catálogo|Asesoría de fragancias/u);
-  assert.doesNotMatch(hero, /<image\s+href=|bottle|flower|frasco|flor/iu);
+  assert.match(hero, /<title[^>]*>Calidad, elegancia y selección<\/title>/u);
+  assert.match(hero, /Calidad, elegancia/u);
+  assert.match(hero, /y selección\./u);
+  assert.match(hero, /DESCUBRÍ NUESTRA SELECCIÓN/u);
+  assert.doesNotMatch(hero, /Perfumería|fragancias|inspiraciones|decants|body mist/iu);
+  assert.doesNotMatch(hero, /<image\s+href=/u);
 });
 
-test("public metadata describes only fragrance inspirations", () => {
+test("public metadata describes the general JB store without limiting it to fragrances", () => {
   const storefront = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
   const head = storefront.slice(0, storefront.indexOf("</head>"));
   const descriptionLines = head.split(String.fromCharCode(10)).filter(line =>
@@ -396,8 +384,9 @@ test("public metadata describes only fragrance inspirations", () => {
   );
   assert.equal(descriptionLines.length, 2);
   for (const line of descriptionLines) {
-    assert.match(line, /fragancias? de inspiración/u);
-    assert.doesNotMatch(line, /originales|body mist|sets|decants/iu);
+    assert.match(line, /selección de productos/u);
+    assert.match(line, /disponibilidad|atención personalizada/u);
+    assert.doesNotMatch(line, /perfumería|fragancias|body mist|sets|decants/iu);
   }
 });
 
