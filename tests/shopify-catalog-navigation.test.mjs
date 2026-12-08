@@ -82,7 +82,7 @@ test("collection navigation and product sharing are connected to the storefront"
   const productDetail = await readFile(new URL("../public/assets/product-detail-page.mjs", import.meta.url), "utf8");
   const css = await readFile(new URL("../public/assets/shopify-catalog.css", import.meta.url), "utf8");
   assert.ok(html.includes('id="collection-navigation"'));
-  assert.ok(html.includes("shopify-catalog.css?v=20261205-audience-recommendations-v1"));
+  assert.ok(html.includes("shopify-catalog.css?v=20261208-collection-navigation-contrast-v2"));
   assert.match(store, /renderCollectionNavigation(data.collections || [])/u);
   assert.match(store, /history.pushState/u);
   assert.match(store, /jbProductPage: false/u);
@@ -92,6 +92,10 @@ test("collection navigation and product sharing are connected to the storefront"
   assert.doesNotMatch(productDetail, /id="copy-product-link"/u);
   assert.match(productDetail, /id="share-product-link"/u);
   assert.match(css, /\.collection-nav-link\[aria-pressed="true"\]/u);
+  assert.match(css, /\.collection-nav-link\{[^}]*border:1px solid #9a875f[^}]*font-size:12px/su);
+  assert.match(css, /\.collection-nav-link:focus-visible\{[^}]*outline:3px solid #9a875f/su);
+  assert.match(css, /\.collection-nav-link\.is-active,[\s\S]*?border-color:#9a875f/);
+  assert.match(css, /\.collection-nav-link\.is-active,[\s\S]*?background:#171411/);
 });
 
 
@@ -118,9 +122,11 @@ test("Shopify mobile product cards keep inspiration, availability and action lab
   const { readFile } = await import("node:fs/promises");
   const styles = await readFile(new URL("../public/assets/styles.css", import.meta.url), "utf8");
   const sharing = await readFile(new URL("../public/assets/catalog-sharing.css", import.meta.url), "utf8");
+  const mobileCatalog = await readFile(new URL("../public/assets/catalog-mobile-performance.css", import.meta.url), "utf8");
   assert.ok(styles.includes(".product-info .product-inspiration{font-size:12px!important;}"));
   assert.ok(styles.includes(".product-bottom .text-link{font-size:12px;}"));
   assert.ok(sharing.includes(".product-availability{font-size:12px}"));
+  assert.ok(mobileCatalog.includes(".product-availability{padding:4px 8px;font-size:12px}"));
 });
 
 
