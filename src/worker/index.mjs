@@ -2,9 +2,10 @@ import { normalizeStorefrontSettings } from "../domain/storefront-settings.mjs";
 import { createCatalogApplication, PurchasePaymentConflictError, PurchaseStateConflictError } from "../application/catalog-application.mjs";
 import { PostgresCatalogRepository } from "../platform/postgres-catalog-repository.mjs";
 import { PostgresInventoryReservationRepository, InventoryReservationConflictError, InventoryReservationStockError } from "../platform/postgres-inventory-reservation-repository.mjs";
+import { PostgresPublicOrderRepository, PublicOrderConflictError, PublicOrderProductError, PublicOrderStockError } from "../platform/postgres-public-order-repository.mjs";
 import { InventoryStockConflictError } from "../domain/inventory-errors.mjs";
 import { NeonDatabase } from "../platform/neon-database.mjs";
-import { checkOwnerAuthRateLimit, checkPublicCatalogRateLimit, checkPublicAnalyticsRateLimit, checkPublicAdvisorRateLimit, checkPublicMediaRateLimit } from "./security-guard.mjs";
+import { checkOwnerAuthRateLimit, checkPublicCatalogRateLimit, checkPublicAnalyticsRateLimit, checkPublicAdvisorRateLimit, checkPublicMediaRateLimit, checkPublicOrderRateLimit } from "./security-guard.mjs";
 import { normalizeAnalyticsEvent } from "../domain/jb-analytics.mjs";
 import { PostgresAnalyticsRepository } from "../platform/postgres-analytics-repository.mjs";
 import { applyCloudflareWorkerSecurityHeaders } from "../security/jb-security-guard/cloudflare-worker-security-headers.js";
@@ -862,6 +863,27 @@ export async function handleRequest(request, env, { clock } = {}) {
     const advice = await application.adviseFragrance(body);
     return json({ success: true, ...advice });
   }
+  if (url.pathname === "/api/public-orders" && request.method === "POST") {
+    assertSameOrigin(request, url, env);
+    const body = await readJson(request);
+    const database = requireDatabase(env);
+    try {
+      const result = await new PostgresPublicOrderRepository(database, { clock: () => now })
+        .createFromPublicRequest(body);
+      return json({ success: true, order: result.order, created: result.created }, result.created ? 201 : 200);
+    } catch (error) {
+      if (error instanceof PublicOrderConflictError) {
+        throw new HttpError(409, "public_order_idempotency_conflict", error.message);
+      }
+      if (error instanceof PublicOrderProductError) {
+        throw new HttpError(409, "public_order_product_unavailable", error.message);
+      }
+      if (error instanceof PublicOrderStockError) {
+        throw new HttpError(409, "public_order_stock_changed", error.message);
+      }
+      throw error;
+    }
+  }
   if (url.pathname === "/api/catalog" && request.method === "GET") {
     const database = requireDatabase(env);
     const application = createCatalogApplication({ repository: new PostgresCatalogRepository(database) });
@@ -910,6 +932,11 @@ export default {
 
       if (request.method === "GET" && (url.pathname === "/api/catalog" || url.pathname.startsWith("/api/catalog/"))) {
         const rateLimitResponse = await checkPublicCatalogRateLimit(request, env || {});
+        if (rateLimitResponse) return secureResponse(rateLimitResponse, request, env || {}, requestStartedAt);
+      }
+
+      if (request.method === "POST" && url.pathname === "/api/public-orders") {
+        const rateLimitResponse = await checkPublicOrderRateLimit(request, env || {});
         if (rateLimitResponse) return secureResponse(rateLimitResponse, request, env || {}, requestStartedAt);
       }
 
