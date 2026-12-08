@@ -461,3 +461,104 @@ test("availability is persisted and preserved or changed correctly when editing 
   assert.equal(state.product.attributes.availability, "available");
 });
 
+
+
+test("general product template supports clothing and preserves catalog category binding", () => {
+  const clothingCategory = {
+    id: "cat-clothing", name: "Ropa", slug: "ropa", templateId: "general-products", isActive: true,
+  };
+  const form = getAdminProductFormDefinition({
+    categoryId: "general-products",
+    catalogCategories: [clothingCategory],
+    currencies,
+  });
+  assert.ok(form.productTypes.includes("clothing"));
+  assert.ok(form.fields.some(field => field.key === "size" && field.searchable));
+  assert.ok(form.fields.some(field => field.key === "condition" && field.options.includes("Nuevo")));
+
+  const product = prepareAdminProduct({
+    id: "shirt-001",
+    name: "Camiseta JB",
+    categoryId: "general-products",
+    catalogCategoryId: "cat-clothing",
+    productType: "clothing",
+    status: "published",
+    attributes: { brand: "JB", size: "M", condition: "Nuevo", color: "Negro", weight: 0.25 },
+    prices: { USD: 29 },
+    purchaseCost: 12,
+    purchaseCostCurrencyCode: "USD",
+    stockQuantity: 4,
+  }, {
+    catalogCategories: [clothingCategory],
+    currencies,
+    primaryCurrency: "USD",
+  });
+  assert.equal(product.categoryId, "general-products");
+  assert.equal(product.productType, "clothing");
+  assert.equal(product.catalogCategoryId, "cat-clothing");
+  assert.equal(product.attributes.size, "M");
+  assert.equal(product.attributes.availability, "available");
+});
+
+test("category creation validates registered template IDs and keeps explicit mappings", async () => {
+  const template = {
+    id: "clothing",
+    name: "Ropa",
+    version: 1,
+    productTypes: ["clothing"],
+    groups: [{ id: "apparel", name: "Prenda", fields: [
+      { key: "size", label: "Talla", type: "select", options: ["S", "M", "L"], required: true },
+    ] }],
+  };
+  const saved = [];
+  const repository = {
+    listCategories: async () => [],
+    listProductTemplates: async () => [template],
+    saveCategory: async category => { saved.push(category); return category; },
+  };
+  const category = await createAdminCategory({
+    repository,
+    input: { name: "Ropa", templateId: "clothing" },
+    idFactory: () => "cat-clothing",
+  });
+  assert.equal(category.templateId, "clothing");
+  assert.equal(saved[0].templateId, "clothing");
+  await assert.rejects(
+    () => createAdminCategory({ repository, input: { name: "Electrónica", templateId: "missing-template" } }),
+    /registered product template/u,
+  );
+});
+
+test("custom registered templates can validate custom product attributes without perfume assumptions", () => {
+  const template = {
+    id: "clothing",
+    name: "Ropa",
+    version: 1,
+    productTypes: ["clothing"],
+    groups: [{ id: "apparel", name: "Prenda", fields: [
+      { key: "size", label: "Talla", type: "select", options: ["S", "M", "L"], required: true },
+      { key: "fabric", label: "Tela", type: "text", searchable: true },
+      { key: "internalSupplierCode", label: "Código interno", type: "text", showPublic: false },
+    ] }],
+  };
+  const product = prepareAdminProduct({
+    id: "shirt-002",
+    name: "Polo",
+    categoryId: "clothing",
+    catalogCategoryId: "cat-clothing",
+    productType: "clothing",
+    status: "published",
+    attributes: { size: "L", fabric: "Algodón", internalSupplierCode: "SUP-002" },
+    prices: { USD: 35 },
+    purchaseCost: 18,
+    purchaseCostCurrencyCode: "USD",
+    stockQuantity: 2,
+  }, {
+    catalogCategories: [{ id: "cat-clothing", name: "Ropa", slug: "ropa", templateId: "clothing", isActive: true }],
+    currencies,
+    primaryCurrency: "USD",
+    productTemplates: [template],
+  });
+  assert.equal(product.attributes.size, "L");
+  assert.equal(product.attributes.fabric, "Algodón");
+});
