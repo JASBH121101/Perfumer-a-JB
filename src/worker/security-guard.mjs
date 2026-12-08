@@ -161,3 +161,12 @@ export function checkPublicAnalyticsRateLimit(request, env) {
     scope: "analytics-ingest",
   });
 }
+
+/** Separate, fail-closed public budget for persisting customer WhatsApp requests. */
+export function checkPublicOrderRateLimit(request, env) {
+  return checkPublicRateLimit(request, env, {
+    bindingName: "CATALOG_RATE_LIMIT",
+    namespace: "perfumeria-jb-public",
+    scope: "public-order-submit",
+  });
+}
