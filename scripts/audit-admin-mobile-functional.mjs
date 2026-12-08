@@ -1135,6 +1135,65 @@ try{
 
   await page.locator('.admin-nav [data-admin-nav="settings"]').click();
   await openOperationView("settings","account");
+  // Persist a synthetic storefront request and exercise the complete order/reservation lifecycle in the Admin inbox.
+  await page.locator('.admin-nav [data-admin-nav="catalog"]').click();
+  await page.locator('#products-table [data-edit="qa-product-1"]').click();
+  await page.locator("#product-form").waitFor({state:"visible"});
+  await page.locator('#product-form [name="status"]').selectOption("published");
+  await page.locator("#product-form button[type=submit]").click();
+  await page.locator("#product-form").waitFor({state:"hidden"});
+  await page.locator("#product-status-filter").selectOption("published");
+  await page.locator('#products-table [data-edit="qa-product-1"]').waitFor({state:"visible"});
+  const publicOrderSeed=await page.evaluate(async()=>{
+    const response=await fetch("/api/public/orders",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({
+        idempotencyKey:"qa-admin-inbox-order-20261208-001",
+        currencyCode:"NIO",
+        customer:{name:"QA Inbox Customer",phone:"+50588887777",email:"qa-inbox@example.test",address:"Granada QA",note:"Solicitud sintética para auditoría"},
+        items:[{productId:"qa-product-1",quantity:1}],
+      }),
+    });
+    return {status:response.status,body:await response.json()};
+  });
+  assert.equal(publicOrderSeed.status,201,"A published synthetic product must create a persisted storefront request");
+  assert.ok(publicOrderSeed.body.order?.id,"Persisted public request must return an order ID");
+  check("Public catalog request is persisted with synthetic customer details before Admin processing");
+  await page.locator('.admin-nav [data-admin-nav="orders"]').click();
+  await page.locator("#public-orders-list").waitFor({state:"visible"});
+  const orderButton=page.locator('[data-order-id="'+publicOrderSeed.body.order.id+'"]');
+  await orderButton.waitFor({state:"visible"});
+  await orderButton.click();
+  await page.locator("#public-order-detail").waitFor({state:"visible"});
+  assert.match(await page.locator("#public-order-detail").innerText(),/QA Inbox Customer/u);
+  assert.match(await page.locator("#public-order-detail").innerText(),/QA Perfume CRUD Edited/u);
+  check("Admin order inbox lists persisted requests and shows customer/product snapshots");
+
+  const submitInboxTransition=async(toStatus,reason,label)=>{
+    await page.locator('#public-order-status-form [name="toStatus"]').selectOption(toStatus);
+    await page.locator('#public-order-status-form [name="reason"]').fill(reason);
+    await page.locator('#public-order-status-form button[type="submit"]').click();
+    await page.waitForFunction(expected=>document.querySelector("#public-order-detail")?.textContent.includes(expected),label,{timeout:10000});
+  };
+  await submitInboxTransition("reviewing","Verificar datos y disponibilidad","En revisión");
+  await submitInboxTransition("awaiting_customer_acceptance","Confirmar con el cliente","Pendiente de confirmación");
+  await submitInboxTransition("accepted","Cliente confirmó la solicitud; reservar existencias","Aceptado");
+  await page.waitForFunction(()=>document.querySelector("#public-order-detail")?.textContent.includes("Activa"),null,{timeout:10000});
+  check("Accepting a public order atomically changes status and creates its inventory reservation");
+
+  await page.locator('[data-reservation-action="commit"]').click();
+  await page.waitForFunction(()=>document.querySelector("#public-order-detail")?.textContent.includes("Comprometida"),null,{timeout:10000});
+  await page.locator('[data-reservation-action="return-pending"]').click();
+  await page.waitForFunction(()=>document.querySelector("#public-order-detail")?.textContent.includes("Devolución pendiente"),null,{timeout:10000});
+  await page.locator('#public-order-restock-form [name="verificationReference"]').fill("QA-RETURN-VERIFIED-001");
+  await page.locator('#public-order-restock-form button[type="submit"]').click();
+  await page.waitForFunction(()=>document.querySelector("#public-order-detail")?.textContent.includes("Reposición verificada"),null,{timeout:10000});
+  check("Reservation commit, return-pending and physically verified restock restore the stock ledger safely");
+
+  await submitInboxTransition("cancelled","Solicitud de prueba cerrada después de verificar la devolución","Cancelado");
+  assert.match(await page.locator("#public-order-detail").innerText(),/Cancelado/u);
+  check("Admin inbox records the final cancellation after verified inventory return");
   await page.locator("#logout-button").waitFor({state:"visible"});
   await page.locator("#logout-button").click();
   await page.waitForFunction(()=>document.querySelector("#login-panel")&&!document.querySelector("#login-panel").hidden);
@@ -1277,8 +1336,18 @@ try{
     (/^\/api\/admin\/operating-expenses\/[^/]+$/u.test(item.path)&&item.method==="DELETE") ||
     (item.path==="/api/admin/cash-register/open"&&item.method==="POST") ||
     (item.path==="/api/admin/cash-register/movements"&&item.method==="POST") ||
-    (item.path==="/api/admin/cash-register/close"&&item.method==="POST");
-  assert.ok(result.apiMutations.every(allowedSyntheticWrite),"Only synthetic auth, product/customer CRUD, in-memory order and operating expense writes may mutate in this audit");
+    (item.path==="/api/admin/cash-register/close"&&item.method==="POST") ||
+    (item.path==="/api/public/orders"&&item.method==="POST") ||
+    (/^\\/api\\/admin\\/public-orders\\/[^/]+\\/status$/u.test(item.path)&&item.method==="PATCH"&&Boolean(item.authorization)) ||
+    (/^\\/api\\/admin\\/inventory-reservations\\/[^/]+\\/(commit|release|return-pending|restock)$/u.test(item.path)&&item.method==="POST"&&Boolean(item.authorization));
+  assert.ok(result.apiMutations.every(allowedSyntheticWrite),"Only explicit synthetic auth, CRUD, sales, public-order and inventory lifecycle writes may mutate in this audit");
+  const publicOrderWrites=result.apiMutations.filter(item=>item.path==="/api/public/orders");
+  const orderStatusWrites=result.apiMutations.filter(item=>/^\\/api\\/admin\\/public-orders\\/[^/]+\\/status$/u.test(item.path));
+  const reservationLifecycleWrites=result.apiMutations.filter(item=>/^\\/api\\/admin\\/inventory-reservations\\/[^/]+\\/(commit|return-pending|restock)$/u.test(item.path));
+  assert.ok(publicOrderWrites.some(item=>item.method==="POST"&&!item.authorization),"Public storefront request is persisted through the public endpoint");
+  assert.ok(orderStatusWrites.length>=4&&orderStatusWrites.every(item=>item.method==="PATCH"&&Boolean(item.authorization)),"Admin order status transitions must be authenticated");
+  assert.ok(reservationLifecycleWrites.some(item=>item.path.endsWith("/commit"))&&reservationLifecycleWrites.some(item=>item.path.endsWith("/return-pending"))&&reservationLifecycleWrites.some(item=>item.path.endsWith("/restock"))&&reservationLifecycleWrites.every(item=>Boolean(item.authorization)),"Inventory commit, return and restock must be authenticated");
+
   const cashWrites=result.apiMutations.filter(item=>item.path.startsWith("/api/admin/cash-register/"));
   assert.deepEqual(cashWrites.map(item=>item.path),[
     "/api/admin/cash-register/open",
