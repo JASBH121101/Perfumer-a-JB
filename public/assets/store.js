@@ -5,7 +5,7 @@ import { initializeProductHistoryNavigation } from "./product-history-navigation
 import { frameProductImages } from "./product-image-framing-ui.js?v=20261205-neutral-framing-v2";
 import { buildProductInquiryMessage, getAvailabilityPresentation } from "./catalog-sharing.mjs?v=20261205-availability-normalization-v1";
 import { initializeCatalogCommercialUI } from "./catalog-commercial-ui.mjs?v=20261206-jb-analytics-g2-v2";
-import { initializeProductDetailPage } from "./product-detail-page.mjs?v=20261206-jb-analytics-g2-v2";
+import { initializeProductDetailPage } from "./product-detail-page.mjs?v=20261208-multicategory-details-v1";
 import { resolvePdfDesign } from "./campaign-templates.js?v=20261205-seasonal-visual-system-v1";
 import {
   buildShopifyCatalogUrl,
