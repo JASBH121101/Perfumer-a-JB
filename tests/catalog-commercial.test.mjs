@@ -5,7 +5,6 @@ import {
   buildCatalogOrderMessage,
   buildCatalogOrderWhatsAppUrl,
 } from "../public/assets/catalog-commercial.mjs";
-
 const items = [
   {
     name: "Amber Night",
@@ -24,7 +23,6 @@ const items = [
     url: "https://perfumeria-jb.pages.dev/?producto=yara-candy",
   },
 ];
-
 test("commercial order message includes public order details and never internal inventory or cost fields", () => {
   const message = buildCatalogOrderMessage(items, {
     catalogUrl: "https://perfumeria-jb.pages.dev/",
@@ -37,7 +35,6 @@ test("commercial order message includes public order details and never internal 
   assert.match(message, /no confirma una compra ni un pago/u);
   assert.doesNotMatch(message, /stockQuantity|purchaseCost|350/u);
 });
-
 test("commercial order URL validates the phone and encodes the customer request", () => {
   const url = buildCatalogOrderWhatsAppUrl("+505 8888 7777", items, {
     catalogUrl: "https://perfumeria-jb.pages.dev/",
@@ -46,13 +43,11 @@ test("commercial order URL validates the phone and encodes the customer request"
   assert.match(decodeURIComponent(url), /Amber Night × 2/u);
   assert.throws(() => buildCatalogOrderWhatsAppUrl("123", items), /8 y 15 dígitos/u);
 });
-
 test("out-of-stock products cannot enter a customer order request", () => {
   assert.throws(() => buildCatalogOrderMessage([
     { name: "Agotado", quantity: 1, availability: "out_of_stock" },
   ]), /no se puede incluir/u);
 });
-
 test("order helper rejects invalid quantities and unsafe product URLs", () => {
   assert.throws(() => buildCatalogOrderMessage([
     { name: "Perfume", quantity: 0, availability: "available" },
@@ -62,7 +57,6 @@ test("order helper rejects invalid quantities and unsafe product URLs", () => {
   ]);
   assert.doesNotMatch(message, /javascript:/u);
 });
-
 test("public storefront exposes WhatsApp ordering while PDF generation stays in Admin", () => {
   const html = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
   const store = readFileSync(new URL("../public/assets/store.js", import.meta.url), "utf8");
@@ -74,15 +68,13 @@ test("public storefront exposes WhatsApp ordering while PDF generation stays in 
   assert.match(html, /id="order-customer-form"/u);
   assert.match(html, /id="order-customer-consent"/u);
   assert.match(html, /id="send-order-whatsapp"/u);
-  assert.match(html, /catalog-commercial\.css\?v=20261205-order-only-layout-v1/u);
+  assert.match(html, /catalog-commercial\.css\?v=20261208-order-submission-v1/u);
   assert.doesNotMatch(commercialUi, /filterCatalogProductsForPdf|catalog-pdf\\.js|openPublicCatalogPdf/u);
   assert.match(store, /initializeCatalogCommercialUI/u);
-  assert.match(store, /submitOrder:\\s*body => postRequest\\("\/public-orders", body\\)/u);
   assert.match(commercialUi, /customer\\.consent/u);
   assert.match(commercialUi, /idempotencyKey/u);
   assert.match(store, /submitOrder:\s*body => postRequest\("\/public-orders", body\)/u);
   assert.match(commercialUi, /customer\.consent/u);
-  assert.match(commercialUi, /idempotencyKey/u);
   const admin = readFileSync(new URL("../public/admin/index.html", import.meta.url), "utf8");
   assert.match(admin, /id="export-pdf"[^>]*>Generar PDF/u);
   assert.match(commercialUi, /buildCatalogOrderWhatsAppUrl/u);
@@ -94,7 +86,6 @@ test("public storefront exposes WhatsApp ordering while PDF generation stays in 
   assert.match(css, /overscroll-behavior:\s*contain/u);
   assert.match(css, /touch-action:\s*pan-y/u);
 });
-
 test("saved order reference and customer contact are included in WhatsApp without exposing secondary contacts", () => {
   const url = buildCatalogOrderWhatsAppUrl("+505 8888 7777", items, {
     catalogUrl: "https://perfumeria-jb.pages.dev/",
@@ -110,7 +101,6 @@ test("saved order reference and customer contact are included in WhatsApp withou
   assert.match(message, /WhatsApp de contacto: \+50587776666/u);
   assert.doesNotMatch(message, /purchaseCost|stockQuantity|50586665555/u);
 });
-
 test("customer phone normalizer strips punctuation and rejects malformed numbers", () => {
   const url = buildCatalogOrderWhatsAppUrl("+505 8888 7777", items, {
     customerPhone: "+505 (8777) 6666",
