@@ -47,7 +47,7 @@ test("only supported public templates and seasonal campaigns are accepted", () =
   assert.throws(() => normalizeStorefrontSettings({ campaignId: "unknown" }), /campaña/u);
 });
 
-test("legacy storefront settings remain compatible and gain the default JB brand", () => {
+test("legacy storefront settings gain the default JB brand and transition to dark luxury", () => {
   const normalized = normalizeStorefrontSettings({
     template: "classic",
     campaignId: "none",
@@ -56,7 +56,7 @@ test("legacy storefront settings remain compatible and gain the default JB brand
     startsAt: null,
     endsAt: null,
   });
-  assert.equal(normalized.template, "classic");
+  assert.equal(normalized.template, "luxury");
   assert.equal(normalized.brandMark, "JB");
   assert.equal(normalized.brandName, "");
   assert.equal(normalized.brandTagline, "Calidad, elegancia y selección.");
