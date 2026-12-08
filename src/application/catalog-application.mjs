@@ -1,4 +1,5 @@
 import { normalizeStorefrontSettings, resolvePublicStorefrontSettings } from "../domain/storefront-settings.mjs";
+import { normalizeProductTemplateDefinition } from "../domain/product-template-registry.mjs";
 import { normalizeCatalogSettings } from "../domain/catalog-settings.mjs";
 import { DEFAULT_CURRENCY_SETTINGS, normalizeCurrencySettings } from "../domain/currency-settings.mjs";
 import { buildFragranceAdvice } from "../advisor/fragrance/advisor.mjs";
@@ -798,6 +799,14 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
 
     async createCategory(input) {
       return createAdminCategory({ repository, input, idFactory });
+    },
+
+    async saveProductTemplate(input) {
+      if (typeof repository.saveProductTemplate !== "function") {
+        throw new Error("Product template persistence is not available in this repository");
+      }
+      const template = normalizeProductTemplateDefinition(input);
+      return repository.saveProductTemplate({ ...template, isActive: input?.isActive !== false });
     },
 
     async setCategoryActive(categoryId, isActive) {
