@@ -183,8 +183,8 @@ Actualizar este documento al iniciar un bloque, después de avances sustanciales
 | 4 | Modelo de pedidos públicos, ítems, eventos y estados | **CERTIFICADO** — PR #232, rama `feature/tienda-jb-block-4-order-domain`, SHA `0f9696dc39cf61dc7bf7caec33454bfbf8ac7cee`; JB Expert QA run `48154215816` SUCCESS (todos los pasos visuales/funcionales y de dependencias) |
 | 5 | Reservas de inventario, expiración y concurrencia | **CERTIFICADO** — PR #234, rama `feature/tienda-jb-block-5-inventory-reservations`, HEAD de código certificado `92b98a0faf0bd3ff3aa1c5c00202dbafe1797412`; JB Expert QA run `48158375804` SUCCESS y smoke API `48158375858` SUCCESS |
 | 6 | Integración del carrito, persistencia de solicitudes y WhatsApp | **CERTIFICADO** — [PR #236](https://github.com/JASBH121101/Perfumer-a-JB/pull/236), HEAD vigente `542e599044a8392ba68891d7ef895fa684c35272`; JB Expert QA run `48169907252`, smoke API run `48169907371` y Product Image Framing run `48169907181`: SUCCESS |
-| 7 | Bandeja administrativa y gestión del ciclo de pedidos | Pendiente |
-| 8 | Entregas, zonas, costos configurables y seguimiento | Pendiente |
+| 7 | Bandeja administrativa y gestión del ciclo de pedidos | **EN CERTIFICACIÓN** — rama `feature/tienda-jb-block-7-admin-order-management` |
+| 8 | Entregas, zonas, costos configurables y seguimiento | **PLANIFICADO** — depende de la certificación del Bloque 7 |
 | 9 | Registro de pagos, conciliación y comprobantes | Pendiente |
 | 10 | Analítica del embudo, atención y políticas posventa | Pendiente |
 | 11 | Roles, permisos y auditoría de personal | Pendiente |
@@ -1065,3 +1065,24 @@ El segundo workflow confirmó que QA-001 quedó corregida: la medición del cat�
 - El commit documental `54e9bfad5109c5188d08ac58a21658dfcf39e3a2` modifica únicamente `README.md`; el código de aplicación es idéntico al HEAD `542e599044a8392ba68891d7ef895fa684c35272` sometido a todos los workflows SUCCESS. La certificación de código corresponde a ese SHA exacto.
 
 **Protección de alcance:** la migración `0023_public_order_customer_details.sql` permanece versionada y no aplicada a Neon. No hubo escrituras en Neon/R2, despliegues ni cambios a `main`. No se realizó merge; PR #236 continúa abierta en draft. El Bloque 7 podrá prepararse apilado sobre la rama canónica actual, tomando como base el código certificado `542e599044a8392ba68891d7ef895fa684c35272` y conservando el commit documental posterior, respetando autorización y secuencia.
+
+
+#### CHECKPOINT — Bloque 7 implementado; certificación pendiente — 2026-12-08
+
+**Rama:** `feature/tienda-jb-block-7-admin-order-management`, apilada sobre `feature/tienda-jb-block-6-cart-persisted-requests` (HEAD base `6d5576129fe8234d7e9dbc2279a7fa2f98cdb6d0`).
+
+**Implementación:**
+- Nueva sección Admin “Pedidos”, con bandeja, búsqueda por referencia/cliente/teléfono/producto y filtro por estado.
+- Expediente individual con contacto, dirección, indicaciones, líneas de producto, importes e historial de eventos.
+- API Admin autenticada: GET `/api/admin/orders`, GET `/api/admin/orders/:id` y POST `/api/admin/orders/:id/status`.
+- El listado devuelve resumen paginado/acotado (máximo 100) y permite estado/consulta.
+- Cambios de estado reutilizan la máquina de estados de `src/domain/public-orders.mjs`, validan el estado previo, registran evento con actor Admin y motivo; una transición inválida se rechaza.
+- Los cambios no generan venta, pago, reserva, descuento de stock ni actualización de datos de Neon/R2 fuera de las operaciones explícitas del endpoint (que por ahora solo cambia el estado y su evento).
+
+**Pruebas añadidas:** `tests/public-order-management.test.mjs` — filtros y límite, estado desconocido, transición válida con evento y rechazo de salto inválido.
+
+**Certificación:** pendiente de ejecutar JB Expert QA, Chromium/Playwright, smoke API y auditoría independiente. No marcar el bloque como certificado hasta que todos los jobs obligatorios terminen SUCCESS. Si falla, reparar solo el alcance que falló y repetir las pruebas afectadas y regresiones.
+
+**Bloque 8:** aún no iniciado. Su alcance será configuración de zonas/tarifas por moneda, asignación de entrega a solicitud y seguimiento logístico con historial, separado del estado comercial. Requiere nueva migración manual; no se aplicará automáticamente.
+
+**Protección:** sin cambios a `main`, sin merge, sin despliegue Pages/Worker, sin migraciones aplicadas y sin escrituras Neon/R2.
