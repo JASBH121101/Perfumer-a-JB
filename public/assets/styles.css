@@ -1684,3 +1684,8 @@ body[data-storefront-campaign]:not([data-storefront-campaign="none"]) .product-c
     width:100%;
   }
 }
+
+/* Keep the desktop advisor clear of the right-aligned catalogue filter row. */
+@media(min-width:901px){
+  .advisor-fab{right:auto;left:8px}
+}
