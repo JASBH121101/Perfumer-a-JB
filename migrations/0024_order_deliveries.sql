@@ -105,3 +105,15 @@ CREATE INDEX IF NOT EXISTS idx_order_deliveries_tracking_reference
   ON order_deliveries(tracking_reference);
 CREATE INDEX IF NOT EXISTS idx_delivery_events_public_sequence
   ON delivery_events(delivery_id, is_public, sequence);
+-- Supporting indexes for currency and logistics-zone/carrier foreign-key lookups.
+CREATE INDEX IF NOT EXISTS idx_delivery_zone_rates_currency
+  ON delivery_zone_rates(currency_code);
+CREATE INDEX IF NOT EXISTS idx_order_deliveries_zone
+  ON order_deliveries(zone_id);
+CREATE INDEX IF NOT EXISTS idx_order_deliveries_carrier
+  ON order_deliveries(carrier_id);
+CREATE INDEX IF NOT EXISTS idx_order_deliveries_currency
+  ON order_deliveries(currency_code);
+-- Block 8 joins by order_id; its UNIQUE constraint already creates the required btree index.
+-- Do not add a redundant duplicate index for order_deliveries(order_id).
+-- These additive indexes are part of this migration and are not applied to production here.
