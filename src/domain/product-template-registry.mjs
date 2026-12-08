@@ -155,11 +155,16 @@ function validateFieldValue(field, value, attributes) {
     case "boolean":
       if (typeof value !== "boolean") throw new TypeError(field.key + " must be boolean");
       break;
-    case "date":
-      if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/u.test(value) || Number.isNaN(Date.parse(value))) {
+    case "date": {
+      if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/u.test(value)) {
+        throw new TypeError(field.key + " must be a valid ISO date");
+      }
+      const parsed = new Date(value + "T00:00:00.000Z");
+      if (Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== value) {
         throw new TypeError(field.key + " must be a valid ISO date");
       }
       break;
+    }
     default:
       throw new TypeError("Unsupported field type: " + field.type);
   }
@@ -170,7 +175,9 @@ export function validateProductTemplateAttributes(attributes, template, { additi
   if (!isRecord(attributes)) throw new TypeError("product.attributes must be an object");
   const normalized = normalizeProductTemplateDefinition(template);
   if (!Array.isArray(additionalFields)) throw new TypeError("additionalFields must be an array");
-  const fields = [...normalized.groups.flatMap(group => group.fields), ...additionalFields];
+  const seenKeys = new Set(normalized.groups.flatMap(group => group.fields.map(field => field.key)));
+  const extensions = additionalFields.map(field => normalizeField(field, seenKeys));
+  const fields = [...normalized.groups.flatMap(group => group.fields), ...extensions];
   const definitions = new Map(fields.map(field => [field.key, field]));
   for (const key of Object.keys(attributes)) {
     if (!definitions.has(key)) throw new TypeError("Unknown product template field: " + key);
