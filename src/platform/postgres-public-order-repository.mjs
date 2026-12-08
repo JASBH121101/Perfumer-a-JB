@@ -168,7 +168,7 @@ export class PostgresPublicOrderRepository {
     );
     if (!row) return null;
     const [items, events] = await Promise.all([
-      this.queryAll("SELECT id, product_id, product_name_snapshot, category_id_snapshot, sku_snapshot, quantity, currency_code, unit_price_minor, line_total_minor, created_at FROM public_order_items WHERE order_id = ? ORDER BY created_at ASC, id ASC", [id]),
+      this.queryAll("SELECT oi.id, oi.product_id, oi.product_name_snapshot, oi.category_id_snapshot, oi.sku_snapshot, oi.quantity, oi.currency_code, oi.unit_price_minor, oi.line_total_minor, oi.created_at, c.minor_unit FROM public_order_items oi INNER JOIN currencies c ON c.code = oi.currency_code WHERE oi.order_id = ? ORDER BY oi.created_at ASC, oi.id ASC", [id]),
       this.queryAll("SELECT id, sequence, from_status, to_status, actor_type, actor_id, reason, metadata_json, created_at FROM public_order_events WHERE order_id = ? ORDER BY sequence ASC", [id]),
     ]);
     return {
@@ -191,7 +191,7 @@ export class PostgresPublicOrderRepository {
       items: items.map(item => ({
         id: item.id, productId: item.product_id ?? null, productName: item.product_name_snapshot,
         categoryId: item.category_id_snapshot ?? null, sku: item.sku_snapshot ?? null,
-        quantity: Number(item.quantity), currencyCode: item.currency_code,
+        quantity: Number(item.quantity), currencyCode: item.currency_code, minorUnit: Number(item.minor_unit ?? 2),
         unitPriceMinor: Number(item.unit_price_minor), lineTotalMinor: Number(item.line_total_minor),
       })),
       events: events.map(event => ({
