@@ -25,5 +25,5 @@ test("dark theme preserves non-text contrast for the public order action", () =>
 
 test("public storefront references the refreshed accessibility CSS cache versions", () => {
   assert.match(storefrontHtml, /catalog-sharing\.css\?v=\d{8}-[a-z0-9-]+/u);
-  assert.match(storefrontHtml, /catalog-commercial\.css\?v=20261205-order-only-layout-v1/);
+  assert.match(storefrontHtml, /catalog-commercial\.css\?v=20261208-order-submission-v1/);
 });
