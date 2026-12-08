@@ -1,7 +1,7 @@
 /* Public storefront visual repair — mobile layout, legibility and consistent cards. */
 :root{color-scheme:light}
 @media(prefers-color-scheme:dark){:root{color-scheme:dark}}
-#search::placeholder{color:var(--muted);opacity:1}
+#search::placeholder{color:var(--ink);opacity:1}
 @media(min-width:651px) and (max-width:900px){
   .catalog-section .catalog-tools .search-wrap{flex:1 0 100%;width:100%;max-width:none}
   .catalog-section .catalog-tools .filter-select-wrap{flex:1 1 190px;max-width:none}
