@@ -23,7 +23,7 @@ test("Commercial browser audit uses isolated GET fixtures and a synthetic order-
   assert.match(script, /synthetic API fixtures/u);
   assert.match(script, /route\.request\(\)/u);
   assert.match(script, /request\.method\(\) !== "GET"/u);
-  assert.match(script, /api\\/public-orders/u);
+  assert.match(script, /api\/public-orders/u);
   assert.match(script, /createOrderResponse/u);
   assert.match(script, /idempotencyKeyPresent: true/u);
   assert.match(script, /clientSuppliedPriceFields: false/u);
