@@ -300,11 +300,11 @@
       <section id="admin-panel-orders" class="admin-module admin-public-orders-module" data-admin-panel="orders" role="region" aria-labelledby="admin-nav-orders" hidden>
         <header class="admin-settings-heading public-orders-heading">
           <div><p class="eyebrow">VENTA EN LÍNEA</p><h2>Pedidos públicos</h2><p class="muted">Solicitudes recibidas desde el catálogo. Aceptar un pedido crea su reserva de inventario.</p></div>
-          <button id="public-orders-refresh" class="button button-outline" type="button">Actualizar</button>
+          <button id="public-orders-refresh" class="button button-outline" type="button" aria-label="Actualizar bandeja de pedidos">Actualizar</button>
         </header>
         <div class="public-orders-toolbar">
           <label>Filtrar por estado
-            <select id="public-orders-status-filter">
+            <select id="public-orders-status-filter" aria-label="Filtrar pedidos por estado">
               <option value="">Todos los estados</option>
               <option value="received">Recibidos</option>
               <option value="reviewing">En revisión</option>
