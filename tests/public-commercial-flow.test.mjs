@@ -22,6 +22,9 @@ test("Commercial browser audit isolates catalog reads, persists public order req
   assert.match(script, /127\.0\.0\.1/u);
   assert.match(script, /synthetic API fixtures/u);
   assert.match(script, /route\.request\(\)/u);
+  assert.match(script, /orderSubmissionRequests/u);
+  assert.match(script, /JB-QA-ORDER-0001/u);
+  assert.match(script, /Persisted public request contains validated contact data/u);
   assert.match(script, /request\.method\(\) !== "GET"/u);
   assert.match(script, /Amber Night × 3/u);
   assert.match(script, /Cart quantity control uses the latest public inventory cap/u);
