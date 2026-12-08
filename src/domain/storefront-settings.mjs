@@ -51,7 +51,10 @@ export function normalizeStorefrontSettings(input = {}) {
     throw new TypeError("La configuración de la tienda debe ser un objeto");
   }
 
-  const template = String(input.template ?? DEFAULT_STOREFRONT_SETTINGS.template);
+  const hasBrandIdentityConfig = ["brandMark", "brandName", "brandTagline"].some(key => Object.hasOwn(input, key));
+  const requestedTemplate = String(input.template ?? DEFAULT_STOREFRONT_SETTINGS.template);
+  // Legacy records without brand fields predate the approved dark-luxury identity.
+  const template = !hasBrandIdentityConfig && requestedTemplate === "classic" ? "luxury" : requestedTemplate;
   if (!STOREFRONT_TEMPLATES.includes(template)) {
     throw new TypeError("La plantilla del catálogo no es válida");
   }
