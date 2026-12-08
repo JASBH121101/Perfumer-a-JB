@@ -436,7 +436,12 @@ function renderDetail(order, reservation, delivery) {
   host.append(node("h4", "", "Historial"));
   host.append(renderTimeline(order.events || []));
 
-  const allowed = TRANSITIONS[order.status] || [];
+  const allowed = (TRANSITIONS[order.status] || []).filter(value => {
+    if (["awaiting_customer_acceptance", "accepted"].includes(value)) return Boolean(delivery);
+    if (value === "in_transit") return delivery?.status === "dispatched";
+    if (value === "delivered") return delivery?.status === "delivered";
+    return true;
+  });
   if (allowed.length) {
     const form = node("form", "public-order-status-form");
     form.id = "public-order-status-form";
