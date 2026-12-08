@@ -67,6 +67,7 @@ export class PostgresInventoryReservationRepository {
   }
 
   async getReservation(reservationId) {
+    await this.expireDue();
     const id = requiredId(reservationId);
     const row = await this.queryFirst(
       "SELECT id, order_id, idempotency_key, status, ttl_hours, extension_count, expires_at, committed_at, released_at, return_pending_at, restocked_at, reason, created_at, updated_at FROM inventory_reservations WHERE id = ?",
@@ -121,6 +122,7 @@ export class PostgresInventoryReservationRepository {
   }
 
   async listReservations({ limit = 50, status = null } = {}) {
+    await this.expireDue();
     const safeLimit = Number.isSafeInteger(limit) ? Math.min(Math.max(limit, 1), 100) : 50;
     const allowed = new Set(["active", "committed", "released", "expired", "return_pending", "restocked"]);
     if (status != null && !allowed.has(String(status))) throw new TypeError("Unknown inventory reservation status");
@@ -141,6 +143,7 @@ export class PostgresInventoryReservationRepository {
   }
 
   async createForOrder(orderId, input = {}) {
+    await this.expireDue();
     const order = requiredId(orderId, "Order id");
     const request = normalizeInventoryReservationRequest(input, { clock: this.clock });
     const reservationId = requiredId(this.idFactory());
