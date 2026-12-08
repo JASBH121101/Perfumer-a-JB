@@ -112,3 +112,136 @@ Integración aislada del dominio Fragrance de JB Advisor Engine. Interpreta mens
 - No genera afirmaciones de duración/proyección sin evidencia registrada.
 
 Ver `docs/fragrance-advisor.md` para arquitectura y limitaciones.
+
+
+---
+
+## Evolución planificada: Tienda JB (multicategoría)
+
+> **Estado de esta sección:** planificación aprobada; el Bloque 1 todavía no está implementado. Esta sección registra decisiones y avances de la evolución comercial. No sustituye la documentación técnica histórica anterior, que describe el estado existente de Perfumería JB.
+
+### Objetivo general
+
+Evolucionar gradualmente el storefront especializado en perfumería hacia una tienda de múltiples categorías y marcas. JB se conserva como emblema provisional; el nombre comercial definitivo todavía no ha sido elegido.
+
+**Dirección visual aprobada:** lujo oscuro, con carbón/negro, dorado champaña, blanco cálido y grises cálidos. El lujo debe lograrse mediante tipografía, fotografía, jerarquía y espacios; evitar efectos dorados excesivos.
+
+**Mensaje comercial aprobado como propuesta de identidad:** “Calidad, elegancia y selección”.
+
+### Reglas comerciales y operativas v1.0 — aprobadas
+
+- Catálogo con productos disponibles y productos bajo pedido.
+- Carrito y solicitud inicial mediante WhatsApp; enviar una solicitud no equivale a una venta ni reserva inventario.
+- Revisión manual de disponibilidad, destino y costo de entrega antes de confirmar el total.
+- Métodos iniciales de pago: efectivo y transferencia. No incorporar pasarela de pago en esta primera etapa.
+- Granada y envíos nacionales; tarifas y plazos se configuran/confirmarán según destino y transportista, sin inventar tarifas fijas.
+- No descontar inventario al agregar al carrito ni al crear una solicitud pendiente.
+- El descuento definitivo del inventario ocurre al confirmar la venta.
+- Se propone una reserva temporal de 12 horas después de que el cliente acepte el total; la política de vencimiento y extensión debe quedar configurable.
+- Pago contra entrega requiere flujo propio: reservar durante preparación/transporte y confirmar venta/pago al completar la entrega y recibir el dinero. Si la entrega falla, registrar incidencia y liberar stock solo después de verificar el retorno del producto.
+- Productos bajo pedido requieren confirmación del proveedor antes de prometer disponibilidad o fecha.
+- Emitir comprobante digital de venta; no denominarlo factura fiscal hasta verificar requisitos aplicables.
+- Atención general para todas las categorías, con asesoría especializada cuando sea necesaria.
+- La web puede recibir solicitudes 24/7; horarios de atención personal serán configurables.
+- Reseñas propuestas para compradores verificados y sujetas a moderación.
+- Consulta del estado de pedidos mediante mecanismo seguro, sin exponer datos personales.
+
+### Decisiones que siguen pendientes de parametrización
+
+- Nombre comercial definitivo y datos legales.
+- Horarios de atención personal.
+- Zonas y tarifas de entrega, operadores y tiempos de tránsito.
+- Detalles de vencimiento/extensión de reservas y tratamiento de excepciones.
+- Política específica de cambios/devoluciones por categoría, conforme a la normativa aplicable en Nicaragua.
+- Procedimiento detallado de verificación de compradores para reseñas.
+- Reglas finales de anticipos para productos bajo pedido.
+
+### Protocolo obligatorio de continuidad y documentación
+
+El README es la fuente principal de continuidad del proyecto. Cada bloque debe documentarse aquí antes de comenzar a implementar y actualizarse durante el trabajo.
+
+Para cada bloque mantener:
+1. Objetivo, alcance y fuera de alcance.
+2. Requisitos y decisiones aprobadas.
+3. Archivos/componentes previstos y dependencias.
+4. Criterios de aceptación y plan de pruebas.
+5. Estado de implementación con cambios reales (no marcar como hecho lo planificado).
+6. Registro de fallos: síntoma, prueba que lo detectó, causa confirmada o aún desconocida, corrección y resultado de revalidación.
+7. Evidencia de certificación: comandos/pruebas ejecutadas y resultados.
+8. Pendientes, riesgos y siguiente paso.
+9. Referencias a rama, PR y commits cuando existan.
+
+Actualizar este documento al iniciar un bloque, después de avances sustanciales, al registrar fallos/correcciones y al cerrar/certificar el bloque. El checkpoint conversacional será un resumen complementario; el README debe permitir que otro chat o colaborador retome el trabajo sin depender del historial de conversación.
+
+### Plan de bloques propuesto
+
+| Bloque | Alcance | Estado |
+|---|---|---|
+| 1 | Identidad configurable y desacoplamiento de la marca especializada en perfumería | Planificado; implementación pendiente |
+| 2 | Categorías, plantillas y atributos de producto generalizados | Pendiente |
+| 3 | Catálogo público, búsqueda, filtros y fichas multicategoría | Pendiente |
+| 4 | Modelo de pedidos públicos, ítems, eventos y estados | Pendiente |
+| 5 | Reservas de inventario, expiración y concurrencia | Pendiente |
+| 6 | Integración del carrito, persistencia de solicitudes y WhatsApp | Pendiente |
+| 7 | Bandeja administrativa y gestión del ciclo de pedidos | Pendiente |
+| 8 | Entregas, zonas, costos configurables y seguimiento | Pendiente |
+| 9 | Registro de pagos, conciliación y comprobantes | Pendiente |
+| 10 | Analítica del embudo, atención y políticas posventa | Pendiente |
+| 11 | Roles, permisos y auditoría de personal | Pendiente |
+| 12 | Evaluación de cuentas de clientes, reseñas, favoritos y promociones avanzadas | Pendiente |
+
+La secuencia y el alcance se pueden ajustar únicamente mediante una decisión documentada; no se deben saltar dependencias de inventario, pedidos, seguridad o finanzas.
+
+### Bloque 1 — ficha de trabajo
+
+**Título:** Identidad configurable y desacoplamiento de Perfumería JB.
+
+**Objetivo:** preparar la capa pública para una marca y tienda multicategoría sin romper el catálogo actual, sus enlaces, sus ajustes ni la integración existente.
+
+**Alcance previsto:**
+- Inspeccionar todas las dependencias de marca en el storefront: encabezado, pie, hero, títulos, metadatos, textos de compartir y mensajes de WhatsApp.
+- Identificar cuáles valores deben centralizarse en la configuración del storefront.
+- Mantener JB como emblema provisional y dejar el nombre comercial configurable/vacío hasta que se elija.
+- Preparar el mensaje “Calidad, elegancia y selección” como contenido configurable.
+- Adaptar la presentación al estilo lujo oscuro aprobado, respetando la estructura actual y la accesibilidad.
+- Mantener compatibilidad con los temas y ajustes actuales o documentar cualquier incompatibilidad antes de cambiarla.
+
+**Archivos candidatos a inspección (no significa que todos deban modificarse):**
+- `public/index.html`
+- `public/assets/store.js`
+- `src/domain/storefront-settings.mjs`
+- hojas de estilo y pruebas relacionadas con el storefront.
+- Otros archivos solo si la búsqueda de referencias demuestra que forman parte del mismo flujo.
+
+**Fuera de alcance del Bloque 1:**
+- Generalización del modelo de categorías/productos (Bloque 2).
+- Carrito persistente, pedidos públicos, reservas, pagos o entregas.
+- Cambios de esquema/migraciones Neon.
+- Cambios de datos comerciales reales.
+- Despliegue en producción, publicación de Worker o cambios de secretos/bindings.
+
+**Criterios de aceptación:**
+1. El storefront no requiere el texto “Perfumería JB” como identidad fija.
+2. Nombre, emblema y mensaje de marca se pueden controlar desde una fuente de configuración coherente.
+3. No se inventa ni fija un nombre comercial definitivo.
+4. Se conservan catálogo, rutas/enlaces de producto, contactos y configuración existente.
+5. La presentación responde correctamente en móvil y escritorio y conserva accesibilidad básica.
+6. Las pruebas existentes relevantes pasan y se agregan pruebas para la configuración/identidad nueva.
+7. Las pruebas visuales comprueban encabezado, hero y pie en los tamaños soportados.
+8. Se documentan regresiones, fallos y limitaciones; no se declara certificado si queda un fallo bloqueante.
+
+**Estado inicial:** planificado; no se ha inspeccionado ni modificado código para este bloque en esta rama.
+
+**Registro de fallos del Bloque 1:** todavía no hay pruebas ejecutadas; por tanto, no hay fallos confirmados. Los riesgos detectados a nivel de planificación son las referencias de marca dispersas y la compatibilidad con los temas/configuraciones actuales. Deben verificarse durante la inspección, no darse por confirmados.
+
+**Cierre y certificación:** pendiente. Registrar aquí rama de trabajo, PR, commit, pruebas ejecutadas, resultados, incidencias y autorización de merge cuando corresponda.
+
+### Controles de cambios y seguridad
+
+- Trabajar en ramas aisladas por bloque; no desarrollar directamente en `main`.
+- No fusionar PR sin autorización expresa del propietario.
+- No desplegar Pages/Worker ni cambiar producción sin autorización expresa.
+- No ejecutar migraciones ni modificar datos Neon sin autorización expresa.
+- No cambiar secretos, bindings, rate limits, configuración de pagos ni servicios con costo sin aprobación.
+- Validar primero en entorno de prueba y conservar la separación entre frontend Pages y API Worker.
+- No registrar credenciales, tokens, datos personales de clientes ni secretos en este README o en commits.
