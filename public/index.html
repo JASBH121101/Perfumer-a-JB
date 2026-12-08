@@ -119,10 +119,31 @@
       </header>
       <p class="order-dialog-note">Revisá los productos y cantidades. Tu solicitud se enviará por WhatsApp para confirmar precio, existencias y entrega; todavía no es una compra confirmada ni un pago.</p>
       <div id="order-cart-items" class="order-cart-items"><p class="order-cart-empty">Todavía no agregaste productos.</p></div>
+      <form id="order-customer-form" class="order-customer-form">
+        <h3>¿Cómo podemos contactarte?</h3>
+        <div class="order-customer-grid">
+          <label for="order-customer-name">Nombre completo
+            <input id="order-customer-name" name="customerName" type="text" minlength="2" maxlength="100" autocomplete="name" required>
+          </label>
+          <label for="order-customer-phone">WhatsApp con código de país
+            <input id="order-customer-phone" name="customerPhone" type="tel" inputmode="tel" maxlength="24" autocomplete="tel" placeholder="+505 8888 7777" required>
+          </label>
+          <label for="order-customer-email">Correo electrónico (opcional)
+            <input id="order-customer-email" name="customerEmail" type="email" maxlength="160" autocomplete="email">
+          </label>
+          <label for="order-customer-note">Nota para el asesor (opcional)
+            <textarea id="order-customer-note" name="customerNote" rows="2" maxlength="500"></textarea>
+          </label>
+        </div>
+        <label class="order-customer-consent" for="order-customer-consent">
+          <input id="order-customer-consent" name="privacyConsent" type="checkbox" required>
+          <span>Acepto que Perfumería JB utilice estos datos únicamente para atender esta solicitud y contactarme al respecto.</span>
+        </label>
+      </form>
       <footer class="order-dialog-footer">
         <button id="clear-order-cart" class="button button-outline" type="button" hidden>Vaciar pedido</button>
-        <a id="send-order-whatsapp" class="button button-dark" href="https://wa.me/" target="_blank" rel="noopener noreferrer" hidden>Enviar solicitud por WhatsApp ↗</a>
-        <p class="order-dialog-disclaimer">La solicitud no reserva inventario ni registra una venta en el sistema.</p>
+        <button id="send-order-whatsapp" class="button button-dark" type="button" hidden>Guardar solicitud y abrir WhatsApp ↗</button>
+        <p class="order-dialog-disclaimer">La solicitud se guarda con una referencia para seguimiento. No reserva inventario, no registra una venta y no confirma un pago.</p>
       </footer>
     </section>
   </dialog>
