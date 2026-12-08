@@ -118,7 +118,7 @@ Ver `docs/fragrance-advisor.md` para arquitectura y limitaciones.
 
 ## Evolución planificada: Tienda JB (multicategoría)
 
-> **Estado de esta sección:** evolución en curso. Los Bloques 1, 2, 3 y 4 están certificados en sus ramas correspondientes; sus PR permanecen sin fusionar. El Bloque 5 está en implementación y certificación inicial sobre una rama apilada en el Bloque 4 certificado. No se ha fusionado ni desplegado ningún bloque de esta evolución. Los siguientes bloques se ejecutarán en secuencia y respetando dependencias. Esta sección registra decisiones y avances de la evolución comercial. No sustituye la documentación técnica histórica anterior, que describe el estado existente de Perfumería JB.
+> **Estado de esta sección:** los Bloques 1 a 5 cuentan con certificación de código en sus respectivas ramas; sus PR permanecen abiertas en draft y sin fusionar. El Bloque 6 está en implementación y certificación inicial sobre el Bloque 5. El Bloque 7 permanece bloqueado hasta certificar el Bloque 6. No se autorizan fusiones, despliegues ni migraciones productivas en esta evolución. Esta sección registra decisiones y avances de la evolución comercial. No sustituye la documentación técnica histórica anterior, que describe el estado existente de Perfumería JB.
 
 ### Objetivo general
 
@@ -182,8 +182,8 @@ Actualizar este documento al iniciar un bloque, después de avances sustanciales
 | 3 | Catálogo público, búsqueda, filtros y fichas multicategoría | **CERTIFICADO** — QA run `48148147187`, suite imagen/PDF `48148146998`, SHA de código `13dcf1e4646fbb2b9de5391a60015b35be4c6945`; cierre documental `78e04083fb8471895b14abe54c63539ab121af81` |
 | 4 | Modelo de pedidos públicos, ítems, eventos y estados | **CERTIFICADO** — PR #232, rama `feature/tienda-jb-block-4-order-domain`, SHA `0f9696dc39cf61dc7bf7caec33454bfbf8ac7cee`; JB Expert QA run `48154215816` SUCCESS (todos los pasos visuales/funcionales y de dependencias) |
 | 5 | Reservas de inventario, expiración y concurrencia | **CERTIFICADO** — PR #234, rama `feature/tienda-jb-block-5-inventory-reservations`, HEAD de código certificado `92b98a0faf0bd3ff3aa1c5c00202dbafe1797412`; JB Expert QA run `48158375804` SUCCESS y smoke API `48158375858` SUCCESS |
-| 6 | Integración del carrito, persistencia de solicitudes y WhatsApp | Pendiente |
-| 7 | Bandeja administrativa y gestión del ciclo de pedidos | Pendiente |
+| 6 | Integración del carrito, persistencia de solicitudes y WhatsApp | **EN IMPLEMENTACIÓN / EN CERTIFICACIÓN** — PR #235, rama `feature/tienda-jb-block-6-order-submission`, apilada sobre el Bloque 5 certificado |
+| 7 | Bandeja administrativa y gestión del ciclo de pedidos | **BLOQUEADO POR DEPENDENCIA** — iniciar solamente tras certificar el Bloque 6 |
 | 8 | Entregas, zonas, costos configurables y seguimiento | Pendiente |
 | 9 | Registro de pagos, conciliación y comprobantes | Pendiente |
 | 10 | Analítica del embudo, atención y políticas posventa | Pendiente |
@@ -979,3 +979,32 @@ El segundo workflow confirmó que QA-001 quedó corregida: la medición del cat�
 - `product-image-pdf-a4-evidence` — artifact ID `16213522819`, expira el 15 de diciembre de 2026 a las 20:57 UTC.
 
 **Protección de alcance:** `0022_inventory_reservations.sql` está versionada y **no aplicada a Neon**. No hubo escrituras en Neon/R2, cambios a `main`, despliegues de Pages/Worker ni fusiones. PR #232 (Bloque 4) y PR #234 (Bloque 5) permanecen abiertas en draft. El commit documental posterior no cambia el código cubierto por el SHA certificado.
+
+
+#### CHECKPOINT — Bloque 6 en implementación — 2026-12-08
+
+**Título:** Integración del carrito, persistencia de solicitudes y WhatsApp.
+
+**Dependencia:** Bloque 5 certificado. Base de trabajo: rama \`feature/tienda-jb-block-5-inventory-reservations\`, con la corrección de disparador JB Expert QA para PRs apiladas.
+
+**Rama:** \`feature/tienda-jb-block-6-order-submission\`. PR #235 en draft; su certificación integral queda pendiente.
+
+**Implementación incorporada:**
+- \`src/domain/public-order-submission.mjs\`: normaliza clave de idempotencia, moneda, productos/cantidades y datos mínimos del cliente; exige consentimiento y calcula fingerprint SHA-256 del contenido canónico.
+- \`migrations/0023_public_order_submission_details.sql\`: añade referencia pública, fingerprint, snapshots de contacto, consentimiento/versión de aviso y snapshots de slug/disponibilidad por ítem. DDL aditivo y restricciones protegidas con comprobación de existencia; no aplicada.
+- \`src/platform/postgres-public-order-repository.mjs\`: verifica productos publicados, categoría activa, precio/moneda habilitada y disponibilidad desde Neon; los precios nunca se aceptan del navegador. Persiste cabecera, cliente, ítems snapshot y evento inicial dentro de una transacción, con bloqueo de productos y rollback si el catálogo/stock cambia.
+- \`src/worker/security-guard.mjs\` / \`src/worker/index.mjs\`: endpoint público \`POST /api/public-orders\`, límite de solicitudes separado, validación same-origin y respuestas idempotentes/conflictivas.
+- \`public/index.html\` / \`public/assets/catalog-commercial-ui.mjs\` / \`public/assets/catalog-commercial.mjs\` / \`public/assets/catalog-commercial.css\` / \`public/assets/store.js\`: formulario compacto de contacto y consentimiento; primero persiste la solicitud y solo después abre WhatsApp con referencia y precios/availability devueltos por el servidor.
+- Pruebas nuevas: \`tests/public-order-submission.test.mjs\`, \`tests/public-order-api.test.mjs\`, \`tests/postgres-public-order-repository.test.mjs\`; se actualiza la suite sintética Playwright \`scripts/audit-public-commercial-flow.mjs\` y pruebas de flujo.
+
+**Invariantes:**
+- El cliente envía IDs de productos, cantidades, contacto y consentimiento; nunca precio, costo, SKU ni snapshots autoritativos.
+- La solicitud queda en estado \`received\` y recibe referencia \`JB-YYYYMMDD-XXXXXXXXXX\`.
+- Reintentos iguales con la misma clave devuelven la referencia existente; una clave reutilizada con datos distintos genera conflicto.
+- La transacción no cambia stock, no crea venta, no registra pago ni reserva inventario.
+- WhatsApp se abre únicamente después de recibir confirmación de persistencia; contiene solo la referencia y los snapshots públicos confirmados.
+- La auditoría de navegador usa fixtures sintéticos locales para el endpoint POST. No escribe en Neon/R2.
+
+**Certificación:** en curso al abrir PR #235. No marcar como certificado hasta que Node/contratos/migraciones, Worker dry-run, Chromium, responsive/funcional, PDF A4 y auditoría independiente de dependencias terminen SUCCESS sobre el HEAD final. Reparar y re-certificar cualquier fallo.
+
+**Protección de alcance:** \`0023_public_order_submission_details.sql\` está versionada y **no aplicada a Neon**. Sin escrituras en Neon/R2, sin despliegue, sin cambios a \`main\` y sin merge. El Bloque 7 no se inicia hasta certificar el 6.
