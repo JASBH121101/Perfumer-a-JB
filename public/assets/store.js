@@ -1,4 +1,5 @@
-import { formatCatalogPrice, getCatalogCategoryLabel, getInspirationLabel, getProductTypeLabel } from "./catalog-options.js?v=20261204-fragrance-terms-v2";\nimport { applyStorefrontBrand, DEFAULT_STOREFRONT_BRAND } from "./storefront-brand.mjs?v=20261208-general-brand-v1";
+import { formatCatalogPrice, getCatalogCategoryLabel, getInspirationLabel, getProductTypeLabel } from "./catalog-options.js?v=20261204-fragrance-terms-v2";
+import { applyStorefrontBrand, DEFAULT_STOREFRONT_BRAND } from "./storefront-brand.mjs?v=20261208-general-brand-v1";
 import { initializeProductImageLightbox } from "./product-image-lightbox.mjs?v=20261205-image-lightbox-v1";
 import { initializeProductHistoryNavigation } from "./product-history-navigation.mjs?v=20261204-search-history-v1";
 import { frameProductImages } from "./product-image-framing-ui.js?v=20261205-neutral-framing-v2";
@@ -12,7 +13,8 @@ import {
   hasShopifyCatalogRouteChanged,
   readShopifyCatalogRoute,
 } from "./shopify-catalog.mjs?v=20261203-shopify-navigation-v1";
-const $ = selector => document.querySelector(selector);\nconst storefrontBrand = applyStorefrontBrand(DEFAULT_STOREFRONT_BRAND);
+const $ = selector => document.querySelector(selector);
+const storefrontBrand = applyStorefrontBrand(DEFAULT_STOREFRONT_BRAND);
 initializeProductImageLightbox({ root: $("#product-grid") });
 initializeProductImageLightbox({ root: $("#product-detail") });
 const apiBaseUrl = String(globalThis.PERFUMERIA_CONFIG?.apiBaseUrl ?? "").trim();
