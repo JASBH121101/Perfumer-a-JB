@@ -230,9 +230,22 @@ La secuencia y el alcance se pueden ajustar únicamente mediante una decisión d
 7. Las pruebas visuales comprueban encabezado, hero y pie en los tamaños soportados.
 8. Se documentan regresiones, fallos y limitaciones; no se declara certificado si queda un fallo bloqueante.
 
-**Estado actual:** EN IMPLEMENTACIÓN. Rama de trabajo: `feature/tienda-jb-block-1-brand-config`, creada desde `docs/tienda-jb-block-1-plan`. El alcance está aprobado. La inspección puntual de los componentes implicados y la implementación están en curso; todavía no hay cambios funcionales certificados.
+**Estado actual:** EN IMPLEMENTACIÓN. Rama de trabajo: `feature/tienda-jb-block-1-brand-config`, creada desde `docs/tienda-jb-block-1-plan`. La identidad pública, configuración y controles iniciales ya están implementados en esta rama; el bloque todavía no está certificado.
 
-**Registro de fallos del Bloque 1:** todavía no se han ejecutado pruebas en esta rama; no hay fallos confirmados. Riesgos a comprobar durante la implementación: referencias de marca dispersas, compatibilidad con temas/campañas y compatibilidad retroactiva de la configuración guardada.
+**Avances implementados en la rama (sin certificación todavía):**
+- `src/domain/storefront-settings.mjs`: amplía la configuración existente con emblema, nombre comercial opcional y mensaje comercial; normaliza/limita los textos, y conserva los campos de campaña. Los ajustes antiguos sin esos campos reciben valores predeterminados sin requerir migración.
+- `public/assets/logo-jb-monogram.svg`: nuevo emblema JB con corona discreta y sin denominación de perfumería.
+- `public/assets/storefront-brand.css`: nueva capa responsive para cabecera, hero, pie y estilo oscuro de lujo.
+- `public/index.html`: cabecera de marca, hero multiproducto, metadatos generales, catálogo de productos, sección institucional y pie generalizados. El nombre de marca sigue vacío por defecto; JB permanece como identidad visible.
+- `public/assets/store.js`: aplica la marca recibida desde la configuración al storefront mediante `textContent`, metadatos, cabecera, hero, pie, ficha de producto, contacto y pedido.
+- `public/admin/index.html` y `public/assets/admin-v2.js`: controles de administrador para emblema, nombre comercial opcional y mensaje comercial; se guardan junto con la configuración storefront existente.
+- `public/assets/catalog-commercial.mjs`, `public/assets/catalog-commercial-ui.mjs` y `public/assets/catalog-sharing.mjs`: mensajes de WhatsApp de pedidos y catálogo aceptan la marca configurada.
+- `public/assets/campaign-templates.js` y `public/assets/styles.css`: eliminan texto fijo de Perfumería JB en el tratamiento de campaña.
+- Se ampliaron pruebas unitarias/de integración para los campos de marca, la compatibilidad con configuraciones antiguas, los mensajes WhatsApp y la nueva estructura pública. Las pruebas aún no se han ejecutado en esta rama.
+
+**Registro de fallos del Bloque 1:** no hay fallos funcionales confirmados todavía. No se ha ejecutado aún la suite, Playwright ni Chromium; por tanto, no se declara ninguna certificación. Riesgos pendientes de comprobar: compatibilidad de temas/campañas, flujo de guardado del administrador, render seguro de nombre comercial, vista móvil/escritorio y cobertura de componentes públicos que aún conserven textos específicos de perfumería.
+
+**Próximo paso de certificación:** ejecutar pruebas unitarias e integración y después levantar preview aislada, recorrer catálogo y ajustes con Playwright/Chromium en móvil y escritorio, registrar todos los fallos, corregirlos y repetir pruebas hasta cumplir los criterios.
 
 **Cierre y certificación:** pendiente. Registrar aquí rama de trabajo, PR, commit, pruebas ejecutadas, resultados, incidencias y autorización de merge cuando corresponda.
 
