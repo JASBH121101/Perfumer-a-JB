@@ -1,8 +1,17 @@
 import {
   createPublicOrderAggregate,
   normalizePublicOrderCustomer,
+  transitionPublicOrder,
+  PUBLIC_ORDER_STATUSES,
 } from "../domain/public-orders.mjs";
 import { resolveCatalogAvailability } from "../../public/assets/catalog-publication.js";
+
+export class PublicOrderConflictError extends Error {
+  constructor(message = "El pedido cambió mientras se procesaba. Actualizá la bandeja e intentá nuevamente.") {
+    super(message);
+    this.name = "PublicOrderConflictError";
+  }
+}
 
 export class PublicOrderProductError extends Error {
   constructor(message = "Uno de los productos ya no está disponible para solicitarse.") {
@@ -157,6 +166,71 @@ export class PostgresPublicOrderRepository {
       throw error;
     }
     return this.getOrder(aggregate.id);
+  }
+
+  async listOrders({ limit = 50, status = null } = {}) {
+    const safeLimit = Number.isSafeInteger(limit) ? Math.min(Math.max(limit, 1), 100) : 50;
+    if (status != null && !PUBLIC_ORDER_STATUSES.includes(String(status))) {
+      throw new TypeError("Unknown public order status");
+    }
+    const values = [];
+    let sql = "SELECT o.id, o.status, o.currency_code, o.total_minor, o.created_at, o.updated_at, o.customer_name, o.customer_phone, " +
+      "(SELECT COUNT(*) FROM public_order_items i WHERE i.order_id = o.id) AS item_count, " +
+      "(SELECT COALESCE(SUM(i.quantity), 0) FROM public_order_items i WHERE i.order_id = o.id) AS unit_count " +
+      "FROM public_orders o";
+    if (status != null) {
+      sql += " WHERE o.status = ?";
+      values.push(String(status));
+    }
+    sql += " ORDER BY o.created_at DESC, o.id DESC LIMIT ?";
+    values.push(safeLimit);
+    const rows = await this.queryAll(sql, values);
+    return rows.map(row => ({
+      id: row.id,
+      reference: orderReference(row.id),
+      status: row.status,
+      currencyCode: row.currency_code,
+      totalMinor: Number(row.total_minor),
+      itemCount: Number(row.item_count),
+      unitCount: Number(row.unit_count),
+      customer: { name: row.customer_name ?? "", phone: row.customer_phone ?? "" },
+      createdAt: toIso(row.created_at),
+      updatedAt: toIso(row.updated_at),
+    }));
+  }
+
+  async transitionOrder(orderId, input = {}) {
+    const id = String(orderId ?? "").trim();
+    if (!id || id.length > 128) throw new TypeError("Order id is required");
+    const current = await this.getOrder(id);
+    if (!current) return null;
+    const next = transitionPublicOrder(current, input, {
+      idFactory: this.idFactory,
+      clock: this.clock,
+    });
+    const event = next.events.at(-1);
+    const statements = [
+      makeStatement(this.db, "SELECT id, status FROM public_orders WHERE id = ? FOR UPDATE", [id]),
+      makeStatement(this.db,
+        "UPDATE public_orders SET status = ?, updated_at = ? WHERE id = ? AND status = ? RETURNING id",
+        [next.status, event.createdAt, id, current.status]),
+      makeStatement(this.db,
+        "INSERT INTO public_order_events (id, order_id, sequence, from_status, to_status, actor_type, actor_id, reason, metadata_json, created_at) " +
+        "SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?::jsonb, ? WHERE EXISTS (SELECT 1 FROM public_orders WHERE id = ? AND status = ? AND updated_at = ?) " +
+        "AND NOT EXISTS (SELECT 1 FROM public_order_events WHERE order_id = ? AND sequence = ?) RETURNING id",
+        [event.id, id, event.sequence, event.fromStatus, event.toStatus, event.actor.type, event.actor.id, event.reason,
+          JSON.stringify(event.metadata), event.createdAt, id, next.status, event.createdAt, id, event.sequence]),
+    ];
+    await this.db.batch(statements, {
+      validateResults: results => {
+        const locked = asRows(results[0])[0];
+        if (!locked) throw new PublicOrderConflictError("El pedido no existe.");
+        if (locked.status !== current.status || asRows(results[1]).length !== 1 || asRows(results[2]).length !== 1) {
+          throw new PublicOrderConflictError("El pedido cambió mientras se actualizaba. Actualizá la bandeja.");
+        }
+      },
+    });
+    return this.getOrder(id);
   }
 
   async getOrder(orderId) {
