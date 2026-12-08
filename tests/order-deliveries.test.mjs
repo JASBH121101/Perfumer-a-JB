@@ -169,6 +169,11 @@ test("Worker exposes authenticated delivery management and privacy-limited publi
   assert.match(worker, /body\.toStatus === "delivered" && reservation\?\.status !== "committed"/u);
   assert.match(worker, /body\.toStatus === "return_pending" && reservation\?\.status !== "return_pending"/u);
   assert.match(worker, /body\.toStatus === "returned" && reservation\?\.status !== "restocked"/u);
+  assert.match(worker, /delivery_quote_required/u);
+  assert.match(worker, /delivery_dispatch_required/u);
+  assert.match(worker, /delivery_completion_required/u);
+  assert.match(worker, /body\.toStatus === "in_transit" && delivery\?\.status !== "dispatched"/u);
+  assert.match(worker, /body\.toStatus === "delivered" && delivery\?\.status !== "delivered"/u);
   assert.match(worker, /checkPublicOrderRateLimit\(request, env \|\| \{\}\)/u);
   const trackingStart = worker.indexOf("const publicTrackingMatch");
   const trackingEnd = worker.indexOf('if (url.pathname === "/api/advisor/fragrance"', trackingStart);
