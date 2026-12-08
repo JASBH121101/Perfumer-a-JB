@@ -14,7 +14,7 @@ const postMergeSteps = [
   "Iniciar preview local aislada para auditoría visual de la PR",
   "Auditoría responsive + accesibilidad — catálogo público (PR)",
   "Auditoría responsive + accesibilidad — Admin simulado (PR)",
-  "Matriz responsive de los siete módulos Admin (PR)",
+  "Matriz responsive de los ocho módulos Admin (PR)",
   "Auditoría funcional de navegación fija — Admin (PR)",
   "Auditoría PWA instalable y fallback offline — Admin (PR)",
   "Prueba funcional Admin — configuración de tienda sintética (PR)",

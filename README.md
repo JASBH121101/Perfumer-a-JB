@@ -1093,3 +1093,11 @@ El segundo workflow confirmó que QA-001 quedó corregida: la medición del cat�
 **Certificación:** pendiente. Ejecutar JB Expert QA integral, smoke API, Chromium y auditoría funcional móvil. Reparar cada fallo y volver a certificar el HEAD actualizado. No declarar Bloque 7 certificado hasta que todos los runs terminen SUCCESS y se revisen sus pasos.
 
 **Protección:** sin cambios a `main`, sin merge ni despliegues. No aplicar migraciones ni realizar escrituras en Neon/R2 productivos. El QA usa datos sintéticos en el entorno aislado. Bloque 8 queda bloqueado hasta certificar Bloque 7.
+
+
+#### Registro de reparación QA — Bloque 7 — 2026-12-08
+
+- La ejecución JB Expert QA [run 48173240229](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48173240229) y su ejecución paralela de push [run 48173231319](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48173231319) detectaron dos aserciones de contrato desactualizadas tras ampliar la navegación Admin a ocho módulos.
+- `scripts/audit-admin-fixed-navigation.mjs` y `scripts/audit-admin-responsive-modules.mjs` ya recorren los ocho módulos, incluido Pedidos; el fallo estaba en las pruebas de contrato, que aún exigían la lista de siete módulos y el antiguo nombre del paso del workflow.
+- Se alinean `tests/admin-fixed-navigation-audit.test.mjs` y `tests/main-branch-qa-completeness.test.mjs` con la matriz de ocho módulos y el nombre vigente del paso. La certificación integral continúa pendiente de revalidación sobre el nuevo HEAD.
+- En el SHA anterior, API smoke [run 48173240195](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48173240195) y Product Image Framing [run 48173240325](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48173240325) terminaron SUCCESS.
