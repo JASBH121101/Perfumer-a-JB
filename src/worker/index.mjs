@@ -437,6 +437,16 @@ async function handleAdmin(request, url, application, database, now, env) {
     const actor = { type: "admin", id: session.userId ?? session.id ?? null };
     const orderRepository = new PostgresPublicOrderRepository(database, { clock: () => now });
     const reservationRepository = new PostgresInventoryReservationRepository(database, { clock: () => now });
+    const delivery = await deliveryRepository.getByOrder(orderId);
+    if (["awaiting_customer_acceptance", "accepted"].includes(body.toStatus) && !delivery) {
+      throw new HttpError(409, "delivery_quote_required", "Prepará y guardá la cotización de entrega o recogida antes de solicitar la confirmación del cliente.");
+    }
+    if (body.toStatus === "in_transit" && delivery?.status !== "dispatched") {
+      throw new HttpError(409, "delivery_dispatch_required", "Registrá el despacho logístico antes de marcar el pedido en camino.");
+    }
+    if (body.toStatus === "delivered" && delivery?.status !== "delivered") {
+      throw new HttpError(409, "delivery_completion_required", "Completá primero la entrega en el seguimiento logístico.");
+    }
     try {
       if (body.toStatus === "accepted") {
         const result = await reservationRepository.acceptOrderWithReservation(orderId, {
