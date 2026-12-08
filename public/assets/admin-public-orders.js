@@ -1,5 +1,5 @@
 import { readAdminSessionToken } from "./admin-session.js?v=20261122-remember-me-v2";
-import { deliverySettings } from "./admin-delivery-settings.js?v=20261208-delivery-settings-v1";
+import { deliverySettings } from "./admin-delivery-settings.js?v=20261208-delivery-settings-v2";
 
 const $ = selector => document.querySelector(selector);
 const dashboard = $("#dashboard");
