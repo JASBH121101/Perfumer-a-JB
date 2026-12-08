@@ -39,5 +39,3 @@ name = "MEDIA_RATE_LIMIT"
 namespace_id = "2026111703"
 simple = { limit = 120, period = 60 }
 
-[triggers]
-crons = ["*/5 * * * *"]
