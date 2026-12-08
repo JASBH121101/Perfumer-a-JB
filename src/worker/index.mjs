@@ -565,6 +565,13 @@ async function handleAdmin(request, url, application, database, now, env) {
   if (pathname === "/api/admin/stock-movements" && request.method === "GET") {
     return json({ success: true, movements: await application.listStockMovements() });
   }
+  const reservationDetailMatch = pathname.match(/^\/api\/admin\/inventory-reservations\/([^/]+)$/u);
+  if (reservationDetailMatch && request.method === "GET") {
+    const reservation = await new PostgresInventoryReservationRepository(database, { clock: () => now })
+      .getReservation(decodeURIComponent(reservationDetailMatch[1]));
+    if (!reservation) throw new HttpError(404, "inventory_reservation_not_found", "La reserva no existe.");
+    return json({ success: true, reservation });
+  }
   if (pathname === "/api/admin/inventory-reservations" && request.method === "GET") {
     const limitValue = Number(url.searchParams.get("limit") || 50);
     const status = url.searchParams.get("status") || null;
