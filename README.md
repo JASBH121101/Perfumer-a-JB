@@ -339,3 +339,12 @@ Ningún bloque se considera terminado por el simple hecho de que el código comp
 - Actualizar este README con evidencias y re-certificar después de cada reparación.
 
 **Fallos de pruebas confirmados:** ninguno todavía; las pruebas aún no se han ejecutado. **Certificación:** pendiente.
+
+
+**Entrega parcial de implementación / revisión — 2026-12-08**
+- PR draft #228: https://github.com/JASBH121101/Perfumer-a-JB/pull/228
+- Rama: `feature/tienda-jb-block-1-identity`.
+- Commit de documentación/avance: `3676583657ec27c5339764c14f3e37e1c942225e`.
+- PR abierto como borrador para revisión y ejecución de validaciones; no está fusionado.
+- Consulta de ejecuciones asociadas al commit no devolvió workflow runs para eventos `pull_request` ni `push` al momento de esta actualización. Por ello, no existe todavía evidencia de suite CI, Playwright o Chromium en esta rama.
+- No se debe interpretar la apertura del PR como certificación. El estado permanece **EN CERTIFICACIÓN / BLOQUEADO POR EVIDENCIA DE QA PENDIENTE** hasta disponer de resultados verificables.
