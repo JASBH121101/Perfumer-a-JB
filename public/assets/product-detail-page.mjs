@@ -45,44 +45,48 @@ export function initializeProductDetailPage(dependencies) {
   }
 
   function relatedProductMarkup(product) {
-    const sourceTags = new Set((Array.isArray(product.tags) ? product.tags : []).map(tag => String(tag).trim().toLowerCase()).filter(Boolean));
-    const sourceFamily = String(product.attributes?.olfactoryFamily || "").trim().toLowerCase();
+    const normalize = value => String(value ?? "").normalize("NFD")
+      .replace(/[\\u0300-\\u036f]/gu, "").toLocaleLowerCase("es").trim();
+    const sourceTags = new Set((Array.isArray(product.tags) ? product.tags : [])
+      .map(tag => normalize(tag)).filter(Boolean));
+    const sourceCategory = normalize(product.categoryName);
+    const sourceType = normalize(product.productType);
+    const sourceBrand = normalize(product.attributes?.brand);
     const sourceAudience = normalizeProductAudience(product.attributes?.audience);
     const catalogProducts = getCatalogProducts();
     const candidates = catalogProducts
       .filter(item => item && item.slug && item.slug !== product.slug)
       .map(item => {
         const attrs = item.attributes || {};
-        const itemTags = (Array.isArray(item.tags) ? item.tags : []).map(tag => String(tag).trim().toLowerCase()).filter(Boolean);
-        const sameCategory = Boolean(
-          (product.catalogCategoryId && item.catalogCategoryId && product.catalogCategoryId === item.catalogCategoryId) ||
-          (product.categoryName && item.categoryName && product.categoryName === item.categoryName)
-        );
-        const sameFamily = Boolean(sourceFamily && String(attrs.olfactoryFamily || "").trim().toLowerCase() === sourceFamily);
+        const itemTags = (Array.isArray(item.tags) ? item.tags : []).map(tag => normalize(tag)).filter(Boolean);
+        const sameCategory = Boolean(sourceCategory && normalize(item.categoryName) === sourceCategory);
+        const sameType = Boolean(sourceType && normalize(item.productType) === sourceType);
+        const sameBrand = Boolean(sourceBrand && normalize(attrs.brand) === sourceBrand);
         const itemAudience = normalizeProductAudience(attrs.audience);
         const sameAudience = Boolean(sourceAudience && itemAudience && sourceAudience === itemAudience);
         const sharedTags = itemTags.filter(tag => sourceTags.has(tag)).length;
-        const score = (sameFamily ? 3 : 0) + (sameCategory ? 2 : 0) + (sameAudience ? 2 : 0) + sharedTags;
+        const score = (sameCategory ? 4 : 0) + (sameType ? 2 : 0) +
+          (sameBrand ? 1 : 0) + (sameAudience ? 1 : 0) + sharedTags * 2;
         return { item, score };
       })
       .filter(entry => entry.score > 0)
-      .sort((a, b) => b.score - a.score || String(a.item.name).localeCompare(String(b.item.name)))
+      .sort((a, b) => b.score - a.score || String(a.item.name).localeCompare(String(b.item.name), "es"))
       .slice(0, 4);
     if (!candidates.length) return "";
     return '<section class="related-products" aria-labelledby="related-products-title">' +
-      '<div class="related-products-heading"><p class="eyebrow">SELECCIÓN JB</p><h2 id="related-products-title">También puede interesarte</h2></div>' +
+      '<div class="related-products-heading"><p class="eyebrow">DESCUBRÍ MÁS</p><h2 id="related-products-title">Productos relacionados</h2></div>' +
       '<div class="related-product-grid">' + candidates.map(({ item }) => {
         const cover = (item.images || []).map(publicImageUrl).find(Boolean);
         const image = cover
           ? '<img src="' + escapeHtml(cover) + '" alt="" width="480" height="480" loading="lazy">'
-          : '<span class="related-product-placeholder" aria-hidden="true">JB</span>';
-        const audienceLabel = normalizeProductAudience(item.attributes?.audience);
-        const audienceMarkup = audienceLabel
-          ? '<span class="related-product-audience" data-audience="' + audienceLabel.toLocaleLowerCase("es") + '">' + escapeHtml(audienceLabel) + '</span>'
+          : '<span class="related-product-placeholder" aria-hidden="true">Imagen no disponible</span>';
+        const category = String(item.categoryName ?? "").trim();
+        const categoryMarkup = category
+          ? '<span class="related-product-audience">' + escapeHtml(category) + '</span>'
           : "";
         return '<button class="related-product-card" type="button" data-related-product="' + escapeHtml(item.slug) + '">' +
           '<span class="related-product-image">' + image + '</span>' +
-          '<span class="related-product-copy"><strong>' + escapeHtml(item.name) + '</strong>' + audienceMarkup + '<span>' + escapeHtml(priceText(item)) + '</span></span>' +
+          '<span class="related-product-copy"><strong>' + escapeHtml(item.name) + '</strong>' + categoryMarkup + '<span>' + escapeHtml(priceText(item)) + '</span></span>' +
         '</button>';
       }).join("") + '</div></section>';
   }
@@ -113,9 +117,11 @@ export function initializeProductDetailPage(dependencies) {
         if (legacyNotes) noteGroups.push({ label: "Notas", value: legacyNotes });
       }
       const attributes = Object.entries(productAttributes).filter(([key, value]) =>
-        value !== null && value !== "" && !Array.isArray(value) &&
+        value !== null && value !== "" && !(Array.isArray(value) && value.length === 0) &&
         !["classification","commercialFamily","inspiredBy","inspiredBrand"].includes(key) &&
-        !["topNotes","heartNotes","baseNotes","olfactoryNotes"].includes(key));
+        !["topNotes","heartNotes","baseNotes","olfactoryNotes"].includes(key))
+        .map(([key, value]) => [key, Array.isArray(value) ? value.join(", ")
+          : typeof value === "boolean" ? (value ? "Sí" : "No") : String(value)]);
       const contacts = (Array.isArray(product.contacts) ? product.contacts : [])
         .filter(contact => contact && contact.showPublic !== false)
         .map(contact => ({ contact, url: safeWhatsAppContactUrl(contact, inquiryMessage) }))
@@ -145,7 +151,7 @@ export function initializeProductDetailPage(dependencies) {
               images.map((src, index) => '<button class="detail-gallery-thumb' + (index === 0 ? ' is-active' : '') + '" type="button" data-product-image-index="' + index + '" aria-label="Ver foto ' + (index + 1) + '" aria-pressed="' + (index === 0 ? 'true' : 'false') + '"><img src="' + escapeHtml(src) + '" alt="" width="180" height="180" loading="lazy"></button>').join("") +
             '</div>' : "") +
         '</div>'
-        : '<div class="detail-gallery detail-gallery-empty" role="img" aria-label="Fotografía del producto no disponible"><span>PERFUMERÍA JB</span></div>';
+        : '<div class="detail-gallery detail-gallery-empty" role="img" aria-label="Fotografía del producto no disponible"><span>Imagen no disponible</span></div>';
       const notesMarkup = noteGroups.length
         ? '<section class="product-olfactory-notes" aria-labelledby="product-notes-title"><h2 id="product-notes-title">Notas olfativas</h2><div class="product-olfactory-note-grid">' +
           noteGroups.map(item => '<div class="product-olfactory-note"><span>' + item.label + '</span><p>' + escapeHtml(item.value) + '</p></div>').join("") +
