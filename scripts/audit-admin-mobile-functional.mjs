@@ -1338,12 +1338,12 @@ try{
     (item.path==="/api/admin/cash-register/movements"&&item.method==="POST") ||
     (item.path==="/api/admin/cash-register/close"&&item.method==="POST") ||
     (item.path==="/api/public/orders"&&item.method==="POST") ||
-    (/^\\/api\\/admin\\/public-orders\\/[^/]+\\/status$/u.test(item.path)&&item.method==="PATCH"&&Boolean(item.authorization)) ||
-    (/^\\/api\\/admin\\/inventory-reservations\\/[^/]+\\/(commit|release|return-pending|restock)$/u.test(item.path)&&item.method==="POST"&&Boolean(item.authorization));
+    (new RegExp("^/api/admin/public-orders/[^/]+/status$").test(item.path)&&item.method==="PATCH"&&Boolean(item.authorization)) ||
+    (new RegExp("^/api/admin/inventory-reservations/[^/]+/(commit|release|return-pending|restock)$").test(item.path)&&item.method==="POST"&&Boolean(item.authorization));
   assert.ok(result.apiMutations.every(allowedSyntheticWrite),"Only explicit synthetic auth, CRUD, sales, public-order and inventory lifecycle writes may mutate in this audit");
   const publicOrderWrites=result.apiMutations.filter(item=>item.path==="/api/public/orders");
-  const orderStatusWrites=result.apiMutations.filter(item=>/^\\/api\\/admin\\/public-orders\\/[^/]+\\/status$/u.test(item.path));
-  const reservationLifecycleWrites=result.apiMutations.filter(item=>/^\\/api\\/admin\\/inventory-reservations\\/[^/]+\\/(commit|return-pending|restock)$/u.test(item.path));
+  const orderStatusWrites=result.apiMutations.filter(item=>new RegExp("^/api/admin/public-orders/[^/]+/status$").test(item.path));
+  const reservationLifecycleWrites=result.apiMutations.filter(item=>new RegExp("^/api/admin/inventory-reservations/[^/]+/(commit|return-pending|restock)$").test(item.path));
   assert.ok(publicOrderWrites.some(item=>item.method==="POST"&&!item.authorization),"Public storefront request is persisted through the public endpoint");
   assert.ok(orderStatusWrites.length>=4&&orderStatusWrites.every(item=>item.method==="PATCH"&&Boolean(item.authorization)),"Admin order status transitions must be authenticated");
   assert.ok(reservationLifecycleWrites.some(item=>item.path.endsWith("/commit"))&&reservationLifecycleWrites.some(item=>item.path.endsWith("/return-pending"))&&reservationLifecycleWrites.some(item=>item.path.endsWith("/restock"))&&reservationLifecycleWrites.every(item=>Boolean(item.authorization)),"Inventory commit, return and restock must be authenticated");
