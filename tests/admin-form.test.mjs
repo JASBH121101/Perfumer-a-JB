@@ -275,6 +275,7 @@ test("Admin category creation can select a product template and dynamic fields s
   assert.match(source, /fieldType==="number"/u);
   assert.match(source, /fieldType==="multiselect"/u);
   assert.match(source, /fieldType==="boolean"/u);
+  assert.match(source, /for\(const systemKey of \["availabilityMode","availability"\]\)/u);
   assert.match(source, /JSON\.stringify\(payload\)/u);
   assert.match(source, /body:JSON\.stringify\(\{name,templateId\}\)/u);
 });
