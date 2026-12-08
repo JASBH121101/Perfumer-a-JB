@@ -534,3 +534,28 @@ test("R2 product image delivery never consumes the auth rate-limit binding", asy
   assert.deepEqual(requestedKeys, ["products/perfume.webp"]);
   assert.equal(binding.keys.length, 0, "R2 image delivery must not consume authentication counters");
 });
+
+
+test("public order endpoint enforces same-origin before database access", async () => {
+  const payload = {
+    idempotencyKey: "jb-order-idempotency-001",
+    currencyCode: "NIO",
+    customer: { name: "Jared Blanco", phone: "+50588887777" },
+    items: [{ productId: "product-1", quantity: 1 }],
+  };
+  const foreign = await worker.fetch(new Request(origin + "/api/public/orders", {
+    method: "POST",
+    headers: { Origin: "https://attacker.example", "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  }), {});
+  assert.equal(foreign.status, 403);
+  assert.equal((await foreign.json()).error, "origin_rejected");
+
+  const unavailable = await worker.fetch(new Request(origin + "/api/public/orders", {
+    method: "POST",
+    headers: { Origin: origin, "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  }), {});
+  assert.equal(unavailable.status, 503);
+  assert.equal((await unavailable.json()).error, "database_unavailable");
+});
