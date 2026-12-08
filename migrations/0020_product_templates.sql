@@ -41,7 +41,7 @@ ALTER TABLE products
   CHECK (template_category_id ~ '^[a-z][a-z0-9-]{1,79}$');
 
 ALTER TABLE catalog_categories
-  ADD COLUMN IF NOT EXISTS template_id TEXT REFERENCES product_templates(id) ON UPDATE CASCADE ON DELETE SET NULL;
+  ADD COLUMN IF NOT EXISTS template_id TEXT REFERENCES product_templates(id) ON UPDATE CASCADE ON DELETE RESTRICT;
 
 UPDATE catalog_categories
 SET template_id = CASE
