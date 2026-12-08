@@ -105,13 +105,10 @@ test("owner-only API exposes reserve, extend, release, commit, expiry and verifi
   assert.match(worker, /assertSameOrigin\(request, url, env\)/u);
 });
 
-test("Worker schedules reservation expiry every five minutes and records expired reservations", () => {
-  const workerConfig = readFileSync(new URL("../wrangler.api.toml", import.meta.url), "utf8");
-  assert.match(worker, /async scheduled\(_controller, env, ctx\)/u);
-  assert.match(worker, /ctx\.waitUntil\(task\)/u);
-  assert.match(worker, /async scheduled\(_controller, env, ctx\)/u);
-  assert.match(worker, /ctx\.waitUntil\(task\)/u);
-  assert.match(worker, /new PostgresInventoryReservationRepository\(database\)\.expireDue\(\)/u);
-  assert.match(worker, /inventory_reservation_expiry/u);
-  assert.match(workerConfig, /\[triggers\][\s\S]*crons = \["\*\/5 \* \* \* \*"\]/u);
+test("expired reservations are swept opportunistically on reservation reads and new reservation attempts", () => {
+  assert.ok(repository.includes("async getReservation(reservationId) {\\n    await this.expireDue();"));
+  assert.ok(repository.includes("async listReservations({ limit = 50, status = null } = {}) {\\n    await this.expireDue();"));
+  assert.ok(repository.includes("async createForOrder(orderId, input = {}) {\\n    await this.expireDue();"));
+  assert.match(repository, /active_r\\.status = 'active' AND active_r\\.expires_at > \\?/u);
+  assert.ok(worker.includes('/api/admin/inventory-reservations/expire-due'));
 });
