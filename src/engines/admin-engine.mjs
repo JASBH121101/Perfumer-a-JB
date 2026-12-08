@@ -240,6 +240,7 @@ export function getAdminProductFormDefinition({
       : /body[\s-]?mist|bruma corporal|body[\s-]?spray/u.test(normalized) ? "body-mist"
       : /\bsets?\b|estuches?/u.test(normalized) ? "sets"
       : /decants?|muestras? fraccionadas?/u.test(normalized) ? "decants"
+      : /perfumes?|fragrance|fragancia/u.test(normalized) ? "perfumes"
       : GENERAL_PRODUCT_TEMPLATE_DEFINITION.id;
     const templateId = templateRegistry.has(explicitTemplateId) ? explicitTemplateId
       : templateRegistry.has(inferredTemplateId) ? inferredTemplateId : GENERAL_PRODUCT_TEMPLATE_DEFINITION.id;
@@ -570,8 +571,14 @@ export function prepareAdminCategory(input, { categories = [], existingCategory 
 
 export async function createAdminCategory({ repository, input, idFactory } = {}) {
   assertRepository(repository, ["listCategories", "saveCategory"]);
-  const categories = await repository.listCategories();
-  return repository.saveCategory(prepareAdminCategory(input, { categories, idFactory }));
+  const [categories, productTemplates] = await Promise.all([
+    repository.listCategories(),
+    typeof repository.listProductTemplates === "function" ? repository.listProductTemplates() : Promise.resolve([]),
+  ]);
+  const category = prepareAdminCategory(input, { categories, idFactory });
+  const registry = resolveProductTemplateRegistry(productTemplates);
+  if (!registry.has(category.templateId)) throw new TypeError("templateId must reference a registered product template");
+  return repository.saveCategory(category);
 }
 
 export async function updateAdminCategoryStatus({ repository, categoryId, isActive } = {}) {
