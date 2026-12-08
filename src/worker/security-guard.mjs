@@ -153,6 +153,15 @@ export function checkPublicMediaRateLimit(request, env) {
 }
 
 
+/** Separate scopes protect public order submission and token-based status lookup. */
+export function checkPublicOrderRateLimit(request, env, scope = "order-submit") {
+  return checkPublicRateLimit(request, env, {
+    bindingName: "CATALOG_RATE_LIMIT",
+    namespace: "perfumeria-jb-public",
+    scope,
+  });
+}
+
 /** Reuse the existing public catalogue limiter with a separate analytics-ingest scope. */
 export function checkPublicAnalyticsRateLimit(request, env) {
   return checkPublicRateLimit(request, env, {

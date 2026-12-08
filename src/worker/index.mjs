@@ -2,6 +2,8 @@ import { normalizeStorefrontSettings } from "../domain/storefront-settings.mjs";
 import { createCatalogApplication, PurchasePaymentConflictError, PurchaseStateConflictError } from "../application/catalog-application.mjs";
 import { PostgresCatalogRepository } from "../platform/postgres-catalog-repository.mjs";
 import { InventoryStockConflictError } from "../domain/inventory-errors.mjs";
+import { createPublicOrdersApplication, PublicOrderConflictError } from "../application/public-orders-application.mjs";
+import { PostgresPublicOrdersRepository } from "../platform/postgres-public-orders-repository.mjs";
 import { NeonDatabase } from "../platform/neon-database.mjs";
 import { checkOwnerAuthRateLimit, checkPublicCatalogRateLimit, checkPublicAnalyticsRateLimit, checkPublicAdvisorRateLimit, checkPublicMediaRateLimit } from "./security-guard.mjs";
 import { normalizeAnalyticsEvent } from "../domain/jb-analytics.mjs";
@@ -794,6 +796,28 @@ export async function handleRequest(request, env, { clock } = {}) {
     const advice = await application.adviseFragrance(body);
     return json({ success: true, ...advice });
   }
+  if (url.pathname === "/api/public/orders" && request.method === "POST") {
+    assertSameOrigin(request, url, env);
+    const database = requireDatabase(env);
+    const application = createPublicOrdersApplication({
+      repository: new PostgresPublicOrdersRepository(database),
+    });
+    const order = await application.createOrder(await readJson(request));
+    return json({ success: true, order }, 201);
+  }
+  const publicOrderStatusMatch = url.pathname.match(/^\/api\/public\/orders\/([^/]+)$/u);
+  if (publicOrderStatusMatch && request.method === "GET") {
+    const authorization = request.headers.get("Authorization") || "";
+    const tokenMatch = authorization.match(/^Bearer ([A-Za-z0-9_-]{32,128})$/u);
+    if (!tokenMatch) return json({ success: false, error: "order_not_found" }, 404);
+    const database = requireDatabase(env);
+    const application = createPublicOrdersApplication({
+      repository: new PostgresPublicOrdersRepository(database),
+    });
+    const order = await application.getPublicStatus(decodeURIComponent(publicOrderStatusMatch[1]), tokenMatch[1]);
+    if (!order) return json({ success: false, error: "order_not_found" }, 404);
+    return json({ success: true, order });
+  }
   if (url.pathname === "/api/catalog" && request.method === "GET") {
     const database = requireDatabase(env);
     const application = createCatalogApplication({ repository: new PostgresCatalogRepository(database) });
@@ -840,6 +864,15 @@ export default {
         if (rateLimitResponse) return secureResponse(rateLimitResponse, request, env || {}, requestStartedAt);
       }
 
+      if (url.pathname === "/api/public/orders" && request.method === "POST") {
+        const rateLimitResponse = await checkPublicOrderRateLimit(request, env || {}, "order-submit");
+        if (rateLimitResponse) return secureResponse(rateLimitResponse, request, env || {}, requestStartedAt);
+      }
+      if (/^\/api\/public\/orders\/[^/]+$/u.test(url.pathname) && request.method === "GET") {
+        const rateLimitResponse = await checkPublicOrderRateLimit(request, env || {}, "order-status");
+        if (rateLimitResponse) return secureResponse(rateLimitResponse, request, env || {}, requestStartedAt);
+      }
+
       if (request.method === "GET" && (url.pathname === "/api/catalog" || url.pathname.startsWith("/api/catalog/"))) {
         const rateLimitResponse = await checkPublicCatalogRateLimit(request, env || {});
         if (rateLimitResponse) return secureResponse(rateLimitResponse, request, env || {}, requestStartedAt);
@@ -871,6 +904,7 @@ export default {
       let response;
       if (error instanceof HttpError) response = json({success:false,error:error.code,message:error.message},error.status);
       else if (error instanceof PhotoUploadError) response = json({success:false,error:error.code,message:error.message},error.status);
+      else if (error instanceof PublicOrderConflictError) response = json({success:false,error:"order_state_conflict",message:error.message},409);
       else if (error instanceof TypeError) response = json({success:false,error:"validation_failed",message:error.message},400);
       else {
         console.error(JSON.stringify({level:"error",event:"perfumeria_api_error",message:error instanceof Error?error.message:"Unknown error",path:url.pathname,method:request.method}));
