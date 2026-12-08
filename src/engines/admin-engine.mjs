@@ -582,6 +582,10 @@ export async function createAdminCategory({ repository, input, idFactory } = {})
   const category = prepareAdminCategory(input, { categories, idFactory });
   const registry = resolveProductTemplateRegistry(productTemplates);
   if (!registry.has(category.templateId)) throw new TypeError("templateId must reference a registered product template");
+  const storedTemplate = productTemplates.find(template => String(template?.id) === category.templateId);
+  if (storedTemplate?.isActive === false || storedTemplate?.is_active === false) {
+    throw new TypeError("New categories must use an active product template");
+  }
   return repository.saveCategory(category);
 }
 
