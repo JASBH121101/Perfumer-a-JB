@@ -560,6 +560,39 @@ async function handleAdmin(request, url, application, database, now, env) {
     }
   }
 
+  const adminOrderMatch = pathname.match(/^\/api\/admin\/orders\/([^/]+)$/u);
+  const adminOrderStatusMatch = pathname.match(/^\/api\/admin\/orders\/([^/]+)\/status$/u);
+  if (pathname === "/api/admin/orders" && request.method === "GET") {
+    try {
+      const orders = await new PostgresPublicOrderRepository(database, { clock: () => now }).listOrders({
+        status: url.searchParams.get("status") || null, query: url.searchParams.get("q") || "",
+        limit: Number(url.searchParams.get("limit") || 50),
+      });
+      return json({ success: true, orders });
+    } catch (error) {
+      if (error instanceof TypeError) throw new HttpError(400, "invalid_order_filter", error.message);
+      throw error;
+    }
+  }
+  if (adminOrderMatch && request.method === "GET") {
+    const order = await new PostgresPublicOrderRepository(database, { clock: () => now }).getOrder(decodeURIComponent(adminOrderMatch[1]));
+    if (!order) throw new HttpError(404, "public_order_not_found", "La solicitud no existe.");
+    return json({ success: true, order });
+  }
+  if (adminOrderStatusMatch && request.method === "POST") {
+    assertSameOrigin(request, url, env);
+    try {
+      const order = await new PostgresPublicOrderRepository(database, { clock: () => now }).transitionOrder(decodeURIComponent(adminOrderStatusMatch[1]), await readJson(request));
+      if (!order) throw new HttpError(404, "public_order_not_found", "La solicitud no existe.");
+      return json({ success: true, order });
+    } catch (error) {
+      if (error instanceof HttpError) throw error;
+      if (error?.name === "PublicOrderTransitionConflictError") throw new HttpError(409, "public_order_status_conflict", error.message);
+      if (error instanceof TypeError) throw new HttpError(400, "invalid_public_order_transition", error.message);
+      throw error;
+    }
+  }
+
   if (pathname === "/api/admin/sales" && request.method === "GET") {
     return json({ success: true, sales: await application.listSales() });
   }
