@@ -126,7 +126,7 @@ test("product editor exposes one Tipo selector and keeps catalog category as a h
 });
 
 test("Tipo is populated from every active catalog category and keeps the template mapping hidden", () => {
-  assert.match(source, /getTemplateCategories\(data\.categories,selectedCatalogCategoryId\)/u);
+  assert.match(source, /getTemplateCategories\(data\.categories,selectedCatalogCategoryId,data\.productTemplates\)/u);
   assert.match(source, /data-template-id=/u);
   assert.match(source, /category\.catalogCategoryId/u);
   assert.match(source, /category\.templateId/u);
@@ -271,7 +271,7 @@ test("Admin category creation can select a product template and dynamic fields s
   assert.match(source, /resolveTemplateProductTypes\(categoryId\)/u);
   assert.match(source, /type==="multiselect"/u);
   assert.match(source, /type==="boolean"/u);
-  assert.match(source, /type==="date"/u);
+  assert.match(source, /inputType=\["text","number","date"\]\.includes\(type\)/u);
   assert.match(source, /fieldType==="number"/u);
   assert.match(source, /fieldType==="multiselect"/u);
   assert.match(source, /fieldType==="boolean"/u);
