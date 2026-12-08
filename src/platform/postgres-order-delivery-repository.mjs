@@ -294,9 +294,9 @@ export class PostgresOrderDeliveryRepository {
           quote.carrierNameSnapshot, quote.currencyCode, quote.quotedFeeMinor, quote.estimatedMinDays, quote.estimatedMaxDays, quote.manualQuote, status, now, now]),
       makeStatement(this.db,
         "INSERT INTO delivery_events (id, delivery_id, sequence, event_type, from_status, to_status, actor_type, actor_id, reason, public_message, is_public, metadata_json, created_at) " +
-        "SELECT ?, d.id, (SELECT COALESCE(MAX(sequence), 0) + 1 FROM delivery_events WHERE delivery_id = d.id), 'quoted', ?, ?, ?, ?, ?, 'La cotización de entrega está lista.', TRUE, jsonb_build_object('manualQuote', ?), ? " +
+        "SELECT ?, d.id, (SELECT COALESCE(MAX(sequence), 0) + 1 FROM delivery_events WHERE delivery_id = d.id), ?, ?, ?, ?, ?, ?, 'La cotización de entrega está lista.', TRUE, jsonb_build_object('manualQuote', ?), ? " +
         "FROM order_deliveries d WHERE d.id = ? RETURNING id",
-        [eventId, existing?.status ?? null, status, actor.type, actor.id, reason, quote.manualQuote, now, deliveryId]),
+        [eventId, status, existing?.status ?? null, status, actor.type, actor.id, reason, quote.manualQuote, now, deliveryId]),
     ];
     await this.db.batch(statements, {
       validateResults: results => {
