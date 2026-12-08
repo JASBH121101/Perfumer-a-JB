@@ -6,12 +6,38 @@ import {
   resolvePublicStorefrontSettings,
 } from "../src/domain/storefront-settings.mjs";
 
-test("storefront defaults to the ordinary JB catalogue with no active campaign", () => {
+test("storefront defaults to the JB dark-luxury identity without forcing a commercial name", () => {
   assert.deepEqual(normalizeStorefrontSettings(), { ...DEFAULT_STOREFRONT_SETTINGS });
   assert.deepEqual(resolvePublicStorefrontSettings({}, new Date("2026-11-20T12:00:00.000Z")), {
-    template: "classic",
+    template: "luxury",
+    brand: {
+      mark: "JB",
+      name: "",
+      label: "JB",
+      tagline: "Calidad, elegancia y selección.",
+    },
     campaign: { id: "none", name: "", active: false },
   });
+});
+
+test("brand identity is normalized, bounded and safe to render as text", () => {
+  const normalized = normalizeStorefrontSettings({
+    brandMark: " JB ",
+    brandName: "  Tienda provisional  ",
+    brandTagline: " Calidad y estilo\npara cada ocasión. ",
+  });
+  assert.equal(normalized.brandMark, "JB");
+  assert.equal(normalized.brandName, "Tienda provisional");
+  assert.equal(normalized.brandTagline, "Calidad y estilopara cada ocasión.");
+  assert.throws(() => normalizeStorefrontSettings({ brandMark: "" }), /emblema/u);
+  assert.throws(() => normalizeStorefrontSettings({ brandMark: "J".repeat(9) }), /8 caracteres/u);
+  assert.throws(() => normalizeStorefrontSettings({ brandName: "x".repeat(81) }), /80 caracteres/u);
+  assert.throws(() => normalizeStorefrontSettings({ brandTagline: "x".repeat(121) }), /120 caracteres/u);
+  assert.equal(normalizeStorefrontSettings({ brandName: "<script>alert(1)</script>" }).brandName, "<script>alert(1)</script>");
+  assert.equal(resolvePublicStorefrontSettings({
+    brandMark: "JB",
+    brandName: "<script>alert(1)</script>",
+  }).brand.label, "<script>alert(1)</script>");
 });
 
 test("only supported public templates and seasonal campaigns are accepted", () => {
@@ -19,6 +45,21 @@ test("only supported public templates and seasonal campaigns are accepted", () =
   assert.equal(normalizeStorefrontSettings({ campaignId: "christmas" }).campaignId, "christmas");
   assert.throws(() => normalizeStorefrontSettings({ template: "unknown" }), /plantilla/u);
   assert.throws(() => normalizeStorefrontSettings({ campaignId: "unknown" }), /campaña/u);
+});
+
+test("legacy storefront settings remain compatible and gain the default JB brand", () => {
+  const normalized = normalizeStorefrontSettings({
+    template: "classic",
+    campaignId: "none",
+    customCampaignName: "",
+    campaignEnabled: false,
+    startsAt: null,
+    endsAt: null,
+  });
+  assert.equal(normalized.template, "classic");
+  assert.equal(normalized.brandMark, "JB");
+  assert.equal(normalized.brandName, "");
+  assert.equal(normalized.brandTagline, "Calidad, elegancia y selección.");
 });
 
 test("custom campaigns require a bounded non-empty name", () => {
