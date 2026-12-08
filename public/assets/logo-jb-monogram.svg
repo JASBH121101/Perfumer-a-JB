@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+  <title id="title">Emblema JB</title>
+  <desc id="desc">Monograma JB dorado con una corona discreta y un círculo fino.</desc>
+  <defs>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f1dfb5"/>
+      <stop offset=".48" stop-color="#c5a36a"/>
+      <stop offset="1" stop-color="#8f6c3d"/>
+    </linearGradient>
+  </defs>
+  <circle cx="256" cy="276" r="205" fill="none" stroke="url(#gold)" stroke-width="2.2"/>
+  <circle cx="256" cy="276" r="194" fill="none" stroke="#d8b875" stroke-opacity=".18" stroke-width="1"/>
+  <path d="M190 126l31 25 35-48 35 48 31-25-15 62H205z" fill="none" stroke="url(#gold)" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M207 196h98" stroke="url(#gold)" stroke-width="2"/>
+  <circle cx="190" cy="126" r="5" fill="#e6ce9d"/>
+  <circle cx="256" cy="103" r="5" fill="#e6ce9d"/>
+  <circle cx="322" cy="126" r="5" fill="#e6ce9d"/>
+  <text x="256" y="338" text-anchor="middle" fill="url(#gold)" font-family="Bodoni 72, Didot, 'Times New Roman', serif" font-size="174" letter-spacing="-17">JB</text>
+  <path d="M176 375h160" stroke="url(#gold)" stroke-width="1.5" opacity=".8"/>
+</svg>
