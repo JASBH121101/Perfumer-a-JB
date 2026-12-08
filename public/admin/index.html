@@ -14,11 +14,13 @@
   <link rel="stylesheet" href="../assets/styles.css?v=20261202-image-framing-gallery-v1">
   <link rel="stylesheet" href="../assets/admin-mobile-pwa.css?v=20261206-jb-analytics-g3-v1&procurement=20261206-insights&summary=20261206-compact-v1">
   <link rel="stylesheet" href="../assets/catalog-sharing.css?v=20261205-availability-and-viewer-v1">
+  <link rel="stylesheet" href="../assets/admin-order-management.css?v=20261208-block7-v1">
   <script src="../assets/runtime-config.js"></script>
   <script type="module" src="../assets/admin-operations-navigation.js?v=20261206-summary-submenus-v1"></script>
   <script type="module" src="../assets/admin-navigation.js?v=20261130-finance-operations-v1"></script>
   <script type="module" src="../assets/admin-catalog-navigation.js?v=20261130-finance-operations-v1"></script>
   <script type="module" src="../assets/admin-v2.js?v=20261208-product-template-dynamic-v1"></script>
+  <script type="module" src="../assets/admin-order-management.mjs?v=20261208-block7-v1"></script>
   <script type="module" src="../assets/catalog-share-qr.js?v=20261203-treinta-catalog-v1"></script>
 </head>
 <body class="admin-body">
@@ -49,12 +51,35 @@
       <nav class="admin-nav" aria-label="Secciones de administración">
         <button id="admin-nav-home" type="button" data-admin-nav="home" aria-controls="admin-panel-home" aria-current="page"><span aria-hidden="true">⌂</span><strong>Inicio</strong></button>
         <button id="admin-nav-sales" type="button" data-admin-nav="sales" aria-controls="admin-panel-sales"><span aria-hidden="true">＄</span><strong>Ventas</strong></button>
+        <button id="admin-nav-orders" type="button" data-admin-nav="orders" aria-controls="admin-panel-orders"><span aria-hidden="true">▣</span><strong>Pedidos</strong></button>
         <button id="admin-nav-catalog" type="button" data-admin-nav="catalog" aria-controls="admin-panel-catalog"><span aria-hidden="true">▤</span><strong>Catálogo</strong></button>
         <button id="admin-nav-credits" type="button" data-admin-nav="credits" aria-controls="admin-panel-credits"><span aria-hidden="true">▣</span><strong>Créditos</strong></button>
         <button id="admin-nav-expenses" type="button" data-admin-nav="expenses" aria-controls="admin-panel-expenses"><span aria-hidden="true">↘</span><strong>Gastos</strong></button>
         <button id="admin-nav-pdf" type="button" data-admin-nav="pdf" aria-controls="admin-panel-pdf"><span aria-hidden="true">▧</span><strong>PDF</strong></button>
         <button id="admin-nav-settings" type="button" data-admin-nav="settings" aria-controls="admin-panel-settings"><span aria-hidden="true">⚙</span><strong>Ajustes</strong></button>
       </nav>
+      <section id="admin-panel-orders" class="admin-module admin-orders-module" data-admin-panel="orders" role="region" aria-labelledby="admin-nav-orders" hidden>
+        <header class="admin-settings-heading"><div><p class="eyebrow">VENTAS EN LÍNEA</p><h2>Pedidos de la tienda</h2><p class="muted">Revisá solicitudes recibidas, confirmá aceptación y registrá cada cambio del pedido.</p></div><button id="admin-orders-refresh" class="button button-outline" type="button">↻ Actualizar</button></header>
+        <section class="admin-card admin-orders-card" aria-labelledby="admin-orders-list-title">
+          <div class="card-heading"><div><p class="eyebrow">BANDEJA DE ENTRADA</p><h3 id="admin-orders-list-title">Solicitudes recibidas</h3></div><span id="admin-orders-count" class="muted">—</span></div>
+          <div class="admin-orders-toolbar" role="search" aria-label="Buscar y filtrar pedidos">
+            <label>Buscar<input id="admin-orders-search" type="search" maxlength="100" placeholder="Referencia, cliente, teléfono o producto"></label>
+            <label>Estado<select id="admin-orders-status"><option value="">Todos los estados</option><option value="received">Recibido</option><option value="reviewing">En revisión</option><option value="awaiting_customer_acceptance">Esperando confirmación</option><option value="accepted">Aceptado</option><option value="preparing">Preparando</option><option value="in_transit">En camino</option><option value="delivered">Entregado</option><option value="completed">Completado</option><option value="cancelled">Cancelado</option><option value="rejected">Rechazado</option></select></label>
+          </div>
+          <p id="admin-orders-message" class="form-message" role="status" aria-live="polite">Cargando solicitudes…</p>
+          <div class="table-wrap admin-table-wrap"><table class="admin-orders-table"><thead><tr><th>Referencia / fecha</th><th>Cliente</th><th>Unidades</th><th>Total</th><th>Estado</th><th></th></tr></thead><tbody id="admin-orders-rows"><tr><td colspan="6" class="muted">Cargando…</td></tr></tbody></table></div>
+        </section>
+        <dialog id="admin-order-dialog" class="admin-order-dialog" aria-labelledby="admin-order-dialog-title">
+          <div class="admin-order-dialog__header"><div><p class="eyebrow">EXPEDIENTE DE SOLICITUD</p><h2 id="admin-order-dialog-title">Pedido</h2></div><button id="admin-order-dialog-close" class="button button-outline" type="button">Cerrar</button></div>
+          <div id="admin-order-detail" class="admin-order-detail" aria-live="polite"></div>
+          <form id="admin-order-status-form" class="admin-order-status-form">
+            <label>Nuevo estado<select id="admin-order-next-status" name="toStatus" required></select></label>
+            <label>Motivo / nota del cambio<textarea id="admin-order-reason" name="reason" rows="2" maxlength="500" placeholder="Opcional; queda guardado en el historial"></textarea></label>
+            <div class="form-actions"><button id="admin-order-save-status" class="button button-dark" type="submit">Guardar cambio</button><p id="admin-order-status-message" class="form-message" role="status" aria-live="polite"></p></div>
+          </form>
+          <section class="admin-order-timeline" aria-labelledby="admin-order-timeline-title"><h3 id="admin-order-timeline-title">Historial de estados</h3><ol id="admin-order-events"></ol></section>
+        </dialog>
+      </section>
       <section id="admin-panel-credits" class="admin-module admin-credits-module" data-admin-panel="credits" role="region" aria-labelledby="admin-nav-credits" hidden>
         <header class="admin-settings-heading admin-credits-heading"><div><p class="eyebrow">CLIENTES Y CARTERA</p><h2>Créditos y clientes</h2></div></header>
         <section class="admin-operation-view admin-operations-menu" data-operation-view="menu" role="region" aria-labelledby="credits-menu-title"><div class="admin-operation-menu-intro"><h2 id="credits-menu-title">Clientes</h2></div><div class="catalog-module-grid"><button class="catalog-module-card" type="button" data-operation-open="customer-form"><span class="catalog-module-icon" aria-hidden="true">＋</span><span><strong>Registrar cliente</strong></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button><button class="catalog-module-card" type="button" data-operation-open="customer-directory"><span class="catalog-module-icon" aria-hidden="true">♙</span><span><strong>Directorio de clientes</strong></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button><button class="catalog-module-card" type="button" data-operation-open="portfolio"><span class="catalog-module-icon" aria-hidden="true">▤</span><span><strong>Cartera y abonos</strong></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button><button id="credit-new-order" class="catalog-module-card credits-menu-action" type="button"><span class="catalog-module-icon" aria-hidden="true">＄</span><span><strong>Registrar venta a crédito</strong></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button></div></section>
