@@ -118,7 +118,7 @@ Ver `docs/fragrance-advisor.md` para arquitectura y limitaciones.
 
 ## Evolución planificada: Tienda JB (multicategoría)
 
-> **Estado de esta sección:** evolución en curso. El Bloque 1 está en re-certificación sobre la rama `feature/tienda-jb-block-1-identity`; los bloques siguientes permanecen pendientes hasta que se cierre la certificación de sus dependencias. Esta sección registra decisiones y avances de la evolución comercial. No sustituye la documentación técnica histórica anterior, que describe el estado existente de Perfumería JB.
+> **Estado de esta sección:** evolución en curso. Los Bloques 1, 2 y 3 están certificados en sus ramas correspondientes; sus PR permanecen sin fusionar. El Bloque 4 queda autorizado para implementación después del cierre certificado del Bloque 3. Los bloques posteriores se ejecutarán en secuencia y respetando dependencias. Esta sección registra decisiones y avances de la evolución comercial. No sustituye la documentación técnica histórica anterior, que describe el estado existente de Perfumería JB.
 
 ### Objetivo general
 
@@ -179,7 +179,7 @@ Actualizar este documento al iniciar un bloque, después de avances sustanciales
 |---|---|---|
 | 1 | Identidad configurable y desacoplamiento de la marca especializada en perfumería | **CERTIFICADO** — QA run #2560, SHA `4b87cdf0ed8ade4a6abaebeb87723e6a9e23be5a` |
 | 2 | Categorías, plantillas y atributos de producto generalizados | **CERTIFICADO** — QA run `48143558589`, SHA `eb7052a92d0537063c825236a2fe41350439706f`; cierre README `bfa2e9c4cacc65e731d9f78c958483d7b6f0f205` |
-| 3 | Catálogo público, búsqueda, filtros y fichas multicategoría | **EN IMPLEMENTACIÓN** — rama `feature/tienda-jb-block-3-public-catalog` |
+| 3 | Catálogo público, búsqueda, filtros y fichas multicategoría | **CERTIFICADO** — QA run `48148147187`, suite imagen/PDF `48148146998`, SHA de código `13dcf1e4646fbb2b9de5391a60015b35be4c6945`; cierre documental `78e04083fb8471895b14abe54c63539ab121af81` |
 | 4 | Modelo de pedidos públicos, ítems, eventos y estados | Pendiente |
 | 5 | Reservas de inventario, expiración y concurrencia | Pendiente |
 | 6 | Integración del carrito, persistencia de solicitudes y WhatsApp | Pendiente |
@@ -863,4 +863,40 @@ El segundo workflow confirmó que QA-001 quedó corregida: la medición del cat�
 
 **Estado de entrega:** Bloque 3 certificado en su rama y PR #231. PR permanece abierta en draft; no se ha fusionado. No hay despliegue ni cambios a `main`. La migración `0020_product_templates.sql` continúa sin aplicar y no se han realizado escrituras en Neon/R2.
 
-**Siguiente paso:** esperar autorización expresa antes de iniciar Bloque 4 o fusionar la PR. El Bloque 3 no requiere más correcciones según las ejecuciones certificadas indicadas.
+**Siguiente paso:** Bloque 4 autorizado para iniciar en una rama apilada sobre el Bloque 3 certificado. No se autoriza merge ni despliegue; requieren permiso independiente. El Bloque 5 solo comenzará después de certificar el Bloque 4.
+
+### Bloque 4 — ficha de trabajo / inicio autorizado
+
+**Título:** Modelo de pedidos públicos, ítems, eventos y estados.
+
+**Objetivo:** definir e implementar un dominio de pedidos consistente y auditable que registre solicitudes sin confundirlas con ventas confirmadas ni descontar inventario antes de la confirmación correspondiente.
+
+**Alcance:** auditar contratos actuales de catálogo, disponibilidad, Worker, Site Engine, Admin Engine y persistencia; definir entidades y contratos de pedido, ítems, eventos e historial; establecer transiciones válidas, invariantes y timestamps; preservar snapshots de producto/precio/moneda en los ítems; separar solicitud recibida, revisión, aceptación del total, confirmación, preparación, entrega, finalización y cancelación; incorporar idempotencia y validación; mantener compatibilidad multicategoría; actualizar contratos, pruebas y documentación.
+
+**Fuera de alcance:** reservas y expiración de inventario (Bloque 5), carrito persistente e integración WhatsApp (Bloque 6), pagos y comprobantes (Bloque 9), despliegues, escrituras reales o aplicación de migraciones.
+
+**Criterios de aceptación:** contratos estrictos; transiciones inválidas rechazadas; eventos auditables sin exponer datos sensibles; snapshots inmutables de producto/cantidad/precio/moneda; idempotencia y prevención de duplicados; solicitudes pendientes no descuentan inventario; compatibilidad multicategoría; suites unitarias, contratos, seguridad y JB Expert QA en SUCCESS; fallos reparados y revalidados.
+
+**Estado inicial:** autorizado para implementación. Auditoría y diseño técnico pendientes.
+
+### Bloque 5 — ficha de trabajo / dependencia
+
+**Título:** Reservas de inventario, expiración y concurrencia.
+
+**Objetivo:** evitar sobreventa mediante reservas temporales seguras, atómicas y auditables.
+
+**Alcance previsto:** reservas ligadas a pedidos/ítems con cantidad, estado y vencimiento; 12 horas como valor propuesto configurable; atomicidad y control de concurrencia; expiración, liberación y extensión autorizada; conversión de reserva a descuento definitivo sin doble descuento; flujo de pago contra entrega con liberación solo tras verificar retorno ante entrega fallida; idempotencia, recuperación y auditoría.
+
+**Dependencia obligatoria:** Bloque 4 certificado. No iniciar antes de cerrar sus contratos de pedidos, ítems, eventos y estados.
+
+**Fuera de alcance:** despliegue, migraciones en Neon, escrituras reales, secretos/bindings o cambios no aprobados a políticas comerciales.
+
+**Criterios de aceptación:** invariantes de stock demostradas; pruebas deterministas de concurrencia y expiración; ausencia de sobreventa, liberación doble y descuento doble; tareas idempotentes; auditoría suficiente; suites pertinentes y JB Expert QA en SUCCESS.
+
+#### CHECKPOINT — Bloques 4 y 5 / continuidad y autorización — 2026-12-08
+
+- Se verificó el cierre del Bloque 3 en el README: JB Expert QA `48148147187`, suite imagen/PDF `48148146998`, SHA de código `13dcf1e4646fbb2b9de5391a60015b35be4c6945` y commit documental `78e04083fb8471895b14abe54c63539ab121af81`.
+- Se corrigió la tabla general, que todavía mostraba el Bloque 3 como en implementación, y el estado general de la evolución.
+- Se documentaron los alcances, exclusiones, criterios y dependencia de los Bloques 4 y 5.
+- Bloque 4 autorizado para iniciar en rama aislada apilada sobre la rama certificada del Bloque 3. Bloque 5 queda bloqueado hasta la certificación del Bloque 4.
+- No se autoriza merge, despliegue, cambios a `main`, aplicación de migraciones ni escrituras en Neon/R2.
