@@ -159,7 +159,43 @@ try {
             }
             return contrastRgb(getComputedStyle(document.body).backgroundColor) || [1,1,1];
           };
-          const contrastChecks = [".text-link",".product-inspiration","#storefront-campaign-banner h2","#storefront-campaign-banner .eyebrow"];
+          const visibleFilterBoxes = filterRects
+            .map(([selector, box]) => box ? { selector, ...box } : null)
+            .filter(Boolean)
+            .sort((a, b) => a.top - b.top);
+          const filterVerticalGaps = visibleFilterBoxes.slice(1).map((box, index) => ({
+            from: visibleFilterBoxes[index].selector,
+            to: box.selector,
+            gapPx: Number((box.top - visibleFilterBoxes[index].bottom).toFixed(1))
+          }));
+          const maxFilterVerticalGap = filterVerticalGaps.length
+            ? Math.max(...filterVerticalGaps.map(gap => gap.gapPx))
+            : 0;
+          const collectionNavChecks = [...document.querySelectorAll(".collection-nav-link")]
+            .filter(node => node.getClientRects().length > 0 && !node.closest("[hidden]"))
+            .map(node => {
+              const style = getComputedStyle(node);
+              const border = contrastRgb(style.borderTopColor);
+              const ownBackground = opaqueBackground(node);
+              const surroundingBackground = opaqueBackground(node.parentElement);
+              const boundaryContrast = border && ownBackground && surroundingBackground
+                ? Math.min(contrast(border, ownBackground), contrast(border, surroundingBackground))
+                : null;
+              return {
+                fontSizePx: Number.parseFloat(style.fontSize) || 0,
+                boundaryContrastRatio: boundaryContrast === null ? null : Number(boundaryContrast.toFixed(2))
+              };
+            });
+          const productAvailabilityFontSizes = [...document.querySelectorAll(".product-availability")]
+            .filter(node => node.getClientRects().length > 0 && !node.closest("[hidden]"))
+            .map(node => Number.parseFloat(getComputedStyle(node).fontSize) || 0);
+          const productCardHeights = [...document.querySelectorAll("#product-grid > .product-card")]
+            .filter(node => node.getClientRects().length > 0)
+            .map(node => Number(node.getBoundingClientRect().height.toFixed(1)));
+          const productCardHeightSpread = productCardHeights.length > 1
+            ? Number((Math.max(...productCardHeights) - Math.min(...productCardHeights)).toFixed(1))
+            : 0;
+          const contrastChecks = [".text-link",".product-inspiration",".collection-nav-link","#storefront-campaign-banner h2","#storefront-campaign-banner .eyebrow"];
           const contrastFailures = [];
           for(const selector of contrastChecks){
             for(const node of document.querySelectorAll(selector)){
@@ -191,6 +227,12 @@ try {
             advisorFabObstructed: fabNode?.dataset.obstructed === "true",
             advisorFabSuppressedForOverlap: rawFabOverlaps.length > 0 && fabHidden && fabNode?.dataset.obstructed === "true",
             filterRects: Object.fromEntries(filterRects),
+            filterVerticalGaps,
+            maxFilterVerticalGap,
+            collectionNavChecks,
+            productAvailabilityFontSizes,
+            productCardHeights,
+            productCardHeightSpread,
             advisorOverlaps: fabOverlaps,
             contrastFailures,
             bodyBackground,
@@ -224,6 +266,11 @@ try {
         if (metrics.campaignTitleClipped) issues.push("campaign-title-clipped");
         if (metrics.advisorOverlaps.length) issues.push("advisor-overlaps-filter");
         if (metrics.contrastFailures.length) issues.push("text-contrast-below-aa");
+        if (metrics.collectionNavChecks.some(item => item.fontSizePx < 12)) issues.push("collection-nav-text-below-12px");
+        if (metrics.collectionNavChecks.some(item => item.boundaryContrastRatio === null || item.boundaryContrastRatio < 3)) issues.push("collection-nav-boundary-below-3-to-1");
+        if (metrics.productAvailabilityFontSizes.some(size => size < 12)) issues.push("product-availability-text-below-12px");
+        if (viewport.width <= 650 && metrics.maxFilterVerticalGap > 24) issues.push("mobile-filter-vertical-gap");
+        if (viewport.width > 650 && metrics.productCardHeightSpread > 8) issues.push("product-card-height-variance");
         if (!metrics.themePreferenceMatches) issues.push("theme-preference-mismatch");
         results.push({
           template,
@@ -273,6 +320,11 @@ const report = {
     advisorOverlapCases: results.filter((item) => item.issues.includes("advisor-overlaps-filter")).length,
     advisorOverlapSuppressedCases: results.filter((item) => item.metrics.advisorFabSuppressedForOverlap).length,
     contrastFailureCases: results.filter((item) => item.issues.includes("text-contrast-below-aa")).length,
+    collectionNavTextFailureCases: results.filter((item) => item.issues.includes("collection-nav-text-below-12px")).length,
+    collectionNavBoundaryFailureCases: results.filter((item) => item.issues.includes("collection-nav-boundary-below-3-to-1")).length,
+    productAvailabilityTextFailureCases: results.filter((item) => item.issues.includes("product-availability-text-below-12px")).length,
+    mobileFilterGapFailureCases: results.filter((item) => item.issues.includes("mobile-filter-vertical-gap")).length,
+    productCardHeightVarianceCases: results.filter((item) => item.issues.includes("product-card-height-variance")).length,
     themePreferenceMismatchCases: results.filter((item) => item.issues.includes("theme-preference-mismatch")).length,
     themePreferenceComparisonFailures: templates.length * viewports.length - templates.flatMap(template => viewports.map(viewport => {
       const light = results.find(item => item.template === template && item.campaign === "none" && item.viewport === viewport.name && item.theme === "light");
