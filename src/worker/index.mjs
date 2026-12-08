@@ -864,6 +864,8 @@ export async function handleRequest(request, env, { clock } = {}) {
       return json({ success: true, order: {
         id: order.id, reference: order.reference, status: order.status,
         currencyCode: order.currencyCode, totalMinor: order.totalMinor, createdAt: order.createdAt,
+        items: order.items.map(item => ({ productId: item.productId, productName: item.productName, quantity: item.quantity,
+          currencyCode: item.currencyCode, minorUnit: item.minorUnit, unitPriceMinor: item.unitPriceMinor, lineTotalMinor: item.lineTotalMinor })),
       } }, 201);
     } catch (error) {
       if (error instanceof PublicOrderProductError) throw new HttpError(409, "public_order_product_unavailable", error.message);
