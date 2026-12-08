@@ -1117,3 +1117,11 @@ El segundo workflow confirmó que QA-001 quedó corregida: la medición del cat�
 - Falló únicamente la auditoría funcional móvil porque aún esperaba exactamente 7 botones y recorría una lista fija de 7 secciones. El Admin ya expone 8 módulos, incluido Pedidos; el flujo funcional de la propia auditoría ya contiene el ciclo integral de la bandeja de pedidos y reservas.
 - Se actualizan el contador, la lista de navegación y la etiqueta de resultado a los ocho módulos, y se añade una prueba de contrato para impedir que la auditoría móvil vuelva a omitir Pedidos.
 - Smoke API y Product Image Framing en el SHA anterior terminaron SUCCESS; la nueva certificación debe cubrir el HEAD posterior.
+
+
+#### Registro de reparación QA — bandeja de pedidos en preview sintético — 2026-12-08
+
+- En JB Expert QA [run 48175690725](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48175690725), la matriz responsive de ocho módulos, navegación fija y PWA terminaron SUCCESS. La auditoría móvil avanzó hasta el flujo de Pedidos y falló por una brecha del laboratorio QA: el preview local no tenía endpoints sintéticos para `POST /api/public/orders`, `GET /api/admin/public-orders`, detalle, transiciones ni acciones de reserva; generaba un 404 al abrir Pedidos. El mismo tramo reabría Catálogo sin volver a abrir su subvista Productos después de recargar, por lo que no encontraba el producto sintético.
+- Se agregan handlers aislados en memoria para solicitudes públicas, bandeja/detalle Admin, transiciones y ciclo de reservas (activar, comprometer, devolución pendiente y reposición verificada). Los handlers requieren la sesión sintética para las acciones Admin y no usan Neon, R2 ni servicios de producción. Crear una solicitud no descuenta stock; el stock solo cambia al comprometer o reponer una reserva, conforme al escenario QA.
+- La auditoría vuelve a abrir explícitamente la subvista Productos tras recargar y antes de publicar la solicitud de prueba. Se añaden pruebas de contrato para que los endpoints sintéticos y el aislamiento local permanezcan cubiertos.
+- Esta reparación corrige el entorno QA y el escenario funcional automatizado; no altera rutas del Worker de producción, esquema ni datos reales. Debe volver a certificarse sobre el nuevo HEAD.

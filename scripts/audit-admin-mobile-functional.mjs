@@ -1129,6 +1129,7 @@ try{
   await page.reload({waitUntil:"domcontentloaded"});
   await page.waitForFunction(()=>document.querySelector("#dashboard")&&!document.querySelector("#dashboard").hidden,null,{timeout:15000});
   await page.locator('.admin-nav [data-admin-nav="catalog"]').click();
+  await openProductsView();
   await page.waitForFunction(()=>!document.querySelector('#products-table [data-edit="qa-product-2"]'));
   check("Successful DELETE followed by refresh failure is reported accurately; reload confirms the record is gone");
   await page.setViewportSize({width:390,height:844});
@@ -1137,6 +1138,7 @@ try{
   await openOperationView("settings","account");
   // Persist a synthetic storefront request and exercise the complete order/reservation lifecycle in the Admin inbox.
   await page.locator('.admin-nav [data-admin-nav="catalog"]').click();
+  await openProductsView();
   await page.locator('#products-table [data-edit="qa-product-1"]').click();
   await page.locator("#product-form").waitFor({state:"visible"});
   await page.locator('#product-form [name="status"]').selectOption("published");

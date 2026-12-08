@@ -9,6 +9,7 @@ const adminHtml = readFileSync(new URL("../public/admin/index.html", import.meta
 const adminNavigation = readFileSync(new URL("../public/assets/admin-navigation.js", import.meta.url), "utf8");
 const adminModule = readFileSync(new URL("../public/assets/admin-public-orders.js", import.meta.url), "utf8");
 const audit = readFileSync(new URL("../scripts/audit-admin-mobile-functional.mjs", import.meta.url), "utf8");
+const preview = readFileSync(new URL("../scripts/performance-preview-server.mjs", import.meta.url), "utf8");
 
 test("admin public order inbox exposes authenticated list, detail and same-origin status routes", () => {
   assert.ok(worker.includes('pathname === "/api/admin/public-orders" && request.method === "GET"'));
@@ -48,4 +49,22 @@ test("Admin mobile audit covers persisted request, atomic acceptance and verifie
   assert.ok(audit.includes("Accepting a public order atomically"));
   assert.ok(audit.includes("QA-RETURN-VERIFIED-001"));
   assert.ok(audit.includes("No unexpected public API writes") || audit.includes("allowedSyntheticWrite"));
+});
+
+
+test("QA preview simulates the public order inbox and reservation lifecycle without external persistence", () => {
+  for (const marker of [
+    'pathname === "/api/public/orders"',
+    'pathname === "/api/admin/public-orders"',
+    'publicOrderDetailMatch',
+    'syntheticPublicOrderStatusMatch',
+    'syntheticReservationActionMatch',
+    'syntheticPublicOrders',
+    'syntheticReservationSequence',
+    'reservation_commit',
+    'order_return',
+    'isSyntheticAdminRequest(request)',
+  ]) assert.ok(preview.includes(marker), "Missing isolated QA preview behavior: " + marker);
+  assert.match(preview, /syntheticPublicOrders = \[\]/u, "Preview reset must clear prior synthetic requests");
+  assert.match(audit, /await openProductsView\(\);[\s\S]*?data-edit="qa-product-1"/u);
 });
