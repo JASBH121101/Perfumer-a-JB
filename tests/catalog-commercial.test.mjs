@@ -70,10 +70,16 @@ test("public storefront exposes WhatsApp ordering while PDF generation stays in 
   const commercialUi = readFileSync(new URL("../public/assets/catalog-commercial-ui.mjs", import.meta.url), "utf8");
   assert.doesNotMatch(html, /catalog-pdf-download|Generar catálogo PDF/u);
   assert.match(html, /id="order-dialog"/u);
+  assert.match(html, /id="send-order-whatsapp"[^>]*type="button"/u);
+  assert.match(html, /id="order-customer-form"/u);
+  assert.match(html, /id="order-customer-consent"/u);
   assert.match(html, /id="send-order-whatsapp"/u);
   assert.match(html, /catalog-commercial\.css\?v=20261205-order-only-layout-v1/u);
   assert.doesNotMatch(commercialUi, /filterCatalogProductsForPdf|catalog-pdf\\.js|openPublicCatalogPdf/u);
   assert.match(store, /initializeCatalogCommercialUI/u);
+  assert.match(store, /submitOrder:\s*body => postRequest\("\/public-orders", body\)/u);
+  assert.match(commercialUi, /customer\\.consent/u);
+  assert.match(commercialUi, /idempotencyKey/u);
   const admin = readFileSync(new URL("../public/admin/index.html", import.meta.url), "utf8");
   assert.match(admin, /id="export-pdf"[^>]*>Generar PDF/u);
   assert.match(commercialUi, /buildCatalogOrderWhatsAppUrl/u);
