@@ -798,3 +798,16 @@ El segundo workflow confirmó que QA-001 quedó corregida: la medición del cat�
 **Pendiente:** ejecución Node/Playwright/JB Expert QA en PR, revisión de evidencia visual móvil/escritorio y reparación de cualquier fallo. No declarar certificado hasta completar criterios obligatorios.
 
 **Protección de alcance:** rama apilada sobre el Bloque 2; no merge, no despliegue, no cambios a `main`, sin migraciones ni escrituras en Neon/R2.
+
+
+#### CHECKPOINT — Bloque 3 / corrección de aserciones de regresión — 2026-12-08
+
+**Estado:** IMPLEMENTACIÓN APLICADA / CERTIFICACIÓN ACTUAL EN CURSO.
+
+- Primera ejecución Product Image Framing Tests `48147097382` falló en las nuevas aserciones del test `tests/public-storefront-experience.test.mjs`; no reportó un defecto de ejecución de la ficha ni de la aplicación. Las aserciones estaban sobreescapadas y buscaban una forma literal distinta a la fuente.
+- Se corrigieron las aserciones para comparar fragmentos exactos del código, evitando regex innecesarias. Las correcciones quedaron en commits `b443c7271a5ced87a8e98073f3332810d9c67643`, `f0662e169359592b64d512a96e048bc61f2a5bbb` y `c178b3425fd73c8bed78d89e36ee57f15b7efdb0`.
+- Product Image Framing Tests run `48147333785` sobre SHA `f0662e169359592b64d512a96e048bc61f2a5bbb` terminó **SUCCESS**.
+- JB Expert QA sobre ese SHA estaba en curso cuando se registró la última actualización; el nuevo HEAD `c178b3425fd73c8bed78d89e36ee57f15b7efdb0` disparó la ejecución vigente JB Expert QA run `48147366699` y Product Image Framing Tests run `48147366748`. La suite de imagen/PDF del SHA vigente terminó **SUCCESS**; JB Expert QA está en cola/pendiente de ejecución.
+- No se cambia la aplicación como respuesta a estos fallos: eran expectativas de test nuevas, ya corregidas. Si vuelve a fallar un job, se inspeccionará el log y se aislará la reejecución al job afectado siempre que el SHA y el contexto permitan una validación correcta.
+
+**Protección de alcance:** PR #231 permanece draft y sin merge. Sin despliegue, sin cambios a `main`, sin migraciones ni escrituras en Neon/R2.
