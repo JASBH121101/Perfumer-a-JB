@@ -1186,10 +1186,26 @@ try{
   check("Admin order inbox lists persisted requests and shows customer/product snapshots");
 
   const submitInboxTransition=async(toStatus,reason,label)=>{
-    await page.locator('#public-order-status-form [name="toStatus"]').selectOption(toStatus);
-    await page.locator('#public-order-status-form [name="reason"]').fill(reason);
-    await page.locator('#public-order-status-form button[type="submit"]').click();
-    await page.waitForFunction(expected=>document.querySelector("#public-order-detail")?.textContent.includes(expected),label,{timeout:10000});
+    const formSelector="#public-order-status-form";
+    const selectSelector=formSelector+' [name="toStatus"]';
+    const targetOption=page.locator(selectSelector+' option[value="'+toStatus+'"]');
+    if(await targetOption.count()===0){
+      // Refresh the selected order from the authenticated API before diagnosing a stale detail panel.
+      await orderButton.click();
+      await page.locator("#public-order-detail .public-order-status").waitFor({state:"visible"});
+    }
+    const availableStatuses=await page.locator(selectSelector+" option").evaluateAll(options=>options.map(option=>option.value));
+    assert.ok(availableStatuses.includes(toStatus),
+      "Expected transition "+toStatus+" is unavailable. Current order detail: "+(await page.locator("#public-order-detail").innerText())+"; options: "+availableStatuses.join(","));
+    await page.locator(selectSelector).selectOption(toStatus);
+    await page.locator(formSelector+' [name="reason"]').fill(reason);
+    await page.locator(formSelector+' button[type="submit"]').click();
+    await page.waitForFunction(expected=>{
+      const detail=document.querySelector("#public-order-detail");
+      const badge=detail?.querySelector(".public-order-status");
+      return badge?.textContent.trim()===expected;
+    },label,{timeout:10000});
+    await page.locator(formSelector).waitFor({state:"visible"}).catch(()=>{});
   };
   await submitInboxTransition("reviewing","Verificar datos y disponibilidad","En revisión");
   await submitInboxTransition("awaiting_customer_acceptance","Confirmar con el cliente","Pendiente de confirmación");
