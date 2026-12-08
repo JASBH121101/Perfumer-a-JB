@@ -80,13 +80,17 @@ export function initializeProductDetailPage(dependencies) {
         const image = cover
           ? '<img src="' + escapeHtml(cover) + '" alt="" width="480" height="480" loading="lazy">'
           : '<span class="related-product-placeholder" aria-hidden="true">Imagen no disponible</span>';
+        const audience = normalizeProductAudience(item.attributes?.audience);
+        const audienceMarkup = audience
+          ? '<span class="related-product-audience" data-audience="' + audience.toLocaleLowerCase("es") + '">' + escapeHtml(audience) + '</span>'
+          : "";
         const category = String(item.categoryName ?? "").trim();
         const categoryMarkup = category
-          ? '<span class="related-product-audience">' + escapeHtml(category) + '</span>'
+          ? '<span class="related-product-category">' + escapeHtml(category) + '</span>'
           : "";
         return '<button class="related-product-card" type="button" data-related-product="' + escapeHtml(item.slug) + '">' +
           '<span class="related-product-image">' + image + '</span>' +
-          '<span class="related-product-copy"><strong>' + escapeHtml(item.name) + '</strong>' + categoryMarkup + '<span>' + escapeHtml(priceText(item)) + '</span></span>' +
+          '<span class="related-product-copy"><strong>' + escapeHtml(item.name) + '</strong>' + audienceMarkup + categoryMarkup + '<span>' + escapeHtml(priceText(item)) + '</span></span>' +
         '</button>';
       }).join("") + '</div></section>';
   }
