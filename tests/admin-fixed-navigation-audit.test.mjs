@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 
 const audit = await readFile(new URL("../scripts/audit-admin-fixed-navigation.mjs", import.meta.url), "utf8");
 
-test("Fixed navigation browser audit retains the complete responsive matrix", () => {
+test("Fixed navigation browser audit retains the eight-module responsive matrix", () => {
   for (const viewport of [
     '{name:"small-mobile",width:320,height:640}',
     '{name:"compact-mobile",width:360,height:800}',
@@ -17,7 +17,7 @@ test("Fixed navigation browser audit retains the complete responsive matrix", ()
     assert.ok(audit.includes(viewport), `Missing viewport coverage: ${viewport}`);
   }
   assert.ok(audit.includes('const themes=["light","dark"]'));
-  assert.ok(audit.includes('const modules=["home","catalog","sales","expenses","credits","pdf","settings"]'));
+  assert.ok(audit.includes('const modules=["home","catalog","sales","orders","expenses","credits","pdf","settings"]'));
 });
 
 test("Fixed navigation browser audit protects accessibility and interaction checks", () => {
