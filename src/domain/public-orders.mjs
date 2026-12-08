@@ -66,6 +66,26 @@ function normalizeEventMetadata(metadata = {}) {
   return JSON.parse(serialized);
 }
 
+export function normalizePublicOrderCustomer(input) {
+  if (!isRecord(input)) throw new TypeError("Customer details are required for a public order");
+  const name = requiredText(input.name, "Customer name", 120).replace(/\s+/gu, " ");
+  if (name.length < 2) throw new TypeError("Customer name must contain at least 2 characters");
+  const rawPhone = requiredText(input.phone, "Customer phone", 32);
+  if (!/^\+?[0-9\s().-]+$/u.test(rawPhone)) throw new TypeError("Customer phone contains invalid characters");
+  const digits = rawPhone.replace(/\D/gu, "");
+  if (digits.length < 8 || digits.length > 15) throw new TypeError("Customer phone must contain between 8 and 15 digits");
+  const phone = (rawPhone.trim().startsWith("+") ? "+" : "") + digits;
+  const email = String(input.email ?? "").trim().toLowerCase();
+  if (email.length > 160 || (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/u.test(email))) {
+    throw new TypeError("Customer email is invalid");
+  }
+  const address = String(input.address ?? "").trim().replace(/\s+/gu, " ");
+  if (address.length > 250) throw new TypeError("Delivery address must contain at most 250 characters");
+  const note = String(input.note ?? "").trim();
+  if (note.length > 500) throw new TypeError("Customer note must contain at most 500 characters");
+  return { name, phone, email: email || null, address: address || null, note: note || null };
+}
+
 export const PUBLIC_ORDER_STATUSES = ORDER_STATUSES;
 export const PUBLIC_ORDER_TRANSITIONS = TRANSITIONS;
 
@@ -136,6 +156,7 @@ export function createPublicOrderAggregate(input, {
     totalMinor,
     createdAt,
     updatedAt: createdAt,
+    customer: input.customer === undefined ? null : normalizePublicOrderCustomer(input.customer),
     items,
     events: [initialEvent],
   };
