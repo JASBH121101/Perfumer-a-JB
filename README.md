@@ -245,3 +245,42 @@ La secuencia y el alcance se pueden ajustar únicamente mediante una decisión d
 - No cambiar secretos, bindings, rate limits, configuración de pagos ni servicios con costo sin aprobación.
 - Validar primero en entorno de prueba y conservar la separación entre frontend Pages y API Worker.
 - No registrar credenciales, tokens, datos personales de clientes ni secretos en este README o en commits.
+
+
+### Protocolo obligatorio de implementación, QA, reparación y certificación
+
+Ningún bloque se considera terminado por el simple hecho de que el código compile o de que una prueba aislada pase. El ciclo obligatorio es:
+
+1. **Preparación:** documentar primero en este README qué se hará, qué se modificará, qué queda fuera de alcance, dependencias, riesgos y criterios de aceptación. Inspeccionar el estado real del repositorio antes de editar.
+2. **Implementación aislada:** implementar únicamente el alcance aprobado en la rama del bloque. No tocar `main`, producción, datos reales ni servicios con costo sin autorización.
+3. **Certificación inicial:** ejecutar las pruebas unitarias/integración pertinentes, `npm test` (o el comando oficial vigente), validaciones estáticas/lint/build y verificaciones de seguridad aplicables. Registrar los comandos exactos y sus resultados.
+4. **QA visual y funcional con Playwright + Chromium:** usar Playwright como herramienta de automatización y Chromium como navegador/engine real para recorrer los flujos afectados. Cubrir, según aplique, escritorio y móvil, navegación, formularios, estados vacíos/carga/error, interacciones, accesibilidad básica, consola, errores de red y regresiones visuales. No basta con que la página abra: hay que verificar los componentes y recorridos del bloque.
+5. **Registro de cada fallo:** anotar cada incidencia con identificador, síntoma, pasos para reproducir, entorno/tamaño de pantalla, evidencia disponible, prueba que falló, causa (confirmada o pendiente) y severidad. No ocultar fallos ni rebajar criterios para declarar éxito.
+6. **Reparación:** corregir los fallos dentro del alcance aprobado. Si la causa está fuera de alcance o requiere cambiar arquitectura, datos, secretos, permisos o servicios, detener ese cambio y solicitar autorización cuando corresponda.
+7. **Re-certificación completa:** después de cada reparación, repetir la prueba que detectó el fallo y las pruebas de regresión relacionadas. Antes de certificar el bloque, volver a ejecutar la suite completa pertinente y los recorridos Playwright sobre Chromium; no reutilizar resultados anteriores como evidencia de código ya modificado.
+8. **Cierre de certificación:** declarar el bloque **CERTIFICADO** únicamente si todos los criterios obligatorios pasan, no quedan fallos bloqueantes/altos sin resolver y las evidencias están registradas. Si hay fallos pendientes, el estado debe ser **NO CERTIFICADO** o **BLOQUEADO**, explicando por qué.
+9. **Revisión y entrega:** actualizar este README con archivos cambiados, pruebas ejecutadas, resultados, fallos y reparaciones, limitaciones, rama, commit y PR. Solicitar revisión/autorización para fusionar; la certificación técnica no equivale a permiso de merge o despliegue.
+10. **Después de integrar (solo con autorización):** verificar el commit integrado y ejecutar las comprobaciones post-merge autorizadas. El despliegue de Pages/Worker y las pruebas contra producción requieren autorización separada.
+
+#### Uso de Playwright y Chromium
+
+- Playwright es el framework de automatización; Chromium es uno de los navegadores que Playwright puede controlar. En este proyecto se exige ejecutar los recorridos automatizados con el proyecto/navegador Chromium configurado, no solo pruebas simuladas de DOM.
+- Cuando sea viable, realizar además una comprobación manual en Chromium para confirmar presentación, interacción y errores visibles.
+- Registrar versión de Playwright, versión de Chromium, comando, viewport, entorno y resultado. Adjuntar capturas/trazas/video cuando la configuración disponible lo permita.
+- Si Chromium no está instalado, no inicia o falla por dependencias/CI, registrar el problema como fallo de infraestructura de pruebas. No declarar aprobada la QA visual ni sustituirla silenciosamente por una prueba distinta.
+- Probar otros motores (Firefox/WebKit) cuando el alcance, la compatibilidad o la infraestructura lo justifiquen; no sustituye la certificación obligatoria con Chromium.
+
+#### Estados normalizados
+
+- **PLANIFICADO:** alcance y criterios documentados; sin implementación.
+- **EN IMPLEMENTACIÓN:** cambios en curso en rama aislada.
+- **EN CERTIFICACIÓN:** implementación lista; pruebas en ejecución.
+- **REPARANDO:** se encontraron fallos que deben corregirse.
+- **RE-CERTIFICANDO:** se repiten pruebas tras las reparaciones.
+- **CERTIFICADO:** todos los criterios obligatorios pasan y existe evidencia.
+- **BLOQUEADO / NO CERTIFICADO:** hay fallos, dependencias o infraestructura pendiente.
+- **LISTO PARA REVISIÓN:** certificado y preparado para PR/revisión; todavía no implica merge.
+- **INTEGRADO:** merge autorizado y verificado.
+- **DESPLEGADO:** despliegue autorizado y validado por separado.
+
+**Regla de oro:** implementar → probar/certificar → reparar cada fallo → volver a probar y certificar → documentar. Repetir el ciclo hasta cumplir los criterios. Solo entonces presentar el bloque como certificado y solicitar autorización para integrarlo. Nunca afirmar que algo fue implementado, probado, reparado o certificado sin evidencia verificable.
