@@ -480,3 +480,22 @@ El segundo workflow confirmó que QA-001 quedó corregida: la medición del cat�
 **Pendiente de certificación:** esperar ambos jobs de JB Expert QA, revisar cada step y sus resultados, confirmar que la matriz Chromium/Playwright de catálogo y Admin móvil/escritorio se ejecutó completa y sin omisiones. Cualquier fallo se registra, corrige y vuelve a probar en una nueva ejecución sobre el HEAD corregido.
 
 **Regla de avance:** Bloque 2 no inicia hasta que el Bloque 1 quede CERTIFICADO. Tras certificación, preparar su checkpoint y PR aislado sin fusionar a `main` sin autorización expresa.
+
+
+#### Incidencia QA-003 y reparación — 2026-12-08 (CI run 48127202066, attempt 3)
+
+**Resultado de la ejecución:** NO CERTIFICADO. La auditoría principal completó 29 de 36 pasos antes de detenerse en la matriz visual de plantillas y campañas. Las etapas previas —incluyendo medición real del catálogo, comparativa Chromium, accesibilidad responsive, matriz de siete módulos Admin, PWA, prueba funcional de configuración del storefront y recorrido funcional móvil del Admin— finalizaron correctamente. La auditoría independiente de dependencias y el test de encuadre de imagen/PDF también pasaron.
+
+**Incidencia QA-003 — botón flotante Asesor JB sobre el filtro de disponibilidad:**
+- En una combinación de prueba `classic / sin campaña / escritorio / tema claro`, el FAB quedó en `(left 1213.5, top 830, right 1347, bottom 882)` y el filtro `#availability-filter-wrap` en `(left 995.8, top 795, right 1255.8, bottom 845)`. La intersección fue real y la matriz informó `advisor-overlaps-filter`.
+- El control previo solo actualizaba `aria-hidden` y `tabIndex`; eso no impedía que el FAB siguiera visible sobre el filtro. Además, la comprobación dependía únicamente de eventos scroll/resize y no seguía todos los cambios de tamaño/DOM que pueden alterar la geometría.
+
+**Reparación aplicada en la rama:**
+- Cuando detecta obstrucción, el FAB pasa a `visibility:hidden` y `pointer-events:none`, además de `aria-hidden=true` y `tabIndex=-1`. Se usa `visibility` (no `display:none`) para conservar el rectángulo geométrico y poder volver a mostrar el botón cuando deja de solaparse.
+- Se incorporaron observadores `ResizeObserver` y `MutationObserver` para recalcular después de cambios de tamaño, filtros visibles, productos renderizados y cambios de plantilla/campaña; también se vuelve a comprobar tras carga y fuentes.
+- El asesor no se elimina: solo se oculta mientras cubra un control o un objetivo de producto y vuelve al quedar libre.
+- Se agregó una prueba de regresión en `tests/live-storefront-detail-audit.test.mjs` para el ocultamiento visual y la actualización reactiva.
+- Commit del fix: `518c94001e6499cedc8c6f43d8fda25aafe7e483`.
+- Commit de la prueba: `e73a15ef6670acbe2cdaa079bbd195b8a0827e6d`.
+
+**Re-certificación pendiente:** ejecutar la matriz completa con el commit más reciente y verificar cero `advisor-overlaps-filter` en las 240 combinaciones de plantilla, campaña, viewport y tema. El Bloque 1 continúa **NO CERTIFICADO**; el Bloque 2 no se inicia hasta que todos los pasos requeridos finalicen correctamente.
