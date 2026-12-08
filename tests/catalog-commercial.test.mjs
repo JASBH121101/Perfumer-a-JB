@@ -71,7 +71,6 @@ test("public storefront exposes WhatsApp ordering while PDF generation stays in 
   assert.match(html, /catalog-commercial\.css\?v=20261208-order-submission-v1/u);
   assert.doesNotMatch(commercialUi, /filterCatalogProductsForPdf|catalog-pdf\\.js|openPublicCatalogPdf/u);
   assert.match(store, /initializeCatalogCommercialUI/u);
-  assert.match(commercialUi, /customer\\.consent/u);
   assert.match(commercialUi, /idempotencyKey/u);
   assert.match(store, /submitOrder:\s*body => postRequest\("\/public-orders", body\)/u);
   assert.match(commercialUi, /customer\.consent/u);
