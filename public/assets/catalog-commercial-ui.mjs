@@ -1,4 +1,4 @@
-import { buildCatalogOrderWhatsAppUrl } from "./catalog-commercial.mjs?v=20261203-commercial-order-block5-v1";
+import { buildCatalogOrderWhatsAppUrl } from "./catalog-commercial.mjs?v=20261208-order-submission-v1";
 
 export function initializeCatalogCommercialUI({
   $,
@@ -6,11 +6,14 @@ export function initializeCatalogCommercialUI({
   priceText,
   getAvailabilityPresentation,
   buildProductUrl,
+  submitOrder = null,
   onProductAdded = () => {},
 } = {}) {
   let publicContacts = [];
   let orderCart = [];
   let orderDialogScrollLock = null;
+  let pendingSubmission = null;
+  let isSubmitting = false;
 
   function lockOrderDialogBackground() {
     if (orderDialogScrollLock || typeof document === "undefined") return;
@@ -80,6 +83,7 @@ export function initializeCatalogCommercialUI({
         ...item,
         availability: product.availability,
         price: priceText(product),
+        currencyCode: String(product.price?.currency || product.prices?.[0]?.currency || item.currencyCode || "").toUpperCase(),
         maxQuantity,
         quantity: Math.min(item.quantity, maxQuantity),
       }];
@@ -128,21 +132,21 @@ export function initializeCatalogCommercialUI({
     }).join("");
 
     const contact = getPrimaryPublicWhatsAppContact();
+    const currencies = [...new Set(orderCart.map(item => item.currencyCode).filter(Boolean))];
     if (sendButton) {
+      const canSubmit = Boolean(contact && typeof submitOrder === "function" && currencies.length === 1);
+      sendButton.hidden = !canSubmit || orderCart.length === 0;
+      sendButton.disabled = isSubmitting || !canSubmit || orderCart.length === 0;
+      sendButton.textContent = isSubmitting ? "Registrando solicitud…" : "Guardar solicitud y abrir WhatsApp ↗";
       if (contact) {
         sendButton.dataset.contactChannel = String(contact.label || "").toLowerCase().includes("claro") ? "claro" :
           String(contact.label || "").toLowerCase().includes("tigo") ? "tigo" : "otro";
-        if (orderCart.length === 1) sendButton.dataset.productId = String(orderCart[0].id || "") || "";
-        else delete sendButton.dataset.productId;
-        sendButton.href = buildCatalogOrderWhatsAppUrl(contact.phone, orderCart, {
-          catalogUrl: location.origin + location.pathname,
-        });
-        sendButton.hidden = false;
       } else {
-        sendButton.hidden = true;
         delete sendButton.dataset.contactChannel;
-      delete sendButton.dataset.productId;
       }
+    }
+    if (orderCart.length > 0 && currencies.length > 1) {
+      setStatus("El pedido debe utilizar una sola moneda. Separá los productos por moneda antes de enviarlo.");
     }
   }
 
@@ -171,6 +175,7 @@ export function initializeCatalogCommercialUI({
     if (existing) {
       existing.maxQuantity = maxQuantity;
       existing.availability = product.availability;
+      existing.currencyCode = String(product.price?.currency || product.prices?.[0]?.currency || existing.currencyCode || "").toUpperCase();
       existing.quantity = Math.min(existing.quantity, maxQuantity);
       if (existing.quantity >= maxQuantity) {
         renderOrderCart();
@@ -239,6 +244,96 @@ export function initializeCatalogCommercialUI({
       }
       item.quantity = quantity;
       renderOrderCart();
+    });
+
+    $("#send-order-whatsapp")?.addEventListener("click", async event => {
+      event.preventDefault();
+      if (isSubmitting || !orderCart.length || typeof submitOrder !== "function") return;
+      const form = $("#order-customer-form");
+      if (form && !form.reportValidity()) return;
+      const contact = getPrimaryPublicWhatsAppContact();
+      if (!contact) {
+        setStatus("No hay un WhatsApp público configurado para recibir solicitudes.");
+        return;
+      }
+      const currencies = [...new Set(orderCart.map(item => item.currencyCode).filter(Boolean))];
+      if (currencies.length !== 1) {
+        setStatus("El pedido debe utilizar una sola moneda.");
+        return;
+      }
+      const customer = {
+        name: String($("#order-customer-name")?.value ?? "").trim(),
+        phone: String($("#order-customer-phone")?.value ?? "").replace(/\\D/gu, ""),
+        email: String($("#order-customer-email")?.value ?? "").trim(),
+        note: String($("#order-customer-note")?.value ?? "").trim(),
+        consent: $("#order-customer-consent")?.checked === true,
+      };
+      if (!customer.consent) {
+        setStatus("Aceptá el aviso de privacidad para guardar tu solicitud.");
+        return;
+      }
+      const payloadBase = {
+        currencyCode: currencies[0],
+        customer,
+        items: orderCart.map(item => ({ productId: item.id, quantity: item.quantity })),
+      };
+      const signature = JSON.stringify(payloadBase);
+      if (!pendingSubmission || pendingSubmission.signature !== signature) {
+        const key = typeof crypto?.randomUUID === "function"
+          ? crypto.randomUUID()
+          : Array.from(crypto.getRandomValues(new Uint8Array(24)), value => value.toString(16).padStart(2, "0")).join("");
+        pendingSubmission = { signature, key };
+      }
+      const payload = { ...payloadBase, idempotencyKey: pendingSubmission.key };
+      const popup = window.open("about:blank", "_blank");
+      if (popup) {
+        try { popup.opener = null; } catch {}
+      }
+      isSubmitting = true;
+      renderOrderCart();
+      setStatus("Guardando tu solicitud de forma segura…");
+      try {
+        const result = await submitOrder(payload);
+        const order = result?.order;
+        if (!result?.success || !order?.reference || !Array.isArray(order.items) || !order.items.length) {
+          throw new Error(result?.message || "No se recibió una confirmación válida de la solicitud.");
+        }
+        const messageItems = order.items.map(item => ({
+          name: item.productName,
+          quantity: item.quantity,
+          price: priceText({ price: {
+            amount: Number(item.unitPriceMinor) / (10 ** Number(item.minorUnit ?? 2)),
+            currency: item.currencyCode,
+          } }),
+          availability: item.availability,
+          url: item.slug ? buildProductUrl(item.slug) : "",
+        }));
+        const whatsappUrl = buildCatalogOrderWhatsAppUrl(contact.phone, messageItems, {
+          catalogUrl: location.origin + location.pathname,
+          orderReference: order.reference,
+          customerName: customer.name,
+          customerPhone: customer.phone,
+        });
+        if (popup && !popup.closed) {
+          popup.location.replace(whatsappUrl);
+        } else {
+          window.location.assign(whatsappUrl);
+        }
+        window.dispatchEvent(new CustomEvent("jb:analytics-track", {
+          detail: { type: "public_order_submitted", orderReference: order.reference },
+        }));
+        orderCart = [];
+        pendingSubmission = null;
+        form?.reset();
+        renderOrderCart();
+        setStatus("Solicitud " + order.reference + " guardada. WhatsApp está listo para que confirmés con Perfumería JB.");
+      } catch (error) {
+        if (popup && !popup.closed) popup.close();
+        setStatus(error instanceof Error ? error.message : "No se pudo guardar la solicitud. Revisá tu conexión e intentá nuevamente.");
+      } finally {
+        isSubmitting = false;
+        renderOrderCart();
+      }
     });
   }
 
