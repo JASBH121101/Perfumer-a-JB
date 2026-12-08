@@ -1,6 +1,8 @@
 import {
   createPublicOrderAggregate,
   normalizePublicOrderCustomer,
+  transitionPublicOrder,
+  PUBLIC_ORDER_STATUSES,
 } from "../domain/public-orders.mjs";
 import { resolveCatalogAvailability } from "../../public/assets/catalog-publication.js";
 
@@ -202,4 +204,64 @@ export class PostgresPublicOrderRepository {
       })),
     };
   }
+
+  async listOrders({ status = null, query = "", limit = 50 } = {}) {
+    const normalizedStatus = status == null || status === "" ? null : String(status).trim();
+    if (normalizedStatus && !PUBLIC_ORDER_STATUSES.includes(normalizedStatus)) throw new TypeError("Unknown public order status");
+    const search = String(query ?? "").trim().replace(/\s+/gu, " ").slice(0, 100);
+    const safeLimit = safeInteger(limit, "Order list limit", { min: 1, max: 100 });
+    const conditions = []; const values = [];
+    if (normalizedStatus) { conditions.push("o.status = ?"); values.push(normalizedStatus); }
+    if (search) {
+      conditions.push("(o.id ILIKE ? OR o.customer_name ILIKE ? OR o.customer_phone ILIKE ? OR EXISTS (SELECT 1 FROM public_order_items oi WHERE oi.order_id = o.id AND oi.product_name_snapshot ILIKE ?))");
+      const term = "%" + search + "%"; values.push(term, term, term, term);
+    }
+    values.push(safeLimit);
+    const rows = await this.queryAll(
+      "SELECT o.id, o.status, o.currency_code, c.minor_unit, o.total_minor, o.created_at, o.updated_at, o.customer_name, o.customer_phone, " +
+      "(SELECT COUNT(*)::integer FROM public_order_items oi WHERE oi.order_id = o.id) AS item_count, " +
+      "(SELECT COALESCE(SUM(oi.quantity), 0)::integer FROM public_order_items oi WHERE oi.order_id = o.id) AS unit_count " +
+      "FROM public_orders o INNER JOIN currencies c ON c.code = o.currency_code " +
+      (conditions.length ? "WHERE " + conditions.join(" AND ") + " " : "") +
+      "ORDER BY o.created_at DESC, o.id DESC LIMIT ?",
+      values,
+    );
+    return rows.map(row => ({
+      id: row.id, reference: orderReference(row.id), status: row.status, currencyCode: row.currency_code,
+      minorUnit: Number(row.minor_unit ?? 2), totalMinor: Number(row.total_minor),
+      createdAt: toIso(row.created_at), updatedAt: toIso(row.updated_at),
+      customer: { name: row.customer_name ?? "", phone: row.customer_phone ?? "" },
+      itemCount: Number(row.item_count ?? 0), unitCount: Number(row.unit_count ?? 0),
+    }));
+  }
+
+  async transitionOrder(orderId, input = {}) {
+    const current = await this.getOrder(orderId);
+    if (!current) return null;
+    const transitioned = transitionPublicOrder(current, {
+      toStatus: input.toStatus, actor: { type: "admin", id: input.actorId ?? null },
+      reason: input.reason ?? "", metadata: { source: "admin-order-inbox" },
+    }, { idFactory: this.idFactory, clock: this.clock });
+    const event = transitioned.events.at(-1);
+    const statements = [
+      makeStatement(this.db,
+        "UPDATE public_orders SET status = ?, updated_at = ? WHERE id = ? AND status = ? RETURNING id",
+        [transitioned.status, transitioned.updatedAt, current.id, current.status]),
+      makeStatement(this.db,
+        "INSERT INTO public_order_events (id, order_id, sequence, from_status, to_status, actor_type, actor_id, reason, metadata_json, created_at) " +
+        "SELECT ?, ?, ?, ?, ?, 'admin', ?, ?, ?::jsonb, ? WHERE EXISTS " +
+        "(SELECT 1 FROM public_orders WHERE id = ? AND status = ? AND updated_at = ?)",
+        [event.id, current.id, event.sequence, event.fromStatus, event.toStatus, event.actor.id,
+          event.reason, JSON.stringify(event.metadata), event.createdAt, current.id, transitioned.status, transitioned.updatedAt]),
+    ];
+    await this.db.batch(statements, { validateResults: results => {
+      if (asRows(results[0]).length !== 1) {
+        const conflict = new Error("The order changed before the requested transition could be saved");
+        conflict.name = "PublicOrderTransitionConflictError"; throw conflict;
+      }
+      if (Number(results[1]?.meta?.changes ?? asRows(results[1]).length) !== 1) throw new Error("Order status event persistence failed");
+    }});
+    return this.getOrder(current.id);
+  }
+
 }
