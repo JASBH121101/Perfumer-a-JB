@@ -128,7 +128,8 @@ try {
           const filterRects = [
             ["#search", rect("#search")],
             ["#segment-filter-wrap", rect("#segment-filter-wrap")],
-            ["#category-filter-wrap", rect("#category-filter-wrap")]
+            ["#category-filter-wrap", rect("#category-filter-wrap")],
+            ["#availability-filter-wrap", rect("#availability-filter-wrap")]
           ];
           const rawFabOverlaps = filterRects
             .filter(([, box]) => intersects(fabRawRect, box))
