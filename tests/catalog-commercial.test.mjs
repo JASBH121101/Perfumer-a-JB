@@ -83,10 +83,10 @@ test("public storefront exposes WhatsApp ordering while PDF generation stays in 
   const admin = readFileSync(new URL("../public/admin/index.html", import.meta.url), "utf8");
   assert.match(admin, /id="export-pdf"[^>]*>Generar PDF/u);
   assert.match(commercialUi, /buildCatalogOrderWhatsAppUrl/u);
-  assert.match(commercialUi, /window\\.open\\("about:blank"/u, "WhatsApp popup is reserved synchronously for the user-initiated submission");
-  assert.doesNotMatch(commercialUi, /catalog-pdf\\.js|openPublicCatalogPdf/u, "public catalog actions must not launch PDF generation");
-  assert.match(commercialUi, /localStorage\\.setItem/u);
-  assert.match(commercialUi, /createOrder\\(/u);
+  assert.match(commercialUi, /window\.open\("about:blank"/u, "WhatsApp popup is reserved synchronously for the user-initiated submission");
+  assert.doesNotMatch(commercialUi, /catalog-pdf\.js|openPublicCatalogPdf/u, "public catalog actions must not launch PDF generation");
+  assert.match(commercialUi, /localStorage\.setItem/u);
+  assert.match(commercialUi, /createOrder\(/u);
   assert.match(commercialUi, /pendingIdempotencyKey/u);
   assert.match(commercialUi, /data-order-quantity/u);
   assert.match(commercialUi, /data-remove-order-item/u);
