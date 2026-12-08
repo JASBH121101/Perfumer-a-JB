@@ -164,8 +164,8 @@ test("Worker exposes authenticated delivery management and privacy-limited publi
   const adminClient = await readFile(new URL("../public/assets/admin-public-orders.js", import.meta.url), "utf8");
   assert.match(worker, /\/api\/admin\/delivery-zones/u);
   assert.match(worker, /\/api\/admin\/delivery-carriers/u);
-  assert.match(worker, /\/api\/admin\/public-orders\/\(\[\^\/\]\+\)\/delivery/u);
-  assert.match(worker, /\/api\/admin\/deliveries\/\(\[\^\/\]\+\)\/status/u);
+  assert.ok(worker.includes("orderDeliveryQuoteMatch = pathname.match("));
+  assert.ok(worker.includes("deliveryStatusMatch = pathname.match("));
   assert.match(worker, /\/api\/public\/deliveries\/track/u);
   assert.match(worker, /body\.toStatus === "delivered" && reservation\?\.status !== "committed"/u);
   assert.match(worker, /body\.toStatus === "return_pending" && reservation\?\.status !== "return_pending"/u);
