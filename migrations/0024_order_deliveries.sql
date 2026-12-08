@@ -114,6 +114,11 @@ CREATE INDEX IF NOT EXISTS idx_order_deliveries_carrier
   ON order_deliveries(carrier_id);
 CREATE INDEX IF NOT EXISTS idx_order_deliveries_currency
   ON order_deliveries(currency_code);
+-- Currency FK support for the public-order and reservation records used by delivery lookups.
+CREATE INDEX IF NOT EXISTS idx_public_orders_currency
+  ON public_orders(currency_code);
+CREATE INDEX IF NOT EXISTS idx_public_order_items_currency
+  ON public_order_items(currency_code);
 -- Block 8 joins by order_id; its UNIQUE constraint already creates the required btree index.
 -- Do not add a redundant duplicate index for order_deliveries(order_id).
 -- These additive indexes are part of this migration and are not applied to production here.
