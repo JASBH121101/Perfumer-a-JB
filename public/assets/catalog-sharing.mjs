@@ -24,7 +24,7 @@ export function buildProductInquiryMessage({ name, price, availability } = {}) {
   ].join(" ");
 }
 
-export function buildCatalogWhatsAppShareUrl(catalogUrl) {
+export function buildCatalogWhatsAppShareUrl(catalogUrl, brandName = "JB") {
   let url;
   try {
     url = new URL(String(catalogUrl ?? ""));
@@ -34,6 +34,7 @@ export function buildCatalogWhatsAppShareUrl(catalogUrl) {
   if (!["http:", "https:"].includes(url.protocol)) {
     throw new TypeError("Catalog URL must use HTTP or HTTPS");
   }
-  const message = "Te comparto el catálogo de Perfumería JB: " + url.href;
+  const brand = String(brandName ?? "").trim().slice(0, 80) || "JB";
+  const message = "Te comparto el catálogo de " + brand + ": " + url.href;
   return "https://wa.me/?text=" + encodeURIComponent(message);
 }
