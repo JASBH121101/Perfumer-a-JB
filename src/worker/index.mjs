@@ -2,7 +2,7 @@ import { normalizeStorefrontSettings } from "../domain/storefront-settings.mjs";
 import { createCatalogApplication, PurchasePaymentConflictError, PurchaseStateConflictError } from "../application/catalog-application.mjs";
 import { PostgresCatalogRepository } from "../platform/postgres-catalog-repository.mjs";
 import { PostgresInventoryReservationRepository, InventoryReservationConflictError, InventoryReservationStockError } from "../platform/postgres-inventory-reservation-repository.mjs";
-import { PostgresPublicOrderRepository, PublicOrderProductError } from "../platform/postgres-public-order-repository.mjs";
+import { PostgresPublicOrderRepository, PublicOrderProductError, PublicOrderConflictError } from "../platform/postgres-public-order-repository.mjs";
 import { InventoryStockConflictError } from "../domain/inventory-errors.mjs";
 import { NeonDatabase } from "../platform/neon-database.mjs";
 import { checkOwnerAuthRateLimit, checkPublicCatalogRateLimit, checkPublicAnalyticsRateLimit, checkPublicAdvisorRateLimit, checkPublicMediaRateLimit, checkPublicOrderRateLimit } from "./security-guard.mjs";
@@ -284,9 +284,83 @@ function mapInventoryReservationError(error) {
   throw error;
 }
 
+function mapPublicOrderError(error) {
+  if (error instanceof PublicOrderProductError) throw new HttpError(409, "public_order_product_unavailable", error.message);
+  if (error instanceof PublicOrderConflictError) throw new HttpError(409, "public_order_conflict", error.message);
+  if (error instanceof InventoryReservationStockError) throw new HttpError(409, "inventory_stock_unavailable", error.message);
+  if (error instanceof InventoryReservationConflictError) throw new HttpError(409, "inventory_reservation_conflict", error.message);
+  if (error instanceof TypeError) throw new HttpError(400, "invalid_public_order_transition", error.message);
+  throw error;
+}
+
 async function handleAdmin(request, url, application, database, now, env) {
   const session = await requireAdmin(request, database, now);
   const pathname = url.pathname;
+  const publicOrderDetailMatch = pathname.match(/^\\/api\\/admin\\/public-orders\\/([^/]+)$/u);
+  const publicOrderStatusMatch = pathname.match(/^\\/api\\/admin\\/public-orders\\/([^/]+)\\/status$/u);
+
+  if (pathname === "/api/admin/public-orders" && request.method === "GET") {
+    const limitValue = Number(url.searchParams.get("limit") || 50);
+    const status = url.searchParams.get("status") || null;
+    try {
+      const orders = await new PostgresPublicOrderRepository(database, { clock: () => now })
+        .listOrders({ limit: Number.isSafeInteger(limitValue) ? limitValue : 50, status });
+      return json({ success: true, orders });
+    } catch (error) {
+      mapPublicOrderError(error);
+    }
+  }
+
+  if (publicOrderDetailMatch && request.method === "GET") {
+    const orderId = decodeURIComponent(publicOrderDetailMatch[1]);
+    const orderRepository = new PostgresPublicOrderRepository(database, { clock: () => now });
+    const [order, reservation] = await Promise.all([
+      orderRepository.getOrder(orderId),
+      new PostgresInventoryReservationRepository(database, { clock: () => now }).getReservationByOrder(orderId),
+    ]);
+    if (!order) throw new HttpError(404, "public_order_not_found", "El pedido no existe.");
+    return json({ success: true, order, reservation });
+  }
+
+  if (publicOrderStatusMatch && request.method === "PATCH") {
+    assertSameOrigin(request, url, env);
+    const orderId = decodeURIComponent(publicOrderStatusMatch[1]);
+    const body = await readJson(request);
+    const actor = { type: "admin", id: session.userId ?? session.id ?? null };
+    const orderRepository = new PostgresPublicOrderRepository(database, { clock: () => now });
+    const reservationRepository = new PostgresInventoryReservationRepository(database, { clock: () => now });
+    try {
+      if (body.toStatus === "accepted") {
+        const result = await reservationRepository.acceptOrderWithReservation(orderId, {
+          actor,
+          reason: body.reason || "Pedido aceptado desde la bandeja administrativa",
+          metadata: body.metadata || {},
+        });
+        return json({ success: true, order: result.order, reservation: result.reservation });
+      }
+      const reservation = await reservationRepository.getReservationByOrder(orderId);
+      if (body.toStatus === "delivered" && reservation?.status !== "committed") {
+        throw new HttpError(409, "inventory_commit_required", "Comprometé la reserva y el movimiento de inventario antes de marcar el pedido como entregado.");
+      }
+      if (body.toStatus === "cancelled" && reservation?.status === "active") {
+        throw new HttpError(409, "inventory_release_required", "Liberá la reserva antes de cancelar el pedido.");
+      }
+      if (body.toStatus === "cancelled" && reservation?.status === "committed") {
+        throw new HttpError(409, "return_pending_required", "Registrá la devolución pendiente; no se repone stock hasta verificar físicamente el retorno.");
+      }
+      const order = await orderRepository.transitionOrder(orderId, {
+        toStatus: body.toStatus,
+        actor,
+        reason: body.reason || "",
+        metadata: body.metadata || {},
+      });
+      if (!order) throw new HttpError(404, "public_order_not_found", "El pedido no existe.");
+      return json({ success: true, order, reservation });
+    } catch (error) {
+      if (error instanceof HttpError) throw error;
+      mapPublicOrderError(error);
+    }
+  }
   if (pathname === "/api/admin/analytics/dashboard" && request.method === "GET") {
     try {
       const dashboard = await new PostgresAnalyticsRepository(database, { clock: () => now })
