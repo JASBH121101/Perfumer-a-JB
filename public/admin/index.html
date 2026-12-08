@@ -12,13 +12,14 @@
   <link rel="apple-touch-icon" href="../assets/pwa-admin-apple-touch-icon.png" sizes="180x180" type="image/png">
   <title>Administración — Perfumería JB</title>
   <link rel="stylesheet" href="../assets/styles.css?v=20261202-image-framing-gallery-v1">
-  <link rel="stylesheet" href="../assets/admin-mobile-pwa.css?v=20261206-jb-analytics-g3-v1&procurement=20261206-insights&summary=20261206-compact-v1">
+  <link rel="stylesheet" href="../assets/admin-mobile-pwa.css?v=20261208-admin-orders-v1">
   <link rel="stylesheet" href="../assets/catalog-sharing.css?v=20261205-availability-and-viewer-v1">
+  <link rel="stylesheet" href="../assets/admin-public-orders.css?v=20261208-inbox-v1">
   <script src="../assets/runtime-config.js"></script>
   <script type="module" src="../assets/admin-operations-navigation.js?v=20261206-summary-submenus-v1"></script>
-  <script type="module" src="../assets/admin-navigation.js?v=20261130-finance-operations-v1"></script>
+  <script type="module" src="../assets/admin-navigation.js?v=20261208-admin-orders-v1"></script>
   <script type="module" src="../assets/admin-catalog-navigation.js?v=20261130-finance-operations-v1"></script>
-  <script type="module" src="../assets/admin-v2.js?v=20261208-product-template-dynamic-v1"></script>
+  <script type="module" src="../assets/admin-v2.js?v=20261208-admin-orders-session-event-v1"></script>
   <script type="module" src="../assets/catalog-share-qr.js?v=20261203-treinta-catalog-v1"></script>
 </head>
 <body class="admin-body">
@@ -49,6 +50,7 @@
       <nav class="admin-nav" aria-label="Secciones de administración">
         <button id="admin-nav-home" type="button" data-admin-nav="home" aria-controls="admin-panel-home" aria-current="page"><span aria-hidden="true">⌂</span><strong>Inicio</strong></button>
         <button id="admin-nav-sales" type="button" data-admin-nav="sales" aria-controls="admin-panel-sales"><span aria-hidden="true">＄</span><strong>Ventas</strong></button>
+        <button id="admin-nav-orders" type="button" data-admin-nav="orders" aria-controls="admin-panel-orders"><span aria-hidden="true">▣</span><strong>Pedidos</strong></button>
         <button id="admin-nav-catalog" type="button" data-admin-nav="catalog" aria-controls="admin-panel-catalog"><span aria-hidden="true">▤</span><strong>Catálogo</strong></button>
         <button id="admin-nav-credits" type="button" data-admin-nav="credits" aria-controls="admin-panel-credits"><span aria-hidden="true">▣</span><strong>Créditos</strong></button>
         <button id="admin-nav-expenses" type="button" data-admin-nav="expenses" aria-controls="admin-panel-expenses"><span aria-hidden="true">↘</span><strong>Gastos</strong></button>
@@ -295,6 +297,39 @@
         <div class="card-heading"><div><p class="eyebrow">MOVIMIENTOS</p><h2>Ventas registradas</h2></div></div>
         <div class="table-wrap admin-table-wrap sales-table-wrap"><table><thead><tr><th>Fecha</th><th>Producto</th><th>Cantidad</th><th>Venta</th><th>Costo</th><th>Ganancia neta</th><th>Acción</th></tr></thead><tbody id="sales-table"></tbody></table></div>
       </section></section>
+      </section>
+      <section id="admin-panel-orders" class="admin-module admin-public-orders-module" data-admin-panel="orders" role="region" aria-labelledby="admin-nav-orders" hidden>
+        <header class="admin-settings-heading public-orders-heading">
+          <div><p class="eyebrow">VENTA EN LÍNEA</p><h2>Pedidos públicos</h2><p class="muted">Solicitudes recibidas desde el catálogo. Aceptar un pedido crea su reserva de inventario.</p></div>
+          <button id="public-orders-refresh" class="button button-outline" type="button">Actualizar</button>
+        </header>
+        <div class="public-orders-toolbar">
+          <label>Filtrar por estado
+            <select id="public-orders-status-filter">
+              <option value="">Todos los estados</option>
+              <option value="received">Recibidos</option>
+              <option value="reviewing">En revisión</option>
+              <option value="awaiting_customer_acceptance">Pendientes de confirmación</option>
+              <option value="accepted">Aceptados</option>
+              <option value="preparing">En preparación</option>
+              <option value="in_transit">En camino</option>
+              <option value="delivered">Entregados</option>
+              <option value="completed">Completados</option>
+              <option value="cancelled">Cancelados</option>
+              <option value="rejected">Rechazados</option>
+            </select>
+          </label>
+          <span id="public-orders-count" class="muted" aria-live="polite">Cargando solicitudes…</span>
+        </div>
+        <div class="public-orders-layout">
+          <section class="public-orders-list-panel" aria-label="Bandeja de solicitudes">
+            <div id="public-orders-list" class="public-orders-list" aria-live="polite"><p class="muted">Cargando pedidos…</p></div>
+          </section>
+          <section id="public-order-detail" class="public-order-detail admin-card" aria-label="Detalle del pedido" aria-live="polite">
+            <div class="public-order-empty"><span aria-hidden="true">▤</span><h3>Seleccioná un pedido</h3><p>Verás los datos del cliente, los artículos, el historial y la reserva de inventario.</p></div>
+          </section>
+        </div>
+        <p id="public-orders-message" class="form-message" role="status" aria-live="polite"></p>
       </section>
       <section id="admin-panel-expenses" class="admin-module admin-expenses-module" data-admin-panel="expenses" role="region" aria-labelledby="admin-nav-expenses" hidden>
         <header class="admin-settings-heading admin-expenses-heading">
@@ -1069,5 +1104,6 @@
   </main>
   <script type="module" src="../assets/jb-analytics-admin.js?v=20261206-procurement-insights-v1&summary=20261206-compact-v1"></script>
   <script type="module" src="../assets/admin-pwa-install.js?v=20261121-admin-pwa-v1"></script>
+  <script type="module" src="../assets/admin-public-orders.js?v=20261208-inbox-v1"></script>
 </body>
 </html>
