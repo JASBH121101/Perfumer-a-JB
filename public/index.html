@@ -119,9 +119,19 @@
       </header>
       <p class="order-dialog-note">Revisá los productos y cantidades. Tu solicitud se enviará por WhatsApp para confirmar precio, existencias y entrega; todavía no es una compra confirmada ni un pago.</p>
       <div id="order-cart-items" class="order-cart-items"><p class="order-cart-empty">Todavía no agregaste productos.</p></div>
+      <form id="order-customer-form" class="order-customer-form">
+        <div class="order-customer-heading"><h3>Datos de contacto</h3><p>Se guardan para dar seguimiento a tu solicitud.</p></div>
+        <label>Nombre completo<input name="name" type="text" autocomplete="name" minlength="2" maxlength="120" required></label>
+        <label>WhatsApp de contacto<input name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="32" placeholder="+505 8888 8888" required></label>
+        <label>Correo electrónico (opcional)<input name="email" type="email" autocomplete="email" maxlength="160"></label>
+        <label>Dirección o zona de entrega (opcional)<input name="address" type="text" autocomplete="street-address" maxlength="250"></label>
+        <label>Indicaciones adicionales (opcional)<textarea name="note" rows="3" maxlength="500"></textarea></label>
+      </form>
+      <p id="order-submission-status" class="order-submission-status" role="status" aria-live="polite"></p>
       <footer class="order-dialog-footer">
         <button id="clear-order-cart" class="button button-outline" type="button" hidden>Vaciar pedido</button>
-        <a id="send-order-whatsapp" class="button button-dark" href="https://wa.me/" target="_blank" rel="noopener noreferrer" hidden>Enviar solicitud por WhatsApp ↗</a>
+        <button id="send-order-whatsapp" class="button button-dark" type="submit" form="order-customer-form" hidden>Registrar y continuar a WhatsApp ↗</button>
+        <a id="order-whatsapp-fallback" class="button button-outline" href="https://wa.me/" target="_blank" rel="noopener noreferrer" hidden>Continuar a WhatsApp ↗</a>
         <p class="order-dialog-disclaimer">La solicitud no reserva inventario ni registra una venta en el sistema.</p>
       </footer>
     </section>
