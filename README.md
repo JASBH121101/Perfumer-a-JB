@@ -499,3 +499,33 @@ El segundo workflow confirmó que QA-001 quedó corregida: la medición del cat�
 - Commit de la prueba: `e73a15ef6670acbe2cdaa079bbd195b8a0827e6d`.
 
 **Re-certificación pendiente:** ejecutar la matriz completa con el commit más reciente y verificar cero `advisor-overlaps-filter` en las 240 combinaciones de plantilla, campaña, viewport y tema. El Bloque 1 continúa **NO CERTIFICADO**; el Bloque 2 no se inicia hasta que todos los pasos requeridos finalicen correctamente.
+
+
+#### Seguimiento de certificación — run #2560 (2026-12-08)
+
+**HEAD evaluado:** `4b87cdf0ed8ade4a6abaebeb87723e6a9e23be5a`  
+**PR:** [#228](https://github.com/JASBH121101/Perfumer-a-JB/pull/228), rama `feature/tienda-jb-block-1-identity`, permanece abierto y sin merge.
+
+**Resultado observado:** workflow [JB Expert QA run 48128498429 (#2560)](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48128498429) terminó `success`. El job de auditoría estática/visual y el job independiente de dependencias terminaron correctamente. La ejecución auxiliar [Product Image Framing Tests run 48128498263 (#637)](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48128498263) también terminó `success`.
+
+**Pruebas visuales y funcionales requeridas observadas como completadas y exitosas en el job principal:**
+- Chromium, previews aisladas y comparación de rendimiento/accesibilidad.
+- Catálogo público: auditoría responsive/accesibilidad.
+- Admin simulado: auditoría responsive/accesibilidad.
+- Matriz responsive de los siete módulos Admin.
+- Navegación fija y PWA/fallback offline del Admin.
+- Prueba funcional de configuración de tienda desde Admin.
+- Auditoría funcional móvil Admin: navegación, formularios, exportaciones y sesión.
+- Matriz visual de plantillas/campañas; auditorías funcionales del catálogo, navegación/historial y flujo comercial WhatsApp/PDF.
+- Reporte de variantes: 0 casos de overflow horizontal, recorte de título, solapamiento del asesor, fallos de contraste o errores runtime; 78 solapamientos del FAB fueron suprimidos correctamente.
+- Auditoría de configuración Admin: 20 comprobaciones, 0 fallos. Navegación de producto: 16 comprobaciones, 0 fallos. Flujo comercial público: 45 comprobaciones, 0 fallos.
+
+**Pasos condicionales no ejecutados:** el step genérico “Ejecutar auditoría responsive y accesibilidad” (#30) y la galería visual completa bajo demanda (#34) figuran `skipped`; las auditorías específicas de catálogo/Admin y sus evidencias sí aparecen completadas. No se interpreta la galería opcional como criterio funcional pendiente.
+
+**Artefactos publicados por CI:**
+- `perfumeria-jb-qa-reports`, artifact ID `16199591847`, SHA-256 `1d89d5ae06826abbcd795fc1de9df8d7c28a6d4e9fca11f35b99b4fb762b8a53`.
+- `product-image-pdf-a4-evidence`, artifact ID `16198497699`, SHA-256 `a01742ccf012095b024a55f02edf8a766673b4ba0de1788cef4f482225661a6d`.
+
+**Estado del Bloque 1 tras esta ejecución:** las comprobaciones requeridas de la ejecución #2560 aparecen aprobadas, sin fallos; no obstante, esta anotación modifica el HEAD. Por disciplina de certificación, el bloque queda **PENDIENTE DE REVALIDACIÓN DEL HEAD DOCUMENTADO** hasta que una nueva ejecución integral sobre el commit que incorpora este checkpoint concluya con éxito. No iniciar Bloque 2 antes de esa revalidación.
+
+**Límites respetados:** sin merge, sin despliegue, sin cambios en Neon/DB, R2, secretos, bindings ni servicios de pago.
