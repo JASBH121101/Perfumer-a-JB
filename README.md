@@ -181,7 +181,7 @@ Actualizar este documento al iniciar un bloque, después de avances sustanciales
 | 2 | Categorías, plantillas y atributos de producto generalizados | **CERTIFICADO** — QA run `48143558589`, SHA `eb7052a92d0537063c825236a2fe41350439706f`; cierre README `bfa2e9c4cacc65e731d9f78c958483d7b6f0f205` |
 | 3 | Catálogo público, búsqueda, filtros y fichas multicategoría | **CERTIFICADO** — QA run `48148147187`, suite imagen/PDF `48148146998`, SHA de código `13dcf1e4646fbb2b9de5391a60015b35be4c6945`; cierre documental `78e04083fb8471895b14abe54c63539ab121af81` |
 | 4 | Modelo de pedidos públicos, ítems, eventos y estados | **CERTIFICADO** — PR #232, rama `feature/tienda-jb-block-4-order-domain`, SHA `0f9696dc39cf61dc7bf7caec33454bfbf8ac7cee`; JB Expert QA run `48154215816` SUCCESS (todos los pasos visuales/funcionales y de dependencias) |
-| 5 | Reservas de inventario, expiración y concurrencia | **EN IMPLEMENTACIÓN / EN CERTIFICACIÓN INICIAL** — PR #234, rama `feature/tienda-jb-block-5-inventory-reservations`, apilada sobre el SHA certificado del Bloque 4 |
+| 5 | Reservas de inventario, expiración y concurrencia | **CERTIFICADO** — PR #234, rama `feature/tienda-jb-block-5-inventory-reservations`, HEAD de código certificado `92b98a0faf0bd3ff3aa1c5c00202dbafe1797412`; JB Expert QA run `48158375804` SUCCESS y smoke API `48158375858` SUCCESS |
 | 6 | Integración del carrito, persistencia de solicitudes y WhatsApp | Pendiente |
 | 7 | Bandeja administrativa y gestión del ciclo de pedidos | Pendiente |
 | 8 | Entregas, zonas, costos configurables y seguimiento | Pendiente |
@@ -902,7 +902,7 @@ El segundo workflow confirmó que QA-001 quedó corregida: la medición del cat�
 - No se autoriza merge, despliegue, cambios a `main`, aplicación de migraciones ni escrituras en Neon/R2.
 
 
-#### CHECKPOINT — Bloque 4 en certificación — 2026-12-08
+#### HISTÓRICO — Bloque 4 antes de su certificación final — 2026-12-08
 
 - Línea activa consolidada: PR #232, rama `feature/tienda-jb-block-4-order-domain`, base `feature/tienda-jb-block-3-public-catalog`.
 - Código sometido a QA: `b7d080a3d1e3dd7f7f2ae2d5ef4e067edcdc9888`.
@@ -911,7 +911,7 @@ El segundo workflow confirmó que QA-001 quedó corregida: la medición del cat�
 - Bloque 5 continúa bloqueado hasta completar y certificar Bloque 4.
 - No se fusiona PR #232, no se despliega, no se toca `main`, no se aplica la migración ni se escriben datos en Neon/R2.
 
-#### CHECKPOINT — Bloque 4 / estado de certificación y tiempos — 2026-12-08 20:28 UTC
+#### HISTÓRICO — Bloque 4 / seguimiento previo al cierre — 2026-12-08 20:28 UTC
 
 - PR #232 es la única línea activa del Bloque 4: https://github.com/JASBH121101/Perfumer-a-JB/pull/232. La PR #233 (`feature/tienda-jb-block-4-public-orders`) se verificó cerrada y sin merge; no debe retomarse.
 - Run integral vigente: [JB Expert QA #48152652904](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48152652904), sobre el SHA `b7d080a3d1e3dd7f7f2ae2d5ef4e067edcdc9888`.
@@ -935,7 +935,7 @@ El segundo workflow confirmó que QA-001 quedó corregida: la medición del cat�
 - PR #232 permanece abierta en draft y sin merge. No hay despliegue ni cambios a main.
 - La migración 0021_public_orders.sql está versionada; no se ha aplicado a Neon. Sin escrituras en Neon/R2.
 
-#### CHECKPOINT — Bloque 5 en implementación — 2026-12-08
+#### CERTIFICACIÓN FINAL — Bloque 5 — 2026-12-08
 
 **Título:** Reservas de inventario, expiración y concurrencia.
 
@@ -959,6 +959,23 @@ El segundo workflow confirmó que QA-001 quedó corregida: la medición del cat�
 - Un pedido contra entrega fallido pasa a return_pending; no se repone stock hasta registrar una referencia de verificación física. La reposición y el movimiento order_return son atómicos.
 - Las solicitudes administrativas pasan por la sesión del propietario y validación de origen.
 
-**Certificación:** pendiente sobre el HEAD final de la PR #234. La apertura de la PR inicia JB Expert QA; no declarar el Bloque 5 certificado hasta que JB Expert QA y las suites visuales/funcionales pertinentes finalicen SUCCESS. Reparar cualquier fallo, volver a ejecutar las pruebas afectadas y completar la certificación integral.
+**Certificación final:** <badge color="success">SUCCESS</badge>
 
-**Protección de alcance:** 0022_inventory_reservations.sql está versionada y **no aplicada a Neon**. Sin escrituras en Neon/R2, sin cambios a main, sin despliegue Pages/Worker y sin merge. Las PR #232 y #234 permanecen abiertas en draft.
+- HEAD de código certificado: `92b98a0faf0bd3ff3aa1c5c00202dbafe1797412`.
+- JB Expert QA integral [run 48158375804](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48158375804): **SUCCESS**.
+- Auditoría independiente de dependencias: **SUCCESS**.
+- Suite Node/contratos/migraciones: **SUCCESS**.
+- Validación del bundle Worker con Wrangler `--dry-run`: **SUCCESS**.
+- Auditoría JB Expert QA del proyecto: **SUCCESS**.
+- Chromium: comparación de rendimiento y accesibilidad: **SUCCESS**.
+- Medición del storefront real con solicitudes GET: **SUCCESS**; no se hicieron escrituras.
+- Catálogo responsive/accesibilidad, Admin simulado, matriz responsive de siete módulos, navegación fija, PWA/offline, configuración sintética y QA funcional móvil: **SUCCESS**.
+- Matriz visual de plantillas/campañas, auditoría funcional de catálogo/configuración/contactos, historial público y flujo comercial WhatsApp/PDF: **SUCCESS**.
+- Auditoría visual PDF A4 y publicación de evidencias: **SUCCESS**.
+- Smoke de API/CORS/Cloudflare Access [run 48158375858](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48158375858): **SUCCESS**.
+
+**Artefactos de certificación:**
+- `perfumeria-jb-qa-reports` — artifact ID `16214157654`, expira el 9 de diciembre de 2026 a las 20:57 UTC.
+- `product-image-pdf-a4-evidence` — artifact ID `16213522819`, expira el 15 de diciembre de 2026 a las 20:57 UTC.
+
+**Protección de alcance:** `0022_inventory_reservations.sql` está versionada y **no aplicada a Neon**. No hubo escrituras en Neon/R2, cambios a `main`, despliegues de Pages/Worker ni fusiones. PR #232 (Bloque 4) y PR #234 (Bloque 5) permanecen abiertas en draft. El commit documental posterior no cambia el código cubierto por el SHA certificado.
