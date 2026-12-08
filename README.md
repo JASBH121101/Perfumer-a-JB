@@ -644,3 +644,17 @@ El segundo workflow confirmó que QA-001 quedó corregida: la medición del cat�
 - Se versionó la URL de `styles.css` en `public/index.html` para evitar reutilizar una caché anterior.
 - Esta reparación está en la rama del Bloque 2; requiere una nueva ejecución integral de QA sobre el nuevo HEAD.
 - Sin cambios en `main`, sin merge, sin despliegue, sin escrituras en Neon/R2 y sin aplicación de migraciones.
+
+
+#### CHECKPOINT — Bloque 2 / reparación de expectativas de caché en pruebas — 2026-12-08
+
+**Estado:** REPARACIÓN DE PRUEBAS APLICADA / CERTIFICACIÓN PENDIENTE.
+
+- Segunda ejecución integral: JB Expert QA run `48138980696` — **FAILURE** en el paso 8 (pruebas de contrato/migración). Auditoría de dependencias: **SUCCESS**.
+- Pruebas de imagen/PDF run `48138981079`: **FAILURE**. Smoke test API run `48138980704`: **SUCCESS**.
+- Los dos fallos reportaron las mismas cuatro aserciones obsoletas en `tests/admin-form.test.mjs`, `tests/catalog-pdf.test.mjs` y `tests/public-storefront-experience.test.mjs`: esperaban la versión anterior `20261207-catalog-heading-availability-v1` de `styles.css`, aunque la URL se actualizó intencionalmente a `20261208-advisor-obstruction-observer-v1` para invalidar la caché tras la reparación del botón flotante.
+- Se actualizaron únicamente esas cuatro expectativas para validar la versión vigente del activo. No se alteró el comportamiento de la aplicación ni se relajaron criterios de QA.
+- La suite unitaria reportó 157 aprobadas y 4 fallidas; las cuatro correspondían a esas referencias de versión.
+- La auditoría visual completa quedó omitida al detenerse el workflow en el paso 8. La reparación del observador aún no tiene certificación visual confirmada.
+- Próximo paso: ejecutar nuevamente las suites y JB Expert QA sobre el nuevo HEAD; comprobar explícitamente que la matriz visual de plantillas/campañas y las auditorías responsive/funcionales/PDF se completen sin fallos ni omisiones.
+- PR #229/#230 permanecen sin fusionar. Sin cambios a `main`, sin despliegue, sin escrituras en Neon/R2 y sin aplicar `0020_product_templates.sql`.
