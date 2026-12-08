@@ -13,6 +13,7 @@ import {
   readShopifyCatalogRoute,
 } from "./shopify-catalog.mjs?v=20261203-shopify-navigation-v1";
 const $ = selector => document.querySelector(selector);
+let storefrontBrand = { mark: "JB", name: "", label: "JB", tagline: "Calidad, elegancia y selección." };
 initializeProductImageLightbox({ root: $("#product-grid") });
 initializeProductImageLightbox({ root: $("#product-detail") });
 const apiBaseUrl = String(globalThis.PERFUMERIA_CONFIG?.apiBaseUrl ?? "").trim();
@@ -111,6 +112,7 @@ function publicImageUrl(image) {
 }
 const catalogCommercialUi = initializeCatalogCommercialUI({
   $,
+  getBrandName: () => storefrontBrand.name || storefrontBrand.mark,
   escapeHtml,
   priceText,
   getAvailabilityPresentation,
@@ -135,7 +137,7 @@ function renderContacts(contacts = []) {
   const valid = contacts.filter(item => typeof item.phone === "string" && item.phone.replace(/\D/gu, "").length >= 8);
   container.innerHTML = valid.map(item => {
     const digits = item.phone.replace(/\D/gu, "");
-    const url = "https://wa.me/" + digits + "?text=" + encodeURIComponent("Hola, Perfumería JB. Me gustaría realizar una consulta.");
+    const url = "https://wa.me/" + digits + "?text=" + encodeURIComponent("Hola, " + (storefrontBrand.name || storefrontBrand.mark) + ". Me gustaría realizar una consulta.");
     return '<a class="button button-light" href="' + escapeHtml(url) + '" target="_blank" rel="noopener noreferrer">WhatsApp · ' + escapeHtml(item.label || "Consultar") + ' ↗</a>';
   }).join("");
   container.hidden = valid.length === 0;
@@ -179,6 +181,45 @@ function scheduleAdvisorFabObstructionCheck() {
 }
 window.addEventListener("scroll", scheduleAdvisorFabObstructionCheck, { passive: true });
 window.addEventListener("resize", scheduleAdvisorFabObstructionCheck, { passive: true });
+function applyBrandIdentity(input = {}) {
+  const clean = (value, fallback, limit) => {
+    const text = String(value ?? fallback).replace(/[\\u0000-\\u001f\\u007f]/gu, "").trim();
+    return text.length <= limit ? text : text.slice(0, limit);
+  };
+  const mark = clean(input.mark, "JB", 8) || "JB";
+  const name = clean(input.name, "", 80);
+  const tagline = clean(input.tagline, "Calidad, elegancia y selección.", 120);
+  storefrontBrand = { mark, name, label: name || mark, tagline };
+
+  const setText = (selector, value) => {
+    const node = $(selector);
+    if (node) node.textContent = value;
+  };
+  const brandName = $("#storefront-brand-name");
+  if (brandName) {
+    brandName.textContent = name;
+    brandName.hidden = !name;
+  }
+  setText("#storefront-brand-mark", mark);
+  setText("#storefront-footer-name", name || mark);
+  setText("#storefront-footer-label", name || mark);
+  setText("#storefront-footer-tagline", tagline);
+  setText("#product-page-brand", name || mark);
+  setText("#order-dialog-brand", name || mark);
+  setText("#storefront-about-eyebrow", "SOBRE " + mark);
+  setText("#storefront-hero-eyebrow", mark + " · SELECCIÓN COMERCIAL");
+  setText("#storefront-hero-title", tagline);
+  const title = name ? name + " — " + tagline : mark + " — " + tagline;
+  document.title = title;
+  const meta = (selector, value) => {
+    const node = $(selector);
+    if (node) node.setAttribute("content", value);
+  };
+  meta('meta[name="description"]', tagline + " Explorá el catálogo y consultá disponibilidad por WhatsApp.");
+  meta('meta[property="og:site_name"]', name || mark);
+  meta('meta[property="og:title"]', title);
+  meta('meta[property="og:description"]', tagline + " Descubrí nuestra selección y consultá disponibilidad por WhatsApp.");
+}
 function applyStorefrontSettings(settings = {}) {
   const allowedTemplates = new Set(["classic", "editorial", "luxury", "modern"]);
   const allowedCampaigns = new Set([
@@ -190,6 +231,7 @@ function applyStorefrontSettings(settings = {}) {
   const campaignActive = campaign.active === true && allowedCampaigns.has(campaign.id);
   document.body.dataset.storefrontTemplate = template;
   document.body.dataset.storefrontCampaign = campaignActive ? campaign.id : "none";
+  applyBrandIdentity(settings.brand || {});
 
   const banner = $("#storefront-campaign-banner");
   const title = $("#storefront-campaign-title");
@@ -202,7 +244,7 @@ function applyStorefrontSettings(settings = {}) {
   const subtitle = $("#storefront-campaign-subtitle");
   const badge = $("#storefront-campaign-badge");
   if (kicker) kicker.textContent = campaignDesign?.campaignKicker || "EDICIÓN ESPECIAL";
-  if (subtitle) subtitle.textContent = campaignDesign?.campaignSubtitle || "Una selección especial de Perfumería JB para esta temporada.";
+  if (subtitle) subtitle.textContent = campaignDesign?.campaignSubtitle || "Una selección especial de JB para esta temporada.";
   if (badge) badge.textContent = campaignDesign?.campaignBadge || "SELECCIÓN JB";
   if (campaignDesign?.campaignMotif) banner.dataset.campaignMotif = campaignDesign.campaignMotif;
   else delete banner.dataset.campaignMotif;
@@ -227,7 +269,7 @@ function renderProducts(products) {
         ${visual}
         <button class="product-open" data-product="${escapeHtml(product.slug)}" data-product-id="${escapeHtml(product.id)}" style="display:block;width:100%;padding:0;border:0;background:none;text-align:left">
           <div class="product-info">
-            <div class="product-kind">${escapeHtml(getCatalogCategoryLabel(product.categoryName) || getProductTypeLabel(product.productType) || "Fragancia")}</div>
+            <div class="product-kind">${escapeHtml(getCatalogCategoryLabel(product.categoryName) || getProductTypeLabel(product.productType) || "Producto")}</div>
             <div class="product-category">${escapeHtml(product.attributes?.brand || getProductTypeLabel(product.productType) || "Fragancia")}</div>
             <h3>${escapeHtml(product.name)}</h3>
             <p class="product-inspiration${inspiration ? "" : " is-empty"}"${inspiration ? "" : ' aria-hidden="true"'}>${inspiration ? escapeHtml(inspiration) : ""}</p>
