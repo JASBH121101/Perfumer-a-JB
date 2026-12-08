@@ -84,7 +84,7 @@ function mapProductRow(row) {
 
 function makeReference(orderId, createdAt) {
   const datePart = createdAt.slice(0, 10).replace(/-/gu, "");
-  const idPart = String(orderId).replace(/[^a-z0-9]/giu, "").slice(0, 6).toUpperCase().padEnd(6, "0");
+  const idPart = String(orderId).replace(/[^a-z0-9]/giu, "").slice(0, 10).toUpperCase().padEnd(10, "0");
   return "JB-" + datePart + "-" + idPart;
 }
 
@@ -268,7 +268,7 @@ export class PostgresPublicOrderRepository {
           "(id, order_id, product_id, product_name_snapshot, product_slug_snapshot, category_id_snapshot, " +
           "sku_snapshot, availability_snapshot, quantity, currency_code, unit_price_minor, line_total_minor, created_at) " +
           "SELECT ?, o.id, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? FROM public_orders o " +
-          "WHERE o.id = ? AND o.request_fingerprint = ? RETURNING id",
+          "WHERE o.id = ? AND o.request_fingerprint = ? AND NOT EXISTS (SELECT 1 FROM public_order_events existing_event WHERE existing_event.order_id = o.id AND existing_event.sequence = 1) RETURNING id",
           [
             item.id, item.productId, item.productName, product.slug, item.categoryId, item.sku,
             product.availability, item.quantity, item.currencyCode, item.unitPriceMinor,
