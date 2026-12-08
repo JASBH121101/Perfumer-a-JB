@@ -117,7 +117,7 @@ const catalogCommercialUi = initializeCatalogCommercialUI({
   priceText,
   getAvailabilityPresentation,
   buildProductUrl: slug => buildShopifyProductShareUrl(location.href, slug),
-  createOrder: payload => postRequest("/api/public/orders", payload),
+  createOrder: payload => postRequest("public/orders", payload),
   onProductAdded: () => {
     const url = new URL(location.href);
     url.searchParams.delete("producto");
