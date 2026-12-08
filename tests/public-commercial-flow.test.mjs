@@ -18,7 +18,7 @@ test("Block 6 runs the public commercial browser audit on pull requests and main
   assert.match(block, /public-commercial-flow\.json/u);
 });
 
-test("Commercial browser audit is isolated, GET-only, and restricts PDF generation to Admin", () => {
+test("Commercial browser audit isolates catalog reads, persists public order requests, and restricts PDF generation to Admin", () => {
   assert.match(script, /127\.0\.0\.1/u);
   assert.match(script, /synthetic API fixtures/u);
   assert.match(script, /route\.request\(\)/u);
@@ -35,6 +35,7 @@ test("Commercial browser audit is isolated, GET-only, and restricts PDF generati
   assert.match(script, /PDF preview and generation controls remain available in Admin/u);
   assert.match(script, /commercialModuleSource/iu);
   assert.match(script, /API writes/u);
+  assert.match(script, /No unexpected public API writes/u);
   assert.match(script, /Adding a product to the order returns the customer to the catalog/u);
   assert.match(script, /Adding an on-order product also returns the customer to the catalog/u);
   assert.match(script, /#product-page"\)\.waitFor\(\{ state: "hidden" \}\)/u);
