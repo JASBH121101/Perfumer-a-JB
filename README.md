@@ -1052,9 +1052,9 @@ El segundo workflow confirmó que QA-001 quedó corregida: la medición del cat�
 
 
 
-#### CERTIFICACIÓN FINAL ACTUALIZADA — Bloque 6 / HEAD vigente — 2026-12-08 21:58 UTC
+#### CERTIFICACIÓN FINAL ACTUALIZADA — Bloque 6 / HEAD de código certificado — 2026-12-08 21:58 UTC
 
-**Estado:** CERTIFICADO sobre el HEAD vigente de la rama canónica.
+**Estado:** CERTIFICADO sobre el HEAD de código `542e599044a8392ba68891d7ef895fa684c35272`. El HEAD actual de la rama es `54e9bfad5109c5188d08ac58a21658dfcf39e3a2`, un commit exclusivamente documental que actualiza este README.
 
 - PR: [#236](https://github.com/JASBH121101/Perfumer-a-JB/pull/236), rama `feature/tienda-jb-block-6-cart-persisted-requests`, permanece abierta en draft y sin merge.
 - HEAD certificado: `542e599044a8392ba68891d7ef895fa684c35272`.
@@ -1062,6 +1062,6 @@ El segundo workflow confirmó que QA-001 quedó corregida: la medición del cat�
 - Auditoría independiente de dependencias, dentro del run JB Expert QA: **SUCCESS**.
 - Production API smoke test (CORS + Cloudflare Access) [run 48169907371](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48169907371): **SUCCESS**.
 - Product Image Framing Tests [run 48169907181](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48169907181): **SUCCESS**.
-- El commit documental de consolidación del checkpoint queda incluido en el HEAD certificado; la certificación cubre este SHA exacto.
+- El commit documental `54e9bfad5109c5188d08ac58a21658dfcf39e3a2` modifica únicamente `README.md`; el código de aplicación es idéntico al HEAD `542e599044a8392ba68891d7ef895fa684c35272` sometido a todos los workflows SUCCESS. La certificación de código corresponde a ese SHA exacto.
 
-**Protección de alcance:** la migración `0023_public_order_customer_details.sql` permanece versionada y no aplicada a Neon. No hubo escrituras en Neon/R2, despliegues ni cambios a `main`. No se realizó merge; PR #236 continúa abierta en draft. El Bloque 7 puede prepararse apilado sobre este HEAD, respetando autorización y secuencia.
+**Protección de alcance:** la migración `0023_public_order_customer_details.sql` permanece versionada y no aplicada a Neon. No hubo escrituras en Neon/R2, despliegues ni cambios a `main`. No se realizó merge; PR #236 continúa abierta en draft. El Bloque 7 podrá prepararse apilado sobre la rama canónica actual, tomando como base el código certificado `542e599044a8392ba68891d7ef895fa684c35272` y conservando el commit documental posterior, respetando autorización y secuencia.
