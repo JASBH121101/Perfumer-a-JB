@@ -1,0 +1,193 @@
+import { readAdminSessionToken } from "./admin-session.js?v=20261122-remember-me-v2";
+
+const $ = selector => document.querySelector(selector);
+const apiBase = String(globalThis.PERFUMERIA_CONFIG?.apiBaseUrl ?? "").trim();
+const apiRoot = apiBase ? new URL(apiBase.endsWith("/") ? apiBase : apiBase + "/") : null;
+let zones = [];
+let carriers = [];
+let bound = false;
+
+const el = (tag, text = "", className = "") => {
+  const item = document.createElement(tag);
+  if (className) item.className = className;
+  item.textContent = String(text ?? "");
+  return item;
+};
+async function request(path, options = {}) {
+  if (!apiRoot) throw new Error("La API segura no está configurada en este entorno.");
+  const token = readAdminSessionToken();
+  const response = await fetch(new URL(String(path).replace(/^\/api\//u, ""), apiRoot), {
+    ...options,
+    credentials: "include",
+    headers: {
+      Accept: "application/json",
+      ...(options.body ? { "Content-Type": "application/json" } : {}),
+      ...(token ? { Authorization: "Bearer " + token } : {}),
+      ...(options.headers || {}),
+    },
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(result.message || "La operación no pudo completarse.");
+  return result;
+}
+function setMessage(text, tone = "") {
+  const target = $("#delivery-settings-message");
+  if (target) { target.textContent = String(text || ""); target.dataset.tone = tone; }
+}
+function formZone(data, active) {
+  const rates = [];
+  const nio = String(data.get("nioRate") || "").trim();
+  const usd = String(data.get("usdRate") || "").trim();
+  if (nio !== "") rates.push({ currencyCode: "NIO", amountMinor: Number(nio) });
+  if (usd !== "") rates.push({ currencyCode: "USD", amountMinor: Number(usd) });
+  return {
+    name: String(data.get("name") || "").trim(),
+    coverage: String(data.get("coverage") || "").split(",").map(value => value.trim()).filter(Boolean),
+    rates, notes: String(data.get("notes") || "").trim(), active,
+  };
+}
+function formCarrier(data, active) {
+  const min = String(data.get("estimatedMinDays") || "").trim();
+  const max = String(data.get("estimatedMaxDays") || "").trim();
+  return {
+    name: String(data.get("name") || "").trim(),
+    estimatedMinDays: min === "" ? null : Number(min),
+    estimatedMaxDays: max === "" ? null : Number(max),
+    notes: String(data.get("notes") || "").trim(), active,
+  };
+}
+function actionButton(label, kind, action, id) {
+  const button = el("button", label, "button button-secondary");
+  button.type = "button";
+  button.dataset[kind + "Action"] = action;
+  button.dataset[kind + "Id"] = id;
+  return button;
+}
+function render() {
+  const zoneHost = $("#delivery-zone-list");
+  const carrierHost = $("#delivery-carrier-list");
+  if (zoneHost) {
+    zoneHost.replaceChildren();
+    if (!zones.length) zoneHost.append(el("p", "Todavía no hay zonas registradas.", "muted"));
+    for (const zone of zones) {
+      const row = el("article", "", "delivery-setting-item");
+      row.append(el("strong", zone.name));
+      row.append(el("small", (zone.active ? "Activa" : "Inactiva") + " · " + zone.coverage.join(", ")));
+      row.append(el("small", (zone.rates || []).map(rate => rate.currencyCode + ": " + rate.amountMinor + " unidades menores").join(" · ") || "Sin tarifas"));
+      row.append(actionButton("Editar", "zone", "edit", zone.id), actionButton(zone.active ? "Desactivar" : "Activar", "zone", "toggle", zone.id));
+      zoneHost.append(row);
+    }
+  }
+  if (carrierHost) {
+    carrierHost.replaceChildren();
+    if (!carriers.length) carrierHost.append(el("p", "Todavía no hay operadores registrados.", "muted"));
+    for (const carrier of carriers) {
+      const row = el("article", "", "delivery-setting-item");
+      const eta = carrier.estimatedMinDays == null ? "Plazo no configurado" : carrier.estimatedMinDays + "–" + carrier.estimatedMaxDays + " día(s)";
+      row.append(el("strong", carrier.name), el("small", (carrier.active ? "Activo" : "Inactivo") + " · " + eta));
+      row.append(actionButton("Editar", "carrier", "edit", carrier.id), actionButton(carrier.active ? "Desactivar" : "Activar", "carrier", "toggle", carrier.id));
+      carrierHost.append(row);
+    }
+  }
+}
+async function load() {
+  try {
+    const [zoneResult, carrierResult] = await Promise.all([
+      request("/api/admin/delivery-zones"),
+      request("/api/admin/delivery-carriers"),
+    ]);
+    zones = Array.isArray(zoneResult.zones) ? zoneResult.zones : [];
+    carriers = Array.isArray(carrierResult.carriers) ? carrierResult.carriers : [];
+    render();
+  } catch (error) { setMessage(error?.message || "No se pudo cargar la configuración de entregas.", "error"); }
+}
+function fillZone(zone) {
+  const form = $("#delivery-zone-form");
+  if (!form) return;
+  form.dataset.editId = zone.id;
+  form.dataset.editActive = String(zone.active);
+  form.elements.namedItem("name").value = zone.name;
+  form.elements.namedItem("coverage").value = zone.coverage.join(", ");
+  form.elements.namedItem("nioRate").value = zone.rates.find(rate => rate.currencyCode === "NIO")?.amountMinor ?? "";
+  form.elements.namedItem("usdRate").value = zone.rates.find(rate => rate.currencyCode === "USD")?.amountMinor ?? "";
+  form.elements.namedItem("notes").value = zone.notes || "";
+  setMessage("Editando la zona " + zone.name + ".", "info");
+}
+function fillCarrier(carrier) {
+  const form = $("#delivery-carrier-form");
+  if (!form) return;
+  form.dataset.editId = carrier.id;
+  form.dataset.editActive = String(carrier.active);
+  form.elements.namedItem("name").value = carrier.name;
+  form.elements.namedItem("estimatedMinDays").value = carrier.estimatedMinDays ?? "";
+  form.elements.namedItem("estimatedMaxDays").value = carrier.estimatedMaxDays ?? "";
+  form.elements.namedItem("notes").value = carrier.notes || "";
+  setMessage("Editando el operador " + carrier.name + ".", "info");
+}
+async function save(kind, form) {
+  const data = new FormData(form);
+  const id = form.dataset.editId || "";
+  const active = id ? form.dataset.editActive === "true" : true;
+  const base = kind === "zone" ? "/api/admin/delivery-zones" : "/api/admin/delivery-carriers";
+  const payload = kind === "zone" ? formZone(data, active) : formCarrier(data, active);
+  await request(id ? base + "/" + encodeURIComponent(id) : base, {
+    method: id ? "PATCH" : "POST",
+    body: JSON.stringify(payload),
+  });
+  delete form.dataset.editId;
+  delete form.dataset.editActive;
+  form.reset();
+  setMessage((id ? (kind === "zone" ? "Zona" : "Operador") + " actualizado." : (kind === "zone" ? "Zona" : "Operador") + " guardado.") , "success");
+  await load();
+}
+async function toggle(kind, item) {
+  const base = kind === "zone" ? "/api/admin/delivery-zones/" : "/api/admin/delivery-carriers/";
+  await request(base + encodeURIComponent(item.id), {
+    method: "PATCH",
+    body: JSON.stringify({ ...item, active: !item.active }),
+  });
+  setMessage((kind === "zone" ? "Zona" : "Operador") + (item.active ? " desactivado." : " activado."), "success");
+  await load();
+}
+function bind() {
+  if (bound) return;
+  bound = true;
+  for (const [kind, selector] of [["zone", "#delivery-zone-form"], ["carrier", "#delivery-carrier-form"]]) {
+    const form = $(selector);
+    form?.addEventListener("submit", async event => {
+      event.preventDefault();
+      const button = form.querySelector('button[type="submit"]');
+      if (button) button.disabled = true;
+      try { await save(kind, form); }
+      catch (error) { setMessage(error?.message || "No se pudo guardar la configuración.", "error"); }
+      finally { if (button) button.disabled = false; }
+    });
+    form?.addEventListener("reset", () => {
+      delete form.dataset.editId;
+      delete form.dataset.editActive;
+    });
+  }
+  $("#delivery-zone-list")?.addEventListener("click", async event => {
+    const button = event.target.closest("[data-zone-action]");
+    if (!button) return;
+    const zone = zones.find(item => item.id === button.dataset.zoneId);
+    if (!zone) return;
+    try { if (button.dataset.zoneAction === "edit") fillZone(zone); else await toggle("zone", zone); }
+    catch (error) { setMessage(error?.message || "No se pudo actualizar la zona.", "error"); }
+  });
+  $("#delivery-carrier-list")?.addEventListener("click", async event => {
+    const button = event.target.closest("[data-carrier-action]");
+    if (!button) return;
+    const carrier = carriers.find(item => item.id === button.dataset.carrierId);
+    if (!carrier) return;
+    try { if (button.dataset.carrierAction === "edit") fillCarrier(carrier); else await toggle("carrier", carrier); }
+    catch (error) { setMessage(error?.message || "No se pudo actualizar el operador.", "error"); }
+  });
+  $("#delivery-settings")?.addEventListener("toggle", event => { if (event.target.open) load(); });
+}
+export const deliverySettings = {
+  get zones() { return zones; },
+  get carriers() { return carriers; },
+  load,
+  bind,
+};
