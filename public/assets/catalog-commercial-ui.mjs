@@ -248,7 +248,20 @@ export function initializeCatalogCommercialUI({
       });
       const order = response?.order || response;
       if (!order?.reference) throw new Error("La solicitud se guardó, pero no recibimos su número de referencia. Contactanos para verificarla.");
-      const whatsappUrl = buildCatalogOrderWhatsAppUrl(contact.phone, orderCart, {
+      const verifiedItems = Array.isArray(order.items) ? order.items.map(saved => {
+        const cartItem = orderCart.find(item => item.id === saved.productId) || {};
+        const minorUnit = Number.isInteger(saved.minorUnit) ? saved.minorUnit : 2;
+        return {
+          ...cartItem,
+          name: saved.productName,
+          quantity: saved.quantity,
+          price: priceText({ price: {
+            amount: Number(saved.unitPriceMinor) / (10 ** minorUnit),
+            currency: saved.currencyCode,
+          } }),
+        };
+      }) : orderCart;
+      const whatsappUrl = buildCatalogOrderWhatsAppUrl(contact.phone, verifiedItems, {
         catalogUrl: location.origin + location.pathname,
         orderReference: order.reference,
         customerName: customer.name,
