@@ -188,3 +188,68 @@ body.is-product-page{
   overscroll-behavior:contain;
   touch-action:pan-y;
 }
+
+
+/* Block 6 — minimal customer details required to persist a WhatsApp request. */
+.order-customer-form{
+  display:grid;
+  gap:12px;
+  margin-top:18px;
+  padding-top:16px;
+  border-top:1px solid var(--line);
+}
+.order-customer-form h3{
+  margin:0;
+  font-size:14px;
+  font-weight:750;
+}
+.order-customer-grid{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:10px;
+}
+.order-customer-grid label{
+  display:grid;
+  gap:6px;
+  min-width:0;
+  color:var(--ink);
+  font-size:11px;
+  font-weight:650;
+}
+.order-customer-grid input,
+.order-customer-grid textarea{
+  width:100%;
+  min-height:42px;
+  border:1px solid var(--line);
+  border-radius:4px;
+  background:var(--white);
+  color:var(--ink);
+  padding:10px 11px;
+  font:inherit;
+  font-size:13px;
+}
+.order-customer-grid textarea{resize:vertical;min-height:64px}
+.order-customer-consent{
+  display:flex;
+  align-items:flex-start;
+  gap:9px;
+  color:var(--muted);
+  font-size:10px;
+  line-height:1.45;
+}
+.order-customer-consent input{
+  width:17px;
+  height:17px;
+  flex:0 0 auto;
+  margin:0;
+  accent-color:var(--ink);
+}
+#send-order-whatsapp:disabled{
+  opacity:.55;
+  cursor:wait;
+}
+@media(max-width:650px){
+  .order-customer-grid{grid-template-columns:1fr}
+  .order-customer-grid input{min-height:46px;font-size:16px}
+  .order-customer-grid textarea{font-size:16px}
+}
