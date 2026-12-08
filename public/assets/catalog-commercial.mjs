@@ -19,7 +19,12 @@ function safeHttpUrl(value) {
   }
 }
 
-export function buildCatalogOrderMessage(items, { catalogUrl = "" } = {}) {
+export function buildCatalogOrderMessage(items, {
+  catalogUrl = "",
+  orderReference = "",
+  customerName = "",
+  customerPhone = "",
+} = {}) {
   if (!Array.isArray(items) || items.length < 1 || items.length > 20) {
     throw new TypeError("El pedido debe contener entre 1 y 20 productos diferentes.");
   }
@@ -44,8 +49,19 @@ export function buildCatalogOrderMessage(items, { catalogUrl = "" } = {}) {
     ].join("\n");
   });
   const catalogLink = safeHttpUrl(catalogUrl);
+  const reference = cleanLine(orderReference);
+  const customer = cleanLine(customerName);
+  const phoneDigits = String(customerPhone ?? "").replace(/\\D/gu, "");
+  if (reference.length > 40) throw new TypeError("La referencia de solicitud no es válida.");
+  if (customer.length > 100) throw new TypeError("El nombre de cliente no es válido.");
+  if (phoneDigits && (phoneDigits.length < 8 || phoneDigits.length > 15)) {
+    throw new TypeError("El WhatsApp de contacto debe contener entre 8 y 15 dígitos.");
+  }
   return [
-    "Hola, Perfumería JB. Quisiera solicitar este pedido:",
+    "Hola, Perfumería JB. Quisiera continuar con esta solicitud:",
+    ...(reference ? ["Referencia: " + reference] : []),
+    ...(customer ? ["Cliente: " + customer] : []),
+    ...(phoneDigits ? ["WhatsApp de contacto: +" + phoneDigits] : []),
     "",
     ...lines,
     "",
