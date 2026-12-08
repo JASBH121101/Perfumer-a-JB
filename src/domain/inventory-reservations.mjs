@@ -62,7 +62,7 @@ export function normalizeInventoryReservationExtension(input = {}) {
     extensionHours: input.extensionHours === undefined
       ? 12
       : safeInteger(input.extensionHours, "Reservation extension hours", 1, MAX_INVENTORY_RESERVATION_EXTENSION_HOURS),
-    reason: String(input.reason ?? "").trim().slice(0, 500),
+    reason: normalizeInventoryReservationReason(input.reason, "Reason"),
   };
 }
 
