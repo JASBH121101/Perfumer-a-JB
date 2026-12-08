@@ -332,3 +332,23 @@ test("public catalogue has a centered generic heading and a default-all availabi
   assert.ok(html.includes("styles.css?v=20261208-advisor-desktop-clearance-v1"));
   assert.ok(html.includes("store.js?v=20261208-multicategory-catalog-v1"));
 });
+
+
+test("multicategory product cards and detail use neutral fallbacks instead of perfume-only copy", () => {
+  const cardRenderer = store.slice(store.indexOf("function renderProducts"), store.indexOf("\\nfunction renderCategories"));
+  assert.match(cardRenderer, /getCatalogCategoryLabel\\(product\\.categoryName\\) \\|\\| getProductTypeLabel\\(product\\.productType\\) \\|\\| "Producto"/u);
+  assert.doesNotMatch(cardRenderer, /"Fragancia"/u);
+  assert.match(detailPage, /Productos relacionados/u);
+  assert.match(detailPage, /Imagen no disponible/u);
+  assert.doesNotMatch(detailPage, /PERFUMERÍA JB/u);
+  assert.match(detailPage, /Array\\.isArray\\(value\\) \\? value\\.join\\(", "\\)/u);
+  assert.match(detailPage, /typeof value === "boolean" \\? \\(value \\? "Sí" : "No"\\)/u);
+});
+
+test("related products are ranked with multicategory signals, not fragrance-only olfactory fields", () => {
+  assert.match(detailPage, /const sameCategory = Boolean\\(sourceCategory && normalize\\(item\\.categoryName\\) === sourceCategory\\)/u);
+  assert.match(detailPage, /const sameType = Boolean\\(sourceType && normalize\\(item\\.productType\\) === sourceType\\)/u);
+  assert.match(detailPage, /const sameBrand = Boolean\\(sourceBrand && normalize\\(attrs\\.brand\\) === sourceBrand\\)/u);
+  assert.match(detailPage, /sharedTags \\* 2/u);
+  assert.doesNotMatch(detailPage, /sameFamily|olfactoryFamily/u);
+});
