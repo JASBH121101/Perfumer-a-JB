@@ -658,3 +658,18 @@ El segundo workflow confirmó que QA-001 quedó corregida: la medición del cat�
 - La auditoría visual completa quedó omitida al detenerse el workflow en el paso 8. La reparación del observador aún no tiene certificación visual confirmada.
 - Próximo paso: ejecutar nuevamente las suites y JB Expert QA sobre el nuevo HEAD; comprobar explícitamente que la matriz visual de plantillas/campañas y las auditorías responsive/funcionales/PDF se completen sin fallos ni omisiones.
 - PR #229/#230 permanecen sin fusionar. Sin cambios a `main`, sin despliegue, sin escrituras en Neon/R2 y sin aplicar `0020_product_templates.sql`.
+
+#### CHECKPOINT — Bloque 2 / reparación de superposición Asesor JB en escritorio — 2026-12-08
+
+**Estado:** REPARACIÓN APLICADA / NUEVA CERTIFICACIÓN PENDIENTE.
+
+- JB Expert QA run `48139644273` sobre SHA `2c4280c8ac2bbc710d060013a1f7d4aef28f4b06`: falló en la matriz visual de plantillas/campañas.
+- Fallo reproducible: el botón flotante Asesor JB se superponía a `#availability-filter-wrap` en plantilla `classic`, campaña `none`, escritorio, tema oscuro. Las auditorías funcionales previas, incluida la auditoría móvil Admin (59/59), pasaron.
+- La comprobación de obstrucción ya ocultaba el botón en la mayoría de escenarios, pero esta combinación de escritorio dejó el botón visible en el borde inferior derecho, coincidiendo con el filtro de disponibilidad.
+- Corrección aplicada en `public/assets/styles.css`: en viewports de escritorio (ancho mínimo 901px), el botón Asesor JB se ubica en el borde inferior izquierdo para despejar la fila de filtros alineada a la derecha. No se deshabilitó ni relajó la auditoría visual.
+- Se actualizó el identificador de caché del CSS en `public/index.html` a `20261208-advisor-desktop-clearance-v1`.
+- Commit CSS: `9285466aa558594a42e9b4c3a74edb8108abbb6e`.
+- Commit de versión de activo y checkpoint: se registrará al completar esta actualización.
+- Siguiente paso: ejecutar nuevamente JB Expert QA y la suite de imagen/PDF sobre el HEAD actualizado; confirmar que la matriz visual completa y las pruebas posteriores terminen sin fallos ni omisiones.
+
+**Protección de alcance:** PR #229/#230 continúan abiertas en draft y sin fusionar. Sin despliegue, sin cambios a `main`, sin escrituras en Neon/R2 y sin aplicar la migración `0020_product_templates.sql`.
