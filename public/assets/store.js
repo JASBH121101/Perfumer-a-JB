@@ -225,7 +225,7 @@ function renderProducts(products) {
     return `
       <article class="product-card">
         ${visual}
-        <button class="product-open" aria-label="Ver detalles de ${escapeHtml(product.name)}" data-product="${escapeHtml(product.slug)}" data-product-id="${escapeHtml(product.id)}" style="display:block;width:100%;padding:0;border:0;background:none;text-align:left">
+        <button class="product-open" data-product="${escapeHtml(product.slug)}" data-product-id="${escapeHtml(product.id)}" style="display:block;width:100%;padding:0;border:0;background:none;text-align:left">
           <div class="product-info">
             <div class="product-kind">${escapeHtml(getCatalogCategoryLabel(product.categoryName) || getProductTypeLabel(product.productType) || "Fragancia")}</div>
             <div class="product-category">${escapeHtml(product.attributes?.brand || getProductTypeLabel(product.productType) || "Fragancia")}</div>
