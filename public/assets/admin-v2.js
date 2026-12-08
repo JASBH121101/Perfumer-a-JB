@@ -508,10 +508,13 @@ function renderCurrencySettings() {
 }
 function renderStorefrontSettings() {
   const settings = data.settings?.storefront || {
-    template: "classic", campaignId: "none", customCampaignName: "",
-    campaignEnabled: false, startsAt: null, endsAt: null,
+    template: "luxury", brandMark: "JB", brandName: "", brandTagline: "Calidad, elegancia y selección.",
+    campaignId: "none", customCampaignName: "", campaignEnabled: false, startsAt: null, endsAt: null,
   };
-  $("#storefront-template").value = settings.template || "classic";
+  $("#storefront-brand-mark").value = settings.brandMark || "JB";
+  $("#storefront-brand-name").value = settings.brandName || "";
+  $("#storefront-brand-tagline").value = settings.brandTagline || "Calidad, elegancia y selección.";
+  $("#storefront-template").value = settings.template || "luxury";
   $("#storefront-campaign").value = settings.campaignId || "none";
   $("#storefront-custom-campaign-name").value = settings.customCampaignName || "";
   $("#storefront-campaign-enabled").checked = settings.campaignEnabled === true;
@@ -3565,6 +3568,9 @@ $("#storefront-form").addEventListener("submit", async event => {
   }
   const payload = {
     template: $("#storefront-template").value,
+    brandMark: $("#storefront-brand-mark").value.trim(),
+    brandName: $("#storefront-brand-name").value.trim(),
+    brandTagline: $("#storefront-brand-tagline").value.trim(),
     campaignId,
     customCampaignName: $("#storefront-custom-campaign-name").value.trim(),
     campaignEnabled: campaignId !== "none" && $("#storefront-campaign-enabled").checked,
@@ -3578,7 +3584,7 @@ $("#storefront-form").addEventListener("submit", async event => {
   try {
     await api("/api/admin/storefront-settings", { method: "PUT", body: JSON.stringify(payload) });
     await refresh();
-    message("#storefront-settings-message", "Diseño guardado. La tienda pública aplicará la plantilla y la campaña según el calendario.");
+    message("#storefront-settings-message", "Identidad y diseño guardados. La tienda pública aplicará la marca, plantilla y campaña.");
   } catch (error) {
     message("#storefront-settings-message", error.message, true);
   } finally {
