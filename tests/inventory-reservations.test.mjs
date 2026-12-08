@@ -106,7 +106,7 @@ test("owner-only API exposes reserve, extend, release, commit, expiry and verifi
 });
 
 test("expired reservations are swept opportunistically on reservation reads and new reservation attempts", () => {
-  assert.equal(repository.split("await this.expireDue();").length - 1, 4);
+  assert.equal(repository.split("await this.expireDue();").length - 1, 5);
   assert.ok(repository.includes("active_r.status = 'active' AND active_r.expires_at > ?"));
   assert.ok(worker.includes("/api/admin/inventory-reservations/expire-due"));
 });
