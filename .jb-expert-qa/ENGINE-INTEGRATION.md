@@ -11,7 +11,7 @@ Perfumería JB es una tienda pública con administración privada; no es el ERP 
 - **QA:** Node.js 24, pruebas nativas de Node y JB Expert QA.
 - **Seguridad de borde:** CORS/origen permitido, cabeceras del Worker, validación de fotografías y rate limit de autenticación.
 
-GitHub Pages no ejecuta el Worker ni se conecta directamente a Neon/R2. El navegador consume la API; el Worker valida la solicitud y accede a los recursos vinculados.
+Cloudflare Pages no ejecuta el Worker ni se conecta directamente a Neon/R2. El navegador consume la API; el Worker valida la solicitud y accede a los recursos vinculados.
 
 ## Motores integrados
 
