@@ -34,6 +34,9 @@ test("catalog WhatsApp share URL contains only the public catalog link", () => {
   const result = buildCatalogWhatsAppShareUrl("https://perfumeria-jb.pages.dev/");
   assert.match(result, /^https:\/\/wa\.me\/\?text=/u);
   assert.match(decodeURIComponent(result), /https:\/\/perfumeria-jb\.pages\.dev\//u);
+  assert.match(decodeURIComponent(result), /Te comparto el catálogo de JB/u);
+  const branded = buildCatalogWhatsAppShareUrl("https://example.com/catalogo", "Tienda Selecta");
+  assert.match(decodeURIComponent(branded), /Te comparto el catálogo de Tienda Selecta/u);
   assert.throws(() => buildCatalogWhatsAppShareUrl("javascript:alert(1)"), /HTTP or HTTPS/u);
 });
 
