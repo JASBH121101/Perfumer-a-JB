@@ -574,3 +574,40 @@ El segundo workflow confirmó que QA-001 quedó corregida: la medición del cat�
 - Crear PR aislada del Bloque 2 después de cerrar la integración y revisión local/estática; la certificación visual/funcional se exigirá en el workflow de PR.
 
 **Siguiente paso:** revisar los cambios integrados del Site Engine y Admin, completar pruebas de regresión y ejecutar JB Expert QA sobre el HEAD resultante. Corregir fallos comprobados, actualizar este README y repetir la certificación. El Bloque 2 sigue abierto y no certificado.
+
+
+#### CHECKPOINT — Bloque 2 / revisión de contratos y compatibilidad — 2026-12-08
+
+**Estado:** IMPLEMENTACIÓN EN CURSO / NO CERTIFICADO.
+
+- Rama: `feature/tienda-jb-block-2-product-model`.
+- HEAD de aplicación revisado para este checkpoint: `81ff41cf0f18c48a42df02ac5ee032ee93780662`.
+- PR del Bloque 1 #228 continúa abierto y sin merge.
+- No se realizaron despliegues, escrituras en Neon/R2 ni cambios en `main`.
+
+**Ajustes adicionales cerrados en esta ronda:**
+- El Site Engine publica productos genéricos/custom mediante su plantilla registrada y aplica el allowlist de campos públicos.
+- Los campos declarados privados por una plantilla siguen privados aunque exista una definición de campo duplicada que pretenda marcarlos como públicos o buscables.
+- La búsqueda del catálogo recibe claves de búsqueda de plantillas generales y custom, además de los cuatro tipos históricos de perfumería.
+- El formulario dinámico del Admin serializa números, booleanos, fechas y multiselección con el tipo esperado por el servidor.
+- Se preservaron explícitamente los controles estáticos de disponibilidad `availabilityMode` y `availability` que viven fuera del editor dinámico.
+- El Admin valida que el `templateId` de la categoría coincida con la plantilla seleccionada al registrar el producto.
+- El registro de plantillas rechaza fechas ISO imposibles y claves duplicadas en campos de extensión.
+- La caché PWA del Admin se elevó a `perfumeria-jb-admin-shell-v72`; los módulos Admin, storefront y PDF que consumen opciones de catálogo tienen URL de versión actualizada. Se agregó `/assets/catalog-options.js` a la precaché de la PWA.
+
+**Pruebas añadidas/extendidas (todavía pendientes de ejecutar en CI):**
+- `tests/product-template-registry.test.mjs`: esquema, opciones, campos requeridos, fechas, rangos y allowlist pública.
+- `tests/admin-engine.test.mjs`: productos generales y custom, asignación y coherencia de plantillas.
+- `tests/site-engine.test.mjs`: proyección pública general/custom y exclusión de campos privados en DTO y búsqueda.
+- `tests/catalog-application.test.mjs`: recorrido de producto multicategoría en catálogo, detalle y bootstrap Admin.
+- `tests/postgres-catalog-repository.test.mjs`: persistencia, lectura y protección de plantillas de sistema.
+- `tests/catalog-options.test.mjs` y `tests/admin-form.test.mjs`: selector de plantilla, mapeo de categorías y serialización dinámica.
+- Se actualizaron las expectativas de versiones de activos y caché PWA en las pruebas relacionadas.
+
+**Pendiente antes de certificar:**
+1. Ejecutar la suite completa y resolver los fallos reproducibles.
+2. Confirmar contratos del Worker y repositorio con la migración propuesta, sin aplicarla a Neon.
+3. Ejecutar JB Expert QA y sus auditorías responsive/visuales en una PR de trabajo aislada.
+4. Registrar los resultados, SHA y evidencias finales en este README.
+
+**Alcance de seguridad:** la migración `0020_product_templates.sql` solo está versionada en la rama; no se ha aplicado. No hubo cambios en `main`, producción, Neon, R2, secretos o bindings. El Bloque 2 permanece **NO CERTIFICADO**.
