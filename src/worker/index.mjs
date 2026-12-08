@@ -887,46 +887,6 @@ export async function handleRequest(request, env, { clock } = {}) {
 }
 
 export default {
-  async scheduled(_controller, env, ctx) {
-    const task = (async () => {
-      let client = null;
-      try {
-        let database = env?.DB;
-        if (!database && env?.DATABASE_URL) {
-          const { Client } = await import("@neondatabase/serverless");
-          client = new Client(env.DATABASE_URL);
-          await client.connect();
-          database = new NeonDatabase(client);
-        }
-        if (!database) throw new Error("Neon database is not configured for reservation expiry");
-        const result = await new PostgresInventoryReservationRepository(database).expireDue();
-        console.info(JSON.stringify({
-          level: "info",
-          event: "inventory_reservation_expiry",
-          expiredCount: result.expiredCount,
-          expiredAt: result.expiredAt,
-        }));
-        return result;
-      } catch (error) {
-        console.error(JSON.stringify({
-          level: "error",
-          event: "inventory_reservation_expiry_failed",
-          message: error instanceof Error ? error.message : "Unknown expiry failure",
-        }));
-        throw error;
-      } finally {
-        if (client) {
-          try { await client.end(); } catch {}
-        }
-      }
-    })();
-    if (ctx && typeof ctx.waitUntil === "function") {
-      ctx.waitUntil(task);
-      return;
-    }
-    return task;
-  },
-
   async fetch(request, env) {
     const requestStartedAt = performance.now();
     const url = new URL(request.url);
