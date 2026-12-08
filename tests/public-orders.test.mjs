@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   createPublicOrderAggregate,
+  normalizePublicOrderCustomer,
   isPublicOrderTerminal,
   PUBLIC_ORDER_STATUSES,
   transitionPublicOrder,
@@ -105,4 +106,25 @@ test("public order statuses expose the complete controlled lifecycle", () => {
     "received", "reviewing", "awaiting_customer_acceptance", "accepted", "preparing",
     "in_transit", "delivered", "completed", "cancelled", "rejected",
   ]);
+});
+
+
+test("public order customer details are normalized and validated", () => {
+  assert.deepEqual(normalizePublicOrderCustomer({
+    name: "  Jared   Blanco ",
+    phone: "+505 (8888) 7777",
+    email: "JARED@example.com",
+    address: " Granada, Nicaragua ",
+    note: " Entregar por la tarde ",
+  }), {
+    name: "Jared Blanco",
+    phone: "+50588887777",
+    email: "jared@example.com",
+    address: "Granada, Nicaragua",
+    note: "Entregar por la tarde",
+  });
+  assert.throws(() => normalizePublicOrderCustomer({ name: "J", phone: "123" }), /at least 2 characters/u);
+  assert.throws(() => normalizePublicOrderCustomer({ name: "Jared", phone: "abc123" }), /8 and 15 digits/u);
+  assert.throws(() => normalizePublicOrderCustomer({ name: "Jared", phone: "+50588887777", email: "bad-email" }), /email is invalid/u);
+  assert.throws(() => normalizePublicOrderCustomer({ name: "Jared", phone: "+50588887777", note: "x".repeat(501) }), /500 characters/u);
 });
