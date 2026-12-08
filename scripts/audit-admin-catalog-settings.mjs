@@ -334,7 +334,7 @@ try {
   await page.locator("#category-form").waitFor({ state: "visible" });
   await page.locator("#category-name").fill("QA Colección temporal");
   await page.locator('#category-form button[type="submit"]').click();
-  await page.getByText("Categoría creada.").waitFor({ timeout: 10000 });
+  await page.getByText("Categoría creada con su plantilla de producto.").waitFor({ timeout: 10000 });
   const categoryRow = page.locator("#category-list li").filter({ hasText: "QA Colección temporal" });
   await categoryRow.waitFor({ state: "visible" });
   const categoryToggle = categoryRow.locator("[data-toggle-category]");
