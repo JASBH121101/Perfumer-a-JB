@@ -51,7 +51,7 @@ export function buildCatalogOrderMessage(items, {
   const catalogLink = safeHttpUrl(catalogUrl);
   const reference = cleanLine(orderReference);
   const customer = cleanLine(customerName);
-  const phoneDigits = String(customerPhone ?? "").replace(/\\D/gu, "");
+  const phoneDigits = String(customerPhone ?? "").replace(/\D/gu, "");
   if (reference.length > 40) throw new TypeError("La referencia de solicitud no es válida.");
   if (customer.length > 100) throw new TypeError("El nombre de cliente no es válido.");
   if (phoneDigits && (phoneDigits.length < 8 || phoneDigits.length > 15)) {
