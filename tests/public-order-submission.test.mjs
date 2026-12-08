@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import {
   fingerprintPublicOrderSubmission,
   normalizePublicOrderSubmission,
@@ -68,4 +69,15 @@ test("public request fingerprint is stable and changes when customer or product 
     ...valid(), customer: { ...valid().customer, phone: "+505 8666 5555" },
   });
   assert.notEqual(await fingerprintPublicOrderSubmission(first), await fingerprintPublicOrderSubmission(changed));
+});
+
+test("Block 6 migration adds customer-consent, public-reference and product availability snapshots", () => {
+  const migration = readFileSync(new URL("../migrations/0023_public_order_submission_details.sql", import.meta.url), "utf8");
+  assert.match(migration, /ADD COLUMN IF NOT EXISTS public_reference TEXT/u);
+  assert.match(migration, /request_fingerprint TEXT NOT NULL/u);
+  assert.match(migration, /customer_privacy_consent_at TIMESTAMPTZ/u);
+  assert.match(migration, /product_slug_snapshot TEXT/u);
+  assert.match(migration, /availability_snapshot TEXT/u);
+  assert.match(migration, /DO \$\$[\s\S]*pg_constraint[\s\S]*END \$\$/u);
+  assert.match(migration, /idx_public_orders_fingerprint_created/u);
 });
