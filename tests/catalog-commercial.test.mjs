@@ -36,6 +36,13 @@ test("commercial order message includes public order details and never internal 
   assert.match(message, /confirmen disponibilidad, precio final y opciones de entrega/u);
   assert.match(message, /no confirma una compra ni un pago/u);
   assert.doesNotMatch(message, /stockQuantity|purchaseCost|350/u);
+  assert.match(message, /^Hola, JB\\./u);
+});
+
+test("commercial order message accepts the configurable store name", () => {
+  const message = buildCatalogOrderMessage(items, { brandName: "Tienda Selecta" });
+  assert.match(message, /^Hola, Tienda Selecta\\./u);
+  assert.doesNotMatch(message, /Perfumería JB/u);
 });
 
 test("commercial order URL validates the phone and encodes the customer request", () => {
