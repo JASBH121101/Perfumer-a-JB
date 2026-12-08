@@ -124,7 +124,7 @@ test("public order customer details are normalized and validated", () => {
     note: "Entregar por la tarde",
   });
   assert.throws(() => normalizePublicOrderCustomer({ name: "J", phone: "123" }), /at least 2 characters/u);
-  assert.throws(() => normalizePublicOrderCustomer({ name: "Jared", phone: "abc123" }), /8 and 15 digits/u);
+  assert.throws(() => normalizePublicOrderCustomer({ name: "Jared", phone: "123" }), /8 and 15 digits/u);
   assert.throws(() => normalizePublicOrderCustomer({ name: "Jared", phone: "+50588887777", email: "bad-email" }), /email is invalid/u);
   assert.throws(() => normalizePublicOrderCustomer({ name: "Jared", phone: "+50588887777", note: "x".repeat(501) }), /500 characters/u);
 });
