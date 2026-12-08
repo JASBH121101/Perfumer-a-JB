@@ -811,3 +811,17 @@ El segundo workflow confirmó que QA-001 quedó corregida: la medición del cat�
 - No se cambia la aplicación como respuesta a estos fallos: eran expectativas de test nuevas, ya corregidas. Si vuelve a fallar un job, se inspeccionará el log y se aislará la reejecución al job afectado siempre que el SHA y el contexto permitan una validación correcta.
 
 **Protección de alcance:** PR #231 permanece draft y sin merge. Sin despliegue, sin cambios a `main`, sin migraciones ni escrituras en Neon/R2.
+
+
+#### CHECKPOINT — Bloque 3 / reparación de certificación integral — 2026-12-08
+
+**Resultado de la ejecución integral anterior:** JB Expert QA run `48147462067` — FAILURE en pruebas de contrato/migración. No fue un fallo de infraestructura: se identificaron dos regresiones/expectativas concretas en pruebas de catálogo público.
+
+1. `tests/catalog-availability-audience-regression.test.mjs`: la tarjeta relacionada había dejado de mostrar la audiencia normalizada y el atributo `data-audience`, además de perder la prioridad visual esperada para productos de la misma audiencia. Se restauró el distintivo de audiencia (`Mujer`, `Hombre`, `Unisex`) y se conserva la categoría como dato adicional separado. El ordenamiento por audiencia coincidente permanece activo.
+2. `tests/final-audit-certification.test.mjs`: la auditoría final todavía exigía el cache-buster antiguo `store.js?v=20261207-availability-filter-v1`. Se actualizó a `store.js?v=20261208-multicategory-catalog-v1`, que es el asset real de la tienda.
+
+**Commits de reparación:** `99f34219aa2aea7a6adc5ec02dbf2e8cf023f59c` (audiencia y categoría relacionadas) y `a1cb65e8d22236ad8a473aa22b930c25d240bac6` (expectativa de versión).
+
+**Siguiente paso obligatorio:** ejecutar certificación integral en el HEAD con ambas reparaciones. No declarar Bloque 3 certificado hasta que JB Expert QA, las suites de imagen/PDF y las auditorías responsive/funcionales/visuales terminen satisfactoriamente. Los fallos nuevos se aislarán por log y se corregirán antes de reejecutar.
+
+**No se ha fusionado ni desplegado.** No se modifica `main`, Neon, R2 ni migraciones.
