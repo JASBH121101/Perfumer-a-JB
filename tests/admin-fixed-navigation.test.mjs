@@ -5,7 +5,7 @@ import { readFile } from "node:fs/promises";
 const html = await readFile(new URL("../public/admin/index.html", import.meta.url), "utf8");
 const styles = await readFile(new URL("../public/assets/admin-mobile-pwa.css", import.meta.url), "utf8");
 const navigation = await readFile(new URL("../public/assets/admin-navigation.js", import.meta.url), "utf8");
-const modules = ["home", "catalog", "sales", "expenses", "credits", "pdf", "settings"];
+const modules = ["home", "catalog", "sales", "orders", "expenses", "credits", "pdf", "settings"];
 
 test("Fixed Admin navigation exposes eight real button controls and panel relationships", () => {
   const navStart = html.indexOf('<nav class="admin-nav"');
@@ -22,8 +22,8 @@ test("Fixed Admin navigation exposes eight real button controls and panel relati
   assert.equal((navMarkup.match(/<button/g) || []).length, 8);
 });
 
-test("Seven-module mobile navigation stays in one seven-column row", () => {
-  assert.ok(styles.includes("grid-template-columns:repeat(7,minmax(0,1fr))"));
+test("Eight-module mobile navigation stays in one eight-column row", () => {
+  assert.ok(styles.includes("grid-template-columns:repeat(8,minmax(0,1fr))"));
   assert.equal(styles.includes(".admin-body .admin-nav{grid-template-columns:repeat(6"), false);
 });
 
