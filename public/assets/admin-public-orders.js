@@ -45,6 +45,9 @@ const TRANSITIONS = Object.freeze({
 let currentOrderId = null;
 let currentOrder = null;
 let currentReservation = null;
+let currentDelivery = null;
+let deliveryZones = [];
+let deliveryCarriers = [];
 let orders = [];
 let loading = false;
 
@@ -105,6 +108,199 @@ async function adminApi(path, options = {}) {
   }
   return result;
 }
+const DELIVERY_LABELS = Object.freeze({
+  quoted: "Cotizada",
+  assigned: "Operador asignado",
+  preparing: "Preparando entrega",
+  dispatched: "Despachada",
+  attempt_failed: "Intento fallido",
+  return_pending: "Retorno pendiente",
+  delivered: "Entregada",
+  returned: "Devuelta",
+  cancelled: "Cancelada",
+});
+const DELIVERY_TRANSITIONS = Object.freeze({
+  quoted: ["assigned", "preparing", "cancelled"],
+  assigned: ["preparing", "cancelled"],
+  preparing: ["dispatched", "delivered", "cancelled"],
+  dispatched: ["attempt_failed", "delivered"],
+  attempt_failed: ["return_pending"],
+  return_pending: ["returned"],
+  delivered: [],
+  returned: [],
+  cancelled: [],
+});
+function setDeliverySettingsMessage(message, tone = "") {
+  const target = $("#delivery-settings-message");
+  if (!target) return;
+  target.textContent = String(message || "");
+  target.dataset.tone = tone;
+}
+function renderDeliverySettings() {
+  const zoneHost = $("#delivery-zone-list");
+  const carrierHost = $("#delivery-carrier-list");
+  if (zoneHost) {
+    zoneHost.replaceChildren();
+    if (!deliveryZones.length) zoneHost.append(node("p", "muted", "Todavía no hay zonas registradas."));
+    for (const zone of deliveryZones) {
+      const row = node("article", "delivery-setting-item");
+      const rates = (zone.rates || []).map(rate => rate.currencyCode + ": " + rate.amountMinor + " unidades menores").join(" · ") || "Sin tarifas";
+      row.append(node("strong", "", zone.name), node("small", "", (zone.active ? "Activa" : "Inactiva") + " · " + zone.coverage.join(", ")), node("small", "", rates));
+      zoneHost.append(row);
+    }
+  }
+  if (carrierHost) {
+    carrierHost.replaceChildren();
+    if (!deliveryCarriers.length) carrierHost.append(node("p", "muted", "Todavía no hay operadores registrados."));
+    for (const carrier of deliveryCarriers) {
+      const row = node("article", "delivery-setting-item");
+      const eta = carrier.estimatedMinDays == null ? "Plazo no configurado" :
+        carrier.estimatedMinDays + "–" + carrier.estimatedMaxDays + " día(s)";
+      row.append(node("strong", "", carrier.name), node("small", "", (carrier.active ? "Activo" : "Inactivo") + " · " + eta));
+      carrierHost.append(row);
+    }
+  }
+}
+async function loadDeliverySettings() {
+  try {
+    const [zones, carriers] = await Promise.all([
+      adminApi("/api/admin/delivery-zones"),
+      adminApi("/api/admin/delivery-carriers"),
+    ]);
+    deliveryZones = Array.isArray(zones.zones) ? zones.zones : [];
+    deliveryCarriers = Array.isArray(carriers.carriers) ? carriers.carriers : [];
+    renderDeliverySettings();
+  } catch (error) {
+    setDeliverySettingsMessage(error?.message || "No se pudo cargar la configuración de entregas.", "error");
+  }
+}
+function appendSelectOption(select, value, label) {
+  const option = node("option", "", label);
+  option.value = value;
+  select.append(option);
+}
+function renderDeliverySection(host, order, delivery) {
+  const section = node("section", "delivery-management");
+  section.append(node("h4", "", "Logística y seguimiento"));
+  if (!delivery) {
+    const form = node("form", "delivery-quote-form");
+    form.id = "delivery-quote-form";
+    const methodLabel = node("label", "", "Modalidad");
+    const method = node("select");
+    method.name = "deliveryMethod";
+    appendSelectOption(method, "delivery", "Entrega a domicilio");
+    appendSelectOption(method, "pickup", "Recogida");
+    methodLabel.append(method);
+    const destinationLabel = node("label", "", "Municipio / localidad");
+    const destination = node("input");
+    destination.name = "destinationArea";
+    destination.required = true;
+    destination.maxLength = 100;
+    destination.placeholder = "Ej. Granada";
+    destinationLabel.append(destination);
+    const zoneLabel = node("label", "", "Zona configurada");
+    const zone = node("select");
+    zone.name = "zoneId";
+    appendSelectOption(zone, "", "Seleccionar zona");
+    for (const item of deliveryZones.filter(entry => entry.active)) appendSelectOption(zone, item.id, item.name + " · " + item.coverage.join(", "));
+    zoneLabel.append(zone);
+    const carrierLabel = node("label", "", "Operador (opcional)");
+    const carrier = node("select");
+    carrier.name = "carrierId";
+    appendSelectOption(carrier, "", "Sin operador asignado");
+    for (const item of deliveryCarriers.filter(entry => entry.active)) appendSelectOption(carrier, item.id, item.name);
+    carrierLabel.append(carrier);
+    const manualLabel = node("label", "checkbox-row", "Cotización manual");
+    const manual = node("input");
+    manual.type = "checkbox";
+    manual.name = "manualQuote";
+    manualLabel.prepend(manual);
+    const amountLabel = node("label", "", "Tarifa manual (unidades menores)");
+    const amount = node("input");
+    amount.name = "quotedFeeMinor";
+    amount.type = "number";
+    amount.min = "0";
+    amount.step = "1";
+    amountLabel.append(amount);
+    const reasonLabel = node("label", "", "Motivo / referencia de tarifa manual");
+    const reason = node("textarea");
+    reason.name = "manualQuoteReason";
+    reason.rows = 2;
+    reason.maxLength = 500;
+    reasonLabel.append(reason);
+    const submit = node("button", "button button-dark", "Guardar cotización");
+    submit.type = "submit";
+    const toggleManual = () => {
+      amountLabel.hidden = !manual.checked;
+      reasonLabel.hidden = !manual.checked;
+      amount.required = manual.checked;
+      reason.required = manual.checked;
+      zone.disabled = manual.checked || method.value === "pickup";
+      destination.required = method.value === "delivery";
+    };
+    manual.addEventListener("change", toggleManual);
+    method.addEventListener("change", toggleManual);
+    form.append(methodLabel, destinationLabel, zoneLabel, carrierLabel, manualLabel, amountLabel, reasonLabel, submit);
+    toggleManual();
+    section.append(form);
+  } else {
+    const summary = node("div", "delivery-summary");
+    summary.append(statusBadge(delivery.status));
+    summary.append(node("p", "", delivery.zoneNameSnapshot + " · " + (delivery.carrierNameSnapshot || "Sin operador")));
+    summary.append(node("p", "", "Tarifa: " + formatMoney(delivery.quotedFeeMinor, delivery.currencyCode, order.minorUnit)));
+    if (delivery.estimatedMinDays != null) summary.append(node("p", "", "Plazo comunicado: " + delivery.estimatedMinDays + "–" + delivery.estimatedMaxDays + " día(s)"));
+    const trackLink = node("a", "public-order-whatsapp", "Abrir seguimiento público ↗");
+    trackLink.href = new URL("../seguimiento/?ref=" + encodeURIComponent(delivery.trackingReference), import.meta.url).href;
+    trackLink.target = "_blank";
+    trackLink.rel = "noopener noreferrer";
+    summary.append(trackLink, node("small", "", "Referencia: " + delivery.trackingReference));
+    section.append(summary);
+    const events = node("div", "delivery-event-list");
+    for (const item of delivery.events || []) {
+      const row = node("p", "", formatDate(item.createdAt) + " · " + (DELIVERY_LABELS[item.toStatus] || item.toStatus) +
+        (item.publicMessage ? " · " + item.publicMessage : ""));
+      events.append(row);
+    }
+    section.append(events);
+    const allowed = DELIVERY_TRANSITIONS[delivery.status] || [];
+    if (allowed.length) {
+      const form = node("form", "delivery-status-form");
+      form.id = "delivery-status-form";
+      const selectLabel = node("label", "", "Nuevo estado logístico");
+      const select = node("select");
+      select.name = "toStatus";
+      select.required = true;
+      for (const value of allowed) appendSelectOption(select, value, DELIVERY_LABELS[value] || value);
+      selectLabel.append(select);
+      const reasonLabel = node("label", "", "Motivo interno");
+      const reason = node("textarea");
+      reason.name = "reason";
+      reason.required = true;
+      reason.minLength = 3;
+      reason.maxLength = 500;
+      reason.rows = 2;
+      reasonLabel.append(reason);
+      const publicLabel = node("label", "", "Mensaje visible al cliente");
+      const publicMessage = node("textarea");
+      publicMessage.name = "publicMessage";
+      publicMessage.maxLength = 240;
+      publicMessage.rows = 2;
+      publicLabel.append(publicMessage);
+      const isPublicLabel = node("label", "checkbox-row", "Publicar este evento en el seguimiento");
+      const isPublic = node("input");
+      isPublic.type = "checkbox";
+      isPublic.name = "isPublic";
+      isPublic.checked = true;
+      isPublicLabel.prepend(isPublic);
+      const submit = node("button", "button button-dark", "Actualizar seguimiento");
+      submit.type = "submit";
+      form.append(selectLabel, reasonLabel, publicLabel, isPublicLabel, submit);
+      section.append(form);
+    }
+  }
+  host.append(section);
+}
+
 function renderList() {
   const host = $("#public-orders-list");
   const count = $("#public-orders-count");
@@ -196,7 +392,7 @@ function renderTimeline(events = []) {
   }
   return section;
 }
-function renderDetail(order, reservation) {
+function renderDetail(order, reservation, delivery) {
   const host = $("#public-order-detail");
   if (!host) return;
   host.replaceChildren();
@@ -280,16 +476,21 @@ function renderDetail(order, reservation) {
     form.append(statusLabel, reasonLabel, submit);
     host.append(form);
   }
-  host.append(node("p", "muted", "Las solicitudes no representan pagos confirmados. El stock solo cambia al comprometer una reserva; las devoluciones requieren verificación física."));
+  renderDeliverySection(host, order, delivery);
+  host.append(node("p", "muted", "Las solicitudes no representan pagos confirmados. El stock solo cambia al comprometer una reserva; el cierre logístico respeta las reservas y devoluciones verificadas."));
 }
 async function loadOrder(orderId) {
   currentOrderId = orderId;
   renderList();
   setMessage("Cargando detalle…");
-  const result = await adminApi("/api/admin/public-orders/" + encodeURIComponent(orderId));
+  const [result] = await Promise.all([
+    adminApi("/api/admin/public-orders/" + encodeURIComponent(orderId)),
+    loadDeliverySettings(),
+  ]);
   currentOrder = result.order;
   currentReservation = result.reservation || null;
-  renderDetail(currentOrder, currentReservation);
+  currentDelivery = result.delivery || null;
+  renderDetail(currentOrder, currentReservation, currentDelivery);
   renderList();
   setMessage("");
 }
@@ -312,7 +513,8 @@ async function loadOrders({ keepSelection = true } = {}) {
       currentOrderId = null;
       currentOrder = null;
       currentReservation = null;
-      renderDetail(null, null);
+      currentDelivery = null;
+      renderDetail(null, null, null);
       setMessage("");
     }
   } catch (error) {
@@ -384,6 +586,60 @@ panel?.addEventListener("submit", async event => {
     catch (error) { setMessage(error?.message || "No se pudo cambiar el estado.", "error"); }
     finally { if (button) button.disabled = false; }
   }
+  if (event.target.id === "delivery-quote-form") {
+    event.preventDefault();
+    const form = event.target;
+    const data = new FormData(form);
+    const manualQuote = data.get("manualQuote") === "on";
+    const deliveryMethod = String(data.get("deliveryMethod") || "delivery");
+    const body = {
+      deliveryMethod,
+      destinationArea: String(data.get("destinationArea") || "").trim(),
+      zoneId: String(data.get("zoneId") || "") || null,
+      carrierId: String(data.get("carrierId") || "") || null,
+      manualQuote,
+    };
+    if (manualQuote) {
+      body.quotedFeeMinor = Number(data.get("quotedFeeMinor"));
+      body.manualQuoteReason = String(data.get("manualQuoteReason") || "").trim();
+    }
+    const button = form.querySelector('button[type="submit"]');
+    if (button) button.disabled = true;
+    try {
+      await adminApi("/api/admin/public-orders/" + encodeURIComponent(currentOrderId) + "/delivery", {
+        method: "POST",
+        body: JSON.stringify(body),
+      });
+      setMessage("Cotización de entrega guardada.", "success");
+      await loadOrder(currentOrderId);
+    } catch (error) {
+      setMessage(error?.message || "No se pudo guardar la cotización.", "error");
+    } finally { if (button) button.disabled = false; }
+  }
+  if (event.target.id === "delivery-status-form") {
+    event.preventDefault();
+    const form = event.target;
+    const data = new FormData(form);
+    const toStatus = String(data.get("toStatus") || "");
+    const body = {
+      toStatus,
+      reason: String(data.get("reason") || "").trim(),
+      publicMessage: String(data.get("publicMessage") || "").trim(),
+      isPublic: data.get("isPublic") === "on",
+    };
+    const button = form.querySelector('button[type="submit"]');
+    if (button) button.disabled = true;
+    try {
+      await adminApi("/api/admin/deliveries/" + encodeURIComponent(currentDelivery.id) + "/status", {
+        method: "PATCH",
+        body: JSON.stringify(body),
+      });
+      setMessage("Seguimiento logístico actualizado.", "success");
+      await loadOrder(currentOrderId);
+    } catch (error) {
+      setMessage(error?.message || "No se pudo actualizar el seguimiento.", "error");
+    } finally { if (button) button.disabled = false; }
+  }
   if (event.target.id === "public-order-restock-form") {
     event.preventDefault();
     const data = new FormData(event.target);
@@ -397,6 +653,58 @@ panel?.addEventListener("submit", async event => {
       setMessage(error?.message || "No se pudo verificar la devolución.", "error");
     } finally { if (button) button.disabled = false; }
   }
+});
+$("#delivery-zone-form")?.addEventListener("submit", async event => {
+  event.preventDefault();
+  const form = event.target;
+  const data = new FormData(form);
+  const rates = [];
+  const nioRate = String(data.get("nioRate") || "").trim();
+  const usdRate = String(data.get("usdRate") || "").trim();
+  if (nioRate !== "") rates.push({ currencyCode: "NIO", amountMinor: Number(nioRate) });
+  if (usdRate !== "") rates.push({ currencyCode: "USD", amountMinor: Number(usdRate) });
+  const coverage = String(data.get("coverage") || "").split(",").map(value => value.trim()).filter(Boolean);
+  try {
+    await adminApi("/api/admin/delivery-zones", {
+      method: "POST",
+      body: JSON.stringify({
+        name: String(data.get("name") || "").trim(),
+        coverage, rates, notes: String(data.get("notes") || "").trim(), active: true,
+      }),
+    });
+    form.reset();
+    setDeliverySettingsMessage("Zona guardada correctamente.", "success");
+    await loadDeliverySettings();
+  } catch (error) {
+    setDeliverySettingsMessage(error?.message || "No se pudo guardar la zona.", "error");
+  }
+});
+$("#delivery-carrier-form")?.addEventListener("submit", async event => {
+  event.preventDefault();
+  const form = event.target;
+  const data = new FormData(form);
+  const min = String(data.get("estimatedMinDays") || "").trim();
+  const max = String(data.get("estimatedMaxDays") || "").trim();
+  try {
+    await adminApi("/api/admin/delivery-carriers", {
+      method: "POST",
+      body: JSON.stringify({
+        name: String(data.get("name") || "").trim(),
+        estimatedMinDays: min === "" ? null : Number(min),
+        estimatedMaxDays: max === "" ? null : Number(max),
+        notes: String(data.get("notes") || "").trim(),
+        active: true,
+      }),
+    });
+    form.reset();
+    setDeliverySettingsMessage("Operador guardado correctamente.", "success");
+    await loadDeliverySettings();
+  } catch (error) {
+    setDeliverySettingsMessage(error?.message || "No se pudo guardar el operador.", "error");
+  }
+});
+$("#delivery-settings")?.addEventListener("toggle", event => {
+  if (event.target.open) loadDeliverySettings();
 });
 $("#public-orders-refresh")?.addEventListener("click", () => loadOrders());
 $("#public-orders-status-filter")?.addEventListener("change", () => loadOrders({ keepSelection: false }));
