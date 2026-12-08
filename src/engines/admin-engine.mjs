@@ -549,10 +549,19 @@ export function prepareAdminCategory(input, { categories = [], existingCategory 
   let suffix = 2;
   while (occupied.has(slug)) slug = slugBase + "-" + suffix++;
   const id = String(existingCategory?.id ?? input.id ?? makeId(idFactory, "category", slug, new Date()));
+  const normalizedName = (slug + " " + name).normalize("NFD").replace(/[\\u0300-\\u036f]/gu, "").toLowerCase();
+  const inferredTemplateId = /body[\\s-]?mist|bruma corporal|body[\\s-]?spray/u.test(normalizedName) ? "body-mist"
+    : /\\bsets?\\b|estuches?/u.test(normalizedName) ? "sets"
+    : /decants?|muestras? fraccionadas?/u.test(normalizedName) ? "decants"
+    : /perfumes?|fragrance|fragancia/u.test(normalizedName) ? "perfumes"
+    : GENERAL_PRODUCT_TEMPLATE_DEFINITION.id;
+  const templateId = String(input.templateId ?? existingCategory?.templateId ?? inferredTemplateId).trim();
+  if (!/^[a-z][a-z0-9-]{1,79}$/u.test(templateId)) throw new TypeError("templateId has an invalid format");
   return {
     id,
     name,
     slug,
+    templateId,
     isActive: input.isActive === undefined ? (existingCategory?.isActive ?? true) : Boolean(input.isActive),
     sortOrder: Number.isInteger(input.sortOrder) && input.sortOrder >= 0
       ? input.sortOrder : (existingCategory?.sortOrder ?? categories.length),
