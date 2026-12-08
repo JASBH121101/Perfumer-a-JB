@@ -296,8 +296,8 @@ function mapPublicOrderError(error) {
 async function handleAdmin(request, url, application, database, now, env) {
   const session = await requireAdmin(request, database, now);
   const pathname = url.pathname;
-  const publicOrderDetailMatch = pathname.match(/^\\/api\\/admin\\/public-orders\\/([^/]+)$/u);
-  const publicOrderStatusMatch = pathname.match(/^\\/api\\/admin\\/public-orders\\/([^/]+)\\/status$/u);
+  const publicOrderDetailMatch = pathname.match(/^\/api\/admin\/public-orders\/([^/]+)$/u);
+  const publicOrderStatusMatch = pathname.match(/^\/api\/admin\/public-orders\/([^/]+)\/status$/u);
 
   if (pathname === "/api/admin/public-orders" && request.method === "GET") {
     const limitValue = Number(url.searchParams.get("limit") || 50);
