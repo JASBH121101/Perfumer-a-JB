@@ -81,7 +81,7 @@ test("public storefront exposes WhatsApp ordering while PDF generation stays in 
   assert.match(commercialUi, /customer\\.consent/u);
   assert.match(commercialUi, /idempotencyKey/u);
   assert.match(store, /submitOrder:\s*body => postRequest\("\/public-orders", body\)/u);
-  assert.match(commercialUi, /customer\\.consent/u);
+  assert.match(commercialUi, /customer\.consent/u);
   assert.match(commercialUi, /idempotencyKey/u);
   const admin = readFileSync(new URL("../public/admin/index.html", import.meta.url), "utf8");
   assert.match(admin, /id="export-pdf"[^>]*>Generar PDF/u);
