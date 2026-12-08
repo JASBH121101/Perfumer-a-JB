@@ -174,10 +174,10 @@ export class PostgresPublicOrderRepository {
       throw new TypeError("Unknown public order status");
     }
     const values = [];
-    let sql = "SELECT o.id, o.status, o.currency_code, o.total_minor, o.created_at, o.updated_at, o.customer_name, o.customer_phone, " +
+    let sql = "SELECT o.id, o.status, o.currency_code, COALESCE(c.minor_unit, 2) AS minor_unit, o.total_minor, o.created_at, o.updated_at, o.customer_name, o.customer_phone, " +
       "(SELECT COUNT(*) FROM public_order_items i WHERE i.order_id = o.id) AS item_count, " +
       "(SELECT COALESCE(SUM(i.quantity), 0) FROM public_order_items i WHERE i.order_id = o.id) AS unit_count " +
-      "FROM public_orders o";
+      "FROM public_orders o LEFT JOIN currencies c ON c.code = o.currency_code";
     if (status != null) {
       sql += " WHERE o.status = ?";
       values.push(String(status));
@@ -190,6 +190,7 @@ export class PostgresPublicOrderRepository {
       reference: orderReference(row.id),
       status: row.status,
       currencyCode: row.currency_code,
+      minorUnit: Number(row.minor_unit ?? 2),
       totalMinor: Number(row.total_minor),
       itemCount: Number(row.item_count),
       unitCount: Number(row.unit_count),
@@ -237,7 +238,7 @@ export class PostgresPublicOrderRepository {
     const id = String(orderId ?? "").trim();
     if (!id || id.length > 128) throw new TypeError("Order id is required");
     const row = await this.queryFirst(
-      "SELECT id, idempotency_key, status, currency_code, subtotal_minor, total_minor, created_at, updated_at, customer_name, customer_phone, customer_email, delivery_address, customer_note FROM public_orders WHERE id = ?",
+      "SELECT o.id, o.idempotency_key, o.status, o.currency_code, COALESCE(c.minor_unit, 2) AS minor_unit, o.subtotal_minor, o.total_minor, o.created_at, o.updated_at, o.customer_name, o.customer_phone, o.customer_email, o.delivery_address, o.customer_note FROM public_orders o LEFT JOIN currencies c ON c.code = o.currency_code WHERE o.id = ?",
       [id],
     );
     if (!row) return null;
@@ -251,6 +252,7 @@ export class PostgresPublicOrderRepository {
       idempotencyKey: row.idempotency_key,
       status: row.status,
       currencyCode: row.currency_code,
+      minorUnit: Number(row.minor_unit ?? 2),
       subtotalMinor: Number(row.subtotal_minor),
       totalMinor: Number(row.total_minor),
       createdAt: toIso(row.created_at),
