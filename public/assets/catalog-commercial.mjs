@@ -19,7 +19,7 @@ function safeHttpUrl(value) {
   }
 }
 
-export function buildCatalogOrderMessage(items, { catalogUrl = "" } = {}) {
+export function buildCatalogOrderMessage(items, { catalogUrl = "", brandName = "JB" } = {}) {
   if (!Array.isArray(items) || items.length < 1 || items.length > 20) {
     throw new TypeError("El pedido debe contener entre 1 y 20 productos diferentes.");
   }
@@ -44,8 +44,9 @@ export function buildCatalogOrderMessage(items, { catalogUrl = "" } = {}) {
     ].join("\n");
   });
   const catalogLink = safeHttpUrl(catalogUrl);
+  const brand = cleanLine(brandName).slice(0, 80) || "JB";
   return [
-    "Hola, Perfumería JB. Quisiera solicitar este pedido:",
+    "Hola, " + brand + ". Quisiera solicitar este pedido:",
     "",
     ...lines,
     "",
