@@ -14,7 +14,10 @@ export const STOREFRONT_CAMPAIGNS = Object.freeze({
 });
 
 export const DEFAULT_STOREFRONT_SETTINGS = Object.freeze({
-  template: "classic",
+  template: "luxury",
+  brandMark: "JB",
+  brandName: "",
+  brandTagline: "Calidad, elegancia y selección.",
   campaignId: "none",
   customCampaignName: "",
   campaignEnabled: false,
@@ -32,6 +35,17 @@ function normalizeTimestamp(value, fieldName) {
   return new Date(timestamp).toISOString();
 }
 
+function normalizeBrandText(value, fallback, fieldName, maxLength, { required = false } = {}) {
+  const text = String(value ?? fallback)
+    .replace(/[\u0000-\u001f\u007f]/gu, "")
+    .trim();
+  if (text.length > maxLength) {
+    throw new TypeError(fieldName + " admite hasta " + maxLength + " caracteres");
+  }
+  if (required && !text) throw new TypeError(fieldName + " no puede estar vacío");
+  return text;
+}
+
 export function normalizeStorefrontSettings(input = {}) {
   if (!input || typeof input !== "object" || Array.isArray(input)) {
     throw new TypeError("La configuración de la tienda debe ser un objeto");
@@ -41,6 +55,16 @@ export function normalizeStorefrontSettings(input = {}) {
   if (!STOREFRONT_TEMPLATES.includes(template)) {
     throw new TypeError("La plantilla del catálogo no es válida");
   }
+
+  const brandMark = normalizeBrandText(
+    input.brandMark, DEFAULT_STOREFRONT_SETTINGS.brandMark, "El emblema JB", 8, { required: true },
+  );
+  const brandName = normalizeBrandText(
+    input.brandName, DEFAULT_STOREFRONT_SETTINGS.brandName, "El nombre comercial", 80,
+  );
+  const brandTagline = normalizeBrandText(
+    input.brandTagline, DEFAULT_STOREFRONT_SETTINGS.brandTagline, "El mensaje comercial", 120,
+  );
 
   const campaignId = String(input.campaignId ?? DEFAULT_STOREFRONT_SETTINGS.campaignId);
   if (!Object.hasOwn(STOREFRONT_CAMPAIGNS, campaignId)) {
@@ -67,6 +91,9 @@ export function normalizeStorefrontSettings(input = {}) {
 
   return {
     template,
+    brandMark,
+    brandName,
+    brandTagline,
     campaignId,
     customCampaignName,
     campaignEnabled,
@@ -92,6 +119,12 @@ export function resolvePublicStorefrontSettings(input, now = new Date()) {
 
   return {
     template: settings.template,
+    brand: {
+      mark: settings.brandMark,
+      name: settings.brandName,
+      label: settings.brandName || settings.brandMark,
+      tagline: settings.brandTagline,
+    },
     campaign: {
       id: active ? settings.campaignId : "none",
       name: active
