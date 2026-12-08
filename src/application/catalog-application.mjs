@@ -1335,12 +1335,13 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
     },
 
     async getAdminBootstrapData() {
-      const [products, categories, currencies, fieldDefinitions, settings, contacts, currencySettings] = await Promise.all([
+      const [products, categories, currencies, fieldDefinitions, settings, contacts, currencySettings, productTemplates] = await Promise.all([
         repository.listProducts(), repository.listCategories(), repository.listEnabledCurrencies(),
         repository.listFieldDefinitions(), repository.getCatalogSettings(), repository.listBusinessContacts(),
         typeof repository.getCurrencySettings==="function" ? repository.getCurrencySettings() : Promise.resolve({...DEFAULT_CURRENCY_SETTINGS}),
+        typeof repository.listProductTemplates === "function" ? repository.listProductTemplates() : Promise.resolve([]),
       ]);
-      return { products, categories, currencies, fieldDefinitions, settings, contacts, currencySettings };
+      return { products, categories, currencies, fieldDefinitions, productTemplates, settings, contacts, currencySettings };
     },
   });
 }
