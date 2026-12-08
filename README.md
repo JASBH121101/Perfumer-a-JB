@@ -177,8 +177,8 @@ Actualizar este documento al iniciar un bloque, después de avances sustanciales
 
 | Bloque | Alcance | Estado |
 |---|---|---|
-| 1 | Identidad configurable y desacoplamiento de la marca especializada en perfumería | En re-certificación; QA run 48127202066 en curso |
-| 2 | Categorías, plantillas y atributos de producto generalizados | Pendiente |
+| 1 | Identidad configurable y desacoplamiento de la marca especializada en perfumería | **CERTIFICADO** — QA run #2560, SHA `4b87cdf0ed8ade4a6abaebeb87723e6a9e23be5a` |
+| 2 | Categorías, plantillas y atributos de producto generalizados | **EN IMPLEMENTACIÓN** — rama `feature/tienda-jb-block-2-product-model` |
 | 3 | Catálogo público, búsqueda, filtros y fichas multicategoría | Pendiente |
 | 4 | Modelo de pedidos públicos, ítems, eventos y estados | Pendiente |
 | 5 | Reservas de inventario, expiración y concurrencia | Pendiente |
@@ -480,3 +480,61 @@ El segundo workflow confirmó que QA-001 quedó corregida: la medición del cat�
 **Pendiente de certificación:** esperar ambos jobs de JB Expert QA, revisar cada step y sus resultados, confirmar que la matriz Chromium/Playwright de catálogo y Admin móvil/escritorio se ejecutó completa y sin omisiones. Cualquier fallo se registra, corrige y vuelve a probar en una nueva ejecución sobre el HEAD corregido.
 
 **Regla de avance:** Bloque 2 no inicia hasta que el Bloque 1 quede CERTIFICADO. Tras certificación, preparar su checkpoint y PR aislado sin fusionar a `main` sin autorización expresa.
+
+
+#### CHECKPOINT — Bloque 1 certificado / inicio Bloque 2 — 2026-12-08 18:28 UTC
+
+**Bloque 1: CERTIFICADO.**
+
+- Rama certificada: `feature/tienda-jb-block-1-identity`.
+- PR #228: [abierto como draft](https://github.com/JASBH121101/Perfumer-a-JB/pull/228); **no fusionado**.
+- SHA certificado: `4b87cdf0ed8ade4a6abaebeb87723e6a9e23be5a`.
+- JB Expert QA — ejecución #2560: [48128498429](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48128498429), conclusión **SUCCESS**.
+- Auditoría independiente de dependencias: **SUCCESS**.
+- Product Image Framing Tests — ejecución #637 / run `48128498263`: **SUCCESS**.
+- Evidencias publicadas por el workflow: `perfumeria-jb-qa-reports` y `product-image-pdf-a4-evidence`.
+
+**Pruebas críticas aprobadas:**
+- Contratos/migraciones y validación del bundle Worker en dry-run.
+- Auditoría JB Expert QA, comparación Chromium y medición de tienda pública con API real (solo GET).
+- Catálogo público responsive/accesibilidad.
+- Admin simulado responsive/accesibilidad y matriz responsive de los siete módulos.
+- Navegación fija, PWA/offline y configuración de tienda sintética.
+- Auditoría funcional móvil del Admin: navegación, formularios, exportaciones y sesión.
+- Plantillas/campañas, catálogo, contactos, navegación/historial y flujo comercial WhatsApp/PDF.
+- Auditoría visual del catálogo PDF A4.
+
+**Pasos condicionales no ejecutados:** el paso genérico final de auditoría responsive está condicionado en el workflow a `workflow_dispatch` con URL o a un push a `main`; no aplica a esta ejecución `pull_request`. La galería visual completa está condicionada a `workflow_dispatch`. No se consideran fallos ni bloqueos de esta certificación. Los recorridos responsive y móviles específicos del PR sí se ejecutaron y terminaron en éxito.
+
+**Resultado:** Bloque 1 queda certificado sobre el SHA indicado. No se detectó fallo pendiente que requiriera reparación en esta ejecución. No se realizó merge ni despliegue.
+
+#### Bloque 2 — ficha de trabajo / inicio
+
+**Título:** Categorías, plantillas y atributos de producto generalizados.
+
+**Objetivo:** desacoplar el modelo de producto de la perfumería y permitir categorías multicategoría mediante categorías configurables, plantillas y atributos tipados, preservando la compatibilidad con los productos y flujos existentes.
+
+**Alcance inicial:**
+- Auditar el modelo de datos y dominio actual de productos, categorías, tipos/plantillas y validaciones.
+- Identificar dependencias rígidas de perfumes, body mist, sets y decants.
+- Diseñar una taxonomía extensible sin introducir categorías comerciales ficticias ni alterar datos existentes.
+- Definir atributos configurables/tipados por plantilla, con validación explícita y compatibilidad hacia atrás.
+- Mantener lectura y edición de productos existentes; documentar cualquier transformación necesaria antes de aplicarla.
+- Añadir pruebas unitarias/contratos para categorías, plantillas, atributos y compatibilidad de registros actuales.
+
+**Fuera de alcance:**
+- Rediseño del catálogo público y sus filtros/fichas (Bloque 3).
+- Pedidos, carrito, reservas, inventario, pagos y entregas (Bloques 4–9).
+- Migraciones o escrituras en Neon, cambios de R2/bindings/secrets y despliegues; requieren evaluación separada y autorización expresa.
+
+**Criterios de aceptación:**
+1. Las categorías y plantillas no dependen de una lista rígida exclusiva de perfumería.
+2. Cada plantilla declara atributos y reglas de validación verificables.
+3. Los productos actuales se pueden leer y editar sin pérdida ni cambios involuntarios.
+4. Las pruebas cubren categorías nuevas, atributos opcionales/requeridos, valores inválidos y compatibilidad histórica.
+5. JB Expert QA y auditoría de dependencias pasan sobre el HEAD final; fallos corregidos y re-certificados.
+6. README registra decisiones, cambios, resultados y evidencias en cada checkpoint.
+
+**Rama de trabajo:** `feature/tienda-jb-block-2-product-model`, creada desde el SHA certificado del Bloque 1 `4b87cdf0ed8ade4a6abaebeb87723e6a9e23be5a`.
+
+**Estado inicial:** rama creada y ficha de trabajo registrada. Auditoría de código y diseño técnico pendientes. No se ha cambiado código de aplicación ni se han ejecutado migraciones. PR #228 continúa abierto y sin merge; `main` permanece intacta.
