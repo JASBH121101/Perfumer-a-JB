@@ -230,9 +230,9 @@ La secuencia y el alcance se pueden ajustar únicamente mediante una decisión d
 7. Las pruebas visuales comprueban encabezado, hero y pie en los tamaños soportados.
 8. Se documentan regresiones, fallos y limitaciones; no se declara certificado si queda un fallo bloqueante.
 
-**Estado inicial:** planificado; no se ha inspeccionado ni modificado código para este bloque en esta rama.
+**Estado actual:** EN IMPLEMENTACIÓN. Rama de trabajo: `feature/tienda-jb-block-1-brand-config`, creada desde `docs/tienda-jb-block-1-plan`. El alcance está aprobado. La inspección puntual de los componentes implicados y la implementación están en curso; todavía no hay cambios funcionales certificados.
 
-**Registro de fallos del Bloque 1:** todavía no hay pruebas ejecutadas; por tanto, no hay fallos confirmados. Los riesgos detectados a nivel de planificación son las referencias de marca dispersas y la compatibilidad con los temas/configuraciones actuales. Deben verificarse durante la inspección, no darse por confirmados.
+**Registro de fallos del Bloque 1:** todavía no se han ejecutado pruebas en esta rama; no hay fallos confirmados. Riesgos a comprobar durante la implementación: referencias de marca dispersas, compatibilidad con temas/campañas y compatibilidad retroactiva de la configuración guardada.
 
 **Cierre y certificación:** pendiente. Registrar aquí rama de trabajo, PR, commit, pruebas ejecutadas, resultados, incidencias y autorización de merge cuando corresponda.
 
