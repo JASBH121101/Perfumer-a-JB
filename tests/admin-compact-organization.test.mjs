@@ -12,7 +12,7 @@ test("Admin main navigation follows the operational priority order", () => {
   const navEnd = html.indexOf("</nav>", navStart);
   const nav = html.slice(navStart, navEnd);
   const keys = [...nav.matchAll(/data-admin-nav="([^"]+)"/gu)].map(match => match[1]);
-  assert.deepEqual(keys, ["home", "sales", "catalog", "credits", "expenses", "pdf", "settings"]);
+  assert.deepEqual(keys, ["home", "sales", "orders", "catalog", "credits", "expenses", "pdf", "settings"]);
 });
 
 test("Admin operation cards keep their main labels without redundant subtitles", () => {
@@ -43,7 +43,7 @@ test("Directory filter controls remain compact and responsive on mobile", () => 
 });
 
 test("Admin assets and PWA shell invalidate the previous cached interface", () => {
-  assert.match(html, /admin-mobile-pwa\.css\?v=20261206-jb-analytics-g3-v1/u);
-  assert.match(html, /admin-v2\.js\?v=20261208-product-template-dynamic-v1/u);
+  assert.match(html, /admin-mobile-pwa\.css\?v=20261208-admin-orders-v1/u);
+  assert.match(html, /admin-v2\.js\?v=20261208-admin-orders-session-event-v1/u);
   assert.match(worker, /perfumeria-jb-admin-shell-v72/u);
 });
