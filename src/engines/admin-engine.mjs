@@ -293,6 +293,10 @@ export function prepareAdminProduct(input, {
     const catalogCategory = catalogCategories.find(item =>
       String(item.id) === catalogCategoryId && (active(item) || String(existingProduct?.catalogCategoryId) === catalogCategoryId));
     if (!catalogCategory) throw new TypeError("catalogCategoryId must reference an active catalog category");
+    const assignedTemplateId = catalogCategory.templateId ?? catalogCategory.template_id;
+    if (assignedTemplateId && String(assignedTemplateId) !== categoryId) {
+      throw new TypeError("catalogCategoryId is assigned to a different product template");
+    }
   }
 
   const status = input.status ?? "draft";
