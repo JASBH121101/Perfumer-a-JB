@@ -4,7 +4,7 @@
 .admin-shell{padding-top:clamp(18px,4vw,36px);}
 .admin-shell #dashboard{min-width:0;}
 .admin-nav{z-index:40;}
-@media(max-width:900px){.admin-shell #dashboard{grid-template-columns:minmax(0,1fr);gap:0;}.admin-nav{grid-column:1;grid-row:auto;position:fixed;left:10px;right:10px;bottom:calc(8px + env(safe-area-inset-bottom,0px));top:auto;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;padding:7px 5px;background:rgba(255,253,249,.97);border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 28px #201b1720;backdrop-filter:blur(12px);}.admin-nav button{min-width:0;min-height:54px;padding:5px 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-align:center;font-size:10px;}.admin-nav button>span{width:auto;height:auto;font-size:18px;line-height:1.1;}.admin-nav button strong{font-size:9px;line-height:1.2;white-space:nowrap;}.admin-nav button[aria-current=page]{background:#f3ece2;color:var(--ink);}.admin-module{grid-column:1;grid-row:auto;min-width:0;}.admin-shell #dashboard>.admin-title{margin-bottom:14px;}.admin-shell .admin-title h1{font-size:clamp(28px,8vw,36px);}.admin-actions{gap:6px;}.admin-actions .button{min-height:42px;}.admin-home-heading{align-items:flex-start;flex-direction:column;}.admin-home-actions{width:100%;}.admin-home-actions .button{flex:1;min-height:42px;}.table-wrap{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;}.admin-card,.stat-card{min-width:0;overflow-wrap:anywhere;}}
+@media(max-width:900px){.admin-shell #dashboard{grid-template-columns:minmax(0,1fr);gap:0;}.admin-nav{grid-column:1;grid-row:auto;position:fixed;left:10px;right:10px;bottom:calc(8px + env(safe-area-inset-bottom,0px));top:auto;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:2px;padding:7px 5px;background:rgba(255,253,249,.97);border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 28px #201b1720;backdrop-filter:blur(12px);}.admin-nav button{min-width:0;min-height:54px;padding:5px 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-align:center;font-size:10px;}.admin-nav button>span{width:auto;height:auto;font-size:18px;line-height:1.1;}.admin-nav button strong{font-size:9px;line-height:1.2;white-space:nowrap;}.admin-nav button[aria-current=page]{background:#f3ece2;color:var(--ink);}.admin-module{grid-column:1;grid-row:auto;min-width:0;}.admin-shell #dashboard>.admin-title{margin-bottom:14px;}.admin-shell .admin-title h1{font-size:clamp(28px,8vw,36px);}.admin-actions{gap:6px;}.admin-actions .button{min-height:42px;}.admin-home-heading{align-items:flex-start;flex-direction:column;}.admin-home-actions{width:100%;}.admin-home-actions .button{flex:1;min-height:42px;}.table-wrap{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;}.admin-card,.stat-card{min-width:0;overflow-wrap:anywhere;}}
 @media(max-width:480px){.admin-shell{padding:18px 10px calc(100px + env(safe-area-inset-bottom,0px));}.admin-shell h1{font-size:30px;}.login-panel{margin:18px auto;padding:20px 16px;}.admin-header .brand-logo{width:48px;height:48px;}.admin-header .header-link{font-size:12px;}.admin-title{gap:10px;}.admin-actions .button{font-size:10px;padding:9px 6px;}.admin-nav{left:7px;right:7px;bottom:calc(6px + env(safe-area-inset-bottom,0px));padding:5px 3px;}.admin-nav button{min-height:50px;}.admin-nav button strong{font-size:8px;}}
 
 
@@ -2835,3 +2835,46 @@
 .admin-body .jb-analytics-privacy-details{margin-top:10px;border-top:1px solid var(--line);padding-top:8px}
 .admin-body .jb-analytics-privacy-details summary{color:var(--muted);font-size:12px;cursor:pointer}
 .admin-body .jb-analytics-privacy-details .jb-analytics-privacy{margin:8px 0 0;font-size:11px;line-height:1.45}
+
+/* Bandeja de pedidos públicos — lectura y gestión operativa desde Admin. */
+.admin-public-orders-module{min-width:0}
+.public-orders-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+.public-orders-toolbar{display:flex;align-items:end;justify-content:space-between;gap:14px;margin:18px 0}
+.public-orders-toolbar label{display:grid;gap:6px;min-width:min(100%,260px);font-size:12px;font-weight:700;color:var(--muted)}
+.public-orders-toolbar select,.public-order-status-form select,.public-order-status-form textarea,.public-order-restock-form input{width:100%;min-height:42px;border:1px solid var(--line);border-radius:3px;background:var(--white);color:var(--ink);padding:9px;font:inherit}
+.public-orders-layout{display:grid;grid-template-columns:minmax(270px,.85fr) minmax(0,1.5fr);gap:14px;align-items:start}
+.public-orders-list-panel,.public-order-detail{min-width:0}
+.public-orders-list{display:grid;gap:8px}
+.public-order-list-item{display:grid;gap:7px;width:100%;padding:13px;text-align:left;border:1px solid var(--line);border-radius:8px;background:var(--white);color:var(--ink);cursor:pointer}
+.public-order-list-item[aria-pressed=true]{border-color:var(--gold);box-shadow:inset 3px 0 var(--gold)}
+.public-order-list-top,.public-order-list-bottom{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.public-order-list-item strong{font-size:13px}
+.public-order-list-item small,.public-order-list-item span{color:var(--muted);font-size:11px;line-height:1.4}
+.public-order-status{display:inline-flex;align-items:center;border-radius:99px;padding:4px 8px;background:#f3ece2;color:var(--ink);font-size:10px;font-weight:800;white-space:nowrap}
+.public-order-detail{padding:16px}
+.public-order-detail-header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.public-order-detail-header h3{margin:0 0 5px;font-size:20px}
+.public-order-detail-header p{margin:0;color:var(--muted);font-size:11px}
+.public-order-detail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0}
+.public-order-info-card,.public-order-reservation-card{min-width:0;padding:12px;border:1px solid var(--line);border-radius:7px;background:var(--white)}
+.public-order-info-card h4,.public-order-reservation-card h4{margin:0 0 8px;font-size:12px}
+.public-order-info-card p,.public-order-reservation-card p{margin:4px 0;color:var(--muted);font-size:12px;line-height:1.5;overflow-wrap:anywhere}
+.public-order-items{display:grid;gap:8px;margin:14px 0}
+.public-order-item{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);font-size:12px}
+.public-order-item small{display:block;color:var(--muted);margin-top:3px}
+.public-order-total{display:flex;justify-content:space-between;gap:12px;padding:10px 0;font-size:14px;font-weight:800}
+.public-order-timeline{display:grid;gap:9px;margin:14px 0;padding-left:15px;border-left:2px solid var(--line)}
+.public-order-event{position:relative;display:grid;gap:3px;font-size:11px}
+.public-order-event:before{content:"";position:absolute;left:-21px;top:4px;width:9px;height:9px;border-radius:50%;background:var(--gold)}
+.public-order-event small{color:var(--muted)}
+.public-order-status-form,.public-order-restock-form{display:grid;gap:9px;margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+.public-order-status-form label,.public-order-restock-form label{display:grid;gap:5px;font-size:11px;font-weight:700;color:var(--muted)}
+.public-order-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.public-order-actions .button{min-height:38px;font-size:11px}
+.public-order-empty{display:grid;justify-items:center;gap:8px;padding:44px 14px;text-align:center;color:var(--muted)}
+.public-order-empty span{font-size:28px;color:var(--gold)}
+.public-order-empty h3{margin:0;color:var(--ink);font-size:16px}
+.public-order-empty p{margin:0;font-size:12px;max-width:340px;line-height:1.5}
+.public-order-whatsapp{display:inline-flex;margin-top:6px;font-size:12px;font-weight:700;color:var(--ink)}
+@media(max-width:900px){.public-orders-layout{grid-template-columns:minmax(0,1fr)}.public-orders-list{grid-template-columns:repeat(2,minmax(0,1fr))}.public-order-detail{margin-bottom:14px}}
+@media(max-width:560px){.public-orders-heading{align-items:stretch;flex-direction:column}.public-orders-heading .button{width:100%}.public-orders-toolbar{align-items:stretch;flex-direction:column}.public-orders-list{grid-template-columns:minmax(0,1fr)}.public-order-detail-grid{grid-template-columns:1fr}.public-order-detail{padding:12px}.public-order-detail-header{flex-direction:column}}
