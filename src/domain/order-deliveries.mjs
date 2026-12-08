@@ -102,7 +102,13 @@ export function normalizeDeliveryCarrier(input = {}) {
 
 export function resolveDeliveryQuote(input = {}, { zone = null, carrier = null, orderCurrencyCode } = {}) {
   if (!isRecord(input)) throw new TypeError("Delivery quote must be an object");
-  const deliveryMethod = input.deliveryMethod === "pickup" ? "pickup" : "delivery";
+  const deliveryMethod = input.deliveryMethod ?? "delivery";
+  if (!["delivery", "pickup"].includes(deliveryMethod)) {
+    throw new TypeError("Delivery method must be delivery or pickup");
+  }
+  if (input.manualQuote !== undefined && typeof input.manualQuote !== "boolean") {
+    throw new TypeError("Manual quote flag must be a boolean");
+  }
   const currencyCode = requiredText(orderCurrencyCode, "Order currency", { min: 3, max: 3 }).toUpperCase();
   if (!/^[A-Z]{3}$/u.test(currencyCode)) throw new TypeError("Order currency is invalid");
   const destinationArea = deliveryMethod === "pickup"
@@ -193,6 +199,15 @@ export function transitionDelivery(delivery, {
   }
   if (isPublic && !normalizedPublicMessage) {
     throw new TypeError("A public delivery event requires a safe public message");
+  }
+  if (isPublic && (
+    /[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/iu.test(normalizedPublicMessage) ||
+    /(?:\\+?\\d[\\s().-]*){8,15}/u.test(normalizedPublicMessage)
+  )) {
+    throw new TypeError("Public delivery messages must not contain phone numbers or email addresses");
+  }
+  if (typeof isPublic !== "boolean") {
+    throw new TypeError("Public event visibility must be a boolean");
   }
   if (!isRecord(metadata) || JSON.stringify(metadata).length > 2000) {
     throw new TypeError("Delivery metadata must be an object under 2000 characters");
