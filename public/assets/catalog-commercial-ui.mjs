@@ -2,6 +2,7 @@ import { buildCatalogOrderWhatsAppUrl } from "./catalog-commercial.mjs?v=2026120
 
 export function initializeCatalogCommercialUI({
   $,
+  getBrandName = () => "JB",
   escapeHtml,
   priceText,
   getAvailabilityPresentation,
@@ -136,6 +137,7 @@ export function initializeCatalogCommercialUI({
         else delete sendButton.dataset.productId;
         sendButton.href = buildCatalogOrderWhatsAppUrl(contact.phone, orderCart, {
           catalogUrl: location.origin + location.pathname,
+          brandName: getBrandName(),
         });
         sendButton.hidden = false;
       } else {
