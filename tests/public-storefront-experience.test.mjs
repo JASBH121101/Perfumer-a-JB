@@ -23,7 +23,7 @@ test("public catalogue does not expose PDF generation; PDF controls remain in Ad
 });
 
 test("public page proceeds from the hero directly to the catalogue", () => {
-  const heroIndex = html.indexOf('<section class="hero hero-image"');
+  const heroIndex = html.search(/<section class="hero hero-image(?: hero-brand)?"/u);
   const catalogIndex = html.indexOf('<section class="catalog-section" id="catalogo">');
   assert.ok(heroIndex >= 0);
   assert.ok(catalogIndex > heroIndex);
@@ -116,8 +116,8 @@ test("first catalogue load uses accessible skeletons and reduced-motion styling"
 
 
 test("storefront has a semantic main heading and a named fragrance search control", () => {
-  assert.ok(html.includes('<h1 class="sr-only">Fragancias de inspiración para vos</h1>'));
-  assert.ok(html.includes('aria-label="Buscar fragancias"'));
+  assert.ok(html.includes('<h1 class="sr-only" data-brand-tagline>Calidad, elegancia y selección.</h1>'));
+  assert.ok(html.includes('aria-label="Buscar productos"'));
 });
 
 test("product card buttons use their visible content as the accessible name", () => {
@@ -316,8 +316,8 @@ test("direct product routes are closable without browser-back navigation to an e
 });
 
 
-test("public catalogue has a centered fragrance heading and a default-all availability selector", () => {
-  assert.match(html, /class="section-heading catalog-section-heading"><h2>Catálogo de fragancias<\/h2>/u);
+test("public catalogue has a centered generic heading and a default-all availability selector", () => {
+  assert.match(html, /class="section-heading catalog-section-heading"><h2 data-brand-catalog-title>Catálogo<\/h2>/u);
   assert.doesNotMatch(html, /<p class="eyebrow">SELECCIÓN JB<\/p><h2>El catálogo<\/h2>/u);
   assert.match(html, /id="availability-filter"/u);
   assert.match(html, /<option value="">Todas<\/option>/u);
