@@ -910,3 +910,13 @@ El segundo workflow confirmó que QA-001 quedó corregida: la medición del cat�
 - Se identificó una PR duplicada (#233) con una segunda propuesta de migración `0021_public_orders.sql`; se cerró sin merge para evitar dos diseños en paralelo. La PR #232 es la única línea activa del Bloque 4.
 - Bloque 5 continúa bloqueado hasta completar y certificar Bloque 4.
 - No se fusiona PR #232, no se despliega, no se toca `main`, no se aplica la migración ni se escriben datos en Neon/R2.
+
+#### CHECKPOINT — Bloque 4 / estado de certificación y tiempos — 2026-12-08 20:28 UTC
+
+- PR #232 es la única línea activa del Bloque 4: https://github.com/JASBH121101/Perfumer-a-JB/pull/232. La PR #233 (`feature/tienda-jb-block-4-public-orders`) se verificó cerrada y sin merge; no debe retomarse.
+- Run integral vigente: [JB Expert QA #48152652904](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48152652904), sobre el SHA `b7d080a3d1e3dd7f7f2ae2d5ef4e067edcdc9888`.
+- Ya terminaron SUCCESS: instalación/ejecución de contratos y migraciones, validación del Worker en dry-run, comparación Chromium de rendimiento/accesibilidad, medición del storefront publicado usando GET, y auditoría independiente de dependencias. No se realizaron escrituras en los servicios.
+- A las 20:28 UTC el job principal estaba ejecutando **Auditoría responsive + accesibilidad — catálogo público (PR)**; no había fallos registrados. La suite continúa en curso: no marcar Bloque 4 como certificado hasta que el job global termine SUCCESS y se revisen todos los pasos.
+- La ejecución integral tarda porque incluye auditoría de rendimiento Chromium, lectura real del storefront y múltiples matrices responsive/funcionales/visuales del Admin y catálogo, aunque el cambio de este bloque sea principalmente de dominio y persistencia. Una etapa en curso no significa que haya fallado.
+- Próximo paso: esperar el resultado del run vigente. Si falla, inspeccionar el paso/log concreto, reparar y volver a certificar el SHA actualizado. No iniciar Bloque 5 antes de cerrar Bloque 4.
+- Sin merge, despliegue, cambios a `main`, aplicación de `0021_public_orders.sql` ni escrituras en Neon/R2.
