@@ -178,8 +178,8 @@ Actualizar este documento al iniciar un bloque, después de avances sustanciales
 | Bloque | Alcance | Estado |
 |---|---|---|
 | 1 | Identidad configurable y desacoplamiento de la marca especializada en perfumería | **CERTIFICADO** — QA run #2560, SHA `4b87cdf0ed8ade4a6abaebeb87723e6a9e23be5a` |
-| 2 | Categorías, plantillas y atributos de producto generalizados | **EN IMPLEMENTACIÓN / NO CERTIFICADO** — rama `feature/tienda-jb-block-2-product-model` |
-| 3 | Catálogo público, búsqueda, filtros y fichas multicategoría | Pendiente |
+| 2 | Categorías, plantillas y atributos de producto generalizados | **CERTIFICADO** — QA run `48143558589`, SHA `eb7052a92d0537063c825236a2fe41350439706f`; cierre README `bfa2e9c4cacc65e731d9f78c958483d7b6f0f205` |
+| 3 | Catálogo público, búsqueda, filtros y fichas multicategoría | **EN IMPLEMENTACIÓN** — rama `feature/tienda-jb-block-3-public-catalog` |
 | 4 | Modelo de pedidos públicos, ítems, eventos y estados | Pendiente |
 | 5 | Reservas de inventario, expiración y concurrencia | Pendiente |
 | 6 | Integración del carrito, persistencia de solicitudes y WhatsApp | Pendiente |
@@ -189,6 +189,8 @@ Actualizar este documento al iniciar un bloque, después de avances sustanciales
 | 10 | Analítica del embudo, atención y políticas posventa | Pendiente |
 | 11 | Roles, permisos y auditoría de personal | Pendiente |
 | 12 | Evaluación de cuentas de clientes, reseñas, favoritos y promociones avanzadas | Pendiente |
+| 13 | Alcance por definir en la planificación vigente de 14 bloques | Pendiente de documentar |
+| 14 | Alcance por definir en la planificación vigente de 14 bloques | Pendiente de documentar |
 
 La secuencia y el alcance se pueden ajustar únicamente mediante una decisión documentada; no se deben saltar dependencias de inventario, pedidos, seguridad o finanzas.
 
@@ -727,3 +729,47 @@ El segundo workflow confirmó que QA-001 quedó corregida: la medición del cat�
 - Política de recertificación selectiva documentada en este README. Commit de documentación: `8402fc74ccb8e8ca39bb9e75144330279566aecb`.
 
 **Bloque 2 certificado.** Esto no autoriza fusión ni despliegue: PR #229/#230 siguen sin fusionar; no se modifica `main`; migración `0020_product_templates.sql` no aplicada; sin escrituras en Neon/R2.
+
+
+### Bloque 3 — ficha de trabajo / inicio
+
+**Título:** Catálogo público, búsqueda, filtros y fichas multicategoría.
+
+**Objetivo:** adaptar la experiencia pública para que productos de distintas categorías y plantillas definidas en el Bloque 2 puedan descubrirse, filtrarse y consultarse mediante fichas coherentes, sin depender de una presentación exclusiva de perfumes.
+
+**Alcance aprobado por el plan existente:**
+- Auditar el catálogo público actual, sus rutas, búsqueda, filtros, tarjetas, fichas de producto y navegación/historial.
+- Conectar la presentación con categorías y atributos tipados/plantillas del Bloque 2.
+- Generalizar búsqueda y filtros para atributos públicos permitidos por plantilla, respetando la allowlist del Site Engine y sin exponer campos privados.
+- Diseñar fichas de producto multicategoría que presenten atributos relevantes según plantilla, con fallback seguro para productos históricos y campos ausentes.
+- Mantener compatibilidad con disponibilidad, precios/monedas, imágenes, contactos comerciales, WhatsApp, PDF, enlaces compartibles y navegación existente.
+- Mantener diseño responsive, accesibilidad, rendimiento y protección contra contenido HTML no confiable.
+
+**Fuera de alcance:**
+- Modelo/creación de pedidos públicos, ítems, eventos o estados (Bloque 4).
+- Reservas, expiración o concurrencia de inventario (Bloque 5).
+- Carrito persistente, solicitudes de compra y automatización WhatsApp (Bloque 6).
+- Cambios de esquema o datos en Neon, R2, secrets/bindings o despliegues. Requieren revisión y autorización separada.
+
+**Criterios de aceptación:**
+1. El catálogo muestra correctamente productos de plantillas de perfumería y generales/custom.
+2. Búsqueda y filtros solo consultan atributos declarados como públicos/buscables; los privados nunca se filtran ni se exponen.
+3. Las fichas muestran atributos pertinentes por plantilla y mantienen fallback para registros históricos.
+4. Las rutas directas, enlaces compartidos, back/forward e historial/scroll continúan funcionando.
+5. Precios, moneda, disponibilidad, imágenes, contactos, WhatsApp y exportación PDF no sufren regresiones.
+6. Responsive y accesibilidad se validan en móvil y escritorio; se revisan estados vacíos, carga, error y resultados sin coincidencias.
+7. Pruebas unitarias/contrato cubren plantillas mixtas, filtros, búsqueda, ficha, privacidad y compatibilidad histórica.
+8. JB Expert QA y suites específicas pasan sobre el HEAD final. Los fallos se reparan y se reejecuta únicamente el job/suite afectado cuando sea técnicamente válido.
+9. README conserva checkpoints, evidencias, fallos, reparaciones y resultados.
+
+**Rama:** `feature/tienda-jb-block-3-public-catalog`, ya existente y verificada sobre el SHA certificado/documentado del Bloque 2 `bfa2e9c4cacc65e731d9f78c958483d7b6f0f205`.
+
+**Estado inicial:** alcance localizado en el plan de este README; rama verificada. Auditoría técnica y cambios de aplicación pendientes. No se ha creado PR, modificado `main`, fusionado, desplegado ni escrito en Neon/R2.
+
+**Nota de planificación:** el README anterior enumeraba 12 bloques. Se conserva esa secuencia documentada y se añaden las posiciones 13–14 como pendientes de definición, sin inventar su alcance. La secuencia vigente de 14 debe quedar formalmente completada cuando estén disponibles sus títulos/alcances aprobados.
+
+#### CHECKPOINT — Bloque 3 / inicio y protocolo de trabajo — 2026-12-08
+
+- Bloque 2 confirmado como certificado: JB Expert QA run `48143558589` y suites complementarias `48143558709` / `48143558561`, todas en SUCCESS.
+- Se documenta la regla de recertificación selectiva: ante fallo localizado, reparar causa raíz y ejecutar solo el job/parte/workflow afectado; ampliar regresión únicamente cuando la dependencia técnica lo exija. No repetir el bloque completo por defecto.
+- Sin merge, despliegue, cambios a `main`, migraciones ni escrituras en Neon/R2.
