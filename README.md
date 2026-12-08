@@ -284,3 +284,26 @@ Ningún bloque se considera terminado por el simple hecho de que el código comp
 - **DESPLEGADO:** despliegue autorizado y validado por separado.
 
 **Regla de oro:** implementar → probar/certificar → reparar cada fallo → volver a probar y certificar → documentar. Repetir el ciclo hasta cumplir los criterios. Solo entonces presentar el bloque como certificado y solicitar autorización para integrarlo. Nunca afirmar que algo fue implementado, probado, reparado o certificado sin evidencia verificable.
+
+
+#### Registro de ejecución — 2026-12-08
+
+**Estado:** EN IMPLEMENTACIÓN (rama `feature/tienda-jb-block-1-identity`).
+
+**Inicio documentado antes de modificar código:**
+- Se creó la rama del Bloque 1 basada en la rama documental `docs/tienda-jb-block-1-plan`; `main` permanece intacta.
+- Se inspeccionaron `public/index.html`, `public/assets/store.js`, `src/domain/storefront-settings.mjs`, `public/assets/styles.css`, `public/assets/product-detail-page.mjs`, `public/assets/catalog-pdf.js` y `package.json`.
+- Se confirmó que el HTML público contiene identidad fija en metadatos, hero, sección de catálogo, sección institucional, detalle, pie y diálogo de pedido.
+- `store.js` aplica actualmente configuración de plantilla/campaña, pero los textos de marca y WhatsApp están escritos directamente en el frontend.
+- `storefront-settings.mjs` valida plantilla y campañas; todavía no modela identidad comercial.
+- La hoja principal de estilos es `public/assets/styles.css`; no existe `public/assets/storefront.css` en la rama inspeccionada.
+- El PDF del catálogo también contiene textos de marca especializados. Su desacoplamiento se revisará como parte de las salidas públicas relacionadas, sin cambiar el diseño/plantilla PDF más allá de lo necesario para quitar identidad fija.
+- Se encontró que la configuración actual de storefront se persiste mediante la ruta administrativa existente. La ampliación de su esquema debe evitar migraciones si no son necesarias y preservar compatibilidad con datos antiguos.
+
+**Decisión técnica de implementación:** centralizar la identidad pública en una configuración de marca reutilizable con valores predeterminados seguros y sanitización en el cliente. No fijar nombre comercial definitivo. No realizar migraciones de Neon ni alterar el flujo de autenticación. Antes de ampliar la persistencia administrativa, comprobar compatibilidad de lectura/escritura y evitar que las validaciones actuales descarten campos desconocidos.
+
+**QA prevista:** suite Node existente, pruebas específicas nuevas de identidad/configuración y recorridos Playwright sobre Chromium en viewports móvil/escritorio. Si el entorno disponible no permite ejecutar Chromium, dejar el bloque sin certificar y registrar el bloqueo.
+
+**Fallos confirmados hasta este punto:** ninguno; todavía no se han ejecutado pruebas. Los textos de marca fija descritos arriba son hallazgos de inspección, no fallos de ejecución.
+
+**Cambios de código:** pendientes en el momento de esta anotación.
