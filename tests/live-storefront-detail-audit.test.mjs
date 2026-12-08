@@ -27,3 +27,18 @@ test("Live storefront catalog audit waits for real catalog readiness before samp
   assert.match(audit, /!\/cargando\/iu\.test\(count\)/u);
   assert.match(audit, /images\.every\(\(image\) => image\.complete\)/u);
 });
+
+import { readFile as readOtherFile } from "node:fs/promises";
+
+const settingsAudit = await readOtherFile(
+  new URL("../scripts/test-admin-storefront-settings.mjs", import.meta.url),
+  "utf8"
+);
+
+test("Admin storefront settings audit waits for catalog API completion before checking the public theme", () => {
+  assert.match(settingsAudit, /async function navigateCatalogAndWait\(page, navigate\)/u);
+  assert.match(settingsAudit, /url\.pathname === "\/api\/catalog"/u);
+  assert.match(settingsAudit, /payload\?\.success, true/u);
+  assert.match(settingsAudit, /!\/cargando\/iu\.test\(count\)/u);
+  assert.doesNotMatch(settingsAudit, /#catalog-count.*includes\(["']productos["']\)/u);
+});
