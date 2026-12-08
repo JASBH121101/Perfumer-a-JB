@@ -28,7 +28,11 @@ const items = [
 test("commercial order message includes public order details and never internal inventory or cost fields", () => {
   const message = buildCatalogOrderMessage(items, {
     catalogUrl: "https://perfumeria-jb.pages.dev/",
+    orderReference: "JB-QA-1234",
+    customerName: "Jared Blanco",
   });
+  assert.match(message, /Referencia: JB-QA-1234/u);
+  assert.match(message, /Cliente: Jared Blanco/u);
   assert.match(message, /Amber Night × 2/u);
   assert.match(message, /Yara Candy × 1/u);
   assert.match(message, /C\$800\.00/u);
@@ -71,13 +75,19 @@ test("public storefront exposes WhatsApp ordering while PDF generation stays in 
   assert.doesNotMatch(html, /catalog-pdf-download|Generar catálogo PDF/u);
   assert.match(html, /id="order-dialog"/u);
   assert.match(html, /id="send-order-whatsapp"/u);
+  assert.match(html, /id="order-customer-form"/u);
+  assert.match(html, /name="phone"[^>]*required/u);
   assert.match(html, /catalog-commercial\.css\?v=20261205-order-only-layout-v1/u);
   assert.doesNotMatch(commercialUi, /filterCatalogProductsForPdf|catalog-pdf\\.js|openPublicCatalogPdf/u);
   assert.match(store, /initializeCatalogCommercialUI/u);
   const admin = readFileSync(new URL("../public/admin/index.html", import.meta.url), "utf8");
   assert.match(admin, /id="export-pdf"[^>]*>Generar PDF/u);
   assert.match(commercialUi, /buildCatalogOrderWhatsAppUrl/u);
-  assert.doesNotMatch(commercialUi, /window\\.open|catalog-pdf\\.js|openPublicCatalogPdf/u, "public catalog actions must not launch PDF generation");
+  assert.match(commercialUi, /window\\.open\\("about:blank"/u, "WhatsApp popup is reserved synchronously for the user-initiated submission");
+  assert.doesNotMatch(commercialUi, /catalog-pdf\\.js|openPublicCatalogPdf/u, "public catalog actions must not launch PDF generation");
+  assert.match(commercialUi, /localStorage\\.setItem/u);
+  assert.match(commercialUi, /createOrder\\(/u);
+  assert.match(commercialUi, /pendingIdempotencyKey/u);
   assert.match(commercialUi, /data-order-quantity/u);
   assert.match(commercialUi, /data-remove-order-item/u);
   assert.doesNotMatch(store, /\/api\/admin\/sales\/orders/u);
