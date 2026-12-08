@@ -2835,3 +2835,22 @@
 .admin-body .jb-analytics-privacy-details{margin-top:10px;border-top:1px solid var(--line);padding-top:8px}
 .admin-body .jb-analytics-privacy-details summary{color:var(--muted);font-size:12px;cursor:pointer}
 .admin-body .jb-analytics-privacy-details .jb-analytics-privacy{margin:8px 0 0;font-size:11px;line-height:1.45}
+
+
+/* Block 7 — two-row fixed navigation on narrow portrait phones.
+   Eight primary destinations cannot each retain a 44px target in a single
+   row at 320–360px. Four columns across two rows preserve accessible targets. */
+@media(max-width:380px) and (min-height:451px){
+  .admin-body{
+    --admin-nav-content-height:124px;
+    padding-bottom:calc(var(--admin-nav-content-height) + 20px + env(safe-area-inset-bottom,0px));
+    scroll-padding-bottom:calc(var(--admin-nav-content-height) + 20px + env(safe-area-inset-bottom,0px));
+  }
+  .admin-body .admin-nav{
+    grid-template-columns:repeat(4,minmax(0,1fr));
+    grid-template-rows:repeat(2,minmax(44px,auto));
+  }
+  .admin-shell{
+    padding-bottom:calc(154px + env(safe-area-inset-bottom,0px));
+  }
+}
