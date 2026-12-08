@@ -648,7 +648,13 @@
           </section>
           <section class="admin-card">
             <div class="card-heading"><div><p class="eyebrow">ORGANIZACIÓN</p><h2>Categorías</h2></div></div>
-            <form id="category-form" class="inline-form"><label class="sr-only" for="category-name">Nombre de categoría</label><input id="category-name" name="name" maxlength="80" required><button class="button button-outline" type="submit">Agregar</button></form>
+            <form id="category-form" class="inline-form">
+              <label class="sr-only" for="category-name">Nombre de categoría</label>
+              <input id="category-name" name="name" maxlength="80" placeholder="Ej. Ropa, Cosméticos, Accesorios" required>
+              <label class="sr-only" for="category-template">Plantilla de producto</label>
+              <select id="category-template" name="templateId" aria-label="Plantilla de producto"></select>
+              <button class="button button-outline" type="submit">Agregar</button>
+            </form>
             <div class="admin-list-toolbar admin-list-toolbar--compact" role="search" aria-label="Buscar y filtrar categorías">
               <label class="admin-list-search">Buscar categoría<input id="category-search" type="search" autocomplete="off" spellcheck="false"></label>
               <label>Estado<select id="category-status-filter" aria-label="Filtrar categorías por estado"><option value="all">Todas</option><option value="active">Activas</option><option value="inactive">Inactivas</option></select></label>
