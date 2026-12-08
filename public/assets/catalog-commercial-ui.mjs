@@ -322,11 +322,8 @@ export function initializeCatalogCommercialUI({
         window.dispatchEvent(new CustomEvent("jb:analytics-track", {
           detail: { type: "public_order_submitted", orderReference: order.reference },
         }));
-        orderCart = [];
-        pendingSubmission = null;
-        form?.reset();
         renderOrderCart();
-        setStatus("Solicitud " + order.reference + " guardada. WhatsApp está listo para que confirmés con Perfumería JB.");
+        setStatus("Solicitud " + order.reference + " guardada. Podés reabrir WhatsApp desde este mismo pedido; no se duplicará la solicitud.");
       } catch (error) {
         if (popup && !popup.closed) popup.close();
         setStatus(error instanceof Error ? error.message : "No se pudo guardar la solicitud. Revisá tu conexión e intentá nuevamente.");
