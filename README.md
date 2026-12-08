@@ -182,7 +182,7 @@ Actualizar este documento al iniciar un bloque, después de avances sustanciales
 | 3 | Catálogo público, búsqueda, filtros y fichas multicategoría | **CERTIFICADO** — QA run `48148147187`, suite imagen/PDF `48148146998`, SHA de código `13dcf1e4646fbb2b9de5391a60015b35be4c6945`; cierre documental `78e04083fb8471895b14abe54c63539ab121af81` |
 | 4 | Modelo de pedidos públicos, ítems, eventos y estados | **CERTIFICADO** — PR #232, rama `feature/tienda-jb-block-4-order-domain`, SHA `0f9696dc39cf61dc7bf7caec33454bfbf8ac7cee`; JB Expert QA run `48154215816` SUCCESS (todos los pasos visuales/funcionales y de dependencias) |
 | 5 | Reservas de inventario, expiración y concurrencia | **CERTIFICADO** — PR #234, rama `feature/tienda-jb-block-5-inventory-reservations`, HEAD de código certificado `92b98a0faf0bd3ff3aa1c5c00202dbafe1797412`; JB Expert QA run `48158375804` SUCCESS y smoke API `48158375858` SUCCESS |
-| 6 | Integración del carrito, persistencia de solicitudes y WhatsApp | **EN IMPLEMENTACIÓN / CERTIFICACIÓN PENDIENTE** — rama `feature/tienda-jb-block-6-cart-persisted-requests`, apilada sobre Bloque 5 certificado |
+| 6 | Integración del carrito, persistencia de solicitudes y WhatsApp | **EN IMPLEMENTACIÓN / CERTIFICACIÓN PENDIENTE** — [PR #236](https://github.com/JASBH121101/Perfumer-a-JB/pull/236), rama `feature/tienda-jb-block-6-cart-persisted-requests`, apilada sobre Bloque 5 certificado |
 | 7 | Bandeja administrativa y gestión del ciclo de pedidos | Pendiente |
 | 8 | Entregas, zonas, costos configurables y seguimiento | Pendiente |
 | 9 | Registro de pagos, conciliación y comprobantes | Pendiente |
@@ -987,7 +987,9 @@ El segundo workflow confirmó que QA-001 quedó corregida: la medición del cat�
 
 **Dependencia:** Bloque 5 certificado (código base `92b98a0faf0bd3ff3aa1c5c00202dbafe1797412`). Rama apilada sobre `feature/tienda-jb-block-5-inventory-reservations`.
 
-**Rama de trabajo:** `feature/tienda-jb-block-6-cart-persisted-requests`. PR draft por abrir tras completar el primer paquete de implementación.
+**Rama/PR:** `feature/tienda-jb-block-6-cart-persisted-requests` / [PR #236](https://github.com/JASBH121101/Perfumer-a-JB/pull/236), draft, base `feature/tienda-jb-block-5-inventory-reservations`.
+
+**HEAD de código inicial:** `3e21363f1f9a96be97b92f63c534287daf927795` (el checkpoint documental posterior no modifica el código).
 
 **Implementación en curso:**
 - Carrito público persistente en el dispositivo, con validación de existencias/cantidades y recuperación tras recarga.
