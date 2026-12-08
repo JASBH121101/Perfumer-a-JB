@@ -9,6 +9,7 @@ const STATIC_ASSETS=[
   "/assets/admin-navigation.js",
   "/assets/admin-catalog-navigation.js",
   "/assets/admin-v2.js",
+  "/assets/catalog-options.js",
   "/assets/product-image-framing.js",
   "/assets/product-image-framing-ui.js",
   "/assets/jb-analytics-admin.js",
