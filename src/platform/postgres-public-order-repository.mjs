@@ -192,7 +192,7 @@ export class PostgresPublicOrderRepository {
     );
     if (existing) {
       if (existing.request_fingerprint !== fingerprint) throw new PublicOrderConflictError();
-      return this.getPublicOrder(existing.id);
+      return { order: await this.getPublicOrder(existing.id), created: false };
     }
 
     const productIds = input.items.map(item => item.productId);
@@ -285,6 +285,7 @@ export class PostgresPublicOrderRepository {
         [aggregate.events[0].id, now, aggregate.id, fingerprint]),
     ];
 
+    let created = false;
     await this.db.batch(statements, {
       validateResults: results => {
         const lockedExisting = asRows(results[0])[0];
@@ -294,6 +295,7 @@ export class PostgresPublicOrderRepository {
         }
         const insertedOrder = asRows(results[2])[0];
         if (!insertedOrder) return;
+        created = true;
 
         const lockedRows = asRows(results[1]).map(mapProductRow);
         if (lockedRows.length !== productIdsSorted.length) {
@@ -336,6 +338,6 @@ export class PostgresPublicOrderRepository {
       [saved.id],
     );
     if (savedFingerprint?.request_fingerprint !== fingerprint) throw new PublicOrderConflictError();
-    return saved;
+    return { order: saved, created };
   }
 }
