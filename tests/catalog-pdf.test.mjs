@@ -346,7 +346,7 @@ test("public catalog keeps its order action and advisor access without hero CTAs
   const commercial = readFileSync(new URL("../public/assets/catalog-commercial-ui.mjs", import.meta.url), "utf8");
   const advisor = readFileSync(new URL("../public/assets/advisor-ui.js", import.meta.url), "utf8");
   const admin = readFileSync(new URL("../public/admin/index.html", import.meta.url), "utf8");
-  assert.match(storefront, /class="hero hero-image"/u);
+  assert.match(storefront, /class="hero hero-image(?: hero-brand)?"/u);
   assert.ok(storefront.includes('width="1000" height="440"'));
   assert.ok(storefront.includes('id="open-order-dialog"'));
   assert.ok(storefront.includes('id="advisor-fab"'));
