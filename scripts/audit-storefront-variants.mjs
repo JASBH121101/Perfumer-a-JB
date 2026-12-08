@@ -93,6 +93,27 @@ try {
           window.dispatchEvent(new Event("resize"));
         }, { templateId: template, campaignData: campaign });
         await page.waitForTimeout(45);
+        await page.evaluate(() => {
+          const nav = document.querySelector("#collection-navigation");
+          if (!nav) return;
+          const currentLinks = nav.querySelectorAll(".collection-nav-link").length;
+          if (currentLinks >= 2) return;
+          nav.hidden = false;
+          nav.replaceChildren();
+          for (const [label, id, selected] of [
+            ["Todos", "", true],
+            ["Perfumes", "category:perfumes", false],
+            ["Body mist", "category:body-mist", false]
+          ]) {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "collection-nav-link" + (selected ? " is-active" : "");
+            button.dataset.collection = id;
+            button.setAttribute("aria-pressed", selected ? "true" : "false");
+            button.textContent = label;
+            nav.append(button);
+          }
+        });
 
         const metrics = await page.evaluate((expectedTheme) => {
           const rect = (selector) => {
@@ -230,6 +251,7 @@ try {
             filterVerticalGaps,
             maxFilterVerticalGap,
             collectionNavChecks,
+            collectionNavCount: collectionNavChecks.length,
             productAvailabilityFontSizes,
             productCardHeights,
             productCardHeightSpread,
@@ -266,6 +288,7 @@ try {
         if (metrics.campaignTitleClipped) issues.push("campaign-title-clipped");
         if (metrics.advisorOverlaps.length) issues.push("advisor-overlaps-filter");
         if (metrics.contrastFailures.length) issues.push("text-contrast-below-aa");
+        if (metrics.collectionNavCount < 2) issues.push("collection-nav-fixture-missing");
         if (metrics.collectionNavChecks.some(item => item.fontSizePx < 12)) issues.push("collection-nav-text-below-12px");
         if (metrics.collectionNavChecks.some(item => item.boundaryContrastRatio === null || item.boundaryContrastRatio < 3)) issues.push("collection-nav-boundary-below-3-to-1");
         if (metrics.productAvailabilityFontSizes.some(size => size < 12)) issues.push("product-availability-text-below-12px");
@@ -320,6 +343,7 @@ const report = {
     advisorOverlapCases: results.filter((item) => item.issues.includes("advisor-overlaps-filter")).length,
     advisorOverlapSuppressedCases: results.filter((item) => item.metrics.advisorFabSuppressedForOverlap).length,
     contrastFailureCases: results.filter((item) => item.issues.includes("text-contrast-below-aa")).length,
+    collectionNavFixtureFailureCases: results.filter((item) => item.issues.includes("collection-nav-fixture-missing")).length,
     collectionNavTextFailureCases: results.filter((item) => item.issues.includes("collection-nav-text-below-12px")).length,
     collectionNavBoundaryFailureCases: results.filter((item) => item.issues.includes("collection-nav-boundary-below-3-to-1")).length,
     productAvailabilityTextFailureCases: results.filter((item) => item.issues.includes("product-availability-text-below-12px")).length,
