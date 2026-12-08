@@ -335,9 +335,8 @@ test("public catalogue has a centered generic heading and a default-all availabi
 
 
 test("multicategory product cards and detail use neutral fallbacks instead of perfume-only copy", () => {
-  const cardRenderer = store.slice(store.indexOf("function renderProducts"), store.indexOf("\\nfunction renderCategories"));
-  assert.ok(cardRenderer.includes('"Producto"'));
-  assert.equal(cardRenderer.includes('"Fragancia"'), false);
+  assert.ok(store.includes('getProductTypeLabel(product.productType) || "Producto"'));
+  assert.equal(store.includes('getProductTypeLabel(product.productType) || "Fragancia"'), false);
   assert.ok(detailPage.includes("Productos relacionados"));
   assert.ok(detailPage.includes("Imagen no disponible"));
   assert.equal(detailPage.includes("PERFUMERÍA JB"), false);
