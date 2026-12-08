@@ -137,3 +137,47 @@ test("delivery migration stores snapshots and public events without customer PII
   assert.match(migration, /is_public BOOLEAN NOT NULL/u);
   assert.doesNotMatch(migration, /customer_phone|delivery_address|customer_email/u);
 });
+
+test("pickup can be marked delivered after preparation without a courier dispatch", () => {
+  const preparing = {
+    id: "pickup-1",
+    deliveryMethod: "pickup",
+    status: "preparing",
+    events: [],
+  };
+  const delivered = transitionDelivery(preparing, {
+    toStatus: "delivered",
+    actor: { type: "admin", id: "owner" },
+    reason: "Cliente retiró el pedido",
+    publicMessage: "Tu pedido fue entregado en el punto acordado.",
+    isPublic: true,
+  }, {
+    idFactory: () => "pickup-event-1",
+    clock: () => new Date("2026-12-08T23:10:00.000Z"),
+  });
+  assert.equal(delivered.status, "delivered");
+  assert.equal(delivered.events[0].toStatus, "delivered");
+});
+
+test("Worker exposes authenticated delivery management and privacy-limited public tracking", async () => {
+  const worker = await readFile(new URL("../src/worker/index.mjs", import.meta.url), "utf8");
+  const adminClient = await readFile(new URL("../public/assets/admin-public-orders.js", import.meta.url), "utf8");
+  assert.match(worker, /\/api\/admin\/delivery-zones/u);
+  assert.match(worker, /\/api\/admin\/delivery-carriers/u);
+  assert.match(worker, /\/api\/admin\/public-orders\/\(\[\^\/\]\+\)\/delivery/u);
+  assert.match(worker, /\/api\/admin\/deliveries\/\(\[\^\/\]\+\)\/status/u);
+  assert.match(worker, /\/api\/public\/deliveries\/track/u);
+  assert.match(worker, /body\.toStatus === "delivered" && reservation\?\.status !== "committed"/u);
+  assert.match(worker, /body\.toStatus === "return_pending" && reservation\?\.status !== "return_pending"/u);
+  assert.match(worker, /body\.toStatus === "returned" && reservation\?\.status !== "restocked"/u);
+  assert.match(worker, /checkPublicOrderRateLimit\(request, env \|\| \{\}\)/u);
+  const trackingStart = worker.indexOf("const publicTrackingMatch");
+  const trackingEnd = worker.indexOf('if (url.pathname === "/api/advisor/fragrance"', trackingStart);
+  const trackingHandler = worker.slice(trackingStart, trackingEnd);
+  assert.ok(trackingStart >= 0 && trackingEnd > trackingStart);
+  assert.match(trackingHandler, /trackingReference: delivery\.trackingReference/u);
+  assert.doesNotMatch(trackingHandler, /customerPhone|customerEmail|deliveryAddress|\.customer\./u);
+  assert.match(adminClient, /\/api\/admin\/public-orders\/.*\/delivery/u);
+  assert.match(adminClient, /delivery-status-form/u);
+  assert.match(adminClient, /seguimiento/u);
+});
