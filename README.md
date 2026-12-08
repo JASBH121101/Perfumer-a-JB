@@ -180,8 +180,8 @@ Actualizar este documento al iniciar un bloque, después de avances sustanciales
 | 1 | Identidad configurable y desacoplamiento de la marca especializada en perfumería | **CERTIFICADO** — QA run #2560, SHA `4b87cdf0ed8ade4a6abaebeb87723e6a9e23be5a` |
 | 2 | Categorías, plantillas y atributos de producto generalizados | **CERTIFICADO** — QA run `48143558589`, SHA `eb7052a92d0537063c825236a2fe41350439706f`; cierre README `bfa2e9c4cacc65e731d9f78c958483d7b6f0f205` |
 | 3 | Catálogo público, búsqueda, filtros y fichas multicategoría | **CERTIFICADO** — QA run `48148147187`, suite imagen/PDF `48148146998`, SHA de código `13dcf1e4646fbb2b9de5391a60015b35be4c6945`; cierre documental `78e04083fb8471895b14abe54c63539ab121af81` |
-| 4 | Modelo de pedidos públicos, ítems, eventos y estados | Pendiente |
-| 5 | Reservas de inventario, expiración y concurrencia | Pendiente |
+| 4 | Modelo de pedidos públicos, ítems, eventos y estados | **EN CERTIFICACIÓN** — PR #232, rama `feature/tienda-jb-block-4-order-domain`, código `b7d080a3d1e3dd7f7f2ae2d5ef4e067edcdc9888`; JB Expert QA run `48152652904` en curso |
+| 5 | Reservas de inventario, expiración y concurrencia | **BLOQUEADO POR DEPENDENCIA** — iniciar únicamente tras certificar Bloque 4 |
 | 6 | Integración del carrito, persistencia de solicitudes y WhatsApp | Pendiente |
 | 7 | Bandeja administrativa y gestión del ciclo de pedidos | Pendiente |
 | 8 | Entregas, zonas, costos configurables y seguimiento | Pendiente |
@@ -900,3 +900,13 @@ El segundo workflow confirmó que QA-001 quedó corregida: la medición del cat�
 - Se documentaron los alcances, exclusiones, criterios y dependencia de los Bloques 4 y 5.
 - Bloque 4 autorizado para iniciar en rama aislada apilada sobre la rama certificada del Bloque 3. Bloque 5 queda bloqueado hasta la certificación del Bloque 4.
 - No se autoriza merge, despliegue, cambios a `main`, aplicación de migraciones ni escrituras en Neon/R2.
+
+
+#### CHECKPOINT — Bloque 4 en certificación — 2026-12-08
+
+- Línea activa consolidada: PR #232, rama `feature/tienda-jb-block-4-order-domain`, base `feature/tienda-jb-block-3-public-catalog`.
+- Código sometido a QA: `b7d080a3d1e3dd7f7f2ae2d5ef4e067edcdc9888`.
+- JB Expert QA run `48152652904`: suite de contratos/migración y validación de Worker dry-run finalizaron SUCCESS; auditoría visual y responsive continúa en curso.
+- Se identificó una PR duplicada (#233) con una segunda propuesta de migración `0021_public_orders.sql`; se cerró sin merge para evitar dos diseños en paralelo. La PR #232 es la única línea activa del Bloque 4.
+- Bloque 5 continúa bloqueado hasta completar y certificar Bloque 4.
+- No se fusiona PR #232, no se despliega, no se toca `main`, no se aplica la migración ni se escriben datos en Neon/R2.
