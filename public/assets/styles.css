@@ -1684,3 +1684,13 @@ body[data-storefront-campaign]:not([data-storefront-campaign="none"]) .product-c
     width:100%;
   }
 }
+
+
+/* Mobile catalog: prevent column flex-basis from becoming 190px of vertical whitespace. */
+@media(max-width:650px){
+  .catalog-section .catalog-tools .filter-select-wrap{
+    flex:0 0 auto;
+    height:auto;
+    min-height:0;
+  }
+}
