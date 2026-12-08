@@ -698,3 +698,19 @@ El segundo workflow confirmó que QA-001 quedó corregida: la medición del cat�
 - Siguiente paso: ejecutar de nuevo la certificación sobre este HEAD y exigir que continúen las pruebas de navegación/historial, pedido WhatsApp/PDF, responsive/accesibilidad y PDF A4. Bloque 2 no se declara certificado hasta completar todo con éxito.
 
 **Protección de alcance:** PR #229/#230 permanecen abiertas en draft y sin merge. Sin despliegue, sin cambios a `main`, sin escrituras en Neon/R2 y sin aplicar `0020_product_templates.sql`.
+
+
+#### CHECKPOINT — Política de recertificación selectiva — 2026-12-08
+
+**Estado:** POLÍTICA DE TRABAJO DOCUMENTADA / BLOQUE 2 EN CERTIFICACIÓN.
+
+- A partir de este checkpoint, cuando una certificación falle, se debe identificar el job, step o suite exacta que falló, recuperar sus logs y corregir la causa raíz.
+- Después de la reparación, ejecutar únicamente el job, parte o workflow afectado, siempre que sus dependencias y el alcance de la corrección permitan una validación aislada. No repetir automáticamente todo el trabajo ni la certificación completa del bloque por un fallo localizado.
+- Si la corrección afecta componentes compartidos, contratos, migraciones, configuración global o invalida resultados previos, ejecutar además las pruebas de regresión estrictamente relacionadas. La certificación integral completa se reserva para cambios que realmente la requieran o para el cierre final del bloque.
+- Reutilizar resultados exitosos que sigan siendo válidos para el mismo HEAD y el mismo contexto de prueba; no volver a ejecutar suites aprobadas sin una razón técnica concreta.
+- Actualizar este README con el fallo, causa, reparación, job/suite reejecutada y evidencia del resultado. Evitar commits de documentación innecesarios que disparen pipelines repetidos.
+- No marcar un bloque como certificado hasta que todos sus criterios obligatorios estén cubiertos por resultados vigentes y satisfactorios.
+
+**Ejecución vigente al registrar este checkpoint:** JB Expert QA run `48143558589`, SHA `eb7052a92d0537063c825236a2fe41350439706f`. Dependencias, contratos/migraciones, Worker dry-run, auditoría estática, rendimiento/accesibilidad, medición de tienda API GET-only, auditorías responsive/funcionales Admin y catálogo, matriz visual y flujo comercial finalizaron en **SUCCESS**. La auditoría visual A4 del catálogo PDF seguía en ejecución al último sondeo. Product Image Framing Tests run `48143558709` y Production API smoke run `48143558561`: **SUCCESS**.
+
+**Protección de alcance:** no fusionar PR #229/#230, no desplegar, no modificar `main`, no ejecutar migraciones en Neon ni escribir en Neon/R2 sin autorización explícita.
