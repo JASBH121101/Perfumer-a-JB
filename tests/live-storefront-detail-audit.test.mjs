@@ -20,3 +20,10 @@ test("Read-only live measurement suppresses storefront analytics before page scr
   assert.match(audit, /noApiWriteRequests: nonGetCount\(results\) === 0/u);
   assert.match(audit, /noApiRequestFailures: apiFailureCount\(results\) === 0/u);
 });
+
+test("Live storefront catalog audit waits for real catalog readiness before sampling", () => {
+  assert.match(audit, /const initialCatalogResponsePromise = page\.waitForResponse/u);
+  assert.match(audit, /initialCatalogResponse\.status\(\) !== 200/u);
+  assert.match(audit, /!\/cargando\/iu\.test\(count\)/u);
+  assert.match(audit, /images\.every\(\(image\) => image\.complete\)/u);
+});
