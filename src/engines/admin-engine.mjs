@@ -2,6 +2,11 @@ import {
   getNexoraPerfumeryTemplate,
   validateNexoraPerfumeryProduct,
 } from "./nexora/index.mjs";
+import {
+  createProductTemplateRegistry,
+  GENERAL_PRODUCT_TEMPLATE_DEFINITION,
+  validateProductTemplateAttributes,
+} from "../domain/product-template-registry.mjs";
 
 const PRODUCT_STATUSES = new Set(["draft", "published", "inactive"]);
 const SYSTEM_PRODUCT_FIELDS = Object.freeze([
@@ -49,10 +54,23 @@ export function nexoraSlugify(value) {
     .replace(/^-+|-+$/gu, "") || "producto";
 }
 
-function templateDefinitions(categoryId) {
-  const category = getNexoraPerfumeryTemplate().categories.find(item => item.id === categoryId);
-  if (!category) throw new TypeError("categoryId is not part of the NEXORA perfumery template");
-  return category.groups.flatMap(group => group.fields.map(field => ({
+function resolveProductTemplateRegistry(productTemplates = []) {
+  const perfumeryTemplates = getNexoraPerfumeryTemplate().categories.map(category => ({
+    ...category,
+    version: Number.isSafeInteger(category.version) ? category.version : 1,
+  }));
+  const extensionTemplates = productTemplates.filter(template => template?.isSystem !== true && template?.is_system !== true);
+  return createProductTemplateRegistry([
+    ...perfumeryTemplates,
+    GENERAL_PRODUCT_TEMPLATE_DEFINITION,
+    ...extensionTemplates,
+  ]);
+}
+
+function templateDefinitions(categoryId, registry) {
+  const template = registry.get(categoryId);
+  if (!template) throw new TypeError("Unsupported product template: " + categoryId);
+  return template.groups.flatMap(group => group.fields.map(field => ({
     ...field,
     categoryId,
     required: Boolean(field.required),
@@ -77,9 +95,9 @@ function normalizeCustomDefinition(definition) {
   };
 }
 
-function allDefinitions(categoryId, customDefinitions = []) {
+function allDefinitions(categoryId, customDefinitions = [], registry) {
   const result = [
-    ...templateDefinitions(categoryId),
+    ...templateDefinitions(categoryId, registry),
     ...SYSTEM_PRODUCT_FIELDS.map(field => ({ ...field, categoryId })),
   ];
   const keys = new Set(result.map(field => field.key));
@@ -124,9 +142,12 @@ function normalizePrices(input, currencies, primaryCurrency) {
   };
 }
 
-function validateAttributeValue(field, value) {
+function validateAttributeValue(field, value, attributes = {}) {
+  const conditionMet = !field.requiredWhen || attributes[field.requiredWhen.field] === field.requiredWhen.value;
   if (value === undefined || value === null || value === "") {
-    if (field.required) throw new TypeError("product.attributes." + field.key + " is required");
+    if (field.required || (conditionMet && Boolean(field.requiredWhen))) {
+      throw new TypeError("product.attributes." + field.key + " is required");
+    }
     return;
   }
   switch (field.type) {
@@ -140,6 +161,10 @@ function validateAttributeValue(field, value) {
       if (typeof value !== "number" || !Number.isFinite(value) || value < -999999999 || value > 999999999) {
         throw new TypeError(field.key + " must be a finite number within the supported range");
       }
+      if (field.minimum !== undefined && (field.exclusiveMinimum ? value <= field.minimum : value < field.minimum)) {
+        throw new TypeError(field.key + " is below its allowed minimum");
+      }
+      if (field.maximum !== undefined && value > field.maximum) throw new TypeError(field.key + " is above its allowed maximum");
       break;
     case "select":
       if (typeof value !== "string" || (field.options?.length && !field.options.includes(value))) {
@@ -192,13 +217,16 @@ export function getAdminProductFormDefinition({
   currentCatalogCategoryId = null,
   currentTemplateCategoryId = null,
   photosEnabled = true,
+  productTemplates = [],
 } = {}) {
-  const fields = allDefinitions(categoryId, fieldDefinitions);
+  const templateRegistry = resolveProductTemplateRegistry(productTemplates);
+  const selectedTemplate = templateRegistry.get(categoryId);
+  if (!selectedTemplate) throw new TypeError("Unsupported product template: " + categoryId);
+  const fields = allDefinitions(categoryId, fieldDefinitions, templateRegistry);
   const availableCurrencies = enabledCurrencyCodes(currencies);
   const categories = catalogCategories
     .filter(item => active(item) || String(item.id) === String(currentCatalogCategoryId))
     .map(item => ({ id: String(item.id), name: String(item.name), active: active(item) }));
-  const templateDefinitions = getNexoraPerfumeryTemplate().categories;
   const templateCategories = catalogCategories.flatMap(catalogCategory => {
     const isActive = active(catalogCategory);
     const selected = String(catalogCategory.id) === String(currentCatalogCategoryId || "")
@@ -207,18 +235,21 @@ export function getAdminProductFormDefinition({
     const slug = String(catalogCategory.slug || "").toLocaleLowerCase("es");
     const name = String(catalogCategory.name || "").toLocaleLowerCase("es");
     const normalized = (slug + " " + name).normalize("NFD").replace(/[\u0300-\u036f]/gu, "");
-    const templateId = templateDefinitions.some(item => item.id === slug) ? slug
+    const explicitTemplateId = String(catalogCategory.templateId ?? catalogCategory.template_id ?? "");
+    const inferredTemplateId = ["perfumes", "body-mist", "sets", "decants"].includes(slug) ? slug
       : /body[\s-]?mist|bruma corporal|body[\s-]?spray/u.test(normalized) ? "body-mist"
       : /\bsets?\b|estuches?/u.test(normalized) ? "sets"
       : /decants?|muestras? fraccionadas?/u.test(normalized) ? "decants"
-      : "perfumes";
-    const template = templateDefinitions.find(item => item.id === templateId);
+      : GENERAL_PRODUCT_TEMPLATE_DEFINITION.id;
+    const templateId = templateRegistry.has(explicitTemplateId) ? explicitTemplateId
+      : templateRegistry.has(inferredTemplateId) ? inferredTemplateId : GENERAL_PRODUCT_TEMPLATE_DEFINITION.id;
+    const template = templateRegistry.get(templateId);
     return [{ ...template, id: templateId, templateId, name: String(catalogCategory.name || template.name),
       catalogCategoryId: String(catalogCategory.id), active: isActive }];
   });
   return Object.freeze({
     categoryId,
-    productTypes: [...getNexoraPerfumeryTemplate().categories.find(item => item.id === categoryId).productTypes],
+    productTypes: [...selectedTemplate.productTypes],
     templateCategories,
     fields: fields.map(field => ({ ...field, options: [...(field.options || [])] })),
     categories,
@@ -244,15 +275,17 @@ export function prepareAdminProduct(input, {
   existingProduct = null,
   clock = () => new Date(),
   idFactory,
+  productTemplates = [],
 } = {}) {
+  const templateRegistry = resolveProductTemplateRegistry(productTemplates);
   if (!isObject(input)) throw new TypeError("Product input must be an object");
   const name = asText(input.name, "name");
   if (name.length > 120) throw new TypeError("name must contain at most 120 characters");
   const description = input.description == null ? "" : String(input.description);
   if (description.length > 5000) throw new TypeError("description must contain at most 5000 characters");
   const categoryId = asText(input.categoryId, "categoryId");
-  const category = getNexoraPerfumeryTemplate().categories.find(item => item.id === categoryId);
-  if (!category) throw new TypeError("Unsupported Perfumería JB catalog category: " + categoryId);
+  const category = templateRegistry.get(categoryId);
+  if (!category) throw new TypeError("Unsupported product template: " + categoryId);
   const catalogCategoryId = input.catalogCategoryId == null || input.catalogCategoryId === ""
     ? null : String(input.catalogCategoryId);
   if (catalogCategories.length > 0) {
@@ -307,24 +340,46 @@ export function prepareAdminProduct(input, {
   }
   if (!attributes.availability) attributes.availability = "available";
 
-  const definitions = allDefinitions(categoryId, fieldDefinitions);
+  const definitions = allDefinitions(categoryId, fieldDefinitions, templateRegistry);
   const allowedKeys = new Set(definitions.map(field => field.key));
   for (const key of Object.keys(attributes)) {
     if (!allowedKeys.has(key)) throw new TypeError("Unknown product field: " + key);
   }
-  for (const field of definitions) validateAttributeValue(field, attributes[field.key]);
+  for (const field of definitions) validateAttributeValue(field, attributes[field.key], attributes);
 
-  const engineProduct = validateNexoraPerfumeryProduct({
-    id: String(input.id ?? existingProduct?.id ?? "pending-product"),
-    name,
-    categoryId,
-    productType: input.productType,
-    status,
-    attributes,
-    price: input.price,
-    images: [],
-    tags: Array.isArray(input.tags) ? input.tags : [],
-  }, { products });
+  const productType = asText(input.productType, "productType").toLowerCase();
+  if (!category.productTypes.includes(productType)) {
+    throw new TypeError("productType is incompatible with template " + categoryId);
+  }
+  const isPerfumeryTemplate = ["perfumes", "body-mist", "sets", "decants"].includes(categoryId);
+  let engineProduct;
+  if (isPerfumeryTemplate) {
+    engineProduct = validateNexoraPerfumeryProduct({
+      id: String(input.id ?? existingProduct?.id ?? "pending-product"),
+      name,
+      categoryId,
+      productType,
+      status,
+      attributes,
+      price: input.price,
+      images: [],
+      tags: Array.isArray(input.tags) ? input.tags : [],
+    }, { products });
+  } else {
+    const templateFieldKeys = new Set(category.groups.flatMap(group => group.fields.map(field => field.key)));
+    const additionalFields = definitions.filter(field => !templateFieldKeys.has(field.key));
+    validateProductTemplateAttributes(attributes, category, { additionalFields });
+    engineProduct = {
+      id: String(input.id ?? existingProduct?.id ?? "pending-product"),
+      name,
+      categoryId,
+      productType,
+      status,
+      attributes: structuredClone(attributes),
+      images: [],
+      tags: Array.isArray(input.tags) ? [...input.tags] : [],
+    };
+  }
 
   const currencyCodes = enabledCurrencyCodes(currencies);
   if (currencyCodes.length === 0) throw new TypeError("Enable at least one currency before registering products");
@@ -425,18 +480,20 @@ function assertRepository(repository, requiredMethods) {
 
 async function loadAdminContext(repository) {
   assertRepository(repository, ["listProducts", "listCategories", "listEnabledCurrencies", "saveProduct"]);
-  const [products, catalogCategories, currencies, fieldDefinitions, settings] = await Promise.all([
+  const [products, catalogCategories, currencies, fieldDefinitions, settings, productTemplates] = await Promise.all([
     repository.listProducts(),
     repository.listCategories(),
     repository.listEnabledCurrencies(),
     typeof repository.listFieldDefinitions === "function" ? repository.listFieldDefinitions() : [],
     typeof repository.getCatalogSettings === "function" ? repository.getCatalogSettings() : {},
+    typeof repository.listProductTemplates === "function" ? repository.listProductTemplates() : [],
   ]);
   return {
     products: Array.isArray(products) ? products : [],
     catalogCategories: Array.isArray(catalogCategories) ? catalogCategories : [],
     currencies: Array.isArray(currencies) ? currencies : [],
     fieldDefinitions: Array.isArray(fieldDefinitions) ? fieldDefinitions : [],
+    productTemplates: Array.isArray(productTemplates) ? productTemplates : [],
     primaryCurrency: settings?.primaryCurrency ?? null,
     photosEnabled: settings?.photosEnabled !== false,
   };
