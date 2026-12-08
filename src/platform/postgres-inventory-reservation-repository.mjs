@@ -5,6 +5,8 @@ import {
   normalizeReturnVerificationReference,
   validateInventoryReservationTransition,
 } from "../domain/inventory-reservations.mjs";
+import { transitionPublicOrder } from "../domain/public-orders.mjs";
+import { PostgresPublicOrderRepository } from "./postgres-public-order-repository.mjs";
 
 export class InventoryReservationConflictError extends Error {
   constructor(message = "La reserva cambió o ya no admite esta operación.") {
@@ -119,6 +121,118 @@ export class PostgresInventoryReservationRepository {
         createdAt: toIso(event.created_at),
       })),
     };
+  }
+
+  async getReservationByOrder(orderId) {
+    await this.expireDue();
+    const order = requiredId(orderId, "Order id");
+    const row = await this.queryFirst("SELECT id FROM inventory_reservations WHERE order_id = ?", [order]);
+    return row ? this.getReservation(row.id) : null;
+  }
+
+  async acceptOrderWithReservation(orderId, {
+    actor = { type: "admin", id: null },
+    reason = "Public order accepted and inventory reserved",
+    metadata = {},
+  } = {}) {
+    const order = requiredId(orderId, "Order id");
+    const orderRepository = new PostgresPublicOrderRepository(this.db, {
+      clock: this.clock,
+      idFactory: this.idFactory,
+    });
+    const current = await orderRepository.getOrder(order);
+    if (!current) throw new InventoryReservationConflictError("El pedido no existe.");
+    if (current.status === "accepted") {
+      const existing = await this.getReservationByOrder(order);
+      if (existing && existing.status === "active" && new Date(existing.expiresAt).getTime() > new Date(this.now()).getTime()) {
+        return { order: current, reservation: existing };
+      }
+      throw new InventoryReservationConflictError("El pedido ya fue aceptado, pero no tiene una reserva activa reutilizable.");
+    }
+    const next = transitionPublicOrder(current, {
+      toStatus: "accepted",
+      actor,
+      reason,
+      metadata,
+    }, { idFactory: this.idFactory, clock: this.clock });
+    const orderEvent = next.events.at(-1);
+    const request = normalizeInventoryReservationRequest({
+      idempotencyKey: "order-" + order + "-accepted-v1",
+    }, { clock: this.clock });
+    const reservationId = requiredId(this.idFactory());
+    const reservationEventId = requiredId(this.idFactory());
+    const now = request.createdAt;
+    const expiresAt = request.expiresAt;
+    const statements = [
+      makeStatement(this.db, "SELECT id, status FROM public_orders WHERE id = ? FOR UPDATE", [order]),
+      makeStatement(this.db,
+        "SELECT p.id FROM products p WHERE p.id IN (SELECT product_id FROM public_order_items WHERE order_id = ? AND product_id IS NOT NULL) ORDER BY p.id FOR UPDATE",
+        [order]),
+      makeStatement(this.db,
+        "SELECT id, idempotency_key, status, expires_at FROM inventory_reservations WHERE order_id = ? FOR UPDATE",
+        [order]),
+      makeStatement(this.db,
+        "UPDATE public_orders SET status = 'accepted', updated_at = ? WHERE id = ? AND status = 'awaiting_customer_acceptance' RETURNING id",
+        [now, order]),
+      makeStatement(this.db,
+        "INSERT INTO public_order_events (id, order_id, sequence, from_status, to_status, actor_type, actor_id, reason, metadata_json, created_at) " +
+        "SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?::jsonb, ? FROM public_orders o WHERE o.id = ? AND o.status = 'accepted' AND o.updated_at = ? " +
+        "AND NOT EXISTS (SELECT 1 FROM public_order_events e WHERE e.order_id = o.id AND e.sequence = ?) RETURNING id",
+        [orderEvent.id, order, orderEvent.sequence, orderEvent.fromStatus, orderEvent.toStatus, orderEvent.actor.type,
+          orderEvent.actor.id, orderEvent.reason, JSON.stringify(orderEvent.metadata), orderEvent.createdAt,
+          order, now, orderEvent.sequence]),
+      makeStatement(this.db,
+        "WITH order_lines AS (SELECT product_id, SUM(quantity)::integer AS quantity FROM public_order_items WHERE order_id = ? GROUP BY product_id), " +
+        "availability AS (SELECT l.product_id, l.quantity, p.id AS existing_product_id, COALESCE(p.stock_quantity, 0) - " +
+        "COALESCE((SELECT SUM(ri.quantity) FROM inventory_reservation_items ri JOIN inventory_reservations active_r ON active_r.id = ri.reservation_id " +
+        "WHERE ri.product_id = l.product_id AND active_r.status = 'active' AND active_r.expires_at > ?), 0) AS available_quantity " +
+        "FROM order_lines l LEFT JOIN products p ON p.id = l.product_id) " +
+        "INSERT INTO inventory_reservations (id, order_id, idempotency_key, status, ttl_hours, extension_count, expires_at, reason, created_at, updated_at) " +
+        "SELECT ?, o.id, ?, 'active', ?, 0, ?, ?, ?, ? FROM public_orders o WHERE o.id = ? AND o.status = 'accepted' " +
+        "AND NOT EXISTS (SELECT 1 FROM inventory_reservations WHERE order_id = o.id) AND EXISTS (SELECT 1 FROM availability) " +
+        "AND NOT EXISTS (SELECT 1 FROM availability WHERE existing_product_id IS NULL OR available_quantity < quantity) " +
+        "ON CONFLICT DO NOTHING RETURNING id",
+        [order, now, reservationId, request.idempotencyKey, request.ttlHours, expiresAt, reason, now, now, order]),
+      makeStatement(this.db,
+        "INSERT INTO inventory_reservation_items (id, reservation_id, product_id, product_name_snapshot, sku_snapshot, quantity, created_at) " +
+        "SELECT 'reservation-item-' || md5(r.id || ':' || oi.product_id), r.id, oi.product_id, oi.product_name_snapshot, oi.sku_snapshot, SUM(oi.quantity)::integer, ? " +
+        "FROM inventory_reservations r JOIN public_order_items oi ON oi.order_id = r.order_id WHERE r.order_id = ? " +
+        "AND NOT EXISTS (SELECT 1 FROM inventory_reservation_items existing_i WHERE existing_i.reservation_id = r.id) " +
+        "GROUP BY r.id, oi.product_id, oi.product_name_snapshot, oi.sku_snapshot ON CONFLICT (reservation_id, product_id) DO NOTHING RETURNING product_id",
+        [now, order]),
+      makeStatement(this.db,
+        "INSERT INTO inventory_reservation_events (id, reservation_id, sequence, event_type, from_status, to_status, actor_type, actor_id, reason, metadata_json, created_at) " +
+        "SELECT ?, r.id, 1, 'created', NULL, 'active', 'admin', ?, ?, jsonb_build_object('ttlHours', r.ttl_hours), ? " +
+        "FROM inventory_reservations r WHERE r.order_id = ? AND NOT EXISTS (SELECT 1 FROM inventory_reservation_events e WHERE e.reservation_id = r.id) RETURNING id",
+        [reservationEventId, actor.id ?? null, reason, now, order]),
+    ];
+    await this.db.batch(statements, {
+      validateResults: results => {
+        const lockedOrder = asRows(results[0])[0];
+        if (!lockedOrder || lockedOrder.status !== "awaiting_customer_acceptance") {
+          throw new InventoryReservationConflictError("Solo se pueden aceptar pedidos pendientes de confirmación.");
+        }
+        if (asRows(results[2]).length) {
+          throw new InventoryReservationConflictError("Este pedido ya tiene una reserva asociada.");
+        }
+        const productRows = asRows(results[1]);
+        if (!productRows.length) throw new InventoryReservationStockError("El pedido no tiene productos reservables.");
+        if (asRows(results[3]).length !== 1 || asRows(results[4]).length !== 1) {
+          throw new InventoryReservationConflictError("El pedido cambió durante la aceptación; no se creó la reserva.");
+        }
+        if (asRows(results[5]).length !== 1) throw new InventoryReservationStockError();
+        if (asRows(results[6]).length !== productRows.length) {
+          throw new InventoryReservationStockError("No se pudieron reservar todas las líneas del pedido.");
+        }
+        if (asRows(results[7]).length !== 1) throw new InventoryReservationConflictError("No se pudo registrar el evento de reserva.");
+      },
+    });
+    const [updatedOrder, reservation] = await Promise.all([
+      orderRepository.getOrder(order),
+      this.getReservationByOrder(order),
+    ]);
+    if (!reservation) throw new InventoryReservationConflictError("No se encontró la reserva creada para el pedido.");
+    return { order: updatedOrder, reservation };
   }
 
   async listReservations({ limit = 50, status = null } = {}) {
