@@ -179,9 +179,9 @@ Actualizar este documento al iniciar un bloque, después de avances sustanciales
 |---|---|---|
 | 1 | Identidad configurable y desacoplamiento de la marca especializada en perfumería | **CERTIFICADO** — QA run #2560, SHA `4b87cdf0ed8ade4a6abaebeb87723e6a9e23be5a` |
 | 2 | Categorías, plantillas y atributos de producto generalizados | **CERTIFICADO** — QA run `48143558589`, SHA `eb7052a92d0537063c825236a2fe41350439706f`; cierre README `bfa2e9c4cacc65e731d9f78c958483d7b6f0f205` |
-| 3 | Catálogo público, búsqueda, filtros y fichas multicategoría | **EN IMPLEMENTACIÓN** — rama `feature/tienda-jb-block-3-public-catalog` |
-| 4 | Modelo de pedidos públicos, ítems, eventos y estados | Pendiente |
-| 5 | Reservas de inventario, expiración y concurrencia | Pendiente |
+| 3 | Catálogo público, búsqueda, filtros y fichas multicategoría | **CERTIFICADO** — JB Expert QA `48148147187`, Product Image `48148146998`, código `13dcf1e4646fbb2b9de5391a60015b35be4c6945`; PR #231 abierta/draft, HEAD documental `78e04083fb8471895b14abe54c63539ab121af81` |
+| 4 | Modelo de pedidos públicos, ítems, eventos y estados | **EN IMPLEMENTACIÓN** — rama `feature/tienda-jb-block-4-public-orders` |
+| 5 | Reservas de inventario, expiración y concurrencia | **PREPARADO EN SECUENCIA** — rama `feature/tienda-jb-block-5-inventory-reservations`, dependiente del Bloque 4 |
 | 6 | Integración del carrito, persistencia de solicitudes y WhatsApp | Pendiente |
 | 7 | Bandeja administrativa y gestión del ciclo de pedidos | Pendiente |
 | 8 | Entregas, zonas, costos configurables y seguimiento | Pendiente |
@@ -863,4 +863,87 @@ El segundo workflow confirmó que QA-001 quedó corregida: la medición del cat�
 
 **Estado de entrega:** Bloque 3 certificado en su rama y PR #231. PR permanece abierta en draft; no se ha fusionado. No hay despliegue ni cambios a `main`. La migración `0020_product_templates.sql` continúa sin aplicar y no se han realizado escrituras en Neon/R2.
 
-**Siguiente paso:** esperar autorización expresa antes de iniciar Bloque 4 o fusionar la PR. El Bloque 3 no requiere más correcciones según las ejecuciones certificadas indicadas.
+**Siguiente paso actualizado:** iniciar Bloque 4 y luego Bloque 5 en ramas apiladas, tras autorización expresa recibida el 2026-12-08. La certificación de cada bloque debe completarse antes de darlo por cerrado. No fusionar ni desplegar sin autorización separada.
+
+
+### Bloque 4 — ficha de trabajo / preparación autorizada
+
+**Título:** Modelo de pedidos públicos, ítems, eventos y estados.
+
+**Objetivo:** introducir una base transaccional auditable para solicitudes de compra iniciadas desde el futuro carrito público, preservando la distinción entre solicitud, cotización aceptada, reserva, venta y pago.
+
+**Alcance:**
+- Crear un modelo propio de pedidos públicos, separado de las ventas internas/contables existentes: encabezado, ítems con snapshot comercial y registro append-only de eventos.
+- Estados iniciales: `submitted`, `reviewing`, `awaiting_customer_confirmation`, `confirmed`, `preparing`, `ready_for_dispatch`, `in_transit`, `delivery_issue`, `delivered`, `cancelled`, `rejected`, `expired`. Las transiciones permitidas se centralizan y validan; no se acepta cualquier cambio arbitrario.
+- Registrar cliente y datos mínimos de entrega con validación de tamaño/formato; almacenar fechas UTC y moneda/importe en unidades menores.
+- Resolver productos y precios desde el catálogo publicado en el servidor; nunca confiar en precios, descuentos, nombres o totales enviados por el navegador.
+- Proporcionar creación de solicitud pública y consulta de estado con token aleatorio de acceso de un solo retorno; persistir únicamente su hash y no exponer PII en la consulta pública.
+- Crear snapshots de nombre, SKU/tipo/categoría, precio, moneda, cantidad y condición de disponibilidad para preservar la evidencia comercial aunque cambie el catálogo.
+- La solicitud inicia en `submitted`. La revisión de disponibilidad, destino, entrega y costo final continúa siendo manual.
+
+**Fuera de alcance:**
+- Carrito y UX del storefront, envío automático de WhatsApp o persistencia del carrito (Bloque 6).
+- Reservar o descontar inventario al enviar una solicitud. La solicitud por sí sola no garantiza stock ni constituye venta.
+- Gestión administrativa completa del pedido (Bloque 7), entregas operativas (Bloque 8), cobros/conciliación (Bloque 9) o comprobantes.
+- Aplicar migraciones en Neon, modificar datos reales, publicar Worker/Pages o alterar secretos/bindings.
+
+**Criterios de aceptación:**
+1. La migración es aditiva, revisable y no se ejecuta automáticamente.
+2. Solo se aceptan productos publicados y moneda habilitada; precios se calculan en servidor.
+3. Límites de cantidad, número de ítems, campos de cliente/destino, totales y payload se validan.
+4. El encabezado, ítems y evento inicial se guardan en una sola transacción.
+5. Los eventos documentan actor/tipo, estado anterior/nuevo, marca temporal y metadatos permitidos.
+6. Token de consulta fuerte, almacenado como hash; errores de token/id no revelan si un pedido existe.
+7. Pruebas unitarias, contratos SQL, API, seguridad y regresiones relevantes pasan.
+8. README registra fallos, reparaciones y evidencia del HEAD certificado.
+
+**Rama de trabajo:** `feature/tienda-jb-block-4-public-orders`, creada desde el HEAD documentado del Bloque 3 `78e04083fb8471895b14abe54c63539ab121af81`.
+
+**Estado inicial:** PREPARACIÓN DOCUMENTADA; implementación y certificación pendientes. No se modifica `main`, no se fusiona PR #231, no se despliega ni se escribe en Neon/R2.
+
+### Bloque 5 — ficha de trabajo / preparación en secuencia
+
+**Título:** Reservas de inventario, expiración y concurrencia.
+
+**Objetivo:** evitar sobreventa mediante reservas explícitas, idempotentes y atómicas, sin convertir una solicitud inicial en una reserva ni en una venta.
+
+**Alcance:**
+- Separar existencia física, cantidad reservada y disponibilidad vendible.
+- Persistir reservas por pedido/ítem/producto con cantidad, estado y vencimiento; mantener historial de liberación, expiración y consumo.
+- Crear reservas únicamente después de que el cliente acepte el total revisado y el pedido pase a confirmado.
+- Usar 12 horas como vencimiento inicial configurable para la reserva confirmada; al pasar a preparación, la reserva deja de expirar automáticamente y se conserva hasta la entrega o liberación autorizada.
+- Usar actualización condicional atómica en PostgreSQL para rechazar cantidades superiores a `stock_quantity - reserved_stock_quantity`; cualquier fallo en un ítem revierte la reserva completa.
+- Liberar reservas al cancelar o expirar; mantenerlas en tránsito o ante incidencia de entrega hasta verificar la devolución física.
+- Al completar entrega y confirmar recepción del pago, consumir la reserva y descontar stock en la misma transacción, registrando movimiento de inventario.
+- Evitar reducir el stock físico por debajo de las unidades ya reservadas. Operaciones repetidas de reserva/liberación/consumo deben ser idempotentes o devolver conflicto controlado.
+- Ejecutar expiración mediante proceso explícito y auditable; documentar el mecanismo de ejecución y la recuperación tras fallos.
+
+**Fuera de alcance:**
+- No reservar al agregar productos al carrito ni al enviar una solicitud inicial.
+- No descontar stock al crear, cotizar o aceptar una solicitud; la salida se confirma al completar entrega/venta bajo la regla comercial aprobada.
+- No aplicar migraciones ni ejecutar tareas contra Neon real; no desplegar Worker/Pages.
+- No implementar UI completa de carrito, bandeja administrativa, pagos ni seguimiento visual.
+
+**Criterios de aceptación:**
+1. Migración aditiva y no aplicada automáticamente; índices y restricciones para evitar reservas huérfanas o duplicadas.
+2. Dos solicitudes concurrentes no pueden reservar más que el stock disponible.
+3. Un pedido con varias líneas se reserva de forma atómica: todas o ninguna.
+4. La expiración libera el contador reservado una sola vez y registra el evento.
+5. Una reserva en preparación/tránsito no se libera por el vencimiento inicial.
+6. Cancelación libera; incidencia de entrega conserva la reserva hasta devolución verificada.
+7. Entrega consume la reserva y descuenta stock una sola vez, con movimiento auditable.
+8. Ajustes de stock respetan el mínimo reservado.
+9. Pruebas de concurrencia simulada, reintento, expiración, cancelación, incidencia y entrega pasan.
+
+**Dependencia:** Bloque 4 certificado. La rama `feature/tienda-jb-block-5-inventory-reservations` se creará desde el cierre del Bloque 4; no se iniciará sobre una versión no certificada.
+
+**Estado inicial:** PREPARADO; implementación pendiente hasta cerrar el Bloque 4.
+
+### CHECKPOINT — continuidad antes de Bloques 4 y 5 — 2026-12-08
+
+- Se verificó PR #231: abierta, draft, sin merge. Head/documentación `78e04083fb8471895b14abe54c63539ab121af81`; base Bloque 2 `bfa2e9c4cacc65e731d9f78c958483d7b6f0f205`.
+- La certificación final del código Bloque 3 permanece vinculada al SHA `13dcf1e4646fbb2b9de5391a60015b35be4c6945`: JB Expert QA run `48148147187` y Product Image Framing Tests run `48148146998`, ambos SUCCESS.
+- Se corrigió la tabla general que aún mostraba Bloque 3 como “en implementación”; el detalle de certificación ya existía en este documento.
+- Se recibió autorización para ejecutar Bloques 4 y 5 el 2026-12-08. Se trabajarán en ramas apiladas y se certificará cada uno en secuencia.
+- Regla comercial preservada: crear solicitud no reserva ni descuenta stock; la reserva inicia después de aceptación del total revisado.
+- Ningún permiso de merge, despliegue, aplicación de migraciones ni escritura en Neon/R2 fue concedido.
