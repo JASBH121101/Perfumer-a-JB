@@ -388,3 +388,24 @@ Ningún bloque se considera terminado por el simple hecho de que el código comp
 - La reparación y esta prueba ya están en la rama del PR #228. La re-ejecución completa debe usar el último commit de la rama, no la ejecución fallida anterior.
 - El análisis estático JB Expert QA de la ejecución anterior puntuó **83/100** (mínimo 80), con 35 reglas ejecutadas, cero reglas con errores y sin bloqueo por hallazgos críticos ni errores de ejecución. Se registraron 40 hallazgos, principalmente avisos de tamaño y revisión estática; no sustituyen la verificación visual/funcional que quedó omitida tras el fallo anterior.
 - Hasta disponer de una nueva ejecución exitosa de JB Expert QA, el Bloque 1 permanece **NO CERTIFICADO / RE-CERTIFICACIÓN PENDIENTE**. No se abre el Bloque 2.
+
+
+#### Incidencia QA-002 y reparación — 2026-12-08 (CI run 48125583615)
+
+**Resultado de la re-certificación en el commit `afd3560103b847c12dd9dfe0ad64afebd0152a55`: NO CERTIFICADO.**
+
+El segundo workflow confirmó que QA-001 quedó corregida: la medición del catálogo real pasó, con catálogo API disponible, imágenes cargadas (8/8 en ambos viewports de la rama candidata), búsqueda y detalle funcionando. También pasaron el análisis del proyecto, la suite Node (**771/771**), el dry-run del Worker, la comparación Chromium, las auditorías responsive/accesibilidad del catálogo y Admin, matriz responsive de módulos, navegación fija y PWA Admin. El test de encuadre también pasó.
+
+**Incidencia QA-002 — espera prematura en el test funcional de configuración del storefront:**
+- La prueba `scripts/test-admin-storefront-settings.mjs` guardaba la plantilla `editorial`; el guardado y la persistencia tras recargar el Admin sí fueron correctos.
+- La comprobación del catálogo público esperaba que `#catalog-count` contuviera `productos`. El marcador inicial `Cargando productos…` también cumplía esa condición, por lo que se evaluaba el atributo de plantilla antes de recibir/aplicar el GET `/api/catalog`.
+- El fallo fue del sincronizador del test, no evidencia de que el Admin hubiera perdido la configuración. El workflow se detuvo en ese paso y las pruebas siguientes quedaron omitidas; por tanto, el bloque no se certificó.
+
+**Reparación aplicada en la rama:**
+- Se agregó `navigateCatalogAndWait(page, navigate)` al test funcional. La función espera el GET inicial `/api/catalog`, valida HTTP 200 y `success: true`, y después espera que el estado visible abandone `Cargando` antes de verificar tema/campaña.
+- Se sustituyeron las tres esperas prematuras: navegación inicial y dos recargas del storefront.
+- Se agregó una prueba de regresión que exige esperar el GET del catálogo, validar éxito y rechazar la antigua condición `includes("productos")`.
+- Commit del test funcional reparado: `305e3f587e447f6e52e624edaf3a451919d2441b`.
+- Commit de la prueba de regresión: `36f673721121ed088c17c5e8e518dd9f9f2f3bac`.
+
+**Re-certificación siguiente:** repetir el workflow completo con el último SHA de la rama. El Bloque 1 permanece **RE-CERTIFICANDO / NO CERTIFICADO** hasta que el test Admin→catálogo y todos los pasos visuales/funcionales posteriores finalicen en éxito. No iniciar Bloque 2 antes de ese resultado.
