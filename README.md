@@ -1133,3 +1133,8 @@ El segundo workflow confirmó que QA-001 quedó corregida: la medición del cat�
 - El log aisló la causa: el escenario CRUD previo elimina correctamente `qa-product-1`; el escenario de pedidos intentaba reutilizar ese producto deliberadamente eliminado. No era una regresión del módulo Pedidos, sino una dependencia rota entre dos fixtures del mismo guion.
 - Se cambia el escenario final para crear un producto sintético independiente `QA Admin Inbox Product`, recuperar su ID real desde el bootstrap Admin aislado, publicarlo y usar ese ID dinámico en la solicitud pública. Se añade una aserción de contrato para evitar reutilizar productos eliminados.
 - No se cambian rutas ni lógica de producción, esquema, datos reales o servicios externos. Se vuelve a certificar el job funcional sobre el nuevo HEAD.
+
+
+#### Ajuste de consistencia del fixture de pedidos — 2026-12-08
+
+- El escenario de pedidos ahora crea y persiste `QA Admin Inbox Product` como producto nuevo; la aserción de snapshot del detalle debe validar ese nombre, no el producto CRUD eliminado/editado de una fase anterior. Se alinea la aserción y se refuerza el contrato estático.

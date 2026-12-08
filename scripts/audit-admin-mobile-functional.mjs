@@ -1182,7 +1182,7 @@ try{
   await orderButton.click();
   await page.locator("#public-order-detail").waitFor({state:"visible"});
   assert.match(await page.locator("#public-order-detail").innerText(),/QA Inbox Customer/u);
-  assert.match(await page.locator("#public-order-detail").innerText(),/QA Perfume CRUD Edited/u);
+  assert.match(await page.locator("#public-order-detail").innerText(),/QA Admin Inbox Product/u);
   check("Admin order inbox lists persisted requests and shows customer/product snapshots");
 
   const submitInboxTransition=async(toStatus,reason,label)=>{
