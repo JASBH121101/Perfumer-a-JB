@@ -135,6 +135,7 @@ export class PostgresInventoryReservationRepository {
     reason = "Public order accepted and inventory reserved",
     metadata = {},
   } = {}) {
+    await this.expireDue();
     const order = requiredId(orderId, "Order id");
     const orderRepository = new PostgresPublicOrderRepository(this.db, {
       clock: this.clock,
