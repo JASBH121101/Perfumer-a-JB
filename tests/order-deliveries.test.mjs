@@ -1,0 +1,137 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  DELIVERY_STATUSES,
+  DELIVERY_TRANSITIONS,
+  DeliveryRuleError,
+  normalizeDeliveryArea,
+  normalizeDeliveryCarrier,
+  normalizeDeliveryZone,
+  resolveDeliveryQuote,
+  transitionDelivery,
+  isDeliveryTerminal,
+} from "../src/domain/order-deliveries.mjs";
+import { readFile } from "node:fs/promises";
+
+const zoneInput = () => ({
+  name: "Granada",
+  coverage: ["Granada", "Diriá", "Diriomo"],
+  active: true,
+  rates: [
+    { currencyCode: "NIO", amountMinor: 5000 },
+    { currencyCode: "USD", amountMinor: 200 },
+  ],
+});
+
+test("delivery zones normalize coverage and retain independent rates per currency", () => {
+  const zone = normalizeDeliveryZone(zoneInput());
+  assert.deepEqual(zone.coverage, ["Granada", "Diriá", "Diriomo"]);
+  assert.deepEqual(zone.rates, [
+    { currencyCode: "NIO", amountMinor: 5000 },
+    { currencyCode: "USD", amountMinor: 200 },
+  ]);
+  assert.equal(zone.active, true);
+  assert.throws(() => normalizeDeliveryZone({ ...zoneInput(), coverage: ["Granada", " granada "] }), /unique/u);
+  assert.throws(() => normalizeDeliveryZone({ ...zoneInput(), rates: [{ currencyCode: "NIO", amountMinor: -1 }] }), /safe integer/u);
+});
+
+test("delivery area matching is normalized but does not infer unconfigured destinations", () => {
+  const zone = { id: "zone-1", ...normalizeDeliveryZone(zoneInput()) };
+  const quote = resolveDeliveryQuote({ destinationArea: " granada " }, { zone, orderCurrencyCode: "NIO" });
+  assert.equal(quote.quotedFeeMinor, 5000);
+  assert.equal(quote.zoneId, "zone-1");
+  assert.equal(quote.currencyCode, "NIO");
+  assert.throws(
+    () => resolveDeliveryQuote({ destinationArea: "Managua" }, { zone, orderCurrencyCode: "NIO" }),
+    error => error instanceof DeliveryRuleError && error.code === "delivery_manual_quote_required",
+  );
+  assert.throws(
+    () => resolveDeliveryQuote({ destinationArea: "Granada" }, { zone, orderCurrencyCode: "USD" }),
+    /./u,
+  );
+});
+
+test("manual quotes require an explicit amount and reason and never convert currencies", () => {
+  const zone = { id: "zone-1", ...normalizeDeliveryZone(zoneInput()) };
+  assert.throws(
+    () => resolveDeliveryQuote({ destinationArea: "Managua", manualQuote: true, quotedFeeMinor: 900 }, { zone, orderCurrencyCode: "NIO" }),
+    /reason/u,
+  );
+  const quote = resolveDeliveryQuote({
+    destinationArea: "Managua",
+    manualQuote: true,
+    quotedFeeMinor: 12345,
+    manualQuoteReason: "Tarifa confirmada manualmente con operador",
+  }, { zone, orderCurrencyCode: "NIO" });
+  assert.equal(quote.quotedFeeMinor, 12345);
+  assert.equal(quote.zoneId, null);
+  assert.equal(quote.zoneNameSnapshot, "Cotización manual");
+  assert.equal(quote.currencyCode, "NIO");
+  assert.equal(quote.manualQuote, true);
+});
+
+test("pickup quotes use zero delivery cost and do not require an address or zone", () => {
+  const quote = resolveDeliveryQuote({ deliveryMethod: "pickup" }, { zone: null, carrier: null, orderCurrencyCode: "NIO" });
+  assert.equal(quote.deliveryMethod, "pickup");
+  assert.equal(quote.destinationArea, "Recogida en punto acordado");
+  assert.equal(quote.quotedFeeMinor, 0);
+  assert.equal(quote.zoneNameSnapshot, "Recogida");
+});
+
+test("carrier configuration accepts a complete bounded day range only", () => {
+  const carrier = normalizeDeliveryCarrier({
+    name: "Operador local",
+    active: true,
+    estimatedMinDays: 1,
+    estimatedMaxDays: 3,
+  });
+  assert.deepEqual([carrier.estimatedMinDays, carrier.estimatedMaxDays], [1, 3]);
+  assert.throws(() => normalizeDeliveryCarrier({ name: "Operador local", estimatedMinDays: 4, estimatedMaxDays: 2 }), /range/u);
+  assert.throws(() => normalizeDeliveryCarrier({ name: "Operador local", estimatedMinDays: 1 }), /range/u);
+});
+
+test("delivery lifecycle rejects illegal transitions and requires safe public messages", () => {
+  const initial = { id: "delivery-1", status: "quoted", events: [] };
+  const assigned = transitionDelivery(initial, {
+    toStatus: "assigned",
+    actor: { type: "admin", id: "owner" },
+    reason: "Operador asignado",
+    publicMessage: "Entrega asignada al operador",
+    isPublic: true,
+  }, {
+    idFactory: () => "event-1",
+    clock: () => new Date("2026-12-08T23:00:00.000Z"),
+  });
+  assert.equal(assigned.status, "assigned");
+  assert.equal(assigned.events[0].sequence, 1);
+  assert.equal(assigned.events[0].isPublic, true);
+  assert.throws(() => transitionDelivery(initial, { toStatus: "delivered", actor: { type: "admin" } }), /Invalid delivery transition/u);
+  assert.throws(() => transitionDelivery(initial, {
+    toStatus: "assigned", actor: { type: "admin" }, isPublic: true,
+  }), /public message/u);
+  assert.throws(() => transitionDelivery(initial, {
+    toStatus: "assigned", actor: { type: "customer" },
+  }), /admin or system/u);
+});
+
+test("delivery statuses and terminal states remain explicit", () => {
+  assert.deepEqual(DELIVERY_STATUSES, Object.keys(DELIVERY_TRANSITIONS));
+  assert.equal(isDeliveryTerminal("delivered"), true);
+  assert.equal(isDeliveryTerminal("returned"), true);
+  assert.equal(isDeliveryTerminal("quoted"), false);
+  assert.throws(() => isDeliveryTerminal("unknown"), /Unknown/u);
+});
+
+test("delivery migration stores snapshots and public events without customer PII fields", async () => {
+  const migration = await readFile(new URL("../migrations/0024_order_deliveries.sql", import.meta.url), "utf8");
+  assert.match(migration, /CREATE TABLE IF NOT EXISTS delivery_zones/u);
+  assert.match(migration, /CREATE TABLE IF NOT EXISTS delivery_zone_rates/u);
+  assert.match(migration, /CREATE TABLE IF NOT EXISTS delivery_carriers/u);
+  assert.match(migration, /CREATE TABLE IF NOT EXISTS order_deliveries/u);
+  assert.match(migration, /tracking_reference TEXT NOT NULL UNIQUE/u);
+  assert.match(migration, /zone_name_snapshot TEXT NOT NULL/u);
+  assert.match(migration, /quoted_fee_minor BIGINT NOT NULL/u);
+  assert.match(migration, /CREATE TABLE IF NOT EXISTS delivery_events/u);
+  assert.match(migration, /is_public BOOLEAN NOT NULL/u);
+  assert.doesNotMatch(migration, /customer_phone|delivery_address|customer_email/u);
+});
