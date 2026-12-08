@@ -1,6 +1,7 @@
 import { normalizeStorefrontSettings } from "../domain/storefront-settings.mjs";
 import { createCatalogApplication, PurchasePaymentConflictError, PurchaseStateConflictError } from "../application/catalog-application.mjs";
 import { PostgresCatalogRepository } from "../platform/postgres-catalog-repository.mjs";
+import { PostgresInventoryReservationRepository, InventoryReservationConflictError, InventoryReservationStockError } from "../platform/postgres-inventory-reservation-repository.mjs";
 import { InventoryStockConflictError } from "../domain/inventory-errors.mjs";
 import { NeonDatabase } from "../platform/neon-database.mjs";
 import { checkOwnerAuthRateLimit, checkPublicCatalogRateLimit, checkPublicAnalyticsRateLimit, checkPublicAdvisorRateLimit, checkPublicMediaRateLimit } from "./security-guard.mjs";
@@ -267,6 +268,19 @@ async function handlePublicCatalog(url, application) {
     pageSize: 12,
   });
   return json({ success: true, ...result });
+}
+
+function mapInventoryReservationError(error) {
+  if (error instanceof InventoryReservationStockError) {
+    throw new HttpError(409, "inventory_stock_unavailable", error.message);
+  }
+  if (error instanceof InventoryReservationConflictError) {
+    throw new HttpError(409, "inventory_reservation_conflict", error.message);
+  }
+  if (error instanceof TypeError) {
+    throw new HttpError(400, "invalid_inventory_reservation", error.message);
+  }
+  throw error;
 }
 
 async function handleAdmin(request, url, application, database, now, env) {
@@ -550,6 +564,53 @@ async function handleAdmin(request, url, application, database, now, env) {
   }
   if (pathname === "/api/admin/stock-movements" && request.method === "GET") {
     return json({ success: true, movements: await application.listStockMovements() });
+  }
+  if (pathname === "/api/admin/inventory-reservations" && request.method === "GET") {
+    const limitValue = Number(url.searchParams.get("limit") || 50);
+    const status = url.searchParams.get("status") || null;
+    try {
+      const reservations = await new PostgresInventoryReservationRepository(database, { clock: () => now })
+        .listReservations({ limit: Number.isSafeInteger(limitValue) ? limitValue : 50, status });
+      return json({ success: true, reservations });
+    } catch (error) {
+      mapInventoryReservationError(error);
+    }
+  }
+  if (pathname === "/api/admin/inventory-reservations/expire-due" && request.method === "POST") {
+    assertSameOrigin(request, url, env);
+    await readJson(request);
+    const result = await new PostgresInventoryReservationRepository(database, { clock: () => now }).expireDue();
+    return json({ success: true, ...result });
+  }
+  const reservationOrderMatch = pathname.match(/^\/api\/admin\/inventory-reservations\/orders\/([^/]+)$/u);
+  const reservationActionMatch = pathname.match(/^\/api\/admin\/inventory-reservations\/([^/]+)\/(extend|release|commit|return-pending|restock)$/u);
+  if (reservationOrderMatch && request.method === "POST") {
+    assertSameOrigin(request, url, env);
+    try {
+      const reservation = await new PostgresInventoryReservationRepository(database, { clock: () => now })
+        .createForOrder(decodeURIComponent(reservationOrderMatch[1]), await readJson(request));
+      return json({ success: true, reservation }, 201);
+    } catch (error) {
+      mapInventoryReservationError(error);
+    }
+  }
+  if (reservationActionMatch && request.method === "POST") {
+    assertSameOrigin(request, url, env);
+    const reservationId = decodeURIComponent(reservationActionMatch[1]);
+    const action = reservationActionMatch[2];
+    const body = await readJson(request);
+    const repository = new PostgresInventoryReservationRepository(database, { clock: () => now });
+    try {
+      let reservation;
+      if (action === "extend") reservation = await repository.extend(reservationId, body);
+      else if (action === "release") reservation = await repository.release(reservationId, body);
+      else if (action === "commit") reservation = await repository.commit(reservationId, body);
+      else if (action === "return-pending") reservation = await repository.markReturnPending(reservationId, body);
+      else reservation = await repository.restockReturned(reservationId, body);
+      return json({ success: true, reservation });
+    } catch (error) {
+      mapInventoryReservationError(error);
+    }
   }
   if (pathname === "/api/admin/operating-expenses" && request.method === "GET") {
     const from = url.searchParams.get("from") || null;
