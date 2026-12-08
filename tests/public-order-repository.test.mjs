@@ -15,6 +15,7 @@ class FakeDatabase {
     return {
       sql,
       bind(...args) { values = args; return this; },
+      get values() { return values; },
       async first() { return database.first(sql, values); },
       async all() { return { success: true, results: database.all(sql, values) }; },
       async run() { return database.run(sql, values); },
@@ -35,8 +36,8 @@ class FakeDatabase {
       const currency = values.at(-1);
       return this.products.filter(row => ids.includes(String(row.id)) && row.currency_code === currency && ["active", "published"].includes(row.status));
     }
-    if (sql.includes("FROM public_order_items WHERE order_id")) {
-      return this.items.filter(row => row.order_id === values[0]);
+    if (sql.includes("FROM public_order_items oi INNER JOIN currencies")) {
+      return this.items.filter(row => row.order_id === values[0]).map(row => ({ ...row, minor_unit: 2 }));
     }
     if (sql.includes("FROM public_order_events WHERE order_id")) {
       return this.events.filter(row => row.order_id === values[0]);
