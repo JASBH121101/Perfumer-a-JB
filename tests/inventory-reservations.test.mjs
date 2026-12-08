@@ -108,6 +108,8 @@ test("owner-only API exposes reserve, extend, release, commit, expiry and verifi
 test("Worker schedules reservation expiry every five minutes and records expired reservations", () => {
   const workerConfig = readFileSync(new URL("../wrangler.api.toml", import.meta.url), "utf8");
   assert.match(worker, /async scheduled\(_controller, env\)/u);
+  assert.match(worker, /async scheduled\(_controller, env, ctx\)/u);
+  assert.match(worker, /ctx\.waitUntil\(task\)/u);
   assert.match(worker, /new PostgresInventoryReservationRepository\(database\)\.expireDue\(\)/u);
   assert.match(worker, /inventory_reservation_expiry/u);
   assert.match(workerConfig, /\[triggers\][\s\S]*crons = \["\*\/5 \* \* \* \*"\]/u);
