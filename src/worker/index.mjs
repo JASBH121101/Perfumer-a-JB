@@ -671,6 +671,11 @@ async function handleAdmin(request, url, application, database, now, env) {
   if (pathname === "/api/admin/bootstrap-data" && request.method === "GET") {
     return json({ success: true, ...await application.getAdminBootstrapData() });
   }
+  if (pathname === "/api/admin/product-templates" && request.method === "POST") {
+    assertSameOrigin(request, url, env);
+    const template = await application.saveProductTemplate(await readJson(request));
+    return json({ success: true, template }, 201);
+  }
   if (pathname === "/api/admin/products" && request.method === "GET") {
     return json({ success: true, products: await application.listAdminProducts() });
   }
