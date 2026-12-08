@@ -184,7 +184,7 @@ Actualizar este documento al iniciar un bloque, después de avances sustanciales
 | 5 | Reservas de inventario, expiración y concurrencia | **CERTIFICADO** — PR #234, rama `feature/tienda-jb-block-5-inventory-reservations`, HEAD de código certificado `92b98a0faf0bd3ff3aa1c5c00202dbafe1797412`; JB Expert QA run `48158375804` SUCCESS y smoke API `48158375858` SUCCESS |
 | 6 | Integración del carrito, persistencia de solicitudes y WhatsApp | **CERTIFICADO** — [PR #236](https://github.com/JASBH121101/Perfumer-a-JB/pull/236), HEAD vigente `542e599044a8392ba68891d7ef895fa684c35272`; JB Expert QA run `48169907252`, smoke API run `48169907371` y Product Image Framing run `48169907181`: SUCCESS |
 | 7 | Bandeja administrativa y gestión del ciclo de pedidos | **CERTIFICADO** — [PR #237](https://github.com/JASBH121101/Perfumer-a-JB/pull/237), HEAD `fc15ddc61fea713b5fdce7f46582e16588e6dd85`; JB Expert QA push `48184153953` y PR `48184169102`, API smoke `48184169105` y Product Image Framing `48184169143`: SUCCESS |
-| 8 | Entregas, zonas, costos configurables y seguimiento | **IMPLEMENTACIÓN NO INICIADA** — PR #239 draft; HEAD auditado `7ad037f2fcebb4736a7b64d01aa98523e1da4182` contiene solo cambios documentales; sin workflows ni checks de certificación asociados |
+| 8 | Entregas, zonas, costos configurables y seguimiento | **IMPLEMENTACIÓN EN CURSO / RECERTIFICACIÓN PENDIENTE** — PR #239 draft; HEAD `f21b78ea6c492c8a7d7e0927d15804c6e30a28f8`; JB Expert QA push run `48191013493` pendiente |
 | 9 | Registro de pagos, conciliación y comprobantes | Pendiente |
 | 10 | Analítica del embudo, atención y políticas posventa | Pendiente |
 | 11 | Roles, permisos y auditoría de personal | Pendiente |
@@ -1275,3 +1275,31 @@ El segundo workflow confirmó que QA-001 quedó corregida: la medición del cat�
 **Protecciones:** PR #239 permanece draft y sin merge; no se modifica `main`; no se despliega Pages/Worker; migración 0024 no aplicada; sin escrituras Neon/R2 ni cambios de secretos/bindings.
 
 **Protección de alcance:** no se modificó `main`, no hubo merge ni despliegue, ni escrituras en Neon/R2, ni cambios en secretos/bindings.
+
+
+#### CHECKPOINT — Bloque 8 / fallo del Project Auditor y reparaciones — 2026-12-08
+
+**Estado:** IMPLEMENTACIÓN AVANZADA / RECERTIFICACIÓN SELECTIVA EN CURSO; NO CERTIFICADO.
+
+**Primera ejecución integral y causa confirmada:**
+- JB Expert QA push run `48190209886`, job `147915772266` (`Auditoría estática y visual opcional`) terminó **FAILURE** en el step `Ejecutar JB Expert QA — auditoría del proyecto`. Los steps previos de contratos/migración (840 tests), Worker dry-run, dependencia independiente y smoke de API habían terminado **SUCCESS**.
+- Project Auditor: 35 reglas ejecutadas, 0 errores de ejecución; score **78/100**, mínimo requerido **80/100**. Especialistas: Code Quality 45, Security 95, Dependencies 100, Database 60, Language 100.
+- Hallazgos de severidad media: índices de soporte ausentes para algunas referencias FK y módulo `public/assets/admin-public-orders.js` de 724 líneas. El workflow detuvo el job tras el fallo del auditor; los steps posteriores de Chromium, responsive, navegación, Admin y PDF quedaron **SKIPPED**, no aprobados.
+- Run adicional: Product Image Framing Tests `48190218094` SUCCESS; Production API smoke `48190218114` SUCCESS.
+
+**Reparaciones aplicadas en la rama (sin relajar reglas ni reducir el umbral):**
+- `migrations/0024_order_deliveries.sql`: índices para `delivery_zone_rates(currency_code)`, `order_deliveries(zone_id)`, `order_deliveries(carrier_id)`, `order_deliveries(currency_code)`, más índices de soporte para `public_orders(currency_code)` y `public_order_items(currency_code)`. Se conserva la restricción UNIQUE de `order_deliveries(order_id)` y no se agrega un índice duplicado para esa clave.
+- Módulo de pedidos reducido de 724 a **626 líneas** al extraer configuración de zonas/operadores a `public/assets/admin-delivery-settings.js`. El módulo separado implementa alta/edición/activación y desactivación de zonas y operadores, conserva el estado activo/inactivo al editar y carga tarifas por moneda.
+- Se renovó la clave de caché del módulo separado a `delivery-settings-v2`.
+- `src/domain/order-deliveries.mjs`: validación explícita del método `delivery/pickup`, bandera manual booleana y bloqueo de teléfono/correo en mensajes públicos.
+- `tests/order-deliveries.test.mjs`: pruebas para método inválido, flags no booleanos, PII en mensajes públicos y contratos del módulo CRUD del Admin. Se eliminó un import no usado detectado por auditoría.
+- La migración `0024` permanece versionada y **no aplicada** a Neon.
+
+**Historial de revalidación:**
+- HEAD actual de trabajo: `f21b78ea6c492c8a7d7e0927d15804c6e30a28f8`.
+- JB Expert QA push run `48191013493` (run #2700): registrado como **pendiente** en este checkpoint. Falta leer su conclusión/jobs/steps; no atribuir SUCCESS todavía.
+- Los resultados exitosos del HEAD anterior no certifican los cambios posteriores. Se conservan como evidencia histórica, no como aprobación del HEAD actual.
+
+**Pendiente:** revisar el resultado de run `48191013493`; si falla, abrir logs del job/step exacto, registrar causa y reparar; volver a lanzar solo ese job o suite y las regresiones directamente relacionadas. Completar después los steps de Chromium/responsive/funcionales que aún no tengan evidencia vigente. Mantener PR #239 en draft, sin merge ni despliegue.
+
+**Protección:** no se modificó `main`, no se desplegó Pages/Worker, no se aplicó `0024` a Neon, no hubo escrituras en Neon/R2 ni cambios de secretos/bindings.
