@@ -28,6 +28,11 @@ test("Commercial browser audit uses isolated GET fixtures and a synthetic order-
   assert.match(script, /idempotencyKeyPresent: true/u);
   assert.match(script, /clientSuppliedPriceFields: false/u);
   assert.match(script, /One public order request is persisted before WhatsApp handoff/u);
+  assert.match(script, /api\\/public-orders/u);
+  assert.match(script, /createOrderResponse/u);
+  assert.match(script, /idempotencyKeyPresent: true/u);
+  assert.match(script, /clientSuppliedPriceFields: false/u);
+  assert.match(script, /One public order request is persisted before WhatsApp handoff/u);
   assert.match(script, /Amber Night × 3/u);
   assert.match(script, /Cart quantity control uses the latest public inventory cap/u);
   assert.match(script, /Cart rejects a quantity above real stock/u);
