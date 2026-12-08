@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" role="img" aria-labelledby="title desc">
+<title id="title">Emblema JB</title><desc id="desc">Monograma JB dorado con corona discreta.</desc>
+<defs><linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f5e6bd"/><stop offset=".45" stop-color="#d6ad53"/><stop offset="1" stop-color="#9d6c17"/></linearGradient></defs>
+<circle cx="500" cy="500" r="455" fill="none" stroke="url(#gold)" stroke-width="8"/>
+<path d="M385 175 L406 118 L454 159 L500 82 L546 159 L594 118 L615 175 Q500 205 385 175Z" fill="url(#gold)"/>
+<path d="M415 190 Q500 174 585 190" fill="none" stroke="url(#gold)" stroke-width="8"/>
+<text x="500" y="650" text-anchor="middle" font-family="Georgia,serif" font-size="430" font-weight="500" letter-spacing="-34" fill="url(#gold)">JB</text>
+</svg>
