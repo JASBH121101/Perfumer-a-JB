@@ -65,8 +65,9 @@ function findCatalogCategory(product, categories) {
   return null;
 }
 
-function publicAttributes(product, fieldDefinitions, templateProduct) {
+function publicAttributes(product, fieldDefinitions, templateProduct, templateDefinition) {
   const attributes = { ...(templateProduct.attributes || {}) };
+  const templateKeys = new Set((templateDefinition?.groups || []).flatMap(group => group.fields.map(field => field.key)));
   const customDefinitions = fieldDefinitions
     .filter(definition => {
       const key = definition.key ?? definition.fieldKey ?? definition.field_key;
@@ -75,6 +76,7 @@ function publicAttributes(product, fieldDefinitions, templateProduct) {
       return typeof key === "string" &&
         (categoryId == null || String(categoryId) === String(product.categoryId)) &&
         isPublic !== false &&
+        !templateKeys.has(key) &&
         !Object.prototype.hasOwnProperty.call(attributes, key);
     });
   for (const definition of customDefinitions) {
@@ -86,6 +88,9 @@ function publicAttributes(product, fieldDefinitions, templateProduct) {
 
 function searchableKeys(categoryId, fieldDefinitions, locale, productTemplates = []) {
   const category = categoryDefinition(categoryId, locale, productTemplates);
+  const templateKeys = new Set(category
+    ? category.groups.flatMap(group => group.fields).map(field => field.key)
+    : []);
   const base = category
     ? category.groups.flatMap(group => group.fields)
       .filter(field => field.showPublic && field.searchable)
@@ -96,7 +101,7 @@ function searchableKeys(categoryId, fieldDefinitions, locale, productTemplates =
     const categoryKey = definition.categoryId ?? definition.category_id;
     const searchable = definition.searchable ?? definition.isSearchable ?? definition.is_searchable;
     const isPublic = definition.showPublic ?? definition.isPublic ?? definition.is_public;
-    if (typeof key === "string" && searchable === true && isPublic !== false &&
+    if (typeof key === "string" && !templateKeys.has(key) && searchable === true && isPublic !== false &&
       (categoryKey == null || String(categoryKey) === String(categoryId))) base.push(key);
   }
   return [...new Set(base)];
@@ -163,7 +168,7 @@ function publicProduct(product, {
     productType: templateProduct.productType,
     price: templateProduct.price ?? null,
     prices: priceList(product),
-    attributes: publicAttributes(product, fieldDefinitions, templateProduct),
+    attributes: publicAttributes(product, fieldDefinitions, templateProduct, template),
     images,
     tags: templateProduct.tags,
     isFeatured: Boolean(product.isFeatured ?? product.is_featured),
