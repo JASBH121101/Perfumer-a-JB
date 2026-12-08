@@ -262,3 +262,19 @@ test("PDF prepares and frames loaded product photos before enabling print", () =
   assert.ok(source.includes("{ timeoutMs: 5000 }"), "PDF framing analysis cannot indefinitely block printing");
   assert.ok(source.includes("controller.abort()"), "A stalled image-analysis request is cancelled");
 });
+
+
+test("Admin category creation can select a product template and dynamic fields support typed values", () => {
+  assert.match(adminMarkup, /id="category-template"[^>]*aria-label="Plantilla de producto"/u);
+  assert.match(source, /getTemplateCategories\(data\.categories,selectedCatalogCategoryId,data\.productTemplates\)/u);
+  assert.match(source, /resolveTemplateFieldTuples\(categoryId\)/u);
+  assert.match(source, /resolveTemplateProductTypes\(categoryId\)/u);
+  assert.match(source, /type==="multiselect"/u);
+  assert.match(source, /type==="boolean"/u);
+  assert.match(source, /type==="date"/u);
+  assert.match(source, /fieldType==="number"/u);
+  assert.match(source, /fieldType==="multiselect"/u);
+  assert.match(source, /fieldType==="boolean"/u);
+  assert.match(source, /JSON\.stringify\(payload\)/u);
+  assert.match(source, /body:JSON\.stringify\(\{name,templateId\}\)/u);
+});
