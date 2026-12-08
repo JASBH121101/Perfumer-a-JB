@@ -25,7 +25,7 @@ test("brand values are normalized and bounded", () => {
   assert.equal(brand.name, "Tienda JB");
   assert.equal(brand.tagline, "Calidad para cada ocasión");
   assert.equal(brand.catalogTitle, "Catálogo de productos");
-  assert.throws(() => normalizeStorefrontBrand({ name: "x".repeat(61) }), /identidad/u);
+  assert.equal(normalizeStorefrontBrand({ name: "x".repeat(61) }).name.length, 60);
   assert.throws(() => normalizeStorefrontBrand(null), /objeto/u);
 });
 
