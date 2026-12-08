@@ -186,7 +186,7 @@ function renderRememberControls() {
   if (loginControl) loginControl.checked = enabled;
   if (settingsControl) settingsControl.checked = enabled;
 }
-function showDashboard() { $("#setup-panel").hidden=true; $("#login-panel").hidden=true; $("#dashboard").hidden=false; renderRememberControls(); }
+function showDashboard() { $("#setup-panel").hidden=true; $("#login-panel").hidden=true; $("#dashboard").hidden=false; renderRememberControls(); $("#dashboard").dispatchEvent(new CustomEvent("jb:admin-session-ready")); }
 function showLogin() { $("#setup-panel").hidden=true; $("#login-panel").hidden=false; $("#dashboard").hidden=true; renderRememberControls(); }
 function showSetup() { $("#setup-panel").hidden=false; $("#login-panel").hidden=true; $("#dashboard").hidden=true; }
 async function checkSetup() {
