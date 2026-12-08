@@ -380,3 +380,11 @@ Ningún bloque se considera terminado por el simple hecho de que el código comp
 - Revisar las evidencias generadas por Chromium.
 
 **Regla de avance:** no iniciar el Bloque 2 hasta que el workflow del commit reparado finalice con éxito y la QA del Bloque 1 no conserve incidencias bloqueantes. El PR #228 permanece en borrador; `main` no se modifica y no se ejecutan migraciones ni despliegues.
+
+
+**Actualización de re-certificación — 2026-12-08**
+- Se agregó una prueba de regresión en `tests/live-storefront-detail-audit.test.mjs` para exigir espera de la primera respuesta de catálogo, estado DOM ya cargado y resolución de imágenes antes de medir.
+- Commit de la prueba de regresión: `b7071149b9a795565e7563ac8bcc1a7ab6031e11`.
+- La reparación y esta prueba ya están en la rama del PR #228. La re-ejecución completa debe usar el último commit de la rama, no la ejecución fallida anterior.
+- El análisis estático JB Expert QA de la ejecución anterior puntuó **83/100** (mínimo 80), con 35 reglas ejecutadas, cero reglas con errores y sin bloqueo por hallazgos críticos ni errores de ejecución. Se registraron 40 hallazgos, principalmente avisos de tamaño y revisión estática; no sustituyen la verificación visual/funcional que quedó omitida tras el fallo anterior.
+- Hasta disponer de una nueva ejecución exitosa de JB Expert QA, el Bloque 1 permanece **NO CERTIFICADO / RE-CERTIFICACIÓN PENDIENTE**. No se abre el Bloque 2.
