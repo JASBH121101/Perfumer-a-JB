@@ -45,9 +45,11 @@ test("delivery area matching is normalized but does not infer unconfigured desti
     () => resolveDeliveryQuote({ destinationArea: "Managua" }, { zone, orderCurrencyCode: "NIO" }),
     error => error instanceof DeliveryRuleError && error.code === "delivery_manual_quote_required",
   );
+  const usdQuote = resolveDeliveryQuote({ destinationArea: "Granada" }, { zone, orderCurrencyCode: "USD" });
+  assert.equal(usdQuote.quotedFeeMinor, 200);
   assert.throws(
-    () => resolveDeliveryQuote({ destinationArea: "Granada" }, { zone, orderCurrencyCode: "USD" }),
-    /./u,
+    () => resolveDeliveryQuote({ destinationArea: "Granada" }, { zone, orderCurrencyCode: "EUR" }),
+    error => error instanceof DeliveryRuleError && error.code === "delivery_manual_quote_required",
   );
 });
 
