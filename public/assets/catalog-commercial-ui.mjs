@@ -263,7 +263,7 @@ export function initializeCatalogCommercialUI({
       }
       const customer = {
         name: String($("#order-customer-name")?.value ?? "").trim(),
-        phone: String($("#order-customer-phone")?.value ?? "").replace(/\\D/gu, ""),
+        phone: String($("#order-customer-phone")?.value ?? "").replace(/\D/gu, ""),
         email: String($("#order-customer-email")?.value ?? "").trim(),
         note: String($("#order-customer-note")?.value ?? "").trim(),
         consent: $("#order-customer-consent")?.checked === true,
