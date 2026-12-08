@@ -46,11 +46,25 @@ ALTER TABLE catalog_categories
 UPDATE catalog_categories
 SET template_id = CASE
   WHEN slug IN ('perfumes', 'body-mist', 'sets', 'decants') THEN slug
-  ELSE 'general-products'
+  WHEN translate(lower(name), 'áéíóúüñ', 'aeiouun') ~ 'body[ -]?mist|bruma corporal|body[ -]?spray' THEN 'body-mist'
+  WHEN translate(lower(name), 'áéíóúüñ', 'aeiouun') ~ '\msets?\M|estuches?' THEN 'sets'
+  WHEN translate(lower(name), 'áéíóúüñ', 'aeiouun') ~ 'decants?|muestras fraccionadas?' THEN 'decants'
+  ELSE 'perfumes'
 END
 WHERE template_id IS NULL;
 
 CREATE INDEX IF NOT EXISTS idx_catalog_categories_template_id ON catalog_categories(template_id);
+
+ALTER TABLE catalog_categories
+  ALTER COLUMN template_id SET DEFAULT 'general-products',
+  ALTER COLUMN template_id SET NOT NULL;
+
+ALTER TABLE products
+  ADD CONSTRAINT products_template_category_id_fkey
+  FOREIGN KEY (template_category_id)
+  REFERENCES product_templates(id)
+  ON UPDATE CASCADE
+  ON DELETE RESTRICT;
 CREATE INDEX IF NOT EXISTS idx_product_templates_active ON product_templates(is_active, name);
 
 COMMIT;
