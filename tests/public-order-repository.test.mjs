@@ -25,6 +25,10 @@ class FakeDatabase {
     if (sql.includes("SELECT id FROM public_orders WHERE idempotency_key")) {
       return this.orders.find(row => row.idempotency_key === values[0]) || null;
     }
+    if (sql.includes("FROM public_orders o LEFT JOIN currencies") && sql.includes("WHERE o.id = ?")) {
+      const row = this.orders.find(entry => entry.id === values[0]);
+      return row ? { ...row, minor_unit: 2 } : null;
+    }
     if (sql.includes("FROM public_orders WHERE id = ?")) {
       return this.orders.find(row => row.id === values[0]) || null;
     }
@@ -42,9 +46,29 @@ class FakeDatabase {
     if (sql.includes("FROM public_order_events WHERE order_id")) {
       return this.events.filter(row => row.order_id === values[0]);
     }
+    if (sql.includes("FROM public_orders o LEFT JOIN currencies")) {
+      const status = sql.includes("WHERE o.status = ?") ? values[0] : null;
+      const limit = values.at(-1);
+      return this.orders.filter(row => !status || row.status === status).slice(0, limit).map(row => ({
+        ...row, minor_unit: 2,
+        item_count: this.items.filter(item => item.order_id === row.id).length,
+        unit_count: this.items.filter(item => item.order_id === row.id).reduce((sum, item) => sum + Number(item.quantity), 0),
+      }));
+    }
     return [];
   }
   async run(sql, values) {
+    if (sql.startsWith("SELECT id, status FROM public_orders")) {
+      const row = this.orders.find(order => order.id === values[0]);
+      return { success: true, meta: { changes: row ? 1 : 0 }, results: row ? [{ id: row.id, status: row.status }] : [] };
+    }
+    if (sql.startsWith("UPDATE public_orders SET status")) {
+      const row = this.orders.find(order => order.id === values[2] && order.status === values[3]);
+      if (!row) return { success: true, meta: { changes: 0 }, results: [] };
+      row.status = values[0];
+      row.updated_at = values[1];
+      return { success: true, meta: { changes: 1 }, results: [{ id: row.id }] };
+    }
     if (sql.startsWith("INSERT INTO public_orders")) {
       if (this.orders.some(row => row.idempotency_key === values[1])) {
         return { success: true, meta: { changes: 0 }, results: [] };
@@ -77,7 +101,7 @@ class FakeDatabase {
         metadata_json: values[8], created_at: values[9],
       };
       this.events.push(row);
-      return { success: true, meta: { changes: 1 }, results: [] };
+      return { success: true, meta: { changes: 1 }, results: [{ id: row.id }] };
     }
     return { success: true, meta: { changes: 1 }, results: [] };
   }
@@ -196,4 +220,43 @@ test("customer-details migration enforces normalized phone and bounded contact f
   assert.ok(migration.includes("customer_phone ~") && migration.includes("[0-9]{8,15}"));
   assert.match(migration, /delivery_address TEXT/u);
   assert.match(migration, /customer_note TEXT/u);
+});
+
+
+test("public order inbox lists filtered requests with currency precision", async () => {
+  const db = new FakeDatabase([product()]);
+  const repository = new PostgresPublicOrderRepository(db, { idFactory: () => "order-list-1" });
+  const order = await repository.createOrder(request());
+  const listed = await repository.listOrders({ status: "received", limit: 20 });
+  assert.equal(listed.length, 1);
+  assert.equal(listed[0].id, order.id);
+  assert.equal(listed[0].reference, order.reference);
+  assert.equal(listed[0].minorUnit, 2);
+  assert.equal(listed[0].unitCount, 2);
+  assert.deepEqual(await repository.listOrders({ status: "completed" }), []);
+});
+
+test("public order status transitions append an audited event and reject invalid transitions", async () => {
+  const db = new FakeDatabase([product()]);
+  let id = 0;
+  const repository = new PostgresPublicOrderRepository(db, {
+    idFactory: () => "transition-id-" + (++id),
+    clock: () => new Date("2026-12-08T21:10:00.000Z"),
+  });
+  const created = await repository.createOrder(request());
+  const updated = await repository.transitionOrder(created.id, {
+    toStatus: "reviewing",
+    actor: { type: "admin", id: null },
+    reason: "Verificar disponibilidad y datos de contacto",
+  });
+  assert.equal(updated.status, "reviewing");
+  assert.equal(updated.events.length, 2);
+  assert.equal(updated.events[1].fromStatus, "received");
+  assert.equal(updated.events[1].toStatus, "reviewing");
+  await assert.rejects(repository.transitionOrder(created.id, {
+    toStatus: "delivered",
+    actor: { type: "admin", id: null },
+    reason: "Invalid direct delivery",
+  }), TypeError);
+  assert.equal(db.orders[0].status, "reviewing");
 });
