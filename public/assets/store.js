@@ -146,9 +146,10 @@ let advisorFabCheckFrame = 0;
 function updateAdvisorFabObstruction() {
   const fab = $("#advisor-fab");
   if (!fab) return;
+
+  // visibility:hidden preserves the FAB's geometry, so subsequent checks can
+  // detect when scrolling or a responsive layout change makes it safe again.
   const fabRect = fab.getBoundingClientRect();
-  // The fixed advisor must never cover product hit targets or any catalogue control,
-  // including the availability filter, at any viewport size.
   const catalogueControls = [
     "#search",
     "#segment-filter-wrap",
@@ -167,7 +168,10 @@ function updateAdvisorFabObstruction() {
       fabRect.left < box.right && fabRect.right > box.left &&
       fabRect.top < box.bottom && fabRect.bottom > box.top;
   });
+
   fab.dataset.obstructed = obstructed ? "true" : "false";
+  fab.style.visibility = obstructed ? "hidden" : "";
+  fab.style.pointerEvents = obstructed ? "none" : "";
   fab.setAttribute("aria-hidden", obstructed ? "true" : "false");
   fab.tabIndex = obstructed ? -1 : 0;
   if (obstructed && document.activeElement === fab) fab.blur();
@@ -179,8 +183,59 @@ function scheduleAdvisorFabObstructionCheck() {
     updateAdvisorFabObstruction();
   });
 }
+
+const advisorFabResizeObserver = typeof ResizeObserver === "function"
+  ? new ResizeObserver(scheduleAdvisorFabObstructionCheck)
+  : null;
+const advisorFabMutationObserver = typeof MutationObserver === "function"
+  ? new MutationObserver(() => {
+      observeAdvisorFabTargets();
+      scheduleAdvisorFabObstructionCheck();
+    })
+  : null;
+const observedAdvisorFabNodes = new WeakSet();
+function observeAdvisorFabNode(node) {
+  if (!node || observedAdvisorFabNodes.has(node)) return;
+  observedAdvisorFabNodes.add(node);
+  advisorFabResizeObserver?.observe(node);
+}
+function observeAdvisorFabTargets() {
+  observeAdvisorFabNode($("#advisor-fab"));
+  observeAdvisorFabNode($("#product-grid"));
+  [
+    "#search",
+    "#segment-filter-wrap",
+    "#category-filter-wrap",
+    "#availability-filter-wrap",
+  ].forEach(selector => observeAdvisorFabNode($(selector)));
+  document.querySelectorAll(".product-open").forEach(observeAdvisorFabNode);
+}
+
+observeAdvisorFabTargets();
+if (advisorFabMutationObserver) {
+  const grid = $("#product-grid");
+  if (grid) advisorFabMutationObserver.observe(grid, { childList: true, subtree: true });
+  [
+    "#segment-filter-wrap",
+    "#category-filter-wrap",
+    "#availability-filter-wrap",
+  ].map($).filter(Boolean).forEach(node => {
+    advisorFabMutationObserver.observe(node, {
+      attributes: true,
+      attributeFilter: ["hidden", "class", "style"],
+    });
+  });
+  advisorFabMutationObserver.observe(document.body, {
+    attributes: true,
+    attributeFilter: ["data-storefront-template", "data-storefront-campaign"],
+  });
+}
 window.addEventListener("scroll", scheduleAdvisorFabObstructionCheck, { passive: true });
 window.addEventListener("resize", scheduleAdvisorFabObstructionCheck, { passive: true });
+window.addEventListener("load", scheduleAdvisorFabObstructionCheck, { once: true });
+if (document.fonts?.ready) {
+  document.fonts.ready.then(scheduleAdvisorFabObstructionCheck).catch(() => {});
+}
 function applyStorefrontSettings(settings = {}) {
   const allowedTemplates = new Set(["classic", "editorial", "luxury", "modern"]);
   const allowedCampaigns = new Set([
