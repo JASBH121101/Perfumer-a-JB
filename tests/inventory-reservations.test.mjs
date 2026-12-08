@@ -110,3 +110,26 @@ test("expired reservations are swept opportunistically on reservation reads and 
   assert.ok(repository.includes("active_r.status = 'active' AND active_r.expires_at > ?"));
   assert.ok(worker.includes("/api/admin/inventory-reservations/expire-due"));
 });
+
+
+test("admin acceptance and inventory reservation are committed in one validated database batch", () => {
+  const start = repository.indexOf("async acceptOrderWithReservation");
+  const end = repository.indexOf("async listReservations", start);
+  assert.ok(start >= 0 && end > start, "Atomic order acceptance method must exist");
+  const method = repository.slice(start, end);
+  assert.ok(method.includes("await this.expireDue();"));
+  assert.ok(method.includes("UPDATE public_orders SET status = 'accepted'"));
+  assert.ok(method.includes("INSERT INTO public_order_events"));
+  assert.ok(method.includes("INSERT INTO inventory_reservations"));
+  assert.ok(method.includes("INSERT INTO inventory_reservation_items"));
+  assert.ok(method.includes("await this.db.batch(statements"));
+  assert.ok(method.includes("validateResults: results"));
+  assert.ok(repository.includes("async getReservationByOrder(orderId)"));
+  assert.ok(worker.includes("body.toStatus === \"accepted\""));
+});
+
+test("order delivery requires committed stock and cancellation requires safe reservation disposition", () => {
+  assert.ok(worker.includes('body.toStatus === "delivered" && reservation?.status !== "committed"'));
+  assert.ok(worker.includes('body.toStatus === "cancelled" && reservation?.status === "active"'));
+  assert.ok(worker.includes('body.toStatus === "cancelled" && reservation?.status === "committed"'));
+});
