@@ -178,7 +178,7 @@ Actualizar este documento al iniciar un bloque, después de avances sustanciales
 | Bloque | Alcance | Estado |
 |---|---|---|
 | 1 | Identidad configurable y desacoplamiento de la marca especializada en perfumería | **CERTIFICADO** — QA run #2560, SHA `4b87cdf0ed8ade4a6abaebeb87723e6a9e23be5a` |
-| 2 | Categorías, plantillas y atributos de producto generalizados | **EN IMPLEMENTACIÓN** — rama `feature/tienda-jb-block-2-product-model` |
+| 2 | Categorías, plantillas y atributos de producto generalizados | **EN IMPLEMENTACIÓN / NO CERTIFICADO** — rama `feature/tienda-jb-block-2-product-model` |
 | 3 | Catálogo público, búsqueda, filtros y fichas multicategoría | Pendiente |
 | 4 | Modelo de pedidos públicos, ítems, eventos y estados | Pendiente |
 | 5 | Reservas de inventario, expiración y concurrencia | Pendiente |
@@ -538,3 +538,39 @@ El segundo workflow confirmó que QA-001 quedó corregida: la medición del cat�
 **Rama de trabajo:** `feature/tienda-jb-block-2-product-model`, creada desde el SHA certificado del Bloque 1 `4b87cdf0ed8ade4a6abaebeb87723e6a9e23be5a`.
 
 **Estado inicial:** rama creada y ficha de trabajo registrada. Auditoría de código y diseño técnico pendientes. No se ha cambiado código de aplicación ni se han ejecutado migraciones. PR #228 continúa abierto y sin merge; `main` permanece intacta.
+
+
+#### CHECKPOINT — Bloque 2 / primera integración de plantillas — 2026-12-08
+
+**Estado:** IMPLEMENTACIÓN EN CURSO / NO CERTIFICADO. No se ha solicitado ni ejecutado una certificación integral todavía.
+
+- Rama: `feature/tienda-jb-block-2-product-model`.
+- Base: SHA certificado del Bloque 1 `4b87cdf0ed8ade4a6abaebeb87723e6a9e23be5a`.
+- Commit de aplicación más reciente antes de este checkpoint: `f6260381f604aa36c1ef27b1fe51be5205eb01ee`.
+- PR #228 del Bloque 1 continúa abierto como draft, sin fusionar.
+- No se modificó `main`, no se desplegó y no se aplicó ninguna migración a Neon.
+
+**Cambios implementados en esta etapa:**
+1. Nuevo registro de plantillas en `src/domain/product-template-registry.mjs`: normalización de IDs, tipos de dato, opciones, campos requeridos/condicionales, rangos numéricos y proyección pública por allowlist.
+2. Plantilla general `general-products` para productos físicos, ropa, cosméticos, accesorios, electrónica, hogar y calzado; con campos comunes como marca, modelo, condición, talla, color, material, dimensiones, peso, garantía y detalles.
+3. Integración inicial con Admin Engine para seleccionar la plantilla que valida el producto, sin retirar la validación específica de perfumes, body mist, sets y decants.
+4. Las categorías pueden conservar un `templateId`; el Admin incluye selector de plantilla al crear una categoría y genera campos desde las definiciones recibidas en el bootstrap.
+5. El repositorio PostgreSQL incorpora lectura/escritura de definiciones de plantilla y conserva los vínculos de categoría.
+6. Endpoint administrativo protegido `POST /api/admin/product-templates` para registrar definiciones validadas. Las plantillas de sistema se mantienen protegidas contra sobrescritura.
+7. Site Engine y Catalog Application reciben definiciones registradas y proyectan atributos públicos de plantillas generales/custom sin exponer campos privados.
+8. Migración propuesta `migrations/0020_product_templates.sql`: crea el catálogo de plantillas, conserva las cuatro plantillas históricas, agrega el vínculo de plantilla a categorías y amplía el ID de plantilla de producto. **Archivo añadido al repositorio, no ejecutado en Neon.**
+
+**Pruebas añadidas o ampliadas (pendientes de ejecución):**
+- Registro de plantillas: normalización, tipos, opciones, requeridos/condicionales, rangos, campos privados y plantilla general.
+- Admin Engine: creación de productos genéricos/custom, mapeo de categorías a plantillas y rechazo de plantillas inexistentes.
+- Site Engine / Catalog Application: publicación y detalle de productos genéricos con allowlist pública.
+- Repositorio PostgreSQL: lectura y escritura de plantillas custom y protección de plantillas de sistema.
+- Admin UI: selector de plantilla, campos dinámicos y serialización de números, booleanos y listas.
+
+**Riesgos y dependencias por cerrar:**
+- Ejecutar la suite Node y auditar fallos antes de crear la PR de certificación.
+- Revisar contratos de búsqueda SQL, importación/exportación y compatibilidad histórica de productos.
+- Validar la migración en revisión estática y pruebas de contrato; no se debe aplicar sin autorización separada.
+- Crear PR aislada del Bloque 2 después de cerrar la integración y revisión local/estática; la certificación visual/funcional se exigirá en el workflow de PR.
+
+**Siguiente paso:** revisar los cambios integrados del Site Engine y Admin, completar pruebas de regresión y ejecutar JB Expert QA sobre el HEAD resultante. Corregir fallos comprobados, actualizar este README y repetir la certificación. El Bloque 2 sigue abierto y no certificado.
