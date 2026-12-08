@@ -85,3 +85,29 @@ test("public storefront exposes WhatsApp ordering while PDF generation stays in 
   assert.match(css, /overscroll-behavior:\s*contain/u);
   assert.match(css, /touch-action:\s*pan-y/u);
 });
+
+test("saved order reference and customer contact are included in WhatsApp without exposing secondary contacts", () => {
+  const url = buildCatalogOrderWhatsAppUrl("+505 8888 7777", items, {
+    catalogUrl: "https://perfumeria-jb.pages.dev/",
+    orderReference: "JB-20261208-QA001",
+    customerName: "Cliente QA",
+    customerPhone: "+505 8777 6666",
+  });
+  const parsed = new URL(url);
+  const message = parsed.searchParams.get("text");
+  assert.equal(parsed.pathname, "/50588887777");
+  assert.match(message, /Referencia: JB-20261208-QA001/u);
+  assert.match(message, /Cliente: Cliente QA/u);
+  assert.match(message, /WhatsApp de contacto: \+50587776666/u);
+  assert.doesNotMatch(message, /purchaseCost|stockQuantity|50586665555/u);
+});
+
+test("customer phone normalizer strips punctuation and rejects malformed numbers", () => {
+  const url = buildCatalogOrderWhatsAppUrl("+505 8888 7777", items, {
+    customerPhone: "+505 (8777) 6666",
+  });
+  assert.match(decodeURIComponent(url), /WhatsApp de contacto: \+50587776666/u);
+  assert.throws(() => buildCatalogOrderWhatsAppUrl("+505 8888 7777", items, {
+    customerPhone: "123",
+  }), /8 y 15 dígitos/u);
+});
