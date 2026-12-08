@@ -1478,16 +1478,25 @@ async function deleteBusinessContact(id) {
     message("#contact-message","Contacto eliminado.");
   }catch(error){message("#contact-message",error.message,true);}
 }
-function renderTemplateField([key,label,type,options,fieldRequired],values={}){
+function renderTemplateField([key,label,type,options,fieldRequired,definition],values={}){
   const isInspirationField=key==="inspiredBy"||key==="inspiredBrand";
   if(isInspirationField&&!isInspirationClassification(values.classification))return "";
   if(key==="commercialFamily"&&values.classification!=="Original")return "";
   const isOlfactoryNoteField=OLFACTORY_NOTE_FIELDS.has(key);
   const value=isOlfactoryNoteField ? serializeOlfactoryNotes(values[key]) : values[key]??"";
   const isCommercialFamily=key==="commercialFamily";
-  const required=isInspirationField||isCommercialFamily||fieldRequired===true?' required aria-required="true"':"";
-  const requiredMark=isInspirationField||isCommercialFamily||fieldRequired===true?' <span class="required-mark" aria-hidden="true">*</span>':"";
-  if(type==="select") return `<label>${escapeHtml(label)}${requiredMark}<select name="attribute:${key}"${required}><option value="">Seleccionar</option>${options.map(option=>`<option value="${escapeHtml(option)}" ${value===option?"selected":""}>${escapeHtml(key==="classification"&&option==="Inspiración"?"Inspiración":key==="concentration"?getConcentrationLabel(option):option)}</option>`).join("")}</select></label>`;
+  const conditionalRequired=definition?.requiredWhen
+    && values[definition.requiredWhen.field]===definition.requiredWhen.value;
+  const required=isInspirationField||isCommercialFamily||fieldRequired===true||Boolean(conditionalRequired)?' required aria-required="true"':"";
+  const requiredMark=isInspirationField||isCommercialFamily||fieldRequired===true||Boolean(conditionalRequired)?' <span class="required-mark" aria-hidden="true">*</span>':"";
+  if(type==="select"||type==="multiselect"){
+    const selectedValues=Array.isArray(value)?value.map(String):[String(value??"")];
+    const multiple=type==="multiselect";
+    return `<label>${escapeHtml(label)}${requiredMark}<select name="attribute:${key}" ${multiple?'multiple size="4"':""}${required}>${multiple?"":'<option value="">Seleccionar</option>'}${(options||[]).map(option=>`<option value="${escapeHtml(option)}" ${selectedValues.includes(String(option))?"selected":""}>${escapeHtml(key==="classification"&&option==="Inspiración"?"Inspiración":key==="concentration"?getConcentrationLabel(option):option)}</option>`).join("")}</select></label>`;
+  }
+  if(type==="boolean"){
+    return `<label class="field-checkbox"><span>${escapeHtml(label)}${requiredMark}</span><input name="attribute:${key}" type="checkbox" ${value===true||value==="true"?"checked":""}${required}></label>`;
+  }
   if(type==="textarea") {
     const noteAttributes=isOlfactoryNoteField
       ? ` rows="5" placeholder="Una nota por línea" aria-describedby="${key}-notes-help"`
@@ -1497,13 +1506,17 @@ function renderTemplateField([key,label,type,options,fieldRequired],values={}){
       : "";
     return `<label>${escapeHtml(label)}${requiredMark}<textarea name="attribute:${key}"${noteAttributes}${required}>${escapeHtml(value)}</textarea>${noteHelp}</label>`;
   }
-  return `<label>${escapeHtml(label)}${requiredMark}<input name="attribute:${key}" type="${type}" ${type==="number"?'step="any" min="0"':""}${required} value="${escapeHtml(value)}"></label>`;
+  const inputType=["text","number","date"].includes(type)?type:"text";
+  const min=Number.isFinite(definition?.minimum)?' min="'+escapeHtml(definition.minimum)+'"':inputType==="number"?' min="0"':"";
+  const max=Number.isFinite(definition?.maximum)?' max="'+escapeHtml(definition.maximum)+'"':"";
+  const step=inputType==="number"?' step="any"':"";
+  return `<label>${escapeHtml(label)}${requiredMark}<input name="attribute:${key}" type="${inputType}"${min}${max}${step}${required} value="${escapeHtml(value)}"></label>`;
 }
 function resolveTemplateFieldTuples(categoryId){
   const storedTemplate=(data.productTemplates||[]).find(item=>String(item?.id)===String(categoryId)&&item?.isActive!==false);
   const storedFields=Array.isArray(storedTemplate?.groups)
     ? storedTemplate.groups.flatMap(group=>(Array.isArray(group?.fields)?group.fields:[]).map(field=>[
-      field.key,field.label||field.key,field.type||"text",Array.isArray(field.options)?field.options:[],field.required===true,
+      field.key,field.label||field.key,field.type||"text",Array.isArray(field.options)?field.options:[],field.required===true,field,
     ]))
     : [];
   return storedFields.length?storedFields:(templateFields[categoryId]||[]);
@@ -1548,11 +1561,18 @@ function renderTemplateFields(categoryId, values={}){
     (fields.some(([key])=>key==="concentration")
       ?'<p class="field-wide muted concentration-note">Elegí la denominación que aparece en la etiqueta del fabricante.</p>':"");
 }
+function readTemplateControlValue(field){
+  if(!field)return undefined;
+  if(field.type==="checkbox")return Boolean(field.checked);
+  if(field instanceof HTMLSelectElement&&field.multiple)return [...field.selectedOptions].map(option=>option.value);
+  if(field.type==="number")return field.value===""?"":Number(field.value);
+  return OLFACTORY_NOTE_FIELDS.has(field.name.slice(10))?serializeOlfactoryNotes(field.value):field.value;
+}
 function collectTemplateAttributeValues(){
   const values={};
   $("#attribute-fields").querySelectorAll('[name^="attribute:"]').forEach(field=>{
     const key=field.name.slice(10);
-    values[key]=OLFACTORY_NOTE_FIELDS.has(key) ? serializeOlfactoryNotes(field.value) : field.value;
+    values[key]=readTemplateControlValue(field);
   });
   return values;
 }
@@ -3498,13 +3518,16 @@ $("#product-form").addEventListener("change",clearProductFieldError);
 $("#product-form").addEventListener("submit",async event=>{
   event.preventDefault(); if(busy)return; busy=true;
   const form=event.currentTarget; const values=new FormData(form); const attributes={}; const prices={};
-  for(const [key,value] of values.entries()){
-    if(key.startsWith("attribute:")){
-      const field=key.slice(10);
-      if(value!==""||["topNotes","heartNotes","baseNotes"].includes(field)){
-        attributes[field]=field==="volumeMl"||field==="pieceCount"?Number(value):value;
-      }
-    }
+  const submittedTemplateId=String(values.get("categoryId")||"");
+  for(const [fieldKey,,fieldType] of resolveTemplateFieldTuples(submittedTemplateId)){
+    const control=form.elements["attribute:"+fieldKey];
+    const value=fieldType==="boolean" ? Boolean(control?.checked)
+      : fieldType==="multiselect" && control instanceof HTMLSelectElement
+        ? [...control.selectedOptions].map(option=>option.value)
+        : fieldType==="number" ? (control?.value===""||!control ? undefined : Number(control.value))
+        : control ? (OLFACTORY_NOTE_FIELDS.has(fieldKey)?serializeOlfactoryNotes(control.value):control.value)
+        : undefined;
+    if(value!==undefined&&(value!==""||["topNotes","heartNotes","baseNotes"].includes(fieldKey)))attributes[fieldKey]=value;
   }
   const priceCurrency=String(values.get("priceCurrency")||"");
   const priceAmount=values.get("priceAmount");
