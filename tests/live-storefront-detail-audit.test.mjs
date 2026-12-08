@@ -28,9 +28,7 @@ test("Live storefront catalog audit waits for real catalog readiness before samp
   assert.match(audit, /images\.every\(\(image\) => image\.complete\)/u);
 });
 
-import { readFile as readOtherFile } from "node:fs/promises";
-
-const settingsAudit = await readOtherFile(
+const settingsAudit = await readFile(
   new URL("../scripts/test-admin-storefront-settings.mjs", import.meta.url),
   "utf8"
 );
@@ -41,4 +39,19 @@ test("Admin storefront settings audit waits for catalog API completion before ch
   assert.match(settingsAudit, /payload\?\.success, true/u);
   assert.match(settingsAudit, /!\/cargando\/iu\.test\(count\)/u);
   assert.doesNotMatch(settingsAudit, /#catalog-count.*includes\(["']productos["']\)/u);
+});
+
+const storefrontScript = await readFile(
+  new URL("../public/assets/store.js", import.meta.url),
+  "utf8"
+);
+
+test("JB Advisor is visually suppressed while it overlaps catalog controls and recalculates after layout changes", () => {
+  assert.match(storefrontScript, /fab\.style\.visibility = obstructed \? "hidden" : ""/u);
+  assert.match(storefrontScript, /fab\.style\.pointerEvents = obstructed \? "none" : ""/u);
+  assert.match(storefrontScript, /new ResizeObserver\(scheduleAdvisorFabObstructionCheck\)/u);
+  assert.match(storefrontScript, /new MutationObserver\(/u);
+  assert.match(storefrontScript, /window\.addEventListener\("scroll", scheduleAdvisorFabObstructionCheck/u);
+  assert.match(storefrontScript, /window\.addEventListener\("resize", scheduleAdvisorFabObstructionCheck/u);
+  assert.match(storefrontScript, /document\.fonts\.ready\.then\(scheduleAdvisorFabObstructionCheck\)/u);
 });
