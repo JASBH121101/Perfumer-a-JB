@@ -182,7 +182,7 @@ Actualizar este documento al iniciar un bloque, después de avances sustanciales
 | 3 | Catálogo público, búsqueda, filtros y fichas multicategoría | **CERTIFICADO** — QA run `48148147187`, suite imagen/PDF `48148146998`, SHA de código `13dcf1e4646fbb2b9de5391a60015b35be4c6945`; cierre documental `78e04083fb8471895b14abe54c63539ab121af81` |
 | 4 | Modelo de pedidos públicos, ítems, eventos y estados | **CERTIFICADO** — PR #232, rama `feature/tienda-jb-block-4-order-domain`, SHA `0f9696dc39cf61dc7bf7caec33454bfbf8ac7cee`; JB Expert QA run `48154215816` SUCCESS (todos los pasos visuales/funcionales y de dependencias) |
 | 5 | Reservas de inventario, expiración y concurrencia | **CERTIFICADO** — PR #234, rama `feature/tienda-jb-block-5-inventory-reservations`, HEAD de código certificado `92b98a0faf0bd3ff3aa1c5c00202dbafe1797412`; JB Expert QA run `48158375804` SUCCESS y smoke API `48158375858` SUCCESS |
-| 6 | Integración del carrito, persistencia de solicitudes y WhatsApp | Pendiente |
+| 6 | Integración del carrito, persistencia de solicitudes y WhatsApp | **EN IMPLEMENTACIÓN / CERTIFICACIÓN PENDIENTE** — rama `feature/tienda-jb-block-6-cart-persisted-requests`, apilada sobre Bloque 5 certificado |
 | 7 | Bandeja administrativa y gestión del ciclo de pedidos | Pendiente |
 | 8 | Entregas, zonas, costos configurables y seguimiento | Pendiente |
 | 9 | Registro de pagos, conciliación y comprobantes | Pendiente |
@@ -979,3 +979,32 @@ El segundo workflow confirmó que QA-001 quedó corregida: la medición del cat�
 - `product-image-pdf-a4-evidence` — artifact ID `16213522819`, expira el 15 de diciembre de 2026 a las 20:57 UTC.
 
 **Protección de alcance:** `0022_inventory_reservations.sql` está versionada y **no aplicada a Neon**. No hubo escrituras en Neon/R2, cambios a `main`, despliegues de Pages/Worker ni fusiones. PR #232 (Bloque 4) y PR #234 (Bloque 5) permanecen abiertas en draft. El commit documental posterior no cambia el código cubierto por el SHA certificado.
+
+
+#### CHECKPOINT — Bloque 6 en implementación — 2026-12-08
+
+**Título:** Integración del carrito, persistencia de solicitudes y WhatsApp.
+
+**Dependencia:** Bloque 5 certificado (código base `92b98a0faf0bd3ff3aa1c5c00202dbafe1797412`). Rama apilada sobre `feature/tienda-jb-block-5-inventory-reservations`.
+
+**Rama de trabajo:** `feature/tienda-jb-block-6-cart-persisted-requests`. PR draft por abrir tras completar el primer paquete de implementación.
+
+**Implementación en curso:**
+- Carrito público persistente en el dispositivo, con validación de existencias/cantidades y recuperación tras recarga.
+- Formulario de contacto de la solicitud: nombre y WhatsApp obligatorios; correo, dirección e indicaciones opcionales.
+- Endpoint público `POST /api/public/orders` con validación de origen, límite de frecuencia, clave de idempotencia y protección contra manipulación de precios.
+- Persistencia transaccional de pedido, snapshots de productos/ítems y evento inicial; el precio y la publicación se verifican contra Neon, nunca se aceptan precios enviados por el navegador.
+- Migración `0023_public_order_customer_details.sql` para los datos de contacto de solicitudes.
+- WhatsApp se abre solo después de registrar la solicitud; el mensaje incluye referencia JB y aclara que todavía no es compra confirmada ni pago.
+- Solicitudes bajo pedido pueden registrarse como solicitudes; el pedido no reserva ni descuenta inventario en esta etapa.
+- Suite de repositorio, dominio, API y auditoría Chromium con fixture sintético del flujo persistir → WhatsApp.
+
+**Invariantes:**
+- La solicitud no crea una venta, no cobra, no reserva inventario y no modifica stock.
+- Precios, nombres y categoría son snapshots leídos desde el catálogo publicado en el servidor.
+- Los reintentos con la misma clave de idempotencia devuelven la solicitud existente.
+- No se registra un clic como mensaje enviado: el usuario debe confirmar el envío en WhatsApp.
+
+**Certificación:** pendiente. Ejecutar JB Expert QA integral y reparar/re-certificar cada fallo sobre el HEAD actualizado. No marcar el Bloque 6 certificado hasta que el run integral y smoke API terminen SUCCESS.
+
+**Protección:** `0023_public_order_customer_details.sql` solo está versionada; no se aplica a Neon. Sin escrituras en Neon/R2, sin despliegues, sin cambios a `main` y sin merge. Bloque 7 no inicia hasta certificar Bloque 6.
