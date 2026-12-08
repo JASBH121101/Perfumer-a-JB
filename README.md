@@ -348,3 +348,35 @@ Ningún bloque se considera terminado por el simple hecho de que el código comp
 - PR abierto como borrador para revisión y ejecución de validaciones; no está fusionado.
 - Consulta de ejecuciones asociadas al commit no devolvió workflow runs para eventos `pull_request` ni `push` al momento de esta actualización. Por ello, no existe todavía evidencia de suite CI, Playwright o Chromium en esta rama.
 - No se debe interpretar la apertura del PR como certificación. El estado permanece **EN CERTIFICACIÓN / BLOQUEADO POR EVIDENCIA DE QA PENDIENTE** hasta disponer de resultados verificables.
+
+
+#### Certificación y reparación — 2026-12-08 (CI run 48123817079)
+
+**Estado vigente del Bloque 1:** RE-CERTIFICANDO; todavía NO CERTIFICADO.
+
+**Evidencia de la ejecución CI asociada al PR #228:**
+- `JB Expert QA — Perfumería JB`: ejecución 48123817079, resultado global **failure**.
+- `Product Image Framing Tests`: ejecución 48123817065, **success**.
+- Auditoría independiente de dependencias: **success**.
+- Suite `node --test tests/*.test.mjs`: **770 aprobadas, 0 fallidas, 0 omitidas**.
+- Pruebas de contrato/migración y validación del bundle/configuración del Worker: **success**.
+- Chromium se instaló y las comprobaciones locales de comparación del navegador concluyeron; la ejecución falló después en la medición de la tienda real.
+
+**Incidencia QA-001 — espera prematura del catálogo (causa identificada en el script de medición):**
+- El script `scripts/measure-live-storefront.mjs` esperaba a que `#catalog-count` coincidiera con `/productos|no disponible/`. El texto inicial `Cargando productos…` ya contiene “productos”, por lo que la espera podía terminar antes de que concluyera la primera lectura de catálogo.
+- En la captura de la rama candidata, el conteo seguía en `Cargando productos…` y no había tarjetas cuando se tomaron las métricas. La respuesta GET inicial llegó posteriormente con HTTP 200, `success: true` y 4 productos; la búsqueda también respondió HTTP 200. Las imágenes quedaron todavía pendientes en el instante de la captura.
+- Esto demuestra que la comprobación tomó una muestra prematura; no demuestra por sí solo un fallo del Worker/API ni autoriza a declarar que toda la interfaz ya pasó.
+
+**Reparación aplicada en la rama del Bloque 1:**
+- `scripts/measure-live-storefront.mjs` ahora espera explícitamente la respuesta GET inicial del catálogo y verifica HTTP 200 + `success: true` antes de tomar métricas.
+- La espera del DOM ahora excluye el estado `Cargando`, en lugar de aceptar cualquier texto que contenga “productos”.
+- La captura de imágenes espera a que los elementos terminen de cargar (con límite de tiempo) antes de calcular el resultado.
+- Commit de reparación: `25b470c5aba51bee5b552b22833a9cc97dd278b9`.
+
+**Re-certificación pendiente tras la reparación:**
+- Repetir el workflow `JB Expert QA — Perfumería JB` sobre el nuevo commit.
+- Confirmar catálogo inicial disponible, tarjetas renderizadas, imágenes resueltas, detalle de producto y búsqueda en ambos viewports.
+- Confirmar que la suite Node y el test de encuadre PDF/imagen siguen aprobados en el nuevo commit.
+- Revisar las evidencias generadas por Chromium.
+
+**Regla de avance:** no iniciar el Bloque 2 hasta que el workflow del commit reparado finalice con éxito y la QA del Bloque 1 no conserve incidencias bloqueantes. El PR #228 permanece en borrador; `main` no se modifica y no se ejecutan migraciones ni despliegues.
