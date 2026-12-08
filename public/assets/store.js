@@ -1,4 +1,4 @@
-import { formatCatalogPrice, getCatalogCategoryLabel, getInspirationLabel, getProductTypeLabel } from "./catalog-options.js?v=20261204-fragrance-terms-v2";
+import { formatCatalogPrice, getCatalogCategoryLabel, getInspirationLabel, getProductTypeLabel } from "./catalog-options.js?v=20261204-fragrance-terms-v2";\nimport { applyStorefrontBrand, DEFAULT_STOREFRONT_BRAND } from "./storefront-brand.mjs?v=20261208-general-brand-v1";
 import { initializeProductImageLightbox } from "./product-image-lightbox.mjs?v=20261205-image-lightbox-v1";
 import { initializeProductHistoryNavigation } from "./product-history-navigation.mjs?v=20261204-search-history-v1";
 import { frameProductImages } from "./product-image-framing-ui.js?v=20261205-neutral-framing-v2";
@@ -12,7 +12,7 @@ import {
   hasShopifyCatalogRouteChanged,
   readShopifyCatalogRoute,
 } from "./shopify-catalog.mjs?v=20261203-shopify-navigation-v1";
-const $ = selector => document.querySelector(selector);
+const $ = selector => document.querySelector(selector);\nconst storefrontBrand = applyStorefrontBrand(DEFAULT_STOREFRONT_BRAND);
 initializeProductImageLightbox({ root: $("#product-grid") });
 initializeProductImageLightbox({ root: $("#product-detail") });
 const apiBaseUrl = String(globalThis.PERFUMERIA_CONFIG?.apiBaseUrl ?? "").trim();
@@ -135,7 +135,7 @@ function renderContacts(contacts = []) {
   const valid = contacts.filter(item => typeof item.phone === "string" && item.phone.replace(/\D/gu, "").length >= 8);
   container.innerHTML = valid.map(item => {
     const digits = item.phone.replace(/\D/gu, "");
-    const url = "https://wa.me/" + digits + "?text=" + encodeURIComponent("Hola, Perfumería JB. Me gustaría realizar una consulta.");
+    const url = "https://wa.me/" + digits + "?text=" + encodeURIComponent(storefrontBrand.contactMessage);
     return '<a class="button button-light" href="' + escapeHtml(url) + '" target="_blank" rel="noopener noreferrer">WhatsApp · ' + escapeHtml(item.label || "Consultar") + ' ↗</a>';
   }).join("");
   container.hidden = valid.length === 0;
@@ -202,7 +202,7 @@ function applyStorefrontSettings(settings = {}) {
   const subtitle = $("#storefront-campaign-subtitle");
   const badge = $("#storefront-campaign-badge");
   if (kicker) kicker.textContent = campaignDesign?.campaignKicker || "EDICIÓN ESPECIAL";
-  if (subtitle) subtitle.textContent = campaignDesign?.campaignSubtitle || "Una selección especial de Perfumería JB para esta temporada.";
+  if (subtitle) subtitle.textContent = campaignDesign?.campaignSubtitle || "Una selección especial para esta temporada.";
   if (badge) badge.textContent = campaignDesign?.campaignBadge || "SELECCIÓN JB";
   if (campaignDesign?.campaignMotif) banner.dataset.campaignMotif = campaignDesign.campaignMotif;
   else delete banner.dataset.campaignMotif;
@@ -453,10 +453,10 @@ async function copyShareText(value) {
 
 async function shareProduct(slug, name) {
   const url = buildShopifyProductShareUrl(location.href, slug);
-  const title = "Perfumería JB — " + String(name || "Producto");
+  const title = (storefrontBrand.name || storefrontBrand.shortName) + " — " + String(name || "Producto");
   if (typeof navigator.share === "function") {
     try {
-      await navigator.share({ title, text: "Conocé esta fragancia de Perfumería JB.", url });
+      await navigator.share({ title, text: "Conocé este producto de " + (storefrontBrand.name || storefrontBrand.shortName) + ".", url });
       return;
     } catch (error) {
       if (error?.name === "AbortError") return;
