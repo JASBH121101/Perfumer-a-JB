@@ -445,3 +445,21 @@ El segundo workflow confirmó que QA-001 quedó corregida: la medición del cat�
 **Estado del bloque:** **RE-CERTIFICANDO / NO CERTIFICADO** mientras falten las pruebas funcionales restantes, revisión de evidencias y conclusión exitosa del workflow principal. No iniciar Bloque 2 hasta cerrar este control.
 
 **Seguridad y alcance conservados:** `main` sin cambios; PR sin fusionar; sin migraciones, escrituras en Neon, publicaciones Pages/Worker, cambios de secretos ni despliegues.
+
+
+#### Checkpoint de re-certificación — 2026-12-08 18:13 UTC
+
+**Estado:** RE-CERTIFICANDO; Bloque 1 NO CERTIFICADO.
+
+- Rama: `feature/tienda-jb-block-1-identity`.
+- PR: [#228](https://github.com/JASBH121101/Perfumer-a-JB/pull/228), abierto como draft; sin merge.
+- Commit de código/documentación más reciente al registrar este checkpoint: `1035008bb397ee5bcfed9550780acc5526e18a8b`.
+- Workflow JB Expert QA #2557, run `48127202066`, ejecutado sobre el commit previo `4169b28eeb1756ea8d6d9d75311d17e75911f9ac`: terminó `cancelled`. No constituye certificación.
+- Auditoría independiente de dependencias: `success`.
+- Auditoría estática/visual: pasos de auditoría, Chromium y varios módulos completados; matriz visual de plantillas cancelada y recorridos posteriores omitidos. Evidencia incompleta.
+- Se solicitó reejecutar el job cancelado de auditoría visual (job `147693362408`); solicitud aceptada por GitHub. Resultado final todavía pendiente.
+- No se modificó `main`, Neon, R2, secretos, bindings ni producción. No se fusionó ni desplegó.
+
+**Criterio de salida:** repetir la certificación completa en el HEAD vigente, incluyendo Node, auditoría estática/contratos, bundle Worker sin despliegue, Playwright + Chromium en móvil/escritorio y recorridos afectados. Registrar resultados de cada job. Si el reintento aislado no reactiva los recorridos omitidos o no cubre el HEAD vigente, iniciar una ejecución integral nueva antes de certificar.
+
+**Siguiente paso:** revisar el resultado del job reintentado; reparar cualquier fallo reproducible, actualizar este README y volver a certificar. El Bloque 2 permanece pendiente hasta que el Bloque 1 quede certificado.
