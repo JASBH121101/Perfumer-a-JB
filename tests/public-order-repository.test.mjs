@@ -1,0 +1,187 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { PostgresPublicOrderRepository, PublicOrderProductError } from "../src/platform/postgres-public-order-repository.mjs";
+
+class FakeDatabase {
+  constructor(products = []) {
+    this.products = products;
+    this.orders = [];
+    this.items = [];
+    this.events = [];
+  }
+  prepare(sql) {
+    const database = this;
+    let values = [];
+    return {
+      sql,
+      bind(...args) { values = args; return this; },
+      async first() { return database.first(sql, values); },
+      async all() { return { success: true, results: database.all(sql, values) }; },
+      async run() { return database.run(sql, values); },
+    };
+  }
+  first(sql, values) {
+    if (sql.includes("SELECT id FROM public_orders WHERE idempotency_key")) {
+      return this.orders.find(row => row.idempotency_key === values[0]) || null;
+    }
+    if (sql.includes("FROM public_orders WHERE id = ?")) {
+      return this.orders.find(row => row.id === values[0]) || null;
+    }
+    return null;
+  }
+  all(sql, values) {
+    if (sql.includes("FROM products p INNER JOIN product_prices")) {
+      const ids = values.slice(0, -1).map(String);
+      const currency = values.at(-1);
+      return this.products.filter(row => ids.includes(String(row.id)) && row.currency_code === currency && ["active", "published"].includes(row.status));
+    }
+    if (sql.includes("FROM public_order_items WHERE order_id")) {
+      return this.items.filter(row => row.order_id === values[0]);
+    }
+    if (sql.includes("FROM public_order_events WHERE order_id")) {
+      return this.events.filter(row => row.order_id === values[0]);
+    }
+    return [];
+  }
+  async run(sql, values) {
+    if (sql.startsWith("INSERT INTO public_orders")) {
+      if (this.orders.some(row => row.idempotency_key === values[1])) {
+        return { success: true, meta: { changes: 0 }, results: [] };
+      }
+      const row = {
+        id: values[0], idempotency_key: values[1], status: values[2], currency_code: values[3],
+        subtotal_minor: values[4], total_minor: values[5], created_at: values[6], updated_at: values[7],
+        customer_name: values[8], customer_phone: values[9], customer_email: values[10],
+        delivery_address: values[11], customer_note: values[12],
+      };
+      this.orders.push(row);
+      return { success: true, meta: { changes: 1 }, results: [{ id: row.id }] };
+    }
+    if (sql.startsWith("INSERT INTO public_order_items")) {
+      const row = {
+        id: values[0], order_id: values[1], product_id: values[2], product_name_snapshot: values[3],
+        category_id_snapshot: values[4], sku_snapshot: values[5], quantity: values[6],
+        currency_code: values[7], unit_price_minor: values[8], line_total_minor: values[9], created_at: values[10],
+      };
+      if (!this.orders.some(order => order.id === values[1] && order.idempotency_key === values[12])) {
+        return { success: true, meta: { changes: 0 }, results: [] };
+      }
+      this.items.push(row);
+      return { success: true, meta: { changes: 1 }, results: [] };
+    }
+    if (sql.startsWith("INSERT INTO public_order_events")) {
+      const row = {
+        id: values[0], order_id: values[1], sequence: values[2], from_status: values[3],
+        to_status: values[4], actor_type: values[5], actor_id: values[6], reason: values[7],
+        metadata_json: values[8], created_at: values[9],
+      };
+      this.events.push(row);
+      return { success: true, meta: { changes: 1 }, results: [] };
+    }
+    return { success: true, meta: { changes: 1 }, results: [] };
+  }
+  async batch(statements, { validateResults } = {}) {
+    const snapshot = {
+      orders: structuredClone(this.orders),
+      items: structuredClone(this.items),
+      events: structuredClone(this.events),
+    };
+    try {
+      const results = [];
+      for (const statement of statements) results.push(await this.run(statement.sql, statement.values || []));
+      if (typeof validateResults === "function") await validateResults(results);
+      return results;
+    } catch (error) {
+      this.orders = snapshot.orders;
+      this.items = snapshot.items;
+      this.events = snapshot.events;
+      throw error;
+    }
+  }
+}
+
+function product(overrides = {}) {
+  return {
+    id: "product-1", sku: "JB-001", name: "Amber Night", catalog_category_id: "cat-1",
+    status: "published", stock_quantity: 5, attributes_json: JSON.stringify({ availabilityMode: "automatic" }),
+    amount_minor: 12500, currency_code: "NIO", minor_unit: 2,
+    ...overrides,
+  };
+}
+function request(overrides = {}) {
+  return {
+    idempotencyKey: "jb-order-idempotency-001",
+    currencyCode: "NIO",
+    customer: { name: "Jared Blanco", phone: "+505 8888 7777" },
+    items: [{ productId: "product-1", quantity: 2, unitPriceMinor: 1 }],
+    ...overrides,
+  };
+}
+
+test("public order persistence snapshots server prices and customer details in one transaction", async () => {
+  const db = new FakeDatabase([product()]);
+  let id = 0;
+  const repository = new PostgresPublicOrderRepository(db, {
+    idFactory: () => "order-id-" + (++id),
+    clock: () => new Date("2026-12-08T21:00:00.000Z"),
+  });
+  const order = await repository.createOrder(request());
+  assert.equal(order.status, "received");
+  assert.equal(order.totalMinor, 25000, "Client-supplied price must be ignored");
+  assert.equal(order.items[0].unitPriceMinor, 12500);
+  assert.equal(order.items[0].quantity, 2);
+  assert.equal(order.customer.phone, "+50588887777");
+  assert.equal(order.events.length, 1);
+  assert.equal(db.orders.length, 1);
+  assert.equal(db.items.length, 1);
+  assert.equal(db.events.length, 1);
+});
+
+test("public order idempotency returns the original persisted request without duplicates", async () => {
+  const db = new FakeDatabase([product()]);
+  let id = 0;
+  const repository = new PostgresPublicOrderRepository(db, { idFactory: () => "order-id-" + (++id) });
+  const first = await repository.createOrder(request());
+  const retry = await repository.createOrder(request());
+  assert.equal(retry.id, first.id);
+  assert.equal(db.orders.length, 1);
+  assert.equal(db.items.length, 1);
+  assert.equal(db.events.length, 1);
+});
+
+test("public order rejects unpublished, unavailable and insufficient-stock products", async () => {
+  const unpublished = new FakeDatabase([product({ status: "draft" })]);
+  const repository = new PostgresPublicOrderRepository(unpublished);
+  await assert.rejects(repository.createOrder(request()), PublicOrderProductError);
+
+  const outOfStock = new FakeDatabase([product({
+    stock_quantity: 0,
+    attributes_json: JSON.stringify({ availabilityMode: "manual", availability: "out_of_stock" }),
+  })]);
+  await assert.rejects(new PostgresPublicOrderRepository(outOfStock).createOrder(request()), PublicOrderProductError);
+
+  const insufficient = new FakeDatabase([product({ stock_quantity: 1 })]);
+  await assert.rejects(new PostgresPublicOrderRepository(insufficient).createOrder(request()), PublicOrderProductError);
+});
+
+test("public order accepts explicit on-order products without pretending to reserve stock", async () => {
+  const db = new FakeDatabase([product({
+    stock_quantity: 0,
+    attributes_json: JSON.stringify({ availabilityMode: "manual", availability: "on_order" }),
+  })]);
+  const repository = new PostgresPublicOrderRepository(db);
+  const order = await repository.createOrder(request());
+  assert.equal(order.status, "received");
+  assert.equal(db.orders.length, 1);
+  assert.equal(db.products[0].stock_quantity, 0);
+});
+
+test("public order rejects invalid customer data and unsupported currency before persistence", async () => {
+  const db = new FakeDatabase([product()]);
+  const repository = new PostgresPublicOrderRepository(db);
+  await assert.rejects(repository.createOrder(request({
+    customer: { name: "Jared", phone: "123" },
+  })), TypeError);
+  await assert.rejects(repository.createOrder(request({ currencyCode: "EUR" })), PublicOrderProductError);
+  assert.equal(db.orders.length, 0);
+});
