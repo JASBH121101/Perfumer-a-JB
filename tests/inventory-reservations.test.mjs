@@ -98,8 +98,8 @@ test("owner-only API exposes reserve, extend, release, commit, expiry and verifi
   for (const route of [
     "/api/admin/inventory-reservations",
     "/api/admin/inventory-reservations/expire-due",
-    "/api/admin/inventory-reservations/orders/",
     "extend", "release", "commit", "return-pending", "restock",
   ]) assert.ok(worker.includes(route), "missing route or action " + route);
+  assert.match(worker, /reservationOrderMatch = pathname\\.match/u);
   assert.match(worker, /assertSameOrigin\(request, url, env\)/u);
 });
