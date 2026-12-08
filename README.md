@@ -118,7 +118,7 @@ Ver `docs/fragrance-advisor.md` para arquitectura y limitaciones.
 
 ## Evolución planificada: Tienda JB (multicategoría)
 
-> **Estado de esta sección:** planificación aprobada; el Bloque 1 todavía no está implementado. Esta sección registra decisiones y avances de la evolución comercial. No sustituye la documentación técnica histórica anterior, que describe el estado existente de Perfumería JB.
+> **Estado de esta sección:** evolución en curso. El Bloque 1 está en re-certificación sobre la rama `feature/tienda-jb-block-1-identity`; los bloques siguientes permanecen pendientes hasta que se cierre la certificación de sus dependencias. Esta sección registra decisiones y avances de la evolución comercial. No sustituye la documentación técnica histórica anterior, que describe el estado existente de Perfumería JB.
 
 ### Objetivo general
 
@@ -177,7 +177,7 @@ Actualizar este documento al iniciar un bloque, después de avances sustanciales
 
 | Bloque | Alcance | Estado |
 |---|---|---|
-| 1 | Identidad configurable y desacoplamiento de la marca especializada en perfumería | Planificado; implementación pendiente |
+| 1 | Identidad configurable y desacoplamiento de la marca especializada en perfumería | En re-certificación; QA run 48127202066 en curso |
 | 2 | Categorías, plantillas y atributos de producto generalizados | Pendiente |
 | 3 | Catálogo público, búsqueda, filtros y fichas multicategoría | Pendiente |
 | 4 | Modelo de pedidos públicos, ítems, eventos y estados | Pendiente |
@@ -409,3 +409,39 @@ El segundo workflow confirmó que QA-001 quedó corregida: la medición del cat�
 - Commit de la prueba de regresión: `36f673721121ed088c17c5e8e518dd9f9f2f3bac`.
 
 **Re-certificación siguiente:** repetir el workflow completo con el último SHA de la rama. El Bloque 1 permanece **RE-CERTIFICANDO / NO CERTIFICADO** hasta que el test Admin→catálogo y todos los pasos visuales/funcionales posteriores finalicen en éxito. No iniciar Bloque 2 antes de ese resultado.
+
+
+#### CHECKPOINT — Re-certificación del Bloque 1 — 2026-12-08
+
+**Código bajo prueba:** `4169b28eeb1756ea8d6d9d75311d17e75911f9ac`  
+**Rama:** `feature/tienda-jb-block-1-identity`  
+**PR:** [#228](https://github.com/JASBH121101/Perfumer-a-JB/pull/228)  
+**Workflow principal:** [JB Expert QA run 48127202066](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48127202066) — ejecución #2557.  
+**Workflow auxiliar:** [Product Image Framing Tests run 48127202027](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48127202027) — ejecución #634, **SUCCESS**.
+
+**Evidencia verificada al registrar este checkpoint:**
+- Auditoría independiente de dependencias: **SUCCESS**.
+- Suite Node `node --test tests/*.test.mjs`: paso completado correctamente.
+- Pruebas de contrato y migración: **SUCCESS**.
+- Validación de configuración y bundle del Worker mediante dry-run: **SUCCESS**; no hubo despliegue.
+- Auditoría estática del proyecto con JB Expert QA: **SUCCESS**.
+- Instalación de Chromium: **SUCCESS**.
+- Comparación de rendimiento y accesibilidad con Chromium: **SUCCESS**.
+- Medición de la tienda pública con API real, solo GET: **SUCCESS**.
+- Auditoría responsive/accesibilidad del catálogo público: **SUCCESS**.
+- Auditoría responsive/accesibilidad del Admin simulado: **SUCCESS**.
+- Matriz responsive de los siete módulos del Admin: **SUCCESS**.
+- Auditoría funcional de navegación fija del Admin: **SUCCESS**.
+- Auditoría de instalación PWA y fallback offline: **SUCCESS**.
+- Prueba funcional Admin → configuración de tienda → catálogo público (regresión QA-002): **SUCCESS**.
+- Auditoría funcional móvil del Admin: **EN EJECUCIÓN** al registrar este checkpoint.
+- No se habían registrado pasos fallidos en el workflow vigente.
+
+**Incidencias previas y tratamiento:**
+- QA-001: espera prematura del catálogo en la medición real; reparada y cubierta por prueba de regresión.
+- QA-002: espera prematura del catálogo al validar la plantilla desde el Admin; reparada con espera explícita del GET inicial y prueba de regresión. La prueba funcional corregida pasó en la ejecución #2557.
+- Los workflows anteriores cancelados no se consideran certificación. Solo cuenta la ejecución completa del SHA indicado arriba.
+
+**Estado del bloque:** **RE-CERTIFICANDO / NO CERTIFICADO** mientras falten las pruebas funcionales restantes, revisión de evidencias y conclusión exitosa del workflow principal. No iniciar Bloque 2 hasta cerrar este control.
+
+**Seguridad y alcance conservados:** `main` sin cambios; PR sin fusionar; sin migraciones, escrituras en Neon, publicaciones Pages/Worker, cambios de secretos ni despliegues.
