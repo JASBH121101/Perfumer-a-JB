@@ -673,3 +673,15 @@ El segundo workflow confirmó que QA-001 quedó corregida: la medición del cat�
 - Siguiente paso: ejecutar nuevamente JB Expert QA y la suite de imagen/PDF sobre el HEAD actualizado; confirmar que la matriz visual completa y las pruebas posteriores terminen sin fallos ni omisiones.
 
 **Protección de alcance:** PR #229/#230 continúan abiertas en draft y sin fusionar. Sin despliegue, sin cambios a `main`, sin escrituras en Neon/R2 y sin aplicar la migración `0020_product_templates.sql`.
+
+#### CHECKPOINT — Bloque 2 / actualización de expectativas tras el cambio de caché — 2026-12-08
+
+**Estado:** REPARACIÓN DE PRUEBAS APLICADA / CERTIFICACIÓN PENDIENTE.
+
+- El workflow integral iniciado tras la reparación visual evaluó el HEAD `bec8f06fa22f8277bcc947c2de9afe1c571fca8c`; la auditoría JB Expert QA seguía en curso al revisar.
+- Product Image Framing Tests run `48141073206`: **FAILURE**, 157/161 pruebas aprobadas y 4 fallidas. Las cuatro fallas eran expectativas obsoletas de la URL de caché CSS anterior, no fallos funcionales: una en `tests/admin-form.test.mjs`, una en `tests/catalog-pdf.test.mjs` y dos en `tests/public-storefront-experience.test.mjs`.
+- Se actualizaron las cuatro expectativas para validar `styles.css?v=20261208-advisor-desktop-clearance-v1`, que corresponde al activo actual. No se relajaron criterios de producto ni QA.
+- Commits de actualización: `3e8041cf55800efe0ae32b78b5604e809c3cac28`, `05d35c4bb66c13bae862b25199d734f560b04b23`, `3d2ce996c8b8eccbcdddaabe7f498c7821cc48b1`.
+- Próximo paso: volver a ejecutar la suite de imagen/PDF y la certificación JB Expert QA sobre el HEAD con las cuatro expectativas actualizadas. La matriz visual debe confirmar que el asesor ya no se superpone a los filtros en escritorio y tema oscuro.
+
+**Protección de alcance:** PR #229/#230 siguen abiertas en draft y sin fusionar. Sin despliegue, sin cambios a `main`, sin escrituras en Neon/R2 y sin aplicar `0020_product_templates.sql`.
