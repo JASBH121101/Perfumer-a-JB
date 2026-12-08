@@ -346,9 +346,9 @@ test("multicategory product cards and detail use neutral fallbacks instead of pe
 });
 
 test("related products are ranked with multicategory signals, not fragrance-only olfactory fields", () => {
-  assert.match(detailPage, /const sameCategory = Boolean\\(sourceCategory && normalize\\(item\\.categoryName\\) === sourceCategory\\)/u);
-  assert.match(detailPage, /const sameType = Boolean\\(sourceType && normalize\\(item\\.productType\\) === sourceType\\)/u);
-  assert.match(detailPage, /const sameBrand = Boolean\\(sourceBrand && normalize\\(attrs\\.brand\\) === sourceBrand\\)/u);
-  assert.match(detailPage, /sharedTags \\* 2/u);
+  assert.ok(detailPage.includes("const sameCategory = Boolean(sourceCategory && normalize(item.categoryName) === sourceCategory)"));
+  assert.ok(detailPage.includes("const sameType = Boolean(sourceType && normalize(item.productType) === sourceType)"));
+  assert.ok(detailPage.includes("const sameBrand = Boolean(sourceBrand && normalize(attrs.brand) === sourceBrand)"));
+  assert.ok(detailPage.includes("sharedTags * 2"));
   assert.doesNotMatch(detailPage, /sameFamily|olfactoryFamily/u);
 });
