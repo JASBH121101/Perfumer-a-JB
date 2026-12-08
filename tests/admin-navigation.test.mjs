@@ -10,7 +10,7 @@ const historyScript = await readFile(new URL("../public/assets/product-history-n
 const navigationScript = await readFile(new URL("../public/assets/admin-navigation.js", import.meta.url), "utf8");
 const styles = await readFile(new URL("../public/assets/styles.css", import.meta.url), "utf8");
 
-const modules = ["home", "catalog", "sales", "expenses", "credits", "pdf", "settings"];
+const modules = ["home", "sales", "orders", "catalog", "credits", "expenses", "pdf", "settings"];
 const existingHooks = [
   "setup-panel", "login-panel", "dashboard", "export-json", "export-csv", "verify-catalog-backup", "catalog-backup-file", "logout-button",
   "pdf-availability", "pdf-classification", "pdf-product-type", "pdf-category", "preview-pdf",
@@ -25,7 +25,7 @@ const existingHooks = [
   "product-image-gallery", "image-upload-status", "retry-photo-uploads", "editor-message"
 ];
 
-test("Admin exposes seven navigation controls and matching labelled regions", () => {
+test("Admin exposes eight navigation controls and matching labelled regions", () => {
   for (const module of modules) {
     assert.match(html, new RegExp('data-admin-nav="' + module + '"'));
     assert.match(html, new RegExp('data-admin-panel="' + module + '"'));
@@ -33,7 +33,7 @@ test("Admin exposes seven navigation controls and matching labelled regions", ()
   assert.match(html, /aria-label="Secciones de administración"/);
   assert.match(html, /id="admin-panel-home"[^>]*data-admin-panel="home"[^>]*role="region" aria-labelledby="admin-nav-home"/u);
   for (const module of modules) assert.match(html, new RegExp(`data-admin-panel="${module}"[^>]*role="region" aria-labelledby="admin-nav-${module}"`));
-  assert.match(html, /admin-navigation\.js\?v=20261130-finance-operations-v1/);
+  assert.match(html, /admin-navigation\.js\?v=20261208-admin-orders-v1/);
   assert.equal((html.match(/admin-navigation\.js/g) || []).length, 1);
   assert.match(html, /styles\.css\?v=\d{8}-[a-z0-9-]+/u);
 });
