@@ -629,3 +629,18 @@ El segundo workflow confirmó que QA-001 quedó corregida: la medición del cat�
 **Siguiente control:** verificar nueva ejecución automática sobre el HEAD reparado; revisar el resultado completo de Product Image Framing/PDF y del job integral JB Expert QA. Si aparece un defecto reproducible de aplicación, corregirlo y volver a certificar. No marcar el Bloque 2 como aprobado mientras falte un job obligatorio o existan pruebas fallidas/omitidas.
 
 **Protección de alcance:** PR #229 y PR auxiliar #230 siguen abiertos en draft; sin merge. La migración `0020_product_templates.sql` sigue sin ejecutarse. Sin escrituras en Neon/R2, sin despliegue y sin modificaciones a `main`.
+
+
+#### CHECKPOINT — Bloque 2 / reparación de superposición del asesor — 2026-12-08
+
+**Estado:** REPARACIÓN APLICADA / CERTIFICACIÓN PENDIENTE.
+
+- Ejecución integral revisada: JB Expert QA run `48136652949`, PR auxiliar #230, HEAD de merge evaluado `77dffb59c7c6985e2c48d1743bf73b19c91c4963` (incluye el HEAD de aplicación `aaa9174635150700c52e145d4fe86bb62acdd293`).
+- La suite principal terminó **FAILURE** en `scripts/audit-storefront-variants.mjs`: una superposición del botón flotante Asesor JB con `#availability-filter-wrap`, plantilla `classic`, campaña `none`, viewport desktop, tema light.
+- Comprobaciones previas satisfactorias: auditoría estática, contratos/migración, Worker dry-run, Chromium, rendimiento/accesibilidad, medición API solo GET, catálogo responsive, Admin responsive, matriz de siete módulos, navegación fija, PWA, configuración sintética y auditoría funcional móvil del Admin (59 checks, 0 fallos).
+- Las pruebas posteriores al fallo visual quedaron omitidas; por tanto, la ejecución no certifica el Bloque 2.
+- Causa técnica abordada: el control de obstrucción del botón Asesor se ejecutaba al cargar, al hacer scroll y al redimensionar, pero no observaba las mutaciones/reflujos asíncronos del catálogo que pueden mover los filtros después de la comprobación inicial.
+- Reparación: se añadió un `MutationObserver` limitado a `#catalogo` para volver a programar la comprobación cuando cambian nodos, visibilidad, clases o estilos de controles del catálogo. La lógica existente sigue ocultando el botón cuando invade un control o acción de producto; no se desactiva la auditoría ni se modifica su criterio.
+- Se versionó la URL de `styles.css` en `public/index.html` para evitar reutilizar una caché anterior.
+- Esta reparación está en la rama del Bloque 2; requiere una nueva ejecución integral de QA sobre el nuevo HEAD.
+- Sin cambios en `main`, sin merge, sin despliegue, sin escrituras en Neon/R2 y sin aplicación de migraciones.

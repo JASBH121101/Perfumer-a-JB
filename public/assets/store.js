@@ -181,6 +181,19 @@ function scheduleAdvisorFabObstructionCheck() {
 }
 window.addEventListener("scroll", scheduleAdvisorFabObstructionCheck, { passive: true });
 window.addEventListener("resize", scheduleAdvisorFabObstructionCheck, { passive: true });
+// Catalogue controls are populated and reflowed asynchronously after the initial
+// page load. Re-check the fixed advisor whenever that layout changes so it never
+// obscures a filter or a product action.
+const catalogueLayoutRoot = $("#catalogo");
+if (catalogueLayoutRoot && typeof MutationObserver !== "undefined") {
+  const catalogueLayoutObserver = new MutationObserver(scheduleAdvisorFabObstructionCheck);
+  catalogueLayoutObserver.observe(catalogueLayoutRoot, {
+    childList: true,
+    subtree: true,
+    attributes: true,
+    attributeFilter: ["hidden", "class", "style"],
+  });
+}
 function applyStorefrontSettings(settings = {}) {
   const allowedTemplates = new Set(["classic", "editorial", "luxury", "modern"]);
   const allowedCampaigns = new Set([
