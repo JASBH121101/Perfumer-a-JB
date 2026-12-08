@@ -714,3 +714,16 @@ El segundo workflow confirmó que QA-001 quedó corregida: la medición del cat�
 **Ejecución vigente al registrar este checkpoint:** JB Expert QA run `48143558589`, SHA `eb7052a92d0537063c825236a2fe41350439706f`. Dependencias, contratos/migraciones, Worker dry-run, auditoría estática, rendimiento/accesibilidad, medición de tienda API GET-only, auditorías responsive/funcionales Admin y catálogo, matriz visual y flujo comercial finalizaron en **SUCCESS**. La auditoría visual A4 del catálogo PDF seguía en ejecución al último sondeo. Product Image Framing Tests run `48143558709` y Production API smoke run `48143558561`: **SUCCESS**.
 
 **Protección de alcance:** no fusionar PR #229/#230, no desplegar, no modificar `main`, no ejecutar migraciones en Neon ni escribir en Neon/R2 sin autorización explícita.
+
+
+#### CIERRE DE CERTIFICACIÓN — Bloque 2 — 2026-12-08
+
+**Estado:** CERTIFICACIÓN INTEGRAL APROBADA.
+
+- JB Expert QA run `48143558589`, SHA evaluado `eb7052a92d0537063c825236a2fe41350439706f`: **SUCCESS**. Los dos jobs terminaron correctamente; incluida la auditoría visual A4 PDF que estaba pendiente en el checkpoint anterior.
+- Product Image Framing Tests run `48143558709`: **SUCCESS**.
+- Production API smoke test run `48143558561`: **SUCCESS**.
+- Las auditorías obligatorias de contratos/migraciones, Worker dry-run, QA estático, dependencias, rendimiento/accesibilidad, responsive, Admin, catálogo, matriz de plantillas/campañas, navegación, flujo comercial WhatsApp/PDF y PDF A4 finalizaron sin fallos.
+- Política de recertificación selectiva documentada en este README. Commit de documentación: `8402fc74ccb8e8ca39bb9e75144330279566aecb`.
+
+**Bloque 2 certificado.** Esto no autoriza fusión ni despliegue: PR #229/#230 siguen sin fusionar; no se modifica `main`; migración `0020_product_templates.sql` no aplicada; sin escrituras en Neon/R2.
