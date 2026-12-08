@@ -825,3 +825,42 @@ El segundo workflow confirmó que QA-001 quedó corregida: la medición del cat�
 **Siguiente paso obligatorio:** ejecutar certificación integral en el HEAD con ambas reparaciones. No declarar Bloque 3 certificado hasta que JB Expert QA, las suites de imagen/PDF y las auditorías responsive/funcionales/visuales terminen satisfactoriamente. Los fallos nuevos se aislarán por log y se corregirán antes de reejecutar.
 
 **No se ha fusionado ni desplegado.** No se modifica `main`, Neon, R2 ni migraciones.
+
+
+#### CERTIFICACIÓN FINAL — Bloque 3 — 2026-12-08
+
+<badge color="success">CERTIFICADO</badge>
+
+**HEAD certificado:** `13dcf1e4646fbb2b9de5391a60015b35be4c6945`
+
+**Ejecuciones oficiales sobre el mismo SHA:**
+- JB Expert QA — run [48148147187](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48148147187): **SUCCESS**. Jobs completados: auditoría estática/visual opcional y auditoría independiente de dependencias; ambos SUCCESS.
+- Product Image Framing Tests — run [48148146998](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48148146998): **SUCCESS**.
+- Suite de contratos y migraciones: SUCCESS.
+- Validación de configuración y bundle del Worker en modo dry-run: SUCCESS.
+- Comparación de rendimiento/accesibilidad con Chromium: SUCCESS.
+- Medición del storefront publicado mediante solicitudes GET: SUCCESS; no se realizaron escrituras.
+- Auditoría responsive y accesibilidad del catálogo público: SUCCESS.
+- Auditoría responsive y accesibilidad del Admin simulado: SUCCESS.
+- Matriz responsive de los siete módulos Admin: SUCCESS.
+- Navegación fija Admin: SUCCESS.
+- PWA instalable y fallback offline: SUCCESS.
+- Configuración de tienda sintética: SUCCESS.
+- Auditoría funcional móvil Admin (navegación, formularios, exportaciones y sesión): SUCCESS.
+- Matriz visual de plantillas/campañas del catálogo: SUCCESS.
+- Auditoría funcional del catálogo, configuraciones y contactos: SUCCESS.
+- Auditoría de navegación e historial público: SUCCESS.
+- Auditoría comercial del catálogo (pedido WhatsApp y PDF): SUCCESS.
+- Auditoría visual A4 del PDF con datos sintéticos: SUCCESS.
+- Suite de imágenes/PDF: SUCCESS.
+
+**Evidencias conservadas como artefactos de Actions:**
+- `perfumeria-jb-qa-reports` — artifact ID `16208932249` (reportes y evidencias visuales).
+- `product-image-pdf-a4-evidence` — artifact ID `16208847354` (evidencia PDF A4).
+- Retención según GitHub Actions; descargar/conservar antes de su expiración.
+
+**Reparaciones que quedaron cubiertas por esta certificación:** preservación de audiencia normalizada y orden de productos relacionados; expectativa del cache-buster del storefront; aserciones de regresión multicategoría.
+
+**Estado de entrega:** Bloque 3 certificado en su rama y PR #231. PR permanece abierta en draft; no se ha fusionado. No hay despliegue ni cambios a `main`. La migración `0020_product_templates.sql` continúa sin aplicar y no se han realizado escrituras en Neon/R2.
+
+**Siguiente paso:** esperar autorización expresa antes de iniciar Bloque 4 o fusionar la PR. El Bloque 3 no requiere más correcciones según las ejecuciones certificadas indicadas.
