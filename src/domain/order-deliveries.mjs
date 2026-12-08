@@ -201,8 +201,8 @@ export function transitionDelivery(delivery, {
     throw new TypeError("A public delivery event requires a safe public message");
   }
   if (isPublic && (
-    /[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/iu.test(normalizedPublicMessage) ||
-    /(?:\\+?\\d[\\s().-]*){8,15}/u.test(normalizedPublicMessage)
+    /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/iu.test(normalizedPublicMessage) ||
+    /(?:\+?\d[\s().-]*){8,15}/u.test(normalizedPublicMessage)
   )) {
     throw new TypeError("Public delivery messages must not contain phone numbers or email addresses");
   }
