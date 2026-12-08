@@ -1303,3 +1303,28 @@ El segundo workflow confirmó que QA-001 quedó corregida: la medición del cat�
 **Pendiente:** revisar el resultado de run `48191013493`; si falla, abrir logs del job/step exacto, registrar causa y reparar; volver a lanzar solo ese job o suite y las regresiones directamente relacionadas. Completar después los steps de Chromium/responsive/funcionales que aún no tengan evidencia vigente. Mantener PR #239 en draft, sin merge ni despliegue.
 
 **Protección:** no se modificó `main`, no se desplegó Pages/Worker, no se aplicó `0024` a Neon, no hubo escrituras en Neon/R2 ni cambios de secretos/bindings.
+
+
+#### CHECKPOINT — Bloque 8 / fallo de contratos, corrección de regex e integración con el ciclo comercial — 2026-12-08
+
+**Estado:** IMPLEMENTACIÓN AVANZADA / QA DEL HEAD ACTUAL EN CURSO; NO CERTIFICADO.
+
+**Fallo localizado en la segunda ejecución:**
+- JB Expert QA push run `48191013493` (run #2700), job `147918562223`, step `Ejecutar pruebas de contrato y migración`: **FAILURE**.
+- Resultado Node: **842/843 PASS**, 1 FAIL. Único fallo: `tests/order-deliveries.test.mjs`, prueba `public delivery event messages reject phone numbers and email addresses`.
+- Causa raíz confirmada: los patrones de teléfono/correo en `src/domain/order-deliveries.mjs` quedaron doblemente escapados en el literal regex y no detectaban los datos de prueba. El control existía, pero su expresión no coincidía con los valores.
+- Reparación: se corrigieron los escapes para detectar direcciones de correo y secuencias telefónicas. Commit: `a57a0f9f13dc379232a477ab0327f575c332f89b`.
+- Auditoría de dependencias en el run #2700: **SUCCESS**. El job de QA se detuvo en Node, de modo que los steps posteriores quedaron sin resultado; no se presume éxito para Chromium, responsive o PDF en esa corrida.
+
+**Integración funcional adicional cerrada antes del siguiente QA:**
+- `src/worker/index.mjs`: el pedido comercial no puede pasar a `awaiting_customer_acceptance` ni a `accepted` sin una cotización logística persistida; no puede pasar a `in_transit` sin que la entrega esté `dispatched`; no puede pasar a `delivered` hasta que la entrega logística esté `delivered`. Se mantienen además las protecciones de reserva/compromiso/reposición del Bloque 7. Commit: `48242ee58f7a8ae7c740922ced619f379d8046be`.
+- `public/assets/admin-public-orders.js`: el Admin oculta las transiciones comerciales hasta que se cumplan esos prerrequisitos; el mensaje WhatsApp de cotización incluye subtotal de productos, costo de entrega, total estimado y una aclaración de que el pedido aún requiere confirmación y no constituye venta ni pago. El subtotal persistido de productos no se altera. Commit: `40e013074d4ab870ea9506707890fc27fd7aebbd`; ajuste de gating UI: `15ba56ff621d0d01de58563841da66dccca91321`.
+- `tests/order-deliveries.test.mjs`: contratos para requisitos de cotización/despacho/entrega y desglose comercial enviado por WhatsApp. Commits: `4e2772039c114b1b662cdb1b0f5590b06ce456e1`, `e89985e407cd657044671817d8d6ba84e1c0626e`, `c9a3565d272df3b150ff768dd2144c34b5c7977b`.
+
+**Revalidación vigente:**
+- HEAD de código: `c9a3565d272df3b150ff768dd2144c34b5c7977b`.
+- JB Expert QA push run `48191491208` (run #2715): **QUEUED** al momento de este checkpoint.
+- Las corridas intermedias `48191303387` (push) y `48191312334` (PR) fueron canceladas por la regla de concurrencia al recibirse nuevos commits. No se cuentan como certificaciones. En SHA anterior `a57a0f9`, el smoke API y Product Image/PDF figuraron SUCCESS, pero no se transfieren automáticamente al HEAD actual porque después se modificó el Worker y el Admin.
+- Verificar todos los jobs del run #2715 y registrar sus resultados exactos. Ante un fallo, reparar causa raíz y validar únicamente el job/suite afectado y las regresiones relacionadas.
+
+**Estado de fusión y datos:** PR #239 continúa draft y sin merge. No despliegues; migración `0024` no aplicada a Neon. Sin escrituras en Neon/R2 ni cambios de secretos/bindings.
