@@ -899,6 +899,21 @@
               <div><p class="eyebrow">PRESENTACIÓN</p><h2 id="storefront-settings-title">Diseño de la tienda</h2></div>
             </div>
             <form id="storefront-form" class="form-grid">
+              <div class="field-wide storefront-brand-fields">
+                <p class="eyebrow">IDENTIDAD DE MARCA</p>
+                <div class="form-grid">
+                  <label>Emblema
+                    <input id="storefront-brand-mark" name="brandMark" maxlength="8" value="JB" required autocomplete="off">
+                  </label>
+                  <label>Nombre comercial (opcional)
+                    <input id="storefront-brand-name" name="brandName" maxlength="80" placeholder="Dejar vacío para mostrar solo JB" autocomplete="organization">
+                  </label>
+                  <label class="field-wide">Mensaje comercial
+                    <input id="storefront-brand-tagline" name="brandTagline" maxlength="120" value="Calidad, elegancia y selección." autocomplete="off">
+                  </label>
+                </div>
+                <p class="muted">El nombre comercial puede quedar vacío hasta que elijas uno definitivo. El emblema JB seguirá identificando la tienda.</p>
+              </div>
               <label>Plantilla
                 <select id="storefront-template" name="template">
                   <option value="classic">JB Clásica — habitual</option>
