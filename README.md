@@ -182,7 +182,7 @@ Actualizar este documento al iniciar un bloque, después de avances sustanciales
 | 3 | Catálogo público, búsqueda, filtros y fichas multicategoría | **CERTIFICADO** — QA run `48148147187`, suite imagen/PDF `48148146998`, SHA de código `13dcf1e4646fbb2b9de5391a60015b35be4c6945`; cierre documental `78e04083fb8471895b14abe54c63539ab121af81` |
 | 4 | Modelo de pedidos públicos, ítems, eventos y estados | **CERTIFICADO** — PR #232, rama `feature/tienda-jb-block-4-order-domain`, SHA `0f9696dc39cf61dc7bf7caec33454bfbf8ac7cee`; JB Expert QA run `48154215816` SUCCESS (todos los pasos visuales/funcionales y de dependencias) |
 | 5 | Reservas de inventario, expiración y concurrencia | **CERTIFICADO** — PR #234, rama `feature/tienda-jb-block-5-inventory-reservations`, HEAD de código certificado `92b98a0faf0bd3ff3aa1c5c00202dbafe1797412`; JB Expert QA run `48158375804` SUCCESS y smoke API `48158375858` SUCCESS |
-| 6 | Integración del carrito, persistencia de solicitudes y WhatsApp | **CERTIFICADO** — [PR #236](https://github.com/JASBH121101/Perfumer-a-JB/pull/236), HEAD de código `69fcf2839f7d5040e112cc4f4b9ae89d9f5060ad`; JB Expert QA y smoke API SUCCESS |
+| 6 | Integración del carrito, persistencia de solicitudes y WhatsApp | **CERTIFICADO** — [PR #236](https://github.com/JASBH121101/Perfumer-a-JB/pull/236), HEAD vigente `542e599044a8392ba68891d7ef895fa684c35272`; JB Expert QA run `48169907252`, smoke API run `48169907371` y Product Image Framing run `48169907181`: SUCCESS |
 | 7 | Bandeja administrativa y gestión del ciclo de pedidos | **EN IMPLEMENTACIÓN / CERTIFICACIÓN PENDIENTE** — [PR #237](https://github.com/JASBH121101/Perfumer-a-JB/pull/237), rama `feature/tienda-jb-block-7-admin-order-inbox`, apilada sobre Bloque 6 certificado |
 | 8 | Entregas, zonas, costos configurables y seguimiento | Pendiente |
 | 9 | Registro de pagos, conciliación y comprobantes | Pendiente |
@@ -1025,12 +1025,52 @@ El segundo workflow confirmó que QA-001 quedó corregida: la medición del cat�
 
 **Protección:** `0023_public_order_customer_details.sql` está versionada y **no aplicada a Neon**. No hubo escrituras en Neon/R2 ni despliegues. Sin cambios a `main` y sin merge. PR #236 permanece abierta en draft. El Bloque 7 puede iniciar apilado sobre este HEAD certificado.
 
+#### CHECKPOINT — consolidación de continuidad del Bloque 6 — 2026-12-08 21:50 UTC
+
+**Estado:** LÍNEA CANÓNICA IDENTIFICADA / PR DUPLICADA CERRADA / CERTIFICACIÓN DEL HEAD VIGENTE EN CURSO.
+
+**Auditoría de duplicidad:**
+- Se compararon las PR #235 y #236, ambas propuestas para el Bloque 6 y ambas apiladas sobre `feature/tienda-jb-block-5-inventory-reservations`.
+- Se conserva como línea canónica la PR #236: `feature/tienda-jb-block-6-cart-persisted-requests`. Es la línea que contiene el carrito persistente del storefront, el historial acumulado de checkpoints de los Bloques 1–6 y la certificación previa registrada para el Bloque 6.
+- La PR #235 (`feature/tienda-jb-block-6-order-submission`) implementaba una alternativa paralela con una ruta API y una propuesta de migración `0023` diferentes. Mantener ambas abiertas habría dejado dos diseños incompatibles para el mismo bloque.
+- La PR #235 se cerró como duplicada/sustituida y se dejó un comentario explicando la decisión. **No se eliminó su rama ni se fusionó código.** Puede consultarse como referencia histórica, pero no debe retomarse como línea de implementación activa.
+- La PR #236 permanece abierta en draft y es la única línea activa del Bloque 6.
+
+**Estado de certificación y HEAD:**
+- La certificación previa del Bloque 6 sigue siendo válida únicamente para el SHA `69fcf2839f7d5040e112cc4f4b9ae89d9f5060ad`, cubierta por JB Expert QA run `48168012312`.
+- La rama canónica avanzó posteriormente hasta el HEAD `28d3f2ad657d8761219324fc08cfa097a39a865b`. Por tanto, no se debe extender automáticamente la certificación anterior a este nuevo HEAD.
+- JB Expert QA run [`48169143650`](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48169143650), sobre el SHA `28d3f2ad657d8761219324fc08cfa097a39a865b`, estaba **IN_PROGRESS** en la última comprobación de este checkpoint. La auditoría independiente de dependencias terminó SUCCESS; dentro del job principal, contratos/migraciones, Worker dry-run, auditoría estática, Chromium de rendimiento/accesibilidad y medición GET del storefront habían terminado SUCCESS. La matriz responsive de los siete módulos Admin era el paso en ejecución; las auditorías posteriores seguían pendientes.
+- Product Image Framing Tests [run `48169143673`](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48169143673): **SUCCESS** en el mismo SHA.
+- Production API smoke test [run `48169143666`](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48169143666): **SUCCESS** en el mismo SHA.
+- **Bloque 6 no se declara nuevamente certificado sobre `28d3f2a` hasta que JB Expert QA termine SUCCESS y se confirme que no quedan pasos obligatorios fallidos, cancelados ni pendientes.** Si falla, aislar el fallo por job/paso, corregir su causa y revalidar únicamente el alcance afectado más las regresiones necesarias.
+
+**Continuidad:**
+- No iniciar el Bloque 7 sobre el HEAD nuevo mientras su certificación siga en curso. Una vez completada, documentar el SHA final y apilar el Bloque 7 sobre la rama canónica certificada.
+- El cierre de la PR duplicada no autoriza merge de #236 ni de los bloques anteriores. Se mantiene el orden de certificación y autorización independiente para cualquier fusión.
+
+**Protección de alcance confirmada:** no se modificó `main`; no hubo merge ni despliegues; las migraciones del Bloque 6 siguen versionadas y no aplicadas a Neon; no hubo escrituras en Neon/R2 ni cambios de secretos, bindings o configuración de producción. La rama de #235 se conserva sin borrar.
+
+
+
+#### CERTIFICACIÓN FINAL ACTUALIZADA — Bloque 6 / HEAD de código certificado — 2026-12-08 21:58 UTC
+
+**Estado:** CERTIFICADO sobre el HEAD de código `542e599044a8392ba68891d7ef895fa684c35272`. El HEAD actual de la rama es `54e9bfad5109c5188d08ac58a21658dfcf39e3a2`, un commit exclusivamente documental que actualiza este README.
+
+- PR: [#236](https://github.com/JASBH121101/Perfumer-a-JB/pull/236), rama `feature/tienda-jb-block-6-cart-persisted-requests`, permanece abierta en draft y sin merge.
+- HEAD certificado: `542e599044a8392ba68891d7ef895fa684c35272`.
+- JB Expert QA integral [run 48169907252](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48169907252): **SUCCESS**. Los dos jobs terminaron SUCCESS; se completaron contratos/migraciones, Worker dry-run, auditoría estática, Chromium de rendimiento/accesibilidad, medición del storefront con GET, auditorías responsive/funcionales de catálogo y Admin, navegación, PWA, flujo comercial y PDF A4. Los pasos opcionales de auditoría responsive duplicada y galería bajo demanda quedaron SKIPPED por condición del workflow, no como fallos.
+- Auditoría independiente de dependencias, dentro del run JB Expert QA: **SUCCESS**.
+- Production API smoke test (CORS + Cloudflare Access) [run 48169907371](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48169907371): **SUCCESS**.
+- Product Image Framing Tests [run 48169907181](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48169907181): **SUCCESS**.
+- El commit documental `54e9bfad5109c5188d08ac58a21658dfcf39e3a2` modifica únicamente `README.md`; el código de aplicación es idéntico al HEAD `542e599044a8392ba68891d7ef895fa684c35272` sometido a todos los workflows SUCCESS. La certificación de código corresponde a ese SHA exacto.
+
+**Protección de alcance:** la migración `0023_public_order_customer_details.sql` permanece versionada y no aplicada a Neon. No hubo escrituras en Neon/R2, despliegues ni cambios a `main`. No se realizó merge; PR #236 continúa abierta en draft. El Bloque 7 podrá prepararse apilado sobre la rama canónica actual, tomando como base el código certificado `542e599044a8392ba68891d7ef895fa684c35272` y conservando el commit documental posterior, respetando autorización y secuencia.
 
 #### CHECKPOINT — Bloque 7 en implementación — 2026-12-08
 
 **Título:** Bandeja administrativa y gestión del ciclo de pedidos.
 
-**Dependencia satisfecha:** Bloque 6 certificado sobre el SHA de código `69fcf2839f7d5040e112cc4f4b9ae89d9f5060ad`.
+**Dependencia satisfecha:** Bloque 6 certificado sobre el SHA de código `542e599044a8392ba68891d7ef895fa684c35272`. La rama de Bloque 6 incluye commits documentales posteriores, sin cambios de código.
 
 **Rama/PR:** `feature/tienda-jb-block-7-admin-order-inbox` / [PR #237](https://github.com/JASBH121101/Perfumer-a-JB/pull/237), draft, base `feature/tienda-jb-block-6-cart-persisted-requests`.
 
