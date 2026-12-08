@@ -2,10 +2,6 @@
 -- Manual migration: review and validate against an isolated Neon development branch first.
 -- Never apply automatically to the production Neon database.
 
-ALTER TABLE products
-  ADD COLUMN IF NOT EXISTS reservation_version INTEGER NOT NULL DEFAULT 0
-    CHECK (reservation_version >= 0);
-
 CREATE TABLE IF NOT EXISTS inventory_reservations (
   id TEXT PRIMARY KEY,
   order_id TEXT NOT NULL UNIQUE REFERENCES public_orders(id) ON DELETE RESTRICT,
