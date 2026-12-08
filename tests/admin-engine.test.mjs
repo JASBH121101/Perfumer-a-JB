@@ -562,3 +562,28 @@ test("custom registered templates can validate custom product attributes without
   assert.equal(product.attributes.size, "L");
   assert.equal(product.attributes.fabric, "Algodón");
 });
+
+
+test("product creation rejects a catalog category bound to a different template", () => {
+  assert.throws(() => prepareAdminProduct({
+    ...perfume,
+    categoryId: "general-products",
+    catalogCategoryId: "cat-clothing",
+    productType: "clothing",
+    attributes: { brand: "JB", size: "M", condition: "Nuevo" },
+  }, {
+    catalogCategories: [{
+      id: "cat-clothing", name: "Ropa", slug: "ropa", templateId: "clothing", isActive: true,
+    }],
+    productTemplates: [{
+      id: "clothing",
+      name: "Ropa",
+      productTypes: ["clothing"],
+      groups: [{ id: "apparel", name: "Prenda", fields: [
+        { key: "size", label: "Talla", type: "select", options: ["S", "M", "L"], required: true },
+      ] }],
+    }],
+    currencies,
+    primaryCurrency: "USD",
+  }), /assigned to a different product template/u);
+});
