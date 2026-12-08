@@ -11,10 +11,22 @@ const adminScript = read("../public/assets/admin-v2.js");
 const worker = read("../src/worker/index.mjs");
 const repository = read("../src/platform/postgres-catalog-repository.mjs");
 
-test("public catalogue defaults to classic with campaign banner hidden", () => {
-  assert.match(publicHtml, /<body data-storefront-template="classic" data-storefront-campaign="none">/u);
+test("public catalogue defaults to the dark-luxury storefront with campaign banner hidden", () => {
+  assert.match(publicHtml, /<body data-storefront-template="luxury" data-storefront-campaign="none">/u);
   assert.match(publicHtml, /id="storefront-campaign-banner"[^>]*hidden/u);
   assert.ok(publicHtml.indexOf('id="storefront-campaign-banner"') < publicHtml.indexOf('id="catalogo"'));
+});
+
+test("public storefront exposes configurable brand identity and generic multi-category copy", () => {
+  assert.ok(publicHtml.includes("./assets/storefront-brand.css"));
+  assert.ok(publicHtml.includes("logo-jb-monogram.svg"));
+  assert.ok(publicHtml.includes("id=\"storefront-brand-mark\""));
+  assert.ok(publicHtml.includes("id=\"storefront-hero-title\""));
+  assert.ok(publicHtml.includes("Catálogo de productos"));
+  assert.ok(publicHtml.includes("Calidad, elegancia y selección."));
+  assert.ok(publicStore.includes("function applyBrandIdentity(input = {})"));
+  assert.ok(publicStore.includes("getBrandName: () => storefrontBrand.name || storefrontBrand.mark"));
+  assert.ok(!publicHtml.includes("Perfumería JB"));
 });
 
 test("public storefront applies only validated theme identifiers and inserts campaign name as text", () => {
@@ -27,7 +39,7 @@ test("public storefront applies only validated theme identifiers and inserts cam
 
 test("admin offers template, seasonal, custom and scheduled campaign controls", () => {
   for (const id of [
-    "storefront-form", "storefront-template", "storefront-campaign",
+    "storefront-form", "storefront-template", "storefront-brand-mark", "storefront-brand-name", "storefront-brand-tagline", "storefront-campaign",
     "storefront-custom-campaign-name", "storefront-campaign-enabled",
     "storefront-campaign-start", "storefront-campaign-end",
   ]) assert.ok(adminHtml.includes(`id="${id}"`), id);
