@@ -106,6 +106,8 @@ class FakeDatabase {
           customer_phone: values[8],
           customer_email: values[9],
           customer_note: values[10],
+          customer_privacy_consent_at: values[11],
+          customer_privacy_notice_version: values[12],
           created_at: values[13],
           updated_at: values[14],
         };
