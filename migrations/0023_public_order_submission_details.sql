@@ -23,27 +23,34 @@ ALTER TABLE public_orders
 CREATE UNIQUE INDEX IF NOT EXISTS idx_public_orders_public_reference
   ON public_orders(public_reference);
 
-ALTER TABLE public_orders
-  ADD CONSTRAINT public_orders_customer_name_length_check
-    CHECK (char_length(customer_name) BETWEEN 1 AND 100),
-  ADD CONSTRAINT public_orders_customer_phone_length_check
-    CHECK (customer_phone = '' OR customer_phone ~ '^[0-9]{8,15}$'),
-  ADD CONSTRAINT public_orders_customer_email_length_check
-    CHECK (customer_email IS NULL OR char_length(customer_email) <= 160),
-  ADD CONSTRAINT public_orders_customer_note_length_check
-    CHECK (char_length(customer_note) <= 500),
-  ADD CONSTRAINT public_orders_source_channel_check
-    CHECK (source_channel IN ('whatsapp')),
-  ADD CONSTRAINT public_orders_privacy_version_length_check
-    CHECK (char_length(customer_privacy_notice_version) BETWEEN 1 AND 40);
-
 ALTER TABLE public_order_items
   ADD COLUMN IF NOT EXISTS product_slug_snapshot TEXT NOT NULL DEFAULT '',
   ADD COLUMN IF NOT EXISTS availability_snapshot TEXT NOT NULL DEFAULT 'unknown';
 
-ALTER TABLE public_order_items
-  ADD CONSTRAINT public_order_items_availability_snapshot_check
-    CHECK (availability_snapshot IN ('available', 'on_order', 'out_of_stock', 'unknown'));
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'public_orders_customer_name_length_check' AND conrelid = 'public_orders'::regclass) THEN
+    ALTER TABLE public_orders ADD CONSTRAINT public_orders_customer_name_length_check CHECK (char_length(customer_name) BETWEEN 1 AND 100);
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'public_orders_customer_phone_length_check' AND conrelid = 'public_orders'::regclass) THEN
+    ALTER TABLE public_orders ADD CONSTRAINT public_orders_customer_phone_length_check CHECK (customer_phone = '' OR customer_phone ~ '^[0-9]{8,15}$');
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'public_orders_customer_email_length_check' AND conrelid = 'public_orders'::regclass) THEN
+    ALTER TABLE public_orders ADD CONSTRAINT public_orders_customer_email_length_check CHECK (customer_email IS NULL OR char_length(customer_email) <= 160);
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'public_orders_customer_note_length_check' AND conrelid = 'public_orders'::regclass) THEN
+    ALTER TABLE public_orders ADD CONSTRAINT public_orders_customer_note_length_check CHECK (char_length(customer_note) <= 500);
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'public_orders_source_channel_check' AND conrelid = 'public_orders'::regclass) THEN
+    ALTER TABLE public_orders ADD CONSTRAINT public_orders_source_channel_check CHECK (source_channel IN ('whatsapp'));
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'public_orders_privacy_version_length_check' AND conrelid = 'public_orders'::regclass) THEN
+    ALTER TABLE public_orders ADD CONSTRAINT public_orders_privacy_version_length_check CHECK (char_length(customer_privacy_notice_version) BETWEEN 1 AND 40);
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'public_order_items_availability_snapshot_check' AND conrelid = 'public_order_items'::regclass) THEN
+    ALTER TABLE public_order_items ADD CONSTRAINT public_order_items_availability_snapshot_check CHECK (availability_snapshot IN ('available', 'on_order', 'out_of_stock', 'unknown'));
+  END IF;
+END $$;
 
 CREATE INDEX IF NOT EXISTS idx_public_orders_fingerprint_created
   ON public_orders(request_fingerprint, created_at DESC)
