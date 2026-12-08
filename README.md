@@ -184,7 +184,7 @@ Actualizar este documento al iniciar un bloque, después de avances sustanciales
 | 5 | Reservas de inventario, expiración y concurrencia | **CERTIFICADO** — PR #234, rama `feature/tienda-jb-block-5-inventory-reservations`, HEAD de código certificado `92b98a0faf0bd3ff3aa1c5c00202dbafe1797412`; JB Expert QA run `48158375804` SUCCESS y smoke API `48158375858` SUCCESS |
 | 6 | Integración del carrito, persistencia de solicitudes y WhatsApp | **CERTIFICADO** — [PR #236](https://github.com/JASBH121101/Perfumer-a-JB/pull/236), HEAD vigente `542e599044a8392ba68891d7ef895fa684c35272`; JB Expert QA run `48169907252`, smoke API run `48169907371` y Product Image Framing run `48169907181`: SUCCESS |
 | 7 | Bandeja administrativa y gestión del ciclo de pedidos | **CERTIFICADO** — [PR #237](https://github.com/JASBH121101/Perfumer-a-JB/pull/237), HEAD `fc15ddc61fea713b5fdce7f46582e16588e6dd85`; JB Expert QA push `48184153953` y PR `48184169102`, API smoke `48184169105` y Product Image Framing `48184169143`: SUCCESS |
-| 8 | Entregas, zonas, costos configurables y seguimiento | **PLANIFICADO / EN PREPARACIÓN** — rama `feature/tienda-jb-block-8-delivery-zones-tracking`, apilada sobre Bloque 7 certificado |
+| 8 | Entregas, zonas, costos configurables y seguimiento | **IMPLEMENTACIÓN NO INICIADA** — PR #239 draft; HEAD auditado `7ad037f2fcebb4736a7b64d01aa98523e1da4182` contiene solo cambios documentales; sin workflows ni checks de certificación asociados |
 | 9 | Registro de pagos, conciliación y comprobantes | Pendiente |
 | 10 | Analítica del embudo, atención y políticas posventa | Pendiente |
 | 11 | Roles, permisos y auditoría de personal | Pendiente |
@@ -1217,3 +1217,30 @@ El segundo workflow confirmó que QA-001 quedó corregida: la medición del cat�
 **Plan QA y protección:** ejecutar primero pruebas de dominio/contratos y Worker dry-run; después JB Expert QA completo, API smoke solo si se justifica por cambios API, y auditoría visual/funcional con Chromium. Ante un fallo, aislarlo por job/paso, reparar y repetir únicamente el alcance afectado más las regresiones necesarias. No declarar certificado hasta SUCCESS completo. No modificar `main`, fusionar PR, desplegar, aplicar migraciones, escribir en Neon/R2 ni cambiar secretos/bindings sin autorización expresa.
 
 **Estado inicial:** ficha documentada; inspección e implementación todavía no iniciadas.
+
+
+#### CHECKPOINT — auditoría de estado y control de certificación selectiva — 2026-12-08
+
+**Estado real del Bloque 8 al auditar:** IMPLEMENTACIÓN NO INICIADA; NO HAY CERTIFICACIÓN EN EJECUCIÓN.
+
+- PR #239: abierta en draft, sin merge; rama `feature/tienda-jb-block-8-delivery-zones-tracking`, base `feature/tienda-jb-block-7-admin-order-inbox`.
+- HEAD auditado: `7ad037f2fcebb4736a7b64d01aa98523e1da4182`; commit `docs: certify block 7 and plan block 8 delivery`.
+- La PR tiene 1 commit y 1 archivo modificado: `README.md` (68 adiciones, 3 eliminaciones). No hay cambios de aplicación del Bloque 8.
+- Consultas de workflow para ese SHA: eventos `pull_request` y `push` sin ejecuciones asociadas. Estado combinado del commit: sin checks registrados.
+- Conclusión: la ficha del Bloque 8 está documentada, pero GitHub no está certificando el Bloque 8; no se debe presentar como implementación ni certificación en curso.
+- Dependencia confirmada: Bloque 7 certificado en `fc15ddc61fea713b5fdce7f46582e16588e6dd85`. PR #237 permanece abierta en draft, sin merge.
+
+**Regla obligatoria de certificación selectiva — aplica al Bloque 8 y a todos los bloques siguientes:**
+1. Antes de ejecutar QA, registrar en este README el alcance, HEAD, criterios de aceptación y workflows esperados.
+2. Revisar el resultado de cada workflow y cada job. Un bloque no se declara certificado mientras quede una comprobación obligatoria ejecutándose, fallida, cancelada o sin evidencia válida.
+3. Ante un fallo, abrir los logs del job fallido, localizar el step y la causa raíz; registrar síntoma, causa, reparación y SHA afectado en este README.
+4. Después de reparar, reejecutar solamente el job fallido mediante la acción de re-run de ese job. Si fallaron varios jobs independientes, reejecutar solo esos jobs. No relanzar el workflow completo por defecto.
+5. Si el fallo está dentro de una suite ejecutada como un step indivisible, corregirlo y ejecutar esa suite/comando de forma aislada cuando el workflow lo permita; repetir además únicamente las regresiones directamente afectadas.
+6. Conservar como evidencia los jobs que ya pasaron cuando correspondan al mismo HEAD de código y al mismo contexto. Una modificación de código invalida las evidencias que dependan del área modificada; no invalida automáticamente jobs independientes.
+7. Repetir una certificación integral solo cuando cambie una dependencia compartida/global, cambie el contrato de integración, la reparación afecte varias áreas, se invalide materialmente la evidencia previa o lo exija un criterio obligatorio explícito.
+8. Mantener el README actualizado en cada checkpoint sustancial: inicio, avance de implementación, fallo detectado, reparación aplicada, revalidación y cierre certificado. Cuando sea posible, incluir la actualización documental en el mismo commit funcional para evitar ejecuciones redundantes; no ocultar ni declarar aprobado un resultado pendiente.
+9. No hacer merge, despliegue, migraciones en producción, escrituras en Neon/R2, cambios de secretos/bindings ni activar servicios con costo sin autorización expresa.
+
+**Siguiente acción:** inspeccionar los contratos de pedidos, reservas e inventario del Bloque 7; implementar el dominio de entregas sobre esta rama y preparar sus pruebas aisladas. La certificación del Bloque 8 comenzará únicamente cuando exista un HEAD de implementación listo para QA.
+
+**Protección de alcance:** no se modificó `main`, no hubo merge ni despliegue, ni escrituras en Neon/R2, ni cambios en secretos/bindings.
