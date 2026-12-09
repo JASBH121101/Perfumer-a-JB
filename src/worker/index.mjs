@@ -391,9 +391,9 @@ async function handleAdmin(request, url, application, database, now, env) {
   const paymentRepository = new PostgresPublicOrderPaymentRepository(database, { clock: () => now });
   const afterSalesPolicyRepository = new PostgresAfterSalesPolicyRepository(database, { clock: () => now });
   const commerceOperations = new PostgresCommerceOperationsRepository(database, { clock: () => now });
-  const afterSalesCaseStatusMatch = pathname.match(/^\\/api\\/admin\\/after-sales\\/([^/]+)\\/status$/u);
-  const afterSalesSettlementMatch = pathname.match(/^\\/api\\/admin\\/after-sales\\/([^/]+)\\/settlements$/u);
-  const bundleStatusMatch = pathname.match(/^\\/api\\/admin\\/commerce\\/bundles\\/([^/]+)\\/status$/u);
+  const afterSalesCaseStatusMatch = pathname.match(/^\/api\/admin\/after-sales\/([^/]+)\/status$/u);
+  const afterSalesSettlementMatch = pathname.match(/^\/api\/admin\/after-sales\/([^/]+)\/settlements$/u);
+  const bundleStatusMatch = pathname.match(/^\/api\/admin\/commerce\/bundles\/([^/]+)\/status$/u);
 
   if (pathname === "/api/admin/commerce/products" && request.method === "GET") {
     return json({ success: true, products: await commerceOperations.listProducts() });
