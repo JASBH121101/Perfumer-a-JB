@@ -1267,7 +1267,7 @@ try{
   const quoteResponsePromise=page.waitForResponse(response=>{
     try {
       const url=new URL(response.url());
-      return response.request().method()==="POST"&&/^\\/api\\/admin\\/public-orders\\/[^/]+\\/delivery$/u.test(url.pathname);
+      return response.request().method()==="POST"&&url.pathname.startsWith("/api/admin/public-orders/")&&url.pathname.endsWith("/delivery");
     } catch { return false; }
   },{timeout:10000});
   await quoteForm.locator('button[type="submit"]').click();
@@ -1466,8 +1466,8 @@ try{
   assert.ok(publicOrderWrites.some(item=>item.method==="POST"&&!item.authorization),"Public storefront request is persisted through the public endpoint");
   assert.ok(orderStatusWrites.length>=4&&orderStatusWrites.every(item=>item.method==="PATCH"&&Boolean(item.authorization)),"Admin order status transitions must be authenticated");
   assert.ok(reservationLifecycleWrites.some(item=>item.path.endsWith("/commit"))&&reservationLifecycleWrites.some(item=>item.path.endsWith("/return-pending"))&&reservationLifecycleWrites.some(item=>item.path.endsWith("/restock"))&&reservationLifecycleWrites.every(item=>Boolean(item.authorization)),"Inventory commit, return and restock must be authenticated");
-  const deliveryQuoteWrites=result.apiMutations.filter(item=>/^\\/api\\/admin\\/public-orders\\/[^/]+\\/delivery$/u.test(item.path));
-  const deliveryStatusWrites=result.apiMutations.filter(item=>/^\\/api\\/admin\\/deliveries\\/[^/]+\\/status$/u.test(item.path));
+  const deliveryQuoteWrites=result.apiMutations.filter(item=>item.path.startsWith("/api/admin/public-orders/")&&item.path.endsWith("/delivery"));
+  const deliveryStatusWrites=result.apiMutations.filter(item=>item.path.startsWith("/api/admin/deliveries/")&&item.path.endsWith("/status"));
   assert.equal(deliveryQuoteWrites.length,1,"The Admin must persist exactly one delivery quote");
   assert.ok(deliveryQuoteWrites.every(item=>item.method==="POST"&&Boolean(item.authorization)),"Delivery quotes must use the authenticated Admin API");
   assert.ok(deliveryStatusWrites.length>=5&&deliveryStatusWrites.every(item=>item.method==="PATCH"&&Boolean(item.authorization)),"Every logistics lifecycle transition must use the authenticated Admin API");
