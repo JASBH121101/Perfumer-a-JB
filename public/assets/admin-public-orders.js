@@ -1,5 +1,5 @@
 import { readAdminSessionToken } from "./admin-session.js?v=20261122-remember-me-v2";
-import { deliverySettings } from "./admin-delivery-settings.js?v=20261208-delivery-settings-v2";
+import { deliverySettings } from "./admin-delivery-settings.js?v=20261208-delivery-settings-v3";
 
 const $ = selector => document.querySelector(selector);
 const dashboard = $("#dashboard");
@@ -477,11 +477,11 @@ async function loadOrder(orderId) {
   renderList();
   setMessage("Cargando detalle…");
   const result = await adminApi("/api/admin/public-orders/" + encodeURIComponent(orderId));
-  await deliverySettings.load();
   currentOrder = result.order;
   currentReservation = result.reservation || null;
   currentDelivery = result.delivery || null;
   renderDetail(currentOrder, currentReservation, currentDelivery);
+  await deliverySettings.load();
   renderList();
   setMessage("");
 }
