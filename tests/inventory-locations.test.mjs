@@ -47,19 +47,33 @@ test("transfer transitions cannot skip dispatch or repeat terminal actions", () 
   assert.throws(() => transitionInventoryTransfer({ status: "received" }, "received"), /Transición/u);
 });
 
-test("receipt supports partial quantities and rejects unknown, duplicate and excessive items", () => {
+test("receipt reconciles sent, received and missing quantities with a documented reason", () => {
   const planned = [{ productId: "p1", quantity: 4 }, { productId: "p2", quantity: 2 }];
   assert.deepEqual(normalizeInventoryTransferReceipt({ items: null }, planned).items, [
     { productId: "p1", receivedQuantity: 4 }, { productId: "p2", receivedQuantity: 2 },
   ]);
   assert.deepEqual(normalizeInventoryTransferReceipt({
-    items: [{ productId: "p1", receivedQuantity: 3 }],
+    items: [
+      { productId: "p1", receivedQuantity: 3, missingQuantity: 1, receiptNote: "Una unidad no llegó" },
+      { productId: "p2", receivedQuantity: 2, missingQuantity: 0 },
+    ],
   }, planned).items, [
-    { productId: "p1", receivedQuantity: 3 }, { productId: "p2", receivedQuantity: 0 },
+    { productId: "p1", receivedQuantity: 3, missingQuantity: 1, receiptNote: "Una unidad no llegó" },
+    { productId: "p2", receivedQuantity: 2, missingQuantity: 0, receiptNote: "" },
   ]);
   assert.throws(() => normalizeInventoryTransferReceipt({
-    items: [{ productId: "p1", receivedQuantity: 5 }],
-  }, planned), /rango/u);
+    items: [{ productId: "p1", receivedQuantity: 3, missingQuantity: 0 }],
+  }, planned), /conciliar exactamente/u);
+  assert.throws(() => normalizeInventoryTransferReceipt({
+    items: [
+      { productId: "p1", receivedQuantity: 3, missingQuantity: 1 },
+      { productId: "p2", receivedQuantity: 2, missingQuantity: 0 },
+    ],
+  }, planned), /motivo/u);
+  assert.throws(() => normalizeInventoryTransferReceipt({
+    items: [{ productId: "p1", receivedQuantity: 5, missingQuantity: 0, receiptNote: "" },
+      { productId: "p2", receivedQuantity: 2, missingQuantity: 0 }],
+  }, planned), /recibidas y faltantes/u);
   assert.throws(() => normalizeInventoryTransferReceipt({
     items: [{ productId: "other", receivedQuantity: 1 }],
   }, planned), /desconocidos/u);
@@ -116,3 +130,126 @@ test("location management remains inside Settings and keeps the eight-button mob
   assert.doesNotMatch(navigation.slice(0,navigation.indexOf("const panels")), /"locations"/u);
   assert.equal((nav.match(/<button/g) || []).length, 8);
 });
+
+
+test("repository persists partial receipt discrepancies inside one validated transaction", async () => {
+  const {
+    PostgresInventoryLocationsRepository,
+    InventoryLocationConflictError,
+  } = await import("../src/platform/postgres-inventory-locations-repository.mjs");
+  const firstRows = [{
+    id: "transfer-1", status: "in_transit",
+    source_warehouse_id: "warehouse-a", destination_warehouse_id: "warehouse-b",
+    received_by: null,
+  }];
+  const plannedRows = [
+    { product_id: "product-1", quantity: 4, received_quantity: 0, missing_quantity: 0, receipt_note: "" },
+  ];
+  const database = createInventoryMockDatabase({
+    first: firstRows,
+    all: [plannedRows, []],
+  });
+  const repository = new PostgresInventoryLocationsRepository(database, {
+    clock: () => new Date("2026-12-09T17:00:00.000Z"),
+    idFactory: () => "generated-id",
+  });
+  await repository.transitionTransfer("transfer-1", "received", {
+    actorId: "admin-1",
+    receivedItems: [{
+      productId: "product-1", receivedQuantity: 3,
+      missingQuantity: 1, receiptNote: "Una unidad no llegó",
+    }],
+  });
+  assert.equal(database.batchCalls.length, 1);
+  const queries = database.batchCalls[0];
+  assert.equal(queries.length, 3);
+  assert.match(queries[1].sql, /missing_quantity=\?,receipt_note=\?/u);
+  assert.deepEqual(queries[1].values.slice(0, 3), [3, 1, "Una unidad no llegó"]);
+});
+
+test("repository rejects a concurrent dispatch when a reserved stock row changed", async () => {
+  const { PostgresInventoryLocationsRepository, InventoryLocationStockError } =
+    await import("../src/platform/postgres-inventory-locations-repository.mjs");
+  const database = createInventoryMockDatabase({
+    first: [{
+      id: "transfer-2", status: "draft",
+      source_warehouse_id: "warehouse-a", destination_warehouse_id: "warehouse-b",
+      received_by: null,
+    }],
+    all: [[{ product_id: "product-1", quantity: 2, received_quantity: 0 }]],
+    batchResults: [{ meta: { changes: 0 } }, { meta: { changes: 1 } }],
+  });
+  const repository = new PostgresInventoryLocationsRepository(database);
+  await assert.rejects(
+    repository.transitionTransfer("transfer-2", "in_transit"),
+    InventoryLocationStockError,
+  );
+  assert.equal(database.batchCalls.length, 1);
+});
+
+test("repository rolls back a transfer when one reservation cannot be made", async () => {
+  const { PostgresInventoryLocationsRepository, InventoryLocationStockError } =
+    await import("../src/platform/postgres-inventory-locations-repository.mjs");
+  const database = createInventoryMockDatabase({
+    all: [[]],
+    batchResults: [
+      { meta: { changes: 1 } },
+      { meta: { changes: 1 } },
+      { meta: { changes: 0 } },
+    ],
+  });
+  const repository = new PostgresInventoryLocationsRepository(database, {
+    idFactory: () => "transfer-3",
+    clock: () => new Date("2026-12-09T17:00:00.000Z"),
+  });
+  await assert.rejects(repository.createTransfer({
+    sourceWarehouseId: "warehouse-a",
+    destinationWarehouseId: "warehouse-b",
+    items: [{ productId: "product-1", quantity: 2 }],
+  }), InventoryLocationStockError);
+  assert.equal(database.batchCalls.length, 1);
+});
+
+test("locations UI is wired to the authenticated Worker endpoints and requires shortage notes", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const [html, uiSource] = await Promise.all([
+    readFile(new URL("../public/admin/index.html", import.meta.url), "utf8"),
+    readFile(new URL("../public/assets/admin-locations.js", import.meta.url), "utf8"),
+  ]);
+  for (const id of [
+    "admin-locations-panel", "location-branch-form", "location-warehouse-form",
+    "location-stock-body", "location-transfer-form", "location-transfers",
+  ]) assert.ok(html.includes('id="' + id + '"'), "Missing locations UI element: " + id);
+  assert.match(html, /admin-locations\.js/u);
+  assert.match(uiSource, /\/api\/admin\/locations\/branches/u);
+  assert.match(uiSource, /\/api\/admin\/locations\/transfers/u);
+  assert.match(uiSource, /Motivo del faltante/u);
+  assert.match(uiSource, /missingQuantity/u);
+});
+
+function createInventoryMockDatabase({
+  first = null,
+  all = [],
+  batchResults = null,
+} = {}) {
+  let firstIndex = 0;
+  let allIndex = 0;
+  const database = {
+    batchCalls: [],
+    prepare(sql) {
+      const query = { sql, values: [] };
+      query.bind = (...values) => { query.values = values; return query; };
+      query.first = async () => firstIndex++ === 0 ? first : null;
+      query.all = async () => all[allIndex++] ?? { results: [] };
+      query.run = async () => ({ meta: { changes: 1 } });
+      return query;
+    },
+    async batch(statements, options = {}) {
+      this.batchCalls.push(statements);
+      const results = batchResults ?? statements.map(() => ({ meta: { changes: 1 } }));
+      options.validateResults?.(results);
+      return results;
+    },
+  };
+  return database;
+}
