@@ -364,6 +364,12 @@ export class PostgresInventoryReservationRepository {
           if (existing.status !== "active") {
             throw new InventoryReservationConflictError("La reserva existente ya no está activa; no se puede reutilizar.");
           }
+          const existingLocationAllocation = asRows(results[9])[0];
+          if (!existingLocationAllocation ||
+              Number(existingLocationAllocation.allocated_quantity) !== Number(existingLocationAllocation.required_quantity) ||
+              Number(existingLocationAllocation.allocation_rows) !== Number(existingLocationAllocation.reserved_rows)) {
+            throw new InventoryReservationStockError("La reserva existente no tiene una asignación íntegra a bodegas.");
+          }
           return;
         }
         const productRows = asRows(results[1]);
@@ -541,7 +547,7 @@ export class PostgresInventoryReservationRepository {
       if (!row) throw new InventoryReservationConflictError("La reserva no existe.");
       validateInventoryReservationTransition(row.status, "restocked");
       const productCount = asRows(results[1]).length;
-      if (!productCount || asRows(results[2]).length !== 1) {
+      if (!productCount || asRows(results[3]).length !== 1) {
         throw new InventoryReservationConflictError("La devolución no está pendiente de verificación física.");
       }
       if (asRows(results[4]).length !== productCount) {
