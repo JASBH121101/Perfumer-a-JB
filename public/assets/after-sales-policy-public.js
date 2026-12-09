@@ -2,7 +2,7 @@ const host = document.querySelector("#after-sales-public-content");
 const API_BASE_URL = String(globalThis.PERFUMERIA_CONFIG?.apiBaseUrl ?? "").trim();
 const API_ROOT = API_BASE_URL
   ? new URL(API_BASE_URL.endsWith("/") ? API_BASE_URL : API_BASE_URL + "/")
-  : new URL("./api/", import.meta.url);
+  : new URL("../api/", import.meta.url);
 
 function element(tag, className = "", text = "") {
   const item = document.createElement(tag);
