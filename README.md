@@ -1694,3 +1694,13 @@ Sobre el HEAD de código `c9a3565d272df3b150ff768dd2144c34b5c7977b`, JB Expert Q
 - Reparaciones puntuales de auditoría Admin: expresión regular inválida de moderación y solapamiento de la navegación fija con acciones del inicio en móvil; la cuadrícula móvil pasa a dos columnas sin reducir los objetivos táctiles del menú fijo.
 - **Estado:** implementación de Bloque 11 en recertificación. La auditoría anterior pasó contratos y dependencias; falló únicamente el job visual Admin (móvil claro/oscuro). Repetir la auditoría del Admin sobre el HEAD reparado; no marcar el bloque certificado hasta que JB Expert QA integral y suites funcionales/visuales terminen SUCCESS.
 - Sin merge, deploy, ejecución de migraciones, escrituras R2 ni cambios a `main`.
+
+
+#### CHECKPOINT — Bloque 11 / reparación focalizada de contratos Worker y cache-busting — 2026-12-09
+
+- QA run sobre HEAD `c7b24a3ea3e8c5f04abaf97bd03ac2595c7d8bda`: dependencias 9/9 SUCCESS y smoke API 3/3 SUCCESS.
+- El job de contratos se detuvo por un patrón RegExp mal escapado en la nueva ruta PATCH de promociones del Worker; la importación del Worker falló y provocó errores en cascada en 13 suites. No son 13 fallos funcionales independientes.
+- Product Image Framing identificó cuatro suites que seguían esperando el query de `store.js` anterior tras el cache-busting intencional a `20261209-promotion-checkout-v1`: `tests/catalog-pdf.test.mjs`, `tests/catalog-qr-sharing.test.mjs`, `tests/product-image-framing-ui.test.mjs` y `tests/shopify-catalog-navigation.test.mjs`.
+- Reparación focalizada: ruta PATCH con patrón válido por clases de caracteres; actualizar únicamente las cuatro expectativas de asset; añadir contrato para la ruta de promociones.
+- **Estado:** recertificación del nuevo HEAD pendiente. Repetir las suites de contratos y Product Image Framing; conservar como aprobados los smoke de API y dependencias cuando el código no afecte sus contratos. No certificar Bloque 11 hasta que el workflow integral termine SUCCESS.
+- Sin merge, deploy, ejecución de migraciones, escrituras R2 ni cambios a `main`.

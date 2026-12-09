@@ -422,7 +422,7 @@ async function handleAdmin(request, url, application, database, now, env) {
   const afterSalesPolicyRepository = new PostgresAfterSalesPolicyRepository(database, { clock: () => now });
 
   const customerEngagement = new PostgresCustomerEngagementRepository(database,{clock:()=>now});
-  const promotionMatch = pathname.match(/^\\/api\\/admin\\/promotions\\/([^/]+)$/u);
+  const promotionMatch = pathname.match(/^[/]api[/]admin[/]promotions[/]([^/]+)$/u);
   if (pathname === "/api/admin/promotions" && request.method === "GET") {
     return json({ success: true, promotions: await customerEngagement.listPromotions() });
   }

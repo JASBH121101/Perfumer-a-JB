@@ -33,6 +33,7 @@ test("Admin exposes authenticated promotion management for percentage and fixed 
   assert.match(adminScript, /discountAmount/u);
   assert.match(worker, /pathname === "\/api\/admin\/promotions"/u);
   assert.match(worker, /promotionMatch && request\.method === "PATCH"/u);
+  assert.ok(worker.includes("pathname.match(/^[/]api[/]admin[/]promotions[/]([^/]+)$/u)"));
 });
 
 test("checkout sends the coupon and confirmed savings are included in customer messaging", () => {
