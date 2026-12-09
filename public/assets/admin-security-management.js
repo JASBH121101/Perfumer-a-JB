@@ -83,11 +83,17 @@ function renderAudit(events) {
   auditHost.replaceChildren(list);
 }
 
-function backupStatusLabel(status) {
+function backupStatusLabel(status, automated = false) {
+  if (automated) return ({
+    started: "Copia cifrada registrada · pendiente",
+    succeeded: "Copia cifrada guardada en R2",
+    failed: "La creación del respaldo falló",
+    verified: "Copia cifrada con verificación documentada",
+  })[status] || String(status);
   return ({
-    started: "Registrado · pendiente de resultado",
-    succeeded: "Copia marcada como realizada",
-    failed: "Copia marcada como fallida",
+    started: "Referencia manual · pendiente de resultado externo",
+    succeeded: "Copia externa marcada como realizada",
+    failed: "Copia externa marcada como fallida",
     verified: "Verificación manual documentada",
   })[status] || String(status);
 }
@@ -103,7 +109,7 @@ function renderBackups(backups) {
     const card = node("article", "admin-security-backup");
     const automated = backup.provider === "cloudflare-r2" && backup.metadata?.recordedManually !== true;
     card.append(node("strong", "", automated ? "Respaldo cifrado · Cloudflare R2" : backup.provider + " · Referencia manual"));
-    card.append(node("p", "muted", backupStatusLabel(backup.status)));
+    card.append(node("p", "muted", backupStatusLabel(backup.status, automated)));
     card.append(node("p", "muted", backup.reference));
     card.append(node("p", "muted", "Registrado: " + formatDate(backup.startedAt)));
     if (backup.completedAt) card.append(node("p", "muted", "Actualizado: " + formatDate(backup.completedAt)));
