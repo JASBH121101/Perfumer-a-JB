@@ -178,8 +178,8 @@ test("PDF renders product-specific WhatsApp Claro and Tigo links plus advisor", 
       { label: "Claro", phone: "+505 7777 2222", showPublic: true, isPrimary: true },
     ],
     publicUrl: "https://jasbh121101.github.io/Perfumer-a-JB/",
-    logoUrl: "https://jasbh121101.github.io/Perfumer-a-JB/assets/logo-perfumeria-jb.svg",
-    watermarkUrl: "https://jasbh121101.github.io/Perfumer-a-JB/assets/logo-perfumeria-jb.svg",
+    logoUrl: "https://jasbh121101.github.io/Perfumer-a-JB/assets/logo-jb-mark.svg",
+    watermarkUrl: "https://jasbh121101.github.io/Perfumer-a-JB/assets/logo-jb-mark.svg",
   });
   assert.match(html, /wa\.me\/50577772222\?text=/u);
   assert.match(html, /wa\.me\/50588881111\?text=/u);
@@ -188,7 +188,7 @@ test("PDF renders product-specific WhatsApp Claro and Tigo links plus advisor", 
   const whatsappHref = html.match(/href="(https:\/\/wa\.me\/50577772222\?text=[^"]+)"/u)?.[1];
   assert.ok(whatsappHref, "product WhatsApp Claro link is present");
   const whatsappMessage = new URL(whatsappHref).searchParams.get("text");
-  assert.equal(whatsappMessage, "Hola, Perfumería JB. Estoy interesado en Noches de Oro. ¿Podrían brindarme más información?");
+  assert.equal(whatsappMessage, "Hola, JB. Estoy interesado en Noches de Oro. ¿Podrían brindarme más información?");
   assert.match(html, /asesoria=Noches\+de\+Oro#asesor/u);
   assert.match(html, /class="product-action whatsapp-action whatsapp-claro"/u);
   assert.match(html, /class="product-action whatsapp-action whatsapp-tigo"/u);
