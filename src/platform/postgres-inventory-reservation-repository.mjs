@@ -163,12 +163,13 @@ export class PostgresInventoryReservationRepository {
       makeStatement(this.db, "SELECT id, status FROM public_orders WHERE id = ? FOR UPDATE", [order]),
       makeStatement(this.db,
         "SELECT p.id FROM products p WHERE p.id IN (" +
-        "SELECT product_id FROM public_order_items WHERE order_id = ? AND product_id IS NOT NULL " +
+        "SELECT order_item.product_id FROM public_order_items order_item WHERE order_item.order_id = ? AND order_item.product_id IS NOT NULL " +
+        "AND NOT EXISTS (SELECT 1 FROM product_bundles bundle WHERE bundle.bundle_product_id=order_item.product_id AND bundle.is_active=TRUE) " +
         "UNION SELECT component_link.component_product_id FROM public_order_items order_item " +
         "JOIN product_bundles bundle ON bundle.bundle_product_id=order_item.product_id AND bundle.is_active=TRUE " +
         "JOIN product_bundle_components component_link ON component_link.bundle_id=bundle.id " +
         "WHERE order_item.order_id = ?) ORDER BY p.id FOR UPDATE",
-        [order]),
+        [order, order]),
       makeStatement(this.db,
         "SELECT id, idempotency_key, status, expires_at FROM inventory_reservations WHERE order_id = ? FOR UPDATE",
         [order]),
