@@ -1532,3 +1532,8 @@ Sobre el HEAD de código `c9a3565d272df3b150ff768dd2144c34b5c7977b`, JB Expert Q
 **Pendiente obligatorio:** revisar exhaustivamente rutas Admin contra la matriz; ejecutar Node contracts, dry-run Worker, JB Expert QA, pruebas responsive/visuales y smoke de API; corregir fallos puntuales y repetir los jobs afectados. Verificar la migración en una base de pruebas aislada antes de cualquier despliegue.
 
 **Protecciones:** migración `0027` NO aplicada a Neon; no se crearon cuentas reales, no se escribieron datos en Neon/R2, no se modificó `main`, no se desplegó y no se añadieron secretos. El propietario conserva acceso total; la gestión de personal no se delega a roles Gerencia/Ventas/Atención/Bodega/Catálogo.
+
+**Reparación de contrato del Bloque 11 — patrón de usuario en RegExp v:**
+- Run `48206249336`: el contrato detectó que el guion dentro de la clase de caracteres HTML seguía siendo inválido en modo Unicode Sets (`v`), incluso al moverlo al inicio.
+- Se escapó explícitamente como `\-` en el patrón HTML. Commit: `bab3ae5cb234c5835b2cdf805ce56da6214cddd8`.
+- Repetir contratos y QA sobre el HEAD actualizado.
