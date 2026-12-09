@@ -2962,3 +2962,7 @@
 .location-transfer-actions{justify-content:flex-start;margin-top:8px;}
 #location-operations-message{margin-top:12px;}
 @media(max-width:700px){.location-operations-grid,.location-transfer-selects{grid-template-columns:minmax(0,1fr);}.location-operations-toolbar{align-items:stretch;flex-direction:column;}.location-stock-row{grid-template-columns:minmax(0,1fr) auto;}.location-stock-row>*:nth-child(2),.location-stock-row>*:nth-child(3){font-size:12px;}.location-transfer-product{grid-template-columns:auto minmax(0,1fr) 76px;}}
+
+
+.location-operation-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;}
+.location-operation-actions .button{min-height:34px;padding:7px 11px;font-size:12px;}
