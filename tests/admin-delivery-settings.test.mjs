@@ -2,13 +2,16 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-test("delivery settings waits for concurrent loads and forces a fresh read after writes", async () => {
+test("delivery settings deduplicates concurrent loads and prevents stale responses replacing newer settings", async () => {
   const source = await readFile(new URL("../public/assets/admin-delivery-settings.js", import.meta.url), "utf8");
   assert.match(source, /let loadPromise = null/u);
-  assert.match(source, /async function load\(\{ force = false \} = \{\}\)/u);
-  assert.match(source, /await activeLoad/u);
-  assert.match(source, /await load\(\{ force: true \}\)/u);
-});
+  assert.match(source, /let loadSequence = 0/u);
+  assert.match(source, /async function load\\(\\{ force = false \\} = \\{\\}\\)/u);
+  assert.match(source, /if \\(loadPromise && !force\\) return loadPromise/u);
+  assert.match(source, /const sequence = \\+\\+loadSequence/u);
+  assert.match(source, /if \\(sequence === loadSequence\\)/u);
+  assert.match(source, /await load\\(\\{ force: true \\}\\)/u);
+});;
 
 
 test("newly mounted order delivery quote form refreshes persisted zone and carrier options", async () => {
