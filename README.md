@@ -1716,3 +1716,10 @@ Sobre el HEAD de código `c9a3565d272df3b150ff768dd2144c34b5c7977b`, JB Expert Q
 - La última auditoría de navegación aprobó los 15 chequeos funcionales, pero falló una aserción duplicada que esperaba `method` y `reviews` en el registro de respuestas, aunque ese registro solo almacena `status` y `path`.
 - Se eliminó únicamente la aserción duplicada e inconsistente. Se conserva la verificación que exige que cada petición GET de reseñas tenga una respuesta HTTP 200, con coincidencia uno a uno entre requests y responses. No se relajan errores de página, consola ni escrituras API.
 - Sin cambios a la lógica funcional del Bloque 12; sin deploy, migraciones a Neon, escrituras R2 ni merge.
+
+
+#### CHECKPOINT — QA reseñas públicas aisladas — Bloque 12 — 2026-12-09
+
+- Se incorporó `GET /api/catalog/:slug/reviews` al conjunto de fixtures sintéticas del flujo comercial, antes del fallback de detalle de producto. Los productos sintéticos conocidos reciben HTTP 200 con lista vacía; slugs no reconocidos conservan HTTP 404.
+- Se eliminó, cuando existía, una aserción de navegación antigua que exigía propiedades `method` y `reviews` que el listener nunca capturaba. La aserción activa valida cantidad de peticiones/respuestas y HTTP 200, sin relajar errores de consola ni mutaciones.
+- Reparación confinada a pruebas automatizadas; no modifica el Worker del producto, no despliega, no migra Neon, no escribe R2 y no fusiona a `main`.
