@@ -155,6 +155,12 @@ async function runSample(browser, variant, surface, viewport, iteration) {
         null,
         { timeout: 5000 }
       );
+      // Dashboard visibility precedes the asynchronous /api/auth/me permission hydration.
+      // Wait for the synthetic owner authorization to expose Sales before benchmarking navigation.
+      await page.waitForFunction(() => {
+        const salesNavigation = document.querySelector("#admin-nav-sales");
+        return salesNavigation && !salesNavigation.hidden;
+      }, null, { timeout: 10000 });
     } catch (error) {
       const state = await page.evaluate(() => ({
         readyState: document.readyState,
