@@ -517,10 +517,10 @@ function renderCurrencySettings() {
 }
 function renderStorefrontSettings() {
   const settings = data.settings?.storefront || {
-    template: "classic", campaignId: "none", customCampaignName: "",
+    template: "luxury", campaignId: "none", customCampaignName: "",
     campaignEnabled: false, startsAt: null, endsAt: null,
   };
-  $("#storefront-template").value = settings.template || "classic";
+  $("#storefront-template").value = settings.template || "luxury";
   $("#storefront-campaign").value = settings.campaignId || "none";
   $("#storefront-custom-campaign-name").value = settings.customCampaignName || "";
   $("#storefront-campaign-enabled").checked = settings.campaignEnabled === true;
@@ -1761,7 +1761,7 @@ function handleNewProductClick(event) {
   try {
     openEditor();
   } catch (error) {
-    console.error("[Perfumería JB] No se pudo abrir el formulario de producto:", error);
+    console.error("[JB] No se pudo abrir el formulario de producto:", error);
     const detail = error instanceof Error ? error.message : "Error inesperado.";
     message("#admin-message", "No se pudo abrir el formulario de producto. " + detail, true);
   }
@@ -1960,7 +1960,7 @@ async function generateCatalogPdf({ printImmediately = false, design = {} } = {}
     return;
   }
   printWindow.document.open();
-  printWindow.document.write('<!doctype html><html lang="es"><meta charset="utf-8"><title>Preparando catálogo</title><body style="font:16px Arial,sans-serif;padding:24px;color:#251e18"><h1 style="font-size:22px">Preparando el catálogo de Perfumería JB…</h1><p>Estamos cargando los productos y las fotografías.</p></body></html>');
+  printWindow.document.write('<!doctype html><html lang="es"><meta charset="utf-8"><title>Preparando catálogo</title><body style="font:16px Arial,sans-serif;padding:24px;color:#251e18"><h1 style="font-size:22px">Preparando el catálogo de JB…</h1><p>Estamos cargando los productos y las fotografías.</p></body></html>');
   printWindow.document.close();
   const showPreviewError = error => {
     if (printWindow.closed) return;
@@ -1972,7 +1972,7 @@ async function generateCatalogPdf({ printImmediately = false, design = {} } = {}
     const description = printWindow.document.createElement("p");
     description.textContent = detail;
     const hint = printWindow.document.createElement("p");
-    hint.textContent = "Cerrá esta ventana y volvé a intentar generar el catálogo desde Perfumería JB.";
+    hint.textContent = "Cerrá esta ventana y volvé a intentar generar el catálogo desde JB.";
     const close = printWindow.document.createElement("button");
     close.type = "button";
     close.textContent = "Cerrar";
@@ -2009,7 +2009,7 @@ async function generateCatalogPdf({ printImmediately = false, design = {} } = {}
     }[filters.productType] || filters.productType),
     selectedCategory ? "Categoría: " + selectedCategory.name : "",
   ].filter(Boolean);
-  const officialLogoUrl = new URL("/assets/logo-perfumeria-jb.svg", location.origin).href;
+  const officialLogoUrl = new URL("/assets/logo-jb-mark.svg", location.origin).href;
   let html;
   try {
     html = buildCatalogPdfHtml({
@@ -2108,7 +2108,7 @@ async function generateCatalogPdf({ printImmediately = false, design = {} } = {}
 }
 function readPdfDesignOptions() {
   return {
-    templateId: $("#pdf-template")?.value || "classic",
+    templateId: $("#pdf-template")?.value || "luxury",
     campaignId: $("#pdf-campaign")?.value || "none",
     customCampaignName: $("#pdf-custom-campaign-name")?.value || "",
   };
