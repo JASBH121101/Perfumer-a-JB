@@ -115,11 +115,12 @@ function printPaymentReceipt(payment, order) {
     '<br>Referencia: ' + escapeHtml(payment.reference || "No registrada") + '</p>' +
     '<p class="total">Pago recibido: ' + escapeHtml(formatMoney(payment.amountMinor, payment.currencyCode, order.minorUnit)) + '</p>' +
     '<p class="muted">Este comprobante acredita únicamente el importe recibido que figura en este documento.</p>' +
-    '<button onclick="window.print()">Imprimir / Guardar PDF</button></body></html>';
+    '<button type="button">Imprimir / Guardar PDF</button></body></html>';
   popup.opener = null;
   popup.document.open();
   popup.document.write(html);
   popup.document.close();
+  popup.addEventListener("load", () => popup.print(), { once: true });
 }
 function renderPayments(order, paymentData) {
   const section = node("section", "public-order-payments");
