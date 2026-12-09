@@ -135,6 +135,49 @@ test("admin can unpublish a published product without converting it to a draft",
   assert.equal(state.product.status, "inactive");
 });
 
+test("catalog-only product creation can omit purchase cost while privileged updates preserve existing financial values", async () => {
+  const withoutCost = prepareAdminProduct({
+    ...perfume,
+    purchaseCost: undefined,
+    purchaseCostCurrencyCode: undefined,
+  }, {
+    catalogCategories: categories,
+    currencies,
+    primaryCurrency: "USD",
+    allowZeroPurchaseCost: true,
+  });
+  assert.equal(withoutCost.purchaseCost, 0);
+  assert.equal(withoutCost.purchaseCostCurrencyCode, "USD");
+  assert.throws(() => prepareAdminProduct({
+    ...perfume,
+    purchaseCost: undefined,
+    purchaseCostCurrencyCode: undefined,
+  }, { catalogCategories: categories, currencies, primaryCurrency: "USD" }), /positive finite amount/u);
+
+  const original = prepareAdminProduct({ ...perfume, purchaseCost: 10, purchaseCostCurrencyCode: "USD" }, {
+    catalogCategories: categories, currencies, primaryCurrency: "USD",
+  });
+  const state = { product: structuredClone(original) };
+  const repository = {
+    getProduct: async id => id === state.product.id ? structuredClone(state.product) : null,
+    listProducts: async () => [structuredClone(state.product)],
+    listCategories: async () => categories,
+    listEnabledCurrencies: async () => currencies,
+    getCatalogSettings: async () => ({ primaryCurrency: "USD", photosEnabled: true }),
+    saveProduct: async product => { state.product = structuredClone(product); return structuredClone(product); },
+  };
+  const updated = await updateAdminProduct({
+    repository,
+    productId: original.id,
+    input: { name: "Edited by Catalog", purchaseCost: 999, purchaseCostCurrencyCode: "NIO" },
+    preserveFinancials: true,
+    clock: () => new Date("2026-12-09T12:00:00.000Z"),
+  });
+  assert.equal(updated.purchaseCost, 10);
+  assert.equal(updated.purchaseCostCurrencyCode, "USD");
+  assert.equal(state.product.purchaseCost, 10);
+});
+
 test("admin rejects inactive categories, disabled currencies and invalid template options", () => {
   assert.throws(() => prepareAdminProduct({ ...perfume, catalogCategoryId: "cat-hidden" }, {
     catalogCategories: categories, currencies,
