@@ -1612,6 +1612,8 @@ function renderPrices(prices={},preferredCurrency=null,purchaseCost="",purchaseC
     : savedPrice?.[0] || data.settings?.primaryCurrency || data.currencies[0]?.code || "";
   const amount=prices[selectedCurrency]??(savedPrice?.[0]===selectedCurrency?savedPrice[1]:"");
   const options=data.currencies.map(currency=>`<option value="${escapeHtml(currency.code)}" ${currency.code===selectedCurrency?"selected":""}>${escapeHtml(getCurrencySymbol(currency.code))} · ${escapeHtml(currency.name)}</option>`).join("");
+  const currencyField=`<label>Moneda<select name="priceCurrency" required ${canReadFinancialData?"":"disabled"}>${options}</select></label>`+
+    (canReadFinancialData?"":`<input type="hidden" name="priceCurrency" value="${escapeHtml(selectedCurrency)}">`);
   const purchaseField=canReadFinancialData
     ? `<label>Precio de compra por unidad<input name="purchaseCost" type="number" min="0.01" step="0.01" value="${escapeHtml(purchaseCost)}" required></label>`
     : "";
@@ -1619,7 +1621,7 @@ function renderPrices(prices={},preferredCurrency=null,purchaseCost="",purchaseC
     ? '<p id="product-profit-preview" class="field-wide product-profit-preview" aria-live="polite"></p>'
     : "";
   $("#price-fields").innerHTML='<p class="eyebrow field-wide">PRECIOS E INVENTARIO</p>'+
-    `<label>Moneda<select name="priceCurrency" required>${options}</select></label>`+
+    currencyField+
     `<label>Precio de venta (catálogo)<input name="priceAmount" type="number" min="0" step="0.01" value="${escapeHtml(amount)}" required></label>`+
     purchaseField+
     `<label>Existencias iniciales / actuales<input name="stockQuantity" type="number" min="0" max="1000000" step="1" value="${escapeHtml(stockQuantity)}" required></label>`+
