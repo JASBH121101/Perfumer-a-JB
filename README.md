@@ -1630,3 +1630,14 @@ Sobre el HEAD de código `c9a3565d272df3b150ff768dd2144c34b5c7977b`, JB Expert Q
 - **Estado:** reparación del auditor incorporada; queda pendiente ejecutar de nuevo la auditoría A4 sobre el nuevo HEAD. No declarar Bloque 9 certificado hasta que el job completo termine SUCCESS.
 - Run y artefactos anteriores: https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48226504709
 - Sin merge, sin deploy, sin migraciones aplicadas a Neon, sin escrituras R2, sin cambios a `main`, secretos o bindings.
+
+#### CHECKPOINT — Bloque 9 certificado y Bloque 10 aislado — 2026-12-09
+
+- **Bloque 9 — CERTIFICADO.** HEAD `f83b4c4c7e9f1b6ad14725d70a6cc63c70f5a5db`; JB Expert QA run #3058 / `48228484158`: conclusión `success`. PR #240 apunta a este mismo HEAD.
+- La batería integral aprobó contratos/migraciones, Worker dry-run, auditoría del motor, Chromium, catálogo/Admin responsive y accesibilidad, matriz de ocho módulos, navegación fija, PWA/offline, configuración sintética, recorrido funcional móvil, flujo comercial y catálogo.
+- Auditoría A4 PDF focalizada run `48228277846`: `success`; 31 contratos PDF, PDF A4 de una página, fotografías de 40 mm, notas a 7 pt y 50 combinaciones de plantillas/campañas aprobadas.
+- Incidencias reparadas y revalidadas: selector de zona en cotización (respuesta obsoleta de `loadOrder` ya no puede reemplazar el pedido activo) y contrato visual del emblema JB (monograma aprobado, sin wordmark ni ®).
+- **Bloque 10 — aislado sobre el HEAD certificado del Bloque 9.** Rama temporal `qa/block-10-clean-scope`, commit inicial `14a3bee9d43e4a4d5ad2b5241129f7736ce9751a`. Alcance: embudo de pedidos online, aceptación/finalización, espera y promedio/mediana de primera respuesta; editor privado de políticas posventa; publicación pública solo con activación explícita; persistencia, página pública, caché PWA y pruebas de contrato.
+- Las migraciones `0026_storefront_after_sales_policy.sql` y las ya existentes de pagos se conservan como archivos versionados para revisión; **no se ejecutan contra Neon**. Sin deploy, escrituras R2 ni cambios a `main`.
+- La antigua rama mezclada se conserva en `archive/tienda-jb-mixed-block-10-14-before-scope-reset`. No se incluyen en el Bloque 10 limpio las cuentas/reseñas/fidelización (11), combos/devoluciones/finanzas (12), sucursales/bodegas/transferencias (13) ni RBAC/auditoría/seguridad (14).
+- **Estado del Bloque 10:** implementación limpia preparada; certificación pendiente. Continuar con la rama de PR #241 y corregir solamente los jobs que fallen.
