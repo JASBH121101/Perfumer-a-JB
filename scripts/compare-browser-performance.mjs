@@ -34,7 +34,9 @@ const surfaces = [
       return count.includes("productos") || count.includes("no disponible");
     }, null, { timeout: 12000 });
   } },
-  { name: "admin", path: "/admin/", ready: async (page) => {
+  // Fix the initial route for both variants so the performance comparison measures
+  // the same dashboard surface instead of inheriting a route chosen during startup.
+  { name: "admin", path: "/admin/#home", ready: async (page) => {
     await page.waitForFunction(() => {
       const dashboard = document.querySelector("#dashboard");
       return dashboard && !dashboard.hidden;
