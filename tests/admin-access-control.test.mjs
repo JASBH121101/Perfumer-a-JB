@@ -96,6 +96,10 @@ test("Worker enforces RBAC before routes and persists security denials", async (
   assert.match(worker, /canAccessAdminSecurityRoute\(session, pathname\)/u);
   assert.match(worker, /filterAdminBootstrapDataForSession\(bootstrap, session\)/u);
   assert.match(worker, /filterAdminProductForSession\(product, session\)/u);
+  assert.match(worker, /canReadFinancialData: canReadAdminFinancialData\(session\)/u);
+  assert.match(worker, /application\.createProduct\(input, \{ allowZeroPurchaseCost: !canReadFinancial \}\)/u);
+  assert.match(worker, /preserveFinancials: !canReadFinancial/u);
+  assert.match(worker, /filterAdminProductForSession\(product, session\) \}, 201\)/u);
   assert.match(worker, /filterAdminPurchaseForSession\(purchase, session\)/u);
   assert.match(worker, /filterInventoryIntelligenceForSession\(intelligence, session\)/u);
   assert.match(worker, /recordSecurityEvent\(/u);
@@ -119,6 +123,19 @@ test("owner security registry UI is restricted and discloses manual backup seman
   assert.match(script, /no ejecuta la restauración/u);
   assert.match(script, /api\/admin\/security\/audit/u);
   assert.match(script, /api\/admin\/security\/backups/u);
+});
+
+test("catalog role can edit catalog but cannot read finance or order data", async () => {
+  const { ADMIN_ROLE_DEFINITIONS, permissionsForRole } = await import("../src/domain/admin-rbac.mjs");
+  const catalog = permissionsForRole("catalog");
+  assert.ok(catalog.includes("catalog.read"));
+  assert.ok(catalog.includes("catalog.write"));
+  assert.ok(!catalog.includes("sales.read"));
+  assert.ok(!catalog.includes("finance.read"));
+  assert.ok(!catalog.includes("orders.read"));
+  const warehouse = permissionsForRole("warehouse");
+  assert.ok(!warehouse.includes("orders.read"));
+  assert.equal(ADMIN_ROLE_DEFINITIONS.find(role => role.key === "warehouse").permissions.includes("orders.read"), false);
 });
 
 test("financial product costs and settings are redacted from sessions without matching permissions", () => {
