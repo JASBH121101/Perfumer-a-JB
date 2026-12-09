@@ -50,6 +50,8 @@ CREATE TABLE IF NOT EXISTS inventory_transfer_items (
   product_id TEXT NOT NULL REFERENCES products(id) ON DELETE RESTRICT,
   quantity INTEGER NOT NULL CHECK (quantity BETWEEN 1 AND 1000000),
   received_quantity INTEGER NOT NULL DEFAULT 0 CHECK (received_quantity BETWEEN 0 AND quantity),
+  missing_quantity INTEGER NOT NULL DEFAULT 0 CHECK (missing_quantity BETWEEN 0 AND quantity),
+  receipt_note TEXT NOT NULL DEFAULT '' CHECK (char_length(receipt_note) <= 500),
   PRIMARY KEY (transfer_id, product_id)
 );
 CREATE INDEX IF NOT EXISTS idx_inventory_transfers_status
@@ -142,3 +144,9 @@ AFTER INSERT OR UPDATE OF stock_quantity ON products
 FOR EACH ROW EXECUTE FUNCTION jb_sync_product_stock_to_primary_location();
 
 ALTER TABLE warehouses ADD COLUMN IF NOT EXISTS address TEXT NOT NULL DEFAULT '' CHECK (char_length(address) <= 300);
+
+-- Keep the migration safe to replay if the base table existed before the receipt audit fields.
+ALTER TABLE inventory_transfer_items
+  ADD COLUMN IF NOT EXISTS missing_quantity INTEGER NOT NULL DEFAULT 0 CHECK (missing_quantity BETWEEN 0 AND 1000000);
+ALTER TABLE inventory_transfer_items
+  ADD COLUMN IF NOT EXISTS receipt_note TEXT NOT NULL DEFAULT '' CHECK (char_length(receipt_note) <= 500);
