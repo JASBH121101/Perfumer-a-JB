@@ -269,7 +269,7 @@ function randomCustomerSessionToken() {
   const bytes = crypto.getRandomValues(new Uint8Array(32));
   let binary = "";
   for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary).replace(/\\+/gu,"-").replace(/\\//gu,"_").replace(/=+$/gu,"");
+  return btoa(binary).replace(/\+/gu,"-").replace(/\//gu,"_").replace(/=+$/gu,"");
 }
 function readCustomerSessionToken(request) {
   const authorization = request.headers.get("Authorization") || "";
@@ -392,7 +392,7 @@ async function handleAdmin(request, url, application, database, now, env) {
   const afterSalesPolicyRepository = new PostgresAfterSalesPolicyRepository(database, { clock: () => now });
 
   const customerEngagement = new PostgresCustomerEngagementRepository(database,{clock:()=>now});
-  const reviewMatch = pathname.match(/^\\/api\\/admin\\/reviews\\/([^/]+)$/u);
+  const reviewMatch = pathname.match(/^\/api\/admin\/reviews\/([^/]+)$/u);
   if(pathname==="/api/admin/reviews"&&request.method==="GET"){
     const status=url.searchParams.get("status")||"pending";
     return json({success:true,reviews:await customerEngagement.listReviews({status})});
@@ -1199,7 +1199,7 @@ export async function handleRequest(request, env, { clock } = {}) {
     if(!favorite) throw new HttpError(404,"favorite_product_not_found","El producto ya no está publicado.");
     return json({success:true,favorite},201);
   }
-  const customerFavoriteMatch=url.pathname.match(/^\\/api\\/customer\\/favorites\\/([^/]+)$/u);
+  const customerFavoriteMatch=url.pathname.match(/^\/api\/customer\/favorites\/([^/]+)$/u);
   if(customerFavoriteMatch&&request.method==="DELETE"){
     assertSameOrigin(request,url,env);
     const database=requireDatabase(env),session=await requireCustomer(request,database,now);
@@ -1219,7 +1219,7 @@ export async function handleRequest(request, env, { clock } = {}) {
       throw error;
     }
   }
-  const catalogReviewsMatch=url.pathname.match(/^\\/api\\/catalog\\/([^/]+)\\/reviews$/u);
+  const catalogReviewsMatch=url.pathname.match(/^\/api\/catalog\/([^/]+)\/reviews$/u);
   if(catalogReviewsMatch&&request.method==="GET"){
     const database=requireDatabase(env),slug=decodeURIComponent(catalogReviewsMatch[1]);
     const app=createCatalogApplication({repository:new PostgresCatalogRepository(database,{clock:()=>now})});
