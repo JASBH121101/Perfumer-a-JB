@@ -2959,3 +2959,51 @@
 .admin-body .admin-nav button:not([aria-current="page"])>span{
   color:#76552f;
 }
+
+
+/* Luxury dark Admin surfaces — product-photo canvases and form controls stay light. */
+.admin-body .admin-nav,
+.admin-body .admin-card,
+.admin-body .stat-card,
+.admin-body .admin-settings-details,
+.admin-body .login-panel,
+.admin-body .catalog-module-card {
+  color: var(--ink);
+  background: var(--white);
+  border-color: #8A7B64;
+}
+.admin-body .admin-nav {
+  background: #23211D;
+  border-color: #8A7B64;
+  box-shadow: 0 8px 28px rgba(0,0,0,.42);
+}
+.admin-body .admin-nav button,
+.admin-body .admin-nav button strong,
+.admin-body .catalog-module-card strong { color: var(--ink); }
+.admin-body .admin-nav button:hover,
+.admin-body .admin-nav button[aria-current="page"] {
+  color: #F5F1E8;
+  background: #49402F;
+}
+.admin-body .admin-nav button > span,
+.admin-body .catalog-module-icon,
+.admin-body .catalog-module-arrow { color: var(--gold-contrast); }
+.admin-body .catalog-module-card {
+  border: 1px solid #8A7B64;
+  background: #23211D;
+}
+.admin-body .catalog-module-card:focus-visible,
+.admin-body .admin-nav button:focus-visible {
+  outline: 2px solid var(--gold-contrast);
+  outline-offset: 3px;
+}
+@media(max-width:650px) {
+  .admin-body .home-summary-module-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .admin-body .home-summary-module-grid .catalog-module-card {
+    min-height: 62px;
+    padding: 10px;
+  }
+}
