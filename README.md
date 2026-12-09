@@ -1723,3 +1723,14 @@ Sobre el HEAD de código `c9a3565d272df3b150ff768dd2144c34b5c7977b`, JB Expert Q
 - Se incorporó `GET /api/catalog/:slug/reviews` al conjunto de fixtures sintéticas del flujo comercial, antes del fallback de detalle de producto. Los productos sintéticos conocidos reciben HTTP 200 con lista vacía; slugs no reconocidos conservan HTTP 404.
 - Se eliminó, cuando existía, una aserción de navegación antigua que exigía propiedades `method` y `reviews` que el listener nunca capturaba. La aserción activa valida cantidad de peticiones/respuestas y HTTP 200, sin relajar errores de consola ni mutaciones.
 - Reparación confinada a pruebas automatizadas; no modifica el Worker del producto, no despliega, no migra Neon, no escribe R2 y no fusiona a `main`.
+
+
+#### CHECKPOINT — Bloque 13 / implementación operativa sobre Bloque 12 actualizado — 2026-12-09
+
+- Rama nueva y alineada: `feature/tienda-jb-block-13-operational-v2`; base exacta B12 `c1d15bc57390097b8befa4395208d5f320630202`. Comparación: 10 archivos añadidos/modificados, 10 commits propios, 0 commits detrás de B12.
+- Migración `0030_branches_warehouses_inventory.sql`: sucursales, bodegas, inventario por ubicación y transferencias. Crea la bodega central y copia el stock agregado legacy una sola vez con `ON CONFLICT DO NOTHING`; migración versionada, NO ejecutada.
+- Dominio y repositorio PostgreSQL: creación/edición de sucursales y bodegas, bodega principal por sucursal, consulta de existencias reservadas/disponibles, creación/ despacho/recepción/cancelación de transferencias. El despacho valida y descuenta de forma transaccional; la recepción suma en destino.
+- Worker: rutas Admin autenticadas para sucursales, bodegas, stock y ciclo de transferencias.
+- Administración: panel responsive para registrar sucursales/bodegas, filtrar existencias, crear transferencias y consultar/accionar su historial.
+- QA: pruebas de dominio/repositorio y fixtures GET sintéticas de solo lectura para la vista local sin base de datos. Se corrigieron errores encontrados en la primera ejecución. La certificación integral de esta rama sigue pendiente.
+- Sin merge, deploy, cambios a `main`, ejecución de migraciones en Neon ni escrituras R2.
