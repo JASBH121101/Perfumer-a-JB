@@ -666,6 +666,7 @@ async function loadOrder(orderId) {
     if (error?.status !== 404) throw error;
   }
   renderDetail(currentOrder, currentReservation, currentDelivery);
+  deliverySettings.refreshQuoteSelectors();
   renderList();
   setMessage("");
 }
