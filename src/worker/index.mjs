@@ -731,7 +731,7 @@ async function handleAdmin(request, url, application, database, now, env) {
       throw error;
     }
   }
-  const securityBackupStatusMatch = pathname.match(/^\\/api\\/admin\\/security\\/backups\\/([^/]+)\\/status$/u);
+  const securityBackupStatusMatch = pathname.match(/^\/api\/admin\/security\/backups\/([^/]+)\/status$/u);
   if (securityBackupStatusMatch && request.method === "PATCH") {
     assertSameOrigin(request, url, env);
     try {
