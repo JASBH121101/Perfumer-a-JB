@@ -37,6 +37,9 @@ test("security endpoints are deny-by-default and require explicit audit or backu
   assert.equal(canAccessAdminSecurityRoute(auditor, "/api/admin/security/backups"), false);
   assert.equal(canAccessAdminSecurityRoute(warehouse, "/api/admin/security/audit"), false);
   assert.equal(canAccessAdminSecurityRoute({ user: { isOwner: true } }, "/api/admin/security/backups"), true);
+  assert.equal(canAccessAdminSecurityRoute({ user: { isOwner: true } }, "/api/admin/security/backups/create"), true);
+  assert.equal(canAccessAdminSecurityRoute({ user: { isOwner: true } }, "/api/admin/security/backups/backup-1/restore"), true);
+  assert.equal(canAccessAdminSecurityRoute(warehouse, "/api/admin/security/backups/backup-1/restore"), false);
   assert.equal(canAccessAdminSecurityRoute({ user: { isOwner: false, permissions: ["audit.read"] } }, "/api/admin/bootstrap-data"), false);
   assert.equal(canAccessAdminSecurityRoute(auditor, "/api/admin/security/unknown"), false);
   assert.throws(
@@ -107,20 +110,32 @@ test("Worker enforces RBAC before routes and persists security denials", async (
   assert.match(worker, /\/api\/admin\/security\/backups/u);
   assert.match(worker, /verificationEvidence: body\.verificationEvidence/u);
   assert.match(worker, /manualRegistryOnly: true/u);
+  assert.match(worker, /createEncryptedDatabaseBackup/u);
+  assert.match(worker, /restoreEncryptedDatabaseBackup/u);
+  assert.match(worker, /backup_restore_owner_required/u);
+  assert.match(worker, /RESTORE PERFUMERIA JB DATABASE/u);
+  assert.match(worker, /preRestoreSnapshotSaved: true/u);
+  assert.match(worker, /backup\.restored/u);
   assert.match(worker, /AdminSecurityConflictError/u);
 });
 
-test("owner security registry UI is restricted and discloses manual backup semantics", async () => {
+test("owner security panel exposes encrypted backup and guarded restore separately from manual references", async () => {
   const html = await readFile(new URL("../public/admin/index.html", import.meta.url), "utf8");
   const script = await readFile(new URL("../public/assets/admin-security-management.js", import.meta.url), "utf8");
   assert.match(html, /id="admin-security-management"[^>]*hidden/u);
   assert.match(html, /id="admin-security-audit-list"/u);
   assert.match(html, /id="security-backup-register-form"/u);
   assert.match(html, /admin-security-management\.js/u);
-  assert.match(html, /No crea copias en Neon o R2 ni ejecuta restauraciones/u);
+  assert.match(html, /id="security-backup-create"/u);
+  assert.match(html, /cifrada AES-256-GCM de PostgreSQL en el espacio privado de R2/u);
   assert.match(script, /currentUser\?\.isOwner === true/u);
   assert.match(script, /verificationEvidence/u);
-  assert.match(script, /no ejecuta la restauración/u);
+  assert.match(script, /security\/backups\/create/u);
+  assert.match(script, /security\/backups\//u);
+  assert.match(script, /RESTORE PERFUMERIA JB DATABASE/u);
+  assert.match(script, /window\.confirm/u);
+  assert.match(script, /window\.prompt/u);
+  assert.match(script, /Referencias manuales/u);
   assert.match(script, /api\/admin\/security\/audit/u);
   assert.match(script, /api\/admin\/security\/backups/u);
 });
