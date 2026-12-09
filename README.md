@@ -1726,3 +1726,14 @@ Sobre el HEAD de código `c9a3565d272df3b150ff768dd2144c34b5c7977b`, JB Expert Q
 - Product Image Framing run `48333282528`: **SUCCESS**. Production API smoke run `48333282577`: **SUCCESS**. JB Expert QA run `48333282473`: **FAILURE** en contratos, antes de Worker dry-run y Chromium; por tanto, todavía no hay una nueva auditoría visual que certifique la reparación de contraste/solapamiento.
 - **Estado: NO CERTIFICADO.** HEAD funcional con correcciones CSS/PWA y contratos alineados: `a83596bfd5357b381b402099edff9263a48e68a6`. Se requiere una nueva ejecución integral sobre este HEAD; no reutilizar el resultado fallido anterior.
 - Sin merge, deploy, aplicación de migraciones a Neon, escrituras R2 ni cambios a `main`.
+
+
+#### CHECKPOINT — Bloque 10 / corrección final del FAB en escritorio — 2026-12-09
+
+- Recertificación JB Expert QA run `48333611052` sobre HEAD `eb48e4884ff26567b07f8dc15d0d03951b629860`: contratos/migraciones, Worker dry-run, auditoría del motor, comparación Chromium, API pública GET-only, responsive y accesibilidad del catálogo/Admin, matriz de ocho módulos, navegación fija, PWA/offline, configuración sintética y recorrido funcional móvil terminaron SUCCESS.
+- La matriz de 240 variantes de plantillas/campañas encontró **un único defecto real**: plantilla `classic`, sin campaña, escritorio, tema oscuro. El botón flotante de asesoría (`.advisor-fab`) se superponía al filtro de disponibilidad. Las otras 239 combinaciones no presentaron ese defecto; contraste, overflow, títulos, filtros, navegación de colecciones y errores runtime: 0 fallos.
+- Causa raíz: una regla CSS anterior colocaba el FAB a la izquierda para despejar la fila de filtros; una regla posterior lo volvió a colocar a la derecha, reintroduciendo la superposición. No se debe ocultar el botón ni relajar el auditor.
+- Corrección aplicada en `public/assets/styles.css`: en escritorio, `.advisor-fab` usa `left:8px; right:auto`, evitando la fila de filtros alineada a la derecha. Contrato actualizado para exigir esa ubicación: `tests/public-storefront-experience.test.mjs`.
+- Commits: CSS `598cf10e4bff641fb956b69e6e0e0416e2ffe3d9`; prueba `89d03a01da0f58bffb8521e1c7e5f2b877573775`.
+- Por el fallo de la matriz visual, las fases posteriores de catálogo/configuración/contactos, navegación/historial, flujo comercial y PDF A4 quedaron SKIPPED en el run anterior; no se consideran aprobadas por inferencia. Ejecutar nueva batería integral sobre el HEAD que contiene esta corrección y confirmar todas las fases.
+- **Estado: Bloque 10 NO CERTIFICADO.** Sin merge, deploy, migraciones aplicadas a Neon, escrituras R2 ni cambios a `main`.
