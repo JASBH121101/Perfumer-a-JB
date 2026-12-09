@@ -42,7 +42,7 @@ test("dispatch uses an atomic stock guard and rejects unavailable quantities",as
 
 test("receiving rejects quantities above the dispatched amount before writes",async()=>{
  const db=new FakeDatabase([[{product_id:"p1",quantity:3}]]),repository=new PostgresInventoryLocationsRepository(db);
- await assert.rejects(repository.receiveTransfer("transfer-1",{receivedQuantities:{p1:4}}),/entre cero y lo enviado/u);
+ await assert.rejects(repository.receiveTransfer("transfer-1",{receivedQuantities:{p1:4}}),/todas las unidades enviadas/u);
  assert.equal(db.batchCalls.length,0);
 });
 
