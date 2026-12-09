@@ -99,6 +99,11 @@ BEGIN
     FROM inventory_location_stock
    WHERE product_id = NEW.product_id;
 
+  IF physical_total > 2147483647 THEN
+    RAISE EXCEPTION 'Location stock exceeds the supported product stock range'
+      USING ERRCODE = '22003';
+  END IF;
+
   IF physical_total < active_sales_reserved + transfer_reserved THEN
     RAISE EXCEPTION 'Location stock cannot be reduced below active order and transfer reservations'
       USING ERRCODE = '23514';
@@ -130,8 +135,10 @@ BEGIN
 
   SELECT w.id INTO primary_warehouse
     FROM warehouses w
+    JOIN store_branches b ON b.id = w.branch_id
    WHERE w.is_primary = TRUE
      AND w.is_active = TRUE
+     AND b.is_active = TRUE
    ORDER BY w.created_at ASC, w.id ASC
    LIMIT 1;
   IF primary_warehouse IS NULL THEN
