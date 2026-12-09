@@ -21,6 +21,8 @@ test("role matrix follows least privilege and reserves personnel administration 
   assert.ok(!permissionsForRole("warehouse").includes("sales.write"));
   assert.ok(!permissionsForRole("warehouse").includes("orders.read"), "Warehouse must not read customer orders");
   assert.ok(!permissionsForRole("manager").includes("staff.manage"));
+  assert.ok(permissionsForRole("manager").includes("procurement.read"));
+  assert.ok(permissionsForRole("manager").includes("procurement.write"));
   assert.ok(!permissionsForRole("sales").includes("settings.write"));
 });
 
@@ -33,23 +35,25 @@ test("route permissions distinguish read and write operations", () => {
   assert.equal(permissionForAdminRoute("/api/admin/staff", "GET"), "staff.manage");
   assert.equal(permissionForAdminRoute("/api/admin/catalog-settings", "PUT"), "catalog.write");
   assert.equal(permissionForAdminRoute("/api/admin/operating-expenses", "POST"), "sales.write");
-  assert.equal(permissionForAdminRoute("/api/admin/purchases", "POST"), "settings.write");
+  assert.equal(permissionForAdminRoute("/api/admin/purchases", "POST"), "procurement.write");
   assert.equal(permissionForAdminRoute("/api/admin/locations/branches", "GET"), "inventory.read");
   assert.equal(permissionForAdminRoute("/api/admin/locations/warehouses", "POST"), "inventory.write");
   assert.equal(permissionForAdminRoute("/api/admin/locations/transfers/transfer-1/status", "PATCH"), "inventory.write");
   assert.equal(permissionForAdminRoute("/api/admin/purchases", "GET"), "inventory.read");
-  assert.equal(permissionForAdminRoute("/api/admin/purchases", "POST"), "settings.write");
+  assert.equal(permissionForAdminRoute("/api/admin/purchases", "POST"), "procurement.write");
   assert.equal(permissionForAdminRoute("/api/admin/purchases/purchase-1/receive", "POST"), "inventory.write");
-  assert.equal(permissionForAdminRoute("/api/admin/purchases/purchase-1/payments", "GET"), "settings.read");
-  assert.equal(permissionForAdminRoute("/api/admin/purchases/purchase-1/payments", "POST"), "settings.write");
-  assert.equal(permissionForAdminRoute("/api/admin/suppliers", "GET"), "settings.read");
-  assert.equal(permissionForAdminRoute("/api/admin/suppliers/supplier-1", "PUT"), "settings.write");
+  assert.equal(permissionForAdminRoute("/api/admin/purchases/purchase-1/payments", "GET"), "procurement.read");
+  assert.equal(permissionForAdminRoute("/api/admin/purchases/purchase-1/payments", "POST"), "procurement.write");
+  assert.equal(permissionForAdminRoute("/api/admin/suppliers", "GET"), "procurement.read");
+  assert.equal(permissionForAdminRoute("/api/admin/suppliers/supplier-1", "PUT"), "procurement.write");
   assert.equal(canAccessAdminRoute({ user: { isOwner: false, permissions: permissionsForRole("warehouse") } }, "/api/admin/purchases/purchase-1/receive", "POST"), true);
   assert.equal(canAccessAdminRoute({ user: { isOwner: false, permissions: permissionsForRole("warehouse") } }, "/api/admin/purchases", "GET"), true);
   assert.equal(canAccessAdminRoute({ user: { isOwner: false, permissions: permissionsForRole("warehouse") } }, "/api/admin/purchases", "POST"), false);
   assert.equal(canAccessAdminRoute({ user: { isOwner: false, permissions: permissionsForRole("warehouse") } }, "/api/admin/purchases/purchase-1/payments", "GET"), false);
   assert.equal(canAccessAdminRoute({ user: { isOwner: false, permissions: permissionsForRole("warehouse") } }, "/api/admin/suppliers", "GET"), false);
   assert.equal(canAccessAdminRoute({ user: { isOwner: false, permissions: permissionsForRole("manager") } }, "/api/admin/purchases", "POST"), true);
+  assert.equal(canAccessAdminRoute({ user: { isOwner: false, permissions: permissionsForRole("sales") } }, "/api/admin/purchases", "POST"), false);
+  assert.equal(canAccessAdminRoute({ user: { isOwner: false, permissions: permissionsForRole("sales") } }, "/api/admin/suppliers", "GET"), false);
   const warehouseSession = {
     user: { isOwner: false, permissions: permissionsForRole("warehouse") },
   };
