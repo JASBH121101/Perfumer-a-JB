@@ -8,16 +8,16 @@ import {
   resolvePdfDesign,
 } from "../public/assets/campaign-templates.js";
 
-test("PDF template registry keeps the JB classic design as the default", () => {
+test("PDF template registry defaults to the approved luxury-dark design", () => {
   const design = resolvePdfDesign();
-  assert.equal(design.templateId, "classic");
-  assert.equal(design.templateName, "JB Clásica");
+  assert.equal(design.templateId, "luxury");
+  assert.equal(design.templateName, "Luxury");
+  assert.equal(design.accent, "#D8C59A");
+  assert.equal(design.paper, "#151412");
   assert.equal(design.campaignId, "none");
   assert.equal(design.watermark.enabled, false);
   assert.equal(design.watermark.includeLogo, false);
   assert.equal(design.watermark.text, "");
-  assert.equal(design.watermark.size, 72, "uses a legible but discreet JB logo watermark scale");
-  assert.equal(design.watermark.opacity, 0.22, "uses a visible but discreet JB watermark opacity");
   assert.deepEqual(getPdfTemplateOptions().map(item => item.id), ["classic", "editorial", "luxury", "modern", "minimal"]);
 });
 
@@ -105,15 +105,16 @@ test("PDF templates have separate composition rules, including Minimalista", () 
   assert.ok(pdf.includes("body.pdf-template-minimal .footer{border-color:#ececec;color:#666"), "Minimal footer text keeps WCAG AA contrast on the template background");
 });
 
-test("The official Perfumería JB logo remains the PDF header asset and contains its readable identity", () => {
-  const logo = readFileSync(new URL("../public/assets/logo-perfumeria-jb.svg", import.meta.url), "utf8");
+test("The category-neutral JB emblem is the PDF header asset", () => {
+  const logo = readFileSync(new URL("../public/assets/logo-jb-mark.svg", import.meta.url), "utf8");
   const admin = readFileSync(new URL("../public/assets/admin-v2.js", import.meta.url), "utf8");
-  assert.match(logo, /<title id="title">Perfumería JB<\/title>/u);
-  assert.match(logo, /<desc id="desc">Emblema circular dorado/u);
+  assert.match(logo, /<title id="title">Emblema JB<\/title>/u);
+  assert.match(logo, /Monograma JB en dorado champaña/u);
   assert.match(logo, />JB<\/text>/u);
-  assert.match(logo, />PERFUMERÍA JB<\/text>/u);
-  assert.match(admin, /new URL\("\/assets\/logo-perfumeria-jb\.svg", location\.origin\)/u);
+  assert.doesNotMatch(logo, /PERFUMERÍA JB|®/u);
+  assert.match(admin, /new URL\("\/assets\/logo-jb-mark\.svg", location\.origin\)/u);
   assert.match(admin, /logoUrl: officialLogoUrl/u);
+  assert.doesNotMatch(admin, /logo-perfumeria-jb\.svg/u);
   assert.doesNotMatch(admin, /watermarkUrl|pdf-watermark/u);
 });
 
@@ -210,7 +211,7 @@ test("Admin exposes the PDF design selector and applies it to both preview and g
   const styles = readFileSync(new URL("../public/assets/styles.css", import.meta.url), "utf8");
   const serviceWorker = readFileSync(new URL("../public/admin/sw.js", import.meta.url), "utf8");
   const adminScript = script;
-  assert.match(serviceWorker, /perfumeria-jb-admin-shell-v73/u, "Admin shell cache rotates with the watermark-free dialog");
+  assert.match(serviceWorker, /perfumeria-jb-admin-shell-v74/u, "Admin shell cache rotates with the JB emblem and luxury-dark presentation");
   assert.doesNotMatch(serviceWorker, /perfumeria-jb-admin-shell-v32/u, "Old shell cache must not remain active");
   assert.doesNotMatch(serviceWorker, /perfumeria-jb-admin-shell-v34/u, "Previous shell cache must be invalidated for watermark legibility updates");
   assert.ok(serviceWorker.includes("request.mode") && serviceWorker.includes("fetch(request)"), "Admin HTML must remain network-only to avoid stale UI");
@@ -218,7 +219,7 @@ test("Admin exposes the PDF design selector and applies it to both preview and g
     "The PDF dialog no longer exposes watermark controls");
   assert.doesNotMatch(adminScript, /watermarkUrl|pdf-watermark|watermarkMode|watermarkOpacity|watermarkSize|watermarkPosition/u,
     "Admin no longer reads or transmits retired watermark settings");
-  assert.match(admin, /El logotipo oficial de Perfumería JB se conserva en el encabezado/u);
+  assert.match(admin, /El emblema JB se conserva en el encabezado del catálogo/u);
   assert.match(adminScript, /logoUrl: officialLogoUrl/u);
   for (const id of ["pdf-design-dialog", "pdf-template", "pdf-campaign"]) {
     assert.ok(admin.includes(`id="${id}"`), `Admin contains ${id}`);
