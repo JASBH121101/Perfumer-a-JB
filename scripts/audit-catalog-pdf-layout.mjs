@@ -15,6 +15,7 @@ const readArg = (name, fallback) => {
 const outputPath = resolve(readArg("output", ".jb-expert-qa/reports/pdf-catalog-layout.json"));
 const screenshotDir = resolve(readArg("screenshots", ".jb-expert-qa/reports/pdf-catalog-layout-evidence"));
 const pdfPath = resolve(readArg("pdf", ".jb-expert-qa/reports/pdf-catalog-layout-evidence/catalog-preview.pdf"));
+// The approved catalog identity is the initials-only JB emblem (no wordmark or registered symbol).
 const officialLogoSvg = await readFile(new URL("../public/assets/logo-jb-mark.svg", import.meta.url), "utf8");
 assert.ok(officialLogoSvg.includes('<title id="title">Emblema JB</title>'), "Official JB logo mark SVG must identify the JB emblem");
 assert.match(officialLogoSvg, /<text\\b[^>]*>JB<\\/text>/u, "Official JB logo mark SVG must contain the JB monogram");
