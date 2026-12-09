@@ -679,6 +679,15 @@
   .admin-body .admin-home-actions{
     gap:6px;
   }
+  /* Keep both dashboard quick actions above the fixed mobile navigation. */
+  .admin-body .admin-home-actions{
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+  .admin-body .admin-home-actions .button{
+    width:100%;
+    min-width:0;
+  }
   .admin-body .admin-home-actions .button{
     min-height:44px;
   }
