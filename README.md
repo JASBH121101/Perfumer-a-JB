@@ -1757,3 +1757,12 @@ Sobre el HEAD de código `c9a3565d272df3b150ff768dd2144c34b5c7977b`, JB Expert Q
 - **Estado: RECERTIFICACIÓN EN CURSO / NO CERTIFICADO.** No declarar el Bloque 14 certificado hasta que el job integral complete Chromium y todos los recorridos responsive, accesibilidad y funcionales con SUCCESS.
 - Se mantiene pendiente la reconciliación secuencial de ramas de los bloques 10–13 y la cobertura adicional de auditoría/privacidad y backup/restore real. La bitácora de respaldos sigue siendo solo un registro manual.
 - Migraciones `0027` y `0031` siguen versionadas, NO aplicadas a Neon. Sin merge, deploy, escrituras R2 ni cambios a `main`.
+
+#### CHECKPOINT — Bloque 14 / normalización del escenario Admin en Chromium — 2026-12-09 (UTC)
+
+- La ejecución `48379773878` terminó FAILURE en Chromium. Aunque el comparador abrió `/admin/#home`, el estado candidato volvió a `#catalog`; Admin estaba visible, ambas navegaciones inicializadas y no hubo errores de página, consola, HTTP ni solicitudes fallidas. La ruta por fragmento no fue suficiente para fijar el módulo.
+- Se corrigió el comparador para esperar a que las navegaciones estén inicializadas, registrar el módulo inicial y activar Inicio mediante el botón real `#admin-nav-home` en ambas variantes. El benchmark solo mide Home después de esa acción común; no modifica la navegación de la aplicación.
+- Commit del ajuste: `c4a65747896f0493a38dcc2b1e4a0462788a3e01`.
+- Nuevo run: `48380704575`. Auditoría independiente de dependencias: SUCCESS. Contratos/migraciones, Worker dry-run y auditoría JB Expert QA: SUCCESS. Chromium sigue en ejecución al registrar este checkpoint.
+- **Estado: RECERTIFICACIÓN EN CURSO / NO CERTIFICADO.** Deben terminar Chromium y todos los recorridos posteriores con SUCCESS.
+- Sin cambios al código de navegación de producción, sin merge, deploy, migraciones a Neon ni escrituras R2. Permanecen pendientes la cobertura universal de auditoría, backup/restore real y reconciliación secuencial de ramas 10–13.
