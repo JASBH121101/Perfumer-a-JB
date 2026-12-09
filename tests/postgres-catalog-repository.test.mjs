@@ -151,7 +151,7 @@ test("Postgres repository maps categories, currencies, custom fields, contacts a
   assert.deepEqual(await repository.getCatalogSettings(), {
     primaryCurrency: "USD", photosEnabled: true, stockLowThreshold: 5, businessName: "Perfumería JB", locale: "es",
     storefront: {
-      template: "classic", campaignId: "none", customCampaignName: "",
+      template: "luxury", campaignId: "none", customCampaignName: "",
       campaignEnabled: false, startsAt: null, endsAt: null,
     },
   });
