@@ -332,7 +332,7 @@ async function runSample(browser, variant, surface, viewport, iteration) {
     const initialSalesSummary = apiCalls["/api/admin/sales/summary"] || 0;
     const pdfLoadedAtStart = metrics.catalogPdfLoadedAtStart;
     try {
-      await page.locator("#admin-nav-sales").click();
+      await page.locator('#admin-panel-home .admin-home-actions button[data-admin-nav="sales"]').click();
     } catch (error) {
       const state = await page.evaluate(() => ({
         dashboardHidden: document.querySelector("#dashboard")?.hidden,
