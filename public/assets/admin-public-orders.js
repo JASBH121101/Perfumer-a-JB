@@ -127,6 +127,10 @@ function renderPayments(order, paymentData) {
   const section = node("section", "public-order-payments");
   section.append(node("h4", "", "Pagos y comprobantes"));
   const summary = paymentData?.summary;
+  if (paymentData?.forbidden) {
+    section.append(node("p", "muted", "Tu rol no tiene permiso para consultar ni registrar pagos de este pedido."));
+    return section;
+  }
   if (!summary) {
     section.append(node("p", "muted", "La función de pagos requiere que la migración 0025 esté instalada en el entorno de pruebas."));
     return section;
@@ -646,7 +650,8 @@ async function loadOrder(orderId) {
     currentPayments = await adminApi("/api/admin/public-orders/" + encodeURIComponent(orderId) + "/payments");
   } catch (error) {
     currentPayments = null;
-    if (error?.status !== 404) throw error;
+    if (error?.status === 403) currentPayments = { forbidden: true };
+    else if (error?.status !== 404) throw error;
   }
   renderDetail(currentOrder, currentReservation, currentDelivery);
   renderList();
