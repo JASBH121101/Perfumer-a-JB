@@ -483,11 +483,11 @@ async function handleAdmin(request, url, application, database, now, env) {
 
 
   const inventoryLocations = new PostgresInventoryLocationsRepository(database, { clock: () => now });
-  const locationBranchMatch = pathname.match(/^\\/api\\/admin\\/locations\\/branches\\/([^/]+)$/u);
-  const locationWarehouseMatch = pathname.match(/^\\/api\\/admin\\/locations\\/warehouses\\/([^/]+)$/u);
-  const locationTransferDispatchMatch = pathname.match(/^\\/api\\/admin\\/locations\\/transfers\\/([^/]+)\\/dispatch$/u);
-  const locationTransferReceiveMatch = pathname.match(/^\\/api\\/admin\\/locations\\/transfers\\/([^/]+)\\/receive$/u);
-  const locationTransferCancelMatch = pathname.match(/^\\/api\\/admin\\/locations\\/transfers\\/([^/]+)\\/cancel$/u);
+  const locationBranchMatch = pathname.match(/^\/api\/admin\/locations\/branches\/([^/]+)$/u);
+  const locationWarehouseMatch = pathname.match(/^\/api\/admin\/locations\/warehouses\/([^/]+)$/u);
+  const locationTransferDispatchMatch = pathname.match(/^\/api\/admin\/locations\/transfers\/([^/]+)\/dispatch$/u);
+  const locationTransferReceiveMatch = pathname.match(/^\/api\/admin\/locations\/transfers\/([^/]+)\/receive$/u);
+  const locationTransferCancelMatch = pathname.match(/^\/api\/admin\/locations\/transfers\/([^/]+)\/cancel$/u);
   if (pathname === "/api/admin/locations/branches" && request.method === "GET") {
     return json({ success: true, branches: await inventoryLocations.listBranches() });
   }
