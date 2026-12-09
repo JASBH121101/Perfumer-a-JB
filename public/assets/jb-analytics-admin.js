@@ -199,11 +199,58 @@ if (root) {
         ' unidades · ' + number(row.orderCount) + ' compras</span></article>');
   }
 
+  function formatResponseDuration(seconds) {
+    const value = Number(seconds);
+    if (!Number.isFinite(value) || value <= 0) return "Sin respuestas registradas";
+    const totalMinutes = Math.round(value / 60);
+    if (totalMinutes < 1) return "Menos de 1 min";
+    if (totalMinutes < 60) return totalMinutes + " min";
+    const hours = Math.floor(totalMinutes / 60);
+    const minutes = totalMinutes % 60;
+    return hours + " h" + (minutes ? " " + minutes + " min" : "");
+  }
+
+  function renderOnlineOrderOperations(data = {}) {
+    const funnelHost = $("[data-jb-analytics-online-funnel]");
+    const serviceHost = $("[data-jb-analytics-service-metrics]");
+    const rows = Array.isArray(data.funnel) ? data.funnel : [];
+    if (funnelHost) {
+      if (!rows.length || !Number(data.requests)) {
+        funnelHost.innerHTML = '<p class="muted">Todavía no hay solicitudes de pedidos en este período.</p>';
+      } else {
+        const max = Math.max(1, Number(data.requests) || 0);
+        const rate = value => (Math.max(0, Math.min(1, Number(value) || 0)) * 100).toLocaleString("es-NI", { maximumFractionDigits: 1 }) + " %";
+        funnelHost.innerHTML = rows.map(row => {
+          const value = Math.max(0, Number(row.value) || 0);
+          const percent = Math.max(0, Math.min(100, value / max * 100));
+          return '<div class="jb-analytics-funnel-row"><div><span>' + escapeHtml(row.label) +
+            '</span><strong>' + number(value) + '</strong></div><div class="jb-analytics-track"><span style="width:' +
+            percent.toFixed(1) + '%"></span></div></div>';
+        }).join("") +
+        '<p class="muted">Aceptación: ' + rate(data.acceptanceRate) +
+        ' · Finalización: ' + rate(data.completionRate) + '</p>';
+      }
+    }
+    if (serviceHost) {
+      const metrics = [
+        ["Pendientes de primera respuesta", data.awaitingFirstResponse],
+        ["Primera respuesta promedio", formatResponseDuration(data.averageFirstResponseSeconds)],
+        ["Primera respuesta mediana", formatResponseDuration(data.medianFirstResponseSeconds)],
+        ["Cancelados o rechazados", data.closedLost],
+      ];
+      serviceHost.innerHTML = '<div class="jb-analytics-service-list">' + metrics.map(([label, value]) =>
+        '<article><span>' + escapeHtml(label) + '</span><strong>' +
+        (typeof value === "number" ? number(value) : escapeHtml(value)) + '</strong></article>'
+      ).join("") + '</div>';
+    }
+  }
+
   function renderDashboard(data) {
     const summary = data.summary || {};
     renderMetricCards(summary);
     renderProcurement(data.procurement || {});
     renderFunnel(data.funnel);
+    renderOnlineOrderOperations(data.onlineOrders || {});
     renderProducts(data.topProducts);
     renderBars("[data-jb-analytics-sources]", data.trafficSources, {
       labelKey: "source", valueKey: "visits", labelMap: labels,
