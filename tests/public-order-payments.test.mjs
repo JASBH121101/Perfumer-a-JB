@@ -8,7 +8,7 @@ import {
 } from "../src/domain/public-order-payments.mjs";
 
 test("payment methods are explicit and stable", () => {
-  assert.deepEqual(PUBLIC_ORDER_PAYMENT_METHODS, ["cash", "transfer", "card", "other"]);
+  assert.deepEqual(PUBLIC_ORDER_PAYMENT_METHODS, ["transfer", "cash", "cash_on_delivery"]);
 });
 
 test("payment normalization trims references and uppercases ISO currency codes", () => {
