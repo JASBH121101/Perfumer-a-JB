@@ -1502,3 +1502,9 @@ Sobre el HEAD de código `c9a3565d272df3b150ff768dd2144c34b5c7977b`, JB Expert Q
 **Pendiente obligatorio:** ejecutar Node contracts, Worker dry-run, JB Expert QA, responsive/accessibility y auditoría funcional; verificar consulta de tiempos contra el esquema real de pedidos; corregir solo fallos localizados y repetir el job/step afectado. No certificar por implementación solamente.
 
 **Protecciones:** migraciones `0025` y `0026` permanecen sin aplicar a Neon; no se realizaron escrituras en Neon/R2, no se modificó `main`, no se desplegó y no se activaron servicios con costo. El bloque 10 se mantiene en rama y no se fusiona.
+
+**Primera certificación de imagen/PDF — reparación puntual:**
+- Product Image Framing run `48202364076` (HEAD `c23b24286c2980b6a1910c333aa51ffcfc0f7731`): **FAILURE** en cuatro aserciones de tres archivos de prueba (`tests/admin-form.test.mjs`, `tests/catalog-pdf.test.mjs`, `tests/public-storefront-experience.test.mjs`).
+- Causa raíz: al agregar el enlace de políticas se actualizó correctamente el cache-busting del CSS público a `20261209-after-sales-policy-v1`, pero cuatro aserciones seguían exigiendo la versión anterior `20261208-advisor-desktop-clearance-v1`. No fue un fallo de render ni de imagen.
+- Reparación: se actualizaron únicamente esas cuatro expectativas para reflejar la URL nueva. Commits de test: `954eccc`, `8550846`, `6c7fd32`.
+- Repetir Product Image Framing sobre el HEAD final y revisar el workflow JB Expert QA completo; no reutilizar el FAILURE anterior como evidencia del código corregido.
