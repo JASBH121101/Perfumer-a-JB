@@ -514,11 +514,24 @@ export class PostgresInventoryReservationRepository {
       makeStatement(this.db, "SELECT id, status FROM inventory_reservations WHERE id = ? FOR UPDATE", [id]),
       makeStatement(this.db, lockRows, [id]),
       makeStatement(this.db,
+        "SELECT warehouse_id,product_id FROM inventory_location_stock WHERE product_id IN " +
+        "(SELECT product_id FROM inventory_reservation_items WHERE reservation_id=?) ORDER BY product_id,warehouse_id FOR UPDATE",
+        [id]),
+
+      makeStatement(this.db,
         "UPDATE inventory_reservations SET status = 'restocked', restocked_at = ?, reason = ?, updated_at = ? WHERE id = ? AND status = 'return_pending' RETURNING id",
         [now, normalizedReason, now, id]),
       makeStatement(this.db,
         "WITH returned AS (SELECT product_id, SUM(quantity)::integer AS quantity FROM inventory_reservation_items WHERE reservation_id = ? GROUP BY product_id), changed AS (UPDATE products p SET stock_quantity = p.stock_quantity + returned.quantity, updated_at = ? FROM returned WHERE p.id = returned.product_id AND p.stock_quantity + returned.quantity <= 1000000 RETURNING p.id, p.name, p.stock_quantity AS quantity_after, returned.quantity), movement AS (INSERT INTO inventory_stock_movements (id, product_id, product_name, movement_type, quantity_change, quantity_before, quantity_after, reason, reference_id, created_at) SELECT 'order-return-' || md5(? || ':' || changed.id), changed.id, changed.name, 'order_return', changed.quantity, changed.quantity_after - changed.quantity, changed.quantity_after, ?, ?, ? FROM changed RETURNING product_id) SELECT product_id FROM movement",
         [id, now, id, normalizedReason, id, now]),
+      makeStatement(this.db,
+        "WITH allocations AS (SELECT warehouse_id,product_id,SUM(quantity)::integer AS quantity " +
+        "FROM inventory_reservation_location_items WHERE reservation_id=? GROUP BY warehouse_id,product_id), " +
+        "updated AS (UPDATE inventory_location_stock s SET quantity=s.quantity+a.quantity,updated_at=? " +
+        "FROM allocations a WHERE s.warehouse_id=a.warehouse_id AND s.product_id=a.product_id " +
+        "AND s.quantity+a.quantity<=1000000 RETURNING s.warehouse_id,s.product_id) " +
+        "SELECT (SELECT COUNT(*) FROM updated)::integer AS changed_rows,(SELECT COUNT(*) FROM allocations)::integer AS required_rows",
+        [id,now]),
       makeStatement(this.db,
         "INSERT INTO inventory_reservation_events (id, reservation_id, sequence, event_type, from_status, to_status, actor_type, reason, metadata_json, created_at) SELECT ?, r.id, (SELECT COALESCE(MAX(sequence), 0) + 1 FROM inventory_reservation_events WHERE reservation_id = r.id), 'restocked', 'return_pending', 'restocked', 'admin', ?, jsonb_build_object('verificationReference', ?), ? FROM inventory_reservations r WHERE r.id = ? AND r.status = 'restocked' AND r.updated_at = ?",
         [eventId, normalizedReason, verification, now, id, now]),
@@ -531,8 +544,13 @@ export class PostgresInventoryReservationRepository {
       if (!productCount || asRows(results[2]).length !== 1) {
         throw new InventoryReservationConflictError("La devolución no está pendiente de verificación física.");
       }
-      if (asRows(results[3]).length !== productCount) {
-        throw new InventoryReservationStockError("La devolución excede el límite de stock; no se modificó parcialmente el inventario.");
+      if (asRows(results[4]).length !== productCount) {
+        throw new InventoryReservationStockError("La devolución excede el límite de stock agregado; no se modificó parcialmente el inventario.");
+      }
+      const locationRestock = asRows(results[5])[0];
+      if (!locationRestock || Number(locationRestock.required_rows) < 1 ||
+          Number(locationRestock.changed_rows) !== Number(locationRestock.required_rows)) {
+        throw new InventoryReservationStockError("No se pudo restituir todo el inventario en las bodegas de origen.");
       }
     } });
     return this.getReservation(id);
