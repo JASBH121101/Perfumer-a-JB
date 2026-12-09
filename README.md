@@ -1946,3 +1946,12 @@ Sobre el HEAD de código `c9a3565d272df3b150ff768dd2144c34b5c7977b`, JB Expert Q
 - Próximo paso obligatorio: reconciliar los cambios B13 de sucursales/bodegas/transferencias sobre el árbol B12 certificado, preservando combos, devoluciones, liquidaciones, reservas y PWA; revisar especialmente `public/admin/index.html`, `public/assets/admin-mobile-pwa.css`, `src/worker/index.mjs` y `src/platform/postgres-inventory-reservation-repository.mjs`. Después ejecutar JB Expert QA integral sobre el árbol combinado y actualizar este checkpoint con el SHA y run reales.
 - Migraciones `0029` y `0030` permanecen versionadas y **NO aplicadas a Neon**. Sin merge a `main`, deploy, escrituras Neon/R2 ni cambios de secrets/bindings.
 - **Estado vigente: Bloque 13 certificado individualmente; integración secuencial y recertificación combinada PENDIENTES.**
+
+
+#### RECERTIFICACIÓN B13 — correcciones de primera ejecución — 2026-12-09
+
+- Primera ejecución del árbol integrado: JB Expert QA run [48402587722](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48402587722) detectó una declaración duplicada de `pathname` en `handleAdmin`; eso impedía cargar el Worker y provocaba fallos en pruebas dependientes.
+- También se detectó que el cambio de shell a `v79` y el URL cache-busted del CSS no estaban reflejados en varias aserciones estáticas heredadas. Se actualizan esas expectativas al nuevo shell; no se reduce la cobertura.
+- Product Image Framing Tests run [48402588398](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48402588398) falló por las mismas aserciones antiguas de cache version.
+- Corrección preparada: una única declaración `pathname`; Worker mantiene ambos grupos de rutas (commerce/after-sales y locations); Service Worker v79 sigue precargando `admin-locations.js`; Admin conserva el CSS versionado actual; aserciones de QA ajustadas a v79.
+- **Estado: RECERTIFICACIÓN PENDIENTE** hasta que pasen contratos, Worker, pruebas funcionales, Chromium y auditoría independiente sobre el commit corregido.

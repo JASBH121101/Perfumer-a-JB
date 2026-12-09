@@ -379,7 +379,6 @@ function mapPublicOrderError(error) {
 async function handleAdmin(request, url, application, database, now, env) {
   const session = await requireAdmin(request, database, now);
   const pathname = url.pathname;
-  const pathname = url.pathname;
   const locationRepository = new PostgresInventoryLocationsRepository(database, { clock: () => now });
   const locationBranchMatch = pathname.match(/^\/api\/admin\/locations\/branches\/([^/]+)$/u);
   const locationTransferActionMatch = pathname.match(/^\/api\/admin\/locations\/transfers\/([^/]+)\/(dispatch|receive|cancel)$/u);
