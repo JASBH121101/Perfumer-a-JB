@@ -141,7 +141,7 @@ test("staff role assignment and activation are transactional and owner-safe", as
   });
   assert.match(database.statements[1].sql, /ON CONFLICT \(user_id\) DO UPDATE/u);
   await repository.setActive("staff-1", false, { actor: { id: "owner-1" } });
-  assert.match(database.statements.at(-1).sql, /staff\.deactivated/u);
+  assert.equal(database.statements.at(-1).values[2], "staff.deactivated");
   database.batchResults = [
     { results: [{ id: "owner-1", is_owner: 1 }] },
     { results: [] },
