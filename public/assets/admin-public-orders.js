@@ -1,5 +1,5 @@
 import { readAdminSessionToken } from "./admin-session.js?v=20261122-remember-me-v2";
-import { deliverySettings } from "./admin-delivery-settings.js?v=20261208-delivery-settings-v3";
+import { deliverySettings } from "./admin-delivery-settings.js?v=20261209-delivery-settings-v4";
 import { setDayFirstDateInputValue, readDayFirstDateInputValue } from "./admin-date-format.js?v=20261204-date-segments-v1";
 
 const $ = selector => document.querySelector(selector);
