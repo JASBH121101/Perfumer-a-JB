@@ -127,6 +127,69 @@ export class PostgresInventoryReservationRepository {
     return row ? this.getReservation(row.id) : null;
   }
 
+  locationReservationStatements(orderId, now) {
+    const order = requiredId(orderId, "Order id");
+    return [
+      makeStatement(this.db,
+        "INSERT INTO inventory_location_stock(warehouse_id,product_id,quantity,reserved_quantity,updated_at) " +
+        "SELECT w.id,p.id,GREATEST(0,COALESCE(p.stock_quantity,0)),0,? FROM products p " +
+        "CROSS JOIN LATERAL (SELECT id FROM warehouses WHERE is_active=TRUE ORDER BY is_primary DESC,id LIMIT 1) w " +
+        "WHERE p.id IN (SELECT i.product_id FROM inventory_reservation_items i JOIN inventory_reservations r ON r.id=i.reservation_id WHERE r.order_id=?) " +
+        "AND NOT EXISTS (SELECT 1 FROM inventory_location_stock s WHERE s.product_id=p.id) " +
+        "ON CONFLICT(warehouse_id,product_id) DO NOTHING",
+        [now,order]),
+      makeStatement(this.db,
+        "SELECT warehouse_id,product_id FROM inventory_location_stock " +
+        "WHERE product_id IN (SELECT i.product_id FROM inventory_reservation_items i JOIN inventory_reservations r ON r.id=i.reservation_id WHERE r.order_id=?) " +
+        "ORDER BY product_id,warehouse_id FOR UPDATE",
+        [order]),
+      makeStatement(this.db,
+        "WITH required AS (" +
+          "SELECT i.reservation_id,i.product_id,SUM(i.quantity)::integer AS required_quantity " +
+          "FROM inventory_reservation_items i JOIN inventory_reservations r ON r.id=i.reservation_id " +
+          "WHERE r.order_id=? AND r.status='active' GROUP BY i.reservation_id,i.product_id" +
+        "), available AS (" +
+          "SELECT q.reservation_id,q.product_id,q.required_quantity,s.warehouse_id," +
+          "(s.quantity-s.reserved_quantity)::integer AS available_quantity," +
+          "COALESCE(SUM(s.quantity-s.reserved_quantity) OVER (PARTITION BY q.product_id " +
+          "ORDER BY w.is_primary DESC,w.id,s.warehouse_id ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING),0)::integer AS prior_available " +
+          "FROM required q JOIN inventory_location_stock s ON s.product_id=q.product_id " +
+          "JOIN warehouses w ON w.id=s.warehouse_id WHERE w.is_active=TRUE AND s.quantity>s.reserved_quantity" +
+        "), allocation AS (" +
+          "SELECT reservation_id,warehouse_id,product_id," +
+          "GREATEST(0,LEAST(available_quantity,required_quantity-prior_available))::integer AS quantity FROM available" +
+        ") INSERT INTO inventory_reservation_location_items(reservation_id,warehouse_id,product_id,quantity,is_reserved) " +
+        "SELECT reservation_id,warehouse_id,product_id,quantity,FALSE FROM allocation a " +
+        "WHERE quantity>0 AND NOT EXISTS (SELECT 1 FROM inventory_reservation_location_items x WHERE x.reservation_id=a.reservation_id) " +
+        "ON CONFLICT(reservation_id,warehouse_id,product_id) DO NOTHING RETURNING warehouse_id,product_id,quantity",
+        [order]),
+      makeStatement(this.db,
+        "WITH pending AS (" +
+          "SELECT warehouse_id,product_id,SUM(quantity)::integer AS quantity " +
+          "FROM inventory_reservation_location_items WHERE reservation_id=(SELECT id FROM inventory_reservations WHERE order_id=?) " +
+          "AND is_reserved=FALSE GROUP BY warehouse_id,product_id" +
+        "), updated AS (" +
+          "UPDATE inventory_location_stock s SET reserved_quantity=s.reserved_quantity+p.quantity,updated_at=? FROM pending p " +
+          "WHERE s.warehouse_id=p.warehouse_id AND s.product_id=p.product_id AND s.quantity-s.reserved_quantity>=p.quantity " +
+          "RETURNING s.warehouse_id,s.product_id" +
+        "), marked AS (" +
+          "UPDATE inventory_reservation_location_items x SET is_reserved=TRUE FROM updated u " +
+          "WHERE x.reservation_id=(SELECT id FROM inventory_reservations WHERE order_id=?) " +
+          "AND x.warehouse_id=u.warehouse_id AND x.product_id=u.product_id AND x.is_reserved=FALSE " +
+          "RETURNING x.product_id" +
+        ") SELECT COUNT(*)::integer AS updated_rows FROM marked",
+        [order,now,order]),
+      makeStatement(this.db,
+        "SELECT COALESCE(SUM(x.quantity),0)::integer AS allocated_quantity," +
+        "COALESCE((SELECT SUM(i.quantity) FROM inventory_reservation_items i WHERE i.reservation_id=r.id),0)::integer AS required_quantity," +
+        "COUNT(x.product_id)::integer AS allocation_rows," +
+        "COUNT(x.product_id) FILTER (WHERE x.is_reserved=TRUE)::integer AS reserved_rows " +
+        "FROM inventory_reservations r LEFT JOIN inventory_reservation_location_items x ON x.reservation_id=r.id " +
+        "WHERE r.order_id=? GROUP BY r.id",
+        [order]),
+    ];
+  }
+
   async acceptOrderWithReservation(orderId, {
     actor = { type: "admin", id: null },
     reason = "Public order accepted and inventory reserved",
