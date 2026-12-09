@@ -144,16 +144,16 @@ test("repository persists partial receipt discrepancies inside one validated tra
     PostgresInventoryLocationsRepository,
     InventoryLocationConflictError,
   } = await import("../src/platform/postgres-inventory-locations-repository.mjs");
-  const firstRows = [{
+  const firstRow = {
     id: "transfer-1", status: "in_transit",
     source_warehouse_id: "warehouse-a", destination_warehouse_id: "warehouse-b",
     received_by: null,
-  }];
+  };
   const plannedRows = [
     { product_id: "product-1", quantity: 4, received_quantity: 0, missing_quantity: 0, receipt_note: "" },
   ];
   const database = createInventoryMockDatabase({
-    first: firstRows,
+    first: firstRow,
     all: [{ results: plannedRows }, { results: [] }],
     batchResults: [
       { results: [{ id: "product-1" }] },
@@ -184,11 +184,11 @@ test("repository rejects a concurrent dispatch when a reserved stock row changed
   const { PostgresInventoryLocationsRepository, InventoryLocationStockError } =
     await import("../src/platform/postgres-inventory-locations-repository.mjs");
   const database = createInventoryMockDatabase({
-    first: [{
+    first: {
       id: "transfer-2", status: "draft",
       source_warehouse_id: "warehouse-a", destination_warehouse_id: "warehouse-b",
       received_by: null,
-    }],
+    },
     all: [{ results: [{ product_id: "product-1", quantity: 2, received_quantity: 0 }] }],
     batchResults: [
       { results: [{ id: "product-1" }] },
