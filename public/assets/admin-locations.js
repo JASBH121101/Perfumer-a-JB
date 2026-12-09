@@ -1,6 +1,6 @@
 import { readAdminSessionToken } from "./admin-session.js?v=20261122-remember-me-v2";
 
-const panel = document.querySelector('[data-admin-panel="locations"]');
+const panel = document.querySelector("#admin-locations-panel");
 if (panel) {
   const $ = selector => panel.querySelector(selector);
   const apiBase = String(globalThis.PERFUMERIA_CONFIG?.apiBaseUrl ?? "").trim();
@@ -346,9 +346,6 @@ if (panel) {
     catch (error) { setMessage(error.message, true); }
   });
 
-  const dashboard = document.querySelector("#dashboard");
-  dashboard?.addEventListener("jb:admin-module-change", event => {
-    if (event.detail?.module === "locations") loadAll();
-  });
-  if (dashboard?.dataset.activeModule === "locations") loadAll();
+  panel.addEventListener("toggle", () => { if (panel.open) loadAll(); });
+  if (panel.open) loadAll();
 }
