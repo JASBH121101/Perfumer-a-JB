@@ -783,8 +783,9 @@ La certificación ejecutada usó JB Expert QA/Playwright con Chromium en preview
 
 ### Incidente de API publicado — bloqueante
 
-- El merge del PR #229 disparó el workflow `.github/workflows/build-worker-bundle.yml`, que tenía un paso automático `wrangler deploy` en cada push a `main`. Debió detectarse y bloquearse antes de fusionar; la publicación no fue autorizada.
-- Ese workflow desplegó `perfumeria-jb-stage`, versión 41: `a7f4a4e7-e81f-4423-8739-bf91d6255cfa`, al 100% el 2026-12-09 23:18 UTC. La versión anterior era la 40: `52335356-1eef-48c7-a89f-eeb4f3700671`.
+- El merge del PR #229 disparó automatizaciones de producción que debieron detectarse y bloquearse antes de fusionar; la publicación no fue autorizada.
+- Cloudflare Pages confirmó `production_branch=main`, `deployments_enabled=true`, `production_deployments_enabled=true` y `path_includes=["*"]`. El push a `main` creó el deployment de producción `b6819ba6-0d01-4b04-9db6-1442622cf23e` el 2026-12-09 23:17:59 UTC desde el commit #229; finalizó `success` a las 23:18:22 UTC. El deployment de producción anterior era `76868251-ced0-4242-bebc-9664558ebedd`.
+- El workflow `.github/workflows/build-worker-bundle.yml` también ejecutó `wrangler deploy` automáticamente en el mismo push. Desplegó `perfumeria-jb-stage`, versión 41: `a7f4a4e7-e81f-4423-8739-bf91d6255cfa`, al 100% el 2026-12-09 23:18 UTC. La versión anterior era la 40: `52335356-1eef-48c7-a89f-eeb4f3700671`.
 - Aunque el Worker conserva el nombre `stage`, `public/assets/runtime-config.js` lo usa como API del catálogo publicado.
 - El smoke test [48431052585](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48431052585) falla: `GET /catalog` devuelve HTTP 500 en los dos orígenes autorizados. `/health` y `/auth/setup-status` siguen en HTTP 200 y CORS/Access responde; el catálogo público permanece afectado.
 - La medición de storefront del job visual es independiente del smoke test y no reemplaza este fallo. Por eso la certificación local puede estar aprobada mientras la API publicada continúa bloqueada.
@@ -793,9 +794,9 @@ La certificación ejecutada usó JB Expert QA/Playwright con Chromium en preview
 
 ### Control preventivo de despliegue
 
-- En esta rama, `.github/workflows/build-worker-bundle.yml` ahora exige ejecución manual `workflow_dispatch` con `deploy_to_cloudflare=true` para desplegar el Worker.
-- Un merge futuro de PR #252 no debe desplegar el Worker automáticamente una vez que ese cambio esté integrado.
-- Esta protección todavía está en la rama de integración; no modifica retroactivamente el workflow que ya estaba en `main`.
+- En esta rama, `.github/workflows/build-worker-bundle.yml` ahora exige ejecución manual `workflow_dispatch` con `deploy_to_cloudflare=true` para desplegar el Worker. Un merge futuro de PR #252 no debe desplegar el Worker automáticamente una vez que ese cambio esté integrado.
+- **Cloudflare Pages sigue configurado para desplegar automáticamente cada push a `main`.** La protección del Worker no desactiva Pages; por eso PR #252 no debe fusionarse a `main` hasta autorizar el despliegue de Pages o establecer un control equivalente con autorización explícita.
+- La protección Worker solo existe en esta rama; no modifica retroactivamente los workflows/configuración que estaban activos cuando se fusionó #229.
 
 ### Pendientes de cierre
 
