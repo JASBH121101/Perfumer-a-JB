@@ -1249,13 +1249,16 @@ try{
   await orderButton.click();
   const quoteForm=page.locator("#delivery-quote-form");
   await quoteForm.waitFor({state:"visible"});
-  await quoteForm.locator('[name="destinationArea"]').fill("Granada QA");
   const zoneId=await quoteForm.locator('[name="zoneId"]').evaluate(select=>[...select.options].find(option=>option.textContent.includes("Granada QA"))?.value || "");
   const carrierId=await quoteForm.locator('[name="carrierId"]').evaluate(select=>[...select.options].find(option=>option.textContent.includes("Operador QA"))?.value || "");
   assert.ok(zoneId,"The saved Granada QA zone must be available in the quote form");
   assert.ok(carrierId,"The saved QA carrier must be available in the quote form");
   await quoteForm.locator('[name="zoneId"]').selectOption(zoneId);
   await quoteForm.locator('[name="carrierId"]').selectOption(carrierId);
+  const destinationField=quoteForm.locator('[name="destinationArea"]');
+  await destinationField.fill("Granada QA");
+  assert.equal(await destinationField.inputValue(),"Granada QA",
+    "The destination must remain populated after the configured zone and carrier are selected");
   const quoteFormValidity=await quoteForm.evaluate(form=>({
     valid:form.checkValidity(),
     invalid:[...form.elements].filter(field=>!field.checkValidity()).map(field=>({
