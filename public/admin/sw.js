@@ -1,4 +1,4 @@
-const CACHE_NAME="perfumeria-jb-admin-shell-v73";
+const CACHE_NAME="perfumeria-jb-admin-shell-v74";
 const OFFLINE_PAGE="/admin/offline.html";
 const STATIC_ASSETS=[
   OFFLINE_PAGE,
@@ -29,7 +29,7 @@ const STATIC_ASSETS=[
   "/assets/campaign-templates.js",
   "/assets/admin-pwa-install.js",
   "/assets/runtime-config.js",
-  "/assets/logo-perfumeria-jb.svg",
+  "/assets/logo-jb-mark.svg",
   "/assets/pwa-admin-icon.svg",
   "/assets/pwa-admin-maskable.svg",
   "/assets/pwa-admin-apple-touch-icon.png"
@@ -69,7 +69,7 @@ self.addEventListener("fetch",event=>{
     ["/admin","/admin/","/admin/index.html"].includes(url.pathname)){
     event.respondWith(fetch(request).catch(async()=>{
       return await caches.match(OFFLINE_PAGE)||
-        new Response("Perfumería JB requiere conexión para abrir la administración.",{
+        new Response("JB requiere conexión para abrir la administración.",{
           status:503,
           headers:{"Content-Type":"text/plain; charset=utf-8","Cache-Control":"no-store"}
         });
