@@ -11,7 +11,7 @@
   <link rel="icon" href="../assets/pwa-admin-icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="../assets/pwa-admin-apple-touch-icon.png" sizes="180x180" type="image/png">
   <title>Administración — Perfumería JB</title>
-  <link rel="stylesheet" href="../assets/styles.css?v=20261208-delivery-admin-v1">
+  <link rel="stylesheet" href="../assets/styles.css?v=20261209-payments-reconciliation-v1">
   <link rel="stylesheet" href="../assets/admin-mobile-pwa.css?v=20261208-admin-orders-v1">
   <link rel="stylesheet" href="../assets/catalog-sharing.css?v=20261205-availability-and-viewer-v1">
   <script src="../assets/runtime-config.js"></script>
@@ -332,6 +332,16 @@
             <section><h3>Operadores registrados</h3><div id="delivery-carrier-list" aria-live="polite"><p class="muted">Cargando operadores…</p></div></section>
           </div>
           <p id="delivery-settings-message" class="form-message" role="status" aria-live="polite"></p>
+        </details>
+        <details id="public-payment-reconciliation" class="admin-card public-payment-reconciliation">
+          <summary><strong>Conciliación de pagos</strong><span class="muted">Totales recibidos por fecha, moneda y método</span></summary>
+          <form id="public-payment-reconciliation-form" class="public-payment-reconciliation-form">
+            <label>Desde<input id="public-payment-reconciliation-from" name="from" type="date" required></label>
+            <label>Hasta<input id="public-payment-reconciliation-to" name="to" type="date" required></label>
+            <button class="button button-dark" type="submit">Consultar conciliación</button>
+          </form>
+          <p id="public-payment-reconciliation-message" class="form-message" role="status" aria-live="polite">Elegí un período para consultar los pagos recibidos.</p>
+          <div id="public-payment-reconciliation-results" aria-live="polite"></div>
         </details>
         <div class="public-orders-toolbar">
           <label>Filtrar por estado
@@ -1134,6 +1144,6 @@
   </main>
   <script type="module" src="../assets/jb-analytics-admin.js?v=20261206-procurement-insights-v1&summary=20261206-compact-v1"></script>
   <script type="module" src="../assets/admin-pwa-install.js?v=20261121-admin-pwa-v1"></script>
-  <script type="module" src="../assets/admin-public-orders.js?v=20261208-inbox-delivery-v2"></script>
+  <script type="module" src="../assets/admin-public-orders.js?v=20261209-payments-receipts-v1"></script>
 </body>
 </html>
