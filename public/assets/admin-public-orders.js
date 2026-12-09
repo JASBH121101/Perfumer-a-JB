@@ -198,6 +198,49 @@ function renderPayments(order, paymentData) {
   return section;
 }
 
+function localDateInputValue(date = new Date()) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return year + "-" + month + "-" + day;
+}
+async function loadPaymentReconciliation(from, to) {
+  const host = $("#payment-reconciliation-results");
+  if (!host) return;
+  host.replaceChildren(node("p", "muted", "Consultando pagos…"));
+  const params = new URLSearchParams({ from, to });
+  const result = await adminApi("/api/admin/payments/reconciliation?" + params.toString());
+  const report = result.reconciliation;
+  const table = node("table", "admin-table payment-reconciliation-table");
+  const head = node("thead");
+  const heading = node("tr");
+  for (const label of ["Moneda", "Método", "Movimientos", "Importe recibido"]) {
+    heading.append(node("th", "", label));
+  }
+  head.append(heading);
+  const body = node("tbody");
+  for (const item of report.rows || []) {
+    const row = node("tr");
+    row.append(
+      node("td", "", item.currencyCode),
+      node("td", "", PAYMENT_METHOD_LABELS[item.paymentMethod] || item.paymentMethod),
+      node("td", "", String(item.paymentCount)),
+      node("td", "", formatMoney(item.amountMinor, item.currencyCode, item.minorUnit)),
+    );
+    body.append(row);
+  }
+  if (!report.rows?.length) {
+    const row = node("tr");
+    const cell = node("td", "muted", "No hay pagos recibidos en este período.");
+    cell.colSpan = 4;
+    row.append(cell);
+    body.append(row);
+  }
+  table.append(head, body);
+  const summary = node("p", "payment-reconciliation-total",
+    "Total de movimientos: " + report.paymentCount + " · Los importes se presentan separados por moneda, sin conversiones.");
+  host.replaceChildren(summary, table);
+}
 function apiPath(path) {
   return String(path).replace(/^\/api\//u, "");
 }
@@ -668,6 +711,33 @@ async function transitionOrder(form) {
   if (currentOrderId) await loadOrder(currentOrderId);
 }
 
+$("#payment-reconciliation-form")?.addEventListener("submit", async event => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const data = new FormData(form);
+  const from = String(data.get("from") || "");
+  const to = String(data.get("to") || "");
+  const button = form.querySelector('button[type="submit"]');
+  if (from && to && from > to) {
+    setMessage("La fecha inicial no puede ser posterior a la fecha final.", "error");
+    return;
+  }
+  if (button) button.disabled = true;
+  try {
+    await loadPaymentReconciliation(from, to);
+    setMessage("Conciliación actualizada.", "success");
+  } catch (error) {
+    const host = $("#payment-reconciliation-results");
+    if (host) host.replaceChildren(node("p", "form-message", error?.message || "No se pudo consultar la conciliación."));
+    setMessage(error?.message || "No se pudo consultar la conciliación.", "error");
+  } finally { if (button) button.disabled = false; }
+});
+const reconciliationForm = $("#payment-reconciliation-form");
+if (reconciliationForm) {
+  const today = localDateInputValue();
+  reconciliationForm.elements.from.value = today;
+  reconciliationForm.elements.to.value = today;
+}
 panel?.addEventListener("click", async event => {
   const receiptButton = event.target.closest("[data-payment-receipt]");
   if (receiptButton && currentOrder) {
