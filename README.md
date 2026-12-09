@@ -1694,3 +1694,16 @@ Sobre el HEAD de código `c9a3565d272df3b150ff768dd2144c34b5c7977b`, JB Expert Q
 - La auditoría estática de proyecto registró 35 reglas ejecutadas, cero errores del motor y 44 hallazgos (14 medios, 30 informativos); entre ellos, un sink HTML que requiere revisión manual en `public/assets/store.js:139` y un posible índice faltante para FK en `migrations/0024_order_deliveries.sql:42`. No se clasificó ninguno como crítico/alto, pero permanecen documentados para revisión.
 - **Estado:** recertificación integral pendiente sobre el HEAD con la remediación de storefront. No certificar ni fusionar el Bloque 10 hasta que responsive, axe/contraste, solapamientos, recorridos y PDF vuelvan a terminar en SUCCESS y el reporte confirme que desaparecieron los hallazgos altos descritos.
 - Sin merge, sin deploy, sin migraciones aplicadas a Neon, sin escrituras R2 y sin cambios a `main`.
+
+
+#### CHECKPOINT — Bloque 10 / segunda remediación de auditoría Admin — 2026-12-09
+
+- HEAD de remediación: `14e491d5a36ac5b7661f4133bab4c5f886bcf52a`, rama `feature/tienda-jb-block-10-funnel-support-after-sales`, PR #241.
+- Se descargó y revisó el artefacto de QA del run `48211312254`, evaluado sobre `38b283a907cd0c7a5a6f937c6dcd90ff10535ebc`.
+- Evidencia del fallo: `admin-browser-audit.json` reportó 138 hallazgos en seis combinaciones de viewport/tema. Los hallazgos bloqueantes se concentraron en contraste WCAG de texto/iconos y límites de tarjetas, más solapamiento de la navegación inferior con los accesos rápidos del inicio en móvil. La auditoría de axe identificó las cuatro tarjetas de acceso rápido con contraste insuficiente. El storefront pasó su auditoría responsive; la fase Admin terminó con exit code 1.
+- La primera corrección añadió contraste explícito y actualizó el shell PWA a v76. La inspección visual del artefacto confirmó que la cuadrícula seguía comportándose como columna: el CSS anterior definía `grid-template-columns` sin forzar `display:grid`, por lo que la regla no podía producir dos columnas.
+- Segunda corrección: se fuerza `display:grid` y dos columnas en móvil; se aplican colores y borde accesibles con selectores de mayor especificidad; se aumenta el espacio inferior del dashboard para el área segura de navegación. Se versiona la hoja CSS y el shell PWA a v77.
+- Commits: CSS/contraste `8faa3d8a3d1bfe1ebd0e7927572c5e069f245aae`; cache CSS `581bbcf019a07d0ee930abfabd6ad98e3820ca6e`; shell v76 `86055b8f798c1c77a648121ab62e070103876141`; grid móvil `f5d0a3d56b0ae7ad7ab32a2593641f5ca9b5fd91`; cache CSS v2 `bd97ab156f26d186012dd59c3e28e68e78aa4263`; shell v77 / HEAD actual `14e491d5a36ac5b7661f4133bab4c5f886bcf52a`.
+- **Estado: NO CERTIFICADO.** Las correcciones están comprometidas, pero no se ha obtenido una ejecución nueva de JB Expert QA sobre este HEAD. La consulta de ejecuciones asociadas a este SHA no devolvió runs. No reutilizar el resultado del SHA anterior como certificación.
+- Próximo paso: ejecutar QA integral sobre el HEAD actual y revisar el nuevo artefacto; mantener como deuda no bloqueante el umbral de DOM grande si persiste, sin reducir el umbral ni excluir elementos.
+- Sin merge, sin deploy, sin aplicación de migraciones a Neon, sin escrituras R2 y sin cambios a `main`.
