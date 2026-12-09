@@ -156,7 +156,8 @@ if (panel) {
       card.append(node("small", new Date(transfer.createdAt).toLocaleString("es-NI")));
       for (const item of transfer.items) {
         const detail = node("p", item.productName + " · enviado: " + item.quantity +
-          " · recibido: " + item.receivedQuantity);
+          " · recibido: " + item.receivedQuantity + " · faltante: " + (item.missingQuantity || 0) +
+          (item.receiptNote ? " · motivo: " + item.receiptNote : ""));
         card.append(detail);
       }
       if (transfer.note) card.append(node("p", "Nota: " + transfer.note));
@@ -172,7 +173,7 @@ if (panel) {
       } else if (transfer.status === "in_transit") {
         const receiptFields = node("div", undefined, "form-grid");
         const receipt = transfer.items.map(item => {
-          const label = node("label", item.productName + " · máximo " + item.quantity);
+          const label = node("label", item.productName + " · enviado: " + item.quantity);
           const input = document.createElement("input");
           input.type = "number";
           input.min = "0";
@@ -180,17 +181,37 @@ if (panel) {
           input.step = "1";
           input.value = String(item.quantity);
           input.setAttribute("data-received-product", item.productId);
-          label.append(input);
+          const reason = document.createElement("textarea");
+          reason.rows = 2;
+          reason.maxLength = 500;
+          reason.placeholder = "Motivo del faltante (obligatorio si no llega todo)";
+          reason.setAttribute("aria-label", "Motivo de faltante para " + item.productName);
+          label.append(input, reason);
           receiptFields.append(label);
-          return { productId: item.productId, input };
+          return { productId: item.productId, quantity: item.quantity, input, reason };
         });
         const receive = node("button", "Registrar recepción", "button button-dark");
         receive.type = "button";
         receive.addEventListener("click", async () => {
-          const items = receipt.map(item => ({
-            productId: item.productId,
-            receivedQuantity: Number(item.input.value),
-          }));
+          const items = receipt.map(item => {
+            const receivedQuantity = Number(item.input.value);
+            const missingQuantity = item.quantity - receivedQuantity;
+            return {
+              productId: item.productId,
+              receivedQuantity,
+              missingQuantity,
+              receiptNote: missingQuantity > 0 ? item.reason.value.trim() : "",
+            };
+          });
+          const invalid = items.find(item =>
+            !Number.isSafeInteger(item.receivedQuantity) || item.receivedQuantity < 0 ||
+            item.missingQuantity < 0 ||
+            (item.missingQuantity > 0 && item.receiptNote.length < 3)
+          );
+          if (invalid) {
+            setMessage("Verificá las cantidades e indicá el motivo de cada faltante.", true);
+            return;
+          }
           await transition(transfer.id, "receive", { items });
         });
         actions.append(receiptFields, receive);
