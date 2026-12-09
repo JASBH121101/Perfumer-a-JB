@@ -1719,3 +1719,10 @@ Sobre el HEAD de código `c9a3565d272df3b150ff768dd2144c34b5c7977b`, JB Expert Q
 - **Bloques 12–14:** el simulador de navegación estaba interpretando `/api/catalog/:slug/reviews` como si `slug/reviews` fuera el identificador de producto y generaba 404 falsos. La fixture ahora responde explícitamente `200 { success: true, reviews: [] }`, registra la llamada GET sintética y mantiene el rechazo de mutaciones de negocio.
 - Estas correcciones de QA se propagan por las cuatro ramas encadenadas. La certificación de cada bloque queda pendiente del nuevo run sobre su HEAD actualizado; no se reutiliza un run anterior como SUCCESS.
 - Sin merge, deploy, migraciones a Neon, escrituras R2 ni cambios a `main`.
+
+
+#### CHECKPOINT — Fixtures de reseñas públicas en QA (Bloque 11, 2026-12-09)
+
+- La incorporación de cuentas del Bloque 11 añade la lectura pública `GET /api/catalog/:slug/reviews` al abrir el detalle de producto. La auditoría de navegación usa API sintética local y todavía no reconocía esa ruta, por lo que el fallback devolvía 404 y generaba errores de consola ajenos a la navegación/historial.
+- Se agregó una fixture GET-only para los productos sintéticos conocidos: `{ success: true, reviews: [] }` con HTTP 200, además de registrar petición/respuesta y verificar el resultado. Se conserva la respuesta 404 para slugs desconocidos y el resto de los endpoints mantiene sus controles existentes.
+- La comparación live también entrega una respuesta vacía sintética únicamente para la ruta pública de reseñas del Worker candidato no desplegado; el catálogo, la búsqueda y el detalle siguen consultando la API real de staging. Las verificaciones de errores críticos, solicitudes de escritura, fallos API e imágenes no se desactivan.\n- Cambio limitado al entorno de certificación; sin deploy, migraciones a Neon, escrituras R2 ni merge a `main`.
