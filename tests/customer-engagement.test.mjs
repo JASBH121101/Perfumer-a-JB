@@ -51,3 +51,22 @@ test("fixed promotions enforce currency and never exceed the eligible subtotal",
   assert.equal(calculatePromotionDiscount(promo, { subtotalMinor: 3000, currencyCode: "NIO" }).discountMinor, 3000);
   assert.equal(calculatePromotionDiscount(promo, { subtotalMinor: 3000, currencyCode: "USD" }).reason, "currency_mismatch");
 });
+
+
+test("percentage promotion enforces active window, minimum subtotal and caps discount to eligible products", () => {
+  const promotion = normalizePromotion({
+    code: "LIMITED20", discountType: "percentage", discountBasisPoints: 2000,
+    minimumSubtotalMinor: 5000, startsAt: "2026-12-01T00:00:00.000Z",
+    endsAt: "2026-12-31T00:00:00.000Z", isActive: true,
+  }, { idFactory: () => "promo-window", now: "2026-12-09T12:00:00.000Z" });
+  assert.equal(calculatePromotionDiscount(promotion, {
+    subtotalMinor: 4000, currencyCode: "NIO", now: "2026-12-09T12:00:00.000Z",
+  }).reason, "minimum_subtotal");
+  assert.equal(calculatePromotionDiscount(promotion, {
+    subtotalMinor: 10000, eligibleSubtotalMinor: 2500, currencyCode: "NIO", now: "2026-12-09T12:00:00.000Z",
+  }).discountMinor, 500);
+  assert.equal(calculatePromotionDiscount(promotion, {
+    subtotalMinor: 10000, currencyCode: "NIO", now: "2027-01-01T00:00:00.000Z",
+  }).reason, "expired");
+});
+

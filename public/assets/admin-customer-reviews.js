@@ -16,7 +16,7 @@ if (panel) {
   }
 
   async function api(path, options = {}) {
-    const url = new URL(String(path).replace(/^\\/api\\//u, ""), apiRoot);
+    const url = new URL(String(path).replace(/^[/]api[/]/u, ""), apiRoot);
     const headers = new Headers(options.headers || {});
     headers.set("Authorization", "Bearer " + readAdminSessionToken());
     if (options.body !== undefined) headers.set("Content-Type", "application/json");

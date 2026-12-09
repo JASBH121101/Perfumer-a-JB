@@ -1683,3 +1683,14 @@ Sobre el HEAD de código `c9a3565d272df3b150ff768dd2144c34b5c7977b`, JB Expert Q
 - Se integró el trabajo previo de cuentas sobre el Worker y storefront vigentes del Bloque 10, conservando sus correcciones.
 - **Estado:** implementación inicial incorporada; contratos, pruebas funcionales, Chromium y JB Expert QA pendientes. No declarar Bloque 11 certificado hasta que las auditorías requeridas terminen SUCCESS sobre el HEAD definitivo.
 - Sin merge, deploy, aplicación de migraciones a Neon, escrituras R2 ni cambios a `main`.
+
+
+#### CHECKPOINT — Bloque 11 / promociones conectadas al checkout — 2026-12-09
+
+- Rama: `feature/tienda-jb-block-11-customer-engagement`; PR #243, base B10 certificado.
+- Se completó el flujo de promociones: administración de códigos activos/borradores, descuento porcentual o fijo, vigencia, límite global y por cliente, alcance por productos/categorías y aplicación al checkout con precios recalculados en servidor.
+- El checkout vuelve a validar y bloquear la fila de la promoción dentro de la transacción antes de incrementar usos, guardar el pedido descontado y registrar el canje. El historial de cuenta devuelve subtotal, descuento y código usado; el mensaje de WhatsApp muestra ahorro y total con descuento confirmados por el servidor.
+- Migración adicional `0033_public_order_promotions.sql` versiona los campos de descuento en `public_orders` y la nueva invariante total = subtotal − descuento. Migraciones 0028, 0032 y 0033 permanecen sin aplicar a Neon.
+- Reparaciones puntuales de auditoría Admin: expresión regular inválida de moderación y solapamiento de la navegación fija con acciones del inicio en móvil; la cuadrícula móvil pasa a dos columnas sin reducir los objetivos táctiles del menú fijo.
+- **Estado:** implementación de Bloque 11 en recertificación. La auditoría anterior pasó contratos y dependencias; falló únicamente el job visual Admin (móvil claro/oscuro). Repetir la auditoría del Admin sobre el HEAD reparado; no marcar el bloque certificado hasta que JB Expert QA integral y suites funcionales/visuales terminen SUCCESS.
+- Sin merge, deploy, ejecución de migraciones, escrituras R2 ni cambios a `main`.

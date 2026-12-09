@@ -1824,3 +1824,15 @@ body[data-storefront-campaign]:not([data-storefront-campaign="none"]) .product-c
 .customer-review-moderation-rating{color:var(--gold);letter-spacing:.12em}
 .customer-review-moderation-body{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
 .customer-review-moderation-empty{padding:12px;border:1px dashed var(--line);color:var(--muted)}
+
+
+/* Block 11 — promotion administration and customer loyalty. */
+.promotion-admin-panel{display:grid;gap:16px}
+.promotion-editor-card,.promotion-list-card{min-width:0}
+.promotion-list{display:grid;gap:10px}
+.promotion-item{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:12px;border:1px solid var(--line);background:var(--paper)}
+.promotion-item-copy{display:grid;gap:5px;min-width:0}
+.promotion-item-copy strong{overflow-wrap:anywhere}
+.promotion-item-copy small{color:var(--muted);line-height:1.45}
+.promotion-item button{flex:none}
+@media(max-width:600px){.promotion-item{flex-direction:column}.promotion-item button{width:100%}}

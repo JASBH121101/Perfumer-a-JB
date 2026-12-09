@@ -61,7 +61,7 @@ test("Block 4 supports tablet and short landscape layouts without clipping the d
 
 test("Admin references the refreshed responsive stylesheet and PWA shell cache", () => {
   assert.match(html, /admin-mobile-pwa\.css\?v=20261208-admin-orders-v1/u);
-  assert.match(worker, /perfumeria-jb-admin-shell-v76/u);
+  assert.match(worker, /perfumeria-jb-admin-shell-v77/u);
 });
 
 
@@ -106,4 +106,11 @@ test("Synthetic mobile audit preview arms the delete-recovery bootstrap failure 
   assert.match(previewServer, /pathname === "\/__qa\/fail-next-bootstrap"/u);
   assert.match(previewServer, /if \(payload\.name === "QA Simulated Refresh Failure"\) syntheticBootstrapFailures = 1/u);
   assert.match(previewServer, /syntheticBootstrapFailures = 1;[\s\S]*?armed: true/u);
+});
+
+
+test("Mobile home summary actions use a compact two-column grid above the fixed navigation", () => {
+  assert.match(styles, /\.admin-body \.home-summary-module-grid\s*\{[^}]*grid-template-columns:\s*repeat\(2,minmax\(0,1fr\)\)/u);
+  assert.match(styles, /\.admin-body \.home-summary-module-grid \.catalog-module-card\s*\{[^}]*min-height:\s*62px/u);
+  assert.match(styles, /\.admin-body \.home-summary-module-grid \.catalog-module-card\s*\{[^}]*padding:\s*10px/u);
 });

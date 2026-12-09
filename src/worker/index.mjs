@@ -2,7 +2,7 @@ import { normalizeStorefrontSettings } from "../domain/storefront-settings.mjs";
 import { createCatalogApplication, PurchasePaymentConflictError, PurchaseStateConflictError } from "../application/catalog-application.mjs";
 import { PostgresCatalogRepository } from "../platform/postgres-catalog-repository.mjs";
 import { PostgresInventoryReservationRepository, InventoryReservationConflictError, InventoryReservationStockError } from "../platform/postgres-inventory-reservation-repository.mjs";
-import { PostgresPublicOrderRepository, PublicOrderProductError, PublicOrderConflictError } from "../platform/postgres-public-order-repository.mjs";
+import { PostgresPublicOrderRepository, PublicOrderProductError, PublicOrderConflictError, PromotionUsageConflictError } from "../platform/postgres-public-order-repository.mjs";
 import { PostgresOrderDeliveryRepository, DeliveryConflictError } from "../platform/postgres-order-delivery-repository.mjs";
 import { PostgresPublicOrderPaymentRepository, PublicOrderPaymentConflictError } from "../platform/postgres-public-order-payment-repository.mjs";
 import { PostgresAfterSalesPolicyRepository } from "../platform/postgres-after-sales-policy-repository.mjs";
@@ -366,6 +366,36 @@ function mapInventoryReservationError(error) {
   throw error;
 }
 
+async function normalizeAdminPromotionInput(database, input) {
+  if (!input || typeof input !== "object" || Array.isArray(input)) throw new TypeError("Los datos de la promoción no son válidos.");
+  const result = { ...input };
+  if (result.discountType === "percentage") {
+    const percentage = Number(result.discountPercent);
+    if (!Number.isFinite(percentage) || percentage <= 0 || percentage > 90) {
+      throw new TypeError("El descuento debe estar entre 0.01% y 90%.");
+    }
+    result.discountBasisPoints = Math.round(percentage * 100);
+    result.discountAmountMinor = null;
+    result.currencyCode = null;
+  } else if (result.discountType === "fixed") {
+    const currencyCode = String(result.currencyCode ?? "").trim().toUpperCase();
+    const currency = await database.prepare("SELECT minor_unit FROM currencies WHERE code=? AND is_enabled=1").bind(currencyCode).first();
+    if (!currency) throw new TypeError("Seleccioná una moneda habilitada para el descuento fijo.");
+    const amount = Number(result.discountAmount);
+    const minor = Math.round(amount * (10 ** Number(currency.minor_unit ?? 2)));
+    if (!Number.isSafeInteger(minor) || minor < 1) throw new TypeError("El descuento fijo debe ser un monto positivo válido.");
+    result.discountAmountMinor = minor;
+    const minimumMajor = Number(result.minimumSubtotalMajor ?? 0);
+    const minimumMinor = Math.round(minimumMajor * (10 ** Number(currency.minor_unit ?? 2)));
+    if (!Number.isSafeInteger(minimumMinor) || minimumMinor < 0) throw new TypeError("El mínimo de compra no es válido.");
+    result.minimumSubtotalMinor = minimumMinor;
+    delete result.minimumSubtotalMajor;
+    result.discountBasisPoints = null;
+    result.currencyCode = currencyCode;
+  }
+  return result;
+}
+
 function mapPublicOrderError(error) {
   if (error instanceof PublicOrderProductError) throw new HttpError(409, "public_order_product_unavailable", error.message);
   if (error instanceof PublicOrderConflictError) throw new HttpError(409, "public_order_conflict", error.message);
@@ -392,6 +422,32 @@ async function handleAdmin(request, url, application, database, now, env) {
   const afterSalesPolicyRepository = new PostgresAfterSalesPolicyRepository(database, { clock: () => now });
 
   const customerEngagement = new PostgresCustomerEngagementRepository(database,{clock:()=>now});
+  const promotionMatch = pathname.match(/^\\/api\\/admin\\/promotions\\/([^/]+)$/u);
+  if (pathname === "/api/admin/promotions" && request.method === "GET") {
+    return json({ success: true, promotions: await customerEngagement.listPromotions() });
+  }
+  if (pathname === "/api/admin/promotions" && request.method === "POST") {
+    assertSameOrigin(request, url, env);
+    try {
+      const body = await normalizeAdminPromotionInput(database, await readJson(request));
+      return json({ success: true, promotion: await customerEngagement.savePromotion(body) }, 201);
+    } catch (error) {
+      if (error instanceof TypeError) throw new HttpError(400, "invalid_promotion", error.message);
+      if (error?.code === "23505") throw new HttpError(409, "promotion_code_exists", "Ya existe una promoción con ese código.");
+      throw error;
+    }
+  }
+  if (promotionMatch && request.method === "PATCH") {
+    assertSameOrigin(request, url, env);
+    try {
+      const body = await normalizeAdminPromotionInput(database, await readJson(request));
+      return json({ success: true, promotion: await customerEngagement.savePromotion({ ...body, id: decodeURIComponent(promotionMatch[1]) }) });
+    } catch (error) {
+      if (error instanceof TypeError) throw new HttpError(400, "invalid_promotion", error.message);
+      if (error?.code === "23505") throw new HttpError(409, "promotion_code_exists", "Ya existe una promoción con ese código.");
+      throw error;
+    }
+  }
   const reviewMatch = pathname.match(/^\/api\/admin\/reviews\/([^/]+)$/u);
   if(pathname==="/api/admin/reviews"&&request.method==="GET"){
     const status=url.searchParams.get("status")||"pending";
@@ -1303,12 +1359,14 @@ export async function handleRequest(request, env, { clock } = {}) {
       const order = await new PostgresPublicOrderRepository(database, { clock: () => now }).createOrder(body);
       return json({ success: true, order: {
         id: order.id, reference: order.reference, status: order.status,
-        currencyCode: order.currencyCode, totalMinor: order.totalMinor, createdAt: order.createdAt,
+        currencyCode: order.currencyCode, subtotalMinor: order.subtotalMinor, discountMinor: order.discountMinor ?? 0,
+        promotionCode: order.promotionCode ?? null, totalMinor: order.totalMinor, minorUnit: order.minorUnit, createdAt: order.createdAt,
         items: order.items.map(item => ({ productId: item.productId, productName: item.productName, quantity: item.quantity,
           currencyCode: item.currencyCode, minorUnit: item.minorUnit, unitPriceMinor: item.unitPriceMinor, lineTotalMinor: item.lineTotalMinor })),
       } }, 201);
     } catch (error) {
       if (error instanceof PublicOrderProductError) throw new HttpError(409, "public_order_product_unavailable", error.message);
+      if (error instanceof PromotionUsageConflictError) throw new HttpError(409, "promotion_unavailable", error.message);
       if (error instanceof TypeError) throw new HttpError(400, "invalid_public_order", error.message);
       throw error;
     }

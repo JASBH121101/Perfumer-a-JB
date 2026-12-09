@@ -1,4 +1,4 @@
-import { buildCatalogOrderWhatsAppUrl } from "./catalog-commercial.mjs?v=20261208-persisted-order-requests-v1";
+import { buildCatalogOrderWhatsAppUrl } from "./catalog-commercial.mjs?v=20261209-promotion-checkout-v1";
 
 const CART_STORAGE_KEY = "jb-storefront-cart-v1";
 
@@ -234,6 +234,7 @@ export function initializeCatalogCommercialUI({
       email: String(formData.get("email") || "").trim(),
       address: String(formData.get("address") || "").trim(),
       note: String(formData.get("note") || "").trim(),
+      promotionCode: String(formData.get("promotionCode") || "").trim().toUpperCase(),
     };
     const popup = window.open("about:blank", "_blank");
     submitting = true;
@@ -244,6 +245,7 @@ export function initializeCatalogCommercialUI({
         idempotencyKey: idempotencyKey(),
         currencyCode: [...currencies][0],
         customer,
+        ...(customer.promotionCode ? { promotionCode: customer.promotionCode } : {}),
         items: orderCart.map(item => ({ productId: item.id, quantity: item.quantity })),
       });
       const order = response?.order || response;
@@ -261,10 +263,20 @@ export function initializeCatalogCommercialUI({
           } }),
         };
       }) : orderCart;
+      const discountMinor = Number(order.discountMinor ?? 0);
+      const minorUnit = Number.isInteger(order.minorUnit) ? order.minorUnit : 2;
+      const savingsText = discountMinor > 0
+        ? priceText({ price: { amount: discountMinor / (10 ** minorUnit), currency: order.currencyCode } })
+        : "";
+      const totalAfterDiscount = priceText({ price: { amount: Number(order.totalMinor ?? 0) / (10 ** minorUnit), currency: order.currencyCode } });
+      const promotionSummary = discountMinor > 0
+        ? "Cupón " + String(order.promotionCode || customer.promotionCode) + " aplicado. Ahorro confirmado: " + savingsText + ". Total del pedido: " + totalAfterDiscount + "."
+        : "";
       const whatsappUrl = buildCatalogOrderWhatsAppUrl(contact.phone, verifiedItems, {
         catalogUrl: location.origin + location.pathname,
         orderReference: order.reference,
         customerName: customer.name,
+        promotionSummary,
       });
       if (popup && !popup.closed) {
         popup.location.replace(whatsappUrl);
@@ -280,7 +292,8 @@ export function initializeCatalogCommercialUI({
       persistCart();
       form.reset();
       renderOrderCart();
-      setStatus("Solicitud " + order.reference + " registrada. " +
+      const discountText = discountMinor > 0 ? " " + promotionSummary : "";
+      setStatus("Solicitud " + order.reference + " registrada." + discountText + " " +
         (popup ? "Continuá en WhatsApp y enviá el mensaje para completar el contacto." : "Tocá “Continuar a WhatsApp” para enviar el mensaje."));
     } catch (error) {
       if (popup && !popup.closed) popup.close();

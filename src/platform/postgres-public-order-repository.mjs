@@ -5,11 +5,19 @@ import {
   PUBLIC_ORDER_STATUSES,
 } from "../domain/public-orders.mjs";
 import { resolveCatalogAvailability } from "../../public/assets/catalog-publication.js";
+import { normalizePromotion, calculatePromotionDiscount } from "../domain/customer-engagement.mjs";
 
 export class PublicOrderConflictError extends Error {
   constructor(message = "El pedido cambió mientras se procesaba. Actualizá la bandeja e intentá nuevamente.") {
     super(message);
     this.name = "PublicOrderConflictError";
+  }
+}
+
+export class PromotionUsageConflictError extends Error {
+  constructor(message = "El cupón ya no está disponible o alcanzó su límite de usos.") {
+    super(message);
+    this.name = "PromotionUsageConflictError";
   }
 }
 
@@ -130,11 +138,108 @@ export class PostgresPublicOrderRepository {
       idempotencyKey, currencyCode, customer, items,
     }, { idFactory: this.idFactory, clock: this.clock });
     const createdAt = aggregate.createdAt;
-    const statements = [
-      makeStatement(this.db,
-        "INSERT INTO public_orders (id, idempotency_key, status, currency_code, subtotal_minor, total_minor, created_at, updated_at, customer_name, customer_phone, customer_email, delivery_address, customer_note) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (idempotency_key) DO NOTHING RETURNING id",
-        [aggregate.id, aggregate.idempotencyKey, aggregate.status, aggregate.currencyCode, aggregate.subtotalMinor, aggregate.totalMinor,
-          createdAt, createdAt, customer.name, customer.phone, customer.email, customer.address, customer.note]),
+    let promotion = null;
+    let promotionCustomerId = null;
+    let discountMinor = 0;
+    const promotionCode = String(input.promotionCode ?? "").trim().toUpperCase();
+    if (promotionCode) {
+      if (!/^[A-Z0-9_-]{3,32}$/u.test(promotionCode)) throw new TypeError("El código promocional no es válido.");
+      const promotionRow = await this.queryFirst("SELECT *, updated_at::text AS updated_at_snapshot FROM promotions WHERE upper(code)=? LIMIT 1", [promotionCode]);
+      if (!promotionRow) throw new TypeError("El código promocional no existe o no está disponible.");
+      const jsonArray = value => {
+        if (Array.isArray(value)) return value;
+        if (typeof value !== "string" || !value.trim()) return [];
+        try { const parsed = JSON.parse(value); return Array.isArray(parsed) ? parsed : []; }
+        catch { throw new Error("Stored promotion scope JSON is invalid"); }
+      };
+      promotion = normalizePromotion({
+        id: promotionRow.id,
+        code: promotionRow.code,
+        description: promotionRow.description,
+        discountType: promotionRow.discount_type,
+        discountBasisPoints: promotionRow.discount_basis_points == null ? null : Number(promotionRow.discount_basis_points),
+        discountAmountMinor: promotionRow.discount_amount_minor == null ? null : Number(promotionRow.discount_amount_minor),
+        currencyCode: promotionRow.currency_code,
+        minimumSubtotalMinor: Number(promotionRow.minimum_subtotal_minor ?? 0),
+        startsAt: promotionRow.starts_at ? toIso(promotionRow.starts_at) : null,
+        endsAt: promotionRow.ends_at ? toIso(promotionRow.ends_at) : null,
+        usageLimit: promotionRow.usage_limit == null ? null : Number(promotionRow.usage_limit),
+        perCustomerLimit: promotionRow.per_customer_limit == null ? null : Number(promotionRow.per_customer_limit),
+        usageCount: Number(promotionRow.usage_count ?? 0),
+        productIds: jsonArray(promotionRow.product_ids),
+        categoryIds: jsonArray(promotionRow.category_ids),
+        isActive: promotionRow.is_active === true || promotionRow.is_active === 1,
+        createdAt: toIso(promotionRow.created_at),
+      }, { now: this.clock(), idFactory: this.idFactory });
+      const eligibleItems = items.filter(item =>
+        (!promotion.productIds.length && !promotion.categoryIds.length) ||
+        promotion.productIds.includes(item.productId) ||
+        (item.categoryId && promotion.categoryIds.includes(String(item.categoryId)))
+      );
+      const eligibleSubtotalMinor = eligibleItems.reduce((sum, item) => sum + item.unitPriceMinor * item.quantity, 0);
+      if (!eligibleItems.length) throw new TypeError("Este cupón no aplica a los productos de tu pedido.");
+      if (promotion.perCustomerLimit != null) {
+        const matchedCustomer = await this.queryFirst(
+          "SELECT id FROM customers WHERE is_active=1 AND ((?<>'' AND phone=?) OR (?<>'' AND lower(email)=lower(?))) ORDER BY id ASC LIMIT 1",
+          [customer.phone ?? "", customer.phone ?? "", customer.email ?? "", customer.email ?? ""],
+        );
+        promotionCustomerId = matchedCustomer?.id == null ? null : String(matchedCustomer.id);
+        if (!promotionCustomerId) throw new TypeError("Este cupón tiene un límite por cliente. Registrate o iniciá sesión para utilizarlo.");
+      } else {
+        const matchedCustomer = await this.queryFirst(
+          "SELECT id FROM customers WHERE is_active=1 AND ((?<>'' AND phone=?) OR (?<>'' AND lower(email)=lower(?))) ORDER BY id ASC LIMIT 1",
+          [customer.phone ?? "", customer.phone ?? "", customer.email ?? "", customer.email ?? ""],
+        );
+        promotionCustomerId = matchedCustomer?.id == null ? null : String(matchedCustomer.id);
+      }
+      let customerUsageCount = 0;
+      if (promotionCustomerId) {
+        const usage = await this.queryFirst(
+          "SELECT COUNT(*)::integer AS total FROM promotion_redemptions WHERE promotion_id=? AND customer_id=?",
+          [promotion.id, promotionCustomerId],
+        );
+        customerUsageCount = Number(usage?.total ?? 0);
+      }
+      const evaluation = calculatePromotionDiscount(promotion, {
+        subtotalMinor: aggregate.subtotalMinor,
+        eligibleSubtotalMinor,
+        currencyCode,
+        now: this.clock(),
+        usageCount: Number(promotionRow.usage_count ?? 0),
+        customerUsageCount,
+      });
+      if (!evaluation.eligible) {
+        const reasons = {
+          inactive: "Este cupón está desactivado.",
+          not_started: "Este cupón todavía no está vigente.",
+          expired: "Este cupón ya expiró.",
+          usage_limit: "Este cupón alcanzó su límite global de usos.",
+          customer_limit: "Ya alcanzaste el máximo de usos de este cupón.",
+          currency_mismatch: "Este cupón no aplica a la moneda del pedido.",
+          minimum_subtotal: "Tu pedido no alcanza el mínimo requerido para este cupón.",
+        };
+        throw new TypeError(reasons[evaluation.reason] || "Este cupón no se puede aplicar al pedido.");
+      }
+      discountMinor = evaluation.discountMinor;
+      if (discountMinor < 1) throw new TypeError("El cupón no genera descuento para este pedido.");
+    }
+    const totalMinor = aggregate.subtotalMinor - discountMinor;
+    if (!Number.isSafeInteger(totalMinor) || totalMinor < 0) throw new TypeError("El total del pedido no es válido.");
+    const statements = [];
+    if (promotion) {
+      statements.push(makeStatement(this.db,
+        "UPDATE promotions SET usage_count=usage_count+1, updated_at=? WHERE id=? AND updated_at=? AND is_active=TRUE " +
+        "AND (starts_at IS NULL OR starts_at<=?) AND (ends_at IS NULL OR ends_at>?) " +
+        "AND (usage_limit IS NULL OR usage_count<usage_limit) " +
+        "AND (per_customer_limit IS NULL OR (?<>'' AND (SELECT COUNT(*) FROM promotion_redemptions r WHERE r.promotion_id=promotions.id AND r.customer_id=?)<per_customer_limit)) RETURNING id",
+        [createdAt,promotion.id,promotionRow.updated_at_snapshot,createdAt,createdAt,promotionCustomerId ?? "",promotionCustomerId ?? ""]));
+    }
+    statements.push(makeStatement(this.db,
+        "INSERT INTO public_orders (id, idempotency_key, status, currency_code, subtotal_minor, total_minor, discount_minor, promotion_id, promotion_code, created_at, updated_at, customer_name, customer_phone, customer_email, delivery_address, customer_note) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (idempotency_key) DO NOTHING RETURNING id",
+        [aggregate.id, aggregate.idempotencyKey, aggregate.status, aggregate.currencyCode, aggregate.subtotalMinor, totalMinor,
+          discountMinor, promotion?.id ?? null, promotion?.code ?? null, createdAt, createdAt,
+          customer.name, customer.phone, customer.email, customer.address, customer.note]));
+
       ...aggregate.items.map(item => makeStatement(this.db,
         "INSERT INTO public_order_items (id, order_id, product_id, product_name_snapshot, category_id_snapshot, sku_snapshot, quantity, currency_code, unit_price_minor, line_total_minor, created_at) SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM public_orders WHERE id = ? AND idempotency_key = ?)",
         [item.id, aggregate.id, item.productId, item.productName, item.categoryId, item.sku, item.quantity, item.currencyCode,
@@ -144,18 +249,33 @@ export class PostgresPublicOrderRepository {
         [aggregate.events[0].id, aggregate.id, 1, null, "received", "system", null, "Public order received", JSON.stringify({ channel: "storefront" }), createdAt,
           aggregate.id, aggregate.idempotencyKey]),
     ];
+    if (promotion) {
+      statements.push(makeStatement(this.db,
+        "INSERT INTO promotion_redemptions (id,promotion_id,customer_id,public_order_id,currency_code,discount_minor,created_at) " +
+        "SELECT ?,?,?,?,?,?,? WHERE EXISTS (SELECT 1 FROM public_orders WHERE id=? AND idempotency_key=? AND promotion_id=?) RETURNING id",
+        [String(this.idFactory()),promotion.id,promotionCustomerId,aggregate.id,currencyCode,discountMinor,createdAt,
+          aggregate.id,aggregate.idempotencyKey,promotion.id]));
+    }
     try {
       await this.db.batch(statements, {
         validateResults: results => {
-          if (asRows(results[0]).length !== 1) {
+          let index = 0;
+          if (promotion) {
+            if (asRows(results[index]).length !== 1) throw new PromotionUsageConflictError();
+            index += 1;
+          }
+          if (asRows(results[index]).length !== 1) {
             const duplicate = new Error("Duplicate public order idempotency key");
             duplicate.name = "PublicOrderDuplicateError";
             throw duplicate;
           }
-          for (let index = 1; index < results.length - 1; index += 1) {
+          index += 1;
+          for (let itemIndex = 0; itemIndex < aggregate.items.length; itemIndex += 1, index += 1) {
             if (Number(results[index]?.meta?.changes ?? 0) !== 1) throw new Error("Public order item persistence failed");
           }
-          if (Number(results.at(-1)?.meta?.changes ?? 0) !== 1) throw new Error("Public order event persistence failed");
+          if (Number(results[index]?.meta?.changes ?? 0) !== 1) throw new Error("Public order event persistence failed");
+          index += 1;
+          if (promotion && asRows(results[index]).length !== 1) throw new Error("Promotion redemption persistence failed");
         },
       });
     } catch (error) {
@@ -238,7 +358,7 @@ export class PostgresPublicOrderRepository {
     const id = String(orderId ?? "").trim();
     if (!id || id.length > 128) throw new TypeError("Order id is required");
     const row = await this.queryFirst(
-      "SELECT o.id, o.idempotency_key, o.status, o.currency_code, COALESCE(c.minor_unit, 2) AS minor_unit, o.subtotal_minor, o.total_minor, o.created_at, o.updated_at, o.customer_name, o.customer_phone, o.customer_email, o.delivery_address, o.customer_note FROM public_orders o LEFT JOIN currencies c ON c.code = o.currency_code WHERE o.id = ?",
+      "SELECT o.id, o.idempotency_key, o.status, o.currency_code, COALESCE(c.minor_unit, 2) AS minor_unit, o.subtotal_minor, o.total_minor, o.discount_minor, o.promotion_id, o.promotion_code, o.created_at, o.updated_at, o.customer_name, o.customer_phone, o.customer_email, o.delivery_address, o.customer_note FROM public_orders o LEFT JOIN currencies c ON c.code = o.currency_code WHERE o.id = ?",
       [id],
     );
     if (!row) return null;
@@ -255,6 +375,9 @@ export class PostgresPublicOrderRepository {
       minorUnit: Number(row.minor_unit ?? 2),
       subtotalMinor: Number(row.subtotal_minor),
       totalMinor: Number(row.total_minor),
+      discountMinor: Number(row.discount_minor ?? 0),
+      promotionId: row.promotion_id ?? null,
+      promotionCode: row.promotion_code ?? null,
       createdAt: toIso(row.created_at),
       updatedAt: toIso(row.updated_at),
       customer: {

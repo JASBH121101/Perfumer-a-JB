@@ -19,7 +19,7 @@ function safeHttpUrl(value) {
   }
 }
 
-export function buildCatalogOrderMessage(items, { catalogUrl = "", orderReference = "", customerName = "" } = {}) {
+export function buildCatalogOrderMessage(items, { catalogUrl = "", orderReference = "", customerName = "", promotionSummary = "" } = {}) {
   if (!Array.isArray(items) || items.length < 1 || items.length > 20) {
     throw new TypeError("El pedido debe contener entre 1 y 20 productos diferentes.");
   }
@@ -48,6 +48,7 @@ export function buildCatalogOrderMessage(items, { catalogUrl = "", orderReferenc
     "Hola, Perfumería JB. Quisiera solicitar este pedido:",
     ...(orderReference ? ["Referencia: " + cleanLine(orderReference)] : []),
     ...(customerName ? ["Cliente: " + cleanLine(customerName)] : []),
+    ...(promotionSummary ? ["Promoción: " + cleanLine(promotionSummary)] : []),
     "",
     ...lines,
     "",

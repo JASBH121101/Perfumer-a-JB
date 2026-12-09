@@ -169,6 +169,13 @@ export function initializeCustomerAccountUI({ apiRoot, apiConfigured = true } = 
         makeElement("strong", "", "Pedido " + order.id),
         makeElement("span", "", String(order.status || "Registrado") + " · " + String(order.currencyCode || "") + " " + amount),
       );
+      if (Number(order.discountMinor || 0) > 0) {
+        const savings = (Number(order.discountMinor) / 100).toLocaleString("es-NI", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        const subtotal = (Number(order.subtotalMinor || 0) / 100).toLocaleString("es-NI", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        copy.append(makeElement("small", "customer-account-promotion", "Cupón " + String(order.promotionCode || "") +
+          " · Ahorro: " + String(order.currencyCode || "") + " " + savings +
+          " · Subtotal: " + String(order.currencyCode || "") + " " + subtotal));
+      }
       if (Array.isArray(order.items) && order.items.length) {
         copy.append(makeElement("small", "", order.items.map(entry => Number(entry.quantity) + " × " + String(entry.name || "Producto")).join(" · ")));
       }

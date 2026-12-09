@@ -58,7 +58,7 @@
       </nav>
       <section id="admin-panel-credits" class="admin-module admin-credits-module" data-admin-panel="credits" role="region" aria-labelledby="admin-nav-credits" hidden>
         <header class="admin-settings-heading admin-credits-heading"><div><p class="eyebrow">CLIENTES Y CARTERA</p><h2>Créditos y clientes</h2></div></header>
-        <section class="admin-operation-view admin-operations-menu" data-operation-view="menu" role="region" aria-labelledby="credits-menu-title"><div class="admin-operation-menu-intro"><h2 id="credits-menu-title">Clientes</h2></div><div class="catalog-module-grid"><button class="catalog-module-card" type="button" data-operation-open="customer-form"><span class="catalog-module-icon" aria-hidden="true">＋</span><span><strong>Registrar cliente</strong></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button><button class="catalog-module-card" type="button" data-operation-open="customer-directory"><span class="catalog-module-icon" aria-hidden="true">♙</span><span><strong>Directorio de clientes</strong></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button><button class="catalog-module-card" type="button" data-operation-open="portfolio"><span class="catalog-module-icon" aria-hidden="true">▤</span><span><strong>Cartera y abonos</strong></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button><button id="credit-new-order" class="catalog-module-card credits-menu-action" type="button"><span class="catalog-module-icon" aria-hidden="true">＄</span><span><strong>Registrar venta a crédito</strong></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button><button class="catalog-module-card" type="button" data-operation-open="customer-reviews"><span class="catalog-module-icon" aria-hidden="true">★</span><span><strong>Moderar opiniones</strong></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button></div></section>
+        <section class="admin-operation-view admin-operations-menu" data-operation-view="menu" role="region" aria-labelledby="credits-menu-title"><div class="admin-operation-menu-intro"><h2 id="credits-menu-title">Clientes</h2></div><div class="catalog-module-grid"><button class="catalog-module-card" type="button" data-operation-open="customer-form"><span class="catalog-module-icon" aria-hidden="true">＋</span><span><strong>Registrar cliente</strong></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button><button class="catalog-module-card" type="button" data-operation-open="customer-directory"><span class="catalog-module-icon" aria-hidden="true">♙</span><span><strong>Directorio de clientes</strong></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button><button class="catalog-module-card" type="button" data-operation-open="portfolio"><span class="catalog-module-icon" aria-hidden="true">▤</span><span><strong>Cartera y abonos</strong></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button><button id="credit-new-order" class="catalog-module-card credits-menu-action" type="button"><span class="catalog-module-icon" aria-hidden="true">＄</span><span><strong>Registrar venta a crédito</strong></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button><button class="catalog-module-card" type="button" data-operation-open="customer-reviews"><span class="catalog-module-icon" aria-hidden="true">★</span><span><strong>Moderar opiniones</strong></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button><button class="catalog-module-card" type="button" data-operation-open="promotions"><span class="catalog-module-icon" aria-hidden="true">%</span><span><strong>Promociones y fidelización</strong></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button></div></section>
         <section class="admin-operation-view" data-operation-view="customer-form" hidden role="region" aria-labelledby="Créditos-customer-form-title"><header class="admin-operation-subview-heading"><button class="button button-outline admin-operation-back" type="button" data-operation-back aria-label="Volver al menú de Créditos">← Volver</button><div><p class="eyebrow">CRÉDITOS</p><h2 id="Créditos-customer-form-title">Registrar cliente</h2></div></header><section class="admin-card credits-customer-form-card" aria-labelledby="customer-form-title">
             <div class="card-heading"><div><p class="eyebrow">EXPEDIENTE</p><h2 id="customer-form-title">Registrar cliente</h2></div><button id="new-customer" class="button button-outline" type="button">＋ Nuevo cliente</button></div>
             <form id="customer-form" class="form-grid">
@@ -104,6 +104,41 @@
           <p class="muted">Las opiniones se revisan antes de publicarse. Solo se muestran aquí reseñas recibidas de compras verificadas.</p>
           <p class="form-message" data-review-message role="status" aria-live="polite">Cargando opiniones pendientes…</p>
           <div class="customer-review-moderation-list" data-review-list></div>
+        </section>
+        <section class="admin-operation-view promotion-admin-panel" data-operation-view="promotions" hidden role="region" aria-labelledby="promotion-admin-title">
+          <header class="admin-operation-subview-heading">
+            <button class="button button-outline admin-operation-back" type="button" data-operation-back aria-label="Volver al menú de Clientes">← Volver</button>
+            <div><p class="eyebrow">CLIENTES Y FIDELIZACIÓN</p><h2 id="promotion-admin-title">Promociones y cupones</h2></div>
+            <button id="promotion-new" class="button button-outline" type="button">＋ Nueva</button>
+          </header>
+          <section class="admin-card promotion-editor-card">
+            <div class="card-heading"><div><p class="eyebrow">CONFIGURACIÓN</p><h3>Crear o editar promoción</h3></div></div>
+            <form id="promotion-form" class="form-grid">
+              <input name="id" type="hidden">
+              <label>Código del cupón<input name="code" type="text" minlength="3" maxlength="32" autocomplete="off" autocapitalize="characters" required placeholder="JBVERANO10"></label>
+              <label>Descripción<input name="description" type="text" maxlength="300" placeholder="Descuento de temporada"></label>
+              <label>Tipo de descuento<select name="discountType"><option value="percentage">Porcentaje</option><option value="fixed">Monto fijo</option></select></label>
+              <label data-promotion-percent-field>Descuento (%)<input name="discountPercent" type="number" min="0.01" max="90" step="0.01" value="10"></label>
+              <label data-promotion-fixed-field hidden>Monto del descuento<input name="discountAmount" type="number" min="0.01" step="0.01" placeholder="Ej. 100"></label>
+              <label data-promotion-currency-field hidden>Moneda del descuento<select name="currencyCode"><option value="NIO">Córdobas (C$)</option><option value="USD">Dólares ($)</option></select></label>
+              <label data-promotion-minimum-field hidden>Compra mínima<input name="minimumSubtotal" type="number" min="0" step="0.01" value="0"></label>
+              <label>Válido desde (opcional)<input name="startsAt" type="datetime-local"></label>
+              <label>Válido hasta (opcional)<input name="endsAt" type="datetime-local"></label>
+              <label>Usos máximos totales (opcional)<input name="usageLimit" type="number" min="1" max="1000000" step="1"></label>
+              <label>Usos máximos por cliente (opcional)<input name="perCustomerLimit" type="number" min="1" max="1000" step="1"></label>
+              <label class="field-wide">Productos incluidos (opcional)<textarea name="productIds" rows="2" placeholder="Un ID por línea; vacío = todos los productos"></textarea></label>
+              <label class="field-wide">Categorías incluidas (opcional)<textarea name="categoryIds" rows="2" placeholder="Un ID por línea; vacío = todas las categorías"></textarea></label>
+              <label class="checkbox-row"><input name="isActive" type="checkbox"> Activar promoción</label>
+              <div class="form-actions field-wide">
+                <button class="button button-dark" type="submit">Guardar promoción</button>
+                <p id="promotion-form-message" class="form-message" role="status" aria-live="polite"></p>
+              </div>
+            </form>
+          </section>
+          <section class="admin-card promotion-list-card">
+            <div class="card-heading"><div><p class="eyebrow">CUPONES</p><h3>Promociones registradas</h3></div><button id="promotion-refresh" class="button button-outline" type="button">Actualizar</button></div>
+            <div id="promotion-list" class="promotion-list" aria-live="polite"><p class="muted">Cargando promociones…</p></div>
+          </section>
         </section>
         <dialog id="credit-payment-dialog" class="credit-payment-dialog" aria-labelledby="credit-payment-title">
           <div class="credit-payment-dialog__header">
@@ -1194,5 +1229,6 @@
   <script type="module" src="../assets/admin-public-orders.js?v=20261209-payments-receipts-v4"></script>
   <script type="module" src="../assets/admin-after-sales-policy.js?v=20261209-after-sales-policy-v1"></script>
   <script type="module" src="../assets/admin-customer-reviews.js?v=20261209-review-moderation-v1"></script>
+  <script type="module" src="../assets/admin-promotions.js?v=20261209-customer-promotions-v1"></script>
 </body>
 </html>
