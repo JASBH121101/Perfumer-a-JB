@@ -6,6 +6,8 @@ import { PostgresPublicOrderRepository, PublicOrderProductError, PublicOrderConf
 import { PostgresOrderDeliveryRepository, DeliveryConflictError } from "../platform/postgres-order-delivery-repository.mjs";
 import { PostgresPublicOrderPaymentRepository, PublicOrderPaymentConflictError } from "../platform/postgres-public-order-payment-repository.mjs";
 import { PostgresAfterSalesPolicyRepository } from "../platform/postgres-after-sales-policy-repository.mjs";
+import { PostgresCustomerEngagementRepository } from "../platform/postgres-customer-engagement-repository.mjs";
+import { normalizeReviewSubmission, transitionReviewModeration } from "../domain/customer-engagement.mjs";
 import { InventoryStockConflictError } from "../domain/inventory-errors.mjs";
 import { NeonDatabase } from "../platform/neon-database.mjs";
 import { checkOwnerAuthRateLimit, checkPublicCatalogRateLimit, checkPublicAnalyticsRateLimit, checkPublicAdvisorRateLimit, checkPublicMediaRateLimit, checkPublicOrderRateLimit } from "./security-guard.mjs";
@@ -23,6 +25,7 @@ import {
   SESSION_TTL_SECONDS,
   hashPassword,
   verifyPassword,
+  sha256Base64Url,
 } from "../platform/admin-auth.mjs";
 
 const JSON_HEADERS = {
@@ -259,6 +262,82 @@ async function requireAdmin(request, database, now) {
   return session;
 }
 
+const CUSTOMER_SESSION_COOKIE = "jb_customer_session";
+const CUSTOMER_SESSION_TTL_SECONDS = 30 * 24 * 60 * 60;
+
+function randomCustomerSessionToken() {
+  const bytes = crypto.getRandomValues(new Uint8Array(32));
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\\+/gu,"-").replace(/\\//gu,"_").replace(/=+$/gu,"");
+}
+function readCustomerSessionToken(request) {
+  const authorization = request.headers.get("Authorization") || "";
+  const bearer = authorization.match(/^Bearer ([A-Za-z0-9_-]{32,128})$/u);
+  if (bearer) return bearer[1];
+  const cookie = request.headers.get("Cookie") || "";
+  for (const part of cookie.split(";")) {
+    const index = part.indexOf("=");
+    if (index >= 0 && part.slice(0,index).trim() === CUSTOMER_SESSION_COOKIE) {
+      try { return decodeURIComponent(part.slice(index+1).trim()); } catch { return null; }
+    }
+  }
+  return null;
+}
+function customerSessionCookie(token,maxAge=CUSTOMER_SESSION_TTL_SECONDS) {
+  return CUSTOMER_SESSION_COOKIE+"="+encodeURIComponent(token)+"; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age="+maxAge;
+}
+async function requireCustomer(request,database,now) {
+  const token=readCustomerSessionToken(request);
+  if(!token||token.length>128) throw new HttpError(401,"customer_authentication_required","Iniciá sesión para continuar.");
+  const tokenHash=await sha256Base64Url(token);
+  const session=await new PostgresCustomerEngagementRepository(database,{clock:()=>now}).resolveSession(tokenHash,now);
+  if(!session) throw new HttpError(401,"customer_authentication_required","La sesión de cliente no está activa.");
+  return {...session,sessionToken:token};
+}
+async function issueCustomerSession(repository,account,now) {
+  const token=randomCustomerSessionToken();
+  const tokenHash=await sha256Base64Url(token);
+  const expiresAt=new Date(now.getTime()+CUSTOMER_SESSION_TTL_SECONDS*1000);
+  await repository.createSession({tokenHash,customerId:account.id,expiresAt,now});
+  return {token,expiresAt};
+}
+async function registerCustomerAccount(request,database,now,env) {
+  assertSameOrigin(request,new URL(request.url),env);
+  const body=await readJson(request);
+  const email=String(body.email??"").trim().toLowerCase();
+  const fullName=String(body.fullName??"").trim().replace(/\\s+/gu," ");
+  const phone=String(body.phone??"").trim();
+  if(fullName.length<2||fullName.length>120) throw new HttpError(400,"invalid_customer_name","El nombre debe contener entre 2 y 120 caracteres.");
+  if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/u.test(email)||email.length>160) throw new HttpError(400,"invalid_customer_email","El correo electrónico no es válido.");
+  if(body.password!==undefined&&(typeof body.password!=="string"||body.password.length<10||body.password.length>128)) throw new HttpError(400,"invalid_customer_password","La contraseña debe contener entre 10 y 128 caracteres.");
+  if(!body.password) throw new HttpError(400,"invalid_customer_password","Ingresá una contraseña de al menos 10 caracteres.");
+  const repository=new PostgresCustomerEngagementRepository(database,{clock:()=>now});
+  if(await repository.getAccountByEmail(email)) throw new HttpError(409,"customer_account_exists","Ya existe una cuenta con ese correo electrónico.");
+  const app=createCatalogApplication({repository:new PostgresCatalogRepository(database,{clock:()=>now})});
+  const customers=await app.listCustomers();
+  const existing=customers.find(item=>String(item.email??"").toLowerCase()===email);
+  if(existing&&!existing.isActive) throw new HttpError(409,"customer_inactive","La ficha de cliente está inactiva; contactá con atención al cliente.");
+  const customer=existing??await app.saveCustomer({fullName,phone,email,notes:"",isActive:true});
+  const accountId=crypto.randomUUID();
+  const passwordHash=await hashPassword(body.password,requireAuthPepper(env));
+  const account=await repository.createAccount({id:accountId,customerId:customer.id,email,passwordHash,now});
+  const session=await issueCustomerSession(repository,{id:accountId},now);
+  return json({success:true,customer:{id:account.customerId,email:account.email,fullName:account.fullName},sessionToken:session.token},201,{"Set-Cookie":customerSessionCookie(session.token)});
+}
+async function loginCustomerAccount(request,database,now,env) {
+  assertSameOrigin(request,new URL(request.url),env);
+  const body=await readJson(request);
+  const email=String(body.email??"").trim().toLowerCase();
+  const accountRepository=new PostgresCustomerEngagementRepository(database,{clock:()=>now});
+  const account=await accountRepository.getAccountByEmail(email);
+  const password=typeof body.password==="string"?body.password:"";
+  const matches=await verifyPassword(password,account?.passwordHash??DUMMY_PASSWORD_HASH,requireAuthPepper(env));
+  if(!account||!matches) throw new HttpError(401,"invalid_customer_credentials","Correo o contraseña incorrectos.");
+  const session=await issueCustomerSession(accountRepository,{id:account.id},now);
+  return json({success:true,customer:{id:account.customerId,email:account.email,fullName:account.fullName},sessionToken:session.token},200,{"Set-Cookie":customerSessionCookie(session.token)});
+}
+
 async function handlePublicCatalog(url, application) {
   const result = await application.getPublicCatalog({
     filters: {
@@ -311,6 +390,27 @@ async function handleAdmin(request, url, application, database, now, env) {
   const deliveryActor = { type: "admin", id: session.userId ?? session.id ?? null };
   const paymentRepository = new PostgresPublicOrderPaymentRepository(database, { clock: () => now });
   const afterSalesPolicyRepository = new PostgresAfterSalesPolicyRepository(database, { clock: () => now });
+
+  const customerEngagement = new PostgresCustomerEngagementRepository(database,{clock:()=>now});
+  const reviewMatch = pathname.match(/^\\/api\\/admin\\/reviews\\/([^/]+)$/u);
+  if(pathname==="/api/admin/reviews"&&request.method==="GET"){
+    const status=url.searchParams.get("status")||"pending";
+    return json({success:true,reviews:await customerEngagement.listReviews({status})});
+  }
+  if(reviewMatch&&request.method==="PATCH"){
+    assertSameOrigin(request,url,env);
+    const body=await readJson(request);
+    try{
+      const current=(await customerEngagement.listReviews({status:"pending"})).find(item=>item.id===decodeURIComponent(reviewMatch[1]));
+      if(!current) throw new HttpError(404,"review_not_found","La reseña no existe o ya fue moderada.");
+      const next=transitionReviewModeration(current,{status:body.status,actorId:session.user?.id??session.id??"admin",note:body.note??""},{now});
+      const review=await customerEngagement.moderateReview(current.id,{status:next.status,moderatedBy:next.moderatedBy,note:next.moderationNote});
+      return json({success:true,review});
+    }catch(error){
+      if(error instanceof TypeError) throw new HttpError(400,"invalid_review_moderation",error.message);
+      throw error;
+    }
+  }
 
   if (pathname === "/api/admin/delivery-zones" && request.method === "GET") {
     return json({ success: true, zones: await deliveryRepository.listZones() });
@@ -1067,6 +1167,68 @@ export async function handleRequest(request, env, { clock } = {}) {
     if (!session) throw new HttpError(401, "authentication_required", "A valid owner session is required");
     return json({ success: true, user: session.user });
   }
+  if(url.pathname==="/api/customer/auth/register"&&request.method==="POST"){
+    return registerCustomerAccount(request,requireDatabase(env),now,env);
+  }
+  if(url.pathname==="/api/customer/auth/login"&&request.method==="POST"){
+    return loginCustomerAccount(request,requireDatabase(env),now,env);
+  }
+  if(url.pathname==="/api/customer/auth/logout"&&request.method==="POST"){
+    assertSameOrigin(request,url,env);
+    const database=requireDatabase(env),token=readCustomerSessionToken(request);
+    if(token) await new PostgresCustomerEngagementRepository(database,{clock:()=>now}).revokeSession(await sha256Base64Url(token));
+    return json({success:true},200,{"Set-Cookie":customerSessionCookie("",0)});
+  }
+  if(url.pathname==="/api/customer/auth/me"&&request.method==="GET"){
+    const session=await requireCustomer(request,requireDatabase(env),now);
+    return json({success:true,customer:{id:session.customerId,email:session.email,fullName:session.fullName,phone:session.phone}});
+  }
+  if(url.pathname==="/api/customer/orders"&&request.method==="GET"){
+    const database=requireDatabase(env),session=await requireCustomer(request,database,now);
+    const orders=await new PostgresCustomerEngagementRepository(database,{clock:()=>now}).listCustomerOrders(session.customerId);
+    return json({success:true,orders});
+  }
+  if(url.pathname==="/api/customer/favorites"&&request.method==="GET"){
+    const database=requireDatabase(env),session=await requireCustomer(request,database,now);
+    return json({success:true,favorites:await new PostgresCustomerEngagementRepository(database,{clock:()=>now}).listFavorites(session.customerId)});
+  }
+  if(url.pathname==="/api/customer/favorites"&&request.method==="POST"){
+    assertSameOrigin(request,url,env);
+    const database=requireDatabase(env),session=await requireCustomer(request,database,now),body=await readJson(request);
+    const favorite=await new PostgresCustomerEngagementRepository(database,{clock:()=>now}).addFavorite(session.customerId,String(body.productId??""));
+    if(!favorite) throw new HttpError(404,"favorite_product_not_found","El producto ya no está publicado.");
+    return json({success:true,favorite},201);
+  }
+  const customerFavoriteMatch=url.pathname.match(/^\\/api\\/customer\\/favorites\\/([^/]+)$/u);
+  if(customerFavoriteMatch&&request.method==="DELETE"){
+    assertSameOrigin(request,url,env);
+    const database=requireDatabase(env),session=await requireCustomer(request,database,now);
+    const removed=await new PostgresCustomerEngagementRepository(database,{clock:()=>now}).removeFavorite(session.customerId,decodeURIComponent(customerFavoriteMatch[1]));
+    return json({success:true,removed});
+  }
+  if(url.pathname==="/api/customer/reviews"&&request.method==="POST"){
+    assertSameOrigin(request,url,env);
+    const database=requireDatabase(env),session=await requireCustomer(request,database,now),body=await readJson(request);
+    const repository=new PostgresCustomerEngagementRepository(database,{clock:()=>now});
+    const verified=await repository.hasVerifiedPurchase(session.customerId,String(body.productId??""),String(body.orderId??""));
+    try{
+      const review=normalizeReviewSubmission({...body,customerId:session.customerId,id:crypto.randomUUID()},{verifiedPurchase:verified});
+      return json({success:true,review:await repository.createReview(review)},201);
+    }catch(error){
+      if(error instanceof TypeError) throw new HttpError(400,"invalid_customer_review",error.message);
+      throw error;
+    }
+  }
+  const catalogReviewsMatch=url.pathname.match(/^\\/api\\/catalog\\/([^/]+)\\/reviews$/u);
+  if(catalogReviewsMatch&&request.method==="GET"){
+    const database=requireDatabase(env),slug=decodeURIComponent(catalogReviewsMatch[1]);
+    const app=createCatalogApplication({repository:new PostgresCatalogRepository(database,{clock:()=>now})});
+    const product=await app.getPublicProduct(slug,{locale:"es"});
+    if(!product) throw new HttpError(404,"product_not_found","No se encontró el producto.");
+    const reviews=await new PostgresCustomerEngagementRepository(database,{clock:()=>now}).listPublicReviews(product.id);
+    return json({success:true,reviews});
+  }
+
   if (url.pathname.startsWith("/media/") && request.method === "GET") {
     if (!env?.PHOTOS || typeof env.PHOTOS.get !== "function") throw new HttpError(503, "photo_storage_unavailable", "El almacenamiento de fotos no está configurado.");
     const key = decodeURIComponent(url.pathname.slice("/media/".length));
@@ -1189,6 +1351,12 @@ export default {
       if (request.method === "POST" &&
           (url.pathname === "/api/auth/login" || url.pathname === "/api/auth/setup")) {
         const rateLimitResponse = await checkOwnerAuthRateLimit(request, env || {}, url.pathname);
+        if (rateLimitResponse) return secureResponse(rateLimitResponse, request, env || {}, requestStartedAt);
+      }
+
+      if (request.method === "POST" &&
+          (url.pathname === "/api/customer/auth/login" || url.pathname === "/api/customer/auth/register")) {
+        const rateLimitResponse = await checkOwnerAuthRateLimit(request, env || {}, "/api/auth/login");
         if (rateLimitResponse) return secureResponse(rateLimitResponse, request, env || {}, requestStartedAt);
       }
 
