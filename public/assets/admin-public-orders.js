@@ -643,11 +643,6 @@ function renderDetail(order, reservation, delivery) {
     host.append(form);
   }
   renderDeliverySection(host, order, delivery);
-  if (!delivery) {
-    deliverySettings.load({ force: true })
-      .then(() => deliverySettings.refreshQuoteSelectors())
-      .catch(error => setMessage(error?.message || "No se pudieron actualizar las zonas y operadores.", "error"));
-  }
   host.append(node("p", "muted", "Las solicitudes no representan pagos confirmados. El stock solo cambia al comprometer una reserva; el cierre logístico respeta las reservas y devoluciones verificadas."));
 }
 async function loadOrder(orderId) {
@@ -658,7 +653,7 @@ async function loadOrder(orderId) {
   currentOrder = result.order;
   currentReservation = result.reservation || null;
   currentDelivery = result.delivery || null;
-  await deliverySettings.load();
+  await deliverySettings.load({ force: true });
   try {
     currentPayments = await adminApi("/api/admin/public-orders/" + encodeURIComponent(orderId) + "/payments");
   } catch (error) {
