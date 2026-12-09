@@ -1215,8 +1215,8 @@
               <div id="admin-security-audit-list" aria-live="polite"><p class="muted">Cargando eventos…</p></div>
             </section>
             <section class="admin-card admin-security-card" aria-labelledby="admin-backup-register-title">
-              <div class="card-heading"><div><p class="eyebrow">REGISTRO MANUAL</p><h2 id="admin-backup-register-title">Bitácora de respaldos</h2></div></div>
-              <p class="muted">Este registro documenta respaldos realizados fuera del panel. No crea copias en Neon o R2 ni ejecuta restauraciones.</p>
+              <div class="card-heading"><div><p class="eyebrow">COPIA CIFRADA</p><h2 id="admin-backup-register-title">Respaldos de base de datos</h2></div><button id="security-backup-create" class="button button-dark" type="button">Crear respaldo cifrado</button></div>
+              <p class="muted">Crea una copia cifrada AES-256-GCM de PostgreSQL en el espacio privado de R2. La restauración reemplaza los datos actuales y requiere confirmación del propietario.</p>
               <form id="security-backup-register-form" class="form-grid">
                 <label>Proveedor
                   <select name="provider" required>
