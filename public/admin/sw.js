@@ -28,7 +28,7 @@ const STATIC_ASSETS=[
   "/assets/campaign-templates.js",
   "/assets/admin-pwa-install.js",
   "/assets/runtime-config.js",
-  "/assets/logo-perfumeria-jb.svg",
+  "/assets/logo-jb-mark.svg",
   "/assets/pwa-admin-icon.svg",
   "/assets/pwa-admin-maskable.svg",
   "/assets/pwa-admin-apple-touch-icon.png"

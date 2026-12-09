@@ -15,7 +15,7 @@ const readArg = (name, fallback) => {
 const outputPath = resolve(readArg("output", ".jb-expert-qa/reports/pdf-catalog-layout.json"));
 const screenshotDir = resolve(readArg("screenshots", ".jb-expert-qa/reports/pdf-catalog-layout-evidence"));
 const pdfPath = resolve(readArg("pdf", ".jb-expert-qa/reports/pdf-catalog-layout-evidence/catalog-preview.pdf"));
-const officialLogoSvg = await readFile(new URL("../public/assets/logo-perfumeria-jb.svg", import.meta.url), "utf8");
+const officialLogoSvg = await readFile(new URL("../public/assets/logo-jb-mark.svg", import.meta.url), "utf8");
 assert.ok(officialLogoSvg.includes('<title id="title">Perfumería JB</title>'), "Official JB logo SVG must identify the brand");
 assert.ok(officialLogoSvg.includes(">PERFUMERÍA JB</text>"), "Official JB logo SVG must include its readable wordmark");
 const officialLogoUrl = "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(officialLogoSvg);

@@ -219,19 +219,16 @@ test("Synthetic preview exposes public-order payment history as an authenticated
 });
 
 
-test("Public-order detail refreshes delivery quote selectors after rendering the form", () => {
-  const loadOrder = publicOrdersModule.slice(
-    publicOrdersModule.indexOf("async function loadOrder"),
-    publicOrdersModule.indexOf("async function loadOrders")
-  );
-  const detailRender = loadOrder.indexOf("renderDetail(currentOrder, currentReservation, currentDelivery)");
-  const selectorRefresh = loadOrder.indexOf("deliverySettings.refreshQuoteSelectors()", detailRender);
-  assert.ok(detailRender >= 0, "The selected public order must render its detail before quote selectors refresh");
-  assert.ok(selectorRefresh > detailRender, "Delivery quote selectors must refresh after the quote form exists in the DOM");
-  assert.match(deliverySettingsModule, /export const deliverySettings = \{[\s\S]*?refreshQuoteSelectors,/u);
-  assert.match(publicOrdersModule, /admin-delivery-settings\.js\?v=20261209-delivery-settings-v4/u);
+test("Public-order detail refreshes delivery quote selectors after mounting the quote form", () => {
+  const formRender = publicOrdersModule.indexOf("renderDeliverySection(host, order, delivery)");
+  const forcedLoad = publicOrdersModule.indexOf("deliverySettings.load({ force: true })", formRender);
+  const selectorRefresh = publicOrdersModule.indexOf("deliverySettings.refreshQuoteSelectors()", forcedLoad);
+  assert.ok(formRender >= 0, "The quote form must be mounted before refreshing selectors");
+  assert.ok(forcedLoad > formRender, "Persisted zones and carriers must be reloaded after the quote form mounts");
+  assert.ok(selectorRefresh > forcedLoad, "The selector refresh must follow the forced zone/carrier read");
+  assert.match(deliverySettingsModule, /export const deliverySettings = \\{[\\s\\S]*?refreshQuoteSelectors,/u);
+  assert.match(publicOrdersModule, /admin-delivery-settings\\.js\\?v=20261209-delivery-settings-v5/u);
 });
-
 
 test("Admin mobile inbox transition audit inspects the status API response before checking the refreshed badge", () => {
   assert.match(audit, /page\.waitForResponse\(response => \{/u);
