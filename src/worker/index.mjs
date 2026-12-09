@@ -10,7 +10,7 @@ import { PostgresCustomerEngagementRepository } from "../platform/postgres-custo
 import { PostgresAdminStaffRepository, AdminStaffConflictError } from "../platform/postgres-admin-staff-repository.mjs";
 import { canAccessAdminRoute, normalizeAdminStaffInput } from "../domain/admin-rbac.mjs";
 import { PostgresAdminSecurityRepository, AdminSecurityConflictError } from "../platform/postgres-admin-security-repository.mjs";
-import { canAccessAdminSecurityRoute } from "../domain/admin-access-control.mjs";
+import { canAccessAdminSecurityRoute, filterAdminBootstrapDataForSession, filterAdminProductForSession, filterAdminPurchaseForSession } from "../domain/admin-access-control.mjs";
 import { normalizeReviewSubmission, transitionReviewModeration, normalizeCustomerAddress } from "../domain/customer-engagement.mjs";
 import { InventoryStockConflictError } from "../domain/inventory-errors.mjs";
 import { NeonDatabase } from "../platform/neon-database.mjs";
@@ -921,7 +921,8 @@ async function handleAdmin(request, url, application, database, now, env) {
     if (!Number.isSafeInteger(limit) || limit < 1 || limit > 200) {
       throw new HttpError(400, "invalid_purchase_limit", "El límite debe estar entre 1 y 200 registros.");
     }
-    return json({ success: true, purchases: await application.listPurchases({ supplierId, limit }) });
+    const purchases = await application.listPurchases({ supplierId, limit });
+    return json({ success: true, purchases: purchases.map(purchase => filterAdminPurchaseForSession(purchase, session)) });
   }
   if (pathname === "/api/admin/purchases" && request.method === "POST") {
     assertSameOrigin(request, url, env);
@@ -940,7 +941,7 @@ async function handleAdmin(request, url, application, database, now, env) {
         await readJson(request),
       );
       if (!purchase) throw new HttpError(404, "purchase_not_found", "La compra no existe");
-      return json({ success: true, purchase });
+      return json({ success: true, purchase: filterAdminPurchaseForSession(purchase, session) });
     } catch (error) {
       if (error instanceof PurchaseStateConflictError) {
         throw new HttpError(409, "purchase_already_received", error.message);
@@ -1210,7 +1211,8 @@ async function handleAdmin(request, url, application, database, now, env) {
   }
 
   if (pathname === "/api/admin/bootstrap-data" && request.method === "GET") {
-    return json({ success: true, ...await application.getAdminBootstrapData() });
+    const bootstrap = await application.getAdminBootstrapData();
+    return json({ success: true, ...filterAdminBootstrapDataForSession(bootstrap, session) });
   }
   if (pathname === "/api/admin/product-templates" && request.method === "POST") {
     assertSameOrigin(request, url, env);
@@ -1218,7 +1220,8 @@ async function handleAdmin(request, url, application, database, now, env) {
     return json({ success: true, template }, 201);
   }
   if (pathname === "/api/admin/products" && request.method === "GET") {
-    return json({ success: true, products: await application.listAdminProducts() });
+    const products = await application.listAdminProducts();
+    return json({ success: true, products: products.map(product => filterAdminProductForSession(product, session)) });
   }
   if (pathname === "/api/admin/products" && request.method === "POST") {
     assertSameOrigin(request, url, env);
