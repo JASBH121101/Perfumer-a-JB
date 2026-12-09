@@ -15,6 +15,7 @@ CREATE TABLE IF NOT EXISTS warehouses (
   branch_id TEXT NOT NULL REFERENCES store_branches(id) ON DELETE RESTRICT,
   code TEXT NOT NULL,
   name TEXT NOT NULL CHECK (char_length(btrim(name)) BETWEEN 2 AND 100),
+  address TEXT NOT NULL DEFAULT '' CHECK (char_length(address) <= 300),
   is_primary BOOLEAN NOT NULL DEFAULT FALSE,
   is_active BOOLEAN NOT NULL DEFAULT TRUE,
   created_at TIMESTAMPTZ NOT NULL,
@@ -147,3 +148,5 @@ DROP TRIGGER IF EXISTS trg_jb_product_stock_to_primary_location ON products;
 CREATE TRIGGER trg_jb_product_stock_to_primary_location
 AFTER INSERT OR UPDATE OF stock_quantity ON products
 FOR EACH ROW EXECUTE FUNCTION jb_sync_product_stock_to_primary_location();
+
+ALTER TABLE warehouses ADD COLUMN IF NOT EXISTS address TEXT NOT NULL DEFAULT '' CHECK (char_length(address) <= 300);
