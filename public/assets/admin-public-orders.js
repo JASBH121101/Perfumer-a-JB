@@ -480,8 +480,8 @@ async function loadOrder(orderId) {
   currentOrder = result.order;
   currentReservation = result.reservation || null;
   currentDelivery = result.delivery || null;
-  renderDetail(currentOrder, currentReservation, currentDelivery);
   await deliverySettings.load();
+  renderDetail(currentOrder, currentReservation, currentDelivery);
   renderList();
   setMessage("");
 }
