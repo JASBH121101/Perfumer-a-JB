@@ -9,7 +9,7 @@ CREATE TABLE IF NOT EXISTS public_order_payments (
     CHECK (receipt_reference ~ '^JB-PAY-[0-9]{8}-[A-Z0-9]{8,12}$'),
   amount_minor BIGINT NOT NULL CHECK (amount_minor > 0),
   currency_code TEXT NOT NULL REFERENCES currencies(code),
-  payment_method TEXT NOT NULL CHECK (payment_method IN ('cash', 'transfer', 'card', 'other')),
+  payment_method TEXT NOT NULL CHECK (payment_method IN ('transfer', 'cash', 'cash_on_delivery')),
   external_reference TEXT CHECK (external_reference IS NULL OR char_length(external_reference) <= 120),
   note TEXT CHECK (note IS NULL OR char_length(note) <= 500),
   received_at TIMESTAMPTZ NOT NULL,

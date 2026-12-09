@@ -8,7 +8,7 @@ import {
 } from "../src/domain/public-order-payments.mjs";
 
 test("payment methods are explicit and stable", () => {
-  assert.deepEqual(PUBLIC_ORDER_PAYMENT_METHODS, ["cash", "transfer", "card", "other"]);
+  assert.deepEqual(PUBLIC_ORDER_PAYMENT_METHODS, ["transfer", "cash", "cash_on_delivery"]);
 });
 
 test("payment normalization trims references and uppercases ISO currency codes", () => {
@@ -40,9 +40,11 @@ test("payment rejects invalid currency and unknown payment methods", () => {
   assert.throws(() => normalizePublicOrderPayment({
     amountMinor: 100, currencyCode: "NIOX", paymentMethod: "cash",
   }), /Currency code/u);
-  assert.throws(() => normalizePublicOrderPayment({
-    amountMinor: 100, currencyCode: "NIO", paymentMethod: "crypto",
-  }), /Unsupported payment method/u);
+  for (const paymentMethod of ["card", "other", "crypto"]) {
+    assert.throws(() => normalizePublicOrderPayment({
+      amountMinor: 100, currencyCode: "NIO", paymentMethod,
+    }), /Unsupported payment method/u);
+  }
 });
 
 test("payment limits optional reference and note lengths", () => {
@@ -97,7 +99,7 @@ test("payment migration stores a separate immutable-reference ledger and audit e
   assert.match(migration, /CREATE TABLE IF NOT EXISTS public_order_payments/u);
   assert.match(migration, /receipt_reference TEXT NOT NULL UNIQUE/u);
   assert.match(migration, /amount_minor BIGINT NOT NULL CHECK \(amount_minor > 0\)/u);
-  assert.match(migration, /payment_method IN \('cash', 'transfer', 'card', 'other'\)/u);
+  assert.match(migration, /payment_method IN \\('transfer', 'cash', 'cash_on_delivery'\\)/u);
   assert.match(migration, /CREATE TABLE IF NOT EXISTS public_order_payment_events/u);
   assert.match(migration, /ON DELETE RESTRICT/u);
 });

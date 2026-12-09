@@ -90,7 +90,7 @@ function escapeHtml(value) {
   })[character]);
 }
 const PAYMENT_METHOD_LABELS = Object.freeze({
-  cash: "Efectivo", transfer: "Transferencia", card: "Tarjeta", other: "Otro",
+  transfer: "Transferencia", cash: "Efectivo", cash_on_delivery: "Contraentrega",
 });
 function printPaymentReceipt(payment, order) {
   const popup = window.open("", "_blank", "width=720,height=850");

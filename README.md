@@ -1482,7 +1482,7 @@ Sobre el HEAD de código `c9a3565d272df3b150ff768dd2144c34b5c7977b`, JB Expert Q
 
 #### CERTIFICACIÓN — Bloque 9 / pagos, abonos, comprobantes y conciliación — 2026-12-09
 
-**CERTIFICADO**
+**CERTIFICACIÓN HISTÓRICA DEL BASELINE ORIGINAL; RECERTIFICACIÓN DE POLÍTICA EN CURSO**
 
 - PR #240: `feature/tienda-jb-block-9-payments-reconciliation-receipts` → rama del Bloque 8; permanece abierta en draft y sin fusionar.
 - Código funcional certificado: `fae1f45a1f0fe925a39ceb77bda499c8da93eaf0`.
@@ -1500,3 +1500,21 @@ Sobre el HEAD de código `c9a3565d272df3b150ff768dd2144c34b5c7977b`, JB Expert Q
 - Se detectó que `.github/workflows/jb-expert-qa.yml` limitaba los eventos `push` y `pull_request` a ramas base hasta el Bloque 8. Eso impedía que PRs encadenadas desde los Bloques 9+ ejecutaran el motor principal.
 - Se amplió la allowlist de ambos eventos para las ramas de Bloques 9, 10, 11 y 12 en el Bloque 8 (commit `087ef6a22241538a492b28e116ff337da2919e1a`) y se conservó la misma allowlist en esta rama (commit `1ef45c5b4a32ae09ec580847f31090fea4de2abd`).
 - Este cambio habilita QA; no modifica lógica de tienda, no cambia `main`, no fusiona PRs ni despliega. La configuración deberá extenderse cuando se definan las ramas 13 y 14.
+
+
+#### CHECKPOINT — Bloque 9 / alineación con el Checkpoint Maestro Tienda JB v1.0 — 2026-12-09
+
+**Estado:** RE-CERTIFICACIÓN DE POLÍTICA EN CURSO. El baseline funcional original conserva su evidencia histórica; este checkpoint no declara certificada la política nueva hasta que finalicen los workflows sobre el HEAD corregido.
+
+**Decisión vinculante aplicada al ledger online:** los cobros de pedidos aceptan únicamente transferencia (`transfer`), efectivo (`cash`) y contraentrega (`cash_on_delivery`). Tarjeta (`card`), “otro” (`other`) y otros métodos no aprobados se rechazan en operaciones nuevas.
+
+**Ajustes incorporados en esta rama:**
+- `src/domain/public-order-payments.mjs` y migración `0025_public_order_payments.sql`: allowlist limitada a los tres métodos aprobados.
+- `public/assets/admin-public-orders.js`: etiquetas del historial y selector de abonos alineados con transferencia, efectivo y contraentrega; no ofrece tarjeta ni “otro”.
+- `public/admin/index.html`: cache-buster del módulo de pedidos actualizado.
+- `public/admin/sw.js`: shell PWA Admin v73 y precarga del módulo de pedidos.
+- Pruebas de contrato actualizadas para aceptar los tres métodos y rechazar tarjeta, “otro” y valores no permitidos; expectativas de cache actualizadas a v73.
+
+**Migración y seguridad:** `0025_public_order_payments.sql` permanece versionada y NO aplicada a Neon. Sin escrituras en Neon/R2, sin cambios a `main`, sin merge, sin deploy y sin cambios de secretos/bindings.
+
+**Pendiente de certificación:** ejecutar sobre el HEAD resultante Node contracts, Worker dry-run, JB Expert QA con Chromium, responsive, flujos Admin, Product Image Framing y Production API smoke. Si falla un job, corregir su causa y repetir solo ese job más sus regresiones afectadas; no declarar certificado hasta que la evidencia final sea SUCCESS.
