@@ -1493,7 +1493,7 @@ Sobre el HEAD de código `c9a3565d272df3b150ff768dd2144c34b5c7977b`, JB Expert Q
 - Reparaciones certificadas: formato DD/MM/AAAA en conciliación, IDs estables en controles segmentados y eliminación de un panel de conciliación duplicado. Se registraron fallos iniciales y sus causas en los checkpoints anteriores.
 - Migración `0025_public_order_payments.sql` solo versionada; NO aplicada a Neon. Sin escrituras en Neon/R2, sin cambios en `main`, sin despliegue y sin servicios de pago/costo activados.
 
-**Resultado:** Bloque 9 cerrado y certificado en su rama. La fusión queda pendiente de tu autorización y de la secuencia de bloques.
+**Resultado histórico:** el baseline original quedó certificado en su SHA. La actualización de política comercial del Checkpoint Maestro v1.0 requiere una recertificación separada; no considerar cerrada esa recertificación hasta que el nuevo HEAD obtenga SUCCESS.
 
 #### CHECKPOINT — CI para certificación de Bloques 9–12 — 2026-12-09
 
@@ -1518,3 +1518,15 @@ Sobre el HEAD de código `c9a3565d272df3b150ff768dd2144c34b5c7977b`, JB Expert Q
 **Migración y seguridad:** `0025_public_order_payments.sql` permanece versionada y NO aplicada a Neon. Sin escrituras en Neon/R2, sin cambios a `main`, sin merge, sin deploy y sin cambios de secretos/bindings.
 
 **Pendiente de certificación:** ejecutar sobre el HEAD resultante Node contracts, Worker dry-run, JB Expert QA con Chromium, responsive, flujos Admin, Product Image Framing y Production API smoke. Si falla un job, corregir su causa y repetir solo ese job más sus regresiones afectadas; no declarar certificado hasta que la evidencia final sea SUCCESS.
+
+
+#### CHECKPOINT — Bloque 9 / primer QA de recertificación de métodos — 2026-12-09
+
+- HEAD probado: `c9ae1fd31c9a196837bbafa6bd284f8e5ccfccb1`.
+- JB Expert QA run `48215486505`: **FAILURE** en el step `Ejecutar pruebas de contrato y migración`. Auditoría de dependencias independiente: **SUCCESS**.
+- El workflow se detuvo antes de Worker dry-run, JB Expert QA audit, Chromium, responsive, accesibilidad y recorridos funcionales; esos pasos quedaron SKIPPED y no se consideran aprobados.
+- Fallo 1, `tests/public-order-payments.test.mjs`: la regex de la prueba de migración tenía paréntesis sobreescapados y buscaba barras invertidas que no existen en el SQL. La migración sí contenía la allowlist correcta de tres métodos.
+- Fallo 2, `tests/suppliers-procurement.test.mjs`: una expectativa histórica todavía exigía el shell PWA v72 después de la renovación deliberada a v73. El recurso y su precarga estaban actualizados.
+- Reparación aplicada: se corrigió únicamente la regex del contrato y se actualizó la expectativa de cache a v73. No se relajaron validaciones funcionales.
+- **Siguiente paso:** repetir el workflow sobre el nuevo HEAD y continuar corrigiendo exclusivamente las incidencias reales que detecte. La recertificación del Bloque 9 permanece ABIERTA.
+- Sin merge, sin deploy, sin aplicación de migraciones a Neon, sin escrituras R2 ni cambios a `main`.
