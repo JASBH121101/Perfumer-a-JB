@@ -1217,6 +1217,8 @@
             <section class="admin-card admin-security-card" aria-labelledby="admin-backup-register-title">
               <div class="card-heading"><div><p class="eyebrow">COPIA CIFRADA</p><h2 id="admin-backup-register-title">Respaldos de base de datos</h2></div><button id="security-backup-create" class="button button-dark" type="button">Crear respaldo cifrado</button></div>
               <p class="muted">Crea una copia cifrada AES-256-GCM de PostgreSQL en el espacio privado de R2. La restauración reemplaza los datos actuales y requiere confirmación del propietario.</p>
+              <h3>Registro externo manual</h3>
+              <p class="muted">Usá esta sección solo para documentar una referencia creada fuera del panel. No es un respaldo automático ni permite restaurar esa referencia.</p>
               <form id="security-backup-register-form" class="form-grid">
                 <label>Proveedor
                   <select name="provider" required>
@@ -1365,6 +1367,6 @@
 <script type="module" src="../assets/catalog-share-qr.js?v=20261203-treinta-catalog-v1"></script>
 <script type="module" src="../assets/admin-locations.js?v=20261209-locations-v1"></script>
 <script type="module" src="../assets/admin-staff-management.js?v=20261209-staff-roles-v4"></script>
-<script type="module" src="../assets/admin-security-management.js?v=20261209-security-registry-v1"></script>
+<script type="module" src="../assets/admin-security-management.js?v=20261209-encrypted-backups-v1"></script>
 </body>
 </html>
