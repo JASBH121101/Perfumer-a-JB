@@ -40,6 +40,8 @@ test("route permissions distinguish read and write operations", () => {
   assert.equal(canAccessAdminRoute({ user: { isOwner: true } }, "/api/admin/staff", "GET"), true);
   assert.equal(canAccessAdminRoute({ user: { isOwner: false, permissions: ["inventory.read"] } }, "/api/admin/stock", "GET"), true);
   assert.equal(canAccessAdminRoute({ user: { isOwner: false, permissions: ["inventory.read"] } }, "/api/admin/stock", "POST"), false);
+  assert.equal(canAccessAdminRoute({ user: { isOwner: false, permissions: ["orders.read"] } }, "/api/admin/public-orders/123/payments", "GET"), false);
+  assert.equal(canAccessAdminRoute({ user: { isOwner: false, permissions: ["sales.read"] } }, "/api/admin/public-orders/123/payments", "GET"), true);
 });
 
 test("staff input normalizes usernames and validates credentials and role", () => {
