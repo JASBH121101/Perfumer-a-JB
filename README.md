@@ -1900,3 +1900,13 @@ Sobre el HEAD de código `c9a3565d272df3b150ff768dd2144c34b5c7977b`, JB Expert Q
 - Se conserva la migración `0029_combos_after_sales_cases.sql` como archivo versionado y sin aplicación a Neon. Pruebas y repositorios actualizados para disponibilidad de combos e inventario por componentes.
 - **Estado: INTEGRACIÓN DEL CÓDIGO APLICADA; JB Expert QA integral del árbol combinado PENDIENTE.** No reutilizar la certificación individual del SHA `c1d15bc57390097b8befa4395208d5f320630202` como certificación del árbol 10→11→12.
 - Sin merge a `main`, sin deploy, sin migraciones aplicadas, sin escrituras Neon/R2 ni cambios a secrets/bindings.
+
+
+#### CHECKPOINT — Bloque 12 / base B11 revalidada y fixtures sincronizadas — 2026-12-09
+
+- Base B11 revalidada: rama `feature/tienda-jb-block-11-customer-accounts-reviews-favorites`, HEAD de código `0dcc8898acfd4fa63cf6f6e6e763b9abeb0eca3e`; actualización documental posterior `7c4c6f1c199589f348bbfba476d1d9163cd5a257`.
+- JB Expert QA run [48398141385](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48398141385): **SUCCESS** en auditoría estática/visual y dependencias. El Bloque 11 queda cerrado y revalidado antes de continuar.
+- Sincronización del simulador de previews con B11: commit `081d780becd172267502f67024701540db000720`; se retiró únicamente una línea en blanco residual tras la corrección temporal de la fixture duplicada. No se alteraron rutas ni lógica funcional.
+- Se conserva el alcance de combos, stock por componentes, devoluciones/cambios, estados posventa y liquidaciones del Bloque 12. La migración `0029_combos_after_sales_cases.sql` permanece versionada y **NO aplicada a Neon**.
+- **Estado: base y fixture sincronizadas; la certificación integral del árbol combinado 10→11→12 sigue PENDIENTE** y debe ejecutarse sobre el HEAD resultante de esta rama.
+- Sin merge a `main`, sin deploy, sin escrituras Neon/R2 ni cambios de secretos/bindings.
