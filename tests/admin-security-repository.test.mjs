@@ -69,7 +69,7 @@ test("backup registration is a manual reference and is written atomically with i
   assert.equal(database.batchCalls.length, 1);
   assert.equal(database.batchCalls[0].length, 2);
   assert.match(database.batchCalls[0][0].sql, /INSERT INTO security_backup_register/u);
-  assert.match(database.batchCalls[0][1].sql, /backup\.registered/u);
+  assert.equal(database.batchCalls[0][1].values[3], "backup.registered");
   await assert.rejects(() => repository.registerBackup({ provider: "unknown", reference: "snapshot" }), TypeError);
 });
 
@@ -104,7 +104,7 @@ test("manual backup verification requires evidence and records that it was manua
   const storedEvidence = JSON.parse(update.values[6]);
   assert.equal(storedEvidence.verifiedManually, true);
   assert.match(storedEvidence.verificationEvidence, /Restauración comprobada/u);
-  assert.match(database.batchCalls[0][1].sql, /backup\.verified/u);
+  assert.equal(database.batchCalls[0][1].values[3], "backup.verified");
 });
 
 test("backup status transitions reject an invalid lifecycle change", async () => {
