@@ -136,11 +136,18 @@ function renderContacts(contacts = []) {
   const container = $("#contact-links");
   if (!container) return;
   const valid = contacts.filter(item => typeof item.phone === "string" && item.phone.replace(/\D/gu, "").length >= 8);
-  container.innerHTML = valid.map(item => {
-    const digits = item.phone.replace(/\D/gu, "");
-    const url = "https://wa.me/" + digits + "?text=" + encodeURIComponent(storefrontBrand.contactMessage);
-    return '<a class="button button-light" href="' + escapeHtml(url) + '" target="_blank" rel="noopener noreferrer">WhatsApp · ' + escapeHtml(item.label || "Consultar") + ' ↗</a>';
-  }).join("");
+  container.replaceChildren();
+  for (const item of valid) {
+    const url = safeWhatsAppContactUrl(item, storefrontBrand.contactMessage);
+    if (!url) continue;
+    const link = document.createElement("a");
+    link.className = "button button-light";
+    link.href = url;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.textContent = "WhatsApp · " + String(item.label || "Consultar") + " ↗";
+    container.append(link);
+  }
   container.hidden = valid.length === 0;
 }
 let advisorFabCheckFrame = 0;

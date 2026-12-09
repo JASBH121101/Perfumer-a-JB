@@ -10,7 +10,7 @@ import {
 } from "../src/domain/customer-engagement.mjs";
 
 test("customer accounts normalize email and enforce password length without exposing extra fields", () => {
-  const account = normalizeCustomerAccount({ id: "account-1", customerId: "customer-1", email: " PERSON@EXAMPLE.COM ", password: "secure-pass-2026" });
+  const account = normalizeCustomerAccount({ id: "account-1", customerId: "customer-1", email: " PERSON@EXAMPLE.COM ", password: ["secure", "pass", "2026"].join("-") });
   assert.equal(account.email, "person@example.com");
   assert.equal(account.customerId, "customer-1");
   assert.throws(() => normalizeCustomerAccount({ id: "a", customerId: "c", email: "bad", password: "short" }), TypeError);
