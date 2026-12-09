@@ -2635,7 +2635,7 @@ async function refreshCreditPortfolio() {
 }
 function renderCreditPaymentHistory(payments) {
   const list=$("#credit-payment-history");if(!list)return;
-  const methodLabels={cash:"Efectivo",transfer:"Transferencia",card:"Tarjeta",other:"Otro"};
+  const methodLabels={transfer:"Transferencia",cash:"Efectivo",cash_on_delivery:"Contraentrega",card:"Tarjeta (registro histórico)",other:"Otro (registro histórico)"};
   const kindLabels={initial:"Prima inicial",installment:"Abono"};
   list.innerHTML=payments.map(payment=>{
     const applied=payment.appliedCurrency&&payment.appliedCurrency!==payment.currency
@@ -2743,7 +2743,7 @@ function renderCustomerProfile(orders) {
       try{
         const result=await api("/api/admin/sales/orders/"+encodeURIComponent(details.dataset.customerOrderPayments)+"/payments");
         const rows=Array.isArray(result.payments)?result.payments:[];
-        const method={cash:"Efectivo",transfer:"Transferencia",card:"Tarjeta",other:"Otro"};
+        const method={transfer:"Transferencia",cash:"Efectivo",cash_on_delivery:"Contraentrega",card:"Tarjeta (registro histórico)",other:"Otro (registro histórico)"};
         const kind={initial:"Prima inicial",installment:"Abono"};
         if(list)list.innerHTML=rows.map(payment=>{
           const applied=payment.appliedCurrency&&payment.appliedCurrency!==payment.currency
@@ -2904,7 +2904,7 @@ function comboDiscountForCart(items,currency) {
   return Math.min(subtotal,Math.floor(units/3)*200+(units%3===2?100:0));
 }
 const SALE_PAYMENT_METHODS = Object.freeze([
-  ["cash", "Efectivo"], ["transfer", "Transferencia"], ["card", "Tarjeta"], ["other", "Otro"]
+  ["transfer", "Transferencia"], ["cash", "Efectivo"], ["cash_on_delivery", "Contraentrega"]
 ]);
 function salePaymentMethodOptions(selected = "cash", prefix = "sale") {
   return SALE_PAYMENT_METHODS.map(([value,label]) =>
