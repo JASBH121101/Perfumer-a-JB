@@ -132,6 +132,8 @@ const reports = {
   measurements: {},
   apiRequests: [],
   apiMutations: [],
+  syntheticReviewRequests: [],
+  syntheticReviewResponses: [],
   pageErrors: [],
   consoleErrors: [],
   failures: [],
@@ -202,11 +204,20 @@ try {
   });
   page.on("request", (request) => {
     const url = new URL(request.url());
+    if (request.method() === "GET" && url.pathname.startsWith("/api/catalog/") && url.pathname.endsWith("/reviews")) {
+      reports.syntheticReviewRequests.push({ method: request.method(), pathname: url.pathname });
+    }
     if (url.pathname.startsWith("/api/")) {
       reports.apiRequests.push({ method: request.method(), pathname: url.pathname, query: url.search });
       if (request.method() !== "GET") {
         reports.apiMutations.push({ method: request.method(), pathname: url.pathname });
       }
+    }
+  });
+  page.on("response", (response) => {
+    const url = new URL(response.url());
+    if (response.request().method() === "GET" && url.pathname.startsWith("/api/catalog/") && url.pathname.endsWith("/reviews")) {
+      reports.syntheticReviewResponses.push({ method: response.request().method(), pathname: url.pathname, status: response.status() });
     }
   });
 
@@ -246,6 +257,19 @@ try {
         status: 405,
         headers: jsonHeaders,
         body: JSON.stringify({ success: false, message: "Only synthetic analytics capture is permitted during this audit." }),
+      });
+      return;
+    }
+    const publicReviewsMatch = url.pathname.match(/^\/api\/catalog\/([^/]+)\/reviews$/u);
+    if (publicReviewsMatch) {
+      const slug = decodeURIComponent(publicReviewsMatch[1]);
+      const product = products.find((item) => item.slug === slug);
+      await route.fulfill({
+        status: product ? 200 : 404,
+        headers: jsonHeaders,
+        body: JSON.stringify(product
+          ? { success: true, reviews: [] }
+          : { success: false, error: "product_not_found" }),
       });
       return;
     }
@@ -606,6 +630,13 @@ try {
   verify(publicOrderRequests.length === 1 && orderSubmissionRequests.length === 1, "Persisted public request is recorded exactly once before WhatsApp handoff");
   verify(unexpectedApiMutations.length === 0, "No unexpected public API writes occur during the commercial flow", { unexpectedApiMutations });
   verify(analyticsCaptureRequests.length > 0, "Public navigation emits first-party analytics events", { analyticsCaptureRequests: analyticsCaptureRequests.length });
+  verify(
+    reports.syntheticReviewRequests.length > 0 &&
+      reports.syntheticReviewResponses.length === reports.syntheticReviewRequests.length &&
+      reports.syntheticReviewResponses.every((item) => item.method === "GET" && item.status === 200),
+    "Public product reviews use the explicit empty synthetic GET fixture",
+    { requests: reports.syntheticReviewRequests, responses: reports.syntheticReviewResponses },
+  );
   verify(reports.apiRequests.some((item) => item.pathname === "/api/catalog/amber-night"), "Product detail uses the public catalog detail endpoint");
   verify(reports.apiRequests.some((item) => item.pathname === "/api/catalog" && item.query.includes("page=2")), "Catalog pagination requests the second synthetic catalog page");
   verify(reports.pageErrors.length === 0, "Public commercial flow has no uncaught browser page errors", { pageErrors: reports.pageErrors });

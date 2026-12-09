@@ -1740,3 +1740,10 @@ Sobre el HEAD de código `c9a3565d272df3b150ff768dd2144c34b5c7977b`, JB Expert Q
 - Se unificó la fixture local `GET /api/catalog/:slug/reviews` para aceptar únicamente los productos sintéticos publicados conocidos; slugs desconocidos conservan HTTP 404.
 - La auditoría registra por separado solicitudes y respuestas sintéticas, y exige HTTP 200 en cada lectura de reseñas. Se eliminaron rutas duplicadas y patrones de expresión regular redundantes para evitar errores de sintaxis y respuestas permisivas.
 - El resto de la API sintética sigue GET-only, y la auditoría de historial, scroll, errores de consola y escrituras comerciales se mantiene activa. Sin deploy, Neon, R2 ni merge a `main`.
+
+
+#### CHECKPOINT — Bloque 11 / fixture de reseñas en flujo comercial — 2026-12-09
+
+- JB Expert QA completó las verificaciones anteriores, pero falló la auditoría comercial al abrir productos: el fixture local trataba `/api/catalog/:slug/reviews` como un slug de producto y devolvía 404.
+- Se añadió una respuesta GET sintética explícita para reseñas vacías de productos de prueba y registro de petición/respuesta. La prueba exige HTTP 200 y que cada solicitud de reseñas sea GET; las comprobaciones de errores de consola y escritura permanecen activas.
+- Corrección limitada al simulador de la auditoría; sin deploy, migraciones, escrituras R2 ni merge.
