@@ -1672,3 +1672,14 @@ Sobre el HEAD de código `c9a3565d272df3b150ff768dd2144c34b5c7977b`, JB Expert Q
 - Commit de sincronización: `7985babd14c1cacd1e9feb108a1217fd0f87863e`.
 - La ejecución anterior de QA sobre el HEAD previo no se utilizará como certificación final. Es obligatorio revisar la nueva ejecución sobre el árbol combinado y reparar solo los jobs que fallen.
 - Sin merge, deploy, aplicación de migraciones a Neon, escrituras R2 ni cambios a `main`.
+
+
+#### CHECKPOINT — Bloque 11 / cuentas y fidelización — 2026-12-09
+
+- Rama aislada: `feature/tienda-jb-block-11-customer-engagement`, basada en la rama certificada del Bloque 10 (`b9784ae955213da7de29b05bc5b53937e2b5677c`).
+- Alcance integrado: cuentas opcionales, sesiones de cliente, historial de pedidos y comprobantes, direcciones guardadas, favoritos, reseñas verificadas y moderación previa, con esquema de dominio para promociones.
+- Migraciones versionadas `0028_customer_engagement.sql` y `0032_customer_addresses.sql`; no se ejecutan en Neon desde esta rama.
+- Dominio, repositorio PostgreSQL, endpoints Worker de autenticación/consulta/gestión, UI de cuenta en catálogo y moderación en Admin integrados; registro e inicio de sesión quedan sujetos al rate limit de autenticación.
+- Se integró el trabajo previo de cuentas sobre el Worker y storefront vigentes del Bloque 10, conservando sus correcciones.
+- **Estado:** implementación inicial incorporada; contratos, pruebas funcionales, Chromium y JB Expert QA pendientes. No declarar Bloque 11 certificado hasta que las auditorías requeridas terminen SUCCESS sobre el HEAD definitivo.
+- Sin merge, deploy, aplicación de migraciones a Neon, escrituras R2 ni cambios a `main`.

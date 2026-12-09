@@ -32,6 +32,7 @@ export function initializeProductDetailPage(dependencies) {
     onAddToOrder,
     shareProduct,
     frameProductImages,
+    customerAccountUi = null,
     onOpenProduct,
   } = dependencies;
 
@@ -187,6 +188,7 @@ export function initializeProductDetailPage(dependencies) {
             '<p id="product-share-status" class="product-share-status" role="status" aria-live="polite"></p>' +
           '</section>' +
         '</div>' + relatedMarkup;
+      void customerAccountUi?.mountProduct(product, $("#product-detail"));
 
       $("#add-product-to-order")?.addEventListener("click", () => onAddToOrder(product));
       $("#share-product-link")?.addEventListener("click", () => {

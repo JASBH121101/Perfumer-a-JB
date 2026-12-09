@@ -58,7 +58,7 @@
       </nav>
       <section id="admin-panel-credits" class="admin-module admin-credits-module" data-admin-panel="credits" role="region" aria-labelledby="admin-nav-credits" hidden>
         <header class="admin-settings-heading admin-credits-heading"><div><p class="eyebrow">CLIENTES Y CARTERA</p><h2>Créditos y clientes</h2></div></header>
-        <section class="admin-operation-view admin-operations-menu" data-operation-view="menu" role="region" aria-labelledby="credits-menu-title"><div class="admin-operation-menu-intro"><h2 id="credits-menu-title">Clientes</h2></div><div class="catalog-module-grid"><button class="catalog-module-card" type="button" data-operation-open="customer-form"><span class="catalog-module-icon" aria-hidden="true">＋</span><span><strong>Registrar cliente</strong></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button><button class="catalog-module-card" type="button" data-operation-open="customer-directory"><span class="catalog-module-icon" aria-hidden="true">♙</span><span><strong>Directorio de clientes</strong></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button><button class="catalog-module-card" type="button" data-operation-open="portfolio"><span class="catalog-module-icon" aria-hidden="true">▤</span><span><strong>Cartera y abonos</strong></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button><button id="credit-new-order" class="catalog-module-card credits-menu-action" type="button"><span class="catalog-module-icon" aria-hidden="true">＄</span><span><strong>Registrar venta a crédito</strong></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button></div></section>
+        <section class="admin-operation-view admin-operations-menu" data-operation-view="menu" role="region" aria-labelledby="credits-menu-title"><div class="admin-operation-menu-intro"><h2 id="credits-menu-title">Clientes</h2></div><div class="catalog-module-grid"><button class="catalog-module-card" type="button" data-operation-open="customer-form"><span class="catalog-module-icon" aria-hidden="true">＋</span><span><strong>Registrar cliente</strong></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button><button class="catalog-module-card" type="button" data-operation-open="customer-directory"><span class="catalog-module-icon" aria-hidden="true">♙</span><span><strong>Directorio de clientes</strong></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button><button class="catalog-module-card" type="button" data-operation-open="portfolio"><span class="catalog-module-icon" aria-hidden="true">▤</span><span><strong>Cartera y abonos</strong></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button><button id="credit-new-order" class="catalog-module-card credits-menu-action" type="button"><span class="catalog-module-icon" aria-hidden="true">＄</span><span><strong>Registrar venta a crédito</strong></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button><button class="catalog-module-card" type="button" data-operation-open="customer-reviews"><span class="catalog-module-icon" aria-hidden="true">★</span><span><strong>Moderar opiniones</strong></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button></div></section>
         <section class="admin-operation-view" data-operation-view="customer-form" hidden role="region" aria-labelledby="Créditos-customer-form-title"><header class="admin-operation-subview-heading"><button class="button button-outline admin-operation-back" type="button" data-operation-back aria-label="Volver al menú de Créditos">← Volver</button><div><p class="eyebrow">CRÉDITOS</p><h2 id="Créditos-customer-form-title">Registrar cliente</h2></div></header><section class="admin-card credits-customer-form-card" aria-labelledby="customer-form-title">
             <div class="card-heading"><div><p class="eyebrow">EXPEDIENTE</p><h2 id="customer-form-title">Registrar cliente</h2></div><button id="new-customer" class="button button-outline" type="button">＋ Nuevo cliente</button></div>
             <form id="customer-form" class="form-grid">
@@ -95,6 +95,16 @@
           <div class="card-heading"><div><p class="eyebrow">CARTERA</p><h2 id="credits-order-history-title">Ventas a crédito</h2></div><span id="credit-orders-count" class="muted">—</span></div>
           <div class="table-wrap admin-table-wrap"><table><thead><tr><th>Fecha</th><th>Cliente</th><th>Productos</th><th>Total</th><th>Cobrado</th><th>Pendiente</th><th>Vence</th><th>Acciones</th></tr></thead><tbody id="credit-orders-table"><tr><td colspan="8" class="muted">Cargando cartera…</td></tr></tbody></table></div>
         </section></section>
+<section class="admin-operation-view customer-review-moderation" data-operation-view="customer-reviews" hidden role="region" aria-labelledby="customer-reviews-title">
+          <header class="admin-operation-subview-heading">
+            <button class="button button-outline admin-operation-back" type="button" data-operation-back aria-label="Volver al menú de Clientes">← Volver</button>
+            <div><p class="eyebrow">CLIENTES</p><h2 id="customer-reviews-title">Moderar opiniones</h2></div>
+            <button class="button button-outline" type="button" data-review-refresh>Actualizar</button>
+          </header>
+          <p class="muted">Las opiniones se revisan antes de publicarse. Solo se muestran aquí reseñas recibidas de compras verificadas.</p>
+          <p class="form-message" data-review-message role="status" aria-live="polite">Cargando opiniones pendientes…</p>
+          <div class="customer-review-moderation-list" data-review-list></div>
+        </section>
         <dialog id="credit-payment-dialog" class="credit-payment-dialog" aria-labelledby="credit-payment-title">
           <div class="credit-payment-dialog__header">
             <div><p class="eyebrow">EXPEDIENTE DE COBROS</p><h2 id="credit-payment-title">Abonos de la cuenta</h2></div>
@@ -1183,5 +1193,6 @@
   <script type="module" src="../assets/admin-pwa-install.js?v=20261121-admin-pwa-v1"></script>
   <script type="module" src="../assets/admin-public-orders.js?v=20261209-payments-receipts-v4"></script>
   <script type="module" src="../assets/admin-after-sales-policy.js?v=20261209-after-sales-policy-v1"></script>
+  <script type="module" src="../assets/admin-customer-reviews.js?v=20261209-review-moderation-v1"></script>
 </body>
 </html>

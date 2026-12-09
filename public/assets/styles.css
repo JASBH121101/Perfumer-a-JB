@@ -1815,3 +1815,12 @@ body[data-storefront-campaign]:not([data-storefront-campaign="none"]) .product-c
  .after-sales-policy-grid section,.after-sales-policy-card,.after-sales-policy-contact{padding:14px}
  .after-sales-public-shell{padding-top:24px}
 }
+
+
+/* Block 11 — verified customer review moderation in Admin. */
+.customer-review-moderation-list{display:grid;gap:12px;margin-top:14px}
+.customer-review-moderation-card{display:grid;gap:10px;padding:16px;border:1px solid var(--line);background:var(--white)}
+.customer-review-moderation-header,.customer-review-moderation-actions{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.customer-review-moderation-rating{color:var(--gold);letter-spacing:.12em}
+.customer-review-moderation-body{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.customer-review-moderation-empty{padding:12px;border:1px dashed var(--line);color:var(--muted)}
