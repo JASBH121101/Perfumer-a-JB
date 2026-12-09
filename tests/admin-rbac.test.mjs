@@ -178,6 +178,8 @@ test("RBAC migration seeds fixed least-privilege roles and indexed audit history
   assert.match(migration, /CREATE TABLE IF NOT EXISTS admin_audit_log/u);
   assert.match(migration, /WHERE is_owner = 0/u);
   assert.match(migration, /ON CONFLICT \(role_key\) DO UPDATE/u);
+  assert.match(migration, /idx_admin_user_roles_assigned_by ON admin_user_roles\(assigned_by\)/u);
+  assert.match(migration, /idx_public_order_payments_currency ON public_order_payments\(currency_code\)/u);
 });
 
 test("Admin staff panel is owner-only and exposes role controls and audit history", async () => {
