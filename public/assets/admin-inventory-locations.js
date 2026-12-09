@@ -3,7 +3,7 @@ const $=selector=>document.querySelector(selector), dashboard=$("#dashboard");
 const API_BASE_URL=String(globalThis.PERFUMERIA_CONFIG?.apiBaseUrl??"").trim();
 const API_ROOT=API_BASE_URL?new URL(API_BASE_URL.endsWith("/")?API_BASE_URL:API_BASE_URL+"/"):new URL("../api/",import.meta.url);
 const API_NOT_CONFIGURED=!API_BASE_URL;
-const state={branches:[],warehouses:[],products:[],stock:[],transfers:[]};
+const state={branches:[],warehouses:[],products:[],stock:[],transfers:[],editingBranchId:null,editingWarehouseId:null};
 const el=(tag,className="",value="")=>{const node=document.createElement(tag);if(className)node.className=className;if(value!==undefined&&value!==null)node.textContent=String(value);return node;};
 const msg=(value,kind="")=>{const target=$("#location-operations-message");if(target){target.textContent=value;target.dataset.state=kind;}};
 async function api(path,options={}) {
@@ -17,13 +17,38 @@ async function api(path,options={}) {
 function opt(select,value,label){const item=el("option","",label);item.value=value;select.append(item);}
 function fillSelect(selector,items,placeholder,label){const select=$(selector);if(!select)return;const selected=select.value;select.replaceChildren();opt(select,"",placeholder);for(const item of items)opt(select,item.id,label(item));if(items.some(x=>x.id===selected))select.value=selected;}
 function renderBranches(){
- const host=$("#location-branch-list");if(host){host.replaceChildren();if(!state.branches.length)host.append(el("p","muted","No hay sucursales registradas."));for(const item of state.branches){const row=el("article","location-row");row.append(el("strong","",item.name+" · "+item.code),el("span","muted",item.address||"Sin dirección"),el("span","location-state",item.isActive?"Activa":"Inactiva"));host.append(row);}}
- fillSelect("#location-warehouse-branch",state.branches,"Seleccioná una sucursal",x=>x.name+" · "+x.code);
+ const host=$("#location-branch-list");
+ if(host){
+  host.replaceChildren();
+  if(!state.branches.length)host.append(el("p","muted","No hay sucursales registradas."));
+  for(const item of state.branches){
+   const row=el("article","location-row"),actions=el("div","location-operation-actions");
+   row.append(el("strong","",item.name+" · "+item.code),el("span","muted",item.address||"Sin dirección"),
+    el("span","location-state",item.isActive?"Activa":"Inactiva"));
+   const edit=el("button","button button-outline","Editar");edit.type="button";edit.dataset.branchEdit=item.id;actions.append(edit);
+   const toggle=el("button","button button-outline",item.isActive?"Desactivar":"Activar");toggle.type="button";toggle.dataset.branchToggle=item.id;actions.append(toggle);
+   row.append(actions);host.append(row);
+  }
+ }
+ fillSelect("#location-warehouse-branch",state.branches.filter(x=>x.isActive),"Seleccioná una sucursal",x=>x.name+" · "+x.code);
 }
 function renderWarehouses(){
- const host=$("#location-warehouse-list");if(host){host.replaceChildren();if(!state.warehouses.length)host.append(el("p","muted","No hay bodegas registradas."));for(const item of state.warehouses){const row=el("article","location-row");row.append(el("strong","",item.name+" · "+item.code),el("span","muted",item.branchName+(item.isPrimary?" · Principal":"")),el("span","location-state",item.isActive?"Activa":"Inactiva"));host.append(row);}}
+ const host=$("#location-warehouse-list");
+ if(host){
+  host.replaceChildren();
+  if(!state.warehouses.length)host.append(el("p","muted","No hay bodegas registradas."));
+  for(const item of state.warehouses){
+   const row=el("article","location-row"),actions=el("div","location-operation-actions");
+   row.append(el("strong","",item.name+" · "+item.code),
+    el("span","muted",item.branchName+(item.isPrimary?" · Principal":"")),
+    el("span","location-state",item.isActive?"Activa":"Inactiva"));
+   const edit=el("button","button button-outline","Editar");edit.type="button";edit.dataset.warehouseEdit=item.id;actions.append(edit);
+   const toggle=el("button","button button-outline",item.isActive?"Desactivar":"Activar");toggle.type="button";toggle.dataset.warehouseToggle=item.id;actions.append(toggle);
+   row.append(actions);host.append(row);
+  }
+ }
  const label=x=>x.name+" · "+x.branchName+(x.isPrimary?" · Principal":"");
- fillSelect("#location-stock-warehouse",state.warehouses,"Todas las bodegas",label);
+ fillSelect("#location-stock-warehouse",state.warehouses,label);
  fillSelect("#location-transfer-source",state.warehouses.filter(x=>x.isActive),"Bodega de origen",label);
  fillSelect("#location-transfer-destination",state.warehouses.filter(x=>x.isActive),"Bodega de destino",label);
 }
@@ -71,15 +96,54 @@ async function loadStock(){
  state.stock=result.stock||[];renderStock();
 }
 $("#location-branch-form")?.addEventListener("submit",async event=>{
- event.preventDefault();const form=event.currentTarget,data=new FormData(form),button=form.querySelector('button[type="submit"]');button.disabled=true;
- try{await api("/api/admin/locations/branches",{method:"POST",body:JSON.stringify({code:data.get("code"),name:data.get("name"),address:data.get("address"),phone:data.get("phone")})});form.reset();await refresh();msg("Sucursal registrada.","success");}
- catch(error){msg(error.message,"error");}finally{button.disabled=false;}
+ event.preventDefault();const form=event.currentTarget,data=new FormData(form),button=form.querySelector('button[type="submit"]');
+ const item={code:data.get("code"),name:data.get("name"),address:data.get("address"),phone:data.get("phone"),isActive:true};
+ button.disabled=true;
+ try{
+  if(state.editingBranchId)await api("/api/admin/locations/branches/"+encodeURIComponent(state.editingBranchId),{method:"PATCH",body:JSON.stringify(item)});
+  else await api("/api/admin/locations/branches",{method:"POST",body:JSON.stringify(item)});
+  state.editingBranchId=null;form.reset();button.textContent="Guardar sucursal";await refresh();msg("Sucursal guardada.","success");
+ }catch(error){msg(error.message,"error");}finally{button.disabled=false;}
 });
+$("#location-branch-list")?.addEventListener("click",async event=>{
+ const edit=event.target.closest("button[data-branch-edit]"),toggle=event.target.closest("button[data-branch-toggle]");
+ const id=edit?.dataset.branchEdit||toggle?.dataset.branchToggle;if(!id)return;
+ const item=state.branches.find(x=>x.id===id);if(!item)return;
+ if(edit){
+  const form=$("#location-branch-form");state.editingBranchId=id;
+  for(const key of ["code","name","address","phone"])form.elements[key].value=item[key]??"";
+  form.querySelector('button[type="submit"]').textContent="Actualizar sucursal";form.scrollIntoView({behavior:"smooth",block:"center"});return;
+ }
+ toggle.disabled=true;
+ try{await api("/api/admin/locations/branches/"+encodeURIComponent(id),{method:"PATCH",body:JSON.stringify({...item,isActive:!item.isActive})});await refresh();msg("Estado de sucursal actualizado.","success");}
+ catch(error){msg(error.message,"error");}finally{toggle.disabled=false;}
+});
+$("#location-branch-form")?.addEventListener("reset",()=>{state.editingBranchId=null;const button=$("#location-branch-form button[type=submit]");if(button)button.textContent="Guardar sucursal";});
 $("#location-warehouse-form")?.addEventListener("submit",async event=>{
- event.preventDefault();const form=event.currentTarget,data=new FormData(form),button=form.querySelector('button[type="submit"]');button.disabled=true;
- try{await api("/api/admin/locations/warehouses",{method:"POST",body:JSON.stringify({branchId:data.get("branchId"),code:data.get("code"),name:data.get("name"),address:data.get("address"),isPrimary:data.get("isPrimary")==="on"})});form.reset();await refresh();msg("Bodega registrada.","success");}
- catch(error){msg(error.message,"error");}finally{button.disabled=false;}
+ event.preventDefault();const form=event.currentTarget,data=new FormData(form),button=form.querySelector('button[type="submit"]');
+ const item={branchId:data.get("branchId"),code:data.get("code"),name:data.get("name"),address:data.get("address"),isPrimary:data.get("isPrimary")==="on",isActive:true};
+ button.disabled=true;
+ try{
+  if(state.editingWarehouseId)await api("/api/admin/locations/warehouses/"+encodeURIComponent(state.editingWarehouseId),{method:"PATCH",body:JSON.stringify(item)});
+  else await api("/api/admin/locations/warehouses",{method:"POST",body:JSON.stringify(item)});
+  state.editingWarehouseId=null;form.reset();button.textContent="Guardar bodega";await refresh();msg("Bodega guardada.","success");
+ }catch(error){msg(error.message,"error");}finally{button.disabled=false;}
 });
+$("#location-warehouse-list")?.addEventListener("click",async event=>{
+ const edit=event.target.closest("button[data-warehouse-edit]"),toggle=event.target.closest("button[data-warehouse-toggle]");
+ const id=edit?.dataset.warehouseEdit||toggle?.dataset.warehouseToggle;if(!id)return;
+ const item=state.warehouses.find(x=>x.id===id);if(!item)return;
+ if(edit){
+  const form=$("#location-warehouse-form");state.editingWarehouseId=id;
+  for(const key of ["branchId","code","name","address"])form.elements[key].value=item[key]??"";
+  form.elements.isPrimary.checked=item.isPrimary===true;
+  form.querySelector('button[type="submit"]').textContent="Actualizar bodega";form.scrollIntoView({behavior:"smooth",block:"center"});return;
+ }
+ toggle.disabled=true;
+ try{await api("/api/admin/locations/warehouses/"+encodeURIComponent(id),{method:"PATCH",body:JSON.stringify({...item,isActive:!item.isActive})});await refresh();msg("Estado de bodega actualizado.","success");}
+ catch(error){msg(error.message,"error");}finally{toggle.disabled=false;}
+});
+$("#location-warehouse-form")?.addEventListener("reset",()=>{state.editingWarehouseId=null;const button=$("#location-warehouse-form button[type=submit]");if(button)button.textContent="Guardar bodega";});
 $("#location-transfer-form")?.addEventListener("submit",async event=>{
  event.preventDefault();const form=event.currentTarget,data=new FormData(form),button=form.querySelector('button[type="submit"]');
  const items=[...form.querySelectorAll("[data-product-id]:checked")].map(check=>({productId:check.dataset.productId,quantity:Number(check.closest(".location-transfer-product")?.querySelector("input[type=number]")?.value||1)}));
