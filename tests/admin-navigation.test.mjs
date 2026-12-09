@@ -33,7 +33,7 @@ test("Admin exposes eight navigation controls and matching labelled regions", ()
   assert.match(html, /aria-label="Secciones de administración"/);
   assert.match(html, /id="admin-panel-home"[^>]*data-admin-panel="home"[^>]*role="region" aria-labelledby="admin-nav-home"/u);
   for (const module of modules) assert.match(html, new RegExp(`data-admin-panel="${module}"[^>]*role="region" aria-labelledby="admin-nav-${module}"`));
-  assert.match(html, /admin-navigation\.js\?v=20261208-admin-orders-v1/);
+  assert.match(html, /admin-navigation\.js\?v=20261209-block14-nav-init-v1/);
   assert.equal((html.match(/admin-navigation\.js/g) || []).length, 1);
   assert.match(html, /styles\.css\?v=\d{8}-[a-z0-9-]+/u);
 });
