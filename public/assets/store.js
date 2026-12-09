@@ -7,6 +7,7 @@ import { buildProductInquiryMessage, getAvailabilityPresentation } from "./catal
 import { initializeCatalogCommercialUI } from "./catalog-commercial-ui.mjs?v=20261208-persisted-order-requests-v1";
 import { initializeProductDetailPage } from "./product-detail-page.mjs?v=20261208-multicategory-details-v1";
 import { resolvePdfDesign } from "./campaign-templates.js?v=20261205-seasonal-visual-system-v1";
+import { initializeCustomerAccountUI } from "./customer-account-ui.mjs?v=20261209-customer-accounts-v2";
 import {
   buildShopifyCatalogUrl,
   buildShopifyProductShareUrl,
@@ -22,6 +23,7 @@ const API_ROOT = apiBaseUrl
   ? new URL(apiBaseUrl.endsWith("/") ? apiBaseUrl : apiBaseUrl + "/")
   : new URL("../api/", import.meta.url);
 const API_NOT_CONFIGURED = !apiBaseUrl;
+const customerAccountUi = initializeCustomerAccountUI({ apiRoot: API_ROOT, apiConfigured: !API_NOT_CONFIGURED });
 const state = readShopifyCatalogRoute(location.search);
 let currentCatalogProducts = []; let productPageReturnScrollY = 0; let renderedProductDetailSlug = "";
 if ("scrollRestoration" in history) history.scrollRestoration = "manual";
@@ -136,11 +138,18 @@ function renderContacts(contacts = []) {
   const container = $("#contact-links");
   if (!container) return;
   const valid = contacts.filter(item => typeof item.phone === "string" && item.phone.replace(/\D/gu, "").length >= 8);
-  container.innerHTML = valid.map(item => {
-    const digits = item.phone.replace(/\D/gu, "");
-    const url = "https://wa.me/" + digits + "?text=" + encodeURIComponent(storefrontBrand.contactMessage);
-    return '<a class="button button-light" href="' + escapeHtml(url) + '" target="_blank" rel="noopener noreferrer">WhatsApp · ' + escapeHtml(item.label || "Consultar") + ' ↗</a>';
-  }).join("");
+  container.replaceChildren();
+  for (const item of valid) {
+    const url = safeWhatsAppContactUrl(item, storefrontBrand.contactMessage);
+    if (!url) continue;
+    const link = document.createElement("a");
+    link.className = "button button-light";
+    link.href = url;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.textContent = "WhatsApp · " + String(item.label || "Consultar") + " ↗";
+    container.append(link);
+  }
   container.hidden = valid.length === 0;
 }
 let advisorFabCheckFrame = 0;
@@ -201,7 +210,7 @@ function applyStorefrontSettings(settings = {}) {
     "valentines", "mothers-day", "fathers-day", "agostinas", "independence",
     "halloween", "black-november", "christmas", "custom",
   ]);
-  const template = allowedTemplates.has(settings.template) ? settings.template : "classic";
+  const template = allowedTemplates.has(settings.template) ? settings.template : "luxury";
   const campaign = settings.campaign && typeof settings.campaign === "object" ? settings.campaign : {};
   const campaignActive = campaign.active === true && allowedCampaigns.has(campaign.id);
   document.body.dataset.storefrontTemplate = template;
@@ -501,6 +510,7 @@ const productDetailPage = initializeProductDetailPage({
   onAddToOrder: product => catalogCommercialUi.addProduct(product),
   shareProduct,
   frameProductImages,
+  customerAccountUi,
   onOpenProduct: slug => showDetail(slug),
 });
 

@@ -3003,3 +3003,6 @@
     align-items: stretch;
   }
 }
+
+/* Keep inactive Admin modules out of layout and hit testing. */
+.admin-body .admin-module[hidden]{display:none!important;}

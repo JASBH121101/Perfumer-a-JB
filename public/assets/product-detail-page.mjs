@@ -33,6 +33,7 @@ export function initializeProductDetailPage(dependencies) {
     shareProduct,
     frameProductImages,
     onOpenProduct,
+    customerAccountUi = null,
   } = dependencies;
 
   function whatsappCarrier(contact) {
@@ -188,6 +189,7 @@ export function initializeProductDetailPage(dependencies) {
           '</section>' +
         '</div>' + relatedMarkup;
 
+      void customerAccountUi?.mountProduct(product, $("#product-detail"));
       $("#add-product-to-order")?.addEventListener("click", () => onAddToOrder(product));
       $("#share-product-link")?.addEventListener("click", () => {
         void shareProduct(product.slug, product.name);

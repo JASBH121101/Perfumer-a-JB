@@ -65,8 +65,10 @@ const report = {
   failures: [],
   apiMutations: [],
   syntheticAnalyticsEvents: [],
+  syntheticReviewResponses: [],
   pageErrors: [],
   consoleErrors: [],
+  syntheticReviewRequests: [],
 };
 const check = (condition, name, details = {}) => {
   if (!condition) {
@@ -118,6 +120,9 @@ try {
   });
   page.on("request", request => {
     const url = new URL(request.url());
+    if (request.method() === "GET" && url.pathname.startsWith("/api/catalog/") && url.pathname.endsWith("/reviews")) {
+      report.syntheticReviewRequests.push({ method: request.method(), path: url.pathname });
+    }
     if (url.pathname.startsWith("/api/") && request.method() !== "GET" &&
         !(request.method() === "POST" && url.pathname === "/api/analytics/events")) {
       report.apiMutations.push({ method: request.method(), path: url.pathname });
@@ -130,6 +135,9 @@ try {
   page.on("response", response => {
     const request = response.request();
     const url = new URL(response.url());
+    if (request.method() === "GET" && url.pathname.startsWith("/api/catalog/") && url.pathname.endsWith("/reviews")) {
+      report.syntheticReviewResponses.push({ status: response.status(), path: url.pathname });
+    }
     if (request.method() === "POST" && url.pathname === "/api/analytics/events") {
       syntheticAnalyticsResponses.push({ status: response.status(), body: response.status() === 202 ? "accepted" : "unexpected" });
     }
@@ -149,6 +157,28 @@ try {
       await route.fulfill({
         status: 405, headers: jsonHeaders,
         body: JSON.stringify({ success: false, message: "Navigation QA uses GET-only synthetic fixtures." }),
+      });
+      return;
+    }
+    const reviewsPrefix = "/api/catalog/";
+    const reviewsSuffix = "/reviews";
+    const reviewSlugPath = url.pathname.startsWith(reviewsPrefix) && url.pathname.endsWith(reviewsSuffix)
+      ? url.pathname.slice(reviewsPrefix.length, -reviewsSuffix.length)
+      : "";
+    if (reviewSlugPath && !reviewSlugPath.includes("/")) {
+      let reviewSlug = "";
+      try {
+        reviewSlug = decodeURIComponent(reviewSlugPath);
+      } catch {
+        reviewSlug = "";
+      }
+      const reviewProduct = products.find((item) => item.slug === reviewSlug && item.status === "published");
+      await route.fulfill({
+        status: reviewProduct ? 200 : 404,
+        headers: jsonHeaders,
+        body: JSON.stringify(reviewProduct
+          ? { success: true, reviews: [] }
+          : { success: false, error: "product_not_found" }),
       });
       return;
     }
@@ -378,6 +408,7 @@ try {
   check(report.apiMutations.length === 0, "Navigation audit performs no business API mutations", { apiMutations: report.apiMutations });
   check(report.syntheticAnalyticsEvents.length > 0 && report.syntheticAnalyticsEvents.every(event => event.path === "/api/analytics/events"), "Only synthetic analytics ingestion is permitted", { syntheticAnalyticsEvents: report.syntheticAnalyticsEvents });
   check(syntheticAnalyticsResponses.length > 0 && syntheticAnalyticsResponses.every(response => response.status === 202), "Synthetic analytics POST receives 202 without persistence", { syntheticAnalyticsResponses });
+  check(report.syntheticReviewRequests.length > 0 && report.syntheticReviewResponses.length === report.syntheticReviewRequests.length && report.syntheticReviewResponses.every(response => response.status === 200), "Public product reviews GET uses an isolated empty fixture", { requests: report.syntheticReviewRequests, responses: report.syntheticReviewResponses });
   check(report.pageErrors.length === 0, "Navigation flow has no uncaught browser errors", { pageErrors: report.pageErrors });
   check(report.consoleErrors.length === 0, "Navigation flow has no browser console errors", { consoleErrors: report.consoleErrors });
   report.measurements.catalogScrollY = catalogScrollY;
