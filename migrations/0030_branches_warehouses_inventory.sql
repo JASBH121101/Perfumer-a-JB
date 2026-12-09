@@ -182,6 +182,11 @@ WHERE r.status IN ('committed','return_pending')
 GROUP BY r.id,w.id,ri.product_id
 ON CONFLICT(reservation_id,warehouse_id,product_id) DO NOTHING;
 
+UPDATE inventory_reservation_location_items x
+SET is_reserved=TRUE
+FROM inventory_reservations r
+WHERE r.id=x.reservation_id AND r.status='active';
+
 -- Derive the reservation counter from the allocation ledger (idempotent).
 UPDATE inventory_location_stock s
 SET reserved_quantity=COALESCE((
