@@ -119,6 +119,10 @@ let syntheticSaleOrderSequence = 0;
 let syntheticPublicOrders = [];
 let syntheticPublicOrderSequence = 0;
 let syntheticReservationSequence = 0;
+let syntheticDeliveryZones = [];
+let syntheticDeliveryCarriers = [];
+let syntheticDeliverySequence = 0;
+let syntheticDeliveryEventSequence = 0;
 let syntheticCustomers = [];
 let syntheticCustomerSequence = 0;
 let syntheticPaymentSequence = 0;
@@ -366,6 +370,8 @@ function isSyntheticReadOnlyAdminRequest(request, pathname) {
     /^\/api\/admin\/suppliers\/[^/]+\/profile$/u.test(pathname) ||
     /^\/api\/admin\/purchases\/[^/]+\/payments$/u.test(pathname) ||
     pathname === "/api/admin/public-orders" ||
+    pathname === "/api/admin/delivery-zones" ||
+    pathname === "/api/admin/delivery-carriers" ||
     /^\/api\/admin\/public-orders\/[^/]+$/u.test(pathname);
 }
 
@@ -481,6 +487,32 @@ function apiResponse(pathname, url) {
     return { success: true, expenses: [...expenses].sort((a,b)=>b.expenseDate.localeCompare(a.expenseDate)) };
   }
   if (pathname === "/api/admin/stock-movements") return { success: true, movements: [...syntheticStockMovements] };
+  if (pathname === "/api/admin/delivery-zones") {
+    return { success: true, zones: structuredClone(syntheticDeliveryZones) };
+  }
+  if (pathname === "/api/admin/delivery-carriers") {
+    return { success: true, carriers: structuredClone(syntheticDeliveryCarriers) };
+  }
+  const publicTrackingMatch = pathname.match(/^\/api\/public\/deliveries\/track\/([A-F0-9]{32})$/u);
+  if (publicTrackingMatch) {
+    const delivery = syntheticPublicOrders.find(order => order.delivery?.trackingReference === publicTrackingMatch[1])?.delivery;
+    return delivery ? {
+      success: true,
+      tracking: {
+        trackingReference: delivery.trackingReference,
+        status: delivery.status,
+        carrier: delivery.carrierNameSnapshot,
+        estimatedMinDays: delivery.estimatedMinDays,
+        estimatedMaxDays: delivery.estimatedMaxDays,
+        updatedAt: delivery.updatedAt,
+        events: (delivery.events || []).filter(event => event.isPublic).map(event => ({
+          status: event.toStatus,
+          message: event.publicMessage,
+          createdAt: event.createdAt,
+        })),
+      },
+    } : null;
+  }
   if (pathname === "/api/admin/public-orders") {
     const status = url.searchParams.get("status") || "";
     const rawLimit = url.searchParams.get("limit");
@@ -492,8 +524,8 @@ function apiResponse(pathname, url) {
   if (publicOrderDetailMatch) {
     const order = syntheticPublicOrders.find(item => item.id === decodeURIComponent(publicOrderDetailMatch[1]));
     return order
-      ? { success: true, order: structuredClone(order), reservation: structuredClone(order.reservation || null) }
-      : { success: true, order: null, reservation: null };
+      ? { success: true, order: structuredClone(order), reservation: structuredClone(order.reservation || null), delivery: structuredClone(order.delivery || null) }
+      : { success: true, order: null, reservation: null, delivery: null };
   }
   if (pathname === "/api/admin/customers") return { success: true, customers: [...syntheticCustomers] };
   if (pathname === "/api/admin/sales") return { success: true, sales: [...syntheticSales, ...syntheticSaleOrders] };
@@ -604,6 +636,10 @@ const server = createServer(async (request, response) => {
       syntheticPublicOrders = [];
       syntheticPublicOrderSequence = 0;
       syntheticReservationSequence = 0;
+      syntheticDeliveryZones = [];
+      syntheticDeliveryCarriers = [];
+      syntheticDeliverySequence = 0;
+      syntheticDeliveryEventSequence = 0;
       syntheticCustomers = [];
       syntheticCustomerSequence = 0;
       syntheticPaymentSequence = 0;
@@ -1202,6 +1238,210 @@ const server = createServer(async (request, response) => {
 
       // Admin order state and reservation endpoints mirror the real contracts in this
       // local preview only. The fixture is in-memory and never calls Neon or R2.
+      // Block 8 local preview: all delivery fixtures are process-local and synthetic.
+      const syntheticDeliveryZoneMatch = pathname.match(/^\/api\/admin\/delivery-zones\/([^/]+)$/u);
+      const syntheticDeliveryCarrierMatch = pathname.match(/^\/api\/admin\/delivery-carriers\/([^/]+)$/u);
+      const syntheticOrderDeliveryQuoteMatch = pathname.match(/^\/api\/admin\/public-orders\/([^/]+)\/delivery$/u);
+      const syntheticDeliveryStatusMatch = pathname.match(/^\/api\/admin\/deliveries\/([^/]+)\/status$/u);
+
+      if (request.method === "POST" && pathname === "/api/admin/delivery-zones") {
+        if (!isSyntheticAdminRequest(request)) { sendJson(response, 401, { message: "Sesión sintética requerida." }); return; }
+        try {
+          const payload = await readJsonBody(request);
+          const name = String(payload.name || "").trim();
+          const coverage = Array.isArray(payload.coverage) ? payload.coverage.map(value => String(value).trim()).filter(Boolean) : [];
+          const rates = Array.isArray(payload.rates) ? payload.rates.map(rate => ({
+            currencyCode: String(rate.currencyCode || "").toUpperCase(),
+            amountMinor: Number(rate.amountMinor),
+          })) : [];
+          if (name.length < 2 || name.length > 80 || coverage.length < 1 || coverage.length > 40) throw new TypeError("Zona y cobertura son obligatorias.");
+          if (rates.some(rate => !/^[A-Z]{3}$/u.test(rate.currencyCode) || !Number.isSafeInteger(rate.amountMinor) || rate.amountMinor < 0)) throw new TypeError("Tarifa de zona inválida.");
+          if (new Set(rates.map(rate => rate.currencyCode)).size !== rates.length) throw new TypeError("No se permiten tarifas duplicadas por moneda.");
+          const now = new Date().toISOString();
+          const zone = {
+            id: "qa-delivery-zone-" + (++syntheticDeliverySequence),
+            name, coverage, rates, active: payload.active !== false,
+            notes: String(payload.notes || "").slice(0, 500), createdAt: now, updatedAt: now,
+          };
+          syntheticDeliveryZones.push(zone);
+          sendJson(response, 201, { success: true, zone: structuredClone(zone) });
+        } catch (error) {
+          sendJson(response, 400, { success: false, message: error instanceof Error ? error.message : "Zona sintética inválida." });
+        }
+        return;
+      }
+      if (request.method === "PATCH" && syntheticDeliveryZoneMatch) {
+        if (!isSyntheticAdminRequest(request)) { sendJson(response, 401, { message: "Sesión sintética requerida." }); return; }
+        try {
+          const zone = syntheticDeliveryZones.find(item => item.id === decodeURIComponent(syntheticDeliveryZoneMatch[1]));
+          if (!zone) { sendJson(response, 404, { message: "La zona sintética no existe." }); return; }
+          const payload = await readJsonBody(request);
+          Object.assign(zone, {
+            name: String(payload.name || zone.name).trim(),
+            coverage: Array.isArray(payload.coverage) ? payload.coverage.map(value => String(value).trim()).filter(Boolean) : zone.coverage,
+            rates: Array.isArray(payload.rates) ? payload.rates.map(rate => ({ currencyCode: String(rate.currencyCode || "").toUpperCase(), amountMinor: Number(rate.amountMinor) })) : zone.rates,
+            active: payload.active === undefined ? zone.active : payload.active === true,
+            notes: String(payload.notes ?? zone.notes).slice(0, 500),
+            updatedAt: new Date().toISOString(),
+          });
+          if (zone.name.length < 2 || !zone.coverage.length || zone.rates.some(rate => !/^[A-Z]{3}$/u.test(rate.currencyCode) || !Number.isSafeInteger(rate.amountMinor) || rate.amountMinor < 0)) throw new TypeError("Zona sintética inválida.");
+          sendJson(response, 200, { success: true, zone: structuredClone(zone) });
+        } catch (error) {
+          sendJson(response, 400, { success: false, message: error instanceof Error ? error.message : "Zona sintética inválida." });
+        }
+        return;
+      }
+      if (request.method === "POST" && pathname === "/api/admin/delivery-carriers") {
+        if (!isSyntheticAdminRequest(request)) { sendJson(response, 401, { message: "Sesión sintética requerida." }); return; }
+        try {
+          const payload = await readJsonBody(request);
+          const name = String(payload.name || "").trim();
+          const estimatedMinDays = payload.estimatedMinDays == null ? null : Number(payload.estimatedMinDays);
+          const estimatedMaxDays = payload.estimatedMaxDays == null ? null : Number(payload.estimatedMaxDays);
+          if (name.length < 2 || name.length > 100) throw new TypeError("Nombre de operador inválido.");
+          if ((estimatedMinDays === null) !== (estimatedMaxDays === null) ||
+              (estimatedMinDays !== null && (!Number.isSafeInteger(estimatedMinDays) || !Number.isSafeInteger(estimatedMaxDays) || estimatedMinDays < 0 || estimatedMaxDays < estimatedMinDays || estimatedMaxDays > 90))) {
+            throw new TypeError("Rango de días del operador inválido.");
+          }
+          const now = new Date().toISOString();
+          const carrier = {
+            id: "qa-delivery-carrier-" + (++syntheticDeliverySequence),
+            name, active: payload.active !== false, estimatedMinDays, estimatedMaxDays,
+            notes: String(payload.notes || "").slice(0, 500), createdAt: now, updatedAt: now,
+          };
+          syntheticDeliveryCarriers.push(carrier);
+          sendJson(response, 201, { success: true, carrier: structuredClone(carrier) });
+        } catch (error) {
+          sendJson(response, 400, { success: false, message: error instanceof Error ? error.message : "Operador sintético inválido." });
+        }
+        return;
+      }
+      if (request.method === "PATCH" && syntheticDeliveryCarrierMatch) {
+        if (!isSyntheticAdminRequest(request)) { sendJson(response, 401, { message: "Sesión sintética requerida." }); return; }
+        try {
+          const carrier = syntheticDeliveryCarriers.find(item => item.id === decodeURIComponent(syntheticDeliveryCarrierMatch[1]));
+          if (!carrier) { sendJson(response, 404, { message: "El operador sintético no existe." }); return; }
+          const payload = await readJsonBody(request);
+          const min = payload.estimatedMinDays === undefined ? carrier.estimatedMinDays : payload.estimatedMinDays == null ? null : Number(payload.estimatedMinDays);
+          const max = payload.estimatedMaxDays === undefined ? carrier.estimatedMaxDays : payload.estimatedMaxDays == null ? null : Number(payload.estimatedMaxDays);
+          if ((min === null) !== (max === null) || (min !== null && (!Number.isSafeInteger(min) || !Number.isSafeInteger(max) || min < 0 || max < min || max > 90))) throw new TypeError("Rango de días del operador inválido.");
+          Object.assign(carrier, {
+            name: String(payload.name || carrier.name).trim(),
+            active: payload.active === undefined ? carrier.active : payload.active === true,
+            estimatedMinDays: min, estimatedMaxDays: max,
+            notes: String(payload.notes ?? carrier.notes).slice(0, 500), updatedAt: new Date().toISOString(),
+          });
+          sendJson(response, 200, { success: true, carrier: structuredClone(carrier) });
+        } catch (error) {
+          sendJson(response, 400, { success: false, message: error instanceof Error ? error.message : "Operador sintético inválido." });
+        }
+        return;
+      }
+      if (request.method === "POST" && syntheticOrderDeliveryQuoteMatch) {
+        if (!isSyntheticAdminRequest(request)) { sendJson(response, 401, { message: "Sesión sintética requerida." }); return; }
+        try {
+          const order = syntheticPublicOrders.find(item => item.id === decodeURIComponent(syntheticOrderDeliveryQuoteMatch[1]));
+          if (!order) { sendJson(response, 404, { message: "El pedido sintético no existe." }); return; }
+          if (!["received", "reviewing"].includes(order.status)) throw new TypeError("La cotización debe realizarse antes de solicitar confirmación.");
+          const payload = await readJsonBody(request);
+          const deliveryMethod = payload.deliveryMethod === "pickup" ? "pickup" : "delivery";
+          const destinationArea = deliveryMethod === "pickup" ? "Recogida en punto acordado" : String(payload.destinationArea || "").trim();
+          if (deliveryMethod === "delivery" && (destinationArea.length < 2 || destinationArea.length > 100)) throw new TypeError("Municipio o localidad inválidos.");
+          const zone = payload.zoneId ? syntheticDeliveryZones.find(item => item.id === String(payload.zoneId)) : null;
+          const carrier = payload.carrierId ? syntheticDeliveryCarriers.find(item => item.id === String(payload.carrierId)) : null;
+          if (payload.zoneId && !zone) throw new TypeError("La zona seleccionada no existe.");
+          if (payload.carrierId && !carrier) throw new TypeError("El operador seleccionado no existe.");
+          if (carrier && !carrier.active) throw new TypeError("El operador está desactivado.");
+          let quotedFeeMinor = 0, zoneId = null;
+          let zoneNameSnapshot = deliveryMethod === "pickup" ? "Recogida" : "Cotización manual";
+          const manualQuote = payload.manualQuote === true;
+          let reason = "";
+          if (deliveryMethod === "delivery" && !manualQuote) {
+            if (!zone || !zone.active || !zone.coverage.some(value => value.toLocaleLowerCase("es-NI") === destinationArea.toLocaleLowerCase("es-NI"))) {
+              throw new TypeError("Seleccioná una zona activa que cubra el destino.");
+            }
+            const rate = zone.rates.find(item => item.currencyCode === order.currencyCode);
+            if (!rate) throw new TypeError("No existe tarifa configurada para la moneda del pedido.");
+            quotedFeeMinor = rate.amountMinor;
+            zoneId = zone.id;
+            zoneNameSnapshot = zone.name;
+          } else if (deliveryMethod === "delivery" && manualQuote) {
+            quotedFeeMinor = Number(payload.quotedFeeMinor);
+            reason = String(payload.manualQuoteReason || "").trim();
+            if (!Number.isSafeInteger(quotedFeeMinor) || quotedFeeMinor < 0 || reason.length < 3 || reason.length > 500) throw new TypeError("Cotización manual inválida.");
+          }
+          const now = new Date().toISOString();
+          const delivery = {
+            id: order.delivery?.id || "qa-delivery-" + (++syntheticDeliverySequence),
+            orderId: order.id,
+            trackingReference: order.delivery?.trackingReference || (String(++syntheticDeliveryEventSequence).padStart(2, "0") + "A".repeat(30)).slice(-32),
+            deliveryMethod, destinationArea, zoneId, zoneNameSnapshot,
+            carrierId: carrier?.id || null, carrierNameSnapshot: carrier?.name || null,
+            currencyCode: order.currencyCode, quotedFeeMinor,
+            estimatedMinDays: carrier?.estimatedMinDays ?? null, estimatedMaxDays: carrier?.estimatedMaxDays ?? null,
+            manualQuote, manualQuoteReason: reason,
+            status: carrier ? "assigned" : "quoted",
+            createdAt: order.delivery?.createdAt || now, updatedAt: now,
+            events: [...(order.delivery?.events || []), {
+              id: "qa-delivery-event-" + (++syntheticDeliveryEventSequence),
+              sequence: (order.delivery?.events || []).length + 1,
+              fromStatus: order.delivery?.status || null,
+              toStatus: carrier ? "assigned" : "quoted",
+              actor: { type: "admin", id: "qa-owner" },
+              reason: reason || "Tarifa sintética configurada",
+              publicMessage: "La cotización de entrega está lista.",
+              isPublic: true, metadata: { synthetic: true }, createdAt: now,
+            }],
+          };
+          order.delivery = delivery;
+          order.updatedAt = now;
+          sendJson(response, 201, { success: true, delivery: structuredClone(delivery) });
+        } catch (error) {
+          sendJson(response, 409, { success: false, message: error instanceof Error ? error.message : "Cotización sintética inválida." });
+        }
+        return;
+      }
+      if (request.method === "PATCH" && syntheticDeliveryStatusMatch) {
+        if (!isSyntheticAdminRequest(request)) { sendJson(response, 401, { message: "Sesión sintética requerida." }); return; }
+        try {
+          const delivery = syntheticPublicOrders.map(order => order.delivery).find(item => item?.id === decodeURIComponent(syntheticDeliveryStatusMatch[1]));
+          if (!delivery) { sendJson(response, 404, { message: "La entrega sintética no existe." }); return; }
+          const order = syntheticPublicOrders.find(item => item.id === delivery.orderId);
+          const payload = await readJsonBody(request);
+          const toStatus = String(payload.toStatus || "");
+          const transitions = {
+            quoted: ["assigned", "preparing", "cancelled"],
+            assigned: ["preparing", "cancelled"],
+            preparing: delivery.deliveryMethod === "pickup" ? ["dispatched", "delivered", "cancelled"] : ["dispatched", "cancelled"],
+            dispatched: ["attempt_failed", "delivered"],
+            attempt_failed: ["return_pending"],
+            return_pending: ["returned"],
+            delivered: [], returned: [], cancelled: [],
+          };
+          if (!(transitions[delivery.status] || []).includes(toStatus)) throw new TypeError("Transición logística inválida.");
+          const reservation = order.reservation;
+          if (toStatus === "delivered" && reservation?.status !== "committed") throw new TypeError("Comprometé el inventario antes de confirmar entrega.");
+          if (toStatus === "return_pending" && reservation?.status !== "return_pending") throw new TypeError("Registrá la devolución pendiente en inventario.");
+          if (toStatus === "returned" && reservation?.status !== "restocked") throw new TypeError("La reposición verificada es obligatoria.");
+          const now = new Date().toISOString();
+          const previous = delivery.status;
+          delivery.status = toStatus;
+          delivery.updatedAt = now;
+          delivery.events.push({
+            id: "qa-delivery-event-" + (++syntheticDeliveryEventSequence),
+            sequence: delivery.events.length + 1,
+            fromStatus: previous, toStatus,
+            actor: { type: "admin", id: "qa-owner" },
+            reason: String(payload.reason || ""), publicMessage: String(payload.publicMessage || ""),
+            isPublic: payload.isPublic === true, metadata: { synthetic: true }, createdAt: now,
+          });
+          sendJson(response, 200, { success: true, delivery: structuredClone(delivery) });
+        } catch (error) {
+          sendJson(response, 409, { success: false, message: error instanceof Error ? error.message : "Transición logística sintética inválida." });
+        }
+        return;
+      }
+
       const syntheticPublicOrderStatusMatch = pathname.match(/^\/api\/admin\/public-orders\/([^/]+)\/status$/u);
       if (request.method === "PATCH" && syntheticPublicOrderStatusMatch) {
         if (!isSyntheticAdminRequest(request)) {
@@ -1230,6 +1470,18 @@ const server = createServer(async (request, response) => {
           if (reason.length < 3 || reason.length > 500) throw new TypeError("El motivo debe contener entre 3 y 500 caracteres.");
           if (!(transitions[order.status] || []).includes(toStatus)) {
             sendJson(response, 409, { message: "La transición solicitada no está permitida." });
+            return;
+          }
+          if (["awaiting_customer_acceptance", "accepted"].includes(toStatus) && !order.delivery) {
+            sendJson(response, 409, { message: "Primero guardá la cotización logística." });
+            return;
+          }
+          if (toStatus === "in_transit" && order.delivery?.status !== "dispatched") {
+            sendJson(response, 409, { message: "La entrega debe estar despachada." });
+            return;
+          }
+          if (toStatus === "delivered" && order.delivery?.status !== "delivered") {
+            sendJson(response, 409, { message: "La entrega logística debe completarse primero." });
             return;
           }
           if (toStatus === "cancelled" && order.reservation?.status === "active") {
