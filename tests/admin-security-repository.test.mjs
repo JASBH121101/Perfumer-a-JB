@@ -70,7 +70,7 @@ test("backup registration is a manual reference and is written atomically with i
   assert.equal(database.batchCalls[0].length, 2);
   assert.match(database.batchCalls[0][0].sql, /INSERT INTO security_backup_register/u);
   assert.match(database.batchCalls[0][1].sql, /backup\.registered/u);
-  assert.throws(() => repository.registerBackup({ provider: "unknown", reference: "snapshot" }), TypeError);
+  await assert.rejects(() => repository.registerBackup({ provider: "unknown", reference: "snapshot" }), TypeError);
 });
 
 test("manual backup verification requires evidence and records that it was manually attested", async () => {
