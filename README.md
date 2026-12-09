@@ -184,7 +184,7 @@ Actualizar este documento al iniciar un bloque, después de avances sustanciales
 | 5 | Reservas de inventario, expiración y concurrencia | **CERTIFICADO** — PR #234, rama `feature/tienda-jb-block-5-inventory-reservations`, HEAD de código certificado `92b98a0faf0bd3ff3aa1c5c00202dbafe1797412`; JB Expert QA run `48158375804` SUCCESS y smoke API `48158375858` SUCCESS |
 | 6 | Integración del carrito, persistencia de solicitudes y WhatsApp | **CERTIFICADO** — [PR #236](https://github.com/JASBH121101/Perfumer-a-JB/pull/236), HEAD vigente `542e599044a8392ba68891d7ef895fa684c35272`; JB Expert QA run `48169907252`, smoke API run `48169907371` y Product Image Framing run `48169907181`: SUCCESS |
 | 7 | Bandeja administrativa y gestión del ciclo de pedidos | **CERTIFICADO** — [PR #237](https://github.com/JASBH121101/Perfumer-a-JB/pull/237), HEAD `fc15ddc61fea713b5fdce7f46582e16588e6dd85`; JB Expert QA push `48184153953` y PR `48184169102`, API smoke `48184169105` y Product Image Framing `48184169143`: SUCCESS |
-| 8 | Entregas, zonas, costos configurables y seguimiento | **IMPLEMENTACIÓN EN CURSO / RECERTIFICACIÓN PENDIENTE** — PR #239 draft; HEAD `f21b78ea6c492c8a7d7e0927d15804c6e30a28f8`; JB Expert QA push run `48191013493` pendiente |
+| 8 | Entregas, zonas, costos configurables y seguimiento | **IMPLEMENTACIÓN EN CURSO / RECERTIFICACIÓN PENDIENTE** — PR #239 draft; HEAD `d0aa76f806079b91f28e100e5e72ea933d5c6f74`; JB Expert QA push run `48197383639` y PR run `48197393415` en ejecución |
 | 9 | Registro de pagos, conciliación y comprobantes | Pendiente |
 | 10 | Analítica del embudo, atención y políticas posventa | Pendiente |
 | 11 | Roles, permisos y auditoría de personal | Pendiente |
@@ -1377,3 +1377,28 @@ Sobre el HEAD de código `c9a3565d272df3b150ff768dd2144c34b5c7977b`, JB Expert Q
 - **Estado:** reparación subida; certificación del Bloque 8 sigue abierta hasta repetir y aprobar el step móvil y los pasos de catálogo/PDF que dependen de él. No repetir los jobs que ya pasaron.
 - Sin merge, deploy, escrituras a Neon/R2 ni cambios en producción.
 
+
+
+#### CHECKPOINT — Bloque 8 / auditoría móvil de cotización — 2026-12-09
+
+**Estado:** IMPLEMENTACIÓN AVANZADA; RECERTIFICACIÓN ABIERTA. No declarar certificado hasta cerrar las ejecuciones del HEAD actual.
+
+**Resultado del HEAD anterior f9d4237fb6fa614082f0de8aceb20d36d17ddb3f:**
+- JB Expert QA push run 48196261279 (#2744) y PR run 48196269991 (#2745): ambos terminaron **FAILURE** en un único step: `Auditoría funcional móvil Admin — navegación, formularios, exportaciones y sesión`.
+- Auditoría de dependencias en ambas ejecuciones: **SUCCESS**.
+- Antes del fallo pasaron contratos/migración, Worker dry-run, Project Auditor, comparación Chromium de rendimiento/accesibilidad, responsive del catálogo y Admin, matriz responsive de ocho módulos Admin, navegación fija, PWA/offline y configuración sintética de tienda.
+- La auditoría móvil registró 56 comprobaciones aprobadas y 0 fallos en su contador auxiliar; la aserción final falló por validez del formulario de cotización: `destinationArea` estaba vacío (`Please fill out this field`). La ejecución confirmó que los registros sintéticos de zona y operador se habían creado. Los pasos posteriores quedaron SKIPPED y no se cuentan como aprobados.
+- Product Image Framing run 48196270107 y Production API smoke run 48196270034: **SUCCESS** sobre el SHA anterior. Estos resultados no certifican el nuevo HEAD.
+
+**Ajuste de auditoría aplicado:**
+- En `scripts/audit-admin-mobile-functional.mjs`, el flujo ahora selecciona primero zona y operador, luego rellena `destinationArea` y comprueba explícitamente que el valor permanezca `Granada QA` antes de validar el formulario y enviar la cotización.
+- Commit de ajuste: `d0aa76f806079b91f28e100e5e72ea933d5c6f74` (`test: stabilize delivery quote mobile audit input`).
+- La nueva aserción distingue un fallo de persistencia del destino antes de llegar al envío.
+
+**Nueva revalidación para el HEAD d0aa76f806079b91f28e100e5e72ea933d5c6f74:**
+- JB Expert QA push run 48197383639: **IN_PROGRESS** al guardar este checkpoint.
+- JB Expert QA PR run 48197393415: **IN_PROGRESS** al guardar este checkpoint.
+- Revisar el step móvil; si vuelve a fallar, diagnosticar su nueva aserción/log y corregir la causa concreta.
+- La modificación de este README no altera código y queda fuera de los filtros `paths` del workflow principal.
+
+**Protecciones:** PR #239 sigue abierta en draft. Sin merge, despliegue, aplicación de migración 0024, escrituras en Neon/R2, cambios de secretos/bindings ni activación de servicios con costo.
