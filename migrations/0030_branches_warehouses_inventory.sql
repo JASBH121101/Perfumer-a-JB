@@ -1,5 +1,5 @@
 -- Block 13 — branches, warehouses, stock by location and controlled transfers.
--- Versioned only. Existing aggregate stock is copied into one primary warehouse for future reconciliation.
+-- Versioned only. First branch registration bootstraps aggregate product stock into its primary warehouse; triggers keep physical on-hand stock synchronized thereafter.
 CREATE TABLE IF NOT EXISTS store_branches (
   id TEXT PRIMARY KEY,
   code TEXT NOT NULL UNIQUE,
