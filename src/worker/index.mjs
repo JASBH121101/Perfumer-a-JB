@@ -5,6 +5,7 @@ import { PostgresInventoryReservationRepository, InventoryReservationConflictErr
 import { PostgresPublicOrderRepository, PublicOrderProductError, PublicOrderConflictError } from "../platform/postgres-public-order-repository.mjs";
 import { PostgresOrderDeliveryRepository, DeliveryConflictError } from "../platform/postgres-order-delivery-repository.mjs";
 import { PostgresPublicOrderPaymentRepository, PublicOrderPaymentConflictError } from "../platform/postgres-public-order-payment-repository.mjs";
+import { PostgresAfterSalesPolicyRepository } from "../platform/postgres-after-sales-policy-repository.mjs";
 import { InventoryStockConflictError } from "../domain/inventory-errors.mjs";
 import { NeonDatabase } from "../platform/neon-database.mjs";
 import { checkOwnerAuthRateLimit, checkPublicCatalogRateLimit, checkPublicAnalyticsRateLimit, checkPublicAdvisorRateLimit, checkPublicMediaRateLimit, checkPublicOrderRateLimit } from "./security-guard.mjs";
@@ -309,6 +310,7 @@ async function handleAdmin(request, url, application, database, now, env) {
   const deliveryRepository = new PostgresOrderDeliveryRepository(database, { clock: () => now });
   const deliveryActor = { type: "admin", id: session.userId ?? session.id ?? null };
   const paymentRepository = new PostgresPublicOrderPaymentRepository(database, { clock: () => now });
+  const afterSalesPolicyRepository = new PostgresAfterSalesPolicyRepository(database, { clock: () => now });
 
   if (pathname === "/api/admin/delivery-zones" && request.method === "GET") {
     return json({ success: true, zones: await deliveryRepository.listZones() });
@@ -515,6 +517,22 @@ async function handleAdmin(request, url, application, database, now, env) {
       return json({ success: true, reconciliation });
     } catch (error) {
       if (error instanceof TypeError) throw new HttpError(400, "invalid_payment_reconciliation_range", error.message);
+      throw error;
+    }
+  }
+
+  if (pathname === "/api/admin/after-sales-policy" && request.method === "GET") {
+    return json({ success: true, policy: await afterSalesPolicyRepository.getAdminPolicy() });
+  }
+  if (pathname === "/api/admin/after-sales-policy" && request.method === "PUT") {
+    assertSameOrigin(request, url, env);
+    try {
+      const policy = await afterSalesPolicyRepository.savePolicy(await readJson(request), {
+        actorId: session.userId ?? session.id ?? null,
+      });
+      return json({ success: true, policy });
+    } catch (error) {
+      if (error instanceof TypeError) throw new HttpError(400, "invalid_after_sales_policy", error.message);
       throw error;
     }
   }
@@ -1073,6 +1091,10 @@ export async function handleRequest(request, env, { clock } = {}) {
     const database = requireDatabase(env);
     const result = await database.prepare("SELECT 1 AS ok").first();
     return json({ success: true, database: result?.ok === 1 ? "connected" : "unavailable" });
+  }
+  if (url.pathname === "/api/public/after-sales-policy" && request.method === "GET") {
+    const policy = await new PostgresAfterSalesPolicyRepository(requireDatabase(env), { clock: () => now }).getPublicPolicy();
+    return json({ success: true, policy });
   }
   if (url.pathname === "/api/analytics/events" && request.method === "POST") {
     assertSameOrigin(request, url, env);
