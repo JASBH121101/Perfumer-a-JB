@@ -145,7 +145,7 @@ async function runSample(browser, variant, surface, viewport, iteration) {
         operationNavigationInitialized: document.querySelector("#dashboard")?.dataset.operationNavigationInitialized || null,
         navigationInitialized: document.querySelector(".admin-nav")?.dataset.initialized || null,
         moduleResources: performance.getEntriesByType("resource").map(entry => entry.name)
-          .filter(name => /admin-(?:operations-)?navigation\\.js/u.test(name)),
+          .filter(name => /admin-(?:operations-)?navigation\.js/u.test(name)),
         moduleScripts: [...document.querySelectorAll('script[type="module"]')].map(script => script.src),
       }));
       throw new Error("Admin controller readiness failed: " + JSON.stringify({
