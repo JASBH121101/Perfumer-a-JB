@@ -82,3 +82,37 @@ test("Worker protects location endpoints behind administrator session and same-o
   assert.match(source, /requireAdmin\(request, database, now\)/u);
   assert.match(source, /assertSameOrigin\(request, url, env\)/u);
 });
+
+
+test("location database migration preserves physical stock and keeps transfer reservations separate", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const migration = await readFile(new URL("../migrations/0030_branches_warehouses_inventory.sql", import.meta.url), "utf8");
+  const locationSync = migration.slice(
+    migration.indexOf("CREATE OR REPLACE FUNCTION jb_sync_product_stock_from_locations"),
+    migration.indexOf("CREATE OR REPLACE FUNCTION jb_sync_product_stock_to_primary_location"),
+  );
+  const productSync = migration.slice(
+    migration.indexOf("CREATE OR REPLACE FUNCTION jb_sync_product_stock_to_primary_location"),
+    migration.indexOf("DROP TRIGGER IF EXISTS"),
+  );
+  assert.match(locationSync, /SUM\(quantity\)/u);
+  assert.doesNotMatch(locationSync, /SUM\(quantity\s*-\s*reserved_quantity\)/u);
+  assert.match(productSync, /SUM\(quantity\)/u);
+  assert.match(migration, /AFTER INSERT OR UPDATE OF quantity, reserved_quantity ON inventory_location_stock/u);
+  assert.match(migration, /AFTER INSERT OR UPDATE OF stock_quantity ON products/u);
+});
+
+test("location management remains inside Settings and keeps the eight-button mobile navigation", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const html = await readFile(new URL("../public/admin/index.html", import.meta.url), "utf8");
+  const navigation = await readFile(new URL("../public/assets/admin-navigation.js", import.meta.url), "utf8");
+  const settings = html.indexOf('id="admin-panel-settings"');
+  const details = html.indexOf('id="admin-locations-panel"');
+  const editor = html.indexOf('id="product-editor"');
+  const nav = html.slice(html.indexOf('<nav class="admin-nav"'), html.indexOf("</nav>"));
+  assert.ok(settings >= 0 && details > settings && editor > details);
+  assert.match(html, /admin-locations\.js\?v=/u);
+  assert.match(navigation, /"settings"/u);
+  assert.doesNotMatch(navigation.slice(0,navigation.indexOf("const panels")), /"locations"/u);
+  assert.equal((nav.match(/<button/g) || []).length, 8);
+});
