@@ -1340,3 +1340,15 @@ El segundo workflow confirmó que QA-001 quedó corregida: la medición del cat�
 - El step activo al actualizar: `Auditoría responsive + accesibilidad — catálogo público (PR)`, posterior a la comparación de rendimiento/accesibilidad Chromium. Aún faltan la matriz visual y las auditorías funcionales/navegación/PDF siguientes del mismo job.
 - Este checkpoint es documental y no cambia código. No se atribuye certificación final hasta que el job termine y se revisen todos los steps.
 
+
+
+#### CHECKPOINT — Bloque 8 / smoke y suite de imágenes sobre el HEAD de código — 2026-12-08
+
+HEAD probado: `c9a3565d272df3b150ff768dd2144c34b5c7977b`.
+
+- Product Image Framing Tests, run `48191498038` (#725): **SUCCESS**.
+- Production API smoke test (CORS + Cloudflare Access), run `48191498202` (#1389): **SUCCESS**.
+- JB Expert QA asociado al evento `pull_request`, run `48191498191` (#2716): **CANCELLED**. Se mantiene como ejecución duplicada no válida para certificación; la ejecución push #2715 es la que está siguiendo la matriz completa.
+- JB Expert QA push run `48191491208` (#2715): job de dependencias SUCCESS; job principal IN_PROGRESS. Node contracts, Worker dry-run, Project Auditor y Chromium de rendimiento/accesibilidad SUCCESS; auditoría responsive catálogo todavía activa al momento de este checkpoint.
+- Los resultados de smoke e imagen/PDF corresponden al mismo SHA de código c9; el commit README posterior no altera el código probado.
+
