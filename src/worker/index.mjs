@@ -977,11 +977,12 @@ async function handleAdmin(request, url, application, database, now, env) {
     }
     let preRestoreBackup = null;
     let restoredBackupRecord = null;
+    const restorationActor = { id: null, displayName: "Restauración de respaldo" };
     try {
-      preRestoreBackup = await registerAutomatedBackup(securityRepository, preRestoreSnapshot, auditActor);
+      preRestoreBackup = await registerAutomatedBackup(securityRepository, preRestoreSnapshot, restorationActor);
       restoredBackupRecord = await registerAutomatedBackup(securityRepository, {
         key: targetBackup.reference,
-      }, auditActor);
+      }, restorationActor);
       await securityRepository.recordSecurityEvent({
         action: "backup.restored",
         resourceType: "backup",
@@ -992,8 +993,9 @@ async function handleAdmin(request, url, application, database, now, env) {
           restoredBackupRecordId: restoredBackupRecord.id,
           restoredRows: restored.rowCount,
           restoredTables: restored.tableCount,
+          actorSessionReplacedBySnapshot: true,
         },
-      }, auditActor);
+      }, restorationActor);
     } catch (error) {
       throw new HttpError(500, "backup_restore_registry_warning",
         "La base de datos fue restaurada, pero no se pudo completar toda la bitácora posterior. Conservá esta referencia: " + preRestoreSnapshot.key);
