@@ -1771,3 +1771,14 @@ Sobre el HEAD de código `c9a3565d272df3b150ff768dd2144c34b5c7977b`, JB Expert Q
 - Conservar como alcance exclusivo de B14 el registro de seguridad y el registro de respaldos/restore, además de aislamiento y privacidad, y adaptar el dominio para usar los roles/permisos vigentes. No fusionar ni ejecutar la migración 0031 hasta resolver compatibilidad.
 - PR #247 permanece abierta/draft y **NO CERTIFICADA**. No se ha alterado ni aplicado ninguna migración por este análisis.
 
+ 
+#### CERTIFICACIÓN — Bloque 13 — 2026-12-09 (UTC)
+
+- **ESTADO: CERTIFICADO** sobre el HEAD de código `248e58af6d39590d19195cffb1e4ec0a5f05ba79`.
+- JB Expert QA run `48363035296`: **SUCCESS**. Auditoría estática/visual: **SUCCESS**; auditoría independiente de dependencias: **SUCCESS**.
+- Pasaron contratos/migraciones, validación de configuración y bundle Worker en dry-run, auditoría JB Expert QA, comparación de rendimiento/accesibilidad con Chromium, responsive y accesibilidad de catálogo y Admin, matriz de ocho módulos Admin, navegación fija, PWA/offline, configuración sintética, auditoría móvil funcional, campañas/plantillas, navegación e historial del catálogo, flujo comercial WhatsApp/PDF y PDF A4.
+- Pasaron también los controles visuales y funcionales de PR descritos en el run. Se omitieron las mediciones de API real (solo GET), el job responsive/accesibilidad independiente adicional y la galería completa bajo demanda; las auditorías responsive/accesibilidad de catálogo y Admin, y la matriz de los ocho módulos sí finalizaron en SUCCESS.
+- HEAD documental actual de PR #246: `a8febfd2b076fac495bac189094c7c5552c0c671`. La comparación de `248e58af6d39590d19195cffb1e4ec0a5f05ba79` a `a8febfd2b076fac495bac189094c7c5552c0c671` confirma únicamente dos commits de `README.md`; no hay cambios de código posteriores a la certificación.
+- La suite de repositorio de inventario usa un adaptador transaccional simulado: la certificación no equivale a haber ejecutado la migración ni pruebas de escritura en Neon real.
+- Migración `0030_branches_warehouses_inventory.sql` versionada, **NO aplicada a Neon**. PR #246 permanece abierta/draft; sin merge, deploy, escrituras R2 ni cambios a `main`.
+
