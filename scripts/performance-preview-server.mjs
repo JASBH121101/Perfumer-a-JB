@@ -364,6 +364,10 @@ function isSyntheticAdminRequest(request) {
 function isSyntheticReadOnlyAdminRequest(request, pathname) {
   if (request.method !== "GET") return false;
   return pathname === "/api/admin/analytics/dashboard" ||
+    pathname === "/api/admin/staff" ||
+    pathname === "/api/admin/audit" ||
+    pathname === "/api/admin/security/audit" ||
+    pathname === "/api/admin/security/backups" ||
     pathname === "/api/admin/suppliers" ||
     pathname === "/api/admin/purchases" ||
     pathname === "/api/admin/inventory/intelligence" ||
@@ -417,6 +421,18 @@ function apiResponse(pathname, url) {
   if (pathname === "/api/auth/setup-status") return { setupRequired: false };
   if (pathname === "/api/admin/after-sales-policy") {
     return { success: true, policy: structuredClone(syntheticAfterSalesPolicy) };
+  }
+  if (pathname === "/api/admin/staff") {
+    return { success: true, staff: [], roles: [] };
+  }
+  if (pathname === "/api/admin/audit") {
+    return { success: true, events: [] };
+  }
+  if (pathname === "/api/admin/security/audit") {
+    return { success: true, events: [] };
+  }
+  if (pathname === "/api/admin/security/backups") {
+    return { success: true, backups: [] };
   }
   if (pathname === "/api/admin/bootstrap-data") {
     return { success: true, canReadFinancialData: true, ...adminBootstrap, products: syntheticProducts, settings: { ...adminBootstrap.settings, ...catalogSettings, storefront: { ...storefrontSettings } }, currencySettings: { ...currencySettings } };
