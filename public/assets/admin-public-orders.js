@@ -125,7 +125,7 @@ function printPaymentReceipt(payment, order) {
   popup.document.close();
   popup.addEventListener("load", () => popup.print(), { once: true });
 }
-function renderPayments(order, paymentData) {
+function renderPayments(order, paymentData, delivery = null) {
   const section = node("section", "public-order-payments");
   section.append(node("h4", "", "Pagos y comprobantes"));
   const summary = paymentData?.summary;
@@ -180,8 +180,16 @@ function renderPayments(order, paymentData) {
     const method = node("select");
     method.name = "paymentMethod";
     method.required = true;
-    for (const [value, label] of Object.entries(PAYMENT_METHOD_LABELS)) appendSelectOption(method, value, label);
+    for (const [value, label] of Object.entries(PAYMENT_METHOD_LABELS)) {
+      const option = node("option", "", label);
+      option.value = value;
+      if (value === "cash_on_delivery" && delivery?.status !== "delivered") option.disabled = true;
+      method.append(option);
+    }
     methodLabel.append(method);
+    if (delivery?.status !== "delivered") {
+      form.append(node("p", "muted", "Contraentrega se habilita al marcar la entrega como completada y confirmar la recepción del dinero."));
+    }
     const referenceLabel = node("label", "", "Referencia externa (opcional)");
     const reference = node("input");
     reference.name = "reference";
@@ -567,7 +575,7 @@ function renderDetail(order, reservation, delivery) {
   }
   const detailGrid = node("div", "public-order-detail-grid");
   detailGrid.append(customerCard, renderReservation(reservation));
-  host.append(renderPayments(order, currentPayments));
+  host.append(renderPayments(order, currentPayments, delivery));
   host.append(detailGrid);
 
   const itemsSection = node("section", "public-order-items");
