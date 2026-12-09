@@ -70,6 +70,8 @@ class StaffDatabase {
     const database = this;
     let values = [];
     return {
+      sql,
+      get values() { return values; },
       bind(...args) { values = args; return this; },
       async all() {
         database.statements.push({ sql, values });

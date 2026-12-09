@@ -14,6 +14,8 @@ class UploadDatabase {
       email: null,
       display_name: "Owner",
       is_active: 1,
+      is_owner: 1,
+      permissions_json: [],
     };
     this.sessions = [];
   }
