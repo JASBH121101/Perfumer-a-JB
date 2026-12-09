@@ -7,6 +7,10 @@ import { PostgresOrderDeliveryRepository, DeliveryConflictError } from "../platf
 import { PostgresPublicOrderPaymentRepository, PublicOrderPaymentConflictError } from "../platform/postgres-public-order-payment-repository.mjs";
 import { PostgresAfterSalesPolicyRepository } from "../platform/postgres-after-sales-policy-repository.mjs";
 import { PostgresCustomerEngagementRepository } from "../platform/postgres-customer-engagement-repository.mjs";
+import { PostgresAdminStaffRepository, AdminStaffConflictError } from "../platform/postgres-admin-staff-repository.mjs";
+import { canAccessAdminRoute, normalizeAdminStaffInput } from "../domain/admin-rbac.mjs";
+import { PostgresAdminSecurityRepository, AdminSecurityConflictError } from "../platform/postgres-admin-security-repository.mjs";
+import { canAccessAdminSecurityRoute } from "../domain/admin-access-control.mjs";
 import { normalizeReviewSubmission, transitionReviewModeration, normalizeCustomerAddress } from "../domain/customer-engagement.mjs";
 import { InventoryStockConflictError } from "../domain/inventory-errors.mjs";
 import { NeonDatabase } from "../platform/neon-database.mjs";
@@ -377,6 +381,32 @@ function mapPublicOrderError(error) {
 async function handleAdmin(request, url, application, database, now, env) {
   const session = await requireAdmin(request, database, now);
   const pathname = url.pathname;
+  const auditActor = {
+    id: session.user?.id ?? session.id ?? null,
+    displayName: session.user?.displayName ?? "",
+  };
+  const securityRepository = new PostgresAdminSecurityRepository(database, { clock: () => now });
+  if (!canAccessAdminRoute(session, pathname, request.method)) {
+    await securityRepository.recordSecurityEvent({
+      action: "admin.access_denied",
+      resourceType: "admin_route",
+      resourceId: pathname,
+      outcome: "denied",
+      metadata: { method: request.method },
+    }, auditActor);
+    throw new HttpError(403, "admin_permission_denied", "Tu rol no tiene permiso para realizar esta acción.");
+  }
+  if (pathname.startsWith("/api/admin/security/") &&
+      !canAccessAdminSecurityRoute(session, pathname)) {
+    await securityRepository.recordSecurityEvent({
+      action: "admin.security_access_denied",
+      resourceType: "admin_security_route",
+      resourceId: pathname,
+      outcome: "denied",
+      metadata: { method: request.method },
+    }, auditActor);
+    throw new HttpError(403, "admin_security_permission_denied", "Solo el propietario o un rol autorizado puede acceder a esta sección.");
+  }
   const publicOrderDetailMatch = pathname.match(/^\/api\/admin\/public-orders\/([^/]+)$/u);
   const publicOrderStatusMatch = pathname.match(/^\/api\/admin\/public-orders\/([^/]+)\/status$/u);
   const publicOrderPaymentsMatch = pathname.match(/^\/api\/admin\/public-orders\/([^/]+)\/payments$/u);
@@ -389,6 +419,7 @@ async function handleAdmin(request, url, application, database, now, env) {
   const deliveryActor = { type: "admin", id: session.userId ?? session.id ?? null };
   const paymentRepository = new PostgresPublicOrderPaymentRepository(database, { clock: () => now });
   const afterSalesPolicyRepository = new PostgresAfterSalesPolicyRepository(database, { clock: () => now });
+  const staffRepository = new PostgresAdminStaffRepository(database, { clock: () => now });
 
   const customerEngagement = new PostgresCustomerEngagementRepository(database,{clock:()=>now});
   const reviewMatch = pathname.match(/^\/api\/admin\/reviews\/([^/]+)$/u);
@@ -616,6 +647,105 @@ async function handleAdmin(request, url, application, database, now, env) {
       return json({ success: true, reconciliation });
     } catch (error) {
       if (error instanceof TypeError) throw new HttpError(400, "invalid_payment_reconciliation_range", error.message);
+      throw error;
+    }
+  }
+
+  if (pathname === "/api/admin/staff" && request.method === "GET") {
+    const [staff, roles] = await Promise.all([staffRepository.listStaff(), staffRepository.listRoles()]);
+    return json({ success: true, staff, roles });
+  }
+  if (pathname === "/api/admin/staff" && request.method === "POST") {
+    assertSameOrigin(request, url, env);
+    try {
+      const input = normalizeAdminStaffInput(await readJson(request));
+      const passwordHash = await hashPassword(input.password, env.AUTH_PEPPER);
+      const staff = await staffRepository.createStaff({
+        id: crypto.randomUUID(),
+        username: input.username,
+        email: input.email,
+        displayName: input.displayName,
+        passwordHash,
+        roleKey: input.roleKey,
+      }, { actor: { id: session.user?.id } });
+      return json({ success: true, staff }, 201);
+    } catch (error) {
+      if (error instanceof TypeError) throw new HttpError(400, "invalid_admin_staff", error.message);
+      if (error instanceof AdminStaffConflictError || error?.code === "23505") {
+        throw new HttpError(409, "admin_staff_conflict", error.message || "El usuario o correo ya existe.");
+      }
+      throw error;
+    }
+  }
+  const staffRoleMatch = pathname.match(/^\/api\/admin\/staff\/([^/]+)\/role$/u);
+  if (staffRoleMatch && request.method === "PATCH") {
+    assertSameOrigin(request, url, env);
+    try {
+      const body = await readJson(request);
+      return json({ success: true, staff: await staffRepository.assignRole(
+        decodeURIComponent(staffRoleMatch[1]), body.roleKey, { actor: { id: session.user?.id } },
+      ) });
+    } catch (error) {
+      if (error instanceof TypeError) throw new HttpError(400, "invalid_admin_staff_role", error.message);
+      if (error instanceof AdminStaffConflictError) throw new HttpError(409, "admin_staff_conflict", error.message);
+      throw error;
+    }
+  }
+  const staffStatusMatch = pathname.match(/^\/api\/admin\/staff\/([^/]+)\/status$/u);
+  if (staffStatusMatch && request.method === "PATCH") {
+    assertSameOrigin(request, url, env);
+    try {
+      const body = await readJson(request);
+      return json({ success: true, staff: await staffRepository.setActive(
+        decodeURIComponent(staffStatusMatch[1]), body.isActive, { actor: { id: session.user?.id } },
+      ) });
+    } catch (error) {
+      if (error instanceof TypeError) throw new HttpError(400, "invalid_admin_staff_status", error.message);
+      if (error instanceof AdminStaffConflictError) throw new HttpError(409, "admin_staff_conflict", error.message);
+      throw error;
+    }
+  }
+  if (pathname === "/api/admin/audit" && request.method === "GET") {
+    const limit = Number(url.searchParams.get("limit") || 50);
+    return json({ success: true, events: await staffRepository.listAudit(limit) });
+  }
+
+
+  if (pathname === "/api/admin/security/audit" && request.method === "GET") {
+    const limit = Number(url.searchParams.get("limit") || 50);
+    const outcome = url.searchParams.get("outcome") || null;
+    return json({ success: true, events: await securityRepository.listAudit({ limit, outcome }) });
+  }
+  if (pathname === "/api/admin/security/backups" && request.method === "GET") {
+    const limit = Number(url.searchParams.get("limit") || 50);
+    return json({ success: true, backups: await securityRepository.listBackups({ limit }) });
+  }
+  if (pathname === "/api/admin/security/backups" && request.method === "POST") {
+    assertSameOrigin(request, url, env);
+    try {
+      const backup = await securityRepository.registerBackup(await readJson(request), { actor: auditActor });
+      return json({ success: true, backup, manualRegistryOnly: true }, 201);
+    } catch (error) {
+      if (error instanceof TypeError) throw new HttpError(400, "invalid_backup_record", error.message);
+      if (error instanceof AdminSecurityConflictError) throw new HttpError(409, "backup_record_conflict", error.message);
+      throw error;
+    }
+  }
+  const securityBackupStatusMatch = pathname.match(/^\\/api\\/admin\\/security\\/backups\\/([^/]+)\\/status$/u);
+  if (securityBackupStatusMatch && request.method === "PATCH") {
+    assertSameOrigin(request, url, env);
+    try {
+      const body = await readJson(request);
+      const backup = await securityRepository.updateBackupStatus(
+        decodeURIComponent(securityBackupStatusMatch[1]),
+        body.status,
+        { actor: auditActor, verificationEvidence: body.verificationEvidence },
+      );
+      if (!backup) throw new HttpError(404, "backup_not_found", "No se encontró el registro del respaldo.");
+      return json({ success: true, backup, manualRegistryOnly: true });
+    } catch (error) {
+      if (error instanceof TypeError) throw new HttpError(400, "invalid_backup_status", error.message);
+      if (error instanceof AdminSecurityConflictError) throw new HttpError(409, "backup_status_conflict", error.message);
       throw error;
     }
   }
