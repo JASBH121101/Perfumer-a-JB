@@ -1693,3 +1693,10 @@ Sobre el HEAD de código `c9a3565d272df3b150ff768dd2144c34b5c7977b`, JB Expert Q
 - Migración SQL versionada y pruebas de dominio añadidas; ninguna migración se ha ejecutado en Neon.
 - **Estado:** base funcional añadida; faltan integración de persistencia/API/UI y certificación integral. No marcar como terminado hasta completar alcance y obtener SUCCESS.
 - Sin merge, deploy, escrituras R2 ni cambios a `main`.
+
+
+#### CHECKPOINT — Fixtures de reseñas públicas en QA (Bloque 13, 2026-12-09)
+
+- La incorporación de cuentas del Bloque 11 añade la lectura pública `GET /api/catalog/:slug/reviews` al abrir el detalle de producto. La auditoría de navegación usa API sintética local y todavía no reconocía esa ruta, por lo que el fallback devolvía 404 y generaba errores de consola ajenos a la navegación/historial.
+- Se agregó una fixture GET-only para los productos sintéticos conocidos: `{ success: true, reviews: [] }` con HTTP 200, además de registrar petición/respuesta y verificar el resultado. Se conserva la respuesta 404 para slugs desconocidos y el resto de los endpoints mantiene sus controles existentes.
+- Cambio limitado al entorno de certificación; sin deploy, migraciones a Neon, escrituras R2 ni merge a `main`.
