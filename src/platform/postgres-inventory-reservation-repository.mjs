@@ -346,6 +346,7 @@ export class PostgresInventoryReservationRepository {
       makeStatement(this.db,
         "INSERT INTO inventory_reservation_items (id,reservation_id,product_id,product_name_snapshot,sku_snapshot,quantity,created_at) SELECT 'reservation-item-' || md5(r.id || ':' || lines.product_id),r.id,lines.product_id,p.name,p.sku,lines.quantity,? FROM inventory_reservations r JOIN (SELECT COALESCE(bc.component_product_id,oi.product_id) AS product_id,SUM(oi.quantity*COALESCE(bc.quantity,1))::integer AS quantity FROM public_order_items oi LEFT JOIN product_bundles b ON b.bundle_product_id=oi.product_id AND b.is_active=TRUE LEFT JOIN product_bundle_components bc ON bc.bundle_id=b.id WHERE oi.order_id=? GROUP BY COALESCE(bc.component_product_id,oi.product_id)) lines ON TRUE JOIN products p ON p.id=lines.product_id WHERE r.order_id=? AND NOT EXISTS (SELECT 1 FROM inventory_reservation_items existing_i WHERE existing_i.reservation_id=r.id) ON CONFLICT (reservation_id,product_id) DO NOTHING",
         [now, order, order]),
+      ...this.locationReservationStatements(order, now),
       makeStatement(this.db,
         "INSERT INTO inventory_reservation_events (id, reservation_id, sequence, event_type, from_status, to_status, actor_type, actor_id, reason, metadata_json, created_at) SELECT ?, r.id, 1, 'created', NULL, 'active', 'admin', ?, 'Inventory reserved for accepted order', jsonb_build_object('manualReleaseRequired', true), ? FROM inventory_reservations r WHERE r.order_id = ? AND NOT EXISTS (SELECT 1 FROM inventory_reservation_events e WHERE e.reservation_id = r.id)",
         [eventId, null, now, order]),
@@ -369,6 +370,12 @@ export class PostgresInventoryReservationRepository {
         if (!productRows.length) throw new InventoryReservationStockError("El pedido no tiene productos de inventario reservables.");
         if (asRows(results[3]).length !== 1) {
           throw new InventoryReservationStockError();
+        }
+        const locationAllocation = asRows(results[9])[0];
+        if (!locationAllocation ||
+            Number(locationAllocation.allocated_quantity) !== Number(locationAllocation.required_quantity) ||
+            Number(locationAllocation.allocation_rows) !== Number(locationAllocation.reserved_rows)) {
+          throw new InventoryReservationStockError("No hay existencias disponibles suficientes por ubicación para reservar todas las unidades.");
         }
       },
     });
