@@ -4,15 +4,15 @@
   <meta charset="utf-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://perfumeria-jb-stage.jaredblancoh19.workers.dev; font-src 'self' data:; connect-src 'self' https://perfumeria-jb-stage.jaredblancoh19.workers.dev; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'none'">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#171411">
+  <meta name="theme-color" content="#0F0E0C">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-title" content="Perfumería JB">
+  <meta name="apple-mobile-web-app-title" content="JB">
   <link rel="manifest" href="../manifest-admin.json">
   <link rel="icon" href="../assets/pwa-admin-icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="../assets/pwa-admin-apple-touch-icon.png" sizes="180x180" type="image/png">
-  <title>Administración — Perfumería JB</title>
-  <link rel="stylesheet" href="../assets/styles.css?v=20261209-payments-reconciliation-v1">
-  <link rel="stylesheet" href="../assets/admin-mobile-pwa.css?v=20261208-admin-orders-v1">
+  <title>Administración — JB</title>
+  <link rel="stylesheet" href="../assets/styles.css?v=20261209-luxury-dark-brand-v1">
+  <link rel="stylesheet" href="../assets/admin-mobile-pwa.css?v=20261209-luxury-dark-admin-v2">
   <link rel="stylesheet" href="../assets/catalog-sharing.css?v=20261205-availability-and-viewer-v1">
   <script src="../assets/runtime-config.js"></script>
   <script type="module" src="../assets/admin-operations-navigation.js?v=20261206-summary-submenus-v1"></script>
@@ -25,7 +25,7 @@
   <header class="site-header admin-header"><a class="brand" href="../"><img class="brand-logo" src="../assets/logo-jb-mark.svg" alt="Emblema JB" width="66" height="66"></a><a class="header-link" href="../">Ver tienda ↗</a></header>
   <main class="admin-shell">
     <section id="setup-panel" class="login-panel" hidden>
-      <p class="eyebrow">CONFIGURACIÓN INICIAL</p><h1>Crear acceso del propietario</h1><p class="muted">Registrá el usuario y la contraseña que usarás para administrar Perfumería JB.</p>
+      <p class="eyebrow">CONFIGURACIÓN INICIAL</p><h1>Crear acceso del propietario</h1><p class="muted">Registrá el usuario y la contraseña que usarás para administrar JB.</p>
       <form id="setup-form" class="stack-form">
         <label>Nombre del propietario<input name="displayName" type="text" autocomplete="name" required minlength="2" maxlength="100"></label>
         <label>Nombre de usuario<input name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required minlength="3" maxlength="32" pattern="[A-Za-z0-9._\-]{3,32}"></label>
@@ -35,7 +35,7 @@
       </form>
     </section>
     <section id="login-panel" class="login-panel" hidden>
-      <p class="eyebrow">ACCESO PRIVADO</p><h1>Panel de administración</h1><p class="muted">Acceso exclusivo del propietario de Perfumería JB.</p>
+      <p class="eyebrow">ACCESO PRIVADO</p><h1>Panel de administración</h1><p class="muted">Acceso exclusivo del propietario de JB.</p>
       <form id="login-form" class="stack-form">
         <label>Nombre de usuario<input name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" inputmode="text" required minlength="3" maxlength="32" pattern="[A-Za-z0-9._\-]{3,32}"></label>
         <label>Contraseña<span class="password-field"><input id="login-secret" name="password" type="password" autocomplete="current-password" required minlength="8" maxlength="128"><button class="password-toggle" type="button" data-visibility-target="login-secret" aria-controls="login-secret" aria-pressed="false">Mostrar</button></span></label>
@@ -45,7 +45,7 @@
       </form>
     </section>
     <section id="dashboard" hidden>
-      <div class="admin-title"><div><p class="eyebrow">GESTIÓN DEL CATÁLOGO</p><h1>Panel de control</h1></div><div class="admin-actions"><button data-admin-pwa-install class="button button-outline" type="button" hidden>Instalar app</button><span data-admin-pwa-status class="muted" style="flex-basis:100%" role="status" aria-live="polite" hidden></span><p data-admin-pwa-ios-help class="muted" style="flex-basis:100%" hidden>En Safari, tocá Compartir y luego “Añadir a pantalla de inicio” para instalar Perfumería JB.</p></div></div>
+      <div class="admin-title"><div><p class="eyebrow">GESTIÓN DEL CATÁLOGO</p><h1>Panel de control</h1></div><div class="admin-actions"><button data-admin-pwa-install class="button button-outline" type="button" hidden>Instalar app</button><span data-admin-pwa-status class="muted" style="flex-basis:100%" role="status" aria-live="polite" hidden></span><p data-admin-pwa-ios-help class="muted" style="flex-basis:100%" hidden>En Safari, tocá Compartir y luego “Añadir a pantalla de inicio” para instalar JB.</p></div></div>
       <nav class="admin-nav" aria-label="Secciones de administración">
         <button id="admin-nav-home" type="button" data-admin-nav="home" aria-controls="admin-panel-home" aria-current="page"><span aria-hidden="true">⌂</span><strong>Inicio</strong></button>
         <button id="admin-nav-sales" type="button" data-admin-nav="sales" aria-controls="admin-panel-sales"><span aria-hidden="true">＄</span><strong>Ventas</strong></button>
@@ -58,7 +58,7 @@
       </nav>
       <section id="admin-panel-credits" class="admin-module admin-credits-module" data-admin-panel="credits" role="region" aria-labelledby="admin-nav-credits" hidden>
         <header class="admin-settings-heading admin-credits-heading"><div><p class="eyebrow">CLIENTES Y CARTERA</p><h2>Créditos y clientes</h2></div></header>
-        <section class="admin-operation-view admin-operations-menu" data-operation-view="menu" role="region" aria-labelledby="credits-menu-title"><div class="admin-operation-menu-intro"><h2 id="credits-menu-title">Clientes</h2></div><div class="catalog-module-grid"><button class="catalog-module-card" type="button" data-operation-open="customer-form"><span class="catalog-module-icon" aria-hidden="true">＋</span><span><strong>Registrar cliente</strong></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button><button class="catalog-module-card" type="button" data-operation-open="customer-directory"><span class="catalog-module-icon" aria-hidden="true">♙</span><span><strong>Directorio de clientes</strong></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button><button class="catalog-module-card" type="button" data-operation-open="portfolio"><span class="catalog-module-icon" aria-hidden="true">▤</span><span><strong>Cartera y abonos</strong></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button><button id="credit-new-order" class="catalog-module-card credits-menu-action" type="button"><span class="catalog-module-icon" aria-hidden="true">＄</span><span><strong>Registrar venta a crédito</strong></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button></div></section>
+        <section class="admin-operation-view admin-operations-menu" data-operation-view="menu" role="region" aria-labelledby="credits-menu-title"><div class="admin-operation-menu-intro"><h2 id="credits-menu-title">Clientes</h2></div><div class="catalog-module-grid"><button class="catalog-module-card" type="button" data-operation-open="customer-form"><span class="catalog-module-icon" aria-hidden="true">＋</span><span><strong>Registrar cliente</strong></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button><button class="catalog-module-card" type="button" data-operation-open="customer-directory"><span class="catalog-module-icon" aria-hidden="true">♙</span><span><strong>Directorio de clientes</strong></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button><button class="catalog-module-card" type="button" data-operation-open="portfolio"><span class="catalog-module-icon" aria-hidden="true">▤</span><span><strong>Cartera y abonos</strong></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button><button id="credit-new-order" class="catalog-module-card credits-menu-action" type="button"><span class="catalog-module-icon" aria-hidden="true">＄</span><span><strong>Registrar venta a crédito</strong></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button><button class="catalog-module-card" type="button" data-operation-open="customer-reviews"><span class="catalog-module-icon" aria-hidden="true">★</span><span><strong>Moderar opiniones</strong></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button></div></section>
         <section class="admin-operation-view" data-operation-view="customer-form" hidden role="region" aria-labelledby="Créditos-customer-form-title"><header class="admin-operation-subview-heading"><button class="button button-outline admin-operation-back" type="button" data-operation-back aria-label="Volver al menú de Créditos">← Volver</button><div><p class="eyebrow">CRÉDITOS</p><h2 id="Créditos-customer-form-title">Registrar cliente</h2></div></header><section class="admin-card credits-customer-form-card" aria-labelledby="customer-form-title">
             <div class="card-heading"><div><p class="eyebrow">EXPEDIENTE</p><h2 id="customer-form-title">Registrar cliente</h2></div><button id="new-customer" class="button button-outline" type="button">＋ Nuevo cliente</button></div>
             <form id="customer-form" class="form-grid">
@@ -95,6 +95,16 @@
           <div class="card-heading"><div><p class="eyebrow">CARTERA</p><h2 id="credits-order-history-title">Ventas a crédito</h2></div><span id="credit-orders-count" class="muted">—</span></div>
           <div class="table-wrap admin-table-wrap"><table><thead><tr><th>Fecha</th><th>Cliente</th><th>Productos</th><th>Total</th><th>Cobrado</th><th>Pendiente</th><th>Vence</th><th>Acciones</th></tr></thead><tbody id="credit-orders-table"><tr><td colspan="8" class="muted">Cargando cartera…</td></tr></tbody></table></div>
         </section></section>
+        <section class="admin-operation-view customer-review-moderation" data-operation-view="customer-reviews" hidden role="region" aria-labelledby="customer-reviews-title">
+          <header class="admin-operation-subview-heading">
+            <button class="button button-outline admin-operation-back" type="button" data-operation-back aria-label="Volver al menú de Clientes">← Volver</button>
+            <div><p class="eyebrow">CLIENTES</p><h2 id="customer-reviews-title">Moderar opiniones</h2></div>
+            <button class="button button-outline" type="button" data-review-refresh>Actualizar</button>
+          </header>
+          <p class="muted">Las opiniones se revisan antes de publicarse. Solo se muestran aquí reseñas recibidas de compras verificadas.</p>
+          <p class="form-message" data-review-message role="status" aria-live="polite">Cargando opiniones pendientes…</p>
+          <div class="customer-review-moderation-list" data-review-list></div>
+        </section>
         <dialog id="credit-payment-dialog" class="credit-payment-dialog" aria-labelledby="credit-payment-title">
           <div class="credit-payment-dialog__header">
             <div><p class="eyebrow">EXPEDIENTE DE COBROS</p><h2 id="credit-payment-title">Abonos de la cuenta</h2></div>
@@ -152,15 +162,15 @@
       </section>
       <dialog id="pdf-design-dialog" class="pdf-design-dialog" aria-labelledby="pdf-design-title">
         <div class="pdf-design-dialog__header">
-          <div><p class="eyebrow">PERSONALIZACIÓN DEL DOCUMENTO</p><h2 id="pdf-design-title">Diseño del catálogo PDF</h2><p>Elegí una plantilla y una campaña. Cada combinación cambia la composición, la paleta y los detalles visuales del PDF. El emblema JB se conserva en el encabezado del catálogo.</p></div>
+          <div><p class="eyebrow">PERSONALIZACIÓN DEL DOCUMENTO</p><h2 id="pdf-design-title">Diseño del catálogo PDF</h2><p>Elegí una plantilla y una campaña. Cada combinación cambia la composición, la paleta y los detalles visuales del PDF.</p></div>
           <button id="pdf-design-cancel-top" class="button button-outline" type="button" aria-label="Cerrar opciones">×</button>
         </div>
         <div class="pdf-design-dialog__grid">
           <label>Plantilla
             <select id="pdf-template">
-              <option value="classic">JB Clásica — diseño habitual</option>
+              <option value="classic">Clásica — alternativa</option>
               <option value="editorial">Editorial — limpio y cálido</option>
-              <option value="luxury">Luxury — negro y dorado</option>
+              <option value="luxury" selected>Luxury — lujo oscuro y dorado champaña</option>
               <option value="modern">Comercial — dinámico y moderno</option>
               <option value="minimal">Minimalista — limpio y esencial</option>
             </select>
@@ -183,7 +193,7 @@
             <input id="pdf-custom-campaign-name" type="text" maxlength="60">
           </label>
         </div>
-        <p class="pdf-design-dialog__hint">El logotipo oficial de Perfumería JB se conserva en el encabezado del catálogo. Las plantillas y campañas solo modifican la presentación del documento.</p>
+        <p class="pdf-design-dialog__hint">El emblema JB se conserva en el encabezado del catálogo. La presentación de lujo oscuro es la predeterminada; las campañas añaden detalles visuales sin reemplazar la identidad.</p>
         <div class="pdf-design-dialog__actions">
           <button id="pdf-design-cancel" class="button button-outline" type="button">Cancelar</button>
           <button id="pdf-design-preview" class="button button-outline" type="button">Vista previa</button>
@@ -513,10 +523,10 @@
               <div data-jb-analytics-whatsapp><p class="muted">Esperando datos…</p></div>
             </section>
           </div>
-          <section class="jb-analytics-order-operations" aria-labelledby="jb-analytics-online-orders-title">
+          <section class="jb-analytics-order-operations" aria-labelledby="jb-analytics-order-operations-title">
             <div class="jb-analytics-procurement-heading">
-              <p class="eyebrow">PEDIDOS Y SERVICIO</p>
-              <h3 id="jb-analytics-online-orders-title">Embudo de pedidos en línea</h3>
+              <p class="eyebrow">ATENCIÓN Y CONVERSIÓN</p>
+              <h3 id="jb-analytics-order-operations-title">Embudo de pedidos en línea</h3>
               <p class="muted">Solicitudes recibidas, pedidos aceptados y cierres completados; tiempo de primera respuesta administrativa.</p>
             </div>
             <div class="jb-analytics-grid jb-analytics-order-grid">
@@ -981,7 +991,7 @@
               <div id="public-catalog-qr-output" class="public-catalog-qr-output" role="img" aria-label="Código QR para abrir el catálogo público"></div>
               <div class="public-catalog-qr-copy">
                 <p class="eyebrow">ESCANEÁ Y EXPLORÁ</p>
-                <p class="muted">Imprimí este código o colocálo en tu mostrador. Abre directamente el catálogo público de Perfumería JB.</p>
+                <p class="muted">Imprimí este código o colocálo en tu mostrador. Abre directamente el catálogo público de JB.</p>
                 <button id="download-public-catalog-qr" class="button button-dark" type="button">Descargar QR en SVG</button>
               </div>
             </section>
@@ -1021,7 +1031,7 @@
                 <select id="storefront-template" name="template">
                   <option value="classic">JB Clásica — habitual</option>
                   <option value="editorial">Editorial — clara y cálida</option>
-                  <option value="luxury">Luxury — elegante y oscura</option>
+                  <option value="luxury" selected>Luxury — elegante y oscura</option>
                   <option value="modern">Comercial — moderna y dinámica</option>
                 </select>
               </label>
@@ -1179,9 +1189,10 @@
       </section>
     </section>
   </main>
-  <script type="module" src="../assets/jb-analytics-admin.js?v=20261206-procurement-insights-v1&summary=20261206-compact-v1"></script>
+  <script type="module" src="../assets/jb-analytics-admin.js?v=20261209-online-order-funnel-v1"></script>
   <script type="module" src="../assets/admin-pwa-install.js?v=20261121-admin-pwa-v1"></script>
   <script type="module" src="../assets/admin-public-orders.js?v=20261209-payments-receipts-v4"></script>
   <script type="module" src="../assets/admin-after-sales-policy.js?v=20261209-after-sales-policy-v1"></script>
+  <script type="module" src="../assets/admin-customer-reviews.js?v=20261209-review-moderation-v1"></script>
 </body>
 </html>
