@@ -364,5 +364,5 @@ test("luxury order CTA has a visible boundary and contrast against the dark cata
 
 test("advisor action stays separate from the order CTA and after-sales footer link has a 44px touch target", () => {
   assert.match(css, /\.after-sales-footer-link\{[^}]*min-height:44px/u);
-  assert.match(css, /@media\(min-width:901px\)\{\s*\.advisor-fab\{\s*right:18px;\s*left:auto;/u);
+  assert.match(css, /@media\(min-width:901px\)\{\s*\.advisor-fab\{\s*right:auto;\s*left:8px;/u);
 });
