@@ -1,7 +1,7 @@
 const TEMPLATE_DEFINITIONS = [
-  { id: "classic", name: "JB Clásica", description: "Identidad habitual de Perfumería JB.", accent: "#9a7747", paper: "#ffffff" },
+  { id: "classic", name: "Clásica", description: "Presentación clara alternativa.", accent: "#9a7747", paper: "#ffffff" },
   { id: "editorial", name: "Editorial", description: "Composición de revista, jerarquía tipográfica y fichas con ritmo editorial.", accent: "#82674b", paper: "#fffdfa" },
-  { id: "luxury", name: "Luxury", description: "Presentación premium de alto contraste, negro profundo y acabados dorados.", accent: "#b28b56", paper: "#171411" },
+  { id: "luxury", name: "Luxury", description: "Lujo oscuro, carbón, dorado champaña y tipografía refinada.", accent: "#D8C59A", paper: "#151412" },
   { id: "modern", name: "Comercial", description: "Composición contemporánea, bloques de color y lectura dinámica.", accent: "#35665e", paper: "#ffffff" },
   { id: "minimal", name: "Minimalista", description: "Diseño limpio, tipografía ligera, divisores discretos y máximo espacio visual.", accent: "#777777", paper: "#ffffff" },
 ];
@@ -85,7 +85,7 @@ export function getPdfCampaignOptions() {
 }
 
 export function resolvePdfDesign(options = {}) {
-  const template = TEMPLATE_DEFINITIONS.find(item => item.id === options.templateId) || TEMPLATE_DEFINITIONS[0];
+  const template = TEMPLATE_DEFINITIONS.find(item => item.id === options.templateId) || TEMPLATE_DEFINITIONS.find(item => item.id === "luxury");
   const campaign = CAMPAIGN_DEFINITIONS.find(item => item.id === options.campaignId) || CAMPAIGN_DEFINITIONS[0];
   const watermarkMode = WATERMARK_MODES.has(options.watermarkMode) ? options.watermarkMode : "brand";
   const position = WATERMARK_POSITIONS.has(options.watermarkPosition) ? options.watermarkPosition : "center";
