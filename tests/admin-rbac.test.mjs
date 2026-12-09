@@ -1,0 +1,175 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import {
+  ADMIN_ROLE_DEFINITIONS,
+  canAccessAdminRoute,
+  normalizeAdminStaffInput,
+  permissionForAdminRoute,
+  permissionsForRole,
+} from "../src/domain/admin-rbac.mjs";
+import {
+  AdminStaffConflictError,
+  PostgresAdminStaffRepository,
+} from "../src/platform/postgres-admin-staff-repository.mjs";
+
+test("role matrix follows least privilege and reserves personnel administration for owner", () => {
+  assert.deepEqual(ADMIN_ROLE_DEFINITIONS.map(role => role.key), [
+    "manager", "warehouse", "sales", "support", "catalog",
+  ]);
+  assert.ok(permissionsForRole("warehouse").includes("inventory.write"));
+  assert.ok(!permissionsForRole("warehouse").includes("sales.write"));
+  assert.ok(!permissionsForRole("manager").includes("staff.manage"));
+  assert.ok(!permissionsForRole("sales").includes("settings.write"));
+});
+
+test("route permissions distinguish read and write operations", () => {
+  assert.equal(permissionForAdminRoute("/api/admin/products", "GET"), "catalog.read");
+  assert.equal(permissionForAdminRoute("/api/admin/products", "POST"), "catalog.write");
+  assert.equal(permissionForAdminRoute("/api/admin/credits", "GET"), "credits.read");
+  assert.equal(permissionForAdminRoute("/api/admin/public-orders/123/payments", "POST"), "orders.write");
+  assert.equal(permissionForAdminRoute("/api/admin/staff", "GET"), "staff.manage");
+  assert.equal(canAccessAdminRoute({ user: { isOwner: true } }, "/api/admin/staff", "GET"), true);
+  assert.equal(canAccessAdminRoute({ user: { isOwner: false, permissions: ["inventory.read"] } }, "/api/admin/stock", "GET"), true);
+  assert.equal(canAccessAdminRoute({ user: { isOwner: false, permissions: ["inventory.read"] } }, "/api/admin/stock", "POST"), false);
+});
+
+test("staff input normalizes usernames and validates credentials and role", () => {
+  const input = normalizeAdminStaffInput({
+    username: "  Steven.WH ",
+    displayName: "  Steven   Blanco ",
+    email: " STEVEN@example.com ",
+    password: "secure-password",
+    roleKey: "WAREHOUSE",
+  });
+  assert.equal(input.username, "steven.wh");
+  assert.equal(input.displayName, "Steven Blanco");
+  assert.equal(input.email, "steven@example.com");
+  assert.equal(input.roleKey, "warehouse");
+  assert.throws(() => normalizeAdminStaffInput({
+    username: "x", displayName: "A", password: "1234567", roleKey: "owner",
+  }), /usuario|nombre|contraseña|rol/iu);
+  assert.throws(() => normalizeAdminStaffInput({
+    username: "valid.user", displayName: "Valid User", email: "invalid", password: "secure-password", roleKey: "sales",
+  }), /correo/u);
+});
+
+class StaffDatabase {
+  constructor() { this.statements = []; this.batchResults = null; }
+  prepare(sql) {
+    const database = this;
+    let values = [];
+    return {
+      bind(...args) { values = args; return this; },
+      async all() {
+        database.statements.push({ sql, values });
+        if (sql.includes("FROM admin_roles")) return { success: true, results: [
+          { role_key: "warehouse", label: "Bodega", permissions_json: ["admin.access", "inventory.read"] },
+        ] };
+        if (sql.includes("FROM admin_users u")) return { success: true, results: [
+          { id: "staff-1", username: "staff", display_name: "Colaborador", is_owner: 0, is_active: 1, role_key: "warehouse", role_label: "Bodega" },
+        ] };
+        if (sql.includes("FROM admin_audit_log")) return { success: true, results: [
+          { id: "audit-1", actor_id: "owner-1", actor_name: "Propietario", action: "staff.created", resource_type: "admin_user", resource_id: "staff-1", metadata_json: { roleKey: "warehouse" }, created_at: "2026-12-09T12:00:00.000Z" },
+        ] };
+        return { success: true, results: [] };
+      },
+    };
+  }
+  async batch(statements, { validateResults } = {}) {
+    this.statements.push(...statements.map(item => ({ sql: item.sql, values: item.values })));
+    const results = this.batchResults || statements.map((item, index) => ({
+      success: true, results: index === 0 && item.sql.startsWith("SELECT")
+        ? [{ id: "staff-1", is_owner: 0 }]
+        : [{ id: "row-" + index }],
+    }));
+    if (validateResults) await validateResults(results);
+    return results;
+  }
+}
+
+test("staff repository lists roles, users and audit records without password hashes", async () => {
+  const database = new StaffDatabase();
+  const repository = new PostgresAdminStaffRepository(database);
+  assert.equal((await repository.listRoles())[0].roleKey, "warehouse");
+  const staff = await repository.listStaff();
+  assert.equal(staff[0].roleLabel, "Bodega");
+  assert.equal(staff[0].isActive, true);
+  assert.equal("passwordHash" in staff[0], false);
+  const audit = await repository.listAudit(25);
+  assert.equal(audit[0].action, "staff.created");
+  assert.equal(audit[0].actorName, "Propietario");
+});
+
+test("staff creation writes account, role assignment and audit event in one transaction", async () => {
+  const database = new StaffDatabase();
+  const repository = new PostgresAdminStaffRepository(database, {
+    clock: () => new Date("2026-12-09T12:00:00.000Z"),
+    idFactory: () => "audit-123",
+  });
+  const created = await repository.createStaff({
+    id: "staff-1", username: "staff.one", email: null,
+    displayName: "Colaborador", passwordHash: "pbkdf2-hash", roleKey: "warehouse",
+  }, { actor: { id: "owner-1" } });
+  assert.equal(created.roleKey, "warehouse");
+  assert.equal(database.statements.length, 3);
+  assert.match(database.statements[0].sql, /is_owner, is_active/u);
+  assert.match(database.statements[2].sql, /staff\.created/u);
+  assert.equal(database.statements[0].values[4], "pbkdf2-hash");
+});
+
+test("staff role assignment and activation are transactional and owner-safe", async () => {
+  const database = new StaffDatabase();
+  const repository = new PostgresAdminStaffRepository(database, {
+    clock: () => new Date("2026-12-09T12:00:00.000Z"),
+    idFactory: () => "audit-123",
+  });
+  assert.deepEqual(await repository.assignRole("staff-1", "sales", { actor: { id: "owner-1" } }), {
+    id: "staff-1", roleKey: "sales",
+  });
+  assert.match(database.statements[1].sql, /ON CONFLICT \(user_id\) DO UPDATE/u);
+  await repository.setActive("staff-1", false, { actor: { id: "owner-1" } });
+  assert.match(database.statements.at(-1).sql, /staff\.deactivated/u);
+  await assert.rejects(
+    () => repository.assignRole("owner-1", "warehouse", { actor: { id: "owner-1" } }),
+    error => error instanceof AdminStaffConflictError,
+  );
+  assert.throws(
+    () => repository.setActive("owner-1", false, { actor: { id: "owner-1" } }),
+    /desactivar tu propia/u,
+  );
+});
+
+test("Admin auth session query resolves role claims and Worker guards protected routes", async () => {
+  const auth = await readFile(new URL("../src/platform/admin-auth.mjs", import.meta.url), "utf8");
+  const worker = await readFile(new URL("../src/worker/index.mjs", import.meta.url), "utf8");
+  assert.match(auth, /LEFT JOIN admin_user_roles/u);
+  assert.match(auth, /permissions_json/u);
+  assert.match(auth, /isOwner/u);
+  const guard = worker.indexOf("if (!canAccessAdminRoute(session, pathname, request.method))");
+  const session = worker.indexOf("const session = await requireAdmin(request, database, now)", worker.indexOf("async function handleAdmin"));
+  assert.ok(guard > session);
+  assert.match(worker, /hashPassword\(input\.password, env\.AUTH_PEPPER\)/u);
+  assert.match(worker, /assertSameOrigin\(request, url, env\)/u);
+  assert.match(worker, /staffRepository\.listAudit/u);
+});
+
+test("RBAC migration seeds fixed least-privilege roles and indexed audit history", async () => {
+  const migration = await readFile(new URL("../migrations/0027_admin_roles_permissions_audit.sql", import.meta.url), "utf8");
+  assert.match(migration, /CREATE TABLE IF NOT EXISTS admin_roles/u);
+  assert.match(migration, /CREATE TABLE IF NOT EXISTS admin_user_roles/u);
+  assert.match(migration, /CREATE TABLE IF NOT EXISTS admin_audit_log/u);
+  assert.match(migration, /WHERE is_owner = 0/u);
+  assert.match(migration, /ON CONFLICT \(role_key\) DO UPDATE/u);
+});
+
+test("Admin staff panel is owner-only and exposes role controls and audit history", async () => {
+  const html = await readFile(new URL("../public/admin/index.html", import.meta.url), "utf8");
+  const script = await readFile(new URL("../public/assets/admin-staff-management.js", import.meta.url), "utf8");
+  assert.match(html, /id="admin-staff-access-menu"/u);
+  assert.match(html, /id="admin-staff-form"/u);
+  assert.match(html, /id="admin-staff-audit-list"/u);
+  assert.match(script, /user\?\.isOwner !== true/u);
+  assert.match(script, /data-staff-role/u);
+  assert.match(script, /api\/admin\/audit/u);
+});
