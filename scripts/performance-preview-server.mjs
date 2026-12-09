@@ -409,14 +409,17 @@ function apiResponse(pathname, url) {
     return { success: true, policy: syntheticAfterSalesPolicy.isPublished ? structuredClone(syntheticAfterSalesPolicy) : null };
   }
   if (pathname === "/api/auth/me") {
-    return { user: { id: "qa-owner", username: "qa-owner", displayName: "Cuenta de prueba" } };
+    return { user: {
+      id: "qa-owner", username: "qa-owner", displayName: "Cuenta de prueba",
+      isOwner: true, roleKey: "owner", permissions: ["*"]
+    } };
   }
   if (pathname === "/api/auth/setup-status") return { setupRequired: false };
   if (pathname === "/api/admin/after-sales-policy") {
     return { success: true, policy: structuredClone(syntheticAfterSalesPolicy) };
   }
   if (pathname === "/api/admin/bootstrap-data") {
-    return { ...adminBootstrap, products: syntheticProducts, settings: { ...adminBootstrap.settings, ...catalogSettings, storefront: { ...storefrontSettings } }, currencySettings: { ...currencySettings } };
+    return { success: true, canReadFinancialData: true, ...adminBootstrap, products: syntheticProducts, settings: { ...adminBootstrap.settings, ...catalogSettings, storefront: { ...storefrontSettings } }, currencySettings: { ...currencySettings } };
   }
   if (pathname === "/api/admin/analytics/dashboard") {
     const from = url.searchParams.get("from") || "";
