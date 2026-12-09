@@ -1121,7 +1121,7 @@
               <div class="card-heading"><div><p class="eyebrow">NUEVO ACCESO</p><h3>Agregar colaborador</h3></div></div>
               <form id="admin-staff-form" class="stack-form">
                 <label>Nombre completo<input name="displayName" required minlength="2" maxlength="100" autocomplete="name"></label>
-                <label>Usuario<input name="username" required minlength="3" maxlength="32" pattern="[-A-Za-z0-9._]{3,32}" autocapitalize="none" spellcheck="false" autocomplete="username"></label>
+                <label>Usuario<input name="username" required minlength="3" maxlength="32" pattern="[A-Za-z0-9._\\-]{3,32}" autocapitalize="none" spellcheck="false" autocomplete="username"></label>
                 <label>Correo (opcional)<input name="email" type="email" maxlength="160" autocomplete="email"></label>
                 <label>Contraseña inicial<input name="password" type="password" required minlength="8" maxlength="128" autocomplete="new-password"></label>
                 <label>Rol<select name="roleKey" required><option value="warehouse">Bodega</option><option value="sales">Ventas</option><option value="support">Atención</option><option value="catalog">Catálogo</option><option value="manager">Gerencia</option></select></label>
