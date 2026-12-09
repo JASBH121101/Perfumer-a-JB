@@ -1684,3 +1684,12 @@ Sobre el HEAD de código `c9a3565d272df3b150ff768dd2144c34b5c7977b`, JB Expert Q
 - PR creado como draft para certificación aislada; no se ha aplicado ninguna migración a Neon.
 - **Estado:** implementación subida; certificación JB Expert QA pendiente. No marcar Bloque 11 como certificado hasta SUCCESS integral.
 - Sin merge, deploy, escrituras R2 ni cambios a `main`.
+
+
+#### CHECKPOINT — Bloque 11 / corrección de regresión del shell Admin — 2026-12-09
+
+- La primera certificación del Bloque 11 falló únicamente en `tests/admin-compact-organization.test.mjs`: al trasladar el HTML completo de la rama de referencia se reintrodujo una versión antigua del enlace `admin-mobile-pwa.css`.
+- Corrección aplicada: restaurar el HTML base del Bloque 10 certificado y agregar únicamente el botón/panel de moderación y su módulo JS. Se conserva el contrato `admin-mobile-pwa.css?v=20261208-admin-orders-v1` y el shell PWA v75.
+- Commit de reparación: `47e910911af9f9768de185c0d83de8e2871d7a8a`.
+- Recertificación sobre el commit reparado: workflows en ejecución; no declarar SUCCESS hasta el cierre integral.
+- La misma reparación de HTML se propagó a las ramas encadenadas 12–14 para que no hereden la regresión.
