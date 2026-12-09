@@ -278,6 +278,7 @@ export function prepareAdminProduct(input, {
   clock = () => new Date(),
   idFactory,
   productTemplates = [],
+  allowZeroPurchaseCost = false,
 } = {}) {
   const templateRegistry = resolveProductTemplateRegistry(productTemplates);
   if (!isObject(input)) throw new TypeError("Product input must be an object");
