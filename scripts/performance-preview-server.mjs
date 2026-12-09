@@ -1292,6 +1292,72 @@ const server = createServer(async (request, response) => {
       const syntheticDeliveryCarrierMatch = pathname.match(/^\/api\/admin\/delivery-carriers\/([^/]+)$/u);
       const syntheticOrderDeliveryQuoteMatch = pathname.match(/^\/api\/admin\/public-orders\/([^/]+)\/delivery$/u);
       const syntheticDeliveryStatusMatch = pathname.match(/^\/api\/admin\/deliveries\/([^/]+)\/status$/u);
+      const syntheticPublicOrderStatusMatch = pathname.match(/^\/api\/admin\/public-orders\/([^/]+)\/status$/u);
+      if (request.method === "PATCH" && syntheticPublicOrderStatusMatch) {
+        if (!isSyntheticAdminRequest(request)) {
+          sendJson(response, 401, { success: false, message: "Sesión sintética requerida." });
+          return;
+        }
+        try {
+          const order = syntheticPublicOrders.find(item => item.id === decodeURIComponent(syntheticPublicOrderStatusMatch[1]));
+          if (!order) { sendJson(response, 404, { success: false, message: "El pedido sintético no existe." }); return; }
+          const payload = await readJsonBody(request);
+          const toStatus = String(payload.toStatus || "");
+          const reason = String(payload.reason || "").trim();
+          const transitions = {
+            received: ["reviewing", "cancelled", "rejected"],
+            reviewing: ["awaiting_customer_acceptance", "cancelled", "rejected"],
+            awaiting_customer_acceptance: ["accepted", "cancelled", "rejected"],
+            accepted: ["preparing", "cancelled"],
+            preparing: ["in_transit", "delivered", "cancelled"],
+            in_transit: ["delivered", "cancelled"],
+            delivered: ["completed"],
+            completed: [],
+            cancelled: [],
+            rejected: [],
+          };
+          if (reason.length < 3 || reason.length > 500) throw new TypeError("El motivo debe contener entre 3 y 500 caracteres.");
+          if (!(transitions[order.status] || []).includes(toStatus)) throw new TypeError("La transición de pedido no está permitida.");
+          if (toStatus === "awaiting_customer_acceptance" && !order.delivery) throw new TypeError("Guardá la cotización de entrega antes de solicitar confirmación.");
+          if (toStatus === "accepted") {
+            if (!order.delivery) throw new TypeError("El pedido requiere una cotización guardada.");
+            if (order.reservation) throw new TypeError("El pedido ya tiene una reserva de inventario.");
+            const reservationItems = order.items.map(item => {
+              const product = syntheticProducts.find(record => record.id === item.productId);
+              if (!product || Number(product.stockQuantity || 0) < Number(item.quantity || 0)) throw new TypeError("Las existencias cambiaron; no se puede reservar el pedido.");
+              return { productId: product.id, productName: product.name, quantity: Number(item.quantity), unitPriceMinor: item.unitPriceMinor };
+            });
+            const now = new Date().toISOString();
+            order.reservation = {
+              id: "qa-inventory-reservation-" + (++syntheticReservationSequence),
+              orderId: order.id,
+              status: "active",
+              items: reservationItems,
+              createdAt: now,
+              updatedAt: now,
+              events: [{ status: "active", reason, createdAt: now }],
+            };
+          }
+          const now = new Date().toISOString();
+          const previousStatus = order.status;
+          order.status = toStatus;
+          order.updatedAt = now;
+          order.events = Array.isArray(order.events) ? order.events : [];
+          order.events.push({
+            sequence: order.events.length + 1,
+            fromStatus: previousStatus,
+            toStatus,
+            actor: { type: "admin", id: "qa-owner" },
+            reason,
+            metadata: { synthetic: true },
+            createdAt: now,
+          });
+          sendJson(response, 200, { success: true, order: structuredClone(order) });
+        } catch (error) {
+          sendJson(response, 400, { success: false, message: error instanceof Error ? error.message : "Transición sintética inválida." });
+        }
+        return;
+      }
 
       if (request.method === "POST" && pathname === "/api/admin/delivery-zones") {
         if (!isSyntheticAdminRequest(request)) { sendJson(response, 401, { message: "Sesión sintética requerida." }); return; }
