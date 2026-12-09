@@ -351,3 +351,18 @@ test("related products are ranked with multicategory signals, not fragrance-only
   assert.ok(detailPage.includes("sharedTags * 2"));
   assert.doesNotMatch(detailPage, /sameFamily|olfactoryFamily/u);
 });
+
+
+test("product cards inherit the configured storefront ink instead of the browser button default", () => {
+  assert.match(css, /\.product-open\{[^}]*color:var\(--ink\)/u);
+});
+
+test("luxury order CTA has a visible boundary and contrast against the dark catalogue surface", () => {
+  assert.match(css, /body\[data-storefront-template="luxury"\] #open-order-dialog\{[^}]*background:#d8b875;[^}]*color:#171411/u);
+  assert.match(css, /body\[data-storefront-template="luxury"\] #open-order-dialog\{[^}]*border:1px solid #d8b875/u);
+});
+
+test("advisor action stays separate from the order CTA and after-sales footer link has a 44px touch target", () => {
+  assert.match(css, /\.after-sales-footer-link\{[^}]*min-height:44px/u);
+  assert.match(css, /@media\(min-width:901px\)\{\s*\.advisor-fab\{\s*right:18px;\s*left:auto;/u);
+});
