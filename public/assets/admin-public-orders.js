@@ -108,7 +108,7 @@ function printPaymentReceipt(payment, order) {
   const html = '<!doctype html><html lang="es-NI"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
     '<title>Comprobante ' + escapeHtml(payment.receiptReference) + '</title>' +
     '<style>body{font:15px/1.5 Arial,sans-serif;color:#222;max-width:720px;margin:32px auto;padding:24px}h1{font-size:24px}h2{font-size:17px;margin-top:26px}small{color:#666}table{width:100%;border-collapse:collapse;margin:12px 0}th,td{text-align:left;padding:9px 6px;border-bottom:1px solid #ddd}.total{font-size:20px;font-weight:700;margin-top:20px}.muted{color:#666}@media print{body{margin:0;padding:0}button{display:none}}</style></head><body>' +
-    '<h1>Perfumería JB</h1><p class="muted">Comprobante de pago</p>' +
+    '<h1>JB</h1><p class="muted">Comprobante de pago</p>' +
     '<h2>' + escapeHtml(payment.receiptReference) + '</h2>' +
     '<p>Pedido: <strong>' + escapeHtml(order.reference) + '</strong><br>Fecha: ' + escapeHtml(formatDate(payment.receivedAt)) +
     '<br>Cliente: ' + escapeHtml(order.customer?.name || "No registrado") +
@@ -545,7 +545,7 @@ function renderDetail(order, reservation, delivery) {
   if (digits.length >= 8 && digits.length <= 15) {
     const link = node("a", "public-order-whatsapp", "Contactar por WhatsApp ↗");
     const quoteLines = [
-      "Hola " + (customer.name || "") + ", te contactamos por tu solicitud " + order.reference + " de Perfumería JB.",
+      "Hola " + (customer.name || "") + ", te contactamos por tu solicitud " + order.reference + " de JB.",
       "Productos: " + formatMoney(order.totalMinor, order.currencyCode, order.minorUnit),
     ];
     if (delivery) {
