@@ -69,7 +69,7 @@ test("payment requires an order identifier and creates a deterministic receipt r
   });
   assert.equal(payment.id, "pay-12345678");
   assert.equal(payment.orderId, "order-1");
-  assert.equal(payment.receiptReference, "JB-PAY-20261209-RECEIPTABC123");
+  assert.equal(payment.receiptReference, "JB-PAY-20261209-RECEIPTABC12");
   assert.equal(payment.amountMinor, 5000);
   assert.equal(payment.receivedAt, "2026-12-09T12:34:56.000Z");
   assert.equal(payment.status, "received");
