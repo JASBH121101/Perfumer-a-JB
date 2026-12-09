@@ -65,7 +65,7 @@ import {
   getActiveTemplateTypeOptions,
   parseProductTags,
   isCategoryActive,
-} from "./catalog-options.js?v=20261204-fragrance-terms-v2";
+} from "./catalog-options.js?v=20261208-product-template-schema-v1";
 import { buildInventoryKpiGroups, buildInventoryTypeBreakdown, buildInventoryAudienceBreakdown, buildInventoryCapitalByType, buildInventoryStockAlerts, getProductUnitEconomics } from "./inventory-metrics.js?v=20261123-audience-breakdown-v1";
 import { readAdminSessionToken, saveAdminSessionToken, clearAdminSessionToken, isAdminSessionRemembered, setAdminSessionRememberedPreference, switchAdminSessionPersistence } from "./admin-session.js?v=20261122-remember-me-v2";
 import { bindDayFirstDateInput, setDayFirstDateInputValue, readDayFirstDateInputValue, setDayFirstDateMinimum, formatFinanceEventDate } from "./admin-date-format.js?v=20261204-date-segments-v1";
@@ -103,13 +103,22 @@ const templateFields = {
     ["timesOfDay","Ocasión / momento","text"],["climateTags","Clima recomendado","text"]
   ],
   sets:[["brand","Marca comercial","text"],["contents","Productos incluidos","textarea"],["pieceCount","Cantidad de piezas","number"],["audience","Público objetivo","select",["Mujer","Hombre","Unisex"]]],
-  decants:[["parentFragranceId","ID del perfume de origen","text"],["volumeMl","Contenido del decant (ml)","number"]]
+  decants:[["parentFragranceId","ID del perfume de origen","text"],["volumeMl","Contenido del decant (ml)","number"]],
+  "general-products":[
+    ["brand","Marca","text"],["model","Modelo","text"],
+    ["condition","Condición","select",["Nuevo","Usado","Reacondicionado"]],
+    ["color","Color","text"],["size","Talla / tamaño","text"],["material","Material","text"],
+    ["dimensions","Dimensiones","text"],["weight","Peso (kg)","number"],
+    ["capacity","Capacidad / contenido","text"],["warrantyMonths","Garantía (meses)","number"],
+    ["manufacturerCountry","País de fabricación","text"],["details","Detalles adicionales","textarea"]
+  ]
 };
 const productTypes = {
   perfumes:["perfume","traditional_attar","concentrated_perfume_oil","attar_labelled_perfume_oil","attar_oil","travel_spray","manufacturer_sample"],
-  "body-mist":["body_mist","body_spray"],sets:["perfume_set"],decants:["decant"]
+  "body-mist":["body_mist","body_spray"],sets:["perfume_set"],decants:["decant"],
+  "general-products":["physical_product","clothing","cosmetic","accessory","electronics","home_goods","footwear"]
 };
-let data = { products:[], categories:[], currencies:[], settings:{} };
+let data = { products:[], categories:[], currencies:[], productTemplates:[], settings:{} };
 let customers = [];
 let customersLoaded = false;
 let customersLoadingPromise = null;
@@ -1365,6 +1374,23 @@ function renderProducts() {
 });
 
 function renderCategories() {
+  const templateSelect=$("#category-template");
+  if(templateSelect){
+    const existingValue=templateSelect.value;
+    const availableTemplates=(data.productTemplates||[]).filter(template=>template?.isActive!==false);
+    const fallbackTemplates=[
+      {id:"perfumes",name:"Perfumes"},
+      {id:"body-mist",name:"Body mist"},
+      {id:"sets",name:"Sets"},
+      {id:"decants",name:"Decants"},
+      {id:"general-products",name:"Productos generales"},
+    ];
+    const templates=availableTemplates.length?availableTemplates:fallbackTemplates;
+    templateSelect.innerHTML=templates.map(template=>'<option value="'+escapeHtml(template.id)+'">'+escapeHtml(template.name||template.id)+'</option>').join("");
+    templateSelect.value=templates.some(template=>String(template.id)===existingValue)
+      ?existingValue
+      :templates.some(template=>template.id==="general-products")?"general-products":String(templates[0]?.id||"");
+  }
   const query=normalizeProductSearch($("#category-search")?.value||"");
   const statusFilter=$("#category-status-filter")?.value||"all";
   const sort=$("#category-sort")?.value||"name-asc";
@@ -1380,7 +1406,7 @@ function renderCategories() {
 }
 function renderTemplateCategories(selectedCatalogCategoryId=null,preferredTemplateId="perfumes") {
   const select=$("#template-category");
-  const options=getTemplateCategories(data.categories,selectedCatalogCategoryId);
+  const options=getTemplateCategories(data.categories,selectedCatalogCategoryId,data.productTemplates);
   select.innerHTML=options.map(category=>'<option value="'+escapeHtml(category.catalogCategoryId)+'" data-template-id="'+escapeHtml(category.templateId)+'">'+escapeHtml(category.name)+(category.active?"":" · inactiva (solo edición)")+'</option>').join("")
     || '<option value="">No hay categorías activas</option>';
   select.disabled=options.length===0;
@@ -1452,16 +1478,25 @@ async function deleteBusinessContact(id) {
     message("#contact-message","Contacto eliminado.");
   }catch(error){message("#contact-message",error.message,true);}
 }
-function renderTemplateField([key,label,type,options],values={}){
+function renderTemplateField([key,label,type,options,fieldRequired,definition],values={}){
   const isInspirationField=key==="inspiredBy"||key==="inspiredBrand";
   if(isInspirationField&&!isInspirationClassification(values.classification))return "";
   if(key==="commercialFamily"&&values.classification!=="Original")return "";
   const isOlfactoryNoteField=OLFACTORY_NOTE_FIELDS.has(key);
   const value=isOlfactoryNoteField ? serializeOlfactoryNotes(values[key]) : values[key]??"";
   const isCommercialFamily=key==="commercialFamily";
-  const required=isInspirationField||isCommercialFamily?' required aria-required="true"':"";
-  const requiredMark=isInspirationField||isCommercialFamily?' <span class="required-mark" aria-hidden="true">*</span>':"";
-  if(type==="select") return `<label>${escapeHtml(label)}${requiredMark}<select name="attribute:${key}"${required}><option value="">Seleccionar</option>${options.map(option=>`<option value="${escapeHtml(option)}" ${value===option?"selected":""}>${escapeHtml(key==="classification"&&option==="Inspiración"?"Inspiración":key==="concentration"?getConcentrationLabel(option):option)}</option>`).join("")}</select></label>`;
+  const conditionalRequired=definition?.requiredWhen
+    && values[definition.requiredWhen.field]===definition.requiredWhen.value;
+  const required=isInspirationField||isCommercialFamily||fieldRequired===true||Boolean(conditionalRequired)?' required aria-required="true"':"";
+  const requiredMark=isInspirationField||isCommercialFamily||fieldRequired===true||Boolean(conditionalRequired)?' <span class="required-mark" aria-hidden="true">*</span>':"";
+  if(type==="select"||type==="multiselect"){
+    const selectedValues=Array.isArray(value)?value.map(String):[String(value??"")];
+    const multiple=type==="multiselect";
+    return `<label>${escapeHtml(label)}${requiredMark}<select name="attribute:${key}" ${multiple?'multiple size="4"':""}${required}>${multiple?"":'<option value="">Seleccionar</option>'}${(options||[]).map(option=>`<option value="${escapeHtml(option)}" ${selectedValues.includes(String(option))?"selected":""}>${escapeHtml(key==="classification"&&option==="Inspiración"?"Inspiración":key==="concentration"?getConcentrationLabel(option):option)}</option>`).join("")}</select></label>`;
+  }
+  if(type==="boolean"){
+    return `<label class="field-checkbox"><span>${escapeHtml(label)}${requiredMark}</span><input name="attribute:${key}" type="checkbox" ${value===true||value==="true"?"checked":""}${required}></label>`;
+  }
   if(type==="textarea") {
     const noteAttributes=isOlfactoryNoteField
       ? ` rows="5" placeholder="Una nota por línea" aria-describedby="${key}-notes-help"`
@@ -1471,13 +1506,33 @@ function renderTemplateField([key,label,type,options],values={}){
       : "";
     return `<label>${escapeHtml(label)}${requiredMark}<textarea name="attribute:${key}"${noteAttributes}${required}>${escapeHtml(value)}</textarea>${noteHelp}</label>`;
   }
-  return `<label>${escapeHtml(label)}${requiredMark}<input name="attribute:${key}" type="${type}" ${type==="number"?'step="any" min="0"':""}${required} value="${escapeHtml(value)}"></label>`;
+  const inputType=["text","number","date"].includes(type)?type:"text";
+  const min=Number.isFinite(definition?.minimum)?' min="'+escapeHtml(definition.minimum)+'"':inputType==="number"?' min="0"':"";
+  const max=Number.isFinite(definition?.maximum)?' max="'+escapeHtml(definition.maximum)+'"':"";
+  const step=inputType==="number"?' step="any"':"";
+  return `<label>${escapeHtml(label)}${requiredMark}<input name="attribute:${key}" type="${inputType}"${min}${max}${step}${required} value="${escapeHtml(value)}"></label>`;
+}
+function resolveTemplateFieldTuples(categoryId){
+  const storedTemplate=(data.productTemplates||[]).find(item=>String(item?.id)===String(categoryId)&&item?.isActive!==false);
+  const storedFields=Array.isArray(storedTemplate?.groups)
+    ? storedTemplate.groups.flatMap(group=>(Array.isArray(group?.fields)?group.fields:[]).map(field=>[
+      field.key,field.label||field.key,field.type||"text",Array.isArray(field.options)?field.options:[],field.required===true,field,
+    ]))
+    : [];
+  return storedFields.length?storedFields:(templateFields[categoryId]||[]);
+}
+function resolveTemplateProductTypes(categoryId){
+  const storedTemplate=(data.productTemplates||[]).find(item=>String(item?.id)===String(categoryId)&&item?.isActive!==false);
+  return Array.isArray(storedTemplate?.productTypes)&&storedTemplate.productTypes.length
+    ? storedTemplate.productTypes
+    : (productTypes[categoryId]||[]);
 }
 function renderTemplateFields(categoryId, values={}){
-  const fields=templateFields[categoryId]||[];
+  const fields=resolveTemplateFieldTuples(categoryId);
+  const availableTypes=resolveTemplateProductTypes(categoryId);
   // Keep the product subtype in the payload without showing a duplicate selector.
-  const presentation=productTypes[categoryId]?.length
-    ? '<input type="hidden" name="productType" id="product-type" value="'+escapeHtml(values.productType||productTypes[categoryId][0])+'">'
+  const presentation=availableTypes.length
+    ? '<input type="hidden" name="productType" id="product-type" value="'+escapeHtml(values.productType||availableTypes[0])+'">'
     : "";
   const profileKeys=new Set(["olfactoryFamily","topNotes","heartNotes","baseNotes","characterTraits","intensityLevel","projectionLevel","sillageLevel","timesOfDay","climateTags"]);
   const legacyKeys=new Set(["olfactoryNotes"]);
@@ -1495,8 +1550,9 @@ function renderTemplateFields(categoryId, values={}){
         </div>
       </section>`
     : "";
+  const isPerfumeryTemplate=["perfumes","body-mist","sets","decants"].includes(categoryId);
   return $("#attribute-fields").innerHTML=
-    '<p class="eyebrow field-wide">DETALLES DE LA FRAGANCIA</p>'+
+    '<p class="eyebrow field-wide">'+(isPerfumeryTemplate?"DETALLES DE LA FRAGANCIA":"DETALLES DEL PRODUCTO")+'</p>'+
     presentation+
     regularMarkup+
     profileMarkup+
@@ -1505,11 +1561,18 @@ function renderTemplateFields(categoryId, values={}){
     (fields.some(([key])=>key==="concentration")
       ?'<p class="field-wide muted concentration-note">Elegí la denominación que aparece en la etiqueta del fabricante.</p>':"");
 }
+function readTemplateControlValue(field){
+  if(!field)return undefined;
+  if(field.type==="checkbox")return Boolean(field.checked);
+  if(field instanceof HTMLSelectElement&&field.multiple)return [...field.selectedOptions].map(option=>option.value);
+  if(field.type==="number")return field.value===""?"":Number(field.value);
+  return OLFACTORY_NOTE_FIELDS.has(field.name.slice(10))?serializeOlfactoryNotes(field.value):field.value;
+}
 function collectTemplateAttributeValues(){
   const values={};
   $("#attribute-fields").querySelectorAll('[name^="attribute:"]').forEach(field=>{
     const key=field.name.slice(10);
-    values[key]=OLFACTORY_NOTE_FIELDS.has(key) ? serializeOlfactoryNotes(field.value) : field.value;
+    values[key]=readTemplateControlValue(field);
   });
   return values;
 }
@@ -1533,7 +1596,7 @@ function refreshInspirationFields(){
 function renderProductTypes(categoryId, selected) {
   const input=$("#product-type");
   if(!input)return;
-  const values=productTypes[categoryId]||[];
+  const values=resolveTemplateProductTypes(categoryId);
   input.value=values.includes(selected)?selected:(values[0]||"");
 }
 
@@ -1678,7 +1741,7 @@ function openEditor(product=null) {
     attributes.topNotes=attributes.olfactoryNotes;
   }
   renderTemplateFields(categoryId,attributes);
-  renderProductTypes(categoryId,product?.productType||productTypes[categoryId]?.[0]);
+  renderProductTypes(categoryId,product?.productType||resolveTemplateProductTypes(categoryId)[0]);
   renderPrices(product?.prices||{},product?.price?.currency,product?.purchaseCost??"",product?.purchaseCostCurrencyCode,product?.stockQuantity??0);
   const editor=$("#product-editor");
   if(editor.hidden&&!productEditorHistoryOpen){
@@ -3455,13 +3518,21 @@ $("#product-form").addEventListener("change",clearProductFieldError);
 $("#product-form").addEventListener("submit",async event=>{
   event.preventDefault(); if(busy)return; busy=true;
   const form=event.currentTarget; const values=new FormData(form); const attributes={}; const prices={};
-  for(const [key,value] of values.entries()){
-    if(key.startsWith("attribute:")){
-      const field=key.slice(10);
-      if(value!==""||["topNotes","heartNotes","baseNotes"].includes(field)){
-        attributes[field]=field==="volumeMl"||field==="pieceCount"?Number(value):value;
-      }
-    }
+  const submittedTemplateId=String(values.get("categoryId")||"");
+  for(const [fieldKey,,fieldType] of resolveTemplateFieldTuples(submittedTemplateId)){
+    const control=form.elements["attribute:"+fieldKey];
+    const value=fieldType==="boolean" ? Boolean(control?.checked)
+      : fieldType==="multiselect" && control instanceof HTMLSelectElement
+        ? [...control.selectedOptions].map(option=>option.value)
+        : fieldType==="number" ? (control?.value===""||!control ? undefined : Number(control.value))
+        : control ? (OLFACTORY_NOTE_FIELDS.has(fieldKey)?serializeOlfactoryNotes(control.value):control.value)
+        : undefined;
+    if(value!==undefined&&(value!==""||["topNotes","heartNotes","baseNotes"].includes(fieldKey)))attributes[fieldKey]=value;
+  }
+  // These operational availability controls remain static fields outside the template editor.
+  for(const systemKey of ["availabilityMode","availability"]){
+    const control=form.elements["attribute:"+systemKey];
+    if(control)attributes[systemKey]=control.value;
   }
   const priceCurrency=String(values.get("priceCurrency")||"");
   const priceAmount=values.get("priceAmount");
@@ -3612,7 +3683,8 @@ $("#category-status-filter")?.addEventListener("change",renderCategories);
 $("#category-sort")?.addEventListener("change",renderCategories);
 $("#category-form").addEventListener("submit",async event=>{
   event.preventDefault();const input=$("#category-name");const name=input.value.trim();if(!name)return;
-  try{await api("/api/admin/categories",{method:"POST",body:JSON.stringify({name})});input.value="";await refresh();message("#admin-message","Categoría creada.");}
+  const templateId=$("#category-template")?.value||"general-products";
+  try{await api("/api/admin/categories",{method:"POST",body:JSON.stringify({name,templateId})});input.value="";await refresh();message("#admin-message","Categoría creada con su plantilla de producto.");}
   catch(error){message("#admin-message",error.message,true);}
 });
 verifySession();

@@ -112,3 +112,641 @@ Integración aislada del dominio Fragrance de JB Advisor Engine. Interpreta mens
 - No genera afirmaciones de duración/proyección sin evidencia registrada.
 
 Ver `docs/fragrance-advisor.md` para arquitectura y limitaciones.
+
+
+---
+
+## Evolución planificada: Tienda JB (multicategoría)
+
+> **Estado de esta sección:** evolución en curso. El Bloque 1 está en re-certificación sobre la rama `feature/tienda-jb-block-1-identity`; los bloques siguientes permanecen pendientes hasta que se cierre la certificación de sus dependencias. Esta sección registra decisiones y avances de la evolución comercial. No sustituye la documentación técnica histórica anterior, que describe el estado existente de Perfumería JB.
+
+### Objetivo general
+
+Evolucionar gradualmente el storefront especializado en perfumería hacia una tienda de múltiples categorías y marcas. JB se conserva como emblema provisional; el nombre comercial definitivo todavía no ha sido elegido.
+
+**Dirección visual aprobada:** lujo oscuro, con carbón/negro, dorado champaña, blanco cálido y grises cálidos. El lujo debe lograrse mediante tipografía, fotografía, jerarquía y espacios; evitar efectos dorados excesivos.
+
+**Mensaje comercial aprobado como propuesta de identidad:** “Calidad, elegancia y selección”.
+
+### Reglas comerciales y operativas v1.0 — aprobadas
+
+- Catálogo con productos disponibles y productos bajo pedido.
+- Carrito y solicitud inicial mediante WhatsApp; enviar una solicitud no equivale a una venta ni reserva inventario.
+- Revisión manual de disponibilidad, destino y costo de entrega antes de confirmar el total.
+- Métodos iniciales de pago: efectivo y transferencia. No incorporar pasarela de pago en esta primera etapa.
+- Granada y envíos nacionales; tarifas y plazos se configuran/confirmarán según destino y transportista, sin inventar tarifas fijas.
+- No descontar inventario al agregar al carrito ni al crear una solicitud pendiente.
+- El descuento definitivo del inventario ocurre al confirmar la venta.
+- Se propone una reserva temporal de 12 horas después de que el cliente acepte el total; la política de vencimiento y extensión debe quedar configurable.
+- Pago contra entrega requiere flujo propio: reservar durante preparación/transporte y confirmar venta/pago al completar la entrega y recibir el dinero. Si la entrega falla, registrar incidencia y liberar stock solo después de verificar el retorno del producto.
+- Productos bajo pedido requieren confirmación del proveedor antes de prometer disponibilidad o fecha.
+- Emitir comprobante digital de venta; no denominarlo factura fiscal hasta verificar requisitos aplicables.
+- Atención general para todas las categorías, con asesoría especializada cuando sea necesaria.
+- La web puede recibir solicitudes 24/7; horarios de atención personal serán configurables.
+- Reseñas propuestas para compradores verificados y sujetas a moderación.
+- Consulta del estado de pedidos mediante mecanismo seguro, sin exponer datos personales.
+
+### Decisiones que siguen pendientes de parametrización
+
+- Nombre comercial definitivo y datos legales.
+- Horarios de atención personal.
+- Zonas y tarifas de entrega, operadores y tiempos de tránsito.
+- Detalles de vencimiento/extensión de reservas y tratamiento de excepciones.
+- Política específica de cambios/devoluciones por categoría, conforme a la normativa aplicable en Nicaragua.
+- Procedimiento detallado de verificación de compradores para reseñas.
+- Reglas finales de anticipos para productos bajo pedido.
+
+### Protocolo obligatorio de continuidad y documentación
+
+El README es la fuente principal de continuidad del proyecto. Cada bloque debe documentarse aquí antes de comenzar a implementar y actualizarse durante el trabajo.
+
+Para cada bloque mantener:
+1. Objetivo, alcance y fuera de alcance.
+2. Requisitos y decisiones aprobadas.
+3. Archivos/componentes previstos y dependencias.
+4. Criterios de aceptación y plan de pruebas.
+5. Estado de implementación con cambios reales (no marcar como hecho lo planificado).
+6. Registro de fallos: síntoma, prueba que lo detectó, causa confirmada o aún desconocida, corrección y resultado de revalidación.
+7. Evidencia de certificación: comandos/pruebas ejecutadas y resultados.
+8. Pendientes, riesgos y siguiente paso.
+9. Referencias a rama, PR y commits cuando existan.
+
+Actualizar este documento al iniciar un bloque, después de avances sustanciales, al registrar fallos/correcciones y al cerrar/certificar el bloque. El checkpoint conversacional será un resumen complementario; el README debe permitir que otro chat o colaborador retome el trabajo sin depender del historial de conversación.
+
+### Plan de bloques propuesto
+
+| Bloque | Alcance | Estado |
+|---|---|---|
+| 1 | Identidad configurable y desacoplamiento de la marca especializada en perfumería | **CERTIFICADO** — QA run #2560, SHA `4b87cdf0ed8ade4a6abaebeb87723e6a9e23be5a` |
+| 2 | Categorías, plantillas y atributos de producto generalizados | **EN IMPLEMENTACIÓN / NO CERTIFICADO** — rama `feature/tienda-jb-block-2-product-model` |
+| 3 | Catálogo público, búsqueda, filtros y fichas multicategoría | Pendiente |
+| 4 | Modelo de pedidos públicos, ítems, eventos y estados | Pendiente |
+| 5 | Reservas de inventario, expiración y concurrencia | Pendiente |
+| 6 | Integración del carrito, persistencia de solicitudes y WhatsApp | Pendiente |
+| 7 | Bandeja administrativa y gestión del ciclo de pedidos | Pendiente |
+| 8 | Entregas, zonas, costos configurables y seguimiento | Pendiente |
+| 9 | Registro de pagos, conciliación y comprobantes | Pendiente |
+| 10 | Analítica del embudo, atención y políticas posventa | Pendiente |
+| 11 | Roles, permisos y auditoría de personal | Pendiente |
+| 12 | Evaluación de cuentas de clientes, reseñas, favoritos y promociones avanzadas | Pendiente |
+
+La secuencia y el alcance se pueden ajustar únicamente mediante una decisión documentada; no se deben saltar dependencias de inventario, pedidos, seguridad o finanzas.
+
+### Bloque 1 — ficha de trabajo
+
+**Título:** Identidad configurable y desacoplamiento de Perfumería JB.
+
+**Objetivo:** preparar la capa pública para una marca y tienda multicategoría sin romper el catálogo actual, sus enlaces, sus ajustes ni la integración existente.
+
+**Alcance previsto:**
+- Inspeccionar todas las dependencias de marca en el storefront: encabezado, pie, hero, títulos, metadatos, textos de compartir y mensajes de WhatsApp.
+- Identificar cuáles valores deben centralizarse en la configuración del storefront.
+- Mantener JB como emblema provisional y dejar el nombre comercial configurable/vacío hasta que se elija.
+- Preparar el mensaje “Calidad, elegancia y selección” como contenido configurable.
+- Adaptar la presentación al estilo lujo oscuro aprobado, respetando la estructura actual y la accesibilidad.
+- Mantener compatibilidad con los temas y ajustes actuales o documentar cualquier incompatibilidad antes de cambiarla.
+
+**Archivos candidatos a inspección (no significa que todos deban modificarse):**
+- `public/index.html`
+- `public/assets/store.js`
+- `src/domain/storefront-settings.mjs`
+- hojas de estilo y pruebas relacionadas con el storefront.
+- Otros archivos solo si la búsqueda de referencias demuestra que forman parte del mismo flujo.
+
+**Fuera de alcance del Bloque 1:**
+- Generalización del modelo de categorías/productos (Bloque 2).
+- Carrito persistente, pedidos públicos, reservas, pagos o entregas.
+- Cambios de esquema/migraciones Neon.
+- Cambios de datos comerciales reales.
+- Despliegue en producción, publicación de Worker o cambios de secretos/bindings.
+
+**Criterios de aceptación:**
+1. El storefront no requiere el texto “Perfumería JB” como identidad fija.
+2. Nombre, emblema y mensaje de marca se pueden controlar desde una fuente de configuración coherente.
+3. No se inventa ni fija un nombre comercial definitivo.
+4. Se conservan catálogo, rutas/enlaces de producto, contactos y configuración existente.
+5. La presentación responde correctamente en móvil y escritorio y conserva accesibilidad básica.
+6. Las pruebas existentes relevantes pasan y se agregan pruebas para la configuración/identidad nueva.
+7. Las pruebas visuales comprueban encabezado, hero y pie en los tamaños soportados.
+8. Se documentan regresiones, fallos y limitaciones; no se declara certificado si queda un fallo bloqueante.
+
+**Estado inicial:** planificado; no se ha inspeccionado ni modificado código para este bloque en esta rama.
+
+**Registro de fallos del Bloque 1:** todavía no hay pruebas ejecutadas; por tanto, no hay fallos confirmados. Los riesgos detectados a nivel de planificación son las referencias de marca dispersas y la compatibilidad con los temas/configuraciones actuales. Deben verificarse durante la inspección, no darse por confirmados.
+
+**Cierre y certificación:** pendiente. Registrar aquí rama de trabajo, PR, commit, pruebas ejecutadas, resultados, incidencias y autorización de merge cuando corresponda.
+
+### Controles de cambios y seguridad
+
+- Trabajar en ramas aisladas por bloque; no desarrollar directamente en `main`.
+- No fusionar PR sin autorización expresa del propietario.
+- No desplegar Pages/Worker ni cambiar producción sin autorización expresa.
+- No ejecutar migraciones ni modificar datos Neon sin autorización expresa.
+- No cambiar secretos, bindings, rate limits, configuración de pagos ni servicios con costo sin aprobación.
+- Validar primero en entorno de prueba y conservar la separación entre frontend Pages y API Worker.
+- No registrar credenciales, tokens, datos personales de clientes ni secretos en este README o en commits.
+
+
+### Protocolo obligatorio de implementación, QA, reparación y certificación
+
+Ningún bloque se considera terminado por el simple hecho de que el código compile o de que una prueba aislada pase. El ciclo obligatorio es:
+
+1. **Preparación:** documentar primero en este README qué se hará, qué se modificará, qué queda fuera de alcance, dependencias, riesgos y criterios de aceptación. Inspeccionar el estado real del repositorio antes de editar.
+2. **Implementación aislada:** implementar únicamente el alcance aprobado en la rama del bloque. No tocar `main`, producción, datos reales ni servicios con costo sin autorización.
+3. **Certificación inicial:** ejecutar las pruebas unitarias/integración pertinentes, `npm test` (o el comando oficial vigente), validaciones estáticas/lint/build y verificaciones de seguridad aplicables. Registrar los comandos exactos y sus resultados.
+4. **QA visual y funcional con Playwright + Chromium:** usar Playwright como herramienta de automatización y Chromium como navegador/engine real para recorrer los flujos afectados. Cubrir, según aplique, escritorio y móvil, navegación, formularios, estados vacíos/carga/error, interacciones, accesibilidad básica, consola, errores de red y regresiones visuales. No basta con que la página abra: hay que verificar los componentes y recorridos del bloque.
+5. **Registro de cada fallo:** anotar cada incidencia con identificador, síntoma, pasos para reproducir, entorno/tamaño de pantalla, evidencia disponible, prueba que falló, causa (confirmada o pendiente) y severidad. No ocultar fallos ni rebajar criterios para declarar éxito.
+6. **Reparación:** corregir los fallos dentro del alcance aprobado. Si la causa está fuera de alcance o requiere cambiar arquitectura, datos, secretos, permisos o servicios, detener ese cambio y solicitar autorización cuando corresponda.
+7. **Re-certificación completa:** después de cada reparación, repetir la prueba que detectó el fallo y las pruebas de regresión relacionadas. Antes de certificar el bloque, volver a ejecutar la suite completa pertinente y los recorridos Playwright sobre Chromium; no reutilizar resultados anteriores como evidencia de código ya modificado.
+8. **Cierre de certificación:** declarar el bloque **CERTIFICADO** únicamente si todos los criterios obligatorios pasan, no quedan fallos bloqueantes/altos sin resolver y las evidencias están registradas. Si hay fallos pendientes, el estado debe ser **NO CERTIFICADO** o **BLOQUEADO**, explicando por qué.
+9. **Revisión y entrega:** actualizar este README con archivos cambiados, pruebas ejecutadas, resultados, fallos y reparaciones, limitaciones, rama, commit y PR. Solicitar revisión/autorización para fusionar; la certificación técnica no equivale a permiso de merge o despliegue.
+10. **Después de integrar (solo con autorización):** verificar el commit integrado y ejecutar las comprobaciones post-merge autorizadas. El despliegue de Pages/Worker y las pruebas contra producción requieren autorización separada.
+
+#### Uso de Playwright y Chromium
+
+- Playwright es el framework de automatización; Chromium es uno de los navegadores que Playwright puede controlar. En este proyecto se exige ejecutar los recorridos automatizados con el proyecto/navegador Chromium configurado, no solo pruebas simuladas de DOM.
+- Cuando sea viable, realizar además una comprobación manual en Chromium para confirmar presentación, interacción y errores visibles.
+- Registrar versión de Playwright, versión de Chromium, comando, viewport, entorno y resultado. Adjuntar capturas/trazas/video cuando la configuración disponible lo permita.
+- Si Chromium no está instalado, no inicia o falla por dependencias/CI, registrar el problema como fallo de infraestructura de pruebas. No declarar aprobada la QA visual ni sustituirla silenciosamente por una prueba distinta.
+- Probar otros motores (Firefox/WebKit) cuando el alcance, la compatibilidad o la infraestructura lo justifiquen; no sustituye la certificación obligatoria con Chromium.
+
+#### Estados normalizados
+
+- **PLANIFICADO:** alcance y criterios documentados; sin implementación.
+- **EN IMPLEMENTACIÓN:** cambios en curso en rama aislada.
+- **EN CERTIFICACIÓN:** implementación lista; pruebas en ejecución.
+- **REPARANDO:** se encontraron fallos que deben corregirse.
+- **RE-CERTIFICANDO:** se repiten pruebas tras las reparaciones.
+- **CERTIFICADO:** todos los criterios obligatorios pasan y existe evidencia.
+- **BLOQUEADO / NO CERTIFICADO:** hay fallos, dependencias o infraestructura pendiente.
+- **LISTO PARA REVISIÓN:** certificado y preparado para PR/revisión; todavía no implica merge.
+- **INTEGRADO:** merge autorizado y verificado.
+- **DESPLEGADO:** despliegue autorizado y validado por separado.
+
+**Regla de oro:** implementar → probar/certificar → reparar cada fallo → volver a probar y certificar → documentar. Repetir el ciclo hasta cumplir los criterios. Solo entonces presentar el bloque como certificado y solicitar autorización para integrarlo. Nunca afirmar que algo fue implementado, probado, reparado o certificado sin evidencia verificable.
+
+
+#### Registro de ejecución — 2026-12-08
+
+**Estado:** EN IMPLEMENTACIÓN (rama `feature/tienda-jb-block-1-identity`).
+
+**Inicio documentado antes de modificar código:**
+- Se creó la rama del Bloque 1 basada en la rama documental `docs/tienda-jb-block-1-plan`; `main` permanece intacta.
+- Se inspeccionaron `public/index.html`, `public/assets/store.js`, `src/domain/storefront-settings.mjs`, `public/assets/styles.css`, `public/assets/product-detail-page.mjs`, `public/assets/catalog-pdf.js` y `package.json`.
+- Se confirmó que el HTML público contiene identidad fija en metadatos, hero, sección de catálogo, sección institucional, detalle, pie y diálogo de pedido.
+- `store.js` aplica actualmente configuración de plantilla/campaña, pero los textos de marca y WhatsApp están escritos directamente en el frontend.
+- `storefront-settings.mjs` valida plantilla y campañas; todavía no modela identidad comercial.
+- La hoja principal de estilos es `public/assets/styles.css`; no existe `public/assets/storefront.css` en la rama inspeccionada.
+- El PDF del catálogo también contiene textos de marca especializados. Su desacoplamiento se revisará como parte de las salidas públicas relacionadas, sin cambiar el diseño/plantilla PDF más allá de lo necesario para quitar identidad fija.
+- Se encontró que la configuración actual de storefront se persiste mediante la ruta administrativa existente. La ampliación de su esquema debe evitar migraciones si no son necesarias y preservar compatibilidad con datos antiguos.
+
+**Decisión técnica de implementación:** centralizar la identidad pública en una configuración de marca reutilizable con valores predeterminados seguros y sanitización en el cliente. No fijar nombre comercial definitivo. No realizar migraciones de Neon ni alterar el flujo de autenticación. Antes de ampliar la persistencia administrativa, comprobar compatibilidad de lectura/escritura y evitar que las validaciones actuales descarten campos desconocidos.
+
+**QA prevista:** suite Node existente, pruebas específicas nuevas de identidad/configuración y recorridos Playwright sobre Chromium en viewports móvil/escritorio. Si el entorno disponible no permite ejecutar Chromium, dejar el bloque sin certificar y registrar el bloqueo.
+
+**Fallos confirmados hasta este punto:** ninguno; todavía no se han ejecutado pruebas. Los textos de marca fija descritos arriba son hallazgos de inspección, no fallos de ejecución.
+
+**Cambios de código:** pendientes en el momento de esta anotación.
+
+
+#### Avance de implementación — 2026-12-08
+
+**Estado actual del Bloque 1:** EN IMPLEMENTACIÓN; todavía NO CERTIFICADO.
+
+**Cambios realizados en la rama `feature/tienda-jb-block-1-identity`:**
+- Se creó `public/assets/storefront-brand.mjs` para centralizar identidad configurable: nombre comercial opcional, marca corta JB, tagline, descripción, título del catálogo, textos institucionales, mensaje de contacto y logotipo.
+- Se añadieron límites de longitud y normalización de textos, y validación de ruta local del logotipo para rechazar esquemas inseguros.
+- Se conectó la configuración de marca al frontend público para actualizar título del documento, metadatos Open Graph/Twitter, textos marcados con atributos `data-brand-*`, año y logotipo.
+- Se sustituyó el hero especializado en fragancias por una pieza visual general de Tienda JB: `public/assets/hero-tienda-jb.svg`.
+- Se añadió el emblema independiente del nombre comercial: `public/assets/logo-jb-mark.svg`.
+- Se generalizaron textos visibles de catálogo, búsqueda, carrito, sección institucional, pie, detalle de producto y mensaje de contacto.
+- Se incorporó `tests/storefront-brand.test.mjs` con pruebas de valores predeterminados, normalización, límites, rutas de logo y uso sin DOM.
+- Se conservó la configuración de campañas/plantillas existente y no se ejecutaron migraciones ni escrituras de datos.
+
+**Incidencias detectadas y correcciones durante la implementación:**
+1. La primera ubicación del módulo de identidad quedó bajo `src/domain`, inaccesible desde el frontend estático servido por Pages. Se corrigió publicando el módulo en `public/assets/storefront-brand.mjs` y ajustando la prueba para importar el archivo realmente servido.
+2. Algunas sustituciones iniciales generaron secuencias literales de salto de línea en los archivos. Se normalizaron a saltos de línea reales y se volvió a guardar el HTML, JS y módulo.
+3. Una aserción inicial esperaba excepción por longitud excesiva, mientras el normalizador aplica truncamiento seguro. Se corrigió la prueba para validar el límite efectivo de 60 caracteres.
+
+**Pruebas:** se añadieron pruebas unitarias específicas, pero todavía no se ha ejecutado la suite Node ni Playwright/Chromium sobre esta rama. No declarar éxito hasta ejecutar las pruebas reales.
+
+**Pendientes para completar el bloque:**
+- Ejecutar `npm test` en CI y corregir cualquier fallo.
+- Ejecutar Playwright con Chromium en escritorio y móvil; verificar hero, metadatos, catálogo, detalle, pie y carrito.
+- Revisar visualmente contraste, encuadre y comportamiento responsive del nuevo hero.
+- Comprobar el mensaje de WhatsApp y que no se rompan los enlaces ni navegación de producto.
+- Revisar salidas públicas auxiliares (en particular PDF) y registrar explícitamente cualquier parte especializada que deba permanecer para el siguiente bloque.
+- Actualizar este README con evidencias y re-certificar después de cada reparación.
+
+**Fallos de pruebas confirmados:** ninguno todavía; las pruebas aún no se han ejecutado. **Certificación:** pendiente.
+
+
+**Entrega parcial de implementación / revisión — 2026-12-08**
+- PR draft #228: https://github.com/JASBH121101/Perfumer-a-JB/pull/228
+- Rama: `feature/tienda-jb-block-1-identity`.
+- Commit de documentación/avance: `3676583657ec27c5339764c14f3e37e1c942225e`.
+- PR abierto como borrador para revisión y ejecución de validaciones; no está fusionado.
+- Consulta de ejecuciones asociadas al commit no devolvió workflow runs para eventos `pull_request` ni `push` al momento de esta actualización. Por ello, no existe todavía evidencia de suite CI, Playwright o Chromium en esta rama.
+- No se debe interpretar la apertura del PR como certificación. El estado permanece **EN CERTIFICACIÓN / BLOQUEADO POR EVIDENCIA DE QA PENDIENTE** hasta disponer de resultados verificables.
+
+
+#### Certificación y reparación — 2026-12-08 (CI run 48123817079)
+
+**Estado vigente del Bloque 1:** RE-CERTIFICANDO; todavía NO CERTIFICADO.
+
+**Evidencia de la ejecución CI asociada al PR #228:**
+- `JB Expert QA — Perfumería JB`: ejecución 48123817079, resultado global **failure**.
+- `Product Image Framing Tests`: ejecución 48123817065, **success**.
+- Auditoría independiente de dependencias: **success**.
+- Suite `node --test tests/*.test.mjs`: **770 aprobadas, 0 fallidas, 0 omitidas**.
+- Pruebas de contrato/migración y validación del bundle/configuración del Worker: **success**.
+- Chromium se instaló y las comprobaciones locales de comparación del navegador concluyeron; la ejecución falló después en la medición de la tienda real.
+
+**Incidencia QA-001 — espera prematura del catálogo (causa identificada en el script de medición):**
+- El script `scripts/measure-live-storefront.mjs` esperaba a que `#catalog-count` coincidiera con `/productos|no disponible/`. El texto inicial `Cargando productos…` ya contiene “productos”, por lo que la espera podía terminar antes de que concluyera la primera lectura de catálogo.
+- En la captura de la rama candidata, el conteo seguía en `Cargando productos…` y no había tarjetas cuando se tomaron las métricas. La respuesta GET inicial llegó posteriormente con HTTP 200, `success: true` y 4 productos; la búsqueda también respondió HTTP 200. Las imágenes quedaron todavía pendientes en el instante de la captura.
+- Esto demuestra que la comprobación tomó una muestra prematura; no demuestra por sí solo un fallo del Worker/API ni autoriza a declarar que toda la interfaz ya pasó.
+
+**Reparación aplicada en la rama del Bloque 1:**
+- `scripts/measure-live-storefront.mjs` ahora espera explícitamente la respuesta GET inicial del catálogo y verifica HTTP 200 + `success: true` antes de tomar métricas.
+- La espera del DOM ahora excluye el estado `Cargando`, en lugar de aceptar cualquier texto que contenga “productos”.
+- La captura de imágenes espera a que los elementos terminen de cargar (con límite de tiempo) antes de calcular el resultado.
+- Commit de reparación: `25b470c5aba51bee5b552b22833a9cc97dd278b9`.
+
+**Re-certificación pendiente tras la reparación:**
+- Repetir el workflow `JB Expert QA — Perfumería JB` sobre el nuevo commit.
+- Confirmar catálogo inicial disponible, tarjetas renderizadas, imágenes resueltas, detalle de producto y búsqueda en ambos viewports.
+- Confirmar que la suite Node y el test de encuadre PDF/imagen siguen aprobados en el nuevo commit.
+- Revisar las evidencias generadas por Chromium.
+
+**Regla de avance:** no iniciar el Bloque 2 hasta que el workflow del commit reparado finalice con éxito y la QA del Bloque 1 no conserve incidencias bloqueantes. El PR #228 permanece en borrador; `main` no se modifica y no se ejecutan migraciones ni despliegues.
+
+
+**Actualización de re-certificación — 2026-12-08**
+- Se agregó una prueba de regresión en `tests/live-storefront-detail-audit.test.mjs` para exigir espera de la primera respuesta de catálogo, estado DOM ya cargado y resolución de imágenes antes de medir.
+- Commit de la prueba de regresión: `b7071149b9a795565e7563ac8bcc1a7ab6031e11`.
+- La reparación y esta prueba ya están en la rama del PR #228. La re-ejecución completa debe usar el último commit de la rama, no la ejecución fallida anterior.
+- El análisis estático JB Expert QA de la ejecución anterior puntuó **83/100** (mínimo 80), con 35 reglas ejecutadas, cero reglas con errores y sin bloqueo por hallazgos críticos ni errores de ejecución. Se registraron 40 hallazgos, principalmente avisos de tamaño y revisión estática; no sustituyen la verificación visual/funcional que quedó omitida tras el fallo anterior.
+- Hasta disponer de una nueva ejecución exitosa de JB Expert QA, el Bloque 1 permanece **NO CERTIFICADO / RE-CERTIFICACIÓN PENDIENTE**. No se abre el Bloque 2.
+
+
+#### Incidencia QA-002 y reparación — 2026-12-08 (CI run 48125583615)
+
+**Resultado de la re-certificación en el commit `afd3560103b847c12dd9dfe0ad64afebd0152a55`: NO CERTIFICADO.**
+
+El segundo workflow confirmó que QA-001 quedó corregida: la medición del catálogo real pasó, con catálogo API disponible, imágenes cargadas (8/8 en ambos viewports de la rama candidata), búsqueda y detalle funcionando. También pasaron el análisis del proyecto, la suite Node (**771/771**), el dry-run del Worker, la comparación Chromium, las auditorías responsive/accesibilidad del catálogo y Admin, matriz responsive de módulos, navegación fija y PWA Admin. El test de encuadre también pasó.
+
+**Incidencia QA-002 — espera prematura en el test funcional de configuración del storefront:**
+- La prueba `scripts/test-admin-storefront-settings.mjs` guardaba la plantilla `editorial`; el guardado y la persistencia tras recargar el Admin sí fueron correctos.
+- La comprobación del catálogo público esperaba que `#catalog-count` contuviera `productos`. El marcador inicial `Cargando productos…` también cumplía esa condición, por lo que se evaluaba el atributo de plantilla antes de recibir/aplicar el GET `/api/catalog`.
+- El fallo fue del sincronizador del test, no evidencia de que el Admin hubiera perdido la configuración. El workflow se detuvo en ese paso y las pruebas siguientes quedaron omitidas; por tanto, el bloque no se certificó.
+
+**Reparación aplicada en la rama:**
+- Se agregó `navigateCatalogAndWait(page, navigate)` al test funcional. La función espera el GET inicial `/api/catalog`, valida HTTP 200 y `success: true`, y después espera que el estado visible abandone `Cargando` antes de verificar tema/campaña.
+- Se sustituyeron las tres esperas prematuras: navegación inicial y dos recargas del storefront.
+- Se agregó una prueba de regresión que exige esperar el GET del catálogo, validar éxito y rechazar la antigua condición `includes("productos")`.
+- Commit del test funcional reparado: `305e3f587e447f6e52e624edaf3a451919d2441b`.
+- Commit de la prueba de regresión: `36f673721121ed088c17c5e8e518dd9f9f2f3bac`.
+
+**Re-certificación siguiente:** repetir el workflow completo con el último SHA de la rama. El Bloque 1 permanece **RE-CERTIFICANDO / NO CERTIFICADO** hasta que el test Admin→catálogo y todos los pasos visuales/funcionales posteriores finalicen en éxito. No iniciar Bloque 2 antes de ese resultado.
+
+
+#### CHECKPOINT — Re-certificación del Bloque 1 — 2026-12-08
+
+**Código bajo prueba:** `4169b28eeb1756ea8d6d9d75311d17e75911f9ac`  
+**Rama:** `feature/tienda-jb-block-1-identity`  
+**PR:** [#228](https://github.com/JASBH121101/Perfumer-a-JB/pull/228)  
+**Workflow principal:** [JB Expert QA run 48127202066](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48127202066) — ejecución #2557.  
+**Workflow auxiliar:** [Product Image Framing Tests run 48127202027](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48127202027) — ejecución #634, **SUCCESS**.
+
+**Evidencia verificada al registrar este checkpoint:**
+- Auditoría independiente de dependencias: **SUCCESS**.
+- Suite Node `node --test tests/*.test.mjs`: paso completado correctamente.
+- Pruebas de contrato y migración: **SUCCESS**.
+- Validación de configuración y bundle del Worker mediante dry-run: **SUCCESS**; no hubo despliegue.
+- Auditoría estática del proyecto con JB Expert QA: **SUCCESS**.
+- Instalación de Chromium: **SUCCESS**.
+- Comparación de rendimiento y accesibilidad con Chromium: **SUCCESS**.
+- Medición de la tienda pública con API real, solo GET: **SUCCESS**.
+- Auditoría responsive/accesibilidad del catálogo público: **SUCCESS**.
+- Auditoría responsive/accesibilidad del Admin simulado: **SUCCESS**.
+- Matriz responsive de los siete módulos del Admin: **SUCCESS**.
+- Auditoría funcional de navegación fija del Admin: **SUCCESS**.
+- Auditoría de instalación PWA y fallback offline: **SUCCESS**.
+- Prueba funcional Admin → configuración de tienda → catálogo público (regresión QA-002): **SUCCESS**.
+- Auditoría funcional móvil del Admin: **EN EJECUCIÓN** al registrar este checkpoint.
+- No se habían registrado pasos fallidos en el workflow vigente.
+
+**Incidencias previas y tratamiento:**
+- QA-001: espera prematura del catálogo en la medición real; reparada y cubierta por prueba de regresión.
+- QA-002: espera prematura del catálogo al validar la plantilla desde el Admin; reparada con espera explícita del GET inicial y prueba de regresión. La prueba funcional corregida pasó en la ejecución #2557.
+- Los workflows anteriores cancelados no se consideran certificación. Solo cuenta la ejecución completa del SHA indicado arriba.
+
+**Estado del bloque:** **RE-CERTIFICANDO / NO CERTIFICADO** mientras falten las pruebas funcionales restantes, revisión de evidencias y conclusión exitosa del workflow principal. No iniciar Bloque 2 hasta cerrar este control.
+
+**Seguridad y alcance conservados:** `main` sin cambios; PR sin fusionar; sin migraciones, escrituras en Neon, publicaciones Pages/Worker, cambios de secretos ni despliegues.
+
+
+#### Checkpoint de re-certificación — 2026-12-08 18:13 UTC
+
+**Estado:** RE-CERTIFICANDO; Bloque 1 NO CERTIFICADO.
+
+- Rama: `feature/tienda-jb-block-1-identity`.
+- PR: [#228](https://github.com/JASBH121101/Perfumer-a-JB/pull/228), abierto como draft; sin merge.
+- Commit de código/documentación más reciente al registrar este checkpoint: `1035008bb397ee5bcfed9550780acc5526e18a8b`.
+- Workflow JB Expert QA #2557, run `48127202066`, ejecutado sobre el commit previo `4169b28eeb1756ea8d6d9d75311d17e75911f9ac`: terminó `cancelled`. No constituye certificación.
+- Auditoría independiente de dependencias: `success`.
+- Auditoría estática/visual: pasos de auditoría, Chromium y varios módulos completados; matriz visual de plantillas cancelada y recorridos posteriores omitidos. Evidencia incompleta.
+- Se solicitó reejecutar el job cancelado de auditoría visual (job `147693362408`); solicitud aceptada por GitHub. Resultado final todavía pendiente.
+- No se modificó `main`, Neon, R2, secretos, bindings ni producción. No se fusionó ni desplegó.
+
+**Criterio de salida:** repetir la certificación completa en el HEAD vigente, incluyendo Node, auditoría estática/contratos, bundle Worker sin despliegue, Playwright + Chromium en móvil/escritorio y recorridos afectados. Registrar resultados de cada job. Si el reintento aislado no reactiva los recorridos omitidos o no cubre el HEAD vigente, iniciar una ejecución integral nueva antes de certificar.
+
+**Siguiente paso:** revisar el resultado del job reintentado; reparar cualquier fallo reproducible, actualizar este README y volver a certificar. El Bloque 2 permanece pendiente hasta que el Bloque 1 quede certificado.
+
+
+#### Checkpoint de ejecución integral — 2026-12-08 18:18 UTC
+
+**Estado:** EN CERTIFICACIÓN; Bloque 1 NO CERTIFICADO.
+
+- HEAD de la rama y del PR #228: `868a33bd420bd6e9e6241bbabe6e19757f021408`.
+- Se inició una ejecución integral nueva de JB Expert QA: run `48128380777` (#2559), sobre el HEAD actual. Al registrar este checkpoint continúa `in_progress`.
+- Auditoría independiente de dependencias: en ejecución; instalación Node.js 24 iniciada.
+- Auditoría estática/visual: en ejecución; instalación de dependencias del motor iniciada.
+- Workflow Product Image Framing Tests: run `48128380716` (#636), sobre el mismo HEAD, terminó `success`; pasos de checkout, Node y pruebas de encuadre/Admin/PDF completados.
+- El reintento de la ejecución antigua (#2557) no se usa como evidencia: quedó cancelado al iniciar su segundo intento. La ejecución integral nueva (#2559) es la referencia vigente.
+- No hay autorización ni operación de merge o despliegue. `main`, Neon, R2, secretos y bindings permanecen fuera de alcance.
+
+**Pendiente de certificación:** esperar ambos jobs de JB Expert QA, revisar cada step y sus resultados, confirmar que la matriz Chromium/Playwright de catálogo y Admin móvil/escritorio se ejecutó completa y sin omisiones. Cualquier fallo se registra, corrige y vuelve a probar en una nueva ejecución sobre el HEAD corregido.
+
+**Regla de avance:** Bloque 2 no inicia hasta que el Bloque 1 quede CERTIFICADO. Tras certificación, preparar su checkpoint y PR aislado sin fusionar a `main` sin autorización expresa.
+
+
+#### CHECKPOINT — Bloque 1 certificado / inicio Bloque 2 — 2026-12-08 18:28 UTC
+
+**Bloque 1: CERTIFICADO.**
+
+- Rama certificada: `feature/tienda-jb-block-1-identity`.
+- PR #228: [abierto como draft](https://github.com/JASBH121101/Perfumer-a-JB/pull/228); **no fusionado**.
+- SHA certificado: `4b87cdf0ed8ade4a6abaebeb87723e6a9e23be5a`.
+- JB Expert QA — ejecución #2560: [48128498429](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48128498429), conclusión **SUCCESS**.
+- Auditoría independiente de dependencias: **SUCCESS**.
+- Product Image Framing Tests — ejecución #637 / run `48128498263`: **SUCCESS**.
+- Evidencias publicadas por el workflow: `perfumeria-jb-qa-reports` y `product-image-pdf-a4-evidence`.
+
+**Pruebas críticas aprobadas:**
+- Contratos/migraciones y validación del bundle Worker en dry-run.
+- Auditoría JB Expert QA, comparación Chromium y medición de tienda pública con API real (solo GET).
+- Catálogo público responsive/accesibilidad.
+- Admin simulado responsive/accesibilidad y matriz responsive de los siete módulos.
+- Navegación fija, PWA/offline y configuración de tienda sintética.
+- Auditoría funcional móvil del Admin: navegación, formularios, exportaciones y sesión.
+- Plantillas/campañas, catálogo, contactos, navegación/historial y flujo comercial WhatsApp/PDF.
+- Auditoría visual del catálogo PDF A4.
+
+**Pasos condicionales no ejecutados:** el paso genérico final de auditoría responsive está condicionado en el workflow a `workflow_dispatch` con URL o a un push a `main`; no aplica a esta ejecución `pull_request`. La galería visual completa está condicionada a `workflow_dispatch`. No se consideran fallos ni bloqueos de esta certificación. Los recorridos responsive y móviles específicos del PR sí se ejecutaron y terminaron en éxito.
+
+**Resultado:** Bloque 1 queda certificado sobre el SHA indicado. No se detectó fallo pendiente que requiriera reparación en esta ejecución. No se realizó merge ni despliegue.
+
+#### Bloque 2 — ficha de trabajo / inicio
+
+**Título:** Categorías, plantillas y atributos de producto generalizados.
+
+**Objetivo:** desacoplar el modelo de producto de la perfumería y permitir categorías multicategoría mediante categorías configurables, plantillas y atributos tipados, preservando la compatibilidad con los productos y flujos existentes.
+
+**Alcance inicial:**
+- Auditar el modelo de datos y dominio actual de productos, categorías, tipos/plantillas y validaciones.
+- Identificar dependencias rígidas de perfumes, body mist, sets y decants.
+- Diseñar una taxonomía extensible sin introducir categorías comerciales ficticias ni alterar datos existentes.
+- Definir atributos configurables/tipados por plantilla, con validación explícita y compatibilidad hacia atrás.
+- Mantener lectura y edición de productos existentes; documentar cualquier transformación necesaria antes de aplicarla.
+- Añadir pruebas unitarias/contratos para categorías, plantillas, atributos y compatibilidad de registros actuales.
+
+**Fuera de alcance:**
+- Rediseño del catálogo público y sus filtros/fichas (Bloque 3).
+- Pedidos, carrito, reservas, inventario, pagos y entregas (Bloques 4–9).
+- Migraciones o escrituras en Neon, cambios de R2/bindings/secrets y despliegues; requieren evaluación separada y autorización expresa.
+
+**Criterios de aceptación:**
+1. Las categorías y plantillas no dependen de una lista rígida exclusiva de perfumería.
+2. Cada plantilla declara atributos y reglas de validación verificables.
+3. Los productos actuales se pueden leer y editar sin pérdida ni cambios involuntarios.
+4. Las pruebas cubren categorías nuevas, atributos opcionales/requeridos, valores inválidos y compatibilidad histórica.
+5. JB Expert QA y auditoría de dependencias pasan sobre el HEAD final; fallos corregidos y re-certificados.
+6. README registra decisiones, cambios, resultados y evidencias en cada checkpoint.
+
+**Rama de trabajo:** `feature/tienda-jb-block-2-product-model`, creada desde el SHA certificado del Bloque 1 `4b87cdf0ed8ade4a6abaebeb87723e6a9e23be5a`.
+
+**Estado inicial:** rama creada y ficha de trabajo registrada. Auditoría de código y diseño técnico pendientes. No se ha cambiado código de aplicación ni se han ejecutado migraciones. PR #228 continúa abierto y sin merge; `main` permanece intacta.
+
+
+#### CHECKPOINT — Bloque 2 / primera integración de plantillas — 2026-12-08
+
+**Estado:** IMPLEMENTACIÓN EN CURSO / NO CERTIFICADO. No se ha solicitado ni ejecutado una certificación integral todavía.
+
+- Rama: `feature/tienda-jb-block-2-product-model`.
+- Base: SHA certificado del Bloque 1 `4b87cdf0ed8ade4a6abaebeb87723e6a9e23be5a`.
+- Commit de aplicación más reciente antes de este checkpoint: `f6260381f604aa36c1ef27b1fe51be5205eb01ee`.
+- PR #228 del Bloque 1 continúa abierto como draft, sin fusionar.
+- No se modificó `main`, no se desplegó y no se aplicó ninguna migración a Neon.
+
+**Cambios implementados en esta etapa:**
+1. Nuevo registro de plantillas en `src/domain/product-template-registry.mjs`: normalización de IDs, tipos de dato, opciones, campos requeridos/condicionales, rangos numéricos y proyección pública por allowlist.
+2. Plantilla general `general-products` para productos físicos, ropa, cosméticos, accesorios, electrónica, hogar y calzado; con campos comunes como marca, modelo, condición, talla, color, material, dimensiones, peso, garantía y detalles.
+3. Integración inicial con Admin Engine para seleccionar la plantilla que valida el producto, sin retirar la validación específica de perfumes, body mist, sets y decants.
+4. Las categorías pueden conservar un `templateId`; el Admin incluye selector de plantilla al crear una categoría y genera campos desde las definiciones recibidas en el bootstrap.
+5. El repositorio PostgreSQL incorpora lectura/escritura de definiciones de plantilla y conserva los vínculos de categoría.
+6. Endpoint administrativo protegido `POST /api/admin/product-templates` para registrar definiciones validadas. Las plantillas de sistema se mantienen protegidas contra sobrescritura.
+7. Site Engine y Catalog Application reciben definiciones registradas y proyectan atributos públicos de plantillas generales/custom sin exponer campos privados.
+8. Migración propuesta `migrations/0020_product_templates.sql`: crea el catálogo de plantillas, conserva las cuatro plantillas históricas, agrega el vínculo de plantilla a categorías y amplía el ID de plantilla de producto. **Archivo añadido al repositorio, no ejecutado en Neon.**
+
+**Pruebas añadidas o ampliadas (pendientes de ejecución):**
+- Registro de plantillas: normalización, tipos, opciones, requeridos/condicionales, rangos, campos privados y plantilla general.
+- Admin Engine: creación de productos genéricos/custom, mapeo de categorías a plantillas y rechazo de plantillas inexistentes.
+- Site Engine / Catalog Application: publicación y detalle de productos genéricos con allowlist pública.
+- Repositorio PostgreSQL: lectura y escritura de plantillas custom y protección de plantillas de sistema.
+- Admin UI: selector de plantilla, campos dinámicos y serialización de números, booleanos y listas.
+
+**Riesgos y dependencias por cerrar:**
+- Ejecutar la suite Node y auditar fallos antes de crear la PR de certificación.
+- Revisar contratos de búsqueda SQL, importación/exportación y compatibilidad histórica de productos.
+- Validar la migración en revisión estática y pruebas de contrato; no se debe aplicar sin autorización separada.
+- Crear PR aislada del Bloque 2 después de cerrar la integración y revisión local/estática; la certificación visual/funcional se exigirá en el workflow de PR.
+
+**Siguiente paso:** revisar los cambios integrados del Site Engine y Admin, completar pruebas de regresión y ejecutar JB Expert QA sobre el HEAD resultante. Corregir fallos comprobados, actualizar este README y repetir la certificación. El Bloque 2 sigue abierto y no certificado.
+
+
+#### CHECKPOINT — Bloque 2 / revisión de contratos y compatibilidad — 2026-12-08
+
+**Estado:** IMPLEMENTACIÓN EN CURSO / NO CERTIFICADO.
+
+- Rama: `feature/tienda-jb-block-2-product-model`.
+- HEAD de aplicación revisado para este checkpoint: `81ff41cf0f18c48a42df02ac5ee032ee93780662`.
+- PR del Bloque 1 #228 continúa abierto y sin merge.
+- No se realizaron despliegues, escrituras en Neon/R2 ni cambios en `main`.
+
+**Ajustes adicionales cerrados en esta ronda:**
+- El Site Engine publica productos genéricos/custom mediante su plantilla registrada y aplica el allowlist de campos públicos.
+- Los campos declarados privados por una plantilla siguen privados aunque exista una definición de campo duplicada que pretenda marcarlos como públicos o buscables.
+- La búsqueda del catálogo recibe claves de búsqueda de plantillas generales y custom, además de los cuatro tipos históricos de perfumería.
+- El formulario dinámico del Admin serializa números, booleanos, fechas y multiselección con el tipo esperado por el servidor.
+- Se preservaron explícitamente los controles estáticos de disponibilidad `availabilityMode` y `availability` que viven fuera del editor dinámico.
+- El Admin valida que el `templateId` de la categoría coincida con la plantilla seleccionada al registrar el producto.
+- El registro de plantillas rechaza fechas ISO imposibles y claves duplicadas en campos de extensión.
+- La caché PWA del Admin se elevó a `perfumeria-jb-admin-shell-v72`; los módulos Admin, storefront y PDF que consumen opciones de catálogo tienen URL de versión actualizada. Se agregó `/assets/catalog-options.js` a la precaché de la PWA.
+
+**Pruebas añadidas/extendidas (todavía pendientes de ejecutar en CI):**
+- `tests/product-template-registry.test.mjs`: esquema, opciones, campos requeridos, fechas, rangos y allowlist pública.
+- `tests/admin-engine.test.mjs`: productos generales y custom, asignación y coherencia de plantillas.
+- `tests/site-engine.test.mjs`: proyección pública general/custom y exclusión de campos privados en DTO y búsqueda.
+- `tests/catalog-application.test.mjs`: recorrido de producto multicategoría en catálogo, detalle y bootstrap Admin.
+- `tests/postgres-catalog-repository.test.mjs`: persistencia, lectura y protección de plantillas de sistema.
+- `tests/catalog-options.test.mjs` y `tests/admin-form.test.mjs`: selector de plantilla, mapeo de categorías y serialización dinámica.
+- Se actualizaron las expectativas de versiones de activos y caché PWA en las pruebas relacionadas.
+
+**Pendiente antes de certificar:**
+1. Ejecutar la suite completa y resolver los fallos reproducibles.
+2. Confirmar contratos del Worker y repositorio con la migración propuesta, sin aplicarla a Neon.
+3. Ejecutar JB Expert QA y sus auditorías responsive/visuales en una PR de trabajo aislada.
+4. Registrar los resultados, SHA y evidencias finales en este README.
+
+**Alcance de seguridad:** la migración `0020_product_templates.sql` solo está versionada en la rama; no se ha aplicado. No hubo cambios en `main`, producción, Neon, R2, secretos o bindings. El Bloque 2 permanece **NO CERTIFICADO**.
+
+
+#### CHECKPOINT — Bloque 2 / primer ciclo CI y reparación de pruebas — 2026-12-08
+
+**Estado:** RE-CERTIFICANDO / NO CERTIFICADO.
+
+- Primer SHA verificado por CI: `1b1780744c07d51e17597d7a0e3c42492b6f289f`.
+- JB Expert QA run `48136319106`: dependencia independiente completada **SUCCESS**; el job integral seguía ejecutándose al revisar.
+- Product Image Framing and PDF unit tests run `48136319209`: **FAILURE** en `tests/admin-form.test.mjs`.
+- Smoke-test de API run `48136319141`: **SUCCESS**.
+- El log identificó dos aserciones desactualizadas del test Admin: una esperaba la antigua firma de `getTemplateCategories` sin las plantillas recibidas en el bootstrap; otra exigía el literal `type==="date"`, aunque el renderer admite fecha mediante la lista de tipos de input permitidos.
+- Corrección aplicada solo en `tests/admin-form.test.mjs`: las aserciones ahora verifican la firma dinámica que acepta `data.productTemplates` y la expresión real `inputType=["text","number","date"].includes(type)`. No se cambió la funcionalidad para satisfacer una expectativa de test incorrecta.
+- Commit de reparación: `4f5f72655d79f92ef82f685eefa9bb0285fa9fde`.
+- HEAD al redactar este checkpoint: `4f5f72655d79f92ef82f685eefa9bb0285fa9fde`.
+
+**Siguiente control:** verificar nueva ejecución automática sobre el HEAD reparado; revisar el resultado completo de Product Image Framing/PDF y del job integral JB Expert QA. Si aparece un defecto reproducible de aplicación, corregirlo y volver a certificar. No marcar el Bloque 2 como aprobado mientras falte un job obligatorio o existan pruebas fallidas/omitidas.
+
+**Protección de alcance:** PR #229 y PR auxiliar #230 siguen abiertos en draft; sin merge. La migración `0020_product_templates.sql` sigue sin ejecutarse. Sin escrituras en Neon/R2, sin despliegue y sin modificaciones a `main`.
+
+
+#### CHECKPOINT — Bloque 2 / reparación de superposición del asesor — 2026-12-08
+
+**Estado:** REPARACIÓN APLICADA / CERTIFICACIÓN PENDIENTE.
+
+- Ejecución integral revisada: JB Expert QA run `48136652949`, PR auxiliar #230, HEAD de merge evaluado `77dffb59c7c6985e2c48d1743bf73b19c91c4963` (incluye el HEAD de aplicación `aaa9174635150700c52e145d4fe86bb62acdd293`).
+- La suite principal terminó **FAILURE** en `scripts/audit-storefront-variants.mjs`: una superposición del botón flotante Asesor JB con `#availability-filter-wrap`, plantilla `classic`, campaña `none`, viewport desktop, tema light.
+- Comprobaciones previas satisfactorias: auditoría estática, contratos/migración, Worker dry-run, Chromium, rendimiento/accesibilidad, medición API solo GET, catálogo responsive, Admin responsive, matriz de siete módulos, navegación fija, PWA, configuración sintética y auditoría funcional móvil del Admin (59 checks, 0 fallos).
+- Las pruebas posteriores al fallo visual quedaron omitidas; por tanto, la ejecución no certifica el Bloque 2.
+- Causa técnica abordada: el control de obstrucción del botón Asesor se ejecutaba al cargar, al hacer scroll y al redimensionar, pero no observaba las mutaciones/reflujos asíncronos del catálogo que pueden mover los filtros después de la comprobación inicial.
+- Reparación: se añadió un `MutationObserver` limitado a `#catalogo` para volver a programar la comprobación cuando cambian nodos, visibilidad, clases o estilos de controles del catálogo. La lógica existente sigue ocultando el botón cuando invade un control o acción de producto; no se desactiva la auditoría ni se modifica su criterio.
+- Se versionó la URL de `styles.css` en `public/index.html` para evitar reutilizar una caché anterior.
+- Esta reparación está en la rama del Bloque 2; requiere una nueva ejecución integral de QA sobre el nuevo HEAD.
+- Sin cambios en `main`, sin merge, sin despliegue, sin escrituras en Neon/R2 y sin aplicación de migraciones.
+
+
+#### CHECKPOINT — Bloque 2 / reparación de expectativas de caché en pruebas — 2026-12-08
+
+**Estado:** REPARACIÓN DE PRUEBAS APLICADA / CERTIFICACIÓN PENDIENTE.
+
+- Segunda ejecución integral: JB Expert QA run `48138980696` — **FAILURE** en el paso 8 (pruebas de contrato/migración). Auditoría de dependencias: **SUCCESS**.
+- Pruebas de imagen/PDF run `48138981079`: **FAILURE**. Smoke test API run `48138980704`: **SUCCESS**.
+- Los dos fallos reportaron las mismas cuatro aserciones obsoletas en `tests/admin-form.test.mjs`, `tests/catalog-pdf.test.mjs` y `tests/public-storefront-experience.test.mjs`: esperaban la versión anterior `20261207-catalog-heading-availability-v1` de `styles.css`, aunque la URL se actualizó intencionalmente a `20261208-advisor-obstruction-observer-v1` para invalidar la caché tras la reparación del botón flotante.
+- Se actualizaron únicamente esas cuatro expectativas para validar la versión vigente del activo. No se alteró el comportamiento de la aplicación ni se relajaron criterios de QA.
+- La suite unitaria reportó 157 aprobadas y 4 fallidas; las cuatro correspondían a esas referencias de versión.
+- La auditoría visual completa quedó omitida al detenerse el workflow en el paso 8. La reparación del observador aún no tiene certificación visual confirmada.
+- Próximo paso: ejecutar nuevamente las suites y JB Expert QA sobre el nuevo HEAD; comprobar explícitamente que la matriz visual de plantillas/campañas y las auditorías responsive/funcionales/PDF se completen sin fallos ni omisiones.
+- PR #229/#230 permanecen sin fusionar. Sin cambios a `main`, sin despliegue, sin escrituras en Neon/R2 y sin aplicar `0020_product_templates.sql`.
+
+#### CHECKPOINT — Bloque 2 / reparación de superposición Asesor JB en escritorio — 2026-12-08
+
+**Estado:** REPARACIÓN APLICADA / NUEVA CERTIFICACIÓN PENDIENTE.
+
+- JB Expert QA run `48139644273` sobre SHA `2c4280c8ac2bbc710d060013a1f7d4aef28f4b06`: falló en la matriz visual de plantillas/campañas.
+- Fallo reproducible: el botón flotante Asesor JB se superponía a `#availability-filter-wrap` en plantilla `classic`, campaña `none`, escritorio, tema oscuro. Las auditorías funcionales previas, incluida la auditoría móvil Admin (59/59), pasaron.
+- La comprobación de obstrucción ya ocultaba el botón en la mayoría de escenarios, pero esta combinación de escritorio dejó el botón visible en el borde inferior derecho, coincidiendo con el filtro de disponibilidad.
+- Corrección aplicada en `public/assets/styles.css`: en viewports de escritorio (ancho mínimo 901px), el botón Asesor JB se ubica en el borde inferior izquierdo para despejar la fila de filtros alineada a la derecha. No se deshabilitó ni relajó la auditoría visual.
+- Se actualizó el identificador de caché del CSS en `public/index.html` a `20261208-advisor-desktop-clearance-v1`.
+- Commit CSS: `9285466aa558594a42e9b4c3a74edb8108abbb6e`.
+- Commit de versión de activo y checkpoint: se registrará al completar esta actualización.
+- Siguiente paso: ejecutar nuevamente JB Expert QA y la suite de imagen/PDF sobre el HEAD actualizado; confirmar que la matriz visual completa y las pruebas posteriores terminen sin fallos ni omisiones.
+
+**Protección de alcance:** PR #229/#230 continúan abiertas en draft y sin fusionar. Sin despliegue, sin cambios a `main`, sin escrituras en Neon/R2 y sin aplicar la migración `0020_product_templates.sql`.
+
+#### CHECKPOINT — Bloque 2 / actualización de expectativas tras el cambio de caché — 2026-12-08
+
+**Estado:** REPARACIÓN DE PRUEBAS APLICADA / CERTIFICACIÓN PENDIENTE.
+
+- El workflow integral iniciado tras la reparación visual evaluó el HEAD `bec8f06fa22f8277bcc947c2de9afe1c571fca8c`; la auditoría JB Expert QA seguía en curso al revisar.
+- Product Image Framing Tests run `48141073206`: **FAILURE**, 157/161 pruebas aprobadas y 4 fallidas. Las cuatro fallas eran expectativas obsoletas de la URL de caché CSS anterior, no fallos funcionales: una en `tests/admin-form.test.mjs`, una en `tests/catalog-pdf.test.mjs` y dos en `tests/public-storefront-experience.test.mjs`.
+- Se actualizaron las cuatro expectativas para validar `styles.css?v=20261208-advisor-desktop-clearance-v1`, que corresponde al activo actual. No se relajaron criterios de producto ni QA.
+- Commits de actualización: `3e8041cf55800efe0ae32b78b5604e809c3cac28`, `05d35c4bb66c13bae862b25199d734f560b04b23`, `3d2ce996c8b8eccbcdddaabe7f498c7821cc48b1`.
+- Próximo paso: volver a ejecutar la suite de imagen/PDF y la certificación JB Expert QA sobre el HEAD con las cuatro expectativas actualizadas. La matriz visual debe confirmar que el asesor ya no se superpone a los filtros en escritorio y tema oscuro.
+
+**Protección de alcance:** PR #229/#230 siguen abiertas en draft y sin fusionar. Sin despliegue, sin cambios a `main`, sin escrituras en Neon/R2 y sin aplicar `0020_product_templates.sql`.
+
+#### CHECKPOINT — Bloque 2 / alineación de auditoría de creación de categorías — 2026-12-08
+
+**Estado:** ASSERTION DE QA CORREGIDA / RECERTIFICACIÓN PENDIENTE.
+
+- JB Expert QA run `48141225315` terminó **FAILURE** en `scripts/audit-admin-catalog-settings.mjs`, después de completar las pruebas de contrato, Worker, JB Expert QA, Chromium, rendimiento/accesibilidad, auditoría responsive, matriz de módulos Admin, PWA y matriz visual de catálogo.
+- El flujo real de Admin ya crea categorías enviando `{ name, templateId }` y confirma con el mensaje `Categoría creada con su plantilla de producto.`; el formulario `public/admin/index.html` incluye el selector `#category-template`.
+- La auditoría estaba esperando el texto antiguo `Categoría creada.`, que ya no coincide con el mensaje vigente. Los logs confirman que la operación POST de categoría se realizó y que el fallo ocurrió únicamente al esperar el texto obsoleto.
+- Se actualizó la aserción de Playwright para esperar el mensaje real del flujo actual. No se modificó el comportamiento de producción ni se relajó el criterio funcional.
+- Commit de reparación de QA: `d40c540b9f0c9205f5762af4001131ac595761be`.
+- Siguiente paso: ejecutar de nuevo la certificación sobre este HEAD y exigir que continúen las pruebas de navegación/historial, pedido WhatsApp/PDF, responsive/accesibilidad y PDF A4. Bloque 2 no se declara certificado hasta completar todo con éxito.
+
+**Protección de alcance:** PR #229/#230 permanecen abiertas en draft y sin merge. Sin despliegue, sin cambios a `main`, sin escrituras en Neon/R2 y sin aplicar `0020_product_templates.sql`.
+
+
+#### CHECKPOINT — Política de recertificación selectiva — 2026-12-08
+
+**Estado:** POLÍTICA DE TRABAJO DOCUMENTADA / BLOQUE 2 EN CERTIFICACIÓN.
+
+- A partir de este checkpoint, cuando una certificación falle, se debe identificar el job, step o suite exacta que falló, recuperar sus logs y corregir la causa raíz.
+- Después de la reparación, ejecutar únicamente el job, parte o workflow afectado, siempre que sus dependencias y el alcance de la corrección permitan una validación aislada. No repetir automáticamente todo el trabajo ni la certificación completa del bloque por un fallo localizado.
+- Si la corrección afecta componentes compartidos, contratos, migraciones, configuración global o invalida resultados previos, ejecutar además las pruebas de regresión estrictamente relacionadas. La certificación integral completa se reserva para cambios que realmente la requieran o para el cierre final del bloque.
+- Reutilizar resultados exitosos que sigan siendo válidos para el mismo HEAD y el mismo contexto de prueba; no volver a ejecutar suites aprobadas sin una razón técnica concreta.
+- Actualizar este README con el fallo, causa, reparación, job/suite reejecutada y evidencia del resultado. Evitar commits de documentación innecesarios que disparen pipelines repetidos.
+- No marcar un bloque como certificado hasta que todos sus criterios obligatorios estén cubiertos por resultados vigentes y satisfactorios.
+
+**Ejecución vigente al registrar este checkpoint:** JB Expert QA run `48143558589`, SHA `eb7052a92d0537063c825236a2fe41350439706f`. Dependencias, contratos/migraciones, Worker dry-run, auditoría estática, rendimiento/accesibilidad, medición de tienda API GET-only, auditorías responsive/funcionales Admin y catálogo, matriz visual y flujo comercial finalizaron en **SUCCESS**. La auditoría visual A4 del catálogo PDF seguía en ejecución al último sondeo. Product Image Framing Tests run `48143558709` y Production API smoke run `48143558561`: **SUCCESS**.
+
+**Protección de alcance:** no fusionar PR #229/#230, no desplegar, no modificar `main`, no ejecutar migraciones en Neon ni escribir en Neon/R2 sin autorización explícita.
+
+
+#### CIERRE DE CERTIFICACIÓN — Bloque 2 — 2026-12-08
+
+**Estado:** CERTIFICACIÓN INTEGRAL APROBADA.
+
+- JB Expert QA run `48143558589`, SHA evaluado `eb7052a92d0537063c825236a2fe41350439706f`: **SUCCESS**. Los dos jobs terminaron correctamente; incluida la auditoría visual A4 PDF que estaba pendiente en el checkpoint anterior.
+- Product Image Framing Tests run `48143558709`: **SUCCESS**.
+- Production API smoke test run `48143558561`: **SUCCESS**.
+- Las auditorías obligatorias de contratos/migraciones, Worker dry-run, QA estático, dependencias, rendimiento/accesibilidad, responsive, Admin, catálogo, matriz de plantillas/campañas, navegación, flujo comercial WhatsApp/PDF y PDF A4 finalizaron sin fallos.
+- Política de recertificación selectiva documentada en este README. Commit de documentación: `8402fc74ccb8e8ca39bb9e75144330279566aecb`.
+
+**Bloque 2 certificado.** Esto no autoriza fusión ni despliegue: PR #229/#230 siguen sin fusionar; no se modifica `main`; migración `0020_product_templates.sql` no aplicada; sin escrituras en Neon/R2.
+
+
+#### CHECKPOINT — Revalidación integral del HEAD de Bloque 2 — 2026-12-08
+
+**Estado:** QA INTEGRAL APROBADO SOBRE HEAD `bfa2e9c4cacc65e731d9f78c958483d7b6f0f205`; checkpoint documental posterior requiere su propia revalidación.
+
+- JB Expert QA run `48144921611` (#2578): **SUCCESS** sobre el HEAD indicado.
+- Auditoría independiente de dependencias: **SUCCESS**.
+- Contratos/migraciones y Worker dry-run: **SUCCESS**.
+- Chromium, rendimiento/accesibilidad y medición de storefront mediante GET: **SUCCESS**.
+- Catálogo responsive y Admin responsive: **SUCCESS**.
+- Matriz responsive de siete módulos Admin: **SUCCESS**.
+- Navegación fija, PWA y auditoría funcional móvil del Admin: **SUCCESS**.
+- Matriz visual de plantillas/campañas, auditoría funcional del catálogo, navegación/historial y flujo comercial WhatsApp/PDF: **SUCCESS**.
+- Auditoría visual PDF A4, publicación de evidencias PDF A4 y reportes QA: **SUCCESS**.
+- Product Image Framing/PDF run `48144921777` (#655): **SUCCESS**.
+- Smoke test permitido (API CORS + Access, sin escrituras): run `48144921725` (#1312): **SUCCESS**.
+- Artefactos del run integral: `perfumeria-jb-qa-reports` y `product-image-pdf-a4-evidence`, ambos publicados y no expirados.
+- Los pasos genéricos `Ejecutar auditoría responsive y accesibilidad` y `Publicar galería visual completa bajo demanda` quedaron `skipped`; son pasos opcionales duplicados. Las verificaciones específicas requeridas de responsive, Admin, móvil, PDF A4 y reportes sí finalizaron en SUCCESS. No hubo pasos requeridos pendientes, omitidos, cancelados o fallidos.
+- PR #229 continúa abierta, sin merge. PR auxiliar #230 continúa abierta, sin merge.
+- La migración `0020_product_templates.sql` permanece sin aplicar. Sin cambios a `main`, sin despliegues, sin escrituras en Neon/R2 ni cambios a secretos o bindings.
+
+**Control final:** este checkpoint documental crea un nuevo HEAD; por política, no se transfiere automáticamente la certificación de `bfa2e9c`. Debe comprobarse la ejecución integral y las suites independientes sobre el commit documental resultante antes de cerrar #230 o iniciar el siguiente bloque.

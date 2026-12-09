@@ -207,13 +207,30 @@ async function runSample(browser, variant, viewport, iteration) {
     if (message.type() === "error") consoleErrors.push(message.text());
   });
 
+  // Capture the initial catalog response explicitly before navigation. The
+  // placeholder "Cargando productos…" contains the word "productos", so a
+  // loose text match can otherwise finish before the first API response arrives.
+  const initialCatalogResponsePromise = page.waitForResponse((response) => {
+    const url = new URL(response.url());
+    return response.request().method() === "GET" &&
+      url.pathname === "/api/catalog" &&
+      !url.searchParams.has("q");
+  }, { timeout: 45000 });
+
   const startedAt = Date.now();
   await page.goto(siteUrl.href, { waitUntil: "domcontentloaded", timeout: 45000 });
+  const initialCatalogResponse = await initialCatalogResponsePromise;
+  const initialCatalogPayload = await initialCatalogResponse.json().catch(() => ({}));
+  if (initialCatalogResponse.status() !== 200 || initialCatalogPayload?.success !== true) {
+    throw new Error(
+      "Initial catalog API did not return a successful response: HTTP " +
+      initialCatalogResponse.status()
+    );
+  }
   await page.waitForFunction(() => {
-    const count = document.querySelector("#catalog-count")?.textContent || "";
-    return /productos|no disponible/iu.test(count);
+    const count = document.querySelector("#catalog-count")?.textContent?.trim() || "";
+    return Boolean(count) && !/cargando/iu.test(count);
   }, null, { timeout: 25000 });
-  await page.waitForTimeout(250);
   await Promise.all(pendingParsers);
 
   const initialCatalog = apiResponses.find((item) =>
@@ -244,7 +261,12 @@ async function runSample(browser, variant, viewport, iteration) {
   });
 
   await page.locator("#product-grid").scrollIntoViewIfNeeded();
-  await page.waitForTimeout(700);
+  // Allow candidate catalog rendering and remote media requests to complete;
+  // a fixed 700 ms delay can sample the page while images are still pending.
+  await page.waitForFunction(() => {
+    const images = [...document.querySelectorAll("#product-grid img")];
+    return images.length === 0 || images.every((image) => image.complete);
+  }, null, { timeout: 15000 }).catch(() => {});
   const imageStats = await page.locator("#product-grid img").evaluateAll((images) => ({
     total: images.length,
     loaded: images.filter((image) => image.complete && image.naturalWidth > 0).length,

@@ -4,6 +4,7 @@ import { DEFAULT_CATALOG_SETTINGS, normalizeCatalogSettings, normalizeStockLowTh
 import { DEFAULT_CURRENCY_SETTINGS, normalizeCurrencySettings } from "../domain/currency-settings.mjs";
 import { calculateInventoryRotationMetrics } from "../domain/inventory-rotation.mjs";
 import { calculateInventoryReplenishment } from "../domain/inventory-replenishment.mjs";
+import { normalizeProductTemplateDefinition } from "../domain/product-template-registry.mjs";
 const PRODUCT_SELECT = `
   SELECT
     p.id, p.sku, p.name, p.slug, p.template_category_id, p.catalog_category_id,
@@ -225,15 +226,70 @@ export class PostgresCatalogRepository {
 
   async listCategories() {
     const rows = await this.queryAll(
-      "SELECT id, name, slug, is_active, sort_order FROM catalog_categories ORDER BY sort_order ASC, lower(name) ASC",
+      "SELECT id, name, slug, template_id, is_active, sort_order FROM catalog_categories ORDER BY sort_order ASC, lower(name) ASC",
     );
     return rows.map(row => ({
       id: String(row.id),
       name: row.name,
       slug: row.slug,
+      templateId: row.template_id ?? null,
       isActive: asBoolean(row.is_active),
       sortOrder: Number(row.sort_order ?? 0),
     }));
+  }
+
+  async listProductTemplates() {
+    const rows = await this.queryAll(
+      `SELECT id, name, version, product_types_json, groups_json, is_active, is_system
+       FROM product_templates
+       ORDER BY is_system DESC, lower(name) ASC, id ASC`,
+    );
+    return rows.map(row => ({
+      id: String(row.id),
+      name: String(row.name),
+      version: Number(row.version ?? 1),
+      productTypes: parseJson(row.product_types_json, [], "template product types"),
+      groups: parseJson(row.groups_json, [], "template groups"),
+      isActive: asBoolean(row.is_active),
+      isSystem: asBoolean(row.is_system),
+    }));
+  }
+
+  async saveProductTemplate(input) {
+    const template = normalizeProductTemplateDefinition(input);
+    const existing = await this.queryFirst(
+      "SELECT is_system FROM product_templates WHERE id = ?",
+      [template.id],
+    );
+    if (existing && asBoolean(existing.is_system)) {
+      throw new TypeError("System product templates are read-only");
+    }
+    const nowValue = this.clock();
+    const now = (nowValue instanceof Date ? nowValue : new Date(nowValue)).toISOString();
+    await this.queryRun(
+      `INSERT INTO product_templates
+         (id, name, version, product_types_json, groups_json, is_active, is_system, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?)
+       ON CONFLICT(id) DO UPDATE SET
+         name = excluded.name,
+         version = excluded.version,
+         product_types_json = excluded.product_types_json,
+         groups_json = excluded.groups_json,
+         is_active = excluded.is_active,
+         updated_at = excluded.updated_at
+       WHERE product_templates.is_system = 0`,
+      [
+        template.id,
+        template.name,
+        template.version,
+        JSON.stringify(template.productTypes),
+        JSON.stringify(template.groups),
+        input.isActive === false ? 0 : 1,
+        now,
+        now,
+      ],
+    );
+    return (await this.listProductTemplates()).find(item => item.id === template.id) ?? null;
   }
 
   async listFieldDefinitions() {
@@ -2335,17 +2391,19 @@ export class PostgresCatalogRepository {
       throw new TypeError("A validated category is required");
     }
     await this.queryRun(`
-      INSERT INTO catalog_categories (id, name, slug, is_active, sort_order)
-      VALUES (?, ?, ?, ?, ?)
+      INSERT INTO catalog_categories (id, name, slug, template_id, is_active, sort_order)
+      VALUES (?, ?, ?, ?, ?, ?)
       ON CONFLICT(id) DO UPDATE SET
         name = excluded.name,
         slug = excluded.slug,
+        template_id = excluded.template_id,
         is_active = excluded.is_active,
         sort_order = excluded.sort_order
     `, [
       String(category.id),
       String(category.name),
       String(category.slug),
+      String(category.templateId ?? "general-products"),
       category.isActive === false ? 0 : 1,
       Number.isInteger(category.sortOrder) ? category.sortOrder : 0,
     ]);
@@ -2354,7 +2412,7 @@ export class PostgresCatalogRepository {
 
   async getCategory(categoryId) {
     const row = await this.queryFirst(
-      "SELECT id, name, slug, is_active, sort_order FROM catalog_categories WHERE id = ?",
+      "SELECT id, name, slug, template_id, is_active, sort_order FROM catalog_categories WHERE id = ?",
       [String(categoryId)],
     );
     if (!row) return null;
@@ -2362,6 +2420,7 @@ export class PostgresCatalogRepository {
       id: String(row.id),
       name: row.name,
       slug: row.slug,
+      templateId: row.template_id ?? null,
       isActive: asBoolean(row.is_active),
       sortOrder: Number(row.sort_order ?? 0),
     };

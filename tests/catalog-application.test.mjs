@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createCatalogApplication } from "../src/application/catalog-application.mjs";
+import { GENERAL_PRODUCT_TEMPLATE_DEFINITION } from "../src/domain/product-template-registry.mjs";
 
 function createMemoryRepository() {
   const state = {
@@ -272,4 +273,52 @@ test("Admin inventory updates are reflected by fresh public catalogue and detail
   catalog = await application.getPublicCatalog();
   assert.equal(catalog.products[0].availability, "out_of_stock");
   assert.equal(catalog.products[0].maxOrderQuantity, 0);
+});
+
+
+test("catalog application serves generic products and includes template definitions in Admin bootstrap", async () => {
+  const repository = createMemoryRepository();
+  repository.state.categories.push({
+    id: "category-clothing",
+    name: "Ropa",
+    slug: "ropa",
+    templateId: "general-products",
+    isActive: true,
+    sortOrder: 1,
+  });
+  repository.state.products.push({
+    id: "shirt-001",
+    sku: "JB-ROP-001",
+    name: "Camiseta JB",
+    slug: "camiseta-jb",
+    categoryId: "general-products",
+    catalogCategoryId: "category-clothing",
+    productType: "clothing",
+    description: "Camiseta de algodón",
+    status: "published",
+    attributes: { brand: "JB", model: "Classic", size: "M", condition: "Nuevo", internalCode: "PRIVATE" },
+    images: [{ path: "media/camiseta.webp" }],
+    tags: ["ropa"],
+    prices: { USD: 29 },
+    price: { amount: 29, currency: "USD" },
+    stockQuantity: 3,
+    purchaseCost: 12,
+    purchaseCostCurrencyCode: "USD",
+  });
+  repository.listProductTemplates = async () => [structuredClone(GENERAL_PRODUCT_TEMPLATE_DEFINITION)];
+
+  const application = createCatalogApplication({ repository });
+  const catalog = await application.getPublicCatalog({ filters: { q: "Camiseta" } });
+  assert.equal(catalog.total, 1);
+  assert.equal(catalog.products[0].categoryName, "Ropa");
+  assert.equal(catalog.products[0].attributes.brand, "JB");
+  assert.equal(catalog.products[0].attributes.size, "M");
+  assert.equal(catalog.products[0].attributes.internalCode, undefined);
+
+  const detail = await application.getPublicProduct("camiseta-jb");
+  assert.equal(detail.productType, "clothing");
+  assert.equal(detail.attributes.internalCode, undefined);
+
+  const bootstrap = await application.getAdminBootstrapData();
+  assert.equal(bootstrap.productTemplates[0].id, "general-products");
 });

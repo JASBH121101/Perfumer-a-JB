@@ -45,6 +45,7 @@ on:
   pull_request:
     branches:
       - main
+      - "feature/tienda-jb-block-1-identity"
       - "feature/dashboard-inventory-kpis"
       - "feature/inventory-type-chart"
       - "feature/inventory-stock-alerts"

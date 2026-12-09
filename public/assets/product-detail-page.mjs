@@ -145,7 +145,7 @@ export function initializeProductDetailPage(dependencies) {
               images.map((src, index) => '<button class="detail-gallery-thumb' + (index === 0 ? ' is-active' : '') + '" type="button" data-product-image-index="' + index + '" aria-label="Ver foto ' + (index + 1) + '" aria-pressed="' + (index === 0 ? 'true' : 'false') + '"><img src="' + escapeHtml(src) + '" alt="" width="180" height="180" loading="lazy"></button>').join("") +
             '</div>' : "") +
         '</div>'
-        : '<div class="detail-gallery detail-gallery-empty" role="img" aria-label="Fotografía del perfume no disponible"><span>PERFUMERÍA JB</span></div>';
+        : '<div class="detail-gallery detail-gallery-empty" role="img" aria-label="Fotografía del producto no disponible"><span>PERFUMERÍA JB</span></div>';
       const notesMarkup = noteGroups.length
         ? '<section class="product-olfactory-notes" aria-labelledby="product-notes-title"><h2 id="product-notes-title">Notas olfativas</h2><div class="product-olfactory-note-grid">' +
           noteGroups.map(item => '<div class="product-olfactory-note"><span>' + item.label + '</span><p>' + escapeHtml(item.value) + '</p></div>').join("") +
@@ -155,8 +155,8 @@ export function initializeProductDetailPage(dependencies) {
       $("#product-detail").innerHTML =
         '<div class="product-detail-layout">' +
           '<div class="product-detail-media">' + gallery + '</div>' +
-          '<section class="product-detail-summary" aria-label="Información del perfume">' +
-            '<p class="eyebrow">' + escapeHtml(getCatalogCategoryLabel(product.categoryName) || "Fragancia") + '</p>' +
+          '<section class="product-detail-summary" aria-label="Información del producto">' +
+            '<p class="eyebrow">' + escapeHtml(getCatalogCategoryLabel(product.categoryName) || "Producto") + '</p>' +
             '<h1 id="product-page-title" class="detail-title">' + escapeHtml(product.name) + '</h1>' +
             (product.attributes?.commercialFamily ? '<p class="product-inspiration detail-product-inspiration">' + escapeHtml(product.attributes.commercialFamily) + '</p>' : "") +
             (inspiration ? '<p class="product-inspiration detail-product-inspiration">' + escapeHtml(inspiration) + '</p>' : "") +

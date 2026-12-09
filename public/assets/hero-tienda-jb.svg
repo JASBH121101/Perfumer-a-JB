@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 440" role="img" aria-labelledby="title desc">
+<title id="title">Calidad, elegancia y selección</title><desc id="desc">Presentación de la tienda JB con identidad oscura y detalles dorados.</desc>
+<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#090807"/><stop offset=".52" stop-color="#21180f"/><stop offset="1" stop-color="#080706"/></linearGradient><radialGradient id="glow"><stop stop-color="#8b642c" stop-opacity=".3"/><stop offset="1" stop-color="#080706" stop-opacity="0"/></radialGradient><linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f5e6bd"/><stop offset=".48" stop-color="#d6ad53"/><stop offset="1" stop-color="#9d6c17"/></linearGradient></defs>
+<rect width="1000" height="440" fill="url(#bg)"/><ellipse cx="720" cy="210" rx="430" ry="300" fill="url(#glow)"/>
+<circle cx="750" cy="220" r="170" fill="none" stroke="url(#gold)" stroke-opacity=".42"/><circle cx="750" cy="220" r="138" fill="none" stroke="url(#gold)" stroke-opacity=".22"/>
+<path d="M0 0H150L0 150ZM1000 440H850L1000 290Z" fill="url(#gold)" opacity=".22"/>
+<g text-anchor="middle"><text x="500" y="155" fill="#f7edda" font-family="Georgia,serif" font-size="64" letter-spacing="3">JB</text><path d="M410 180H590" stroke="url(#gold)" stroke-width="2"/><text x="500" y="250" fill="#fff8ed" font-family="Georgia,serif" font-size="42">Calidad, elegancia</text><text x="500" y="305" fill="url(#gold)" font-family="Georgia,serif" font-size="48" font-style="italic">y selección.</text><text x="500" y="350" fill="#cfc2b2" font-family="Arial,sans-serif" font-size="18" letter-spacing="3">DESCUBRÍ NUESTRA SELECCIÓN</text></g>
+</svg>

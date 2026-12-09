@@ -3,6 +3,7 @@ export const TEMPLATE_CATEGORY_META = Object.freeze([
   Object.freeze({ id: "body-mist", name: "Body mist" }),
   Object.freeze({ id: "sets", name: "Sets" }),
   Object.freeze({ id: "decants", name: "Decants" }),
+  Object.freeze({ id: "general-products", name: "Productos generales" }),
 ]);
 
 const CATALOG_CATEGORY_LABELS = Object.freeze({
@@ -87,47 +88,62 @@ export function isCategoryActive(category) {
   return category?.isActive !== false && category?.is_active !== false && category?.active !== false;
 }
 
-export function getTemplateIdForCatalogCategory(category) {
+export function getTemplateIdForCatalogCategory(category, productTemplates = []) {
   const slug = String(category?.slug || "").toLocaleLowerCase("es");
   const name = String(category?.name || "").toLocaleLowerCase("es");
   const value = (slug + " " + name).normalize("NFD").replace(/[\u0300-\u036f]/gu, "");
+  const explicitTemplateId = String(category?.templateId ?? category?.template_id ?? "").trim();
+  const registeredIds = new Set([
+    ...TEMPLATE_CATEGORY_META.map(template => template.id),
+    ...(Array.isArray(productTemplates) ? productTemplates.map(template => String(template?.id || "")) : []),
+  ]);
+  if (explicitTemplateId && registeredIds.has(explicitTemplateId)) return explicitTemplateId;
   if (TEMPLATE_CATEGORY_META.some(template => template.id === slug)) return slug;
   if (/body[\s-]?mist|bruma corporal|body[\s-]?spray/u.test(value)) return "body-mist";
   if (/\bsets?\b|estuches?/u.test(value)) return "sets";
   if (/decants?|muestras? fraccionadas?/u.test(value)) return "decants";
-  return "perfumes";
+  if (/perfumes?|fragrance|fragancia/u.test(value)) return "perfumes";
+  return "general-products";
 }
 
-export function getTemplateCategories(categories, selectedId = null) {
+export function getTemplateCategories(categories, selectedId = null, productTemplates = []) {
   if (!Array.isArray(categories)) return [];
   return categories.flatMap(category => {
     const active = isCategoryActive(category);
     const selected = String(category.id) === String(selectedId || "")
       || String(category.slug || "") === String(selectedId || "");
     if (!active && !selected) return [];
-    const templateId = getTemplateIdForCatalogCategory(category);
-    const template = TEMPLATE_CATEGORY_META.find(item => item.id === templateId);
+    const templateId = getTemplateIdForCatalogCategory(category, productTemplates);
+    const template = TEMPLATE_CATEGORY_META.find(item => item.id === templateId)
+      || productTemplates.find(item => String(item?.id) === templateId);
     return [{
+      ...(template || {}),
       id: templateId,
       templateId,
-      name: getCatalogCategoryLabel(category.name || category.slug || template?.name || "Perfumes"),
+      name: getCatalogCategoryLabel(category.name || category.slug || template?.name || "Productos"),
       catalogCategoryId: String(category.id),
       active,
     }];
   });
 }
 
-export function getActiveTemplateTypeOptions(categories) {
+export function getActiveTemplateTypeOptions(categories, productTemplates = []) {
   const seen = new Set();
-  return getTemplateCategories(categories)
+  return getTemplateCategories(categories, null, productTemplates)
     .filter(category => category.active && !seen.has(category.templateId) && seen.add(category.templateId))
     .map(category => {
-      const template = TEMPLATE_CATEGORY_META.find(item => item.id === category.templateId);
+      const template = TEMPLATE_CATEGORY_META.find(item => item.id === category.templateId)
+        || productTemplates.find(item => String(item?.id) === category.templateId);
       return { id: category.templateId, name: template?.name || category.name };
     })
-    .sort((a, b) =>
-      TEMPLATE_CATEGORY_META.findIndex(item => item.id === a.id) -
-      TEMPLATE_CATEGORY_META.findIndex(item => item.id === b.id));
+    .sort((a, b) => {
+      const aIndex = TEMPLATE_CATEGORY_META.findIndex(item => item.id === a.id);
+      const bIndex = TEMPLATE_CATEGORY_META.findIndex(item => item.id === b.id);
+      if (aIndex < 0 && bIndex < 0) return a.name.localeCompare(b.name, "es");
+      if (aIndex < 0) return 1;
+      if (bIndex < 0) return -1;
+      return aIndex - bIndex;
+    });
 }
 
 export function getVisibleCatalogCategories(categories, selectedId = null) {

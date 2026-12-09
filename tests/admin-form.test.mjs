@@ -126,7 +126,7 @@ test("product editor exposes one Tipo selector and keeps catalog category as a h
 });
 
 test("Tipo is populated from every active catalog category and keeps the template mapping hidden", () => {
-  assert.match(source, /getTemplateCategories\(data\.categories,selectedCatalogCategoryId\)/u);
+  assert.match(source, /getTemplateCategories\(data\.categories,selectedCatalogCategoryId,data\.productTemplates\)/u);
   assert.match(source, /data-template-id=/u);
   assert.match(source, /category\.catalogCategoryId/u);
   assert.match(source, /category\.templateId/u);
@@ -225,7 +225,7 @@ test("public advisor dialog floats over the catalogue and Admin dashboard remain
   assert.ok(adminStyles.includes(".pdf-export-panel{margin:10px 0 14px;padding:12px"));
 });
 test("storefront requests the current compact responsive stylesheet", () => {
-  assert.ok(storefrontMarkup.includes("styles.css?v=20261207-catalog-heading-availability-v1"));
+  assert.ok(storefrontMarkup.includes("styles.css?v=20261208-advisor-desktop-clearance-v1"));
 });
 
 
@@ -261,4 +261,21 @@ test("PDF prepares and frames loaded product photos before enabling print", () =
   assert.ok(source.includes("waitWithTimeout(image.decode(), 8000)"), "PDF image decoding has a bounded safe fallback");
   assert.ok(source.includes("{ timeoutMs: 5000 }"), "PDF framing analysis cannot indefinitely block printing");
   assert.ok(source.includes("controller.abort()"), "A stalled image-analysis request is cancelled");
+});
+
+
+test("Admin category creation can select a product template and dynamic fields support typed values", () => {
+  assert.match(adminMarkup, /id="category-template"[^>]*aria-label="Plantilla de producto"/u);
+  assert.match(source, /getTemplateCategories\(data\.categories,selectedCatalogCategoryId,data\.productTemplates\)/u);
+  assert.match(source, /resolveTemplateFieldTuples\(categoryId\)/u);
+  assert.match(source, /resolveTemplateProductTypes\(categoryId\)/u);
+  assert.match(source, /type==="multiselect"/u);
+  assert.match(source, /type==="boolean"/u);
+  assert.match(source, /inputType=\["text","number","date"\]\.includes\(type\)/u);
+  assert.match(source, /fieldType==="number"/u);
+  assert.match(source, /fieldType==="multiselect"/u);
+  assert.match(source, /fieldType==="boolean"/u);
+  assert.match(source, /for\(const systemKey of \["availabilityMode","availability"\]\)/u);
+  assert.match(source, /JSON\.stringify\(payload\)/u);
+  assert.match(source, /body:JSON\.stringify\(\{name,templateId\}\)/u);
 });

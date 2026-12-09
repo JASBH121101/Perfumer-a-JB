@@ -155,7 +155,7 @@ test("Admin editor and public catalog both invoke the shared framing helper", as
   const sharingStyles = readFileSync(new URL("../public/assets/catalog-sharing.css", import.meta.url), "utf8");
   assert.ok(sharingStyles.includes(".product-image-lightbox[open]"));
   assert.ok(sharingStyles.includes(".product-image-frame>img"));
-  assert.ok(adminHtml.includes("admin-v2.js?v=20261206-smart-inventory-f3-f4-v1"));
+  assert.ok(adminHtml.includes("admin-v2.js?v=20261208-product-template-dynamic-v1"));
   assert.ok(storeHtml.includes("store.js?v=20261207-availability-filter-v1"));
   assert.ok(storefront.includes('import { initializeCatalogCommercialUI } from "./catalog-commercial-ui.mjs?v=20261206-jb-analytics-g2-v2";'));
   assert.doesNotMatch(commercialUi, /catalog-pdf\.js/u, "public storefront must not load the PDF generator");

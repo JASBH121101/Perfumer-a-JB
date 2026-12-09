@@ -11,6 +11,7 @@ import {
   getProductTypeHelp,
   getProductTypeLabel,
   getTemplateCategories,
+  getTemplateIdForCatalogCategory,
   getActiveTemplateTypeOptions,
   getVisibleCatalogCategories,
 } from "../public/assets/catalog-options.js";
@@ -141,4 +142,26 @@ test("PDF type filters expose only active template categories and deduplicate ma
   assert.deepEqual(activeTypes.map(item => item.id), ["perfumes", "body-mist"]);
   assert.deepEqual(activeTypes.map(item => item.name), ["Perfumes", "Body mist"]);
   assert.ok(!activeTypes.some(item => item.id === "sets" || item.id === "decants"));
+});
+
+
+test("catalog categories can bind to registered templates and unknown categories use the general template", () => {
+  const templates = [{
+    id: "clothing",
+    name: "Ropa",
+    productTypes: ["clothing"],
+    groups: [{ id: "apparel", name: "Prenda", fields: [
+      { key: "size", label: "Talla", type: "select", options: ["S", "M", "L"], required: true },
+    ] }],
+  }];
+  const clothing = {
+    id: "cat-clothing", name: "Ropa", slug: "ropa", templateId: "clothing", isActive: true,
+  };
+  const generic = { id: "cat-electronics", name: "Electrónica", slug: "electronica", isActive: true };
+  assert.equal(getTemplateIdForCatalogCategory(clothing, templates), "clothing");
+  assert.equal(getTemplateIdForCatalogCategory(generic, templates), "general-products");
+  const options = getTemplateCategories([clothing, generic], null, templates);
+  assert.deepEqual(options.map(item => item.templateId), ["clothing", "general-products"]);
+  assert.deepEqual(getActiveTemplateTypeOptions([clothing, generic], templates).map(item => item.id),
+    ["general-products", "clothing"]);
 });

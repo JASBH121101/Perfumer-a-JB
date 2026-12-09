@@ -48,6 +48,28 @@ const toLocalInput = (date) => {
 const startDate = new Date(now.getTime() - 60 * 60 * 1000);
 const endDate = new Date(now.getTime() + 2 * 60 * 60 * 1000);
 
+async function navigateCatalogAndWait(page, navigate) {
+  const catalogResponsePromise = page.waitForResponse((response) => {
+    const url = new URL(response.url());
+    return response.request().method() === "GET" &&
+      url.pathname === "/api/catalog" &&
+      !url.searchParams.has("q");
+  }, { timeout: 30000 });
+
+  await navigate();
+  const response = await catalogResponsePromise;
+  assert.equal(response.status(), 200, "Public catalog API must respond successfully");
+  const payload = await response.json();
+  assert.equal(payload?.success, true, "Public catalog API must return success");
+
+  await page.waitForFunction(() => {
+    const count = document.querySelector("#catalog-count")?.textContent?.trim() || "";
+    return Boolean(count) && !/cargando/iu.test(count);
+  }, null, { timeout: 25000 });
+
+  return payload;
+}
+
 await mkdir(screenshotRoot, { recursive: true });
 const browser = await chromium.launch({ headless: true });
 try {
@@ -120,8 +142,9 @@ try {
   check("Settings persist across a full Admin page reload in the isolated server process");
 
   const storefrontPage = await context.newPage();
-  await storefrontPage.goto(baseUrl.href, { waitUntil: "domcontentloaded" });
-  await storefrontPage.waitForFunction(() => document.querySelector("#catalog-count")?.textContent?.includes("productos"));
+  await navigateCatalogAndWait(storefrontPage, () =>
+    storefrontPage.goto(baseUrl.href, { waitUntil: "domcontentloaded" })
+  );
   assert.equal(await storefrontPage.locator("body").getAttribute("data-storefront-template"), "editorial");
   assert.equal(await storefrontPage.locator("body").getAttribute("data-storefront-campaign"), "mothers-day");
   assert.equal(await storefrontPage.locator("#storefront-campaign-title").textContent(), "Día de la Madre");
@@ -140,8 +163,9 @@ try {
   assert.equal(disabledSettingsResponse.settings.storefront.template, "editorial");
   assert.equal(disabledSettingsResponse.settings.storefront.campaignId, "mothers-day");
   assert.equal(disabledSettingsResponse.settings.storefront.campaignEnabled, false);
-  await storefrontPage.reload({ waitUntil: "domcontentloaded" });
-  await storefrontPage.waitForFunction(() => document.querySelector("#catalog-count")?.textContent?.includes("productos"));
+  await navigateCatalogAndWait(storefrontPage, () =>
+    storefrontPage.reload({ waitUntil: "domcontentloaded" })
+  );
   assert.equal(await storefrontPage.locator("body").getAttribute("data-storefront-template"), "editorial");
   assert.equal(await storefrontPage.locator("body").getAttribute("data-storefront-campaign"), "none");
   assert.equal(await storefrontPage.locator("#storefront-campaign-banner").isHidden(), true);
@@ -161,8 +185,9 @@ try {
   await page.locator("#storefront-custom-campaign-name").fill("Aniversario JB QA");
   await page.locator("#save-storefront-settings").click();
   await page.getByText("Diseño guardado. La tienda pública aplicará la plantilla y la campaña según el calendario.").waitFor({ timeout: 10000 });
-  await storefrontPage.reload({ waitUntil: "domcontentloaded" });
-  await storefrontPage.waitForFunction(() => document.querySelector("#catalog-count")?.textContent?.includes("productos"));
+  await navigateCatalogAndWait(storefrontPage, () =>
+    storefrontPage.reload({ waitUntil: "domcontentloaded" })
+  );
   assert.equal(await storefrontPage.locator("body").getAttribute("data-storefront-campaign"), "custom");
   assert.equal(await storefrontPage.locator("#storefront-campaign-title").textContent(), "Aniversario JB QA");
   check("Custom campaign name is persisted and rendered as text in the public campaign banner");

@@ -1,4 +1,5 @@
 import { normalizeStorefrontSettings, resolvePublicStorefrontSettings } from "../domain/storefront-settings.mjs";
+import { normalizeProductTemplateDefinition } from "../domain/product-template-registry.mjs";
 import { normalizeCatalogSettings } from "../domain/catalog-settings.mjs";
 import { DEFAULT_CURRENCY_SETTINGS, normalizeCurrencySettings } from "../domain/currency-settings.mjs";
 import { buildFragranceAdvice } from "../advisor/fragrance/advisor.mjs";
@@ -800,6 +801,14 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
       return createAdminCategory({ repository, input, idFactory });
     },
 
+    async saveProductTemplate(input) {
+      if (typeof repository.saveProductTemplate !== "function") {
+        throw new Error("Product template persistence is not available in this repository");
+      }
+      const template = normalizeProductTemplateDefinition(input);
+      return repository.saveProductTemplate({ ...template, isActive: input?.isActive !== false });
+    },
+
     async setCategoryActive(categoryId, isActive) {
       return updateAdminCategoryStatus({ repository, categoryId, isActive });
     },
@@ -807,16 +816,20 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
     async getPublicCatalog({ filters = {}, locale = "es", pageSize = 12 } = {}) {
       const currentTime = typeof clock === "function" ? clock() : new Date();
       if (typeof repository.getPublicCatalogPage === "function") {
-        const [categories, contacts, fieldDefinitions, settings] = await Promise.all([
+        const [categories, contacts, fieldDefinitions, settings, productTemplates] = await Promise.all([
           repository.listCategories(),
           repository.listBusinessContacts(),
           repository.listFieldDefinitions(),
           repository.getCatalogSettings(),
+          typeof repository.listProductTemplates === "function" ? repository.listProductTemplates() : Promise.resolve([]),
         ]);
-        const templateCategories = ["perfumes", "body-mist", "sets", "decants"];
+        const templateCategories = [...new Set([
+          "perfumes", "body-mist", "sets", "decants", "general-products",
+          ...productTemplates.map(template => String(template.id)),
+        ])];
         const searchableKeysByCategory = Object.fromEntries(templateCategories.map(categoryId => [
           categoryId,
-          getPublicSearchableKeys(categoryId, fieldDefinitions, locale),
+          getPublicSearchableKeys(categoryId, fieldDefinitions, locale, productTemplates),
         ]));
         const page = await repository.getPublicCatalogPage({
           filters,
@@ -844,6 +857,7 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
           slug: product.slug || String(product.id),
           photosEnabled: settings.photosEnabled,
           locale,
+          productTemplates,
         })).filter(Boolean).map(({ contacts: _contacts, ...product }) => product);
         const contactProjection = buildPublicCatalog({
           products: [],
@@ -853,6 +867,7 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
           photosEnabled: settings.photosEnabled,
           locale,
           pageSize: 1,
+          productTemplates,
         });
         return {
           products: projectedProducts,
@@ -872,12 +887,13 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
         };
       }
 
-      const [products, categories, contacts, fieldDefinitions, settings] = await Promise.all([
+      const [products, categories, contacts, fieldDefinitions, settings, productTemplates] = await Promise.all([
         repository.listProducts(),
         repository.listCategories(),
         repository.listBusinessContacts(),
         repository.listFieldDefinitions(),
         repository.getCatalogSettings(),
+        typeof repository.listProductTemplates === "function" ? repository.listProductTemplates() : Promise.resolve([]),
       ]);
       return {
         ...buildPublicCatalog({
@@ -889,6 +905,7 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
           photosEnabled: settings.photosEnabled,
           locale,
           pageSize,
+          productTemplates,
         }),
         storefront: resolvePublicStorefrontSettings(settings.storefront, currentTime),
       };
@@ -896,12 +913,13 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
 
     async getPublicProduct(slug, { locale = "es" } = {}) {
       if (typeof repository.getPublicProductBySlug === "function") {
-        const [product, categories, contacts, fieldDefinitions, settings] = await Promise.all([
+        const [product, categories, contacts, fieldDefinitions, settings, productTemplates] = await Promise.all([
           repository.getPublicProductBySlug(slug),
           repository.listCategories(),
           repository.listBusinessContacts(),
           repository.listFieldDefinitions(),
           repository.getCatalogSettings(),
+          typeof repository.listProductTemplates === "function" ? repository.listProductTemplates() : Promise.resolve([]),
         ]);
         return getPublicProductDetail({
           products: product ? [product] : [],
@@ -911,14 +929,16 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
           slug,
           photosEnabled: settings.photosEnabled,
           locale,
+          productTemplates,
         });
       }
-      const [products, categories, contacts, fieldDefinitions, settings] = await Promise.all([
+      const [products, categories, contacts, fieldDefinitions, settings, productTemplates] = await Promise.all([
         repository.listProducts(),
         repository.listCategories(),
         repository.listBusinessContacts(),
         repository.listFieldDefinitions(),
         repository.getCatalogSettings(),
+        typeof repository.listProductTemplates === "function" ? repository.listProductTemplates() : Promise.resolve([]),
       ]);
       return getPublicProductDetail({
         products,
@@ -928,6 +948,7 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
         slug,
         photosEnabled: settings.photosEnabled,
         locale,
+        productTemplates,
       });
     },
 
@@ -1335,12 +1356,13 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
     },
 
     async getAdminBootstrapData() {
-      const [products, categories, currencies, fieldDefinitions, settings, contacts, currencySettings] = await Promise.all([
+      const [products, categories, currencies, fieldDefinitions, settings, contacts, currencySettings, productTemplates] = await Promise.all([
         repository.listProducts(), repository.listCategories(), repository.listEnabledCurrencies(),
         repository.listFieldDefinitions(), repository.getCatalogSettings(), repository.listBusinessContacts(),
         typeof repository.getCurrencySettings==="function" ? repository.getCurrencySettings() : Promise.resolve({...DEFAULT_CURRENCY_SETTINGS}),
+        typeof repository.listProductTemplates === "function" ? repository.listProductTemplates() : Promise.resolve([]),
       ]);
-      return { products, categories, currencies, fieldDefinitions, settings, contacts, currencySettings };
+      return { products, categories, currencies, fieldDefinitions, productTemplates, settings, contacts, currencySettings };
     },
   });
 }

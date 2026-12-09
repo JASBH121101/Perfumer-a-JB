@@ -1,9 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { GENERAL_PRODUCT_TEMPLATE_DEFINITION } from "../src/domain/product-template-registry.mjs";
 import {
   buildPublicCatalog,
   buildWhatsAppUrl,
   getPublicProductDetail,
+  getPublicSearchableKeys,
 } from "../src/engines/site-engine.mjs";
 
 const categories = [
@@ -266,4 +268,110 @@ test("public type facet filters combine with category and text search and ignore
   assert.equal(stale.selectedSegment, "");
   assert.equal(stale.total, 1);
   assert.deepEqual(stale.segments.map(item => item.id), ["classification:inspiracion"]);
+});
+
+
+test("public site engine projects general products from their registered field allowlist", () => {
+  const clothingCategory = {
+    id: "cat-clothing", name: "Ropa", slug: "ropa", isActive: true, sortOrder: 0,
+    templateId: "general-products",
+  };
+  const clothing = {
+    id: "shirt-001",
+    slug: "camiseta-jb",
+    name: "Camiseta JB",
+    categoryId: "general-products",
+    catalogCategoryId: "cat-clothing",
+    productType: "clothing",
+    status: "published",
+    description: "Camiseta de algodón",
+    attributes: {
+      brand: "JB",
+      model: "Classic",
+      size: "M",
+      condition: "Nuevo",
+      color: "Negro",
+      internalSupplierCode: "PRIVATE-001",
+    },
+    price: { amount: 29, currency: "USD" },
+    prices: { USD: 29 },
+    stockQuantity: 3,
+    images: [{ path: "media/camiseta.webp" }],
+    tags: ["ropa"],
+  };
+  const result = buildPublicCatalog({
+    products: [clothing],
+    categories: [clothingCategory],
+    productTemplates: [GENERAL_PRODUCT_TEMPLATE_DEFINITION],
+    filters: { q: "camiseta" },
+  });
+  assert.equal(result.total, 1);
+  assert.equal(result.products[0].categoryName, "Ropa");
+  assert.equal(result.products[0].productType, "clothing");
+  assert.equal(result.products[0].attributes.brand, "JB");
+  assert.equal(result.products[0].attributes.size, "M");
+  assert.equal(result.products[0].attributes.internalSupplierCode, undefined);
+
+  const detail = getPublicProductDetail({
+    products: [clothing],
+    categories: [clothingCategory],
+    productTemplates: [GENERAL_PRODUCT_TEMPLATE_DEFINITION],
+    slug: "camiseta-jb",
+  });
+  assert.equal(detail.name, "Camiseta JB");
+  assert.equal(detail.attributes.internalSupplierCode, undefined);
+});
+
+
+test("template-private fields cannot be exposed or searched through duplicate custom field definitions", () => {
+  const template = {
+    id: "apparel",
+    name: "Ropa",
+    version: 1,
+    productTypes: ["clothing"],
+    groups: [{ id: "apparel-details", name: "Prenda", fields: [
+      { key: "brand", label: "Marca", type: "text", searchable: true },
+      { key: "internalSupplierCode", label: "Código de proveedor", type: "text", showPublic: false, searchable: true },
+    ] }],
+  };
+  const fieldDefinitions = [{
+    key: "internalSupplierCode",
+    categoryId: "apparel",
+    type: "text",
+    showPublic: true,
+    searchable: true,
+  }];
+  const product = {
+    id: "shirt-private",
+    slug: "shirt-private",
+    name: "Polo",
+    categoryId: "apparel",
+    catalogCategoryId: "cat-apparel",
+    productType: "clothing",
+    status: "published",
+    attributes: { brand: "JB", internalSupplierCode: "SUP-SECRET" },
+    images: [],
+    tags: [],
+    stockQuantity: 1,
+  };
+  const catalogCategory = {
+    id: "cat-apparel", name: "Ropa", slug: "ropa", templateId: "apparel", isActive: true,
+  };
+  const result = buildPublicCatalog({
+    products: [product],
+    categories: [catalogCategory],
+    fieldDefinitions,
+    productTemplates: [template],
+  });
+  assert.equal(result.products.length, 1);
+  assert.equal(result.products[0].attributes.internalSupplierCode, undefined);
+  assert.equal(getPublicSearchableKeys("apparel", fieldDefinitions, "es", [template]).includes("internalSupplierCode"), false);
+  const privateSearch = buildPublicCatalog({
+    products: [product],
+    categories: [catalogCategory],
+    fieldDefinitions,
+    productTemplates: [template],
+    filters: { q: "SUP-SECRET" },
+  });
+  assert.equal(privateSearch.total, 0);
 });

@@ -3,6 +3,11 @@ import {
   getNexoraPerfumeryTemplate,
   projectNexoraPublicProduct,
 } from "./nexora/index.mjs";
+import {
+  GENERAL_PRODUCT_TEMPLATE_DEFINITION,
+  normalizeProductTemplateDefinition,
+  projectProductTemplateAttributes,
+} from "../domain/product-template-registry.mjs";
 
 const ACTIVE_STATUSES = new Set(["active", "published"]);
 const MAX_PUBLIC_ORDER_QUANTITY = 20;
@@ -41,8 +46,15 @@ function publicCommercialSegment(product) {
   return { id: "classification:" + slugify(classification), label };
 }
 
-function categoryDefinition(categoryId, locale) {
-  return getNexoraPerfumeryTemplate(locale).categories.find(item => item.id === categoryId) ?? null;
+function categoryDefinition(categoryId, locale, productTemplates = []) {
+  const fragranceTemplate = getNexoraPerfumeryTemplate(locale).categories.find(item => item.id === categoryId);
+  if (fragranceTemplate) return fragranceTemplate;
+  if (categoryId === GENERAL_PRODUCT_TEMPLATE_DEFINITION.id) {
+    return normalizeProductTemplateDefinition(GENERAL_PRODUCT_TEMPLATE_DEFINITION);
+  }
+  const template = productTemplates.find(item => String(item?.id) === String(categoryId) && item?.isActive !== false);
+  if (!template) return null;
+  return normalizeProductTemplateDefinition(template);
 }
 
 function findCatalogCategory(product, categories) {
@@ -53,8 +65,9 @@ function findCatalogCategory(product, categories) {
   return null;
 }
 
-function publicAttributes(product, fieldDefinitions, templateProduct) {
+function publicAttributes(product, fieldDefinitions, templateProduct, templateDefinition) {
   const attributes = { ...(templateProduct.attributes || {}) };
+  const templateKeys = new Set((templateDefinition?.groups || []).flatMap(group => group.fields.map(field => field.key)));
   const customDefinitions = fieldDefinitions
     .filter(definition => {
       const key = definition.key ?? definition.fieldKey ?? definition.field_key;
@@ -63,6 +76,7 @@ function publicAttributes(product, fieldDefinitions, templateProduct) {
       return typeof key === "string" &&
         (categoryId == null || String(categoryId) === String(product.categoryId)) &&
         isPublic !== false &&
+        !templateKeys.has(key) &&
         !Object.prototype.hasOwnProperty.call(attributes, key);
     });
   for (const definition of customDefinitions) {
@@ -72,8 +86,11 @@ function publicAttributes(product, fieldDefinitions, templateProduct) {
   return attributes;
 }
 
-function searchableKeys(categoryId, fieldDefinitions, locale) {
-  const category = categoryDefinition(categoryId, locale);
+function searchableKeys(categoryId, fieldDefinitions, locale, productTemplates = []) {
+  const category = categoryDefinition(categoryId, locale, productTemplates);
+  const templateKeys = new Set(category
+    ? category.groups.flatMap(group => group.fields).map(field => field.key)
+    : []);
   const base = category
     ? category.groups.flatMap(group => group.fields)
       .filter(field => field.showPublic && field.searchable)
@@ -84,7 +101,7 @@ function searchableKeys(categoryId, fieldDefinitions, locale) {
     const categoryKey = definition.categoryId ?? definition.category_id;
     const searchable = definition.searchable ?? definition.isSearchable ?? definition.is_searchable;
     const isPublic = definition.showPublic ?? definition.isPublic ?? definition.is_public;
-    if (typeof key === "string" && searchable === true && isPublic !== false &&
+    if (typeof key === "string" && !templateKeys.has(key) && searchable === true && isPublic !== false &&
       (categoryKey == null || String(categoryKey) === String(categoryId))) base.push(key);
   }
   return [...new Set(base)];
@@ -112,13 +129,33 @@ function publicProduct(product, {
   fieldDefinitions = [],
   photosEnabled = true,
   locale = "es",
+  productTemplates = [],
 } = {}) {
   if (!product || !ACTIVE_STATUSES.has(product.status ?? "active")) return null;
-  const templateProduct = projectNexoraPublicProduct(product, locale);
+  const legacyTemplateIds = new Set(["perfumes", "body-mist", "sets", "decants"]);
+  const template = categoryDefinition(product.categoryId, locale, productTemplates);
+  if (!template || !Array.isArray(template.productTypes) || !template.productTypes.includes(product.productType)) return null;
+  let templateProduct;
+  if (legacyTemplateIds.has(String(product.categoryId))) {
+    templateProduct = projectNexoraPublicProduct(product, locale);
+  } else {
+    templateProduct = {
+      id: product.id,
+      name: product.name,
+      categoryId: product.categoryId,
+      productType: product.productType,
+      description: product.description ?? "",
+      ...(product.price ? { price: structuredClone(product.price) } : {}),
+      attributes: projectProductTemplateAttributes(product.attributes || {}, template),
+      images: structuredClone(product.images ?? []),
+      tags: [...(product.tags ?? [])],
+      status: product.status ?? "published",
+    };
+  }
   if (!templateProduct) return null;
   const catalogCategory = findCatalogCategory(product, categories);
   if (product.catalogCategoryId != null && !catalogCategory) return null;
-  const templateCategory = categoryDefinition(product.categoryId, locale);
+  const templateCategory = template;
   const images = photosEnabled ? (templateProduct.images || []) : [];
   const publicProduct = {
     id: product.id,
@@ -131,7 +168,7 @@ function publicProduct(product, {
     productType: templateProduct.productType,
     price: templateProduct.price ?? null,
     prices: priceList(product),
-    attributes: publicAttributes(product, fieldDefinitions, templateProduct),
+    attributes: publicAttributes(product, fieldDefinitions, templateProduct, template),
     images,
     tags: templateProduct.tags,
     isFeatured: Boolean(product.isFeatured ?? product.is_featured),
@@ -200,6 +237,7 @@ export function buildPublicCatalog({
   photosEnabled = true,
   locale = "es",
   pageSize = 12,
+  productTemplates = [],
 } = {}) {
   if (!Array.isArray(products) || !Array.isArray(categories) || !Array.isArray(contacts)) {
     throw new TypeError("products, categories and contacts must be arrays");
@@ -218,7 +256,7 @@ export function buildPublicCatalog({
   const normalizedQuery = normalizeText(query);
 
   const projected = products
-    .map(product => publicProduct(product, { categories, fieldDefinitions, photosEnabled, locale }))
+    .map(product => publicProduct(product, { categories, fieldDefinitions, photosEnabled, locale, productTemplates }))
     .filter(Boolean);
   const availableCategories = categories
     .filter(isActiveCategory)
@@ -258,7 +296,7 @@ export function buildPublicCatalog({
     if (availabilityFilter && product.availability !== availabilityFilter) return false;
     if (!normalizedQuery) return true;
     const sourceProduct = products.find(item => String(item.id) === String(product.id));
-    const keys = searchableKeys(sourceProduct?.categoryId, fieldDefinitions, locale);
+    const keys = searchableKeys(sourceProduct?.categoryId, fieldDefinitions, locale, productTemplates);
     const values = [product.name, product.description, ...keys.map(key => product.attributes[key])];
     return values.some(value => {
       if (Array.isArray(value)) return value.some(item => normalizeText(item).includes(normalizedQuery));
@@ -301,13 +339,14 @@ export function getPublicProductDetail({
   slug,
   photosEnabled = true,
   locale = "es",
+  productTemplates = [],
 } = {}) {
   if (typeof slug !== "string" || !slug.trim()) return null;
   const product = products.find(item =>
     item && (item.slug === slug || String(item.id) === slug) &&
     ACTIVE_STATUSES.has(item.status ?? "active"));
   if (!product) return null;
-  const projected = publicProduct(product, { categories, fieldDefinitions, photosEnabled, locale });
+  const projected = publicProduct(product, { categories, fieldDefinitions, photosEnabled, locale, productTemplates });
   if (!projected) return null;
   return {
     ...projected,
@@ -331,4 +370,6 @@ export function getSiteEngineInfo() {
   });
 }
 
-export { searchableKeys as getPublicSearchableKeys };
+export function getPublicSearchableKeys(categoryId, fieldDefinitions = [], locale = "es", productTemplates = []) {
+  return searchableKeys(categoryId, fieldDefinitions, locale, productTemplates);
+}
