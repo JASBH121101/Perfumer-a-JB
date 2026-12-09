@@ -7,7 +7,7 @@ import { PostgresOrderDeliveryRepository, DeliveryConflictError } from "../platf
 import { PostgresPublicOrderPaymentRepository, PublicOrderPaymentConflictError } from "../platform/postgres-public-order-payment-repository.mjs";
 import { PostgresAfterSalesPolicyRepository } from "../platform/postgres-after-sales-policy-repository.mjs";
 import { PostgresAdminStaffRepository, AdminStaffConflictError } from "../platform/postgres-admin-staff-repository.mjs";
-import { canAccessAdminRoute, normalizeAdminStaffInput } from "../domain/admin-rbac.mjs";
+import { canAccessAdminRoute, hasAdminPermission, normalizeAdminStaffInput } from "../domain/admin-rbac.mjs";
 import { InventoryStockConflictError } from "../domain/inventory-errors.mjs";
 import { NeonDatabase } from "../platform/neon-database.mjs";
 import { checkOwnerAuthRateLimit, checkPublicCatalogRateLimit, checkPublicAnalyticsRateLimit, checkPublicAdvisorRateLimit, checkPublicMediaRateLimit, checkPublicOrderRateLimit } from "./security-guard.mjs";
@@ -1053,7 +1053,23 @@ async function handleAdmin(request, url, application, database, now, env) {
   }
 
   if (pathname === "/api/admin/bootstrap-data" && request.method === "GET") {
-    return json({ success: true, ...await application.getAdminBootstrapData() });
+    const data = await application.getAdminBootstrapData();
+    const canCatalog = hasAdminPermission(session, "catalog.read");
+    const canSettings = hasAdminPermission(session, "settings.read");
+    const canSales = hasAdminPermission(session, "sales.read");
+    return json({
+      success: true,
+      products: canCatalog ? data.products : [],
+      categories: canCatalog ? data.categories : [],
+      currencies: data.currencies,
+      fieldDefinitions: canCatalog ? data.fieldDefinitions : [],
+      productTemplates: canCatalog ? data.productTemplates : [],
+      settings: data.settings,
+      contacts: canSettings ? data.contacts : [],
+      currencySettings: canSettings || canSales
+        ? data.currencySettings
+        : { baseCurrency: "NIO", usdToNioRate: null },
+    });
   }
   if (pathname === "/api/admin/product-templates" && request.method === "POST") {
     assertSameOrigin(request, url, env);
