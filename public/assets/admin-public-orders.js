@@ -90,7 +90,9 @@ function escapeHtml(value) {
   })[character]);
 }
 const PAYMENT_METHOD_LABELS = Object.freeze({
-  cash: "Efectivo", transfer: "Transferencia", card: "Tarjeta", other: "Otro",
+  transfer: "Transferencia",
+  cash: "Efectivo",
+  cash_on_delivery: "Contraentrega",
 });
 function printPaymentReceipt(payment, order) {
   const popup = window.open("", "_blank", "width=720,height=850");
@@ -459,11 +461,13 @@ function renderReservation(reservation) {
   const card = node("section", "public-order-reservation-card");
   card.append(node("h4", "", "Reserva de inventario"));
   if (!reservation) {
-    card.append(node("p", "", "Todavía no hay reserva. Se crea automáticamente al aceptar el pedido y validar existencias."));
+    card.append(node("p", "", "Todavía no hay reserva. Se creará al aceptar el pedido y validar existencias."));
     return card;
   }
   card.append(node("p", "", "Estado: " + (RESERVATION_LABELS[reservation.status] || reservation.status)));
-  card.append(node("p", "", "Vence: " + formatDate(reservation.expiresAt)));
+  card.append(node("p", "muted", reservation.status === "active"
+    ? "Retención manual: no vence automáticamente. Liberá el inventario desde esta bandeja cuando corresponda."
+    : "Registro de reserva sin vencimiento automático."));
   card.append(node("p", "", reservation.items?.length + " producto(s) reservado(s)"));
   const actions = node("div", "public-order-actions");
   const actionButton = (action, label) => {
