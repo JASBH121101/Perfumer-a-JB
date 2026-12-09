@@ -28,7 +28,7 @@
       <p class="eyebrow">CONFIGURACIÓN INICIAL</p><h1>Crear acceso del propietario</h1><p class="muted">Registrá el usuario y la contraseña que usarás para administrar Perfumería JB.</p>
       <form id="setup-form" class="stack-form">
         <label>Nombre del propietario<input name="displayName" type="text" autocomplete="name" required minlength="2" maxlength="100"></label>
-        <label>Nombre de usuario<input name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required minlength="3" maxlength="32" pattern="[A-Za-z0-9._\-]{3,32}"></label>
+        <label>Nombre de usuario<input name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required minlength="3" maxlength="32" pattern="[A-Za-z0-9._\x2d]{3,32}"></label>
         <label>Crear contraseña<span class="password-field"><input id="setup-secret" name="password" type="password" autocomplete="new-password" required minlength="8" maxlength="128"><button class="password-toggle" type="button" data-visibility-target="setup-secret" aria-controls="setup-secret" aria-pressed="false">Mostrar</button></span></label>
         <label>Confirmar contraseña<span class="password-field"><input id="setup-secret-confirmation" name="passwordConfirmation" type="password" autocomplete="new-password" required minlength="8" maxlength="128"><button class="password-toggle" type="button" data-visibility-target="setup-secret-confirmation" aria-controls="setup-secret-confirmation" aria-pressed="false">Mostrar</button></span></label>
         <button class="button button-dark" type="submit">Crear mi acceso</button><p id="setup-message" class="form-message" role="status"></p>
@@ -37,7 +37,7 @@
     <section id="login-panel" class="login-panel" hidden>
       <p class="eyebrow">ACCESO PRIVADO</p><h1>Panel de administración</h1><p class="muted">Acceso exclusivo del propietario de Perfumería JB.</p>
       <form id="login-form" class="stack-form">
-        <label>Nombre de usuario<input name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" inputmode="text" required minlength="3" maxlength="32" pattern="[A-Za-z0-9._\-]{3,32}"></label>
+        <label>Nombre de usuario<input name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" inputmode="text" required minlength="3" maxlength="32" pattern="[A-Za-z0-9._\x2d]{3,32}"></label>
         <label>Contraseña<span class="password-field"><input id="login-secret" name="password" type="password" autocomplete="current-password" required minlength="8" maxlength="128"><button class="password-toggle" type="button" data-visibility-target="login-secret" aria-controls="login-secret" aria-pressed="false">Mostrar</button></span></label>
         <label class="checkbox-row login-remember-row"><input id="login-remember-me" name="rememberMe" type="checkbox"> Recordar mi sesión en este dispositivo</label>
         <p class="muted login-remember-note">Activá esta opción solo en un dispositivo personal. El acceso se conservará hasta que desactives esta opción o cerrés sesión. Nunca se guarda tu contraseña.</p>
@@ -1121,7 +1121,7 @@
               <div class="card-heading"><div><p class="eyebrow">NUEVO ACCESO</p><h3>Agregar colaborador</h3></div></div>
               <form id="admin-staff-form" class="stack-form">
                 <label>Nombre completo<input name="displayName" required minlength="2" maxlength="100" autocomplete="name"></label>
-                <label>Usuario<input name="username" required minlength="3" maxlength="32" pattern="[A-Za-z0-9._\\x2d]{3,32}" autocapitalize="none" spellcheck="false" autocomplete="username"></label>
+                <label>Usuario<input name="username" required minlength="3" maxlength="32" pattern="[A-Za-z0-9._\x2d]{3,32}" autocapitalize="none" spellcheck="false" autocomplete="username"></label>
                 <label>Correo (opcional)<input name="email" type="email" maxlength="160" autocomplete="email"></label>
                 <label>Contraseña inicial<input name="password" type="password" required minlength="8" maxlength="128" autocomplete="new-password"></label>
                 <label>Rol<select name="roleKey" required><option value="warehouse">Bodega</option><option value="sales">Ventas</option><option value="support">Atención</option><option value="catalog">Catálogo</option><option value="manager">Gerencia</option></select></label>
