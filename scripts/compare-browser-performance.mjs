@@ -128,13 +128,29 @@ async function runSample(browser, variant, surface, viewport, iteration) {
     }));
   }
   if (surface.name === "admin") {
-    await page.waitForFunction((requiresOperationNavigation) => {
-      const dashboard = document.querySelector("#dashboard");
-      const navigation = document.querySelector(".admin-nav");
-      return navigation?.dataset.initialized === "true" &&
-        (!requiresOperationNavigation || dashboard?.dataset.operationNavigationInitialized === "true") &&
-        dashboard?.dataset.activeModule === "home";
-    }, variant.name === "candidate", { timeout: 10000 });
+    try {
+      await page.waitForFunction((requiresOperationNavigation) => {
+        const dashboard = document.querySelector("#dashboard");
+        const navigation = document.querySelector(".admin-nav");
+        return navigation?.dataset.initialized === "true" &&
+          (!requiresOperationNavigation || dashboard?.dataset.operationNavigationInitialized === "true") &&
+          dashboard?.dataset.activeModule === "home";
+      }, variant.name === "candidate", { timeout: 15000 });
+    } catch (error) {
+      const readiness = await page.evaluate(() => ({
+        dashboardExists: Boolean(document.querySelector("#dashboard")),
+        dashboardHidden: document.querySelector("#dashboard")?.hidden,
+        activeModule: document.querySelector("#dashboard")?.dataset.activeModule || null,
+        operationNavigationInitialized: document.querySelector("#dashboard")?.dataset.operationNavigationInitialized || null,
+        navigationInitialized: document.querySelector(".admin-nav")?.dataset.initialized || null,
+        moduleResources: performance.getEntriesByType("resource").map(entry => entry.name)
+          .filter(name => /admin-(?:operations-)?navigation\\.js/u.test(name)),
+        moduleScripts: [...document.querySelectorAll('script[type="module"]')].map(script => script.src),
+      }));
+      throw new Error("Admin controller readiness failed: " + JSON.stringify({
+        variant: variant.name, readiness, pageErrors, consoleErrors, error: error.message,
+      }));
+    }
   }
   await page.waitForLoadState("networkidle", { timeout: 5000 }).catch(() => {});
   await Promise.race([
