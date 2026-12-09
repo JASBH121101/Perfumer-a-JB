@@ -231,6 +231,10 @@ test("Admin delivery settings exposes zone and carrier CRUD while preserving ina
   assert.ok(ordersSource.includes("admin-delivery-settings.js?v=20261208-delivery-settings-v3"));
   assert.match(ordersSource, /Costo de entrega/u);
   assert.match(ordersSource, /Total estimado/u);
+  assert.ok(
+    ordersSource.indexOf("await deliverySettings.load();") < ordersSource.indexOf("renderDetail(currentOrder, currentReservation, currentDelivery);"),
+    "Delivery zones and carriers must load before rendering the order quote form",
+  );
   assert.match(ordersSource, /quoteLines\.join/u);
   assert.match(ordersSource, /awaiting_customer_acceptance.*return Boolean\(delivery\)/u);
   assert.match(ordersSource, /value === "in_transit".*delivery\?\.status === "dispatched"/u);
