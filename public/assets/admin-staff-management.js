@@ -1,0 +1,213 @@
+import { readAdminSessionToken } from "./admin-session.js?v=20261122-remember-me-v2";
+
+const dashboard = document.querySelector("#dashboard");
+const menuButton = document.querySelector("#admin-staff-access-menu");
+const staffPanel = document.querySelector("#admin-staff-access");
+const form = document.querySelector("#admin-staff-form");
+const staffHost = document.querySelector("#admin-staff-list");
+const auditHost = document.querySelector("#admin-staff-audit-list");
+const formMessage = document.querySelector("#admin-staff-form-message");
+const API_BASE_URL = String(globalThis.PERFUMERIA_CONFIG?.apiBaseUrl ?? "").trim();
+const API_ROOT = API_BASE_URL
+  ? new URL(API_BASE_URL.endsWith("/") ? API_BASE_URL : API_BASE_URL + "/")
+  : new URL("../api/", import.meta.url);
+let roles = [];
+let staff = [];
+let loading = false;
+let currentUser = null;
+
+function node(tag, className = "", text = "") {
+  const element = document.createElement(tag);
+  if (className) element.className = className;
+  if (text !== undefined && text !== null) element.textContent = String(text);
+  return element;
+}
+function setMessage(value, error = false) {
+  if (!formMessage) return;
+  formMessage.textContent = String(value || "");
+  formMessage.dataset.tone = error ? "error" : "success";
+}
+async function adminApi(path, options = {}) {
+  const token = readAdminSessionToken();
+  if (!token) throw new Error("Iniciá sesión para administrar el personal.");
+  const endpoint = new URL(String(path).replace(/^\/api\//u, ""), API_ROOT);
+  const response = await fetch(endpoint, {
+    ...options,
+    credentials: "include",
+    cache: "no-store",
+    headers: {
+      Accept: "application/json",
+      ...(options.body ? { "Content-Type": "application/json" } : {}),
+      Authorization: "Bearer " + token,
+      ...(options.headers || {}),
+    },
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const error = new Error(result.message || "La operación de personal no pudo completarse.");
+    error.status = response.status;
+    throw error;
+  }
+  return result;
+}
+function applyNavigationPermissions(user) {
+  const permissions = new Set(Array.isArray(user?.permissions) ? user.permissions : []);
+  const owner = user?.isOwner === true;
+  const requirements = {
+    home: "analytics.read",
+    sales: "sales.read",
+    orders: "orders.read",
+    catalog: "catalog.read",
+    credits: "credits.read",
+    expenses: "sales.read",
+    pdf: "catalog.read",
+    settings: "settings.read",
+  };
+  for (const [module, permission] of Object.entries(requirements)) {
+    const button = document.querySelector('[data-admin-nav="' + module + '"]');
+    if (button) button.hidden = !owner && !permissions.has(permission);
+  }
+  if (menuButton) menuButton.hidden = !owner;
+  if (staffPanel) staffPanel.hidden = true;
+}
+async function loadSession() {
+  const result = await adminApi("/api/auth/me");
+  currentUser = result.user || null;
+  applyNavigationPermissions(currentUser);
+  return currentUser;
+}
+function renderStaff() {
+  if (!staffHost) return;
+  if (!staff.length) {
+    staffHost.replaceChildren(node("p", "muted", "Todavía no hay colaboradores registrados."));
+    return;
+  }
+  const list = node("div", "admin-staff-list");
+  for (const member of staff) {
+    const card = node("article", "admin-staff-item");
+    const identity = node("div", "admin-staff-identity");
+    identity.append(node("strong", "", member.displayName));
+    identity.append(node("small", "", member.username + (member.email ? " · " + member.email : "")));
+    identity.append(node("small", "muted", member.isOwner ? "Propietario · acceso total" : member.roleLabel + " · " + (member.isActive ? "Activo" : "Desactivado")));
+    card.append(identity);
+    if (!member.isOwner) {
+      const controls = node("div", "admin-staff-controls");
+      const roleSelect = node("select", "admin-staff-role");
+      roleSelect.dataset.staffRole = member.id;
+      for (const role of roles) {
+        const option = node("option", "", role.label);
+        option.value = role.roleKey;
+        option.selected = role.roleKey === member.roleKey;
+        roleSelect.append(option);
+      }
+      const toggle = node("button", "button button-outline admin-staff-toggle",
+        member.isActive ? "Desactivar" : "Activar");
+      toggle.type = "button";
+      toggle.dataset.staffToggle = member.id;
+      toggle.dataset.active = member.isActive ? "true" : "false";
+      controls.append(roleSelect, toggle);
+      card.append(controls);
+    }
+    list.append(card);
+  }
+  staffHost.replaceChildren(list);
+}
+function renderAudit(events = []) {
+  if (!auditHost) return;
+  if (!events.length) {
+    auditHost.replaceChildren(node("p", "muted", "Todavía no hay eventos de auditoría."));
+    return;
+  }
+  const list = node("div", "admin-staff-audit-list");
+  for (const event of events) {
+    const item = node("article", "admin-staff-audit-item");
+    item.append(node("strong", "", event.action));
+    item.append(node("small", "", (event.actorName || "Cuenta desconocida") + " · " + event.resourceType +
+      (event.resourceId ? " · " + event.resourceId : "")));
+    item.append(node("small", "muted", new Intl.DateTimeFormat("es-NI", {
+      dateStyle: "medium", timeStyle: "short",
+    }).format(new Date(event.createdAt))));
+    list.append(item);
+  }
+  auditHost.replaceChildren(list);
+}
+async function loadStaff() {
+  if (loading || currentUser?.isOwner !== true) return;
+  loading = true;
+  try {
+    const [staffResult, auditResult] = await Promise.all([
+      adminApi("/api/admin/staff"),
+      adminApi("/api/admin/audit?limit=50"),
+    ]);
+    staff = Array.isArray(staffResult.staff) ? staffResult.staff : [];
+    roles = Array.isArray(staffResult.roles) ? staffResult.roles : [];
+    renderStaff();
+    renderAudit(auditResult.events || []);
+  } catch (error) {
+    if (staffHost) staffHost.replaceChildren(node("p", "form-message", error.message));
+    if (auditHost) auditHost.replaceChildren(node("p", "form-message", "No se pudo cargar la auditoría."));
+  } finally {
+    loading = false;
+  }
+}
+form?.addEventListener("submit", async event => {
+  event.preventDefault();
+  const data = new FormData(form);
+  const body = Object.fromEntries(["displayName", "username", "email", "password", "roleKey"]
+    .map(key => [key, String(data.get(key) || "").trim()]));
+  const button = form.querySelector('button[type="submit"]');
+  if (button) button.disabled = true;
+  try {
+    await adminApi("/api/admin/staff", { method: "POST", body: JSON.stringify(body) });
+    form.reset();
+    setMessage("Acceso creado. Compartí la contraseña inicial de forma segura con el colaborador.");
+    await loadStaff();
+  } catch (error) {
+    setMessage(error.message, true);
+  } finally {
+    if (button) button.disabled = false;
+  }
+});
+staffHost?.addEventListener("change", async event => {
+  const select = event.target.closest("[data-staff-role]");
+  if (!select) return;
+  select.disabled = true;
+  try {
+    await adminApi("/api/admin/staff/" + encodeURIComponent(select.dataset.staffRole) + "/role", {
+      method: "PATCH", body: JSON.stringify({ roleKey: select.value }),
+    });
+    setMessage("Rol actualizado y registrado en auditoría.");
+    await loadStaff();
+  } catch (error) {
+    setMessage(error.message, true);
+    await loadStaff();
+  } finally { select.disabled = false; }
+});
+staffHost?.addEventListener("click", async event => {
+  const button = event.target.closest("[data-staff-toggle]");
+  if (!button) return;
+  button.disabled = true;
+  const isActive = button.dataset.active !== "true";
+  try {
+    await adminApi("/api/admin/staff/" + encodeURIComponent(button.dataset.staffToggle) + "/status", {
+      method: "PATCH", body: JSON.stringify({ isActive }),
+    });
+    setMessage(isActive ? "Colaborador activado." : "Colaborador desactivado.");
+    await loadStaff();
+  } catch (error) {
+    setMessage(error.message, true);
+  } finally { button.disabled = false; }
+});
+document.querySelector("#admin-staff-refresh")?.addEventListener("click", () => void loadStaff());
+dashboard?.addEventListener("jb:admin-session-ready", async () => {
+  try {
+    await loadSession();
+    if (dashboard.dataset.activeModule === "settings") void loadStaff();
+  } catch {}
+});
+dashboard?.addEventListener("jb:admin-module-change", event => {
+  if (event.detail?.module === "settings") void loadStaff();
+});
+void loadSession().then(user => {
+  if (dashboard?.dataset.activeModule === "settings" && user?.isOwner) void loadStaff();
+}).catch(() => {});
