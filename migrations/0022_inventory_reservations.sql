@@ -9,9 +9,9 @@ CREATE TABLE IF NOT EXISTS inventory_reservations (
   status TEXT NOT NULL CHECK (status IN (
     'active', 'committed', 'released', 'expired', 'return_pending', 'restocked'
   )),
-  ttl_hours INTEGER NOT NULL CHECK (ttl_hours BETWEEN 1 AND 168),
+  ttl_hours INTEGER CHECK (ttl_hours IS NULL OR ttl_hours BETWEEN 1 AND 168),
   extension_count SMALLINT NOT NULL DEFAULT 0 CHECK (extension_count BETWEEN 0 AND 1),
-  expires_at TIMESTAMPTZ NOT NULL,
+  expires_at TIMESTAMPTZ,
   committed_at TIMESTAMPTZ,
   released_at TIMESTAMPTZ,
   return_pending_at TIMESTAMPTZ,
@@ -19,7 +19,7 @@ CREATE TABLE IF NOT EXISTS inventory_reservations (
   reason TEXT NOT NULL DEFAULT '' CHECK (char_length(reason) <= 500),
   created_at TIMESTAMPTZ NOT NULL,
   updated_at TIMESTAMPTZ NOT NULL,
-  CHECK (expires_at > created_at),
+  CHECK (expires_at IS NULL OR expires_at > created_at),
   CHECK (
     (status <> 'committed' OR committed_at IS NOT NULL) AND
     (status <> 'released' OR released_at IS NOT NULL) AND
