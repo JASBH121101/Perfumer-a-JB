@@ -445,7 +445,7 @@ async function handleAdmin(request, url, application, database, now, env) {
     assertSameOrigin(request, url, env);
     const orderId = decodeURIComponent(publicOrderStatusMatch[1]);
     const body = await readJson(request);
-    const actor = { type: "admin", id: session.userId ?? session.id ?? null };
+    const actor = { type: "admin", id: session.user?.id ?? null };
     const orderRepository = new PostgresPublicOrderRepository(database, { clock: () => now });
     const reservationRepository = new PostgresInventoryReservationRepository(database, { clock: () => now });
     const delivery = await deliveryRepository.getByOrder(orderId);
