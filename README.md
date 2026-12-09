@@ -185,7 +185,7 @@ Actualizar este documento al iniciar un bloque, después de avances sustanciales
 | 6 | Integración del carrito, persistencia de solicitudes y WhatsApp | **CERTIFICADO** — [PR #236](https://github.com/JASBH121101/Perfumer-a-JB/pull/236), HEAD vigente `542e599044a8392ba68891d7ef895fa684c35272`; JB Expert QA run `48169907252`, smoke API run `48169907371` y Product Image Framing run `48169907181`: SUCCESS |
 | 7 | Bandeja administrativa y gestión del ciclo de pedidos | **CERTIFICADO** — [PR #237](https://github.com/JASBH121101/Perfumer-a-JB/pull/237), HEAD `fc15ddc61fea713b5fdce7f46582e16588e6dd85`; JB Expert QA push `48184153953` y PR `48184169102`, API smoke `48184169105` y Product Image Framing `48184169143`: SUCCESS |
 | 8 | Entregas, zonas, costos configurables y seguimiento | **CERTIFICADO** — PR #239, código `a06e3fbd6154649133f76a18ce5d0ce7d57b5d60`; JB Expert QA push run `48198180096`, Product Image Framing `48198190621` y Production API smoke `48198190614`: SUCCESS |
-| 9 | Registro de pagos, conciliación y comprobantes | Pendiente |
+| 9 | Registro de pagos, conciliación y comprobantes | IMPLEMENTACIÓN EN CURSO — QA PENDIENTE |
 | 10 | Analítica del embudo, atención y políticas posventa | Pendiente |
 | 11 | Roles, permisos y auditoría de personal | Pendiente |
 | 12 | Evaluación de cuentas de clientes, reseñas, favoritos y promociones avanzadas | Pendiente |
@@ -1445,3 +1445,25 @@ Sobre el HEAD de código `c9a3565d272df3b150ff768dd2144c34b5c7977b`, JB Expert Q
 - PR #239 continúa abierta en draft, base `feature/tienda-jb-block-7-admin-order-inbox`; no se fusionó ni se desplegó.
 - Migración `0024_order_deliveries.sql` permanece versionada y no aplicada a Neon. Sin escrituras en Neon/R2, modificaciones de `main`, cambios de secretos/bindings ni servicios de pago activados.
 - Bloque 8 queda cerrado como certificado en su rama. El siguiente bloque debe comenzar siguiendo el orden planificado y su propio checkpoint.
+
+#### CHECKPOINT — Bloque 9 / ledger de pagos, abonos, comprobantes y conciliación — 2026-12-09
+
+**Estado:** IMPLEMENTACIÓN EN CURSO; NO CERTIFICADO. Este checkpoint conserva el avance para reanudar sin reconstruir el contexto.
+
+**Rama de trabajo:** `feature/tienda-jb-block-9-payments-reconciliation-receipts`, creada desde el HEAD documentado de la rama del Bloque 8 `90e1cdafa3980f9fa8fcf73a3d17b08cef1895a7`. No se modifica `main` ni se fusiona PR #239.
+
+**Alcance implementado hasta este checkpoint:**
+- `src/domain/public-order-payments.mjs`: normalización estricta de importes en unidades menores, moneda ISO de tres letras, métodos permitidos, referencia y nota con límites, fecha recibida y referencia única de comprobante.
+- `migrations/0025_public_order_payments.sql`: ledger independiente de pagos, eventos de auditoría, estados recibido/anulado, referencias únicas, claves foráneas e índices de consulta. Migración solo versionada; NO aplicada a Neon.
+- `src/platform/postgres-public-order-payment-repository.mjs`: lectura de historial/saldo, registro atómico condicionado al estado confirmado del pedido, moneda exacta, saldo pendiente (incluye tarifa de entrega), conciliación por fecha/moneda/método y prevención de sobrepagos.
+- `src/worker/index.mjs`: endpoints Admin autenticados para historial/registro de pagos y conciliación; validación same-origin en escrituras y respuestas 400/404/409 diferenciadas.
+- `public/assets/admin-public-orders.js` y `public/admin/index.html`: UI para registrar abonos, ver saldo/historial, imprimir comprobantes y consultar conciliación por rango de fechas.
+- `public/assets/styles.css`: estilos responsive de los nuevos controles.
+- `tests/public-order-payments.test.mjs`: contratos iniciales para validación, importes, moneda, métodos, fechas y referencias de comprobante.
+
+**Commits de implementación registrados:** `cca482e`, `2019c28`, `41c8b29`, `33d0ba9`, `0a6eda9`, `5d81e42`, `63ee12a`, `433cc2a`, `40fbbb2`, `73fd829`, `97ae177`.
+
+**Pendiente obligatorio antes de certificar:** ejecutar la suite Node completa y los workflows de JB Expert QA, revisar jobs/steps del HEAD exacto; corregir únicamente el job/step fallido y repetirlo junto con regresiones relacionadas. Verificar además que el adaptador PostgreSQL y el contrato de migración coincidan con el esquema actual; completar pruebas de persistencia/transacción y visuales responsive. No declarar certificado por el mero hecho de tener código o commits.
+
+**Protecciones:** PR #239 permanece abierta en draft y sin merge; este bloque tampoco se fusiona ni despliega. Migración `0025` NO aplicada a Neon; no se realizaron escrituras en Neon/R2, cambios en `main`, secretos ni bindings. No se activaron proveedores de pago ni servicios con costo.
+
