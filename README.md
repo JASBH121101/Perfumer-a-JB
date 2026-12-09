@@ -1607,3 +1607,14 @@ Este orden es una distribución de trabajo derivada del checkpoint maestro para 
 - Las pruebas contractuales de los intentos anteriores detectaron exclusivamente expectativas históricas de caché v75 y el formato binario del icono. Se actualizaron únicamente esas expectativas; el siguiente workflow debe confirmar el resultado completo.
 - **Estado:** recertificación integral pendiente sobre el HEAD final. No declarar certificado hasta que contratos, Worker dry-run, JB Expert QA, Chromium, responsive, accesibilidad, Admin, catálogo y PDF terminen SUCCESS.
 - No aplicar migraciones a Neon, no escribir en R2, no desplegar, no fusionar y no modificar `main`.
+
+
+### CHECKPOINT DE REPARACIÓN — auditoría Admin lujo oscuro — 2026-12-09
+
+- JB Expert QA run `48211312254`, HEAD `38b283a907cd0c7a5a6f937c6dcd90ff10535ebc`: contratos y Worker dry-run pasaron; el job Chromium falló en la auditoría responsive/accesibilidad de Admin. El reporte registró 138 hallazgos agregados entre seis combinaciones de viewport/tema: tarjetas y texto de Admin con contraste insuficiente, y ocho controles de navegación móvil que interceptaban el área de tarjetas inferiores.
+- Evidencia revisada: `admin-browser-audit.json` del artifact `16241950474`; Admin obtuvo 0/6 viewports aprobados, score 77. Los controles se superponían a tarjetas del menú inferior en móvil; la paleta del Admin estaba mezclando superficies cálidas claras con texto claro del tema oscuro.
+- Reparación aplicada en `public/assets/admin-mobile-pwa.css`: superficies administrativas y navegación pasan a carbón oscuro con texto cálido y bordes champaña de contraste suficiente; los campos editables y lienzos fotográficos permanecen claros por legibilidad. El menú de resumen móvil pasa a dos columnas para que sus cuatro accesos no queden bajo la barra fija.
+- Se actualizó la referencia del CSS en `public/admin/index.html` y se elevó el shell PWA de v76 a v77. Se alinearon las expectativas del cache en las pruebas Admin, PWA, responsive, campañas, QR, compras y certificación.
+- Workflow de recertificación: run `48213155271`, HEAD `812200d9086923113b664279462050d47d2eae49`, en ejecución al documentar este checkpoint. No certificar Bloques 1, 9 o 10 hasta que termine en SUCCESS y la evidencia Chromium confirme la reparación.
+- Los Bloques 11–14 continúan pendientes de implementación y certificación; el plan de alcance vinculante está en el CHECKPOINT MAESTRO de este README. No declarar completado un bloque solo por documentación.
+- Sin merge, sin deploy, sin aplicación de migraciones a Neon, sin escrituras R2 y sin cambios a `main`.
