@@ -93,6 +93,10 @@ const ROUTE_AREAS = Object.freeze([
 
 export function permissionForAdminRoute(pathname, method = "GET") {
   const path = String(pathname ?? "");
+  if (/^\/api\/admin\/public-orders\/[^/]+\/payments$/u.test(path) ||
+      /^\/api\/admin\/payments\/reconciliation$/u.test(path)) {
+    return "sales." + (String(method).toUpperCase() === "GET" ? "read" : "write");
+  }
   if (/^\/api\/admin\/(?:staff|roles|audit)(?:\/|$)/u.test(path)) return "staff.manage";
   const area = ROUTE_AREAS.find(([pattern]) => pattern.test(path))?.[1];
   if (!area) return "admin.access";
