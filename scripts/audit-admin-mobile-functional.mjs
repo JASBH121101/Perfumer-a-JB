@@ -62,9 +62,11 @@ try{
   });
   const openOperationView=async(module,view)=>{
     const panel=page.locator('[data-admin-panel="'+module+'"]');
-    const active=panel.locator('[data-operation-view]:not([hidden])');
-    const activeView=await active.getAttribute("data-operation-view");
-    if(activeView&&activeView!=="menu")await active.locator("[data-operation-back]").click();
+    const activeView=await panel.getAttribute("data-active-operation");
+    if(activeView&&activeView!=="menu"){
+      await panel.locator('[data-operation-view="'+activeView+'"] [data-operation-back]').click();
+      await panel.locator('[data-operation-view="menu"]').waitFor({state:"visible"});
+    }
     await panel.locator('[data-operation-view="menu"] [data-operation-open="'+view+'"]').click();
     await panel.locator('[data-operation-view="'+view+'"]').waitFor({state:"visible"});
   };
