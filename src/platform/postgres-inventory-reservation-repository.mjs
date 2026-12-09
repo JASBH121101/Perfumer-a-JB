@@ -127,6 +127,69 @@ export class PostgresInventoryReservationRepository {
     return row ? this.getReservation(row.id) : null;
   }
 
+  locationReservationStatements(orderId, now) {
+    const order = requiredId(orderId, "Order id");
+    return [
+      makeStatement(this.db,
+        "INSERT INTO inventory_location_stock(warehouse_id,product_id,quantity,reserved_quantity,updated_at) " +
+        "SELECT w.id,p.id,GREATEST(0,COALESCE(p.stock_quantity,0)),0,? FROM products p " +
+        "CROSS JOIN LATERAL (SELECT id FROM warehouses WHERE is_active=TRUE ORDER BY is_primary DESC,id LIMIT 1) w " +
+        "WHERE p.id IN (SELECT i.product_id FROM inventory_reservation_items i JOIN inventory_reservations r ON r.id=i.reservation_id WHERE r.order_id=?) " +
+        "AND NOT EXISTS (SELECT 1 FROM inventory_location_stock s WHERE s.product_id=p.id) " +
+        "ON CONFLICT(warehouse_id,product_id) DO NOTHING",
+        [now,order]),
+      makeStatement(this.db,
+        "SELECT warehouse_id,product_id FROM inventory_location_stock " +
+        "WHERE product_id IN (SELECT i.product_id FROM inventory_reservation_items i JOIN inventory_reservations r ON r.id=i.reservation_id WHERE r.order_id=?) " +
+        "ORDER BY product_id,warehouse_id FOR UPDATE",
+        [order]),
+      makeStatement(this.db,
+        "WITH required AS (" +
+          "SELECT i.reservation_id,i.product_id,SUM(i.quantity)::integer AS required_quantity " +
+          "FROM inventory_reservation_items i JOIN inventory_reservations r ON r.id=i.reservation_id " +
+          "WHERE r.order_id=? AND r.status='active' GROUP BY i.reservation_id,i.product_id" +
+        "), available AS (" +
+          "SELECT q.reservation_id,q.product_id,q.required_quantity,s.warehouse_id," +
+          "(s.quantity-s.reserved_quantity)::integer AS available_quantity," +
+          "COALESCE(SUM(s.quantity-s.reserved_quantity) OVER (PARTITION BY q.product_id " +
+          "ORDER BY w.is_primary DESC,w.id,s.warehouse_id ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING),0)::integer AS prior_available " +
+          "FROM required q JOIN inventory_location_stock s ON s.product_id=q.product_id " +
+          "JOIN warehouses w ON w.id=s.warehouse_id WHERE w.is_active=TRUE AND s.quantity>s.reserved_quantity" +
+        "), allocation AS (" +
+          "SELECT reservation_id,warehouse_id,product_id," +
+          "GREATEST(0,LEAST(available_quantity,required_quantity-prior_available))::integer AS quantity FROM available" +
+        ") INSERT INTO inventory_reservation_location_items(reservation_id,warehouse_id,product_id,quantity,is_reserved) " +
+        "SELECT reservation_id,warehouse_id,product_id,quantity,FALSE FROM allocation a " +
+        "WHERE quantity>0 AND NOT EXISTS (SELECT 1 FROM inventory_reservation_location_items x WHERE x.reservation_id=a.reservation_id) " +
+        "ON CONFLICT(reservation_id,warehouse_id,product_id) DO NOTHING RETURNING warehouse_id,product_id,quantity",
+        [order]),
+      makeStatement(this.db,
+        "WITH pending AS (" +
+          "SELECT warehouse_id,product_id,SUM(quantity)::integer AS quantity " +
+          "FROM inventory_reservation_location_items WHERE reservation_id=(SELECT id FROM inventory_reservations WHERE order_id=?) " +
+          "AND is_reserved=FALSE GROUP BY warehouse_id,product_id" +
+        "), updated AS (" +
+          "UPDATE inventory_location_stock s SET reserved_quantity=s.reserved_quantity+p.quantity,updated_at=? FROM pending p " +
+          "WHERE s.warehouse_id=p.warehouse_id AND s.product_id=p.product_id AND s.quantity-s.reserved_quantity>=p.quantity " +
+          "RETURNING s.warehouse_id,s.product_id" +
+        "), marked AS (" +
+          "UPDATE inventory_reservation_location_items x SET is_reserved=TRUE FROM updated u " +
+          "WHERE x.reservation_id=(SELECT id FROM inventory_reservations WHERE order_id=?) " +
+          "AND x.warehouse_id=u.warehouse_id AND x.product_id=u.product_id AND x.is_reserved=FALSE " +
+          "RETURNING x.product_id" +
+        ") SELECT COUNT(*)::integer AS updated_rows FROM marked",
+        [order,now,order]),
+      makeStatement(this.db,
+        "SELECT COALESCE(SUM(x.quantity),0)::integer AS allocated_quantity," +
+        "COALESCE((SELECT SUM(i.quantity) FROM inventory_reservation_items i WHERE i.reservation_id=r.id),0)::integer AS required_quantity," +
+        "COUNT(x.product_id)::integer AS allocation_rows," +
+        "COUNT(x.product_id) FILTER (WHERE x.is_reserved=TRUE)::integer AS reserved_rows " +
+        "FROM inventory_reservations r LEFT JOIN inventory_reservation_location_items x ON x.reservation_id=r.id " +
+        "WHERE r.order_id=? GROUP BY r.id",
+        [order]),
+    ];
+  }
+
   async acceptOrderWithReservation(orderId, {
     actor = { type: "admin", id: null },
     reason = "Public order accepted and inventory reserved",
@@ -199,6 +262,7 @@ export class PostgresInventoryReservationRepository {
         "AND NOT EXISTS (SELECT 1 FROM inventory_reservation_items existing_i WHERE existing_i.reservation_id=r.id) " +
         "ON CONFLICT (reservation_id,product_id) DO NOTHING RETURNING product_id",
         [now, order, order]),
+      ...this.locationReservationStatements(order, now),
       makeStatement(this.db,
         "INSERT INTO inventory_reservation_events (id, reservation_id, sequence, event_type, from_status, to_status, actor_type, actor_id, reason, metadata_json, created_at) " +
         "SELECT ?, r.id, 1, 'created', NULL, 'active', 'admin', ?, ?, jsonb_build_object('manualReleaseRequired', true), ? " +
@@ -223,7 +287,13 @@ export class PostgresInventoryReservationRepository {
         if (asRows(results[6]).length !== productRows.length) {
           throw new InventoryReservationStockError("No se pudieron reservar todas las líneas del pedido.");
         }
-        if (asRows(results[7]).length !== 1) throw new InventoryReservationConflictError("No se pudo registrar el evento de reserva.");
+        const locationAllocation = asRows(results[11])[0];
+        if (!locationAllocation ||
+            Number(locationAllocation.allocated_quantity) !== Number(locationAllocation.required_quantity) ||
+            Number(locationAllocation.allocation_rows) !== Number(locationAllocation.reserved_rows)) {
+          throw new InventoryReservationStockError("No hay existencias disponibles suficientes por ubicación para reservar todas las unidades.");
+        }
+        if (asRows(results[12]).length !== 1) throw new InventoryReservationConflictError("No se pudo registrar el evento de reserva.");
       },
     });
     const [updatedOrder, reservation] = await Promise.all([
@@ -276,6 +346,7 @@ export class PostgresInventoryReservationRepository {
       makeStatement(this.db,
         "INSERT INTO inventory_reservation_items (id,reservation_id,product_id,product_name_snapshot,sku_snapshot,quantity,created_at) SELECT 'reservation-item-' || md5(r.id || ':' || lines.product_id),r.id,lines.product_id,p.name,p.sku,lines.quantity,? FROM inventory_reservations r JOIN (SELECT COALESCE(bc.component_product_id,oi.product_id) AS product_id,SUM(oi.quantity*COALESCE(bc.quantity,1))::integer AS quantity FROM public_order_items oi LEFT JOIN product_bundles b ON b.bundle_product_id=oi.product_id AND b.is_active=TRUE LEFT JOIN product_bundle_components bc ON bc.bundle_id=b.id WHERE oi.order_id=? GROUP BY COALESCE(bc.component_product_id,oi.product_id)) lines ON TRUE JOIN products p ON p.id=lines.product_id WHERE r.order_id=? AND NOT EXISTS (SELECT 1 FROM inventory_reservation_items existing_i WHERE existing_i.reservation_id=r.id) ON CONFLICT (reservation_id,product_id) DO NOTHING",
         [now, order, order]),
+      ...this.locationReservationStatements(order, now),
       makeStatement(this.db,
         "INSERT INTO inventory_reservation_events (id, reservation_id, sequence, event_type, from_status, to_status, actor_type, actor_id, reason, metadata_json, created_at) SELECT ?, r.id, 1, 'created', NULL, 'active', 'admin', ?, 'Inventory reserved for accepted order', jsonb_build_object('manualReleaseRequired', true), ? FROM inventory_reservations r WHERE r.order_id = ? AND NOT EXISTS (SELECT 1 FROM inventory_reservation_events e WHERE e.reservation_id = r.id)",
         [eventId, null, now, order]),
@@ -300,6 +371,12 @@ export class PostgresInventoryReservationRepository {
         if (asRows(results[3]).length !== 1) {
           throw new InventoryReservationStockError();
         }
+        const locationAllocation = asRows(results[9])[0];
+        if (!locationAllocation ||
+            Number(locationAllocation.allocated_quantity) !== Number(locationAllocation.required_quantity) ||
+            Number(locationAllocation.allocation_rows) !== Number(locationAllocation.reserved_rows)) {
+          throw new InventoryReservationStockError("No hay existencias disponibles suficientes por ubicación para reservar todas las unidades.");
+        }
       },
     });
     const created = await this.queryFirst("SELECT id FROM inventory_reservations WHERE order_id = ?", [order]);
@@ -318,6 +395,16 @@ export class PostgresInventoryReservationRepository {
         "UPDATE inventory_reservations SET status = 'released', released_at = ?, reason = ?, updated_at = ? WHERE id = ? AND status = 'active' RETURNING id",
         [now, normalizedReason, now, id]),
       makeStatement(this.db,
+        "WITH pending AS (SELECT warehouse_id,product_id,SUM(quantity)::integer AS quantity FROM inventory_reservation_location_items WHERE reservation_id=? AND is_reserved=TRUE GROUP BY warehouse_id,product_id), " +
+        "updated AS (UPDATE inventory_location_stock s SET reserved_quantity=s.reserved_quantity-p.quantity,updated_at=? FROM pending p " +
+        "WHERE s.warehouse_id=p.warehouse_id AND s.product_id=p.product_id AND s.reserved_quantity>=p.quantity RETURNING s.warehouse_id,s.product_id), " +
+        "marked AS (UPDATE inventory_reservation_location_items x SET is_reserved=FALSE FROM updated u " +
+        "WHERE x.reservation_id=? AND x.warehouse_id=u.warehouse_id AND x.product_id=u.product_id AND x.is_reserved=TRUE RETURNING x.product_id) " +
+        "SELECT (SELECT COUNT(*) FROM marked)::integer AS changed_rows," +
+        "(SELECT COUNT(*) FROM inventory_reservation_location_items WHERE reservation_id=?)::integer AS total_rows," +
+        "(SELECT COUNT(*) FROM inventory_reservation_location_items WHERE reservation_id=? AND is_reserved=TRUE)::integer AS still_reserved_rows",
+        [id,now,id,id,id]),
+      makeStatement(this.db,
         "INSERT INTO inventory_reservation_events (id, reservation_id, sequence, event_type, from_status, to_status, actor_type, reason, created_at) SELECT ?, r.id, (SELECT COALESCE(MAX(sequence), 0) + 1 FROM inventory_reservation_events WHERE reservation_id = r.id), 'released', 'active', 'released', 'admin', ?, ? FROM inventory_reservations r WHERE r.id = ? AND r.status = 'released' AND r.updated_at = ?",
         [eventId, normalizedReason, now, id, now]),
     ];
@@ -326,6 +413,12 @@ export class PostgresInventoryReservationRepository {
       if (!row) throw new InventoryReservationConflictError("La reserva no existe.");
       validateInventoryReservationTransition(row.status, "released");
       if (!asRows(results[1]).length) throw new InventoryReservationConflictError("La reserva ya no está activa o fue liberada anteriormente.");
+      const locationRelease = asRows(results[2])[0];
+      if (!locationRelease || Number(locationRelease.total_rows) < 1 ||
+          Number(locationRelease.changed_rows) !== Number(locationRelease.total_rows) ||
+          Number(locationRelease.still_reserved_rows) !== 0) {
+        throw new InventoryReservationStockError("No se pudieron liberar todas las reservas de inventario por bodega.");
+      }
     } });
     return this.getReservation(id);
   }
@@ -340,11 +433,26 @@ export class PostgresInventoryReservationRepository {
       makeStatement(this.db, "SELECT id, order_id, status FROM inventory_reservations WHERE id = ? FOR UPDATE", [id]),
       makeStatement(this.db, lockRows, [id]),
       makeStatement(this.db,
+        "SELECT warehouse_id,product_id FROM inventory_location_stock WHERE product_id IN " +
+        "(SELECT product_id FROM inventory_reservation_items WHERE reservation_id=?) ORDER BY product_id,warehouse_id FOR UPDATE",
+        [id]),
+
+      makeStatement(this.db,
         "UPDATE inventory_reservations SET status = 'committed', committed_at = ?, reason = ?, updated_at = ? WHERE id = ? AND status = 'active' RETURNING id",
         [now, normalizedReason, now, id]),
       makeStatement(this.db,
         "WITH required AS (SELECT product_id, SUM(quantity)::integer AS quantity FROM inventory_reservation_items WHERE reservation_id = ? GROUP BY product_id), changed AS (UPDATE products p SET stock_quantity = p.stock_quantity - required.quantity, updated_at = ? FROM required WHERE p.id = required.product_id AND p.stock_quantity >= required.quantity RETURNING p.id, p.name, p.stock_quantity AS quantity_after, required.quantity), movement AS (INSERT INTO inventory_stock_movements (id, product_id, product_name, movement_type, quantity_change, quantity_before, quantity_after, reason, reference_id, created_at) SELECT 'reservation-commit-' || md5(? || ':' || changed.id), changed.id, changed.name, 'reservation_commit', -changed.quantity, changed.quantity_after + changed.quantity, changed.quantity_after, ?, ?, ? FROM changed RETURNING product_id) SELECT product_id FROM movement",
         [id, now, id, normalizedReason || "Reserva comprometida para preparación", id, now]),
+      makeStatement(this.db,
+        "WITH allocations AS (SELECT warehouse_id,product_id,SUM(quantity)::integer AS quantity " +
+        "FROM inventory_reservation_location_items WHERE reservation_id=? AND is_reserved=TRUE GROUP BY warehouse_id,product_id), " +
+        "updated AS (UPDATE inventory_location_stock s SET quantity=s.quantity-a.quantity,reserved_quantity=s.reserved_quantity-a.quantity,updated_at=? " +
+        "FROM allocations a WHERE s.warehouse_id=a.warehouse_id AND s.product_id=a.product_id " +
+        "AND s.quantity>=a.quantity AND s.reserved_quantity>=a.quantity RETURNING s.warehouse_id,s.product_id), " +
+        "marked AS (UPDATE inventory_reservation_location_items x SET is_reserved=FALSE FROM updated u " +
+        "WHERE x.reservation_id=? AND x.warehouse_id=u.warehouse_id AND x.product_id=u.product_id AND x.is_reserved=TRUE RETURNING x.product_id) " +
+        "SELECT (SELECT COUNT(*) FROM marked)::integer AS changed_rows,(SELECT COUNT(*) FROM allocations)::integer AS required_rows",
+        [id,now,id]),
       makeStatement(this.db,
         "INSERT INTO inventory_reservation_events (id, reservation_id, sequence, event_type, from_status, to_status, actor_type, reason, created_at) SELECT ?, r.id, (SELECT COALESCE(MAX(sequence), 0) + 1 FROM inventory_reservation_events WHERE reservation_id = r.id), 'committed', 'active', 'committed', 'admin', ?, ? FROM inventory_reservations r WHERE r.id = ? AND r.status = 'committed' AND r.updated_at = ?",
         [eventId, normalizedReason, now, id, now]),
@@ -354,11 +462,16 @@ export class PostgresInventoryReservationRepository {
       if (!row) throw new InventoryReservationConflictError("La reserva no existe.");
       validateInventoryReservationTransition(row.status, "committed");
       const requiredCount = asRows(results[1]).length;
-      if (!requiredCount || asRows(results[2]).length !== 1) {
+      if (!requiredCount || asRows(results[3]).length !== 1) {
         throw new InventoryReservationConflictError("La reserva ya no está activa.");
       }
-      if (asRows(results[3]).length !== requiredCount) {
-        throw new InventoryReservationStockError("El inventario cambió; no se descontó parcialmente ninguna unidad.");
+      if (asRows(results[4]).length !== requiredCount) {
+        throw new InventoryReservationStockError("El inventario agregado cambió; no se descontó parcialmente ninguna unidad.");
+      }
+      const locationCommit = asRows(results[5])[0];
+      if (!locationCommit || Number(locationCommit.required_rows) < 1 ||
+          Number(locationCommit.changed_rows) !== Number(locationCommit.required_rows)) {
+        throw new InventoryReservationStockError("El inventario por bodega cambió; no se descontó parcialmente ninguna unidad.");
       }
     } });
     return this.getReservation(id);
@@ -401,11 +514,24 @@ export class PostgresInventoryReservationRepository {
       makeStatement(this.db, "SELECT id, status FROM inventory_reservations WHERE id = ? FOR UPDATE", [id]),
       makeStatement(this.db, lockRows, [id]),
       makeStatement(this.db,
+        "SELECT warehouse_id,product_id FROM inventory_location_stock WHERE product_id IN " +
+        "(SELECT product_id FROM inventory_reservation_items WHERE reservation_id=?) ORDER BY product_id,warehouse_id FOR UPDATE",
+        [id]),
+
+      makeStatement(this.db,
         "UPDATE inventory_reservations SET status = 'restocked', restocked_at = ?, reason = ?, updated_at = ? WHERE id = ? AND status = 'return_pending' RETURNING id",
         [now, normalizedReason, now, id]),
       makeStatement(this.db,
         "WITH returned AS (SELECT product_id, SUM(quantity)::integer AS quantity FROM inventory_reservation_items WHERE reservation_id = ? GROUP BY product_id), changed AS (UPDATE products p SET stock_quantity = p.stock_quantity + returned.quantity, updated_at = ? FROM returned WHERE p.id = returned.product_id AND p.stock_quantity + returned.quantity <= 1000000 RETURNING p.id, p.name, p.stock_quantity AS quantity_after, returned.quantity), movement AS (INSERT INTO inventory_stock_movements (id, product_id, product_name, movement_type, quantity_change, quantity_before, quantity_after, reason, reference_id, created_at) SELECT 'order-return-' || md5(? || ':' || changed.id), changed.id, changed.name, 'order_return', changed.quantity, changed.quantity_after - changed.quantity, changed.quantity_after, ?, ?, ? FROM changed RETURNING product_id) SELECT product_id FROM movement",
         [id, now, id, normalizedReason, id, now]),
+      makeStatement(this.db,
+        "WITH allocations AS (SELECT warehouse_id,product_id,SUM(quantity)::integer AS quantity " +
+        "FROM inventory_reservation_location_items WHERE reservation_id=? GROUP BY warehouse_id,product_id), " +
+        "updated AS (UPDATE inventory_location_stock s SET quantity=s.quantity+a.quantity,updated_at=? " +
+        "FROM allocations a WHERE s.warehouse_id=a.warehouse_id AND s.product_id=a.product_id " +
+        "AND s.quantity+a.quantity<=1000000 RETURNING s.warehouse_id,s.product_id) " +
+        "SELECT (SELECT COUNT(*) FROM updated)::integer AS changed_rows,(SELECT COUNT(*) FROM allocations)::integer AS required_rows",
+        [id,now]),
       makeStatement(this.db,
         "INSERT INTO inventory_reservation_events (id, reservation_id, sequence, event_type, from_status, to_status, actor_type, reason, metadata_json, created_at) SELECT ?, r.id, (SELECT COALESCE(MAX(sequence), 0) + 1 FROM inventory_reservation_events WHERE reservation_id = r.id), 'restocked', 'return_pending', 'restocked', 'admin', ?, jsonb_build_object('verificationReference', ?), ? FROM inventory_reservations r WHERE r.id = ? AND r.status = 'restocked' AND r.updated_at = ?",
         [eventId, normalizedReason, verification, now, id, now]),
@@ -418,8 +544,13 @@ export class PostgresInventoryReservationRepository {
       if (!productCount || asRows(results[2]).length !== 1) {
         throw new InventoryReservationConflictError("La devolución no está pendiente de verificación física.");
       }
-      if (asRows(results[3]).length !== productCount) {
-        throw new InventoryReservationStockError("La devolución excede el límite de stock; no se modificó parcialmente el inventario.");
+      if (asRows(results[4]).length !== productCount) {
+        throw new InventoryReservationStockError("La devolución excede el límite de stock agregado; no se modificó parcialmente el inventario.");
+      }
+      const locationRestock = asRows(results[5])[0];
+      if (!locationRestock || Number(locationRestock.required_rows) < 1 ||
+          Number(locationRestock.changed_rows) !== Number(locationRestock.required_rows)) {
+        throw new InventoryReservationStockError("No se pudo restituir todo el inventario en las bodegas de origen.");
       }
     } });
     return this.getReservation(id);
