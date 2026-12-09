@@ -12,7 +12,7 @@ export const ADMIN_ROLE_DEFINITIONS = Object.freeze([
     key: "warehouse",
     label: "Bodega",
     permissions: Object.freeze([
-      "admin.access", "catalog.read", "inventory.read", "inventory.write", "orders.read",
+      "admin.access", "catalog.read", "inventory.read", "inventory.write",
     ]),
   }),
   Object.freeze({
