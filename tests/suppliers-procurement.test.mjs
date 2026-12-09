@@ -149,6 +149,14 @@ test("Mobile functional QA seeds the synthetic owner session before first Admin 
   assert.match(audit, /Synthetic owner session must exist before Admin makes authenticated supplier\/procurement reads/u);
 });
 
+test("Synthetic performance preview identifies its QA session as owner for role-aware Admin navigation", async () => {
+  const preview = await read("scripts/performance-preview-server.mjs");
+  assert.ok(
+    preview.includes('return { user: { id: "qa-owner", username: "qa-owner", displayName: "Cuenta de prueba", isOwner: true } };'),
+    "The isolated browser fixture must identify qa-owner as owner so role-aware navigation exposes all owner modules"
+  );
+});
+
 test("Synthetic preview permits only no-data Admin GET fixtures without a session", async () => {
   const preview = await read("scripts/performance-preview-server.mjs");
   assert.match(preview, /function isSyntheticReadOnlyAdminRequest\(request, pathname\)/u);

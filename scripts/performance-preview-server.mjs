@@ -409,7 +409,7 @@ function apiResponse(pathname, url) {
     return { success: true, policy: syntheticAfterSalesPolicy.isPublished ? structuredClone(syntheticAfterSalesPolicy) : null };
   }
   if (pathname === "/api/auth/me") {
-    return { user: { id: "qa-owner", username: "qa-owner", displayName: "Cuenta de prueba" } };
+    return { user: { id: "qa-owner", username: "qa-owner", displayName: "Cuenta de prueba", isOwner: true } };
   }
   if (pathname === "/api/auth/setup-status") return { setupRequired: false };
   if (pathname === "/api/admin/after-sales-policy") {

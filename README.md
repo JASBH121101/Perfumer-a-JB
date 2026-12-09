@@ -1776,3 +1776,15 @@ Sobre el HEAD de código `c9a3565d272df3b150ff768dd2144c34b5c7977b`, JB Expert Q
 - **Estado: RECERTIFICACIÓN EN CURSO / NO CERTIFICADO.** No declarar B14 certificado hasta terminar el job completo y aprobar Chromium, responsive, accesibilidad y auditorías funcionales.
 - Permanecen pendientes la cobertura integral de auditoría de operaciones sensibles, un flujo verificable de backup/restore real y la reconciliación secuencial de los bloques 10–13. El registro actual de respaldos es únicamente una bitácora manual.
 - Migraciones `0027` y `0031` siguen versionadas y NO aplicadas a Neon. Sin merge, deploy, escrituras R2 ni cambios a `main`.
+
+
+#### CHECKPOINT — Bloque 14 / corrección del fixture propietario de Chromium — 2026-12-09 (UTC)
+
+- El run 48381240558, sobre el commit 6c937243a33c6e79818606de4b4f7a45a6eef7ed, terminó FAILURE exclusivamente en el paso de comparación Chromium. Contratos/migraciones, Worker dry-run y auditoría JB Expert QA: SUCCESS; auditoría independiente de dependencias: SUCCESS.
+- El log de Chromium confirma que Admin se abrió en home, con dashboard visible y sin errores JS, consola, HTTP ni requests fallidas. La prueba falló al intentar hacer clic en #admin-nav-sales, que estaba oculto por la política real de navegación por permisos.
+- Causa raíz localizada en scripts/performance-preview-server.mjs: el endpoint sintético /api/auth/me devolvía el usuario qa-owner sin el atributo isOwner: true. admin-staff-management.js depende expresamente de ese atributo para habilitar los módulos de propietario y, al faltar, ocultaba Ventas.
+- Corrección exclusivamente de QA: el fixture local sintético ahora declara isOwner: true. Se añade una regresión en tests/suppliers-procurement.test.mjs para impedir que el preview vuelva a representar al propietario como una cuenta sin privilegios.
+- No se modifican políticas RBAC, permisos de producción, navegación del Admin ni sesiones reales. La corrección no concede acceso a usuarios reales.
+- **Estado: FIX APLICADO / RECERTIFICACIÓN PENDIENTE.** Debe pasar un nuevo run integral sobre el HEAD posterior a este cambio; Bloque 14 continúa NO CERTIFICADO hasta SUCCESS.
+- Pendientes independientes del fallo Chromium: cobertura integral de auditoría de operaciones sensibles, backup/restore real verificable y reconciliación secuencial de ramas de los bloques 10–13. El registro actual de respaldos sigue siendo una bitácora manual.
+- Migraciones 0027 y 0031 siguen versionadas, NO aplicadas a Neon. Sin merge, deploy, escrituras R2 ni cambios a main.
