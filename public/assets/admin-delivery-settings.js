@@ -63,6 +63,27 @@ function actionButton(label, kind, action, id) {
   button.dataset[kind + "Id"] = id;
   return button;
 }
+function refreshQuoteSelectors() {
+  const zoneSelect = document.querySelector('#delivery-quote-form [name="zoneId"]');
+  const carrierSelect = document.querySelector('#delivery-quote-form [name="carrierId"]');
+  const rebuild = (select, placeholder, items, labelFor) => {
+    if (!select) return;
+    const previous = select.value;
+    const options = [document.createElement("option"), ...items.map(item => document.createElement("option"))];
+    options[0].value = "";
+    options[0].textContent = placeholder;
+    for (let index = 0; index < items.length; index += 1) {
+      options[index + 1].value = items[index].id;
+      options[index + 1].textContent = labelFor(items[index]);
+    }
+    select.replaceChildren(...options);
+    if (items.some(item => item.id === previous)) select.value = previous;
+  };
+  rebuild(zoneSelect, "Seleccionar zona", zones.filter(item => item.active),
+    zone => zone.name + " · " + zone.coverage.join(", "));
+  rebuild(carrierSelect, "Sin operador asignado", carriers.filter(item => item.active),
+    carrier => carrier.name);
+}
 function render() {
   const zoneHost = $("#delivery-zone-list");
   const carrierHost = $("#delivery-carrier-list");
@@ -89,6 +110,7 @@ function render() {
       carrierHost.append(row);
     }
   }
+  refreshQuoteSelectors();
 }
 async function load() {
   try {
