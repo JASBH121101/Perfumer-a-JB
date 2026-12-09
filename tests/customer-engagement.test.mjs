@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   calculatePromotionDiscount,
   normalizeCustomerAccount,
+  normalizeCustomerAddress,
   normalizeFavorite,
   normalizePromotion,
   normalizeReviewSubmission,
@@ -50,4 +51,35 @@ test("fixed promotions enforce currency and never exceed the eligible subtotal",
   const promo = normalizePromotion({ code: "SALE500", discountType: "fixed", discountAmountMinor: 5000, currencyCode: "NIO", isActive: true }, { idFactory: () => "promo-2" });
   assert.equal(calculatePromotionDiscount(promo, { subtotalMinor: 3000, currencyCode: "NIO" }).discountMinor, 3000);
   assert.equal(calculatePromotionDiscount(promo, { subtotalMinor: 3000, currencyCode: "USD" }).reason, "currency_mismatch");
+});
+
+
+test("saved addresses normalize repeated whitespace in optional location details", () => {
+  const address = normalizeCustomerAddress({
+    label: " Casa   principal ",
+    department: " Managua ",
+    municipality: " Managua ",
+    neighborhood: " Los   Robles ",
+    residential: " Residencial   Las Flores ",
+    addressLine: " Avenida   Central 123 ",
+    references: " Frente   al parque ",
+    isDefault: true,
+  });
+  assert.equal(address.label, "Casa principal");
+  assert.equal(address.neighborhood, "Los Robles");
+  assert.equal(address.residential, "Residencial Las Flores");
+  assert.equal(address.references, "Frente al parque");
+  assert.equal(address.addressLine, "Avenida Central 123");
+  assert.equal(address.isDefault, true);
+});
+
+test("saved address keeps optional fields bounded and rejects invalid identifiers", () => {
+  assert.throws(() => normalizeCustomerAddress({
+    label: "Casa", department: "Managua", municipality: "Managua",
+    addressLine: "Calle 1", neighborhood: "x".repeat(101)
+  }), /hasta 100 caracteres/u);
+  assert.throws(() => normalizeCustomerAddress({
+    id: "../unsafe", label: "Casa", department: "Managua", municipality: "Managua",
+    addressLine: "Calle 1"
+  }), /identificador/u);
 });
