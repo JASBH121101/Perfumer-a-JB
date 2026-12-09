@@ -1523,3 +1523,8 @@ Sobre el HEAD de código `c9a3565d272df3b150ff768dd2144c34b5c7977b`, JB Expert Q
 - Pruebas añadidas: `tests/admin-delivery-settings.test.mjs`. Cache de módulos actualizado y Admin PWA shell v73.
 - Commits de reparación: `04d7fe7`, `960b2d6`, `12d69bd`, `33c33b9`, `6b89d0c`, `4add2b5`, `f74ce25`.
 - **Pendiente:** repetir el workflow integral en el HEAD nuevo; la falla anterior no se considera certificada ni se oculta.
+
+**Tercer intento de contratos — reparación de expectativa de versión:**
+- Run `48205325448`, step de contratos: un test existente (`tests/order-deliveries.test.mjs`) seguía esperando la URL anterior `admin-delivery-settings.js?v=20261208-delivery-settings-v3`, pese al cambio intencional a v4 para la reparación de cargas concurrentes.
+- Se actualizó únicamente esa expectativa al asset v4. Commit: `9066f87ca62b32015abc13d7bc9184dc1df382bc`.
+- Repetir contratos y QA integral sobre el nuevo HEAD.
