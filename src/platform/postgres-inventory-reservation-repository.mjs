@@ -433,11 +433,26 @@ export class PostgresInventoryReservationRepository {
       makeStatement(this.db, "SELECT id, order_id, status FROM inventory_reservations WHERE id = ? FOR UPDATE", [id]),
       makeStatement(this.db, lockRows, [id]),
       makeStatement(this.db,
+        "SELECT warehouse_id,product_id FROM inventory_location_stock WHERE product_id IN " +
+        "(SELECT product_id FROM inventory_reservation_items WHERE reservation_id=?) ORDER BY product_id,warehouse_id FOR UPDATE",
+        [id]),
+
+      makeStatement(this.db,
         "UPDATE inventory_reservations SET status = 'committed', committed_at = ?, reason = ?, updated_at = ? WHERE id = ? AND status = 'active' RETURNING id",
         [now, normalizedReason, now, id]),
       makeStatement(this.db,
         "WITH required AS (SELECT product_id, SUM(quantity)::integer AS quantity FROM inventory_reservation_items WHERE reservation_id = ? GROUP BY product_id), changed AS (UPDATE products p SET stock_quantity = p.stock_quantity - required.quantity, updated_at = ? FROM required WHERE p.id = required.product_id AND p.stock_quantity >= required.quantity RETURNING p.id, p.name, p.stock_quantity AS quantity_after, required.quantity), movement AS (INSERT INTO inventory_stock_movements (id, product_id, product_name, movement_type, quantity_change, quantity_before, quantity_after, reason, reference_id, created_at) SELECT 'reservation-commit-' || md5(? || ':' || changed.id), changed.id, changed.name, 'reservation_commit', -changed.quantity, changed.quantity_after + changed.quantity, changed.quantity_after, ?, ?, ? FROM changed RETURNING product_id) SELECT product_id FROM movement",
         [id, now, id, normalizedReason || "Reserva comprometida para preparación", id, now]),
+      makeStatement(this.db,
+        "WITH allocations AS (SELECT warehouse_id,product_id,SUM(quantity)::integer AS quantity " +
+        "FROM inventory_reservation_location_items WHERE reservation_id=? AND is_reserved=TRUE GROUP BY warehouse_id,product_id), " +
+        "updated AS (UPDATE inventory_location_stock s SET quantity=s.quantity-a.quantity,reserved_quantity=s.reserved_quantity-a.quantity,updated_at=? " +
+        "FROM allocations a WHERE s.warehouse_id=a.warehouse_id AND s.product_id=a.product_id " +
+        "AND s.quantity>=a.quantity AND s.reserved_quantity>=a.quantity RETURNING s.warehouse_id,s.product_id), " +
+        "marked AS (UPDATE inventory_reservation_location_items x SET is_reserved=FALSE FROM updated u " +
+        "WHERE x.reservation_id=? AND x.warehouse_id=u.warehouse_id AND x.product_id=u.product_id AND x.is_reserved=TRUE RETURNING x.product_id) " +
+        "SELECT (SELECT COUNT(*) FROM marked)::integer AS changed_rows,(SELECT COUNT(*) FROM allocations)::integer AS required_rows",
+        [id,now,id]),
       makeStatement(this.db,
         "INSERT INTO inventory_reservation_events (id, reservation_id, sequence, event_type, from_status, to_status, actor_type, reason, created_at) SELECT ?, r.id, (SELECT COALESCE(MAX(sequence), 0) + 1 FROM inventory_reservation_events WHERE reservation_id = r.id), 'committed', 'active', 'committed', 'admin', ?, ? FROM inventory_reservations r WHERE r.id = ? AND r.status = 'committed' AND r.updated_at = ?",
         [eventId, normalizedReason, now, id, now]),
@@ -447,11 +462,16 @@ export class PostgresInventoryReservationRepository {
       if (!row) throw new InventoryReservationConflictError("La reserva no existe.");
       validateInventoryReservationTransition(row.status, "committed");
       const requiredCount = asRows(results[1]).length;
-      if (!requiredCount || asRows(results[2]).length !== 1) {
+      if (!requiredCount || asRows(results[3]).length !== 1) {
         throw new InventoryReservationConflictError("La reserva ya no está activa.");
       }
-      if (asRows(results[3]).length !== requiredCount) {
-        throw new InventoryReservationStockError("El inventario cambió; no se descontó parcialmente ninguna unidad.");
+      if (asRows(results[4]).length !== requiredCount) {
+        throw new InventoryReservationStockError("El inventario agregado cambió; no se descontó parcialmente ninguna unidad.");
+      }
+      const locationCommit = asRows(results[5])[0];
+      if (!locationCommit || Number(locationCommit.required_rows) < 1 ||
+          Number(locationCommit.changed_rows) !== Number(locationCommit.required_rows)) {
+        throw new InventoryReservationStockError("El inventario por bodega cambió; no se descontó parcialmente ninguna unidad.");
       }
     } });
     return this.getReservation(id);
