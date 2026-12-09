@@ -1494,3 +1494,9 @@ Sobre el HEAD de código `c9a3565d272df3b150ff768dd2144c34b5c7977b`, JB Expert Q
 - Migración `0025_public_order_payments.sql` solo versionada; NO aplicada a Neon. Sin escrituras en Neon/R2, sin cambios en `main`, sin despliegue y sin servicios de pago/costo activados.
 
 **Resultado:** Bloque 9 cerrado y certificado en su rama. La fusión queda pendiente de tu autorización y de la secuencia de bloques.
+
+#### CHECKPOINT — CI para certificación de Bloques 9–12 — 2026-12-09
+
+- Se detectó que `.github/workflows/jb-expert-qa.yml` limitaba los eventos `push` y `pull_request` a ramas base hasta el Bloque 8. Eso impedía que PRs encadenadas desde los Bloques 9+ ejecutaran el motor principal.
+- Se amplió la allowlist de ambos eventos para las ramas de Bloques 9, 10, 11 y 12 en el Bloque 8 (commit `087ef6a22241538a492b28e116ff337da2919e1a`) y se conservó la misma allowlist en esta rama (commit `1ef45c5b4a32ae09ec580847f31090fea4de2abd`).
+- Este cambio habilita QA; no modifica lógica de tienda, no cambia `main`, no fusiona PRs ni despliega. La configuración deberá extenderse cuando se definan las ramas 13 y 14.
