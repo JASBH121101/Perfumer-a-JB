@@ -55,6 +55,23 @@ export function filterAdminBootstrapDataForSession(data, session) {
   return safe;
 }
 
+export function filterInventoryIntelligenceForSession(items, session) {
+  if (!Array.isArray(items) || canReadAdminFinancialData(session)) return items;
+  return items.map(item => {
+    if (!item || typeof item !== "object" || Array.isArray(item)) return item;
+    const {
+      currency,
+      stockValue,
+      currentUnitCost,
+      lastPurchaseCost,
+      lastPurchaseCurrency,
+      lastSupplierName,
+      ...operational
+    } = item;
+    return operational;
+  });
+}
+
 export function filterAdminPurchaseForSession(purchase, session) {
   if (!purchase || typeof purchase !== "object" || Array.isArray(purchase) ||
       hasAdminPermission(session, "settings.read")) return purchase;
