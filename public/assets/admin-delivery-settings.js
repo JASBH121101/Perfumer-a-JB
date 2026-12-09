@@ -8,6 +8,8 @@ let carriers = [];
 let bound = false;
 let loadPromise = null;
 let loadSequence = 0;
+let selectedQuoteZoneId = "";
+let selectedQuoteCarrierId = "";
 
 const el = (tag, text = "", className = "") => {
   const item = document.createElement(tag);
@@ -66,14 +68,15 @@ function actionButton(label, kind, action, id) {
   return button;
 }
 function refreshQuoteSelectors() {
-  const zoneSelect = document.querySelector('#delivery-quote-form [name="zoneId"]');
-  const carrierSelect = document.querySelector('#delivery-quote-form [name="carrierId"]');
-  const rebuild = (select, placeholder, items, labelFor) => {
+  const form = document.querySelector("#delivery-quote-form");
+  const zoneSelect = form?.querySelector('[name="zoneId"]');
+  const carrierSelect = form?.querySelector('[name="carrierId"]');
+  const rebuild = (select, placeholder, items, labelFor, rememberedValue, remember) => {
     if (!select) return;
-    const previous = select.value;
-    // Once an administrator has selected a saved zone/carrier for the open quote,
-    // a late settings refresh must not clear that in-progress choice.
-    if (previous && select.dataset.userSelection === "true") return;
+    const previous = select.value || rememberedValue || "";
+    // Keep an in-progress choice across settings refreshes and order-detail rerenders.
+    // An empty response may be transient while the two settings endpoints refresh.
+    if (previous && items.length === 0) return;
     const options = [document.createElement("option"), ...items.map(item => document.createElement("option"))];
     options[0].value = "";
     options[0].textContent = placeholder;
@@ -82,12 +85,20 @@ function refreshQuoteSelectors() {
       options[index + 1].textContent = labelFor(items[index]);
     }
     select.replaceChildren(...options);
-    if (items.some(item => item.id === previous)) select.value = previous;
+    if (items.some(item => item.id === previous)) {
+      select.value = previous;
+      select.dataset.userSelection = "true";
+      remember(previous);
+    } else if (!previous) {
+      select.value = "";
+    }
   };
   rebuild(zoneSelect, "Seleccionar zona", zones.filter(item => item.active),
-    zone => zone.name + " · " + zone.coverage.join(", "));
+    zone => zone.name + " · " + zone.coverage.join(", "), selectedQuoteZoneId,
+    value => { selectedQuoteZoneId = value; });
   rebuild(carrierSelect, "Sin operador asignado", carriers.filter(item => item.active),
-    carrier => carrier.name);
+    carrier => carrier.name, selectedQuoteCarrierId,
+    value => { selectedQuoteCarrierId = value; });
 }
 function render() {
   const zoneHost = $("#delivery-zone-list");
@@ -201,6 +212,12 @@ async function toggle(kind, item) {
 function bind() {
   if (bound) return;
   bound = true;
+  document.addEventListener("change", event => {
+    const select = event.target;
+    if (!(select instanceof HTMLSelectElement) || !select.form || select.form.id !== "delivery-quote-form") return;
+    if (select.name === "zoneId") selectedQuoteZoneId = select.value;
+    if (select.name === "carrierId") selectedQuoteCarrierId = select.value;
+  });
   for (const [kind, selector] of [["zone", "#delivery-zone-form"], ["carrier", "#delivery-carrier-form"]]) {
     const form = $(selector);
     form?.addEventListener("submit", async event => {
