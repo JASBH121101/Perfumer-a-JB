@@ -95,3 +95,13 @@ CREATE TABLE IF NOT EXISTS promotion_redemptions (
 );
 CREATE INDEX IF NOT EXISTS idx_promotion_redemptions_customer
   ON promotion_redemptions (promotion_id, customer_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS customer_sessions (
+ token_hash TEXT PRIMARY KEY,
+ customer_id TEXT NOT NULL REFERENCES customer_accounts(id) ON DELETE CASCADE,
+ expires_at TIMESTAMPTZ NOT NULL,
+ created_at TIMESTAMPTZ NOT NULL,
+ last_seen_at TIMESTAMPTZ NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_customer_sessions_expiry ON customer_sessions(expires_at);
+CREATE INDEX IF NOT EXISTS idx_customer_sessions_account ON customer_sessions(customer_id);
