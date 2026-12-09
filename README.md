@@ -1716,3 +1716,30 @@ Sobre el HEAD de código `c9a3565d272df3b150ff768dd2144c34b5c7977b`, JB Expert Q
 - Se ampliaron pruebas de dominio y contratos de rutas. Commits: 94d1edeee2d7d496cf3633da97aa95e2de51ab90, d4c9a746747c87551d642534ebe44e24b4bf92e4, 580345a5328dcb859fb37cfa15e13dbf81fa4924, cf236ca10fefb7fd969bda1a991b22c292c0751a.
 - ESTADO: IMPLEMENTACIÓN PARCIAL; NO CERTIFICADO. Falta panel operativo para sucursales/bodegas/transferencias, pruebas de integración del repositorio/Worker y ejecución integral JB Expert QA sobre el HEAD final.
 - Migración 0030 solo versionada; no aplicada a Neon. Sin merge, deploy, R2 ni cambios a main.
+
+ 
+## Sincronización de bloques y checkpoint — 2026-12-09 (UTC)
+
+### Bloque 12 — certificación confirmada
+- **Estado: CERTIFICADO** sobre el SHA evaluado `c1d15bc57390097b8befa4395208d5f320630202`.
+- JB Expert QA run `48350185442` / ejecución #3307: **SUCCESS**. La auditoría independiente de dependencias también finalizó **SUCCESS**.
+- La comparación del HEAD actual de PR #245 (`190b794e2f4c56054fe33d8a1836e9c7eedd9aad`) contra el SHA certificado muestra un único commit posterior que modifica solo `README.md`; no hay cambios de código posteriores a la certificación en esa PR.
+- Se corrige la descripción de PR #245, que todavía mostraba como pendiente una certificación ya completada. La migración `0029_combos_after_sales_cases.sql` continúa versionada y **NO aplicada a Neon**.
+
+### Bloque 13 — checkpoint actualizado
+- Rama: `feature/tienda-jb-block-13-branches-warehouses-transfers`. PR #246 continúa **abierta y en borrador**, con base en la rama del Bloque 12.
+- Se confirmó que la interfaz de sucursales, bodegas, existencias y transferencias ya estaba integrada en Ajustes mediante el acordeón `admin-locations-panel` y el módulo `public/assets/admin-locations.js`; no se duplicó como una novena pestaña.
+- Se corrigió el registro duplicado de `PostgresInventoryLocationsRepository` y se retiró el segundo grupo de rutas redundantes, conservando las rutas `/api/admin/locations/*` que consume la interfaz.
+- La recepción de transferencias ahora concilia exactamente unidades recibidas + faltantes contra unidades despachadas. Todo faltante exige un motivo de al menos tres caracteres y queda persistido por producto en `missing_quantity` y `receipt_note`; la migración `0030_branches_warehouses_inventory.sql` incorpora esos campos y una extensión idempotente.
+- Se amplió `tests/inventory-locations.test.mjs` con casos de dominio, conciliación de faltantes, transacciones de repositorio simuladas, conflicto por reserva concurrente y contrato de interfaz/API.
+- Commits de código de esta actualización: `74df5c51c9af4f48c3918d88e77c97264ca156d0`, `67c969bfcc21d5202f5ae5f43fa3076d68112da4`, `b9d63774647ed10c67ec80b3e67b9ce0bc7c7f74`, `991fbd3e21d2fb1c3ca028dc2284f20cd333be24`, `f85c2e646d4c01d1c661fa529f2edf1fcc988145`, `179aeb8fd52c50ff313a31a9e0838444e47e212e`.
+- JB Expert QA run `48361308107`, sobre el último commit de código `179aeb8fd52c50ff313a31a9e0838444e47e212e`: **IN_PROGRESS** al registrar este checkpoint. No constituye certificación.
+- **Estado: IMPLEMENTACIÓN AVANZADA / EN CERTIFICACIÓN / NO CERTIFICADO** hasta revisar todos los jobs y corregir cualquier incidencia que aparezca. Las pruebas transaccionales añadidas usan un adaptador simulado; no sustituyen pruebas contra Neon real.
+- Migración `0030_branches_warehouses_inventory.sql` versionada, **NO aplicada a Neon**. Sin merge, deploy, escrituras R2 ni cambios a `main`.
+
+### Bloque 14 — estado documental
+- PR #247 permanece abierta/en borrador como base de control de acceso: roles, permisos, mínimo privilegio y auditoría.
+- Aún requiere integración efectiva con sesiones, autorización por endpoint, interfaz administrativa, controles de privacidad/aislamiento y verificación de respaldos antes de considerarse completo o certificable.
+- Migración `0031_admin_rbac_audit.sql` únicamente versionada; no se declara aplicada. No se marca el Bloque 14 como certificado.
+- Evitar duplicar o descartar el trabajo relacionado del PR #242 sin comparar sus cambios exclusivos. Mantener ambas líneas abiertas hasta reconciliar alcance y dependencias.
+
