@@ -15,7 +15,7 @@ test("Admin manifest defines a standalone application and app-scoped entry point
   assert.equal(manifest.display, "standalone");
   assert.equal(manifest.start_url, "/admin/?source=pwa");
   assert.equal(manifest.scope, "/admin/");
-  assert.equal(manifest.name, "Perfumería JB — Administración");
+  assert.equal(manifest.name, "JB — Administración");
   assert.ok(manifest.icons.some(icon => icon.purpose === "any" && icon.type === "image/svg+xml"));
   assert.ok(manifest.icons.some(icon => icon.purpose === "maskable" && icon.type === "image/svg+xml"));
   assert.ok(manifest.icons.some(icon => icon.sizes === "192x192" && icon.type === "image/png" && icon.src.startsWith("data:image/png;base64,")));
