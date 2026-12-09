@@ -107,7 +107,7 @@ try {
 
   await page.locator('[data-admin-nav="settings"]').click();
   await openStorefrontSettings(page);
-  assert.equal(await page.locator("#storefront-template").inputValue(), "classic");
+  assert.equal(await page.locator("#storefront-template").inputValue(), "luxury");
   assert.equal(await page.locator("#storefront-campaign").inputValue(), "none");
   assert.equal(await page.locator("#storefront-campaign-enabled").isDisabled(), true);
   assert.equal(await page.locator("#storefront-campaign-start").isDisabled(), true);
