@@ -1199,6 +1199,26 @@ try{
       "Expected transition "+toStatus+" is unavailable. Current order detail: "+(await page.locator("#public-order-detail").innerText())+"; options: "+availableStatuses.join(","));
     await page.locator(selectSelector).selectOption(toStatus);
     await page.locator(formSelector+' [name="reason"]').fill(reason);
+    const submitDiagnosticsBefore = await page.locator(formSelector).evaluate(form => ({
+      connected: form.isConnected,
+      valid: form.checkValidity(),
+      invalid: [...form.elements].filter(element => !element.checkValidity()).map(element => ({
+        name: element.name, value: element.value, message: element.validationMessage
+      })),
+      buttonDisabled: Boolean(form.querySelector('button[type="submit"]')?.disabled),
+      selectedStatus: form.querySelector('[name="toStatus"]')?.value,
+      reasonLength: String(form.querySelector('[name="reason"]')?.value || '').trim().length
+    }));
+    await page.locator(formSelector).evaluate(form => {
+      window.__qaOrderStatusSubmit = null;
+      form.addEventListener("submit", event => {
+        window.__qaOrderStatusSubmit = {
+          defaultPreventedAtCapture: event.defaultPrevented,
+          valid: form.checkValidity(),
+          selectedStatus: form.querySelector('[name="toStatus"]')?.value
+        };
+      }, true);
+    });
     const statusResponsePromise = page.waitForResponse(response => {
       const request = response.request();
       const responsePath = new URL(response.url()).pathname;
@@ -1206,7 +1226,25 @@ try{
         responsePath.startsWith("/api/admin/public-orders/") && responsePath.endsWith("/status");
     }, { timeout: 10000 });
     await page.locator(formSelector+' button[type="submit"]').click();
-    const statusResponse = await statusResponsePromise;
+    let statusResponse;
+    try {
+      statusResponse = await statusResponsePromise;
+    } catch (error) {
+      const submitDiagnosticsAfter = await page.evaluate(() => window.__qaOrderStatusSubmit);
+      const formDiagnosticsAfter = await page.locator(formSelector).evaluate(form => ({
+        connected: form.isConnected,
+        valid: form.checkValidity(),
+        invalid: [...form.elements].filter(element => !element.checkValidity()).map(element => ({
+          name: element.name, value: element.value, message: element.validationMessage
+        })),
+        buttonDisabled: Boolean(form.querySelector('button[type="submit"]')?.disabled),
+        selectedStatus: form.querySelector('[name="toStatus"]')?.value
+      })).catch(() => null);
+      throw new Error("No PATCH response for public-order status transition. Before: " +
+        JSON.stringify(submitDiagnosticsBefore) + "; submit event: " +
+        JSON.stringify(submitDiagnosticsAfter) + "; after: " + JSON.stringify(formDiagnosticsAfter) +
+        "; original: " + error.message);
+    }
     const statusPayload = await statusResponse.json().catch(() => ({}));
     assert.equal(
       statusResponse.status(),
