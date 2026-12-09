@@ -1776,3 +1776,12 @@ body[data-storefront-campaign]:not([data-storefront-campaign="none"]) .product-c
  .payment-reconciliation-table th,.payment-reconciliation-table td{padding:8px 5px}
  .public-order-payment-item{align-items:flex-start;flex-direction:column}
 }
+
+
+/* JB Analytics — online order conversion and first-response service metrics. */
+.jb-analytics-order-operations{margin-top:22px;padding-top:18px;border-top:1px solid var(--line,#d8d0c4)}
+.jb-analytics-order-grid{margin-top:14px}
+.jb-analytics-service-list{display:grid;gap:8px}
+.jb-analytics-service-list article{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:10px 0;border-bottom:1px solid var(--line,#d8d0c4)}
+.jb-analytics-service-list article span{color:var(--muted,#777);font-size:13px}
+.jb-analytics-service-list article strong{text-align:right;font-size:14px}
