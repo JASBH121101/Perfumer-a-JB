@@ -1,5 +1,5 @@
 import { readAdminSessionToken } from "./admin-session.js?v=20261122-remember-me-v2";
-import { deliverySettings } from "./admin-delivery-settings.js?v=20261209-delivery-settings-v5";
+import { deliverySettings } from "./admin-delivery-settings.js?v=20261209-delivery-settings-v6";
 import { setDayFirstDateInputValue, readDayFirstDateInputValue } from "./admin-date-format.js?v=20261204-date-segments-v1";
 
 const $ = selector => document.querySelector(selector);
@@ -328,12 +328,20 @@ function renderDeliverySection(host, order, delivery) {
     zone.name = "zoneId";
     appendSelectOption(zone, "", "Seleccionar zona");
     for (const item of deliverySettings.zones.filter(entry => entry.active)) appendSelectOption(zone, item.id, item.name + " · " + item.coverage.join(", "));
+    zone.addEventListener("change", () => {
+      if (zone.value) zone.dataset.userSelection = "true";
+      else delete zone.dataset.userSelection;
+    });
     zoneLabel.append(zone);
     const carrierLabel = node("label", "", "Operador (opcional)");
     const carrier = node("select");
     carrier.name = "carrierId";
     appendSelectOption(carrier, "", "Sin operador asignado");
     for (const item of deliverySettings.carriers.filter(entry => entry.active)) appendSelectOption(carrier, item.id, item.name);
+    carrier.addEventListener("change", () => {
+      if (carrier.value) carrier.dataset.userSelection = "true";
+      else delete carrier.dataset.userSelection;
+    });
     carrierLabel.append(carrier);
     const manualLabel = node("label", "checkbox-row", "Cotización manual");
     const manual = node("input");
