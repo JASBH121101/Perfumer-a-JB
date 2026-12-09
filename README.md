@@ -1746,3 +1746,14 @@ Sobre el HEAD de código `c9a3565d272df3b150ff768dd2144c34b5c7977b`, JB Expert Q
 - Pendiente de alcance B14: integrar auditoría de éxito/denegación a todas las operaciones sensibles, completar aislamiento de todas las vistas por rol y conectar un proceso real de backup/restore comprobable. La pantalla actual de respaldos es un registro de referencias/estados; no crea ni verifica copias y no ejecuta restauraciones.
 - Pendiente de secuencia: reconciliar la rama B14 con los HEAD certificados de bloques 10–13 sin perder los cambios de código posteriores a las certificaciones, en especial B11/B12/B13. El B11 de PR #244 conserva QA verde pero requiere integración sobre el B10 vigente; B13 #246 fue certificado individualmente pero sus ramas también deben reconciliarse secuencialmente.
 - Migraciones 0027 y 0031 continúan solo versionadas; no aplicadas a Neon. Sin merge, deploy, escrituras R2, cambios a main ni activación de servicios con costo.
+
+#### CHECKPOINT — Bloque 14 / estabilización del escenario Chromium — 2026-12-09 (UTC)
+
+- El run `48377599752` terminó FAILURE en el paso Chromium. Contratos/migraciones, validación del Worker dry-run, auditoría JB Expert QA y auditoría independiente de dependencias finalizaron SUCCESS.
+- Diagnóstico del fallo: el Admin candidato estaba visible, las dos marcas de inicialización de navegación estaban en `true`, la ruta activa era `#catalog` y no hubo errores de página, consola, HTTP ni solicitudes fallidas. El comparador exigía `activeModule === home`, pero el escenario original abría `/admin/` sin fijar el hash inicial.
+- Corrección aislada: `scripts/compare-browser-performance.mjs` ahora inicia las dos variantes con `/admin/#home`, para comparar la misma superficie del Admin y mantener la condición de inicio prevista. No se cambió la navegación de la aplicación.
+- Commit correctivo: `153cdf18275f1b5f7b11014f486db3202d9f130d`.
+- Nuevo run de JB Expert QA: `48379773878`. La auditoría independiente de dependencias terminó SUCCESS; el job integral seguía en ejecución al registrar este checkpoint.
+- **Estado: RECERTIFICACIÓN EN CURSO / NO CERTIFICADO.** No declarar el Bloque 14 certificado hasta que el job integral complete Chromium y todos los recorridos responsive, accesibilidad y funcionales con SUCCESS.
+- Se mantiene pendiente la reconciliación secuencial de ramas de los bloques 10–13 y la cobertura adicional de auditoría/privacidad y backup/restore real. La bitácora de respaldos sigue siendo solo un registro manual.
+- Migraciones `0027` y `0031` siguen versionadas, NO aplicadas a Neon. Sin merge, deploy, escrituras R2 ni cambios a `main`.
