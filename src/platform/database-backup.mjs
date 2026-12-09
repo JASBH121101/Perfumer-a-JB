@@ -333,16 +333,23 @@ async function restoreRows(client, snapshot, schema) {
   for (const name of order.ordered) {
     const table = tableByName.get(name);
     const rows = snapshotTables.get(name).rows || [];
-    const columns = table.columns;
+    const columns = table.columns.filter(column => column.generated === "NEVER");
     if (!rows.length) continue;
+    if (!columns.length) throw new Error("La tabla " + name + " no tiene columnas restaurables.");
     const maxRowsPerInsert = Math.max(1, Math.floor(60000 / columns.length));
+    const hasAlwaysIdentity = columns.some(column => column.identity);
+    const selfReferences = snapshot.schema.foreignKeys.filter(fk =>
+      fk.table === name && fk.referencesTable === name && !fk.deferrable
+    );
+    if (selfReferences.length && rows.length > maxRowsPerInsert) {
+      throw new Error("La tabla " + name + " tiene referencias propias no diferibles y excede el tamaño seguro de inserción.");
+    }
     for (let offset = 0; offset < rows.length; offset += maxRowsPerInsert) {
       const chunk = rows.slice(offset, offset + maxRowsPerInsert);
       const values = [];
       const tuples = chunk.map(row => {
         const restored = restoreValue(row);
         const placeholders = columns.map(column => {
-          if (column.generated !== "NEVER") throw new Error("El respaldo incluye una columna generada no restaurable.");
           if (!Object.prototype.hasOwnProperty.call(restored, column.name)) {
             throw new Error("Falta la columna " + name + "." + column.name + " en el respaldo.");
           }
@@ -352,7 +359,9 @@ async function restoreRows(client, snapshot, schema) {
         return "(" + placeholders.join(",") + ")";
       });
       const sql = "INSERT INTO " + quoteIdentifier("public") + "." + quoteIdentifier(name) +
-        " (" + identifierColumns(table) + ") VALUES " + tuples.join(",");
+        " (" + columns.map(column => quoteIdentifier(column.name)).join(",") + ") " +
+        (hasAlwaysIdentity ? "OVERRIDING SYSTEM VALUE " : "") +
+        "VALUES " + tuples.join(",");
       await client.query(sql, values);
     }
   }
