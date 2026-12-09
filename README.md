@@ -1672,3 +1672,13 @@ Sobre el HEAD de código `c9a3565d272df3b150ff768dd2144c34b5c7977b`, JB Expert Q
 - Commit de sincronización: `7985babd14c1cacd1e9feb108a1217fd0f87863e`.
 - La ejecución anterior de QA sobre el HEAD previo no se utilizará como certificación final. Es obligatorio revisar la nueva ejecución sobre el árbol combinado y reparar solo los jobs que fallen.
 - Sin merge, deploy, aplicación de migraciones a Neon, escrituras R2 ni cambios a `main`.
+
+
+#### CHECKPOINT — Bloque 10 / corrección de accesibilidad visual del Admin — 2026-12-09
+
+- Diagnóstico basado en el artefacto real de JB Expert QA run `48211312254`, HEAD evaluado `38b283a907cd0c7a5a6f937c6dcd90ff10535ebc`. Auditoría de dependencias: **SUCCESS**; auditoría responsive/visual del Admin: **FAILURE**.
+- El reporte `admin-browser-audit.json` registró 138 hallazgos en seis combinaciones de viewport/tema: contraste insuficiente de texto/iconos y límites de controles, solapamiento móvil con la navegación fija y seis avisos de DOM grande (2038 nodos frente al umbral configurado de 1500). El análisis A11y de axe identificó contraste insuficiente en las cuatro tarjetas de acceso rápido.
+- Causa raíz confirmada visualmente: el Admin conserva el fondo oscuro y la paleta de la tienda, pero las tarjetas de acceso rápido y la navegación inferior usan superficies claras; parte del texto/iconografía heredaba colores claros de la paleta oscura. En móvil, la cuadrícula de cuatro accesos en una sola columna dejaba una tarjeta bajo la barra fija.
+- Corrección incorporada en `public/assets/admin-mobile-pwa.css`, commit `1e91c2d5310eabc5076d1a345bc77534fe10411f`: contraste explícito para iconos, etiquetas, tarjetas y bordes; accesos rápidos del inicio en dos columnas en móvil para mantenerlos fuera del área de la navegación fija. No se modificó la identidad visual del encabezado ni se ocultaron acciones.
+- **Estado:** corrección incorporada; recertificación del nuevo HEAD pendiente. Repetir la auditoría integral y revisar especialmente responsive/axe/overlap en móvil y los estados claro/oscuro. El aviso de DOM grande se conserva como observación de rendimiento, sin bajar el umbral ni excluir nodos artificialmente.
+- No certificar el Bloque 10 hasta que el nuevo workflow termine en SUCCESS y todas las fases requeridas hayan corrido. Sin merge, sin deploy, sin migraciones aplicadas a Neon, sin escrituras R2 y sin cambios a `main`.
