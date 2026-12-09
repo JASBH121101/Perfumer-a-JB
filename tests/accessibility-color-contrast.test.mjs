@@ -60,6 +60,6 @@ test("Final advisor boundary adapts to light and dark storefront surfaces", () =
   const followupBlock = css.slice(css.lastIndexOf("/* Block 5 QA follow-up"));
   assert.match(followupBlock, /\.advisor-fab\s*\{[^}]*border-color:var\(--gold-contrast\)/u);
   assert.match(followupBlock, /body\[data-storefront-template="luxury"\] \.advisor-fab\s*\{[^}]*border-color:#e4c98e/u);
-  assert.ok(contrastRatio("#E8D5AF", "#151412) >= 3);
+  assert.ok(contrastRatio("#E8D5AF", "#151412") >= 3);
   assert.ok(contrastRatio("#E8D5AF", "#0F0E0C") >= 3);
 });
