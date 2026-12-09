@@ -143,7 +143,10 @@ test("changing perfume classification keeps the selected template ID when rerend
 
 
 test("inventory shows gross profit and per-unit gross margin in the Admin UI", () => {
-  assert.match(adminMarkup, /<th>Margen bruto<\/th>/u);
+  assert.match(adminMarkup, /<th data-financial-only hidden>Ganancia \/ unidad<\\/th>/u);
+  assert.match(adminMarkup, /<th data-financial-only hidden>Margen bruto<\\/th>/u);
+  assert.match(source, /element\\.hidden=!canReadFinancialData/u);
+  assert.match(source, /if\\(!canReadFinancialData\\)\\{host\\.innerHTML="";if\\(card\\)card\\.hidden=true;return;\\}/u);
   assert.match(adminMarkup, /admin-v2\.js\?v=\d{8}-[a-z0-9-]+/u);
   assert.match(source, /from "\.\/inventory-metrics\.js\?v=\d{8}-[a-z0-9-]+"/u);
   assert.match(source, /buildInventoryKpiGroups\(data\.products\)/u);
