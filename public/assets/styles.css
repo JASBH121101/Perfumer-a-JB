@@ -1816,3 +1816,20 @@ body[data-storefront-campaign]:not([data-storefront-campaign="none"]) .product-c
  .after-sales-policy-grid section,.after-sales-policy-card,.after-sales-policy-contact{padding:14px}
  .after-sales-public-shell{padding-top:24px}
 }
+
+
+/* Admin RBAC — staff access and audit history. */
+.admin-staff-list,.admin-staff-audit-list{display:grid;gap:10px}
+.admin-staff-item{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:12px 0;border-bottom:1px solid var(--line,#d8d0c4)}
+.admin-staff-identity{display:grid;gap:4px;min-width:0}
+.admin-staff-identity small,.admin-staff-audit-item small{color:var(--muted,#777);overflow-wrap:anywhere}
+.admin-staff-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.admin-staff-role{max-width:160px;min-height:40px}
+.admin-staff-toggle{white-space:nowrap}
+.admin-audit-card{margin-top:16px}
+.admin-staff-audit-item{display:grid;gap:4px;padding:10px 0;border-bottom:1px solid var(--line,#d8d0c4)}
+@media(max-width:650px){
+ .admin-staff-item{align-items:stretch;flex-direction:column}
+ .admin-staff-controls{display:grid;grid-template-columns:minmax(0,1fr) auto}
+ .admin-staff-role{max-width:none;width:100%}
+}
