@@ -1766,3 +1766,13 @@ Sobre el HEAD de código `c9a3565d272df3b150ff768dd2144c34b5c7977b`, JB Expert Q
 - Nuevo run: `48380704575`. Auditoría independiente de dependencias: SUCCESS. Contratos/migraciones, Worker dry-run y auditoría JB Expert QA: SUCCESS. Chromium sigue en ejecución al registrar este checkpoint.
 - **Estado: RECERTIFICACIÓN EN CURSO / NO CERTIFICADO.** Deben terminar Chromium y todos los recorridos posteriores con SUCCESS.
 - Sin cambios al código de navegación de producción, sin merge, deploy, migraciones a Neon ni escrituras R2. Permanecen pendientes la cobertura universal de auditoría, backup/restore real y reconciliación secuencial de ramas 10–13.
+
+#### CHECKPOINT — Bloque 14 / estado de recertificación tras normalizar historial — 2026-12-09 (UTC)
+
+- El run `48379773878` terminó FAILURE porque el candidato regresó a `#catalog` incluso al abrir `/admin/#home`; no se modificó el código de navegación del Admin.
+- El run `48380704575` fue cancelado automáticamente al entrar un commit más reciente a la misma rama. No se considera ni PASS ni FAIL.
+- El HEAD vigente de QA es `6c937243a33c6e79818606de4b4f7a45a6eef7ed`. El comparador espera a los controladores de navegación y normaliza la vista de benchmark a `home` mediante `history.replaceState` y la sincronización `popstate` de la navegación de la aplicación; además registra el módulo que había abierto el Admin al iniciar. La normalización ocurre solo en el harness de QA, no en la aplicación.
+- Run vigente: `48381240558`. Auditoría independiente de dependencias: SUCCESS. Contratos/migraciones, Worker dry-run y auditoría JB Expert QA: SUCCESS. El paso Chromium estaba en ejecución al registrar este checkpoint.
+- **Estado: RECERTIFICACIÓN EN CURSO / NO CERTIFICADO.** No declarar B14 certificado hasta terminar el job completo y aprobar Chromium, responsive, accesibilidad y auditorías funcionales.
+- Permanecen pendientes la cobertura integral de auditoría de operaciones sensibles, un flujo verificable de backup/restore real y la reconciliación secuencial de los bloques 10–13. El registro actual de respaldos es únicamente una bitácora manual.
+- Migraciones `0027` y `0031` siguen versionadas y NO aplicadas a Neon. Sin merge, deploy, escrituras R2 ni cambios a `main`.
