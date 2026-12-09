@@ -249,11 +249,11 @@ backupHost?.addEventListener("click", async event => {
         method: "POST",
         body: JSON.stringify({ confirmation: phrase }),
       });
-      setMessage("Restauración completada. Cerrá esta sesión e iniciá sesión nuevamente.");
-      await loadSecurityData();
-      if (result.preRestoreBackup?.reference) {
-        setMessage("Restauración completada. Se guardó el respaldo preventivo " + result.preRestoreBackup.reference + ". Iniciá sesión nuevamente.");
-      }
+      const suffix = result.preRestoreBackup?.reference
+        ? " Respaldo preventivo: " + result.preRestoreBackup.reference + "."
+        : "";
+      setMessage("Restauración completada." + suffix + " Volviendo al acceso para iniciar sesión nuevamente.");
+      window.location.assign("/admin/");
     } catch (error) {
       setMessage(error.message, true);
     } finally {
