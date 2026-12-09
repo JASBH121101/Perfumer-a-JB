@@ -169,6 +169,13 @@ try {
       });
       return;
     }
+    if (/^\/api\/catalog\/[^/]+\/reviews$/u.test(url.pathname)) {
+      await route.fulfill({
+        status: 200, headers: jsonHeaders,
+        body: JSON.stringify({ success: true, reviews: [] }),
+      });
+      return;
+    }
     if (url.pathname === "/api/catalog") {
       const pageNumber = Math.max(1, Number(url.searchParams.get("page") || 1));
       await route.fulfill({ status: 200, headers: jsonHeaders, body: JSON.stringify(listResponse(pageNumber)) });
