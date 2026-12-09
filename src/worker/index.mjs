@@ -7,7 +7,7 @@ import { PostgresOrderDeliveryRepository, DeliveryConflictError } from "../platf
 import { PostgresPublicOrderPaymentRepository, PublicOrderPaymentConflictError } from "../platform/postgres-public-order-payment-repository.mjs";
 import { PostgresAfterSalesPolicyRepository } from "../platform/postgres-after-sales-policy-repository.mjs";
 import { PostgresCustomerEngagementRepository } from "../platform/postgres-customer-engagement-repository.mjs";
-import { normalizeReviewSubmission, transitionReviewModeration } from "../domain/customer-engagement.mjs";
+import { normalizeReviewSubmission, transitionReviewModeration, normalizeCustomerAddress } from "../domain/customer-engagement.mjs";
 import { InventoryStockConflictError } from "../domain/inventory-errors.mjs";
 import { NeonDatabase } from "../platform/neon-database.mjs";
 import { checkOwnerAuthRateLimit, checkPublicCatalogRateLimit, checkPublicAnalyticsRateLimit, checkPublicAdvisorRateLimit, checkPublicMediaRateLimit, checkPublicOrderRateLimit } from "./security-guard.mjs";
@@ -1187,6 +1187,36 @@ export async function handleRequest(request, env, { clock } = {}) {
     const database=requireDatabase(env),session=await requireCustomer(request,database,now);
     const orders=await new PostgresCustomerEngagementRepository(database,{clock:()=>now}).listCustomerOrders(session.customerId);
     return json({success:true,orders});
+  }
+  if(url.pathname==="/api/customer/addresses"&&request.method==="GET"){
+    const database=requireDatabase(env),session=await requireCustomer(request,database,now);
+    return json({success:true,addresses:await new PostgresCustomerEngagementRepository(database,{clock:()=>now}).listCustomerAddresses(session.customerId)});
+  }
+  if(url.pathname==="/api/customer/addresses"&&request.method==="POST"){
+    assertSameOrigin(request,url,env);
+    const database=requireDatabase(env),session=await requireCustomer(request,database,now),body=await readJson(request);
+    try{
+      const address=normalizeCustomerAddress(body);
+      const saved=await new PostgresCustomerEngagementRepository(database,{clock:()=>now}).saveCustomerAddress(session.customerId,address);
+      return json({success:true,address:saved},201);
+    }catch(error){if(error instanceof TypeError)throw new HttpError(400,"invalid_customer_address",error.message);throw error;}
+  }
+  const customerAddressMatch=url.pathname.match(/^\/api\/customer\/addresses\/([^/]+)$/u);
+  if(customerAddressMatch&&request.method==="PUT"){
+    assertSameOrigin(request,url,env);
+    const database=requireDatabase(env),session=await requireCustomer(request,database,now),body=await readJson(request);
+    try{
+      const address=normalizeCustomerAddress({...body,id:decodeURIComponent(customerAddressMatch[1])});
+      const saved=await new PostgresCustomerEngagementRepository(database,{clock:()=>now}).saveCustomerAddress(session.customerId,address);
+      if(!saved)throw new HttpError(404,"customer_address_not_found","La dirección no existe.");
+      return json({success:true,address:saved});
+    }catch(error){if(error instanceof TypeError)throw new HttpError(400,"invalid_customer_address",error.message);throw error;}
+  }
+  if(customerAddressMatch&&request.method==="DELETE"){
+    assertSameOrigin(request,url,env);
+    const database=requireDatabase(env),session=await requireCustomer(request,database,now);
+    const removed=await new PostgresCustomerEngagementRepository(database,{clock:()=>now}).removeCustomerAddress(session.customerId,decodeURIComponent(customerAddressMatch[1]));
+    return json({success:true,removed});
   }
   if(url.pathname==="/api/customer/favorites"&&request.method==="GET"){
     const database=requireDatabase(env),session=await requireCustomer(request,database,now);
