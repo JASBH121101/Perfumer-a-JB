@@ -24,6 +24,57 @@ export function hasAdminPermission(session, permission) {
   return readSessionPermissions(session).includes(permission);
 }
 
+export function canReadAdminFinancialData(session) {
+  return hasAdminPermission(session, "sales.read") || hasAdminPermission(session, "finance.read");
+}
+
+export function filterAdminProductForSession(product, session) {
+  if (!product || typeof product !== "object" || Array.isArray(product) ||
+      canReadAdminFinancialData(session)) return product;
+  const {
+    purchaseCost,
+    purchaseCostCurrencyCode,
+    ...safeProduct
+  } = product;
+  return safeProduct;
+}
+
+export function filterAdminBootstrapDataForSession(data, session) {
+  if (!data || typeof data !== "object" || Array.isArray(data)) return data;
+  const canReadSettings = hasAdminPermission(session, "settings.read");
+  const safe = {
+    ...data,
+    products: Array.isArray(data.products)
+      ? data.products.map(product => filterAdminProductForSession(product, session))
+      : data.products,
+  };
+  if (!canReadSettings) {
+    delete safe.currencySettings;
+    delete safe.contacts;
+  }
+  return safe;
+}
+
+export function filterAdminPurchaseForSession(purchase, session) {
+  if (!purchase || typeof purchase !== "object" || Array.isArray(purchase) ||
+      hasAdminPermission(session, "settings.read")) return purchase;
+  const {
+    currency, baseCurrency, exchangeRate, subtotal, discount, total,
+    baseSubtotal, baseDiscount, baseTotal, paid, balance, dueDate, notes,
+    payments, ...operational
+  } = purchase;
+  operational.items = Array.isArray(purchase.items)
+    ? purchase.items.map(item => {
+      if (!item || typeof item !== "object" || Array.isArray(item)) return item;
+      const {
+        unitCost, lineTotal, unitCostBase, lineTotalBase, ...safeItem
+      } = item;
+      return safeItem;
+    })
+    : purchase.items;
+  return operational;
+}
+
 export function assertAdminPermission(session, permission) {
   if (!hasAdminPermission(session, permission)) {
     const error = new Error("No tenés permiso para realizar esta acción");
