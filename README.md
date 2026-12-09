@@ -1700,3 +1700,10 @@ Sobre el HEAD de código `c9a3565d272df3b150ff768dd2144c34b5c7977b`, JB Expert Q
 - La integración previa del Bloque 11 añade la lectura pública `GET /api/catalog/:slug/reviews` al abrir el detalle de producto. La auditoría de navegación de API sintética no reconocía esa ruta y el fallback devolvía 404, generando dos errores de consola que no correspondían a la navegación/historial.
 - Se agregó una fixture GET-only para los productos sintéticos conocidos: `{ success: true, reviews: [] }` con HTTP 200, además de registrar petición/respuesta y verificar el resultado. Se conserva 404 para slugs desconocidos y el resto de los endpoints mantiene los controles existentes.
 - Cambio limitado al entorno de certificación; sin deploy, migraciones a Neon, escrituras R2 ni merge a `main`.
+
+
+#### CHECKPOINT — Fixture GET de reseñas normalizada — Bloque 14 — 2026-12-09
+
+- Se unificó la ruta sintética `GET /api/catalog/:slug/reviews` sin expresiones regulares: solo productos sintéticos publicados reciben HTTP 200; slugs desconocidos conservan HTTP 404.
+- La auditoría exige una respuesta 200 para cada lectura registrada y mantiene la comprobación de errores de consola, navegación, historial, scroll y ausencia de escrituras comerciales.
+- Sin deploy, migraciones a Neon, escrituras R2 ni merge a `main`.
