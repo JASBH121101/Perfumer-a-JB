@@ -9,6 +9,7 @@ import {
 } from "../src/domain/storefront-settings.mjs";
 import { normalizeCatalogSettings } from "../src/domain/catalog-settings.mjs";
 import { DEFAULT_CURRENCY_SETTINGS, normalizeCurrencySettings } from "../src/domain/currency-settings.mjs";
+import { normalizeAfterSalesPolicy } from "../src/domain/after-sales-policy.mjs";
 
 const root = await realpath(resolve(process.env.PREVIEW_ROOT || "public"));
 const axeFile = process.env.AXE_SCRIPT ? await realpath(resolve(process.env.AXE_SCRIPT)) : null;
@@ -118,6 +119,9 @@ let syntheticSaleOrders = [];
 let syntheticSaleOrderSequence = 0;
 let syntheticPublicOrders = [];
 let syntheticPublicOrderSequence = 0;
+let syntheticOrderPayments = new Map();
+let syntheticPublicPaymentSequence = 0;
+let syntheticAfterSalesPolicy = { ...normalizeAfterSalesPolicy(), updatedAt: null };
 let syntheticReservationSequence = 0;
 let syntheticDeliveryZones = [];
 let syntheticDeliveryCarriers = [];
@@ -370,6 +374,9 @@ function isSyntheticReadOnlyAdminRequest(request, pathname) {
     /^\/api\/admin\/suppliers\/[^/]+\/profile$/u.test(pathname) ||
     /^\/api\/admin\/purchases\/[^/]+\/payments$/u.test(pathname) ||
     pathname === "/api/admin/public-orders" ||
+    pathname === "/api/admin/after-sales-policy" ||
+    pathname === "/api/admin/payments/reconciliation" ||
+    /^\/api\/admin\/public-orders\/[^/]+\/payments$/u.test(pathname) ||
     pathname === "/api/admin/delivery-zones" ||
     pathname === "/api/admin/delivery-carriers" ||
     /^\/api\/admin\/public-orders\/[^/]+$/u.test(pathname);
@@ -401,10 +408,50 @@ function apiResponse(pathname, url) {
       storefront: resolvePublicStorefrontSettings(storefrontSettings)
     };
   }
+  if (pathname === "/api/public/after-sales-policy") {
+    return { success: true, policy: syntheticAfterSalesPolicy.isPublished ? structuredClone(syntheticAfterSalesPolicy) : null };
+  }
   if (pathname === "/api/auth/me") {
     return { user: { id: "qa-owner", username: "qa-owner", displayName: "Cuenta de prueba" } };
   }
   if (pathname === "/api/auth/setup-status") return { setupRequired: false };
+  if (pathname === "/api/admin/after-sales-policy") {
+    return { success: true, policy: structuredClone(syntheticAfterSalesPolicy) };
+  }
+  const publicOrderPaymentsMatch = pathname.match(/^\/api\/admin\/public-orders\/([^/]+)\/payments$/u);
+  if (publicOrderPaymentsMatch) {
+    const order = syntheticPublicOrders.find(item => item.id === decodeURIComponent(publicOrderPaymentsMatch[1]));
+    if (!order) return null;
+    const payments = structuredClone(syntheticOrderPayments.get(order.id) || []);
+    const deliveryMinor = Number(order.delivery?.quotedFeeMinor || 0);
+    const totalDueMinor = Number(order.totalMinor || 0) + deliveryMinor;
+    const paidMinor = payments.filter(item => item.status === "received").reduce((sum, item) => sum + Number(item.amountMinor), 0);
+    return { success: true, summary: {
+      currencyCode: order.currencyCode, minorUnit: Number(order.minorUnit || 2),
+      subtotalMinor: Number(order.totalMinor || 0), deliveryMinor, totalDueMinor,
+      paidMinor, balanceMinor: Math.max(0, totalDueMinor - paidMinor),
+    }, payments };
+  }
+  if (pathname === "/api/admin/payments/reconciliation") {
+    const from = url.searchParams.get("from") || new Date().toISOString().slice(0, 10);
+    const to = url.searchParams.get("to") || from;
+    const groups = new Map();
+    let paymentCount = 0;
+    for (const payments of syntheticOrderPayments.values()) for (const payment of payments) {
+      const date = String(payment.receivedAt || "").slice(0, 10);
+      if (payment.status !== "received" || date < from || date > to) continue;
+      paymentCount++;
+      const key = payment.currencyCode + "|" + payment.paymentMethod;
+      const group = groups.get(key) || {
+        currencyCode: payment.currencyCode, minorUnit: 2,
+        paymentMethod: payment.paymentMethod, paymentCount: 0, amountMinor: 0,
+      };
+      group.paymentCount++;
+      group.amountMinor += Number(payment.amountMinor);
+      groups.set(key, group);
+    }
+    return { success: true, reconciliation: { from, to, paymentCount, rows: [...groups.values()] } };
+  }
   if (pathname === "/api/admin/bootstrap-data") {
     return { ...adminBootstrap, products: syntheticProducts, settings: { ...adminBootstrap.settings, ...catalogSettings, storefront: { ...storefrontSettings } }, currencySettings: { ...currencySettings } };
   }
@@ -1044,6 +1091,79 @@ const server = createServer(async (request, response) => {
           sendJson(response,201,{success:true,order:purchase,payments:syntheticPurchasePayments.get(purchaseId)});
         } catch(error) {
           sendJson(response,400,{message:error instanceof Error?error.message:"Abono sintético inválido."});
+        }
+        return;
+      }
+
+      if (request.method === "PUT" && pathname === "/api/admin/after-sales-policy") {
+        if (!isSyntheticAdminRequest(request)) {
+          sendJson(response, 401, { message: "Sesión sintética requerida." });
+          return;
+        }
+        try {
+          const policy = normalizeAfterSalesPolicy(await readJsonBody(request));
+          syntheticAfterSalesPolicy = { ...policy, updatedAt: new Date().toISOString() };
+          sendJson(response, 200, { success: true, policy: structuredClone(syntheticAfterSalesPolicy) });
+        } catch (error) {
+          sendJson(response, 400, { message: error instanceof Error ? error.message : "Política posventa inválida." });
+        }
+        return;
+      }
+
+      const syntheticOrderPaymentMatch = pathname.match(/^\/api\/admin\/public-orders\/([^/]+)\/payments$/u);
+      if (request.method === "POST" && syntheticOrderPaymentMatch) {
+        if (!isSyntheticAdminRequest(request)) {
+          sendJson(response, 401, { message: "Sesión sintética requerida." });
+          return;
+        }
+        try {
+          const orderId = decodeURIComponent(syntheticOrderPaymentMatch[1]);
+          const order = syntheticPublicOrders.find(item => item.id === orderId);
+          if (!order) {
+            sendJson(response, 404, { message: "El pedido sintético no existe." });
+            return;
+          }
+          if (!["accepted", "preparing", "in_transit", "delivered", "completed"].includes(order.status)) {
+            sendJson(response, 409, { message: "El pedido debe estar aceptado antes de registrar pagos." });
+            return;
+          }
+          const payload = await readJsonBody(request);
+          const amountMinor = Number(payload.amountMinor);
+          const currencyCode = String(payload.currencyCode || order.currencyCode).toUpperCase();
+          const paymentMethod = String(payload.paymentMethod || "").toLowerCase();
+          const reference = String(payload.reference || "").trim();
+          const note = String(payload.note || "").trim();
+          const current = syntheticOrderPayments.get(orderId) || [];
+          const deliveryMinor = Number(order.delivery?.quotedFeeMinor || 0);
+          const totalDueMinor = Number(order.totalMinor || 0) + deliveryMinor;
+          const paidMinor = current.filter(item => item.status === "received").reduce((sum, item) => sum + Number(item.amountMinor), 0);
+          if (!Number.isSafeInteger(amountMinor) || amountMinor < 1) throw new TypeError("El importe debe ser un entero positivo en unidades menores.");
+          if (currencyCode !== order.currencyCode) throw new TypeError("La moneda debe coincidir con el pedido.");
+          if (!["cash", "transfer", "card", "other"].includes(paymentMethod)) throw new TypeError("El método de pago no es válido.");
+          if (reference.length > 120 || note.length > 500) throw new TypeError("La referencia o nota supera el límite permitido.");
+          if (amountMinor > totalDueMinor - paidMinor) {
+            sendJson(response, 409, { message: "El pago supera el saldo pendiente." });
+            return;
+          }
+          const receivedAt = new Date().toISOString();
+          const sequence = ++syntheticPublicPaymentSequence;
+          const payment = {
+            id: "qa-public-payment-" + sequence,
+            orderId,
+            receiptReference: "JB-QA-PAY-" + String(sequence).padStart(6, "0"),
+            amountMinor, currencyCode, paymentMethod,
+            reference: reference || null, note: note || null,
+            receivedAt, status: "received", createdBy: "qa-owner",
+          };
+          syntheticOrderPayments.set(orderId, [...current, payment]);
+          const summary = {
+            currencyCode, minorUnit: Number(order.minorUnit || 2),
+            subtotalMinor: Number(order.totalMinor || 0), deliveryMinor, totalDueMinor,
+            paidMinor: paidMinor + amountMinor, balanceMinor: Math.max(0, totalDueMinor - paidMinor - amountMinor),
+          };
+          sendJson(response, 201, { success: true, summary, payments: syntheticOrderPayments.get(orderId) });
+        } catch (error) {
+          sendJson(response, 400, { message: error instanceof Error ? error.message : "Pago sintético inválido." });
         }
         return;
       }
