@@ -1754,3 +1754,15 @@ Sobre el HEAD de código `c9a3565d272df3b150ff768dd2144c34b5c7977b`, JB Expert Q
 - Se incorporó `GET /api/catalog/:slug/reviews` al conjunto de fixtures sintéticas del flujo comercial, antes del fallback de detalle de producto. Los productos sintéticos conocidos reciben HTTP 200 con lista vacía; slugs no reconocidos conservan HTTP 404.
 - Se eliminó, cuando existía, una aserción de navegación antigua que exigía propiedades `method` y `reviews` que el listener nunca capturaba. La aserción activa valida cantidad de peticiones/respuestas y HTTP 200, sin relajar errores de consola ni mutaciones.
 - Reparación confinada a pruebas automatizadas; no modifica el Worker del producto, no despliega, no migra Neon, no escribe R2 y no fusiona a `main`.
+
+
+#### CHECKPOINT QA — Bloque 11 / cuentas opcionales, reseñas verificadas y favoritos — 2026-12-09
+
+- JB Expert QA run `48340795141` sobre HEAD `497052df289718c6c89f707f15083d8172416763`: **SUCCESS** en el job integral y en auditoría de dependencias.
+- Se corrigió `normalizeCustomerAddress`: regex de espacios repetidos corregida de `/\\\\s+/gu` a `/\\s+/gu`. Tests de regresión: espacios repetidos en campos opcionales, límites de longitud e identificadores inválidos.
+- Evidencias del artefacto `16304027949`: Admin browser 6/6 viewports, cero viewports fallidos; matriz 240/240 variaciones storefront; Admin mobile funcional 69 checks; navegación fija 42 checks; PWA/offline 13; módulos Admin 74; navegación catálogo 16; PDF A4 6. No se encontraron errores críticos/altos en reportes browser.
+- JB Expert QA Project Auditor: **83/100** (umbral 80), 35 reglas, cero errores de ejecución; 43 observaciones: 13 medias y 30 informativas, sin críticas ni altas. Seguridad 100, dependencias 100, base de datos 90, lenguaje 100 según especialistas puntuados.
+- Alcance parcial declarado por el propio artefacto: consulta de advisories OSV desactivada (0 paquetes consultados); Language QA omitido porque no se encontraron directorios de locales compatibles. El workflow aprobó, pero esto no equivale a análisis CVE en línea ni certificación lingüística.
+- Comparación de rendimiento: la comprobación de apertura del asesor en baseline quedó `false`, mientras la carga diferida del asesor en candidato quedó `true`. La comparación registró el resultado, pero el workflow no lo clasificó como fallo; requiere revisar el fixture baseline antes de usarlo como medición de paridad.
+- **Estado:** QA integral aprobado para este HEAD en la rama original. La PR #244 conserva una base anterior de Bloque 10; antes de integrar secuencialmente el bloque debe reconciliarse con el HEAD certificado actual de #241 para evitar perder correcciones recientes. No declarar aún la línea 10→11 integrada.
+- Sin merge, sin deploy, sin aplicación de migraciones a Neon, sin escrituras R2 y sin cambios a `main`.
