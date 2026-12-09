@@ -2013,7 +2013,7 @@ Sobre el HEAD de código `c9a3565d272df3b150ff768dd2144c34b5c7977b`, JB Expert Q
 Este registro aclara la diferencia entre **código implementado/certificado en ramas** y **funcionalidades ya activas en producción**.
 
 **Certificación**
-- Bloques 11, 12, 13 y 14 están implementados y certificados en la secuencia acumulativa 10→11→12→13→14.
+- Bloques 10, 11, 12, 13 y 14 están implementados y certificados en la secuencia acumulativa 10→11→12→13→14.
 - La última recertificación de control del Bloque 14, sobre HEAD documental `f1532f2976ed98829de06da5b92838c6c83978bb`, terminó **SUCCESS**: JB Expert QA run [48418351846](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48418351846), ambos jobs exitosos.
 - El árbol de aplicación de ese HEAD es idéntico al SHA de aplicación certificado `6fcd6fc51f0cd7210cb7885bd58868f522ad701e`; la comparación Git confirma que el único cambio posterior fue `README.md`.
 - La certificación integral funcional previamente registrada para B14 reporta 943/943 pruebas, configuración sintética 11/11 y recorrido móvil Admin 69/69. La última corrida volvió a completar los recorridos aplicables, las pruebas de catálogo/plantillas/WhatsApp/PDF y la auditoría visual A4.
@@ -2027,7 +2027,7 @@ Este registro aclara la diferencia entre **código implementado/certificado en r
 | 13 | [#246](https://github.com/JASBH121101/Perfumer-a-JB/pull/246) | Certificada; abierta/draft | Bloque 12 |
 | 14 | [#250](https://github.com/JASBH121101/Perfumer-a-JB/pull/250) | Certificada; abierta/draft | Bloque 13 |
 
-Las PR deben integrarse **en orden secuencial**: #244 → #245 → #246 → #250, después de revisar y autorizar cada fusión. La PR #243 es una rama anterior/duplicada del Bloque 11, no certificada y no mergeable; queda supersedida por #244 y **no debe fusionarse**.
+Para integrar la secuencia reciente 10→14, el orden es **#241 → #244 → #245 → #246 → #250**, después de revisar y autorizar cada fusión. La PR #241 corresponde al Bloque 10 y es la base de la secuencia. Las PR #242 y #243 son ramas anteriores/alternativas del Bloque 11, no certificadas para esta secuencia y no mergeables; quedan supersedidas por la PR #244 y **no deben fusionarse**.
 
 **Pendientes para activar en producción (no son fallos de certificación)**
 1. Autorizar y ejecutar las fusiones secuenciales indicadas; ninguna de estas PR está fusionada todavía.
