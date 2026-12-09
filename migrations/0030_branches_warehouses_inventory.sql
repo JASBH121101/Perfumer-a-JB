@@ -74,17 +74,39 @@ CREATE INDEX IF NOT EXISTS idx_inventory_transfers_destination_warehouse
 CREATE OR REPLACE FUNCTION jb_sync_product_stock_from_locations()
 RETURNS TRIGGER LANGUAGE plpgsql AS $$
 DECLARE
-  product_key TEXT;
   physical_total BIGINT;
+  active_sales_reserved BIGINT;
+  transfer_reserved BIGINT;
 BEGIN
-  product_key := NEW.product_id;
+  IF pg_trigger_depth() > 1 THEN
+    RETURN NEW;
+  END IF;
+
   SELECT COALESCE(SUM(quantity), 0)::BIGINT
     INTO physical_total
     FROM inventory_location_stock
-   WHERE product_id = product_key;
+   WHERE product_id = NEW.product_id;
+
+  SELECT COALESCE(SUM(ri.quantity), 0)::BIGINT
+    INTO active_sales_reserved
+    FROM inventory_reservation_items ri
+    JOIN inventory_reservations r ON r.id = ri.reservation_id
+   WHERE ri.product_id = NEW.product_id
+     AND r.status = 'active';
+
+  SELECT COALESCE(SUM(reserved_quantity), 0)::BIGINT
+    INTO transfer_reserved
+    FROM inventory_location_stock
+   WHERE product_id = NEW.product_id;
+
+  IF physical_total < active_sales_reserved + transfer_reserved THEN
+    RAISE EXCEPTION 'Location stock cannot be reduced below active order and transfer reservations'
+      USING ERRCODE = '23514';
+  END IF;
+
   UPDATE products
      SET stock_quantity = physical_total::INTEGER
-   WHERE id = product_key
+   WHERE id = NEW.product_id
      AND stock_quantity IS DISTINCT FROM physical_total::INTEGER;
   RETURN NEW;
 END;
@@ -94,12 +116,22 @@ CREATE OR REPLACE FUNCTION jb_sync_product_stock_to_primary_location()
 RETURNS TRIGGER LANGUAGE plpgsql AS $$
 DECLARE
   primary_warehouse TEXT;
-  other_physical BIGINT;
-  target_quantity BIGINT;
+  current_total BIGINT;
+  stock_delta BIGINT;
+  remaining BIGINT;
+  amount_to_remove BIGINT;
+  active_sales_reserved BIGINT;
+  transfer_reserved BIGINT;
+  location_row RECORD;
 BEGIN
+  IF pg_trigger_depth() > 1 THEN
+    RETURN NEW;
+  END IF;
+
   SELECT w.id INTO primary_warehouse
     FROM warehouses w
    WHERE w.is_primary = TRUE
+     AND w.is_active = TRUE
    ORDER BY w.created_at ASC, w.id ASC
    LIMIT 1;
   IF primary_warehouse IS NULL THEN
@@ -107,28 +139,68 @@ BEGIN
   END IF;
 
   SELECT COALESCE(SUM(quantity), 0)::BIGINT
-    INTO other_physical
+    INTO current_total
     FROM inventory_location_stock
-   WHERE product_id = NEW.id
-     AND warehouse_id <> primary_warehouse;
+   WHERE product_id = NEW.id;
 
-  target_quantity := NEW.stock_quantity::BIGINT - other_physical;
-  IF target_quantity < 0 THEN
-    RAISE EXCEPTION 'Aggregate product stock is lower than physical stock held outside the default warehouse'
+  SELECT COALESCE(SUM(ri.quantity), 0)::BIGINT
+    INTO active_sales_reserved
+    FROM inventory_reservation_items ri
+    JOIN inventory_reservations r ON r.id = ri.reservation_id
+   WHERE ri.product_id = NEW.id
+     AND r.status = 'active';
+
+  SELECT COALESCE(SUM(reserved_quantity), 0)::BIGINT
+    INTO transfer_reserved
+    FROM inventory_location_stock
+   WHERE product_id = NEW.id;
+
+  IF NEW.stock_quantity::BIGINT < active_sales_reserved + transfer_reserved THEN
+    RAISE EXCEPTION 'Aggregate product stock cannot be reduced below active order and transfer reservations'
       USING ERRCODE = '23514';
   END IF;
-  IF target_quantity > 2147483647 THEN
-    RAISE EXCEPTION 'Location stock exceeds the supported integer range'
-      USING ERRCODE = '22003';
+
+  stock_delta := NEW.stock_quantity::BIGINT - current_total;
+  IF stock_delta = 0 THEN
+    RETURN NEW;
   END IF;
 
-  INSERT INTO inventory_location_stock(warehouse_id, product_id, quantity, reserved_quantity, updated_at)
-  VALUES(primary_warehouse, NEW.id, target_quantity::INTEGER,
-         0, CURRENT_TIMESTAMP)
-  ON CONFLICT(warehouse_id, product_id) DO UPDATE
-    SET quantity = EXCLUDED.quantity,
-        updated_at = EXCLUDED.updated_at
-  WHERE inventory_location_stock.quantity IS DISTINCT FROM EXCLUDED.quantity;
+  IF stock_delta > 0 THEN
+    INSERT INTO inventory_location_stock(warehouse_id, product_id, quantity, reserved_quantity, updated_at)
+    VALUES(primary_warehouse, NEW.id, stock_delta::INTEGER, 0, CURRENT_TIMESTAMP)
+    ON CONFLICT(warehouse_id, product_id) DO UPDATE
+      SET quantity = inventory_location_stock.quantity + EXCLUDED.quantity,
+          updated_at = EXCLUDED.updated_at;
+    RETURN NEW;
+  END IF;
+
+  remaining := -stock_delta;
+  FOR location_row IN
+    SELECT warehouse_id, quantity, reserved_quantity
+      FROM inventory_location_stock
+     WHERE product_id = NEW.id
+     ORDER BY CASE WHEN warehouse_id = primary_warehouse THEN 0 ELSE 1 END, warehouse_id
+     FOR UPDATE
+  LOOP
+    amount_to_remove := LEAST(
+      remaining,
+      GREATEST(0, location_row.quantity::BIGINT - location_row.reserved_quantity::BIGINT)
+    );
+    IF amount_to_remove > 0 THEN
+      UPDATE inventory_location_stock
+         SET quantity = quantity - amount_to_remove::INTEGER,
+             updated_at = CURRENT_TIMESTAMP
+       WHERE warehouse_id = location_row.warehouse_id
+         AND product_id = NEW.id;
+      remaining := remaining - amount_to_remove;
+    END IF;
+    EXIT WHEN remaining = 0;
+  END LOOP;
+
+  IF remaining > 0 THEN
+    RAISE EXCEPTION 'Aggregate product stock cannot be reduced without consuming reserved location stock'
+      USING ERRCODE = '23514';
+  END IF;
   RETURN NEW;
 END;
 $$;
