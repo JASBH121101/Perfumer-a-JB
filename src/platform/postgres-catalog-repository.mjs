@@ -616,8 +616,38 @@ export class PostgresCatalogRepository {
           LEFT JOIN previous ON previous.id = upserted.id
           WHERE upserted.stock_quantity <> COALESCE(previous.stock_quantity, 0)
           RETURNING id
+        ),
+        location_seed AS (
+          INSERT INTO inventory_location_stock(warehouse_id,product_id,quantity,reserved_quantity,updated_at)
+          SELECT primary_warehouse.id,upserted.id,upserted.stock_quantity,0,?
+          FROM upserted
+          LEFT JOIN previous ON previous.id=upserted.id
+          CROSS JOIN LATERAL (
+            SELECT id FROM warehouses WHERE is_active=TRUE ORDER BY is_primary DESC,id LIMIT 1
+          ) primary_warehouse
+          WHERE previous.id IS NULL
+          ON CONFLICT(warehouse_id,product_id) DO NOTHING
+          RETURNING product_id
+        ),
+        location_adjusted AS (
+          UPDATE inventory_location_stock s
+          SET quantity=s.quantity+(upserted.stock_quantity-previous.stock_quantity),updated_at=?
+          FROM upserted
+          JOIN previous ON previous.id=upserted.id
+          WHERE s.product_id=upserted.id
+            AND s.warehouse_id=(SELECT id FROM warehouses WHERE is_active=TRUE ORDER BY is_primary DESC,id LIMIT 1)
+            AND upserted.stock_quantity<>previous.stock_quantity
+            AND s.quantity+(upserted.stock_quantity-previous.stock_quantity)>=s.reserved_quantity
+          RETURNING s.product_id
+        ),
+        location_sync AS (
+          SELECT upserted.id FROM upserted
+          LEFT JOIN previous ON previous.id=upserted.id
+          WHERE (previous.id IS NULL AND EXISTS(SELECT 1 FROM location_seed WHERE product_id=upserted.id))
+            OR (previous.id IS NOT NULL AND (upserted.stock_quantity=previous.stock_quantity
+              OR EXISTS(SELECT 1 FROM location_adjusted WHERE product_id=upserted.id)))
         )
-        SELECT id FROM upserted
+        SELECT id FROM location_sync
       `).bind(
         String(product.id),
         String(product.id),
@@ -643,6 +673,8 @@ export class PostgresCatalogRepository {
         movementReason,
         movementReason,
         now,
+        now,
+        now,
       ),
       this.db.prepare("DELETE FROM product_prices WHERE product_id = ?").bind(String(product.id)),
     ];
@@ -653,7 +685,13 @@ export class PostgresCatalogRepository {
         ).bind(String(product.id), currency, amountMinor(currency, amount)),
       );
     }
-    await this.db.batch(statements);
+    await this.db.batch(statements, {
+      validateResults(results) {
+        if (!Array.isArray(results[0]?.results) || results[0].results.length !== 1) {
+          throw new InventoryStockConflictError("No se pudo sincronizar el ajuste con la bodega principal; revisá el stock disponible y las reservas.");
+        }
+      },
+    });
     return this.getProduct(product.id);
   }
 
