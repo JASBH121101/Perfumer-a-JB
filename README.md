@@ -1707,3 +1707,12 @@ Sobre el HEAD de código `c9a3565d272df3b150ff768dd2144c34b5c7977b`, JB Expert Q
 - Se unificó la ruta sintética `GET /api/catalog/:slug/reviews` sin expresiones regulares: solo productos sintéticos publicados reciben HTTP 200; slugs desconocidos conservan HTTP 404.
 - La auditoría exige una respuesta 200 para cada lectura registrada y mantiene la comprobación de errores de consola, navegación, historial, scroll y ausencia de escrituras comerciales.
 - Sin deploy, migraciones a Neon, escrituras R2 ni merge a `main`.
+
+#### CHECKPOINT — Bloque 13 / integración de dominio y API — 2026-12-09
+
+- Se implementó PostgresInventoryLocationsRepository para sucursales, bodegas, stock por ubicación y ciclo de transferencias con reservas y recepción.
+- Se corrigieron dos exportaciones ausentes que impedían cargar el repositorio: normalizeBranch y normalizeInventoryTransferReceipt. La recepción exige declarar todos los productos planificados, rechaza duplicados/desconocidos y limita cantidades recibidas al máximo transferido.
+- Se añadieron rutas administrativas autenticadas para sucursales, bodegas, existencias por bodega y creación/transición de transferencias. Las escrituras exigen mismo origen y sesión de administrador.
+- Se ampliaron pruebas de dominio y contratos de rutas. Commits: 94d1edeee2d7d496cf3633da97aa95e2de51ab90, d4c9a746747c87551d642534ebe44e24b4bf92e4, 580345a5328dcb859fb37cfa15e13dbf81fa4924, cf236ca10fefb7fd969bda1a991b22c292c0751a.
+- ESTADO: IMPLEMENTACIÓN PARCIAL; NO CERTIFICADO. Falta panel operativo para sucursales/bodegas/transferencias, pruebas de integración del repositorio/Worker y ejecución integral JB Expert QA sobre el HEAD final.
+- Migración 0030 solo versionada; no aplicada a Neon. Sin merge, deploy, R2 ni cambios a main.
