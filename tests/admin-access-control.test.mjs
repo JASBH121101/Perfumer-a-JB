@@ -93,6 +93,9 @@ test("Worker enforces RBAC before routes and persists security denials", async (
   const worker = await readFile(new URL("../src/worker/index.mjs", import.meta.url), "utf8");
   assert.match(worker, /if \(!canAccessAdminRoute\(session, pathname, request\.method\)\)/u);
   assert.match(worker, /canAccessAdminSecurityRoute\(session, pathname\)/u);
+  assert.match(worker, /filterAdminBootstrapDataForSession\(bootstrap, session\)/u);
+  assert.match(worker, /filterAdminProductForSession\(product, session\)/u);
+  assert.match(worker, /filterAdminPurchaseForSession\(purchase, session\)/u);
   assert.match(worker, /recordSecurityEvent\(/u);
   assert.match(worker, /\/api\/admin\/security\/audit/u);
   assert.match(worker, /\/api\/admin\/security\/backups/u);
