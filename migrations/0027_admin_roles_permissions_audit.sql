@@ -34,7 +34,7 @@ CREATE INDEX IF NOT EXISTS idx_admin_audit_resource_date ON admin_audit_log(reso
 INSERT INTO admin_roles (role_key, label, permissions_json, is_system, created_at, updated_at)
 VALUES
   ('manager', 'Gerencia', '["admin.access","catalog.read","catalog.write","inventory.read","inventory.write","sales.read","sales.write","credits.read","credits.write","orders.read","orders.write","analytics.read","settings.read","settings.write"]'::jsonb, TRUE, NOW(), NOW()),
-  ('warehouse', 'Bodega', '["admin.access","catalog.read","inventory.read","inventory.write","orders.read"]'::jsonb, TRUE, NOW(), NOW()),
+  ('warehouse', 'Bodega', '["admin.access","catalog.read","inventory.read","inventory.write"]'::jsonb, TRUE, NOW(), NOW()),
   ('sales', 'Ventas', '["admin.access","catalog.read","sales.read","sales.write","credits.read","credits.write","orders.read","orders.write","analytics.read"]'::jsonb, TRUE, NOW(), NOW()),
   ('support', 'Atención', '["admin.access","catalog.read","orders.read","orders.write","analytics.read"]'::jsonb, TRUE, NOW(), NOW()),
   ('catalog', 'Catálogo', '["admin.access","catalog.read","catalog.write","analytics.read"]'::jsonb, TRUE, NOW(), NOW())
