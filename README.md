@@ -1352,3 +1352,16 @@ HEAD probado: `c9a3565d272df3b150ff768dd2144c34b5c7977b`.
 - JB Expert QA push run `48191491208` (#2715): job de dependencias SUCCESS; job principal IN_PROGRESS. Node contracts, Worker dry-run, Project Auditor y Chromium de rendimiento/accesibilidad SUCCESS; auditoría responsive catálogo todavía activa al momento de este checkpoint.
 - Los resultados de smoke e imagen/PDF corresponden al mismo SHA de código c9; el commit README posterior no altera el código probado.
 
+
+
+#### CHECKPOINT — Bloque 8 / responsive y accesibilidad — 2026-12-08
+
+Sobre el HEAD de código `c9a3565d272df3b150ff768dd2144c34b5c7977b`, JB Expert QA run `48191491208` (#2715):
+
+- Comparación Chromium de rendimiento/accesibilidad: **SUCCESS**.
+- Auditoría responsive + accesibilidad del catálogo público: **SUCCESS**.
+- Auditoría responsive + accesibilidad del Admin simulado: **SUCCESS**.
+- Matriz responsive de los ocho módulos Admin: **IN_PROGRESS** al guardar este checkpoint; incluye el nuevo módulo Pedidos.
+- La medición storefront contra API real permanece `SKIPPED` por condición del workflow para esta rama; no fue una ejecución fallida.
+- Sin defectos nuevos reportados hasta este punto. La certificación continúa abierta mientras corren matriz de módulos, matriz visual, catálogo funcional, navegación y auditoría PDF.
+
