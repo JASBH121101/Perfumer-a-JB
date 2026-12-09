@@ -10,6 +10,7 @@ import { PostgresCustomerEngagementRepository } from "../platform/postgres-custo
 import { PostgresAdminStaffRepository, AdminStaffConflictError } from "../platform/postgres-admin-staff-repository.mjs";
 import { canAccessAdminRoute, normalizeAdminStaffInput } from "../domain/admin-rbac.mjs";
 import { PostgresAdminSecurityRepository, AdminSecurityConflictError } from "../platform/postgres-admin-security-repository.mjs";
+import { createEncryptedDatabaseBackup, restoreEncryptedDatabaseBackup } from "../platform/database-backup.mjs";
 import { canAccessAdminSecurityRoute, canReadAdminFinancialData, filterAdminBootstrapDataForSession, filterAdminProductForSession, filterAdminPurchaseForSession, filterInventoryIntelligenceForSession } from "../domain/admin-access-control.mjs";
 import { PostgresCommerceOperationsRepository } from "../platform/postgres-commerce-operations-repository.mjs";
 import { PostgresInventoryLocationsRepository, InventoryLocationConflictError, InventoryLocationStockError } from "../platform/postgres-inventory-locations-repository.mjs";
@@ -356,6 +357,33 @@ async function handlePublicCatalog(url, application) {
     pageSize: 12,
   });
   return json({ success: true, ...result });
+}
+
+async function registerAutomatedBackup(securityRepository, snapshot, actor) {
+  let record;
+  try {
+    record = await securityRepository.registerBackup({
+      provider: "cloudflare-r2",
+      reference: snapshot.key,
+    }, { actor, recordedManually: false });
+  } catch (error) {
+    throw error;
+  }
+  await securityRepository.updateBackupStatus(record.id, "succeeded", { actor });
+  return await securityRepository.getBackup(record.id) || {
+    ...record,
+    status: "succeeded",
+    metadata: { recordedManually: false },
+  };
+}
+
+function requireBackupConfiguration(env) {
+  if (!env?.PHOTOS || typeof env.PHOTOS.put !== "function" || typeof env.PHOTOS.get !== "function") {
+    throw new HttpError(503, "backup_storage_unavailable", "El almacenamiento privado R2 no está configurado.");
+  }
+  if (typeof env.BACKUP_ENCRYPTION_KEY !== "string" || !env.BACKUP_ENCRYPTION_KEY.trim()) {
+    throw new HttpError(503, "backup_encryption_unavailable", "Falta configurar el secreto BACKUP_ENCRYPTION_KEY.");
+  }
 }
 
 function mapInventoryReservationError(error) {
@@ -879,6 +907,102 @@ async function handleAdmin(request, url, application, database, now, env) {
     const limit = Number(url.searchParams.get("limit") || 50);
     const outcome = url.searchParams.get("outcome") || null;
     return json({ success: true, events: await securityRepository.listAudit({ limit, outcome }) });
+  }
+  if (pathname === "/api/admin/security/backups/create" && request.method === "POST") {
+    assertSameOrigin(request, url, env);
+    requireBackupConfiguration(env);
+    try {
+      const snapshot = await createEncryptedDatabaseBackup({
+        database,
+        bucket: env.PHOTOS,
+        encryptionKey: env.BACKUP_ENCRYPTION_KEY,
+      });
+      const backup = await registerAutomatedBackup(securityRepository, snapshot, auditActor);
+      return json({ success: true, backup, encrypted: true, storage: "cloudflare-r2" }, 201);
+    } catch (error) {
+      if (error instanceof HttpError) throw error;
+      if (error instanceof TypeError) throw new HttpError(400, "invalid_backup_request", error.message);
+      throw new HttpError(500, "backup_creation_failed", error.message || "No se pudo crear el respaldo cifrado.");
+    }
+  }
+  const securityBackupRestoreMatch = pathname.match(/^\\/api\\/admin\\/security\\/backups\\/([^/]+)\\/restore$/u);
+  if (securityBackupRestoreMatch && request.method === "POST") {
+    assertSameOrigin(request, url, env);
+    if (session.isOwner !== true) {
+      throw new HttpError(403, "backup_restore_owner_required", "Solo el propietario puede restaurar una copia completa.");
+    }
+    requireBackupConfiguration(env);
+    const body = await readJson(request);
+    if (String(body.confirmation || "") !== "RESTORE PERFUMERIA JB DATABASE") {
+      throw new HttpError(400, "backup_restore_confirmation_required", "La confirmación de restauración no coincide.");
+    }
+    const targetBackup = await securityRepository.getBackup(decodeURIComponent(securityBackupRestoreMatch[1]));
+    if (!targetBackup || targetBackup.provider !== "cloudflare-r2" ||
+        targetBackup.metadata?.recordedManually === true ||
+        !["succeeded", "verified"].includes(targetBackup.status)) {
+      throw new HttpError(409, "backup_not_restorable", "La referencia no corresponde a un respaldo cifrado disponible.");
+    }
+    let preRestoreSnapshot;
+    try {
+      preRestoreSnapshot = await createEncryptedDatabaseBackup({
+        database,
+        bucket: env.PHOTOS,
+        encryptionKey: env.BACKUP_ENCRYPTION_KEY,
+      });
+    } catch (error) {
+      throw new HttpError(500, "pre_restore_backup_failed", "No se pudo generar el respaldo preventivo; no se ejecutó la restauración. " + (error.message || ""));
+    }
+    let restored;
+    try {
+      restored = await restoreEncryptedDatabaseBackup({
+        database,
+        bucket: env.PHOTOS,
+        encryptionKey: env.BACKUP_ENCRYPTION_KEY,
+        key: targetBackup.reference,
+      });
+    } catch (error) {
+      try {
+        await registerAutomatedBackup(securityRepository, preRestoreSnapshot, auditActor);
+        await securityRepository.recordSecurityEvent({
+          action: "backup.restore_failed",
+          resourceType: "backup",
+          resourceId: targetBackup.id,
+          outcome: "failure",
+          metadata: { reason: String(error?.message || "restore_failed").slice(0, 300), preRestoreSnapshotSaved: true },
+        }, auditActor);
+      } catch {}
+      throw new HttpError(409, "backup_restore_failed", error.message || "La restauración no pudo completarse; PostgreSQL revirtió la transacción.");
+    }
+    let preRestoreBackup = null;
+    let restoredBackupRecord = null;
+    try {
+      preRestoreBackup = await registerAutomatedBackup(securityRepository, preRestoreSnapshot, auditActor);
+      restoredBackupRecord = await registerAutomatedBackup(securityRepository, {
+        key: targetBackup.reference,
+      }, auditActor);
+      await securityRepository.recordSecurityEvent({
+        action: "backup.restored",
+        resourceType: "backup",
+        resourceId: targetBackup.id,
+        outcome: "success",
+        metadata: {
+          preRestoreBackupId: preRestoreBackup.id,
+          restoredBackupRecordId: restoredBackupRecord.id,
+          restoredRows: restored.rowCount,
+          restoredTables: restored.tableCount,
+        },
+      }, auditActor);
+    } catch (error) {
+      throw new HttpError(500, "backup_restore_registry_warning",
+        "La base de datos fue restaurada, pero no se pudo completar toda la bitácora posterior. Conservá esta referencia: " + preRestoreSnapshot.key);
+    }
+    return json({
+      success: true,
+      restored,
+      preRestoreBackup,
+      restoredBackupRecord,
+      sessionWillRequireLogin: true,
+    });
   }
   if (pathname === "/api/admin/security/backups" && request.method === "GET") {
     const limit = Number(url.searchParams.get("limit") || 50);
