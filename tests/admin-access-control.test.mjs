@@ -97,6 +97,7 @@ test("Worker enforces RBAC before routes and persists security denials", async (
   assert.match(worker, /filterAdminBootstrapDataForSession\(bootstrap, session\)/u);
   assert.match(worker, /filterAdminProductForSession\(product, session\)/u);
   assert.match(worker, /filterAdminPurchaseForSession\(purchase, session\)/u);
+  assert.match(worker, /filterInventoryIntelligenceForSession\(intelligence, session\)/u);
   assert.match(worker, /recordSecurityEvent\(/u);
   assert.match(worker, /\/api\/admin\/security\/audit/u);
   assert.match(worker, /\/api\/admin\/security\/backups/u);
