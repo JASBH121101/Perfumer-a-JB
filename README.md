@@ -1710,3 +1710,12 @@ Sobre el HEAD de código `c9a3565d272df3b150ff768dd2144c34b5c7977b`, JB Expert Q
 - Correcciones: normalizar el patrón API a `/^\\/api\\//u` y añadir `.admin-body .admin-module[hidden]{display:none!important;}` para que módulos inactivos no intercepten controles.
 - Commits: `4e53db182f95f29e0b6d2081d50ef277110afe87` y `64308fc613fe35ceb1c43cefb614d3797922ff83`.
 - Las mismas correcciones se propagaron a las ramas 12–14. Recertificación integral del Bloque 11 en ejecución; no cerrar hasta SUCCESS.
+
+
+#### CHECKPOINT — Bloques 11–14 / correcciones de contrato en QA — 2026-12-09
+
+- **Bloque 11:** el run `48321138396` falló en la medición live al consultar `GET /api/catalog/:slug/reviews`. La ruta existe en `src/worker/index.mjs` y delega en `listPublicReviews`; el staging Worker compartido no está desplegado desde esta PR sin fusionar. Se aisló únicamente esa nueva lectura en un fixture sintético candidato, registrado en el reporte. Los GET de catálogo, detalle, búsqueda y medios siguen llegando al staging real; no se permiten escrituras.
+- Se añadió una prueba de repositorio que verifica que la consulta pública solo entrega reseñas aprobadas de clientes activos y transforma los datos esperados.
+- **Bloques 12–14:** el simulador de navegación estaba interpretando `/api/catalog/:slug/reviews` como si `slug/reviews` fuera el identificador de producto y generaba 404 falsos. La fixture ahora responde explícitamente `200 { success: true, reviews: [] }`, registra la llamada GET sintética y mantiene el rechazo de mutaciones de negocio.
+- Estas correcciones de QA se propagan por las cuatro ramas encadenadas. La certificación de cada bloque queda pendiente del nuevo run sobre su HEAD actualizado; no se reutiliza un run anterior como SUCCESS.
+- Sin merge, deploy, migraciones a Neon, escrituras R2 ni cambios a `main`.
