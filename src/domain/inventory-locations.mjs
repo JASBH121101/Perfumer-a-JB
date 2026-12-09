@@ -1,6 +1,18 @@
 const validId=value=>{const v=String(value??"").trim();if(!/^[A-Za-z0-9._:-]{1,128}$/u.test(v))throw new TypeError("Identificador no válido");return v;};
 const positiveInt=(value,label)=>{const v=Number(value);if(!Number.isSafeInteger(v)||v<1||v>1000000)throw new TypeError(label+" no válida");return v;};
 
+export function normalizeBranch(input) {
+  if(!input||typeof input!=="object"||Array.isArray(input))throw new TypeError("Sucursal no válida");
+  const code=String(input.code??"").trim().toUpperCase();
+  const name=String(input.name??"").trim().replace(/\\s+/gu," ");
+  const address=String(input.address??"").trim();
+  const phone=String(input.phone??"").trim();
+  if(!/^[A-Z0-9_-]{2,20}$/u.test(code))throw new TypeError("Código de sucursal no válido");
+  if(name.length<2||name.length>100)throw new TypeError("Nombre de sucursal no válido");
+  if(address.length>300||phone.length>32)throw new TypeError("Datos de contacto de sucursal no válidos");
+  return {id:input.id?validId(input.id):null,code,name,address,phone,isActive:input.isActive!==false};
+}
+
 export function normalizeWarehouse(input) {
   if(!input||typeof input!=="object"||Array.isArray(input))throw new TypeError("Bodega no válida");
   const code=String(input.code??"").trim().toUpperCase();
@@ -18,6 +30,28 @@ export function normalizeInventoryTransfer(input) {
   const items=input.items.map(item=>({productId:validId(item.productId),quantity:positiveInt(item.quantity,"Cantidad")}));
   if(new Set(items.map(x=>x.productId)).size!==items.length)throw new TypeError("No se permiten productos duplicados en la transferencia");
   return {id:input.id?validId(input.id):null,sourceWarehouseId,destinationWarehouseId,note:String(input.note??"").trim().slice(0,500),items};
+}
+
+export function normalizeInventoryTransferReceipt(input, plannedItems) {
+  if(!Array.isArray(plannedItems)||plannedItems.length<1)throw new TypeError("No hay productos planificados para recibir");
+  const source= input && typeof input==="object" && Array.isArray(input.items) ? input.items : null;
+  const supplied=new Map();
+  if(source) {
+    for(const item of source) {
+      const productId=validId(item?.productId);
+      if(supplied.has(productId))throw new TypeError("No se permiten productos duplicados en la recepción");
+      supplied.set(productId,Number(item.receivedQuantity));
+    }
+  }
+  const known=new Set(plannedItems.map(item=>String(item.productId)));
+  for(const productId of supplied.keys())if(!known.has(productId))throw new TypeError("La recepción contiene un producto ajeno a la transferencia");
+  const items=plannedItems.map(item=>{
+    const productId=validId(item.productId),planned=positiveInt(item.quantity,"Cantidad planificada");
+    const raw=source?supplied.get(productId)??0:planned;
+    if(!Number.isSafeInteger(raw)||raw<0||raw>planned)throw new TypeError("La cantidad recibida debe estar entre cero y la cantidad enviada");
+    return {productId,receivedQuantity:raw};
+  });
+  return {items};
 }
 
 export function calculateAvailableLocationStock({quantity,reservedQuantity}) {
