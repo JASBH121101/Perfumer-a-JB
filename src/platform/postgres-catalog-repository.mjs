@@ -783,7 +783,67 @@ export class PostgresCatalogRepository {
     )];
     const stockStatementIndexes = [];
     for (const item of order.items) {
-      if (item.stockDeducted) {
+      if (item.stockDeducted && Array.isArray(item.bundleComponents) && item.bundleComponents.length) {
+        if (!item.productId || item.bundleComponents.some(component =>
+          !component?.productId || !component?.productName ||
+          !Number.isSafeInteger(Number(component.quantity)) || Number(component.quantity) < 1
+        )) {
+          throw new TypeError("A valid bundle component snapshot is required for combo stock deduction");
+        }
+        // Keep one commercial order line for the combo parent; the component
+        // ledger records every physical stock movement in the same transaction.
+        statements.push(this.db.prepare(`
+          INSERT INTO sales_order_items
+            (id, order_id, product_id, product_name, quantity, currency_code,
+             unit_sale_minor, unit_cost_minor, stock_deducted, created_at,
+             base_cost_currency_code, base_unit_cost_minor)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?)
+        `).bind(
+          item.id, order.id, item.productId, item.productName, item.quantity, order.currency,
+          item.unitSaleMinor, item.unitCostMinor, order.createdAt,
+          item.baseCostCurrencyCode ?? null, item.baseUnitCostMinor ?? null,
+        ));
+        for (const component of item.bundleComponents) {
+          const componentQuantity = Number(component.quantity) * Number(item.quantity);
+          if (!Number.isSafeInteger(componentQuantity) || componentQuantity < 1 || componentQuantity > 10000000) {
+            throw new TypeError("Combo component quantity exceeds the supported limit");
+          }
+          stockStatementIndexes.push(statements.length);
+          statements.push(this.db.prepare(`
+            WITH updated AS (
+              UPDATE products
+              SET stock_quantity = stock_quantity - ?, updated_at = ?
+              WHERE id = ? AND stock_quantity >= ?
+              RETURNING id, name, stock_quantity
+            ),
+            ledger AS (
+              INSERT INTO sales_order_bundle_component_items
+                (id, order_item_id, order_id, bundle_product_id, component_product_id,
+                 component_name_snapshot, bundle_quantity, component_quantity, created_at)
+              SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?
+              FROM updated
+              RETURNING id, component_product_id, component_quantity
+            ),
+            movement AS (
+              INSERT INTO inventory_stock_movements
+                (id, product_id, product_name, movement_type, quantity_change,
+                 quantity_before, quantity_after, reason, reference_id, created_at)
+              SELECT ?, updated.id, updated.name, 'sale', -ledger.component_quantity,
+                updated.stock_quantity + ledger.component_quantity, updated.stock_quantity,
+                'Salida por combo registrado', ledger.id, ?
+              FROM updated JOIN ledger ON ledger.component_product_id = updated.id
+              RETURNING id
+            )
+            SELECT id FROM ledger
+          `).bind(
+            componentQuantity, order.createdAt, component.productId, componentQuantity,
+            "bundle-sale-component-" + item.id + "-" + component.productId,
+            item.id, order.id, item.productId, component.productId, component.productName,
+            item.quantity, componentQuantity, order.createdAt,
+            "bundle-sale-movement-" + item.id + "-" + component.productId, order.createdAt,
+          ));
+        }
+      } else if (item.stockDeducted) {
         stockStatementIndexes.push(statements.length);
         statements.push(this.db.prepare(`
           WITH updated AS (
