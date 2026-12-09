@@ -201,7 +201,7 @@ function applyStorefrontSettings(settings = {}) {
     "valentines", "mothers-day", "fathers-day", "agostinas", "independence",
     "halloween", "black-november", "christmas", "custom",
   ]);
-  const template = allowedTemplates.has(settings.template) ? settings.template : "classic";
+  const template = allowedTemplates.has(settings.template) ? settings.template : "luxury";
   const campaign = settings.campaign && typeof settings.campaign === "object" ? settings.campaign : {};
   const campaignActive = campaign.active === true && allowedCampaigns.has(campaign.id);
   document.body.dataset.storefrontTemplate = template;
