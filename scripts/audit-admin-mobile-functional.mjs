@@ -1315,6 +1315,62 @@ try{
   await page.waitForFunction(()=>document.querySelector("#public-order-detail")?.textContent.includes("Activa"),null,{timeout:10000});
   check("Accepting a public order atomically changes status and creates its inventory reservation");
 
+  const paymentForm=page.locator("#public-order-payment-form");
+  await paymentForm.waitFor({state:"visible",timeout:10000});
+  await paymentForm.locator('[name="amount"]').fill("10");
+  await paymentForm.locator('[name="paymentMethod"]').selectOption("transfer");
+  const paymentResponsePromise=page.waitForResponse(response=>{
+    try {
+      const url=new URL(response.url());
+      return response.request().method()==="POST"&&/\/api\/admin\/public-orders\/[^/]+\/payments$/u.test(url.pathname);
+    } catch { return false; }
+  },{timeout:10000});
+  await paymentForm.locator('button[type="submit"]').click();
+  const paymentResponse=await paymentResponsePromise;
+  const paymentBody=await paymentResponse.json().catch(()=>({}));
+  assert.equal(paymentResponse.status(),201,"A partial payment must be recorded: "+JSON.stringify(paymentBody));
+  await page.waitForFunction(()=>document.querySelector("#public-order-detail")?.textContent.includes("JB-QA-PAY-000001"),null,{timeout:10000});
+  assert.match(await page.locator("#public-order-detail").innerText(),/Saldo pendiente/u);
+  const receiptPopupPromise=page.waitForEvent("popup");
+  await page.locator('[data-payment-receipt]').click();
+  const receiptPopup=await receiptPopupPromise;
+  await receiptPopup.waitForLoadState("domcontentloaded");
+  assert.match(await receiptPopup.title(),/JB-QA-PAY-000001/u);
+  assert.match(await receiptPopup.locator("body").innerText(),/Pago recibido/u);
+  await receiptPopup.close();
+  check("Admin registers a partial order payment, updates the balance and prints a receipt");
+
+  const reconciliation=page.locator("#payment-reconciliation");
+  if(!(await reconciliation.evaluate(node=>node.open))) await reconciliation.locator("summary").click();
+  await page.locator("#payment-reconciliation-form button[type='submit']").click();
+  await page.waitForFunction(()=>document.querySelector("#payment-reconciliation-results")?.textContent.includes("Transferencia"),null,{timeout:10000});
+  check("Payment reconciliation groups received amounts by currency and method");
+
+  const policyDetails=page.locator("#after-sales-policy-settings");
+  if(!(await policyDetails.evaluate(node=>node.open))) await policyDetails.locator("summary").click();
+  const policyForm=page.locator("#after-sales-policy-form");
+  await policyForm.locator('[name="returnWindowDays"]').fill("7");
+  await policyForm.locator('[name="returnTerms"]').fill("Condiciones QA para devolución.");
+  await policyForm.locator('[name="exchangeWindowDays"]').fill("10");
+  await policyForm.locator('[name="exchangeTerms"]').fill("Condiciones QA para cambios.");
+  await policyForm.locator('[name="warrantyWindowDays"]').fill("30");
+  await policyForm.locator('[name="warrantyTerms"]').fill("Condiciones QA para garantía.");
+  await policyForm.locator('[name="contactInstructions"]').fill("Contactar por WhatsApp QA.");
+  await policyForm.locator('[name="isPublished"]').check();
+  const policyResponsePromise=page.waitForResponse(response=>{
+    try { return response.request().method()==="PUT"&&new URL(response.url()).pathname==="/api/admin/after-sales-policy"; }
+    catch { return false; }
+  },{timeout:10000});
+  await policyForm.locator('button[type="submit"]').click();
+  const policyResponse=await policyResponsePromise;
+  assert.equal(policyResponse.status(),200,"After-sales policy must be saved: "+JSON.stringify(await policyResponse.json().catch(()=>({}))));
+  const publicPolicyPage=await page.context().newPage();
+  await publicPolicyPage.goto(new URL("/politicas-posventa.html",page.url()).toString());
+  await publicPolicyPage.waitForFunction(()=>document.body.textContent.includes("Condiciones QA para devolución."),null,{timeout:10000});
+  assert.match(await publicPolicyPage.locator("body").innerText(),/Condiciones QA para garantía/u);
+  await publicPolicyPage.close();
+  check("Admin publishes return, exchange and warranty terms to the public storefront");
+
   await page.locator('[data-reservation-action="commit"]').click();
   await page.waitForFunction(()=>document.querySelector("#public-order-detail")?.textContent.includes("Comprometida"),null,{timeout:10000});
   await submitDeliveryTransition("preparing","Entrega recibida para preparación","Tu entrega está siendo preparada.","Preparando entrega");
