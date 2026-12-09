@@ -63,14 +63,31 @@ function applyNavigationPermissions(user) {
     pdf: "catalog.read",
     settings: "settings.read",
   };
-  const hiddenActive = !owner && requirements[dashboard?.dataset.activeModule] &&
-    !permissions.has(requirements[dashboard.dataset.activeModule]);
+  const homeAllowed = owner || permissions.has("analytics.read") || permissions.has("inventory.read");
+  const hiddenActive = !owner && dashboard?.dataset.activeModule === "home" && !homeAllowed ||
+    !owner && requirements[dashboard?.dataset.activeModule] &&
+    dashboard.dataset.activeModule !== "home" && !permissions.has(requirements[dashboard.dataset.activeModule]);
   for (const [module, permission] of Object.entries(requirements)) {
-    const allowed = owner || permissions.has(permission);
+    const allowed = module === "home" ? homeAllowed : owner || permissions.has(permission);
     const button = document.querySelector('[data-admin-nav="' + module + '"]');
     const panel = document.querySelector('[data-admin-panel="' + module + '"]');
     if (button) button.hidden = !allowed;
     if (panel && !allowed) panel.hidden = true;
+  }
+  const homePanel = document.querySelector("#admin-panel-home");
+  if (homePanel && !owner && permissions.has("inventory.read") && !permissions.has("analytics.read")) {
+    homePanel.querySelector(".stats-grid")?.setAttribute("hidden", "");
+    homePanel.querySelector(".admin-home-actions [data-open-sale-form]")?.setAttribute("hidden", "");
+    const menuPermissions = {
+      analytics: "analytics.read", finance: "sales.read", cash: "sales.read", inventory: "inventory.read",
+    };
+    for (const button of homePanel.querySelectorAll("[data-operation-open]")) {
+      const required = menuPermissions[button.dataset.operationOpen];
+      if (required) button.hidden = !permissions.has(required);
+    }
+    for (const view of homePanel.querySelectorAll("[data-operation-view]")) {
+      if (["analytics", "finance", "cash"].includes(view.dataset.operationView)) view.hidden = true;
+    }
   }
   if (menuButton) menuButton.hidden = !owner;
   if (staffPanel) staffPanel.hidden = true;
