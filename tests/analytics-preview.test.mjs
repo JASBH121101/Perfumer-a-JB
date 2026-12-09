@@ -99,3 +99,38 @@ test("isolated preview requires a product reference for product events", async (
   assert.equal(response.status, 400);
   assert.equal((await response.json()).error, "validation_failed");
 });
+
+
+test("after-sales policy stays private until the owner publishes explicit terms", async () => {
+  const headers = { Authorization: "Bearer synthetic-qa-session", "Content-Type": "application/json" };
+  const adminBefore = await fetch(previewUrl + "/api/admin/after-sales-policy", { headers });
+  assert.equal(adminBefore.status, 200);
+  const draft = (await adminBefore.json()).policy;
+  assert.equal(draft.isPublished, false);
+  const publicBefore = await fetch(previewUrl + "/api/public/after-sales-policy");
+  assert.equal(publicBefore.status, 200);
+  assert.equal((await publicBefore.json()).policy, null);
+
+  const payload = {
+    returnWindowDays: 7,
+    returnTerms: "Condiciones de devolución publicadas para QA.",
+    exchangeWindowDays: 7,
+    exchangeTerms: "Condiciones de cambios publicadas para QA.",
+    warrantyWindowDays: 30,
+    warrantyTerms: "Condiciones de garantía publicadas para QA.",
+    contactInstructions: "Contactar por el canal oficial de atención.",
+    isPublished: true,
+  };
+  const saved = await fetch(previewUrl + "/api/admin/after-sales-policy", {
+    method: "PUT", headers, body: JSON.stringify(payload),
+  });
+  assert.equal(saved.status, 200);
+  assert.equal((await saved.json()).policy.isPublished, true);
+  const publicAfter = await fetch(previewUrl + "/api/public/after-sales-policy");
+  assert.equal(publicAfter.status, 200);
+  const published = (await publicAfter.json()).policy;
+  assert.equal(published.returnWindowDays, 7);
+  assert.equal(published.exchangeWindowDays, 7);
+  assert.equal(published.warrantyWindowDays, 30);
+  assert.equal(published.returnTerms, payload.returnTerms);
+});

@@ -342,6 +342,33 @@
           </form>
           <div id="payment-reconciliation-results" aria-live="polite"><p class="muted">Seleccioná un período para consultar pagos recibidos.</p></div>
         </details>
+        <details id="after-sales-policy-settings" class="admin-card after-sales-policy-settings">
+          <summary><strong>Política posventa</strong><span class="muted">Devoluciones, cambios y garantía</span></summary>
+          <form id="after-sales-policy-form" class="after-sales-policy-form">
+            <div class="after-sales-policy-grid">
+              <section>
+                <h3>Devoluciones</h3>
+                <label>Plazo en días (opcional)<input name="returnWindowDays" type="number" min="1" max="365" step="1"></label>
+                <label>Condiciones<textarea name="returnTerms" rows="3" maxlength="1500" placeholder="Condiciones, estado del producto y excepciones"></textarea></label>
+              </section>
+              <section>
+                <h3>Cambios</h3>
+                <label>Plazo en días (opcional)<input name="exchangeWindowDays" type="number" min="1" max="365" step="1"></label>
+                <label>Condiciones<textarea name="exchangeTerms" rows="3" maxlength="1500"></textarea></label>
+              </section>
+              <section>
+                <h3>Garantía</h3>
+                <label>Plazo en días (opcional)<input name="warrantyWindowDays" type="number" min="1" max="365" step="1"></label>
+                <label>Condiciones<textarea name="warrantyTerms" rows="3" maxlength="1500"></textarea></label>
+              </section>
+            </div>
+            <label>Cómo solicitar atención<textarea name="contactInstructions" rows="2" maxlength="500" placeholder="Canal y datos que debe presentar el cliente"></textarea></label>
+            <label class="checkbox-row"><input name="isPublished" type="checkbox"> Publicar estas políticas en la tienda</label>
+            <p class="muted">Definí los plazos y condiciones de acuerdo con las reglas comerciales y la normativa aplicable. La tienda no mostrará el contenido mientras esté en borrador.</p>
+            <button class="button button-dark" type="submit">Guardar política</button>
+          </form>
+          <p id="after-sales-policy-message" class="form-message" role="status" aria-live="polite"></p>
+        </details>
         <div class="public-orders-toolbar">
           <label>Filtrar por estado
             <select id="public-orders-status-filter" aria-label="Filtrar pedidos por estado">
@@ -486,6 +513,17 @@
               <div data-jb-analytics-whatsapp><p class="muted">Esperando datos…</p></div>
             </section>
           </div>
+          <section class="jb-analytics-order-operations" aria-labelledby="jb-analytics-online-orders-title">
+            <div class="jb-analytics-procurement-heading">
+              <p class="eyebrow">PEDIDOS Y SERVICIO</p>
+              <h3 id="jb-analytics-online-orders-title">Embudo de pedidos en línea</h3>
+              <p class="muted">Solicitudes recibidas, pedidos aceptados y cierres completados; tiempo de primera respuesta administrativa.</p>
+            </div>
+            <div class="jb-analytics-grid jb-analytics-order-grid">
+              <section class="jb-analytics-subcard"><h3>Conversión de pedidos</h3><div data-jb-analytics-online-funnel><p class="muted">Esperando datos…</p></div></section>
+              <section class="jb-analytics-subcard"><h3>Atención al cliente</h3><div data-jb-analytics-service-metrics><p class="muted">Esperando datos…</p></div></section>
+            </div>
+          </section>
           <section class="jb-analytics-procurement" aria-labelledby="jb-analytics-procurement-title">
             <div class="jb-analytics-procurement-heading">
               <p class="eyebrow">COMPRAS Y ABASTECIMIENTO</p>
@@ -1144,5 +1182,6 @@
   <script type="module" src="../assets/jb-analytics-admin.js?v=20261206-procurement-insights-v1&summary=20261206-compact-v1"></script>
   <script type="module" src="../assets/admin-pwa-install.js?v=20261121-admin-pwa-v1"></script>
   <script type="module" src="../assets/admin-public-orders.js?v=20261209-payments-receipts-v4"></script>
+  <script type="module" src="../assets/admin-after-sales-policy.js?v=20261209-after-sales-policy-v1"></script>
 </body>
 </html>

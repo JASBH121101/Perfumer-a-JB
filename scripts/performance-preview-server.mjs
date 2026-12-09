@@ -9,6 +9,7 @@ import {
 } from "../src/domain/storefront-settings.mjs";
 import { normalizeCatalogSettings } from "../src/domain/catalog-settings.mjs";
 import { DEFAULT_CURRENCY_SETTINGS, normalizeCurrencySettings } from "../src/domain/currency-settings.mjs";
+import { normalizeAfterSalesPolicy } from "../src/domain/after-sales-policy.mjs";
 
 const root = await realpath(resolve(process.env.PREVIEW_ROOT || "public"));
 const axeFile = process.env.AXE_SCRIPT ? await realpath(resolve(process.env.AXE_SCRIPT)) : null;
@@ -118,6 +119,7 @@ let syntheticSaleOrders = [];
 let syntheticSaleOrderSequence = 0;
 let syntheticPublicOrders = [];
 let syntheticPublicOrderSequence = 0;
+let syntheticAfterSalesPolicy = { ...normalizeAfterSalesPolicy(), updatedAt: null };
 let syntheticReservationSequence = 0;
 let syntheticDeliveryZones = [];
 let syntheticDeliveryCarriers = [];
@@ -370,6 +372,7 @@ function isSyntheticReadOnlyAdminRequest(request, pathname) {
     /^\/api\/admin\/suppliers\/[^/]+\/profile$/u.test(pathname) ||
     /^\/api\/admin\/purchases\/[^/]+\/payments$/u.test(pathname) ||
     pathname === "/api/admin/public-orders" ||
+    pathname === "/api/admin/after-sales-policy" ||
     pathname === "/api/admin/delivery-zones" ||
     pathname === "/api/admin/delivery-carriers" ||
     /^\/api\/admin\/public-orders\/[^/]+$/u.test(pathname) ||
@@ -402,10 +405,16 @@ function apiResponse(pathname, url) {
       storefront: resolvePublicStorefrontSettings(storefrontSettings)
     };
   }
+  if (pathname === "/api/public/after-sales-policy") {
+    return { success: true, policy: syntheticAfterSalesPolicy.isPublished ? structuredClone(syntheticAfterSalesPolicy) : null };
+  }
   if (pathname === "/api/auth/me") {
     return { user: { id: "qa-owner", username: "qa-owner", displayName: "Cuenta de prueba" } };
   }
   if (pathname === "/api/auth/setup-status") return { setupRequired: false };
+  if (pathname === "/api/admin/after-sales-policy") {
+    return { success: true, policy: structuredClone(syntheticAfterSalesPolicy) };
+  }
   if (pathname === "/api/admin/bootstrap-data") {
     return { ...adminBootstrap, products: syntheticProducts, settings: { ...adminBootstrap.settings, ...catalogSettings, storefront: { ...storefrontSettings } }, currencySettings: { ...currencySettings } };
   }
@@ -1069,6 +1078,21 @@ const server = createServer(async (request, response) => {
           sendJson(response,201,{success:true,order:purchase,payments:syntheticPurchasePayments.get(purchaseId)});
         } catch(error) {
           sendJson(response,400,{message:error instanceof Error?error.message:"Abono sintético inválido."});
+        }
+        return;
+      }
+
+      if (request.method === "PUT" && pathname === "/api/admin/after-sales-policy") {
+        if (!isSyntheticAdminRequest(request)) {
+          sendJson(response, 401, { message: "Sesión sintética requerida." });
+          return;
+        }
+        try {
+          const policy = normalizeAfterSalesPolicy(await readJsonBody(request));
+          syntheticAfterSalesPolicy = { ...policy, updatedAt: new Date().toISOString() };
+          sendJson(response, 200, { success: true, policy: structuredClone(syntheticAfterSalesPolicy) });
+        } catch (error) {
+          sendJson(response, 400, { message: error instanceof Error ? error.message : "Política posventa inválida." });
         }
         return;
       }
