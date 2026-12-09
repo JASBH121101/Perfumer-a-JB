@@ -1762,3 +1762,12 @@ Sobre el HEAD de código `c9a3565d272df3b150ff768dd2144c34b5c7977b`, JB Expert Q
 - Estos fallos no se ocultaron ni se relajaron validaciones productivas; se corrigieron los fixtures para que cada prueba alcance el control específico que declara probar.
 - HEAD de código tras el último ajuste de tests: `248e58af6d39590d19195cffb1e4ec0a5f05ba79`. JB Expert QA run `48363035296`: **QUEUED** en este checkpoint; aún sin certificación.
 
+ 
+#### CHECKPOINT — Compatibilidad RBAC entre B11 y B14 — 2026-12-09 (UTC)
+
+- Se compararon `migrations/0027_admin_roles_permissions_audit.sql` de PR #242 y `migrations/0031_admin_rbac_audit.sql` de PR #247.
+- **Bloqueador de integración encontrado:** ambas migraciones crean `admin_roles` y `admin_user_roles` con estructuras incompatibles. B11 usa `role_key` como clave de rol y almacena permisos en `permissions_json`; B14 intenta introducir `id/role_id`, `admin_permissions` y `admin_role_permissions`. Aplicarlas en conjunto sin reconciliación rompería el contrato de esquema.
+- PR #242 ya contiene implementación más completa de gestión de personal, roles/permisos, integración de sesión y guard de endpoints. No se debe desplegar la segunda fuente paralela de RBAC de B14.
+- Conservar como alcance exclusivo de B14 el registro de seguridad y el registro de respaldos/restore, además de aislamiento y privacidad, y adaptar el dominio para usar los roles/permisos vigentes. No fusionar ni ejecutar la migración 0031 hasta resolver compatibilidad.
+- PR #247 permanece abierta/draft y **NO CERTIFICADA**. No se ha alterado ni aplicado ninguna migración por este análisis.
+
