@@ -105,7 +105,7 @@ export function permissionForAdminRoute(pathname, method = "GET") {
     return "procurement." + (String(method).toUpperCase() === "GET" ? "read" : "write");
   }
   if (path === "/api/admin/purchases") {
-    return String(method).toUpperCase() === "GET" ? "inventory.read" : "settings.write";
+    return String(method).toUpperCase() === "GET" ? "inventory.read" : "procurement.write";
   }
   if (path === "/api/admin/suppliers" || path.startsWith("/api/admin/suppliers/")) {
     return String(method).toUpperCase() === "GET" ? "procurement.read" : "procurement.write";
