@@ -63,7 +63,7 @@ const sampleProducts = [
       heartNotes: "Especias",
       baseNotes: "Maderas"
     },
-    images: [{ path: "/assets/logo-perfumeria-jb.svg" }]
+    images: [{ path: "/assets/logo-jb-mark.svg" }]
   },
   {
     id: "qa-product-2",
@@ -80,7 +80,7 @@ const sampleProducts = [
       commercialFamily: "Árabe",
       olfactoryFamily: "Oriental"
     },
-    images: [{ path: "/assets/logo-perfumeria-jb.svg" }]
+    images: [{ path: "/assets/logo-jb-mark.svg" }]
   }
 ];
 
