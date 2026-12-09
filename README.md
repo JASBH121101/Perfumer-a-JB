@@ -1576,3 +1576,13 @@ Sobre el HEAD de código `c9a3565d272df3b150ff768dd2144c34b5c7977b`, JB Expert Q
 - Esta corrección es de la interfaz/QA local; no altera los cálculos ni el Worker, no escribe en bases reales y no cambia las reglas de delivery.
 - **Pendiente:** repetir JB Expert QA integral en el nuevo HEAD y verificar que el recorrido móvil supera tanto pagos como cotización de zona. Bloque 9 sigue ABIERTA hasta que termine el workflow en SUCCESS.
 - Sin merge, sin deploy, sin aplicar migraciones a Neon, sin escrituras R2, sin cambios a secretos/bindings ni a `main`.
+
+
+#### CHECKPOINT — Bloque 9 / contrato de versión delivery-settings — 2026-12-09
+
+- JB Expert QA run `48218177812`, HEAD `2a53f13e9fd470f6efce15063646de6529f4129f`: **FAILURE** en contratos, con **856 PASS / 1 FAIL**. Smoke API read-only run `48218177768`: **SUCCESS**.
+- Único fallo: `tests/order-deliveries.test.mjs:228` esperaba el import antiguo `delivery-settings-v3`, mientras que el módulo se versionó a `delivery-settings-v4` para invalidar la copia anterior del navegador tras la reparación de los selectores.
+- La prueba contractual que verifica el orden render → refresco se añadió y no reportó un fallo propio; el único fallo corresponde a esta expectativa anterior de cache-busting.
+- Corrección: alinear la aserción al import v4, sin alterar la implementación ni eliminar comprobaciones.
+- **Pendiente:** repetir el workflow integral sobre el nuevo HEAD; Bloque 9 permanece sin certificar hasta SUCCESS final.
+- Sin merge, sin deploy, sin migraciones aplicadas, sin escrituras Neon/R2 y sin cambios a `main`.

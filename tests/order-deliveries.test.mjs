@@ -225,7 +225,7 @@ test("Admin delivery settings exposes zone and carrier CRUD while preserving ina
   assert.match(moduleSource, /deliverySettings/u);
   assert.match(ordersSource, /deliverySettings\.zones\.filter/u);
   assert.match(ordersSource, /deliverySettings\.carriers\.filter/u);
-  assert.ok(ordersSource.includes("admin-delivery-settings.js?v=20261208-delivery-settings-v3"));
+  assert.ok(ordersSource.includes("admin-delivery-settings.js?v=20261209-delivery-settings-v4"));
   assert.match(ordersSource, /Costo de entrega/u);
   assert.match(ordersSource, /Total estimado/u);
   assert.ok(
