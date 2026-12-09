@@ -184,7 +184,7 @@ Actualizar este documento al iniciar un bloque, después de avances sustanciales
 | 5 | Reservas de inventario, expiración y concurrencia | **CERTIFICADO** — PR #234, rama `feature/tienda-jb-block-5-inventory-reservations`, HEAD de código certificado `92b98a0faf0bd3ff3aa1c5c00202dbafe1797412`; JB Expert QA run `48158375804` SUCCESS y smoke API `48158375858` SUCCESS |
 | 6 | Integración del carrito, persistencia de solicitudes y WhatsApp | **CERTIFICADO** — [PR #236](https://github.com/JASBH121101/Perfumer-a-JB/pull/236), HEAD vigente `542e599044a8392ba68891d7ef895fa684c35272`; JB Expert QA run `48169907252`, smoke API run `48169907371` y Product Image Framing run `48169907181`: SUCCESS |
 | 7 | Bandeja administrativa y gestión del ciclo de pedidos | **CERTIFICADO** — [PR #237](https://github.com/JASBH121101/Perfumer-a-JB/pull/237), HEAD `fc15ddc61fea713b5fdce7f46582e16588e6dd85`; JB Expert QA push `48184153953` y PR `48184169102`, API smoke `48184169105` y Product Image Framing `48184169143`: SUCCESS |
-| 8 | Entregas, zonas, costos configurables y seguimiento | **IMPLEMENTACIÓN EN CURSO / RECERTIFICACIÓN PENDIENTE** — PR #239 draft; HEAD `d0aa76f806079b91f28e100e5e72ea933d5c6f74`; JB Expert QA push run `48197383639` y PR run `48197393415` en ejecución |
+| 8 | Entregas, zonas, costos configurables y seguimiento | **IMPLEMENTACIÓN EN CURSO / RECERTIFICACIÓN PENDIENTE** — PR #239 draft; HEAD `a06e3fbd6154649133f76a18ce5d0ce7d57b5d60`; nueva QA iniciada sobre ese código |
 | 9 | Registro de pagos, conciliación y comprobantes | Pendiente |
 | 10 | Analítica del embudo, atención y políticas posventa | Pendiente |
 | 11 | Roles, permisos y auditoría de personal | Pendiente |
@@ -1402,3 +1402,20 @@ Sobre el HEAD de código `c9a3565d272df3b150ff768dd2144c34b5c7977b`, JB Expert Q
 - La modificación de este README no altera código y queda fuera de los filtros `paths` del workflow principal.
 
 **Protecciones:** PR #239 sigue abierta en draft. Sin merge, despliegue, aplicación de migración 0024, escrituras en Neon/R2, cambios de secretos/bindings ni activación de servicios con costo.
+
+
+#### CHECKPOINT — Bloque 8 / contrato de cobertura en preview sintético — 2026-12-09
+
+**Resultado de la nueva ejecución sobre d0aa76f806079b91f28e100e5e72ea933d5c6f74:**
+- Se corrigió el llenado de `destinationArea`, y la validación HTML del formulario pasó. La solicitud autenticada de cotización alcanzó el endpoint de preview, pero este respondió HTTP 409: `Seleccioná una zona activa que cubra el destino.`
+- El fallo ocurre en el servidor local de preview, que mantiene zonas/carriers en memoria sintética y compara el destino con los elementos de `zone.coverage`; no es una escritura ni una lectura en Neon/R2 productivos.
+- El problema no queda atribuido todavía a la lógica de producción: el step anterior no registró el contenido de la zona ni el cuerpo exacto de la solicitud, por lo que la causa inmediata del desacuerdo de cobertura requiere evidencia adicional.
+
+**Reparación de la auditoría aplicada:**
+- El test ahora consulta las zonas y operadores guardados en el API sintético, exige zona activa, cobertura no vacía y tarifa NIO; selecciona los IDs devueltos por ese API y usa el primer elemento de `coverage` como destino de la cotización.
+- También compara los IDs seleccionados en el formulario y, si el endpoint vuelve a fallar, adjunta al mensaje de aserción el payload real enviado y la zona persistida para identificar qué dato no coincide.
+- Commit: `a06e3fbd6154649133f76a18ce5d0ce7d57b5d60` (`test: bind delivery quote audit to persisted zone coverage`).
+
+**Revalidación:** el cambio toca `scripts/`, por lo que inicia una nueva ejecución completa del workflow principal según sus filtros configurados. Los jobs y pasos que ya pasaron en ejecuciones anteriores se conservan como evidencia histórica, pero esta nueva ejecución debe cerrar el step móvil y los pasos posteriores para certificar el HEAD actual.
+
+**Protecciones:** PR #239 sigue en draft. Sin merge, deploy, migraciones aplicadas, escrituras en Neon/R2 ni cambios de secretos/bindings.
