@@ -99,7 +99,10 @@ const adminBootstrap = {
   ],
   contacts: [],
   settings: { primaryCurrency: "NIO", photosEnabled: true },
-  currencySettings: { baseCurrency: "NIO", usdToNioRate: 36.5 }
+  currencySettings: { baseCurrency: "NIO", usdToNioRate: 36.5 },
+  // The synthetic session returned by /api/auth/me is an owner; mirror that
+  // authorization in bootstrap so performance QA exercises the owner surface.
+  canReadFinancialData: true
 };
 // All catalog, category, contact and product writes in this preview remain in process memory.
 const initialAdminCategories = structuredClone(adminBootstrap.categories);
