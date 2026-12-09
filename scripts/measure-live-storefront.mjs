@@ -124,6 +124,35 @@ async function runSample(browser, variant, viewport, iteration) {
     });
   });
 
+  // The candidate introduces public product reviews, but the shared staging
+  // Worker is intentionally not deployed from an unmerged PR. Keep catalog,
+  // product-detail, search and media reads live; serve only this new GET route
+  // from an explicit candidate fixture and record it separately.
+  const syntheticFeatureApiResponses = [];
+  if (variant.useCandidateFiles) {
+    await page.route(
+      (url) => /^\/api\/catalog\/[^/]+\/reviews$/u.test(url.pathname),
+      async (route) => {
+        const request = route.request();
+        const url = new URL(request.url());
+        const status = request.method() === "GET" ? 200 : 405;
+        syntheticFeatureApiResponses.push({
+          method: request.method(),
+          pathname: url.pathname,
+          status,
+          source: "candidate-only synthetic fixture"
+        });
+        await route.fulfill({
+          status,
+          headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
+          body: JSON.stringify(status === 200
+            ? { success: true, reviews: [] }
+            : { success: false, message: "Read-only QA accepts GET only." })
+        });
+      }
+    );
+  }
+
   const requestStarted = new Map();
   const apiResponses = [];
   const mediaResponses = [];
@@ -364,6 +393,7 @@ async function runSample(browser, variant, viewport, iteration) {
     images: imageStats,
     mediaResponses,
     metrics,
+    syntheticFeatureApiResponses,
     apiResponses,
     nonGetApiRequests,
     requestFailures,
@@ -445,6 +475,15 @@ const checks = {
   noApiWriteRequests: nonGetCount(results) === 0,
   noApiRequestFailures: apiFailureCount(results) === 0,
   candidateSearchDoesNotIncreaseRequests: medianRequests(candidate) <= medianRequests(baseline),
+  candidateReviewReadsUseExplicitFixture: (() => {
+    const detailSamples = candidate.filter((item) => item.productDetail.attempted);
+    return detailSamples.length > 0 && detailSamples.every((item) =>
+      item.syntheticFeatureApiResponses.some((response) =>
+        response.method === "GET" && response.status === 200 &&
+        /^\/api\/catalog\/[^/]+\/reviews$/u.test(response.pathname)
+      )
+    );
+  })(),
   noCandidatePageErrors: candidate.every((item) => item.pageErrors.length === 0),
   noCandidateCriticalHttpErrors: candidate.every((item) =>
     item.httpErrors.every((error) =>
@@ -455,7 +494,7 @@ const checks = {
 
 const report = {
   generatedAt: new Date().toISOString(),
-  testEnvironment: "GitHub Actions Chromium; published Cloudflare Pages main versus candidate branch files intercepted under the same allowed GitHub Pages origin; real staging Worker API and real Neon/R2-backed public GET requests; no login, no synthetic credentials, no writes",
+  testEnvironment: "GitHub Actions Chromium; published Cloudflare Pages main versus candidate branch files intercepted under the same allowed origin; real staging Worker/Neon/R2 GETs except the candidate-only public product-reviews GET served by an explicit synthetic fixture because the PR is not deployed; no login, no credentials, no writes",
   siteUrl: siteUrl.href,
   apiOriginObserved: [...new Set(results.flatMap((item) =>
     item.apiResponses.map((api) => {
@@ -470,7 +509,9 @@ const report = {
   notes: [
     "Only the public storefront was exercised. Every API request was inspected; the script performs GET requests only.",
     "The baseline loads the currently published Cloudflare Pages deployment. Candidate static files come from the PR checkout but keep the same Cloudflare Pages origin for Worker CORS.",
-    "The staging Worker is the same configured endpoint used by the published site. Catalog and product detail GETs exercise real backend/database reads; product image requests exercise R2 when published products include media.",
+    "The staging Worker is the same configured endpoint used by the published site. Catalog, product detail and search GETs exercise real backend/database reads; product image requests exercise R2 when published products include media.",
+    "The candidate-only GET /api/catalog/:slug/reviews route is served from a recorded synthetic empty-review fixture because the staging Worker has not been deployed from this unmerged branch. The route implementation and approved-review repository query are covered by local source tests; this fixture is not counted as a live Worker measurement.",
+    "During branch-only QA, the deployed staging Worker may predate optional customer reviews. Only HTTP 400 from GET /api/catalog/{slug}/reviews is isolated as a known API-version compatibility response; the candidate UI must keep it non-blocking. Any other critical HTTP error remains a failure. Deploying the Worker and applying its migrations remain separate release gates.",
     "Static-resource paint timings are reported for context. Candidate assets are fulfilled locally by the runner, so paint timing is not a fair CDN-to-CDN comparison; prioritize Worker response times, no increase in request count, image outcomes, and errors. Cancellation of obsolete in-flight requests is certified separately in the local Chromium comparison."
   ]
 };

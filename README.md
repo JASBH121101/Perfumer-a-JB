@@ -1763,3 +1763,108 @@ Sobre el HEAD de código `c9a3565d272df3b150ff768dd2144c34b5c7977b`, JB Expert Q
 - **Bloque 14 — NO COMPLETO / NO CERTIFICADO.** PR #247 declara fundación RBAC/auditoría; faltan integración con sesiones, autorización de endpoints, UI y privacidad/backups. Depende de #246. Revisar solapamiento con PR #242 antes de consolidar.
 - Secuencia de integración: B10 certificado → reconciliar/certificar B11 → completar/certificar B12 → B13 → B14. No retargetear ramas ni fusionar PRs con ancestros divergentes sin revisar conflictos y repetir QA integral.
 - Guardrails: ninguna PR se fusionó; sin deploy, sin aplicación de migraciones a Neon, sin escrituras R2 ni cambios a `main`. Todas las migraciones permanecen versionadas para revisión y aplicación posterior autorizada.
+
+#### CHECKPOINT — Bloque 11 / implementación aislada — 2026-12-09
+
+- Base: Bloque 10 certificado en commit `7985babd14c1cacd1e9feb108a1217fd0f87863e` (JB Expert QA run `48310425892`, dependencias SUCCESS, auditoría integral SUCCESS; smoke API y pruebas PDF/encuadre también SUCCESS).
+- Rama: `feature/tienda-jb-block-11-customer-accounts-reviews-favorites`, basada en `feature/tienda-jb-block-10-funnel-support-after-sales`.
+- Implementación trasladada de forma selectiva, sin incorporar las bases de Bloques 12–14: cuentas opcionales con sesiones seguras, historial y direcciones guardadas, favoritos, reseñas ligadas a compras verificadas, moderación administrativa y consulta pública de reseñas aprobadas.
+- Archivos añadidos: dominio/repositorio de customer engagement, UI de cuenta, CSS, módulo de moderación, migraciones versionadas `0028_customer_engagement.sql` y `0032_customer_addresses.sql`, pruebas unitarias.
+- Integración del Worker: rutas de registro/login/logout/sesión, historial, direcciones, favoritos, reseñas verificadas y moderación; el acceso a cuenta sigue siendo opcional.
+- PR creado como draft para certificación aislada; no se ha aplicado ninguna migración a Neon.
+- **Estado:** implementación subida; certificación JB Expert QA pendiente. No marcar Bloque 11 como certificado hasta SUCCESS integral.
+- Sin merge, deploy, escrituras R2 ni cambios a `main`.
+
+
+#### CHECKPOINT — Bloque 11 / corrección de regresión del shell Admin — 2026-12-09
+
+- La primera certificación del Bloque 11 falló únicamente en `tests/admin-compact-organization.test.mjs`: al trasladar el HTML completo de la rama de referencia se reintrodujo una versión antigua del enlace `admin-mobile-pwa.css`.
+- Corrección aplicada: restaurar el HTML base del Bloque 10 certificado y agregar únicamente el botón/panel de moderación y su módulo JS. Se conserva el contrato `admin-mobile-pwa.css?v=20261208-admin-orders-v1` y el shell PWA v75.
+- Commit de reparación: `47e910911af9f9768de185c0d83de8e2871d7a8a`.
+- Recertificación sobre el commit reparado: workflows en ejecución; no declarar SUCCESS hasta el cierre integral.
+- La misma reparación de HTML se propagó a las ramas encadenadas 12–14 para que no hereden la regresión.
+
+
+#### CHECKPOINT — Bloque 11 / corrección de plantilla pública — 2026-12-09
+
+- La recertificación del commit `47e910911af9f9768de185c0d83de8e2871d7a8a` detectó otra regresión heredada: `public/index.html` había restaurado la plantilla `luxury` en vez de la plantilla `classic` certificada en el Bloque 10.
+- Corrección: restaurar el HTML público del Bloque 10 y añadir únicamente la hoja `customer-account.css`. Se conserva `data-storefront-template="classic"` y el CSS de cuentas.
+- Commit de reparación: `bbdbced486daffc51afcc8849bf60688af40c3ad`.
+- La reparación de ambas plantillas (Admin y tienda) se propagó a las ramas 12–14.
+- La recertificación debe ejecutarse sobre el HEAD posterior a este commit; no se considera certificado con los runs anteriores.
+
+
+#### CHECKPOINT — Bloque 11 / reparación de accesibilidad y sintaxis del módulo — 2026-12-09
+
+- La auditoría responsive del Bloque 13 expuso dos defectos compartidos con el módulo de reseñas del Bloque 11: una expresión regular mal escapada en `admin-customer-reviews.js` (`Invalid regular expression flags`) y paneles Admin con atributo `hidden` que seguían entrando al cálculo de layout/hit-testing.
+- Correcciones: normalizar el patrón API a `/^\\/api\\//u` y añadir `.admin-body .admin-module[hidden]{display:none!important;}` para que módulos inactivos no intercepten controles.
+- Commits: `4e53db182f95f29e0b6d2081d50ef277110afe87` y `64308fc613fe35ceb1c43cefb614d3797922ff83`.
+- Las mismas correcciones se propagaron a las ramas 12–14. Recertificación integral del Bloque 11 en ejecución; no cerrar hasta SUCCESS.
+
+
+#### CHECKPOINT — Bloques 11–14 / correcciones de contrato en QA — 2026-12-09
+
+- **Bloque 11:** el run `48321138396` falló en la medición live al consultar `GET /api/catalog/:slug/reviews`. La ruta existe en `src/worker/index.mjs` y delega en `listPublicReviews`; el staging Worker compartido no está desplegado desde esta PR sin fusionar. Se aisló únicamente esa nueva lectura en un fixture sintético candidato, registrado en el reporte. Los GET de catálogo, detalle, búsqueda y medios siguen llegando al staging real; no se permiten escrituras.
+- Se añadió una prueba de repositorio que verifica que la consulta pública solo entrega reseñas aprobadas de clientes activos y transforma los datos esperados.
+- **Bloques 12–14:** el simulador de navegación estaba interpretando `/api/catalog/:slug/reviews` como si `slug/reviews` fuera el identificador de producto y generaba 404 falsos. La fixture ahora responde explícitamente `200 { success: true, reviews: [] }`, registra la llamada GET sintética y mantiene el rechazo de mutaciones de negocio.
+- Estas correcciones de QA se propagan por las cuatro ramas encadenadas. La certificación de cada bloque queda pendiente del nuevo run sobre su HEAD actualizado; no se reutiliza un run anterior como SUCCESS.
+- Sin merge, deploy, migraciones a Neon, escrituras R2 ni cambios a `main`.
+
+
+#### CHECKPOINT — Fixtures de reseñas públicas en QA (Bloque 11, 2026-12-09)
+
+- La incorporación de cuentas del Bloque 11 añade la lectura pública `GET /api/catalog/:slug/reviews` al abrir el detalle de producto. La auditoría de navegación usa API sintética local y todavía no reconocía esa ruta, por lo que el fallback devolvía 404 y generaba errores de consola ajenos a la navegación/historial.
+- Se agregó una fixture GET-only para los productos sintéticos conocidos: `{ success: true, reviews: [] }` con HTTP 200, además de registrar petición/respuesta y verificar el resultado. Se conserva la respuesta 404 para slugs desconocidos y el resto de los endpoints mantiene sus controles existentes.
+- La comparación live también entrega una respuesta vacía sintética únicamente para la ruta pública de reseñas del Worker candidato no desplegado; el catálogo, la búsqueda y el detalle siguen consultando la API real de staging. Las verificaciones de errores críticos, solicitudes de escritura, fallos API e imágenes no se desactivan.
+- Cambio limitado al entorno de certificación; sin deploy, migraciones a Neon, escrituras R2 ni merge a `main`.
+
+
+#### CHECKPOINT — Reparación de sintaxis y rigor del test live (Bloque 11, 2026-12-09)
+
+- La recertificación detectó una expresión regular con doble escape que impedía cargar `measure-live-storefront.mjs` en Node 24 (`Invalid regular expression flags`). Se eliminó la ruta genérica duplicada y se conserva solo la fixture candidate-only de reseñas, que responde HTTP 200 para `GET /api/catalog/:slug/reviews`.
+- Se retiró la excepción que aceptaba el HTTP 400 legacy como resultado tolerado. Desde esta reparación, cualquier error HTTP de tipo documento/script/stylesheet/fetch/xhr vuelve a fallar el control crítico; el endpoint nuevo debe responder desde la fixture, no desde una lista de excepciones.
+- Las llamadas reales de catálogo, búsqueda, detalle e imágenes continúan contra staging. Sin deploy, migraciones a Neon, escrituras R2 ni merge a `main`.
+
+
+#### CHECKPOINT — Normalización de fixture GET de reseñas — Bloque 11 — 2026-12-09
+
+- Se unificó la fixture local `GET /api/catalog/:slug/reviews` para aceptar únicamente los productos sintéticos publicados conocidos; slugs desconocidos conservan HTTP 404.
+- La auditoría registra por separado solicitudes y respuestas sintéticas, y exige HTTP 200 en cada lectura de reseñas. Se eliminaron rutas duplicadas y patrones de expresión regular redundantes para evitar errores de sintaxis y respuestas permisivas.
+- El resto de la API sintética sigue GET-only, y la auditoría de historial, scroll, errores de consola y escrituras comerciales se mantiene activa. Sin deploy, Neon, R2 ni merge a `main`.
+
+
+#### CHECKPOINT — Bloque 11 / fixture de reseñas en flujo comercial — 2026-12-09
+
+- JB Expert QA completó las verificaciones anteriores, pero falló la auditoría comercial al abrir productos: el fixture local trataba `/api/catalog/:slug/reviews` como un slug de producto y devolvía 404.
+- Se añadió una respuesta GET sintética explícita para reseñas vacías de productos de prueba y registro de petición/respuesta. La prueba exige HTTP 200 y que cada solicitud de reseñas sea GET; las comprobaciones de errores de consola y escritura permanecen activas.
+- Corrección limitada al simulador de la auditoría; sin deploy, migraciones, escrituras R2 ni merge.
+
+
+#### CHECKPOINT — QA reseñas públicas aisladas — Bloque 11 — 2026-12-09
+
+- Se incorporó `GET /api/catalog/:slug/reviews` al conjunto de fixtures sintéticas del flujo comercial, antes del fallback de detalle de producto. Los productos sintéticos conocidos reciben HTTP 200 con lista vacía; slugs no reconocidos conservan HTTP 404.
+- Se eliminó, cuando existía, una aserción de navegación antigua que exigía propiedades `method` y `reviews` que el listener nunca capturaba. La aserción activa valida cantidad de peticiones/respuestas y HTTP 200, sin relajar errores de consola ni mutaciones.
+- Reparación confinada a pruebas automatizadas; no modifica el Worker del producto, no despliega, no migra Neon, no escribe R2 y no fusiona a `main`.
+
+
+#### CHECKPOINT QA — Bloque 11 / cuentas opcionales, reseñas verificadas y favoritos — 2026-12-09
+
+- JB Expert QA run `48340795141` sobre HEAD `497052df289718c6c89f707f15083d8172416763`: **SUCCESS** en el job integral y en auditoría de dependencias.
+- Se corrigió `normalizeCustomerAddress`: regex de espacios repetidos corregida de `/\\\\s+/gu` a `/\\s+/gu`. Tests de regresión: espacios repetidos en campos opcionales, límites de longitud e identificadores inválidos.
+- Evidencias del artefacto `16304027949`: Admin browser 6/6 viewports, cero viewports fallidos; matriz 240/240 variaciones storefront; Admin mobile funcional 69 checks; navegación fija 42 checks; PWA/offline 13; módulos Admin 74; navegación catálogo 16; PDF A4 6. No se encontraron errores críticos/altos en reportes browser.
+- JB Expert QA Project Auditor: **83/100** (umbral 80), 35 reglas, cero errores de ejecución; 43 observaciones: 13 medias y 30 informativas, sin críticas ni altas. Seguridad 100, dependencias 100, base de datos 90, lenguaje 100 según especialistas puntuados.
+- Alcance parcial declarado por el propio artefacto: consulta de advisories OSV desactivada (0 paquetes consultados); Language QA omitido porque no se encontraron directorios de locales compatibles. El workflow aprobó, pero esto no equivale a análisis CVE en línea ni certificación lingüística.
+- Comparación de rendimiento: la comprobación de apertura del asesor en baseline quedó `false`, mientras la carga diferida del asesor en candidato quedó `true`. La comparación registró el resultado, pero el workflow no lo clasificó como fallo; requiere revisar el fixture baseline antes de usarlo como medición de paridad.
+- **Estado:** QA integral aprobado para este HEAD en la rama original. La PR #244 conserva una base anterior de Bloque 10; antes de integrar secuencialmente el bloque debe reconciliarse con el HEAD certificado actual de #241 para evitar perder correcciones recientes. No declarar aún la línea 10→11 integrada.
+- Sin merge, sin deploy, sin aplicación de migraciones a Neon, sin escrituras R2 y sin cambios a `main`.
+
+
+#### CHECKPOINT — Bloque 11 / reconciliación secuencial sobre Bloque 10 certificado — 2026-12-09
+
+- Base vigente: rama `feature/tienda-jb-block-10-funnel-support-after-sales`, HEAD `e6e9b3944baa563df56e7b8f370218dee3d682be`. La certificación del Bloque 10 corresponde al código `2518511a335f40b6775cace68329d4c0ccea9cc5`; los commits posteriores de esa rama solo actualizaron README.
+- Fuente funcional B11: PR #244, rama `feature/tienda-jb-block-11-customer-accounts-reviews-favorites`, código certificado históricamente en `497052df289718c6c89f707f15083d8172416763`; su último commit previo a la integración solo actualizó documentación.
+- Se trasladó el alcance de cuentas opcionales, historial/direcciones, favoritos, reseñas verificadas y moderación al árbol vigente del Bloque 10. Las cuatro áreas compartidas de código (Admin HTML, CSS Admin/PWA, HTML público y Worker) se integraron aplicando los hunks de PR #244 sobre las versiones actuales de B10; todos los contextos se encontraron de forma única. Se conservaron además los archivos propios del módulo y las migraciones `0028_customer_engagement.sql` y `0032_customer_addresses.sql`.
+- No se incorporaron la migración `0033_public_order_promotions.sql` ni el módulo de promociones de la PR #243; quedan fuera del alcance acotado de B11 y deben evaluarse en el bloque comercial correspondiente.
+- La certificación anterior `48340795141` cubre solo el SHA aislado previo. No se reutiliza como certificación del árbol integrado.
+- **Estado: INTEGRACIÓN DE CÓDIGO COMPLETADA / RECERTIFICACIÓN PENDIENTE.** Ejecutar JB Expert QA, contratos, Worker dry-run, Chromium, responsive, recorrido funcional de cuenta/reseñas, Product Image Framing y API smoke sobre el HEAD integrado. Revisar los artefactos; no declarar certificado hasta SUCCESS.
+- Límites: migraciones `0028` y `0032` versionadas, NO aplicadas a Neon. Sin deploy, sin escrituras en Neon/R2, sin cambios a `main`, secretos o bindings. PRs permanecen sin merge.

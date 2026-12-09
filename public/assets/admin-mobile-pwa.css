@@ -2905,6 +2905,9 @@
   }
 }
 
+/* Keep inactive Admin modules out of layout and hit testing. */
+.admin-body .admin-module[hidden]{display:none!important;}
+
 
 /* Block 10 QA remediation — keep Admin controls legible over the independent dark dashboard palette. */
 .admin-body .admin-nav button:not([aria-current="page"]),
