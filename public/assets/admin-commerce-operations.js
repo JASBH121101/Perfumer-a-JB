@@ -49,9 +49,11 @@ function statusMessage(host, message, tone = "") {
 async function api(path, options = {}) {
   const endpoint = new URL(String(path).replace(/^\/api\//u, ""), apiRoot);
   const token = readAdminSessionToken();
+  if (!token) throw new Error("Iniciá sesión para administrar combos y casos posventa.");
   const response = await fetch(endpoint, {
     ...options,
     credentials: "include",
+    cache: "no-store",
     headers: {
       Accept: "application/json",
       ...(options.body ? { "Content-Type": "application/json" } : {}),
