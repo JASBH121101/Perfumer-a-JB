@@ -27,6 +27,7 @@ const result = {
   screenshots: [],
   blockedWriteChecks: [],
   runtimeErrors: [],
+  failedResponses: [],
   passed: false
 };
 const check = (name, details = {}) => result.checks.push({ name, passed: true, ...details });
@@ -82,6 +83,15 @@ try {
   });
   const page = await context.newPage();
   page.on("pageerror", (error) => result.runtimeErrors.push(error.message));
+  page.on("response", (response) => {
+    if (response.status() >= 400) {
+      result.failedResponses.push({
+        status: response.status(),
+        method: response.request().method(),
+        url: response.url()
+      });
+    }
+  });
   page.on("console", (message) => {
     if (message.type() === "error") result.runtimeErrors.push(message.text());
   });
@@ -220,6 +230,7 @@ try {
   await page.getByText("Diseño guardado. La tienda pública aplicará la plantilla y la campaña según el calendario.").waitFor({ timeout: 10000 });
   check("QA preview fixture reset to classic/no campaign");
 
+  assert.equal(result.failedResponses.length, 0, "HTTP responses with errors: " + JSON.stringify(result.failedResponses));
   assert.equal(result.runtimeErrors.length, 0, "Browser runtime errors: " + result.runtimeErrors.join(" | "));
   assert.equal(result.checks.some((item) => !item.passed), false);
   result.passed = true;
