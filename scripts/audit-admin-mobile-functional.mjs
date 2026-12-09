@@ -1249,16 +1249,39 @@ try{
   await orderButton.click();
   const quoteForm=page.locator("#delivery-quote-form");
   await quoteForm.waitFor({state:"visible"});
-  const zoneId=await quoteForm.locator('[name="zoneId"]').evaluate(select=>[...select.options].find(option=>option.textContent.includes("Granada QA"))?.value || "");
-  const carrierId=await quoteForm.locator('[name="carrierId"]').evaluate(select=>[...select.options].find(option=>option.textContent.includes("Operador QA"))?.value || "");
-  assert.ok(zoneId,"The saved Granada QA zone must be available in the quote form");
-  assert.ok(carrierId,"The saved QA carrier must be available in the quote form");
+  const deliveryConfig=await page.evaluate(async()=>{
+    const token=sessionStorage.getItem("jb_session_token")||"";
+    const headers=token?{Authorization:"Bearer "+token}:{};
+    const [zoneResponse,carrierResponse]=await Promise.all([
+      fetch("/api/admin/delivery-zones",{headers}),
+      fetch("/api/admin/delivery-carriers",{headers}),
+    ]);
+    const [zoneResult,carrierResult]=await Promise.all([zoneResponse.json(),carrierResponse.json()]);
+    return {
+      zones:zoneResult.zones||[],carriers:carrierResult.carriers||[],
+      zoneStatus:zoneResponse.status,carrierStatus:carrierResponse.status,
+    };
+  });
+  const configuredZone=deliveryConfig.zones.find(item=>item.name==="Granada QA");
+  const configuredCarrier=deliveryConfig.carriers.find(item=>item.name==="Operador QA");
+  assert.ok(configuredZone,"The created Granada QA zone must be returned by the synthetic Admin API: "+JSON.stringify(deliveryConfig));
+  assert.equal(configuredZone.active,true,"The selected QA zone must be active");
+  assert.ok(configuredZone.coverage.length>0,"The saved QA zone must retain at least one coverage area");
+  assert.ok(configuredZone.rates.some(rate=>rate.currencyCode==="NIO"),"The saved QA zone must retain its NIO rate");
+  assert.ok(configuredCarrier,"The created QA carrier must be returned by the synthetic Admin API: "+JSON.stringify(deliveryConfig));
+  const zoneId=configuredZone.id;
+  const carrierId=configuredCarrier.id;
   await quoteForm.locator('[name="zoneId"]').selectOption(zoneId);
   await quoteForm.locator('[name="carrierId"]').selectOption(carrierId);
+  assert.equal(await quoteForm.locator('[name="zoneId"]').inputValue(),zoneId,
+    "The quote form must submit the ID of the persisted coverage zone");
+  assert.equal(await quoteForm.locator('[name="carrierId"]').inputValue(),carrierId,
+    "The quote form must submit the ID of the persisted carrier");
+  const destinationArea=configuredZone.coverage[0];
   const destinationField=quoteForm.locator('[name="destinationArea"]');
-  await destinationField.fill("Granada QA");
-  assert.equal(await destinationField.inputValue(),"Granada QA",
-    "The destination must remain populated after the configured zone and carrier are selected");
+  await destinationField.fill(destinationArea);
+  assert.equal(await destinationField.inputValue(),destinationArea,
+    "The destination must match an area returned by the persisted coverage zone");
   const quoteFormValidity=await quoteForm.evaluate(form=>({
     valid:form.checkValidity(),
     invalid:[...form.elements].filter(field=>!field.checkValidity()).map(field=>({
@@ -1267,17 +1290,21 @@ try{
     }))
   }));
   assert.equal(quoteFormValidity.valid,true,"Delivery quote form must be valid before submit: "+JSON.stringify(quoteFormValidity));
-  const quoteResponsePromise=page.waitForResponse(response=>{
+  const matchesDeliveryQuote=request=>{
     try {
-      const url=new URL(response.url());
-      return response.request().method()==="POST"&&url.pathname.startsWith("/api/admin/public-orders/")&&url.pathname.endsWith("/delivery");
+      const url=new URL(request.url());
+      return request.method()==="POST"&&url.pathname.startsWith("/api/admin/public-orders/")&&url.pathname.endsWith("/delivery");
     } catch { return false; }
-  },{timeout:10000});
+  };
+  const quoteRequestPromise=page.waitForRequest(matchesDeliveryQuote,{timeout:10000});
+  const quoteResponsePromise=page.waitForResponse(response=>matchesDeliveryQuote(response.request()),{timeout:10000});
   await quoteForm.locator('button[type="submit"]').click();
-  const quoteResponse=await quoteResponsePromise;
+  const [quoteRequest,quoteResponse]=await Promise.all([quoteRequestPromise,quoteResponsePromise]);
+  const quoteRequestBody=quoteRequest.postDataJSON();
   const quoteResponseBody=await quoteResponse.json().catch(()=>({}));
   assert.equal(quoteResponse.status(),201,
-    "Synthetic delivery quote must be saved before the logistics status form appears: HTTP "+quoteResponse.status()+" "+JSON.stringify(quoteResponseBody));
+    "Synthetic delivery quote must be saved before the logistics status form appears: HTTP "+quoteResponse.status()+
+    " "+JSON.stringify({response:quoteResponseBody,request:quoteRequestBody,zone:configuredZone}));
   await page.locator("#delivery-status-form").waitFor({state:"visible",timeout:10000});
   assert.match(await page.locator("#public-order-detail").innerText(),/Operador QA/u);
   assert.match(await page.locator("#public-order-detail").innerText(),/Total estimado/u);
