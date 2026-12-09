@@ -1309,8 +1309,9 @@ export async function handleRequest(request, env, { clock } = {}) {
   const catalogReviewsMatch=url.pathname.match(/^\/api\/catalog\/([^/]+)\/reviews$/u);
   if(catalogReviewsMatch&&request.method==="GET"){
     const database=requireDatabase(env),slug=decodeURIComponent(catalogReviewsMatch[1]);
-    const app=createCatalogApplication({repository:new PostgresCatalogRepository(database,{clock:()=>now})});
-    const product=await app.getPublicProduct(slug,{locale:"es"});
+    // Reviews need only the published product identifier. Avoid rebuilding the full
+    // public detail projection (templates, contacts and settings) for this read-only route.
+    const product=await new PostgresCatalogRepository(database,{clock:()=>now}).getPublicProductBySlug(slug);
     if(!product) throw new HttpError(404,"product_not_found","No se encontró el producto.");
     const reviews=await new PostgresCustomerEngagementRepository(database,{clock:()=>now}).listPublicReviews(product.id);
     return json({success:true,reviews});
