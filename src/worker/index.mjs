@@ -7,6 +7,7 @@ import { PostgresOrderDeliveryRepository, DeliveryConflictError } from "../platf
 import { PostgresPublicOrderPaymentRepository, PublicOrderPaymentConflictError } from "../platform/postgres-public-order-payment-repository.mjs";
 import { PostgresAfterSalesPolicyRepository } from "../platform/postgres-after-sales-policy-repository.mjs";
 import { PostgresCustomerEngagementRepository } from "../platform/postgres-customer-engagement-repository.mjs";
+import { PostgresCommerceOperationsRepository } from "../platform/postgres-commerce-operations-repository.mjs";
 import { normalizeReviewSubmission, transitionReviewModeration, normalizeCustomerAddress } from "../domain/customer-engagement.mjs";
 import { InventoryStockConflictError } from "../domain/inventory-errors.mjs";
 import { NeonDatabase } from "../platform/neon-database.mjs";
@@ -384,11 +385,14 @@ async function handleAdmin(request, url, application, database, now, env) {
   const deliveryCarrierMatch = pathname.match(/^\/api\/admin\/delivery-carriers\/([^/]+)$/u);
   const orderDeliveryQuoteMatch = pathname.match(/^\/api\/admin\/public-orders\/([^/]+)\/delivery$/u);
   const deliveryStatusMatch = pathname.match(/^\/api\/admin\/deliveries\/([^/]+)\/status$/u);
+  const commerceBundleStatusMatch = pathname.match(/^\/api\/admin\/commerce-operations\/bundles\/([^/]+)\/status$/u);
+  const afterSalesCaseMatch = pathname.match(/^\/api\/admin\/after-sales-cases\/([^/]+)$/u);
 
   const deliveryRepository = new PostgresOrderDeliveryRepository(database, { clock: () => now });
   const deliveryActor = { type: "admin", id: session.userId ?? session.id ?? null };
   const paymentRepository = new PostgresPublicOrderPaymentRepository(database, { clock: () => now });
   const afterSalesPolicyRepository = new PostgresAfterSalesPolicyRepository(database, { clock: () => now });
+  const commerceOperationsRepository = new PostgresCommerceOperationsRepository(database, { clock: () => now });
 
   const customerEngagement = new PostgresCustomerEngagementRepository(database,{clock:()=>now});
   const reviewMatch = pathname.match(/^\/api\/admin\/reviews\/([^/]+)$/u);
@@ -632,6 +636,66 @@ async function handleAdmin(request, url, application, database, now, env) {
       return json({ success: true, policy });
     } catch (error) {
       if (error instanceof TypeError) throw new HttpError(400, "invalid_after_sales_policy", error.message);
+      throw error;
+    }
+  }
+
+  if (pathname === "/api/admin/commerce-operations/bundles" && request.method === "GET") {
+    return json({ success: true, bundles: await commerceOperationsRepository.listBundles() });
+  }
+  if (pathname === "/api/admin/commerce-operations/bundles" && request.method === "POST") {
+    assertSameOrigin(request, url, env);
+    try {
+      return json({ success: true, bundle: await commerceOperationsRepository.saveBundle(await readJson(request)) }, 201);
+    } catch (error) {
+      if (error instanceof TypeError) throw new HttpError(400, "invalid_commerce_bundle", error.message);
+      throw error;
+    }
+  }
+  if (commerceBundleStatusMatch && request.method === "PATCH") {
+    assertSameOrigin(request, url, env);
+    const body = await readJson(request);
+    if (typeof body.isActive !== "boolean") throw new HttpError(400, "invalid_commerce_bundle_status", "isActive debe ser verdadero o falso");
+    const bundle = await commerceOperationsRepository.setBundleActive(decodeURIComponent(commerceBundleStatusMatch[1]), body.isActive);
+    if (!bundle) throw new HttpError(404, "commerce_bundle_not_found", "El combo no existe");
+    return json({ success: true, bundle });
+  }
+
+  if (pathname === "/api/admin/after-sales-cases" && request.method === "GET") {
+    try {
+      const status = url.searchParams.get("status") || null;
+      const limit = url.searchParams.has("limit") ? Number(url.searchParams.get("limit")) : 100;
+      return json({ success: true, cases: await commerceOperationsRepository.listAfterSalesCases({ status, limit }) });
+    } catch (error) {
+      if (error instanceof TypeError) throw new HttpError(400, "invalid_after_sales_case_filter", error.message);
+      throw error;
+    }
+  }
+  if (pathname === "/api/admin/after-sales-cases" && request.method === "POST") {
+    assertSameOrigin(request, url, env);
+    try {
+      const item = await commerceOperationsRepository.createAfterSalesCase(await readJson(request), {
+        actorId: session.userId ?? session.id ?? null,
+      });
+      return json({ success: true, case: item }, 201);
+    } catch (error) {
+      if (error instanceof TypeError) throw new HttpError(400, "invalid_after_sales_case", error.message);
+      throw error;
+    }
+  }
+  if (afterSalesCaseMatch && request.method === "PATCH") {
+    assertSameOrigin(request, url, env);
+    try {
+      const item = await commerceOperationsRepository.transitionAfterSalesCase(
+        decodeURIComponent(afterSalesCaseMatch[1]),
+        await readJson(request),
+        { actorId: session.userId ?? session.id ?? null },
+      );
+      if (!item) throw new HttpError(404, "after_sales_case_not_found", "El caso posventa no existe");
+      return json({ success: true, case: item });
+    } catch (error) {
+      if (error instanceof HttpError) throw error;
+      if (error instanceof TypeError) throw new HttpError(400, "invalid_after_sales_case_transition", error.message);
       throw error;
     }
   }
