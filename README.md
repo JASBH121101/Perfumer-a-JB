@@ -1723,3 +1723,15 @@ Sobre el HEAD de código `c9a3565d272df3b150ff768dd2144c34b5c7977b`, JB Expert Q
 - Se incorporó `GET /api/catalog/:slug/reviews` al conjunto de fixtures sintéticas del flujo comercial, antes del fallback de detalle de producto. Los productos sintéticos conocidos reciben HTTP 200 con lista vacía; slugs no reconocidos conservan HTTP 404.
 - Se eliminó, cuando existía, una aserción de navegación antigua que exigía propiedades `method` y `reviews` que el listener nunca capturaba. La aserción activa valida cantidad de peticiones/respuestas y HTTP 200, sin relajar errores de consola ni mutaciones.
 - Reparación confinada a pruebas automatizadas; no modifica el Worker del producto, no despliega, no migra Neon, no escribe R2 y no fusiona a `main`.
+
+
+#### CHECKPOINT — Bloque 12 certificado — 2026-12-09
+
+- **Estado: CERTIFICADO** sobre HEAD `c1d15bc57390097b8befa4395208d5f320630202`.
+- JB Expert QA run `48350185442` / run #3307: SUCCESS.
+- Auditoría de dependencias independiente: SUCCESS.
+- Contratos y migraciones, validación/build del Worker, auditoría JB Expert QA, comparación de rendimiento/accesibilidad con Chromium, responsive y accesibilidad de tienda/Admin, matriz de ocho módulos, navegación fija, PWA/offline, configuración sintética, flujo móvil Admin, plantillas/campañas, catálogo, navegación/historial, flujo comercial y PDF A4: SUCCESS.
+- Las etapas opcionales de medición contra API real y galería completa bajo demanda quedaron SKIPPED; no sustituyen ni invalidan las suites equivalentes ejecutadas con éxito en preview aislada.
+- Se corrigió el único fallo inicial de QA: el preview estático no tenía fixtures GET de los nuevos endpoints de combos y posventa. La fixture ahora responde datos vacíos sintéticos; no se relajaron comprobaciones ni se habilitaron escrituras.
+- La migración `0029_combos_after_sales_cases.sql` permanece versionada y **NO aplicada a Neon**.
+- PR #245 permanece abierto/draft para integración posterior; sin merge, deploy, R2 ni cambios a `main`.
