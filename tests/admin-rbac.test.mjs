@@ -19,6 +19,7 @@ test("role matrix follows least privilege and reserves personnel administration 
   ]);
   assert.ok(permissionsForRole("warehouse").includes("inventory.write"));
   assert.ok(!permissionsForRole("warehouse").includes("sales.write"));
+  assert.ok(!permissionsForRole("warehouse").includes("orders.read"), "Warehouse must not read customer orders");
   assert.ok(!permissionsForRole("manager").includes("staff.manage"));
   assert.ok(!permissionsForRole("sales").includes("settings.write"));
 });
