@@ -1970,3 +1970,11 @@ Sobre el HEAD de código `c9a3565d272df3b150ff768dd2144c34b5c7977b`, JB Expert Q
 - Migración `0027_admin_roles_permissions_audit.sql` reconciliada con los índices adicionales de la rama de personal; migración `0031_admin_rbac_audit.sql` es aditiva y no recrea tablas RBAC.
 - **Estado B14: integración en curso, NO CERTIFICADO.** Falta validar el árbol completo con JB Expert QA y completar la matriz negativa de permisos/auditoría. La bitácora de respaldos actual sigue siendo manual; no crea snapshots ni restaura datos. No se afirma respaldo/restauración real.
 - Migraciones `0027` y `0031` permanecen versionadas y **NO aplicadas a Neon**. Sin merge a `main`, deploy, escrituras Neon/R2 ni cambios de secrets/bindings.
+
+
+#### CHECKPOINT — Anclaje secuencial B14 a B13 y validación — 2026-12-09 (UTC)
+
+- La rama B14 se ancló mediante commit de integración `cda11e333574b4124acc1c2853a1b27bdb1ce5fc`, con B13 certificado `ca026900365093768bd0a5d14e7a627fc7f92cee` como primer padre. Comparación Git: B14 **23 commits ahead / 0 behind** respecto de B13.
+- El árbol de aplicación combina los endpoints comerciales y multiubicación del 12/13 con la capa RBAC/seguridad portada desde el trabajo del 14. La rama original #247 se conserva sin reescritura.
+- Se lanza una ejecución integral nueva sobre el árbol combinado para detectar regresiones y contratos de caché. El estado de esa ejecución determinará si B14 puede certificarse.
+- La bitácora de respaldos continúa siendo un registro manual, no un mecanismo de snapshot/restauración. No se marca esa capacidad como implementada.
