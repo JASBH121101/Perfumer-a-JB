@@ -4,7 +4,7 @@ Aplicación de catálogo público y administración privada para Perfumería JB.
 
 ## Arquitectura actual
 
-- **Frontend de producción:** Cloudflare Pages `perfumeria-jb`, publicado en `https://perfumeria-jb.pages.dev/`. La rama `main` despliega automáticamente los archivos de `public/`; el despliegue del 22 de noviembre de 2026 terminó correctamente.
+- **Frontend de producción:** Cloudflare Pages `perfumeria-jb`, publicado en `https://perfumeria-jb.pages.dev/`. La rama configurada sigue siendo `main`, pero los despliegues automáticos están desactivados (`deployments_enabled=false`, `production_deployments_enabled=false`) desde el incidente del 2026-12-09. Publicar requiere habilitación y autorización expresa.
 - **Administrador:** `/admin/` protegido por la aplicación Cloudflare Access `Perfumería JB — Administrador`, con política `Owner Only`. La sesión configurada actualmente es de 24 horas.
 - **API utilizada por el frontend publicado:** Worker `perfumeria-jb-stage` (nombre histórico conservado), con código fuente en `src/worker/index.mjs` y configuración declarativa en `wrangler.api.toml`. La versión desplegada se construyó desde el merge commit de los bloques 1–6 y conserva Neon, R2, secretos y rate limits.
 - **Base de datos:** Neon PostgreSQL, proyecto/base `perfumeria-jb` / `perfumeria_jb`, rama `main`.
@@ -60,11 +60,11 @@ La migración inicial `migrations/0001_initial_schema.sql` ya está aplicada en 
 
 ## Cloudflare Pages y Worker
 
-- Cloudflare Pages sirve los archivos estáticos desde `public/`, con `main` como rama de producción y `/admin/` protegido por Cloudflare Access.
+- Cloudflare Pages sirve los archivos estáticos desde `public/`; `main` sigue configurada como rama de producción, pero la auto-publicación permanece desactivada. `/admin/` está protegido por Cloudflare Access.
 - `public/assets/runtime-config.js` apunta a `https://perfumeria-jb-stage.jaredblancoh19.workers.dev/api/`; aunque el Worker conserva el sufijo `stage` en su nombre, es el endpoint consumido por el frontend publicado.
 - La API Worker mantiene sus bindings de Neon PostgreSQL, R2 privado y JB Security Guard (rate limits y secretos). No se deben sobrescribir ni eliminar durante una publicación de código.
 - El Worker se puede compilar y validar sin desplegar con `npx wrangler deploy --dry-run --outdir .worker-build --config wrangler.api.toml`.
-- El workflow `.github/workflows/build-worker-bundle.yml` ejecuta las pruebas, crea el bundle y lo publica en la rama `worker-bundle-dist`. La publicación del bundle en el Worker es un paso controlado e independiente del despliegue de Pages.
+- El workflow `.github/workflows/build-worker-bundle.yml` ejecuta pruebas, crea el bundle y lo publica en `worker-bundle-dist`. `wrangler deploy` solo se permite mediante `workflow_dispatch` con `deploy_to_cloudflare=true`; los eventos `push` construyen y prueban, pero no despliegan el Worker.
 - El workflow `.github/workflows/api-smoke-diagnostics.yml` verifica conexión a Neon, CORS, rutas públicas y rechazo JSON de accesos administrativos no autenticados.
 - JB Expert QA ejecuta `node --test tests/*.test.mjs`, auditoría estática y, en los pushes a `main`, revisión visual/responsive de Chromium del catálogo y del Admin publicados.
 - GitHub Pages ya no es el destino de publicación; Cloudflare Pages es el hosting oficial de este proyecto.
@@ -787,26 +787,26 @@ La certificación ejecutada usó JB Expert QA/Playwright con Chromium en preview
 - Cloudflare Pages confirmó inicialmente `production_branch=main`, `deployments_enabled=true`, `production_deployments_enabled=true` y `path_includes=["*"]`. El merge creó el deployment `b6819ba6-0d01-4b04-9db6-1442622cf23e` desde el commit `abb4412`; finalizó `success` a las 23:18:22 UTC. **Recuperación:** a las 23:45 UTC se establecieron y verificaron `deployments_enabled=false` y `production_deployments_enabled=false`. El deployment `b6819ba6` continúa como producción; no se revirtió Pages porque no se ha demostrado un fallo propio de los archivos estáticos. El deployment anterior `76868251-ced0-4242-bebc-9664558ebedd` se conserva como referencia, no se restauró.
 - El workflow `.github/workflows/build-worker-bundle.yml` ejecutó `wrangler deploy` automáticamente en el mismo push y publicó `perfumeria-jb-stage` v41 (`a7f4a4e7-e81f-4423-8739-bf91d6255cfa`) al 100%. **Recuperación aplicada a las 23:45:32 UTC:** deployment `00d796cc-d76a-4548-a6fe-a0ac9b0002a1` volvió a colocar la versión v40 (`52335356-1eef-48c7-a89f-eeb4f3700671`) al 100% del tráfico. La consulta posterior a Cloudflare confirmó ese deployment como activo.
 - Aunque el Worker conserva el nombre `stage`, `public/assets/runtime-config.js` lo usa como API del catálogo publicado.
-- El smoke test histórico [48431052585](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48431052585) detectó `GET /catalog` HTTP 500 bajo v41 en ambos orígenes; `/health` y `/auth/setup-status` respondían HTTP 200. Tras el rollback a v40, la verificación actual de catálogo está en curso dentro del run [48433634876](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48433634876), paso **Medir tienda pública con API real (solo GET)**. Hasta que termine, no se declara resuelto el incidente.
-- La medición de storefront del job visual es independiente del smoke test y no reemplaza este fallo. Por eso la certificación local puede estar aprobada mientras la API publicada continúa bloqueada.
-- **Estado de recuperación:** Worker v40 restaurado al 100%; queda pendiente comprobar que `GET /catalog` responde correctamente después del rollback. No se ha hecho rollback de Pages, porque el problema identificado corresponde a la API Worker y no hay evidencia de que el frontend estático requiera reversión.
+- El smoke test histórico [48431052585](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48431052585) detectó `GET /catalog` HTTP 500 bajo v41 en ambos orígenes; `/health` y `/auth/setup-status` respondían HTTP 200. Tras el rollback a v40, el run [48433634876](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48433634876), evento `push` sobre `main`, terminó **SUCCESS**: el paso **Medir tienda pública con API real (solo GET)** superó la comprobación automatizada posterior al rollback. No fue una nueva ejecución del PR #252.
+- La medición local del storefront y el smoke test de API publicada son controles distintos. El segundo ya superó su comprobación GET-only posterior al rollback; esto no equivale a validar escrituras ni a autorizar despliegues.
+- **Estado de recuperación:** Worker v40 restaurado al 100% y comprobación GET-only de catálogo posterior al rollback en **SUCCESS**. Pages conserva el deployment actual; no se hizo rollback porque no hay evidencia de fallo propio de los archivos estáticos.
 - No aplicar migraciones Neon, no escribir Neon/R2 y no modificar secretos/bindings sin autorización expresa.
 
 ### Control preventivo de despliegue
 
 - El workflow `.github/workflows/build-worker-bundle.yml` en `main` también quedó protegido mediante el commit `31251428ff23619eb663bd5c3f3eca533fb7959c`: el despliegue solo se ejecuta con `workflow_dispatch` y `deploy_to_cloudflare=true`. El run [48433635023](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48433635023) aprobó pruebas y bundle; el paso de deploy quedó `skipped`. La misma protección permanece en esta rama.
 - Cloudflare Pages quedó con los dos controles de auto-publicación desactivados (`deployments_enabled=false` y `production_deployments_enabled=false`), verificados por API. Los merges futuros no publicarán automáticamente Pages. Cualquier publicación posterior requerirá habilitar y autorizar el despliegue por separado.
-- La protección Worker solo existe en esta rama; no modifica retroactivamente los workflows/configuración que estaban activos cuando se fusionó #229.
+- La protección del Worker está registrada en `main` mediante `31251428ff23619eb663bd5c3f3eca533fb7959c` y también está presente en esta rama; no modifica retroactivamente el workflow que estaba activo cuando se fusionó #229.
 
 ### Pendientes de cierre
 
-1. Completar el smoke test de solo lectura posterior al rollback y confirmar que `/catalog` deja de responder HTTP 500 en ambos orígenes.
-2. Ejecutar, con autorización, el tratamiento de migraciones pendientes en orden y validar compatibilidad del Worker antes de desplegar.
-3. Hacer el pase específico de Playground/Visual Actions si ese entorno separado forma parte del criterio de aceptación.
-4. Volver a certificar el HEAD final tras cualquier corrección; fusionar PR #252 solo cuando se apruebe la integración y el estado operativo de la API.
-5. Despliegues Pages/Worker, migraciones Neon y escrituras R2 continúan protegidos por autorización explícita.
+1. Completar el pase independiente de Playground/Visual Actions si ese runner separado forma parte de los criterios obligatorios.
+2. Validar la numeración y el orden de las migraciones 0021–0033; permanecen sin aplicar en Neon.
+3. Ejecutar los controles de regresión y certificación que correspondan al nuevo HEAD sincronizado, sin atribuirle resultados de commits anteriores.
+4. Revisar el PR #252 y solicitar autorización expresa para fusionar.
+5. Mantener protegidos los despliegues Pages/Worker, las migraciones Neon y las escrituras R2; requieren autorización separada.
 
-**Conclusión:** la integración de código Bloques 3–14 está preparada y la certificación local Chromium/funcional del HEAD #252 pasó. La tienda no está certificada para cierre operativo por el error real de `/catalog` en el Worker que consume el catálogo publicado.
+**Conclusión:** la certificación JB Expert QA/Chromium del código funcional registrado y la comprobación GET-only posterior a la recuperación de la API están aprobadas. El PR #252 aún no está listo para merge hasta completar sincronización, revisión de migraciones y el pase independiente Playground/Visual Actions cuando sea obligatorio.
 
 
 ---
@@ -839,8 +839,8 @@ La certificación ejecutada usó JB Expert QA/Playwright con Chromium en preview
 ### Límites y pendientes reales
 
 - El pase automatizado con JB Expert QA/Playwright y Chromium en previews locales está aprobado. No se ejecutó una sesión independiente identificada como **Playground/Visual Actions**; si ese runner separado es un criterio obligatorio, esa certificación continúa pendiente y no se debe marcar como completada.
-- El PR #252 sigue abierto y sin fusionar. Al comparar `main` con `integration/tienda-jb-blocks-3-14`, GitHub reportó divergencia: la rama del PR está 7 commits adelante y 2 detrás de `main`; el PR informa `mergeable=false`. Antes de considerar el merge, hay que sincronizar la rama y resolver/revisar esa divergencia, sin publicar.
-- Las migraciones `0021`–`0032` continúan como archivos del PR y **no están aplicadas** en Neon. Deben revisarse y ejecutarse en orden solo con autorización explícita y después de validarlas en un entorno de desarrollo.
+- Antes de esta sincronización, GitHub reportaba divergencia entre `main` y `integration/tienda-jb-blocks-3-14`: 8 commits adelante y 2 detrás. Esta actualización incorpora los dos commits de `main`; el resultado se debe volver a comprobar en GitHub inmediatamente después del merge commit.
+- Las migraciones `0021`–`0033` continúan versionadas y **no están aplicadas** en Neon. La numeración duplicada `0027` se corrige moviendo únicamente el checkpoint de métodos de pago a `0033_sales_payment_methods_checkpoint.sql`; las restantes conservan su contenido y orden. Antes de cualquier aplicación se deben validar en un entorno de desarrollo y obtener autorización explícita.
 - No se autoriza por este checkpoint merge, despliegue Pages/Worker, aplicación de migraciones ni escrituras en Neon/R2.
 
-**Conclusión:** la certificación automatizada de la implementación acumulada de Bloques 3–14 y la comprobación GET-only de recuperación del catálogo están aprobadas. La integración aún no está lista para merge hasta sincronizar el PR con `main`; el pase independiente Playground/Visual Actions permanece pendiente si es exigido como aceptación separada.
+**Conclusión:** la certificación automatizada registrada de Bloques 3–14 y la comprobación GET-only de recuperación del catálogo están aprobadas. La sincronización con `main` se registra en este checkpoint; el pase independiente Playground/Visual Actions sigue pendiente si es un criterio obligatorio. No se autoriza con ello el merge, despliegues ni aplicación de migraciones.

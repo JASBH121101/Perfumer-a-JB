@@ -872,7 +872,7 @@ test("customer sales and credit collections accept only transfer, cash and cash 
 });
 
 test("sales payment-method migration permits contraentrega without rewriting legacy payment history", () => {
-  const migration = readFileSync(new URL("../migrations/0027_sales_payment_methods_checkpoint.sql", import.meta.url), "utf8");
+  const migration = readFileSync(new URL("../migrations/0033_sales_payment_methods_checkpoint.sql", import.meta.url), "utf8");
   assert.match(migration, /DROP CONSTRAINT IF EXISTS sales_order_payments_payment_method_check/u);
   assert.match(migration, /cash_on_delivery/u);
   assert.match(migration, /'card', 'other'/u);
