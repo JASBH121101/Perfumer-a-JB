@@ -49,7 +49,8 @@ export class PostgresAfterSalesPolicyRepository {
 
   async savePolicy(input, { actorId = null } = {}) {
     const policy = normalizeAfterSalesPolicy(input);
-    const updatedAt = (this.clock() instanceof Date ? this.clock() : new Date(this.clock())).toISOString();
+    const clockValue = this.clock();
+    const updatedAt = (clockValue instanceof Date ? clockValue : new Date(clockValue)).toISOString();
     const normalizedActor = actorId == null ? null : String(actorId).trim().slice(0, 128) || null;
     const row = await statement(this.db,
       "INSERT INTO storefront_after_sales_policy " +
