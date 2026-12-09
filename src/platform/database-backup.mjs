@@ -1,5 +1,5 @@
 const FORMAT = "jb-postgres-backup-v1";
-const MAX_BACKUP_BYTES = 20 * 1024 * 1024;
+const MAX_BACKUP_BYTES = 10 * 1024 * 1024;
 const MAX_TABLES = 200;
 const MAX_ROWS = 100000;
 const MAX_COLUMNS = 200;
@@ -107,26 +107,39 @@ async function importEncryptionKey(secret) {
 }
 
 async function readDatabaseSchema(client) {
-  const [tablesResult, columnsResult, foreignKeysResult] = await Promise.all([
+  const [tablesResult, rlsResult, columnsResult, foreignKeysResult] = await Promise.all([
     client.query(
       "SELECT table_name FROM information_schema.tables " +
       "WHERE table_schema='public' AND table_type='BASE TABLE' ORDER BY table_name"
+    ),
+    client.query(
+      "SELECT c.relname AS table_name,c.relrowsecurity,c.relforcerowsecurity " +
+      "FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace " +
+      "WHERE n.nspname='public' AND c.relkind IN ('r','p')"
     ),
     client.query(
       "SELECT table_name,column_name,ordinal_position,data_type,udt_name,is_nullable,column_default,is_identity,is_generated " +
       "FROM information_schema.columns WHERE table_schema='public' ORDER BY table_name,ordinal_position"
     ),
     client.query(
-      "SELECT tc.table_name,kcu.column_name,ccu.table_name AS foreign_table_name,ccu.column_name AS foreign_column_name," +
+      "SELECT tc.table_name,kcu.column_name,ccu.table_schema AS foreign_table_schema," +
+      "ccu.table_name AS foreign_table_name,ccu.column_name AS foreign_column_name," +
       "tc.is_deferrable,tc.initially_deferred FROM information_schema.table_constraints tc " +
-      "JOIN information_schema.key_column_usage kcu ON tc.constraint_name=kcu.constraint_name AND tc.constraint_schema=kcu.constraint_schema " +
-      "JOIN information_schema.constraint_column_usage ccu ON ccu.constraint_name=tc.constraint_name AND ccu.constraint_schema=tc.constraint_schema " +
+      "JOIN information_schema.key_column_usage kcu ON tc.constraint_name=kcu.constraint_name AND " +
+      "tc.constraint_schema=kcu.constraint_schema AND tc.table_name=kcu.table_name " +
+      "JOIN information_schema.constraint_column_usage ccu ON ccu.constraint_name=tc.constraint_name AND " +
+      "ccu.constraint_schema=tc.constraint_schema AND ccu.position_in_unique_constraint=kcu.position_in_unique_constraint " +
       "WHERE tc.constraint_type='FOREIGN KEY' AND tc.constraint_schema='public' " +
       "ORDER BY tc.table_name,kcu.ordinal_position"
     ),
   ]);
   const tableNames = (tablesResult.rows || []).map(row => String(row.table_name));
   if (!tableNames.length || tableNames.length > MAX_TABLES) throw new Error("La cantidad de tablas supera el límite de seguridad del respaldo.");
+  const restrictedTables = (rlsResult.rows || []).filter(row => row.relrowsecurity || row.relforcerowsecurity);
+  if (restrictedTables.length) {
+    throw new Error("No se puede certificar un respaldo completo cuando hay tablas con Row-Level Security habilitado: " +
+      restrictedTables.map(row => String(row.table_name)).join(", "));
+  }
   const allowed = new Set(tableNames);
   const columnsByTable = new Map(tableNames.map(name => [name, []]));
   for (const row of columnsResult.rows || []) {
@@ -143,6 +156,12 @@ async function readDatabaseSchema(client) {
       identity: row.is_identity === "YES",
       generated: String(row.is_generated || "NEVER"),
     });
+  }
+  const externalReferences = (foreignKeysResult.rows || []).filter(row =>
+    row.foreign_table_schema !== "public" || !allowed.has(String(row.foreign_table_name))
+  );
+  if (externalReferences.length) {
+    throw new Error("El esquema contiene claves foráneas fuera de public; respaldo y restauración completa no admitidos.");
   }
   const foreignKeys = (foreignKeysResult.rows || []).filter(row =>
     allowed.has(String(row.table_name)) && allowed.has(String(row.foreign_table_name))
@@ -204,7 +223,7 @@ async function encryptSnapshot(snapshot, secret) {
   const key = await importEncryptionKey(secret);
   const crypto = requireCrypto();
   const plaintext = encoder.encode(JSON.stringify(snapshot));
-  if (plaintext.byteLength > MAX_BACKUP_BYTES) throw new Error("El respaldo supera el límite de 20 MiB.");
+  if (plaintext.byteLength > MAX_BACKUP_BYTES) throw new Error("El respaldo supera el límite de 10 MiB.");
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const encrypted = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, plaintext);
   const envelope = {
@@ -248,6 +267,11 @@ async function decryptSnapshot(envelopeBytes, secret) {
   catch { throw new Error("El contenido descifrado no es JSON válido."); }
   if (snapshot?.format !== FORMAT || !Array.isArray(snapshot.data) || !snapshot.schema?.fingerprint) {
     throw new Error("El contenido del respaldo está incompleto.");
+  }
+  if (envelope.schemaFingerprint !== snapshot.schema.fingerprint ||
+      Number(envelope.rowCount) !== Number(snapshot.rowCount) ||
+      Number(envelope.tableCount) !== Number(snapshot.schema.tables.length)) {
+    throw new Error("Los metadatos del sobre no coinciden con el contenido autenticado.");
   }
   return snapshot;
 }
@@ -328,7 +352,7 @@ async function restoreRows(client, snapshot, schema) {
   const targets = schema.tables.map(table =>
     quoteIdentifier("public") + "." + quoteIdentifier(table.name)
   );
-  if (targets.length) await client.query("TRUNCATE TABLE " + targets.join(",") + " RESTART IDENTITY CASCADE");
+  if (targets.length) await client.query("TRUNCATE TABLE " + targets.join(",") + " RESTART IDENTITY");
   const tableByName = new Map(schema.tables.map(table => [table.name, table]));
   for (const name of order.ordered) {
     const table = tableByName.get(name);
