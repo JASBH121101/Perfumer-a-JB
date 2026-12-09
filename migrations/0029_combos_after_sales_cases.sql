@@ -69,3 +69,17 @@ CREATE INDEX IF NOT EXISTS idx_after_sales_case_items_product
   ON after_sales_case_items(product_id);
 CREATE INDEX IF NOT EXISTS idx_after_sales_settlements_currency
   ON after_sales_settlements(currency_code);
+
+
+-- Immutable state history for every return/exchange/refund case.
+CREATE TABLE IF NOT EXISTS after_sales_case_events (
+  id TEXT PRIMARY KEY,
+  case_id TEXT NOT NULL REFERENCES after_sales_cases(id) ON DELETE RESTRICT,
+  from_status TEXT CHECK (from_status IS NULL OR from_status IN ('requested','under_review','approved','rejected','received','resolved','closed')),
+  to_status TEXT NOT NULL CHECK (to_status IN ('requested','under_review','approved','rejected','received','resolved','closed')),
+  actor_id TEXT,
+  note TEXT NOT NULL DEFAULT '' CHECK (char_length(note) <= 1000),
+  created_at TIMESTAMPTZ NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_after_sales_case_events_case
+  ON after_sales_case_events(case_id, created_at, id);
