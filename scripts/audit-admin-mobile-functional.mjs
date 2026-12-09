@@ -1293,9 +1293,11 @@ try{
   const zoneId=configuredZone.id;
   const carrierId=configuredCarrier.id;
   await quoteForm.locator('[name="zoneId"]').selectOption(zoneId);
+  assert.equal(await quoteForm.locator('[name="zoneId"]').inputValue(),zoneId,
+    "The quote form must retain the persisted coverage-zone ID immediately after selection");
   await quoteForm.locator('[name="carrierId"]').selectOption(carrierId);
   assert.equal(await quoteForm.locator('[name="zoneId"]').inputValue(),zoneId,
-    "The quote form must submit the ID of the persisted coverage zone");
+    "Refreshing or selecting the carrier must not clear the chosen coverage-zone ID");
   assert.equal(await quoteForm.locator('[name="carrierId"]').inputValue(),carrierId,
     "The quote form must submit the ID of the persisted carrier");
   const destinationArea=configuredZone.coverage[0];
