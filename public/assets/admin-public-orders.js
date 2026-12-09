@@ -1,5 +1,6 @@
 import { readAdminSessionToken } from "./admin-session.js?v=20261122-remember-me-v2";
 import { deliverySettings } from "./admin-delivery-settings.js?v=20261208-delivery-settings-v3";
+import { setDayFirstDateInputValue, readDayFirstDateInputValue } from "./admin-date-format.js?v=20261204-date-segments-v1";
 
 const $ = selector => document.querySelector(selector);
 const dashboard = $("#dashboard");
@@ -715,8 +716,8 @@ $("#payment-reconciliation-form")?.addEventListener("submit", async event => {
   event.preventDefault();
   const form = event.currentTarget;
   const data = new FormData(form);
-  const from = String(data.get("from") || "");
-  const to = String(data.get("to") || "");
+  const from = readDayFirstDateInputValue(form.elements.from);
+  const to = readDayFirstDateInputValue(form.elements.to);
   const button = form.querySelector('button[type="submit"]');
   if (from && to && from > to) {
     setMessage("La fecha inicial no puede ser posterior a la fecha final.", "error");
@@ -735,8 +736,8 @@ $("#payment-reconciliation-form")?.addEventListener("submit", async event => {
 const reconciliationForm = $("#payment-reconciliation-form");
 if (reconciliationForm) {
   const today = localDateInputValue();
-  reconciliationForm.elements.from.value = today;
-  reconciliationForm.elements.to.value = today;
+  setDayFirstDateInputValue(reconciliationForm.elements.from, today);
+  setDayFirstDateInputValue(reconciliationForm.elements.to, today);
 }
 panel?.addEventListener("click", async event => {
   const receiptButton = event.target.closest("[data-payment-receipt]");
