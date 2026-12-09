@@ -185,9 +185,9 @@ Actualizar este documento al iniciar un bloque, después de avances sustanciales
 | 6 | Integración del carrito, persistencia de solicitudes y WhatsApp | **CERTIFICADO** — [PR #236](https://github.com/JASBH121101/Perfumer-a-JB/pull/236), HEAD vigente `542e599044a8392ba68891d7ef895fa684c35272`; JB Expert QA run `48169907252`, smoke API run `48169907371` y Product Image Framing run `48169907181`: SUCCESS |
 | 7 | Bandeja administrativa y gestión del ciclo de pedidos | **CERTIFICADO** — [PR #237](https://github.com/JASBH121101/Perfumer-a-JB/pull/237), HEAD `fc15ddc61fea713b5fdce7f46582e16588e6dd85`; JB Expert QA push `48184153953` y PR `48184169102`, API smoke `48184169105` y Product Image Framing `48184169143`: SUCCESS |
 | 8 | Entregas, zonas, costos configurables y seguimiento | **CERTIFICADO** — PR #239, código `a06e3fbd6154649133f76a18ce5d0ce7d57b5d60`; JB Expert QA push run `48198180096`, Product Image Framing `48198190621` y Production API smoke `48198190614`: SUCCESS |
-| 9 | Registro de pagos, conciliación y comprobantes | IMPLEMENTACIÓN EN CURSO — QA PENDIENTE |
+| 9 | Registro de pagos, conciliación y comprobantes | **CERTIFICADO** — PR #240 draft, código `fae1f45`; JB Expert QA `48202797026` SUCCESS; Product Image Framing `48202215598` SUCCESS; API smoke `48202215663` SUCCESS |
 | 10 | Analítica del embudo, atención y políticas posventa | IMPLEMENTACIÓN EN CURSO — QA PENDIENTE |
-| 11 | Roles, permisos y auditoría de personal | Pendiente |
+| 11 | Roles, permisos y auditoría de personal | IMPLEMENTACIÓN EN CURSO — QA PENDIENTE |
 | 12 | Evaluación de cuentas de clientes, reseñas, favoritos y promociones avanzadas | Pendiente |
 | 13 | Alcance por definir en la planificación vigente de 14 bloques | Pendiente de documentar |
 | 14 | Alcance por definir en la planificación vigente de 14 bloques | Pendiente de documentar |
@@ -1514,3 +1514,21 @@ Sobre el HEAD de código `c9a3565d272df3b150ff768dd2144c34b5c7977b`, JB Expert Q
 - `tests/after-sales-policy.test.mjs`: el cliente construye la URL relativa `public/after-sales-policy` sobre el API root `/api/`; la prueba exigía incorrectamente el prefijo `/api/` dentro de la ruta relativa. Se corrigió la aserción para comprobar el endpoint relativo real.
 - `tests/postgres-analytics-repository.test.mjs`: el test solicita explícitamente `from=2026-12-01`; la expectativa del parámetro inicial se había escrito como si se usara el rango predeterminado de 30 días. Se corrigió a la fecha solicitada, conservando el límite exclusivo del día siguiente.
 - Reparaciones limitadas a tests: commits `a82e4a1` y `540252f`. Repetir el workflow completo en el nuevo HEAD y revisar cualquier nuevo fallo de forma aislada.
+
+#### CHECKPOINT — Bloque 11 / roles, permisos y auditoría de personal — 2026-12-09
+
+**Estado:** IMPLEMENTACIÓN AVANZADA; QA Y CERTIFICACIÓN PENDIENTES. Rama: `feature/tienda-jb-block-11-staff-roles-permissions-audit`, encadenada sobre el Bloque 10. No fusionar ni desplegar.
+
+**Modelo de acceso implementado:**
+- `src/domain/admin-rbac.mjs`: matriz de roles fijos de mínimo privilegio: Gerencia, Bodega, Ventas, Atención y Catálogo; permisos separados de lectura/escritura por área; propietario como superusuario implícito.
+- `migrations/0027_admin_roles_permissions_audit.sql`: tablas `admin_roles`, `admin_user_roles` y `admin_audit_log`; roles semilla y asignación conservadora de soporte a usuarios existentes no propietarios. Migración solo versionada; NO aplicada a Neon.
+- `src/platform/admin-auth.mjs`: cada sesión resuelve rol y permisos actuales desde base de datos, de modo que cambios de rol y desactivaciones aplican en las siguientes peticiones.
+- `src/worker/index.mjs`: guard central de permisos para endpoints Admin; bootstrap filtrado por área; endpoints de personal y auditoría solo para propietario; alta con hash PBKDF2 existente, asignación de rol y activación/desactivación con auditoría transaccional.
+- `src/platform/postgres-admin-staff-repository.mjs`: altas, cambios de rol, activación y lectura de auditoría; impide modificar/desactivar al propietario y evita que un usuario desactive su propia sesión.
+- `public/admin/index.html`, `public/assets/admin-staff-management.js`, `public/assets/styles.css`: interfaz de equipo, roles, estado de accesos y auditoría; navegación y paneles limitados por permisos. Bodega recibe vista de inventario sin indicadores de ventas; el ledger de pagos queda reservado a Ventas/Gerencia/Propietario.
+- `public/admin/sw.js`: cache shell v74 incluye los módulos Admin de pedidos, políticas posventa y personal.
+- `tests/admin-rbac.test.mjs` y `tests/admin-auth.test.mjs`: contratos de matriz de permisos, aislamiento financiero, seguridad de sesiones, auditoría, PWA y controles de propietario.
+
+**Pendiente obligatorio:** revisar exhaustivamente rutas Admin contra la matriz; ejecutar Node contracts, dry-run Worker, JB Expert QA, pruebas responsive/visuales y smoke de API; corregir fallos puntuales y repetir los jobs afectados. Verificar la migración en una base de pruebas aislada antes de cualquier despliegue.
+
+**Protecciones:** migración `0027` NO aplicada a Neon; no se crearon cuentas reales, no se escribieron datos en Neon/R2, no se modificó `main`, no se desplegó y no se añadieron secretos. El propietario conserva acceso total; la gestión de personal no se delega a roles Gerencia/Ventas/Atención/Bodega/Catálogo.
