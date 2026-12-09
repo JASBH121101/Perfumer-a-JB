@@ -35,3 +35,17 @@ test("transfer receipt requires every planned product and rejects over-receipt",
  assert.throws(()=>normalizeInventoryTransferReceipt({items:[{productId:"p1",receivedQuantity:6},{productId:"p2",receivedQuantity:2}]},planned),/rango/u);
  assert.throws(()=>normalizeInventoryTransferReceipt({items:[{productId:"p1",receivedQuantity:1}]},planned),/todos/u);
 });
+
+test("Worker registers authenticated endpoints for branches, warehouses, location stock and transfer lifecycle", async () => {
+ const {readFile}=await import("node:fs/promises");
+ const source=await readFile(new URL("../src/worker/index.mjs",import.meta.url),"utf8");
+ for(const route of [
+  'pathname === "/api/admin/branches"',
+  'pathname === "/api/admin/warehouses"',
+  'pathname === "/api/admin/inventory/location-stock"',
+  'pathname === "/api/admin/inventory/transfers"',
+  'inventoryTransferStatusMatch && request.method === "PATCH"',
+ ]) assert.ok(source.includes(route),"Missing inventory location route: "+route);
+ assert.match(source,/new PostgresInventoryLocationsRepository\(database/u);
+ assert.match(source,/requireAdmin\(request, database, now\)/u);
+});
