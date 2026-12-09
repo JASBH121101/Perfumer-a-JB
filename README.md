@@ -1684,3 +1684,12 @@ Sobre el HEAD de código `c9a3565d272df3b150ff768dd2144c34b5c7977b`, JB Expert Q
 - PR creado como draft para certificación aislada; no se ha aplicado ninguna migración a Neon.
 - **Estado:** implementación subida; certificación JB Expert QA pendiente. No marcar Bloque 11 como certificado hasta SUCCESS integral.
 - Sin merge, deploy, escrituras R2 ni cambios a `main`.
+
+
+#### CHECKPOINT — Bloque 12 / base de implementación — 2026-12-09
+
+- Rama: `feature/tienda-jb-block-12-combos-returns-finance`; base: `feature/tienda-jb-block-11-customer-accounts-reviews-favorites`.
+- Fundación de combos con cálculo de stock por componentes, casos posventa y liquidaciones/reembolsos. Pendiente completar persistencia y UI operativa antes de certificar.
+- Migración SQL versionada y pruebas de dominio añadidas; ninguna migración se ha ejecutado en Neon.
+- **Estado:** base funcional añadida; faltan integración de persistencia/API/UI y certificación integral. No marcar como terminado hasta completar alcance y obtener SUCCESS.
+- Sin merge, deploy, escrituras R2 ni cambios a `main`.
