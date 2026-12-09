@@ -63,12 +63,22 @@ function applyNavigationPermissions(user) {
     pdf: "catalog.read",
     settings: "settings.read",
   };
+  const hiddenActive = !owner && requirements[dashboard?.dataset.activeModule] &&
+    !permissions.has(requirements[dashboard.dataset.activeModule]);
   for (const [module, permission] of Object.entries(requirements)) {
+    const allowed = owner || permissions.has(permission);
     const button = document.querySelector('[data-admin-nav="' + module + '"]');
-    if (button) button.hidden = !owner && !permissions.has(permission);
+    const panel = document.querySelector('[data-admin-panel="' + module + '"]');
+    if (button) button.hidden = !allowed;
+    if (panel && !allowed) panel.hidden = true;
   }
   if (menuButton) menuButton.hidden = !owner;
   if (staffPanel) staffPanel.hidden = true;
+  if (hiddenActive) {
+    const firstAllowed = [...document.querySelectorAll("[data-admin-nav]")]
+      .find(button => !button.hidden);
+    firstAllowed?.click();
+  }
 }
 async function loadSession() {
   const result = await adminApi("/api/auth/me");
@@ -153,8 +163,13 @@ async function loadStaff() {
 form?.addEventListener("submit", async event => {
   event.preventDefault();
   const data = new FormData(form);
-  const body = Object.fromEntries(["displayName", "username", "email", "password", "roleKey"]
-    .map(key => [key, String(data.get(key) || "").trim()]));
+  const body = {
+    displayName: String(data.get("displayName") || "").trim(),
+    username: String(data.get("username") || "").trim(),
+    email: String(data.get("email") || "").trim(),
+    password: String(data.get("password") || ""),
+    roleKey: String(data.get("roleKey") || "").trim(),
+  };
   const button = form.querySelector('button[type="submit"]');
   if (button) button.disabled = true;
   try {
