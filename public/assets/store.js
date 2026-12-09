@@ -7,7 +7,7 @@ import { buildProductInquiryMessage, getAvailabilityPresentation } from "./catal
 import { initializeCatalogCommercialUI } from "./catalog-commercial-ui.mjs?v=20261208-persisted-order-requests-v1";
 import { initializeProductDetailPage } from "./product-detail-page.mjs?v=20261208-multicategory-details-v1";
 import { resolvePdfDesign } from "./campaign-templates.js?v=20261205-seasonal-visual-system-v1";
-import { initializeCustomerAccountUI } from "./customer-account-ui.mjs?v=20261209-customer-accounts-v1";
+import { initializeCustomerAccountUI } from "./customer-account-ui.mjs?v=20261209-customer-accounts-v2";
 import {
   buildShopifyCatalogUrl,
   buildShopifyProductShareUrl,
