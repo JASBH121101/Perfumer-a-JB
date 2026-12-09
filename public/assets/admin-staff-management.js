@@ -74,6 +74,14 @@ function applyNavigationPermissions(user) {
   }
   if (menuButton) menuButton.hidden = !owner;
   if (staffPanel) staffPanel.hidden = true;
+  const canManageSettings = owner || permissions.has("settings.write");
+  const canReadFinance = owner || permissions.has("sales.read");
+  for (const selector of ["#delivery-settings", "#after-sales-policy-settings"]) {
+    const section = document.querySelector(selector);
+    if (section) section.hidden = !canManageSettings;
+  }
+  const reconciliation = document.querySelector("#payment-reconciliation");
+  if (reconciliation) reconciliation.hidden = !canReadFinance;
   if (hiddenActive) {
     const firstAllowed = [...document.querySelectorAll("[data-admin-nav]")]
       .find(button => !button.hidden);
