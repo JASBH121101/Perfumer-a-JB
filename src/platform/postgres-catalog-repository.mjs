@@ -715,6 +715,53 @@ export class PostgresCatalogRepository {
   }
 
 
+  async getProductBundleDefinition(bundleProductId) {
+    const id = String(bundleProductId ?? "").trim();
+    if (!id) throw new TypeError("Bundle product id is required");
+    const bundle = await this.queryFirst(
+      "SELECT id,bundle_product_id,is_active,created_at,updated_at FROM product_bundles WHERE bundle_product_id=?",
+      [id],
+    );
+    if (!bundle) return null;
+    const components = await this.queryAll(
+      "SELECT component_link.component_product_id,component_link.quantity,component.name,component.sku," +
+      "component.status,component.stock_quantity,component.purchase_cost_minor,component.purchase_cost_currency_code," +
+      "COALESCE(cost_currency.minor_unit,2) AS cost_minor_unit," +
+      "COALESCE((SELECT SUM(reservation_item.quantity) FROM inventory_reservation_items reservation_item " +
+      "JOIN inventory_reservations reservation ON reservation.id=reservation_item.reservation_id " +
+      "WHERE reservation_item.product_id=component.id AND reservation.status='active'),0) AS reserved_quantity " +
+      "FROM product_bundle_components component_link " +
+      "JOIN products component ON component.id=component_link.component_product_id " +
+      "LEFT JOIN currencies cost_currency ON cost_currency.code=component.purchase_cost_currency_code " +
+      "WHERE component_link.bundle_id=? ORDER BY component_link.sort_order,component.name",
+      [bundle.id],
+    );
+    const normalized = components.map(item => ({
+      productId: String(item.component_product_id),
+      name: String(item.name),
+      sku: item.sku == null ? null : String(item.sku),
+      quantity: Number(item.quantity),
+      status: String(item.status),
+      stockQuantity: Number(item.stock_quantity ?? 0),
+      reservedQuantity: Number(item.reserved_quantity ?? 0),
+      availableQuantity: Math.max(0, Number(item.stock_quantity ?? 0) - Number(item.reserved_quantity ?? 0)),
+      purchaseCost: Number(item.purchase_cost_minor ?? 0) / (10 ** (Number.isInteger(item.cost_minor_unit) ? item.cost_minor_unit : 2)),
+      purchaseCostCurrencyCode: String(item.purchase_cost_currency_code ?? "USD"),
+    }));
+    const availableBundles = normalized.length
+      ? Math.max(0, Math.min(...normalized.map(item => Math.floor(item.availableQuantity / item.quantity))))
+      : 0;
+    return {
+      id: String(bundle.id),
+      bundleProductId: String(bundle.bundle_product_id),
+      isActive: Boolean(bundle.is_active),
+      availableBundles,
+      components: normalized,
+      createdAt: bundle.created_at,
+      updatedAt: bundle.updated_at,
+    };
+  }
+
   async saveSaleOrder(order) {
     if (!order || !order.id || !Array.isArray(order.items) || order.items.length < 1) {
       throw new TypeError("A validated sale order is required");
