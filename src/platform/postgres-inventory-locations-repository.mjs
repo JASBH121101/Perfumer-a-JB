@@ -313,6 +313,8 @@ export class PostgresInventoryLocationsRepository {
       statements.push(transitionStatement());
     } else if (status === "received") {
       for (const item of receipt.items) {
+        const plannedItem = plannedItems.find(row => String(row.product_id) === item.productId);
+        if (!plannedItem) throw new InventoryLocationConflictError("El detalle de recepción no coincide con la transferencia.");
         statements.push(statement(this.db,
           "INSERT INTO inventory_location_stock(warehouse_id,product_id,quantity,reserved_quantity,updated_at) " +
           "VALUES(?,?,?,0,?) ON CONFLICT(warehouse_id,product_id) DO UPDATE SET " +
@@ -323,7 +325,7 @@ export class PostgresInventoryLocationsRepository {
           "UPDATE inventory_transfer_items SET received_quantity=?,missing_quantity=?,receipt_note=? " +
           "WHERE transfer_id=? AND product_id=? AND quantity=?",
           [item.receivedQuantity, item.missingQuantity, item.receiptNote, id, item.productId,
-            Number(plannedItems.find(row => String(row.product_id) === item.productId)?.quantity)]));
+            Number(plannedItem.quantity)]));
       }
       statements.push(transitionStatement());
     } else {
