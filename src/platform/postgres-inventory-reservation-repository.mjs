@@ -169,7 +169,7 @@ export class PostgresInventoryReservationRepository {
         [order]),
       makeStatement(this.db,
         "UPDATE public_orders SET status = 'accepted', updated_at = ? WHERE id = ? AND status = 'awaiting_customer_acceptance' RETURNING id",
-        [now, order, order]),
+        [now, order]),
       makeStatement(this.db,
         "INSERT INTO public_order_events (id, order_id, sequence, from_status, to_status, actor_type, actor_id, reason, metadata_json, created_at) " +
         "SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?::jsonb, ? FROM public_orders o WHERE o.id = ? AND o.status = 'accepted' AND o.updated_at = ? " +
