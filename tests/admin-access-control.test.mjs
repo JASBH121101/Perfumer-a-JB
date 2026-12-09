@@ -83,5 +83,5 @@ test("Block 14 migration is additive and does not define or seed competing RBAC 
   assert.match(migration, /CREATE TABLE IF NOT EXISTS security_audit_log/u);
   assert.match(migration, /CREATE TABLE IF NOT EXISTS security_backup_register/u);
   assert.match(migration, /migration 0027/u);
-  assert.match(migration, /status IN \\('started', 'succeeded', 'failed', 'verified'\\)/u);
+  assert.match(migration, /status IN \('started', 'succeeded', 'failed', 'verified'\)/u);
 });
