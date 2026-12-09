@@ -1753,3 +1753,12 @@ Sobre el HEAD de código `c9a3565d272df3b150ff768dd2144c34b5c7977b`, JB Expert Q
 - HEAD actual de código: `d13581f019b2a27bedb3fab15d9c29a10a4175ad`. JB Expert QA run `48362323132`: **PENDING** al registrar este checkpoint; pendiente revisar los jobs y los pasos. No certificado.
 - No se aplicó la migración 0030 a Neon ni se realizaron deploy, escrituras R2 o cambios a `main`.
 
+ 
+#### CHECKPOINT — Diagnóstico de pruebas B13 y reintento — 2026-12-09 (UTC)
+
+- Run `48362323132`: **FAILURE**, con 3 tests fallidos: el fixture de lectura inicial pasaba un arreglo al método `first()`, y un caso de recepción parcial no suministraba la lista completa planificada. Se corrigió el simulador para normalizar su fila inicial y se hizo que la prueba provoque el descuadre sin activar primero la validación de lista incompleta.
+- Run `48362691071`: **FAILURE**, con un único test fallido: el fixture del producto desconocido no enumeraba todos los productos planificados. Se amplió para que la recepción cumpla la forma completa y pruebe el ID extraño.
+- Run `48362859640`: **FAILURE**, con un único test fallido: el fixture de producto duplicado usaba cantidades que fallaban antes en la validación de conciliación. Se corrigió para que el primer registro sea válido y el segundo duplique el mismo producto.
+- Estos fallos no se ocultaron ni se relajaron validaciones productivas; se corrigieron los fixtures para que cada prueba alcance el control específico que declara probar.
+- HEAD de código tras el último ajuste de tests: `248e58af6d39590d19195cffb1e4ec0a5f05ba79`. JB Expert QA run `48363035296`: **QUEUED** en este checkpoint; aún sin certificación.
+
