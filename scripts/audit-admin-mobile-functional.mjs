@@ -1208,7 +1208,44 @@ try{
     await page.locator(formSelector).waitFor({state:"visible"}).catch(()=>{});
   };
   await submitInboxTransition("reviewing","Verificar datos y disponibilidad","En revisión");
-  await submitInboxTransition("awaiting_customer_acceptance","Confirmar con el cliente","Pendiente de confirmación");
+  const transitionsBeforeQuote = await page.locator('#public-order-status-form [name="toStatus"] option').evaluateAll(options=>options.map(option=>option.value));
+  assert.equal(transitionsBeforeQuote.includes("awaiting_customer_acceptance"),false,
+    "The customer-confirmation transition must remain unavailable until a delivery quote exists");
+  check("Admin blocks customer confirmation until the order has a saved delivery quote");
+
+  await page.locator("#delivery-settings > summary").click();
+  await page.locator("#delivery-zone-form").waitFor({state:"visible"});
+  await page.locator('#delivery-zone-form [name="name"]').fill("Granada QA");
+  await page.locator('#delivery-zone-form [name="coverage"]').fill("Granada QA");
+  await page.locator('#delivery-zone-form [name="nioRate"]').fill("5000");
+  await page.locator('#delivery-zone-form button[type="submit"]').click();
+  await page.waitForFunction(()=>document.querySelector("#delivery-zone-list")?.textContent.includes("Granada QA"),null,{timeout:10000});
+  check("Admin creates a synthetic delivery zone with an explicit NIO rate");
+
+  await page.locator('#delivery-carrier-form [name="name"]').fill("Operador QA");
+  await page.locator('#delivery-carrier-form [name="estimatedMinDays"]').fill("1");
+  await page.locator('#delivery-carrier-form [name="estimatedMaxDays"]').fill("2");
+  await page.locator('#delivery-carrier-form button[type="submit"]').click();
+  await page.waitForFunction(()=>document.querySelector("#delivery-carrier-list")?.textContent.includes("Operador QA"),null,{timeout:10000});
+  check("Admin creates a carrier with a configured delivery estimate");
+
+  await orderButton.click();
+  const quoteForm=page.locator("#delivery-quote-form");
+  await quoteForm.waitFor({state:"visible"});
+  await quoteForm.locator('[name="destinationArea"]').fill("Granada QA");
+  const zoneId=await quoteForm.locator('[name="zoneId"]').evaluate(select=>[...select.options].find(option=>option.textContent.includes("Granada QA"))?.value || "");
+  const carrierId=await quoteForm.locator('[name="carrierId"]').evaluate(select=>[...select.options].find(option=>option.textContent.includes("Operador QA"))?.value || "");
+  assert.ok(zoneId,"The saved Granada QA zone must be available in the quote form");
+  assert.ok(carrierId,"The saved QA carrier must be available in the quote form");
+  await quoteForm.locator('[name="zoneId"]').selectOption(zoneId);
+  await quoteForm.locator('[name="carrierId"]').selectOption(carrierId);
+  await quoteForm.locator('button[type="submit"]').click();
+  await page.locator("#delivery-status-form").waitFor({state:"visible",timeout:10000});
+  assert.match(await page.locator("#public-order-detail").innerText(),/Operador QA/u);
+  assert.match(await page.locator("#public-order-detail").innerText(),/Total estimado/u);
+  check("Admin calculates a currency-matched delivery quote and snapshots the assigned carrier");
+
+  await submitInboxTransition("awaiting_customer_acceptance","Enviar total estimado al cliente","Pendiente de confirmación");
   await submitInboxTransition("accepted","Cliente confirmó la solicitud; reservar existencias","Aceptado");
   await page.waitForFunction(()=>document.querySelector("#public-order-detail")?.textContent.includes("Activa"),null,{timeout:10000});
   check("Accepting a public order atomically changes status and creates its inventory reservation");
