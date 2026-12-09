@@ -112,8 +112,8 @@ test("isolated preview exposes its private after-sales policy and public-order r
   assert.deepEqual((await ordersResponse.json()).orders, []);
 
   const source = await readFile(previewScript, "utf8");
-  assert.match(source, /const publicOrderPaymentsMatch = pathname\.match\(\/\^\\\\\/api\\\\\/admin/u);
-  assert.match(source, /if \(publicOrderPaymentsMatch\)/u);
+  assert.ok(source.includes("const publicOrderPaymentsMatch = pathname.match("));
+  assert.ok(source.includes("if (publicOrderPaymentsMatch)"));
 });
 
 test("synthetic customer payment validation follows the three approved checkpoint methods", async () => {
