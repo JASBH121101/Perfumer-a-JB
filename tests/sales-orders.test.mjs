@@ -810,3 +810,71 @@ test("split payment collections are bounded and reject unsupported methods", asy
     payments: Array.from({ length: 6 }, () => ({ amount: 10, paymentMethod: "cash" })),
   }), /entre 1 y 5/u);
 });
+
+
+test("customer sales and credit collections accept only transfer, cash and cash on delivery", async () => {
+  const methods = ["transfer", "cash", "cash_on_delivery"];
+  for (const [index, paymentMethod] of methods.entries()) {
+    const repository = createMemoryRepository();
+    const app = createCatalogApplication({
+      repository,
+      idFactory: (() => { let id = 0; return () => "allowed-method-" + index + "-" + (++id); })(),
+    });
+    const sale = await app.createSaleOrder({
+      currency: "NIO",
+      paymentType: "cash",
+      soldAt: "2026-12-09",
+      initialPayments: [{ amount: 750, paymentMethod }],
+      items: [{ productId: "p1", quantity: 1 }],
+    });
+    assert.equal(sale.initialPayments[0].method, paymentMethod);
+  }
+
+  for (const paymentMethod of ["card", "other", "crypto"]) {
+    const repository = createMemoryRepository();
+    const app = createCatalogApplication({ repository, idFactory: () => "rejected-method-" + paymentMethod });
+    await assert.rejects(() => app.createSaleOrder({
+      currency: "NIO",
+      paymentType: "cash",
+      soldAt: "2026-12-09",
+      initialPayments: [{ amount: 750, paymentMethod }],
+      items: [{ productId: "p1", quantity: 1 }],
+    }), /forma de pago válida/u);
+  }
+
+  const creditRepository = createMemoryRepository();
+  const creditApp = createCatalogApplication({
+    repository: creditRepository,
+    idFactory: (() => { let id = 0; return () => "credit-method-" + (++id); })(),
+  });
+  const creditOrder = await creditApp.createSaleOrder({
+    currency: "NIO",
+    paymentType: "credit",
+    customerId: "c1",
+    soldAt: "2026-12-09",
+    initialPayment: 0,
+    dueDate: "2026-12-20",
+    items: [{ productId: "p1", quantity: 1 }],
+  });
+  const updated = await creditApp.registerCreditPayment(creditOrder.id, {
+    paidAt: "2026-12-09",
+    payments: [{ amount: 100, paymentMethod: "cash_on_delivery" }],
+  });
+  assert.equal(updated.paidMinor, 10000);
+  assert.equal((await creditApp.listSaleOrderPayments(creditOrder.id)).find(item => item.paymentKind === "installment").paymentMethod, "cash_on_delivery");
+
+  for (const paymentMethod of ["card", "other"]) {
+    await assert.rejects(() => creditApp.registerCreditPayment(creditOrder.id, {
+      paidAt: "2026-12-09",
+      payments: [{ amount: 50, paymentMethod }],
+    }), /forma de pago válida/u);
+  }
+});
+
+test("sales payment-method migration permits contraentrega without rewriting legacy payment history", () => {
+  const migration = readFileSync(new URL("../migrations/0027_sales_payment_methods_checkpoint.sql", import.meta.url), "utf8");
+  assert.match(migration, /DROP CONSTRAINT IF EXISTS sales_order_payments_payment_method_check/u);
+  assert.match(migration, /cash_on_delivery/u);
+  assert.match(migration, /'card', 'other'/u);
+  assert.match(migration, /legacy historical ledger values/u);
+});
