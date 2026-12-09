@@ -10,7 +10,7 @@ import { PostgresCustomerEngagementRepository } from "../platform/postgres-custo
 import { PostgresAdminStaffRepository, AdminStaffConflictError } from "../platform/postgres-admin-staff-repository.mjs";
 import { canAccessAdminRoute, normalizeAdminStaffInput } from "../domain/admin-rbac.mjs";
 import { PostgresAdminSecurityRepository, AdminSecurityConflictError } from "../platform/postgres-admin-security-repository.mjs";
-import { canAccessAdminSecurityRoute, filterAdminBootstrapDataForSession, filterAdminProductForSession, filterAdminPurchaseForSession } from "../domain/admin-access-control.mjs";
+import { canAccessAdminSecurityRoute, filterAdminBootstrapDataForSession, filterAdminProductForSession, filterAdminPurchaseForSession, filterInventoryIntelligenceForSession } from "../domain/admin-access-control.mjs";
 import { normalizeReviewSubmission, transitionReviewModeration, normalizeCustomerAddress } from "../domain/customer-engagement.mjs";
 import { InventoryStockConflictError } from "../domain/inventory-errors.mjs";
 import { NeonDatabase } from "../platform/neon-database.mjs";
@@ -967,7 +967,8 @@ async function handleAdmin(request, url, application, database, now, env) {
     }
   }
   if (pathname === "/api/admin/inventory/intelligence" && request.method === "GET") {
-    return json({ success: true, products: await application.getInventoryIntelligence() });
+    const intelligence = await application.getInventoryIntelligence();
+    return json({ success: true, products: filterInventoryIntelligenceForSession(intelligence, session) });
   }
   if (pathname === "/api/admin/inventory/rotation" && request.method === "GET") {
     const rawDays = url.searchParams.get("days");
