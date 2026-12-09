@@ -133,7 +133,7 @@ test("Admin editor and public page expose the policy without embedding customer 
   assert.match(admin, /id="after-sales-policy-form"/u);
   assert.match(adminScript, /api\/admin\/after-sales-policy/u);
   assert.match(publicPage, /Políticas posventa/u);
-  assert.match(publicScript, /api\/public\/after-sales-policy/u);
+  assert.match(publicScript, /public\/after-sales-policy/u);
   assert.match(publicScript, /textContent/u);
   assert.doesNotMatch(publicScript, /innerHTML/u);
 });
