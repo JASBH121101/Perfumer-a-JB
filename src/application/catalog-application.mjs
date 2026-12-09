@@ -568,7 +568,7 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
       const legacyInitialPaymentMinor = paymentType === "cash"
         ? totalMinor
         : amount(input.initialPayment ?? 0, "Prima o abono inicial", { optional: true });
-      const paymentMethodSet = new Set(["cash", "transfer", "card", "other"]);
+      const paymentMethodSet = new Set(["transfer", "cash", "cash_on_delivery"]);
       const rawInitialPayments = suppliedInitialPayments
         ? input.initialPayments
         : (legacyInitialPaymentMinor > 0
@@ -739,7 +739,7 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
         }
         const baseAmountMinor = convertCurrencyMinor(tenderAmountMinor, tenderCurrencyDefinition, baseCurrencyDefinition, exchangeRateToBase);
         const method = String(rawPayment.paymentMethod ?? rawPayment.method ?? "cash").trim().toLowerCase();
-        if (!["cash", "transfer", "card", "other"].includes(method)) {
+        if (!["transfer", "cash", "cash_on_delivery"].includes(method)) {
           throw new TypeError("Seleccioná una forma de pago válida para cada importe");
         }
         return { amountMinor, tenderAmountMinor, tenderCurrency, exchangeRateToOrder, baseAmountMinor, baseCurrency, exchangeRateToBase, method };
