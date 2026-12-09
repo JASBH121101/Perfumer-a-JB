@@ -96,7 +96,13 @@ export class PostgresPublicOrderRepository {
 
     const placeholders = requestedItems.map(() => "?").join(", ");
     const rows = await this.queryAll(
-      "SELECT p.id, p.sku, p.name, p.catalog_category_id, p.status, p.stock_quantity, p.attributes_json, pp.amount_minor, pp.currency_code, c.minor_unit " +
+      "SELECT p.id, p.sku, p.name, p.catalog_category_id, p.status, p.stock_quantity, " +
+      "COALESCE((SELECT MIN(FLOOR(component.stock_quantity::numeric / component_link.quantity)) " +
+      "FROM product_bundles bundle JOIN product_bundle_components component_link ON component_link.bundle_id=bundle.id " +
+      "JOIN products component ON component.id=component_link.component_product_id " +
+      "WHERE bundle.bundle_product_id=p.id AND bundle.is_active=TRUE),p.stock_quantity) AS effective_stock_quantity, " +
+      "EXISTS(SELECT 1 FROM product_bundles bundle WHERE bundle.bundle_product_id=p.id AND bundle.is_active=TRUE) AS is_active_bundle, " +
+      "p.attributes_json, pp.amount_minor, pp.currency_code, c.minor_unit " +
       "FROM products p INNER JOIN product_prices pp ON pp.product_id = p.id INNER JOIN currencies c ON c.code = pp.currency_code " +
       "WHERE p.id IN (" + placeholders + ") AND p.status IN ('active', 'published') AND pp.currency_code = ?",
       [...requestedItems.map(item => item.productId), currencyCode],
@@ -110,9 +116,9 @@ export class PostgresPublicOrderRepository {
       const product = products.get(requested.productId);
       const availability = resolveCatalogAvailability({
         attributes: parseObject(product.attributes_json, "product attributes"),
-        stockQuantity: product.stock_quantity,
+        stockQuantity: product.effective_stock_quantity,
       });
-      const stock = Number(product.stock_quantity);
+      const stock = Number(product.effective_stock_quantity);
       if (availability === "out_of_stock" || (availability === "available" && Number.isFinite(stock) && stock < requested.quantity)) {
         throw new PublicOrderProductError("No hay existencias suficientes de " + product.name + ". Actualizá el catálogo antes de enviar la solicitud.");
       }
