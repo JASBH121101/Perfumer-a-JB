@@ -1637,3 +1637,12 @@ Este orden es una distribución de trabajo derivada del checkpoint maestro para 
 - **Reparación focalizada preparada en CSS:** devolver el scroll al documento en móvil, mantener `admin-shell` y `#dashboard` visibles, dejar la barra fija en una cuadrícula de ocho columnas con controles compactos, cambiar iconos no activos a dorado champaña y delinear el módulo activo con borde champaña. Añadida prueba de contrato para estos invariantes.
 - **Pendiente de recertificación:** repetir el job visual/Admin y después el workflow integral al cierre. No considerar cerrado este fallo hasta que Chromium marque los seis viewports PASS.
 - Los cambios siguen en rama; sin merge, deploy, migraciones aplicadas a Neon ni escrituras R2.
+
+
+### CHECKPOINT — reparación de navegación funcional en móviles estrechos — 2026-12-09
+
+- La recertificación sobre HEAD `d5ec32da51a309080404e986c38ffb62a64dbf24` confirmó SUCCESS en responsive/a11y Admin, responsive catálogo, matrices de ocho módulos y comparación Chromium.
+- Falló únicamente `Auditoría funcional de navegación fija — Admin (PR)`, viewport `small-mobile` (320 px): la cuadrícula de ocho columnas calculó 36.375 px por botón, por debajo del mínimo táctil de 44 px.
+- Reparación focalizada: se conserva la barra fija dentro del viewport, pero se devuelve a una fila horizontal desplazable; cada botón mantiene `flex:1 0 44px`, `min-width:44px` y altura mínima 50 px. Se conserva padding inferior de 6 px para safe-area y el documento reserva espacio bajo la barra.
+- Prueba de contrato actualizada para verificar desplazamiento horizontal y targets de 44 px, sin rebajar umbrales.
+- **Pendiente:** repetir auditoría funcional de navegación fija en los siete viewports y ambos temas. La matriz visual anterior se mantiene como evidencia de que el layout no se recorta y el contraste pasó.

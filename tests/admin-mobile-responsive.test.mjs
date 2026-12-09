@@ -125,7 +125,9 @@ test("Chromium mobile navigation remains inside the viewport without ancestor cl
   assert.match(remediation, /\.admin-body\s*\{[^}]*height:auto;[^}]*overflow-x:clip;[^}]*overflow-y:visible;/u);
   assert.match(remediation, /\.admin-body \.admin-shell\s*\{[^}]*overflow:visible;/u);
   assert.match(remediation, /\.admin-body \.admin-shell #dashboard\s*\{[^}]*overflow:visible;/u);
-  assert.match(remediation, /grid-template-columns:repeat\(8,minmax\(0,1fr\)\)/u);
+  assert.match(remediation, /display:flex;[\\s\\S]*?overflow-x:auto;/u);
+  assert.match(remediation, /flex:1 0 44px;/u);
+  assert.match(remediation, /padding:6px 4px;/u);
   assert.match(remediation, /button:not\(\[aria-current="page"\]\) > span\s*\{[^}]*color:var\(--gold-contrast\)/u);
   assert.match(remediation, /button\[aria-current="page"\]\s*\{[^}]*border:1px solid var\(--gold-contrast\)/u);
 });
