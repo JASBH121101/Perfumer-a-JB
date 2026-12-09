@@ -233,7 +233,7 @@ export class PostgresCommerceOperationsRepository {
     }
     const requestedItems = input.items.map(item => ({
       productId:id(item.productId),
-      quantity:safeInteger(item.quantity,"Cantidad",{min:1,max:100}),
+      quantity:safeInteger(item.quantity,"Cantidad",1,100),
       conditionNote:String(item.conditionNote ?? "").trim().slice(0,500),
     }));
     if (new Set(requestedItems.map(item => item.productId)).size !== requestedItems.length) {
