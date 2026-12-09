@@ -876,5 +876,5 @@ test("sales payment-method migration permits contraentrega without rewriting leg
   assert.match(migration, /DROP CONSTRAINT IF EXISTS sales_order_payments_payment_method_check/u);
   assert.match(migration, /cash_on_delivery/u);
   assert.match(migration, /'card', 'other'/u);
-  assert.match(migration, /legacy historical ledger values/u);
+  assert.match(migration, /legacy historical ledger rows/u);
 });
