@@ -10,7 +10,7 @@ import { PostgresCustomerEngagementRepository } from "../platform/postgres-custo
 import { PostgresAdminStaffRepository, AdminStaffConflictError } from "../platform/postgres-admin-staff-repository.mjs";
 import { canAccessAdminRoute, normalizeAdminStaffInput } from "../domain/admin-rbac.mjs";
 import { PostgresAdminSecurityRepository, AdminSecurityConflictError } from "../platform/postgres-admin-security-repository.mjs";
-import { canAccessAdminSecurityRoute, filterAdminBootstrapDataForSession, filterAdminProductForSession, filterAdminPurchaseForSession, filterInventoryIntelligenceForSession } from "../domain/admin-access-control.mjs";
+import { canAccessAdminSecurityRoute, canReadAdminFinancialData, filterAdminBootstrapDataForSession, filterAdminProductForSession, filterAdminPurchaseForSession, filterInventoryIntelligenceForSession } from "../domain/admin-access-control.mjs";
 import { normalizeReviewSubmission, transitionReviewModeration, normalizeCustomerAddress } from "../domain/customer-engagement.mjs";
 import { InventoryStockConflictError } from "../domain/inventory-errors.mjs";
 import { NeonDatabase } from "../platform/neon-database.mjs";
@@ -1213,7 +1213,7 @@ async function handleAdmin(request, url, application, database, now, env) {
 
   if (pathname === "/api/admin/bootstrap-data" && request.method === "GET") {
     const bootstrap = await application.getAdminBootstrapData();
-    return json({ success: true, ...filterAdminBootstrapDataForSession(bootstrap, session) });
+    return json({ success: true, canReadFinancialData: canReadAdminFinancialData(session), ...filterAdminBootstrapDataForSession(bootstrap, session) });
   }
   if (pathname === "/api/admin/product-templates" && request.method === "POST") {
     assertSameOrigin(request, url, env);
@@ -1226,14 +1226,23 @@ async function handleAdmin(request, url, application, database, now, env) {
   }
   if (pathname === "/api/admin/products" && request.method === "POST") {
     assertSameOrigin(request, url, env);
-    const product = await application.createProduct(await readJson(request));
-    return json({ success: true, product }, 201);
+    const input = await readJson(request);
+    const canReadFinancial = canReadAdminFinancialData(session);
+    if (!canReadFinancial) {
+      delete input.purchaseCost;
+      delete input.purchaseCostCurrencyCode;
+    }
+    const product = await application.createProduct(input, { allowZeroPurchaseCost: !canReadFinancial });
+    return json({ success: true, product: filterAdminProductForSession(product, session) }, 201);
   }
   if (productMatch && request.method === "PUT") {
     assertSameOrigin(request, url, env);
     const productId = decodeURIComponent(productMatch[1]);
-    const product = await application.updateProduct(productId, await readJson(request));
-    return json({ success: true, product });
+    const canReadFinancial = canReadAdminFinancialData(session);
+    const product = await application.updateProduct(productId, await readJson(request), {
+      preserveFinancials: !canReadFinancial,
+    });
+    return json({ success: true, product: filterAdminProductForSession(product, session) });
   }
   if (productMatch && request.method === "DELETE") {
     assertSameOrigin(request, url, env);
