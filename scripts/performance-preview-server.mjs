@@ -1627,7 +1627,7 @@ const server = createServer(async (request, response) => {
               status: "active",
               createdAt,
               updatedAt: createdAt,
-              expiresAt: new Date(Date.now() + 12 * 60 * 60 * 1000).toISOString(),
+              expiresAt: null,
               items: reservable
             };
             order.reservation = reservation;
