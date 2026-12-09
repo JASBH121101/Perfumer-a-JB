@@ -1813,3 +1813,34 @@ Sobre el HEAD de código `c9a3565d272df3b150ff768dd2144c34b5c7977b`, JB Expert Q
 - Para evitar volver a diagnosticar a ciegas, `scripts/test-admin-storefront-settings.mjs` ahora registra status, método y URL de cada respuesta HTTP 4xx/5xx. Commit: `c0158978b591314eef6b96add87ad307873a0e99`.
 - Run de recertificación sobre ese HEAD: `48388131413`. Al registrar este checkpoint sigue en ejecución en Chromium; aún no ha llegado a la prueba funcional que confirmará si los fixtures eliminan los cuatro 404. No se declara certificado.
 - No se ha modificado el comportamiento de seguridad de producción. Migraciones `0027` y `0031` siguen sin aplicar a Neon. Sin merge, deploy, escrituras R2 ni cambios a `main`.
+
+
+#### CHECKPOINT FINAL — Bloque 14 / QA integral verde — 2026-12-09 (UTC)
+
+**Resultado comprobado**
+- El run integral `48388131413` terminó **SUCCESS**. El código probado corresponde al commit `c0158978b591314eef6b96add87ad307873a0e99`. La punta actual de esta rama es `3361bf9a46a60526e97dc6da23b492b0fc548ad3`, un commit posterior exclusivamente documental cuyo padre es exactamente el SHA probado; no hubo cambios de código después del run.
+- Los dos jobs terminaron SUCCESS: auditoría estática/visual y auditoría independiente de dependencias.
+- Contratos/migraciones: SUCCESS. Bundle y Worker dry-run sin despliegue: SUCCESS.
+- Auditoría JB Expert QA: score **82/100**, mínimo requerido 80; resultado PASS, sin bloqueos críticos ni errores de ejecución. Especialistas: código 45, seguridad 100, dependencias 100, base de datos 80 e idioma 100.
+- Comparación Chromium de rendimiento/accesibilidad: SUCCESS. Auditoría responsive/accesibilidad del catálogo: 6/6 viewports aprobados, dos temas, cero requests bloqueados. Admin: 6/6 viewports aprobados, dos temas, cero requests bloqueados.
+- Matriz responsive de los ocho módulos Admin: SUCCESS. Navegación fija: SUCCESS. PWA instalable/fallback offline: SUCCESS.
+- Prueba funcional de configuración de tienda: **11/11** comprobaciones aprobadas, incluyendo persistencia tras recargar, campañas estacionales/personalizadas, validación de fechas, desactivación pública y bloqueo de escrituras fuera del endpoint previsto. Se corrigieron fixtures GET sintéticos de personal/auditoría/seguridad; la prueba ahora registra las URLs de respuestas HTTP fallidas.
+- Auditoría funcional móvil Admin: **69** comprobaciones aprobadas. Matrices visuales de plantillas/campañas, navegación e historial del catálogo, configuración/contactos, flujo comercial WhatsApp/PDF y catálogo PDF A4: SUCCESS.
+- Evidencias y reportes publicados como artefactos de Actions en el run `48388131413`.
+- Dos pasos no se ejecutaron en este evento push: medición de API pública real solo-GET y el paso agregado final de auditoría responsive. Los chequeos PR específicos de responsive, catálogo, Admin, ocho módulos y flujos sí se ejecutaron y pasaron. No se interpreta un paso omitido como PASS.
+
+**Remediaciones aplicadas en el código**
+- Dashboard móvil: dos accesos rápidos en una fila y margen de desplazamiento para que las tarjetas no queden debajo de la navegación inferior fija. Código CSS y contrato actualizado en commits `9cf7221a98d3c2641cdbeeeda1ac5cf6ac160d3c` y `7f37c35ab8c384639479e13ec524151e65f5c83e`.
+- Preview local de QA: respuestas sintéticas vacías para personal, auditoría de personal, auditoría de seguridad y registro de respaldos; no utiliza datos reales ni Neon/R2. Commit `669306aea87311bea137b0feb26c24e22c4cfa33`.
+- Prueba funcional: registra status, método y URL de respuestas HTTP 4xx/5xx para evitar diagnósticos genéricos. Commit `c0158978b591314eef6b96add87ad307873a0e99`.
+- La PWA Admin usa shell `perfumeria-jb-admin-shell-v78`; el CSS móvil usa `20261209-admin-mobile-clearance-v1`.
+
+**Límites que permanecen pendientes**
+- El QA integral del HEAD probado está aprobado, pero esto no certifica capacidades fuera de las rutas y escenarios cubiertos por la suite. Falta completar/verificar auditoría de éxito y denegación de forma uniforme en todas las operaciones sensibles y la matriz negativa completa de privacidad por rol/ruta.
+- El registro de respaldos es una bitácora manual. No genera snapshots, no ejecuta backups ni restaura datos. Backup/restore real verificable sigue pendiente; no se afirma que esté implementado.
+- Medición de API pública real GET-only no se ejecutó en este evento push.
+- Los bloques 10–13 siguen sin reconciliar/integrar. B9 y B10 tienen QA integral verde; B11 staff y B11 engagement tienen fallos en sus últimos runs; B11 customer accounts, B12 y B13 tienen QA verde. Todas las PR siguen separadas y las ramas presentan divergencias. B14 contra B13: 177 commits ahead / 71 behind en la comparación actual. No hacer merge/cherry-pick ciego.
+- **Estado preciso:** QA automático integral de Bloque 14 **APROBADO** sobre `c015897`; alcance funcional final, auditoría universal y backup/restore real **PENDIENTES**. PR #247 permanece draft y sin merge.
+
+**Límites operativos**
+Migraciones `0027` y `0031` versionadas, NO aplicadas a Neon. Sin deploy, sin escrituras R2, sin cambios a `main` y sin servicios con costo.
