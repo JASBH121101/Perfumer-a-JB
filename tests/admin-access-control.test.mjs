@@ -7,6 +7,8 @@ import {
   canAccessAdminSecurityRoute,
   hasAdminPermission,
   normalizeSecurityAuditEvent,
+  filterAdminBootstrapDataForSession,
+  filterAdminPurchaseForSession,
 } from "../src/domain/admin-access-control.mjs";
 
 test("security checks consume effective permissions from the existing admin session", () => {
@@ -112,4 +114,64 @@ test("owner security registry UI is restricted and discloses manual backup seman
   assert.match(script, /no ejecuta la restauración/u);
   assert.match(script, /api\/admin\/security\/audit/u);
   assert.match(script, /api\/admin\/security\/backups/u);
+});
+
+test("financial product costs and settings are redacted from sessions without matching permissions", () => {
+  const warehouse = {
+    user: { isOwner: false, permissions: ["admin.access", "catalog.read", "inventory.read", "inventory.write"] },
+  };
+  const owner = { user: { isOwner: true, permissions: ["*"] } };
+  const source = {
+    products: [{
+      id: "product-1", name: "Perfume", stockQuantity: 8,
+      purchaseCost: 550, purchaseCostCurrencyCode: "NIO", prices: { NIO: 850 },
+    }],
+    contacts: [{ id: "contact-1", phone: "88880000" }],
+    currencySettings: { baseCurrency: "NIO", usdToNioRate: 36.5 },
+    settings: { stockLowThreshold: 3 },
+  };
+  const safe = filterAdminBootstrapDataForSession(source, warehouse);
+  assert.equal(safe.products[0].stockQuantity, 8);
+  assert.deepEqual(safe.products[0].prices, { NIO: 850 });
+  assert.equal("purchaseCost" in safe.products[0], false);
+  assert.equal("purchaseCostCurrencyCode" in safe.products[0], false);
+  assert.equal("currencySettings" in safe, false);
+  assert.equal("contacts" in safe, false);
+  assert.equal(source.products[0].purchaseCost, 550, "Redaction must not mutate repository results");
+
+  const ownerData = filterAdminBootstrapDataForSession(source, owner);
+  assert.equal(ownerData.products[0].purchaseCost, 550);
+  assert.equal(ownerData.currencySettings.usdToNioRate, 36.5);
+  assert.equal(ownerData.contacts.length, 1);
+});
+
+test("warehouse purchase reads preserve receiving data but never expose costs or payment balances", () => {
+  const warehouse = {
+    user: { isOwner: false, permissions: ["admin.access", "inventory.read", "inventory.write"] },
+  };
+  const owner = { user: { isOwner: true } };
+  const order = {
+    id: "purchase-1", supplierId: "supplier-1", supplierName: "Proveedor",
+    status: "reserved", invoiceNumber: "INV-1", receivedAt: null,
+    currency: "USD", baseCurrency: "NIO", exchangeRate: 36.5,
+    subtotal: 100, discount: 0, total: 100, baseSubtotal: 3650,
+    baseDiscount: 0, baseTotal: 3650, paid: 50, balance: 50,
+    dueDate: "2026-12-20", notes: "Condiciones de pago",
+    items: [{
+      id: "item-1", productId: "product-1", productName: "Perfume",
+      quantity: 4, unitCost: 25, lineTotal: 100,
+      unitCostBase: 912.5, lineTotalBase: 3650,
+    }],
+  };
+  const safe = filterAdminPurchaseForSession(order, warehouse);
+  assert.equal(safe.id, "purchase-1");
+  assert.equal(safe.status, "reserved");
+  assert.equal(safe.items[0].quantity, 4);
+  for (const field of ["currency", "baseCurrency", "exchangeRate", "total", "paid", "balance", "dueDate", "notes"]) {
+    assert.equal(field in safe, false, field + " must not be returned to warehouse");
+  }
+  for (const field of ["unitCost", "lineTotal", "unitCostBase", "lineTotalBase"]) {
+    assert.equal(field in safe.items[0], false, field + " must not be returned to warehouse");
+  }
+  assert.equal(filterAdminPurchaseForSession(order, owner).total, 100);
 });
