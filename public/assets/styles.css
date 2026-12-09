@@ -1815,3 +1815,26 @@ body[data-storefront-campaign]:not([data-storefront-campaign="none"]) .product-c
  .after-sales-policy-grid section,.after-sales-policy-card,.after-sales-policy-contact{padding:14px}
  .after-sales-public-shell{padding-top:24px}
 }
+
+
+/* Block 10 QA remediation — storefront dark surfaces and independent touch targets. */
+.product-open{
+  color:var(--ink);
+}
+body[data-storefront-template="luxury"] #open-order-dialog{
+  background:#d8b875;
+  border:1px solid #d8b875;
+  color:#171411;
+}
+.after-sales-footer-link{
+  display:inline-flex;
+  align-items:center;
+  min-height:44px;
+  padding:8px 0;
+}
+@media(min-width:901px){
+  .advisor-fab{
+    right:18px;
+    left:auto;
+  }
+}
