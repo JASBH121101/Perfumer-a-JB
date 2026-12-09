@@ -343,6 +343,15 @@
           <p id="public-payment-reconciliation-message" class="form-message" role="status" aria-live="polite">Elegí un período para consultar los pagos recibidos.</p>
           <div id="public-payment-reconciliation-results" aria-live="polite"></div>
         </details>
+        <details class="admin-card payment-reconciliation" id="payment-reconciliation">
+          <summary><strong>Conciliación de pagos</strong><span class="muted">Ingresos recibidos por fecha, moneda y método</span></summary>
+          <form id="payment-reconciliation-form" class="payment-reconciliation-filters">
+            <label>Desde<input name="from" type="date" required></label>
+            <label>Hasta<input name="to" type="date" required></label>
+            <button class="button button-dark" type="submit">Consultar pagos</button>
+          </form>
+          <div id="payment-reconciliation-results" aria-live="polite"><p class="muted">Seleccioná un período para consultar pagos recibidos.</p></div>
+        </details>
         <div class="public-orders-toolbar">
           <label>Filtrar por estado
             <select id="public-orders-status-filter" aria-label="Filtrar pedidos por estado">
