@@ -172,6 +172,10 @@ async function runSample(browser, variant, viewport, iteration) {
         try {
           const data = await response.json();
           item.success = data?.success === true;
+          if (data?.success !== true) {
+            item.errorCode = typeof data?.error === "string" ? data.error : null;
+            item.errorMessage = typeof data?.message === "string" ? data.message.slice(0, 240) : null;
+          }
           if (url.pathname === "/api/catalog") {
             item.totalProducts = Number(data?.total ?? 0);
             item.returnedProducts = Array.isArray(data?.products) ? data.products.length : null;
