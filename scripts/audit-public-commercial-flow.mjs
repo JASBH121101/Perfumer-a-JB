@@ -258,6 +258,28 @@ try {
       });
       return;
     }
+    const reviewsPrefix = "/api/catalog/";
+    const reviewsSuffix = "/reviews";
+    const reviewSlugPath = url.pathname.startsWith(reviewsPrefix) && url.pathname.endsWith(reviewsSuffix)
+      ? url.pathname.slice(reviewsPrefix.length, -reviewsSuffix.length)
+      : "";
+    if (reviewSlugPath && !reviewSlugPath.includes("/")) {
+      let reviewSlug = "";
+      try {
+        reviewSlug = decodeURIComponent(reviewSlugPath);
+      } catch {
+        reviewSlug = "";
+      }
+      const reviewProduct = detailResponse(reviewSlug);
+      await route.fulfill({
+        status: reviewProduct ? 200 : 404,
+        headers: jsonHeaders,
+        body: JSON.stringify(reviewProduct
+          ? { success: true, reviews: [] }
+          : { success: false, error: "product_not_found" }),
+      });
+      return;
+    }
     if (url.pathname.startsWith("/api/catalog/")) {
       const slug = decodeURIComponent(url.pathname.slice("/api/catalog/".length));
       const payload = detailResponse(slug);
