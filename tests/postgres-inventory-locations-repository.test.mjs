@@ -55,7 +55,7 @@ test("Worker exposes authenticated endpoints for branches, warehouses, stock and
   "locationTransferReceiveMatch && request.method === \"POST\"",
   "locationTransferCancelMatch && request.method === \"POST\"",
  ])assert.ok(source.includes(route),"Missing authenticated route: "+route);
- assert.match(source,/assertSameOrigin\\(request, url, env\\)/u);
+ assert.ok(source.includes("assertSameOrigin(request, url, env)"));
 });
 
 test("location UI is loaded by Admin and migration seeds legacy product stock once",async()=>{
@@ -63,8 +63,8 @@ test("location UI is loaded by Admin and migration seeds legacy product stock on
   readFile(new URL("../public/admin/index.html",import.meta.url),"utf8"),
   readFile(new URL("../migrations/0030_branches_warehouses_inventory.sql",import.meta.url),"utf8"),
  ]);
- assert.match(html,/admin-inventory-locations\\.js/u);
+ assert.ok(html.includes("admin-inventory-locations.js"));
  assert.ok(html.includes("location-transfer-form"));
  assert.ok(migration.includes("INSERT INTO inventory_location_stock"));
- assert.match(migration,/ON CONFLICT\\(warehouse_id,product_id\\) DO NOTHING/u);
+ assert.ok(migration.includes("ON CONFLICT(warehouse_id,product_id) DO NOTHING"));
 });
