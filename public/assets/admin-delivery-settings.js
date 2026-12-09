@@ -70,6 +70,9 @@ function refreshQuoteSelectors() {
   const rebuild = (select, placeholder, items, labelFor) => {
     if (!select) return;
     const previous = select.value;
+    // Once an administrator has selected a saved zone/carrier for the open quote,
+    // a late settings refresh must not clear that in-progress choice.
+    if (previous && select.dataset.userSelection === "true") return;
     const options = [document.createElement("option"), ...items.map(item => document.createElement("option"))];
     options[0].value = "";
     options[0].textContent = placeholder;
