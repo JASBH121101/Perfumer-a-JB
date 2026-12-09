@@ -229,7 +229,7 @@ test("Admin delivery settings exposes zone and carrier CRUD while preserving ina
   assert.match(ordersSource, /Costo de entrega/u);
   assert.match(ordersSource, /Total estimado/u);
   assert.ok(
-    ordersSource.indexOf("await deliverySettings.load();") < ordersSource.indexOf("renderDetail(currentOrder, currentReservation, currentDelivery);"),
+    ordersSource.indexOf("await deliverySettings.load({ force: true });") < ordersSource.indexOf("renderDetail(currentOrder, currentReservation, currentDelivery);"),
     "Delivery zones and carriers must load before rendering the order quote form",
   );
   assert.match(ordersSource, /quoteLines\.join/u);
