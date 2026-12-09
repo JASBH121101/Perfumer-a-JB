@@ -51,6 +51,7 @@ let currentDelivery = null;
 let currentPayments = null;
 let orders = [];
 let loading = false;
+let orderLoadSequence = 0;
 
 function node(tag, className = "", text = "") {
   const element = document.createElement(tag);
@@ -654,20 +655,28 @@ function renderDetail(order, reservation, delivery) {
   host.append(node("p", "muted", "Las solicitudes no representan pagos confirmados. El stock solo cambia al comprometer una reserva; el cierre logístico respeta las reservas y devoluciones verificadas."));
 }
 async function loadOrder(orderId) {
+  const sequence = ++orderLoadSequence;
   currentOrderId = orderId;
   renderList();
   setMessage("Cargando detalle…");
   const result = await adminApi("/api/admin/public-orders/" + encodeURIComponent(orderId));
-  currentOrder = result.order;
-  currentReservation = result.reservation || null;
-  currentDelivery = result.delivery || null;
+  const loadedOrder = result.order;
+  const loadedReservation = result.reservation || null;
+  const loadedDelivery = result.delivery || null;
   await deliverySettings.load({ force: true });
+  let loadedPayments = null;
   try {
-    currentPayments = await adminApi("/api/admin/public-orders/" + encodeURIComponent(orderId) + "/payments");
+    loadedPayments = await adminApi("/api/admin/public-orders/" + encodeURIComponent(orderId) + "/payments");
   } catch (error) {
-    currentPayments = null;
     if (error?.status !== 404) throw error;
   }
+  // A module activation can auto-open the first order while the administrator
+  // opens another one. Only the most recent request may update the detail panel.
+  if (sequence !== orderLoadSequence || currentOrderId !== orderId) return;
+  currentOrder = loadedOrder;
+  currentReservation = loadedReservation;
+  currentDelivery = loadedDelivery;
+  currentPayments = loadedPayments;
   renderDetail(currentOrder, currentReservation, currentDelivery);
   deliverySettings.refreshQuoteSelectors();
   renderList();
@@ -689,6 +698,7 @@ async function loadOrders({ keepSelection = true } = {}) {
     const selected = keepSelection && orders.some(order => order.id === currentOrderId) ? currentOrderId : orders[0]?.id || null;
     if (selected) await loadOrder(selected);
     else {
+      orderLoadSequence += 1;
       currentOrderId = null;
       currentOrder = null;
       currentReservation = null;

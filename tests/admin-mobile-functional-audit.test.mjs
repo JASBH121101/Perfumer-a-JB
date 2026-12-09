@@ -232,6 +232,20 @@ test("Public-order detail loads current delivery zones before mounting the quote
   assert.match(publicOrdersModule, /admin-delivery-settings\.js\?v=20261209-delivery-settings-v7/u);
 });
 
+
+
+test("Only the latest concurrent public-order detail load may replace the Admin detail panel", () => {
+  assert.match(publicOrdersModule, /let orderLoadSequence = 0/u);
+  assert.match(publicOrdersModule, /const sequence = \+\+orderLoadSequence/u);
+  const staleGuard = publicOrdersModule.indexOf("if (sequence !== orderLoadSequence || currentOrderId !== orderId) return;");
+  const publishOrder = publicOrdersModule.indexOf("currentOrder = loadedOrder;");
+  const publishPayments = publicOrdersModule.indexOf("currentPayments = loadedPayments;");
+  assert.ok(staleGuard >= 0 && publishOrder > staleGuard && publishPayments > staleGuard,
+    "A stale order request must be discarded before mutating shared order state or rendering the quote form");
+  assert.match(publicOrdersModule, /orderLoadSequence \+= 1;[\s\S]*?currentOrderId = null/u,
+    "Clearing the selected order must invalidate any pending detail request");
+});
+
 test("Admin mobile inbox transition audit inspects the status API response before checking the refreshed badge", () => {
   assert.match(audit, /page\.waitForResponse\(response => \{/u);
   assert.match(audit, /Order status API rejected/u);
