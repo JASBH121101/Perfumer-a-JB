@@ -336,8 +336,8 @@
         <details class="admin-card payment-reconciliation" id="payment-reconciliation">
           <summary><strong>Conciliación de pagos</strong><span class="muted">Ingresos recibidos por fecha, moneda y método</span></summary>
           <form id="payment-reconciliation-form" class="payment-reconciliation-filters">
-            <label>Desde<input name="from" type="text" data-date-format="dmy" inputmode="numeric" placeholder="DD/MM/AAAA" title="Fecha inicial" required></label>
-            <label>Hasta<input name="to" type="text" data-date-format="dmy" inputmode="numeric" placeholder="DD/MM/AAAA" title="Fecha final" required></label>
+            <label>Desde<input id="payment-reconciliation-from" name="from" type="text" data-date-format="dmy" inputmode="numeric" placeholder="DD/MM/AAAA" title="Fecha inicial" required></label>
+            <label>Hasta<input id="payment-reconciliation-to" name="to" type="text" data-date-format="dmy" inputmode="numeric" placeholder="DD/MM/AAAA" title="Fecha final" required></label>
             <button class="button button-dark" type="submit">Consultar pagos</button>
           </form>
           <div id="payment-reconciliation-results" aria-live="polite"><p class="muted">Seleccioná un período para consultar pagos recibidos.</p></div>
