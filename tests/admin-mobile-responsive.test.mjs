@@ -60,7 +60,7 @@ test("Block 4 supports tablet and short landscape layouts without clipping the d
 });
 
 test("Admin references the refreshed responsive stylesheet and PWA shell cache", () => {
-  assert.match(html, /admin-mobile-pwa\.css\?v=20261208-admin-orders-v1/u);
+  assert.match(html, /admin-mobile-pwa\.css\?v=20261209-admin-qa-accessibility-v1/u);
   assert.match(worker, /perfumeria-jb-admin-shell-v76/u);
 });
 
@@ -106,4 +106,11 @@ test("Synthetic mobile audit preview arms the delete-recovery bootstrap failure 
   assert.match(previewServer, /pathname === "\/__qa\/fail-next-bootstrap"/u);
   assert.match(previewServer, /if \(payload\.name === "QA Simulated Refresh Failure"\) syntheticBootstrapFailures = 1/u);
   assert.match(previewServer, /syntheticBootstrapFailures = 1;[\s\S]*?armed: true/u);
+});
+
+
+test("Admin mobile keeps the fixed navigation outside the scroll viewport and restores WCAG AA contrast", () => {
+  assert.match(styles, /@media\\(max-width:650px\\)[\\s\\S]*?\.admin-body \.admin-shell #dashboard\\{[\\s\\S]*?height:100%;[\\s\\S]*?overflow-y:auto/u);
+  assert.match(styles, /\.admin-body \.catalog-module-card\\{[\\s\\S]*?color:#201b17;[\\s\\S]*?border-color:#766554;[\\s\\S]*?background:#fffefa/u);
+  assert.match(styles, /\.admin-body \.catalog-module-icon,[\\s\\S]*?color:#76552f/u);
 });
