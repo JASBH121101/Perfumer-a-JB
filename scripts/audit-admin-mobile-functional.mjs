@@ -879,13 +879,13 @@ try{
   }));
   assert.equal(retiredWatermarkControls.controls,0,"The live PDF dialog must not expose retired watermark controls");
   assert.equal(retiredWatermarkControls.labels,0,"No watermark settings labels should remain visible");
-  assert.match(retiredWatermarkControls.hint,/logotipo oficial de Perfumería JB se conserva en el encabezado/i);
+  assert.match(retiredWatermarkControls.hint,/emblema JB se conserva en el encabezado/i);
   await page.screenshot({path:resolve(screenshots,"pdf-design-settings-mobile.png"),fullPage:true});
   await page.locator("#pdf-design-cancel").click();
   assert.equal(await pdfDialog.isHidden(),true);
   check("PDF preview opens accessible design dialog and closes without generating/printing");
 
-  const officialLogoUrl=new URL("/assets/logo-perfumeria-jb.svg",baseUrl).href;
+  const officialLogoUrl=new URL("/assets/logo-jb-mark.svg",baseUrl).href;
   const officialLogoResponse=await page.request.get(officialLogoUrl);
   assert.equal(officialLogoResponse.status(),200,"Official JB logo SVG must be reachable from the Admin origin");
   assert.match(officialLogoResponse.headers()["content-type"]||"",/image\/svg\+xml/u,"Official JB logo must be served as SVG");
