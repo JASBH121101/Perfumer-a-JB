@@ -1528,3 +1528,8 @@ Sobre el HEAD de código `c9a3565d272df3b150ff768dd2144c34b5c7977b`, JB Expert Q
 - Run `48205325448`, step de contratos: un test existente (`tests/order-deliveries.test.mjs`) seguía esperando la URL anterior `admin-delivery-settings.js?v=20261208-delivery-settings-v3`, pese al cambio intencional a v4 para la reparación de cargas concurrentes.
 - Se actualizó únicamente esa expectativa al asset v4. Commit: `9066f87ca62b32015abc13d7bc9184dc1df382bc`.
 - Repetir contratos y QA integral sobre el nuevo HEAD.
+
+**Sincronización de esquema de pagos — Bloque 10:**
+- La rama encadenada conservaba una versión anterior de `0025_public_order_payments.sql` y del normalizador de métodos de pago (incluía `cash_on_delivery`), mientras que la UI y los contratos del Bloque 9 usan `cash`, `transfer`, `card` y `other`.
+- Se sincronizaron desde la rama certificada del Bloque 9 los archivos `src/domain/public-order-payments.mjs` y `migrations/0025_public_order_payments.sql`; el repositorio PostgreSQL ya coincidía.
+- La migración permanece sin aplicar a Neon. El nuevo workflow debe validar el contrato sobre el HEAD actualizado.
