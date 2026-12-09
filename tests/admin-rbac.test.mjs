@@ -29,6 +29,9 @@ test("route permissions distinguish read and write operations", () => {
   assert.equal(permissionForAdminRoute("/api/admin/credits", "GET"), "credits.read");
   assert.equal(permissionForAdminRoute("/api/admin/public-orders/123/payments", "POST"), "orders.write");
   assert.equal(permissionForAdminRoute("/api/admin/staff", "GET"), "staff.manage");
+  assert.equal(permissionForAdminRoute("/api/admin/catalog-settings", "PUT"), "catalog.write");
+  assert.equal(permissionForAdminRoute("/api/admin/operating-expenses", "POST"), "sales.write");
+  assert.equal(permissionForAdminRoute("/api/admin/purchases", "POST"), "inventory.write");
   assert.equal(canAccessAdminRoute({ user: { isOwner: true } }, "/api/admin/staff", "GET"), true);
   assert.equal(canAccessAdminRoute({ user: { isOwner: false, permissions: ["inventory.read"] } }, "/api/admin/stock", "GET"), true);
   assert.equal(canAccessAdminRoute({ user: { isOwner: false, permissions: ["inventory.read"] } }, "/api/admin/stock", "POST"), false);
@@ -171,6 +174,7 @@ test("RBAC migration seeds fixed least-privilege roles and indexed audit history
 test("Admin staff panel is owner-only and exposes role controls and audit history", async () => {
   const html = await readFile(new URL("../public/admin/index.html", import.meta.url), "utf8");
   const script = await readFile(new URL("../public/assets/admin-staff-management.js", import.meta.url), "utf8");
+  const serviceWorker = await readFile(new URL("../public/admin/sw.js", import.meta.url), "utf8");
   assert.match(html, /id="admin-staff-access-menu"/u);
   assert.match(html, /id="admin-staff-form"/u);
   assert.match(html, /id="admin-staff-audit-list"/u);
