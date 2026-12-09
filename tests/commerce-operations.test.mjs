@@ -25,7 +25,8 @@ test("after-sales settlement supports cash, transfer and store credit without ad
 test("Block 12 repository persists real bundle components and derives availability from component stock", async () => {
   const repository = await readFile(new URL("../src/platform/postgres-commerce-operations-repository.mjs", import.meta.url), "utf8");
   assert.match(repository, /SELECT b\.id,b\.bundle_product_id,b\.is_active/u);
-  assert.match(repository, /Math\.floor\(stock\/quantity\)/u);
+  const domain = await readFile(new URL("../src/domain/commerce-operations.mjs", import.meta.url), "utf8");
+  assert.match(domain, /return Math\.floor\(stock\/quantity\);/u);
   assert.match(repository, /INSERT INTO product_bundle_components/u);
   assert.match(repository, /product\.status !== "published"/u);
 });
