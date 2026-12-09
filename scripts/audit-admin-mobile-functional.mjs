@@ -1292,8 +1292,36 @@ try{
   assert.ok(configuredCarrier,"The created QA carrier must be returned by the synthetic Admin API: "+JSON.stringify(deliveryConfig));
   const zoneId=configuredZone.id;
   const carrierId=configuredCarrier.id;
-  await quoteForm.locator('[name="zoneId"]').selectOption(zoneId);
-  assert.equal(await quoteForm.locator('[name="zoneId"]').inputValue(),zoneId,
+  const zoneSelector=quoteForm.locator('[name="zoneId"]');
+  const zoneBefore=await zoneSelector.evaluate(select=>({
+    connected:select.isConnected,disabled:select.disabled,value:select.value,selectedIndex:select.selectedIndex,
+    options:[...select.options].map(option=>({value:option.value,text:option.textContent,disabled:option.disabled})),
+  }));
+  await zoneSelector.evaluate(select=>{
+    window.__qaZoneSelectionDebug={node:select,events:[],mutations:[]};
+    for(const type of ["input","change"]) select.addEventListener(type,event=>{
+      window.__qaZoneSelectionDebug?.events.push({type,value:select.value,connected:select.isConnected,userSelection:select.dataset.userSelection||null});
+    });
+    new MutationObserver(records=>{
+      window.__qaZoneSelectionDebug?.mutations.push(...records.map(record=>({
+        type:record.type,target:record.target?.id||record.target?.getAttribute?.("name")||record.target?.tagName,
+        added:[...record.addedNodes].map(node=>node.id||node.getAttribute?.("name")||node.tagName),
+        removed:[...record.removedNodes].map(node=>node.id||node.getAttribute?.("name")||node.tagName),
+      })));
+    }).observe(select.parentElement,{childList:true,subtree:true});
+  });
+  const selectedZoneValues=await zoneSelector.selectOption(zoneId);
+  const zoneAfter=await zoneSelector.evaluate(select=>({
+    connected:select.isConnected,disabled:select.disabled,value:select.value,selectedIndex:select.selectedIndex,
+    sameNode:window.__qaZoneSelectionDebug?.node===select,
+    userSelection:select.dataset.userSelection||null,
+    options:[...select.options].map(option=>({value:option.value,text:option.textContent,disabled:option.disabled})),
+    events:window.__qaZoneSelectionDebug?.events||[],
+    mutations:window.__qaZoneSelectionDebug?.mutations||[],
+    parent:select.parentElement?.outerHTML?.slice(0,1600)||"",
+  }));
+  console.log("[QA zone selector]",JSON.stringify({zoneId,selectedZoneValues,zoneBefore,zoneAfter}));
+  assert.equal(await zoneSelector.inputValue(),zoneId,
     "The quote form must retain the persisted coverage-zone ID immediately after selection");
   await quoteForm.locator('[name="carrierId"]').selectOption(carrierId);
   assert.equal(await quoteForm.locator('[name="zoneId"]').inputValue(),zoneId,
