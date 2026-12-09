@@ -1148,7 +1148,6 @@ function renderInventoryCapitalChart() {
   const card=host.closest(".inventory-capital-card");
   if(!canReadFinancialData){host.innerHTML="";if(card)card.hidden=true;return;}
   const groups = buildInventoryCapitalByType(data.products);
-  const card=host.closest(".inventory-capital-card");
   if (!groups.length) { host.innerHTML=""; if(card)card.hidden=true; return; }
   if(card)card.hidden=false;
 
