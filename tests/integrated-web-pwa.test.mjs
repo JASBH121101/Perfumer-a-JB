@@ -54,8 +54,8 @@ test("Block 1 + 2: Web Admin product create/edit/delete contract remains connect
   assert.match(worker, /pathname === "\/api\/admin\/products" && request\.method === "POST"/u);
   assert.match(worker, /productMatch && request\.method === "PUT"/u);
   assert.match(worker, /productMatch && request\.method === "DELETE"/u);
-  assert.match(application, /async createProduct\(input\)/u);
-  assert.match(application, /async updateProduct\(productId, input\)/u);
+  assert.match(application, /async createProduct\(input, options = \{\}\)/u);
+  assert.match(application, /async updateProduct\(productId, input, options = \{\}\)/u);
   assert.match(application, /async deleteProduct\(productId\)/u);
   assert.match(mobileAudit, /newProductButton\.click\(\)/u);
   assert.match(mobileAudit, /Successful product creation must use the synthetic owner session/u);
