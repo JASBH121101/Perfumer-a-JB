@@ -188,9 +188,9 @@ Actualizar este documento al iniciar un bloque, después de avances sustanciales
 | 9 | Registro de pagos, conciliación y comprobantes | **CERTIFICADO** — PR #240 (draft, sin merge); código `1ef45c5b4a32ae09ec580847f31090fea4de2abd`; JB Expert QA `48202797026` SUCCESS; Product Image Framing `48202215598` SUCCESS y Production API smoke `48202215663` SUCCESS sobre el mismo código funcional (el SHA posterior solo amplió la allowlist CI) |
 | 10 | Analítica del embudo, atención y políticas posventa | Pendiente |
 | 11 | Roles, permisos y auditoría de personal | Pendiente |
-| 12 | Evaluación de cuentas de clientes, reseñas, favoritos y promociones avanzadas | Pendiente |
-| 13 | Alcance por definir en la planificación vigente de 14 bloques | Pendiente de documentar |
-| 14 | Alcance por definir en la planificación vigente de 14 bloques | Pendiente de documentar |
+| 12 | Combos, posventa y liquidaciones | **CERTIFICADO** — PR #245; SHA `c1d15bc57390097b8befa4395208d5f320630202`; JB Expert QA run `48350185442` SUCCESS |
+| 13 | Sucursales, bodegas, existencias por ubicación y transferencias | **CERTIFICADO** — PR #246; SHA `248e58af6d39590d19195cffb1e4ec0a5f05ba79`; JB Expert QA run `48363035296` SUCCESS |
+| 14 | Seguridad, privacidad, aislamiento y respaldos verificables | En desarrollo — PR #247 abierta/draft; integración y certificación pendientes |
 
 La secuencia y el alcance se pueden ajustar únicamente mediante una decisión documentada; no se deben saltar dependencias de inventario, pedidos, seguridad o finanzas.
 
@@ -1707,3 +1707,11 @@ Sobre el HEAD de código `c9a3565d272df3b150ff768dd2144c34b5c7977b`, JB Expert Q
 - Se unificó la ruta sintética `GET /api/catalog/:slug/reviews` sin expresiones regulares: solo productos sintéticos publicados reciben HTTP 200; slugs desconocidos conservan HTTP 404.
 - La auditoría exige una respuesta 200 para cada lectura registrada y mantiene la comprobación de errores de consola, navegación, historial, scroll y ausencia de escrituras comerciales.
 - Sin deploy, migraciones a Neon, escrituras R2 ni merge a `main`.
+
+#### CHECKPOINT — Estado corregido del Bloque 14 — 2026-12-09 (UTC)
+
+- Se verificó `migrations/0031_admin_rbac_audit.sql`: es aditiva y crea únicamente `security_audit_log` y `security_backup_register`. No recrea `admin_roles`, `admin_user_roles` ni tablas RBAC paralelas. El comentario anterior sobre una incompatibilidad de esquema de 0031 queda **superado**; la integración aún debe comparar el código RBAC de PR #242 y #247 para mantener una sola fuente de verdad.
+- La rama ya contiene dominio de permisos de seguridad basado en permisos efectivos de sesión, validación de eventos de auditoría, repositorio PostgreSQL para auditoría/registro de backups y pruebas de dominio.
+- Pendiente: integración de rutas Worker, UI, registro de éxitos/denegaciones, aislamiento efectivo de información por área, backups/restauración verificables, pruebas de integración/privacidad y JB Expert QA integral.
+- El registro manual de un backup no se considera evidencia de copia ni restauración real.
+- Estado: **EN DESARROLLO / NO CERTIFICADO**. Migración 0031 versionada y NO aplicada. Sin merge, deploy, escrituras R2 ni cambios a `main`.
