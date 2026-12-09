@@ -4,7 +4,7 @@ Aplicación de catálogo público y administración privada para Perfumería JB.
 
 ## Arquitectura actual
 
-- **Frontend de producción:** Cloudflare Pages `perfumeria-jb`, publicado en `https://perfumeria-jb.pages.dev/`. La rama `main` despliega automáticamente los archivos de `public/`; el despliegue del 22 de noviembre de 2026 terminó correctamente.
+- **Frontend de producción:** Cloudflare Pages `perfumeria-jb`, publicado en `https://perfumeria-jb.pages.dev/`. La rama configurada sigue siendo `main`, pero los despliegues automáticos están actualmente desactivados (`deployments_enabled=false`, `production_deployments_enabled=false`) desde el incidente de 2026-12-09. Publicar requiere autorización y habilitación expresa.
 - **Administrador:** `/admin/` protegido por la aplicación Cloudflare Access `Perfumería JB — Administrador`, con política `Owner Only`. La sesión configurada actualmente es de 24 horas.
 - **API utilizada por el frontend publicado:** Worker `perfumeria-jb-stage` (nombre histórico conservado), con código fuente en `src/worker/index.mjs` y configuración declarativa en `wrangler.api.toml`. La versión desplegada se construyó desde el merge commit de los bloques 1–6 y conserva Neon, R2, secretos y rate limits.
 - **Base de datos:** Neon PostgreSQL, proyecto/base `perfumeria-jb` / `perfumeria_jb`, rama `main`.
@@ -64,7 +64,7 @@ La migración inicial `migrations/0001_initial_schema.sql` ya está aplicada en 
 - `public/assets/runtime-config.js` apunta a `https://perfumeria-jb-stage.jaredblancoh19.workers.dev/api/`; aunque el Worker conserva el sufijo `stage` en su nombre, es el endpoint consumido por el frontend publicado.
 - La API Worker mantiene sus bindings de Neon PostgreSQL, R2 privado y JB Security Guard (rate limits y secretos). No se deben sobrescribir ni eliminar durante una publicación de código.
 - El Worker se puede compilar y validar sin desplegar con `npx wrangler deploy --dry-run --outdir .worker-build --config wrangler.api.toml`.
-- El workflow `.github/workflows/build-worker-bundle.yml` ejecuta las pruebas, crea el bundle y lo publica en la rama `worker-bundle-dist`. La publicación del bundle en el Worker es un paso controlado e independiente del despliegue de Pages.
+- El workflow `.github/workflows/build-worker-bundle.yml` ejecuta pruebas, crea el bundle y lo publica en `worker-bundle-dist`. `wrangler deploy` solo se permite mediante `workflow_dispatch` con `deploy_to_cloudflare=true`; las ejecuciones por `push` construyen y prueban, pero no publican el Worker.
 - El workflow `.github/workflows/api-smoke-diagnostics.yml` verifica conexión a Neon, CORS, rutas públicas y rechazo JSON de accesos administrativos no autenticados.
 - JB Expert QA ejecuta `node --test tests/*.test.mjs`, auditoría estática y, en los pushes a `main`, revisión visual/responsive de Chromium del catálogo y del Admin publicados.
 - GitHub Pages ya no es el destino de publicación; Cloudflare Pages es el hosting oficial de este proyecto.
@@ -750,3 +750,13 @@ El segundo workflow confirmó que QA-001 quedó corregida: la medición del cat�
 - La migración `0020_product_templates.sql` permanece sin aplicar. Sin cambios a `main`, sin despliegues, sin escrituras en Neon/R2 ni cambios a secretos o bindings.
 
 **Control final:** este checkpoint documental crea un nuevo HEAD; por política, no se transfiere automáticamente la certificación de `bfa2e9c`. Debe comprobarse la ejecución integral y las suites independientes sobre el commit documental resultante antes de cerrar #230 o iniciar el siguiente bloque.
+
+
+## CHECKPOINT — Recuperación de despliegues — 2026-12-09
+
+- Incidente: el merge del PR #229 publicó Cloudflare Pages deployment `b6819ba6-0d01-4b04-9db6-1442622cf23e` y Worker `perfumeria-jb-stage` v41 (`a7f4a4e7-e81f-4423-8739-bf91d6255cfa`). El smoke test posterior detectó HTTP 500 en `GET /catalog`.
+- Recuperación API: Worker v40 (`52335356-1eef-48c7-a89f-eeb4f3700671`) restaurado al 100% mediante deployment `00d796cc-d76a-4548-a6fe-a0ac9b0002a1`, 2026-12-09 23:45:32 UTC.
+- Pages: el deployment `b6819ba6` se conserva; no se revirtió porque no existe evidencia de fallo en los archivos estáticos. Auto-deploy de producción desactivado y verificado por Cloudflare API.
+- Worker CI: protección manual integrada en commit `31251428ff23619eb663bd5c3f3eca533fb7959c`. Run `48433635023`: pruebas y bundle correctos; paso de deploy omitido.
+- Verificación posterior del catálogo: run `48433634876`, paso `Medir tienda pública con API real (solo GET)`, pendiente al documentar este checkpoint. No declarar la API recuperada hasta confirmar HTTP 200 y respuesta válida.
+- Sin migraciones, escrituras en Neon/R2 ni cambios de secretos/bindings. PR #252 permanece abierto y sin fusionar.
