@@ -395,6 +395,16 @@ export class PostgresInventoryReservationRepository {
         "UPDATE inventory_reservations SET status = 'released', released_at = ?, reason = ?, updated_at = ? WHERE id = ? AND status = 'active' RETURNING id",
         [now, normalizedReason, now, id]),
       makeStatement(this.db,
+        "WITH pending AS (SELECT warehouse_id,product_id,SUM(quantity)::integer AS quantity FROM inventory_reservation_location_items WHERE reservation_id=? AND is_reserved=TRUE GROUP BY warehouse_id,product_id), " +
+        "updated AS (UPDATE inventory_location_stock s SET reserved_quantity=s.reserved_quantity-p.quantity,updated_at=? FROM pending p " +
+        "WHERE s.warehouse_id=p.warehouse_id AND s.product_id=p.product_id AND s.reserved_quantity>=p.quantity RETURNING s.warehouse_id,s.product_id), " +
+        "marked AS (UPDATE inventory_reservation_location_items x SET is_reserved=FALSE FROM updated u " +
+        "WHERE x.reservation_id=? AND x.warehouse_id=u.warehouse_id AND x.product_id=u.product_id AND x.is_reserved=TRUE RETURNING x.product_id) " +
+        "SELECT (SELECT COUNT(*) FROM marked)::integer AS changed_rows," +
+        "(SELECT COUNT(*) FROM inventory_reservation_location_items WHERE reservation_id=?)::integer AS total_rows," +
+        "(SELECT COUNT(*) FROM inventory_reservation_location_items WHERE reservation_id=? AND is_reserved=TRUE)::integer AS still_reserved_rows",
+        [id,now,id,id,id]),
+      makeStatement(this.db,
         "INSERT INTO inventory_reservation_events (id, reservation_id, sequence, event_type, from_status, to_status, actor_type, reason, created_at) SELECT ?, r.id, (SELECT COALESCE(MAX(sequence), 0) + 1 FROM inventory_reservation_events WHERE reservation_id = r.id), 'released', 'active', 'released', 'admin', ?, ? FROM inventory_reservations r WHERE r.id = ? AND r.status = 'released' AND r.updated_at = ?",
         [eventId, normalizedReason, now, id, now]),
     ];
@@ -403,6 +413,12 @@ export class PostgresInventoryReservationRepository {
       if (!row) throw new InventoryReservationConflictError("La reserva no existe.");
       validateInventoryReservationTransition(row.status, "released");
       if (!asRows(results[1]).length) throw new InventoryReservationConflictError("La reserva ya no está activa o fue liberada anteriormente.");
+      const locationRelease = asRows(results[2])[0];
+      if (!locationRelease || Number(locationRelease.total_rows) < 1 ||
+          Number(locationRelease.changed_rows) !== Number(locationRelease.total_rows) ||
+          Number(locationRelease.still_reserved_rows) !== 0) {
+        throw new InventoryReservationStockError("No se pudieron liberar todas las reservas de inventario por bodega.");
+      }
     } });
     return this.getReservation(id);
   }
