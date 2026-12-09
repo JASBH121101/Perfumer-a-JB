@@ -135,7 +135,7 @@ test("owner security panel exposes encrypted backup and guarded restore separate
   assert.match(script, /RESTORE PERFUMERIA JB DATABASE/u);
   assert.match(script, /window\.confirm/u);
   assert.match(script, /window\.prompt/u);
-  assert.match(script, /Referencias manuales/u);
+  assert.match(html, /Registro externo manual/u);
   assert.match(script, /api\/admin\/security\/audit/u);
   assert.match(script, /api\/admin\/security\/backups/u);
 });
