@@ -925,7 +925,7 @@ async function handleAdmin(request, url, application, database, now, env) {
       throw new HttpError(500, "backup_creation_failed", error.message || "No se pudo crear el respaldo cifrado.");
     }
   }
-  const securityBackupRestoreMatch = pathname.match(/^\\/api\\/admin\\/security\\/backups\\/([^/]+)\\/restore$/u);
+  const securityBackupRestoreMatch = pathname.match(/^\/api\/admin\/security\/backups\/([^/]+)\/restore$/u);
   if (securityBackupRestoreMatch && request.method === "POST") {
     assertSameOrigin(request, url, env);
     if (session.isOwner !== true) {
