@@ -111,6 +111,18 @@ async function runSample(browser, variant, viewport, iteration) {
   const page = await context.newPage();
   if (variant.useCandidateFiles) await installCandidateStaticFiles(page);
 
+  // Customer reviews are part of the un-deployed Block 11 Worker contract.
+  // Keep this storefront read-performance comparison isolated from that pending
+  // Worker rollout while catalog and product-detail GETs continue hitting staging.
+  await page.route("**/api/catalog/*/reviews", async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json; charset=utf-8",
+      headers: { "cache-control": "no-store" },
+      body: JSON.stringify({ success: true, reviews: [] })
+    });
+  });
+
   // This audit measures public GET/read behavior only. The storefront's optional
   // analytics module emits page_view/product events with POST, so suppress that
   // module in the browser rather than sending telemetry to the staging Worker.
