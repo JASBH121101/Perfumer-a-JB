@@ -139,15 +139,15 @@ test("delivery lifecycle requires committed stock and safe disposition for cance
 
 
 test("order reservation availability subtracts draft transfer holds from aggregate product stock", () => {
-  assert.equal((repository.match(/SUM\\(ls\\.reserved_quantity\\)/gu) || []).length, 2);
-  assert.match(repository, /inventory_location_stock ls WHERE ls\\.product_id = l\\.product_id/u);
-  assert.match(repository, /ORDER BY p\\.id FOR UPDATE/u);
+  assert.equal(repository.split("SUM(ls.reserved_quantity)").length - 1, 2);
+  assert.ok(repository.includes("inventory_location_stock ls WHERE ls.product_id = l.product_id"));
+  assert.ok(repository.includes("ORDER BY p.id FOR UPDATE"));
 });
 
 
 test("accepted combo orders reserve component stock after warehouse transfer holds", () => {
   const createOrderReservation = repository.slice(repository.indexOf("async createForOrder"));
-  assert.match(createOrderReservation, /COALESCE\\(bc\\.component_product_id,oi\\.product_id\\)/u);
-  assert.match(createOrderReservation, /SUM\\(ls\\.reserved_quantity\\)/u);
-  assert.match(createOrderReservation, /inventory_location_stock ls WHERE ls\\.product_id=l\\.product_id/u);
+  assert.ok(createOrderReservation.includes("COALESCE(bc.component_product_id,oi.product_id)"));
+  assert.ok(createOrderReservation.includes("SUM(ls.reserved_quantity)"));
+  assert.ok(createOrderReservation.includes("inventory_location_stock ls WHERE ls.product_id=l.product_id"));
 });
