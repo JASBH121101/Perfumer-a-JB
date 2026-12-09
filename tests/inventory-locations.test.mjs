@@ -50,7 +50,8 @@ test("transfer transitions cannot skip dispatch or repeat terminal actions", () 
 test("receipt reconciles sent, received and missing quantities with a documented reason", () => {
   const planned = [{ productId: "p1", quantity: 4 }, { productId: "p2", quantity: 2 }];
   assert.deepEqual(normalizeInventoryTransferReceipt({ items: null }, planned).items, [
-    { productId: "p1", receivedQuantity: 4 }, { productId: "p2", receivedQuantity: 2 },
+    { productId: "p1", receivedQuantity: 4, missingQuantity: 0, receiptNote: "" },
+    { productId: "p2", receivedQuantity: 2, missingQuantity: 0, receiptNote: "" },
   ]);
   assert.deepEqual(normalizeInventoryTransferReceipt({
     items: [
