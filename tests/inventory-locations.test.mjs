@@ -149,6 +149,12 @@ test("repository persists partial receipt discrepancies inside one validated tra
   const database = createInventoryMockDatabase({
     first: firstRows,
     all: [plannedRows, []],
+    batchResults: [
+      { results: [{ id: "product-1" }] },
+      { meta: { changes: 1 } },
+      { meta: { changes: 1 } },
+      { meta: { changes: 1 } },
+    ],
   });
   const repository = new PostgresInventoryLocationsRepository(database, {
     clock: () => new Date("2026-12-09T17:00:00.000Z"),
@@ -163,9 +169,9 @@ test("repository persists partial receipt discrepancies inside one validated tra
   });
   assert.equal(database.batchCalls.length, 1);
   const queries = database.batchCalls[0];
-  assert.equal(queries.length, 3);
-  assert.match(queries[1].sql, /missing_quantity=\?,receipt_note=\?/u);
-  assert.deepEqual(queries[1].values.slice(0, 3), [3, 1, "Una unidad no llegó"]);
+  assert.equal(queries.length, 4);
+  assert.match(queries[2].sql, /missing_quantity=\?,receipt_note=\?/u);
+  assert.deepEqual(queries[2].values.slice(0, 3), [3, 1, "Una unidad no llegó"]);
 });
 
 test("repository rejects a concurrent dispatch when a reserved stock row changed", async () => {
@@ -178,7 +184,11 @@ test("repository rejects a concurrent dispatch when a reserved stock row changed
       received_by: null,
     }],
     all: [[{ product_id: "product-1", quantity: 2, received_quantity: 0 }]],
-    batchResults: [{ meta: { changes: 0 } }, { meta: { changes: 1 } }],
+    batchResults: [
+      { results: [{ id: "product-1" }] },
+      { meta: { changes: 0 } },
+      { meta: { changes: 1 } },
+    ],
   });
   const repository = new PostgresInventoryLocationsRepository(database);
   await assert.rejects(
@@ -194,6 +204,7 @@ test("repository rolls back a transfer when one reservation cannot be made", asy
   const database = createInventoryMockDatabase({
     all: [[]],
     batchResults: [
+      { results: [{ id: "product-1" }] },
       { meta: { changes: 1 } },
       { meta: { changes: 1 } },
       { meta: { changes: 0 } },
