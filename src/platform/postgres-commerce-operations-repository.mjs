@@ -61,13 +61,22 @@ export class PostgresCommerceOperationsRepository {
     const result = [];
     for (const bundle of bundles) {
       const components = await this.all(
-        "SELECT c.component_product_id AS product_id,c.quantity,c.sort_order,p.name,p.status,p.stock_quantity " +
+        "SELECT c.component_product_id AS product_id,c.quantity,c.sort_order,p.name,p.status,p.stock_quantity, " +
+        "COALESCE((SELECT SUM(ri.quantity) FROM inventory_reservation_items ri " +
+        "JOIN inventory_reservations r ON r.id=ri.reservation_id " +
+        "WHERE ri.product_id=p.id AND r.status='active'),0) AS reserved_quantity " +
         "FROM product_bundle_components c JOIN products p ON p.id=c.component_product_id " +
         "WHERE c.bundle_id=? ORDER BY c.sort_order,p.name",
         [bundle.id]
       );
-      const normalized = components.map(item => ({ productId: String(item.product_id), quantity: Number(item.quantity) }));
-      const stockByProduct = Object.fromEntries(components.map(item => [String(item.product_id), Number(item.stock_quantity)]));
+      const normalized = components.map(item => ({
+        productId: String(item.product_id),
+        quantity: Number(item.quantity),
+      }));
+      const stockByProduct = Object.fromEntries(components.map(item => [
+        String(item.product_id),
+        Math.max(0, Number(item.stock_quantity ?? 0) - Number(item.reserved_quantity ?? 0)),
+      ]));
       result.push({
         id: String(bundle.id),
         bundleProductId: String(bundle.bundle_product_id),
@@ -80,6 +89,8 @@ export class PostgresCommerceOperationsRepository {
           name: String(item.name),
           quantity: Number(item.quantity),
           stockQuantity: Number(item.stock_quantity),
+          reservedQuantity: Number(item.reserved_quantity ?? 0),
+          availableQuantity: Math.max(0, Number(item.stock_quantity ?? 0) - Number(item.reserved_quantity ?? 0)),
           status: String(item.status),
         })),
         availableBundles: calculateBundleStockLimit(normalized, stockByProduct),
