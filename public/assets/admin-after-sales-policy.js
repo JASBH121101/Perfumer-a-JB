@@ -8,6 +8,8 @@ const API_ROOT = API_BASE_URL
   ? new URL(API_BASE_URL.endsWith("/") ? API_BASE_URL : API_BASE_URL + "/")
   : new URL("../api/", import.meta.url);
 let loading = false;
+let policyPermissionChecked = false;
+let canManagePolicy = false;
 
 function setMessage(value, error = false) {
   if (!message) return;
@@ -49,6 +51,17 @@ async function loadPolicy() {
   if (!form || loading) return;
   loading = true;
   try {
+    if (!policyPermissionChecked) {
+      const session = await adminApi("/api/auth/me");
+      canManagePolicy = session.user?.isOwner === true ||
+        (Array.isArray(session.user?.permissions) && session.user.permissions.includes("settings.read"));
+      policyPermissionChecked = true;
+    }
+    const settings = document.querySelector("#after-sales-policy-settings");
+    if (!canManagePolicy) {
+      if (settings) settings.hidden = true;
+      return;
+    }
     const result = await adminApi("/api/admin/after-sales-policy");
     setForm(result.policy || {});
     setMessage(result.policy?.isPublished ? "Política publicada en la tienda." : "Política guardada como borrador.");
