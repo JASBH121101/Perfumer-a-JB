@@ -2992,3 +2992,14 @@
     padding-bottom: calc(112px + env(safe-area-inset-bottom, 0px));
   }
 }
+
+
+/* The home shortcut container must be a grid, not a flex column, so the
+   two-column mobile layout actually takes effect before the fixed nav. */
+@media (max-width: 650px) {
+  .admin-body .home-summary-module-grid.catalog-module-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    align-items: stretch;
+  }
+}
