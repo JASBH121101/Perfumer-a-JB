@@ -1585,3 +1585,14 @@ Este orden es una distribución de trabajo derivada del checkpoint maestro para 
 - Ninguna migración se aplica a Neon desde esta rama. No se escriben datos reales, no se modifican R2, secretos o bindings, no se despliega Pages/Worker y no se fusiona ningún PR sin autorización separada.
 - main permanece intacta. PR #241 sigue abierto en draft y el README de esta rama es el checkpoint de continuidad.
 
+
+
+### CHECKPOINT DE REPARACIÓN — PWA iOS y QA — 2026-12-09
+
+- HEAD anterior auditado: `3bff343f7d03b0273f3194bf5ea0a3f5888c47a8`; workflow JB Expert QA run `48210411595`.
+- Resultado: auditoría de dependencias SUCCESS; contratos/migraciones: 867/868 aprobados. Único fallo: `tests/admin-pwa.test.mjs`, icono iOS `pwa-admin-apple-touch-icon.png` medía 128×128 aunque el HTML y el contrato exigen 180×180.
+- Reparación limitada al recurso PNG: se generó el emblema JB de lujo oscuro con corona discreta en 180×180, conservando el recurso SVG principal y sin cambiar la política de marca. Commit: `8dea75ba2f5e4967ad81be2dac66182f0bc278cd`.
+- El fallo anterior no se considera certificado ni se altera la expectativa del test: el archivo se corrigió para cumplir el contrato real de iOS.
+- **Pendiente:** ejecutar de nuevo el workflow integral sobre el HEAD reparado; confirmar contrato 868/868, Worker dry-run, auditorías Chromium, responsive, accesibilidad, PDF y flujos Admin. Corregir únicamente nuevos jobs fallidos.
+- Las reglas del checkpoint maestro permanecen vinculantes: cobros al cliente únicamente por transferencia, efectivo y contraentrega; contraentrega se habilita cuando la entrega está completada y el dinero se confirma. Las reservas no expiran automáticamente y solo se liberan/comprometen mediante acción administrativa.
+- Sin cambios a `main`, sin merge, sin deploy, sin aplicar migraciones ni escribir en Neon/R2.
