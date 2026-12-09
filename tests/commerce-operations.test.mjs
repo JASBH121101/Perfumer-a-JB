@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {calculateBundleStockLimit,normalizeAfterSalesSettlement,normalizeBundleComponents,transitionAfterSalesCase} from "../src/domain/commerce-operations.mjs";
@@ -18,4 +19,61 @@ test("after-sales state transitions reject illegal jumps",()=>{
 test("after-sales settlement supports cash, transfer and store credit without adding sale payment methods",()=>{
  assert.equal(normalizeAfterSalesSettlement({caseId:"case-1",settlementType:"transfer_refund",amountMinor:1200,currencyCode:"NIO"}).amountMinor,1200);
  assert.throws(()=>normalizeAfterSalesSettlement({caseId:"case-1",settlementType:"card",amountMinor:1200,currencyCode:"NIO"}),TypeError);
+});
+
+
+test("Block 12 repository persists real bundle components and derives availability from component stock", async () => {
+  const repository = await readFile(new URL("../src/platform/postgres-commerce-operations-repository.mjs", import.meta.url), "utf8");
+  assert.match(repository, /SELECT b\.id,b\.bundle_product_id,b\.is_active/u);
+  assert.match(repository, /Math\.floor\(stock\/quantity\)/u);
+  assert.match(repository, /INSERT INTO product_bundle_components/u);
+  assert.match(repository, /product\.status !== "published"/u);
+});
+
+test("After-sales cases are limited to purchased order items and delivered public orders", async () => {
+  const repository = await readFile(new URL("../src/platform/postgres-commerce-operations-repository.mjs", import.meta.url), "utf8");
+  assert.match(repository, /\["delivered","completed"\]\.includes\(String\(order\.status\)\)/u);
+  assert.match(repository, /SELECT product_id,product_name_snapshot AS product_name,quantity FROM public_order_items/u);
+  assert.match(repository, /La cantidad del caso supera la cantidad comprada/u);
+  assert.match(repository, /after_sales_case_items/u);
+  assert.match(repository, /after_sales_case_events/u);
+});
+
+test("After-sales settlements preserve currency, cumulative paid cap and optimistic concurrency", async () => {
+  const repository = await readFile(new URL("../src/platform/postgres-commerce-operations-repository.mjs", import.meta.url), "utf8");
+  assert.match(repository, /La liquidación debe conservar la moneda original/u);
+  assert.match(repository, /alreadySettled \+ settlement\.amountMinor > Number\(paid\?\.total \?\? 0\)/u);
+  assert.match(repository, /validateResults\(results\)/u);
+  assert.match(repository, /CommerceOperationsConflictError/u);
+});
+
+test("Block 12 Worker Admin routes require an authenticated session and protect every mutation with same-origin validation", async () => {
+  const worker = await readFile(new URL("../src/worker/index.mjs", import.meta.url), "utf8");
+  const start = worker.indexOf("async function handleAdmin(");
+  const end = worker.indexOf("\nasync function handleRequest(", start);
+  const admin = worker.slice(start, end);
+  assert.match(admin, /const session = await requireAdmin\(request, database, now\)/u);
+  for (const route of [
+    'pathname === "/api/admin/commerce-operations/bundles" && request.method === "POST"',
+    'commerceBundleStatusMatch && request.method === "PATCH"',
+    'pathname === "/api/admin/after-sales-cases" && request.method === "POST"',
+    'afterSalesCaseMatch && request.method === "PATCH"',
+  ]) {
+    const index = admin.indexOf(route);
+    assert.ok(index >= 0, "Missing Block 12 route: " + route);
+    const guard = admin.indexOf("assertSameOrigin(request, url, env)", index);
+    const nextRoute = admin.indexOf("\\n  if (", index + route.length);
+    assert.ok(guard > index && (nextRoute < 0 || guard < nextRoute), "Write route lacks same-origin validation: " + route);
+  }
+  assert.match(admin, /after_sales_case_conflict/u);
+});
+
+test("Block 12 Admin module is loaded and pre-cached for offline shell assets", async () => {
+  const html = await readFile(new URL("../public/admin/index.html", import.meta.url), "utf8");
+  const sw = await readFile(new URL("../public/admin/sw.js", import.meta.url), "utf8");
+  const module = await readFile(new URL("../public/assets/admin-commerce-operations.js", import.meta.url), "utf8");
+  assert.match(html, /admin-commerce-operations\.js\?v=20261209-commerce-operations-v1/u);
+  assert.match(sw, /"\/assets\/admin-commerce-operations\.js"/u);
+  assert.match(module, /commerce-operations-panel/u);
+  assert.match(module, /commerce-after-sales-form/u);
 });
