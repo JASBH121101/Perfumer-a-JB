@@ -28,6 +28,7 @@ test("Admin manifest defines a standalone application and app-scoped entry point
 
 test("iOS home-screen icon is a valid 180x180 PNG with standalone web-app metadata", () => {
   assert.equal(appleTouchIcon.toString("hex", 0, 8), "89504e470d0a1a0a");
+  assert.ok(appleTouchIcon.length > 1024, "The icon must be stored as PNG bytes, not a Base64 text file");
   assert.equal(appleTouchIcon.readUInt32BE(16), 180);
   assert.equal(appleTouchIcon.readUInt32BE(20), 180);
   assert.match(adminHtml, /name="apple-mobile-web-app-capable" content="yes"/);
