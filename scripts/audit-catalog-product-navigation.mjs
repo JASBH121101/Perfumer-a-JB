@@ -120,7 +120,7 @@ try {
   });
   page.on("request", request => {
     const url = new URL(request.url());
-    if (request.method() === "GET" && /^\\/api\\/catalog\\/[^/]+\\/reviews$/u.test(url.pathname)) {
+    if (request.method() === "GET" && /^\/api\/catalog\/[^/]+\/reviews$/u.test(url.pathname)) {
       report.syntheticReviewRequests.push({ method: request.method(), path: url.pathname });
     }
     if (url.pathname.startsWith("/api/") && request.method() !== "GET" &&
@@ -135,7 +135,7 @@ try {
   page.on("response", response => {
     const request = response.request();
     const url = new URL(response.url());
-    if (request.method() === "GET" && /^\\/api\\/catalog\\/[^/]+\\/reviews$/u.test(url.pathname)) {
+    if (request.method() === "GET" && /^\/api\/catalog\/[^/]+\/reviews$/u.test(url.pathname)) {
       report.syntheticReviewResponses.push({ status: response.status(), path: url.pathname });
     }
     if (request.method() === "POST" && url.pathname === "/api/analytics/events") {
@@ -167,7 +167,7 @@ try {
       });
       return;
     }
-    const publicReviewsMatch = url.pathname.match(/^\\/api\\/catalog\\/([^/]+)\\/reviews$/u);
+    const publicReviewsMatch = url.pathname.match(/^\/api\/catalog\/([^/]+)\/reviews$/u);
     if (publicReviewsMatch) {
       const slug = decodeURIComponent(publicReviewsMatch[1]);
       if (!products.some(product => product.slug === slug)) {
