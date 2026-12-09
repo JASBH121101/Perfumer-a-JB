@@ -1097,6 +1097,35 @@
             <p id="remember-session-setting-message" class="form-message" role="status" aria-live="polite"></p>
           </section></div>
         </section>
+
+          <div class="admin-settings-grid admin-security-management-grid">
+            <section id="admin-security-management" class="admin-card admin-security-card" aria-labelledby="admin-security-audit-title" hidden>
+              <div class="card-heading">
+                <div><p class="eyebrow">CONTROL DE ACCESO</p><h2 id="admin-security-audit-title">Registro de seguridad</h2></div>
+                <button id="admin-security-refresh" class="button button-outline" type="button">Actualizar</button>
+              </div>
+              <p class="muted">Eventos de acceso permitido o denegado y acciones administrativas sensibles.</p>
+              <div id="admin-security-audit-list" aria-live="polite"><p class="muted">Cargando eventos…</p></div>
+            </section>
+            <section class="admin-card admin-security-card" aria-labelledby="admin-backup-register-title">
+              <div class="card-heading"><div><p class="eyebrow">REGISTRO MANUAL</p><h2 id="admin-backup-register-title">Bitácora de respaldos</h2></div></div>
+              <p class="muted">Este registro documenta respaldos realizados fuera del panel. No crea copias en Neon o R2 ni ejecuta restauraciones.</p>
+              <form id="security-backup-register-form" class="form-grid">
+                <label>Proveedor
+                  <select name="provider" required>
+                    <option value="neon">Neon PostgreSQL</option>
+                    <option value="cloudflare-r2">Cloudflare R2</option>
+                    <option value="cloudflare-pages">Cloudflare Pages</option>
+                    <option value="cloudflare-worker">Cloudflare Worker</option>
+                    <option value="other">Otro</option>
+                  </select>
+                </label>
+                <label>Referencia / identificador<input name="reference" required minlength="3" maxlength="300" placeholder="ID de snapshot o referencia verificable"></label>
+                <div class="field-wide"><button class="button button-dark" type="submit">Registrar referencia</button><p id="security-backup-message" class="form-message" role="status" aria-live="polite"></p></div>
+              </form>
+              <div id="security-backup-list" aria-live="polite"><p class="muted">Cargando respaldos…</p></div>
+            </section>
+          </div>
         <section class="admin-operation-view" data-operation-view="contacts" hidden role="region" aria-labelledby="settings-contacts-title">
           <header class="admin-operation-subview-heading"><button class="button button-outline admin-operation-back" type="button" data-operation-back aria-label="Volver al menú de Ajustes">← Volver</button><div><p class="eyebrow">AJUSTES</p><h2 id="settings-contacts-title">WhatsApp y contactos</h2></div></header>
           <div class="admin-settings-grid"><details class="admin-settings-details">
@@ -1220,6 +1249,7 @@
   <script type="module" src="../assets/admin-public-orders.js?v=20261209-payments-receipts-v4"></script>
   <script type="module" src="../assets/admin-after-sales-policy.js?v=20261209-after-sales-policy-v1"></script>
 <script type="module" src="../assets/admin-staff-management.js?v=20261209-staff-roles-v4"></script>
+  <script type="module" src="../assets/admin-security-management.js?v=20261209-security-registry-v1"></script>
   <script type="module" src="../assets/admin-customer-reviews.js?v=20261209-review-moderation-v1"></script>
 </body>
 </html>
