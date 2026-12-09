@@ -231,3 +231,11 @@ test("Public-order detail refreshes delivery quote selectors after rendering the
   assert.match(deliverySettingsModule, /export const deliverySettings = \{[\s\S]*?refreshQuoteSelectors,/u);
   assert.match(publicOrdersModule, /admin-delivery-settings\.js\?v=20261209-delivery-settings-v4/u);
 });
+
+
+test("Admin mobile inbox transition audit inspects the status API response before checking the refreshed badge", () => {
+  assert.match(audit, /page\.waitForResponse\(response => \{/u);
+  assert.match(audit, /Order status API rejected/u);
+  assert.match(audit, /Order status API response did not persist/u);
+  assert.match(audit, /Admin detail did not refresh/u);
+});

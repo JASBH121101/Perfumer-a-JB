@@ -1586,3 +1586,14 @@ Sobre el HEAD de código `c9a3565d272df3b150ff768dd2144c34b5c7977b`, JB Expert Q
 - Corrección: alinear la aserción al import v4, sin alterar la implementación ni eliminar comprobaciones.
 - **Pendiente:** repetir el workflow integral sobre el nuevo HEAD; Bloque 9 permanece sin certificar hasta SUCCESS final.
 - Sin merge, sin deploy, sin migraciones aplicadas, sin escrituras Neon/R2 y sin cambios a `main`.
+
+
+#### CHECKPOINT — Bloque 9 / diagnóstico reforzado del cambio de estado — 2026-12-09
+
+- HEAD evaluado: `a6621f50aa6ca2b7014e7644f09dcac94acd9a44`.
+- JB Expert QA run `48218334518`: **FAILURE** exclusivamente en `Auditoría funcional móvil Admin — navegación, formularios, exportaciones y sesión`; la suite Node pasó **857/857**. Chromium comparativo, catálogo responsive/accesibilidad, Admin responsive/accesibilidad, matriz de ocho módulos, navegación fija, PWA/offline y configuración sintética terminaron SUCCESS. La medición real de storefront quedó SKIPPED por ser evento push.
+- El recorrido móvil registró 53 comprobaciones, `checksFailed: 0`, `runtimeErrors: []` y exportaciones PDF/JSON/CSV válidas, pero agotó 10 segundos esperando que el badge cambiara a “En revisión” en `submitInboxTransition()`.
+- El log anterior no imprimía el status/body de la transición PATCH, por lo que todavía no permite distinguir entre rechazo del preview y fallo al refrescar el detalle. No declarar causa raíz sin esa evidencia.
+- **Instrumentación aplicada:** el auditor ahora espera la respuesta PATCH de estado, valida HTTP 200 y `order.status`, y, si la API responde correctamente pero la interfaz no refresca, adjunta el badge y el detalle real al error. Se agrega prueba contractual para esa instrumentación.
+- **Siguiente paso:** ejecutar de nuevo el workflow integral y reparar el motivo exacto revelado por la respuesta. Bloque 9 sigue ABIERTO / NO CERTIFICADO.
+- Sin merge, sin deploy, sin aplicar migraciones a Neon, sin escrituras R2, sin cambios a secretos/bindings ni a `main`.

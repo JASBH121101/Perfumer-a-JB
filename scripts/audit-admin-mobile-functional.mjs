@@ -1199,12 +1199,33 @@ try{
       "Expected transition "+toStatus+" is unavailable. Current order detail: "+(await page.locator("#public-order-detail").innerText())+"; options: "+availableStatuses.join(","));
     await page.locator(selectSelector).selectOption(toStatus);
     await page.locator(formSelector+' [name="reason"]').fill(reason);
+    const statusResponsePromise = page.waitForResponse(response => {
+      const request = response.request();
+      const responsePath = new URL(response.url()).pathname;
+      return request.method() === "PATCH" &&
+        responsePath.startsWith("/api/admin/public-orders/") && responsePath.endsWith("/status");
+    }, { timeout: 10000 });
     await page.locator(formSelector+' button[type="submit"]').click();
-    await page.waitForFunction(expected=>{
-      const detail=document.querySelector("#public-order-detail");
-      const badge=detail?.querySelector(".public-order-status");
-      return badge?.textContent.trim()===expected;
-    },label,{timeout:10000});
+    const statusResponse = await statusResponsePromise;
+    const statusPayload = await statusResponse.json().catch(() => ({}));
+    assert.equal(
+      statusResponse.status(),
+      200,
+      "Order status API rejected "+toStatus+" (HTTP "+statusResponse.status()+"): "+String(statusPayload.message || statusPayload.error || "sin mensaje")
+    );
+    assert.equal(statusPayload.order?.status, toStatus,
+      "Order status API response did not persist "+toStatus+". Response: "+JSON.stringify(statusPayload));
+    try {
+      await page.waitForFunction(expected=>{
+        const detail=document.querySelector("#public-order-detail");
+        const badge=detail?.querySelector(".public-order-status");
+        return badge?.textContent.trim()===expected;
+      },label,{timeout:10000});
+    } catch {
+      const actual = await page.locator("#public-order-detail .public-order-status").first().innerText().catch(() => "(sin badge)");
+      const detail = await page.locator("#public-order-detail").innerText().catch(() => "(sin detalle)");
+      throw new Error("Order status API succeeded but Admin detail did not refresh. Expected "+label+", actual badge "+actual+". Detail: "+detail.slice(0,1200));
+    }
     await page.locator(formSelector).waitFor({state:"visible"}).catch(()=>{});
   };
   const submitDeliveryTransition=async(toStatus,reason,publicMessage,label)=>{
