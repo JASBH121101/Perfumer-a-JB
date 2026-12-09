@@ -240,3 +240,17 @@ test("Admin delivery settings exposes zone and carrier CRUD while preserving ina
   assert.match(adminHtml, /id="delivery-carrier-form"/u);
   assert.match(adminHtml, /id="delivery-settings"/u);
 });
+
+
+test("Dynamically rendered public-order status forms submit through their own handler after detail replacement", async () => {
+  const ordersSource = await readFile(new URL("../public/assets/admin-public-orders.js", import.meta.url), "utf8");
+  const formCreate = ordersSource.indexOf('form.id = "public-order-status-form"');
+  const directHandler = ordersSource.indexOf('form.addEventListener("submit"', formCreate);
+  const transition = ordersSource.indexOf("await transitionOrder(form)", directHandler);
+  assert.ok(formCreate >= 0, "The order detail must render the status form");
+  assert.ok(directHandler > formCreate, "The dynamically created status form must own its submit listener");
+  assert.ok(transition > directHandler, "The direct handler must execute the validated status transition");
+  assert.match(ordersSource.slice(directHandler, transition + 100), /event\.preventDefault\(\)/u);
+  assert.match(ordersSource.slice(directHandler, transition + 100), /event\.stopPropagation\(\)/u);
+  assert.doesNotMatch(ordersSource, /if \(event\.target\.id === "public-order-status-form"\)/u);
+});

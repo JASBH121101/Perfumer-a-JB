@@ -3,8 +3,10 @@ import assert from "node:assert/strict";
 import { PostgresPublicOrderRepository, PublicOrderProductError } from "../src/platform/postgres-public-order-repository.mjs";
 
 class FakeDatabase {
-  constructor(products = []) {
+  constructor(products = [], { activeBundles = [], bundleComponents = [] } = {}) {
     this.products = products;
+    this.activeBundles = activeBundles;
+    this.bundleComponents = bundleComponents;
     this.orders = [];
     this.items = [];
     this.events = [];
@@ -35,6 +37,14 @@ class FakeDatabase {
     return null;
   }
   all(sql, values) {
+    if (sql.includes("FROM product_bundles WHERE is_active=TRUE")) {
+      const ids = values.map(String);
+      return this.activeBundles.filter(row => ids.includes(String(row.bundle_product_id)));
+    }
+    if (sql.includes("FROM product_bundle_components bc JOIN products p")) {
+      const ids = values.map(String);
+      return this.bundleComponents.filter(row => ids.includes(String(row.bundle_id)));
+    }
     if (sql.includes("FROM products p INNER JOIN product_prices")) {
       const ids = values.slice(0, -1).map(String);
       const currency = values.at(-1);
@@ -199,6 +209,32 @@ test("public order accepts explicit on-order products without pretending to rese
   assert.equal(order.status, "received");
   assert.equal(db.orders.length, 1);
   assert.equal(db.products[0].stock_quantity, 0);
+});
+
+test("public combo orders use component stock after active reservations", async () => {
+  const productRow = product({ id:"bundle-product",sku:"DUO-1",name:"Dúo JB",stock_quantity:0 });
+  const config = {
+    activeBundles:[{bundle_id:"bundle-1",bundle_product_id:"bundle-product"}],
+    bundleComponents:[{
+      bundle_id:"bundle-1",component_product_id:"component-1",quantity:2,
+      stock_quantity:5,reserved_quantity:1,
+    }],
+  };
+  const db = new FakeDatabase([productRow],config);
+  const order = await new PostgresPublicOrderRepository(db).createOrder(request({
+    items:[{productId:"bundle-product",quantity:2}],
+  }));
+  assert.equal(order.items[0].productId,"bundle-product");
+  assert.equal(db.orders.length,1);
+
+  const insufficient = new FakeDatabase([productRow],config);
+  await assert.rejects(
+    new PostgresPublicOrderRepository(insufficient).createOrder(request({
+      items:[{productId:"bundle-product",quantity:3}],
+    })),
+    PublicOrderProductError,
+  );
+  assert.equal(insufficient.orders.length,0);
 });
 
 test("public order rejects invalid customer data and unsupported currency before persistence", async () => {

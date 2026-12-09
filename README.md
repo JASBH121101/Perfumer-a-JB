@@ -1889,3 +1889,14 @@ Sobre el HEAD de código `c9a3565d272df3b150ff768dd2144c34b5c7977b`, JB Expert Q
 - La recertificación incluyó únicamente un cambio de diagnóstico en `scripts/audit-admin-mobile-functional.mjs` para capturar la condición del formulario si volvía a faltar la petición PATCH de estado. La prueba final pasó en **69/69** y registró las transiciones PATCH esperadas; no se relajaron aserciones ni se modificó el comportamiento de producto en esa reparación.
 - Migraciones `0028_customer_engagement.sql` y `0032_customer_addresses.sql`: versionadas y **NO aplicadas a Neon**. Sin merge a `main`, sin deploy, sin escrituras R2/Neon ni cambios a secretos/bindings.
 - **Estado final: BLOQUE 11 CERRADO Y CERTIFICADO sobre el árbol combinado 10→11.** La siguiente etapa es reconciliar y certificar el Bloque 12 contra este HEAD; no reutilizar la certificación individual de otra base.
+
+#### CHECKPOINT — Bloque 12 / reconciliación sobre el Bloque 11 certificado — 2026-12-09
+
+- Base del árbol: Bloque 11 certificado, README actualizado en `74ff6069675b44ded5a6992d350cc72335a9808b`; código probado en `8453a54cf68d97f4ac08c235c78b06759ee59c4a`.
+- Se incorpora el alcance del Bloque 12: combos con cálculo/reserva de existencias por componentes, gestión administrativa de combos, casos de devolución/cambio/reembolso, transiciones posventa y liquidaciones. Se conservan las cuentas, historial, direcciones, favoritos, reseñas y correcciones PWA/visuales del Bloque 11.
+- Reconciliación manual de rutas compartidas: Admin HTML, Service Worker/cache y CSS móvil preservan la versión certificada del Bloque 11 y agregan los controles del Bloque 12; Worker incorpora endpoints autenticados de combos/posventa; la auditoría móvil incorpora fixtures GET sintéticas de solo lectura.
+- Se incorpora el manejador `submit` directo al formulario de estado de pedido creado dinámicamente, acompañado por una prueba de regresión, para que el cambio de estado no dependa de delegación sobre un panel reemplazado.
+- El Service Worker pasa a `perfumeria-jb-admin-shell-v78` e incluye en precache el módulo de moderación de reseñas y el nuevo módulo de combos/posventa.
+- Se conserva la migración `0029_combos_after_sales_cases.sql` como archivo versionado y sin aplicación a Neon. Pruebas y repositorios actualizados para disponibilidad de combos e inventario por componentes.
+- **Estado: INTEGRACIÓN DEL CÓDIGO APLICADA; JB Expert QA integral del árbol combinado PENDIENTE.** No reutilizar la certificación individual del SHA `c1d15bc57390097b8befa4395208d5f320630202` como certificación del árbol 10→11→12.
+- Sin merge a `main`, sin deploy, sin migraciones aplicadas, sin escrituras Neon/R2 ni cambios a secrets/bindings.

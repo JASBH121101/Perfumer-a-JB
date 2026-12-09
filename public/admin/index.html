@@ -379,6 +379,59 @@
           </form>
           <p id="after-sales-policy-message" class="form-message" role="status" aria-live="polite"></p>
         </details>
+<details id="commerce-operations" class="admin-card commerce-operations">
+          <summary><strong>Combos y posventa</strong><span class="muted">Componentes, disponibilidad, devoluciones y liquidaciones</span></summary>
+          <div class="commerce-operations-toolbar">
+            <p class="muted">La disponibilidad de cada combo se calcula con base en el componente que tenga menos unidades posibles. Los cambios y reembolsos quedan ligados a la venta original.</p>
+            <button id="commerce-operations-refresh" class="button button-outline" type="button">Actualizar gestión</button>
+          </div>
+          <div class="commerce-operations-grid">
+            <section class="commerce-operations-panel">
+              <header><p class="eyebrow">INVENTARIO POR COMPONENTES</p><h3>Configurar combo</h3></header>
+              <form id="commerce-bundle-form" class="stack-form">
+                <label>Producto que representa el combo
+                  <select id="commerce-bundle-product" name="bundleProductId" required>
+                    <option value="">Cargando productos…</option>
+                  </select>
+                </label>
+                <fieldset class="commerce-component-fieldset">
+                  <legend>Componentes incluidos</legend>
+                  <div id="commerce-component-options" class="commerce-component-options"><p class="muted">Cargando productos…</p></div>
+                </fieldset>
+                <button class="button button-dark" type="submit">Guardar combo</button>
+              </form>
+              <div id="commerce-bundle-list" class="commerce-operation-list" aria-live="polite"><p class="muted">Cargando combos…</p></div>
+            </section>
+            <section class="commerce-operations-panel">
+              <header><p class="eyebrow">ATENCIÓN POSVENTA</p><h3>Registrar devolución o cambio</h3></header>
+              <form id="commerce-after-sales-form" class="stack-form">
+                <label>Pedido entregado
+                  <select id="commerce-after-sales-order" name="publicOrderId" required>
+                    <option value="">Cargando pedidos entregados…</option>
+                  </select>
+                </label>
+                <label>Tipo de gestión
+                  <select name="caseType" required>
+                    <option value="return">Devolución</option>
+                    <option value="exchange">Cambio</option>
+                    <option value="refund">Reembolso</option>
+                  </select>
+                </label>
+                <fieldset class="commerce-component-fieldset">
+                  <legend>Artículos y cantidades</legend>
+                  <div id="commerce-after-sales-items" class="commerce-component-options"><p class="muted">Seleccioná un pedido entregado.</p></div>
+                </fieldset>
+                <label>Motivo<textarea name="reason" rows="2" minlength="3" maxlength="1000" required></textarea></label>
+                <button class="button button-dark" type="submit">Registrar caso</button>
+              </form>
+            </section>
+          </div>
+          <section class="commerce-after-sales-history">
+            <header><p class="eyebrow">SEGUIMIENTO Y FINANZAS</p><h3>Casos posventa</h3></header>
+            <div id="commerce-after-sales-list" class="commerce-operation-list" aria-live="polite"><p class="muted">Cargando casos…</p></div>
+          </section>
+          <p id="commerce-operations-message" class="form-message" role="status" aria-live="polite"></p>
+        </details>
         <div class="public-orders-toolbar">
           <label>Filtrar por estado
             <select id="public-orders-status-filter" aria-label="Filtrar pedidos por estado">
@@ -1194,5 +1247,6 @@
   <script type="module" src="../assets/admin-public-orders.js?v=20261209-payments-receipts-v4"></script>
   <script type="module" src="../assets/admin-after-sales-policy.js?v=20261209-after-sales-policy-v1"></script>
 <script type="module" src="../assets/admin-customer-reviews.js?v=20261209-review-moderation-v1"></script>
+<script type="module" src="../assets/admin-commerce-operations.js?v=20261209-commerce-ops-v1"></script>
 </body>
 </html>

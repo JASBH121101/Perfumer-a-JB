@@ -105,16 +105,53 @@ export class PostgresPublicOrderRepository {
     if (products.size !== requestedItems.length) {
       throw new PublicOrderProductError("Uno o más productos ya no están publicados o no tienen precio en la moneda seleccionada.");
     }
+    const requestedProductIds = requestedItems.map(item => item.productId);
+    const activeBundles = await this.queryAll(
+      "SELECT id AS bundle_id,bundle_product_id FROM product_bundles WHERE is_active=TRUE AND bundle_product_id IN (" +
+        requestedProductIds.map(() => "?").join(",") + ")",
+      requestedProductIds,
+    );
+    const activeBundleByProduct = new Map(activeBundles.map(bundle => [String(bundle.bundle_product_id),String(bundle.bundle_id)]));
+    const bundleIds = [...activeBundleByProduct.values()];
+    for (const [productId, product] of products) product.bundle_id = activeBundleByProduct.get(productId) ?? null;
+    const bundleComponents = bundleIds.length ? await this.queryAll(
+      "SELECT bc.bundle_id,bc.component_product_id,bc.quantity,p.stock_quantity," +
+      "COALESCE((SELECT SUM(ri.quantity) FROM inventory_reservation_items ri " +
+      "JOIN inventory_reservations ar ON ar.id=ri.reservation_id WHERE ri.product_id=p.id AND ar.status='active'),0) AS reserved_quantity " +
+      "FROM product_bundle_components bc JOIN products p ON p.id=bc.component_product_id " +
+      "WHERE bc.bundle_id IN (" + bundleIds.map(() => "?").join(",") + ")",
+      bundleIds,
+    ) : [];
+    const componentsByBundle = new Map();
+    for (const component of bundleComponents) {
+      const key = String(component.bundle_id);
+      if (!componentsByBundle.has(key)) componentsByBundle.set(key, []);
+      componentsByBundle.get(key).push({
+        quantity:Number(component.quantity),
+        available:Math.max(0,Number(component.stock_quantity??0)-Number(component.reserved_quantity??0)),
+      });
+    }
 
     const items = requestedItems.map(requested => {
       const product = products.get(requested.productId);
-      const availability = resolveCatalogAvailability({
-        attributes: parseObject(product.attributes_json, "product attributes"),
-        stockQuantity: product.stock_quantity,
-      });
-      const stock = Number(product.stock_quantity);
-      if (availability === "out_of_stock" || (availability === "available" && Number.isFinite(stock) && stock < requested.quantity)) {
-        throw new PublicOrderProductError("No hay existencias suficientes de " + product.name + ". Actualizá el catálogo antes de enviar la solicitud.");
+      if (product.bundle_id) {
+        const components = componentsByBundle.get(String(product.bundle_id)) ?? [];
+        if (!components.length) {
+          throw new PublicOrderProductError("El combo " + product.name + " no tiene componentes activos configurados.");
+        }
+        const availableCombos = Math.min(...components.map(component => Math.floor(component.available / component.quantity)));
+        if (availableCombos < requested.quantity) {
+          throw new PublicOrderProductError("No hay existencias suficientes de los componentes para armar " + product.name + ".");
+        }
+      } else {
+        const availability = resolveCatalogAvailability({
+          attributes: parseObject(product.attributes_json, "product attributes"),
+          stockQuantity: product.stock_quantity,
+        });
+        const stock = Number(product.stock_quantity);
+        if (availability === "out_of_stock" || (availability === "available" && Number.isFinite(stock) && stock < requested.quantity)) {
+          throw new PublicOrderProductError("No hay existencias suficientes de " + product.name + ". Actualizá el catálogo antes de enviar la solicitud.");
+        }
       }
       return {
         productId: String(product.id),
