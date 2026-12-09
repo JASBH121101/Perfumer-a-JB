@@ -113,6 +113,8 @@ test("Worker enforces RBAC before routes and persists security denials", async (
   assert.match(worker, /createEncryptedDatabaseBackup/u);
   assert.match(worker, /restoreEncryptedDatabaseBackup/u);
   assert.match(worker, /backup_restore_owner_required/u);
+  assert.match(worker, /backup_create_owner_required/u);
+  assert.match(worker, /admin\.mutation_succeeded/u);
   assert.match(worker, /RESTORE PERFUMERIA JB DATABASE/u);
   assert.match(worker, /preRestoreSnapshotSaved: true/u);
   assert.match(worker, /backup\.restored/u);
