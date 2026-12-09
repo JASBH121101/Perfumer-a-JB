@@ -323,7 +323,7 @@ export class PostgresInventoryLocationsRepository {
           "UPDATE inventory_transfer_items SET received_quantity=?,missing_quantity=?,receipt_note=? " +
           "WHERE transfer_id=? AND product_id=? AND quantity=?",
           [item.receivedQuantity, item.missingQuantity, item.receiptNote, id, item.productId,
-            Number(plannedItems.find(row => String(row.product_id) === item.productId)?.quantity)]);
+            Number(plannedItems.find(row => String(row.product_id) === item.productId)?.quantity)]));
       }
       statements.push(transitionStatement());
     } else {
