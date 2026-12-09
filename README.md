@@ -1716,3 +1716,13 @@ Sobre el HEAD de código `c9a3565d272df3b150ff768dd2144c34b5c7977b`, JB Expert Q
 - Alineación aplicada: las tres expectativas se actualizaron a `v77`, sin retirar verificaciones de precache ni de rotación del shell. Commits: `55354c18b9590cac06362ee23b4752558ac3496e`, `7f44131b3ad21b66d44fb0b8bd70fe8cd5b44ff7`, `81b2823f7b18ecd489c32e5f23491f1fe2978b64`.
 - **Estado:** Bloque 10 sigue NO CERTIFICADO. La ejecución integral #3203 corresponde al HEAD anterior a la alineación de los tres contratos. La recertificación debe ejecutarse sobre el HEAD que contiene esos cambios y confirmar que no quedan otras aserciones v75 obsoletas.
 - No merge, deploy, migraciones aplicadas a Neon, escrituras R2 ni cambios a `main`.
+
+
+#### CHECKPOINT — Bloque 10 / contratos de versión CSS y PWA alineados — 2026-12-09
+
+- JB Expert QA #3227 / run `48333282473` llegó a la suite de contratos y detectó 9 aserciones heredadas que aún exigían la URL CSS `admin-mobile-pwa.css?v=20261208-admin-orders-v1`; el shell y la hoja ya estaban versionados en v77 / `20261209-admin-qa-remediation-v2`.
+- Las fallas estaban en: `admin-compact-organization`, `admin-content-height-compact`, `admin-dashboard-inventory-blocks34`, `admin-mobile-responsive`, `admin-product-form-ergonomics`, `admin-pwa`, `admin-text-field-cleanup`, `finance-date-presentation` y `suppliers-procurement`.
+- Se actualizaron las expectativas a la URL CSS v2, manteniendo intactas las verificaciones de comportamiento y caché. Últimos commits de alineación: `5e28ac4cf5055296b3dfdc75d4f9407c56df8028`, `8dcacad441a473ea20a9a1ad73e097f6512aff24`, `2a950e0b87bc85860478895fd1dabe73a34a879a`, `42d5dcbc90ecbe2d535eb66a1a111b5626a38547`, `fb5538bc62ec1626175a2784bb057d4e30f0b2ea`, `7723b43c47799666125829c7752b1de48e9fc1fc`, `3ff1acd0f99ccf647676c91abe44cc5975a81a10`, `b795e1d3e97e6eeffd42efe33b685c7eea365357`, `a83596bfd5357b381b402099edff9263a48e68a6`.
+- Product Image Framing run `48333282528`: **SUCCESS**. Production API smoke run `48333282577`: **SUCCESS**. JB Expert QA run `48333282473`: **FAILURE** en contratos, antes de Worker dry-run y Chromium; por tanto, todavía no hay una nueva auditoría visual que certifique la reparación de contraste/solapamiento.
+- **Estado: NO CERTIFICADO.** HEAD funcional con correcciones CSS/PWA y contratos alineados: `a83596bfd5357b381b402099edff9263a48e68a6`. Se requiere una nueva ejecución integral sobre este HEAD; no reutilizar el resultado fallido anterior.
+- Sin merge, deploy, aplicación de migraciones a Neon, escrituras R2 ni cambios a `main`.
