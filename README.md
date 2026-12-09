@@ -1467,3 +1467,12 @@ Sobre el HEAD de código `c9a3565d272df3b150ff768dd2144c34b5c7977b`, JB Expert Q
 
 **Protecciones:** PR #239 permanece abierta en draft y sin merge; este bloque tampoco se fusiona ni despliega. Migración `0025` NO aplicada a Neon; no se realizaron escrituras en Neon/R2, cambios en `main`, secretos ni bindings. No se activaron proveedores de pago ni servicios con costo.
 
+#### CHECKPOINT — Bloque 9 / primer QA, causa raíz y reparación de fechas — 2026-12-09
+
+- JB Expert QA PR run `48200934968`, sobre HEAD `b62fe5550e3d2c65d9904514030089e46bb139dc`: job independiente de dependencias **SUCCESS**; job estático/visual **FAILURE** en el step `Ejecutar pruebas de contrato y migración`.
+- Resultado de Node: **850 PASS / 1 FAIL**. El único fallo fue `tests/admin-date-format.test.mjs`: el test exige que todos los controles de fecha Admin usen el formato explícito DD/MM/AAAA y prohíbe `type="date"`. La causa fue que los dos filtros nuevos de conciliación se añadieron con controles HTML nativos `type="date"`, rompiendo la convención existente.
+- Reparación aplicada: ambos filtros usan `data-date-format="dmy"`, el módulo Admin comparte `setDayFirstDateInputValue` y `readDayFirstDateInputValue`, y el contrato de fechas ahora cuenta los diez controles y valida los dos nuevos filtros. Commits: `e461ffd`, `8cd4619`, `aeaff58`.
+- Product Image Framing run asociado al SHA anterior: **SUCCESS**. Production API smoke run asociado al SHA anterior: **SUCCESS**. Esos checks se conservan como evidencia de ese SHA; falta repetirlos sobre el HEAD reparado.
+- La suite no se declara aprobada todavía. Esperar la nueva ejecución del job principal y comprobar que Node contracts, Worker dry-run y los pasos visuales/funcionales restantes terminan. Si aparece otro fallo, corregir solo su causa y repetir la suite afectada.
+
+**Protecciones:** PR #240 sigue en draft, sin merge. Migración `0025` no aplicada a Neon; sin despliegue, escrituras en Neon/R2, cambios de `main`, secretos ni bindings.
