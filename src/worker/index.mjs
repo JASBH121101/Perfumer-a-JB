@@ -7,7 +7,7 @@ import { PostgresOrderDeliveryRepository, DeliveryConflictError } from "../platf
 import { PostgresPublicOrderPaymentRepository, PublicOrderPaymentConflictError } from "../platform/postgres-public-order-payment-repository.mjs";
 import { PostgresAfterSalesPolicyRepository } from "../platform/postgres-after-sales-policy-repository.mjs";
 import { PostgresCustomerEngagementRepository } from "../platform/postgres-customer-engagement-repository.mjs";
-import { PostgresCommerceOperationsRepository } from "../platform/postgres-commerce-operations-repository.mjs";
+import { PostgresCommerceOperationsRepository, CommerceOperationsConflictError } from "../platform/postgres-commerce-operations-repository.mjs";
 import { normalizeReviewSubmission, transitionReviewModeration, normalizeCustomerAddress } from "../domain/customer-engagement.mjs";
 import { InventoryStockConflictError } from "../domain/inventory-errors.mjs";
 import { NeonDatabase } from "../platform/neon-database.mjs";
@@ -695,6 +695,7 @@ async function handleAdmin(request, url, application, database, now, env) {
       return json({ success: true, case: item });
     } catch (error) {
       if (error instanceof HttpError) throw error;
+      if (error instanceof CommerceOperationsConflictError) throw new HttpError(409, "after_sales_case_conflict", error.message);
       if (error instanceof TypeError) throw new HttpError(400, "invalid_after_sales_case_transition", error.message);
       throw error;
     }
