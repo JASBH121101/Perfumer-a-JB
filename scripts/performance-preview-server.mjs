@@ -1139,7 +1139,7 @@ const server = createServer(async (request, response) => {
           const paidMinor = current.filter(item => item.status === "received").reduce((sum, item) => sum + Number(item.amountMinor), 0);
           if (!Number.isSafeInteger(amountMinor) || amountMinor < 1) throw new TypeError("El importe debe ser un entero positivo en unidades menores.");
           if (currencyCode !== order.currencyCode) throw new TypeError("La moneda debe coincidir con el pedido.");
-          if (!["cash", "transfer", "card", "other"].includes(paymentMethod)) throw new TypeError("El método de pago no es válido.");
+          if (!["transfer", "cash", "cash_on_delivery"].includes(paymentMethod)) throw new TypeError("El método de pago no es válido.");
           if (reference.length > 120 || note.length > 500) throw new TypeError("La referencia o nota supera el límite permitido.");
           if (amountMinor > totalDueMinor - paidMinor) {
             sendJson(response, 409, { message: "El pago supera el saldo pendiente." });
@@ -2072,7 +2072,7 @@ const server = createServer(async (request, response) => {
           const perfumeSubtotal = perfumeItems.reduce((sum, item) => sum + item.unitSalePrice * item.quantity, 0);
           const discount = currency === "NIO" ? Math.min(perfumeSubtotal, Math.floor(perfumeUnits / 3) * 200 + (perfumeUnits % 3 === 2 ? 100 : 0)) : 0;
           const total = subtotal - discount;
-          const paymentMethods = new Set(["cash", "transfer", "card", "other"]);
+          const paymentMethods = new Set(["transfer", "cash", "cash_on_delivery"]);
           const rawPayments = Array.isArray(payload.initialPayments)
             ? payload.initialPayments
             : (Number(payload.initialPayment || 0) > 0
