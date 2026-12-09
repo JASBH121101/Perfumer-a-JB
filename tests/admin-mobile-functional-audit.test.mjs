@@ -226,8 +226,8 @@ test("Public-order detail refreshes delivery quote selectors after mounting the 
   assert.ok(formRender >= 0, "The quote form must be mounted before refreshing selectors");
   assert.ok(forcedLoad > formRender, "Persisted zones and carriers must be reloaded after the quote form mounts");
   assert.ok(selectorRefresh > forcedLoad, "The selector refresh must follow the forced zone/carrier read");
-  assert.match(deliverySettingsModule, /export const deliverySettings = \\{[\\s\\S]*?refreshQuoteSelectors,/u);
-  assert.match(publicOrdersModule, /admin-delivery-settings\\.js\\?v=20261209-delivery-settings-v5/u);
+  assert.match(deliverySettingsModule, /export const deliverySettings = \{[\s\S]*?refreshQuoteSelectors,/u);
+  assert.match(publicOrdersModule, /admin-delivery-settings\.js\?v=20261209-delivery-settings-v5/u);
 });
 
 test("Admin mobile inbox transition audit inspects the status API response before checking the refreshed badge", () => {

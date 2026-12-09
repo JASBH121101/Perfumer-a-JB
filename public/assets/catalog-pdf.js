@@ -265,7 +265,7 @@ function imageSource(item, resolver) {
 }
 
 function renderProduct(product, {
-  allProducts, categories, imageUrl, contacts, publicUrl,
+  allProducts, categories, imageUrl, contacts, publicUrl, brandName,
 }) {
   const attributes = product.attributes || {};
   const image = (Array.isArray(product.images) ? product.images : [])
@@ -301,7 +301,7 @@ function renderProduct(product, {
     '<div class="product-title-row"><h2>' + escapeHtml(product.name) + '</h2><span class="availability ' + statusClass + '">' + status + "</span></div>" +
     inspirationMarkup + detailMarkup + notesMarkup +
     '<p class="price">' + escapeHtml(formatMoney(product)) + "</p>" +
-    renderProductActions(product, contacts, publicUrl) + "</div></article>";
+    renderProductActions(product, contacts, publicUrl, brandName) + "</div></article>";
 }
 
 function buildProductAdvisorUrl(publicUrl, product) {
@@ -317,9 +317,9 @@ function buildProductAdvisorUrl(publicUrl, product) {
   }
 }
 
-function renderProductActions(product, contacts, publicUrl) {
+function renderProductActions(product, contacts, publicUrl, brandName = "JB") {
   const actions = [];
-  const message = "Hola, Perfumería JB. Estoy interesado en " + clean(product?.name) +
+  const message = "Hola, " + clean(brandName || "JB") + ". Estoy interesado en " + clean(product?.name) +
     ". ¿Podrían brindarme más información?";
   for (const contact of Array.isArray(contacts) ? contacts : []) {
     const digits = contact.phone.replace(/\D/gu, "");
@@ -364,6 +364,7 @@ export function buildCatalogPdfHtml({
   allProducts = products,
   imageUrl,
   logoUrl = "",
+  brandName = "JB",
   publicUrl = "",
   coverImageUrl = "",
   dateLabel = new Date().toLocaleDateString("es-NI", { year: "numeric", month: "long", day: "numeric" }),
@@ -385,7 +386,7 @@ export function buildCatalogPdfHtml({
   ].filter(group => group.products.length).map(group =>
     '<section class="catalog-section"><h2 class="section-title">' + group.title + '</h2>' +
     '<div class="grid">' + group.products.map(product => renderProduct(product, {
-      allProducts, categories, imageUrl, contacts: contactList, publicUrl,
+      allProducts, categories, imageUrl, contacts: contactList, publicUrl, brandName,
     })).join("") + "</div></section>",
   ).join("");
   const contactMarkup = contactList.length
@@ -405,10 +406,10 @@ export function buildCatalogPdfHtml({
     : "";
   const sections = standardSections + inspirationSections;
   const safeLogo = clean(logoUrl)
-    ? '<img class="logo" data-logo="true" src="' + escapeHtml(logoUrl) + '" alt="Perfumería JB">'
+    ? '<img class="logo" data-logo="true" src="' + escapeHtml(logoUrl) + '" alt="Emblema ' + escapeHtml(brandName) + '">'
     : '<div class="logo-placeholder">JB</div>';
   const coverMarkup = clean(coverImageUrl)
-    ? '<section class="pdf-cover" aria-label="Portada del catálogo"><img class="pdf-cover-image" data-cover="true" src="' + escapeHtml(coverImageUrl) + '" alt="Perfumería JB · Catálogo de fragancias de inspiración"></section>'
+    ? '<section class="pdf-cover" aria-label="Portada del catálogo"><img class="pdf-cover-image" data-cover="true" src="' + escapeHtml(coverImageUrl) + '" alt="Portada del catálogo de productos"></section>'
     : "";
   const pdfDesign = resolvePdfDesign(design);
   const campaignMarkup = pdfDesign.campaignId !== "none"
@@ -421,7 +422,7 @@ export function buildCatalogPdfHtml({
 
 
   return '<!doctype html><html lang="es"><head><meta charset="utf-8">' +
-    '<meta name="viewport" content="width=device-width,initial-scale=1"><title>Catálogo Perfumería JB</title><style>' +
+    '<meta name="viewport" content="width=device-width,initial-scale=1"><title>' + escapeHtml(brandName) + ' — Catálogo</title><style>' +
     '@page{size:A4;margin:13mm}' + (coverMarkup ? '@page :first{margin:0}' : '') + '*{box-sizing:border-box}body{margin:0;color:#251e18;background:var(--pdf-paper,#fff);font:9pt/1.42 Arial,sans-serif}' +
     '.preview-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#251e18;color:#fff;padding:12px 16px;margin:-20px -20px 22px}' +
     '.preview-toolbar strong{font:500 13pt Georgia,serif}.preview-toolbar div{display:flex;gap:8px;flex-wrap:wrap}.preview-toolbar button{border:1px solid #d6c5ad;background:#fff;color:#251e18;padding:8px 12px;font:600 9pt Arial,sans-serif;cursor:pointer}.preview-toolbar button:disabled{opacity:.55;cursor:wait}' +
@@ -498,7 +499,7 @@ export function buildCatalogPdfHtml({
     '.campaign-hero__art span{font-size:49pt;text-shadow:0 2px 8px #0002}' +
     '.campaign-hero__art i,.campaign-hero__art b{width:5mm;height:5mm}' +
      '.campaign-hero{border-radius:2mm;box-shadow:inset 0 0 0 2mm color-mix(in srgb,var(--campaign-accent) 7%,transparent),0 2mm 6mm #21160f18;background-image:repeating-linear-gradient(135deg,transparent 0 9mm,color-mix(in srgb,var(--campaign-accent) 4%,transparent) 9.2mm 9.5mm,transparent 9.7mm 19mm),radial-gradient(circle at 88% 18%,color-mix(in srgb,var(--campaign-accent) 22%,transparent) 0 1.2mm,transparent 1.5mm),linear-gradient(112deg,var(--campaign-paper),#fff 72%)}' +
-     '.campaign-hero__copy::before{content:"✧  PERFUMERÍA JB  ✧";display:block;width:max-content;margin:0 0 4mm;padding:1mm 2mm;border-block:1px solid color-mix(in srgb,var(--campaign-accent) 60%,transparent);color:var(--campaign-deep);font:700 6pt Arial,sans-serif;letter-spacing:.2em}' +
+     '.campaign-hero__copy::before{content:"✧  JB  ✧";display:block;width:max-content;margin:0 0 4mm;padding:1mm 2mm;border-block:1px solid color-mix(in srgb,var(--campaign-accent) 60%,transparent);color:var(--campaign-deep);font:700 6pt Arial,sans-serif;letter-spacing:.2em}' +
      '.campaign-hero__art em{position:absolute;width:39mm;height:39mm;border:1px solid color-mix(in srgb,var(--campaign-accent) 55%,transparent);transform:rotate(45deg);opacity:.28;box-shadow:0 0 0 3mm color-mix(in srgb,var(--campaign-accent) 7%,transparent),inset 0 0 0 2mm color-mix(in srgb,var(--campaign-accent) 7%,transparent)}' +
      '.campaign-hero__art small{position:absolute;right:3mm;top:2mm;width:3mm;height:3mm;border:1px solid var(--campaign-accent);transform:rotate(45deg);box-shadow:-24mm 18mm 0 -1mm var(--campaign-accent),-18mm -13mm 0 -1mm var(--campaign-accent);opacity:.65}' +
      '.section-title,.collection-title{position:relative;padding-left:3mm;border-left:2px solid var(--campaign-accent);background:linear-gradient(90deg,color-mix(in srgb,var(--campaign-accent) 7%,transparent),transparent 72%)}' +
@@ -525,13 +526,13 @@ export function buildCatalogPdfHtml({
     'body.pdf-campaign-christmas .product-card{background:#f7fbf7;border-color:#d4e4d8;border-left-color:#51836b}body.pdf-campaign-christmas .section-title,body.pdf-campaign-christmas .collection-title{color:#194637}' +
     'body.pdf-campaign-custom .product-card{background:#fffaf1;border-color:#e8dcc7;border-left-color:#9b784d}body.pdf-campaign-custom .section-title,body.pdf-campaign-custom .collection-title{color:#55432f}' +
     '@media print{.campaign-hero{min-height:45mm;padding:7mm 9mm;box-shadow:none}.campaign-hero__art{min-height:26mm}.campaign-hero__art::before{width:31mm;height:31mm}.campaign-hero__art span{font-size:45pt}}' +
-    '</style></head><body class="pdf-template-' + pdfDesign.templateId + ' pdf-campaign-' + pdfDesign.campaignId + '" style="--pdf-accent:' + pdfDesign.accent + ';--pdf-paper:' + pdfDesign.paper + ';--campaign-accent:' + pdfDesign.campaignTheme.accent + ';--campaign-deep:' + pdfDesign.campaignTheme.deep + ';--campaign-paper:' + pdfDesign.campaignTheme.paper + ';--campaign-ink:' + pdfDesign.campaignTheme.ink + '">' + '<nav class="preview-toolbar"><strong>Vista previa · Catálogo Perfumería JB</strong><div><button id="print-catalog" type="button">Imprimir / Guardar PDF</button><button id="close-catalog" type="button">Cerrar</button></div></nav>' + coverMarkup +
+    '</style></head><body class="pdf-template-' + pdfDesign.templateId + ' pdf-campaign-' + pdfDesign.campaignId + '" style="--pdf-accent:' + pdfDesign.accent + ';--pdf-paper:' + pdfDesign.paper + ';--campaign-accent:' + pdfDesign.campaignTheme.accent + ';--campaign-deep:' + pdfDesign.campaignTheme.deep + ';--campaign-paper:' + pdfDesign.campaignTheme.paper + ';--campaign-ink:' + pdfDesign.campaignTheme.ink + '">' + '<nav class="preview-toolbar"><strong>Vista previa · ' + escapeHtml(brandName) + ' — Catálogo</strong><div><button id="print-catalog" type="button">Imprimir / Guardar PDF</button><button id="close-catalog" type="button">Cerrar</button></div></nav>' + coverMarkup +
     '<main class="page"><header class="header">' + safeLogo +
-    '<div class="header-copy"><p class="eyebrow">' + escapeHtml(pdfDesign.campaignName || "SELECCIÓN JB") + '</p><h1>Catálogo de fragancias</h1></div>' +
+    '<div class="header-copy"><p class="eyebrow">' + escapeHtml(pdfDesign.campaignName || "CALIDAD, ELEGANCIA Y SELECCIÓN") + '</p><h1>Catálogo de productos</h1></div>' +
     '<div class="date">' + escapeHtml(dateLabel) + "<br>" + products.length + (products.length === 1 ? " producto" : " productos") + '</div></header>' + campaignMarkup +
     '<p class="intro">Precios y disponibilidad sujetos a confirmación.</p>' +
     sections +
-    '<footer class="footer"><strong>Perfumería JB · Esencia que te define</strong>' +
+    '<footer class="footer"><strong>' + escapeHtml(brandName) + ' · Calidad, elegancia y selección.</strong>' +
     (publicLink ? '<div>Catálogo público: ' + publicLink + "</div>" : "") +
     '<div class="footer-contacts">' + contactMarkup + "</div>" +
     '<p class="footer-note">Las fotografías y descripciones son referenciales. Consultá la disponibilidad y el precio antes de confirmar tu pedido.</p>' +
