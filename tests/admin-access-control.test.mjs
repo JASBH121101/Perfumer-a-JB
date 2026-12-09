@@ -196,6 +196,10 @@ test("warehouse purchase reads preserve receiving data but never expose costs or
     assert.equal(field in safe.items[0], false, field + " must not be returned to warehouse");
   }
   assert.equal(filterAdminPurchaseForSession(order, owner).total, 100);
+  const manager = { user: { isOwner: false, permissions: ["procurement.read"] } };
+  assert.equal(filterAdminPurchaseForSession(order, manager).total, 100);
+  const sales = { user: { isOwner: false, permissions: ["sales.read"] } };
+  assert.equal("total" in filterAdminPurchaseForSession(order, sales), false);
 });
 
 test("warehouse inventory intelligence keeps stock KPIs but removes financial valuation and supplier details", () => {
