@@ -27,7 +27,8 @@ test("route permissions distinguish read and write operations", () => {
   assert.equal(permissionForAdminRoute("/api/admin/products", "GET"), "catalog.read");
   assert.equal(permissionForAdminRoute("/api/admin/products", "POST"), "catalog.write");
   assert.equal(permissionForAdminRoute("/api/admin/credits", "GET"), "credits.read");
-  assert.equal(permissionForAdminRoute("/api/admin/public-orders/123/payments", "POST"), "orders.write");
+  assert.equal(permissionForAdminRoute("/api/admin/public-orders/123/payments", "GET"), "sales.read");
+  assert.equal(permissionForAdminRoute("/api/admin/public-orders/123/payments", "POST"), "sales.write");
   assert.equal(permissionForAdminRoute("/api/admin/staff", "GET"), "staff.manage");
   assert.equal(permissionForAdminRoute("/api/admin/catalog-settings", "PUT"), "catalog.write");
   assert.equal(permissionForAdminRoute("/api/admin/operating-expenses", "POST"), "sales.write");
