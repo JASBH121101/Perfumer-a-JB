@@ -1256,7 +1256,25 @@ try{
   assert.ok(carrierId,"The saved QA carrier must be available in the quote form");
   await quoteForm.locator('[name="zoneId"]').selectOption(zoneId);
   await quoteForm.locator('[name="carrierId"]').selectOption(carrierId);
+  const quoteFormValidity=await quoteForm.evaluate(form=>({
+    valid:form.checkValidity(),
+    invalid:[...form.elements].filter(field=>!field.checkValidity()).map(field=>({
+      name:field.name,type:field.type,value:field.value,validationMessage:field.validationMessage,
+      required:field.required,disabled:field.disabled,hidden:field.closest("[hidden]")!==null
+    }))
+  }));
+  assert.equal(quoteFormValidity.valid,true,"Delivery quote form must be valid before submit: "+JSON.stringify(quoteFormValidity));
+  const quoteResponsePromise=page.waitForResponse(response=>{
+    try {
+      const url=new URL(response.url());
+      return response.request().method()==="POST"&&/^\\/api\\/admin\\/public-orders\\/[^/]+\\/delivery$/u.test(url.pathname);
+    } catch { return false; }
+  },{timeout:10000});
   await quoteForm.locator('button[type="submit"]').click();
+  const quoteResponse=await quoteResponsePromise;
+  const quoteResponseBody=await quoteResponse.json().catch(()=>({}));
+  assert.equal(quoteResponse.status(),201,
+    "Synthetic delivery quote must be saved before the logistics status form appears: HTTP "+quoteResponse.status()+" "+JSON.stringify(quoteResponseBody));
   await page.locator("#delivery-status-form").waitFor({state:"visible",timeout:10000});
   assert.match(await page.locator("#public-order-detail").innerText(),/Operador QA/u);
   assert.match(await page.locator("#public-order-detail").innerText(),/Total estimado/u);
@@ -1435,6 +1453,10 @@ try{
     (item.path==="/api/admin/cash-register/movements"&&item.method==="POST") ||
     (item.path==="/api/admin/cash-register/close"&&item.method==="POST") ||
     (item.path==="/api/public/orders"&&item.method==="POST") ||
+    (item.path==="/api/admin/delivery-zones"&&item.method==="POST"&&Boolean(item.authorization)) ||
+    (item.path==="/api/admin/delivery-carriers"&&item.method==="POST"&&Boolean(item.authorization)) ||
+    (new RegExp("^/api/admin/public-orders/[^/]+/delivery$").test(item.path)&&item.method==="POST"&&Boolean(item.authorization)) ||
+    (new RegExp("^/api/admin/deliveries/[^/]+/status$").test(item.path)&&item.method==="PATCH"&&Boolean(item.authorization)) ||
     (new RegExp("^/api/admin/public-orders/[^/]+/status$").test(item.path)&&item.method==="PATCH"&&Boolean(item.authorization)) ||
     (new RegExp("^/api/admin/inventory-reservations/[^/]+/(commit|release|return-pending|restock)$").test(item.path)&&item.method==="POST"&&Boolean(item.authorization));
   assert.ok(result.apiMutations.every(allowedSyntheticWrite),"Only explicit synthetic auth, CRUD, sales, public-order and inventory lifecycle writes may mutate in this audit");
@@ -1444,6 +1466,11 @@ try{
   assert.ok(publicOrderWrites.some(item=>item.method==="POST"&&!item.authorization),"Public storefront request is persisted through the public endpoint");
   assert.ok(orderStatusWrites.length>=4&&orderStatusWrites.every(item=>item.method==="PATCH"&&Boolean(item.authorization)),"Admin order status transitions must be authenticated");
   assert.ok(reservationLifecycleWrites.some(item=>item.path.endsWith("/commit"))&&reservationLifecycleWrites.some(item=>item.path.endsWith("/return-pending"))&&reservationLifecycleWrites.some(item=>item.path.endsWith("/restock"))&&reservationLifecycleWrites.every(item=>Boolean(item.authorization)),"Inventory commit, return and restock must be authenticated");
+  const deliveryQuoteWrites=result.apiMutations.filter(item=>/^\\/api\\/admin\\/public-orders\\/[^/]+\\/delivery$/u.test(item.path));
+  const deliveryStatusWrites=result.apiMutations.filter(item=>/^\\/api\\/admin\\/deliveries\\/[^/]+\\/status$/u.test(item.path));
+  assert.equal(deliveryQuoteWrites.length,1,"The Admin must persist exactly one delivery quote");
+  assert.ok(deliveryQuoteWrites.every(item=>item.method==="POST"&&Boolean(item.authorization)),"Delivery quotes must use the authenticated Admin API");
+  assert.ok(deliveryStatusWrites.length>=5&&deliveryStatusWrites.every(item=>item.method==="PATCH"&&Boolean(item.authorization)),"Every logistics lifecycle transition must use the authenticated Admin API");
 
   const cashWrites=result.apiMutations.filter(item=>item.path.startsWith("/api/admin/cash-register/"));
   assert.deepEqual(cashWrites.map(item=>item.path),[
