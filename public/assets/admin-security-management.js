@@ -1,4 +1,4 @@
-import { readAdminSessionToken } from "./admin-session.js?v=20261122-remember-me-v2";
+import { clearAdminSessionToken, readAdminSessionToken } from "./admin-session.js?v=20261122-remember-me-v2";
 
 const dashboard = document.querySelector("#dashboard");
 const panel = document.querySelector("#admin-security-management");
@@ -253,6 +253,7 @@ backupHost?.addEventListener("click", async event => {
         ? " Respaldo preventivo: " + result.preRestoreBackup.reference + "."
         : "";
       setMessage("Restauración completada." + suffix + " Volviendo al acceso para iniciar sesión nuevamente.");
+      clearAdminSessionToken();
       window.location.assign("/admin/");
     } catch (error) {
       setMessage(error.message, true);
