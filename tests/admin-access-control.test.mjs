@@ -118,6 +118,8 @@ test("Worker enforces RBAC before routes and persists security denials", async (
   assert.match(worker, /RESTORE PERFUMERIA JB DATABASE/u);
   assert.match(worker, /preRestoreSnapshotSaved: true/u);
   assert.match(worker, /backup\.restored/u);
+  assert.match(worker, /const restorationActor = \{ id: null, displayName: "Restauración de respaldo" \}/u);
+  assert.match(script, /window\.location\.assign\("\/admin\/"\)/u);
   assert.match(worker, /AdminSecurityConflictError/u);
 });
 
