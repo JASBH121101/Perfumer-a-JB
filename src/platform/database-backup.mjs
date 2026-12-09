@@ -174,8 +174,8 @@ async function readDatabaseSchema(client) {
     column: String(row.column_name),
     referencesTable: String(row.foreign_table_name),
     referencesColumn: String(row.foreign_column_name),
-    deferrable: row.is_deferrable === "YES",
-    initiallyDeferred: row.initially_deferred === "YES",
+    deferrable: row.is_deferrable === true || row.is_deferrable === "YES",
+    initiallyDeferred: row.initially_deferred === true || row.initially_deferred === "YES",
   }));
   for (const [name, columns] of columnsByTable) {
     if (!columns.length || columns.length > MAX_COLUMNS) throw new Error("La tabla " + name + " no cumple el límite de columnas.");
