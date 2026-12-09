@@ -1709,3 +1709,10 @@ Sobre el HEAD de código `c9a3565d272df3b150ff768dd2144c34b5c7977b`, JB Expert Q
 - Se agrega la prueba de repositorio de reseñas públicas para confirmar que solo se devuelven reseñas aprobadas de clientes activos.
 - Este commit modifica únicamente los scripts/pruebas/checkpoint de QA; no completa todavía los módulos de persistencia/API/UI de combos, devoluciones y finanzas.
 - Sin merge, deploy, migraciones a Neon, escrituras R2 ni cambios a `main`.
+
+
+#### CHECKPOINT — Bloque 12 / corrección de aserción de navegación — 2026-12-09
+
+- La última auditoría de navegación aprobó los 15 chequeos funcionales, pero falló una aserción duplicada que esperaba `method` y `reviews` en el registro de respuestas, aunque ese registro solo almacena `status` y `path`.
+- Se eliminó únicamente la aserción duplicada e inconsistente. Se conserva la verificación que exige que cada petición GET de reseñas tenga una respuesta HTTP 200, con coincidencia uno a uno entre requests y responses. No se relajan errores de página, consola ni escrituras API.
+- Sin cambios a la lógica funcional del Bloque 12; sin deploy, migraciones a Neon, escrituras R2 ni merge.
