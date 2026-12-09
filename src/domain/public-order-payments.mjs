@@ -1,4 +1,4 @@
-const PAYMENT_METHODS = Object.freeze(["cash", "transfer", "card", "other"]);
+const PAYMENT_METHODS = Object.freeze(["transfer", "cash", "cash_on_delivery"]);
 const PAYMENT_METHOD_SET = new Set(PAYMENT_METHODS);
 
 function requiredText(value, label, maxLength, { optional = false } = {}) {
