@@ -1,5 +1,4 @@
 import {
-  normalizeInventoryReservationExtension,
   normalizeInventoryReservationReason,
   normalizeInventoryReservationRequest,
   normalizeReturnVerificationReference,
@@ -69,7 +68,6 @@ export class PostgresInventoryReservationRepository {
   }
 
   async getReservation(reservationId) {
-    await this.expireDue();
     const id = requiredId(reservationId);
     const row = await this.queryFirst(
       "SELECT id, order_id, idempotency_key, status, ttl_hours, extension_count, expires_at, committed_at, released_at, return_pending_at, restocked_at, reason, created_at, updated_at FROM inventory_reservations WHERE id = ?",
@@ -91,9 +89,9 @@ export class PostgresInventoryReservationRepository {
       orderId: row.order_id,
       idempotencyKey: row.idempotency_key,
       status: row.status,
-      ttlHours: Number(row.ttl_hours),
+      ttlHours: row.ttl_hours == null ? null : Number(row.ttl_hours),
       extensionCount: Number(row.extension_count),
-      expiresAt: toIso(row.expires_at),
+      expiresAt: row.expires_at ? toIso(row.expires_at) : null,
       committedAt: row.committed_at ? toIso(row.committed_at) : null,
       releasedAt: row.released_at ? toIso(row.released_at) : null,
       returnPendingAt: row.return_pending_at ? toIso(row.return_pending_at) : null,
@@ -124,7 +122,6 @@ export class PostgresInventoryReservationRepository {
   }
 
   async getReservationByOrder(orderId) {
-    await this.expireDue();
     const order = requiredId(orderId, "Order id");
     const row = await this.queryFirst("SELECT id FROM inventory_reservations WHERE order_id = ?", [order]);
     return row ? this.getReservation(row.id) : null;
@@ -135,7 +132,6 @@ export class PostgresInventoryReservationRepository {
     reason = "Public order accepted and inventory reserved",
     metadata = {},
   } = {}) {
-    await this.expireDue();
     const order = requiredId(orderId, "Order id");
     const orderRepository = new PostgresPublicOrderRepository(this.db, {
       clock: this.clock,
@@ -145,7 +141,7 @@ export class PostgresInventoryReservationRepository {
     if (!current) throw new InventoryReservationConflictError("El pedido no existe.");
     if (current.status === "accepted") {
       const existing = await this.getReservationByOrder(order);
-      if (existing && existing.status === "active" && new Date(existing.expiresAt).getTime() > new Date(this.now()).getTime()) {
+      if (existing && existing.status === "active") {
         return { order: current, reservation: existing };
       }
       throw new InventoryReservationConflictError("El pedido ya fue aceptado, pero no tiene una reserva activa reutilizable.");
@@ -163,7 +159,6 @@ export class PostgresInventoryReservationRepository {
     const reservationId = requiredId(this.idFactory());
     const reservationEventId = requiredId(this.idFactory());
     const now = request.createdAt;
-    const expiresAt = request.expiresAt;
     const statements = [
       makeStatement(this.db, "SELECT id, status FROM public_orders WHERE id = ? FOR UPDATE", [order]),
       makeStatement(this.db,
@@ -186,14 +181,14 @@ export class PostgresInventoryReservationRepository {
         "WITH order_lines AS (SELECT product_id, SUM(quantity)::integer AS quantity FROM public_order_items WHERE order_id = ? GROUP BY product_id), " +
         "availability AS (SELECT l.product_id, l.quantity, p.id AS existing_product_id, COALESCE(p.stock_quantity, 0) - " +
         "COALESCE((SELECT SUM(ri.quantity) FROM inventory_reservation_items ri JOIN inventory_reservations active_r ON active_r.id = ri.reservation_id " +
-        "WHERE ri.product_id = l.product_id AND active_r.status = 'active' AND active_r.expires_at > ?), 0) AS available_quantity " +
+        "WHERE ri.product_id = l.product_id AND active_r.status = 'active'), 0) AS available_quantity " +
         "FROM order_lines l LEFT JOIN products p ON p.id = l.product_id) " +
         "INSERT INTO inventory_reservations (id, order_id, idempotency_key, status, ttl_hours, extension_count, expires_at, reason, created_at, updated_at) " +
-        "SELECT ?, o.id, ?, 'active', ?, 0, ?, ?, ?, ? FROM public_orders o WHERE o.id = ? AND o.status = 'accepted' " +
+        "SELECT ?, o.id, ?, 'active', NULL, 0, NULL, ?, ?, ? FROM public_orders o WHERE o.id = ? AND o.status = 'accepted' " +
         "AND NOT EXISTS (SELECT 1 FROM inventory_reservations WHERE order_id = o.id) AND EXISTS (SELECT 1 FROM availability) " +
         "AND NOT EXISTS (SELECT 1 FROM availability WHERE existing_product_id IS NULL OR available_quantity < quantity) " +
         "ON CONFLICT DO NOTHING RETURNING id",
-        [order, now, reservationId, request.idempotencyKey, request.ttlHours, expiresAt, reason, now, now, order]),
+        [order, reservationId, request.idempotencyKey, reason, now, now, order]),
       makeStatement(this.db,
         "INSERT INTO inventory_reservation_items (id, reservation_id, product_id, product_name_snapshot, sku_snapshot, quantity, created_at) " +
         "SELECT 'reservation-item-' || md5(r.id || ':' || oi.product_id), r.id, oi.product_id, oi.product_name_snapshot, oi.sku_snapshot, SUM(oi.quantity)::integer, ? " +
@@ -203,7 +198,7 @@ export class PostgresInventoryReservationRepository {
         [now, order]),
       makeStatement(this.db,
         "INSERT INTO inventory_reservation_events (id, reservation_id, sequence, event_type, from_status, to_status, actor_type, actor_id, reason, metadata_json, created_at) " +
-        "SELECT ?, r.id, 1, 'created', NULL, 'active', 'admin', ?, ?, jsonb_build_object('ttlHours', r.ttl_hours), ? " +
+        "SELECT ?, r.id, 1, 'created', NULL, 'active', 'admin', ?, ?, jsonb_build_object('manualReleaseRequired', true), ? " +
         "FROM inventory_reservations r WHERE r.order_id = ? AND NOT EXISTS (SELECT 1 FROM inventory_reservation_events e WHERE e.reservation_id = r.id) RETURNING id",
         [reservationEventId, actor.id ?? null, reason, now, order]),
     ];
@@ -237,7 +232,6 @@ export class PostgresInventoryReservationRepository {
   }
 
   async listReservations({ limit = 50, status = null } = {}) {
-    await this.expireDue();
     const safeLimit = Number.isSafeInteger(limit) ? Math.min(Math.max(limit, 1), 100) : 50;
     const allowed = new Set(["active", "committed", "released", "expired", "return_pending", "restocked"]);
     if (status != null && !allowed.has(String(status))) throw new TypeError("Unknown inventory reservation status");
@@ -249,7 +243,7 @@ export class PostgresInventoryReservationRepository {
       id: row.id,
       orderId: row.order_id,
       status: row.status,
-      expiresAt: toIso(row.expires_at),
+      expiresAt: row.expires_at ? toIso(row.expires_at) : null,
       createdAt: toIso(row.created_at),
       updatedAt: toIso(row.updated_at),
       itemCount: Number(row.item_count),
@@ -258,7 +252,6 @@ export class PostgresInventoryReservationRepository {
   }
 
   async createForOrder(orderId, input = {}) {
-    await this.expireDue();
     const order = requiredId(orderId, "Order id");
     const request = normalizeInventoryReservationRequest(input, { clock: this.clock });
     const reservationId = requiredId(this.idFactory());
@@ -276,13 +269,13 @@ export class PostgresInventoryReservationRepository {
         "SELECT id, idempotency_key, status, expires_at FROM inventory_reservations WHERE order_id = ? FOR UPDATE",
         [order]),
       makeStatement(this.db,
-        "WITH order_lines AS (SELECT product_id, SUM(quantity)::integer AS quantity FROM public_order_items WHERE order_id = ? GROUP BY product_id), availability AS (SELECT l.product_id, l.quantity, p.id AS existing_product_id, COALESCE(p.stock_quantity, 0) - COALESCE((SELECT SUM(ri.quantity) FROM inventory_reservation_items ri JOIN inventory_reservations active_r ON active_r.id = ri.reservation_id WHERE ri.product_id = l.product_id AND active_r.status = 'active' AND active_r.expires_at > ?), 0) AS available_quantity FROM order_lines l LEFT JOIN products p ON p.id = l.product_id) INSERT INTO inventory_reservations (id, order_id, idempotency_key, status, ttl_hours, extension_count, expires_at, reason, created_at, updated_at) SELECT ?, o.id, ?, 'active', ?, 0, ?, '', ?, ? FROM public_orders o WHERE o.id = ? AND o.status = 'accepted' AND NOT EXISTS (SELECT 1 FROM inventory_reservations WHERE order_id = o.id) AND EXISTS (SELECT 1 FROM availability) AND NOT EXISTS (SELECT 1 FROM availability WHERE existing_product_id IS NULL OR available_quantity < quantity) ON CONFLICT DO NOTHING RETURNING id",
-        [order, now, reservationId, request.idempotencyKey, request.ttlHours, expiresAt, now, now, order]),
+        "WITH order_lines AS (SELECT product_id, SUM(quantity)::integer AS quantity FROM public_order_items WHERE order_id = ? GROUP BY product_id), availability AS (SELECT l.product_id, l.quantity, p.id AS existing_product_id, COALESCE(p.stock_quantity, 0) - COALESCE((SELECT SUM(ri.quantity) FROM inventory_reservation_items ri JOIN inventory_reservations active_r ON active_r.id = ri.reservation_id WHERE ri.product_id = l.product_id AND active_r.status = 'active'), 0) AS available_quantity FROM order_lines l LEFT JOIN products p ON p.id = l.product_id) INSERT INTO inventory_reservations (id, order_id, idempotency_key, status, ttl_hours, extension_count, expires_at, reason, created_at, updated_at) SELECT ?, o.id, ?, 'active', NULL, 0, NULL, '', ?, ? FROM public_orders o WHERE o.id = ? AND o.status = 'accepted' AND NOT EXISTS (SELECT 1 FROM inventory_reservations WHERE order_id = o.id) AND EXISTS (SELECT 1 FROM availability) AND NOT EXISTS (SELECT 1 FROM availability WHERE existing_product_id IS NULL OR available_quantity < quantity) ON CONFLICT DO NOTHING RETURNING id",
+        [order, reservationId, request.idempotencyKey, now, now, order]),
       makeStatement(this.db,
         "INSERT INTO inventory_reservation_items (id, reservation_id, product_id, product_name_snapshot, sku_snapshot, quantity, created_at) SELECT 'reservation-item-' || md5(r.id || ':' || oi.product_id), r.id, oi.product_id, oi.product_name_snapshot, oi.sku_snapshot, SUM(oi.quantity)::integer, ? FROM inventory_reservations r JOIN public_order_items oi ON oi.order_id = r.order_id WHERE r.order_id = ? AND NOT EXISTS (SELECT 1 FROM inventory_reservation_items existing_i WHERE existing_i.reservation_id = r.id) GROUP BY r.id, oi.product_id, oi.product_name_snapshot, oi.sku_snapshot ON CONFLICT (reservation_id, product_id) DO NOTHING",
         [now, order]),
       makeStatement(this.db,
-        "INSERT INTO inventory_reservation_events (id, reservation_id, sequence, event_type, from_status, to_status, actor_type, actor_id, reason, metadata_json, created_at) SELECT ?, r.id, 1, 'created', NULL, 'active', 'admin', ?, 'Inventory reserved for accepted order', jsonb_build_object('ttlHours', r.ttl_hours), ? FROM inventory_reservations r WHERE r.order_id = ? AND NOT EXISTS (SELECT 1 FROM inventory_reservation_events e WHERE e.reservation_id = r.id)",
+        "INSERT INTO inventory_reservation_events (id, reservation_id, sequence, event_type, from_status, to_status, actor_type, actor_id, reason, metadata_json, created_at) SELECT ?, r.id, 1, 'created', NULL, 'active', 'admin', ?, 'Inventory reserved for accepted order', jsonb_build_object('manualReleaseRequired', true), ? FROM inventory_reservations r WHERE r.order_id = ? AND NOT EXISTS (SELECT 1 FROM inventory_reservation_events e WHERE e.reservation_id = r.id)",
         [eventId, null, now, order]),
     ];
     await this.db.batch(statements, {
@@ -295,7 +288,7 @@ export class PostgresInventoryReservationRepository {
           if (existing.idempotency_key !== request.idempotencyKey) {
             throw new InventoryReservationConflictError("Este pedido ya tiene una reserva con otra clave de idempotencia.");
           }
-          if (existing.status !== "active" || new Date(existing.expires_at).getTime() <= new Date(now).getTime()) {
+          if (existing.status !== "active") {
             throw new InventoryReservationConflictError("La reserva existente ya no está activa; no se puede reutilizar.");
           }
           return;
@@ -312,35 +305,6 @@ export class PostgresInventoryReservationRepository {
     return this.getReservation(created.id);
   }
 
-  async extend(reservationId, input = {}) {
-    const id = requiredId(reservationId);
-    const extension = normalizeInventoryReservationExtension(input);
-    const now = this.now();
-    const eventId = requiredId(this.idFactory());
-    const statements = [
-      makeStatement(this.db, "SELECT id, status, expires_at, extension_count FROM inventory_reservations WHERE id = ? FOR UPDATE", [id]),
-      makeStatement(this.db,
-        "UPDATE inventory_reservations SET expires_at = expires_at + (? * INTERVAL '1 hour'), extension_count = extension_count + 1, reason = ?, updated_at = ? WHERE id = ? AND status = 'active' AND expires_at > ? AND extension_count = 0 RETURNING id",
-        [extension.extensionHours, extension.reason, now, id, now]),
-      makeStatement(this.db,
-        "INSERT INTO inventory_reservation_events (id, reservation_id, sequence, event_type, from_status, to_status, actor_type, actor_id, reason, metadata_json, created_at) SELECT ?, r.id, (SELECT COALESCE(MAX(sequence), 0) + 1 FROM inventory_reservation_events WHERE reservation_id = r.id), 'extended', 'active', 'active', 'admin', NULL, ?, jsonb_build_object('extensionHours', ?), ? FROM inventory_reservations r WHERE r.id = ? AND r.extension_count = 1 AND r.updated_at = ?",
-        [eventId, extension.reason, extension.extensionHours, now, id, now]),
-    ];
-    await this.db.batch(statements, {
-      validateResults: results => {
-        const row = asRows(results[0])[0];
-        if (!row) throw new InventoryReservationConflictError("La reserva no existe.");
-        if (row.status !== "active" || new Date(row.expires_at).getTime() <= new Date(now).getTime()) {
-          throw new InventoryReservationConflictError("Solo se puede extender una reserva activa que todavía no venció.");
-        }
-        if (Number(row.extension_count) >= 1 || asRows(results[1]).length !== 1) {
-          throw new InventoryReservationConflictError("La reserva ya fue extendida o no admite otra extensión.");
-        }
-      },
-    });
-    return this.getReservation(id);
-  }
-
   async release(reservationId, { reason = "Reservation released by administrator" } = {}) {
     const id = requiredId(reservationId);
     const normalizedReason = normalizeInventoryReservationReason(reason);
@@ -349,8 +313,8 @@ export class PostgresInventoryReservationRepository {
     const statements = [
       makeStatement(this.db, "SELECT id, status FROM inventory_reservations WHERE id = ? FOR UPDATE", [id]),
       makeStatement(this.db,
-        "UPDATE inventory_reservations SET status = 'released', released_at = ?, reason = ?, updated_at = ? WHERE id = ? AND status = 'active' AND expires_at > ? RETURNING id",
-        [now, normalizedReason, now, id, now]),
+        "UPDATE inventory_reservations SET status = 'released', released_at = ?, reason = ?, updated_at = ? WHERE id = ? AND status = 'active' RETURNING id",
+        [now, normalizedReason, now, id]),
       makeStatement(this.db,
         "INSERT INTO inventory_reservation_events (id, reservation_id, sequence, event_type, from_status, to_status, actor_type, reason, created_at) SELECT ?, r.id, (SELECT COALESCE(MAX(sequence), 0) + 1 FROM inventory_reservation_events WHERE reservation_id = r.id), 'released', 'active', 'released', 'admin', ?, ? FROM inventory_reservations r WHERE r.id = ? AND r.status = 'released' AND r.updated_at = ?",
         [eventId, normalizedReason, now, id, now]),
@@ -359,7 +323,7 @@ export class PostgresInventoryReservationRepository {
       const row = asRows(results[0])[0];
       if (!row) throw new InventoryReservationConflictError("La reserva no existe.");
       validateInventoryReservationTransition(row.status, "released");
-      if (!asRows(results[1]).length) throw new InventoryReservationConflictError("La reserva ya venció o dejó de estar activa.");
+      if (!asRows(results[1]).length) throw new InventoryReservationConflictError("La reserva ya no está activa o fue liberada anteriormente.");
     } });
     return this.getReservation(id);
   }
@@ -371,11 +335,11 @@ export class PostgresInventoryReservationRepository {
     const eventId = requiredId(this.idFactory());
     const lockRows = "SELECT p.id FROM products p WHERE p.id IN (SELECT product_id FROM inventory_reservation_items WHERE reservation_id = ?) ORDER BY p.id FOR UPDATE";
     const statements = [
-      makeStatement(this.db, "SELECT id, order_id, status, expires_at FROM inventory_reservations WHERE id = ? FOR UPDATE", [id]),
+      makeStatement(this.db, "SELECT id, order_id, status FROM inventory_reservations WHERE id = ? FOR UPDATE", [id]),
       makeStatement(this.db, lockRows, [id]),
       makeStatement(this.db,
-        "UPDATE inventory_reservations SET status = 'committed', committed_at = ?, reason = ?, updated_at = ? WHERE id = ? AND status = 'active' AND expires_at > ? RETURNING id",
-        [now, normalizedReason, now, id, now]),
+        "UPDATE inventory_reservations SET status = 'committed', committed_at = ?, reason = ?, updated_at = ? WHERE id = ? AND status = 'active' RETURNING id",
+        [now, normalizedReason, now, id]),
       makeStatement(this.db,
         "WITH required AS (SELECT product_id, SUM(quantity)::integer AS quantity FROM inventory_reservation_items WHERE reservation_id = ? GROUP BY product_id), changed AS (UPDATE products p SET stock_quantity = p.stock_quantity - required.quantity, updated_at = ? FROM required WHERE p.id = required.product_id AND p.stock_quantity >= required.quantity RETURNING p.id, p.name, p.stock_quantity AS quantity_after, required.quantity), movement AS (INSERT INTO inventory_stock_movements (id, product_id, product_name, movement_type, quantity_change, quantity_before, quantity_after, reason, reference_id, created_at) SELECT 'reservation-commit-' || md5(? || ':' || changed.id), changed.id, changed.name, 'reservation_commit', -changed.quantity, changed.quantity_after + changed.quantity, changed.quantity_after, ?, ?, ? FROM changed RETURNING product_id) SELECT product_id FROM movement",
         [id, now, id, normalizedReason || "Reserva comprometida para preparación", id, now]),
@@ -387,9 +351,6 @@ export class PostgresInventoryReservationRepository {
       const row = asRows(results[0])[0];
       if (!row) throw new InventoryReservationConflictError("La reserva no existe.");
       validateInventoryReservationTransition(row.status, "committed");
-      if (new Date(row.expires_at).getTime() <= new Date(now).getTime()) {
-        throw new InventoryReservationConflictError("La reserva expiró antes de comprometer el inventario.");
-      }
       const requiredCount = asRows(results[1]).length;
       if (!requiredCount || asRows(results[2]).length !== 1) {
         throw new InventoryReservationConflictError("La reserva ya no está activa.");
@@ -462,12 +423,4 @@ export class PostgresInventoryReservationRepository {
     return this.getReservation(id);
   }
 
-  async expireDue() {
-    const now = this.now();
-    const statement = makeStatement(this.db,
-      "WITH expired AS (UPDATE inventory_reservations SET status = 'expired', reason = 'Reservation expired automatically', updated_at = ? WHERE status = 'active' AND expires_at <= ? RETURNING id), events AS (INSERT INTO inventory_reservation_events (id, reservation_id, sequence, event_type, from_status, to_status, actor_type, reason, created_at) SELECT 'reservation-expired-' || md5(expired.id || ':' || ?), expired.id, (SELECT COALESCE(MAX(sequence), 0) + 1 FROM inventory_reservation_events WHERE reservation_id = expired.id), 'expired', 'active', 'expired', 'system', 'Reservation expired automatically', ? FROM expired RETURNING reservation_id) SELECT id FROM expired",
-      [now, now, now, now]);
-    const result = await statement.all();
-    return { expiredCount: asRows(result).length, expiredAt: now };
-  }
 }
