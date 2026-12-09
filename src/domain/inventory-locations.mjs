@@ -71,8 +71,12 @@ export function normalizeInventoryTransferReceipt(input, plannedItems) {
     validId(item.productId),
     positiveInt(item.quantity, "Cantidad planificada"),
   ]));
+  if (planned.size !== plannedItems.length) throw new TypeError("El detalle planificado contiene productos duplicados");
   const supplied = input.items == null ? null : input.items;
   if (supplied !== null && !Array.isArray(supplied)) throw new TypeError("Detalle de recepción no válido");
+  if (supplied !== null && supplied.length !== planned.size) {
+    throw new TypeError("La recepción debe declarar todos los productos planificados");
+  }
   const received = new Map();
   for (const item of supplied ?? []) {
     const productId = validId(item?.productId);
@@ -80,15 +84,26 @@ export function normalizeInventoryTransferReceipt(input, plannedItems) {
       throw new TypeError("La recepción contiene productos desconocidos o duplicados");
     }
     const quantity = Number(item.receivedQuantity);
-    if (!Number.isSafeInteger(quantity) || quantity < 0 || quantity > planned.get(productId)) {
-      throw new TypeError("Cantidad recibida fuera del rango transferido");
+    const missingQuantity = item.missingQuantity === undefined
+      ? 0
+      : Number(item.missingQuantity);
+    if (!Number.isSafeInteger(quantity) || quantity < 0 ||
+        !Number.isSafeInteger(missingQuantity) || missingQuantity < 0 ||
+        quantity + missingQuantity !== planned.get(productId)) {
+      throw new TypeError("Las cantidades recibidas y faltantes deben conciliar exactamente con lo enviado");
     }
-    received.set(productId, quantity);
+    const receiptNote = String(item.receiptNote ?? "").trim().slice(0, 500);
+    if (missingQuantity > 0 && receiptNote.length < 3) {
+      throw new TypeError("Documentá el motivo de cada faltante antes de cerrar la recepción");
+    }
+    received.set(productId, { receivedQuantity: quantity, missingQuantity, receiptNote });
   }
   return {
     items: [...planned].map(([productId, quantity]) => ({
       productId,
-      receivedQuantity: supplied === null ? quantity : received.get(productId) ?? 0,
+      ...(supplied === null
+        ? { receivedQuantity: quantity, missingQuantity: 0, receiptNote: "" }
+        : received.get(productId)),
     })),
   };
 }
