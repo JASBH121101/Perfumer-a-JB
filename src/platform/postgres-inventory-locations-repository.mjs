@@ -3,6 +3,7 @@ import {
   normalizeInventoryTransfer,
   normalizeInventoryTransferReceipt,
   normalizeWarehouse,
+  transitionInventoryTransfer,
 } from "../domain/inventory-locations.mjs";
 
 const rows = result => Array.isArray(result?.results) ? result.results : [];
@@ -114,14 +115,14 @@ export class PostgresInventoryLocationsRepository {
     let where = "";
     if (branchId) { where = "WHERE w.branch_id=?"; values.push(requiredId(branchId, "Branch id")); }
     const result = await this.all(
-      "SELECT w.id,w.branch_id,w.code,w.name,w.is_primary,w.is_active,w.created_at,w.updated_at,b.name AS branch_name " +
+      "SELECT w.id,w.branch_id,w.code,w.name,w.address,w.is_primary,w.is_active,w.created_at,w.updated_at,b.name AS branch_name " +
       "FROM warehouses w JOIN store_branches b ON b.id=w.branch_id " + where +
       " ORDER BY b.name,w.is_primary DESC,w.name",
       values,
     );
     return result.map(row => ({
       id: String(row.id), branchId: String(row.branch_id), branchName: String(row.branch_name),
-      code: String(row.code), name: String(row.name), isPrimary: row.is_primary === true,
+      code: String(row.code), name: String(row.name), address: String(row.address ?? ""), isPrimary: row.is_primary === true,
       isActive: row.is_active === true, createdAt: iso(row.created_at), updatedAt: iso(row.updated_at),
     }));
   }
@@ -132,12 +133,12 @@ export class PostgresInventoryLocationsRepository {
     const now = this.now();
     const result = warehouse.id
       ? await statement(this.db,
-        "UPDATE warehouses SET code=?,name=?,is_active=?,updated_at=? WHERE id=? AND branch_id=? RETURNING id",
-        [warehouse.code, warehouse.name, warehouse.isActive, now, id, warehouse.branchId]).run()
+        "UPDATE warehouses SET code=?,name=?,address=?,is_active=?,updated_at=? WHERE id=? AND branch_id=? RETURNING id",
+        [warehouse.code, warehouse.name, warehouse.address, warehouse.isActive, now, id, warehouse.branchId]).run()
       : await statement(this.db,
-        "INSERT INTO warehouses(id,branch_id,code,name,is_primary,is_active,created_at,updated_at) " +
-        "SELECT ?,b.id,?,?,FALSE,?, ?, ? FROM store_branches b WHERE b.id=? AND b.is_active=TRUE RETURNING id",
-        [id, warehouse.code, warehouse.name, warehouse.isActive, now, now, warehouse.branchId]).run();
+        "INSERT INTO warehouses(id,branch_id,code,name,address,is_primary,is_active,created_at,updated_at) " +
+        "SELECT ?,b.id,?,?,?,FALSE,?, ?, ? FROM store_branches b WHERE b.id=? AND b.is_active=TRUE RETURNING id",
+        [id, warehouse.code, warehouse.name, warehouse.address, warehouse.isActive, now, now, warehouse.branchId]).run();
     if (!changes(result)) throw new InventoryLocationConflictError("La sucursal no existe o la bodega ya no está disponible.");
     return (await this.listWarehouses({ branchId: warehouse.branchId })).find(item => item.id === id) ?? null;
   }
@@ -242,6 +243,7 @@ export class PostgresInventoryLocationsRepository {
     const next = status;
     // Domain transition validation rejects skipped and repeated transitions.
     const transferState = { status: String(current.status) };
+    transitionInventoryTransfer(transferState, next);
     const plannedItems = await this.all(
       "SELECT product_id,quantity,received_quantity FROM inventory_transfer_items WHERE transfer_id=? ORDER BY product_id",
       [id],
