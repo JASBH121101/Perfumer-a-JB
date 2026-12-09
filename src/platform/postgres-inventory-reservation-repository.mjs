@@ -262,6 +262,7 @@ export class PostgresInventoryReservationRepository {
         "AND NOT EXISTS (SELECT 1 FROM inventory_reservation_items existing_i WHERE existing_i.reservation_id=r.id) " +
         "ON CONFLICT (reservation_id,product_id) DO NOTHING RETURNING product_id",
         [now, order, order]),
+      ...this.locationReservationStatements(order, now),
       makeStatement(this.db,
         "INSERT INTO inventory_reservation_events (id, reservation_id, sequence, event_type, from_status, to_status, actor_type, actor_id, reason, metadata_json, created_at) " +
         "SELECT ?, r.id, 1, 'created', NULL, 'active', 'admin', ?, ?, jsonb_build_object('manualReleaseRequired', true), ? " +
@@ -286,7 +287,13 @@ export class PostgresInventoryReservationRepository {
         if (asRows(results[6]).length !== productRows.length) {
           throw new InventoryReservationStockError("No se pudieron reservar todas las líneas del pedido.");
         }
-        if (asRows(results[7]).length !== 1) throw new InventoryReservationConflictError("No se pudo registrar el evento de reserva.");
+        const locationAllocation = asRows(results[11])[0];
+        if (!locationAllocation ||
+            Number(locationAllocation.allocated_quantity) !== Number(locationAllocation.required_quantity) ||
+            Number(locationAllocation.allocation_rows) !== Number(locationAllocation.reserved_rows)) {
+          throw new InventoryReservationStockError("No hay existencias disponibles suficientes por ubicación para reservar todas las unidades.");
+        }
+        if (asRows(results[12]).length !== 1) throw new InventoryReservationConflictError("No se pudo registrar el evento de reserva.");
       },
     });
     const [updatedOrder, reservation] = await Promise.all([
