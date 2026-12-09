@@ -4,6 +4,7 @@ import { PostgresCatalogRepository } from "../platform/postgres-catalog-reposito
 import { PostgresInventoryReservationRepository, InventoryReservationConflictError, InventoryReservationStockError } from "../platform/postgres-inventory-reservation-repository.mjs";
 import { PostgresPublicOrderRepository, PublicOrderProductError, PublicOrderConflictError } from "../platform/postgres-public-order-repository.mjs";
 import { PostgresOrderDeliveryRepository, DeliveryConflictError } from "../platform/postgres-order-delivery-repository.mjs";
+import { PostgresPublicOrderPaymentRepository, PublicOrderPaymentConflictError } from "../platform/postgres-public-order-payment-repository.mjs";
 import { InventoryStockConflictError } from "../domain/inventory-errors.mjs";
 import { NeonDatabase } from "../platform/neon-database.mjs";
 import { checkOwnerAuthRateLimit, checkPublicCatalogRateLimit, checkPublicAnalyticsRateLimit, checkPublicAdvisorRateLimit, checkPublicMediaRateLimit, checkPublicOrderRateLimit } from "./security-guard.mjs";
@@ -299,6 +300,7 @@ async function handleAdmin(request, url, application, database, now, env) {
   const pathname = url.pathname;
   const publicOrderDetailMatch = pathname.match(/^\/api\/admin\/public-orders\/([^/]+)$/u);
   const publicOrderStatusMatch = pathname.match(/^\/api\/admin\/public-orders\/([^/]+)\/status$/u);
+  const publicOrderPaymentsMatch = pathname.match(/^\/api\/admin\/public-orders\/([^/]+)\/payments$/u);
   const deliveryZoneMatch = pathname.match(/^\/api\/admin\/delivery-zones\/([^/]+)$/u);
   const deliveryCarrierMatch = pathname.match(/^\/api\/admin\/delivery-carriers\/([^/]+)$/u);
   const orderDeliveryQuoteMatch = pathname.match(/^\/api\/admin\/public-orders\/([^/]+)\/delivery$/u);
@@ -306,6 +308,7 @@ async function handleAdmin(request, url, application, database, now, env) {
 
   const deliveryRepository = new PostgresOrderDeliveryRepository(database, { clock: () => now });
   const deliveryActor = { type: "admin", id: session.userId ?? session.id ?? null };
+  const paymentRepository = new PostgresPublicOrderPaymentRepository(database, { clock: () => now });
 
   if (pathname === "/api/admin/delivery-zones" && request.method === "GET") {
     return json({ success: true, zones: await deliveryRepository.listZones() });
@@ -479,6 +482,43 @@ async function handleAdmin(request, url, application, database, now, env) {
       mapPublicOrderError(error);
     }
   }
+  if (publicOrderPaymentsMatch && request.method === "GET") {
+    const result = await paymentRepository.getOrderPayments(decodeURIComponent(publicOrderPaymentsMatch[1]));
+    if (!result) throw new HttpError(404, "public_order_not_found", "El pedido no existe.");
+    return json({ success: true, ...result });
+  }
+  if (publicOrderPaymentsMatch && request.method === "POST") {
+    assertSameOrigin(request, url, env);
+    try {
+      const result = await paymentRepository.registerPayment(
+        decodeURIComponent(publicOrderPaymentsMatch[1]),
+        await readJson(request),
+        { actor: deliveryActor },
+      );
+      if (!result) throw new HttpError(404, "public_order_not_found", "El pedido no existe.");
+      return json({ success: true, ...result }, 201);
+    } catch (error) {
+      if (error instanceof HttpError) throw error;
+      if (error instanceof PublicOrderPaymentConflictError) {
+        throw new HttpError(409, "public_order_payment_conflict", error.message);
+      }
+      if (error instanceof TypeError) throw new HttpError(400, "invalid_public_order_payment", error.message);
+      throw error;
+    }
+  }
+  if (pathname === "/api/admin/payments/reconciliation" && request.method === "GET") {
+    try {
+      const reconciliation = await paymentRepository.getReconciliation({
+        from: url.searchParams.get("from"),
+        to: url.searchParams.get("to"),
+      });
+      return json({ success: true, reconciliation });
+    } catch (error) {
+      if (error instanceof TypeError) throw new HttpError(400, "invalid_payment_reconciliation_range", error.message);
+      throw error;
+    }
+  }
+
   if (pathname === "/api/admin/analytics/dashboard" && request.method === "GET") {
     try {
       const dashboard = await new PostgresAnalyticsRepository(database, { clock: () => now })
