@@ -975,6 +975,9 @@ async function handleAdmin(request, url, application, database, now, env) {
       } catch {}
       throw new HttpError(500, "backup_restore_failed", error.message || "La restauración no pudo completarse; PostgreSQL revirtió la transacción.");
     }
+    // A historical snapshot can reintroduce sessions that existed when it was created.
+    // Revoke every restored session before returning control to the browser.
+    await database.prepare("DELETE FROM auth_sessions").run();
     let preRestoreBackup = null;
     let restoredBackupRecord = null;
     const restorationActor = { id: null, displayName: "Restauración de respaldo" };
@@ -994,6 +997,7 @@ async function handleAdmin(request, url, application, database, now, env) {
           restoredRows: restored.rowCount,
           restoredTables: restored.tableCount,
           actorSessionReplacedBySnapshot: true,
+          allSessionsRevoked: true,
         },
       }, restorationActor);
     } catch (error) {
