@@ -4,7 +4,7 @@ const positiveInt=(value,label)=>{const v=Number(value);if(!Number.isSafeInteger
 export function normalizeWarehouse(input) {
   if(!input||typeof input!=="object"||Array.isArray(input))throw new TypeError("Bodega no válida");
   const code=String(input.code??"").trim().toUpperCase();
-  const name=String(input.name??"").trim().replace(/\\s+/gu," ");
+  const name=String(input.name??"").trim().replace(/\s+/gu," ");
   if(!/^[A-Z0-9_-]{2,20}$/u.test(code))throw new TypeError("Código de bodega no válido");
   if(name.length<2||name.length>100)throw new TypeError("Nombre de bodega no válido");
   return {id:input.id?validId(input.id):null,branchId:validId(input.branchId),code,name,address:String(input.address??"").trim().slice(0,300),isPrimary:input.isPrimary===true,isActive:input.isActive!==false};
