@@ -47,7 +47,7 @@ export function normalizeReviewSubmission(input, { verifiedPurchase = false } = 
   if (title.length > 120) throw new TypeError("El título admite hasta 120 caracteres");
   const body = String(input.body ?? "").trim();
   if (body.length < 10 || body.length > 1500) throw new TypeError("La reseña debe contener entre 10 y 1500 caracteres");
-  return { customerId, productId, orderId, rating, title, body, status: "pending" };
+  return { id: input.id == null ? null : identifier(input.id, "El identificador de la reseña"), customerId, productId, orderId, rating, title, body, status: "pending" };
 }
 
 export function transitionReviewModeration(review, { status, actorId, note = "" } = {}, { now = new Date() } = {}) {
