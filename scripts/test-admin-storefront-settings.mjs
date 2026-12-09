@@ -82,8 +82,13 @@ try {
   });
   const page = await context.newPage();
   page.on("pageerror", (error) => result.runtimeErrors.push(error.message));
-  page.on("console", (message) => {
-    if (message.type() === "error") result.runtimeErrors.push(message.text());
+  page.on("response", (response) => {
+    if (response.status() >= 400) {
+      result.runtimeErrors.push("HTTP " + response.status() + " " + response.url());
+    }
+  });
+  page.on("requestfailed", (request) => {
+    result.runtimeErrors.push("Request failed " + request.url() + ": " + (request.failure()?.errorText || "unknown"));
   });
   page.on("request", (request) => {
     const url = new URL(request.url());
