@@ -1704,3 +1704,13 @@ Sobre el HEAD de código `c9a3565d272df3b150ff768dd2144c34b5c7977b`, JB Expert Q
 - Reparación focalizada: ruta PATCH con patrón válido por clases de caracteres; actualizar únicamente las cuatro expectativas de asset; añadir contrato para la ruta de promociones.
 - **Estado:** recertificación del nuevo HEAD pendiente. Repetir las suites de contratos y Product Image Framing; conservar como aprobados los smoke de API y dependencias cuando el código no afecte sus contratos. No certificar Bloque 11 hasta que el workflow integral termine SUCCESS.
 - Sin merge, deploy, ejecución de migraciones, escrituras R2 ni cambios a `main`.
+
+
+#### CHECKPOINT — Bloque 11 / reparar transacción de promociones y contratos de asset — 2026-12-09
+
+- QA sobre HEAD `e53d5ab48a5b8a8551b6512aee9907dc2cf3bead`: dependencias 9/9 SUCCESS; smoke API 3/3 SUCCESS; contratos/migraciones fallaron por un error de sintaxis en la lista transaccional del repositorio de pedidos y por dos expectativas de cache-busting pendientes.
+- Causa del error de sintaxis: la lista de sentencias iniciaba como arreglo vacío y un spread de componentes quedó fuera de una llamada; no podía cargarse el módulo y 10 suites fallaron en cascada. Se reconstruye la lista mediante `push` explícitos.
+- Se agrega bloqueo `SELECT ... FOR UPDATE` de la fila de promoción antes de incrementar usos; la validación transaccional ahora comprueba resultados del bloqueo y actualización, además de pedido, ítems, evento y canje.
+- Se actualizan solo los contratos pendientes: `tests/final-audit-certification.test.mjs` y `tests/product-image-framing-ui.test.mjs` para las versiones vigentes del JS público.
+- **Estado:** nueva certificación integral pendiente sobre el HEAD reparado. Mantener sin certificar Bloque 11 hasta SUCCESS de JB Expert QA y Product Image Framing.
+- Sin merge, deploy, aplicación de migraciones a Neon, escrituras R2 ni cambios a `main`.

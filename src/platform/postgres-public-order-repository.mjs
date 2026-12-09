@@ -228,6 +228,9 @@ export class PostgresPublicOrderRepository {
     const statements = [];
     if (promotion) {
       statements.push(makeStatement(this.db,
+        "SELECT id FROM promotions WHERE id=? FOR UPDATE",
+        [promotion.id]));
+      statements.push(makeStatement(this.db,
         "UPDATE promotions SET usage_count=usage_count+1, updated_at=? WHERE id=? AND updated_at=? AND is_active=TRUE " +
         "AND (starts_at IS NULL OR starts_at<=?) AND (ends_at IS NULL OR ends_at>?) " +
         "AND (usage_limit IS NULL OR usage_count<usage_limit) " +
@@ -235,20 +238,18 @@ export class PostgresPublicOrderRepository {
         [createdAt,promotion.id,promotionRow.updated_at_snapshot,createdAt,createdAt,promotionCustomerId ?? "",promotionCustomerId ?? ""]));
     }
     statements.push(makeStatement(this.db,
-        "INSERT INTO public_orders (id, idempotency_key, status, currency_code, subtotal_minor, total_minor, discount_minor, promotion_id, promotion_code, created_at, updated_at, customer_name, customer_phone, customer_email, delivery_address, customer_note) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (idempotency_key) DO NOTHING RETURNING id",
-        [aggregate.id, aggregate.idempotencyKey, aggregate.status, aggregate.currencyCode, aggregate.subtotalMinor, totalMinor,
-          discountMinor, promotion?.id ?? null, promotion?.code ?? null, createdAt, createdAt,
-          customer.name, customer.phone, customer.email, customer.address, customer.note]));
-
-      ...aggregate.items.map(item => makeStatement(this.db,
-        "INSERT INTO public_order_items (id, order_id, product_id, product_name_snapshot, category_id_snapshot, sku_snapshot, quantity, currency_code, unit_price_minor, line_total_minor, created_at) SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM public_orders WHERE id = ? AND idempotency_key = ?)",
-        [item.id, aggregate.id, item.productId, item.productName, item.categoryId, item.sku, item.quantity, item.currencyCode,
-          item.unitPriceMinor, item.lineTotalMinor, createdAt, aggregate.id, aggregate.idempotencyKey])),
-      makeStatement(this.db,
-        "INSERT INTO public_order_events (id, order_id, sequence, from_status, to_status, actor_type, actor_id, reason, metadata_json, created_at) SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?::jsonb, ? WHERE EXISTS (SELECT 1 FROM public_orders WHERE id = ? AND idempotency_key = ?)",
-        [aggregate.events[0].id, aggregate.id, 1, null, "received", "system", null, "Public order received", JSON.stringify({ channel: "storefront" }), createdAt,
-          aggregate.id, aggregate.idempotencyKey]),
-    ];
+      "INSERT INTO public_orders (id, idempotency_key, status, currency_code, subtotal_minor, total_minor, discount_minor, promotion_id, promotion_code, created_at, updated_at, customer_name, customer_phone, customer_email, delivery_address, customer_note) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (idempotency_key) DO NOTHING RETURNING id",
+      [aggregate.id, aggregate.idempotencyKey, aggregate.status, aggregate.currencyCode, aggregate.subtotalMinor, totalMinor,
+        discountMinor, promotion?.id ?? null, promotion?.code ?? null, createdAt, createdAt,
+        customer.name, customer.phone, customer.email, customer.address, customer.note]));
+    statements.push(...aggregate.items.map(item => makeStatement(this.db,
+      "INSERT INTO public_order_items (id, order_id, product_id, product_name_snapshot, category_id_snapshot, sku_snapshot, quantity, currency_code, unit_price_minor, line_total_minor, created_at) SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM public_orders WHERE id = ? AND idempotency_key = ?)",
+      [item.id, aggregate.id, item.productId, item.productName, item.categoryId, item.sku, item.quantity, item.currencyCode,
+        item.unitPriceMinor, item.lineTotalMinor, createdAt, aggregate.id, aggregate.idempotencyKey])));
+    statements.push(makeStatement(this.db,
+      "INSERT INTO public_order_events (id, order_id, sequence, from_status, to_status, actor_type, actor_id, reason, metadata_json, created_at) SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?::jsonb, ? WHERE EXISTS (SELECT 1 FROM public_orders WHERE id = ? AND idempotency_key = ?)",
+      [aggregate.events[0].id, aggregate.id, 1, null, "received", "system", null, "Public order received", JSON.stringify({ channel: "storefront" }), createdAt,
+        aggregate.id, aggregate.idempotencyKey]));
     if (promotion) {
       statements.push(makeStatement(this.db,
         "INSERT INTO promotion_redemptions (id,promotion_id,customer_id,public_order_id,currency_code,discount_minor,created_at) " +
@@ -261,6 +262,8 @@ export class PostgresPublicOrderRepository {
         validateResults: results => {
           let index = 0;
           if (promotion) {
+            if (asRows(results[index]).length !== 1) throw new PromotionUsageConflictError("La promoción fue modificada o eliminada mientras se procesaba el pedido.");
+            index += 1;
             if (asRows(results[index]).length !== 1) throw new PromotionUsageConflictError();
             index += 1;
           }
