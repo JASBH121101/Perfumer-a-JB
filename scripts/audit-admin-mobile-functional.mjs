@@ -77,7 +77,7 @@ try{
     let body={};
     try{body=route.request().postDataJSON()||{};}catch{body={};}
     if(body.username==="qa-owner"&&body.password==="Synthetic-Password-123!"){
-      await route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({sessionToken:"synthetic-qa-session",user:{id:"qa-owner",username:"qa-owner",displayName:"Cuenta de prueba"}})});
+      await route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({sessionToken:"synthetic-qa-session",user:{id:"qa-owner",username:"qa-owner",displayName:"Cuenta de prueba",isOwner:true}})});
     }else await route.fulfill({status:401,contentType:"application/json",body:JSON.stringify({message:"Credenciales inválidas en laboratorio."})});
   });
   await page.route("**/api/auth/logout",route=>route.fulfill({status:200,contentType:"application/json",body:'{"success":true}'}));
