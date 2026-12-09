@@ -116,6 +116,10 @@ try {
   page.on("console", message => {
     if (message.type() === "error") report.consoleErrors.push(message.text());
   });
+  const failedHttpResponses = [];
+  page.on("response", response => {
+    if (response.status() >= 400) failedHttpResponses.push({ status: response.status(), url: response.url(), method: response.request().method() });
+  });
   page.on("request", request => {
     const url = new URL(request.url());
     if (url.pathname.startsWith("/api/") && request.method() !== "GET" &&
@@ -386,7 +390,7 @@ try {
   check(report.syntheticAnalyticsEvents.length > 0 && report.syntheticAnalyticsEvents.every(event => event.path === "/api/analytics/events"), "Only synthetic analytics ingestion is permitted", { syntheticAnalyticsEvents: report.syntheticAnalyticsEvents });
   check(syntheticAnalyticsResponses.length > 0 && syntheticAnalyticsResponses.every(response => response.status === 202), "Synthetic analytics POST receives 202 without persistence", { syntheticAnalyticsResponses });
   check(report.pageErrors.length === 0, "Navigation flow has no uncaught browser errors", { pageErrors: report.pageErrors });
-  check(report.consoleErrors.length === 0, "Navigation flow has no browser console errors", { consoleErrors: report.consoleErrors });
+  check(report.consoleErrors.length === 0, "Navigation flow has no browser console errors", { consoleErrors: report.consoleErrors, failedHttpResponses });
   report.measurements.catalogScrollY = catalogScrollY;
   report.measurements.persistedDetailScroll = persistedDetailScroll;
   report.measurements.restoredDetailScroll = restoredDetailScroll;
