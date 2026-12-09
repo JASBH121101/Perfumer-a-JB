@@ -188,9 +188,9 @@ Actualizar este documento al iniciar un bloque, después de avances sustanciales
 | 9 | Registro de pagos, conciliación y comprobantes | **CERTIFICADO** — PR #240 (draft, sin merge); código `1ef45c5b4a32ae09ec580847f31090fea4de2abd`; JB Expert QA `48202797026` SUCCESS; Product Image Framing `48202215598` SUCCESS y Production API smoke `48202215663` SUCCESS sobre el mismo código funcional (el SHA posterior solo amplió la allowlist CI) |
 | 10 | Analítica del embudo, atención y políticas posventa | Pendiente |
 | 11 | Roles, permisos y auditoría de personal | Pendiente |
-| 12 | Evaluación de cuentas de clientes, reseñas, favoritos y promociones avanzadas | Pendiente |
-| 13 | Alcance por definir en la planificación vigente de 14 bloques | Pendiente de documentar |
-| 14 | Alcance por definir en la planificación vigente de 14 bloques | Pendiente de documentar |
+| 12 | Combos, posventa y liquidaciones | **CERTIFICADO** — PR #245; SHA `c1d15bc57390097b8befa4395208d5f320630202`; JB Expert QA run `48350185442` SUCCESS |
+| 13 | Sucursales, bodegas, existencias por ubicación y transferencias | **CERTIFICADO** — PR #246; SHA `248e58af6d39590d19195cffb1e4ec0a5f05ba79`; JB Expert QA run `48363035296` SUCCESS |
+| 14 | Seguridad, privacidad, aislamiento y respaldos verificables | En desarrollo — PR #247 abierta/draft; bloqueada la integración de RBAC hasta reconciliar con PR #242 |
 
 La secuencia y el alcance se pueden ajustar únicamente mediante una decisión documentada; no se deben saltar dependencias de inventario, pedidos, seguridad o finanzas.
 
@@ -1782,3 +1782,13 @@ Sobre el HEAD de código `c9a3565d272df3b150ff768dd2144c34b5c7977b`, JB Expert Q
 - La suite de repositorio de inventario usa un adaptador transaccional simulado: la certificación no equivale a haber ejecutado la migración ni pruebas de escritura en Neon real.
 - Migración `0030_branches_warehouses_inventory.sql` versionada, **NO aplicada a Neon**. PR #246 permanece abierta/draft; sin merge, deploy, escrituras R2 ni cambios a `main`.
 
+
+#### CHECKPOINT — Sincronización final de estados y PR — 2026-12-09 (UTC)
+
+Este checkpoint **prevalece sobre los checkpoints anteriores que registraban los Bloques 12 y 13 como pendientes o en certificación**. Aquellos textos conservan el historial de fallos y reintentos, pero ya no representan el estado actual.
+
+- **Bloque 12: CERTIFICADO.** Código certificado `c1d15bc57390097b8befa4395208d5f320630202`; JB Expert QA run `48350185442` SUCCESS. PR #245 tiene un commit posterior únicamente documental; la comparación confirma que no hubo cambios de código después de certificar.
+- **Bloque 13: CERTIFICADO.** Código certificado `248e58af6d39590d19195cffb1e4ec0a5f05ba79`; JB Expert QA run `48363035296` SUCCESS. Ambos jobs terminaron SUCCESS: auditoría independiente de dependencias y auditoría estática/visual. Los commits posteriores en PR #246 son exclusivamente README; no modifican código.
+- La interfaz multiubicación está en Ajustes, no como una novena pestaña móvil. La recepción de transferencias concilia unidades recibidas y faltantes; cada faltante exige motivo y queda auditado por producto. La migración 0030 permanece versionada, no aplicada.
+- **Bloque 14: EN DESARROLLO / NO CERTIFICADO.** PR #247 conserva el trabajo de seguridad, privacidad, aislamiento y respaldo/restauración. No duplicar el sistema RBAC de PR #242: su migración 0031 es incompatible con 0027 y debe reconciliarse antes de integrar o aplicar.
+- PR #245, #246 y #247 permanecen abiertas/draft para integración posterior. No se ha hecho merge, deploy, escritura R2, ejecución de migraciones Neon ni modificación de `main`.
