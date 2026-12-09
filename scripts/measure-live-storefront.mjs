@@ -111,18 +111,6 @@ async function runSample(browser, variant, viewport, iteration) {
   const page = await context.newPage();
   if (variant.useCandidateFiles) await installCandidateStaticFiles(page);
 
-  // Customer reviews are part of the un-deployed Block 11 Worker contract.
-  // Keep this storefront read-performance comparison isolated from that pending
-  // Worker rollout while catalog and product-detail GETs continue hitting staging.
-  await page.route("**/api/catalog/*/reviews", async (route) => {
-    await route.fulfill({
-      status: 200,
-      contentType: "application/json; charset=utf-8",
-      headers: { "cache-control": "no-store" },
-      body: JSON.stringify({ success: true, reviews: [] })
-    });
-  });
-
   // This audit measures public GET/read behavior only. The storefront's optional
   // analytics module emits page_view/product events with POST, so suppress that
   // module in the browser rather than sending telemetry to the staging Worker.
@@ -474,10 +462,6 @@ const apiFailureCount = (items) => items.reduce((sum, item) =>
 );
 const nonGetCount = (items) => items.reduce((sum, item) => sum + item.nonGetApiRequests.length, 0);
 const medianRequests = (items) => median(items.map((item) => item.search.requestsTriggeredByTyping));
-const isExpectedLegacyReviewsApiResponse = (error) =>
-  error.status === 400 &&
-  error.resourceType === "fetch" &&
-  /^\\/api\\/catalog\\/[^/]+\\/reviews$/u.test(error.pathname);
 const checks = {
   publishedMainCatalogAvailable: baseline.every((item) => item.initialCatalog?.status === 200 && item.initialCatalog?.success === true),
   candidateCatalogAvailable: candidate.every((item) => item.initialCatalog?.status === 200 && item.initialCatalog?.success === true),
@@ -501,13 +485,8 @@ const checks = {
     );
   })(),
   noCandidatePageErrors: candidate.every((item) => item.pageErrors.length === 0),
-  customerReviewsLegacyApiFallbackIsIsolated: candidate.every((item) =>
-    item.httpErrors.filter((error) => /^\\/api\\/catalog\\/[^/]+\\/reviews$/u.test(error.pathname))
-      .every((error) => isExpectedLegacyReviewsApiResponse(error))
-  ),
   noCandidateCriticalHttpErrors: candidate.every((item) =>
     item.httpErrors.every((error) =>
-      isExpectedLegacyReviewsApiResponse(error) ||
       !["document", "script", "stylesheet", "fetch", "xhr"].includes(error.resourceType)
     )
   )

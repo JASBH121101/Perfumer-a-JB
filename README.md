@@ -1726,3 +1726,10 @@ Sobre el HEAD de código `c9a3565d272df3b150ff768dd2144c34b5c7977b`, JB Expert Q
 - La incorporación de cuentas del Bloque 11 añade la lectura pública `GET /api/catalog/:slug/reviews` al abrir el detalle de producto. La auditoría de navegación usa API sintética local y todavía no reconocía esa ruta, por lo que el fallback devolvía 404 y generaba errores de consola ajenos a la navegación/historial.
 - Se agregó una fixture GET-only para los productos sintéticos conocidos: `{ success: true, reviews: [] }` con HTTP 200, además de registrar petición/respuesta y verificar el resultado. Se conserva la respuesta 404 para slugs desconocidos y el resto de los endpoints mantiene sus controles existentes.
 - La comparación live también entrega una respuesta vacía sintética únicamente para la ruta pública de reseñas del Worker candidato no desplegado; el catálogo, la búsqueda y el detalle siguen consultando la API real de staging. Las verificaciones de errores críticos, solicitudes de escritura, fallos API e imágenes no se desactivan.\n- Cambio limitado al entorno de certificación; sin deploy, migraciones a Neon, escrituras R2 ni merge a `main`.
+
+
+#### CHECKPOINT — Reparación de sintaxis y rigor del test live (Bloque 11, 2026-12-09)
+
+- La recertificación detectó una expresión regular con doble escape que impedía cargar `measure-live-storefront.mjs` en Node 24 (`Invalid regular expression flags`). Se eliminó la ruta genérica duplicada y se conserva solo la fixture candidate-only de reseñas, que responde HTTP 200 para `GET /api/catalog/:slug/reviews`.
+- Se retiró la excepción que aceptaba el HTTP 400 legacy como resultado tolerado. Desde esta reparación, cualquier error HTTP de tipo documento/script/stylesheet/fetch/xhr vuelve a fallar el control crítico; el endpoint nuevo debe responder desde la fixture, no desde una lista de excepciones.
+- Las llamadas reales de catálogo, búsqueda, detalle e imágenes continúan contra staging. Sin deploy, migraciones a Neon, escrituras R2 ni merge a `main`.
