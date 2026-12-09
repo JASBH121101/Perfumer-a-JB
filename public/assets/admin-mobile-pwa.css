@@ -582,7 +582,7 @@
     padding-bottom:18px;
   }
   .admin-shell #dashboard{
-    padding-bottom:0;
+    padding-bottom:calc(var(--admin-nav-content-height,68px) + 22px + env(safe-area-inset-bottom,0px));
     align-content:start;
   }
   .admin-module{
@@ -1714,9 +1714,9 @@
   }
   .admin-body .admin-shell #dashboard>.admin-title{
     align-items:stretch;
-    gap:16px;
-    margin-bottom:16px;
-    padding:19px 17px;
+    gap:10px;
+    margin-bottom:10px;
+    padding:14px 15px;
     border-radius:16px;
   }
   .admin-body .admin-title h1{
@@ -1740,8 +1740,8 @@
     gap:7px;
   }
   .admin-body .admin-home-dashboard .stat-card{
-    min-height:88px;
-    padding:14px 10px 11px;
+    min-height:72px;
+    padding:10px 8px 8px;
     border-radius:12px;
   }
   .admin-body .admin-home-dashboard .stat-card span{
