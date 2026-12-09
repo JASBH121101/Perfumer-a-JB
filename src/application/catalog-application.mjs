@@ -103,12 +103,12 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
       return repository.listProducts();
     },
 
-    async createProduct(input) {
-      return createAdminProduct({ repository, input, clock, idFactory });
+    async createProduct(input, options = {}) {
+      return createAdminProduct({ repository, input, clock, idFactory, ...options });
     },
 
-    async updateProduct(productId, input) {
-      return updateAdminProduct({ repository, productId, input, clock });
+    async updateProduct(productId, input, options = {}) {
+      return updateAdminProduct({ repository, productId, input, clock, ...options });
     },
 
     async deleteProduct(productId) {
