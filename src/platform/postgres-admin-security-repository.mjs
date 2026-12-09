@@ -129,25 +129,36 @@ export class PostgresAdminSecurityRepository {
     return { id, provider, reference, status: "started", startedAt: now, recordedManually: true };
   }
 
-  async updateBackupStatus(backupId, status, { actor } = {}) {
+  async updateBackupStatus(backupId, status, { actor, verificationEvidence = "" } = {}) {
     const id = requiredId(backupId, "ID de respaldo");
     if (!["succeeded", "failed", "verified"].includes(status)) throw new TypeError("Estado de respaldo no válido");
+    const evidence = String(verificationEvidence ?? "").trim();
+    if (status === "verified" && (evidence.length < 20 || evidence.length > 1000)) {
+      throw new TypeError("Para marcar un respaldo como verificado, documentá evidencia de restauración de al menos 20 caracteres.");
+    }
     const now = timestamp(this.clock);
     const current = await statement(this.db,
       "SELECT id,status FROM security_backup_register WHERE id=?", [id]).first();
     if (!current) return null;
     const allowed = status === "verified"
-      ? ["succeeded", "verified"].includes(String(current.status))
+      ? String(current.status) === "succeeded"
       : String(current.status) === "started";
     if (!allowed) throw new AdminSecurityConflictError("La transición del respaldo no está permitida.");
     const statements = [
       statement(this.db,
         "UPDATE security_backup_register SET status=?,completed_at=CASE WHEN ? IN ('succeeded','failed') THEN ? ELSE completed_at END," +
-        "verified_at=CASE WHEN ?='verified' THEN ? ELSE verified_at END WHERE id=? AND status=? RETURNING id",
-        [status, status, now, status, now, id, current.status]),
+        "verified_at=CASE WHEN ?='verified' THEN ? ELSE verified_at END," +
+        "metadata=CASE WHEN ?='verified' THEN metadata || ?::jsonb ELSE metadata END " +
+        "WHERE id=? AND status=? RETURNING id",
+        [status, status, now, status, now, status,
+          JSON.stringify(status === "verified" ? { verificationEvidence: evidence, verifiedManually: true } : {}),
+          id, current.status]),
       this.auditStatement({
         action: "backup." + status, resourceType: "backup", resourceId: id,
-        outcome: "success", metadata: { providerStatus: status },
+        outcome: "success", metadata: {
+          providerStatus: status,
+          verificationEvidenceRecorded: status === "verified",
+        },
       }, actor),
     ];
     await this.transaction(statements, results => {
@@ -155,6 +166,6 @@ export class PostgresAdminSecurityRepository {
         throw new AdminSecurityConflictError("El respaldo cambió mientras se actualizaba su estado.");
       }
     });
-    return { id, status, updatedAt: now };
+    return { id, status, updatedAt: now, verifiedManually: status === "verified" };
   }
 }
