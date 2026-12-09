@@ -28,6 +28,10 @@ class AnalyticsDatabase {
       async first() {
         database.statements.push({ kind: "first", sql, values });
         if (sql.includes("SELECT id FROM products")) return { id: "product-1" };
+        if (sql.includes("AS requests")) return {
+          requests: 10, accepted: 6, completed: 3, closed_lost: 2, awaiting_first_response: 1,
+          average_first_response_seconds: 900, median_first_response_seconds: 600,
+        };
         if (sql.includes("AS registered_sales")) return {
           registered_sales: 5, paid_sales: 3, receivable_sales: 2,
           registered_units: 5, paid_units: 3, receivable_units: 2,
@@ -138,6 +142,20 @@ test("aggregates visits, funnel, product interest, geography and registered sale
   assert.equal(dashboard.geography[0].city, "Granada");
   assert.equal(dashboard.whatsappChannels[0].channel, "Claro");
   assert.deepEqual(dashboard.funnel.map(item => item.value), [12, 5, 3, 2]);
+  assert.deepEqual(dashboard.onlineOrders, {
+    requests: 10, accepted: 6, completed: 3, closedLost: 2, awaitingFirstResponse: 1,
+    averageFirstResponseSeconds: 900, medianFirstResponseSeconds: 600,
+    acceptanceRate: 0.6, completionRate: 0.3,
+    funnel: [
+      { key: "requests", label: "Solicitudes recibidas", value: 10 },
+      { key: "accepted", label: "Pedidos aceptados", value: 6 },
+      { key: "completed", label: "Pedidos completados", value: 3 },
+    ],
+  });
+  const orderServiceQuery = database.statements.find(item => item.sql.includes("FROM public_orders o"));
+  assert.match(orderServiceQuery.sql, /MIN\(created_at\) AS first_response_at/u);
+  assert.match(orderServiceQuery.sql, /actor_type = 'admin'/u);
+  assert.deepEqual(orderServiceQuery.values, ["2026-11-07T06:00:00.000Z", "2026-12-07T06:00:00.000Z"]);
   assert.equal(dashboard.funnel[3].label, "Clics a WhatsApp");
   assert.equal(dashboard.privacy.storesIpAddresses, false);
   assert.equal(dashboard.privacy.usesPreciseGps, false);
