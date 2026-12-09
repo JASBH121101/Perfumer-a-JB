@@ -155,7 +155,7 @@ test("aggregates visits, funnel, product interest, geography and registered sale
   const orderServiceQuery = database.statements.find(item => item.sql.includes("FROM public_orders o"));
   assert.match(orderServiceQuery.sql, /MIN\(created_at\) AS first_response_at/u);
   assert.match(orderServiceQuery.sql, /actor_type = 'admin'/u);
-  assert.deepEqual(orderServiceQuery.values, ["2026-11-07T06:00:00.000Z", "2026-12-07T06:00:00.000Z"]);
+  assert.deepEqual(orderServiceQuery.values, ["2026-12-01T06:00:00.000Z", "2026-12-07T06:00:00.000Z"]);
   assert.equal(dashboard.funnel[3].label, "Clics a WhatsApp");
   assert.equal(dashboard.privacy.storesIpAddresses, false);
   assert.equal(dashboard.privacy.usesPreciseGps, false);
