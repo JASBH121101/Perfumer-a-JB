@@ -32,7 +32,7 @@ test("route permissions distinguish read and write operations", () => {
   assert.equal(permissionForAdminRoute("/api/admin/staff", "GET"), "staff.manage");
   assert.equal(permissionForAdminRoute("/api/admin/catalog-settings", "PUT"), "catalog.write");
   assert.equal(permissionForAdminRoute("/api/admin/operating-expenses", "POST"), "sales.write");
-  assert.equal(permissionForAdminRoute("/api/admin/purchases", "POST"), "inventory.write");
+  assert.equal(permissionForAdminRoute("/api/admin/purchases", "POST"), "settings.write");
   assert.equal(permissionForAdminRoute("/api/admin/locations/branches", "GET"), "inventory.read");
   assert.equal(permissionForAdminRoute("/api/admin/locations/warehouses", "POST"), "inventory.write");
   assert.equal(permissionForAdminRoute("/api/admin/locations/transfers/transfer-1/status", "PATCH"), "inventory.write");
