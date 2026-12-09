@@ -9,6 +9,7 @@ import {
   normalizeSecurityAuditEvent,
   filterAdminBootstrapDataForSession,
   filterAdminPurchaseForSession,
+  filterInventoryIntelligenceForSession,
 } from "../src/domain/admin-access-control.mjs";
 
 test("security checks consume effective permissions from the existing admin session", () => {
@@ -177,4 +178,24 @@ test("warehouse purchase reads preserve receiving data but never expose costs or
     assert.equal(field in safe.items[0], false, field + " must not be returned to warehouse");
   }
   assert.equal(filterAdminPurchaseForSession(order, owner).total, 100);
+});
+
+test("warehouse inventory intelligence keeps stock KPIs but removes financial valuation and supplier details", () => {
+  const warehouse = {
+    user: { isOwner: false, permissions: ["admin.access", "inventory.read", "inventory.write"] },
+  };
+  const manager = { user: { isOwner: false, permissions: ["sales.read", "settings.read"] } };
+  const items = [{
+    productId: "product-1", productName: "Perfume", stock: 8, threshold: 3,
+    unitsSold30d: 4, coverageDays: 60, suggestedReorder: 0,
+    currency: "NIO", stockValue: 4400, currentUnitCost: 550,
+    lastPurchaseCost: 540, lastPurchaseCurrency: "NIO", lastSupplierName: "Proveedor confidencial",
+  }];
+  const safe = filterInventoryIntelligenceForSession(items, warehouse);
+  assert.equal(safe[0].stock, 8);
+  assert.equal(safe[0].coverageDays, 60);
+  for (const field of ["currency", "stockValue", "currentUnitCost", "lastPurchaseCost", "lastPurchaseCurrency", "lastSupplierName"]) {
+    assert.equal(field in safe[0], false, field + " must not be returned to warehouse");
+  }
+  assert.equal(filterInventoryIntelligenceForSession(items, manager)[0].stockValue, 4400);
 });
