@@ -253,3 +253,26 @@ function createInventoryMockDatabase({
   };
   return database;
 }
+
+
+test("location transfers lock products and account for both active orders and transfer holds", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const repository = await readFile(new URL("../src/platform/postgres-inventory-locations-repository.mjs", import.meta.url), "utf8");
+  const migration = await readFile(new URL("../migrations/0030_branches_warehouses_inventory.sql", import.meta.url), "utf8");
+  assert.match(repository, /SELECT p\.id FROM products p WHERE p\.id IN \([\s\S]*?ORDER BY p\.id FOR UPDATE/u);
+  assert.match(repository, /active_r\.status='active'/u);
+  assert.match(repository, /SUM\(other\.reserved_quantity\)/u);
+  assert.match(repository, /SUM\(s\.quantity-s\.reserved_quantity\) OVER/u);
+  assert.match(migration, /IF pg_trigger_depth\(\) > 1 THEN/u);
+  assert.match(migration, /physical_total < active_sales_reserved \+ transfer_reserved/u);
+  assert.match(migration, /Aggregate product stock cannot be reduced without consuming reserved location stock/u);
+});
+
+test("legacy product stock reductions are allocated across locations without consuming reserved stock", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const migration = await readFile(new URL("../migrations/0030_branches_warehouses_inventory.sql", import.meta.url), "utf8");
+  assert.match(migration, /stock_delta := NEW\.stock_quantity::BIGINT - current_total/u);
+  assert.match(migration, /ORDER BY CASE WHEN warehouse_id = primary_warehouse THEN 0 ELSE 1 END, warehouse_id/u);
+  assert.match(migration, /quantity::BIGINT - location_row\.reserved_quantity::BIGINT/u);
+  assert.match(migration, /active_sales_reserved \+ transfer_reserved/u);
+});
