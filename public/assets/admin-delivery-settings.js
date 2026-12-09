@@ -229,5 +229,6 @@ export const deliverySettings = {
   get zones() { return zones; },
   get carriers() { return carriers; },
   load,
+  refreshQuoteSelectors,
   bind,
 };
