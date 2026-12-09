@@ -79,14 +79,17 @@ test("remembered session cookies have no fixed Max-Age while ordinary sessions r
 test("session resolution hashes the browser cookie and returns the active owner", async () => {
   let params;
   const database={prepare(){return{bind(...values){params=values;return this;},async first(){return{
-    id:"owner-1",username:"jaredbh",email:null,display_name:"Jared",is_active:1,
-    token_hash:params[0],expires_at:null,
+    id:"owner-1",username:"jaredbh",email:null,display_name:"Jared",is_active:1,is_owner:1,
+    role_key:null,permissions_json:[],token_hash:params[0],expires_at:null,
   };}};}};
   const request=new Request("https://perfumeria.example/api/auth/me",{headers:{Cookie:"jb_session=long-random-token-value"}});
   const session=await resolveAdminSession(database,request,new Date("2026-11-14T22:00:00.000Z"));
   assert.equal(params[0],await sha256Base64Url("long-random-token-value"));
   assert.equal(session.user.username,"jaredbh");
   assert.equal(session.user.displayName,"Jared");
+  assert.equal(session.user.isOwner,true);
+  assert.equal(session.user.roleKey,"owner");
+  assert.deepEqual(session.user.permissions,["*"]);
   assert.equal(session.rememberMe,true);
 });
 
