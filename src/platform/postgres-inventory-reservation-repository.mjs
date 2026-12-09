@@ -257,7 +257,6 @@ export class PostgresInventoryReservationRepository {
     const reservationId = requiredId(this.idFactory());
     const eventId = requiredId(this.idFactory());
     const now = request.createdAt;
-    const expiresAt = request.expiresAt;
     const statements = [
       makeStatement(this.db,
         "SELECT id, status FROM public_orders WHERE id = ? FOR UPDATE",
