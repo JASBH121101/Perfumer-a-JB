@@ -187,21 +187,6 @@ try {
       await route.fulfill({ status: 200, headers: jsonHeaders, body: JSON.stringify(listResponse(pageNumber)) });
       return;
     }
-    const publicReviewsMatch = url.pathname.match(/^\/api\/catalog\/([^/]+)\/reviews$/u);
-    if (publicReviewsMatch) {
-      report.syntheticReviewResponses.push({
-        method: incoming.method(),
-        pathname: url.pathname,
-        status: 200,
-        reviews: 0,
-      });
-      await route.fulfill({
-        status: 200,
-        headers: jsonHeaders,
-        body: JSON.stringify({ success: true, reviews: [] }),
-      });
-      return;
-    }
     if (url.pathname.startsWith("/api/catalog/")) {
       const slug = decodeURIComponent(url.pathname.slice("/api/catalog/".length));
       const payload = detailResponse(slug);
