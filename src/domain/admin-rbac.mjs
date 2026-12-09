@@ -1,0 +1,101 @@
+export const ADMIN_ROLE_DEFINITIONS = Object.freeze([
+  Object.freeze({
+    key: "manager",
+    label: "Gerencia",
+    permissions: Object.freeze([
+      "admin.access", "catalog.read", "catalog.write", "inventory.read", "inventory.write",
+      "sales.read", "sales.write", "credits.read", "credits.write", "orders.read", "orders.write",
+      "analytics.read", "settings.read", "settings.write",
+    ]),
+  }),
+  Object.freeze({
+    key: "warehouse",
+    label: "Bodega",
+    permissions: Object.freeze([
+      "admin.access", "catalog.read", "inventory.read", "inventory.write", "orders.read",
+    ]),
+  }),
+  Object.freeze({
+    key: "sales",
+    label: "Ventas",
+    permissions: Object.freeze([
+      "admin.access", "catalog.read", "sales.read", "sales.write", "credits.read", "credits.write",
+      "orders.read", "orders.write", "analytics.read",
+    ]),
+  }),
+  Object.freeze({
+    key: "support",
+    label: "Atención",
+    permissions: Object.freeze([
+      "admin.access", "catalog.read", "orders.read", "orders.write", "analytics.read",
+    ]),
+  }),
+  Object.freeze({
+    key: "catalog",
+    label: "Catálogo",
+    permissions: Object.freeze([
+      "admin.access", "catalog.read", "catalog.write", "analytics.read",
+    ]),
+  }),
+]);
+
+const ROLE_MAP = new Map(ADMIN_ROLE_DEFINITIONS.map(role => [role.key, role]));
+const USERNAME_PATTERN = /^[a-z0-9._-]{3,32}$/u;
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/u;
+
+export function normalizeAdminRoleKey(value) {
+  const roleKey = String(value ?? "").trim().toLowerCase();
+  if (!ROLE_MAP.has(roleKey)) throw new TypeError("El rol seleccionado no existe.");
+  return roleKey;
+}
+
+export function normalizeAdminStaffInput(input = {}) {
+  if (!input || typeof input !== "object" || Array.isArray(input)) {
+    throw new TypeError("Los datos del colaborador no son válidos.");
+  }
+  const username = String(input.username ?? "").trim().toLowerCase();
+  const displayName = String(input.displayName ?? "").trim().replace(/\s+/gu, " ");
+  const email = String(input.email ?? "").trim().toLowerCase() || null;
+  const password = input.password;
+  const roleKey = normalizeAdminRoleKey(input.roleKey);
+  if (!USERNAME_PATTERN.test(username)) throw new TypeError("El usuario debe tener entre 3 y 32 caracteres: letras, números, punto, guion o guion bajo.");
+  if (displayName.length < 2 || displayName.length > 100) throw new TypeError("El nombre debe contener entre 2 y 100 caracteres.");
+  if (email && (email.length > 160 || !EMAIL_PATTERN.test(email))) throw new TypeError("El correo electrónico no es válido.");
+  if (typeof password !== "string" || password.length < 8 || password.length > 128) {
+    throw new TypeError("La contraseña debe contener entre 8 y 128 caracteres.");
+  }
+  return Object.freeze({ username, displayName, email, password, roleKey });
+}
+
+export function permissionsForRole(roleKey) {
+  return [...ROLE_MAP.get(normalizeAdminRoleKey(roleKey)).permissions];
+}
+
+export function hasAdminPermission(session, permission) {
+  if (session?.user?.isOwner === true || session?.isOwner === true) return true;
+  const permissions = Array.isArray(session?.user?.permissions)
+    ? session.user.permissions
+    : Array.isArray(session?.permissions) ? session.permissions : [];
+  return permissions.includes(permission);
+}
+
+const ROUTE_AREAS = Object.freeze([
+  [/^\/api\/admin\/analytics(?:\/|$)/u, "analytics"],
+  [/^\/api\/admin\/(?:public-orders|order-deliveries|delivery-zones|delivery-carriers|after-sales-policy|payments)(?:\/|$)/u, "orders"],
+  [/^\/api\/admin\/(?:products|categories|catalog)(?:\/|$)/u, "catalog"],
+  [/^\/api\/admin\/(?:stock|inventory|movements)(?:\/|$)/u, "inventory"],
+  [/^\/api\/admin\/(?:sales|credits|customers|expenses|suppliers|purchases|cash-register|finance)(?:\/|$)/u, "sales"],
+  [/^\/api\/admin\/(?:settings|currencies|storefront)(?:\/|$)/u, "settings"],
+]);
+
+export function permissionForAdminRoute(pathname, method = "GET") {
+  const path = String(pathname ?? "");
+  if (/^\/api\/admin\/(?:staff|roles|audit)(?:\/|$)/u.test(path)) return "staff.manage";
+  const area = ROUTE_AREAS.find(([pattern]) => pattern.test(path))?.[1];
+  if (!area) return "admin.access";
+  return area + (String(method).toUpperCase() === "GET" ? ".read" : ".write");
+}
+
+export function canAccessAdminRoute(session, pathname, method = "GET") {
+  return hasAdminPermission(session, permissionForAdminRoute(pathname, method));
+}
