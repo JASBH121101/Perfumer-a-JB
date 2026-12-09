@@ -20,6 +20,12 @@ const toIso = value => {
   if (!Number.isFinite(date.getTime())) throw new TypeError("La fecha del registro no es válida");
   return date.toISOString();
 };
+export class CommerceOperationsConflictError extends Error {
+  constructor(message = "El caso posventa cambió mientras se procesaba. Actualizá la lista e intentá nuevamente.") {
+    super(message);
+    this.name = "CommerceOperationsConflictError";
+  }
+}
 const CASE_STATUSES = new Set(["requested","under_review","approved","rejected","received","resolved","closed"]);
 const CASE_TYPES = new Set(["return","exchange","refund"]);
 
@@ -146,9 +152,10 @@ export class PostgresCommerceOperationsRepository {
     );
     const result = [];
     for (const item of cases) {
-      const [items, settlements] = await Promise.all([
+      const [items, settlements, events] = await Promise.all([
         this.all("SELECT id,product_id,product_name_snapshot,quantity,condition_note FROM after_sales_case_items WHERE case_id=? ORDER BY id", [item.id]),
         this.all("SELECT id,settlement_type,currency_code,amount_minor,reference,recorded_by,created_at FROM after_sales_settlements WHERE case_id=? ORDER BY created_at,id", [item.id]),
+        this.all("SELECT id,from_status,to_status,actor_id,note,created_at FROM after_sales_case_events WHERE case_id=? ORDER BY created_at,id", [item.id]),
       ]);
       result.push({
         id: String(item.id),
@@ -178,6 +185,14 @@ export class PostgresCommerceOperationsRepository {
           amountMinor: Number(row.amount_minor),
           reference: String(row.reference ?? ""),
           recordedBy: row.recorded_by == null ? null : String(row.recorded_by),
+          createdAt: toIso(row.created_at),
+        })),
+        events: events.map(row => ({
+          id: String(row.id),
+          fromStatus: row.from_status == null ? null : String(row.from_status),
+          toStatus: String(row.to_status),
+          actorId: row.actor_id == null ? null : String(row.actor_id),
+          note: String(row.note ?? ""),
           createdAt: toIso(row.created_at),
         })),
       });
@@ -253,6 +268,9 @@ export class PostgresCommerceOperationsRepository {
         "INSERT INTO after_sales_cases(id,case_number,case_type,status,customer_id,public_order_id,sales_order_id,reason,admin_note,requested_at,updated_at) " +
         "VALUES(?,?,?,'requested',?,?,?,?,?,?,?)",
         [id,caseNumber,caseType,customerId,publicOrderId,salesOrderId,reason,String(input.adminNote ?? "").trim().slice(0,1000),now,now]),
+      statement(this.db,
+        "INSERT INTO after_sales_case_events(id,case_id,from_status,to_status,actor_id,note,created_at) VALUES(?,?,NULL,'requested',?,?,?)",
+        [String(this.idFactory()),id,actorId,reason,now]),
       ...selected.map(item => statement(this.db,
         "INSERT INTO after_sales_case_items(id,case_id,product_id,product_name_snapshot,quantity,condition_note) VALUES(?,?,?,?,?,?)",
         [String(this.idFactory()),id,item.productId,item.productName,item.quantity,item.conditionNote])),
@@ -281,7 +299,14 @@ export class PostgresCommerceOperationsRepository {
         : await this.first("SELECT COALESCE(SUM(amount_minor),0) AS total FROM sales_order_payments WHERE order_id=?", [current.sales_order_id]);
       if (!order) throw new TypeError("No se encontró el pedido asociado al caso");
       if (String(order.currency_code) !== settlement.currencyCode) throw new TypeError("La liquidación debe conservar la moneda original del pedido");
-      if (settlement.amountMinor > Number(paid?.total ?? 0)) throw new TypeError("La liquidación supera el importe efectivamente recibido del pedido");
+      const priorSettlements = await this.first(
+        "SELECT COALESCE(SUM(amount_minor),0) AS total FROM after_sales_settlements WHERE case_id=?",
+        [caseId]
+      );
+      const alreadySettled = Number(priorSettlements?.total ?? 0);
+      if (alreadySettled + settlement.amountMinor > Number(paid?.total ?? 0)) {
+        throw new TypeError("La liquidación acumulada supera el importe efectivamente recibido del pedido");
+      }
       if (!["resolved","closed"].includes(next.status)) throw new TypeError("La liquidación solo puede registrarse al resolver o cerrar el caso");
     }
     const now = toIso(this.clock());
@@ -289,13 +314,22 @@ export class PostgresCommerceOperationsRepository {
       statement(this.db,
         "UPDATE after_sales_cases SET status=?,admin_note=?,updated_at=? WHERE id=? AND status=?",
         [next.status,next.adminNote,now,caseId,current.status]),
+      statement(this.db,
+        "INSERT INTO after_sales_case_events(id,case_id,from_status,to_status,actor_id,note,created_at) VALUES(?,?,?,?,?,?,?)",
+        [String(this.idFactory()),caseId,current.status,next.status,actorId,next.adminNote,now]),
     ];
     if (settlement) {
       statements.push(statement(this.db,
         "INSERT INTO after_sales_settlements(id,case_id,settlement_type,currency_code,amount_minor,reference,recorded_by,created_at) VALUES(?,?,?,?,?,?,?,?)",
         [String(this.idFactory()),caseId,settlement.settlementType,settlement.currencyCode,settlement.amountMinor,settlement.reference,actorId,now]));
     }
-    await this.db.batch(statements);
+    await this.db.batch(statements, {
+      validateResults(results) {
+        if (Number(results?.[0]?.meta?.changes ?? 0) !== 1) {
+          throw new CommerceOperationsConflictError();
+        }
+      },
+    });
     const saved = (await this.listAfterSalesCases({ limit: 200 })).find(item => item.id === caseId);
     return saved ?? null;
   }
