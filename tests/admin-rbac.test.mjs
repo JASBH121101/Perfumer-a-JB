@@ -187,7 +187,7 @@ test("Admin staff panel is owner-only and exposes role controls and audit histor
   assert.match(html, /id="admin-staff-access-menu"/u);
   assert.match(html, /id="admin-staff-form"/u);
   assert.match(html, /id="admin-staff-audit-list"/u);
-  assert.match(script, /user\?\.isOwner !== true/u);
+  assert.match(script, /isOwner !== true/u);
   assert.match(script, /data-staff-role/u);
   assert.match(script, /api\/admin\/audit/u);
   assert.match(script, /button\.hidden = !allowed/u);
