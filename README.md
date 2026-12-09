@@ -1530,3 +1530,15 @@ Sobre el HEAD de código `c9a3565d272df3b150ff768dd2144c34b5c7977b`, JB Expert Q
 - Reparación aplicada: se corrigió únicamente la regex del contrato y se actualizó la expectativa de cache a v73. No se relajaron validaciones funcionales.
 - **Siguiente paso:** repetir el workflow sobre el nuevo HEAD y continuar corrigiendo exclusivamente las incidencias reales que detecte. La recertificación del Bloque 9 permanece ABIERTA.
 - Sin merge, sin deploy, sin aplicación de migraciones a Neon, sin escrituras R2 ni cambios a `main`.
+
+
+#### CHECKPOINT — Bloque 9 / segunda recertificación — cache PWA heredado — 2026-12-09
+
+- HEAD probado: `e31f8d27366cc25c038fc30b4cc41eb901a85162`.
+- JB Expert QA run `48215712041`: **FAILURE** en el step `Ejecutar pruebas de contrato y migración`; auditoría independiente de dependencias: **SUCCESS**.
+- Resultado de la suite: **842 PASS / 13 FAIL**. Los trece fallos correspondían a contratos de PWA que aún esperaban el shell v72; el shell real está en v73 e incluye la precarga de `admin-public-orders.js`. No se halló en esta ejecución una regresión funcional de las funciones de pago.
+- Suites corregidas exclusivamente en sus expectativas de versión: `admin-compact-organization`, `admin-content-height-compact`, `admin-currency-settings`, `admin-dashboard-compact`, `admin-dashboard-inventory-blocks34`, `admin-operational-compact`, `admin-operations-navigation`, `admin-product-form-ergonomics`, `admin-responsive-consistency-block4`, `admin-text-field-cleanup`, `campaign-templates`, `catalog-qr-sharing` y `finance-date-presentation`.
+- No se cambió la lógica, no se borraron aserciones y no se rebajaron los criterios de prueba.
+- Worker dry-run, motor JB Expert QA/Chromium, responsive, accesibilidad y recorridos Admin quedaron SKIPPED porque el step de contratos falló primero; todavía no existe certificación visual/funcional del HEAD.
+- **Siguiente paso:** ejecutar el workflow integral sobre el HEAD corregido y continuar corrigiendo únicamente las suites que fallen. La recertificación del Bloque 9 sigue ABIERTA.
+- Sin merge, sin deploy, sin migraciones aplicadas, sin escrituras Neon/R2 y sin cambios a `main`.
