@@ -106,6 +106,54 @@ test("missing Neon connection returns a clear 503",async()=>{
   assert.equal((await response.json()).error,"database_unavailable");
 });
 
+
+test("public reviews read by slug use published product lookup and only approved review records", async () => {
+  const productRow = {
+    id: "product-1", sku: "SKU-1", name: "Born in Roma", slug: "born-in-roma",
+    template_category_id: "perfumes", catalog_category_id: null, product_type: "EDP",
+    description: "QA fragrance", status: "published", is_featured: 0, sort_order: 0,
+    attributes_json: "{}", images_json: "[]", tags_json: "[]", stock_quantity: 4,
+    purchase_cost_minor: 0, purchase_cost_currency_code: "NIO", purchase_cost_minor_unit: 2,
+    currency_code: "NIO", amount_minor: 65000, minor_unit: 2,
+  };
+  const approvedReview = {
+    id: "review-1", rating: 5, title: "Excelente", body: "Muy buena fragancia",
+    created_at: "2026-12-09T12:00:00.000Z", full_name: "Cliente QA",
+  };
+  class ReviewsDatabase {
+    constructor() { this.queries = []; }
+    prepare(sql) {
+      const database = this;
+      let values = [];
+      return {
+        bind(...args) { values = args; return this; },
+        async all() {
+          database.queries.push({ sql, values });
+          if (sql.includes("FROM products p") && sql.includes("p.slug = ?")) {
+            return { results: values[0] === "born-in-roma" ? [productRow] : [] };
+          }
+          if (sql.includes("FROM product_reviews r")) return { results: [approvedReview] };
+          return { results: [] };
+        },
+        async first() { return null; },
+        async run() { return { success: true, meta: { changes: 0 } }; },
+      };
+    }
+    async batch() { return []; }
+  }
+  const database = new ReviewsDatabase();
+  const response = await handleRequest(
+    new Request(origin + "/api/catalog/born-in-roma/reviews"),
+    { DB: database },
+  );
+  assert.equal(response.status, 200);
+  const payload = await response.json();
+  assert.equal(payload.success, true);
+  assert.deepEqual(payload.reviews.map(review => review.id), ["review-1"]);
+  assert.equal(database.queries.some(query => query.sql.includes("FROM product_reviews r") && query.sql.includes("r.status='approved'")), true);
+  assert.equal(database.queries.some(query => query.sql.includes("FROM business_settings")), true);
+});
+
 test("unknown API routes return JSON 404",async()=>{
   const response=await worker.fetch(new Request(origin+"/api/not-a-route"),{});
   assert.equal(response.status,404);
