@@ -1564,3 +1564,15 @@ Sobre el HEAD de código `c9a3565d272df3b150ff768dd2144c34b5c7977b`, JB Expert Q
 - Smoke API read-only run `48216284779`: **SUCCESS** para orígenes configurados, salud/Neon, catálogo, detalle de producto, CORS y protección de rutas administrativas (401 JSON). No realizó escrituras.
 - **Pendiente:** repetir JB Expert QA integral sobre el nuevo HEAD y esperar Product Image Framing Tests. La certificación del Bloque 9 permanece ABIERTA hasta que el recorrido móvil vuelva a pasar y todas las suites requeridas terminen SUCCESS.
 - Sin merge, sin deploy, sin aplicar migraciones, sin escrituras Neon/R2, sin cambios a secretos/bindings ni a `main`.
+
+
+#### CHECKPOINT — Bloque 9 / reparación de selectores de cotización delivery en QA móvil — 2026-12-09
+
+- HEAD evaluado: `0a576b17de398373d4e2d6093fa4c4160e490db4`.
+- JB Expert QA run `48217232365`: contratos **856/856 PASS**, Worker dry-run SUCCESS, auditoría de JB Expert QA SUCCESS, comparación Chromium SUCCESS, responsive/accesibilidad de catálogo y Admin SUCCESS, matriz de ocho módulos Admin SUCCESS, navegación fija SUCCESS, PWA/offline SUCCESS y configuración sintética SUCCESS. Product Image Framing/PDF run `48217232372`: **SUCCESS**.
+- El único fallo fue el recorrido funcional móvil Admin, después de que el endpoint sintético de pagos quedó reparado: 56 comprobaciones completadas, `checksFailed: 0`, `runtimeErrors: []`; el test detectó que el campo `zoneId` del formulario de cotización seguía vacío pese a que la zona y el operador sintéticos se habían guardado.
+- Causa raíz confirmada: `loadOrder()` cargaba las zonas antes de invocar `renderDetail()`; `refreshQuoteSelectors()` se ejecutaba sin que existiera todavía el formulario en el DOM. Luego `renderDetail()` creaba el formulario, pero no repoblaba sus selectores.
+- Reparación aplicada: se exporta `refreshQuoteSelectors()` desde `admin-delivery-settings.js` y se invoca inmediatamente después de renderizar el detalle del pedido. La importación de este módulo se versiona a `delivery-settings-v4` para invalidar la copia previa del navegador. Se añade prueba contractual del orden render → refresh.
+- Esta corrección es de la interfaz/QA local; no altera los cálculos ni el Worker, no escribe en bases reales y no cambia las reglas de delivery.
+- **Pendiente:** repetir JB Expert QA integral en el nuevo HEAD y verificar que el recorrido móvil supera tanto pagos como cotización de zona. Bloque 9 sigue ABIERTA hasta que termine el workflow en SUCCESS.
+- Sin merge, sin deploy, sin aplicar migraciones a Neon, sin escrituras R2, sin cambios a secretos/bindings ni a `main`.

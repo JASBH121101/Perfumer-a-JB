@@ -7,6 +7,8 @@ import { fileURLToPath } from "node:url";
 const audit = await readFile(new URL("../scripts/audit-admin-mobile-functional.mjs", import.meta.url), "utf8");
 const adminScript = await readFile(new URL("../public/assets/admin-v2.js", import.meta.url), "utf8");
 const adminHtml = await readFile(new URL("../public/admin/index.html", import.meta.url), "utf8");
+const publicOrdersModule = await readFile(new URL("../public/assets/admin-public-orders.js", import.meta.url), "utf8");
+const deliverySettingsModule = await readFile(new URL("../public/assets/admin-delivery-settings.js", import.meta.url), "utf8");
 
 test("Mobile CRUD and catalog settings audits enter the new Products subview before accessing product controls", async () => {
   const mobileAudit = await readFile(new URL("../scripts/audit-admin-mobile-functional.mjs", import.meta.url), "utf8");
@@ -214,4 +216,18 @@ test("Synthetic preview exposes public-order payment history as an authenticated
   assert.match(preview, /publicOrderPaymentsMatch = pathname\.match/u);
   assert.match(preview, /summary:\s*\{[\s\S]*?totalDueMinor,[\s\S]*?paidMinor,[\s\S]*?balanceMinor:/u);
   assert.match(preview, /payments: structuredClone\(payments\)/u);
+});
+
+
+test("Public-order detail refreshes delivery quote selectors after rendering the form", () => {
+  const loadOrder = publicOrdersModule.slice(
+    publicOrdersModule.indexOf("async function loadOrder"),
+    publicOrdersModule.indexOf("async function loadOrders")
+  );
+  const detailRender = loadOrder.indexOf("renderDetail(currentOrder, currentReservation, currentDelivery)");
+  const selectorRefresh = loadOrder.indexOf("deliverySettings.refreshQuoteSelectors()", detailRender);
+  assert.ok(detailRender >= 0, "The selected public order must render its detail before quote selectors refresh");
+  assert.ok(selectorRefresh > detailRender, "Delivery quote selectors must refresh after the quote form exists in the DOM");
+  assert.match(deliverySettingsModule, /export const deliverySettings = \{[\s\S]*?refreshQuoteSelectors,/u);
+  assert.match(publicOrdersModule, /admin-delivery-settings\.js\?v=20261209-delivery-settings-v4/u);
 });
