@@ -138,7 +138,7 @@ export class PostgresPublicOrderPaymentRepository {
         "SELECT id, status, currency_code, total_minor FROM public_orders WHERE id = ? FOR UPDATE",
         [id]),
       statement(this.db,
-        "SELECT quoted_fee_minor FROM order_deliveries WHERE order_id = ?",
+        "SELECT quoted_fee_minor, status, delivery_method FROM order_deliveries WHERE order_id = ?",
         [id]),
       statement(this.db,
         "SELECT COALESCE(SUM(amount_minor), 0)::bigint AS paid_minor FROM public_order_payments WHERE order_id = ? AND status = 'received'",
@@ -151,10 +151,11 @@ export class PostgresPublicOrderPaymentRepository {
         "AND o.status IN ('accepted', 'preparing', 'in_transit', 'delivered', 'completed')) " +
         "AND ? <= (SELECT o.total_minor + COALESCE((SELECT d.quoted_fee_minor FROM order_deliveries d WHERE d.order_id = o.id), 0) - " +
         "(SELECT COALESCE(SUM(p.amount_minor), 0) FROM public_order_payments p WHERE p.order_id = o.id AND p.status = 'received') " +
-        "FROM public_orders o WHERE o.id = ?) RETURNING id",
+        "FROM public_orders o WHERE o.id = ?) " +
+        "AND (? <> 'cash_on_delivery' OR EXISTS (SELECT 1 FROM order_deliveries d WHERE d.order_id = ? AND d.status = 'delivered')) RETURNING id",
         [payment.id, id, payment.receiptReference, payment.amountMinor, payment.currencyCode,
           payment.paymentMethod, payment.reference, payment.note, payment.receivedAt,
-          normalizedActor.id, payment.createdAt, id, payment.currencyCode, payment.amountMinor, id]),
+          normalizedActor.id, payment.createdAt, id, payment.currencyCode, payment.amountMinor, id, payment.paymentMethod, id]),
       statement(this.db,
         "INSERT INTO public_order_payment_events " +
         "(id, payment_id, order_id, sequence, event_type, actor_type, actor_id, reason, metadata_json, created_at) " +
@@ -173,6 +174,9 @@ export class PostgresPublicOrderPaymentRepository {
           throw new PublicOrderPaymentConflictError("La moneda del pedido cambió. No se registró el pago.");
         }
         const delivery = asRows(results[1])[0];
+        if (payment.paymentMethod === "cash_on_delivery" && delivery?.status !== "delivered") {
+          throw new PublicOrderPaymentConflictError("La contraentrega solo se puede registrar después de completar la entrega y recibir el dinero.");
+        }
         const paidMinor = Number(asRows(results[2])[0]?.paid_minor ?? 0);
         const dueMinor = Number(order.total_minor) + Number(delivery?.quoted_fee_minor ?? 0);
         if (!Number.isSafeInteger(dueMinor) || !Number.isSafeInteger(paidMinor) ||
