@@ -1207,6 +1207,23 @@ try{
     },label,{timeout:10000});
     await page.locator(formSelector).waitFor({state:"visible"}).catch(()=>{});
   };
+  const submitDeliveryTransition=async(toStatus,reason,publicMessage,label)=>{
+    const formSelector="#delivery-status-form";
+    const selectSelector=formSelector+' [name="toStatus"]';
+    const availableStatuses=await page.locator(selectSelector+" option").evaluateAll(options=>options.map(option=>option.value));
+    assert.ok(availableStatuses.includes(toStatus),
+      "Expected delivery transition "+toStatus+" is unavailable. Current order detail: "+(await page.locator("#public-order-detail").innerText()));
+    await page.locator(selectSelector).selectOption(toStatus);
+    await page.locator(formSelector+' [name="reason"]').fill(reason);
+    await page.locator(formSelector+' [name="publicMessage"]').fill(publicMessage);
+    await page.locator(formSelector+' [name="isPublic"]').check();
+    await page.locator(formSelector+' button[type="submit"]').click();
+    await page.waitForFunction(expected=>{
+      const badge=document.querySelector("#public-order-detail .delivery-management .public-order-status");
+      return badge?.textContent.trim()===expected;
+    },label,{timeout:10000});
+    await page.locator(formSelector).waitFor({state:"visible"}).catch(()=>{});
+  };
   await submitInboxTransition("reviewing","Verificar datos y disponibilidad","En revisión");
   const transitionsBeforeQuote = await page.locator('#public-order-status-form [name="toStatus"] option').evaluateAll(options=>options.map(option=>option.value));
   assert.equal(transitionsBeforeQuote.includes("awaiting_customer_acceptance"),false,
@@ -1252,12 +1269,21 @@ try{
 
   await page.locator('[data-reservation-action="commit"]').click();
   await page.waitForFunction(()=>document.querySelector("#public-order-detail")?.textContent.includes("Comprometida"),null,{timeout:10000});
+  await submitDeliveryTransition("preparing","Entrega recibida para preparación","Tu entrega está siendo preparada.","Preparando entrega");
+  await submitDeliveryTransition("dispatched","Paquete entregado al operador","Tu pedido fue despachado y está en camino.","Despachada");
+  await submitInboxTransition("preparing","Pedido preparado para despacho","En preparación");
+  await submitInboxTransition("in_transit","Operador recibió el pedido y comenzó la entrega","En camino");
+  check("Commercial order cannot move in transit until the logistics record is dispatched");
+
+  await submitDeliveryTransition("attempt_failed","No se pudo completar el intento de entrega","No se pudo completar el intento de entrega; estamos coordinando el retorno.","Intento fallido");
   await page.locator('[data-reservation-action="return-pending"]').click();
   await page.waitForFunction(()=>document.querySelector("#public-order-detail")?.textContent.includes("Devolución pendiente"),null,{timeout:10000});
+  await submitDeliveryTransition("return_pending","El paquete regresará al punto de origen","El paquete está regresando al punto de origen.","Retorno pendiente");
   await page.locator('#public-order-restock-form [name="verificationReference"]').fill("QA-RETURN-VERIFIED-001");
   await page.locator('#public-order-restock-form button[type="submit"]').click();
   await page.waitForFunction(()=>document.querySelector("#public-order-detail")?.textContent.includes("Reposición verificada"),null,{timeout:10000});
-  check("Reservation commit, return-pending and physically verified restock restore the stock ledger safely");
+  await submitDeliveryTransition("returned","Devolución recibida y verificada físicamente","La devolución fue recibida y verificada.","Devuelta");
+  check("Failed delivery, pending return and physically verified stock restock close the logistics lifecycle safely");
 
   await submitInboxTransition("cancelled","Solicitud de prueba cerrada después de verificar la devolución","Cancelado");
   assert.match(await page.locator("#public-order-detail").innerText(),/Cancelado/u);
