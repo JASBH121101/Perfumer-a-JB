@@ -807,3 +807,40 @@ La certificación ejecutada usó JB Expert QA/Playwright con Chromium en preview
 5. Despliegues Pages/Worker, migraciones Neon y escrituras R2 continúan protegidos por autorización explícita.
 
 **Conclusión:** la integración de código Bloques 3–14 está preparada y la certificación local Chromium/funcional del HEAD #252 pasó. La tienda no está certificada para cierre operativo por el error real de `/catalog` en el Worker que consume el catálogo publicado.
+
+
+---
+
+## CIERRE — Revalidación posterior a la recuperación — 2026-12-09
+
+### Resultado de certificación de Bloques 3–14
+
+- La certificación JB Expert QA del PR #252 sobre el código funcional SHA `0e26fec488cd6e936819f29237191dc01167efd8` terminó **SUCCESS** en el PR run [48431052598](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48431052598) y en el push run [48431047880](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48431047880).
+- Product Image Framing/PDF del mismo SHA terminó **SUCCESS** en [48431052615](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48431052615).
+- Los commits posteriores de la rama documentan checkpoints y recuperación; no cambian el código funcional certificado.
+- La cobertura aprobada incluye contratos/migraciones en modo de prueba, Worker dry-run, JB Expert QA, Chromium, comparación de rendimiento/accesibilidad, responsive de catálogo/Admin, siete módulos Admin, navegación fija, PWA/offline, configuración sintética, recorridos móviles, catálogo/contactos, navegación/historial, WhatsApp/PDF y auditoría visual A4.
+- En el recorrido móvil Admin se registraron 69/69 checks aprobados, sin errores runtime ni solicitudes externas. La matriz visual y la auditoría de catálogo/contactos quedaron aprobadas según el reporte de las ejecuciones vinculadas arriba.
+
+### Verificación de recuperación de la API publicada
+
+- El Worker `perfumeria-jb-stage` v40 (`52335356-1eef-48c7-a89f-eeb4f3700671`) sigue siendo la versión restaurada al 100% mediante deployment `00d796cc-d76a-4548-a6fe-a0ac9b0002a1`.
+- La revalidación [48433634876](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48433634876) terminó **SUCCESS**. La ejecución fue un evento `push` sobre `main`, SHA `31251428ff23619eb663bd5c3f3eca533fb7959c`; no fue una nueva ejecución del PR #252.
+- En esa ejecución, la auditoría independiente de dependencias terminó **SUCCESS** y el job de auditoría estática/visual terminó **SUCCESS**, sin pasos fallidos. El paso **Medir tienda pública con API real (solo GET)** terminó **SUCCESS** después del rollback de v41 a v40. Esto confirma que la comprobación de lectura del catálogo superó el criterio automatizado posterior a la recuperación.
+- La protección del Worker sigue requiriendo ejecución manual `workflow_dispatch` con `deploy_to_cloudflare=true`. Cloudflare Pages permanece con `deployments_enabled=false` y `production_deployments_enabled=false`, según la última verificación registrada.
+- No se desplegó un Worker nuevo ni se restauró otro deployment de Pages durante esta revalidación. No se aplicaron migraciones Neon, no hubo escrituras en Neon/R2 y no se cambiaron secretos ni bindings.
+
+### Evidencias de esta última ejecución
+
+- `perfumeria-jb-qa-reports`: artefacto publicado en run [48433634876](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48433634876), 30,868,440 bytes; retención indicada hasta 2026-12-10 23:52:50 UTC.
+- `product-image-pdf-a4-evidence`: artefacto publicado en el mismo run, 14,068,993 bytes; retención indicada hasta 2026-12-16 23:52:47 UTC.
+- La auditoría A4 y la publicación de sus evidencias terminaron **SUCCESS**. Los reportes compactos también se publicaron.
+- **Publicar galería visual completa bajo demanda** quedó `skipped` por ser un paso opcional; no se presenta como evidencia generada.
+
+### Límites y pendientes reales
+
+- El pase automatizado con JB Expert QA/Playwright y Chromium en previews locales está aprobado. No se ejecutó una sesión independiente identificada como **Playground/Visual Actions**; si ese runner separado es un criterio obligatorio, esa certificación continúa pendiente y no se debe marcar como completada.
+- El PR #252 sigue abierto y sin fusionar. Al comparar `main` con `integration/tienda-jb-blocks-3-14`, GitHub reportó divergencia: la rama del PR está 7 commits adelante y 2 detrás de `main`; el PR informa `mergeable=false`. Antes de considerar el merge, hay que sincronizar la rama y resolver/revisar esa divergencia, sin publicar.
+- Las migraciones `0021`–`0032` continúan como archivos del PR y **no están aplicadas** en Neon. Deben revisarse y ejecutarse en orden solo con autorización explícita y después de validarlas en un entorno de desarrollo.
+- No se autoriza por este checkpoint merge, despliegue Pages/Worker, aplicación de migraciones ni escrituras en Neon/R2.
+
+**Conclusión:** la certificación automatizada de la implementación acumulada de Bloques 3–14 y la comprobación GET-only de recuperación del catálogo están aprobadas. La integración aún no está lista para merge hasta sincronizar el PR con `main`; el pase independiente Playground/Visual Actions permanece pendiente si es exigido como aceptación separada.
