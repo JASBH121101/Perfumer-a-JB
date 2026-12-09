@@ -11,8 +11,8 @@ const adminScript = read("../public/assets/admin-v2.js");
 const worker = read("../src/worker/index.mjs");
 const repository = read("../src/platform/postgres-catalog-repository.mjs");
 
-test("public catalogue defaults to classic with campaign banner hidden", () => {
-  assert.match(publicHtml, /<body data-storefront-template="classic" data-storefront-campaign="none">/u);
+test("public catalogue defaults to luxury with campaign banner hidden", () => {
+  assert.match(publicHtml, /<body data-storefront-template="luxury" data-storefront-campaign="none">/u);
   assert.match(publicHtml, /id="storefront-campaign-banner"[^>]*hidden/u);
   assert.ok(publicHtml.indexOf('id="storefront-campaign-banner"') < publicHtml.indexOf('id="catalogo"'));
 });
