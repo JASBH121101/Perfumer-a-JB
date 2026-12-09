@@ -4,40 +4,43 @@ import { readFile } from "node:fs/promises";
 import {
   ADMIN_PERMISSIONS,
   assertAdminPermission,
+  canAccessAdminSecurityRoute,
   hasAdminPermission,
   normalizeSecurityAuditEvent,
 } from "../src/domain/admin-access-control.mjs";
 
-test("permission checks consume the resolved session claims supplied by the Block 11 RBAC layer", () => {
+test("security checks consume effective permissions from the existing admin session", () => {
   const warehouse = {
     user: {
       isOwner: false,
       permissions: ["dashboard.read", "catalog.read", "inventory.read", "inventory.write", "inventory.transfer"],
     },
   };
-  const auditor = {
-    user: {
-      isOwner: false,
-      permissions: ["dashboard.read", "catalog.read", "finance.read", "audit.read"],
-    },
+  const financeAuditor = {
+    user: { isOwner: false, permissions: ["finance.read", "audit.read"] },
   };
   assert.equal(hasAdminPermission(warehouse, "inventory.transfer"), true);
   assert.equal(hasAdminPermission(warehouse, "finance.write"), false);
-  assert.equal(hasAdminPermission(auditor, "finance.read"), true);
-  assert.equal(hasAdminPermission(auditor, "finance.write"), false);
+  assert.equal(hasAdminPermission(financeAuditor, "finance.read"), true);
+  assert.equal(hasAdminPermission(financeAuditor, "finance.write"), false);
   assert.equal(hasAdminPermission({ user: { isOwner: true } }, "staff.write"), true);
-  assert.equal(ADMIN_PERMISSIONS.includes("staff.write"), true);
+  assert.ok(ADMIN_PERMISSIONS.includes("backups.manage"));
 });
 
-test("permission checks fail closed for unauthorized users and unknown permissions", () => {
+test("security endpoints are deny-by-default and require explicit audit or backup permission", () => {
+  const auditor = { user: { isOwner: false, permissions: ["audit.read"] } };
+  const warehouse = { user: { isOwner: false, permissions: ["inventory.read"] } };
+  assert.equal(canAccessAdminSecurityRoute(auditor, "/api/admin/security/audit"), true);
+  assert.equal(canAccessAdminSecurityRoute(auditor, "/api/admin/security/backups"), false);
+  assert.equal(canAccessAdminSecurityRoute(warehouse, "/api/admin/security/audit"), false);
+  assert.equal(canAccessAdminSecurityRoute({ user: { isOwner: true } }, "/api/admin/security/backups"), true);
+  assert.equal(canAccessAdminSecurityRoute({ user: { isOwner: false, permissions: ["audit.read"] } }, "/api/admin/bootstrap-data"), false);
+  assert.equal(canAccessAdminSecurityRoute(auditor, "/api/admin/security/unknown"), false);
   assert.throws(
-    () => assertAdminPermission({ user: { isOwner: false, permissions: ["sales.read"] } }, "staff.write"),
+    () => assertAdminPermission(warehouse, "backups.manage"),
     error => error.code === "permission_denied",
   );
-  assert.throws(
-    () => hasAdminPermission({ user: { isOwner: true } }, "unlisted.permission"),
-    TypeError,
-  );
+  assert.throws(() => hasAdminPermission({ user: { isOwner: true } }, "unlisted.permission"), TypeError);
   assert.equal(hasAdminPermission(null, "inventory.read"), false);
 });
 
@@ -61,19 +64,24 @@ test("security audit events validate actor, action, outcome and bounded metadata
     resourceType: "order",
     metadata: { large: "x".repeat(5000) },
   }), TypeError);
+  const cyclic = {};
+  cyclic.self = cyclic;
+  assert.throws(() => normalizeSecurityAuditEvent({
+    action: "orders.update", resourceType: "order", metadata: cyclic,
+  }), TypeError);
 });
 
-test("Block 14 migration is additive and does not define a competing RBAC schema", async () => {
+test("Block 14 migration is additive and does not define or seed competing RBAC tables", async () => {
   const migration = await readFile(
     new URL("../migrations/0031_admin_rbac_audit.sql", import.meta.url),
     "utf8",
   );
-  assert.doesNotMatch(migration, /CREATE TABLE IF NOT EXISTS admin_roles\s*\(/u);
-  assert.doesNotMatch(migration, /CREATE TABLE IF NOT EXISTS admin_user_roles\s*\(/u);
-  assert.doesNotMatch(migration, /CREATE TABLE IF NOT EXISTS admin_permissions\s*\(/u);
-  assert.doesNotMatch(migration, /CREATE TABLE IF NOT EXISTS admin_role_permissions\s*\(/u);
+  for (const table of ["admin_roles", "admin_user_roles", "admin_permissions", "admin_role_permissions"]) {
+    assert.doesNotMatch(migration, new RegExp("CREATE TABLE IF NOT EXISTS " + table + "\\s*\\(", "u"));
+    assert.doesNotMatch(migration, new RegExp("INSERT INTO " + table + "\\b", "u"));
+  }
   assert.match(migration, /CREATE TABLE IF NOT EXISTS security_audit_log/u);
   assert.match(migration, /CREATE TABLE IF NOT EXISTS security_backup_register/u);
   assert.match(migration, /migration 0027/u);
-  assert.match(migration, /status IN \('started', 'succeeded', 'failed', 'verified'\)/u);
+  assert.match(migration, /status IN \\('started', 'succeeded', 'failed', 'verified'\\)/u);
 });
