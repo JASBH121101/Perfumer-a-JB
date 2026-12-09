@@ -96,9 +96,8 @@ export class PostgresPublicOrderRepository {
 
     const placeholders = requestedItems.map(() => "?").join(", ");
     const rows = await this.queryAll(
-      "SELECT p.id, p.sku, p.name, p.catalog_category_id, p.status, p.stock_quantity, p.attributes_json, b.id AS bundle_id, pp.amount_minor, pp.currency_code, c.minor_unit " +
-      "FROM products p LEFT JOIN product_bundles b ON b.bundle_product_id=p.id AND b.is_active=TRUE " +
-      "INNER JOIN product_prices pp ON pp.product_id = p.id INNER JOIN currencies c ON c.code = pp.currency_code " +
+      "SELECT p.id, p.sku, p.name, p.catalog_category_id, p.status, p.stock_quantity, p.attributes_json, pp.amount_minor, pp.currency_code, c.minor_unit " +
+      "FROM products p INNER JOIN product_prices pp ON pp.product_id = p.id INNER JOIN currencies c ON c.code = pp.currency_code " +
       "WHERE p.id IN (" + placeholders + ") AND p.status IN ('active', 'published') AND pp.currency_code = ?",
       [...requestedItems.map(item => item.productId), currencyCode],
     );
@@ -106,7 +105,15 @@ export class PostgresPublicOrderRepository {
     if (products.size !== requestedItems.length) {
       throw new PublicOrderProductError("Uno o más productos ya no están publicados o no tienen precio en la moneda seleccionada.");
     }
-    const bundleIds = rows.filter(row => row.bundle_id).map(row => String(row.bundle_id));
+    const requestedProductIds = requestedItems.map(item => item.productId);
+    const activeBundles = await this.queryAll(
+      "SELECT id AS bundle_id,bundle_product_id FROM product_bundles WHERE is_active=TRUE AND bundle_product_id IN (" +
+        requestedProductIds.map(() => "?").join(",") + ")",
+      requestedProductIds,
+    );
+    const activeBundleByProduct = new Map(activeBundles.map(bundle => [String(bundle.bundle_product_id),String(bundle.bundle_id)]));
+    const bundleIds = [...activeBundleByProduct.values()];
+    for (const [productId, product] of products) product.bundle_id = activeBundleByProduct.get(productId) ?? null;
     const bundleComponents = bundleIds.length ? await this.queryAll(
       "SELECT bc.bundle_id,bc.component_product_id,bc.quantity,p.stock_quantity," +
       "COALESCE((SELECT SUM(ri.quantity) FROM inventory_reservation_items ri " +
