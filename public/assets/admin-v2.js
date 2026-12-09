@@ -119,6 +119,7 @@ const productTypes = {
   "general-products":["physical_product","clothing","cosmetic","accessory","electronics","home_goods","footwear"]
 };
 let data = { products:[], categories:[], currencies:[], productTemplates:[], settings:{} };
+let canReadFinancialData = false;
 let customers = [];
 let customersLoaded = false;
 let customersLoadingPromise = null;
@@ -531,6 +532,8 @@ function renderStorefrontSettings() {
 async function refresh() {
   const result=await api("/api/admin/bootstrap-data");
   data=result;
+  canReadFinancialData=result.canReadFinancialData===true;
+  document.querySelectorAll("[data-financial-only]").forEach(element=>{element.hidden=!canReadFinancialData;});
   renderProducts(); renderCategories(); renderPdfFilters(); renderContactsAdmin(); renderStats(); renderInventorySummary(); renderInventoryTypeChart(); renderInventoryAudienceChart(); renderInventoryCapitalChart(); syncDashboardInsightsVisibility(); renderInventoryStockAlerts(); renderCatalogSettings(); renderCurrencySettings(); renderStorefrontSettings();
   initializeSalesForm();
   initializeOperatingExpenses();
@@ -1141,6 +1144,8 @@ function renderInventoryAudienceChart() {
 function renderInventoryCapitalChart() {
   const host = $("#inventory-capital-chart");
   if (!host) return;
+  const card=host.closest(".inventory-capital-card");
+  if(!canReadFinancialData){host.innerHTML="";if(card)card.hidden=true;return;}
 
   const groups = buildInventoryCapitalByType(data.products);
   const card=host.closest(".inventory-capital-card");
@@ -1331,6 +1336,7 @@ function renderProducts() {
     const economics=getProductUnitEconomics(product);
     const {currency,unitProfit}=economics;
     const unitMargin=economics.grossMargin===null?"—":new Intl.NumberFormat("es-NI",{style:"percent",minimumFractionDigits:1,maximumFractionDigits:1}).format(economics.grossMargin);
+    const financialCells=canReadFinancialData?'<td data-label="Ganancia / unidad" data-financial-only>'+formatMoney(unitProfit,currency)+'</td><td data-label="Margen bruto" data-financial-only>'+unitMargin+'</td>':"";
     const stock=Math.max(0,Number(product.stockQuantity)||0);
     const threshold=Math.max(1,Number(data.settings?.stockLowThreshold)||3);
     const stockClass=stock===0?"is-out":stock<=threshold?"is-low":"is-ok";
@@ -1347,14 +1353,13 @@ function renderProducts() {
       '<td data-label="Tipo">'+escapeHtml(getProductTypeLabel(product.productType))+'</td>'+
       '<td data-label="Precio">'+escapeHtml(formatPrices(product))+'</td>'+
       '<td data-label="Stock"><span class="product-stock-value">'+stock.toLocaleString("es-NI")+'</span><span class="product-stock-state '+stockClass+'">'+stockLabel+'</span></td>'+
-      '<td data-label="Ganancia / unidad">'+formatMoney(unitProfit,currency)+'</td>'+
-      '<td data-label="Margen bruto">'+unitMargin+'</td>'+
+      financialCells+
       '<td data-label="Estado"><span class="pill-status '+(product.status==="published"?"published":"")+'">'+(product.status==="published"?"Publicado":product.status==="inactive"?"No publicado":"Borrador")+'</span></td>'+
       '<td data-label="Acciones"><div class="table-actions"><button type="button" data-edit="'+escapeHtml(product.id)+'">Editar</button><button type="button" data-delete="'+escapeHtml(product.id)+'">Eliminar</button></div></td>'+
     '</tr>';
   }).join("") || (data.products.length
-    ? '<tr><td colspan="8" class="muted">No hay productos que coincidan con esos filtros.</td></tr>'
-    : '<tr><td colspan="8" class="muted">Todavía no hay productos registrados. Usá «Nuevo producto» para comenzar.</td></tr>');
+    ? '<tr><td colspan="'+(canReadFinancialData?8:6)+'" class="muted">No hay productos que coincidan con esos filtros.</td></tr>'
+    : '<tr><td colspan="'+(canReadFinancialData?8:6)+'" class="muted">Todavía no hay productos registrados. Usá «Nuevo producto» para comenzar.</td></tr>');
   $("#products-table").querySelectorAll("[data-product-image]").forEach(image=>{
     image.addEventListener("error",()=>{
       const placeholder=document.createElement("span");
@@ -1602,19 +1607,26 @@ function renderProductTypes(categoryId, selected) {
 
 function renderPrices(prices={},preferredCurrency=null,purchaseCost="",purchaseCurrency=null,stockQuantity=0) {
   const savedPrice=Object.entries(prices).find(([,amount])=>amount!==null&&amount!==undefined);
-  const preferred=purchaseCurrency||preferredCurrency;
+  const preferred=canReadFinancialData?(purchaseCurrency||preferredCurrency):preferredCurrency;
   const selectedCurrency=data.currencies.some(currency=>currency.code===preferred)
     ? preferred
     : savedPrice?.[0] || data.settings?.primaryCurrency || data.currencies[0]?.code || "";
   const amount=prices[selectedCurrency]??(savedPrice?.[0]===selectedCurrency?savedPrice[1]:"");
   const options=data.currencies.map(currency=>`<option value="${escapeHtml(currency.code)}" ${currency.code===selectedCurrency?"selected":""}>${escapeHtml(getCurrencySymbol(currency.code))} · ${escapeHtml(currency.name)}</option>`).join("");
+  const purchaseField=canReadFinancialData
+    ? `<label>Precio de compra por unidad<input name="purchaseCost" type="number" min="0.01" step="0.01" value="${escapeHtml(purchaseCost)}" required></label>`
+    : "";
+  const profitPreview=canReadFinancialData
+    ? '<p id="product-profit-preview" class="field-wide product-profit-preview" aria-live="polite"></p>'
+    : "";
   $("#price-fields").innerHTML='<p class="eyebrow field-wide">PRECIOS E INVENTARIO</p>'+
     `<label>Moneda<select name="priceCurrency" required>${options}</select></label>`+
     `<label>Precio de venta (catálogo)<input name="priceAmount" type="number" min="0" step="0.01" value="${escapeHtml(amount)}" required></label>`+
-    `<label>Precio de compra por unidad<input name="purchaseCost" type="number" min="0.01" step="0.01" value="${escapeHtml(purchaseCost)}" required></label>`+
+    purchaseField+
     `<label>Existencias iniciales / actuales<input name="stockQuantity" type="number" min="0" max="1000000" step="1" value="${escapeHtml(stockQuantity)}" required></label>`+
     '<label class="field-wide">Motivo del movimiento de stock (opcional)<input name="stockMovementReason" maxlength="180"></label>'+
-    '<p id="product-profit-preview" class="field-wide product-profit-preview" aria-live="polite"></p>';
+    profitPreview;
+  if(!canReadFinancialData)return;
   const updateProfit=()=>{
     const sale=Number($("#price-fields [name=priceAmount]").value)||0;
     const cost=Number($("#price-fields [name=purchaseCost]").value)||0;
@@ -2610,7 +2622,7 @@ function groupedCreditAmount(rows,key) {
 }
 function renderCreditPortfolioUnavailable() {
   const balance=$("#dashboard-credit-balance");if(balance)balance.textContent="No disponible";
-  const table=$("#credit-orders-table");if(table)table.innerHTML='<tr><td colspan="8" class="muted">No se pudo cargar la cartera. Comprobá la migración 0007 y la API.</td></tr>';
+  const table=$("#credit-orders-table");if(table)table.innerHTML='<tr><td colspan="'+(canReadFinancialData?8:6)+'" class="muted">No se pudo cargar la cartera. Comprobá la migración 0007 y la API.</td></tr>';
 }
 function renderCreditPortfolio() {
   const sold=$("#credits-credit-sold"),outstanding=$("#credits-credit-outstanding");
@@ -2622,7 +2634,7 @@ function renderCreditPortfolio() {
   const dash=$("#dashboard-credit-balance");if(dash)dash.textContent=groupedCreditAmount(creditOverview,"outstanding")||"Sin saldos pendientes";
   const countNode=$("#credit-orders-count");if(countNode)countNode.textContent=creditOrders.length+(creditOrders.length===1?" cuenta":" cuentas");
   const table=$("#credit-orders-table");if(!table)return;
-  table.innerHTML=creditOrders.map(order=>'<tr><td data-label="Fecha">'+escapeHtml(order.soldAt)+'</td><td data-label="Cliente">'+escapeHtml(order.customerName||"—")+'</td><td data-label="Productos">'+escapeHtml(order.productName||"—")+'</td><td data-label="Total">'+formatMoney(order.total,order.currency)+'</td><td data-label="Cobrado">'+formatMoney(order.paid,order.currency)+'</td><td data-label="Pendiente">'+formatMoney(order.balance,order.currency)+'</td><td data-label="Vence">'+escapeHtml(order.dueDate||"—")+'</td><td data-label="Acciones"><button type="button" class="button button-outline credit-payment-open" data-credit-order-payment="'+escapeHtml(order.id)+'">'+(Number(order.balance)>0?"Gestionar":"Ver pagos")+'</button></td></tr>').join("")||'<tr><td colspan="8" class="muted">Todavía no hay ventas a crédito.</td></tr>';
+  table.innerHTML=creditOrders.map(order=>'<tr><td data-label="Fecha">'+escapeHtml(order.soldAt)+'</td><td data-label="Cliente">'+escapeHtml(order.customerName||"—")+'</td><td data-label="Productos">'+escapeHtml(order.productName||"—")+'</td><td data-label="Total">'+formatMoney(order.total,order.currency)+'</td><td data-label="Cobrado">'+formatMoney(order.paid,order.currency)+'</td><td data-label="Pendiente">'+formatMoney(order.balance,order.currency)+'</td><td data-label="Vence">'+escapeHtml(order.dueDate||"—")+'</td><td data-label="Acciones"><button type="button" class="button button-outline credit-payment-open" data-credit-order-payment="'+escapeHtml(order.id)+'">'+(Number(order.balance)>0?"Gestionar":"Ver pagos")+'</button></td></tr>').join("")||'<tr><td colspan="'+(canReadFinancialData?8:6)+'" class="muted">Todavía no hay ventas a crédito.</td></tr>';
   table.querySelectorAll("[data-credit-order-payment]").forEach(button=>{
     button.addEventListener("click",()=>{void openCreditPaymentDialog(button.dataset.creditOrderPayment);});
   });
@@ -3537,7 +3549,8 @@ $("#product-form").addEventListener("submit",async event=>{
   const priceCurrency=String(values.get("priceCurrency")||"");
   const priceAmount=values.get("priceAmount");
   if(priceCurrency&&priceAmount!=="") prices[priceCurrency]=Number(priceAmount);
-  const payload={name:values.get("name"),categoryId:values.get("categoryId"),catalogCategoryId:values.get("catalogCategoryId")||null,productType:values.get("productType"),description:values.get("description"),status:values.get("status"),isFeatured:values.get("isFeatured")==="on",sortOrder:Math.max(0,Number(values.get("sortOrder")||0)),attributes,prices,purchaseCost:Number(values.get("purchaseCost")),purchaseCostCurrencyCode:priceCurrency,stockQuantity:Number(values.get("stockQuantity")),stockMovementReason:values.get("stockMovementReason")||"",tags:parseProductTags(values.get("tags")||""),images:[]};
+  const payload={name:values.get("name"),categoryId:values.get("categoryId"),catalogCategoryId:values.get("catalogCategoryId")||null,productType:values.get("productType"),description:values.get("description"),status:values.get("status"),isFeatured:values.get("isFeatured")==="on",sortOrder:Math.max(0,Number(values.get("sortOrder")||0)),attributes,prices,stockQuantity:Number(values.get("stockQuantity")),stockMovementReason:values.get("stockMovementReason")||"",tags:parseProductTags(values.get("tags")||""),images:[]};
+  if(canReadFinancialData){payload.purchaseCost=Number(values.get("purchaseCost"));payload.purchaseCostCurrencyCode=priceCurrency;}
   if(!payload.categoryId||!payload.catalogCategoryId){message("#editor-message","Seleccioná un tipo con una categoría de catálogo activa antes de guardar.",true);busy=false;return;}
   const saveButton=form.querySelector('button[type="submit"]');
   const previousSaveLabel=saveButton?.textContent||"Guardar producto";
