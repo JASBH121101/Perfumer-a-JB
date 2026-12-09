@@ -5,7 +5,7 @@ export const ADMIN_ROLE_DEFINITIONS = Object.freeze([
     permissions: Object.freeze([
       "admin.access", "catalog.read", "catalog.write", "inventory.read", "inventory.write",
       "sales.read", "sales.write", "credits.read", "credits.write", "orders.read", "orders.write",
-      "analytics.read", "settings.read", "settings.write",
+      "analytics.read", "settings.read", "settings.write", "procurement.read", "procurement.write",
     ]),
   }),
   Object.freeze({
@@ -102,13 +102,13 @@ export function permissionForAdminRoute(pathname, method = "GET") {
     return "inventory.write";
   }
   if (path.startsWith("/api/admin/purchases/") && path.endsWith("/payments")) {
-    return "settings." + (String(method).toUpperCase() === "GET" ? "read" : "write");
+    return "procurement." + (String(method).toUpperCase() === "GET" ? "read" : "write");
   }
   if (path === "/api/admin/purchases") {
     return String(method).toUpperCase() === "GET" ? "inventory.read" : "settings.write";
   }
   if (path === "/api/admin/suppliers" || path.startsWith("/api/admin/suppliers/")) {
-    return String(method).toUpperCase() === "GET" ? "settings.read" : "settings.write";
+    return String(method).toUpperCase() === "GET" ? "procurement.read" : "procurement.write";
   }
   if (/^\/api\/admin\/after-sales-policy(?:\/|$)/u.test(path)) {
     return "settings." + (String(method).toUpperCase() === "GET" ? "read" : "write");
