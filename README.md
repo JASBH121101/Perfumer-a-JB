@@ -1707,3 +1707,12 @@ Sobre el HEAD de código `c9a3565d272df3b150ff768dd2144c34b5c7977b`, JB Expert Q
 - **Estado: NO CERTIFICADO.** Las correcciones están comprometidas, pero no se ha obtenido una ejecución nueva de JB Expert QA sobre este HEAD. La consulta de ejecuciones asociadas a este SHA no devolvió runs. No reutilizar el resultado del SHA anterior como certificación.
 - Próximo paso: ejecutar QA integral sobre el HEAD actual y revisar el nuevo artefacto; mantener como deuda no bloqueante el umbral de DOM grande si persiste, sin reducir el umbral ni excluir elementos.
 - Sin merge, sin deploy, sin aplicación de migraciones a Neon, sin escrituras R2 y sin cambios a `main`.
+
+
+#### CHECKPOINT — Bloque 10 / sincronización de contratos PWA v77 — 2026-12-09
+
+- La ejecución JB Expert QA #3203 / run `48332825811` inició sobre el HEAD de remediación `14e491d5a36ac5b7661f4133bab4c5f886bcf52a`. En paralelo, Product Image Framing run `48332823978` falló en tres contratos heredados que todavía esperaban el shell `v75`; no fue un fallo funcional del nuevo shell.
+- Fallos exactos: `tests/admin-operations-navigation.test.mjs`, `tests/campaign-templates.test.mjs` y `tests/catalog-qr-sharing.test.mjs`. Los tres verificaban `perfumeria-jb-admin-shell-v75` aunque el shell actual ya estaba en v77.
+- Alineación aplicada: las tres expectativas se actualizaron a `v77`, sin retirar verificaciones de precache ni de rotación del shell. Commits: `55354c18b9590cac06362ee23b4752558ac3496e`, `7f44131b3ad21b66d44fb0b8bd70fe8cd5b44ff7`, `81b2823f7b18ecd489c32e5f23491f1fe2978b64`.
+- **Estado:** Bloque 10 sigue NO CERTIFICADO. La ejecución integral #3203 corresponde al HEAD anterior a la alineación de los tres contratos. La recertificación debe ejecutarse sobre el HEAD que contiene esos cambios y confirmar que no quedan otras aserciones v75 obsoletas.
+- No merge, deploy, migraciones aplicadas a Neon, escrituras R2 ni cambios a `main`.
