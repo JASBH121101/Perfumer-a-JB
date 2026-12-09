@@ -1785,3 +1785,34 @@ body[data-storefront-campaign]:not([data-storefront-campaign="none"]) .product-c
 .jb-analytics-service-list article{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:10px 0;border-bottom:1px solid var(--line,#d8d0c4)}
 .jb-analytics-service-list article span{color:var(--muted,#777);font-size:13px}
 .jb-analytics-service-list article strong{text-align:right;font-size:14px}
+
+
+/* Tienda JB — public after-sales policy page and Admin editor. */
+.after-sales-policy-settings{margin:16px 0;padding:14px;border:1px solid var(--line,#d8d0c4);border-radius:12px;background:var(--surface,#fff)}
+.after-sales-policy-settings>summary{display:flex;flex-wrap:wrap;align-items:center;gap:10px;cursor:pointer;list-style:none}
+.after-sales-policy-settings>summary::-webkit-details-marker{display:none}
+.after-sales-policy-settings>summary::after{content:"＋";margin-left:auto;font-size:20px}
+.after-sales-policy-settings[open]>summary::after{content:"−"}
+.after-sales-policy-form{display:grid;gap:14px;margin-top:16px}
+.after-sales-policy-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.after-sales-policy-grid section{display:grid;align-content:start;gap:9px;padding:12px;border:1px solid var(--line,#d8d0c4);border-radius:10px}
+.after-sales-policy-grid h3{margin:0}
+.after-sales-policy-form label{display:grid;gap:6px;font-size:13px;font-weight:600}
+.after-sales-policy-form input,.after-sales-policy-form textarea{width:100%;min-width:0}
+.after-sales-policy-form .checkbox-row{display:flex;align-items:center;gap:9px}
+.after-sales-policy-form .checkbox-row input{width:auto}
+.after-sales-public-page{min-height:100vh;background:var(--page,#f7f5f1);color:var(--text,#28231e)}
+.after-sales-public-shell{width:min(860px,calc(100% - 32px));margin:0 auto;padding:40px 0 64px}
+.after-sales-public-shell h1{margin:8px 0 10px;font-size:clamp(30px,6vw,46px)}
+.after-sales-public-content{display:grid;gap:14px;margin-top:26px}
+.after-sales-policy-card,.after-sales-policy-contact{padding:20px;border:1px solid var(--line,#d8d0c4);border-radius:14px;background:var(--surface,#fff)}
+.after-sales-policy-card h2,.after-sales-policy-contact h2{margin:0 0 10px;font-size:19px}
+.after-sales-policy-card p,.after-sales-policy-contact p{white-space:pre-wrap;overflow-wrap:anywhere}
+.after-sales-policy-window{font-weight:700}
+.after-sales-policy-updated{font-size:12px}
+.after-sales-public-footer{justify-content:space-between;gap:14px}
+@media(max-width:760px){
+ .after-sales-policy-grid{grid-template-columns:minmax(0,1fr)}
+ .after-sales-policy-grid section,.after-sales-policy-card,.after-sales-policy-contact{padding:14px}
+ .after-sales-public-shell{padding-top:24px}
+}
