@@ -106,3 +106,13 @@ ON CONFLICT DO NOTHING;
 INSERT INTO admin_user_roles (user_id, role_id, assigned_at)
 SELECT id, 'role-owner', NOW() FROM admin_users WHERE is_owner = 1
 ON CONFLICT DO NOTHING;
+
+-- Explicit FK indexes for permission matrix and role-assignment maintenance.
+CREATE INDEX IF NOT EXISTS idx_admin_role_permissions_role
+  ON admin_role_permissions(role_id);
+CREATE INDEX IF NOT EXISTS idx_admin_role_permissions_permission
+  ON admin_role_permissions(permission_key);
+CREATE INDEX IF NOT EXISTS idx_admin_user_roles_role
+  ON admin_user_roles(role_id);
+CREATE INDEX IF NOT EXISTS idx_admin_user_roles_assigned_by
+  ON admin_user_roles(assigned_by);

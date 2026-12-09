@@ -55,3 +55,11 @@ CREATE INDEX IF NOT EXISTS idx_inventory_transfers_status
   ON inventory_transfers (status, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_inventory_transfer_items_product
   ON inventory_transfer_items (product_id);
+
+-- Product and warehouse foreign-key indexes support location lookup and transfer history.
+CREATE INDEX IF NOT EXISTS idx_inventory_location_stock_product
+  ON inventory_location_stock(product_id);
+CREATE INDEX IF NOT EXISTS idx_inventory_transfers_source_warehouse
+  ON inventory_transfers(source_warehouse_id);
+CREATE INDEX IF NOT EXISTS idx_inventory_transfers_destination_warehouse
+  ON inventory_transfers(destination_warehouse_id);

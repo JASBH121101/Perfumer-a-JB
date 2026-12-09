@@ -2,7 +2,7 @@
 -- Versioned only. Apply manually on an isolated Neon development branch.
 CREATE TABLE IF NOT EXISTS product_bundles (
   id TEXT PRIMARY KEY,
-  bundle_product_id TEXT NOT NULL UNIQUE REFERENCES products(id) ON DELETE RESTRICT,
+  bundle_product_id TEXT NOT NULL REFERENCES products(id) ON DELETE RESTRICT,
   is_active BOOLEAN NOT NULL DEFAULT TRUE,
   created_at TIMESTAMPTZ NOT NULL,
   updated_at TIMESTAMPTZ NOT NULL
@@ -55,3 +55,17 @@ CREATE TABLE IF NOT EXISTS after_sales_settlements (
 );
 CREATE INDEX IF NOT EXISTS idx_after_sales_settlements_case
   ON after_sales_settlements (case_id, created_at);
+
+-- Supporting indexes for bundle definitions and after-sales case references.
+CREATE UNIQUE INDEX IF NOT EXISTS idx_product_bundles_product_unique
+  ON product_bundles(bundle_product_id);
+CREATE INDEX IF NOT EXISTS idx_after_sales_cases_public_order
+  ON after_sales_cases(public_order_id);
+CREATE INDEX IF NOT EXISTS idx_after_sales_cases_sales_order
+  ON after_sales_cases(sales_order_id);
+CREATE INDEX IF NOT EXISTS idx_after_sales_case_items_case
+  ON after_sales_case_items(case_id);
+CREATE INDEX IF NOT EXISTS idx_after_sales_case_items_product
+  ON after_sales_case_items(product_id);
+CREATE INDEX IF NOT EXISTS idx_after_sales_settlements_currency
+  ON after_sales_settlements(currency_code);
