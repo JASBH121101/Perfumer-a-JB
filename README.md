@@ -1737,3 +1737,16 @@ Sobre el HEAD de código `c9a3565d272df3b150ff768dd2144c34b5c7977b`, JB Expert Q
 - Commits: CSS `598cf10e4bff641fb956b69e6e0e0416e2ffe3d9`; prueba `89d03a01da0f58bffb8521e1c7e5f2b877573775`.
 - Por el fallo de la matriz visual, las fases posteriores de catálogo/configuración/contactos, navegación/historial, flujo comercial y PDF A4 quedaron SKIPPED en el run anterior; no se consideran aprobadas por inferencia. Ejecutar nueva batería integral sobre el HEAD que contiene esta corrección y confirmar todas las fases.
 - **Estado: Bloque 10 NO CERTIFICADO.** Sin merge, deploy, migraciones aplicadas a Neon, escrituras R2 ni cambios a `main`.
+
+
+#### CERTIFICACIÓN — Bloque 10 / embudo, atención y políticas posventa — 2026-12-09
+
+- **Bloque 10: CERTIFICADO en el HEAD de código `2518511a335f40b6775cace68329d4c0ccea9cc5`.** PR #241 / rama `feature/tienda-jb-block-10-funnel-support-after-sales`.
+- JB Expert QA run `48338493336`: **SUCCESS** en ambos jobs. Product Image Framing run `48338493346`: **SUCCESS**. Production API smoke (CORS + Access) run `48338493320`: **SUCCESS**.
+- Contratos/migraciones: **873/873 aprobados**; Worker bundle dry-run aprobado; Auditor JB Expert QA: 35 reglas, 0 errores de ejecución, puntuación global **81/100** (mínimo 80), sin bloqueo crítico.
+- Chromium y auditorías: storefront/Admin responsive; Admin browser **6/6 viewports aprobados**; ocho módulos Admin **74/74**; navegación fija **42/42**; PWA/offline **13/13**; configuración Admin **11/11**; recorrido funcional móvil **69/69**; navegación/historial de catálogo **16/16**; flujo comercial **50/50**; PDF A4 **6/6**.
+- Matriz de variantes storefront: **240/240** combinaciones aprobadas. Cero solapamientos del asesor con filtros, cero fallos de contraste, overflow, títulos recortados, tamaños inconsistentes o errores runtime. La revisión confirma que el defecto de FAB en escritorio quedó corregido en CSS `598cf10e4bff641fb956b69e6e0e0416e2ffe3d9` y cubierto por el contrato `89d03a01da0f58bffb8521e1c7e5f2b877573775`.
+- La auditoría Admin aún registra la observación media `PERF-004`: 2,038 nodos DOM frente al umbral vigente de 1,500, presente en seis combinaciones de viewport/tema. No provocó viewports fallidos, no se redujo el umbral y queda como deuda explícita de optimización.
+- Los únicos pasos SKIPPED fueron la auditoría responsive duplicada y la galería visual completa bajo demanda; no hubo pasos fallidos.
+- Artefactos de evidencia: QA `16302941770`; PDF A4 `16302632043`.
+- Migración `0026_storefront_after_sales_policy.sql` permanece versionada sin aplicarse a Neon. **Sin merge, sin despliegue, sin escrituras R2, sin cambios a `main`.** La certificación corresponde al árbol de código indicado; el commit de este checkpoint solo documenta resultados.
