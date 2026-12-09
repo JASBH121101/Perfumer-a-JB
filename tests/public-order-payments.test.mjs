@@ -123,6 +123,8 @@ test("Admin payment UI provides date reconciliation, abono entry and receipt pri
   const admin = await readFile(new URL("../public/assets/admin-public-orders.js", import.meta.url), "utf8");
   const html = await readFile(new URL("../public/admin/index.html", import.meta.url), "utf8");
   assert.match(html, /id="payment-reconciliation-form"/u);
+  assert.equal((html.match(/id="payment-reconciliation-form"/gu) || []).length, 1);
+  assert.doesNotMatch(html, /public-payment-reconciliation-form|type="date"/u);
   assert.match(admin, /public-order-payment-form/u);
   assert.match(admin, /printPaymentReceipt/u);
   assert.match(admin, /api\/admin\/payments\/reconciliation/u);
