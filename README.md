@@ -1702,3 +1702,11 @@ Sobre el HEAD de código `c9a3565d272df3b150ff768dd2144c34b5c7977b`, JB Expert Q
 - Commit de reparación: `bbdbced486daffc51afcc8849bf60688af40c3ad`.
 - La reparación de ambas plantillas (Admin y tienda) se propagó a las ramas 12–14.
 - La recertificación debe ejecutarse sobre el HEAD posterior a este commit; no se considera certificado con los runs anteriores.
+
+
+#### CHECKPOINT — Bloque 11 / reparación de accesibilidad y sintaxis del módulo — 2026-12-09
+
+- La auditoría responsive del Bloque 13 expuso dos defectos compartidos con el módulo de reseñas del Bloque 11: una expresión regular mal escapada en `admin-customer-reviews.js` (`Invalid regular expression flags`) y paneles Admin con atributo `hidden` que seguían entrando al cálculo de layout/hit-testing.
+- Correcciones: normalizar el patrón API a `/^\\/api\\//u` y añadir `.admin-body .admin-module[hidden]{display:none!important;}` para que módulos inactivos no intercepten controles.
+- Commits: `4e53db182f95f29e0b6d2081d50ef277110afe87` y `64308fc613fe35ceb1c43cefb614d3797922ff83`.
+- Las mismas correcciones se propagaron a las ramas 12–14. Recertificación integral del Bloque 11 en ejecución; no cerrar hasta SUCCESS.
