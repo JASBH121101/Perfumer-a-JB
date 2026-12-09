@@ -900,3 +900,28 @@ El segundo workflow confirmó que QA-001 quedó corregida: la medición del cat�
 - Se documentaron los alcances, exclusiones, criterios y dependencia de los Bloques 4 y 5.
 - Bloque 4 autorizado para iniciar en rama aislada apilada sobre la rama certificada del Bloque 3. Bloque 5 queda bloqueado hasta la certificación del Bloque 4.
 - No se autoriza merge, despliegue, cambios a `main`, aplicación de migraciones ni escrituras en Neon/R2.
+
+
+#### CERTIFICACIÓN FINAL — Bloque 2 / revalidación del HEAD final — 2026-12-08
+
+**Estado: CERTIFICADO.** La certificación integral y las suites independientes finalizaron correctamente sobre el HEAD vigente de la rama `feature/tienda-jb-block-2-product-model`.
+
+- HEAD certificado: `6947e5f3d8a864c1fced76edc2443c38cb1b745e`.
+- JB Expert QA run [48163238650](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48163238650), ejecución #2604: **SUCCESS**.
+- Auditoría independiente de dependencias: **SUCCESS**.
+- Product Image Framing/PDF run [48163238639](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48163238639), ejecución #667: **SUCCESS**.
+- Smoke test permitido (CORS + Access, sin escrituras) run [48163238552](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48163238552), ejecución #1326: **SUCCESS**.
+- Pruebas de contrato/migración y Worker dry-run: **SUCCESS**.
+- Comparación Chromium, medición de storefront solo GET, catálogo responsive y Admin responsive: **SUCCESS**.
+- Matriz responsive de siete módulos Admin: **SUCCESS**.
+- Navegación fija, PWA/offline y auditoría funcional móvil del Admin: **SUCCESS**.
+- Matriz visual de plantillas/campañas, auditoría funcional del catálogo, navegación/historial y flujo comercial WhatsApp/PDF: **SUCCESS**.
+- Auditoría PDF A4, publicación de evidencias PDF A4 y reportes QA: **SUCCESS**.
+- Todos los pasos requeridos terminaron en éxito; no hubo pasos requeridos pendientes, omitidos, cancelados o fallidos. Los dos pasos explícitamente opcionales (auditoría responsive genérica duplicada y galería visual completa bajo demanda) quedaron `skipped`; las auditorías específicas exigidas sí se ejecutaron y pasaron.
+- Artefactos publicados y no expirados en el run principal: `perfumeria-jb-qa-reports` y `product-image-pdf-a4-evidence`.
+
+**Cierre de PR auxiliares:** PR #230 cerrada al dejar de ser necesaria como PR de certificación. PR #229 permanece abierta como draft y sin merge. No se fusionó ninguna PR.
+
+**Continuidad:** el Bloque 3 ya tiene rama de trabajo aislada `feature/tienda-jb-block-3-public-catalog` y PR #231 abierta en draft; su trabajo previo y sus checkpoints se mantienen. La rama #231 permanece separada y apilada sobre el Bloque 2 certificado. No se inició un despliegue ni se modificó `main`.
+
+**Protección de alcance:** la migración `0020_product_templates.sql` continúa sin aplicar. No hubo escrituras en Neon/R2 ni cambios a secretos, bindings o servicios de pago.
