@@ -718,12 +718,21 @@ export class PostgresCatalogRepository {
           WHERE id = ? AND stock_quantity >= ?
           RETURNING id, name, stock_quantity
         ),
+        location_updated AS (
+          UPDATE inventory_location_stock s
+          SET quantity=s.quantity-?,updated_at=?
+          FROM updated
+          WHERE s.product_id=updated.id
+            AND s.warehouse_id=(SELECT id FROM warehouses WHERE is_active=TRUE ORDER BY is_primary DESC,id LIMIT 1)
+            AND s.quantity-s.reserved_quantity>=?
+          RETURNING s.product_id
+        ),
         inserted AS (
           INSERT INTO sales
             (id, product_id, product_name, quantity, currency_code, unit_sale_minor,
              unit_cost_minor, extra_expense_minor, sold_at, notes, created_at, stock_deducted)
           SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1
-          FROM updated
+          FROM updated JOIN location_updated ON location_updated.product_id=updated.id
           RETURNING id, product_id, quantity
         ),
         movement AS (
@@ -739,7 +748,8 @@ export class PostgresCatalogRepository {
         )
         SELECT id FROM inserted
       `).bind(
-        sale.quantity, sale.quantity, sale.productId, sale.quantity, ...values,
+        sale.quantity, sale.quantity, sale.productId, sale.quantity,
+        sale.quantity, now, sale.quantity, ...values,
         "stock-sale-" + sale.id, now,
       ).first();
       if (!inserted) throw new InventoryStockConflictError();
@@ -791,13 +801,22 @@ export class PostgresCatalogRepository {
             WHERE id = ? AND stock_quantity >= ?
             RETURNING id, name, stock_quantity
           ),
+          location_updated AS (
+            UPDATE inventory_location_stock s
+            SET quantity=s.quantity-?,updated_at=?
+            FROM updated
+            WHERE s.product_id=updated.id
+              AND s.warehouse_id=(SELECT id FROM warehouses WHERE is_active=TRUE ORDER BY is_primary DESC,id LIMIT 1)
+              AND s.quantity-s.reserved_quantity>=?
+            RETURNING s.product_id
+          ),
           inserted AS (
             INSERT INTO sales_order_items
               (id, order_id, product_id, product_name, quantity, currency_code,
                unit_sale_minor, unit_cost_minor, stock_deducted, created_at,
                base_cost_currency_code, base_unit_cost_minor)
             SELECT ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?
-            FROM updated
+            FROM updated JOIN location_updated ON location_updated.product_id=updated.id
             RETURNING id, product_id, quantity
           ),
           movement AS (
@@ -812,8 +831,9 @@ export class PostgresCatalogRepository {
           )
           SELECT id FROM inserted
         `).bind(
-          item.quantity, item.quantity, item.productId, item.quantity, item.id, order.id, item.productId,
-          item.productName, item.quantity, order.currency, item.unitSaleMinor, item.unitCostMinor,
+          item.quantity, item.quantity, item.productId, item.quantity,
+          item.quantity, order.createdAt, item.quantity,
+          item.id, order.id, item.productId, item.productName, item.quantity, order.currency, item.unitSaleMinor, item.unitCostMinor,
           order.createdAt, item.baseCostCurrencyCode ?? null, item.baseUnitCostMinor ?? null,
           "stock-sale-order-" + item.id, order.createdAt,
         ));
