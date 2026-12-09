@@ -6,6 +6,8 @@ import { PostgresPublicOrderRepository, PublicOrderProductError, PublicOrderConf
 import { PostgresOrderDeliveryRepository, DeliveryConflictError } from "../platform/postgres-order-delivery-repository.mjs";
 import { PostgresPublicOrderPaymentRepository, PublicOrderPaymentConflictError } from "../platform/postgres-public-order-payment-repository.mjs";
 import { PostgresAfterSalesPolicyRepository } from "../platform/postgres-after-sales-policy-repository.mjs";
+import { PostgresAdminStaffRepository, AdminStaffConflictError } from "../platform/postgres-admin-staff-repository.mjs";
+import { canAccessAdminRoute, normalizeAdminStaffInput } from "../domain/admin-rbac.mjs";
 import { InventoryStockConflictError } from "../domain/inventory-errors.mjs";
 import { NeonDatabase } from "../platform/neon-database.mjs";
 import { checkOwnerAuthRateLimit, checkPublicCatalogRateLimit, checkPublicAnalyticsRateLimit, checkPublicAdvisorRateLimit, checkPublicMediaRateLimit, checkPublicOrderRateLimit } from "./security-guard.mjs";
@@ -299,6 +301,9 @@ function mapPublicOrderError(error) {
 async function handleAdmin(request, url, application, database, now, env) {
   const session = await requireAdmin(request, database, now);
   const pathname = url.pathname;
+  if (!canAccessAdminRoute(session, pathname, request.method)) {
+    throw new HttpError(403, "admin_permission_denied", "Tu rol no tiene permiso para realizar esta acción.");
+  }
   const publicOrderDetailMatch = pathname.match(/^\/api\/admin\/public-orders\/([^/]+)$/u);
   const publicOrderStatusMatch = pathname.match(/^\/api\/admin\/public-orders\/([^/]+)\/status$/u);
   const publicOrderPaymentsMatch = pathname.match(/^\/api\/admin\/public-orders\/([^/]+)\/payments$/u);
@@ -308,9 +313,10 @@ async function handleAdmin(request, url, application, database, now, env) {
   const deliveryStatusMatch = pathname.match(/^\/api\/admin\/deliveries\/([^/]+)\/status$/u);
 
   const deliveryRepository = new PostgresOrderDeliveryRepository(database, { clock: () => now });
-  const deliveryActor = { type: "admin", id: session.userId ?? session.id ?? null };
+  const deliveryActor = { type: "admin", id: session.user?.id ?? null };
   const paymentRepository = new PostgresPublicOrderPaymentRepository(database, { clock: () => now });
   const afterSalesPolicyRepository = new PostgresAfterSalesPolicyRepository(database, { clock: () => now });
+  const staffRepository = new PostgresAdminStaffRepository(database, { clock: () => now });
 
   if (pathname === "/api/admin/delivery-zones" && request.method === "GET") {
     return json({ success: true, zones: await deliveryRepository.listZones() });
@@ -521,6 +527,65 @@ async function handleAdmin(request, url, application, database, now, env) {
     }
   }
 
+  if (pathname === "/api/admin/staff" && request.method === "GET") {
+    const [staff, roles] = await Promise.all([staffRepository.listStaff(), staffRepository.listRoles()]);
+    return json({ success: true, staff, roles });
+  }
+  if (pathname === "/api/admin/staff" && request.method === "POST") {
+    assertSameOrigin(request, url, env);
+    try {
+      const input = normalizeAdminStaffInput(await readJson(request));
+      const passwordHash = await hashPassword(input.password, env.AUTH_PEPPER);
+      const staff = await staffRepository.createStaff({
+        id: crypto.randomUUID(),
+        username: input.username,
+        email: input.email,
+        displayName: input.displayName,
+        passwordHash,
+        roleKey: input.roleKey,
+      }, { actor: { id: session.user?.id } });
+      return json({ success: true, staff }, 201);
+    } catch (error) {
+      if (error instanceof TypeError) throw new HttpError(400, "invalid_admin_staff", error.message);
+      if (error instanceof AdminStaffConflictError || error?.code === "23505") {
+        throw new HttpError(409, "admin_staff_conflict", error.message || "El usuario o correo ya existe.");
+      }
+      throw error;
+    }
+  }
+  const staffRoleMatch = pathname.match(/^\/api\/admin\/staff\/([^/]+)\/role$/u);
+  if (staffRoleMatch && request.method === "PATCH") {
+    assertSameOrigin(request, url, env);
+    try {
+      const body = await readJson(request);
+      return json({ success: true, staff: await staffRepository.assignRole(
+        decodeURIComponent(staffRoleMatch[1]), body.roleKey, { actor: { id: session.user?.id } },
+      ) });
+    } catch (error) {
+      if (error instanceof TypeError) throw new HttpError(400, "invalid_admin_staff_role", error.message);
+      if (error instanceof AdminStaffConflictError) throw new HttpError(409, "admin_staff_conflict", error.message);
+      throw error;
+    }
+  }
+  const staffStatusMatch = pathname.match(/^\/api\/admin\/staff\/([^/]+)\/status$/u);
+  if (staffStatusMatch && request.method === "PATCH") {
+    assertSameOrigin(request, url, env);
+    try {
+      const body = await readJson(request);
+      return json({ success: true, staff: await staffRepository.setActive(
+        decodeURIComponent(staffStatusMatch[1]), body.isActive, { actor: { id: session.user?.id } },
+      ) });
+    } catch (error) {
+      if (error instanceof TypeError) throw new HttpError(400, "invalid_admin_staff_status", error.message);
+      if (error instanceof AdminStaffConflictError) throw new HttpError(409, "admin_staff_conflict", error.message);
+      throw error;
+    }
+  }
+  if (pathname === "/api/admin/audit" && request.method === "GET") {
+    const limit = Number(url.searchParams.get("limit") || 50);
+    return json({ success: true, events: await staffRepository.listAudit(limit) });
+  }
+
   if (pathname === "/api/admin/after-sales-policy" && request.method === "GET") {
     return json({ success: true, policy: await afterSalesPolicyRepository.getAdminPolicy() });
   }
@@ -528,7 +593,7 @@ async function handleAdmin(request, url, application, database, now, env) {
     assertSameOrigin(request, url, env);
     try {
       const policy = await afterSalesPolicyRepository.savePolicy(await readJson(request), {
-        actorId: session.userId ?? session.id ?? null,
+        actorId: session.user?.id ?? null,
       });
       return json({ success: true, policy });
     } catch (error) {
