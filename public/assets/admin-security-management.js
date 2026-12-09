@@ -5,6 +5,7 @@ const panel = document.querySelector("#admin-security-management");
 const auditHost = document.querySelector("#admin-security-audit-list");
 const backupHost = document.querySelector("#security-backup-list");
 const backupForm = document.querySelector("#security-backup-register-form");
+const createBackupButton = document.querySelector("#security-backup-create");
 const backupMessage = document.querySelector("#security-backup-message");
 const API_BASE_URL = String(globalThis.PERFUMERIA_CONFIG?.apiBaseUrl ?? "").trim();
 const API_ROOT = API_BASE_URL
@@ -100,8 +101,10 @@ function renderBackups(backups) {
   const list = node("div", "admin-security-backup-list");
   for (const backup of backups) {
     const card = node("article", "admin-security-backup");
-    card.append(node("strong", "", backup.provider + " · " + backup.reference));
+    const automated = backup.provider === "cloudflare-r2" && backup.metadata?.recordedManually !== true;
+    card.append(node("strong", "", automated ? "Respaldo cifrado · Cloudflare R2" : backup.provider + " · Referencia manual"));
     card.append(node("p", "muted", backupStatusLabel(backup.status)));
+    card.append(node("p", "muted", backup.reference));
     card.append(node("p", "muted", "Registrado: " + formatDate(backup.startedAt)));
     if (backup.completedAt) card.append(node("p", "muted", "Actualizado: " + formatDate(backup.completedAt)));
     if (backup.verifiedAt) {
@@ -119,13 +122,18 @@ function renderBackups(backups) {
       failed.dataset.backupId = backup.id;
       failed.dataset.backupStatus = "failed";
       actions.append(success, failed);
-    } else if (backup.status === "succeeded") {
+    } else if (automated && ["succeeded", "verified"].includes(backup.status)) {
+      const restore = node("button", "button button-outline", "Restaurar esta copia");
+      restore.type = "button";
+      restore.dataset.backupRestore = backup.id;
+      actions.append(restore);
+    } else if (!automated && backup.status === "succeeded") {
       const evidence = document.createElement("textarea");
       evidence.rows = 2;
       evidence.maxLength = 1000;
       evidence.minLength = 20;
       evidence.dataset.backupEvidence = backup.id;
-      evidence.placeholder = "Evidencia de restauración comprobada (mínimo 20 caracteres)";
+      evidence.placeholder = "Evidencia manual de restauración (mínimo 20 caracteres)";
       evidence.setAttribute("aria-label", "Evidencia de restauración del respaldo " + backup.reference);
       const verify = node("button", "button button-outline", "Registrar verificación manual");
       verify.type = "button";
@@ -173,6 +181,24 @@ async function loadSession() {
   return currentUser;
 }
 
+createBackupButton?.addEventListener("click", async () => {
+  if (!currentUser?.isOwner) {
+    setMessage("Solo el propietario puede crear respaldos cifrados.", true);
+    return;
+  }
+  createBackupButton.disabled = true;
+  setMessage("Creando y cifrando la copia de PostgreSQL…");
+  try {
+    const result = await adminApi("/api/admin/security/backups/create", { method: "POST" });
+    setMessage("Respaldo cifrado guardado en R2: " + result.backup.reference);
+    await loadSecurityData();
+  } catch (error) {
+    setMessage(error.message, true);
+  } finally {
+    createBackupButton.disabled = false;
+  }
+});
+
 backupForm?.addEventListener("submit", async event => {
   event.preventDefault();
   const formData = new FormData(backupForm);
@@ -198,6 +224,37 @@ backupForm?.addEventListener("submit", async event => {
 });
 
 backupHost?.addEventListener("click", async event => {
+  const restoreButton = event.target.closest("[data-backup-restore]");
+  if (restoreButton) {
+    const backupId = restoreButton.dataset.backupRestore;
+    const accepted = window.confirm(
+      "La restauración reemplazará los datos actuales de PostgreSQL por los de la copia seleccionada. " +
+      "Se generará primero un respaldo preventivo y tendrás que iniciar sesión nuevamente. ¿Continuar?"
+    );
+    if (!accepted) return;
+    const phrase = window.prompt("Para confirmar, escribí exactamente: RESTORE PERFUMERIA JB DATABASE");
+    if (phrase !== "RESTORE PERFUMERIA JB DATABASE") {
+      setMessage("Restauración cancelada: la frase de confirmación no coincide.", true);
+      return;
+    }
+    restoreButton.disabled = true;
+    try {
+      const result = await adminApi("/api/admin/security/backups/" + encodeURIComponent(backupId) + "/restore", {
+        method: "POST",
+        body: JSON.stringify({ confirmation: phrase }),
+      });
+      setMessage("Restauración completada. Cerrá esta sesión e iniciá sesión nuevamente.");
+      await loadSecurityData();
+      if (result.preRestoreBackup?.reference) {
+        setMessage("Restauración completada. Se guardó el respaldo preventivo " + result.preRestoreBackup.reference + ". Iniciá sesión nuevamente.");
+      }
+    } catch (error) {
+      setMessage(error.message, true);
+    } finally {
+      restoreButton.disabled = false;
+    }
+    return;
+  }
   const button = event.target.closest("[data-backup-status]");
   if (!button) return;
   const status = button.dataset.backupStatus;
