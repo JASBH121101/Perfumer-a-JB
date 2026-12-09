@@ -207,7 +207,7 @@ jobs:
             --output=.jb-expert-qa/reports/project-audit.json
 
       - name: Preparar baseline de main para comparación de rendimiento
-        if: (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.run_full_qa) || (github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/integration/') || github.ref == 'refs/heads/feature/hybrid-sales-payments-recertification' || github.ref == 'refs/heads/feature/tienda-jb-block-7-admin-order-inbox' || github.ref == 'refs/heads/feature/tienda-jb-block-8-delivery-zones-tracking')))
+        if: (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.run_full_qa) || (github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/integration/') || github.ref == 'refs/heads/feature/hybrid-sales-payments-recertification' || github.ref == 'refs/heads/feature/tienda-jb-block-7-admin-order-inbox' || github.ref == 'refs/heads/feature/tienda-jb-block-8-delivery-zones-tracking' || github.ref == 'refs/heads/feature/tienda-jb-block-9-payments-reconciliation-receipts' || github.ref == 'refs/heads/feature/tienda-jb-block-10-funnel-support-after-sales' || github.ref == 'refs/heads/feature/tienda-jb-block-11-staff-roles-permissions-audit' || github.ref == 'refs/heads/feature/tienda-jb-block-12-customer-accounts-reviews-favorites-promotions')))
         run: |
           set -euo pipefail
           git fetch --no-tags --depth=1 origin main
@@ -218,7 +218,7 @@ jobs:
 
       # One browser installation is shared by every Chromium audit in this JB Expert QA job.
       - name: Instalar Chromium para la suite visual de JB Expert QA
-        if: steps.source.outputs.found == 'true' && (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && (inputs.run_full_qa || inputs.target_url != '')) || (github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/integration/') || github.ref == 'refs/heads/feature/hybrid-sales-payments-recertification' || github.ref == 'refs/heads/feature/tienda-jb-block-7-admin-order-inbox' || github.ref == 'refs/heads/feature/tienda-jb-block-8-delivery-zones-tracking')))
+        if: steps.source.outputs.found == 'true' && (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && (inputs.run_full_qa || inputs.target_url != '')) || (github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/integration/') || github.ref == 'refs/heads/feature/hybrid-sales-payments-recertification' || github.ref == 'refs/heads/feature/tienda-jb-block-7-admin-order-inbox' || github.ref == 'refs/heads/feature/tienda-jb-block-8-delivery-zones-tracking' || github.ref == 'refs/heads/feature/tienda-jb-block-9-payments-reconciliation-receipts' || github.ref == 'refs/heads/feature/tienda-jb-block-10-funnel-support-after-sales' || github.ref == 'refs/heads/feature/tienda-jb-block-11-staff-roles-permissions-audit' || github.ref == 'refs/heads/feature/tienda-jb-block-12-customer-accounts-reviews-favorites-promotions')))
         env:
           PLAYWRIGHT_MODULE: ${{ runner.temp }}/jb-expert-qa/node_modules/playwright/index.mjs
         run: |
@@ -233,7 +233,7 @@ jobs:
           fi
 
       - name: Iniciar previews aisladas de main y de la rama optimizada
-        if: (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.run_full_qa) || (github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/integration/') || github.ref == 'refs/heads/feature/hybrid-sales-payments-recertification' || github.ref == 'refs/heads/feature/tienda-jb-block-7-admin-order-inbox' || github.ref == 'refs/heads/feature/tienda-jb-block-8-delivery-zones-tracking')))
+        if: (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.run_full_qa) || (github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/integration/') || github.ref == 'refs/heads/feature/hybrid-sales-payments-recertification' || github.ref == 'refs/heads/feature/tienda-jb-block-7-admin-order-inbox' || github.ref == 'refs/heads/feature/tienda-jb-block-8-delivery-zones-tracking' || github.ref == 'refs/heads/feature/tienda-jb-block-9-payments-reconciliation-receipts' || github.ref == 'refs/heads/feature/tienda-jb-block-10-funnel-support-after-sales' || github.ref == 'refs/heads/feature/tienda-jb-block-11-staff-roles-permissions-audit' || github.ref == 'refs/heads/feature/tienda-jb-block-12-customer-accounts-reviews-favorites-promotions')))
         run: |
           set -euo pipefail
           AXE_SCRIPT="$RUNNER_TEMP/jb-expert-qa/node_modules/axe-core/axe.min.js" PREVIEW_ROOT="$RUNNER_TEMP/perf-baseline/public" PREVIEW_PORT=8789 \
@@ -259,7 +259,7 @@ jobs:
           done
 
       - name: Comparar rendimiento y accesibilidad con Chromium
-        if: (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.run_full_qa) || (github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/integration/') || github.ref == 'refs/heads/feature/hybrid-sales-payments-recertification' || github.ref == 'refs/heads/feature/tienda-jb-block-7-admin-order-inbox' || github.ref == 'refs/heads/feature/tienda-jb-block-8-delivery-zones-tracking')))
+        if: (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.run_full_qa) || (github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/integration/') || github.ref == 'refs/heads/feature/hybrid-sales-payments-recertification' || github.ref == 'refs/heads/feature/tienda-jb-block-7-admin-order-inbox' || github.ref == 'refs/heads/feature/tienda-jb-block-8-delivery-zones-tracking' || github.ref == 'refs/heads/feature/tienda-jb-block-9-payments-reconciliation-receipts' || github.ref == 'refs/heads/feature/tienda-jb-block-10-funnel-support-after-sales' || github.ref == 'refs/heads/feature/tienda-jb-block-11-staff-roles-permissions-audit' || github.ref == 'refs/heads/feature/tienda-jb-block-12-customer-accounts-reviews-favorites-promotions')))
         env:
           PLAYWRIGHT_MODULE: ${{ runner.temp }}/jb-expert-qa/node_modules/playwright/index.mjs
           AXE_SCRIPT: ${{ runner.temp }}/jb-expert-qa/node_modules/axe-core/axe.min.js
@@ -284,7 +284,7 @@ jobs:
             --output=.jb-expert-qa/reports/live-end-to-end-performance.json
 
       - name: Detener previews temporales
-        if: always() && (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.run_full_qa) || (github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/integration/') || github.ref == 'refs/heads/feature/hybrid-sales-payments-recertification' || github.ref == 'refs/heads/feature/tienda-jb-block-7-admin-order-inbox' || github.ref == 'refs/heads/feature/tienda-jb-block-8-delivery-zones-tracking')))
+        if: always() && (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.run_full_qa) || (github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/integration/') || github.ref == 'refs/heads/feature/hybrid-sales-payments-recertification' || github.ref == 'refs/heads/feature/tienda-jb-block-7-admin-order-inbox' || github.ref == 'refs/heads/feature/tienda-jb-block-8-delivery-zones-tracking' || github.ref == 'refs/heads/feature/tienda-jb-block-9-payments-reconciliation-receipts' || github.ref == 'refs/heads/feature/tienda-jb-block-10-funnel-support-after-sales' || github.ref == 'refs/heads/feature/tienda-jb-block-11-staff-roles-permissions-audit' || github.ref == 'refs/heads/feature/tienda-jb-block-12-customer-accounts-reviews-favorites-promotions')))
         run: |
           for pid_file in "$RUNNER_TEMP/perf-baseline-server.pid" "$RUNNER_TEMP/perf-candidate-server.pid"; do
             if [[ -f "$pid_file" ]]; then
@@ -293,7 +293,7 @@ jobs:
           done
 
       - name: Iniciar preview local aislada para auditoría visual de la PR
-        if: steps.source.outputs.found == 'true' && (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.run_full_qa) || (github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/integration/') || github.ref == 'refs/heads/feature/hybrid-sales-payments-recertification' || github.ref == 'refs/heads/feature/tienda-jb-block-7-admin-order-inbox' || github.ref == 'refs/heads/feature/tienda-jb-block-8-delivery-zones-tracking')))
+        if: steps.source.outputs.found == 'true' && (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.run_full_qa) || (github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/integration/') || github.ref == 'refs/heads/feature/hybrid-sales-payments-recertification' || github.ref == 'refs/heads/feature/tienda-jb-block-7-admin-order-inbox' || github.ref == 'refs/heads/feature/tienda-jb-block-8-delivery-zones-tracking' || github.ref == 'refs/heads/feature/tienda-jb-block-9-payments-reconciliation-receipts' || github.ref == 'refs/heads/feature/tienda-jb-block-10-funnel-support-after-sales' || github.ref == 'refs/heads/feature/tienda-jb-block-11-staff-roles-permissions-audit' || github.ref == 'refs/heads/feature/tienda-jb-block-12-customer-accounts-reviews-favorites-promotions')))
         run: |
           set -euo pipefail
           AXE_SCRIPT="$RUNNER_TEMP/jb-expert-qa/node_modules/axe-core/axe.min.js" PREVIEW_ROOT="$GITHUB_WORKSPACE/public" PREVIEW_PORT=8787 \
@@ -315,7 +315,7 @@ jobs:
           echo "Preview visual local lista. API sintética GET-only; sin conexiones a Neon/R2/producción."
 
       - name: Auditoría responsive + accesibilidad — catálogo público (PR)
-        if: steps.source.outputs.found == 'true' && (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.run_full_qa) || (github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/integration/') || github.ref == 'refs/heads/feature/hybrid-sales-payments-recertification' || github.ref == 'refs/heads/feature/tienda-jb-block-7-admin-order-inbox' || github.ref == 'refs/heads/feature/tienda-jb-block-8-delivery-zones-tracking')))
+        if: steps.source.outputs.found == 'true' && (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.run_full_qa) || (github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/integration/') || github.ref == 'refs/heads/feature/hybrid-sales-payments-recertification' || github.ref == 'refs/heads/feature/tienda-jb-block-7-admin-order-inbox' || github.ref == 'refs/heads/feature/tienda-jb-block-8-delivery-zones-tracking' || github.ref == 'refs/heads/feature/tienda-jb-block-9-payments-reconciliation-receipts' || github.ref == 'refs/heads/feature/tienda-jb-block-10-funnel-support-after-sales' || github.ref == 'refs/heads/feature/tienda-jb-block-11-staff-roles-permissions-audit' || github.ref == 'refs/heads/feature/tienda-jb-block-12-customer-accounts-reviews-favorites-promotions')))
         run: |
           set -euo pipefail
           mkdir -p .jb-expert-qa/reports
@@ -330,7 +330,7 @@ jobs:
           test -s .jb-expert-qa/reports/browser-audit.json
 
       - name: Auditoría responsive + accesibilidad — Admin simulado (PR)
-        if: steps.source.outputs.found == 'true' && (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.run_full_qa) || (github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/integration/') || github.ref == 'refs/heads/feature/hybrid-sales-payments-recertification' || github.ref == 'refs/heads/feature/tienda-jb-block-7-admin-order-inbox' || github.ref == 'refs/heads/feature/tienda-jb-block-8-delivery-zones-tracking')))
+        if: steps.source.outputs.found == 'true' && (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.run_full_qa) || (github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/integration/') || github.ref == 'refs/heads/feature/hybrid-sales-payments-recertification' || github.ref == 'refs/heads/feature/tienda-jb-block-7-admin-order-inbox' || github.ref == 'refs/heads/feature/tienda-jb-block-8-delivery-zones-tracking' || github.ref == 'refs/heads/feature/tienda-jb-block-9-payments-reconciliation-receipts' || github.ref == 'refs/heads/feature/tienda-jb-block-10-funnel-support-after-sales' || github.ref == 'refs/heads/feature/tienda-jb-block-11-staff-roles-permissions-audit' || github.ref == 'refs/heads/feature/tienda-jb-block-12-customer-accounts-reviews-favorites-promotions')))
         run: |
           set -euo pipefail
           mkdir -p .jb-expert-qa/reports
@@ -345,7 +345,7 @@ jobs:
           test -s .jb-expert-qa/reports/admin-browser-audit.json
 
       - name: Matriz responsive de los ocho módulos Admin (PR)
-        if: steps.source.outputs.found == 'true' && (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.run_full_qa) || (github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/integration/') || github.ref == 'refs/heads/feature/hybrid-sales-payments-recertification' || github.ref == 'refs/heads/feature/tienda-jb-block-7-admin-order-inbox' || github.ref == 'refs/heads/feature/tienda-jb-block-8-delivery-zones-tracking')))
+        if: steps.source.outputs.found == 'true' && (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.run_full_qa) || (github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/integration/') || github.ref == 'refs/heads/feature/hybrid-sales-payments-recertification' || github.ref == 'refs/heads/feature/tienda-jb-block-7-admin-order-inbox' || github.ref == 'refs/heads/feature/tienda-jb-block-8-delivery-zones-tracking' || github.ref == 'refs/heads/feature/tienda-jb-block-9-payments-reconciliation-receipts' || github.ref == 'refs/heads/feature/tienda-jb-block-10-funnel-support-after-sales' || github.ref == 'refs/heads/feature/tienda-jb-block-11-staff-roles-permissions-audit' || github.ref == 'refs/heads/feature/tienda-jb-block-12-customer-accounts-reviews-favorites-promotions')))
         env:
           PLAYWRIGHT_MODULE: ${{ runner.temp }}/jb-expert-qa/node_modules/playwright/index.mjs
           TARGET_URL: http://127.0.0.1:8787/
@@ -358,7 +358,7 @@ jobs:
             --screenshots=.jb-expert-qa/reports/admin-module-responsive-evidence
 
       - name: Auditoría funcional de navegación fija — Admin (PR)
-        if: steps.source.outputs.found == 'true' && (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.run_full_qa) || (github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/integration/') || github.ref == 'refs/heads/feature/hybrid-sales-payments-recertification' || github.ref == 'refs/heads/feature/tienda-jb-block-7-admin-order-inbox' || github.ref == 'refs/heads/feature/tienda-jb-block-8-delivery-zones-tracking')))
+        if: steps.source.outputs.found == 'true' && (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.run_full_qa) || (github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/integration/') || github.ref == 'refs/heads/feature/hybrid-sales-payments-recertification' || github.ref == 'refs/heads/feature/tienda-jb-block-7-admin-order-inbox' || github.ref == 'refs/heads/feature/tienda-jb-block-8-delivery-zones-tracking' || github.ref == 'refs/heads/feature/tienda-jb-block-9-payments-reconciliation-receipts' || github.ref == 'refs/heads/feature/tienda-jb-block-10-funnel-support-after-sales' || github.ref == 'refs/heads/feature/tienda-jb-block-11-staff-roles-permissions-audit' || github.ref == 'refs/heads/feature/tienda-jb-block-12-customer-accounts-reviews-favorites-promotions')))
         env:
           PLAYWRIGHT_MODULE: ${{ runner.temp }}/jb-expert-qa/node_modules/playwright/index.mjs
           TARGET_URL: http://127.0.0.1:8787/
@@ -371,7 +371,7 @@ jobs:
             --screenshots=.jb-expert-qa/reports/admin-fixed-navigation-evidence
 
       - name: Auditoría PWA instalable y fallback offline — Admin (PR)
-        if: steps.source.outputs.found == 'true' && (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.run_full_qa) || (github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/integration/') || github.ref == 'refs/heads/feature/hybrid-sales-payments-recertification' || github.ref == 'refs/heads/feature/tienda-jb-block-7-admin-order-inbox' || github.ref == 'refs/heads/feature/tienda-jb-block-8-delivery-zones-tracking')))
+        if: steps.source.outputs.found == 'true' && (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.run_full_qa) || (github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/integration/') || github.ref == 'refs/heads/feature/hybrid-sales-payments-recertification' || github.ref == 'refs/heads/feature/tienda-jb-block-7-admin-order-inbox' || github.ref == 'refs/heads/feature/tienda-jb-block-8-delivery-zones-tracking' || github.ref == 'refs/heads/feature/tienda-jb-block-9-payments-reconciliation-receipts' || github.ref == 'refs/heads/feature/tienda-jb-block-10-funnel-support-after-sales' || github.ref == 'refs/heads/feature/tienda-jb-block-11-staff-roles-permissions-audit' || github.ref == 'refs/heads/feature/tienda-jb-block-12-customer-accounts-reviews-favorites-promotions')))
         env:
           PLAYWRIGHT_MODULE: ${{ runner.temp }}/jb-expert-qa/node_modules/playwright/index.mjs
           TARGET_URL: http://127.0.0.1:8787/
@@ -382,7 +382,7 @@ jobs:
             --output=.jb-expert-qa/reports/admin-pwa.json
 
       - name: Prueba funcional Admin — configuración de tienda sintética (PR)
-        if: steps.source.outputs.found == 'true' && (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.run_full_qa) || (github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/integration/') || github.ref == 'refs/heads/feature/hybrid-sales-payments-recertification' || github.ref == 'refs/heads/feature/tienda-jb-block-7-admin-order-inbox' || github.ref == 'refs/heads/feature/tienda-jb-block-8-delivery-zones-tracking')))
+        if: steps.source.outputs.found == 'true' && (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.run_full_qa) || (github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/integration/') || github.ref == 'refs/heads/feature/hybrid-sales-payments-recertification' || github.ref == 'refs/heads/feature/tienda-jb-block-7-admin-order-inbox' || github.ref == 'refs/heads/feature/tienda-jb-block-8-delivery-zones-tracking' || github.ref == 'refs/heads/feature/tienda-jb-block-9-payments-reconciliation-receipts' || github.ref == 'refs/heads/feature/tienda-jb-block-10-funnel-support-after-sales' || github.ref == 'refs/heads/feature/tienda-jb-block-11-staff-roles-permissions-audit' || github.ref == 'refs/heads/feature/tienda-jb-block-12-customer-accounts-reviews-favorites-promotions')))
         env:
           PLAYWRIGHT_MODULE: ${{ runner.temp }}/jb-expert-qa/node_modules/playwright/index.mjs
           TARGET_URL: http://127.0.0.1:8787/
@@ -395,7 +395,7 @@ jobs:
             --screenshots=.jb-expert-qa/reports/admin-functional-evidence
 
       - name: Auditoría funcional móvil Admin — navegación, formularios, exportaciones y sesión (PR)
-        if: steps.source.outputs.found == 'true' && (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.run_full_qa) || (github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/integration/') || github.ref == 'refs/heads/feature/hybrid-sales-payments-recertification' || github.ref == 'refs/heads/feature/tienda-jb-block-7-admin-order-inbox' || github.ref == 'refs/heads/feature/tienda-jb-block-8-delivery-zones-tracking')))
+        if: steps.source.outputs.found == 'true' && (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.run_full_qa) || (github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/integration/') || github.ref == 'refs/heads/feature/hybrid-sales-payments-recertification' || github.ref == 'refs/heads/feature/tienda-jb-block-7-admin-order-inbox' || github.ref == 'refs/heads/feature/tienda-jb-block-8-delivery-zones-tracking' || github.ref == 'refs/heads/feature/tienda-jb-block-9-payments-reconciliation-receipts' || github.ref == 'refs/heads/feature/tienda-jb-block-10-funnel-support-after-sales' || github.ref == 'refs/heads/feature/tienda-jb-block-11-staff-roles-permissions-audit' || github.ref == 'refs/heads/feature/tienda-jb-block-12-customer-accounts-reviews-favorites-promotions')))
         env:
           PLAYWRIGHT_MODULE: ${{ runner.temp }}/jb-expert-qa/node_modules/playwright/index.mjs
           TARGET_URL: http://127.0.0.1:8787/
@@ -408,7 +408,7 @@ jobs:
             --screenshots=.jb-expert-qa/reports/admin-mobile-functional-evidence
 
       - name: Matriz visual de plantillas y campañas del catálogo (PR)
-        if: steps.source.outputs.found == 'true' && (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.run_full_qa) || (github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/integration/') || github.ref == 'refs/heads/feature/hybrid-sales-payments-recertification' || github.ref == 'refs/heads/feature/tienda-jb-block-7-admin-order-inbox' || github.ref == 'refs/heads/feature/tienda-jb-block-8-delivery-zones-tracking')))
+        if: steps.source.outputs.found == 'true' && (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.run_full_qa) || (github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/integration/') || github.ref == 'refs/heads/feature/hybrid-sales-payments-recertification' || github.ref == 'refs/heads/feature/tienda-jb-block-7-admin-order-inbox' || github.ref == 'refs/heads/feature/tienda-jb-block-8-delivery-zones-tracking' || github.ref == 'refs/heads/feature/tienda-jb-block-9-payments-reconciliation-receipts' || github.ref == 'refs/heads/feature/tienda-jb-block-10-funnel-support-after-sales' || github.ref == 'refs/heads/feature/tienda-jb-block-11-staff-roles-permissions-audit' || github.ref == 'refs/heads/feature/tienda-jb-block-12-customer-accounts-reviews-favorites-promotions')))
         env:
           PLAYWRIGHT_MODULE: ${{ runner.temp }}/jb-expert-qa/node_modules/playwright/index.mjs
           TARGET_URL: http://127.0.0.1:8787/
@@ -421,7 +421,7 @@ jobs:
             --screenshots=.jb-expert-qa/reports/storefront-variant-evidence
 
       - name: Auditoría funcional del catálogo, configuraciones y contactos (PR)
-        if: steps.source.outputs.found == 'true' && (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.run_full_qa) || (github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/integration/') || github.ref == 'refs/heads/feature/hybrid-sales-payments-recertification' || github.ref == 'refs/heads/feature/tienda-jb-block-7-admin-order-inbox' || github.ref == 'refs/heads/feature/tienda-jb-block-8-delivery-zones-tracking')))
+        if: steps.source.outputs.found == 'true' && (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.run_full_qa) || (github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/integration/') || github.ref == 'refs/heads/feature/hybrid-sales-payments-recertification' || github.ref == 'refs/heads/feature/tienda-jb-block-7-admin-order-inbox' || github.ref == 'refs/heads/feature/tienda-jb-block-8-delivery-zones-tracking' || github.ref == 'refs/heads/feature/tienda-jb-block-9-payments-reconciliation-receipts' || github.ref == 'refs/heads/feature/tienda-jb-block-10-funnel-support-after-sales' || github.ref == 'refs/heads/feature/tienda-jb-block-11-staff-roles-permissions-audit' || github.ref == 'refs/heads/feature/tienda-jb-block-12-customer-accounts-reviews-favorites-promotions')))
         env:
           PLAYWRIGHT_MODULE: ${{ runner.temp }}/jb-expert-qa/node_modules/playwright/index.mjs
           TARGET_URL: http://127.0.0.1:8787/
@@ -434,7 +434,7 @@ jobs:
             --screenshots=.jb-expert-qa/reports/admin-catalog-settings-evidence
 
       - name: Auditoría de navegación e historial del catálogo público (PR)
-        if: steps.source.outputs.found == 'true' && (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.run_full_qa) || (github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/integration/') || github.ref == 'refs/heads/feature/hybrid-sales-payments-recertification' || github.ref == 'refs/heads/feature/tienda-jb-block-7-admin-order-inbox' || github.ref == 'refs/heads/feature/tienda-jb-block-8-delivery-zones-tracking')))
+        if: steps.source.outputs.found == 'true' && (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.run_full_qa) || (github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/integration/') || github.ref == 'refs/heads/feature/hybrid-sales-payments-recertification' || github.ref == 'refs/heads/feature/tienda-jb-block-7-admin-order-inbox' || github.ref == 'refs/heads/feature/tienda-jb-block-8-delivery-zones-tracking' || github.ref == 'refs/heads/feature/tienda-jb-block-9-payments-reconciliation-receipts' || github.ref == 'refs/heads/feature/tienda-jb-block-10-funnel-support-after-sales' || github.ref == 'refs/heads/feature/tienda-jb-block-11-staff-roles-permissions-audit' || github.ref == 'refs/heads/feature/tienda-jb-block-12-customer-accounts-reviews-favorites-promotions')))
         env:
           PLAYWRIGHT_MODULE: ${{ runner.temp }}/jb-expert-qa/node_modules/playwright/index.mjs
           TARGET_URL: http://127.0.0.1:8787/
@@ -445,7 +445,7 @@ jobs:
             --output=.jb-expert-qa/reports/catalog-product-navigation.json
 
       - name: Auditoría comercial del catálogo público — pedido WhatsApp y PDF
-        if: steps.source.outputs.found == 'true' && (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.run_full_qa) || (github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/integration/') || github.ref == 'refs/heads/feature/hybrid-sales-payments-recertification' || github.ref == 'refs/heads/feature/tienda-jb-block-7-admin-order-inbox' || github.ref == 'refs/heads/feature/tienda-jb-block-8-delivery-zones-tracking')))
+        if: steps.source.outputs.found == 'true' && (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.run_full_qa) || (github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/integration/') || github.ref == 'refs/heads/feature/hybrid-sales-payments-recertification' || github.ref == 'refs/heads/feature/tienda-jb-block-7-admin-order-inbox' || github.ref == 'refs/heads/feature/tienda-jb-block-8-delivery-zones-tracking' || github.ref == 'refs/heads/feature/tienda-jb-block-9-payments-reconciliation-receipts' || github.ref == 'refs/heads/feature/tienda-jb-block-10-funnel-support-after-sales' || github.ref == 'refs/heads/feature/tienda-jb-block-11-staff-roles-permissions-audit' || github.ref == 'refs/heads/feature/tienda-jb-block-12-customer-accounts-reviews-favorites-promotions')))
         env:
           PLAYWRIGHT_MODULE: ${{ runner.temp }}/jb-expert-qa/node_modules/playwright/index.mjs
           TARGET_URL: http://127.0.0.1:8787/
@@ -456,7 +456,7 @@ jobs:
             --output=.jb-expert-qa/reports/public-commercial-flow.json
 
       - name: Detener preview visual local de la PR
-        if: always() && (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.run_full_qa) || (github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/integration/') || github.ref == 'refs/heads/feature/hybrid-sales-payments-recertification' || github.ref == 'refs/heads/feature/tienda-jb-block-7-admin-order-inbox' || github.ref == 'refs/heads/feature/tienda-jb-block-8-delivery-zones-tracking')))
+        if: always() && (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.run_full_qa) || (github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/integration/') || github.ref == 'refs/heads/feature/hybrid-sales-payments-recertification' || github.ref == 'refs/heads/feature/tienda-jb-block-7-admin-order-inbox' || github.ref == 'refs/heads/feature/tienda-jb-block-8-delivery-zones-tracking' || github.ref == 'refs/heads/feature/tienda-jb-block-9-payments-reconciliation-receipts' || github.ref == 'refs/heads/feature/tienda-jb-block-10-funnel-support-after-sales' || github.ref == 'refs/heads/feature/tienda-jb-block-11-staff-roles-permissions-audit' || github.ref == 'refs/heads/feature/tienda-jb-block-12-customer-accounts-reviews-favorites-promotions')))
         run: |
           if [[ -f "$RUNNER_TEMP/visual-preview-server.pid" ]]; then
             kill "$(cat "$RUNNER_TEMP/visual-preview-server.pid")" 2>/dev/null || true
@@ -486,7 +486,7 @@ jobs:
       # The production Admin is protected by Cloudflare Access; audit it on the isolated synthetic PR preview instead.
 
       - name: Auditoría visual A4 del catálogo PDF — datos sintéticos
-        if: steps.source.outputs.found == 'true' && (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.run_full_qa) || (github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/integration/') || github.ref == 'refs/heads/feature/hybrid-sales-payments-recertification' || github.ref == 'refs/heads/feature/tienda-jb-block-7-admin-order-inbox' || github.ref == 'refs/heads/feature/tienda-jb-block-8-delivery-zones-tracking')))
+        if: steps.source.outputs.found == 'true' && (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.run_full_qa) || (github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/integration/') || github.ref == 'refs/heads/feature/hybrid-sales-payments-recertification' || github.ref == 'refs/heads/feature/tienda-jb-block-7-admin-order-inbox' || github.ref == 'refs/heads/feature/tienda-jb-block-8-delivery-zones-tracking' || github.ref == 'refs/heads/feature/tienda-jb-block-9-payments-reconciliation-receipts' || github.ref == 'refs/heads/feature/tienda-jb-block-10-funnel-support-after-sales' || github.ref == 'refs/heads/feature/tienda-jb-block-11-staff-roles-permissions-audit' || github.ref == 'refs/heads/feature/tienda-jb-block-12-customer-accounts-reviews-favorites-promotions')))
         env:
           PLAYWRIGHT_MODULE: ${{ runner.temp }}/jb-expert-qa/node_modules/playwright/index.mjs
         run: |
@@ -499,7 +499,7 @@ jobs:
           test -s .jb-expert-qa/reports/pdf-catalog-layout.json
 
       - name: Publicar evidencias visuales PDF A4
-        if: always() && steps.source.outputs.found == 'true' && (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.run_full_qa) || (github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/integration/') || github.ref == 'refs/heads/feature/hybrid-sales-payments-recertification' || github.ref == 'refs/heads/feature/tienda-jb-block-7-admin-order-inbox' || github.ref == 'refs/heads/feature/tienda-jb-block-8-delivery-zones-tracking')))
+        if: always() && steps.source.outputs.found == 'true' && (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.run_full_qa) || (github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/integration/') || github.ref == 'refs/heads/feature/hybrid-sales-payments-recertification' || github.ref == 'refs/heads/feature/tienda-jb-block-7-admin-order-inbox' || github.ref == 'refs/heads/feature/tienda-jb-block-8-delivery-zones-tracking' || github.ref == 'refs/heads/feature/tienda-jb-block-9-payments-reconciliation-receipts' || github.ref == 'refs/heads/feature/tienda-jb-block-10-funnel-support-after-sales' || github.ref == 'refs/heads/feature/tienda-jb-block-11-staff-roles-permissions-audit' || github.ref == 'refs/heads/feature/tienda-jb-block-12-customer-accounts-reviews-favorites-promotions')))
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: product-image-pdf-a4-evidence
