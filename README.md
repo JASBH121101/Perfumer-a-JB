@@ -1596,3 +1596,14 @@ Este orden es una distribución de trabajo derivada del checkpoint maestro para 
 - **Pendiente:** ejecutar de nuevo el workflow integral sobre el HEAD reparado; confirmar contrato 868/868, Worker dry-run, auditorías Chromium, responsive, accesibilidad, PDF y flujos Admin. Corregir únicamente nuevos jobs fallidos.
 - Las reglas del checkpoint maestro permanecen vinculantes: cobros al cliente únicamente por transferencia, efectivo y contraentrega; contraentrega se habilita cuando la entrega está completada y el dinero se confirma. Las reservas no expiran automáticamente y solo se liberan/comprometen mediante acción administrativa.
 - Sin cambios a `main`, sin merge, sin deploy, sin aplicar migraciones ni escribir en Neon/R2.
+
+
+### CHECKPOINT DE QA — reparación PWA iOS y renovación de caché — 2026-12-09
+
+- Run `48210411595`: detectó el recurso iOS con dimensiones 128×128 frente al contrato 180×180.
+- La primera sustitución no quedó como PNG binario; run `48211059306` lo detectó correctamente por su firma. No se alteró el test para ocultar el problema.
+- Corrección definitiva: el blob se almacenó con codificación binaria Base64 mediante Git Blob API. Commit: `98e37656746c57e449cb82903ec269b6dd7455d8`. Verificación de lectura: el archivo comienza con la firma PNG `iVBORw0KGgo` y tiene dimensiones de cabecera 180×180.
+- Al cambiar el icono precargado, se incrementó el cache shell Admin de v75 a v76. Commit de Worker: `8ab3941786658e752673d3b36b28c9567455d4b9`. Se alinearon las expectativas heredadas en pruebas Admin/PWA, responsive, campañas, QR, compras y certificación final.
+- Las pruebas contractuales de los intentos anteriores detectaron exclusivamente expectativas históricas de caché v75 y el formato binario del icono. Se actualizaron únicamente esas expectativas; el siguiente workflow debe confirmar el resultado completo.
+- **Estado:** recertificación integral pendiente sobre el HEAD final. No declarar certificado hasta que contratos, Worker dry-run, JB Expert QA, Chromium, responsive, accesibilidad, Admin, catálogo y PDF terminen SUCCESS.
+- No aplicar migraciones a Neon, no escribir en R2, no desplegar, no fusionar y no modificar `main`.
