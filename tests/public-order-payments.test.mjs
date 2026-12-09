@@ -104,7 +104,7 @@ test("payment migration stores a separate immutable-reference ledger and audit e
   assert.match(migration, /CREATE TABLE IF NOT EXISTS public_order_payments/u);
   assert.match(migration, /receipt_reference TEXT NOT NULL UNIQUE/u);
   assert.match(migration, /amount_minor BIGINT NOT NULL CHECK \(amount_minor > 0\)/u);
-  assert.match(migration, /payment_method IN \('cash', 'transfer', 'card', 'other'\)/u);
+  assert.match(migration, /payment_method IN \('transfer', 'cash', 'cash_on_delivery'\)/u);
   assert.match(migration, /CREATE TABLE IF NOT EXISTS public_order_payment_events/u);
   assert.match(migration, /ON DELETE RESTRICT/u);
 });
