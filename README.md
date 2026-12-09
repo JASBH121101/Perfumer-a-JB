@@ -1608,3 +1608,15 @@ Sobre el HEAD de código `c9a3565d272df3b150ff768dd2144c34b5c7977b`, JB Expert Q
 - El shell PWA Admin pasa de v73 a v74 para invalidar recursos previos del administrador.
 - **Estado al crear este checkpoint:** reparación incorporada; certificación integral del nuevo HEAD pendiente. No declarar el Bloque 9 certificado hasta que el workflow integral del commit reparado termine SUCCESS.
 - Sin merge, sin despliegue, sin escrituras en Neon/R2, sin cambios a `main`.
+
+
+#### CHECKPOINT — Bloque 9 / reparación de selección de zona en cotización — 2026-12-09
+
+- HEAD con fallo: `1c249e4a61e0675a842f50eb1ec4ad1a65dd2619`; JB Expert QA run `48224063897`.
+- El job independiente de dependencias terminó **SUCCESS**. En el job estático/visual pasaron contratos/migraciones, Worker dry-run, auditoría del proyecto, Chromium, responsive/accesibilidad de catálogo y Admin, matriz de ocho módulos, navegación fija, PWA/offline y configuración sintética.
+- Único fallo: `Auditoría funcional móvil Admin — navegación, formularios, exportaciones y sesión`. La prueba completó 56 comprobaciones, sin errores de consola/runtime ni errores de API inesperados, pero el selector `zoneId` perdió el ID persistido `qa-delivery-zone-1` antes de enviar la cotización.
+- Corrección aplicada en `admin-delivery-settings.js`: los refrescos asíncronos ya no reconstruyen un selector de cotización cuando el administrador ya eligió un valor no vacío. `admin-public-orders.js` marca la selección explícita de zona y operador y actualiza el import a `delivery-settings-v6`.
+- Auditoría móvil reforzada: comprueba el ID de zona inmediatamente después de elegirlo y vuelve a comprobarlo tras seleccionar el operador, para detectar exactamente en qué punto se pierde.
+- Commits de reparación: `4d5e1aeaec3e4acb02b9f5c3df4a098eadffa929`, `35206ee7e3efe3041d928f65f2806c6c5ed9d841`, `55bfd0da036db6c829335f005c396606c90dfbfa`.
+- **Estado:** corrección incorporada; recertificación pendiente sobre el HEAD nuevo. No marcar el Bloque 9 como certificado hasta que la auditoría funcional móvil termine en SUCCESS. Repetir solo la fase que falló y sus regresiones directamente relacionadas; conservar como evidencia los jobs ya aprobados en el run anterior.
+- Sin merge, sin deploy, sin aplicación de migraciones a Neon, sin escrituras R2, sin cambios a `main`, secretos ni bindings.
