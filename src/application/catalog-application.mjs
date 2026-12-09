@@ -461,6 +461,16 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
       }
       const products = await repository.listProducts();
       const customers = typeof repository.listCustomers === "function" ? await repository.listCustomers() : [];
+      const bundleDefinitions = new Map();
+      if (typeof repository.getProductBundleDefinition === "function") {
+        for (const raw of input.items) {
+          const productId = String(raw?.productId ?? "").trim();
+          if (productId && !bundleDefinitions.has(productId)) {
+            const definition = await repository.getProductBundleDefinition(productId);
+            if (definition?.isActive) bundleDefinitions.set(productId, definition);
+          }
+        }
+      }
       const seenProducts = new Set();
       const items = input.items.map(raw => {
         if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw new TypeError("Un producto del carrito no es válido");
@@ -500,11 +510,69 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
         seenProducts.add(productId);
         const product = products.find(item => String(item.id) === productId);
         if (!product) throw new TypeError("Uno de los productos del carrito ya no existe");
+        const catalogPrice = product.prices?.[currency] ?? (product.price?.currency === currency ? product.price?.amount : undefined);
+        const unitSaleMinor = amount(raw.unitSalePrice === undefined || raw.unitSalePrice === "" ? catalogPrice : raw.unitSalePrice, "Precio de venta");
+        const bundle = bundleDefinitions.get(productId);
+        if (bundle) {
+          if (!Array.isArray(bundle.components) || bundle.components.length < 1) {
+            throw new TypeError("El combo no tiene componentes de inventario configurados");
+          }
+          const parentAvailability = resolveCatalogAvailability(product);
+          const stockDeducted = Number(bundle.availableBundles ?? 0) >= quantity;
+          if (!stockDeducted && parentAvailability !== "on_order") {
+            throw new TypeError("Existencias insuficientes para completar el combo " + product.name + ". Revisá los componentes o marcá el producto como bajo pedido");
+          }
+          let unitCostMinor = 0;
+          let baseUnitCostMinor = 0;
+          const bundleComponents = [];
+          for (const component of bundle.components) {
+            if (component.status !== "published") {
+              throw new TypeError("El componente " + component.name + " ya no está publicado");
+            }
+            const componentCurrency = String(component.purchaseCostCurrencyCode ?? "").trim().toUpperCase();
+            const componentCurrencyDefinition = enabledCurrencies.find(item => item.code === componentCurrency);
+            if (!componentCurrencyDefinition) throw new TypeError("La moneda del costo de " + component.name + " no está habilitada");
+            const componentPrecision = 10 ** (Number.isInteger(componentCurrencyDefinition.minorUnit) ? componentCurrencyDefinition.minorUnit : 2);
+            const rawComponentCost = Number(component.purchaseCost);
+            if (!Number.isFinite(rawComponentCost) || rawComponentCost < 0 || rawComponentCost > 999999999 ||
+                Math.abs(Math.round(rawComponentCost * componentPrecision) / componentPrecision - rawComponentCost) > 1e-8) {
+              throw new TypeError("El costo de " + component.name + " no es válido");
+            }
+            const componentCostMinor = Math.round(rawComponentCost * componentPrecision);
+            const saleRate = resolveCurrencyExchangeRate(componentCurrency, currency, usdToNioRate);
+            const baseRate = resolveCurrencyExchangeRate(componentCurrency, baseCurrency, usdToNioRate);
+            if (saleRate === null || baseRate === null) {
+              throw new TypeError("Configurá la tasa de " + componentCurrency + " para calcular el costo real del combo");
+            }
+            unitCostMinor += convertCurrencyMinor(componentCostMinor, componentCurrencyDefinition, currencyDefinition, saleRate) * Number(component.quantity);
+            baseUnitCostMinor += convertCurrencyMinor(componentCostMinor, componentCurrencyDefinition, baseCurrencyDefinition, baseRate) * Number(component.quantity);
+            bundleComponents.push({
+              productId: String(component.productId),
+              productName: String(component.name),
+              quantity: Number(component.quantity),
+            });
+          }
+          if (!Number.isSafeInteger(unitCostMinor) || !Number.isSafeInteger(baseUnitCostMinor)) {
+            throw new TypeError("El costo total del combo supera el límite permitido");
+          }
+          return {
+            id: "",
+            productId,
+            productName: String(product.name),
+            categoryId: String(product.categoryId ?? ""),
+            quantity,
+            currency,
+            unitSaleMinor,
+            unitCostMinor,
+            baseCostCurrencyCode: baseCurrency,
+            baseUnitCostMinor,
+            stockDeducted,
+            bundleComponents,
+          };
+        }
         const productCostCurrency = String(product.purchaseCostCurrencyCode ?? product.price?.currency ?? "").trim().toUpperCase();
         const productCostCurrencyDefinition = enabledCurrencies.find(item => item.code === productCostCurrency);
         if (!productCostCurrencyDefinition) throw new TypeError("La moneda del costo de inventario no está habilitada");
-        const catalogPrice = product.prices?.[currency] ?? (product.price?.currency === currency ? product.price?.amount : undefined);
-        const unitSaleMinor = amount(raw.unitSalePrice === undefined || raw.unitSalePrice === "" ? catalogPrice : raw.unitSalePrice, "Precio de venta");
         const rawPurchaseCost = Number(product.purchaseCost);
         const purchaseCostPrecision = 10 ** (Number.isInteger(productCostCurrencyDefinition.minorUnit) ? productCostCurrencyDefinition.minorUnit : 2);
         if (!Number.isFinite(rawPurchaseCost) || rawPurchaseCost < 0 || rawPurchaseCost > 999999999 ||
