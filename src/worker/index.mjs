@@ -8,6 +8,7 @@ import { PostgresPublicOrderPaymentRepository, PublicOrderPaymentConflictError }
 import { PostgresAfterSalesPolicyRepository } from "../platform/postgres-after-sales-policy-repository.mjs";
 import { PostgresCustomerEngagementRepository } from "../platform/postgres-customer-engagement-repository.mjs";
 import { PostgresCommerceOperationsRepository } from "../platform/postgres-commerce-operations-repository.mjs";
+import { PostgresInventoryLocationsRepository, InventoryLocationConflictError, InventoryLocationStockError } from "../platform/postgres-inventory-locations-repository.mjs";
 import { normalizeReviewSubmission, transitionReviewModeration, normalizeCustomerAddress } from "../domain/customer-engagement.mjs";
 import { InventoryStockConflictError } from "../domain/inventory-errors.mjs";
 import { NeonDatabase } from "../platform/neon-database.mjs";
@@ -378,6 +379,86 @@ function mapPublicOrderError(error) {
 async function handleAdmin(request, url, application, database, now, env) {
   const session = await requireAdmin(request, database, now);
   const pathname = url.pathname;
+  const pathname = url.pathname;
+  const locationRepository = new PostgresInventoryLocationsRepository(database, { clock: () => now });
+  const locationBranchMatch = pathname.match(/^\/api\/admin\/locations\/branches\/([^/]+)$/u);
+  const locationTransferActionMatch = pathname.match(/^\/api\/admin\/locations\/transfers\/([^/]+)\/(dispatch|receive|cancel)$/u);
+  if (pathname === "/api/admin/locations/branches" && request.method === "GET") {
+    return json({ success: true, branches: await locationRepository.listBranches() });
+  }
+  if (pathname === "/api/admin/locations/branches" && request.method === "POST") {
+    assertSameOrigin(request, url, env);
+    try { return json({ success: true, branch: await locationRepository.saveBranch(await readJson(request)) }, 201); }
+    catch (error) {
+      if (error instanceof TypeError) throw new HttpError(400, "invalid_branch", error.message);
+      if (error instanceof InventoryLocationConflictError) throw new HttpError(409, "branch_conflict", error.message);
+      throw error;
+    }
+  }
+  if (locationBranchMatch && request.method === "PUT") {
+    assertSameOrigin(request, url, env);
+    try { return json({ success: true, branch: await locationRepository.saveBranch({
+      ...await readJson(request), id: decodeURIComponent(locationBranchMatch[1]),
+    }) }); }
+    catch (error) {
+      if (error instanceof TypeError) throw new HttpError(400, "invalid_branch", error.message);
+      if (error instanceof InventoryLocationConflictError) throw new HttpError(409, "branch_conflict", error.message);
+      throw error;
+    }
+  }
+  if (pathname === "/api/admin/locations/warehouses" && request.method === "GET") {
+    return json({ success: true, warehouses: await locationRepository.listWarehouses({
+      branchId: url.searchParams.get("branchId") || null,
+    }) });
+  }
+  if (pathname === "/api/admin/locations/warehouses" && request.method === "POST") {
+    assertSameOrigin(request, url, env);
+    try { return json({ success: true, warehouse: await locationRepository.saveWarehouse(await readJson(request)) }, 201); }
+    catch (error) {
+      if (error instanceof TypeError) throw new HttpError(400, "invalid_warehouse", error.message);
+      if (error instanceof InventoryLocationConflictError) throw new HttpError(409, "warehouse_conflict", error.message);
+      throw error;
+    }
+  }
+  if (pathname === "/api/admin/locations/stock" && request.method === "GET") {
+    const warehouseId = url.searchParams.get("warehouseId");
+    if (!warehouseId) throw new HttpError(400, "warehouse_required", "Seleccioná una bodega para consultar existencias.");
+    return json({ success: true, stock: await locationRepository.listStock({ warehouseId }) });
+  }
+  if (pathname === "/api/admin/locations/transfers" && request.method === "GET") {
+    return json({ success: true, transfers: await locationRepository.listTransfers() });
+  }
+  if (pathname === "/api/admin/locations/transfers" && request.method === "POST") {
+    assertSameOrigin(request, url, env);
+    try { return json({ success: true, transfer: await locationRepository.createTransfer(await readJson(request), {
+      actorId: session.userId ?? session.id ?? null,
+    }) }, 201); }
+    catch (error) {
+      if (error instanceof TypeError) throw new HttpError(400, "invalid_inventory_transfer", error.message);
+      if (error instanceof InventoryLocationStockError) throw new HttpError(409, "inventory_location_stock_conflict", error.message);
+      if (error instanceof InventoryLocationConflictError) throw new HttpError(409, "inventory_transfer_conflict", error.message);
+      throw error;
+    }
+  }
+  if (locationTransferActionMatch && request.method === "POST") {
+    assertSameOrigin(request, url, env);
+    const action = locationTransferActionMatch[2];
+    const body = await readJson(request);
+    const status = action === "dispatch" ? "in_transit" : action === "receive" ? "received" : "cancelled";
+    try {
+      const transfer = await locationRepository.transitionTransfer(decodeURIComponent(locationTransferActionMatch[1]), status, {
+        actorId: session.userId ?? session.id ?? null, receivedItems: body.items ?? null,
+      });
+      if (!transfer) throw new HttpError(404, "inventory_transfer_not_found", "La transferencia no existe.");
+      return json({ success: true, transfer });
+    } catch (error) {
+      if (error instanceof HttpError) throw error;
+      if (error instanceof TypeError) throw new HttpError(400, "invalid_inventory_transfer_transition", error.message);
+      if (error instanceof InventoryLocationStockError) throw new HttpError(409, "inventory_location_stock_conflict", error.message);
+      if (error instanceof InventoryLocationConflictError) throw new HttpError(409, "inventory_transfer_conflict", error.message);
+      throw error;
+    }
+  }
   const publicOrderDetailMatch = pathname.match(/^\/api\/admin\/public-orders\/([^/]+)$/u);
   const publicOrderStatusMatch = pathname.match(/^\/api\/admin\/public-orders\/([^/]+)\/status$/u);
   const publicOrderPaymentsMatch = pathname.match(/^\/api\/admin\/public-orders\/([^/]+)\/payments$/u);

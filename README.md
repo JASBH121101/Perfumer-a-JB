@@ -1923,3 +1923,15 @@ Sobre el HEAD de código `c9a3565d272df3b150ff768dd2144c34b5c7977b`, JB Expert Q
 - La matriz responsive extendida duplicada se marcó SKIPPED porque las matrices específicas de catálogo y Admin ya habían pasado. La galería visual completa también quedó SKIPPED porque solo se publica bajo ejecución manual. Ninguno de esos pasos se cuenta como aprobación adicional. La ejecución PR adicional [48400211009](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48400211009) sobre el commit combinado quedó en curso y no se usa como evidencia del cierre.
 - Migración `0029_combos_after_sales_cases.sql`: versionada, **NO aplicada a Neon**. Sin merge a `main`, sin deploy, sin escrituras Neon/R2 ni cambios a secrets/bindings.
 - **Estado final: BLOQUE 12 CERRADO Y CERTIFICADO en el árbol secuencial 10→11→12.** Los checkpoints anteriores que decían “certificación pendiente” quedan supersedidos por este registro final.
+
+
+#### CHECKPOINT — Integración B13 sobre B12 certificado / Bloque 13 en recertificación — 2026-12-09
+
+- Base actual: Bloque 12 certificado, commit `27c1c965bce7cc77f118d48ebad00b2d9b229fe9`; QA integral run [48399662193](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48399662193), ambos jobs SUCCESS.
+- Se integra el alcance de Bloque 13: sucursales, bodegas, existencias por ubicación, transferencias con reserva/dispatch/cancel/receive, conciliación de unidades recibidas y faltantes con motivo por producto.
+- Se conserva el alcance de Bloque 12: combos con disponibilidad y reserva por componentes, casos posventa, estados y liquidaciones.
+- Reconciliación de reservas: la disponibilidad de ventas resta tanto reservas activas por componentes como `inventory_location_stock.reserved_quantity`. Las reservas de transferencia mantienen el stock físico en origen hasta despacho; las ventas nuevas no pueden consumir unidades retenidas para transferencias.
+- Admin conserva los paneles de combos/posventa y agrega sucursales/bodegas/transferencias dentro de Ajustes. El Service Worker incorpora `admin-locations.js` y aumenta el shell a `perfumeria-jb-admin-shell-v79`.
+- Migraciones `0029_combos_after_sales_cases.sql` y `0030_branches_warehouses_inventory.sql` permanecen versionadas; **NO aplicadas a Neon**.
+- **Estado: INTEGRACIÓN DEL CÓDIGO B12→B13 EN PREPARACIÓN; recertificación integral del árbol 10→11→12→13 PENDIENTE.** No reutilizar la certificación individual anterior de B13 como certificación de este árbol.
+- Sin merge a `main`, sin deploy, sin escrituras Neon/R2 ni cambios de secretos/bindings.

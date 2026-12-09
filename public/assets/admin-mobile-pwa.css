@@ -3035,3 +3035,25 @@
   .commerce-operations-panel,.commerce-after-sales-history { padding:.75rem; }
   .commerce-component-row { grid-template-columns:auto minmax(0,1fr) 4.2rem; }
 }
+
+
+/* Block 13 — expandable location management inside the existing Settings module. */
+.admin-locations-module{margin:0 0 18px;padding:0;overflow:clip}
+.admin-locations-summary{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:16px 18px;cursor:pointer;list-style:none}
+.admin-locations-summary::-webkit-details-marker{display:none}
+.admin-locations-summary::after{content:"＋";flex:0 0 auto;color:var(--gold,var(--ink));font-size:20px;font-weight:600}
+.admin-locations-module[open]>.admin-locations-summary::after{content:"−"}
+.admin-locations-summary strong{font-size:14px;color:var(--ink)}
+.admin-locations-summary .muted{font-size:11px;text-align:right}
+.admin-locations-module[open]>.admin-settings-heading,
+.admin-locations-module[open]>#locations-message,
+.admin-locations-module[open]>.admin-card{margin-inline:16px}
+.admin-locations-module[open]>.admin-settings-heading{padding-top:12px}
+.admin-locations-module[open]>.admin-card{margin-bottom:14px}
+.admin-locations-summary:focus-visible{outline:3px solid var(--gold-contrast);outline-offset:-3px}
+@media(max-width:650px){
+  .admin-locations-summary{align-items:flex-start;padding:14px;flex-direction:column;gap:5px}
+  .admin-locations-summary::after{position:absolute;right:28px;top:19px}
+  .admin-locations-summary .muted{text-align:left}
+  .admin-locations-module[open]>.admin-card{margin-inline:8px;padding:12px}
+}
