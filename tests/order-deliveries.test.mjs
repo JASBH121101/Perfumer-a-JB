@@ -228,7 +228,7 @@ test("Admin delivery settings exposes zone and carrier CRUD while preserving ina
     ordersSource.indexOf("await deliverySettings.load();"),
     "Render the quote form before refreshing saved zone and carrier selectors");
   assert.match(ordersSource, /deliverySettings\.carriers\.filter/u);
-  assert.match(ordersSource, /delivery-settings\.js\?v=20261208-delivery-settings-v2/u);
+  assert.ok(ordersSource.includes("admin-delivery-settings.js?v=20261208-delivery-settings-v3"));
   assert.match(ordersSource, /Costo de entrega/u);
   assert.match(ordersSource, /Total estimado/u);
   assert.match(ordersSource, /quoteLines\.join/u);
