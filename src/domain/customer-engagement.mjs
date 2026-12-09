@@ -1,9 +1,9 @@
 const isRecord = value => value !== null && typeof value === "object" && !Array.isArray(value);
-const EMAIL = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/u;
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/u;
 const ID = /^[A-Za-z0-9._:-]{1,128}$/u;
 
 function text(value, label, min, max) {
-  const result = String(value ?? "").trim().replace(/\\s+/gu, " ");
+  const result = String(value ?? "").trim().replace(/\s+/gu, " ");
   if (result.length < min || result.length > max) throw new TypeError(label + " debe contener entre " + min + " y " + max + " caracteres");
   return result;
 }
@@ -43,7 +43,7 @@ export function normalizeReviewSubmission(input, { verifiedPurchase = false } = 
   const productId = identifier(input.productId, "El producto");
   const orderId = identifier(input.orderId, "El pedido");
   const rating = safeInteger(input.rating, "La calificación", 1, 5);
-  const title = String(input.title ?? "").trim().replace(/\\s+/gu, " ");
+  const title = String(input.title ?? "").trim().replace(/\s+/gu, " ");
   if (title.length > 120) throw new TypeError("El título admite hasta 120 caracteres");
   const body = String(input.body ?? "").trim();
   if (body.length < 10 || body.length > 1500) throw new TypeError("La reseña debe contener entre 10 y 1500 caracteres");
@@ -68,7 +68,7 @@ export function normalizeFavorite(input) {
 
 export function normalizePromotion(input, { idFactory = () => globalThis.crypto.randomUUID(), now = new Date() } = {}) {
   if (!isRecord(input)) throw new TypeError("La promoción no es válida");
-  const code = text(input.code, "El código", 3, 32).toUpperCase().replace(/\\s+/gu, "");
+  const code = text(input.code, "El código", 3, 32).toUpperCase().replace(/\s+/gu, "");
   if (!/^[A-Z0-9_-]+$/u.test(code)) throw new TypeError("El código solo admite letras, números, guion y guion bajo");
   const discountType = String(input.discountType ?? "");
   if (!["percentage", "fixed"].includes(discountType)) throw new TypeError("El tipo de descuento no es válido");
