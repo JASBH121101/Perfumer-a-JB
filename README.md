@@ -1672,3 +1672,15 @@ Sobre el HEAD de código `c9a3565d272df3b150ff768dd2144c34b5c7977b`, JB Expert Q
 - Commit de sincronización: `7985babd14c1cacd1e9feb108a1217fd0f87863e`.
 - La ejecución anterior de QA sobre el HEAD previo no se utilizará como certificación final. Es obligatorio revisar la nueva ejecución sobre el árbol combinado y reparar solo los jobs que fallen.
 - Sin merge, deploy, aplicación de migraciones a Neon, escrituras R2 ni cambios a `main`.
+
+
+#### CHECKPOINT — Bloque 11 / implementación aislada — 2026-12-09
+
+- Base: Bloque 10 certificado en commit `7985babd14c1cacd1e9feb108a1217fd0f87863e` (JB Expert QA run `48310425892`, dependencias SUCCESS, auditoría integral SUCCESS; smoke API y pruebas PDF/encuadre también SUCCESS).
+- Rama: `feature/tienda-jb-block-11-customer-accounts-reviews-favorites`, basada en `feature/tienda-jb-block-10-funnel-support-after-sales`.
+- Implementación trasladada de forma selectiva, sin incorporar las bases de Bloques 12–14: cuentas opcionales con sesiones seguras, historial y direcciones guardadas, favoritos, reseñas ligadas a compras verificadas, moderación administrativa y consulta pública de reseñas aprobadas.
+- Archivos añadidos: dominio/repositorio de customer engagement, UI de cuenta, CSS, módulo de moderación, migraciones versionadas `0028_customer_engagement.sql` y `0032_customer_addresses.sql`, pruebas unitarias.
+- Integración del Worker: rutas de registro/login/logout/sesión, historial, direcciones, favoritos, reseñas verificadas y moderación; el acceso a cuenta sigue siendo opcional.
+- PR creado como draft para certificación aislada; no se ha aplicado ninguna migración a Neon.
+- **Estado:** implementación subida; certificación JB Expert QA pendiente. No marcar Bloque 11 como certificado hasta SUCCESS integral.
+- Sin merge, deploy, escrituras R2 ni cambios a `main`.
