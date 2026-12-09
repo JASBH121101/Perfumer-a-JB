@@ -1714,3 +1714,12 @@ Sobre el HEAD de código `c9a3565d272df3b150ff768dd2144c34b5c7977b`, JB Expert Q
 - Se actualizan solo los contratos pendientes: `tests/final-audit-certification.test.mjs` y `tests/product-image-framing-ui.test.mjs` para las versiones vigentes del JS público.
 - **Estado:** nueva certificación integral pendiente sobre el HEAD reparado. Mantener sin certificar Bloque 11 hasta SUCCESS de JB Expert QA y Product Image Framing.
 - Sin merge, deploy, aplicación de migraciones a Neon, escrituras R2 ni cambios a `main`.
+
+
+#### CHECKPOINT — Bloque 11 / adaptar fixture de persistencia al contrato de pedido descontado — 2026-12-09
+
+- En QA sobre HEAD `bf68d88afe97ff0b9a35657c867c83514a37c136`: Product Image Framing **7/7 SUCCESS**; dependencias **9/9 SUCCESS**; contratos **885/886 PASS**.
+- Único fallo funcional: `tests/public-order-repository.test.mjs` usaba offsets del INSERT de pedidos anterior a los campos `discount_minor`, `promotion_id` y `promotion_code`. La implementación SQL contiene 16 parámetros, pero el FakeDatabase del test seguía leyendo fechas y datos de cliente desde los offsets 6–12, por eso interpretaba la fecha como teléfono.
+- Reparación limitada al fixture: alinear los offsets simulados con la lista SQL actual (fecha en 9/10; nombre/teléfono/correo/dirección/nota en 11–15) y registrar también el descuento y cupón. No se cambia lógica de producción ni expectativas comerciales.
+- **Estado:** repetir contratos y JB Expert QA en el nuevo HEAD; conservar como evidencia aprobada Product Image Framing y dependencias si no hay cambios relacionados.
+- Sin merge, deploy, aplicación de migraciones a Neon, escrituras R2 ni cambios a `main`.

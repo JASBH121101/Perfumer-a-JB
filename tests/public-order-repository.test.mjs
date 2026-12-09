@@ -75,9 +75,10 @@ class FakeDatabase {
       }
       const row = {
         id: values[0], idempotency_key: values[1], status: values[2], currency_code: values[3],
-        subtotal_minor: values[4], total_minor: values[5], created_at: values[6], updated_at: values[7],
-        customer_name: values[8], customer_phone: values[9], customer_email: values[10],
-        delivery_address: values[11], customer_note: values[12],
+        subtotal_minor: values[4], total_minor: values[5], discount_minor: values[6],
+        promotion_id: values[7], promotion_code: values[8], created_at: values[9], updated_at: values[10],
+        customer_name: values[11], customer_phone: values[12], customer_email: values[13],
+        delivery_address: values[14], customer_note: values[15],
       };
       this.orders.push(row);
       return { success: true, meta: { changes: 1 }, results: [{ id: row.id }] };
