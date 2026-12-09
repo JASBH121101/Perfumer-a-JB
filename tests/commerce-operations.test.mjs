@@ -77,3 +77,49 @@ test("Block 12 Admin module is loaded and pre-cached for offline shell assets", 
   assert.match(module, /commerce-operations-panel/u);
   assert.match(module, /commerce-after-sales-form/u);
 });
+
+
+test("Public combo requests use effective availability from component stock, not the bundle parent's stock", async () => {
+  const repository = await readFile(new URL("../src/platform/postgres-public-order-repository.mjs", import.meta.url), "utf8");
+  assert.match(repository, /AS effective_stock_quantity/u);
+  assert.match(repository, /MIN\(FLOOR\(component\.stock_quantity::numeric \/ component_link\.quantity\)\)/u);
+  assert.match(repository, /stockQuantity: product\.effective_stock_quantity/u);
+});
+
+test("Accepting public combo orders reserves expanded component quantities, locks those products and commits a normal stock ledger", async () => {
+  const repository = await readFile(new URL("../src/platform/postgres-inventory-reservation-repository.mjs", import.meta.url), "utf8");
+  assert.match(repository, /WITH requested_lines AS/u);
+  assert.match(repository, /JOIN product_bundle_components component_link ON component_link\.bundle_id=bundle\.id/u);
+  assert.match(repository, /requested\.quantity \* component_link\.quantity/u);
+  assert.match(repository, /inventory_reservation_items/u);
+  assert.match(repository, /inventory_stock_movements/u);
+  assert.match(repository, /stock_quantity >= required\.quantity/u);
+});
+
+test("In-person combo sales deduct component stock atomically and preserve the parent sale line", async () => {
+  const repository = await readFile(new URL("../src/platform/postgres-catalog-repository.mjs", import.meta.url), "utf8");
+  assert.match(repository, /async getProductBundleDefinition\(/u);
+  assert.match(repository, /reserved_quantity/u);
+  assert.match(repository, /async saveSaleOrder\(order\)/u);
+  assert.match(repository, /sales_order_bundle_component_items/u);
+  assert.match(repository, /Salida por combo registrado/u);
+  assert.match(repository, /stockStatementIndexes\.push\(statements\.length\)/u);
+  assert.match(repository, /stock_quantity >= \?/u);
+});
+
+test("Combo cost of goods includes every component in sale and base currencies", async () => {
+  const application = await readFile(new URL("../src/application/catalog-application.mjs", import.meta.url), "utf8");
+  assert.match(application, /getProductBundleDefinition\(productId\)/u);
+  assert.match(application, /unitCostMinor \+= convertCurrencyMinor\(componentCostMinor/u);
+  assert.match(application, /baseUnitCostMinor \+= convertCurrencyMinor\(componentCostMinor/u);
+  assert.match(application, /bundleComponents/u);
+});
+
+test("Block 12 Admin renders component stock and the settlement history with safe text nodes", async () => {
+  const module = await readFile(new URL("../public/assets/admin-commerce-operations.js", import.meta.url), "utf8");
+  assert.match(module, /availableBundles/u);
+  assert.match(module, /settlements/u);
+  assert.match(module, /events/u);
+  assert.match(module, /textContent/u);
+  assert.doesNotMatch(module, /innerHTML\s*=/u);
+});
