@@ -122,15 +122,19 @@ async function readDatabaseSchema(client) {
       "FROM information_schema.columns WHERE table_schema='public' ORDER BY table_name,ordinal_position"
     ),
     client.query(
-      "SELECT tc.table_name,kcu.column_name,ccu.table_schema AS foreign_table_schema," +
-      "ccu.table_name AS foreign_table_name,ccu.column_name AS foreign_column_name," +
-      "tc.is_deferrable,tc.initially_deferred FROM information_schema.table_constraints tc " +
-      "JOIN information_schema.key_column_usage kcu ON tc.constraint_name=kcu.constraint_name AND " +
-      "tc.constraint_schema=kcu.constraint_schema AND tc.table_name=kcu.table_name " +
-      "JOIN information_schema.constraint_column_usage ccu ON ccu.constraint_name=tc.constraint_name AND " +
-      "ccu.constraint_schema=tc.constraint_schema AND ccu.position_in_unique_constraint=kcu.position_in_unique_constraint " +
-      "WHERE tc.constraint_type='FOREIGN KEY' AND tc.constraint_schema='public' " +
-      "ORDER BY tc.table_name,kcu.ordinal_position"
+      "SELECT child.relname AS table_name,child_column.attname AS column_name," +
+      "parent_schema.nspname AS foreign_table_schema,parent.relname AS foreign_table_name," +
+      "parent_column.attname AS foreign_column_name,con.condeferrable AS is_deferrable," +
+      "con.condeferred AS initially_deferred FROM pg_constraint con " +
+      "JOIN pg_class child ON child.oid=con.conrelid " +
+      "JOIN pg_namespace child_schema ON child_schema.oid=child.relnamespace " +
+      "JOIN pg_class parent ON parent.oid=con.confrelid " +
+      "JOIN pg_namespace parent_schema ON parent_schema.oid=parent.relnamespace " +
+      "JOIN LATERAL unnest(con.conkey,con.confkey) WITH ORDINALITY AS key_columns(child_attnum,parent_attnum,position) ON TRUE " +
+      "JOIN pg_attribute child_column ON child_column.attrelid=child.oid AND child_column.attnum=key_columns.child_attnum " +
+      "JOIN pg_attribute parent_column ON parent_column.attrelid=parent.oid AND parent_column.attnum=key_columns.parent_attnum " +
+      "WHERE con.contype='f' AND child_schema.nspname='public' " +
+      "ORDER BY child.relname,key_columns.position"
     ),
   ]);
   const tableNames = (tablesResult.rows || []).map(row => String(row.table_name));
