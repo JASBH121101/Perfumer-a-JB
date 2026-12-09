@@ -36,7 +36,7 @@ const surfaces = [
   } },
   // Fix the initial route for both variants so the performance comparison measures
   // the same dashboard surface instead of inheriting a route chosen during startup.
-  { name: "admin", path: "/admin/#home", ready: async (page) => {
+  { name: "admin", path: "/admin/", ready: async (page) => {
     await page.waitForFunction(() => {
       const dashboard = document.querySelector("#dashboard");
       return dashboard && !dashboard.hidden;
@@ -129,15 +129,26 @@ async function runSample(browser, variant, surface, viewport, iteration) {
       httpErrors, requestFailures, apiCalls, error: error.message,
     }));
   }
+  let adminInitialModule = null;
   if (surface.name === "admin") {
     try {
       await page.waitForFunction((requiresOperationNavigation) => {
         const dashboard = document.querySelector("#dashboard");
         const navigation = document.querySelector(".admin-nav");
         return navigation?.dataset.initialized === "true" &&
-          (!requiresOperationNavigation || dashboard?.dataset.operationNavigationInitialized === "true") &&
-          dashboard?.dataset.activeModule === "home";
+          (!requiresOperationNavigation || dashboard?.dataset.operationNavigationInitialized === "true");
       }, variant.name === "candidate", { timeout: 10000 });
+      adminInitialModule = await page.locator("#dashboard").getAttribute("data-active-module");
+      // Exercise the same real navigation action in both variants. The app may
+      // restore a prior module during session startup, so pin the benchmark view
+      // after the dashboard and its navigation controllers are ready.
+      await page.locator("#admin-nav-home").click();
+      await page.waitForFunction(() =>
+        document.querySelector("#dashboard")?.dataset.activeModule === "home" &&
+        document.querySelector("#admin-nav-home")?.getAttribute("aria-current") === "page",
+        null,
+        { timeout: 5000 }
+      );
     } catch (error) {
       const state = await page.evaluate(() => ({
         readyState: document.readyState,
@@ -390,6 +401,8 @@ async function runSample(browser, variant, surface, viewport, iteration) {
       { timeout: 8000 }
     );
     interaction = {
+      initialAdminModuleBeforeBenchmarkNavigation: adminInitialModule,
+      benchmarkHomeOpenedThroughNavigation: true,
       salesRequestsBeforeOpeningSales: initialSales,
       salesRequestsAfterOpeningSales: salesAfterClick,
       dashboardFinanceSummaryRequestsAtStart: initialSalesSummary,
