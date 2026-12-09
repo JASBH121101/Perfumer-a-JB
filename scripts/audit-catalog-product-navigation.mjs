@@ -127,11 +127,15 @@ try {
     }
   });
   const syntheticAnalyticsResponses = [];
+  const publicReviewResponses = [];
   page.on("response", response => {
     const request = response.request();
     const url = new URL(response.url());
     if (request.method() === "POST" && url.pathname === "/api/analytics/events") {
       syntheticAnalyticsResponses.push({ status: response.status(), body: response.status() === 202 ? "accepted" : "unexpected" });
+    }
+    if (request.method() === "GET" && /^\\/api\\/catalog\\/[^/]+\\/reviews$/u.test(url.pathname)) {
+      publicReviewResponses.push({ path: url.pathname, status: response.status() });
     }
   });
   await page.route("**/api/**", async route => {
@@ -149,6 +153,19 @@ try {
       await route.fulfill({
         status: 405, headers: jsonHeaders,
         body: JSON.stringify({ success: false, message: "Navigation QA uses GET-only synthetic fixtures." }),
+      });
+      return;
+    }
+    const publicReviewsMatch = url.pathname.match(/^\\/api\\/catalog\\/([^/]+)\\/reviews$/u);
+    if (publicReviewsMatch) {
+      const reviewSlug = decodeURIComponent(publicReviewsMatch[1]);
+      const reviewProduct = products.find((item) => item.slug === reviewSlug && item.status === "published");
+      await route.fulfill({
+        status: reviewProduct ? 200 : 404,
+        headers: jsonHeaders,
+        body: JSON.stringify(reviewProduct
+          ? { success: true, reviews: [] }
+          : { success: false, error: "product_not_found" }),
       });
       return;
     }
@@ -382,6 +399,7 @@ try {
   check(report.apiMutations.length === 0, "Navigation audit performs no business API mutations", { apiMutations: report.apiMutations });
   check(report.syntheticAnalyticsEvents.length > 0 && report.syntheticAnalyticsEvents.every(event => event.path === "/api/analytics/events"), "Only synthetic analytics ingestion is permitted", { syntheticAnalyticsEvents: report.syntheticAnalyticsEvents });
   check(syntheticAnalyticsResponses.length > 0 && syntheticAnalyticsResponses.every(response => response.status === 202), "Synthetic analytics POST receives 202 without persistence", { syntheticAnalyticsResponses });
+  check(publicReviewResponses.length > 0 && publicReviewResponses.every(response => response.status === 200), "Public reviews endpoint is available to product detail without console errors", { publicReviewResponses });
   check(report.pageErrors.length === 0, "Navigation flow has no uncaught browser errors", { pageErrors: report.pageErrors });
   check(report.consoleErrors.length === 0, "Navigation flow has no browser console errors", { consoleErrors: report.consoleErrors });
   report.measurements.catalogScrollY = catalogScrollY;
