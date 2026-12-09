@@ -1626,3 +1626,14 @@ Este orden es una distribución de trabajo derivada del checkpoint maestro para 
 - Se alinearon las expectativas de asset en `tests/admin-pwa.test.mjs`, `tests/suppliers-procurement.test.mjs`, `tests/admin-compact-organization.test.mjs`, `tests/admin-content-height-compact.test.mjs`, `tests/admin-dashboard-inventory-blocks34.test.mjs`, `tests/admin-mobile-responsive.test.mjs`, `tests/admin-product-form-ergonomics.test.mjs`, `tests/admin-responsive-consistency-block4.test.mjs`, `tests/admin-text-field-cleanup.test.mjs`, `tests/final-audit-certification.test.mjs` y `tests/finance-date-presentation.test.mjs`.
 - No se modificó la lógica funcional ni se eliminó ninguna aserción. La corrección es exclusivamente de versionado del recurso.
 - Reejecución integral disparada en el nuevo HEAD; confirmar contratos, Chromium y las pruebas funcionales/visuales antes de cerrar la recertificación.
+
+
+### CHECKPOINT QA — matriz responsive Admin — 2026-12-09
+
+- JB Expert QA run `48216010333`, HEAD `0c0c6ed5fe0a4466cfa2376e77633a879801fb11`: dependencia SUCCESS; contratos/migraciones **891/891 PASS**; Worker dry-run SUCCESS; auditoría estática del proyecto SUCCESS; comparación Chromium de rendimiento/accesibilidad SUCCESS; responsive/accesibilidad del catálogo público SUCCESS.
+- El único job fallido fue `Auditoría responsive + accesibilidad — Admin simulado (PR)`. Reporte del artifact `16241609799`: 4/6 viewports aprobados; ambos tablet PASS; móvil FAIL por 9 controles de navegación fijados dentro de contenedores con `overflow:hidden/auto`; escritorio FAIL por contraste bajo en siete iconos de navegación y en el borde del módulo activo. Persistió un aviso informativo de DOM grande (2.038 elementos), no una falla alta/crítica.
+- Causa raíz móvil: la barra fija descendía de `main.admin-shell` y de `#dashboard`, ambos configurados como contenedores de scroll con recorte. El ancho mínimo de los ocho módulos también excedía el espacio de algunos teléfonos.
+- Causa raíz de contraste: una regla de iconos `button:not([aria-current])` más específica seguía aplicando marrón oscuro sobre la superficie carbón; la regla de borde del botón activo no alcanzaba 3:1.
+- **Reparación focalizada preparada en CSS:** devolver el scroll al documento en móvil, mantener `admin-shell` y `#dashboard` visibles, dejar la barra fija en una cuadrícula de ocho columnas con controles compactos, cambiar iconos no activos a dorado champaña y delinear el módulo activo con borde champaña. Añadida prueba de contrato para estos invariantes.
+- **Pendiente de recertificación:** repetir el job visual/Admin y después el workflow integral al cierre. No considerar cerrado este fallo hasta que Chromium marque los seis viewports PASS.
+- Los cambios siguen en rama; sin merge, deploy, migraciones aplicadas a Neon ni escrituras R2.

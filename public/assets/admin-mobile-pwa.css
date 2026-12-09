@@ -3007,3 +3007,67 @@
     padding: 10px;
   }
 }
+
+
+/* Chromium remediation — fixed lower navigation must not be clipped by the scroll root. */
+@media(max-width:650px) {
+  .admin-body {
+    height:auto;
+    min-height:100dvh;
+    overflow-x:clip;
+    overflow-y:visible;
+    padding-bottom:calc(84px + env(safe-area-inset-bottom,0px));
+  }
+  .admin-body .admin-shell {
+    height:auto;
+    max-height:none;
+    min-height:0;
+    margin:66px auto 0;
+    padding:18px 10px calc(84px + env(safe-area-inset-bottom,0px));
+    overflow:visible;
+  }
+  .admin-body .admin-shell #dashboard {
+    height:auto;
+    max-height:none;
+    min-height:0;
+    overflow:visible;
+    overscroll-behavior-y:auto;
+    padding-bottom:calc(76px + env(safe-area-inset-bottom,0px));
+  }
+  .admin-body .admin-nav {
+    position:fixed;
+    z-index:120;
+    top:auto;
+    left:6px;
+    right:6px;
+    bottom:calc(6px + env(safe-area-inset-bottom,0px));
+    display:grid;
+    grid-template-columns:repeat(8,minmax(0,1fr));
+    gap:1px;
+    padding:4px;
+    overflow:visible;
+  }
+  .admin-body .admin-nav button {
+    display:flex;
+    flex-direction:column;
+    flex:initial;
+    width:100%;
+    min-width:0;
+    min-height:50px;
+    gap:3px;
+    padding:4px 0;
+    text-align:center;
+  }
+  .admin-body .admin-nav button strong {
+    font-size:8px;
+    line-height:1.1;
+    white-space:normal;
+    overflow-wrap:anywhere;
+  }
+}
+.admin-body .admin-nav button:not([aria-current="page"]) > span {
+  color:var(--gold-contrast);
+}
+.admin-body .admin-nav button[aria-current="page"] {
+  border:1px solid var(--gold-contrast);
+}

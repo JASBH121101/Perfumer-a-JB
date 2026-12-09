@@ -118,3 +118,14 @@ test("Admin mobile keeps the fixed navigation outside the scroll viewport and re
   assert.ok(styles.includes("background:#fffefa;"));
   assert.ok(styles.includes("color:#76552f;"));
 });
+
+
+test("Chromium mobile navigation remains inside the viewport without ancestor clipping", () => {
+  const remediation = styles.slice(styles.lastIndexOf("/* Chromium remediation — fixed lower navigation"));
+  assert.match(remediation, /\.admin-body\s*\{[^}]*height:auto;[^}]*overflow-x:clip;[^}]*overflow-y:visible;/u);
+  assert.match(remediation, /\.admin-body \.admin-shell\s*\{[^}]*overflow:visible;/u);
+  assert.match(remediation, /\.admin-body \.admin-shell #dashboard\s*\{[^}]*overflow:visible;/u);
+  assert.match(remediation, /grid-template-columns:repeat\(8,minmax\(0,1fr\)\)/u);
+  assert.match(remediation, /button:not\(\[aria-current="page"\]\) > span\s*\{[^}]*color:var\(--gold-contrast\)/u);
+  assert.match(remediation, /button\[aria-current="page"\]\s*\{[^}]*border:1px solid var\(--gold-contrast\)/u);
+});
