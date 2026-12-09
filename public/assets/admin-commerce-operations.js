@@ -105,6 +105,13 @@ function buildSection() {
   parentSelect.name = "bundleProductId";
   parentSelect.required = true;
   bundleForm.append(field("Producto que representa el combo", parentSelect));
+  parentSelect.addEventListener("change", () => {
+    for (const select of bundleForm.querySelectorAll('[name="componentProductId"]')) {
+      const selected = select.value === parentSelect.value ? "" : select.value;
+      fillProductSelect(select, parentSelect.value || null);
+      select.value = selected;
+    }
+  });
   const components = el("div", "commerce-bundle-components");
   components.id = "commerce-bundle-components";
   bundleForm.append(el("h4", "", "Componentes y cantidades"), components);
@@ -387,7 +394,7 @@ function renderCases(items) {
           });
           await loadCases();
         } catch (error) {
-          statusMessage(caseMessage, error?.message || "No se pudo actualizar el caso.", "error");
+          statusMessage($("#commerce-after-sales-message"), error?.message || "No se pudo actualizar el caso.", "error");
         } finally {
           submit.disabled = false;
         }
