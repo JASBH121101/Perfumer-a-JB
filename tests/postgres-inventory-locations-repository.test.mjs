@@ -13,9 +13,11 @@ class FakeDatabase {
   };}
   async batch(statements,{validateResults}={}) {
     this.batchCalls.push(statements);
-    const results=statements.map((statement,index)=>{
-      if(index===0&&statement.sql.includes("SELECT id,status,source_warehouse_id"))return {success:true,results:[{id:"transfer-1",status:"draft",source_warehouse_id:"w1"}]};
-      if(index===1&&statement.sql.includes("inventory_location_stock"))return {success:true,results:[{product_id:"p1",quantity:2,reserved_quantity:0}]};
+    const results=statements.map(statement=>{
+      if(statement.sql.includes("SELECT id,status,source_warehouse_id"))return {success:true,results:[{id:"transfer-1",status:"draft",source_warehouse_id:"w1"}]};
+      if(statement.sql.includes("SELECT p.id FROM products p"))return {success:true,results:[{id:"p1"}]};
+      if(statement.sql.includes("FROM inventory_location_stock s JOIN inventory_transfer_items"))return {success:true,results:[{warehouse_id:"w1",product_id:"p1",quantity:2,reserved_quantity:0}]};
+      if(statement.sql.includes("UPDATE products p SET stock_quantity"))return {success:true,results:[{id:"p1"}]};
       if(statement.sql.includes("UPDATE inventory_location_stock"))return {success:true,results:[]};
       if(statement.sql.includes("UPDATE inventory_transfers"))return {success:true,results:[{id:"transfer-1"}]};
       return {success:true,results:[]};
@@ -67,4 +69,18 @@ test("location UI is loaded by Admin and migration seeds legacy product stock on
  assert.ok(html.includes("location-transfer-form"));
  assert.ok(migration.includes("INSERT INTO inventory_location_stock"));
  assert.ok(migration.includes("ON CONFLICT(warehouse_id,product_id) DO NOTHING"));
+});
+
+test("reservation lifecycle is coupled to warehouse allocation ledger",async()=>{
+ const source=await readFile(new URL("../src/platform/postgres-inventory-reservation-repository.mjs",import.meta.url),"utf8");
+ const migration=await readFile(new URL("../migrations/0030_branches_warehouses_inventory.sql",import.meta.url),"utf8");
+ assert.ok(migration.includes("CREATE TABLE IF NOT EXISTS inventory_reservation_location_items"));
+ assert.ok(migration.includes("inventory_reservation_location_items"));
+ assert.ok(source.includes("locationReservationStatements(orderId, now)"));
+ assert.ok(source.includes("inventory_reservation_location_items"));
+ assert.ok(source.includes("SET is_reserved=TRUE"));
+ assert.ok(source.includes("SET is_reserved=FALSE"));
+ assert.ok(source.includes("reserved_quantity=s.reserved_quantity-p.quantity"));
+ assert.ok(source.includes("quantity=s.quantity-a.quantity,reserved_quantity=s.reserved_quantity-a.quantity"));
+ assert.ok(source.includes("quantity=s.quantity+a.quantity"));
 });
