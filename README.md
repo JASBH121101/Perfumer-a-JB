@@ -784,23 +784,23 @@ La certificación ejecutada usó JB Expert QA/Playwright con Chromium en preview
 ### Incidente de API publicado — bloqueante
 
 - El merge del PR #229 disparó automatizaciones de producción que debieron detectarse y bloquearse antes de fusionar; la publicación no fue autorizada.
-- Cloudflare Pages confirmó `production_branch=main`, `deployments_enabled=true`, `production_deployments_enabled=true` y `path_includes=["*"]`. El push a `main` creó el deployment de producción `b6819ba6-0d01-4b04-9db6-1442622cf23e` el 2026-12-09 23:17:59 UTC desde el commit #229; finalizó `success` a las 23:18:22 UTC. El deployment de producción anterior era `76868251-ced0-4242-bebc-9664558ebedd`.
-- El workflow `.github/workflows/build-worker-bundle.yml` también ejecutó `wrangler deploy` automáticamente en el mismo push. Desplegó `perfumeria-jb-stage`, versión 41: `a7f4a4e7-e81f-4423-8739-bf91d6255cfa`, al 100% el 2026-12-09 23:18 UTC. La versión anterior era la 40: `52335356-1eef-48c7-a89f-eeb4f3700671`.
+- Cloudflare Pages confirmó inicialmente `production_branch=main`, `deployments_enabled=true`, `production_deployments_enabled=true` y `path_includes=["*"]`. El merge creó el deployment `b6819ba6-0d01-4b04-9db6-1442622cf23e` desde el commit `abb4412`; finalizó `success` a las 23:18:22 UTC. **Recuperación:** a las 23:45 UTC se establecieron y verificaron `deployments_enabled=false` y `production_deployments_enabled=false`. El deployment `b6819ba6` continúa como producción; no se revirtió Pages porque no se ha demostrado un fallo propio de los archivos estáticos. El deployment anterior `76868251-ced0-4242-bebc-9664558ebedd` se conserva como referencia, no se restauró.
+- El workflow `.github/workflows/build-worker-bundle.yml` ejecutó `wrangler deploy` automáticamente en el mismo push y publicó `perfumeria-jb-stage` v41 (`a7f4a4e7-e81f-4423-8739-bf91d6255cfa`) al 100%. **Recuperación aplicada a las 23:45:32 UTC:** deployment `00d796cc-d76a-4548-a6fe-a0ac9b0002a1` volvió a colocar la versión v40 (`52335356-1eef-48c7-a89f-eeb4f3700671`) al 100% del tráfico. La consulta posterior a Cloudflare confirmó ese deployment como activo.
 - Aunque el Worker conserva el nombre `stage`, `public/assets/runtime-config.js` lo usa como API del catálogo publicado.
-- El smoke test [48431052585](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48431052585) falla: `GET /catalog` devuelve HTTP 500 en los dos orígenes autorizados. `/health` y `/auth/setup-status` siguen en HTTP 200 y CORS/Access responde; el catálogo público permanece afectado.
+- El smoke test histórico [48431052585](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48431052585) detectó `GET /catalog` HTTP 500 bajo v41 en ambos orígenes; `/health` y `/auth/setup-status` respondían HTTP 200. Tras el rollback a v40, la verificación actual de catálogo está en curso dentro del run [48433634876](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48433634876), paso **Medir tienda pública con API real (solo GET)**. Hasta que termine, no se declara resuelto el incidente.
 - La medición de storefront del job visual es independiente del smoke test y no reemplaza este fallo. Por eso la certificación local puede estar aprobada mientras la API publicada continúa bloqueada.
-- **Acción pendiente:** recuperar el endpoint conocido por la corrida previa del 2026-12-09 22:07 UTC (Worker v40) o diagnosticar/corregir v41, con autorización explícita antes de cualquier rollback/despliegue. No se ha ejecutado rollback.
+- **Estado de recuperación:** Worker v40 restaurado al 100%; queda pendiente comprobar que `GET /catalog` responde correctamente después del rollback. No se ha hecho rollback de Pages, porque el problema identificado corresponde a la API Worker y no hay evidencia de que el frontend estático requiera reversión.
 - No aplicar migraciones Neon, no escribir Neon/R2 y no modificar secretos/bindings sin autorización expresa.
 
 ### Control preventivo de despliegue
 
-- En esta rama, `.github/workflows/build-worker-bundle.yml` ahora exige ejecución manual `workflow_dispatch` con `deploy_to_cloudflare=true` para desplegar el Worker. Un merge futuro de PR #252 no debe desplegar el Worker automáticamente una vez que ese cambio esté integrado.
-- **Cloudflare Pages sigue configurado para desplegar automáticamente cada push a `main`.** La protección del Worker no desactiva Pages; por eso PR #252 no debe fusionarse a `main` hasta autorizar el despliegue de Pages o establecer un control equivalente con autorización explícita.
+- El workflow `.github/workflows/build-worker-bundle.yml` en `main` también quedó protegido mediante el commit `31251428ff23619eb663bd5c3f3eca533fb7959c`: el despliegue solo se ejecuta con `workflow_dispatch` y `deploy_to_cloudflare=true`. El run [48433635023](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48433635023) aprobó pruebas y bundle; el paso de deploy quedó `skipped`. La misma protección permanece en esta rama.
+- Cloudflare Pages quedó con los dos controles de auto-publicación desactivados (`deployments_enabled=false` y `production_deployments_enabled=false`), verificados por API. Los merges futuros no publicarán automáticamente Pages. Cualquier publicación posterior requerirá habilitar y autorizar el despliegue por separado.
 - La protección Worker solo existe en esta rama; no modifica retroactivamente los workflows/configuración que estaban activos cuando se fusionó #229.
 
 ### Pendientes de cierre
 
-1. Resolver la respuesta HTTP 500 de `/catalog` y verificarla en ambos orígenes con smoke test de solo lectura.
+1. Completar el smoke test de solo lectura posterior al rollback y confirmar que `/catalog` deja de responder HTTP 500 en ambos orígenes.
 2. Ejecutar, con autorización, el tratamiento de migraciones pendientes en orden y validar compatibilidad del Worker antes de desplegar.
 3. Hacer el pase específico de Playground/Visual Actions si ese entorno separado forma parte del criterio de aceptación.
 4. Volver a certificar el HEAD final tras cualquier corrección; fusionar PR #252 solo cuando se apruebe la integración y el estado operativo de la API.
