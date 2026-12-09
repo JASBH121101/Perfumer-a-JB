@@ -146,21 +146,41 @@ export class PostgresInventoryLocationsRepository {
   async listStock({ warehouseId } = {}) {
     const id = requiredId(warehouseId, "Warehouse id");
     const result = await this.all(
-      "SELECT s.warehouse_id,s.product_id,s.quantity,s.reserved_quantity,s.updated_at," +
-      "p.name AS product_name,p.sku,p.stock_quantity,w.name AS warehouse_name " +
-      "FROM inventory_location_stock s JOIN products p ON p.id=s.product_id " +
-      "JOIN warehouses w ON w.id=s.warehouse_id WHERE s.warehouse_id=? " +
-      "ORDER BY p.name,p.id",
+      "WITH active_order_reservations AS (" +
+      " SELECT ri.product_id,SUM(ri.quantity)::integer AS quantity " +
+      " FROM inventory_reservation_items ri JOIN inventory_reservations r ON r.id=ri.reservation_id " +
+      " WHERE r.status='active' GROUP BY ri.product_id" +
+      "), ranked_stock AS (" +
+      " SELECT s.warehouse_id,s.product_id,s.quantity,s.reserved_quantity,s.updated_at," +
+      " p.name AS product_name,p.sku,p.stock_quantity,w.name AS warehouse_name," +
+      " COALESCE(a.quantity,0)::integer AS active_order_reserved," +
+      " (s.quantity-s.reserved_quantity)::integer AS location_free," +
+      " COALESCE(SUM(s.quantity-s.reserved_quantity) OVER (" +
+      "  PARTITION BY s.product_id ORDER BY " +
+      "  CASE WHEN w.id=(SELECT id FROM warehouses WHERE is_primary=TRUE ORDER BY created_at,id LIMIT 1) THEN 0 ELSE 1 END," +
+      "  w.created_at,w.id ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING" +
+      " ),0)::integer AS free_before " +
+      " FROM inventory_location_stock s JOIN products p ON p.id=s.product_id " +
+      " JOIN warehouses w ON w.id=s.warehouse_id " +
+      " LEFT JOIN active_order_reservations a ON a.product_id=s.product_id" +
+      ") SELECT warehouse_id,product_id,quantity,reserved_quantity,updated_at,product_name,sku,stock_quantity," +
+      " warehouse_name,GREATEST(0,LEAST(location_free,active_order_reserved-free_before))::integer AS sales_reserved_quantity " +
+      " FROM ranked_stock WHERE warehouse_id=? ORDER BY product_name,product_id",
       [id],
     );
-    return result.map(row => ({
-      warehouseId: String(row.warehouse_id), warehouseName: String(row.warehouse_name),
-      productId: String(row.product_id), productName: String(row.product_name),
-      sku: row.sku == null ? "" : String(row.sku), quantity: Number(row.quantity),
-      reservedQuantity: Number(row.reserved_quantity),
-      availableQuantity: Number(row.quantity) - Number(row.reserved_quantity),
-      aggregateQuantity: Number(row.stock_quantity), updatedAt: iso(row.updated_at),
-    }));
+    return result.map(row => {
+      const quantity = Number(row.quantity);
+      const reservedQuantity = Number(row.reserved_quantity);
+      const salesReservedQuantity = Number(row.sales_reserved_quantity);
+      return {
+        warehouseId: String(row.warehouse_id), warehouseName: String(row.warehouse_name),
+        productId: String(row.product_id), productName: String(row.product_name),
+        sku: row.sku == null ? "" : String(row.sku),
+        quantity, reservedQuantity, salesReservedQuantity,
+        availableQuantity: quantity - reservedQuantity - salesReservedQuantity,
+        aggregateQuantity: Number(row.stock_quantity), updatedAt: iso(row.updated_at),
+      };
+    });
   }
 
   async listTransfers({ limit = 100 } = {}) {
@@ -207,7 +227,12 @@ export class PostgresInventoryLocationsRepository {
     const id = transfer.id ?? requiredId(this.idFactory(), "Transfer id");
     const now = this.now();
     const transferNumber = "TRF-" + now.slice(0, 10).replaceAll("-", "") + "-" + id.slice(0, 8).toUpperCase();
+    const productIds = transfer.items.map(item => item.productId);
+    const marks = productIds.map(() => "?").join(",");
     const statements = [
+      statement(this.db,
+        "SELECT p.id FROM products p WHERE p.id IN (" + marks + ") ORDER BY p.id FOR UPDATE",
+        productIds),
       statement(this.db,
         "INSERT INTO inventory_transfers(id,transfer_number,source_warehouse_id,destination_warehouse_id,status,note,created_by,created_at,updated_at) " +
         "SELECT ?,?,src.id,dst.id,'draft',?,?,?,? FROM warehouses src JOIN warehouses dst ON dst.id=? " +
@@ -221,15 +246,26 @@ export class PostgresInventoryLocationsRepository {
         "SELECT ?,p.id,?,0 FROM products p WHERE p.id=? RETURNING product_id",
         [id, item.quantity, item.productId]));
       statements.push(statement(this.db,
-        "UPDATE inventory_location_stock SET reserved_quantity=reserved_quantity+?,updated_at=? " +
-        "WHERE warehouse_id=? AND product_id=? AND quantity-reserved_quantity>=?",
-        [item.quantity, now, transfer.sourceWarehouseId, item.productId, item.quantity]));
+        "UPDATE inventory_location_stock s SET reserved_quantity=s.reserved_quantity+?,updated_at=? " +
+        "FROM products p WHERE s.warehouse_id=? AND s.product_id=? AND p.id=s.product_id " +
+        "AND s.quantity-s.reserved_quantity>=? " +
+        "AND p.stock_quantity - COALESCE((SELECT SUM(ri.quantity) FROM inventory_reservation_items ri " +
+        "JOIN inventory_reservations active_r ON active_r.id=ri.reservation_id " +
+        "WHERE ri.product_id=s.product_id AND active_r.status='active'),0) " +
+        "- COALESCE((SELECT SUM(other.reserved_quantity) FROM inventory_location_stock other WHERE other.product_id=s.product_id),0) >= ? " +
+        "RETURNING s.product_id",
+        [item.quantity, now, transfer.sourceWarehouseId, item.productId, item.quantity, item.quantity]));
     }
     await this.transaction(statements, results => {
-      if (changes(results[0]) !== 1) throw new InventoryLocationConflictError("Las bodegas de origen y destino deben existir y estar activas.");
+      if (rows(results[0]).length !== transfer.items.length) {
+        throw new InventoryLocationConflictError("Uno de los productos de la transferencia ya no existe.");
+      }
+      if (changes(results[1]) !== 1) throw new InventoryLocationConflictError("Las bodegas de origen y destino deben existir y estar activas.");
       for (let index = 0; index < transfer.items.length; index += 1) {
-        if (changes(results[1 + index * 2]) !== 1) throw new InventoryLocationConflictError("Uno de los productos de la transferencia no existe.");
-        if (changes(results[2 + index * 2]) !== 1) throw new InventoryLocationStockError("No hay existencias libres suficientes para reservar " + transfer.items[index].productId + ".");
+        if (changes(results[2 + index * 2]) !== 1) throw new InventoryLocationConflictError("Uno de los productos de la transferencia no existe.");
+        if (changes(results[3 + index * 2]) !== 1) {
+          throw new InventoryLocationStockError("No hay existencias globales libres y ubicadas suficientes para reservar " + transfer.items[index].productId + ".");
+        }
       }
     });
     return (await this.listTransfers()).find(item => item.id === id) ?? null;
@@ -257,7 +293,12 @@ export class PostgresInventoryLocationsRepository {
     const transitionStatement = () => statement(this.db,
       "UPDATE inventory_transfers SET status=?,received_by=?,updated_at=? WHERE id=? AND status=? RETURNING id",
       [next, status === "received" ? actorId : current.received_by, this.now(), id, current.status]);
-    const statements = [];
+    const statements = [
+      statement(this.db,
+        "SELECT p.id FROM products p WHERE p.id IN (" +
+        "SELECT product_id FROM inventory_transfer_items WHERE transfer_id=?) ORDER BY p.id FOR UPDATE",
+        [id]),
+    ];
     if (status === "in_transit") {
       for (const item of plannedItems) statements.push(statement(this.db,
         "UPDATE inventory_location_stock SET quantity=quantity-?,reserved_quantity=reserved_quantity-?,updated_at=? " +
@@ -289,7 +330,10 @@ export class PostgresInventoryLocationsRepository {
       throw new TypeError("Estado de transferencia no reconocido");
     }
     await this.transaction(statements, results => {
-      for (let index = 0; index < results.length - 1; index += 1) {
+      if (rows(results[0]).length !== plannedItems.length) {
+        throw new InventoryLocationConflictError("La transferencia perdió uno de sus productos.");
+      }
+      for (let index = 1; index < results.length - 1; index += 1) {
         if (changes(results[index]) !== 1) {
           if (status === "in_transit" || status === "cancelled") throw new InventoryLocationStockError();
           throw new InventoryLocationConflictError("No se pudo registrar la recepción del producto.");
