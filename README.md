@@ -184,7 +184,7 @@ Actualizar este documento al iniciar un bloque, después de avances sustanciales
 | 5 | Reservas de inventario, expiración y concurrencia | **CERTIFICADO** — PR #234, rama `feature/tienda-jb-block-5-inventory-reservations`, HEAD de código certificado `92b98a0faf0bd3ff3aa1c5c00202dbafe1797412`; JB Expert QA run `48158375804` SUCCESS y smoke API `48158375858` SUCCESS |
 | 6 | Integración del carrito, persistencia de solicitudes y WhatsApp | **CERTIFICADO** — [PR #236](https://github.com/JASBH121101/Perfumer-a-JB/pull/236), HEAD vigente `542e599044a8392ba68891d7ef895fa684c35272`; JB Expert QA run `48169907252`, smoke API run `48169907371` y Product Image Framing run `48169907181`: SUCCESS |
 | 7 | Bandeja administrativa y gestión del ciclo de pedidos | **CERTIFICADO** — [PR #237](https://github.com/JASBH121101/Perfumer-a-JB/pull/237), HEAD `fc15ddc61fea713b5fdce7f46582e16588e6dd85`; JB Expert QA push `48184153953` y PR `48184169102`, API smoke `48184169105` y Product Image Framing `48184169143`: SUCCESS |
-| 8 | Entregas, zonas, costos configurables y seguimiento | **IMPLEMENTACIÓN EN CURSO / RECERTIFICACIÓN PENDIENTE** — PR #239 draft; HEAD `a06e3fbd6154649133f76a18ce5d0ce7d57b5d60`; nueva QA iniciada sobre ese código |
+| 8 | Entregas, zonas, costos configurables y seguimiento | **CERTIFICADO** — PR #239, código `a06e3fbd6154649133f76a18ce5d0ce7d57b5d60`; JB Expert QA push run `48198180096`, Product Image Framing `48198190621` y Production API smoke `48198190614`: SUCCESS |
 | 9 | Registro de pagos, conciliación y comprobantes | Pendiente |
 | 10 | Analítica del embudo, atención y políticas posventa | Pendiente |
 | 11 | Roles, permisos y auditoría de personal | Pendiente |
@@ -1419,3 +1419,29 @@ Sobre el HEAD de código `c9a3565d272df3b150ff768dd2144c34b5c7977b`, JB Expert Q
 **Revalidación:** el cambio toca `scripts/`, por lo que inicia una nueva ejecución completa del workflow principal según sus filtros configurados. Los jobs y pasos que ya pasaron en ejecuciones anteriores se conservan como evidencia histórica, pero esta nueva ejecución debe cerrar el step móvil y los pasos posteriores para certificar el HEAD actual.
 
 **Protecciones:** PR #239 sigue en draft. Sin merge, deploy, migraciones aplicadas, escrituras en Neon/R2 ni cambios de secretos/bindings.
+
+
+#### CIERRE — Bloque 8 / entregas, zonas y seguimiento — 2026-12-09
+
+**Estado final: CERTIFICADO en rama; PR #239 permanece abierta en draft y sin merge.**
+
+**Código validado:** `a06e3fbd6154649133f76a18ce5d0ce7d57b5d60`.
+**HEAD actual de la rama:** `4827750a7cc0a2c2e2f134d1060a216783f109cf`; este último commit añade únicamente el checkpoint documental de cierre. No cambia el código incluido en el SHA certificado.
+
+**Evidencia obligatoria, toda sobre el mismo SHA de código `a06e3fb`:**
+- JB Expert QA push run `48198180096`: **SUCCESS**. Job de auditoría estática/visual `147943339220`: **SUCCESS**. Job independiente de dependencias `147943339668`: **SUCCESS**.
+- Product Image Framing Tests run `48198190621`: **SUCCESS**.
+- Production API smoke test (CORS + Cloudflare Access) run `48198190614`: **SUCCESS**.
+- Steps de Chromium de rendimiento/accesibilidad, responsive de catálogo y Admin, matriz de los ocho módulos Admin, navegación fija, PWA/offline, configuración de tienda sintética, auditoría funcional móvil, matriz visual del catálogo, catálogo funcional, navegación/historial, flujo comercial WhatsApp/PDF y auditoría visual A4: **SUCCESS**.
+- En la prueba móvil se validó la creación de zona y operador, consulta de los datos guardados, selección de sus IDs, coincidencia del destino con una cobertura persistida, creación de la cotización, transiciones comerciales/logísticas, despacho, intento fallido, retorno y reposición física verificada; exportaciones PDF/JSON/CSV y sesión también quedaron dentro del flujo aprobado.
+- Los pasos condicionales marcados como SKIPPED no se contabilizan como aprobados; no alteraron la conclusión SUCCESS del job ni dejaron jobs obligatorios fallidos o pendientes.
+
+**Incidencias cerradas durante la certificación:**
+- Regresión de la carga de zonas/operadores antes de renderizar la cotización; corregida y cubierta por test.
+- Auditoría móvil que enviaba el destino vacío tras seleccionar los controles; orden de interacción corregido y valor comprobado explícitamente.
+- Cotización sintética con destino no alineado a la cobertura devuelta por API; la auditoría ahora deriva el destino desde la zona persistida y registra payload/zona en caso de error.
+
+**Protecciones y cierre:**
+- PR #239 continúa abierta en draft, base `feature/tienda-jb-block-7-admin-order-inbox`; no se fusionó ni se desplegó.
+- Migración `0024_order_deliveries.sql` permanece versionada y no aplicada a Neon. Sin escrituras en Neon/R2, modificaciones de `main`, cambios de secretos/bindings ni servicios de pago activados.
+- Bloque 8 queda cerrado como certificado en su rama. El siguiente bloque debe comenzar siguiendo el orden planificado y su propio checkpoint.
