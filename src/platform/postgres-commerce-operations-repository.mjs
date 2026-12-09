@@ -221,7 +221,9 @@ export class PostgresCommerceOperationsRepository {
       throw new TypeError("El caso debe pertenecer a un único pedido público o venta registrada");
     }
     const reason = safeText(input.reason, "El motivo", 3, 1000);
-    let customerId = input.customerId == null ? null : String(input.customerId);
+    // Customer ownership is derived from the linked order snapshot, never from
+    // an arbitrary customer id supplied by the Admin form.
+    let customerId = null;
     let currencyCode = "";
     let purchasedItems;
     if (publicOrderId) {
@@ -243,7 +245,7 @@ export class PostgresCommerceOperationsRepository {
     } else {
       const order = await this.first("SELECT id,customer_id,currency_code FROM sales_orders WHERE id=?", [salesOrderId]);
       if (!order) throw new TypeError("La venta registrada no existe");
-      customerId = order.customer_id == null ? customerId : String(order.customer_id);
+      customerId = order.customer_id == null ? null : String(order.customer_id);
       currencyCode = String(order.currency_code);
       purchasedItems = await this.all(
         "SELECT product_id,product_name,quantity FROM sales_order_items WHERE order_id=? ORDER BY id",
@@ -256,6 +258,10 @@ export class PostgresCommerceOperationsRepository {
       : purchasedItems.map(item => ({ productId: item.product_id, quantity: item.quantity, conditionNote: "" }));
     if (requested.length > purchasedItems.length) throw new TypeError("El caso contiene artículos que no pertenecen al pedido");
     const allowed = new Map(purchasedItems.map(item => [String(item.product_id ?? ""), item]));
+    const requestedProductIds = requested.map(item => String(item?.productId ?? ""));
+    if (new Set(requestedProductIds).size !== requestedProductIds.length) {
+      throw new TypeError("Cada artículo del caso posventa debe aparecer una sola vez");
+    }
     const selected = requested.map(item => {
       const productId = String(item?.productId ?? "");
       const purchased = allowed.get(productId);
