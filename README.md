@@ -1552,3 +1552,15 @@ Sobre el HEAD de código `c9a3565d272df3b150ff768dd2144c34b5c7977b`, JB Expert Q
 - Los workflows Product Image Framing y API smoke read-only se habilitan también en ramas `feature/tienda-jb-block-*`; el smoke conserva su comprobación GET/CORS/Access, sin escrituras.
 - **Pendiente:** repetir QA integral y comprobar Chromium, responsive, accesibilidad, PDF/imagen y smoke API sobre el nuevo HEAD. El Bloque 9 no se considera certificado hasta cerrar esas fases.
 - Sin merge, sin deploy, sin escrituras en Neon/R2, sin aplicar migraciones y sin cambios a `main`.
+
+
+#### CHECKPOINT — Bloque 9 / reparación del preview sintético de pagos — 2026-12-09
+
+- HEAD evaluado: `cceb3f4e90f328e0b375a897c1161578ee615685`.
+- JB Expert QA run `48216284703`: **FAILURE** únicamente en `Auditoría funcional móvil Admin — navegación, formularios, exportaciones y sesión`. El recorrido había completado 53 comprobaciones antes del fallo; `checksFailed` reportó 0, pero el proceso registró dos errores de runtime por HTTP 404 a `GET /api/admin/public-orders/qa-public-order-1/payments`.
+- Diagnóstico confirmado: el Worker del proyecto sí implementa el endpoint GET y devuelve `summary` + `payments`; el servidor de preview aislado no permitía esa ruta en su lista de GET sintéticos ni construía su respuesta. No fue un error de Neon ni una llamada a la base real.
+- Reparación aplicada en el preview local: se permite únicamente el GET autenticado del historial de pagos de pedidos sintéticos y se responde desde datos en memoria con la estructura del repositorio real (moneda, subtotal, delivery, total, recibido, saldo e historial). No se añade escritura ni persistencia externa.
+- Prueba contractual añadida para la allowlist GET y forma del resumen. Prueba PWA ampliada para verificar que `admin-public-orders.js` queda precargado por el shell v73.
+- Smoke API read-only run `48216284779`: **SUCCESS** para orígenes configurados, salud/Neon, catálogo, detalle de producto, CORS y protección de rutas administrativas (401 JSON). No realizó escrituras.
+- **Pendiente:** repetir JB Expert QA integral sobre el nuevo HEAD y esperar Product Image Framing Tests. La certificación del Bloque 9 permanece ABIERTA hasta que el recorrido móvil vuelva a pasar y todas las suites requeridas terminen SUCCESS.
+- Sin merge, sin deploy, sin aplicar migraciones, sin escrituras Neon/R2, sin cambios a secretos/bindings ni a `main`.

@@ -372,7 +372,8 @@ function isSyntheticReadOnlyAdminRequest(request, pathname) {
     pathname === "/api/admin/public-orders" ||
     pathname === "/api/admin/delivery-zones" ||
     pathname === "/api/admin/delivery-carriers" ||
-    /^\/api\/admin\/public-orders\/[^/]+$/u.test(pathname);
+    /^\/api\/admin\/public-orders\/[^/]+$/u.test(pathname) ||
+    /^\/api\/admin\/public-orders\/[^/]+\/payments$/u.test(pathname);
 }
 
 function apiResponse(pathname, url) {
@@ -519,6 +520,30 @@ function apiResponse(pathname, url) {
     const limit = rawLimit === null ? 50 : Math.min(100, Math.max(1, Number.parseInt(rawLimit, 10) || 50));
     const orders = syntheticPublicOrders.filter(order => !status || order.status === status);
     return { success: true, orders: structuredClone(orders.slice(0, limit)) };
+  }
+  const publicOrderPaymentsMatch = pathname.match(/^\/api\/admin\/public-orders\/([^/]+)\/payments$/u);
+  if (publicOrderPaymentsMatch) {
+    const order = syntheticPublicOrders.find(item => item.id === decodeURIComponent(publicOrderPaymentsMatch[1]));
+    if (!order) return { success: false, error: "public_order_not_found", message: "El pedido sintético no existe." };
+    const payments = Array.isArray(order.payments) ? order.payments : [];
+    const subtotalMinor = Number(order.totalMinor ?? order.subtotalMinor ?? 0);
+    const deliveryMinor = Number(order.delivery?.quotedFeeMinor ?? 0);
+    const paidMinor = payments.filter(payment => payment.status === "received")
+      .reduce((sum, payment) => sum + Number(payment.amountMinor || 0), 0);
+    const totalDueMinor = subtotalMinor + deliveryMinor;
+    return {
+      success: true,
+      summary: {
+        currencyCode: order.currencyCode,
+        minorUnit: Number(order.minorUnit ?? 2),
+        subtotalMinor,
+        deliveryMinor,
+        totalDueMinor,
+        paidMinor,
+        balanceMinor: Math.max(0, totalDueMinor - paidMinor),
+      },
+      payments: structuredClone(payments),
+    };
   }
   const publicOrderDetailMatch = pathname.match(/^\/api\/admin\/public-orders\/([^/]+)$/u);
   if (publicOrderDetailMatch) {

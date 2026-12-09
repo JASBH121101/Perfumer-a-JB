@@ -201,3 +201,17 @@ test("Mobile functional navigation explicitly covers eight Admin modules", () =>
   assert.ok(audit.includes('for(const section of ["home","sales","orders","catalog","expenses","credits","pdf","settings"])'));
   assert.ok(audit.includes("All eight modules navigate and expose the active ARIA state"));
 });
+
+
+test("Synthetic preview exposes public-order payment history as an authenticated read-only route", async () => {
+  const preview = await readFile(new URL("../scripts/performance-preview-server.mjs", import.meta.url), "utf8");
+  const readOnlySection = preview.slice(
+    preview.indexOf("function isSyntheticReadOnlyAdminRequest"),
+    preview.indexOf("function apiResponse")
+  );
+  assert.match(readOnlySection, /request\.method !== "GET"/u);
+  assert.match(readOnlySection, /public-orders[^\n]+payments/u);
+  assert.match(preview, /publicOrderPaymentsMatch = pathname\.match/u);
+  assert.match(preview, /summary:\s*\{[\s\S]*?totalDueMinor,[\s\S]*?paidMinor,[\s\S]*?balanceMinor:/u);
+  assert.match(preview, /payments: structuredClone\(payments\)/u);
+});
