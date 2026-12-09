@@ -7,6 +7,10 @@ import { PostgresOrderDeliveryRepository, DeliveryConflictError } from "../platf
 import { PostgresPublicOrderPaymentRepository, PublicOrderPaymentConflictError } from "../platform/postgres-public-order-payment-repository.mjs";
 import { PostgresAfterSalesPolicyRepository } from "../platform/postgres-after-sales-policy-repository.mjs";
 import { PostgresCustomerEngagementRepository } from "../platform/postgres-customer-engagement-repository.mjs";
+import { PostgresAdminStaffRepository, AdminStaffConflictError } from "../platform/postgres-admin-staff-repository.mjs";
+import { canAccessAdminRoute, normalizeAdminStaffInput } from "../domain/admin-rbac.mjs";
+import { PostgresAdminSecurityRepository, AdminSecurityConflictError } from "../platform/postgres-admin-security-repository.mjs";
+import { canAccessAdminSecurityRoute, canReadAdminFinancialData, filterAdminBootstrapDataForSession, filterAdminProductForSession, filterAdminPurchaseForSession, filterInventoryIntelligenceForSession } from "../domain/admin-access-control.mjs";
 import { PostgresCommerceOperationsRepository } from "../platform/postgres-commerce-operations-repository.mjs";
 import { PostgresInventoryLocationsRepository, InventoryLocationConflictError, InventoryLocationStockError } from "../platform/postgres-inventory-locations-repository.mjs";
 import { normalizeReviewSubmission, transitionReviewModeration, normalizeCustomerAddress } from "../domain/customer-engagement.mjs";
@@ -379,6 +383,25 @@ function mapPublicOrderError(error) {
 async function handleAdmin(request, url, application, database, now, env) {
   const session = await requireAdmin(request, database, now);
   const pathname = url.pathname;
+  const auditActor = {
+    id: session.user?.id ?? session.id ?? null,
+    displayName: session.user?.displayName ?? "",
+  };
+  const securityRepository = new PostgresAdminSecurityRepository(database, { clock: () => now });
+  if (!canAccessAdminRoute(session, pathname, request.method)) {
+    await securityRepository.recordSecurityEvent({
+      action: "admin.access_denied", resourceType: "admin_route", resourceId: pathname,
+      outcome: "denied", metadata: { method: request.method },
+    }, auditActor);
+    throw new HttpError(403, "admin_permission_denied", "Tu rol no tiene permiso para realizar esta acción.");
+  }
+  if (pathname.startsWith("/api/admin/security/") && !canAccessAdminSecurityRoute(session, pathname)) {
+    await securityRepository.recordSecurityEvent({
+      action: "admin.security_access_denied", resourceType: "admin_security_route", resourceId: pathname,
+      outcome: "denied", metadata: { method: request.method },
+    }, auditActor);
+    throw new HttpError(403, "admin_security_permission_denied", "Solo el propietario o un rol autorizado puede acceder a esta sección.");
+  }
   const locationRepository = new PostgresInventoryLocationsRepository(database, { clock: () => now });
   const locationBranchMatch = pathname.match(/^\/api\/admin\/locations\/branches\/([^/]+)$/u);
   const locationTransferActionMatch = pathname.match(/^\/api\/admin\/locations\/transfers\/([^/]+)\/(dispatch|receive|cancel)$/u);
@@ -470,6 +493,7 @@ async function handleAdmin(request, url, application, database, now, env) {
   const deliveryActor = { type: "admin", id: session.userId ?? session.id ?? null };
   const paymentRepository = new PostgresPublicOrderPaymentRepository(database, { clock: () => now });
   const afterSalesPolicyRepository = new PostgresAfterSalesPolicyRepository(database, { clock: () => now });
+  const staffRepository = new PostgresAdminStaffRepository(database, { clock: () => now });
 
   const commerceOperations = new PostgresCommerceOperationsRepository(database, { clock: () => now });
   const afterSalesCaseStatusMatch = pathname.match(/^\/api\/admin\/after-sales\/([^/]+)\/status$/u);
@@ -791,6 +815,105 @@ async function handleAdmin(request, url, application, database, now, env) {
     }
   }
 
+  if (pathname === "/api/admin/staff" && request.method === "GET") {
+    const [staff, roles] = await Promise.all([staffRepository.listStaff(), staffRepository.listRoles()]);
+    return json({ success: true, staff, roles });
+  }
+  if (pathname === "/api/admin/staff" && request.method === "POST") {
+    assertSameOrigin(request, url, env);
+    try {
+      const input = normalizeAdminStaffInput(await readJson(request));
+      const passwordHash = await hashPassword(input.password, env.AUTH_PEPPER);
+      const staff = await staffRepository.createStaff({
+        id: crypto.randomUUID(),
+        username: input.username,
+        email: input.email,
+        displayName: input.displayName,
+        passwordHash,
+        roleKey: input.roleKey,
+      }, { actor: { id: session.user?.id } });
+      return json({ success: true, staff }, 201);
+    } catch (error) {
+      if (error instanceof TypeError) throw new HttpError(400, "invalid_admin_staff", error.message);
+      if (error instanceof AdminStaffConflictError || error?.code === "23505") {
+        throw new HttpError(409, "admin_staff_conflict", error.message || "El usuario o correo ya existe.");
+      }
+      throw error;
+    }
+  }
+  const staffRoleMatch = pathname.match(/^\/api\/admin\/staff\/([^/]+)\/role$/u);
+  if (staffRoleMatch && request.method === "PATCH") {
+    assertSameOrigin(request, url, env);
+    try {
+      const body = await readJson(request);
+      return json({ success: true, staff: await staffRepository.assignRole(
+        decodeURIComponent(staffRoleMatch[1]), body.roleKey, { actor: { id: session.user?.id } },
+      ) });
+    } catch (error) {
+      if (error instanceof TypeError) throw new HttpError(400, "invalid_admin_staff_role", error.message);
+      if (error instanceof AdminStaffConflictError) throw new HttpError(409, "admin_staff_conflict", error.message);
+      throw error;
+    }
+  }
+  const staffStatusMatch = pathname.match(/^\/api\/admin\/staff\/([^/]+)\/status$/u);
+  if (staffStatusMatch && request.method === "PATCH") {
+    assertSameOrigin(request, url, env);
+    try {
+      const body = await readJson(request);
+      return json({ success: true, staff: await staffRepository.setActive(
+        decodeURIComponent(staffStatusMatch[1]), body.isActive, { actor: { id: session.user?.id } },
+      ) });
+    } catch (error) {
+      if (error instanceof TypeError) throw new HttpError(400, "invalid_admin_staff_status", error.message);
+      if (error instanceof AdminStaffConflictError) throw new HttpError(409, "admin_staff_conflict", error.message);
+      throw error;
+    }
+  }
+  if (pathname === "/api/admin/audit" && request.method === "GET") {
+    const limit = Number(url.searchParams.get("limit") || 50);
+    return json({ success: true, events: await staffRepository.listAudit(limit) });
+  }
+
+
+  if (pathname === "/api/admin/security/audit" && request.method === "GET") {
+    const limit = Number(url.searchParams.get("limit") || 50);
+    const outcome = url.searchParams.get("outcome") || null;
+    return json({ success: true, events: await securityRepository.listAudit({ limit, outcome }) });
+  }
+  if (pathname === "/api/admin/security/backups" && request.method === "GET") {
+    const limit = Number(url.searchParams.get("limit") || 50);
+    return json({ success: true, backups: await securityRepository.listBackups({ limit }) });
+  }
+  if (pathname === "/api/admin/security/backups" && request.method === "POST") {
+    assertSameOrigin(request, url, env);
+    try {
+      const backup = await securityRepository.registerBackup(await readJson(request), { actor: auditActor });
+      return json({ success: true, backup, manualRegistryOnly: true }, 201);
+    } catch (error) {
+      if (error instanceof TypeError) throw new HttpError(400, "invalid_backup_record", error.message);
+      if (error instanceof AdminSecurityConflictError) throw new HttpError(409, "backup_record_conflict", error.message);
+      throw error;
+    }
+  }
+  const securityBackupStatusMatch = pathname.match(/^\/api\/admin\/security\/backups\/([^/]+)\/status$/u);
+  if (securityBackupStatusMatch && request.method === "PATCH") {
+    assertSameOrigin(request, url, env);
+    try {
+      const body = await readJson(request);
+      const backup = await securityRepository.updateBackupStatus(
+        decodeURIComponent(securityBackupStatusMatch[1]),
+        body.status,
+        { actor: auditActor, verificationEvidence: body.verificationEvidence },
+      );
+      if (!backup) throw new HttpError(404, "backup_not_found", "No se encontró el registro del respaldo.");
+      return json({ success: true, backup, manualRegistryOnly: true });
+    } catch (error) {
+      if (error instanceof TypeError) throw new HttpError(400, "invalid_backup_status", error.message);
+      if (error instanceof AdminSecurityConflictError) throw new HttpError(409, "backup_status_conflict", error.message);
+      throw error;
+    }
+  }
+
   if (pathname === "/api/admin/after-sales-policy" && request.method === "GET") {
     return json({ success: true, policy: await afterSalesPolicyRepository.getAdminPolicy() });
   }
@@ -962,7 +1085,8 @@ async function handleAdmin(request, url, application, database, now, env) {
     if (!Number.isSafeInteger(limit) || limit < 1 || limit > 200) {
       throw new HttpError(400, "invalid_purchase_limit", "El límite debe estar entre 1 y 200 registros.");
     }
-    return json({ success: true, purchases: await application.listPurchases({ supplierId, limit }) });
+    const purchases = await application.listPurchases({ supplierId, limit });
+    return json({ success: true, purchases: purchases.map(purchase => filterAdminPurchaseForSession(purchase, session)) });
   }
   if (pathname === "/api/admin/purchases" && request.method === "POST") {
     assertSameOrigin(request, url, env);
@@ -981,7 +1105,7 @@ async function handleAdmin(request, url, application, database, now, env) {
         await readJson(request),
       );
       if (!purchase) throw new HttpError(404, "purchase_not_found", "La compra no existe");
-      return json({ success: true, purchase });
+      return json({ success: true, purchase: filterAdminPurchaseForSession(purchase, session) });
     } catch (error) {
       if (error instanceof PurchaseStateConflictError) {
         throw new HttpError(409, "purchase_already_received", error.message);
@@ -1007,7 +1131,8 @@ async function handleAdmin(request, url, application, database, now, env) {
     }
   }
   if (pathname === "/api/admin/inventory/intelligence" && request.method === "GET") {
-    return json({ success: true, products: await application.getInventoryIntelligence() });
+    const intelligence = await application.getInventoryIntelligence();
+    return json({ success: true, products: filterInventoryIntelligenceForSession(intelligence, session) });
   }
   if (pathname === "/api/admin/inventory/rotation" && request.method === "GET") {
     const rawDays = url.searchParams.get("days");
@@ -1251,7 +1376,8 @@ async function handleAdmin(request, url, application, database, now, env) {
   }
 
   if (pathname === "/api/admin/bootstrap-data" && request.method === "GET") {
-    return json({ success: true, ...await application.getAdminBootstrapData() });
+    const bootstrap = await application.getAdminBootstrapData();
+    return json({ success: true, canReadFinancialData: canReadAdminFinancialData(session), ...filterAdminBootstrapDataForSession(bootstrap, session) });
   }
   if (pathname === "/api/admin/product-templates" && request.method === "POST") {
     assertSameOrigin(request, url, env);
@@ -1259,18 +1385,23 @@ async function handleAdmin(request, url, application, database, now, env) {
     return json({ success: true, template }, 201);
   }
   if (pathname === "/api/admin/products" && request.method === "GET") {
-    return json({ success: true, products: await application.listAdminProducts() });
+    const products = await application.listAdminProducts();
+    return json({ success: true, products: products.map(product => filterAdminProductForSession(product, session)) });
   }
   if (pathname === "/api/admin/products" && request.method === "POST") {
     assertSameOrigin(request, url, env);
-    const product = await application.createProduct(await readJson(request));
-    return json({ success: true, product }, 201);
+    const input = await readJson(request);
+    const canReadFinancial = canReadAdminFinancialData(session);
+    if (!canReadFinancial) { delete input.purchaseCost; delete input.purchaseCostCurrencyCode; }
+    const product = await application.createProduct(input, { allowZeroPurchaseCost: !canReadFinancial });
+    return json({ success: true, product: filterAdminProductForSession(product, session) }, 201);
   }
   if (productMatch && request.method === "PUT") {
     assertSameOrigin(request, url, env);
     const productId = decodeURIComponent(productMatch[1]);
-    const product = await application.updateProduct(productId, await readJson(request));
-    return json({ success: true, product });
+    const canReadFinancial = canReadAdminFinancialData(session);
+    const product = await application.updateProduct(productId, await readJson(request), { preserveFinancials: !canReadFinancial });
+    return json({ success: true, product: filterAdminProductForSession(product, session) });
   }
   if (productMatch && request.method === "DELETE") {
     assertSameOrigin(request, url, env);
