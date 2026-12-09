@@ -15,6 +15,7 @@ const migration = readFileSync(new URL("../migrations/0022_inventory_reservation
 const repository = readFileSync(new URL("../src/platform/postgres-inventory-reservation-repository.mjs", import.meta.url), "utf8");
 const worker = readFileSync(new URL("../src/worker/index.mjs", import.meta.url), "utf8");
 const admin = readFileSync(new URL("../public/assets/admin-public-orders.js", import.meta.url), "utf8");
+const preview = readFileSync(new URL("../scripts/performance-preview-server.mjs", import.meta.url), "utf8");
 
 test("reservation policy is manual and has no automatic expiry", () => {
   assert.equal(DEFAULT_INVENTORY_RESERVATION_TTL_HOURS, null);
@@ -85,6 +86,8 @@ test("no repository read or reservation attempt sweeps expired reservations", ()
   assert.doesNotMatch(repository, /expireDue/u);
   assert.doesNotMatch(worker, /expire-due|expireDue/u);
   assert.doesNotMatch(worker, /\/extend/u);
+  assert.match(preview, /expiresAt: null/u);
+  assert.doesNotMatch(preview, /expiresAt: new Date\(Date\.now\(\) \+ 12 \* 60 \* 60 \* 1000\)/u);
   assert.doesNotMatch(repository, /async extend\(/u);
   assert.doesNotMatch(repository, /expires_at\s*>/u);
   assert.match(repository, /WHERE id = \? AND status = 'active' RETURNING id/u);
