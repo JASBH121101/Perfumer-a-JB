@@ -1508,3 +1508,9 @@ Sobre el HEAD de código `c9a3565d272df3b150ff768dd2144c34b5c7977b`, JB Expert Q
 - Causa raíz: al agregar el enlace de políticas se actualizó correctamente el cache-busting del CSS público a `20261209-after-sales-policy-v1`, pero cuatro aserciones seguían exigiendo la versión anterior `20261208-advisor-desktop-clearance-v1`. No fue un fallo de render ni de imagen.
 - Reparación: se actualizaron únicamente esas cuatro expectativas para reflejar la URL nueva. Commits de test: `954eccc`, `8550846`, `6c7fd32`.
 - Repetir Product Image Framing sobre el HEAD final y revisar el workflow JB Expert QA completo; no reutilizar el FAILURE anterior como evidencia del código corregido.
+
+**Primer JB Expert QA — reparación de contratos del Bloque 10:**
+- Run `48202842120`, primer intento sobre HEAD `924aca14668329b987c81ea5c9c796e49aca7d59`: el step `Ejecutar pruebas de contrato y migración` detectó dos expectativas de test incorrectas; el resto del step continuó sin otros fallos reportados.
+- `tests/after-sales-policy.test.mjs`: el cliente construye la URL relativa `public/after-sales-policy` sobre el API root `/api/`; la prueba exigía incorrectamente el prefijo `/api/` dentro de la ruta relativa. Se corrigió la aserción para comprobar el endpoint relativo real.
+- `tests/postgres-analytics-repository.test.mjs`: el test solicita explícitamente `from=2026-12-01`; la expectativa del parámetro inicial se había escrito como si se usara el rango predeterminado de 30 días. Se corrigió a la fecha solicitada, conservando el límite exclusivo del día siguiente.
+- Reparaciones limitadas a tests: commits `a82e4a1` y `540252f`. Repetir el workflow completo en el nuevo HEAD y revisar cualquier nuevo fallo de forma aislada.
