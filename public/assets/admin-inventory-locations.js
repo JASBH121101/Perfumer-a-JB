@@ -48,7 +48,7 @@ function renderWarehouses(){
   }
  }
  const label=x=>x.name+" · "+x.branchName+(x.isPrimary?" · Principal":"");
- fillSelect("#location-stock-warehouse",state.warehouses,label);
+ fillSelect("#location-stock-warehouse",state.warehouses,"Todas las bodegas",label);
  fillSelect("#location-transfer-source",state.warehouses.filter(x=>x.isActive),"Bodega de origen",label);
  fillSelect("#location-transfer-destination",state.warehouses.filter(x=>x.isActive),"Bodega de destino",label);
 }
