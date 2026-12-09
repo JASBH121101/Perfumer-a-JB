@@ -190,7 +190,7 @@ test("Block 4 stock alert module is connected to dashboard and cache version is 
   assert.match(adminJs, /renderInventoryStockAlerts\(\)/u);
   assert.match(adminJs, /data\.settings\?\.stockLowThreshold \?\? 3/u);
   assert.match(adminHtml, /Alerta naranja de stock bajo/u);
-  assert.match(serviceWorker, /perfumeria-jb-admin-shell-v76/u);
+  assert.match(serviceWorker, /perfumeria-jb-admin-shell-v77/u);
 });
 
 
