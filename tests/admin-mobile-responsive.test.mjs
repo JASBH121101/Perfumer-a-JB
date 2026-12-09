@@ -1,3 +1,4 @@
+// QA trigger: fixed Admin navigation keeps 44px touch targets and scrolls inside the viewport.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
