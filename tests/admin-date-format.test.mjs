@@ -29,8 +29,10 @@ test("masks numeric mobile input as DD/MM/YYYY", () => {
 
 test("all admin date controls use the explicit day-first format", () => {
   const html = readFileSync(new URL("../public/admin/index.html", import.meta.url), "utf8");
-  assert.equal((html.match(/data-date-format="dmy"/g) || []).length, 8);
+  assert.equal((html.match(/data-date-format="dmy"/g) || []).length, 10);
   assert.match(html, /id="purchase-receive-date"[^>]*data-date-format="dmy"/u);
+  assert.match(html, /name="from" type="text" data-date-format="dmy"/u);
+  assert.match(html, /name="to" type="text" data-date-format="dmy"/u);
   assert.doesNotMatch(html, /type="date"/);
 });
 
