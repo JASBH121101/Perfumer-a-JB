@@ -66,10 +66,10 @@ export class PostgresInventoryLocationsRepository {
     const item=normalizeInventoryTransfer(input),now=this.now(),id=safeId(this.idFactory());
     const transferNumber="JB-TR-"+now.slice(0,10).replace(/-/gu,"")+"-"+id.replace(/[^A-Za-z0-9]/gu,"").slice(0,8).toUpperCase();
     const [warehouses,products]=await Promise.all([
-      this.all("SELECT id,is_active FROM warehouses WHERE id IN (?,?)",[item.sourceWarehouseId,item.destinationWarehouseId]),
+      this.all("SELECT w.id,w.is_active,b.is_active AS branch_is_active FROM warehouses w JOIN store_branches b ON b.id=w.branch_id WHERE w.id IN (?,?)",[item.sourceWarehouseId,item.destinationWarehouseId]),
       this.all("SELECT id,status FROM products WHERE id IN ("+item.items.map(()=>"?").join(",")+")",item.items.map(x=>x.productId)),
     ]);
-    if(warehouses.length!==2||warehouses.some(w=>w.is_active!==true))throw new TypeError("Las dos bodegas deben existir y estar activas");
+    if(warehouses.length!==2||warehouses.some(w=>w.is_active!==true||w.branch_is_active!==true))throw new TypeError("Las dos bodegas y sus sucursales deben estar activas");
     if(products.length!==item.items.length||products.some(p=>!["active","published"].includes(String(p.status))))throw new TypeError("Todos los productos deben existir y estar publicados");
     const statements=[
       stmt(this.db,"INSERT INTO inventory_transfers(id,transfer_number,source_warehouse_id,destination_warehouse_id,status,note,created_by,created_at,updated_at) VALUES(?,?,?,?,'draft',?,?,?,?) RETURNING id",[id,transferNumber,item.sourceWarehouseId,item.destinationWarehouseId,item.note,actorId,now,now]),
