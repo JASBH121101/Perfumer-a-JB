@@ -750,3 +750,59 @@ El segundo workflow confirmó que QA-001 quedó corregida: la medición del cat�
 - La migración `0020_product_templates.sql` permanece sin aplicar. Sin cambios a `main`, sin despliegues, sin escrituras en Neon/R2 ni cambios a secretos o bindings.
 
 **Control final:** este checkpoint documental crea un nuevo HEAD; por política, no se transfiere automáticamente la certificación de `bfa2e9c`. Debe comprobarse la ejecución integral y las suites independientes sobre el commit documental resultante antes de cerrar #230 o iniciar el siguiente bloque.
+
+---
+
+## CHECKPOINT — Integración acumulada Bloques 1–14 — 2026-12-09
+
+### Estado de integración
+
+- **Bloques 1–2:** integrados en `main` mediante PR #229. Merge commit: `abb44124747bb0155ea514208caa1ecfe4ccea77`.
+- **Bloques 3–14:** código acumulado sobre el `main` actual en PR #252: [Integración acumulada — Bloques 3–14](https://github.com/JASBH121101/Perfumer-a-JB/pull/252). Rama: `integration/tienda-jb-blocks-3-14`. HEAD certificado: `0e26fec488cd6e936819f29237191dc01167efd8`.
+- PR #252 sigue abierto y no está fusionado. No integrar ramas alternativas de bloques 7 u 11.
+
+### Certificación integrada del HEAD #252
+
+- JB Expert QA PR run [48431052598](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48431052598): **SUCCESS**, 35 pasos finalizados; sin pasos fallidos.
+- JB Expert QA branch-push run [48431047880](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48431047880): **SUCCESS**, 34 pasos finalizados; sin pasos fallidos.
+- Auditoría independiente de dependencias: **SUCCESS** en ambas ejecuciones.
+- Contratos/migraciones y Worker bundle dry-run: **SUCCESS**.
+- Comparación Chromium de rendimiento/accesibilidad: **SUCCESS** en catálogo y Admin, móvil; 3 repeticiones por superficie/variante.
+- Auditoría responsive/accesibilidad de catálogo y Admin sintético: **SUCCESS** en claro y oscuro.
+- Matriz responsive de ocho módulos Admin, navegación fija, PWA, configuración sintética, recorrido funcional móvil, catálogo/contactos, navegación/historial y flujo comercial WhatsApp/PDF: **SUCCESS**.
+- Auditoría funcional móvil Admin: **69/69 checks aprobados**, cero errores runtime y cero solicitudes externas. PDF, JSON y CSV sintéticos válidos.
+- Auditoría de configuración/catálogo/contactos: **20/20 checks aprobados**.
+- Matriz visual de plantillas: 4 plantillas × 10 campañas × 3 viewports (390×844 móvil, 768×1024 tablet, 1365×900 escritorio) × 2 temas. Resultado: **0 overflow horizontal, 0 títulos de campaña recortados, 0 fallos de contraste, 0 errores runtime, 0 solicitudes externas**; diferencia máxima de altura de tarjetas: 0 px; contraste mínimo de placeholder: 10.45.
+- Auditoría visual A4 PDF y artefacto Product Image Framing/PDF: **SUCCESS**.
+- Comparación de rendimiento observada (no bloqueante): storefront móvil, carga 52.5 → 51.1 ms y JS transferido 126,026 → 159,222 bytes; Admin móvil, 49.1 → 54.1 ms y JS transferido 308,472 → 432,613 bytes. Mantener bajo observación el mayor peso JS del Admin.
+- Artefactos disponibles en la ejecución principal: `perfumeria-jb-qa-reports` (retención hasta 2026-12-10 23:36 UTC) y `product-image-pdf-a4-evidence` (retención hasta 2026-12-16 23:36 UTC).
+
+### Alcance de Visual QA
+
+La certificación ejecutada usó JB Expert QA/Playwright con Chromium en previews locales aisladas, datos sintéticos y bloqueo de solicitudes externas. No se ejecutó un pase independiente en un entorno identificado como “Playground”; no se debe presentar esa parte como certificada hasta disponer de ese runner específico.
+
+### Incidente de API publicado — bloqueante
+
+- El merge del PR #229 disparó el workflow `.github/workflows/build-worker-bundle.yml`, que tenía un paso automático `wrangler deploy` en cada push a `main`. Debió detectarse y bloquearse antes de fusionar; la publicación no fue autorizada.
+- Ese workflow desplegó `perfumeria-jb-stage`, versión 41: `a7f4a4e7-e81f-4423-8739-bf91d6255cfa`, al 100% el 2026-12-09 23:18 UTC. La versión anterior era la 40: `52335356-1eef-48c7-a89f-eeb4f3700671`.
+- Aunque el Worker conserva el nombre `stage`, `public/assets/runtime-config.js` lo usa como API del catálogo publicado.
+- El smoke test [48431052585](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48431052585) falla: `GET /catalog` devuelve HTTP 500 en los dos orígenes autorizados. `/health` y `/auth/setup-status` siguen en HTTP 200 y CORS/Access responde; el catálogo público permanece afectado.
+- La medición de storefront del job visual es independiente del smoke test y no reemplaza este fallo. Por eso la certificación local puede estar aprobada mientras la API publicada continúa bloqueada.
+- **Acción pendiente:** recuperar el endpoint conocido por la corrida previa del 2026-12-09 22:07 UTC (Worker v40) o diagnosticar/corregir v41, con autorización explícita antes de cualquier rollback/despliegue. No se ha ejecutado rollback.
+- No aplicar migraciones Neon, no escribir Neon/R2 y no modificar secretos/bindings sin autorización expresa.
+
+### Control preventivo de despliegue
+
+- En esta rama, `.github/workflows/build-worker-bundle.yml` ahora exige ejecución manual `workflow_dispatch` con `deploy_to_cloudflare=true` para desplegar el Worker.
+- Un merge futuro de PR #252 no debe desplegar el Worker automáticamente una vez que ese cambio esté integrado.
+- Esta protección todavía está en la rama de integración; no modifica retroactivamente el workflow que ya estaba en `main`.
+
+### Pendientes de cierre
+
+1. Resolver la respuesta HTTP 500 de `/catalog` y verificarla en ambos orígenes con smoke test de solo lectura.
+2. Ejecutar, con autorización, el tratamiento de migraciones pendientes en orden y validar compatibilidad del Worker antes de desplegar.
+3. Hacer el pase específico de Playground/Visual Actions si ese entorno separado forma parte del criterio de aceptación.
+4. Volver a certificar el HEAD final tras cualquier corrección; fusionar PR #252 solo cuando se apruebe la integración y el estado operativo de la API.
+5. Despliegues Pages/Worker, migraciones Neon y escrituras R2 continúan protegidos por autorización explícita.
+
+**Conclusión:** la integración de código Bloques 3–14 está preparada y la certificación local Chromium/funcional del HEAD #252 pasó. La tienda no está certificada para cierre operativo por el error real de `/catalog` en el Worker que consume el catálogo publicado.
