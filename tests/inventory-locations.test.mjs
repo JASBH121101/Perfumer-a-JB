@@ -63,7 +63,10 @@ test("receipt reconciles sent, received and missing quantities with a documented
     { productId: "p2", receivedQuantity: 2, missingQuantity: 0, receiptNote: "" },
   ]);
   assert.throws(() => normalizeInventoryTransferReceipt({
-    items: [{ productId: "p1", receivedQuantity: 3, missingQuantity: 0 }],
+    items: [
+      { productId: "p1", receivedQuantity: 3, missingQuantity: 0 },
+      { productId: "p2", receivedQuantity: 2, missingQuantity: 0 },
+    ],
   }, planned), /conciliar exactamente/u);
   assert.throws(() => normalizeInventoryTransferReceipt({
     items: [
@@ -246,12 +249,13 @@ function createInventoryMockDatabase({
 } = {}) {
   let firstIndex = 0;
   let allIndex = 0;
+  const firstRow = Array.isArray(first) ? first[0] ?? null : first;
   const database = {
     batchCalls: [],
     prepare(sql) {
       const query = { sql, values: [] };
       query.bind = (...values) => { query.values = values; return query; };
-      query.first = async () => firstIndex++ === 0 ? first : null;
+      query.first = async () => firstIndex++ === 0 ? firstRow : null;
       query.all = async () => all[allIndex++] ?? { results: [] };
       query.run = async () => ({ meta: { changes: 1 } });
       return query;
