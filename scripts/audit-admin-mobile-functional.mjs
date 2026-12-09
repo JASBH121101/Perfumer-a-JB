@@ -81,6 +81,29 @@ try{
     }else await route.fulfill({status:401,contentType:"application/json",body:JSON.stringify({message:"Credenciales inválidas en laboratorio."})});
   });
   await page.route("**/api/auth/logout",route=>route.fulfill({status:200,contentType:"application/json",body:'{"success":true}'}));
+  // Read-only API fixtures for the local no-database preview. The production Worker
+  // owns these authenticated endpoints; UI audits receive empty deterministic data.
+  await page.route("**/api/admin/commerce/products**",route=>route.request().method()==="GET"
+    ?route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({success:true,products:[]})})
+    :route.fallback());
+  await page.route("**/api/admin/commerce/bundles**",route=>route.request().method()==="GET"
+    ?route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({success:true,bundles:[]})})
+    :route.fallback());
+  await page.route("**/api/admin/after-sales**",route=>route.request().method()==="GET"
+    ?route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({success:true,cases:[]})})
+    :route.fallback());
+  await page.route("**/api/admin/locations/branches**",route=>route.request().method()==="GET"
+    ?route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({success:true,branches:[]})})
+    :route.fallback());
+  await page.route("**/api/admin/locations/warehouses**",route=>route.request().method()==="GET"
+    ?route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({success:true,warehouses:[]})})
+    :route.fallback());
+  await page.route("**/api/admin/locations/stock**",route=>route.request().method()==="GET"
+    ?route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({success:true,stock:[]})})
+    :route.fallback());
+  await page.route("**/api/admin/locations/transfers**",route=>route.request().method()==="GET"
+    ?route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({success:true,transfers:[]})})
+    :route.fallback());
   await page.goto(adminUrl,{waitUntil:"domcontentloaded",timeout:30000});
   const initialSyntheticSession=await page.evaluate(()=>sessionStorage.getItem("jb_session_token"));
   assert.equal(initialSyntheticSession,"synthetic-qa-session","Synthetic owner session must exist before Admin makes authenticated supplier/procurement reads");
