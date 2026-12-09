@@ -28,6 +28,10 @@ CREATE TABLE IF NOT EXISTS admin_audit_log (
 );
 
 CREATE INDEX IF NOT EXISTS idx_admin_user_roles_role ON admin_user_roles(role_key);
+-- Support the nullable assignment actor FK and payment currency FK used by joins and lookups.
+-- admin_user_roles(user_id) is already indexed by its PRIMARY KEY.
+CREATE INDEX IF NOT EXISTS idx_admin_user_roles_assigned_by ON admin_user_roles(assigned_by);
+CREATE INDEX IF NOT EXISTS idx_public_order_payments_currency ON public_order_payments(currency_code);
 CREATE INDEX IF NOT EXISTS idx_admin_audit_actor_date ON admin_audit_log(actor_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_admin_audit_resource_date ON admin_audit_log(resource_type, resource_id, created_at DESC);
 
