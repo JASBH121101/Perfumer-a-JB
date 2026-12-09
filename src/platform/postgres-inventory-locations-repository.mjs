@@ -175,7 +175,7 @@ export class PostgresInventoryLocationsRepository {
     const ids = records.map(row => String(row.id));
     const placeholders = ids.map(() => "?").join(",");
     const items = await this.all(
-      "SELECT i.transfer_id,i.product_id,i.quantity,i.received_quantity,p.name AS product_name,p.sku " +
+      "SELECT i.transfer_id,i.product_id,i.quantity,i.received_quantity,i.missing_quantity,i.receipt_note,p.name AS product_name,p.sku " +
       "FROM inventory_transfer_items i JOIN products p ON p.id=i.product_id " +
       "WHERE i.transfer_id IN (" + placeholders + ") ORDER BY p.name",
       ids,
@@ -188,6 +188,7 @@ export class PostgresInventoryLocationsRepository {
         productId: String(item.product_id), productName: String(item.product_name),
         sku: item.sku == null ? "" : String(item.sku),
         quantity: Number(item.quantity), receivedQuantity: Number(item.received_quantity),
+        missingQuantity: Number(item.missing_quantity ?? 0), receiptNote: String(item.receipt_note ?? ""),
       });
     }
     return records.map(row => ({
@@ -245,7 +246,7 @@ export class PostgresInventoryLocationsRepository {
     const transferState = { status: String(current.status) };
     transitionInventoryTransfer(transferState, next);
     const plannedItems = await this.all(
-      "SELECT product_id,quantity,received_quantity FROM inventory_transfer_items WHERE transfer_id=? ORDER BY product_id",
+      "SELECT product_id,quantity,received_quantity,missing_quantity,receipt_note FROM inventory_transfer_items WHERE transfer_id=? ORDER BY product_id",
       [id],
     );
     const receipt = status === "received"
@@ -278,8 +279,10 @@ export class PostgresInventoryLocationsRepository {
           "RETURNING product_id",
           [current.destination_warehouse_id, item.productId, item.receivedQuantity, this.now()]));
         statements.push(statement(this.db,
-          "UPDATE inventory_transfer_items SET received_quantity=? WHERE transfer_id=? AND product_id=? AND quantity>=?",
-          [item.receivedQuantity, id, item.productId, item.receivedQuantity]));
+          "UPDATE inventory_transfer_items SET received_quantity=?,missing_quantity=?,receipt_note=? " +
+          "WHERE transfer_id=? AND product_id=? AND quantity=?",
+          [item.receivedQuantity, item.missingQuantity, item.receiptNote, id, item.productId,
+            Number(plannedItems.find(row => String(row.product_id) === item.productId)?.quantity)]);
       }
       statements.push(transitionStatement());
     } else {
