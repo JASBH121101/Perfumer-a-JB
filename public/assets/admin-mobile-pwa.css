@@ -2907,3 +2907,24 @@
 
 /* Keep inactive Admin modules out of layout and hit testing. */
 .admin-body .admin-module[hidden]{display:none!important;}
+
+
+/* Block 12 — compact responsive Admin controls for bundles and after-sales cases. */
+.commerce-operations-panel{margin:18px 0;min-width:0}
+.commerce-operations-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:14px}
+.commerce-operations-subcard{display:grid;align-content:start;gap:10px;min-width:0;padding:14px;border:1px solid var(--line);border-radius:10px;background:var(--admin-surface,var(--white))}
+.commerce-operations-subcard h3,.commerce-operations-subcard h4{margin:0}
+.commerce-operations-subcard .stack-form{display:grid;gap:10px}
+.commerce-operations-subcard label{display:grid;gap:5px;font-size:12px;font-weight:600}
+.commerce-operations-subcard input,.commerce-operations-subcard select,.commerce-operations-subcard textarea{width:100%;min-width:0}
+.commerce-operations-subcard .checkbox-row{display:flex;align-items:center;gap:8px}
+.commerce-operations-subcard .checkbox-row input{width:auto}
+.commerce-bundle-components{display:grid;gap:8px}
+.commerce-bundle-component-row{display:grid;grid-template-columns:minmax(0,1fr) 92px auto;gap:8px;align-items:end}
+.commerce-operations-list{display:grid;gap:9px;min-width:0}
+.commerce-operation-item{display:grid;gap:6px;min-width:0;padding:11px;border:1px solid var(--line);border-radius:8px;background:var(--surface,var(--white))}
+.commerce-operation-item p{margin:0;overflow-wrap:anywhere}
+.commerce-case-transition-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:end}
+.commerce-case-transition-form button{grid-column:1/-1;justify-self:start}
+@media(max-width:900px){.commerce-operations-grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:560px){.commerce-operations-panel{padding:12px}.commerce-operations-subcard{padding:11px}.commerce-bundle-component-row{grid-template-columns:minmax(0,1fr) 76px auto}.commerce-case-transition-form{grid-template-columns:minmax(0,1fr)}.commerce-case-transition-form button{width:100%}}
