@@ -8,6 +8,7 @@ import { PostgresPublicOrderPaymentRepository, PublicOrderPaymentConflictError }
 import { PostgresAfterSalesPolicyRepository } from "../platform/postgres-after-sales-policy-repository.mjs";
 import { PostgresCustomerEngagementRepository } from "../platform/postgres-customer-engagement-repository.mjs";
 import { PostgresCommerceOperationsRepository } from "../platform/postgres-commerce-operations-repository.mjs";
+import { PostgresInventoryLocationsRepository } from "../platform/postgres-inventory-locations-repository.mjs";
 import { normalizeReviewSubmission, transitionReviewModeration, normalizeCustomerAddress } from "../domain/customer-engagement.mjs";
 import { InventoryStockConflictError } from "../domain/inventory-errors.mjs";
 import { NeonDatabase } from "../platform/neon-database.mjs";
@@ -479,6 +480,81 @@ async function handleAdmin(request, url, application, database, now, env) {
     }
   }
 
+
+
+  const inventoryLocations = new PostgresInventoryLocationsRepository(database, { clock: () => now });
+  const locationBranchMatch = pathname.match(/^\/api\/admin\/locations\/branches\/([^/]+)$/u);
+  const locationWarehouseMatch = pathname.match(/^\/api\/admin\/locations\/warehouses\/([^/]+)$/u);
+  const locationTransferDispatchMatch = pathname.match(/^\/api\/admin\/locations\/transfers\/([^/]+)\/dispatch$/u);
+  const locationTransferReceiveMatch = pathname.match(/^\/api\/admin\/locations\/transfers\/([^/]+)\/receive$/u);
+  const locationTransferCancelMatch = pathname.match(/^\/api\/admin\/locations\/transfers\/([^/]+)\/cancel$/u);
+  if (pathname === "/api/admin/locations/branches" && request.method === "GET") {
+    return json({ success: true, branches: await inventoryLocations.listBranches() });
+  }
+  if (pathname === "/api/admin/locations/branches" && request.method === "POST") {
+    assertSameOrigin(request, url, env);
+    try { return json({ success: true, branch: await inventoryLocations.saveBranch(await readJson(request)) }, 201); }
+    catch (error) { if (error instanceof TypeError) throw new HttpError(400, "invalid_branch", error.message); throw error; }
+  }
+  if (locationBranchMatch && request.method === "PATCH") {
+    assertSameOrigin(request, url, env);
+    try {
+      const body = await readJson(request);
+      return json({ success: true, branch: await inventoryLocations.saveBranch({ ...body, id: decodeURIComponent(locationBranchMatch[1]) }) });
+    } catch (error) { if (error instanceof TypeError) throw new HttpError(400, "invalid_branch", error.message); throw error; }
+  }
+  if (pathname === "/api/admin/locations/warehouses" && request.method === "GET") {
+    return json({ success: true, warehouses: await inventoryLocations.listWarehouses() });
+  }
+  if (pathname === "/api/admin/locations/warehouses" && request.method === "POST") {
+    assertSameOrigin(request, url, env);
+    try { return json({ success: true, warehouse: await inventoryLocations.saveWarehouse(await readJson(request)) }, 201); }
+    catch (error) { if (error instanceof TypeError) throw new HttpError(400, "invalid_warehouse", error.message); throw error; }
+  }
+  if (locationWarehouseMatch && request.method === "PATCH") {
+    assertSameOrigin(request, url, env);
+    try {
+      const body = await readJson(request);
+      return json({ success: true, warehouse: await inventoryLocations.saveWarehouse({ ...body, id: decodeURIComponent(locationWarehouseMatch[1]) }) });
+    } catch (error) { if (error instanceof TypeError) throw new HttpError(400, "invalid_warehouse", error.message); throw error; }
+  }
+  if (pathname === "/api/admin/locations/stock" && request.method === "GET") {
+    return json({ success: true, stock: await inventoryLocations.listStock(url.searchParams.get("warehouseId") || null) });
+  }
+  if (pathname === "/api/admin/locations/transfers" && request.method === "GET") {
+    return json({ success: true, transfers: await inventoryLocations.listTransfers() });
+  }
+  if (pathname === "/api/admin/locations/transfers" && request.method === "POST") {
+    assertSameOrigin(request, url, env);
+    try {
+      const transfer = await inventoryLocations.createTransfer(await readJson(request), { actorId: session.userId ?? session.id ?? null });
+      return json({ success: true, transfer }, 201);
+    } catch (error) { if (error instanceof TypeError) throw new HttpError(400, "invalid_inventory_transfer", error.message); throw error; }
+  }
+  if (locationTransferDispatchMatch && request.method === "POST") {
+    assertSameOrigin(request, url, env);
+    try {
+      const transfer = await inventoryLocations.dispatchTransfer(decodeURIComponent(locationTransferDispatchMatch[1]), { actorId: session.userId ?? session.id ?? null });
+      return json({ success: true, transfer });
+    } catch (error) { if (error instanceof TypeError) throw new HttpError(409, "inventory_transfer_conflict", error.message); throw error; }
+  }
+  if (locationTransferReceiveMatch && request.method === "POST") {
+    assertSameOrigin(request, url, env);
+    try {
+      const body = await readJson(request);
+      const transfer = await inventoryLocations.receiveTransfer(decodeURIComponent(locationTransferReceiveMatch[1]), {
+        receivedQuantities: body.receivedQuantities ?? {}, actorId: session.userId ?? session.id ?? null,
+      });
+      return json({ success: true, transfer });
+    } catch (error) { if (error instanceof TypeError) throw new HttpError(409, "inventory_transfer_conflict", error.message); throw error; }
+  }
+  if (locationTransferCancelMatch && request.method === "POST") {
+    assertSameOrigin(request, url, env);
+    try {
+      const transfer = await inventoryLocations.cancelTransfer(decodeURIComponent(locationTransferCancelMatch[1]));
+      return json({ success: true, transfer });
+    } catch (error) { if (error instanceof TypeError) throw new HttpError(409, "inventory_transfer_conflict", error.message); throw error; }
+  }
 
   const customerEngagement = new PostgresCustomerEngagementRepository(database,{clock:()=>now});
   const reviewMatch = pathname.match(/^\/api\/admin\/reviews\/([^/]+)$/u);
