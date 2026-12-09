@@ -185,12 +185,12 @@ Actualizar este documento al iniciar un bloque, después de avances sustanciales
 | 6 | Integración del carrito, persistencia de solicitudes y WhatsApp | **CERTIFICADO** — [PR #236](https://github.com/JASBH121101/Perfumer-a-JB/pull/236), HEAD vigente `542e599044a8392ba68891d7ef895fa684c35272`; JB Expert QA run `48169907252`, smoke API run `48169907371` y Product Image Framing run `48169907181`: SUCCESS |
 | 7 | Bandeja administrativa y gestión del ciclo de pedidos | **CERTIFICADO** — [PR #237](https://github.com/JASBH121101/Perfumer-a-JB/pull/237), HEAD `fc15ddc61fea713b5fdce7f46582e16588e6dd85`; JB Expert QA push `48184153953` y PR `48184169102`, API smoke `48184169105` y Product Image Framing `48184169143`: SUCCESS |
 | 8 | Entregas, zonas, costos configurables y seguimiento | **CERTIFICADO** — PR #239, código `a06e3fbd6154649133f76a18ce5d0ce7d57b5d60`; JB Expert QA push run `48198180096`, Product Image Framing `48198190621` y Production API smoke `48198190614`: SUCCESS |
-| 9 | Registro de pagos, conciliación y comprobantes | IMPLEMENTACIÓN EN CURSO — QA PENDIENTE |
-| 10 | Analítica del embudo, atención y políticas posventa | IMPLEMENTACIÓN EN CURSO — QA PENDIENTE |
-| 11 | Roles, permisos y auditoría de personal | Pendiente |
-| 12 | Evaluación de cuentas de clientes, reseñas, favoritos y promociones avanzadas | Pendiente |
-| 13 | Alcance por definir en la planificación vigente de 14 bloques | Pendiente de documentar |
-| 14 | Alcance por definir en la planificación vigente de 14 bloques | Pendiente de documentar |
+| 9 | Registro de pagos, conciliación y comprobantes | CERTIFICADO — BASELINE ORIGINAL — PR #240, código funcional fae1f45a1f0fe925a39ceb77bda499c8da93eaf0; JB Expert QA 48202797026 SUCCESS; Product Image Framing 48202215598 SUCCESS; Production API smoke 48202215663 SUCCESS. Recertificación de métodos de cobro pendiente según checkpoint maestro v1.0; no fusionar PR #240 de forma independiente hasta alinear la política. |
+| 10 | Analítica del embudo, atención y políticas posventa | IMPLEMENTACIÓN / REPARACIÓN — QA integral pendiente en HEAD final |
+| 11 | Cuentas opcionales de clientes, reseñas moderadas, favoritos y promociones/fidelización | Pendiente |
+| 12 | Combos configurables, cambios/devoluciones, créditos, reembolsos y reportes financieros | Pendiente |
+| 13 | Sucursales, bodegas, inventario multubicación, transferencias, repartidores y geolocalización opcional | Pendiente |
+| 14 | Seguridad administrativa, roles, permisos, auditoría, sesiones, respaldos, privacidad y retención | Pendiente |
 
 La secuencia y el alcance se pueden ajustar únicamente mediante una decisión documentada; no se deben saltar dependencias de inventario, pedidos, seguridad o finanzas.
 
@@ -1533,3 +1533,55 @@ Sobre el HEAD de código `c9a3565d272df3b150ff768dd2144c34b5c7977b`, JB Expert Q
 - La rama encadenada conservaba una versión anterior de `0025_public_order_payments.sql` y del normalizador de métodos de pago (incluía `cash_on_delivery`), mientras que la UI y los contratos del Bloque 9 usan `cash`, `transfer`, `card` y `other`.
 - Se sincronizaron desde la rama certificada del Bloque 9 los archivos `src/domain/public-order-payments.mjs` y `migrations/0025_public_order_payments.sql`; el repositorio PostgreSQL ya coincidía.
 - La migración permanece sin aplicar a Neon. El nuevo workflow debe validar el contrato sobre el HEAD actualizado.
+
+
+---
+
+## CHECKPOINT MAESTRO — Tienda JB v1.0 — FUENTE DE VERDAD — 2026-12-09
+
+**Autoridad de requisitos:** el checkpoint maestro entregado por el propietario prevalece sobre cualquier descripción histórica, comportamiento previo del código, README anterior, PR draft, test heredado o implementación temporal. Si existe contradicción, se debe alinear el código y sus pruebas con este checkpoint; no pedir al propietario que repita decisiones que ya están pactadas.
+
+### Decisiones comerciales vinculantes
+
+- Métodos de cobro al cliente: **transferencia (transfer), efectivo (cash) y contraentrega (cash_on_delivery)**. No ofrecer ni aceptar tarjeta, “otro”, cheque, cripto u otros métodos en ventas nuevas, pedidos online, ventas manuales o abonos de clientes.
+- Los códigos card y other pueden conservarse únicamente para leer registros contables históricos preexistentes. No son opciones comerciales válidas ni pasan la allowlist de la aplicación.
+- Reservas de inventario: **sin vencimiento automático**. Permanecen activas hasta que el administrador las complete/comprometa o las libere/cancele manualmente. No ejecutar cron, endpoint, sweep ni TTL para expirarlas. Un estado expired histórico puede mantenerse para compatibilidad, pero no debe existir transición automática desde active.
+- Identidad: marca JB multicategoría, sin nombre comercial definitivo ni texto fijo “Perfumería JB”. Mantener emblema JB con corona discreta y el mensaje “Calidad, elegancia y selección”.
+- Dirección visual: lujo oscuro, negro/carbón, dorado champaña, blanco cálido y gris cálido. No saturar de dorado; priorizar lectura, jerarquía, fotografía, espacios y contraste.
+- Las reglas anteriores de este README que indiquen que tarjeta/“otro” son métodos admitidos describen el estado histórico anterior y quedan expresamente **SUPERADAS** por esta decisión.
+
+### Reconciliación aplicada en la rama de Bloque 10
+
+- src/domain/public-order-payments.mjs y migrations/0025_public_order_payments.sql: allowlist de pedidos online limitada a transferencia, efectivo y contraentrega.
+- src/application/catalog-application.mjs: allowlist de cobros de ventas manuales y abonos de clientes limitada a los mismos tres métodos. Los pagos internos a proveedores/gastos se mantienen separados del cobro al cliente y no se reinterpretan como modalidades comerciales de la tienda.
+- public/assets/admin-v2.js: los selectores de ventas y abonos ofrecen únicamente los tres métodos aprobados. Las etiquetas “Tarjeta (registro histórico)” y “Otro (registro histórico)” solo permiten identificar movimientos antiguos en el historial; no se pueden seleccionar para cobros nuevos.
+- migrations/0027_sales_payment_methods_checkpoint.sql: añade cash_on_delivery al constraint SQL del ledger de ventas. Mantiene card/other en la restricción de almacenamiento solo para preservar registros históricos ya existentes; la validación de aplicación rechaza ambos para nuevas operaciones. Esta migración está versionada, **NO aplicada a Neon**.
+- Reservas: src/domain/inventory-reservations.mjs deja TTL y expiresAt en null; src/platform/postgres-inventory-reservation-repository.mjs ya no ejecuta vencimiento automático ni expone extensión; el Worker no expone expire-due/extend; la liberación es una acción administrativa explícita. migrations/0022_inventory_reservations.sql admite campos de expiración nulos y no ha sido aplicada a Neon.
+- Identidad visual: public/index.html y src/domain/storefront-settings.mjs parten del tema luxury; public/assets/styles.css aplica tokens oscuros a catálogo/Admin; public/assets/logo-jb-mark.svg usa emblema JB monocromático dorado champaña con corona discreta; el PDF y Admin usan identidad JB neutral, y public/admin/sw.js renueva el shell PWA a v74.
+- Los valores HEX usados para materializar la paleta son tokens técnicos seleccionados durante la implementación; **no se presentan como HEX aportados o aprobados literalmente por el checkpoint**, que solo define las familias cromáticas.
+
+### Bloque 9 — certificado histórico y recertificación de política
+
+- Baseline funcional certificado originalmente: fae1f45a1f0fe925a39ceb77bda499c8da93eaf0.
+- JB Expert QA 48202797026, Product Image Framing 48202215598 y Production API smoke 48202215663 quedaron en SUCCESS para ese baseline.
+- El checkpoint maestro posterior define la política vinculante de tres métodos. Por tanto, el baseline de Bloque 9 conserva su evidencia histórica, pero la regla de métodos de pago debe recertificarse mediante la corrección ya incorporada en la rama encadenada de Bloque 10. PR #240 permanece draft y no debe integrarse por separado mientras la corrección no esté alineada.
+
+### Plan operativo propuesto para los bloques pendientes
+
+| Bloque | Alcance consolidado |
+|---|---|
+| 10 | Embudo de solicitudes y ventas, tiempos de respuesta, atención y políticas posventa publicables |
+| 11 | Cuentas opcionales de clientes, historial, reseñas verificadas/moderadas, favoritos y promociones/fidelización |
+| 12 | Combos administrables con consumo de inventario por componentes; cambios/devoluciones, crédito a favor/reembolsos y finanzas/reportes |
+| 13 | Sucursales, bodegas, inventario por ubicación, transferencias, responsables, repartidores/transportistas y geolocalización opcional con dirección manual siempre disponible |
+| 14 | Roles/permisos, auditoría, sesiones, seguridad de datos, backups, retención/privacidad y aislamiento multitienda |
+
+Este orden es una distribución de trabajo derivada del checkpoint maestro para evitar duplicidades: la seguridad completa se consolida en el Bloque 14 y el Bloque 11 se reserva para la experiencia de cuentas/clientes. Las dependencias técnicas pueden ajustar la secuencia solo con una anotación explícita en este README.
+
+### Límites de certificación y operación
+
+- No marcar Bloques 1, 9 o 10 como recertificados hasta que el workflow integral, las suites Node/contratos, Worker dry-run, pruebas funcionales y QA responsive/visual de Chromium pasen sobre el HEAD final.
+- Cada fallo se corrige en el job/suite que lo detectó y se repiten esa prueba y sus regresiones relacionadas; la certificación integral final se vuelve a ejecutar sobre el código reparado.
+- Ninguna migración se aplica a Neon desde esta rama. No se escriben datos reales, no se modifican R2, secretos o bindings, no se despliega Pages/Worker y no se fusiona ningún PR sin autorización separada.
+- main permanece intacta. PR #241 sigue abierto en draft y el README de esta rama es el checkpoint de continuidad.
+
