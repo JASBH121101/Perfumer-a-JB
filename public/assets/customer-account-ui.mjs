@@ -20,6 +20,7 @@ export function initializeCustomerAccountUI({ apiRoot, apiConfigured = true } = 
   let customer = null;
   let orders = [];
   let favorites = [];
+  let addresses = [];
   let activeProduct = null;
   let activeProductRoot = null;
 
@@ -69,6 +70,23 @@ export function initializeCustomerAccountUI({ apiRoot, apiConfigured = true } = 
           <div><span class="customer-account-label">Sesión iniciada</span><strong data-account-name></strong><span data-account-email></span></div>
           <button type="button" class="button button-outline" data-account-logout>Cerrar sesión</button>
         </div>
+        <section class="customer-account-section" data-account-address-section>
+          <h3>Mis direcciones</h3>
+          <p class="customer-account-muted">Guardá direcciones para coordinar futuras entregas. También podés continuar comprando sin guardar una dirección.</p>
+          <ul class="customer-account-list" data-account-addresses></ul>
+          <form class="customer-account-form customer-address-form" data-account-address-form>
+            <label>Etiqueta <span class="customer-account-required" aria-hidden="true">*</span><input name="label" type="text" maxlength="60" required></label>
+            <label>Departamento <span class="customer-account-required" aria-hidden="true">*</span><input name="department" type="text" maxlength="80" required></label>
+            <label>Municipio <span class="customer-account-required" aria-hidden="true">*</span><input name="municipality" type="text" maxlength="80" required></label>
+            <label>Barrio<input name="neighborhood" type="text" maxlength="100"></label>
+            <label>Residencial<input name="residential" type="text" maxlength="100"></label>
+            <label>Dirección <span class="customer-account-required" aria-hidden="true">*</span><input name="addressLine" type="text" maxlength="300" required></label>
+            <label>Referencias<input name="references" type="text" maxlength="300"></label>
+            <label class="customer-address-default"><input name="isDefault" type="checkbox"> Usar como dirección principal</label>
+            <button class="button button-dark" type="submit">Guardar dirección</button>
+            <p class="customer-account-muted" data-address-message role="status"></p>
+          </form>
+        </section>
         <section class="customer-account-section">
           <h3>Mis pedidos</h3><p class="customer-account-muted">Historial de solicitudes registradas con tu correo o WhatsApp.</p>
           <ul class="customer-account-list" data-account-orders></ul>
@@ -144,14 +162,62 @@ export function initializeCustomerAccountUI({ apiRoot, apiConfigured = true } = 
       return;
     }
     for (const order of orders) {
-      const item = makeElement("li", "customer-account-list-item");
+      const item = makeElement("li", "customer-account-list-item customer-account-order-item");
       const copy = makeElement("div", "customer-account-list-copy");
+      const amount = (Number(order.totalMinor || 0) / 100).toLocaleString("es-NI", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
       copy.append(
         makeElement("strong", "", "Pedido " + order.id),
-        makeElement("span", "", String(order.status || "Registrado") + " · " + String(order.currencyCode || "") + " " +
-          (Number(order.totalMinor || 0) / 100).toLocaleString("es-NI", { minimumFractionDigits: 2, maximumFractionDigits: 2 })),
+        makeElement("span", "", String(order.status || "Registrado") + " · " + String(order.currencyCode || "") + " " + amount),
       );
+      if (Array.isArray(order.items) && order.items.length) {
+        copy.append(makeElement("small", "", order.items.map(entry => Number(entry.quantity) + " × " + String(entry.name || "Producto")).join(" · ")));
+      }
+      if (order.delivery) {
+        copy.append(makeElement("small", "", "Entrega: " + String(order.delivery.status || "En coordinación")));
+      }
+      copy.append(makeElement("small", "", "Pagado: " + String(order.currencyCode || "") + " " +
+        (Number(order.paidMinor || 0) / 100).toLocaleString("es-NI", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) +
+        " · Saldo: " + String(order.currencyCode || "") + " " +
+        (Number(order.balanceMinor || 0) / 100).toLocaleString("es-NI", { minimumFractionDigits: 2, maximumFractionDigits: 2 })));
+      for (const receipt of Array.isArray(order.receipts) ? order.receipts : []) {
+        const receiptLabel = receipt.status === "received" ? "Comprobante " : "Comprobante anulado ";
+        copy.append(makeElement("small", "customer-account-receipt", receiptLabel + String(receipt.receiptReference || "") +
+          " · " + String(receipt.paymentMethod || "") + " · " + String(receipt.currencyCode || "") + " " +
+          (Number(receipt.amountMinor || 0) / 100).toLocaleString("es-NI", { minimumFractionDigits: 2, maximumFractionDigits: 2 })));
+      }
       item.append(copy);
+      list.append(item);
+    }
+  }
+  function renderAddresses() {
+    const list = $("[data-account-addresses]");
+    list.replaceChildren();
+    if (!addresses.length) {
+      list.append(makeElement("li", "customer-account-empty", "Todavía no guardaste direcciones."));
+      return;
+    }
+    for (const address of addresses) {
+      const item = makeElement("li", "customer-account-list-item");
+      const copy = makeElement("div", "customer-account-list-copy");
+      const parts = [address.department, address.municipality, address.neighborhood, address.residential, address.addressLine, address.references].filter(Boolean);
+      copy.append(makeElement("strong", "", String(address.label || "Dirección")));
+      copy.append(makeElement("span", "", parts.join(" · ")));
+      if (address.isDefault) copy.append(makeElement("small", "customer-account-muted", "Dirección principal"));
+      const remove = makeElement("button", "button button-outline customer-account-remove", "Eliminar");
+      remove.type = "button";
+      remove.addEventListener("click", async () => {
+        remove.disabled = true;
+        try {
+          await apiRequest("/api/customer/addresses/" + encodeURIComponent(address.id), { method: "DELETE" });
+          addresses = addresses.filter(entry => entry.id !== address.id);
+          renderAddresses();
+          setStatus("Dirección eliminada.");
+        } catch (error) {
+          setStatus(error.message, true);
+          remove.disabled = false;
+        }
+      });
+      item.append(copy, remove);
       list.append(item);
     }
   }
@@ -186,18 +252,21 @@ export function initializeCustomerAccountUI({ apiRoot, apiConfigured = true } = 
   }
 
   async function loadDashboard() {
-    const [profile, orderData, favoriteData] = await Promise.all([
+    const [profile, orderData, favoriteData, addressData] = await Promise.all([
       apiRequest("/api/customer/auth/me"),
       apiRequest("/api/customer/orders"),
       apiRequest("/api/customer/favorites"),
+      apiRequest("/api/customer/addresses").catch(() => ({ addresses: [] })),
     ]);
     customer = profile.customer;
     orders = Array.isArray(orderData.orders) ? orderData.orders : [];
     favorites = Array.isArray(favoriteData.favorites) ? favoriteData.favorites : [];
+    addresses = Array.isArray(addressData.addresses) ? addressData.addresses : [];
     $("[data-account-name]").textContent = customer.fullName || "Cliente JB";
     $("[data-account-email]").textContent = customer.email || "";
     renderOrders();
     renderFavorites();
+    renderAddresses();
     authPanel.hidden = true;
     dashboard.hidden = false;
     openButton.textContent = "Mi cuenta";
@@ -278,6 +347,39 @@ export function initializeCustomerAccountUI({ apiRoot, apiConfigured = true } = 
     }
   });
 
+  $("[data-account-address-form]").addEventListener("submit", async event => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const data = new FormData(form);
+    const submit = form.querySelector("button[type=submit]");
+    submit.disabled = true;
+    const message = $("[data-address-message]");
+    message.textContent = "";
+    try {
+      const result = await apiRequest("/api/customer/addresses", {
+        method: "POST",
+        body: {
+          label: data.get("label"),
+          department: data.get("department"),
+          municipality: data.get("municipality"),
+          neighborhood: data.get("neighborhood"),
+          residential: data.get("residential"),
+          addressLine: data.get("addressLine"),
+          references: data.get("references"),
+          isDefault: data.get("isDefault") === "on",
+        },
+      });
+      if (result.address) addresses = [result.address, ...addresses.filter(address => address.id !== result.address.id)];
+      form.reset();
+      renderAddresses();
+      message.textContent = "Dirección guardada.";
+    } catch (error) {
+      message.textContent = error.message;
+    } finally {
+      submit.disabled = false;
+    }
+  });
+
   $("[data-account-logout]").addEventListener("click", async () => {
     try {
       await apiRequest("/api/customer/auth/logout", { method: "POST", body: {} });
@@ -288,6 +390,7 @@ export function initializeCustomerAccountUI({ apiRoot, apiConfigured = true } = 
     customer = null;
     orders = [];
     favorites = [];
+    addresses = [];
     authPanel.hidden = false;
     dashboard.hidden = true;
     switchTab("login");
