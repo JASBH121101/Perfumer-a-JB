@@ -1933,3 +1933,11 @@ Sobre el HEAD de código `c9a3565d272df3b150ff768dd2144c34b5c7977b`, JB Expert Q
 - Se amplió la disponibilidad de reservas de pedidos para descontar también las cantidades retenidas por transferencias entre bodegas. La suite de contratos ahora comprueba explícitamente esa exclusión.
 - GitHub PR #246 ya apunta al árbol secuencial sobre B12 y reporta `mergeable: true`; se mantiene abierta/draft. **JB Expert QA integral del árbol combinado todavía pendiente**; no reutilizar la certificación individual B13 como certificación de integración.
 - Migraciones `0029` y `0030` permanecen versionadas y **NO aplicadas a Neon**. Sin merge a `main`, deploy, escrituras Neon/R2 ni cambios de secrets/bindings.
+
+
+#### RECERTIFICACIÓN B13 — sincronización final de contratos PWA v79 — 2026-12-09
+
+- En la segunda pasada del árbol integrado, JB Expert QA run [48403287644](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48403287644) encontró expectativas estáticas restantes de `v78` en cinco archivos de prueba; el run no se toma como aprobación.
+- Se actualizan las pruebas contractuales heredadas de Admin/PWA para comprobar `perfumeria-jb-admin-shell-v79`. Se preserva la URL de CSS ya versionada `20261209-admin-qa-remediation-v2`; no se altera configuración de moneda ni su endpoint.
+- Se conserva además la prueba de concurrencia añadida en `tests/inventory-reservations.test.mjs` que exige excluir cantidades retenidas por transferencias al calcular disponibilidad de combos/componentes.
+- **Estado: recertificación integral pendiente de una nueva ejecución sobre el HEAD actualizado.**
