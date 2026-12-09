@@ -147,7 +147,7 @@ export class PostgresAnalyticsRepository {
       `, [
         ...salesValues, ...salesValues, ...salesValues, ...salesValues, ...salesValues,
         ...salesValues, ...salesValues, ...salesValues, ...salesValues, ...salesValues,
-      ]),,
+      ]),
       this.queryFirst(`
         SELECT
           COUNT(*)::integer AS requests,
