@@ -218,6 +218,7 @@ export function getAdminProductFormDefinition({
   currentTemplateCategoryId = null,
   photosEnabled = true,
   productTemplates = [],
+  allowZeroPurchaseCost = false,
 } = {}) {
   const templateRegistry = resolveProductTemplateRegistry(productTemplates);
   const selectedTemplate = templateRegistry.get(categoryId);
@@ -403,8 +404,8 @@ export function prepareAdminProduct(input, {
   );
   const minorUnit = Number.isInteger(currencyDefinition?.minorUnit) ? currencyDefinition.minorUnit : 2;
   const precision = 10 ** minorUnit;
-  const purchaseCost = Number(input.purchaseCost ?? existingProduct?.purchaseCost);
-  if (!Number.isFinite(purchaseCost) || purchaseCost <= 0 || purchaseCost > 999999999) {
+  const purchaseCost = Number(input.purchaseCost ?? existingProduct?.purchaseCost ?? (allowZeroPurchaseCost ? 0 : Number.NaN));
+  if (!Number.isFinite(purchaseCost) || purchaseCost < 0 || (purchaseCost === 0 && !allowZeroPurchaseCost) || purchaseCost > 999999999) {
     throw new TypeError("Purchase cost must be a positive finite amount");
   }
   if (Math.abs(Math.round(purchaseCost * precision) / precision - purchaseCost) > 1e-8) {
@@ -504,13 +505,13 @@ async function loadAdminContext(repository) {
   };
 }
 
-export async function createAdminProduct({ repository, input, clock, idFactory } = {}) {
+export async function createAdminProduct({ repository, input, clock, idFactory, allowZeroPurchaseCost = false } = {}) {
   const context = await loadAdminContext(repository);
-  const product = prepareAdminProduct(input, { ...context, clock, idFactory });
+  const product = prepareAdminProduct(input, { ...context, clock, idFactory, allowZeroPurchaseCost });
   return repository.saveProduct(product);
 }
 
-export async function updateAdminProduct({ repository, productId, input, clock } = {}) {
+export async function updateAdminProduct({ repository, productId, input, clock, preserveFinancials = false } = {}) {
   assertRepository(repository, ["getProduct", "saveProduct"]);
   const existingProduct = await repository.getProduct(productId);
   if (!existingProduct) throw new TypeError("Product not found: " + productId);
@@ -523,11 +524,17 @@ export async function updateAdminProduct({ repository, productId, input, clock }
   const mergedInput = {
     ...existingProduct,
     ...input,
+    ...(preserveFinancials ? {
+      purchaseCost: existingProduct.purchaseCost,
+      purchaseCostCurrencyCode: existingProduct.purchaseCostCurrencyCode,
+    } : {}),
     attributes: mergedAttributes,
     prices: input.prices ?? existingProduct.prices,
     images: input.images ?? existingProduct.images,
   };
-  const product = prepareAdminProduct(mergedInput, { ...context, existingProduct, clock });
+  const product = prepareAdminProduct(mergedInput, {
+    ...context, existingProduct, clock, allowZeroPurchaseCost: preserveFinancials,
+  });
   return repository.saveProduct(product);
 }
 
