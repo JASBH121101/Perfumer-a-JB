@@ -401,6 +401,11 @@ function renderCases(items) {
       });
       card.append(form);
     }
+    for (const event of item.events || []) {
+      const from = event.fromStatus ? (labels[event.fromStatus] || event.fromStatus) : "Creación";
+      const to = labels[event.toStatus] || event.toStatus;
+      card.append(el("p", "muted", "Historial: " + from + " → " + to + (event.note ? " · " + event.note : "") + " · " + new Date(event.createdAt).toLocaleString("es-NI")));
+    }
     for (const settlement of item.settlements || []) {
       card.append(el("p", "muted", "Liquidación: " + (labels[settlement.settlementType] || settlement.settlementType) + " · " + settlement.amountMinor + " " + settlement.currencyCode + (settlement.reference ? " · " + settlement.reference : "")));
     }
