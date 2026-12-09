@@ -139,10 +139,16 @@ async function runSample(browser, variant, surface, viewport, iteration) {
           (!requiresOperationNavigation || dashboard?.dataset.operationNavigationInitialized === "true");
       }, variant.name === "candidate", { timeout: 10000 });
       adminInitialModule = await page.locator("#dashboard").getAttribute("data-active-module");
-      // Exercise the same real navigation action in both variants. The app may
-      // restore a prior module during session startup, so pin the benchmark view
-      // after the dashboard and its navigation controllers are ready.
-      await page.locator("#admin-nav-home").click();
+      // The app can restore a prior route from the synthetic session and
+      // another navigation controller may finish its startup after the main
+      // controller. Pin the benchmark to #home only after both controllers are
+      // initialized, then wait for the real hashchange synchronization.
+      await page.evaluate(() => {
+        const url = new URL(window.location.href);
+        url.hash = "home";
+        window.history.replaceState({ ...(window.history.state || {}), jbAdminModule: "home" }, "", url);
+        window.dispatchEvent(new PopStateEvent("popstate"));
+      });
       await page.waitForFunction(() =>
         document.querySelector("#dashboard")?.dataset.activeModule === "home" &&
         document.querySelector("#admin-nav-home")?.getAttribute("aria-current") === "page",
