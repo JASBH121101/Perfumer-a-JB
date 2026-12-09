@@ -219,14 +219,16 @@ test("Synthetic preview exposes public-order payment history as an authenticated
 });
 
 
-test("Public-order detail refreshes delivery quote selectors after mounting the quote form", () => {
+test("Public-order detail loads current delivery zones before mounting the quote form", () => {
+  const settingsLoad = publicOrdersModule.indexOf("await deliverySettings.load({ force: true });");
+  const detailRender = publicOrdersModule.indexOf("renderDetail(currentOrder, currentReservation, currentDelivery);");
   const formRender = publicOrdersModule.indexOf("renderDeliverySection(host, order, delivery)");
-  const forcedLoad = publicOrdersModule.indexOf("deliverySettings.load({ force: true })", formRender);
-  const selectorRefresh = publicOrdersModule.indexOf("deliverySettings.refreshQuoteSelectors()", forcedLoad);
-  assert.ok(formRender >= 0, "The quote form must be mounted before refreshing selectors");
-  assert.ok(forcedLoad > formRender, "Persisted zones and carriers must be reloaded after the quote form mounts");
-  assert.ok(selectorRefresh > forcedLoad, "The selector refresh must follow the forced zone/carrier read");
-  assert.match(deliverySettingsModule, /export const deliverySettings = \{[\s\S]*?refreshQuoteSelectors,/u);
+  assert.ok(settingsLoad >= 0 && detailRender > settingsLoad,
+    "Persisted zones and carriers must be loaded before rendering order detail");
+  assert.ok(formRender > 0, "The order detail must render the delivery quote form");
+  assert.match(publicOrdersModule, /deliverySettings\.zones\.filter\(entry => entry\.active\)/u);
+  assert.match(publicOrdersModule, /deliverySettings\.carriers\.filter\(entry => entry\.active\)/u);
+  assert.match(deliverySettingsModule, /refreshQuoteSelectors,/u);
   assert.match(publicOrdersModule, /admin-delivery-settings\.js\?v=20261209-delivery-settings-v5/u);
 });
 
