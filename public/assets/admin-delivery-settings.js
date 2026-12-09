@@ -6,6 +6,7 @@ const apiRoot = apiBase ? new URL(apiBase.endsWith("/") ? apiBase : apiBase + "/
 let zones = [];
 let carriers = [];
 let bound = false;
+let loadPromise = null;
 
 const el = (tag, text = "", className = "") => {
   const item = document.createElement(tag);
@@ -112,16 +113,33 @@ function render() {
   }
   refreshQuoteSelectors();
 }
-async function load() {
+async function load({ force = false } = {}) {
+  if (loadPromise) {
+    const activeLoad = loadPromise;
+    await activeLoad;
+    if (!force) return;
+  }
+  const operation = (async () => {
+    try {
+      const [zoneResult, carrierResult] = await Promise.all([
+        request("/api/admin/delivery-zones"),
+        request("/api/admin/delivery-carriers"),
+      ]);
+      zones = Array.isArray(zoneResult.zones) ? zoneResult.zones : [];
+      carriers = Array.isArray(carrierResult.carriers) ? carrierResult.carriers : [];
+      render();
+      return { zones, carriers };
+    } catch (error) {
+      setMessage(error?.message || "No se pudo cargar la configuración de entregas.", "error");
+      return null;
+    }
+  })();
+  loadPromise = operation;
   try {
-    const [zoneResult, carrierResult] = await Promise.all([
-      request("/api/admin/delivery-zones"),
-      request("/api/admin/delivery-carriers"),
-    ]);
-    zones = Array.isArray(zoneResult.zones) ? zoneResult.zones : [];
-    carriers = Array.isArray(carrierResult.carriers) ? carrierResult.carriers : [];
-    render();
-  } catch (error) { setMessage(error?.message || "No se pudo cargar la configuración de entregas.", "error"); }
+    return await operation;
+  } finally {
+    if (loadPromise === operation) loadPromise = null;
+  }
 }
 function fillZone(zone) {
   const form = $("#delivery-zone-form");
@@ -160,7 +178,7 @@ async function save(kind, form) {
   delete form.dataset.editActive;
   form.reset();
   setMessage((id ? (kind === "zone" ? "Zona" : "Operador") + " actualizado." : (kind === "zone" ? "Zona" : "Operador") + " guardado.") , "success");
-  await load();
+  await load({ force: true });
 }
 async function toggle(kind, item) {
   const base = kind === "zone" ? "/api/admin/delivery-zones/" : "/api/admin/delivery-carriers/";

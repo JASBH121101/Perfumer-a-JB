@@ -1597,3 +1597,14 @@ Sobre el HEAD de código `c9a3565d272df3b150ff768dd2144c34b5c7977b`, JB Expert Q
 - **Instrumentación aplicada:** el auditor ahora espera la respuesta PATCH de estado, valida HTTP 200 y `order.status`, y, si la API responde correctamente pero la interfaz no refresca, adjunta el badge y el detalle real al error. Se agrega prueba contractual para esa instrumentación.
 - **Siguiente paso:** ejecutar de nuevo el workflow integral y reparar el motivo exacto revelado por la respuesta. Bloque 9 sigue ABIERTO / NO CERTIFICADO.
 - Sin merge, sin deploy, sin aplicar migraciones a Neon, sin escrituras R2, sin cambios a secretos/bindings ni a `main`.
+
+
+### CHECKPOINT DE RECERTIFICACIÓN — Bloque 9 — 2026-12-09
+
+- JB Expert QA run `48219488706` (run 3024), HEAD `5cd75b78fb02794e37057fa6f9bbb2d3657600cc`: contratos/migraciones, Worker dry-run, rendimiento/accesibilidad, responsive del catálogo, Admin responsive, navegación fija, PWA y configuración de Admin pasaron. Falló únicamente la auditoría funcional móvil al comprobar que el selector de zona conservaba el ID persistido después de montar el formulario de cotización.
+- Causa: el formulario de cotización se montaba después de la lectura inicial de zonas y operadores; la selección del selector podía quedar con opciones desactualizadas durante la carrera de cargas. Se incorpora carga deduplicada, recarga forzada después de guardar zonas/operadores y refresco forzado de selectores después de montar el formulario de cotización.
+- Se alinea la aplicación al checkpoint maestro: métodos nuevos de cobro limitados a transferencia, efectivo y contraentrega; contraentrega deshabilitada hasta que la entrega figure completada; card/other se conservan solo para lectura histórica. Se añade migración manual `0027_sales_payment_methods_checkpoint.sql`; NO aplicada a Neon.
+- Se elimina el vencimiento automático de reservas: TTL y expiresAt quedan nulos, la disponibilidad descuenta todas las reservas activas hasta liberación/compromiso manual, se retiran rutas de expiración/extensión y la migración `0022_inventory_reservations.sql` permite campos de expiración nulos. No se ha aplicado migración ni escrito en Neon.
+- El shell PWA Admin pasa de v73 a v74 para invalidar recursos previos del administrador.
+- **Estado al crear este checkpoint:** reparación incorporada; certificación integral del nuevo HEAD pendiente. No declarar el Bloque 9 certificado hasta que el workflow integral del commit reparado termine SUCCESS.
+- Sin merge, sin despliegue, sin escrituras en Neon/R2, sin cambios a `main`.

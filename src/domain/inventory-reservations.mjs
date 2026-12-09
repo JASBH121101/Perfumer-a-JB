@@ -1,13 +1,11 @@
-export const DEFAULT_INVENTORY_RESERVATION_TTL_HOURS = 12;
-export const MAX_INVENTORY_RESERVATION_TTL_HOURS = 168;
-export const MAX_INVENTORY_RESERVATION_EXTENSION_HOURS = 72;
+export const DEFAULT_INVENTORY_RESERVATION_TTL_HOURS = null;
 
 export const INVENTORY_RESERVATION_STATUSES = Object.freeze([
   "active", "committed", "released", "expired", "return_pending", "restocked",
 ]);
 
 const TRANSITIONS = Object.freeze({
-  active: ["committed", "released", "expired"],
+  active: ["committed", "released"],
   committed: ["return_pending"],
   return_pending: ["restocked"],
   released: [],
@@ -41,28 +39,17 @@ export function normalizeInventoryReservationRequest(input, {
 } = {}) {
   if (!isRecord(input)) throw new TypeError("Reservation input must be an object");
   const key = requiredText(input.idempotencyKey ?? idempotencyKey, "Idempotency key", 16, 128);
-  const ttlHours = input.ttlHours === undefined
-    ? DEFAULT_INVENTORY_RESERVATION_TTL_HOURS
-    : safeInteger(input.ttlHours, "Reservation TTL hours", 1, MAX_INVENTORY_RESERVATION_TTL_HOURS);
+  if (input.ttlHours !== undefined && input.ttlHours !== null && input.ttlHours !== "") {
+    throw new TypeError("Automatic reservation expiry is disabled; reservations are released manually");
+  }
   const value = typeof clock === "function" ? clock() : clock;
   const now = value instanceof Date ? new Date(value.getTime()) : new Date(value);
   if (!Number.isFinite(now.getTime())) throw new TypeError("Reservation timestamp is invalid");
-  const expiresAt = new Date(now.getTime() + ttlHours * 60 * 60 * 1000);
   return {
     idempotencyKey: key,
-    ttlHours,
+    ttlHours: null,
     createdAt: now.toISOString(),
-    expiresAt: expiresAt.toISOString(),
-  };
-}
-
-export function normalizeInventoryReservationExtension(input = {}) {
-  if (!isRecord(input)) throw new TypeError("Reservation extension input must be an object");
-  return {
-    extensionHours: input.extensionHours === undefined
-      ? 12
-      : safeInteger(input.extensionHours, "Reservation extension hours", 1, MAX_INVENTORY_RESERVATION_EXTENSION_HOURS),
-    reason: normalizeInventoryReservationReason(input.reason, "Reason"),
+    expiresAt: null,
   };
 }
 

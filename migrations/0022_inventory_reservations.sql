@@ -4,14 +4,14 @@
 
 CREATE TABLE IF NOT EXISTS inventory_reservations (
   id TEXT PRIMARY KEY,
-  order_id TEXT NOT NULL UNIQUE REFERENCES public_orders(id) ON DELETE RESTRICT,
+  order_id TEXT NOT NULL REFERENCES public_orders(id) ON DELETE RESTRICT,
   idempotency_key TEXT NOT NULL UNIQUE,
   status TEXT NOT NULL CHECK (status IN (
     'active', 'committed', 'released', 'expired', 'return_pending', 'restocked'
   )),
-  ttl_hours INTEGER NOT NULL CHECK (ttl_hours BETWEEN 1 AND 168),
+  ttl_hours INTEGER CHECK (ttl_hours IS NULL OR ttl_hours BETWEEN 1 AND 168),
   extension_count SMALLINT NOT NULL DEFAULT 0 CHECK (extension_count BETWEEN 0 AND 1),
-  expires_at TIMESTAMPTZ NOT NULL,
+  expires_at TIMESTAMPTZ,
   committed_at TIMESTAMPTZ,
   released_at TIMESTAMPTZ,
   return_pending_at TIMESTAMPTZ,
@@ -19,7 +19,7 @@ CREATE TABLE IF NOT EXISTS inventory_reservations (
   reason TEXT NOT NULL DEFAULT '' CHECK (char_length(reason) <= 500),
   created_at TIMESTAMPTZ NOT NULL,
   updated_at TIMESTAMPTZ NOT NULL,
-  CHECK (expires_at > created_at),
+  CHECK (expires_at IS NULL OR expires_at > created_at),
   CHECK (
     (status <> 'committed' OR committed_at IS NOT NULL) AND
     (status <> 'released' OR released_at IS NOT NULL) AND
@@ -78,3 +78,7 @@ ALTER TABLE inventory_stock_movements
     'initial', 'adjustment', 'sale', 'sale_reversal', 'product_removed', 'purchase',
     'reservation_commit', 'order_return'
   ));
+
+-- Explicit unique FK index: one reservation belongs to one public order.
+CREATE UNIQUE INDEX IF NOT EXISTS idx_inventory_reservations_order_unique
+  ON inventory_reservations(order_id);

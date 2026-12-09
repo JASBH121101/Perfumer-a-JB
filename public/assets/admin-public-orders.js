@@ -1,5 +1,5 @@
 import { readAdminSessionToken } from "./admin-session.js?v=20261122-remember-me-v2";
-import { deliverySettings } from "./admin-delivery-settings.js?v=20261209-delivery-settings-v4";
+import { deliverySettings } from "./admin-delivery-settings.js?v=20261209-delivery-settings-v5";
 import { setDayFirstDateInputValue, readDayFirstDateInputValue } from "./admin-date-format.js?v=20261204-date-segments-v1";
 
 const $ = selector => document.querySelector(selector);
@@ -90,7 +90,9 @@ function escapeHtml(value) {
   })[character]);
 }
 const PAYMENT_METHOD_LABELS = Object.freeze({
-  transfer: "Transferencia", cash: "Efectivo", cash_on_delivery: "Contraentrega",
+  transfer: "Transferencia",
+  cash: "Efectivo",
+  cash_on_delivery: "Contraentrega",
 });
 function printPaymentReceipt(payment, order) {
   const popup = window.open("", "_blank", "width=720,height=850");
@@ -106,7 +108,7 @@ function printPaymentReceipt(payment, order) {
   const html = '<!doctype html><html lang="es-NI"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
     '<title>Comprobante ' + escapeHtml(payment.receiptReference) + '</title>' +
     '<style>body{font:15px/1.5 Arial,sans-serif;color:#222;max-width:720px;margin:32px auto;padding:24px}h1{font-size:24px}h2{font-size:17px;margin-top:26px}small{color:#666}table{width:100%;border-collapse:collapse;margin:12px 0}th,td{text-align:left;padding:9px 6px;border-bottom:1px solid #ddd}.total{font-size:20px;font-weight:700;margin-top:20px}.muted{color:#666}@media print{body{margin:0;padding:0}button{display:none}}</style></head><body>' +
-    '<h1>Perfumería JB</h1><p class="muted">Comprobante de pago</p>' +
+    '<h1>JB</h1><p class="muted">Comprobante de pago</p>' +
     '<h2>' + escapeHtml(payment.receiptReference) + '</h2>' +
     '<p>Pedido: <strong>' + escapeHtml(order.reference) + '</strong><br>Fecha: ' + escapeHtml(formatDate(payment.receivedAt)) +
     '<br>Cliente: ' + escapeHtml(order.customer?.name || "No registrado") +
@@ -123,7 +125,7 @@ function printPaymentReceipt(payment, order) {
   popup.document.close();
   popup.addEventListener("load", () => popup.print(), { once: true });
 }
-function renderPayments(order, paymentData) {
+function renderPayments(order, paymentData, delivery = null) {
   const section = node("section", "public-order-payments");
   section.append(node("h4", "", "Pagos y comprobantes"));
   const summary = paymentData?.summary;
@@ -178,8 +180,16 @@ function renderPayments(order, paymentData) {
     const method = node("select");
     method.name = "paymentMethod";
     method.required = true;
-    for (const [value, label] of Object.entries(PAYMENT_METHOD_LABELS)) appendSelectOption(method, value, label);
+    for (const [value, label] of Object.entries(PAYMENT_METHOD_LABELS)) {
+      const option = node("option", "", label);
+      option.value = value;
+      if (value === "cash_on_delivery" && delivery?.status !== "delivered") option.disabled = true;
+      method.append(option);
+    }
     methodLabel.append(method);
+    if (delivery?.status !== "delivered") {
+      form.append(node("p", "muted", "Contraentrega se habilita al marcar la entrega como completada y confirmar la recepción del dinero."));
+    }
     const referenceLabel = node("label", "", "Referencia externa (opcional)");
     const reference = node("input");
     reference.name = "reference";
@@ -459,11 +469,13 @@ function renderReservation(reservation) {
   const card = node("section", "public-order-reservation-card");
   card.append(node("h4", "", "Reserva de inventario"));
   if (!reservation) {
-    card.append(node("p", "", "Todavía no hay reserva. Se crea automáticamente al aceptar el pedido y validar existencias."));
+    card.append(node("p", "", "Todavía no hay reserva. Se creará al aceptar el pedido y validar existencias."));
     return card;
   }
   card.append(node("p", "", "Estado: " + (RESERVATION_LABELS[reservation.status] || reservation.status)));
-  card.append(node("p", "", "Vence: " + formatDate(reservation.expiresAt)));
+  card.append(node("p", "muted", reservation.status === "active"
+    ? "Retención manual: no vence automáticamente. Liberá el inventario desde esta bandeja cuando corresponda."
+    : "Registro de reserva sin vencimiento automático."));
   card.append(node("p", "", reservation.items?.length + " producto(s) reservado(s)"));
   const actions = node("div", "public-order-actions");
   const actionButton = (action, label) => {
@@ -541,7 +553,7 @@ function renderDetail(order, reservation, delivery) {
   if (digits.length >= 8 && digits.length <= 15) {
     const link = node("a", "public-order-whatsapp", "Contactar por WhatsApp ↗");
     const quoteLines = [
-      "Hola " + (customer.name || "") + ", te contactamos por tu solicitud " + order.reference + " de Perfumería JB.",
+      "Hola " + (customer.name || "") + ", te contactamos por tu solicitud " + order.reference + " de JB.",
       "Productos: " + formatMoney(order.totalMinor, order.currencyCode, order.minorUnit),
     ];
     if (delivery) {
@@ -563,7 +575,7 @@ function renderDetail(order, reservation, delivery) {
   }
   const detailGrid = node("div", "public-order-detail-grid");
   detailGrid.append(customerCard, renderReservation(reservation));
-  host.append(renderPayments(order, currentPayments));
+  host.append(renderPayments(order, currentPayments, delivery));
   host.append(detailGrid);
 
   const itemsSection = node("section", "public-order-items");
@@ -631,6 +643,11 @@ function renderDetail(order, reservation, delivery) {
     host.append(form);
   }
   renderDeliverySection(host, order, delivery);
+  if (!delivery) {
+    deliverySettings.load({ force: true })
+      .then(() => deliverySettings.refreshQuoteSelectors())
+      .catch(error => setMessage(error?.message || "No se pudieron actualizar las zonas y operadores.", "error"));
+  }
   host.append(node("p", "muted", "Las solicitudes no representan pagos confirmados. El stock solo cambia al comprometer una reserva; el cierre logístico respeta las reservas y devoluciones verificadas."));
 }
 async function loadOrder(orderId) {
@@ -649,7 +666,6 @@ async function loadOrder(orderId) {
     if (error?.status !== 404) throw error;
   }
   renderDetail(currentOrder, currentReservation, currentDelivery);
-  deliverySettings.refreshQuoteSelectors();
   renderList();
   setMessage("");
 }

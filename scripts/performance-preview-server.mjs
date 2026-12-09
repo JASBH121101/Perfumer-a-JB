@@ -62,7 +62,7 @@ const sampleProducts = [
       heartNotes: "Especias",
       baseNotes: "Maderas"
     },
-    images: [{ path: "/assets/logo-perfumeria-jb.svg" }]
+    images: [{ path: "/assets/logo-jb-mark.svg" }]
   },
   {
     id: "qa-product-2",
@@ -79,7 +79,7 @@ const sampleProducts = [
       commercialFamily: "Árabe",
       olfactoryFamily: "Oriental"
     },
-    images: [{ path: "/assets/logo-perfumeria-jb.svg" }]
+    images: [{ path: "/assets/logo-jb-mark.svg" }]
   }
 ];
 
@@ -1532,7 +1532,7 @@ const server = createServer(async (request, response) => {
               status: "active",
               createdAt,
               updatedAt: createdAt,
-              expiresAt: new Date(Date.now() + 12 * 60 * 60 * 1000).toISOString(),
+              expiresAt: null,
               items: reservable
             };
             order.reservation = reservation;

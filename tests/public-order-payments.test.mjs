@@ -36,15 +36,20 @@ test("payment rejects unsafe, fractional, zero and negative amounts", () => {
   }
 });
 
-test("payment rejects invalid currency and unknown payment methods", () => {
-  assert.throws(() => normalizePublicOrderPayment({
-    amountMinor: 100, currencyCode: "NIOX", paymentMethod: "cash",
-  }), /Currency code/u);
+test("payment accepts only transfer, cash and cash on delivery", () => {
+  for (const paymentMethod of ["transfer", "cash", "cash_on_delivery"]) {
+    assert.equal(normalizePublicOrderPayment({
+      amountMinor: 100, currencyCode: "NIO", paymentMethod,
+    }).paymentMethod, paymentMethod);
+  }
   for (const paymentMethod of ["card", "other", "crypto"]) {
     assert.throws(() => normalizePublicOrderPayment({
       amountMinor: 100, currencyCode: "NIO", paymentMethod,
     }), /Unsupported payment method/u);
   }
+  assert.throws(() => normalizePublicOrderPayment({
+    amountMinor: 100, currencyCode: "NIOX", paymentMethod: "cash",
+  }), /Currency code/u);
 });
 
 test("payment limits optional reference and note lengths", () => {
