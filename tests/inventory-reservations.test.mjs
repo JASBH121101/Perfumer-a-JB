@@ -143,3 +143,11 @@ test("order reservation availability subtracts draft transfer holds from aggrega
   assert.match(repository, /inventory_location_stock ls WHERE ls\\.product_id = l\\.product_id/u);
   assert.match(repository, /ORDER BY p\\.id FOR UPDATE/u);
 });
+
+
+test("accepted combo orders reserve component stock after warehouse transfer holds", () => {
+  const createOrderReservation = repository.slice(repository.indexOf("async createForOrder"));
+  assert.match(createOrderReservation, /COALESCE\\(bc\\.component_product_id,oi\\.product_id\\)/u);
+  assert.match(createOrderReservation, /SUM\\(ls\\.reserved_quantity\\)/u);
+  assert.match(createOrderReservation, /inventory_location_stock ls WHERE ls\\.product_id=l\\.product_id/u);
+});
