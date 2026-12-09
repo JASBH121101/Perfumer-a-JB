@@ -627,6 +627,22 @@ function renderDetail(order, reservation, delivery) {
   if (allowed.length) {
     const form = node("form", "public-order-status-form");
     form.id = "public-order-status-form";
+    // The status form is created dynamically each time the selected order changes.
+    // Bind its own submit handler so transitions never depend on a parent panel's
+    // delegation surviving a detail-panel replacement.
+    form.addEventListener("submit", async event => {
+      event.preventDefault();
+      event.stopPropagation();
+      const submit = form.querySelector('button[type="submit"]');
+      if (submit) submit.disabled = true;
+      try {
+        await transitionOrder(form);
+      } catch (error) {
+        setMessage(error?.message || "No se pudo cambiar el estado.", "error");
+      } finally {
+        if (submit) submit.disabled = false;
+      }
+    });
     const statusLabel = node("label", "", "Nuevo estado");
     const select = node("select");
     select.name = "toStatus";
@@ -826,14 +842,6 @@ panel?.addEventListener("submit", async event => {
     } catch (error) {
       setMessage(error?.message || "No se pudo registrar el pago.", "error");
     } finally { if (button) button.disabled = false; }
-  }
-  if (event.target.id === "public-order-status-form") {
-    event.preventDefault();
-    const button = event.target.querySelector('button[type="submit"]');
-    if (button) button.disabled = true;
-    try { await transitionOrder(event.target); }
-    catch (error) { setMessage(error?.message || "No se pudo cambiar el estado.", "error"); }
-    finally { if (button) button.disabled = false; }
   }
   if (event.target.id === "delivery-quote-form") {
     event.preventDefault();
