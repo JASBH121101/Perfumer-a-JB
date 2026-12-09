@@ -1941,3 +1941,11 @@ Sobre el HEAD de código `c9a3565d272df3b150ff768dd2144c34b5c7977b`, JB Expert Q
 - Se actualizan las pruebas contractuales heredadas de Admin/PWA para comprobar `perfumeria-jb-admin-shell-v79`. Se preserva la URL de CSS ya versionada `20261209-admin-qa-remediation-v2`; no se altera configuración de moneda ni su endpoint.
 - Se conserva además la prueba de concurrencia añadida en `tests/inventory-reservations.test.mjs` que exige excluir cantidades retenidas por transferencias al calcular disponibilidad de combos/componentes.
 - **Estado: recertificación integral pendiente de una nueva ejecución sobre el HEAD actualizado.**
+
+
+#### CHECKPOINT — Recertificación integral secuencial B12→B13 en ejecución — 2026-12-09 (UTC)
+
+- Se confirma por comparación Git que el HEAD de B12 `27c1c965bce7cc77f118d48ebad00b2d9b229fe9` es ancestro directo de la rama B13 actual `669eac21fd77817bc953786a02292998dbe2fe16`; comparación: B13 **93 commits ahead / 0 behind** respecto de B12. PR #246 reporta `mergeable: true`. La integración secuencial ya está presente en la historia de la rama; no requiere copiar archivos a ciegas.
+- El código B13 tiene certificación individual histórica, pero esa ejecución no se reutiliza como certificación del árbol combinado actual. Se lanzó JB Expert QA integral sobre el HEAD combinado exacto `669eac21fd77817bc953786a02292998dbe2fe16`: run [48404387861](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48404387861).
+- Estado observado del run: contratos/migraciones SUCCESS; Worker bundle/configuración dry-run SUCCESS; auditoría del motor SUCCESS; auditoría independiente de dependencias SUCCESS; Chromium en ejecución. Aún no hay conclusión final ni se marca el Bloque 13 como certificado en el árbol secuencial.
+- Migraciones `0029` y `0030` siguen versionadas y **NO aplicadas a Neon**. Sin merge a `main`, deploy, escrituras Neon/R2 ni cambios de secrets/bindings.
