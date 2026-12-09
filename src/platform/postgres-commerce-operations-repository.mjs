@@ -75,7 +75,9 @@ export class PostgresCommerceOperationsRepository {
     const bundleIds = bundleRows.map(bundle => String(bundle.id));
     const placeholders = bundleIds.map(() => "?").join(",");
     const components = await this.all(
-      "SELECT bc.bundle_id,bc.component_product_id,bc.quantity,bc.sort_order,p.name,p.sku,p.stock_quantity " +
+      "SELECT bc.bundle_id,bc.component_product_id,bc.quantity,bc.sort_order,p.name,p.sku,p.stock_quantity," +
+      "COALESCE((SELECT SUM(ri.quantity) FROM inventory_reservation_items ri JOIN inventory_reservations ar ON ar.id=ri.reservation_id " +
+      "WHERE ri.product_id=p.id AND ar.status='active'),0) AS reserved_quantity " +
       "FROM product_bundle_components bc JOIN products p ON p.id=bc.component_product_id " +
       "WHERE bc.bundle_id IN (" + placeholders + ") ORDER BY bc.bundle_id,bc.sort_order,p.name",
       bundleIds,
@@ -90,13 +92,14 @@ export class PostgresCommerceOperationsRepository {
         sku: String(component.sku ?? ""),
         quantity: Number(component.quantity),
         stockQuantity: Number(component.stock_quantity ?? 0),
+        availableQuantity: Math.max(0,Number(component.stock_quantity ?? 0)-Number(component.reserved_quantity ?? 0)),
       });
     }
     return bundleRows.map(bundle => {
       const items = grouped.get(String(bundle.id)) ?? [];
       const stockLimit = items.length
         ? calculateBundleStockLimit(items.map(item => ({ productId: item.productId, quantity: item.quantity })),
-          Object.fromEntries(items.map(item => [item.productId, item.stockQuantity])))
+          Object.fromEntries(items.map(item => [item.productId, item.availableQuantity])))
         : 0;
       return {
         id: String(bundle.id),
