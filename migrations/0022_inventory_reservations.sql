@@ -78,3 +78,7 @@ ALTER TABLE inventory_stock_movements
     'initial', 'adjustment', 'sale', 'sale_reversal', 'product_removed', 'purchase',
     'reservation_commit', 'order_return'
   ));
+
+-- Explicit unique FK index: one reservation belongs to one public order.
+CREATE UNIQUE INDEX IF NOT EXISTS idx_inventory_reservations_order_unique
+  ON inventory_reservations(order_id);

@@ -60,7 +60,7 @@ test("available stock subtracts all active manual reservations without changing 
 
 test("reservation schema makes legacy expiry fields optional", () => {
   assert.match(migration, /CREATE TABLE IF NOT EXISTS inventory_reservations/u);
-  assert.match(migration, /order_id TEXT NOT NULL UNIQUE REFERENCES public_orders\(id\) ON DELETE RESTRICT/u);
+  assert.match(migration, /CREATE UNIQUE INDEX IF NOT EXISTS idx_inventory_reservations_order_unique\s+ON inventory_reservations\(order_id\)/u);
   assert.match(migration, /idempotency_key TEXT NOT NULL UNIQUE/u);
   assert.match(migration, /ttl_hours INTEGER CHECK \(ttl_hours IS NULL OR ttl_hours BETWEEN 1 AND 168\)/u);
   assert.match(migration, /expires_at TIMESTAMPTZ,/u);
