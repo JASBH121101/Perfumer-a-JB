@@ -1845,7 +1845,37 @@ export default {
         await client.connect();
         requestEnv = { ...requestEnv, DB:new NeonDatabase(client) };
       }
-      return secureResponse(await handleRequest(request,requestEnv), request, requestEnv, requestStartedAt);
+      const response = await handleRequest(request, requestEnv);
+      const isAdminMutation = url.pathname.startsWith("/api/admin/") &&
+        ["POST", "PUT", "PATCH", "DELETE"].includes(request.method);
+      const hasDedicatedAudit = url.pathname.startsWith("/api/admin/security/") ||
+        url.pathname.startsWith("/api/admin/staff") ||
+        url.pathname === "/api/admin/audit";
+      if (response.ok && isAdminMutation && !hasDedicatedAudit) {
+        try {
+          const database = requireDatabase(requestEnv);
+          const actorSession = await requireAdmin(request, database, new Date());
+          await new PostgresAdminSecurityRepository(database).recordSecurityEvent({
+            action: "admin.mutation_succeeded",
+            resourceType: "admin_route",
+            resourceId: url.pathname,
+            outcome: "success",
+            metadata: { method: request.method, status: response.status },
+          }, {
+            id: actorSession.user?.id ?? actorSession.id ?? null,
+            displayName: actorSession.user?.displayName ?? "",
+          });
+        } catch (auditError) {
+          console.error(JSON.stringify({
+            level: "error",
+            event: "admin_mutation_audit_failed",
+            path: url.pathname,
+            method: request.method,
+            message: auditError instanceof Error ? auditError.message : "Unknown audit error",
+          }));
+        }
+      }
+      return secureResponse(response, request, requestEnv, requestStartedAt);
     } catch(error) {
       let response;
       if (error instanceof HttpError) response = json({success:false,error:error.code,message:error.message},error.status);
