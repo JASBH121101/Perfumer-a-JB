@@ -132,3 +132,27 @@ export function calculatePromotionDiscount(promotion, {
   discountMinor = Math.max(0, Math.min(eligibleSubtotal, safeInteger(discountMinor, "El descuento")));
   return { eligible: true, discountMinor, code, reason: null };
 }
+
+
+export function normalizeCustomerAddress(input) {
+  if (!isRecord(input)) throw new TypeError("Los datos de la dirección no son válidos");
+  const optional = (value, label, max) => {
+    const result = String(value ?? "").trim().replace(/\\s+/gu, " ");
+    if (result.length > max) throw new TypeError(label + " admite hasta " + max + " caracteres");
+    return result;
+  };
+  const id = input.id == null || input.id === ""
+    ? null
+    : identifier(input.id, "El identificador de la dirección");
+  return {
+    ...(id ? { id } : {}),
+    label: text(input.label, "La etiqueta", 2, 60),
+    department: text(input.department, "El departamento", 2, 80),
+    municipality: text(input.municipality, "El municipio", 2, 80),
+    neighborhood: optional(input.neighborhood, "El barrio", 100),
+    residential: optional(input.residential, "La residencial", 100),
+    addressLine: text(input.addressLine, "La dirección", 3, 300),
+    references: optional(input.references, "Las referencias", 300),
+    isDefault: input.isDefault === true,
+  };
+}
