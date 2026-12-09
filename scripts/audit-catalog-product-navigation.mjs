@@ -134,7 +134,9 @@ try {
     if (request.method() === "POST" && url.pathname === "/api/analytics/events") {
       syntheticAnalyticsResponses.push({ status: response.status(), body: response.status() === 202 ? "accepted" : "unexpected" });
     }
-    if (request.method() === "GET" && /^\\/api\\/catalog\\/[^/]+\\/reviews$/u.test(url.pathname)) {
+    if (request.method() === "GET" &&
+        url.pathname.startsWith("/api/catalog/") &&
+        url.pathname.endsWith("/reviews")) {
       publicReviewResponses.push({ path: url.pathname, status: response.status() });
     }
   });
@@ -156,9 +158,13 @@ try {
       });
       return;
     }
-    const publicReviewsMatch = url.pathname.match(/^\\/api\\/catalog\\/([^/]+)\\/reviews$/u);
-    if (publicReviewsMatch) {
-      const reviewSlug = decodeURIComponent(publicReviewsMatch[1]);
+    const reviewsPrefix = "/api/catalog/";
+    const reviewsSuffix = "/reviews";
+    const reviewSlugPath = url.pathname.startsWith(reviewsPrefix) && url.pathname.endsWith(reviewsSuffix)
+      ? url.pathname.slice(reviewsPrefix.length, -reviewsSuffix.length)
+      : "";
+    if (reviewSlugPath && !reviewSlugPath.includes("/")) {
+      const reviewSlug = decodeURIComponent(reviewSlugPath);
       const reviewProduct = products.find((item) => item.slug === reviewSlug && item.status === "published");
       await route.fulfill({
         status: reviewProduct ? 200 : 404,
@@ -169,20 +175,9 @@ try {
       });
       return;
     }
-    if (/^\/api\/catalog\/[^/]+\/reviews$/u.test(url.pathname)) {
-      await route.fulfill({
-        status: 200, headers: jsonHeaders,
-        body: JSON.stringify({ success: true, reviews: [] }),
-      });
-      return;
-    }
     if (url.pathname === "/api/catalog") {
       const pageNumber = Math.max(1, Number(url.searchParams.get("page") || 1));
       await route.fulfill({ status: 200, headers: jsonHeaders, body: JSON.stringify(listResponse(pageNumber)) });
-      return;
-    }
-    if (/^\\/api\\/catalog\\/[^/]+\\/reviews$/u.test(url.pathname)) {
-      await route.fulfill({ status: 200, headers: jsonHeaders, body: JSON.stringify({ success: true, reviews: [] }) });
       return;
     }
     if (url.pathname.startsWith("/api/catalog/")) {
