@@ -1978,3 +1978,18 @@ Sobre el HEAD de código `c9a3565d272df3b150ff768dd2144c34b5c7977b`, JB Expert Q
 - El árbol de aplicación combina los endpoints comerciales y multiubicación del 12/13 con la capa RBAC/seguridad portada desde el trabajo del 14. La rama original #247 se conserva sin reescritura.
 - Se lanza una ejecución integral nueva sobre el árbol combinado para detectar regresiones y contratos de caché. El estado de esa ejecución determinará si B14 puede certificarse.
 - La bitácora de respaldos continúa siendo un registro manual, no un mecanismo de snapshot/restauración. No se marca esa capacidad como implementada.
+
+
+#### CHECKPOINT — Bloque 14: RBAC, auditoría y motor de respaldos cifrados — 2026-12-09 (UTC)
+
+- Rama secuencial: `feature/tienda-jb-block-14-sequential-integration`; PR #250 contra la rama B13 certificada. Se mantiene abierta/draft; no se fusiona a `main`.
+- Se corrigió el arranque de navegación del Admin para esperar el DOM real. El comparador Chromium ahora acepta el módulo inicial válido, normaliza la ruta a Inicio mediante hash (sin pulsar controles ocultos) y registra estado de diagnóstico si no logra iniciar.
+- Se incorporó `src/platform/database-backup.mjs`: snapshots de datos de las tablas del esquema `public`, cifrados AES-256-GCM y almacenados bajo `__private_backups/` en el binding R2 ya existente `PHOTOS`. La clave de 32 bytes se lee del secreto Worker `BACKUP_ENCRYPTION_KEY`; **ese secreto aún no se configuró ni se modificó en Cloudflare**.
+- El motor limita el snapshot a 10 MiB, 100.000 filas, 200 tablas y 200 columnas por tabla. Comprueba huella estructural de tablas/columnas/claves foráneas; rechaza tablas con RLS y referencias FK fuera de `public`. La restauración exige la misma huella y ejecuta reemplazo de datos dentro de una transacción PostgreSQL con rollback ante error.
+- La copia es **de datos**, no de DDL, funciones, extensiones ni configuración del servidor. Requiere que el esquema ya exista y mantenga la misma huella estructural. No promete restauración entre esquemas/versiones distintas. No se implementó programación automática ni política de retención/limpieza.
+- La restauración es exclusiva del propietario, requiere confirmación explícita, genera primero un respaldo preventivo cifrado y vuelve al acceso Admin para iniciar sesión con la base restaurada. Los registros manuales siguen identificados separadamente y no son elegibles para restauración automática.
+- Se amplió la bitácora para registrar mutaciones Admin exitosas en una escritura posterior independiente; este registro es best-effort y no revierte la operación comercial si falla la escritura de auditoría. Los rechazos de permisos siguen teniendo su evento específico.
+- Inspección de solo lectura de configuración R2 el 2026-12-09: el bucket `perfumeria-jb-assets` no tiene dominios personalizados ni dominio administrado `r2.dev` habilitado. No se realizaron escrituras de objetos.
+- Pruebas añadidas: cifrado/privacidad del objeto, restauración correcta, clave incorrecta, huella de esquema distinta, rechazo de RLS/FK externo, rollback ante fallo de inserción, transición y registro automatizado. Product Image Framing y API smoke fueron SUCCESS en el SHA previo `21d884a86e9fc5e059a724012312b93267ac06d0`; **la certificación JB Expert QA del HEAD actual sigue pendiente**.
+- Migraciones `0027` y `0031` continúan versionadas y **NO aplicadas a Neon**. No hubo merge, deploy, cambios de bindings/secrets ni escrituras en Neon/R2.
+- **Estado: Bloque 14 implementado en rama de trabajo; certificación integral pendiente.** Este checkpoint supersede las notas anteriores que describían la bitácora de respaldo como exclusivamente manual, pero no equivale a certificación ni a activación productiva.
