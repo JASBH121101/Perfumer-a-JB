@@ -7,6 +7,7 @@ let zones = [];
 let carriers = [];
 let bound = false;
 let loadPromise = null;
+let loadSequence = 0;
 
 const el = (tag, text = "", className = "") => {
   const item = document.createElement(tag);
@@ -114,23 +115,28 @@ function render() {
   refreshQuoteSelectors();
 }
 async function load({ force = false } = {}) {
-  if (loadPromise) {
-    const activeLoad = loadPromise;
-    await activeLoad;
-    if (!force) return;
-  }
+  if (loadPromise && !force) return loadPromise;
+  const sequence = ++loadSequence;
   const operation = (async () => {
     try {
       const [zoneResult, carrierResult] = await Promise.all([
         request("/api/admin/delivery-zones"),
         request("/api/admin/delivery-carriers"),
       ]);
-      zones = Array.isArray(zoneResult.zones) ? zoneResult.zones : [];
-      carriers = Array.isArray(carrierResult.carriers) ? carrierResult.carriers : [];
-      render();
-      return { zones, carriers };
+      const nextZones = Array.isArray(zoneResult.zones) ? zoneResult.zones : [];
+      const nextCarriers = Array.isArray(carrierResult.carriers) ? carrierResult.carriers : [];
+      // Multiple Admin panels can request a refresh at once. Only the newest
+      // response may replace the in-memory settings and mounted quote selectors.
+      if (sequence === loadSequence) {
+        zones = nextZones;
+        carriers = nextCarriers;
+        render();
+      }
+      return { zones: nextZones, carriers: nextCarriers };
     } catch (error) {
-      setMessage(error?.message || "No se pudo cargar la configuración de entregas.", "error");
+      if (sequence === loadSequence) {
+        setMessage(error?.message || "No se pudo cargar la configuración de entregas.", "error");
+      }
       return null;
     }
   })();
