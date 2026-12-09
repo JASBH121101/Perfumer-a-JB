@@ -199,10 +199,16 @@ export class PostgresCommerceOperationsRepository {
     let currencyCode = "";
     let purchasedItems;
     if (publicOrderId) {
-      const order = await this.first("SELECT id,status,currency_code,customer_id FROM public_orders WHERE id=?", [publicOrderId]);
+      const order = await this.first("SELECT id,status,currency_code,customer_phone,customer_email FROM public_orders WHERE id=?", [publicOrderId]);
       if (!order) throw new TypeError("El pedido público no existe");
       if (!["delivered","completed"].includes(String(order.status))) throw new TypeError("Solo se aceptan devoluciones de pedidos entregados o completados");
-      customerId = order.customer_id == null ? customerId : String(order.customer_id);
+      if (!customerId && (order.customer_phone || order.customer_email)) {
+        const customer = await this.first(
+          "SELECT id FROM customers WHERE is_active=1 AND ((?<>'' AND phone=?) OR (?<>'' AND lower(email)=lower(?))) ORDER BY created_at,id LIMIT 1",
+          [String(order.customer_phone ?? ""),String(order.customer_phone ?? ""),String(order.customer_email ?? ""),String(order.customer_email ?? "")]
+        );
+        customerId = customer?.id == null ? null : String(customer.id);
+      }
       currencyCode = String(order.currency_code);
       purchasedItems = await this.all(
         "SELECT product_id,product_name_snapshot AS product_name,quantity FROM public_order_items WHERE order_id=? ORDER BY id",
