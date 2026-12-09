@@ -349,8 +349,9 @@ export function initializeCustomerAccountUI({ apiRoot, apiConfigured = true } = 
         } else {
           for (const review of reviews) {
             const card = makeElement("article", "customer-review-card");
+            const rating = Math.max(0, Math.min(5, Number(review.rating) || 0));
             card.append(
-              makeElement("div", "customer-review-rating", "★".repeat(Math.max(0, Math.min(5, Number(review.rating) || 0))),
+              makeElement("div", "customer-review-rating", "★".repeat(rating)),
               makeElement("strong", "", review.title || "Opinión de cliente"),
               makeElement("p", "", review.body || ""),
               makeElement("span", "customer-account-muted", review.customerName || "Cliente"),
