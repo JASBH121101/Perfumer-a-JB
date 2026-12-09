@@ -1737,6 +1737,15 @@ export class PostgresCatalogRepository {
         WHERE products.id = removed.product_id AND removed.stock_deducted = 1
         RETURNING products.id, products.name, products.stock_quantity
       ),
+      location_restored AS (
+        UPDATE inventory_location_stock s
+        SET quantity=s.quantity+removed.quantity,updated_at=?
+        FROM removed
+        WHERE s.product_id=removed.product_id
+          AND s.warehouse_id=(SELECT id FROM warehouses WHERE is_active=TRUE ORDER BY is_primary DESC,id LIMIT 1)
+          AND removed.stock_deducted=1
+        RETURNING s.product_id
+      ),
       movement AS (
         INSERT INTO inventory_stock_movements
           (id, product_id, product_name, movement_type, quantity_change,
@@ -1746,11 +1755,13 @@ export class PostgresCatalogRepository {
           'Reintegro por anulación de venta', ?, ?
         FROM restored
         JOIN removed ON removed.product_id = restored.id
+        JOIN location_restored l ON l.product_id=restored.id
         RETURNING id
       )
       SELECT COUNT(*)::integer AS deleted_count FROM removed
     `, [
       String(saleId),
+      now,
       "stock-sale-reversal-" + globalThis.crypto.randomUUID(),
       String(saleId),
       now,
@@ -2130,6 +2141,17 @@ export class PostgresCatalogRepository {
         WHERE p.id = i.product_id
         RETURNING p.id, p.name, p.stock_quantity, i.quantity, i.movement_id
       ),
+      location_updated AS (
+        INSERT INTO inventory_location_stock(warehouse_id,product_id,quantity,reserved_quantity,updated_at)
+        SELECT primary_warehouse.id,u.id,u.quantity,0,?
+        FROM updated_products u
+        CROSS JOIN LATERAL (
+          SELECT id FROM warehouses WHERE is_active=TRUE ORDER BY is_primary DESC,id LIMIT 1
+        ) primary_warehouse
+        ON CONFLICT(warehouse_id,product_id) DO UPDATE
+          SET quantity=inventory_location_stock.quantity+EXCLUDED.quantity,updated_at=EXCLUDED.updated_at
+        RETURNING product_id
+      ),
       inserted_movements AS (
         INSERT INTO inventory_stock_movements
           (id, product_id, product_name, movement_type, quantity_change,
@@ -2138,13 +2160,14 @@ export class PostgresCatalogRepository {
           u.stock_quantity - u.quantity, u.stock_quantity,
           ?, o.id, ?
         FROM updated_products u
+        JOIN location_updated l ON l.product_id=u.id
         CROSS JOIN received_order o
         RETURNING id
       )
       SELECT id FROM received_order
     `, [
       receipt.receivedAt, now, String(orderId), JSON.stringify(movementPayload),
-      now, receipt.movementReason, now,
+      now, now, receipt.movementReason, now,
     ]);
     if (!received?.id) return null;
     return (await this.listPurchases({ limit: 200 }))
