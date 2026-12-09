@@ -1662,3 +1662,13 @@ Sobre el HEAD de código `c9a3565d272df3b150ff768dd2144c34b5c7977b`, JB Expert Q
 - **Estado:** recertificación automática pendiente de resultado. No marcar Bloque 10 como certificado hasta que JB Expert QA finalice en SUCCESS.
 - El Bloque 9 está certificado en su rama mediante run `48294466375` (HEAD `caf9dd328504874eb237ef7ae88cbbbbf80c5b18`). La PR #241 conserva su base en la rama del Bloque 9; antes de crear el Bloque 11 se debe confirmar que la corrección de ese bloque forma parte de la línea de trabajo.
 - Sin merge, sin deploy, sin migraciones ejecutadas en Neon, sin escrituras R2 y sin cambios a `main`.
+
+
+#### CHECKPOINT — Bloque 10 / sincronización del fix certificado del Bloque 9 — 2026-12-09
+
+- Se detectó que la rama del Bloque 10 aún contenía la versión anterior de `public/assets/admin-delivery-settings.js`, mientras la rama del Bloque 9 ya incorporaba y certificaba la persistencia de la zona y el operador seleccionados.
+- Comparación del ancestro del Bloque 10 (`f83b4c4c7e9f1b6ad14725d70a6cc63c70f5a5db`) contra el HEAD certificado del Bloque 9 (`caf9dd328504874eb237ef7ae88cbbbbf80c5b18`): un único archivo cambiado, `public/assets/admin-delivery-settings.js` (+37 líneas).
+- Se sincronizó ese archivo exacto en la rama del Bloque 10, sin modificar otras rutas ni alterar el comportamiento certificado. El contenido ahora incluye `selectedQuoteZoneId` y `selectedQuoteCarrierId`.
+- Commit de sincronización: `7985babd14c1cacd1e9feb108a1217fd0f87863e`.
+- La ejecución anterior de QA sobre el HEAD previo no se utilizará como certificación final. Es obligatorio revisar la nueva ejecución sobre el árbol combinado y reparar solo los jobs que fallen.
+- Sin merge, deploy, aplicación de migraciones a Neon, escrituras R2 ni cambios a `main`.
