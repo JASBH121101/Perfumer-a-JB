@@ -1650,3 +1650,15 @@ Sobre el HEAD de código `c9a3565d272df3b150ff768dd2144c34b5c7977b`, JB Expert Q
 - Jobs independientes de dependencias y smoke de API pasaron. La recertificación de contratos, Product Image Framing y QA integral queda pendiente en el nuevo HEAD.
 - Política de base: Block9 `f83b4c4c7e9f1b6ad14725d70a6cc63c70f5a5db`; B10 scope solo analítica de pedidos y posventa.
 - Migración `0026_storefront_after_sales_policy.sql` permanece versionada sin aplicación a Neon. Sin merge/deploy/R2/main.
+
+
+#### CHECKPOINT — Bloque 10 / corrección aislada de contrato PWA — 2026-12-09
+
+- PR #241 / rama `feature/tienda-jb-block-10-funnel-support-after-sales`.
+- La certificación previa sobre HEAD `a5f30e0a46981f675aee71ce21c226244abff79d` falló únicamente en `tests/admin-compact-organization.test.mjs`: una aserción aún esperaba `perfumeria-jb-admin-shell-v74`, mientras que el Service Worker y la precarga del módulo de posventa ya están correctamente en `v75`.
+- Auditoría de dependencias: SUCCESS. El job principal registró 870 pruebas aprobadas y 1 fallo, correspondiente exclusivamente a esa aserción obsoleta.
+- Corrección aplicada: actualizar esa aserción de `v74` a `v75`, sin cambiar implementación ni relajar cobertura.
+- Commit de corrección: `aca6d6bf137a1dc160c1db4e915d8caf32eaf461`.
+- **Estado:** recertificación automática pendiente de resultado. No marcar Bloque 10 como certificado hasta que JB Expert QA finalice en SUCCESS.
+- El Bloque 9 está certificado en su rama mediante run `48294466375` (HEAD `caf9dd328504874eb237ef7ae88cbbbbf80c5b18`). La PR #241 conserva su base en la rama del Bloque 9; antes de crear el Bloque 11 se debe confirmar que la corrección de ese bloque forma parte de la línea de trabajo.
+- Sin merge, sin deploy, sin migraciones ejecutadas en Neon, sin escrituras R2 y sin cambios a `main`.
