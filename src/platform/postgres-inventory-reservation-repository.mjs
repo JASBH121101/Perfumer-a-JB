@@ -162,7 +162,12 @@ export class PostgresInventoryReservationRepository {
     const statements = [
       makeStatement(this.db, "SELECT id, status FROM public_orders WHERE id = ? FOR UPDATE", [order]),
       makeStatement(this.db,
-        "SELECT p.id FROM products p WHERE p.id IN (SELECT product_id FROM public_order_items WHERE order_id = ? AND product_id IS NOT NULL) ORDER BY p.id FOR UPDATE",
+        "SELECT p.id FROM products p WHERE p.id IN (" +
+        "SELECT product_id FROM public_order_items WHERE order_id = ? AND product_id IS NOT NULL " +
+        "UNION SELECT component_link.component_product_id FROM public_order_items order_item " +
+        "JOIN product_bundles bundle ON bundle.bundle_product_id=order_item.product_id AND bundle.is_active=TRUE " +
+        "JOIN product_bundle_components component_link ON component_link.bundle_id=bundle.id " +
+        "WHERE order_item.order_id = ?) ORDER BY p.id FOR UPDATE",
         [order]),
       makeStatement(this.db,
         "SELECT id, idempotency_key, status, expires_at FROM inventory_reservations WHERE order_id = ? FOR UPDATE",
@@ -178,7 +183,18 @@ export class PostgresInventoryReservationRepository {
           orderEvent.actor.id, orderEvent.reason, JSON.stringify(orderEvent.metadata), orderEvent.createdAt,
           order, now, orderEvent.sequence]),
       makeStatement(this.db,
-        "WITH order_lines AS (SELECT product_id, SUM(quantity)::integer AS quantity FROM public_order_items WHERE order_id = ? GROUP BY product_id), " +
+        "WITH requested_lines AS (SELECT product_id, SUM(quantity)::integer AS quantity FROM public_order_items WHERE order_id = ? AND product_id IS NOT NULL GROUP BY product_id), " +
+        "expanded_lines AS (" +
+        "SELECT requested.product_id, parent.name AS product_name_snapshot, parent.sku AS sku_snapshot, requested.quantity " +
+        "FROM requested_lines requested JOIN products parent ON parent.id=requested.product_id " +
+        "WHERE NOT EXISTS (SELECT 1 FROM product_bundles bundle WHERE bundle.bundle_product_id=requested.product_id AND bundle.is_active=TRUE) " +
+        "UNION ALL " +
+        "SELECT component_link.component_product_id, component.name AS product_name_snapshot, component.sku AS sku_snapshot, " +
+        "(requested.quantity * component_link.quantity)::integer AS quantity " +
+        "FROM requested_lines requested JOIN product_bundles bundle ON bundle.bundle_product_id=requested.product_id AND bundle.is_active=TRUE " +
+        "JOIN product_bundle_components component_link ON component_link.bundle_id=bundle.id " +
+        "JOIN products component ON component.id=component_link.component_product_id), " +
+        "order_lines AS (SELECT product_id, MAX(product_name_snapshot) AS product_name_snapshot, MAX(sku_snapshot) AS sku_snapshot, SUM(quantity)::integer AS quantity FROM expanded_lines GROUP BY product_id), " +
         "availability AS (SELECT l.product_id, l.quantity, p.id AS existing_product_id, COALESCE(p.stock_quantity, 0) - " +
         "COALESCE((SELECT SUM(ri.quantity) FROM inventory_reservation_items ri JOIN inventory_reservations active_r ON active_r.id = ri.reservation_id " +
         "WHERE ri.product_id = l.product_id AND active_r.status = 'active'), 0) AS available_quantity " +
@@ -190,12 +206,24 @@ export class PostgresInventoryReservationRepository {
         "ON CONFLICT DO NOTHING RETURNING id",
         [order, reservationId, request.idempotencyKey, reason, now, now, order]),
       makeStatement(this.db,
+        "WITH requested_lines AS (SELECT product_id, SUM(quantity)::integer AS quantity FROM public_order_items WHERE order_id = ? AND product_id IS NOT NULL GROUP BY product_id), " +
+        "expanded_lines AS (" +
+        "SELECT requested.product_id, parent.name AS product_name_snapshot, parent.sku AS sku_snapshot, requested.quantity " +
+        "FROM requested_lines requested JOIN products parent ON parent.id=requested.product_id " +
+        "WHERE NOT EXISTS (SELECT 1 FROM product_bundles bundle WHERE bundle.bundle_product_id=requested.product_id AND bundle.is_active=TRUE) " +
+        "UNION ALL " +
+        "SELECT component_link.component_product_id, component.name AS product_name_snapshot, component.sku AS sku_snapshot, " +
+        "(requested.quantity * component_link.quantity)::integer AS quantity " +
+        "FROM requested_lines requested JOIN product_bundles bundle ON bundle.bundle_product_id=requested.product_id AND bundle.is_active=TRUE " +
+        "JOIN product_bundle_components component_link ON component_link.bundle_id=bundle.id " +
+        "JOIN products component ON component.id=component_link.component_product_id), " +
+        "order_lines AS (SELECT product_id, MAX(product_name_snapshot) AS product_name_snapshot, MAX(sku_snapshot) AS sku_snapshot, SUM(quantity)::integer AS quantity FROM expanded_lines GROUP BY product_id) " +
         "INSERT INTO inventory_reservation_items (id, reservation_id, product_id, product_name_snapshot, sku_snapshot, quantity, created_at) " +
-        "SELECT 'reservation-item-' || md5(r.id || ':' || oi.product_id), r.id, oi.product_id, oi.product_name_snapshot, oi.sku_snapshot, SUM(oi.quantity)::integer, ? " +
-        "FROM inventory_reservations r JOIN public_order_items oi ON oi.order_id = r.order_id WHERE r.order_id = ? " +
+        "SELECT 'reservation-item-' || md5(r.id || ':' || order_lines.product_id), r.id, order_lines.product_id, order_lines.product_name_snapshot, order_lines.sku_snapshot, order_lines.quantity, ? " +
+        "FROM inventory_reservations r CROSS JOIN order_lines WHERE r.order_id = ? " +
         "AND NOT EXISTS (SELECT 1 FROM inventory_reservation_items existing_i WHERE existing_i.reservation_id = r.id) " +
-        "GROUP BY r.id, oi.product_id, oi.product_name_snapshot, oi.sku_snapshot ON CONFLICT (reservation_id, product_id) DO NOTHING RETURNING product_id",
-        [now, order]),
+        "ON CONFLICT (reservation_id, product_id) DO NOTHING RETURNING product_id",
+        [order, now, order]),
       makeStatement(this.db,
         "INSERT INTO inventory_reservation_events (id, reservation_id, sequence, event_type, from_status, to_status, actor_type, actor_id, reason, metadata_json, created_at) " +
         "SELECT ?, r.id, 1, 'created', NULL, 'active', 'admin', ?, ?, jsonb_build_object('manualReleaseRequired', true), ? " +
