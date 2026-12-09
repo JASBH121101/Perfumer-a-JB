@@ -2037,5 +2037,5 @@ Para integrar la secuencia reciente 10→14, el orden es **#241 → #244 → #24
 
 **Protecciones respetadas:** no se modificó `main`; no se fusionaron PR; no se desplegó; no se aplicaron migraciones; no se escribieron datos en Neon/R2; no se cambiaron secretos ni bindings.
 
-**Conclusión:** el trabajo de implementación y QA de los Bloques 11→14 está cerrado y certificado en las ramas secuenciales. No queda otro bloque de código pendiente dentro de ese alcance. Lo pendiente es el proceso controlado de integración y activación productiva (fusiones, migraciones, despliegue) y, específicamente para respaldos, la configuración de `BACKUP_ENCRYPTION_KEY`.
+**Conclusión:** el trabajo de implementación y QA de los Bloques 10→14 está cerrado y certificado en las ramas secuenciales. No queda otro bloque de código pendiente dentro de ese alcance. Lo pendiente es el proceso controlado de integración y activación productiva (fusiones, migraciones, despliegue) y, específicamente para respaldos, la configuración de `BACKUP_ENCRYPTION_KEY`.
 
