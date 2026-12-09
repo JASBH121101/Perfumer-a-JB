@@ -1,14 +1,14 @@
 {
   "id": "/admin/",
-  "name": "Perfumería JB — Administración",
-  "short_name": "Perfumería JB",
-  "description": "Panel administrativo de Perfumería JB",
+  "name": "JB — Administración",
+  "short_name": "JB Admin",
+  "description": "Panel administrativo de la tienda JB",
   "start_url": "/admin/?source=pwa",
   "scope": "/admin/",
   "display": "standalone",
   "orientation": "any",
-  "theme_color": "#171411",
-  "background_color": "#f6f2ec",
+  "theme_color": "#0F0E0C",
+  "background_color": "#151412",
   "icons": [
     {
       "src": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMAAAADAAgMAAAAvsoSUAAAADFBMVEUXFBHgwYm3kVcAAAC37R1vAAAAo0lEQVR42u3ZvQ6DIBSG4Q8jS6+OBedeHyxeXZezOLj4Qxuaoon2/RaTc3xiQiCgSoS0iZsvqeLWQZLUffuEOwBSNZdisWyjfNgWfRj+dC4BAK1An6X0ei5LyzWYVyvOIsMKAAAAgOvscZ/bkVMlANB0xUUp29s2p0oAAAAAXBY4ScnGwr7Gt0oA4KD3OMuFzr74CAwrAPAbILUnAfEHnJCTMgFWEBfeemlvRAAAAABJRU5ErkJggg==",
