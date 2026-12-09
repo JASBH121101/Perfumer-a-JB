@@ -1834,7 +1834,7 @@ body[data-storefront-template="luxury"] #open-order-dialog{
 }
 @media(min-width:901px){
   .advisor-fab{
-    right:18px;
-    left:auto;
+    right:auto;
+    left:8px;
   }
 }
