@@ -98,6 +98,18 @@ export function permissionForAdminRoute(pathname, method = "GET") {
       /^\/api\/admin\/payments\/reconciliation$/u.test(path)) {
     return "sales." + (String(method).toUpperCase() === "GET" ? "read" : "write");
   }
+  if (/^\\/api\\/admin\\/purchases\\/[^/]+\\/receive$/u.test(path) && String(method).toUpperCase() === "POST") {
+    return "inventory.write";
+  }
+  if (/^\\/api\\/admin\\/purchases\\/[^/]+\\/payments$/u.test(path)) {
+    return "settings." + (String(method).toUpperCase() === "GET" ? "read" : "write");
+  }
+  if (path === "/api/admin/purchases") {
+    return String(method).toUpperCase() === "GET" ? "inventory.read" : "settings.write";
+  }
+  if (/^\\/api\\/admin\\/suppliers(?:\\/|$)/u.test(path)) {
+    return String(method).toUpperCase() === "GET" ? "settings.read" : "settings.write";
+  }
   if (/^\/api\/admin\/after-sales-policy(?:\/|$)/u.test(path)) {
     return "settings." + (String(method).toUpperCase() === "GET" ? "read" : "write");
   }
