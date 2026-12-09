@@ -1476,3 +1476,6 @@ Sobre el HEAD de código `c9a3565d272df3b150ff768dd2144c34b5c7977b`, JB Expert Q
 - La suite no se declara aprobada todavía. Esperar la nueva ejecución del job principal y comprobar que Node contracts, Worker dry-run y los pasos visuales/funcionales restantes terminan. Si aparece otro fallo, corregir solo su causa y repetir la suite afectada.
 
 **Protecciones:** PR #240 sigue en draft, sin merge. Migración `0025` no aplicada a Neon; sin despliegue, escrituras en Neon/R2, cambios de `main`, secretos ni bindings.
+
+- **Revisión del segundo intento:** el run `48201046306` volvió a fallar en la misma prueba de convención de fechas, aunque el formulario propio del Bloque 9 ya usaba DD/MM/AAAA. La inspección del HTML completo encontró un panel de conciliación duplicado con IDs distintos y dos controles `type="date"` sin integración; ese bloque duplicado era el que mantenía viva la regresión.
+- **Reparación adicional:** se eliminó el panel duplicado y se conservó una única conciliación conectada al endpoint, usando los controles Admin segmentados y compartidos. Commit: `7f02594`. La nueva ejecución debe confirmar que no quedan controles nativos de fecha ni listeners huérfanos.
