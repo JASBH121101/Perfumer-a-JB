@@ -186,7 +186,7 @@ Actualizar este documento al iniciar un bloque, después de avances sustanciales
 | 7 | Bandeja administrativa y gestión del ciclo de pedidos | **CERTIFICADO** — [PR #237](https://github.com/JASBH121101/Perfumer-a-JB/pull/237), HEAD `fc15ddc61fea713b5fdce7f46582e16588e6dd85`; JB Expert QA push `48184153953` y PR `48184169102`, API smoke `48184169105` y Product Image Framing `48184169143`: SUCCESS |
 | 8 | Entregas, zonas, costos configurables y seguimiento | **CERTIFICADO** — PR #239, código `a06e3fbd6154649133f76a18ce5d0ce7d57b5d60`; JB Expert QA push run `48198180096`, Product Image Framing `48198190621` y Production API smoke `48198190614`: SUCCESS |
 | 9 | Registro de pagos, conciliación y comprobantes | IMPLEMENTACIÓN EN CURSO — QA PENDIENTE |
-| 10 | Analítica del embudo, atención y políticas posventa | Pendiente |
+| 10 | Analítica del embudo, atención y políticas posventa | IMPLEMENTACIÓN EN CURSO — QA PENDIENTE |
 | 11 | Roles, permisos y auditoría de personal | Pendiente |
 | 12 | Evaluación de cuentas de clientes, reseñas, favoritos y promociones avanzadas | Pendiente |
 | 13 | Alcance por definir en la planificación vigente de 14 bloques | Pendiente de documentar |
@@ -1479,3 +1479,26 @@ Sobre el HEAD de código `c9a3565d272df3b150ff768dd2144c34b5c7977b`, JB Expert Q
 
 - **Revisión del segundo intento:** el run `48201046306` volvió a fallar en la misma prueba de convención de fechas, aunque el formulario propio del Bloque 9 ya usaba DD/MM/AAAA. La inspección del HTML completo encontró un panel de conciliación duplicado con IDs distintos y dos controles `type="date"` sin integración; ese bloque duplicado era el que mantenía viva la regresión.
 - **Reparación adicional:** se eliminó el panel duplicado y se conservó una única conciliación conectada al endpoint, usando los controles Admin segmentados y compartidos. Commit: `7f02594`. La nueva ejecución debe confirmar que no quedan controles nativos de fecha ni listeners huérfanos.
+
+#### CHECKPOINT — Bloque 10 / embudo de pedidos, tiempos de atención y políticas posventa — 2026-12-09
+
+**Estado:** IMPLEMENTACIÓN AVANZADA; QA Y CERTIFICACIÓN PENDIENTES. Rama: `feature/tienda-jb-block-10-funnel-support-after-sales`, encadenada sobre el HEAD de código del Bloque 9 `d4c5c000d0949c397e790a9005d84a9b6c01099b`. No se declara certificado el Bloque 9 ni el Bloque 10.
+
+**Analítica y atención implementadas:**
+- `src/platform/postgres-analytics-repository.mjs`: consulta de solicitudes de pedidos en línea, aceptados, completados, cancelados/rechazados y solicitudes pendientes de primera respuesta; calcula promedio y mediana del tiempo entre creación del pedido y primer evento administrativo.
+- La conversión se presenta como etapas separadas (solicitud → aceptación → finalización), con tasas calculadas sobre las solicitudes del período. Los clics a WhatsApp siguen sin contarse como ventas.
+- `public/admin/index.html`, `public/assets/jb-analytics-admin.js` y `public/assets/styles.css`: nuevo panel de conversión de pedidos y métricas de primera respuesta, integrado en JB Analytics y con diseño responsive.
+- `tests/postgres-analytics-repository.test.mjs` y `tests/analytics-client-contract.test.mjs`: contratos iniciales para agregados, tasas, consultas de primer contacto y panel Admin.
+
+**Políticas posventa implementadas:**
+- `src/domain/after-sales-policy.mjs`: normaliza plazos opcionales de 1–365 días, límites de texto y publicación explícita; no inventa condiciones legales ni publica borradores.
+- `migrations/0026_storefront_after_sales_policy.sql`: almacenamiento singleton para devolución, cambio, garantía, instrucciones de contacto y estado de publicación. Solo versionada; NO aplicada a Neon.
+- `src/platform/postgres-after-sales-policy-repository.mjs`: lectura privada Admin, lectura pública exclusivamente cuando está publicada y guardado con actor/timestamp.
+- `src/worker/index.mjs`: endpoints Admin GET/PUT protegidos por sesión y same-origin para escritura; endpoint público GET devuelve solo política publicada.
+- `public/admin/index.html`, `public/assets/admin-after-sales-policy.js`: formulario Admin para configurar y publicar condiciones.
+- `public/politicas-posventa.html`, `public/assets/after-sales-policy-public.js`, enlace en el footer y estilos responsive: página pública que renderiza contenido usando nodos y `textContent`, sin inyectar HTML arbitrario.
+- `tests/after-sales-policy.test.mjs`: contratos de validación, persistencia, migración, separación Admin/público y render seguro.
+
+**Pendiente obligatorio:** ejecutar Node contracts, Worker dry-run, JB Expert QA, responsive/accessibility y auditoría funcional; verificar consulta de tiempos contra el esquema real de pedidos; corregir solo fallos localizados y repetir el job/step afectado. No certificar por implementación solamente.
+
+**Protecciones:** migraciones `0025` y `0026` permanecen sin aplicar a Neon; no se realizaron escrituras en Neon/R2, no se modificó `main`, no se desplegó y no se activaron servicios con costo. El bloque 10 se mantiene en rama y no se fusiona.
