@@ -161,3 +161,13 @@ export function checkPublicAnalyticsRateLimit(request, env) {
     scope: "analytics-ingest",
   });
 }
+
+
+/** Separate low-volume budget for persisted storefront order requests. */
+export function checkPublicOrderRateLimit(request, env) {
+  return checkPublicRateLimit(request, env, {
+    bindingName: "CATALOG_RATE_LIMIT",
+    namespace: "perfumeria-jb-public",
+    scope: "public-order-create",
+  });
+}

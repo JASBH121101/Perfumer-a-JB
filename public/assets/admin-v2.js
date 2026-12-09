@@ -119,6 +119,7 @@ const productTypes = {
   "general-products":["physical_product","clothing","cosmetic","accessory","electronics","home_goods","footwear"]
 };
 let data = { products:[], categories:[], currencies:[], productTemplates:[], settings:{} };
+let canReadFinancialData = false;
 let customers = [];
 let customersLoaded = false;
 let customersLoadingPromise = null;
@@ -186,7 +187,7 @@ function renderRememberControls() {
   if (loginControl) loginControl.checked = enabled;
   if (settingsControl) settingsControl.checked = enabled;
 }
-function showDashboard() { $("#setup-panel").hidden=true; $("#login-panel").hidden=true; $("#dashboard").hidden=false; renderRememberControls(); }
+function showDashboard() { $("#setup-panel").hidden=true; $("#login-panel").hidden=true; $("#dashboard").hidden=false; renderRememberControls(); $("#dashboard").dispatchEvent(new CustomEvent("jb:admin-session-ready")); }
 function showLogin() { $("#setup-panel").hidden=true; $("#login-panel").hidden=false; $("#dashboard").hidden=true; renderRememberControls(); }
 function showSetup() { $("#setup-panel").hidden=false; $("#login-panel").hidden=true; $("#dashboard").hidden=true; }
 async function checkSetup() {
@@ -517,10 +518,10 @@ function renderCurrencySettings() {
 }
 function renderStorefrontSettings() {
   const settings = data.settings?.storefront || {
-    template: "classic", campaignId: "none", customCampaignName: "",
+    template: "luxury", campaignId: "none", customCampaignName: "",
     campaignEnabled: false, startsAt: null, endsAt: null,
   };
-  $("#storefront-template").value = settings.template || "classic";
+  $("#storefront-template").value = settings.template || "luxury";
   $("#storefront-campaign").value = settings.campaignId || "none";
   $("#storefront-custom-campaign-name").value = settings.customCampaignName || "";
   $("#storefront-campaign-enabled").checked = settings.campaignEnabled === true;
@@ -531,6 +532,8 @@ function renderStorefrontSettings() {
 async function refresh() {
   const result=await api("/api/admin/bootstrap-data");
   data=result;
+  canReadFinancialData=result.canReadFinancialData===true;
+  document.querySelectorAll("[data-financial-only]").forEach(element=>{element.hidden=!canReadFinancialData;});
   renderProducts(); renderCategories(); renderPdfFilters(); renderContactsAdmin(); renderStats(); renderInventorySummary(); renderInventoryTypeChart(); renderInventoryAudienceChart(); renderInventoryCapitalChart(); syncDashboardInsightsVisibility(); renderInventoryStockAlerts(); renderCatalogSettings(); renderCurrencySettings(); renderStorefrontSettings();
   initializeSalesForm();
   initializeOperatingExpenses();
@@ -1142,8 +1145,9 @@ function renderInventoryCapitalChart() {
   const host = $("#inventory-capital-chart");
   if (!host) return;
 
-  const groups = buildInventoryCapitalByType(data.products);
   const card=host.closest(".inventory-capital-card");
+  if(!canReadFinancialData){host.innerHTML="";if(card)card.hidden=true;return;}
+  const groups = buildInventoryCapitalByType(data.products);
   if (!groups.length) { host.innerHTML=""; if(card)card.hidden=true; return; }
   if(card)card.hidden=false;
 
@@ -1761,7 +1765,7 @@ function handleNewProductClick(event) {
   try {
     openEditor();
   } catch (error) {
-    console.error("[Perfumería JB] No se pudo abrir el formulario de producto:", error);
+    console.error("[JB] No se pudo abrir el formulario de producto:", error);
     const detail = error instanceof Error ? error.message : "Error inesperado.";
     message("#admin-message", "No se pudo abrir el formulario de producto. " + detail, true);
   }
@@ -1960,7 +1964,7 @@ async function generateCatalogPdf({ printImmediately = false, design = {} } = {}
     return;
   }
   printWindow.document.open();
-  printWindow.document.write('<!doctype html><html lang="es"><meta charset="utf-8"><title>Preparando catálogo</title><body style="font:16px Arial,sans-serif;padding:24px;color:#251e18"><h1 style="font-size:22px">Preparando el catálogo de Perfumería JB…</h1><p>Estamos cargando los productos y las fotografías.</p></body></html>');
+  printWindow.document.write('<!doctype html><html lang="es"><meta charset="utf-8"><title>Preparando catálogo</title><body style="font:16px Arial,sans-serif;padding:24px;color:#251e18"><h1 style="font-size:22px">Preparando el catálogo de JB…</h1><p>Estamos cargando los productos y las fotografías.</p></body></html>');
   printWindow.document.close();
   const showPreviewError = error => {
     if (printWindow.closed) return;
@@ -1972,7 +1976,7 @@ async function generateCatalogPdf({ printImmediately = false, design = {} } = {}
     const description = printWindow.document.createElement("p");
     description.textContent = detail;
     const hint = printWindow.document.createElement("p");
-    hint.textContent = "Cerrá esta ventana y volvé a intentar generar el catálogo desde Perfumería JB.";
+    hint.textContent = "Cerrá esta ventana y volvé a intentar generar el catálogo desde JB.";
     const close = printWindow.document.createElement("button");
     close.type = "button";
     close.textContent = "Cerrar";
@@ -2009,7 +2013,7 @@ async function generateCatalogPdf({ printImmediately = false, design = {} } = {}
     }[filters.productType] || filters.productType),
     selectedCategory ? "Categoría: " + selectedCategory.name : "",
   ].filter(Boolean);
-  const officialLogoUrl = new URL("/assets/logo-perfumeria-jb.svg", location.origin).href;
+  const officialLogoUrl = new URL("/assets/logo-jb-mark.svg", location.origin).href;
   let html;
   try {
     html = buildCatalogPdfHtml({
@@ -2108,7 +2112,7 @@ async function generateCatalogPdf({ printImmediately = false, design = {} } = {}
 }
 function readPdfDesignOptions() {
   return {
-    templateId: $("#pdf-template")?.value || "classic",
+    templateId: $("#pdf-template")?.value || "luxury",
     campaignId: $("#pdf-campaign")?.value || "none",
     customCampaignName: $("#pdf-custom-campaign-name")?.value || "",
   };
@@ -2635,7 +2639,7 @@ async function refreshCreditPortfolio() {
 }
 function renderCreditPaymentHistory(payments) {
   const list=$("#credit-payment-history");if(!list)return;
-  const methodLabels={cash:"Efectivo",transfer:"Transferencia",card:"Tarjeta",other:"Otro"};
+  const methodLabels={transfer:"Transferencia",cash:"Efectivo",cash_on_delivery:"Contraentrega",card:"Tarjeta (registro histórico)",other:"Otro (registro histórico)"};
   const kindLabels={initial:"Prima inicial",installment:"Abono"};
   list.innerHTML=payments.map(payment=>{
     const applied=payment.appliedCurrency&&payment.appliedCurrency!==payment.currency
@@ -2743,7 +2747,7 @@ function renderCustomerProfile(orders) {
       try{
         const result=await api("/api/admin/sales/orders/"+encodeURIComponent(details.dataset.customerOrderPayments)+"/payments");
         const rows=Array.isArray(result.payments)?result.payments:[];
-        const method={cash:"Efectivo",transfer:"Transferencia",card:"Tarjeta",other:"Otro"};
+        const method={transfer:"Transferencia",cash:"Efectivo",cash_on_delivery:"Contraentrega",card:"Tarjeta (registro histórico)",other:"Otro (registro histórico)"};
         const kind={initial:"Prima inicial",installment:"Abono"};
         if(list)list.innerHTML=rows.map(payment=>{
           const applied=payment.appliedCurrency&&payment.appliedCurrency!==payment.currency
@@ -2904,7 +2908,7 @@ function comboDiscountForCart(items,currency) {
   return Math.min(subtotal,Math.floor(units/3)*200+(units%3===2?100:0));
 }
 const SALE_PAYMENT_METHODS = Object.freeze([
-  ["cash", "Efectivo"], ["transfer", "Transferencia"], ["card", "Tarjeta"], ["other", "Otro"]
+  ["transfer", "Transferencia"], ["cash", "Efectivo"], ["cash_on_delivery", "Contraentrega"]
 ]);
 function salePaymentMethodOptions(selected = "cash", prefix = "sale") {
   return SALE_PAYMENT_METHODS.map(([value,label]) =>

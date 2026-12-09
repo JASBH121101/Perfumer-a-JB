@@ -1,4 +1,4 @@
-const CACHE_NAME="perfumeria-jb-admin-shell-v72";
+const CACHE_NAME="perfumeria-jb-admin-shell-v79";
 const OFFLINE_PAGE="/admin/offline.html";
 const STATIC_ASSETS=[
   OFFLINE_PAGE,
@@ -15,6 +15,13 @@ const STATIC_ASSETS=[
   "/assets/jb-analytics-admin.js",
   "/assets/admin-session.js",
   "/assets/admin-date-format.js",
+  "/assets/admin-public-orders.js",
+  "/assets/admin-after-sales-policy.js",
+  "/assets/admin-staff-management.js",
+  "/assets/admin-security-management.js",
+  "/assets/admin-customer-reviews.js",
+  "/assets/admin-commerce-operations.js",
+  "/assets/admin-locations.js",
   "/assets/inventory-metrics.js",
   "/assets/catalog-transfer.js",
   "/assets/catalog-pdf.js",
@@ -27,7 +34,7 @@ const STATIC_ASSETS=[
   "/assets/campaign-templates.js",
   "/assets/admin-pwa-install.js",
   "/assets/runtime-config.js",
-  "/assets/logo-perfumeria-jb.svg",
+  "/assets/logo-jb-mark.svg",
   "/assets/pwa-admin-icon.svg",
   "/assets/pwa-admin-maskable.svg",
   "/assets/pwa-admin-apple-touch-icon.png"

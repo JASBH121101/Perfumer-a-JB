@@ -1,6 +1,7 @@
 function initializeAdminOperationNavigation() {
   const dashboard = document.querySelector("#dashboard");
-  if (!dashboard || dashboard.dataset.operationNavigationInitialized === "true") return;
+  if (!dashboard) return false;
+  if (dashboard.dataset.operationNavigationInitialized === "true") return true;
 
   const modules = ["home", "sales", "expenses", "credits", "pdf", "settings"];
   const panels = new Map(modules.map(key => [
@@ -93,6 +94,19 @@ function initializeAdminOperationNavigation() {
   }
 
   dashboard.dataset.operationNavigationInitialized = "true";
+  return true;
 }
 
-initializeAdminOperationNavigation();
+function bootAdminOperationNavigation() {
+  if (initializeAdminOperationNavigation()) return;
+  const observer = new MutationObserver(() => {
+    if (initializeAdminOperationNavigation()) observer.disconnect();
+  });
+  observer.observe(document.documentElement, { childList: true, subtree: true });
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", bootAdminOperationNavigation, { once: true });
+} else {
+  bootAdminOperationNavigation();
+}

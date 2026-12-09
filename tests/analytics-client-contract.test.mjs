@@ -19,3 +19,13 @@ test("the client validates tracking event details before sending analytics", () 
   assert.match(analyticsClient, /if \(!detail \|\| typeof detail\.type !== "string"\) return;/u);
   assert.match(analyticsClient, /track\(detail\.type/u);
 });
+
+test("Admin analytics exposes online order conversion and first-response service metrics", async () => {
+  const admin = await readFile(new URL("../public/assets/jb-analytics-admin.js", import.meta.url), "utf8");
+  const html = await readFile(new URL("../public/admin/index.html", import.meta.url), "utf8");
+  assert.match(admin, /renderOnlineOrderOperations/u);
+  assert.match(admin, /averageFirstResponseSeconds/u);
+  assert.match(admin, /medianFirstResponseSeconds/u);
+  assert.match(html, /data-jb-analytics-online-funnel/u);
+  assert.match(html, /data-jb-analytics-service-metrics/u);
+});

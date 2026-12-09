@@ -1,9 +1,23 @@
 import { normalizeStorefrontSettings } from "../domain/storefront-settings.mjs";
 import { createCatalogApplication, PurchasePaymentConflictError, PurchaseStateConflictError } from "../application/catalog-application.mjs";
 import { PostgresCatalogRepository } from "../platform/postgres-catalog-repository.mjs";
+import { PostgresInventoryReservationRepository, InventoryReservationConflictError, InventoryReservationStockError } from "../platform/postgres-inventory-reservation-repository.mjs";
+import { PostgresPublicOrderRepository, PublicOrderProductError, PublicOrderConflictError } from "../platform/postgres-public-order-repository.mjs";
+import { PostgresOrderDeliveryRepository, DeliveryConflictError } from "../platform/postgres-order-delivery-repository.mjs";
+import { PostgresPublicOrderPaymentRepository, PublicOrderPaymentConflictError } from "../platform/postgres-public-order-payment-repository.mjs";
+import { PostgresAfterSalesPolicyRepository } from "../platform/postgres-after-sales-policy-repository.mjs";
+import { PostgresCustomerEngagementRepository } from "../platform/postgres-customer-engagement-repository.mjs";
+import { PostgresAdminStaffRepository, AdminStaffConflictError } from "../platform/postgres-admin-staff-repository.mjs";
+import { canAccessAdminRoute, normalizeAdminStaffInput } from "../domain/admin-rbac.mjs";
+import { PostgresAdminSecurityRepository, AdminSecurityConflictError } from "../platform/postgres-admin-security-repository.mjs";
+import { createEncryptedDatabaseBackup, restoreEncryptedDatabaseBackup } from "../platform/database-backup.mjs";
+import { canAccessAdminSecurityRoute, canReadAdminFinancialData, filterAdminBootstrapDataForSession, filterAdminProductForSession, filterAdminPurchaseForSession, filterInventoryIntelligenceForSession } from "../domain/admin-access-control.mjs";
+import { PostgresCommerceOperationsRepository } from "../platform/postgres-commerce-operations-repository.mjs";
+import { PostgresInventoryLocationsRepository, InventoryLocationConflictError, InventoryLocationStockError } from "../platform/postgres-inventory-locations-repository.mjs";
+import { normalizeReviewSubmission, transitionReviewModeration, normalizeCustomerAddress } from "../domain/customer-engagement.mjs";
 import { InventoryStockConflictError } from "../domain/inventory-errors.mjs";
 import { NeonDatabase } from "../platform/neon-database.mjs";
-import { checkOwnerAuthRateLimit, checkPublicCatalogRateLimit, checkPublicAnalyticsRateLimit, checkPublicAdvisorRateLimit, checkPublicMediaRateLimit } from "./security-guard.mjs";
+import { checkOwnerAuthRateLimit, checkPublicCatalogRateLimit, checkPublicAnalyticsRateLimit, checkPublicAdvisorRateLimit, checkPublicMediaRateLimit, checkPublicOrderRateLimit } from "./security-guard.mjs";
 import { normalizeAnalyticsEvent } from "../domain/jb-analytics.mjs";
 import { PostgresAnalyticsRepository } from "../platform/postgres-analytics-repository.mjs";
 import { applyCloudflareWorkerSecurityHeaders } from "../security/jb-security-guard/cloudflare-worker-security-headers.js";
@@ -254,6 +268,82 @@ async function requireAdmin(request, database, now) {
   return session;
 }
 
+const CUSTOMER_SESSION_COOKIE = "jb_customer_session";
+const CUSTOMER_SESSION_TTL_SECONDS = 30 * 24 * 60 * 60;
+
+function randomCustomerSessionToken() {
+  const bytes = crypto.getRandomValues(new Uint8Array(32));
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\+/gu,"-").replace(/\//gu,"_").replace(/=+$/gu,"");
+}
+function readCustomerSessionToken(request) {
+  const authorization = request.headers.get("Authorization") || "";
+  const bearer = authorization.match(/^Bearer ([A-Za-z0-9_-]{32,128})$/u);
+  if (bearer) return bearer[1];
+  const cookie = request.headers.get("Cookie") || "";
+  for (const part of cookie.split(";")) {
+    const index = part.indexOf("=");
+    if (index >= 0 && part.slice(0,index).trim() === CUSTOMER_SESSION_COOKIE) {
+      try { return decodeURIComponent(part.slice(index+1).trim()); } catch { return null; }
+    }
+  }
+  return null;
+}
+function customerSessionCookie(token,maxAge=CUSTOMER_SESSION_TTL_SECONDS) {
+  return CUSTOMER_SESSION_COOKIE+"="+encodeURIComponent(token)+"; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age="+maxAge;
+}
+async function requireCustomer(request,database,now) {
+  const token=readCustomerSessionToken(request);
+  if(!token||token.length>128) throw new HttpError(401,"customer_authentication_required","Iniciá sesión para continuar.");
+  const tokenHash=await sha256Base64Url(token);
+  const session=await new PostgresCustomerEngagementRepository(database,{clock:()=>now}).resolveSession(tokenHash,now);
+  if(!session) throw new HttpError(401,"customer_authentication_required","La sesión de cliente no está activa.");
+  return {...session,sessionToken:token};
+}
+async function issueCustomerSession(repository,account,now) {
+  const token=randomCustomerSessionToken();
+  const tokenHash=await sha256Base64Url(token);
+  const expiresAt=new Date(now.getTime()+CUSTOMER_SESSION_TTL_SECONDS*1000);
+  await repository.createSession({tokenHash,customerId:account.id,expiresAt,now});
+  return {token,expiresAt};
+}
+async function registerCustomerAccount(request,database,now,env) {
+  assertSameOrigin(request,new URL(request.url),env);
+  const body=await readJson(request);
+  const email=String(body.email??"").trim().toLowerCase();
+  const fullName=String(body.fullName??"").trim().replace(/\s+/gu," ");
+  const phone=String(body.phone??"").trim();
+  if(fullName.length<2||fullName.length>120) throw new HttpError(400,"invalid_customer_name","El nombre debe contener entre 2 y 120 caracteres.");
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/u.test(email)||email.length>160) throw new HttpError(400,"invalid_customer_email","El correo electrónico no es válido.");
+  if(body.password!==undefined&&(typeof body.password!=="string"||body.password.length<10||body.password.length>128)) throw new HttpError(400,"invalid_customer_password","La contraseña debe contener entre 10 y 128 caracteres.");
+  if(!body.password) throw new HttpError(400,"invalid_customer_password","Ingresá una contraseña de al menos 10 caracteres.");
+  const repository=new PostgresCustomerEngagementRepository(database,{clock:()=>now});
+  if(await repository.getAccountByEmail(email)) throw new HttpError(409,"customer_account_exists","Ya existe una cuenta con ese correo electrónico.");
+  const app=createCatalogApplication({repository:new PostgresCatalogRepository(database,{clock:()=>now})});
+  const customers=await app.listCustomers();
+  const existing=customers.find(item=>String(item.email??"").toLowerCase()===email);
+  if(existing&&!existing.isActive) throw new HttpError(409,"customer_inactive","La ficha de cliente está inactiva; contactá con atención al cliente.");
+  const customer=existing??await app.saveCustomer({fullName,phone,email,notes:"",isActive:true});
+  const accountId=crypto.randomUUID();
+  const passwordHash=await hashPassword(body.password,requireAuthPepper(env));
+  const account=await repository.createAccount({id:accountId,customerId:customer.id,email,passwordHash,now});
+  const session=await issueCustomerSession(repository,{id:accountId},now);
+  return json({success:true,customer:{id:account.customerId,email:account.email,fullName:account.fullName},sessionToken:session.token},201,{"Set-Cookie":customerSessionCookie(session.token)});
+}
+async function loginCustomerAccount(request,database,now,env) {
+  assertSameOrigin(request,new URL(request.url),env);
+  const body=await readJson(request);
+  const email=String(body.email??"").trim().toLowerCase();
+  const accountRepository=new PostgresCustomerEngagementRepository(database,{clock:()=>now});
+  const account=await accountRepository.getAccountByEmail(email);
+  const password=typeof body.password==="string"?body.password:"";
+  const matches=await verifyPassword(password,account?.passwordHash??DUMMY_PASSWORD_HASH,requireAuthPepper(env));
+  if(!account||!matches) throw new HttpError(401,"invalid_customer_credentials","Correo o contraseña incorrectos.");
+  const session=await issueCustomerSession(accountRepository,{id:account.id},now);
+  return json({success:true,customer:{id:account.customerId,email:account.email,fullName:account.fullName},sessionToken:session.token},200,{"Set-Cookie":customerSessionCookie(session.token)});
+}
+
 async function handlePublicCatalog(url, application) {
   const result = await application.getPublicCatalog({
     filters: {
@@ -269,9 +359,709 @@ async function handlePublicCatalog(url, application) {
   return json({ success: true, ...result });
 }
 
+async function registerAutomatedBackup(securityRepository, snapshot, actor) {
+  let record;
+  try {
+    record = await securityRepository.registerBackup({
+      provider: "cloudflare-r2",
+      reference: snapshot.key,
+    }, { actor, recordedManually: false });
+  } catch (error) {
+    throw error;
+  }
+  await securityRepository.updateBackupStatus(record.id, "succeeded", { actor });
+  return await securityRepository.getBackup(record.id) || {
+    ...record,
+    status: "succeeded",
+    metadata: { recordedManually: false },
+  };
+}
+
+function requireBackupConfiguration(env) {
+  if (!env?.PHOTOS || typeof env.PHOTOS.put !== "function" || typeof env.PHOTOS.get !== "function") {
+    throw new HttpError(503, "backup_storage_unavailable", "El almacenamiento privado R2 no está configurado.");
+  }
+  if (typeof env.BACKUP_ENCRYPTION_KEY !== "string" || !env.BACKUP_ENCRYPTION_KEY.trim()) {
+    throw new HttpError(503, "backup_encryption_unavailable", "Falta configurar el secreto BACKUP_ENCRYPTION_KEY.");
+  }
+}
+
+function mapInventoryReservationError(error) {
+  if (error instanceof InventoryReservationStockError) {
+    throw new HttpError(409, "inventory_stock_unavailable", error.message);
+  }
+  if (error instanceof InventoryReservationConflictError) {
+    throw new HttpError(409, "inventory_reservation_conflict", error.message);
+  }
+  if (error instanceof TypeError) {
+    throw new HttpError(400, "invalid_inventory_reservation", error.message);
+  }
+  throw error;
+}
+
+function mapPublicOrderError(error) {
+  if (error instanceof PublicOrderProductError) throw new HttpError(409, "public_order_product_unavailable", error.message);
+  if (error instanceof PublicOrderConflictError) throw new HttpError(409, "public_order_conflict", error.message);
+  if (error instanceof InventoryReservationStockError) throw new HttpError(409, "inventory_stock_unavailable", error.message);
+  if (error instanceof InventoryReservationConflictError) throw new HttpError(409, "inventory_reservation_conflict", error.message);
+  if (error instanceof TypeError) throw new HttpError(400, "invalid_public_order_transition", error.message);
+  throw error;
+}
+
 async function handleAdmin(request, url, application, database, now, env) {
   const session = await requireAdmin(request, database, now);
   const pathname = url.pathname;
+  const auditActor = {
+    id: session.user?.id ?? session.id ?? null,
+    displayName: session.user?.displayName ?? "",
+  };
+  const securityRepository = new PostgresAdminSecurityRepository(database, { clock: () => now });
+  if (!canAccessAdminRoute(session, pathname, request.method)) {
+    await securityRepository.recordSecurityEvent({
+      action: "admin.access_denied", resourceType: "admin_route", resourceId: pathname,
+      outcome: "denied", metadata: { method: request.method },
+    }, auditActor);
+    throw new HttpError(403, "admin_permission_denied", "Tu rol no tiene permiso para realizar esta acción.");
+  }
+  if (pathname.startsWith("/api/admin/security/") && !canAccessAdminSecurityRoute(session, pathname)) {
+    await securityRepository.recordSecurityEvent({
+      action: "admin.security_access_denied", resourceType: "admin_security_route", resourceId: pathname,
+      outcome: "denied", metadata: { method: request.method },
+    }, auditActor);
+    throw new HttpError(403, "admin_security_permission_denied", "Solo el propietario o un rol autorizado puede acceder a esta sección.");
+  }
+  const locationRepository = new PostgresInventoryLocationsRepository(database, { clock: () => now });
+  const locationBranchMatch = pathname.match(/^\/api\/admin\/locations\/branches\/([^/]+)$/u);
+  const locationTransferActionMatch = pathname.match(/^\/api\/admin\/locations\/transfers\/([^/]+)\/(dispatch|receive|cancel)$/u);
+  if (pathname === "/api/admin/locations/branches" && request.method === "GET") {
+    return json({ success: true, branches: await locationRepository.listBranches() });
+  }
+  if (pathname === "/api/admin/locations/branches" && request.method === "POST") {
+    assertSameOrigin(request, url, env);
+    try { return json({ success: true, branch: await locationRepository.saveBranch(await readJson(request)) }, 201); }
+    catch (error) {
+      if (error instanceof TypeError) throw new HttpError(400, "invalid_branch", error.message);
+      if (error instanceof InventoryLocationConflictError) throw new HttpError(409, "branch_conflict", error.message);
+      throw error;
+    }
+  }
+  if (locationBranchMatch && request.method === "PUT") {
+    assertSameOrigin(request, url, env);
+    try { return json({ success: true, branch: await locationRepository.saveBranch({
+      ...await readJson(request), id: decodeURIComponent(locationBranchMatch[1]),
+    }) }); }
+    catch (error) {
+      if (error instanceof TypeError) throw new HttpError(400, "invalid_branch", error.message);
+      if (error instanceof InventoryLocationConflictError) throw new HttpError(409, "branch_conflict", error.message);
+      throw error;
+    }
+  }
+  if (pathname === "/api/admin/locations/warehouses" && request.method === "GET") {
+    return json({ success: true, warehouses: await locationRepository.listWarehouses({
+      branchId: url.searchParams.get("branchId") || null,
+    }) });
+  }
+  if (pathname === "/api/admin/locations/warehouses" && request.method === "POST") {
+    assertSameOrigin(request, url, env);
+    try { return json({ success: true, warehouse: await locationRepository.saveWarehouse(await readJson(request)) }, 201); }
+    catch (error) {
+      if (error instanceof TypeError) throw new HttpError(400, "invalid_warehouse", error.message);
+      if (error instanceof InventoryLocationConflictError) throw new HttpError(409, "warehouse_conflict", error.message);
+      throw error;
+    }
+  }
+  if (pathname === "/api/admin/locations/stock" && request.method === "GET") {
+    const warehouseId = url.searchParams.get("warehouseId");
+    if (!warehouseId) throw new HttpError(400, "warehouse_required", "Seleccioná una bodega para consultar existencias.");
+    return json({ success: true, stock: await locationRepository.listStock({ warehouseId }) });
+  }
+  if (pathname === "/api/admin/locations/transfers" && request.method === "GET") {
+    return json({ success: true, transfers: await locationRepository.listTransfers() });
+  }
+  if (pathname === "/api/admin/locations/transfers" && request.method === "POST") {
+    assertSameOrigin(request, url, env);
+    try { return json({ success: true, transfer: await locationRepository.createTransfer(await readJson(request), {
+      actorId: session.userId ?? session.id ?? null,
+    }) }, 201); }
+    catch (error) {
+      if (error instanceof TypeError) throw new HttpError(400, "invalid_inventory_transfer", error.message);
+      if (error instanceof InventoryLocationStockError) throw new HttpError(409, "inventory_location_stock_conflict", error.message);
+      if (error instanceof InventoryLocationConflictError) throw new HttpError(409, "inventory_transfer_conflict", error.message);
+      throw error;
+    }
+  }
+  if (locationTransferActionMatch && request.method === "POST") {
+    assertSameOrigin(request, url, env);
+    const action = locationTransferActionMatch[2];
+    const body = await readJson(request);
+    const status = action === "dispatch" ? "in_transit" : action === "receive" ? "received" : "cancelled";
+    try {
+      const transfer = await locationRepository.transitionTransfer(decodeURIComponent(locationTransferActionMatch[1]), status, {
+        actorId: session.userId ?? session.id ?? null, receivedItems: body.items ?? null,
+      });
+      if (!transfer) throw new HttpError(404, "inventory_transfer_not_found", "La transferencia no existe.");
+      return json({ success: true, transfer });
+    } catch (error) {
+      if (error instanceof HttpError) throw error;
+      if (error instanceof TypeError) throw new HttpError(400, "invalid_inventory_transfer_transition", error.message);
+      if (error instanceof InventoryLocationStockError) throw new HttpError(409, "inventory_location_stock_conflict", error.message);
+      if (error instanceof InventoryLocationConflictError) throw new HttpError(409, "inventory_transfer_conflict", error.message);
+      throw error;
+    }
+  }
+  const publicOrderDetailMatch = pathname.match(/^\/api\/admin\/public-orders\/([^/]+)$/u);
+  const publicOrderStatusMatch = pathname.match(/^\/api\/admin\/public-orders\/([^/]+)\/status$/u);
+  const publicOrderPaymentsMatch = pathname.match(/^\/api\/admin\/public-orders\/([^/]+)\/payments$/u);
+  const deliveryZoneMatch = pathname.match(/^\/api\/admin\/delivery-zones\/([^/]+)$/u);
+  const deliveryCarrierMatch = pathname.match(/^\/api\/admin\/delivery-carriers\/([^/]+)$/u);
+  const orderDeliveryQuoteMatch = pathname.match(/^\/api\/admin\/public-orders\/([^/]+)\/delivery$/u);
+  const deliveryStatusMatch = pathname.match(/^\/api\/admin\/deliveries\/([^/]+)\/status$/u);
+
+  const deliveryRepository = new PostgresOrderDeliveryRepository(database, { clock: () => now });
+  const deliveryActor = { type: "admin", id: session.userId ?? session.id ?? null };
+  const paymentRepository = new PostgresPublicOrderPaymentRepository(database, { clock: () => now });
+  const afterSalesPolicyRepository = new PostgresAfterSalesPolicyRepository(database, { clock: () => now });
+  const staffRepository = new PostgresAdminStaffRepository(database, { clock: () => now });
+
+  const commerceOperations = new PostgresCommerceOperationsRepository(database, { clock: () => now });
+  const afterSalesCaseStatusMatch = pathname.match(/^\/api\/admin\/after-sales\/([^/]+)\/status$/u);
+  const afterSalesSettlementMatch = pathname.match(/^\/api\/admin\/after-sales\/([^/]+)\/settlements$/u);
+  const bundleStatusMatch = pathname.match(/^\/api\/admin\/commerce\/bundles\/([^/]+)\/status$/u);
+
+  if (pathname === "/api/admin/commerce/products" && request.method === "GET") {
+    return json({ success: true, products: await commerceOperations.listProducts() });
+  }
+  if (pathname === "/api/admin/commerce/bundles" && request.method === "GET") {
+    return json({ success: true, bundles: await commerceOperations.listBundles() });
+  }
+  if (pathname === "/api/admin/commerce/bundles" && request.method === "POST") {
+    assertSameOrigin(request, url, env);
+    try {
+      const bundle = await commerceOperations.saveBundle(await readJson(request));
+      return json({ success: true, bundle }, 201);
+    } catch (error) {
+      if (error instanceof TypeError) throw new HttpError(400, "invalid_commerce_bundle", error.message);
+      throw error;
+    }
+  }
+  if (bundleStatusMatch && request.method === "PATCH") {
+    assertSameOrigin(request, url, env);
+    try {
+      const body = await readJson(request);
+      const bundle = await commerceOperations.setBundleActive(decodeURIComponent(bundleStatusMatch[1]), body.isActive);
+      if (!bundle) throw new HttpError(404, "commerce_bundle_not_found", "El combo no existe.");
+      return json({ success: true, bundle });
+    } catch (error) {
+      if (error instanceof HttpError) throw error;
+      if (error instanceof TypeError) throw new HttpError(400, "invalid_commerce_bundle_status", error.message);
+      throw error;
+    }
+  }
+  if (pathname === "/api/admin/after-sales" && request.method === "GET") {
+    return json({ success: true, cases: await commerceOperations.listAfterSalesCases({
+      status: url.searchParams.get("status") || "all",
+      limit: Number(url.searchParams.get("limit") || 100),
+    }) });
+  }
+  if (pathname === "/api/admin/after-sales" && request.method === "POST") {
+    assertSameOrigin(request, url, env);
+    try {
+      const record = await commerceOperations.createAfterSalesCase(await readJson(request), {
+        actorId: session.userId ?? session.id ?? null,
+      });
+      if (!record) throw new HttpError(404, "after_sales_order_not_found", "La venta indicada no existe.");
+      return json({ success: true, case: record }, 201);
+    } catch (error) {
+      if (error instanceof HttpError) throw error;
+      if (error instanceof TypeError) throw new HttpError(400, "invalid_after_sales_case", error.message);
+      throw error;
+    }
+  }
+  if (afterSalesCaseStatusMatch && request.method === "PATCH") {
+    assertSameOrigin(request, url, env);
+    try {
+      const body = await readJson(request);
+      const record = await commerceOperations.transitionCase(
+        decodeURIComponent(afterSalesCaseStatusMatch[1]),
+        { status: body.status, note: body.note ?? "" },
+        { actorId: session.userId ?? session.id ?? null },
+      );
+      if (!record) throw new HttpError(404, "after_sales_case_not_found", "El caso posventa no existe.");
+      return json({ success: true, case: record });
+    } catch (error) {
+      if (error instanceof HttpError) throw error;
+      if (error?.name === "AfterSalesConflictError") throw new HttpError(409, "after_sales_case_conflict", error.message);
+      if (error instanceof TypeError) throw new HttpError(400, "invalid_after_sales_transition", error.message);
+      throw error;
+    }
+  }
+  if (afterSalesSettlementMatch && request.method === "POST") {
+    assertSameOrigin(request, url, env);
+    try {
+      const settlement = await commerceOperations.addSettlement(
+        decodeURIComponent(afterSalesSettlementMatch[1]),
+        await readJson(request),
+        { actorId: session.userId ?? session.id ?? null },
+      );
+      if (!settlement) throw new HttpError(404, "after_sales_case_not_found", "El caso posventa no existe.");
+      return json({ success: true, case: settlement }, 201);
+    } catch (error) {
+      if (error instanceof HttpError) throw error;
+      if (error instanceof TypeError) throw new HttpError(400, "invalid_after_sales_settlement", error.message);
+      throw error;
+    }
+  }
+
+
+  const customerEngagement = new PostgresCustomerEngagementRepository(database,{clock:()=>now});
+  const reviewMatch = pathname.match(/^\/api\/admin\/reviews\/([^/]+)$/u);
+  if(pathname==="/api/admin/reviews"&&request.method==="GET"){
+    const status=url.searchParams.get("status")||"pending";
+    return json({success:true,reviews:await customerEngagement.listReviews({status})});
+  }
+  if(reviewMatch&&request.method==="PATCH"){
+    assertSameOrigin(request,url,env);
+    const body=await readJson(request);
+    try{
+      const current=(await customerEngagement.listReviews({status:"pending"})).find(item=>item.id===decodeURIComponent(reviewMatch[1]));
+      if(!current) throw new HttpError(404,"review_not_found","La reseña no existe o ya fue moderada.");
+      const next=transitionReviewModeration(current,{status:body.status,actorId:session.user?.id??session.id??"admin",note:body.note??""},{now});
+      const review=await customerEngagement.moderateReview(current.id,{status:next.status,moderatedBy:next.moderatedBy,note:next.moderationNote});
+      return json({success:true,review});
+    }catch(error){
+      if(error instanceof TypeError) throw new HttpError(400,"invalid_review_moderation",error.message);
+      throw error;
+    }
+  }
+
+  if (pathname === "/api/admin/delivery-zones" && request.method === "GET") {
+    return json({ success: true, zones: await deliveryRepository.listZones() });
+  }
+  if (pathname === "/api/admin/delivery-zones" && request.method === "POST") {
+    assertSameOrigin(request, url, env);
+    try {
+      return json({ success: true, zone: await deliveryRepository.saveZone(await readJson(request)) }, 201);
+    } catch (error) {
+      if (error instanceof TypeError) throw new HttpError(400, "invalid_delivery_zone", error.message);
+      throw error;
+    }
+  }
+  if (deliveryZoneMatch && request.method === "PATCH") {
+    assertSameOrigin(request, url, env);
+    try {
+      const body = await readJson(request);
+      return json({ success: true, zone: await deliveryRepository.saveZone({ ...body, id: decodeURIComponent(deliveryZoneMatch[1]) }) });
+    } catch (error) {
+      if (error instanceof TypeError) throw new HttpError(400, "invalid_delivery_zone", error.message);
+      throw error;
+    }
+  }
+  if (pathname === "/api/admin/delivery-carriers" && request.method === "GET") {
+    return json({ success: true, carriers: await deliveryRepository.listCarriers() });
+  }
+  if (pathname === "/api/admin/delivery-carriers" && request.method === "POST") {
+    assertSameOrigin(request, url, env);
+    try {
+      return json({ success: true, carrier: await deliveryRepository.saveCarrier(await readJson(request)) }, 201);
+    } catch (error) {
+      if (error instanceof TypeError) throw new HttpError(400, "invalid_delivery_carrier", error.message);
+      throw error;
+    }
+  }
+  if (deliveryCarrierMatch && request.method === "PATCH") {
+    assertSameOrigin(request, url, env);
+    try {
+      const body = await readJson(request);
+      return json({ success: true, carrier: await deliveryRepository.saveCarrier({ ...body, id: decodeURIComponent(deliveryCarrierMatch[1]) }) });
+    } catch (error) {
+      if (error instanceof TypeError) throw new HttpError(400, "invalid_delivery_carrier", error.message);
+      throw error;
+    }
+  }
+  if (orderDeliveryQuoteMatch && request.method === "POST") {
+    assertSameOrigin(request, url, env);
+    try {
+      const delivery = await deliveryRepository.createQuote(
+        decodeURIComponent(orderDeliveryQuoteMatch[1]),
+        await readJson(request),
+        { actor: deliveryActor },
+      );
+      if (!delivery) throw new HttpError(404, "public_order_not_found", "El pedido no existe.");
+      return json({ success: true, delivery }, 201);
+    } catch (error) {
+      if (error instanceof HttpError) throw error;
+      if (error instanceof DeliveryConflictError) throw new HttpError(409, "delivery_conflict", error.message);
+      if (error instanceof TypeError) throw new HttpError(400, "invalid_delivery_quote", error.message);
+      if (error?.code === "delivery_manual_quote_required" || error?.code === "delivery_zone_required" || error?.code === "delivery_zone_inactive" || error?.code === "delivery_carrier_inactive") {
+        throw new HttpError(409, error.code, error.message);
+      }
+      throw error;
+    }
+  }
+  if (deliveryStatusMatch && request.method === "PATCH") {
+    assertSameOrigin(request, url, env);
+    const deliveryId = decodeURIComponent(deliveryStatusMatch[1]);
+    const body = await readJson(request);
+    const deliveryRow = await database.prepare("SELECT order_id FROM order_deliveries WHERE id = ?").bind(deliveryId).first();
+    if (!deliveryRow) throw new HttpError(404, "delivery_not_found", "La entrega no existe.");
+    const reservation = await new PostgresInventoryReservationRepository(database, { clock: () => now })
+      .getReservationByOrder(deliveryRow.order_id);
+    if (body.toStatus === "delivered" && reservation?.status !== "committed") {
+      throw new HttpError(409, "inventory_commit_required", "Comprometé el inventario antes de confirmar la entrega.");
+    }
+    if (body.toStatus === "return_pending" && reservation?.status !== "return_pending") {
+      throw new HttpError(409, "inventory_return_pending_required", "Primero registrá la devolución pendiente en el ciclo de inventario.");
+    }
+    if (body.toStatus === "returned" && reservation?.status !== "restocked") {
+      throw new HttpError(409, "inventory_restock_verification_required", "La devolución debe estar físicamente verificada y repuesta antes de cerrar el retorno logístico.");
+    }
+    try {
+      const delivery = await deliveryRepository.transition(deliveryId, {
+        toStatus: body.toStatus,
+        reason: body.reason || "",
+        publicMessage: body.publicMessage || "",
+        isPublic: body.isPublic === true,
+        metadata: body.metadata || {},
+      }, { actor: deliveryActor });
+      if (!delivery) throw new HttpError(404, "delivery_not_found", "La entrega no existe.");
+      return json({ success: true, delivery });
+    } catch (error) {
+      if (error instanceof HttpError) throw error;
+      if (error instanceof DeliveryConflictError) throw new HttpError(409, "delivery_conflict", error.message);
+      if (error instanceof TypeError) throw new HttpError(400, "invalid_delivery_transition", error.message);
+      throw error;
+    }
+  }
+
+  if (pathname === "/api/admin/public-orders" && request.method === "GET") {
+    const limitValue = Number(url.searchParams.get("limit") || 50);
+    const status = url.searchParams.get("status") || null;
+    try {
+      const orders = await new PostgresPublicOrderRepository(database, { clock: () => now })
+        .listOrders({ limit: Number.isSafeInteger(limitValue) ? limitValue : 50, status });
+      return json({ success: true, orders });
+    } catch (error) {
+      mapPublicOrderError(error);
+    }
+  }
+
+  if (publicOrderDetailMatch && request.method === "GET") {
+    const orderId = decodeURIComponent(publicOrderDetailMatch[1]);
+    const orderRepository = new PostgresPublicOrderRepository(database, { clock: () => now });
+    const [order, reservation, delivery] = await Promise.all([
+      orderRepository.getOrder(orderId),
+      new PostgresInventoryReservationRepository(database, { clock: () => now }).getReservationByOrder(orderId),
+      new PostgresOrderDeliveryRepository(database, { clock: () => now }).getByOrder(orderId),
+    ]);
+    if (!order) throw new HttpError(404, "public_order_not_found", "El pedido no existe.");
+    return json({ success: true, order, reservation, delivery });
+  }
+
+  if (publicOrderStatusMatch && request.method === "PATCH") {
+    assertSameOrigin(request, url, env);
+    const orderId = decodeURIComponent(publicOrderStatusMatch[1]);
+    const body = await readJson(request);
+    const actor = { type: "admin", id: session.userId ?? session.id ?? null };
+    const orderRepository = new PostgresPublicOrderRepository(database, { clock: () => now });
+    const reservationRepository = new PostgresInventoryReservationRepository(database, { clock: () => now });
+    const delivery = await deliveryRepository.getByOrder(orderId);
+    if (["awaiting_customer_acceptance", "accepted"].includes(body.toStatus) && !delivery) {
+      throw new HttpError(409, "delivery_quote_required", "Prepará y guardá la cotización de entrega o recogida antes de solicitar la confirmación del cliente.");
+    }
+    if (body.toStatus === "in_transit" && delivery?.status !== "dispatched") {
+      throw new HttpError(409, "delivery_dispatch_required", "Registrá el despacho logístico antes de marcar el pedido en camino.");
+    }
+    if (body.toStatus === "delivered" && delivery?.status !== "delivered") {
+      throw new HttpError(409, "delivery_completion_required", "Completá primero la entrega en el seguimiento logístico.");
+    }
+    try {
+      if (body.toStatus === "accepted") {
+        const result = await reservationRepository.acceptOrderWithReservation(orderId, {
+          actor,
+          reason: body.reason || "Pedido aceptado desde la bandeja administrativa",
+          metadata: body.metadata || {},
+        });
+        return json({ success: true, order: result.order, reservation: result.reservation });
+      }
+      const reservation = await reservationRepository.getReservationByOrder(orderId);
+      if (body.toStatus === "delivered" && reservation?.status !== "committed") {
+        throw new HttpError(409, "inventory_commit_required", "Comprometé la reserva y el movimiento de inventario antes de marcar el pedido como entregado.");
+      }
+      if (body.toStatus === "cancelled" && reservation?.status === "active") {
+        throw new HttpError(409, "inventory_release_required", "Liberá la reserva antes de cancelar el pedido.");
+      }
+      if (body.toStatus === "cancelled" && reservation?.status === "committed") {
+        throw new HttpError(409, "return_pending_required", "Registrá la devolución pendiente; no se repone stock hasta verificar físicamente el retorno.");
+      }
+      const order = await orderRepository.transitionOrder(orderId, {
+        toStatus: body.toStatus,
+        actor,
+        reason: body.reason || "",
+        metadata: body.metadata || {},
+      });
+      if (!order) throw new HttpError(404, "public_order_not_found", "El pedido no existe.");
+      return json({ success: true, order, reservation });
+    } catch (error) {
+      if (error instanceof HttpError) throw error;
+      mapPublicOrderError(error);
+    }
+  }
+  if (publicOrderPaymentsMatch && request.method === "GET") {
+    const result = await paymentRepository.getOrderPayments(decodeURIComponent(publicOrderPaymentsMatch[1]));
+    if (!result) throw new HttpError(404, "public_order_not_found", "El pedido no existe.");
+    return json({ success: true, ...result });
+  }
+  if (publicOrderPaymentsMatch && request.method === "POST") {
+    assertSameOrigin(request, url, env);
+    try {
+      const result = await paymentRepository.registerPayment(
+        decodeURIComponent(publicOrderPaymentsMatch[1]),
+        await readJson(request),
+        { actor: deliveryActor },
+      );
+      if (!result) throw new HttpError(404, "public_order_not_found", "El pedido no existe.");
+      return json({ success: true, ...result }, 201);
+    } catch (error) {
+      if (error instanceof HttpError) throw error;
+      if (error instanceof PublicOrderPaymentConflictError) {
+        throw new HttpError(409, "public_order_payment_conflict", error.message);
+      }
+      if (error instanceof TypeError) throw new HttpError(400, "invalid_public_order_payment", error.message);
+      throw error;
+    }
+  }
+  if (pathname === "/api/admin/payments/reconciliation" && request.method === "GET") {
+    try {
+      const reconciliation = await paymentRepository.getReconciliation({
+        from: url.searchParams.get("from"),
+        to: url.searchParams.get("to"),
+      });
+      return json({ success: true, reconciliation });
+    } catch (error) {
+      if (error instanceof TypeError) throw new HttpError(400, "invalid_payment_reconciliation_range", error.message);
+      throw error;
+    }
+  }
+
+  if (pathname === "/api/admin/staff" && request.method === "GET") {
+    const [staff, roles] = await Promise.all([staffRepository.listStaff(), staffRepository.listRoles()]);
+    return json({ success: true, staff, roles });
+  }
+  if (pathname === "/api/admin/staff" && request.method === "POST") {
+    assertSameOrigin(request, url, env);
+    try {
+      const input = normalizeAdminStaffInput(await readJson(request));
+      const passwordHash = await hashPassword(input.password, env.AUTH_PEPPER);
+      const staff = await staffRepository.createStaff({
+        id: crypto.randomUUID(),
+        username: input.username,
+        email: input.email,
+        displayName: input.displayName,
+        passwordHash,
+        roleKey: input.roleKey,
+      }, { actor: { id: session.user?.id } });
+      return json({ success: true, staff }, 201);
+    } catch (error) {
+      if (error instanceof TypeError) throw new HttpError(400, "invalid_admin_staff", error.message);
+      if (error instanceof AdminStaffConflictError || error?.code === "23505") {
+        throw new HttpError(409, "admin_staff_conflict", error.message || "El usuario o correo ya existe.");
+      }
+      throw error;
+    }
+  }
+  const staffRoleMatch = pathname.match(/^\/api\/admin\/staff\/([^/]+)\/role$/u);
+  if (staffRoleMatch && request.method === "PATCH") {
+    assertSameOrigin(request, url, env);
+    try {
+      const body = await readJson(request);
+      return json({ success: true, staff: await staffRepository.assignRole(
+        decodeURIComponent(staffRoleMatch[1]), body.roleKey, { actor: { id: session.user?.id } },
+      ) });
+    } catch (error) {
+      if (error instanceof TypeError) throw new HttpError(400, "invalid_admin_staff_role", error.message);
+      if (error instanceof AdminStaffConflictError) throw new HttpError(409, "admin_staff_conflict", error.message);
+      throw error;
+    }
+  }
+  const staffStatusMatch = pathname.match(/^\/api\/admin\/staff\/([^/]+)\/status$/u);
+  if (staffStatusMatch && request.method === "PATCH") {
+    assertSameOrigin(request, url, env);
+    try {
+      const body = await readJson(request);
+      return json({ success: true, staff: await staffRepository.setActive(
+        decodeURIComponent(staffStatusMatch[1]), body.isActive, { actor: { id: session.user?.id } },
+      ) });
+    } catch (error) {
+      if (error instanceof TypeError) throw new HttpError(400, "invalid_admin_staff_status", error.message);
+      if (error instanceof AdminStaffConflictError) throw new HttpError(409, "admin_staff_conflict", error.message);
+      throw error;
+    }
+  }
+  if (pathname === "/api/admin/audit" && request.method === "GET") {
+    const limit = Number(url.searchParams.get("limit") || 50);
+    return json({ success: true, events: await staffRepository.listAudit(limit) });
+  }
+
+
+  if (pathname === "/api/admin/security/audit" && request.method === "GET") {
+    const limit = Number(url.searchParams.get("limit") || 50);
+    const outcome = url.searchParams.get("outcome") || null;
+    return json({ success: true, events: await securityRepository.listAudit({ limit, outcome }) });
+  }
+  if (pathname === "/api/admin/security/backups/create" && request.method === "POST") {
+    assertSameOrigin(request, url, env);
+    requireBackupConfiguration(env);
+    if (session.isOwner !== true) {
+      throw new HttpError(403, "backup_create_owner_required", "Solo el propietario puede crear respaldos cifrados.");
+    }
+    try {
+      const snapshot = await createEncryptedDatabaseBackup({
+        database,
+        bucket: env.PHOTOS,
+        encryptionKey: env.BACKUP_ENCRYPTION_KEY,
+      });
+      const backup = await registerAutomatedBackup(securityRepository, snapshot, auditActor);
+      return json({ success: true, backup, encrypted: true, storage: "cloudflare-r2" }, 201);
+    } catch (error) {
+      if (error instanceof HttpError) throw error;
+      throw new HttpError(500, "backup_creation_failed", error.message || "No se pudo crear el respaldo cifrado.");
+    }
+  }
+  const securityBackupRestoreMatch = pathname.match(/^\/api\/admin\/security\/backups\/([^/]+)\/restore$/u);
+  if (securityBackupRestoreMatch && request.method === "POST") {
+    assertSameOrigin(request, url, env);
+    if (session.isOwner !== true) {
+      throw new HttpError(403, "backup_restore_owner_required", "Solo el propietario puede restaurar una copia completa.");
+    }
+    requireBackupConfiguration(env);
+    const body = await readJson(request);
+    if (String(body.confirmation || "") !== "RESTORE PERFUMERIA JB DATABASE") {
+      throw new HttpError(400, "backup_restore_confirmation_required", "La confirmación de restauración no coincide.");
+    }
+    const targetBackup = await securityRepository.getBackup(decodeURIComponent(securityBackupRestoreMatch[1]));
+    if (!targetBackup || targetBackup.provider !== "cloudflare-r2" ||
+        targetBackup.metadata?.recordedManually === true ||
+        !["succeeded", "verified"].includes(targetBackup.status)) {
+      throw new HttpError(409, "backup_not_restorable", "La referencia no corresponde a un respaldo cifrado disponible.");
+    }
+    let preRestoreSnapshot;
+    try {
+      preRestoreSnapshot = await createEncryptedDatabaseBackup({
+        database,
+        bucket: env.PHOTOS,
+        encryptionKey: env.BACKUP_ENCRYPTION_KEY,
+      });
+    } catch (error) {
+      throw new HttpError(500, "pre_restore_backup_failed", "No se pudo generar el respaldo preventivo; no se ejecutó la restauración. " + (error.message || ""));
+    }
+    let restored;
+    try {
+      restored = await restoreEncryptedDatabaseBackup({
+        database,
+        bucket: env.PHOTOS,
+        encryptionKey: env.BACKUP_ENCRYPTION_KEY,
+        key: targetBackup.reference,
+      });
+    } catch (error) {
+      try {
+        await registerAutomatedBackup(securityRepository, preRestoreSnapshot, auditActor);
+        await securityRepository.recordSecurityEvent({
+          action: "backup.restore_failed",
+          resourceType: "backup",
+          resourceId: targetBackup.id,
+          outcome: "failure",
+          metadata: { reason: String(error?.message || "restore_failed").slice(0, 300), preRestoreSnapshotSaved: true },
+        }, auditActor);
+      } catch {}
+      throw new HttpError(500, "backup_restore_failed", error.message || "La restauración no pudo completarse; PostgreSQL revirtió la transacción.");
+    }
+    // A historical snapshot can reintroduce sessions that existed when it was created.
+    // Revoke every restored session before returning control to the browser.
+    await database.prepare("DELETE FROM auth_sessions").run();
+    let preRestoreBackup = null;
+    let restoredBackupRecord = null;
+    const restorationActor = { id: null, displayName: "Restauración de respaldo" };
+    try {
+      preRestoreBackup = await registerAutomatedBackup(securityRepository, preRestoreSnapshot, restorationActor);
+      restoredBackupRecord = await registerAutomatedBackup(securityRepository, {
+        key: targetBackup.reference,
+      }, restorationActor);
+      await securityRepository.recordSecurityEvent({
+        action: "backup.restored",
+        resourceType: "backup",
+        resourceId: targetBackup.id,
+        outcome: "success",
+        metadata: {
+          preRestoreBackupId: preRestoreBackup.id,
+          restoredBackupRecordId: restoredBackupRecord.id,
+          restoredRows: restored.rowCount,
+          restoredTables: restored.tableCount,
+          actorSessionReplacedBySnapshot: true,
+          allSessionsRevoked: true,
+        },
+      }, restorationActor);
+    } catch (error) {
+      throw new HttpError(500, "backup_restore_registry_warning",
+        "La base de datos fue restaurada, pero no se pudo completar toda la bitácora posterior. Conservá esta referencia: " + preRestoreSnapshot.key);
+    }
+    return json({
+      success: true,
+      restored,
+      preRestoreBackup,
+      restoredBackupRecord,
+      sessionWillRequireLogin: true,
+    });
+  }
+  if (pathname === "/api/admin/security/backups" && request.method === "GET") {
+    const limit = Number(url.searchParams.get("limit") || 50);
+    return json({ success: true, backups: await securityRepository.listBackups({ limit }) });
+  }
+  if (pathname === "/api/admin/security/backups" && request.method === "POST") {
+    assertSameOrigin(request, url, env);
+    try {
+      const backup = await securityRepository.registerBackup(await readJson(request), { actor: auditActor });
+      return json({ success: true, backup, manualRegistryOnly: true }, 201);
+    } catch (error) {
+      if (error instanceof TypeError) throw new HttpError(400, "invalid_backup_record", error.message);
+      if (error instanceof AdminSecurityConflictError) throw new HttpError(409, "backup_record_conflict", error.message);
+      throw error;
+    }
+  }
+  const securityBackupStatusMatch = pathname.match(/^\/api\/admin\/security\/backups\/([^/]+)\/status$/u);
+  if (securityBackupStatusMatch && request.method === "PATCH") {
+    assertSameOrigin(request, url, env);
+    try {
+      const body = await readJson(request);
+      const backup = await securityRepository.updateBackupStatus(
+        decodeURIComponent(securityBackupStatusMatch[1]),
+        body.status,
+        { actor: auditActor, verificationEvidence: body.verificationEvidence },
+      );
+      if (!backup) throw new HttpError(404, "backup_not_found", "No se encontró el registro del respaldo.");
+      return json({ success: true, backup, manualRegistryOnly: true });
+    } catch (error) {
+      if (error instanceof TypeError) throw new HttpError(400, "invalid_backup_status", error.message);
+      if (error instanceof AdminSecurityConflictError) throw new HttpError(409, "backup_status_conflict", error.message);
+      throw error;
+    }
+  }
+
+  if (pathname === "/api/admin/after-sales-policy" && request.method === "GET") {
+    return json({ success: true, policy: await afterSalesPolicyRepository.getAdminPolicy() });
+  }
+  if (pathname === "/api/admin/after-sales-policy" && request.method === "PUT") {
+    assertSameOrigin(request, url, env);
+    try {
+      const policy = await afterSalesPolicyRepository.savePolicy(await readJson(request), {
+        actorId: session.userId ?? session.id ?? null,
+      });
+      return json({ success: true, policy });
+    } catch (error) {
+      if (error instanceof TypeError) throw new HttpError(400, "invalid_after_sales_policy", error.message);
+      throw error;
+    }
+  }
+
   if (pathname === "/api/admin/analytics/dashboard" && request.method === "GET") {
     try {
       const dashboard = await new PostgresAnalyticsRepository(database, { clock: () => now })
@@ -427,7 +1217,8 @@ async function handleAdmin(request, url, application, database, now, env) {
     if (!Number.isSafeInteger(limit) || limit < 1 || limit > 200) {
       throw new HttpError(400, "invalid_purchase_limit", "El límite debe estar entre 1 y 200 registros.");
     }
-    return json({ success: true, purchases: await application.listPurchases({ supplierId, limit }) });
+    const purchases = await application.listPurchases({ supplierId, limit });
+    return json({ success: true, purchases: purchases.map(purchase => filterAdminPurchaseForSession(purchase, session)) });
   }
   if (pathname === "/api/admin/purchases" && request.method === "POST") {
     assertSameOrigin(request, url, env);
@@ -446,7 +1237,7 @@ async function handleAdmin(request, url, application, database, now, env) {
         await readJson(request),
       );
       if (!purchase) throw new HttpError(404, "purchase_not_found", "La compra no existe");
-      return json({ success: true, purchase });
+      return json({ success: true, purchase: filterAdminPurchaseForSession(purchase, session) });
     } catch (error) {
       if (error instanceof PurchaseStateConflictError) {
         throw new HttpError(409, "purchase_already_received", error.message);
@@ -472,7 +1263,8 @@ async function handleAdmin(request, url, application, database, now, env) {
     }
   }
   if (pathname === "/api/admin/inventory/intelligence" && request.method === "GET") {
-    return json({ success: true, products: await application.getInventoryIntelligence() });
+    const intelligence = await application.getInventoryIntelligence();
+    return json({ success: true, products: filterInventoryIntelligenceForSession(intelligence, session) });
   }
   if (pathname === "/api/admin/inventory/rotation" && request.method === "GET") {
     const rawDays = url.searchParams.get("days");
@@ -550,6 +1342,53 @@ async function handleAdmin(request, url, application, database, now, env) {
   }
   if (pathname === "/api/admin/stock-movements" && request.method === "GET") {
     return json({ success: true, movements: await application.listStockMovements() });
+  }
+  const reservationDetailMatch = pathname.match(/^\/api\/admin\/inventory-reservations\/([^/]+)$/u);
+  if (reservationDetailMatch && request.method === "GET") {
+    const reservation = await new PostgresInventoryReservationRepository(database, { clock: () => now })
+      .getReservation(decodeURIComponent(reservationDetailMatch[1]));
+    if (!reservation) throw new HttpError(404, "inventory_reservation_not_found", "La reserva no existe.");
+    return json({ success: true, reservation });
+  }
+  if (pathname === "/api/admin/inventory-reservations" && request.method === "GET") {
+    const limitValue = Number(url.searchParams.get("limit") || 50);
+    const status = url.searchParams.get("status") || null;
+    try {
+      const reservations = await new PostgresInventoryReservationRepository(database, { clock: () => now })
+        .listReservations({ limit: Number.isSafeInteger(limitValue) ? limitValue : 50, status });
+      return json({ success: true, reservations });
+    } catch (error) {
+      mapInventoryReservationError(error);
+    }
+  }
+  const reservationOrderMatch = pathname.match(/^\/api\/admin\/inventory-reservations\/orders\/([^/]+)$/u);
+  const reservationActionMatch = pathname.match(/^\/api\/admin\/inventory-reservations\/([^/]+)\/(release|commit|return-pending|restock)$/u);
+  if (reservationOrderMatch && request.method === "POST") {
+    assertSameOrigin(request, url, env);
+    try {
+      const reservation = await new PostgresInventoryReservationRepository(database, { clock: () => now })
+        .createForOrder(decodeURIComponent(reservationOrderMatch[1]), await readJson(request));
+      return json({ success: true, reservation }, 201);
+    } catch (error) {
+      mapInventoryReservationError(error);
+    }
+  }
+  if (reservationActionMatch && request.method === "POST") {
+    assertSameOrigin(request, url, env);
+    const reservationId = decodeURIComponent(reservationActionMatch[1]);
+    const action = reservationActionMatch[2];
+    const body = await readJson(request);
+    const repository = new PostgresInventoryReservationRepository(database, { clock: () => now });
+    try {
+      let reservation;
+      if (action === "release") reservation = await repository.release(reservationId, body);
+      else if (action === "commit") reservation = await repository.commit(reservationId, body);
+      else if (action === "return-pending") reservation = await repository.markReturnPending(reservationId, body);
+      else reservation = await repository.restockReturned(reservationId, body);
+      return json({ success: true, reservation });
+    } catch (error) {
+      mapInventoryReservationError(error);
+    }
   }
   if (pathname === "/api/admin/operating-expenses" && request.method === "GET") {
     const from = url.searchParams.get("from") || null;
@@ -669,7 +1508,8 @@ async function handleAdmin(request, url, application, database, now, env) {
   }
 
   if (pathname === "/api/admin/bootstrap-data" && request.method === "GET") {
-    return json({ success: true, ...await application.getAdminBootstrapData() });
+    const bootstrap = await application.getAdminBootstrapData();
+    return json({ success: true, canReadFinancialData: canReadAdminFinancialData(session), ...filterAdminBootstrapDataForSession(bootstrap, session) });
   }
   if (pathname === "/api/admin/product-templates" && request.method === "POST") {
     assertSameOrigin(request, url, env);
@@ -677,18 +1517,23 @@ async function handleAdmin(request, url, application, database, now, env) {
     return json({ success: true, template }, 201);
   }
   if (pathname === "/api/admin/products" && request.method === "GET") {
-    return json({ success: true, products: await application.listAdminProducts() });
+    const products = await application.listAdminProducts();
+    return json({ success: true, products: products.map(product => filterAdminProductForSession(product, session)) });
   }
   if (pathname === "/api/admin/products" && request.method === "POST") {
     assertSameOrigin(request, url, env);
-    const product = await application.createProduct(await readJson(request));
-    return json({ success: true, product }, 201);
+    const input = await readJson(request);
+    const canReadFinancial = canReadAdminFinancialData(session);
+    if (!canReadFinancial) { delete input.purchaseCost; delete input.purchaseCostCurrencyCode; }
+    const product = await application.createProduct(input, { allowZeroPurchaseCost: !canReadFinancial });
+    return json({ success: true, product: filterAdminProductForSession(product, session) }, 201);
   }
   if (productMatch && request.method === "PUT") {
     assertSameOrigin(request, url, env);
     const productId = decodeURIComponent(productMatch[1]);
-    const product = await application.updateProduct(productId, await readJson(request));
-    return json({ success: true, product });
+    const canReadFinancial = canReadAdminFinancialData(session);
+    const product = await application.updateProduct(productId, await readJson(request), { preserveFinancials: !canReadFinancial });
+    return json({ success: true, product: filterAdminProductForSession(product, session) });
   }
   if (productMatch && request.method === "DELETE") {
     assertSameOrigin(request, url, env);
@@ -755,6 +1600,98 @@ export async function handleRequest(request, env, { clock } = {}) {
     if (!session) throw new HttpError(401, "authentication_required", "A valid owner session is required");
     return json({ success: true, user: session.user });
   }
+  if(url.pathname==="/api/customer/auth/register"&&request.method==="POST"){
+    return registerCustomerAccount(request,requireDatabase(env),now,env);
+  }
+  if(url.pathname==="/api/customer/auth/login"&&request.method==="POST"){
+    return loginCustomerAccount(request,requireDatabase(env),now,env);
+  }
+  if(url.pathname==="/api/customer/auth/logout"&&request.method==="POST"){
+    assertSameOrigin(request,url,env);
+    const database=requireDatabase(env),token=readCustomerSessionToken(request);
+    if(token) await new PostgresCustomerEngagementRepository(database,{clock:()=>now}).revokeSession(await sha256Base64Url(token));
+    return json({success:true},200,{"Set-Cookie":customerSessionCookie("",0)});
+  }
+  if(url.pathname==="/api/customer/auth/me"&&request.method==="GET"){
+    const session=await requireCustomer(request,requireDatabase(env),now);
+    return json({success:true,customer:{id:session.customerId,email:session.email,fullName:session.fullName,phone:session.phone}});
+  }
+  if(url.pathname==="/api/customer/orders"&&request.method==="GET"){
+    const database=requireDatabase(env),session=await requireCustomer(request,database,now);
+    const orders=await new PostgresCustomerEngagementRepository(database,{clock:()=>now}).listCustomerOrders(session.customerId);
+    return json({success:true,orders});
+  }
+  if(url.pathname==="/api/customer/addresses"&&request.method==="GET"){
+    const database=requireDatabase(env),session=await requireCustomer(request,database,now);
+    return json({success:true,addresses:await new PostgresCustomerEngagementRepository(database,{clock:()=>now}).listCustomerAddresses(session.customerId)});
+  }
+  if(url.pathname==="/api/customer/addresses"&&request.method==="POST"){
+    assertSameOrigin(request,url,env);
+    const database=requireDatabase(env),session=await requireCustomer(request,database,now),body=await readJson(request);
+    try{
+      const address=normalizeCustomerAddress(body);
+      const saved=await new PostgresCustomerEngagementRepository(database,{clock:()=>now}).saveCustomerAddress(session.customerId,address);
+      return json({success:true,address:saved},201);
+    }catch(error){if(error instanceof TypeError)throw new HttpError(400,"invalid_customer_address",error.message);throw error;}
+  }
+  const customerAddressMatch=url.pathname.match(/^\/api\/customer\/addresses\/([^/]+)$/u);
+  if(customerAddressMatch&&request.method==="PUT"){
+    assertSameOrigin(request,url,env);
+    const database=requireDatabase(env),session=await requireCustomer(request,database,now),body=await readJson(request);
+    try{
+      const address=normalizeCustomerAddress({...body,id:decodeURIComponent(customerAddressMatch[1])});
+      const saved=await new PostgresCustomerEngagementRepository(database,{clock:()=>now}).saveCustomerAddress(session.customerId,address);
+      if(!saved)throw new HttpError(404,"customer_address_not_found","La dirección no existe.");
+      return json({success:true,address:saved});
+    }catch(error){if(error instanceof TypeError)throw new HttpError(400,"invalid_customer_address",error.message);throw error;}
+  }
+  if(customerAddressMatch&&request.method==="DELETE"){
+    assertSameOrigin(request,url,env);
+    const database=requireDatabase(env),session=await requireCustomer(request,database,now);
+    const removed=await new PostgresCustomerEngagementRepository(database,{clock:()=>now}).removeCustomerAddress(session.customerId,decodeURIComponent(customerAddressMatch[1]));
+    return json({success:true,removed});
+  }
+  if(url.pathname==="/api/customer/favorites"&&request.method==="GET"){
+    const database=requireDatabase(env),session=await requireCustomer(request,database,now);
+    return json({success:true,favorites:await new PostgresCustomerEngagementRepository(database,{clock:()=>now}).listFavorites(session.customerId)});
+  }
+  if(url.pathname==="/api/customer/favorites"&&request.method==="POST"){
+    assertSameOrigin(request,url,env);
+    const database=requireDatabase(env),session=await requireCustomer(request,database,now),body=await readJson(request);
+    const favorite=await new PostgresCustomerEngagementRepository(database,{clock:()=>now}).addFavorite(session.customerId,String(body.productId??""));
+    if(!favorite) throw new HttpError(404,"favorite_product_not_found","El producto ya no está publicado.");
+    return json({success:true,favorite},201);
+  }
+  const customerFavoriteMatch=url.pathname.match(/^\/api\/customer\/favorites\/([^/]+)$/u);
+  if(customerFavoriteMatch&&request.method==="DELETE"){
+    assertSameOrigin(request,url,env);
+    const database=requireDatabase(env),session=await requireCustomer(request,database,now);
+    const removed=await new PostgresCustomerEngagementRepository(database,{clock:()=>now}).removeFavorite(session.customerId,decodeURIComponent(customerFavoriteMatch[1]));
+    return json({success:true,removed});
+  }
+  if(url.pathname==="/api/customer/reviews"&&request.method==="POST"){
+    assertSameOrigin(request,url,env);
+    const database=requireDatabase(env),session=await requireCustomer(request,database,now),body=await readJson(request);
+    const repository=new PostgresCustomerEngagementRepository(database,{clock:()=>now});
+    const verified=await repository.hasVerifiedPurchase(session.customerId,String(body.productId??""),String(body.orderId??""));
+    try{
+      const review=normalizeReviewSubmission({...body,customerId:session.customerId,id:crypto.randomUUID()},{verifiedPurchase:verified});
+      return json({success:true,review:await repository.createReview(review)},201);
+    }catch(error){
+      if(error instanceof TypeError) throw new HttpError(400,"invalid_customer_review",error.message);
+      throw error;
+    }
+  }
+  const catalogReviewsMatch=url.pathname.match(/^\/api\/catalog\/([^/]+)\/reviews$/u);
+  if(catalogReviewsMatch&&request.method==="GET"){
+    const database=requireDatabase(env),slug=decodeURIComponent(catalogReviewsMatch[1]);
+    const app=createCatalogApplication({repository:new PostgresCatalogRepository(database,{clock:()=>now})});
+    const product=await app.getPublicProduct(slug,{locale:"es"});
+    if(!product) throw new HttpError(404,"product_not_found","No se encontró el producto.");
+    const reviews=await new PostgresCustomerEngagementRepository(database,{clock:()=>now}).listPublicReviews(product.id);
+    return json({success:true,reviews});
+  }
+
   if (url.pathname.startsWith("/media/") && request.method === "GET") {
     if (!env?.PHOTOS || typeof env.PHOTOS.get !== "function") throw new HttpError(503, "photo_storage_unavailable", "El almacenamiento de fotos no está configurado.");
     const key = decodeURIComponent(url.pathname.slice("/media/".length));
@@ -773,6 +1710,10 @@ export async function handleRequest(request, env, { clock } = {}) {
     const result = await database.prepare("SELECT 1 AS ok").first();
     return json({ success: true, database: result?.ok === 1 ? "connected" : "unavailable" });
   }
+  if (url.pathname === "/api/public/after-sales-policy" && request.method === "GET") {
+    const policy = await new PostgresAfterSalesPolicyRepository(requireDatabase(env), { clock: () => now }).getPublicPolicy();
+    return json({ success: true, policy });
+  }
   if (url.pathname === "/api/analytics/events" && request.method === "POST") {
     assertSameOrigin(request, url, env);
     const event = normalizeAnalyticsEvent(await readJson(request), {
@@ -785,6 +1726,42 @@ export async function handleRequest(request, env, { clock } = {}) {
     const result = await new PostgresAnalyticsRepository(requireDatabase(env), { clock: () => now })
       .recordEvent(event);
     return json({ success: true, recorded: result.recorded }, 202);
+  }
+  if (url.pathname === "/api/public/orders" && request.method === "POST") {
+    assertSameOrigin(request, url, env);
+    const body = await readJson(request);
+    const database = requireDatabase(env);
+    try {
+      const order = await new PostgresPublicOrderRepository(database, { clock: () => now }).createOrder(body);
+      return json({ success: true, order: {
+        id: order.id, reference: order.reference, status: order.status,
+        currencyCode: order.currencyCode, totalMinor: order.totalMinor, createdAt: order.createdAt,
+        items: order.items.map(item => ({ productId: item.productId, productName: item.productName, quantity: item.quantity,
+          currencyCode: item.currencyCode, minorUnit: item.minorUnit, unitPriceMinor: item.unitPriceMinor, lineTotalMinor: item.lineTotalMinor })),
+      } }, 201);
+    } catch (error) {
+      if (error instanceof PublicOrderProductError) throw new HttpError(409, "public_order_product_unavailable", error.message);
+      if (error instanceof TypeError) throw new HttpError(400, "invalid_public_order", error.message);
+      throw error;
+    }
+  }
+  const publicTrackingMatch = url.pathname.match(/^\/api\/public\/deliveries\/track\/([A-F0-9]{32})$/u);
+  if (publicTrackingMatch && request.method === "GET") {
+    const delivery = await new PostgresOrderDeliveryRepository(requireDatabase(env), { clock: () => now })
+      .getByTrackingReference(publicTrackingMatch[1]);
+    if (!delivery) throw new HttpError(404, "delivery_not_found", "No se encontró el seguimiento solicitado.");
+    return json({
+      success: true,
+      tracking: {
+        trackingReference: delivery.trackingReference,
+        status: delivery.status,
+        carrier: delivery.carrier,
+        estimatedMinDays: delivery.estimatedMinDays,
+        estimatedMaxDays: delivery.estimatedMaxDays,
+        updatedAt: delivery.updatedAt,
+        events: delivery.events,
+      },
+    });
   }
   if (url.pathname === "/api/advisor/fragrance" && request.method === "POST") {
     assertSameOrigin(request, url, env);
@@ -845,6 +1822,16 @@ export default {
         if (rateLimitResponse) return secureResponse(rateLimitResponse, request, env || {}, requestStartedAt);
       }
 
+      if (request.method === "GET" && url.pathname.startsWith("/api/public/deliveries/track/")) {
+        const rateLimitResponse = await checkPublicOrderRateLimit(request, env || {});
+        if (rateLimitResponse) return secureResponse(rateLimitResponse, request, env || {}, requestStartedAt);
+      }
+
+      if (request.method === "POST" && url.pathname === "/api/public/orders") {
+        const rateLimitResponse = await checkPublicOrderRateLimit(request, env || {});
+        if (rateLimitResponse) return secureResponse(rateLimitResponse, request, env || {}, requestStartedAt);
+      }
+
       if (request.method === "POST" && url.pathname === "/api/analytics/events") {
         const rateLimitResponse = await checkPublicAnalyticsRateLimit(request, env || {});
         if (rateLimitResponse) return secureResponse(rateLimitResponse, request, env || {}, requestStartedAt);
@@ -866,7 +1853,37 @@ export default {
         await client.connect();
         requestEnv = { ...requestEnv, DB:new NeonDatabase(client) };
       }
-      return secureResponse(await handleRequest(request,requestEnv), request, requestEnv, requestStartedAt);
+      const response = await handleRequest(request, requestEnv);
+      const isAdminMutation = url.pathname.startsWith("/api/admin/") &&
+        ["POST", "PUT", "PATCH", "DELETE"].includes(request.method);
+      const hasDedicatedAudit = url.pathname.startsWith("/api/admin/security/") ||
+        url.pathname.startsWith("/api/admin/staff") ||
+        url.pathname === "/api/admin/audit";
+      if (response.ok && isAdminMutation && !hasDedicatedAudit) {
+        try {
+          const database = requireDatabase(requestEnv);
+          const actorSession = await requireAdmin(request, database, new Date());
+          await new PostgresAdminSecurityRepository(database).recordSecurityEvent({
+            action: "admin.mutation_succeeded",
+            resourceType: "admin_route",
+            resourceId: url.pathname,
+            outcome: "success",
+            metadata: { method: request.method, status: response.status },
+          }, {
+            id: actorSession.user?.id ?? actorSession.id ?? null,
+            displayName: actorSession.user?.displayName ?? "",
+          });
+        } catch (auditError) {
+          console.error(JSON.stringify({
+            level: "error",
+            event: "admin_mutation_audit_failed",
+            path: url.pathname,
+            method: request.method,
+            message: auditError instanceof Error ? auditError.message : "Unknown audit error",
+          }));
+        }
+      }
+      return secureResponse(response, request, requestEnv, requestStartedAt);
     } catch(error) {
       let response;
       if (error instanceof HttpError) response = json({success:false,error:error.code,message:error.message},error.status);

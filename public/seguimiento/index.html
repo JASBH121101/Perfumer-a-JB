@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self' https://perfumeria-jb-stage.jaredblancoh19.workers.dev; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'none'">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#171411">
+  <meta name="description" content="Consultá el estado de tu entrega con tu referencia privada de seguimiento.">
+  <title>Seguimiento de entrega — JB</title>
+  <link rel="stylesheet" href="../assets/styles.css?v=20261208-delivery-tracking-v1">
+  <script src="../assets/runtime-config.js"></script>
+  <script type="module" src="../assets/delivery-tracking.js?v=20261208-delivery-tracking-v1"></script>
+</head>
+<body class="delivery-tracking-page">
+  <main class="delivery-tracking-shell">
+    <a class="delivery-tracking-back" href="../">← Volver a la tienda</a>
+    <header class="delivery-tracking-header">
+      <p class="eyebrow">JB · INFORMACIÓN DE ENTREGA</p>
+      <h1>Seguimiento de entrega</h1>
+      <p class="muted">Ingresá tu referencia privada para consultar los eventos comunicados sobre tu entrega.</p>
+    </header>
+    <form id="delivery-tracking-form" class="delivery-tracking-form">
+      <label for="tracking-reference">Referencia de seguimiento</label>
+      <input id="tracking-reference" name="reference" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="32" pattern="[A-Fa-f0-9]{32}" required placeholder="Código de 32 caracteres">
+      <button class="button button-dark" type="submit">Consultar seguimiento</button>
+    </form>
+    <p id="delivery-tracking-message" class="form-message" role="status" aria-live="polite"></p>
+    <section id="delivery-tracking-result" class="delivery-tracking-result" hidden aria-live="polite"></section>
+    <footer class="delivery-tracking-footer">El enlace y la referencia de seguimiento son privados. No compartás tu código con otras personas.</footer>
+  </main>
+</body>
+</html>

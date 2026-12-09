@@ -62,9 +62,11 @@ try{
   });
   const openOperationView=async(module,view)=>{
     const panel=page.locator('[data-admin-panel="'+module+'"]');
-    const active=panel.locator('[data-operation-view]:not([hidden])');
-    const activeView=await active.getAttribute("data-operation-view");
-    if(activeView&&activeView!=="menu")await active.locator("[data-operation-back]").click();
+    const activeView=await panel.getAttribute("data-active-operation");
+    if(activeView&&activeView!=="menu"){
+      await panel.locator('[data-operation-view="'+activeView+'"] > header [data-operation-back]').click();
+      await panel.locator('[data-operation-view="menu"]').waitFor({state:"visible"});
+    }
     await panel.locator('[data-operation-view="menu"] [data-operation-open="'+view+'"]').click();
     await panel.locator('[data-operation-view="'+view+'"]').waitFor({state:"visible"});
   };
@@ -81,6 +83,19 @@ try{
     }else await route.fulfill({status:401,contentType:"application/json",body:JSON.stringify({message:"Credenciales inválidas en laboratorio."})});
   });
   await page.route("**/api/auth/logout",route=>route.fulfill({status:200,contentType:"application/json",body:'{"success":true}'}));
+  // Synthetic read-only fixtures for the new commerce module: the local visual preview
+  // intentionally has no database-backed API, so these GET routes must return empty data
+  // instead of leaking static-host 404s into the Admin runtime audit.
+  await page.route("**/api/admin/commerce/products",route=>route.request().method()==="GET"
+    ?route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({success:true,products:[]})})
+    :route.fallback());
+  await page.route("**/api/admin/commerce/bundles",route=>route.request().method()==="GET"
+    ?route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({success:true,bundles:[]})})
+    :route.fallback());
+  await page.route("**/api/admin/after-sales**",route=>route.request().method()==="GET"
+    ?route.fulfill({status:200,contentType:"application/json",body:JSON.stringify({success:true,cases:[]})})
+    :route.fallback());
+
   await page.goto(adminUrl,{waitUntil:"domcontentloaded",timeout:30000});
   const initialSyntheticSession=await page.evaluate(()=>sessionStorage.getItem("jb_session_token"));
   assert.equal(initialSyntheticSession,"synthetic-qa-session","Synthetic owner session must exist before Admin makes authenticated supplier/procurement reads");
@@ -100,18 +115,18 @@ try{
   const navPosition=await nav.evaluate(node=>getComputedStyle(node).position);
   assert.equal(navPosition,"fixed","Mobile Admin navigation must be fixed at the viewport bottom");
   const touchTargets=await page.locator(".admin-nav [data-admin-nav]").evaluateAll(nodes=>nodes.map(node=>({id:node.id,width:node.getBoundingClientRect().width,height:node.getBoundingClientRect().height})));
-  assert.equal(touchTargets.length,7);
+  assert.equal(touchTargets.length,8,"Eight Admin navigation modules must be present, including Orders");
   assert.ok(touchTargets.every(target=>target.width>=44&&target.height>=44),"Every mobile navigation target must be at least 44×44 CSS px");
   check("Bottom navigation position and 44px minimum touch targets", {position:navPosition,touchTargets});
 
-  for(const section of ["home","catalog","sales","expenses","credits","pdf","settings"]){
+  for(const section of ["home","sales","orders","catalog","expenses","credits","pdf","settings"]){
     await page.locator(`.admin-nav [data-admin-nav="${section}"]`).click();
     const panel=page.locator(`[data-admin-panel="${section}"]`);
     assert.equal(await panel.isVisible(),true,`Admin panel ${section} should be visible`);
     assert.equal(await page.locator(`.admin-nav [data-admin-nav="${section}"]`).getAttribute("aria-current"),"page");
     assert.equal(await page.locator("[data-admin-panel]:not([hidden])").count(),1,"Only one module panel should be active");
   }
-  check("All seven modules navigate and expose the active ARIA state");
+  check("All eight modules navigate and expose the active ARIA state");
   await page.locator('.admin-nav [data-admin-nav="expenses"]').click();
   await openOperationView("expenses","register");
   await page.waitForFunction(()=>Boolean(document.querySelector("#operating-expenses-count")),null,{timeout:8000});
@@ -1129,10 +1144,303 @@ try{
   await page.reload({waitUntil:"domcontentloaded"});
   await page.waitForFunction(()=>document.querySelector("#dashboard")&&!document.querySelector("#dashboard").hidden,null,{timeout:15000});
   await page.locator('.admin-nav [data-admin-nav="catalog"]').click();
+  await openProductsView();
   await page.waitForFunction(()=>!document.querySelector('#products-table [data-edit="qa-product-2"]'));
   check("Successful DELETE followed by refresh failure is reported accurately; reload confirms the record is gone");
   await page.setViewportSize({width:390,height:844});
 
+  await page.locator('.admin-nav [data-admin-nav="settings"]').click();
+  await openOperationView("settings","account");
+  // Persist a synthetic storefront request and exercise the complete order/reservation lifecycle in the Admin inbox.
+  await page.locator('.admin-nav [data-admin-nav="catalog"]').click();
+  await openProductsView();
+  // qa-product-1 is intentionally deleted in the earlier CRUD recovery tests.
+  // Create a fresh synthetic product for the independent order/reservation lifecycle.
+  await fillPerfume("QA Admin Inbox Product");
+  await page.locator("#product-form button[type=submit]").click();
+  await page.waitForFunction(()=>document.querySelector("#products-table")?.textContent.includes("QA Admin Inbox Product"));
+  const orderProductId=await page.evaluate(async()=>{
+    const token=sessionStorage.getItem("jb_session_token");
+    const response=await fetch("/api/admin/bootstrap-data",{headers:{Authorization:"Bearer "+token}});
+    if(!response.ok) throw new Error("No se pudo consultar el producto sintético recién creado.");
+    const payload=await response.json();
+    return payload.products?.find(product=>product.name==="QA Admin Inbox Product")?.id || null;
+  });
+  assert.ok(orderProductId,"The order lifecycle must use the freshly created synthetic product, not a deleted fixture");
+  await page.locator('#products-table [data-edit="'+orderProductId+'"]').click();
+  await page.locator("#product-form").waitFor({state:"visible"});
+  await page.locator('#product-form [name="status"]').selectOption("published");
+  await page.locator("#product-form button[type=submit]").click();
+  await page.locator("#product-form").waitFor({state:"hidden"});
+  await page.locator("#product-status-filter").selectOption("published");
+  await page.locator('#products-table [data-edit="'+orderProductId+'"]').waitFor({state:"visible"});
+  const publicOrderSeed=await page.evaluate(async(productId)=>{
+    const response=await fetch("/api/public/orders",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({
+        idempotencyKey:"qa-admin-inbox-order-20261208-001",
+        currencyCode:"NIO",
+        customer:{name:"QA Inbox Customer",phone:"+50588887777",email:"qa-inbox@example.test",address:"Granada QA",note:"Solicitud sintética para auditoría"},
+        items:[{productId,quantity:1}],
+      }),
+    });
+    return {status:response.status,body:await response.json()};
+  },orderProductId);
+  assert.equal(publicOrderSeed.status,201,"A published synthetic product must create a persisted storefront request");
+  assert.ok(publicOrderSeed.body.order?.id,"Persisted public request must return an order ID");
+  check("Public catalog request is persisted with synthetic customer details before Admin processing");
+  await page.locator('.admin-nav [data-admin-nav="orders"]').click();
+  await page.locator("#public-orders-list").waitFor({state:"visible"});
+  const orderButton=page.locator('[data-order-id="'+publicOrderSeed.body.order.id+'"]');
+  await orderButton.waitFor({state:"visible"});
+  await orderButton.click();
+  await page.locator("#public-order-detail").waitFor({state:"visible"});
+  assert.match(await page.locator("#public-order-detail").innerText(),/QA Inbox Customer/u);
+  assert.match(await page.locator("#public-order-detail").innerText(),/QA Admin Inbox Product/u);
+  check("Admin order inbox lists persisted requests and shows customer/product snapshots");
+
+  const submitInboxTransition=async(toStatus,reason,label)=>{
+    const formSelector="#public-order-status-form";
+    const selectSelector=formSelector+' [name="toStatus"]';
+    const targetOption=page.locator(selectSelector+' option[value="'+toStatus+'"]');
+    if(await targetOption.count()===0){
+      // Refresh the selected order from the authenticated API before diagnosing a stale detail panel.
+      await orderButton.click();
+      await page.locator("#public-order-detail .public-order-status").waitFor({state:"visible"});
+    }
+    const availableStatuses=await page.locator(selectSelector+" option").evaluateAll(options=>options.map(option=>option.value));
+    assert.ok(availableStatuses.includes(toStatus),
+      "Expected transition "+toStatus+" is unavailable. Current order detail: "+(await page.locator("#public-order-detail").innerText())+"; options: "+availableStatuses.join(","));
+    await page.locator(selectSelector).selectOption(toStatus);
+    await page.locator(formSelector+' [name="reason"]').fill(reason);
+    const submitDiagnosticsBefore = await page.locator(formSelector).evaluate(form => ({
+      connected: form.isConnected,
+      valid: form.checkValidity(),
+      invalid: [...form.elements].filter(element => !element.checkValidity()).map(element => ({
+        name: element.name, value: element.value, message: element.validationMessage
+      })),
+      buttonDisabled: Boolean(form.querySelector('button[type="submit"]')?.disabled),
+      selectedStatus: form.querySelector('[name="toStatus"]')?.value,
+      reasonLength: String(form.querySelector('[name="reason"]')?.value || '').trim().length
+    }));
+    await page.locator(formSelector).evaluate(form => {
+      window.__qaOrderStatusSubmit = null;
+      form.addEventListener("submit", event => {
+        window.__qaOrderStatusSubmit = {
+          defaultPreventedAtCapture: event.defaultPrevented,
+          valid: form.checkValidity(),
+          selectedStatus: form.querySelector('[name="toStatus"]')?.value
+        };
+      }, true);
+    });
+    const statusResponsePromise = page.waitForResponse(response => {
+      const request = response.request();
+      const responsePath = new URL(response.url()).pathname;
+      return request.method() === "PATCH" &&
+        responsePath.startsWith("/api/admin/public-orders/") && responsePath.endsWith("/status");
+    }, { timeout: 10000 });
+    await page.locator(formSelector+' button[type="submit"]').click();
+    let statusResponse;
+    try {
+      statusResponse = await statusResponsePromise;
+    } catch (error) {
+      const submitDiagnosticsAfter = await page.evaluate(() => window.__qaOrderStatusSubmit);
+      const formDiagnosticsAfter = await page.locator(formSelector).evaluate(form => ({
+        connected: form.isConnected,
+        valid: form.checkValidity(),
+        invalid: [...form.elements].filter(element => !element.checkValidity()).map(element => ({
+          name: element.name, value: element.value, message: element.validationMessage
+        })),
+        buttonDisabled: Boolean(form.querySelector('button[type="submit"]')?.disabled),
+        selectedStatus: form.querySelector('[name="toStatus"]')?.value
+      })).catch(() => null);
+      throw new Error("No PATCH response for public-order status transition. Before: " +
+        JSON.stringify(submitDiagnosticsBefore) + "; submit event: " +
+        JSON.stringify(submitDiagnosticsAfter) + "; after: " + JSON.stringify(formDiagnosticsAfter) +
+        "; original: " + error.message);
+    }
+    const statusPayload = await statusResponse.json().catch(() => ({}));
+    assert.equal(
+      statusResponse.status(),
+      200,
+      "Order status API rejected "+toStatus+" (HTTP "+statusResponse.status()+"): "+String(statusPayload.message || statusPayload.error || "sin mensaje")
+    );
+    assert.equal(statusPayload.order?.status, toStatus,
+      "Order status API response did not persist "+toStatus+". Response: "+JSON.stringify(statusPayload));
+    try {
+      await page.waitForFunction(expected=>{
+        const detail=document.querySelector("#public-order-detail");
+        const badge=detail?.querySelector(".public-order-status");
+        return badge?.textContent.trim()===expected;
+      },label,{timeout:10000});
+    } catch {
+      const actual = await page.locator("#public-order-detail .public-order-status").first().innerText().catch(() => "(sin badge)");
+      const detail = await page.locator("#public-order-detail").innerText().catch(() => "(sin detalle)");
+      throw new Error("Order status API succeeded but Admin detail did not refresh. Expected "+label+", actual badge "+actual+". Detail: "+detail.slice(0,1200));
+    }
+    await page.locator(formSelector).waitFor({state:"visible"}).catch(()=>{});
+  };
+  const submitDeliveryTransition=async(toStatus,reason,publicMessage,label)=>{
+    const formSelector="#delivery-status-form";
+    const selectSelector=formSelector+' [name="toStatus"]';
+    const availableStatuses=await page.locator(selectSelector+" option").evaluateAll(options=>options.map(option=>option.value));
+    assert.ok(availableStatuses.includes(toStatus),
+      "Expected delivery transition "+toStatus+" is unavailable. Current order detail: "+(await page.locator("#public-order-detail").innerText()));
+    await page.locator(selectSelector).selectOption(toStatus);
+    await page.locator(formSelector+' [name="reason"]').fill(reason);
+    await page.locator(formSelector+' [name="publicMessage"]').fill(publicMessage);
+    await page.locator(formSelector+' [name="isPublic"]').check();
+    await page.locator(formSelector+' button[type="submit"]').click();
+    await page.waitForFunction(expected=>{
+      const badge=document.querySelector("#public-order-detail .delivery-management .public-order-status");
+      return badge?.textContent.trim()===expected;
+    },label,{timeout:10000});
+    await page.locator(formSelector).waitFor({state:"visible"}).catch(()=>{});
+  };
+  await submitInboxTransition("reviewing","Verificar datos y disponibilidad","En revisión");
+  const transitionsBeforeQuote = await page.locator('#public-order-status-form [name="toStatus"] option').evaluateAll(options=>options.map(option=>option.value));
+  assert.equal(transitionsBeforeQuote.includes("awaiting_customer_acceptance"),false,
+    "The customer-confirmation transition must remain unavailable until a delivery quote exists");
+  check("Admin blocks customer confirmation until the order has a saved delivery quote");
+
+  await page.locator("#delivery-settings > summary").click();
+  await page.locator("#delivery-zone-form").waitFor({state:"visible"});
+  await page.locator('#delivery-zone-form [name="name"]').fill("Granada QA");
+  await page.locator('#delivery-zone-form [name="coverage"]').fill("Granada QA");
+  await page.locator('#delivery-zone-form [name="nioRate"]').fill("5000");
+  await page.locator('#delivery-zone-form button[type="submit"]').click();
+  await page.waitForFunction(()=>document.querySelector("#delivery-zone-list")?.textContent.includes("Granada QA"),null,{timeout:10000});
+  check("Admin creates a synthetic delivery zone with an explicit NIO rate");
+
+  await page.locator('#delivery-carrier-form [name="name"]').fill("Operador QA");
+  await page.locator('#delivery-carrier-form [name="estimatedMinDays"]').fill("1");
+  await page.locator('#delivery-carrier-form [name="estimatedMaxDays"]').fill("2");
+  await page.locator('#delivery-carrier-form button[type="submit"]').click();
+  await page.waitForFunction(()=>document.querySelector("#delivery-carrier-list")?.textContent.includes("Operador QA"),null,{timeout:10000});
+  check("Admin creates a carrier with a configured delivery estimate");
+
+  await orderButton.click();
+  const quoteForm=page.locator("#delivery-quote-form");
+  await quoteForm.waitFor({state:"visible"});
+  const deliveryConfig=await page.evaluate(async()=>{
+    const token=sessionStorage.getItem("jb_session_token")||"";
+    const headers=token?{Authorization:"Bearer "+token}:{};
+    const [zoneResponse,carrierResponse]=await Promise.all([
+      fetch("/api/admin/delivery-zones",{headers}),
+      fetch("/api/admin/delivery-carriers",{headers}),
+    ]);
+    const [zoneResult,carrierResult]=await Promise.all([zoneResponse.json(),carrierResponse.json()]);
+    return {
+      zones:zoneResult.zones||[],carriers:carrierResult.carriers||[],
+      zoneStatus:zoneResponse.status,carrierStatus:carrierResponse.status,
+    };
+  });
+  const configuredZone=deliveryConfig.zones.find(item=>item.name==="Granada QA");
+  const configuredCarrier=deliveryConfig.carriers.find(item=>item.name==="Operador QA");
+  assert.ok(configuredZone,"The created Granada QA zone must be returned by the synthetic Admin API: "+JSON.stringify(deliveryConfig));
+  assert.equal(configuredZone.active,true,"The selected QA zone must be active");
+  assert.ok(configuredZone.coverage.length>0,"The saved QA zone must retain at least one coverage area");
+  assert.ok(configuredZone.rates.some(rate=>rate.currencyCode==="NIO"),"The saved QA zone must retain its NIO rate");
+  assert.ok(configuredCarrier,"The created QA carrier must be returned by the synthetic Admin API: "+JSON.stringify(deliveryConfig));
+  const zoneId=configuredZone.id;
+  const carrierId=configuredCarrier.id;
+  const zoneSelector=quoteForm.locator('[name="zoneId"]');
+  const zoneBefore=await zoneSelector.evaluate(select=>({
+    connected:select.isConnected,disabled:select.disabled,value:select.value,selectedIndex:select.selectedIndex,
+    options:[...select.options].map(option=>({value:option.value,text:option.textContent,disabled:option.disabled})),
+  }));
+  await zoneSelector.evaluate(select=>{
+    window.__qaZoneSelectionDebug={node:select,events:[],mutations:[]};
+    for(const type of ["input","change"]) select.addEventListener(type,event=>{
+      window.__qaZoneSelectionDebug?.events.push({type,value:select.value,connected:select.isConnected,userSelection:select.dataset.userSelection||null});
+    });
+    new MutationObserver(records=>{
+      window.__qaZoneSelectionDebug?.mutations.push(...records.map(record=>({
+        type:record.type,target:record.target?.id||record.target?.getAttribute?.("name")||record.target?.tagName,
+        added:[...record.addedNodes].map(node=>node.id||node.getAttribute?.("name")||node.tagName),
+        removed:[...record.removedNodes].map(node=>node.id||node.getAttribute?.("name")||node.tagName),
+      })));
+    }).observe(select.parentElement,{childList:true,subtree:true});
+  });
+  const selectedZoneValues=await zoneSelector.selectOption(zoneId);
+  const zoneAfter=await zoneSelector.evaluate(select=>({
+    connected:select.isConnected,disabled:select.disabled,value:select.value,selectedIndex:select.selectedIndex,
+    sameNode:window.__qaZoneSelectionDebug?.node===select,
+    userSelection:select.dataset.userSelection||null,
+    options:[...select.options].map(option=>({value:option.value,text:option.textContent,disabled:option.disabled})),
+    events:window.__qaZoneSelectionDebug?.events||[],
+    mutations:window.__qaZoneSelectionDebug?.mutations||[],
+    parent:select.parentElement?.outerHTML?.slice(0,1600)||"",
+  }));
+  console.log("[QA zone selector]",JSON.stringify({zoneId,selectedZoneValues,zoneBefore,zoneAfter}));
+  assert.equal(await zoneSelector.inputValue(),zoneId,
+    "The quote form must retain the persisted coverage-zone ID immediately after selection");
+  await quoteForm.locator('[name="carrierId"]').selectOption(carrierId);
+  assert.equal(await quoteForm.locator('[name="zoneId"]').inputValue(),zoneId,
+    "Refreshing or selecting the carrier must not clear the chosen coverage-zone ID");
+  assert.equal(await quoteForm.locator('[name="carrierId"]').inputValue(),carrierId,
+    "The quote form must submit the ID of the persisted carrier");
+  const destinationArea=configuredZone.coverage[0];
+  const destinationField=quoteForm.locator('[name="destinationArea"]');
+  await destinationField.fill(destinationArea);
+  assert.equal(await destinationField.inputValue(),destinationArea,
+    "The destination must match an area returned by the persisted coverage zone");
+  const quoteFormValidity=await quoteForm.evaluate(form=>({
+    valid:form.checkValidity(),
+    invalid:[...form.elements].filter(field=>!field.checkValidity()).map(field=>({
+      name:field.name,type:field.type,value:field.value,validationMessage:field.validationMessage,
+      required:field.required,disabled:field.disabled,hidden:field.closest("[hidden]")!==null
+    }))
+  }));
+  assert.equal(quoteFormValidity.valid,true,"Delivery quote form must be valid before submit: "+JSON.stringify(quoteFormValidity));
+  const matchesDeliveryQuote=request=>{
+    try {
+      const url=new URL(request.url());
+      return request.method()==="POST"&&url.pathname.startsWith("/api/admin/public-orders/")&&url.pathname.endsWith("/delivery");
+    } catch { return false; }
+  };
+  const quoteRequestPromise=page.waitForRequest(matchesDeliveryQuote,{timeout:10000});
+  const quoteResponsePromise=page.waitForResponse(response=>matchesDeliveryQuote(response.request()),{timeout:10000});
+  await quoteForm.locator('button[type="submit"]').click();
+  const [quoteRequest,quoteResponse]=await Promise.all([quoteRequestPromise,quoteResponsePromise]);
+  const quoteRequestBody=quoteRequest.postDataJSON();
+  const quoteResponseBody=await quoteResponse.json().catch(()=>({}));
+  assert.equal(quoteResponse.status(),201,
+    "Synthetic delivery quote must be saved before the logistics status form appears: HTTP "+quoteResponse.status()+
+    " "+JSON.stringify({response:quoteResponseBody,request:quoteRequestBody,zone:configuredZone}));
+  await page.locator("#delivery-status-form").waitFor({state:"visible",timeout:10000});
+  assert.match(await page.locator("#public-order-detail").innerText(),/Operador QA/u);
+  assert.match(await page.locator("#public-order-detail").innerText(),/Total estimado/u);
+  check("Admin calculates a currency-matched delivery quote and snapshots the assigned carrier");
+
+  await submitInboxTransition("awaiting_customer_acceptance","Enviar total estimado al cliente","Pendiente de confirmación");
+  await submitInboxTransition("accepted","Cliente confirmó la solicitud; reservar existencias","Aceptado");
+  await page.waitForFunction(()=>document.querySelector("#public-order-detail")?.textContent.includes("Activa"),null,{timeout:10000});
+  check("Accepting a public order atomically changes status and creates its inventory reservation");
+
+  await page.locator('[data-reservation-action="commit"]').click();
+  await page.waitForFunction(()=>document.querySelector("#public-order-detail")?.textContent.includes("Comprometida"),null,{timeout:10000});
+  await submitDeliveryTransition("preparing","Entrega recibida para preparación","Tu entrega está siendo preparada.","Preparando entrega");
+  await submitDeliveryTransition("dispatched","Paquete entregado al operador","Tu pedido fue despachado y está en camino.","Despachada");
+  await submitInboxTransition("preparing","Pedido preparado para despacho","En preparación");
+  await submitInboxTransition("in_transit","Operador recibió el pedido y comenzó la entrega","En camino");
+  check("Commercial order cannot move in transit until the logistics record is dispatched");
+
+  await submitDeliveryTransition("attempt_failed","No se pudo completar el intento de entrega","No se pudo completar el intento de entrega; estamos coordinando el retorno.","Intento fallido");
+  await page.locator('[data-reservation-action="return-pending"]').click();
+  await page.waitForFunction(()=>document.querySelector("#public-order-detail")?.textContent.includes("Devolución pendiente"),null,{timeout:10000});
+  await submitDeliveryTransition("return_pending","El paquete regresará al punto de origen","El paquete está regresando al punto de origen.","Retorno pendiente");
+  await page.locator('#public-order-restock-form [name="verificationReference"]').fill("QA-RETURN-VERIFIED-001");
+  await page.locator('#public-order-restock-form button[type="submit"]').click();
+  await page.waitForFunction(()=>document.querySelector("#public-order-detail")?.textContent.includes("Reposición verificada"),null,{timeout:10000});
+  await submitDeliveryTransition("returned","Devolución recibida y verificada físicamente","La devolución fue recibida y verificada.","Devuelta");
+  check("Failed delivery, pending return and physically verified stock restock close the logistics lifecycle safely");
+
+  await submitInboxTransition("cancelled","Solicitud de prueba cerrada después de verificar la devolución","Cancelado");
+  assert.match(await page.locator("#public-order-detail").innerText(),/Cancelado/u);
+  check("Admin inbox records the final cancellation after verified inventory return");
+  // The logout control lives inside the account settings view; switch there before asserting logout.
   await page.locator('.admin-nav [data-admin-nav="settings"]').click();
   await openOperationView("settings","account");
   await page.locator("#logout-button").waitFor({state:"visible"});
@@ -1277,8 +1585,27 @@ try{
     (/^\/api\/admin\/operating-expenses\/[^/]+$/u.test(item.path)&&item.method==="DELETE") ||
     (item.path==="/api/admin/cash-register/open"&&item.method==="POST") ||
     (item.path==="/api/admin/cash-register/movements"&&item.method==="POST") ||
-    (item.path==="/api/admin/cash-register/close"&&item.method==="POST");
-  assert.ok(result.apiMutations.every(allowedSyntheticWrite),"Only synthetic auth, product/customer CRUD, in-memory order and operating expense writes may mutate in this audit");
+    (item.path==="/api/admin/cash-register/close"&&item.method==="POST") ||
+    (item.path==="/api/public/orders"&&item.method==="POST") ||
+    (item.path==="/api/admin/delivery-zones"&&item.method==="POST"&&Boolean(item.authorization)) ||
+    (item.path==="/api/admin/delivery-carriers"&&item.method==="POST"&&Boolean(item.authorization)) ||
+    (new RegExp("^/api/admin/public-orders/[^/]+/delivery$").test(item.path)&&item.method==="POST"&&Boolean(item.authorization)) ||
+    (new RegExp("^/api/admin/deliveries/[^/]+/status$").test(item.path)&&item.method==="PATCH"&&Boolean(item.authorization)) ||
+    (new RegExp("^/api/admin/public-orders/[^/]+/status$").test(item.path)&&item.method==="PATCH"&&Boolean(item.authorization)) ||
+    (new RegExp("^/api/admin/inventory-reservations/[^/]+/(commit|release|return-pending|restock)$").test(item.path)&&item.method==="POST"&&Boolean(item.authorization));
+  assert.ok(result.apiMutations.every(allowedSyntheticWrite),"Only explicit synthetic auth, CRUD, sales, public-order and inventory lifecycle writes may mutate in this audit");
+  const publicOrderWrites=result.apiMutations.filter(item=>item.path==="/api/public/orders");
+  const orderStatusWrites=result.apiMutations.filter(item=>new RegExp("^/api/admin/public-orders/[^/]+/status$").test(item.path));
+  const reservationLifecycleWrites=result.apiMutations.filter(item=>new RegExp("^/api/admin/inventory-reservations/[^/]+/(commit|return-pending|restock)$").test(item.path));
+  assert.ok(publicOrderWrites.some(item=>item.method==="POST"&&!item.authorization),"Public storefront request is persisted through the public endpoint");
+  assert.ok(orderStatusWrites.length>=4&&orderStatusWrites.every(item=>item.method==="PATCH"&&Boolean(item.authorization)),"Admin order status transitions must be authenticated");
+  assert.ok(reservationLifecycleWrites.some(item=>item.path.endsWith("/commit"))&&reservationLifecycleWrites.some(item=>item.path.endsWith("/return-pending"))&&reservationLifecycleWrites.some(item=>item.path.endsWith("/restock"))&&reservationLifecycleWrites.every(item=>Boolean(item.authorization)),"Inventory commit, return and restock must be authenticated");
+  const deliveryQuoteWrites=result.apiMutations.filter(item=>item.path.startsWith("/api/admin/public-orders/")&&item.path.endsWith("/delivery"));
+  const deliveryStatusWrites=result.apiMutations.filter(item=>item.path.startsWith("/api/admin/deliveries/")&&item.path.endsWith("/status"));
+  assert.equal(deliveryQuoteWrites.length,1,"The Admin must persist exactly one delivery quote");
+  assert.ok(deliveryQuoteWrites.every(item=>item.method==="POST"&&Boolean(item.authorization)),"Delivery quotes must use the authenticated Admin API");
+  assert.ok(deliveryStatusWrites.length>=5&&deliveryStatusWrites.every(item=>item.method==="PATCH"&&Boolean(item.authorization)),"Every logistics lifecycle transition must use the authenticated Admin API");
+
   const cashWrites=result.apiMutations.filter(item=>item.path.startsWith("/api/admin/cash-register/"));
   assert.deepEqual(cashWrites.map(item=>item.path),[
     "/api/admin/cash-register/open",

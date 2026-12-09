@@ -15,9 +15,11 @@ const readArg = (name, fallback) => {
 const outputPath = resolve(readArg("output", ".jb-expert-qa/reports/pdf-catalog-layout.json"));
 const screenshotDir = resolve(readArg("screenshots", ".jb-expert-qa/reports/pdf-catalog-layout-evidence"));
 const pdfPath = resolve(readArg("pdf", ".jb-expert-qa/reports/pdf-catalog-layout-evidence/catalog-preview.pdf"));
-const officialLogoSvg = await readFile(new URL("../public/assets/logo-perfumeria-jb.svg", import.meta.url), "utf8");
-assert.ok(officialLogoSvg.includes('<title id="title">Perfumería JB</title>'), "Official JB logo SVG must identify the brand");
-assert.ok(officialLogoSvg.includes(">PERFUMERÍA JB</text>"), "Official JB logo SVG must include its readable wordmark");
+// The approved catalog identity is the initials-only JB emblem (no wordmark or registered symbol).
+const officialLogoSvg = await readFile(new URL("../public/assets/logo-jb-mark.svg", import.meta.url), "utf8");
+assert.ok(officialLogoSvg.includes('<title id="title">Emblema JB</title>'), "Official JB logo mark SVG must identify the JB emblem");
+assert.ok(officialLogoSvg.includes(">JB</text>"), "Official JB logo mark SVG must contain the JB monogram");
+assert.doesNotMatch(officialLogoSvg, /PERFUMERÍA JB|®/u, "The official JB emblem must remain initials-only without wordmark or registered mark");
 const officialLogoUrl = "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(officialLogoSvg);
 const imageSvg = '<svg xmlns="http://www.w3.org/2000/svg" width="360" height="420" viewBox="0 0 360 420"><rect width="360" height="420" fill="#f2eadf"/><rect x="126" y="116" width="108" height="210" rx="20" fill="#ad8a58"/><rect x="151" y="70" width="58" height="52" rx="6" fill="#493a2a"/><text x="180" y="230" text-anchor="middle" font-family="Georgia" font-size="25" fill="#fff">JB</text></svg>';
 const imageUrl = "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(imageSvg);

@@ -7,6 +7,8 @@ import { fileURLToPath } from "node:url";
 const audit = await readFile(new URL("../scripts/audit-admin-mobile-functional.mjs", import.meta.url), "utf8");
 const adminScript = await readFile(new URL("../public/assets/admin-v2.js", import.meta.url), "utf8");
 const adminHtml = await readFile(new URL("../public/admin/index.html", import.meta.url), "utf8");
+const publicOrdersModule = await readFile(new URL("../public/assets/admin-public-orders.js", import.meta.url), "utf8");
+const deliverySettingsModule = await readFile(new URL("../public/assets/admin-delivery-settings.js", import.meta.url), "utf8");
 
 test("Mobile CRUD and catalog settings audits enter the new Products subview before accessing product controls", async () => {
   const mobileAudit = await readFile(new URL("../scripts/audit-admin-mobile-functional.mjs", import.meta.url), "utf8");
@@ -27,7 +29,7 @@ test("Admin mobile functional audit is confined to local synthetic preview", () 
   assert.match(audit, /serviceWorkers:"block"/);
   assert.match(audit, /acceptDownloads:true/);
   assert.match(audit, /Synthetic-Password-123!/);
-  assert.ok(audit.includes("Only synthetic auth, product/customer CRUD, in-memory order and operating expense writes may mutate in this audit"));
+  assert.ok(audit.includes("Only explicit synthetic auth, CRUD, sales, public-order and inventory lifecycle writes may mutate in this audit"));
   assert.ok(audit.includes("Installment writes must use the synthetic owner session"));
   assert.ok(audit.includes("Operating expense create must use the synthetic owner session"));
   assert.ok(audit.includes("Operating expense delete must use the synthetic owner session"));
@@ -42,8 +44,8 @@ test("Admin mobile functional audit is confined to local synthetic preview", () 
   assert.match(audit, /Unauthenticated DELETE must return HTTP 401/);
 });
 
-test("Functional audit covers seven navigation modules, modal, forms, PDF and exports", () => {
-  for (const name of ["home","catalog","sales","expenses","credits","pdf","settings"]) assert.ok(audit.includes('"'+name+'"'));
+test("Functional audit covers eight navigation modules, modal, forms, PDF and exports", () => {
+  for (const name of ["home","sales","orders","catalog","expenses","credits","pdf","settings"]) assert.ok(audit.includes('"'+name+'"'));
   assert.match(audit, /44px minimum touch targets/);
   assert.match(audit, /\.admin-nav \[data-admin-nav\]/);
   assert.ok(audit.includes('.admin-nav [data-admin-nav="${section}"]'));
@@ -99,7 +101,7 @@ test("CSV export audit accounts for the UTF-8 BOM before checking the schema hea
 test("Admin username validation pattern is compatible with modern RegExp v mode", () => {
   const usernameInputs=[...adminHtml.matchAll(/<input\b[^>]*\bname="username"[^>]*>/gu)].map(match=>match[0]);
   const patterns=usernameInputs.map(input=>/pattern="([^"]+)"/u.exec(input)?.[1]).filter(Boolean);
-  assert.equal(patterns.length,2,"Setup and login must both define the username pattern");
+  assert.equal(patterns.length,3,"Setup, login and staff creation must define the username pattern");
   for(const pattern of patterns)assert.doesNotThrow(()=>new RegExp(pattern,"v"));
 });
 
@@ -193,4 +195,60 @@ test("Browser audit exercises the dashboard disclosure and local product invento
     'selectOption("name-asc")',
     "Product catalogue search, stock filters, publication filters and sorting work locally",
   ]) assert.ok(audit.includes(phrase), "Browser audit covers " + phrase);
+});
+
+
+test("Mobile functional navigation explicitly covers eight Admin modules", () => {
+  assert.ok(audit.includes('assert.equal(touchTargets.length,8,"Eight Admin navigation modules must be present, including Orders")'));
+  assert.ok(audit.includes('for(const section of ["home","sales","orders","catalog","expenses","credits","pdf","settings"])'));
+  assert.ok(audit.includes("All eight modules navigate and expose the active ARIA state"));
+});
+
+
+test("Synthetic preview exposes public-order payment history as an authenticated read-only route", async () => {
+  const preview = await readFile(new URL("../scripts/performance-preview-server.mjs", import.meta.url), "utf8");
+  const readOnlySection = preview.slice(
+    preview.indexOf("function isSyntheticReadOnlyAdminRequest"),
+    preview.indexOf("function apiResponse")
+  );
+  assert.match(readOnlySection, /request\.method !== "GET"/u);
+  assert.match(readOnlySection, /public-orders[^\n]+payments/u);
+  assert.match(preview, /publicOrderPaymentsMatch = pathname\.match/u);
+  assert.match(preview, /summary:\s*\{[\s\S]*?totalDueMinor,[\s\S]*?paidMinor,[\s\S]*?balanceMinor:/u);
+  assert.match(preview, /payments: structuredClone\(payments\)/u);
+});
+
+
+test("Public-order detail loads current delivery zones before mounting the quote form", () => {
+  const settingsLoad = publicOrdersModule.indexOf("await deliverySettings.load({ force: true });");
+  const detailRender = publicOrdersModule.indexOf("renderDetail(currentOrder, currentReservation, currentDelivery);");
+  const formRender = publicOrdersModule.indexOf("renderDeliverySection(host, order, delivery)");
+  assert.ok(settingsLoad >= 0 && detailRender > settingsLoad,
+    "Persisted zones and carriers must be loaded before rendering order detail");
+  assert.ok(formRender > 0, "The order detail must render the delivery quote form");
+  assert.match(publicOrdersModule, /deliverySettings\.zones\.filter\(entry => entry\.active\)/u);
+  assert.match(publicOrdersModule, /deliverySettings\.carriers\.filter\(entry => entry\.active\)/u);
+  assert.match(deliverySettingsModule, /refreshQuoteSelectors,/u);
+  assert.match(publicOrdersModule, /admin-delivery-settings\.js\?v=20261209-delivery-settings-v7/u);
+});
+
+
+
+test("Only the latest concurrent public-order detail load may replace the Admin detail panel", () => {
+  assert.match(publicOrdersModule, /let orderLoadSequence = 0/u);
+  assert.match(publicOrdersModule, /const sequence = \+\+orderLoadSequence/u);
+  const staleGuard = publicOrdersModule.indexOf("if (sequence !== orderLoadSequence || currentOrderId !== orderId) return;");
+  const publishOrder = publicOrdersModule.indexOf("currentOrder = loadedOrder;");
+  const publishPayments = publicOrdersModule.indexOf("currentPayments = loadedPayments;");
+  assert.ok(staleGuard >= 0 && publishOrder > staleGuard && publishPayments > staleGuard,
+    "A stale order request must be discarded before mutating shared order state or rendering the quote form");
+  assert.match(publicOrdersModule, /orderLoadSequence \+= 1;[\s\S]*?currentOrderId = null/u,
+    "Clearing the selected order must invalidate any pending detail request");
+});
+
+test("Admin mobile inbox transition audit inspects the status API response before checking the refreshed badge", () => {
+  assert.match(audit, /page\.waitForResponse\(response => \{/u);
+  assert.match(audit, /Order status API rejected/u);
+  assert.match(audit, /Order status API response did not persist/u);
+  assert.match(audit, /Admin detail did not refresh/u);
 });

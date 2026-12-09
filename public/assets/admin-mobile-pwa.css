@@ -4,7 +4,7 @@
 .admin-shell{padding-top:clamp(18px,4vw,36px);}
 .admin-shell #dashboard{min-width:0;}
 .admin-nav{z-index:40;}
-@media(max-width:900px){.admin-shell #dashboard{grid-template-columns:minmax(0,1fr);gap:0;}.admin-nav{grid-column:1;grid-row:auto;position:fixed;left:10px;right:10px;bottom:calc(8px + env(safe-area-inset-bottom,0px));top:auto;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;padding:7px 5px;background:rgba(255,253,249,.97);border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 28px #201b1720;backdrop-filter:blur(12px);}.admin-nav button{min-width:0;min-height:54px;padding:5px 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-align:center;font-size:10px;}.admin-nav button>span{width:auto;height:auto;font-size:18px;line-height:1.1;}.admin-nav button strong{font-size:9px;line-height:1.2;white-space:nowrap;}.admin-nav button[aria-current=page]{background:#f3ece2;color:var(--ink);}.admin-module{grid-column:1;grid-row:auto;min-width:0;}.admin-shell #dashboard>.admin-title{margin-bottom:14px;}.admin-shell .admin-title h1{font-size:clamp(28px,8vw,36px);}.admin-actions{gap:6px;}.admin-actions .button{min-height:42px;}.admin-home-heading{align-items:flex-start;flex-direction:column;}.admin-home-actions{width:100%;}.admin-home-actions .button{flex:1;min-height:42px;}.table-wrap{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;}.admin-card,.stat-card{min-width:0;overflow-wrap:anywhere;}}
+@media(max-width:900px){.admin-shell #dashboard{grid-template-columns:minmax(0,1fr);gap:0;}.admin-nav{grid-column:1;grid-row:auto;position:fixed;left:10px;right:10px;bottom:calc(8px + env(safe-area-inset-bottom,0px));top:auto;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:2px;padding:7px 5px;background:rgba(255,253,249,.97);border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 28px #201b1720;backdrop-filter:blur(12px);}.admin-nav button{min-width:0;min-height:54px;padding:5px 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-align:center;font-size:10px;}.admin-nav button>span{width:auto;height:auto;font-size:18px;line-height:1.1;}.admin-nav button strong{font-size:9px;line-height:1.2;white-space:nowrap;}.admin-nav button[aria-current=page]{background:#f3ece2;color:var(--ink);}.admin-module{grid-column:1;grid-row:auto;min-width:0;}.admin-shell #dashboard>.admin-title{margin-bottom:14px;}.admin-shell .admin-title h1{font-size:clamp(28px,8vw,36px);}.admin-actions{gap:6px;}.admin-actions .button{min-height:42px;}.admin-home-heading{align-items:flex-start;flex-direction:column;}.admin-home-actions{width:100%;}.admin-home-actions .button{flex:1;min-height:42px;}.table-wrap{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;}.admin-card,.stat-card{min-width:0;overflow-wrap:anywhere;}}
 @media(max-width:480px){.admin-shell{padding:18px 10px calc(100px + env(safe-area-inset-bottom,0px));}.admin-shell h1{font-size:30px;}.login-panel{margin:18px auto;padding:20px 16px;}.admin-header .brand-logo{width:48px;height:48px;}.admin-header .header-link{font-size:12px;}.admin-title{gap:10px;}.admin-actions .button{font-size:10px;padding:9px 6px;}.admin-nav{left:7px;right:7px;bottom:calc(6px + env(safe-area-inset-bottom,0px));padding:5px 3px;}.admin-nav button{min-height:50px;}.admin-nav button strong{font-size:8px;}}
 
 
@@ -309,7 +309,7 @@
     inset-inline-end:calc(8px + env(safe-area-inset-right,0px));
     inset-block-end:0;
     display:grid;
-    grid-template-columns:repeat(7,minmax(0,1fr));
+    grid-template-columns:repeat(8,minmax(0,1fr));
     align-items:stretch;
     gap:3px;
     width:auto;
@@ -1870,7 +1870,7 @@
 .admin-body .credits-customer-actions button{min-height:34px;padding:6px 9px;border:1px solid #d9cabe;border-radius:8px;background:#fffdfa;color:#5d3d44;font-size:11px;}
 .admin-body .credits-customer-actions button:hover{background:#f7ecef;}
 .admin-body .credits-next-step-note{margin:12px 0 0;font-size:11px;line-height:1.5;}
-@media(max-width:900px){.admin-body .admin-nav{grid-template-columns:repeat(7,minmax(0,1fr));}.admin-body .credits-overview-grid{grid-template-columns:repeat(2,minmax(0,1fr));}}
+@media(max-width:900px){.admin-body .admin-nav{grid-template-columns:repeat(8,minmax(0,1fr));}.admin-body .credits-overview-grid{grid-template-columns:repeat(2,minmax(0,1fr));}}
 @media(max-width:650px){.admin-body .admin-home-credit-summary{align-items:flex-start;flex-direction:column;padding:13px 12px;}.admin-body .admin-home-credit-summary>.button{width:auto;min-width:0;}.admin-body .admin-credits-heading{align-items:stretch;flex-direction:column;}.admin-body .admin-credits-heading>.button{align-self:flex-start;width:auto;}.admin-body .credits-overview-grid{gap:7px;}.admin-body .credits-overview-card{padding:11px 10px;}.admin-body .credits-customer-row{align-items:flex-start;flex-direction:column;gap:8px;}.admin-body .credits-customer-actions{justify-content:flex-start;}.admin-body .credits-customer-actions button{min-height:38px;}}
 
 
@@ -2835,3 +2835,224 @@
 .admin-body .jb-analytics-privacy-details{margin-top:10px;border-top:1px solid var(--line);padding-top:8px}
 .admin-body .jb-analytics-privacy-details summary{color:var(--muted);font-size:12px;cursor:pointer}
 .admin-body .jb-analytics-privacy-details .jb-analytics-privacy{margin:8px 0 0;font-size:11px;line-height:1.45}
+
+/* Bandeja de pedidos públicos — lectura y gestión operativa desde Admin. */
+.admin-public-orders-module{min-width:0}
+.public-orders-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+.public-orders-toolbar{display:flex;align-items:end;justify-content:space-between;gap:14px;margin:18px 0}
+.public-orders-toolbar label{display:grid;gap:6px;min-width:min(100%,260px);font-size:12px;font-weight:700;color:var(--muted)}
+.public-orders-toolbar select,.public-order-status-form select,.public-order-status-form textarea,.public-order-restock-form input{width:100%;min-height:42px;border:1px solid var(--line);border-radius:3px;background:var(--white);color:var(--ink);padding:9px;font:inherit}
+.public-orders-layout{display:grid;grid-template-columns:minmax(270px,.85fr) minmax(0,1.5fr);gap:14px;align-items:start}
+.public-orders-list-panel,.public-order-detail{min-width:0}
+.public-orders-list{display:grid;gap:8px}
+.public-order-list-item{display:grid;gap:7px;width:100%;padding:13px;text-align:left;border:1px solid var(--line);border-radius:8px;background:var(--white);color:var(--ink);cursor:pointer}
+.public-order-list-item[aria-pressed=true]{border-color:var(--gold);box-shadow:inset 3px 0 var(--gold)}
+.public-order-list-top,.public-order-list-bottom{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.public-order-list-item strong{font-size:13px}
+.public-order-list-item small,.public-order-list-item span{color:var(--muted);font-size:11px;line-height:1.4}
+.public-order-status{display:inline-flex;align-items:center;border-radius:99px;padding:4px 8px;background:#f3ece2;color:var(--ink);font-size:10px;font-weight:800;white-space:nowrap}
+.public-order-detail{padding:16px}
+.public-order-detail-header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.public-order-detail-header h3{margin:0 0 5px;font-size:20px}
+.public-order-detail-header p{margin:0;color:var(--muted);font-size:11px}
+.public-order-detail-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0}
+.public-order-info-card,.public-order-reservation-card{min-width:0;padding:12px;border:1px solid var(--line);border-radius:7px;background:var(--white)}
+.public-order-info-card h4,.public-order-reservation-card h4{margin:0 0 8px;font-size:12px}
+.public-order-info-card p,.public-order-reservation-card p{margin:4px 0;color:var(--muted);font-size:12px;line-height:1.5;overflow-wrap:anywhere}
+.public-order-items{display:grid;gap:8px;margin:14px 0}
+.public-order-item{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);font-size:12px}
+.public-order-item small{display:block;color:var(--muted);margin-top:3px}
+.public-order-total{display:flex;justify-content:space-between;gap:12px;padding:10px 0;font-size:14px;font-weight:800}
+.public-order-timeline{display:grid;gap:9px;margin:14px 0;padding-left:15px;border-left:2px solid var(--line)}
+.public-order-event{position:relative;display:grid;gap:3px;font-size:11px}
+.public-order-event:before{content:"";position:absolute;left:-21px;top:4px;width:9px;height:9px;border-radius:50%;background:var(--gold)}
+.public-order-event small{color:var(--muted)}
+.public-order-status-form,.public-order-restock-form{display:grid;gap:9px;margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+.public-order-status-form label,.public-order-restock-form label{display:grid;gap:5px;font-size:11px;font-weight:700;color:var(--muted)}
+.public-order-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.public-order-actions .button{min-height:38px;font-size:11px}
+.public-order-empty{display:grid;justify-items:center;gap:8px;padding:44px 14px;text-align:center;color:var(--muted)}
+.public-order-empty span{font-size:28px;color:var(--gold)}
+.public-order-empty h3{margin:0;color:var(--ink);font-size:16px}
+.public-order-empty p{margin:0;font-size:12px;max-width:340px;line-height:1.5}
+.public-order-whatsapp{display:inline-flex;margin-top:6px;font-size:12px;font-weight:700;color:var(--ink)}
+@media(max-width:900px){.public-orders-layout{grid-template-columns:minmax(0,1fr)}.public-orders-list{grid-template-columns:repeat(2,minmax(0,1fr))}.public-order-detail{margin-bottom:14px}}
+@media(max-width:560px){.public-orders-heading{align-items:stretch;flex-direction:column}.public-orders-heading .button{width:100%}.public-orders-toolbar{align-items:stretch;flex-direction:column}.public-orders-list{grid-template-columns:minmax(0,1fr)}.public-order-detail-grid{grid-template-columns:1fr}.public-order-detail{padding:12px}.public-order-detail-header{flex-direction:column}}
+
+
+/* Block 7 — retain accessible 44px targets for eight fixed-nav modules. */
+@media(max-width:900px){
+  .admin-body .admin-nav{
+    display:flex;
+    flex-direction:row;
+    flex-wrap:nowrap;
+    align-items:stretch;
+    gap:3px;
+    padding-inline:6px;
+    overflow-x:auto;
+    overflow-y:hidden;
+    overscroll-behavior-x:contain;
+    -webkit-overflow-scrolling:touch;
+    scrollbar-width:none;
+    scroll-snap-type:x proximity;
+  }
+  .admin-body .admin-nav::-webkit-scrollbar{display:none;}
+  .admin-body .admin-nav button{
+    flex:1 0 44px;
+    width:auto;
+    min-width:44px;
+    scroll-snap-align:center;
+  }
+}
+
+
+/* Block 10 QA remediation — keep Admin controls legible over the independent dark dashboard palette. */
+.admin-body .admin-nav button:not([aria-current="page"]),
+.admin-body .admin-nav button:not([aria-current="page"]) strong{
+  color:#514438;
+}
+.admin-body .admin-nav button:not([aria-current="page"])>span{
+  color:#76552f;
+}
+.admin-body .admin-nav button[aria-current="page"]>span,
+.admin-body .admin-nav button[aria-current="page"] strong{
+  color:#fffaf4;
+}
+.admin-body .catalog-module-card{
+  border-color:#756351;
+  background:#fffdf9;
+  color:#201b17;
+}
+.admin-body .catalog-module-card strong{
+  color:#201b17;
+}
+.admin-body .catalog-module-icon{
+  border-color:#756351;
+  color:#76552f;
+}
+.admin-body .catalog-module-arrow{
+  color:#76552f;
+}
+.admin-body .catalog-module-card:hover{
+  border-color:#76552f;
+  background:#f4eadf;
+}
+
+/* Keep all four home shortcuts above the fixed mobile navigation without hiding any action. */
+@media(max-width:650px){
+  .admin-body .home-summary-module-grid.catalog-module-grid{
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:8px;
+  }
+  .admin-body .home-summary-module-grid .catalog-module-card{
+    grid-template-columns:32px minmax(0,1fr) 12px;
+    gap:7px;
+    min-height:82px;
+    padding:9px;
+  }
+  .admin-body .home-summary-module-grid .catalog-module-icon{
+    width:30px;
+    height:30px;
+    font-size:17px;
+  }
+  .admin-body .home-summary-module-grid .catalog-module-card strong{
+    font-size:12px;
+    line-height:1.25;
+  }
+  .admin-body .home-summary-module-grid .catalog-module-arrow{
+    font-size:18px;
+  }
+}
+
+
+/* Block 10 QA remediation — prevent the fixed mobile navigation from covering
+   the last dashboard shortcuts, and enforce WCAG AA contrast on module cards. */
+.admin-body .catalog-module-grid .catalog-module-card,
+.admin-body .catalog-module-grid .catalog-module-card strong,
+.admin-body .catalog-module-grid .catalog-module-card > span,
+.admin-body .catalog-module-grid .catalog-module-card .catalog-module-icon,
+.admin-body .catalog-module-grid .catalog-module-card .catalog-module-arrow {
+  color: #201b17 !important;
+}
+.admin-body .catalog-module-grid .catalog-module-card .catalog-module-icon,
+.admin-body .catalog-module-grid .catalog-module-card .catalog-module-arrow {
+  color: #76552f !important;
+}
+.admin-body .catalog-module-grid .catalog-module-card {
+  border: 1px solid #756351 !important;
+  background: #fffdf9 !important;
+}
+.admin-body .catalog-module-grid .catalog-module-card:hover,
+.admin-body .catalog-module-grid .catalog-module-card:focus-visible {
+  border-color: #76552f !important;
+  background: #f4eadf !important;
+}
+@media (max-width: 900px) {
+  .admin-body #dashboard {
+    padding-bottom: calc(112px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+
+/* The home shortcut container must be a grid, not a flex column, so the
+   two-column mobile layout actually takes effect before the fixed nav. */
+@media (max-width: 650px) {
+  .admin-body .home-summary-module-grid.catalog-module-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    align-items: stretch;
+  }
+}
+
+/* Keep inactive Admin modules out of layout and hit testing. */
+.admin-body .admin-module[hidden]{display:none!important;}
+
+/* Block 12 — combo and after-sales operations */
+.commerce-operations { margin-block: 1rem; }
+.commerce-operations > summary { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.5rem 1rem; }
+.commerce-operations-toolbar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.75rem; margin-block:1rem; }
+.commerce-operations-toolbar p { flex:1 1 24rem; margin:0; }
+.commerce-operations-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1rem; }
+.commerce-operations-panel,.commerce-after-sales-history { min-width:0; padding:1rem; border:1px solid var(--border-color, #ded8cf); border-radius:14px; }
+.commerce-operations-panel header,.commerce-after-sales-history header { margin-bottom:.75rem; }
+.commerce-operations-panel h3,.commerce-after-sales-history h3 { margin:.2rem 0 .75rem; }
+.commerce-component-fieldset { min-width:0; margin:0; padding:.65rem; border:1px solid var(--border-color, #ded8cf); border-radius:10px; }
+.commerce-component-options { display:grid; gap:.5rem; max-height:18rem; overflow:auto; }
+.commerce-component-row { display:grid; grid-template-columns:auto minmax(0,1fr) 5rem; align-items:center; gap:.6rem; padding:.55rem; border:1px solid var(--border-color, #ded8cf); border-radius:9px; }
+.commerce-component-name { display:grid; min-width:0; gap:.1rem; }
+.commerce-component-quantity { width:100%; min-width:0; }
+.commerce-operation-list { display:grid; gap:.7rem; margin-top:1rem; }
+.commerce-operation-item { min-width:0; padding:.8rem; border:1px solid var(--border-color, #ded8cf); border-radius:10px; }
+.commerce-operation-item__heading { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:.5rem; }
+.commerce-stock-limit,.commerce-case-status { font-size:.82rem; font-weight:650; }
+.commerce-operation-actions,.commerce-case-actions { display:flex; flex-wrap:wrap; gap:.5rem; align-items:center; margin-top:.5rem; }
+.commerce-case-actions form { display:flex; flex:1 1 100%; flex-wrap:wrap; gap:.5rem; align-items:center; }
+.commerce-case-actions input,.commerce-case-actions select { flex:1 1 9rem; min-width:0; }
+.commerce-settlement-line { padding:.35rem 0; border-top:1px solid var(--border-color, #ded8cf); }
+.commerce-after-sales-history { margin-top:1rem; }
+@media (max-width:760px) {
+  .commerce-operations-grid { grid-template-columns:minmax(0,1fr); }
+  .commerce-operations-panel,.commerce-after-sales-history { padding:.75rem; }
+  .commerce-component-row { grid-template-columns:auto minmax(0,1fr) 4.2rem; }
+}
+
+/* Block 13 — expandable location management inside the existing Settings module. */
+.admin-locations-module{margin:0 0 18px;padding:0;overflow:clip}
+.admin-locations-summary{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:16px 18px;cursor:pointer;list-style:none}
+.admin-locations-summary::-webkit-details-marker{display:none}
+.admin-locations-summary::after{content:"＋";flex:0 0 auto;color:var(--gold,var(--ink));font-size:20px;font-weight:600}
+.admin-locations-module[open]>.admin-locations-summary::after{content:"−"}
+.admin-locations-summary strong{font-size:14px;color:var(--ink)}
+.admin-locations-summary .muted{font-size:11px;text-align:right}
+.admin-locations-module[open]>.admin-settings-heading,
+.admin-locations-module[open]>#locations-message,
+.admin-locations-module[open]>.admin-card{margin-inline:16px}
+.admin-locations-module[open]>.admin-settings-heading{padding-top:12px}
+.admin-locations-module[open]>.admin-card{margin-bottom:14px}
+.admin-locations-summary:focus-visible{outline:3px solid var(--gold-contrast);outline-offset:-3px}
+@media(max-width:650px){
+  .admin-locations-summary{align-items:flex-start;padding:14px;flex-direction:column;gap:5px}
+  .admin-locations-summary::after{position:absolute;right:28px;top:19px}
+  .admin-locations-summary .muted{text-align:left}
+  .admin-locations-module[open]>.admin-card{margin-inline:8px;padding:12px}
+}
