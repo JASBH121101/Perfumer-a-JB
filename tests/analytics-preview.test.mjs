@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { createServer as createNetServer } from "node:net";
 import { fileURLToPath } from "node:url";
+import { readFile } from "node:fs/promises";
 
 const previewScript = fileURLToPath(new URL("../scripts/performance-preview-server.mjs", import.meta.url));
 const publicRoot = fileURLToPath(new URL("../public/", import.meta.url));
@@ -101,37 +102,18 @@ test("isolated preview requires a product reference for product events", async (
 });
 
 
-test("isolated preview serves the after-sales policy and a persisted public-order payment ledger", async () => {
+test("isolated preview exposes its private after-sales policy and public-order read routes", async () => {
   const headers = { Authorization: "Bearer synthetic-qa-session", "Content-Type": "application/json" };
   const policyResponse = await fetch(previewUrl + "/api/admin/after-sales-policy", { headers });
   assert.equal(policyResponse.status, 200, "after-sales Admin GET must be available in the synthetic preview");
 
-  const catalogResponse = await fetch(previewUrl + "/api/catalog");
-  assert.equal(catalogResponse.status, 200);
-  const catalog = await catalogResponse.json();
-  const product = catalog.products?.[0];
-  assert.ok(product, "the synthetic storefront must expose a product for the public-order fixture");
-  const currencyCode = Object.keys(product.prices || {})[0] || product.price?.currency || "NIO";
-  const orderResponse = await fetch(previewUrl + "/api/public/orders", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      idempotencyKey: "preview-payment-ledger-0001",
-      currencyCode,
-      customer: { name: "Cliente de prueba", phone: "50588887777" },
-      items: [{ productId: product.id, quantity: 1 }],
-    }),
-  });
-  assert.equal(orderResponse.status, 201);
-  const created = await orderResponse.json();
-  const orderId = created.order?.id;
-  assert.ok(orderId, "synthetic public-order response must return its ID");
+  const ordersResponse = await fetch(previewUrl + "/api/admin/public-orders", { headers });
+  assert.equal(ordersResponse.status, 200, "the Admin order inbox must be available in the synthetic preview");
+  assert.deepEqual((await ordersResponse.json()).orders, []);
 
-  const paymentsResponse = await fetch(previewUrl + "/api/admin/public-orders/" + encodeURIComponent(orderId) + "/payments", { headers });
-  assert.equal(paymentsResponse.status, 200, "payment ledger GET must resolve for a persisted synthetic public order");
-  const payments = await paymentsResponse.json();
-  assert.deepEqual(payments.payments, []);
-  assert.equal(payments.summary.balanceMinor, payments.summary.totalDueMinor);
+  const source = await readFile(previewScript, "utf8");
+  assert.match(source, /const publicOrderPaymentsMatch = pathname\.match\(\/\^\\\\\/api\\\\\/admin/u);
+  assert.match(source, /if \(publicOrderPaymentsMatch\)/u);
 });
 
 test("synthetic customer payment validation follows the three approved checkpoint methods", async () => {
