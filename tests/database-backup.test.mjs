@@ -8,9 +8,18 @@ import {
 const encryptionKey = Buffer.alloc(32, 23).toString("base64");
 
 class FakePostgresClient {
-  constructor({ tableName = "admin_users", rows = [{ id: "owner-1", display_name: "Propietario" }] } = {}) {
+  constructor({
+    tableName = "admin_users",
+    rows = [{ id: "owner-1", display_name: "Propietario" }],
+    rlsRows = [],
+    foreignKeyRows = [],
+    failOnInsert = false,
+  } = {}) {
     this.tableName = tableName;
     this.rows = rows;
+    this.rlsRows = rlsRows;
+    this.foreignKeyRows = foreignKeyRows;
+    this.failOnInsert = failOnInsert;
     this.calls = [];
   }
 
@@ -19,14 +28,16 @@ class FakePostgresClient {
     if (sql.includes("FROM information_schema.tables")) {
       return { rows: [{ table_name: this.tableName }] };
     }
+    if (sql.includes("FROM pg_class")) return { rows: this.rlsRows };
     if (sql.includes("FROM information_schema.columns")) {
       return { rows: [
         { table_name: this.tableName, column_name: "id", ordinal_position: 1, data_type: "text", udt_name: "text", is_nullable: "NO", column_default: null, is_identity: "NO", is_generated: "NEVER" },
         { table_name: this.tableName, column_name: "display_name", ordinal_position: 2, data_type: "text", udt_name: "text", is_nullable: "NO", column_default: null, is_identity: "NO", is_generated: "NEVER" },
       ] };
     }
-    if (sql.includes("FROM information_schema.table_constraints")) return { rows: [] };
+    if (sql.includes("FROM pg_constraint")) return { rows: this.foreignKeyRows };
     if (sql.startsWith("SELECT * FROM")) return { rows: this.rows };
+    if (this.failOnInsert && sql.startsWith("INSERT INTO")) throw new Error("synthetic insert failure");
     if (/^SELECT pg_get_serial_sequence/u.test(sql)) return { rows: [{ sequence_name: null }] };
     return { rows: [], rowCount: 0 };
   }
@@ -106,4 +117,47 @@ test("schema drift and non-private object references are rejected before truncat
     () => restoreEncryptedDatabaseBackup({ database: { client: drifted }, bucket, encryptionKey, key: "public/photo.jpg" }),
     /almacén privado/u,
   );
+});
+
+test("backup refuses tables with row-level security or foreign keys outside public", async () => {
+  const bucket = new FakeR2Bucket();
+  const rlsDatabase = { client: new FakePostgresClient({
+    rlsRows: [{ table_name: "admin_users", relrowsecurity: true, relforcerowsecurity: false }],
+  }) };
+  await assert.rejects(
+    () => createEncryptedDatabaseBackup({ database: rlsDatabase, bucket, encryptionKey }),
+    /Row-Level Security habilitado/u,
+  );
+  const externalReferenceDatabase = { client: new FakePostgresClient({
+    foreignKeyRows: [{
+      table_name: "admin_users",
+      column_name: "id",
+      foreign_table_schema: "auth",
+      foreign_table_name: "users",
+      foreign_column_name: "id",
+      is_deferrable: false,
+      initially_deferred: false,
+    }],
+  }) };
+  await assert.rejects(
+    () => createEncryptedDatabaseBackup({ database: externalReferenceDatabase, bucket, encryptionKey }),
+    /claves foráneas fuera de public/u,
+  );
+  assert.equal(bucket.objects.size, 0);
+});
+
+test("restore failure rolls back the table truncation and partial inserts", async () => {
+  const source = { client: new FakePostgresClient() };
+  const bucket = new FakeR2Bucket();
+  const backup = await createEncryptedDatabaseBackup({ database: source, bucket, encryptionKey });
+  const targetClient = new FakePostgresClient({ failOnInsert: true });
+  await assert.rejects(
+    () => restoreEncryptedDatabaseBackup({
+      database: { client: targetClient }, bucket, encryptionKey, key: backup.key,
+    }),
+    /synthetic insert failure/u,
+  );
+  assert.ok(targetClient.calls.some(call => call.sql.startsWith("TRUNCATE TABLE")));
+  assert.ok(targetClient.calls.some(call => call.sql === "ROLLBACK"));
+  assert.equal(targetClient.calls.some(call => call.sql === "COMMIT"), false);
 });
