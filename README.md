@@ -1542,3 +1542,13 @@ Sobre el HEAD de código `c9a3565d272df3b150ff768dd2144c34b5c7977b`, JB Expert Q
 - Worker dry-run, motor JB Expert QA/Chromium, responsive, accesibilidad y recorridos Admin quedaron SKIPPED porque el step de contratos falló primero; todavía no existe certificación visual/funcional del HEAD.
 - **Siguiente paso:** ejecutar el workflow integral sobre el HEAD corregido y continuar corrigiendo únicamente las suites que fallen. La recertificación del Bloque 9 sigue ABIERTA.
 - Sin merge, sin deploy, sin migraciones aplicadas, sin escrituras Neon/R2 y sin cambios a `main`.
+
+
+#### CHECKPOINT — Bloque 9 / cobertura completa de workflows — 2026-12-09
+
+- JB Expert QA run `48216028456`, HEAD `e45d770d5a2287dd6959c6afd1aaceb9e15e6b4e`: **SUCCESS**. Contratos/migraciones **855/855 PASS**, Worker Wrangler dry-run **SUCCESS**, auditoría del proyecto JB Expert QA **SUCCESS**, auditoría independiente de dependencias **SUCCESS**.
+- Los pasos de Chromium, comparaciones, responsive, accesibilidad y recorridos visuales/funcionales quedaron **SKIPPED** porque el push de la rama Block 9 no estaba incluido en las condiciones internas que habilitan esas fases. No se registra como aprobación visual.
+- Reparación de CI en curso: el workflow JB Expert QA ahora aplica las fases completas a cualquier rama `feature/tienda-jb-block-*`, no solo a los bloques 7–8; se extiende el filtro de ramas de push y PR para cubrir bloques futuros.
+- Los workflows Product Image Framing y API smoke read-only se habilitan también en ramas `feature/tienda-jb-block-*`; el smoke conserva su comprobación GET/CORS/Access, sin escrituras.
+- **Pendiente:** repetir QA integral y comprobar Chromium, responsive, accesibilidad, PDF/imagen y smoke API sobre el nuevo HEAD. El Bloque 9 no se considera certificado hasta cerrar esas fases.
+- Sin merge, sin deploy, sin escrituras en Neon/R2, sin aplicar migraciones y sin cambios a `main`.

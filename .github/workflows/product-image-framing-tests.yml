@@ -31,7 +31,9 @@ on:
       - "scripts/audit-catalog-pdf-layout.mjs"
       - ".github/workflows/product-image-framing-tests.yml"
   push:
-    branches: [main]
+    branches:
+      - main
+      - "feature/tienda-jb-block-*"
     paths:
       - "public/assets/product-image-framing.js"
       - "public/assets/product-image-framing-ui.js"
