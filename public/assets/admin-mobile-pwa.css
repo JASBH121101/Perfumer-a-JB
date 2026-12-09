@@ -2937,3 +2937,28 @@
   .commerce-operations-panel,.commerce-after-sales-history { padding:.75rem; }
   .commerce-component-row { grid-template-columns:auto minmax(0,1fr) 4.2rem; }
 }
+
+
+/* Block 13 — location inventory and controlled transfers. */
+.location-operations{margin-top:18px;}
+.location-operations>summary,.location-operations-panel>header,.location-stock-panel>header,.location-transfer-panel>header{display:flex;flex-direction:column;gap:5px;}
+.location-operations-toolbar{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:16px 0;}
+.location-operations-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;}
+.location-operations-panel,.location-stock-panel,.location-transfer-panel{min-width:0;padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--surface,white);}
+.location-operation-list,.location-stock-list,.location-transfer-list{display:grid;gap:9px;margin-top:14px;}
+.location-row,.location-transfer-card{display:grid;gap:7px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--surface,white);}
+.location-row strong,.location-transfer-heading strong{overflow-wrap:anywhere;}
+.location-state{display:inline-flex;align-self:start;width:max-content;padding:4px 8px;border-radius:999px;background:#f0ebe4;color:var(--ink);font-size:12px;font-weight:700;}
+.location-stock-panel,.location-transfer-panel{margin-top:16px;}
+.location-stock-row{display:grid;grid-template-columns:minmax(0,2fr) repeat(3,minmax(0,1fr));gap:10px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line);}
+.location-stock-row strong{overflow-wrap:anywhere;}
+.location-stock-available{color:var(--ink);}
+.location-transfer-selects{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;}
+.location-transfer-fieldset{min-width:0;margin:0;padding:12px;border:1px solid var(--line);border-radius:10px;}
+.location-transfer-products{display:grid;gap:8px;max-height:320px;overflow:auto;}
+.location-transfer-product{display:grid;grid-template-columns:auto minmax(0,1fr) 92px;gap:9px;align-items:center;padding:8px;border-bottom:1px solid var(--line);}
+.location-transfer-quantity{width:100%;min-width:0;}
+.location-transfer-heading,.location-transfer-line,.location-transfer-actions{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;}
+.location-transfer-actions{justify-content:flex-start;margin-top:8px;}
+#location-operations-message{margin-top:12px;}
+@media(max-width:700px){.location-operations-grid,.location-transfer-selects{grid-template-columns:minmax(0,1fr);}.location-operations-toolbar{align-items:stretch;flex-direction:column;}.location-stock-row{grid-template-columns:minmax(0,1fr) auto;}.location-stock-row>*:nth-child(2),.location-stock-row>*:nth-child(3){font-size:12px;}.location-transfer-product{grid-template-columns:auto minmax(0,1fr) 76px;}}
