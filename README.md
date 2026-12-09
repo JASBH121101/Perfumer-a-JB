@@ -1537,3 +1537,12 @@ Sobre el HEAD de código `c9a3565d272df3b150ff768dd2144c34b5c7977b`, JB Expert Q
 - Run `48206249336`: el contrato detectó que el guion dentro de la clase de caracteres HTML seguía siendo inválido en modo Unicode Sets (`v`), incluso al moverlo al inicio.
 - Se escapó explícitamente como `\-` en el patrón HTML. Commit: `bab3ae5cb234c5835b2cdf805ce56da6214cddd8`.
 - Repetir contratos y QA sobre el HEAD actualizado.
+
+#### CHECKPOINT — Bloque 11 Personal / índices de soporte de claves foráneas — 2026-12-09 (UTC)
+
+- La auditoría JB Expert QA anterior (48207448373) obtuvo 79/100 y falló el umbral de 80. La inspección de hallazgos DB separó falsos positivos de faltas reales: inventory_reservations.order_id y order_deliveries.order_id son UNIQUE (ya indexadas implícitamente), y admin_user_roles.user_id es PRIMARY KEY (ya indexada). No se añadieron índices redundantes.
+- Se identificaron dos referencias reales sin índice de soporte: admin_user_roles.assigned_by y public_order_payments.currency_code.
+- Migración 0027 actualizada con idx_admin_user_roles_assigned_by y idx_public_order_payments_currency. Commit 1c49e1c74ece9c0b6ee8238b2a516b8f63efc642.
+- tests/admin-rbac.test.mjs ahora verifica explícitamente ambos índices. Commit aed8f9f34122abd82bd81a8b5e50e90112a7a647.
+- Recertificación integral en el HEAD actual: run 48390600722 — SUCCESS en auditoría estática/visual y auditoría independiente de dependencias. JB Expert QA: 80/100, mínimo 80; 35 reglas ejecutadas, cero reglas con errores, 47 hallazgos (sin bloqueo crítico ni errores de ejecución). Especialistas: código 45, seguridad 95, dependencias 100, base de datos 85, idioma 100.
+- La migración continúa versionada, NO aplicada a Neon. PR #242 continúa draft y sin merge. La rama aún debe reconciliarse con B10 y los otros bloques; esta certificación no integra la cadena.
