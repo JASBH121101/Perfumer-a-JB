@@ -84,17 +84,25 @@ export class PostgresInventoryLocationsRepository {
     if(!lines.length)throw new TypeError("La transferencia no existe o no tiene productos");
     const statements=[
       stmt(this.db,"SELECT id,status,source_warehouse_id FROM inventory_transfers WHERE id=? FOR UPDATE",[id]),
-      stmt(this.db,"SELECT s.product_id,s.quantity,s.reserved_quantity FROM inventory_location_stock s JOIN inventory_transfer_items i ON i.product_id=s.product_id WHERE s.warehouse_id=(SELECT source_warehouse_id FROM inventory_transfers WHERE id=?) AND i.transfer_id=? ORDER BY s.product_id FOR UPDATE",[id,id]),
-      ...lines.map(line=>stmt(this.db,"UPDATE inventory_location_stock SET quantity=quantity-?,updated_at=? WHERE warehouse_id=(SELECT source_warehouse_id FROM inventory_transfers WHERE id=?) AND product_id=? AND quantity-reserved_quantity>=? RETURNING product_id",[Number(line.quantity),now,id,String(line.product_id),Number(line.quantity)])),
+      stmt(this.db,"SELECT p.id FROM products p WHERE p.id IN (SELECT product_id FROM inventory_transfer_items WHERE transfer_id=?) ORDER BY p.id FOR UPDATE",[id]),
+      stmt(this.db,"SELECT s.warehouse_id,s.product_id,s.quantity,s.reserved_quantity FROM inventory_location_stock s JOIN inventory_transfer_items i ON i.product_id=s.product_id WHERE s.warehouse_id=(SELECT source_warehouse_id FROM inventory_transfers WHERE id=?) AND i.transfer_id=? ORDER BY s.product_id FOR UPDATE",[id,id]),
+      ...lines.map(line=>stmt(this.db,
+        "UPDATE products p SET stock_quantity=p.stock_quantity-?,updated_at=? WHERE p.id=? AND p.stock_quantity-?>=COALESCE((SELECT SUM(ri.quantity) FROM inventory_reservation_items ri JOIN inventory_reservations r ON r.id=ri.reservation_id WHERE ri.product_id=p.id AND r.status='active'),0) RETURNING p.id",
+        [Number(line.quantity),now,String(line.product_id),Number(line.quantity)])),
+      ...lines.map(line=>stmt(this.db,
+        "UPDATE inventory_location_stock SET quantity=quantity-?,updated_at=? WHERE warehouse_id=(SELECT source_warehouse_id FROM inventory_transfers WHERE id=?) AND product_id=? AND quantity-reserved_quantity>=? RETURNING product_id",
+        [Number(line.quantity),now,id,String(line.product_id),Number(line.quantity)])),
       stmt(this.db,"UPDATE inventory_transfers SET status='in_transit',updated_at=? WHERE id=? AND status='draft' RETURNING id",[now,id])
     ];
     await this.db.batch(statements,{validateResults:results=>{
-      const transfer=rows(results[0])[0],stock=rows(results[1]);
+      const transfer=rows(results[0])[0],products=rows(results[1]),stock=rows(results[2]);
       if(!transfer)throw new TypeError("La transferencia no existe");
       transitionInventoryTransfer({status:String(transfer.status)},"in_transit");
+      if(products.length!==lines.length)throw new TypeError("No se encontraron todos los productos de la transferencia");
       if(stock.length!==lines.length)throw new TypeError("No hay existencias por ubicación para todos los productos");
-      for(let index=0;index<lines.length;index++)if(!rows(results[2+index]).length)throw new TypeError("Existencia disponible insuficiente; no se descontó inventario");
-      if(!rows(results[2+lines.length]).length)throw new TypeError("La transferencia cambió de estado; actualizá la lista");
+      for(let index=0;index<lines.length;index++)if(!rows(results[3+index]).length)throw new TypeError("La existencia agregada está comprometida con pedidos; no se puede despachar");
+      for(let index=0;index<lines.length;index++)if(!rows(results[3+lines.length+index]).length)throw new TypeError("Existencia disponible insuficiente; no se descontó inventario");
+      if(!rows(results[3+2*lines.length]).length)throw new TypeError("La transferencia cambió de estado; actualizá la lista");
     }});
     return (await this.listTransfers()).find(x=>x.id===id);
   }
@@ -104,22 +112,34 @@ export class PostgresInventoryLocationsRepository {
     if(!lines.length)throw new TypeError("La transferencia no existe o no tiene productos");
     const normalized=lines.map(line=>{
       const key=String(line.product_id),value=receivedQuantities[key]===undefined?Number(line.quantity):Number(receivedQuantities[key]);
-      if(!Number.isSafeInteger(value)||value<0||value>Number(line.quantity))throw new TypeError("La cantidad recibida debe estar entre cero y lo enviado");
+      if(!Number.isSafeInteger(value)||value!==Number(line.quantity))throw new TypeError("La recepción debe confirmar todas las unidades enviadas; registrá una incidencia antes de cerrar una transferencia con faltantes");
       return {productId:key,quantity:value};
     });
     const statements=[
       stmt(this.db,"SELECT id,status,destination_warehouse_id FROM inventory_transfers WHERE id=? FOR UPDATE",[id]),
-      ...normalized.map(line=>stmt(this.db,"INSERT INTO inventory_location_stock(warehouse_id,product_id,quantity,reserved_quantity,updated_at) SELECT destination_warehouse_id,?, ?,0,? FROM inventory_transfers WHERE id=? ON CONFLICT(warehouse_id,product_id) DO UPDATE SET quantity=inventory_location_stock.quantity+EXCLUDED.quantity,updated_at=EXCLUDED.updated_at RETURNING product_id",[line.productId,line.quantity,now,id])),
-      ...normalized.map(line=>stmt(this.db,"UPDATE inventory_transfer_items SET received_quantity=? WHERE transfer_id=? AND product_id=? RETURNING product_id",[line.quantity,id,line.productId])),
+      stmt(this.db,"SELECT p.id FROM products p WHERE p.id IN (SELECT product_id FROM inventory_transfer_items WHERE transfer_id=?) ORDER BY p.id FOR UPDATE",[id]),
+      ...normalized.map(line=>stmt(this.db,
+        "INSERT INTO inventory_location_stock(warehouse_id,product_id,quantity,reserved_quantity,updated_at) " +
+        "SELECT destination_warehouse_id,?, ?,0,? FROM inventory_transfers WHERE id=? " +
+        "ON CONFLICT(warehouse_id,product_id) DO UPDATE SET quantity=inventory_location_stock.quantity+EXCLUDED.quantity,updated_at=EXCLUDED.updated_at RETURNING product_id",
+        [line.productId,line.quantity,now,id])),
+      ...normalized.map(line=>stmt(this.db,
+        "UPDATE products SET stock_quantity=stock_quantity+?,updated_at=? WHERE id=? AND stock_quantity+?<=1000000 RETURNING id",
+        [line.quantity,now,line.productId,line.quantity])),
+      ...normalized.map(line=>stmt(this.db,
+        "UPDATE inventory_transfer_items SET received_quantity=? WHERE transfer_id=? AND product_id=? RETURNING product_id",
+        [line.quantity,id,line.productId])),
       stmt(this.db,"UPDATE inventory_transfers SET status='received',received_by=?,updated_at=? WHERE id=? AND status='in_transit' RETURNING id",[actorId,now,id])
     ];
     await this.db.batch(statements,{validateResults:results=>{
-      const transfer=rows(results[0])[0];
+      const transfer=rows(results[0])[0],products=rows(results[1]);
       if(!transfer)throw new TypeError("La transferencia no existe");
       transitionInventoryTransfer({status:String(transfer.status)},"received");
-      for(let index=0;index<normalized.length;index++)if(!rows(results[1+index]).length)throw new Error("No se pudo registrar el inventario recibido");
-      for(let index=0;index<normalized.length;index++)if(!rows(results[1+normalized.length+index]).length)throw new Error("No se pudo registrar la cantidad recibida");
-      if(!rows(results[1+2*normalized.length]).length)throw new TypeError("La transferencia cambió de estado; actualizá la lista");
+      if(products.length!==normalized.length)throw new TypeError("No se encontraron todos los productos de la transferencia");
+      for(let index=0;index<normalized.length;index++)if(!rows(results[2+index]).length)throw new Error("No se pudo registrar el inventario recibido por ubicación");
+      for(let index=0;index<normalized.length;index++)if(!rows(results[2+normalized.length+index]).length)throw new Error("No se pudo actualizar el inventario agregado del producto");
+      for(let index=0;index<normalized.length;index++)if(!rows(results[2+2*normalized.length+index]).length)throw new Error("No se pudo registrar la cantidad recibida");
+      if(!rows(results[2+3*normalized.length]).length)throw new TypeError("La transferencia cambió de estado; actualizá la lista");
     }});
     return (await this.listTransfers()).find(x=>x.id===id);
   }
