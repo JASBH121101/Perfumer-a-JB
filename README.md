@@ -1788,3 +1788,19 @@ Sobre el HEAD de código `c9a3565d272df3b150ff768dd2144c34b5c7977b`, JB Expert Q
 - **Estado: RECERTIFICACIÓN PENDIENTE / BLOQUE 14 NO CERTIFICADO.** No declarar PASS hasta que un run integral sobre el HEAD actual complete Chromium y los recorridos restantes.
 - Pendientes independientes: cobertura integral de auditoría de operaciones sensibles, backup/restore real verificable y reconciliación secuencial de las ramas de los bloques 10–13. El registro actual de respaldos es únicamente una bitácora manual.
 - Migraciones `0027` y `0031` siguen versionadas, NO aplicadas a Neon. Sin merge, deploy, escrituras R2 ni cambios a `main`.
+
+
+#### CHECKPOINT — Bloque 14 / correcciones responsive, preview de seguridad y PWA v78 — 2026-12-09 (UTC)
+
+- El run `48383158658` terminó FAILURE en la auditoría responsive/accesibilidad del Admin. La comparación de rendimiento Chromium sí pasó, al igual que contratos, Worker dry-run, auditoría JB Expert QA y dependencias. El catálogo público pasó su auditoría responsive/accesibilidad.
+- El reporte del Admin identificó dos causas concretas: solapamiento de la navegación inferior fija con acciones del dashboard en móvil (390×844, tema claro y oscuro) y respuestas HTTP 404 del preview sintético para `/api/admin/security/audit` y `/api/admin/security/backups`. Tablet y escritorio pasaron esa auditoría.
+- Ajuste móvil: el dashboard reserva espacio de desplazamiento para la barra fija y se compactan el encabezado superior y las tarjetas KPI para reducir el solapamiento sin ocultar controles. Commit `4179d8e4fffd5c918563ba6835ecfb5b7e941b64`.
+- Ajuste del laboratorio: las dos consultas de seguridad ahora devuelven listas sintéticas vacías, sin datos reales ni acceso a Neon/R2. Commit `5a5fd19e0709493350d1539990156b7504722c19`.
+- Se actualizó la URL de la hoja móvil a `20261209-admin-mobile-clearance-v1` y el shell PWA a `perfumeria-jb-admin-shell-v78`; commits `fdf6ee170f416c08074e2f736c26da9414420572` y `0dde3990098e44198b859358438df2877c2f94e0`.
+- La ejecución `48385207064` detectó 23 fallos de contrato que apuntaban a expectativas históricas `v77`/URL CSS anterior; 890 de 913 pruebas pasaron. Se alinearon esas expectativas en 19 archivos de pruebas con el shell v78 y el nuevo identificador de CSS. El último commit de esta actualización es `d113689e25725fe48ab247e3a57900f805b6b083`.
+- La suite especializada Product Image Framing del run `48385803408` terminó SUCCESS; su alcance es únicamente esa suite y no sustituye el JB Expert QA integral.
+- JB Expert QA integral para el HEAD `d113689e25725fe48ab247e3a57900f805b6b083`: run `48385836190`, pendiente/en cola al registrar este checkpoint. Las ejecuciones de commits intermedios fueron canceladas por los pushes posteriores y no se consideran PASS ni FAIL.
+- **Estado: BLOQUE 14 NO CERTIFICADO.** Falta que el run integral del HEAD actual apruebe contratos, Worker dry-run, Chromium, responsive/accesibilidad y recorridos funcionales.
+- Los cambios de seguridad existentes aún no cubren auditoría de éxito/denegación en todas las operaciones sensibles. El panel de respaldos continúa siendo una bitácora manual: no crea snapshots, no ejecuta backup ni restaura datos.
+- Reconciliación de bloques 10–13 aún pendiente. Las comparaciones de ramas muestran divergencia en la cadena: B10 contra B9 (59 ahead/1 behind), B11 staff contra B10 (79/100), B11 customer engagement contra B10 (6/51), B11 customer accounts contra B10 (33/51), B12 contra B11 customer accounts (40/18), B13 contra B12 (74/37) y B14 contra B13 (168/71). No se deben fusionar o aplicar commits en bloque sin inspeccionar y reconciliar cambios incompatibles.
+- Las migraciones `0027` y `0031` continúan versionadas, NO aplicadas a Neon. Sin merge, deploy, escrituras R2 ni cambios a `main`.
