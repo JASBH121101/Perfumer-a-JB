@@ -10,6 +10,12 @@ on:
       - "package.json"
       - "package-lock.json"
   workflow_dispatch:
+    inputs:
+      deploy_to_cloudflare:
+        description: "Deploy the tested Worker to Cloudflare only after explicit approval."
+        required: true
+        default: false
+        type: boolean
 
 permissions:
   contents: write
@@ -51,7 +57,7 @@ jobs:
       # The distribution branch is an artifact source, not a Worker deployment.
       # Deploy the exact main-branch Worker source when the repository token is configured.
       - name: Deploy tested Worker to Cloudflare
-        if: ${{ github.ref == 'refs/heads/main' }}
+        if: ${{ github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch' && inputs.deploy_to_cloudflare == true }}
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ddfbc84938d4d2795dd70d524b4197c9
