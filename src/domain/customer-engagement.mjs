@@ -137,7 +137,7 @@ export function calculatePromotionDiscount(promotion, {
 export function normalizeCustomerAddress(input) {
   if (!isRecord(input)) throw new TypeError("Los datos de la dirección no son válidos");
   const optional = (value, label, max) => {
-    const result = String(value ?? "").trim().replace(/\\s+/gu, " ");
+    const result = String(value ?? "").trim().replace(/\s+/gu, " ");
     if (result.length > max) throw new TypeError(label + " admite hasta " + max + " caracteres");
     return result;
   };
