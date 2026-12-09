@@ -1733,3 +1733,10 @@ Sobre el HEAD de código `c9a3565d272df3b150ff768dd2144c34b5c7977b`, JB Expert Q
 - La recertificación detectó una expresión regular con doble escape que impedía cargar `measure-live-storefront.mjs` en Node 24 (`Invalid regular expression flags`). Se eliminó la ruta genérica duplicada y se conserva solo la fixture candidate-only de reseñas, que responde HTTP 200 para `GET /api/catalog/:slug/reviews`.
 - Se retiró la excepción que aceptaba el HTTP 400 legacy como resultado tolerado. Desde esta reparación, cualquier error HTTP de tipo documento/script/stylesheet/fetch/xhr vuelve a fallar el control crítico; el endpoint nuevo debe responder desde la fixture, no desde una lista de excepciones.
 - Las llamadas reales de catálogo, búsqueda, detalle e imágenes continúan contra staging. Sin deploy, migraciones a Neon, escrituras R2 ni merge a `main`.
+
+
+#### CHECKPOINT — Normalización de fixture GET de reseñas — Bloque 11 — 2026-12-09
+
+- Se unificó la fixture local `GET /api/catalog/:slug/reviews` para aceptar únicamente los productos sintéticos publicados conocidos; slugs desconocidos conservan HTTP 404.
+- La auditoría registra por separado solicitudes y respuestas sintéticas, y exige HTTP 200 en cada lectura de reseñas. Se eliminaron rutas duplicadas y patrones de expresión regular redundantes para evitar errores de sintaxis y respuestas permisivas.
+- El resto de la API sintética sigue GET-only, y la auditoría de historial, scroll, errores de consola y escrituras comerciales se mantiene activa. Sin deploy, Neon, R2 ni merge a `main`.
