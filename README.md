@@ -1445,3 +1445,9 @@ Sobre el HEAD de código `c9a3565d272df3b150ff768dd2144c34b5c7977b`, JB Expert Q
 - PR #239 continúa abierta en draft, base `feature/tienda-jb-block-7-admin-order-inbox`; no se fusionó ni se desplegó.
 - Migración `0024_order_deliveries.sql` permanece versionada y no aplicada a Neon. Sin escrituras en Neon/R2, modificaciones de `main`, cambios de secretos/bindings ni servicios de pago activados.
 - Bloque 8 queda cerrado como certificado en su rama. El siguiente bloque debe comenzar siguiendo el orden planificado y su propio checkpoint.
+
+#### CHECKPOINT — CI para certificación de Bloques 9–12 — 2026-12-09
+
+- Se detectó que `.github/workflows/jb-expert-qa.yml` limitaba los eventos `push` y `pull_request` a ramas base hasta el Bloque 8. Eso impedía que PRs encadenadas desde los Bloques 9+ ejecutaran el motor principal.
+- Se amplió la allowlist de ambos eventos para las ramas de Bloques 9, 10, 11 y 12. Commit: `087ef6a22241538a492b28e116ff337da2919e1a`.
+- Este cambio habilita QA; no modifica lógica de tienda, no cambia `main`, no fusiona PRs ni despliega. La configuración deberá extenderse cuando se definan las ramas 13 y 14.
