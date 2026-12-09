@@ -31,3 +31,44 @@ export function transitionInventoryTransfer(transfer,status) {
   if(!transfer||!transitions[transfer.status]||!transitions[transfer.status].includes(status))throw new TypeError("Transición de transferencia no permitida");
   return {...transfer,status};
 }
+
+export function normalizeBranch(input) {
+  if (!input || typeof input !== "object" || Array.isArray(input)) throw new TypeError("Sucursal no válida");
+  const code = String(input.code ?? "").trim().toUpperCase();
+  const name = String(input.name ?? "").trim().replace(/\\s+/gu, " ");
+  const address = String(input.address ?? "").trim().slice(0, 300);
+  const phone = String(input.phone ?? "").trim().slice(0, 32);
+  if (!/^[A-Z0-9_-]{2,20}$/u.test(code)) throw new TypeError("Código de sucursal no válido");
+  if (name.length < 2 || name.length > 100) throw new TypeError("Nombre de sucursal no válido");
+  return {
+    id: input.id ? validId(input.id) : null,
+    code,
+    name,
+    address,
+    phone,
+    isActive: input.isActive !== false,
+  };
+}
+
+export function normalizeInventoryTransferReceipt(input, plannedItems) {
+  if (!input || typeof input !== "object" || Array.isArray(input) || !Array.isArray(input.items)) {
+    throw new TypeError("Recepción de transferencia no válida");
+  }
+  if (!Array.isArray(plannedItems) || plannedItems.length < 1 || plannedItems.length > 100) {
+    throw new TypeError("Detalle planificado de transferencia no válido");
+  }
+  const planned = new Map(plannedItems.map(item => [validId(item.productId), positiveInt(item.quantity, "Cantidad planificada")]));
+  if (input.items.length !== planned.size) throw new TypeError("La recepción debe declarar todos los productos de la transferencia");
+  const seen = new Set();
+  const items = input.items.map(item => {
+    const productId = validId(item.productId);
+    if (!planned.has(productId) || seen.has(productId)) throw new TypeError("La recepción contiene productos desconocidos o duplicados");
+    const receivedQuantity = Number(item.receivedQuantity);
+    if (!Number.isSafeInteger(receivedQuantity) || receivedQuantity < 0 || receivedQuantity > planned.get(productId)) {
+      throw new TypeError("Cantidad recibida fuera del rango transferido");
+    }
+    seen.add(productId);
+    return { productId, receivedQuantity };
+  });
+  return { items };
+}
