@@ -185,7 +185,7 @@ Actualizar este documento al iniciar un bloque, después de avances sustanciales
 | 6 | Integración del carrito, persistencia de solicitudes y WhatsApp | **CERTIFICADO** — [PR #236](https://github.com/JASBH121101/Perfumer-a-JB/pull/236), HEAD vigente `542e599044a8392ba68891d7ef895fa684c35272`; JB Expert QA run `48169907252`, smoke API run `48169907371` y Product Image Framing run `48169907181`: SUCCESS |
 | 7 | Bandeja administrativa y gestión del ciclo de pedidos | **CERTIFICADO** — [PR #237](https://github.com/JASBH121101/Perfumer-a-JB/pull/237), HEAD `fc15ddc61fea713b5fdce7f46582e16588e6dd85`; JB Expert QA push `48184153953` y PR `48184169102`, API smoke `48184169105` y Product Image Framing `48184169143`: SUCCESS |
 | 8 | Entregas, zonas, costos configurables y seguimiento | **CERTIFICADO** — PR #239, código `a06e3fbd6154649133f76a18ce5d0ce7d57b5d60`; JB Expert QA push run `48198180096`, Product Image Framing `48198190621` y Production API smoke `48198190614`: SUCCESS |
-| 9 | Registro de pagos, conciliación y comprobantes | IMPLEMENTACIÓN EN CURSO — QA PENDIENTE |
+| 9 | Registro de pagos, conciliación y comprobantes | **CERTIFICADO** — PR #240 (draft, sin merge); código `1ef45c5b4a32ae09ec580847f31090fea4de2abd`; JB Expert QA `48202797026` SUCCESS; Product Image Framing `48202215598` SUCCESS y Production API smoke `48202215663` SUCCESS sobre el mismo código funcional (el SHA posterior solo amplió la allowlist CI) |
 | 10 | Analítica del embudo, atención y políticas posventa | Pendiente |
 | 11 | Roles, permisos y auditoría de personal | Pendiente |
 | 12 | Evaluación de cuentas de clientes, reseñas, favoritos y promociones avanzadas | Pendiente |
@@ -1479,3 +1479,18 @@ Sobre el HEAD de código `c9a3565d272df3b150ff768dd2144c34b5c7977b`, JB Expert Q
 
 - **Revisión del segundo intento:** el run `48201046306` volvió a fallar en la misma prueba de convención de fechas, aunque el formulario propio del Bloque 9 ya usaba DD/MM/AAAA. La inspección del HTML completo encontró un panel de conciliación duplicado con IDs distintos y dos controles `type="date"` sin integración; ese bloque duplicado era el que mantenía viva la regresión.
 - **Reparación adicional:** se eliminó el panel duplicado y se conservó una única conciliación conectada al endpoint, usando los controles Admin segmentados y compartidos. Commit: `7f02594`. La nueva ejecución debe confirmar que no quedan controles nativos de fecha ni listeners huérfanos.
+
+#### CERTIFICACIÓN — Bloque 9 / pagos, abonos, comprobantes y conciliación — 2026-12-09
+
+<badge> CERTIFICADO </badge>
+
+- PR #240: `feature/tienda-jb-block-9-payments-reconciliation-receipts` → rama del Bloque 8; permanece abierta en draft y sin fusionar.
+- Código funcional certificado: `fae1f45a1f0fe925a39ceb77bda499c8da93eaf0`.
+- JB Expert QA integral: run `48202797026`, SHA `1ef45c5b4a32ae09ec580847f31090fea4de2abd`, **SUCCESS**. La diferencia respecto del SHA funcional es únicamente la allowlist del workflow para las ramas 9–12.
+- Product Image Framing: run `48202215598`, **SUCCESS**.
+- Production API smoke (CORS + Access): run `48202215663`, **SUCCESS**.
+- Contratos y migraciones: **855/855 PASS**; Worker dry-run y auditoría del proyecto completados; comparación Chromium, responsive, accesibilidad y pruebas funcionales del workflow integral completadas sin fallos.
+- Reparaciones certificadas: formato DD/MM/AAAA en conciliación, IDs estables en controles segmentados y eliminación de un panel de conciliación duplicado. Se registraron fallos iniciales y sus causas en los checkpoints anteriores.
+- Migración `0025_public_order_payments.sql` solo versionada; NO aplicada a Neon. Sin escrituras en Neon/R2, sin cambios en `main`, sin despliegue y sin servicios de pago/costo activados.
+
+**Resultado:** Bloque 9 cerrado y certificado en su rama. La fusión queda pendiente de tu autorización y de la secuencia de bloques.
