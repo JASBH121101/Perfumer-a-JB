@@ -93,6 +93,8 @@ export class PostgresInventoryLocationsRepository {
       const warehouseId = requiredId(this.idFactory(), "Warehouse id");
       await this.transaction([
         statement(this.db,
+          "SELECT p.id FROM products p ORDER BY p.id FOR UPDATE"),
+        statement(this.db,
           "INSERT INTO store_branches(id,code,name,address,phone,is_active,created_at,updated_at) VALUES(?,?,?,?,?,TRUE,?,?) RETURNING id",
           [id, branch.code, branch.name, branch.address, branch.phone, now, now]),
         statement(this.db,
@@ -104,7 +106,7 @@ export class PostgresInventoryLocationsRepository {
           "WHERE COALESCE(p.stock_quantity,0)>0 AND NOT EXISTS (SELECT 1 FROM inventory_location_stock existing WHERE existing.product_id=p.id) ON CONFLICT(warehouse_id,product_id) DO NOTHING",
           [warehouseId, now]),
       ], results => {
-        if (!changes(results[0]) || !changes(results[1])) throw new InventoryLocationConflictError("No se pudo crear la sucursal y su bodega principal.");
+        if (!changes(results[1]) || !changes(results[2])) throw new InventoryLocationConflictError("No se pudo crear la sucursal y su bodega principal.");
       });
     }
     return (await this.listBranches()).find(item => item.id === id) ?? null;
