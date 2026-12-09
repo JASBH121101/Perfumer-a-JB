@@ -162,14 +162,14 @@ export class PostgresInventoryReservationRepository {
     const statements = [
       makeStatement(this.db, "SELECT id, status FROM public_orders WHERE id = ? FOR UPDATE", [order]),
       makeStatement(this.db,
-        "SELECT p.id FROM products p WHERE p.id IN (SELECT product_id FROM public_order_items WHERE order_id = ? AND product_id IS NOT NULL) ORDER BY p.id FOR UPDATE",
+        "SELECT p.id FROM products p WHERE p.id IN (SELECT COALESCE(bc.component_product_id,oi.product_id) FROM public_order_items oi LEFT JOIN product_bundles b ON b.bundle_product_id=oi.product_id AND b.is_active=TRUE LEFT JOIN product_bundle_components bc ON bc.bundle_id=b.id WHERE oi.order_id=? AND oi.product_id IS NOT NULL) ORDER BY p.id FOR UPDATE",
         [order]),
       makeStatement(this.db,
         "SELECT id, idempotency_key, status, expires_at FROM inventory_reservations WHERE order_id = ? FOR UPDATE",
         [order]),
       makeStatement(this.db,
         "UPDATE public_orders SET status = 'accepted', updated_at = ? WHERE id = ? AND status = 'awaiting_customer_acceptance' RETURNING id",
-        [now, order]),
+        [now, order, order]),
       makeStatement(this.db,
         "INSERT INTO public_order_events (id, order_id, sequence, from_status, to_status, actor_type, actor_id, reason, metadata_json, created_at) " +
         "SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?::jsonb, ? FROM public_orders o WHERE o.id = ? AND o.status = 'accepted' AND o.updated_at = ? " +
@@ -178,7 +178,7 @@ export class PostgresInventoryReservationRepository {
           orderEvent.actor.id, orderEvent.reason, JSON.stringify(orderEvent.metadata), orderEvent.createdAt,
           order, now, orderEvent.sequence]),
       makeStatement(this.db,
-        "WITH order_lines AS (SELECT product_id, SUM(quantity)::integer AS quantity FROM public_order_items WHERE order_id = ? GROUP BY product_id), " +
+        "WITH order_lines AS (SELECT COALESCE(bc.component_product_id,oi.product_id) AS product_id,SUM(oi.quantity*COALESCE(bc.quantity,1))::integer AS quantity FROM public_order_items oi LEFT JOIN product_bundles b ON b.bundle_product_id=oi.product_id AND b.is_active=TRUE LEFT JOIN product_bundle_components bc ON bc.bundle_id=b.id WHERE oi.order_id=? GROUP BY COALESCE(bc.component_product_id,oi.product_id)), " +
         "availability AS (SELECT l.product_id, l.quantity, p.id AS existing_product_id, COALESCE(p.stock_quantity, 0) - " +
         "COALESCE((SELECT SUM(ri.quantity) FROM inventory_reservation_items ri JOIN inventory_reservations active_r ON active_r.id = ri.reservation_id " +
         "WHERE ri.product_id = l.product_id AND active_r.status = 'active'), 0) AS available_quantity " +
@@ -191,11 +191,14 @@ export class PostgresInventoryReservationRepository {
         [order, reservationId, request.idempotencyKey, reason, now, now, order]),
       makeStatement(this.db,
         "INSERT INTO inventory_reservation_items (id, reservation_id, product_id, product_name_snapshot, sku_snapshot, quantity, created_at) " +
-        "SELECT 'reservation-item-' || md5(r.id || ':' || oi.product_id), r.id, oi.product_id, oi.product_name_snapshot, oi.sku_snapshot, SUM(oi.quantity)::integer, ? " +
-        "FROM inventory_reservations r JOIN public_order_items oi ON oi.order_id = r.order_id WHERE r.order_id = ? " +
-        "AND NOT EXISTS (SELECT 1 FROM inventory_reservation_items existing_i WHERE existing_i.reservation_id = r.id) " +
-        "GROUP BY r.id, oi.product_id, oi.product_name_snapshot, oi.sku_snapshot ON CONFLICT (reservation_id, product_id) DO NOTHING RETURNING product_id",
-        [now, order]),
+        "SELECT 'reservation-item-' || md5(r.id || ':' || lines.product_id),r.id,lines.product_id,p.name,p.sku,lines.quantity,? " +
+        "FROM inventory_reservations r JOIN (SELECT COALESCE(bc.component_product_id,oi.product_id) AS product_id,SUM(oi.quantity*COALESCE(bc.quantity,1))::integer AS quantity " +
+        "FROM public_order_items oi LEFT JOIN product_bundles b ON b.bundle_product_id=oi.product_id AND b.is_active=TRUE LEFT JOIN product_bundle_components bc ON bc.bundle_id=b.id " +
+        "WHERE oi.order_id=? GROUP BY COALESCE(bc.component_product_id,oi.product_id)) lines ON TRUE " +
+        "JOIN products p ON p.id=lines.product_id WHERE r.order_id=? " +
+        "AND NOT EXISTS (SELECT 1 FROM inventory_reservation_items existing_i WHERE existing_i.reservation_id=r.id) " +
+        "ON CONFLICT (reservation_id,product_id) DO NOTHING RETURNING product_id",
+        [now, order, order]),
       makeStatement(this.db,
         "INSERT INTO inventory_reservation_events (id, reservation_id, sequence, event_type, from_status, to_status, actor_type, actor_id, reason, metadata_json, created_at) " +
         "SELECT ?, r.id, 1, 'created', NULL, 'active', 'admin', ?, ?, jsonb_build_object('manualReleaseRequired', true), ? " +
@@ -262,16 +265,16 @@ export class PostgresInventoryReservationRepository {
         "SELECT id, status FROM public_orders WHERE id = ? FOR UPDATE",
         [order]),
       makeStatement(this.db,
-        "SELECT p.id FROM products p WHERE p.id IN (SELECT product_id FROM public_order_items WHERE order_id = ? AND product_id IS NOT NULL) ORDER BY p.id FOR UPDATE",
+        "SELECT p.id FROM products p WHERE p.id IN (SELECT COALESCE(bc.component_product_id,oi.product_id) FROM public_order_items oi LEFT JOIN product_bundles b ON b.bundle_product_id=oi.product_id AND b.is_active=TRUE LEFT JOIN product_bundle_components bc ON bc.bundle_id=b.id WHERE oi.order_id=? AND oi.product_id IS NOT NULL) ORDER BY p.id FOR UPDATE",
         [order]),
       makeStatement(this.db,
         "SELECT id, idempotency_key, status, expires_at FROM inventory_reservations WHERE order_id = ? FOR UPDATE",
         [order]),
       makeStatement(this.db,
-        "WITH order_lines AS (SELECT product_id, SUM(quantity)::integer AS quantity FROM public_order_items WHERE order_id = ? GROUP BY product_id), availability AS (SELECT l.product_id, l.quantity, p.id AS existing_product_id, COALESCE(p.stock_quantity, 0) - COALESCE((SELECT SUM(ri.quantity) FROM inventory_reservation_items ri JOIN inventory_reservations active_r ON active_r.id = ri.reservation_id WHERE ri.product_id = l.product_id AND active_r.status = 'active'), 0) AS available_quantity FROM order_lines l LEFT JOIN products p ON p.id = l.product_id) INSERT INTO inventory_reservations (id, order_id, idempotency_key, status, ttl_hours, extension_count, expires_at, reason, created_at, updated_at) SELECT ?, o.id, ?, 'active', NULL, 0, NULL, '', ?, ? FROM public_orders o WHERE o.id = ? AND o.status = 'accepted' AND NOT EXISTS (SELECT 1 FROM inventory_reservations WHERE order_id = o.id) AND EXISTS (SELECT 1 FROM availability) AND NOT EXISTS (SELECT 1 FROM availability WHERE existing_product_id IS NULL OR available_quantity < quantity) ON CONFLICT DO NOTHING RETURNING id",
+        "WITH order_lines AS (SELECT COALESCE(bc.component_product_id,oi.product_id) AS product_id,SUM(oi.quantity*COALESCE(bc.quantity,1))::integer AS quantity FROM public_order_items oi LEFT JOIN product_bundles b ON b.bundle_product_id=oi.product_id AND b.is_active=TRUE LEFT JOIN product_bundle_components bc ON bc.bundle_id=b.id WHERE oi.order_id=? GROUP BY COALESCE(bc.component_product_id,oi.product_id)), availability AS (SELECT l.product_id,l.quantity,p.id AS existing_product_id,COALESCE(p.stock_quantity,0)-COALESCE((SELECT SUM(ri.quantity) FROM inventory_reservation_items ri JOIN inventory_reservations active_r ON active_r.id=ri.reservation_id WHERE ri.product_id=l.product_id AND active_r.status='active'),0) AS available_quantity FROM order_lines l LEFT JOIN products p ON p.id=l.product_id) INSERT INTO inventory_reservations (id, order_id, idempotency_key, status, ttl_hours, extension_count, expires_at, reason, created_at, updated_at) SELECT ?, o.id, ?, 'active', NULL, 0, NULL, '', ?, ? FROM public_orders o WHERE o.id = ? AND o.status = 'accepted' AND NOT EXISTS (SELECT 1 FROM inventory_reservations WHERE order_id = o.id) AND EXISTS (SELECT 1 FROM availability) AND NOT EXISTS (SELECT 1 FROM availability WHERE existing_product_id IS NULL OR available_quantity < quantity) ON CONFLICT DO NOTHING RETURNING id",
         [order, reservationId, request.idempotencyKey, now, now, order]),
       makeStatement(this.db,
-        "INSERT INTO inventory_reservation_items (id, reservation_id, product_id, product_name_snapshot, sku_snapshot, quantity, created_at) SELECT 'reservation-item-' || md5(r.id || ':' || oi.product_id), r.id, oi.product_id, oi.product_name_snapshot, oi.sku_snapshot, SUM(oi.quantity)::integer, ? FROM inventory_reservations r JOIN public_order_items oi ON oi.order_id = r.order_id WHERE r.order_id = ? AND NOT EXISTS (SELECT 1 FROM inventory_reservation_items existing_i WHERE existing_i.reservation_id = r.id) GROUP BY r.id, oi.product_id, oi.product_name_snapshot, oi.sku_snapshot ON CONFLICT (reservation_id, product_id) DO NOTHING",
+        "INSERT INTO inventory_reservation_items (id,reservation_id,product_id,product_name_snapshot,sku_snapshot,quantity,created_at) SELECT 'reservation-item-' || md5(r.id || ':' || lines.product_id),r.id,lines.product_id,p.name,p.sku,lines.quantity,? FROM inventory_reservations r JOIN (SELECT COALESCE(bc.component_product_id,oi.product_id) AS product_id,SUM(oi.quantity*COALESCE(bc.quantity,1))::integer AS quantity FROM public_order_items oi LEFT JOIN product_bundles b ON b.bundle_product_id=oi.product_id AND b.is_active=TRUE LEFT JOIN product_bundle_components bc ON bc.bundle_id=b.id WHERE oi.order_id=? GROUP BY COALESCE(bc.component_product_id,oi.product_id)) lines ON TRUE JOIN products p ON p.id=lines.product_id WHERE r.order_id=? AND NOT EXISTS (SELECT 1 FROM inventory_reservation_items existing_i WHERE existing_i.reservation_id=r.id) ON CONFLICT (reservation_id,product_id) DO NOTHING",
         [now, order]),
       makeStatement(this.db,
         "INSERT INTO inventory_reservation_events (id, reservation_id, sequence, event_type, from_status, to_status, actor_type, actor_id, reason, metadata_json, created_at) SELECT ?, r.id, 1, 'created', NULL, 'active', 'admin', ?, 'Inventory reserved for accepted order', jsonb_build_object('manualReleaseRequired', true), ? FROM inventory_reservations r WHERE r.order_id = ? AND NOT EXISTS (SELECT 1 FROM inventory_reservation_events e WHERE e.reservation_id = r.id)",
