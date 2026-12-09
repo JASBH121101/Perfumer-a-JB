@@ -7,6 +7,7 @@ import { PostgresOrderDeliveryRepository, DeliveryConflictError } from "../platf
 import { PostgresPublicOrderPaymentRepository, PublicOrderPaymentConflictError } from "../platform/postgres-public-order-payment-repository.mjs";
 import { PostgresAfterSalesPolicyRepository } from "../platform/postgres-after-sales-policy-repository.mjs";
 import { PostgresCustomerEngagementRepository } from "../platform/postgres-customer-engagement-repository.mjs";
+import { PostgresCommerceOperationsRepository } from "../platform/postgres-commerce-operations-repository.mjs";
 import { normalizeReviewSubmission, transitionReviewModeration, normalizeCustomerAddress } from "../domain/customer-engagement.mjs";
 import { InventoryStockConflictError } from "../domain/inventory-errors.mjs";
 import { NeonDatabase } from "../platform/neon-database.mjs";
@@ -389,6 +390,95 @@ async function handleAdmin(request, url, application, database, now, env) {
   const deliveryActor = { type: "admin", id: session.userId ?? session.id ?? null };
   const paymentRepository = new PostgresPublicOrderPaymentRepository(database, { clock: () => now });
   const afterSalesPolicyRepository = new PostgresAfterSalesPolicyRepository(database, { clock: () => now });
+  const commerceOperations = new PostgresCommerceOperationsRepository(database, { clock: () => now });
+  const afterSalesCaseStatusMatch = pathname.match(/^\\/api\\/admin\\/after-sales\\/([^/]+)\\/status$/u);
+  const afterSalesSettlementMatch = pathname.match(/^\\/api\\/admin\\/after-sales\\/([^/]+)\\/settlements$/u);
+  const bundleStatusMatch = pathname.match(/^\\/api\\/admin\\/commerce\\/bundles\\/([^/]+)\\/status$/u);
+
+  if (pathname === "/api/admin/commerce/products" && request.method === "GET") {
+    return json({ success: true, products: await commerceOperations.listProducts() });
+  }
+  if (pathname === "/api/admin/commerce/bundles" && request.method === "GET") {
+    return json({ success: true, bundles: await commerceOperations.listBundles() });
+  }
+  if (pathname === "/api/admin/commerce/bundles" && request.method === "POST") {
+    assertSameOrigin(request, url, env);
+    try {
+      const bundle = await commerceOperations.saveBundle(await readJson(request));
+      return json({ success: true, bundle }, 201);
+    } catch (error) {
+      if (error instanceof TypeError) throw new HttpError(400, "invalid_commerce_bundle", error.message);
+      throw error;
+    }
+  }
+  if (bundleStatusMatch && request.method === "PATCH") {
+    assertSameOrigin(request, url, env);
+    try {
+      const body = await readJson(request);
+      const bundle = await commerceOperations.setBundleActive(decodeURIComponent(bundleStatusMatch[1]), body.isActive);
+      if (!bundle) throw new HttpError(404, "commerce_bundle_not_found", "El combo no existe.");
+      return json({ success: true, bundle });
+    } catch (error) {
+      if (error instanceof HttpError) throw error;
+      if (error instanceof TypeError) throw new HttpError(400, "invalid_commerce_bundle_status", error.message);
+      throw error;
+    }
+  }
+  if (pathname === "/api/admin/after-sales" && request.method === "GET") {
+    return json({ success: true, cases: await commerceOperations.listAfterSalesCases({
+      status: url.searchParams.get("status") || "all",
+      limit: Number(url.searchParams.get("limit") || 100),
+    }) });
+  }
+  if (pathname === "/api/admin/after-sales" && request.method === "POST") {
+    assertSameOrigin(request, url, env);
+    try {
+      const record = await commerceOperations.createAfterSalesCase(await readJson(request), {
+        actorId: session.userId ?? session.id ?? null,
+      });
+      if (!record) throw new HttpError(404, "after_sales_order_not_found", "La venta indicada no existe.");
+      return json({ success: true, case: record }, 201);
+    } catch (error) {
+      if (error instanceof HttpError) throw error;
+      if (error instanceof TypeError) throw new HttpError(400, "invalid_after_sales_case", error.message);
+      throw error;
+    }
+  }
+  if (afterSalesCaseStatusMatch && request.method === "PATCH") {
+    assertSameOrigin(request, url, env);
+    try {
+      const body = await readJson(request);
+      const record = await commerceOperations.transitionCase(
+        decodeURIComponent(afterSalesCaseStatusMatch[1]),
+        { status: body.status, note: body.note ?? "" },
+        { actorId: session.userId ?? session.id ?? null },
+      );
+      if (!record) throw new HttpError(404, "after_sales_case_not_found", "El caso posventa no existe.");
+      return json({ success: true, case: record });
+    } catch (error) {
+      if (error instanceof HttpError) throw error;
+      if (error?.name === "AfterSalesConflictError") throw new HttpError(409, "after_sales_case_conflict", error.message);
+      if (error instanceof TypeError) throw new HttpError(400, "invalid_after_sales_transition", error.message);
+      throw error;
+    }
+  }
+  if (afterSalesSettlementMatch && request.method === "POST") {
+    assertSameOrigin(request, url, env);
+    try {
+      const settlement = await commerceOperations.addSettlement(
+        decodeURIComponent(afterSalesSettlementMatch[1]),
+        await readJson(request),
+        { actorId: session.userId ?? session.id ?? null },
+      );
+      if (!settlement) throw new HttpError(404, "after_sales_case_not_found", "El caso posventa no existe.");
+      return json({ success: true, case: settlement }, 201);
+    } catch (error) {
+      if (error instanceof HttpError) throw error;
+      if (error instanceof TypeError) throw new HttpError(400, "invalid_after_sales_settlement", error.message);
+      throw error;
+    }
+  }
+
 
   const customerEngagement = new PostgresCustomerEngagementRepository(database,{clock:()=>now});
   const reviewMatch = pathname.match(/^\/api\/admin\/reviews\/([^/]+)$/u);
