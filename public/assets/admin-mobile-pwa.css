@@ -2963,3 +2963,32 @@
     font-size:18px;
   }
 }
+
+
+/* Block 10 QA remediation — prevent the fixed mobile navigation from covering
+   the last dashboard shortcuts, and enforce WCAG AA contrast on module cards. */
+.admin-body .catalog-module-grid .catalog-module-card,
+.admin-body .catalog-module-grid .catalog-module-card strong,
+.admin-body .catalog-module-grid .catalog-module-card > span,
+.admin-body .catalog-module-grid .catalog-module-card .catalog-module-icon,
+.admin-body .catalog-module-grid .catalog-module-card .catalog-module-arrow {
+  color: #201b17 !important;
+}
+.admin-body .catalog-module-grid .catalog-module-card .catalog-module-icon,
+.admin-body .catalog-module-grid .catalog-module-card .catalog-module-arrow {
+  color: #76552f !important;
+}
+.admin-body .catalog-module-grid .catalog-module-card {
+  border: 1px solid #756351 !important;
+  background: #fffdf9 !important;
+}
+.admin-body .catalog-module-grid .catalog-module-card:hover,
+.admin-body .catalog-module-grid .catalog-module-card:focus-visible {
+  border-color: #76552f !important;
+  background: #f4eadf !important;
+}
+@media (max-width: 900px) {
+  .admin-body #dashboard {
+    padding-bottom: calc(112px + env(safe-area-inset-bottom, 0px));
+  }
+}
