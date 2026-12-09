@@ -834,14 +834,8 @@ async function handleAdmin(request, url, application, database, now, env) {
       mapInventoryReservationError(error);
     }
   }
-  if (pathname === "/api/admin/inventory-reservations/expire-due" && request.method === "POST") {
-    assertSameOrigin(request, url, env);
-    await readJson(request);
-    const result = await new PostgresInventoryReservationRepository(database, { clock: () => now }).expireDue();
-    return json({ success: true, ...result });
-  }
   const reservationOrderMatch = pathname.match(/^\/api\/admin\/inventory-reservations\/orders\/([^/]+)$/u);
-  const reservationActionMatch = pathname.match(/^\/api\/admin\/inventory-reservations\/([^/]+)\/(extend|release|commit|return-pending|restock)$/u);
+  const reservationActionMatch = pathname.match(/^\/api\/admin\/inventory-reservations\/([^/]+)\/(release|commit|return-pending|restock)$/u);
   if (reservationOrderMatch && request.method === "POST") {
     assertSameOrigin(request, url, env);
     try {
@@ -860,8 +854,7 @@ async function handleAdmin(request, url, application, database, now, env) {
     const repository = new PostgresInventoryReservationRepository(database, { clock: () => now });
     try {
       let reservation;
-      if (action === "extend") reservation = await repository.extend(reservationId, body);
-      else if (action === "release") reservation = await repository.release(reservationId, body);
+      if (action === "release") reservation = await repository.release(reservationId, body);
       else if (action === "commit") reservation = await repository.commit(reservationId, body);
       else if (action === "return-pending") reservation = await repository.markReturnPending(reservationId, body);
       else reservation = await repository.restockReturned(reservationId, body);
