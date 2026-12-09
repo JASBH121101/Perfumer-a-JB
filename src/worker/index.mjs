@@ -7,6 +7,7 @@ import { PostgresOrderDeliveryRepository, DeliveryConflictError } from "../platf
 import { PostgresPublicOrderPaymentRepository, PublicOrderPaymentConflictError } from "../platform/postgres-public-order-payment-repository.mjs";
 import { PostgresAfterSalesPolicyRepository } from "../platform/postgres-after-sales-policy-repository.mjs";
 import { PostgresCustomerEngagementRepository } from "../platform/postgres-customer-engagement-repository.mjs";
+import { PostgresInventoryLocationsRepository, InventoryLocationConflictError, InventoryLocationStockError } from "../platform/postgres-inventory-locations-repository.mjs";
 import { normalizeReviewSubmission, transitionReviewModeration, normalizeCustomerAddress } from "../domain/customer-engagement.mjs";
 import { InventoryStockConflictError } from "../domain/inventory-errors.mjs";
 import { NeonDatabase } from "../platform/neon-database.mjs";
@@ -389,6 +390,86 @@ async function handleAdmin(request, url, application, database, now, env) {
   const deliveryActor = { type: "admin", id: session.userId ?? session.id ?? null };
   const paymentRepository = new PostgresPublicOrderPaymentRepository(database, { clock: () => now });
   const afterSalesPolicyRepository = new PostgresAfterSalesPolicyRepository(database, { clock: () => now });
+
+  const inventoryLocations = new PostgresInventoryLocationsRepository(database, { clock: () => now });
+  const inventoryActorId = session.userId ?? session.id ?? null;
+  if (pathname === "/api/admin/branches" && request.method === "GET") {
+    return json({ success: true, branches: await inventoryLocations.listBranches() });
+  }
+  if (pathname === "/api/admin/branches" && request.method === "POST") {
+    assertSameOrigin(request, url, env);
+    try {
+      return json({ success: true, branch: await inventoryLocations.saveBranch(await readJson(request)) }, 201);
+    } catch (error) {
+      if (error instanceof InventoryLocationConflictError) throw new HttpError(409, "branch_conflict", error.message);
+      if (error instanceof TypeError) throw new HttpError(400, "invalid_branch", error.message);
+      throw error;
+    }
+  }
+  if (pathname === "/api/admin/warehouses" && request.method === "GET") {
+    return json({ success: true, warehouses: await inventoryLocations.listWarehouses({
+      branchId: url.searchParams.get("branchId") || null,
+    }) });
+  }
+  if (pathname === "/api/admin/warehouses" && request.method === "POST") {
+    assertSameOrigin(request, url, env);
+    try {
+      return json({ success: true, warehouse: await inventoryLocations.saveWarehouse(await readJson(request)) }, 201);
+    } catch (error) {
+      if (error instanceof InventoryLocationConflictError) throw new HttpError(409, "warehouse_conflict", error.message);
+      if (error instanceof TypeError) throw new HttpError(400, "invalid_warehouse", error.message);
+      throw error;
+    }
+  }
+  if (pathname === "/api/admin/inventory/location-stock" && request.method === "GET") {
+    try {
+      return json({ success: true, stock: await inventoryLocations.listStock({
+        warehouseId: url.searchParams.get("warehouseId"),
+      }) });
+    } catch (error) {
+      if (error instanceof TypeError) throw new HttpError(400, "invalid_warehouse", error.message);
+      throw error;
+    }
+  }
+  if (pathname === "/api/admin/inventory/transfers" && request.method === "GET") {
+    return json({ success: true, transfers: await inventoryLocations.listTransfers({
+      limit: Number(url.searchParams.get("limit") || 100),
+    }) });
+  }
+  if (pathname === "/api/admin/inventory/transfers" && request.method === "POST") {
+    assertSameOrigin(request, url, env);
+    try {
+      return json({ success: true, transfer: await inventoryLocations.createTransfer(await readJson(request), {
+        actorId: inventoryActorId,
+      }) }, 201);
+    } catch (error) {
+      if (error instanceof InventoryLocationStockError) throw new HttpError(409, "location_stock_unavailable", error.message);
+      if (error instanceof InventoryLocationConflictError) throw new HttpError(409, "inventory_transfer_conflict", error.message);
+      if (error instanceof TypeError) throw new HttpError(400, "invalid_inventory_transfer", error.message);
+      throw error;
+    }
+  }
+  const inventoryTransferStatusMatch = pathname.match(/^\\/api\\/admin\\/inventory\\/transfers\\/([^/]+)\\/status$/u);
+  if (inventoryTransferStatusMatch && request.method === "PATCH") {
+    assertSameOrigin(request, url, env);
+    try {
+      const body = await readJson(request);
+      const transfer = await inventoryLocations.transitionTransfer(
+        decodeURIComponent(inventoryTransferStatusMatch[1]),
+        body.status,
+        { actorId: inventoryActorId, receivedItems: body.items ?? null },
+      );
+      if (!transfer) throw new HttpError(404, "inventory_transfer_not_found", "La transferencia no existe.");
+      return json({ success: true, transfer });
+    } catch (error) {
+      if (error instanceof HttpError) throw error;
+      if (error instanceof InventoryLocationStockError) throw new HttpError(409, "location_stock_unavailable", error.message);
+      if (error instanceof InventoryLocationConflictError) throw new HttpError(409, "inventory_transfer_conflict", error.message);
+      if (error instanceof TypeError) throw new HttpError(400, "invalid_inventory_transfer_transition", error.message);
+      throw error;
+    }
+  }
+
 
   const customerEngagement = new PostgresCustomerEngagementRepository(database,{clock:()=>now});
   const reviewMatch = pathname.match(/^\/api\/admin\/reviews\/([^/]+)$/u);
