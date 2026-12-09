@@ -136,3 +136,36 @@ test("security event listing respects outcome filter and bounded page size", asy
   assert.equal(database.prepared[0].values[0], "denied");
   assert.equal(database.prepared[0].values[2], 100);
 });
+
+test("automated backup records are distinguished from manual references", async () => {
+  const database = createDatabase({
+    first: {
+      id: "backup-auto-1",
+      provider: "cloudflare-r2",
+      reference: "__private_backups/1796840000000-123e4567-e89b-42d3-a456-426614174000.jbdbk",
+      status: "succeeded",
+      started_at: "2026-12-09T18:00:00.000Z",
+      completed_at: "2026-12-09T18:01:00.000Z",
+      verified_at: null,
+      metadata: { recordedManually: false },
+    },
+    batchResults: [
+      { results: [{ id: "backup-auto-1" }] },
+      { results: [{ id: "event-1" }] },
+    ],
+  });
+  const repository = new PostgresAdminSecurityRepository(database, {
+    clock: () => new Date("2026-12-09T18:00:00.000Z"),
+    idFactory: () => "backup-auto-1",
+  });
+  const backup = await repository.registerBackup({
+    provider: "cloudflare-r2",
+    reference: "__private_backups/1796840000000-123e4567-e89b-42d3-a456-426614174000.jbdbk",
+  }, { actor: { id: "owner-1" }, recordedManually: false });
+  assert.equal(backup.recordedManually, false);
+  assert.equal(JSON.parse(database.batchCalls[0][0].values[4]).recordedManually, false);
+  assert.equal(JSON.parse(database.batchCalls[0][1].values[8]).recordedManually, false);
+  const stored = await repository.getBackup("backup-auto-1");
+  assert.equal(stored.metadata.recordedManually, false);
+  assert.match(database.prepared.at(-1).sql, /FROM security_backup_register WHERE id=\?/u);
+});
