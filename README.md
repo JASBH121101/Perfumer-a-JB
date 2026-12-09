@@ -1618,3 +1618,11 @@ Este orden es una distribución de trabajo derivada del checkpoint maestro para 
 - Workflow de recertificación: run `48213155271`, HEAD `812200d9086923113b664279462050d47d2eae49`, en ejecución al documentar este checkpoint. No certificar Bloques 1, 9 o 10 hasta que termine en SUCCESS y la evidencia Chromium confirme la reparación.
 - Los Bloques 11–14 continúan pendientes de implementación y certificación; el plan de alcance vinculante está en el CHECKPOINT MAESTRO de este README. No declarar completado un bloque solo por documentación.
 - Sin merge, sin deploy, sin aplicación de migraciones a Neon, sin escrituras R2 y sin cambios a `main`.
+
+
+### CHECKPOINT DE REPARACIÓN — referencias de CSS Admin — 2026-12-09
+
+- JB Expert QA run `48213155271` sobre HEAD `812200d9086923113b664279462050d47d2eae49`: el job de contratos falló únicamente porque siete suites seguían esperando la URL anterior `20261209-admin-qa-accessibility-v1` después del cambio intencional a `20261209-luxury-dark-admin-v2`.
+- Se alinearon las expectativas de asset en `tests/admin-pwa.test.mjs`, `tests/suppliers-procurement.test.mjs`, `tests/admin-compact-organization.test.mjs`, `tests/admin-content-height-compact.test.mjs`, `tests/admin-dashboard-inventory-blocks34.test.mjs`, `tests/admin-mobile-responsive.test.mjs`, `tests/admin-product-form-ergonomics.test.mjs`, `tests/admin-responsive-consistency-block4.test.mjs`, `tests/admin-text-field-cleanup.test.mjs`, `tests/final-audit-certification.test.mjs` y `tests/finance-date-presentation.test.mjs`.
+- No se modificó la lógica funcional ni se eliminó ninguna aserción. La corrección es exclusivamente de versionado del recurso.
+- Reejecución integral disparada en el nuevo HEAD; confirmar contratos, Chromium y las pruebas funcionales/visuales antes de cerrar la recertificación.
