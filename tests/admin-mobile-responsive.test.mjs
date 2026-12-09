@@ -126,7 +126,10 @@ test("Chromium mobile navigation remains inside the viewport without ancestor cl
   assert.match(remediation, /\.admin-body\s*\{[^}]*height:auto;[^}]*overflow-x:clip;[^}]*overflow-y:visible;/u);
   assert.match(remediation, /\.admin-body \.admin-shell\s*\{[^}]*overflow:visible;/u);
   assert.match(remediation, /\.admin-body \.admin-shell #dashboard\s*\{[^}]*overflow:visible;/u);
-  assert.match(remediation, /display:flex;[\\s\\S]*?overflow-x:auto;/u);
+  const displayFlex = remediation.indexOf("display:flex;");
+  const horizontalScroll = remediation.indexOf("overflow-x:auto;", displayFlex);
+  assert.ok(displayFlex >= 0 && horizontalScroll > displayFlex,
+    "Fixed Admin navigation must use a horizontal flex row with horizontal scrolling");
   assert.match(remediation, /flex:1 0 44px;/u);
   assert.match(remediation, /padding:6px 4px;/u);
   assert.match(remediation, /button:not\(\[aria-current="page"\]\) > span\s*\{[^}]*color:var\(--gold-contrast\)/u);
