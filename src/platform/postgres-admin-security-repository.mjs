@@ -89,6 +89,19 @@ export class PostgresAdminSecurityRepository {
     }));
   }
 
+  async getBackup(backupId) {
+    const id = requiredId(backupId, "ID de respaldo");
+    const row = await statement(this.db,
+      "SELECT id,provider,reference,status,started_at,completed_at,verified_at,metadata " +
+      "FROM security_backup_register WHERE id=?", [id]).first();
+    if (!row) return null;
+    return {
+      id: String(row.id), provider: String(row.provider), reference: String(row.reference),
+      status: String(row.status), startedAt: row.started_at, completedAt: row.completed_at,
+      verifiedAt: row.verified_at, metadata: parseJson(row.metadata, {}),
+    };
+  }
+
   async listBackups({ limit = 50 } = {}) {
     const pageSize = Number.isSafeInteger(Number(limit)) ? Math.max(1, Math.min(100, Number(limit))) : 50;
     const result = await statement(this.db,
@@ -101,7 +114,7 @@ export class PostgresAdminSecurityRepository {
     }));
   }
 
-  async registerBackup(input, { actor } = {}) {
+  async registerBackup(input, { actor, recordedManually = true } = {}) {
     if (!input || typeof input !== "object" || Array.isArray(input)) throw new TypeError("Registro de respaldo no válido");
     const provider = String(input.provider ?? "").trim().toLowerCase();
     const reference = String(input.reference ?? "").trim();
@@ -115,10 +128,10 @@ export class PostgresAdminSecurityRepository {
       statement(this.db,
         "INSERT INTO security_backup_register(id,provider,reference,status,started_at,metadata) " +
         "VALUES(?,?,?,'started',?,?::jsonb) RETURNING id",
-        [id, provider, reference, now, JSON.stringify({ recordedManually: true })]),
+        [id, provider, reference, now, JSON.stringify({ recordedManually: recordedManually === true })]),
       this.auditStatement({
         action: "backup.registered", resourceType: "backup", resourceId: id,
-        outcome: "success", metadata: { provider, recordedManually: true },
+        outcome: "success", metadata: { provider, recordedManually: recordedManually === true },
       }, actor),
     ];
     await this.transaction(statements, results => {
@@ -126,7 +139,7 @@ export class PostgresAdminSecurityRepository {
         throw new AdminSecurityConflictError("No se pudo registrar el respaldo.");
       }
     });
-    return { id, provider, reference, status: "started", startedAt: now, recordedManually: true };
+    return { id, provider, reference, status: "started", startedAt: now, recordedManually: recordedManually === true };
   }
 
   async updateBackupStatus(backupId, status, { actor, verificationEvidence = "" } = {}) {
