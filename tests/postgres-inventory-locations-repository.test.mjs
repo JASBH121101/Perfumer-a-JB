@@ -5,7 +5,7 @@ import {PostgresInventoryLocationsRepository} from "../src/platform/postgres-inv
 
 class FakeDatabase {
   constructor(results=[]){this.results=[...results];this.calls=[];this.batchCalls=[];}
-  prepare(sql){const db=this;let values=[];return{
+  prepare(sql){const db=this;let values=[];return{sql,
     bind(...next){values=next;return this;},
     async all(){db.calls.push({type:"all",sql,values});return {success:true,results:db.results.shift()??[]};},
     async first(){db.calls.push({type:"first",sql,values});return db.results.shift()?.[0]??null;},
@@ -64,7 +64,7 @@ test("location UI is loaded by Admin and migration seeds legacy product stock on
   readFile(new URL("../migrations/0030_branches_warehouses_inventory.sql",import.meta.url),"utf8"),
  ]);
  assert.match(html,/admin-inventory-locations\\.js/u);
- assert.match(html,/location-transfer-form/u);
- assert.match(migration,/INSERT INTO inventory_location_stock/u);
+ assert.ok(html.includes("location-transfer-form"));
+ assert.ok(migration.includes("INSERT INTO inventory_location_stock"));
  assert.match(migration,/ON CONFLICT\\(warehouse_id,product_id\\) DO NOTHING/u);
 });
