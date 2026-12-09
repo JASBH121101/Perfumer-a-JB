@@ -258,6 +258,9 @@ jobs:
 
       - name: Medir tienda pública con API real (solo GET)
         if: (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository) || (github.event_name == 'workflow_dispatch' && inputs.run_full_qa) || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+        # A stage outage must remain visible but must not skip isolated Chromium/Playwright certification.
+        # The independent API smoke-test job keeps its own failing status.
+        continue-on-error: true
         env:
           PLAYWRIGHT_MODULE: ${{ runner.temp }}/jb-expert-qa/node_modules/playwright/index.mjs
         run: |
