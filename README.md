@@ -1365,3 +1365,15 @@ Sobre el HEAD de código `c9a3565d272df3b150ff768dd2144c34b5c7977b`, JB Expert Q
 - La medición storefront contra API real permanece `SKIPPED` por condición del workflow para esta rama; no fue una ejecución fallida.
 - Sin defectos nuevos reportados hasta este punto. La certificación continúa abierta mientras corren matriz de módulos, matriz visual, catálogo funcional, navegación y auditoría PDF.
 
+
+
+#### CHECKPOINT — Bloque 8 / carga de zonas antes de cotizar — 2026-12-09
+
+- Run PR anterior `48192662416` (#2726): falló únicamente el step `Auditoría funcional móvil Admin — navegación, formularios, exportaciones y sesión`; **56 checks pasaron y 0 aserciones de los checks auxiliares fallaron**, pero el escenario nuevo no encontró la zona guardada en el selector de cotización.
+- Causa raíz: `loadOrder()` renderizaba el detalle y el formulario de cotización **antes** de ejecutar `deliverySettings.load()`. El formulario leía las listas de zonas/operadores vacías; la carga posterior no volvía a renderizarlo.
+- Reparación: `public/assets/admin-public-orders.js` ahora carga zonas y operadores antes de `renderDetail()`. Commit `75b5be98519e9ae1ce47f7bfa2a7eccc10397c53`.
+- Regresión cubierta en `tests/order-deliveries.test.mjs`: exige que `deliverySettings.load()` preceda al render del detalle. Commit `c10cb877fa78f9d930369ca80eb19d52f7198b65`.
+- El resto del run #2726: auditoría de dependencias, auditoría de código, responsive de catálogo/Admin, matriz de ocho módulos, navegación fija, PWA y configuración de tienda: **SUCCESS**. El test móvil llegó hasta crear zona y operador; falló al poblar el selector de zona.
+- **Estado:** reparación subida; certificación del Bloque 8 sigue abierta hasta repetir y aprobar el step móvil y los pasos de catálogo/PDF que dependen de él. No repetir los jobs que ya pasaron.
+- Sin merge, deploy, escrituras a Neon/R2 ni cambios en producción.
+
