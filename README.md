@@ -1935,3 +1935,14 @@ Sobre el HEAD de código `c9a3565d272df3b150ff768dd2144c34b5c7977b`, JB Expert Q
 - Migraciones `0029_combos_after_sales_cases.sql` y `0030_branches_warehouses_inventory.sql` permanecen versionadas; **NO aplicadas a Neon**.
 - **Estado: INTEGRACIÓN DEL CÓDIGO B12→B13 EN PREPARACIÓN; recertificación integral del árbol 10→11→12→13 PENDIENTE.** No reutilizar la certificación individual anterior de B13 como certificación de este árbol.
 - Sin merge a `main`, sin deploy, sin escrituras Neon/R2 ni cambios de secretos/bindings.
+
+
+#### CHECKPOINT — Reconciliación secuencial Bloques 12→13 — 2026-12-09 (UTC)
+
+- Bloque 11 revalidado: JB Expert QA run [48398141385](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48398141385), SHA `0dcc8898acfd4fa63cf6f6e6e763b9abeb0eca3e`, ambos jobs SUCCESS.
+- Bloque 12 cerrado sobre la secuencia 10→11→12: JB Expert QA run [48399662193](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48399662193), SHA de código `081d780becd172267502f67024701540db000720`, ambos jobs SUCCESS. Product Image Framing [48400210991](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48400210991) y API smoke [48400210826](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48400210826): SUCCESS sobre el commit de integración `41d3d872e37246055704deab8cd8ddd033d8f715`. Los seis commits posteriores al run integral cambian exclusivamente `README.md`; la comparación de archivos confirma que el código permanece idéntico al árbol probado.
+- Bloque 13 conserva su certificación individual previa: código `248e58af6d39590d19195cffb1e4ec0a5f05ba79`, JB Expert QA `48363035296` SUCCESS. Esta evidencia no certifica todavía el árbol combinado actual 10→11→12→13.
+- **Bloqueador de integración confirmado:** la rama B13 `feature/tienda-jb-block-13-branches-warehouses-transfers` está divergida respecto del HEAD B12 `27c1c965bce7cc77f118d48ebad00b2d9b229fe9`: B13 tiene 74 commits propios y está 119 commits detrás; merge base `dec9126890482f8963f47ad7874b078c0f6caa35`. GitHub reporta PR #246 como no mergeable. No se ejecutó merge ni se forzó actualización de rama.
+- Próximo paso obligatorio: reconciliar los cambios B13 de sucursales/bodegas/transferencias sobre el árbol B12 certificado, preservando combos, devoluciones, liquidaciones, reservas y PWA; revisar especialmente `public/admin/index.html`, `public/assets/admin-mobile-pwa.css`, `src/worker/index.mjs` y `src/platform/postgres-inventory-reservation-repository.mjs`. Después ejecutar JB Expert QA integral sobre el árbol combinado y actualizar este checkpoint con el SHA y run reales.
+- Migraciones `0029` y `0030` permanecen versionadas y **NO aplicadas a Neon**. Sin merge a `main`, deploy, escrituras Neon/R2 ni cambios de secrets/bindings.
+- **Estado vigente: Bloque 13 certificado individualmente; integración secuencial y recertificación combinada PENDIENTES.**
