@@ -1,1 +1,8 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="96" fill="#171411"/><circle cx="256" cy="256" r="184" fill="none" stroke="#b28b56" stroke-width="8"/><path d="M180 340V165h84c58 0 92 30 92 81s-34 81-92 81h-84zm62-52h22c26 0 40-14 40-42s-14-42-40-42h-22v126z" fill="#d6b785"/><text x="256" y="410" text-anchor="middle" font-family="Georgia,serif" font-size="30" letter-spacing="7" fill="#d6b785">PERFUMERÍA JB</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+<title id="title">JB</title><desc id="desc">Monograma JB en dorado champaña con corona discreta.</desc>
+<rect width="512" height="512" rx="96" fill="#0F0E0C"/>
+<circle cx="256" cy="282" r="172" fill="none" stroke="#D8C59A" stroke-width="7"/>
+<path d="M188 118 L206 72 L231 105 L256 55 L281 105 L306 72 L324 118 Q256 138 188 118Z" fill="#D8C59A"/>
+<path d="M207 134 Q256 123 305 134" fill="none" stroke="#D8C59A" stroke-width="6"/>
+<text x="256" y="354" text-anchor="middle" font-family="Georgia,serif" font-size="174" font-weight="500" letter-spacing="-12" fill="#D8C59A">JB</text>
+</svg>
