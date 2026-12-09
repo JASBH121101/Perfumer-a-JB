@@ -507,6 +507,7 @@ jobs:
             .jb-expert-qa/reports/performance-evidence/**
             .jb-expert-qa/reports/visual-evidence/**
             .jb-expert-qa/reports/pdf-catalog-layout-evidence/**
+            .jb-expert-qa/reports/storefront-variant-evidence/**/*.png
             .jb-expert-qa/reports/storefront-variant-evidence/classic--custom--light--desktop.png
             .jb-expert-qa/reports/storefront-variant-evidence/classic--custom--dark--desktop.png
             .jb-expert-qa/reports/storefront-variant-evidence/modern--custom--light--desktop.png
