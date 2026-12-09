@@ -46,3 +46,7 @@ CREATE INDEX IF NOT EXISTS idx_public_order_payments_reconciliation
   WHERE status = 'received';
 CREATE INDEX IF NOT EXISTS idx_public_order_payment_events_order
   ON public_order_payment_events(order_id, created_at DESC);
+
+-- Explicit supporting index for the referenced currency key used by reconciliation.
+CREATE INDEX IF NOT EXISTS idx_public_order_payments_currency
+  ON public_order_payments(currency_code);

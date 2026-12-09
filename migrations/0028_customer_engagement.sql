@@ -2,7 +2,7 @@
 -- Versioned only: review and apply on an isolated Neon development branch before production.
 CREATE TABLE IF NOT EXISTS customer_accounts (
   id TEXT PRIMARY KEY,
-  customer_id TEXT NOT NULL UNIQUE REFERENCES customers(id) ON DELETE CASCADE,
+  customer_id TEXT NOT NULL REFERENCES customers(id) ON DELETE CASCADE,
   email TEXT NOT NULL,
   password_hash TEXT NOT NULL,
   is_active BOOLEAN NOT NULL DEFAULT TRUE,
@@ -88,7 +88,7 @@ CREATE TABLE IF NOT EXISTS promotion_redemptions (
   id TEXT PRIMARY KEY,
   promotion_id TEXT NOT NULL REFERENCES promotions(id) ON DELETE RESTRICT,
   customer_id TEXT REFERENCES customers(id) ON DELETE SET NULL,
-  public_order_id TEXT NOT NULL UNIQUE REFERENCES public_orders(id) ON DELETE RESTRICT,
+  public_order_id TEXT NOT NULL REFERENCES public_orders(id) ON DELETE RESTRICT,
   currency_code TEXT NOT NULL REFERENCES currencies(code),
   discount_minor BIGINT NOT NULL CHECK (discount_minor >= 0),
   created_at TIMESTAMPTZ NOT NULL
@@ -105,3 +105,17 @@ CREATE TABLE IF NOT EXISTS customer_sessions (
 );
 CREATE INDEX IF NOT EXISTS idx_customer_sessions_expiry ON customer_sessions(expires_at);
 CREATE INDEX IF NOT EXISTS idx_customer_sessions_account ON customer_sessions(customer_id);
+
+-- Supporting indexes for foreign-key lookups and retention/moderation joins.
+CREATE UNIQUE INDEX IF NOT EXISTS idx_customer_accounts_customer_unique
+  ON customer_accounts(customer_id);
+CREATE INDEX IF NOT EXISTS idx_product_reviews_public_order
+  ON product_reviews(public_order_id);
+CREATE INDEX IF NOT EXISTS idx_promotions_currency
+  ON promotions(currency_code);
+CREATE INDEX IF NOT EXISTS idx_promotion_redemptions_customer
+  ON promotion_redemptions(customer_id);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_promotion_redemptions_public_order_unique
+  ON promotion_redemptions(public_order_id);
+CREATE INDEX IF NOT EXISTS idx_promotion_redemptions_currency
+  ON promotion_redemptions(currency_code);

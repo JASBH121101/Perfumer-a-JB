@@ -39,7 +39,7 @@ CREATE TABLE IF NOT EXISTS delivery_carriers (
 
 CREATE TABLE IF NOT EXISTS order_deliveries (
   id TEXT PRIMARY KEY,
-  order_id TEXT NOT NULL UNIQUE REFERENCES public_orders(id) ON DELETE RESTRICT,
+  order_id TEXT NOT NULL REFERENCES public_orders(id) ON DELETE RESTRICT,
   tracking_reference TEXT NOT NULL UNIQUE CHECK (tracking_reference ~ '^[A-F0-9]{32}$'),
   delivery_method TEXT NOT NULL CHECK (delivery_method IN ('delivery', 'pickup')),
   destination_area TEXT NOT NULL CHECK (char_length(destination_area) BETWEEN 2 AND 100),

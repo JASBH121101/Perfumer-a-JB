@@ -4,7 +4,7 @@
 
 CREATE TABLE IF NOT EXISTS inventory_reservations (
   id TEXT PRIMARY KEY,
-  order_id TEXT NOT NULL UNIQUE REFERENCES public_orders(id) ON DELETE RESTRICT,
+  order_id TEXT NOT NULL REFERENCES public_orders(id) ON DELETE RESTRICT,
   idempotency_key TEXT NOT NULL UNIQUE,
   status TEXT NOT NULL CHECK (status IN (
     'active', 'committed', 'released', 'expired', 'return_pending', 'restocked'
