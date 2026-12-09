@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import {
   PUBLIC_ORDER_PAYMENT_METHODS,
   normalizePublicOrderPayment,
@@ -89,4 +90,41 @@ test("payment can retain an explicit receipt timestamp", () => {
   });
   assert.equal(payment.receivedAt, "2026-12-01T00:00:00.000Z");
   assert.match(payment.receiptReference, /^JB-PAY-20261201-/u);
+});
+
+test("payment migration stores a separate immutable-reference ledger and audit events", async () => {
+  const migration = await readFile(new URL("../migrations/0025_public_order_payments.sql", import.meta.url), "utf8");
+  assert.match(migration, /CREATE TABLE IF NOT EXISTS public_order_payments/u);
+  assert.match(migration, /receipt_reference TEXT NOT NULL UNIQUE/u);
+  assert.match(migration, /amount_minor BIGINT NOT NULL CHECK \(amount_minor > 0\)/u);
+  assert.match(migration, /payment_method IN \('cash', 'transfer', 'card', 'other'\)/u);
+  assert.match(migration, /CREATE TABLE IF NOT EXISTS public_order_payment_events/u);
+  assert.match(migration, /ON DELETE RESTRICT/u);
+});
+
+test("payment repository prevents overpayment, currency conversion and unconfirmed-order collections", async () => {
+  const repository = await readFile(new URL("../src/platform/postgres-public-order-payment-repository.mjs", import.meta.url), "utf8");
+  assert.match(repository, /o\.status IN \('accepted', 'preparing', 'in_transit', 'delivered', 'completed'\)/u);
+  assert.match(repository, /Payment currency must match the accepted order currency/u);
+  assert.match(repository, /payment\.amountMinor > dueMinor - paidMinor/u);
+  assert.match(repository, /this\.db\.batch\(statements/u);
+});
+
+test("payment APIs are behind Admin authentication and protect writes with same-origin validation", async () => {
+  const worker = await readFile(new URL("../src/worker/index.mjs", import.meta.url), "utf8");
+  const adminGuard = worker.indexOf("const session = await requireAdmin(request, database, now)");
+  const paymentRoute = worker.indexOf('if (publicOrderPaymentsMatch && request.method === "POST")');
+  assert.ok(adminGuard >= 0 && paymentRoute > adminGuard);
+  assert.match(worker.slice(paymentRoute, paymentRoute + 1200), /assertSameOrigin\(request, url, env\)/u);
+  assert.match(worker, /\/api\/admin\/payments\/reconciliation/u);
+});
+
+test("Admin payment UI provides date reconciliation, abono entry and receipt printing", async () => {
+  const admin = await readFile(new URL("../public/assets/admin-public-orders.js", import.meta.url), "utf8");
+  const html = await readFile(new URL("../public/admin/index.html", import.meta.url), "utf8");
+  assert.match(html, /id="payment-reconciliation-form"/u);
+  assert.match(admin, /public-order-payment-form/u);
+  assert.match(admin, /printPaymentReceipt/u);
+  assert.match(admin, /api\/admin\/payments\/reconciliation/u);
+  assert.match(admin, /sin conversiones/u);
 });
