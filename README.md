@@ -1693,3 +1693,12 @@ Sobre el HEAD de código `c9a3565d272df3b150ff768dd2144c34b5c7977b`, JB Expert Q
 - Commit de reparación: `47e910911af9f9768de185c0d83de8e2871d7a8a`.
 - Recertificación sobre el commit reparado: workflows en ejecución; no declarar SUCCESS hasta el cierre integral.
 - La misma reparación de HTML se propagó a las ramas encadenadas 12–14 para que no hereden la regresión.
+
+
+#### CHECKPOINT — Bloque 11 / corrección de plantilla pública — 2026-12-09
+
+- La recertificación del commit `47e910911af9f9768de185c0d83de8e2871d7a8a` detectó otra regresión heredada: `public/index.html` había restaurado la plantilla `luxury` en vez de la plantilla `classic` certificada en el Bloque 10.
+- Corrección: restaurar el HTML público del Bloque 10 y añadir únicamente la hoja `customer-account.css`. Se conserva `data-storefront-template="classic"` y el CSS de cuentas.
+- Commit de reparación: `bbdbced486daffc51afcc8849bf60688af40c3ad`.
+- La reparación de ambas plantillas (Admin y tienda) se propagó a las ramas 12–14.
+- La recertificación debe ejecutarse sobre el HEAD posterior a este commit; no se considera certificado con los runs anteriores.
