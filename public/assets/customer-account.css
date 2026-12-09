@@ -45,3 +45,11 @@
 .customer-review-form{padding:16px;border:1px solid var(--line);background:var(--white)}
 .customer-review-form h3{margin:0;font:500 18px var(--serif)}
 @media(max-width:600px){.customer-account-open{margin-left:0}.customer-account-profile{align-items:stretch;flex-direction:column}.customer-account-profile button{width:100%}.customer-account-tabs{gap:6px}.customer-account-shell{padding:16px}.customer-product-actions button{width:100%}}
+
+.customer-account-required{color:#b42318;font-weight:800}
+.customer-address-form{margin-top:12px;padding:14px;border:1px solid var(--line);background:var(--white)}
+.customer-address-default{display:flex!important;align-items:center;gap:9px}
+.customer-address-default input{width:18px!important;min-width:18px;min-height:18px!important;margin:0}
+.customer-account-order-item{align-items:flex-start}
+.customer-account-order-item small{display:block;color:var(--muted);font-size:11px;line-height:1.5;overflow-wrap:anywhere}
+.customer-account-receipt{padding-top:4px}
