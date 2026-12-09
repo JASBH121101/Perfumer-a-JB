@@ -99,7 +99,7 @@ test("CSV export audit accounts for the UTF-8 BOM before checking the schema hea
 test("Admin username validation pattern is compatible with modern RegExp v mode", () => {
   const usernameInputs=[...adminHtml.matchAll(/<input\b[^>]*\bname="username"[^>]*>/gu)].map(match=>match[0]);
   const patterns=usernameInputs.map(input=>/pattern="([^"]+)"/u.exec(input)?.[1]).filter(Boolean);
-  assert.equal(patterns.length,2,"Setup and login must both define the username pattern");
+  assert.equal(patterns.length,3,"Setup and login must both define the username pattern");
   for(const pattern of patterns)assert.doesNotThrow(()=>new RegExp(pattern,"v"));
 });
 
