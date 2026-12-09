@@ -69,7 +69,6 @@ const report = {
   pageErrors: [],
   consoleErrors: [],
   syntheticReviewRequests: [],
-  syntheticReviewResponses: [],
 };
 const check = (condition, name, details = {}) => {
   if (!condition) {
@@ -121,7 +120,7 @@ try {
   });
   page.on("request", request => {
     const url = new URL(request.url());
-    if (request.method() === "GET" && /^\/api\/catalog\/[^/]+\/reviews$/u.test(url.pathname)) {
+    if (request.method() === "GET" && url.pathname.startsWith("/api/catalog/") && url.pathname.endsWith("/reviews")) {
       report.syntheticReviewRequests.push({ method: request.method(), path: url.pathname });
     }
     if (url.pathname.startsWith("/api/") && request.method() !== "GET" &&
@@ -136,7 +135,7 @@ try {
   page.on("response", response => {
     const request = response.request();
     const url = new URL(response.url());
-    if (request.method() === "GET" && /^\/api\/catalog\/[^/]+\/reviews$/u.test(url.pathname)) {
+    if (request.method() === "GET" && url.pathname.startsWith("/api/catalog/") && url.pathname.endsWith("/reviews")) {
       report.syntheticReviewResponses.push({ status: response.status(), path: url.pathname });
     }
     if (request.method() === "POST" && url.pathname === "/api/analytics/events") {
@@ -161,41 +160,31 @@ try {
       });
       return;
     }
-    if (/^\/api\/catalog\/[^/]+\/reviews$/u.test(url.pathname)) {
-      await route.fulfill({
-        status: 200, headers: jsonHeaders,
-        body: JSON.stringify({ success: true, reviews: [] }),
-      });
-      return;
-    }
-    const publicReviewsMatch = url.pathname.match(/^\/api\/catalog\/([^/]+)\/reviews$/u);
-    if (publicReviewsMatch) {
-      const slug = decodeURIComponent(publicReviewsMatch[1]);
-      if (!products.some(product => product.slug === slug)) {
-        await route.fulfill({ status: 404, headers: jsonHeaders, body: JSON.stringify({ success: false, error: "product_not_found" }) });
-      } else {
-        await route.fulfill({ status: 200, headers: jsonHeaders, body: JSON.stringify({ success: true, reviews: [] }) });
+    const reviewsPrefix = "/api/catalog/";
+    const reviewsSuffix = "/reviews";
+    const reviewSlugPath = url.pathname.startsWith(reviewsPrefix) && url.pathname.endsWith(reviewsSuffix)
+      ? url.pathname.slice(reviewsPrefix.length, -reviewsSuffix.length)
+      : "";
+    if (reviewSlugPath && !reviewSlugPath.includes("/")) {
+      let reviewSlug = "";
+      try {
+        reviewSlug = decodeURIComponent(reviewSlugPath);
+      } catch {
+        reviewSlug = "";
       }
+      const reviewProduct = products.find((item) => item.slug === reviewSlug && item.status === "published");
+      await route.fulfill({
+        status: reviewProduct ? 200 : 404,
+        headers: jsonHeaders,
+        body: JSON.stringify(reviewProduct
+          ? { success: true, reviews: [] }
+          : { success: false, error: "product_not_found" }),
+      });
       return;
     }
     if (url.pathname === "/api/catalog") {
       const pageNumber = Math.max(1, Number(url.searchParams.get("page") || 1));
       await route.fulfill({ status: 200, headers: jsonHeaders, body: JSON.stringify(listResponse(pageNumber)) });
-      return;
-    }
-    const publicReviewsMatch = url.pathname.match(/^\/api\/catalog\/([^/]+)\/reviews$/u);
-    if (publicReviewsMatch) {
-      report.syntheticReviewResponses.push({
-        method: incoming.method(),
-        pathname: url.pathname,
-        status: 200,
-        reviews: 0,
-      });
-      await route.fulfill({
-        status: 200,
-        headers: jsonHeaders,
-        body: JSON.stringify({ success: true, reviews: [] }),
-      });
       return;
     }
     if (url.pathname.startsWith("/api/catalog/")) {
