@@ -136,23 +136,52 @@ export async function createAdminSession(database, userId, now = new Date(), { r
   return { token, tokenHash, expiresAt, ttlSeconds, rememberMe: persistent };
 }
 
+function parseSessionPermissions(value) {
+  if (Array.isArray(value)) return value.filter(item => typeof item === "string");
+  if (typeof value === "string") {
+    try {
+      const parsed = JSON.parse(value);
+      return Array.isArray(parsed) ? parsed.filter(item => typeof item === "string") : [];
+    } catch {
+      return [];
+    }
+  }
+  return [];
+}
+
 export async function resolveAdminSession(database, request, now = new Date()) {
   const token = readSessionCookie(request);
   if (!token || token.length > 128) return null;
   const tokenHash = await sha256Base64Url(token);
   const row = await database.prepare(`
-    SELECT u.id, u.username, u.email, u.display_name, u.is_active, s.token_hash, s.expires_at
+    SELECT u.id, u.username, u.email, u.display_name, u.is_active, u.is_owner,
+      s.token_hash, s.expires_at, r.role_key,
+      COALESCE(r.permissions_json, '[]'::jsonb) AS permissions_json
     FROM auth_sessions s
     INNER JOIN admin_users u ON u.id = s.user_id
+    LEFT JOIN admin_user_roles ur ON ur.user_id = u.id
+    LEFT JOIN admin_roles r ON r.role_key = ur.role_key
     WHERE s.token_hash = ? AND (s.expires_at IS NULL OR s.expires_at > ?) AND u.is_active = 1
     LIMIT 1
   `).bind(tokenHash, now.toISOString()).first();
   if (!row) return null;
+  const isOwner = Number(row.is_owner) === 1;
+  const permissions = isOwner ? ["*"] : parseSessionPermissions(row.permissions_json);
   return {
-    user: { id: row.id, username: row.username, email: row.email ?? null, displayName: row.display_name },
+    user: {
+      id: row.id,
+      username: row.username,
+      email: row.email ?? null,
+      displayName: row.display_name,
+      isOwner,
+      roleKey: isOwner ? "owner" : row.role_key ?? "unassigned",
+      permissions,
+    },
     tokenHash: row.token_hash,
     expiresAt: row.expires_at,
     rememberMe: row.expires_at === null,
+    isOwner,
+    permissions,
   };
 }
 
