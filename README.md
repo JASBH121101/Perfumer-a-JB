@@ -1804,3 +1804,12 @@ Sobre el HEAD de código `c9a3565d272df3b150ff768dd2144c34b5c7977b`, JB Expert Q
 - Los cambios de seguridad existentes aún no cubren auditoría de éxito/denegación en todas las operaciones sensibles. El panel de respaldos continúa siendo una bitácora manual: no crea snapshots, no ejecuta backup ni restaura datos.
 - Reconciliación de bloques 10–13 aún pendiente. Las comparaciones de ramas muestran divergencia en la cadena: B10 contra B9 (59 ahead/1 behind), B11 staff contra B10 (79/100), B11 customer engagement contra B10 (6/51), B11 customer accounts contra B10 (33/51), B12 contra B11 customer accounts (40/18), B13 contra B12 (74/37) y B14 contra B13 (168/71). No se deben fusionar o aplicar commits en bloque sin inspeccionar y reconciliar cambios incompatibles.
 - Las migraciones `0027` y `0031` continúan versionadas, NO aplicadas a Neon. Sin merge, deploy, escrituras R2 ni cambios a `main`.
+
+
+#### CHECKPOINT — Bloque 14 / diagnóstico de respuestas 404 en QA funcional — 2026-12-09 (UTC)
+
+- El run `48386674113` aprobó Chromium, auditoría responsive del catálogo/Admin, matriz responsive de ocho módulos, navegación fija y PWA/offline. Falló en `scripts/test-admin-storefront-settings.mjs`: 11 comprobaciones funcionales pasaron; el escenario reportó cuatro errores genéricos de recurso 404. Las cuatro escrituras PUT de configuración de tienda y la prueba de bloqueo POST (405 esperado) se comportaron como se esperaba.
+- La inspección del preview sintético encontró que faltaban respuestas GET para `/api/admin/staff` y `/api/admin/audit`; los endpoints de auditoría de seguridad y respaldos ya tenían fixtures vacíos. Se añadieron respuestas sintéticas vacías para personal y auditoría, sin datos reales ni acceso a Neon/R2. Commit: `669306aea87311bea137b0feb26c24e22c4cfa33`.
+- Para evitar volver a diagnosticar a ciegas, `scripts/test-admin-storefront-settings.mjs` ahora registra status, método y URL de cada respuesta HTTP 4xx/5xx. Commit: `c0158978b591314eef6b96add87ad307873a0e99`.
+- Run de recertificación sobre ese HEAD: `48388131413`. Al registrar este checkpoint sigue en ejecución en Chromium; aún no ha llegado a la prueba funcional que confirmará si los fixtures eliminan los cuatro 404. No se declara certificado.
+- No se ha modificado el comportamiento de seguridad de producción. Migraciones `0027` y `0031` siguen sin aplicar a Neon. Sin merge, deploy, escrituras R2 ni cambios a `main`.
