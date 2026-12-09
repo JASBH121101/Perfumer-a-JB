@@ -12,7 +12,8 @@ test("Block 6 mobile Admin panels and cards are content-sized", () => {
   assert.match(block, /@media\s*\(max-width:\s*650px\)/u);
   assert.match(block, /\.admin-module\s*\{[\s\S]*?height:\s*auto/u);
   assert.match(block, /\.admin-module\s*\{[\s\S]*?min-height:\s*0/u);
-  assert.match(block, /\.admin-shell\s+#dashboard\s*\{[\s\S]*?padding-bottom:\s*0/u);
+  assert.match(block, /\.admin-shell\s+#dashboard\s*\{[\s\S]*?padding-bottom:\s*calc\(var\(--admin-nav-content-height,68px\)/u);
+  assert.match(styles, /\.admin-body \.admin-home-actions\s*\{[\s\S]*?display:grid;[\s\S]*?grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/u);
   assert.match(block, /\.admin-shell\s*\{[\s\S]*?padding-bottom:\s*18px/u);
 });
 
