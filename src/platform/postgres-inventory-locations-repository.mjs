@@ -100,7 +100,7 @@ export class PostgresInventoryLocationsRepository {
         statement(this.db,
           "INSERT INTO inventory_location_stock(warehouse_id,product_id,quantity,reserved_quantity,updated_at) " +
           "SELECT ?,p.id,GREATEST(0,COALESCE(p.stock_quantity,0)),0,? FROM products p " +
-          "WHERE COALESCE(p.stock_quantity,0)>0 ON CONFLICT(warehouse_id,product_id) DO NOTHING",
+          "WHERE COALESCE(p.stock_quantity,0)>0 AND NOT EXISTS (SELECT 1 FROM inventory_location_stock existing WHERE existing.product_id=p.id) ON CONFLICT(warehouse_id,product_id) DO NOTHING",
           [warehouseId, now]),
       ], results => {
         if (!changes(results[0]) || !changes(results[1])) throw new InventoryLocationConflictError("No se pudo crear la sucursal y su bodega principal.");
