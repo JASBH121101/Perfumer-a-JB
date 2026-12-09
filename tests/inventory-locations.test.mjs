@@ -85,7 +85,10 @@ test("receipt reconciles sent, received and missing quantities with a documented
     ],
   }, planned), /desconocidos/u);
   assert.throws(() => normalizeInventoryTransferReceipt({
-    items: [{ productId: "p1", receivedQuantity: 1 }, { productId: "p1", receivedQuantity: 1 }],
+    items: [
+      { productId: "p1", receivedQuantity: 2, missingQuantity: 2, receiptNote: "Dos unidades faltantes" },
+      { productId: "p1", receivedQuantity: 4, missingQuantity: 0, receiptNote: "" },
+    ],
   }, planned), /duplicados/u);
 });
 
