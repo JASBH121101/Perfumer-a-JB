@@ -148,7 +148,7 @@ test("repository persists partial receipt discrepancies inside one validated tra
   ];
   const database = createInventoryMockDatabase({
     first: firstRows,
-    all: [plannedRows, []],
+    all: [{ results: plannedRows }, { results: [] }],
     batchResults: [
       { results: [{ id: "product-1" }] },
       { meta: { changes: 1 } },
@@ -183,7 +183,7 @@ test("repository rejects a concurrent dispatch when a reserved stock row changed
       source_warehouse_id: "warehouse-a", destination_warehouse_id: "warehouse-b",
       received_by: null,
     }],
-    all: [[{ product_id: "product-1", quantity: 2, received_quantity: 0 }]],
+    all: [{ results: [{ product_id: "product-1", quantity: 2, received_quantity: 0 }] }],
     batchResults: [
       { results: [{ id: "product-1" }] },
       { meta: { changes: 0 } },
@@ -202,7 +202,7 @@ test("repository rolls back a transfer when one reservation cannot be made", asy
   const { PostgresInventoryLocationsRepository, InventoryLocationStockError } =
     await import("../src/platform/postgres-inventory-locations-repository.mjs");
   const database = createInventoryMockDatabase({
-    all: [[]],
+    all: [{ results: [] }],
     batchResults: [
       { results: [{ id: "product-1" }] },
       { meta: { changes: 1 } },
