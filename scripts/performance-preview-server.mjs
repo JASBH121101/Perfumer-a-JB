@@ -418,6 +418,9 @@ function apiResponse(pathname, url) {
   if (pathname === "/api/admin/after-sales-policy") {
     return { success: true, policy: structuredClone(syntheticAfterSalesPolicy) };
   }
+  // Security panel reads are synthetic and deliberately empty: no production or database data is used.
+  if (pathname === "/api/admin/security/audit") return { success: true, events: [] };
+  if (pathname === "/api/admin/security/backups") return { success: true, backups: [] };
   if (pathname === "/api/admin/bootstrap-data") {
     return { ...adminBootstrap, products: syntheticProducts, settings: { ...adminBootstrap.settings, ...catalogSettings, storefront: { ...storefrontSettings } }, currencySettings: { ...currencySettings } };
   }
