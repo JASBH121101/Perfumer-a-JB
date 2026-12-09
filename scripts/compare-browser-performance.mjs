@@ -134,7 +134,8 @@ async function runSample(browser, variant, surface, viewport, iteration) {
         const navigation = document.querySelector(".admin-nav");
         return navigation?.dataset.initialized === "true" &&
           (!requiresOperationNavigation || dashboard?.dataset.operationNavigationInitialized === "true") &&
-          dashboard?.dataset.activeModule === "home";
+          ["home", "catalog", "sales", "orders", "expenses", "credits", "pdf", "settings"]
+            .includes(dashboard?.dataset.activeModule || "");
       }, variant.name === "candidate", { timeout: 15000 });
     } catch (error) {
       const readiness = await page.evaluate(() => ({
@@ -150,6 +151,14 @@ async function runSample(browser, variant, surface, viewport, iteration) {
       throw new Error("Admin controller readiness failed: " + JSON.stringify({
         variant: variant.name, readiness, pageErrors, consoleErrors, error: error.message,
       }));
+    }
+    if (surface.name === "admin") {
+      if (await page.locator("#dashboard").getAttribute("data-active-module") !== "home") {
+        await page.locator('[data-admin-nav="home"]').click({ timeout: 5000 });
+      }
+      await page.waitForFunction(() =>
+        document.querySelector("#dashboard")?.dataset.activeModule === "home",
+      null, { timeout: 5000 });
     }
   }
   await page.waitForLoadState("networkidle", { timeout: 5000 }).catch(() => {});
