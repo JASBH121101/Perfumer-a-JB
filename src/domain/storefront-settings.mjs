@@ -14,7 +14,7 @@ export const STOREFRONT_CAMPAIGNS = Object.freeze({
 });
 
 export const DEFAULT_STOREFRONT_SETTINGS = Object.freeze({
-  template: "classic",
+  template: "luxury",
   campaignId: "none",
   customCampaignName: "",
   campaignEnabled: false,
