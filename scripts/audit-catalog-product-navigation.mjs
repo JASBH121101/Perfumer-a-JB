@@ -65,6 +65,7 @@ const report = {
   failures: [],
   apiMutations: [],
   syntheticAnalyticsEvents: [],
+  syntheticReviewResponses: [],
   pageErrors: [],
   consoleErrors: [],
   syntheticReviewRequests: [],
@@ -180,6 +181,21 @@ try {
     if (url.pathname === "/api/catalog") {
       const pageNumber = Math.max(1, Number(url.searchParams.get("page") || 1));
       await route.fulfill({ status: 200, headers: jsonHeaders, body: JSON.stringify(listResponse(pageNumber)) });
+      return;
+    }
+    const publicReviewsMatch = url.pathname.match(/^\/api\/catalog\/([^/]+)\/reviews$/u);
+    if (publicReviewsMatch) {
+      report.syntheticReviewResponses.push({
+        method: incoming.method(),
+        pathname: url.pathname,
+        status: 200,
+        reviews: 0,
+      });
+      await route.fulfill({
+        status: 200,
+        headers: jsonHeaders,
+        body: JSON.stringify({ success: true, reviews: [] }),
+      });
       return;
     }
     if (url.pathname.startsWith("/api/catalog/")) {
@@ -404,6 +420,14 @@ try {
   check(report.syntheticAnalyticsEvents.length > 0 && report.syntheticAnalyticsEvents.every(event => event.path === "/api/analytics/events"), "Only synthetic analytics ingestion is permitted", { syntheticAnalyticsEvents: report.syntheticAnalyticsEvents });
   check(syntheticAnalyticsResponses.length > 0 && syntheticAnalyticsResponses.every(response => response.status === 202), "Synthetic analytics POST receives 202 without persistence", { syntheticAnalyticsResponses });
   check(report.syntheticReviewRequests.length > 0 && report.syntheticReviewResponses.length === report.syntheticReviewRequests.length && report.syntheticReviewResponses.every(response => response.status === 200), "Public product reviews GET uses an isolated empty fixture", { requests: report.syntheticReviewRequests, responses: report.syntheticReviewResponses });
+  check(
+    report.syntheticReviewResponses.length > 0 &&
+      report.syntheticReviewResponses.every(response =>
+        response.method === "GET" && response.status === 200 && response.reviews === 0
+      ),
+    "Public product-review reads use an explicit successful synthetic fixture",
+    { syntheticReviewResponses: report.syntheticReviewResponses }
+  );
   check(report.pageErrors.length === 0, "Navigation flow has no uncaught browser errors", { pageErrors: report.pageErrors });
   check(report.consoleErrors.length === 0, "Navigation flow has no browser console errors", { consoleErrors: report.consoleErrors });
   report.measurements.catalogScrollY = catalogScrollY;

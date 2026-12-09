@@ -1701,3 +1701,11 @@ Sobre el HEAD de código `c9a3565d272df3b150ff768dd2144c34b5c7977b`, JB Expert Q
 - Se amplió la fixture local GET-only para los productos sintéticos conocidos; ahora responde `{ success: true, reviews: [] }` con HTTP 200 y registra petición/respuesta. Los endpoints de detalle, catálogo, analítica y demás solicitudes conservan sus contratos y controles existentes.
 - El 404 observado era una ausencia en el entorno sintético de prueba, no un error de historial ni de scroll del catálogo. No se relajaron comprobaciones funcionales ni se permitió ninguna escritura comercial.
 - Sin deploy, migraciones a Neon, escrituras R2 ni merge a `main`.
+
+
+#### CHECKPOINT — Bloque 12 / sincronización de QA de cuentas y catálogo — 2026-12-09
+
+- Se sincronizan desde la rama del Bloque 11 las correcciones verificadas para la medición live de la nueva lectura de reseñas y la auditoría sintética de navegación. El fixture de reseñas se limita al candidato no desplegado; las demás lecturas siguen usando staging.
+- Se agrega la prueba de repositorio de reseñas públicas para confirmar que solo se devuelven reseñas aprobadas de clientes activos.
+- Este commit modifica únicamente los scripts/pruebas/checkpoint de QA; no completa todavía los módulos de persistencia/API/UI de combos, devoluciones y finanzas.
+- Sin merge, deploy, migraciones a Neon, escrituras R2 ni cambios a `main`.
