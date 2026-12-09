@@ -116,9 +116,9 @@ export class PostgresPublicOrderRepository {
       const product = products.get(requested.productId);
       const availability = resolveCatalogAvailability({
         attributes: parseObject(product.attributes_json, "product attributes"),
-        stockQuantity: product.effective_stock_quantity,
+        stockQuantity: product.effective_stock_quantity ?? product.stock_quantity,
       });
-      const stock = Number(product.effective_stock_quantity);
+      const stock = Number(product.effective_stock_quantity ?? product.stock_quantity);
       if (availability === "out_of_stock" || (availability === "available" && Number.isFinite(stock) && stock < requested.quantity)) {
         throw new PublicOrderProductError("No hay existencias suficientes de " + product.name + ". Actualizá el catálogo antes de enviar la solicitud.");
       }
