@@ -136,3 +136,10 @@ test("delivery lifecycle requires committed stock and safe disposition for cance
   assert.ok(worker.includes('body.toStatus === "cancelled" && reservation?.status === "active"'));
   assert.ok(worker.includes('body.toStatus === "cancelled" && reservation?.status === "committed"'));
 });
+
+
+test("order reservation availability subtracts draft transfer holds from aggregate product stock", () => {
+  assert.equal((repository.match(/SUM\(ls\.reserved_quantity\)/gu) || []).length, 2);
+  assert.match(repository, /inventory_location_stock ls WHERE ls\.product_id = l\.product_id/u);
+  assert.match(repository, /ORDER BY p\.id FOR UPDATE/u);
+});
