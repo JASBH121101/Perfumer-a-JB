@@ -1,6 +1,6 @@
 const validId=value=>{const v=String(value??"").trim();if(!/^[A-Za-z0-9._:-]{1,128}$/u.test(v))throw new TypeError("Identificador no válido");return v;};
 const positiveInt=(value,label,max=1000000)=>{const v=Number(value);if(!Number.isSafeInteger(v)||v<1||v>max)throw new TypeError(label+" no válida");return v;};
-const normalizedText=(value,label,min,max)=>{const v=String(value??"").trim().replace(/\\s+/gu," ");if(v.length<min||v.length>max)throw new TypeError(label+" no válido");return v;};
+const normalizedText=(value,label,min,max)=>{const v=String(value??"").trim().replace(/\s+/gu," ");if(v.length<min||v.length>max)throw new TypeError(label+" no válido");return v;};
 
 export function normalizeBranch(input) {
   if(!input||typeof input!=="object"||Array.isArray(input))throw new TypeError("Sucursal no válida");
