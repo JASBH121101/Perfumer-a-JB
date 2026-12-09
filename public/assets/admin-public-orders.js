@@ -1,5 +1,5 @@
 import { readAdminSessionToken } from "./admin-session.js?v=20261122-remember-me-v2";
-import { deliverySettings } from "./admin-delivery-settings.js?v=20261209-delivery-settings-v4";
+import { deliverySettings } from "./admin-delivery-settings.js?v=20261209-delivery-settings-v5";
 import { setDayFirstDateInputValue, readDayFirstDateInputValue } from "./admin-date-format.js?v=20261204-date-segments-v1";
 
 const $ = selector => document.querySelector(selector);
@@ -635,6 +635,11 @@ function renderDetail(order, reservation, delivery) {
     host.append(form);
   }
   renderDeliverySection(host, order, delivery);
+  if (!delivery) {
+    deliverySettings.load({ force: true })
+      .then(() => deliverySettings.refreshQuoteSelectors())
+      .catch(error => setMessage(error?.message || "No se pudieron actualizar las zonas y operadores.", "error"));
+  }
   host.append(node("p", "muted", "Las solicitudes no representan pagos confirmados. El stock solo cambia al comprometer una reserva; el cierre logístico respeta las reservas y devoluciones verificadas."));
 }
 async function loadOrder(orderId) {
