@@ -26,6 +26,7 @@ const result = {
   apiWrites: [],
   screenshots: [],
   blockedWriteChecks: [],
+  failedResponses: [],
   runtimeErrors: [],
   failedResponses: [],
   passed: false
@@ -83,6 +84,15 @@ try {
   });
   const page = await context.newPage();
   page.on("pageerror", (error) => result.runtimeErrors.push(error.message));
+  page.on("response", (response) => {
+    if (response.status() >= 400) {
+      result.failedResponses.push({
+        status: response.status(),
+        method: response.request().method(),
+        url: response.url()
+      });
+    }
+  });
   page.on("response", (response) => {
     if (response.status() >= 400) {
       result.failedResponses.push({
