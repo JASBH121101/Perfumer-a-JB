@@ -432,6 +432,60 @@
           </section>
           <p id="commerce-operations-message" class="form-message" role="status" aria-live="polite"></p>
         </details>
+        <details id="inventory-location-operations" class="admin-card location-operations">
+          <summary><strong>Sucursales, bodegas y transferencias</strong><span class="muted">Existencias por ubicación y movimientos controlados</span></summary>
+          <div class="location-operations-toolbar">
+            <p class="muted">Las transferencias descuentan el inventario disponible al despachar y suman las unidades al confirmar la recepción.</p>
+            <button id="location-operations-refresh" class="button button-outline" type="button">Actualizar ubicaciones</button>
+          </div>
+          <div class="location-operations-grid">
+            <section class="location-operations-panel">
+              <header><p class="eyebrow">RED DE SUCURSALES</p><h3>Registrar sucursal</h3></header>
+              <form id="location-branch-form" class="stack-form">
+                <label>Código<input name="code" required minlength="2" maxlength="20" pattern="[A-Za-z0-9_-]+"></label>
+                <label>Nombre<input name="name" required minlength="2" maxlength="100"></label>
+                <label>Dirección<input name="address" maxlength="300"></label>
+                <label>Teléfono<input name="phone" type="tel" maxlength="32"></label>
+                <button class="button button-dark" type="submit">Guardar sucursal</button>
+              </form>
+              <div id="location-branch-list" class="location-operation-list" aria-live="polite"><p class="muted">Cargando sucursales…</p></div>
+            </section>
+            <section class="location-operations-panel">
+              <header><p class="eyebrow">ALMACENAMIENTO</p><h3>Registrar bodega</h3></header>
+              <form id="location-warehouse-form" class="stack-form">
+                <label>Sucursal<select id="location-warehouse-branch" name="branchId" required><option value="">Cargando sucursales…</option></select></label>
+                <label>Código<input name="code" required minlength="2" maxlength="20" pattern="[A-Za-z0-9_-]+"></label>
+                <label>Nombre<input name="name" required minlength="2" maxlength="100"></label>
+                <label>Dirección<input name="address" maxlength="300"></label>
+                <label class="checkbox-row"><input name="isPrimary" type="checkbox"> Bodega principal de la sucursal</label>
+                <button class="button button-dark" type="submit">Guardar bodega</button>
+              </form>
+              <div id="location-warehouse-list" class="location-operation-list" aria-live="polite"><p class="muted">Cargando bodegas…</p></div>
+            </section>
+          </div>
+          <section class="location-stock-panel">
+            <header><p class="eyebrow">INVENTARIO POR UBICACIÓN</p><h3>Existencias disponibles</h3></header>
+            <label>Filtrar por bodega<select id="location-stock-warehouse"><option value="">Todas las bodegas</option></select></label>
+            <div id="location-stock-list" class="location-stock-list" aria-live="polite"><p class="muted">Cargando existencias…</p></div>
+          </section>
+          <section class="location-transfer-panel">
+            <header><p class="eyebrow">MOVIMIENTO ENTRE UBICACIONES</p><h3>Crear transferencia</h3></header>
+            <form id="location-transfer-form" class="stack-form">
+              <div class="location-transfer-selects">
+                <label>Bodega de origen<select id="location-transfer-source" name="sourceWarehouseId" required><option value="">Cargando bodegas…</option></select></label>
+                <label>Bodega de destino<select id="location-transfer-destination" name="destinationWarehouseId" required><option value="">Cargando bodegas…</option></select></label>
+              </div>
+              <fieldset class="location-transfer-fieldset"><legend>Productos y cantidades</legend><div id="location-transfer-products" class="location-transfer-products"><p class="muted">Cargando productos…</p></div></fieldset>
+              <label>Nota de traslado<textarea name="note" rows="2" maxlength="500"></textarea></label>
+              <button class="button button-dark" type="submit">Crear transferencia</button>
+            </form>
+          </section>
+          <section class="location-transfer-panel">
+            <header><p class="eyebrow">TRAZABILIDAD</p><h3>Historial de transferencias</h3></header>
+            <div id="location-transfer-list" class="location-transfer-list" aria-live="polite"><p class="muted">Cargando transferencias…</p></div>
+          </section>
+          <p id="location-operations-message" class="form-message" role="status" aria-live="polite"></p>
+        </details>
         <div class="public-orders-toolbar">
           <label>Filtrar por estado
             <select id="public-orders-status-filter" aria-label="Filtrar pedidos por estado">
@@ -1248,5 +1302,6 @@
   <script type="module" src="../assets/admin-after-sales-policy.js?v=20261209-after-sales-policy-v1"></script>
 <script type="module" src="../assets/admin-customer-reviews.js?v=20261209-review-moderation-v1"></script>
 <script type="module" src="../assets/admin-commerce-operations.js?v=20261209-commerce-ops-v1"></script>
+<script type="module" src="../assets/admin-inventory-locations.js?v=20261209-location-ops-v1"></script>
 </body>
 </html>
