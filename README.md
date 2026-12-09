@@ -1620,3 +1620,13 @@ Sobre el HEAD de código `c9a3565d272df3b150ff768dd2144c34b5c7977b`, JB Expert Q
 - Commits de reparación: `4d5e1aeaec3e4acb02b9f5c3df4a098eadffa929`, `35206ee7e3efe3041d928f65f2806c6c5ed9d841`, `55bfd0da036db6c829335f005c396606c90dfbfa`.
 - **Estado:** corrección incorporada; recertificación pendiente sobre el HEAD nuevo. No marcar el Bloque 9 como certificado hasta que la auditoría funcional móvil termine en SUCCESS. Repetir solo la fase que falló y sus regresiones directamente relacionadas; conservar como evidencia los jobs ya aprobados en el run anterior.
 - Sin merge, sin deploy, sin aplicación de migraciones a Neon, sin escrituras R2, sin cambios a `main`, secretos ni bindings.
+
+
+#### CHECKPOINT — Bloque 9 / reparación del contrato visual del emblema PDF — 2026-12-09
+
+- JB Expert QA run `48226504709` (#3056), HEAD evaluado `5b572484195a4154c5f346191c71bee156f92ed7`: contratos/migraciones, Worker dry-run, auditoría del motor, Chromium, responsive y accesibilidad de catálogo/Admin, matriz de ocho módulos, navegación fija, PWA, configuración sintética, auditoría funcional móvil (69 comprobaciones), catálogo funcional, navegación del catálogo y flujo comercial (50 comprobaciones) pasaron. La auditoría independiente de dependencias terminó SUCCESS.
+- Único fallo: `Auditoría visual A4 del catálogo PDF — datos sintéticos`, en la precondición del archivo `logo-jb-mark.svg`. El auditor esperaba el título antiguo `Perfumería JB` y un wordmark visible, pero el emblema vigente aprobado es intencionalmente solo el monograma `JB`, en dorado, sin wordmark ni símbolo `®`.
+- El fallo ocurrió antes de generar el PDF; no representa un defecto confirmado de composición, paginación o render A4. Se actualiza el contrato para comprobar el título `Emblema JB`, el monograma JB y la ausencia de wordmark/®; no se altera el SVG ni la marca.
+- **Estado:** reparación del auditor incorporada; queda pendiente ejecutar de nuevo la auditoría A4 sobre el nuevo HEAD. No declarar Bloque 9 certificado hasta que el job completo termine SUCCESS.
+- Run y artefactos anteriores: https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48226504709
+- Sin merge, sin deploy, sin migraciones aplicadas a Neon, sin escrituras R2, sin cambios a `main`, secretos o bindings.
