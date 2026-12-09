@@ -911,6 +911,9 @@ async function handleAdmin(request, url, application, database, now, env) {
   if (pathname === "/api/admin/security/backups/create" && request.method === "POST") {
     assertSameOrigin(request, url, env);
     requireBackupConfiguration(env);
+    if (session.isOwner !== true) {
+      throw new HttpError(403, "backup_create_owner_required", "Solo el propietario puede crear respaldos cifrados.");
+    }
     try {
       const snapshot = await createEncryptedDatabaseBackup({
         database,
@@ -921,7 +924,6 @@ async function handleAdmin(request, url, application, database, now, env) {
       return json({ success: true, backup, encrypted: true, storage: "cloudflare-r2" }, 201);
     } catch (error) {
       if (error instanceof HttpError) throw error;
-      if (error instanceof TypeError) throw new HttpError(400, "invalid_backup_request", error.message);
       throw new HttpError(500, "backup_creation_failed", error.message || "No se pudo crear el respaldo cifrado.");
     }
   }
@@ -971,7 +973,7 @@ async function handleAdmin(request, url, application, database, now, env) {
           metadata: { reason: String(error?.message || "restore_failed").slice(0, 300), preRestoreSnapshotSaved: true },
         }, auditActor);
       } catch {}
-      throw new HttpError(409, "backup_restore_failed", error.message || "La restauración no pudo completarse; PostgreSQL revirtió la transacción.");
+      throw new HttpError(500, "backup_restore_failed", error.message || "La restauración no pudo completarse; PostgreSQL revirtió la transacción.");
     }
     let preRestoreBackup = null;
     let restoredBackupRecord = null;
