@@ -80,15 +80,115 @@ SELECT
   'warehouse-main',
   p.id,
   GREATEST(0,COALESCE(p.stock_quantity,0)),
-  LEAST(
-    GREATEST(0,COALESCE(p.stock_quantity,0)),
-    GREATEST(0,COALESCE((
-      SELECT SUM(ri.quantity)::integer
-      FROM inventory_reservation_items ri
-      JOIN inventory_reservations r ON r.id=ri.reservation_id
-      WHERE ri.product_id=p.id AND r.status='active'
-    ),0))
-  ),
+  0,
   NOW()
 FROM products p
 ON CONFLICT(warehouse_id,product_id) DO NOTHING;
+
+
+-- Link each order reservation to the warehouse units that actually cover it.
+CREATE TABLE IF NOT EXISTS inventory_reservation_location_items (
+  reservation_id TEXT NOT NULL REFERENCES inventory_reservations(id) ON DELETE CASCADE,
+  warehouse_id TEXT NOT NULL REFERENCES warehouses(id) ON DELETE RESTRICT,
+  product_id TEXT NOT NULL REFERENCES products(id) ON DELETE RESTRICT,
+  quantity INTEGER NOT NULL CHECK (quantity BETWEEN 1 AND 1000000),
+  is_reserved BOOLEAN NOT NULL DEFAULT FALSE,
+  PRIMARY KEY (reservation_id, warehouse_id, product_id)
+);
+CREATE INDEX IF NOT EXISTS idx_reservation_location_items_product
+  ON inventory_reservation_location_items(product_id, warehouse_id);
+CREATE INDEX IF NOT EXISTS idx_reservation_location_items_warehouse
+  ON inventory_reservation_location_items(warehouse_id, product_id);
+
+-- Backfill currently active reservations by intersecting cumulative demand with
+-- cumulative available warehouse stock; this distributes each product's demand
+-- across primary locations first without allocating the same units twice.
+WITH reservation_totals AS (
+  SELECT ri.reservation_id,ri.product_id,SUM(ri.quantity)::integer AS required_quantity,r.created_at
+  FROM inventory_reservation_items ri
+  JOIN inventory_reservations r ON r.id=ri.reservation_id
+  WHERE r.status='active'
+    AND NOT EXISTS (SELECT 1 FROM inventory_reservation_location_items x WHERE x.reservation_id=ri.reservation_id)
+  GROUP BY ri.reservation_id,ri.product_id,r.created_at
+),
+demand_ranges AS (
+  SELECT reservation_id,product_id,required_quantity,
+    COALESCE(SUM(required_quantity) OVER (
+      PARTITION BY product_id ORDER BY created_at,reservation_id
+      ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING
+    ),0)::integer AS demand_start
+  FROM reservation_totals
+),
+stock_ranges AS (
+  SELECT s.warehouse_id,s.product_id,(s.quantity-s.reserved_quantity)::integer AS available_quantity,
+    COALESCE(SUM(s.quantity-s.reserved_quantity) OVER (
+      PARTITION BY s.product_id ORDER BY w.is_primary DESC,w.id,s.warehouse_id
+      ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING
+    ),0)::integer AS stock_start
+  FROM inventory_location_stock s
+  JOIN warehouses w ON w.id=s.warehouse_id
+  WHERE w.is_active=TRUE AND s.quantity>s.reserved_quantity
+),
+allocations AS (
+  SELECT d.reservation_id,s.warehouse_id,d.product_id,
+    GREATEST(0,LEAST(d.demand_start+d.required_quantity,s.stock_start+s.available_quantity)
+      -GREATEST(d.demand_start,s.stock_start))::integer AS quantity
+  FROM demand_ranges d
+  JOIN stock_ranges s ON s.product_id=d.product_id
+)
+INSERT INTO inventory_reservation_location_items(reservation_id,warehouse_id,product_id,quantity,is_reserved)
+SELECT reservation_id,warehouse_id,product_id,quantity,FALSE
+FROM allocations
+WHERE quantity>0
+ON CONFLICT(reservation_id,warehouse_id,product_id) DO NOTHING;
+
+-- Fail the migration rather than silently leaving an active reservation without
+-- enough location-level stock coverage.
+DO $$
+BEGIN
+  IF EXISTS (
+    SELECT 1
+    FROM (
+      SELECT ri.reservation_id,ri.product_id,SUM(ri.quantity)::integer AS required_quantity
+      FROM inventory_reservation_items ri
+      JOIN inventory_reservations r ON r.id=ri.reservation_id
+      WHERE r.status='active'
+      GROUP BY ri.reservation_id,ri.product_id
+    ) required
+    LEFT JOIN (
+      SELECT reservation_id,product_id,SUM(quantity)::integer AS allocated_quantity
+      FROM inventory_reservation_location_items
+      GROUP BY reservation_id,product_id
+    ) allocated USING(reservation_id,product_id)
+    WHERE COALESCE(allocated.allocated_quantity,0)<>required.required_quantity
+  ) THEN
+    RAISE EXCEPTION 'Active reservations exceed available inventory by location; reconcile before applying Block 13 migration';
+  END IF;
+END $$;
+
+-- Reservations already committed before this migration no longer hold stock.
+-- Preserve their return provenance at the central primary warehouse so a future
+-- physically verified return can restore units to a known location.
+INSERT INTO inventory_reservation_location_items(reservation_id,warehouse_id,product_id,quantity,is_reserved)
+SELECT r.id,w.id,ri.product_id,SUM(ri.quantity)::integer,FALSE
+FROM inventory_reservations r
+JOIN inventory_reservation_items ri ON ri.reservation_id=r.id
+CROSS JOIN LATERAL (
+  SELECT id FROM warehouses WHERE is_active=TRUE
+  ORDER BY is_primary DESC,id LIMIT 1
+) w
+WHERE r.status IN ('committed','return_pending')
+  AND NOT EXISTS (SELECT 1 FROM inventory_reservation_location_items x WHERE x.reservation_id=r.id)
+GROUP BY r.id,w.id,ri.product_id
+ON CONFLICT(reservation_id,warehouse_id,product_id) DO NOTHING;
+
+-- Derive the reservation counter from the allocation ledger (idempotent).
+UPDATE inventory_location_stock s
+SET reserved_quantity=COALESCE((
+  SELECT SUM(x.quantity)::integer
+  FROM inventory_reservation_location_items x
+  JOIN inventory_reservations r ON r.id=x.reservation_id
+  WHERE x.warehouse_id=s.warehouse_id AND x.product_id=s.product_id
+    AND x.is_reserved=TRUE AND r.status='active'
+),0),
+updated_at=NOW();
