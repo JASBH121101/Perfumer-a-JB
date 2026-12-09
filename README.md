@@ -1514,3 +1514,12 @@ Sobre el HEAD de código `c9a3565d272df3b150ff768dd2144c34b5c7977b`, JB Expert Q
 - `tests/after-sales-policy.test.mjs`: el cliente construye la URL relativa `public/after-sales-policy` sobre el API root `/api/`; la prueba exigía incorrectamente el prefijo `/api/` dentro de la ruta relativa. Se corrigió la aserción para comprobar el endpoint relativo real.
 - `tests/postgres-analytics-repository.test.mjs`: el test solicita explícitamente `from=2026-12-01`; la expectativa del parámetro inicial se había escrito como si se usara el rango predeterminado de 30 días. Se corrigió a la fecha solicitada, conservando el límite exclusivo del día siguiente.
 - Reparaciones limitadas a tests: commits `a82e4a1` y `540252f`. Repetir el workflow completo en el nuevo HEAD y revisar cualquier nuevo fallo de forma aislada.
+
+**Segunda certificación de Admin móvil — reparación puntual del Bloque 10:**
+- JB Expert QA run `48202976028`, HEAD `067a07c51f67e2af8e6df18c9df793ec430fce9e`: los contratos pasaron (864/864), la comparación de rendimiento/accesibilidad y el API smoke pasaron; el job funcional móvil falló al seleccionar la zona de entrega y registró 404 para pagos y políticas posventa.
+- Causa de los 404: el servidor sintético de QA no simulaba todavía `GET/POST /api/admin/public-orders/:id/payments`, `GET /api/admin/payments/reconciliation`, ni `GET/PUT /api/admin/after-sales-policy`. Se añadieron respuestas y escrituras únicamente en memoria al preview; no se toca Neon/R2.
+- Causa de la zona sin seleccionar: `admin-delivery-settings.js` descartaba una llamada concurrente a `load()` devolviendo inmediatamente. Ahora comparte la promesa activa y fuerza una lectura nueva después de guardar/editar zonas u operadores.
+- Se amplió `scripts/audit-admin-mobile-functional.mjs` para verificar abonos parciales, saldo, comprobante imprimible, conciliación por moneda/método y publicación/lectura pública de políticas posventa.
+- Pruebas añadidas: `tests/admin-delivery-settings.test.mjs`. Cache de módulos actualizado y Admin PWA shell v73.
+- Commits de reparación: `04d7fe7`, `960b2d6`, `12d69bd`, `33c33b9`, `6b89d0c`, `4add2b5`, `f74ce25`.
+- **Pendiente:** repetir el workflow integral en el HEAD nuevo; la falla anterior no se considera certificada ni se oculta.
