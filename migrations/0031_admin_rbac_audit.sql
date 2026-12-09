@@ -1,29 +1,7 @@
--- Block 14 — RBAC, least-privilege permissions and security audit trail.
--- No users are promoted automatically except the existing owner account.
-CREATE TABLE IF NOT EXISTS admin_roles (
-  id TEXT PRIMARY KEY,
-  role_key TEXT NOT NULL UNIQUE,
-  label TEXT NOT NULL,
-  description TEXT NOT NULL DEFAULT '',
-  is_system BOOLEAN NOT NULL DEFAULT TRUE,
-  created_at TIMESTAMPTZ NOT NULL
-);
-CREATE TABLE IF NOT EXISTS admin_permissions (
-  permission_key TEXT PRIMARY KEY,
-  description TEXT NOT NULL
-);
-CREATE TABLE IF NOT EXISTS admin_role_permissions (
-  role_id TEXT NOT NULL REFERENCES admin_roles(id) ON DELETE CASCADE,
-  permission_key TEXT NOT NULL REFERENCES admin_permissions(permission_key) ON DELETE CASCADE,
-  PRIMARY KEY (role_id, permission_key)
-);
-CREATE TABLE IF NOT EXISTS admin_user_roles (
-  user_id TEXT NOT NULL REFERENCES admin_users(id) ON DELETE CASCADE,
-  role_id TEXT NOT NULL REFERENCES admin_roles(id) ON DELETE RESTRICT,
-  assigned_by TEXT REFERENCES admin_users(id) ON DELETE SET NULL,
-  assigned_at TIMESTAMPTZ NOT NULL,
-  PRIMARY KEY (user_id, role_id)
-);
+-- Block 14 — security audit and backup evidence registry.
+-- RBAC tables and role permissions are owned by migration 0027 (Block 11).
+-- Do not recreate admin_roles/admin_user_roles here; migration 0031 is additive.
+
 CREATE TABLE IF NOT EXISTS security_audit_log (
   id TEXT PRIMARY KEY,
   actor_user_id TEXT REFERENCES admin_users(id) ON DELETE SET NULL,
