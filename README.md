@@ -1867,3 +1867,12 @@ Sobre el HEAD de código `c9a3565d272df3b150ff768dd2144c34b5c7977b`, JB Expert Q
 - PR #243 permanece temporalmente abierta para comparar/promover su funcionalidad exclusiva de promociones al Bloque 12. PR #242 se conserva separada para revisar el alcance de roles/permisos dentro del Bloque 14.
 - **Estado: INTEGRACIÓN APLICADA / RECERTIFICACIÓN INTEGRAL DEL ÁRBOL COMBINADO PENDIENTE.**
 - Sin merge a `main`, sin deploy, sin aplicación de migraciones `0028`/`0032` a Neon, sin escrituras R2 ni cambios a secretos/bindings.
+
+#### CHECKPOINT — Bloque 11 / commit de reconciliación creado — 2026-12-09
+
+- Commit de integración: `4f37c03613f0bd58d21733d342688baf86135174`.
+- Primer padre: HEAD certificado/vigente de B10 `e6e9b3944baa563df56e7b8f370218dee3d682be`. Segundo padre: HEAD de la implementación B11 #244 `6c1f23c3ed466533de390141c0301c603c4a7694`.
+- Árbol integrado: `a2e875405ba5ef7b2e69d0be36d935fed2055aae`. Se integraron 20 rutas de B11 sobre el árbol B10; las cuatro rutas compartidas (README, Admin HTML, CSS móvil Admin y HTML público) se reconciliaron conservando las modificaciones de ambos bloques.
+- Se preservaron la versión actual de estilos/PWA y el módulo posventa de B10, el acceso de cuentas/reseñas de B11 y la regla de QA que excluye módulos ocultos del hit-testing.
+- **La certificación individual anterior de B11 no se transfiere al árbol combinado.** La certificación integral debe ejecutarse sobre este commit y corregirse selectivamente según los resultados.
+- Sin merge a `main`, deploy, migraciones aplicadas, escrituras Neon/R2 ni cambios de secretos/bindings.
