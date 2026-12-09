@@ -934,6 +934,7 @@
             <button class="catalog-module-card" type="button" data-operation-open="data"><span class="catalog-module-icon" aria-hidden="true">▤</span><span><strong>Seguridad y datos</strong></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button>
             <button class="catalog-module-card" type="button" data-operation-open="contacts"><span class="catalog-module-icon" aria-hidden="true">☏</span><span><strong>WhatsApp y contactos</strong></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button>
             <button class="catalog-module-card" type="button" data-operation-open="account"><span class="catalog-module-icon" aria-hidden="true">♙</span><span><strong>Cuenta</strong></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button>
+            <button id="admin-staff-access-menu" class="catalog-module-card" type="button" data-operation-open="staff" hidden><span class="catalog-module-icon" aria-hidden="true">♙</span><span><strong>Equipo y permisos</strong></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button>
           </div>
         </section>
         <section class="admin-operation-view" data-operation-view="currency" hidden role="region" aria-labelledby="currency-settings-title">
@@ -1113,6 +1114,31 @@
             </section>
           </details></div>
         </section>
+        <section id="admin-staff-access" class="admin-operation-view" data-operation-view="staff" hidden role="region" aria-labelledby="settings-staff-title">
+          <header class="admin-operation-subview-heading"><button class="button button-outline admin-operation-back" type="button" data-operation-back aria-label="Volver al menú de Ajustes">← Volver</button><div><p class="eyebrow">SEGURIDAD Y PERSONAL</p><h2 id="settings-staff-title">Equipo y permisos</h2></div></header>
+          <div class="admin-settings-grid">
+            <section class="admin-card">
+              <div class="card-heading"><div><p class="eyebrow">NUEVO ACCESO</p><h3>Agregar colaborador</h3></div></div>
+              <form id="admin-staff-form" class="stack-form">
+                <label>Nombre completo<input name="displayName" required minlength="2" maxlength="100" autocomplete="name"></label>
+                <label>Usuario<input name="username" required minlength="3" maxlength="32" pattern="[A-Za-z0-9._-]{3,32}" autocapitalize="none" spellcheck="false" autocomplete="username"></label>
+                <label>Correo (opcional)<input name="email" type="email" maxlength="160" autocomplete="email"></label>
+                <label>Contraseña inicial<input name="password" type="password" required minlength="8" maxlength="128" autocomplete="new-password"></label>
+                <label>Rol<select name="roleKey" required><option value="warehouse">Bodega</option><option value="sales">Ventas</option><option value="support">Atención</option><option value="catalog">Catálogo</option><option value="manager">Gerencia</option></select></label>
+                <button class="button button-dark" type="submit">Crear acceso</button>
+                <p id="admin-staff-form-message" class="form-message" role="status" aria-live="polite"></p>
+              </form>
+            </section>
+            <section class="admin-card">
+              <div class="card-heading"><div><p class="eyebrow">ACCESOS</p><h3>Personal registrado</h3></div><button id="admin-staff-refresh" class="button button-outline" type="button">Actualizar</button></div>
+              <div id="admin-staff-list" aria-live="polite"><p class="muted">Cargando personal…</p></div>
+            </section>
+          </div>
+          <section class="admin-card admin-audit-card">
+            <div class="card-heading"><div><p class="eyebrow">TRAZABILIDAD</p><h3>Auditoría de personal</h3></div></div>
+            <div id="admin-staff-audit-list" aria-live="polite"><p class="muted">Cargando auditoría…</p></div>
+          </section>
+        </section>
         <section class="admin-operation-view" data-operation-view="account" hidden role="region" aria-labelledby="settings-account-title">
           <header class="admin-operation-subview-heading"><button class="button button-outline admin-operation-back" type="button" data-operation-back aria-label="Volver al menú de Ajustes">← Volver</button><div><p class="eyebrow">AJUSTES</p><h2 id="settings-account-title">Cuenta</h2></div></header>
           <div class="admin-settings-grid"><section class="admin-card admin-session-card" aria-labelledby="admin-session-title">
@@ -1183,5 +1209,6 @@
   <script type="module" src="../assets/admin-pwa-install.js?v=20261121-admin-pwa-v1"></script>
   <script type="module" src="../assets/admin-public-orders.js?v=20261209-payments-receipts-v1"></script>
   <script type="module" src="../assets/admin-after-sales-policy.js?v=20261209-after-sales-policy-v1"></script>
+  <script type="module" src="../assets/admin-staff-management.js?v=20261209-staff-roles-v1"></script>
 </body>
 </html>
