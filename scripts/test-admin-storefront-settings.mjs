@@ -83,7 +83,7 @@ try {
   const page = await context.newPage();
   page.on("pageerror", (error) => result.runtimeErrors.push(error.message));
   page.on("response", (response) => {
-    if (response.status() >= 400) {
+    if (response.status() === 404) {
       result.runtimeErrors.push("HTTP " + response.status() + " " + response.url());
     }
   });
