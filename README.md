@@ -1743,3 +1743,13 @@ Sobre el HEAD de código `c9a3565d272df3b150ff768dd2144c34b5c7977b`, JB Expert Q
 - Migración `0031_admin_rbac_audit.sql` únicamente versionada; no se declara aplicada. No se marca el Bloque 14 como certificado.
 - Evitar duplicar o descartar el trabajo relacionado del PR #242 sin comparar sus cambios exclusivos. Mantener ambas líneas abiertas hasta reconciliar alcance y dependencias.
 
+ 
+#### CHECKPOINT — Reintento de QA Bloque 13 — 2026-12-09 (UTC)
+
+- Se corrige la declaración anterior de estado: el run `48361308107` terminó **FAILURE**. La auditoría independiente de dependencias fue SUCCESS; la suite Node se detuvo por un error de sintaxis en la construcción de una sentencia de recepción y por una expectativa de prueba que no incluía los campos de recepción completa. No se trató como certificación.
+- Se separó el cálculo de la cantidad planificada antes de preparar la actualización de recepción, se corrigieron las expectativas de recepción completa y se modelaron en los mocks los bloqueos de filas `FOR UPDATE` utilizados por las transacciones.
+- El run `48362037105` fue cancelado al llegar un commit más reciente a la rama; no es evidencia de aprobación.
+- Se incorporó bloqueo ordenado de filas de productos al inicializar la primera sucursal para reducir riesgo de doble inicialización/concurrencia durante el traspaso de stock agregado a la bodega principal.
+- HEAD actual de código: `d13581f019b2a27bedb3fab15d9c29a10a4175ad`. JB Expert QA run `48362323132`: **PENDING** al registrar este checkpoint; pendiente revisar los jobs y los pasos. No certificado.
+- No se aplicó la migración 0030 a Neon ni se realizaron deploy, escrituras R2 o cambios a `main`.
+
