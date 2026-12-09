@@ -1745,3 +1745,34 @@ body[data-storefront-campaign]:not([data-storefront-campaign="none"]) .product-c
  .delivery-settings-grid form,.delivery-management{padding:12px}
  .delivery-tracking-shell{padding-top:20px}
 }
+
+
+/* Tienda JB — order payment ledger and date-based reconciliation. */
+.payment-reconciliation{margin:16px 0;padding:14px;border:1px solid var(--line,#d8d0c4);border-radius:12px;background:var(--surface,#fff)}
+.payment-reconciliation>summary{display:flex;flex-wrap:wrap;align-items:center;gap:10px;cursor:pointer;list-style:none}
+.payment-reconciliation>summary::-webkit-details-marker{display:none}
+.payment-reconciliation>summary::after{content:"＋";margin-left:auto;font-size:20px}
+.payment-reconciliation[open]>summary::after{content:"−"}
+.payment-reconciliation-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) auto;gap:12px;align-items:end;margin:16px 0}
+.payment-reconciliation-filters label,.public-order-payment-form label{display:grid;gap:6px;font-size:13px;font-weight:600}
+.payment-reconciliation-filters input,.public-order-payment-form input,.public-order-payment-form select,.public-order-payment-form textarea{width:100%;min-width:0}
+.payment-reconciliation-total{font-weight:600;margin:14px 0 8px}
+.payment-reconciliation-table{width:100%;border-collapse:collapse}
+.payment-reconciliation-table th,.payment-reconciliation-table td{padding:10px 8px;border-bottom:1px solid var(--line,#d8d0c4);text-align:left}
+.public-order-payments{display:grid;gap:12px;margin:18px 0;padding:16px;border:1px solid var(--line,#d8d0c4);border-radius:12px;background:var(--surface,#fff)}
+.public-order-payments>h4{margin:0}
+.public-order-payment-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.public-order-payment-history{display:grid;gap:8px}
+.public-order-payment-item{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line,#d8d0c4)}
+.public-order-payment-item>div{display:grid;gap:4px;min-width:0}
+.public-order-payment-item small{overflow-wrap:anywhere;color:var(--muted,#777)}
+.public-order-payment-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:end}
+.public-order-payment-form label:last-of-type{grid-column:1/-1}
+.public-order-payment-form button{justify-self:start}
+@media(max-width:650px){
+ .payment-reconciliation-filters,.public-order-payment-summary,.public-order-payment-form{grid-template-columns:minmax(0,1fr)}
+ .payment-reconciliation-filters button,.public-order-payment-form button{width:100%}
+ .payment-reconciliation-table{font-size:12px}
+ .payment-reconciliation-table th,.payment-reconciliation-table td{padding:8px 5px}
+ .public-order-payment-item{align-items:flex-start;flex-direction:column}
+}
