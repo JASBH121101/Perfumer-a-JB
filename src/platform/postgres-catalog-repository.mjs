@@ -812,7 +812,16 @@ export class PostgresCatalogRepository {
           statements.push(this.db.prepare(`
             WITH updated AS (
               UPDATE products
-              SET stock_quantity = stock_quantity - ?, updated_at = ?
+              SET stock_quantity = stock_quantity - ?,
+                attributes_json = CASE
+                  WHEN COALESCE(attributes_json::jsonb ->> 'availabilityMode', '') = 'manual'
+                    OR (COALESCE(attributes_json::jsonb ->> 'availabilityMode', '') = ''
+                      AND COALESCE(attributes_json::jsonb ->> 'availability', '') IN ('on_order', 'out_of_stock'))
+                  THEN attributes_json
+                  ELSE jsonb_set(jsonb_set(COALESCE(attributes_json::jsonb, '{}'::jsonb), '{availabilityMode}', '"automatic"'::jsonb, true), '{availability}',
+                    to_jsonb(CASE WHEN stock_quantity - ? > 0 THEN 'available' ELSE 'on_order' END), true)::text
+                END,
+                updated_at = ?
               WHERE id = ? AND stock_quantity >= ?
               RETURNING id, name, stock_quantity
             ),
@@ -836,7 +845,7 @@ export class PostgresCatalogRepository {
             )
             SELECT id FROM ledger
           `).bind(
-            componentQuantity, order.createdAt, component.productId, componentQuantity,
+            componentQuantity, componentQuantity, order.createdAt, component.productId, componentQuantity,
             "bundle-sale-component-" + item.id + "-" + component.productId,
             item.id, order.id, item.productId, component.productId, component.productName,
             item.quantity, componentQuantity, order.createdAt,
