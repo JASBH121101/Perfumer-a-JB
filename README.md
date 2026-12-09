@@ -1923,3 +1923,13 @@ Sobre el HEAD de código `c9a3565d272df3b150ff768dd2144c34b5c7977b`, JB Expert Q
 - La matriz responsive extendida duplicada se marcó SKIPPED porque las matrices específicas de catálogo y Admin ya habían pasado. La galería visual completa también quedó SKIPPED porque solo se publica bajo ejecución manual. Ninguno de esos pasos se cuenta como aprobación adicional. La ejecución PR adicional [48400211009](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48400211009) sobre el commit combinado quedó en curso y no se usa como evidencia del cierre.
 - Migración `0029_combos_after_sales_cases.sql`: versionada, **NO aplicada a Neon**. Sin merge a `main`, sin deploy, sin escrituras Neon/R2 ni cambios a secrets/bindings.
 - **Estado final: BLOQUE 12 CERRADO Y CERTIFICADO en el árbol secuencial 10→11→12.** Los checkpoints anteriores que decían “certificación pendiente” quedan supersedidos por este registro final.
+
+
+#### CHECKPOINT — Bloque 13 integrado secuencialmente sobre Bloque 12 — 2026-12-09 (UTC)
+
+- Árbol combinado creado sobre el HEAD certificado del Bloque 12 `27c1c965bce7cc77f118d48ebad00b2d9b229fe9`; commit de integración `500319b7c10b95beeaa0df5db6bc9af88c3b1849` (padres: B12 y rama previa B13). La comparación Git confirma base común exacta en B12, B13 sin divergencia y solo los archivos exclusivos del Bloque 13 en el diff.
+- Se incorporan migración `0030_branches_warehouses_inventory.sql`, dominio y repositorio Postgres de sucursales/bodegas/transferencias, UI en Ajustes, endpoint autenticado, conciliación de recepción con motivos por faltantes y pruebas de dominio/repositorio/UI.
+- Se preservan el módulo de combos/posventa/liquidaciones, sus endpoints y repositorio del Bloque 12, las cuentas/reseñas/favoritos del 11 y las correcciones de Admin responsive/accesibilidad. Se sincronizó el shell PWA a v79 con precache del nuevo módulo multiubicación.
+- Se amplió la disponibilidad de reservas de pedidos para descontar también las cantidades retenidas por transferencias entre bodegas. La suite de contratos ahora comprueba explícitamente esa exclusión.
+- GitHub PR #246 ya apunta al árbol secuencial sobre B12 y reporta `mergeable: true`; se mantiene abierta/draft. **JB Expert QA integral del árbol combinado todavía pendiente**; no reutilizar la certificación individual B13 como certificación de integración.
+- Migraciones `0029` y `0030` permanecen versionadas y **NO aplicadas a Neon**. Sin merge a `main`, deploy, escrituras Neon/R2 ni cambios de secrets/bindings.
