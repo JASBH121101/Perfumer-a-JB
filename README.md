@@ -1949,3 +1949,14 @@ Sobre el HEAD de código `c9a3565d272df3b150ff768dd2144c34b5c7977b`, JB Expert Q
 - El código B13 tiene certificación individual histórica, pero esa ejecución no se reutiliza como certificación del árbol combinado actual. Se lanzó JB Expert QA integral sobre el HEAD combinado exacto `669eac21fd77817bc953786a02292998dbe2fe16`: run [48404387861](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48404387861).
 - Estado observado del run: contratos/migraciones SUCCESS; Worker bundle/configuración dry-run SUCCESS; auditoría del motor SUCCESS; auditoría independiente de dependencias SUCCESS; Chromium en ejecución. Aún no hay conclusión final ni se marca el Bloque 13 como certificado en el árbol secuencial.
 - Migraciones `0029` y `0030` siguen versionadas y **NO aplicadas a Neon**. Sin merge a `main`, deploy, escrituras Neon/R2 ni cambios de secrets/bindings.
+
+
+#### CERTIFICACIÓN FINAL — Bloque 13 / árbol secuencial 10→11→12→13 — 2026-12-09 (UTC)
+
+- **Bloque 13: CERTIFICADO en el árbol secuencial combinado** sobre SHA `669eac21fd77817bc953786a02292998dbe2fe16`; PR #246, rama `feature/tienda-jb-block-13-branches-warehouses-transfers`, base B12. La comparación Git confirma B12 `27c1c965bce7cc77f118d48ebad00b2d9b229fe9` como ancestro directo (93 commits ahead / 0 behind).
+- JB Expert QA integral run [48404387861](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48404387861): **SUCCESS** en ambos jobs: auditoría estática/visual opcional y auditoría independiente de dependencias.
+- Pasaron contratos/migraciones, Worker bundle/configuración dry-run, auditoría JB Expert QA, Chromium, auditoría responsive/accesibilidad de catálogo y Admin, matriz responsive de ocho módulos Admin, navegación fija, PWA/offline, configuración sintética, recorrido funcional móvil Admin, matriz de plantillas/campañas, catálogo/configuraciones/contactos, navegación/historial, flujo comercial WhatsApp/PDF y auditoría visual A4.
+- SKIPPED explícitos: medición contra API real (el workflow mantiene GET-only), auditoría responsive duplicada y galería visual completa bajo demanda. No se cuentan como aprobaciones.
+- El checkpoint documental posterior a la ejecución no cambia código; la certificación aplica al árbol de aplicación del SHA indicado. Migraciones `0029` y `0030` siguen versionadas y **NO aplicadas a Neon**.
+- PR #246 permanece abierta/draft, `mergeable: true`; no se fusionó a ninguna rama protegida, no hubo deploy ni escrituras en Neon/R2, y no se modificó `main`.
+- **Estado final: BLOQUE 13 CERRADO Y CERTIFICADO en la secuencia 10→11→12→13.**
