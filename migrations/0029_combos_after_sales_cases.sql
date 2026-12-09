@@ -83,3 +83,23 @@ CREATE TABLE IF NOT EXISTS after_sales_case_events (
 );
 CREATE INDEX IF NOT EXISTS idx_after_sales_case_events_case
   ON after_sales_case_events(case_id, created_at, id);
+
+
+-- Stock component ledger for combo sales. The commercial sale keeps one bundle line,
+-- while each physical component deduction remains attributable and reversible.
+CREATE TABLE IF NOT EXISTS sales_order_bundle_component_items (
+  id TEXT PRIMARY KEY,
+  order_item_id TEXT NOT NULL REFERENCES sales_order_items(id) ON DELETE RESTRICT,
+  order_id TEXT NOT NULL REFERENCES sales_orders(id) ON DELETE RESTRICT,
+  bundle_product_id TEXT NOT NULL REFERENCES products(id) ON DELETE RESTRICT,
+  component_product_id TEXT NOT NULL REFERENCES products(id) ON DELETE RESTRICT,
+  component_name_snapshot TEXT NOT NULL CHECK (char_length(component_name_snapshot) BETWEEN 1 AND 180),
+  bundle_quantity INTEGER NOT NULL CHECK (bundle_quantity BETWEEN 1 AND 100000),
+  component_quantity INTEGER NOT NULL CHECK (component_quantity BETWEEN 1 AND 10000000),
+  created_at TIMESTAMPTZ NOT NULL,
+  UNIQUE (order_item_id, component_product_id)
+);
+CREATE INDEX IF NOT EXISTS idx_sales_order_bundle_components_order
+  ON sales_order_bundle_component_items(order_id, order_item_id);
+CREATE INDEX IF NOT EXISTS idx_sales_order_bundle_components_product
+  ON sales_order_bundle_component_items(component_product_id, created_at);
