@@ -2904,3 +2904,62 @@
     scroll-snap-align:center;
   }
 }
+
+
+/* Block 10 QA remediation — keep Admin controls legible over the independent dark dashboard palette. */
+.admin-body .admin-nav button:not([aria-current="page"]),
+.admin-body .admin-nav button:not([aria-current="page"]) strong{
+  color:#514438;
+}
+.admin-body .admin-nav button:not([aria-current="page"])>span{
+  color:#76552f;
+}
+.admin-body .admin-nav button[aria-current="page"]>span,
+.admin-body .admin-nav button[aria-current="page"] strong{
+  color:#fffaf4;
+}
+.admin-body .catalog-module-card{
+  border-color:#756351;
+  background:#fffdf9;
+  color:#201b17;
+}
+.admin-body .catalog-module-card strong{
+  color:#201b17;
+}
+.admin-body .catalog-module-icon{
+  border-color:#756351;
+  color:#76552f;
+}
+.admin-body .catalog-module-arrow{
+  color:#76552f;
+}
+.admin-body .catalog-module-card:hover{
+  border-color:#76552f;
+  background:#f4eadf;
+}
+
+/* Keep all four home shortcuts above the fixed mobile navigation without hiding any action. */
+@media(max-width:650px){
+  .admin-body .home-summary-module-grid.catalog-module-grid{
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:8px;
+  }
+  .admin-body .home-summary-module-grid .catalog-module-card{
+    grid-template-columns:32px minmax(0,1fr) 12px;
+    gap:7px;
+    min-height:82px;
+    padding:9px;
+  }
+  .admin-body .home-summary-module-grid .catalog-module-icon{
+    width:30px;
+    height:30px;
+    font-size:17px;
+  }
+  .admin-body .home-summary-module-grid .catalog-module-card strong{
+    font-size:12px;
+    line-height:1.25;
+  }
+  .admin-body .home-summary-module-grid .catalog-module-arrow{
+    font-size:18px;
+  }
+}
