@@ -2007,3 +2007,35 @@ Sobre el HEAD de código `c9a3565d272df3b150ff768dd2144c34b5c7977b`, JB Expert Q
 - Migraciones `0027` y `0031` permanecen versionadas y **NO aplicadas a Neon**. El secreto `BACKUP_ENCRYPTION_KEY` sigue sin configurarse; por tanto, snapshots/restauración permanecen cerrados por diseño en el entorno productivo hasta provisionar ese secreto. No se ejecutaron escrituras R2/Neon, no hubo deploy y no se modificaron secrets/bindings.
 - PR #250 permanece abierta/draft y mergeable. **No se fusionó a `main` ni a ninguna rama protegida.** El checkpoint de certificación anterior queda supersedido por este registro final.
 - **Estado final: BLOQUE 14 CERRADO Y CERTIFICADO en la secuencia 10→11→12→13→14.**
+
+#### ESTADO CONSOLIDADO — Bloques 11→14 certificados y pendientes de integración — 2026-12-09 (UTC)
+
+Este registro aclara la diferencia entre **código implementado/certificado en ramas** y **funcionalidades ya activas en producción**.
+
+**Certificación**
+- Bloques 11, 12, 13 y 14 están implementados y certificados en la secuencia acumulativa 10→11→12→13→14.
+- La última recertificación de control del Bloque 14, sobre HEAD documental `f1532f2976ed98829de06da5b92838c6c83978bb`, terminó **SUCCESS**: JB Expert QA run [48418351846](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48418351846), ambos jobs exitosos.
+- El árbol de aplicación de ese HEAD es idéntico al SHA de aplicación certificado `6fcd6fc51f0cd7210cb7885bd58868f522ad701e`; la comparación Git confirma que el único cambio posterior fue `README.md`.
+- La certificación integral funcional previamente registrada para B14 reporta 943/943 pruebas, configuración sintética 11/11 y recorrido móvil Admin 69/69. La última corrida volvió a completar los recorridos aplicables, las pruebas de catálogo/plantillas/WhatsApp/PDF y la auditoría visual A4.
+- En la última corrida se omitió explícitamente la auditoría responsive general duplicada (cubierta por matrices específicas) y la galería visual completa (bajo demanda). No se cuentan como aprobaciones.
+
+**Estado de las PR secuenciales**
+| Bloque | PR | Estado | Base |
+|---|---|---|---|
+| 11 | [#244](https://github.com/JASBH121101/Perfumer-a-JB/pull/244) | Certificada; abierta/draft | Bloque 10 |
+| 12 | [#245](https://github.com/JASBH121101/Perfumer-a-JB/pull/245) | Certificada; abierta/draft | Bloque 11 |
+| 13 | [#246](https://github.com/JASBH121101/Perfumer-a-JB/pull/246) | Certificada; abierta/draft | Bloque 12 |
+| 14 | [#250](https://github.com/JASBH121101/Perfumer-a-JB/pull/250) | Certificada; abierta/draft | Bloque 13 |
+
+Las PR deben integrarse **en orden secuencial**: #244 → #245 → #246 → #250, después de revisar y autorizar cada fusión. La PR #243 es una rama anterior/duplicada del Bloque 11, no certificada y no mergeable; queda supersedida por #244 y **no debe fusionarse**.
+
+**Pendientes para activar en producción (no son fallos de certificación)**
+1. Autorizar y ejecutar las fusiones secuenciales indicadas; ninguna de estas PR está fusionada todavía.
+2. Revisar y aplicar en Neon, con autorización expresa y en orden, las migraciones versionadas de estos bloques: `0028`, `0032`, `0029`, `0030`, `0027` y `0031`. Permanecen sin aplicar.
+3. Autorizar y realizar el despliegue correspondiente de Pages/Worker después de integrar el código y preparar la base de datos. No se ha desplegado esta evolución.
+4. Configurar el secreto Worker `BACKUP_ENCRYPTION_KEY` (clave aleatoria de 32 bytes) en Cloudflare para habilitar snapshots/restauraciones cifrados. Hasta entonces, esas rutas permanecen fail-closed. Este secreto solo condiciona la función de respaldo/restauración; no invalida la certificación ni bloquea las demás funciones.
+
+**Protecciones respetadas:** no se modificó `main`; no se fusionaron PR; no se desplegó; no se aplicaron migraciones; no se escribieron datos en Neon/R2; no se cambiaron secretos ni bindings.
+
+**Conclusión:** el trabajo de implementación y QA de los Bloques 11→14 está cerrado y certificado en las ramas secuenciales. No queda otro bloque de código pendiente dentro de ese alcance. Lo pendiente es el proceso controlado de integración y activación productiva (fusiones, migraciones, despliegue) y, específicamente para respaldos, la configuración de `BACKUP_ENCRYPTION_KEY`.
+
