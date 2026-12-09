@@ -1292,7 +1292,6 @@ const server = createServer(async (request, response) => {
       const syntheticDeliveryCarrierMatch = pathname.match(/^\/api\/admin\/delivery-carriers\/([^/]+)$/u);
       const syntheticOrderDeliveryQuoteMatch = pathname.match(/^\/api\/admin\/public-orders\/([^/]+)\/delivery$/u);
       const syntheticDeliveryStatusMatch = pathname.match(/^\/api\/admin\/deliveries\/([^/]+)\/status$/u);
-
       if (request.method === "POST" && pathname === "/api/admin/delivery-zones") {
         if (!isSyntheticAdminRequest(request)) { sendJson(response, 401, { message: "Sesión sintética requerida." }); return; }
         try {
