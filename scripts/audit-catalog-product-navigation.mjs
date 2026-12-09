@@ -157,6 +157,10 @@ try {
       await route.fulfill({ status: 200, headers: jsonHeaders, body: JSON.stringify(listResponse(pageNumber)) });
       return;
     }
+    if (/^\\/api\\/catalog\\/[^/]+\\/reviews$/u.test(url.pathname)) {
+      await route.fulfill({ status: 200, headers: jsonHeaders, body: JSON.stringify({ success: true, reviews: [] }) });
+      return;
+    }
     if (url.pathname.startsWith("/api/catalog/")) {
       const slug = decodeURIComponent(url.pathname.slice("/api/catalog/".length));
       const payload = detailResponse(slug);
