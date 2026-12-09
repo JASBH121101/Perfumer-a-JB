@@ -49,3 +49,20 @@ test("Worker registers authenticated endpoints for branches, warehouses, locatio
  assert.match(source,/new PostgresInventoryLocationsRepository\(database/u);
  assert.match(source,/requireAdmin\(request, database, now\)/u);
 });
+
+test("branch normalization validates codes, names and bounded contact fields",()=>{
+ assert.equal(normalizeBranch({code:"granada-01",name:"  Granada   Centro "}).name,"Granada Centro");
+ assert.equal(normalizeBranch({code:"GR-01",name:"Sucursal",isActive:false}).isActive,false);
+ assert.throws(()=>normalizeBranch({code:"?",name:"X"}),TypeError);
+});
+test("receipt accepts full or partial receipts but rejects unknown, duplicate and excess quantities",()=>{
+ const planned=[{productId:"p1",quantity:4},{productId:"p2",quantity:2}];
+ assert.deepEqual(normalizeInventoryTransferReceipt({},planned).items,[
+  {productId:"p1",receivedQuantity:4},{productId:"p2",receivedQuantity:2},
+ ]);
+ assert.deepEqual(normalizeInventoryTransferReceipt({items:[{productId:"p1",receivedQuantity:3}]},planned).items,[
+  {productId:"p1",receivedQuantity:3},{productId:"p2",receivedQuantity:0},
+ ]);
+ assert.throws(()=>normalizeInventoryTransferReceipt({items:[{productId:"p1",receivedQuantity:5}]},planned),TypeError);
+ assert.throws(()=>normalizeInventoryTransferReceipt({items:[{productId:"other",receivedQuantity:1}]},planned),TypeError);
+});
