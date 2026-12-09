@@ -52,71 +52,11 @@
         <button id="admin-nav-orders" type="button" data-admin-nav="orders" aria-controls="admin-panel-orders"><span aria-hidden="true">▣</span><strong>Pedidos</strong></button>
         <button id="admin-nav-catalog" type="button" data-admin-nav="catalog" aria-controls="admin-panel-catalog"><span aria-hidden="true">▤</span><strong>Catálogo</strong></button>
         <button id="admin-nav-credits" type="button" data-admin-nav="credits" aria-controls="admin-panel-credits"><span aria-hidden="true">▣</span><strong>Créditos</strong></button>
-        <button id="admin-nav-locations" type="button" data-admin-nav="locations" aria-controls="admin-panel-locations"><span aria-hidden="true">⌖</span><strong>Ubicaciones</strong></button>
+
         <button id="admin-nav-expenses" type="button" data-admin-nav="expenses" aria-controls="admin-panel-expenses"><span aria-hidden="true">↘</span><strong>Gastos</strong></button>
         <button id="admin-nav-pdf" type="button" data-admin-nav="pdf" aria-controls="admin-panel-pdf"><span aria-hidden="true">▧</span><strong>PDF</strong></button>
         <button id="admin-nav-settings" type="button" data-admin-nav="settings" aria-controls="admin-panel-settings"><span aria-hidden="true">⚙</span><strong>Ajustes</strong></button>
       </nav>
-      <section id="admin-panel-locations" class="admin-module admin-locations-module" data-admin-panel="locations" role="region" aria-labelledby="admin-nav-locations" hidden>
-        <header class="admin-settings-heading">
-          <div><p class="eyebrow">INVENTARIO MULTIUBICACIÓN</p><h2>Sucursales, bodegas y transferencias</h2></div>
-          <button id="locations-refresh" class="button button-outline" type="button">Actualizar</button>
-        </header>
-        <p id="locations-message" class="form-message" role="status" aria-live="polite"></p>
-        <section class="admin-card" aria-labelledby="location-branch-title">
-          <div class="card-heading"><div><p class="eyebrow">RED DE TIENDAS</p><h2 id="location-branch-title">Registrar sucursal</h2></div></div>
-          <form id="location-branch-form" class="form-grid">
-            <label>Código<input name="code" minlength="2" maxlength="20" pattern="[A-Za-z0-9_-]+" required autocomplete="off"></label>
-            <label>Nombre<input name="name" minlength="2" maxlength="100" required></label>
-            <label class="field-wide">Dirección<input name="address" maxlength="300"></label>
-            <label>Teléfono<input name="phone" maxlength="32" type="tel"></label>
-            <div class="field-wide form-actions"><button class="button button-dark" type="submit">Crear sucursal</button></div>
-          </form>
-          <ul id="location-branches" class="category-list" aria-label="Sucursales registradas"></ul>
-        </section>
-        <section class="admin-card" aria-labelledby="location-warehouse-title">
-          <div class="card-heading"><div><p class="eyebrow">ALMACENAMIENTO</p><h2 id="location-warehouse-title">Registrar bodega</h2></div></div>
-          <p class="muted">Cada sucursal nueva recibe automáticamente una bodega principal. Las bodegas adicionales empiezan sin existencias; abastecelas mediante transferencias.</p>
-          <form id="location-warehouse-form" class="form-grid">
-            <label>Sucursal<select id="location-warehouse-branch" name="branchId" required></select></label>
-            <label>Código<input name="code" minlength="2" maxlength="20" pattern="[A-Za-z0-9_-]+" required autocomplete="off"></label>
-            <label>Nombre<input name="name" minlength="2" maxlength="100" required></label>
-            <label class="field-wide">Dirección<input name="address" maxlength="300"></label>
-            <div class="field-wide form-actions"><button class="button button-dark" type="submit">Crear bodega</button></div>
-          </form>
-          <ul id="location-warehouses" class="category-list" aria-label="Bodegas registradas"></ul>
-        </section>
-        <section class="admin-card" aria-labelledby="location-stock-title">
-          <div class="card-heading"><div><p class="eyebrow">EXISTENCIAS</p><h2 id="location-stock-title">Inventario por bodega</h2></div></div>
-          <div class="form-grid">
-            <label class="field-wide">Bodega<select id="location-stock-warehouse"></select></label>
-            <div class="field-wide form-actions"><button id="location-stock-load" class="button button-outline" type="button">Consultar existencias</button></div>
-          </div>
-          <div class="table-wrap admin-table-wrap">
-            <table>
-              <thead><tr><th>Producto</th><th>SKU</th><th>En bodega</th><th>Reservado</th><th>Disponible</th></tr></thead>
-              <tbody id="location-stock-body"><tr><td colspan="5">Seleccioná una bodega.</td></tr></tbody>
-            </table>
-          </div>
-        </section>
-        <section class="admin-card" aria-labelledby="location-transfer-title">
-          <div class="card-heading"><div><p class="eyebrow">MOVIMIENTO ENTRE BODEGAS</p><h2 id="location-transfer-title">Nueva transferencia</h2></div></div>
-          <form id="location-transfer-form" class="form-grid">
-            <label>Bodega de origen<select id="location-transfer-source" name="sourceWarehouseId" required></select></label>
-            <label>Bodega de destino<select id="location-transfer-destination" name="destinationWarehouseId" required></select></label>
-            <label>Producto<select id="location-transfer-product" required></select></label>
-            <label>Cantidad<input id="location-transfer-quantity" type="number" min="1" max="1000000" step="1" value="1" required></label>
-            <div class="field-wide form-actions"><button id="location-transfer-add-item" class="button button-outline" type="button">Agregar producto a la transferencia</button></div>
-            <ul id="location-transfer-items" class="category-list field-wide" aria-label="Productos de la transferencia"></ul>
-            <label class="field-wide">Nota<textarea name="note" rows="2" maxlength="500"></textarea></label>
-            <div class="field-wide form-actions"><button class="button button-dark" type="submit">Crear y reservar transferencia</button></div>
-          </form>
-        </section>
-        <section class="admin-card" aria-labelledby="location-transfer-list-title">
-          <div class="card-heading"><div><p class="eyebrow">SEGUIMIENTO</p><h2 id="location-transfer-list-title">Historial de transferencias</h2></div></div>
-          <div id="location-transfers" class="category-list" aria-live="polite"></div>
-        </section>
-      </section>
       <section id="admin-panel-credits" class="admin-module admin-credits-module" data-admin-panel="credits" role="region" aria-labelledby="admin-nav-credits" hidden>
         <header class="admin-settings-heading admin-credits-heading"><div><p class="eyebrow">CLIENTES Y CARTERA</p><h2>Créditos y clientes</h2></div></header>
         <section class="admin-operation-view admin-operations-menu" data-operation-view="menu" role="region" aria-labelledby="credits-menu-title"><div class="admin-operation-menu-intro"><h2 id="credits-menu-title">Clientes</h2></div><div class="catalog-module-grid"><button class="catalog-module-card" type="button" data-operation-open="customer-form"><span class="catalog-module-icon" aria-hidden="true">＋</span><span><strong>Registrar cliente</strong></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button><button class="catalog-module-card" type="button" data-operation-open="customer-directory"><span class="catalog-module-icon" aria-hidden="true">♙</span><span><strong>Directorio de clientes</strong></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button><button class="catalog-module-card" type="button" data-operation-open="portfolio"><span class="catalog-module-icon" aria-hidden="true">▤</span><span><strong>Cartera y abonos</strong></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button><button id="credit-new-order" class="catalog-module-card credits-menu-action" type="button"><span class="catalog-module-icon" aria-hidden="true">＄</span><span><strong>Registrar venta a crédito</strong></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button><button class="catalog-module-card" type="button" data-operation-open="customer-reviews"><span class="catalog-module-icon" aria-hidden="true">★</span><span><strong>Moderar opiniones</strong></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button></div></section>
@@ -996,6 +936,69 @@
         </dialog>
       </section>
       <section id="admin-panel-settings" class="admin-module" data-admin-panel="settings" role="region" aria-labelledby="admin-nav-settings" hidden>
+<details id="admin-locations-panel" class="admin-card admin-locations-module">
+        <summary class="admin-locations-summary"><strong>Administrar sucursales, bodegas y transferencias</strong><span class="muted">Abrir gestión de inventario multiubicación</span></summary>
+        <header class="admin-settings-heading">
+          <div><p class="eyebrow">INVENTARIO MULTIUBICACIÓN</p><h2>Sucursales, bodegas y transferencias</h2></div>
+          <button id="locations-refresh" class="button button-outline" type="button">Actualizar</button>
+        </header>
+        <p id="locations-message" class="form-message" role="status" aria-live="polite"></p>
+        <section class="admin-card" aria-labelledby="location-branch-title">
+          <div class="card-heading"><div><p class="eyebrow">RED DE TIENDAS</p><h2 id="location-branch-title">Registrar sucursal</h2></div></div>
+          <form id="location-branch-form" class="form-grid">
+            <label>Código<input name="code" minlength="2" maxlength="20" pattern="[A-Za-z0-9_-]+" required autocomplete="off"></label>
+            <label>Nombre<input name="name" minlength="2" maxlength="100" required></label>
+            <label class="field-wide">Dirección<input name="address" maxlength="300"></label>
+            <label>Teléfono<input name="phone" maxlength="32" type="tel"></label>
+            <div class="field-wide form-actions"><button class="button button-dark" type="submit">Crear sucursal</button></div>
+          </form>
+          <ul id="location-branches" class="category-list" aria-label="Sucursales registradas"></ul>
+        </section>
+        <section class="admin-card" aria-labelledby="location-warehouse-title">
+          <div class="card-heading"><div><p class="eyebrow">ALMACENAMIENTO</p><h2 id="location-warehouse-title">Registrar bodega</h2></div></div>
+          <p class="muted">Cada sucursal nueva recibe automáticamente una bodega principal. Las bodegas adicionales empiezan sin existencias; abastecelas mediante transferencias.</p>
+          <form id="location-warehouse-form" class="form-grid">
+            <label>Sucursal<select id="location-warehouse-branch" name="branchId" required></select></label>
+            <label>Código<input name="code" minlength="2" maxlength="20" pattern="[A-Za-z0-9_-]+" required autocomplete="off"></label>
+            <label>Nombre<input name="name" minlength="2" maxlength="100" required></label>
+            <label class="field-wide">Dirección<input name="address" maxlength="300"></label>
+            <div class="field-wide form-actions"><button class="button button-dark" type="submit">Crear bodega</button></div>
+          </form>
+          <ul id="location-warehouses" class="category-list" aria-label="Bodegas registradas"></ul>
+        </section>
+        <section class="admin-card" aria-labelledby="location-stock-title">
+          <div class="card-heading"><div><p class="eyebrow">EXISTENCIAS</p><h2 id="location-stock-title">Inventario por bodega</h2></div></div>
+          <div class="form-grid">
+            <label class="field-wide">Bodega<select id="location-stock-warehouse"></select></label>
+            <div class="field-wide form-actions"><button id="location-stock-load" class="button button-outline" type="button">Consultar existencias</button></div>
+          </div>
+          <div class="table-wrap admin-table-wrap">
+            <table>
+              <thead><tr><th>Producto</th><th>SKU</th><th>En bodega</th><th>Reservado</th><th>Disponible</th></tr></thead>
+              <tbody id="location-stock-body"><tr><td colspan="5">Seleccioná una bodega.</td></tr></tbody>
+            </table>
+          </div>
+        </section>
+        <section class="admin-card" aria-labelledby="location-transfer-title">
+          <div class="card-heading"><div><p class="eyebrow">MOVIMIENTO ENTRE BODEGAS</p><h2 id="location-transfer-title">Nueva transferencia</h2></div></div>
+          <form id="location-transfer-form" class="form-grid">
+            <label>Bodega de origen<select id="location-transfer-source" name="sourceWarehouseId" required></select></label>
+            <label>Bodega de destino<select id="location-transfer-destination" name="destinationWarehouseId" required></select></label>
+            <label>Producto<select id="location-transfer-product" required></select></label>
+            <label>Cantidad<input id="location-transfer-quantity" type="number" min="1" max="1000000" step="1" value="1" required></label>
+            <div class="field-wide form-actions"><button id="location-transfer-add-item" class="button button-outline" type="button">Agregar producto a la transferencia</button></div>
+            <ul id="location-transfer-items" class="category-list field-wide" aria-label="Productos de la transferencia"></ul>
+            <label class="field-wide">Nota<textarea name="note" rows="2" maxlength="500"></textarea></label>
+            <div class="field-wide form-actions"><button class="button button-dark" type="submit">Crear y reservar transferencia</button></div>
+          </form>
+        </section>
+        <section class="admin-card" aria-labelledby="location-transfer-list-title">
+          <div class="card-heading"><div><p class="eyebrow">SEGUIMIENTO</p><h2 id="location-transfer-list-title">Historial de transferencias</h2></div></div>
+          <div id="location-transfers" class="category-list" aria-live="polite"></div>
+        </section>
+      </details>
+
+      
         <header class="admin-settings-heading"><div><p class="eyebrow">PREFERENCIAS</p><h2>Configuración</h2></div></header>
         <section class="admin-operation-view admin-operations-menu" data-operation-view="menu" role="region" aria-labelledby="settings-menu-title">
           <div class="admin-operation-menu-intro"><h2 id="settings-menu-title">Opciones</h2></div>
