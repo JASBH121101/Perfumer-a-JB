@@ -2,7 +2,7 @@ export const ADMIN_PERMISSIONS = Object.freeze([
   "dashboard.read", "catalog.read", "catalog.write", "orders.read", "orders.write",
   "sales.read", "sales.write", "customers.read", "customers.write",
   "inventory.read", "inventory.write", "inventory.transfer", "delivery.write",
-  "finance.read", "finance.write", "staff.read", "staff.write",
+  "finance.read", "finance.write", "procurement.read", "procurement.write", "staff.read", "staff.write",
   "audit.read", "backups.manage", "settings.read", "settings.write",
 ]);
 
@@ -72,9 +72,13 @@ export function filterInventoryIntelligenceForSession(items, session) {
   });
 }
 
+export function canReadProcurementFinancialData(session) {
+  return hasAdminPermission(session, "procurement.read");
+}
+
 export function filterAdminPurchaseForSession(purchase, session) {
   if (!purchase || typeof purchase !== "object" || Array.isArray(purchase) ||
-      hasAdminPermission(session, "settings.read")) return purchase;
+      canReadProcurementFinancialData(session)) return purchase;
   const {
     currency, baseCurrency, exchangeRate, subtotal, discount, total,
     baseSubtotal, baseDiscount, baseTotal, paid, balance, dueDate, notes,
