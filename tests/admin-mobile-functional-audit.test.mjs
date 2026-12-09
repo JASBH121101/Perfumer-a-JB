@@ -229,7 +229,7 @@ test("Public-order detail loads current delivery zones before mounting the quote
   assert.match(publicOrdersModule, /deliverySettings\.zones\.filter\(entry => entry\.active\)/u);
   assert.match(publicOrdersModule, /deliverySettings\.carriers\.filter\(entry => entry\.active\)/u);
   assert.match(deliverySettingsModule, /refreshQuoteSelectors,/u);
-  assert.match(publicOrdersModule, /admin-delivery-settings\.js\?v=20261209-delivery-settings-v6/u);
+  assert.match(publicOrdersModule, /admin-delivery-settings\.js\?v=20261209-delivery-settings-v7/u);
 });
 
 test("Admin mobile inbox transition audit inspects the status API response before checking the refreshed badge", () => {
