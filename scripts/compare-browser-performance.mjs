@@ -420,6 +420,7 @@ async function runSample(browser, variant, surface, viewport, iteration) {
       pdfModuleLoadedAtStart: pdfLoadedAtStart,
       pdfModuleLoadedAfterOpeningPreview
     };
+  }
 
   if (variant.name === "candidate" && iteration === 0) {
     await mkdir(screenshotRoot, { recursive: true });
