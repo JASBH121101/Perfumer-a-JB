@@ -2907,3 +2907,33 @@
 
 /* Keep inactive Admin modules out of layout and hit testing. */
 .admin-body .admin-module[hidden]{display:none!important;}
+
+
+/* Block 12 — combo and after-sales operations */
+.commerce-operations { margin-block: 1rem; }
+.commerce-operations > summary { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.5rem 1rem; }
+.commerce-operations-toolbar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.75rem; margin-block:1rem; }
+.commerce-operations-toolbar p { flex:1 1 24rem; margin:0; }
+.commerce-operations-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1rem; }
+.commerce-operations-panel,.commerce-after-sales-history { min-width:0; padding:1rem; border:1px solid var(--border-color, #ded8cf); border-radius:14px; }
+.commerce-operations-panel header,.commerce-after-sales-history header { margin-bottom:.75rem; }
+.commerce-operations-panel h3,.commerce-after-sales-history h3 { margin:.2rem 0 .75rem; }
+.commerce-component-fieldset { min-width:0; margin:0; padding:.65rem; border:1px solid var(--border-color, #ded8cf); border-radius:10px; }
+.commerce-component-options { display:grid; gap:.5rem; max-height:18rem; overflow:auto; }
+.commerce-component-row { display:grid; grid-template-columns:auto minmax(0,1fr) 5rem; align-items:center; gap:.6rem; padding:.55rem; border:1px solid var(--border-color, #ded8cf); border-radius:9px; }
+.commerce-component-name { display:grid; min-width:0; gap:.1rem; }
+.commerce-component-quantity { width:100%; min-width:0; }
+.commerce-operation-list { display:grid; gap:.7rem; margin-top:1rem; }
+.commerce-operation-item { min-width:0; padding:.8rem; border:1px solid var(--border-color, #ded8cf); border-radius:10px; }
+.commerce-operation-item__heading { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:.5rem; }
+.commerce-stock-limit,.commerce-case-status { font-size:.82rem; font-weight:650; }
+.commerce-operation-actions,.commerce-case-actions { display:flex; flex-wrap:wrap; gap:.5rem; align-items:center; margin-top:.5rem; }
+.commerce-case-actions form { display:flex; flex:1 1 100%; flex-wrap:wrap; gap:.5rem; align-items:center; }
+.commerce-case-actions input,.commerce-case-actions select { flex:1 1 9rem; min-width:0; }
+.commerce-settlement-line { padding:.35rem 0; border-top:1px solid var(--border-color, #ded8cf); }
+.commerce-after-sales-history { margin-top:1rem; }
+@media (max-width:760px) {
+  .commerce-operations-grid { grid-template-columns:minmax(0,1fr); }
+  .commerce-operations-panel,.commerce-after-sales-history { padding:.75rem; }
+  .commerce-component-row { grid-template-columns:auto minmax(0,1fr) 4.2rem; }
+}
