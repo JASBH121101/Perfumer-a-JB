@@ -1889,3 +1889,14 @@ Sobre el HEAD de código `c9a3565d272df3b150ff768dd2144c34b5c7977b`, JB Expert Q
 - La recertificación incluyó únicamente un cambio de diagnóstico en `scripts/audit-admin-mobile-functional.mjs` para capturar la condición del formulario si volvía a faltar la petición PATCH de estado. La prueba final pasó en **69/69** y registró las transiciones PATCH esperadas; no se relajaron aserciones ni se modificó el comportamiento de producto en esa reparación.
 - Migraciones `0028_customer_engagement.sql` y `0032_customer_addresses.sql`: versionadas y **NO aplicadas a Neon**. Sin merge a `main`, sin deploy, sin escrituras R2/Neon ni cambios a secretos/bindings.
 - **Estado final: BLOQUE 11 CERRADO Y CERTIFICADO sobre el árbol combinado 10→11.** La siguiente etapa es reconciliar y certificar el Bloque 12 contra este HEAD; no reutilizar la certificación individual de otra base.
+
+
+#### RECERTIFICACIÓN QA — Bloque 11 / HEAD actual — 2026-12-09
+
+- Revalidación integral de la rama `feature/tienda-jb-block-11-customer-accounts-reviews-favorites` sobre HEAD `0dcc8898acfd4fa63cf6f6e6e763b9abeb0eca3e`.
+- JB Expert QA run [48398141385](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48398141385): **SUCCESS**. Auditoría estática/visual y auditoría independiente de dependencias: **SUCCESS**.
+- Validaciones satisfactorias: contratos/migraciones; Worker bundle con dry-run; auditoría del motor; comparación Chromium; catálogo público responsive/accesibilidad; Admin responsive/accesibilidad; matriz de ocho módulos Admin; navegación fija; PWA/offline; ajustes de tienda; Admin móvil funcional; matriz de plantillas/campañas; catálogo/configuración/contactos; navegación/historial; flujo comercial WhatsApp/PDF; auditoría visual PDF A4. No se detectaron pasos fallidos.
+- Pasos explícitamente omitidos por el workflow: medición live de catálogo contra API (la validación visual usó previews aisladas y no necesitó esa lectura) y galería visual extendida (disponible bajo ejecución manual). No se cuentan como pruebas aprobadas.
+- La diferencia posterior al HEAD certificado original se limitó al simulador de QA: se retiró una fixture PATCH duplicada que provocaba redeclaración; no se alteró la lógica funcional de la tienda ni el Worker de producto.
+- Las migraciones de los bloques 11 y 12 continúan solo versionadas; **no aplicadas a Neon**. Sin merge a `main`, sin deploy, sin escrituras Neon/R2 ni cambios de secretos/bindings.
+- **Estado: Bloque 11 permanece CERRADO Y CERTIFICADO; su HEAD actual y su suite completa quedaron revalidados.** Se puede continuar con la reconciliación del Bloque 12 sobre esta base.
