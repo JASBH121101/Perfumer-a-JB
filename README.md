@@ -1641,3 +1641,12 @@ Sobre el HEAD de código `c9a3565d272df3b150ff768dd2144c34b5c7977b`, JB Expert Q
 - Las migraciones `0026_storefront_after_sales_policy.sql` y las ya existentes de pagos se conservan como archivos versionados para revisión; **no se ejecutan contra Neon**. Sin deploy, escrituras R2 ni cambios a `main`.
 - La antigua rama mezclada se conserva en `archive/tienda-jb-mixed-block-10-14-before-scope-reset`. No se incluyen en el Bloque 10 limpio las cuentas/reseñas/fidelización (11), combos/devoluciones/finanzas (12), sucursales/bodegas/transferencias (13) ni RBAC/auditoría/seguridad (14).
 - **Estado del Bloque 10:** implementación limpia preparada; certificación pendiente. Continuar con la rama de PR #241 y corregir solamente los jobs que fallen.
+
+#### CHECKPOINT — Bloque 10 / corrección de contratos PWA — 2026-12-09
+
+- HEAD previo a recertificación: `a8c124c2379b770e450a76060d9a35e69ed23f9a`.
+- El primer workflow sobre el alcance limpio detectó pruebas heredadas que esperaban `perfumeria-jb-admin-shell-v74`; el shell del Bloque 10 se versionó correctamente como `v75` para precargar `admin-after-sales-policy.js`.
+- Se actualizaron 17 pruebas de contrato/responsive/PWA/campañas para validar `v75`. No se revirtió ni se debilitó el caché ni la lista de recursos.
+- Jobs independientes de dependencias y smoke de API pasaron. La recertificación de contratos, Product Image Framing y QA integral queda pendiente en el nuevo HEAD.
+- Política de base: Block9 `f83b4c4c7e9f1b6ad14725d70a6cc63c70f5a5db`; B10 scope solo analítica de pedidos y posventa.
+- Migración `0026_storefront_after_sales_policy.sql` permanece versionada sin aplicación a Neon. Sin merge/deploy/R2/main.
