@@ -153,9 +153,11 @@ async function runSample(browser, variant, surface, viewport, iteration) {
       }));
     }
     if (surface.name === "admin") {
-      if (await page.locator("#dashboard").getAttribute("data-active-module") !== "home") {
-        await page.locator('[data-admin-nav="home"]').click({ timeout: 5000 });
-      }
+      await page.evaluate(() => {
+        if (document.querySelector("#dashboard")?.dataset.activeModule !== "home") {
+          window.location.hash = "home";
+        }
+      });
       await page.waitForFunction(() =>
         document.querySelector("#dashboard")?.dataset.activeModule === "home",
       null, { timeout: 5000 });
