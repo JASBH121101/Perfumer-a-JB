@@ -1482,7 +1482,7 @@ Sobre el HEAD de código `c9a3565d272df3b150ff768dd2144c34b5c7977b`, JB Expert Q
 
 #### CERTIFICACIÓN — Bloque 9 / pagos, abonos, comprobantes y conciliación — 2026-12-09
 
-<badge> CERTIFICADO </badge>
+**CERTIFICADO**
 
 - PR #240: `feature/tienda-jb-block-9-payments-reconciliation-receipts` → rama del Bloque 8; permanece abierta en draft y sin fusionar.
 - Código funcional certificado: `fae1f45a1f0fe925a39ceb77bda499c8da93eaf0`.
