@@ -306,10 +306,10 @@ async function registerCustomerAccount(request,database,now,env) {
   assertSameOrigin(request,new URL(request.url),env);
   const body=await readJson(request);
   const email=String(body.email??"").trim().toLowerCase();
-  const fullName=String(body.fullName??"").trim().replace(/\\s+/gu," ");
+  const fullName=String(body.fullName??"").trim().replace(/\s+/gu," ");
   const phone=String(body.phone??"").trim();
   if(fullName.length<2||fullName.length>120) throw new HttpError(400,"invalid_customer_name","El nombre debe contener entre 2 y 120 caracteres.");
-  if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/u.test(email)||email.length>160) throw new HttpError(400,"invalid_customer_email","El correo electrónico no es válido.");
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/u.test(email)||email.length>160) throw new HttpError(400,"invalid_customer_email","El correo electrónico no es válido.");
   if(body.password!==undefined&&(typeof body.password!=="string"||body.password.length<10||body.password.length>128)) throw new HttpError(400,"invalid_customer_password","La contraseña debe contener entre 10 y 128 caracteres.");
   if(!body.password) throw new HttpError(400,"invalid_customer_password","Ingresá una contraseña de al menos 10 caracteres.");
   const repository=new PostgresCustomerEngagementRepository(database,{clock:()=>now});
