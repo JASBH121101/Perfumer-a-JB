@@ -75,7 +75,7 @@ export class PostgresAnalyticsRepository {
     const where = "created_at >= ? AND created_at < ?";
     const productWhere = "e.created_at >= ? AND e.created_at < ?";
 
-    const [summaryRow, productRows, sourceRows, deviceRows, geographyRows, channelRows, salesRow] = await Promise.all([
+    const [summaryRow, productRows, sourceRows, deviceRows, geographyRows, channelRows, salesRow, onlineOrderRow] = await Promise.all([
       this.queryFirst(`
         SELECT
           COUNT(*) FILTER (WHERE event_type = 'page_view')::integer AS visits,
@@ -147,7 +147,28 @@ export class PostgresAnalyticsRepository {
       `, [
         ...salesValues, ...salesValues, ...salesValues, ...salesValues, ...salesValues,
         ...salesValues, ...salesValues, ...salesValues, ...salesValues, ...salesValues,
-      ]),
+      ]),,
+      this.queryFirst(`
+        SELECT
+          COUNT(*)::integer AS requests,
+          COUNT(*) FILTER (WHERE o.status IN ('accepted','preparing','in_transit','delivered','completed'))::integer AS accepted,
+          COUNT(*) FILTER (WHERE o.status = 'completed')::integer AS completed,
+          COUNT(*) FILTER (WHERE o.status IN ('cancelled','rejected'))::integer AS closed_lost,
+          COUNT(*) FILTER (WHERE o.status = 'received')::integer AS awaiting_first_response,
+          COALESCE(AVG(EXTRACT(EPOCH FROM (response.first_response_at - o.created_at)))
+            FILTER (WHERE response.first_response_at IS NOT NULL), 0)::numeric AS average_first_response_seconds,
+          COALESCE(PERCENTILE_CONT(0.5) WITHIN GROUP (
+            ORDER BY EXTRACT(EPOCH FROM (response.first_response_at - o.created_at))
+          ) FILTER (WHERE response.first_response_at IS NOT NULL), 0)::numeric AS median_first_response_seconds
+        FROM public_orders o
+        LEFT JOIN (
+          SELECT order_id, MIN(created_at) AS first_response_at
+          FROM public_order_events
+          WHERE actor_type = 'admin'
+          GROUP BY order_id
+        ) response ON response.order_id = o.id
+        WHERE o.created_at >= ? AND o.created_at < ?
+      `, values)
     ]);
 
     // Procurement uses the same requested calendar range, but respects two distinct dates:
@@ -260,10 +281,29 @@ export class PostgresAnalyticsRepository {
       paidUnits: Number(salesRow?.paid_units ?? 0),
       receivableUnits: Number(salesRow?.receivable_units ?? 0),
     };
+    const onlineOrders = {
+      requests: Number(onlineOrderRow?.requests ?? 0),
+      accepted: Number(onlineOrderRow?.accepted ?? 0),
+      completed: Number(onlineOrderRow?.completed ?? 0),
+      closedLost: Number(onlineOrderRow?.closed_lost ?? 0),
+      awaitingFirstResponse: Number(onlineOrderRow?.awaiting_first_response ?? 0),
+      averageFirstResponseSeconds: Math.max(0, Number(onlineOrderRow?.average_first_response_seconds ?? 0)),
+      medianFirstResponseSeconds: Math.max(0, Number(onlineOrderRow?.median_first_response_seconds ?? 0)),
+    };
 
     return {
       range: { from: range.from, to: range.to },
       summary,
+      onlineOrders: {
+        ...onlineOrders,
+        acceptanceRate: onlineOrders.requests ? onlineOrders.accepted / onlineOrders.requests : 0,
+        completionRate: onlineOrders.requests ? onlineOrders.completed / onlineOrders.requests : 0,
+        funnel: [
+          { key: "requests", label: "Solicitudes recibidas", value: onlineOrders.requests },
+          { key: "accepted", label: "Pedidos aceptados", value: onlineOrders.accepted },
+          { key: "completed", label: "Pedidos completados", value: onlineOrders.completed },
+        ],
+      },
       procurement: {
         summary: {
           registeredOrders: Number(purchaseSummaryRow?.registered_orders ?? 0),
