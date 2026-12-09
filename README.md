@@ -1778,13 +1778,13 @@ Sobre el HEAD de código `c9a3565d272df3b150ff768dd2144c34b5c7977b`, JB Expert Q
 - Migraciones `0027` y `0031` siguen versionadas y NO aplicadas a Neon. Sin merge, deploy, escrituras R2 ni cambios a `main`.
 
 
-#### CHECKPOINT — Bloque 14 / corrección del fixture propietario de Chromium — 2026-12-09 (UTC)
+#### CHECKPOINT — Bloque 14 / diagnóstico de navegación Chromium — 2026-12-09 (UTC)
 
-- El run 48381240558, sobre el commit 6c937243a33c6e79818606de4b4f7a45a6eef7ed, terminó FAILURE exclusivamente en el paso de comparación Chromium. Contratos/migraciones, Worker dry-run y auditoría JB Expert QA: SUCCESS; auditoría independiente de dependencias: SUCCESS.
-- El log de Chromium confirma que Admin se abrió en home, con dashboard visible y sin errores JS, consola, HTTP ni requests fallidas. La prueba falló al intentar hacer clic en #admin-nav-sales, que estaba oculto por la política real de navegación por permisos.
-- Causa raíz localizada en scripts/performance-preview-server.mjs: el endpoint sintético /api/auth/me devolvía el usuario qa-owner sin el atributo isOwner: true. admin-staff-management.js depende expresamente de ese atributo para habilitar los módulos de propietario y, al faltar, ocultaba Ventas.
-- Corrección exclusivamente de QA: el fixture local sintético ahora declara isOwner: true. Se añade una regresión en tests/suppliers-procurement.test.mjs para impedir que el preview vuelva a representar al propietario como una cuenta sin privilegios.
-- No se modifican políticas RBAC, permisos de producción, navegación del Admin ni sesiones reales. La corrección no concede acceso a usuarios reales.
-- **Estado: FIX APLICADO / RECERTIFICACIÓN PENDIENTE.** Debe pasar un nuevo run integral sobre el HEAD posterior a este cambio; Bloque 14 continúa NO CERTIFICADO hasta SUCCESS.
-- Pendientes independientes del fallo Chromium: cobertura integral de auditoría de operaciones sensibles, backup/restore real verificable y reconciliación secuencial de ramas de los bloques 10–13. El registro actual de respaldos sigue siendo una bitácora manual.
-- Migraciones 0027 y 0031 siguen versionadas, NO aplicadas a Neon. Sin merge, deploy, escrituras R2 ni cambios a main.
+- El run `48381240558`, sobre `6c937243a33c6e79818606de4b4f7a45a6eef7ed`, terminó FAILURE en la comparación Chromium. Los contratos/migraciones, Worker dry-run, auditoría JB Expert QA y auditoría independiente de dependencias terminaron SUCCESS.
+- El log demuestra que el Admin abrió en `home`, dashboard y navegación visibles, sin errores JS, consola, HTTP ni solicitudes fallidas. El paso que falló fue el clic sobre `#admin-nav-sales`, que estaba oculto.
+- La inspección del código actual confirma que `scripts/performance-preview-server.mjs` responde `/api/auth/me` con `user.isOwner: true`. Por tanto, la hipótesis anterior de que faltaba `isOwner` en ese fixture no queda respaldada por el código vigente y no se considera causa raíz confirmada.
+- El fixture `adminBootstrap` tampoco incluía `canReadFinancialData`; el cliente interpreta su ausencia como `false`. Se añadió explícitamente `canReadFinancialData: true` para alinear el bootstrap sintético con la sesión propietaria. Commit: `cd35955d0f4348e58bb3b3f457cacc6d815836b6`.
+- **Esta corrección aún no está validada:** no aparece una nueva ejecución de Actions asociada al commit `cd35955d0f4348e58bb3b3f457cacc6d815836b6`. Además, `canReadFinancialData` controla elementos financieros, mientras que la visibilidad de `#admin-nav-sales` se decide en `admin-staff-management.js` usando `user.isOwner` o `sales.read`; se debe instrumentar el valor efectivo recibido por ese módulo antes de declarar resuelto el fallo.
+- **Estado: RECERTIFICACIÓN PENDIENTE / BLOQUE 14 NO CERTIFICADO.** No declarar PASS hasta que un run integral sobre el HEAD actual complete Chromium y los recorridos restantes.
+- Pendientes independientes: cobertura integral de auditoría de operaciones sensibles, backup/restore real verificable y reconciliación secuencial de las ramas de los bloques 10–13. El registro actual de respaldos es únicamente una bitácora manual.
+- Migraciones `0027` y `0031` siguen versionadas, NO aplicadas a Neon. Sin merge, deploy, escrituras R2 ni cambios a `main`.
