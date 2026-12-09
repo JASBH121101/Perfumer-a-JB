@@ -119,6 +119,7 @@ const productTypes = {
   "general-products":["physical_product","clothing","cosmetic","accessory","electronics","home_goods","footwear"]
 };
 let data = { products:[], categories:[], currencies:[], productTemplates:[], settings:{} };
+let canReadFinancialData = false;
 let customers = [];
 let customersLoaded = false;
 let customersLoadingPromise = null;
@@ -531,6 +532,8 @@ function renderStorefrontSettings() {
 async function refresh() {
   const result=await api("/api/admin/bootstrap-data");
   data=result;
+  canReadFinancialData=result.canReadFinancialData===true;
+  document.querySelectorAll("[data-financial-only]").forEach(element=>{element.hidden=!canReadFinancialData;});
   renderProducts(); renderCategories(); renderPdfFilters(); renderContactsAdmin(); renderStats(); renderInventorySummary(); renderInventoryTypeChart(); renderInventoryAudienceChart(); renderInventoryCapitalChart(); syncDashboardInsightsVisibility(); renderInventoryStockAlerts(); renderCatalogSettings(); renderCurrencySettings(); renderStorefrontSettings();
   initializeSalesForm();
   initializeOperatingExpenses();
@@ -1142,6 +1145,8 @@ function renderInventoryCapitalChart() {
   const host = $("#inventory-capital-chart");
   if (!host) return;
 
+  const card=host.closest(".inventory-capital-card");
+  if(!canReadFinancialData){host.innerHTML="";if(card)card.hidden=true;return;}
   const groups = buildInventoryCapitalByType(data.products);
   const card=host.closest(".inventory-capital-card");
   if (!groups.length) { host.innerHTML=""; if(card)card.hidden=true; return; }

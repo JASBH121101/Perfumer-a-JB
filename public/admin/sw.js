@@ -17,6 +17,8 @@ const STATIC_ASSETS=[
   "/assets/admin-date-format.js",
   "/assets/admin-public-orders.js",
   "/assets/admin-after-sales-policy.js",
+  "/assets/admin-staff-management.js",
+  "/assets/admin-security-management.js",
   "/assets/admin-customer-reviews.js",
   "/assets/admin-commerce-operations.js",
   "/assets/admin-locations.js",

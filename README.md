@@ -1960,3 +1960,13 @@ Sobre el HEAD de código `c9a3565d272df3b150ff768dd2144c34b5c7977b`, JB Expert Q
 - El checkpoint documental posterior a la ejecución no cambia código; la certificación aplica al árbol de aplicación del SHA indicado. Migraciones `0029` y `0030` siguen versionadas y **NO aplicadas a Neon**.
 - PR #246 permanece abierta/draft, `mergeable: true`; no se fusionó a ninguna rama protegida, no hubo deploy ni escrituras en Neon/R2, y no se modificó `main`.
 - **Estado final: BLOQUE 13 CERRADO Y CERTIFICADO en la secuencia 10→11→12→13.**
+
+
+#### CHECKPOINT — Integración secuencial Bloque 14 sobre B13 certificado — 2026-12-09 (UTC)
+
+- Rama de integración: `feature/tienda-jb-block-14-sequential-integration`, creada desde la secuencia B13 certificada. B13 quedó certificado sobre el árbol 10→11→12→13, SHA de código `669eac21fd77817bc953786a02292998dbe2fe16`, JB Expert QA run `48404387861` SUCCESS.
+- Se portaron al árbol secuencial los módulos RBAC y seguridad: dominios `admin-rbac` y `admin-access-control`, repositorios de personal y auditoría, endpoints de colaboradores/roles, auditoría de seguridad y filtros de datos financieros por sesión. Se integraron las vistas de Equipo y permisos y Registro de seguridad, y se añadieron ambos módulos al precache PWA.
+- Se conservaron en la rama destino los endpoints y módulos de combos/posventa del B12 y sucursales/bodegas/transferencias del B13. La ruta de RBAC ahora clasifica también combos y posventa; no se deja ese espacio de rutas en el permiso genérico.
+- Migración `0027_admin_roles_permissions_audit.sql` reconciliada con los índices adicionales de la rama de personal; migración `0031_admin_rbac_audit.sql` es aditiva y no recrea tablas RBAC.
+- **Estado B14: integración en curso, NO CERTIFICADO.** Falta validar el árbol completo con JB Expert QA y completar la matriz negativa de permisos/auditoría. La bitácora de respaldos actual sigue siendo manual; no crea snapshots ni restaura datos. No se afirma respaldo/restauración real.
+- Migraciones `0027` y `0031` permanecen versionadas y **NO aplicadas a Neon**. Sin merge a `main`, deploy, escrituras Neon/R2 ni cambios de secrets/bindings.
