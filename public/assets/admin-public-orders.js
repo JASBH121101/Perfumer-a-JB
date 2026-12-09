@@ -47,6 +47,7 @@ let currentOrderId = null;
 let currentOrder = null;
 let currentReservation = null;
 let currentDelivery = null;
+let currentPayments = null;
 let orders = [];
 let loading = false;
 
@@ -82,6 +83,120 @@ function formatMoney(minor, currencyCode = "NIO", minorUnit = 2) {
 function statusBadge(status) {
   return node("span", "public-order-status", STATUS_LABELS[status] || status || "Sin estado");
 }
+function escapeHtml(value) {
+  return String(value ?? "").replace(/[&<>"']/gu, character => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+  })[character]);
+}
+const PAYMENT_METHOD_LABELS = Object.freeze({
+  cash: "Efectivo", transfer: "Transferencia", card: "Tarjeta", other: "Otro",
+});
+function printPaymentReceipt(payment, order) {
+  const popup = window.open("", "_blank", "width=720,height=850");
+  if (!popup) {
+    setMessage("El navegador bloqueó el comprobante. Permití ventanas emergentes para imprimirlo.", "error");
+    return;
+  }
+  const itemRows = (order.items || []).map(item =>
+    "<tr><td>" + escapeHtml(item.productName) + "</td><td>" + Number(item.quantity) +
+    "</td><td>" + escapeHtml(formatMoney(item.lineTotalMinor, item.currencyCode, item.minorUnit)) + "</td></tr>"
+  ).join("");
+  const address = order.customer?.address || "No aplica";
+  const html = '<!doctype html><html lang="es-NI"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
+    '<title>Comprobante ' + escapeHtml(payment.receiptReference) + '</title>' +
+    '<style>body{font:15px/1.5 Arial,sans-serif;color:#222;max-width:720px;margin:32px auto;padding:24px}h1{font-size:24px}h2{font-size:17px;margin-top:26px}small{color:#666}table{width:100%;border-collapse:collapse;margin:12px 0}th,td{text-align:left;padding:9px 6px;border-bottom:1px solid #ddd}.total{font-size:20px;font-weight:700;margin-top:20px}.muted{color:#666}@media print{body{margin:0;padding:0}button{display:none}}</style></head><body>' +
+    '<h1>Perfumería JB</h1><p class="muted">Comprobante de pago</p>' +
+    '<h2>' + escapeHtml(payment.receiptReference) + '</h2>' +
+    '<p>Pedido: <strong>' + escapeHtml(order.reference) + '</strong><br>Fecha: ' + escapeHtml(formatDate(payment.receivedAt)) +
+    '<br>Cliente: ' + escapeHtml(order.customer?.name || "No registrado") +
+    '<br>Dirección: ' + escapeHtml(address) + '</p>' +
+    '<h2>Detalle del pedido</h2><table><thead><tr><th>Producto</th><th>Cant.</th><th>Total</th></tr></thead><tbody>' + itemRows + '</tbody></table>' +
+    '<p>Método: ' + escapeHtml(PAYMENT_METHOD_LABELS[payment.paymentMethod] || payment.paymentMethod) +
+    '<br>Referencia: ' + escapeHtml(payment.reference || "No registrada") + '</p>' +
+    '<p class="total">Pago recibido: ' + escapeHtml(formatMoney(payment.amountMinor, payment.currencyCode, order.minorUnit)) + '</p>' +
+    '<p class="muted">Este comprobante acredita únicamente el importe recibido que figura en este documento.</p>' +
+    '<button onclick="window.print()">Imprimir / Guardar PDF</button></body></html>';
+  popup.opener = null;
+  popup.document.open();
+  popup.document.write(html);
+  popup.document.close();
+}
+function renderPayments(order, paymentData) {
+  const section = node("section", "public-order-payments");
+  section.append(node("h4", "", "Pagos y comprobantes"));
+  const summary = paymentData?.summary;
+  if (!summary) {
+    section.append(node("p", "muted", "La función de pagos requiere que la migración 0025 esté instalada en el entorno de pruebas."));
+    return section;
+  }
+  const summaryGrid = node("div", "public-order-payment-summary");
+  summaryGrid.append(
+    renderInfoCard("Total por cobrar", [formatMoney(summary.totalDueMinor, summary.currencyCode, summary.minorUnit)]),
+    renderInfoCard("Pagado", [formatMoney(summary.paidMinor, summary.currencyCode, summary.minorUnit)]),
+    renderInfoCard("Saldo pendiente", [formatMoney(summary.balanceMinor, summary.currencyCode, summary.minorUnit)]),
+  );
+  section.append(summaryGrid);
+  const history = node("div", "public-order-payment-history");
+  const payments = Array.isArray(paymentData.payments) ? paymentData.payments : [];
+  if (!payments.length) history.append(node("p", "muted", "Todavía no se registran pagos."));
+  for (const payment of payments) {
+    const entry = node("article", "public-order-payment-item");
+    const detail = node("div");
+    detail.append(node("strong", "", formatMoney(payment.amountMinor, payment.currencyCode, summary.minorUnit)));
+    detail.append(node("small", "", (PAYMENT_METHOD_LABELS[payment.paymentMethod] || payment.paymentMethod) +
+      " · " + formatDate(payment.receivedAt) + " · " + payment.receiptReference));
+    if (payment.reference) detail.append(node("small", "", "Referencia: " + payment.reference));
+    if (payment.note) detail.append(node("small", "", payment.note));
+    entry.append(detail);
+    if (payment.status === "received") {
+      const receipt = node("button", "button button-outline", "Comprobante");
+      receipt.type = "button";
+      receipt.dataset.paymentReceipt = payment.id;
+      entry.append(receipt);
+    } else {
+      entry.append(node("small", "muted", "Anulado: " + (payment.voidReason || "Sin motivo")));
+    }
+    history.append(entry);
+  }
+  section.append(history);
+  if (summary.balanceMinor > 0 && ["accepted", "preparing", "in_transit", "delivered", "completed"].includes(order.status)) {
+    const form = node("form", "public-order-payment-form");
+    form.id = "public-order-payment-form";
+    const amountLabel = node("label", "", "Importe recibido");
+    const amount = node("input");
+    amount.name = "amount";
+    amount.type = "number";
+    amount.required = true;
+    amount.min = String(1 / (10 ** summary.minorUnit));
+    amount.step = String(1 / (10 ** summary.minorUnit));
+    amount.max = String(summary.balanceMinor / (10 ** summary.minorUnit));
+    amount.inputMode = "decimal";
+    amountLabel.append(amount);
+    const methodLabel = node("label", "", "Método de pago");
+    const method = node("select");
+    method.name = "paymentMethod";
+    method.required = true;
+    for (const [value, label] of Object.entries(PAYMENT_METHOD_LABELS)) appendSelectOption(method, value, label);
+    methodLabel.append(method);
+    const referenceLabel = node("label", "", "Referencia externa (opcional)");
+    const reference = node("input");
+    reference.name = "reference";
+    reference.maxLength = 120;
+    referenceLabel.append(reference);
+    const noteLabel = node("label", "", "Nota interna (opcional)");
+    const note = node("textarea");
+    note.name = "note";
+    note.maxLength = 500;
+    note.rows = 2;
+    noteLabel.append(note);
+    const submit = node("button", "button button-dark", "Registrar pago");
+    submit.type = "submit";
+    form.append(amountLabel, methodLabel, referenceLabel, noteLabel, submit);
+    section.append(form);
+  }
+  return section;
+}
+
 function apiPath(path) {
   return String(path).replace(/^\/api\//u, "");
 }
@@ -403,6 +518,7 @@ function renderDetail(order, reservation, delivery) {
   }
   const detailGrid = node("div", "public-order-detail-grid");
   detailGrid.append(customerCard, renderReservation(reservation));
+  host.append(renderPayments(order, currentPayments));
   host.append(detailGrid);
 
   const itemsSection = node("section", "public-order-items");
@@ -481,6 +597,12 @@ async function loadOrder(orderId) {
   currentReservation = result.reservation || null;
   currentDelivery = result.delivery || null;
   await deliverySettings.load();
+  try {
+    currentPayments = await adminApi("/api/admin/public-orders/" + encodeURIComponent(orderId) + "/payments");
+  } catch (error) {
+    currentPayments = null;
+    if (error?.status !== 404) throw error;
+  }
   renderDetail(currentOrder, currentReservation, currentDelivery);
   renderList();
   setMessage("");
@@ -505,6 +627,7 @@ async function loadOrders({ keepSelection = true } = {}) {
       currentOrder = null;
       currentReservation = null;
       currentDelivery = null;
+      currentPayments = null;
       renderDetail(null, null, null);
       setMessage("");
     }
@@ -545,6 +668,12 @@ async function transitionOrder(form) {
 }
 
 panel?.addEventListener("click", async event => {
+  const receiptButton = event.target.closest("[data-payment-receipt]");
+  if (receiptButton && currentOrder) {
+    const payment = (currentPayments?.payments || []).find(item => item.id === receiptButton.dataset.paymentReceipt);
+    if (payment) printPaymentReceipt(payment, currentOrder);
+    return;
+  }
   const orderButton = event.target.closest("[data-order-id]");
   if (orderButton) {
     try { await loadOrder(orderButton.dataset.orderId); }
@@ -569,6 +698,32 @@ panel?.addEventListener("click", async event => {
   }
 });
 panel?.addEventListener("submit", async event => {
+  if (event.target.id === "public-order-payment-form") {
+    event.preventDefault();
+    const form = event.target;
+    const data = new FormData(form);
+    const amount = Number(data.get("amount"));
+    const minorUnit = Number(currentPayments?.summary?.minorUnit ?? 2);
+    const amountMinor = Math.round(amount * (10 ** minorUnit));
+    const button = form.querySelector('button[type="submit"]');
+    if (button) button.disabled = true;
+    try {
+      if (!Number.isSafeInteger(amountMinor) || amountMinor <= 0) throw new Error("Ingresá un importe válido.");
+      await adminApi("/api/admin/public-orders/" + encodeURIComponent(currentOrderId) + "/payments", {
+        method: "POST",
+        body: JSON.stringify({
+          amountMinor,
+          paymentMethod: String(data.get("paymentMethod") || ""),
+          reference: String(data.get("reference") || "").trim(),
+          note: String(data.get("note") || "").trim(),
+        }),
+      });
+      setMessage("Pago registrado y comprobante generado.", "success");
+      await loadOrder(currentOrderId);
+    } catch (error) {
+      setMessage(error?.message || "No se pudo registrar el pago.", "error");
+    } finally { if (button) button.disabled = false; }
+  }
   if (event.target.id === "public-order-status-form") {
     event.preventDefault();
     const button = event.target.querySelector('button[type="submit"]');
