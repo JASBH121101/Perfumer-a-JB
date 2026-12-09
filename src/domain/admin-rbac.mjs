@@ -81,7 +81,7 @@ export function hasAdminPermission(session, permission) {
 
 const ROUTE_AREAS = Object.freeze([
   [/^\/api\/admin\/analytics(?:\/|$)/u, "analytics"],
-  [/^\/api\/admin\/(?:public-orders|order-deliveries|delivery-zones|delivery-carriers|deliveries|after-sales-policy)(?:\/|$)/u, "orders"],
+  [/^\/api\/admin\/(?:public-orders|order-deliveries|deliveries)(?:\/|$)/u, "orders"],
   [/^\/api\/admin\/(?:payments\/reconciliation|finance\/reconciliation)(?:\/|$)/u, "sales"],
   [/^\/api\/admin\/(?:products|categories|catalog|catalog-settings|photos|product-templates)(?:\/|$)/u, "catalog"],
   [/^\/api\/admin\/(?:stock|stock-movements|inventory|inventory-reservations)(?:\/|$)/u, "inventory"],
@@ -96,6 +96,12 @@ export function permissionForAdminRoute(pathname, method = "GET") {
   if (/^\/api\/admin\/public-orders\/[^/]+\/payments$/u.test(path) ||
       /^\/api\/admin\/payments\/reconciliation$/u.test(path)) {
     return "sales." + (String(method).toUpperCase() === "GET" ? "read" : "write");
+  }
+  if (/^\/api\/admin\/after-sales-policy(?:\/|$)/u.test(path)) {
+    return "settings." + (String(method).toUpperCase() === "GET" ? "read" : "write");
+  }
+  if (/^\/api\/admin\/(?:delivery-zones|delivery-carriers)(?:\/|$)/u.test(path)) {
+    return String(method).toUpperCase() === "GET" ? "orders.read" : "settings.write";
   }
   if (/^\/api\/admin\/(?:staff|roles|audit)(?:\/|$)/u.test(path)) return "staff.manage";
   const area = ROUTE_AREAS.find(([pattern]) => pattern.test(path))?.[1];
