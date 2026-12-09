@@ -83,12 +83,12 @@ const ROUTE_AREAS = Object.freeze([
   [/^\/api\/admin\/analytics(?:\/|$)/u, "analytics"],
   [/^\/api\/admin\/(?:public-orders|order-deliveries|delivery-zones|delivery-carriers|deliveries|after-sales-policy)(?:\/|$)/u, "orders"],
   [/^\/api\/admin\/(?:payments\/reconciliation|finance\/reconciliation)(?:\/|$)/u, "sales"],
-  [/^\/api\/admin\/(?:products|categories|catalog|photos|product-templates)(?:\/|$)/u, "catalog"],
+  [/^\/api\/admin\/(?:products|categories|catalog|catalog-settings|photos|product-templates)(?:\/|$)/u, "catalog"],
   [/^\/api\/admin\/(?:stock|stock-movements|inventory|inventory-reservations)(?:\/|$)/u, "inventory"],
   [/^\/api\/admin\/(?:credits|customers|sales\/orders|sales\/credit-summary)(?:\/|$)/u, "credits"],
   [/^\/api\/admin\/(?:sales|operating-expenses|expenses|cash-register)(?:\/|$)/u, "sales"],
   [/^\/api\/admin\/(?:suppliers|purchases)(?:\/|$)/u, "inventory"],
-  [/^\/api\/admin\/(?:settings|currencies|currency-settings|storefront-settings|catalog-settings|contacts)(?:\/|$)/u, "settings"],
+  [/^\/api\/admin\/(?:settings|currencies|currency-settings|storefront-settings|contacts)(?:\/|$)/u, "settings"],
 ]);
 
 export function permissionForAdminRoute(pathname, method = "GET") {
