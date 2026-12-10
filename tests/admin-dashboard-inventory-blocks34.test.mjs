@@ -75,8 +75,8 @@ test("Blocks 3 and 4 compact details, search controls and product identity on mo
 });
 
 test("Admin asset URLs and PWA shell cache point to the new dashboard/inventory block", () => {
-  assert.match(html, /admin-mobile-pwa\.css\?v=20261209-block13-locations-v1/u);
-  assert.match(html, /admin-v2\.js\?v=20261208-admin-orders-session-event-v1/u);
+  assert.match(html, /admin-mobile-pwa\.css\?v=20261210-maison-jb-brand-identity-v1/u);
+  assert.match(html, /admin-v2\.js\?v=20261210-maison-jb-brand-identity-v1/u);
   assert.match(worker, /perfumeria-jb-admin-shell-v81/u);
 });
 
