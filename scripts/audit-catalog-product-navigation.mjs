@@ -36,7 +36,8 @@ const products = [
     categoryName: "Perfumes", catalogCategoryId: perfumeCategory.id, availability: "available",
     prices: [{ amount: 800, currency: "NIO" }], images: [],
     attributes: {
-      classification: "Inspiración", inspiredBy: "Amber Oud Gold Edition", inspiredBrand: "Orientica",
+      classification: "Inspiración", commercialFamily: "Árabe",
+      inspiredBy: "Amber Oud Gold Edition", inspiredBrand: "Orientica",
       concentration: "EDP", volumeMl: 100, audience: "Unisex", olfactoryFamily: "Amaderada",
       topNotes: "Bergamota y cítricos", heartNotes: "Rosa y jazmín", baseNotes: "Ámbar y vainilla",
     },
@@ -47,7 +48,7 @@ const products = [
     description: "Fragancia sintética para pruebas de catálogo.", status: "published",
     isFeatured: false, sortOrder: 1, productType: "body_mist", categoryName: "Body mist",
     catalogCategoryId: bodyMistCategory.id, availability: "on_order", prices: [{ amount: 750, currency: "NIO" }],
-    images: [], attributes: { classification: "Inspiración", concentration: "EDP", volumeMl: 100, audience: "Femenino" },
+    images: [], attributes: { classification: "Inspiración", commercialFamily: "Diseñador", concentration: "EDP", volumeMl: 100, audience: "Femenino" },
     tags: ["QA"],
   },
   {
@@ -57,7 +58,8 @@ const products = [
     categoryName: "Perfumes", catalogCategoryId: category.id, availability: "out_of_stock",
     prices: [{ amount: 700, currency: "NIO" }], images: [],
     attributes: {
-      classification: "Inspiración", concentration: "EDT", volumeMl: 100, audience: "Unisex",
+      classification: "Inspiración", commercialFamily: "Árabe",
+      concentration: "EDT", volumeMl: 100, audience: "Unisex",
       olfactoryFamily: "Amaderada", topNotes: "Cítricos", heartNotes: "Maderas", baseNotes: "Ámbar",
     },
     tags: ["QA"],
@@ -99,11 +101,16 @@ const jsonHeaders = {
 const listResponse = (page, url) => {
   const requestedProductType = url.searchParams.get("productType") || "";
   const requestedClassification = url.searchParams.get("classification") || "";
+  const requestedFamily = url.searchParams.get("family") || "";
   const availableProductTypes = [
     { id: "perfumes", label: "Fragancias / Perfumes", count: 2 },
     { id: "body-mist", label: "Body mist", count: 1 },
   ];
   const availableClassifications = [inspirationClassification];
+  const availableFamilies = [
+    { id: "family:arabe", label: "Árabe", count: 2 },
+    { id: "family:disenador", label: "Diseñador", count: 1 },
+  ];
   return {
     success: true,
     page,
@@ -118,6 +125,8 @@ const listResponse = (page, url) => {
     classifications: availableClassifications,
     selectedClassification: availableClassifications.some(item => item.id === requestedClassification)
       ? requestedClassification : "",
+    families: availableFamilies,
+    selectedFamily: availableFamilies.some(item => item.id === requestedFamily) ? requestedFamily : "",
     collections: [],
     contacts: [],
     storefront: {},
@@ -238,16 +247,20 @@ try {
       Boolean(typeNav?.querySelector('[data-product-type="body-mist"]')) &&
       Boolean(classificationNav?.querySelector('[data-classification="classification:inspiracion"]')) &&
       !classificationNav?.querySelector('[data-classification="classification:original"]') &&
+      document.querySelectorAll("#family-navigation [data-family]").length === 2 &&
+      Boolean(document.querySelector('#family-navigation [data-family="family:arabe"]')) &&
       departmentNav?.hidden === true;
   }, null, { timeout: 10000 });
   check(
     await page.locator("#product-type-navigation [data-product-type]").count() === 2 &&
     await page.locator("#classification-navigation [data-classification]").count() === 1 &&
+    await page.locator("#family-navigation [data-family]").count() === 2 &&
     await page.locator("#department-navigation").evaluate(element => element.hidden),
     "Only published product facets appear; one department and unavailable Originales stay hidden",
     {
       productTypes: await page.locator("#product-type-navigation").innerText(),
       classifications: await page.locator("#classification-navigation").innerText(),
+      families: await page.locator("#family-navigation").innerText(),
       departmentHidden: await page.locator("#department-navigation").evaluate(element => element.hidden),
     },
   );
@@ -267,6 +280,18 @@ try {
   }, null, { timeout: 5000 });
   await page.waitForFunction(() =>
     document.querySelector('#classification-navigation [data-classification="classification:inspiracion"]')?.getAttribute("aria-pressed") === "true",
+    null,
+    { timeout: 5000 },
+  );
+  await page.locator('#family-navigation [data-family="family:arabe"]').click();
+  await page.waitForFunction(() => {
+    const url = new URL(location.href);
+    return url.searchParams.get("tipo") === "perfumes" &&
+      url.searchParams.get("clasificacion") === "classification:inspiracion" &&
+      url.searchParams.get("familia") === "family:arabe";
+  }, null, { timeout: 5000 });
+  await page.waitForFunction(() =>
+    document.querySelector('#family-navigation [data-family="family:arabe"]')?.getAttribute("aria-pressed") === "true",
     null,
     { timeout: 5000 },
   );
@@ -294,9 +319,10 @@ try {
     productUrl.searchParams.get("q") === "ambar" &&
     productUrl.searchParams.get("tipo") === "perfumes" &&
     productUrl.searchParams.get("clasificacion") === "classification:inspiracion" &&
+    productUrl.searchParams.get("familia") === "family:arabe" &&
     productUrl.searchParams.get("page") === "2" &&
     productUrl.searchParams.get("producto") === "sold-out-fragrance",
-    "Product URL preserves search, product type, classification and pagination context",
+    "Product URL preserves search, product type, classification, family and pagination context",
     { url: productUrl.href },
   );
 
@@ -365,6 +391,7 @@ try {
     query: document.querySelector("#search")?.value,
     productTypeSelected: document.querySelector('#product-type-navigation [data-product-type="perfumes"]')?.getAttribute("aria-pressed"),
     classificationSelected: document.querySelector('#classification-navigation [data-classification="classification:inspiracion"]')?.getAttribute("aria-pressed"),
+    familySelected: document.querySelector('#family-navigation [data-family="family:arabe"]')?.getAttribute("aria-pressed"),
     label: document.querySelector("#page-label")?.textContent,
     scrollY: window.scrollY,
     url: location.href,
@@ -373,10 +400,11 @@ try {
     restoredCatalog.query === "ambar" &&
     restoredCatalog.productTypeSelected === "true" &&
     restoredCatalog.classificationSelected === "true" &&
+    restoredCatalog.familySelected === "true" &&
     restoredCatalog.label.includes("Página 2 de 2") &&
     !new URL(restoredCatalog.url).searchParams.has("producto") &&
     Math.abs(restoredCatalog.scrollY - catalogScrollY) <= 3,
-    "Back to catalog restores search, product type, classification, page and scroll position",
+    "Back to catalog restores search, product type, classification, family, page and scroll position",
     restoredCatalog,
   );
 
@@ -386,16 +414,19 @@ try {
   const previousSearch = await page.locator("#search").inputValue();
   const previousProductType = await page.locator('#product-type-navigation [data-product-type="perfumes"]').getAttribute("aria-pressed");
   const previousClassification = await page.locator('#classification-navigation [data-classification="classification:inspiracion"]').getAttribute("aria-pressed");
+  const previousFamily = await page.locator('#family-navigation [data-family="family:arabe"]').getAttribute("aria-pressed");
   check(
     previousCatalogUrl.searchParams.get("q") === "ambar" &&
     previousCatalogUrl.searchParams.get("tipo") === "perfumes" &&
     previousCatalogUrl.searchParams.get("clasificacion") === "classification:inspiracion" &&
+    previousCatalogUrl.searchParams.get("familia") === "family:arabe" &&
     !previousCatalogUrl.searchParams.has("page") &&
     previousSearch === "ambar" &&
     previousProductType === "true" &&
-    previousClassification === "true",
+    previousClassification === "true" &&
+    previousFamily === "true",
     "Browser back restores the previous filtered catalog entry",
-    { url: previousCatalogUrl.href, previousSearch, previousProductType, previousClassification },
+    { url: previousCatalogUrl.href, previousSearch, previousProductType, previousClassification, previousFamily },
   );
 
   await page.goForward();
@@ -430,6 +461,7 @@ try {
   directUrl.searchParams.set("q", "ambar");
   directUrl.searchParams.set("tipo", "perfumes");
   directUrl.searchParams.set("clasificacion", "classification:inspiracion");
+  directUrl.searchParams.set("familia", "family:arabe");
   directUrl.searchParams.set("page", "2");
   directUrl.searchParams.set("producto", "sold-out-fragrance");
   await page.goto(directUrl.href, { waitUntil: "domcontentloaded", timeout: 30000 });
@@ -457,6 +489,7 @@ try {
     new URL(page.url()).searchParams.get("q") === "ambar" &&
     new URL(page.url()).searchParams.get("tipo") === "perfumes" &&
     new URL(page.url()).searchParams.get("clasificacion") === "classification:inspiracion" &&
+    new URL(page.url()).searchParams.get("familia") === "family:arabe" &&
     new URL(page.url()).searchParams.get("page") === "2",
     "Closing a direct product link returns to the filtered catalog instead of leaving the site",
     { url: page.url() },
