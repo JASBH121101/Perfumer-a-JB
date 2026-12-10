@@ -95,9 +95,9 @@ test("Postgres public catalog applies search, facets, ordering and pagination in
   ]);
   assert.equal(result.selectedClassification, "inspiracion");
   assert.deepEqual(result.segments, [
+    { id: "family:arabe", label: "Árabe", count: 2 },
     { id: "classification:inspiracion", label: "Inspiraciones", count: 4 },
-    { id: "classification:original", label: "Originales", count: 2 },
-  ]);
+  ], "legacy family segments remain compatible; the separate classifications facet above carries Originales");
   assert.equal(result.selectedSegment, "classification:inspiracion");
 
   const countCall = database.calls.find(call => call.kind === "first" && call.sql.includes("COUNT(*)"));
