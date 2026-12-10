@@ -264,7 +264,7 @@ test("PDF uses full-width product cards and readable olfactory detail columns", 
   assert.match(html, /\.product-card\{grid-template-columns:minmax\(50mm,34%\) minmax\(0,1fr\);gap:10px;padding:6px 8px;align-items:center\}/u);
   assert.match(html, /\.product-visual\{position:relative;display:block;min-width:0;width:100%;height:40mm;min-height:40mm;padding:0;border:0;overflow:hidden/u);
   assert.match(html, /data-product-image-frame="true"[^>]*loading="eager" decoding="async"/u);
-  assert.ok(html.includes("body.pdf-template-editorial .product-copy .inspiration{color:#674820}"));
+  assert.ok(html.includes("body.pdf-template-editorial .product-copy .inspiration{color:#5A0D1C}"));
   assert.match(html, /\.product-notes\{display:grid;gap:2px;margin:5px 0 0/u);
   assert.match(html, /\.product-specs\{display:flex;align-items:center;gap:4px;flex-wrap:wrap/u);
   assert.match(html, /\.product-notes div\{display:grid;grid-template-columns:48px minmax\(0,1fr\)/u);
@@ -468,7 +468,7 @@ test("PDF escapes product descriptions and filter descriptions in generated HTML
 test("storefront and Admin reference fresh cache-busted performance assets", () => {
   const storefront = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
   const admin = readFileSync(new URL("../public/admin/index.html", import.meta.url), "utf8");
-  assert.ok(storefront.includes("styles.css?v=20261210-maison-jb-master-logo-v2"));
+  assert.ok(storefront.includes("styles.css?v=20261210-maison-jb-brand-colors-v1"));
   assert.ok(storefront.includes("store.js?v=20261210-maison-jb-detail-skeleton-v1"));
   assert.match(admin, /styles\.css\?v=\d{8}-[a-z0-9-]+/u);
   assert.match(admin, /admin-v2\.js\?v=\d{8}-[a-z0-9-]+/u);

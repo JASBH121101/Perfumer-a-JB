@@ -12,8 +12,8 @@ test("PDF template registry defaults to the approved luxury-dark design", () => 
   const design = resolvePdfDesign();
   assert.equal(design.templateId, "luxury");
   assert.equal(design.templateName, "Luxury");
-  assert.equal(design.accent, "#D8C59A");
-  assert.equal(design.paper, "#151412");
+  assert.equal(design.accent, "#D4AF37");
+  assert.equal(design.paper, "#1E1E1E");
   assert.equal(design.campaignId, "none");
   assert.equal(design.watermark.enabled, false);
   assert.equal(design.watermark.includeLogo, false);
@@ -96,22 +96,22 @@ test("PDF templates have separate composition rules, including Minimalista", () 
     assert.match(html, new RegExp("pdf-template-" + template.id, "u"));
   }
   assert.ok(admin.includes('<option value="minimal">Minimalista — limpio y esencial</option>'));
-  assert.ok(pdf.includes("body.pdf-template-luxury .product-card{background:#211d18"));
+  assert.ok(pdf.includes("body.pdf-template-luxury .product-card{background:#1E1E1E"));
   assert.ok(pdf.includes("body.pdf-template-minimal .product-card{border:0"));
   assert.ok(pdf.includes("body.pdf-template-editorial .product-notes{grid-template-columns:repeat(3"));
   assert.ok(pdf.includes("body.pdf-template-modern .product-card{background:#f2f7f5"));
   assert.ok(pdf.includes("body.pdf-template-modern .section-title{color:var(--campaign-deep)"), "Modern section headings use the campaign deep tone for readable contrast");
-  assert.ok(pdf.includes("body.pdf-template-luxury .footer-note{color:#cfc3ae"));
+  assert.ok(pdf.includes("body.pdf-template-luxury .footer-note{color:#F6F2E9"));
   assert.ok(pdf.includes("body.pdf-template-minimal .footer{border-color:#ececec;color:#666"), "Minimal footer text keeps WCAG AA contrast on the template background");
 });
 
 test("The category-neutral JB emblem is the PDF header asset", () => {
   const logo = readFileSync(new URL("../public/assets/logo-jb-mark.svg", import.meta.url), "utf8");
   const admin = readFileSync(new URL("../public/assets/admin-v2.js", import.meta.url), "utf8");
-  assert.match(logo, /<title id="title">Emblema JB<\/title>/u);
-  assert.match(logo, /Monograma JB en dorado champaña/u);
-  assert.match(logo, />JB<\/text>/u);
-  assert.doesNotMatch(logo, /PERFUMERÍA JB|®/u);
+  assert.match(logo, /viewBox="0 0 1712 1843"/u);
+  assert.match(logo, /fill="#D4AF37"/u);
+  assert.match(logo, /<path d="/u);
+  assert.doesNotMatch(logo, /<circle|<rect|<text|PERFUMERÍA JB|®/u);
   assert.match(admin, /new URL\("\/assets\/logo-jb-mark\.svg", location\.origin\)/u);
   assert.match(admin, /logoUrl: officialLogoUrl/u);
   assert.doesNotMatch(admin, /logo-perfumeria-jb\.svg/u);
@@ -211,7 +211,7 @@ test("Admin exposes the PDF design selector and applies it to both preview and g
   const styles = readFileSync(new URL("../public/assets/styles.css", import.meta.url), "utf8");
   const serviceWorker = readFileSync(new URL("../public/admin/sw.js", import.meta.url), "utf8");
   const adminScript = script;
-  assert.match(serviceWorker, /perfumeria-jb-admin-shell-v80/u, "Admin shell cache rotates with the JB emblem and luxury-dark presentation");
+  assert.match(serviceWorker, /perfumeria-jb-admin-shell-v81/u, "Admin shell cache rotates with the JB emblem and luxury-dark presentation");
   assert.doesNotMatch(serviceWorker, /perfumeria-jb-admin-shell-v32/u, "Old shell cache must not remain active");
   assert.doesNotMatch(serviceWorker, /perfumeria-jb-admin-shell-v34/u, "Previous shell cache must be invalidated for watermark legibility updates");
   assert.ok(serviceWorker.includes("request.mode") && serviceWorker.includes("fetch(request)"), "Admin HTML must remain network-only to avoid stale UI");
