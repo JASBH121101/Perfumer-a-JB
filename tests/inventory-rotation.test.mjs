@@ -29,7 +29,7 @@ test("invalid period produces an explicit insufficient-history status", () => {
   assert.equal(calculateInventoryRotationMetrics({ unitsSold: -2, averageStockUnits: Number.NaN }).status, "no_stock");
 });
 test("repository uses auditable movement snapshots and only stock-deducted sales", () => {
-  assert.match(repository, /async getInventoryRotation/u);
+  assert.match(repository, /async function getInventoryRotation/u);
   assert.match(repository, /LEAD\(point_at, 1/u);
   assert.match(repository, /quantity_after/u);
   assert.match(repository, /stock_deducted = 1/u);
