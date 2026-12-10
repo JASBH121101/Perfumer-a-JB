@@ -205,9 +205,9 @@ try {
 
   await page.locator("#search").fill("ambar");
   await page.waitForFunction(() => new URL(location.href).searchParams.get("q") === "ambar", null, { timeout: 5000 });
-  await page.waitForFunction(() => Boolean(document.querySelector('#segment-filter option[value="family:arabe"]')), null, { timeout: 10000 });
+  await page.waitForFunction(() => Boolean(document.querySelector('#segment-filter button[data-segment="family:arabe"]')), null, { timeout: 10000 });
   await page.waitForTimeout(300);
-  await page.locator("#segment-filter").selectOption(collection.id);
+  await page.locator('#segment-filter button[data-segment="'+collection.id+'"]').click();
   await page.waitForFunction(() => {
     const url = new URL(location.href);
     return url.searchParams.get("q") === "ambar" && url.searchParams.get("coleccion") === "family:arabe";
@@ -304,7 +304,7 @@ try {
 
   const restoredCatalog = await page.evaluate(() => ({
     query: document.querySelector("#search")?.value,
-    segment: document.querySelector("#segment-filter")?.value,
+    segment: document.querySelector('#segment-filter button[aria-pressed="true"]')?.dataset.segment ?? "",
     label: document.querySelector("#page-label")?.textContent,
     scrollY: window.scrollY,
     url: location.href,
@@ -323,7 +323,7 @@ try {
   await page.waitForFunction(() => document.querySelector("#page-label")?.textContent?.includes("Página 1 de 2"), null, { timeout: 10000 });
   const previousCatalogUrl = new URL(page.url());
   const previousSearch = await page.locator("#search").inputValue();
-  const previousSegment = await page.locator("#segment-filter").inputValue();
+  const previousSegment = await page.locator('#segment-filter button[aria-pressed="true"]').getAttribute("data-segment");
   check(
     previousCatalogUrl.searchParams.get("q") === "ambar" &&
     previousCatalogUrl.searchParams.get("coleccion") === "family:arabe" &&
