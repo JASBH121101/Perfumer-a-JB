@@ -9,6 +9,38 @@
 
 Corregir la clasificación y la navegación del catálogo público para que los filtros representen dimensiones comerciales distintas, solo aparezcan cuando existan productos publicados que los respalden y funcionen de forma combinable. No convertir las inspiraciones en un tipo de producto independiente: una inspiración sigue siendo una fragancia/perfume.
 
+## ACTUALIZACIÓN DE IMPLEMENTACIÓN — FILTROS Y NAVEGACIÓN — 2026-12-10
+
+**Estado actual:** cambios de Bloques A y B implementados en la rama de corrección; Bloque C y certificación aún pendientes. Esta implementación no está fusionada ni desplegada.
+
+### Cambios funcionales preparados
+
+- El repositorio PostgreSQL expone facetas independientes para tipo de plantilla y clasificación comercial a partir del conjunto de productos activos/publicados y categorías activas.
+- Los tipos se derivan de `template_category_id`: `perfumes` se etiqueta **Fragancias/Perfumes**; se admiten `body-mist`, `sets`, `decants` y plantillas adicionales activas.
+- La clasificación pública se limita a **Inspiraciones** y **Originales**, derivada de `attributes_json.classification`. Las inspiraciones permanecen dentro del tipo Fragancias/Perfumes. Originales no se ofrece si no hay productos originales publicados.
+- Los filtros se combinan: cada faceta reduce las opciones de la otra; búsqueda, disponibilidad, paginación y filtros heredados permanecen en la consulta.
+- El Site Engine de respaldo reproduce la misma separación; el identificador interno de plantilla se elimina de las fichas/productos públicos después de calcular las facetas.
+- El Worker acepta los parámetros independientes `productType`/`tipo` y `classification`/`clasificacion`. La ruta compartible del catálogo conserva ambos filtros al navegar y al usar Atrás/Adelante.
+- La navegación pública ahora tiene filas separadas para departamentos, tipo de producto y clasificación. Los departamentos se ocultan si hay cero o un solo departamento con productos públicos. Las filas de tipo/clasificación solo se muestran si hay opciones y no agregan «Todos» cuando solo existe una.
+- Los selectores antiguos de categoría y segmento permanecen ocultos en la interfaz, con compatibilidad de lectura para los enlaces existentes. La fila de colecciones queda reservada a las colecciones curadas.
+- Los chips activos usan borgoña `#5A0D1C` con texto marfil `#F6F2E9`; los inactivos usan fondo marfil, borde borgoña y texto carbón `#1E1E1E`. Se ajustaron espaciado, scroll horizontal móvil, foco visible y respeto de `hidden`.
+
+### Pruebas añadidas / fixture visual
+
+- Se añadieron casos para catálogo con solo Inspiraciones (sin Originales), con Inspiraciones y Originales, con varios tipos de producto y con filtros combinados.
+- Se ampliaron las pruebas de consulta PostgreSQL, proyección Site Engine, persistencia de URL/historial, navegación responsive y contraste.
+- El servidor de preview aislado usa productos sintéticos y deriva las mismas facetas para que Chromium pueda inspeccionar una sola tienda BEAUTY y opciones dinámicas. No lee ni escribe datos de producción.
+
+### Impacto y guardrails
+
+- **Migraciones:** ninguna nueva; no se modificó el esquema ni se aplicó SQL en Neon.
+- **Producción:** no se ejecutó despliegue de Pages/Worker.
+- **Datos y secretos:** sin escrituras en Neon/R2, sin cambios de secretos/bindings.
+- **Verificación:** las pruebas automatizadas y la auditoría Chromium/Playwright de esta rama todavía deben ejecutarse y revisarse antes de declarar certificación.
+- **HEAD de trabajo al registrar este checkpoint:** `2deb3dbdb78a7b8e0a12c5932d3c2c084495511c`.
+
+---
+
 ### Hallazgos de inspección del código existente — 2026-12-10
 
 - El modelo ya distingue la plantilla técnica del producto mediante `products.template_category_id` y guarda la clasificación comercial en `attributes_json.classification`; se puede reutilizar ese contrato para separar los filtros sin añadir una columna.
