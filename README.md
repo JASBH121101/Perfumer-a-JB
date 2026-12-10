@@ -20,7 +20,14 @@
 - Navegación: controles separados, ocultación del selector de departamento con un solo departamento y paleta acordada.
 - Historial/URL: persistencia de los dos filtros independientes en enlaces compartibles.
 
-**Pendiente:** ejecutar y revisar toda la suite, JB Expert QA/Chromium, responsive y evidencias visuales; corregir cualquier fallo y documentar los resultados antes del merge. La publicación permanece fuera de este alcance autorizado.
+### Actualización de certificación — navegación e historial
+- La ejecución JB Expert QA [48552294102](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48552294102) verificó con SUCCESS la suite de contrato/migración (**968/968**), bundle Worker dry-run, comparación Chromium, medición pública GET-only, preview aislada, responsive/accesibilidad del catálogo y Admin, matriz de ocho módulos Admin, PWA, pruebas funcionales del Admin, matriz visual de plantillas/campañas y catálogo/configuración/contactos.
+- El paso de navegación/historial [27] falló porque el script de auditoría aún buscaba el antiguo selector `#segment-filter`, retirado al separar las facetas. No fue un fallo del render del nuevo catálogo: la excepción se produjo antes de completar sus comprobaciones.
+- Se actualizó `scripts/audit-catalog-product-navigation.mjs` para validar los nuevos controles `product-type-navigation` y `classification-navigation`, ocultación de Originales y del selector de departamento cuando no aplican, persistencia de `tipo`/`clasificacion`, y navegación Atrás/Adelante con ambos filtros.
+- El fixture de esa auditoría contiene dos tipos publicados (Fragancias/Perfumes y Body mist), solo Inspiraciones y un único departamento BEAUTY. Se corrigió además la referencia de categoría del fixture.
+- **Nueva certificación pendiente:** JB Expert QA [48554039626](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48554039626) se está ejecutando sobre el commit `8f3755586d33c588c9300b6db451cc696af192c5`; los resultados finales del rerun se registrarán cuando concluyan.
+
+**Pendiente:** completar y revisar el rerun integral, confirmar que la auditoría de navegación/historial pasa, y verificar los artefactos visuales antes del merge. La publicación permanece fuera de este alcance autorizado.
 
 
 
