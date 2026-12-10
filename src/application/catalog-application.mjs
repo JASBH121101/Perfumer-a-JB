@@ -923,6 +923,8 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
           selectedProductType: page.selectedProductType ?? "",
           classifications: page.classifications ?? [],
           selectedClassification: page.selectedClassification ?? "",
+          families: page.families ?? [],
+          selectedFamily: page.selectedFamily ?? "",
           segments: page.segments,
           collections: [
             ...buildCatalogCollectionIndex({ categories: availableCategories, segments: page.segments, products: projectedProducts }),
