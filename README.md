@@ -23,26 +23,28 @@
 
 ## CHECKPOINT — BLOQUE 1 DE LIMPIEZA DE CÓDIGO — POSTGRESQL POR DOMINIO — 2026-12-10 (UTC)
 
-**Estado:** refactor implementado en PR [#269](https://github.com/JASBH121101/Perfumer-a-JB/pull/269), rama `refactor/code-quality-postgres-domains-20261210`. La rama se sincroniza ahora con el merge commit #268 (`10a811466e2b6f927b781b30ae2d1ba9b5acd4af`) mediante un merge commit conservando ambos padres. PR sigue abierta y sin fusionar.
+**Estado:** implementación y certificación automatizada pre-merge aprobadas en PR [#269](https://github.com/JASBH121101/Perfumer-a-JB/pull/269), rama `refactor/code-quality-postgres-domains-20261210`. PR abierta, mergeable y sin fusionar.
 
-### Cambios revisados
-- Se conserva `PostgresCatalogRepository` como fachada y se mantienen los 60 métodos asíncronos originales; no se pierde ningún método.
-- Se delegan 38 operaciones a cinco módulos por dominio, preservando el contexto de instancia con `.apply(this, args)`.
-- Se extraen proyecciones SQL y mapeadores puros a `postgres-catalog-mappers.mjs`.
+### Sincronización y alcance
+- La rama quedó sincronizada con `main` en el merge commit de PR #268: `10a811466e2b6f927b781b30ae2d1ba9b5acd4af`. El head de código certificado fue `2f3680e6b2ad11fe5975bca90c28a78f159f41ff`.
+- La comparación de PR contiene **15 archivos**: README, cinco módulos PostgreSQL, la fachada y siete archivos de pruebas. No hay cambios de CSS/HTML, workflows, esquema ni migraciones dentro del diff.
+- El repositorio conserva `PostgresCatalogRepository` como fachada compatible: **61 miembros contando el constructor; 60 métodos asíncronos** preservados.
+- Se delegan 38 operaciones a cinco módulos por dominio mediante `.apply(this, args)`, preservando el contexto de instancia. Las 38 implementaciones extraídas se compararon contra sus originales: **38/38 idénticas**; los 38 exports coinciden con sus wrappers.
+- Las proyecciones SQL y los mapeadores puros se encuentran en `postgres-catalog-mappers.mjs`.
 - `src/platform/postgres-catalog-repository.mjs` pasa de 2.609 a 504 líneas (−2.105; −80,7 %).
-- Comparación automatizada de los 38 cuerpos de método extraídos contra sus originales: **38/38 idénticos**. Los 38 nombres exportados coinciden exactamente con los 38 wrappers de la fachada.
 
-### Certificación previa a la sincronización
-- JB Expert QA [run 48605690564](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48605690564), ejecución #3889: ambos jobs SUCCESS.
-- El paso opcional general de responsive/accesibilidad y la galería visual bajo demanda quedaron SKIPPED por sus condiciones; las auditorías específicas incluidas en el flujo sí completaron los gates.
-- Esta certificación corresponde al head anterior a la sincronización con #268. **La recertificación sobre la rama sincronizada queda pendiente.**
+### Certificación pre-merge sobre el head sincronizado
+- JB Expert QA [run 48658107274](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48658107274), ejecución **#3905**: **2/2 jobs SUCCESS**, cero pasos fallidos.
+- Pasaron contratos/migraciones, Worker bundle dry-run, auditoría del proyecto, Chromium y comparación de rendimiento/accesibilidad, medición GET-only de la tienda pública, catálogo y Admin responsive, matriz de ocho módulos, navegación fija, PWA/offline, configuración sintética, Admin móvil, matriz visual de plantillas/campañas, catálogo/configuraciones/contactos, navegación/historial, flujo comercial WhatsApp/PDF, preview responsive/accesibilidad de JB Expert QA y auditoría visual A4 del PDF.
+- La auditoría independiente de dependencias terminó **SUCCESS**.
+- Los pasos opcionales de auditoría responsive/accesibilidad genérica adicional (32) y galería visual completa bajo demanda (36) quedaron **SKIPPED por condición**, no por fallo.
+- Artefactos publicados: `perfumeria-jb-qa-reports` (ID `16461123178`) y `product-image-pdf-a4-evidence` (ID `16459959486`).
 
 ### Observaciones y guardrails
-- Score estático global documentado: 84/100 (umbral 80); subpuntaje Code Quality 50/100. Quedan otros archivos grandes y observaciones estáticas/visuales registradas; superar el gate no significa ausencia de hallazgos.
-- No hubo cambios de esquema, migraciones, inventario, datos Neon, R2, secretos o bindings.
-- Sin despliegues Pages/Worker ni escrituras productivas.
-- No fusionar este PR hasta finalizar la certificación actualizada, revisión y autorización expresa.
-
+- La auditoría estática previa documentó score global 84/100 (umbral 80) y subpuntaje Code Quality 50/100. Permanecen otros archivos grandes y observaciones estáticas/visuales; superar los gates no significa ausencia de hallazgos.
+- No hay cambios de esquema ni migraciones. Sin escrituras en Neon/R2, modificaciones de inventario, secretos o bindings, ni despliegues Pages/Worker.
+- La certificación #3905 corresponde al head de código indicado arriba. Esta actualización documental genera un commit separado en la rama; el nuevo head debe completar su ejecución automática de CI antes del merge.
+- **Siguiente paso:** verificar el CI del commit documental y realizar la revisión final de la PR. No fusionar hasta recibir autorización expresa del propietario.
 ---
 
 ## CHECKPOINT — CENTRADO DEL HERO EN ESCRITORIO — 2026-12-10 (UTC)
