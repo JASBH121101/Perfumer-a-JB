@@ -87,8 +87,8 @@ const sampleProducts = [
 const adminBootstrap = {
   products: [],
   categories: [
-    { id: "qa-category-perfumes", name: "Perfumes", slug: "perfumes", isActive: false, sortOrder: 0 },
-    { id: "qa-category-body-mist", name: "Body mist", slug: "body-mist", isActive: true, sortOrder: 1 },
+    { id: "qa-category-perfumes", name: "Perfumes", slug: "perfumes", templateId: "perfumes", departmentId: "beauty", isActive: false, sortOrder: 0 },
+    { id: "qa-category-body-mist", name: "Body mist", slug: "body-mist", templateId: "body-mist", departmentId: "beauty", isActive: true, sortOrder: 1 },
     { id: "qa-category-sets", name: "Sets", slug: "sets", isActive: false, sortOrder: 2 },
     { id: "qa-category-decants", name: "Decants", slug: "decants", isActive: false, sortOrder: 3 },
     { id: "qa-category-perfume-fragancia", name: "Perfume/Fragancia", slug: "perfume-fragancia", isActive: true, sortOrder: 4 }
@@ -1200,7 +1200,10 @@ const server = createServer(async (request, response) => {
           if (!name || name.length > 80) throw new TypeError("El nombre de categoría debe tener entre 1 y 80 caracteres.");
           const slug = name.normalize("NFD").replace(/[\u0300-\u036f]/gu, "").toLowerCase().replace(/[^a-z0-9]+/gu, "-").replace(/^-|-$/gu, "");
           if (adminBootstrap.categories.some(item => item.slug === slug)) throw new TypeError("Ya existe una categoría con ese nombre.");
-          const category = { id: "qa-category-new-" + (++syntheticCategorySequence), name, slug, isActive: true, sortOrder: adminBootstrap.categories.length };
+          const departmentId = payload.departmentId == null ? null : String(payload.departmentId).trim().toLowerCase();
+          if (departmentId && !["beauty", "fashion", "lifestyle"].includes(departmentId)) throw new TypeError("Departamento comercial inválido.");
+          const inferredDepartment = ["perfumes", "body-mist", "sets", "decants"].includes(String(payload.templateId || "")) ? "beauty" : null;
+          const category = { id: "qa-category-new-" + (++syntheticCategorySequence), name, slug, templateId: String(payload.templateId || "general-products"), departmentId: payload.departmentId === undefined ? inferredDepartment : departmentId, isActive: true, sortOrder: adminBootstrap.categories.length };
           adminBootstrap.categories.push(category);
           sendJson(response, 201, { success: true, category });
         } catch (error) {
@@ -1233,6 +1236,39 @@ const server = createServer(async (request, response) => {
           sendJson(response, 200, { success: true, category });
         } catch (error) {
           sendJson(response, 400, { message: error instanceof Error ? error.message : "Estado de categoría inválido." });
+        }
+        return;
+      }
+
+      const categoryDepartmentPrefix = "/api/admin/categories/";
+      const categoryDepartmentSuffix = "/department";
+      if (request.method === "PATCH" && pathname.startsWith(categoryDepartmentPrefix) && pathname.endsWith(categoryDepartmentSuffix)) {
+        if (!isSyntheticAdminRequest(request)) {
+          sendJson(response, 401, { message: "Sesión sintética requerida." });
+          return;
+        }
+        if (!syntheticCatalogCrudEnabled) {
+          sendJson(response, 405, { message: "CRUD de catálogo deshabilitado en esta vista previa." });
+          return;
+        }
+        try {
+          const payload = await readJsonBody(request);
+          if (!Object.prototype.hasOwnProperty.call(payload, "departmentId")
+            || (payload.departmentId !== null && typeof payload.departmentId !== "string")) {
+            throw new TypeError("El departamento debe ser un valor permitido o null.");
+          }
+          const departmentId = payload.departmentId === null ? null : payload.departmentId.trim().toLowerCase();
+          if (departmentId && !["beauty", "fashion", "lifestyle"].includes(departmentId)) throw new TypeError("Departamento comercial inválido.");
+          const categoryId = decodeURIComponent(pathname.slice(categoryDepartmentPrefix.length, -categoryDepartmentSuffix.length));
+          const category = adminBootstrap.categories.find(item => item.id === categoryId);
+          if (!category) {
+            sendJson(response, 404, { message: "Categoría sintética no encontrada." });
+            return;
+          }
+          category.departmentId = departmentId;
+          sendJson(response, 200, { success: true, category });
+        } catch (error) {
+          sendJson(response, 400, { message: error instanceof Error ? error.message : "Departamento de categoría inválido." });
         }
         return;
       }
