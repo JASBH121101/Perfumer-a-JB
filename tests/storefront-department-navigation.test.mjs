@@ -23,6 +23,19 @@ test("public storefront exposes department and collection navigation landmarks",
   assert.match(styles, /@media\(max-width:650px\)/u);
 });
 
+test("isolated Chromium preview exposes live-like product and classification facets without one-department navigation", async () => {
+  const preview = await read("scripts/performance-preview-server.mjs");
+  assert.match(preview, /templateCategoryId: "perfumes"/u);
+  assert.match(preview, /templateCategoryId: "body-mist"/u);
+  assert.match(preview, /productTypes,/u);
+  assert.match(preview, /classifications,/u);
+  assert.match(preview, /departments: \[\{ id: "beauty", label: "BEAUTY" \}\]/u);
+  assert.match(preview, /classificationFacetProducts/u);
+  assert.match(preview, /requestedProductType/u);
+  assert.match(preview, /templateCategoryId: _templateCategoryId/u,
+    "internal template identifiers are stripped from preview product objects");
+});
+
 test("Admin can create, edit and remove curated collections without deleting products", async () => {
   const html = await read("public/admin/index.html");
   const admin = await read("public/assets/admin-v2.js");
