@@ -402,19 +402,19 @@ test("product type and commercial classification are independent public facets",
   const records = [inspiredPerfume, originalMist, originalSet];
   const all = buildPublicCatalog({ products: records, categories });
   assert.deepEqual(all.productTypes, [
-    { id: "body_mist", label: "Body mist", count: 1 },
-    { id: "perfume", label: "Perfumes / Fragancias", count: 1 },
-    { id: "perfume_set", label: "Sets", count: 1 },
+    { id: "body-mist", label: "Body mist", count: 1 },
+    { id: "perfumes", label: "Perfumes / Fragancias", count: 1 },
+    { id: "sets", label: "Sets", count: 1 },
   ]);
   assert.deepEqual(all.segments.map(item => item.label), ["Inspiraciones", "Originales"]);
   const combined = buildPublicCatalog({
     products: records,
     categories,
-    filters: { productType: "body_mist", segment: "classification:original" },
+    filters: { productType: "body-mist", segment: "classification:original" },
   });
   assert.equal(combined.total, 1);
   assert.equal(combined.products[0].id, "type-original-mist");
-  assert.equal(combined.selectedProductType, "body_mist");
+  assert.equal(combined.selectedProductType, "body-mist");
   assert.equal(combined.selectedSegment, "classification:original");
   const stale = buildPublicCatalog({
     products: records,
