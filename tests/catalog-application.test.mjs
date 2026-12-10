@@ -64,6 +64,18 @@ function createMemoryRepository() {
   };
 }
 
+test("Admin can reassign an existing category department without altering its template", async () => {
+  const repository = createMemoryRepository();
+  repository.state.categories[0].templateId = "perfumes";
+  const application = createCatalogApplication({ repository });
+  const updated = await application.setCategoryDepartment("category-perfumes", "beauty");
+  assert.equal(updated.departmentId, "beauty");
+  assert.equal(updated.templateId, "perfumes");
+  const cleared = await application.setCategoryDepartment("category-perfumes", null);
+  assert.equal(cleared.departmentId, null);
+  assert.equal(cleared.templateId, "perfumes");
+});
+
 test("Admin creates a product and Site publishes the same persisted record", async () => {
   const repository = createMemoryRepository();
   const application = createCatalogApplication({
