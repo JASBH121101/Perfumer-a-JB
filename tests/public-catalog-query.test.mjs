@@ -266,3 +266,20 @@ test("Postgres availability filters are applied before count and pagination", as
     /Availability filter/u
   );
 });
+
+
+test("Postgres public catalog combines product type and commercial classification filters", async () => {
+  const database = new QueryDatabase();
+  const repository = new PostgresCatalogRepository(database);
+  const result = await repository.getPublicCatalogPage({
+    filters: { productType: "perfumes", segment: "classification:inspiracion" },
+    pageSize: 12,
+  });
+  assert.equal(result.selectedProductType, "perfumes");
+  assert.equal(result.selectedSegment, "classification:inspiracion");
+  const countCall = database.calls.find(call => call.kind === "first" && call.sql.includes("COUNT(*)"));
+  assert.match(countCall.sql, /PUBLIC_SEGMENT_SQL|classification/u);
+  assert.match(countCall.sql, /p\.product_type[\s\S]*IN/u);
+  assert.ok(countCall.values.includes("traditional_attar"));
+  assert.ok(countCall.values.includes("manufacturer_sample"));
+});
