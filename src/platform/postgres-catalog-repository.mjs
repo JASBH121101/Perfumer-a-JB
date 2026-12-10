@@ -379,6 +379,17 @@ export class PostgresCatalogRepository {
       }
     }
 
+    if (Array.isArray(filters.departmentCategoryIds)) {
+      const departmentCategoryIds = [...new Set(filters.departmentCategoryIds
+        .filter(value => typeof value === "string" && value.length > 0 && value.length <= 160))];
+      if (!departmentCategoryIds.length) {
+        categoryScope += " AND 1 = 0";
+      } else {
+        categoryScope += " AND p.catalog_category_id IN (" + departmentCategoryIds.map(() => "?").join(", ") + ")";
+        categoryValues.push(...departmentCategoryIds);
+      }
+    }
+
     const segmentRows = await this.queryAll(`
       SELECT
         COALESCE(p.attributes_json::jsonb ->> 'classification', '') AS classification,
@@ -406,6 +417,16 @@ export class PostgresCatalogRepository {
     if (selectedSegment) {
       where += " AND " + PUBLIC_SEGMENT_SQL + " = ?";
       values.push(selectedSegment);
+    }
+    if (Array.isArray(filters.productIds)) {
+      const productIds = [...new Set(filters.productIds
+        .filter(value => typeof value === "string" && value.length > 0 && value.length <= 160))].slice(0, 48);
+      if (!productIds.length) {
+        where += " AND 1 = 0";
+      } else {
+        where += " AND p.id IN (" + productIds.map(() => "?").join(", ") + ")";
+        values.push(...productIds);
+      }
     }
     if (availabilityFilter) {
       const explicitAvailability = "regexp_replace(translate(lower(btrim(COALESCE(p.attributes_json::jsonb ->> 'availability', ''))), 'áéíóúüñ', 'aeiouun'), '[[:space:]-]+', '_', 'g')";
