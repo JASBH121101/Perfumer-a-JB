@@ -1227,3 +1227,10 @@ La certificación ejecutada usó JB Expert QA/Playwright con Chromium en preview
 - Causa 2: los fixtures añadidos para tipos/classificación no asignaban `catalogCategoryId` a la categoría activa, por lo que el Site Engine los excluía correctamente de la proyección pública. Se corrigen los fixtures; no se relaja la regla de visibilidad del motor.
 - Workflow de Product Image Framing: run [48561062805](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48561062805) — **FAILURE** por las mismas referencias históricas de caché.
 - La corrección de estas pruebas está en curso. A y B siguen sin certificación hasta que las suites completas y la auditoría Chromium terminen en SUCCESS.
+
+
+### Corrección de segunda ejecución QA — alcance A
+- Product Image Framing run [48562153180](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48562153180): **SUCCESS**.
+- Smoke test API run [48562153610](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48562153610): **SUCCESS**.
+- JB Expert QA run [48562153170](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48562153170): aún **FAILURE** en dos pruebas de contrato: una aserción adicional en `final-audit-certification.test.mjs` conservaba el identificador de caché anterior; el fixture de clasificación mezclaba el tipo Body mist/Sets con el campo `classification`, que no pertenece a sus esquemas públicos. Se ajusta el contrato de prueba para comprobar clasificación en perfumes y tipo de producto de forma independiente, respetando las allowlists reales de cada plantilla.
+- No se modifica el esquema ni se exponen atributos internos de Body mist/Sets para hacer pasar una prueba. A continúa pendiente de la siguiente ejecución integral.
