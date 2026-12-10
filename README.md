@@ -15,7 +15,7 @@ Aplicación de catálogo público y administración privada para MAISON JB. El n
 - Paleta base de la marca aplicada en la interfaz: borgoña `#5A0D1C`, dorado `#D4AF37`, marfil `#F6F2E9` y carbón `#1E1E1E`.
 - Metadatos públicos, textos visibles del asistente, acceso de administración y nombre del PDF actualizados.
 - PDF: el nombre por defecto pasa a MAISON JB y la portada conserva la proporción de la imagen en vez de recortarla.
-- **Pendiente visual:** integrar y verificar en el repositorio el archivo maestro aprobado `Maison_JB_Logotipo_Borgona.svg` (y aplicarlo como portada del PDF y arte principal del catálogo). En esta rama aún se conserva el recurso gráfico anterior; no se debe certificar el rebranding visual completo hasta completar esa sustitución.
+- **Pendiente visual:** integrar y verificar en el repositorio el archivo maestro aprobado `Maison_JB_Logotipo_Principal_Borgona.png` (y aplicarlo como portada del PDF y arte principal del catálogo). En esta rama aún se conserva el recurso gráfico anterior; no se debe certificar el rebranding visual completo hasta completar esa sustitución.
 
 ### Workstream B — Skeleton y protección de concurrencia del detalle
 - Al abrir otro producto, el contenido anterior se reemplaza inmediatamente por un skeleton accesible antes de esperar la API.
