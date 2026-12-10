@@ -71,6 +71,59 @@ test("collection index combines categories and commercial facets without duplica
   ]);
 });
 
+test("public catalog separates product type from inspiration/original classification facets", () => {
+  const categories = [
+    { id: "cat-perfumes", name: "Fragancias/Perfumes", slug: "fragancias-perfumes", templateId: "perfumes", departmentId: "beauty", isActive: true },
+    { id: "cat-body-mist", name: "Body mist", slug: "body-mist", templateId: "body-mist", departmentId: "beauty", isActive: true },
+  ];
+  const products = [
+    {
+      id: "inspiration", slug: "inspiration", name: "Inspiración Floral",
+      categoryId: "perfumes", catalogCategoryId: "cat-perfumes", productType: "perfume",
+      status: "published", attributes: { classification: "Inspiración", commercialFamily: "Árabe", brand: "JB" },
+      prices: { NIO: 750 }, images: [], tags: [],
+    },
+    {
+      id: "original", slug: "original", name: "Original Árabe",
+      categoryId: "perfumes", catalogCategoryId: "cat-perfumes", productType: "perfume",
+      status: "published", attributes: { classification: "Original", commercialFamily: "Árabe", brand: "Casa" },
+      prices: { NIO: 1800 }, images: [], tags: [],
+    },
+    {
+      id: "body-mist", slug: "body-mist", name: "Bruma Corporal",
+      categoryId: "body-mist", catalogCategoryId: "cat-body-mist", productType: "body_mist",
+      status: "published", attributes: { brand: "JB" },
+      prices: { NIO: 500 }, images: [], tags: [],
+    },
+    {
+      id: "draft-original", slug: "draft-original", name: "Original no publicado",
+      categoryId: "perfumes", catalogCategoryId: "cat-perfumes", productType: "perfume",
+      status: "draft", attributes: { classification: "Original" }, prices: {}, images: [], tags: [],
+    },
+  ];
+  const catalog = buildPublicCatalog({ products, categories });
+  assert.deepEqual(catalog.productTypes.map(item => item.id), ["body-mist", "perfumes"]);
+  assert.deepEqual(catalog.productTypes.map(item => item.label), ["Body mist", "Fragancias/Perfumes"]);
+  assert.deepEqual(catalog.classifications.map(item => item.id), ["inspiracion", "original"]);
+  assert.equal("templateCategoryId" in catalog.products.find(item => item.id === "inspiration"), false,
+    "internal template identifiers must not leak in public product records");
+  assert.equal(catalog.total, 3);
+
+  const onlyInspirations = buildPublicCatalog({ products: [products[0]], categories });
+  assert.deepEqual(onlyInspirations.productTypes.map(item => item.id), ["perfumes"]);
+  assert.deepEqual(onlyInspirations.classifications.map(item => item.id), ["inspiracion"]);
+  assert.equal(onlyInspirations.classifications.some(item => item.id === "original"), false);
+
+  const selected = buildPublicCatalog({
+    products,
+    categories,
+    filters: { productType: "perfumes", classification: "original" },
+  });
+  assert.deepEqual(selected.products.map(item => item.id), ["original"]);
+  assert.equal(selected.selectedProductType, "perfumes");
+  assert.equal(selected.selectedClassification, "original");
+});
+
 test("Site Engine includes shared availability and collection references in list and detail", () => {
   const product = {
     id: "p-1", slug: "amber-night", name: "Amber Night", categoryId: "perfumes",

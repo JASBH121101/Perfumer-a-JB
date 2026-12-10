@@ -28,10 +28,10 @@
   <link rel="stylesheet" href="./assets/catalog-commercial.css?v=20261208-persisted-orders-v1">
   <link rel="stylesheet" href="./assets/catalog-conversion.css?v=20261204-visual-merchandising-v1">
   <link rel="stylesheet" href="./assets/catalog-mobile-performance.css?v=20261204-mobile-performance-v1">
-  <link rel="stylesheet" href="./assets/catalog-visual-polish.css?v=20261210-block16-departments-v1">
+  <link rel="stylesheet" href="./assets/catalog-visual-polish.css?v=20261210-dynamic-filters-v1">
   <link rel="stylesheet" href="./assets/customer-account.css?v=20261209-customer-accounts-v1">
   <script src="./assets/runtime-config.js"></script>
-  <script type="module" src="./assets/store.js?v=20261210-block16-departments-v1"></script>
+  <script type="module" src="./assets/store.js?v=20261210-dynamic-filters-v1"></script>
   <script type="module" src="./assets/jb-analytics.js?v=20261206-jb-analytics-g1-g2-v1"></script>
 </head>
 <body data-storefront-template="classic" data-storefront-campaign="none">
@@ -75,7 +75,15 @@
       </div>
       <p id="catalog-commercial-status" class="catalog-commercial-status" role="status" aria-live="polite"></p>
       <nav id="department-navigation" class="department-navigation" aria-label="Departamentos comerciales" hidden></nav>
-      <nav id="collection-navigation" class="collection-navigation" aria-label="Colecciones del catálogo" hidden></nav>
+      <section id="product-type-filter-group" class="catalog-filter-group" hidden aria-labelledby="product-type-filter-heading">
+        <h3 id="product-type-filter-heading" class="catalog-filter-heading">Tipo de producto</h3>
+        <nav id="product-type-navigation" class="catalog-facet-navigation" aria-label="Filtrar por tipo de producto"></nav>
+      </section>
+      <section id="classification-filter-group" class="catalog-filter-group" hidden aria-labelledby="classification-filter-heading">
+        <h3 id="classification-filter-heading" class="catalog-filter-heading">Clasificación</h3>
+        <nav id="classification-navigation" class="catalog-facet-navigation" aria-label="Filtrar por clasificación comercial"></nav>
+      </section>
+      <nav id="collection-navigation" class="collection-navigation" aria-label="Colecciones seleccionadas" hidden></nav>
       <div id="catalog-status" class="status-line" role="status"></div>
       <div id="product-grid" class="product-grid"></div>
       <div class="pagination"><button id="previous-page" class="button button-outline" disabled>Anterior</button><span id="page-label" class="muted">Página 1</span><button id="next-page" class="button button-outline" disabled>Siguiente</button></div>

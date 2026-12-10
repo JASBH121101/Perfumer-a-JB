@@ -67,6 +67,21 @@ test("catalog state writes stable shareable collection and product parameters", 
   assert.equal(parsed.searchParams.get("producto"), "amber-night");
 });
 
+test("product type and commercial classification are independent shareable route dimensions", () => {
+  const route = readShopifyCatalogRoute("?tipo=perfumes&clasificacion=inspiracion&q=floral");
+  assert.equal(route.productType, "perfumes");
+  assert.equal(route.classification, "inspiracion");
+  const url = new URL(buildShopifyCatalogUrl("https://maison-jb.example/", route));
+  assert.equal(url.searchParams.get("tipo"), "perfumes");
+  assert.equal(url.searchParams.get("clasificacion"), "inspiracion");
+  assert.deepEqual(
+    readShopifyCatalogRoute(url.search).productType,
+    "perfumes",
+  );
+  assert.equal(hasShopifyCatalogRouteChanged(route, { ...route, classification: "original" }), true);
+  assert.equal(hasShopifyCatalogRouteChanged(route, { ...route, productType: "body-mist" }), true);
+});
+
 test("route parser rejects invalid page values and bounds product slugs", () => {
   const route = readShopifyCatalogRoute("?page=-1&producto=" + "x".repeat(200));
   assert.equal(route.page, 1);
@@ -143,7 +158,7 @@ test("product detail has isolated scroll and catalog history restores route and 
   assert.match(historyNavigation, /jbProductScrollY: top/u);
   assert.match(css, /body\.is-product-page\{overflow:hidden/u);
   assert.match(css, /\.product-page\{[\s\S]*?position:fixed[\s\S]*?overflow-y:auto[\s\S]*?overscroll-behavior-y:contain/u);
-  assert.ok(html.includes("store.js?v=20261210-block16-departments-v1"));
+  assert.ok(html.includes("store.js?v=20261210-dynamic-filters-v1"));
 });
 
 

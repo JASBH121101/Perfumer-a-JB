@@ -1,3 +1,125 @@
+## PLAN DE TRABAJO CORRECTIVO — NAVEGACIÓN COMERCIAL Y FILTROS DINÁMICOS — 2026-12-10 (UTC)
+
+**Estado:** ALCANCE APROBADO; IMPLEMENTACIÓN Y CERTIFICACIÓN PENDIENTES.  
+**Rama de trabajo:** `fix/maison-jb-catalog-dynamic-filters`  
+**Base:** `main` en `d42a092dcf7bd044927e487552476b0bac90e790`.  
+**Referencia funcional:** [JB Collections — catálogo de perfumería](https://jb-collections.pages.dev/perfumeria/). Se toma como referencia la separación conceptual y el comportamiento de filtros; MAISON JB conserva su identidad, estilos y paleta propios.
+
+### Objetivo general
+
+Corregir la clasificación y la navegación del catálogo público para que los filtros representen dimensiones comerciales distintas, solo aparezcan cuando existan productos publicados que los respalden y funcionen de forma combinable. No convertir las inspiraciones en un tipo de producto independiente: una inspiración sigue siendo una fragancia/perfume.
+
+## ACTUALIZACIÓN DE IMPLEMENTACIÓN — FILTROS Y NAVEGACIÓN — 2026-12-10
+
+**Estado actual:** cambios de Bloques A y B implementados en la rama de corrección; Bloque C y certificación aún pendientes. Esta implementación no está fusionada ni desplegada.
+
+### Cambios funcionales preparados
+
+- El repositorio PostgreSQL expone facetas independientes para tipo de plantilla y clasificación comercial a partir del conjunto de productos activos/publicados y categorías activas.
+- Los tipos se derivan de `template_category_id`: `perfumes` se etiqueta **Fragancias/Perfumes**; se admiten `body-mist`, `sets`, `decants` y plantillas adicionales activas.
+- La clasificación pública se limita a **Inspiraciones** y **Originales**, derivada de `attributes_json.classification`. Las inspiraciones permanecen dentro del tipo Fragancias/Perfumes. Originales no se ofrece si no hay productos originales publicados.
+- Los filtros se combinan: cada faceta reduce las opciones de la otra; búsqueda, disponibilidad, paginación y filtros heredados permanecen en la consulta.
+- El Site Engine de respaldo reproduce la misma separación; el identificador interno de plantilla se elimina de las fichas/productos públicos después de calcular las facetas.
+- El Worker acepta los parámetros independientes `productType`/`tipo` y `classification`/`clasificacion`. La ruta compartible del catálogo conserva ambos filtros al navegar y al usar Atrás/Adelante.
+- La navegación pública ahora tiene filas separadas para departamentos, tipo de producto y clasificación. Los departamentos se ocultan si hay cero o un solo departamento con productos públicos. Las filas de tipo/clasificación solo se muestran si hay opciones y no agregan «Todos» cuando solo existe una.
+- Los selectores antiguos de categoría y segmento permanecen ocultos en la interfaz, con compatibilidad de lectura para los enlaces existentes. La fila de colecciones queda reservada a las colecciones curadas.
+- Los chips activos usan borgoña `#5A0D1C` con texto marfil `#F6F2E9`; los inactivos usan fondo marfil, borde borgoña y texto carbón `#1E1E1E`. Se ajustaron espaciado, scroll horizontal móvil, foco visible y respeto de `hidden`.
+
+### Segunda ronda CI — corrección final de aserción obsoleta — 2026-12-10
+
+- La segunda ejecución sobre `a10a112abc98cbc3925ef770b62dab5e8ce23857` alcanzó **175/176 pruebas** en Product Image Framing y volvió a detener JB Expert QA en la misma aserción heredada.
+- Fallo único: `tests/public-storefront-experience.test.mjs` todavía esperaba `select.replaceChildren(fragment)` dentro del renderer antiguo. El renderer vigente crea botones de forma segura y los monta con `nav.replaceChildren(fragment)`.
+- Se actualizó la aserción para validar el renderer vigente; commit correctivo: `55aa92cdd563d8435216d8ae743bd58fc9064659`.
+- La tercera ejecución de Product Image Framing, JB Expert QA y Production API smoke queda pendiente de resultado sobre el nuevo HEAD.
+- No se modifica la funcionalidad para satisfacer las expectativas antiguas: se actualizan dichas expectativas para cubrir la nueva navegación por chips y mantener la comprobación de uso de DOM APIs, sin sinks HTML dinámicos.
+
+### Primera ronda CI y correcciones de compatibilidad de pruebas — 2026-12-10
+
+- Primera ejecución sobre `cb7e14ba3956760dd91dd4af1864e1872125dd38`:
+  - Production API smoke [48540777887](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48540777887): **SUCCESS**.
+  - Product Image Framing [48540778038](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48540778038): **FAILURE**; 169/176 pruebas pasaron. Los fallos identificados fueron expectativas históricas de versión de `store.js` y una prueba que seguía buscando el antiguo constructor de opciones de segmento, retirado al separar los filtros.
+  - JB Expert QA [48540777955](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48540777955): **FAILURE** en el paso inicial de contratos/pruebas; la auditoría independiente de dependencias fue SUCCESS.
+- Se actualizaron las pruebas heredadas para esperar el asset versionado `store.js?v=20261210-dynamic-filters-v1` y verificar el nuevo renderer seguro basado en DOM para los chips/facetas.
+- La corrección de pruebas no reintroduce el selector combinado anterior.
+- Segunda ejecución sobre `a10a112abc98cbc3925ef770b62dab5e8ce23857`:
+  - Product Image Framing [48541201034](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48541201034): en ejecución al registrar este checkpoint.
+  - JB Expert QA [48541201046](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48541201046): en ejecución al registrar este checkpoint.
+  - Production API smoke [48541201093](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48541201093): **SUCCESS**.
+- No se ha realizado merge, migración, escritura de datos ni publicación de Pages/Worker. La certificación continúa pendiente.
+
+### Pruebas añadidas / fixture visual
+
+- Se añadieron casos para catálogo con solo Inspiraciones (sin Originales), con Inspiraciones y Originales, con varios tipos de producto y con filtros combinados.
+- Se ampliaron las pruebas de consulta PostgreSQL, proyección Site Engine, persistencia de URL/historial, navegación responsive y contraste.
+- El servidor de preview aislado usa productos sintéticos y deriva las mismas facetas para que Chromium pueda inspeccionar una sola tienda BEAUTY y opciones dinámicas. No lee ni escribe datos de producción.
+
+### Impacto y guardrails
+
+- **Migraciones:** ninguna nueva; no se modificó el esquema ni se aplicó SQL en Neon.
+- **Producción:** no se ejecutó despliegue de Pages/Worker.
+- **Datos y secretos:** sin escrituras en Neon/R2, sin cambios de secretos/bindings.
+- **Verificación:** las pruebas automatizadas y la auditoría Chromium/Playwright de esta rama todavía deben ejecutarse y revisarse antes de declarar certificación.
+- **HEAD de trabajo al registrar este checkpoint:** `2deb3dbdb78a7b8e0a12c5932d3c2c084495511c`.
+
+---
+
+### Hallazgos de inspección del código existente — 2026-12-10
+
+- El modelo ya distingue la plantilla técnica del producto mediante `products.template_category_id` y guarda la clasificación comercial en `attributes_json.classification`; se puede reutilizar ese contrato para separar los filtros sin añadir una columna.
+- El catálogo de perfumería ya maneja las plantillas `perfumes`, `body-mist`, `sets` y `decants`; la etiqueta pública de la primera será **Fragancias/Perfumes**.
+- La navegación actual se construye mezclando categorías de catálogo y segmentos comerciales en `collection-navigation`. Eso explica que «Perfume/Fragancia» e «Inspiraciones» aparezcan en la misma fila como si fueran la misma dimensión.
+- La extracción de facetas prioriza «Inspiración» como caso especial, pero para otras clasificaciones puede priorizar `commercialFamily` antes de `classification`; un producto «Original» con familia comercial puede no generar la opción «Originales».
+- La navegación de departamentos agrega «Todos» aunque haya un solo departamento. Se ajustará para ocultarse cuando exista un único departamento con productos públicos.
+- En el CSS actual, el estado activo de los chips usa fondo `var(--gold-contrast)` —que en MAISON JB resuelve al borgoña `#5A0D1C`— y texto `var(--ink)` —carbón `#1E1E1E`. Se cambiará a texto marfil para recuperar contraste. También se revisarán los márgenes de las filas.
+- **Impacto de datos previsto:** corrección de consultas de lectura y proyección pública; no se ha identificado necesidad de migración. La decisión final se confirmará con las pruebas.
+
+### Bloque A — Lógica de navegación y filtros dinámicos
+
+1. Separar **tipo de producto** de **clasificación comercial**:
+   - Tipo de producto: Fragancias/Perfumes, Body mist, Sets y Decants.
+   - Clasificación comercial: Inspiraciones y Originales.
+2. Las opciones de ambos grupos se derivan de los productos que realmente se muestran al público: publicados/activos y pertenecientes a categorías activas. No ofrecer filtros sin resultados.
+3. Una inspiración cuenta dentro de Fragancias/Perfumes y, además, dentro de la clasificación Inspiraciones.
+4. Originales solo aparece cuando exista al menos un producto original publicado. Aplicar el mismo criterio de disponibilidad a Body mist, Sets y Decants.
+5. Los departamentos comerciales se muestran solo cuando haya más de un departamento con productos públicos; con uno solo, ocultar esa navegación redundante.
+6. Ocultar selectores de categoría/departamento cuando no aporten una elección real; eliminar la duplicación visual de «Todos».
+7. Mantener filtros combinables y compatibles con búsqueda, paginación, navegación por URL/historial y estado vacío.
+8. No introducir campos ni migraciones nuevas antes de comprobar el modelo y los atributos ya existentes.
+
+### Bloque B — Corrección visual y responsive
+
+1. Corregir los estados visuales de los chips/botones y su contraste.
+2. Estado seleccionado: borgoña `#5A0D1C` con texto marfil `#F6F2E9`.
+3. Estado no seleccionado: fondo marfil/claro, borde borgoña y texto carbón `#1E1E1E`.
+4. Corregir duplicaciones, alineación, separación entre filas, tamaños y espacios verticales.
+5. Verificar presentación móvil, tablet y escritorio sin desbordamientos ni controles redundantes.
+6. Mantener la paleta MAISON JB aprobada: borgoña `#5A0D1C`, dorado `#D4AF37`, marfil `#F6F2E9` y carbón `#1E1E1E`.
+
+### Bloque C — Certificación integral
+
+- Pruebas de catálogo con solo inspiraciones; con originales e inspiraciones; con perfumes y Body mist; y con varios tipos de producto.
+- Verificación de que filtros sin productos y departamentos sin contenido no se muestran.
+- Verificación de filtros combinados, búsqueda, paginación, URL/historial y estados sin resultados.
+- Auditoría Chromium/Playwright en móvil, tablet y escritorio; evidencia visual antes/después.
+- Comprobaciones de accesibilidad y contraste, pruebas unitarias/integración y JB Expert QA.
+- README actualizado con cambios reales, resultados, SHA, ejecuciones y enlaces a evidencias.
+
+### Secuencia, control y límites
+
+- Ejecutar en orden: Bloque A, Bloque B y Bloque C.
+- Mantener el trabajo en esta rama; no mezclar correcciones no relacionadas.
+- Certificar antes de fusionar y repetir la certificación después del merge.
+- No aplicar migraciones en Neon, escribir datos comerciales, modificar secretos/bindings ni publicar Cloudflare Pages/Worker como parte de esta corrección sin autorización expresa separada.
+- No declarar el trabajo terminado ni los filtros corregidos hasta que las pruebas y evidencias lo demuestren.
+- No crear numeración ficticia para continuar los bloques históricos 1–16: este es un alcance correctivo independiente, dividido en A/B/C.
+
+### Registro de avance
+
+- 2026-12-10: alcance aprobado por el propietario y registrado en esta rama antes de iniciar cambios funcionales.
+- 2026-12-10: pendiente inspección detallada del contrato actual de productos, facetas públicas y renderizado visual para determinar la implementación mínima compatible.
+
+---
+
 # MAISON JB
 
 Aplicación de catálogo público y administración privada para MAISON JB. El nombre técnico histórico del repositorio se conserva para evitar romper integraciones existentes. Este repositorio es independiente de `ERP-Perfume`: no contiene módulos de ventas, compras, contabilidad, nómina ni funciones de ERP.

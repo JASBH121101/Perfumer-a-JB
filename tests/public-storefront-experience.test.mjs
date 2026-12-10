@@ -8,6 +8,7 @@ const advisor = readFileSync(new URL("../public/assets/advisor-ui.js", import.me
 const worker = readFileSync(new URL("../src/worker/index.mjs", import.meta.url), "utf8");
 const css = readFileSync(new URL("../public/assets/styles.css", import.meta.url), "utf8");
 const shopifyCss = readFileSync(new URL("../public/assets/shopify-catalog.css", import.meta.url), "utf8");
+const visualPolish = readFileSync(new URL("../public/assets/catalog-visual-polish.css", import.meta.url), "utf8");
 const historyNavigation = readFileSync(new URL("../public/assets/product-history-navigation.mjs", import.meta.url), "utf8");
 const commercialUi = readFileSync(new URL("../public/assets/catalog-commercial-ui.mjs", import.meta.url), "utf8");
 const detailPage = readFileSync(new URL("../public/assets/product-detail-page.mjs", import.meta.url), "utf8");
@@ -33,16 +34,27 @@ test("public page proceeds from the hero directly to the catalogue", () => {
   assert.equal(html.includes('href="#asesor"'), false);
 });
 
-test("catalogue exposes data-driven fragrance type and category selectors", () => {
-  assert.ok(html.includes('id="segment-filter-wrap"'));
-  assert.ok(html.includes('id="segment-filter"'));
-  assert.ok(html.includes('id="category-filter-wrap"'));
-  assert.match(store, /function renderSegments\(segments\)/u);
-  assert.match(store, /options\.length === 0/u);
-  assert.match(store, /categories\.length > 1/u);
-  assert.match(store, /params\.set\("segment", state\.segment\)/u);
-  assert.match(store, /data\.segments \|\| \[\]/u);
-  assert.match(worker, /segment: url\.searchParams\.get\("segment"\) \|\| ""/u);
+test("catalogue exposes independent product-type and commercial-classification filters", () => {
+  assert.ok(html.includes('id="product-type-filter-group"'));
+  assert.ok(html.includes('id="product-type-navigation"'));
+  assert.ok(html.includes('id="classification-filter-group"'));
+  assert.ok(html.includes('id="classification-navigation"'));
+  assert.ok(/id="segment-filter-wrap"[^>]*hidden/u.test(html), "legacy segment selector remains hidden");
+  assert.match(store, /function renderProductTypeNavigation\(items\)/u);
+  assert.match(store, /function renderClassificationNavigation\(items\)/u);
+  assert.match(store, /renderProductTypeNavigation\(data\.productTypes \|\| \[\]\)/u);
+  assert.match(store, /renderClassificationNavigation\(data\.classifications \|\| \[\]\)/u);
+  assert.match(store, /params\.set\("productType", state\.productType\)/u);
+  assert.match(store, /params\.set\("classification", state\.classification\)/u);
+  assert.match(worker, /productType: url\.searchParams\.get\("productType"\)/u);
+  assert.match(worker, /classification: url\.searchParams\.get\("classification"\)/u);
+  assert.match(store, /nav\.hidden = items\.length <= 1/u);
+});
+
+test("selected navigation chips use burgundy with ivory text and compact responsive spacing", () => {
+  assert.match(visualPolish, /\.catalog-facet-link\.is-active[\s\S]*?background:#5A0D1C[\s\S]*?color:#F6F2E9/u);
+  assert.match(visualPolish, /\.catalog-filter-group[\s\S]*?margin:9px 0 12px/u);
+  assert.match(visualPolish, /#department-navigation\[hidden\][\s\S]*?display:none!important/u);
 });
 
 test("floating advisor action opens the advisor modal without occupying hero space", () => {
@@ -146,8 +158,11 @@ test("segment options are built with DOM APIs rather than a dynamic HTML sink", 
   assert.ok(start >= 0 && end > start);
   const renderer = store.slice(start, end);
   assert.ok(renderer.includes("document.createDocumentFragment()"));
-  assert.ok(renderer.includes("new Option(label + suffix, id)"));
-  assert.ok(renderer.includes("select.replaceChildren(fragment)"));
+  assert.match(renderer, /function renderCatalogFacetNavigation\(\{ items, groupSelector, navSelector, stateKey, dataKey \}\)/u);
+  assert.match(renderer, /document\.createElement\("button"\)/u);
+  assert.match(renderer, /button\.textContent = label/u);
+  assert.match(renderer, /nav\.replaceChildren\(fragment\)/u);
+  assert.ok(renderer.includes("nav.replaceChildren(fragment)"));
   assert.doesNotMatch(renderer, /innerHTML|outerHTML|insertAdjacentHTML/u);
 });
 
@@ -171,7 +186,7 @@ test("active seasonal campaigns use the PDF campaign copy and a full storefront 
 test("storefront and Admin point to refreshed accessible CSS and JS assets", () => {
   const admin = readFileSync(new URL("../public/admin/index.html", import.meta.url), "utf8");
   assert.ok(html.includes("styles.css?v=20261210-maison-jb-master-logo-v2"));
-  assert.ok(html.includes("store.js?v=20261210-block16-departments-v1"));
+  assert.ok(html.includes("store.js?v=20261210-dynamic-filters-v1"));
   assert.ok(html.includes("shopify-catalog.css?v=20261205-audience-recommendations-v1"));
   assert.match(admin, /styles\.css\?v=\d{8}-[a-z0-9-]+/u);
   assert.match(html, /catalog-sharing\.css\?v=\d{8}-[a-z0-9-]+/u);
@@ -331,7 +346,7 @@ test("public catalogue has a centered generic heading and a default-all availabi
   assert.match(store, /state\.availability = \["available", "on_order"\]/u);
   assert.match(worker, /availability: url\.searchParams\.get\("availability"\) \|\| ""/u);
   assert.ok(html.includes("styles.css?v=20261210-maison-jb-master-logo-v2"));
-  assert.ok(html.includes("store.js?v=20261210-block16-departments-v1"));
+  assert.ok(html.includes("store.js?v=20261210-dynamic-filters-v1"));
 });
 
 

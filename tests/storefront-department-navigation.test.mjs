@@ -13,9 +13,27 @@ test("public storefront exposes department and collection navigation landmarks",
   assert.match(store, /function renderDepartmentNavigation\(departments\)/u);
   assert.match(store, /renderDepartmentNavigation\(data\.departments \|\| \[\]\)/u);
   assert.match(store, /state\.department = id/u);
+  assert.match(store, /nav\.hidden = items\.length <= 1/u);
   assert.match(store, /params\.set\("department", state\.department\)/u);
+  assert.ok(html.includes('id="product-type-navigation"'));
+  assert.ok(html.includes('id="classification-navigation"'));
+  assert.match(store, /renderProductTypeNavigation\(data\.productTypes \|\| \[\]\)/u);
+  assert.match(store, /renderClassificationNavigation\(data\.classifications \|\| \[\]\)/u);
   assert.match(styles, /\.department-nav-link/u);
   assert.match(styles, /@media\(max-width:650px\)/u);
+});
+
+test("isolated Chromium preview exposes live-like product and classification facets without one-department navigation", async () => {
+  const preview = await read("scripts/performance-preview-server.mjs");
+  assert.match(preview, /templateCategoryId: "perfumes"/u);
+  assert.match(preview, /templateCategoryId: "body-mist"/u);
+  assert.match(preview, /productTypes,/u);
+  assert.match(preview, /classifications,/u);
+  assert.match(preview, /departments: \[\{ id: "beauty", label: "BEAUTY" \}\]/u);
+  assert.match(preview, /classificationFacetProducts/u);
+  assert.match(preview, /requestedProductType/u);
+  assert.match(preview, /templateCategoryId: _templateCategoryId/u,
+    "internal template identifiers are stripped from preview product objects");
 });
 
 test("Admin can create, edit and remove curated collections without deleting products", async () => {
