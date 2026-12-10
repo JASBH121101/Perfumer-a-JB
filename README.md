@@ -2,6 +2,40 @@
 
 Aplicación de catálogo público y administración privada para Perfumería JB. Este repositorio es independiente de `ERP-Perfume`: no contiene módulos de ventas, compras, contabilidad, nómina ni funciones de ERP.
 
+
+
+## CHECKPOINT — MAISON JB + detalle de producto
+**Fecha:** 10 de diciembre de 2026  
+**Rama de trabajo:** `feature/maison-jb-rebrand-detail-skeleton`  
+**Estado:** implementación en rama; certificación integral pendiente. No se ha fusionado a `main` ni se ha publicado en producción.
+
+### Workstream A — Identidad MAISON JB
+- Identidad centralizada actualizada a **MAISON JB** y eslogan **«Tu estilo, tu esencia.»**.
+- Configuración descriptiva amplia para belleza, moda y estilo de vida; no se limita la tienda a perfumería.
+- Paleta base de la marca aplicada en la interfaz: borgoña `#5A0D1C`, dorado `#D4AF37`, marfil `#F6F2E9` y carbón `#1E1E1E`.
+- Metadatos públicos, textos visibles del asistente, acceso de administración y nombre del PDF actualizados.
+- PDF: el nombre por defecto pasa a MAISON JB y la portada conserva la proporción de la imagen en vez de recortarla.
+- **Pendiente visual:** integrar y verificar en el repositorio el archivo maestro aprobado `Maison_JB_Logotipo_Borgona.svg` (y aplicarlo como portada del PDF y arte principal del catálogo). En esta rama aún se conserva el recurso gráfico anterior; no se debe certificar el rebranding visual completo hasta completar esa sustitución.
+
+### Workstream B — Skeleton y protección de concurrencia del detalle
+- Al abrir otro producto, el contenido anterior se reemplaza inmediatamente por un skeleton accesible antes de esperar la API.
+- Cada render incorpora un identificador de generación y recibe `AbortSignal`; una respuesta fuera de orden no puede sobrescribir el producto más reciente.
+- Al cerrar el detalle se cancela la petición en curso y se invalida su generación.
+- Los errores no relacionados con cancelación muestran un estado accesible y una acción **Volver al catálogo**.
+- Se conserva la optimización de navegación Atrás/Adelante para el mismo producto.
+
+### Criterios de certificación
+1. Born in Roma → volver al catálogo → Invictus: no debe aparecer información ni imagen del producto anterior.
+2. Respuesta lenta de Born in Roma después de Invictus: la respuesta tardía no modifica el detalle visible.
+3. Cerrar el detalle durante la petición: la respuesta cancelada no reabre ni repuebla el panel.
+4. Error de API: se muestra el estado de error y funciona **Volver al catálogo**.
+5. Revisar diseño responsive en móvil/desktop y ejecutar la suite `node --test tests/*.test.mjs` más JB Expert QA.
+
+### Control de cambios
+- Trabajo confinado a esta rama.
+- Integraciones, rutas, datos, inventario, precios, Shopify, Treinta, Cloudflare, Neon, R2 y secretos quedan fuera del alcance.
+- Merge y despliegue requieren autorización separada.
+
 ## Arquitectura actual
 
 - **Frontend de producción:** Cloudflare Pages `perfumeria-jb`, publicado en `https://perfumeria-jb.pages.dev/`. La rama configurada sigue siendo `main`, pero los despliegues automáticos están desactivados (`deployments_enabled=false`, `production_deployments_enabled=false`) desde el incidente del 2026-12-09. Publicar requiere habilitación y autorización expresa.
