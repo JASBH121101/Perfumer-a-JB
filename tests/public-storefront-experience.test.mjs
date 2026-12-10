@@ -39,7 +39,7 @@ test("catalogue exposes independent product-type and commercial-classification f
   assert.ok(html.includes('id="product-type-navigation"'));
   assert.ok(html.includes('id="classification-filter-group"'));
   assert.ok(html.includes('id="classification-navigation"'));
-  assert.ok(html.includes('id="segment-filter-wrap" hidden'), "legacy segment selector remains hidden");
+  assert.match(html, /id="segment-filter-wrap"[^>]*\\shidden/u, "legacy segment selector remains hidden");
   assert.match(store, /function renderProductTypeNavigation\(items\)/u);
   assert.match(store, /function renderClassificationNavigation\(items\)/u);
   assert.match(store, /renderProductTypeNavigation\(data\.productTypes \|\| \[\]\)/u);
@@ -54,6 +54,7 @@ test("catalogue exposes independent product-type and commercial-classification f
 test("selected navigation chips use burgundy with ivory text and compact responsive spacing", () => {
   assert.match(visualPolish, /\.catalog-facet-link\.is-active[\s\S]*?background:#5A0D1C[\s\S]*?color:#F6F2E9/u);
   assert.match(visualPolish, /\.catalog-filter-group[\s\S]*?margin:9px 0 12px/u);
+  assert.match(visualPolish, /#department-navigation\[hidden\][\s\S]*?display:none!important/u);
 });
 
 test("floating advisor action opens the advisor modal without occupying hero space", () => {
