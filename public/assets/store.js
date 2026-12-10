@@ -299,6 +299,7 @@ function renderDepartmentNavigation(departments) {
   // A lone department is not a useful choice and must not create a duplicate
   // "Todos" row above the product facets.
   nav.hidden = items.length <= 1;
+  if (items.length <= 1) state.department = "";
   const fragment = document.createDocumentFragment();
   const addLink = (label, id, selected) => {
     const button = document.createElement("button");
@@ -331,6 +332,9 @@ function renderCatalogFacetNavigation({ items, groupSelector, navSelector, state
     ? items.filter(item => item && typeof item.id === "string" && item.id && Number(item.count) > 0)
     : [];
   group.hidden = options.length === 0;
+  if (state[stateKey] && !options.some(item => String(item.id) === String(state[stateKey]))) {
+    state[stateKey] = "";
+  }
   const fragment = document.createDocumentFragment();
   const addChoice = (label, id, selected) => {
     const button = document.createElement("button");
