@@ -8,7 +8,7 @@ const navigation = await readFile(new URL("../public/assets/admin-navigation.js"
 const modules = ["home", "sales", "orders", "catalog", "credits", "expenses", "pdf", "settings"];
 
 test("Fixed Admin navigation exposes eight real button controls and panel relationships", () => {
-  const navStart = html.indexOf('<nav class="admin-nav"');
+  const navStart = html.indexOf('<nav id="admin-nav" class="admin-nav"');
   const navEnd = html.indexOf("</nav>", navStart);
   assert.ok(navStart >= 0 && navEnd > navStart);
   const navMarkup = html.slice(navStart, navEnd);
