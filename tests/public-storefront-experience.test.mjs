@@ -457,3 +457,8 @@ test("MAISON JB Block B defines consistent filter surfaces, touch targets and re
   assert.match(navigationAudit, /Catalog filter layout has no horizontal overflow/u);
   assert.match(navigationAudit, /Selected filter uses MAISON JB burgundy\/ivory contrast/u);
 });
+
+test("MAISON JB search field preserves WCAG AA placeholder contrast in both themes", () => {
+  assert.match(catalogVisualCss, /#search\\{[\\s\\S]*?background:#fffdf8;[\\s\\S]*?color:#1E1E1E/u);
+  assert.match(catalogVisualCss, /#search::placeholder\\{[\\s\\S]*?color:#665b58;[\\s\\S]*?opacity:1/u);
+});

@@ -326,3 +326,14 @@
     transition:none;
   }
 }
+
+
+/* Keep the search placeholder readable on the light catalog input surface in both color schemes. */
+#search{
+  background:#fffdf8;
+  color:#1E1E1E;
+}
+#search::placeholder{
+  color:#665b58;
+  opacity:1;
+}
