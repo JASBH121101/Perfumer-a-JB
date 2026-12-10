@@ -402,6 +402,7 @@ function apiResponse(pathname, url) {
       }));
     const productTypeCounts = new Map();
     const classificationCounts = new Map();
+    const familyCounts = new Map();
     for (const product of visibleProducts) {
       const category = visibleCategories.find(item => item.id === product.catalogCategoryId);
       const productTypeId = String(category?.templateId || product.categoryId || "general-products");
@@ -419,7 +420,18 @@ function apiResponse(pathname, url) {
           count: (classificationCounts.get(classification.id)?.count || 0) + 1
         });
       }
+      const familyLabel = String(product.attributes?.commercialFamily || "").trim();
+      const familySlug = familyLabel.normalize("NFD").replace(/[\\u0300-\\u036f]/gu, "")
+        .toLowerCase().replace(/[^a-z0-9]+/gu, "-").replace(/^-+|-+$/gu, "");
+      if (familySlug) {
+        familyCounts.set("family:" + familySlug, {
+          id: "family:" + familySlug,
+          label: familyLabel,
+          count: (familyCounts.get("family:" + familySlug)?.count || 0) + 1
+        });
+      }
     }
+    const families = [...familyCounts.values()].sort((a, b) => a.label.localeCompare(b.label, "es"));
     const productTypeLabels = {
       perfumes: "Fragancias / Perfumes",
       "body-mist": "Body mist",
@@ -453,6 +465,8 @@ function apiResponse(pathname, url) {
       selectedProductType: "",
       classifications,
       selectedClassification: "",
+      families,
+      selectedFamily: "",
       segments: [{ id: "perfumes", label: "Perfumes", count: visibleProducts.length }],
       contacts: adminBootstrap.contacts
         .filter(contact => contact.showPublic === true)
