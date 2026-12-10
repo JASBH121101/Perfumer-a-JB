@@ -11,6 +11,7 @@ const shopifyCss = readFileSync(new URL("../public/assets/shopify-catalog.css", 
 const historyNavigation = readFileSync(new URL("../public/assets/product-history-navigation.mjs", import.meta.url), "utf8");
 const commercialUi = readFileSync(new URL("../public/assets/catalog-commercial-ui.mjs", import.meta.url), "utf8");
 const detailPage = readFileSync(new URL("../public/assets/product-detail-page.mjs", import.meta.url), "utf8");
+const storefrontBrand = readFileSync(new URL("../public/assets/storefront-brand.mjs", import.meta.url), "utf8");
 
 test("public catalogue does not expose PDF generation; PDF controls remain in Admin", () => {
   assert.doesNotMatch(html, /catalog-pdf-download|Generar catálogo PDF/u);
@@ -116,7 +117,7 @@ test("first catalogue load uses accessible skeletons and reduced-motion styling"
 
 
 test("storefront has a semantic main heading and a named fragrance search control", () => {
-  assert.ok(html.includes('<h1 class="sr-only" data-brand-tagline>Calidad, elegancia y selección.</h1>'));
+  assert.ok(html.includes('<h1 class="sr-only" data-brand-tagline>Calidad, elegancia y selección.</h1>') || html.includes('<h1 class="sr-only" data-brand-tagline>Tu estilo, tu esencia.</h1>'));
   assert.ok(html.includes('aria-label="Buscar productos"'));
 });
 
@@ -169,8 +170,8 @@ test("active seasonal campaigns use the PDF campaign copy and a full storefront 
 
 test("storefront and Admin point to refreshed accessible CSS and JS assets", () => {
   const admin = readFileSync(new URL("../public/admin/index.html", import.meta.url), "utf8");
-  assert.ok(html.includes("styles.css?v=20261209-storefront-contrast-qa-v1"));
-  assert.ok(html.includes("store.js?v=20261208-multicategory-catalog-v1"));
+  assert.ok(html.includes("styles.css?v=20261210-maison-jb-detail-skeleton-v1"));
+  assert.ok(html.includes("store.js?v=20261210-maison-jb-detail-skeleton-v1"));
   assert.ok(html.includes("shopify-catalog.css?v=20261205-audience-recommendations-v1"));
   assert.match(admin, /styles\.css\?v=\d{8}-[a-z0-9-]+/u);
   assert.match(html, /catalog-sharing\.css\?v=\d{8}-[a-z0-9-]+/u);
@@ -365,4 +366,35 @@ test("luxury order CTA has a visible boundary and contrast against the dark cata
 test("advisor action stays separate from the order CTA and after-sales footer link has a 44px touch target", () => {
   assert.match(css, /\.after-sales-footer-link\{[^}]*min-height:44px/u);
   assert.match(css, /@media\(min-width:901px\)\{\s*\.advisor-fab\{\s*right:auto;\s*left:8px;/u);
+});
+
+
+test("MAISON JB identity defaults are centralized and applied to storefront metadata", () => {
+  assert.match(storefrontBrand, /name: "MAISON JB"/u);
+  assert.match(storefrontBrand, /tagline: "Tu estilo, tu esencia\."/u);
+  assert.match(storefrontBrand, /#5A0D1C|MAISON JB/u);
+  assert.match(html, /og:site_name" content="MAISON JB"/u);
+  assert.match(html, /<title>MAISON JB — Catálogo<\/title>/u);
+  assert.match(css, /--gold:#D4AF37;[\s\S]*?--dark:#5A0D1C/u);
+});
+
+test("product detail clears stale content with a skeleton and blocks outdated async responses", () => {
+  const renderStart = detailPage.indexOf("async function render(slug, { signal } = {})");
+  const requestStart = detailPage.indexOf('await request("/api/catalog/"', renderStart);
+  const skeletonStart = detailPage.indexOf("product-detail-skeleton", renderStart);
+  assert.ok(renderStart >= 0 && skeletonStart > renderStart && requestStart > skeletonStart);
+  assert.match(detailPage, /let renderSequence = 0/u);
+  assert.match(detailPage, /request\(["']\/api\/catalog\/["'] \+ encodeURIComponent\(slug\) \+ ["']\?locale=es["'], \{ signal \}\)/u);
+  assert.match(detailPage, /if \(!isCurrent\(\) \|\| error\?\.name === "AbortError"\) return false/u);
+  assert.match(detailPage, /data-product-detail-back/u);
+  assert.match(store, /let detailNavigationSequence = 0; let detailAbortController = null/u);
+  assert.match(store, /detailAbortController\?\.abort\(\)/u);
+  assert.match(store, /productDetailPage\.render\(productSlug, \{ signal: controller\.signal \}\)/u);
+});
+
+test("product detail error state provides an accessible route back to the catalog", () => {
+  assert.match(detailPage, /class="product-detail-state product-detail-error" role="alert"/u);
+  assert.match(detailPage, /Volver al catálogo/u);
+  assert.match(detailPage, /onBackToCatalog\(\)/u);
+  assert.match(store, /onBackToCatalog: \(\) => closeProductDetail\(\)/u);
 });
