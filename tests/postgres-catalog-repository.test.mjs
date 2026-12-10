@@ -459,6 +459,7 @@ test("catalog settings update uses one atomic batch and preserves unrelated busi
     ["primaryCurrency", "NIO"],
     ["photosEnabled", "false"],
     ["stockLowThreshold", "11"],
+    ["catalogFacetVisibility", "auto"],
   ]);
   assert.ok(database.batches[0].every(item =>
     item.sql.includes("INSERT INTO business_settings") &&
