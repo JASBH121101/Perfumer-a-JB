@@ -1185,6 +1185,27 @@
                 <p id="storefront-settings-message" class="form-message" role="status" aria-live="polite"></p>
               </div>
             </form>
+            <section class="curated-collections-manager" aria-labelledby="curated-collections-title">
+              <div class="card-heading">
+                <div><p class="eyebrow">MERCHANDISING</p><h3 id="curated-collections-title">Colecciones curadas</h3></div>
+                <p class="muted">Agrupá productos de BEAUTY, FASHION y LIFESTYLE sin duplicar sus fichas ni alterar su departamento.</p>
+              </div>
+              <form id="curated-collection-form" class="form-grid curated-collection-form">
+                <label>Nombre de la colección
+                  <input id="curated-collection-name" type="text" maxlength="50" minlength="2" placeholder="Ej. Favoritos de temporada" required>
+                </label>
+                <label class="field-wide">Productos de la colección
+                  <select id="curated-collection-products" multiple size="7" required aria-describedby="curated-collection-help"></select>
+                  <small id="curated-collection-help" class="muted">Podés seleccionar productos de distintos departamentos. Máximo 48 por colección.</small>
+                </label>
+                <div class="field-wide storefront-settings-actions">
+                  <button id="save-curated-collection" class="button button-dark" type="submit">Guardar colección</button>
+                  <button id="cancel-curated-collection-edit" class="button button-outline" type="button" hidden>Cancelar edición</button>
+                  <p id="curated-collection-message" class="form-message" role="status" aria-live="polite"></p>
+                </div>
+              </form>
+              <ul id="curated-collections-list" class="curated-collections-list" aria-label="Colecciones curadas guardadas"></ul>
+            </section>
           </section></div>
         </section>
         <section class="admin-operation-view" data-operation-view="data" hidden role="region" aria-labelledby="settings-data-title">
