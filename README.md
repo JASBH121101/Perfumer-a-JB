@@ -1204,3 +1204,11 @@ La certificación ejecutada usó JB Expert QA/Playwright con Chromium en preview
 - Estilos: ajuste de controles responsive y estado seleccionado borgoña/marfil según identidad MAISON JB.
 - Se añadieron pruebas de contrato para facetas independientes y presencia de controles. **Pendiente ejecutar la suite y validar integración/SQL antes de certificar A.**
 - No se modificaron datos de productos ni se ejecutaron escrituras en Neon/R2 o despliegues.
+
+
+### Implementación A — integración de contrato y navegación
+- Se completó la propagación del filtro `productType` por `src/application/catalog-application.mjs`, Worker, repositorio PostgreSQL, Site Engine, URL compartible e historial del navegador.
+- Los tipos comerciales públicos se agrupan para no exponer subtipos técnicos como filtros independientes: `perfumes` (incluye attars, atomizadores y muestras del fabricante), `body-mist`, `sets` y `decants`. Los grupos se muestran solo cuando existen productos publicados dentro del ámbito activo.
+- La clasificación comercial sigue siendo una dimensión independiente (`Inspiraciones`, `Originales`, familias comerciales y otras clasificaciones existentes).
+- Se añadieron/ajustaron pruebas en `site-engine.test.mjs`, `public-catalog-query.test.mjs`, `public-storefront-experience.test.mjs` y `shopify-catalog-navigation.test.mjs`.
+- **Validación todavía pendiente:** no se dispone de una ejecución de CI asociada al PR #265 mientras permanece en borrador; no se declara suite aprobada ni certificación. La revisión de A continúa hasta ejecutar CI y validar el comportamiento real en Chromium.
