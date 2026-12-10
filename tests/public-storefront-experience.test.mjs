@@ -8,6 +8,7 @@ const advisor = readFileSync(new URL("../public/assets/advisor-ui.js", import.me
 const worker = readFileSync(new URL("../src/worker/index.mjs", import.meta.url), "utf8");
 const css = readFileSync(new URL("../public/assets/styles.css", import.meta.url), "utf8");
 const shopifyCss = readFileSync(new URL("../public/assets/shopify-catalog.css", import.meta.url), "utf8");
+const visualPolish = readFileSync(new URL("../public/assets/catalog-visual-polish.css", import.meta.url), "utf8");
 const historyNavigation = readFileSync(new URL("../public/assets/product-history-navigation.mjs", import.meta.url), "utf8");
 const commercialUi = readFileSync(new URL("../public/assets/catalog-commercial-ui.mjs", import.meta.url), "utf8");
 const detailPage = readFileSync(new URL("../public/assets/product-detail-page.mjs", import.meta.url), "utf8");
@@ -51,8 +52,8 @@ test("catalogue exposes independent product-type and commercial-classification f
 });
 
 test("selected navigation chips use burgundy with ivory text and compact responsive spacing", () => {
-  assert.match(shopifyCss, /\.catalog-facet-link\.is-active[\s\S]*?background:#5A0D1C[\s\S]*?color:#F6F2E9/u);
-  assert.match(shopifyCss, /\.catalog-filter-group[\s\S]*?margin:9px 0 12px/u);
+  assert.match(visualPolish, /\.catalog-facet-link\.is-active[\s\S]*?background:#5A0D1C[\s\S]*?color:#F6F2E9/u);
+  assert.match(visualPolish, /\.catalog-filter-group[\s\S]*?margin:9px 0 12px/u);
 });
 
 test("floating advisor action opens the advisor modal without occupying hero space", () => {
