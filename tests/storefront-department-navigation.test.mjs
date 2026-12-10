@@ -33,7 +33,10 @@ test("Admin can create, edit and remove curated collections without deleting pro
 
 test("public API and SQL repository accept only scoped department and product filters", async () => {
   const worker = await read("src/worker/index.mjs");
-  const repository = await read("src/platform/postgres-catalog-repository.mjs");
+  const repository = (await Promise.all([
+    "src/platform/postgres-catalog-repository.mjs",
+    "src/platform/postgres-catalog-operations.mjs",
+  ].map(read))).join("\n");
   const application = await read("src/application/catalog-application.mjs");
   assert.match(worker, /department: url\.searchParams\.get\("department"\)/u);
   assert.match(worker, /collection: url\.searchParams\.get\("collection"\)/u);
