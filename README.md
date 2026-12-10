@@ -975,3 +975,43 @@ La certificación ejecutada usó JB Expert QA/Playwright con Chromium en preview
 
 - Smoke adicional de publicación, catálogo y entrega de imagen R2: run [48445645361](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48445645361), **SUCCESS**. El dominio de producción y el deployment específico devolvieron HTTP 200; se descargó una imagen real desde `/media/products/…` con content-type de imagen.
 - Limpieza de integración: PR antiguas de los Bloques 3–14 (#231, #232, #234, #236, #237, #239, #240–#251 excepto #252/#253) cerradas como supersedidas por #252; cada una conserva comentario con la razón. Los PR #252 y #253 están fusionados.
+
+
+## CHECKPOINT — MAISON JB + ficha de producto — certificación integral — 2026-12-10 (UTC)
+
+**Rama:** `feature/maison-jb-rebrand-detail-skeleton`  
+**PR:** [#254](https://github.com/JASBH121101/Perfumer-a-JB/pull/254)  
+**HEAD evaluado por JB Expert QA:** `29f6909f97ff7323bdb79e17383ea7286ff6e7d0`  
+**Run integral:** [48462995736](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48462995736)
+
+### Resultado
+
+- Auditoría independiente de dependencias: **SUCCESS**.
+- Job integral JB Expert QA: **SUCCESS**.
+- Contratos/migraciones en modo de prueba y validación de bundle/configuración Worker sin deploy: **SUCCESS**.
+- Auditoría estática JB Expert QA, Chromium, comparación de rendimiento/accesibilidad y medición GET-only del catálogo real: **SUCCESS**.
+- Responsive/accesibilidad del catálogo público y Admin simulado; matriz responsive de ocho módulos Admin: **SUCCESS**.
+- Navegación fija Admin, PWA/offline, configuración sintética y recorrido funcional móvil Admin: **SUCCESS**.
+- Matriz visual de plantillas/campañas, catálogo/configuraciones/contactos, navegación/historial y flujo comercial WhatsApp/PDF: **SUCCESS**.
+- Auditoría visual A4 del catálogo PDF con datos sintéticos y publicación de evidencias: **SUCCESS**.
+- Publicación de reportes compactos QA: **SUCCESS**.
+- No hubo pasos fallidos. Los pasos genéricos de auditoría responsive/accesibilidad (30) y galería visual completa bajo demanda (34) quedaron **SKIPPED**; son pasos opcionales/duplicados. Las comprobaciones específicas responsive y las evidencias A4/reportes sí finalizaron correctamente.
+- Artefactos vigentes del run: `perfumeria-jb-qa-reports` (102,677,688 bytes) y `product-image-pdf-a4-evidence` (14,079,121 bytes).
+
+### Alcance certificado
+
+1. Identidad MAISON JB, slogan y paleta aprobada aplicados al catálogo y documentos PDF.
+2. Logotipo maestro SVG entregado por el propietario integrado en portada del catálogo web y portada PDF, conservando proporción y sin recorte.
+3. Ficha de producto: skeleton inmediato, limpieza de contenido anterior, cancelación/control de solicitudes concurrentes y estado de error con retorno al catálogo.
+4. Pruebas funcionales, responsive, accesibilidad, visuales y comerciales cubiertas por el run indicado.
+
+### Límites y autorización
+
+- La certificación corresponde al HEAD evaluado arriba. Este checkpoint documental se añade después como registro de resultados; no cambia el código funcional evaluado.
+- PR #254 permanece **OPEN / DRAFT / NOT MERGED**. No se modificó `main`, no se fusionó ni se publicó a Pages/Worker por esta tarea.
+- No se aplicaron migraciones ni se realizaron escrituras en Neon/R2.
+- La revisión del PR identificó 89 commits y 39 archivos modificados; el historial corresponde a los cambios de marca, ficha, caché, pruebas y documentación de esta entrega. No se observaron cambios de módulos comerciales ajenos al alcance.
+- No se ejecutó un runner independiente identificado como Playground/Visual Actions; la certificación reportada es JB Expert QA/Chromium en previews aisladas.
+- Este checkpoint **no autoriza merge ni despliegue**. Requiere autorización explícita separada.
+
+**Conclusión:** MAISON JB + ficha de producto cuentan con certificación integral automatizada satisfactoria en el HEAD indicado. La entrega está lista para revisión de fusión; el PR continúa sin fusionar.
