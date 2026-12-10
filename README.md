@@ -7,7 +7,7 @@ Aplicación de catálogo público y administración privada para MAISON JB. El n
 ## CHECKPOINT — MAISON JB + detalle de producto
 **Fecha:** 10 de diciembre de 2026  
 **Rama de trabajo:** `feature/maison-jb-rebrand-detail-skeleton`  
-**Estado:** implementación en rama; certificación integral pendiente. No se ha fusionado a `main` ni se ha publicado en producción.
+**Estado:** implementación fusionada en `main` mediante PR #254 el 2026-12-10. Re-certificación post-merge en curso en el run `48464334472`; no se ha publicado a producción.
 
 ### Workstream A — Identidad MAISON JB
 - Identidad centralizada actualizada a **MAISON JB** y eslogan **«Tu estilo, tu esencia.»**.
@@ -16,10 +16,10 @@ Aplicación de catálogo público y administración privada para MAISON JB. El n
 - Metadatos públicos, textos visibles del asistente, acceso de administración y nombre del PDF actualizados.
 - PDF: el nombre por defecto pasa a MAISON JB y la portada conserva la proporción de la imagen en vez de recortarla.
 - Logotipo principal integrado en `public/assets/maison-jb-logo-principal-borgona.svg`: se utiliza el SVG maestro adjuntado por el propietario de la marca, con dimensiones nativas de 4572 × 3308 px y `viewBox="0 0 4572 3308"`; fondo borgoña `#5A0D1C` y trazos dorados `#D4AF37`. Se conserva el arte vectorial y su proporción, sin sustituirlo por una reconstrucción de menor resolución.
-- Validación del recurso: XML/SVG bien formado, dimensiones y `viewBox` verificados, contenido sustituido y releído desde la rama. La comprobación de render en Chromium, visualización móvil/escritorio y portada PDF sigue pendiente junto con la certificación integral.
+- Validación del recurso: XML/SVG bien formado, dimensiones y `viewBox` verificados, contenido releído desde GitHub. Render en Chromium, responsive y portada PDF quedaron cubiertos por la certificación previa del run `48462995736`; el re-chequeo sobre el merge commit está en curso.
 - CI focalizada (10-12-2026): **Product Image Framing Tests — SUCCESS** (run `48462428766`) después de alinear la aserción con las unidades `px` del SVG maestro; esa pasada validó la revisión anterior del recurso.
 - Se agregó versionado de caché `?v=20261210-maison-jb-master-svg-v1` a las referencias del SVG en catálogo, metadatos sociales y portada PDF para evitar servir el arte provisional desde caché.
-- La revisión con versionado de caché activó una nueva pasada focalizada (run `48462926757`, en ejecución) y nueva re-certificación JB Expert QA (run `48462926547`, pendiente); smoke test de API pública/CORS/Access (run `48462926564`, en ejecución). La versión actual del commit queda sin certificación integral hasta concluir estas pasadas.
+- Las ejecuciones intermedias `48462926757`, `48462926547` y `48462926564` fueron supersedidas por las ejecuciones finales de certificación y smoke test registradas más abajo; no representan el estado actual.
 - El catálogo público usa el lockup completo como hero, con su proporción original y `object-fit: contain` para evitar recortes en desktop y móvil; los metadatos sociales apuntan al mismo recurso.
 - La exportación PDF del Admin usa el lockup completo como portada A4 con fondo borgoña y sin deformar el arte; el isotipo compacto se mantiene como marca secundaria.
 
@@ -38,9 +38,9 @@ Aplicación de catálogo público y administración privada para MAISON JB. El n
 5. Revisar diseño responsive en móvil/desktop y ejecutar la suite `node --test tests/*.test.mjs` más JB Expert QA.
 
 ### Control de cambios
-- Trabajo confinado a esta rama.
+- La implementación se trabajó en rama de feature y fue integrada en `main` mediante PR #254.
 - Integraciones, rutas, datos, inventario, precios, Shopify, Treinta, Cloudflare, Neon, R2 y secretos quedan fuera del alcance.
-- Merge y despliegue requieren autorización separada.
+- El merge #254 fue realizado con autorización explícita. El despliegue a producción sigue requiriendo autorización separada.
 
 ## Arquitectura actual
 
@@ -1008,10 +1008,22 @@ La certificación ejecutada usó JB Expert QA/Playwright con Chromium en preview
 ### Límites y autorización
 
 - La certificación corresponde al HEAD evaluado arriba. Este checkpoint documental se añade después como registro de resultados; no cambia el código funcional evaluado.
-- PR #254 permanece **OPEN / DRAFT / NOT MERGED**. No se modificó `main`, no se fusionó ni se publicó a Pages/Worker por esta tarea.
+- PR #254 quedó **CLOSED / MERGED** el 2026-12-10. `main` contiene el merge commit `fd31c93f4ab19f2f197f4348f09103c8d41deab7`. No se publicó a Pages/Worker.
 - No se aplicaron migraciones ni se realizaron escrituras en Neon/R2.
 - La revisión del PR identificó 89 commits y 39 archivos modificados; el historial corresponde a los cambios de marca, ficha, caché, pruebas y documentación de esta entrega. No se observaron cambios de módulos comerciales ajenos al alcance.
 - No se ejecutó un runner independiente identificado como Playground/Visual Actions; la certificación reportada es JB Expert QA/Chromium en previews aisladas.
-- Este checkpoint **no autoriza merge ni despliegue**. Requiere autorización explícita separada.
+- El merge se realizó con autorización explícita. Este checkpoint no autoriza despliegue; no hubo publicación a Pages/Worker.
 
 **Conclusión:** MAISON JB + ficha de producto cuentan con certificación integral automatizada satisfactoria en el HEAD indicado. La entrega está lista para revisión de fusión; el PR continúa sin fusionar.
+
+
+## CHECKPOINT — POST-MERGE MAISON JB — 2026-12-10 (UTC)
+
+- **PR:** [#254 — MAISON JB branding and product-detail skeleton](https://github.com/JASBH121101/Perfumer-a-JB/pull/254) — **MERGED**.
+- **Merge commit en main:** `fd31c93f4ab19f2f197f4348f09103c8d41deab7`.
+- **Código funcional certificado antes del merge:** `29f6909f97ff7323bdb79e17383ea7286ff6e7d0`, JB Expert QA run [48462995736](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48462995736) — **SUCCESS**.
+- **Re-certificación post-merge:** JB Expert QA run [48464334472](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48464334472), ejecutado sobre el merge commit. Estado al actualizar este checkpoint: **IN_PROGRESS**; auditoría independiente de dependencias **SUCCESS**; contratos/migraciones en modo de prueba, bundle Worker sin deploy, auditoría estática, comparación Chromium y auditoría responsive pública/Admin avanzadas sin fallos reportados hasta el momento. La certificación post-merge no se declara aprobada mientras el run siga abierto.
+- **Build post-merge:** run [48464334531](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48464334531) — **SUCCESS**. El paso **Deploy tested Worker to Cloudflare** quedó **SKIPPED**. No hubo despliegue.
+- No se aplicaron migraciones ni se realizaron escrituras en Neon/R2. Los previews y mediciones ejecutados son aislados y de solo lectura donde corresponde.
+- No se ejecutó un runner independiente identificado como Playground/Visual Actions; la certificación aquí registrada es JB Expert QA/Playwright/Chromium.
+- La publicación de Pages/Worker permanece pendiente de autorización explícita.
