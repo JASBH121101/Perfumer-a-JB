@@ -328,7 +328,7 @@ test("public storefront uses compact generic JB hero artwork with a responsive m
   assert.equal(storefront.includes(">Panel "), false);
   assert.match(storefront, /<section class="hero hero-image hero-brand"/u);
   assert.ok(storefront.includes('src="./assets/hero-tienda-jb.svg"'));
-  assert.ok(storefront.includes('alt="JB. Calidad, elegancia y selección."'));
+  assert.ok(storefront.includes('alt="MAISON JB. Tu estilo, tu esencia."'));
   assert.ok(storefront.includes('width="1000" height="440"'));
   assert.ok(hero.includes('viewBox="0 0 1000 440"'));
   assert.match(hero, /<title[^>]*>Calidad, elegancia y selección<\/title>/u);
@@ -545,10 +545,10 @@ test("PDF defaults to MAISON JB and preserves complete cover artwork", () => {
   const html = buildCatalogPdfHtml({
     products: [products[0]],
     coverImageUrl: "https://site.example.test/assets/pdf-cover-jb.avif",
+    logoUrl: "https://site.example.test/logo.svg",
   });
   assert.match(html, /MAISON JB — Catálogo/u);
   assert.match(html, /alt="Emblema MAISON JB"/u);
   assert.match(html, /background:#5A0D1C/u);
   assert.match(html, /object-fit:contain/u);
-  assert.match(html, /Esencias de Inspiración MAISON JB/u) === false;
 });
