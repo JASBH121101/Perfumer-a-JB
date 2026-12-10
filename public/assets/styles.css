@@ -1822,9 +1822,9 @@ body[data-storefront-campaign]:not([data-storefront-campaign="none"]) .product-c
   color:var(--ink);
 }
 body[data-storefront-template="luxury"] #open-order-dialog{
-  background:#d8b875;
-  border:1px solid #d8b875;
-  color:#171411;
+  background:#D4AF37;
+  border:1px solid #D4AF37;
+  color:#5A0D1C;
 }
 .after-sales-footer-link{
   display:inline-flex;
