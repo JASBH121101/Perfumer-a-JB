@@ -862,7 +862,7 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
           .map(category => ({
             id: String(category.id),
             name: String(category.name ?? ""),
-            slug: category.slug || String(category.name ?? "").normalize("NFD").replace(/[\\u0300-\\u036f]/gu, "").toLowerCase().replace(/[^a-z0-9]+/gu, "-").replace(/^-+|-+$/gu, ""),
+            slug: category.slug || String(category.name ?? "").normalize("NFD").replace(/[\u0300-\u036f]/gu, "").toLowerCase().replace(/[^a-z0-9]+/gu, "-").replace(/^-+|-+$/gu, ""),
             departmentId: category.departmentId ?? null,
             sortOrder: Number.isInteger(category.sortOrder) ? category.sortOrder : 0,
           }))
