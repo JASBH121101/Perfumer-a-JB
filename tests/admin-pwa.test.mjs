@@ -15,7 +15,7 @@ test("Admin manifest defines a standalone application and app-scoped entry point
   assert.equal(manifest.display, "standalone");
   assert.equal(manifest.start_url, "/admin/?source=pwa");
   assert.equal(manifest.scope, "/admin/");
-  assert.equal(manifest.name, "Perfumería JB — Administración");
+  assert.equal(manifest.name, "MAISON JB — Administración");
   assert.ok(manifest.icons.some(icon => icon.purpose === "any" && icon.type === "image/svg+xml"));
   assert.ok(manifest.icons.some(icon => icon.purpose === "maskable" && icon.type === "image/svg+xml"));
   assert.ok(manifest.icons.some(icon => icon.sizes === "192x192" && icon.type === "image/png" && icon.src.startsWith("data:image/png;base64,")));
@@ -52,7 +52,7 @@ test("Service worker precaches only the static app shell and offline explanation
   assert.match(adminHtml, /admin-v2\.js\?v=20261208-admin-orders-session-event-v1/u);
   assert.match(adminHtml, /catalog-share-qr\.js\?v=20261203-treinta-catalog-v1/u);
   assert.match(adminHtml, /admin-mobile-pwa\.css\?v=20261209-block13-locations-v1/u);
-  assert.match(adminJs, /catalog-pdf\.js\?v=20261205-pdf-preview-card-height-v2/u);
+  assert.match(adminJs, /catalog-pdf\.js\?v=20261210-maison-jb-brand-v1/u);
   assert.match(catalogPdf, /campaign-templates\.js\?v=20261204-pdf-clean-v1/u);
   assert.ok(adminJs.includes("admin-session.js?v=20261122-remember-me-v2"));
   assert.match(worker, /"\/assets\/pwa-admin-apple-touch-icon\.png"/);
