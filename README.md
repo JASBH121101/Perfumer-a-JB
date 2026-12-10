@@ -2,6 +2,21 @@
 
 Aplicación de catálogo público y administración privada para MAISON JB. El nombre técnico histórico del repositorio se conserva para evitar romper integraciones existentes. Este repositorio es independiente de `ERP-Perfume`: no contiene módulos de ventas, compras, contabilidad, nómina ni funciones de ERP.
 
+## CHECKPOINT FINAL — BLOQUE 15 FUSIONADO Y RECERTIFICADO — 2026-12-10 (UTC)
+
+- **Estado:** BLOQUE 15 COMPLETADO, FUSIONADO EN `main` Y RECERTIFICADO POST-MERGE.
+- **PR:** [#256 — MAISON JB Block 15: commercial department foundation](https://github.com/JASBH121101/Perfumer-a-JB/pull/256) — CLOSED / MERGED.
+- **Merge commit:** `cecef8297f156975781809703a51a51a627cb757`.
+- **HEAD de main verificado:** `cecef8297f156975781809703a51a51a627cb757`.
+- **Certificación previa al merge:** JB Expert QA [48472621192](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48472621192), Product Image Framing [48472621194](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48472621194) y Production API Smoke [48472621212](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48472621212): SUCCESS.
+- **Recertificación post-merge sobre el merge commit:** JB Expert QA [48475271770](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48475271770), Build [48475271694](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48475271694), Product Image Framing [48475271781](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48475271781) y Production API Smoke [48475271782](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48475271782): **SUCCESS**.
+- JB Expert QA completó satisfactoriamente contratos/migración, validación Worker dry-run, auditoría estática, Chromium/performance/accesibilidad, medición pública GET-only, responsive y funcionalidad del catálogo/Admin, navegación e historial, plantillas/campañas, flujo WhatsApp/PDF y auditoría visual A4 con evidencias. La auditoría independiente de dependencias también terminó SUCCESS.
+- El paso 34 (galería visual completa bajo demanda) quedó SKIPPED por ser opcional; no hubo pasos fallidos.
+- **Guardrails:** migración `0034_catalog_category_departments.sql` versionada pero no aplicada a Neon; sin escrituras en Neon/R2; sin cambios de secretos/bindings; sin despliegue de Cloudflare Pages/Worker.
+- **Siguiente etapa:** Bloque 16 — navegación pública por BEAUTY/FASHION/LIFESTYLE y colecciones curadas transversales. No se inicia como parte del Bloque 15.
+
+---
+
 ## CHECKPOINT DE CONTINUIDAD — AUDITORÍA DE MAIN — 2026-12-10 (UTC)
 
 **Base verificada:** `main` en `eb44d96fd08ea74ee2689d0d94658e8c9242e9f4`.  
@@ -46,7 +61,7 @@ No se cerraron PR, no se borraron ramas, no se fusionó código ni se cambió co
 
 **Fuera de alcance inicial:** carrito, pedidos, pagos, reservas, logística, cambios en inventario real, publicación de Pages/Worker, cambios de secretos/bindings y servicios con costo.
 
-**Estado del Bloque 15:** EN RECERTIFICACIÓN / NO CERTIFICADO. Rama `feature/maison-jb-block-15-category-foundation`, PR #256, basada en `main` `eb44d96fd08ea74ee2689d0d94658e8c9242e9f4`. El contrato, migración `0034`, persistencia, Admin y proyección pública están implementados. En JB Expert QA run `48470977895`, contratos/migración, Worker dry-run, auditoría estática, comparación Chromium, GET-only, responsive catálogo/Admin, matriz responsive, navegación fija, PWA/offline, configuración sintética, auditoría funcional móvil Admin y matriz visual de plantillas/campañas terminaron SUCCESS. El step 26 falló únicamente por una aserción Playwright ambigua: `getByText("FASHION")` encontraba tanto la etiqueta visible como la opción del selector. Se corrigió para consultar `small.muted`, que es la etiqueta de departamento renderizada en la fila. La nueva ejecución debe validar esta corrección. La migración no se ha aplicado a Neon; PR sin merge y sin despliegue.
+**Estado del Bloque 15:** COMPLETADO, FUSIONADO EN MAIN Y RECERTIFICADO POST-MERGE. Ver CHECKPOINT FINAL al inicio del README. Rama `feature/maison-jb-block-15-category-foundation`, PR #256, basada en `main` `eb44d96fd08ea74ee2689d0d94658e8c9242e9f4`. El contrato, migración `0034`, persistencia, Admin y proyección pública están implementados. En JB Expert QA run `48470977895`, contratos/migración, Worker dry-run, auditoría estática, comparación Chromium, GET-only, responsive catálogo/Admin, matriz responsive, navegación fija, PWA/offline, configuración sintética, auditoría funcional móvil Admin y matriz visual de plantillas/campañas terminaron SUCCESS. El step 26 falló únicamente por una aserción Playwright ambigua: `getByText("FASHION")` encontraba tanto la etiqueta visible como la opción del selector. Se corrigió para consultar `small.muted`, que es la etiqueta de departamento renderizada en la fila. La nueva ejecución debe validar esta corrección. La migración no se ha aplicado a Neon; PR sin merge y sin despliegue.
 
 **Siguiente etapa prevista (Bloque 16):** navegación pública agrupada por BEAUTY/FASHION/LIFESTYLE y gestión de colecciones curadas que puedan cruzar departamentos sin duplicar productos. No se implementa dentro del Bloque 15.
 
@@ -1087,7 +1102,7 @@ La certificación ejecutada usó JB Expert QA/Playwright con Chromium en preview
 - La identidad visual y el SVG se integraron mediante PR #254, fusionada en `main` con commit `fd31c93f4ab19f2f197f4348f09103c8d41deab7`. La recertificación post-merge quedó SUCCESS en run `48464334472`.
 
 ### Bloque 15 — implementación y certificación
-- **PR:** [#256 — MAISON JB Block 15: commercial department foundation](https://github.com/JASBH121101/Perfumer-a-JB/pull/256), abierta contra `main`, sin merge.
+- **PR:** [#256 — MAISON JB Block 15: commercial department foundation](https://github.com/JASBH121101/Perfumer-a-JB/pull/256), CLOSED / MERGED.
 - **Rama:** `feature/maison-jb-block-15-category-foundation`.
 - **HEAD certificado:** `4730864e2b5052105239c3c434acb18afb45f247`.
 - La migración `0034`, el dominio de departamentos, la persistencia, la asignación en Admin y la proyección pública están implementados.
@@ -1095,6 +1110,6 @@ La certificación ejecutada usó JB Expert QA/Playwright con Chromium en preview
 - Pasos obligatorios 1–29 y 31–33: **SUCCESS**, incluidos contratos/migración, Worker dry-run, auditoría estática, comparación Chromium, GET-only, responsive catálogo/Admin, matriz de ocho módulos, navegación fija, PWA/offline, configuración sintética, auditoría funcional móvil Admin, matriz visual de plantillas/campañas, auditoría funcional del catálogo/configuraciones/contactos, navegación/historial, flujo WhatsApp/PDF, auditoría visual A4 y publicación de evidencias/reportes.
 - Paso 30 (auditoría responsive/accesibilidad genérica adicional) y paso 34 (galería visual completa bajo demanda): **SKIPPED**; son pasos opcionales, no fallos ni criterios obligatorios duplicados. No hubo pasos fallidos.
 - Ejecuciones independientes sobre el mismo HEAD: Product Image Framing run [48472621194](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48472621194) — **SUCCESS**; Production API smoke test run [48472621212](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48472621212) — **SUCCESS**.
-- **Guardrails:** migración `0034` no aplicada a Neon; sin escrituras en Neon/R2; sin cambios de secretos/bindings; sin despliegue de Cloudflare Pages/Worker; PR #256 sin merge.
-- **Estado:** Bloque 15 implementado y certificado en la rama indicada. Pendiente revisión/fusión autorizada y recertificación post-merge. La publicación a Pages/Worker requiere autorización separada.
+- **Guardrails:** migración `0034` no aplicada a Neon; sin escrituras en Neon/R2; sin cambios de secretos/bindings; sin despliegue de Cloudflare Pages/Worker. PR #256 fusionada mediante squash; ver checkpoint final al inicio del README.
+- **Estado:** Bloque 15 implementado y certificado antes del merge. PR #256 fusionada y recertificada post-merge; ver checkpoint final al inicio del README. La publicación a Pages/Worker requiere autorización separada.
 
