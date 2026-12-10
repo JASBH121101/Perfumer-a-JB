@@ -331,9 +331,10 @@ test("public storefront uses the approved full MAISON JB lockup without cropping
   assert.match(hero, /<title[^>]*>Maison JB - fondo borgoña<\/title>/u);
   assert.ok(hero.includes('fill="#5A0D1C"'));
   assert.ok(hero.includes('fill="#D4AF37"'));
-  assert.match(styles, /\.hero\.hero-image\.hero-brand\{[^}]*aspect-ratio:4572\/3308/u);
+  assert.match(styles, /\.hero\.hero-image\.hero-brand\{[^}]*height:clamp\(360px,42vw,620px\)/u);
+  assert.match(styles, /\.hero\.hero-image\.hero-brand \.hero-image-art\{[^}]*width:min\(100%,820px\)[^}]*object-fit:contain/u);
   assert.match(styles, /\.hero\.hero-image\.hero-brand \.hero-image-art\{[^}]*object-fit:contain/u);
-  assert.match(styles, /@media\(max-width:650px\)\{\.hero\.hero-image\.hero-brand\{aspect-ratio:auto/u);
+  assert.match(styles, /@media\(max-width:650px\)\{\.hero\.hero-image\.hero-brand\{[^}]*aspect-ratio:auto/u);
   assert.doesNotMatch(storefront, /hero-image-hotspot|hero-buttons\.css/u);
   assert.equal(hero.includes("<image href="), false);
 });
@@ -468,7 +469,7 @@ test("PDF escapes product descriptions and filter descriptions in generated HTML
 test("storefront and Admin reference fresh cache-busted performance assets", () => {
   const storefront = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
   const admin = readFileSync(new URL("../public/admin/index.html", import.meta.url), "utf8");
-  assert.ok(storefront.includes("styles.css?v=20261210-maison-jb-master-logo-v2"));
+  assert.ok(storefront.includes("styles.css?v=20261210-maison-jb-cache-fix-v3"));
   assert.ok(storefront.includes("store.js?v=20261210-maison-jb-facets-b-v1"));
   assert.match(admin, /styles\.css\?v=\d{8}-[a-z0-9-]+/u);
   assert.match(admin, /admin-v2\.js\?v=\d{8}-[a-z0-9-]+/u);

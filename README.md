@@ -1,5 +1,41 @@
 # MAISON JB
 
+## CHECKPOINT — INVALIDACIÓN DE CACHÉ Y CERTIFICACIÓN GEOMÉTRICA DEL HERO — 2026-12-10 (UTC)
+
+**Estado:** Corrección implementada y certificada en PR [#268](https://github.com/JASBH121101/Perfumer-a-JB/pull/268). PR abierta, sin merge ni despliegue a producción.
+
+### Causa raíz confirmada
+- PR #266 corrigió la cuadrícula de una columna en `public/assets/styles.css`, pero no cambió la URL cache-busted de esa hoja en los documentos públicos.
+- `public/_headers` permite cachear `/assets/*` por 86.400 segundos y usar `stale-while-revalidate=604800`; un navegador podía conservar el CSS anterior porque la URL seguía siendo la misma.
+- La prueba agregada en PR #266 comprobaba declaraciones CSS por expresiones regulares, pero no medía la posición renderizada del SVG en Chromium.
+
+### Corrección en esta rama
+- Renueva la clave de caché de `styles.css` en catálogo público y Admin, sin modificar la política global de caché ni el Service Worker administrativo.
+- Actualiza las pruebas de contrato que verifican la referencia CSS.
+- Añade una auditoría Playwright/Chromium que mide el centro geométrico del hero y del SVG, carga real de imagen, desbordamiento y hoja CSS vigente en 768, 1024, 1440, 1920 y 390 px.
+- Conecta esa auditoría al workflow de JB Expert QA para que un fallo geométrico o una clave de caché obsoleta bloquee el check.
+
+### Límites
+- Sin cambios en productos, inventario, clientes, Neon, R2, migraciones, secretos o bindings.
+- No se publica Pages ni Worker desde esta corrección.
+- No se modifica `main`; la integración queda sujeta a certificación y revisión del PR.
+
+### Certificación
+- **JB Expert QA:** [run 48597644420](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48597644420) — SUCCESS; auditoría estática/visual y auditoría independiente de dependencias en SUCCESS.
+- **Hero MAISON JB con Chromium:** paso específico SUCCESS; 5/5 viewports (768, 1024, 1440, 1920 y 390 px), `passed=true`, cero fallos. El reporte `maison-jb-hero-centering.json` y las capturas quedan en el artefacto de QA.
+- **Responsive y accesibilidad:** auditorías específicas de catálogo público y Admin simulado en SUCCESS; matriz responsive de los ocho módulos y auditoría funcional móvil Admin también en SUCCESS (69/69 checks, cero fallos).
+- **Catálogo y operaciones:** matriz de plantillas/campañas sin desbordamientos ni errores de runtime; configuración de catálogo 21/21, navegación de producto 37/37 y flujo comercial 51/51, todos en SUCCESS.
+- **PDF A4:** auditoría visual y publicación de evidencias en SUCCESS.
+- **Product Image Framing/PDF:** [run 48597644450](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48597644450) — SUCCESS.
+- **API/CORS/Access smoke test:** [run 48597644256](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48597644256) — SUCCESS.
+- El paso adicional general `Ejecutar auditoría responsive y accesibilidad` se omitió por su condición para eventos PR; las auditorías específicas de catálogo y Admin sí se ejecutaron y pasaron. La galería visual completa también queda omitida por ser bajo demanda.
+- Reportes publicados en el artefacto [perfumeria-jb-qa-reports](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48597644420/artifacts/16431460429).
+
+La corrección está certificada en la rama, pero **aún no está activa en producción**. Falta integrar PR #268 y verificar el deployment posterior.
+
+---
+
+
 ## POLÍTICA DE PUBLICACIÓN — 2026-12-10
 
 - **Cloudflare Pages:** publicación automática de producción habilitada para `main`; `preview_deployment_setting=none` mantiene desactivadas las previews.
@@ -1324,3 +1360,40 @@ La certificación ejecutada usó JB Expert QA/Playwright con Chromium en preview
 - **Artefactos publicados:** `perfumeria-jb-qa-reports` (artefacto 16422831961; vence 2026-12-11 15:39 UTC) y `product-image-pdf-a4-evidence` (artefacto 16422712074; vence 2026-12-17 15:39 UTC).
 - **Diagnóstico Chromium:** no se reproduce un fallo de detección en CI. El ejecutable Chromium de Playwright fue verificado y lanzado, y el catálogo pasó las auditorías Chromium responsive y de navegación, incluida la matriz PC. No se requiere un cambio adicional de detección del navegador para cerrar este checkpoint.
 - **Estado del PR:** #265 sigue OPEN / DRAFT y mergeable; no está fusionado. No se desplegó Pages/Worker, ni se escribieron datos en Neon/R2, ni se alteraron inventario, secretos o bindings. La certificación post-merge y publicación permanecen pendientes.
+
+## CHECKPOINT — CACHÉ, HERO Y CERTIFICACIÓN VISUAL MAISON JB — 2026-12-10 (UTC)
+
+- **PR:** [#268](https://github.com/JASBH121101/Perfumer-a-JB/pull/268), rama `fix/maison-jb-cache-qa-geometry-20261210`, base `main`.
+- **Commit funcional certificado:** `f5b7cf59d2b1849766e6b2cadcb083c5ecc35793`.
+- **Caché:** el catálogo público y el Admin cambian el identificador de `styles.css` a `?v=20261210-maison-jb-cache-fix-v3`. La causa raíz era que `/assets/*` admite caché de 24 horas y `stale-while-revalidate` de 7 días; al cambiar CSS sin cambiar la URL, el navegador podía conservar estilos anteriores. `runtime-config.js` continúa con `no-store`.
+- **Activos locales:** revisión estática de referencias HTML/CSS/ESM en catálogo y Admin: no se encontraron archivos locales faltantes. La ruta `../` es la navegación esperada desde Admin hacia la raíz pública.
+- **Brecha QA cerrada:** el workflow ahora ejecuta en eventos `pull_request` la matriz general JB Expert QA con Chromium sobre la preview local sintética `127.0.0.1:8787`, temas claro/oscuro y capturas. Se añadió antes de cerrar la preview y utiliza `--allow-private-network` solo para ese host local. No audita ni escribe en producción.
+- **JB Expert QA:** [run 48641677660](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48641677660) — **SUCCESS**; auditoría de dependencias 9/9 pasos y job estático/visual 39/39 pasos. La matriz general nueva (paso 30) terminó **SUCCESS**; el paso 32 de auditoría adicional contra URL pública quedó **SKIPPED** por su condición de ejecución (dispatch con URL o push a `main`), no por fallo.
+- **Pruebas de contrato:** `977/977` aprobadas, cero fallos. Worker dry-run y auditoría estática del proyecto finalizaron correctamente.
+- **Chromium / responsive / accesibilidad:** comparación de rendimiento/accesibilidad, medición pública GET-only, catálogo público, Admin simulado, matriz responsive de ocho módulos, navegación fija, PWA/offline, configuración de tienda, funcionalidad móvil Admin y matriz general JB Expert QA: **SUCCESS**. El hero MAISON JB aprobó los cinco viewports auditados.
+- **Matriz de plantillas/campañas:** sin overflow horizontal, títulos recortados, solapes del asesor, fallos de contraste, brechas de filtros móviles, problemas de contraste del buscador, alturas inconsistentes, errores runtime ni solicitudes externas. `issueCounts: {}`; contraste mínimo del placeholder `6.45:1`.
+- **Auditorías funcionales:** Admin configuración `11/11`; Admin móvil `69/69`; catálogo/configuraciones/contactos `21/21`; navegación de catálogo `37/37`; flujo comercial WhatsApp/PDF `51/51`. Auditoría visual A4 del PDF: **SUCCESS**.
+- **Workflows independientes sobre el mismo commit:** Product Image Framing [run 48641677661](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48641677661) — **SUCCESS**; Production API smoke test CORS/Access [run 48641677764](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48641677764) — **SUCCESS**.
+- **Evidencias:** [reportes QA](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48641677660/artifacts/16454238284) (artefacto 16454238284; vence 2026-12-11 20:43 UTC) y [evidencia PDF A4](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48641677660/artifacts/16453504202) (artefacto 16453504202; vence 2026-12-17 20:43 UTC).
+- **Guardrails:** las escrituras funcionales se ejecutaron solo contra el servidor sintético local/en memoria; la medición de la tienda publicada fue GET-only y confirmó `noApiWriteRequests: true`. Sin escrituras Neon/R2, migraciones, cambios de secretos/bindings ni despliegues Pages/Worker.
+- **Estado:** certificación pre-merge aprobada en la rama. PR #268 permanece abierto y sin fusionar. La corrección de caché/hero no está aplicada en producción hasta autorizar e integrar el PR; la certificación post-merge queda pendiente.
+
+
+## AJUSTE ADICIONAL — PORTADA MAISON JB EN PC — 2026-12-10 (UTC)
+
+- Se continúa el trabajo dentro del PR #268 y su rama `fix/maison-jb-cache-qa-geometry-20261210`; no se fusiona ni se despliega.
+- Causa visual abordada: el hero heredaba la proporción del SVG a todo el ancho de escritorio y el logotipo podía crecer hasta 1100 px, haciendo que la portada se percibiera demasiado grande.
+- Ajuste CSS: en escritorio el hero queda centrado con altura fluida `clamp(360px, 42vw, 620px)`; el lockup SVG se limita a 820 px de ancho y al alto disponible, manteniendo `object-fit: contain` y sus proporciones originales. En móvil se conserva el comportamiento fluido previo.
+- Se amplían las pruebas de contrato y la auditoría Chromium para comprobar el límite de altura del hero y ancho del logotipo, además del centrado geométrico ya existente.
+- **Estado:** implementación añadida; certificación Chromium/CI de esta revisión pendiente. No afirmar reparación certificada hasta que el workflow finalice correctamente.
+- **Guardrails:** sin cambios en `main`, producción, Neon, R2, inventario, secretos, bindings ni despliegues.
+
+
+### Revalidación del ajuste de tamaño PC — 2026-12-10 (UTC)
+- La primera ejecución de CI sobre la geometría compacta detectó una aserción contractual obsoleta en `tests/catalog-pdf.test.mjs`: todavía exigía `aspect-ratio:4572/3308` para el contenedor, aunque esa proporción ahora se conserva únicamente en el SVG maestro. No fue un fallo del SVG ni de su carga.
+- Se alineó el contrato para exigir la altura desktop `clamp(360px,42vw,620px)`, el ancho máximo visual `min(100%,820px)` y `object-fit:contain`. Se preservan las verificaciones del `viewBox`, dimensiones nativas, paleta y ausencia de deformación del SVG.
+- Ejecución previa: JB Expert QA [48645207664] y Product Image Framing [48645207710] fallaron únicamente por esta aserción antigua; smoke test API/CORS/Access [48645207589] pasó.
+- Corrección de la aserción añadida en commit `eeabad9347be9608edd19ded2c15f621f7340e73`. **La certificación de esta revisión corregida está pendiente de la nueva ejecución de CI/Chromium.**
+
+- Segunda pasada focal: la suite Product Image Framing confirmó que el contrato móvil buscaba `aspect-ratio:auto` como primera propiedad de la regla `@media`. La regla móvil sí conservaba esa propiedad, pero ahora antecede `width`/`height`; se hizo flexible el matcher sin quitar la verificación. Corrección en commit `3a0eedda01b0141dc6a45b75aa2b3e10d8c71440`.
+- Las nuevas ejecuciones del último commit deben completar JB Expert QA, Chromium, Product Image Framing y smoke test antes de considerar el PR mergeable funcionalmente.
