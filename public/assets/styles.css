@@ -1853,7 +1853,7 @@ body[data-storefront-template="luxury"] #open-order-dialog{
 
 
 /* MAISON JB — logotipo maestro completo, sin recorte en desktop ni móvil. */
-.hero.hero-image.hero-brand{display:grid;place-items:center;aspect-ratio:4572/3308;min-height:0;padding:0;background:#5A0D1C;}
+.hero.hero-image.hero-brand{display:grid;grid-template-columns:minmax(0,1fr);place-items:center;aspect-ratio:4572/3308;min-height:0;padding:0;background:#5A0D1C;}
 .hero.hero-image.hero-brand .hero-image-art{position:relative;inset:auto;display:block;width:100%;max-width:1100px;height:auto;max-height:none;margin:0 auto;object-fit:contain;}
 @media(max-width:650px){.hero.hero-image.hero-brand{aspect-ratio:auto;min-height:0;padding:0;grid-template-columns:none;}.hero.hero-image.hero-brand .hero-image-art{width:100%;max-width:none;height:auto;max-height:none;object-fit:contain;}}
 
