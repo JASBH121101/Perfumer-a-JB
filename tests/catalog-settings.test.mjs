@@ -21,10 +21,12 @@ test("catalog settings accept only enabled three-letter currency codes", () => {
     primaryCurrency: "nio",
     photosEnabled: false,
     stockLowThreshold: 12,
+    catalogFacetVisibility: "auto",
   }, { enabledCurrencies: currencies }), {
     primaryCurrency: "NIO",
     photosEnabled: false,
     stockLowThreshold: 12,
+    catalogFacetVisibility: "auto",
     catalogFacetVisibility: "auto",
   });
   assert.throws(() => normalizeCatalogSettings({
