@@ -1565,7 +1565,8 @@ async function handleAdmin(request, url, application, database, now, env) {
     assertSameOrigin(request, url, env);
     const categoryId = decodeURIComponent(categoryDepartmentMatch[1]);
     const body = await readJson(request);
-    if (!Object.prototype.hasOwnProperty.call(body, "departmentId")
+    if (!body || typeof body !== "object" || Array.isArray(body)
+      || !Object.prototype.hasOwnProperty.call(body, "departmentId")
       || (body.departmentId !== null && typeof body.departmentId !== "string")) {
       throw new HttpError(400, "invalid_category_department", "departmentId must be a known department or null");
     }
