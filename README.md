@@ -17,6 +17,8 @@ Aplicación de catálogo público y administración privada para MAISON JB. El n
 - PDF: el nombre por defecto pasa a MAISON JB y la portada conserva la proporción de la imagen en vez de recortarla.
 - Logotipo principal integrado en `public/assets/maison-jb-logo-principal-borgona.svg`: se utiliza el SVG maestro adjuntado por el propietario de la marca, con dimensiones nativas de 4572 × 3308 px y `viewBox="0 0 4572 3308"`; fondo borgoña `#5A0D1C` y trazos dorados `#D4AF37`. Se conserva el arte vectorial y su proporción, sin sustituirlo por una reconstrucción de menor resolución.
 - Validación del recurso: XML/SVG bien formado, dimensiones y `viewBox` verificados, contenido sustituido y releído desde la rama. La comprobación de render en Chromium, visualización móvil/escritorio y portada PDF sigue pendiente junto con la certificación integral.
+- CI focalizada (10-12-2026): **Product Image Framing Tests — SUCCESS** (run `48462428766`) tras alinear la aserción con las unidades `px` del SVG maestro. Esta aprobación cubre el workflow focalizado, no sustituye JB Expert QA ni la certificación integral.
+- Re-certificación integral JB Expert QA y auditoría de dependencias en ejecución (run `48462428683`); smoke test de API pública/CORS/Access en ejecución (run `48462428666`).
 - El catálogo público usa el lockup completo como hero, con su proporción original y `object-fit: contain` para evitar recortes en desktop y móvil; los metadatos sociales apuntan al mismo recurso.
 - La exportación PDF del Admin usa el lockup completo como portada A4 con fondo borgoña y sin deformar el arte; el isotipo compacto se mantiene como marca secundaria.
 
