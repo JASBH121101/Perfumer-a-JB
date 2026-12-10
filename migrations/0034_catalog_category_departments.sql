@@ -15,8 +15,8 @@ BEGIN
       ADD CONSTRAINT catalog_categories_department_id_check
       CHECK (department_id IS NULL OR department_id IN ('beauty', 'fashion', 'lifestyle'));
   END IF;
-END
-$$;
+END;
+$;
 
 UPDATE catalog_categories
 SET department_id = 'beauty'
