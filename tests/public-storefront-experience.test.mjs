@@ -199,7 +199,7 @@ test("product-detail WhatsApp links are derived from validated phone digits, not
 
 test("storefront product cards keep long descriptions inside the detail view and prioritize photography", () => {
   const start = store.indexOf("function renderProducts(products)");
-  const end = store.indexOf("\nfunction renderCategories", start);
+  const end = store.indexOf("\nfunction renderDepartmentNavigation", start);
   const renderer = store.slice(start, end);
   assert.ok(start >= 0 && end > start);
   assert.equal(renderer.includes("product.description"), false);
@@ -214,7 +214,7 @@ test("storefront product cards keep long descriptions inside the detail view and
 
 test("storefront product category label renders beside product details, never over the image", () => {
   const start = store.indexOf("function renderProducts(products)");
-  const end = store.indexOf("\nfunction renderCategories", start);
+  const end = store.indexOf("\nfunction renderDepartmentNavigation", start);
   const renderer = store.slice(start, end);
   assert.ok(start >= 0 && end > start);
   assert.match(renderer, /product-kind[\s\S]*?product\.categoryName/u);
