@@ -432,3 +432,87 @@ test("product type and commercial classification are independent public facets",
   assert.equal(stale.selectedProductType, "");
   assert.equal(stale.total, 4);
 });
+
+test("public facets and departments track only currently published products across publish/unpublish changes", () => {
+  const scopedCategories = [
+    { id: "cat-beauty", name: "Perfumes", slug: "perfumes", departmentId: "beauty", isActive: true, sortOrder: 1 },
+    { id: "cat-fashion", name: "Body mist", slug: "body-mist", departmentId: "fashion", isActive: true, sortOrder: 2 },
+    { id: "cat-lifestyle-draft", name: "Decants", slug: "decants", departmentId: "lifestyle", isActive: true, sortOrder: 3 },
+  ];
+  const inspiredPerfume = {
+    ...products[0],
+    id: "checkpoint-c-inspired",
+    categoryId: "perfumes",
+    catalogCategoryId: "cat-beauty",
+    productType: "perfume",
+    status: "published",
+    attributes: { ...products[0].attributes, classification: "Inspiración" },
+  };
+  const originalPerfume = {
+    ...products[1],
+    id: "checkpoint-c-original",
+    categoryId: "perfumes",
+    catalogCategoryId: "cat-beauty",
+    productType: "perfume",
+    status: "published",
+    attributes: { ...products[1].attributes, classification: "Original" },
+  };
+  const bodyMist = {
+    ...products[1],
+    id: "checkpoint-c-body-mist",
+    categoryId: "body-mist",
+    catalogCategoryId: "cat-fashion",
+    productType: "body_mist",
+    status: "published",
+    attributes: { ...products[1].attributes },
+  };
+  const draftDecant = {
+    ...products[2],
+    id: "checkpoint-c-draft-decant",
+    categoryId: "decants",
+    catalogCategoryId: "cat-lifestyle-draft",
+    productType: "decant",
+    status: "draft",
+    attributes: {},
+  };
+  const inventory = [inspiredPerfume, originalPerfume, bodyMist, draftDecant];
+
+  const initial = buildPublicCatalog({ products: inventory, categories: scopedCategories });
+  assert.deepEqual(initial.productTypes, [
+    { id: "body-mist", label: "Body mist", count: 1 },
+    { id: "perfumes", label: "Perfumes / Fragancias", count: 2 },
+  ]);
+  assert.deepEqual(initial.segments.map(item => item.label), ["Inspiraciones", "Originales"]);
+  assert.deepEqual(initial.categories.map(item => item.id), ["cat-beauty", "cat-fashion"]);
+  assert.deepEqual(initial.departments.map(item => item.id), ["beauty", "fashion"]);
+  assert.equal(initial.total, 3);
+
+  const withoutPerfumes = inventory.map(product =>
+    product.id === inspiredPerfume.id || product.id === originalPerfume.id
+      ? { ...product, status: "inactive" }
+      : product
+  );
+  const reduced = buildPublicCatalog({
+    products: withoutPerfumes,
+    categories: scopedCategories,
+    filters: { productType: "perfumes", segment: "classification:inspiracion" },
+  });
+  assert.deepEqual(reduced.productTypes, [
+    { id: "body-mist", label: "Body mist", count: 1 },
+  ]);
+  assert.deepEqual(reduced.segments, []);
+  assert.deepEqual(reduced.categories.map(item => item.id), ["cat-fashion"]);
+  assert.deepEqual(reduced.departments.map(item => item.id), ["fashion"]);
+  assert.equal(reduced.selectedProductType, "");
+  assert.equal(reduced.selectedSegment, "");
+  assert.equal(reduced.total, 1);
+
+  const republished = withoutPerfumes.map(product =>
+    product.id === originalPerfume.id ? { ...product, status: "published" } : product
+  );
+  const restored = buildPublicCatalog({ products: republished, categories: scopedCategories });
+  assert.deepEqual(restored.productTypes.map(item => item.id), ["body-mist", "perfumes"]);
+  assert.deepEqual(restored.segments.map(item => item.id), ["classification:original"]);
+  assert.deepEqual(restored.departments.map(item => item.id), ["beauty", "fashion"]);
+  assert.equal(restored.total, 2);
+});
