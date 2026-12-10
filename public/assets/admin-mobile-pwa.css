@@ -1421,8 +1421,8 @@
 
 /* Block 6 — premium Admin visual refresh: editorial hierarchy, surfaces and interaction polish. */
 .admin-body{
-  --admin-accent:#713447;
-  --admin-accent-deep:#4b2634;
+  --admin-accent:#5A0D1C;
+  --admin-accent-deep:#5A0D1C;
   --admin-accent-soft:#f4e9ed;
   --admin-surface:#fffefa;
   background:
@@ -1430,7 +1430,7 @@
     linear-gradient(180deg,#f0ebe4 0%,#f7f3ed 22rem,var(--paper) 100%);
 }
 .admin-body .admin-header{
-  background:linear-gradient(112deg,#171411 0%,#2a1c21 62%,#4b2634 120%);
+  background:linear-gradient(112deg,#1E1E1E 0%,#5A0D1C 62%,#5A0D1C 120%);
   border-bottom:1px solid rgba(216,188,145,.55);
   box-shadow:0 5px 22px rgba(35,22,25,.16);
 }
@@ -1448,7 +1448,7 @@
   padding:clamp(20px,3vw,32px);
   border:1px solid #62404a;
   border-radius:20px;
-  background:linear-gradient(118deg,#21191b 0%,#422631 58%,#713447 100%);
+  background:linear-gradient(118deg,#1E1E1E 0%,#5A0D1C 58%,#5A0D1C 100%);
   color:#fff9f1;
   box-shadow:0 15px 38px rgba(51,31,35,.18),inset 0 1px 0 rgba(255,255,255,.08);
 }
@@ -1517,8 +1517,8 @@
   color:var(--admin-accent-deep);
 }
 .admin-body .admin-nav button[aria-current="page"]{
-  background:linear-gradient(112deg,#4b2634,#713447);
-  border-color:#713447;
+  background:linear-gradient(112deg,#5A0D1C,#5A0D1C);
+  border-color:#5A0D1C;
   color:#fffaf4;
   box-shadow:0 5px 13px rgba(83,43,57,.19);
 }
@@ -1548,7 +1548,7 @@
   position:absolute;
   inset:0 0 auto;
   height:3px;
-  background:linear-gradient(90deg,#713447,#b28b56);
+  background:linear-gradient(90deg,#5A0D1C,#D4AF37);
 }
 .admin-body .admin-home-dashboard .stat-card:nth-child(2)::before{
   background:linear-gradient(90deg,#a27a47,#d9be92);
@@ -1674,7 +1674,7 @@
   color:#572b3b;
 }
 .admin-body .admin-module .button-dark{
-  background:linear-gradient(115deg,#512b3a,#713447);
+  background:linear-gradient(115deg,#5A0D1C,#5A0D1C);
   color:#fffaf4;
   box-shadow:0 4px 10px rgba(82,42,57,.13);
 }
@@ -1892,7 +1892,7 @@
 .admin-body .sale-cart-totals p{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0;color:#71645c;font-size:12px;}
 .admin-body .sale-cart-totals strong{color:#3d2c30;font-variant-numeric:tabular-nums;}
 .admin-body .sale-cart-totals .sale-cart-grand-total{margin-top:4px;padding-top:9px;border-top:1px solid #e7ded4;color:#3b2930;font-size:14px;font-weight:700;}
-.admin-body .sale-cart-totals .sale-cart-grand-total strong{font-size:18px;color:#4b2634;}
+.admin-body .sale-cart-totals .sale-cart-grand-total strong{font-size:18px;color:#5A0D1C;}
 .admin-body .sale-cart-totals small{font-size:10px;line-height:1.45;}
 .admin-body .sale-credit-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:13px;border:1px solid #ead9df;border-radius:12px;background:#fff9fa;}
 .admin-body .sale-credit-fields[hidden]{display:none;}
@@ -1927,7 +1927,7 @@
   background:#fffdfa;
   box-shadow:0 24px 70px #1b151533;
 }
-.admin-body .credit-payment-dialog::backdrop{background:#17141188;backdrop-filter:blur(3px);}
+.admin-body .credit-payment-dialog::backdrop{background:#1E1E1E88;backdrop-filter:blur(3px);}
 .admin-body .credit-payment-dialog__header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:12px;}
 .admin-body .credit-payment-dialog__header h2{margin:0;font-size:22px;}
 .admin-body .credit-payment-order-summary{margin:0 0 14px;padding:11px 12px;border-radius:10px;background:#f8f2ef;font-size:12px;line-height:1.6;}
@@ -2077,7 +2077,7 @@
 .admin-body .dashboard-finance-metrics .is-profit strong{color:#28694d;}
 .admin-body .dashboard-finance-note{margin:9px 0 0;font-size:10px;line-height:1.5;}
 .admin-body .customer-profile-dialog{width:min(760px,calc(100vw - 24px));max-width:760px;max-height:min(90dvh,820px);overflow:auto;margin:auto;padding:18px;border:1px solid #e7d9d9;border-radius:16px;color:var(--ink,#27211d);background:#fffdfa;box-shadow:0 24px 70px #1b151533;}
-.admin-body .customer-profile-dialog::backdrop{background:#17141188;backdrop-filter:blur(3px);}
+.admin-body .customer-profile-dialog::backdrop{background:#1E1E1E88;backdrop-filter:blur(3px);}
 .admin-body .customer-profile-dialog__header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:14px;}
 .admin-body .customer-profile-dialog__header h2{margin:0;color:#342329;font-size:22px;}
 .admin-body .customer-profile-dialog__header p:last-child{margin:5px 0 0;font-size:12px;overflow-wrap:anywhere;}
@@ -2175,7 +2175,7 @@
 .admin-body .purchase-history-actions button{min-height:36px;padding:6px 9px;font-size:12px;white-space:normal;}
 
 .admin-body .supplier-profile-dialog,.admin-body .purchase-payment-dialog{width:min(720px,calc(100vw - 24px));max-width:720px;max-height:min(90dvh,820px);overflow:auto;margin:auto;padding:17px;border:1px solid #e7d9d9;border-radius:15px;background:#fffdfa;color:var(--ink,#27211d);box-shadow:0 24px 70px #1b151533;}
-.admin-body .supplier-profile-dialog::backdrop,.admin-body .purchase-payment-dialog::backdrop{background:#17141188;backdrop-filter:blur(3px);}
+.admin-body .supplier-profile-dialog::backdrop,.admin-body .purchase-payment-dialog::backdrop{background:#1E1E1E88;backdrop-filter:blur(3px);}
 .admin-body .supplier-dialog-header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:12px;}
 .admin-body .supplier-dialog-header h2{margin:0;color:#342329;font-size:20px;}
 .admin-body .supplier-dialog-header p:last-child{margin:5px 0 0;font-size:12px;overflow-wrap:anywhere;}

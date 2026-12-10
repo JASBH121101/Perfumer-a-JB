@@ -1030,3 +1030,36 @@ La certificación ejecutada usó JB Expert QA/Playwright con Chromium en preview
 - No se aplicaron migraciones ni se realizaron escrituras en Neon/R2. Los previews y mediciones ejecutados son aislados y de solo lectura donde corresponde.
 - No se ejecutó un runner independiente identificado como Playground/Visual Actions; la certificación aquí registrada es JB Expert QA/Playwright/Chromium.
 - La publicación de Pages/Worker permanece pendiente de autorización explícita.
+
+
+## CHECKPOINT — Normalización de identidad visual MAISON JB — 2026-12-10
+
+**Rama de corrección:** `fix/maison-jb-identity-visual-consistency`.  
+**Base:** `main` en `eb44d96fd08ea74ee2689d0d94658e8c9242e9f4`.  
+**Propósito:** alinear el storefront, el panel de administración, la aplicación instalable y el PDF con el Manual de Identidad MAISON JB corregido.
+
+### Sistema cromático oficial
+- Borgoña: `#5A0D1C`.
+- Dorado: `#D4AF37`.
+- Marfil: `#F6F2E9`.
+- Carbón: `#1E1E1E`.
+- Tipografía: Playfair Display para títulos y Montserrat para interfaz y textos funcionales.
+- El borgoña histórico `#5A0C1B`, el dorado champaña y los tonos rosados/azules/verdosos que se usaban como tema base no sustituyen la paleta oficial. Se conservan únicamente las paletas propias de campañas estacionales.
+
+### Archivos maestros de marca
+- El lockup principal `public/assets/maison-jb-logo-principal-borgona.svg` ya coincide byte por byte con el SVG borgoña transferido por el propietario; su Git blob SHA es `1102e5b5e805ced756f1464ed5321d0d1948194e`. Se conserva sin redibujarlo.
+- El isotipo secundario `public/assets/logo-jb-mark.svg` se sustituye por `Maison_JB_Isotipo_JB_Coronado.svg`: monograma coronado JB, fondo transparente, dorado plano `#D4AF37`, sin círculo, texto de marca ni símbolo ®. Se mantiene el nombre de ruta para no romper encabezados, pie de página, Admin, módulos públicos y PDF.
+- Los iconos de instalación de Admin adoptan la misma silueta coronada y el fondo borgoña oficial. Se actualizan el icono SVG principal, el maskable, el PNG de Apple Touch y el manifest.
+
+### Aplicaciones
+- CSS base del catálogo: tokens y acentos del sistema MAISON JB para la tienda sin campaña activa; las campañas estacionales conservan su dirección de arte.
+- Plantillas PDF: acentos de marca actualizados en las composiciones base, con contraste legible en variantes clara y oscura; los temas estacionales se mantienen.
+- PDF: encabezado, categorías, precios, separadores, botones y pie usan el sistema borgoña/dorado/marfil/carbón.
+- Admin y vista sin conexión: acentos y fondos alineados con la identidad; cache PWA incrementada a `perfumeria-jb-admin-shell-v81`.
+- Se versionan las referencias CSS/PDF para evitar que el navegador siga mostrando estilos anteriores desde caché.
+
+### Validación y límites
+- El SVG maestro y el isotipo fueron contrastados con los archivos recibidos; no se reconstruyó el monograma con una tipografía.
+- La suite de pruebas y la auditoría visual/responsive deben aprobarse sobre el commit de esta rama antes del merge.
+- No se despliega Cloudflare Pages ni Worker. No se aplican migraciones ni se escriben datos en Neon/R2. PR #256 (departamentos del Bloque 15) permanece independiente.
+- Estado de esta corrección: implementación en rama separada; certificación pendiente.
