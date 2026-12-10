@@ -1059,6 +1059,8 @@ La certificación ejecutada usó JB Expert QA/Playwright con Chromium en preview
 - Se versionan las referencias CSS/PDF para evitar que el navegador siga mostrando estilos anteriores desde caché.
 
 ### Validación y límites
+- La primera CI de la PR #257 detectó aserciones heredadas que seguían esperando el emblema circular, el dorado anterior, iconos PNG embebidos, versiones de caché antiguas y el acento previo del Admin. Se actualizaron esas expectativas para validar los recursos actuales, sin desactivar suites.
+- La primera pasada también detectó códigos hexadecimales malformados en el tema Luxury del PDF por una sustitución parcial de color; se corrigieron y se revisaron los tokens hexadecimales del archivo.
 - El SVG maestro y el isotipo fueron contrastados con los archivos recibidos; no se reconstruyó el monograma con una tipografía.
 - La suite de pruebas y la auditoría visual/responsive deben aprobarse sobre el commit de esta rama antes del merge.
 - No se despliega Cloudflare Pages ni Worker. No se aplican migraciones ni se escriben datos en Neon/R2. PR #256 (departamentos del Bloque 15) permanece independiente.
