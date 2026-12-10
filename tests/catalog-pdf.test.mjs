@@ -334,7 +334,7 @@ test("public storefront uses the approved full MAISON JB lockup without cropping
   assert.match(styles, /\.hero\.hero-image\.hero-brand\{[^}]*height:clamp\(360px,42vw,620px\)/u);
   assert.match(styles, /\.hero\.hero-image\.hero-brand \.hero-image-art\{[^}]*width:min\(100%,820px\)[^}]*object-fit:contain/u);
   assert.match(styles, /\.hero\.hero-image\.hero-brand \.hero-image-art\{[^}]*object-fit:contain/u);
-  assert.match(styles, /@media\(max-width:650px\)\{\.hero\.hero-image\.hero-brand\{aspect-ratio:auto/u);
+  assert.match(styles, /@media\(max-width:650px\)\{\.hero\.hero-image\.hero-brand\{[^}]*aspect-ratio:auto/u);
   assert.doesNotMatch(storefront, /hero-image-hotspot|hero-buttons\.css/u);
   assert.equal(hero.includes("<image href="), false);
 });
