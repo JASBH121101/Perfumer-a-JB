@@ -8,6 +8,7 @@ const advisor = readFileSync(new URL("../public/assets/advisor-ui.js", import.me
 const worker = readFileSync(new URL("../src/worker/index.mjs", import.meta.url), "utf8");
 const css = readFileSync(new URL("../public/assets/styles.css", import.meta.url), "utf8");
 const shopifyCss = readFileSync(new URL("../public/assets/shopify-catalog.css", import.meta.url), "utf8");
+const catalogVisualCss = readFileSync(new URL("../public/assets/catalog-visual-polish.css", import.meta.url), "utf8");
 const historyNavigation = readFileSync(new URL("../public/assets/product-history-navigation.mjs", import.meta.url), "utf8");
 const commercialUi = readFileSync(new URL("../public/assets/catalog-commercial-ui.mjs", import.meta.url), "utf8");
 const detailPage = readFileSync(new URL("../public/assets/product-detail-page.mjs", import.meta.url), "utf8");
@@ -171,7 +172,7 @@ test("active seasonal campaigns use the PDF campaign copy and a full storefront 
 test("storefront and Admin point to refreshed accessible CSS and JS assets", () => {
   const admin = readFileSync(new URL("../public/admin/index.html", import.meta.url), "utf8");
   assert.ok(html.includes("styles.css?v=20261210-maison-jb-master-logo-v2"));
-  assert.ok(html.includes("store.js?v=20261210-maison-jb-facets-v1"));
+  assert.ok(html.includes("store.js?v=20261210-maison-jb-facets-b-v1"));
   assert.ok(html.includes("shopify-catalog.css?v=20261205-audience-recommendations-v1"));
   assert.match(admin, /styles\.css\?v=\d{8}-[a-z0-9-]+/u);
   assert.match(html, /catalog-sharing\.css\?v=\d{8}-[a-z0-9-]+/u);
@@ -400,15 +401,34 @@ test("product detail error state provides an accessible route back to the catalo
 });
 
 
-test("catalogue keeps product type and commercial classification as separate filters", () => {
-  assert.ok(html.includes('id="product-type-filter-wrap"'));
-  assert.ok(html.includes('id="product-type-filter"'));
-  assert.ok(html.includes('id="segment-filter-wrap"'));
-  assert.match(html, /Filtrar por tipo de producto/u);
-  assert.match(html, /Filtrar por clasificación comercial/u);
+test("catalogue keeps product type and commercial classification as separate accessible chip groups", () => {
+  assert.match(html, /id="product-type-filter-wrap" class="catalog-filter-group"/u);
+  assert.match(html, /id="segment-filter-wrap" class="catalog-filter-group"/u);
+  assert.match(html, /id="product-type-filter" class="catalog-filter-chip-group" role="group" aria-label="Filtrar por tipo de producto"/u);
+  assert.match(html, /id="segment-filter" class="catalog-filter-chip-group" role="group" aria-label="Filtrar por clasificación comercial"/u);
   assert.match(store, /function renderProductTypes\(productTypes\)/u);
+  assert.match(store, /function renderSegments\(segments\)/u);
+  assert.match(store, /renderCatalogFacetButtons\(/u);
+  assert.match(store, /button\.dataset\[dataAttribute\] = value/u);
+  assert.match(store, /button\.setAttribute\("aria-pressed", selected \? "true" : "false"\)/u);
   assert.match(store, /params\.set\("productType", state\.productType\)/u);
   assert.match(worker, /productType: url\.searchParams\.get\("productType"\) \|\| ""/u);
+});
+
+test("catalogue renders curated collections separately and does not repeat categories or classifications", () => {
+  assert.match(store, /item\.id\.startsWith\("curated:"\)/u);
+  assert.match(store, /Categories and commercial classifications have their own controls above/u);
+  assert.match(html, /id="category-filter-wrap"/u);
+  assert.match(html, /id="collection-navigation"/u);
+  assert.match(store, /function renderCollectionNavigation\(collections\)/u);
+});
+
+test("MAISON JB catalog controls use the approved burgundy/ivory selected state and responsive light chips", () => {
+  assert.match(catalogVisualCss, /\.catalog-filter-chip\{[\s\S]*?border:1px solid #5A0D1C;[\s\S]*?background:#fffdf8;[\s\S]*?color:#1E1E1E/u);
+  assert.match(catalogVisualCss, /\.catalog-filter-chip\.is-active[\s\S]*?background:#5A0D1C;[\s\S]*?color:#F6F2E9/u);
+  assert.match(catalogVisualCss, /\.department-nav-link\.is-active[\s\S]*?background:#5A0D1C/u);
+  assert.match(catalogVisualCss, /@media\(max-width:650px\)[\s\S]*?\.catalog-filter-chip-group\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/u);
+  assert.match(catalogVisualCss, /@media\(max-width:360px\)[\s\S]*?grid-template-columns:minmax\(0,1fr\)/u);
 });
 
 
