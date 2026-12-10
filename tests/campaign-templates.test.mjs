@@ -96,12 +96,12 @@ test("PDF templates have separate composition rules, including Minimalista", () 
     assert.match(html, new RegExp("pdf-template-" + template.id, "u"));
   }
   assert.ok(admin.includes('<option value="minimal">Minimalista — limpio y esencial</option>'));
-  assert.ok(pdf.includes("body.pdf-template-luxury .product-card{background:#211d18"));
+  assert.ok(pdf.includes("body.pdf-template-luxury .product-card{background:#1E1E1E"));
   assert.ok(pdf.includes("body.pdf-template-minimal .product-card{border:0"));
   assert.ok(pdf.includes("body.pdf-template-editorial .product-notes{grid-template-columns:repeat(3"));
   assert.ok(pdf.includes("body.pdf-template-modern .product-card{background:#f2f7f5"));
   assert.ok(pdf.includes("body.pdf-template-modern .section-title{color:var(--campaign-deep)"), "Modern section headings use the campaign deep tone for readable contrast");
-  assert.ok(pdf.includes("body.pdf-template-luxury .footer-note{color:#cfc3ae"));
+  assert.ok(pdf.includes("body.pdf-template-luxury .footer-note{color:#F6F2E9"));
   assert.ok(pdf.includes("body.pdf-template-minimal .footer{border-color:#ececec;color:#666"), "Minimal footer text keeps WCAG AA contrast on the template background");
 });
 

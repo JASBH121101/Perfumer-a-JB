@@ -18,8 +18,8 @@ test("Admin manifest defines a standalone application and app-scoped entry point
   assert.equal(manifest.name, "MAISON JB — Administración");
   assert.ok(manifest.icons.some(icon => icon.purpose === "any" && icon.type === "image/svg+xml"));
   assert.ok(manifest.icons.some(icon => icon.purpose === "maskable" && icon.type === "image/svg+xml"));
-  assert.ok(manifest.icons.some(icon => icon.sizes === "192x192" && icon.type === "image/png" && icon.src.startsWith("data:image/png;base64,")));
-  assert.ok(manifest.icons.some(icon => icon.sizes === "512x512" && icon.type === "image/png" && icon.src.startsWith("data:image/png;base64,")));
+  assert.ok(manifest.icons.some(icon => icon.sizes === "192x192" && icon.type === "image/png" && icon.src === "/assets/pwa-admin-icon-192.png"));
+  assert.ok(manifest.icons.some(icon => icon.type === "image/svg+xml" && icon.src === "/assets/pwa-admin-icon.svg"));
   assert.match(adminHtml, /<link rel="manifest" href="\.\.\/manifest-admin\.json">/);
   assert.match(adminHtml, /viewport-fit=cover/);
   assert.match(adminHtml, /name="apple-mobile-web-app-capable" content="yes"/);

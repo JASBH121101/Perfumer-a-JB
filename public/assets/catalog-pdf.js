@@ -60,17 +60,17 @@ body.pdf-campaign-mothers-day .campaign-hero{background:radial-gradient(circle a
 body.pdf-campaign-mothers-day .campaign-hero__art span::before{content:"✿"}
 body.pdf-campaign-fathers-day .campaign-hero{background:linear-gradient(110deg,#eef3f8 0 68%,#d7e2ed 68% 70%,#f7fafc 70%);border-color:#8098b0}
 body.pdf-campaign-fathers-day .campaign-hero__art span::before{content:"✦"}
-body.pdf-campaign-agostinas .campaign-hero{background:repeating-conic-gradient(from 8deg at 85% 50%,#f6d7a8 0 8deg,#fff0d8 8deg 16deg);background-color:#F6F2E90d8;border-color:#d29358}
+body.pdf-campaign-agostinas .campaign-hero{background:repeating-conic-gradient(from 8deg at 85% 50%,#f6d7a8 0 8deg,#fff0d8 8deg 16deg);background-color:#F6F2E9;border-color:#d29358}
 body.pdf-campaign-agostinas .campaign-hero__art span::before{content:"☀"}
 body.pdf-campaign-independence .campaign-hero{background:linear-gradient(180deg,#eaf1fa 0 22%,#fff 22% 78%,#eaf1fa 78%);border-color:#7593b8}
 body.pdf-campaign-independence .campaign-hero__art span::before{content:"✦"}
 body.pdf-campaign-halloween .campaign-hero{background:radial-gradient(circle at 83% 45%,#6f4b67 0 2%,transparent 2.5%),linear-gradient(120deg,#28202e,#3d2a3f);border-color:#a96b3f}
-body.pdf-campaign-halloween .campaign-hero__copy h2,body.pdf-campaign-halloween .campaign-hero__copy>p:not(.campaign-hero__kicker){color:#F6F2E90df}body.pdf-campaign-halloween .campaign-hero__kicker{color:#f0c18a}
+body.pdf-campaign-halloween .campaign-hero__copy h2,body.pdf-campaign-halloween .campaign-hero__copy>p:not(.campaign-hero__kicker){color:#F6F2E9}body.pdf-campaign-halloween .campaign-hero__kicker{color:#f0c18a}
 body.pdf-campaign-halloween .campaign-hero__badge{color:#ffd39d;border-color:#b46b32}
 body.pdf-campaign-halloween .campaign-hero__art span::before{content:"☾";color:#e2a45e}
 body.pdf-campaign-black-november .campaign-hero{background:radial-gradient(circle at 86% 44%,#8d713d 0 1px,transparent 2px),linear-gradient(120deg,#211e1a,#393027);border-color:#b99a5d}
-body.pdf-campaign-black-november .campaign-hero__copy h2,body.pdf-campaign-black-november .campaign-hero__copy>p:not(.campaign-hero__kicker){color:#F6F2E95e3}body.pdf-campaign-black-november .campaign-hero__kicker{color:#e4c57e}
-body.pdf-campaign-black-november .campaign-hero__badge{color:#f2d69b;border-color:#c5a15d}
+body.pdf-campaign-black-november .campaign-hero__copy h2,body.pdf-campaign-black-november .campaign-hero__copy>p:not(.campaign-hero__kicker){color:#F6F2E9}body.pdf-campaign-black-november .campaign-hero__kicker{color:#e4c57e}
+body.pdf-campaign-black-november .campaign-hero__badge{color:#f2d69b;border-color:#D4AF37}
 body.pdf-campaign-black-november .campaign-hero__art span::before{content:"✦";color:#d8b66e}
 body.pdf-campaign-christmas .campaign-hero{background:radial-gradient(circle at 82% 20%,#d2b66e 0 2px,transparent 3px),radial-gradient(circle at 92% 66%,#a84d43 0 3px,transparent 4px),linear-gradient(115deg,#edf5ef,#d7e8dc);border-color:#8aa995}
 body.pdf-campaign-christmas .campaign-hero__art span::before{content:"✧";color:#b99550}
@@ -89,25 +89,25 @@ body.pdf-template-editorial .product-card{border:0;border-bottom:1px solid #d8d0
 body.pdf-template-editorial .product-visual{background:#f2eee8}
 body.pdf-template-editorial .product-notes{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 body.pdf-template-editorial .product-notes div{display:block;border-left:1px solid #d9cfc3;padding-left:5px}
-body.pdf-template-editorial .product-notes dt{display:block;margin-bottom:2px;color:#5f4b2f;text-transform:uppercase;letter-spacing:.08em;font-size:6pt}
+body.pdf-template-editorial .product-notes dt{display:block;margin-bottom:2px;color:#D4AF37;text-transform:uppercase;letter-spacing:.08em;font-size:6pt}
 /* Luxury — superficie oscura, marco dorado y contraste premium. */
-body.pdf-template-luxury{background:#1E1E1E;color:#f7eddb}
-body.pdf-template-luxury .page{background:transparent;color:#f7eddb}
-body.pdf-template-luxury .header{background:#211d18;color:#F6F2E97e8;padding:13px 15px;border:1px solid #9d7a43;border-bottom:3px solid #c5a15d}
-body.pdf-template-luxury .header h1,body.pdf-template-luxury .date{color:#F6F2E94df}
-body.pdf-template-luxury .eyebrow,body.pdf-template-luxury .section-title,body.pdf-template-luxury .collection-title{color:#d3b16f}
-body.pdf-template-luxury .section-title,body.pdf-template-luxury .collection-title{border-color:#8c6c3c}
-body.pdf-template-luxury .intro,body.pdf-template-luxury .collection-intro{color:#cfc3ae}
-body.pdf-template-luxury .product-card{background:#211d18;border:1px solid #8d7047;color:#f7eddb}
-body.pdf-template-luxury .product-visual{background:#1E1E1E;border:1px solid #5f4b2f}
-body.pdf-template-luxury .product-copy h2,body.pdf-template-luxury .product-notes dd,body.pdf-template-luxury .brand{color:#F6F2E94df}
-body.pdf-template-luxury .inspiration,body.pdf-template-luxury .product-notes dt,body.pdf-template-luxury .product-spec strong{color:#d8b978}
-body.pdf-template-luxury .product-spec{background:#332a1e;border-color:#6e5735;color:#f6ebd8}
+body.pdf-template-luxury{background:#1E1E1E;color:#F6F2E9}
+body.pdf-template-luxury .page{background:transparent;color:#F6F2E9}
+body.pdf-template-luxury .header{background:#1E1E1E;color:#F6F2E9;padding:13px 15px;border:1px solid #D4AF37;border-bottom:3px solid #D4AF37}
+body.pdf-template-luxury .header h1,body.pdf-template-luxury .date{color:#F6F2E9}
+body.pdf-template-luxury .eyebrow,body.pdf-template-luxury .section-title,body.pdf-template-luxury .collection-title{color:#D4AF37}
+body.pdf-template-luxury .section-title,body.pdf-template-luxury .collection-title{border-color:#D4AF37}
+body.pdf-template-luxury .intro,body.pdf-template-luxury .collection-intro{color:#F6F2E9}
+body.pdf-template-luxury .product-card{background:#1E1E1E;border:1px solid #D4AF37;color:#F6F2E9}
+body.pdf-template-luxury .product-visual{background:#1E1E1E;border:1px solid #D4AF37}
+body.pdf-template-luxury .product-copy h2,body.pdf-template-luxury .product-notes dd,body.pdf-template-luxury .brand{color:#F6F2E9}
+body.pdf-template-luxury .inspiration,body.pdf-template-luxury .product-notes dt,body.pdf-template-luxury .product-spec strong{color:#D4AF37}
+body.pdf-template-luxury .product-spec{background:#1E1E1E;border-color:#D4AF37;color:#F6F2E9}
 body.pdf-template-luxury .availability{background:#3c3021;color:#f0d49e}
 body.pdf-template-luxury .availability.on-order{background:#493326;color:#f3c89d}body.pdf-template-luxury .availability.out-of-stock{background:#492b29;color:#f0b8b0}body.pdf-template-luxury .availability.unknown{background:#3c3021;color:#ded2ba}
-body.pdf-template-luxury .price{color:#e3c27b}
-body.pdf-template-luxury .footer{border-color:#6e5735;color:#cfc3ae}
-body.pdf-template-luxury .footer strong,body.pdf-template-luxury .footer a{color:#e3c27b}body.pdf-template-luxury .footer-note{color:#cfc3ae}
+body.pdf-template-luxury .price{color:#D4AF37}
+body.pdf-template-luxury .footer{border-color:#D4AF37;color:#F6F2E9}
+body.pdf-template-luxury .footer strong,body.pdf-template-luxury .footer a{color:#D4AF37}body.pdf-template-luxury .footer-note{color:#F6F2E9}
 body.pdf-template-luxury .whatsapp-action{background:#176b43}
 /* Comercial — tarjetas con acento lateral y superficies suaves. */
 body.pdf-template-modern .header{display:grid;grid-template-columns:52px minmax(0,1fr) auto;align-items:center;padding:12px;background:linear-gradient(105deg,#edf5f2,#fff);border-bottom:4px solid var(--pdf-accent)}
@@ -510,7 +510,7 @@ export function buildCatalogPdfHtml({
      'body.pdf-campaign-agostinas .campaign-hero{background-image:repeating-conic-gradient(from 8deg at 88% 50%,#f6d7a8 0 8deg,#fff0d8 8deg 16deg),radial-gradient(circle at 85% 20%,#bd7137 0 2mm,transparent 2.5mm)}' +
      'body.pdf-campaign-independence .campaign-hero{background-image:repeating-linear-gradient(0deg,transparent 0 8mm,#28558a0d 8.2mm 8.5mm,transparent 8.7mm 17mm),linear-gradient(180deg,#eaf1fa 0 22%,#fff 22% 78%,#eaf1fa 78%)}' +
      'body.pdf-campaign-halloween .campaign-hero{background-image:radial-gradient(circle at 86% 20%,#e5a05b 0 1.5mm,transparent 2mm),repeating-linear-gradient(135deg,transparent 0 9mm,#ffffff0b 9.2mm 9.5mm,transparent 9.7mm 19mm),linear-gradient(120deg,#28202e,#49304a)}' +
-     'body.pdf-campaign-black-november .campaign-hero{background-image:radial-gradient(circle at 88% 20%,#c5a15d 0 1mm,transparent 1.5mm),repeating-linear-gradient(135deg,transparent 0 9mm,#c5a15d12 9.2mm 9.5mm,transparent 9.7mm 19mm),linear-gradient(120deg,#211e1a,#393027)}' +
+     'body.pdf-campaign-black-november .campaign-hero{background-image:radial-gradient(circle at 88% 20%,#D4AF37 0 1mm,transparent 1.5mm),repeating-linear-gradient(135deg,transparent 0 9mm,#D4AF3712 9.2mm 9.5mm,transparent 9.7mm 19mm),linear-gradient(120deg,#211e1a,#393027)}' +
      'body.pdf-campaign-christmas .campaign-hero{background-image:radial-gradient(circle at 84% 20%,#d2b66e 0 2mm,transparent 2.5mm),radial-gradient(circle at 94% 72%,#a84d43 0 2.5mm,transparent 3mm),repeating-linear-gradient(45deg,transparent 0 10mm,#51836b12 10.2mm 10.6mm,transparent 10.8mm 21mm),linear-gradient(115deg,#edf5ef,#d7e8dc)}' +
      'body.pdf-campaign-custom .campaign-hero{background-image:radial-gradient(circle at 88% 20%,#b89a71 0 1.5mm,transparent 2mm),repeating-linear-gradient(135deg,transparent 0 10mm,#9b784d0d 10.2mm 10.5mm,transparent 10.7mm 20mm),linear-gradient(120deg,#f8f2e8,#eee2d0)}' +
     '.section-title,.collection-title{border-color:var(--campaign-accent)}' +
@@ -521,8 +521,8 @@ export function buildCatalogPdfHtml({
     'body.pdf-campaign-fathers-day .product-card{background:#f7fafd;border-color:#d5e0e9;border-left-color:#526f8b}body.pdf-campaign-fathers-day .section-title,body.pdf-campaign-fathers-day .collection-title{color:#203c58}' +
     'body.pdf-campaign-agostinas .product-card{background:#fff9ee;border-color:#ecd9bb;border-left-color:#bd7137}body.pdf-campaign-agostinas .section-title,body.pdf-campaign-agostinas .collection-title{color:#713d21}' +
     'body.pdf-campaign-independence .product-card{background:#f7fbff;border-color:#d7e2ef;border-left-color:#28558a}body.pdf-campaign-independence .section-title,body.pdf-campaign-independence .collection-title{color:#173b68}' +
-    'body.pdf-campaign-halloween .product-card{background:#302638;border-color:#59415d;border-left-color:#b46b32;color:#F6F2E90df}body.pdf-campaign-halloween .product-copy h2,body.pdf-campaign-halloween .product-notes dd,body.pdf-campaign-halloween .brand{color:#F6F2E90df}body.pdf-campaign-halloween .product-notes dt,body.pdf-campaign-halloween .inspiration,body.pdf-campaign-halloween .price{color:#f0bd86}body.pdf-campaign-halloween .product-spec{background:#443449;border-color:#705471;color:#F6F2E90df}body.pdf-campaign-halloween .section-title,body.pdf-campaign-halloween .collection-title{color:#f0bd86}' +
-    'body.pdf-campaign-black-november .product-card{background:#28231d;border-color:#5b4a31;border-left-color:#c5a15d;color:#F6F2E95e3}body.pdf-campaign-black-november .product-copy h2,body.pdf-campaign-black-november .product-notes dd,body.pdf-campaign-black-november .brand{color:#F6F2E95e3}body.pdf-campaign-black-november .product-notes dt,body.pdf-campaign-black-november .inspiration,body.pdf-campaign-black-november .price{color:#e6c77f}body.pdf-campaign-black-november .product-spec{background:#393024;border-color:#705a37;color:#F6F2E95e3}body.pdf-campaign-black-november .section-title,body.pdf-campaign-black-november .collection-title{color:#e6c77f}' +
+    'body.pdf-campaign-halloween .product-card{background:#302638;border-color:#59415d;border-left-color:#b46b32;color:#F6F2E9}body.pdf-campaign-halloween .product-copy h2,body.pdf-campaign-halloween .product-notes dd,body.pdf-campaign-halloween .brand{color:#F6F2E9}body.pdf-campaign-halloween .product-notes dt,body.pdf-campaign-halloween .inspiration,body.pdf-campaign-halloween .price{color:#f0bd86}body.pdf-campaign-halloween .product-spec{background:#443449;border-color:#705471;color:#F6F2E9}body.pdf-campaign-halloween .section-title,body.pdf-campaign-halloween .collection-title{color:#f0bd86}' +
+    'body.pdf-campaign-black-november .product-card{background:#28231d;border-color:#5b4a31;border-left-color:#D4AF37;color:#F6F2E9}body.pdf-campaign-black-november .product-copy h2,body.pdf-campaign-black-november .product-notes dd,body.pdf-campaign-black-november .brand{color:#F6F2E9}body.pdf-campaign-black-november .product-notes dt,body.pdf-campaign-black-november .inspiration,body.pdf-campaign-black-november .price{color:#e6c77f}body.pdf-campaign-black-november .product-spec{background:#393024;border-color:#705a37;color:#F6F2E9}body.pdf-campaign-black-november .section-title,body.pdf-campaign-black-november .collection-title{color:#e6c77f}' +
     'body.pdf-campaign-christmas .product-card{background:#f7fbf7;border-color:#d4e4d8;border-left-color:#51836b}body.pdf-campaign-christmas .section-title,body.pdf-campaign-christmas .collection-title{color:#194637}' +
     'body.pdf-campaign-custom .product-card{background:#fffaf1;border-color:#e8dcc7;border-left-color:#9b784d}body.pdf-campaign-custom .section-title,body.pdf-campaign-custom .collection-title{color:#55432f}' +
     '@media print{.campaign-hero{min-height:45mm;padding:7mm 9mm;box-shadow:none}.campaign-hero__art{min-height:26mm}.campaign-hero__art::before{width:31mm;height:31mm}.campaign-hero__art span{font-size:45pt}}' +
