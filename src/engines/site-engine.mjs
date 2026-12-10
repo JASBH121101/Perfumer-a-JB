@@ -39,7 +39,7 @@ function publicProductType(product) {
   if (["body_mist", "body_spray"].includes(normalized)) return { id: "body-mist", label: "Body mist" };
   if (["perfume_set", "set"].includes(normalized)) return { id: "sets", label: "Sets" };
   if (normalized === "decant") return { id: "decants", label: "Decants" };
-  return { id: normalized, label: type };
+  return null;
 }
 
 function publicCommercialSegment(product) {
