@@ -210,6 +210,8 @@ test("application uses bounded repository methods for public list and detail", a
         categoryIds: ["category-perfumes"],
         segments: [{ id: "classification:inspiracion", label: "Inspiraciones", count: 41 }],
         selectedSegment: "classification:inspiracion",
+        productTypes: [{ id: "perfumes", label: "Perfumes / Fragancias", count: 41 }],
+        selectedProductType: "perfumes",
       };
     },
     async getPublicProductBySlug(slug) {
@@ -220,10 +222,12 @@ test("application uses bounded repository methods for public list and detail", a
   const application = createCatalogApplication({ repository });
 
   const catalog = await application.getPublicCatalog({
-    filters: { q: "Cítrica", category: "perfumes", segment: "classification:inspiracion", page: "2" },
+    filters: { q: "Cítrica", category: "perfumes", segment: "classification:inspiracion", productType: "perfumes", page: "2" },
   });
   assert.equal(catalog.total, 41);
   assert.equal(catalog.page, 2);
+  assert.deepEqual(catalog.productTypes, [{ id: "perfumes", label: "Perfumes / Fragancias", count: 41 }]);
+  assert.equal(catalog.selectedProductType, "perfumes");
   assert.equal(catalog.products[0].name, "Citrus Woods");
   assert.equal(catalog.products[0].availability, "on_order");
   assert.equal("stockQuantity" in catalog.products[0], false);
