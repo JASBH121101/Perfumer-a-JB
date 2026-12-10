@@ -1762,8 +1762,6 @@ const server = createServer(async (request, response) => {
             quantityChange: product.stockQuantity, quantityBefore: 0, quantityAfter: product.stockQuantity,
             reason: payload.stockMovementReason || "Stock inicial registrado", referenceId: id
           });
-         // The first create scenario consumes this one-shot failure; the delete scenario is armed explicitly by the test.
-          if (payload.name === "QA Simulated Refresh Failure") syntheticBootstrapFailures = 1;
           sendJson(response, 201, { success: true, product });
         } catch (error) {
           sendJson(response, 400, { message: error instanceof Error ? error.message : "Producto sintético inválido." });
