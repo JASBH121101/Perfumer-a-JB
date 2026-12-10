@@ -1076,25 +1076,25 @@ La certificación ejecutada usó JB Expert QA/Playwright con Chromium en preview
 - La publicación de Pages/Worker permanece pendiente de autorización explícita.
 
 
-## CHECKPOINT — Identidad visual y recertificación del Bloque 15 — 2026-12-10 (UTC)
+## CHECKPOINT — Identidad visual y certificación del Bloque 15 — 2026-12-10 (UTC)
 
 ### Identidad visual MAISON JB — verificación de fuente
-- Paleta oficial aplicada como tokens base del storefront: borgoña `#5A0D1C`, dorado `#D4AF37`, marfil `#F6F2E9` y carbón `#1E1E1E`. La referencia vigente es `Manual_de_Identidad_Maison_JB_CORREGIDO.pdf`; no usar la variante histórica con borgoña `#5A0C1B`.
+- Paleta oficial vigente: borgoña `#5A0D1C`, dorado `#D4AF37`, marfil `#F6F2E9` y carbón `#1E1E1E`, según `Manual_de_Identidad_Maison_JB_CORREGIDO.pdf`. No usar la variante histórica con borgoña `#5A0C1B`.
 - El catálogo, el color de tema del Admin y la portada PDF usan el borgoña oficial `#5A0D1C`.
 - Recurso público del logotipo: `public/assets/maison-jb-logo-principal-borgona.svg`; lienzo `4572 × 3308`, `viewBox="0 0 4572 3308"`.
-- Verificación del SVG: el Git blob SHA del recurso en el repositorio es `1102e5b5e805ced756f1464ed5321d0d1948194e`, idéntico al Git blob SHA calculado desde el archivo recibido `Maison_JB_Logotipo_Borgona_transfer_2026-12-09_210705.svg` (37,511 bytes). Por tanto, el archivo integrado corresponde byte por byte al SVG transferido; no se reemplazó por otro dibujo.
-- La descripción del SVG indica que el trazado se reconstruyó desde una referencia visual; no se debe presentar como los vectores nativos del archivo de diseño original.
-- La identidad MAISON JB y el recurso SVG se integraron mediante PR #254, fusionada en `main` con commit `fd31c93f4ab19f2f197f4348f09103c8d41deab7`. La recertificación post-merge registrada fue SUCCESS en run `48464334472`.
+- El Git blob SHA del SVG en `main` es `1102e5b5e805ced756f1464ed5321d0d1948194e`, idéntico al Git blob SHA calculado desde el archivo transferido `Maison_JB_Logotipo_Borgona_transfer_2026-12-09_210705.svg` (37,511 bytes). El archivo integrado corresponde byte por byte al SVG recibido.
+- La descripción del SVG indica que el trazado se reconstruyó desde una referencia visual; no presentarlo como los vectores nativos del archivo de diseño original.
+- La identidad visual y el SVG se integraron mediante PR #254, fusionada en `main` con commit `fd31c93f4ab19f2f197f4348f09103c8d41deab7`. La recertificación post-merge quedó SUCCESS en run `48464334472`.
 
 ### Bloque 15 — implementación y certificación
 - **PR:** [#256 — MAISON JB Block 15: commercial department foundation](https://github.com/JASBH121101/Perfumer-a-JB/pull/256), abierta contra `main`, sin merge.
 - **Rama:** `feature/maison-jb-block-15-category-foundation`.
-- **HEAD antes de esta corrección de auditoría:** `5ee740df8c9c8d00a6927f09236f165dad3a249b`.
+- **HEAD certificado:** `4730864e2b5052105239c3c434acb18afb45f247`.
 - La migración `0034`, el dominio de departamentos, la persistencia, la asignación en Admin y la proyección pública están implementados.
-- En JB Expert QA run [48470977895](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48470977895), el job independiente de dependencias terminó SUCCESS. En el job integral, los steps 8–25 terminaron SUCCESS: contratos/migración, Worker dry-run, auditoría estática, comparación Chromium, GET-only, responsive catálogo/Admin, matriz de ocho módulos, navegación fija, PWA/offline, configuración sintética, auditoría móvil Admin y matriz visual de plantillas/campañas.
-- El step 26 falló por una aserción Playwright ambigua, no por el comportamiento de la aplicación: `getByText("FASHION")` encontraba tanto la etiqueta visible `small.muted` como la opción seleccionada dentro del desplegable. La prueba se corrigió para localizar específicamente `small.muted`, tanto para FASHION como para LIFESTYLE.
-- La nueva ejecución de CI/QA sobre el commit corregido debe terminar todos los pasos obligatorios sin fallos antes de declarar certificado el Bloque 15.
-- Ejecuciones independientes registradas: Product Image Framing run `48470977849` SUCCESS y Production API smoke test run `48470977914` SUCCESS.
+- **JB Expert QA:** run [48472621192](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48472621192) — **SUCCESS**. Los dos jobs finalizaron correctamente: auditoría independiente de dependencias y auditoría estática/visual.
+- Pasos obligatorios 1–29 y 31–33: **SUCCESS**, incluidos contratos/migración, Worker dry-run, auditoría estática, comparación Chromium, GET-only, responsive catálogo/Admin, matriz de ocho módulos, navegación fija, PWA/offline, configuración sintética, auditoría funcional móvil Admin, matriz visual de plantillas/campañas, auditoría funcional del catálogo/configuraciones/contactos, navegación/historial, flujo WhatsApp/PDF, auditoría visual A4 y publicación de evidencias/reportes.
+- Paso 30 (auditoría responsive/accesibilidad genérica adicional) y paso 34 (galería visual completa bajo demanda): **SKIPPED**; son pasos opcionales, no fallos ni criterios obligatorios duplicados. No hubo pasos fallidos.
+- Ejecuciones independientes sobre el mismo HEAD: Product Image Framing run [48472621194](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48472621194) — **SUCCESS**; Production API smoke test run [48472621212](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48472621212) — **SUCCESS**.
 - **Guardrails:** migración `0034` no aplicada a Neon; sin escrituras en Neon/R2; sin cambios de secretos/bindings; sin despliegue de Cloudflare Pages/Worker; PR #256 sin merge.
-- **Estado:** implementación del Bloque 15 presente; corrección del auditor preparada; certificación integral pendiente de la nueva ejecución.
+- **Estado:** Bloque 15 implementado y certificado en la rama indicada. Pendiente revisión/fusión autorizada y recertificación post-merge. La publicación a Pages/Worker requiere autorización separada.
 
