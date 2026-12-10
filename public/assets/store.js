@@ -162,9 +162,11 @@ function updateAdvisorFabObstruction() {
   // including the availability filter, at any viewport size.
   const catalogueControls = [
     "#search",
-    "#segment-filter-wrap",
-    "#category-filter-wrap",
     "#availability-filter-wrap",
+    "#department-navigation",
+    "#product-type-navigation",
+    "#classification-navigation",
+    "#collection-navigation",
   ].map($).filter(Boolean);
   const obstructionTargets = [
     ...document.querySelectorAll(".product-open"),
@@ -272,57 +274,19 @@ function renderProducts(products) {
   frameProductImages(grid);
   scheduleAdvisorFabObstructionCheck();
 }
-function renderCategories(categories) {
-  const select = $("#category-filter");
-  const wrapper = $("#category-filter-wrap");
-  if (!select) return;
-  const current = state.category;
-  const visible = categories.length > 1;
-  if (wrapper) wrapper.hidden = !visible;
-  else select.hidden = !visible;
-  if (!visible) {
-    state.category = "";
-    select.innerHTML = '<option value="">Todas las categorías</option>';
-    select.value = "";
-    return;
-  }
-  const isCurrentAvailable = categories.some(item => item.slug === current || item.id === current);
-  state.category = isCurrentAvailable ? current : "";
-  select.innerHTML = '<option value="">Todas las categorías</option>' + categories.map(item => `<option value="${escapeHtml(item.slug)}">${escapeHtml(getCatalogCategoryLabel(item.name || item.slug))}</option>`).join("");
-  select.value = state.category;
-}
-
-function renderSegments(segments) {
-  const select = $("#segment-filter");
-  const wrapper = $("#segment-filter-wrap");
-  if (!select) return;
-  const options = Array.isArray(segments) ? segments : [];
-  if (wrapper) wrapper.hidden = options.length === 0;
-  else select.hidden = options.length === 0;
-  const current = state.segment;
-  const isCurrentAvailable = options.some(item => item.id === current);
-  state.segment = isCurrentAvailable ? current : "";
-  const fragment = document.createDocumentFragment();
-  fragment.append(new Option("Todos los tipos", ""));
-  for (const item of options) {
-    if (!item || item.id === null || item.id === undefined) continue;
-    const id = String(item.id);
-    const count = Number(item.count);
-    const label = getCatalogCategoryLabel(item.label ?? "") || String(item.label ?? "");
-    const suffix = Number.isFinite(count) && count > 0 ? " (" + count + ")" : "";
-    fragment.append(new Option(label + suffix, id));
-  }
-  select.replaceChildren(fragment);
-  select.value = state.segment;
-}
-
 function renderDepartmentNavigation(departments) {
   const nav = $("#department-navigation");
   if (!nav) return;
   const items = Array.isArray(departments)
     ? departments.filter(item => item && ["beauty", "fashion", "lifestyle"].includes(item.id))
     : [];
-  nav.hidden = items.length === 0;
+  // A department selector adds no value when only one department has published products.
+  if (items.length < 2) {
+    nav.hidden = true;
+    nav.replaceChildren();
+    return;
+  }
+  nav.hidden = false;
   const fragment = document.createDocumentFragment();
   const addLink = (label, id, selected) => {
     const button = document.createElement("button");
@@ -335,6 +299,8 @@ function renderDepartmentNavigation(departments) {
       state.department = id;
       state.category = "";
       state.segment = "";
+      state.productType = "";
+      state.classification = "";
       state.collection = "";
       state.page = 1;
       syncCatalogUrl({ push: true });
@@ -347,58 +313,95 @@ function renderDepartmentNavigation(departments) {
   nav.replaceChildren(fragment);
 }
 
-function renderCollectionNavigation(collections) {
-  const nav = $("#collection-navigation");
+function renderProductTypeNavigation(types) {
+  const nav = $("#product-type-navigation");
   if (!nav) return;
-  const items = Array.isArray(collections) ? collections.filter(item =>
-    item && typeof item.id === "string" && typeof item.name === "string") : [];
+  const items = Array.isArray(types) ? types.filter(item =>
+    item && typeof item.id === "string" && item.id && typeof item.label === "string" && item.label.trim() &&
+    Number(item.count) > 0) : [];
   nav.hidden = items.length === 0;
-  let activeCollection = state.collection ||
-    (state.segment ? state.segment : state.category ? "category:" + state.category : "");
-  if (activeCollection && !items.some(item => item.id === activeCollection)) {
-    const categoryCollection = state.category ? "category:" + state.category : "";
-    activeCollection = state.segment && items.some(item => item.id === state.segment)
-      ? state.segment
-      : categoryCollection && items.some(item => item.id === categoryCollection)
-        ? categoryCollection : "";
-    state.collection = activeCollection;
-  }
   const fragment = document.createDocumentFragment();
-
-  const addLink = (label, id, selected) => {
+  for (const item of items) {
     const button = document.createElement("button");
+    const selected = item.id === state.productType;
     button.type = "button";
-    button.className = "collection-nav-link" + (selected ? " is-active" : "");
-    button.dataset.collection = id;
+    button.className = "catalog-filter-chip" + (selected ? " is-active" : "");
+    button.dataset.productType = item.id;
     button.setAttribute("aria-pressed", selected ? "true" : "false");
-    button.textContent = label;
+    button.textContent = item.label;
     button.addEventListener("click", () => {
-      state.collection = id;
-      if (!id) {
-        state.category = "";
-        state.segment = "";
-      } else if (id.startsWith("category:")) {
-        state.category = id.slice("category:".length);
-        state.segment = "";
-      } else if (id.startsWith("curated:")) {
-        state.category = "";
-        state.segment = "";
-        state.department = "";
-      } else {
-        state.segment = id;
-      }
+      state.productType = state.productType === item.id ? "" : item.id;
+      state.category = "";
+      state.segment = "";
+      if (!state.collection.startsWith("curated:")) state.collection = "";
       state.page = 1;
       syncCatalogUrl({ push: true });
       void loadCatalogImmediately();
     });
     fragment.append(button);
-  };
+  }
+  nav.replaceChildren(fragment);
+}
 
-  addLink("Todos", "", !activeCollection);
+function renderClassificationNavigation(classifications) {
+  const nav = $("#classification-navigation");
+  if (!nav) return;
+  const items = Array.isArray(classifications) ? classifications.filter(item =>
+    item && typeof item.id === "string" && item.id && typeof item.label === "string" && item.label.trim() &&
+    Number(item.count) > 0) : [];
+  nav.hidden = items.length === 0;
+  const fragment = document.createDocumentFragment();
   for (const item of items) {
-    const label = getCatalogCategoryLabel(String(item.name).trim());
-    if (!label) continue;
-    addLink(label, item.id, item.id === activeCollection);
+    const button = document.createElement("button");
+    const selected = item.id === state.classification;
+    button.type = "button";
+    button.className = "catalog-filter-chip" + (selected ? " is-active" : "");
+    button.dataset.classification = item.id;
+    button.setAttribute("aria-pressed", selected ? "true" : "false");
+    button.textContent = item.label;
+    button.addEventListener("click", () => {
+      state.classification = state.classification === item.id ? "" : item.id;
+      state.category = "";
+      state.segment = "";
+      if (!state.collection.startsWith("curated:")) state.collection = "";
+      state.page = 1;
+      syncCatalogUrl({ push: true });
+      void loadCatalogImmediately();
+    });
+    fragment.append(button);
+  }
+  nav.replaceChildren(fragment);
+}
+
+function renderCollectionNavigation(collections) {
+  const nav = $("#collection-navigation");
+  if (!nav) return;
+  // Automatically generated categories and commercial segments are rendered in their own facet rows.
+  const items = Array.isArray(collections) ? collections.filter(item =>
+    item && typeof item.id === "string" && item.id.startsWith("curated:") &&
+    typeof item.name === "string" && item.name.trim()) : [];
+  nav.hidden = items.length === 0;
+  const fragment = document.createDocumentFragment();
+  for (const item of items) {
+    const button = document.createElement("button");
+    const selected = item.id === state.collection;
+    button.type = "button";
+    button.className = "collection-nav-link" + (selected ? " is-active" : "");
+    button.dataset.collection = item.id;
+    button.setAttribute("aria-pressed", selected ? "true" : "false");
+    button.textContent = getCatalogCategoryLabel(String(item.name).trim());
+    button.addEventListener("click", () => {
+      state.collection = state.collection === item.id ? "" : item.id;
+      state.category = "";
+      state.segment = "";
+      state.productType = "";
+      state.classification = "";
+      state.department = "";
+      state.page = 1;
+      syncCatalogUrl({ push: true });
+      void loadCatalogImmediately();
+    });
+    fragment.append(button);
   }
   nav.replaceChildren(fragment);
 }
@@ -436,6 +439,8 @@ async function loadCatalog({ preserveHistoryScroll = false } = {}) {
   if (state.query) params.set("q", state.query);
   if (state.category) params.set("category", state.category);
   if (state.segment) params.set("segment", state.segment);
+  if (state.productType) params.set("productType", state.productType);
+  if (state.classification) params.set("classification", state.classification);
   if (state.department) params.set("department", state.department);
   if (state.collection.startsWith("curated:")) params.set("collection", state.collection);
   if (state.availability) params.set("availability", state.availability);
@@ -446,9 +451,11 @@ async function loadCatalog({ preserveHistoryScroll = false } = {}) {
     currentCatalogProducts = Array.isArray(data.products) ? data.products : [];
     catalogCommercialUi.setProducts(currentCatalogProducts);
     renderProducts(currentCatalogProducts);
+    state.productType = String(data.selectedProductType || "");
+    state.classification = String(data.selectedClassification || "");
     renderDepartmentNavigation(data.departments || []);
-    renderCategories(data.categories || []);
-    renderSegments(data.segments || []);
+    renderProductTypeNavigation(data.productTypes || []);
+    renderClassificationNavigation(data.classifications || []);
     renderCollectionNavigation(data.collections || []);
     scheduleAdvisorFabObstructionCheck();
     catalogCommercialUi.setContacts(data.contacts || []);
@@ -465,7 +472,8 @@ async function loadCatalog({ preserveHistoryScroll = false } = {}) {
     if (requestSequence !== catalogRequestSequence || error?.name === "AbortError") return;
     $("#product-grid").innerHTML = "";
     renderDepartmentNavigation([]);
-    renderSegments([]);
+    renderProductTypeNavigation([]);
+    renderClassificationNavigation([]);
     renderCollectionNavigation([]);
     $("#catalog-status").textContent = error.message + " El backend todavía debe conectarse para mostrar el catálogo.";
     $("#catalog-count").textContent = "Catálogo no disponible";
@@ -694,21 +702,6 @@ function loadCatalogImmediately(options = {}) {
   searchNavigation.cancel();
   return loadCatalog(options);
 }
-$("#category-filter")?.addEventListener("change", event => {
-  state.category = event.target.value;
-  state.segment = "";
-  state.collection = state.category ? "category:" + state.category : "";
-  state.page = 1;
-  syncCatalogUrl({ push: true });
-  void loadCatalogImmediately();
-});
-$("#segment-filter")?.addEventListener("change", event => {
-  state.segment = event.target.value;
-  state.collection = state.segment || (state.category ? "category:" + state.category : "");
-  state.page = 1;
-  syncCatalogUrl({ push: true });
-  void loadCatalogImmediately();
-});
 $("#availability-filter")?.addEventListener("change", event => {
   state.availability = ["available", "on_order"].includes(event.target.value) ? event.target.value : "";
   state.page = 1;
@@ -750,6 +743,8 @@ window.addEventListener("popstate", () => {
     collection: state.collection,
     availability: state.availability,
     department: state.department,
+    productType: state.productType,
+    classification: state.classification,
   };
   const next = routeStateFromLocation();
   const catalogRouteChanged = hasShopifyCatalogRouteChanged(previous, next);
