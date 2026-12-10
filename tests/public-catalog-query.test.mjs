@@ -218,7 +218,7 @@ test("application uses bounded repository methods for public list and detail", a
   const repository = {
     async listProducts() { throw new Error("unbounded product listing must not be used by the public site"); },
     async listEnabledCurrencies() { return [{ code: "USD", name: "USD", minorUnit: 2, enabled: true }]; },
-    async listCategories() { return [{ id: "category-perfumes", name: "Perfumes", slug: "perfumes", isActive: true, sortOrder: 0 }]; },
+    async listCategories() { return [{ id: "category-perfumes", name: "Perfumes", slug: "perfumes", templateId: "perfumes", isActive: true, sortOrder: 0 }]; },
     async listBusinessContacts() { return [{ id: "sales", label: "Ventas", phone: "50588881111", isPrimary: true, showPublic: true }]; },
     async listFieldDefinitions() { return []; },
     async getCatalogSettings() { return { primaryCurrency: "USD", photosEnabled: true, locale: "es" }; },
@@ -231,6 +231,10 @@ test("application uses bounded repository methods for public list and detail", a
         pageSize: 12,
         pages: 4,
         categoryIds: ["category-perfumes"],
+        productTypes: [{ id: "perfumes", count: 41 }],
+        selectedProductType: "perfumes",
+        classifications: [{ id: "classification:inspiracion", label: "Inspiraciones", count: 41 }],
+        selectedClassification: "classification:inspiracion",
         segments: [{ id: "classification:inspiracion", label: "Inspiraciones", count: 41 }],
         selectedSegment: "classification:inspiracion",
       };
@@ -253,6 +257,14 @@ test("application uses bounded repository methods for public list and detail", a
   assert.equal(catalog.contacts[0].phone, "50588881111");
   assert.ok(Array.isArray(calls[0].searchableKeysByCategory.perfumes));
   assert.ok(Array.isArray(calls[0].searchableKeysByCategory.decants));
+  assert.deepEqual(catalog.productTypes, [
+    { id: "perfumes", label: "Fragancias / Perfumes", count: 41 },
+  ]);
+  assert.deepEqual(catalog.classifications, [
+    { id: "classification:inspiracion", label: "Inspiraciones", count: 41 },
+  ]);
+  assert.equal(catalog.selectedProductType, "perfumes");
+  assert.equal(catalog.selectedClassification, "classification:inspiracion");
 
   const detail = await application.getPublicProduct("citrus-woods");
   assert.equal(detail.name, "Citrus Woods");
