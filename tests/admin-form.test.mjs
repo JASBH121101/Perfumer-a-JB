@@ -272,6 +272,9 @@ test("Admin category creation can select a product template and dynamic fields s
   assert.match(adminMarkup, /value="lifestyle">LIFESTYLE/u);
   assert.match(source, /departmentId=\$\("#category-department"\)\?\.value\|\|null/u);
   assert.match(source, /departmentLabels=\{beauty:"BEAUTY",fashion:"FASHION",lifestyle:"LIFESTYLE"\}/u);
+  assert.match(source, /data-category-department/u);
+  assert.match(source, /updateCategoryDepartment\(select\.dataset\.categoryDepartment,select\.value\|\|null\)/u);
+  assert.match(source, /\/department["]/u);
   assert.match(source, /getTemplateCategories\(data\.categories,selectedCatalogCategoryId,data\.productTemplates\)/u);
   assert.match(source, /resolveTemplateFieldTuples\(categoryId\)/u);
   assert.match(source, /resolveTemplateProductTypes\(categoryId\)/u);
