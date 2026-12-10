@@ -13,7 +13,12 @@ test("public storefront exposes department and collection navigation landmarks",
   assert.match(store, /function renderDepartmentNavigation\(departments\)/u);
   assert.match(store, /renderDepartmentNavigation\(data\.departments \|\| \[\]\)/u);
   assert.match(store, /state\.department = id/u);
+  assert.match(store, /nav\.hidden = items\.length <= 1/u);
   assert.match(store, /params\.set\("department", state\.department\)/u);
+  assert.ok(html.includes('id="product-type-navigation"'));
+  assert.ok(html.includes('id="classification-navigation"'));
+  assert.match(store, /renderProductTypeNavigation\(data\.productTypes \|\| \[\]\)/u);
+  assert.match(store, /renderClassificationNavigation\(data\.classifications \|\| \[\]\)/u);
   assert.match(styles, /\.department-nav-link/u);
   assert.match(styles, /@media\(max-width:650px\)/u);
 });
