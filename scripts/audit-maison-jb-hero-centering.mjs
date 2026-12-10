@@ -90,6 +90,8 @@ try {
             src: image.currentSrc
           },
           centerDeltaPx: round(Math.abs((heroRect.left + heroRect.width / 2) - (imageRect.left + imageRect.width / 2))),
+          viewportCenterDeltaPx: round(Math.abs((heroRect.left + heroRect.width / 2) - window.innerWidth / 2)),
+          viewportWidthDeltaPx: round(Math.abs(heroRect.width - window.innerWidth)),
           leftOverflowPx: round(Math.max(0, heroRect.left - imageRect.left)),
           rightOverflowPx: round(Math.max(0, imageRect.right - heroRect.right)),
           stylesheet
@@ -99,6 +101,7 @@ try {
       const checks = {
         imageLoaded: metrics.image.naturalWidth > 0 && metrics.image.naturalHeight > 0,
         centeredWithinTolerance: metrics.centerDeltaPx <= 1.5,
+        heroCenteredInViewport: metrics.viewportCenterDeltaPx <= 1.5 && metrics.viewportWidthDeltaPx <= 1.5,
         noHorizontalOverflow: metrics.leftOverflowPx <= 1 && metrics.rightOverflowPx <= 1,
         containSizing: metrics.image.objectFit === "contain",
         refreshedStylesheet: Boolean(metrics.stylesheet && metrics.stylesheet.includes(expectedStylesheet)),
