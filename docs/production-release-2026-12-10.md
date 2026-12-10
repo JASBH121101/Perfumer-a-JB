@@ -24,3 +24,9 @@
 - No se ejecutaron migraciones Neon, escrituras de datos en Neon/R2 ni cambios de secretos/bindings.
 
 Este archivo registra el release y sirve como evidencia de la publicación; no forma parte del directorio estático `public/` servido al cliente.
+
+## Activación del deploy automático Pages
+
+- Se habilitaron tanto el indicador heredado `deployments_enabled=true` como `production_deployments_enabled=true` para compatibilidad del proyecto Pages.
+- `preview_deployment_setting=none`; no se activan previews.
+- Este cambio documental en `main` genera un nuevo evento de push después de habilitar ambos indicadores.
