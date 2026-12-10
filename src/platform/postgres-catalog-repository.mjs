@@ -502,7 +502,9 @@ export class PostgresCatalogRepository {
     }
     const families = [...familyCounts.values()]
       .sort((a, b) => a.label.localeCompare(b.label, "es", { sensitivity: "base" }));
-    const selectedFamily = families.find(item => item.id === familyFilter)?.id ?? "";
+    const selectedFamily = families.length > 1
+      ? (families.find(item => item.id === familyFilter)?.id ?? "")
+      : "";
 
     const segmentRows = await this.queryAll(`
       SELECT
