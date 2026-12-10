@@ -105,7 +105,7 @@ export function initializeProductDetailPage(dependencies) {
     const detail = $("#product-detail");
     if (!detail) return false;
 
-    detail.setAttribute("aria-busy", "true");
+    detail.setAttribute?.("aria-busy", "true");
     detail.innerHTML =
       '<div class="product-detail-skeleton" aria-hidden="true">' +
         '<div class="product-detail-skeleton__media"><div class="product-detail-skeleton__image"></div>' +
@@ -248,17 +248,17 @@ export function initializeProductDetailPage(dependencies) {
       });
       frameProductImages(detail);
       if (!isCurrent()) return false;
-      detail.removeAttribute("aria-busy");
+      detail.removeAttribute?.("aria-busy");
       return true;
     } catch (error) {
       if (!isCurrent() || error?.name === "AbortError") return false;
-      detail.removeAttribute("aria-busy");
+      detail.removeAttribute?.("aria-busy");
       detail.innerHTML =
         '<section class="product-detail-state product-detail-error" role="alert">' +
           '<p>' + escapeHtml(error?.message || "No se pudo cargar el producto.") + '</p>' +
           '<button class="button button-outline" type="button" data-product-detail-back>Volver al catálogo</button>' +
         '</section>';
-      detail.querySelector("[data-product-detail-back]")?.addEventListener("click", () => onBackToCatalog());
+      detail.querySelector?.("[data-product-detail-back]")?.addEventListener("click", () => onBackToCatalog());
       return false;
     }
   }
