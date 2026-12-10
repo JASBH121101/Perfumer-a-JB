@@ -2,6 +2,53 @@
 
 Aplicación de catálogo público y administración privada para MAISON JB. El nombre técnico histórico del repositorio se conserva para evitar romper integraciones existentes. Este repositorio es independiente de `ERP-Perfume`: no contiene módulos de ventas, compras, contabilidad, nómina ni funciones de ERP.
 
+## CHECKPOINT DE CONTINUIDAD — AUDITORÍA DE MAIN — 2026-12-10 (UTC)
+
+**Base verificada:** `main` en `eb44d96fd08ea74ee2689d0d94658e8c9242e9f4`.  
+**Rama de trabajo abierta para el siguiente bloque:** `feature/maison-jb-block-15-category-foundation`, creada desde ese HEAD.  
+**Este checkpoint es el estado vigente del proyecto; los registros fechados más abajo se conservan como historial y no sustituyen este resumen.**
+
+### Estado real de los bloques
+
+- **Bloque 1 — Identidad configurable:** certificado en el ciclo del 8 de diciembre; su implementación quedó incorporada en la evolución acumulada. El PR #228 se cerró sin merge directo.
+- **Bloque 2 — Plantillas y modelo genérico de productos:** certificado en JB Expert QA sobre SHA `bfa2e9c4cacc65e731d9f78c958483d7b6f0f205`; PR #229 fusionado el 9 de diciembre (merge `abb44124747bb0155ea514208caa1ecfe4ccea77`). La rama vieja `feature/tienda-jb-block-2-product-model` está integrada: comparación con `main` = **0 commits adelante / 113 detrás**. No hay trabajo pendiente que deba continuarse en esa rama.
+- **Bloques 3–14:** PR acumulada #252 fusionada el 10 de diciembre (merge `1af7b08bbf41771747fa0f407ec2f399b8c372e6`).
+- **Corrección del índice de promociones:** PR #253 fusionada (merge `1ede4edae6f85a0c3d349f118139a056c29510cd`).
+- **Identidad MAISON JB y protección de ficha de producto:** PR #254 fusionada (merge `fd31c93f4ab19f2f197f4348f09103c8d41deab7`). JB Expert QA post-merge run `48464334472` y build post-merge `48464334531`: **SUCCESS**. La marca nueva todavía no se ha publicado en Pages/Worker; la publicación automática sigue desactivada y requiere autorización separada.
+
+### Auditoría de PR abiertos
+
+Hay **10 PR abiertos** (#182, #193, #194, #196, #200, #206, #220, #221, #224 y #226). Sus ramas están divergidas frente al HEAD actual de `main` y registran entre **230 y 261 commits detrás**; GitHub no las reporta como mergeables. **No fusionar ninguna directamente ni usar sus ramas como base de un bloque nuevo.**
+
+Revisión selectiva de contenido frente a `main`:
+- **Ya representado en main / no duplicar:** #224 (pin de JB Expert QA `dc4ab8906588cd0e93193040049522c97e3404ef`); #200 (estado `inactive` y etiqueta de audiencia en productos relacionados); partes centrales de #220 (filtro de disponibilidad y medición GET-only).
+- **Requiere rescate selectivo si se decide retomarlo:** #182 (refresco comercial de tarjetas/CTAs); #206 (encuadre PDF/campañas); #226 (ajustes visuales y accesibilidad móvil).
+- **No fusionar como línea acumulativa:** #193 y #194 son propuestas solapadas de Code Quality 1–2; #196 amplía esa línea y su descripción reconoce Code Quality 60/100 frente al umbral 80/100; #221 es una integración draft de gran tamaño que combina líneas antiguas. Cualquier trabajo valioso debe reconstruirse en una rama fresca y certificarse contra `main`.
+
+No se cerraron PR, no se borraron ramas, no se fusionó código ni se cambió configuración de producción durante esta auditoría.
+
+### Siguiente etapa — Bloque 15
+
+**Título:** Taxonomía comercial y estructura multicategoría de MAISON JB.  
+**Objetivo:** evolucionar desde las categorías planas actuales hacia una organización coherente por departamentos: **BEAUTY**, **FASHION** y **LIFESTYLE**. **COLLECTIONS** funcionará como agrupación curada transversal, no como departamento obligatorio.  
+**Base ya existente:** el repositorio dispone de categorías de catálogo planas, plantillas de producto extensibles y atributos públicos filtrados por allowlist. El bloque debe ampliar esos contratos sin romper los cuatro tipos históricos de fragancia, sus fichas, búsquedas ni enlaces existentes.
+
+**Criterios de aceptación iniciales:**
+1. Un departamento comercial estable puede agrupar categorías sin confundirlo con la plantilla técnica del producto.
+2. Cada categoría conserva su plantilla de producto y su estado activo/inactivo.
+3. Las colecciones pueden agrupar productos de distintos departamentos sin duplicar ni cambiar su categoría base.
+4. Admin y catálogo público representan la misma jerarquía y los filtros/URLs mantienen compatibilidad con el catálogo actual.
+5. La proyección pública no expone campos internos o privados.
+6. Pruebas de dominio, persistencia simulada, API, Admin, responsive y Chromium cubren los recorridos afectados.
+7. Cualquier migración queda versionada y probada en entorno aislado; no se aplica a Neon de producción en este bloque sin autorización expresa.
+
+**Fuera de alcance inicial:** carrito, pedidos, pagos, reservas, logística, cambios en inventario real, publicación de Pages/Worker, cambios de secretos/bindings y servicios con costo.
+
+**Estado del Bloque 15:** PLANIFICADO / preparación de arquitectura. La rama nueva parte del `main` verificado; todavía no se declara implementación ni certificación.
+
+---
+
+
 
 
 ## CHECKPOINT — MAISON JB + detalle de producto
@@ -136,7 +183,7 @@ Las credenciales locales deben residir en un archivo `.dev.vars` ignorado por Gi
 
 ## Alcance
 
-Perfumería JB se mantiene como una tienda pública y un administrador de catálogo. El proyecto ERP continúa por separado en `JASBH121101/ERP-Perfume`.
+MAISON JB mantiene una tienda pública y un administrador de catálogo con evolución multicategoría. El proyecto ERP continúa por separado en `JASBH121101/ERP-Perfume`.
 
 
 ## Asesor de fragancias JB
@@ -156,17 +203,17 @@ Ver `docs/fragrance-advisor.md` para arquitectura y limitaciones.
 
 ---
 
-## Evolución planificada: Tienda JB (multicategoría)
+## Evolución multicategoría: MAISON JB
 
-> **Estado de esta sección:** evolución en curso. El Bloque 1 está en re-certificación sobre la rama `feature/tienda-jb-block-1-identity`; los bloques siguientes permanecen pendientes hasta que se cierre la certificación de sus dependencias. Esta sección registra decisiones y avances de la evolución comercial. No sustituye la documentación técnica histórica anterior, que describe el estado existente de Perfumería JB.
+> **Estado de esta sección:** Bloques 1–14 integrados en `main`; ver el checkpoint de continuidad al inicio de este README. El siguiente trabajo se prepara como Bloque 15 en `feature/maison-jb-block-15-category-foundation`. Los registros fechados de los Bloques 1 y 2 que siguen son historial de ejecución, no estados pendientes.
 
 ### Objetivo general
 
-Evolucionar gradualmente el storefront especializado en perfumería hacia una tienda de múltiples categorías y marcas. JB se conserva como emblema provisional; el nombre comercial definitivo todavía no ha sido elegido.
+Evolucionar el storefront hacia una tienda multicategoría bajo la identidad aprobada MAISON JB, conservando la compatibilidad del catálogo de fragancias ya integrado.
 
-**Dirección visual aprobada:** lujo oscuro, con carbón/negro, dorado champaña, blanco cálido y grises cálidos. El lujo debe lograrse mediante tipografía, fotografía, jerarquía y espacios; evitar efectos dorados excesivos.
+**Identidad visual vigente:** borgoña `#5A0D1C`, dorado `#D4AF37`, marfil `#F6F2E9` y carbón `#1E1E1E`; tipografías Playfair Display y Montserrat. Mantener el sistema visual MAISON JB en las nuevas áreas.
 
-**Mensaje comercial aprobado como propuesta de identidad:** “Calidad, elegancia y selección”.
+**Marca y eslogan aprobados:** MAISON JB — «Tu estilo, tu esencia.»
 
 ### Reglas comerciales y operativas v1.0 — aprobadas
 
@@ -217,22 +264,14 @@ Actualizar este documento al iniciar un bloque, después de avances sustanciales
 
 | Bloque | Alcance | Estado |
 |---|---|---|
-| 1 | Identidad configurable y desacoplamiento de la marca especializada en perfumería | **CERTIFICADO** — QA run #2560, SHA `4b87cdf0ed8ade4a6abaebeb87723e6a9e23be5a` |
-| 2 | Categorías, plantillas y atributos de producto generalizados | **EN IMPLEMENTACIÓN / NO CERTIFICADO** — rama `feature/tienda-jb-block-2-product-model` |
-| 3 | Catálogo público, búsqueda, filtros y fichas multicategoría | Pendiente |
-| 4 | Modelo de pedidos públicos, ítems, eventos y estados | Pendiente |
-| 5 | Reservas de inventario, expiración y concurrencia | Pendiente |
-| 6 | Integración del carrito, persistencia de solicitudes y WhatsApp | Pendiente |
-| 7 | Bandeja administrativa y gestión del ciclo de pedidos | Pendiente |
-| 8 | Entregas, zonas, costos configurables y seguimiento | Pendiente |
-| 9 | Registro de pagos, conciliación y comprobantes | Pendiente |
-| 10 | Analítica del embudo, atención y políticas posventa | Pendiente |
-| 11 | Roles, permisos y auditoría de personal | Pendiente |
-| 12 | Evaluación de cuentas de clientes, reseñas, favoritos y promociones avanzadas | Pendiente |
+| 1 | Identidad configurable y desacoplamiento de la marca especializada | **INTEGRADO** — certificado; funcionalidad incorporada en la evolución acumulada. |
+| 2 | Categorías, plantillas y atributos de producto generalizados | **INTEGRADO** — PR #229, merge `abb44124747bb0155ea514208caa1ecfe4ccea77`. |
+| 3–14 | Evolución funcional acumulada de catálogo, Admin, operaciones y controles | **INTEGRADOS** — PR #252, merge `1af7b08bbf41771747fa0f407ec2f399b8c372e6`; con hotfix #253 posterior. |
+| 15 | Taxonomía comercial MAISON JB: departamentos y categorías jerárquicas; colecciones transversales | **PLANIFICADO** — rama `feature/maison-jb-block-15-category-foundation`; sin código certificado aún. |
 
-La secuencia y el alcance se pueden ajustar únicamente mediante una decisión documentada; no se deben saltar dependencias de inventario, pedidos, seguridad o finanzas.
+La nueva secuencia comienza en el Bloque 15. No reabrir ni repetir los Bloques 1–14. Los cambios de arquitectura, migraciones, seguridad o datos deben conservar los controles de autorización establecidos en este README.
 
-### Bloque 1 — ficha de trabajo
+### Registro histórico — ficha de trabajo del Bloque 1 (cerrado; no usar como estado actual)
 
 **Título:** Identidad configurable y desacoplamiento de Perfumería JB.
 
