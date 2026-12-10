@@ -327,52 +327,49 @@ test("public product type, classification and family facets remain independent a
 });
 
 test("published family filters combine independently with product type and commercial classification", () => {
-  const inspiredArabic = {
-    ...products[0],
-    id: "facet-inspirited-arabic",
-    attributes: {
-      ...products[0].attributes,
-      classification: "Inspiración",
-      commercialFamily: "Árabe",
-    },
-  };
-  const inspiredDesigner = {
-    ...products[1],
-    id: "facet-inspired-designer",
-    attributes: {
-      ...products[1].attributes,
-      classification: "Inspiración",
-      commercialFamily: "Diseñador",
-    },
-  };
   const originalArabic = {
-    ...products[2],
+    ...products[0],
     id: "facet-original-arabic",
     attributes: {
-      ...products[2].attributes,
+      ...products[0].attributes,
       classification: "Original",
       commercialFamily: "Árabe",
     },
   };
+  const originalDesigner = {
+    ...products[1],
+    id: "facet-original-designer",
+    attributes: {
+      ...products[1].attributes,
+      classification: "Original",
+      commercialFamily: "Diseñador",
+    },
+  };
+  const inspired = {
+    ...products[2],
+    id: "facet-inspiration",
+    attributes: { ...products[2].attributes, classification: "Inspiración" },
+  };
   const catalog = buildPublicCatalog({
-    products: [inspiredArabic, inspiredDesigner, originalArabic],
+    products: [originalArabic, originalDesigner, inspired],
     categories,
     filters: {
       productType: "perfumes",
-      classification: "classification:inspiracion",
+      classification: "classification:original",
       family: "family:arabe",
     },
   });
   assert.deepEqual(catalog.families, [
-    { id: "family:arabe", label: "Árabe", count: 2 },
+    { id: "family:arabe", label: "Árabe", count: 1 },
     { id: "family:disenador", label: "Diseñador", count: 1 },
   ]);
   assert.equal(catalog.selectedFamily, "family:arabe");
-  assert.equal(catalog.selectedClassification, "classification:inspiracion");
+  assert.equal(catalog.selectedClassification, "classification:original");
   assert.equal(catalog.selectedProductType, "perfumes");
   assert.equal(catalog.total, 1);
-  assert.equal(catalog.products[0].id, "facet-inspirited-arabic");
+  assert.equal(catalog.products[0].id, "facet-original-arabic");
 });
+
 
 test("public site engine projects general products from their registered field allowlist", () => {
   const clothingCategory = {
