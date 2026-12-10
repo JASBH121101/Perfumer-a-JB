@@ -2,7 +2,7 @@
 
 ## CHECKPOINT — INVALIDACIÓN DE CACHÉ Y CERTIFICACIÓN GEOMÉTRICA DEL HERO — 2026-12-10 (UTC)
 
-**Estado:** Corrección en rama `fix/maison-jb-cache-qa-geometry-20261210`; certificación integral pendiente.
+**Estado:** Corrección implementada y certificada en PR [#268](https://github.com/JASBH121101/Perfumer-a-JB/pull/268). PR abierta, sin merge ni despliegue a producción.
 
 ### Causa raíz confirmada
 - PR #266 corrigió la cuadrícula de una columna en `public/assets/styles.css`, pero no cambió la URL cache-busted de esa hoja en los documentos públicos.
@@ -21,7 +21,17 @@
 - No se modifica `main`; la integración queda sujeta a certificación y revisión del PR.
 
 ### Certificación
-Pendiente de la ejecución del workflow de la rama/PR. No declarar aprobado hasta comprobar el informe Chromium y los checks completos.
+- **JB Expert QA:** [run 48597644420](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48597644420) — SUCCESS; auditoría estática/visual y auditoría independiente de dependencias en SUCCESS.
+- **Hero MAISON JB con Chromium:** paso específico SUCCESS; 5/5 viewports (768, 1024, 1440, 1920 y 390 px), `passed=true`, cero fallos. El reporte `maison-jb-hero-centering.json` y las capturas quedan en el artefacto de QA.
+- **Responsive y accesibilidad:** auditorías específicas de catálogo público y Admin simulado en SUCCESS; matriz responsive de los ocho módulos y auditoría funcional móvil Admin también en SUCCESS (69/69 checks, cero fallos).
+- **Catálogo y operaciones:** matriz de plantillas/campañas sin desbordamientos ni errores de runtime; configuración de catálogo 21/21, navegación de producto 37/37 y flujo comercial 51/51, todos en SUCCESS.
+- **PDF A4:** auditoría visual y publicación de evidencias en SUCCESS.
+- **Product Image Framing/PDF:** [run 48597644450](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48597644450) — SUCCESS.
+- **API/CORS/Access smoke test:** [run 48597644256](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48597644256) — SUCCESS.
+- El paso adicional general `Ejecutar auditoría responsive y accesibilidad` se omitió por su condición para eventos PR; las auditorías específicas de catálogo y Admin sí se ejecutaron y pasaron. La galería visual completa también queda omitida por ser bajo demanda.
+- Reportes publicados en el artefacto [perfumeria-jb-qa-reports](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48597644420/artifacts/16431460429).
+
+La corrección está certificada en la rama, pero **aún no está activa en producción**. Falta integrar PR #268 y verificar el deployment posterior.
 
 ---
 
