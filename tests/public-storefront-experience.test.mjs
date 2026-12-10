@@ -116,7 +116,7 @@ test("first catalogue load uses accessible skeletons and reduced-motion styling"
 
 
 test("storefront has a semantic main heading and a named fragrance search control", () => {
-  assert.ok(html.includes('<h1 class="sr-only" data-brand-tagline>Calidad, elegancia y selección.</h1>'));
+  assert.ok(html.includes('<h1 class="sr-only" data-brand-tagline>Tu estilo, tu esencia.</h1>'));
   assert.ok(html.includes('aria-label="Buscar productos"'));
 });
 
