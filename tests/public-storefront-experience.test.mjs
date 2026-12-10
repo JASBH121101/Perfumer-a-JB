@@ -413,6 +413,7 @@ test("catalogue keeps product type and commercial classification as separate fil
 
 
 test("catalogue avoids duplicate Todos actions when department and collection navigation are both visible", () => {
-  assert.match(store, /const departmentNav = \$\("#department-navigation"\);[\\s\\S]*?if \(departmentNav\?\.hidden !== false\) addLink\("Todos"/u);
+  assert.ok(store.includes('const departmentNav = $("#department-navigation");'));
+  assert.ok(store.includes('if (departmentNav?.hidden !== false) addLink("Todos", "", !activeCollection);'));
   assert.match(store, /nav\.hidden = items\.length < 2/u);
 });
