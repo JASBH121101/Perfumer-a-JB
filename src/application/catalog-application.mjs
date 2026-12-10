@@ -1,6 +1,7 @@
 import { normalizeStorefrontSettings, resolvePublicStorefrontSettings } from "../domain/storefront-settings.mjs";
 import { normalizeProductTemplateDefinition } from "../domain/product-template-registry.mjs";
 import { normalizeCatalogSettings } from "../domain/catalog-settings.mjs";
+import { CATALOG_DEPARTMENTS } from "../domain/catalog-departments.mjs";
 import { DEFAULT_CURRENCY_SETTINGS, normalizeCurrencySettings } from "../domain/currency-settings.mjs";
 import { buildFragranceAdvice } from "../advisor/fragrance/advisor.mjs";
 import { buildCatalogCollectionIndex, resolveCatalogAvailability } from "../../public/assets/catalog-publication.js";
@@ -849,9 +850,12 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
             id: String(category.id),
             name: String(category.name ?? ""),
             slug: category.slug || String(category.name ?? "").normalize("NFD").replace(/[\u0300-\u036f]/gu, "").toLowerCase().replace(/[^a-z0-9]+/gu, "-").replace(/^-+|-+$/gu, ""),
+            departmentId: category.departmentId ?? null,
             sortOrder: Number.isInteger(category.sortOrder) ? category.sortOrder : 0,
           }))
           .sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name, "es"));
+        const activeDepartmentIds = new Set(availableCategories.map(category => category.departmentId).filter(Boolean));
+        const availableDepartments = CATALOG_DEPARTMENTS.filter(department => activeDepartmentIds.has(department.id));
         const categoryFilter = String(filters.category ?? "").trim();
         const categoryLookup = availableCategories.find(category =>
           category.slug === categoryFilter || category.id === categoryFilter);
@@ -881,6 +885,7 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
           pageSize: page.pageSize,
           pages: page.pages,
           categories: availableCategories,
+          departments: availableDepartments,
           segments: page.segments,
           collections: buildCatalogCollectionIndex({ categories: availableCategories, segments: page.segments, products: projectedProducts }),
           search: String(filters.q ?? filters.search ?? "").trim(),
