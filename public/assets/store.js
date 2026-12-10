@@ -26,6 +26,7 @@ const API_NOT_CONFIGURED = !apiBaseUrl;
 const customerAccountUi = initializeCustomerAccountUI({ apiRoot: API_ROOT, apiConfigured: !API_NOT_CONFIGURED });
 const state = readShopifyCatalogRoute(location.search);
 let currentCatalogProducts = []; let productPageReturnScrollY = 0; let renderedProductDetailSlug = "";
+let detailNavigationSequence = 0; let detailAbortController = null;
 if ("scrollRestoration" in history) history.scrollRestoration = "manual";
 const productHistoryNavigation = initializeProductHistoryNavigation({
   $,
@@ -512,9 +513,14 @@ const productDetailPage = initializeProductDetailPage({
   frameProductImages,
   customerAccountUi,
   onOpenProduct: slug => showDetail(slug),
+  onBackToCatalog: () => closeProductDetail(),
 });
 
 function hideProductPage({ restoreScroll = true } = {}) {
+  detailNavigationSequence += 1;
+  detailAbortController?.abort();
+  detailAbortController = null;
+  renderedProductDetailSlug = "";
   const page = $("#product-page");
   const catalogue = $("#storefront-main");
   if (page) {
@@ -621,14 +627,22 @@ async function showDetail(slug, { fromHistory = false, direct = false } = {}) {
   // Keep the existing detail DOM when traversing Back/Forward to the same product.
   // Re-rendering it would discard the scrollable content that the history entry refers to.
   if (!fromHistory || renderedProductDetailSlug !== productSlug) {
-    await productDetailPage.render(productSlug);
-    renderedProductDetailSlug = $("#product-page-title") ? productSlug : "";
+    detailNavigationSequence += 1;
+    const requestId = detailNavigationSequence;
+    detailAbortController?.abort();
+    const controller = new AbortController();
+    detailAbortController = controller;
+    renderedProductDetailSlug = "";
+    const rendered = await productDetailPage.render(productSlug, { signal: controller.signal });
+    if (requestId !== detailNavigationSequence || controller.signal.aborted) return;
+    renderedProductDetailSlug = rendered ? productSlug : "";
   }
   if (fromHistory && Number.isFinite(savedProductScroll) && savedProductScroll > 0) {
     await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    if (page.hidden || state.productSlug !== productSlug) return;
     page.scrollTop = Math.min(savedProductScroll, Math.max(0, page.scrollHeight - page.clientHeight));
   }
-  page.dataset.historyScrollRestoration = "complete";
+  if (state.productSlug === productSlug) page.dataset.historyScrollRestoration = "complete";
 }
 
 const searchNavigation = productHistoryNavigation.bindSearchInput({
