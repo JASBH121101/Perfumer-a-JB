@@ -301,6 +301,19 @@ jobs:
           curl --fail --silent http://127.0.0.1:8787/admin/ >/dev/null
           echo "Preview visual local lista. API sintética GET-only; sin conexiones a Neon/R2/producción."
 
+      - name: Medir centrado geométrico del hero MAISON JB con Chromium
+        if: steps.source.outputs.found == 'true' && (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.run_full_qa) || (github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/integration/') || github.ref == 'refs/heads/feature/hybrid-sales-payments-recertification' || startsWith(github.ref, 'refs/heads/feature/tienda-jb-block-'))))
+        env:
+          PLAYWRIGHT_MODULE: ${{ runner.temp }}/jb-expert-qa/node_modules/playwright/index.mjs
+          TARGET_URL: http://127.0.0.1:8787/
+        run: |
+          set -euo pipefail
+          mkdir -p .jb-expert-qa/reports/maison-jb-hero-evidence
+          node scripts/audit-maison-jb-hero-centering.mjs \
+            --url="$TARGET_URL" \
+            --output=.jb-expert-qa/reports/maison-jb-hero-centering.json \
+            --screenshots=.jb-expert-qa/reports/maison-jb-hero-evidence
+
       - name: Auditoría responsive + accesibilidad — catálogo público (PR)
         if: steps.source.outputs.found == 'true' && (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.run_full_qa) || (github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/integration/') || github.ref == 'refs/heads/feature/hybrid-sales-payments-recertification' || startsWith(github.ref, 'refs/heads/feature/tienda-jb-block-'))))
         run: |
