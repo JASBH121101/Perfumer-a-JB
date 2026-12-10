@@ -1377,3 +1377,13 @@ La certificación ejecutada usó JB Expert QA/Playwright con Chromium en preview
 - **Evidencias:** [reportes QA](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48641677660/artifacts/16454238284) (artefacto 16454238284; vence 2026-12-11 20:43 UTC) y [evidencia PDF A4](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48641677660/artifacts/16453504202) (artefacto 16453504202; vence 2026-12-17 20:43 UTC).
 - **Guardrails:** las escrituras funcionales se ejecutaron solo contra el servidor sintético local/en memoria; la medición de la tienda publicada fue GET-only y confirmó `noApiWriteRequests: true`. Sin escrituras Neon/R2, migraciones, cambios de secretos/bindings ni despliegues Pages/Worker.
 - **Estado:** certificación pre-merge aprobada en la rama. PR #268 permanece abierto y sin fusionar. La corrección de caché/hero no está aplicada en producción hasta autorizar e integrar el PR; la certificación post-merge queda pendiente.
+
+
+## AJUSTE ADICIONAL — PORTADA MAISON JB EN PC — 2026-12-10 (UTC)
+
+- Se continúa el trabajo dentro del PR #268 y su rama `fix/maison-jb-cache-qa-geometry-20261210`; no se fusiona ni se despliega.
+- Causa visual abordada: el hero heredaba la proporción del SVG a todo el ancho de escritorio y el logotipo podía crecer hasta 1100 px, haciendo que la portada se percibiera demasiado grande.
+- Ajuste CSS: en escritorio el hero queda centrado con altura fluida `clamp(360px, 42vw, 620px)`; el lockup SVG se limita a 820 px de ancho y al alto disponible, manteniendo `object-fit: contain` y sus proporciones originales. En móvil se conserva el comportamiento fluido previo.
+- Se amplían las pruebas de contrato y la auditoría Chromium para comprobar el límite de altura del hero y ancho del logotipo, además del centrado geométrico ya existente.
+- **Estado:** implementación añadida; certificación Chromium/CI de esta revisión pendiente. No afirmar reparación certificada hasta que el workflow finalice correctamente.
+- **Guardrails:** sin cambios en `main`, producción, Neon, R2, inventario, secretos, bindings ni despliegues.
