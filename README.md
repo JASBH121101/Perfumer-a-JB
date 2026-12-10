@@ -1,5 +1,31 @@
 # MAISON JB
 
+## CHECKPOINT — INVALIDACIÓN DE CACHÉ Y CERTIFICACIÓN GEOMÉTRICA DEL HERO — 2026-12-10 (UTC)
+
+**Estado:** Corrección en rama `fix/maison-jb-cache-qa-geometry-20261210`; certificación integral pendiente.
+
+### Causa raíz confirmada
+- PR #266 corrigió la cuadrícula de una columna en `public/assets/styles.css`, pero no cambió la URL cache-busted de esa hoja en los documentos públicos.
+- `public/_headers` permite cachear `/assets/*` por 86.400 segundos y usar `stale-while-revalidate=604800`; un navegador podía conservar el CSS anterior porque la URL seguía siendo la misma.
+- La prueba agregada en PR #266 comprobaba declaraciones CSS por expresiones regulares, pero no medía la posición renderizada del SVG en Chromium.
+
+### Corrección en esta rama
+- Renueva la clave de caché de `styles.css` en catálogo público y Admin, sin modificar la política global de caché ni el Service Worker administrativo.
+- Actualiza las pruebas de contrato que verifican la referencia CSS.
+- Añade una auditoría Playwright/Chromium que mide el centro geométrico del hero y del SVG, carga real de imagen, desbordamiento y hoja CSS vigente en 768, 1024, 1440, 1920 y 390 px.
+- Conecta esa auditoría al workflow de JB Expert QA para que un fallo geométrico o una clave de caché obsoleta bloquee el check.
+
+### Límites
+- Sin cambios en productos, inventario, clientes, Neon, R2, migraciones, secretos o bindings.
+- No se publica Pages ni Worker desde esta corrección.
+- No se modifica `main`; la integración queda sujeta a certificación y revisión del PR.
+
+### Certificación
+Pendiente de la ejecución del workflow de la rama/PR. No declarar aprobado hasta comprobar el informe Chromium y los checks completos.
+
+---
+
+
 ## POLÍTICA DE PUBLICACIÓN — 2026-12-10
 
 - **Cloudflare Pages:** publicación automática de producción habilitada para `main`; `preview_deployment_setting=none` mantiene desactivadas las previews.
