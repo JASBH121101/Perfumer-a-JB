@@ -23,7 +23,7 @@ const viewports=[
   {name:"desktop",width:1365,height:900}
 ];
 const themes=["light","dark"];
-const modules=["home","catalog","sales","expenses","credits","pdf","settings"];
+const modules=["home","sales","orders","catalog","expenses","credits","pdf","settings"];
 const result={schemaVersion:1,target:baseUrl.origin,viewports:[],checks:[],runtimeErrors:[],failures:[],passed:false};
 const assertCheck=(name,details={})=>result.checks.push({name,passed:true,...details});
 

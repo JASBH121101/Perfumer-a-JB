@@ -82,8 +82,13 @@ try {
   });
   const page = await context.newPage();
   page.on("pageerror", (error) => result.runtimeErrors.push(error.message));
-  page.on("console", (message) => {
-    if (message.type() === "error") result.runtimeErrors.push(message.text());
+  page.on("response", (response) => {
+    if (response.status() === 404) {
+      result.runtimeErrors.push("HTTP " + response.status() + " " + response.url());
+    }
+  });
+  page.on("requestfailed", (request) => {
+    result.runtimeErrors.push("Request failed " + request.url() + ": " + (request.failure()?.errorText || "unknown"));
   });
   page.on("request", (request) => {
     const url = new URL(request.url());
@@ -107,7 +112,7 @@ try {
 
   await page.locator('[data-admin-nav="settings"]').click();
   await openStorefrontSettings(page);
-  assert.equal(await page.locator("#storefront-template").inputValue(), "classic");
+  assert.equal(await page.locator("#storefront-template").inputValue(), "luxury");
   assert.equal(await page.locator("#storefront-campaign").inputValue(), "none");
   assert.equal(await page.locator("#storefront-campaign-enabled").isDisabled(), true);
   assert.equal(await page.locator("#storefront-campaign-start").isDisabled(), true);

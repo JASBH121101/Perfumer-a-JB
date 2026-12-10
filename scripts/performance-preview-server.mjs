@@ -9,6 +9,7 @@ import {
 } from "../src/domain/storefront-settings.mjs";
 import { normalizeCatalogSettings } from "../src/domain/catalog-settings.mjs";
 import { DEFAULT_CURRENCY_SETTINGS, normalizeCurrencySettings } from "../src/domain/currency-settings.mjs";
+import { normalizeAfterSalesPolicy } from "../src/domain/after-sales-policy.mjs";
 
 const root = await realpath(resolve(process.env.PREVIEW_ROOT || "public"));
 const axeFile = process.env.AXE_SCRIPT ? await realpath(resolve(process.env.AXE_SCRIPT)) : null;
@@ -62,7 +63,7 @@ const sampleProducts = [
       heartNotes: "Especias",
       baseNotes: "Maderas"
     },
-    images: [{ path: "/assets/logo-perfumeria-jb.svg" }]
+    images: [{ path: "/assets/logo-jb-mark.svg" }]
   },
   {
     id: "qa-product-2",
@@ -79,7 +80,7 @@ const sampleProducts = [
       commercialFamily: "Árabe",
       olfactoryFamily: "Oriental"
     },
-    images: [{ path: "/assets/logo-perfumeria-jb.svg" }]
+    images: [{ path: "/assets/logo-jb-mark.svg" }]
   }
 ];
 
@@ -116,6 +117,14 @@ let syntheticSales = [];
 let syntheticSaleSequence = 0;
 let syntheticSaleOrders = [];
 let syntheticSaleOrderSequence = 0;
+let syntheticPublicOrders = [];
+let syntheticPublicOrderSequence = 0;
+let syntheticAfterSalesPolicy = { ...normalizeAfterSalesPolicy(), updatedAt: null };
+let syntheticReservationSequence = 0;
+let syntheticDeliveryZones = [];
+let syntheticDeliveryCarriers = [];
+let syntheticDeliverySequence = 0;
+let syntheticDeliveryEventSequence = 0;
 let syntheticCustomers = [];
 let syntheticCustomerSequence = 0;
 let syntheticPaymentSequence = 0;
@@ -355,13 +364,23 @@ function isSyntheticAdminRequest(request) {
 function isSyntheticReadOnlyAdminRequest(request, pathname) {
   if (request.method !== "GET") return false;
   return pathname === "/api/admin/analytics/dashboard" ||
+    pathname === "/api/admin/staff" ||
+    pathname === "/api/admin/audit" ||
+    pathname === "/api/admin/security/audit" ||
+    pathname === "/api/admin/security/backups" ||
     pathname === "/api/admin/suppliers" ||
     pathname === "/api/admin/purchases" ||
     pathname === "/api/admin/inventory/intelligence" ||
     pathname === "/api/admin/inventory/rotation" ||
     pathname === "/api/admin/finance/reconciliation" ||
     /^\/api\/admin\/suppliers\/[^/]+\/profile$/u.test(pathname) ||
-    /^\/api\/admin\/purchases\/[^/]+\/payments$/u.test(pathname);
+    /^\/api\/admin\/purchases\/[^/]+\/payments$/u.test(pathname) ||
+    pathname === "/api/admin/public-orders" ||
+    pathname === "/api/admin/after-sales-policy" ||
+    pathname === "/api/admin/delivery-zones" ||
+    pathname === "/api/admin/delivery-carriers" ||
+    /^\/api\/admin\/public-orders\/[^/]+$/u.test(pathname) ||
+    /^\/api\/admin\/public-orders\/[^/]+\/payments$/u.test(pathname);
 }
 
 function apiResponse(pathname, url) {
@@ -390,12 +409,33 @@ function apiResponse(pathname, url) {
       storefront: resolvePublicStorefrontSettings(storefrontSettings)
     };
   }
+  if (pathname === "/api/public/after-sales-policy") {
+    return { success: true, policy: syntheticAfterSalesPolicy.isPublished ? structuredClone(syntheticAfterSalesPolicy) : null };
+  }
   if (pathname === "/api/auth/me") {
-    return { user: { id: "qa-owner", username: "qa-owner", displayName: "Cuenta de prueba" } };
+    return { user: {
+      id: "qa-owner", username: "qa-owner", displayName: "Cuenta de prueba",
+      isOwner: true, roleKey: "owner", permissions: ["*"]
+    } };
   }
   if (pathname === "/api/auth/setup-status") return { setupRequired: false };
+  if (pathname === "/api/admin/after-sales-policy") {
+    return { success: true, policy: structuredClone(syntheticAfterSalesPolicy) };
+  }
+  if (pathname === "/api/admin/staff") {
+    return { success: true, staff: [], roles: [] };
+  }
+  if (pathname === "/api/admin/audit") {
+    return { success: true, events: [] };
+  }
+  if (pathname === "/api/admin/security/audit") {
+    return { success: true, events: [] };
+  }
+  if (pathname === "/api/admin/security/backups") {
+    return { success: true, backups: [] };
+  }
   if (pathname === "/api/admin/bootstrap-data") {
-    return { ...adminBootstrap, products: syntheticProducts, settings: { ...adminBootstrap.settings, ...catalogSettings, storefront: { ...storefrontSettings } }, currencySettings: { ...currencySettings } };
+    return { success: true, canReadFinancialData: true, ...adminBootstrap, products: syntheticProducts, settings: { ...adminBootstrap.settings, ...catalogSettings, storefront: { ...storefrontSettings } }, currencySettings: { ...currencySettings } };
   }
   if (pathname === "/api/admin/analytics/dashboard") {
     const from = url.searchParams.get("from") || "";
@@ -476,6 +516,70 @@ function apiResponse(pathname, url) {
     return { success: true, expenses: [...expenses].sort((a,b)=>b.expenseDate.localeCompare(a.expenseDate)) };
   }
   if (pathname === "/api/admin/stock-movements") return { success: true, movements: [...syntheticStockMovements] };
+  if (pathname === "/api/admin/delivery-zones") {
+    return { success: true, zones: structuredClone(syntheticDeliveryZones) };
+  }
+  if (pathname === "/api/admin/delivery-carriers") {
+    return { success: true, carriers: structuredClone(syntheticDeliveryCarriers) };
+  }
+  const publicTrackingMatch = pathname.match(/^\/api\/public\/deliveries\/track\/([A-F0-9]{32})$/u);
+  if (publicTrackingMatch) {
+    const delivery = syntheticPublicOrders.find(order => order.delivery?.trackingReference === publicTrackingMatch[1])?.delivery;
+    return delivery ? {
+      success: true,
+      tracking: {
+        trackingReference: delivery.trackingReference,
+        status: delivery.status,
+        carrier: delivery.carrierNameSnapshot,
+        estimatedMinDays: delivery.estimatedMinDays,
+        estimatedMaxDays: delivery.estimatedMaxDays,
+        updatedAt: delivery.updatedAt,
+        events: (delivery.events || []).filter(event => event.isPublic).map(event => ({
+          status: event.toStatus,
+          message: event.publicMessage,
+          createdAt: event.createdAt,
+        })),
+      },
+    } : null;
+  }
+  if (pathname === "/api/admin/public-orders") {
+    const status = url.searchParams.get("status") || "";
+    const rawLimit = url.searchParams.get("limit");
+    const limit = rawLimit === null ? 50 : Math.min(100, Math.max(1, Number.parseInt(rawLimit, 10) || 50));
+    const orders = syntheticPublicOrders.filter(order => !status || order.status === status);
+    return { success: true, orders: structuredClone(orders.slice(0, limit)) };
+  }
+  const publicOrderPaymentsMatch = pathname.match(/^\/api\/admin\/public-orders\/([^/]+)\/payments$/u);
+  if (publicOrderPaymentsMatch) {
+    const order = syntheticPublicOrders.find(item => item.id === decodeURIComponent(publicOrderPaymentsMatch[1]));
+    if (!order) return { success: false, error: "public_order_not_found", message: "El pedido sintético no existe." };
+    const payments = Array.isArray(order.payments) ? order.payments : [];
+    const subtotalMinor = Number(order.totalMinor ?? order.subtotalMinor ?? 0);
+    const deliveryMinor = Number(order.delivery?.quotedFeeMinor ?? 0);
+    const paidMinor = payments.filter(payment => payment.status === "received")
+      .reduce((sum, payment) => sum + Number(payment.amountMinor || 0), 0);
+    const totalDueMinor = subtotalMinor + deliveryMinor;
+    return {
+      success: true,
+      summary: {
+        currencyCode: order.currencyCode,
+        minorUnit: Number(order.minorUnit ?? 2),
+        subtotalMinor,
+        deliveryMinor,
+        totalDueMinor,
+        paidMinor,
+        balanceMinor: Math.max(0, totalDueMinor - paidMinor),
+      },
+      payments: structuredClone(payments),
+    };
+  }
+  const publicOrderDetailMatch = pathname.match(/^\/api\/admin\/public-orders\/([^/]+)$/u);
+  if (publicOrderDetailMatch) {
+    const order = syntheticPublicOrders.find(item => item.id === decodeURIComponent(publicOrderDetailMatch[1]));
+    return order
+      ? { success: true, order: structuredClone(order), reservation: structuredClone(order.reservation || null), delivery: structuredClone(order.delivery || null) }
+      : { success: true, order: null, reservation: null, delivery: null };
+  }
   if (pathname === "/api/admin/customers") return { success: true, customers: [...syntheticCustomers] };
   if (pathname === "/api/admin/sales") return { success: true, sales: [...syntheticSales, ...syntheticSaleOrders] };
   const paymentHistoryMatch = pathname.match(/^\/api\/admin\/sales\/orders\/([^/]+)\/payments$/u);
@@ -582,6 +686,13 @@ const server = createServer(async (request, response) => {
       syntheticSaleSequence = 0;
       syntheticSaleOrders = [];
       syntheticSaleOrderSequence = 0;
+      syntheticPublicOrders = [];
+      syntheticPublicOrderSequence = 0;
+      syntheticReservationSequence = 0;
+      syntheticDeliveryZones = [];
+      syntheticDeliveryCarriers = [];
+      syntheticDeliverySequence = 0;
+      syntheticDeliveryEventSequence = 0;
       syntheticCustomers = [];
       syntheticCustomerSequence = 0;
       syntheticPaymentSequence = 0;
@@ -688,6 +799,89 @@ const server = createServer(async (request, response) => {
             error: "validation_failed",
             message: error instanceof Error ? error.message : "El evento sintético de analítica no es válido."
           });
+        }
+        return;
+      }
+
+      // Public order submission is synthetic and process-local in this preview.
+      // It exercises the real storefront contract without Neon, R2 or production writes.
+      if (request.method === "POST" && pathname === "/api/public/orders") {
+        try {
+          const payload = await readJsonBody(request);
+          const idempotencyKey = String(payload.idempotencyKey || "").trim();
+          const currencyCode = String(payload.currencyCode || "").toUpperCase();
+          const customerPayload = payload.customer || {};
+          const name = String(customerPayload.name || "").trim();
+          const phone = String(customerPayload.phone || "").replace(/\D/gu, "");
+          const email = String(customerPayload.email || "").trim().toLowerCase();
+          const address = String(customerPayload.address || "").trim();
+          const note = String(customerPayload.note || "").trim();
+          if (idempotencyKey.length < 8 || idempotencyKey.length > 180) throw new TypeError("Clave de solicitud inválida.");
+          if (!adminBootstrap.currencies.some(item => item.code === currencyCode && item.enabled !== false)) throw new TypeError("Moneda no habilitada.");
+          if (name.length < 2 || name.length > 120 || phone.length < 8 || phone.length > 15) throw new TypeError("Datos de contacto incompletos.");
+          if (email.length > 254 || address.length > 300 || note.length > 500) throw new TypeError("Los datos de contacto superan el límite permitido.");
+          if (!Array.isArray(payload.items) || payload.items.length < 1 || payload.items.length > 30) throw new TypeError("El carrito debe contener productos.");
+          const existing = syntheticPublicOrders.find(order => order.idempotencyKey === idempotencyKey);
+          if (existing) {
+            sendJson(response, 200, { success: true, order: { id: existing.id, reference: existing.reference, status: existing.status } });
+            return;
+          }
+          const items = payload.items.map(raw => {
+            const productId = String(raw.productId || "");
+            const product = syntheticProducts.find(item => String(item.id) === productId && item.status === "published");
+            if (!product) throw new TypeError("Uno de los productos ya no está publicado.");
+            const quantity = Number(raw.quantity);
+            if (!Number.isSafeInteger(quantity) || quantity < 1 || quantity > 100000) throw new TypeError("Cantidad inválida.");
+            const stock = Number(product.stockQuantity || 0);
+            if (stock < quantity && product.attributes?.availability !== "on_order") throw new TypeError("Existencias insuficientes.");
+            const unitPrice = Number(product.prices?.[currencyCode] ?? (product.price?.currency === currencyCode ? product.price.amount : NaN));
+            if (!Number.isFinite(unitPrice) || unitPrice <= 0) throw new TypeError("El precio del producto no está disponible en la moneda seleccionada.");
+            const unitPriceMinor = Math.round(unitPrice * 100);
+            return {
+              productId: product.id,
+              productName: String(product.name),
+              categoryName: String(product.categoryName || product.categoryId || ""),
+              quantity,
+              currencyCode,
+              minorUnit: 2,
+              unitPriceMinor,
+              lineTotalMinor: unitPriceMinor * quantity
+            };
+          });
+          const subtotalMinor = items.reduce((sum, item) => sum + item.lineTotalMinor, 0);
+          const now = new Date().toISOString();
+          const id = "qa-public-order-" + (++syntheticPublicOrderSequence);
+          const order = {
+            id,
+            idempotencyKey,
+            reference: "JB-QA-" + String(syntheticPublicOrderSequence).padStart(5, "0"),
+            status: "received",
+            currencyCode,
+            minorUnit: 2,
+            subtotalMinor,
+            discountMinor: 0,
+            totalMinor: subtotalMinor,
+            createdAt: now,
+            updatedAt: now,
+            unitCount: items.reduce((sum, item) => sum + item.quantity, 0),
+            customer: { name, phone: String(customerPayload.phone || "").trim(), email, address, note },
+            items,
+            events: [{
+              sequence: 1,
+              fromStatus: null,
+              toStatus: "received",
+              actor: { type: "customer", id: null },
+              reason: "Solicitud recibida desde el catálogo",
+              metadata: { synthetic: true },
+              createdAt: now
+            }],
+            reservation: null
+          };
+          syntheticPublicOrders.unshift(order);
+          // A public request records no sale and intentionally leaves stock unchanged.
+          sendJson(response, 201, { success: true, order: { id: order.id, reference: order.reference, status: order.status } });
+        } catch (error) {
+          sendJson(response, 400, { success: false, message: error instanceof Error ? error.message : "Solicitud sintética inválida." });
         }
         return;
       }
@@ -907,6 +1101,21 @@ const server = createServer(async (request, response) => {
         return;
       }
 
+      if (request.method === "PUT" && pathname === "/api/admin/after-sales-policy") {
+        if (!isSyntheticAdminRequest(request)) {
+          sendJson(response, 401, { message: "Sesión sintética requerida." });
+          return;
+        }
+        try {
+          const policy = normalizeAfterSalesPolicy(await readJsonBody(request));
+          syntheticAfterSalesPolicy = { ...policy, updatedAt: new Date().toISOString() };
+          sendJson(response, 200, { success: true, policy: structuredClone(syntheticAfterSalesPolicy) });
+        } catch (error) {
+          sendJson(response, 400, { message: error instanceof Error ? error.message : "Política posventa inválida." });
+        }
+        return;
+      }
+
       if (request.method === "POST" && pathname.startsWith("/api/admin/cash-register/")) {
         if (!isSyntheticAdminRequest(request)) {
           sendJson(response, 401, { message: "Sesión sintética requerida." });
@@ -1091,6 +1300,365 @@ const server = createServer(async (request, response) => {
           sendJson(response, 200, { success: true, contact });
         } catch (error) {
           sendJson(response, 400, { message: error instanceof Error ? error.message : "Contacto sintético inválido." });
+        }
+        return;
+      }
+
+      // Admin order state and reservation endpoints mirror the real contracts in this
+      // local preview only. The fixture is in-memory and never calls Neon or R2.
+      // Block 8 local preview: all delivery fixtures are process-local and synthetic.
+      const syntheticDeliveryZoneMatch = pathname.match(/^\/api\/admin\/delivery-zones\/([^/]+)$/u);
+      const syntheticDeliveryCarrierMatch = pathname.match(/^\/api\/admin\/delivery-carriers\/([^/]+)$/u);
+      const syntheticOrderDeliveryQuoteMatch = pathname.match(/^\/api\/admin\/public-orders\/([^/]+)\/delivery$/u);
+      const syntheticDeliveryStatusMatch = pathname.match(/^\/api\/admin\/deliveries\/([^/]+)\/status$/u);
+      if (request.method === "POST" && pathname === "/api/admin/delivery-zones") {
+        if (!isSyntheticAdminRequest(request)) { sendJson(response, 401, { message: "Sesión sintética requerida." }); return; }
+        try {
+          const payload = await readJsonBody(request);
+          const name = String(payload.name || "").trim();
+          const coverage = Array.isArray(payload.coverage) ? payload.coverage.map(value => String(value).trim()).filter(Boolean) : [];
+          const rates = Array.isArray(payload.rates) ? payload.rates.map(rate => ({
+            currencyCode: String(rate.currencyCode || "").toUpperCase(),
+            amountMinor: Number(rate.amountMinor),
+          })) : [];
+          if (name.length < 2 || name.length > 80 || coverage.length < 1 || coverage.length > 40) throw new TypeError("Zona y cobertura son obligatorias.");
+          if (rates.some(rate => !/^[A-Z]{3}$/u.test(rate.currencyCode) || !Number.isSafeInteger(rate.amountMinor) || rate.amountMinor < 0)) throw new TypeError("Tarifa de zona inválida.");
+          if (new Set(rates.map(rate => rate.currencyCode)).size !== rates.length) throw new TypeError("No se permiten tarifas duplicadas por moneda.");
+          const now = new Date().toISOString();
+          const zone = {
+            id: "qa-delivery-zone-" + (++syntheticDeliverySequence),
+            name, coverage, rates, active: payload.active !== false,
+            notes: String(payload.notes || "").slice(0, 500), createdAt: now, updatedAt: now,
+          };
+          syntheticDeliveryZones.push(zone);
+          sendJson(response, 201, { success: true, zone: structuredClone(zone) });
+        } catch (error) {
+          sendJson(response, 400, { success: false, message: error instanceof Error ? error.message : "Zona sintética inválida." });
+        }
+        return;
+      }
+      if (request.method === "PATCH" && syntheticDeliveryZoneMatch) {
+        if (!isSyntheticAdminRequest(request)) { sendJson(response, 401, { message: "Sesión sintética requerida." }); return; }
+        try {
+          const zone = syntheticDeliveryZones.find(item => item.id === decodeURIComponent(syntheticDeliveryZoneMatch[1]));
+          if (!zone) { sendJson(response, 404, { message: "La zona sintética no existe." }); return; }
+          const payload = await readJsonBody(request);
+          Object.assign(zone, {
+            name: String(payload.name || zone.name).trim(),
+            coverage: Array.isArray(payload.coverage) ? payload.coverage.map(value => String(value).trim()).filter(Boolean) : zone.coverage,
+            rates: Array.isArray(payload.rates) ? payload.rates.map(rate => ({ currencyCode: String(rate.currencyCode || "").toUpperCase(), amountMinor: Number(rate.amountMinor) })) : zone.rates,
+            active: payload.active === undefined ? zone.active : payload.active === true,
+            notes: String(payload.notes ?? zone.notes).slice(0, 500),
+            updatedAt: new Date().toISOString(),
+          });
+          if (zone.name.length < 2 || !zone.coverage.length || zone.rates.some(rate => !/^[A-Z]{3}$/u.test(rate.currencyCode) || !Number.isSafeInteger(rate.amountMinor) || rate.amountMinor < 0)) throw new TypeError("Zona sintética inválida.");
+          sendJson(response, 200, { success: true, zone: structuredClone(zone) });
+        } catch (error) {
+          sendJson(response, 400, { success: false, message: error instanceof Error ? error.message : "Zona sintética inválida." });
+        }
+        return;
+      }
+      if (request.method === "POST" && pathname === "/api/admin/delivery-carriers") {
+        if (!isSyntheticAdminRequest(request)) { sendJson(response, 401, { message: "Sesión sintética requerida." }); return; }
+        try {
+          const payload = await readJsonBody(request);
+          const name = String(payload.name || "").trim();
+          const estimatedMinDays = payload.estimatedMinDays == null ? null : Number(payload.estimatedMinDays);
+          const estimatedMaxDays = payload.estimatedMaxDays == null ? null : Number(payload.estimatedMaxDays);
+          if (name.length < 2 || name.length > 100) throw new TypeError("Nombre de operador inválido.");
+          if ((estimatedMinDays === null) !== (estimatedMaxDays === null) ||
+              (estimatedMinDays !== null && (!Number.isSafeInteger(estimatedMinDays) || !Number.isSafeInteger(estimatedMaxDays) || estimatedMinDays < 0 || estimatedMaxDays < estimatedMinDays || estimatedMaxDays > 90))) {
+            throw new TypeError("Rango de días del operador inválido.");
+          }
+          const now = new Date().toISOString();
+          const carrier = {
+            id: "qa-delivery-carrier-" + (++syntheticDeliverySequence),
+            name, active: payload.active !== false, estimatedMinDays, estimatedMaxDays,
+            notes: String(payload.notes || "").slice(0, 500), createdAt: now, updatedAt: now,
+          };
+          syntheticDeliveryCarriers.push(carrier);
+          sendJson(response, 201, { success: true, carrier: structuredClone(carrier) });
+        } catch (error) {
+          sendJson(response, 400, { success: false, message: error instanceof Error ? error.message : "Operador sintético inválido." });
+        }
+        return;
+      }
+      if (request.method === "PATCH" && syntheticDeliveryCarrierMatch) {
+        if (!isSyntheticAdminRequest(request)) { sendJson(response, 401, { message: "Sesión sintética requerida." }); return; }
+        try {
+          const carrier = syntheticDeliveryCarriers.find(item => item.id === decodeURIComponent(syntheticDeliveryCarrierMatch[1]));
+          if (!carrier) { sendJson(response, 404, { message: "El operador sintético no existe." }); return; }
+          const payload = await readJsonBody(request);
+          const min = payload.estimatedMinDays === undefined ? carrier.estimatedMinDays : payload.estimatedMinDays == null ? null : Number(payload.estimatedMinDays);
+          const max = payload.estimatedMaxDays === undefined ? carrier.estimatedMaxDays : payload.estimatedMaxDays == null ? null : Number(payload.estimatedMaxDays);
+          if ((min === null) !== (max === null) || (min !== null && (!Number.isSafeInteger(min) || !Number.isSafeInteger(max) || min < 0 || max < min || max > 90))) throw new TypeError("Rango de días del operador inválido.");
+          Object.assign(carrier, {
+            name: String(payload.name || carrier.name).trim(),
+            active: payload.active === undefined ? carrier.active : payload.active === true,
+            estimatedMinDays: min, estimatedMaxDays: max,
+            notes: String(payload.notes ?? carrier.notes).slice(0, 500), updatedAt: new Date().toISOString(),
+          });
+          sendJson(response, 200, { success: true, carrier: structuredClone(carrier) });
+        } catch (error) {
+          sendJson(response, 400, { success: false, message: error instanceof Error ? error.message : "Operador sintético inválido." });
+        }
+        return;
+      }
+      if (request.method === "POST" && syntheticOrderDeliveryQuoteMatch) {
+        if (!isSyntheticAdminRequest(request)) { sendJson(response, 401, { message: "Sesión sintética requerida." }); return; }
+        try {
+          const order = syntheticPublicOrders.find(item => item.id === decodeURIComponent(syntheticOrderDeliveryQuoteMatch[1]));
+          if (!order) { sendJson(response, 404, { message: "El pedido sintético no existe." }); return; }
+          if (!["received", "reviewing"].includes(order.status)) throw new TypeError("La cotización debe realizarse antes de solicitar confirmación.");
+          const payload = await readJsonBody(request);
+          const deliveryMethod = payload.deliveryMethod === "pickup" ? "pickup" : "delivery";
+          const destinationArea = deliveryMethod === "pickup" ? "Recogida en punto acordado" : String(payload.destinationArea || "").trim();
+          if (deliveryMethod === "delivery" && (destinationArea.length < 2 || destinationArea.length > 100)) throw new TypeError("Municipio o localidad inválidos.");
+          const zone = payload.zoneId ? syntheticDeliveryZones.find(item => item.id === String(payload.zoneId)) : null;
+          const carrier = payload.carrierId ? syntheticDeliveryCarriers.find(item => item.id === String(payload.carrierId)) : null;
+          if (payload.zoneId && !zone) throw new TypeError("La zona seleccionada no existe.");
+          if (payload.carrierId && !carrier) throw new TypeError("El operador seleccionado no existe.");
+          if (carrier && !carrier.active) throw new TypeError("El operador está desactivado.");
+          let quotedFeeMinor = 0, zoneId = null;
+          let zoneNameSnapshot = deliveryMethod === "pickup" ? "Recogida" : "Cotización manual";
+          const manualQuote = payload.manualQuote === true;
+          let reason = "";
+          if (deliveryMethod === "delivery" && !manualQuote) {
+            if (!zone || !zone.active || !zone.coverage.some(value => value.toLocaleLowerCase("es-NI") === destinationArea.toLocaleLowerCase("es-NI"))) {
+              throw new TypeError("Seleccioná una zona activa que cubra el destino.");
+            }
+            const rate = zone.rates.find(item => item.currencyCode === order.currencyCode);
+            if (!rate) throw new TypeError("No existe tarifa configurada para la moneda del pedido.");
+            quotedFeeMinor = rate.amountMinor;
+            zoneId = zone.id;
+            zoneNameSnapshot = zone.name;
+          } else if (deliveryMethod === "delivery" && manualQuote) {
+            quotedFeeMinor = Number(payload.quotedFeeMinor);
+            reason = String(payload.manualQuoteReason || "").trim();
+            if (!Number.isSafeInteger(quotedFeeMinor) || quotedFeeMinor < 0 || reason.length < 3 || reason.length > 500) throw new TypeError("Cotización manual inválida.");
+          }
+          const now = new Date().toISOString();
+          const delivery = {
+            id: order.delivery?.id || "qa-delivery-" + (++syntheticDeliverySequence),
+            orderId: order.id,
+            trackingReference: order.delivery?.trackingReference || (String(++syntheticDeliveryEventSequence).padStart(2, "0") + "A".repeat(30)).slice(-32),
+            deliveryMethod, destinationArea, zoneId, zoneNameSnapshot,
+            carrierId: carrier?.id || null, carrierNameSnapshot: carrier?.name || null,
+            currencyCode: order.currencyCode, quotedFeeMinor,
+            estimatedMinDays: carrier?.estimatedMinDays ?? null, estimatedMaxDays: carrier?.estimatedMaxDays ?? null,
+            manualQuote, manualQuoteReason: reason,
+            status: carrier ? "assigned" : "quoted",
+            createdAt: order.delivery?.createdAt || now, updatedAt: now,
+            events: [...(order.delivery?.events || []), {
+              id: "qa-delivery-event-" + (++syntheticDeliveryEventSequence),
+              sequence: (order.delivery?.events || []).length + 1,
+              fromStatus: order.delivery?.status || null,
+              toStatus: carrier ? "assigned" : "quoted",
+              actor: { type: "admin", id: "qa-owner" },
+              reason: reason || "Tarifa sintética configurada",
+              publicMessage: "La cotización de entrega está lista.",
+              isPublic: true, metadata: { synthetic: true }, createdAt: now,
+            }],
+          };
+          order.delivery = delivery;
+          order.updatedAt = now;
+          sendJson(response, 201, { success: true, delivery: structuredClone(delivery) });
+        } catch (error) {
+          sendJson(response, 409, { success: false, message: error instanceof Error ? error.message : "Cotización sintética inválida." });
+        }
+        return;
+      }
+      if (request.method === "PATCH" && syntheticDeliveryStatusMatch) {
+        if (!isSyntheticAdminRequest(request)) { sendJson(response, 401, { message: "Sesión sintética requerida." }); return; }
+        try {
+          const delivery = syntheticPublicOrders.map(order => order.delivery).find(item => item?.id === decodeURIComponent(syntheticDeliveryStatusMatch[1]));
+          if (!delivery) { sendJson(response, 404, { message: "La entrega sintética no existe." }); return; }
+          const order = syntheticPublicOrders.find(item => item.id === delivery.orderId);
+          const payload = await readJsonBody(request);
+          const toStatus = String(payload.toStatus || "");
+          const transitions = {
+            quoted: ["assigned", "preparing", "cancelled"],
+            assigned: ["preparing", "cancelled"],
+            preparing: delivery.deliveryMethod === "pickup" ? ["dispatched", "delivered", "cancelled"] : ["dispatched", "cancelled"],
+            dispatched: ["attempt_failed", "delivered"],
+            attempt_failed: ["return_pending"],
+            return_pending: ["returned"],
+            delivered: [], returned: [], cancelled: [],
+          };
+          if (!(transitions[delivery.status] || []).includes(toStatus)) throw new TypeError("Transición logística inválida.");
+          const reservation = order.reservation;
+          if (toStatus === "delivered" && reservation?.status !== "committed") throw new TypeError("Comprometé el inventario antes de confirmar entrega.");
+          if (toStatus === "return_pending" && reservation?.status !== "return_pending") throw new TypeError("Registrá la devolución pendiente en inventario.");
+          if (toStatus === "returned" && reservation?.status !== "restocked") throw new TypeError("La reposición verificada es obligatoria.");
+          const now = new Date().toISOString();
+          const previous = delivery.status;
+          delivery.status = toStatus;
+          delivery.updatedAt = now;
+          delivery.events.push({
+            id: "qa-delivery-event-" + (++syntheticDeliveryEventSequence),
+            sequence: delivery.events.length + 1,
+            fromStatus: previous, toStatus,
+            actor: { type: "admin", id: "qa-owner" },
+            reason: String(payload.reason || ""), publicMessage: String(payload.publicMessage || ""),
+            isPublic: payload.isPublic === true, metadata: { synthetic: true }, createdAt: now,
+          });
+          sendJson(response, 200, { success: true, delivery: structuredClone(delivery) });
+        } catch (error) {
+          sendJson(response, 409, { success: false, message: error instanceof Error ? error.message : "Transición logística sintética inválida." });
+        }
+        return;
+      }
+
+      const syntheticPublicOrderStatusMatch = pathname.match(/^\/api\/admin\/public-orders\/([^/]+)\/status$/u);
+      if (request.method === "PATCH" && syntheticPublicOrderStatusMatch) {
+        if (!isSyntheticAdminRequest(request)) {
+          sendJson(response, 401, { message: "Sesión sintética requerida." });
+          return;
+        }
+        try {
+          const orderId = decodeURIComponent(syntheticPublicOrderStatusMatch[1]);
+          const order = syntheticPublicOrders.find(item => item.id === orderId);
+          if (!order) { sendJson(response, 404, { message: "La solicitud sintética no existe." }); return; }
+          const payload = await readJsonBody(request);
+          const toStatus = String(payload.toStatus || "");
+          const reason = String(payload.reason || "").trim();
+          const transitions = {
+            received: ["reviewing", "cancelled", "rejected"],
+            reviewing: ["awaiting_customer_acceptance", "cancelled", "rejected"],
+            awaiting_customer_acceptance: ["accepted", "cancelled", "rejected"],
+            accepted: ["preparing", "cancelled"],
+            preparing: ["in_transit", "delivered", "cancelled"],
+            in_transit: ["delivered", "cancelled"],
+            delivered: ["completed"],
+            completed: [],
+            cancelled: [],
+            rejected: []
+          };
+          if (reason.length < 3 || reason.length > 500) throw new TypeError("El motivo debe contener entre 3 y 500 caracteres.");
+          if (!(transitions[order.status] || []).includes(toStatus)) {
+            sendJson(response, 409, { message: "La transición solicitada no está permitida." });
+            return;
+          }
+          if (["awaiting_customer_acceptance", "accepted"].includes(toStatus) && !order.delivery) {
+            sendJson(response, 409, { message: "Primero guardá la cotización logística." });
+            return;
+          }
+          if (toStatus === "in_transit" && order.delivery?.status !== "dispatched") {
+            sendJson(response, 409, { message: "La entrega debe estar despachada." });
+            return;
+          }
+          if (toStatus === "delivered" && order.delivery?.status !== "delivered") {
+            sendJson(response, 409, { message: "La entrega logística debe completarse primero." });
+            return;
+          }
+          if (toStatus === "cancelled" && order.reservation?.status === "active") {
+            sendJson(response, 409, { message: "Liberá la reserva antes de cancelar el pedido." });
+            return;
+          }
+          if (toStatus === "cancelled" && ["committed", "return_pending"].includes(order.reservation?.status)) {
+            sendJson(response, 409, { message: "Registrá y verificá la devolución antes de cancelar el pedido." });
+            return;
+          }
+          let reservation = order.reservation || null;
+          if (toStatus === "accepted") {
+            if (reservation) { sendJson(response, 409, { message: "La solicitud ya tiene una reserva." }); return; }
+            const reservable = order.items.map(item => {
+              const product = syntheticProducts.find(record => record.id === item.productId);
+              if (!product || Number(product.stockQuantity || 0) < item.quantity) throw new TypeError("Existencias insuficientes para aceptar la solicitud.");
+              return { productId: product.id, productName: product.name, quantity: item.quantity };
+            });
+            const createdAt = new Date().toISOString();
+            reservation = {
+              id: "qa-reservation-" + (++syntheticReservationSequence),
+              orderId: order.id,
+              status: "active",
+              createdAt,
+              updatedAt: createdAt,
+              expiresAt: null,
+              items: reservable
+            };
+            order.reservation = reservation;
+          }
+          const previousStatus = order.status;
+          order.status = toStatus;
+          order.updatedAt = new Date().toISOString();
+          order.events.push({
+            sequence: order.events.length + 1,
+            fromStatus: previousStatus,
+            toStatus,
+            actor: { type: "admin", id: "qa-owner" },
+            reason,
+            metadata: { synthetic: true },
+            createdAt: order.updatedAt
+          });
+          sendJson(response, 200, { success: true, order: structuredClone(order), reservation: structuredClone(order.reservation || null) });
+        } catch (error) {
+          sendJson(response, 400, { success: false, message: error instanceof Error ? error.message : "Transición sintética inválida." });
+        }
+        return;
+      }
+
+      const syntheticReservationActionMatch = pathname.match(/^\/api\/admin\/inventory-reservations\/([^/]+)\/(commit|release|return-pending|restock)$/u);
+      if (request.method === "POST" && syntheticReservationActionMatch) {
+        if (!isSyntheticAdminRequest(request)) {
+          sendJson(response, 401, { message: "Sesión sintética requerida." });
+          return;
+        }
+        try {
+          const reservationId = decodeURIComponent(syntheticReservationActionMatch[1]);
+          const action = syntheticReservationActionMatch[2];
+          const payload = await readJsonBody(request);
+          const order = syntheticPublicOrders.find(item => item.reservation?.id === reservationId);
+          if (!order?.reservation) { sendJson(response, 404, { message: "La reserva sintética no existe." }); return; }
+          const reservation = order.reservation;
+          const reason = String(payload.reason || (action === "restock" ? "Devolución física verificada y repuesta" : "")).trim();
+          if (reason.length < 3 || reason.length > 500) throw new TypeError("El motivo debe contener entre 3 y 500 caracteres.");
+          if (action === "commit") {
+            if (reservation.status !== "active") { sendJson(response, 409, { message: "Solo se puede comprometer una reserva activa." }); return; }
+            const products = reservation.items.map(item => {
+              const product = syntheticProducts.find(record => record.id === item.productId);
+              if (!product || Number(product.stockQuantity || 0) < item.quantity) throw new TypeError("Las existencias cambiaron; la reserva no puede comprometerse.");
+              return { product, item };
+            });
+            for (const { product, item } of products) {
+              const before = Number(product.stockQuantity || 0);
+              product.stockQuantity = before - item.quantity;
+              recordSyntheticStockMovement({
+                productId: product.id, productName: product.name, type: "reservation_commit",
+                quantityChange: -item.quantity, quantityBefore: before, quantityAfter: product.stockQuantity,
+                reason, referenceId: order.id
+              });
+            }
+            reservation.status = "committed";
+          } else if (action === "release") {
+            if (reservation.status !== "active") { sendJson(response, 409, { message: "Solo se puede liberar una reserva activa." }); return; }
+            reservation.status = "released";
+          } else if (action === "return-pending") {
+            if (reservation.status !== "committed") { sendJson(response, 409, { message: "La reserva debe estar comprometida antes de registrar una devolución." }); return; }
+            reservation.status = "return_pending";
+          } else if (action === "restock") {
+            if (reservation.status !== "return_pending") { sendJson(response, 409, { message: "La devolución debe estar pendiente de verificación." }); return; }
+            const verificationReference = String(payload.verificationReference || "").trim();
+            if (verificationReference.length < 4 || verificationReference.length > 120) throw new TypeError("La referencia de verificación física es obligatoria.");
+            for (const item of reservation.items) {
+              const product = syntheticProducts.find(record => record.id === item.productId);
+              if (!product) throw new TypeError("No se encontró el producto para reponer.");
+              const before = Number(product.stockQuantity || 0);
+              product.stockQuantity = before + item.quantity;
+              recordSyntheticStockMovement({
+                productId: product.id, productName: product.name, type: "order_return",
+                quantityChange: item.quantity, quantityBefore: before, quantityAfter: product.stockQuantity,
+                reason: "Devolución física verificada · " + verificationReference, referenceId: order.id
+              });
+            }
+            reservation.verificationReference = verificationReference;
+            reservation.verifiedAt = new Date().toISOString();
+            reservation.status = "restocked";
+          }
+          reservation.updatedAt = new Date().toISOString();
+          sendJson(response, 200, { success: true, reservation: structuredClone(reservation), order: structuredClone(order) });
+        } catch (error) {
+          sendJson(response, 400, { success: false, message: error instanceof Error ? error.message : "Acción de reserva sintética inválida." });
         }
         return;
       }

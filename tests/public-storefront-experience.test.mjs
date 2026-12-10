@@ -169,8 +169,8 @@ test("active seasonal campaigns use the PDF campaign copy and a full storefront 
 
 test("storefront and Admin point to refreshed accessible CSS and JS assets", () => {
   const admin = readFileSync(new URL("../public/admin/index.html", import.meta.url), "utf8");
-  assert.ok(html.includes("styles.css?v=20261208-advisor-desktop-clearance-v1"));
-  assert.ok(html.includes("store.js?v=20261207-availability-filter-v1"));
+  assert.ok(html.includes("styles.css?v=20261209-storefront-contrast-qa-v1"));
+  assert.ok(html.includes("store.js?v=20261208-multicategory-catalog-v1"));
   assert.ok(html.includes("shopify-catalog.css?v=20261205-audience-recommendations-v1"));
   assert.match(admin, /styles\.css\?v=\d{8}-[a-z0-9-]+/u);
   assert.match(html, /catalog-sharing\.css\?v=\d{8}-[a-z0-9-]+/u);
@@ -329,6 +329,40 @@ test("public catalogue has a centered generic heading and a default-all availabi
   assert.match(store, /\$\("#availability-filter"\)\?\.addEventListener\("change"/u);
   assert.match(store, /state\.availability = \["available", "on_order"\]/u);
   assert.match(worker, /availability: url\.searchParams\.get\("availability"\) \|\| ""/u);
-  assert.ok(html.includes("styles.css?v=20261208-advisor-desktop-clearance-v1"));
-  assert.ok(html.includes("store.js?v=20261207-availability-filter-v1"));
+  assert.ok(html.includes("styles.css?v=20261209-storefront-contrast-qa-v1"));
+  assert.ok(html.includes("store.js?v=20261208-multicategory-catalog-v1"));
+});
+
+
+test("multicategory product cards and detail use neutral fallbacks instead of perfume-only copy", () => {
+  assert.ok(store.includes('getProductTypeLabel(product.productType) || "Producto"'));
+  assert.equal(store.includes('getProductTypeLabel(product.productType) || "Fragancia"'), false);
+  assert.ok(detailPage.includes("Productos relacionados"));
+  assert.ok(detailPage.includes("Imagen no disponible"));
+  assert.equal(detailPage.includes("PERFUMERÍA JB"), false);
+  assert.ok(detailPage.includes('Array.isArray(value) ? value.join(", ")'));
+  assert.ok(detailPage.includes('typeof value === "boolean" ? (value ? "Sí" : "No")'));
+});
+
+test("related products are ranked with multicategory signals, not fragrance-only olfactory fields", () => {
+  assert.ok(detailPage.includes("const sameCategory = Boolean(sourceCategory && normalize(item.categoryName) === sourceCategory)"));
+  assert.ok(detailPage.includes("const sameType = Boolean(sourceType && normalize(item.productType) === sourceType)"));
+  assert.ok(detailPage.includes("const sameBrand = Boolean(sourceBrand && normalize(attrs.brand) === sourceBrand)"));
+  assert.ok(detailPage.includes("sharedTags * 2"));
+  assert.doesNotMatch(detailPage, /sameFamily|olfactoryFamily/u);
+});
+
+
+test("product cards inherit the configured storefront ink instead of the browser button default", () => {
+  assert.match(css, /\.product-open\{[^}]*color:var\(--ink\)/u);
+});
+
+test("luxury order CTA has a visible boundary and contrast against the dark catalogue surface", () => {
+  assert.match(css, /body\[data-storefront-template="luxury"\] #open-order-dialog\{[^}]*background:#d8b875;[^}]*color:#171411/u);
+  assert.match(css, /body\[data-storefront-template="luxury"\] #open-order-dialog\{[^}]*border:1px solid #d8b875/u);
+});
+
+test("advisor action stays separate from the order CTA and after-sales footer link has a 44px touch target", () => {
+  assert.match(css, /\.after-sales-footer-link\{[^}]*min-height:44px/u);
+  assert.match(css, /@media\(min-width:901px\)\{\s*\.advisor-fab\{\s*right:auto;\s*left:8px;/u);
 });

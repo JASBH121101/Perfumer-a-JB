@@ -11,18 +11,13 @@
   <link rel="icon" href="../assets/pwa-admin-icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="../assets/pwa-admin-apple-touch-icon.png" sizes="180x180" type="image/png">
   <title>Administración — Perfumería JB</title>
-  <link rel="stylesheet" href="../assets/styles.css?v=20261202-image-framing-gallery-v1">
-  <link rel="stylesheet" href="../assets/admin-mobile-pwa.css?v=20261206-jb-analytics-g3-v1&procurement=20261206-insights&summary=20261206-compact-v1">
+  <link rel="stylesheet" href="../assets/styles.css?v=20261209-storefront-contrast-qa-v1">
+  <link rel="stylesheet" href="../assets/admin-mobile-pwa.css?v=20261209-block13-locations-v1">
   <link rel="stylesheet" href="../assets/catalog-sharing.css?v=20261205-availability-and-viewer-v1">
   <script src="../assets/runtime-config.js"></script>
-  <script type="module" src="../assets/admin-operations-navigation.js?v=20261206-summary-submenus-v1"></script>
-  <script type="module" src="../assets/admin-navigation.js?v=20261130-finance-operations-v1"></script>
-  <script type="module" src="../assets/admin-catalog-navigation.js?v=20261130-finance-operations-v1"></script>
-  <script type="module" src="../assets/admin-v2.js?v=20261208-product-template-dynamic-v1"></script>
-  <script type="module" src="../assets/catalog-share-qr.js?v=20261203-treinta-catalog-v1"></script>
 </head>
 <body class="admin-body">
-  <header class="site-header admin-header"><a class="brand" href="../"><img class="brand-logo" src="../assets/logo-perfumeria-jb.svg" alt="Perfumería JB" width="66" height="66"></a><a class="header-link" href="../">Ver tienda ↗</a></header>
+  <header class="site-header admin-header"><a class="brand" href="../"><img class="brand-logo" src="../assets/logo-jb-mark.svg" alt="Emblema JB" width="66" height="66"></a><a class="header-link" href="../">Ver tienda ↗</a></header>
   <main class="admin-shell">
     <section id="setup-panel" class="login-panel" hidden>
       <p class="eyebrow">CONFIGURACIÓN INICIAL</p><h1>Crear acceso del propietario</h1><p class="muted">Registrá el usuario y la contraseña que usarás para administrar Perfumería JB.</p>
@@ -49,6 +44,7 @@
       <nav class="admin-nav" aria-label="Secciones de administración">
         <button id="admin-nav-home" type="button" data-admin-nav="home" aria-controls="admin-panel-home" aria-current="page"><span aria-hidden="true">⌂</span><strong>Inicio</strong></button>
         <button id="admin-nav-sales" type="button" data-admin-nav="sales" aria-controls="admin-panel-sales"><span aria-hidden="true">＄</span><strong>Ventas</strong></button>
+        <button id="admin-nav-orders" type="button" data-admin-nav="orders" aria-controls="admin-panel-orders"><span aria-hidden="true">▣</span><strong>Pedidos</strong></button>
         <button id="admin-nav-catalog" type="button" data-admin-nav="catalog" aria-controls="admin-panel-catalog"><span aria-hidden="true">▤</span><strong>Catálogo</strong></button>
         <button id="admin-nav-credits" type="button" data-admin-nav="credits" aria-controls="admin-panel-credits"><span aria-hidden="true">▣</span><strong>Créditos</strong></button>
         <button id="admin-nav-expenses" type="button" data-admin-nav="expenses" aria-controls="admin-panel-expenses"><span aria-hidden="true">↘</span><strong>Gastos</strong></button>
@@ -57,7 +53,7 @@
       </nav>
       <section id="admin-panel-credits" class="admin-module admin-credits-module" data-admin-panel="credits" role="region" aria-labelledby="admin-nav-credits" hidden>
         <header class="admin-settings-heading admin-credits-heading"><div><p class="eyebrow">CLIENTES Y CARTERA</p><h2>Créditos y clientes</h2></div></header>
-        <section class="admin-operation-view admin-operations-menu" data-operation-view="menu" role="region" aria-labelledby="credits-menu-title"><div class="admin-operation-menu-intro"><h2 id="credits-menu-title">Clientes</h2></div><div class="catalog-module-grid"><button class="catalog-module-card" type="button" data-operation-open="customer-form"><span class="catalog-module-icon" aria-hidden="true">＋</span><span><strong>Registrar cliente</strong></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button><button class="catalog-module-card" type="button" data-operation-open="customer-directory"><span class="catalog-module-icon" aria-hidden="true">♙</span><span><strong>Directorio de clientes</strong></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button><button class="catalog-module-card" type="button" data-operation-open="portfolio"><span class="catalog-module-icon" aria-hidden="true">▤</span><span><strong>Cartera y abonos</strong></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button><button id="credit-new-order" class="catalog-module-card credits-menu-action" type="button"><span class="catalog-module-icon" aria-hidden="true">＄</span><span><strong>Registrar venta a crédito</strong></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button></div></section>
+        <section class="admin-operation-view admin-operations-menu" data-operation-view="menu" role="region" aria-labelledby="credits-menu-title"><div class="admin-operation-menu-intro"><h2 id="credits-menu-title">Clientes</h2></div><div class="catalog-module-grid"><button class="catalog-module-card" type="button" data-operation-open="customer-form"><span class="catalog-module-icon" aria-hidden="true">＋</span><span><strong>Registrar cliente</strong></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button><button class="catalog-module-card" type="button" data-operation-open="customer-directory"><span class="catalog-module-icon" aria-hidden="true">♙</span><span><strong>Directorio de clientes</strong></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button><button class="catalog-module-card" type="button" data-operation-open="portfolio"><span class="catalog-module-icon" aria-hidden="true">▤</span><span><strong>Cartera y abonos</strong></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button><button id="credit-new-order" class="catalog-module-card credits-menu-action" type="button"><span class="catalog-module-icon" aria-hidden="true">＄</span><span><strong>Registrar venta a crédito</strong></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button><button class="catalog-module-card" type="button" data-operation-open="customer-reviews"><span class="catalog-module-icon" aria-hidden="true">★</span><span><strong>Moderar opiniones</strong></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button></div></section>
         <section class="admin-operation-view" data-operation-view="customer-form" hidden role="region" aria-labelledby="Créditos-customer-form-title"><header class="admin-operation-subview-heading"><button class="button button-outline admin-operation-back" type="button" data-operation-back aria-label="Volver al menú de Créditos">← Volver</button><div><p class="eyebrow">CRÉDITOS</p><h2 id="Créditos-customer-form-title">Registrar cliente</h2></div></header><section class="admin-card credits-customer-form-card" aria-labelledby="customer-form-title">
             <div class="card-heading"><div><p class="eyebrow">EXPEDIENTE</p><h2 id="customer-form-title">Registrar cliente</h2></div><button id="new-customer" class="button button-outline" type="button">＋ Nuevo cliente</button></div>
             <form id="customer-form" class="form-grid">
@@ -94,6 +90,16 @@
           <div class="card-heading"><div><p class="eyebrow">CARTERA</p><h2 id="credits-order-history-title">Ventas a crédito</h2></div><span id="credit-orders-count" class="muted">—</span></div>
           <div class="table-wrap admin-table-wrap"><table><thead><tr><th>Fecha</th><th>Cliente</th><th>Productos</th><th>Total</th><th>Cobrado</th><th>Pendiente</th><th>Vence</th><th>Acciones</th></tr></thead><tbody id="credit-orders-table"><tr><td colspan="8" class="muted">Cargando cartera…</td></tr></tbody></table></div>
         </section></section>
+                <section class="admin-operation-view customer-review-moderation" data-operation-view="customer-reviews" hidden role="region" aria-labelledby="customer-reviews-title">
+          <header class="admin-operation-subview-heading">
+            <button class="button button-outline admin-operation-back" type="button" data-operation-back aria-label="Volver al menú de Clientes">← Volver</button>
+            <div><p class="eyebrow">CLIENTES</p><h2 id="customer-reviews-title">Moderar opiniones</h2></div>
+            <button class="button button-outline" type="button" data-review-refresh>Actualizar</button>
+          </header>
+          <p class="muted">Las opiniones se revisan antes de publicarse. Solo se muestran aquí reseñas recibidas de compras verificadas.</p>
+          <p class="form-message" data-review-message role="status" aria-live="polite">Cargando opiniones pendientes…</p>
+          <div class="customer-review-moderation-list" data-review-list></div>
+        </section>
         <dialog id="credit-payment-dialog" class="credit-payment-dialog" aria-labelledby="credit-payment-title">
           <div class="credit-payment-dialog__header">
             <div><p class="eyebrow">EXPEDIENTE DE COBROS</p><h2 id="credit-payment-title">Abonos de la cuenta</h2></div>
@@ -151,7 +157,7 @@
       </section>
       <dialog id="pdf-design-dialog" class="pdf-design-dialog" aria-labelledby="pdf-design-title">
         <div class="pdf-design-dialog__header">
-          <div><p class="eyebrow">PERSONALIZACIÓN DEL DOCUMENTO</p><h2 id="pdf-design-title">Diseño del catálogo PDF</h2><p>Elegí una plantilla y una campaña. Cada combinación cambia la composición, la paleta y los detalles visuales del PDF.</p></div>
+          <div><p class="eyebrow">PERSONALIZACIÓN DEL DOCUMENTO</p><h2 id="pdf-design-title">Diseño del catálogo PDF</h2><p>Elegí una plantilla y una campaña. Cada combinación cambia la composición, la paleta y los detalles visuales del PDF. El emblema JB se conserva en el encabezado del catálogo.</p></div>
           <button id="pdf-design-cancel-top" class="button button-outline" type="button" aria-label="Cerrar opciones">×</button>
         </div>
         <div class="pdf-design-dialog__grid">
@@ -296,6 +302,159 @@
         <div class="table-wrap admin-table-wrap sales-table-wrap"><table><thead><tr><th>Fecha</th><th>Producto</th><th>Cantidad</th><th>Venta</th><th>Costo</th><th>Ganancia neta</th><th>Acción</th></tr></thead><tbody id="sales-table"></tbody></table></div>
       </section></section>
       </section>
+      <section id="admin-panel-orders" class="admin-module admin-public-orders-module" data-admin-panel="orders" role="region" aria-labelledby="admin-nav-orders" hidden>
+        <header class="admin-settings-heading public-orders-heading">
+          <div><p class="eyebrow">VENTA EN LÍNEA</p><h2>Pedidos públicos</h2><p class="muted">Solicitudes recibidas desde el catálogo. Aceptar un pedido crea su reserva de inventario.</p></div>
+          <button id="public-orders-refresh" class="button button-outline" type="button" aria-label="Actualizar bandeja de pedidos">Actualizar</button>
+        </header>
+        <details id="delivery-settings" class="admin-card delivery-settings">
+          <summary><strong>Configuración de entregas</strong><span class="muted">Zonas, tarifas y operadores</span></summary>
+          <div class="delivery-settings-grid">
+            <form id="delivery-zone-form" class="stack-form">
+              <h3>Zona de cobertura</h3>
+              <label>Nombre de la zona<input name="name" required minlength="2" maxlength="80" placeholder="Granada"></label>
+              <label>Municipios o localidades cubiertas<textarea name="coverage" required rows="2" placeholder="Granada, Diriá, Diriomo"></textarea><small>Separá los destinos con comas. Solo se cotizan destinos configurados.</small></label>
+              <div class="delivery-rate-fields">
+                <label>Tarifa NIO (unidades menores)<input name="nioRate" type="number" min="0" step="1" placeholder="Ej. 5000"></label>
+                <label>Tarifa USD (unidades menores)<input name="usdRate" type="number" min="0" step="1" placeholder="Ej. 200"></label>
+              </div>
+              <label>Notas internas<textarea name="notes" rows="2" maxlength="500"></textarea></label>
+              <button class="button button-dark" type="submit">Guardar zona</button>
+            </form>
+            <form id="delivery-carrier-form" class="stack-form">
+              <h3>Operador de entrega</h3>
+              <label>Nombre del operador<input name="name" required minlength="2" maxlength="100" placeholder="Mensajería local"></label>
+              <div class="delivery-rate-fields">
+                <label>Días mínimos<input name="estimatedMinDays" type="number" min="0" max="90" step="1" placeholder="Opcional"></label>
+                <label>Días máximos<input name="estimatedMaxDays" type="number" min="0" max="90" step="1" placeholder="Opcional"></label>
+              </div>
+              <label>Notas internas<textarea name="notes" rows="2" maxlength="500"></textarea></label>
+              <button class="button button-dark" type="submit">Guardar operador</button>
+            </form>
+          </div>
+          <div class="delivery-settings-lists">
+            <section><h3>Zonas registradas</h3><div id="delivery-zone-list" aria-live="polite"><p class="muted">Cargando zonas…</p></div></section>
+            <section><h3>Operadores registrados</h3><div id="delivery-carrier-list" aria-live="polite"><p class="muted">Cargando operadores…</p></div></section>
+          </div>
+          <p id="delivery-settings-message" class="form-message" role="status" aria-live="polite"></p>
+        </details>
+        <details class="admin-card payment-reconciliation" id="payment-reconciliation">
+          <summary><strong>Conciliación de pagos</strong><span class="muted">Ingresos recibidos por fecha, moneda y método</span></summary>
+          <form id="payment-reconciliation-form" class="payment-reconciliation-filters">
+            <label>Desde<input id="payment-reconciliation-from" name="from" type="text" data-date-format="dmy" inputmode="numeric" placeholder="DD/MM/AAAA" title="Fecha inicial" required></label>
+            <label>Hasta<input id="payment-reconciliation-to" name="to" type="text" data-date-format="dmy" inputmode="numeric" placeholder="DD/MM/AAAA" title="Fecha final" required></label>
+            <button class="button button-dark" type="submit">Consultar pagos</button>
+          </form>
+          <div id="payment-reconciliation-results" aria-live="polite"><p class="muted">Seleccioná un período para consultar pagos recibidos.</p></div>
+        </details>
+        <details id="after-sales-policy-settings" class="admin-card after-sales-policy-settings">
+          <summary><strong>Política posventa</strong><span class="muted">Devoluciones, cambios y garantía</span></summary>
+          <form id="after-sales-policy-form" class="after-sales-policy-form">
+            <div class="after-sales-policy-grid">
+              <section>
+                <h3>Devoluciones</h3>
+                <label>Plazo en días (opcional)<input name="returnWindowDays" type="number" min="1" max="365" step="1"></label>
+                <label>Condiciones<textarea name="returnTerms" rows="3" maxlength="1500" placeholder="Condiciones, estado del producto y excepciones"></textarea></label>
+              </section>
+              <section>
+                <h3>Cambios</h3>
+                <label>Plazo en días (opcional)<input name="exchangeWindowDays" type="number" min="1" max="365" step="1"></label>
+                <label>Condiciones<textarea name="exchangeTerms" rows="3" maxlength="1500"></textarea></label>
+              </section>
+              <section>
+                <h3>Garantía</h3>
+                <label>Plazo en días (opcional)<input name="warrantyWindowDays" type="number" min="1" max="365" step="1"></label>
+                <label>Condiciones<textarea name="warrantyTerms" rows="3" maxlength="1500"></textarea></label>
+              </section>
+            </div>
+            <label>Cómo solicitar atención<textarea name="contactInstructions" rows="2" maxlength="500" placeholder="Canal y datos que debe presentar el cliente"></textarea></label>
+            <label class="checkbox-row"><input name="isPublished" type="checkbox"> Publicar estas políticas en la tienda</label>
+            <p class="muted">Definí los plazos y condiciones de acuerdo con las reglas comerciales y la normativa aplicable. La tienda no mostrará el contenido mientras esté en borrador.</p>
+            <button class="button button-dark" type="submit">Guardar política</button>
+          </form>
+          <p id="after-sales-policy-message" class="form-message" role="status" aria-live="polite"></p>
+        </details>
+<details id="commerce-operations" class="admin-card commerce-operations">
+          <summary><strong>Combos y posventa</strong><span class="muted">Componentes, disponibilidad, devoluciones y liquidaciones</span></summary>
+          <div class="commerce-operations-toolbar">
+            <p class="muted">La disponibilidad de cada combo se calcula con base en el componente que tenga menos unidades posibles. Los cambios y reembolsos quedan ligados a la venta original.</p>
+            <button id="commerce-operations-refresh" class="button button-outline" type="button">Actualizar gestión</button>
+          </div>
+          <div class="commerce-operations-grid">
+            <section class="commerce-operations-panel">
+              <header><p class="eyebrow">INVENTARIO POR COMPONENTES</p><h3>Configurar combo</h3></header>
+              <form id="commerce-bundle-form" class="stack-form">
+                <label>Producto que representa el combo
+                  <select id="commerce-bundle-product" name="bundleProductId" required>
+                    <option value="">Cargando productos…</option>
+                  </select>
+                </label>
+                <fieldset class="commerce-component-fieldset">
+                  <legend>Componentes incluidos</legend>
+                  <div id="commerce-component-options" class="commerce-component-options"><p class="muted">Cargando productos…</p></div>
+                </fieldset>
+                <button class="button button-dark" type="submit">Guardar combo</button>
+              </form>
+              <div id="commerce-bundle-list" class="commerce-operation-list" aria-live="polite"><p class="muted">Cargando combos…</p></div>
+            </section>
+            <section class="commerce-operations-panel">
+              <header><p class="eyebrow">ATENCIÓN POSVENTA</p><h3>Registrar devolución o cambio</h3></header>
+              <form id="commerce-after-sales-form" class="stack-form">
+                <label>Pedido entregado
+                  <select id="commerce-after-sales-order" name="publicOrderId" required>
+                    <option value="">Cargando pedidos entregados…</option>
+                  </select>
+                </label>
+                <label>Tipo de gestión
+                  <select name="caseType" required>
+                    <option value="return">Devolución</option>
+                    <option value="exchange">Cambio</option>
+                    <option value="refund">Reembolso</option>
+                  </select>
+                </label>
+                <fieldset class="commerce-component-fieldset">
+                  <legend>Artículos y cantidades</legend>
+                  <div id="commerce-after-sales-items" class="commerce-component-options"><p class="muted">Seleccioná un pedido entregado.</p></div>
+                </fieldset>
+                <label>Motivo<textarea name="reason" rows="2" minlength="3" maxlength="1000" required></textarea></label>
+                <button class="button button-dark" type="submit">Registrar caso</button>
+              </form>
+            </section>
+          </div>
+          <section class="commerce-after-sales-history">
+            <header><p class="eyebrow">SEGUIMIENTO Y FINANZAS</p><h3>Casos posventa</h3></header>
+            <div id="commerce-after-sales-list" class="commerce-operation-list" aria-live="polite"><p class="muted">Cargando casos…</p></div>
+          </section>
+          <p id="commerce-operations-message" class="form-message" role="status" aria-live="polite"></p>
+        </details>
+        <div class="public-orders-toolbar">
+          <label>Filtrar por estado
+            <select id="public-orders-status-filter" aria-label="Filtrar pedidos por estado">
+              <option value="">Todos los estados</option>
+              <option value="received">Recibidos</option>
+              <option value="reviewing">En revisión</option>
+              <option value="awaiting_customer_acceptance">Pendientes de confirmación</option>
+              <option value="accepted">Aceptados</option>
+              <option value="preparing">En preparación</option>
+              <option value="in_transit">En camino</option>
+              <option value="delivered">Entregados</option>
+              <option value="completed">Completados</option>
+              <option value="cancelled">Cancelados</option>
+              <option value="rejected">Rechazados</option>
+            </select>
+          </label>
+          <span id="public-orders-count" class="muted" aria-live="polite">Cargando solicitudes…</span>
+        </div>
+        <div class="public-orders-layout">
+          <section class="public-orders-list-panel" aria-label="Bandeja de solicitudes">
+            <div id="public-orders-list" class="public-orders-list" aria-live="polite"><p class="muted">Cargando pedidos…</p></div>
+          </section>
+          <section id="public-order-detail" class="public-order-detail admin-card" aria-label="Detalle del pedido" aria-live="polite">
+            <div class="public-order-empty"><span aria-hidden="true">▤</span><h3>Seleccioná un pedido</h3><p>Verás los datos del cliente, los artículos, el historial y la reserva de inventario.</p></div>
+          </section>
+        </div>
+        <p id="public-orders-message" class="form-message" role="status" aria-live="polite"></p>
+      </section>
       <section id="admin-panel-expenses" class="admin-module admin-expenses-module" data-admin-panel="expenses" role="region" aria-labelledby="admin-nav-expenses" hidden>
         <header class="admin-settings-heading admin-expenses-heading">
           <div><p class="eyebrow">CONTROL FINANCIERO</p><h2>Gastos operativos</h2></div>
@@ -412,6 +571,17 @@
               <div data-jb-analytics-whatsapp><p class="muted">Esperando datos…</p></div>
             </section>
           </div>
+          <section class="jb-analytics-order-operations" aria-labelledby="jb-analytics-online-orders-title">
+            <div class="jb-analytics-procurement-heading">
+              <p class="eyebrow">PEDIDOS Y SERVICIO</p>
+              <h3 id="jb-analytics-online-orders-title">Embudo de pedidos en línea</h3>
+              <p class="muted">Solicitudes recibidas, pedidos aceptados y cierres completados; tiempo de primera respuesta administrativa.</p>
+            </div>
+            <div class="jb-analytics-grid jb-analytics-order-grid">
+              <section class="jb-analytics-subcard"><h3>Conversión de pedidos</h3><div data-jb-analytics-online-funnel><p class="muted">Esperando datos…</p></div></section>
+              <section class="jb-analytics-subcard"><h3>Atención al cliente</h3><div data-jb-analytics-service-metrics><p class="muted">Esperando datos…</p></div></section>
+            </div>
+          </section>
           <section class="jb-analytics-procurement" aria-labelledby="jb-analytics-procurement-title">
             <div class="jb-analytics-procurement-heading">
               <p class="eyebrow">COMPRAS Y ABASTECIMIENTO</p>
@@ -813,13 +983,75 @@
         </dialog>
       </section>
       <section id="admin-panel-settings" class="admin-module" data-admin-panel="settings" role="region" aria-labelledby="admin-nav-settings" hidden>
+<details id="admin-locations-panel" class="admin-card admin-locations-module">
+        <summary class="admin-locations-summary"><strong>Administrar sucursales, bodegas y transferencias</strong><span class="muted">Abrir gestión de inventario multiubicación</span></summary>
+        <header class="admin-settings-heading">
+          <div><p class="eyebrow">INVENTARIO MULTIUBICACIÓN</p><h2>Sucursales, bodegas y transferencias</h2></div>
+          <button id="locations-refresh" class="button button-outline" type="button">Actualizar</button>
+        </header>
+        <p id="locations-message" class="form-message" role="status" aria-live="polite"></p>
+        <section class="admin-card" aria-labelledby="location-branch-title">
+          <div class="card-heading"><div><p class="eyebrow">RED DE TIENDAS</p><h2 id="location-branch-title">Registrar sucursal</h2></div></div>
+          <form id="location-branch-form" class="form-grid">
+            <label>Código<input name="code" minlength="2" maxlength="20" pattern="[A-Za-z0-9_-]+" required autocomplete="off"></label>
+            <label>Nombre<input name="name" minlength="2" maxlength="100" required></label>
+            <label class="field-wide">Dirección<input name="address" maxlength="300"></label>
+            <label>Teléfono<input name="phone" maxlength="32" type="tel"></label>
+            <div class="field-wide form-actions"><button class="button button-dark" type="submit">Crear sucursal</button></div>
+          </form>
+          <ul id="location-branches" class="category-list" aria-label="Sucursales registradas"></ul>
+        </section>
+        <section class="admin-card" aria-labelledby="location-warehouse-title">
+          <div class="card-heading"><div><p class="eyebrow">ALMACENAMIENTO</p><h2 id="location-warehouse-title">Registrar bodega</h2></div></div>
+          <p class="muted">Cada sucursal nueva recibe automáticamente una bodega principal. Las bodegas adicionales empiezan sin existencias; abastecelas mediante transferencias.</p>
+          <form id="location-warehouse-form" class="form-grid">
+            <label>Sucursal<select id="location-warehouse-branch" name="branchId" required></select></label>
+            <label>Código<input name="code" minlength="2" maxlength="20" pattern="[A-Za-z0-9_-]+" required autocomplete="off"></label>
+            <label>Nombre<input name="name" minlength="2" maxlength="100" required></label>
+            <label class="field-wide">Dirección<input name="address" maxlength="300"></label>
+            <div class="field-wide form-actions"><button class="button button-dark" type="submit">Crear bodega</button></div>
+          </form>
+          <ul id="location-warehouses" class="category-list" aria-label="Bodegas registradas"></ul>
+        </section>
+        <section class="admin-card" aria-labelledby="location-stock-title">
+          <div class="card-heading"><div><p class="eyebrow">EXISTENCIAS</p><h2 id="location-stock-title">Inventario por bodega</h2></div></div>
+          <div class="form-grid">
+            <label class="field-wide">Bodega<select id="location-stock-warehouse"></select></label>
+            <div class="field-wide form-actions"><button id="location-stock-load" class="button button-outline" type="button">Consultar existencias</button></div>
+          </div>
+          <div class="table-wrap admin-table-wrap">
+            <table>
+              <thead><tr><th>Producto</th><th>SKU</th><th>En bodega</th><th>Reservado</th><th>Disponible</th></tr></thead>
+              <tbody id="location-stock-body"><tr><td colspan="5">Seleccioná una bodega.</td></tr></tbody>
+            </table>
+          </div>
+        </section>
+        <section class="admin-card" aria-labelledby="location-transfer-title">
+          <div class="card-heading"><div><p class="eyebrow">MOVIMIENTO ENTRE BODEGAS</p><h2 id="location-transfer-title">Nueva transferencia</h2></div></div>
+          <form id="location-transfer-form" class="form-grid">
+            <label>Bodega de origen<select id="location-transfer-source" name="sourceWarehouseId" required></select></label>
+            <label>Bodega de destino<select id="location-transfer-destination" name="destinationWarehouseId" required></select></label>
+            <label>Producto<select id="location-transfer-product" required></select></label>
+            <label>Cantidad<input id="location-transfer-quantity" type="number" min="1" max="1000000" step="1" value="1" required></label>
+            <div class="field-wide form-actions"><button id="location-transfer-add-item" class="button button-outline" type="button">Agregar producto a la transferencia</button></div>
+            <ul id="location-transfer-items" class="category-list field-wide" aria-label="Productos de la transferencia"></ul>
+            <label class="field-wide">Nota<textarea name="note" rows="2" maxlength="500"></textarea></label>
+            <div class="field-wide form-actions"><button class="button button-dark" type="submit">Crear y reservar transferencia</button></div>
+          </form>
+        </section>
+        <section class="admin-card" aria-labelledby="location-transfer-list-title">
+          <div class="card-heading"><div><p class="eyebrow">SEGUIMIENTO</p><h2 id="location-transfer-list-title">Historial de transferencias</h2></div></div>
+          <div id="location-transfers" class="category-list" aria-live="polite"></div>
+        </section>
+      </details>
+
         <header class="admin-settings-heading"><div><p class="eyebrow">PREFERENCIAS</p><h2>Configuración</h2></div></header>
         <section class="admin-operation-view admin-operations-menu" data-operation-view="menu" role="region" aria-labelledby="settings-menu-title">
           <div class="admin-operation-menu-intro"><h2 id="settings-menu-title">Opciones</h2></div>
           <div class="catalog-module-grid">
             <button class="catalog-module-card" type="button" data-operation-open="currency"><span class="catalog-module-icon" aria-hidden="true">$</span><span><strong>Monedas y tasa de cambio</strong></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button>
             <button class="catalog-module-card" type="button" data-operation-open="storefront"><span class="catalog-module-icon" aria-hidden="true">▣</span><span><strong>Tienda y catálogo</strong></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button>
-            <button class="catalog-module-card" type="button" data-operation-open="data"><span class="catalog-module-icon" aria-hidden="true">▤</span><span><strong>Seguridad y datos</strong></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button>
+            <button class="catalog-module-card" type="button" data-operation-open="data"><span class="catalog-module-icon" aria-hidden="true">▤</span><span><strong>Seguridad y datos</strong></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button><button id="admin-staff-access-menu" class="catalog-module-card" type="button" data-operation-open="staff" hidden><span class="catalog-module-icon" aria-hidden="true">♙</span><span><strong>Equipo y permisos</strong></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button>
             <button class="catalog-module-card" type="button" data-operation-open="contacts"><span class="catalog-module-icon" aria-hidden="true">☏</span><span><strong>WhatsApp y contactos</strong></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button>
             <button class="catalog-module-card" type="button" data-operation-open="account"><span class="catalog-module-icon" aria-hidden="true">♙</span><span><strong>Cuenta</strong></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button>
           </div>
@@ -973,6 +1205,36 @@
             </label>
             <p id="remember-session-setting-message" class="form-message" role="status" aria-live="polite"></p>
           </section></div>
+        <div id="admin-security-management" class="admin-settings-grid admin-security-management-grid" hidden>
+            <section class="admin-card admin-security-card" aria-labelledby="admin-security-audit-title">
+              <div class="card-heading">
+                <div><p class="eyebrow">CONTROL DE ACCESO</p><h2 id="admin-security-audit-title">Registro de seguridad</h2></div>
+                <button id="admin-security-refresh" class="button button-outline" type="button">Actualizar</button>
+              </div>
+              <p class="muted">Eventos de acceso permitido o denegado y acciones administrativas sensibles.</p>
+              <div id="admin-security-audit-list" aria-live="polite"><p class="muted">Cargando eventos…</p></div>
+            </section>
+            <section class="admin-card admin-security-card" aria-labelledby="admin-backup-register-title">
+              <div class="card-heading"><div><p class="eyebrow">COPIA CIFRADA</p><h2 id="admin-backup-register-title">Respaldos de base de datos</h2></div><button id="security-backup-create" class="button button-dark" type="button">Crear respaldo cifrado</button></div>
+              <p class="muted">Crea una copia cifrada AES-256-GCM de PostgreSQL en el espacio privado de R2. La restauración reemplaza los datos actuales y requiere confirmación del propietario.</p>
+              <h3>Registro externo manual</h3>
+              <p class="muted">Usá esta sección solo para documentar una referencia creada fuera del panel. No es un respaldo automático ni permite restaurar esa referencia.</p>
+              <form id="security-backup-register-form" class="form-grid">
+                <label>Proveedor
+                  <select name="provider" required>
+                    <option value="neon">Neon PostgreSQL</option>
+                    <option value="cloudflare-r2">Cloudflare R2</option>
+                    <option value="cloudflare-pages">Cloudflare Pages</option>
+                    <option value="cloudflare-worker">Cloudflare Worker</option>
+                    <option value="other">Otro</option>
+                  </select>
+                </label>
+                <label>Referencia / identificador<input name="reference" required minlength="3" maxlength="300" placeholder="ID de snapshot o referencia verificable"></label>
+                <div class="field-wide"><button class="button button-dark" type="submit">Registrar referencia</button><p id="security-backup-message" class="form-message" role="status" aria-live="polite"></p></div>
+              </form>
+              <div id="security-backup-list" aria-live="polite"><p class="muted">Cargando respaldos…</p></div>
+            </section>
+          </div>
         </section>
         <section class="admin-operation-view" data-operation-view="contacts" hidden role="region" aria-labelledby="settings-contacts-title">
           <header class="admin-operation-subview-heading"><button class="button button-outline admin-operation-back" type="button" data-operation-back aria-label="Volver al menú de Ajustes">← Volver</button><div><p class="eyebrow">AJUSTES</p><h2 id="settings-contacts-title">WhatsApp y contactos</h2></div></header>
@@ -1000,6 +1262,31 @@
               <ul id="contact-list" class="category-list"></ul>
             </section>
           </details></div>
+        </section>
+        <section id="admin-staff-access" class="admin-operation-view" data-operation-view="staff" hidden role="region" aria-labelledby="settings-staff-title">
+          <header class="admin-operation-subview-heading"><button class="button button-outline admin-operation-back" type="button" data-operation-back aria-label="Volver al menú de Ajustes">← Volver</button><div><p class="eyebrow">SEGURIDAD Y PERSONAL</p><h2 id="settings-staff-title">Equipo y permisos</h2></div></header>
+          <div class="admin-settings-grid">
+            <section class="admin-card">
+              <div class="card-heading"><div><p class="eyebrow">NUEVO ACCESO</p><h3>Agregar colaborador</h3></div></div>
+              <form id="admin-staff-form" class="stack-form">
+                <label>Nombre completo<input name="displayName" required minlength="2" maxlength="100" autocomplete="name"></label>
+                <label>Usuario<input name="username" required minlength="3" maxlength="32" pattern="[A-Za-z0-9._\x2d]{3,32}" autocapitalize="none" spellcheck="false" autocomplete="username"></label>
+                <label>Correo (opcional)<input name="email" type="email" maxlength="160" autocomplete="email"></label>
+                <label>Contraseña inicial<input name="password" type="password" required minlength="8" maxlength="128" autocomplete="new-password"></label>
+                <label>Rol<select name="roleKey" required><option value="warehouse">Bodega</option><option value="sales">Ventas</option><option value="support">Atención</option><option value="catalog">Catálogo</option><option value="manager">Gerencia</option></select></label>
+                <button class="button button-dark" type="submit">Crear acceso</button>
+                <p id="admin-staff-form-message" class="form-message" role="status" aria-live="polite"></p>
+              </form>
+            </section>
+            <section class="admin-card">
+              <div class="card-heading"><div><p class="eyebrow">ACCESOS</p><h3>Personal registrado</h3></div><button id="admin-staff-refresh" class="button button-outline" type="button">Actualizar</button></div>
+              <div id="admin-staff-list" aria-live="polite"><p class="muted">Cargando personal…</p></div>
+            </section>
+          </div>
+          <section class="admin-card admin-audit-card">
+            <div class="card-heading"><div><p class="eyebrow">TRAZABILIDAD</p><h3>Auditoría de personal</h3></div></div>
+            <div id="admin-staff-audit-list" aria-live="polite"><p class="muted">Cargando auditoría…</p></div>
+          </section>
         </section>
         <section class="admin-operation-view" data-operation-view="account" hidden role="region" aria-labelledby="settings-account-title">
           <header class="admin-operation-subview-heading"><button class="button button-outline admin-operation-back" type="button" data-operation-back aria-label="Volver al menú de Ajustes">← Volver</button><div><p class="eyebrow">AJUSTES</p><h2 id="settings-account-title">Cuenta</h2></div></header>
@@ -1069,5 +1356,17 @@
   </main>
   <script type="module" src="../assets/jb-analytics-admin.js?v=20261206-procurement-insights-v1&summary=20261206-compact-v1"></script>
   <script type="module" src="../assets/admin-pwa-install.js?v=20261121-admin-pwa-v1"></script>
+  <script type="module" src="../assets/admin-public-orders.js?v=20261209-payments-receipts-v4"></script>
+  <script type="module" src="../assets/admin-after-sales-policy.js?v=20261209-after-sales-policy-v1"></script>
+<script type="module" src="../assets/admin-customer-reviews.js?v=20261209-review-moderation-v1"></script>
+<script type="module" src="../assets/admin-commerce-operations.js?v=20261209-commerce-ops-v1"></script>
+<script type="module" src="../assets/admin-operations-navigation.js?v=20261209-block14-nav-init-v1"></script>
+<script type="module" src="../assets/admin-navigation.js?v=20261209-block14-nav-init-v1"></script>
+<script type="module" src="../assets/admin-catalog-navigation.js?v=20261130-finance-operations-v1"></script>
+<script type="module" src="../assets/admin-v2.js?v=20261208-admin-orders-session-event-v1"></script>
+<script type="module" src="../assets/catalog-share-qr.js?v=20261203-treinta-catalog-v1"></script>
+<script type="module" src="../assets/admin-locations.js?v=20261209-locations-v1"></script>
+<script type="module" src="../assets/admin-staff-management.js?v=20261209-staff-roles-v4"></script>
+<script type="module" src="../assets/admin-security-management.js?v=20261209-encrypted-backups-v1"></script>
 </body>
 </html>

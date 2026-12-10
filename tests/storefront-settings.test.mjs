@@ -9,7 +9,7 @@ import {
 test("storefront defaults to the ordinary JB catalogue with no active campaign", () => {
   assert.deepEqual(normalizeStorefrontSettings(), { ...DEFAULT_STOREFRONT_SETTINGS });
   assert.deepEqual(resolvePublicStorefrontSettings({}, new Date("2026-11-20T12:00:00.000Z")), {
-    template: "classic",
+    template: "luxury",
     campaign: { id: "none", name: "", active: false },
   });
 });

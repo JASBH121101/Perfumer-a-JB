@@ -1691,3 +1691,150 @@ body[data-storefront-campaign]:not([data-storefront-campaign="none"]) .product-c
 }
 
 /* QA rerun marker: advisor desktop clearance repair. */
+
+
+/* Tienda JB — delivery configuration and public tracking. */
+.delivery-settings{margin:18px 0;padding:16px;border:1px solid var(--line,#d8d0c4);border-radius:14px;background:var(--surface,#fff)}
+.delivery-settings>summary{display:flex;flex-wrap:wrap;align-items:center;gap:10px;cursor:pointer;list-style:none}
+.delivery-settings>summary::-webkit-details-marker{display:none}
+.delivery-settings>summary::after{content:"＋";margin-left:auto;font-size:20px}
+.delivery-settings[open]>summary::after{content:"−"}
+.delivery-settings-grid,.delivery-settings-lists,.delivery-rate-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.delivery-settings-grid{margin-top:18px}
+.delivery-settings-grid form{display:grid;gap:10px;align-content:start;padding:14px;border:1px solid var(--line,#d8d0c4);border-radius:10px}
+.delivery-settings-grid h3,.delivery-settings-lists h3{margin:0 0 4px;font-size:15px}
+.delivery-settings-grid label,.delivery-quote-form label,.delivery-status-form label{display:grid;gap:6px;font-size:13px;font-weight:600}
+.delivery-settings-grid input,.delivery-settings-grid textarea,.delivery-quote-form input,.delivery-quote-form select,.delivery-quote-form textarea,.delivery-status-form select,.delivery-status-form textarea{width:100%;min-width:0}
+.delivery-settings-lists{margin-top:18px}
+.delivery-setting-item{display:grid;gap:4px;padding:10px 0;border-bottom:1px solid var(--line,#d8d0c4)}
+.delivery-setting-item small{color:var(--muted,#777);overflow-wrap:anywhere}
+.delivery-management{display:grid;gap:12px;margin:18px 0;padding:16px;border:1px solid var(--line,#d8d0c4);border-radius:12px;background:var(--surface,#fff)}
+.delivery-management>h4{margin:0}
+.delivery-quote-form,.delivery-status-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:end}
+.delivery-quote-form [hidden],.delivery-status-form [hidden]{display:none!important}
+.delivery-quote-form button,.delivery-status-form button{justify-self:start}
+.delivery-quote-form .checkbox-row,.delivery-status-form .checkbox-row{display:flex;align-items:center;gap:8px}
+.delivery-quote-form .checkbox-row input,.delivery-status-form .checkbox-row input{width:auto}
+.delivery-summary{display:grid;gap:6px}
+.delivery-summary p{margin:0}
+.delivery-summary small{overflow-wrap:anywhere}
+.delivery-event-list{display:grid;gap:6px;border-top:1px solid var(--line,#d8d0c4);padding-top:12px}
+.delivery-event-list p{margin:0;font-size:13px}
+.delivery-tracking-page{min-height:100vh;background:var(--page,#f7f5f1);color:var(--text,#28231e)}
+.delivery-tracking-shell{width:min(720px,calc(100% - 32px));margin:0 auto;padding:32px 0 48px}
+.delivery-tracking-back{display:inline-block;margin-bottom:30px;color:inherit;text-decoration:none}
+.delivery-tracking-header{margin-bottom:24px}
+.delivery-tracking-header h1{margin:6px 0 10px;font-size:clamp(28px,6vw,42px)}
+.delivery-tracking-header p{max-width:560px}
+.delivery-tracking-form{display:grid;gap:10px;padding:18px;border:1px solid var(--line,#d8d0c4);border-radius:14px;background:var(--surface,#fff)}
+.delivery-tracking-form label{font-weight:600}
+.delivery-tracking-form input{width:100%;min-height:48px;padding:12px;border:1px solid var(--line,#d8d0c4);border-radius:8px;background:transparent;color:inherit;letter-spacing:.08em}
+.delivery-tracking-form button{justify-self:start;min-height:44px}
+.delivery-tracking-result{display:grid;gap:16px;margin-top:20px;padding:20px;border:1px solid var(--line,#d8d0c4);border-radius:14px;background:var(--surface,#fff)}
+.delivery-tracking-current-status h2{margin:5px 0 10px}
+.delivery-tracking-current-status p{margin:5px 0}
+.delivery-tracking-result h3{margin:0}
+.delivery-tracking-timeline{display:grid;gap:0;margin:0;padding:0 0 0 18px}
+.delivery-tracking-event{padding:0 0 18px 8px;border-left:1px solid var(--line,#c8bca9)}
+.delivery-tracking-event:last-child{border-left-color:transparent}
+.delivery-tracking-event p{margin:5px 0}
+.delivery-tracking-footer{margin-top:22px;color:var(--muted,#777);font-size:12px}
+@media(max-width:650px){
+ .delivery-settings-grid,.delivery-settings-lists,.delivery-rate-fields,.delivery-quote-form,.delivery-status-form{grid-template-columns:minmax(0,1fr)}
+ .delivery-settings{padding:12px}
+ .delivery-settings-grid form,.delivery-management{padding:12px}
+ .delivery-tracking-shell{padding-top:20px}
+}
+
+
+/* Tienda JB — order payment ledger and date-based reconciliation. */
+.payment-reconciliation{margin:16px 0;padding:14px;border:1px solid var(--line,#d8d0c4);border-radius:12px;background:var(--surface,#fff)}
+.payment-reconciliation>summary{display:flex;flex-wrap:wrap;align-items:center;gap:10px;cursor:pointer;list-style:none}
+.payment-reconciliation>summary::-webkit-details-marker{display:none}
+.payment-reconciliation>summary::after{content:"＋";margin-left:auto;font-size:20px}
+.payment-reconciliation[open]>summary::after{content:"−"}
+.payment-reconciliation-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) auto;gap:12px;align-items:end;margin:16px 0}
+.payment-reconciliation-filters label,.public-order-payment-form label{display:grid;gap:6px;font-size:13px;font-weight:600}
+.payment-reconciliation-filters input,.public-order-payment-form input,.public-order-payment-form select,.public-order-payment-form textarea{width:100%;min-width:0}
+.payment-reconciliation-total{font-weight:600;margin:14px 0 8px}
+.payment-reconciliation-table{width:100%;border-collapse:collapse}
+.payment-reconciliation-table th,.payment-reconciliation-table td{padding:10px 8px;border-bottom:1px solid var(--line,#d8d0c4);text-align:left}
+.public-order-payments{display:grid;gap:12px;margin:18px 0;padding:16px;border:1px solid var(--line,#d8d0c4);border-radius:12px;background:var(--surface,#fff)}
+.public-order-payments>h4{margin:0}
+.public-order-payment-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.public-order-payment-history{display:grid;gap:8px}
+.public-order-payment-item{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line,#d8d0c4)}
+.public-order-payment-item>div{display:grid;gap:4px;min-width:0}
+.public-order-payment-item small{overflow-wrap:anywhere;color:var(--muted,#777)}
+.public-order-payment-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:end}
+.public-order-payment-form label:last-of-type{grid-column:1/-1}
+.public-order-payment-form button{justify-self:start}
+@media(max-width:650px){
+ .payment-reconciliation-filters,.public-order-payment-summary,.public-order-payment-form{grid-template-columns:minmax(0,1fr)}
+ .payment-reconciliation-filters button,.public-order-payment-form button{width:100%}
+ .payment-reconciliation-table{font-size:12px}
+ .payment-reconciliation-table th,.payment-reconciliation-table td{padding:8px 5px}
+ .public-order-payment-item{align-items:flex-start;flex-direction:column}
+}
+
+
+/* JB Analytics — online order conversion and first-response service metrics. */
+.jb-analytics-order-operations{margin-top:22px;padding-top:18px;border-top:1px solid var(--line,#d8d0c4)}
+.jb-analytics-order-grid{margin-top:14px}
+.jb-analytics-service-list{display:grid;gap:8px}
+.jb-analytics-service-list article{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:10px 0;border-bottom:1px solid var(--line,#d8d0c4)}
+.jb-analytics-service-list article span{color:var(--muted,#777);font-size:13px}
+.jb-analytics-service-list article strong{text-align:right;font-size:14px}
+
+/* Tienda JB — public after-sales policy page and Admin editor. */
+.after-sales-policy-settings{margin:16px 0;padding:14px;border:1px solid var(--line,#d8d0c4);border-radius:12px;background:var(--surface,#fff)}
+.after-sales-policy-settings>summary{display:flex;flex-wrap:wrap;align-items:center;gap:10px;cursor:pointer;list-style:none}
+.after-sales-policy-settings>summary::-webkit-details-marker{display:none}
+.after-sales-policy-settings>summary::after{content:"＋";margin-left:auto;font-size:20px}
+.after-sales-policy-settings[open]>summary::after{content:"−"}
+.after-sales-policy-form{display:grid;gap:14px;margin-top:16px}
+.after-sales-policy-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.after-sales-policy-grid section{display:grid;align-content:start;gap:9px;padding:12px;border:1px solid var(--line,#d8d0c4);border-radius:10px}
+.after-sales-policy-grid h3{margin:0}
+.after-sales-policy-form label{display:grid;gap:6px;font-size:13px;font-weight:600}
+.after-sales-policy-form input,.after-sales-policy-form textarea{width:100%;min-width:0}
+.after-sales-policy-form .checkbox-row{display:flex;align-items:center;gap:9px}
+.after-sales-policy-form .checkbox-row input{width:auto}
+.after-sales-public-page{min-height:100vh;background:var(--page,#f7f5f1);color:var(--text,#28231e)}
+.after-sales-public-shell{width:min(860px,calc(100% - 32px));margin:0 auto;padding:40px 0 64px}
+.after-sales-public-shell h1{margin:8px 0 10px;font-size:clamp(30px,6vw,46px)}
+.after-sales-public-content{display:grid;gap:14px;margin-top:26px}
+.after-sales-policy-card,.after-sales-policy-contact{padding:20px;border:1px solid var(--line,#d8d0c4);border-radius:14px;background:var(--surface,#fff)}
+.after-sales-policy-card h2,.after-sales-policy-contact h2{margin:0 0 10px;font-size:19px}
+.after-sales-policy-card p,.after-sales-policy-contact p{white-space:pre-wrap;overflow-wrap:anywhere}
+.after-sales-policy-window{font-weight:700}
+.after-sales-policy-updated{font-size:12px}
+.after-sales-public-footer{justify-content:space-between;gap:14px}
+@media(max-width:760px){
+ .after-sales-policy-grid{grid-template-columns:minmax(0,1fr)}
+ .after-sales-policy-grid section,.after-sales-policy-card,.after-sales-policy-contact{padding:14px}
+ .after-sales-public-shell{padding-top:24px}
+}
+
+
+/* Block 10 QA remediation — storefront dark surfaces and independent touch targets. */
+.product-open{
+  color:var(--ink);
+}
+body[data-storefront-template="luxury"] #open-order-dialog{
+  background:#d8b875;
+  border:1px solid #d8b875;
+  color:#171411;
+}
+.after-sales-footer-link{
+  display:inline-flex;
+  align-items:center;
+  min-height:44px;
+  padding:8px 0;
+}
+@media(min-width:901px){
+  .advisor-fab{
+    right:auto;
+    left:8px;
+  }
+}

@@ -183,3 +183,32 @@ La rama declara tres namespaces nuevos `2026111701`, `2026111702` y `2026111703`
 La aplicación de Access `Perfumería JB — Staging` fue inspeccionada el 19 de noviembre de 2026. Su configuración actual ya incluye la excepción pública exacta `/api/advisor/fragrance`, además de las rutas del catálogo y medios. Por tanto, no hace falta añadir esa excepción en la configuración actual.
 
 La ruta `/api/admin/*` también aparece como excepción pública de Access. Esto solo evita la autenticación de Access en esa capa externa: cada operación administrativa continúa exigiendo una sesión válida mediante `requireAdmin()` en el Worker. No se debe retirar ni ampliar esa excepción sin volver a probar el flujo de autenticación del navegador, el CORS y el acceso administrativo.
+
+
+## Respaldo cifrado de datos PostgreSQL — Bloque 14
+
+### Alcance funcional
+
+`src/platform/database-backup.mjs` implementa dos operaciones que solo consume el Worker autenticado:
+
+- `createEncryptedDatabaseBackup`: abre una transacción `REPEATABLE READ READ ONLY`, obtiene las filas de las tablas base del esquema `public`, serializa el snapshot, lo cifra con AES-256-GCM y escribe el sobre cifrado en R2 bajo `__private_backups/`.
+- `restoreEncryptedDatabaseBackup`: carga solo claves bajo ese prefijo privado, autentica y descifra el sobre, comprueba la huella estructural y restaura los datos en una transacción PostgreSQL. Si falla la validación o cualquier inserción, revierte la transacción.
+
+El sobre incluye algoritmo, IV aleatorio, ciphertext, SHA-256 del contenido, número de filas/tablas y huella estructural. La clave AES debe ser de **32 bytes aleatorios en Base64**, entregada al Worker como secreto `BACKUP_ENCRYPTION_KEY`; nunca debe guardarse en el repositorio, HTML, base de datos ni en la bitácora.
+
+### Límites y condiciones de seguridad
+
+- Límites fail-closed: 10 MiB de contenido sin cifrar, 100.000 filas, 200 tablas y 200 columnas por tabla.
+- Se rechazan tablas con Row-Level Security habilitado y claves foráneas que salgan del esquema `public`.
+- La huella cubre nombres/orden/tipos/valores de columnas, identidad/default/generación y relaciones FK. **No es una copia DDL completa**: no almacena funciones, triggers, extensiones, políticas, índices, permisos ni configuración del servidor. La restauración solo está soportada cuando el esquema estructural actual coincide; una restauración entre migraciones o versiones de esquema se rechaza.
+- El reemplazo de datos se realiza en una transacción con comprobación de esquema dentro de la transacción y rollback automático ante error. No se usa `CASCADE` para no vaciar objetos ajenos.
+- La restauración solo la puede ejecutar el propietario, con confirmación textual exacta. Se guarda primero una copia preventiva. Los registros manuales no se restauran desde este mecanismo.
+- No hay Cron Trigger ni backup automático periódico, expiración/retención ni garbage collection de objetos. La acción se inicia manualmente desde Admin.
+- La bitácora de mutaciones comerciales exitosas se escribe después de la mutación y es best-effort; los controles de permiso denegado conservan su auditoría específica.
+
+### Activación operativa no realizada
+
+El código usa el binding R2 existente `PHOTOS` y la carpeta privada `__private_backups/`. La inspección de solo lectura del 9 de diciembre de 2026 confirmó que `perfumeria-jb-assets` no tiene dominio personalizado ni dominio administrado `r2.dev` habilitado. El endpoint público `/media/` solo admite claves `products/`.
+
+El secreto `BACKUP_ENCRYPTION_KEY` **no está configurado por este cambio**. Hasta que sea provisionado de forma explícita y el Worker se despliegue mediante autorización, las rutas responden sin ejecutar backup ni restore. No se ha escrito ningún objeto R2, aplicado migración Neon, creado binding adicional ni desplegado Worker en esta integración.
+

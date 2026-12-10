@@ -7,11 +7,14 @@ on:
     branches:
       - main
       - "integration/**"
+      - "feature/tienda-jb-block-*"
     paths:
       - ".github/workflows/api-smoke-diagnostics.yml"
       - "public/assets/admin.js"
       - "public/assets/admin-v2.js"
       - "public/admin/index.html"
+      - "public/admin/sw.js"
+      - "public/assets/admin-public-orders.js"
       - "src/worker/index.mjs"
   pull_request:
     paths:

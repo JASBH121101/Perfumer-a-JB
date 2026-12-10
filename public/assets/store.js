@@ -4,9 +4,10 @@ import { initializeProductImageLightbox } from "./product-image-lightbox.mjs?v=2
 import { initializeProductHistoryNavigation } from "./product-history-navigation.mjs?v=20261204-search-history-v1";
 import { frameProductImages } from "./product-image-framing-ui.js?v=20261205-neutral-framing-v2";
 import { buildProductInquiryMessage, getAvailabilityPresentation } from "./catalog-sharing.mjs?v=20261205-availability-normalization-v1";
-import { initializeCatalogCommercialUI } from "./catalog-commercial-ui.mjs?v=20261206-jb-analytics-g2-v2";
-import { initializeProductDetailPage } from "./product-detail-page.mjs?v=20261206-jb-analytics-g2-v2";
+import { initializeCatalogCommercialUI } from "./catalog-commercial-ui.mjs?v=20261208-persisted-order-requests-v1";
+import { initializeProductDetailPage } from "./product-detail-page.mjs?v=20261208-multicategory-details-v1";
 import { resolvePdfDesign } from "./campaign-templates.js?v=20261205-seasonal-visual-system-v1";
+import { initializeCustomerAccountUI } from "./customer-account-ui.mjs?v=20261209-customer-accounts-v2";
 import {
   buildShopifyCatalogUrl,
   buildShopifyProductShareUrl,
@@ -22,6 +23,7 @@ const API_ROOT = apiBaseUrl
   ? new URL(apiBaseUrl.endsWith("/") ? apiBaseUrl : apiBaseUrl + "/")
   : new URL("../api/", import.meta.url);
 const API_NOT_CONFIGURED = !apiBaseUrl;
+const customerAccountUi = initializeCustomerAccountUI({ apiRoot: API_ROOT, apiConfigured: !API_NOT_CONFIGURED });
 const state = readShopifyCatalogRoute(location.search);
 let currentCatalogProducts = []; let productPageReturnScrollY = 0; let renderedProductDetailSlug = "";
 if ("scrollRestoration" in history) history.scrollRestoration = "manual";
@@ -84,7 +86,7 @@ async function request(url, { signal } = {}) {
   return data;
 }
 async function postRequest(route, body) {
-  if (API_NOT_CONFIGURED) throw new Error("El asesor requiere que la API segura esté configurada.");
+  if (API_NOT_CONFIGURED) throw new Error("La API segura todavía no está configurada para registrar solicitudes.");
   const routePath = String(route).startsWith("/") ? String(route).slice(1) : String(route);
   const endpoint = new URL(routePath, API_ROOT);
   const response = await fetch(endpoint, {
@@ -117,6 +119,7 @@ const catalogCommercialUi = initializeCatalogCommercialUI({
   priceText,
   getAvailabilityPresentation,
   buildProductUrl: slug => buildShopifyProductShareUrl(location.href, slug),
+  createOrder: payload => postRequest("public/orders", payload),
   onProductAdded: () => {
     const url = new URL(location.href);
     url.searchParams.delete("producto");
@@ -135,11 +138,18 @@ function renderContacts(contacts = []) {
   const container = $("#contact-links");
   if (!container) return;
   const valid = contacts.filter(item => typeof item.phone === "string" && item.phone.replace(/\D/gu, "").length >= 8);
-  container.innerHTML = valid.map(item => {
-    const digits = item.phone.replace(/\D/gu, "");
-    const url = "https://wa.me/" + digits + "?text=" + encodeURIComponent(storefrontBrand.contactMessage);
-    return '<a class="button button-light" href="' + escapeHtml(url) + '" target="_blank" rel="noopener noreferrer">WhatsApp · ' + escapeHtml(item.label || "Consultar") + ' ↗</a>';
-  }).join("");
+  container.replaceChildren();
+  for (const item of valid) {
+    const url = safeWhatsAppContactUrl(item, storefrontBrand.contactMessage);
+    if (!url) continue;
+    const link = document.createElement("a");
+    link.className = "button button-light";
+    link.href = url;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.textContent = "WhatsApp · " + String(item.label || "Consultar") + " ↗";
+    container.append(link);
+  }
   container.hidden = valid.length === 0;
 }
 let advisorFabCheckFrame = 0;
@@ -200,7 +210,7 @@ function applyStorefrontSettings(settings = {}) {
     "valentines", "mothers-day", "fathers-day", "agostinas", "independence",
     "halloween", "black-november", "christmas", "custom",
   ]);
-  const template = allowedTemplates.has(settings.template) ? settings.template : "classic";
+  const template = allowedTemplates.has(settings.template) ? settings.template : "luxury";
   const campaign = settings.campaign && typeof settings.campaign === "object" ? settings.campaign : {};
   const campaignActive = campaign.active === true && allowedCampaigns.has(campaign.id);
   document.body.dataset.storefrontTemplate = template;
@@ -242,8 +252,8 @@ function renderProducts(products) {
         ${visual}
         <button class="product-open" data-product="${escapeHtml(product.slug)}" data-product-id="${escapeHtml(product.id)}" style="display:block;width:100%;padding:0;border:0;background:none;text-align:left">
           <div class="product-info">
-            <div class="product-kind">${escapeHtml(getCatalogCategoryLabel(product.categoryName) || getProductTypeLabel(product.productType) || "Fragancia")}</div>
-            <div class="product-category">${escapeHtml(product.attributes?.brand || getProductTypeLabel(product.productType) || "Fragancia")}</div>
+            <div class="product-kind">${escapeHtml(getCatalogCategoryLabel(product.categoryName) || getProductTypeLabel(product.productType) || "Producto")}</div>
+            <div class="product-category">${escapeHtml(product.attributes?.brand || getProductTypeLabel(product.productType) || "Producto")}</div>
             <h3>${escapeHtml(product.name)}</h3>
             <p class="product-inspiration${inspiration ? "" : " is-empty"}"${inspiration ? "" : ' aria-hidden="true"'}>${inspiration ? escapeHtml(inspiration) : ""}</p>
             <span class="product-availability" data-availability="${availability.key}">${availability.label}</span>
@@ -500,6 +510,7 @@ const productDetailPage = initializeProductDetailPage({
   onAddToOrder: product => catalogCommercialUi.addProduct(product),
   shareProduct,
   frameProductImages,
+  customerAccountUi,
   onOpenProduct: slug => showDetail(slug),
 });
 

@@ -128,13 +128,40 @@ async function runSample(browser, variant, surface, viewport, iteration) {
     }));
   }
   if (surface.name === "admin") {
-    await page.waitForFunction((requiresOperationNavigation) => {
-      const dashboard = document.querySelector("#dashboard");
-      const navigation = document.querySelector(".admin-nav");
-      return navigation?.dataset.initialized === "true" &&
-        (!requiresOperationNavigation || dashboard?.dataset.operationNavigationInitialized === "true") &&
-        dashboard?.dataset.activeModule === "home";
-    }, variant.name === "candidate", { timeout: 10000 });
+    try {
+      await page.waitForFunction((requiresOperationNavigation) => {
+        const dashboard = document.querySelector("#dashboard");
+        const navigation = document.querySelector(".admin-nav");
+        return navigation?.dataset.initialized === "true" &&
+          (!requiresOperationNavigation || dashboard?.dataset.operationNavigationInitialized === "true") &&
+          ["home", "catalog", "sales", "orders", "expenses", "credits", "pdf", "settings"]
+            .includes(dashboard?.dataset.activeModule || "");
+      }, variant.name === "candidate", { timeout: 15000 });
+    } catch (error) {
+      const readiness = await page.evaluate(() => ({
+        dashboardExists: Boolean(document.querySelector("#dashboard")),
+        dashboardHidden: document.querySelector("#dashboard")?.hidden,
+        activeModule: document.querySelector("#dashboard")?.dataset.activeModule || null,
+        operationNavigationInitialized: document.querySelector("#dashboard")?.dataset.operationNavigationInitialized || null,
+        navigationInitialized: document.querySelector(".admin-nav")?.dataset.initialized || null,
+        moduleResources: performance.getEntriesByType("resource").map(entry => entry.name)
+          .filter(name => /admin-(?:operations-)?navigation\.js/u.test(name)),
+        moduleScripts: [...document.querySelectorAll('script[type="module"]')].map(script => script.src),
+      }));
+      throw new Error("Admin controller readiness failed: " + JSON.stringify({
+        variant: variant.name, readiness, pageErrors, consoleErrors, error: error.message,
+      }));
+    }
+    if (surface.name === "admin") {
+      await page.evaluate(() => {
+        if (document.querySelector("#dashboard")?.dataset.activeModule !== "home") {
+          window.location.hash = "home";
+        }
+      });
+      await page.waitForFunction(() =>
+        document.querySelector("#dashboard")?.dataset.activeModule === "home",
+      null, { timeout: 5000 });
+    }
   }
   await page.waitForLoadState("networkidle", { timeout: 5000 }).catch(() => {});
   await Promise.race([
@@ -299,84 +326,99 @@ async function runSample(browser, variant, surface, viewport, iteration) {
       advisorDialogOpened
     };
   } else if (surface.name === "admin" && iteration === 0) {
-    // A dashboard financial KPI summary is intentionally fetched on startup.
-    // The detailed sales ledger must remain deferred until its own module opens.
+    // Respect the synthetic session's effective RBAC permissions. Restricted
+    // modules must stay hidden and must not trigger protected ledger requests.
     const initialSales = apiCalls["/api/admin/sales"] || 0;
     const initialSalesSummary = apiCalls["/api/admin/sales/summary"] || 0;
     const pdfLoadedAtStart = metrics.catalogPdfLoadedAtStart;
-    try {
+    const salesNavigationVisible = await page.locator("#admin-nav-sales").isVisible();
+    if (salesNavigationVisible) {
       await page.locator("#admin-nav-sales").click();
-    } catch (error) {
-      const state = await page.evaluate(() => ({
-        dashboardHidden: document.querySelector("#dashboard")?.hidden,
-        dashboardClass: document.querySelector("#dashboard")?.className,
-        activeModule: document.querySelector("#dashboard")?.dataset.activeModule,
-        setupHidden: document.querySelector("#setup-panel")?.hidden,
-        loginHidden: document.querySelector("#login-panel")?.hidden,
-        navigationHidden: document.querySelector(".admin-nav")?.hidden,
+      await page.waitForFunction(() => document.querySelector("#dashboard")?.dataset.activeModule === "sales" &&
+        document.querySelector("#admin-nav-sales")?.getAttribute("aria-current") === "page", null, { timeout: 5000 });
+      const salesEndpointPath = new URL("/api/admin/sales", variant.baseUrl).pathname;
+      await page.waitForFunction((expectedPath) =>
+        performance.getEntriesByType("resource").some((entry) => {
+          try { return new URL(entry.name).pathname === expectedPath; }
+          catch { return false; }
+        }),
+        salesEndpointPath,
+        { timeout: 8000 }
+      );
+    } else {
+      const restrictedState = await page.evaluate(() => ({
+        buttonHidden: document.querySelector("#admin-nav-sales")?.hidden === true,
+        panelHidden: document.querySelector("#admin-panel-sales")?.hidden === true,
       }));
-      throw new Error("Admin navigation is not visible: " + JSON.stringify({
-        state, pageErrors, consoleErrors, httpErrors, requestFailures: requestFailures.slice(-12),
-        apiCalls, error: error.message,
-      }));
+      if (!restrictedState.buttonHidden || !restrictedState.panelHidden) {
+        throw new Error("Sales navigation is not visible but the RBAC-hidden state is inconsistent: " +
+          JSON.stringify({ restrictedState, pageErrors, consoleErrors }));
+      }
     }
-    await page.waitForFunction(() => document.querySelector("#dashboard")?.dataset.activeModule === "sales" &&
-      document.querySelector('#admin-nav-sales')?.getAttribute("aria-current") === "page", null, { timeout: 5000 });
-    const salesEndpointPath = new URL("/api/admin/sales", variant.baseUrl).pathname;
-    await page.waitForFunction((expectedPath) =>
-      performance.getEntriesByType("resource").some((entry) => {
-        try { return new URL(entry.name).pathname === expectedPath; }
-        catch { return false; }
-      }),
-      salesEndpointPath,
-      { timeout: 8000 }
-    );
     await page.waitForTimeout(120);
     const salesAfterClick = apiCalls["/api/admin/sales"] || 0;
     const salesSummaryAfterClick = apiCalls["/api/admin/sales/summary"] || 0;
-    await page.evaluate(() => {
-      window.location.hash = "pdf";
-    });
-    await page.waitForFunction(() => document.querySelector("#dashboard")?.dataset.activeModule === "pdf" &&
-      document.querySelector('#admin-nav-pdf')?.getAttribute("aria-current") === "page" &&
-      document.querySelector("#admin-panel-pdf")?.hidden === false, null, { timeout: 5000 });
-    if (variant.name === "candidate") {
+    if (!salesNavigationVisible && salesAfterClick > initialSales) {
+      throw new Error("The restricted Sales ledger was fetched without sales.read permission.");
+    }
+
+    const pdfNavigationVisible = await page.locator("#admin-nav-pdf").isVisible();
+    let pdfModuleLoadedAfterOpeningPreview = false;
+    if (pdfNavigationVisible) {
+      await page.evaluate(() => { window.location.hash = "pdf"; });
+      await page.waitForFunction(() => document.querySelector("#dashboard")?.dataset.activeModule === "pdf" &&
+        document.querySelector("#admin-nav-pdf")?.getAttribute("aria-current") === "page" &&
+        document.querySelector("#admin-panel-pdf")?.hidden === false, null, { timeout: 5000 });
+      if (variant.name === "candidate") {
+        await page.evaluate(() => {
+          const filters = document.querySelector('#admin-panel-pdf [data-operation-view="menu"] [data-operation-open="filters"]');
+          if (!filters) throw new Error("PDF filter operation is missing from the candidate Admin");
+          filters.click();
+        });
+        await page.waitForFunction(() =>
+          document.querySelector('#admin-panel-pdf [data-operation-view="filters"]')?.hidden === false,
+          null,
+          { timeout: 5000 }
+        );
+      }
       await page.evaluate(() => {
-        const filters = document.querySelector('#admin-panel-pdf [data-operation-view="menu"] [data-operation-open="filters"]');
-        if (!filters) throw new Error("PDF filter operation is missing from the candidate Admin");
-        filters.click();
+        const preview = document.querySelector("#preview-pdf");
+        if (!preview) throw new Error("PDF preview control is missing");
+        preview.click();
       });
+      // The PDF export opens a design chooser before loading the PDF module.
+      if (await page.locator("#pdf-design-dialog").count()) {
+        await page.waitForFunction(() => document.querySelector("#pdf-design-dialog")?.open === true,
+          null,
+          { timeout: 5000 }
+        );
+        await page.evaluate(() => document.querySelector("#pdf-design-preview")?.click());
+      }
       await page.waitForFunction(() =>
-        document.querySelector('#admin-panel-pdf [data-operation-view="filters"]')?.hidden === false,
+        performance.getEntriesByType("resource").some((entry) => entry.name.includes("catalog-pdf.js")),
         null,
-        { timeout: 5000 }
+        { timeout: 8000 }
       );
+      pdfModuleLoadedAfterOpeningPreview = true;
+    } else {
+      const restrictedState = await page.evaluate(() => ({
+        buttonHidden: document.querySelector("#admin-nav-pdf")?.hidden === true,
+        panelHidden: document.querySelector("#admin-panel-pdf")?.hidden === true,
+      }));
+      if (!restrictedState.buttonHidden || !restrictedState.panelHidden) {
+        throw new Error("PDF navigation is not visible but the RBAC-hidden state is inconsistent: " +
+          JSON.stringify({ restrictedState, pageErrors, consoleErrors }));
+      }
     }
-    await page.evaluate(() => {
-      const preview = document.querySelector("#preview-pdf");
-      if (!preview) throw new Error("PDF preview control is missing");
-      preview.click();
-    });
-    // The PDF export opens a design chooser before loading the PDF module.
-    if (await page.locator("#pdf-design-dialog").count()) {
-      await page.waitForFunction(() => document.querySelector("#pdf-design-dialog")?.open === true,
-        null,
-        { timeout: 5000 }
-      );
-      await page.evaluate(() => document.querySelector("#pdf-design-preview")?.click());
-    }
-    await page.waitForFunction(() =>
-      performance.getEntriesByType("resource").some((entry) => entry.name.includes("catalog-pdf.js")),
-      null,
-      { timeout: 8000 }
-    );
     interaction = {
+      salesModuleAvailable: salesNavigationVisible,
       salesRequestsBeforeOpeningSales: initialSales,
       salesRequestsAfterOpeningSales: salesAfterClick,
       dashboardFinanceSummaryRequestsAtStart: initialSalesSummary,
       salesSummaryRequestsAfterOpeningSales: salesSummaryAfterClick,
+      pdfModuleAvailable: pdfNavigationVisible,
       pdfModuleLoadedAtStart: pdfLoadedAtStart,
-      pdfModuleLoadedAfterOpeningPreview: true
+      pdfModuleLoadedAfterOpeningPreview
     };
   }
 

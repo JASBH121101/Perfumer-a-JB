@@ -1,9 +1,10 @@
 function initializeAdminNavigation() {
   const dashboard = document.querySelector("#dashboard");
   const navigation = document.querySelector(".admin-nav");
-  if (!dashboard || !navigation || navigation.dataset.initialized === "true") return;
+  if (!dashboard || !navigation) return false;
+  if (navigation.dataset.initialized === "true") return true;
 
-  const modules = new Set(["home", "catalog", "sales", "expenses", "credits", "pdf", "settings"]);
+  const modules = new Set(["home", "catalog", "sales", "orders", "expenses", "credits", "pdf", "settings"]);
   const panels = [...dashboard.querySelectorAll("[data-admin-panel]")];
   const controls = [...dashboard.querySelectorAll("[data-admin-nav]")];
   const navigationControls = [...navigation.querySelectorAll("[data-admin-nav]")];
@@ -96,6 +97,19 @@ function initializeAdminNavigation() {
   activate(moduleFromLocation(), { scrollToTop: false });
   window.addEventListener("popstate", syncFromLocation);
   window.addEventListener("hashchange", syncFromLocation);
+  return true;
 }
 
-initializeAdminNavigation();
+function bootAdminNavigation() {
+  if (initializeAdminNavigation()) return;
+  const observer = new MutationObserver(() => {
+    if (initializeAdminNavigation()) observer.disconnect();
+  });
+  observer.observe(document.documentElement, { childList: true, subtree: true });
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", bootAdminNavigation, { once: true });
+} else {
+  bootAdminNavigation();
+}
