@@ -4,7 +4,13 @@ import { readFileSync } from "node:fs";
 
 const migration = readFileSync(new URL("../migrations/0004_inventory_stock_movements.sql", import.meta.url), "utf8");
 const integrityMigration = readFileSync(new URL("../migrations/0011_inventory_movement_integrity.sql", import.meta.url), "utf8");
-const repository = readFileSync(new URL("../src/platform/postgres-catalog-repository.mjs", import.meta.url), "utf8");
+const repository = [
+  "postgres-catalog-repository.mjs",
+  "postgres-catalog-operations.mjs",
+  "postgres-sales-operations.mjs",
+  "postgres-procurement-operations.mjs",
+  "postgres-inventory-operations.mjs",
+].map(name => readFileSync(new URL("../src/platform/" + name, import.meta.url), "utf8")).join("\n");
 const worker = readFileSync(new URL("../src/worker/index.mjs", import.meta.url), "utf8");
 const adminHtml = readFileSync(new URL("../public/admin/index.html", import.meta.url), "utf8");
 const adminJs = readFileSync(new URL("../public/assets/admin-v2.js", import.meta.url), "utf8");
