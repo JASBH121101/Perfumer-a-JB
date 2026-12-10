@@ -3,6 +3,10 @@ import {
   validateNexoraPerfumeryProduct,
 } from "./nexora/index.mjs";
 import {
+  inferCatalogDepartmentId,
+  normalizeCatalogDepartmentId,
+} from "../domain/catalog-departments.mjs";
+import {
   createProductTemplateRegistry,
   GENERAL_PRODUCT_TEMPLATE_DEFINITION,
   validateProductTemplateAttributes,
@@ -570,11 +574,17 @@ export function prepareAdminCategory(input, { categories = [], existingCategory 
     : GENERAL_PRODUCT_TEMPLATE_DEFINITION.id;
   const templateId = String(input.templateId ?? existingCategory?.templateId ?? inferredTemplateId).trim();
   if (!/^[a-z][a-z0-9-]{1,79}$/u.test(templateId)) throw new TypeError("templateId has an invalid format");
+  const departmentId = inferCatalogDepartmentId({
+    departmentId: input.departmentId !== undefined ? input.departmentId : existingCategory?.departmentId,
+    templateId,
+  });
+  normalizeCatalogDepartmentId(departmentId);
   return {
     id,
     name,
     slug,
     templateId,
+    departmentId,
     isActive: input.isActive === undefined ? (existingCategory?.isActive ?? true) : Boolean(input.isActive),
     sortOrder: Number.isInteger(input.sortOrder) && input.sortOrder >= 0
       ? input.sortOrder : (existingCategory?.sortOrder ?? categories.length),
