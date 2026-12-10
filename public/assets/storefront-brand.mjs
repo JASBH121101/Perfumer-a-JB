@@ -30,7 +30,7 @@ export function normalizeStorefrontBrand(input = {}) {
   }
   const defaults = DEFAULT_STOREFRONT_BRAND;
   return Object.freeze({
-    name: cleanText(input.name, defaults.name, 60),
+    name: cleanText(input.name, defaults.name, 60) || defaults.name,
     shortName: cleanText(input.shortName, defaults.shortName, 24) || defaults.shortName,
     tagline: cleanText(input.tagline, defaults.tagline, 100) || defaults.tagline,
     description: cleanText(input.description, defaults.description, 180) || defaults.description,
