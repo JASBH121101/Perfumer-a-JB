@@ -40,6 +40,7 @@ test("department migration is additive and never guesses a department for generi
     "utf8",
   );
   assert.match(migration, /ADD COLUMN IF NOT EXISTS department_id TEXT/u);
+  assert.match(migration, /DO \\$\\$[\\s\\S]*END;\\s*\\$\\$;/u);
   assert.match(migration, /department_id IS NULL OR department_id IN \('beauty', 'fashion', 'lifestyle'\)/u);
   assert.match(migration, /template_id IN \('perfumes', 'body-mist', 'sets', 'decants'\)/u);
   assert.doesNotMatch(migration, /template_id\s*=\s*'general-products'/u);
