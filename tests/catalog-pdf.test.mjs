@@ -324,7 +324,7 @@ test("public storefront uses the approved full MAISON JB lockup without cropping
   const hero = readFileSync(new URL("../public/assets/maison-jb-logo-principal-borgona.svg", import.meta.url), "utf8");
   const styles = readFileSync(new URL("../public/assets/styles.css", import.meta.url), "utf8");
   assert.match(storefront, /<section class="hero hero-image hero-brand"/u);
-  assert.ok(storefront.includes('src="./assets/maison-jb-logo-principal-borgona.svg"'));
+  assert.ok(storefront.includes('src="./assets/maison-jb-logo-principal-borgona.svg?v=20261210-maison-jb-master-svg-v1"'));
   assert.ok(storefront.includes('alt="MAISON JB. Tu estilo, tu esencia."'));
   assert.ok(storefront.includes('width="4572" height="3308"'));
   assert.ok(hero.includes('viewBox="0 0 4572 3308"'));
@@ -376,7 +376,7 @@ test("primary MAISON JB vector asset preserves the approved lockup and brand pal
 
 test("Admin PDF export uses the approved MAISON JB master lockup as its full-page cover", () => {
   const admin = readFileSync(new URL("../public/assets/admin-v2.js", import.meta.url), "utf8");
-  assert.match(admin, /coverImageUrl: new URL\("\/assets\/maison-jb-logo-principal-borgona\.svg"/u);
+  assert.match(admin, /coverImageUrl: new URL\("\/assets\/maison-jb-logo-principal-borgona\.svg\?v=20261210-maison-jb-master-svg-v1"/u);
 });
 
 test("public metadata describes the general JB store without limiting it to fragrances", () => {
