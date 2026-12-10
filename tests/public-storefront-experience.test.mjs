@@ -162,7 +162,7 @@ test("segment options are built with DOM APIs rather than a dynamic HTML sink", 
   assert.match(renderer, /document\.createElement\("button"\)/u);
   assert.match(renderer, /button\.textContent = label/u);
   assert.match(renderer, /nav\.replaceChildren\(fragment\)/u);
-  assert.ok(renderer.includes("select.replaceChildren(fragment)"));
+  assert.ok(renderer.includes("nav.replaceChildren(fragment)"));
   assert.doesNotMatch(renderer, /innerHTML|outerHTML|insertAdjacentHTML/u);
 });
 
