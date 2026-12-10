@@ -11,12 +11,11 @@ export function readShopifyCatalogRoute(search = "") {
   if (requestedCollection.startsWith("category:")) {
     category = requestedCollection.slice("category:".length);
     segment = "";
-  } else if (requestedCollection && ROUTE_COLLECTION_PATTERN.test(requestedCollection) &&
-      !requestedCollection.startsWith("category:") && !requestedCollection.startsWith("curated:")) {
-    segment = requestedCollection;
-  } else if (requestedCollection.startsWith("curated:") && !ROUTE_COLLECTION_PATTERN.test(requestedCollection)) {
-    // Invalid curated collection references are retained only as inert text and rejected by the API.
+  } else if (requestedCollection.startsWith("curated:")) {
+    // Curated collection IDs are resolved server-side against the owner's allowlisted collection definitions.
     segment = "";
+  } else if (requestedCollection && ROUTE_COLLECTION_PATTERN.test(requestedCollection)) {
+    segment = requestedCollection;
   }
 
   const pageValue = Number(params.get("page"));
