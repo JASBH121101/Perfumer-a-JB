@@ -864,6 +864,7 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
             name: String(category.name ?? ""),
             slug: category.slug || String(category.name ?? "").normalize("NFD").replace(/[\u0300-\u036f]/gu, "").toLowerCase().replace(/[^a-z0-9]+/gu, "-").replace(/^-+|-+$/gu, ""),
             departmentId: category.departmentId ?? null,
+            templateId: category.templateId ?? category.template_id ?? null,
             sortOrder: Number.isInteger(category.sortOrder) ? category.sortOrder : 0,
           }))
           .sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name, "es"));
@@ -875,6 +876,21 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
         const categoryFilter = String(filters.category ?? "").trim();
         const categoryLookup = availableCategories.find(category =>
           category.slug === categoryFilter || category.id === categoryFilter);
+        const templateTypeLabels = Object.freeze({
+          perfumes: "Fragancias / Perfumes",
+          "body-mist": "Body mist",
+          sets: "Sets",
+          decants: "Decants",
+          "general-products": "Productos generales",
+        });
+        const availableProductTypes = (page.productTypes ?? []).map(item => {
+          const template = productTemplates.find(candidate => String(candidate.id) === String(item.id));
+          return {
+            id: String(item.id),
+            label: templateTypeLabels[item.id] || String(template?.name ?? item.id).trim(),
+            count: Number(item.count ?? 0),
+          };
+        }).filter(item => item.id && item.label && item.count > 0);
         const projectedProducts = page.products.map(product => getPublicProductDetail({
           products: [product],
           categories,
@@ -903,6 +919,10 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
           categories: availableCategories,
           departments: availableDepartments,
           selectedDepartment: selectedDepartment?.id ?? "",
+          productTypes: availableProductTypes,
+          selectedProductType: page.selectedProductType ?? "",
+          classifications: page.classifications ?? [],
+          selectedClassification: page.selectedClassification ?? "",
           segments: page.segments,
           collections: [
             ...buildCatalogCollectionIndex({ categories: availableCategories, segments: page.segments, products: projectedProducts }),
