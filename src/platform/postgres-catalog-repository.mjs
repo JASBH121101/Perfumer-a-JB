@@ -410,27 +410,42 @@ export class PostgresCatalogRepository {
       }
     }
 
+    // Facets are scoped by the opposite selected axis: choosing a product
+    // type narrows classification choices, and choosing a classification
+    // narrows product-type choices. This prevents dead-end filter options.
+    let productTypeFacetScope = categoryScope;
+    const productTypeFacetValues = [...categoryValues];
+    if (classificationFilter) {
+      productTypeFacetScope += " AND " + PUBLIC_CLASSIFICATION_SQL + " = ?";
+      productTypeFacetValues.push(classificationFilter);
+    }
     const productTypeRows = await this.queryAll(`
       SELECT p.template_category_id AS product_type_id,
         COUNT(DISTINCT p.id)::integer AS count
       FROM products p
-      WHERE ${categoryScope}
+      WHERE ${productTypeFacetScope}
       GROUP BY p.template_category_id
-    `, categoryValues);
+    `, productTypeFacetValues);
     const productTypes = productTypeRows
       .filter(row => String(row.product_type_id ?? "").trim())
       .map(row => ({ id: String(row.product_type_id), count: Number(row.count ?? 0) }))
       .filter(item => item.count > 0)
       .sort((a, b) => a.id.localeCompare(b.id, "es"));
 
+    let classificationFacetScope = categoryScope;
+    const classificationFacetValues = [...categoryValues];
+    if (productTypeFilter) {
+      classificationFacetScope += " AND p.template_category_id = ?";
+      classificationFacetValues.push(productTypeFilter);
+    }
     const classificationRows = await this.queryAll(`
       SELECT COALESCE(p.attributes_json::jsonb ->> 'classification', '') AS classification,
         COUNT(DISTINCT p.id)::integer AS count
       FROM products p
-      WHERE ${categoryScope}
+      WHERE ${classificationFacetScope}
         AND ${PUBLIC_CLASSIFICATION_SQL} IN ('inspiracion', 'original', 'generico')
       GROUP BY 1
-    `, categoryValues);
+    `, classificationFacetValues);
     const classificationMap = new Map();
     for (const row of classificationRows) {
       const id = normalizeCatalogText(row.classification);
