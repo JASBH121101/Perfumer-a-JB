@@ -132,7 +132,7 @@ test("Postgres public catalog combines product type and commercial classificatio
   assert.equal(result.selectedClassification, "classification:inspiracion");
   const countCall = database.calls.find(call => call.kind === "first" && call.sql.includes("COUNT(*)"));
   assert.match(countCall.sql, /p\.template_category_id = \?/u);
-  assert.match(countCall.sql, /classification.*classification:inspiracion/u);
+  assert.match(countCall.sql, /attributes_json::jsonb ->> 'classification'/u);
   assert.deepEqual(countCall.values, ["perfumes", "classification:inspiracion"]);
 });
 
