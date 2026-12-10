@@ -228,9 +228,9 @@ test("PDF groups inspiration fragrances in a dedicated JB collection without dup
       { id: "b", name: "Inspiración Nocturna", status: "published", productType: "perfume", attributes: { classification: "Inspiración", inspiredBy: "Night", availability: "on_order" } },
     ],
   });
-  assert.match(html, /Esencias de Inspiración JB/u);
+  assert.match(html, /Esencias de Inspiración MAISON JB/u);
   assert.match(html, /2 fragancias de inspiración/u);
-  assert.ok(html.indexOf("Original Clásico") < html.indexOf("Esencias de Inspiración JB"));
+  assert.ok(html.indexOf("Original Clásico") < html.indexOf("Esencias de Inspiración MAISON JB"));
   assert.equal((html.match(/Inspiración Ámbar/g) || []).length, 1);
   assert.equal((html.match(/Inspiración Nocturna/g) || []).length, 1);
   assert.match(html, /class="availability available">Disponible/u);
@@ -538,4 +538,17 @@ test("PDF keeps legacy single-field fragrance notes readable", () => {
     }],
   });
   assert.ok(html.includes("Bergamota · Jazmín · Vainilla"));
+});
+
+
+test("PDF defaults to MAISON JB and preserves complete cover artwork", () => {
+  const html = buildCatalogPdfHtml({
+    products: [products[0]],
+    coverImageUrl: "https://site.example.test/assets/pdf-cover-jb.avif",
+  });
+  assert.match(html, /MAISON JB — Catálogo/u);
+  assert.match(html, /alt="Emblema MAISON JB"/u);
+  assert.match(html, /background:#5A0D1C/u);
+  assert.match(html, /object-fit:contain/u);
+  assert.match(html, /Esencias de Inspiración MAISON JB/u) === false;
 });
