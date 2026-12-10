@@ -935,3 +935,54 @@ La certificación ejecutada usó JB Expert QA/Playwright con Chromium en preview
 
 - Smoke adicional de publicación, catálogo y entrega de imagen R2: run [48445645361](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48445645361), **SUCCESS**. El dominio de producción y el deployment específico devolvieron HTTP 200; se descargó una imagen real desde `/media/products/…` con content-type de imagen.
 - Limpieza de integración: PR antiguas de los Bloques 3–14 (#231, #232, #234, #236, #237, #239, #240–#251 excepto #252/#253) cerradas como supersedidas por #252; cada una conserva comentario con la razón. Los PR #252 y #253 están fusionados.
+
+
+---
+
+## CHECKPOINT — MAISON JB + FICHA DE PRODUCTO (10 diciembre 2026)
+
+**Rama:** `feature/maison-jb-brand-and-detail-skeleton`  
+**Base:** `main` (sin modificaciones directas).  
+**Estado:** implementación parcial; certificación pendiente. No fusionado ni desplegado.
+
+### Frente A — Rebranding MAISON JB
+- Nombre aprobado: **MAISON JB**.
+- Eslogan: **Tu estilo, tu esencia.**
+- Paleta aprobada: borgoña `#5A0D1C`, oro `#D4AF37`, marfil `#F6F2E9`, carbón `#1E1E1E`.
+- Se actualizan los valores predeterminados del módulo de identidad público y el módulo de dominio.
+- Se actualizan metadatos SEO/Open Graph/Twitter y la identidad inicial del catálogo.
+- Se aplican variables y estilos de marca a encabezado, hero, botones y estados de detalle.
+- La salida PDF adopta MAISON JB como nombre predeterminado y en la colección de inspiración.
+- **Pendiente de completar:** integrar el archivo maestro de logotipo aprobado `Maison_JB_Logotipo_Principal_Borgona.png` como portada PDF y recurso del catálogo en su calidad original. El asset binario aún no está incorporado a esta rama; no declarar este punto como terminado.
+
+### Frente B — Skeleton y protección de fichas
+- Causa observada: `showDetail()` conserva el DOM anterior mientras espera la consulta del siguiente producto.
+- Se añade un skeleton accesible al iniciar cada render de detalle.
+- Se añade un identificador de solicitud en `product-detail-page.mjs`; las respuestas antiguas y sus errores se descartan si ya existe una solicitud más reciente.
+- Se añade un token de navegación en `store.js` para impedir que una navegación anterior restaure scroll o marque como actual un producto distinto.
+- El fallo de carga muestra un estado de error y un enlace para volver al catálogo.
+- CSS responsive para escritorio/móvil y respeto a `prefers-reduced-motion`.
+
+### Archivos modificados hasta este checkpoint
+- `public/assets/storefront-brand.mjs`
+- `src/domain/storefront-brand.mjs`
+- `public/index.html`
+- `public/assets/styles.css`
+- `public/assets/product-detail-page.mjs`
+- `public/assets/store.js`
+- `public/assets/catalog-pdf.js`
+
+### Criterios de aceptación y certificación pendientes
+1. Born in Roma → volver → Invictus: no se muestra ningún dato ni imagen anterior durante la carga.
+2. Dos respuestas asíncronas fuera de orden: solo se muestra la correspondiente a la última selección.
+3. Error de red/API: se muestra el estado de error sin conservar datos anteriores y se permite volver al catálogo.
+4. Historial Back/Forward y restauración de scroll permanecen correctos.
+5. Identidad MAISON JB consistente en móvil/escritorio, metadatos y PDF.
+6. Portada PDF y catálogo web usan el logotipo principal aprobado, sin recomprimir ni degradar el PNG original.
+7. `npm test`, build/auditorías existentes y QA visual Playwright + Chromium pasan.
+
+### Estado de pruebas
+- No se declara certificación todavía.
+- Pendiente ejecutar suite completa y QA visual real en Chromium.
+- Pendiente comprobar disponibilidad de dependencias y workflow de JB Expert QA en esta rama.
+- No se han realizado cambios en producción, Neon, Cloudflare, secretos ni integraciones.
