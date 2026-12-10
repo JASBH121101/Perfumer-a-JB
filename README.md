@@ -1,5 +1,21 @@
 # MAISON JB
 
+## CHECKPOINT — LIMPIEZA DE CÓDIGO — COMPRAS Y PROVEEDORES — 2026-12-10 (UTC)
+
+**Estado:** Implementación aislada en `refactor/code-quality-procurement-application-main-20261210`; certificación integral pendiente.
+
+- Se extraen 302 líneas de operaciones de proveedores, órdenes de compra, recepción y abonos desde `catalog-application.mjs` a `catalog-application-procurement.mjs`.
+- `createCatalogApplication` conserva su contrato público y compone el módulo por inyección explícita de dependencias.
+- Se preservan validaciones, cálculos monetarios, snapshots de tasa, reloj/IDs inyectables y errores de conflicto.
+- `catalog-application.mjs` pasa de 1.433 a 1.142 líneas (−291 líneas netas; 20,3 %). El nuevo módulo contiene 319 líneas incluyendo fábrica y documentación.
+- Las pruebas existentes de `procurement-application.test.mjs` siguen cubriendo compras, reservas, recepción, abonos, conversión de moneda y conflictos atómicos.
+
+**Guardrails:** sin cambios en Worker, UI, catálogo público, Neon, migraciones, inventario, R2, secretos o bindings. Sin despliegue Pages/Worker y sin escrituras productivas.
+
+**Cierre:** pendiente de suite completa, JB Expert QA y pruebas de compras/proveedores en SUCCESS. No fusionar ni publicar hasta certificar.
+
+---
+
 ## POLÍTICA DE PUBLICACIÓN — 2026-12-10
 
 - **Cloudflare Pages:** publicación automática de producción habilitada para `main`; `preview_deployment_setting=none` mantiene desactivadas las previews.
