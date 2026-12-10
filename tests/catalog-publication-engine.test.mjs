@@ -202,5 +202,15 @@ test("public catalogue filters all paginated products by resolved availability a
   assert.deepEqual(onOrder.products.map(product => product.id), ["on-order"]);
   assert.equal(onOrder.total, 1);
 
-  assert.throws(() => buildPublicCatalog({ products, categories, filters: { availability: "out_of_stock" } }), /Availability filter/u);
+  const outOfStockProduct = {
+    id: "out-of-stock", slug: "out-of-stock", name: "Fragancia agotada", categoryId: "perfumes",
+    catalogCategoryId: "cat-1", productType: "perfume", status: "published", stockQuantity: 0,
+    attributes: { brand: "JB", availabilityMode: "manual", availability: "out_of_stock" },
+    prices: { NIO: 850 }, images: [], tags: [],
+  };
+  const outOfStock = buildPublicCatalog({
+    products: [...products, outOfStockProduct], categories, filters: { availability: "out_of_stock" },
+  });
+  assert.deepEqual(outOfStock.products.map(product => product.id), ["out-of-stock"]);
+  assert.equal(outOfStock.total, 1);
 });
