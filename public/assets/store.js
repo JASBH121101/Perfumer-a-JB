@@ -467,6 +467,7 @@ async function loadCatalog({ preserveHistoryScroll = false } = {}) {
   if (state.query) params.set("q", state.query);
   if (state.category) params.set("category", state.category);
   if (state.segment) params.set("segment", state.segment);
+  if (state.productType) params.set("productType", state.productType);
   if (state.department) params.set("department", state.department);
   if (state.collection.startsWith("curated:")) params.set("collection", state.collection);
   if (state.availability) params.set("availability", state.availability);
