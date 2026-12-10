@@ -34,6 +34,12 @@ function publicCommercialClassification(product) {
   return null;
 }
 
+function publicCommercialFamily(product) {
+  const label = String(product?.attributes?.commercialFamily ?? "").trim();
+  const slug = slugify(label);
+  return slug ? { id: "family:" + slug, label } : null;
+}
+
 function publicCommercialSegment(product) {
   const attributes = product?.attributes || {};
   const classification = String(attributes.classification ?? "").trim();
@@ -277,10 +283,12 @@ export function buildPublicCatalog({
   const segmentFilter = String(filters.segment ?? "").trim();
   const productTypeFilter = String(filters.productType ?? "").trim();
   const classificationFilter = String(filters.classification ?? "").trim();
+  const familyFilter = String(filters.family ?? "").trim();
   const availabilityFilter = String(filters.availability ?? "").trim();
   if (segmentFilter.length > 100) throw new TypeError("Segment filter must contain at most 100 characters");
   if (productTypeFilter.length > 100) throw new TypeError("Product type filter must contain at most 100 characters");
   if (classificationFilter.length > 100) throw new TypeError("Classification filter must contain at most 100 characters");
+  if (familyFilter.length > 100) throw new TypeError("Family filter must contain at most 100 characters");
   if (availabilityFilter && !["available", "on_order"].includes(availabilityFilter)) {
     throw new TypeError("Availability filter must be available or on_order");
   }
@@ -352,6 +360,19 @@ export function buildPublicCatalog({
   const selectedClassification = availableClassifications.some(item => item.id === classificationFilter)
     ? classificationFilter : "";
 
+  const familyCounts = new Map();
+  for (const product of categoryProducts) {
+    const family = publicCommercialFamily(product);
+    if (!family) continue;
+    const current = familyCounts.get(family.id);
+    if (current) current.count += 1;
+    else familyCounts.set(family.id, { ...family, count: 1 });
+  }
+  const availableFamilies = [...familyCounts.values()]
+    .sort((a, b) => a.label.localeCompare(b.label, "es", { sensitivity: "base" }));
+  const selectedFamily = availableFamilies.some(item => item.id === familyFilter)
+    ? familyFilter : "";
+
   // Legacy segments remain in the response for older collection URLs only.
   const segmentCounts = new Map();
   for (const product of categoryProducts) {
@@ -370,6 +391,7 @@ export function buildPublicCatalog({
     if (selectedSegment && publicCommercialSegment(product)?.id !== selectedSegment) return false;
     if (selectedProductType && templateIdFor(product) !== selectedProductType) return false;
     if (selectedClassification && publicCommercialClassification(product)?.id !== selectedClassification) return false;
+    if (selectedFamily && publicCommercialFamily(product)?.id !== selectedFamily) return false;
     if (availabilityFilter && product.availability !== availabilityFilter) return false;
     if (!normalizedQuery) return true;
     const sourceProduct = products.find(item => String(item.id) === String(product.id));
@@ -403,6 +425,8 @@ export function buildPublicCatalog({
     selectedProductType,
     classifications: availableClassifications,
     selectedClassification,
+    families: availableFamilies,
+    selectedFamily,
     segments: availableSegments,
     collections: buildCatalogCollectionIndex({ categories: availableCategories, segments: availableSegments, products: projected }),
     search: query,
