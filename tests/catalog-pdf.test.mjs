@@ -326,12 +326,12 @@ test("public storefront uses the approved full MAISON JB lockup without cropping
   assert.match(storefront, /<section class="hero hero-image hero-brand"/u);
   assert.ok(storefront.includes('src="./assets/maison-jb-logo-principal-borgona.svg"'));
   assert.ok(storefront.includes('alt="MAISON JB. Tu estilo, tu esencia."'));
-  assert.ok(storefront.includes('width="2200" height="1592"'));
-  assert.ok(hero.includes('viewBox="0 0 2200 1592"'));
-  assert.match(hero, /<title[^>]*>MAISON JB — Tu estilo, tu esencia\.<\/title>/u);
+  assert.ok(storefront.includes('width="4572" height="3308"'));
+  assert.ok(hero.includes('viewBox="0 0 4572 3308"'));
+  assert.match(hero, /<title[^>]*>Maison JB - fondo borgoña<\/title>/u);
   assert.ok(hero.includes('fill="#5A0D1C"'));
   assert.ok(hero.includes('fill="#D4AF37"'));
-  assert.match(styles, /\.hero\.hero-image\.hero-brand\{[^}]*aspect-ratio:2200\/1592/u);
+  assert.match(styles, /\.hero\.hero-image\.hero-brand\{[^}]*aspect-ratio:4572\/3308/u);
   assert.match(styles, /\.hero\.hero-image\.hero-brand \.hero-image-art\{[^}]*object-fit:contain/u);
   assert.match(styles, /@media\(max-width:650px\)\{\.hero\.hero-image\.hero-brand\{aspect-ratio:auto/u);
   assert.doesNotMatch(storefront, /hero-image-hotspot|hero-buttons\.css/u);
@@ -345,7 +345,7 @@ test("public catalog keeps its order action and advisor access without hero CTAs
   const advisor = readFileSync(new URL("../public/assets/advisor-ui.js", import.meta.url), "utf8");
   const admin = readFileSync(new URL("../public/admin/index.html", import.meta.url), "utf8");
   assert.match(storefront, /class="hero hero-image(?: hero-brand)?"/u);
-  assert.ok(storefront.includes('width="2200" height="1592"'));
+  assert.ok(storefront.includes('width="4572" height="3308"'));
   assert.ok(storefront.includes('id="open-order-dialog"'));
   assert.ok(storefront.includes('id="advisor-fab"'));
   assert.ok(storefront.includes('<dialog id="advisor-dialog"'));
@@ -365,9 +365,9 @@ test("PDF cover remains a valid optimized AVIF asset", () => {
 
 test("primary MAISON JB vector asset preserves the approved lockup and brand palette", () => {
   const hero = readFileSync(new URL("../public/assets/maison-jb-logo-principal-borgona.svg", import.meta.url), "utf8");
-  assert.match(hero, /width="2200" height="1592"/u);
-  assert.match(hero, /viewBox="0 0 2200 1592"/u);
-  assert.match(hero, /<title[^>]*>MAISON JB — Tu estilo, tu esencia\.<\/title>/u);
+  assert.match(hero, /width="4572" height="3308"/u);
+  assert.match(hero, /viewBox="0 0 4572 3308"/u);
+  assert.match(hero, /<title[^>]*>Maison JB - fondo borgoña<\/title>/u);
   assert.match(hero, /fill="#5A0D1C"/u);
   assert.match(hero, /fill="#D4AF37"/u);
   assert.match(hero, /fill-rule="evenodd"/u);
