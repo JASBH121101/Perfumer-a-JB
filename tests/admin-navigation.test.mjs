@@ -33,7 +33,7 @@ test("Admin exposes eight navigation controls and matching labelled regions", ()
   assert.match(html, /aria-label="Secciones de administración"/);
   assert.match(html, /id="admin-panel-home"[^>]*data-admin-panel="home"[^>]*role="region" aria-labelledby="admin-nav-home"/u);
   for (const module of modules) assert.match(html, new RegExp(`data-admin-panel="${module}"[^>]*role="region" aria-labelledby="admin-nav-${module}"`));
-  assert.match(html, /admin-navigation\.js\?v=20261209-block14-nav-init-v1/);
+  assert.match(html, /admin-navigation\.js\?v=20261210-mobile-drawer-v1/);
   assert.equal((html.match(/admin-navigation\.js/g) || []).length, 1);
   assert.match(html, /styles\.css\?v=\d{8}-[a-z0-9-]+/u);
 });
@@ -92,6 +92,14 @@ test("Credits directory is linked to navigation and the dashboard without fabric
   assert.match(html, /No se enviarán mensajes por WhatsApp desde este módulo/u);
   const creditsPanel = html.slice(html.indexOf('id="admin-panel-credits"'), html.indexOf('id="admin-panel-pdf"'));
   assert.doesNotMatch(creditsPanel, /wa\.me|data-whatsapp|whatsapp-button/iu);
+});
+
+test("Admin mobile navigation exposes a named drawer trigger and close control", () => {
+  assert.match(html, /id="admin-menu-toggle"[^>]*aria-expanded="false"[^>]*aria-controls="admin-nav"/u);
+  assert.match(html, /id="admin-nav-backdrop"[^>]*aria-label="Cerrar menú de administración"/u);
+  assert.match(navigationScript, /menuToggle\.setAttribute\("aria-expanded"/u);
+  assert.match(navigationScript, /navigation\.inert = mobile && !open/u);
+  assert.match(navigationScript, /event\.key === "Escape"/u);
 });
 
 test("Navigation switches panels and communicates the active section", () => {
