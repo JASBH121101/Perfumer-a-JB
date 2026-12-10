@@ -9,6 +9,7 @@ import {
   createAdminProduct,
   deleteAdminProduct,
   updateAdminCategoryStatus,
+  updateAdminCategoryDepartment,
   updateAdminProduct,
 } from "../engines/admin-engine.mjs";
 import {
@@ -811,6 +812,10 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
 
     async setCategoryActive(categoryId, isActive) {
       return updateAdminCategoryStatus({ repository, categoryId, isActive });
+    },
+
+    async setCategoryDepartment(categoryId, departmentId) {
+      return updateAdminCategoryDepartment({ repository, categoryId, departmentId });
     },
 
     async getPublicCatalog({ filters = {}, locale = "es", pageSize = 12 } = {}) {
