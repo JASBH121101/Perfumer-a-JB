@@ -365,7 +365,7 @@ test("PDF cover remains a valid optimized AVIF asset", () => {
 
 test("primary MAISON JB vector asset preserves the approved lockup and brand palette", () => {
   const hero = readFileSync(new URL("../public/assets/maison-jb-logo-principal-borgona.svg", import.meta.url), "utf8");
-  assert.match(hero, /width="4572" height="3308"/u);
+  assert.match(hero, /width="4572px" height="3308px"/u);
   assert.match(hero, /viewBox="0 0 4572 3308"/u);
   assert.match(hero, /<title[^>]*>Maison JB - fondo borgoña<\/title>/u);
   assert.match(hero, /fill="#5A0D1C"/u);
