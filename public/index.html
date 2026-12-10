@@ -53,9 +53,13 @@
       <div class="section-heading catalog-section-heading"><h2 data-brand-catalog-title>Catálogo</h2><p id="catalog-count" class="muted" aria-live="polite">Cargando productos…</p></div>
       <div class="catalog-tools">
         <label class="search-wrap"><span aria-hidden="true">⌕</span><input id="search" type="search" maxlength="100" placeholder="Buscar productos" aria-label="Buscar productos"></label>
+        <label id="product-type-filter-wrap" class="filter-select-wrap" hidden>
+          <span class="sr-only">Tipo de producto</span>
+          <select id="product-type-filter" aria-label="Filtrar por tipo de producto"><option value="">Todos los tipos</option></select>
+        </label>
         <label id="segment-filter-wrap" class="filter-select-wrap" hidden>
-          <span class="sr-only">Tipo</span>
-          <select id="segment-filter" aria-label="Filtrar por tipo"><option value="">Todos los tipos</option></select>
+          <span class="sr-only">Clasificación comercial</span>
+          <select id="segment-filter" aria-label="Filtrar por clasificación comercial"><option value="">Todas las clasificaciones</option></select>
         </label>
         <label id="category-filter-wrap" class="filter-select-wrap" hidden>
           <span class="sr-only">Categoría</span>
