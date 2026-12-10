@@ -378,3 +378,49 @@ test("template-private fields cannot be exposed or searched through duplicate cu
   });
   assert.equal(privateSearch.total, 0);
 });
+
+
+test("product type and commercial classification are independent public facets", () => {
+  const inspiredPerfume = {
+    ...products[0],
+    id: "type-inspired-perfume",
+    productType: "perfume",
+    attributes: { ...products[0].attributes, classification: "Inspiración" },
+  };
+  const originalMist = {
+    ...products[1],
+    id: "type-original-mist",
+    productType: "body_mist",
+    attributes: { ...products[1].attributes, classification: "Original" },
+  };
+  const originalSet = {
+    ...products[1],
+    id: "type-original-set",
+    productType: "perfume_set",
+    attributes: { ...products[1].attributes, classification: "Original" },
+  };
+  const records = [inspiredPerfume, originalMist, originalSet];
+  const all = buildPublicCatalog({ products: records, categories });
+  assert.deepEqual(all.productTypes, [
+    { id: "body_mist", label: "Body mist", count: 1 },
+    { id: "perfume", label: "Perfumes / Fragancias", count: 1 },
+    { id: "perfume_set", label: "Sets", count: 1 },
+  ]);
+  assert.deepEqual(all.segments.map(item => item.label), ["Inspiraciones", "Originales"]);
+  const combined = buildPublicCatalog({
+    products: records,
+    categories,
+    filters: { productType: "body_mist", segment: "classification:original" },
+  });
+  assert.equal(combined.total, 1);
+  assert.equal(combined.products[0].id, "type-original-mist");
+  assert.equal(combined.selectedProductType, "body_mist");
+  assert.equal(combined.selectedSegment, "classification:original");
+  const stale = buildPublicCatalog({
+    products: records,
+    categories,
+    filters: { productType: "decant" },
+  });
+  assert.equal(stale.selectedProductType, "");
+  assert.equal(stale.total, 3);
+});
