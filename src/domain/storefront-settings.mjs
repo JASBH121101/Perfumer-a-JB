@@ -34,7 +34,7 @@ function normalizeCuratedCollections(value) {
   return value.map((item, index) => {
     if (!item || typeof item !== "object" || Array.isArray(item)) throw new TypeError("La colección " + (index + 1) + " no es válida");
     const id = String(item.id ?? "").trim().toLowerCase();
-    const name = String(item.name ?? "").trim().replace(/\\s+/gu, " ");
+    const name = String(item.name ?? "").trim().replace(/\s+/gu, " ");
     if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/u.test(id) || id.length > 40) throw new TypeError("El identificador de la colección no es válido");
     if (ids.has(id)) throw new TypeError("No se permiten identificadores de colección duplicados");
     ids.add(id);
