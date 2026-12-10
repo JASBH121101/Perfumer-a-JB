@@ -63,7 +63,7 @@ test("Supplier payments update the payable balance and retain a dated payment le
 });
 
 test("Inventory intelligence combines recent physical sales and excludes historical sales", () => {
-  assert.match(repository, /async getInventoryIntelligence/u);
+  assert.match(repository, /async function getInventoryIntelligence/u);
   assert.match(repository, /o\.is_historical = 0/u);
   assert.match(repository, /units_30d/u);
   assert.match(repository, /coverageDays/u);
