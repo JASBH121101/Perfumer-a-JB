@@ -33,16 +33,19 @@ function publicCommercialSegment(product) {
   const commercialFamily = String(attributes.commercialFamily ?? "").trim();
   const normalizedClassification = normalizeText(classification);
 
-  // Keep the commercial classification independent from the olfactory family.
-  if (normalizedClassification) {
-    const label = normalizedClassification === "inspiracion" ? "Inspiraciones"
-      : normalizedClassification === "original" ? "Originales"
-      : normalizedClassification === "generico" ? "Genéricos"
-      : classification;
-    return { id: "classification:" + slugify(normalizedClassification), label };
+  if (normalizedClassification === "inspiracion") {
+    return { id: "classification:inspiracion", label: "Inspiraciones" };
   }
-  if (commercialFamily) return { id: "family:" + slugify(commercialFamily), label: commercialFamily };
-  return null;
+  // Preserve existing family/segment navigation for legacy links; the new
+  // classification facets are calculated independently in buildPublicCatalog.
+  if (commercialFamily) {
+    return { id: "family:" + slugify(commercialFamily), label: commercialFamily };
+  }
+  if (!classification) return null;
+  const label = normalizedClassification === "original" ? "Originales"
+    : normalizedClassification === "generico" ? "Genéricos"
+    : classification;
+  return { id: "classification:" + slugify(classification), label };
 }
 
 const PRODUCT_TEMPLATE_LABELS = Object.freeze({
