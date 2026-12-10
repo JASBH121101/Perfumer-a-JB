@@ -390,12 +390,14 @@ test("product type and commercial classification are independent public facets",
   const originalMist = {
     ...products[1],
     id: "type-original-mist",
+    categoryId: "body-mist",
     productType: "body_mist",
     attributes: { ...products[1].attributes, classification: "Original" },
   };
   const originalSet = {
     ...products[1],
     id: "type-original-set",
+    categoryId: "sets",
     productType: "perfume_set",
     attributes: { ...products[1].attributes, classification: "Original" },
   };
