@@ -11,11 +11,15 @@ test("public storefront exposes department and collection navigation landmarks",
   assert.ok(html.includes('id="department-navigation"'));
   assert.ok(html.includes('id="product-type-navigation"'));
   assert.ok(html.includes('id="classification-navigation"'));
+  assert.ok(html.includes('id="family-navigation"'));
   assert.ok(html.includes('id="collection-navigation"'));
   assert.match(store, /function renderDepartmentNavigation\(departments\)/u);
   assert.match(store, /if \(items\.length < 2\)/u);
   assert.match(store, /renderProductTypeNavigation\(data\.productTypes \|\| \[\]\)/u);
   assert.match(store, /renderClassificationNavigation\(data\.classifications \|\| \[\]\)/u);
+  assert.match(store, /renderFamilyNavigation\(data\.families \|\| \[\]\)/u);
+  assert.match(store, /state\.family = state\.family === item\.id \? "" : item\.id/u);
+  assert.match(store, /params\.set\("family", state\.family\)/u);
   assert.match(store, /state\.department = id/u);
   assert.match(store, /state\.productType = state\.productType === item\.id \? "" : item\.id/u);
   assert.match(store, /state\.classification = state\.classification === item\.id \? "" : item\.id/u);
@@ -54,7 +58,9 @@ test("public API and SQL repository accept only scoped department and product fi
   assert.match(worker, /department: url\.searchParams\.get\("department"\)/u);
   assert.match(worker, /productType: url\.searchParams\.get\("productType"\)/u);
   assert.match(worker, /classification: url\.searchParams\.get\("classification"\)/u);
+  assert.match(worker, /family: url\.searchParams\.get\("family"\)/u);
   assert.match(repository, /PUBLIC_CLASSIFICATION_SQL/u);
+  assert.match(repository, /PUBLIC_FAMILY_SQL/u);
   assert.match(repository, /p\.template_category_id = \?/u);
   assert.match(worker, /collection: url\.searchParams\.get\("collection"\)/u);
   assert.match(application, /departmentCategoryIds/u);
