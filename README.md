@@ -1236,3 +1236,10 @@ La certificación ejecutada usó JB Expert QA/Playwright con Chromium en preview
 - No se modifica el esquema ni se exponen atributos internos de Body mist/Sets para hacer pasar una prueba. A continúa pendiente de la siguiente ejecución integral.
 
 - Corrección adicional: `tests/final-audit-certification.test.mjs` también esperaba el cache-buster anterior; la aserción quedó alineada con `20261210-maison-jb-facets-v1`. Esta corrección se somete a una nueva ejecución integral antes de cerrar A.
+
+
+### Ejecución de JB Expert QA — diagnóstico del bloqueo móvil
+- Run [48564519130](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48564519130): auditoría de dependencias **SUCCESS**; job integrado de JB Expert QA **FAILURE**.
+- La suite de contratos y las auditorías Chromium de catálogo, accesibilidad, responsive, PWA y configuración completaron correctamente. El bloqueo apareció en `scripts/audit-admin-mobile-functional.mjs`: durante la transición del pedido sintético a «En revisión», el formulario de estado fue validado antes de enviar y el campo obligatorio `reason` estaba vacío; no se produjo ninguna petición `PATCH`. El job omitió las fases siguientes de catálogo.
+- Corrección de automatización en commit `388fcff4d61108cfd1e5d49397e2d541247e8895`: se espera a que termine la carga de datos del detalle (`networkidle`) y se verifica que el motivo siga presente y válido en el formulario dinámico antes del submit. No se cambia la validación funcional, la API, datos ni servicios productivos.
+- **Estado:** corrección sometida a nueva ejecución; A no está certificada y B continúa detenida.
