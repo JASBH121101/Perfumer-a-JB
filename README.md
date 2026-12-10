@@ -46,7 +46,7 @@ No se cerraron PR, no se borraron ramas, no se fusionó código ni se cambió co
 
 **Fuera de alcance inicial:** carrito, pedidos, pagos, reservas, logística, cambios en inventario real, publicación de Pages/Worker, cambios de secretos/bindings y servicios con costo.
 
-**Estado del Bloque 15:** EN RECERTIFICACIÓN / NO CERTIFICADO. Rama `feature/maison-jb-block-15-category-foundation`, PR #256, basada en `main` `eb44d96fd08ea74ee2689d0d94658e8c9242e9f4`. El contrato, migración `0034`, persistencia, Admin y proyección pública están implementados. La primera ejecución integral detectó una expectativa de texto obsoleta en el auditor móvil de catálogo; la corrección se registró en `aebdf715c26ab2d96abed4a0c48f5de6d35de7cf`. La nueva certificación JB Expert QA run `48470196508` está en curso: pruebas/contratos, Worker dry-run, auditoría estática, comparación Chromium, medición GET-only, responsive catálogo/Admin, matriz de ocho módulos, navegación fija, PWA/offline y configuración sintética han terminado SUCCESS. La auditoría funcional móvil del Admin está en ejecución; aún faltan validaciones posteriores. No se ha aplicado la migración a producción, ni se ha fusionado o desplegado.
+**Estado del Bloque 15:** EN RECERTIFICACIÓN / NO CERTIFICADO. Rama `feature/maison-jb-block-15-category-foundation`, PR #256, basada en `main` `eb44d96fd08ea74ee2689d0d94658e8c9242e9f4`. El contrato, migración `0034`, persistencia, Admin y proyección pública están implementados. En JB Expert QA run `48470977895`, contratos/migración, Worker dry-run, auditoría estática, comparación Chromium, GET-only, responsive catálogo/Admin, matriz responsive, navegación fija, PWA/offline, configuración sintética, auditoría funcional móvil Admin y matriz visual de plantillas/campañas terminaron SUCCESS. El step 26 falló únicamente por una aserción Playwright ambigua: `getByText("FASHION")` encontraba tanto la etiqueta visible como la opción del selector. Se corrigió para consultar `small.muted`, que es la etiqueta de departamento renderizada en la fila. La nueva ejecución debe validar esta corrección. La migración no se ha aplicado a Neon; PR sin merge y sin despliegue.
 
 **Siguiente etapa prevista (Bloque 16):** navegación pública agrupada por BEAUTY/FASHION/LIFESTYLE y gestión de colecciones curadas que puedan cruzar departamentos sin duplicar productos. No se implementa dentro del Bloque 15.
 
@@ -1076,18 +1076,25 @@ La certificación ejecutada usó JB Expert QA/Playwright con Chromium en preview
 - La publicación de Pages/Worker permanece pendiente de autorización explícita.
 
 
-## CHECKPOINT — Bloque 15 / corrección del auditor y recertificación — 2026-12-10 (UTC)
+## CHECKPOINT — Identidad visual y recertificación del Bloque 15 — 2026-12-10 (UTC)
 
+### Identidad visual MAISON JB — verificación de fuente
+- Paleta oficial aplicada como tokens base del storefront: borgoña `#5A0D1C`, dorado `#D4AF37`, marfil `#F6F2E9` y carbón `#1E1E1E`. La referencia vigente es `Manual_de_Identidad_Maison_JB_CORREGIDO.pdf`; no usar la variante histórica con borgoña `#5A0C1B`.
+- El catálogo, el color de tema del Admin y la portada PDF usan el borgoña oficial `#5A0D1C`.
+- Recurso público del logotipo: `public/assets/maison-jb-logo-principal-borgona.svg`; lienzo `4572 × 3308`, `viewBox="0 0 4572 3308"`.
+- Verificación del SVG: el Git blob SHA del recurso en el repositorio es `1102e5b5e805ced756f1464ed5321d0d1948194e`, idéntico al Git blob SHA calculado desde el archivo recibido `Maison_JB_Logotipo_Borgona_transfer_2026-12-09_210705.svg` (37,511 bytes). Por tanto, el archivo integrado corresponde byte por byte al SVG transferido; no se reemplazó por otro dibujo.
+- La descripción del SVG indica que el trazado se reconstruyó desde una referencia visual; no se debe presentar como los vectores nativos del archivo de diseño original.
+- La identidad MAISON JB y el recurso SVG se integraron mediante PR #254, fusionada en `main` con commit `fd31c93f4ab19f2f197f4348f09103c8d41deab7`. La recertificación post-merge registrada fue SUCCESS en run `48464334472`.
+
+### Bloque 15 — implementación y certificación
 - **PR:** [#256 — MAISON JB Block 15: commercial department foundation](https://github.com/JASBH121101/Perfumer-a-JB/pull/256), abierta contra `main`, sin merge.
 - **Rama:** `feature/maison-jb-block-15-category-foundation`.
-- **HEAD de código evaluado:** `aebdf715c26ab2d96abed4a0c48f5de6d35de7cf`.
-- **Incidencia de la primera pasada:** JB Expert QA run `48468782754` tuvo éxito en contratos/migración, Worker dry-run, JB Expert QA estático, Chromium comparativo, GET-only, responsive y otros módulos; falló en el step 26 porque el auditor esperaba el mensaje antiguo `Categoría creada con su plantilla de producto.`. La aplicación ya respondía con el texto nuevo `Categoría creada con su departamento y plantilla.`; no hubo fallos en las 13 comprobaciones funcionales previas de ese script, y no se registraron errores runtime.
-- **Corrección aplicada:** commit `aebdf715c26ab2d96abed4a0c48f5de6d35de7cf` en `scripts/audit-admin-catalog-settings.mjs`. El test ahora selecciona FASHION al crear una categoría, valida la etiqueta y la reasigna a LIFESTYLE, comprobando la respuesta visible del Admin.
-- **Ejecución de recertificación:** JB Expert QA run [48470196508](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48470196508), sobre el HEAD anterior. A la hora de este checkpoint sigue **IN PROGRESS**; no declarar Bloque 15 certificado hasta que finalice y se inspeccionen todos los pasos.
-- **Resultados terminados de esta ejecución:** pruebas automatizadas y contratos/migración **SUCCESS**; bundle/configuración Worker en dry-run **SUCCESS**; auditoría estática JB Expert QA **SUCCESS**; auditoría independiente de dependencias **SUCCESS**; comparación de rendimiento/accesibilidad Chromium **SUCCESS**; medición pública GET-only **SUCCESS**; responsive/accesibilidad del catálogo y Admin **SUCCESS**; matriz responsive de ocho módulos Admin **SUCCESS**; navegación fija Admin **SUCCESS**; PWA/offline **SUCCESS**; configuración sintética **SUCCESS**.
-- **Paso activo al registrar este checkpoint:** auditoría funcional móvil Admin (navegación, formularios, exportaciones y sesión). Todavía están pendientes las matrices de plantillas/campañas, auditoría funcional de catálogo/configuración/contactos (incluye el test corregido), navegación/historial, flujo comercial WhatsApp/PDF, auditoría PDF A4 y publicación final de reportes.
-- **Ejecuciones independientes sobre el mismo HEAD:** Product Image Framing run `48470196714` **SUCCESS**; Production API smoke test run `48470196480` **SUCCESS**.
-- El pase realizado corresponde a JB Expert QA/Playwright/Chromium en previews aisladas. No se ejecutó un runner independiente identificado como Playground/Visual Actions.
-- **Límites de operación:** no se aplicó la migración `0034` a Neon; no hubo escrituras en Neon/R2; no se cambiaron secretos/bindings; no se desplegó Cloudflare Pages/Worker; PR #256 sigue sin merge.
-- **Estado:** implementación del Bloque 15 presente; corrección del auditor aplicada; certificación integral pendiente de conclusión del run `48470196508`.
+- **HEAD antes de esta corrección de auditoría:** `5ee740df8c9c8d00a6927f09236f165dad3a249b`.
+- La migración `0034`, el dominio de departamentos, la persistencia, la asignación en Admin y la proyección pública están implementados.
+- En JB Expert QA run [48470977895](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48470977895), el job independiente de dependencias terminó SUCCESS. En el job integral, los steps 8–25 terminaron SUCCESS: contratos/migración, Worker dry-run, auditoría estática, comparación Chromium, GET-only, responsive catálogo/Admin, matriz de ocho módulos, navegación fija, PWA/offline, configuración sintética, auditoría móvil Admin y matriz visual de plantillas/campañas.
+- El step 26 falló por una aserción Playwright ambigua, no por el comportamiento de la aplicación: `getByText("FASHION")` encontraba tanto la etiqueta visible `small.muted` como la opción seleccionada dentro del desplegable. La prueba se corrigió para localizar específicamente `small.muted`, tanto para FASHION como para LIFESTYLE.
+- La nueva ejecución de CI/QA sobre el commit corregido debe terminar todos los pasos obligatorios sin fallos antes de declarar certificado el Bloque 15.
+- Ejecuciones independientes registradas: Product Image Framing run `48470977849` SUCCESS y Production API smoke test run `48470977914` SUCCESS.
+- **Guardrails:** migración `0034` no aplicada a Neon; sin escrituras en Neon/R2; sin cambios de secretos/bindings; sin despliegue de Cloudflare Pages/Worker; PR #256 sin merge.
+- **Estado:** implementación del Bloque 15 presente; corrección del auditor preparada; certificación integral pendiente de la nueva ejecución.
 
