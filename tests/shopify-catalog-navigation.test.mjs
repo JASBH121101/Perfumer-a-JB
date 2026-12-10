@@ -182,3 +182,30 @@ test("availability filter defaults to all, accepts only available/on-order and s
   assert.equal(url.searchParams.get("availability"), "on_order");
   assert.equal(readShopifyCatalogRoute(url.search).availability, "on_order");
 });
+
+
+test("commercial department and curated collection routes survive share and history navigation", () => {
+  const route = readShopifyCatalogRoute("?department=beauty&coleccion=curated%3Aweekend-edit&page=2");
+  assert.equal(route.department, "beauty");
+  assert.equal(route.collection, "curated:weekend-edit");
+  assert.equal(route.segment, "");
+  assert.equal(route.page, 2);
+  assert.equal(hasShopifyCatalogRouteChanged(route, { ...route, department: "fashion" }), true);
+  const url = new URL(buildShopifyCatalogUrl("https://maison-jb.example/", route));
+  assert.equal(url.searchParams.get("department"), "beauty");
+  assert.equal(url.searchParams.get("coleccion"), "curated:weekend-edit");
+  assert.equal(readShopifyCatalogRoute(url.search).department, "beauty");
+  assert.equal(readShopifyCatalogRoute("?department=unknown").department, "");
+});
+
+test("storefront renders commercial department navigation and carries selected filters to the API", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const html = await readFile(new URL("../public/index.html", import.meta.url), "utf8");
+  const store = await readFile(new URL("../public/assets/store.js", import.meta.url), "utf8");
+  assert.ok(html.includes('id="department-navigation"'));
+  assert.match(store, /function renderDepartmentNavigation\(departments\)/u);
+  assert.match(store, /renderDepartmentNavigation\(data\.departments \|\| \[\]\)/u);
+  assert.match(store, /params\.set\("department", state\.department\)/u);
+  assert.match(store, /params\.set\("collection", state\.collection\)/u);
+  assert.match(store, /state\.department = id/u);
+});
