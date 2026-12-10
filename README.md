@@ -18,7 +18,7 @@ Aplicación de catálogo público y administración privada para MAISON JB. El n
 
 ### Auditoría de PR abiertos
 
-Hay **10 PR abiertos** (#182, #193, #194, #196, #200, #206, #220, #221, #224 y #226). Sus ramas están divergidas frente al HEAD actual de `main` y registran entre **230 y 261 commits detrás**; GitHub no las reporta como mergeables. **No fusionar ninguna directamente ni usar sus ramas como base de un bloque nuevo.**
+En la auditoría se identificaron **10 PR históricos abiertos** (#182, #193, #194, #196, #200, #206, #220, #221, #224 y #226). Sus ramas están divergidas frente al HEAD actual de `main` y registran entre **230 y 261 commits detrás**; GitHub no las reporta como mergeables. Posteriormente se confirmó el PR **#256**, que corresponde al Bloque 15 y es la única PR activa de esta línea. Total observado después de abrir #256: **11 PR abiertos**. **No fusionar los PR históricos directamente ni usar sus ramas como base de un bloque nuevo.**
 
 Revisión selectiva de contenido frente a `main`:
 - **Ya representado en main / no duplicar:** #224 (pin de JB Expert QA `dc4ab8906588cd0e93193040049522c97e3404ef`); #200 (estado `inactive` y etiqueta de audiencia en productos relacionados); partes centrales de #220 (filtro de disponibilidad y medición GET-only).
@@ -46,7 +46,7 @@ No se cerraron PR, no se borraron ramas, no se fusionó código ni se cambió co
 
 **Fuera de alcance inicial:** carrito, pedidos, pagos, reservas, logística, cambios en inventario real, publicación de Pages/Worker, cambios de secretos/bindings y servicios con costo.
 
-**Estado del Bloque 15:** EN IMPLEMENTACIÓN / NO CERTIFICADO. Rama `feature/maison-jb-block-15-category-foundation`, basada en `main` `eb44d96fd08ea74ee2689d0d94658e8c9242e9f4`. Ya están en la rama el contrato de departamentos, migración `0034`, persistencia, asignación en Admin, exposición del departamento en la respuesta pública y pruebas iniciales; CI y QA Chromium aún pendientes. No se ha aplicado la migración a producción, ni se ha fusionado o desplegado.
+**Estado del Bloque 15:** EN RECERTIFICACIÓN / NO CERTIFICADO. Rama `feature/maison-jb-block-15-category-foundation`, PR #256, basada en `main` `eb44d96fd08ea74ee2689d0d94658e8c9242e9f4`. El contrato, migración `0034`, persistencia, Admin y proyección pública están implementados. La primera ejecución integral detectó una expectativa de texto obsoleta en el auditor móvil de catálogo; la corrección se registró en `aebdf715c26ab2d96abed4a0c48f5de6d35de7cf`. La nueva certificación JB Expert QA run `48470196508` está en curso: pruebas/contratos, Worker dry-run, auditoría estática, comparación Chromium, medición GET-only, responsive catálogo/Admin, matriz de ocho módulos, navegación fija, PWA/offline y configuración sintética han terminado SUCCESS. La auditoría funcional móvil del Admin está en ejecución; aún faltan validaciones posteriores. No se ha aplicado la migración a producción, ni se ha fusionado o desplegado.
 
 **Siguiente etapa prevista (Bloque 16):** navegación pública agrupada por BEAUTY/FASHION/LIFESTYLE y gestión de colecciones curadas que puedan cruzar departamentos sin duplicar productos. No se implementa dentro del Bloque 15.
 
@@ -1074,3 +1074,20 @@ La certificación ejecutada usó JB Expert QA/Playwright con Chromium en preview
 - No se aplicaron migraciones ni se realizaron escrituras en Neon/R2. Los previews y mediciones ejecutados son aislados y de solo lectura donde corresponde.
 - No se ejecutó un runner independiente identificado como Playground/Visual Actions; la certificación aquí registrada es JB Expert QA/Playwright/Chromium.
 - La publicación de Pages/Worker permanece pendiente de autorización explícita.
+
+
+## CHECKPOINT — Bloque 15 / corrección del auditor y recertificación — 2026-12-10 (UTC)
+
+- **PR:** [#256 — MAISON JB Block 15: commercial department foundation](https://github.com/JASBH121101/Perfumer-a-JB/pull/256), abierta contra `main`, sin merge.
+- **Rama:** `feature/maison-jb-block-15-category-foundation`.
+- **HEAD de código evaluado:** `aebdf715c26ab2d96abed4a0c48f5de6d35de7cf`.
+- **Incidencia de la primera pasada:** JB Expert QA run `48468782754` tuvo éxito en contratos/migración, Worker dry-run, JB Expert QA estático, Chromium comparativo, GET-only, responsive y otros módulos; falló en el step 26 porque el auditor esperaba el mensaje antiguo `Categoría creada con su plantilla de producto.`. La aplicación ya respondía con el texto nuevo `Categoría creada con su departamento y plantilla.`; no hubo fallos en las 13 comprobaciones funcionales previas de ese script, y no se registraron errores runtime.
+- **Corrección aplicada:** commit `aebdf715c26ab2d96abed4a0c48f5de6d35de7cf` en `scripts/audit-admin-catalog-settings.mjs`. El test ahora selecciona FASHION al crear una categoría, valida la etiqueta y la reasigna a LIFESTYLE, comprobando la respuesta visible del Admin.
+- **Ejecución de recertificación:** JB Expert QA run [48470196508](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48470196508), sobre el HEAD anterior. A la hora de este checkpoint sigue **IN PROGRESS**; no declarar Bloque 15 certificado hasta que finalice y se inspeccionen todos los pasos.
+- **Resultados terminados de esta ejecución:** pruebas automatizadas y contratos/migración **SUCCESS**; bundle/configuración Worker en dry-run **SUCCESS**; auditoría estática JB Expert QA **SUCCESS**; auditoría independiente de dependencias **SUCCESS**; comparación de rendimiento/accesibilidad Chromium **SUCCESS**; medición pública GET-only **SUCCESS**; responsive/accesibilidad del catálogo y Admin **SUCCESS**; matriz responsive de ocho módulos Admin **SUCCESS**; navegación fija Admin **SUCCESS**; PWA/offline **SUCCESS**; configuración sintética **SUCCESS**.
+- **Paso activo al registrar este checkpoint:** auditoría funcional móvil Admin (navegación, formularios, exportaciones y sesión). Todavía están pendientes las matrices de plantillas/campañas, auditoría funcional de catálogo/configuración/contactos (incluye el test corregido), navegación/historial, flujo comercial WhatsApp/PDF, auditoría PDF A4 y publicación final de reportes.
+- **Ejecuciones independientes sobre el mismo HEAD:** Product Image Framing run `48470196714` **SUCCESS**; Production API smoke test run `48470196480` **SUCCESS**.
+- El pase realizado corresponde a JB Expert QA/Playwright/Chromium en previews aisladas. No se ejecutó un runner independiente identificado como Playground/Visual Actions.
+- **Límites de operación:** no se aplicó la migración `0034` a Neon; no hubo escrituras en Neon/R2; no se cambiaron secretos/bindings; no se desplegó Cloudflare Pages/Worker; PR #256 sigue sin merge.
+- **Estado:** implementación del Bloque 15 presente; corrección del auditor aplicada; certificación integral pendiente de conclusión del run `48470196508`.
+
