@@ -9,7 +9,7 @@ import {
 } from "../src/engines/site-engine.mjs";
 
 const categories = [
-  { id: "cat-frag", name: "Fragancias", slug: "fragancias", departmentId: "beauty", isActive: true, sortOrder: 1 },
+  { id: "cat-frag", name: "Fragancias", slug: "fragancias", departmentId: "beauty", templateId: "perfumes", isActive: true, sortOrder: 1 },
   { id: "cat-hidden", name: "Oculta", slug: "oculta", isActive: false, sortOrder: 2 },
 ];
 const products = [
@@ -273,6 +273,52 @@ test("public type facet filters combine with category and text search and ignore
   assert.deepEqual(stale.segments.map(item => item.id), ["classification:inspiracion"]);
 });
 
+
+test("public product type and commercial classification facets remain independent and inventory-driven", () => {
+  const inspired = {
+    ...products[0],
+    id: "facet-inspired-only",
+    attributes: { ...products[0].attributes, classification: "Inspiración" },
+  };
+  const onlyInspiration = buildPublicCatalog({ products: [inspired], categories });
+  assert.deepEqual(onlyInspiration.productTypes, [
+    { id: "perfumes", label: "Fragancias / Perfumes", count: 1 },
+  ]);
+  assert.deepEqual(onlyInspiration.classifications, [
+    { id: "classification:inspiracion", label: "Inspiraciones", count: 1 },
+  ]);
+  assert.equal(onlyInspiration.selectedClassification, "");
+  assert.equal(onlyInspiration.classifications.some(item => item.id === "classification:original"), false);
+
+  const original = {
+    ...products[1],
+    id: "facet-original",
+    attributes: { ...products[1].attributes, classification: "Original" },
+  };
+  const both = buildPublicCatalog({ products: [inspired, original], categories });
+  assert.deepEqual(both.classifications.map(item => item.id), [
+    "classification:inspiracion",
+    "classification:original",
+  ]);
+
+  const selected = buildPublicCatalog({
+    products: [inspired, original],
+    categories,
+    filters: { productType: "perfumes", classification: "classification:original" },
+  });
+  assert.equal(selected.total, 1);
+  assert.equal(selected.products[0].id, "facet-original");
+  assert.equal(selected.selectedProductType, "perfumes");
+  assert.equal(selected.selectedClassification, "classification:original");
+
+  const stale = buildPublicCatalog({
+    products: [inspired],
+    categories,
+    filters: { classification: "classification:original" },
+  });
+  assert.equal(stale.selectedClassification, "");
+  assert.equal(stale.total, 1);
+});
 
 test("public site engine projects general products from their registered field allowlist", () => {
   const clothingCategory = {
