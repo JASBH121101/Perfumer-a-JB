@@ -33,6 +33,12 @@ class QueryDatabase {
             { classification: "Original", commercial_family: "", count: 2 },
           ] };
         }
+        if (sql.includes("SELECT p.product_type")) {
+          return { success: true, results: [
+            { product_type: "perfume", count: 4 },
+            { product_type: "body_mist", count: 2 },
+          ] };
+        }
         if (sql.includes("WITH page_ids")) return { success: true, results: [productRow] };
         if (sql.includes("SELECT setting_key")) {
           return { success: true, results: [
@@ -79,6 +85,11 @@ test("Postgres public catalog applies search, facets, ordering and pagination in
     { id: "classification:original", label: "Originales", count: 2 },
   ]);
   assert.equal(result.selectedSegment, "classification:inspiracion");
+  assert.deepEqual(result.productTypes, [
+    { id: "body-mist", label: "Body mist", count: 2 },
+    { id: "perfumes", label: "Perfumes / Fragancias", count: 4 },
+  ]);
+  assert.equal(result.selectedProductType, "");
 
   const countCall = database.calls.find(call => call.kind === "first" && call.sql.includes("COUNT(*)"));
   assert.ok(countCall.sql.includes("catalog_category_id = ?"));
@@ -199,6 +210,8 @@ test("application uses bounded repository methods for public list and detail", a
         categoryIds: ["category-perfumes"],
         segments: [{ id: "classification:inspiracion", label: "Inspiraciones", count: 41 }],
         selectedSegment: "classification:inspiracion",
+        productTypes: [{ id: "perfumes", label: "Perfumes / Fragancias", count: 41 }],
+        selectedProductType: "perfumes",
       };
     },
     async getPublicProductBySlug(slug) {
@@ -209,10 +222,12 @@ test("application uses bounded repository methods for public list and detail", a
   const application = createCatalogApplication({ repository });
 
   const catalog = await application.getPublicCatalog({
-    filters: { q: "Cítrica", category: "perfumes", segment: "classification:inspiracion", page: "2" },
+    filters: { q: "Cítrica", category: "perfumes", segment: "classification:inspiracion", productType: "perfumes", page: "2" },
   });
   assert.equal(catalog.total, 41);
   assert.equal(catalog.page, 2);
+  assert.deepEqual(catalog.productTypes, [{ id: "perfumes", label: "Perfumes / Fragancias", count: 41 }]);
+  assert.equal(catalog.selectedProductType, "perfumes");
   assert.equal(catalog.products[0].name, "Citrus Woods");
   assert.equal(catalog.products[0].availability, "on_order");
   assert.equal("stockQuantity" in catalog.products[0], false);
@@ -250,4 +265,21 @@ test("Postgres availability filters are applied before count and pagination", as
     () => repository.getPublicCatalogPage({ filters: { availability: "out_of_stock" } }),
     /Availability filter/u
   );
+});
+
+
+test("Postgres public catalog combines product type and commercial classification filters", async () => {
+  const database = new QueryDatabase();
+  const repository = new PostgresCatalogRepository(database);
+  const result = await repository.getPublicCatalogPage({
+    filters: { productType: "perfumes", segment: "classification:inspiracion" },
+    pageSize: 12,
+  });
+  assert.equal(result.selectedProductType, "perfumes");
+  assert.equal(result.selectedSegment, "classification:inspiracion");
+  const countCall = database.calls.find(call => call.kind === "first" && call.sql.includes("COUNT(*)"));
+  assert.match(countCall.sql, /PUBLIC_SEGMENT_SQL|classification/u);
+  assert.match(countCall.sql, /p\.product_type[\s\S]*IN/u);
+  assert.ok(countCall.values.includes("traditional_attar"));
+  assert.ok(countCall.values.includes("manufacturer_sample"));
 });

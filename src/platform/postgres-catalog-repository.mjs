@@ -47,6 +47,20 @@ function slugifyCatalogSegment(value) {
   return normalizeCatalogText(value).replace(/[^a-z0-9]+/gu, "-").replace(/^-+|-+$/gu, "");
 }
 
+function publicProductTypeFromRows(row) {
+  const type = String(row?.product_type ?? "").trim();
+  if (!type) return null;
+  const normalized = normalizeCatalogText(type).replace(/[\s-]+/gu, "_");
+  if (["perfume", "fragrance", "traditional_attar", "concentrated_perfume_oil",
+    "attar_labelled_perfume_oil", "attar_oil", "travel_spray", "manufacturer_sample"].includes(normalized)) {
+    return { id: "perfumes", label: "Perfumes / Fragancias" };
+  }
+  if (["body_mist", "body_spray"].includes(normalized)) return { id: "body-mist", label: "Body mist" };
+  if (["perfume_set", "set"].includes(normalized)) return { id: "sets", label: "Sets" };
+  if (normalized === "decant") return { id: "decants", label: "Decants" };
+  return null;
+}
+
 function publicSegmentFromRows(row) {
   const classification = String(row.classification ?? "").trim();
   const family = String(row.commercial_family ?? "").trim();
@@ -334,10 +348,12 @@ export class PostgresCatalogRepository {
     const query = String(filters.q ?? filters.search ?? "").trim();
     const categoryFilter = String(filters.category ?? "").trim();
     const segmentFilter = String(filters.segment ?? "").trim();
+    const productTypeFilter = String(filters.productType ?? filters.product_type ?? "").trim();
     const availabilityFilter = String(filters.availability ?? "").trim();
     if (query.length > 100) throw new TypeError("Search query must contain at most 100 characters");
     if (categoryFilter.length > 100) throw new TypeError("Category filter must contain at most 100 characters");
     if (segmentFilter.length > 100) throw new TypeError("Segment filter must contain at most 100 characters");
+    if (productTypeFilter.length > 100) throw new TypeError("Product type filter must contain at most 100 characters");
     if (availabilityFilter && !["available", "on_order"].includes(availabilityFilter)) {
       throw new TypeError("Availability filter must be available or on_order");
     }
@@ -422,11 +438,40 @@ export class PostgresCatalogRepository {
       .sort((a, b) => a.label.localeCompare(b.label, "es", { sensitivity: "base" }));
     const selectedSegment = segments.find(item => item.id === segmentFilter)?.id ?? "";
 
+    const productTypeRows = await this.queryAll(`
+      SELECT p.product_type, COUNT(DISTINCT p.id)::integer AS count
+      FROM products p
+      WHERE ${categoryScope}
+      GROUP BY p.product_type
+    `, categoryValues);
+    const productTypeMap = new Map();
+    for (const row of productTypeRows) {
+      const type = publicProductTypeFromRows(row);
+      if (!type) continue;
+      const current = productTypeMap.get(type.id);
+      if (current) current.count += Number(row.count ?? 0);
+      else productTypeMap.set(type.id, { ...type, count: Number(row.count ?? 0) });
+    }
+    const productTypes = [...productTypeMap.values()]
+      .sort((a, b) => a.label.localeCompare(b.label, "es", { sensitivity: "base" }));
+    const selectedProductType = productTypes.find(item => item.id === productTypeFilter)?.id ?? "";
+
     let where = categoryScope;
     const values = [...categoryValues];
     if (selectedSegment) {
       where += " AND " + PUBLIC_SEGMENT_SQL + " = ?";
       values.push(selectedSegment);
+    }
+    if (selectedProductType) {
+      const groupedTypes = {
+        perfumes: ["perfume", "fragrance", "traditional_attar", "concentrated_perfume_oil", "attar_labelled_perfume_oil", "attar_oil", "travel_spray", "manufacturer_sample"],
+        "body-mist": ["body_mist", "body_spray"],
+        sets: ["perfume_set", "set"],
+        decants: ["decant"],
+      };
+      const acceptedTypes = groupedTypes[selectedProductType] ?? [selectedProductType];
+      where += " AND lower(replace(replace(p.product_type, '-', '_'), ' ', '_')) IN (" + acceptedTypes.map(() => "?").join(", ") + ")";
+      values.push(...acceptedTypes);
     }
     if (availabilityFilter) {
       const explicitAvailability = "regexp_replace(translate(lower(btrim(COALESCE(p.attributes_json::jsonb ->> 'availability', ''))), 'áéíóúüñ', 'aeiouun'), '[[:space:]-]+', '_', 'g')";
@@ -514,6 +559,8 @@ export class PostgresCatalogRepository {
       categoryIds,
       segments,
       selectedSegment,
+      productTypes,
+      selectedProductType,
       search: query,
     };
   }

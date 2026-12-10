@@ -1,5 +1,58 @@
 # MAISON JB
 
+## CHECKPOINT — CORRECCIONES DE NAVEGACIÓN Y FILTROS MAISON JB — 2026-12-10 (UTC)
+
+**Estado:** Workstreams A/B/C implementados y certificados en la rama. La revalidación integral del 2026-12-10 finalizó en SUCCESS (JB Expert QA, Chromium, catálogo, Admin, comercial y PDF). PR #265 permanece abierta/en borrador; el merge y la publicación del cambio correctivo siguen pendientes de autorización.
+
+### Objetivo
+Corregir la navegación del catálogo público para que los filtros representen correctamente el inventario publicado y no expongan departamentos, tipos o clasificaciones sin productos disponibles.
+
+### Alcance aprobado
+
+#### Workstream A — Lógica de navegación y filtros
+1. Ocultar el selector de departamentos cuando solo haya un departamento con productos publicados; mostrarlo cuando existan dos o más departamentos disponibles.
+2. Evitar la duplicación del filtro «Todos».
+3. Separar dos dimensiones independientes:
+   - **Tipo de producto:** Fragancias/Perfumes, Body mist, Sets y Decants.
+   - **Clasificación comercial:** Inspiraciones y Originales.
+4. Una inspiración continúa siendo una fragancia/perfume; «Inspiraciones» no sustituye ni crea un tipo de producto.
+5. Mostrar únicamente tipos y clasificaciones que tengan al menos un producto publicado y visible en el catálogo. Por ejemplo, «Originales» no aparece hasta que se publique un producto original.
+6. Permitir combinar filtros sin contradicciones y recalcular las opciones disponibles cuando cambie el conjunto de productos publicados.
+7. Mantener fuera de la vista pública departamentos y filtros vacíos; no alterar productos ni datos comerciales existentes como parte de una corrección visual.
+
+#### Workstream B — Interfaz visual y responsive
+1. Corregir contraste de botones: seleccionado con borgoña `#5A0D1C` y texto marfil `#F6F2E9`; no seleccionado con fondo claro, borde borgoña y texto carbón.
+2. Corregir alineación, separación, dimensiones y espaciado vertical de las filas de filtros.
+3. Eliminar fragmentación y duplicaciones de controles.
+4. Validar presentación en móvil, tablet y escritorio, manteniendo la identidad oficial MAISON JB: borgoña `#5A0D1C`, dorado `#D4AF37`, marfil `#F6F2E9` y carbón `#1E1E1E`.
+
+#### Workstream C — Certificación
+- Probar catálogo con solo inspiraciones; con inspiraciones y originales; con perfumes y body mist; y con varios tipos simultáneos.
+- Verificar que los filtros sin productos publicados permanezcan ocultos.
+- Verificar selector de departamento con uno y varios departamentos disponibles.
+- Probar combinaciones de filtros, estados vacíos y cambios de publicación/despublicación.
+- Ejecutar JB Expert QA con Chromium y las pruebas funcionales, responsive, visuales y de accesibilidad pertinentes.
+- Guardar evidencias, actualizar este README durante el avance y documentar certificación pre-merge y post-merge.
+
+### Referencia de comportamiento
+Se revisará JB Collections, especialmente el catálogo de perfumería en [JB Parfums](https://jb-collections.pages.dev/perfumeria/), como referencia de separación de filtros y comportamiento del catálogo. Se adaptará esa lógica al modelo y a la identidad visual MAISON JB; no se copiará ciegamente su interfaz ni se asumirá que su modelo de datos es idéntico.
+
+### Secuencia de ejecución
+- **Bloque A:** lógica de navegación, tipos y clasificación comercial.
+- **Bloque B:** presentación visual, contraste y responsive.
+- **Bloque C:** certificación integral, evidencias y checkpoint final.
+
+Los tres bloques forman un único alcance correctivo aprobado. No se asigna un número nuevo al historial cerrado de Bloques 1–16 ni se declara un Bloque 17. La numeración definitiva de estos checkpoints correctivos se mantiene como A/B/C.
+
+### Guardrails
+- Revisar primero el modelo y los campos existentes para reutilizarlos; no duplicar atributos ni introducir migraciones innecesarias.
+- No modificar inventario, precios, productos comerciales ni datos de clientes.
+- No aplicar migraciones a Neon, realizar escrituras en Neon/R2, cambiar secretos/bindings ni publicar Pages/Worker sin autorización expresa separada.
+- Trabajar en rama aislada; certificar antes de fusionar y repetir certificación después del merge.
+- Mantener el README actualizado en cada checkpoint verificable. No declarar un bloque, prueba, merge o publicación como completado antes de comprobarlo.
+
+---
+
 Aplicación de catálogo público y administración privada para MAISON JB. El nombre técnico histórico del repositorio se conserva para evitar romper integraciones existentes. Este repositorio es independiente de `ERP-Perfume`: no contiene módulos de ventas, compras, contabilidad, nómina ni funciones de ERP.
 
 ## CHECKPOINT FINAL — BLOQUES 15–16 PUBLICADOS Y VERIFICADOS EN PRODUCCIÓN — 2026-12-10 (UTC)
@@ -1129,3 +1182,111 @@ La certificación ejecutada usó JB Expert QA/Playwright con Chromium en preview
 - **Guardrails:** migración `0034` no aplicada a Neon; sin escrituras en Neon/R2; sin cambios de secretos/bindings; sin despliegue de Cloudflare Pages/Worker. PR #256 fusionada mediante squash; ver checkpoint final al inicio del README.
 - **Estado:** Bloque 15 implementado y certificado antes del merge. PR #256 fusionada y recertificada post-merge; ver checkpoint final al inicio del README. La publicación a Pages/Worker requiere autorización separada.
 
+
+
+## CHECKPOINT — Correcciones del catálogo MAISON JB — 2026-12-10 (UTC)
+
+### Revisión técnica inicial
+- Se creó la rama de implementación `fix/maison-jb-catalog-navigation-filters` desde el commit documental `998e72172801222fa11b11804fcd17ca623a5315`; conserva el alcance ya registrado en el PR #263.
+- Inspección de `public/assets/store.js`, `src/engines/site-engine.mjs`, `public/assets/catalog-options.js` y estilos de catálogo: la interfaz actual usa `segments` para representar clasificación comercial, mientras que el tipo real de producto se proyecta por separado en `productType`. Esta mezcla de contrato/UI es el punto principal que debe corregirse sin alterar datos comerciales.
+- Se abrió la revisión del catálogo JB Collections (`Cat-logo`): su navegación ofrece filtros independientes por familia, audiencia, tipo y marca, con búsqueda y ordenamiento. La implementación MAISON JB debe adaptar esa separación semántica a los filtros aprobados (tipo de producto y clasificación comercial), no copiar literalmente sus categorías de perfumería.
+- **Estado de este checkpoint:** revisión de referencia y código en curso; todavía no se declara implementación ni pruebas funcionales completadas.
+- **Guardrails vigentes:** sin escrituras en Neon/R2, cambios de datos de productos, secretos/bindings ni despliegues.
+
+
+### Implementación A — primer corte de filtros independientes
+- `site-engine.mjs`: añade facetas públicas `productTypes` basadas en `productType`, filtro `productType` y selección `selectedProductType`; mantiene `segments` como clasificación comercial independiente.
+- `postgres-catalog-repository.mjs`: calcula las facetas de tipo desde los productos publicados dentro del ámbito de categoría/departamento y aplica el filtro en la consulta paginada; conserva el filtro de clasificación existente.
+- `src/worker/index.mjs`: acepta el parámetro público `productType`.
+- `public/assets/shopify-catalog.mjs`: conserva el tipo seleccionado en la URL y en la navegación del historial.
+- `public/index.html` y `public/assets/store.js`: incorporan selector separado para tipo de producto y renombran el selector existente como clasificación comercial; se enlazó su interacción.
+- Navegación: el selector de departamentos se oculta cuando hay cero o un departamento disponible; la navegación de colecciones vacía ya no genera un botón «Todos» aislado.
+- Estilos: ajuste de controles responsive y estado seleccionado borgoña/marfil según identidad MAISON JB.
+- Se añadieron pruebas de contrato para facetas independientes y presencia de controles. **Pendiente ejecutar la suite y validar integración/SQL antes de certificar A.**
+- No se modificaron datos de productos ni se ejecutaron escrituras en Neon/R2 o despliegues.
+
+
+### Implementación A — integración de contrato y navegación
+- Se completó la propagación del filtro `productType` por `src/application/catalog-application.mjs`, Worker, repositorio PostgreSQL, Site Engine, URL compartible e historial del navegador.
+- Los tipos comerciales públicos se agrupan para no exponer subtipos técnicos como filtros independientes: `perfumes` (incluye attars, atomizadores y muestras del fabricante), `body-mist`, `sets` y `decants`. Los grupos se muestran solo cuando existen productos publicados dentro del ámbito activo.
+- La clasificación comercial sigue siendo una dimensión independiente (`Inspiraciones`, `Originales`, familias comerciales y otras clasificaciones existentes).
+- Se añadieron/ajustaron pruebas en `site-engine.test.mjs`, `public-catalog-query.test.mjs`, `public-storefront-experience.test.mjs` y `shopify-catalog-navigation.test.mjs`.
+- **Validación todavía pendiente:** no se dispone de una ejecución de CI asociada al PR #265 mientras permanece en borrador; no se declara suite aprobada ni certificación. La revisión de A continúa hasta ejecutar CI y validar el comportamiento real en Chromium.
+
+
+### Revisión de implementación — normalización y cobertura
+- Se ajustó la normalización de identificadores para que los espacios y guiones se conviertan correctamente en separadores, sin alterar caracteres de texto por una expresión regular escapada.
+- La faceta pública agrupa subtipos de fragancia bajo «Perfumes / Fragancias» y los filtra como un conjunto SQL acotado; «Body mist», «Sets» y «Decants» mantienen grupos independientes.
+- Se agregó una prueba de integración de consulta para la combinación de tipo de producto + clasificación comercial.
+- **Estado:** código y pruebas agregadas; no hay certificación todavía. El PR #265 permanece en borrador y aún no se ha ejecutado CI ni JB Expert QA/Chromium.
+
+
+### Validación inicial de PR #265 — fallos detectados y corrección
+- Primera ejecución real del workflow JB Expert QA: run [48561062847](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48561062847) — **FAILURE** en pruebas de contrato. La auditoría independiente de dependencias finalizó **SUCCESS**.
+- Causa 1: cuatro aserciones de pruebas históricas seguían esperando el identificador de caché anterior `store.js?v=20261210-block16-departments-v1`, aunque el HTML usa el nuevo identificador de facetas.
+- Causa 2: los fixtures añadidos para tipos/classificación no asignaban `catalogCategoryId` a la categoría activa, por lo que el Site Engine los excluía correctamente de la proyección pública. Se corrigen los fixtures; no se relaja la regla de visibilidad del motor.
+- Workflow de Product Image Framing: run [48561062805](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48561062805) — **FAILURE** por las mismas referencias históricas de caché.
+- La corrección de estas pruebas está en curso. A y B siguen sin certificación hasta que las suites completas y la auditoría Chromium terminen en SUCCESS.
+
+
+### Corrección de segunda ejecución QA — alcance A
+- Product Image Framing run [48562153180](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48562153180): **SUCCESS**.
+- Smoke test API run [48562153610](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48562153610): **SUCCESS**.
+- JB Expert QA run [48562153170](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48562153170): aún **FAILURE** en dos pruebas de contrato: una aserción adicional en `final-audit-certification.test.mjs` conservaba el identificador de caché anterior; el fixture de clasificación mezclaba el tipo Body mist/Sets con el campo `classification`, que no pertenece a sus esquemas públicos. Se ajusta el contrato de prueba para comprobar clasificación en perfumes y tipo de producto de forma independiente, respetando las allowlists reales de cada plantilla.
+- No se modifica el esquema ni se exponen atributos internos de Body mist/Sets para hacer pasar una prueba. A continúa pendiente de la siguiente ejecución integral.
+
+- Corrección adicional: `tests/final-audit-certification.test.mjs` también esperaba el cache-buster anterior; la aserción quedó alineada con `20261210-maison-jb-facets-v1`. Esta corrección se somete a una nueva ejecución integral antes de cerrar A.
+
+
+### Ejecución de JB Expert QA — diagnóstico del bloqueo móvil
+- Run [48564519130](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48564519130): auditoría de dependencias **SUCCESS**; job integrado de JB Expert QA **FAILURE**.
+- La suite de contratos y las auditorías Chromium de catálogo, accesibilidad, responsive, PWA y configuración completaron correctamente. El bloqueo apareció en `scripts/audit-admin-mobile-functional.mjs`: durante la transición del pedido sintético a «En revisión», el formulario de estado fue validado antes de enviar y el campo obligatorio `reason` estaba vacío; no se produjo ninguna petición `PATCH`. El job omitió las fases siguientes de catálogo.
+- Corrección de automatización en commit `388fcff4d61108cfd1e5d49397e2d541247e8895`: se espera a que termine la carga de datos del detalle (`networkidle`) y se verifica que el motivo siga presente y válido en el formulario dinámico antes del submit. No se cambia la validación funcional, la API, datos ni servicios productivos.
+- **Estado:** corrección sometida a nueva ejecución; A no está certificada y B continúa detenida.
+
+
+### Checkpoint A — certificación funcional aprobada en la rama
+- Revisión certificada: commit de código `27a6245ea83eb6f9e862dafc89748b8466e5ee8f` (rama `fix/maison-jb-catalog-navigation-filters`).
+- JB Expert QA run [48566818438](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48566818438): **SUCCESS** en los dos jobs. Pasaron los contratos/migraciones, validación del Worker, análisis de JB Expert QA, comparación de rendimiento/accesibilidad con Chromium, auditorías responsive del storefront y Admin, matriz de ocho módulos, navegación fija y PWA.
+- La auditoría móvil del Admin pasó con **69/69 checks y 0 fallos**; confirmó el envío autenticado de la transición de estado del pedido. La auditoría del Admin simulado registró **11/11 checks**; la auditoría de configuración/contactos, **21 checks y 0 fallos**.
+- Pasaron además la matriz visual de plantillas, la auditoría funcional del catálogo/configuraciones/contactos, la navegación e historial del catálogo público, el flujo comercial de pedido WhatsApp/PDF y la auditoría visual A4 del PDF.
+- Product Image Framing y pruebas unitarias PDF run [48566818458](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48566818458): **SUCCESS**. Smoke test de API/CORS/Access run [48566818562](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48566818562): **SUCCESS**.
+- Se publicaron los artefactos `perfumeria-jb-qa-reports` y `product-image-pdf-a4-evidence` en la ejecución JB Expert QA.
+- La causa del bloqueo móvil anterior era una carrera de la automatización al interactuar con el formulario dinámico; la corrección espera la estabilización del detalle y valida el motivo antes de enviar. La nueva ejecución confirma que el flujo sí completó.
+- **Estado A: IMPLEMENTACIÓN Y QA APROBADOS EN LA RAMA.** El PR #265 sigue abierto/en borrador. No se ha fusionado ni desplegado; no hubo escrituras en Neon/R2 ni cambios de datos de productos. B queda sin certificación independiente y continúa pausado hasta la siguiente instrucción.
+
+
+### Checkpoint B — sistema visual MAISON JB certificado
+- `public/index.html`, `public/assets/store.js` y `public/assets/catalog-visual-polish.css` actualizan los filtros del catálogo: tipos de producto y clasificación comercial se presentan como grupos de chips independientes, con navegación de colecciones reservada a colecciones curadas. La categoría y disponibilidad permanecen en sus selectores; ya no se repiten categorías/clasificaciones en otra navegación.
+- Estado visual seleccionado: borgoña `#5A0D1C` con texto marfil `#F6F2E9`. Estado no seleccionado: superficie clara `#fffdf8`, borde borgoña y texto carbón `#1E1E1E`. Los controles conservan foco visible, objetivos táctiles de al menos 44 px, separación y ajuste responsive.
+- Matriz responsive Chromium del catálogo: 360, 390, 768, 1024 y 1440 px. Sin overflow horizontal; chips seleccionados con contraste correcto y dimensiones táctiles. Se verificaron catálogo público, Admin simulado y ocho módulos Admin.
+- El buscador fija una superficie clara y placeholder `#665b58` con opacidad completa. La matriz de plantillas/campañas reportó `searchPlaceholderContrastCases: 0`, contraste mínimo `6.45:1`, `horizontalOverflowCases: 0`, `clippedCampaignTitleCases: 0` y `mobileFilterLayoutGapCases: 0`; `issueCounts` quedó vacío.
+- JB Expert QA run [48574958488](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48574958488): **SUCCESS** en ambos jobs. Pasaron contratos/migraciones, auditoría del motor, comparación de rendimiento/accesibilidad con Chromium, auditorías responsive del catálogo/Admin, matriz visual de plantillas/campañas, navegación fija y PWA, auditoría móvil del Admin, configuración/contactos, catálogo, navegación/historial, flujo comercial WhatsApp/PDF y auditoría visual A4.
+- Resultados medidos: auditoría del Admin simulado `11/11` checks; auditoría funcional móvil Admin `69/69` checks con cero fallos; auditoría de configuración/contactos `21/21` checks con cero fallos.
+- Product Image Framing y pruebas unitarias PDF run [48574958407](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48574958407): **SUCCESS**. Smoke test API/CORS/Access run [48574958428](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48574958428): **SUCCESS**.
+- **Estado B: IMPLEMENTACIÓN Y QA APROBADOS EN LA RAMA.** PR #265 sigue abierto y en borrador. No se ha fusionado ni desplegado; no se modificaron datos de productos ni se ejecutaron escrituras en Neon/R2/producción. Las operaciones mutables de las auditorías se ejecutaron únicamente contra la preview sintética aislada; la medición de la tienda publicada fue solo GET.
+
+
+### Checkpoint C — certificación integral pre-merge
+- **Cobertura funcional de facetas:** `tests/site-engine.test.mjs` valida catálogo con solo Inspiraciones, con Inspiraciones + Originales, y con varios tipos publicados simultáneamente (Perfumes/Fragancias, Body mist y Sets). Comprueba la independencia entre tipo y clasificación, el filtro combinado (Perfumes + Originales), y que una opción obsoleta/ya vacía no permanezca seleccionada.
+- **Publicación/despublicación:** el caso `public facets and departments track only currently published products across publish/unpublish changes` valida que un Decant en borrador no se exponga; al despublicar perfumes desaparecen sus facetas, clasificación, categoría y departamento, y al republicar un original vuelven únicamente las opciones correspondientes. Los contadores y el total del catálogo se comprueban en cada transición.
+- **Consulta PostgreSQL:** `tests/public-catalog-query.test.mjs` comprueba las facetas públicas, estado seleccionado y la combinación de tipo + clasificación en la consulta del catálogo. No se ejecutó ninguna escritura ni migración sobre Neon.
+- **Interfaz/Chromium:** `scripts/audit-catalog-product-navigation.mjs` valida departamentos con múltiples opciones, ocultamiento y limpieza cuando queda uno, y reaparición al volver a dos. La matriz Chromium cubre 360, 390, 768, 1024 y 1440 px, chips táctiles, contraste seleccionado borgoña/marfil, ausencia de overflow y navegación/historial. Las auditorías responsive/accesibilidad del catálogo, Admin y plantillas/campañas también finalizaron correctamente.
+- **JB Expert QA:** run [48576752548](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48576752548) — **SUCCESS** en ambos jobs; incluye contratos, Worker, Chromium, responsive, accesibilidad, catálogo, Admin, PWA y PDF A4. La matriz visual reportó `horizontalOverflowCases: 0`, `clippedCampaignTitleCases: 0`, `contrastFailureCases: 0`, `mobileFilterLayoutGapCases: 0`, `searchPlaceholderContrastCases: 0`, contraste mínimo del placeholder `6.45:1` y `issueCounts: {}`.
+- **Pruebas PDF/imagen:** run [48576752575](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48576752575) — **SUCCESS**. **Smoke test API/CORS/Access:** run [48576752718](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48576752718) — **SUCCESS**.
+- **Resultado C:** cobertura funcional de escenarios y certificación automática integral aprobadas en la rama. La prueba de escenarios de inventario se ejecuta con fixtures sintéticos del Site Engine/consulta; la validación visual de Chromium se ejecuta en preview local aislada. No se afirma que los cuatro escenarios de inventario se hayan recorrido manualmente en la web productiva.
+- **Guardrails:** PR #265 permanece abierto/en borrador; sin merge, publicación Pages/Worker, escrituras en Neon/R2, cambios de inventario, secretos o bindings. La certificación post-merge queda pendiente hasta que el propietario autorice la fusión.
+
+
+## REVALIDACIÓN FINAL — PR #265 — 2026-12-10 (UTC)
+
+- **Commit de código validado:** `9591eec00dbc690bc0f27fd9a96d72d6b8f92dbb`. La actualización presente de este README es documental; no cambia los archivos funcionales sometidos a prueba.
+- **JB Expert QA:** [run 48581540426](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48581540426) — **SUCCESS**, ambos jobs completados: auditoría independiente de dependencias y auditoría estática/visual.
+- **Detección y ejecución de Chromium:** paso 12 (resolución/verificación del ejecutable Chromium de Playwright) — **SUCCESS**; paso 14 (comparación de rendimiento y accesibilidad con Chromium) — **SUCCESS**; pasos 18 y 27 (auditoría responsive/accesibilidad y navegación/historial del catálogo) — **SUCCESS**. La suite automatizada usa Chromium administrado por Playwright, no depende del navegador instalado en el PC del usuario.
+- **Catálogo en escritorio:** la matriz específica de navegación/historial recorrió 360, 390, 768, 1024 y 1440 px. El paso 27 finalizó **SUCCESS**, cubriendo expresamente los anchos desktop de 1024 y 1440 px.
+- **Resto de la certificación:** paso 19 Admin simulado, 20 matriz responsive de ocho módulos, 21 navegación fija, 22 PWA/offline, 23 configuración sintética, 24 funcional móvil Admin, 25 matriz visual de plantillas/campañas (240 combinaciones), 26 catálogo/configuraciones/contactos, 28 flujo comercial WhatsApp/PDF y 31 auditoría PDF A4 — todos **SUCCESS**.
+- **Pasos opcionales:** paso 30 auditoría genérica adicional y paso 34 galería visual completa bajo demanda — **SKIPPED** por condición de ejecución; no son fallos ni criterios obligatorios para este PR.
+- **Workflows independientes sobre el mismo commit:** Product Image Framing [run 48581540492](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48581540492) — **SUCCESS**; Production API smoke test CORS/Access [run 48581540251](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48581540251) — **SUCCESS**.
+- **Artefactos publicados:** `perfumeria-jb-qa-reports` (artefacto 16422831961; vence 2026-12-11 15:39 UTC) y `product-image-pdf-a4-evidence` (artefacto 16422712074; vence 2026-12-17 15:39 UTC).
+- **Diagnóstico Chromium:** no se reproduce un fallo de detección en CI. El ejecutable Chromium de Playwright fue verificado y lanzado, y el catálogo pasó las auditorías Chromium responsive y de navegación, incluida la matriz PC. No se requiere un cambio adicional de detección del navegador para cerrar este checkpoint.
+- **Estado del PR:** #265 sigue OPEN / DRAFT y mergeable; no está fusionado. No se desplegó Pages/Worker, ni se escribieron datos en Neon/R2, ni se alteraron inventario, secretos o bindings. La certificación post-merge y publicación permanecen pendientes.

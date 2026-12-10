@@ -143,7 +143,7 @@ test("product detail has isolated scroll and catalog history restores route and 
   assert.match(historyNavigation, /jbProductScrollY: top/u);
   assert.match(css, /body\.is-product-page\{overflow:hidden/u);
   assert.match(css, /\.product-page\{[\s\S]*?position:fixed[\s\S]*?overflow-y:auto[\s\S]*?overscroll-behavior-y:contain/u);
-  assert.ok(html.includes("store.js?v=20261210-block16-departments-v1"));
+  assert.ok(html.includes("store.js?v=20261210-maison-jb-facets-b-v1"));
 });
 
 
@@ -208,4 +208,15 @@ test("storefront renders commercial department navigation and carries selected f
   assert.match(store, /params\.set\("department", state\.department\)/u);
   assert.match(store, /params\.set\("collection", state\.collection\)/u);
   assert.match(store, /state\.department = id/u);
+});
+
+
+test("product type filter survives shared URLs and browser history changes", () => {
+  const route = readShopifyCatalogRoute("?productType=body-mist&segment=classification%3Aoriginal");
+  assert.equal(route.productType, "body-mist");
+  assert.equal(route.segment, "classification:original");
+  assert.equal(hasShopifyCatalogRouteChanged(route, { ...route, productType: "sets" }), true);
+  const url = new URL(buildShopifyCatalogUrl("https://perfumeria-jb.pages.dev/", route));
+  assert.equal(url.searchParams.get("productType"), "body-mist");
+  assert.equal(readShopifyCatalogRoute(url.search).productType, "body-mist");
 });

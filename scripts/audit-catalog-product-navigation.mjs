@@ -86,6 +86,7 @@ const jsonHeaders = {
   "access-control-allow-credentials": "true",
   vary: "Origin",
 };
+let departmentFixtureMode = "multiple";
 const listResponse = (page) => ({
   success: true,
   page,
@@ -93,7 +94,11 @@ const listResponse = (page) => ({
   total: products.length,
   products: page === 1 ? products.slice(0, 2) : products.slice(2),
   categories: [category],
+  departments: departmentFixtureMode === "single"
+    ? [{ id: "beauty", label: "BEAUTY" }]
+    : [{ id: "beauty", label: "BEAUTY" }, { id: "fashion", label: "FASHION" }],
   segments: [{ id: collection.id, label: "Árabes", count: products.length }],
+  productTypes: [{ id: "perfumes", label: "Perfumes / Fragancias", count: products.length }],
   collections: [collection],
   contacts: [],
   storefront: {},
@@ -202,12 +207,117 @@ try {
   await page.goto(target.href, { waitUntil: "domcontentloaded", timeout: 30000 });
   await page.locator("#catalog-count").waitFor({ state: "visible", timeout: 20000 });
   await page.waitForFunction(() => document.querySelectorAll("#product-grid [data-product]").length === 2, null, { timeout: 15000 });
+  await page.waitForFunction(() => {
+    const nav = document.querySelector("#department-navigation");
+    return nav && !nav.hidden && nav.querySelectorAll(".department-nav-link").length === 3;
+  }, null, { timeout: 10000 });
+  check(
+    await page.locator("#department-navigation").evaluate(node => !node.hidden && node.querySelectorAll(".department-nav-link").length === 3),
+    "Department navigation is visible when multiple published departments are available",
+  );
+
+  departmentFixtureMode = "single";
+  await page.reload({ waitUntil: "domcontentloaded", timeout: 30000 });
+  await page.locator("#catalog-count").waitFor({ state: "visible", timeout: 20000 });
+  await page.waitForFunction(() => {
+    const nav = document.querySelector("#department-navigation");
+    return nav && nav.hidden && nav.children.length === 0;
+  }, null, { timeout: 10000 });
+  check(
+    await page.locator("#department-navigation").evaluate(node => node.hidden && node.children.length === 0),
+    "Department navigation is hidden and cleared when only one published department is available",
+  );
+
+  departmentFixtureMode = "multiple";
+  await page.reload({ waitUntil: "domcontentloaded", timeout: 30000 });
+  await page.locator("#catalog-count").waitFor({ state: "visible", timeout: 20000 });
+  await page.waitForFunction(() => {
+    const nav = document.querySelector("#department-navigation");
+    return nav && !nav.hidden && nav.querySelectorAll(".department-nav-link").length === 3;
+  }, null, { timeout: 10000 });
+  check(
+    await page.locator("#department-navigation").evaluate(node => !node.hidden && node.querySelectorAll(".department-nav-link").length === 3),
+    "Department navigation returns when a second published department becomes available",
+  );
+
+  const responsiveFilterMatrix = [];
+  for (const viewport of [
+    { name: "mobile-360", width: 360, height: 800 },
+    { name: "mobile-390", width: 390, height: 844 },
+    { name: "tablet-768", width: 768, height: 1024 },
+    { name: "desktop-1024", width: 1024, height: 900 },
+    { name: "desktop-1440", width: 1440, height: 1000 },
+  ]) {
+    await page.setViewportSize({ width: viewport.width, height: viewport.height });
+    await page.waitForTimeout(80);
+    const geometry = await page.evaluate(() => {
+      const catalog = document.querySelector(".catalog-section");
+      const visible = selector => {
+        const node = document.querySelector(selector);
+        return Boolean(node && !node.hidden && getComputedStyle(node).display !== "none");
+      };
+      const chips = [...document.querySelectorAll(".catalog-filter-chip")];
+      const activeChip = chips.find(node => node.getAttribute("aria-pressed") === "true");
+      const activeStyle = activeChip ? getComputedStyle(activeChip) : null;
+      const firstChip = chips[0];
+      const firstChipRect = firstChip?.getBoundingClientRect();
+      const group = document.querySelector(".catalog-filter-groups");
+      const groupStyle = group ? getComputedStyle(group) : null;
+      const tools = document.querySelector(".catalog-tools");
+      return {
+        viewportWidth: window.innerWidth,
+        documentWidth: document.documentElement.scrollWidth,
+        catalogWidth: catalog?.clientWidth ?? 0,
+        catalogScrollWidth: catalog?.scrollWidth ?? 0,
+        searchWidth: document.querySelector("#search")?.getBoundingClientRect().width ?? 0,
+        categoryVisible: visible("#category-filter-wrap"),
+        availabilityVisible: visible("#availability-filter-wrap"),
+        productTypeVisible: visible("#product-type-filter-wrap"),
+        classificationVisible: visible("#segment-filter-wrap"),
+        chipCount: chips.length,
+        chipHeight: firstChipRect?.height ?? 0,
+        activeBackground: activeStyle?.backgroundColor ?? "",
+        activeColor: activeStyle?.color ?? "",
+        groupColumns: groupStyle?.gridTemplateColumns ?? "",
+        toolsDirection: tools ? getComputedStyle(tools).flexDirection : "",
+      };
+    });
+    check(
+      geometry.catalogWidth > 0 &&
+      geometry.catalogScrollWidth <= geometry.catalogWidth + 1 &&
+      geometry.documentWidth <= viewport.width + 1,
+      "Catalog filter layout has no horizontal overflow at " + viewport.name,
+      geometry,
+    );
+    check(
+      geometry.chipCount > 0 && geometry.chipHeight >= 44,
+      "Filter chips retain touch-sized dimensions at " + viewport.name,
+      geometry,
+    );
+    check(
+      geometry.activeBackground === "rgb(90, 13, 28)" &&
+      geometry.activeColor === "rgb(246, 242, 233)",
+      "Selected filter uses MAISON JB burgundy/ivory contrast at " + viewport.name,
+      geometry,
+    );
+    if (viewport.width <= 650) {
+      check(
+        geometry.toolsDirection === "column" && geometry.productTypeVisible,
+        "Mobile filters stack cleanly and keep the product type group visible at " + viewport.name,
+        geometry,
+      );
+    }
+    responsiveFilterMatrix.push({ ...viewport, ...geometry });
+    await page.screenshot({ path: resolve(dirname(outputPath), "catalog-filters-" + viewport.name + ".png"), fullPage: true });
+  }
+  report.measurements.responsiveFilterMatrix = responsiveFilterMatrix;
+  await page.setViewportSize({ width: 390, height: 844 });
 
   await page.locator("#search").fill("ambar");
   await page.waitForFunction(() => new URL(location.href).searchParams.get("q") === "ambar", null, { timeout: 5000 });
-  await page.waitForFunction(() => Boolean(document.querySelector('#segment-filter option[value="family:arabe"]')), null, { timeout: 10000 });
+  await page.waitForFunction(() => Boolean(document.querySelector('#segment-filter button[data-segment="family:arabe"]')), null, { timeout: 10000 });
   await page.waitForTimeout(300);
-  await page.locator("#segment-filter").selectOption(collection.id);
+  await page.locator('#segment-filter button[data-segment="'+collection.id+'"]').click();
   await page.waitForFunction(() => {
     const url = new URL(location.href);
     return url.searchParams.get("q") === "ambar" && url.searchParams.get("coleccion") === "family:arabe";
@@ -304,7 +414,7 @@ try {
 
   const restoredCatalog = await page.evaluate(() => ({
     query: document.querySelector("#search")?.value,
-    segment: document.querySelector("#segment-filter")?.value,
+    segment: document.querySelector('#segment-filter button[aria-pressed="true"]')?.dataset.segment ?? "",
     label: document.querySelector("#page-label")?.textContent,
     scrollY: window.scrollY,
     url: location.href,
@@ -323,7 +433,7 @@ try {
   await page.waitForFunction(() => document.querySelector("#page-label")?.textContent?.includes("Página 1 de 2"), null, { timeout: 10000 });
   const previousCatalogUrl = new URL(page.url());
   const previousSearch = await page.locator("#search").inputValue();
-  const previousSegment = await page.locator("#segment-filter").inputValue();
+  const previousSegment = await page.locator('#segment-filter button[aria-pressed="true"]').getAttribute("data-segment");
   check(
     previousCatalogUrl.searchParams.get("q") === "ambar" &&
     previousCatalogUrl.searchParams.get("coleccion") === "family:arabe" &&

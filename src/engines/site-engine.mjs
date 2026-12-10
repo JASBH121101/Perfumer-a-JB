@@ -27,6 +27,21 @@ function slugify(value) {
   return normalizeText(value).replace(/[^a-z0-9]+/gu, "-").replace(/^-+|-+$/gu, "");
 }
 
+function publicProductType(product) {
+  const type = String(product?.productType ?? "").trim();
+  if (!type) return null;
+  const normalized = normalizeText(type).replace(/[\s-]+/gu, "_");
+  const perfumeTypes = new Set([
+    "perfume", "fragrance", "traditional_attar", "concentrated_perfume_oil",
+    "attar_labelled_perfume_oil", "attar_oil", "travel_spray", "manufacturer_sample",
+  ]);
+  if (perfumeTypes.has(normalized)) return { id: "perfumes", label: "Perfumes / Fragancias" };
+  if (["body_mist", "body_spray"].includes(normalized)) return { id: "body-mist", label: "Body mist" };
+  if (["perfume_set", "set"].includes(normalized)) return { id: "sets", label: "Sets" };
+  if (normalized === "decant") return { id: "decants", label: "Decants" };
+  return null;
+}
+
 function publicCommercialSegment(product) {
   const attributes = product?.attributes || {};
   const classification = String(attributes.classification ?? "").trim();
@@ -247,8 +262,10 @@ export function buildPublicCatalog({
   if (query.length > 100) throw new TypeError("Search query must contain at most 100 characters");
   const categoryFilter = String(filters.category ?? "").trim();
   const segmentFilter = String(filters.segment ?? "").trim();
+  const productTypeFilter = String(filters.productType ?? filters.product_type ?? "").trim();
   const availabilityFilter = String(filters.availability ?? "").trim();
   if (segmentFilter.length > 100) throw new TypeError("Segment filter must contain at most 100 characters");
+  if (productTypeFilter.length > 100) throw new TypeError("Product type filter must contain at most 100 characters");
   if (availabilityFilter && !["available", "on_order"].includes(availabilityFilter)) {
     throw new TypeError("Availability filter must be available or on_order");
   }
@@ -256,6 +273,10 @@ export function buildPublicCatalog({
   const requestedPage = Number.isInteger(Number(filters.page)) && Number(filters.page) > 0 ? Number(filters.page) : 1;
   const normalizedQuery = normalizeText(query);
 
+  const segmentByProductId = new Map(products.map(product => [
+    String(product?.id ?? ""),
+    publicCommercialSegment(product),
+  ]));
   const projected = products
     .map(product => publicProduct(product, { categories, fieldDefinitions, photosEnabled, locale, productTemplates }))
     .filter(Boolean);
@@ -284,7 +305,7 @@ export function buildPublicCatalog({
   // and products outside the selected category never create public options.
   const segmentCounts = new Map();
   for (const product of categoryProducts) {
-    const segment = publicCommercialSegment(product);
+    const segment = segmentByProductId.get(String(product.id));
     if (!segment) continue;
     const existing = segmentCounts.get(segment.id);
     if (existing) existing.count += 1;
@@ -295,8 +316,22 @@ export function buildPublicCatalog({
   const segmentLookup = availableSegments.find(segment => segment.id === segmentFilter);
   const selectedSegment = segmentLookup?.id ?? "";
 
+  const productTypeCounts = new Map();
+  for (const product of categoryProducts) {
+    const type = publicProductType(product);
+    if (!type) continue;
+    const existing = productTypeCounts.get(type.id);
+    if (existing) existing.count += 1;
+    else productTypeCounts.set(type.id, { ...type, count: 1 });
+  }
+  const availableProductTypes = [...productTypeCounts.values()]
+    .sort((a, b) => a.label.localeCompare(b.label, "es", { sensitivity: "base" }));
+  const productTypeLookup = availableProductTypes.find(type => type.id === productTypeFilter);
+  const selectedProductType = productTypeLookup?.id ?? "";
+
   const searchable = categoryProducts.filter(product => {
-    if (selectedSegment && publicCommercialSegment(product)?.id !== selectedSegment) return false;
+    if (selectedSegment && segmentByProductId.get(String(product.id))?.id !== selectedSegment) return false;
+    if (selectedProductType && publicProductType(product)?.id !== selectedProductType) return false;
     if (availabilityFilter && product.availability !== availabilityFilter) return false;
     if (!normalizedQuery) return true;
     const sourceProduct = products.find(item => String(item.id) === String(product.id));
@@ -327,10 +362,12 @@ export function buildPublicCatalog({
     categories: availableCategories,
     departments: availableDepartments,
     segments: availableSegments,
+    productTypes: availableProductTypes,
     collections: buildCatalogCollectionIndex({ categories: availableCategories, segments: availableSegments, products: projected }),
     search: query,
     selectedCategory: categoryLookup?.slug ?? "",
     selectedSegment,
+    selectedProductType,
     contacts: visibleContacts(contacts),
     photosEnabled: Boolean(photosEnabled),
   };

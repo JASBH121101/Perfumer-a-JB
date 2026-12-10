@@ -8,6 +8,7 @@ const advisor = readFileSync(new URL("../public/assets/advisor-ui.js", import.me
 const worker = readFileSync(new URL("../src/worker/index.mjs", import.meta.url), "utf8");
 const css = readFileSync(new URL("../public/assets/styles.css", import.meta.url), "utf8");
 const shopifyCss = readFileSync(new URL("../public/assets/shopify-catalog.css", import.meta.url), "utf8");
+const catalogVisualCss = readFileSync(new URL("../public/assets/catalog-visual-polish.css", import.meta.url), "utf8");
 const historyNavigation = readFileSync(new URL("../public/assets/product-history-navigation.mjs", import.meta.url), "utf8");
 const commercialUi = readFileSync(new URL("../public/assets/catalog-commercial-ui.mjs", import.meta.url), "utf8");
 const detailPage = readFileSync(new URL("../public/assets/product-detail-page.mjs", import.meta.url), "utf8");
@@ -141,13 +142,16 @@ test("catalogue skeletons are constructed through DOM APIs without HTML sinks", 
 });
 
 test("segment options are built with DOM APIs rather than a dynamic HTML sink", () => {
-  const start = store.indexOf("function renderSegments(segments)");
+  const start = store.indexOf("function renderCatalogFacetButtons(");
   const end = store.indexOf("\nfunction renderCatalogSkeletons()", start);
   assert.ok(start >= 0 && end > start);
   const renderer = store.slice(start, end);
   assert.ok(renderer.includes("document.createDocumentFragment()"));
-  assert.ok(renderer.includes("new Option(label + suffix, id)"));
-  assert.ok(renderer.includes("select.replaceChildren(fragment)"));
+  assert.ok(renderer.includes('document.createElement("button")'));
+  assert.ok(renderer.includes("button.dataset[dataAttribute] = value"));
+  assert.ok(renderer.includes("button.textContent = label"));
+  assert.ok(renderer.includes("container.replaceChildren(fragment)"));
+  assert.ok(renderer.includes('button.setAttribute("aria-pressed"'));
   assert.doesNotMatch(renderer, /innerHTML|outerHTML|insertAdjacentHTML/u);
 });
 
@@ -171,7 +175,7 @@ test("active seasonal campaigns use the PDF campaign copy and a full storefront 
 test("storefront and Admin point to refreshed accessible CSS and JS assets", () => {
   const admin = readFileSync(new URL("../public/admin/index.html", import.meta.url), "utf8");
   assert.ok(html.includes("styles.css?v=20261210-maison-jb-master-logo-v2"));
-  assert.ok(html.includes("store.js?v=20261210-block16-departments-v1"));
+  assert.ok(html.includes("store.js?v=20261210-maison-jb-facets-b-v1"));
   assert.ok(html.includes("shopify-catalog.css?v=20261205-audience-recommendations-v1"));
   assert.match(admin, /styles\.css\?v=\d{8}-[a-z0-9-]+/u);
   assert.match(html, /catalog-sharing\.css\?v=\d{8}-[a-z0-9-]+/u);
@@ -331,7 +335,7 @@ test("public catalogue has a centered generic heading and a default-all availabi
   assert.match(store, /state\.availability = \["available", "on_order"\]/u);
   assert.match(worker, /availability: url\.searchParams\.get\("availability"\) \|\| ""/u);
   assert.ok(html.includes("styles.css?v=20261210-maison-jb-master-logo-v2"));
-  assert.ok(html.includes("store.js?v=20261210-block16-departments-v1"));
+  assert.ok(html.includes("store.js?v=20261210-maison-jb-facets-b-v1"));
 });
 
 
@@ -397,4 +401,64 @@ test("product detail error state provides an accessible route back to the catalo
   assert.match(detailPage, /Volver al catálogo/u);
   assert.match(detailPage, /onBackToCatalog\(\)/u);
   assert.match(store, /onBackToCatalog: \(\) => closeProductDetail\(\)/u);
+});
+
+
+test("catalogue keeps product type and commercial classification as separate accessible chip groups", () => {
+  assert.match(html, /id="product-type-filter-wrap" class="catalog-filter-group"/u);
+  assert.match(html, /id="segment-filter-wrap" class="catalog-filter-group"/u);
+  assert.match(html, /id="product-type-filter" class="catalog-filter-chip-group" role="group" aria-label="Filtrar por tipo de producto"/u);
+  assert.match(html, /id="segment-filter" class="catalog-filter-chip-group" role="group" aria-label="Filtrar por clasificación comercial"/u);
+  assert.match(store, /function renderProductTypes\(productTypes\)/u);
+  assert.match(store, /function renderSegments\(segments\)/u);
+  assert.match(store, /renderCatalogFacetButtons\(/u);
+  assert.match(store, /button\.dataset\[dataAttribute\] = value/u);
+  assert.match(store, /button\.setAttribute\("aria-pressed", selected \? "true" : "false"\)/u);
+  assert.match(store, /params\.set\("productType", state\.productType\)/u);
+  assert.match(worker, /productType: url\.searchParams\.get\("productType"\) \|\| ""/u);
+});
+
+test("catalogue renders curated collections separately and does not repeat categories or classifications", () => {
+  assert.match(store, /item\.id\.startsWith\("curated:"\)/u);
+  assert.match(store, /Categories and commercial classifications have their own controls above/u);
+  assert.match(html, /id="category-filter-wrap"/u);
+  assert.match(html, /id="collection-navigation"/u);
+  assert.match(store, /function renderCollectionNavigation\(collections\)/u);
+});
+
+test("MAISON JB catalog controls use the approved burgundy/ivory selected state and responsive light chips", () => {
+  assert.match(catalogVisualCss, /\.catalog-filter-chip\{[\s\S]*?border:1px solid #5A0D1C;[\s\S]*?background:#fffdf8;[\s\S]*?color:#1E1E1E/u);
+  assert.match(catalogVisualCss, /\.catalog-filter-chip\.is-active[\s\S]*?background:#5A0D1C;[\s\S]*?color:#F6F2E9/u);
+  assert.match(catalogVisualCss, /\.department-nav-link\.is-active[\s\S]*?background:#5A0D1C/u);
+  assert.match(catalogVisualCss, /@media\(max-width:650px\)[\s\S]*?\.catalog-filter-chip-group\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/u);
+  assert.match(catalogVisualCss, /@media\(max-width:360px\)[\s\S]*?grid-template-columns:minmax\(0,1fr\)/u);
+});
+
+
+test("catalogue avoids duplicate Todos actions when department and collection navigation are both visible", () => {
+  assert.ok(store.includes('const departmentNav = $("#department-navigation");'));
+  assert.ok(store.includes('if (departmentNav?.hidden !== false) addLink("Todos", "", !activeCollection);'));
+  assert.match(store, /nav\.hidden = items\.length < 2/u);
+});
+
+
+test("MAISON JB Block B defines consistent filter surfaces, touch targets and responsive Chromium coverage", () => {
+  assert.match(catalogVisualCss, /\.catalog-filter-group\{[\s\S]*?padding:14px;[\s\S]*?border:1px solid #e4d9cb;[\s\S]*?background:#fffdf8/u);
+  assert.match(catalogVisualCss, /\.catalog-filter-chip\{[\s\S]*?min-height:46px;[\s\S]*?border-radius:9px/u);
+  assert.match(catalogVisualCss, /\.catalog-filter-chip\.is-active[\s\S]*?background:#5A0D1C;[\s\S]*?color:#F6F2E9/u);
+  assert.match(catalogVisualCss, /outline:3px solid #D4AF37/u);
+  assert.match(catalogVisualCss, /@media\(min-width:651px\) and \(max-width:900px\)/u);
+  assert.match(catalogVisualCss, /@media\(max-width:650px\)[\s\S]*?grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/u);
+  assert.match(catalogVisualCss, /@media\(max-width:360px\)[\s\S]*?grid-template-columns:minmax\(0,1fr\)/u);
+  const navigationAudit = readFileSync(new URL("../scripts/audit-catalog-product-navigation.mjs", import.meta.url), "utf8");
+  for (const viewport of ["mobile-360", "mobile-390", "tablet-768", "desktop-1024", "desktop-1440"]) {
+    assert.ok(navigationAudit.includes('name: "' + viewport + '"'), "Missing responsive audit viewport " + viewport);
+  }
+  assert.match(navigationAudit, /Catalog filter layout has no horizontal overflow/u);
+  assert.match(navigationAudit, /Selected filter uses MAISON JB burgundy\/ivory contrast/u);
+});
+
+test("MAISON JB search field preserves WCAG AA placeholder contrast in both themes", () => {
+  assert.ok(catalogVisualCss.includes("#search{\n  background:#fffdf8;\n  color:#1E1E1E;\n}"));
+  assert.ok(catalogVisualCss.includes("#search::placeholder{\n  color:#665b58;\n  opacity:1;\n}"));
 });
