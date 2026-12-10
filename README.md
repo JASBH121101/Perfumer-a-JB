@@ -9,6 +9,16 @@
 
 Corregir la clasificación y la navegación del catálogo público para que los filtros representen dimensiones comerciales distintas, solo aparezcan cuando existan productos publicados que los respalden y funcionen de forma combinable. No convertir las inspiraciones en un tipo de producto independiente: una inspiración sigue siendo una fragancia/perfume.
 
+### Hallazgos de inspección del código existente — 2026-12-10
+
+- El modelo ya distingue la plantilla técnica del producto mediante `products.template_category_id` y guarda la clasificación comercial en `attributes_json.classification`; se puede reutilizar ese contrato para separar los filtros sin añadir una columna.
+- El catálogo de perfumería ya maneja las plantillas `perfumes`, `body-mist`, `sets` y `decants`; la etiqueta pública de la primera será **Fragancias/Perfumes**.
+- La navegación actual se construye mezclando categorías de catálogo y segmentos comerciales en `collection-navigation`. Eso explica que «Perfume/Fragancia» e «Inspiraciones» aparezcan en la misma fila como si fueran la misma dimensión.
+- La extracción de facetas prioriza «Inspiración» como caso especial, pero para otras clasificaciones puede priorizar `commercialFamily` antes de `classification`; un producto «Original» con familia comercial puede no generar la opción «Originales».
+- La navegación de departamentos agrega «Todos» aunque haya un solo departamento. Se ajustará para ocultarse cuando exista un único departamento con productos públicos.
+- En el CSS actual, el estado activo de los chips usa fondo `var(--gold-contrast)` —que en MAISON JB resuelve al borgoña `#5A0D1C`— y texto `var(--ink)` —carbón `#1E1E1E`. Se cambiará a texto marfil para recuperar contraste. También se revisarán los márgenes de las filas.
+- **Impacto de datos previsto:** corrección de consultas de lectura y proyección pública; no se ha identificado necesidad de migración. La decisión final se confirmará con las pruebas.
+
 ### Bloque A — Lógica de navegación y filtros dinámicos
 
 1. Separar **tipo de producto** de **clasificación comercial**:
