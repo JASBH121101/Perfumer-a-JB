@@ -440,3 +440,20 @@ test("catalogue avoids duplicate Todos actions when department and collection na
   assert.ok(store.includes('if (departmentNav?.hidden !== false) addLink("Todos", "", !activeCollection);'));
   assert.match(store, /nav\.hidden = items\.length < 2/u);
 });
+
+
+test("MAISON JB Block B defines consistent filter surfaces, touch targets and responsive Chromium coverage", () => {
+  assert.match(catalogVisualCss, /\.catalog-filter-group\{[\s\S]*?padding:14px;[\s\S]*?border:1px solid #e4d9cb;[\s\S]*?background:#fffdf8/u);
+  assert.match(catalogVisualCss, /\.catalog-filter-chip\{[\s\S]*?min-height:46px;[\s\S]*?border-radius:9px/u);
+  assert.match(catalogVisualCss, /\.catalog-filter-chip\.is-active[\s\S]*?background:#5A0D1C;[\s\S]*?color:#F6F2E9/u);
+  assert.match(catalogVisualCss, /outline:3px solid #D4AF37/u);
+  assert.match(catalogVisualCss, /@media\(min-width:651px\) and \(max-width:900px\)/u);
+  assert.match(catalogVisualCss, /@media\(max-width:650px\)[\s\S]*?grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/u);
+  assert.match(catalogVisualCss, /@media\(max-width:360px\)[\s\S]*?grid-template-columns:minmax\(0,1fr\)/u);
+  const navigationAudit = readFileSync(new URL("../scripts/audit-catalog-product-navigation.mjs", import.meta.url), "utf8");
+  for (const viewport of ["mobile-360", "mobile-390", "tablet-768", "desktop-1024", "desktop-1440"]) {
+    assert.ok(navigationAudit.includes('name: "' + viewport + '"'), "Missing responsive audit viewport " + viewport);
+  }
+  assert.match(navigationAudit, /Catalog filter layout has no horizontal overflow/u);
+  assert.match(navigationAudit, /Selected filter uses MAISON JB burgundy\/ivory contrast/u);
+});
