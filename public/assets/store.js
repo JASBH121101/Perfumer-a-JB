@@ -166,6 +166,7 @@ function updateAdvisorFabObstruction() {
     "#department-navigation",
     "#product-type-navigation",
     "#classification-navigation",
+    "#family-navigation",
     "#collection-navigation",
   ].map($).filter(Boolean);
   const obstructionTargets = [
@@ -301,6 +302,7 @@ function renderDepartmentNavigation(departments) {
       state.segment = "";
       state.productType = "";
       state.classification = "";
+      state.family = "";
       state.collection = "";
       state.page = 1;
       syncCatalogUrl({ push: true });
@@ -385,6 +387,42 @@ function renderClassificationNavigation(classifications) {
   nav.replaceChildren(fragment);
 }
 
+function renderFamilyNavigation(families) {
+  const nav = $("#family-navigation");
+  if (!nav) return;
+  const items = Array.isArray(families) ? families.filter(item =>
+    item && typeof item.id === "string" && item.id.startsWith("family:") &&
+    typeof item.label === "string" && item.label.trim() && Number(item.count) > 0) : [];
+  // A single family offers no meaningful choice; avoid adding a redundant row.
+  nav.hidden = items.length < 2;
+  const fragment = document.createDocumentFragment();
+  if (items.length > 1) {
+    const heading = document.createElement("span");
+    heading.className = "catalog-facet-label";
+    heading.textContent = "Familia";
+    fragment.append(heading);
+  }
+  for (const item of items) {
+    const button = document.createElement("button");
+    const selected = item.id === state.family;
+    button.type = "button";
+    button.className = "catalog-filter-chip" + (selected ? " is-active" : "");
+    button.dataset.family = item.id;
+    button.setAttribute("aria-pressed", selected ? "true" : "false");
+    button.textContent = item.label;
+    button.addEventListener("click", () => {
+      state.family = state.family === item.id ? "" : item.id;
+      state.segment = "";
+      if (!state.collection.startsWith("curated:")) state.collection = "";
+      state.page = 1;
+      syncCatalogUrl({ push: true });
+      void loadCatalogImmediately();
+    });
+    fragment.append(button);
+  }
+  nav.replaceChildren(fragment);
+}
+
 function renderCollectionNavigation(collections) {
   const nav = $("#collection-navigation");
   if (!nav) return;
@@ -408,6 +446,7 @@ function renderCollectionNavigation(collections) {
       state.segment = "";
       state.productType = "";
       state.classification = "";
+      state.family = "";
       state.department = "";
       state.page = 1;
       syncCatalogUrl({ push: true });
@@ -453,6 +492,7 @@ async function loadCatalog({ preserveHistoryScroll = false } = {}) {
   if (state.segment) params.set("segment", state.segment);
   if (state.productType) params.set("productType", state.productType);
   if (state.classification) params.set("classification", state.classification);
+  if (state.family) params.set("family", state.family);
   if (state.department) params.set("department", state.department);
   if (state.collection.startsWith("curated:")) params.set("collection", state.collection);
   if (state.availability) params.set("availability", state.availability);
@@ -465,9 +505,11 @@ async function loadCatalog({ preserveHistoryScroll = false } = {}) {
     renderProducts(currentCatalogProducts);
     state.productType = String(data.selectedProductType || "");
     state.classification = String(data.selectedClassification || "");
+    state.family = String(data.selectedFamily || "");
     renderDepartmentNavigation(data.departments || []);
     renderProductTypeNavigation(data.productTypes || []);
     renderClassificationNavigation(data.classifications || []);
+    renderFamilyNavigation(data.families || []);
     renderCollectionNavigation(data.collections || []);
     scheduleAdvisorFabObstructionCheck();
     catalogCommercialUi.setContacts(data.contacts || []);
@@ -486,6 +528,7 @@ async function loadCatalog({ preserveHistoryScroll = false } = {}) {
     renderDepartmentNavigation([]);
     renderProductTypeNavigation([]);
     renderClassificationNavigation([]);
+    renderFamilyNavigation([]);
     renderCollectionNavigation([]);
     $("#catalog-status").textContent = error.message + " El backend todavía debe conectarse para mostrar el catálogo.";
     $("#catalog-count").textContent = "Catálogo no disponible";
@@ -757,6 +800,7 @@ window.addEventListener("popstate", () => {
     department: state.department,
     productType: state.productType,
     classification: state.classification,
+    family: state.family,
   };
   const next = routeStateFromLocation();
   const catalogRouteChanged = hasShopifyCatalogRouteChanged(previous, next);
