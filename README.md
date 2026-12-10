@@ -1182,3 +1182,13 @@ La certificación ejecutada usó JB Expert QA/Playwright con Chromium en preview
 - **Guardrails:** migración `0034` no aplicada a Neon; sin escrituras en Neon/R2; sin cambios de secretos/bindings; sin despliegue de Cloudflare Pages/Worker. PR #256 fusionada mediante squash; ver checkpoint final al inicio del README.
 - **Estado:** Bloque 15 implementado y certificado antes del merge. PR #256 fusionada y recertificada post-merge; ver checkpoint final al inicio del README. La publicación a Pages/Worker requiere autorización separada.
 
+
+
+## CHECKPOINT — Correcciones del catálogo MAISON JB — 2026-12-10 (UTC)
+
+### Revisión técnica inicial
+- Se creó la rama de implementación `fix/maison-jb-catalog-navigation-filters` desde el commit documental `998e72172801222fa11b11804fcd17ca623a5315`; conserva el alcance ya registrado en el PR #263.
+- Inspección de `public/assets/store.js`, `src/engines/site-engine.mjs`, `public/assets/catalog-options.js` y estilos de catálogo: la interfaz actual usa `segments` para representar clasificación comercial, mientras que el tipo real de producto se proyecta por separado en `productType`. Esta mezcla de contrato/UI es el punto principal que debe corregirse sin alterar datos comerciales.
+- Se abrió la revisión del catálogo JB Collections (`Cat-logo`): su navegación ofrece filtros independientes por familia, audiencia, tipo y marca, con búsqueda y ordenamiento. La implementación MAISON JB debe adaptar esa separación semántica a los filtros aprobados (tipo de producto y clasificación comercial), no copiar literalmente sus categorías de perfumería.
+- **Estado de este checkpoint:** revisión de referencia y código en curso; todavía no se declara implementación ni pruebas funcionales completadas.
+- **Guardrails vigentes:** sin escrituras en Neon/R2, cambios de datos de productos, secretos/bindings ni despliegues.
