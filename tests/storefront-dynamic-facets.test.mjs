@@ -10,12 +10,12 @@ const adminCss = await readFile(new URL("../public/assets/admin-mobile-pwa.css",
 const browserAudit = await readFile(new URL("../scripts/compare-browser-performance.mjs", import.meta.url), "utf8");
 
 test("Catalog type and commercial classification facets disappear when only one choice exists", () => {
-  assert.match(store, /wrapper\.hidden = options\.length < 2/u);
-  assert.match(store, /if \(options\.length < 2\) \{/u);
-  assert.match(store, /const nextSegment = options\.length > 1 && isCurrentAvailable/u);
-  assert.match(store, /const nextProductType = options\.length > 1 && options\.some/u);
-  assert.match(store, /const segmentSelectionCleared = renderSegments\(data\.segments \|\| \[\]\)/u);
-  assert.match(store, /const productTypeSelectionCleared = renderProductTypes\(data\.productTypes \|\| \[\]\)/u);
+  assert.match(store, /wrapper\.hidden = options\.length < requiredOptions/u);
+  assert.match(store, /if \(options\.length < requiredOptions\) \{/u);
+  assert.match(store, /const nextSegment = options\.length >= minimumOptions && isCurrentAvailable/u);
+  assert.match(store, /const nextProductType = options\.length >= minimumOptions && options\.some/u);
+  assert.match(store, /const segmentSelectionCleared = renderSegments\(data\.segments \|\| \[\], facetVisibility\)/u);
+  assert.match(store, /const productTypeSelectionCleared = renderProductTypes\(data\.productTypes \|\| \[\], facetVisibility\)/u);
   assert.match(store, /if \(segmentSelectionCleared \|\| productTypeSelectionCleared\)/u);
   assert.match(store, /void loadCatalog\(\{ preserveHistoryScroll \}\)/u);
 });
