@@ -806,7 +806,7 @@ La certificación ejecutada usó JB Expert QA/Playwright con Chromium en preview
 4. Revisar el PR #252 y solicitar autorización expresa para fusionar.
 5. Mantener protegidos los despliegues Pages/Worker, las migraciones Neon y las escrituras R2; requieren autorización separada.
 
-**Conclusión:** la certificación JB Expert QA/Chromium del código funcional registrado y la comprobación GET-only posterior a la recuperación de la API están aprobadas. El PR #252 aún no está listo para merge hasta completar sincronización, revisión de migraciones y el pase independiente Playground/Visual Actions cuando sea obligatorio.
+**Conclusión:** la certificación previa de JB Expert QA/Chromium y la comprobación GET-only posterior a la recuperación de la API están aprobadas. La rama ya está sincronizada con `main`; el PR sigue sin fusionar mientras se completa la nueva ejecución de QA y el pase independiente Playground/Visual Actions, si es obligatorio.
 
 
 ---
@@ -839,8 +839,43 @@ La certificación ejecutada usó JB Expert QA/Playwright con Chromium en preview
 ### Límites y pendientes reales
 
 - El pase automatizado con JB Expert QA/Playwright y Chromium en previews locales está aprobado. No se ejecutó una sesión independiente identificada como **Playground/Visual Actions**; si ese runner separado es un criterio obligatorio, esa certificación continúa pendiente y no se debe marcar como completada.
-- Antes de esta sincronización, GitHub reportaba divergencia entre `main` y `integration/tienda-jb-blocks-3-14`: 8 commits adelante y 2 detrás. Esta actualización incorpora los dos commits de `main`; el resultado se debe volver a comprobar en GitHub inmediatamente después del merge commit.
-- Las migraciones `0021`–`0033` continúan versionadas y **no están aplicadas** en Neon. La numeración duplicada `0027` se corrige moviendo únicamente el checkpoint de métodos de pago a `0033_sales_payment_methods_checkpoint.sql`; las restantes conservan su contenido y orden. Antes de cualquier aplicación se deben validar en un entorno de desarrollo y obtener autorización explícita.
+- Sincronización confirmada: merge commit `2f7fd493ab0868d6587fb00d9010d4abca5bbf67`, con padres el HEAD previo de integración `4314886ec99f1883f8736237fe712a175063e6c0` y `main` `7d7dfe4a0a44541e428ea89670ee9dd24528a715`. Incorpora los commits de `main` `31251428ff23619eb663bd5c3f3eca533fb7959c` y `7d7dfe4a0a44541e428ea89670ee9dd24528a715`. Comparación posterior: rama 9 commits adelante, 0 detrás; PR `mergeable=true`. El PR continúa abierto, sin fusionar.
+- Las migraciones `0021`–`0033` continúan versionadas, con prefijos únicos y **no están aplicadas** en Neon. El checkpoint de métodos de pago se movió de `0027_sales_payment_methods_checkpoint.sql` a `0033_sales_payment_methods_checkpoint.sql` y se actualizó su prueba. La secuencia estática revisada conserva las dependencias principales. Existe además un duplicado histórico `0016` (`0016_currency_foreign_key_indexes.sql` y `0016_procurement_reservations_payment_kinds.sql`) ya presente en `main`; se conserva sin renumerar porque podría estar ligado al historial de aplicación anterior. Debe reconciliarse con el registro real antes de ejecutar migraciones.
 - No se autoriza por este checkpoint merge, despliegue Pages/Worker, aplicación de migraciones ni escrituras en Neon/R2.
 
-**Conclusión:** la certificación automatizada registrada de Bloques 3–14 y la comprobación GET-only de recuperación del catálogo están aprobadas. La sincronización con `main` se registra en este checkpoint; el pase independiente Playground/Visual Actions sigue pendiente si es un criterio obligatorio. No se autoriza con ello el merge, despliegues ni aplicación de migraciones.
+**Conclusión:** la certificación automatizada registrada de Bloques 3–14 y la comprobación GET-only de recuperación del catálogo están aprobadas. La sincronización con `main` quedó completada y verificada; el pase independiente Playground/Visual Actions sigue pendiente si es un criterio obligatorio. No se autoriza con ello el merge, despliegues ni aplicación de migraciones.
+
+
+## CHECKPOINT — Sincronización de main y orden de migraciones — 2026-12-09
+
+- Repositorio: `JASBH121101/Perfumer-a-JB`.
+- PR #252: `Integración acumulada — Bloques 3–14 de Tienda JB`.
+- Rama: `integration/tienda-jb-blocks-3-14`.
+- Merge commit de sincronización: `2f7fd493ab0868d6587fb00d9010d4abca5bbf67`.
+- Padres: rama previa `4314886ec99f1883f8736237fe712a175063e6c0` y `main` `7d7dfe4a0a44541e428ea89670ee9dd24528a715`.
+- Resultado de GitHub después de sincronizar: estado `ahead`, 9 commits adelante, 0 detrás; PR `mergeable=true`, abierta y sin fusionar.
+
+### Cambios de secuencia
+
+- El archivo `migrations/0027_sales_payment_methods_checkpoint.sql` se renombró a `migrations/0033_sales_payment_methods_checkpoint.sql`.
+- Se actualizó la referencia correspondiente en `tests/sales-orders.test.mjs`.
+- Se mantuvieron intactos `migrations/0027_admin_roles_permissions_audit.sql` y las migraciones `0028`–`0032`.
+- La secuencia nueva `0021`–`0033` tiene prefijos únicos. Las dependencias revisadas estáticamente mantienen pedidos antes de reservas/entregas/pagos, pedidos/clientes antes de engagement, reservas antes de control por ubicación, y el ajuste de métodos de pago al final.
+- **Incidencia histórica separada:** el baseline de `main` ya contiene dos archivos con prefijo `0016`: `0016_currency_foreign_key_indexes.sql` y `0016_procurement_reservations_payment_kinds.sql`. No se renumeraron ni modificaron; antes de cualquier ejecución se debe verificar el registro de migraciones aplicado para evitar repetir una operación histórica.
+
+### QA disparada por el nuevo HEAD
+
+- SHA sometido a estas ejecuciones: `2f7fd493ab0868d6587fb00d9010d4abca5bbf67`.
+- JB Expert QA PR run [48435624039](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48435624039): dependencias independientes **SUCCESS**; auditoría integral aún en ejecución al momento de este checkpoint.
+- JB Expert QA push run [48435616982](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48435616982): dependencias independientes **SUCCESS**; auditoría integral aún en ejecución al momento de este checkpoint.
+- Product Image Framing/PDF run [48435623988](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48435623988): **SUCCESS**.
+- Production API smoke run [48435624018](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48435624018): **SUCCESS**.
+- La nueva certificación Chromium/Playwright no se considera cerrada hasta que ambos jobs JB Expert QA terminen y se revisen sus pasos finales.
+- No se encontró una herramienta conectada independiente para ejecutar Playground/Visual Actions; no se atribuye un resultado a ese runner.
+
+### Protección de alcance
+
+- No se fusionó PR #252.
+- No se desplegó Pages ni Worker.
+- No se aplicaron migraciones en Neon.
+- No hubo escrituras en Neon/R2 ni cambios de secretos/bindings.
