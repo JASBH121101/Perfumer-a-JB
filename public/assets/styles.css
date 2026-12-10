@@ -1951,3 +1951,29 @@ body[data-storefront-campaign="none"] .admin-nav button[aria-current="page"],
 body[data-storefront-campaign="none"] .admin-nav button:focus-visible{
   border-color:var(--gold);
 }
+
+
+/* Final neutral controls and subtle interactive accents under the official MAISON JB identity. */
+body[data-storefront-campaign="none"] :is(.button-outline,.search-wrap,.catalog-tools select,.product-dialog,.advisor-dialog,.pdf-design-dialog){
+  border-color:#D4AF37;
+}
+body[data-storefront-campaign="none"] :is(input,select,textarea):focus-visible{
+  outline:2px solid #D4AF37;
+  outline-offset:2px;
+}
+body[data-storefront-campaign="none"] .site-header,
+body[data-storefront-campaign="none"] .site-footer{
+  background:#5A0D1C;
+}
+body[data-storefront-campaign="none"] .button-dark{
+  background:#5A0D1C;
+  color:#F6F2E9;
+}
+body[data-storefront-campaign="none"] .button-light{
+  background:#D4AF37;
+  color:#1E1E1E;
+}
+body[data-storefront-campaign="none"] .about-section{
+  background:#F6F2E9;
+  color:#1E1E1E;
+}

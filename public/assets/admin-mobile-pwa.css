@@ -3056,3 +3056,75 @@
   .admin-locations-summary .muted{text-align:left}
   .admin-locations-module[open]>.admin-card{margin-inline:8px;padding:12px}
 }
+
+
+/* MAISON JB — Admin palette final pass (official burgundy, flat gold, ivory and charcoal). */
+.admin-body{
+  --admin-accent:#5A0D1C;
+  --admin-accent-deep:#5A0D1C;
+  --admin-accent-soft:#F6F2E9;
+  --admin-surface:#fffdf8;
+  background:linear-gradient(180deg,#F6F2E9 0%,#f1ece2 22rem,var(--paper) 100%);
+}
+.admin-body .admin-header{
+  background:linear-gradient(112deg,#1E1E1E 0%,#5A0D1C 72%,#5A0D1C 100%);
+  border-bottom:1px solid #D4AF37;
+}
+.admin-body .admin-shell #dashboard>.admin-title{
+  border-color:#D4AF37;
+  background:linear-gradient(112deg,#1E1E1E 0%,#5A0D1C 76%,#5A0D1C 100%);
+}
+.admin-body .admin-title .eyebrow{color:#D4AF37}
+.admin-body .admin-title h1{color:#F6F2E9}
+.admin-body .admin-title .button-dark{
+  background:#D4AF37;
+  border-color:#D4AF37;
+  color:#1E1E1E;
+}
+.admin-body .admin-nav{
+  border-color:#D4AF37;
+  background:rgba(246,242,233,.98);
+}
+.admin-body .admin-nav button[aria-current="page"]{
+  background:#5A0D1C;
+  border-color:#D4AF37;
+  color:#F6F2E9;
+  box-shadow:0 5px 13px rgba(30,30,30,.16);
+}
+.admin-body .admin-nav button[aria-current="page"]>span,
+.admin-body .admin-nav button[aria-current="page"] strong{color:#F6F2E9}
+.admin-body .admin-home-dashboard .stat-card::before,
+.admin-body .admin-home-dashboard .stat-card:nth-child(2)::before,
+.admin-body .admin-home-dashboard .stat-card:nth-child(3)::before{
+  background:#D4AF37;
+}
+.admin-body .admin-home-dashboard .stat-card span{color:#665b58}
+.admin-body .admin-home-dashboard .stat-card strong{color:#1E1E1E}
+.admin-body .admin-module .button-dark{
+  background:#5A0D1C;
+  color:#F6F2E9;
+  border-color:#5A0D1C;
+  box-shadow:none;
+}
+.admin-body .admin-module .button-dark:hover{background:#1E1E1E;color:#F6F2E9}
+.admin-body .admin-module .button-outline{
+  border-color:#D4AF37;
+  background:#F6F2E9;
+  color:#5A0D1C;
+}
+.admin-body .admin-module .button-outline:hover{
+  border-color:#5A0D1C;
+  background:#F6F2E9;
+  color:#5A0D1C;
+}
+.admin-body .admin-module :is(input,select,textarea):focus-visible,
+.admin-body .admin-nav button:focus-visible{
+  outline:2px solid #D4AF37;
+  outline-offset:2px;
+}
+.admin-body .admin-module .eyebrow,
+.admin-body .admin-module a:not(.button),
+.admin-body .admin-module .table-actions button,
+.admin-body .admin-module .category-list button{
+  color:#5A0D1C;
+}
