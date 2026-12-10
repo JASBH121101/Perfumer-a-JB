@@ -74,6 +74,7 @@ try {
             left: round(heroRect.left),
             right: round(heroRect.right),
             width: round(heroRect.width),
+            height: round(heroRect.height),
             centerX: round(heroRect.left + heroRect.width / 2),
             display: heroStyle.display,
             gridTemplateColumns: heroStyle.gridTemplateColumns.trim().split(/\s+/u).filter(Boolean),
@@ -83,6 +84,7 @@ try {
             left: round(imageRect.left),
             right: round(imageRect.right),
             width: round(imageRect.width),
+            height: round(imageRect.height),
             centerX: round(imageRect.left + imageRect.width / 2),
             naturalWidth: image.naturalWidth,
             naturalHeight: image.naturalHeight,
@@ -104,6 +106,7 @@ try {
         heroCenteredInViewport: metrics.viewportCenterDeltaPx <= 1.5 && metrics.viewportWidthDeltaPx <= 1.5,
         noHorizontalOverflow: metrics.leftOverflowPx <= 1 && metrics.rightOverflowPx <= 1,
         containSizing: metrics.image.objectFit === "contain",
+        compactDesktopHero: viewport.width <= 650 || (metrics.hero.height <= 620.5 && metrics.image.width <= 820.5),
         refreshedStylesheet: Boolean(metrics.stylesheet && metrics.stylesheet.includes(expectedStylesheet)),
         singleDesktopGridColumn: viewport.width <= 650 || (
           metrics.hero.display === "grid" && metrics.hero.gridTemplateColumns.length === 1
