@@ -33,9 +33,20 @@ test("isolated visual preview supplies real dynamic facet fixtures for Chromium"
   assert.match(preview, /departments:\s*\[\.\.\.departmentsById\.values\(\)\]/u);
   assert.match(preview, /productTypes,/u);
   assert.match(preview, /classifications,/u);
+  assert.match(preview, /families,/u);
+  assert.match(preview, /selectedFamily:/u);
   assert.match(preview, /classification:inspiracion/u);
   assert.match(preview, /rawClassification === "original"/u);
   assert.match(preview, /templateId: category\.templateId/u);
+});
+
+test("catalog navigation audit covers product type, classification and family facets together", async () => {
+  const audit = await read("scripts/audit-catalog-product-navigation.mjs");
+  assert.match(audit, /product-type-navigation/u);
+  assert.match(audit, /classification-navigation/u);
+  assert.match(audit, /family-navigation/u);
+  assert.match(audit, /familia/);
+  assert.match(audit, /Back to catalog restores search, product type, classification, family/u);
 });
 
 test("Admin can create, edit and remove curated collections without deleting products", async () => {
