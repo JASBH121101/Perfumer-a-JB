@@ -1,0 +1,1 @@
+Verify the published Pages production alias and its assets without triggering a new deployment.
