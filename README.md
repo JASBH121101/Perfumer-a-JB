@@ -2,7 +2,7 @@
 
 ## CHECKPOINT — CORRECCIONES DE NAVEGACIÓN Y FILTROS MAISON JB — 2026-12-10 (UTC)
 
-**Estado:** alcance correctivo aprobado por el propietario; documentación inicial en preparación. No se ha iniciado todavía la implementación funcional ni se ha publicado ningún cambio de interfaz.
+**Estado:** Workstreams A/B/C implementados y certificados en la rama. La revalidación integral del 2026-12-10 finalizó en SUCCESS (JB Expert QA, Chromium, catálogo, Admin, comercial y PDF). PR #265 permanece abierta/en borrador; el merge y la publicación del cambio correctivo siguen pendientes de autorización.
 
 ### Objetivo
 Corregir la navegación del catálogo público para que los filtros representen correctamente el inventario publicado y no expongan departamentos, tipos o clasificaciones sin productos disponibles.
@@ -1276,3 +1276,17 @@ La certificación ejecutada usó JB Expert QA/Playwright con Chromium en preview
 - **Pruebas PDF/imagen:** run [48576752575](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48576752575) — **SUCCESS**. **Smoke test API/CORS/Access:** run [48576752718](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48576752718) — **SUCCESS**.
 - **Resultado C:** cobertura funcional de escenarios y certificación automática integral aprobadas en la rama. La prueba de escenarios de inventario se ejecuta con fixtures sintéticos del Site Engine/consulta; la validación visual de Chromium se ejecuta en preview local aislada. No se afirma que los cuatro escenarios de inventario se hayan recorrido manualmente en la web productiva.
 - **Guardrails:** PR #265 permanece abierto/en borrador; sin merge, publicación Pages/Worker, escrituras en Neon/R2, cambios de inventario, secretos o bindings. La certificación post-merge queda pendiente hasta que el propietario autorice la fusión.
+
+
+## REVALIDACIÓN FINAL — PR #265 — 2026-12-10 (UTC)
+
+- **Commit de código validado:** `9591eec00dbc690bc0f27fd9a96d72d6b8f92dbb`. La actualización presente de este README es documental; no cambia los archivos funcionales sometidos a prueba.
+- **JB Expert QA:** [run 48581540426](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48581540426) — **SUCCESS**, ambos jobs completados: auditoría independiente de dependencias y auditoría estática/visual.
+- **Detección y ejecución de Chromium:** paso 12 (resolución/verificación del ejecutable Chromium de Playwright) — **SUCCESS**; paso 14 (comparación de rendimiento y accesibilidad con Chromium) — **SUCCESS**; pasos 18 y 27 (auditoría responsive/accesibilidad y navegación/historial del catálogo) — **SUCCESS**. La suite automatizada usa Chromium administrado por Playwright, no depende del navegador instalado en el PC del usuario.
+- **Catálogo en escritorio:** la matriz específica de navegación/historial recorrió 360, 390, 768, 1024 y 1440 px. El paso 27 finalizó **SUCCESS**, cubriendo expresamente los anchos desktop de 1024 y 1440 px.
+- **Resto de la certificación:** paso 19 Admin simulado, 20 matriz responsive de ocho módulos, 21 navegación fija, 22 PWA/offline, 23 configuración sintética, 24 funcional móvil Admin, 25 matriz visual de plantillas/campañas (240 combinaciones), 26 catálogo/configuraciones/contactos, 28 flujo comercial WhatsApp/PDF y 31 auditoría PDF A4 — todos **SUCCESS**.
+- **Pasos opcionales:** paso 30 auditoría genérica adicional y paso 34 galería visual completa bajo demanda — **SKIPPED** por condición de ejecución; no son fallos ni criterios obligatorios para este PR.
+- **Workflows independientes sobre el mismo commit:** Product Image Framing [run 48581540492](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48581540492) — **SUCCESS**; Production API smoke test CORS/Access [run 48581540251](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48581540251) — **SUCCESS**.
+- **Artefactos publicados:** `perfumeria-jb-qa-reports` (artefacto 16422831961; vence 2026-12-11 15:39 UTC) y `product-image-pdf-a4-evidence` (artefacto 16422712074; vence 2026-12-17 15:39 UTC).
+- **Diagnóstico Chromium:** no se reproduce un fallo de detección en CI. El ejecutable Chromium de Playwright fue verificado y lanzado, y el catálogo pasó las auditorías Chromium responsive y de navegación, incluida la matriz PC. No se requiere un cambio adicional de detección del navegador para cerrar este checkpoint.
+- **Estado del PR:** #265 sigue OPEN / DRAFT y mergeable; no está fusionado. No se desplegó Pages/Worker, ni se escribieron datos en Neon/R2, ni se alteraron inventario, secretos o bindings. La certificación post-merge y publicación permanecen pendientes.
