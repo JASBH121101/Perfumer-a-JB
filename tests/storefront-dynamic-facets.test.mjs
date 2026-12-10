@@ -7,6 +7,7 @@ const html = await readFile(new URL("../public/index.html", import.meta.url), "u
 const store = await readFile(new URL("../public/assets/store.js", import.meta.url), "utf8");
 const adminHtml = await readFile(new URL("../public/admin/index.html", import.meta.url), "utf8");
 const adminCss = await readFile(new URL("../public/assets/admin-mobile-pwa.css", import.meta.url), "utf8");
+const browserAudit = await readFile(new URL("../scripts/compare-browser-performance.mjs", import.meta.url), "utf8");
 
 test("Catalog type and commercial classification facets disappear when only one choice exists", () => {
   assert.match(store, /wrapper\.hidden = options\.length < 2/u);
@@ -35,6 +36,12 @@ test("Out-of-stock filter is accepted by shared route state and URL serializatio
   assert.equal(route.availability, "out_of_stock");
   const url = new URL(buildShopifyCatalogUrl("https://maison-jb.example/", route));
   assert.equal(url.searchParams.get("availability"), "out_of_stock");
+});
+
+test("Browser QA opens the mobile drawer before checking role-based module visibility", () => {
+  assert.match(browserAudit, /const openAdminNavigation = async/u);
+  assert.match(browserAudit, /await openAdminNavigation\(\);\s*const salesNavigationVisible/u);
+  assert.match(browserAudit, /await openAdminNavigation\(\);\s*const pdfNavigationVisible/u);
 });
 
 test("Admin mobile navigation has an off-canvas toggle and dismissible backdrop", () => {
