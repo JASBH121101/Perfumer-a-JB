@@ -91,7 +91,7 @@ class FakePostgresDatabase {
     }
     if (sql.includes("FROM products p")) return this.productRows.find(row => row.id === values[0]) ?? null;
     if (sql.includes("FROM catalog_categories")) {
-      return { id: "category-perfumes", name: "Perfumes", slug: "perfumes", template_id: "perfumes", is_active: 1, sort_order: 0 };
+      return { id: "category-perfumes", name: "Perfumes", slug: "perfumes", template_id: "perfumes", department_id: "beauty", is_active: 1, sort_order: 0 };
     }
     return null;
   }
