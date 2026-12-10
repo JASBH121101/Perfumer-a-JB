@@ -425,7 +425,10 @@ function renderCollectionNavigation(collections) {
     fragment.append(button);
   };
 
-  addLink("Todos", "", !activeCollection);
+  // When department navigation is visible, its "Todos" action already clears the
+  // complete catalogue scope. Do not render a second identical all-items action.
+  const departmentNav = $("#department-navigation");
+  if (departmentNav?.hidden !== false) addLink("Todos", "", !activeCollection);
   for (const item of items) {
     const label = getCatalogCategoryLabel(String(item.name).trim());
     if (!label) continue;
