@@ -48,3 +48,94 @@
 .department-nav-link.is-active,.department-nav-link[aria-pressed="true"],.collection-nav-link.is-active,.collection-nav-link[aria-pressed="true"]{border-color:var(--gold-contrast);background:var(--gold-contrast);color:var(--ink);font-weight:700}
 .department-nav-link:focus-visible,.collection-nav-link:focus-visible{outline:3px solid var(--gold-contrast);outline-offset:3px}
 @media(max-width:650px){.department-navigation,.collection-navigation{flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-inline:contain;padding:2px 2px 8px;scrollbar-width:thin}.department-nav-link,.collection-nav-link{flex:0 0 auto}}
+
+
+/* MAISON JB — dynamic commercial facets, compact spacing and approved palette. */
+.department-navigation,
+.collection-navigation,
+.catalog-facet-navigation{
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:8px;
+  margin:10px 0 14px;
+  min-width:0;
+}
+.department-nav-link,
+.collection-nav-link,
+.catalog-filter-chip{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-height:42px;
+  padding:9px 15px;
+  border:1px solid #5A0D1C;
+  border-radius:999px;
+  background:#F6F2E9;
+  color:#1E1E1E;
+  font:600 12px/1.2 var(--sans);
+  white-space:nowrap;
+  cursor:pointer;
+  transition:background-color .15s ease,border-color .15s ease,color .15s ease;
+}
+.department-nav-link:hover,
+.department-nav-link:focus-visible,
+.collection-nav-link:hover,
+.collection-nav-link:focus-visible,
+.catalog-filter-chip:hover,
+.catalog-filter-chip:focus-visible{
+  border-color:#5A0D1C;
+  background:#efe5dc;
+  color:#5A0D1C;
+}
+.department-nav-link.is-active,
+.department-nav-link[aria-pressed="true"],
+.collection-nav-link.is-active,
+.collection-nav-link[aria-pressed="true"],
+.catalog-filter-chip.is-active,
+.catalog-filter-chip[aria-pressed="true"]{
+  border-color:#5A0D1C;
+  background:#5A0D1C;
+  color:#F6F2E9;
+  font-weight:700;
+}
+.department-nav-link:focus-visible,
+.collection-nav-link:focus-visible,
+.catalog-filter-chip:focus-visible{
+  outline:3px solid #D4AF37;
+  outline-offset:3px;
+}
+.catalog-facet-label{
+  flex:0 0 100%;
+  display:block;
+  margin:0 0 1px;
+  color:#1E1E1E;
+  font:700 11px/1.3 var(--sans);
+  letter-spacing:.08em;
+  text-transform:uppercase;
+}
+.department-navigation:empty,
+.collection-navigation:empty,
+.catalog-facet-navigation:empty{display:none}
+@media(max-width:650px){
+  .department-navigation,
+  .collection-navigation,
+  .catalog-facet-navigation{
+    flex-wrap:nowrap;
+    overflow-x:auto;
+    overscroll-behavior-inline:contain;
+    padding:2px 2px 8px;
+    margin:8px 0 12px;
+    scrollbar-width:thin;
+    -webkit-overflow-scrolling:touch;
+  }
+  .catalog-facet-label{
+    flex:0 0 auto;
+    align-self:center;
+    margin-right:3px;
+    white-space:nowrap;
+  }
+  .department-nav-link,
+  .collection-nav-link,
+  .catalog-filter-chip{flex:0 0 auto}
+}

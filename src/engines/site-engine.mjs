@@ -27,6 +27,19 @@ function slugify(value) {
   return normalizeText(value).replace(/[^a-z0-9]+/gu, "-").replace(/^-+|-+$/gu, "");
 }
 
+function publicCommercialClassification(product) {
+  const classification = normalizeText(product?.attributes?.classification ?? "");
+  if (classification === "inspiracion") return { id: "classification:inspiracion", label: "Inspiraciones" };
+  if (classification === "original") return { id: "classification:original", label: "Originales" };
+  return null;
+}
+
+function publicCommercialFamily(product) {
+  const label = String(product?.attributes?.commercialFamily ?? "").trim();
+  const slug = slugify(label);
+  return slug ? { id: "family:" + slug, label } : null;
+}
+
 function publicCommercialSegment(product) {
   const attributes = product?.attributes || {};
   const classification = String(attributes.classification ?? "").trim();
@@ -45,6 +58,27 @@ function publicCommercialSegment(product) {
     : normalizedClassification === "generico" ? "Genéricos"
     : classification;
   return { id: "classification:" + slugify(classification), label };
+}
+
+function productTemplateIdForPublicProduct(product, sourceProductsById, categories) {
+  const categoryId = String(product?.categoryId ?? "");
+  const category = categories.find(item => String(item.id) === categoryId);
+  if (category?.templateId || category?.template_id) return String(category.templateId ?? category.template_id);
+  const source = sourceProductsById.get(String(product?.id));
+  return String(source?.categoryId ?? source?.templateCategoryId ?? "");
+}
+
+function productTypeLabel(templateId, productTemplates = []) {
+  const fixed = {
+    perfumes: "Fragancias / Perfumes",
+    "body-mist": "Body mist",
+    sets: "Sets",
+    decants: "Decants",
+    "general-products": "Productos generales",
+  };
+  if (fixed[templateId]) return fixed[templateId];
+  const template = productTemplates.find(item => String(item?.id) === String(templateId));
+  return String(template?.name ?? templateId).trim();
 }
 
 function categoryDefinition(categoryId, locale, productTemplates = []) {
@@ -247,8 +281,14 @@ export function buildPublicCatalog({
   if (query.length > 100) throw new TypeError("Search query must contain at most 100 characters");
   const categoryFilter = String(filters.category ?? "").trim();
   const segmentFilter = String(filters.segment ?? "").trim();
+  const productTypeFilter = String(filters.productType ?? "").trim();
+  const classificationFilter = String(filters.classification ?? "").trim();
+  const familyFilter = String(filters.family ?? "").trim();
   const availabilityFilter = String(filters.availability ?? "").trim();
   if (segmentFilter.length > 100) throw new TypeError("Segment filter must contain at most 100 characters");
+  if (productTypeFilter.length > 100) throw new TypeError("Product type filter must contain at most 100 characters");
+  if (classificationFilter.length > 100) throw new TypeError("Classification filter must contain at most 100 characters");
+  if (familyFilter.length > 100) throw new TypeError("Family filter must contain at most 100 characters");
   if (availabilityFilter && !["available", "on_order"].includes(availabilityFilter)) {
     throw new TypeError("Availability filter must be available or on_order");
   }
@@ -267,6 +307,7 @@ export function buildPublicCatalog({
       name: String(category.name ?? ""),
       slug: category.slug || slugify(category.name),
       departmentId: category.departmentId ?? category.department_id ?? null,
+      templateId: category.templateId ?? category.template_id ?? null,
       sortOrder: Number.isInteger(category.sortOrder ?? category.sort_order) ? (category.sortOrder ?? category.sort_order) : 0,
     }))
     .sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name, "es"));
@@ -279,9 +320,61 @@ export function buildPublicCatalog({
     ? (categoryLookup ? projected.filter(product => String(product.categoryId) === categoryLookup.id) : [])
     : projected;
 
-  // Facets are built from the full published category scope, not from the
-  // current search results or the current page. Drafts, inactive categories
-  // and products outside the selected category never create public options.
+  // Public facets are derived from published products in the active category/department scope.
+  // Product template (type) and commercial classification are independent dimensions.
+  const sourceProductsById = new Map(products.map(product => [String(product.id), product]));
+  const templateIdFor = product => productTemplateIdForPublicProduct(product, sourceProductsById, categories);
+  const productTypeCounts = new Map();
+  for (const product of categoryProducts) {
+    const id = templateIdFor(product);
+    if (!id) continue;
+    productTypeCounts.set(id, (productTypeCounts.get(id) ?? 0) + 1);
+  }
+  const typeOrder = ["perfumes", "body-mist", "sets", "decants"];
+  const availableProductTypes = [...productTypeCounts.entries()]
+    .map(([id, count]) => ({ id, label: productTypeLabel(id, productTemplates), count }))
+    .sort((a, b) => {
+      const ai = typeOrder.indexOf(a.id);
+      const bi = typeOrder.indexOf(b.id);
+      if (ai >= 0 || bi >= 0) {
+        if (ai < 0) return 1;
+        if (bi < 0) return -1;
+        if (ai !== bi) return ai - bi;
+      }
+      return a.label.localeCompare(b.label, "es");
+    });
+  const selectedProductType = availableProductTypes.some(item => item.id === productTypeFilter)
+    ? productTypeFilter : "";
+
+  const classificationCounts = new Map();
+  for (const product of categoryProducts) {
+    const classification = publicCommercialClassification(product);
+    if (!classification) continue;
+    const current = classificationCounts.get(classification.id);
+    if (current) current.count += 1;
+    else classificationCounts.set(classification.id, { ...classification, count: 1 });
+  }
+  const classificationOrder = ["classification:inspiracion", "classification:original"];
+  const availableClassifications = [...classificationCounts.values()]
+    .sort((a, b) => classificationOrder.indexOf(a.id) - classificationOrder.indexOf(b.id));
+  const selectedClassification = availableClassifications.some(item => item.id === classificationFilter)
+    ? classificationFilter : "";
+
+  const familyCounts = new Map();
+  for (const product of categoryProducts) {
+    const family = publicCommercialFamily(product);
+    if (!family) continue;
+    const current = familyCounts.get(family.id);
+    if (current) current.count += 1;
+    else familyCounts.set(family.id, { ...family, count: 1 });
+  }
+  const availableFamilies = [...familyCounts.values()]
+    .sort((a, b) => a.label.localeCompare(b.label, "es", { sensitivity: "base" }));
+  const selectedFamily = availableFamilies.length > 1 &&
+    availableFamilies.some(item => item.id === familyFilter)
+    ? familyFilter : "";
+
+  // Legacy segments remain in the response for older collection URLs only.
   const segmentCounts = new Map();
   for (const product of categoryProducts) {
     const segment = publicCommercialSegment(product);
@@ -297,6 +390,9 @@ export function buildPublicCatalog({
 
   const searchable = categoryProducts.filter(product => {
     if (selectedSegment && publicCommercialSegment(product)?.id !== selectedSegment) return false;
+    if (selectedProductType && templateIdFor(product) !== selectedProductType) return false;
+    if (selectedClassification && publicCommercialClassification(product)?.id !== selectedClassification) return false;
+    if (selectedFamily && publicCommercialFamily(product)?.id !== selectedFamily) return false;
     if (availabilityFilter && product.availability !== availabilityFilter) return false;
     if (!normalizedQuery) return true;
     const sourceProduct = products.find(item => String(item.id) === String(product.id));
@@ -326,6 +422,12 @@ export function buildPublicCatalog({
     pages,
     categories: availableCategories,
     departments: availableDepartments,
+    productTypes: availableProductTypes,
+    selectedProductType,
+    classifications: availableClassifications,
+    selectedClassification,
+    families: availableFamilies,
+    selectedFamily,
     segments: availableSegments,
     collections: buildCatalogCollectionIndex({ categories: availableCategories, segments: availableSegments, products: projected }),
     search: query,

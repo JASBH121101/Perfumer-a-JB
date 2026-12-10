@@ -9,7 +9,7 @@ import {
 } from "../src/engines/site-engine.mjs";
 
 const categories = [
-  { id: "cat-frag", name: "Fragancias", slug: "fragancias", departmentId: "beauty", isActive: true, sortOrder: 1 },
+  { id: "cat-frag", name: "Fragancias", slug: "fragancias", departmentId: "beauty", templateId: "perfumes", isActive: true, sortOrder: 1 },
   { id: "cat-hidden", name: "Oculta", slug: "oculta", isActive: false, sortOrder: 2 },
 ];
 const products = [
@@ -225,6 +225,8 @@ test("public type facets are derived from published product classification and c
   assert.deepEqual(initial.segments, [
     { id: "classification:inspiracion", label: "Inspiraciones", count: 1 },
   ]);
+  assert.deepEqual(initial.families, []);
+  assert.equal(initial.selectedFamily, "");
 
   const expandedProducts = [inspired, designer, niche, hiddenDraft, hiddenCategory];
   const expanded = buildPublicCatalog({
@@ -235,6 +237,10 @@ test("public type facets are derived from published product classification and c
   assert.deepEqual(expanded.segments, [
     { id: "family:disenador", label: "Diseñador", count: 1 },
     { id: "classification:inspiracion", label: "Inspiraciones", count: 1 },
+    { id: "family:nicho", label: "Nicho", count: 1 },
+  ]);
+  assert.deepEqual(expanded.families, [
+    { id: "family:disenador", label: "Diseñador", count: 1 },
     { id: "family:nicho", label: "Nicho", count: 1 },
   ]);
   assert.equal(expanded.total, 1);
@@ -271,6 +277,97 @@ test("public type facet filters combine with category and text search and ignore
   assert.equal(stale.selectedSegment, "");
   assert.equal(stale.total, 1);
   assert.deepEqual(stale.segments.map(item => item.id), ["classification:inspiracion"]);
+});
+
+
+test("public product type, classification and family facets remain independent and inventory-driven", () => {
+  const inspired = {
+    ...products[0],
+    id: "facet-inspired-only",
+    attributes: { ...products[0].attributes, classification: "Inspiración" },
+  };
+  const onlyInspiration = buildPublicCatalog({ products: [inspired], categories });
+  assert.deepEqual(onlyInspiration.productTypes, [
+    { id: "perfumes", label: "Fragancias / Perfumes", count: 1 },
+  ]);
+  assert.deepEqual(onlyInspiration.classifications, [
+    { id: "classification:inspiracion", label: "Inspiraciones", count: 1 },
+  ]);
+  assert.equal(onlyInspiration.selectedClassification, "");
+  assert.equal(onlyInspiration.classifications.some(item => item.id === "classification:original"), false);
+
+  const original = {
+    ...products[1],
+    id: "facet-original",
+    attributes: { ...products[1].attributes, classification: "Original" },
+  };
+  const both = buildPublicCatalog({ products: [inspired, original], categories });
+  assert.deepEqual(both.classifications.map(item => item.id), [
+    "classification:inspiracion",
+    "classification:original",
+  ]);
+
+  const selected = buildPublicCatalog({
+    products: [inspired, original],
+    categories,
+    filters: { productType: "perfumes", classification: "classification:original" },
+  });
+  assert.equal(selected.total, 1);
+  assert.equal(selected.products[0].id, "facet-original");
+  assert.equal(selected.selectedProductType, "perfumes");
+  assert.equal(selected.selectedClassification, "classification:original");
+
+  const stale = buildPublicCatalog({
+    products: [inspired],
+    categories,
+    filters: { classification: "classification:original" },
+  });
+  assert.equal(stale.selectedClassification, "");
+  assert.equal(stale.total, 1);
+});
+
+test("published family filters combine independently with product type and commercial classification", () => {
+  const originalArabic = {
+    ...products[0],
+    id: "facet-original-arabic",
+    attributes: {
+      ...products[0].attributes,
+      classification: "Original",
+      commercialFamily: "Árabe",
+    },
+  };
+  const originalDesigner = {
+    ...products[1],
+    id: "facet-original-designer",
+    attributes: {
+      ...products[1].attributes,
+      classification: "Original",
+      commercialFamily: "Diseñador",
+    },
+  };
+  const inspired = {
+    ...products[2],
+    id: "facet-inspiration",
+    attributes: { ...products[2].attributes, classification: "Inspiración" },
+  };
+  const catalog = buildPublicCatalog({
+    products: [originalArabic, originalDesigner, inspired],
+    categories,
+    filters: {
+      productType: "perfumes",
+      classification: "classification:original",
+      family: "family:arabe",
+    },
+  });
+  assert.deepEqual(catalog.families, [
+    { id: "family:arabe", label: "Árabe", count: 1 },
+    { id: "family:disenador", label: "Diseñador", count: 1 },
+  ]);
+  assert.equal(catalog.selectedFamily, "family:arabe");
+  assert.equal(catalog.selectedClassification, "classification:original");
+  assert.equal(catalog.selectedProductType, "perfumes");
+  assert.equal(catalog.total, 1);
+  assert.equal(catalog.products[0].id, "facet-original-arabic");
 });
 
 

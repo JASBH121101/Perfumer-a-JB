@@ -33,16 +33,23 @@ test("public page proceeds from the hero directly to the catalogue", () => {
   assert.equal(html.includes('href="#asesor"'), false);
 });
 
-test("catalogue exposes data-driven fragrance type and category selectors", () => {
-  assert.ok(html.includes('id="segment-filter-wrap"'));
-  assert.ok(html.includes('id="segment-filter"'));
-  assert.ok(html.includes('id="category-filter-wrap"'));
-  assert.match(store, /function renderSegments\(segments\)/u);
-  assert.match(store, /options\.length === 0/u);
-  assert.match(store, /categories\.length > 1/u);
-  assert.match(store, /params\.set\("segment", state\.segment\)/u);
-  assert.match(store, /data\.segments \|\| \[\]/u);
-  assert.match(worker, /segment: url\.searchParams\.get\("segment"\) \|\| ""/u);
+test("catalogue exposes independent inventory-driven product type and commercial classification facets", () => {
+  assert.ok(html.includes('id="product-type-navigation"'));
+  assert.ok(html.includes('id="classification-navigation"'));
+  assert.ok(html.includes('id="family-navigation"'));
+  assert.equal(html.includes('id="segment-filter-wrap"'), false);
+  assert.equal(html.includes('id="category-filter-wrap"'), false);
+  assert.match(store, /function renderProductTypeNavigation\(types\)/u);
+  assert.match(store, /function renderClassificationNavigation\(classifications\)/u);
+  assert.match(store, /function renderFamilyNavigation\(families\)/u);
+  assert.match(store, /items\.length < 2/u);
+  assert.match(store, /Number\(item.count\) > 0/u);
+  assert.match(store, /params\.set\("productType", state\.productType\)/u);
+  assert.match(store, /params\.set\("family", state\.family\)/u);
+  assert.match(store, /params\.set\("classification", state\.classification\)/u);
+  assert.match(worker, /productType: url\.searchParams\.get\("productType"\)/u);
+  assert.match(worker, /family: url\.searchParams\.get\("family"\)/u);
+  assert.match(worker, /classification: url\.searchParams\.get\("classification"\)/u);
 });
 
 test("floating advisor action opens the advisor modal without occupying hero space", () => {
@@ -140,15 +147,18 @@ test("catalogue skeletons are constructed through DOM APIs without HTML sinks", 
   assert.doesNotMatch(renderer, /innerHTML|outerHTML|insertAdjacentHTML/u);
 });
 
-test("segment options are built with DOM APIs rather than a dynamic HTML sink", () => {
-  const start = store.indexOf("function renderSegments(segments)");
-  const end = store.indexOf("\nfunction renderCatalogSkeletons()", start);
-  assert.ok(start >= 0 && end > start);
-  const renderer = store.slice(start, end);
-  assert.ok(renderer.includes("document.createDocumentFragment()"));
-  assert.ok(renderer.includes("new Option(label + suffix, id)"));
-  assert.ok(renderer.includes("select.replaceChildren(fragment)"));
-  assert.doesNotMatch(renderer, /innerHTML|outerHTML|insertAdjacentHTML/u);
+test("commercial facet chips use safe DOM construction instead of dynamic HTML sinks", () => {
+  for (const name of ["renderProductTypeNavigation", "renderClassificationNavigation"]) {
+    const start = store.indexOf("function " + name + "(");
+    const end = store.indexOf("\nfunction ", start + 10);
+    assert.ok(start >= 0 && end > start);
+    const renderer = store.slice(start, end);
+    assert.ok(renderer.includes("document.createDocumentFragment()"));
+    assert.ok(renderer.includes('document.createElement("button")'));
+    assert.ok(renderer.includes("button.textContent = item.label"));
+    assert.ok(renderer.includes('button.setAttribute("aria-pressed"'));
+    assert.doesNotMatch(renderer, /innerHTML|outerHTML|insertAdjacentHTML/u);
+  }
 });
 
 test("active seasonal campaigns use the PDF campaign copy and a full storefront art direction", () => {
@@ -171,7 +181,7 @@ test("active seasonal campaigns use the PDF campaign copy and a full storefront 
 test("storefront and Admin point to refreshed accessible CSS and JS assets", () => {
   const admin = readFileSync(new URL("../public/admin/index.html", import.meta.url), "utf8");
   assert.ok(html.includes("styles.css?v=20261210-maison-jb-master-logo-v2"));
-  assert.ok(html.includes("store.js?v=20261210-block16-departments-v1"));
+  assert.ok(html.includes("store.js?v=20261210-dynamic-commercial-facets-v1"));
   assert.ok(html.includes("shopify-catalog.css?v=20261205-audience-recommendations-v1"));
   assert.match(admin, /styles\.css\?v=\d{8}-[a-z0-9-]+/u);
   assert.match(html, /catalog-sharing\.css\?v=\d{8}-[a-z0-9-]+/u);
@@ -194,7 +204,7 @@ test("product-detail WhatsApp links are derived from validated phone digits, not
 
 test("storefront product cards keep long descriptions inside the detail view and prioritize photography", () => {
   const start = store.indexOf("function renderProducts(products)");
-  const end = store.indexOf("\nfunction renderCategories", start);
+  const end = store.indexOf("\nfunction renderDepartmentNavigation", start);
   const renderer = store.slice(start, end);
   assert.ok(start >= 0 && end > start);
   assert.equal(renderer.includes("product.description"), false);
@@ -209,7 +219,7 @@ test("storefront product cards keep long descriptions inside the detail view and
 
 test("storefront product category label renders beside product details, never over the image", () => {
   const start = store.indexOf("function renderProducts(products)");
-  const end = store.indexOf("\nfunction renderCategories", start);
+  const end = store.indexOf("\nfunction renderDepartmentNavigation", start);
   const renderer = store.slice(start, end);
   assert.ok(start >= 0 && end > start);
   assert.match(renderer, /product-kind[\s\S]*?product\.categoryName/u);
@@ -331,7 +341,7 @@ test("public catalogue has a centered generic heading and a default-all availabi
   assert.match(store, /state\.availability = \["available", "on_order"\]/u);
   assert.match(worker, /availability: url\.searchParams\.get\("availability"\) \|\| ""/u);
   assert.ok(html.includes("styles.css?v=20261210-maison-jb-master-logo-v2"));
-  assert.ok(html.includes("store.js?v=20261210-block16-departments-v1"));
+  assert.ok(html.includes("store.js?v=20261210-dynamic-commercial-facets-v1"));
 });
 
 
