@@ -7,7 +7,7 @@ Aplicación de catálogo público y administración privada para MAISON JB. El n
 ## CHECKPOINT — MAISON JB + detalle de producto
 **Fecha:** 10 de diciembre de 2026  
 **Rama de trabajo:** `feature/maison-jb-rebrand-detail-skeleton`  
-**Estado:** implementación fusionada en `main` mediante PR #254 el 2026-12-10. Re-certificación post-merge en curso en el run `48464334472`; no se ha publicado a producción.
+**Estado:** implementación fusionada en `main` mediante PR #254 el 2026-12-10. Re-certificación post-merge aprobada: JB Expert QA run `48464334472` — **SUCCESS**. No se ha publicado a producción.
 
 ### Workstream A — Identidad MAISON JB
 - Identidad centralizada actualizada a **MAISON JB** y eslogan **«Tu estilo, tu esencia.»**.
@@ -1022,7 +1022,10 @@ La certificación ejecutada usó JB Expert QA/Playwright con Chromium en preview
 - **PR:** [#254 — MAISON JB branding and product-detail skeleton](https://github.com/JASBH121101/Perfumer-a-JB/pull/254) — **MERGED**.
 - **Merge commit en main:** `fd31c93f4ab19f2f197f4348f09103c8d41deab7`.
 - **Código funcional certificado antes del merge:** `29f6909f97ff7323bdb79e17383ea7286ff6e7d0`, JB Expert QA run [48462995736](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48462995736) — **SUCCESS**.
-- **Re-certificación post-merge:** JB Expert QA run [48464334472](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48464334472), ejecutado sobre el merge commit. Estado al actualizar este checkpoint: **IN_PROGRESS**; auditoría independiente de dependencias **SUCCESS**; contratos/migraciones en modo de prueba, bundle Worker sin deploy, auditoría estática, comparación Chromium y auditoría responsive pública/Admin avanzadas sin fallos reportados hasta el momento. La certificación post-merge no se declara aprobada mientras el run siga abierto.
+- **Re-certificación post-merge:** JB Expert QA run [48464334472](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48464334472), ejecutado sobre el merge commit `fd31c93f4ab19f2f197f4348f09103c8d41deab7` — **SUCCESS**. Los dos jobs finalizaron correctamente: auditoría independiente de dependencias y auditoría estática/visual.
+- Contratos/migraciones en modo de prueba, validación Worker sin deploy, auditoría JB Expert QA, comparación Chromium/rendimiento/accesibilidad, medición de tienda pública GET-only, responsive de catálogo y Admin, matriz de ocho módulos, navegación fija, PWA/offline, pruebas funcionales móvil, plantillas/campañas, catálogo/contactos, historial, WhatsApp/PDF y auditoría A4 — **SUCCESS**.
+- Ningún paso fallido. La galería visual completa bajo demanda fue el único paso **SKIPPED**.
+- Evidencias del run post-merge: `product-image-pdf-a4-evidence` (14,079,121 bytes; artifact ID `16363466597`, disponible hasta 2026-12-17) y `perfumeria-jb-qa-reports` (104,050,753 bytes; artifact ID `16363069224`, disponible hasta 2026-12-11).
 - **Build post-merge:** run [48464334531](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48464334531) — **SUCCESS**. El paso **Deploy tested Worker to Cloudflare** quedó **SKIPPED**. No hubo despliegue.
 - No se aplicaron migraciones ni se realizaron escrituras en Neon/R2. Los previews y mediciones ejecutados son aislados y de solo lectura donde corresponde.
 - No se ejecutó un runner independiente identificado como Playground/Visual Actions; la certificación aquí registrada es JB Expert QA/Playwright/Chromium.
