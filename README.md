@@ -23,30 +23,30 @@
 
 ## CHECKPOINT — BLOQUE 1 DE LIMPIEZA DE CÓDIGO — POSTGRESQL POR DOMINIO — 2026-12-10 (UTC)
 
-**Estado:** implementación y certificación automatizada pre-merge aprobadas en PR [#269](https://github.com/JASBH121101/Perfumer-a-JB/pull/269), rama `refactor/code-quality-postgres-domains-20261210`. PR abierta, mergeable y sin fusionar.
+**Estado: COMPLETADO, FUSIONADO Y RECERTIFICADO EN PRODUCCIÓN.** PR [#269](https://github.com/JASBH121101/Perfumer-a-JB/pull/269), merge commit `deed6452ad1bb5fd01fa0984b24d4a80e186ed89`.
 
-### Sincronización y alcance
-- La rama quedó sincronizada con `main` en el merge commit de PR #268: `10a811466e2b6f927b781b30ae2d1ba9b5acd4af`. El head de código certificado fue `2f3680e6b2ad11fe5975bca90c28a78f159f41ff`.
-- La comparación de PR contiene **15 archivos**: README, cinco módulos PostgreSQL, la fachada y siete archivos de pruebas. No hay cambios de CSS/HTML, workflows, esquema ni migraciones dentro del diff.
-- El repositorio conserva `PostgresCatalogRepository` como fachada compatible: **61 miembros contando el constructor; 60 métodos asíncronos** preservados.
-- Se delegan 38 operaciones a cinco módulos por dominio mediante `.apply(this, args)`, preservando el contexto de instancia. Las 38 implementaciones extraídas se compararon contra sus originales: **38/38 idénticas**; los 38 exports coinciden con sus wrappers.
-- Las proyecciones SQL y los mapeadores puros se encuentran en `postgres-catalog-mappers.mjs`.
-- `src/platform/postgres-catalog-repository.mjs` pasa de 2.609 a 504 líneas (−2.105; −80,7 %).
+### Implementación
+- Se conserva `PostgresCatalogRepository` como fachada compatible: **61 miembros contando el constructor y 60 métodos asíncronos**.
+- Se delegan 38 operaciones a cinco módulos de dominio: catálogo, ventas/crédito, caja/finanzas, compras/proveedores e inventario.
+- Proyecciones SQL y mapeadores puros aislados en `postgres-catalog-mappers.mjs`.
+- Las 38 funciones extraídas se compararon con sus cuerpos originales: **38/38 idénticas**; los exports corresponden a sus wrappers.
+- `src/platform/postgres-catalog-repository.mjs`: 2.609 → 504 líneas (−2.105; −80,7 %).
+- Diff final: **18 archivos**. Sin cambios CSS/HTML, workflows, contratos públicos, esquema ni migraciones.
 
-### Certificación pre-merge sobre el head sincronizado
-- JB Expert QA [run 48658107274](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48658107274), ejecución **#3905**: **2/2 jobs SUCCESS**, cero pasos fallidos.
-- Pasaron contratos/migraciones, Worker bundle dry-run, auditoría del proyecto, Chromium y comparación de rendimiento/accesibilidad, medición GET-only de la tienda pública, catálogo y Admin responsive, matriz de ocho módulos, navegación fija, PWA/offline, configuración sintética, Admin móvil, matriz visual de plantillas/campañas, catálogo/configuraciones/contactos, navegación/historial, flujo comercial WhatsApp/PDF, preview responsive/accesibilidad de JB Expert QA y auditoría visual A4 del PDF.
-- La auditoría independiente de dependencias terminó **SUCCESS**.
-- Los pasos opcionales de auditoría responsive/accesibilidad genérica adicional (32) y galería visual completa bajo demanda (36) quedaron **SKIPPED por condición**, no por fallo.
-- Artefactos publicados: `perfumeria-jb-qa-reports` (ID `16461123178`) y `product-image-pdf-a4-evidence` (ID `16459959486`).
+### Certificación
+- **Pre-merge:** JB Expert QA [run #3909](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48665749201), head `c6483c49adc781a380654c0aea9c9e4577b3501c`: **2/2 jobs SUCCESS**, cero pasos fallidos. La auditoría funcional móvil del Admin pasó después de sustituir el disparador implícito de fallo de bootstrap por una inyección sintética explícita; la prueba espera HTTP 503, comprueba el mensaje de recuperación y confirma el producto tras recargar.
+- **Post-merge:** JB Expert QA [run #3910](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48667111985), sobre merge commit `deed6452ad1bb5fd01fa0984b24d4a80e186ed89`: **2/2 jobs SUCCESS**, cero pasos fallidos. Auditoría independiente de dependencias 9/9; job principal completado, con 37 pasos SUCCESS y 2 SKIPPED por condición.
+- En #3910 pasaron la auditoría de rendimiento Chromium, medición GET-only del catálogo, responsive/accesibilidad de catálogo y Admin, matriz de ocho módulos, navegación, PWA/offline, funcionalidad móvil, plantillas/campañas, catálogo/configuraciones/contactos, historial, WhatsApp/PDF, auditoría responsive/accesibilidad completa (paso 32) y PDF A4.
+- Los únicos SKIPPED en #3910 fueron la preview responsive/accesibilidad adicional de JB Expert QA (paso 30, condición de ejecución) y la galería visual completa bajo demanda (paso 36). No son fallos.
+- Evidencias #3910: `perfumeria-jb-qa-reports` (ID `16464464446`, vence 2026-12-11 23:01:27 UTC) y `product-image-pdf-a4-evidence` (ID `16465339646`, vence 2026-12-17 23:01:25 UTC).
+- La auditoría estática de referencia reportó 84/100 global (umbral 80) y 50/100 en Code Quality. Persisten observaciones en otros módulos/archivos; el gate aprobado no significa ausencia absoluta de deuda técnica ni se afirma una mejora de velocidad no medida.
 
-### Observaciones y guardrails
-- La auditoría estática previa documentó score global 84/100 (umbral 80) y subpuntaje Code Quality 50/100. Permanecen otros archivos grandes y observaciones estáticas/visuales; superar los gates no significa ausencia de hallazgos.
-- No hay cambios de esquema ni migraciones. Sin escrituras en Neon/R2, modificaciones de inventario, secretos o bindings, ni despliegues Pages/Worker.
-- La ejecución JB Expert QA [run 48662172667](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48662172667), **#3906**, certificó el head documental `d56c320e2d8b0e0275b54d88371892db20da9321`: **2/2 jobs SUCCESS**, cero pasos fallidos. Pasaron las auditorías de contratos/migraciones, Worker dry-run, motor JB Expert QA, Chromium/performance/accesibilidad, catálogo público, Admin (incluidos los ocho módulos y móvil), PWA/offline, configuración sintética, plantillas/campañas, catálogo/configuraciones/contactos, navegación/historial, pedido WhatsApp/PDF y auditoría visual A4.
-- En #3906 quedaron **SKIPPED por condición** la auditoría responsive/accesibilidad genérica adicional (paso 32) y la galería visual completa bajo demanda (paso 36); no son fallos. Se publicaron `perfumeria-jb-qa-reports` (ID `16463182391`, vence 2026-12-11 22:33 UTC) y `product-image-pdf-a4-evidence` (ID `16464452751`, vence 2026-12-17 22:33 UTC).
-- Este checkpoint se actualiza después de #3906 para dejar el resultado en el README. El commit documental que produce esta actualización debe completar su CI automático (#3907) antes del merge; no hay cambios funcionales adicionales.
-- **Siguiente paso:** verificar #3907 y realizar la revisión final de la PR. No fusionar hasta recibir autorización expresa del propietario.
+### Publicación y guardrails
+- **Cloudflare Pages:** deployment de producción `180e8602-2a65-4556-863e-b9811ffebc59`, estado SUCCESS, asociado al merge commit. URL: https://perfumeria-jb.pages.dev.
+- **Cloudflare Worker:** workflow [Build API bundle #62](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48667111960) SUCCESS. Bundle compilado, pruebas de aplicación aprobadas y paso de despliegue Cloudflare SUCCESS. Worker `perfumeria-jb-stage`, versión **47** (`d6355e70-a016-4369-b851-05a69845254e`), deployment `16f6ed67-e046-4c97-ad2c-7729c67dbb5a`, **100 % del tráfico**.
+- Sin migraciones ni escrituras en Neon, ni escrituras de objetos en R2, cambios de secretos/bindings o modificaciones de datos productivos como parte de esta refactorización.
+- **Siguiente paso:** continuar con las mejoras propuestas para el catálogo web y el Admin.
+
 ---
 
 ## CHECKPOINT — CENTRADO DEL HERO EN ESCRITORIO — 2026-12-10 (UTC)
