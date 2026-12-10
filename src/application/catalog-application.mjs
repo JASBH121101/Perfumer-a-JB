@@ -952,10 +952,9 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
         pageSize,
         productTemplates,
       });
-      const departmentIds = new Set(categories.filter(category => category.isActive !== false).map(category => category.departmentId).filter(Boolean));
       return {
         ...catalog,
-        departments: CATALOG_DEPARTMENTS.filter(item => departmentIds.has(item.id)),
+        departments: catalog.departments ?? [],
         selectedDepartment: selectedDepartment?.id ?? "",
         collections: [
           ...(catalog.collections ?? []),
