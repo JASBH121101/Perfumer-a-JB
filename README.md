@@ -1394,3 +1394,6 @@ La certificación ejecutada usó JB Expert QA/Playwright con Chromium en preview
 - Se alineó el contrato para exigir la altura desktop `clamp(360px,42vw,620px)`, el ancho máximo visual `min(100%,820px)` y `object-fit:contain`. Se preservan las verificaciones del `viewBox`, dimensiones nativas, paleta y ausencia de deformación del SVG.
 - Ejecución previa: JB Expert QA [48645207664] y Product Image Framing [48645207710] fallaron únicamente por esta aserción antigua; smoke test API/CORS/Access [48645207589] pasó.
 - Corrección de la aserción añadida en commit `eeabad9347be9608edd19ded2c15f621f7340e73`. **La certificación de esta revisión corregida está pendiente de la nueva ejecución de CI/Chromium.**
+
+- Segunda pasada focal: la suite Product Image Framing confirmó que el contrato móvil buscaba `aspect-ratio:auto` como primera propiedad de la regla `@media`. La regla móvil sí conservaba esa propiedad, pero ahora antecede `width`/`height`; se hizo flexible el matcher sin quitar la verificación. Corrección en commit `3a0eedda01b0141dc6a45b75aa2b3e10d8c71440`.
+- Las nuevas ejecuciones del último commit deben completar JB Expert QA, Chromium, Product Image Framing y smoke test antes de considerar el PR mergeable funcionalmente.
