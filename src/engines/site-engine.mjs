@@ -30,7 +30,7 @@ function slugify(value) {
 function publicProductType(product) {
   const type = String(product?.productType ?? "").trim();
   if (!type) return null;
-  const normalized = normalizeText(type).replace(/[\\s-]+/gu, "_");
+  const normalized = normalizeText(type).replace(/[\s-]+/gu, "_");
   const perfumeTypes = new Set([
     "perfume", "fragrance", "traditional_attar", "concentrated_perfume_oil",
     "attar_labelled_perfume_oil", "attar_oil", "travel_spray", "manufacturer_sample",
