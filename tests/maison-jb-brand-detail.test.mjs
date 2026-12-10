@@ -14,7 +14,7 @@ test("MAISON JB brand defaults match the approved identity", () => {
 });
 
 test("PDF defaults to MAISON JB and retains a dedicated cover slot", () => {
-  const html = buildCatalogPdfHtml({ products: [] });
+  const html = buildCatalogPdfHtml({ products: [], coverImageUrl: "/assets/maison-jb-cover.png" });
   assert.match(html, /<title>MAISON JB — Catálogo<\/title>/u);
   assert.match(html, /Portada del catálogo/u);
 });
