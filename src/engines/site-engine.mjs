@@ -31,16 +31,15 @@ function publicProductType(product) {
   const type = String(product?.productType ?? "").trim();
   if (!type) return null;
   const normalized = normalizeText(type).replace(/[\\s-]+/gu, "_");
-  const labels = {
-    perfume: "Perfumes / Fragancias",
-    fragrance: "Perfumes / Fragancias",
-    body_mist: "Body mist",
-    body_spray: "Body mist",
-    perfume_set: "Sets",
-    set: "Sets",
-    decant: "Decants",
-  };
-  return { id: normalized, label: labels[normalized] || type };
+  const perfumeTypes = new Set([
+    "perfume", "fragrance", "traditional_attar", "concentrated_perfume_oil",
+    "attar_labelled_perfume_oil", "attar_oil", "travel_spray", "manufacturer_sample",
+  ]);
+  if (perfumeTypes.has(normalized)) return { id: "perfumes", label: "Perfumes / Fragancias" };
+  if (["body_mist", "body_spray"].includes(normalized)) return { id: "body-mist", label: "Body mist" };
+  if (["perfume_set", "set"].includes(normalized)) return { id: "sets", label: "Sets" };
+  if (normalized === "decant") return { id: "decants", label: "Decants" };
+  return { id: normalized, label: type };
 }
 
 function publicCommercialSegment(product) {
