@@ -41,6 +41,22 @@
 - Sin despliegues de Cloudflare Pages o Worker y sin escritura contra servicios productivos.
 - PR #269 permanece en borrador; no fusionar hasta revisión del bloque y autorización de publicación. Pages publica automáticamente desde `main`.
 
+### CHECKPOINT — BLOQUE 2 — EXTRACCIÓN DE COMPRAS Y PROVEEDORES — 2026-12-10 (UTC)
+
+**Estado:** Implementación aislada en `refactor/code-quality-procurement-application-20261210`, apilada sobre el Bloque 1 certificado de PR #269. Certificación del Bloque 2 pendiente de GitHub Actions.
+
+- Se extraen 302 líneas de operaciones de proveedores, compras, recepción y abonos desde `catalog-application.mjs` a `catalog-application-procurement.mjs`.
+- La fachada `createCatalogApplication` conserva el contrato público y compone el nuevo módulo mediante delegación explícita de dependencias.
+- Se preservan los validadores, cálculos monetarios, snapshots de tasa, identificadores, reloj inyectable y errores de conflicto existentes.
+- `catalog-application.mjs` pasa de 1.433 a 1.142 líneas (−291 líneas netas; 20,3 %). El nuevo módulo contiene 319 líneas incluyendo su fábrica y documentación.
+- Las pruebas existentes de `procurement-application.test.mjs` siguen ejercitando el servicio público completo: compras, reservas, recepción, abonos, conversión de moneda y conflictos atómicos.
+
+**Guardrails:** sin cambios en Worker, UI, catálogo público, Neon, migraciones, inventario, R2, secretos o bindings. Sin despliegue Pages/Worker y sin escrituras productivas. No se alteran reglas ni umbrales de JB Expert QA.
+
+**Criterio de cierre:** suite completa, JB Expert QA y contratos de compras/proveedores en SUCCESS; después se actualiza este checkpoint con los SHAs y evidencias. No fusionar ni publicar hasta certificar y revisar la rama.
+
+---
+
 ### Siguiente bloque propuesto
 Separar el Worker y la aplicación de catálogo en módulos por responsabilidad, con una rama basada en el árbol ya certificado y pruebas de contrato equivalentes. Mantener Admin/ CSS como bloque independiente para evitar combinar demasiadas superficies en un único cambio.
 
