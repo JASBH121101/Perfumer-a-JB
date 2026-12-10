@@ -1,3 +1,61 @@
+## PLAN DE TRABAJO CORRECTIVO — NAVEGACIÓN COMERCIAL Y FILTROS DINÁMICOS — 2026-12-10 (UTC)
+
+**Estado:** ALCANCE APROBADO; IMPLEMENTACIÓN Y CERTIFICACIÓN PENDIENTES.  
+**Rama de trabajo:** `fix/maison-jb-catalog-dynamic-filters`  
+**Base:** `main` en `d42a092dcf7bd044927e487552476b0bac90e790`.  
+**Referencia funcional:** [JB Collections — catálogo de perfumería](https://jb-collections.pages.dev/perfumeria/). Se toma como referencia la separación conceptual y el comportamiento de filtros; MAISON JB conserva su identidad, estilos y paleta propios.
+
+### Objetivo general
+
+Corregir la clasificación y la navegación del catálogo público para que los filtros representen dimensiones comerciales distintas, solo aparezcan cuando existan productos publicados que los respalden y funcionen de forma combinable. No convertir las inspiraciones en un tipo de producto independiente: una inspiración sigue siendo una fragancia/perfume.
+
+### Bloque A — Lógica de navegación y filtros dinámicos
+
+1. Separar **tipo de producto** de **clasificación comercial**:
+   - Tipo de producto: Fragancias/Perfumes, Body mist, Sets y Decants.
+   - Clasificación comercial: Inspiraciones y Originales.
+2. Las opciones de ambos grupos se derivan de los productos que realmente se muestran al público: publicados/activos y pertenecientes a categorías activas. No ofrecer filtros sin resultados.
+3. Una inspiración cuenta dentro de Fragancias/Perfumes y, además, dentro de la clasificación Inspiraciones.
+4. Originales solo aparece cuando exista al menos un producto original publicado. Aplicar el mismo criterio de disponibilidad a Body mist, Sets y Decants.
+5. Los departamentos comerciales se muestran solo cuando haya más de un departamento con productos públicos; con uno solo, ocultar esa navegación redundante.
+6. Ocultar selectores de categoría/departamento cuando no aporten una elección real; eliminar la duplicación visual de «Todos».
+7. Mantener filtros combinables y compatibles con búsqueda, paginación, navegación por URL/historial y estado vacío.
+8. No introducir campos ni migraciones nuevas antes de comprobar el modelo y los atributos ya existentes.
+
+### Bloque B — Corrección visual y responsive
+
+1. Corregir los estados visuales de los chips/botones y su contraste.
+2. Estado seleccionado: borgoña `#5A0D1C` con texto marfil `#F6F2E9`.
+3. Estado no seleccionado: fondo marfil/claro, borde borgoña y texto carbón `#1E1E1E`.
+4. Corregir duplicaciones, alineación, separación entre filas, tamaños y espacios verticales.
+5. Verificar presentación móvil, tablet y escritorio sin desbordamientos ni controles redundantes.
+6. Mantener la paleta MAISON JB aprobada: borgoña `#5A0D1C`, dorado `#D4AF37`, marfil `#F6F2E9` y carbón `#1E1E1E`.
+
+### Bloque C — Certificación integral
+
+- Pruebas de catálogo con solo inspiraciones; con originales e inspiraciones; con perfumes y Body mist; y con varios tipos de producto.
+- Verificación de que filtros sin productos y departamentos sin contenido no se muestran.
+- Verificación de filtros combinados, búsqueda, paginación, URL/historial y estados sin resultados.
+- Auditoría Chromium/Playwright en móvil, tablet y escritorio; evidencia visual antes/después.
+- Comprobaciones de accesibilidad y contraste, pruebas unitarias/integración y JB Expert QA.
+- README actualizado con cambios reales, resultados, SHA, ejecuciones y enlaces a evidencias.
+
+### Secuencia, control y límites
+
+- Ejecutar en orden: Bloque A, Bloque B y Bloque C.
+- Mantener el trabajo en esta rama; no mezclar correcciones no relacionadas.
+- Certificar antes de fusionar y repetir la certificación después del merge.
+- No aplicar migraciones en Neon, escribir datos comerciales, modificar secretos/bindings ni publicar Cloudflare Pages/Worker como parte de esta corrección sin autorización expresa separada.
+- No declarar el trabajo terminado ni los filtros corregidos hasta que las pruebas y evidencias lo demuestren.
+- No crear numeración ficticia para continuar los bloques históricos 1–16: este es un alcance correctivo independiente, dividido en A/B/C.
+
+### Registro de avance
+
+- 2026-12-10: alcance aprobado por el propietario y registrado en esta rama antes de iniciar cambios funcionales.
+- 2026-12-10: pendiente inspección detallada del contrato actual de productos, facetas públicas y renderizado visual para determinar la implementación mínima compatible.
+
+---
+
 # MAISON JB
 
 Aplicación de catálogo público y administración privada para MAISON JB. El nombre técnico histórico del repositorio se conserva para evitar romper integraciones existentes. Este repositorio es independiente de `ERP-Perfume`: no contiene módulos de ventas, compras, contabilidad, nómina ni funciones de ERP.
