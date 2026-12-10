@@ -1387,3 +1387,10 @@ La certificación ejecutada usó JB Expert QA/Playwright con Chromium en preview
 - Se amplían las pruebas de contrato y la auditoría Chromium para comprobar el límite de altura del hero y ancho del logotipo, además del centrado geométrico ya existente.
 - **Estado:** implementación añadida; certificación Chromium/CI de esta revisión pendiente. No afirmar reparación certificada hasta que el workflow finalice correctamente.
 - **Guardrails:** sin cambios en `main`, producción, Neon, R2, inventario, secretos, bindings ni despliegues.
+
+
+### Revalidación del ajuste de tamaño PC — 2026-12-10 (UTC)
+- La primera ejecución de CI sobre la geometría compacta detectó una aserción contractual obsoleta en `tests/catalog-pdf.test.mjs`: todavía exigía `aspect-ratio:4572/3308` para el contenedor, aunque esa proporción ahora se conserva únicamente en el SVG maestro. No fue un fallo del SVG ni de su carga.
+- Se alineó el contrato para exigir la altura desktop `clamp(360px,42vw,620px)`, el ancho máximo visual `min(100%,820px)` y `object-fit:contain`. Se preservan las verificaciones del `viewBox`, dimensiones nativas, paleta y ausencia de deformación del SVG.
+- Ejecución previa: JB Expert QA [48645207664] y Product Image Framing [48645207710] fallaron únicamente por esta aserción antigua; smoke test API/CORS/Access [48645207589] pasó.
+- Corrección de la aserción añadida en commit `eeabad9347be9608edd19ded2c15f621f7340e73`. **La certificación de esta revisión corregida está pendiente de la nueva ejecución de CI/Chromium.**
