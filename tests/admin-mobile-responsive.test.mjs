@@ -7,6 +7,7 @@ const styles = await readFile(new URL("../public/assets/admin-mobile-pwa.css", i
 const worker = await readFile(new URL("../public/admin/sw.js", import.meta.url), "utf8");
 const adminScript = await readFile(new URL("../public/assets/admin-v2.js", import.meta.url), "utf8");
 const previewServer = await readFile(new URL("../scripts/performance-preview-server.mjs", import.meta.url), "utf8");
+const functionalAudit = await readFile(new URL("../scripts/audit-admin-mobile-functional.mjs", import.meta.url), "utf8");
 
 test("Admin loads responsive overrides after the base stylesheet", () => {
   const base = html.indexOf("styles.css?v=");
@@ -102,8 +103,10 @@ test("Tablet inventory turnover report stays within the viewport and keeps suppo
 });
 
 
-test("Synthetic mobile audit preview arms the delete-recovery bootstrap failure explicitly", () => {
+test("Synthetic mobile audit uses explicit one-shot bootstrap failure injection for recovery scenarios", () => {
   assert.match(previewServer, /pathname === "\/__qa\/fail-next-bootstrap"/u);
-  assert.match(previewServer, /if \(payload\.name === "QA Simulated Refresh Failure"\) syntheticBootstrapFailures = 1/u);
   assert.match(previewServer, /syntheticBootstrapFailures = 1;[\s\S]*?armed: true/u);
+  assert.match(functionalAudit, /fetch\("\/__qa\/fail-next-bootstrap"/u);
+  assert.match(functionalAudit, /armCreateRefreshFailure[\s\S]*?createRefreshFailure[\s\S]*?Producto guardado, pero no se pudo actualizar la lista/u);
+  assert.doesNotMatch(previewServer, /if \(payload\.name === "QA Simulated Refresh Failure"\)/u);
 });
