@@ -4,7 +4,7 @@ import { normalizeCatalogSettings } from "../domain/catalog-settings.mjs";
 import { CATALOG_DEPARTMENTS } from "../domain/catalog-departments.mjs";
 import { DEFAULT_CURRENCY_SETTINGS, normalizeCurrencySettings } from "../domain/currency-settings.mjs";
 import { buildFragranceAdvice } from "../advisor/fragrance/advisor.mjs";
-import { buildCatalogCollectionIndex, resolveCatalogAvailability } from "../../public/assets/catalog-publication.js";
+import { resolveCatalogAvailability } from "../../public/assets/catalog-publication.js";
 import {
   createAdminCategory,
   createAdminProduct,
@@ -31,6 +31,25 @@ export class PurchasePaymentConflictError extends Error {
     super(message);
     this.name = "PurchasePaymentConflictError";
   }
+}
+
+const PUBLIC_TEMPLATE_LABELS = Object.freeze({
+  perfumes: "Fragancias/Perfumes",
+  "body-mist": "Body mist",
+  sets: "Sets",
+  decants: "Decants",
+  "general-products": "Productos generales",
+});
+
+function publicProductTypeFacets(facets = [], productTemplates = []) {
+  return (Array.isArray(facets) ? facets : []).map(item => {
+    const id = String(item?.id ?? "");
+    const template = productTemplates.find(candidate => String(candidate?.id) === id);
+    const label = PUBLIC_TEMPLATE_LABELS[id] ||
+      (typeof template?.name === "string" && template.name.trim() ? template.name.trim() : id);
+    return { id, label, count: Number(item?.count ?? 0) };
+  }).filter(item => item.id && item.count > 0)
+    .sort((a, b) => a.label.localeCompare(b.label, "es", { sensitivity: "base" }));
 }
 
 function assertRepository(repository) {
@@ -903,11 +922,14 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
           categories: availableCategories,
           departments: availableDepartments,
           selectedDepartment: selectedDepartment?.id ?? "",
+          productTypes: publicProductTypeFacets(page.productTypes, productTemplates),
+          selectedProductType: page.selectedProductType ?? "",
+          classifications: page.classifications ?? [],
+          selectedClassification: page.selectedClassification ?? "",
           segments: page.segments,
-          collections: [
-            ...buildCatalogCollectionIndex({ categories: availableCategories, segments: page.segments, products: projectedProducts }),
-            ...(resolvePublicStorefrontSettings(settings.storefront, currentTime).curatedCollections ?? []),
-          ],
+          // Department, product-type and classification navigation are separate
+          // dimensions. This collection rail is reserved for curated collections.
+          collections: resolvePublicStorefrontSettings(settings.storefront, currentTime).curatedCollections ?? [],
           search: String(filters.q ?? filters.search ?? "").trim(),
           selectedCategory: categoryLookup?.slug ?? "",
           selectedSegment: page.selectedSegment ?? "",
@@ -956,10 +978,7 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
         ...catalog,
         departments: catalog.departments ?? [],
         selectedDepartment: selectedDepartment?.id ?? "",
-        collections: [
-          ...(catalog.collections ?? []),
-          ...(resolvePublicStorefrontSettings(settings.storefront, currentTime).curatedCollections ?? []),
-        ],
+        collections: resolvePublicStorefrontSettings(settings.storefront, currentTime).curatedCollections ?? [],
         selectedCollection: requestedCollection,
         storefront: resolvePublicStorefrontSettings(settings.storefront, currentTime),
       };
