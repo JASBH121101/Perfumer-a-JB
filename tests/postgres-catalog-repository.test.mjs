@@ -152,7 +152,7 @@ test("Postgres repository maps categories, currencies, custom fields, contacts a
   assert.match(categoryWrite.sql, /department_id/u);
   assert.equal(categoryWrite.values[4], "fashion");
   assert.equal(categoryWrite.values[5], 1);
-  assert.equal(saved.departmentId, "beauty", "the fake repository read fixture remains the known existing category");
+  assert.equal(saved, null, "the fake SQL adapter records the write but does not synthesize the inserted row");
   assert.deepEqual(await repository.listEnabledCurrencies(), [
     { code: "USD", name: "Dólar", minorUnit: 2, enabled: true },
     { code: "NIO", name: "Córdoba", minorUnit: 2, enabled: true },
