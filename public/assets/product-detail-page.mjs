@@ -33,6 +33,7 @@ export function initializeProductDetailPage(dependencies) {
     shareProduct,
     frameProductImages,
     onOpenProduct,
+    onBackToCatalog = () => {},
     customerAccountUi = null,
   } = dependencies;
 
@@ -96,9 +97,29 @@ export function initializeProductDetailPage(dependencies) {
       }).join("") + '</div></section>';
   }
 
-  async function render(slug) {
+  let renderSequence = 0;
+
+  async function render(slug, { signal } = {}) {
+    const requestId = ++renderSequence;
+    const isCurrent = () => requestId === renderSequence && !signal?.aborted;
+    const detail = $("#product-detail");
+    if (!detail) return false;
+
+    detail.setAttribute?.("aria-busy", "true");
+    detail.innerHTML =
+      '<div class="product-detail-skeleton" aria-hidden="true">' +
+        '<div class="product-detail-skeleton__media"><div class="product-detail-skeleton__image"></div>' +
+          '<div class="product-detail-skeleton__thumbs"><i></i><i></i><i></i></div></div>' +
+        '<div class="product-detail-skeleton__summary"><div class="product-detail-skeleton__line product-detail-detail-wide"></div>' +
+          '<div class="product-detail-skeleton__line product-detail-detail-short"></div>' +
+          '<div class="product-detail-skeleton__line product-detail-detail-price"></div>' +
+          '<div class="product-detail-skeleton__line"></div><div class="product-detail-skeleton__line"></div>' +
+          '<div class="product-detail-skeleton__line product-detail-detail-medium"></div></div>' +
+      '</div><p class="sr-only" role="status" aria-live="polite">Cargando información del producto…</p>';
+
     try {
-      const data = await request("/api/catalog/" + encodeURIComponent(slug) + "?locale=es");
+      const data = await request("/api/catalog/" + encodeURIComponent(slug) + "?locale=es", { signal });
+      if (!isCurrent()) return false;
       const product = data.product;
       dispatchAnalyticsEvent({ type: "product_view", productId: product.id });
       const productAttributes = product.attributes || {};
@@ -225,10 +246,20 @@ export function initializeProductDetailPage(dependencies) {
           void onOpenProduct(slug);
         });
       });
-      frameProductImages($("#product-detail"));
+      frameProductImages(detail);
+      if (!isCurrent()) return false;
+      detail.removeAttribute?.("aria-busy");
+      return true;
     } catch (error) {
-      const detail = $("#product-detail");
-      if (detail) detail.innerHTML = '<p class="product-detail-error" role="alert">' + escapeHtml(error.message || "No se pudo cargar el producto.") + '</p>';
+      if (!isCurrent() || error?.name === "AbortError") return false;
+      detail.removeAttribute?.("aria-busy");
+      detail.innerHTML =
+        '<section class="product-detail-state product-detail-error" role="alert">' +
+          '<p>' + escapeHtml(error?.message || "No se pudo cargar el producto.") + '</p>' +
+          '<button class="button button-outline" type="button" data-product-detail-back>Volver al catálogo</button>' +
+        '</section>';
+      detail.querySelector?.("[data-product-detail-back]")?.addEventListener("click", () => onBackToCatalog());
+      return false;
     }
   }
 

@@ -1,6 +1,46 @@
-# Perfumería JB
+# MAISON JB
 
-Aplicación de catálogo público y administración privada para Perfumería JB. Este repositorio es independiente de `ERP-Perfume`: no contiene módulos de ventas, compras, contabilidad, nómina ni funciones de ERP.
+Aplicación de catálogo público y administración privada para MAISON JB. El nombre técnico histórico del repositorio se conserva para evitar romper integraciones existentes. Este repositorio es independiente de `ERP-Perfume`: no contiene módulos de ventas, compras, contabilidad, nómina ni funciones de ERP.
+
+
+
+## CHECKPOINT — MAISON JB + detalle de producto
+**Fecha:** 10 de diciembre de 2026  
+**Rama de trabajo:** `feature/maison-jb-rebrand-detail-skeleton`  
+**Estado:** implementación en rama; certificación integral pendiente. No se ha fusionado a `main` ni se ha publicado en producción.
+
+### Workstream A — Identidad MAISON JB
+- Identidad centralizada actualizada a **MAISON JB** y eslogan **«Tu estilo, tu esencia.»**.
+- Configuración descriptiva amplia para belleza, moda y estilo de vida; no se limita la tienda a perfumería.
+- Paleta base de la marca aplicada en la interfaz: borgoña `#5A0D1C`, dorado `#D4AF37`, marfil `#F6F2E9` y carbón `#1E1E1E`.
+- Metadatos públicos, textos visibles del asistente, acceso de administración y nombre del PDF actualizados.
+- PDF: el nombre por defecto pasa a MAISON JB y la portada conserva la proporción de la imagen en vez de recortarla.
+- Logotipo principal integrado en `public/assets/maison-jb-logo-principal-borgona.svg`: se utiliza el SVG maestro adjuntado por el propietario de la marca, con dimensiones nativas de 4572 × 3308 px y `viewBox="0 0 4572 3308"`; fondo borgoña `#5A0D1C` y trazos dorados `#D4AF37`. Se conserva el arte vectorial y su proporción, sin sustituirlo por una reconstrucción de menor resolución.
+- Validación del recurso: XML/SVG bien formado, dimensiones y `viewBox` verificados, contenido sustituido y releído desde la rama. La comprobación de render en Chromium, visualización móvil/escritorio y portada PDF sigue pendiente junto con la certificación integral.
+- CI focalizada (10-12-2026): **Product Image Framing Tests — SUCCESS** (run `48462428766`) después de alinear la aserción con las unidades `px` del SVG maestro; esa pasada validó la revisión anterior del recurso.
+- Se agregó versionado de caché `?v=20261210-maison-jb-master-svg-v1` a las referencias del SVG en catálogo, metadatos sociales y portada PDF para evitar servir el arte provisional desde caché.
+- La revisión con versionado de caché activó una nueva pasada focalizada (run `48462926757`, en ejecución) y nueva re-certificación JB Expert QA (run `48462926547`, pendiente); smoke test de API pública/CORS/Access (run `48462926564`, en ejecución). La versión actual del commit queda sin certificación integral hasta concluir estas pasadas.
+- El catálogo público usa el lockup completo como hero, con su proporción original y `object-fit: contain` para evitar recortes en desktop y móvil; los metadatos sociales apuntan al mismo recurso.
+- La exportación PDF del Admin usa el lockup completo como portada A4 con fondo borgoña y sin deformar el arte; el isotipo compacto se mantiene como marca secundaria.
+
+### Workstream B — Skeleton y protección de concurrencia del detalle
+- Al abrir otro producto, el contenido anterior se reemplaza inmediatamente por un skeleton accesible antes de esperar la API.
+- Cada render incorpora un identificador de generación y recibe `AbortSignal`; una respuesta fuera de orden no puede sobrescribir el producto más reciente.
+- Al cerrar el detalle se cancela la petición en curso y se invalida su generación.
+- Los errores no relacionados con cancelación muestran un estado accesible y una acción **Volver al catálogo**.
+- Se conserva la optimización de navegación Atrás/Adelante para el mismo producto.
+
+### Criterios de certificación
+1. Born in Roma → volver al catálogo → Invictus: no debe aparecer información ni imagen del producto anterior.
+2. Respuesta lenta de Born in Roma después de Invictus: la respuesta tardía no modifica el detalle visible.
+3. Cerrar el detalle durante la petición: la respuesta cancelada no reabre ni repuebla el panel.
+4. Error de API: se muestra el estado de error y funciona **Volver al catálogo**.
+5. Revisar diseño responsive en móvil/desktop y ejecutar la suite `node --test tests/*.test.mjs` más JB Expert QA.
+
+### Control de cambios
+- Trabajo confinado a esta rama.
+- Integraciones, rutas, datos, inventario, precios, Shopify, Treinta, Cloudflare, Neon, R2 y secretos quedan fuera del alcance.
+- Merge y despliegue requieren autorización separada.
 
 ## Arquitectura actual
 
@@ -935,3 +975,43 @@ La certificación ejecutada usó JB Expert QA/Playwright con Chromium en preview
 
 - Smoke adicional de publicación, catálogo y entrega de imagen R2: run [48445645361](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48445645361), **SUCCESS**. El dominio de producción y el deployment específico devolvieron HTTP 200; se descargó una imagen real desde `/media/products/…` con content-type de imagen.
 - Limpieza de integración: PR antiguas de los Bloques 3–14 (#231, #232, #234, #236, #237, #239, #240–#251 excepto #252/#253) cerradas como supersedidas por #252; cada una conserva comentario con la razón. Los PR #252 y #253 están fusionados.
+
+
+## CHECKPOINT — MAISON JB + ficha de producto — certificación integral — 2026-12-10 (UTC)
+
+**Rama:** `feature/maison-jb-rebrand-detail-skeleton`  
+**PR:** [#254](https://github.com/JASBH121101/Perfumer-a-JB/pull/254)  
+**HEAD evaluado por JB Expert QA:** `29f6909f97ff7323bdb79e17383ea7286ff6e7d0`  
+**Run integral:** [48462995736](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48462995736)
+
+### Resultado
+
+- Auditoría independiente de dependencias: **SUCCESS**.
+- Job integral JB Expert QA: **SUCCESS**.
+- Contratos/migraciones en modo de prueba y validación de bundle/configuración Worker sin deploy: **SUCCESS**.
+- Auditoría estática JB Expert QA, Chromium, comparación de rendimiento/accesibilidad y medición GET-only del catálogo real: **SUCCESS**.
+- Responsive/accesibilidad del catálogo público y Admin simulado; matriz responsive de ocho módulos Admin: **SUCCESS**.
+- Navegación fija Admin, PWA/offline, configuración sintética y recorrido funcional móvil Admin: **SUCCESS**.
+- Matriz visual de plantillas/campañas, catálogo/configuraciones/contactos, navegación/historial y flujo comercial WhatsApp/PDF: **SUCCESS**.
+- Auditoría visual A4 del catálogo PDF con datos sintéticos y publicación de evidencias: **SUCCESS**.
+- Publicación de reportes compactos QA: **SUCCESS**.
+- No hubo pasos fallidos. Los pasos genéricos de auditoría responsive/accesibilidad (30) y galería visual completa bajo demanda (34) quedaron **SKIPPED**; son pasos opcionales/duplicados. Las comprobaciones específicas responsive y las evidencias A4/reportes sí finalizaron correctamente.
+- Artefactos vigentes del run: `perfumeria-jb-qa-reports` (102,677,688 bytes) y `product-image-pdf-a4-evidence` (14,079,121 bytes).
+
+### Alcance certificado
+
+1. Identidad MAISON JB, slogan y paleta aprobada aplicados al catálogo y documentos PDF.
+2. Logotipo maestro SVG entregado por el propietario integrado en portada del catálogo web y portada PDF, conservando proporción y sin recorte.
+3. Ficha de producto: skeleton inmediato, limpieza de contenido anterior, cancelación/control de solicitudes concurrentes y estado de error con retorno al catálogo.
+4. Pruebas funcionales, responsive, accesibilidad, visuales y comerciales cubiertas por el run indicado.
+
+### Límites y autorización
+
+- La certificación corresponde al HEAD evaluado arriba. Este checkpoint documental se añade después como registro de resultados; no cambia el código funcional evaluado.
+- PR #254 permanece **OPEN / DRAFT / NOT MERGED**. No se modificó `main`, no se fusionó ni se publicó a Pages/Worker por esta tarea.
+- No se aplicaron migraciones ni se realizaron escrituras en Neon/R2.
+- La revisión del PR identificó 89 commits y 39 archivos modificados; el historial corresponde a los cambios de marca, ficha, caché, pruebas y documentación de esta entrega. No se observaron cambios de módulos comerciales ajenos al alcance.
+- No se ejecutó un runner independiente identificado como Playground/Visual Actions; la certificación reportada es JB Expert QA/Chromium en previews aisladas.
+- Este checkpoint **no autoriza merge ni despliegue**. Requiere autorización explícita separada.
+
+**Conclusión:** MAISON JB + ficha de producto cuentan con certificación integral automatizada satisfactoria en el HEAD indicado. La entrega está lista para revisión de fusión; el PR continúa sin fusionar.

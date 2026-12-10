@@ -43,7 +43,7 @@ async function optimizeProductImageFile(file) {
 }
 let catalogPdfModulePromise = null;
 async function loadCatalogPdfModule() {
-  catalogPdfModulePromise ||= import("./catalog-pdf.js?v=20261205-pdf-preview-card-height-v2").catch(error => {
+  catalogPdfModulePromise ||= import("./catalog-pdf.js?v=20261210-maison-jb-brand-v1").catch(error => {
     catalogPdfModulePromise = null;
     throw error;
   });
@@ -2023,8 +2023,9 @@ async function generateCatalogPdf({ printImmediately = false, design = {} } = {}
       contacts: data.contacts || [],
       imageUrl: imageItemSource,
       logoUrl: officialLogoUrl,
+      brandName: "MAISON JB",
       design,
-      coverImageUrl: new URL("/assets/pdf-cover-jb.avif", location.origin).href,
+      coverImageUrl: new URL("/assets/maison-jb-logo-principal-borgona.svg?v=20261210-maison-jb-master-svg-v1", location.origin).href,
       publicUrl: new URL("../", location.href).href,
       dateLabel: new Date().toLocaleDateString("es-NI", {
         year: "numeric", month: "long", day: "numeric",

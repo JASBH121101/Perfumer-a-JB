@@ -211,7 +211,7 @@ test("Admin exposes the PDF design selector and applies it to both preview and g
   const styles = readFileSync(new URL("../public/assets/styles.css", import.meta.url), "utf8");
   const serviceWorker = readFileSync(new URL("../public/admin/sw.js", import.meta.url), "utf8");
   const adminScript = script;
-  assert.match(serviceWorker, /perfumeria-jb-admin-shell-v79/u, "Admin shell cache rotates with the JB emblem and luxury-dark presentation");
+  assert.match(serviceWorker, /perfumeria-jb-admin-shell-v80/u, "Admin shell cache rotates with the JB emblem and luxury-dark presentation");
   assert.doesNotMatch(serviceWorker, /perfumeria-jb-admin-shell-v32/u, "Old shell cache must not remain active");
   assert.doesNotMatch(serviceWorker, /perfumeria-jb-admin-shell-v34/u, "Previous shell cache must be invalidated for watermark legibility updates");
   assert.ok(serviceWorker.includes("request.mode") && serviceWorker.includes("fetch(request)"), "Admin HTML must remain network-only to avoid stale UI");
@@ -219,7 +219,7 @@ test("Admin exposes the PDF design selector and applies it to both preview and g
     "The PDF dialog no longer exposes watermark controls");
   assert.doesNotMatch(adminScript, /watermarkUrl|pdf-watermark|watermarkMode|watermarkOpacity|watermarkSize|watermarkPosition/u,
     "Admin no longer reads or transmits retired watermark settings");
-  assert.match(admin, /El emblema JB se conserva en el encabezado del catálogo/u);
+  assert.match(admin, /La identidad MAISON JB se conserva en el encabezado del catálogo/u);
   assert.match(adminScript, /logoUrl: officialLogoUrl/u);
   for (const id of ["pdf-design-dialog", "pdf-template", "pdf-campaign"]) {
     assert.ok(admin.includes(`id="${id}"`), `Admin contains ${id}`);

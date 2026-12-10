@@ -109,7 +109,7 @@ test("admin displays commercial family only for Original classification", () => 
   assert.match(source, /event\.target\.name==="attribute:classification"/u);
   assert.match(source, /commercialFamilyDraftValue/u);
   assert.match(storefrontSource, /async function showDetail\(slug,\s*\{/u);
-  assert.match(storefrontSource, /await productDetailPage\.render\(productSlug\)/u);
+  assert.match(storefrontSource, /await productDetailPage\.render\(productSlug,\s*\{\s*signal:\s*controller\.signal\s*\}\)/u);
   assert.match(productDetailSource, /product\.attributes\?\.commercialFamily/u);
   assert.doesNotMatch(storefrontSource, /async const PRODUCT_ATTRIBUTE_LABELS/u);
 });
@@ -203,7 +203,7 @@ test("Admin exposes availability editing and JB Advisor fragrance profile fields
 
 test("Admin cache key points to the unified inspiration-capable PDF module", () => {
   assert.match(adminMarkup, /admin-v2\.js\?v=\d{8}-[a-z0-9-]+/u);
-  assert.ok(source.includes("catalog-pdf.js?v=20261205-pdf-preview-card-height-v2"));
+  assert.ok(source.includes("catalog-pdf.js?v=20261210-maison-jb-brand-v1"));
 });
 
 test("PDF type selector is populated only from active template categories", () => {
@@ -225,7 +225,7 @@ test("public advisor dialog floats over the catalogue and Admin dashboard remain
   assert.ok(adminStyles.includes(".pdf-export-panel{margin:10px 0 14px;padding:12px"));
 });
 test("storefront requests the current compact responsive stylesheet", () => {
-  assert.ok(storefrontMarkup.includes("styles.css?v=20261209-storefront-contrast-qa-v1"));
+  assert.ok(storefrontMarkup.includes("styles.css?v=20261210-maison-jb-master-logo-v2"));
 });
 
 
@@ -253,7 +253,7 @@ test("image optimizer is loaded only when the owner uploads a product photo", ()
 
 
 test("PDF prepares and frames loaded product photos before enabling print", () => {
-  assert.ok(source.includes('catalog-pdf.js?v=20261205-pdf-preview-card-height-v2'));
+  assert.ok(source.includes('catalog-pdf.js?v=20261210-maison-jb-brand-v1'));
   assert.ok(source.includes("printButton.disabled = true"));
   assert.ok(source.includes('frameAdminProductImage(image, image.closest(".product-visual"), { timeoutMs: 5000 })'));
   assert.ok(source.includes("printButton.disabled = false"));
