@@ -43,8 +43,10 @@
 ### Observaciones y guardrails
 - La auditoría estática previa documentó score global 84/100 (umbral 80) y subpuntaje Code Quality 50/100. Permanecen otros archivos grandes y observaciones estáticas/visuales; superar los gates no significa ausencia de hallazgos.
 - No hay cambios de esquema ni migraciones. Sin escrituras en Neon/R2, modificaciones de inventario, secretos o bindings, ni despliegues Pages/Worker.
-- La certificación #3905 corresponde al head de código indicado arriba. Esta actualización documental genera un commit separado en la rama; el nuevo head debe completar su ejecución automática de CI antes del merge.
-- **Siguiente paso:** verificar el CI del commit documental y realizar la revisión final de la PR. No fusionar hasta recibir autorización expresa del propietario.
+- La ejecución JB Expert QA [run 48662172667](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48662172667), **#3906**, certificó el head documental `d56c320e2d8b0e0275b54d88371892db20da9321`: **2/2 jobs SUCCESS**, cero pasos fallidos. Pasaron las auditorías de contratos/migraciones, Worker dry-run, motor JB Expert QA, Chromium/performance/accesibilidad, catálogo público, Admin (incluidos los ocho módulos y móvil), PWA/offline, configuración sintética, plantillas/campañas, catálogo/configuraciones/contactos, navegación/historial, pedido WhatsApp/PDF y auditoría visual A4.
+- En #3906 quedaron **SKIPPED por condición** la auditoría responsive/accesibilidad genérica adicional (paso 32) y la galería visual completa bajo demanda (paso 36); no son fallos. Se publicaron `perfumeria-jb-qa-reports` (ID `16463182391`, vence 2026-12-11 22:33 UTC) y `product-image-pdf-a4-evidence` (ID `16464452751`, vence 2026-12-17 22:33 UTC).
+- Este checkpoint se actualiza después de #3906 para dejar el resultado en el README. El commit documental que produce esta actualización debe completar su CI automático (#3907) antes del merge; no hay cambios funcionales adicionales.
+- **Siguiente paso:** verificar #3907 y realizar la revisión final de la PR. No fusionar hasta recibir autorización expresa del propietario.
 ---
 
 ## CHECKPOINT — CENTRADO DEL HERO EN ESCRITORIO — 2026-12-10 (UTC)
