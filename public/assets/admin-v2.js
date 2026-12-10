@@ -1379,6 +1379,7 @@ function renderProducts() {
 
 function renderCategories() {
   const templateSelect=$("#category-template");
+  const departmentLabels={beauty:"BEAUTY",fashion:"FASHION",lifestyle:"LIFESTYLE"};
   if(templateSelect){
     const existingValue=templateSelect.value;
     const availableTemplates=(data.productTemplates||[]).filter(template=>template?.isActive!==false);
@@ -1404,7 +1405,7 @@ function renderCategories() {
     if(statusFilter==="inactive"&&category.isActive)return false;
     return !query||normalizeProductSearch(category.name).includes(query);
   }).sort((a,b)=>collator.compare(a.name||"",b.name||"")*(sort==="name-desc"?-1:1));
-  $("#category-list").innerHTML=categories.map(category=>`<li><span>${escapeHtml(category.name)}</span><span>${category.isActive?"Activa":"Inactiva"} <button data-toggle-category="${escapeHtml(category.id)}" data-active="${category.isActive?"false":"true"}">${category.isActive?"Desactivar":"Activar"}</button></span></li>`).join("")
+  $("#category-list").innerHTML=categories.map(category=>{const department=departmentLabels[category.departmentId]||"Sin departamento";return `<li><span>${escapeHtml(category.name)} <small class="muted">· ${department}</small></span><span>${category.isActive?"Activa":"Inactiva"} <button data-toggle-category="${escapeHtml(category.id)}" data-active="${category.isActive?"false":"true"}">${category.isActive?"Desactivar":"Activar"}</button></span></li>`;}).join("")
     || '<li class="muted">'+(data.categories.length?"No hay categorías que coincidan.":"Todavía no hay categorías registradas.")+'</li>';
   $("#category-list").querySelectorAll("[data-toggle-category]").forEach(button=>button.addEventListener("click",()=>toggleCategory(button.dataset.toggleCategory,button.dataset.active==="true")));
 }
@@ -3689,7 +3690,8 @@ $("#category-sort")?.addEventListener("change",renderCategories);
 $("#category-form").addEventListener("submit",async event=>{
   event.preventDefault();const input=$("#category-name");const name=input.value.trim();if(!name)return;
   const templateId=$("#category-template")?.value||"general-products";
-  try{await api("/api/admin/categories",{method:"POST",body:JSON.stringify({name,templateId})});input.value="";await refresh();message("#admin-message","Categoría creada con su plantilla de producto.");}
+  const departmentId=$("#category-department")?.value||null;
+  try{await api("/api/admin/categories",{method:"POST",body:JSON.stringify({name,templateId,departmentId})});input.value="";await refresh();message("#admin-message","Categoría creada con su departamento y plantilla.");}
   catch(error){message("#admin-message",error.message,true);}
 });
 verifySession();
