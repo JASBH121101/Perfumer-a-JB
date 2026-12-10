@@ -51,16 +51,14 @@ function publicProductTypeFromRows(row) {
   const type = String(row?.product_type ?? "").trim();
   if (!type) return null;
   const normalized = normalizeCatalogText(type).replace(/[\\s-]+/gu, "_");
-  const labels = {
-    perfume: "Perfumes / Fragancias",
-    fragrance: "Perfumes / Fragancias",
-    body_mist: "Body mist",
-    body_spray: "Body mist",
-    perfume_set: "Sets",
-    set: "Sets",
-    decant: "Decants",
-  };
-  return { id: normalized, label: labels[normalized] || type };
+  if (["perfume", "fragrance", "traditional_attar", "concentrated_perfume_oil",
+    "attar_labelled_perfume_oil", "attar_oil", "travel_spray", "manufacturer_sample"].includes(normalized)) {
+    return { id: "perfumes", label: "Perfumes / Fragancias" };
+  }
+  if (["body_mist", "body_spray"].includes(normalized)) return { id: "body-mist", label: "Body mist" };
+  if (["perfume_set", "set"].includes(normalized)) return { id: "sets", label: "Sets" };
+  if (normalized === "decant") return { id: "decants", label: "Decants" };
+  return { id: normalized, label: type };
 }
 
 function publicSegmentFromRows(row) {
@@ -465,8 +463,15 @@ export class PostgresCatalogRepository {
       values.push(selectedSegment);
     }
     if (selectedProductType) {
-      where += " AND lower(replace(replace(p.product_type, '-', '_'), ' ', '_')) = ?";
-      values.push(selectedProductType);
+      const groupedTypes = {
+        perfumes: ["perfume", "fragrance", "traditional_attar", "concentrated_perfume_oil", "attar_labelled_perfume_oil", "attar_oil", "travel_spray", "manufacturer_sample"],
+        "body-mist": ["body_mist", "body_spray"],
+        sets: ["perfume_set", "set"],
+        decants: ["decant"],
+      };
+      const acceptedTypes = groupedTypes[selectedProductType] ?? [selectedProductType];
+      where += " AND lower(replace(replace(p.product_type, '-', '_'), ' ', '_')) IN (" + acceptedTypes.map(() => "?").join(", ") + ")";
+      values.push(...acceptedTypes);
     }
     if (availabilityFilter) {
       const explicitAvailability = "regexp_replace(translate(lower(btrim(COALESCE(p.attributes_json::jsonb ->> 'availability', ''))), 'áéíóúüñ', 'aeiouun'), '[[:space:]-]+', '_', 'g')";
