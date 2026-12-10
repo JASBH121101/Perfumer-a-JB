@@ -48,3 +48,11 @@
 .department-nav-link.is-active,.department-nav-link[aria-pressed="true"],.collection-nav-link.is-active,.collection-nav-link[aria-pressed="true"]{border-color:var(--gold-contrast);background:var(--gold-contrast);color:var(--ink);font-weight:700}
 .department-nav-link:focus-visible,.collection-nav-link:focus-visible{outline:3px solid var(--gold-contrast);outline-offset:3px}
 @media(max-width:650px){.department-navigation,.collection-navigation{flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-inline:contain;padding:2px 2px 8px;scrollbar-width:thin}.department-nav-link,.collection-nav-link{flex:0 0 auto}}
+
+
+/* MAISON JB catalog facets — independent dimensions and selected state. */
+#product-type-filter-wrap,#segment-filter-wrap,#category-filter-wrap,#availability-filter-wrap{min-width:0}
+.catalog-section .catalog-tools .filter-select-wrap select{border-color:var(--line);background:var(--white);color:var(--ink)}
+.catalog-section .catalog-tools .filter-select-wrap select:focus-visible{outline:3px solid var(--gold-contrast);outline-offset:2px}
+.department-nav-link.is-active,.department-nav-link[aria-pressed="true"],.collection-nav-link.is-active,.collection-nav-link[aria-pressed="true"]{background:#5A0D1C;color:#F6F2E9;border-color:#5A0D1C}
+@media(max-width:650px){.catalog-section .catalog-tools{gap:8px}.catalog-section .catalog-tools .filter-select-wrap{flex:1 1 100%;width:100%}.catalog-section .catalog-tools .filter-select-wrap select{width:100%;min-height:48px}}
