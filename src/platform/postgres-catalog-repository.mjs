@@ -345,7 +345,7 @@ export class PostgresCatalogRepository {
     if (categoryFilter.length > 100) throw new TypeError("Category filter must contain at most 100 characters");
     if (segmentFilter.length > 100) throw new TypeError("Segment filter must contain at most 100 characters");
     if (productTypeFilter.length > 100) throw new TypeError("Product type filter must contain at most 100 characters");
-    if (classificationFilter && !["inspiracion", "original", "generico"].includes(classificationFilter)) {
+    if (classificationFilter && !["inspiracion", "original"].includes(classificationFilter)) {
       throw new TypeError("Classification filter is not supported");
     }
     if (availabilityFilter && !["available", "on_order"].includes(availabilityFilter)) {
@@ -443,15 +443,14 @@ export class PostgresCatalogRepository {
         COUNT(DISTINCT p.id)::integer AS count
       FROM products p
       WHERE ${classificationFacetScope}
-        AND ${PUBLIC_CLASSIFICATION_SQL} IN ('inspiracion', 'original', 'generico')
+        AND ${PUBLIC_CLASSIFICATION_SQL} IN ('inspiracion', 'original')
       GROUP BY 1
     `, classificationFacetValues);
     const classificationMap = new Map();
     for (const row of classificationRows) {
       const id = normalizeCatalogText(row.classification);
-      if (!["inspiracion", "original", "generico"].includes(id)) continue;
-      const label = id === "inspiracion" ? "Inspiraciones"
-        : id === "original" ? "Originales" : "Genéricos";
+      if (!["inspiracion", "original"].includes(id)) continue;
+      const label = id === "inspiracion" ? "Inspiraciones" : "Originales";
       const current = classificationMap.get(id);
       if (current) current.count += Number(row.count ?? 0);
       else classificationMap.set(id, { id, label, count: Number(row.count ?? 0) });
