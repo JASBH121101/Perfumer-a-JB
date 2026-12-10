@@ -319,7 +319,7 @@ function buildProductAdvisorUrl(publicUrl, product) {
 
 function renderProductActions(product, contacts, publicUrl, brandName = "MAISON JB") {
   const actions = [];
-  const message = "Hola, " + clean(brandName || "JB") + ". Estoy interesado en " + clean(product?.name) +
+  const message = "Hola, " + clean(brandName || "MAISON JB") + ". Estoy interesado en " + clean(product?.name) +
     ". ¿Podrían brindarme más información?";
   for (const contact of Array.isArray(contacts) ? contacts : []) {
     const digits = contact.phone.replace(/\D/gu, "");
