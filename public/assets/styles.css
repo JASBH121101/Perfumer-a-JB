@@ -1856,3 +1856,98 @@ body[data-storefront-template="luxury"] #open-order-dialog{
 .hero.hero-image.hero-brand{display:grid;place-items:center;aspect-ratio:4572/3308;min-height:0;padding:0;background:#5A0D1C;}
 .hero.hero-image.hero-brand .hero-image-art{position:relative;inset:auto;display:block;width:100%;max-width:1100px;height:auto;max-height:none;margin:0 auto;object-fit:contain;}
 @media(max-width:650px){.hero.hero-image.hero-brand{aspect-ratio:auto;min-height:0;padding:0;grid-template-columns:none;}.hero.hero-image.hero-brand .hero-image-art{width:100%;max-width:none;height:auto;max-height:none;object-fit:contain;}}
+
+
+/* MAISON JB — sistema cromático oficial. Las campañas estacionales mantienen su dirección de arte propia. */
+:root{
+  --ink:#1E1E1E;
+  --paper:#F6F2E9;
+  --gold:#D4AF37;
+  --gold-contrast:#5A0D1C;
+  --dark:#5A0D1C;
+}
+body[data-storefront-campaign="none"]{
+  --paper:#F6F2E9;
+  --white:#fffdf8;
+  --line:#e6ddd1;
+  --ink:#1E1E1E;
+  --muted:#665b58;
+  --gold:#D4AF37;
+  --gold-contrast:#5A0D1C;
+  --dark:#5A0D1C;
+}
+body[data-storefront-template="editorial"][data-storefront-campaign="none"],
+body[data-storefront-template="modern"][data-storefront-campaign="none"],
+body[data-storefront-template="minimal"][data-storefront-campaign="none"]{
+  --paper:#F6F2E9;
+  --white:#fffdf8;
+  --line:#e6ddd1;
+  --ink:#1E1E1E;
+  --muted:#665b58;
+  --gold:#D4AF37;
+  --gold-contrast:#5A0D1C;
+  --dark:#5A0D1C;
+}
+body[data-storefront-template="luxury"][data-storefront-campaign="none"]{
+  --paper:#1E1E1E;
+  --white:#2b2b29;
+  --line:#5A0D1C;
+  --ink:#F6F2E9;
+  --muted:#d8cbc5;
+  --gold:#D4AF37;
+  --gold-contrast:#D4AF37;
+  --dark:#5A0D1C;
+}
+body[data-storefront-campaign="none"] .brand b,
+body[data-storefront-campaign="none"] .hero h1 em,
+body[data-storefront-campaign="none"] .brand-mark,
+body[data-storefront-campaign="none"] .text-link,
+body[data-storefront-campaign="none"] .password-toggle,
+body[data-storefront-campaign="none"] .table-actions button,
+body[data-storefront-campaign="none"] .category-list button,
+body[data-storefront-campaign="none"] .contact-actions button,
+body[data-storefront-campaign="none"] .advisor-product-placeholder,
+body[data-storefront-campaign="none"] .product-inspiration,
+body[data-storefront-campaign="none"] .product-info .product-inspiration,
+body[data-storefront-campaign="none"] .advisor-product-meta{
+  color:var(--gold-contrast)!important;
+}
+body[data-storefront-campaign="none"] .button-light{
+  background:var(--gold);
+  color:var(--ink);
+}
+body[data-storefront-campaign="none"] .button-dark{
+  background:var(--dark);
+  color:var(--paper);
+}
+body[data-storefront-campaign="none"] .checkbox-row input{accent-color:var(--gold-contrast)}
+body[data-storefront-campaign="none"] .product-photo-picker{
+  border-color:var(--gold);
+  background:var(--paper);
+}
+body[data-storefront-campaign="none"] .product-photo-picker>span:first-child{
+  background:#e8dfce;
+  color:var(--gold-contrast);
+}
+body[data-storefront-campaign="none"] .product-image-cover{
+  border:1px solid var(--gold);
+  color:var(--gold-contrast);
+}
+body[data-storefront-campaign="none"] .product-image-progress-fill{background:var(--gold)}
+body[data-storefront-campaign="none"] .detail-product-inspiration{
+  border-left-color:var(--gold);
+  background:#eee7dc;
+}
+body[data-storefront-campaign="none"] .advisor-fab{
+  border-color:var(--gold);
+  background:var(--dark);
+  color:var(--paper);
+}
+body[data-storefront-campaign="none"] .advisor-fab-icon{color:var(--gold)}
+body[data-storefront-campaign="none"] .pdf-design-dialog{
+  border-color:var(--gold);
+}
+body[data-storefront-campaign="none"] .admin-nav button[aria-current="page"],
+body[data-storefront-campaign="none"] .admin-nav button:focus-visible{
+  border-color:var(--gold);
+}
