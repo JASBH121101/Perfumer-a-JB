@@ -393,7 +393,54 @@ function apiResponse(pathname, url) {
     const visibleCategoryIds = new Set(visibleProducts.map(product => product.catalogCategoryId));
     const visibleCategories = activeCategories
       .filter(category => visibleCategoryIds.has(category.id))
-      .map(category => ({ id: category.id, name: category.name, slug: category.slug }));
+      .map(category => ({
+        id: category.id,
+        name: category.name,
+        slug: category.slug,
+        templateId: category.templateId,
+        departmentId: category.departmentId
+      }));
+    const productTypeCounts = new Map();
+    const classificationCounts = new Map();
+    for (const product of visibleProducts) {
+      const category = visibleCategories.find(item => item.id === product.catalogCategoryId);
+      const productTypeId = String(category?.templateId || product.categoryId || "general-products");
+      productTypeCounts.set(productTypeId, (productTypeCounts.get(productTypeId) || 0) + 1);
+      const rawClassification = String(product.attributes?.classification || "")
+        .normalize("NFD").replace(/[\\u0300-\\u036f]/gu, "").toLowerCase().trim();
+      const classification = rawClassification === "inspiracion"
+        ? { id: "classification:inspiracion", label: "Inspiraciones" }
+        : rawClassification === "original"
+          ? { id: "classification:original", label: "Originales" }
+          : null;
+      if (classification) {
+        classificationCounts.set(classification.id, {
+          ...classification,
+          count: (classificationCounts.get(classification.id)?.count || 0) + 1
+        });
+      }
+    }
+    const productTypeLabels = {
+      perfumes: "Fragancias / Perfumes",
+      "body-mist": "Body mist",
+      sets: "Sets",
+      decants: "Decants",
+      "general-products": "Productos generales"
+    };
+    const productTypes = [...productTypeCounts.entries()].map(([id, count]) => ({
+      id,
+      label: productTypeLabels[id] || id,
+      count
+    }));
+    const classifications = [...classificationCounts.values()];
+    const departmentsById = new Map();
+    for (const category of visibleCategories) {
+      if (!category.departmentId) continue;
+      departmentsById.set(category.departmentId, {
+        id: category.departmentId,
+        label: String(category.departmentId).toUpperCase()
+      });
+    }
     return {
       success: true,
       page: 1,
@@ -401,6 +448,11 @@ function apiResponse(pathname, url) {
       total: visibleProducts.length,
       products: visibleProducts,
       categories: visibleCategories,
+      departments: [...departmentsById.values()],
+      productTypes,
+      selectedProductType: "",
+      classifications,
+      selectedClassification: "",
       segments: [{ id: "perfumes", label: "Perfumes", count: visibleProducts.length }],
       contacts: adminBootstrap.contacts
         .filter(contact => contact.showPublic === true)
