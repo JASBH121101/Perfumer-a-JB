@@ -33,16 +33,18 @@ test("public page proceeds from the hero directly to the catalogue", () => {
   assert.equal(html.includes('href="#asesor"'), false);
 });
 
-test("catalogue exposes data-driven fragrance type and category selectors", () => {
-  assert.ok(html.includes('id="segment-filter-wrap"'));
-  assert.ok(html.includes('id="segment-filter"'));
-  assert.ok(html.includes('id="category-filter-wrap"'));
-  assert.match(store, /function renderSegments\(segments\)/u);
-  assert.match(store, /options\.length === 0/u);
-  assert.match(store, /categories\.length > 1/u);
-  assert.match(store, /params\.set\("segment", state\.segment\)/u);
-  assert.match(store, /data\.segments \|\| \[\]/u);
-  assert.match(worker, /segment: url\.searchParams\.get\("segment"\) \|\| ""/u);
+test("catalogue exposes independent inventory-driven product type and commercial classification facets", () => {
+  assert.ok(html.includes('id="product-type-navigation"'));
+  assert.ok(html.includes('id="classification-navigation"'));
+  assert.equal(html.includes('id="segment-filter-wrap"'), false);
+  assert.equal(html.includes('id="category-filter-wrap"'), false);
+  assert.match(store, /function renderProductTypeNavigation\(types\)/u);
+  assert.match(store, /function renderClassificationNavigation\(classifications\)/u);
+  assert.match(store, /Number\(item.count\) > 0/u);
+  assert.match(store, /params\.set\("productType", state\.productType\)/u);
+  assert.match(store, /params\.set\("classification", state\.classification\)/u);
+  assert.match(worker, /productType: url\.searchParams\.get\("productType"\)/u);
+  assert.match(worker, /classification: url\.searchParams\.get\("classification"\)/u);
 });
 
 test("floating advisor action opens the advisor modal without occupying hero space", () => {
@@ -140,15 +142,18 @@ test("catalogue skeletons are constructed through DOM APIs without HTML sinks", 
   assert.doesNotMatch(renderer, /innerHTML|outerHTML|insertAdjacentHTML/u);
 });
 
-test("segment options are built with DOM APIs rather than a dynamic HTML sink", () => {
-  const start = store.indexOf("function renderSegments(segments)");
-  const end = store.indexOf("\nfunction renderCatalogSkeletons()", start);
-  assert.ok(start >= 0 && end > start);
-  const renderer = store.slice(start, end);
-  assert.ok(renderer.includes("document.createDocumentFragment()"));
-  assert.ok(renderer.includes("new Option(label + suffix, id)"));
-  assert.ok(renderer.includes("select.replaceChildren(fragment)"));
-  assert.doesNotMatch(renderer, /innerHTML|outerHTML|insertAdjacentHTML/u);
+test("commercial facet chips use safe DOM construction instead of dynamic HTML sinks", () => {
+  for (const name of ["renderProductTypeNavigation", "renderClassificationNavigation"]) {
+    const start = store.indexOf("function " + name + "(");
+    const end = store.indexOf("\nfunction ", start + 10);
+    assert.ok(start >= 0 && end > start);
+    const renderer = store.slice(start, end);
+    assert.ok(renderer.includes("document.createDocumentFragment()"));
+    assert.ok(renderer.includes('document.createElement("button")'));
+    assert.ok(renderer.includes("button.textContent = item.label"));
+    assert.ok(renderer.includes('button.setAttribute("aria-pressed"'));
+    assert.doesNotMatch(renderer, /innerHTML|outerHTML|insertAdjacentHTML/u);
+  }
 });
 
 test("active seasonal campaigns use the PDF campaign copy and a full storefront art direction", () => {
