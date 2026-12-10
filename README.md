@@ -25,6 +25,14 @@ Corregir la clasificación y la navegación del catálogo público para que los 
 - Los selectores antiguos de categoría y segmento permanecen ocultos en la interfaz, con compatibilidad de lectura para los enlaces existentes. La fila de colecciones queda reservada a las colecciones curadas.
 - Los chips activos usan borgoña `#5A0D1C` con texto marfil `#F6F2E9`; los inactivos usan fondo marfil, borde borgoña y texto carbón `#1E1E1E`. Se ajustaron espaciado, scroll horizontal móvil, foco visible y respeto de `hidden`.
 
+### Segunda ronda CI — corrección final de aserción obsoleta — 2026-12-10
+
+- La segunda ejecución sobre `a10a112abc98cbc3925ef770b62dab5e8ce23857` alcanzó **175/176 pruebas** en Product Image Framing y volvió a detener JB Expert QA en la misma aserción heredada.
+- Fallo único: `tests/public-storefront-experience.test.mjs` todavía esperaba `select.replaceChildren(fragment)` dentro del renderer antiguo. El renderer vigente crea botones de forma segura y los monta con `nav.replaceChildren(fragment)`.
+- Se actualizó la aserción para validar el renderer vigente; commit correctivo: `55aa92cdd563d8435216d8ae743bd58fc9064659`.
+- La tercera ejecución de Product Image Framing, JB Expert QA y Production API smoke queda pendiente de resultado sobre el nuevo HEAD.
+- No se modifica la funcionalidad para satisfacer las expectativas antiguas: se actualizan dichas expectativas para cubrir la nueva navegación por chips y mantener la comprobación de uso de DOM APIs, sin sinks HTML dinámicos.
+
 ### Primera ronda CI y correcciones de compatibilidad de pruebas — 2026-12-10
 
 - Primera ejecución sobre `cb7e14ba3956760dd91dd4af1864e1872125dd38`:
