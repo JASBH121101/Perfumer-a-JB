@@ -26,6 +26,7 @@ const API_NOT_CONFIGURED = !apiBaseUrl;
 const customerAccountUi = initializeCustomerAccountUI({ apiRoot: API_ROOT, apiConfigured: !API_NOT_CONFIGURED });
 const state = readShopifyCatalogRoute(location.search);
 let currentCatalogProducts = []; let productPageReturnScrollY = 0; let renderedProductDetailSlug = "";
+let productDetailNavigationRequest = 0;
 if ("scrollRestoration" in history) history.scrollRestoration = "manual";
 const productHistoryNavigation = initializeProductHistoryNavigation({
   $,
@@ -554,6 +555,7 @@ function showProductFromCurrentRoute(slug, { direct = false } = {}) {
 }
 
 async function showDetail(slug, { fromHistory = false, direct = false } = {}) {
+  const navigationRequest = ++productDetailNavigationRequest;
   const productSlug = String(slug ?? "").trim();
   if (!productSlug) return;
   const page = $("#product-page");
@@ -622,8 +624,10 @@ async function showDetail(slug, { fromHistory = false, direct = false } = {}) {
   // Re-rendering it would discard the scrollable content that the history entry refers to.
   if (!fromHistory || renderedProductDetailSlug !== productSlug) {
     await productDetailPage.render(productSlug);
+    if (navigationRequest !== productDetailNavigationRequest) return;
     renderedProductDetailSlug = $("#product-page-title") ? productSlug : "";
   }
+  if (navigationRequest !== productDetailNavigationRequest) return;
   if (fromHistory && Number.isFinite(savedProductScroll) && savedProductScroll > 0) {
     await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
     page.scrollTop = Math.min(savedProductScroll, Math.max(0, page.scrollHeight - page.clientHeight));
