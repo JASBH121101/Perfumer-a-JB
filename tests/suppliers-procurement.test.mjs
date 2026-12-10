@@ -7,7 +7,10 @@ const read = path => readFile(new URL("../" + path, import.meta.url), "utf8");
 const migration = await read("migrations/0009_suppliers_procurement.sql");
 const currencyMigration = await read("migrations/0012_multicurrency_procurement.sql");
 const repository = await read("src/platform/postgres-catalog-repository.mjs");
-const application = await read("src/application/catalog-application.mjs");
+const application = (await Promise.all([
+  read("src/application/catalog-application.mjs"),
+  read("src/application/catalog-application-procurement.mjs"),
+])).join("\n");
 const worker = await read("src/worker/index.mjs");
 const html = await read("public/admin/index.html");
 const js = await read("public/assets/admin-v2.js");
