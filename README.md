@@ -1219,3 +1219,11 @@ La certificación ejecutada usó JB Expert QA/Playwright con Chromium en preview
 - La faceta pública agrupa subtipos de fragancia bajo «Perfumes / Fragancias» y los filtra como un conjunto SQL acotado; «Body mist», «Sets» y «Decants» mantienen grupos independientes.
 - Se agregó una prueba de integración de consulta para la combinación de tipo de producto + clasificación comercial.
 - **Estado:** código y pruebas agregadas; no hay certificación todavía. El PR #265 permanece en borrador y aún no se ha ejecutado CI ni JB Expert QA/Chromium.
+
+
+### Validación inicial de PR #265 — fallos detectados y corrección
+- Primera ejecución real del workflow JB Expert QA: run [48561062847](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48561062847) — **FAILURE** en pruebas de contrato. La auditoría independiente de dependencias finalizó **SUCCESS**.
+- Causa 1: cuatro aserciones de pruebas históricas seguían esperando el identificador de caché anterior `store.js?v=20261210-block16-departments-v1`, aunque el HTML usa el nuevo identificador de facetas.
+- Causa 2: los fixtures añadidos para tipos/classificación no asignaban `catalogCategoryId` a la categoría activa, por lo que el Site Engine los excluía correctamente de la proyección pública. Se corrigen los fixtures; no se relaja la regla de visibilidad del motor.
+- Workflow de Product Image Framing: run [48561062805](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48561062805) — **FAILURE** por las mismas referencias históricas de caché.
+- La corrección de estas pruebas está en curso. A y B siguen sin certificación hasta que las suites completas y la auditoría Chromium terminen en SUCCESS.
