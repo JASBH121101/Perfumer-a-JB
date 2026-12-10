@@ -8,6 +8,7 @@ import {
   prepareAdminCategory,
   prepareAdminProduct,
   updateAdminCategoryStatus,
+  updateAdminCategoryDepartment,
   updateAdminProduct,
 } from "../src/engines/admin-engine.mjs";
 
@@ -224,6 +225,32 @@ test("categories receive unique slugs and duplicate names are rejected", () => {
   assert.equal(prepareAdminCategory({ name: "Perfumes", id: "cat-perfumes" }, {
     categories, existingCategory: categories[0],
   }).id, "cat-perfumes");
+});
+
+test("existing categories can be reassigned without changing their product template", async () => {
+  const state = { ...categories[0], templateId: "perfumes", departmentId: "beauty" };
+  const repository = {
+    getCategory: async id => id === state.id ? { ...state } : null,
+    saveCategory: async category => { Object.assign(state, category); return { ...state }; },
+  };
+  const updated = await updateAdminCategoryDepartment({
+    repository, categoryId: state.id, departmentId: "fashion",
+  });
+  assert.equal(updated.departmentId, "fashion");
+  assert.equal(updated.templateId, "perfumes");
+  const cleared = await updateAdminCategoryDepartment({
+    repository, categoryId: state.id, departmentId: null,
+  });
+  assert.equal(cleared.departmentId, null);
+  assert.equal(cleared.templateId, "perfumes");
+  await assert.rejects(
+    () => updateAdminCategoryDepartment({ repository, categoryId: state.id, departmentId: "collections" }),
+    /Unsupported catalog department/u,
+  );
+  await assert.rejects(
+    () => updateAdminCategoryDepartment({ repository, categoryId: "missing", departmentId: "beauty" }),
+    /Category not found/u,
+  );
 });
 
 test("repository adapter supports create, update, category status and delete", async () => {
