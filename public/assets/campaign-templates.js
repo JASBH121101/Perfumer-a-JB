@@ -1,8 +1,8 @@
 const TEMPLATE_DEFINITIONS = [
   { id: "classic", name: "Clásica", description: "Presentación clara alternativa.", accent: "#D4AF37", paper: "#F6F2E9" },
   { id: "editorial", name: "Editorial", description: "Composición de revista, jerarquía tipográfica y fichas con ritmo editorial.", accent: "#D4AF37", paper: "#F6F2E9" },
-  { id: "luxury", name: "Luxury", description: "Lujo oscuro, carbón, dorado champaña y tipografía refinada.", accent: "#D4AF37", paper: "#151412" },
-  { id: "modern", name: "Comercial", description: "Composición contemporánea, bloques de color y lectura dinámica.", accent: "#5A0D1C", paper: "#ffffff" },
+  { id: "luxury", name: "Luxury", description: "Lujo oscuro, carbón, dorado oficial MAISON JB y tipografía refinada.", accent: "#D4AF37", paper: "#1E1E1E" },
+  { id: "modern", name: "Comercial", description: "Composición contemporánea, bloques de color y lectura dinámica.", accent: "#5A0D1C", paper: "#F6F2E9" },
   { id: "minimal", name: "Minimalista", description: "Diseño limpio, tipografía ligera, divisores discretos y máximo espacio visual.", accent: "#5A0D1C", paper: "#ffffff" },
 ];
 

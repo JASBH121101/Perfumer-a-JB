@@ -108,9 +108,9 @@ test("PDF templates have separate composition rules, including Minimalista", () 
 test("The category-neutral JB emblem is the PDF header asset", () => {
   const logo = readFileSync(new URL("../public/assets/logo-jb-mark.svg", import.meta.url), "utf8");
   const admin = readFileSync(new URL("../public/assets/admin-v2.js", import.meta.url), "utf8");
-  assert.match(logo, /<title id="title">Emblema JB<\/title>/u);
+  assert.match(logo, /viewBox="0 0 1712 1843"/u);
   assert.match(logo, /fill="#D4AF37"/u);
-  assert.match(logo, />JB<\/text>/u);
+  assert.match(logo, /<path d="/u);
   assert.doesNotMatch(logo, /<circle|<rect|<text|PERFUMERÍA JB|®/u);
   assert.match(admin, /new URL\("\/assets\/logo-jb-mark\.svg", location\.origin\)/u);
   assert.match(admin, /logoUrl: officialLogoUrl/u);
