@@ -22,20 +22,23 @@ test("Fixed Admin navigation exposes eight real button controls and panel relati
   assert.equal((navMarkup.match(/<button/g) || []).length, 8);
 });
 
-test("Eight-module mobile navigation stays in one eight-column row", () => {
-  assert.ok(styles.includes("grid-template-columns:repeat(8,minmax(0,1fr))"));
-  assert.equal(styles.includes(".admin-body .admin-nav{grid-template-columns:repeat(6"), false);
-  assert.equal(styles.includes("grid-template-columns:repeat(7,minmax(0,1fr))"), false);
+test("Mobile navigation is an accessible left drawer instead of a compressed bottom row", () => {
+  assert.match(html, /id="admin-menu-toggle"[^>]*aria-expanded="false"[^>]*aria-controls="admin-nav"/u);
+  assert.match(html, /id="admin-nav-backdrop"/u);
+  assert.match(html, /<nav id="admin-nav" class="admin-nav"/u);
+  assert.match(styles, /Admin mobile off-canvas navigation/u);
+  assert.match(styles, /\.admin-body\.admin-nav-open \.admin-nav/u);
+  assert.match(styles, /width:min\(320px,calc\(100vw - 36px\)\)/u);
 });
 
-test("Mobile navigation is fixed, safe-area aware and reserves content space", () => {
-  assert.match(styles, /@media\(max-width:900px\)[\s\S]*?\.admin-body \.admin-nav\s*\{[\s\S]*?position:fixed/);
-  assert.match(styles, /inset-block-end:\s*0/);
-  assert.match(styles, /env\(safe-area-inset-bottom,0px\)/);
-  assert.match(styles, /env\(safe-area-inset-left,0px\)/);
-  assert.match(styles, /env\(safe-area-inset-right,0px\)/);
-  assert.match(styles, /--admin-nav-content-height:\s*68px/);
-  assert.match(styles, /padding-bottom:calc\(var\(--admin-nav-content-height\)[\s\S]*?safe-area-inset-bottom/);
+test("Mobile drawer is fixed, safe-area aware and dims the page without reserving bottom-bar space", () => {
+  assert.match(styles, /Admin mobile off-canvas navigation/u);
+  assert.match(styles, /inset-block-start:calc\(10px \+ env\(safe-area-inset-top,0px\)\)/u);
+  assert.match(styles, /inset-block-end:calc\(10px \+ env\(safe-area-inset-bottom,0px\)\)/u);
+  assert.match(styles, /env\(safe-area-inset-left,0px\)/u);
+  assert.match(styles, /\.admin-nav-backdrop\s*\{[\s\S]*?position:fixed/u);
+  assert.match(styles, /\.admin-body\.admin-nav-open \.admin-nav/u);
+  assert.match(styles, /transform:translateX\(calc\(-100% - 24px\)\)/u);
 });
 
 test("Navigation controls meet touch target and keyboard focus requirements", () => {
@@ -50,6 +53,15 @@ test("Short landscape mobile layout keeps navigation compact and touchable", () 
   assert.match(styles, /--admin-nav-content-height:\s*58px/);
   assert.match(styles, /flex-direction:row/);
   assert.match(styles, /min-height:48px/);
+});
+
+test("Drawer state supports Escape, focus return and inert closed navigation", () => {
+  assert.match(navigation, /const setDrawerState = \(requestedOpen/u);
+  assert.match(navigation, /navigation\.inert = mobile && !open/u);
+  assert.match(navigation, /navigation\.setAttribute\("aria-hidden"/u);
+  assert.match(navigation, /event\.key === "Escape"/u);
+  assert.match(navigation, /closeDrawer\(\{ returnFocus: true \}\)/u);
+  assert.match(navigation, /mobileDrawer\.addEventListener\("change"/u);
 });
 
 test("Navigation activation updates active state and hides every inactive panel", () => {
