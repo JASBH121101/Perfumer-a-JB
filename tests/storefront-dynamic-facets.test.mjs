@@ -13,8 +13,10 @@ test("Catalog type and commercial classification facets disappear when only one 
   assert.match(store, /if \(options\.length < 2\) \{/u);
   assert.match(store, /state\.segment = options\.length > 1 && isCurrentAvailable/u);
   assert.match(store, /state\.productType = options\.length > 1 && options\.some/u);
-  assert.match(store, /renderSegments\(data\.segments \|\| \[\]\)/u);
-  assert.match(store, /renderProductTypes\(data\.productTypes \|\| \[\]\)/u);
+  assert.match(store, /const segmentSelectionCleared = renderSegments\(data\.segments \|\| \[\]\)/u);
+  assert.match(store, /const productTypeSelectionCleared = renderProductTypes\(data\.productTypes \|\| \[\]\)/u);
+  assert.match(store, /if \(segmentSelectionCleared \|\| productTypeSelectionCleared\)/u);
+  assert.match(store, /void loadCatalog\(\{ preserveHistoryScroll \}\)/u);
 });
 
 test("Availability selector keeps its label fixed and its options concise", () => {
