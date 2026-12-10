@@ -219,7 +219,7 @@ test("Admin exposes the PDF design selector and applies it to both preview and g
     "The PDF dialog no longer exposes watermark controls");
   assert.doesNotMatch(adminScript, /watermarkUrl|pdf-watermark|watermarkMode|watermarkOpacity|watermarkSize|watermarkPosition/u,
     "Admin no longer reads or transmits retired watermark settings");
-  assert.match(admin, /El emblema JB se conserva en el encabezado del catálogo/u);
+  assert.match(admin, /La identidad MAISON JB se conserva en el encabezado del catálogo/u);
   assert.match(adminScript, /logoUrl: officialLogoUrl/u);
   for (const id of ["pdf-design-dialog", "pdf-template", "pdf-campaign"]) {
     assert.ok(admin.includes(`id="${id}"`), `Admin contains ${id}`);
