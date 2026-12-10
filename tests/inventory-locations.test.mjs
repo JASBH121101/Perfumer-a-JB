@@ -126,14 +126,14 @@ test("location database migration preserves physical stock and keeps transfer re
   assert.match(migration, /AFTER INSERT OR UPDATE OF stock_quantity ON products/u);
 });
 
-test("location management remains inside Settings and keeps the eight-button mobile navigation", async () => {
+test("location management remains inside Settings and retains the eight-module mobile drawer", async () => {
   const { readFile } = await import("node:fs/promises");
   const html = await readFile(new URL("../public/admin/index.html", import.meta.url), "utf8");
   const navigation = await readFile(new URL("../public/assets/admin-navigation.js", import.meta.url), "utf8");
   const settings = html.indexOf('id="admin-panel-settings"');
   const details = html.indexOf('id="admin-locations-panel"');
   const editor = html.indexOf('id="product-editor"');
-  const nav = html.slice(html.indexOf('<nav class="admin-nav"'), html.indexOf("</nav>"));
+  const nav = html.slice(html.indexOf('<nav id="admin-nav" class="admin-nav"'), html.indexOf("</nav>"));
   assert.ok(settings >= 0 && details > settings && editor > details);
   assert.match(html, /admin-locations\.js\?v=/u);
   assert.match(navigation, /"settings"/u);
