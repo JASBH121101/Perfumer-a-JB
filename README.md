@@ -7,6 +7,43 @@
 - El pipeline no ejecuta migraciones Neon, escrituras en Neon/R2, cambios de secretos ni rotaciones de credenciales por el simple hecho de fusionar.
 - Regla de release: tras cada merge certificado, publicar el código afectado en producción y verificar Pages/Worker. Cuando una parte no cambia, no crear una versión innecesaria de ese componente.
 
+
+## CHECKPOINT — BLOQUE 1 DE LIMPIEZA DE CÓDIGO — POSTGRESQL POR DOMINIO — 2026-12-10 (UTC)
+
+**Estado:** Implementado y certificado en la rama `refactor/code-quality-postgres-domains-20261210`, PR [#269](https://github.com/JASBH121101/Perfumer-a-JB/pull/269) (borrador; sin merge ni despliegue). La rama parte exactamente de `main` `3e7043d2f99e242c852178f368caa70bc7010a1c`.
+
+### Cambios
+- Se conserva `PostgresCatalogRepository` como fachada para Worker y aplicación, con los mismos 61 métodos de clase.
+- Se delegan 38 operaciones con contexto `this` preservado mediante `.apply(this, args)`.
+- Se separan catálogo, ventas/crédito, caja/finanzas, compras/proveedores e inventario en cinco módulos de operaciones.
+- Se extraen proyecciones SQL y mapeadores puros a `postgres-catalog-mappers.mjs`.
+- El archivo `src/platform/postgres-catalog-repository.mjs` pasa de 2.609 a 504 líneas (reducción de 2.105 líneas, 80,7 %).
+- Se actualizan las pruebas de contrato estático para inspeccionar el módulo que ahora contiene cada operación; no se eliminan aserciones funcionales.
+
+### Certificación
+- JB Expert QA run [#3888](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48603603610): **2/2 jobs SUCCESS**, cero jobs fallidos.
+- Pruebas de contrato/migración: SUCCESS.
+- Validación de configuración y bundle Worker sin despliegue: SUCCESS.
+- Auditoría estática del proyecto: SUCCESS; 35 reglas ejecutadas, 0 errores, 320 archivos leídos, 0 solicitudes de red.
+- Comparación Chromium de `main` y rama candidata, 3 repeticiones por superficie/viewport: SUCCESS.
+- Responsive/accesibilidad de catálogo y Admin, matriz de ocho módulos Admin, Admin móvil funcional, PWA/offline, flujos de catálogo/contactos, navegación/historial, WhatsApp/PDF y PDF A4: SUCCESS.
+
+### Métricas y observaciones que siguen abiertas
+- Evaluación global estática: 84/100 (umbral 80); subpuntaje de Code Quality: 50/100. El tamaño del repositorio PostgreSQL ya no figura como hallazgo, pero la limpieza integral no está terminada.
+- Persisten archivos grandes en `admin-v2.js` (3.838 líneas), `admin-mobile-pwa.css` (3.059), `performance-preview-server.mjs` (2.260), `src/worker/index.mjs` (1.923), `styles.css` (1.875) y `src/application/catalog-application.mjs` (1.433).
+- La auditoría estática registró 48 observaciones en total y declara alcance parcial para análisis de declaraciones/carga dinámica; esos hallazgos requieren clasificación humana.
+- Browser QA del catálogo: 6/6 viewports aprobados, pero 62 observaciones (30 altas, 28 medias y 4 bajas), principalmente contraste y tipografía pequeña. Admin: 6/6 viewports aprobados y 6 observaciones medias por DOM grande (2.340 nodos). Pasar el gate no significa ausencia de observaciones.
+- La comparación de rendimiento no muestra cambios de transferencia ni de cantidad de recursos, ya que esta rama no altera frontend. Los pequeños cambios de tiempo son mediciones de laboratorio y no prueban una mejora real de velocidad.
+- El diagnóstico `baselineAdvisorStillOpens=false` corresponde al baseline y está excluido explícitamente del gate; el comportamiento diferido de Advisor en la candidata sí pasó.
+
+### Integridad y guardrails
+- Sin cambios en migraciones, esquema, inventario, ventas, datos Neon, R2, secretos ni bindings.
+- Sin despliegues de Cloudflare Pages o Worker y sin escritura contra servicios productivos.
+- PR #269 permanece en borrador; no fusionar hasta revisión del bloque y autorización de publicación. Pages publica automáticamente desde `main`.
+
+### Siguiente bloque propuesto
+Separar el Worker y la aplicación de catálogo en módulos por responsabilidad, con una rama basada en el árbol ya certificado y pruebas de contrato equivalentes. Mantener Admin/ CSS como bloque independiente para evitar combinar demasiadas superficies en un único cambio.
+
 ---
 
 ## CHECKPOINT — CENTRADO DEL HERO EN ESCRITORIO — 2026-12-10 (UTC)
