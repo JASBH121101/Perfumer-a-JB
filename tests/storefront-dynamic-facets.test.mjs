@@ -9,6 +9,7 @@ const adminHtml = await readFile(new URL("../public/admin/index.html", import.me
 const adminCss = await readFile(new URL("../public/assets/admin-mobile-pwa.css", import.meta.url), "utf8");
 const browserAudit = await readFile(new URL("../scripts/compare-browser-performance.mjs", import.meta.url), "utf8");
 
+// The visibility setting is sourced from catalog settings and defaults to automatic.
 test("Catalog type and commercial classification facets disappear when only one choice exists", () => {
   assert.match(store, /wrapper\.hidden = options\.length < requiredOptions/u);
   assert.match(store, /if \(options\.length < requiredOptions\) \{/u);
