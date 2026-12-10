@@ -8,7 +8,7 @@ const productRow = {
   template_category_id: "perfumes", catalog_category_id: "category-perfumes",
   product_type: "perfume", description: "Fragancia cítrica", status: "published",
   is_featured: 1, sort_order: 0,
-  attributes_json: '{"classification":"Inspiración","olfactoryFamily":"Cítrica"}',
+  attributes_json: '{"classification":"Inspiración","commercialFamily":"Árabe","olfactoryFamily":"Cítrica"}',
   images_json: "[]", tags_json: "[]", stock_quantity: 0,
   created_at: "2026-11-14T20:00:00.000Z", updated_at: "2026-11-14T20:00:00.000Z",
   currency_code: "USD", amount_minor: 4500, minor_unit: 2,
@@ -37,6 +37,12 @@ class QueryDatabase {
           return { success: true, results: [
             { classification: "Inspiración", commercial_family: "", count: 4 },
             { classification: "Original", commercial_family: "", count: 2 },
+          ] };
+        }
+        if (sql.includes("AS commercial_family")) {
+          return { success: true, results: [
+            { commercial_family: "Árabe", count: 3 },
+            { commercial_family: "Diseñador", count: 1 },
           ] };
         }
         if (sql.includes("WITH page_ids")) return { success: true, results: [productRow] };
@@ -95,6 +101,11 @@ test("Postgres public catalog applies search, facets, ordering and pagination in
   ]);
   assert.equal(result.selectedProductType, "");
   assert.equal(result.selectedClassification, "");
+  assert.deepEqual(result.families, [
+    { id: "family:arabe", label: "Árabe", count: 3 },
+    { id: "family:disenador", label: "Diseñador", count: 1 },
+  ]);
+  assert.equal(result.selectedFamily, "");
 
   const countCall = database.calls.find(call => call.kind === "first" && call.sql.includes("COUNT(*)"));
   assert.ok(countCall.sql.includes("catalog_category_id = ?"));
@@ -125,15 +136,18 @@ test("Postgres public catalog combines product type and commercial classificatio
     filters: {
       productType: "perfumes",
       classification: "classification:inspiracion",
+      family: "family:arabe",
     },
     pageSize: 12,
   });
   assert.equal(result.selectedProductType, "perfumes");
   assert.equal(result.selectedClassification, "classification:inspiracion");
+  assert.equal(result.selectedFamily, "family:arabe");
   const countCall = database.calls.find(call => call.kind === "first" && call.sql.includes("COUNT(*)"));
   assert.match(countCall.sql, /p\.template_category_id = \?/u);
   assert.match(countCall.sql, /attributes_json::jsonb ->> 'classification'/u);
-  assert.deepEqual(countCall.values, ["perfumes", "classification:inspiracion"]);
+  assert.match(countCall.sql, /commercialFamily/u);
+  assert.deepEqual(countCall.values, ["perfumes", "classification:inspiracion", "family:arabe"]);
 });
 
 test("Postgres catalogue search escapes SQL LIKE wildcards as literal text", async () => {
