@@ -1113,3 +1113,32 @@ La certificación ejecutada usó JB Expert QA/Playwright con Chromium en preview
 - **Guardrails:** migración `0034` no aplicada a Neon; sin escrituras en Neon/R2; sin cambios de secretos/bindings; sin despliegue de Cloudflare Pages/Worker. PR #256 fusionada mediante squash; ver checkpoint final al inicio del README.
 - **Estado:** Bloque 15 implementado y certificado antes del merge. PR #256 fusionada y recertificada post-merge; ver checkpoint final al inicio del README. La publicación a Pages/Worker requiere autorización separada.
 
+
+
+## CHECKPOINT — Identidad visual MAISON JB en catálogo, Admin, PWA y PDF — 2026-12-10
+
+**Base:** `main` en `1a6d52cb7f9c17217012fb95b482124375bdf18a`, incluyendo el merge y el cierre documental del Bloque 15.  
+**Rama:** `fix/maison-jb-identity-visual-consistency-final`.
+
+### Identidad oficial
+- Borgoña `#5A0D1C`, dorado plano `#D4AF37`, marfil `#F6F2E9` y carbón `#1E1E1E`.
+- Playfair Display para títulos y Montserrat para interfaz funcional.
+- El storefront sin campaña usa la paleta oficial. Los temas de campañas estacionales conservan sus paletas y arte propio.
+
+### Archivos de marca
+- El lockup principal `public/assets/maison-jb-logo-principal-borgona.svg` se conserva. Su Git blob SHA `1102e5b5e805ced756f1464ed5321d0d1948194e` coincide byte por byte con el SVG borgoña transferido.
+- El isotipo secundario `public/assets/logo-jb-mark.svg` usa el archivo entregado `Maison_JB_Isotipo_JB_Coronado.svg`: monograma coronado JB, fondo transparente y dorado plano, sin círculo, wordmark ni ®.
+- Los iconos SVG/PNG y el manifest PWA del Admin usan el mismo isotipo; el shell PWA se versiona como `perfumeria-jb-admin-shell-v81`.
+
+### Aplicación visual
+- Catálogo público: tokens y acentos oficiales con versión CSS actualizada.
+- Administración: cabecera, navegación, módulos, controles, foco accesible y estado sin conexión alineados con borgoña/dorado/marfil/carbón.
+- PDF: las plantillas base Clásica, Editorial, Luxury, Comercial y Minimalista usan los acentos y superficies de marca; Luxury conserva superficie carbón. Las campañas mantienen su tratamiento estacional.
+- Los recursos CSS/PDF tienen nuevas referencias cache-busted.
+
+### Verificación
+- Pruebas y auditoría PDF actualizadas para validar el SVG coronado, el color plano, los iconos PWA reales y los nuevos identificadores de caché.
+- La primera ejecución de CI encontró expectativas antiguas de logo, color, iconos PWA, versiones de caché y aserciones de PDF; además se corrigieron códigos hexadecimales malformados en el CSS del PDF.
+- La ejecución integral sobre el HEAD final de esta rama debe terminar sin fallos antes de declarar la entrega certificada.
+- No se despliega Cloudflare Pages ni Worker; no se aplican migraciones ni se realizan escrituras en Neon/R2; no se modifican secretos ni bindings.
+

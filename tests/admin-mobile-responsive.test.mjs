@@ -60,8 +60,8 @@ test("Block 4 supports tablet and short landscape layouts without clipping the d
 });
 
 test("Admin references the refreshed responsive stylesheet and PWA shell cache", () => {
-  assert.match(html, /admin-mobile-pwa\.css\?v=20261209-block13-locations-v1/u);
-  assert.match(worker, /perfumeria-jb-admin-shell-v80/u);
+  assert.match(html, /admin-mobile-pwa\.css\?v=20261210-maison-jb-brand-identity-v1/u);
+  assert.match(worker, /perfumeria-jb-admin-shell-v81/u);
 });
 
 
@@ -81,7 +81,7 @@ test("Block 6 unifies Admin typography, focus, disabled states and module quick 
 test("Block 6 applies the premium Admin visual refresh without weakening responsive access", () => {
   const block = styles.slice(styles.lastIndexOf("/* Block 6 — premium Admin visual refresh"));
   assert.ok(block.length > 0, "Premium Admin visual refresh exists");
-  assert.match(block, /--admin-accent:#713447/u);
+  assert.match(block, /--admin-accent:#5A0D1C/u);
   assert.match(block, /\.admin-shell #dashboard>\.admin-title[\s\S]*?linear-gradient\(118deg/u);
   assert.match(block, /\.admin-home-dashboard \.stat-card::before/u);
   assert.match(block, /\.admin-module>\.admin-card[\s\S]*?border-radius:15px/u);
