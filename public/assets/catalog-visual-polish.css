@@ -39,3 +39,12 @@
   .product-card .product-info .product-inspiration{font-size:12px!important}
   .product-card .product-bottom{min-height:40px;padding-top:5px}
 }
+
+
+/* Block 16 — grouped commercial navigation. */
+.department-navigation,.collection-navigation{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:16px 0 18px;min-width:0}
+.department-nav-link,.collection-nav-link{min-height:42px;padding:9px 14px;border:1px solid var(--gold-contrast);border-radius:999px;background:transparent;color:var(--ink);font:inherit;font-size:12px;line-height:1.2;white-space:nowrap;cursor:pointer;transition:none}
+.department-nav-link:hover,.department-nav-link:focus-visible,.collection-nav-link:hover,.collection-nav-link:focus-visible{border-color:var(--gold-contrast);color:var(--gold-contrast)}
+.department-nav-link.is-active,.department-nav-link[aria-pressed="true"],.collection-nav-link.is-active,.collection-nav-link[aria-pressed="true"]{border-color:var(--gold-contrast);background:var(--gold-contrast);color:var(--ink);font-weight:700}
+.department-nav-link:focus-visible,.collection-nav-link:focus-visible{outline:3px solid var(--gold-contrast);outline-offset:3px}
+@media(max-width:650px){.department-navigation,.collection-navigation{flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-inline:contain;padding:2px 2px 8px;scrollbar-width:thin}.department-nav-link,.collection-nav-link{flex:0 0 auto}}
