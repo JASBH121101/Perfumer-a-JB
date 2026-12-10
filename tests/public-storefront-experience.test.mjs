@@ -410,3 +410,9 @@ test("catalogue keeps product type and commercial classification as separate fil
   assert.match(store, /params\.set\("productType", state\.productType\)/u);
   assert.match(worker, /productType: url\.searchParams\.get\("productType"\) \|\| ""/u);
 });
+
+
+test("catalogue avoids duplicate Todos actions when department and collection navigation are both visible", () => {
+  assert.match(store, /const departmentNav = \$\("#department-navigation"\);[\\s\\S]*?if \(departmentNav\?\.hidden !== false\) addLink\("Todos"/u);
+  assert.match(store, /nav\.hidden = items\.length < 2/u);
+});
