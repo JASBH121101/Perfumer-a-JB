@@ -25,6 +25,20 @@ Corregir la clasificación y la navegación del catálogo público para que los 
 - Los selectores antiguos de categoría y segmento permanecen ocultos en la interfaz, con compatibilidad de lectura para los enlaces existentes. La fila de colecciones queda reservada a las colecciones curadas.
 - Los chips activos usan borgoña `#5A0D1C` con texto marfil `#F6F2E9`; los inactivos usan fondo marfil, borde borgoña y texto carbón `#1E1E1E`. Se ajustaron espaciado, scroll horizontal móvil, foco visible y respeto de `hidden`.
 
+### Primera ronda CI y correcciones de compatibilidad de pruebas — 2026-12-10
+
+- Primera ejecución sobre `cb7e14ba3956760dd91dd4af1864e1872125dd38`:
+  - Production API smoke [48540777887](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48540777887): **SUCCESS**.
+  - Product Image Framing [48540778038](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48540778038): **FAILURE**; 169/176 pruebas pasaron. Los fallos identificados fueron expectativas históricas de versión de `store.js` y una prueba que seguía buscando el antiguo constructor de opciones de segmento, retirado al separar los filtros.
+  - JB Expert QA [48540777955](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48540777955): **FAILURE** en el paso inicial de contratos/pruebas; la auditoría independiente de dependencias fue SUCCESS.
+- Se actualizaron las pruebas heredadas para esperar el asset versionado `store.js?v=20261210-dynamic-filters-v1` y verificar el nuevo renderer seguro basado en DOM para los chips/facetas.
+- La corrección de pruebas no reintroduce el selector combinado anterior.
+- Segunda ejecución sobre `a10a112abc98cbc3925ef770b62dab5e8ce23857`:
+  - Product Image Framing [48541201034](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48541201034): en ejecución al registrar este checkpoint.
+  - JB Expert QA [48541201046](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48541201046): en ejecución al registrar este checkpoint.
+  - Production API smoke [48541201093](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48541201093): **SUCCESS**.
+- No se ha realizado merge, migración, escritura de datos ni publicación de Pages/Worker. La certificación continúa pendiente.
+
 ### Pruebas añadidas / fixture visual
 
 - Se añadieron casos para catálogo con solo Inspiraciones (sin Originales), con Inspiraciones y Originales, con varios tipos de producto y con filtros combinados.
