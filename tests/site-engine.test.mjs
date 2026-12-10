@@ -9,7 +9,7 @@ import {
 } from "../src/engines/site-engine.mjs";
 
 const categories = [
-  { id: "cat-frag", name: "Fragancias", slug: "fragancias", isActive: true, sortOrder: 1 },
+  { id: "cat-frag", name: "Fragancias", slug: "fragancias", departmentId: "beauty", isActive: true, sortOrder: 1 },
   { id: "cat-hidden", name: "Oculta", slug: "oculta", isActive: false, sortOrder: 2 },
 ];
 const products = [
@@ -52,6 +52,9 @@ test("public catalog exposes only published items and active categories", () => 
   const result = buildPublicCatalog({ products, categories, contacts });
   assert.deepEqual(result.products.map(item => item.id), ["p-1", "p-2"]);
   assert.deepEqual(result.categories.map(item => item.id), ["cat-frag"]);
+  assert.equal(result.categories[0].departmentId, "beauty");
+  assert.deepEqual(result.departments.map(item => item.id), ["beauty"]);
+  assert.equal(result.departments[0].label, "BEAUTY");
   assert.equal(result.total, 2);
   assert.equal(result.contacts.length, 1);
   assert.equal(result.contacts[0].phone, "50588881111");

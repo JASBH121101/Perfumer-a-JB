@@ -64,6 +64,32 @@ function createMemoryRepository() {
   };
 }
 
+test("Admin can reassign an existing category department without altering its template", async () => {
+  const repository = createMemoryRepository();
+  repository.state.categories[0].templateId = "perfumes";
+  const application = createCatalogApplication({ repository });
+  const updated = await application.setCategoryDepartment("category-perfumes", "beauty");
+  assert.equal(updated.departmentId, "beauty");
+  assert.equal(updated.templateId, "perfumes");
+  const cleared = await application.setCategoryDepartment("category-perfumes", null);
+  assert.equal(cleared.departmentId, null);
+  assert.equal(cleared.templateId, "perfumes");
+});
+
+test("paginated public catalog preserves departments from real category repository records", async () => {
+  const repository = createMemoryRepository();
+  repository.state.categories[0].departmentId = "fashion";
+  repository.getPublicCatalogPage = async () => ({
+    products: [], categoryIds: ["category-perfumes"], segments: [],
+    total: 0, page: 1, pageSize: 12, pages: 1, selectedSegment: "",
+  });
+  const application = createCatalogApplication({ repository });
+  const catalog = await application.getPublicCatalog();
+  assert.equal(catalog.categories[0].departmentId, "fashion");
+  assert.deepEqual(catalog.departments.map(item => item.id), ["fashion"]);
+  assert.equal(catalog.departments[0].label, "FASHION");
+});
+
 test("Admin creates a product and Site publishes the same persisted record", async () => {
   const repository = createMemoryRepository();
   const application = createCatalogApplication({

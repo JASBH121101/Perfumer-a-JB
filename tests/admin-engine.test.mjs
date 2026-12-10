@@ -8,6 +8,7 @@ import {
   prepareAdminCategory,
   prepareAdminProduct,
   updateAdminCategoryStatus,
+  updateAdminCategoryDepartment,
   updateAdminProduct,
 } from "../src/engines/admin-engine.mjs";
 
@@ -200,6 +201,23 @@ test("decants require a linked active perfume and positive volume", () => {
   }), /allowed minimum/u);
 });
 
+test("category departments are independent from product templates", () => {
+  const beauty = prepareAdminCategory({ name: "Cosméticos", templateId: "general-products", departmentId: "BEAUTY" }, { categories, idFactory: () => "cat-beauty" });
+  assert.equal(beauty.departmentId, "beauty");
+  assert.equal(beauty.templateId, "general-products");
+
+  const fashion = prepareAdminCategory({ name: "Ropa", templateId: "general-products", departmentId: "fashion" }, { categories, idFactory: () => "cat-fashion" });
+  assert.equal(fashion.departmentId, "fashion");
+  assert.equal(fashion.templateId, "general-products");
+
+  const lifestyle = prepareAdminCategory({ name: "Accesorios personales", templateId: "general-products", departmentId: "lifestyle" }, { categories, idFactory: () => "cat-lifestyle" });
+  assert.equal(lifestyle.departmentId, "lifestyle");
+  assert.equal(prepareAdminCategory({ name: "Sets de fragancias", templateId: "sets" }, { categories }).departmentId, "beauty");
+  assert.equal(prepareAdminCategory({ name: "Otros", templateId: "general-products" }, { categories }).departmentId, null);
+  assert.equal(prepareAdminCategory({ name: "Sin clasificar", templateId: "general-products", departmentId: null }, { categories }).departmentId, null);
+  assert.throws(() => prepareAdminCategory({ name: "Misceláneo", departmentId: "collections" }, { categories }), /Unsupported catalog department/u);
+});
+
 test("categories receive unique slugs and duplicate names are rejected", () => {
   const first = prepareAdminCategory({ name: "Perfumes Árabes" }, { categories });
   assert.equal(first.slug, "perfumes-arabes");
@@ -207,6 +225,32 @@ test("categories receive unique slugs and duplicate names are rejected", () => {
   assert.equal(prepareAdminCategory({ name: "Perfumes", id: "cat-perfumes" }, {
     categories, existingCategory: categories[0],
   }).id, "cat-perfumes");
+});
+
+test("existing categories can be reassigned without changing their product template", async () => {
+  const state = { ...categories[0], templateId: "perfumes", departmentId: "beauty" };
+  const repository = {
+    getCategory: async id => id === state.id ? { ...state } : null,
+    saveCategory: async category => { Object.assign(state, category); return { ...state }; },
+  };
+  const updated = await updateAdminCategoryDepartment({
+    repository, categoryId: state.id, departmentId: "fashion",
+  });
+  assert.equal(updated.departmentId, "fashion");
+  assert.equal(updated.templateId, "perfumes");
+  const cleared = await updateAdminCategoryDepartment({
+    repository, categoryId: state.id, departmentId: null,
+  });
+  assert.equal(cleared.departmentId, null);
+  assert.equal(cleared.templateId, "perfumes");
+  await assert.rejects(
+    () => updateAdminCategoryDepartment({ repository, categoryId: state.id, departmentId: "collections" }),
+    /Unsupported catalog department/u,
+  );
+  await assert.rejects(
+    () => updateAdminCategoryDepartment({ repository, categoryId: "missing", departmentId: "beauty" }),
+    /Category not found/u,
+  );
 });
 
 test("repository adapter supports create, update, category status and delete", async () => {
@@ -270,6 +314,7 @@ test("create category uses host repository and preserves category contract", asy
   const created = await createAdminCategory({ repository, input: { name: "Aromas" }, idFactory: () => "cat-aromas" });
   assert.equal(created.id, "cat-aromas");
   assert.equal(created.slug, "aromas");
+  assert.equal(created.departmentId, null);
 });
 
 test("admin requires reference perfume and original brand only for inspiration classification", () => {
@@ -522,6 +567,7 @@ test("category creation validates registered template IDs and keeps explicit map
     idFactory: () => "cat-clothing",
   });
   assert.equal(category.templateId, "clothing");
+  assert.equal(category.departmentId, null);
   assert.equal(saved[0].templateId, "clothing");
   await assert.rejects(
     () => createAdminCategory({ repository, input: { name: "Electrónica", templateId: "missing-template" } }),

@@ -75,7 +75,7 @@ class FakePostgresDatabase {
       { code: "NIO", name: "Córdoba", minor_unit: 2 },
     ];
     if (sql.includes("FROM catalog_categories")) {
-      return [{ id: "category-perfumes", name: "Perfumes", slug: "perfumes", template_id: "perfumes", is_active: 1, sort_order: 0 }];
+      return [{ id: "category-perfumes", name: "Perfumes", slug: "perfumes", template_id: "perfumes", department_id: "beauty", is_active: 1, sort_order: 0 }];
     }
     if (sql.includes("FROM product_field_definitions")) return [];
     if (sql.includes("FROM business_contacts")) return [];
@@ -91,7 +91,7 @@ class FakePostgresDatabase {
     }
     if (sql.includes("FROM products p")) return this.productRows.find(row => row.id === values[0]) ?? null;
     if (sql.includes("FROM catalog_categories")) {
-      return { id: "category-perfumes", name: "Perfumes", slug: "perfumes", template_id: "perfumes", is_active: 1, sort_order: 0 };
+      return { id: "category-perfumes", name: "Perfumes", slug: "perfumes", template_id: "perfumes", department_id: "beauty", is_active: 1, sort_order: 0 };
     }
     return null;
   }
@@ -138,10 +138,21 @@ test("Postgres repository groups product-price rows and preserves catalog contra
 });
 
 test("Postgres repository maps categories, currencies, custom fields, contacts and settings", async () => {
-  const repository = new PostgresCatalogRepository(new FakePostgresDatabase());
+  const database = new FakePostgresDatabase();
+  const repository = new PostgresCatalogRepository(database);
   assert.deepEqual(await repository.listCategories(), [{
-    id: "category-perfumes", name: "Perfumes", slug: "perfumes", templateId: "perfumes", isActive: true, sortOrder: 0,
+    id: "category-perfumes", name: "Perfumes", slug: "perfumes", templateId: "perfumes", departmentId: "beauty", isActive: true, sortOrder: 0,
   }]);
+  assert.equal((await repository.getCategory("category-perfumes")).departmentId, "beauty");
+  const saved = await repository.saveCategory({
+    id: "category-fashion", name: "Ropa", slug: "ropa",
+    templateId: "general-products", departmentId: "fashion", isActive: true, sortOrder: 2,
+  });
+  const categoryWrite = database.runs.at(-1);
+  assert.match(categoryWrite.sql, /department_id/u);
+  assert.equal(categoryWrite.values[4], "fashion");
+  assert.equal(categoryWrite.values[5], 1);
+  assert.equal(saved, null, "the fake SQL adapter records the write but does not synthesize the inserted row");
   assert.deepEqual(await repository.listEnabledCurrencies(), [
     { code: "USD", name: "Dólar", minorUnit: 2, enabled: true },
     { code: "NIO", name: "Córdoba", minorUnit: 2, enabled: true },

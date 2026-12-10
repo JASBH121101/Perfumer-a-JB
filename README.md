@@ -2,6 +2,57 @@
 
 Aplicación de catálogo público y administración privada para MAISON JB. El nombre técnico histórico del repositorio se conserva para evitar romper integraciones existentes. Este repositorio es independiente de `ERP-Perfume`: no contiene módulos de ventas, compras, contabilidad, nómina ni funciones de ERP.
 
+## CHECKPOINT DE CONTINUIDAD — AUDITORÍA DE MAIN — 2026-12-10 (UTC)
+
+**Base verificada:** `main` en `eb44d96fd08ea74ee2689d0d94658e8c9242e9f4`.  
+**Rama de trabajo abierta para el siguiente bloque:** `feature/maison-jb-block-15-category-foundation`, creada desde ese HEAD.  
+**Este checkpoint es el estado vigente del proyecto; los registros fechados más abajo se conservan como historial y no sustituyen este resumen.**
+
+### Estado real de los bloques
+
+- **Bloque 1 — Identidad configurable:** certificado en el ciclo del 8 de diciembre; su implementación quedó incorporada en la evolución acumulada. El PR #228 se cerró sin merge directo.
+- **Bloque 2 — Plantillas y modelo genérico de productos:** certificado en JB Expert QA sobre SHA `bfa2e9c4cacc65e731d9f78c958483d7b6f0f205`; PR #229 fusionado el 9 de diciembre (merge `abb44124747bb0155ea514208caa1ecfe4ccea77`). La rama vieja `feature/tienda-jb-block-2-product-model` está integrada: comparación con `main` = **0 commits adelante / 113 detrás**. No hay trabajo pendiente que deba continuarse en esa rama.
+- **Bloques 3–14:** PR acumulada #252 fusionada el 10 de diciembre (merge `1af7b08bbf41771747fa0f407ec2f399b8c372e6`).
+- **Corrección del índice de promociones:** PR #253 fusionada (merge `1ede4edae6f85a0c3d349f118139a056c29510cd`).
+- **Identidad MAISON JB y protección de ficha de producto:** PR #254 fusionada (merge `fd31c93f4ab19f2f197f4348f09103c8d41deab7`). JB Expert QA post-merge run `48464334472` y build post-merge `48464334531`: **SUCCESS**. La marca nueva todavía no se ha publicado en Pages/Worker; la publicación automática sigue desactivada y requiere autorización separada.
+
+### Auditoría de PR abiertos
+
+En la auditoría se identificaron **10 PR históricos abiertos** (#182, #193, #194, #196, #200, #206, #220, #221, #224 y #226). Sus ramas están divergidas frente al HEAD actual de `main` y registran entre **230 y 261 commits detrás**; GitHub no las reporta como mergeables. Posteriormente se confirmó el PR **#256**, que corresponde al Bloque 15 y es la única PR activa de esta línea. Total observado después de abrir #256: **11 PR abiertos**. **No fusionar los PR históricos directamente ni usar sus ramas como base de un bloque nuevo.**
+
+Revisión selectiva de contenido frente a `main`:
+- **Ya representado en main / no duplicar:** #224 (pin de JB Expert QA `dc4ab8906588cd0e93193040049522c97e3404ef`); #200 (estado `inactive` y etiqueta de audiencia en productos relacionados); partes centrales de #220 (filtro de disponibilidad y medición GET-only).
+- **Requiere rescate selectivo si se decide retomarlo:** #182 (refresco comercial de tarjetas/CTAs); #206 (encuadre PDF/campañas); #226 (ajustes visuales y accesibilidad móvil).
+- **No fusionar como línea acumulativa:** #193 y #194 son propuestas solapadas de Code Quality 1–2; #196 amplía esa línea y su descripción reconoce Code Quality 60/100 frente al umbral 80/100; #221 es una integración draft de gran tamaño que combina líneas antiguas. Cualquier trabajo valioso debe reconstruirse en una rama fresca y certificarse contra `main`.
+
+No se cerraron PR, no se borraron ramas, no se fusionó código ni se cambió configuración de producción durante esta auditoría.
+
+### Siguiente etapa — Bloque 15
+
+**Título:** Base de departamentos comerciales y asignación de categorías.  
+**Objetivo:** separar el departamento comercial de la plantilla técnica de producto y permitir asignar cada categoría a **BEAUTY**, **FASHION** o **LIFESTYLE**. **COLLECTIONS** no es un departamento: seguirá como agrupación transversal y tendrá un modelo propio en una etapa posterior.  
+**Base ya existente:** categorías planas, plantillas extensibles y proyección pública con allowlist. El bloque conserva los cuatro tipos históricos de fragancia, las fichas, búsquedas y enlaces existentes.
+
+**Criterios de aceptación del Bloque 15:**
+1. Existe un registro cerrado de departamentos `beauty`, `fashion` y `lifestyle`; `collections` se rechaza como departamento.
+2. Cada categoría puede llevar un `departmentId` independiente de `templateId` y conserva estado/orden/plantilla.
+3. La migración asigna a BEAUTY solo las categorías de las cuatro plantillas históricas de fragancias; categorías generales/custom quedan sin clasificar.
+4. Admin permite seleccionar el departamento y lista la clasificación actual.
+5. La API pública entrega el departamento asociado a cada categoría y la lista de departamentos efectivamente disponibles, sin ampliar los atributos públicos de producto.
+6. La medición de lectura pública, contratos, dominio, persistencia simulada, Admin y Chromium cubren las rutas afectadas.
+7. La migración se versiona y valida aislada; no se aplica a Neon de producción sin autorización expresa.
+
+**Fuera de este bloque:** navegación visual del storefront agrupada por departamento y un sistema persistente de colecciones curadas/transversales. Se documentarán como la siguiente etapa, después de certificar este contrato.
+
+**Fuera de alcance inicial:** carrito, pedidos, pagos, reservas, logística, cambios en inventario real, publicación de Pages/Worker, cambios de secretos/bindings y servicios con costo.
+
+**Estado del Bloque 15:** EN RECERTIFICACIÓN / NO CERTIFICADO. Rama `feature/maison-jb-block-15-category-foundation`, PR #256, basada en `main` `eb44d96fd08ea74ee2689d0d94658e8c9242e9f4`. El contrato, migración `0034`, persistencia, Admin y proyección pública están implementados. En JB Expert QA run `48470977895`, contratos/migración, Worker dry-run, auditoría estática, comparación Chromium, GET-only, responsive catálogo/Admin, matriz responsive, navegación fija, PWA/offline, configuración sintética, auditoría funcional móvil Admin y matriz visual de plantillas/campañas terminaron SUCCESS. El step 26 falló únicamente por una aserción Playwright ambigua: `getByText("FASHION")` encontraba tanto la etiqueta visible como la opción del selector. Se corrigió para consultar `small.muted`, que es la etiqueta de departamento renderizada en la fila. La nueva ejecución debe validar esta corrección. La migración no se ha aplicado a Neon; PR sin merge y sin despliegue.
+
+**Siguiente etapa prevista (Bloque 16):** navegación pública agrupada por BEAUTY/FASHION/LIFESTYLE y gestión de colecciones curadas que puedan cruzar departamentos sin duplicar productos. No se implementa dentro del Bloque 15.
+
+---
+
+
 
 
 ## CHECKPOINT — MAISON JB + detalle de producto
@@ -136,7 +187,7 @@ Las credenciales locales deben residir en un archivo `.dev.vars` ignorado por Gi
 
 ## Alcance
 
-Perfumería JB se mantiene como una tienda pública y un administrador de catálogo. El proyecto ERP continúa por separado en `JASBH121101/ERP-Perfume`.
+MAISON JB mantiene una tienda pública y un administrador de catálogo con evolución multicategoría. El proyecto ERP continúa por separado en `JASBH121101/ERP-Perfume`.
 
 
 ## Asesor de fragancias JB
@@ -156,17 +207,17 @@ Ver `docs/fragrance-advisor.md` para arquitectura y limitaciones.
 
 ---
 
-## Evolución planificada: Tienda JB (multicategoría)
+## Evolución multicategoría: MAISON JB
 
-> **Estado de esta sección:** evolución en curso. El Bloque 1 está en re-certificación sobre la rama `feature/tienda-jb-block-1-identity`; los bloques siguientes permanecen pendientes hasta que se cierre la certificación de sus dependencias. Esta sección registra decisiones y avances de la evolución comercial. No sustituye la documentación técnica histórica anterior, que describe el estado existente de Perfumería JB.
+> **Estado de esta sección:** Bloques 1–14 integrados en `main`; ver el checkpoint de continuidad al inicio de este README. El siguiente trabajo se prepara como Bloque 15 en `feature/maison-jb-block-15-category-foundation`. Los registros fechados de los Bloques 1 y 2 que siguen son historial de ejecución, no estados pendientes.
 
 ### Objetivo general
 
-Evolucionar gradualmente el storefront especializado en perfumería hacia una tienda de múltiples categorías y marcas. JB se conserva como emblema provisional; el nombre comercial definitivo todavía no ha sido elegido.
+Evolucionar el storefront hacia una tienda multicategoría bajo la identidad aprobada MAISON JB, conservando la compatibilidad del catálogo de fragancias ya integrado.
 
-**Dirección visual aprobada:** lujo oscuro, con carbón/negro, dorado champaña, blanco cálido y grises cálidos. El lujo debe lograrse mediante tipografía, fotografía, jerarquía y espacios; evitar efectos dorados excesivos.
+**Identidad visual vigente:** borgoña `#5A0D1C`, dorado `#D4AF37`, marfil `#F6F2E9` y carbón `#1E1E1E`; tipografías Playfair Display y Montserrat. Mantener el sistema visual MAISON JB en las nuevas áreas.
 
-**Mensaje comercial aprobado como propuesta de identidad:** “Calidad, elegancia y selección”.
+**Marca y eslogan aprobados:** MAISON JB — «Tu estilo, tu esencia.»
 
 ### Reglas comerciales y operativas v1.0 — aprobadas
 
@@ -217,22 +268,15 @@ Actualizar este documento al iniciar un bloque, después de avances sustanciales
 
 | Bloque | Alcance | Estado |
 |---|---|---|
-| 1 | Identidad configurable y desacoplamiento de la marca especializada en perfumería | **CERTIFICADO** — QA run #2560, SHA `4b87cdf0ed8ade4a6abaebeb87723e6a9e23be5a` |
-| 2 | Categorías, plantillas y atributos de producto generalizados | **EN IMPLEMENTACIÓN / NO CERTIFICADO** — rama `feature/tienda-jb-block-2-product-model` |
-| 3 | Catálogo público, búsqueda, filtros y fichas multicategoría | Pendiente |
-| 4 | Modelo de pedidos públicos, ítems, eventos y estados | Pendiente |
-| 5 | Reservas de inventario, expiración y concurrencia | Pendiente |
-| 6 | Integración del carrito, persistencia de solicitudes y WhatsApp | Pendiente |
-| 7 | Bandeja administrativa y gestión del ciclo de pedidos | Pendiente |
-| 8 | Entregas, zonas, costos configurables y seguimiento | Pendiente |
-| 9 | Registro de pagos, conciliación y comprobantes | Pendiente |
-| 10 | Analítica del embudo, atención y políticas posventa | Pendiente |
-| 11 | Roles, permisos y auditoría de personal | Pendiente |
-| 12 | Evaluación de cuentas de clientes, reseñas, favoritos y promociones avanzadas | Pendiente |
+| 1 | Identidad configurable y desacoplamiento de la marca especializada | **INTEGRADO** — certificado; funcionalidad incorporada en la evolución acumulada. |
+| 2 | Categorías, plantillas y atributos de producto generalizados | **INTEGRADO** — PR #229, merge `abb44124747bb0155ea514208caa1ecfe4ccea77`. |
+| 3–14 | Evolución funcional acumulada de catálogo, Admin, operaciones y controles | **INTEGRADOS** — PR #252, merge `1af7b08bbf41771747fa0f407ec2f399b8c372e6`; con hotfix #253 posterior. |
+| 15 | Base de departamentos comerciales y asignación de categorías | **EN IMPLEMENTACIÓN / NO CERTIFICADO** — rama `feature/maison-jb-block-15-category-foundation`; migración 0034 pendiente de CI y QA. |
+| 16 | Navegación pública por departamento y colecciones curadas transversales | Pendiente; requiere el contrato del Bloque 15 certificado. |
 
-La secuencia y el alcance se pueden ajustar únicamente mediante una decisión documentada; no se deben saltar dependencias de inventario, pedidos, seguridad o finanzas.
+La nueva secuencia comienza en el Bloque 15. No reabrir ni repetir los Bloques 1–14. Los cambios de arquitectura, migraciones, seguridad o datos deben conservar los controles de autorización establecidos en este README.
 
-### Bloque 1 — ficha de trabajo
+### Registro histórico — ficha de trabajo del Bloque 1 (cerrado; no usar como estado actual)
 
 **Título:** Identidad configurable y desacoplamiento de Perfumería JB.
 
@@ -1030,3 +1074,27 @@ La certificación ejecutada usó JB Expert QA/Playwright con Chromium en preview
 - No se aplicaron migraciones ni se realizaron escrituras en Neon/R2. Los previews y mediciones ejecutados son aislados y de solo lectura donde corresponde.
 - No se ejecutó un runner independiente identificado como Playground/Visual Actions; la certificación aquí registrada es JB Expert QA/Playwright/Chromium.
 - La publicación de Pages/Worker permanece pendiente de autorización explícita.
+
+
+## CHECKPOINT — Identidad visual y certificación del Bloque 15 — 2026-12-10 (UTC)
+
+### Identidad visual MAISON JB — verificación de fuente
+- Paleta oficial vigente: borgoña `#5A0D1C`, dorado `#D4AF37`, marfil `#F6F2E9` y carbón `#1E1E1E`, según `Manual_de_Identidad_Maison_JB_CORREGIDO.pdf`. No usar la variante histórica con borgoña `#5A0C1B`.
+- El catálogo, el color de tema del Admin y la portada PDF usan el borgoña oficial `#5A0D1C`.
+- Recurso público del logotipo: `public/assets/maison-jb-logo-principal-borgona.svg`; lienzo `4572 × 3308`, `viewBox="0 0 4572 3308"`.
+- El Git blob SHA del SVG en `main` es `1102e5b5e805ced756f1464ed5321d0d1948194e`, idéntico al Git blob SHA calculado desde el archivo transferido `Maison_JB_Logotipo_Borgona_transfer_2026-12-09_210705.svg` (37,511 bytes). El archivo integrado corresponde byte por byte al SVG recibido.
+- La descripción del SVG indica que el trazado se reconstruyó desde una referencia visual; no presentarlo como los vectores nativos del archivo de diseño original.
+- La identidad visual y el SVG se integraron mediante PR #254, fusionada en `main` con commit `fd31c93f4ab19f2f197f4348f09103c8d41deab7`. La recertificación post-merge quedó SUCCESS en run `48464334472`.
+
+### Bloque 15 — implementación y certificación
+- **PR:** [#256 — MAISON JB Block 15: commercial department foundation](https://github.com/JASBH121101/Perfumer-a-JB/pull/256), abierta contra `main`, sin merge.
+- **Rama:** `feature/maison-jb-block-15-category-foundation`.
+- **HEAD certificado:** `4730864e2b5052105239c3c434acb18afb45f247`.
+- La migración `0034`, el dominio de departamentos, la persistencia, la asignación en Admin y la proyección pública están implementados.
+- **JB Expert QA:** run [48472621192](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48472621192) — **SUCCESS**. Los dos jobs finalizaron correctamente: auditoría independiente de dependencias y auditoría estática/visual.
+- Pasos obligatorios 1–29 y 31–33: **SUCCESS**, incluidos contratos/migración, Worker dry-run, auditoría estática, comparación Chromium, GET-only, responsive catálogo/Admin, matriz de ocho módulos, navegación fija, PWA/offline, configuración sintética, auditoría funcional móvil Admin, matriz visual de plantillas/campañas, auditoría funcional del catálogo/configuraciones/contactos, navegación/historial, flujo WhatsApp/PDF, auditoría visual A4 y publicación de evidencias/reportes.
+- Paso 30 (auditoría responsive/accesibilidad genérica adicional) y paso 34 (galería visual completa bajo demanda): **SKIPPED**; son pasos opcionales, no fallos ni criterios obligatorios duplicados. No hubo pasos fallidos.
+- Ejecuciones independientes sobre el mismo HEAD: Product Image Framing run [48472621194](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48472621194) — **SUCCESS**; Production API smoke test run [48472621212](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48472621212) — **SUCCESS**.
+- **Guardrails:** migración `0034` no aplicada a Neon; sin escrituras en Neon/R2; sin cambios de secretos/bindings; sin despliegue de Cloudflare Pages/Worker; PR #256 sin merge.
+- **Estado:** Bloque 15 implementado y certificado en la rama indicada. Pendiente revisión/fusión autorizada y recertificación post-merge. La publicación a Pages/Worker requiere autorización separada.
+

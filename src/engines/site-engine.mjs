@@ -1,4 +1,5 @@
 import { buildCatalogCollectionIndex, projectCatalogPublication } from "../../public/assets/catalog-publication.js";
+import { CATALOG_DEPARTMENTS } from "../domain/catalog-departments.mjs";
 import {
   getNexoraPerfumeryTemplate,
   projectNexoraPublicProduct,
@@ -265,9 +266,12 @@ export function buildPublicCatalog({
       id: String(category.id),
       name: String(category.name ?? ""),
       slug: category.slug || slugify(category.name),
+      departmentId: category.departmentId ?? category.department_id ?? null,
       sortOrder: Number.isInteger(category.sortOrder ?? category.sort_order) ? (category.sortOrder ?? category.sort_order) : 0,
     }))
     .sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name, "es"));
+  const activeDepartmentIds = new Set(availableCategories.map(category => category.departmentId).filter(Boolean));
+  const availableDepartments = CATALOG_DEPARTMENTS.filter(department => activeDepartmentIds.has(department.id));
 
   const categoryLookup = availableCategories.find(category =>
     category.slug === categoryFilter || category.id === categoryFilter);
@@ -321,6 +325,7 @@ export function buildPublicCatalog({
     pageSize: pageSizeValue,
     pages,
     categories: availableCategories,
+    departments: availableDepartments,
     segments: availableSegments,
     collections: buildCatalogCollectionIndex({ categories: availableCategories, segments: availableSegments, products: projected }),
     search: query,

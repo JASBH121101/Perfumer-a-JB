@@ -333,14 +333,21 @@ try {
   await page.locator("#catalog-products-view").waitFor({ state: "visible" });
   await page.locator("#category-form").waitFor({ state: "visible" });
   await page.locator("#category-name").fill("QA Colección temporal");
+  await page.locator("#category-department").selectOption("fashion");
   await page.locator('#category-form button[type="submit"]').click();
-  await page.getByText("Categoría creada con su plantilla de producto.").waitFor({ timeout: 10000 });
+  await page.getByText("Categoría creada con su departamento y plantilla.").waitFor({ timeout: 10000 });
   const categoryRow = page.locator("#category-list li").filter({ hasText: "QA Colección temporal" });
   await categoryRow.waitFor({ state: "visible" });
+  await categoryRow.locator("small.muted").filter({ hasText: "FASHION" }).waitFor({ timeout: 10000 });
   const categoryToggle = categoryRow.locator("[data-toggle-category]");
   const categoryId = await categoryToggle.getAttribute("data-toggle-category");
   assert.ok(categoryId);
-  check("Admin creates a category through the real form and isolated API");
+  check("Admin creates a category assigned to its commercial department through the isolated API");
+
+  const departmentSelect = categoryRow.locator("[data-category-department]");
+  await departmentSelect.selectOption("lifestyle");
+  await categoryRow.locator("small.muted").filter({ hasText: "LIFESTYLE" }).waitFor({ timeout: 10000 });
+  check("Admin reassigns an existing category department without changing its product template");
 
   await categoryToggle.click();
   await categoryRow.getByText("Inactiva").waitFor({ timeout: 10000 });

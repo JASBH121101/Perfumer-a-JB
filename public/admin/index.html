@@ -821,8 +821,15 @@
             <form id="category-form" class="inline-form">
               <label class="sr-only" for="category-name">Nombre de categoría</label>
               <input id="category-name" name="name" maxlength="80" placeholder="Ej. Ropa, Cosméticos, Accesorios" required>
-              <label class="sr-only" for="category-template">Plantilla de producto</label>
-              <select id="category-template" name="templateId" aria-label="Plantilla de producto"></select>
+              <label class="sr-only" for="category-template">Plantilla técnica de producto</label>
+              <select id="category-template" name="templateId" aria-label="Plantilla técnica de producto"></select>
+              <label class="sr-only" for="category-department">Departamento comercial</label>
+              <select id="category-department" name="departmentId" aria-label="Departamento comercial">
+                <option value="">Sin departamento</option>
+                <option value="beauty">BEAUTY</option>
+                <option value="fashion">FASHION</option>
+                <option value="lifestyle">LIFESTYLE</option>
+              </select>
               <button class="button button-outline" type="submit">Agregar</button>
             </form>
             <div class="admin-list-toolbar admin-list-toolbar--compact" role="search" aria-label="Buscar y filtrar categorías">
