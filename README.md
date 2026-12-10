@@ -1340,3 +1340,12 @@ La certificación ejecutada usó JB Expert QA/Playwright con Chromium en preview
 - **Artefactos publicados:** `perfumeria-jb-qa-reports` (artefacto 16422831961; vence 2026-12-11 15:39 UTC) y `product-image-pdf-a4-evidence` (artefacto 16422712074; vence 2026-12-17 15:39 UTC).
 - **Diagnóstico Chromium:** no se reproduce un fallo de detección en CI. El ejecutable Chromium de Playwright fue verificado y lanzado, y el catálogo pasó las auditorías Chromium responsive y de navegación, incluida la matriz PC. No se requiere un cambio adicional de detección del navegador para cerrar este checkpoint.
 - **Estado del PR:** #265 sigue OPEN / DRAFT y mergeable; no está fusionado. No se desplegó Pages/Worker, ni se escribieron datos en Neon/R2, ni se alteraron inventario, secretos o bindings. La certificación post-merge y publicación permanecen pendientes.
+
+## CHECKPOINT — LIMPIEZA DE CÓDIGO — COMPRAS Y PROVEEDORES — 2026-12-10 (UTC)
+
+- **PR:** [#271](https://github.com/JASBH121101/Perfumer-a-JB/pull/271) — rama `refactor/code-quality-procurement-application-main-20261210`, base `main`.
+- **Commit funcional certificado:** `afaee80f4709cf4b29dc270425604398d5e1c2ad`.
+- **Refactor:** extracción de las operaciones de proveedores, compras, recepción y pagos desde `src/application/catalog-application.mjs` hacia `src/application/catalog-application-procurement.mjs`, manteniendo la composición pública de la aplicación y sus dependencias explícitas.
+- **Validación CI:** [run 48608178738](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48608178738) — **SUCCESS** en ambos jobs: auditoría independiente de dependencias (9/9 pasos) y auditoría estática/visual (37/37 pasos). Contratos/migraciones, bundle Worker sin despliegue, JB Expert QA, Chromium, comparación de rendimiento/accesibilidad y validaciones visuales finalizaron sin fallos.
+- **Estado:** PR abierto, listo para revisión y mergeable. Certificación de esta rama aprobada; la certificación post-merge queda pendiente.
+- **Guardrails:** no se fusionó a `main`, no se desplegó Pages/Worker y no se hicieron escrituras en Neon/R2 ni cambios de secretos o bindings.
