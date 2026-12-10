@@ -1198,6 +1198,10 @@ try{
   await page.locator("#public-order-detail").waitFor({state:"visible"});
   assert.match(await page.locator("#public-order-detail").innerText(),/QA Inbox Customer/u);
   assert.match(await page.locator("#public-order-detail").innerText(),/QA Admin Inbox Product/u);
+  // The detail loader also fetches delivery settings and payment data. Wait for
+  // those requests to settle before interacting with the dynamically replaced
+  // status form, otherwise a late render can replace the textarea after fill().
+  await page.waitForLoadState("networkidle");
   check("Admin order inbox lists persisted requests and shows customer/product snapshots");
 
   const submitInboxTransition=async(toStatus,reason,label)=>{
@@ -1213,7 +1217,14 @@ try{
     assert.ok(availableStatuses.includes(toStatus),
       "Expected transition "+toStatus+" is unavailable. Current order detail: "+(await page.locator("#public-order-detail").innerText())+"; options: "+availableStatuses.join(","));
     await page.locator(selectSelector).selectOption(toStatus);
-    await page.locator(formSelector+' [name="reason"]').fill(reason);
+    const reasonField = page.locator(formSelector+' [name="reason"]');
+    await reasonField.fill(String(reason));
+    await page.waitForFunction(expected => {
+      const form = document.querySelector("#public-order-status-form");
+      const field = form?.querySelector('[name="reason"]');
+      return Boolean(form?.isConnected && field?.isConnected &&
+        field.value.trim() === String(expected).trim() && field.checkValidity());
+    }, String(reason), {timeout:5000});
     const submitDiagnosticsBefore = await page.locator(formSelector).evaluate(form => ({
       connected: form.isConnected,
       valid: form.checkValidity(),
