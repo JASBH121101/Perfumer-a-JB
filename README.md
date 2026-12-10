@@ -2,7 +2,27 @@
 
 ## CHECKPOINT — CORRECCIONES DE NAVEGACIÓN Y FILTROS MAISON JB — 2026-12-10 (UTC)
 
-**Estado:** alcance correctivo aprobado por el propietario; documentación inicial en preparación. No se ha iniciado todavía la implementación funcional ni se ha publicado ningún cambio de interfaz.
+**Estado (checkpoint de implementación):** Workstreams A y B tienen una primera implementación funcional en la rama aislada `fix/maison-jb-dynamic-catalog-filters`. La certificación integral con CI/Chromium está pendiente. No hay merge a `main` ni publicación a Pages/Worker.
+
+### Avance técnico verificado en el código de la rama
+- **Reutilización del modelo existente:** el tipo de producto se deriva de `products.template_category_id` y de `catalog_categories.template_id`; la clasificación comercial se deriva del atributo existente `classification`. No se añadió una columna ni una migración de base de datos.
+- **Dimensión Tipo de producto:** se expone como `productTypes`, con etiquetas Fragancias / Perfumes, Body mist, Sets y Decants; se añade el nombre de plantilla para tipos personalizados.
+- **Dimensión Clasificación:** se expone por separado como `classifications`, con Inspiraciones y Originales solo cuando existen productos publicados de cada clase.
+- **Filtros combinables:** Worker, aplicación, Site Engine y repositorio PostgreSQL reciben y aplican `productType` y `classification` de forma independiente.
+- **Navegación pública:** se reemplazaron los selectores semánticamente mezclados por dos filas de chips independientes. El filtro de departamento se oculta con cero o un departamento disponible; solo se muestra con dos o más.
+- **Colecciones:** la fila de colecciones queda reservada a colecciones curadas; categorías automáticas y clasificaciones ya no se duplican como botones de navegación.
+- **Contraste:** los chips seleccionados usan borgoña `#5A0D1C` con texto marfil `#F6F2E9`; los no seleccionados usan fondo marfil, borde borgoña y texto carbón. El foco usa dorado `#D4AF37`.
+- **URLs/historial:** tipo y clasificación se conservan en parámetros compartibles `tipo` y `clasificacion`, con compatibilidad de lectura para los nombres alternativos en inglés.
+
+### Pruebas añadidas o actualizadas (pendientes de ejecución CI)
+- Site Engine: solo inspiraciones, aparición de Originales al publicar una fragancia original, intersección de tipo + clasificación y filtro obsoleto.
+- PostgreSQL: facetas distintas y combinación de filtros SQL.
+- Navegación: controles separados, ocultación del selector de departamento con un solo departamento y paleta acordada.
+- Historial/URL: persistencia de los dos filtros independientes en enlaces compartibles.
+
+**Pendiente:** ejecutar y revisar toda la suite, JB Expert QA/Chromium, responsive y evidencias visuales; corregir cualquier fallo y documentar los resultados antes del merge. La publicación permanece fuera de este alcance autorizado.
+
+
 
 ### Objetivo
 Corregir la navegación del catálogo público para que los filtros representen correctamente el inventario publicado y no expongan departamentos, tipos o clasificaciones sin productos disponibles.
