@@ -1838,3 +1838,39 @@ body[data-storefront-template="luxury"] #open-order-dialog{
     left:8px;
   }
 }
+
+
+/* MAISON JB — approved brand system */
+:root{
+  --maison-burgundy:#5A0D1C;
+  --maison-gold:#D4AF37;
+  --maison-ivory:#F6F2E9;
+  --maison-charcoal:#1E1E1E;
+  --ink:var(--maison-charcoal);
+  --paper:var(--maison-ivory);
+  --gold:var(--maison-gold);
+  --gold-contrast:#8A6B16;
+  --dark:var(--maison-burgundy);
+}
+.site-header{background:var(--maison-burgundy);color:var(--maison-ivory)}
+.site-header .brand-mark{border-color:var(--maison-gold);color:var(--maison-gold)}
+.site-header .brand b,.main-nav a:hover,.header-link:hover{color:var(--maison-gold)}
+.hero{background:radial-gradient(ellipse at 78% 40%,#762637 0,#5A0D1C 42%,#1E1E1E 100%);color:var(--maison-ivory)}
+.hero h1 em{color:var(--maison-gold)}
+.button-dark{background:var(--maison-burgundy);color:var(--maison-ivory)}
+.button-light{background:var(--maison-gold);color:var(--maison-charcoal)}
+.product-detail-skeleton{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);width:min(1120px,100%);margin:0 auto;padding:clamp(20px,4vw,48px);min-height:420px}
+.product-detail-skeleton__media,.product-detail-skeleton__copy span{display:block;border-radius:8px;background:linear-gradient(100deg,#e9e2d8 20%,#f7f2e9 38%,#e9e2d8 56%);background-size:220% 100%;animation:maison-detail-shimmer 1.25s linear infinite}
+.product-detail-skeleton__media{min-height:340px}
+.product-detail-skeleton__copy{display:flex;flex-direction:column;gap:16px;padding-top:12px}
+.product-detail-skeleton__copy span{height:18px}
+.product-detail-skeleton__copy span:first-child{width:32%;height:13px}
+.product-detail-skeleton__copy span:nth-child(2){width:78%;height:42px}
+.product-detail-skeleton__copy span:nth-child(3){width:44%}
+.product-detail-skeleton__copy span:nth-child(4){width:58%;height:34px}
+.product-detail-skeleton__copy span:nth-child(5){width:90%;height:92px}
+.product-detail-error{max-width:760px;margin:48px auto;padding:32px;border:1px solid #e5d9c8;background:var(--maison-ivory);color:var(--maison-charcoal)}
+.product-detail-error h1{font-family:var(--serif);color:var(--maison-burgundy)}
+@keyframes maison-detail-shimmer{to{background-position-x:-220%}}
+@media(max-width:700px){.product-detail-skeleton{grid-template-columns:1fr;gap:18px;padding:18px;min-height:0}.product-detail-skeleton__media{min-height:260px}.product-detail-skeleton__copy{gap:12px;padding:0}.product-detail-error{margin:20px 14px;padding:22px}}
+@media(prefers-reduced-motion:reduce){.product-detail-skeleton__media,.product-detail-skeleton__copy span{animation:none;background:#eee7de}}
