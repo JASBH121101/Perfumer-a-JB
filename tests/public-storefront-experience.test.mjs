@@ -38,8 +38,8 @@ test("catalogue exposes data-driven fragrance type and category selectors", () =
   assert.ok(html.includes('id="segment-filter-wrap"'));
   assert.ok(html.includes('id="segment-filter"'));
   assert.ok(html.includes('id="category-filter-wrap"'));
-  assert.match(store, /function renderSegments\(segments\)/u);
-  assert.match(store, /options\.length < 2/u);
+  assert.match(store, /function renderSegments\(segments, visibility = "auto"\)/u);
+  assert.match(store, /const minimumOptions = visibility === "show" \? 1 : visibility === "hide" \? Number\.MAX_SAFE_INTEGER : 2/u);
   assert.match(store, /categories\.length > 1/u);
   assert.match(store, /params\.set\("segment", state\.segment\)/u);
   assert.match(store, /data\.segments \|\| \[\]/u);
@@ -409,7 +409,7 @@ test("catalogue keeps product type and commercial classification as separate acc
   assert.match(html, /id="segment-filter-wrap" class="catalog-filter-group"/u);
   assert.match(html, /id="product-type-filter" class="catalog-filter-chip-group" role="group" aria-label="Filtrar por tipo de producto"/u);
   assert.match(html, /id="segment-filter" class="catalog-filter-chip-group" role="group" aria-label="Filtrar por clasificación comercial"/u);
-  assert.match(store, /function renderProductTypes\(productTypes\)/u);
+  assert.match(store, /function renderProductTypes\(productTypes, visibility = "auto"\)/u);
   assert.match(store, /function renderSegments\(segments\)/u);
   assert.match(store, /renderCatalogFacetButtons\(/u);
   assert.match(store, /button\.dataset\[dataAttribute\] = value/u);
