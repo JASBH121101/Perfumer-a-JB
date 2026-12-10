@@ -16,7 +16,7 @@ BEGIN
       CHECK (department_id IS NULL OR department_id IN ('beauty', 'fashion', 'lifestyle'));
   END IF;
 END;
-$;
+$$;
 
 UPDATE catalog_categories
 SET department_id = 'beauty'
