@@ -3,7 +3,10 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { calculateInventoryRotationMetrics } from "../src/domain/inventory-rotation.mjs";
 
-const repository = readFileSync(new URL("../src/platform/postgres-catalog-repository.mjs", import.meta.url), "utf8");
+const repository = [
+  "postgres-catalog-repository.mjs",
+  "postgres-inventory-operations.mjs",
+].map(name => readFileSync(new URL("../src/platform/" + name, import.meta.url), "utf8")).join("\n");
 const application = readFileSync(new URL("../src/application/catalog-application.mjs", import.meta.url), "utf8");
 const worker = readFileSync(new URL("../src/worker/index.mjs", import.meta.url), "utf8");
 
@@ -26,7 +29,7 @@ test("invalid period produces an explicit insufficient-history status", () => {
   assert.equal(calculateInventoryRotationMetrics({ unitsSold: -2, averageStockUnits: Number.NaN }).status, "no_stock");
 });
 test("repository uses auditable movement snapshots and only stock-deducted sales", () => {
-  assert.match(repository, /async getInventoryRotation/u);
+  assert.match(repository, /async function getInventoryRotation/u);
   assert.match(repository, /LEAD\(point_at, 1/u);
   assert.match(repository, /quantity_after/u);
   assert.match(repository, /stock_deducted = 1/u);

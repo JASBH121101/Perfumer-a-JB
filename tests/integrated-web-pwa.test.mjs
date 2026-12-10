@@ -28,7 +28,15 @@ const [
   read("src/worker/index.mjs"),
   read("src/platform/admin-auth.mjs"),
   read("src/application/catalog-application.mjs"),
-  read("src/platform/postgres-catalog-repository.mjs"),
+  Promise.all([
+    "src/platform/postgres-catalog-repository.mjs",
+    "src/platform/postgres-catalog-mappers.mjs",
+    "src/platform/postgres-catalog-operations.mjs",
+    "src/platform/postgres-sales-operations.mjs",
+    "src/platform/postgres-finance-operations.mjs",
+    "src/platform/postgres-procurement-operations.mjs",
+    "src/platform/postgres-inventory-operations.mjs",
+  ].map(read)).then(parts => parts.join("\\n")),
   read("migrations/0004_inventory_stock_movements.sql"),
   read("migrations/0003_inventory_cost_and_stock.sql"),
   read("src/domain/catalog-settings.mjs"),
@@ -73,8 +81,8 @@ test("Block 3: inventory, sales and stock movement ledger stay connected and ato
   assert.match(repository, /INSERT INTO inventory_stock_movements/u);
   assert.match(repository, /WITH updated AS/u);
   assert.match(repository, /'sale_reversal'/u);
-  assert.match(repository, /async listStockMovements/u);
-  assert.match(repository, /async deleteSale\(saleId\)/u);
+  assert.match(repository, /async function listStockMovements/u);
+  assert.match(repository, /async function deleteSale\(saleId\)/u);
   assert.match(application, /async createSale\(input\)/u);
   assert.match(application, /async deleteSale\(saleId\)/u);
   assert.match(worker, /pathname === "\/api\/admin\/sales" && request\.method === "POST"/u);
