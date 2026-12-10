@@ -109,3 +109,47 @@ jobs:
             console.log("PASS live production API:",origin);
           }
           NODE
+
+  post-pages-smoke:
+    if: ${{ contains(github.event.head_commit.message, '[post-pages-smoke-20261210]') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - name: Verify production Pages aliases, static assets and Worker API
+        run: |
+          node --input-type=module <<'NODE'
+          const bases = [
+            "https://perfumeria-jb.pages.dev/",
+            "https://9fe5f649.perfumeria-jb.pages.dev/",
+          ];
+          const check = (condition, message) => { if (!condition) throw new Error(message); };
+          for (const base of bases) {
+            const origin = new URL(base).origin;
+            const page = await fetch(base, { signal: AbortSignal.timeout(20000) });
+            const html = await page.text();
+            console.log(JSON.stringify({base, status:page.status, contentType:page.headers.get("content-type"), bytes:html.length}));
+            check(page.status===200, "Pages deployment did not return HTTP 200: "+base);
+            check((page.headers.get("content-type")||"").includes("text/html"), "Pages root is not HTML: "+base);
+            check(html.includes("<title>JB — Catálogo</title>"), "Catalog title missing: "+base);
+            check(html.includes('id="storefront-main"'), "Storefront main root missing: "+base);
+            check(html.includes("./assets/store.js"), "Store entrypoint missing: "+base);
+            const refs = [...html.matchAll(/(?:src|href)="([^"]+)"/g)].map(m=>m[1]);
+            const assets = [...new Set(refs.filter(value=>value.startsWith("./assets/")))];
+            check(assets.length>=8, "Expected stylesheet/script asset set is incomplete");
+            for (const asset of assets) {
+              const response = await fetch(new URL(asset, base), { signal: AbortSignal.timeout(15000) });
+              check(response.ok, "Static asset failed: "+asset+" "+response.status);
+            }
+            const config = await fetch(new URL("./assets/runtime-config.js",base));
+            const configText = await config.text();
+            check(config.ok && configText.includes("https://perfumeria-jb-stage.jaredblancoh19.workers.dev/api/"), "Runtime API config is missing or points to an unexpected API");
+            const apiBase = "https://perfumeria-jb-stage.jaredblancoh19.workers.dev/api";
+            const health=await fetch(apiBase+"/health",{headers:{Origin:origin,Accept:"application/json"}});
+            const healthJson=await health.json();
+            check(health.status===200 && healthJson.database==="connected","Production API health failed from Pages origin");
+            const catalog=await fetch(apiBase+"/catalog",{headers:{Origin:origin,Accept:"application/json"}});
+            const catalogJson=await catalog.json();
+            check(catalog.status===200 && catalogJson.success===true && Array.isArray(catalogJson.products) && catalogJson.products.length>0,"Live product catalog failed from Pages origin");
+            console.log("PASS production Pages + assets + live catalog:",base,"products:",catalogJson.products.length);
+          }
+          NODE
