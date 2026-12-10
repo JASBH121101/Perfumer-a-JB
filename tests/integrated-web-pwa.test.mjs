@@ -171,6 +171,7 @@ test("All state-changing Admin routes require an owner session and same-origin p
     'pathname === "/api/admin/catalog-settings" && request.method === "PUT"',
     'pathname === "/api/admin/storefront-settings" && request.method === "PUT"',
     'pathname === "/api/admin/products" && request.method === "POST"',
+    'categoryDepartmentMatch && request.method === "PATCH"',
     'pathname === "/api/admin/sales" && request.method === "POST"',
   ]) {
     const index = adminHandler.indexOf(route);
@@ -179,6 +180,7 @@ test("All state-changing Admin routes require an owner session and same-origin p
     const nextRoute = adminHandler.indexOf("\n  if (", index + route.length);
     assert.ok(guard > index && (nextRoute < 0 || guard < nextRoute), "Mutation route must assert the allowed origin before writing: " + route);
   }
+  assert.match(adminHandler, /departmentId must be a known department or null/u);
   assert.match(worker, /A valid owner session is required/u);
 });
 
