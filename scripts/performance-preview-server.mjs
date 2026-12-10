@@ -421,7 +421,7 @@ function apiResponse(pathname, url) {
         });
       }
       const familyLabel = String(product.attributes?.commercialFamily || "").trim();
-      const familySlug = familyLabel.normalize("NFD").replace(/[\\u0300-\\u036f]/gu, "")
+      const familySlug = familyLabel.normalize("NFD").replace(/[\u0300-\u036f]/gu, "")
         .toLowerCase().replace(/[^a-z0-9]+/gu, "-").replace(/^-+|-+$/gu, "");
       if (familySlug) {
         familyCounts.set("family:" + familySlug, {
