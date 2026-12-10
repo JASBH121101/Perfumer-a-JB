@@ -1212,3 +1212,10 @@ La certificación ejecutada usó JB Expert QA/Playwright con Chromium en preview
 - La clasificación comercial sigue siendo una dimensión independiente (`Inspiraciones`, `Originales`, familias comerciales y otras clasificaciones existentes).
 - Se añadieron/ajustaron pruebas en `site-engine.test.mjs`, `public-catalog-query.test.mjs`, `public-storefront-experience.test.mjs` y `shopify-catalog-navigation.test.mjs`.
 - **Validación todavía pendiente:** no se dispone de una ejecución de CI asociada al PR #265 mientras permanece en borrador; no se declara suite aprobada ni certificación. La revisión de A continúa hasta ejecutar CI y validar el comportamiento real en Chromium.
+
+
+### Revisión de implementación — normalización y cobertura
+- Se ajustó la normalización de identificadores para que los espacios y guiones se conviertan correctamente en separadores, sin alterar caracteres de texto por una expresión regular escapada.
+- La faceta pública agrupa subtipos de fragancia bajo «Perfumes / Fragancias» y los filtra como un conjunto SQL acotado; «Body mist», «Sets» y «Decants» mantienen grupos independientes.
+- Se agregó una prueba de integración de consulta para la combinación de tipo de producto + clasificación comercial.
+- **Estado:** código y pruebas agregadas; no hay certificación todavía. El PR #265 permanece en borrador y aún no se ha ejecutado CI ni JB Expert QA/Chromium.
