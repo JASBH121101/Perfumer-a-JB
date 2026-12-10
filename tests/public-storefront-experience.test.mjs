@@ -330,8 +330,8 @@ test("public catalogue has a centered generic heading and a default-all availabi
   assert.match(store, /\$\("#availability-filter"\)\?\.addEventListener\("change"/u);
   assert.match(store, /state\.availability = \["available", "on_order"\]/u);
   assert.match(worker, /availability: url\.searchParams\.get\("availability"\) \|\| ""/u);
-  assert.ok(html.includes("styles.css?v=20261209-storefront-contrast-qa-v1"));
-  assert.ok(html.includes("store.js?v=20261208-multicategory-catalog-v1"));
+  assert.ok(html.includes("styles.css?v=20261210-maison-jb-detail-skeleton-v1"));
+  assert.ok(html.includes("store.js?v=20261210-maison-jb-detail-skeleton-v1"));
 });
 
 
