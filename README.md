@@ -1,8 +1,32 @@
 # MAISON JB
 
+## CHECKPOINT — CENTRADO DEL HERO EN ESCRITORIO — 2026-12-10 (UTC)
+
+**Estado:** Corrección implementada y certificada pre-merge sobre HEAD `e3e2c77673eeac0fb05c426a6cf626e3a6e60110`. JB Expert QA completo (37/37 pasos), auditoría independiente de dependencias y Product Image Framing/PDF: SUCCESS. PR #266 abierta; recertificación post-merge pendiente.
+
+### Hallazgo
+El hero MAISON JB heredaba la cuadrícula de dos columnas del layout histórico. La regla específica de marca cambiaba a `display:grid` y centraba el elemento, pero no reemplazaba `grid-template-columns`; por ello la imagen se ubicaba en la primera columna y quedaba desplazada a la izquierda en pantallas de escritorio.
+
+### Corrección
+- Se fija una sola columna fluida `minmax(0,1fr)` para el hero de marca en escritorio.
+- La imagen queda centrada sobre el ancho completo del contenedor.
+- Se conservan el SVG maestro, dimensiones, proporción, paleta, fondo y `object-fit:contain`.
+- Se mantiene la regla responsive móvil existente.
+- Se añade `tests/maison-jb-hero-centering.test.mjs` para evitar la regresión.
+
+### Integridad del SVG
+El archivo maestro no se modificó. Se analizaron sus comandos vectoriales absolutos `M/L/Q/Z` y 2.156 pares de coordenadas: límites del trazado X=121..4450 e Y=121..3212 dentro del `viewBox 0 0 4572 3308`. No se detectó geometría fuera del lienzo.
+
+### Validación y guardrails
+- La certificación de esta corrección se completará contra el commit final de la rama y se repetirá después del merge.
+- No se modifica inventario, configuración comercial, Neon, R2, secretos ni bindings.
+- No se ejecuta despliegue de Cloudflare Pages ni Worker como parte de esta corrección.
+
+---
+
 ## CHECKPOINT — CORRECCIONES DE NAVEGACIÓN Y FILTROS MAISON JB — 2026-12-10 (UTC)
 
-**Estado:** Workstreams A/B/C implementados y certificados en la rama. La revalidación integral del 2026-12-10 finalizó en SUCCESS (JB Expert QA, Chromium, catálogo, Admin, comercial y PDF). PR #265 permanece abierta/en borrador; el merge y la publicación del cambio correctivo siguen pendientes de autorización.
+**Estado:** Workstreams A/B/C implementados, certificados y fusionados en `main` mediante PR [#265](https://github.com/JASBH121101/Perfumer-a-JB/pull/265), merge commit `3fd18b215fa2cef2932e13ee49a4ad1ce8949cbf`. La certificación pre-merge y la recertificación post-merge del 2026-12-10 finalizaron en SUCCESS (JB Expert QA, Chromium, catálogo, Admin, comercial y PDF). No se ha desplegado Pages ni Worker.
 
 ### Objetivo
 Corregir la navegación del catálogo público para que los filtros representen correctamente el inventario publicado y no expongan departamentos, tipos o clasificaciones sin productos disponibles.
