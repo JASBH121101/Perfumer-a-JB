@@ -228,7 +228,7 @@ test("PDF groups inspiration fragrances in a dedicated JB collection without dup
       { id: "b", name: "Inspiración Nocturna", status: "published", productType: "perfume", attributes: { classification: "Inspiración", inspiredBy: "Night", availability: "on_order" } },
     ],
   });
-  assert.match(html, /Esencias de Inspiración JB/u);
+  assert.match(html, /Esencias de Inspiración MAISON JB/u);
   assert.match(html, /2 fragancias de inspiración/u);
   assert.ok(html.indexOf("Original Clásico") < html.indexOf("Esencias de Inspiración JB"));
   assert.equal((html.match(/Inspiración Ámbar/g) || []).length, 1);
