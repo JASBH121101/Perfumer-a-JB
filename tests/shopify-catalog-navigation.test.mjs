@@ -143,7 +143,7 @@ test("product detail has isolated scroll and catalog history restores route and 
   assert.match(historyNavigation, /jbProductScrollY: top/u);
   assert.match(css, /body\.is-product-page\{overflow:hidden/u);
   assert.match(css, /\.product-page\{[\s\S]*?position:fixed[\s\S]*?overflow-y:auto[\s\S]*?overscroll-behavior-y:contain/u);
-  assert.ok(html.includes("store.js?v=20261210-maison-jb-facets-b-v1"));
+  assert.ok(html.includes("store.js?v=20261210-dynamic-filters-v2"));
 });
 
 
@@ -169,11 +169,11 @@ test("product history navigation retains the per-product scroll position indepen
 });
 
 
-test("availability filter defaults to all, accepts only available/on-order and survives shared routes", () => {
+test("availability filter defaults to all and supports available, on-order and out-of-stock routes", () => {
   assert.equal(readShopifyCatalogRoute("?q=ambar").availability, "");
   assert.equal(readShopifyCatalogRoute("?availability=available").availability, "available");
   assert.equal(readShopifyCatalogRoute("?availability=on_order").availability, "on_order");
-  assert.equal(readShopifyCatalogRoute("?availability=out_of_stock").availability, "");
+  assert.equal(readShopifyCatalogRoute("?availability=out_of_stock").availability, "out_of_stock");
   const route = { page: 1, query: "", category: "", segment: "", collection: "", availability: "", department: "" };
   assert.equal(hasShopifyCatalogRouteChanged(route, { ...route, availability: "on_order" }), true);
   const url = new URL(buildShopifyCatalogUrl("https://perfumeria-jb.pages.dev/", {
@@ -181,6 +181,11 @@ test("availability filter defaults to all, accepts only available/on-order and s
   }));
   assert.equal(url.searchParams.get("availability"), "on_order");
   assert.equal(readShopifyCatalogRoute(url.search).availability, "on_order");
+  const outOfStockUrl = new URL(buildShopifyCatalogUrl("https://perfumeria-jb.pages.dev/", {
+    ...route, availability: "out_of_stock"
+  }));
+  assert.equal(outOfStockUrl.searchParams.get("availability"), "out_of_stock");
+  assert.equal(readShopifyCatalogRoute(outOfStockUrl.search).availability, "out_of_stock");
 });
 
 
