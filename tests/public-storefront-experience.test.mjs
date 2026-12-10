@@ -117,7 +117,7 @@ test("first catalogue load uses accessible skeletons and reduced-motion styling"
 
 
 test("storefront has a semantic main heading and a named fragrance search control", () => {
-  assert.ok(html.includes('<h1 class="sr-only" data-brand-tagline>Calidad, elegancia y selección.</h1>') || html.includes('<h1 class="sr-only" data-brand-tagline>Tu estilo, tu esencia.</h1>'));
+  assert.ok(html.includes('<h1 class="sr-only" data-brand-tagline>Tu estilo, tu esencia.</h1>'));
   assert.ok(html.includes('aria-label="Buscar productos"'));
 });
 
@@ -359,8 +359,8 @@ test("product cards inherit the configured storefront ink instead of the browser
 });
 
 test("luxury order CTA has a visible boundary and contrast against the dark catalogue surface", () => {
-  assert.match(css, /body\[data-storefront-template="luxury"\] #open-order-dialog\{[^}]*background:#d8b875;[^}]*color:#171411/u);
-  assert.match(css, /body\[data-storefront-template="luxury"\] #open-order-dialog\{[^}]*border:1px solid #d8b875/u);
+  assert.match(css, /body\[data-storefront-template="luxury"\] #open-order-dialog\{[^}]*background:#D4AF37;[^}]*color:#5A0D1C/u);
+  assert.match(css, /body\[data-storefront-template="luxury"\] #open-order-dialog\{[^}]*border:1px solid #D4AF37/u);
 });
 
 test("advisor action stays separate from the order CTA and after-sales footer link has a 44px touch target", () => {
