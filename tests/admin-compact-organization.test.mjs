@@ -44,6 +44,6 @@ test("Directory filter controls remain compact and responsive on mobile", () => 
 
 test("Admin assets and PWA shell invalidate the previous cached interface", () => {
   assert.match(html, /admin-mobile-pwa\.css\?v=20261210-mobile-drawer-v1/u);
-  assert.match(html, /admin-v2\.js\?v=20261210-block16-curated-collections-v1/u);
+  assert.match(html, /admin-v2\.js\?v=20261210-catalog-facet-visibility-v1/u);
   assert.match(worker, /perfumeria-jb-admin-shell-v80/u);
 });
