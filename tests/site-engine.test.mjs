@@ -384,12 +384,14 @@ test("product type and commercial classification are independent public facets",
   const inspiredPerfume = {
     ...products[0],
     id: "type-inspired-perfume",
+    catalogCategoryId: "cat-frag",
     productType: "perfume",
     attributes: { ...products[0].attributes, classification: "Inspiración" },
   };
   const originalMist = {
     ...products[1],
     id: "type-original-mist",
+    catalogCategoryId: "cat-frag",
     categoryId: "body-mist",
     productType: "body_mist",
     attributes: { ...products[1].attributes, classification: "Original" },
@@ -397,6 +399,7 @@ test("product type and commercial classification are independent public facets",
   const originalSet = {
     ...products[1],
     id: "type-original-set",
+    catalogCategoryId: "cat-frag",
     categoryId: "sets",
     productType: "perfume_set",
     attributes: { ...products[1].attributes, classification: "Original" },
