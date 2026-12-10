@@ -19,8 +19,8 @@ Aplicación de catálogo público y administración privada para MAISON JB. El n
 
 ## CHECKPOINT DE CONTINUIDAD — AUDITORÍA DE MAIN — 2026-12-10 (UTC)
 
-**Base verificada:** `main` en `eb44d96fd08ea74ee2689d0d94658e8c9242e9f4`.  
-**Rama de trabajo abierta para el siguiente bloque:** `feature/maison-jb-block-15-category-foundation`, creada desde ese HEAD.  
+**Base verificada:** `main` en `cecef8297f156975781809703a51a51a627cb757` (merge commit del Bloque 15).  
+**Rama de trabajo abierta para el siguiente bloque:** ninguna. El Bloque 15 ya está fusionado; el Bloque 16 aún no se ha iniciado.  
 **Este checkpoint es el estado vigente del proyecto; los registros fechados más abajo se conservan como historial y no sustituyen este resumen.**
 
 ### Estado real de los bloques
