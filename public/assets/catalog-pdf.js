@@ -533,7 +533,7 @@ export function buildCatalogPdfHtml({
     '<div class="date">' + escapeHtml(dateLabel) + "<br>" + products.length + (products.length === 1 ? " producto" : " productos") + '</div></header>' + campaignMarkup +
     '<p class="intro">Precios y disponibilidad sujetos a confirmación.</p>' +
     sections +
-    '<footer class="footer"><strong>' + escapeHtml(brandName) + ' · Calidad, elegancia y selección.</strong>' +
+    '<footer class="footer"><strong>' + escapeHtml(brandName) + ' · Tu estilo, tu esencia.</strong>' +
     (publicLink ? '<div>Catálogo público: ' + publicLink + "</div>" : "") +
     '<div class="footer-contacts">' + contactMarkup + "</div>" +
     '<p class="footer-note">Las fotografías y descripciones son referenciales. Consultá la disponibilidad y el precio antes de confirmar tu pedido.</p>' +
