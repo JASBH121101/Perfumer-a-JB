@@ -1192,3 +1192,15 @@ La certificación ejecutada usó JB Expert QA/Playwright con Chromium en preview
 - Se abrió la revisión del catálogo JB Collections (`Cat-logo`): su navegación ofrece filtros independientes por familia, audiencia, tipo y marca, con búsqueda y ordenamiento. La implementación MAISON JB debe adaptar esa separación semántica a los filtros aprobados (tipo de producto y clasificación comercial), no copiar literalmente sus categorías de perfumería.
 - **Estado de este checkpoint:** revisión de referencia y código en curso; todavía no se declara implementación ni pruebas funcionales completadas.
 - **Guardrails vigentes:** sin escrituras en Neon/R2, cambios de datos de productos, secretos/bindings ni despliegues.
+
+
+### Implementación A — primer corte de filtros independientes
+- `site-engine.mjs`: añade facetas públicas `productTypes` basadas en `productType`, filtro `productType` y selección `selectedProductType`; mantiene `segments` como clasificación comercial independiente.
+- `postgres-catalog-repository.mjs`: calcula las facetas de tipo desde los productos publicados dentro del ámbito de categoría/departamento y aplica el filtro en la consulta paginada; conserva el filtro de clasificación existente.
+- `src/worker/index.mjs`: acepta el parámetro público `productType`.
+- `public/assets/shopify-catalog.mjs`: conserva el tipo seleccionado en la URL y en la navegación del historial.
+- `public/index.html` y `public/assets/store.js`: incorporan selector separado para tipo de producto y renombran el selector existente como clasificación comercial; se enlazó su interacción.
+- Navegación: el selector de departamentos se oculta cuando hay cero o un departamento disponible; la navegación de colecciones vacía ya no genera un botón «Todos» aislado.
+- Estilos: ajuste de controles responsive y estado seleccionado borgoña/marfil según identidad MAISON JB.
+- Se añadieron pruebas de contrato para facetas independientes y presencia de controles. **Pendiente ejecutar la suite y validar integración/SQL antes de certificar A.**
+- No se modificaron datos de productos ni se ejecutaron escrituras en Neon/R2 o despliegues.
