@@ -466,7 +466,8 @@ function apiResponse(pathname, url) {
       classifications,
       selectedClassification: "",
       families,
-      selectedFamily: "",
+      selectedFamily: families.some(item => item.id === (url.searchParams.get("family") || ""))
+        ? (url.searchParams.get("family") || "") : "",
       segments: [{ id: "perfumes", label: "Perfumes", count: visibleProducts.length }],
       contacts: adminBootstrap.contacts
         .filter(contact => contact.showPublic === true)
