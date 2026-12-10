@@ -1,5 +1,18 @@
 # MAISON JB
 
+## CHECKPOINT — PR #268 FUSIONADO Y RECERTIFICADO — 2026-12-10 (UTC)
+
+**Estado:** PR [#268](https://github.com/JASBH121101/Perfumer-a-JB/pull/268) fusionado en `main`; Cloudflare Pages publicó automáticamente el commit y el deployment de producción terminó en SUCCESS.
+
+- **Merge commit:** `10a811466e2b6f927b781b30ae2d1ba9b5acd4af`.
+- **Cambios:** invalidación de caché de `styles.css` en catálogo y Admin; hero MAISON JB responsive con altura desktop adaptable de 360 a 620 px, logotipo limitado a 820 px, centrado y sin deformar el SVG; presentación móvil fluida.
+- **Certificación pre-merge:** JB Expert QA, Product Image Framing/PDF y API/CORS/Access smoke aprobados. Hero Chromium: 5/5 viewports aprobados. La auditoría funcional móvil del Admin pasó en el reintento.
+- **Producción Pages:** deployment `1b92cd83-1a46-4b7c-bbde-fd3c510d859b`, estado SUCCESS, asociado al merge commit. No se realizó despliegue manual.
+- **Recertificación post-merge:** workflow JB Expert QA [run 48648756671](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48648756671) finalizado; los dos jobs concluyeron SUCCESS, incluida la auditoría móvil del Admin.
+- **Guardrails:** sin cambios en Neon, R2, migraciones, secretos o bindings; sin escrituras productivas.
+
+---
+
 ## POLÍTICA DE PUBLICACIÓN — 2026-12-10
 
 - **Cloudflare Pages:** publicación automática de producción habilitada para `main`; `preview_deployment_setting=none` mantiene desactivadas las previews.
@@ -10,39 +23,25 @@
 
 ## CHECKPOINT — BLOQUE 1 DE LIMPIEZA DE CÓDIGO — POSTGRESQL POR DOMINIO — 2026-12-10 (UTC)
 
-**Estado:** Implementado y certificado en la rama `refactor/code-quality-postgres-domains-20261210`, PR [#269](https://github.com/JASBH121101/Perfumer-a-JB/pull/269) (borrador; sin merge ni despliegue). La rama parte exactamente de `main` `3e7043d2f99e242c852178f368caa70bc7010a1c`.
+**Estado:** refactor implementado en PR [#269](https://github.com/JASBH121101/Perfumer-a-JB/pull/269), rama `refactor/code-quality-postgres-domains-20261210`. La rama se sincroniza ahora con el merge commit #268 (`10a811466e2b6f927b781b30ae2d1ba9b5acd4af`) mediante un merge commit conservando ambos padres. PR sigue abierta y sin fusionar.
 
-### Cambios
-- Se conserva `PostgresCatalogRepository` como fachada para Worker y aplicación, con los mismos 61 métodos de clase.
-- Se delegan 38 operaciones con contexto `this` preservado mediante `.apply(this, args)`.
-- Se separan catálogo, ventas/crédito, caja/finanzas, compras/proveedores e inventario en cinco módulos de operaciones.
+### Cambios revisados
+- Se conserva `PostgresCatalogRepository` como fachada y se mantienen los 60 métodos asíncronos originales; no se pierde ningún método.
+- Se delegan 38 operaciones a cinco módulos por dominio, preservando el contexto de instancia con `.apply(this, args)`.
 - Se extraen proyecciones SQL y mapeadores puros a `postgres-catalog-mappers.mjs`.
-- El archivo `src/platform/postgres-catalog-repository.mjs` pasa de 2.609 a 504 líneas (reducción de 2.105 líneas, 80,7 %).
-- Se actualizan las pruebas de contrato estático para inspeccionar el módulo que ahora contiene cada operación; no se eliminan aserciones funcionales.
+- `src/platform/postgres-catalog-repository.mjs` pasa de 2.609 a 504 líneas (−2.105; −80,7 %).
+- Comparación automatizada de los 38 cuerpos de método extraídos contra sus originales: **38/38 idénticos**. Los 38 nombres exportados coinciden exactamente con los 38 wrappers de la fachada.
 
-### Certificación
-- JB Expert QA run [#3888](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48603603610): **2/2 jobs SUCCESS**, cero jobs fallidos.
-- Pruebas de contrato/migración: SUCCESS.
-- Validación de configuración y bundle Worker sin despliegue: SUCCESS.
-- Auditoría estática del proyecto: SUCCESS; 35 reglas ejecutadas, 0 errores, 320 archivos leídos, 0 solicitudes de red.
-- Comparación Chromium de `main` y rama candidata, 3 repeticiones por superficie/viewport: SUCCESS.
-- Responsive/accesibilidad de catálogo y Admin, matriz de ocho módulos Admin, Admin móvil funcional, PWA/offline, flujos de catálogo/contactos, navegación/historial, WhatsApp/PDF y PDF A4: SUCCESS.
+### Certificación previa a la sincronización
+- JB Expert QA [run 48605690564](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48605690564), ejecución #3889: ambos jobs SUCCESS.
+- El paso opcional general de responsive/accesibilidad y la galería visual bajo demanda quedaron SKIPPED por sus condiciones; las auditorías específicas incluidas en el flujo sí completaron los gates.
+- Esta certificación corresponde al head anterior a la sincronización con #268. **La recertificación sobre la rama sincronizada queda pendiente.**
 
-### Métricas y observaciones que siguen abiertas
-- Evaluación global estática: 84/100 (umbral 80); subpuntaje de Code Quality: 50/100. El tamaño del repositorio PostgreSQL ya no figura como hallazgo, pero la limpieza integral no está terminada.
-- Persisten archivos grandes en `admin-v2.js` (3.838 líneas), `admin-mobile-pwa.css` (3.059), `performance-preview-server.mjs` (2.260), `src/worker/index.mjs` (1.923), `styles.css` (1.875) y `src/application/catalog-application.mjs` (1.433).
-- La auditoría estática registró 48 observaciones en total y declara alcance parcial para análisis de declaraciones/carga dinámica; esos hallazgos requieren clasificación humana.
-- Browser QA del catálogo: 6/6 viewports aprobados, pero 62 observaciones (30 altas, 28 medias y 4 bajas), principalmente contraste y tipografía pequeña. Admin: 6/6 viewports aprobados y 6 observaciones medias por DOM grande (2.340 nodos). Pasar el gate no significa ausencia de observaciones.
-- La comparación de rendimiento no muestra cambios de transferencia ni de cantidad de recursos, ya que esta rama no altera frontend. Los pequeños cambios de tiempo son mediciones de laboratorio y no prueban una mejora real de velocidad.
-- El diagnóstico `baselineAdvisorStillOpens=false` corresponde al baseline y está excluido explícitamente del gate; el comportamiento diferido de Advisor en la candidata sí pasó.
-
-### Integridad y guardrails
-- Sin cambios en migraciones, esquema, inventario, ventas, datos Neon, R2, secretos ni bindings.
-- Sin despliegues de Cloudflare Pages o Worker y sin escritura contra servicios productivos.
-- PR #269 permanece en borrador; no fusionar hasta revisión del bloque y autorización de publicación. Pages publica automáticamente desde `main`.
-
-### Siguiente bloque propuesto
-Separar el Worker y la aplicación de catálogo en módulos por responsabilidad, con una rama basada en el árbol ya certificado y pruebas de contrato equivalentes. Mantener Admin/ CSS como bloque independiente para evitar combinar demasiadas superficies en un único cambio.
+### Observaciones y guardrails
+- Score estático global documentado: 84/100 (umbral 80); subpuntaje Code Quality 50/100. Quedan otros archivos grandes y observaciones estáticas/visuales registradas; superar el gate no significa ausencia de hallazgos.
+- No hubo cambios de esquema, migraciones, inventario, datos Neon, R2, secretos o bindings.
+- Sin despliegues Pages/Worker ni escrituras productivas.
+- No fusionar este PR hasta finalizar la certificación actualizada, revisión y autorización expresa.
 
 ---
 
@@ -1361,3 +1360,40 @@ La certificación ejecutada usó JB Expert QA/Playwright con Chromium en preview
 - **Artefactos publicados:** `perfumeria-jb-qa-reports` (artefacto 16422831961; vence 2026-12-11 15:39 UTC) y `product-image-pdf-a4-evidence` (artefacto 16422712074; vence 2026-12-17 15:39 UTC).
 - **Diagnóstico Chromium:** no se reproduce un fallo de detección en CI. El ejecutable Chromium de Playwright fue verificado y lanzado, y el catálogo pasó las auditorías Chromium responsive y de navegación, incluida la matriz PC. No se requiere un cambio adicional de detección del navegador para cerrar este checkpoint.
 - **Estado del PR:** #265 sigue OPEN / DRAFT y mergeable; no está fusionado. No se desplegó Pages/Worker, ni se escribieron datos en Neon/R2, ni se alteraron inventario, secretos o bindings. La certificación post-merge y publicación permanecen pendientes.
+
+## CHECKPOINT — CACHÉ, HERO Y CERTIFICACIÓN VISUAL MAISON JB — 2026-12-10 (UTC)
+
+- **PR:** [#268](https://github.com/JASBH121101/Perfumer-a-JB/pull/268), rama `fix/maison-jb-cache-qa-geometry-20261210`, base `main`.
+- **Commit funcional certificado:** `f5b7cf59d2b1849766e6b2cadcb083c5ecc35793`.
+- **Caché:** el catálogo público y el Admin cambian el identificador de `styles.css` a `?v=20261210-maison-jb-cache-fix-v3`. La causa raíz era que `/assets/*` admite caché de 24 horas y `stale-while-revalidate` de 7 días; al cambiar CSS sin cambiar la URL, el navegador podía conservar estilos anteriores. `runtime-config.js` continúa con `no-store`.
+- **Activos locales:** revisión estática de referencias HTML/CSS/ESM en catálogo y Admin: no se encontraron archivos locales faltantes. La ruta `../` es la navegación esperada desde Admin hacia la raíz pública.
+- **Brecha QA cerrada:** el workflow ahora ejecuta en eventos `pull_request` la matriz general JB Expert QA con Chromium sobre la preview local sintética `127.0.0.1:8787`, temas claro/oscuro y capturas. Se añadió antes de cerrar la preview y utiliza `--allow-private-network` solo para ese host local. No audita ni escribe en producción.
+- **JB Expert QA:** [run 48641677660](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48641677660) — **SUCCESS**; auditoría de dependencias 9/9 pasos y job estático/visual 39/39 pasos. La matriz general nueva (paso 30) terminó **SUCCESS**; el paso 32 de auditoría adicional contra URL pública quedó **SKIPPED** por su condición de ejecución (dispatch con URL o push a `main`), no por fallo.
+- **Pruebas de contrato:** `977/977` aprobadas, cero fallos. Worker dry-run y auditoría estática del proyecto finalizaron correctamente.
+- **Chromium / responsive / accesibilidad:** comparación de rendimiento/accesibilidad, medición pública GET-only, catálogo público, Admin simulado, matriz responsive de ocho módulos, navegación fija, PWA/offline, configuración de tienda, funcionalidad móvil Admin y matriz general JB Expert QA: **SUCCESS**. El hero MAISON JB aprobó los cinco viewports auditados.
+- **Matriz de plantillas/campañas:** sin overflow horizontal, títulos recortados, solapes del asesor, fallos de contraste, brechas de filtros móviles, problemas de contraste del buscador, alturas inconsistentes, errores runtime ni solicitudes externas. `issueCounts: {}`; contraste mínimo del placeholder `6.45:1`.
+- **Auditorías funcionales:** Admin configuración `11/11`; Admin móvil `69/69`; catálogo/configuraciones/contactos `21/21`; navegación de catálogo `37/37`; flujo comercial WhatsApp/PDF `51/51`. Auditoría visual A4 del PDF: **SUCCESS**.
+- **Workflows independientes sobre el mismo commit:** Product Image Framing [run 48641677661](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48641677661) — **SUCCESS**; Production API smoke test CORS/Access [run 48641677764](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48641677764) — **SUCCESS**.
+- **Evidencias:** [reportes QA](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48641677660/artifacts/16454238284) (artefacto 16454238284; vence 2026-12-11 20:43 UTC) y [evidencia PDF A4](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48641677660/artifacts/16453504202) (artefacto 16453504202; vence 2026-12-17 20:43 UTC).
+- **Guardrails:** las escrituras funcionales se ejecutaron solo contra el servidor sintético local/en memoria; la medición de la tienda publicada fue GET-only y confirmó `noApiWriteRequests: true`. Sin escrituras Neon/R2, migraciones, cambios de secretos/bindings ni despliegues Pages/Worker.
+- **Estado:** certificación pre-merge aprobada en la rama. PR #268 permanece abierto y sin fusionar. La corrección de caché/hero no está aplicada en producción hasta autorizar e integrar el PR; la certificación post-merge queda pendiente.
+
+
+## AJUSTE ADICIONAL — PORTADA MAISON JB EN PC — 2026-12-10 (UTC)
+
+- Se continúa el trabajo dentro del PR #268 y su rama `fix/maison-jb-cache-qa-geometry-20261210`; no se fusiona ni se despliega.
+- Causa visual abordada: el hero heredaba la proporción del SVG a todo el ancho de escritorio y el logotipo podía crecer hasta 1100 px, haciendo que la portada se percibiera demasiado grande.
+- Ajuste CSS: en escritorio el hero queda centrado con altura fluida `clamp(360px, 42vw, 620px)`; el lockup SVG se limita a 820 px de ancho y al alto disponible, manteniendo `object-fit: contain` y sus proporciones originales. En móvil se conserva el comportamiento fluido previo.
+- Se amplían las pruebas de contrato y la auditoría Chromium para comprobar el límite de altura del hero y ancho del logotipo, además del centrado geométrico ya existente.
+- **Estado:** implementación añadida; certificación Chromium/CI de esta revisión pendiente. No afirmar reparación certificada hasta que el workflow finalice correctamente.
+- **Guardrails:** sin cambios en `main`, producción, Neon, R2, inventario, secretos, bindings ni despliegues.
+
+
+### Revalidación del ajuste de tamaño PC — 2026-12-10 (UTC)
+- La primera ejecución de CI sobre la geometría compacta detectó una aserción contractual obsoleta en `tests/catalog-pdf.test.mjs`: todavía exigía `aspect-ratio:4572/3308` para el contenedor, aunque esa proporción ahora se conserva únicamente en el SVG maestro. No fue un fallo del SVG ni de su carga.
+- Se alineó el contrato para exigir la altura desktop `clamp(360px,42vw,620px)`, el ancho máximo visual `min(100%,820px)` y `object-fit:contain`. Se preservan las verificaciones del `viewBox`, dimensiones nativas, paleta y ausencia de deformación del SVG.
+- Ejecución previa: JB Expert QA [48645207664] y Product Image Framing [48645207710] fallaron únicamente por esta aserción antigua; smoke test API/CORS/Access [48645207589] pasó.
+- Corrección de la aserción añadida en commit `eeabad9347be9608edd19ded2c15f621f7340e73`. **La certificación de esta revisión corregida está pendiente de la nueva ejecución de CI/Chromium.**
+
+- Segunda pasada focal: la suite Product Image Framing confirmó que el contrato móvil buscaba `aspect-ratio:auto` como primera propiedad de la regla `@media`. La regla móvil sí conservaba esa propiedad, pero ahora antecede `width`/`height`; se hizo flexible el matcher sin quitar la verificación. Corrección en commit `3a0eedda01b0141dc6a45b75aa2b3e10d8c71440`.
+- Las nuevas ejecuciones del último commit deben completar JB Expert QA, Chromium, Product Image Framing y smoke test antes de considerar el PR mergeable funcionalmente.
