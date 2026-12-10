@@ -267,7 +267,7 @@ export function buildPublicCatalog({
   const availabilityFilter = String(filters.availability ?? "").trim();
   if (segmentFilter.length > 100) throw new TypeError("Segment filter must contain at most 100 characters");
   if (productTypeFilter.length > 100) throw new TypeError("Product type filter must contain at most 100 characters");
-  if (classificationFilter && !["inspiracion", "original", "generico"].includes(classificationFilter)) {
+  if (classificationFilter && !["inspiracion", "original"].includes(classificationFilter)) {
     throw new TypeError("Classification filter is not supported");
   }
   if (availabilityFilter && !["available", "on_order"].includes(availabilityFilter)) {
@@ -328,7 +328,7 @@ export function buildPublicCatalog({
   }
   for (const product of classificationFacetProducts) {
     const classification = normalizeText(product.attributes?.classification ?? "");
-    if (["inspiracion", "original", "generico"].includes(classification)) {
+    if (["inspiracion", "original"].includes(classification)) {
       classificationCounts.set(classification, (classificationCounts.get(classification) || 0) + 1);
     }
   }
@@ -338,7 +338,7 @@ export function buildPublicCatalog({
   const classifications = [...classificationCounts.entries()]
     .map(([id, count]) => ({
       id,
-      label: id === "inspiracion" ? "Inspiraciones" : id === "original" ? "Originales" : "Genéricos",
+      label: id === "inspiracion" ? "Inspiraciones" : "Originales",
       count,
     }))
     .sort((a, b) => a.label.localeCompare(b.label, "es", { sensitivity: "base" }));
