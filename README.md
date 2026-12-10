@@ -879,3 +879,47 @@ La certificación ejecutada usó JB Expert QA/Playwright con Chromium en preview
 - No se desplegó Pages ni Worker.
 - No se aplicaron migraciones en Neon.
 - No hubo escrituras en Neon/R2 ni cambios de secretos/bindings.
+
+---
+
+## CHECKPOINT FINAL — Integración y activación de bloques 10–14 — 2026-12-10 (UTC)
+
+### Código y certificación
+- PR acumulada [#252](https://github.com/JASBH121101/Perfumer-a-JB/pull/252) fusionada a `main`: Bloques 3–14. Los Bloques 1–2 ya formaban parte de `main`.
+- Commit de merge: `1af7b08bbf41771747fa0f407ec2f399b8c372e6`.
+- PR de corrección [#253](https://github.com/JASBH121101/Perfumer-a-JB/pull/253) fusionada: separa el índice compuesto `idx_promotion_redemptions_promotion_customer` del índice directo `idx_promotion_redemptions_customer`.
+- Commit de merge del hotfix: `1ede4edae6f85a0c3d349f118139a056c29510cd`.
+- JB Expert QA sobre el HEAD integrado: run [48443138427](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48443138427), ambos jobs **SUCCESS**.
+- Product Image Framing/PDF y Production API smoke de la secuencia acumulada #252: **SUCCESS**. Para la API, la prueba de activación posterior al despliegue se registra abajo.
+
+### Neon PostgreSQL — producción
+- Proyecto: `perfumeria-jb`; base: `perfumeria_jb`; rama principal: `br-solitary-pond-bdtld6xn`.
+- Se creó antes del rollout el snapshot de recuperación `prod-backup-before-b10-b14-20261210`, branch id `br-still-sound-bd7hj2tm`. Se conserva para recuperación; no se ha eliminado.
+- Se comprobó que `0016_procurement_reservations_payment_kinds.sql` ya estaba aplicada y no se repitió.
+- Se aplicó la migración histórica complementaria `0016_currency_foreign_key_indexes.sql`, se aplicó `0020_product_templates.sql` (dependencia requerida por el nuevo catálogo) y se ejecutaron las migraciones `0021`–`0033`.
+- Total aplicado en transacciones: **136 sentencias SQL**, sin errores.
+- Validación posterior: 61 tablas públicas; 5 plantillas de producto; 7 productos existentes preservados; roles del sistema `catalog`, `manager`, `sales`, `support` y `warehouse`; índices de moneda y los dos índices de redenciones verificados.
+- La migración `0028` incluye el arreglo del índice duplicado incorporado por el hotfix #253.
+
+### Cloudflare Worker — producción
+- Worker: `perfumeria-jb-stage`.
+- Deployment activo: `2c2c9c69-0019-44ff-8b82-0ef01bc3a9f8`.
+- Version id: `980fcd74-33a0-46c0-a747-2f284ce7c4f2`, tráfico 100%, publicado el 2026-12-10.
+- El primer despliegue se revirtió inmediatamente al detectar HTTP 500 en el catálogo. La causa fue la ausencia de la migración 0020. Después de aplicar 0020 se volvió a desplegar la versión corregida y el smoke test pasó.
+- Smoke test real posterior al despliegue: run [48444742575](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48444742575), **SUCCESS** en ambos orígenes configurados. Verificó CORS, `/health` con Neon conectado, `/auth/setup-status`, catálogo con productos, ficha de producto y 401 JSON en seis rutas protegidas sin sesión.
+
+### Cloudflare Pages — estado de publicación
+- Proyecto: `perfumeria-jb`; rama de producción: `main`; salida: `public/`.
+- Se habilitó temporalmente el deployment de producción desde GitHub y se mantuvieron los previews desactivados. Este checkpoint inicia la publicación de `main`; el identificador y resultado del deployment se agregarán cuando Cloudflare confirme su finalización.
+- Después de confirmar el deployment de producción, el auto-deploy se volverá a desactivar para mantener futuras publicaciones bajo control.
+
+### Respaldo cifrado — advertencia operativa
+- El propietario indicó que `BACKUP_ENCRYPTION_KEY` ya estaba configurada. Sin embargo, la última consulta de solo lectura a la lista de secretos del Worker `perfumeria-jb-stage` no devolvió un secreto con ese nombre; solo aparecieron los secretos de autenticación y conexión.
+- No se leyó, generó, sobrescribió ni eliminó ningún secreto. No se debe crear una clave nueva ni reemplazar la indicada por el propietario a ciegas.
+- El catálogo, la tienda y las demás funciones no dependen de esa clave. Las operaciones de snapshot/restauración cifradas permanecen fail-closed hasta que la clave existente esté enlazada al Worker de producción correcto. Confirmar el binding antes de ejecutar el primer respaldo.
+
+### Guardrails y estado
+- No se escribieron datos comerciales de prueba en Neon; no se modificaron fotografías ni objetos R2.
+- No se modificó el contenido de `main` más allá de los merges y este checkpoint documental.
+- Los Bloques 10–14 están integrados y certificados; las migraciones requeridas están aplicadas; el Worker nuevo está desplegado y validado.
+- **Cierre de Pages pendiente de confirmación de Cloudflare.** No declarar la tienda completamente publicada hasta verificar el deployment de producción y volver a apagar los disparadores automáticos.
