@@ -43,7 +43,7 @@ const STATIC_ASSETS=[
 self.addEventListener("install",event=>{
   event.waitUntil((async()=>{
     const cache=await caches.open(CACHE_NAME);
-    // Refresh the responsive Admin stylesheet before precaching the current v81 shell.
+    // Refresh the responsive Admin stylesheet before precaching the current v81 shell and route.
     await cache.delete("/assets/admin-mobile-pwa.css");
     await cache.addAll(STATIC_ASSETS);
     await self.skipWaiting();
