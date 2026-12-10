@@ -62,6 +62,23 @@ function publicSegmentFromRows(row) {
   return { id: "classification:" + slugifyCatalogSegment(classification), label };
 }
 
+function publicClassificationFromRows(row) {
+  const normalized = normalizeCatalogText(row.classification ?? "");
+  if (normalized === "inspiracion") return { id: "classification:inspiracion", label: "Inspiraciones" };
+  if (normalized === "original") return { id: "classification:original", label: "Originales" };
+  return null;
+}
+
+const PUBLIC_CLASSIFICATION_SQL = (() => {
+  const classification = "COALESCE(p.attributes_json::jsonb ->> 'classification', '')";
+  const normalize = expression => `translate(lower(trim(${expression})), 'áéíóúüñ', 'aeiouun')`;
+  return `CASE
+    WHEN ${normalize(classification)} = 'inspiracion' THEN 'classification:inspiracion'
+    WHEN ${normalize(classification)} = 'original' THEN 'classification:original'
+    ELSE ''
+  END`;
+})();
+
 const PUBLIC_SEGMENT_SQL = (() => {
   const normalize = expression => `translate(lower(trim(${expression})), 'áéíóúüñ', 'aeiouun')`;
   const slug = expression => `trim(both '-' from regexp_replace(${normalize(expression)}, '[^a-z0-9]+', '-', 'g'))`;
@@ -334,10 +351,14 @@ export class PostgresCatalogRepository {
     const query = String(filters.q ?? filters.search ?? "").trim();
     const categoryFilter = String(filters.category ?? "").trim();
     const segmentFilter = String(filters.segment ?? "").trim();
+    const productTypeFilter = String(filters.productType ?? "").trim();
+    const classificationFilter = String(filters.classification ?? "").trim();
     const availabilityFilter = String(filters.availability ?? "").trim();
     if (query.length > 100) throw new TypeError("Search query must contain at most 100 characters");
     if (categoryFilter.length > 100) throw new TypeError("Category filter must contain at most 100 characters");
     if (segmentFilter.length > 100) throw new TypeError("Segment filter must contain at most 100 characters");
+    if (productTypeFilter.length > 100) throw new TypeError("Product type filter must contain at most 100 characters");
+    if (classificationFilter.length > 100) throw new TypeError("Classification filter must contain at most 100 characters");
     if (availabilityFilter && !["available", "on_order"].includes(availabilityFilter)) {
       throw new TypeError("Availability filter must be available or on_order");
     }
@@ -400,6 +421,58 @@ export class PostgresCatalogRepository {
       }
     }
 
+    const productTypeRows = await this.queryAll(`
+      SELECT
+        COALESCE(p.template_category_id, '') AS product_type,
+        COUNT(DISTINCT p.id)::integer AS count
+      FROM products p
+      WHERE ${categoryScope}
+      GROUP BY 1
+    `, categoryValues);
+    const productTypeCounts = new Map();
+    for (const row of productTypeRows) {
+      const id = String(row.product_type ?? "").trim();
+      const count = Number(row.count ?? 0);
+      if (!id || !Number.isSafeInteger(count) || count < 1) continue;
+      productTypeCounts.set(id, (productTypeCounts.get(id) ?? 0) + count);
+    }
+    const productTypeOrder = ["perfumes", "body-mist", "sets", "decants"];
+    const productTypes = [...productTypeCounts.entries()]
+      .map(([id, count]) => ({ id, count }))
+      .sort((a, b) => {
+        const ai = productTypeOrder.indexOf(a.id);
+        const bi = productTypeOrder.indexOf(b.id);
+        if (ai >= 0 || bi >= 0) {
+          if (ai < 0) return 1;
+          if (bi < 0) return -1;
+          if (ai !== bi) return ai - bi;
+        }
+        return a.id.localeCompare(b.id, "es");
+      });
+    const selectedProductType = productTypes.find(item => item.id === productTypeFilter)?.id ?? "";
+
+    const classificationRows = await this.queryAll(`
+      SELECT
+        COALESCE(p.attributes_json::jsonb ->> 'classification', '') AS classification,
+        COUNT(DISTINCT p.id)::integer AS count
+      FROM products p
+      WHERE ${categoryScope}
+      GROUP BY 1
+    `, categoryValues);
+    const classificationCounts = new Map();
+    for (const row of classificationRows) {
+      const classification = publicClassificationFromRows(row);
+      const count = Number(row.count ?? 0);
+      if (!classification || !Number.isSafeInteger(count) || count < 1) continue;
+      const existing = classificationCounts.get(classification.id);
+      if (existing) existing.count += count;
+      else classificationCounts.set(classification.id, { ...classification, count });
+    }
+    const classificationOrder = ["classification:inspiracion", "classification:original"];
+    const classifications = [...classificationCounts.values()]
+      .sort((a, b) => classificationOrder.indexOf(a.id) - classificationOrder.indexOf(b.id));
+    const selectedClassification = classifications.find(item => item.id === classificationFilter)?.id ?? "";
+
     const segmentRows = await this.queryAll(`
       SELECT
         COALESCE(p.attributes_json::jsonb ->> 'classification', '') AS classification,
@@ -424,6 +497,14 @@ export class PostgresCatalogRepository {
 
     let where = categoryScope;
     const values = [...categoryValues];
+    if (selectedProductType) {
+      where += " AND p.template_category_id = ?";
+      values.push(selectedProductType);
+    }
+    if (selectedClassification) {
+      where += " AND " + PUBLIC_CLASSIFICATION_SQL + " = ?";
+      values.push(selectedClassification);
+    }
     if (selectedSegment) {
       where += " AND " + PUBLIC_SEGMENT_SQL + " = ?";
       values.push(selectedSegment);
@@ -512,6 +593,10 @@ export class PostgresCatalogRepository {
       pageSize: safePageSize,
       pages,
       categoryIds,
+      productTypes,
+      selectedProductType,
+      classifications,
+      selectedClassification,
       segments,
       selectedSegment,
       search: query,
