@@ -364,7 +364,7 @@ export function buildCatalogPdfHtml({
   allProducts = products,
   imageUrl,
   logoUrl = "",
-  brandName = "JB",
+  brandName = "MAISON JB",
   publicUrl = "",
   coverImageUrl = "",
   dateLabel = new Date().toLocaleDateString("es-NI", { year: "numeric", month: "long", day: "numeric" }),
