@@ -86,6 +86,7 @@ const jsonHeaders = {
   "access-control-allow-credentials": "true",
   vary: "Origin",
 };
+let departmentFixtureMode = "multiple";
 const listResponse = (page) => ({
   success: true,
   page,
@@ -93,6 +94,9 @@ const listResponse = (page) => ({
   total: products.length,
   products: page === 1 ? products.slice(0, 2) : products.slice(2),
   categories: [category],
+  departments: departmentFixtureMode === "single"
+    ? [{ id: "beauty", label: "BEAUTY" }]
+    : [{ id: "beauty", label: "BEAUTY" }, { id: "fashion", label: "FASHION" }],
   segments: [{ id: collection.id, label: "Árabes", count: products.length }],
   productTypes: [{ id: "perfumes", label: "Perfumes / Fragancias", count: products.length }],
   collections: [collection],
@@ -203,6 +207,38 @@ try {
   await page.goto(target.href, { waitUntil: "domcontentloaded", timeout: 30000 });
   await page.locator("#catalog-count").waitFor({ state: "visible", timeout: 20000 });
   await page.waitForFunction(() => document.querySelectorAll("#product-grid [data-product]").length === 2, null, { timeout: 15000 });
+  await page.waitForFunction(() => {
+    const nav = document.querySelector("#department-navigation");
+    return nav && !nav.hidden && nav.querySelectorAll(".department-nav-link").length === 3;
+  }, null, { timeout: 10000 });
+  check(
+    await page.locator("#department-navigation").evaluate(node => !node.hidden && node.querySelectorAll(".department-nav-link").length === 3),
+    "Department navigation is visible when multiple published departments are available",
+  );
+
+  departmentFixtureMode = "single";
+  await page.reload({ waitUntil: "domcontentloaded", timeout: 30000 });
+  await page.locator("#catalog-count").waitFor({ state: "visible", timeout: 20000 });
+  await page.waitForFunction(() => {
+    const nav = document.querySelector("#department-navigation");
+    return nav && nav.hidden && nav.children.length === 0;
+  }, null, { timeout: 10000 });
+  check(
+    await page.locator("#department-navigation").evaluate(node => node.hidden && node.children.length === 0),
+    "Department navigation is hidden and cleared when only one published department is available",
+  );
+
+  departmentFixtureMode = "multiple";
+  await page.reload({ waitUntil: "domcontentloaded", timeout: 30000 });
+  await page.locator("#catalog-count").waitFor({ state: "visible", timeout: 20000 });
+  await page.waitForFunction(() => {
+    const nav = document.querySelector("#department-navigation");
+    return nav && !nav.hidden && nav.querySelectorAll(".department-nav-link").length === 3;
+  }, null, { timeout: 10000 });
+  check(
+    await page.locator("#department-navigation").evaluate(node => !node.hidden && node.querySelectorAll(".department-nav-link").length === 3),
+    "Department navigation returns when a second published department becomes available",
+  );
 
   const responsiveFilterMatrix = [];
   for (const viewport of [
