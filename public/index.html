@@ -28,10 +28,10 @@
   <link rel="stylesheet" href="./assets/catalog-commercial.css?v=20261208-persisted-orders-v1">
   <link rel="stylesheet" href="./assets/catalog-conversion.css?v=20261204-visual-merchandising-v1">
   <link rel="stylesheet" href="./assets/catalog-mobile-performance.css?v=20261204-mobile-performance-v1">
-  <link rel="stylesheet" href="./assets/catalog-visual-polish.css?v=20261210-block16-departments-v1">
+  <link rel="stylesheet" href="./assets/catalog-visual-polish.css?v=20261210-dynamic-commercial-facets-v1">
   <link rel="stylesheet" href="./assets/customer-account.css?v=20261209-customer-accounts-v1">
   <script src="./assets/runtime-config.js"></script>
-  <script type="module" src="./assets/store.js?v=20261210-block16-departments-v1"></script>
+  <script type="module" src="./assets/store.js?v=20261210-dynamic-commercial-facets-v1"></script>
   <script type="module" src="./assets/jb-analytics.js?v=20261206-jb-analytics-g1-g2-v1"></script>
 </head>
 <body data-storefront-template="classic" data-storefront-campaign="none">
@@ -53,14 +53,6 @@
       <div class="section-heading catalog-section-heading"><h2 data-brand-catalog-title>Catálogo</h2><p id="catalog-count" class="muted" aria-live="polite">Cargando productos…</p></div>
       <div class="catalog-tools">
         <label class="search-wrap"><span aria-hidden="true">⌕</span><input id="search" type="search" maxlength="100" placeholder="Buscar productos" aria-label="Buscar productos"></label>
-        <label id="segment-filter-wrap" class="filter-select-wrap" hidden>
-          <span class="sr-only">Tipo</span>
-          <select id="segment-filter" aria-label="Filtrar por tipo"><option value="">Todos los tipos</option></select>
-        </label>
-        <label id="category-filter-wrap" class="filter-select-wrap" hidden>
-          <span class="sr-only">Categoría</span>
-          <select id="category-filter" aria-label="Filtrar por categoría"><option value="">Todas las categorías</option></select>
-        </label>
         <label id="availability-filter-wrap" class="filter-select-wrap">
           <span class="sr-only">Disponibilidad</span>
           <select id="availability-filter" aria-label="Filtrar por disponibilidad">
@@ -75,7 +67,9 @@
       </div>
       <p id="catalog-commercial-status" class="catalog-commercial-status" role="status" aria-live="polite"></p>
       <nav id="department-navigation" class="department-navigation" aria-label="Departamentos comerciales" hidden></nav>
-      <nav id="collection-navigation" class="collection-navigation" aria-label="Colecciones del catálogo" hidden></nav>
+      <nav id="product-type-navigation" class="catalog-facet-navigation product-type-navigation" aria-label="Filtrar por tipo de producto" hidden></nav>
+      <nav id="classification-navigation" class="catalog-facet-navigation classification-navigation" aria-label="Filtrar por clasificación comercial" hidden></nav>
+      <nav id="collection-navigation" class="collection-navigation" aria-label="Colecciones curadas" hidden></nav>
       <div id="catalog-status" class="status-line" role="status"></div>
       <div id="product-grid" class="product-grid"></div>
       <div class="pagination"><button id="previous-page" class="button button-outline" disabled>Anterior</button><span id="page-label" class="muted">Página 1</span><button id="next-page" class="button button-outline" disabled>Siguiente</button></div>
