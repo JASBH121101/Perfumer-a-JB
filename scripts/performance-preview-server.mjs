@@ -89,9 +89,9 @@ const adminBootstrap = {
   categories: [
     { id: "qa-category-perfumes", name: "Perfumes", slug: "perfumes", templateId: "perfumes", departmentId: "beauty", isActive: false, sortOrder: 0 },
     { id: "qa-category-body-mist", name: "Body mist", slug: "body-mist", templateId: "body-mist", departmentId: "beauty", isActive: true, sortOrder: 1 },
-    { id: "qa-category-sets", name: "Sets", slug: "sets", isActive: false, sortOrder: 2 },
-    { id: "qa-category-decants", name: "Decants", slug: "decants", isActive: false, sortOrder: 3 },
-    { id: "qa-category-perfume-fragancia", name: "Perfume/Fragancia", slug: "perfume-fragancia", isActive: true, sortOrder: 4 }
+    { id: "qa-category-sets", name: "Sets", slug: "sets", templateId: "sets", departmentId: "beauty", isActive: false, sortOrder: 2 },
+    { id: "qa-category-decants", name: "Decants", slug: "decants", templateId: "decants", departmentId: "beauty", isActive: false, sortOrder: 3 },
+    { id: "qa-category-perfume-fragancia", name: "Perfume/Fragancia", slug: "perfume-fragancia", templateId: "perfumes", departmentId: "beauty", isActive: true, sortOrder: 4 }
   ],
   currencies: [
     { code: "NIO", name: "Córdoba nicaragüense", symbol: "C$", enabled: true },
