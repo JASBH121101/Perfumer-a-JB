@@ -2,6 +2,24 @@
 
 Aplicación de catálogo público y administración privada para MAISON JB. El nombre técnico histórico del repositorio se conserva para evitar romper integraciones existentes. Este repositorio es independiente de `ERP-Perfume`: no contiene módulos de ventas, compras, contabilidad, nómina ni funciones de ERP.
 
+## CHECKPOINT VIGENTE — BLOQUE 16 — NAVEGACIÓN Y COLECCIONES MAISON JB — 2026-12-10 (UTC)
+
+- **Estado:** IMPLEMENTACIÓN EN RAMA DE TRABAJO; certificación, merge y publicación todavía pendientes.
+- **Base:** `main` en `cecef8297f156975781809703a51a51a627cb757` (Bloque 15 fusionado y certificado).
+- **Rama:** `feature/maison-jb-block-16-departments-collections`.
+- **HEAD de código antes de este checkpoint:** `5f8ba0a561ca65c17ae91ebaa1df600326b42995`.
+- **Alcance funcional:** navegación pública por BEAUTY/FASHION/LIFESTYLE, selección de departamento persistente en URL e historial, filtros de categorías/familias compatibles, y colecciones curadas creadas/editadas/eliminadas desde Admin.
+- **Colecciones curadas:** se guardan en el JSON existente de configuración `storefront`; cada colección admite 1–48 productos, y el sistema permite referencias cruzadas entre departamentos sin duplicar fichas. La lista pública solo expone ID y nombre de la colección, nunca los IDs internos de sus productos.
+- **Controles de dominio:** hasta 12 colecciones; IDs normalizados y únicos; productos existentes validados al guardar; filtro SQL parametrizado por categoría de departamento y por IDs de los productos de la colección. Los filtros se intersectan cuando se solicitan juntos.
+- **UX y caché:** navegación responsive con landmarks accesibles; formulario Admin con selección múltiple, edición y eliminación sin borrar productos; assets versionados para evitar contenido obsoleto.
+- **Pruebas incorporadas:** normalización y límites de colecciones, rutas compartibles/historial por departamento, proyección pública sin IDs internos, validación de referencias de productos y contratos de UI/API/SQL. La ejecución integral de Node/JB Expert QA/Chromium sigue pendiente.
+- **Criterios para cerrar:** (1) departamentos solo disponibles cuando tengan categorías/productos públicos; (2) filtros por departamento y categoría/familia combinables; (3) rutas directas y Atrás/Adelante conservan departamento/colección; (4) colecciones curadas cruzan departamentos y no duplican productos; (5) Admin puede crear, editar y eliminar colecciones y rechaza referencias inexistentes; (6) el catálogo público no filtra productos borrador/inactivos ni expone IDs privados; (7) responsive, accesibilidad, contratos, PDF y build sin errores.
+- **Guardrails:** no se crean nuevas migraciones para colecciones; no se aplicó a Neon la migración existente `0034_catalog_category_departments.sql`; no hubo escrituras en Neon/R2, cambios de secretos/bindings ni despliegues Pages/Worker.
+- **Secuencia acordada:** terminar implementación y certificación integral → fusionar a `main` → resolver/aplicar la migración 0034 con autorización expresa antes de activar el Worker → publicar Pages/Worker y verificar el catálogo web y el PDF principal con la identidad MAISON JB y el SVG.
+ 
+---
+
+
 ## CHECKPOINT FINAL — BLOQUE 15 FUSIONADO Y RECERTIFICADO — 2026-12-10 (UTC)
 
 - **Estado:** BLOQUE 15 COMPLETADO, FUSIONADO EN `main` Y RECERTIFICADO POST-MERGE.
@@ -20,7 +38,7 @@ Aplicación de catálogo público y administración privada para MAISON JB. El n
 ## CHECKPOINT DE CONTINUIDAD — AUDITORÍA DE MAIN — 2026-12-10 (UTC)
 
 **Base verificada:** `main` en `cecef8297f156975781809703a51a51a627cb757` (merge commit del Bloque 15).  
-**Rama de trabajo abierta para el siguiente bloque:** ninguna. El Bloque 15 ya está fusionado; el Bloque 16 aún no se ha iniciado.  
+**Rama de trabajo abierta:** `feature/maison-jb-block-16-departments-collections` (Bloque 16).
 **Este checkpoint es el estado vigente del proyecto; los registros fechados más abajo se conservan como historial y no sustituyen este resumen.**
 
 ### Estado real de los bloques
@@ -61,7 +79,7 @@ No se cerraron PR, no se borraron ramas, no se fusionó código ni se cambió co
 
 **Fuera de alcance inicial:** carrito, pedidos, pagos, reservas, logística, cambios en inventario real, publicación de Pages/Worker, cambios de secretos/bindings y servicios con costo.
 
-**Estado del Bloque 15:** COMPLETADO, FUSIONADO EN MAIN Y RECERTIFICADO POST-MERGE. Ver CHECKPOINT FINAL al inicio del README. Rama `feature/maison-jb-block-15-category-foundation`, PR #256, basada en `main` `eb44d96fd08ea74ee2689d0d94658e8c9242e9f4`. El contrato, migración `0034`, persistencia, Admin y proyección pública están implementados. En JB Expert QA run `48470977895`, contratos/migración, Worker dry-run, auditoría estática, comparación Chromium, GET-only, responsive catálogo/Admin, matriz responsive, navegación fija, PWA/offline, configuración sintética, auditoría funcional móvil Admin y matriz visual de plantillas/campañas terminaron SUCCESS. El step 26 falló únicamente por una aserción Playwright ambigua: `getByText("FASHION")` encontraba tanto la etiqueta visible como la opción del selector. Se corrigió para consultar `small.muted`, que es la etiqueta de departamento renderizada en la fila. La nueva ejecución debe validar esta corrección. La migración no se ha aplicado a Neon; PR sin merge y sin despliegue.
+**Estado del Bloque 15:** COMPLETADO, fusionado en `main` mediante PR #256 y recertificado post-merge. La ejecución vigente y los identificadores de los workflows constan en el checkpoint final al inicio de este README; los registros anteriores de esta sección son históricos.
 
 **Siguiente etapa prevista (Bloque 16):** navegación pública agrupada por BEAUTY/FASHION/LIFESTYLE y gestión de colecciones curadas que puedan cruzar departamentos sin duplicar productos. No se implementa dentro del Bloque 15.
 
