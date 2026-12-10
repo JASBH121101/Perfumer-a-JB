@@ -50,7 +50,7 @@ function slugifyCatalogSegment(value) {
 function publicProductTypeFromRows(row) {
   const type = String(row?.product_type ?? "").trim();
   if (!type) return null;
-  const normalized = normalizeCatalogText(type).replace(/[\\s-]+/gu, "_");
+  const normalized = normalizeCatalogText(type).replace(/[\s-]+/gu, "_");
   if (["perfume", "fragrance", "traditional_attar", "concentrated_perfume_oil",
     "attar_labelled_perfume_oil", "attar_oil", "travel_spray", "manufacturer_sample"].includes(normalized)) {
     return { id: "perfumes", label: "Perfumes / Fragancias" };
