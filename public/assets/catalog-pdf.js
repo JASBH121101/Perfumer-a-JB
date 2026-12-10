@@ -364,7 +364,7 @@ export function buildCatalogPdfHtml({
   allProducts = products,
   imageUrl,
   logoUrl = "",
-  brandName = "JB",
+  brandName = "MAISON JB",
   publicUrl = "",
   coverImageUrl = "",
   dateLabel = new Date().toLocaleDateString("es-NI", { year: "numeric", month: "long", day: "numeric" }),
@@ -400,7 +400,7 @@ export function buildCatalogPdfHtml({
   const standardSections = renderGroups(standardProducts);
   const inspirationSections = inspirationProducts.length
     ? '<section class="inspiration-collection' + (standardProducts.length ? ' starts-new-page' : '') + '">' +
-      '<h2 class="collection-title">Esencias de Inspiración JB</h2>' +
+      '<h2 class="collection-title">Esencias de Inspiración MAISON JB</h2>' +
       '<p class="collection-intro">' + inspirationProducts.length + ' fragancias de inspiración disponibles en el catálogo.</p>' +
       renderGroups(inspirationProducts) + "</section>"
     : "";
