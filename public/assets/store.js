@@ -162,9 +162,9 @@ function updateAdvisorFabObstruction() {
   // including the availability filter, at any viewport size.
   const catalogueControls = [
     "#search",
-    "#segment-filter-wrap",
-    "#category-filter-wrap",
     "#availability-filter-wrap",
+    "#product-type-filter-group",
+    "#classification-filter-group",
   ].map($).filter(Boolean);
   const obstructionTargets = [
     ...document.querySelectorAll(".product-open"),
@@ -273,47 +273,21 @@ function renderProducts(products) {
   scheduleAdvisorFabObstructionCheck();
 }
 function renderCategories(categories) {
+  // Legacy category URLs remain readable, but product discovery now uses the
+  // dedicated product-template facet instead of a second category selector.
   const select = $("#category-filter");
   const wrapper = $("#category-filter-wrap");
-  if (!select) return;
-  const current = state.category;
-  const visible = categories.length > 1;
-  if (wrapper) wrapper.hidden = !visible;
-  else select.hidden = !visible;
-  if (!visible) {
-    state.category = "";
-    select.innerHTML = '<option value="">Todas las categorías</option>';
-    select.value = "";
-    return;
-  }
-  const isCurrentAvailable = categories.some(item => item.slug === current || item.id === current);
-  state.category = isCurrentAvailable ? current : "";
-  select.innerHTML = '<option value="">Todas las categorías</option>' + categories.map(item => `<option value="${escapeHtml(item.slug)}">${escapeHtml(getCatalogCategoryLabel(item.name || item.slug))}</option>`).join("");
-  select.value = state.category;
+  if (wrapper) wrapper.hidden = true;
+  if (select) select.hidden = true;
 }
 
 function renderSegments(segments) {
+  // Retain the legacy query parameter for old shared links, but do not render
+  // the old mixed "Todos los tipos" select beside the new two-axis controls.
   const select = $("#segment-filter");
   const wrapper = $("#segment-filter-wrap");
-  if (!select) return;
-  const options = Array.isArray(segments) ? segments : [];
-  if (wrapper) wrapper.hidden = options.length === 0;
-  else select.hidden = options.length === 0;
-  const current = state.segment;
-  const isCurrentAvailable = options.some(item => item.id === current);
-  state.segment = isCurrentAvailable ? current : "";
-  const fragment = document.createDocumentFragment();
-  fragment.append(new Option("Todos los tipos", ""));
-  for (const item of options) {
-    if (!item || item.id === null || item.id === undefined) continue;
-    const id = String(item.id);
-    const count = Number(item.count);
-    const label = getCatalogCategoryLabel(item.label ?? "") || String(item.label ?? "");
-    const suffix = Number.isFinite(count) && count > 0 ? " (" + count + ")" : "";
-    fragment.append(new Option(label + suffix, id));
-  }
-  select.replaceChildren(fragment);
-  select.value = state.segment;
+  if (wrapper) wrapper.hidden = true;
+  if (select) select.hidden = true;
 }
 
 function renderDepartmentNavigation(departments) {
@@ -322,7 +296,9 @@ function renderDepartmentNavigation(departments) {
   const items = Array.isArray(departments)
     ? departments.filter(item => item && ["beauty", "fashion", "lifestyle"].includes(item.id))
     : [];
-  nav.hidden = items.length === 0;
+  // A lone department is not a useful choice and must not create a duplicate
+  // "Todos" row above the product facets.
+  nav.hidden = items.length <= 1;
   const fragment = document.createDocumentFragment();
   const addLink = (label, id, selected) => {
     const button = document.createElement("button");
@@ -345,6 +321,61 @@ function renderDepartmentNavigation(departments) {
   addLink("Todos", "", !state.department);
   for (const item of items) addLink(item.label || item.name || item.code || item.id.toUpperCase(), item.id, item.id === state.department);
   nav.replaceChildren(fragment);
+}
+
+function renderCatalogFacetNavigation({ items, groupSelector, navSelector, stateKey, dataKey }) {
+  const group = $(groupSelector);
+  const nav = $(navSelector);
+  if (!group || !nav) return;
+  const options = Array.isArray(items)
+    ? items.filter(item => item && typeof item.id === "string" && item.id && Number(item.count) > 0)
+    : [];
+  group.hidden = options.length === 0;
+  const fragment = document.createDocumentFragment();
+  const addChoice = (label, id, selected) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "catalog-facet-link" + (selected ? " is-active" : "");
+    button.dataset[dataKey] = id;
+    button.setAttribute("aria-pressed", selected ? "true" : "false");
+    button.textContent = label;
+    button.addEventListener("click", () => {
+      state[stateKey] = state[stateKey] === id ? "" : id;
+      state.segment = "";
+      state.collection = "";
+      state.page = 1;
+      syncCatalogUrl({ push: true });
+      void loadCatalogImmediately();
+    });
+    fragment.append(button);
+  };
+  if (options.length > 1) {
+    addChoice("Todos", "", !state[stateKey]);
+  }
+  for (const item of options) {
+    addChoice(String(item.label), String(item.id), String(item.id) === String(state[stateKey] || ""));
+  }
+  nav.replaceChildren(fragment);
+}
+
+function renderProductTypeNavigation(items) {
+  renderCatalogFacetNavigation({
+    items,
+    groupSelector: "#product-type-filter-group",
+    navSelector: "#product-type-navigation",
+    stateKey: "productType",
+    dataKey: "productType",
+  });
+}
+
+function renderClassificationNavigation(items) {
+  renderCatalogFacetNavigation({
+    items,
+    groupSelector: "#classification-filter-group",
+    navSelector: "#classification-navigation",
+    stateKey: "classification",
+    dataKey: "classification",
+  });
 }
 
 function renderCollectionNavigation(collections) {
@@ -394,7 +425,7 @@ function renderCollectionNavigation(collections) {
     fragment.append(button);
   };
 
-  addLink("Todos", "", !activeCollection);
+  if (items.length > 1) addLink("Todas las colecciones", "", !activeCollection);
   for (const item of items) {
     const label = getCatalogCategoryLabel(String(item.name).trim());
     if (!label) continue;
@@ -436,6 +467,8 @@ async function loadCatalog({ preserveHistoryScroll = false } = {}) {
   if (state.query) params.set("q", state.query);
   if (state.category) params.set("category", state.category);
   if (state.segment) params.set("segment", state.segment);
+  if (state.productType) params.set("productType", state.productType);
+  if (state.classification) params.set("classification", state.classification);
   if (state.department) params.set("department", state.department);
   if (state.collection.startsWith("curated:")) params.set("collection", state.collection);
   if (state.availability) params.set("availability", state.availability);
@@ -449,6 +482,8 @@ async function loadCatalog({ preserveHistoryScroll = false } = {}) {
     renderDepartmentNavigation(data.departments || []);
     renderCategories(data.categories || []);
     renderSegments(data.segments || []);
+    renderProductTypeNavigation(data.productTypes || []);
+    renderClassificationNavigation(data.classifications || []);
     renderCollectionNavigation(data.collections || []);
     scheduleAdvisorFabObstructionCheck();
     catalogCommercialUi.setContacts(data.contacts || []);
@@ -466,6 +501,8 @@ async function loadCatalog({ preserveHistoryScroll = false } = {}) {
     $("#product-grid").innerHTML = "";
     renderDepartmentNavigation([]);
     renderSegments([]);
+    renderProductTypeNavigation([]);
+    renderClassificationNavigation([]);
     renderCollectionNavigation([]);
     $("#catalog-status").textContent = error.message + " El backend todavía debe conectarse para mostrar el catálogo.";
     $("#catalog-count").textContent = "Catálogo no disponible";
