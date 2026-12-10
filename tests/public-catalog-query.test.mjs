@@ -27,6 +27,12 @@ class QueryDatabase {
         if (sql.includes("SELECT DISTINCT p.catalog_category_id")) {
           return { success: true, results: [{ id: "category-perfumes" }] };
         }
+        if (sql.includes("AS product_type")) {
+          return { success: true, results: [
+            { product_type: "perfumes", count: 6 },
+            { product_type: "body-mist", count: 2 },
+          ] };
+        }
         if (sql.includes("AS classification")) {
           return { success: true, results: [
             { classification: "Inspiración", commercial_family: "", count: 4 },
@@ -79,6 +85,16 @@ test("Postgres public catalog applies search, facets, ordering and pagination in
     { id: "classification:original", label: "Originales", count: 2 },
   ]);
   assert.equal(result.selectedSegment, "classification:inspiracion");
+  assert.deepEqual(result.productTypes, [
+    { id: "perfumes", count: 6 },
+    { id: "body-mist", count: 2 },
+  ]);
+  assert.deepEqual(result.classifications, [
+    { id: "classification:inspiracion", label: "Inspiraciones", count: 4 },
+    { id: "classification:original", label: "Originales", count: 2 },
+  ]);
+  assert.equal(result.selectedProductType, "");
+  assert.equal(result.selectedClassification, "");
 
   const countCall = database.calls.find(call => call.kind === "first" && call.sql.includes("COUNT(*)"));
   assert.ok(countCall.sql.includes("catalog_category_id = ?"));
@@ -100,6 +116,24 @@ test("Postgres public catalog applies search, facets, ordering and pagination in
   assert.deepEqual(pageCall.values.slice(-2), [12, 12]);
   assert.equal(database.calls.some(call =>
     call.kind === "all" && call.sql.trim() === "SELECT * FROM products"), false);
+});
+
+test("Postgres public catalog combines product type and commercial classification filters", async () => {
+  const database = new QueryDatabase();
+  const repository = new PostgresCatalogRepository(database);
+  const result = await repository.getPublicCatalogPage({
+    filters: {
+      productType: "perfumes",
+      classification: "classification:inspiracion",
+    },
+    pageSize: 12,
+  });
+  assert.equal(result.selectedProductType, "perfumes");
+  assert.equal(result.selectedClassification, "classification:inspiracion");
+  const countCall = database.calls.find(call => call.kind === "first" && call.sql.includes("COUNT(*)"));
+  assert.match(countCall.sql, /p\.template_category_id = \?/u);
+  assert.match(countCall.sql, /classification.*classification:inspiracion/u);
+  assert.deepEqual(countCall.values, ["perfumes", "classification:inspiracion"]);
 });
 
 test("Postgres catalogue search escapes SQL LIKE wildcards as literal text", async () => {
