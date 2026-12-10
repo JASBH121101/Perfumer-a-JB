@@ -923,3 +923,12 @@ La certificación ejecutada usó JB Expert QA/Playwright con Chromium en preview
 - No se modificó el contenido de `main` más allá de los merges y este checkpoint documental.
 - Los Bloques 10–14 están integrados y certificados; las migraciones requeridas están aplicadas; el Worker nuevo está desplegado y validado.
 - **Cierre de Pages pendiente de confirmación de Cloudflare.** No declarar la tienda completamente publicada hasta verificar el deployment de producción y volver a apagar los disparadores automáticos.
+
+### ACTUALIZACIÓN FINAL — Pages publicado y comprobado — 2026-12-10 01:03 UTC
+
+- Deployment de producción Cloudflare Pages: `9fe5f649-46d7-4989-a567-5b8526b307b7`; URL específica `https://9fe5f649.perfumeria-jb.pages.dev`; estado final **SUCCESS**; commit de origen `aec1d1ab42ad1ad8128829b54854d7fa790dd9c5`.
+- Smoke de Pages [48445102499](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48445102499): **SUCCESS** para el dominio de producción `https://perfumeria-jb.pages.dev/` y el deployment específico. Ambos devolvieron HTTP 200, el HTML y los recursos estáticos cargaron, el runtime config apuntó al Worker correcto, `/health` indicó Neon conectado y el catálogo devolvió 4 productos.
+- Smoke del Worker [48444742575](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48444742575): **SUCCESS** para ambos orígenes; fichas de producto y controles de sesión verificados.
+- La configuración de Pages quedó con `deployments_enabled=false`, `production_deployments_enabled=false` y `preview_deployment_setting=none`. Los próximos cambios requieren publicación explícita.
+- **Estado de entrega:** Bloques 10–14 fusionados en `main`; migraciones aplicadas; Worker publicado y validado; Pages publicado y validado. La tienda pública ya sirve esta versión.
+- **Única discrepancia pendiente:** la lista de secretos del Worker de producción no incluye `BACKUP_ENCRYPTION_KEY`, aunque el propietario indicó que ya la había configurado. No se modificó ni rotó ningún secreto. Antes de generar/restaurar snapshots cifrados, verificar que la clave existente esté enlazada al Worker exacto `perfumeria-jb-stage`; las rutas de respaldo permanecen fail-closed mientras el binding no exista.
