@@ -122,11 +122,11 @@ Ver `docs/fragrance-advisor.md` para arquitectura y limitaciones.
 
 ### Objetivo general
 
-Evolucionar gradualmente el storefront especializado en perfumería hacia una tienda de múltiples categorías y marcas. JB se conserva como emblema provisional; el nombre comercial definitivo todavía no ha sido elegido.
+Evolucionar gradualmente el storefront especializado en perfumería hacia una tienda de múltiples categorías y marcas. La identidad comercial aprobada es **MAISON JB**, con el monograma JB como emblema.
 
-**Dirección visual aprobada:** lujo oscuro, con carbón/negro, dorado champaña, blanco cálido y grises cálidos. El lujo debe lograrse mediante tipografía, fotografía, jerarquía y espacios; evitar efectos dorados excesivos.
+**Dirección visual aprobada:** borgoña `#5A0D1C`, oro `#D4AF37`, marfil `#F6F2E9` y carbón `#1E1E1E`. Mantener una estética premium, limpia y elegante; evitar degradados o efectos 3D en el logotipo.
 
-**Mensaje comercial aprobado como propuesta de identidad:** “Calidad, elegancia y selección”.
+**Eslogan aprobado:** “Tu estilo, tu esencia.”
 
 ### Reglas comerciales y operativas v1.0 — aprobadas
 
@@ -942,6 +942,7 @@ La certificación ejecutada usó JB Expert QA/Playwright con Chromium en preview
 ## CHECKPOINT — MAISON JB + FICHA DE PRODUCTO (10 diciembre 2026)
 
 **Rama:** `feature/maison-jb-brand-and-detail-skeleton`  
+**PR:** [#255](https://github.com/JASBH121101/Perfumer-a-JB/pull/255) (borrador).  
 **Base:** `main` (sin modificaciones directas).  
 **Estado:** implementación parcial; certificación pendiente. No fusionado ni desplegado.
 
