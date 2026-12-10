@@ -1,0 +1,1 @@
+Run live post-deploy smoke checks after the product template schema dependency was applied.
