@@ -273,6 +273,10 @@ export function buildPublicCatalog({
   const requestedPage = Number.isInteger(Number(filters.page)) && Number(filters.page) > 0 ? Number(filters.page) : 1;
   const normalizedQuery = normalizeText(query);
 
+  const segmentByProductId = new Map(products.map(product => [
+    String(product?.id ?? ""),
+    publicCommercialSegment(product),
+  ]));
   const projected = products
     .map(product => publicProduct(product, { categories, fieldDefinitions, photosEnabled, locale, productTemplates }))
     .filter(Boolean);
@@ -301,7 +305,7 @@ export function buildPublicCatalog({
   // and products outside the selected category never create public options.
   const segmentCounts = new Map();
   for (const product of categoryProducts) {
-    const segment = publicCommercialSegment(product);
+    const segment = segmentByProductId.get(String(product.id));
     if (!segment) continue;
     const existing = segmentCounts.get(segment.id);
     if (existing) existing.count += 1;
@@ -326,7 +330,7 @@ export function buildPublicCatalog({
   const selectedProductType = productTypeLookup?.id ?? "";
 
   const searchable = categoryProducts.filter(product => {
-    if (selectedSegment && publicCommercialSegment(product)?.id !== selectedSegment) return false;
+    if (selectedSegment && segmentByProductId.get(String(product.id))?.id !== selectedSegment) return false;
     if (selectedProductType && publicProductType(product)?.id !== selectedProductType) return false;
     if (availabilityFilter && product.availability !== availabilityFilter) return false;
     if (!normalizedQuery) return true;
