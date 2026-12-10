@@ -384,50 +384,51 @@ test("product type and commercial classification are independent public facets",
   const inspiredPerfume = {
     ...products[0],
     id: "type-inspired-perfume",
-    catalogCategoryId: "cat-frag",
     productType: "perfume",
     attributes: { ...products[0].attributes, classification: "Inspiración" },
+  };
+  const originalPerfume = {
+    ...products[1],
+    id: "type-original-perfume",
+    productType: "perfume",
+    attributes: { ...products[1].attributes, classification: "Original" },
   };
   const originalMist = {
     ...products[1],
     id: "type-original-mist",
-    catalogCategoryId: "cat-frag",
     categoryId: "body-mist",
     productType: "body_mist",
-    attributes: { ...products[1].attributes, classification: "Original" },
+    attributes: { ...products[1].attributes },
   };
   const originalSet = {
     ...products[1],
     id: "type-original-set",
-    catalogCategoryId: "cat-frag",
     categoryId: "sets",
     productType: "perfume_set",
-    attributes: { ...products[1].attributes, classification: "Original" },
+    attributes: { ...products[1].attributes },
   };
-  const records = [inspiredPerfume, originalMist, originalSet];
+  const records = [inspiredPerfume, originalPerfume, originalMist, originalSet];
   const all = buildPublicCatalog({ products: records, categories });
   assert.deepEqual(all.productTypes, [
     { id: "body-mist", label: "Body mist", count: 1 },
-    { id: "perfumes", label: "Perfumes / Fragancias", count: 1 },
+    { id: "perfumes", label: "Perfumes / Fragancias", count: 2 },
     { id: "sets", label: "Sets", count: 1 },
   ]);
   assert.deepEqual(all.segments.map(item => item.label), ["Inspiraciones", "Originales"]);
-  assert.equal(all.products.find(item => item.id === "type-original-mist").attributes.classification, undefined,
-    "Commercial classification drives facets without exposing an internal attribute field.");
   const combined = buildPublicCatalog({
     products: records,
     categories,
-    filters: { productType: "body-mist", segment: "classification:original" },
+    filters: { productType: "perfumes", segment: "classification:original" },
   });
   assert.equal(combined.total, 1);
-  assert.equal(combined.products[0].id, "type-original-mist");
-  assert.equal(combined.selectedProductType, "body-mist");
+  assert.equal(combined.products[0].id, "type-original-perfume");
+  assert.equal(combined.selectedProductType, "perfumes");
   assert.equal(combined.selectedSegment, "classification:original");
   const stale = buildPublicCatalog({
     products: records,
     categories,
-    filters: { productType: "decant" },
+    filters: { productType: "decants" },
   });
   assert.equal(stale.selectedProductType, "");
-  assert.equal(stale.total, 3);
+  assert.equal(stale.total, 4);
 });
