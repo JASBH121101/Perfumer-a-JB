@@ -4,8 +4,6 @@
  */
 import { calculateInventoryRotationMetrics } from "../domain/inventory-rotation.mjs";
 import { calculateInventoryReplenishment } from "../domain/inventory-replenishment.mjs";
-import { normalizeCatalogDepartmentId } from "../domain/catalog-departments.mjs";
-import { asBoolean } from "./postgres-catalog-mappers.mjs";
 
 export async function getInventoryIntelligence({ from = null, lowStockThreshold = 3 } = {}) {
   const start = from || new Date(new Date(this.clock()).getTime() - 30 * 86400000).toISOString().slice(0, 10);
