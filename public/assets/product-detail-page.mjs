@@ -36,6 +36,18 @@ export function initializeProductDetailPage(dependencies) {
     customerAccountUi = null,
   } = dependencies;
 
+  let activeRenderRequest = 0;
+
+  function renderSkeleton() {
+    const detail = $("#product-detail");
+    if (!detail) return;
+    detail.setAttribute("aria-busy", "true");
+    detail.innerHTML = '<div class="product-detail-skeleton" role="status" aria-live="polite" aria-label="Cargando producto">' +
+      '<div class="product-detail-skeleton__media"></div>' +
+      '<div class="product-detail-skeleton__copy"><span></span><span></span><span></span><span></span><span></span></div>' +
+      '</div>';
+  }
+
   function whatsappCarrier(contact) {
     const label = String(contact?.label ?? "").normalize("NFD")
       .replace(/[\u0300-\u036f]/gu, "").toLocaleLowerCase("es");
@@ -97,8 +109,11 @@ export function initializeProductDetailPage(dependencies) {
   }
 
   async function render(slug) {
+    const requestId = ++activeRenderRequest;
+    renderSkeleton();
     try {
       const data = await request("/api/catalog/" + encodeURIComponent(slug) + "?locale=es");
+      if (requestId !== activeRenderRequest) return;
       const product = data.product;
       dispatchAnalyticsEvent({ type: "product_view", productId: product.id });
       const productAttributes = product.attributes || {};
@@ -189,6 +204,7 @@ export function initializeProductDetailPage(dependencies) {
           '</section>' +
         '</div>' + relatedMarkup;
 
+      $("#product-detail")?.setAttribute("aria-busy", "false");
       void customerAccountUi?.mountProduct(product, $("#product-detail"));
       $("#add-product-to-order")?.addEventListener("click", () => onAddToOrder(product));
       $("#share-product-link")?.addEventListener("click", () => {
@@ -227,8 +243,12 @@ export function initializeProductDetailPage(dependencies) {
       });
       frameProductImages($("#product-detail"));
     } catch (error) {
+      if (requestId !== activeRenderRequest) return;
       const detail = $("#product-detail");
-      if (detail) detail.innerHTML = '<p class="product-detail-error" role="alert">' + escapeHtml(error.message || "No se pudo cargar el producto.") + '</p>';
+      if (detail) {
+        detail.setAttribute("aria-busy", "false");
+        detail.innerHTML = '<section class="product-detail-error" role="alert"><h1>No se pudo cargar este producto</h1><p>' + escapeHtml(error.message || "Ocurrió un problema al consultar el catálogo.") + '</p><a class="button button-dark" href="/">Volver al catálogo</a></section>';
+      }
     }
   }
 
