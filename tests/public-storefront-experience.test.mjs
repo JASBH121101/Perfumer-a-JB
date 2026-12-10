@@ -410,7 +410,7 @@ test("catalogue keeps product type and commercial classification as separate acc
   assert.match(html, /id="product-type-filter" class="catalog-filter-chip-group" role="group" aria-label="Filtrar por tipo de producto"/u);
   assert.match(html, /id="segment-filter" class="catalog-filter-chip-group" role="group" aria-label="Filtrar por clasificación comercial"/u);
   assert.match(store, /function renderProductTypes\(productTypes, visibility = "auto"\)/u);
-  assert.match(store, /function renderSegments\(segments\)/u);
+  assert.match(store, /function renderSegments\(segments, visibility = "auto"\)/u);
   assert.match(store, /renderCatalogFacetButtons\(/u);
   assert.match(store, /button\.dataset\[dataAttribute\] = value/u);
   assert.match(store, /button\.setAttribute\("aria-pressed", selected \? "true" : "false"\)/u);
