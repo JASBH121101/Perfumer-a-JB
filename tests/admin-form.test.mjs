@@ -265,7 +265,13 @@ test("PDF prepares and frames loaded product photos before enabling print", () =
 
 
 test("Admin category creation can select a product template and dynamic fields support typed values", () => {
-  assert.match(adminMarkup, /id="category-template"[^>]*aria-label="Plantilla de producto"/u);
+  assert.match(adminMarkup, /id="category-template"[^>]*aria-label="Plantilla técnica de producto"/u);
+  assert.match(adminMarkup, /id="category-department"[^>]*aria-label="Departamento comercial"/u);
+  assert.match(adminMarkup, /value="beauty">BEAUTY/u);
+  assert.match(adminMarkup, /value="fashion">FASHION/u);
+  assert.match(adminMarkup, /value="lifestyle">LIFESTYLE/u);
+  assert.match(source, /departmentId=\$\("#category-department"\)\?\.value\|\|null/u);
+  assert.match(source, /departmentLabels=\{beauty:"BEAUTY",fashion:"FASHION",lifestyle:"LIFESTYLE"\}/u);
   assert.match(source, /getTemplateCategories\(data\.categories,selectedCatalogCategoryId,data\.productTemplates\)/u);
   assert.match(source, /resolveTemplateFieldTuples\(categoryId\)/u);
   assert.match(source, /resolveTemplateProductTypes\(categoryId\)/u);
