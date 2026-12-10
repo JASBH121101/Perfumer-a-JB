@@ -163,6 +163,7 @@ function updateAdvisorFabObstruction() {
   const catalogueControls = [
     "#search",
     "#segment-filter-wrap",
+    "#product-type-filter-wrap",
     "#category-filter-wrap",
     "#availability-filter-wrap",
   ].map($).filter(Boolean);
@@ -303,7 +304,7 @@ function renderSegments(segments) {
   const isCurrentAvailable = options.some(item => item.id === current);
   state.segment = isCurrentAvailable ? current : "";
   const fragment = document.createDocumentFragment();
-  fragment.append(new Option("Todos los tipos", ""));
+  fragment.append(new Option("Todas las clasificaciones", ""));
   for (const item of options) {
     if (!item || item.id === null || item.id === undefined) continue;
     const id = String(item.id);
@@ -316,13 +317,39 @@ function renderSegments(segments) {
   select.value = state.segment;
 }
 
+function renderProductTypes(productTypes) {
+  const select = $("#product-type-filter");
+  const wrapper = $("#product-type-filter-wrap");
+  if (!select) return;
+  const options = Array.isArray(productTypes) ? productTypes : [];
+  if (wrapper) wrapper.hidden = options.length === 0;
+  else select.hidden = options.length === 0;
+  const current = state.productType;
+  state.productType = options.some(item => item.id === current) ? current : "";
+  const fragment = document.createDocumentFragment();
+  fragment.append(new Option("Todos los tipos", ""));
+  for (const item of options) {
+    if (!item || item.id === null || item.id === undefined) continue;
+    const count = Number(item.count);
+    const label = getCatalogCategoryLabel(item.label ?? "") || String(item.label ?? "");
+    const suffix = Number.isFinite(count) && count > 0 ? " (" + count + ")" : "";
+    fragment.append(new Option(label + suffix, String(item.id)));
+  }
+  select.replaceChildren(fragment);
+  select.value = state.productType;
+}
+
 function renderDepartmentNavigation(departments) {
   const nav = $("#department-navigation");
   if (!nav) return;
   const items = Array.isArray(departments)
     ? departments.filter(item => item && ["beauty", "fashion", "lifestyle"].includes(item.id))
     : [];
-  nav.hidden = items.length === 0;
+  nav.hidden = items.length < 2;
+  if (items.length < 2) {
+    nav.replaceChildren();
+    return;
+  }
   const fragment = document.createDocumentFragment();
   const addLink = (label, id, selected) => {
     const button = document.createElement("button");
@@ -353,6 +380,10 @@ function renderCollectionNavigation(collections) {
   const items = Array.isArray(collections) ? collections.filter(item =>
     item && typeof item.id === "string" && typeof item.name === "string") : [];
   nav.hidden = items.length === 0;
+  if (items.length === 0) {
+    nav.replaceChildren();
+    return;
+  }
   let activeCollection = state.collection ||
     (state.segment ? state.segment : state.category ? "category:" + state.category : "");
   if (activeCollection && !items.some(item => item.id === activeCollection)) {
@@ -449,6 +480,7 @@ async function loadCatalog({ preserveHistoryScroll = false } = {}) {
     renderDepartmentNavigation(data.departments || []);
     renderCategories(data.categories || []);
     renderSegments(data.segments || []);
+    renderProductTypes(data.productTypes || []);
     renderCollectionNavigation(data.collections || []);
     scheduleAdvisorFabObstructionCheck();
     catalogCommercialUi.setContacts(data.contacts || []);
@@ -466,6 +498,7 @@ async function loadCatalog({ preserveHistoryScroll = false } = {}) {
     $("#product-grid").innerHTML = "";
     renderDepartmentNavigation([]);
     renderSegments([]);
+    renderProductTypes([]);
     renderCollectionNavigation([]);
     $("#catalog-status").textContent = error.message + " El backend todavía debe conectarse para mostrar el catálogo.";
     $("#catalog-count").textContent = "Catálogo no disponible";
