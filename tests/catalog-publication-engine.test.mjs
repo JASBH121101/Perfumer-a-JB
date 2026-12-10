@@ -105,7 +105,8 @@ test("public catalog separates product type from inspiration/original classifica
   assert.deepEqual(catalog.productTypes.map(item => item.id), ["body-mist", "perfumes"]);
   assert.deepEqual(catalog.productTypes.map(item => item.label), ["Body mist", "Fragancias/Perfumes"]);
   assert.deepEqual(catalog.classifications.map(item => item.id), ["inspiracion", "original"]);
-  assert.equal(catalog.products.find(item => item.id === "inspiration").templateCategoryId, "perfumes");
+  assert.equal("templateCategoryId" in catalog.products.find(item => item.id === "inspiration"), false,
+    "internal template identifiers must not leak in public product records");
   assert.equal(catalog.total, 3);
 
   const onlyInspirations = buildPublicCatalog({ products: [products[0]], categories });
