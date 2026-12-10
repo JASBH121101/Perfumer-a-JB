@@ -837,14 +837,27 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
           categoryId,
           getPublicSearchableKeys(categoryId, fieldDefinitions, locale, productTemplates),
         ]));
+        const selectedDepartment = CATALOG_DEPARTMENTS.find(item => item.id === String(filters.department ?? "").trim().toLowerCase()) ?? null;
+        const departmentCategoryIds = selectedDepartment
+          ? categories.filter(category => category.isActive !== false && category.departmentId === selectedDepartment.id).map(category => String(category.id))
+          : undefined;
+        const requestedCollection = String(filters.collection ?? "").trim();
+        const curatedCollection = requestedCollection.startsWith("curated:")
+          ? (settings.storefront?.curatedCollections ?? []).find(item => "curated:" + item.id === requestedCollection)
+          : null;
+        const pageFilters = {
+          ...filters,
+          ...(selectedDepartment ? { departmentCategoryIds } : {}),
+          ...(requestedCollection.startsWith("curated:") ? { productIds: curatedCollection?.productIds ?? [] } : {}),
+        };
         const page = await repository.getPublicCatalogPage({
-          filters,
+          filters: pageFilters,
           locale,
           pageSize,
           searchableKeysByCategory,
         });
         const categoryIdSet = new Set(page.categoryIds || []);
-        const availableCategories = categories
+        const allAvailableCategories = categories
           .filter(category => category.isActive !== false && categoryIdSet.has(String(category.id)))
           .map(category => ({
             id: String(category.id),
@@ -854,8 +867,11 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
             sortOrder: Number.isInteger(category.sortOrder) ? category.sortOrder : 0,
           }))
           .sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name, "es"));
-        const activeDepartmentIds = new Set(availableCategories.map(category => category.departmentId).filter(Boolean));
+        const activeDepartmentIds = new Set(allAvailableCategories.map(category => category.departmentId).filter(Boolean));
         const availableDepartments = CATALOG_DEPARTMENTS.filter(department => activeDepartmentIds.has(department.id));
+        const availableCategories = selectedDepartment
+          ? allAvailableCategories.filter(category => category.departmentId === selectedDepartment.id)
+          : allAvailableCategories;
         const categoryFilter = String(filters.category ?? "").trim();
         const categoryLookup = availableCategories.find(category =>
           category.slug === categoryFilter || category.id === categoryFilter);
@@ -886,11 +902,16 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
           pages: page.pages,
           categories: availableCategories,
           departments: availableDepartments,
+          selectedDepartment: selectedDepartment?.id ?? "",
           segments: page.segments,
-          collections: buildCatalogCollectionIndex({ categories: availableCategories, segments: page.segments, products: projectedProducts }),
+          collections: [
+            ...buildCatalogCollectionIndex({ categories: availableCategories, segments: page.segments, products: projectedProducts }),
+            ...(resolvePublicStorefrontSettings(settings.storefront, currentTime).curatedCollections ?? []),
+          ],
           search: String(filters.q ?? filters.search ?? "").trim(),
           selectedCategory: categoryLookup?.slug ?? "",
           selectedSegment: page.selectedSegment ?? "",
+          selectedCollection: requestedCollection,
           contacts: contactProjection.contacts,
           photosEnabled: Boolean(settings.photosEnabled),
           storefront: resolvePublicStorefrontSettings(settings.storefront, currentTime),
@@ -905,18 +926,41 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
         repository.getCatalogSettings(),
         typeof repository.listProductTemplates === "function" ? repository.listProductTemplates() : Promise.resolve([]),
       ]);
+      const selectedDepartment = CATALOG_DEPARTMENTS.find(item => item.id === String(filters.department ?? "").trim().toLowerCase()) ?? null;
+      const requestedCollection = String(filters.collection ?? "").trim();
+      const curatedCollection = requestedCollection.startsWith("curated:")
+        ? (settings.storefront?.curatedCollections ?? []).find(item => "curated:" + item.id === requestedCollection)
+        : null;
+      const curatedProductIds = curatedCollection ? new Set(curatedCollection.productIds) : null;
+      const departmentCategoryIds = selectedDepartment
+        ? new Set(categories.filter(category => category.isActive !== false && category.departmentId === selectedDepartment.id).map(category => String(category.id)))
+        : null;
+      const filteredProducts = products.filter(product => {
+        const categoryId = String(product.catalogCategoryId ?? product.catalog_category_id ?? "");
+        if (departmentCategoryIds && !departmentCategoryIds.has(categoryId)) return false;
+        if (requestedCollection.startsWith("curated:") && (!curatedProductIds || !curatedProductIds.has(String(product.id)))) return false;
+        return true;
+      });
+      const catalog = buildPublicCatalog({
+        products: filteredProducts,
+        categories,
+        contacts,
+        fieldDefinitions,
+        filters,
+        photosEnabled: settings.photosEnabled,
+        locale,
+        pageSize,
+        productTemplates,
+      });
       return {
-        ...buildPublicCatalog({
-          products,
-          categories,
-          contacts,
-          fieldDefinitions,
-          filters,
-          photosEnabled: settings.photosEnabled,
-          locale,
-          pageSize,
-          productTemplates,
-        }),
+        ...catalog,
+        departments: catalog.departments ?? [],
+        selectedDepartment: selectedDepartment?.id ?? "",
+        collections: [
+          ...(catalog.collections ?? []),
+          ...(resolvePublicStorefrontSettings(settings.storefront, currentTime).curatedCollections ?? []),
+        ],
+        selectedCollection: requestedCollection,
         storefront: resolvePublicStorefrontSettings(settings.storefront, currentTime),
       };
     },
@@ -1033,6 +1077,13 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
         throw new Error("Storefront settings persistence is not available");
       }
       const settings = normalizeStorefrontSettings(input);
+      const products = await repository.listProducts();
+      const productIds = new Set(products.map(product => String(product.id)));
+      for (const collection of settings.curatedCollections) {
+        for (const productId of collection.productIds) {
+          if (!productIds.has(productId)) throw new TypeError("La colección " + collection.name + " contiene un producto que ya no existe");
+        }
+      }
       return repository.saveStorefrontSettings(settings);
     },
 

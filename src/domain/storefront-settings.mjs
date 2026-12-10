@@ -13,6 +13,9 @@ export const STOREFRONT_CAMPAIGNS = Object.freeze({
   custom: "Campaña personalizada",
 });
 
+export const MAX_CURATED_COLLECTIONS = 12;
+export const MAX_CURATED_PRODUCTS = 48;
+
 export const DEFAULT_STOREFRONT_SETTINGS = Object.freeze({
   template: "luxury",
   campaignId: "none",
@@ -20,7 +23,39 @@ export const DEFAULT_STOREFRONT_SETTINGS = Object.freeze({
   campaignEnabled: false,
   startsAt: null,
   endsAt: null,
+  curatedCollections: Object.freeze([]),
 });
+
+function normalizeCuratedCollections(value) {
+  if (value === undefined || value === null) return [];
+  if (!Array.isArray(value)) throw new TypeError("Las colecciones curadas deben ser una lista");
+  if (value.length > MAX_CURATED_COLLECTIONS) throw new TypeError("Se permiten hasta " + MAX_CURATED_COLLECTIONS + " colecciones curadas");
+  const ids = new Set();
+  return value.map((item, index) => {
+    if (!item || typeof item !== "object" || Array.isArray(item)) throw new TypeError("La colección " + (index + 1) + " no es válida");
+    const id = String(item.id ?? "").trim().toLowerCase();
+    const name = String(item.name ?? "").trim().replace(/\s+/gu, " ");
+    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/u.test(id) || id.length > 40) throw new TypeError("El identificador de la colección no es válido");
+    if (ids.has(id)) throw new TypeError("No se permiten identificadores de colección duplicados");
+    ids.add(id);
+    if (name.length < 2 || name.length > 50) throw new TypeError("El nombre de la colección debe contener entre 2 y 50 caracteres");
+    if (!Array.isArray(item.productIds) || item.productIds.length < 1 || item.productIds.length > MAX_CURATED_PRODUCTS) {
+      throw new TypeError("Cada colección debe incluir entre 1 y " + MAX_CURATED_PRODUCTS + " productos");
+    }
+    const productIds = [];
+    const seenProducts = new Set();
+    for (const rawId of item.productIds) {
+      if (typeof rawId !== "string") throw new TypeError("Los identificadores de producto deben ser texto");
+      const productId = rawId.trim();
+      if (!productId || productId.length > 160 || !/^[a-zA-Z0-9:_-]+$/u.test(productId)) throw new TypeError("Un identificador de producto no es válido");
+      if (seenProducts.has(productId)) continue;
+      seenProducts.add(productId);
+      productIds.push(productId);
+    }
+    if (!productIds.length) throw new TypeError("Cada colección debe incluir al menos un producto");
+    return { id, name, productIds };
+  });
+}
 
 function normalizeTimestamp(value, fieldName) {
   if (value === null || value === undefined || value === "") return null;
@@ -72,6 +107,7 @@ export function normalizeStorefrontSettings(input = {}) {
     campaignEnabled,
     startsAt,
     endsAt,
+    curatedCollections: normalizeCuratedCollections(input.curatedCollections),
   };
 }
 
@@ -92,6 +128,7 @@ export function resolvePublicStorefrontSettings(input, now = new Date()) {
 
   return {
     template: settings.template,
+    curatedCollections: settings.curatedCollections.map(({ id, name }) => ({ id: "curated:" + id, name, kind: "curated" })),
     campaign: {
       id: active ? settings.campaignId : "none",
       name: active

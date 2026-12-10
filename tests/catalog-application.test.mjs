@@ -9,6 +9,7 @@ function createMemoryRepository() {
     categories: [{ id: "category-perfumes", name: "Perfumes", slug: "perfumes", isActive: true, sortOrder: 0 }],
     currencies: [{ code: "USD", name: "USD", enabled: true }, { code: "NIO", name: "NIO", enabled: true }],
     contacts: [{ id: "main", label: "WhatsApp", phone: "+505 8888-1111", isPrimary: true, showPublic: true }],
+    storefront: {},
   };
   return {
     state,
@@ -35,7 +36,8 @@ function createMemoryRepository() {
     async getCategory(id) { return state.categories.find(item => item.id === id) ?? null; },
     async listEnabledCurrencies() { return structuredClone(state.currencies); },
     async listFieldDefinitions() { return []; },
-    async getCatalogSettings() { return { primaryCurrency: "USD", photosEnabled: true, businessName: "Perfumería JB" }; },
+    async getCatalogSettings() { return { primaryCurrency: "USD", photosEnabled: true, businessName: "Perfumería JB", storefront: structuredClone(state.storefront) }; },
+    async saveStorefrontSettings(settings) { state.storefront = structuredClone(settings); return structuredClone(settings); },
     async listBusinessContacts() { return structuredClone(state.contacts); },
     async saveBusinessContact(contact) {
       if (contact.isPrimary) state.contacts = state.contacts.map(item => ({ ...item, isPrimary:false }));
@@ -347,4 +349,44 @@ test("catalog application serves generic products and includes template definiti
 
   const bootstrap = await application.getAdminBootstrapData();
   assert.equal(bootstrap.productTemplates[0].id, "general-products");
+});
+
+
+test("curated collections can span departments and public filters combine their allowlisted product IDs", async () => {
+  const repository = createMemoryRepository();
+  repository.state.categories[0].departmentId = "beauty";
+  repository.state.categories.push({
+    id: "category-fashion", name: "Moda", slug: "moda",
+    departmentId: "fashion", isActive: true, sortOrder: 1,
+  });
+  repository.state.products.push(
+    { id: "product-beauty", name: "Aroma", status: "published", catalogCategoryId: "category-perfumes" },
+    { id: "product-fashion", name: "Bolso", status: "published", catalogCategoryId: "category-fashion" },
+  );
+  let capturedFilters;
+  repository.getPublicCatalogPage = async ({ filters }) => {
+    capturedFilters = filters;
+    return {
+      products: [], categoryIds: ["category-perfumes", "category-fashion"], segments: [],
+      total: 0, page: 1, pageSize: 12, pages: 1, selectedSegment: "",
+    };
+  };
+  const application = createCatalogApplication({ repository });
+  await application.updateStorefrontSettings({
+    curatedCollections: [{
+      id: "weekend-edit",
+      name: "Weekend Edit",
+      productIds: ["product-beauty", "product-fashion"],
+    }],
+  });
+  const catalog = await application.getPublicCatalog({
+    filters: { department: "beauty", collection: "curated:weekend-edit" },
+  });
+  assert.deepEqual(capturedFilters.departmentCategoryIds, ["category-perfumes"]);
+  assert.deepEqual(capturedFilters.productIds, ["product-beauty", "product-fashion"]);
+  assert.ok(catalog.collections.some(item => item.id === "curated:weekend-edit"));
+  assert.equal(catalog.collections.find(item => item.id === "curated:weekend-edit").productIds, undefined);
+  await assert.rejects(() => application.updateStorefrontSettings({
+    curatedCollections: [{ id: "bad-ref", name: "Bad ref", productIds: ["missing-product"] }],
+  }), /ya no existe/u);
 });

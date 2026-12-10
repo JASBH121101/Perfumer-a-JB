@@ -141,6 +141,7 @@ let procurementInitialized = false;
 let activeCreditOrderId = null;
 let activeCustomerProfileId = null;
 let editingId = null;
+let editingCuratedCollectionId = "";
 let editorReturnFocus = null;
 let productEditorHistoryOpen = false;
 let productEditorBackRestorePending = false;
@@ -516,10 +517,57 @@ function renderCurrencySettings() {
   $("#usd-to-nio-rate").value=settings.usdToNioRate==null?"":String(settings.usdToNioRate);
   $("#currency-settings-summary").textContent=settings.usdToNioRate==null?"Tasa sin configurar. No se realizarán conversiones entre $ y C$.":"Tasa vigente guardada: 1 $ = C$"+Number(settings.usdToNioRate).toLocaleString("es-NI",{minimumFractionDigits:2,maximumFractionDigits:6});
 }
+function renderCuratedCollections() {
+  const settings = data.settings?.storefront || {};
+  const collections = Array.isArray(settings.curatedCollections) ? settings.curatedCollections : [];
+  const select = $("#curated-collection-products");
+  const list = $("#curated-collections-list");
+  if (!select || !list) return;
+  const products = Array.isArray(data.products) ? data.products : [];
+  const fragment = document.createDocumentFragment();
+  for (const product of products) {
+    const option = document.createElement("option");
+    option.value = String(product.id ?? "");
+    const status = String(product.status ?? "").toLowerCase();
+    const statusLabel = ["active", "published"].includes(status) ? "Publicado" : "Borrador / inactivo";
+    option.textContent = String(product.name ?? "Producto") + " · " + statusLabel;
+    option.disabled = !option.value;
+    fragment.append(option);
+  }
+  select.replaceChildren(fragment);
+  list.replaceChildren();
+  for (const collection of collections) {
+    const item = document.createElement("li");
+    item.className = "curated-collection-item";
+    const copy = document.createElement("span");
+    copy.textContent = String(collection.name || "Colección") + " · " + (collection.productIds?.length || 0) + " productos";
+    const actions = document.createElement("span");
+    actions.className = "curated-collection-actions";
+    for (const [label, action, className] of [
+      ["Editar", "edit", "button button-outline"],
+      ["Eliminar", "delete", "button button-outline"],
+    ]) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = className;
+      button.textContent = label;
+      button.dataset["curated" + action[0].toUpperCase() + action.slice(1)] = collection.id;
+      actions.append(button);
+    }
+    item.append(copy, actions);
+    list.append(item);
+  }
+  if (!collections.length) {
+    const empty = document.createElement("li");
+    empty.className = "muted";
+    empty.textContent = "Todavía no hay colecciones curadas.";
+    list.append(empty);
+  }
+}
 function renderStorefrontSettings() {
   const settings = data.settings?.storefront || {
     template: "luxury", campaignId: "none", customCampaignName: "",
-    campaignEnabled: false, startsAt: null, endsAt: null,
+    campaignEnabled: false, startsAt: null, endsAt: null, curatedCollections: [],
   };
   $("#storefront-template").value = settings.template || "luxury";
   $("#storefront-campaign").value = settings.campaignId || "none";
@@ -527,6 +575,7 @@ function renderStorefrontSettings() {
   $("#storefront-campaign-enabled").checked = settings.campaignEnabled === true;
   $("#storefront-campaign-start").value = toDateTimeLocal(settings.startsAt);
   $("#storefront-campaign-end").value = toDateTimeLocal(settings.endsAt);
+  renderCuratedCollections();
   syncStorefrontCampaignFields();
 }
 async function refresh() {
@@ -3659,6 +3708,7 @@ $("#storefront-form").addEventListener("submit", async event => {
     campaignEnabled: campaignId !== "none" && $("#storefront-campaign-enabled").checked,
     startsAt,
     endsAt,
+    curatedCollections: data.settings?.storefront?.curatedCollections ?? [],
   };
   const button = $("#save-storefront-settings");
   button.disabled = true;
@@ -3672,6 +3722,85 @@ $("#storefront-form").addEventListener("submit", async event => {
     message("#storefront-settings-message", error.message, true);
   } finally {
     button.disabled = false;
+  }
+});
+$("#curated-collection-form")?.addEventListener("submit", async event => {
+  event.preventDefault();
+  const name = $("#curated-collection-name").value.trim();
+  const productIds = [...$("#curated-collection-products").selectedOptions].map(option => option.value).filter(Boolean);
+  if (productIds.length < 1 || productIds.length > 48) {
+    message("#curated-collection-message", "Seleccioná entre 1 y 48 productos.", true);
+    return;
+  }
+  const current = [...(data.settings?.storefront?.curatedCollections ?? [])];
+  let id = editingCuratedCollectionId;
+  if (!id) {
+    id = name.normalize("NFD").replace(/[\u0300-\u036f]/gu, "").toLowerCase().replace(/[^a-z0-9]+/gu, "-").replace(/^-+|-+$/gu, "").slice(0, 40);
+    if (!id) { message("#curated-collection-message", "Escribí un nombre válido para la colección.", true); return; }
+    const base = id;
+    let suffix = 2;
+    while (current.some(item => item.id === id)) id = (base.slice(0, 36) + "-" + suffix++).slice(0, 40);
+  }
+  const next = current.filter(item => item.id !== id);
+  next.push({ id, name, productIds });
+  const button = $("#save-curated-collection");
+  button.disabled = true;
+  message("#curated-collection-message", "Guardando colección…");
+  try {
+    const existing = data.settings?.storefront || {};
+    await api("/api/admin/storefront-settings", { method: "PUT", body: JSON.stringify({ ...existing, curatedCollections: next }) });
+    editingCuratedCollectionId = "";
+    $("#curated-collection-form").reset();
+    await refresh();
+    $("#cancel-curated-collection-edit").hidden = true;
+    $("#save-curated-collection").textContent = "Guardar colección";
+    message("#curated-collection-message", "Colección guardada.");
+  } catch (error) {
+    message("#curated-collection-message", error.message, true);
+  } finally {
+    button.disabled = false;
+  }
+});
+$("#cancel-curated-collection-edit")?.addEventListener("click", () => {
+  editingCuratedCollectionId = "";
+  $("#curated-collection-form")?.reset();
+  if ($("#cancel-curated-collection-edit")) $("#cancel-curated-collection-edit").hidden = true;
+  if ($("#save-curated-collection")) $("#save-curated-collection").textContent = "Guardar colección";
+  message("#curated-collection-message", "Edición cancelada.");
+});
+$("#curated-collections-list")?.addEventListener("click", async event => {
+  const edit = event.target.closest("[data-curated-edit]");
+  const remove = event.target.closest("[data-curated-delete]");
+  const collections = [...(data.settings?.storefront?.curatedCollections ?? [])];
+  if (edit) {
+    const collection = collections.find(item => item.id === edit.dataset.curatedEdit);
+    if (!collection) return;
+    editingCuratedCollectionId = collection.id;
+    $("#curated-collection-name").value = collection.name;
+    const selected = new Set(collection.productIds || []);
+    [...$("#curated-collection-products").options].forEach(option => { option.selected = selected.has(option.value); });
+    $("#save-curated-collection").textContent = "Actualizar colección";
+    $("#cancel-curated-collection-edit").hidden = false;
+    message("#curated-collection-message", "Editando «" + collection.name + "».");
+    $("#curated-collection-name").focus();
+    return;
+  }
+  if (remove) {
+    const collection = collections.find(item => item.id === remove.dataset.curatedDelete);
+    if (!collection || !confirm("¿Eliminar la colección «" + collection.name + "»? Los productos no se eliminarán.")) return;
+    const next = collections.filter(item => item.id !== collection.id);
+    try {
+      const existing = data.settings?.storefront || {};
+      await api("/api/admin/storefront-settings", { method: "PUT", body: JSON.stringify({ ...existing, curatedCollections: next }) });
+      if (editingCuratedCollectionId === collection.id) {
+        editingCuratedCollectionId = "";
+        $("#curated-collection-form").reset();
+      }
+      await refresh();
+      message("#curated-collection-message", "Colección eliminada. Los productos permanecen en el catálogo.");
+    } catch (error) {
+      message("#curated-collection-message", error.message, true);
+    }
   }
 });
 $("#contact-form").addEventListener("submit",async event=>{

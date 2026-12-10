@@ -10,6 +10,7 @@ test("storefront defaults to the ordinary JB catalogue with no active campaign",
   assert.deepEqual(normalizeStorefrontSettings(), { ...DEFAULT_STOREFRONT_SETTINGS });
   assert.deepEqual(resolvePublicStorefrontSettings({}, new Date("2026-11-20T12:00:00.000Z")), {
     template: "luxury",
+    curatedCollections: [],
     campaign: { id: "none", name: "", active: false },
   });
 });
@@ -74,4 +75,50 @@ test("custom campaign names are returned as plain data for safe text rendering",
     campaignEnabled: true,
   }, new Date("2026-11-20T12:00:00.000Z"));
   assert.equal(result.campaign.name, "<script>alert(1)</script>");
+});
+
+
+test("curated collections normalize cross-department product references without exposing IDs publicly", () => {
+  const settings = normalizeStorefrontSettings({
+    curatedCollections: [{
+      id: "weekend-edit",
+      name: "  Favoritos   del fin de semana ",
+      productIds: ["product-beauty", "product-fashion", "product-beauty"],
+    }],
+  });
+  assert.deepEqual(settings.curatedCollections, [{
+    id: "weekend-edit",
+    name: "Favoritos del fin de semana",
+    productIds: ["product-beauty", "product-fashion"],
+  }]);
+  const publicSettings = resolvePublicStorefrontSettings(settings, new Date("2026-12-10T12:00:00.000Z"));
+  assert.deepEqual(publicSettings.curatedCollections, [{
+    id: "curated:weekend-edit",
+    name: "Favoritos del fin de semana",
+    kind: "curated",
+  }]);
+  assert.equal("productIds" in publicSettings.curatedCollections[0], false);
+});
+
+test("curated collections reject unsafe IDs, duplicate collection IDs and invalid product lists", () => {
+  assert.throws(() => normalizeStorefrontSettings({
+    curatedCollections: [{ id: "bad id", name: "Favoritos", productIds: ["product-1"] }],
+  }), /identificador/u);
+  assert.throws(() => normalizeStorefrontSettings({
+    curatedCollections: [
+      { id: "favoritos", name: "Favoritos", productIds: ["product-1"] },
+      { id: "favoritos", name: "Otros", productIds: ["product-2"] },
+    ],
+  }), /duplicados/u);
+  assert.throws(() => normalizeStorefrontSettings({
+    curatedCollections: [{ id: "favoritos", name: "Favoritos", productIds: [] }],
+  }), /entre 1 y 48/u);
+  assert.throws(() => normalizeStorefrontSettings({
+    curatedCollections: [{ id: "favoritos", name: "x", productIds: ["product-1"] }],
+  }), /entre 2 y 50/u);
+  assert.throws(() => normalizeStorefrontSettings({
+    curatedCollections: Array.from({ length: 13 }, (_, index) => ({
+      id: "coleccion-" + index, name: "Colección " + index, productIds: ["product-1"],
+    })),
+  }), /hasta 12/u);
 });

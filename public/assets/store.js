@@ -316,6 +316,37 @@ function renderSegments(segments) {
   select.value = state.segment;
 }
 
+function renderDepartmentNavigation(departments) {
+  const nav = $("#department-navigation");
+  if (!nav) return;
+  const items = Array.isArray(departments)
+    ? departments.filter(item => item && ["beauty", "fashion", "lifestyle"].includes(item.id))
+    : [];
+  nav.hidden = items.length === 0;
+  const fragment = document.createDocumentFragment();
+  const addLink = (label, id, selected) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "department-nav-link" + (selected ? " is-active" : "");
+    button.dataset.department = id;
+    button.setAttribute("aria-pressed", selected ? "true" : "false");
+    button.textContent = label;
+    button.addEventListener("click", () => {
+      state.department = id;
+      state.category = "";
+      state.segment = "";
+      state.collection = "";
+      state.page = 1;
+      syncCatalogUrl({ push: true });
+      void loadCatalogImmediately();
+    });
+    fragment.append(button);
+  };
+  addLink("Todos", "", !state.department);
+  for (const item of items) addLink(item.label || item.name || item.code || item.id.toUpperCase(), item.id, item.id === state.department);
+  nav.replaceChildren(fragment);
+}
+
 function renderCollectionNavigation(collections) {
   const nav = $("#collection-navigation");
   if (!nav) return;
@@ -349,6 +380,10 @@ function renderCollectionNavigation(collections) {
       } else if (id.startsWith("category:")) {
         state.category = id.slice("category:".length);
         state.segment = "";
+      } else if (id.startsWith("curated:")) {
+        state.category = "";
+        state.segment = "";
+        state.department = "";
       } else {
         state.segment = id;
       }
@@ -401,6 +436,8 @@ async function loadCatalog({ preserveHistoryScroll = false } = {}) {
   if (state.query) params.set("q", state.query);
   if (state.category) params.set("category", state.category);
   if (state.segment) params.set("segment", state.segment);
+  if (state.department) params.set("department", state.department);
+  if (state.collection.startsWith("curated:")) params.set("collection", state.collection);
   if (state.availability) params.set("availability", state.availability);
   try {
     const data = await request("/api/catalog?" + params, { signal: controller.signal });
@@ -409,6 +446,7 @@ async function loadCatalog({ preserveHistoryScroll = false } = {}) {
     currentCatalogProducts = Array.isArray(data.products) ? data.products : [];
     catalogCommercialUi.setProducts(currentCatalogProducts);
     renderProducts(currentCatalogProducts);
+    renderDepartmentNavigation(data.departments || []);
     renderCategories(data.categories || []);
     renderSegments(data.segments || []);
     renderCollectionNavigation(data.collections || []);
@@ -426,7 +464,9 @@ async function loadCatalog({ preserveHistoryScroll = false } = {}) {
   } catch (error) {
     if (requestSequence !== catalogRequestSequence || error?.name === "AbortError") return;
     $("#product-grid").innerHTML = "";
+    renderDepartmentNavigation([]);
     renderSegments([]);
+    renderCollectionNavigation([]);
     $("#catalog-status").textContent = error.message + " El backend todavía debe conectarse para mostrar el catálogo.";
     $("#catalog-count").textContent = "Catálogo no disponible";
   } finally {
@@ -709,6 +749,7 @@ window.addEventListener("popstate", () => {
     segment: state.segment,
     collection: state.collection,
     availability: state.availability,
+    department: state.department,
   };
   const next = routeStateFromLocation();
   const catalogRouteChanged = hasShopifyCatalogRouteChanged(previous, next);

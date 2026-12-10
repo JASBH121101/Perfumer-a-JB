@@ -163,7 +163,7 @@ test("Postgres repository maps categories, currencies, custom fields, contacts a
     primaryCurrency: "USD", photosEnabled: true, stockLowThreshold: 5, businessName: "Perfumería JB", locale: "es",
     storefront: {
       template: "luxury", campaignId: "none", customCampaignName: "",
-      campaignEnabled: false, startsAt: null, endsAt: null,
+      campaignEnabled: false, startsAt: null, endsAt: null, curatedCollections: [],
     },
   });
 });
