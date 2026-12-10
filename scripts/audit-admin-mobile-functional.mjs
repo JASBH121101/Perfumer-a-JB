@@ -426,8 +426,22 @@ try{
   check("Web Admin successfully creates a synthetic body-mist product using its dynamic template");
 
   await fillPerfume("QA Simulated Refresh Failure");
+  const armCreateRefreshFailure=await page.evaluate(async()=>{
+    const response=await fetch("/__qa/fail-next-bootstrap",{
+      method:"POST",
+      headers:{Authorization:"Bearer "+sessionStorage.getItem("jb_session_token")}
+    });
+    return {status:response.status,...await response.json()};
+  });
+  assert.deepEqual(armCreateRefreshFailure,{status:200,success:true,armed:true},
+    "The isolated preview must arm the bootstrap failure immediately before the create-recovery scenario");
+  const createRefreshFailure=page.waitForResponse(response=>{
+    const url=new URL(response.url());
+    return url.pathname==="/api/admin/bootstrap-data"&&response.request().method()==="GET"&&response.status()===503;
+  },{timeout:10000});
   await page.locator("#product-form button[type=submit]").click();
-  await page.waitForFunction(()=>document.querySelector("#admin-message")?.textContent.includes("Producto guardado, pero no se pudo actualizar la lista"));
+  await createRefreshFailure;
+  await page.waitForFunction(()=>document.querySelector("#admin-message")?.textContent.includes("Producto guardado, pero no se pudo actualizar la lista"),null,{timeout:8000});
   assert.equal(await editor.isHidden(),true,"Editor should close after the server confirms product save even if refresh fails");
   assert.ok((await page.locator("#admin-message").innerText()).includes("Recargá la página"),"A visible recovery instruction must be shown");
   check("A successful product POST followed by bootstrap refresh failure is reported as saved, not as a failed create");
