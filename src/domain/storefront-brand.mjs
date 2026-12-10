@@ -1,12 +1,12 @@
 export const DEFAULT_STOREFRONT_BRAND = Object.freeze({
-  name: "",
+  name: "MAISON JB",
   shortName: "JB",
-  tagline: "Calidad, elegancia y selección.",
-  description: "Descubrí una selección de productos elegidos para vos. Consultá disponibilidad y recibí atención personalizada.",
+  tagline: "Tu estilo, tu esencia.",
+  description: "MAISON JB: selección de productos para expresar tu estilo. Tu estilo, tu esencia.",
   catalogTitle: "Catálogo",
-  aboutTitle: "Calidad, elegancia y selección.",
-  aboutDescription: "Una selección de productos para acompañarte en cada momento.",
-  contactMessage: "Hola, JB. Me gustaría realizar una consulta.",
+  aboutTitle: "Tu estilo, tu esencia.",
+  aboutDescription: "Una selección de productos para expresar tu estilo en cada momento.",
+  contactMessage: "Hola, MAISON JB. Me gustaría realizar una consulta.",
   logoPath: "./assets/logo-jb-mark.svg",
   logoAlt: "Emblema JB",
 });
