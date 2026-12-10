@@ -79,6 +79,13 @@ const PUBLIC_CLASSIFICATION_SQL = (() => {
   END`;
 })();
 
+const PUBLIC_FAMILY_SQL = (() => {
+  const normalize = expression => `translate(lower(trim(${expression})), 'áéíóúüñ', 'aeiouun')`;
+  const slug = expression => `trim(both '-' from regexp_replace(${normalize(expression)}, '[^a-z0-9]+', '-', 'g'))`;
+  const family = "COALESCE(p.attributes_json::jsonb ->> 'commercialFamily', '')";
+  return `CASE WHEN trim(${family}) <> '' THEN 'family:' || ${slug(family)} ELSE '' END`;
+})();
+
 const PUBLIC_SEGMENT_SQL = (() => {
   const normalize = expression => `translate(lower(trim(${expression})), 'áéíóúüñ', 'aeiouun')`;
   const slug = expression => `trim(both '-' from regexp_replace(${normalize(expression)}, '[^a-z0-9]+', '-', 'g'))`;
@@ -353,12 +360,14 @@ export class PostgresCatalogRepository {
     const segmentFilter = String(filters.segment ?? "").trim();
     const productTypeFilter = String(filters.productType ?? "").trim();
     const classificationFilter = String(filters.classification ?? "").trim();
+    const familyFilter = String(filters.family ?? "").trim();
     const availabilityFilter = String(filters.availability ?? "").trim();
     if (query.length > 100) throw new TypeError("Search query must contain at most 100 characters");
     if (categoryFilter.length > 100) throw new TypeError("Category filter must contain at most 100 characters");
     if (segmentFilter.length > 100) throw new TypeError("Segment filter must contain at most 100 characters");
     if (productTypeFilter.length > 100) throw new TypeError("Product type filter must contain at most 100 characters");
     if (classificationFilter.length > 100) throw new TypeError("Classification filter must contain at most 100 characters");
+    if (familyFilter.length > 100) throw new TypeError("Family filter must contain at most 100 characters");
     if (availabilityFilter && !["available", "on_order"].includes(availabilityFilter)) {
       throw new TypeError("Availability filter must be available or on_order");
     }
@@ -473,6 +482,28 @@ export class PostgresCatalogRepository {
       .sort((a, b) => classificationOrder.indexOf(a.id) - classificationOrder.indexOf(b.id));
     const selectedClassification = classifications.find(item => item.id === classificationFilter)?.id ?? "";
 
+    const familyRows = await this.queryAll(`
+      SELECT
+        COALESCE(p.attributes_json::jsonb ->> 'commercialFamily', '') AS commercial_family,
+        COUNT(DISTINCT p.id)::integer AS count
+      FROM products p
+      WHERE ${categoryScope}
+      GROUP BY 1
+    `, categoryValues);
+    const familyCounts = new Map();
+    for (const row of familyRows) {
+      const label = String(row.commercial_family ?? "").trim();
+      const id = "family:" + slugifyCatalogSegment(label);
+      const count = Number(row.count ?? 0);
+      if (!label || !id.slice("family:".length) || !Number.isSafeInteger(count) || count < 1) continue;
+      const current = familyCounts.get(id);
+      if (current) current.count += count;
+      else familyCounts.set(id, { id, label, count });
+    }
+    const families = [...familyCounts.values()]
+      .sort((a, b) => a.label.localeCompare(b.label, "es", { sensitivity: "base" }));
+    const selectedFamily = families.find(item => item.id === familyFilter)?.id ?? "";
+
     const segmentRows = await this.queryAll(`
       SELECT
         COALESCE(p.attributes_json::jsonb ->> 'classification', '') AS classification,
@@ -504,6 +535,10 @@ export class PostgresCatalogRepository {
     if (selectedClassification) {
       where += " AND " + PUBLIC_CLASSIFICATION_SQL + " = ?";
       values.push(selectedClassification);
+    }
+    if (selectedFamily) {
+      where += " AND " + PUBLIC_FAMILY_SQL + " = ?";
+      values.push(selectedFamily);
     }
     if (selectedSegment) {
       where += " AND " + PUBLIC_SEGMENT_SQL + " = ?";
@@ -597,6 +632,8 @@ export class PostgresCatalogRepository {
       selectedProductType,
       classifications,
       selectedClassification,
+      families,
+      selectedFamily,
       segments,
       selectedSegment,
       search: query,
