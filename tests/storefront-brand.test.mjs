@@ -6,11 +6,11 @@ import {
   applyStorefrontBrand,
 } from "../public/assets/storefront-brand.mjs";
 
-test("brand defaults support a category-neutral JB storefront", () => {
+test("brand defaults expose the approved MAISON JB identity", () => {
   const brand = normalizeStorefrontBrand();
-  assert.equal(brand.name, "");
+  assert.equal(brand.name, "MAISON JB");
   assert.equal(brand.shortName, "JB");
-  assert.equal(brand.tagline, "Calidad, elegancia y selección.");
+  assert.equal(brand.tagline, "Tu estilo, tu esencia.");
   assert.equal(brand.catalogTitle, "Catálogo");
   assert.equal(brand.logoPath, "./assets/logo-jb-mark.svg");
 });
