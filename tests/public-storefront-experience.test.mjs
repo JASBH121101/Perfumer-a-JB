@@ -398,3 +398,15 @@ test("product detail error state provides an accessible route back to the catalo
   assert.match(detailPage, /onBackToCatalog\(\)/u);
   assert.match(store, /onBackToCatalog: \(\) => closeProductDetail\(\)/u);
 });
+
+
+test("catalogue keeps product type and commercial classification as separate filters", () => {
+  assert.ok(html.includes('id="product-type-filter-wrap"'));
+  assert.ok(html.includes('id="product-type-filter"'));
+  assert.ok(html.includes('id="segment-filter-wrap"'));
+  assert.match(html, /Filtrar por tipo de producto/u);
+  assert.match(html, /Filtrar por clasificación comercial/u);
+  assert.match(store, /function renderProductTypes\(productTypes\)/u);
+  assert.match(store, /params\.set\("productType", state\.productType\)/u);
+  assert.match(worker, /productType: url\.searchParams\.get\("productType"\) \|\| ""/u);
+});
