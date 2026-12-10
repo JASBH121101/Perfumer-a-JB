@@ -615,6 +615,14 @@ export async function updateAdminCategoryStatus({ repository, categoryId, isActi
   return repository.saveCategory({ ...category, isActive });
 }
 
+export async function updateAdminCategoryDepartment({ repository, categoryId, departmentId } = {}) {
+  assertRepository(repository, ["getCategory", "saveCategory"]);
+  const category = await repository.getCategory(categoryId);
+  if (!category) throw new TypeError("Category not found: " + categoryId);
+  const normalizedDepartmentId = normalizeCatalogDepartmentId(departmentId);
+  return repository.saveCategory({ ...category, departmentId: normalizedDepartmentId });
+}
+
 export function getAdminEngineInfo() {
   return Object.freeze({
     engineId: "NEXORA-ADMIN-PERFUMERIA",
