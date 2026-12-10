@@ -76,7 +76,7 @@ try {
             width: round(heroRect.width),
             centerX: round(heroRect.left + heroRect.width / 2),
             display: heroStyle.display,
-            gridTemplateColumns: heroStyle.gridTemplateColumns.trim().split(/\\s+/u).filter(Boolean),
+            gridTemplateColumns: heroStyle.gridTemplateColumns.trim().split(/\s+/u).filter(Boolean),
             placeItems: heroStyle.placeItems
           },
           image: {
