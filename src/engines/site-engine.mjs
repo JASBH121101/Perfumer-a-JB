@@ -371,7 +371,9 @@ export function buildPublicCatalog({
   const start = (page - 1) * pageSizeValue;
 
   return {
-    products: searchable.slice(start, start + pageSizeValue),
+    // The template category is used internally for facet calculations; it
+    // is not part of the public product contract.
+    products: searchable.slice(start, start + pageSizeValue).map(({ templateCategoryId: _templateCategoryId, ...product }) => product),
     total,
     page,
     pageSize: pageSizeValue,
@@ -409,8 +411,9 @@ export function getPublicProductDetail({
   if (!product) return null;
   const projected = publicProduct(product, { categories, fieldDefinitions, photosEnabled, locale, productTemplates });
   if (!projected) return null;
+  const { templateCategoryId: _templateCategoryId, ...publicDetail } = projected;
   return {
-    ...projected,
+    ...publicDetail,
     contacts: visibleContacts(contacts).map(contact => ({
       ...contact,
       url: buildWhatsAppUrl(contact.phone, "Hola, me interesa " + projected.name + ". ¿Me pueden brindar más información?"),
