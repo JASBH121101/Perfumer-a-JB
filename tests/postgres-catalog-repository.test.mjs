@@ -160,7 +160,7 @@ test("Postgres repository maps categories, currencies, custom fields, contacts a
   assert.deepEqual(await repository.listFieldDefinitions(), []);
   assert.deepEqual(await repository.listBusinessContacts(), []);
   assert.deepEqual(await repository.getCatalogSettings(), {
-    primaryCurrency: "USD", photosEnabled: true, stockLowThreshold: 5, businessName: "Perfumería JB", locale: "es",
+    primaryCurrency: "USD", photosEnabled: true, stockLowThreshold: 5, catalogFacetVisibility: "auto", businessName: "Perfumería JB", locale: "es",
     storefront: {
       template: "luxury", campaignId: "none", customCampaignName: "",
       campaignEnabled: false, startsAt: null, endsAt: null, curatedCollections: [],
@@ -453,7 +453,7 @@ test("catalog settings update uses one atomic batch and preserves unrelated busi
     photosEnabled: false,
     stockLowThreshold: 11,
   });
-  assert.deepEqual(saved, { primaryCurrency: "NIO", photosEnabled: false, stockLowThreshold: 11 });
+  assert.deepEqual(saved, { primaryCurrency: "NIO", photosEnabled: false, stockLowThreshold: 11, catalogFacetVisibility: "auto" });
   assert.equal(database.batches.length, 1);
   assert.deepEqual(database.batches[0].map(item => item.values), [
     ["primaryCurrency", "NIO"],
