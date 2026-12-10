@@ -188,7 +188,7 @@ test("PDF renders product-specific WhatsApp Claro and Tigo links plus advisor", 
   const whatsappHref = html.match(/href="(https:\/\/wa\.me\/50577772222\?text=[^"]+)"/u)?.[1];
   assert.ok(whatsappHref, "product WhatsApp Claro link is present");
   const whatsappMessage = new URL(whatsappHref).searchParams.get("text");
-  assert.equal(whatsappMessage, "Hola, JB. Estoy interesado en Noches de Oro. ¿Podrían brindarme más información?");
+  assert.equal(whatsappMessage, "Hola, MAISON JB. Estoy interesado en Noches de Oro. ¿Podrían brindarme más información?");
   assert.match(html, /asesoria=Noches\+de\+Oro#asesor/u);
   assert.match(html, /class="product-action whatsapp-action whatsapp-claro"/u);
   assert.match(html, /class="product-action whatsapp-action whatsapp-tigo"/u);
@@ -465,8 +465,8 @@ test("PDF escapes product descriptions and filter descriptions in generated HTML
 test("storefront and Admin reference fresh cache-busted performance assets", () => {
   const storefront = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
   const admin = readFileSync(new URL("../public/admin/index.html", import.meta.url), "utf8");
-  assert.ok(storefront.includes("styles.css?v=20261209-storefront-contrast-qa-v1"));
-  assert.ok(storefront.includes("store.js?v=20261208-multicategory-catalog-v1"));
+  assert.ok(storefront.includes("styles.css?v=20261210-maison-jb-detail-skeleton-v1"));
+  assert.ok(storefront.includes("store.js?v=20261210-maison-jb-detail-skeleton-v1"));
   assert.match(admin, /styles\.css\?v=\d{8}-[a-z0-9-]+/u);
   assert.match(admin, /admin-v2\.js\?v=\d{8}-[a-z0-9-]+/u);
 });
