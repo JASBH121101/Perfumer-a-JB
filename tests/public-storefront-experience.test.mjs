@@ -158,7 +158,10 @@ test("segment options are built with DOM APIs rather than a dynamic HTML sink", 
   assert.ok(start >= 0 && end > start);
   const renderer = store.slice(start, end);
   assert.ok(renderer.includes("document.createDocumentFragment()"));
-  assert.ok(renderer.includes("new Option(label + suffix, id)"));
+  assert.match(renderer, /function renderCatalogFacetNavigation\(\{ items, groupSelector, navSelector, stateKey, dataKey \}\)/u);
+  assert.match(renderer, /document\.createElement\("button"\)/u);
+  assert.match(renderer, /button\.textContent = label/u);
+  assert.match(renderer, /nav\.replaceChildren\(fragment\)/u);
   assert.ok(renderer.includes("select.replaceChildren(fragment)"));
   assert.doesNotMatch(renderer, /innerHTML|outerHTML|insertAdjacentHTML/u);
 });
@@ -183,7 +186,7 @@ test("active seasonal campaigns use the PDF campaign copy and a full storefront 
 test("storefront and Admin point to refreshed accessible CSS and JS assets", () => {
   const admin = readFileSync(new URL("../public/admin/index.html", import.meta.url), "utf8");
   assert.ok(html.includes("styles.css?v=20261210-maison-jb-master-logo-v2"));
-  assert.ok(html.includes("store.js?v=20261210-block16-departments-v1"));
+  assert.ok(html.includes("store.js?v=20261210-dynamic-filters-v1"));
   assert.ok(html.includes("shopify-catalog.css?v=20261205-audience-recommendations-v1"));
   assert.match(admin, /styles\.css\?v=\d{8}-[a-z0-9-]+/u);
   assert.match(html, /catalog-sharing\.css\?v=\d{8}-[a-z0-9-]+/u);
@@ -343,7 +346,7 @@ test("public catalogue has a centered generic heading and a default-all availabi
   assert.match(store, /state\.availability = \["available", "on_order"\]/u);
   assert.match(worker, /availability: url\.searchParams\.get\("availability"\) \|\| ""/u);
   assert.ok(html.includes("styles.css?v=20261210-maison-jb-master-logo-v2"));
-  assert.ok(html.includes("store.js?v=20261210-block16-departments-v1"));
+  assert.ok(html.includes("store.js?v=20261210-dynamic-filters-v1"));
 });
 
 
