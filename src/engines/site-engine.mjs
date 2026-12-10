@@ -316,11 +316,17 @@ export function buildPublicCatalog({
   const segmentLookup = availableSegments.find(segment => segment.id === segmentFilter);
   const selectedSegment = segmentLookup?.id ?? "";
 
+  const productTypeFacetProducts = categoryProducts.filter(product =>
+    !classificationFilter || normalizeText(product.attributes?.classification ?? "") === classificationFilter);
+  const classificationFacetProducts = categoryProducts.filter(product =>
+    !productTypeFilter || product.templateCategoryId === productTypeFilter);
   const productTypeCounts = new Map();
   const classificationCounts = new Map();
-  for (const product of categoryProducts) {
+  for (const product of productTypeFacetProducts) {
     const templateId = String(product.templateCategoryId ?? "");
     if (templateId) productTypeCounts.set(templateId, (productTypeCounts.get(templateId) || 0) + 1);
+  }
+  for (const product of classificationFacetProducts) {
     const classification = normalizeText(product.attributes?.classification ?? "");
     if (["inspiracion", "original", "generico"].includes(classification)) {
       classificationCounts.set(classification, (classificationCounts.get(classification) || 0) + 1);
