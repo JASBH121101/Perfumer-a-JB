@@ -331,6 +331,20 @@ async function runSample(browser, variant, surface, viewport, iteration) {
     const initialSales = apiCalls["/api/admin/sales"] || 0;
     const initialSalesSummary = apiCalls["/api/admin/sales/summary"] || 0;
     const pdfLoadedAtStart = metrics.catalogPdfLoadedAtStart;
+    const openAdminNavigation = async () => {
+      const toggle = page.locator("#admin-menu-toggle");
+      if (await toggle.count() && await toggle.isVisible() &&
+          await toggle.getAttribute("aria-expanded") !== "true") {
+        await toggle.click();
+        await page.waitForFunction(() =>
+          document.body.classList.contains("admin-nav-open") &&
+          document.querySelector("#admin-menu-toggle")?.getAttribute("aria-expanded") === "true",
+        null, { timeout: 5000 });
+      }
+    };
+    // On mobile, inspect role visibility with the drawer open; a closed drawer
+    // intentionally makes every navigation item visually unavailable.
+    await openAdminNavigation();
     const salesNavigationVisible = await page.locator("#admin-nav-sales").isVisible();
     if (salesNavigationVisible) {
       await page.locator("#admin-nav-sales").click();
@@ -362,6 +376,7 @@ async function runSample(browser, variant, surface, viewport, iteration) {
       throw new Error("The restricted Sales ledger was fetched without sales.read permission.");
     }
 
+    await openAdminNavigation();
     const pdfNavigationVisible = await page.locator("#admin-nav-pdf").isVisible();
     let pdfModuleLoadedAfterOpeningPreview = false;
     if (pdfNavigationVisible) {
