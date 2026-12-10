@@ -2008,34 +2008,42 @@ Sobre el HEAD de código `c9a3565d272df3b150ff768dd2144c34b5c7977b`, JB Expert Q
 - PR #250 permanece abierta/draft y mergeable. **No se fusionó a `main` ni a ninguna rama protegida.** El checkpoint de certificación anterior queda supersedido por este registro final.
 - **Estado final: BLOQUE 14 CERRADO Y CERTIFICADO en la secuencia 10→11→12→13→14.**
 
-#### ESTADO CONSOLIDADO — Bloques 11→14 certificados y pendientes de integración — 2026-12-09 (UTC)
+#### ESTADO CONSOLIDADO — Bloques 10→14 certificados y listos para integración — 2026-12-10 (UTC)
 
-Este registro aclara la diferencia entre **código implementado/certificado en ramas** y **funcionalidades ya activas en producción**.
+Este registro sustituye el estado operativo anterior de esta sección. Distingue el código certificado de la activación en producción.
 
-**Certificación**
-- Bloques 10, 11, 12, 13 y 14 están implementados y certificados en la secuencia acumulativa 10→11→12→13→14.
-- La última recertificación de control del Bloque 14, sobre HEAD documental `f1532f2976ed98829de06da5b92838c6c83978bb`, terminó **SUCCESS**: JB Expert QA run [48418351846](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48418351846), ambos jobs exitosos.
-- El árbol de aplicación de ese HEAD es idéntico al SHA de aplicación certificado `6fcd6fc51f0cd7210cb7885bd58868f522ad701e`; la comparación Git confirma que el único cambio posterior fue `README.md`.
-- La certificación integral funcional previamente registrada para B14 reporta 943/943 pruebas, configuración sintética 11/11 y recorrido móvil Admin 69/69. La última corrida volvió a completar los recorridos aplicables, las pruebas de catálogo/plantillas/WhatsApp/PDF y la auditoría visual A4.
-- En la última corrida se omitió explícitamente la auditoría responsive general duplicada (cubierta por matrices específicas) y la galería visual completa (bajo demanda). No se cuentan como aprobaciones.
+**Implementación y certificación**
+- **Bloque 10 — CERTIFICADO**, PR [#241](https://github.com/JASBH121101/Perfumer-a-JB/pull/241).
+- **Bloque 11 — CERTIFICADO**, PR [#244](https://github.com/JASBH121101/Perfumer-a-JB/pull/244).
+- **Bloque 12 — CERTIFICADO**, PR [#245](https://github.com/JASBH121101/Perfumer-a-JB/pull/245).
+- **Bloque 13 — CERTIFICADO** en el árbol secuencial, PR [#246](https://github.com/JASBH121101/Perfumer-a-JB/pull/246).
+- **Bloque 14 — CERTIFICADO** en el árbol secuencial 10→11→12→13→14, PR [#250](https://github.com/JASBH121101/Perfumer-a-JB/pull/250). El SHA de aplicación certificado es `6fcd6fc51f0cd7210cb7885bd58868f522ad701e`.
+- Recertificación más reciente del HEAD de la rama B14 `dbce4124277c1d9739fa11e5a68c94d743aca2cd`: JB Expert QA run [48428082084](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48428082084), ambos jobs SUCCESS; Product Image Framing/PDF run [48428081751](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48428081751), SUCCESS; Production API smoke run [48428081848](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48428081848), SUCCESS.
+- En JB Expert QA, los pasos funcionales, contratos/migraciones, Worker dry-run, auditoría de dependencias, Chromium, medición pública GET-only, responsive específico de catálogo/Admin, matriz de ocho módulos, navegación, PWA, configuración, recorrido móvil, campañas, catálogo, historial, WhatsApp/PDF y PDF A4 terminaron SUCCESS. Se mantuvieron SKIPPED únicamente la auditoría responsive general duplicada (cubierta por matrices específicas) y la galería visual completa (manual/bajo demanda); no se contabilizan como aprobaciones.
+- El último run de B14 no registra fallos. La validación de producción fue GET-only y no realizó escrituras.
 
-**Estado de las PR secuenciales**
-| Bloque | PR | Estado | Base |
-|---|---|---|---|
-| 11 | [#244](https://github.com/JASBH121101/Perfumer-a-JB/pull/244) | Certificada; abierta/draft | Bloque 10 |
-| 12 | [#245](https://github.com/JASBH121101/Perfumer-a-JB/pull/245) | Certificada; abierta/draft | Bloque 11 |
-| 13 | [#246](https://github.com/JASBH121101/Perfumer-a-JB/pull/246) | Certificada; abierta/draft | Bloque 12 |
-| 14 | [#250](https://github.com/JASBH121101/Perfumer-a-JB/pull/250) | Certificada; abierta/draft | Bloque 13 |
+**PR secuenciales**
+| Bloque | PR | Estado registrado |
+|---|---|---|
+| 10 | [#241](https://github.com/JASBH121101/Perfumer-a-JB/pull/241) | Abierta / draft; certificado |
+| 11 | [#244](https://github.com/JASBH121101/Perfumer-a-JB/pull/244) | Abierta / draft; certificado |
+| 12 | [#245](https://github.com/JASBH121101/Perfumer-a-JB/pull/245) | Abierta / draft; certificado |
+| 13 | [#246](https://github.com/JASBH121101/Perfumer-a-JB/pull/246) | Abierta / draft; certificado |
+| 14 | [#250](https://github.com/JASBH121101/Perfumer-a-JB/pull/250) | Abierta / draft; certificado |
 
-Para integrar la secuencia reciente 10→14, el orden es **#241 → #244 → #245 → #246 → #250**, después de revisar y autorizar cada fusión. La PR #241 corresponde al Bloque 10 y es la base de la secuencia. Las PR #242 y #243 son ramas anteriores/alternativas del Bloque 11, no certificadas para esta secuencia y no mergeables; quedan supersedidas por la PR #244 y **no deben fusionarse**.
+La cadena de trabajo permanece apilada en el orden **#241 → #244 → #245 → #246 → #250**. Cada PR conserva como base la rama inmediatamente anterior de la secuencia. Después de cada fusión, se debe certificar el HEAD resultante; no se debe reutilizar automáticamente un certificado de un SHA anterior.
 
-**Pendientes para activar en producción (no son fallos de certificación)**
-1. Autorizar y ejecutar las fusiones secuenciales indicadas; ninguna de estas PR está fusionada todavía.
-2. Revisar y aplicar en Neon, con autorización expresa y en orden, las migraciones versionadas de estos bloques: `0028`, `0032`, `0029`, `0030`, `0027` y `0031`. Permanecen sin aplicar.
-3. Autorizar y realizar el despliegue correspondiente de Pages/Worker después de integrar el código y preparar la base de datos. No se ha desplegado esta evolución.
-4. Configurar el secreto Worker `BACKUP_ENCRYPTION_KEY` (clave aleatoria de 32 bytes) en Cloudflare para habilitar snapshots/restauraciones cifrados. Hasta entonces, esas rutas permanecen fail-closed. Este secreto solo condiciona la función de respaldo/restauración; no invalida la certificación ni bloquea las demás funciones.
+**Clave de respaldo**
+- El propietario confirma que el secreto Worker `BACKUP_ENCRYPTION_KEY` **ya está configurado**. Por tanto, configurarlo nuevamente **NO es un pendiente**.
+- Las notas históricas anteriores que indicaban que faltaba el secreto quedan supersedidas por esta actualización. El valor del secreto no se lee, copia, registra ni modifica en el repositorio.
+- El motor implementado genera snapshots cifrados de datos PostgreSQL; no es un backup DDL completo. La ejecución sigue siendo manual y no incluye programación periódica ni política de retención/limpieza.
 
-**Protecciones respetadas:** no se modificó `main`; no se fusionaron PR; no se desplegó; no se aplicaron migraciones; no se escribieron datos en Neon/R2; no se cambiaron secretos ni bindings.
+**Pendiente para activar la evolución en producción**
+1. Completar las fusiones de la cadena secuencial en el orden indicado.
+2. Revisar y validar las migraciones versionadas `0026` a `0032` en una rama/base Neon aislada, confirmar el orden y el resultado de cada una, y aplicar a producción únicamente con autorización expresa y respaldo previo.
+3. Después de preparar la base de datos y fusionar el código, ejecutar la publicación controlada de Pages/Worker.
+4. Tras las fusiones, repetir JB Expert QA y los smoke tests sobre los SHA realmente fusionados y desplegados.
 
-**Conclusión:** el trabajo de implementación y QA de los Bloques 10→14 está cerrado y certificado en las ramas secuenciales. No queda otro bloque de código pendiente dentro de ese alcance. Lo pendiente es el proceso controlado de integración y activación productiva (fusiones, migraciones, despliegue) y, específicamente para respaldos, la configuración de `BACKUP_ENCRYPTION_KEY`.
+**Guardrails:** no se modificó `main`; no se fusionaron PR; no se desplegó Pages/Worker; no se aplicaron migraciones; no se escribieron datos en Neon/R2; no se cambiaron secretos ni bindings.
 
+**Conclusión:** la implementación y certificación de los Bloques 10→14 está cerrada en la secuencia de ramas. No queda otro bloque de código pendiente dentro de ese alcance. Lo que falta es integración secuencial, migraciones controladas y despliegue. La clave `BACKUP_ENCRYPTION_KEY` no queda pendiente.
