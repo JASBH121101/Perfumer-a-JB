@@ -8,6 +8,46 @@ function initializeAdminNavigation() {
   const panels = [...dashboard.querySelectorAll("[data-admin-panel]")];
   const controls = [...dashboard.querySelectorAll("[data-admin-nav]")];
   const navigationControls = [...navigation.querySelectorAll("[data-admin-nav]")];
+  const menuToggle = dashboard.querySelector("#admin-menu-toggle");
+  const menuBackdrop = dashboard.querySelector("#admin-nav-backdrop");
+  const mobileDrawer = window.matchMedia("(max-width: 900px)");
+
+  const setDrawerState = (requestedOpen, { returnFocus = false, focusFirst = false } = {}) => {
+    const mobile = mobileDrawer.matches;
+    const open = mobile && Boolean(requestedOpen);
+    document.body.classList.toggle("admin-nav-open", open);
+    if (menuToggle) {
+      menuToggle.hidden = !mobile;
+      menuToggle.setAttribute("aria-expanded", open ? "true" : "false");
+      menuToggle.setAttribute("aria-label", open ? "Cerrar menú de administración" : "Abrir menú de administración");
+      const icon = menuToggle.querySelector("[data-admin-menu-icon]");
+      const label = menuToggle.querySelector("[data-admin-menu-label]");
+      if (icon) icon.textContent = open ? "×" : "☰";
+      if (label) label.textContent = open ? "Cerrar" : "Menú";
+    }
+    navigation.setAttribute("aria-hidden", mobile && !open ? "true" : "false");
+    navigation.inert = mobile && !open;
+    if (menuBackdrop) menuBackdrop.hidden = !open;
+    if (open && focusFirst) navigationControls[0]?.focus();
+    else if (returnFocus && mobile) menuToggle?.focus();
+  };
+
+  const closeDrawer = ({ returnFocus = false } = {}) => setDrawerState(false, { returnFocus });
+  menuToggle?.addEventListener("click", () => {
+    const isOpen = menuToggle.getAttribute("aria-expanded") === "true";
+    setDrawerState(!isOpen, { focusFirst: !isOpen, returnFocus: isOpen });
+  });
+  menuBackdrop?.addEventListener("click", () => closeDrawer({ returnFocus: true }));
+  document.addEventListener("keydown", event => {
+    if (event.key === "Escape" && menuToggle?.getAttribute("aria-expanded") === "true") closeDrawer({ returnFocus: true });
+  });
+  navigation.addEventListener("click", event => {
+    if (event.target.closest("[data-admin-nav]") && mobileDrawer.matches) closeDrawer({ returnFocus: true });
+  });
+  const syncDrawerViewport = () => closeDrawer();
+  if (typeof mobileDrawer.addEventListener === "function") mobileDrawer.addEventListener("change", syncDrawerViewport);
+  else mobileDrawer.addListener?.(syncDrawerViewport);
+  setDrawerState(false);
 
   const moduleFromLocation = () => {
     const key = window.location.hash.slice(1).trim().toLowerCase();
@@ -89,6 +129,7 @@ function initializeAdminNavigation() {
       lastSyncedRoute = "home";
     }
     activate(key, { scrollToTop: true });
+    closeDrawer();
   };
 
   navigation.dataset.initialized = "true";
