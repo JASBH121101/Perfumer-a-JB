@@ -5,6 +5,7 @@ export function readShopifyCatalogRoute(search = "") {
   const requestedCollection = String(params.get("coleccion") || "").trim();
   let category = String(params.get("categoria") || params.get("category") || "").trim();
   let segment = String(params.get("segment") || "").trim();
+  const productType = String(params.get("productType") || "").trim();
   const requestedDepartment = String(params.get("department") || params.get("departamento") || "").trim().toLowerCase();
   const department = ["beauty", "fashion", "lifestyle"].includes(requestedDepartment) ? requestedDepartment : "";
 
@@ -26,6 +27,7 @@ export function readShopifyCatalogRoute(search = "") {
     department,
     category,
     segment,
+    productType,
     collection: requestedCollection || (segment || (category ? "category:" + category : "")),
     productSlug: String(params.get("producto") || "").trim().slice(0, 160),
     pages: 1,
@@ -33,14 +35,14 @@ export function readShopifyCatalogRoute(search = "") {
 }
 
 export function hasShopifyCatalogRouteChanged(previous = {}, next = {}) {
-  return ["page", "query", "category", "segment", "collection", "availability", "department"].some(key =>
+  return ["page", "query", "category", "segment", "productType", "collection", "availability", "department"].some(key =>
     String(previous[key] ?? "") !== String(next[key] ?? "")
   );
 }
 
 export function buildShopifyCatalogUrl(currentUrl, state = {}) {
   const url = new URL(String(currentUrl));
-  for (const key of ["category", "segment", "categoria", "coleccion", "q", "page", "producto", "availability", "department", "departamento"]) {
+  for (const key of ["category", "segment", "productType", "categoria", "coleccion", "q", "page", "producto", "availability", "department", "departamento"]) {
     url.searchParams.delete(key);
   }
 
@@ -52,6 +54,7 @@ export function buildShopifyCatalogUrl(currentUrl, state = {}) {
     if (state.category) url.searchParams.set("categoria", String(state.category));
     if (collection) url.searchParams.set("coleccion", collection);
   }
+  if (state.productType) url.searchParams.set("productType", String(state.productType));
   if (state.department && ["beauty", "fashion", "lifestyle"].includes(state.department)) url.searchParams.set("department", state.department);
   if (state.query) url.searchParams.set("q", String(state.query).slice(0, 100));
   if (["available", "on_order"].includes(state.availability)) url.searchParams.set("availability", state.availability);
