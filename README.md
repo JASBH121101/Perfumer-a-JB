@@ -15,7 +15,8 @@ Aplicación de catálogo público y administración privada para MAISON JB. El n
 - Paleta base de la marca aplicada en la interfaz: borgoña `#5A0D1C`, dorado `#D4AF37`, marfil `#F6F2E9` y carbón `#1E1E1E`.
 - Metadatos públicos, textos visibles del asistente, acceso de administración y nombre del PDF actualizados.
 - PDF: el nombre por defecto pasa a MAISON JB y la portada conserva la proporción de la imagen en vez de recortarla.
-- Logotipo principal integrado en `public/assets/maison-jb-logo-principal-borgona.svg`: vector de 2200 × 1592 trazado desde la composición maestra aprobada, con fondo borgoña `#5A0D1C` y monograma/tipografía dorados `#D4AF37`; se conserva nítido a cualquier escala.
+- Logotipo principal integrado en `public/assets/maison-jb-logo-principal-borgona.svg`: se utiliza el SVG maestro adjuntado por el propietario de la marca, con dimensiones nativas de 4572 × 3308 px y `viewBox="0 0 4572 3308"`; fondo borgoña `#5A0D1C` y trazos dorados `#D4AF37`. Se conserva el arte vectorial y su proporción, sin sustituirlo por una reconstrucción de menor resolución.
+- Validación del recurso: XML/SVG bien formado, dimensiones y `viewBox` verificados, contenido sustituido y releído desde la rama. La comprobación de render en Chromium, visualización móvil/escritorio y portada PDF sigue pendiente junto con la certificación integral.
 - El catálogo público usa el lockup completo como hero, con su proporción original y `object-fit: contain` para evitar recortes en desktop y móvil; los metadatos sociales apuntan al mismo recurso.
 - La exportación PDF del Admin usa el lockup completo como portada A4 con fondo borgoña y sin deformar el arte; el isotipo compacto se mantiene como marca secundaria.
 
