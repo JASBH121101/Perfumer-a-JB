@@ -6,11 +6,11 @@ import {
   applyStorefrontBrand,
 } from "../public/assets/storefront-brand.mjs";
 
-test("brand defaults support a category-neutral JB storefront", () => {
+test("brand defaults use the MAISON JB identity for a category-neutral storefront", () => {
   const brand = normalizeStorefrontBrand();
-  assert.equal(brand.name, "");
-  assert.equal(brand.shortName, "JB");
-  assert.equal(brand.tagline, "Calidad, elegancia y selección.");
+  assert.equal(brand.name, "MAISON JB");
+  assert.equal(brand.shortName, "MAISON JB");
+  assert.equal(brand.tagline, "Tu estilo, tu esencia.");
   assert.equal(brand.catalogTitle, "Catálogo");
   assert.equal(brand.logoPath, "./assets/logo-jb-mark.svg");
 });
@@ -37,11 +37,11 @@ test("unsafe logo paths fall back to the local JB emblem", () => {
 test("brand can be normalized without a browser document", () => {
   const brand = applyStorefrontBrand({ name: "Tienda JB" }, null);
   assert.equal(brand.name, "Tienda JB");
-  assert.equal(brand.shortName, "JB");
+  assert.equal(brand.shortName, "MAISON JB");
 });
 
-test("empty commercial name never forces the old perfumery identity", () => {
+test("empty commercial name falls back to the approved MAISON JB identity", () => {
   const brand = normalizeStorefrontBrand({ name: "" });
-  assert.equal(brand.name, "");
-  assert.equal(brand.shortName, "JB");
+  assert.equal(brand.name, "MAISON JB");
+  assert.equal(brand.shortName, "MAISON JB");
 });
