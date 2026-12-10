@@ -149,3 +149,13 @@
     transition:none;
   }
 }
+
+/* Honor the HTML hidden state even where navigation display rules are declared. */
+#department-navigation[hidden],
+#product-type-filter-group[hidden],
+#classification-filter-group[hidden],
+#collection-navigation[hidden],
+#segment-filter-wrap[hidden],
+#category-filter-wrap[hidden]{
+  display:none!important;
+}
