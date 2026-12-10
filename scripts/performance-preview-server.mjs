@@ -52,6 +52,7 @@ const sampleProducts = [
     description: "Producto ficticio para medir la presentación del catálogo.",
     categoryName: "Perfume/Fragancia",
     catalogCategoryId: "qa-category-perfume-fragancia",
+    templateCategoryId: "perfumes",
     productType: "perfume",
     prices: [{ amount: 650, currency: "NIO" }],
     attributes: {
@@ -72,12 +73,11 @@ const sampleProducts = [
     description: "Segundo producto ficticio para la prueba de carga.",
     categoryName: "Body mist",
     catalogCategoryId: "qa-category-body-mist",
+    templateCategoryId: "body-mist",
     productType: "body_mist",
     prices: [{ amount: 720, currency: "NIO" }],
     attributes: {
       brand: "JB QA",
-      classification: "Inspiración",
-      commercialFamily: "Árabe",
       olfactoryFamily: "Oriental"
     },
     images: [{ path: "/assets/logo-jb-mark.svg" }]
@@ -387,10 +387,50 @@ function apiResponse(pathname, url) {
   if (pathname === "/api/catalog") {
     const activeCategories = adminBootstrap.categories.filter(category => category.isActive === true);
     const activeCategoryIds = new Set(activeCategories.map(category => category.id));
-    const visibleProducts = sampleProducts
-      .filter(product => activeCategoryIds.has(product.catalogCategoryId))
-      .map(product => ({ ...product, images: catalogSettings.photosEnabled ? product.images : [] }));
-    const visibleCategoryIds = new Set(visibleProducts.map(product => product.catalogCategoryId));
+    const allVisibleProducts = sampleProducts
+      .filter(product => activeCategoryIds.has(product.catalogCategoryId));
+    const requestedProductType = String(url.searchParams.get("productType") || "");
+    const requestedClassification = String(url.searchParams.get("classification") || "").toLowerCase();
+    const productTypeFacetProducts = allVisibleProducts.filter(product =>
+      !requestedClassification || String(product.attributes?.classification || "").normalize("NFD")
+        .replace(/[\\u0300-\\u036f]/gu, "").toLowerCase() === requestedClassification);
+    const classificationFacetProducts = allVisibleProducts.filter(product =>
+      !requestedProductType || product.templateCategoryId === requestedProductType);
+    const typeCounts = new Map();
+    for (const product of productTypeFacetProducts) {
+      const id = product.templateCategoryId;
+      if (id) typeCounts.set(id, (typeCounts.get(id) || 0) + 1);
+    }
+    const productTypeLabels = {
+      perfumes: "Fragancias/Perfumes",
+      "body-mist": "Body mist",
+      sets: "Sets",
+      decants: "Decants",
+    };
+    const productTypes = [...typeCounts.entries()].map(([id, count]) => ({
+      id,
+      label: productTypeLabels[id] || id,
+      count,
+    }));
+    const classificationCounts = new Map();
+    for (const product of classificationFacetProducts) {
+      const id = String(product.attributes?.classification || "").normalize("NFD")
+        .replace(/[\\u0300-\\u036f]/gu, "").toLowerCase();
+      if (["inspiracion", "original"].includes(id)) classificationCounts.set(id, (classificationCounts.get(id) || 0) + 1);
+    }
+    const classificationLabels = { inspiracion: "Inspiraciones", original: "Originales" };
+    const classifications = [...classificationCounts.entries()].map(([id, count]) => ({
+      id, label: classificationLabels[id], count,
+    }));
+    const visibleProducts = allVisibleProducts
+      .filter(product => !requestedProductType || product.templateCategoryId === requestedProductType)
+      .filter(product => !requestedClassification || String(product.attributes?.classification || "").normalize("NFD")
+        .replace(/[\\u0300-\\u036f]/gu, "").toLowerCase() === requestedClassification)
+      .map(({ templateCategoryId: _templateCategoryId, ...product }) => ({
+        ...product,
+        images: catalogSettings.photosEnabled ? product.images : [],
+      }));
+    const visibleCategoryIds = new Set(allVisibleProducts.map(product => product.catalogCategoryId));
     const visibleCategories = activeCategories
       .filter(category => visibleCategoryIds.has(category.id))
       .map(category => ({ id: category.id, name: category.name, slug: category.slug }));
@@ -401,7 +441,13 @@ function apiResponse(pathname, url) {
       total: visibleProducts.length,
       products: visibleProducts,
       categories: visibleCategories,
+      departments: [{ id: "beauty", label: "BEAUTY" }],
+      productTypes,
+      selectedProductType: productTypes.some(item => item.id === requestedProductType) ? requestedProductType : "",
+      classifications,
+      selectedClassification: classifications.some(item => item.id === requestedClassification) ? requestedClassification : "",
       segments: [{ id: "perfumes", label: "Perfumes", count: visibleProducts.length }],
+      collections: resolvePublicStorefrontSettings(storefrontSettings).curatedCollections,
       contacts: adminBootstrap.contacts
         .filter(contact => contact.showPublic === true)
         .map(({ id, label, phone, isPrimary }) => ({ id, label, phone, isPrimary })),
