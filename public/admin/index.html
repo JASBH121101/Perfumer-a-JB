@@ -1127,6 +1127,14 @@
                 <input id="catalog-photos-enabled" name="photosEnabled" type="checkbox">
                 Mostrar fotos en la tienda pública
               </label>
+              <label class="field-wide">Visibilidad de filtros de tipo y clasificación
+                <select id="catalog-facet-visibility" name="catalogFacetVisibility">
+                  <option value="auto">Automática (recomendada)</option>
+                  <option value="show">Mostrar con una o más opciones</option>
+                  <option value="hide">Ocultar siempre</option>
+                </select>
+                <small class="muted">En modo automático, cada filtro aparece solo cuando hay al menos dos opciones reales en productos activos y publicados.</small>
+              </label>
               <div class="field-wide inventory-stock-threshold-setting">
                 <p class="eyebrow">INVENTARIO</p>
                 <h3>Alerta naranja de stock bajo</h3>
@@ -1392,7 +1400,7 @@
 <script type="module" src="../assets/admin-operations-navigation.js?v=20261209-block14-nav-init-v1"></script>
 <script type="module" src="../assets/admin-navigation.js?v=20261210-mobile-drawer-v1"></script>
 <script type="module" src="../assets/admin-catalog-navigation.js?v=20261130-finance-operations-v1"></script>
-<script type="module" src="../assets/admin-v2.js?v=20261210-block16-curated-collections-v1"></script>
+<script type="module" src="../assets/admin-v2.js?v=20261210-catalog-facet-visibility-v1"></script>
 <script type="module" src="../assets/catalog-share-qr.js?v=20261203-treinta-catalog-v1"></script>
 <script type="module" src="../assets/admin-locations.js?v=20261209-locations-v1"></script>
 <script type="module" src="../assets/admin-staff-management.js?v=20261209-staff-roles-v4"></script>

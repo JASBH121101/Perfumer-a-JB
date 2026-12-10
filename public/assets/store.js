@@ -293,15 +293,16 @@ function renderCategories(categories) {
   select.value = state.category;
 }
 
-function renderCatalogFacetButtons(containerSelector, wrapperSelector, items, currentValue, allLabel, dataAttribute, getOptionLabel) {
+function renderCatalogFacetButtons(containerSelector, wrapperSelector, items, currentValue, allLabel, dataAttribute, getOptionLabel, minimumOptions = 2) {
   const container = $(containerSelector);
   const wrapper = $(wrapperSelector);
   if (!container) return;
   const options = Array.isArray(items) ? items.filter(item =>
     item && item.id !== null && item.id !== undefined && String(item.id).trim()
   ) : [];
-  if (wrapper) wrapper.hidden = options.length < 2;
-  if (options.length < 2) {
+  const requiredOptions = Number.isFinite(minimumOptions) ? Math.max(1, minimumOptions) : Number.MAX_SAFE_INTEGER;
+  if (wrapper) wrapper.hidden = options.length < requiredOptions;
+  if (options.length < requiredOptions) {
     container.replaceChildren();
     return;
   }
@@ -326,10 +327,11 @@ function renderCatalogFacetButtons(containerSelector, wrapperSelector, items, cu
   container.replaceChildren(fragment);
 }
 
-function renderSegments(segments) {
+function renderSegments(segments, visibility = "auto") {
   const options = Array.isArray(segments) ? segments : [];
+  const minimumOptions = visibility === "show" ? 1 : visibility === "hide" ? Number.MAX_SAFE_INTEGER : 2;
   const isCurrentAvailable = options.some(item => item && String(item.id) === String(state.segment));
-  const nextSegment = options.length > 1 && isCurrentAvailable ? state.segment : "";
+  const nextSegment = options.length >= minimumOptions && isCurrentAvailable ? state.segment : "";
   const selectionCleared = nextSegment !== state.segment;
   state.segment = nextSegment;
   renderCatalogFacetButtons(
@@ -340,13 +342,15 @@ function renderSegments(segments) {
     "Todas las clasificaciones",
     "segment",
     item => getCatalogCategoryLabel(item.label ?? "") || String(item.label ?? ""),
+    minimumOptions,
   );
   return selectionCleared;
 }
 
-function renderProductTypes(productTypes) {
+function renderProductTypes(productTypes, visibility = "auto") {
   const options = Array.isArray(productTypes) ? productTypes : [];
-  const nextProductType = options.length > 1 && options.some(item => item && String(item.id) === String(state.productType))
+  const minimumOptions = visibility === "show" ? 1 : visibility === "hide" ? Number.MAX_SAFE_INTEGER : 2;
+  const nextProductType = options.length >= minimumOptions && options.some(item => item && String(item.id) === String(state.productType))
     ? state.productType : "";
   const selectionCleared = nextProductType !== state.productType;
   state.productType = nextProductType;
@@ -358,6 +362,7 @@ function renderProductTypes(productTypes) {
     "Todos los tipos",
     "productType",
     item => getCatalogCategoryLabel(item.label ?? "") || String(item.label ?? ""),
+    minimumOptions,
   );
   return selectionCleared;
 }
@@ -503,8 +508,10 @@ async function loadCatalog({ preserveHistoryScroll = false } = {}) {
     applyStorefrontSettings(data.storefront || {});
     renderDepartmentNavigation(data.departments || []);
     renderCategories(data.categories || []);
-    const segmentSelectionCleared = renderSegments(data.segments || []);
-    const productTypeSelectionCleared = renderProductTypes(data.productTypes || []);
+    const facetVisibility = ["auto", "show", "hide"].includes(data.catalogFacetVisibility)
+      ? data.catalogFacetVisibility : "auto";
+    const segmentSelectionCleared = renderSegments(data.segments || [], facetVisibility);
+    const productTypeSelectionCleared = renderProductTypes(data.productTypes || [], facetVisibility);
     if (segmentSelectionCleared || productTypeSelectionCleared) {
       state.page = 1;
       syncCatalogUrl({ preserveScroll: preserveHistoryScroll });

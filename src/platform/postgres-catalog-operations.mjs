@@ -227,6 +227,7 @@ export async function getPublicCatalogPage({ filters = {}, pageSize = 12, search
 
   return {
     products: groupProductRows(rows, settings.primaryCurrency),
+    catalogFacetVisibility: settings.catalogFacetVisibility,
     total,
     page,
     pageSize: safePageSize,

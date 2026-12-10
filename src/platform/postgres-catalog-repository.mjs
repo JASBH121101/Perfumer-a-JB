@@ -66,6 +66,8 @@ export class PostgresCatalogRepository {
       primaryCurrency: values.primaryCurrency || "USD",
       photosEnabled: values.photosEnabled !== "false",
       stockLowThreshold,
+      catalogFacetVisibility: ["auto", "show", "hide"].includes(values.catalogFacetVisibility)
+        ? values.catalogFacetVisibility : DEFAULT_CATALOG_SETTINGS.catalogFacetVisibility,
       businessName: values.businessName || "Perfumería JB",
       locale: values.locale || "es",
       storefront,
@@ -106,6 +108,9 @@ export class PostgresCatalogRepository {
       this.db.prepare(
         "INSERT INTO business_settings (setting_key, setting_value) VALUES (?, ?) ON CONFLICT (setting_key) DO UPDATE SET setting_value = excluded.setting_value",
       ).bind("stockLowThreshold", String(normalized.stockLowThreshold)),
+      this.db.prepare(
+        "INSERT INTO business_settings (setting_key, setting_value) VALUES (?, ?) ON CONFLICT (setting_key) DO UPDATE SET setting_value = excluded.setting_value",
+      ).bind("catalogFacetVisibility", normalized.catalogFacetVisibility),
     ]);
     return normalized;
   }

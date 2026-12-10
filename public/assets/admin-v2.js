@@ -506,6 +506,9 @@ function renderCatalogSettings() {
   $("#save-catalog-settings").disabled=currencies.length===0;
   $("#catalog-photos-enabled").checked=data.settings?.photosEnabled!==false;
   $("#inventory-low-stock-threshold").value=String(data.settings?.stockLowThreshold ?? 3);
+  const facetVisibility = ["auto", "show", "hide"].includes(data.settings?.catalogFacetVisibility)
+    ? data.settings.catalogFacetVisibility : "auto";
+  $("#catalog-facet-visibility").value = facetVisibility;
 }
 function renderCurrencySettings() {
   const settings=data.currencySettings||{baseCurrency:"NIO",usdToNioRate:null};
@@ -3656,7 +3659,8 @@ $("#catalog-settings-form").addEventListener("submit",async event=>{
     await api("/api/admin/catalog-settings",{method:"PUT",body:JSON.stringify({
       primaryCurrency,
       photosEnabled:$("#catalog-photos-enabled").checked,
-      stockLowThreshold
+      stockLowThreshold,
+      catalogFacetVisibility:$("#catalog-facet-visibility").value
     })});
     await refresh();
     message("#catalog-settings-message","Configuración del catálogo guardada.");
