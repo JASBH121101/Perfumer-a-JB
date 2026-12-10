@@ -51,18 +51,17 @@ function publicSegmentFromRows(row) {
   const classification = String(row.classification ?? "").trim();
   const family = String(row.commercial_family ?? "").trim();
   const normalizedClassification = normalizeCatalogText(classification);
-  // Commercial classification is a separate axis and takes precedence over
-  // olfactory family. This keeps Original products discoverable even when a
-  // commercialFamily value is also present.
-  if (normalizedClassification) {
-    const label = normalizedClassification === "inspiracion" ? "Inspiraciones"
-      : normalizedClassification === "original" ? "Originales"
-      : normalizedClassification === "generico" ? "Genéricos"
-      : classification;
-    return { id: "classification:" + slugifyCatalogSegment(normalizedClassification), label };
+  if (normalizedClassification === "inspiracion") {
+    return { id: "classification:inspiracion", label: "Inspiraciones" };
   }
+  // Preserve the legacy family segment contract for existing shared links.
+  // The new, independent classifications facet is computed separately below.
   if (family) return { id: "family:" + slugifyCatalogSegment(family), label: family };
-  return null;
+  if (!classification) return null;
+  const label = normalizedClassification === "original" ? "Originales"
+    : normalizedClassification === "generico" ? "Genéricos"
+    : classification;
+  return { id: "classification:" + slugifyCatalogSegment(classification), label };
 }
 
 const PUBLIC_SEGMENT_SQL = (() => {
@@ -71,8 +70,9 @@ const PUBLIC_SEGMENT_SQL = (() => {
   const classification = "COALESCE(p.attributes_json::jsonb ->> 'classification', '')";
   const family = "COALESCE(p.attributes_json::jsonb ->> 'commercialFamily', '')";
   return `CASE
-    WHEN trim(${classification}) <> '' THEN 'classification:' || ${slug(classification)}
+    WHEN ${normalize(classification)} = 'inspiracion' THEN 'classification:inspiracion'
     WHEN trim(${family}) <> '' THEN 'family:' || ${slug(family)}
+    WHEN trim(${classification}) <> '' THEN 'classification:' || ${slug(classification)}
     ELSE ''
   END`;
 })();
