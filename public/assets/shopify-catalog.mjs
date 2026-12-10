@@ -33,7 +33,7 @@ export function readShopifyCatalogRoute(search = "") {
 }
 
 export function hasShopifyCatalogRouteChanged(previous = {}, next = {}) {
-  return ["page", "query", "category", "segment", "collection", "availability"].some(key =>
+  return ["page", "query", "category", "segment", "collection", "availability", "department"].some(key =>
     String(previous[key] ?? "") !== String(next[key] ?? "")
   );
 }
