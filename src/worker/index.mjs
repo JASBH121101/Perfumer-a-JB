@@ -1074,6 +1074,7 @@ async function handleAdmin(request, url, application, database, now, env) {
   }
   const productMatch = pathname.match(/^\/api\/admin\/products\/([^/]+)$/u);
   const categoryStatusMatch = pathname.match(/^\/api\/admin\/categories\/([^/]+)\/status$/u);
+  const categoryDepartmentMatch = pathname.match(/^\/api\/admin\/categories\/([^/]+)\/department$/u);
 
   const contactMatch = pathname.match(/^\/api\/admin\/contacts\/([^/]+)$/u);
   const customerMatch = pathname.match(/^\/api\/admin\/customers\/([^/]+)$/u);
@@ -1559,6 +1560,22 @@ async function handleAdmin(request, url, application, database, now, env) {
     }
     const category = await application.setCategoryActive(categoryId, body.isActive);
     return json({ success: true, category });
+  }
+  if (categoryDepartmentMatch && request.method === "PATCH") {
+    assertSameOrigin(request, url, env);
+    const categoryId = decodeURIComponent(categoryDepartmentMatch[1]);
+    const body = await readJson(request);
+    if (!Object.prototype.hasOwnProperty.call(body, "departmentId")
+      || (body.departmentId !== null && typeof body.departmentId !== "string")) {
+      throw new HttpError(400, "invalid_category_department", "departmentId must be a known department or null");
+    }
+    try {
+      const category = await application.setCategoryDepartment(categoryId, body.departmentId);
+      return json({ success: true, category });
+    } catch (error) {
+      if (error instanceof TypeError) throw new HttpError(400, "invalid_category_department", error.message);
+      throw error;
+    }
   }
   throw new HttpError(404, "admin_route_not_found", "Admin API route was not found");
 }
