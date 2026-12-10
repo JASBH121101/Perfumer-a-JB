@@ -405,18 +405,18 @@ test("product type and commercial classification are independent public facets",
     attributes: { ...products[1].attributes, classification: "Original" },
   };
   const records = [inspiredPerfume, originalMist, originalSet];
-  const fieldDefinitions = [{ key: "classification", categoryId: null, showPublic: true }];
-  const all = buildPublicCatalog({ products: records, categories, fieldDefinitions });
+  const all = buildPublicCatalog({ products: records, categories });
   assert.deepEqual(all.productTypes, [
     { id: "body-mist", label: "Body mist", count: 1 },
     { id: "perfumes", label: "Perfumes / Fragancias", count: 1 },
     { id: "sets", label: "Sets", count: 1 },
   ]);
   assert.deepEqual(all.segments.map(item => item.label), ["Inspiraciones", "Originales"]);
+  assert.equal(all.products.find(item => item.id === "type-original-mist").attributes.classification, undefined,
+    "Commercial classification drives facets without exposing an internal attribute field.");
   const combined = buildPublicCatalog({
     products: records,
     categories,
-    fieldDefinitions,
     filters: { productType: "body-mist", segment: "classification:original" },
   });
   assert.equal(combined.total, 1);
@@ -426,7 +426,6 @@ test("product type and commercial classification are independent public facets",
   const stale = buildPublicCatalog({
     products: records,
     categories,
-    fieldDefinitions,
     filters: { productType: "decant" },
   });
   assert.equal(stale.selectedProductType, "");
