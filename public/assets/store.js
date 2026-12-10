@@ -13,7 +13,7 @@ import {
   buildShopifyProductShareUrl,
   hasShopifyCatalogRouteChanged,
   readShopifyCatalogRoute,
-} from "./shopify-catalog.mjs?v=20261203-shopify-navigation-v1";
+} from "./shopify-catalog.mjs?v=20261210-commercial-facets-v1";
 const $ = selector => document.querySelector(selector);
 const storefrontBrand = applyStorefrontBrand(DEFAULT_STOREFRONT_BRAND);
 initializeProductImageLightbox({ root: $("#product-grid") });
@@ -321,6 +321,12 @@ function renderProductTypeNavigation(types) {
     Number(item.count) > 0) : [];
   nav.hidden = items.length === 0;
   const fragment = document.createDocumentFragment();
+  if (items.length) {
+    const heading = document.createElement("span");
+    heading.className = "catalog-facet-label";
+    heading.textContent = "Tipo de producto";
+    fragment.append(heading);
+  }
   for (const item of items) {
     const button = document.createElement("button");
     const selected = item.id === state.productType;
@@ -351,6 +357,12 @@ function renderClassificationNavigation(classifications) {
     Number(item.count) > 0) : [];
   nav.hidden = items.length === 0;
   const fragment = document.createDocumentFragment();
+  if (items.length) {
+    const heading = document.createElement("span");
+    heading.className = "catalog-facet-label";
+    heading.textContent = "Clasificación";
+    fragment.append(heading);
+  }
   for (const item of items) {
     const button = document.createElement("button");
     const selected = item.id === state.classification;
