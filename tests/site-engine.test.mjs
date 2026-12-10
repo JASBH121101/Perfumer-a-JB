@@ -225,6 +225,8 @@ test("public type facets are derived from published product classification and c
   assert.deepEqual(initial.segments, [
     { id: "classification:inspiracion", label: "Inspiraciones", count: 1 },
   ]);
+  assert.deepEqual(initial.families, []);
+  assert.equal(initial.selectedFamily, "");
 
   const expandedProducts = [inspired, designer, niche, hiddenDraft, hiddenCategory];
   const expanded = buildPublicCatalog({
@@ -235,6 +237,10 @@ test("public type facets are derived from published product classification and c
   assert.deepEqual(expanded.segments, [
     { id: "family:disenador", label: "Diseñador", count: 1 },
     { id: "classification:inspiracion", label: "Inspiraciones", count: 1 },
+    { id: "family:nicho", label: "Nicho", count: 1 },
+  ]);
+  assert.deepEqual(expanded.families, [
+    { id: "family:disenador", label: "Diseñador", count: 1 },
     { id: "family:nicho", label: "Nicho", count: 1 },
   ]);
   assert.equal(expanded.total, 1);
@@ -274,7 +280,7 @@ test("public type facet filters combine with category and text search and ignore
 });
 
 
-test("public product type and commercial classification facets remain independent and inventory-driven", () => {
+test("public product type, classification and family facets remain independent and inventory-driven", () => {
   const inspired = {
     ...products[0],
     id: "facet-inspired-only",
@@ -318,6 +324,54 @@ test("public product type and commercial classification facets remain independen
   });
   assert.equal(stale.selectedClassification, "");
   assert.equal(stale.total, 1);
+});
+
+test("published family filters combine independently with product type and commercial classification", () => {
+  const inspiredArabic = {
+    ...products[0],
+    id: "facet-inspirited-arabic",
+    attributes: {
+      ...products[0].attributes,
+      classification: "Inspiración",
+      commercialFamily: "Árabe",
+    },
+  };
+  const inspiredDesigner = {
+    ...products[1],
+    id: "facet-inspired-designer",
+    attributes: {
+      ...products[1].attributes,
+      classification: "Inspiración",
+      commercialFamily: "Diseñador",
+    },
+  };
+  const originalArabic = {
+    ...products[2],
+    id: "facet-original-arabic",
+    attributes: {
+      ...products[2].attributes,
+      classification: "Original",
+      commercialFamily: "Árabe",
+    },
+  };
+  const catalog = buildPublicCatalog({
+    products: [inspiredArabic, inspiredDesigner, originalArabic],
+    categories,
+    filters: {
+      productType: "perfumes",
+      classification: "classification:inspiracion",
+      family: "family:arabe",
+    },
+  });
+  assert.deepEqual(catalog.families, [
+    { id: "family:arabe", label: "Árabe", count: 2 },
+    { id: "family:disenador", label: "Diseñador", count: 1 },
+  ]);
+  assert.equal(catalog.selectedFamily, "family:arabe");
+  assert.equal(catalog.selectedClassification, "classification:inspiracion");
+  assert.equal(catalog.selectedProductType, "perfumes");
+  assert.equal(catalog.total, 1);
+  assert.equal(catalog.products[0].id, "facet-inspirited-arabic");
 });
 
 test("public site engine projects general products from their registered field allowlist", () => {
