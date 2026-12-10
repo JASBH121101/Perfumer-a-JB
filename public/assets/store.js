@@ -743,6 +743,12 @@ $("#segment-filter")?.addEventListener("change", event => {
   syncCatalogUrl({ push: true });
   void loadCatalogImmediately();
 });
+$("#product-type-filter")?.addEventListener("change", event => {
+  state.productType = event.target.value;
+  state.page = 1;
+  syncCatalogUrl({ push: true });
+  void loadCatalogImmediately();
+});
 $("#availability-filter")?.addEventListener("change", event => {
   state.availability = ["available", "on_order"].includes(event.target.value) ? event.target.value : "";
   state.page = 1;
