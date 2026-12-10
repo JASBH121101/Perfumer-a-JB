@@ -33,7 +33,7 @@ const products = [
     id: "qa-amber", slug: "amber-night", sku: "QA-AMBER", name: "Amber Night",
     description: "Fragancia sintética para validar navegación, historial y scroll. ".repeat(3),
     status: "published", isFeatured: true, sortOrder: 0, productType: "perfume",
-    categoryName: "Perfumes", catalogCategoryId: category.id, availability: "available",
+    categoryName: "Perfumes", catalogCategoryId: perfumeCategory.id, availability: "available",
     prices: [{ amount: 800, currency: "NIO" }], images: [],
     attributes: {
       classification: "Inspiración", inspiredBy: "Amber Oud Gold Edition", inspiredBrand: "Orientica",
