@@ -29,22 +29,26 @@ No se cerraron PR, no se borraron ramas, no se fusionó código ni se cambió co
 
 ### Siguiente etapa — Bloque 15
 
-**Título:** Taxonomía comercial y estructura multicategoría de MAISON JB.  
-**Objetivo:** evolucionar desde las categorías planas actuales hacia una organización coherente por departamentos: **BEAUTY**, **FASHION** y **LIFESTYLE**. **COLLECTIONS** funcionará como agrupación curada transversal, no como departamento obligatorio.  
-**Base ya existente:** el repositorio dispone de categorías de catálogo planas, plantillas de producto extensibles y atributos públicos filtrados por allowlist. El bloque debe ampliar esos contratos sin romper los cuatro tipos históricos de fragancia, sus fichas, búsquedas ni enlaces existentes.
+**Título:** Base de departamentos comerciales y asignación de categorías.  
+**Objetivo:** separar el departamento comercial de la plantilla técnica de producto y permitir asignar cada categoría a **BEAUTY**, **FASHION** o **LIFESTYLE**. **COLLECTIONS** no es un departamento: seguirá como agrupación transversal y tendrá un modelo propio en una etapa posterior.  
+**Base ya existente:** categorías planas, plantillas extensibles y proyección pública con allowlist. El bloque conserva los cuatro tipos históricos de fragancia, las fichas, búsquedas y enlaces existentes.
 
-**Criterios de aceptación iniciales:**
-1. Un departamento comercial estable puede agrupar categorías sin confundirlo con la plantilla técnica del producto.
-2. Cada categoría conserva su plantilla de producto y su estado activo/inactivo.
-3. Las colecciones pueden agrupar productos de distintos departamentos sin duplicar ni cambiar su categoría base.
-4. Admin y catálogo público representan la misma jerarquía y los filtros/URLs mantienen compatibilidad con el catálogo actual.
-5. La proyección pública no expone campos internos o privados.
-6. Pruebas de dominio, persistencia simulada, API, Admin, responsive y Chromium cubren los recorridos afectados.
-7. Cualquier migración queda versionada y probada en entorno aislado; no se aplica a Neon de producción en este bloque sin autorización expresa.
+**Criterios de aceptación del Bloque 15:**
+1. Existe un registro cerrado de departamentos `beauty`, `fashion` y `lifestyle`; `collections` se rechaza como departamento.
+2. Cada categoría puede llevar un `departmentId` independiente de `templateId` y conserva estado/orden/plantilla.
+3. La migración asigna a BEAUTY solo las categorías de las cuatro plantillas históricas de fragancias; categorías generales/custom quedan sin clasificar.
+4. Admin permite seleccionar el departamento y lista la clasificación actual.
+5. La API pública entrega el departamento asociado a cada categoría y la lista de departamentos efectivamente disponibles, sin ampliar los atributos públicos de producto.
+6. La medición de lectura pública, contratos, dominio, persistencia simulada, Admin y Chromium cubren las rutas afectadas.
+7. La migración se versiona y valida aislada; no se aplica a Neon de producción sin autorización expresa.
+
+**Fuera de este bloque:** navegación visual del storefront agrupada por departamento y un sistema persistente de colecciones curadas/transversales. Se documentarán como la siguiente etapa, después de certificar este contrato.
 
 **Fuera de alcance inicial:** carrito, pedidos, pagos, reservas, logística, cambios en inventario real, publicación de Pages/Worker, cambios de secretos/bindings y servicios con costo.
 
-**Estado del Bloque 15:** PLANIFICADO / preparación de arquitectura. La rama nueva parte del `main` verificado; todavía no se declara implementación ni certificación.
+**Estado del Bloque 15:** EN IMPLEMENTACIÓN / NO CERTIFICADO. Rama `feature/maison-jb-block-15-category-foundation`, basada en `main` `eb44d96fd08ea74ee2689d0d94658e8c9242e9f4`. Ya están en la rama el contrato de departamentos, migración `0034`, persistencia, asignación en Admin, exposición del departamento en la respuesta pública y pruebas iniciales; CI y QA Chromium aún pendientes. No se ha aplicado la migración a producción, ni se ha fusionado o desplegado.
+
+**Siguiente etapa prevista (Bloque 16):** navegación pública agrupada por BEAUTY/FASHION/LIFESTYLE y gestión de colecciones curadas que puedan cruzar departamentos sin duplicar productos. No se implementa dentro del Bloque 15.
 
 ---
 
@@ -267,7 +271,8 @@ Actualizar este documento al iniciar un bloque, después de avances sustanciales
 | 1 | Identidad configurable y desacoplamiento de la marca especializada | **INTEGRADO** — certificado; funcionalidad incorporada en la evolución acumulada. |
 | 2 | Categorías, plantillas y atributos de producto generalizados | **INTEGRADO** — PR #229, merge `abb44124747bb0155ea514208caa1ecfe4ccea77`. |
 | 3–14 | Evolución funcional acumulada de catálogo, Admin, operaciones y controles | **INTEGRADOS** — PR #252, merge `1af7b08bbf41771747fa0f407ec2f399b8c372e6`; con hotfix #253 posterior. |
-| 15 | Taxonomía comercial MAISON JB: departamentos y categorías jerárquicas; colecciones transversales | **PLANIFICADO** — rama `feature/maison-jb-block-15-category-foundation`; sin código certificado aún. |
+| 15 | Base de departamentos comerciales y asignación de categorías | **EN IMPLEMENTACIÓN / NO CERTIFICADO** — rama `feature/maison-jb-block-15-category-foundation`; migración 0034 pendiente de CI y QA. |
+| 16 | Navegación pública por departamento y colecciones curadas transversales | Pendiente; requiere el contrato del Bloque 15 certificado. |
 
 La nueva secuencia comienza en el Bloque 15. No reabrir ni repetir los Bloques 1–14. Los cambios de arquitectura, migraciones, seguridad o datos deben conservar los controles de autorización establecidos en este README.
 
