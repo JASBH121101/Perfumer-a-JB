@@ -93,7 +93,7 @@ CREATE TABLE IF NOT EXISTS promotion_redemptions (
   discount_minor BIGINT NOT NULL CHECK (discount_minor >= 0),
   created_at TIMESTAMPTZ NOT NULL
 );
-CREATE INDEX IF NOT EXISTS idx_promotion_redemptions_customer
+CREATE INDEX IF NOT EXISTS idx_promotion_redemptions_promotion_customer
   ON promotion_redemptions (promotion_id, customer_id, created_at DESC);
 
 CREATE TABLE IF NOT EXISTS customer_sessions (
