@@ -2,20 +2,19 @@
 
 Aplicación de catálogo público y administración privada para MAISON JB. El nombre técnico histórico del repositorio se conserva para evitar romper integraciones existentes. Este repositorio es independiente de `ERP-Perfume`: no contiene módulos de ventas, compras, contabilidad, nómina ni funciones de ERP.
 
-## CHECKPOINT FINAL — BLOQUE 16 FUSIONADO Y RECERTIFICADO — 2026-12-10 (UTC)
+## CHECKPOINT FINAL — BLOQUES 15–16 PUBLICADOS Y VERIFICADOS EN PRODUCCIÓN — 2026-12-10 (UTC)
 
-- **Estado:** BLOQUE 16 COMPLETADO, FUSIONADO EN `main` Y RECERTIFICADO POST-MERGE.
-- **PR:** [#261 — MAISON JB Block 16: department navigation and curated collections](https://github.com/JASBH121101/Perfumer-a-JB/pull/261) — CLOSED / MERGED.
-- **Merge commit:** `e7daf25017353d410ef540e424376a2748b3dca6`.
-- **Base:** Bloque 15 fusionado y certificado en `cecef8297f156975781809703a51a51a627cb757`.
-- **Implementación:** navegación pública BEAUTY/FASHION/LIFESTYLE con estado persistente en URL e historial; filtros combinables; colecciones curadas transversales administrables desde Admin, persistidas en configuración `storefront`, sin tablas ni migraciones nuevas.
-- **Controles:** máximo 12 colecciones y 48 productos por colección; IDs únicos y normalizados; referencias de productos validadas; filtros SQL parametrizados e intersectados; los IDs internos de productos no se exponen en la respuesta pública.
-- **Certificación previa al merge:** JB Expert QA [48478648818](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48478648818), Product Image Framing [48478648923](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48478648923) y Production API Smoke [48478648749](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48478648749): SUCCESS.
-- **Recertificación post-merge sobre `e7daf25017353d410ef540e424376a2748b3dca6`:** JB Expert QA [48480663177](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48480663177), Build [48480663069](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48480663069), Product Image Framing [48480663061](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48480663061) y Production API Smoke [48480663059](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48480663059): SUCCESS. JB Expert QA terminó sin pasos fallidos; el paso opcional 34 (galería visual completa bajo demanda) quedó SKIPPED. Auditoría independiente de dependencias: SUCCESS.
-- **Guardrails:** migración existente `0034_catalog_category_departments.sql` versionada pero no aplicada a Neon; sin escrituras en Neon/R2; sin cambios de secretos/bindings; sin despliegues Cloudflare Pages/Worker.
-- **Siguiente etapa:** Bloque 17 pendiente de definición/alcance y autorización de trabajo. La aplicación de migración en Neon y la publicación de Pages/Worker requieren autorización expresa separada.
-
-
+- **Estado:** Bloques 15 y 16 fusionados, certificados y publicados. La publicación de producción fue ejecutada después de autorización expresa del propietario.
+- **Bloque 15:** PR [#256](https://github.com/JASBH121101/Perfumer-a-JB/pull/256), merge commit `cecef8297f156975781809703a51a51a627cb757`.
+- **Bloque 16:** PR [#261](https://github.com/JASBH121101/Perfumer-a-JB/pull/261), merge commit `e7daf25017353d410ef540e424376a2748b3dca6`.
+- **Migración Neon `0034_catalog_category_departments.sql`:** aplicada el 2026-12-10 a la rama `main` del proyecto `perfumeria-jb`, base `perfumeria_jb`. La validación previa se realizó en una rama aislada. En producción se verificaron la columna `department_id`, la restricción `catalog_categories_department_id_check`, el índice `idx_catalog_categories_department_active_sort` y la asignación de las cinco categorías existentes a `beauty`.
+- **Worker de producción:** `perfumeria-jb-stage`, versión **44** (`5db00b94-1bbf-4ce5-9de9-c0b7310904ff`), deployment `2cb8a5d6-b982-4a9d-9004-d95ee4a56fdc`; **100 % del tráfico**. Bundle generado y probado en GitHub Actions [48480663069](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48480663069), desde el commit funcional del Bloque 16 `e7daf25017353d410ef540e424376a2748b3dca6`.
+- **Bindings del Worker:** se conservaron los tres bindings `secret_text` existentes sin leer, sobrescribir ni rotar sus valores; se conservaron el bucket R2 `perfumeria-jb-assets`, los cuatro rate limits y las variables públicas existentes.
+- **Cloudflare Pages:** deployment de producción `0c2a2927-5c25-44b1-bd2e-c55147c0bdcb`, URL específica [`https://0c2a2927.perfumeria-jb.pages.dev`](https://0c2a2927.perfumeria-jb.pages.dev), estado **SUCCESS**; origen `main` en `c99eb229c3ae21cae3349bd4906d27b100fab6d4`. El dominio principal sigue siendo [`https://perfumeria-jb.pages.dev/`](https://perfumeria-jb.pages.dev/).
+- **Smoke test posterior a la publicación:** workflow [48480663059](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48480663059), intento 2 — **SUCCESS**. Verificó CORS/preflight para los dos orígenes configurados, `/health` con Neon conectado, estado de configuración, catálogo con cuatro productos, ficha de producto, y rutas administrativas protegidas con respuestas JSON 401 cuando no existe sesión.
+- **Guardrails de publicación:** los despliegues automáticos de Pages siguen desactivados (`deployments_enabled=false`, `production_deployments_enabled=false`, `preview_deployment_setting=none`). Esta fue una publicación ad hoc, de una sola ejecución; no se reactivaron triggers automáticos. No se escribieron datos comerciales ni objetos de R2, y no se modificaron secretos.
+- **Rama de comprobación de migración:** `verify-maison-jb-0034-20261210` (`br-blue-grass-bdo4kuw3`) permanece en Neon como copia aislada de validación; no afecta a producción.
+- **Siguiente etapa:** no existe un Bloque 17 definido ni autorizado. No se ha iniciado trabajo de ese supuesto bloque.
 
 ## CHECKPOINT FINAL — BLOQUE 15 FUSIONADO Y RECERTIFICADO — 2026-12-10 (UTC)
 
@@ -125,16 +124,18 @@ No se cerraron PR, no se borraron ramas, no se fusionó código ni se cambió co
 
 ## Arquitectura actual
 
-- **Frontend de producción:** Cloudflare Pages `perfumeria-jb`, publicado en `https://perfumeria-jb.pages.dev/`. La rama configurada sigue siendo `main`, pero los despliegues automáticos están desactivados (`deployments_enabled=false`, `production_deployments_enabled=false`) desde el incidente del 2026-12-09. Publicar requiere habilitación y autorización expresa.
+- **Frontend de producción:** Cloudflare Pages `perfumeria-jb`, dominio [`https://perfumeria-jb.pages.dev/`](https://perfumeria-jb.pages.dev/). Deployment vigente `0c2a2927-5c25-44b1-bd2e-c55147c0bdcb`, publicado desde `main` en `c99eb229c3ae21cae3349bd4906d27b100fab6d4`. La rama configurada es `main`; los despliegues automáticos de producción y previews siguen desactivados para permitir publicaciones manuales.
 - **Administrador:** `/admin/` protegido por la aplicación Cloudflare Access `Perfumería JB — Administrador`, con política `Owner Only`. La sesión configurada actualmente es de 24 horas.
-- **API utilizada por el frontend publicado:** Worker `perfumeria-jb-stage` (nombre histórico conservado), con código fuente en `src/worker/index.mjs` y configuración declarativa en `wrangler.api.toml`. La versión desplegada se construyó desde el merge commit de los bloques 1–6 y conserva Neon, R2, secretos y rate limits.
-- **Base de datos:** Neon PostgreSQL, proyecto/base `perfumeria-jb` / `perfumeria_jb`, rama `main`.
+- **API de producción:** Worker `perfumeria-jb-stage` (nombre histórico conservado), versión 44, deployment `2cb8a5d6-b982-4a9d-9004-d95ee4a56fdc`, atendiendo el 100 % del tráfico. El bundle se generó desde el código fuente del commit `e7daf25017353d410ef540e424376a2748b3dca6` y conserva los bindings de Neon, R2, secretos y rate limits.
+- **Base de datos:** Neon PostgreSQL, proyecto/base `perfumeria-jb` / `perfumeria_jb`, rama `main`. La migración `0034_catalog_category_departments.sql` ya está aplicada y verificada.
 - **Fotografías:** bucket privado Cloudflare R2 `perfumeria-jb-assets`, enlazado al Worker mediante el binding `PHOTOS`.
-- **Configuración del frontend:** `public/assets/runtime-config.js` apunta a la API HTTPS de staging.
+- **Configuración del frontend:** `public/assets/runtime-config.js` apunta a `https://perfumeria-jb-stage.jaredblancoh19.workers.dev/api/`.
 
-Cloudflare Pages publicará únicamente los archivos estáticos de `public/`; la API permanecerá en el Worker independiente para conservar los bindings nativos de JB Security Guard, incluido el rate limiting de Cloudflare. No se usará el proxy experimental de Pages Functions. El navegador llama al Worker por HTTPS; la API controla el acceso a Neon y R2. Las credenciales `DATABASE_URL`, `AUTH_PEPPER` y los secretos de identidad/rate limiting son secretos del Worker y nunca deben escribirse en archivos públicos o commits.
+Cloudflare Pages sirve los archivos estáticos de `public/`; la API permanece en el Worker independiente para conservar los bindings nativos de JB Security Guard, incluido el rate limiting de Cloudflare. No se usa el proxy experimental de Pages Functions. El navegador llama al Worker por HTTPS; la API controla el acceso a Neon y R2. Las credenciales `DATABASE_URL`, `AUTH_PEPPER` y los secretos de identidad/rate limiting son secretos del Worker y nunca deben escribirse en archivos públicos o commits.
 
-El repositorio GitHub permanecerá público durante la validación. Solo se cambiará a privado después de comprobar que Pages continúa desplegando desde la conexión GitHub y que el catálogo y el administrador funcionan desde el nuevo hostname.
+Las publicaciones de Pages y Worker se realizan de forma explícita. No reactivar deployments automáticos, cambiar secretos/bindings ni aplicar nuevas migraciones sin autorización separada.
+
+El repositorio GitHub permanece público durante la validación. Solo se cambiará a privado después de comprobar que Pages continúa desplegando desde la conexión GitHub y que el catálogo y el administrador funcionan desde el nuevo hostname.
 
 ## Funciones
 
