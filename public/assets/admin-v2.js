@@ -2025,7 +2025,7 @@ async function generateCatalogPdf({ printImmediately = false, design = {} } = {}
       logoUrl: officialLogoUrl,
       brandName: "MAISON JB",
       design,
-      coverImageUrl: new URL("/assets/pdf-cover-jb.avif", location.origin).href,
+      coverImageUrl: new URL("/assets/maison-jb-logo-principal-borgona.svg", location.origin).href,
       publicUrl: new URL("../", location.href).href,
       dateLabel: new Date().toLocaleDateString("es-NI", {
         year: "numeric", month: "long", day: "numeric",
