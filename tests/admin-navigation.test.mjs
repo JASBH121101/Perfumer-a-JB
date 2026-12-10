@@ -47,7 +47,7 @@ test("Existing Admin DOM hooks remain unique and available", () => {
 
 test("Backup and export tools live in Settings, not in the dashboard header", () => {
   const titleStart = html.indexOf('<div class="admin-title">');
-  const navStart = html.indexOf('<nav class="admin-nav"');
+  const navStart = html.indexOf('<nav id="admin-nav" class="admin-nav"');
   const settingsStart = html.indexOf('id="admin-panel-settings"');
   const editorStart = html.indexOf('id="product-editor"', settingsStart);
   const backupStart = html.indexOf('<section class="admin-card admin-backup-card"', settingsStart);
