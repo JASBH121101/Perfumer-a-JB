@@ -36,7 +36,7 @@ test("stock changes are written atomically with product, sale, reversal and prod
   assert.match(repository, /INSERT INTO inventory_stock_movements/u);
   assert.match(repository, /'sale_reversal'/u);
   assert.match(repository, /'product_removed'/u);
-  assert.match(repository, /async listStockMovements/u);
+  assert.match(repository, /async function listStockMovements/u);
   assert.match(repository, /Stock movement reason must contain at most 180 characters/u);
 });
 
