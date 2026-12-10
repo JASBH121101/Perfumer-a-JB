@@ -33,16 +33,26 @@ test("public page proceeds from the hero directly to the catalogue", () => {
   assert.equal(html.includes('href="#asesor"'), false);
 });
 
-test("catalogue exposes data-driven fragrance type and category selectors", () => {
-  assert.ok(html.includes('id="segment-filter-wrap"'));
-  assert.ok(html.includes('id="segment-filter"'));
-  assert.ok(html.includes('id="category-filter-wrap"'));
-  assert.match(store, /function renderSegments\(segments\)/u);
-  assert.match(store, /options\.length === 0/u);
-  assert.match(store, /categories\.length > 1/u);
-  assert.match(store, /params\.set\("segment", state\.segment\)/u);
-  assert.match(store, /data\.segments \|\| \[\]/u);
-  assert.match(worker, /segment: url\.searchParams\.get\("segment"\) \|\| ""/u);
+test("catalogue exposes independent product-type and commercial-classification filters", () => {
+  assert.ok(html.includes('id="product-type-filter-group"'));
+  assert.ok(html.includes('id="product-type-navigation"'));
+  assert.ok(html.includes('id="classification-filter-group"'));
+  assert.ok(html.includes('id="classification-navigation"'));
+  assert.ok(html.includes('id="segment-filter-wrap" hidden'), "legacy segment selector remains hidden");
+  assert.match(store, /function renderProductTypeNavigation\(items\)/u);
+  assert.match(store, /function renderClassificationNavigation\(items\)/u);
+  assert.match(store, /renderProductTypeNavigation\(data\.productTypes \|\| \[\]\)/u);
+  assert.match(store, /renderClassificationNavigation\(data\.classifications \|\| \[\]\)/u);
+  assert.match(store, /params\.set\("productType", state\.productType\)/u);
+  assert.match(store, /params\.set\("classification", state\.classification\)/u);
+  assert.match(worker, /productType: url\.searchParams\.get\("productType"\)/u);
+  assert.match(worker, /classification: url\.searchParams\.get\("classification"\)/u);
+  assert.match(store, /nav\.hidden = items\.length <= 1/u);
+});
+
+test("selected navigation chips use burgundy with ivory text and compact responsive spacing", () => {
+  assert.match(shopifyCss, /\.catalog-facet-link\.is-active[\s\S]*?background:#5A0D1C[\s\S]*?color:#F6F2E9/u);
+  assert.match(shopifyCss, /\.catalog-filter-group[\s\S]*?margin:9px 0 12px/u);
 });
 
 test("floating advisor action opens the advisor modal without occupying hero space", () => {
