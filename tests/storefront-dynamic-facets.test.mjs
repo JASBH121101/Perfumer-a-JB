@@ -11,8 +11,8 @@ const adminCss = await readFile(new URL("../public/assets/admin-mobile-pwa.css",
 test("Catalog type and commercial classification facets disappear when only one choice exists", () => {
   assert.match(store, /wrapper\.hidden = options\.length < 2/u);
   assert.match(store, /if \(options\.length < 2\) \{/u);
-  assert.match(store, /state\.segment = options\.length > 1 && isCurrentAvailable/u);
-  assert.match(store, /state\.productType = options\.length > 1 && options\.some/u);
+  assert.match(store, /const nextSegment = options\.length > 1 && isCurrentAvailable/u);
+  assert.match(store, /const nextProductType = options\.length > 1 && options\.some/u);
   assert.match(store, /const segmentSelectionCleared = renderSegments\(data\.segments \|\| \[\]\)/u);
   assert.match(store, /const productTypeSelectionCleared = renderProductTypes\(data\.productTypes \|\| \[\]\)/u);
   assert.match(store, /if \(segmentSelectionCleared \|\| productTypeSelectionCleared\)/u);
