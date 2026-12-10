@@ -1,5 +1,58 @@
 # MAISON JB
 
+## CHECKPOINT — CORRECCIONES DE NAVEGACIÓN Y FILTROS MAISON JB — 2026-12-10 (UTC)
+
+**Estado:** alcance correctivo aprobado por el propietario; documentación inicial en preparación. No se ha iniciado todavía la implementación funcional ni se ha publicado ningún cambio de interfaz.
+
+### Objetivo
+Corregir la navegación del catálogo público para que los filtros representen correctamente el inventario publicado y no expongan departamentos, tipos o clasificaciones sin productos disponibles.
+
+### Alcance aprobado
+
+#### Workstream A — Lógica de navegación y filtros
+1. Ocultar el selector de departamentos cuando solo haya un departamento con productos publicados; mostrarlo cuando existan dos o más departamentos disponibles.
+2. Evitar la duplicación del filtro «Todos».
+3. Separar dos dimensiones independientes:
+   - **Tipo de producto:** Fragancias/Perfumes, Body mist, Sets y Decants.
+   - **Clasificación comercial:** Inspiraciones y Originales.
+4. Una inspiración continúa siendo una fragancia/perfume; «Inspiraciones» no sustituye ni crea un tipo de producto.
+5. Mostrar únicamente tipos y clasificaciones que tengan al menos un producto publicado y visible en el catálogo. Por ejemplo, «Originales» no aparece hasta que se publique un producto original.
+6. Permitir combinar filtros sin contradicciones y recalcular las opciones disponibles cuando cambie el conjunto de productos publicados.
+7. Mantener fuera de la vista pública departamentos y filtros vacíos; no alterar productos ni datos comerciales existentes como parte de una corrección visual.
+
+#### Workstream B — Interfaz visual y responsive
+1. Corregir contraste de botones: seleccionado con borgoña `#5A0D1C` y texto marfil `#F6F2E9`; no seleccionado con fondo claro, borde borgoña y texto carbón.
+2. Corregir alineación, separación, dimensiones y espaciado vertical de las filas de filtros.
+3. Eliminar fragmentación y duplicaciones de controles.
+4. Validar presentación en móvil, tablet y escritorio, manteniendo la identidad oficial MAISON JB: borgoña `#5A0D1C`, dorado `#D4AF37`, marfil `#F6F2E9` y carbón `#1E1E1E`.
+
+#### Workstream C — Certificación
+- Probar catálogo con solo inspiraciones; con inspiraciones y originales; con perfumes y body mist; y con varios tipos simultáneos.
+- Verificar que los filtros sin productos publicados permanezcan ocultos.
+- Verificar selector de departamento con uno y varios departamentos disponibles.
+- Probar combinaciones de filtros, estados vacíos y cambios de publicación/despublicación.
+- Ejecutar JB Expert QA con Chromium y las pruebas funcionales, responsive, visuales y de accesibilidad pertinentes.
+- Guardar evidencias, actualizar este README durante el avance y documentar certificación pre-merge y post-merge.
+
+### Referencia de comportamiento
+Se revisará JB Collections, especialmente el catálogo de perfumería en [JB Parfums](https://jb-collections.pages.dev/perfumeria/), como referencia de separación de filtros y comportamiento del catálogo. Se adaptará esa lógica al modelo y a la identidad visual MAISON JB; no se copiará ciegamente su interfaz ni se asumirá que su modelo de datos es idéntico.
+
+### Secuencia de ejecución
+- **Bloque A:** lógica de navegación, tipos y clasificación comercial.
+- **Bloque B:** presentación visual, contraste y responsive.
+- **Bloque C:** certificación integral, evidencias y checkpoint final.
+
+Los tres bloques forman un único alcance correctivo aprobado. No se asigna un número nuevo al historial cerrado de Bloques 1–16 ni se declara un Bloque 17. La numeración definitiva de estos checkpoints correctivos se mantiene como A/B/C.
+
+### Guardrails
+- Revisar primero el modelo y los campos existentes para reutilizarlos; no duplicar atributos ni introducir migraciones innecesarias.
+- No modificar inventario, precios, productos comerciales ni datos de clientes.
+- No aplicar migraciones a Neon, realizar escrituras en Neon/R2, cambiar secretos/bindings ni publicar Pages/Worker sin autorización expresa separada.
+- Trabajar en rama aislada; certificar antes de fusionar y repetir certificación después del merge.
+- Mantener el README actualizado en cada checkpoint verificable. No declarar un bloque, prueba, merge o publicación como completado antes de comprobarlo.
+
+---
+
 Aplicación de catálogo público y administración privada para MAISON JB. El nombre técnico histórico del repositorio se conserva para evitar romper integraciones existentes. Este repositorio es independiente de `ERP-Perfume`: no contiene módulos de ventas, compras, contabilidad, nómina ni funciones de ERP.
 
 ## CHECKPOINT FINAL — BLOQUES 15–16 PUBLICADOS Y VERIFICADOS EN PRODUCCIÓN — 2026-12-10 (UTC)
