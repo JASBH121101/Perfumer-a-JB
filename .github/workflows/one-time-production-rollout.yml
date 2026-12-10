@@ -150,6 +150,10 @@ jobs:
             const catalog=await fetch(apiBase+"/catalog",{headers:{Origin:origin,Accept:"application/json"}});
             const catalogJson=await catalog.json();
             check(catalog.status===200 && catalogJson.success===true && Array.isArray(catalogJson.products) && catalogJson.products.length>0,"Live product catalog failed from Pages origin");
-            console.log("PASS production Pages + assets + live catalog:",base,"products:",catalogJson.products.length);
+            const imagePath=catalogJson.products.flatMap(product=>Array.isArray(product.images)?product.images:[]).map(image=>image.path).find(path=>typeof path==="string"&&path.startsWith("/media/"));
+            check(Boolean(imagePath),"No public product image path returned by the live catalog");
+            const image=await fetch("https://perfumeria-jb-stage.jaredblancoh19.workers.dev"+imagePath,{headers:{Origin:origin}});
+            check(image.status===200 && (image.headers.get("content-type")||"").startsWith("image/"),"R2 product image delivery failed: "+imagePath+" "+image.status);
+            console.log("PASS production Pages + assets + live catalog + R2 image:",base,"products:",catalogJson.products.length,"image:",imagePath);
           }
           NODE
