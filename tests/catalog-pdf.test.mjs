@@ -319,24 +319,22 @@ test("PDF remains compatible when no cover image is passed", () => {
   assert.doesNotMatch(html, /@page :first/u);
 });
 
-test("public storefront uses compact generic JB hero artwork with a responsive mobile crop", () => {
+test("public storefront uses the approved full MAISON JB lockup without cropping", () => {
   const storefront = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
-  const hero = readFileSync(new URL("../public/assets/hero-tienda-jb.svg", import.meta.url), "utf8");
+  const hero = readFileSync(new URL("../public/assets/maison-jb-logo-principal-borgona.svg", import.meta.url), "utf8");
   const styles = readFileSync(new URL("../public/assets/styles.css", import.meta.url), "utf8");
-  assert.equal(storefront.includes('<header class="site-header">'), false);
-  assert.equal(storefront.includes('class="header-link"'), false);
-  assert.equal(storefront.includes(">Panel "), false);
   assert.match(storefront, /<section class="hero hero-image hero-brand"/u);
-  assert.ok(storefront.includes('src="./assets/hero-tienda-jb.svg"'));
+  assert.ok(storefront.includes('src="./assets/maison-jb-logo-principal-borgona.svg"'));
   assert.ok(storefront.includes('alt="MAISON JB. Tu estilo, tu esencia."'));
-  assert.ok(storefront.includes('width="1000" height="440"'));
-  assert.ok(hero.includes('viewBox="0 0 1000 440"'));
-  assert.match(hero, /<title[^>]*>Calidad, elegancia y selección<\/title>/u);
-  assert.ok(hero.includes("DESCUBRÍ NUESTRA SELECCIÓN"));
-  assert.doesNotMatch(hero, /Perfumería|fragancias|inspiraciones|decants|body mist/iu);
+  assert.ok(storefront.includes('width="2200" height="1592"'));
+  assert.ok(hero.includes('viewBox="0 0 2200 1592"'));
+  assert.match(hero, /<title[^>]*>MAISON JB — Tu estilo, tu esencia\.<\/title>/u);
+  assert.ok(hero.includes('fill="#5A0D1C"'));
+  assert.ok(hero.includes('fill="#D4AF37"'));
+  assert.match(styles, /\.hero\.hero-image\.hero-brand\{[^}]*aspect-ratio:2200\/1592/u);
+  assert.match(styles, /\.hero\.hero-image\.hero-brand \.hero-image-art\{[^}]*object-fit:contain/u);
+  assert.match(styles, /@media\(max-width:650px\)\{\.hero\.hero-image\.hero-brand\{aspect-ratio:auto/u);
   assert.doesNotMatch(storefront, /hero-image-hotspot|hero-buttons\.css/u);
-  assert.ok(styles.includes("aspect-ratio:750/760"));
-  assert.ok(styles.includes("aspect-ratio:1000/440"));
   assert.equal(hero.includes("<image href="), false);
 });
 
@@ -347,7 +345,7 @@ test("public catalog keeps its order action and advisor access without hero CTAs
   const advisor = readFileSync(new URL("../public/assets/advisor-ui.js", import.meta.url), "utf8");
   const admin = readFileSync(new URL("../public/admin/index.html", import.meta.url), "utf8");
   assert.match(storefront, /class="hero hero-image(?: hero-brand)?"/u);
-  assert.ok(storefront.includes('width="1000" height="440"'));
+  assert.ok(storefront.includes('width="2200" height="1592"'));
   assert.ok(storefront.includes('id="open-order-dialog"'));
   assert.ok(storefront.includes('id="advisor-fab"'));
   assert.ok(storefront.includes('<dialog id="advisor-dialog"'));
@@ -365,15 +363,20 @@ test("PDF cover remains a valid optimized AVIF asset", () => {
   assert.equal(bytes.length, 32815);
 });
 
-test("storefront hero keeps the generic JB promise in a compact SVG without embedded product imagery", () => {
-  const hero = readFileSync(new URL("../public/assets/hero-tienda-jb.svg", import.meta.url), "utf8");
-  assert.match(hero, /viewBox="0 0 1000 440"/u);
-  assert.match(hero, /<title[^>]*>Calidad, elegancia y selección<\/title>/u);
-  assert.match(hero, /Calidad, elegancia/u);
-  assert.match(hero, /y selección\./u);
-  assert.match(hero, /DESCUBRÍ NUESTRA SELECCIÓN/u);
-  assert.doesNotMatch(hero, /Perfumería|fragancias|inspiraciones|decants|body mist/iu);
+test("primary MAISON JB vector asset preserves the approved lockup and brand palette", () => {
+  const hero = readFileSync(new URL("../public/assets/maison-jb-logo-principal-borgona.svg", import.meta.url), "utf8");
+  assert.match(hero, /width="2200" height="1592"/u);
+  assert.match(hero, /viewBox="0 0 2200 1592"/u);
+  assert.match(hero, /<title[^>]*>MAISON JB — Tu estilo, tu esencia\.<\/title>/u);
+  assert.match(hero, /fill="#5A0D1C"/u);
+  assert.match(hero, /fill="#D4AF37"/u);
+  assert.match(hero, /fill-rule="evenodd"/u);
   assert.doesNotMatch(hero, /<image\s+href=/u);
+});
+
+test("Admin PDF export uses the approved MAISON JB master lockup as its full-page cover", () => {
+  const admin = readFileSync(new URL("../public/assets/admin-v2.js", import.meta.url), "utf8");
+  assert.match(admin, /coverImageUrl: new URL\("\/assets\/maison-jb-logo-principal-borgona\.svg"/u);
 });
 
 test("public metadata describes the general JB store without limiting it to fragrances", () => {
