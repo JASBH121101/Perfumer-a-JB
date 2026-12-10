@@ -329,7 +329,9 @@ function renderCatalogFacetButtons(containerSelector, wrapperSelector, items, cu
 function renderSegments(segments) {
   const options = Array.isArray(segments) ? segments : [];
   const isCurrentAvailable = options.some(item => item && String(item.id) === String(state.segment));
-  state.segment = options.length > 1 && isCurrentAvailable ? state.segment : "";
+  const nextSegment = options.length > 1 && isCurrentAvailable ? state.segment : "";
+  const selectionCleared = nextSegment !== state.segment;
+  state.segment = nextSegment;
   renderCatalogFacetButtons(
     "#segment-filter",
     "#segment-filter-wrap",
@@ -339,12 +341,15 @@ function renderSegments(segments) {
     "segment",
     item => getCatalogCategoryLabel(item.label ?? "") || String(item.label ?? ""),
   );
+  return selectionCleared;
 }
 
 function renderProductTypes(productTypes) {
   const options = Array.isArray(productTypes) ? productTypes : [];
-  state.productType = options.length > 1 && options.some(item => item && String(item.id) === String(state.productType))
+  const nextProductType = options.length > 1 && options.some(item => item && String(item.id) === String(state.productType))
     ? state.productType : "";
+  const selectionCleared = nextProductType !== state.productType;
+  state.productType = nextProductType;
   renderCatalogFacetButtons(
     "#product-type-filter",
     "#product-type-filter-wrap",
@@ -354,6 +359,7 @@ function renderProductTypes(productTypes) {
     "productType",
     item => getCatalogCategoryLabel(item.label ?? "") || String(item.label ?? ""),
   );
+  return selectionCleared;
 }
 
 function renderDepartmentNavigation(departments) {
@@ -495,13 +501,19 @@ async function loadCatalog({ preserveHistoryScroll = false } = {}) {
     const data = await request("/api/catalog?" + params, { signal: controller.signal });
     if (requestSequence !== catalogRequestSequence) return;
     applyStorefrontSettings(data.storefront || {});
+    renderDepartmentNavigation(data.departments || []);
+    renderCategories(data.categories || []);
+    const segmentSelectionCleared = renderSegments(data.segments || []);
+    const productTypeSelectionCleared = renderProductTypes(data.productTypes || []);
+    if (segmentSelectionCleared || productTypeSelectionCleared) {
+      state.page = 1;
+      syncCatalogUrl({ preserveScroll: preserveHistoryScroll });
+      void loadCatalog({ preserveHistoryScroll });
+      return;
+    }
     currentCatalogProducts = Array.isArray(data.products) ? data.products : [];
     catalogCommercialUi.setProducts(currentCatalogProducts);
     renderProducts(currentCatalogProducts);
-    renderDepartmentNavigation(data.departments || []);
-    renderCategories(data.categories || []);
-    renderSegments(data.segments || []);
-    renderProductTypes(data.productTypes || []);
     renderCollectionNavigation(data.collections || []);
     scheduleAdvisorFabObstructionCheck();
     catalogCommercialUi.setContacts(data.contacts || []);
