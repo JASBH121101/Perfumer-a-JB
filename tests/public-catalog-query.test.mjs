@@ -33,6 +33,12 @@ class QueryDatabase {
             { classification: "Original", commercial_family: "", count: 2 },
           ] };
         }
+        if (sql.includes("SELECT p.product_type")) {
+          return { success: true, results: [
+            { product_type: "perfume", count: 4 },
+            { product_type: "body_mist", count: 2 },
+          ] };
+        }
         if (sql.includes("WITH page_ids")) return { success: true, results: [productRow] };
         if (sql.includes("SELECT setting_key")) {
           return { success: true, results: [
@@ -79,6 +85,11 @@ test("Postgres public catalog applies search, facets, ordering and pagination in
     { id: "classification:original", label: "Originales", count: 2 },
   ]);
   assert.equal(result.selectedSegment, "classification:inspiracion");
+  assert.deepEqual(result.productTypes, [
+    { id: "body-mist", label: "Body mist", count: 2 },
+    { id: "perfumes", label: "Perfumes / Fragancias", count: 4 },
+  ]);
+  assert.equal(result.selectedProductType, "");
 
   const countCall = database.calls.find(call => call.kind === "first" && call.sql.includes("COUNT(*)"));
   assert.ok(countCall.sql.includes("catalog_category_id = ?"));
