@@ -1,0 +1,1 @@
+Run final live R2 product image delivery checks for the published storefront.
