@@ -350,6 +350,8 @@ async function handlePublicCatalog(url, application) {
       q: url.searchParams.get("q") || "",
       category: url.searchParams.get("category") || "",
       segment: url.searchParams.get("segment") || "",
+      productType: url.searchParams.get("productType") || url.searchParams.get("tipo") || "",
+      classification: url.searchParams.get("classification") || url.searchParams.get("clasificacion") || "",
       department: url.searchParams.get("department") || "",
       collection: url.searchParams.get("collection") || "",
       availability: url.searchParams.get("availability") || "",
