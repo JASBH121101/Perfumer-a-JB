@@ -174,7 +174,7 @@ test("availability filter defaults to all, accepts only available/on-order and s
   assert.equal(readShopifyCatalogRoute("?availability=available").availability, "available");
   assert.equal(readShopifyCatalogRoute("?availability=on_order").availability, "on_order");
   assert.equal(readShopifyCatalogRoute("?availability=out_of_stock").availability, "");
-  const route = { page: 1, query: "", category: "", segment: "", collection: "", availability: "" };
+  const route = { page: 1, query: "", category: "", segment: "", collection: "", availability: "", department: "" };
   assert.equal(hasShopifyCatalogRouteChanged(route, { ...route, availability: "on_order" }), true);
   const url = new URL(buildShopifyCatalogUrl("https://perfumeria-jb.pages.dev/", {
     ...route, availability: "on_order"
