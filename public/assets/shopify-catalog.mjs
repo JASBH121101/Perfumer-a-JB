@@ -1,17 +1,22 @@
-const ROUTE_COLLECTION_PATTERN = /^(?:category|classification|family):[a-z0-9-]+$/u;
+const ROUTE_COLLECTION_PATTERN = /^(?:category|classification|family|curated):[a-z0-9-]+$/u;
 
 export function readShopifyCatalogRoute(search = "") {
   const params = new URLSearchParams(String(search || ""));
   const requestedCollection = String(params.get("coleccion") || "").trim();
   let category = String(params.get("categoria") || params.get("category") || "").trim();
   let segment = String(params.get("segment") || "").trim();
+  const requestedDepartment = String(params.get("department") || params.get("departamento") || "").trim().toLowerCase();
+  const department = ["beauty", "fashion", "lifestyle"].includes(requestedDepartment) ? requestedDepartment : "";
 
   if (requestedCollection.startsWith("category:")) {
     category = requestedCollection.slice("category:".length);
     segment = "";
   } else if (requestedCollection && ROUTE_COLLECTION_PATTERN.test(requestedCollection) &&
-      !requestedCollection.startsWith("category:")) {
+      !requestedCollection.startsWith("category:") && !requestedCollection.startsWith("curated:")) {
     segment = requestedCollection;
+  } else if (requestedCollection.startsWith("curated:") && !ROUTE_COLLECTION_PATTERN.test(requestedCollection)) {
+    // Invalid curated collection references are retained only as inert text and rejected by the API.
+    segment = "";
   }
 
   const pageValue = Number(params.get("page"));
@@ -19,6 +24,7 @@ export function readShopifyCatalogRoute(search = "") {
     page: Number.isSafeInteger(pageValue) && pageValue > 0 ? pageValue : 1,
     query: String(params.get("q") || "").slice(0, 100),
     availability: ["available", "on_order"].includes(String(params.get("availability") || "").trim()) ? String(params.get("availability")).trim() : "",
+    department,
     category,
     segment,
     collection: requestedCollection || (segment || (category ? "category:" + category : "")),
@@ -35,7 +41,7 @@ export function hasShopifyCatalogRouteChanged(previous = {}, next = {}) {
 
 export function buildShopifyCatalogUrl(currentUrl, state = {}) {
   const url = new URL(String(currentUrl));
-  for (const key of ["category", "segment", "categoria", "coleccion", "q", "page", "producto", "availability"]) {
+  for (const key of ["category", "segment", "categoria", "coleccion", "q", "page", "producto", "availability", "department", "departamento"]) {
     url.searchParams.delete(key);
   }
 
@@ -47,6 +53,7 @@ export function buildShopifyCatalogUrl(currentUrl, state = {}) {
     if (state.category) url.searchParams.set("categoria", String(state.category));
     if (collection) url.searchParams.set("coleccion", collection);
   }
+  if (state.department && ["beauty", "fashion", "lifestyle"].includes(state.department)) url.searchParams.set("department", state.department);
   if (state.query) url.searchParams.set("q", String(state.query).slice(0, 100));
   if (["available", "on_order"].includes(state.availability)) url.searchParams.set("availability", state.availability);
   if (Number.isSafeInteger(Number(state.page)) && Number(state.page) > 1) {
