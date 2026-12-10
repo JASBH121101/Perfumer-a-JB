@@ -407,7 +407,7 @@ function apiResponse(pathname, url) {
       const productTypeId = String(category?.templateId || product.categoryId || "general-products");
       productTypeCounts.set(productTypeId, (productTypeCounts.get(productTypeId) || 0) + 1);
       const rawClassification = String(product.attributes?.classification || "")
-        .normalize("NFD").replace(/[\\u0300-\\u036f]/gu, "").toLowerCase().trim();
+        .normalize("NFD").replace(/[\u0300-\u036f]/gu, "").toLowerCase().trim();
       const classification = rawClassification === "inspiracion"
         ? { id: "classification:inspiracion", label: "Inspiraciones" }
         : rawClassification === "original"
