@@ -39,7 +39,7 @@ test("catalogue exposes data-driven fragrance type and category selectors", () =
   assert.ok(html.includes('id="segment-filter"'));
   assert.ok(html.includes('id="category-filter-wrap"'));
   assert.match(store, /function renderSegments\(segments\)/u);
-  assert.match(store, /options\.length === 0/u);
+  assert.match(store, /options\.length < 2/u);
   assert.match(store, /categories\.length > 1/u);
   assert.match(store, /params\.set\("segment", state\.segment\)/u);
   assert.match(store, /data\.segments \|\| \[\]/u);
@@ -175,7 +175,7 @@ test("active seasonal campaigns use the PDF campaign copy and a full storefront 
 test("storefront and Admin point to refreshed accessible CSS and JS assets", () => {
   const admin = readFileSync(new URL("../public/admin/index.html", import.meta.url), "utf8");
   assert.ok(html.includes("styles.css?v=20261210-maison-jb-cache-fix-v3"));
-  assert.ok(html.includes("store.js?v=20261210-maison-jb-facets-b-v1"));
+  assert.ok(html.includes("store.js?v=20261210-dynamic-filters-v2"));
   assert.ok(html.includes("shopify-catalog.css?v=20261205-audience-recommendations-v1"));
   assert.match(admin, /styles\.css\?v=\d{8}-[a-z0-9-]+/u);
   assert.match(html, /catalog-sharing\.css\?v=\d{8}-[a-z0-9-]+/u);
@@ -325,14 +325,14 @@ test("public catalogue has a centered generic heading and a default-all availabi
   assert.match(html, /class="section-heading catalog-section-heading"><h2 data-brand-catalog-title>Catálogo<\/h2>/u);
   assert.doesNotMatch(html, /<p class="eyebrow">SELECCIÓN JB<\/p><h2>El catálogo<\/h2>/u);
   assert.match(html, /id="availability-filter"/u);
-  assert.match(html, /<option value="">Todas<\/option>/u);
-  assert.match(html, /<option value="available">Disponibles<\/option>/u);
+  assert.match(html, /<option value="">Toda<\/option>/u);
+  assert.match(html, /<option value="available">Disponible<\/option>/u);
   assert.match(html, /<option value="on_order">Bajo pedido<\/option>/u);
   assert.match(css, /\.catalog-section-heading[^]*?text-align:center/u);
   assert.match(css, /\.catalog-section \.catalog-tools \.filter-select-wrap/u);
   assert.match(store, /state\.availability\) params\.set\("availability", state\.availability\)/u);
   assert.match(store, /\$\("#availability-filter"\)\?\.addEventListener\("change"/u);
-  assert.match(store, /state\.availability = \["available", "on_order"\]/u);
+  assert.match(store, /state\.availability = \["available", "on_order", "out_of_stock"\]/u);
   assert.match(worker, /availability: url\.searchParams\.get\("availability"\) \|\| ""/u);
   assert.ok(html.includes("styles.css?v=20261210-maison-jb-cache-fix-v3"));
   assert.ok(html.includes("store.js?v=20261210-maison-jb-facets-b-v1"));
