@@ -67,6 +67,21 @@ test("catalog state writes stable shareable collection and product parameters", 
   assert.equal(parsed.searchParams.get("producto"), "amber-night");
 });
 
+test("product type and commercial classification are independent shareable route dimensions", () => {
+  const route = readShopifyCatalogRoute("?tipo=perfumes&clasificacion=inspiracion&q=floral");
+  assert.equal(route.productType, "perfumes");
+  assert.equal(route.classification, "inspiracion");
+  const url = new URL(buildShopifyCatalogUrl("https://maison-jb.example/", route));
+  assert.equal(url.searchParams.get("tipo"), "perfumes");
+  assert.equal(url.searchParams.get("clasificacion"), "inspiracion");
+  assert.deepEqual(
+    readShopifyCatalogRoute(url.search).productType,
+    "perfumes",
+  );
+  assert.equal(hasShopifyCatalogRouteChanged(route, { ...route, classification: "original" }), true);
+  assert.equal(hasShopifyCatalogRouteChanged(route, { ...route, productType: "body-mist" }), true);
+});
+
 test("route parser rejects invalid page values and bounds product slugs", () => {
   const route = readShopifyCatalogRoute("?page=-1&producto=" + "x".repeat(200));
   assert.equal(route.page, 1);
