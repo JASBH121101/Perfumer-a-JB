@@ -2425,6 +2425,7 @@ export class PostgresCatalogRepository {
       name: row.name,
       slug: row.slug,
       templateId: row.template_id ?? null,
+      departmentId: normalizeCatalogDepartmentId(row.department_id ?? null),
       isActive: asBoolean(row.is_active),
       sortOrder: Number(row.sort_order ?? 0),
     };
