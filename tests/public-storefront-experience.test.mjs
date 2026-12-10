@@ -142,13 +142,16 @@ test("catalogue skeletons are constructed through DOM APIs without HTML sinks", 
 });
 
 test("segment options are built with DOM APIs rather than a dynamic HTML sink", () => {
-  const start = store.indexOf("function renderSegments(segments)");
+  const start = store.indexOf("function renderCatalogFacetButtons(");
   const end = store.indexOf("\nfunction renderCatalogSkeletons()", start);
   assert.ok(start >= 0 && end > start);
   const renderer = store.slice(start, end);
   assert.ok(renderer.includes("document.createDocumentFragment()"));
-  assert.ok(renderer.includes("new Option(label + suffix, id)"));
-  assert.ok(renderer.includes("select.replaceChildren(fragment)"));
+  assert.ok(renderer.includes('document.createElement("button")'));
+  assert.ok(renderer.includes("button.dataset[dataAttribute] = value"));
+  assert.ok(renderer.includes("button.textContent = label"));
+  assert.ok(renderer.includes("container.replaceChildren(fragment)"));
+  assert.ok(renderer.includes('button.setAttribute("aria-pressed"'));
   assert.doesNotMatch(renderer, /innerHTML|outerHTML|insertAdjacentHTML/u);
 });
 
@@ -332,7 +335,7 @@ test("public catalogue has a centered generic heading and a default-all availabi
   assert.match(store, /state\.availability = \["available", "on_order"\]/u);
   assert.match(worker, /availability: url\.searchParams\.get\("availability"\) \|\| ""/u);
   assert.ok(html.includes("styles.css?v=20261210-maison-jb-master-logo-v2"));
-  assert.ok(html.includes("store.js?v=20261210-maison-jb-facets-v1"));
+  assert.ok(html.includes("store.js?v=20261210-maison-jb-facets-b-v1"));
 });
 
 
