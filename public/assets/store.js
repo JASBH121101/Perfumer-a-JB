@@ -13,7 +13,7 @@ import {
   buildShopifyProductShareUrl,
   hasShopifyCatalogRouteChanged,
   readShopifyCatalogRoute,
-} from "./shopify-catalog.mjs?v=20261203-shopify-navigation-v1";
+} from "./shopify-catalog.mjs?v=20261210-dynamic-filters-v2";
 const $ = selector => document.querySelector(selector);
 const storefrontBrand = applyStorefrontBrand(DEFAULT_STOREFRONT_BRAND);
 initializeProductImageLightbox({ root: $("#product-grid") });
@@ -300,8 +300,8 @@ function renderCatalogFacetButtons(containerSelector, wrapperSelector, items, cu
   const options = Array.isArray(items) ? items.filter(item =>
     item && item.id !== null && item.id !== undefined && String(item.id).trim()
   ) : [];
-  if (wrapper) wrapper.hidden = options.length === 0;
-  if (!options.length) {
+  if (wrapper) wrapper.hidden = options.length < 2;
+  if (options.length < 2) {
     container.replaceChildren();
     return;
   }
@@ -329,7 +329,7 @@ function renderCatalogFacetButtons(containerSelector, wrapperSelector, items, cu
 function renderSegments(segments) {
   const options = Array.isArray(segments) ? segments : [];
   const isCurrentAvailable = options.some(item => item && String(item.id) === String(state.segment));
-  state.segment = isCurrentAvailable ? state.segment : "";
+  state.segment = options.length > 1 && isCurrentAvailable ? state.segment : "";
   renderCatalogFacetButtons(
     "#segment-filter",
     "#segment-filter-wrap",
@@ -343,7 +343,7 @@ function renderSegments(segments) {
 
 function renderProductTypes(productTypes) {
   const options = Array.isArray(productTypes) ? productTypes : [];
-  state.productType = options.some(item => item && String(item.id) === String(state.productType))
+  state.productType = options.length > 1 && options.some(item => item && String(item.id) === String(state.productType))
     ? state.productType : "";
   renderCatalogFacetButtons(
     "#product-type-filter",
@@ -774,7 +774,7 @@ $("#product-type-filter")?.addEventListener("click", event => {
   void loadCatalogImmediately();
 });
 $("#availability-filter")?.addEventListener("change", event => {
-  state.availability = ["available", "on_order"].includes(event.target.value) ? event.target.value : "";
+  state.availability = ["available", "on_order", "out_of_stock"].includes(event.target.value) ? event.target.value : "";
   state.page = 1;
   syncCatalogUrl({ push: true });
   void loadCatalogImmediately();
