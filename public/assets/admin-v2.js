@@ -3735,7 +3735,7 @@ $("#curated-collection-form")?.addEventListener("submit", async event => {
   const current = [...(data.settings?.storefront?.curatedCollections ?? [])];
   let id = editingCuratedCollectionId;
   if (!id) {
-    id = name.normalize("NFD").replace(/[\\u0300-\\u036f]/gu, "").toLowerCase().replace(/[^a-z0-9]+/gu, "-").replace(/^-+|-+$/gu, "").slice(0, 40);
+    id = name.normalize("NFD").replace(/[\u0300-\u036f]/gu, "").toLowerCase().replace(/[^a-z0-9]+/gu, "-").replace(/^-+|-+$/gu, "").slice(0, 40);
     if (!id) { message("#curated-collection-message", "Escribí un nombre válido para la colección.", true); return; }
     const base = id;
     let suffix = 2;
