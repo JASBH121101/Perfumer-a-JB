@@ -82,7 +82,7 @@ test("Block 3: inventory, sales and stock movement ledger stay connected and ato
   assert.match(repository, /WITH updated AS/u);
   assert.match(repository, /'sale_reversal'/u);
   assert.match(repository, /async function listStockMovements/u);
-  assert.match(repository, /async deleteSale\(saleId\)/u);
+  assert.match(repository, /async function deleteSale\(saleId\)/u);
   assert.match(application, /async createSale\(input\)/u);
   assert.match(application, /async deleteSale\(saleId\)/u);
   assert.match(worker, /pathname === "\/api\/admin\/sales" && request\.method === "POST"/u);
