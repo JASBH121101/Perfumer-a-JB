@@ -2023,6 +2023,7 @@ async function generateCatalogPdf({ printImmediately = false, design = {} } = {}
       contacts: data.contacts || [],
       imageUrl: imageItemSource,
       logoUrl: officialLogoUrl,
+      brandName: "MAISON JB",
       design,
       coverImageUrl: new URL("/assets/pdf-cover-jb.avif", location.origin).href,
       publicUrl: new URL("../", location.href).href,
