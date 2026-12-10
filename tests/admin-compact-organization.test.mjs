@@ -8,7 +8,7 @@ const styles = readFileSync(new URL("../public/assets/admin-mobile-pwa.css", imp
 const worker = readFileSync(new URL("../public/admin/sw.js", import.meta.url), "utf8");
 
 test("Admin main navigation follows the operational priority order", () => {
-  const navStart = html.indexOf('<nav class="admin-nav"');
+  const navStart = html.indexOf('<nav id="admin-nav" class="admin-nav"');
   const navEnd = html.indexOf("</nav>", navStart);
   const nav = html.slice(navStart, navEnd);
   const keys = [...nav.matchAll(/data-admin-nav="([^"]+)"/gu)].map(match => match[1]);
