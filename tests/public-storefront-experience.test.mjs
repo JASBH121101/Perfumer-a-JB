@@ -459,6 +459,6 @@ test("MAISON JB Block B defines consistent filter surfaces, touch targets and re
 });
 
 test("MAISON JB search field preserves WCAG AA placeholder contrast in both themes", () => {
-  assert.match(catalogVisualCss, /#search\\{[\\s\\S]*?background:#fffdf8;[\\s\\S]*?color:#1E1E1E/u);
-  assert.match(catalogVisualCss, /#search::placeholder\\{[\\s\\S]*?color:#665b58;[\\s\\S]*?opacity:1/u);
+  assert.ok(catalogVisualCss.includes("#search{\n  background:#fffdf8;\n  color:#1E1E1E;\n}"));
+  assert.ok(catalogVisualCss.includes("#search::placeholder{\n  color:#665b58;\n  opacity:1;\n}"));
 });
