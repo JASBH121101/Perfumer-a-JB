@@ -857,18 +857,21 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
           searchableKeysByCategory,
         });
         const categoryIdSet = new Set(page.categoryIds || []);
-        const availableCategories = categories
+        const allAvailableCategories = categories
           .filter(category => category.isActive !== false && categoryIdSet.has(String(category.id)))
           .map(category => ({
             id: String(category.id),
             name: String(category.name ?? ""),
-            slug: category.slug || String(category.name ?? "").normalize("NFD").replace(/[\u0300-\u036f]/gu, "").toLowerCase().replace(/[^a-z0-9]+/gu, "-").replace(/^-+|-+$/gu, ""),
+            slug: category.slug || String(category.name ?? "").normalize("NFD").replace(/[\\u0300-\\u036f]/gu, "").toLowerCase().replace(/[^a-z0-9]+/gu, "-").replace(/^-+|-+$/gu, ""),
             departmentId: category.departmentId ?? null,
             sortOrder: Number.isInteger(category.sortOrder) ? category.sortOrder : 0,
           }))
           .sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name, "es"));
-        const activeDepartmentIds = new Set(availableCategories.map(category => category.departmentId).filter(Boolean));
+        const activeDepartmentIds = new Set(allAvailableCategories.map(category => category.departmentId).filter(Boolean));
         const availableDepartments = CATALOG_DEPARTMENTS.filter(department => activeDepartmentIds.has(department.id));
+        const availableCategories = selectedDepartment
+          ? allAvailableCategories.filter(category => category.departmentId === selectedDepartment.id)
+          : allAvailableCategories;
         const categoryFilter = String(filters.category ?? "").trim();
         const categoryLookup = availableCategories.find(category =>
           category.slug === categoryFilter || category.id === categoryFilter);
