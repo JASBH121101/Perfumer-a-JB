@@ -28,10 +28,13 @@ class QueryDatabase {
           return { success: true, results: [{ id: "category-perfumes" }] };
         }
         if (sql.includes("AS product_type_id")) {
-          return { success: true, results: [
-            { product_type_id: "perfumes", count: 4 },
-            { product_type_id: "body-mist", count: 1 },
-          ] };
+          const hasInspirationFilter = values.includes("inspiracion");
+          return { success: true, results: hasInspirationFilter
+            ? [{ product_type_id: "perfumes", count: 4 }]
+            : [
+              { product_type_id: "perfumes", count: 4 },
+              { product_type_id: "body-mist", count: 1 },
+            ] };
         }
         if (sql.includes("AS classification")) {
           return { success: true, results: [
@@ -84,7 +87,6 @@ test("Postgres public catalog applies search, facets, ordering and pagination in
   assert.deepEqual(result.categoryIds, ["category-perfumes"]);
   assert.deepEqual(result.productTypes, [
     { id: "perfumes", count: 4 },
-    { id: "body-mist", count: 1 },
   ]);
   assert.equal(result.selectedProductType, "perfumes");
   assert.deepEqual(result.classifications, [
