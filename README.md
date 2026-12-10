@@ -1,8 +1,17 @@
 # MAISON JB
 
+## POLÍTICA DE PUBLICACIÓN — 2026-12-10
+
+- **Cloudflare Pages:** publicación automática de producción habilitada para `main`; `preview_deployment_setting=none` mantiene desactivadas las previews.
+- **Cloudflare Worker:** PR #267 incorpora despliegue automático del bundle probado cuando un push a `main` cambia `.github/workflows/build-worker-bundle.yml`, `src/**`, `package.json` o el lockfile. Conserva la opción de publicación manual por `workflow_dispatch`.
+- El pipeline no ejecuta migraciones Neon, escrituras en Neon/R2, cambios de secretos ni rotaciones de credenciales por el simple hecho de fusionar.
+- Regla de release: tras cada merge certificado, publicar el código afectado en producción y verificar Pages/Worker. Cuando una parte no cambia, no crear una versión innecesaria de ese componente.
+
+---
+
 ## CHECKPOINT — CENTRADO DEL HERO EN ESCRITORIO — 2026-12-10 (UTC)
 
-**Estado:** Corrección implementada y certificada pre-merge sobre HEAD `e3e2c77673eeac0fb05c426a6cf626e3a6e60110`. JB Expert QA completo (37/37 pasos), auditoría independiente de dependencias y Product Image Framing/PDF: SUCCESS. PR #266 abierta; recertificación post-merge pendiente.
+**Estado:** Corrección fusionada en `main` mediante PR [#266](https://github.com/JASBH121101/Perfumer-a-JB/pull/266), merge commit `00a2f37f9b485c55203c331f6f1526c290baa1e7`. Certificación pre-merge y post-merge JB Expert QA: SUCCESS (37/37 pasos en cada pasada); auditoría independiente de dependencias y Product Image Framing/PDF: SUCCESS. El Worker de producción también está publicado; el despliegue Pages se disparará con el merge de la política de release PR #267.
 
 ### Hallazgo
 El hero MAISON JB heredaba la cuadrícula de dos columnas del layout histórico. La regla específica de marca cambiaba a `display:grid` y centraba el elemento, pero no reemplazaba `grid-template-columns`; por ello la imagen se ubicaba en la primera columna y quedaba desplazada a la izquierda en pantallas de escritorio.
@@ -18,15 +27,16 @@ El hero MAISON JB heredaba la cuadrícula de dos columnas del layout histórico.
 El archivo maestro no se modificó. Se analizaron sus comandos vectoriales absolutos `M/L/Q/Z` y 2.156 pares de coordenadas: límites del trazado X=121..4450 e Y=121..3212 dentro del `viewBox 0 0 4572 3308`. No se detectó geometría fuera del lienzo.
 
 ### Validación y guardrails
-- La certificación de esta corrección se completará contra el commit final de la rama y se repetirá después del merge.
-- No se modifica inventario, configuración comercial, Neon, R2, secretos ni bindings.
-- No se ejecuta despliegue de Cloudflare Pages ni Worker como parte de esta corrección.
+- JB Expert QA post-merge: [run 48587949423](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48587949423) — SUCCESS, 37/37 pasos.
+- Product Image Framing/PDF post-merge: [run 48587949369](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48587949369) — SUCCESS.
+- Sin cambios en inventario, configuración comercial, Neon/R2, secretos ni bindings.
+- SVG maestro intacto; el ajuste visual se limita al grid de escritorio.
 
 ---
 
 ## CHECKPOINT — CORRECCIONES DE NAVEGACIÓN Y FILTROS MAISON JB — 2026-12-10 (UTC)
 
-**Estado:** Workstreams A/B/C implementados, certificados y fusionados en `main` mediante PR [#265](https://github.com/JASBH121101/Perfumer-a-JB/pull/265), merge commit `3fd18b215fa2cef2932e13ee49a4ad1ce8949cbf`. La certificación pre-merge y la recertificación post-merge del 2026-12-10 finalizaron en SUCCESS (JB Expert QA, Chromium, catálogo, Admin, comercial y PDF). No se ha desplegado Pages ni Worker.
+**Estado:** Workstreams A/B/C implementados, certificados y fusionados en `main` mediante PR [#265](https://github.com/JASBH121101/Perfumer-a-JB/pull/265), merge commit `3fd18b215fa2cef2932e13ee49a4ad1ce8949cbf`. La certificación pre-merge y la recertificación post-merge del 2026-12-10 finalizaron en SUCCESS (JB Expert QA, Chromium, catálogo, Admin, comercial y PDF). El Worker ya está publicado en producción; Pages quedó configurado para publicar desde `main` y su primer despliegue tras esta activación está vinculado al merge de PR #267.
 
 ### Objetivo
 Corregir la navegación del catálogo público para que los filtros representen correctamente el inventario publicado y no expongan departamentos, tipos o clasificaciones sin productos disponibles.
@@ -71,7 +81,7 @@ Los tres bloques forman un único alcance correctivo aprobado. No se asigna un n
 ### Guardrails
 - Revisar primero el modelo y los campos existentes para reutilizarlos; no duplicar atributos ni introducir migraciones innecesarias.
 - No modificar inventario, precios, productos comerciales ni datos de clientes.
-- No aplicar migraciones a Neon, realizar escrituras en Neon/R2, cambiar secretos/bindings ni publicar Pages/Worker sin autorización expresa separada.
+- No aplicar migraciones a Neon, realizar escrituras en Neon/R2 ni cambiar secretos/bindings como efecto colateral de un merge. La publicación del código en Pages/Worker forma parte del release certificado según la política de publicación superior.
 - Trabajar en rama aislada; certificar antes de fusionar y repetir certificación después del merge.
 - Mantener el README actualizado en cada checkpoint verificable. No declarar un bloque, prueba, merge o publicación como completado antes de comprobarlo.
 
