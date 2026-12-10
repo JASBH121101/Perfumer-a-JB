@@ -370,7 +370,8 @@ export function buildPublicCatalog({
   }
   const availableFamilies = [...familyCounts.values()]
     .sort((a, b) => a.label.localeCompare(b.label, "es", { sensitivity: "base" }));
-  const selectedFamily = availableFamilies.some(item => item.id === familyFilter)
+  const selectedFamily = availableFamilies.length > 1 &&
+    availableFamilies.some(item => item.id === familyFilter)
     ? familyFilter : "";
 
   // Legacy segments remain in the response for older collection URLs only.
