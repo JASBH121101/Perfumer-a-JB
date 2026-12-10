@@ -24,6 +24,16 @@ test("public storefront exposes department and collection navigation landmarks",
   assert.match(styles, /@media\(max-width:650px\)/u);
 });
 
+test("isolated visual preview supplies real dynamic facet fixtures for Chromium", async () => {
+  const preview = await read("scripts/performance-preview-server.mjs");
+  assert.match(preview, /departments:\s*\[\.\.\.departmentsById\.values\(\)\]/u);
+  assert.match(preview, /productTypes,/u);
+  assert.match(preview, /classifications,/u);
+  assert.match(preview, /classification:inspiracion/u);
+  assert.match(preview, /rawClassification === "original"/u);
+  assert.match(preview, /templateId: category\.templateId/u);
+});
+
 test("Admin can create, edit and remove curated collections without deleting products", async () => {
   const html = await read("public/admin/index.html");
   const admin = await read("public/assets/admin-v2.js");
