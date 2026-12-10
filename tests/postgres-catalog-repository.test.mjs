@@ -436,7 +436,11 @@ test("stock movement listing maps snapshots and caps the requested page size", a
 });
 
 test("public and admin product listing prioritizes featured products before manual order", () => {
-  const source=readFileSync(new URL("../src/platform/postgres-catalog-repository.mjs",import.meta.url),"utf8");
+  const source = [
+    "postgres-catalog-repository.mjs",
+    "postgres-catalog-mappers.mjs",
+    "postgres-catalog-operations.mjs",
+  ].map(name => readFileSync(new URL("../src/platform/" + name, import.meta.url), "utf8")).join("\n");
   assert.ok(source.includes("ORDER BY p.is_featured DESC, p.sort_order ASC, lower(p.name) ASC, pp.currency_code ASC"));
 });
 
