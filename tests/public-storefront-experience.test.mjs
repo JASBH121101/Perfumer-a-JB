@@ -39,7 +39,7 @@ test("catalogue exposes independent product-type and commercial-classification f
   assert.ok(html.includes('id="product-type-navigation"'));
   assert.ok(html.includes('id="classification-filter-group"'));
   assert.ok(html.includes('id="classification-navigation"'));
-  assert.match(html, /id="segment-filter-wrap"[^>]*\\shidden/u, "legacy segment selector remains hidden");
+  assert.ok(/id="segment-filter-wrap"[^>]*hidden/u.test(html), "legacy segment selector remains hidden");
   assert.match(store, /function renderProductTypeNavigation\(items\)/u);
   assert.match(store, /function renderClassificationNavigation\(items\)/u);
   assert.match(store, /renderProductTypeNavigation\(data\.productTypes \|\| \[\]\)/u);
