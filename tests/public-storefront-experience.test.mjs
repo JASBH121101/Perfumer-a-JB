@@ -36,14 +36,19 @@ test("public page proceeds from the hero directly to the catalogue", () => {
 test("catalogue exposes independent inventory-driven product type and commercial classification facets", () => {
   assert.ok(html.includes('id="product-type-navigation"'));
   assert.ok(html.includes('id="classification-navigation"'));
+  assert.ok(html.includes('id="family-navigation"'));
   assert.equal(html.includes('id="segment-filter-wrap"'), false);
   assert.equal(html.includes('id="category-filter-wrap"'), false);
   assert.match(store, /function renderProductTypeNavigation\(types\)/u);
   assert.match(store, /function renderClassificationNavigation\(classifications\)/u);
+  assert.match(store, /function renderFamilyNavigation\(families\)/u);
+  assert.match(store, /items\.length < 2/u);
   assert.match(store, /Number\(item.count\) > 0/u);
   assert.match(store, /params\.set\("productType", state\.productType\)/u);
+  assert.match(store, /params\.set\("family", state\.family\)/u);
   assert.match(store, /params\.set\("classification", state\.classification\)/u);
   assert.match(worker, /productType: url\.searchParams\.get\("productType"\)/u);
+  assert.match(worker, /family: url\.searchParams\.get\("family"\)/u);
   assert.match(worker, /classification: url\.searchParams\.get\("classification"\)/u);
 });
 
