@@ -10,7 +10,19 @@ permissions:
 
 jobs:
   deploy-worker:
-    if: ${{ contains(github.event.head_commit.message, '[release-prod-20261210]') }}
+    name: One-time Perfumeria JB Worker rollout
+
+on:
+  push:
+    branches:
+      - deployment/production-rollout-20261210
+
+permissions:
+  contents: read
+
+jobs:
+  deploy-worker:
+    
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
@@ -40,7 +52,7 @@ jobs:
         run: npx wrangler deploy --config wrangler.api.toml
 
   deploy-pages:
-    if: ${{ contains(github.event.head_commit.message, '[release-prod-20261210]') }}
+    
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
