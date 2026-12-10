@@ -67,16 +67,20 @@ test("catalog state writes stable shareable collection and product parameters", 
   assert.equal(parsed.searchParams.get("producto"), "amber-night");
 });
 
-test("product type and commercial classification are separate shareable route parameters", () => {
-  const route = readShopifyCatalogRoute("?tipo=perfumes&clasificacion=classification%3Ainspiracion");
+test("product type, classification and family are separate shareable route parameters", () => {
+  const route = readShopifyCatalogRoute("?tipo=perfumes&clasificacion=classification%3Ainspiracion&familia=family%3Aarabe");
   assert.equal(route.productType, "perfumes");
   assert.equal(route.classification, "classification:inspiracion");
-  assert.equal(hasShopifyCatalogRouteChanged(route, { ...route, classification: "classification:original" }), true);
+  assert.equal(route.family, "family:arabe");
+  assert.equal(hasShopifyCatalogRouteChanged(route, { ...route, family: "family:disenador" }), true);
   const url = new URL(buildShopifyCatalogUrl("https://maison-jb.example/", route));
   assert.equal(url.searchParams.get("tipo"), "perfumes");
   assert.equal(url.searchParams.get("clasificacion"), "classification:inspiracion");
-  assert.equal(readShopifyCatalogRoute(url.search).productType, "perfumes");
-  assert.equal(readShopifyCatalogRoute(url.search).classification, "classification:inspiracion");
+  assert.equal(url.searchParams.get("familia"), "family:arabe");
+  const restored = readShopifyCatalogRoute(url.search);
+  assert.equal(restored.productType, "perfumes");
+  assert.equal(restored.classification, "classification:inspiracion");
+  assert.equal(restored.family, "family:arabe");
 });
 
 test("route parser rejects invalid page values and bounds product slugs", () => {
