@@ -44,11 +44,30 @@ try{
        },null,{timeout:10000});
       const nav=page.locator(".admin-nav");
       assert.equal(await nav.count(),1,"Admin navigation exists");
+      const openMobileNavigation = async () => {
+        if(viewport.width>900) return;
+        const toggle=page.locator("#admin-menu-toggle");
+        if(!(await toggle.count())||!(await toggle.isVisible())) return;
+        if(await toggle.getAttribute("aria-expanded")!=="true") await toggle.click();
+        await page.waitForFunction(()=>{
+          const navigation=document.querySelector(".admin-nav");
+          return document.body.classList.contains("admin-nav-open") &&
+            document.querySelector("#admin-menu-toggle")?.getAttribute("aria-expanded")==="true" &&
+            navigation?.getAttribute("aria-hidden")==="false" &&
+            getComputedStyle(navigation).visibility==="visible" &&
+            navigation.getBoundingClientRect().width>0;
+        },null,{timeout:5000});
+      };
       for(const module of modules){
-         if(module!=="home") await nav.locator(`[data-admin-nav="${module}"]`).evaluate(button=>{
-           if(!button.getClientRects().length) throw new Error("Admin navigation control is not rendered");
-           button.click();
-         });
+         if(module!=="home") {
+           await openMobileNavigation();
+           await nav.locator(`[data-admin-nav="${module}"]`).evaluate(button=>{
+             if(!button.getClientRects().length || button.closest('[aria-hidden="true"]')) {
+               throw new Error("Admin navigation control is not rendered or is inert");
+             }
+             button.click();
+           });
+         }
          try {
            await page.waitForFunction(expectedModule=>{
              const dashboard=document.querySelector("#dashboard");
@@ -170,6 +189,7 @@ try{
           await page.locator('[data-admin-panel="sales"]').waitFor({state:"visible"});
           const salesDetails=page.locator(".sales-entry-details");
           assert.ok(await salesDetails.evaluate(node=>node.open===true),"Catalog sale shortcut should open the sale form");
+          await openMobileNavigation();
           await nav.locator('[data-admin-nav="catalog"]').click();
           await page.locator("#catalog-menu").waitFor({state:"visible"});
           assert.equal(await page.locator("#catalog-menu [data-catalog-open]").first().evaluate(node=>document.activeElement===node),true,"Re-entering Catalog starts at the menu with keyboard focus restored");
@@ -266,6 +286,8 @@ try{
           check("Every financial and PDF operation subview fits its responsive viewport",
             {viewport:viewport.name,theme,module,views:operationViews[module]});
         }
+        // Measure the drawer while open: its closed transform intentionally places it off-screen.
+        await openMobileNavigation();
         const metrics=await page.evaluate(({module})=>{
           const nav=document.querySelector(".admin-nav");
           const panel=document.querySelector(`[data-admin-panel="${module}"]`);
@@ -315,12 +337,17 @@ try{
         }
         const name=`${viewport.name}/${theme}/${module}`;
         result.viewports.push({name,...metrics,passed:true});
+        if(viewport.width<=900 && await page.locator("#admin-menu-toggle").count()) {
+          await page.locator("#admin-menu-toggle").click();
+          await page.waitForFunction(()=>document.querySelector("#admin-menu-toggle")?.getAttribute("aria-expanded")==="false",
+            null,{timeout:5000});
+        }
         if(viewport.width===390&&theme==="light"){
           await page.screenshot({path:resolve(screenshotRoot,`${module}-mobile.png`),fullPage:true});
         }
       }
       check("All Admin modules render without horizontal overflow",{viewport:viewport.name,theme,modules:[...modules]});
-      if(viewport.width<=900)check("Fixed bottom navigation stays within viewport",{viewport:viewport.name,theme});
+      if(viewport.width<=900)check("Mobile Admin drawer stays within viewport",{viewport:viewport.name,theme});
       await context.close();
     }
   }
