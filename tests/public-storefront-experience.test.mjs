@@ -526,3 +526,19 @@ test("MAISON JB order dialog uses Dark Luxury surfaces and readable contrast", (
   assert.match(commercialUi, /Bajo pedido: existencias inmediatas no aplican/u);
   assert.match(detailPage, /Bajo pedido: las existencias inmediatas no aplican/u);
 });
+
+
+test("Admin customer and sale records show a pre-save review before mutating the API", () => {
+  assert.match(adminHtml, /id="admin-record-review-dialog"/u);
+  assert.match(adminHtml, /id="admin-record-review-content"/u);
+  assert.match(adminJs, /confirmAdminRecordReview\(/u);
+  assert.match(adminJs, /Verificar nuevo cliente/u);
+  assert.match(adminJs, /Verificar datos de la venta/u);
+});
+
+test("Admin avoids duplicate customer reload and parallelizes independent refresh work", () => {
+  assert.match(adminJs, /const savedCustomer=result\.customer/u);
+  assert.doesNotMatch(adminJs, /resetCustomerForm\(\);\s*await refreshCustomers\(\)/u);
+  assert.match(adminJs, /await Promise\.all\(\[\s*refreshStockMovements\(\)/u);
+  assert.match(adminJs, /refreshSales\(\)\.catch/u);
+});
