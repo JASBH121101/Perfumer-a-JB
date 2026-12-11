@@ -292,6 +292,7 @@ body[data-storefront-template][data-storefront-campaign] .catalog-tools .availab
 }
 
 /* Customer account controls and keyboard-safe mobile form layout. */
+.customer-account-field{display:grid;gap:6px;color:var(--muted);font-size:12px;font-weight:650}
 .customer-password-field{display:flex;align-items:stretch;gap:8px;min-width:0}
 .customer-password-field input{flex:1 1 auto;min-width:0}
 .customer-password-toggle{flex:0 0 auto;min-width:76px;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:4px;background:#30242A;color:#D4AF37;font:inherit;font-size:12px;font-weight:750}
