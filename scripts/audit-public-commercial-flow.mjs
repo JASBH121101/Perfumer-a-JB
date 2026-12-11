@@ -192,6 +192,8 @@ try {
     reducedMotion: "reduce",
     serviceWorkers: "block",
   });
+  await context.grantPermissions(["geolocation"], { origin: target.origin });
+  await context.setGeolocation({ latitude: 12.1328, longitude: -86.2504, accuracy: 35 });
   await context.route("https://wa.me/**", route => route.fulfill({
     status: 200,
     contentType: "text/html; charset=utf-8",
@@ -685,6 +687,10 @@ try {
   await amberQuantity.press("Tab");
   await page.locator('#order-customer-form [name="name"]').fill("Jared QA");
   await page.locator('#order-customer-form [name="phone"]').fill("+505 8888 7777");
+  await page.locator('#order-customer-form [name="address"]').fill("Granada centro, frente al parque");
+  await page.locator("#use-order-gps").click();
+  await page.waitForFunction(() => document.querySelector("#order-gps-status")?.textContent.includes("Ubicación GPS lista"), null, { timeout: 10000 });
+  verify((await page.locator('#order-customer-form [name="address"]').inputValue()).includes("Granada centro"), "Manual address remains available when GPS is shared");
   const whatsappPopupPromise = page.waitForEvent("popup");
   await page.locator("#send-order-whatsapp").click();
   const whatsappPage = await whatsappPopupPromise;
@@ -702,12 +708,15 @@ try {
   verify(whatsappMessage.includes("Referencia: JB-QA-ORDER-0001") && whatsappMessage.includes("Cliente: Jared QA"), "WhatsApp message carries the persisted request reference and customer name");
   verify(whatsappMessage.includes("Bajo pedido") && whatsappMessage.includes("no confirma una compra ni un pago"), "WhatsApp request preserves availability and the non-binding order disclaimer");
   verify(!whatsappMessage.includes("50586665555") && !whatsappMessage.includes("50589990000"), "WhatsApp request does not leak secondary or private contact numbers");
+  verify(!whatsappMessage.includes("12.132800") && !whatsappMessage.includes("GPS:"), "WhatsApp handoff does not expose customer GPS coordinates");
   verify(!whatsappMessage.includes("purchaseCost") && !whatsappMessage.includes("stockQuantity"), "WhatsApp request excludes internal purchase and stock fields");
   verify(orderSubmissionRequests.length === 1, "Cart submission persists exactly one public order request", { count: orderSubmissionRequests.length });
   const submittedOrder = orderSubmissionRequests[0] || {};
   verify(
     submittedOrder.customer?.name === "Jared QA" &&
     submittedOrder.customer?.phone === "+505 8888 7777" &&
+    submittedOrder.customer?.address?.includes("Granada centro") &&
+    submittedOrder.customer?.address?.includes("GPS: 12.132800, -86.250400") &&
     submittedOrder.currencyCode === "NIO" &&
     submittedOrder.items?.some(item => item.productId === "qa-commercial-amber" && item.quantity === 3) &&
     submittedOrder.items?.some(item => item.productId === "qa-commercial-yara" && item.quantity === 1) &&
