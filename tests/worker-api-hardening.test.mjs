@@ -156,6 +156,8 @@ test("public order history and verified reviews require authenticated account li
   assert.match(worker, /listCustomerOrders\(session\.accountId\)/u);
   assert.match(worker, /hasVerifiedPurchase\(session\.accountId/u);
   assert.match(worker, /customerAccountId:session\.accountId/u);
+  assert.match(worker, /const customer=await app\.saveCustomer\(\{fullName,phone,email,notes:"",isActive:true\}\)/u);
+  assert.doesNotMatch(worker, /customers\.find\(item=>String\(item\.email/u);
   assert.match(customerRepository, /WHERE po\.customer_account_id=\?/u);
   assert.doesNotMatch(customerRepository, /po\.customer_phone=c\.phone|po\.customer_email\)=lower\(c\.email/u);
 });
