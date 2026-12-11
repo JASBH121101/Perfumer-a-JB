@@ -59,7 +59,7 @@ test("floating advisor action opens the advisor modal without occupying hero spa
   assert.ok(html.includes('id="advisor-fab"'));
   assert.ok(html.includes('<dialog id="advisor-dialog"'));
   assert.ok(html.includes('id="advisor-form"'));
-  assert.match(store, /import\("\.\/advisor-ui\.js\?v=20261211-shared-modal-scroll-lock-v3"\)/u);
+  assert.match(store, /import\("\.\/advisor-ui\.js\?v=20261211-keyboard-viewport-v1"\)/u);
   assert.match(store, /\$\("#advisor-fab"\)\?\.addEventListener\("click", openAdvisorDialog\)/u);
   assert.match(advisor, /export function openAdvisorDialog\(\)/u);
   assert.match(advisor, /showStorefrontModal\(dialog\)/u);
