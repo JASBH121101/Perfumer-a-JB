@@ -19,7 +19,12 @@ function safeHttpUrl(value) {
   }
 }
 
-export function buildCatalogOrderMessage(items, { catalogUrl = "", orderReference = "", customerName = "" } = {}) {
+export function buildCatalogOrderMessage(items, { catalogUrl = "", orderReference = "", customerName = "", paymentMethod = "" } = {}) {
+  const paymentLabels = { transfer: "Transferencia", cash_on_delivery: "Contraentrega (pago al recibir)" };
+  const normalizedPaymentMethod = String(paymentMethod ?? "").trim().toLowerCase();
+  if (normalizedPaymentMethod && !paymentLabels[normalizedPaymentMethod]) {
+    throw new TypeError("Seleccioná transferencia o contraentrega como forma de pago preferida.");
+  }
   if (!Array.isArray(items) || items.length < 1 || items.length > 20) {
     throw new TypeError("El pedido debe contener entre 1 y 20 productos diferentes.");
   }
@@ -48,6 +53,7 @@ export function buildCatalogOrderMessage(items, { catalogUrl = "", orderReferenc
     "Hola, Perfumería JB. Quisiera solicitar este pedido:",
     ...(orderReference ? ["Referencia: " + cleanLine(orderReference)] : []),
     ...(customerName ? ["Cliente: " + cleanLine(customerName)] : []),
+    ...(normalizedPaymentMethod ? ["Forma de pago preferida: " + paymentLabels[normalizedPaymentMethod]] : []),
     "",
     ...lines,
     "",
