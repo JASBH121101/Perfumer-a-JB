@@ -3386,3 +3386,11 @@
 .admin-body .admin-table-wrap{
   background:#1E1E1E;
 }
+
+
+/* Block 1 visual repair: keep Admin shortcut labels readable on Dark Luxury surfaces.
+   Earlier light-theme !important rules otherwise leave these labels dark on charcoal. */
+.admin-body .catalog-module-grid .catalog-module-card > span:nth-child(2),
+.admin-body .catalog-module-grid .catalog-module-card > span:nth-child(2) strong{
+  color:#F3EEE9!important;
+}

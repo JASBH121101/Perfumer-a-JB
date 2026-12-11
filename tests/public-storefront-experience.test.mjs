@@ -176,7 +176,7 @@ test("active seasonal campaigns use the PDF campaign copy and a full storefront 
 test("storefront and Admin point to refreshed accessible CSS and JS assets", () => {
   const admin = readFileSync(new URL("../public/admin/index.html", import.meta.url), "utf8");
   assert.ok(html.includes("styles.css?v=20261210-maison-jb-cache-fix-v3"));
-  assert.ok(html.includes("store.js?v=20261210-dynamic-filters-v3"));
+  assert.ok(html.includes("store.js?v=20261211-maison-jb-block-1-recert-v2"));
   assert.ok(html.includes("shopify-catalog.css?v=20261205-audience-recommendations-v1"));
   assert.match(admin, /styles\.css\?v=\d{8}-[a-z0-9-]+/u);
   assert.match(html, /catalog-sharing\.css\?v=\d{8}-[a-z0-9-]+/u);
@@ -336,7 +336,7 @@ test("public catalogue has a centered generic heading and a default-all availabi
   assert.match(store, /state\.availability = \["available", "on_order", "out_of_stock"\]/u);
   assert.match(worker, /availability: url\.searchParams\.get\("availability"\) \|\| ""/u);
   assert.ok(html.includes("styles.css?v=20261210-maison-jb-cache-fix-v3"));
-  assert.ok(html.includes("store.js?v=20261210-dynamic-filters-v3"));
+  assert.ok(html.includes("store.js?v=20261211-maison-jb-block-1-recert-v2"));
 });
 
 
@@ -428,7 +428,7 @@ test("catalogue renders curated collections separately and does not repeat categ
 });
 
 test("MAISON JB catalog controls use the permanent Dark Luxury palette", () => {
-  assert.ok(html.includes("maison-jb-dark-luxury.css?v=20261211-dark-luxury-catalog-v1"));
+  assert.ok(html.includes("maison-jb-dark-luxury.css?v=20261211-dark-luxury-catalog-v2"));
   assert.ok(darkLuxuryCss.includes("body[data-storefront-template][data-storefront-campaign] .catalog-filter-chip{"));
   assert.ok(darkLuxuryCss.includes("background:#1E1E1E;"));
   assert.ok(darkLuxuryCss.includes("body[data-storefront-template][data-storefront-campaign] .catalog-filter-chip.is-active,"));
