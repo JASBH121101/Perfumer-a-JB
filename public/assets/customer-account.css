@@ -53,3 +53,24 @@
 .customer-account-order-item{align-items:flex-start}
 .customer-account-order-item small{display:block;color:var(--muted);font-size:11px;line-height:1.5;overflow-wrap:anywhere}
 .customer-account-receipt{padding-top:4px}
+
+
+/* Customer account modal: prevent touch scroll chaining into the storefront. */
+.customer-account-dialog {
+  overscroll-behavior: contain;
+  overscroll-behavior-y: contain;
+  touch-action: pan-y;
+}
+.customer-account-shell {
+  max-height: min(86dvh, 820px);
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+}
+body.customer-account-modal-open {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
