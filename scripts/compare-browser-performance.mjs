@@ -334,7 +334,8 @@ async function runSample(browser, variant, surface, viewport, iteration) {
     const openAdminNavigation = async () => {
       if (viewport.width > 900) return;
       const toggle = page.locator("#admin-menu-toggle");
-      await toggle.waitFor({ state: "visible", timeout: 5000 });
+      // The main baseline predates the mobile drawer and intentionally has no toggle.
+      if (!(await toggle.count()) || !(await toggle.isVisible())) return;
       if (await toggle.getAttribute("aria-expanded") !== "true") {
         await toggle.click();
       }
