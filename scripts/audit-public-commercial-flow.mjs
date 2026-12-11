@@ -462,7 +462,7 @@ try {
       }, { selector: dialogSelector, expectedY: preservedCatalogScrollY }, { timeout: 5000 });
     } catch (error) {
       // Pass expectedY explicitly: page.evaluate runs in Chromium and cannot read Node closures.
-      const state = await page.evaluate((selector, expectedY) => {
+      const state = await page.evaluate(({ selector, expectedY }) => {
         const dialog = document.querySelector(selector);
         return {
           dialogExists: Boolean(dialog),
@@ -474,7 +474,7 @@ try {
           windowScrollY: Math.round(window.scrollY),
           expectedScrollY: expectedY,
         };
-      }, dialogSelector, preservedCatalogScrollY);
+      }, { selector: dialogSelector, expectedY: preservedCatalogScrollY });
       throw new Error(name + " did not restore the catalog background: " +
         (error instanceof Error ? error.message : String(error)) + "; state=" + JSON.stringify(state));
     }
