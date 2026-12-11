@@ -24,16 +24,27 @@ function identifier(value, label) {
   return result;
 }
 
+const CUSTOMER_USERNAME = /^[a-z0-9][a-z0-9._-]{2,31}$/u;
+
+export function normalizeCustomerUsername(value) {
+  const username = String(value ?? "").trim().toLowerCase();
+  if (!CUSTOMER_USERNAME.test(username)) {
+    throw new TypeError("El usuario debe tener entre 3 y 32 caracteres: letras, números, punto, guion o guion bajo.");
+  }
+  return username;
+}
+
 export function normalizeCustomerAccount(input) {
   if (!isRecord(input)) throw new TypeError("Los datos de la cuenta no son válidos");
   const id = identifier(input.id, "El identificador de la cuenta");
   const customerId = identifier(input.customerId, "El cliente");
+  const username = normalizeCustomerUsername(input.username);
   const email = String(input.email ?? "").trim().toLowerCase();
   if (email.length > 160 || !EMAIL.test(email)) throw new TypeError("El correo electrónico no es válido");
   if (typeof input.password !== "string" || input.password.length < 10 || input.password.length > 128) {
     throw new TypeError("La contraseña debe contener entre 10 y 128 caracteres");
   }
-  return { id, customerId, email, password: input.password };
+  return { id, customerId, username, email, password: input.password };
 }
 
 export function normalizeReviewSubmission(input, { verifiedPurchase = false } = {}) {
