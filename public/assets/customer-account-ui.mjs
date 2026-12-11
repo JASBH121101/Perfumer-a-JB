@@ -54,13 +54,15 @@ export function initializeCustomerAccountUI({ apiRoot, apiConfigured = true } = 
           <button type="button" class="button button-outline" data-account-tab="register" aria-pressed="false">Crear cuenta</button>
         </div>
         <form class="customer-account-form" data-account-form="login">
-          <label>Correo electrónico<input name="email" type="email" autocomplete="email" maxlength="160" required></label>
+          <label>Usuario<input name="username" type="text" autocomplete="username" minlength="3" maxlength="32" pattern="[A-Za-z0-9._-]{3,32}" required></label>
           <label>Contraseña<input name="password" type="password" autocomplete="current-password" minlength="10" maxlength="128" required></label>
           <button class="button button-dark" type="submit">Iniciar sesión</button>
         </form>
         <form class="customer-account-form" data-account-form="register" hidden>
           <label>Nombre completo<input name="fullName" type="text" autocomplete="name" minlength="2" maxlength="120" required></label>
           <label>WhatsApp (opcional)<input name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="32"></label>
+          <label>Nombre de usuario<input name="username" type="text" autocomplete="username" minlength="3" maxlength="32" pattern="[A-Za-z0-9._-]{3,32}" required></label>
+          <small class="customer-account-hint">De 3 a 32 caracteres: letras, números, punto, guion o guion bajo. Este será tu acceso a MAISON JB.</small>
           <label>Correo electrónico<input name="email" type="email" autocomplete="email" maxlength="160" required></label>
           <label>Crear contraseña<input name="password" type="password" autocomplete="new-password" minlength="10" maxlength="128" required></label>
           <button class="button button-dark" type="submit">Crear mi cuenta</button>
@@ -69,7 +71,7 @@ export function initializeCustomerAccountUI({ apiRoot, apiConfigured = true } = 
       </section>
       <section data-account-dashboard hidden>
         <div class="customer-account-profile">
-          <div><span class="customer-account-label">Sesión iniciada</span><strong data-account-name></strong><span data-account-email></span></div>
+          <div><span class="customer-account-label">Sesión iniciada</span><strong data-account-name></strong><span data-account-username></span><span data-account-email></span></div>
           <button type="button" class="button button-outline" data-account-logout>Cerrar sesión</button>
         </div>
         <section class="customer-account-section" data-account-address-section>
@@ -265,6 +267,7 @@ export function initializeCustomerAccountUI({ apiRoot, apiConfigured = true } = 
     favorites = Array.isArray(favoriteData.favorites) ? favoriteData.favorites : [];
     addresses = Array.isArray(addressData.addresses) ? addressData.addresses : [];
     $("[data-account-name]").textContent = customer.fullName || "Cliente JB";
+    $("[data-account-username]").textContent = customer.username ? "Usuario: " + customer.username : "Usuario pendiente de migración";
     $("[data-account-email]").textContent = customer.email || "";
     renderOrders();
     renderFavorites();
@@ -319,7 +322,7 @@ export function initializeCustomerAccountUI({ apiRoot, apiConfigured = true } = 
     setStatus("Validando tus datos…");
     try {
       await completeAuthentication("/api/customer/auth/login", {
-        email: data.get("email"),
+        username: data.get("username"),
         password: data.get("password"),
       });
       form.reset();
@@ -341,6 +344,7 @@ export function initializeCustomerAccountUI({ apiRoot, apiConfigured = true } = 
       await completeAuthentication("/api/customer/auth/register", {
         fullName: data.get("fullName"),
         phone: data.get("phone"),
+        username: data.get("username"),
         email: data.get("email"),
         password: data.get("password"),
       });
