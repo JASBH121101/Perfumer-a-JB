@@ -247,7 +247,6 @@ export function initializeCustomerAccountUI({ apiRoot, apiConfigured = true } = 
         const time = makeElement("time", "", customerOrderDateLabel(event.createdAt));
         if (event.createdAt) time.dateTime = String(event.createdAt);
         entry.append(time);
-        if (event.reason) entry.append(makeElement("small", "", String(event.reason)));
         timeline.append(entry);
       }
       copy.append(makeElement("strong", "customer-account-timeline-heading", "Seguimiento del pedido"), timeline);
