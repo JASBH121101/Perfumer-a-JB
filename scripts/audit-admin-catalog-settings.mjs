@@ -32,8 +32,16 @@ const fillDateSegments = async (scope, selector, value) => {
   await scope.locator("#" + id + "-month").fill(match[2]);
   await scope.locator("#" + id + "-year").fill(match[3]);
 };
-const openOperationView = async (module, view, page) => {
+const clickAdminNavigation = async (module, page) => {
+  const toggle = page.locator("#admin-menu-toggle");
+  if (await toggle.isVisible() && await toggle.getAttribute("aria-expanded") !== "true") {
+    await toggle.click();
+  }
   await page.locator("#admin-nav-" + module).click();
+  await page.waitForFunction(key => document.querySelector("#dashboard")?.dataset.activeModule === key, module, { timeout: 5000 });
+};
+const openOperationView = async (module, view, page) => {
+  await clickAdminNavigation(module, page);
   const panel = page.locator('[data-admin-panel="' + module + '"]');
   await panel.waitFor({ state: "visible" });
   const active = panel.locator('[data-operation-view]:not([hidden])');
@@ -98,7 +106,7 @@ try {
   }, null, { timeout: 15000 });
   check("Synthetic catalog fixtures reset before testing");
 
-  await page.locator('[data-admin-nav="settings"]').click();
+  await clickAdminNavigation("settings", page);
   await openOperationView("settings","currency", page);
   assert.equal(await page.locator("#accounting-base-currency").inputValue(), "NIO");
   assert.equal(await page.locator("#usd-to-nio-rate").inputValue(), "");
@@ -132,7 +140,7 @@ try {
     const dashboard = document.querySelector("#dashboard");
     return dashboard && !dashboard.hidden;
   }, null, { timeout: 15000 });
-  await page.locator("#admin-nav-catalog").click();
+  await clickAdminNavigation("catalog", page);
   await page.locator('[data-catalog-open="suppliers"]').click();
   await page.locator("#catalog-suppliers-view").waitFor({ state: "visible" });
   await page.locator('[data-supplier-open="purchase"]').click();
@@ -328,7 +336,7 @@ try {
   check("Enabling photos restores public image URLs and the reference currency persists");
   await page.screenshot({ path: resolve(screenshotRoot, "catalog-settings-photos-visible.png"), fullPage: true });
 
-  await page.locator("#admin-nav-catalog").click();
+  await clickAdminNavigation("catalog", page);
   await page.locator('[data-catalog-open="products"]').click();
   await page.locator("#catalog-products-view").waitFor({ state: "visible" });
   await page.locator("#category-form").waitFor({ state: "visible" });
@@ -370,7 +378,7 @@ try {
   assert.ok(publicCatalog.categories.some(category => category.id === "qa-category-body-mist"));
   check("Category activation state controls what is exposed by the public catalog");
 
-  await page.locator('[data-admin-nav="settings"]').click();
+  await clickAdminNavigation("settings", page);
   await openOperationView("settings","contacts", page);
   const contactsDisclosure = page.locator("summary.admin-settings-summary").filter({ hasText: "WhatsApp y contactos" });
   await contactsDisclosure.click();
