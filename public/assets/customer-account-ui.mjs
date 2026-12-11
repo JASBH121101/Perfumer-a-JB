@@ -20,7 +20,12 @@ export function customerOrderStatusLabel(status) {
 }
 
 export function customerPaymentStatusLabel(status) {
-  const labels = { paid: "Pago confirmado", partial: "Abono recibido · saldo pendiente", pending: "Pendiente de registro" };
+  const labels = {
+    paid: "Pago confirmado",
+    partial: "Abono recibido · saldo pendiente",
+    pending: "Pendiente de pago o verificación",
+    awaiting_delivery: "Pago pendiente contraentrega",
+  };
   return labels[String(status ?? "").toLowerCase()] || "Estado de pago por confirmar";
 }
 
@@ -226,6 +231,7 @@ export function initializeCustomerAccountUI({ apiRoot, apiConfigured = true } = 
           copy.append(detail);
         }
       }
+      copy.append(makeElement("small", "customer-account-muted", "Forma de pago: " + customerPaymentMethodLabel(order.paymentMethod)));
       copy.append(makeElement("small", "customer-account-payment-status", "Estado del pago: " + customerPaymentStatusLabel(order.paymentStatus)));
       copy.append(makeElement("small", "", "Recibido: " + String(order.currencyCode || "") + " " +
         (Number(order.paidMinor || 0) / 100).toLocaleString("es-NI", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) +
