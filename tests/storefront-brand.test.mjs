@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import {
   DEFAULT_STOREFRONT_BRAND,
   normalizeStorefrontBrand,
@@ -11,7 +12,9 @@ test("brand defaults position MAISON JB as a fragrance house", () => {
   assert.equal(brand.name, "MAISON JB");
   assert.equal(brand.shortName, "MAISON JB");
   assert.equal(brand.tagline, "Tu estilo, tu esencia.");
-  assert.equal(brand.catalogTitle, "Catálogo");\n  assert.equal(brand.description, "Perfumería MAISON JB: fragancias que dejan huella. Esencias para cada ocasión. Consultá disponibilidad y recibí atención personalizada.");\n  assert.equal(brand.aboutDescription, "Fragancias que dejan huella. Esencias para cada ocasión.");
+  assert.equal(brand.catalogTitle, "Catálogo");
+  assert.equal(brand.description, "Perfumería MAISON JB: fragancias que dejan huella. Esencias para cada ocasión. Consultá disponibilidad y recibí atención personalizada.");
+  assert.equal(brand.aboutDescription, "Fragancias que dejan huella. Esencias para cada ocasión.");
   assert.equal(brand.logoPath, "./assets/logo-jb-mark.svg");
 });
 
@@ -46,7 +49,8 @@ test("empty commercial name falls back to the approved MAISON JB identity", () =
   assert.equal(brand.shortName, "MAISON JB");
 });
 
-\ntest("source and public storefront brand defaults stay synchronized", () => {
+
+test("source and public storefront brand defaults stay synchronized", () => {
   const source = readFileSync(new URL("../src/domain/storefront-brand.mjs", import.meta.url), "utf8");
   const published = readFileSync(new URL("../public/assets/storefront-brand.mjs", import.meta.url), "utf8");
   assert.equal(source, published);
