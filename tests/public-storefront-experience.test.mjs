@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const html = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
+const staticHeaders = readFileSync(new URL("../public/_headers", import.meta.url), "utf8");
 const store = readFileSync(new URL("../public/assets/store.js", import.meta.url), "utf8");
 const advisor = readFileSync(new URL("../public/assets/advisor-ui.js", import.meta.url), "utf8");
 const customerAccountUi = readFileSync(new URL("../public/assets/customer-account-ui.mjs", import.meta.url), "utf8");
@@ -456,7 +457,7 @@ test("catalogue renders curated collections separately and does not repeat categ
 });
 
 test("MAISON JB catalog controls use the permanent Dark Luxury palette", () => {
-  assert.ok(html.includes("maison-jb-dark-luxury.css?v=20261211-order-dialog-ux-v1"));
+  assert.ok(html.includes("maison-jb-dark-luxury.css?v=20261211-gps-stock-contrast-v1"));
   assert.ok(darkLuxuryCss.includes("body[data-storefront-template][data-storefront-campaign] .catalog-filter-chip{"));
   assert.ok(darkLuxuryCss.includes("background:#1E1E1E;"));
   assert.ok(darkLuxuryCss.includes("body[data-storefront-template][data-storefront-campaign] .catalog-filter-chip.is-active,"));
@@ -543,4 +544,28 @@ test("Admin avoids duplicate customer reload and parallelizes independent refres
   assert.doesNotMatch(adminJs, /resetCustomerForm\(\);\s*await refreshCustomers\(\)/u);
   assert.match(adminJs, /await Promise\.all\(\[\s*refreshStockMovements\(\)/u);
   assert.match(adminJs, /refreshSales\(\)\.catch/u);
+});
+
+test("storefront order supports manual delivery address or explicit optional GPS sharing", () => {
+  assert.match(html, /id="use-order-gps"/u);
+  assert.match(html, /id="clear-order-gps"/u);
+  assert.match(html, /id="order-gps-status"/u);
+  assert.match(html, /GPS es opcional y requiere tu permiso/u);
+  assert.match(commercialUi, /globalThis\.navigator\?\.geolocation/u);
+  assert.match(commercialUi, /getCurrentPosition\(/u);
+  assert.match(commercialUi, /deliveryGpsAddress\(\)/u);
+  assert.match(commercialUi, /if \(!manualAddress && !deliveryGpsCoordinates\)/u);
+});
+
+test("real available stock is visible on catalog cards, product details and the order cart", () => {
+  assert.match(store, /product-card-stock/u);
+  assert.match(detailPage, /product-stock-quantity/u);
+  assert.match(commercialUi, /order-cart-stock/u);
+  assert.match(darkLuxuryCss, /\.product-card-stock,[\s\S]*?\.product-stock-quantity[\s\S]*?color:#E6C96F/u);
+  assert.match(darkLuxuryCss, /\.order-cart-stock,[\s\S]*?color:#E6C96F/u);
+});
+
+test("same-origin geolocation is enabled only for the public storefront root, not globally", () => {
+  assert.match(staticHeaders, /Permissions-Policy: camera=\(\), microphone=\(\), geolocation=\(\)/u);
+  assert.match(staticHeaders, /\/\n\s+Cache-Control:[^\n]+\n\s+Permissions-Policy: camera=\(\), microphone=\(\), geolocation=\(self\)/u);
 });
