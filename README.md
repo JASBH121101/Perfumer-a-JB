@@ -1447,3 +1447,17 @@ La certificación ejecutada usó JB Expert QA/Playwright con Chromium en preview
 - Se reutiliza el diálogo de revisión Admin existente y se agregan pruebas de contrato para orden de confirmación, cancelación y prevención de duplicados.
 - Se actualiza la versión del módulo Admin y la caché PWA a v83 para evitar servir código anterior.
 - Sin cambios de esquema/migraciones, lógica contable, cálculos de saldo, Worker API, Neon o datos de producción. Certificación integral pendiente; no desplegar antes de aprobación.
+
+
+## CHECKPOINT — BLOQUE 5: CERTIFICACIÓN INTEGRAL Y CIERRE DEL ADMIN — 2026-12-11 (UTC)
+
+**Estado de auditoría base:** aprobada sobre `main` en el commit `078784b55b5654d2829723ead89fcf3a0b509766`; la validación de este checkpoint añade una prueba integradora y vuelve a ejecutar JB Expert QA antes de fusionar.
+
+- Se conserva la navegación y los paneles de los ocho módulos: Inicio, Ventas, Pedidos, Inventario, Créditos, Gastos, PDF y Configuración.
+- Se verifica expresamente que las ventas registradas desde Admin y los pedidos enviados desde el catálogo público continúan en módulos y flujos separados.
+- Se comprueba la presencia de búsqueda/filtros de inventario, alertas de stock, historial de movimientos y rotación.
+- Se valida que los recursos responsive del Admin se cargan y que el Service Worker conserva la generación de caché `perfumeria-jb-admin-shell-v83`.
+- Se agrega `tests/admin-final-certification.test.mjs` como contrato integrador de los bloques 3, 4 y 5. La prueba no realiza escrituras ni usa datos reales.
+- **JB Expert QA base:** [run 48863503426](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48863503426) sobre `078784b55b5654d2829723ead89fcf3a0b509766`: los dos jobs finalizaron **SUCCESS**; contratos/migraciones, bundle Worker dry-run, Chromium, accesibilidad, responsive, navegación, PWA, configuración sintética, auditoría funcional móvil Admin, catálogo y PDF finalizaron correctamente. Los dos pasos omitidos quedaron **SKIPPED por condición**, no por fallo.
+- **Producción Pages base:** deployment `6be42307-b5b3-4590-a154-f0969f408c8a`, commit `078784b55b5654d2829723ead89fcf3a0b509766`, etapa final **SUCCESS**.
+- **Guardrails:** sin cambios de lógica comercial, esquema o migraciones; sin escrituras Neon/R2, cambios de secretos/bindings, ajustes de cuotas ni despliegues manuales. El merge certificado a `main` activa el despliegue automático habitual de Pages.
