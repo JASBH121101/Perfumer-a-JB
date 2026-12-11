@@ -1192,6 +1192,14 @@ try{
   await fillPerfume("QA Admin Inbox Product");
   await page.locator("#product-form button[type=submit]").click();
   await page.waitForFunction(()=>document.querySelector("#products-table")?.textContent.includes("QA Admin Inbox Product"));
+  // The table refresh can finish before the submit handler releases its busy guard.
+  // Wait for the complete save lifecycle before opening the product to publish it.
+  await page.locator("#product-editor").waitFor({state:"hidden"});
+  await page.waitForFunction(()=>{
+    const form=document.querySelector("#product-form");
+    return form && !form.hasAttribute("aria-busy") &&
+      !form.querySelector('button[type="submit"]')?.disabled;
+  },null,{timeout:10000});
   const orderProductId=await page.evaluate(async()=>{
     const token=sessionStorage.getItem("jb_session_token");
     const response=await fetch("/api/admin/bootstrap-data",{headers:{Authorization:"Bearer "+token}});
