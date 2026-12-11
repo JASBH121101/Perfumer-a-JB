@@ -3401,3 +3401,231 @@
 .admin-body .admin-record-review-content dt{color:#766b66;font-size:12px;font-weight:700}
 .admin-body .admin-record-review-content dd{margin:0;color:#342329;font-size:13px;font-weight:600;overflow-wrap:anywhere}
 @media(max-width:520px){.admin-body .admin-record-review-content dl>div{grid-template-columns:1fr;gap:3px}.admin-body #admin-record-review-confirm{width:100%;min-height:46px}}
+
+
+/* MAISON JB — Dark Luxury compact Admin pass, including the last legacy status surfaces. */
+.admin-body .admin-module .pill-status,
+.admin-body .admin-module .pill-status.published,
+.admin-body .admin-module .pill-status.featured{
+  display:inline-flex;
+  align-items:center;
+  width:max-content;
+  max-width:100%;
+  min-height:23px;
+  padding:3px 8px;
+  border:1px solid #A8893A!important;
+  border-radius:6px;
+  background:#30242A!important;
+  color:#D4AF37!important;
+  font-size:10px;
+  font-weight:750;
+  line-height:1.25;
+  white-space:normal;
+}
+.admin-body .admin-module .product-stock-state.is-out{color:#E4A6A6!important}
+.admin-body .admin-module .product-stock-state.is-low{color:#D4AF37!important}
+.admin-body .admin-module .product-stock-state.is-ok{color:#BDB2B7!important}
+
+.admin-body .admin-record-review-content dl>div{border-color:#493740}
+.admin-body .admin-record-review-content dt{color:#BDB2B7}
+.admin-body .admin-record-review-content dd{color:#F3EEE9}
+
+/* Category rows: keep the category name readable and give its controls a full-width row. */
+@media(max-width:650px){
+  .admin-body #category-list{display:grid;gap:0;margin-top:8px}
+  .admin-body #category-list>li{
+    display:grid;
+    grid-template-columns:minmax(0,1fr);
+    align-items:stretch;
+    gap:7px;
+    padding:10px 0;
+    border-top:1px solid #493740;
+  }
+  .admin-body #category-list>li>span:first-child{
+    display:flex;
+    align-items:baseline;
+    flex-wrap:wrap;
+    gap:4px;
+    min-width:0;
+    color:#F3EEE9;
+    font-size:13px;
+    font-weight:700;
+    line-height:1.35;
+    overflow-wrap:anywhere;
+  }
+  .admin-body #category-list>li>span:first-child small{
+    color:#BDB2B7!important;
+    font-size:10px;
+    font-weight:500;
+  }
+  .admin-body #category-list>li>span:last-child{
+    display:grid;
+    grid-template-columns:minmax(0,1fr) auto auto;
+    align-items:center;
+    justify-content:stretch;
+    gap:7px 9px;
+    width:100%;
+    min-width:0;
+    text-align:left;
+  }
+  .admin-body #category-list>li>span:last-child select{
+    grid-column:1/-1;
+    width:100%;
+    min-width:0;
+    min-height:38px;
+    padding:7px 10px;
+    border:1px solid #493740!important;
+    border-radius:8px;
+    background:#30242A!important;
+    color:#F3EEE9!important;
+    font-size:13px;
+  }
+  .admin-body #category-list>li>span:last-child button{
+    min-width:82px;
+    min-height:34px;
+    padding:6px 9px;
+    border:1px solid #A8893A;
+    border-radius:7px;
+    background:#30242A;
+    color:#D4AF37;
+    font-size:11px;
+    font-weight:750;
+    line-height:1.2;
+  }
+  .admin-body #category-list>li>span:last-child button:focus-visible{
+    outline:2px solid #D4AF37;
+    outline-offset:2px;
+  }
+}
+
+/* Product rows: replace tall stacked labels with a compact, readable two-column specification card. */
+@media(max-width:650px){
+  .admin-body .products-table-wrap tbody{gap:7px}
+  .admin-body .products-table-wrap tbody tr{
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    align-content:start;
+    gap:0 10px;
+    padding:6px 9px;
+    border:1px solid #493740;
+    border-radius:9px;
+    background:#1E1E1E!important;
+  }
+  .admin-body .products-table-wrap tbody td{
+    min-width:0;
+    padding:5px 2px;
+    border-top:1px solid #493740;
+    color:#F3EEE9;
+    font-size:11px;
+    line-height:1.25;
+    overflow-wrap:anywhere;
+  }
+  .admin-body .products-table-wrap tbody td:not(:first-child):not(:last-child){
+    display:grid;
+    grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);
+    align-items:center;
+    align-content:center;
+    gap:4px 6px;
+    min-height:37px;
+  }
+  .admin-body .products-table-wrap tbody td::before{
+    min-width:0;
+    margin:0;
+    color:#BDB2B7;
+    font-size:8px;
+    font-weight:750;
+    letter-spacing:.035em;
+    line-height:1.15;
+    overflow-wrap:anywhere;
+  }
+  .admin-body .products-table-wrap tbody td:first-child{
+    grid-column:1/-1;
+    padding:7px 2px;
+    border-top:0;
+  }
+  .admin-body .products-table-wrap tbody td:first-child::before{
+    margin-bottom:4px;
+  }
+  .admin-body .product-list-identity{gap:8px}
+  .admin-body .product-list-thumbnail{
+    flex:0 0 38px;
+    width:38px;
+    height:38px;
+    padding:2px;
+    border-color:#493740;
+    border-radius:6px;
+    background:#30242A!important;
+  }
+  .admin-body .product-list-copy{gap:2px}
+  .admin-body .product-list-copy strong{font-size:13px;line-height:1.2}
+  .admin-body .product-list-copy small{font-size:9px;line-height:1.2}
+  .admin-body .products-table-wrap tbody td[data-label="Stock"] .product-stock-value,
+  .admin-body .products-table-wrap tbody td[data-label="Stock"] .product-stock-state{
+    grid-column:2;
+    justify-self:start;
+  }
+  .admin-body .products-table-wrap tbody td[data-label="Stock"] .product-stock-state{
+    margin-top:-3px;
+    font-size:9px;
+  }
+  .admin-body .products-table-wrap tbody td[data-label="Estado"] .pill-status{
+    justify-self:start;
+    min-height:22px;
+    padding:3px 6px;
+    font-size:9px;
+  }
+  .admin-body .products-table-wrap tbody td:last-child{
+    display:block;
+    grid-column:1/-1;
+    padding:6px 2px 3px;
+    border-top:1px solid #493740;
+  }
+  .admin-body .products-table-wrap tbody td:last-child::before{margin-bottom:5px}
+  .admin-body .products-table-wrap tbody td:last-child .table-actions{
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:7px;
+    width:100%;
+  }
+  .admin-body .products-table-wrap tbody td:last-child .table-actions button{
+    min-width:0;
+    min-height:38px;
+    padding:7px 8px;
+    border:1px solid #A8893A;
+    border-radius:7px;
+    background:#30242A;
+    color:#D4AF37;
+    font-size:11px;
+    font-weight:750;
+  }
+}
+@media(max-width:380px){
+  .admin-body #category-list>li{gap:6px;padding:9px 0}
+  .admin-body #category-list>li>span:last-child{gap:6px}
+  .admin-body .products-table-wrap tbody tr{gap:0 7px;padding:5px 7px}
+  .admin-body .products-table-wrap tbody td{padding:4px 1px;font-size:10px}
+  .admin-body .products-table-wrap tbody td:not(:first-child):not(:last-child){gap:3px 5px;min-height:34px}
+  .admin-body .products-table-wrap tbody td::before{font-size:7px}
+  .admin-body .product-list-thumbnail{flex-basis:36px;width:36px;height:36px}
+}
+
+/* Keep every public-facing Admin module on the same permanent Dark Luxury surfaces. */
+.admin-body .admin-module :is(
+  .admin-card,.stat-card,.product-list-toolbar,.admin-list-toolbar,.admin-table-wrap,
+  .sale-cart-panel,.sale-cart-row,.sale-credit-fields,.credits-overview-card,
+  .inventory-metrics article,.sales-metrics article,.sales-summary,
+  .public-catalog-share,.admin-settings-summary,.admin-settings-details,
+  .pdf-export-panel,.field-grid,.inventory-currency-group
+){
+  border-color:#493740;
+  color:#F3EEE9;
+}
+.admin-body .admin-module :is(.admin-list-toolbar input,.admin-list-toolbar select,
+  .product-list-toolbar input,.product-list-toolbar select){
+  background:#1E1E1E!important;
+  border-color:#493740!important;
+  color:#F3EEE9!important;
+}
+.admin-body .admin-module :is(.muted,.product-list-summary,.admin-list-toolbar label){color:#BDB2B7}
+.admin-body .admin-module :is(.admin-card,.stat-card,.admin-table-wrap,.product-list-toolbar,.admin-list-toolbar){
+  box-shadow:none;
+}
