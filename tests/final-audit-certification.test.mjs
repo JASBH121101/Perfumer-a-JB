@@ -86,7 +86,7 @@ test("Uniform product cards do not clip product names, inspiration labels or des
 
 
 test("Hybrid payment forms load the refreshed Admin assets and PWA shell", () => {
-  assert.ok(adminHtml.includes("admin-mobile-pwa.css?v=20261211-maison-jb-dark-luxury-v3"));
-  assert.ok(adminHtml.includes("admin-v2.js?v=20261210-catalog-facet-visibility-v1"));
+  assert.ok(adminHtml.includes("admin-mobile-pwa.css?v=20261211-record-review-v1"));
+  assert.ok(adminHtml.includes("admin-v2.js?v=20261211-record-review-performance-v1"));
   assert.match(worker, /perfumeria-jb-admin-shell-v81/u);
 });
