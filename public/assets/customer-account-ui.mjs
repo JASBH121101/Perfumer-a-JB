@@ -167,8 +167,13 @@ export function initializeCustomerAccountUI({ apiRoot, apiConfigured = true } = 
   } else { rememberedUsername = ""; }
   const persistRememberedUsername = () => {
     try {
-      if (rememberUsername.checked && loginUsername.value.trim()) localStorage.setItem(REMEMBERED_USERNAME_KEY, loginUsername.value.trim());
-      else localStorage.removeItem(REMEMBERED_USERNAME_KEY);
+      if (rememberUsername.checked && loginUsername.value.trim()) {
+        rememberedUsername = loginUsername.value.trim();
+        localStorage.setItem(REMEMBERED_USERNAME_KEY, rememberedUsername);
+      } else {
+        rememberedUsername = "";
+        localStorage.removeItem(REMEMBERED_USERNAME_KEY);
+      }
     } catch { /* Optional when browser storage is unavailable. */ }
   };
   rememberUsername.addEventListener("change", persistRememberedUsername);
@@ -418,6 +423,7 @@ export function initializeCustomerAccountUI({ apiRoot, apiConfigured = true } = 
     event.preventDefault();
     const form = event.currentTarget;
     const data = new FormData(form);
+    persistRememberedUsername();
     const submit = form.querySelector("button[type=submit]");
     submit.disabled = true;
     setStatus("Validando tus datos…");
