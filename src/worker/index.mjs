@@ -2,7 +2,7 @@ import { normalizeStorefrontSettings } from "../domain/storefront-settings.mjs";
 import { createCatalogApplication, PurchasePaymentConflictError, PurchaseStateConflictError } from "../application/catalog-application.mjs";
 import { PostgresCatalogRepository } from "../platform/postgres-catalog-repository.mjs";
 import { PostgresInventoryReservationRepository, InventoryReservationConflictError, InventoryReservationStockError } from "../platform/postgres-inventory-reservation-repository.mjs";
-import { PostgresPublicOrderRepository, PublicOrderProductError, PublicOrderConflictError } from "../platform/postgres-public-order-repository.mjs";
+import { PostgresPublicOrderRepository, PublicOrderProductError, PublicOrderConflictError, PublicOrderOwnershipConflictError } from "../platform/postgres-public-order-repository.mjs";
 import { PostgresOrderDeliveryRepository, DeliveryConflictError } from "../platform/postgres-order-delivery-repository.mjs";
 import { PostgresPublicOrderPaymentRepository, PublicOrderPaymentConflictError } from "../platform/postgres-public-order-payment-repository.mjs";
 import { PostgresAfterSalesPolicyRepository } from "../platform/postgres-after-sales-policy-repository.mjs";
@@ -1651,7 +1651,7 @@ export async function handleRequest(request, env, { clock } = {}) {
   }
   if(url.pathname==="/api/customer/orders"&&request.method==="GET"){
     const database=requireDatabase(env),session=await requireCustomer(request,database,now);
-    const orders=await new PostgresCustomerEngagementRepository(database,{clock:()=>now}).listCustomerOrders(session.customerId);
+    const orders=await new PostgresCustomerEngagementRepository(database,{clock:()=>now}).listCustomerOrders(session.accountId);
     return json({success:true,orders});
   }
   if(url.pathname==="/api/customer/addresses"&&request.method==="GET"){
@@ -1706,10 +1706,10 @@ export async function handleRequest(request, env, { clock } = {}) {
     assertSameOrigin(request,url,env);
     const database=requireDatabase(env),session=await requireCustomer(request,database,now),body=await readJson(request);
     const repository=new PostgresCustomerEngagementRepository(database,{clock:()=>now});
-    const verified=await repository.hasVerifiedPurchase(session.customerId,String(body.productId??""),String(body.orderId??""));
+    const verified=await repository.hasVerifiedPurchase(session.accountId,String(body.productId??""),String(body.orderId??""));
     try{
       const review=normalizeReviewSubmission({...body,customerId:session.customerId,id:crypto.randomUUID()},{verifiedPurchase:verified});
-      return json({success:true,review:await repository.createReview(review)},201);
+      return json({success:true,review:await repository.createReview({...review,customerAccountId:session.accountId})},201);
     }catch(error){
       if(error instanceof TypeError) throw new HttpError(400,"invalid_customer_review",error.message);
       throw error;
@@ -1765,7 +1765,15 @@ export async function handleRequest(request, env, { clock } = {}) {
     const body = await readJson(request);
     const database = requireDatabase(env);
     try {
-      const order = await new PostgresPublicOrderRepository(database, { clock: () => now }).createOrder(body);
+      let customerAccountId = null;
+      const customerToken = readCustomerSessionToken(request);
+      if (customerToken && customerToken.length <= 128) {
+        const customerSession = await new PostgresCustomerEngagementRepository(database, { clock: () => now })
+          .resolveSession(await sha256Base64Url(customerToken), now);
+        customerAccountId = customerSession?.accountId ?? null;
+      }
+      const order = await new PostgresPublicOrderRepository(database, { clock: () => now })
+        .createOrder(body, { customerAccountId });
       return json({ success: true, order: {
         id: order.id, reference: order.reference, status: order.status,
         currencyCode: order.currencyCode, paymentMethod: order.paymentMethod, totalMinor: order.totalMinor, createdAt: order.createdAt,
@@ -1774,6 +1782,7 @@ export async function handleRequest(request, env, { clock } = {}) {
       } }, 201);
     } catch (error) {
       if (error instanceof PublicOrderProductError) throw new HttpError(409, "public_order_product_unavailable", error.message);
+      if (error instanceof PublicOrderOwnershipConflictError) throw new HttpError(409, "public_order_idempotency_conflict", error.message);
       if (error instanceof TypeError) throw new HttpError(400, "invalid_public_order", error.message);
       throw error;
     }
