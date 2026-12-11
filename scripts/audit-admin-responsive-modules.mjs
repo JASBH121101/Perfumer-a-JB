@@ -331,15 +331,18 @@ try{
         assert.ok(metrics.buttonTargets.every(item=>item.height>=43),`${viewport.name}/${theme}/${module}: a visible action button is smaller than 44px: ${JSON.stringify(metrics.buttonTargets)}`);
         assert.ok(metrics.headingSizes.every(size=>size>=18&&size<=22),`${viewport.name}/${theme}/${module}: heading typography is inconsistent: ${JSON.stringify(metrics.headingSizes)}`);
         if(viewport.width<=900){
-          assert.equal(metrics.navPosition,"fixed",`${viewport.name}/${theme}: bottom navigation is not fixed`);
+          assert.equal(metrics.navPosition,"fixed",`${viewport.name}/${theme}: mobile drawer is not fixed`);
           assert.ok(metrics.navLeft>=0&&metrics.navRight<=metrics.viewportWidth+1,`${viewport.name}/${theme}: navigation exceeds screen width`);
           assert.ok(metrics.navTop<metrics.navBottom&&metrics.navBottom<=metrics.viewportHeight+1,`${viewport.name}/${theme}: navigation is outside viewport`);
         }
         const name=`${viewport.name}/${theme}/${module}`;
         result.viewports.push({name,...metrics,passed:true});
         if(viewport.width<=900 && await page.locator("#admin-menu-toggle").count()) {
-          await page.locator("#admin-menu-toggle").click();
-          await page.waitForFunction(()=>document.querySelector("#admin-menu-toggle")?.getAttribute("aria-expanded")==="false",
+          // The drawer overlays the toggle while open; Escape is the supported dismissal path.
+          await page.keyboard.press("Escape");
+          await page.waitForFunction(()=>
+            document.querySelector("#admin-menu-toggle")?.getAttribute("aria-expanded")==="false" &&
+            !document.body.classList.contains("admin-nav-open"),
             null,{timeout:5000});
         }
         if(viewport.width===390&&theme==="light"){
