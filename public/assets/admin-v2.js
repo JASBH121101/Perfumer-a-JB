@@ -609,27 +609,23 @@ async function refresh() {
   initializeOperatingExpenses();
   initializeCashRegister();
   initializeProcurement();
-  await refreshStockMovements();
-  try { await ensureCustomersLoaded(); }
-  catch { renderCustomerSummary(); }
-  try { await refreshCreditPortfolio(); }
-  catch { renderCreditPortfolioUnavailable(); }
-  try { await refreshDashboardFinanceSummary(); }
-  catch { renderDashboardFinanceUnavailable(); }
-  try { await refreshProcurement(); }
-  catch(error) {
-    const host=$("#suppliers-list-summary");
-    if(host)host.textContent="Proveedores y compras requieren la migración 0009 y la API actualizada.";
-  }
-  try { await refreshInventoryIntelligence(); }
-  catch {
-    const details=$("#inventory-intelligence");if(details)details.hidden=true;
-  }
-  try { await refreshInventoryRotation(); }
-  catch (error) {
-    const quality=$("#inventory-rotation-quality");
-    if(quality)quality.textContent="No se pudo calcular la rotación: " + error.message;
-  }
+  await Promise.all([
+    refreshStockMovements(),
+    ensureCustomersLoaded().catch(() => { renderCustomerSummary(); }),
+    refreshCreditPortfolio().catch(() => { renderCreditPortfolioUnavailable(); }),
+    refreshDashboardFinanceSummary().catch(() => { renderDashboardFinanceUnavailable(); }),
+    refreshProcurement().catch(() => {
+      const host=$("#suppliers-list-summary");
+      if(host)host.textContent="Proveedores y compras requieren la migración 0009 y la API actualizada.";
+    }),
+    refreshInventoryIntelligence().catch(() => {
+      const details=$("#inventory-intelligence");if(details)details.hidden=true;
+    }),
+    refreshInventoryRotation().catch(error => {
+      const quality=$("#inventory-rotation-quality");
+      if(quality)quality.textContent="No se pudo calcular la rotación: "+error.message;
+    })
+  ]);
 }
 
 function supplierCurrencyOptions(selected = "") {
@@ -3514,9 +3510,7 @@ function initializeSalesForm() {
       const balance=Number(order.balance||0);
       await Promise.all([
         refresh(),
-        refreshSales().catch(error=>message("#sale-message","Venta guardada; no se pudo actualizar el historial: "+error.message,true)),
-        refreshCreditPortfolio().catch(error=>message("#sale-message","Venta guardada; no se pudo actualizar la cartera: "+error.message,true)),
-        refreshDashboardFinanceSummary().catch(()=>{})
+        refreshSales().catch(error=>message("#sale-message","Venta guardada; no se pudo actualizar el historial: "+error.message,true))
       ]);
       message("#sale-message",isHistorical?"Venta histórica registrada. No se descontó inventario; ya se refleja en ganancias.":balance>0?"Venta registrada. Saldo pendiente: "+formatMoney(balance,order.currency)+".":"Venta registrada y pagada correctamente.");
     }catch(error){message("#sale-message",error.message,true);}
