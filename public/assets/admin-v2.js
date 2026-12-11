@@ -181,6 +181,24 @@ async function api(path, options = {}) {
   return result;
 }
 function message(selector, text, error = false) { const node=$(selector); node.textContent=text; node.style.color=error?"#a34436":""; }
+function confirmAdminRecordReview(title, rows) {
+  const dialog=$("#admin-record-review-dialog"), host=$("#admin-record-review-content");
+  if(!dialog||!host)return Promise.resolve(window.confirm(title+"\n\n"+rows.map(row=>row[0]+": "+row[1]).join("\n")));
+  $("#admin-record-review-title").textContent=title;
+  host.innerHTML='<dl>'+rows.map(([label,value])=>'<div><dt>'+escapeHtml(label)+'</dt><dd>'+escapeHtml(value==null||value===""?"—":value)+'</dd></div>').join("")+'</dl>';
+  return new Promise(resolve=>{
+    const finish=value=>{dialog.removeEventListener("close",onClose);dialog.close(value?"confirm":"cancel");resolve(value);};
+    const onClose=()=>{cleanup();resolve(dialog.returnValue==="confirm");};
+    const cleanup=()=>{dialog.removeEventListener("close",onClose);$("#admin-record-review-confirm")?.removeEventListener("click",onConfirm);$("#admin-record-review-close")?.removeEventListener("click",onCancel);};
+    const onConfirm=()=>{cleanup();dialog.close("confirm");resolve(true);};
+    const onCancel=()=>{cleanup();dialog.close("cancel");resolve(false);};
+    dialog.addEventListener("close",onClose,{once:true});
+    $("#admin-record-review-confirm")?.addEventListener("click",onConfirm,{once:true});
+    $("#admin-record-review-close")?.addEventListener("click",onCancel,{once:true});
+    dialog.showModal();
+  });
+}
+
 function renderRememberControls() {
   const enabled = isAdminSessionRemembered();
   const loginControl = $("#login-remember-me");
