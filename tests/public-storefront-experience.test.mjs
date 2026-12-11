@@ -458,7 +458,7 @@ test("catalogue renders curated collections separately and does not repeat categ
 });
 
 test("MAISON JB catalog controls use the permanent Dark Luxury palette", () => {
-  assert.ok(html.includes("maison-jb-dark-luxury.css?v=20261211-gps-stock-contrast-v1"));
+  assert.ok(html.includes("maison-jb-dark-luxury.css?v=20261211-availability-filter-compact-v1"));
   assert.ok(darkLuxuryCss.includes("body[data-storefront-template][data-storefront-campaign] .catalog-filter-chip{"));
   assert.ok(darkLuxuryCss.includes("background:#1E1E1E;"));
   assert.ok(darkLuxuryCss.includes("body[data-storefront-template][data-storefront-campaign] .catalog-filter-chip.is-active,"));
