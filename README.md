@@ -1429,3 +1429,12 @@ La certificación ejecutada usó JB Expert QA/Playwright con Chromium en preview
 
 - Segunda pasada focal: la suite Product Image Framing confirmó que el contrato móvil buscaba `aspect-ratio:auto` como primera propiedad de la regla `@media`. La regla móvil sí conservaba esa propiedad, pero ahora antecede `width`/`height`; se hizo flexible el matcher sin quitar la verificación. Corrección en commit `3a0eedda01b0141dc6a45b75aa2b3e10d8c71440`.
 - Las nuevas ejecuciones del último commit deben completar JB Expert QA, Chromium, Product Image Framing y smoke test antes de considerar el PR mergeable funcionalmente.
+
+
+## CHECKPOINT — REFACTORIZACIÓN DE COMPRAS Y PROVEEDORES — 2026-12-11 (UTC)
+
+- Se extraen las operaciones de proveedores, órdenes de compra, recepción y abonos desde `catalog-application.mjs` a `catalog-application-procurement.mjs`.
+- `createCatalogApplication` conserva su contrato público mediante composición e inyección explícita de dependencias.
+- La prueba de compras/proveedores conserva las actualizaciones recientes de `main` e inspecciona también el módulo extraído.
+- Rama reconstruida sobre `main` `1b77744932144745c2738c14bdea12ca3b82c230`. Sin cambios a esquema, datos Neon, Worker, Pages, R2, secretos ni bindings.
+- Certificación completa de esta versión reconstruida pendiente; no fusionar ni publicar hasta que todos los checks estén verdes.

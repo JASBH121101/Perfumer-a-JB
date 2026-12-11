@@ -13,7 +13,10 @@ const repository = (await Promise.all([
   "src/platform/postgres-sales-operations.mjs",
   "src/platform/postgres-finance-operations.mjs",
 ].map(read))).join("\n");
-const application = await read("src/application/catalog-application.mjs");
+const application = (await Promise.all([
+  read("src/application/catalog-application.mjs"),
+  read("src/application/catalog-application-procurement.mjs"),
+])).join("\n");
 const worker = await read("src/worker/index.mjs");
 const html = await read("public/admin/index.html");
 const js = await read("public/assets/admin-v2.js");
