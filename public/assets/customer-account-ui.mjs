@@ -104,7 +104,7 @@ export function initializeCustomerAccountUI({ apiRoot, apiConfigured = true } = 
         </div>
         <form class="customer-account-form" data-account-form="login">
           <label>Usuario<input name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" minlength="3" maxlength="32" pattern="[A-Za-z0-9._-]{3,32}" required></label>
-          <label>Contraseña<span class="customer-password-field"><input id="customer-login-password" name="password" type="password" autocomplete="current-password" minlength="10" maxlength="128" required><button class="customer-password-toggle" type="button" data-password-visibility="customer-login-password" aria-controls="customer-login-password" aria-pressed="false">Mostrar</button></span></label>
+          <div class="customer-account-field"><label for="customer-login-password">Contraseña</label><span class="customer-password-field"><input id="customer-login-password" name="password" type="password" autocomplete="current-password" minlength="10" maxlength="128" required><button class="customer-password-toggle" type="button" data-password-visibility="customer-login-password" aria-controls="customer-login-password" aria-pressed="false">Mostrar</button></span></div>
           <label class="customer-account-remember"><input name="rememberUsername" type="checkbox"> Recordar mi usuario en este dispositivo</label>
           <button class="button button-dark" type="submit">Iniciar sesión</button>
         </form>
@@ -114,7 +114,7 @@ export function initializeCustomerAccountUI({ apiRoot, apiConfigured = true } = 
           <label>Nombre de usuario<input name="username" type="text" autocomplete="username" minlength="3" maxlength="32" pattern="[A-Za-z0-9._-]{3,32}" required></label>
           <small class="customer-account-hint">De 3 a 32 caracteres: letras, números, punto, guion o guion bajo. Este será tu acceso a MAISON JB.</small>
           <label>Correo electrónico<input name="email" type="email" autocomplete="email" maxlength="160" required></label>
-          <label>Crear contraseña<span class="customer-password-field"><input id="customer-register-password" name="password" type="password" autocomplete="new-password" minlength="10" maxlength="128" required><button class="customer-password-toggle" type="button" data-password-visibility="customer-register-password" aria-controls="customer-register-password" aria-pressed="false">Mostrar</button></span></label>
+          <div class="customer-account-field"><label for="customer-register-password">Crear contraseña</label><span class="customer-password-field"><input id="customer-register-password" name="password" type="password" autocomplete="new-password" minlength="10" maxlength="128" required><button class="customer-password-toggle" type="button" data-password-visibility="customer-register-password" aria-controls="customer-register-password" aria-pressed="false">Mostrar</button></span></div>
           <button class="button button-dark" type="submit">Crear mi cuenta</button>
         </form>
         <p class="customer-account-guest-note">También podés comprar como invitado. Crear una cuenta es opcional.</p>
@@ -433,6 +433,7 @@ export function initializeCustomerAccountUI({ apiRoot, apiConfigured = true } = 
         password: data.get("password"),
       });
       form.reset();
+      rememberUsername.checked = Boolean(rememberedUsername);
       if (rememberUsername.checked) loginUsername.value = rememberedUsername || String(data.get("username") || "");
     } catch (error) {
       setStatus(error.message, true);
