@@ -47,8 +47,13 @@ export function customerDeliveryStatusLabel(status) {
 }
 
 export function customerPaymentMethodLabel(method) {
-  const labels = { transfer: "Transferencia", cash_on_delivery: "Contraentrega", cash: "Efectivo" };
-  return labels[String(method ?? "").toLowerCase()] || "Otro método";
+  const labels = {
+    transfer: "Transferencia",
+    cash_on_delivery: "Contraentrega",
+    cash: "Efectivo (registro histórico)",
+  };
+  const key = String(method ?? "").trim().toLowerCase();
+  return key ? (labels[key] || "Otro método") : "No indicada";
 }
 
 function makeElement(tag, className, text) {
