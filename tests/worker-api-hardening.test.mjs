@@ -148,6 +148,18 @@ test("chunked JSON at exactly 128 KiB passes the body-size guard", async () => {
 });
 
 
+test("public order history and verified reviews require authenticated account linkage", () => {
+  const worker = readFileSync(new URL("../src/worker/index.mjs", import.meta.url), "utf8");
+  const customerRepository = readFileSync(new URL("../src/platform/postgres-customer-engagement-repository.mjs", import.meta.url), "utf8");
+  assert.match(worker, /resolveSession\(await sha256Base64Url\(customerToken\), now\)/u);
+  assert.match(worker, /createOrder\(body, \{ customerAccountId \}\)/u);
+  assert.match(worker, /listCustomerOrders\(session\.accountId\)/u);
+  assert.match(worker, /hasVerifiedPurchase\(session\.accountId/u);
+  assert.match(worker, /customerAccountId:session\.accountId/u);
+  assert.match(customerRepository, /WHERE po\.customer_account_id=\?/u);
+  assert.doesNotMatch(customerRepository, /po\.customer_phone=c\.phone|po\.customer_email\)=lower\(c\.email/u);
+});
+
 test("customer authentication is protected by a dedicated public rate-limit scope", () => {
   const guard = readFileSync(new URL("../src/worker/security-guard.mjs", import.meta.url), "utf8");
   const worker = readFileSync(new URL("../src/worker/index.mjs", import.meta.url), "utf8");
