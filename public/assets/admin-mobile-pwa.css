@@ -3076,3 +3076,313 @@
   .admin-body .admin-nav button strong{display:block;max-width:none;overflow:visible;text-overflow:clip;font-size:13px;line-height:1.3;white-space:normal;}
 }
 @media(prefers-reduced-motion:reduce){.admin-body .admin-nav{transition:none;}}
+
+
+/* MAISON JB — Dark Luxury visual identity for Admin and installed PWA.
+   Colors only: navigation behavior, modules, forms, routes and PWA lifecycle remain unchanged. */
+.admin-body{
+  color-scheme:dark;
+  --paper:#111114;
+  --white:#1E1E1E;
+  --line:#493740;
+  --gold:#D4AF37;
+  --gold-contrast:#D4AF37;
+  --dark:#5A0D1C;
+  --ink:#F3EEE9;
+  --muted:#BDB2B7;
+  --admin-accent:#5A0D1C;
+  --admin-accent-deep:#30242A;
+  --admin-accent-soft:#30242A;
+  --admin-surface:#1E1E1E;
+  --surface:#1E1E1E;
+  --surface-soft:#30242A;
+  --page:#111114;
+  --text:#F3EEE9;
+  --border-color:#493740;
+  background:
+    radial-gradient(ellipse at 88% 0%,rgba(212,175,55,.09),transparent 28rem),
+    linear-gradient(180deg,#1E1E1E 0%,#111114 34rem,#111114 100%);
+  color:#F3EEE9;
+}
+.admin-body .admin-header{
+  background:linear-gradient(112deg,#111114 0%,#30242A 62%,#5A0D1C 120%);
+  border-bottom:1px solid rgba(212,175,55,.42);
+}
+.admin-body .admin-shell #dashboard>.admin-title{
+  border-color:#A8893A;
+  background:linear-gradient(118deg,#111114 0%,#30242A 58%,#5A0D1C 100%);
+  color:#F3EEE9;
+}
+.admin-body .admin-title .eyebrow{color:#D4AF37}
+.admin-body .admin-title h1{color:#F3EEE9}
+.admin-body .admin-title .button-outline{
+  background:rgba(17,17,20,.38);
+  border-color:rgba(212,175,55,.65);
+  color:#F3EEE9;
+}
+.admin-body .admin-title .button-outline:hover{
+  background:#30242A;
+  border-color:#D4AF37;
+  color:#D4AF37;
+}
+.admin-body .admin-title .button-dark{
+  background:#D4AF37;
+  border-color:#D4AF37;
+  color:#111114;
+}
+.admin-body .admin-nav{
+  border-color:#493740;
+  background:rgba(30,30,30,.97);
+  box-shadow:0 12px 30px rgba(0,0,0,.32);
+}
+.admin-body .admin-nav button:not([aria-current="page"]),
+.admin-body .admin-nav button:not([aria-current="page"]) strong{
+  color:#BDB2B7;
+}
+.admin-body .admin-nav button:not([aria-current="page"])>span{
+  color:#D4AF37;
+}
+.admin-body .admin-nav button:not([aria-current="page"]):hover{
+  background:#30242A;
+  color:#F3EEE9;
+}
+.admin-body .admin-nav button[aria-current="page"],
+.admin-body .admin-nav button[aria-current="page"]>span,
+.admin-body .admin-nav button[aria-current="page"] strong{
+  background:#5A0D1C;
+  border-color:#D4AF37;
+  color:#F3EEE9;
+}
+.admin-body .admin-home-dashboard .stat-card{
+  border-color:#493740;
+  background:linear-gradient(145deg,#1E1E1E 0%,#30242A 100%);
+}
+.admin-body .admin-home-dashboard .stat-card::before{
+  background:linear-gradient(90deg,#5A0D1C,#D4AF37);
+}
+.admin-body .admin-home-dashboard .stat-card:nth-child(2)::before,
+.admin-body .admin-home-dashboard .stat-card:nth-child(3)::before{
+  background:linear-gradient(90deg,#A8893A,#D4AF37);
+}
+.admin-body .admin-home-dashboard .stat-card span,
+.admin-body .admin-home-details-summary small,
+.admin-body .admin-module .product-list-toolbar label>span,
+.admin-body .credits-overview-card>span,
+.admin-body .credits-customer-identity>small,
+.admin-body .sale-cart-totals p,
+.admin-body .credit-payment-history__list small,
+.admin-body .dashboard-finance-metrics span,
+.admin-body .customer-profile-metrics span,
+.admin-body .customer-profile-order-main small,
+.admin-body .customer-profile-order-meta,
+.admin-body .supplier-list-copy small,
+.admin-body .purchase-cart-items small,
+.admin-body .purchase-totals p,
+.admin-body .supplier-profile-metrics span,
+.admin-body .supplier-profile-currency>small,
+.admin-body .supplier-profile-purchase small,
+.admin-body .inventory-intelligence-summary span,
+.admin-body .purchase-payables-summary article span,
+.admin-body .operating-expense-metrics span,
+.admin-body .operating-expense-item-copy small{
+  color:#BDB2B7;
+}
+.admin-body .admin-home-dashboard .stat-card strong,
+.admin-body .admin-home-details-summary strong,
+.admin-body .admin-module .card-heading h2,
+.admin-body .admin-backup-heading h2,
+.admin-body .admin-home-credit-copy h3,
+.admin-body .credits-overview-card>strong,
+.admin-body .credits-customer-identity>strong,
+.admin-body .sale-cart-totals strong,
+.admin-body .admin-home-finance-summary h2,
+.admin-body .dashboard-finance-metrics strong,
+.admin-body .customer-profile-metrics strong,
+.admin-body .customer-profile-dialog__header h2,
+.admin-body .procurement-heading h2,
+.admin-body .procurement-panel h3,
+.admin-body .purchase-totals strong,
+.admin-body .supplier-dialog-header h2,
+.admin-body .admin-expenses-heading h2,
+.admin-body .operating-expense-metrics strong{
+  color:#F3EEE9;
+}
+.admin-body :is(
+  .admin-card,.stat-card,.login-panel,.product-list-toolbar,.product-list-thumbnail,
+  .admin-table-wrap,.credits-overview-card,.sale-cart-panel,.sale-credit-fields,
+  .credit-payment-dialog,.credit-payment-order-summary,.dashboard-finance-currency,
+  .dashboard-finance-metrics article,.customer-profile-metrics article,
+  .customer-profile-dialog,.customer-profile-currency,.customer-profile-order,
+  .customer-profile-payment-details li,.procurement-panel,.supplier-list-item,
+  .purchase-item-builder,.purchase-cart-panel,.supplier-profile-dialog,
+  .purchase-payment-dialog,.supplier-profile-currency,.supplier-profile-metrics>div,
+  .purchase-payment-history li,.inventory-intelligence-summary article,
+  .purchase-payables-summary article,.admin-expenses-month input,
+  .operating-expense-currency,.operating-expense-metrics article,
+  .operating-expense-item,.inventory-rotation-summary article,
+  .inventory-rotation-panel .admin-table-wrap tbody tr,
+  .catalog-module-card,.date-segment-group .date-segment-field,
+  .product-image-card,.product-photo-picker,.product-photo-picker>span:first-child,
+  .pdf-design-dialog,.advisor-dialog,.advisor-form
+){
+  background:#1E1E1E!important;
+  color:#F3EEE9;
+  border-color:#493740;
+}
+.admin-body .admin-home-credit-summary,
+.admin-body .credits-customer-actions button,
+.admin-body .sale-cart-row button,
+.admin-body .credits-customer-actions [data-customer-profile],
+.admin-body .supplier-list-actions button,
+.admin-body .purchase-cart-items button,
+.admin-body .operating-expense-item button,
+.admin-body .admin-menu-toggle{
+  background:#30242A;
+  border-color:#A8893A;
+  color:#D4AF37;
+}
+.admin-body .admin-home-credit-summary,
+.admin-body .sale-credit-fields,
+.admin-body .credit-payment-order-summary,
+.admin-body .customer-profile-payment-details li{
+  border-color:#493740;
+}
+.admin-body .admin-table-wrap thead th,
+.admin-body .admin-table-wrap tbody tr:hover,
+.admin-body .admin-home-details-count,
+.admin-body .product-list-toolbar,
+.admin-body .product-list-thumbnail,
+.admin-body .catalog-module-card:hover{
+  background:#30242A!important;
+  color:#F3EEE9;
+}
+.admin-body .admin-table-wrap tbody td,
+.admin-body .admin-table-wrap th{
+  border-color:#493740;
+}
+.admin-body .admin-module .button-outline{
+  background:#1E1E1E;
+  border-color:#A8893A;
+  color:#D4AF37;
+}
+.admin-body .admin-module .button-outline:hover{
+  background:#30242A;
+  border-color:#D4AF37;
+  color:#F3EEE9;
+}
+.admin-body .admin-module .button-dark{
+  background:#5A0D1C;
+  border-color:#A8893A;
+  color:#F3EEE9;
+}
+.admin-body .admin-module .button-dark:hover{
+  background:#30242A;
+  border-color:#D4AF37;
+  color:#D4AF37;
+}
+.admin-body .admin-shell :is(
+  input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=hidden]):not([type=submit]):not([type=reset]):not([type=button]),
+  select,textarea
+){
+  background:#1E1E1E!important;
+  color:#F3EEE9!important;
+  border-color:#493740!important;
+  color-scheme:dark;
+}
+.admin-body .admin-shell :is(input,select,textarea)::placeholder{
+  color:#BDB2B7;
+}
+.admin-body .admin-shell :is(input,select,textarea):hover:not(:disabled):not([readonly]){
+  border-color:#A8893A;
+}
+.admin-body .admin-shell :is(input,select,textarea):focus-visible,
+.admin-body .admin-module :is(button,.button,a.button):focus-visible,
+.admin-body .admin-menu-toggle:focus-visible{
+  outline:2px solid #D4AF37;
+  outline-offset:3px;
+}
+.admin-body .admin-nav button:focus-visible{
+  outline:2px solid #D4AF37;
+}
+.admin-body .catalog-module-grid .catalog-module-card{
+  background:#1E1E1E!important;
+  border-color:#493740!important;
+  color:#F3EEE9!important;
+}
+.admin-body .catalog-module-grid .catalog-module-card:hover,
+.admin-body .catalog-module-grid .catalog-module-card:focus-visible{
+  background:#30242A!important;
+  border-color:#D4AF37!important;
+}
+.admin-body .catalog-module-grid .catalog-module-card .catalog-module-icon,
+.admin-body .catalog-module-grid .catalog-module-card .catalog-module-arrow{
+  color:#D4AF37!important;
+}
+.admin-body .admin-menu-toggle{
+  border-color:#A8893A;
+  background:#30242A;
+  color:#D4AF37;
+}
+.admin-body .public-order-status{
+  background:#30242A;
+  color:#D4AF37;
+  border:1px solid #493740;
+}
+.admin-body .product-photo-picker{
+  border-color:#A8893A;
+}
+.admin-body .product-photo-picker>span:first-child,
+.admin-body .product-image-card>img{
+  background:#30242A;
+  color:#D4AF37;
+}
+.admin-body .product-image-cover{
+  background:#30242A;
+  color:#D4AF37;
+  border:1px solid #A8893A;
+}
+.admin-body ::selection{
+  background:#5A0D1C;
+  color:#F3EEE9;
+}
+@media(display-mode:standalone){
+  .admin-body .admin-nav{
+    background:rgba(30,30,30,.98);
+    border-color:#493740;
+  }
+}
+
+
+/* Final surface pass for Admin settings, product editors and analytics panels. */
+.admin-body .field-grid,
+.admin-body .public-catalog-share,
+.admin-body .pdf-export-panel,
+.admin-body .admin-settings-summary,
+.admin-body .admin-settings-details,
+.admin-body .inventory-currency-group,
+.admin-body .inventory-metrics article{
+  background:#1E1E1E!important;
+  border-color:#493740;
+  color:#F3EEE9;
+}
+.admin-body .field-grid input,
+.admin-body .field-grid select,
+.admin-body .pdf-design-dialog__grid select,
+.admin-body .pdf-design-dialog__grid input:not([type=range]),
+.admin-body .public-catalog-url,
+.admin-body .product-image-card>img{
+  background:#30242A!important;
+  border-color:#493740!important;
+  color:#F3EEE9!important;
+}
+.admin-body .public-catalog-share-heading p,
+.admin-body .admin-settings-summary p,
+.admin-body .admin-settings-details p{
+  color:#BDB2B7;
+}
+.admin-body .jb-analytics-track{
+  background:#30242A;
+}
+.admin-body .admin-table-wrap{
+  background:#1E1E1E;
+}
