@@ -319,6 +319,11 @@ try{
   }
   await fillPerfume("QA Simulated API Failure");
   await page.locator("#product-form button[type=submit]").click();
+  const failureReview=page.locator("#admin-record-review-dialog");
+  await failureReview.waitFor({state:"visible",timeout:5000});
+  assert.match(await failureReview.locator("#admin-record-review-title").innerText(),/Verificar nuevo producto/u);
+  assert.ok((await failureReview.locator("#admin-record-review-content").innerText()).includes("QA Simulated API Failure"));
+  await failureReview.locator("#admin-record-review-confirm").click();
   await page.waitForFunction(()=>document.querySelector("#editor-message")?.textContent.includes("Fallo de API simulado"));
   assert.match(await page.locator("#editor-message").innerText(),/Fallo de API simulado/u);
   assert.equal(await page.locator('#product-form [name="name"]').inputValue(),"QA Simulated API Failure","Form values must remain after API failure");
@@ -328,6 +333,10 @@ try{
 
   await page.locator('#product-form [name="name"]').fill("QA Perfume Create Success");
   await page.locator("#product-form button[type=submit]").click();
+  const successReview=page.locator("#admin-record-review-dialog");
+  await successReview.waitFor({state:"visible",timeout:5000});
+  assert.ok((await successReview.locator("#admin-record-review-content").innerText()).includes("QA Perfume Create Success"));
+  await successReview.locator("#admin-record-review-confirm").click();
   await page.waitForFunction(()=>document.querySelector("#products-table")?.textContent.includes("QA Perfume Create Success"));
   assert.equal(await editor.isHidden(),true,"Successful create closes the editor");
   assert.ok((await page.locator("#products-table").innerText()).includes("QA Perfume Create Success"),"Successful product must appear after refresh");
