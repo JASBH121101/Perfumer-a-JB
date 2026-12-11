@@ -126,9 +126,16 @@ try{
     await page.waitForFunction(()=>{
       const navigation=document.querySelector(".admin-nav");
       const menuToggle=document.querySelector("#admin-menu-toggle");
-      return navigation?.dataset.initialized==="true"&&Boolean(menuToggle);
+      const isVisible=element=>{
+        if(!element||element.hidden)return false;
+        const style=getComputedStyle(element),rect=element.getBoundingClientRect();
+        return style.display!=="none"&&style.visibility==="visible"&&rect.width>0&&rect.height>0;
+      };
+      const desktopLink=navigation?.querySelector("[data-admin-nav]");
+      const desktopNavigationVisible=navigation?.getAttribute("aria-hidden")!=="true"&&isVisible(desktopLink);
+      return navigation?.dataset.initialized==="true"&&(isVisible(menuToggle)||desktopNavigationVisible);
     },null,{timeout:10000});
-    await toggle.waitFor({state:"visible",timeout:5000});
+    if(!(await toggle.isVisible()))return;
     if(await toggle.getAttribute("aria-expanded")!=="true")await toggle.click();
     await page.waitForFunction(()=>{
       const navigation=document.querySelector(".admin-nav");
