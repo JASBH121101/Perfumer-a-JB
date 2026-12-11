@@ -111,23 +111,42 @@ try{
   check("Synthetic product dataset is isolated and empty before CRUD tests");
   await page.screenshot({path:resolve(screenshots,"dashboard-mobile.png"),fullPage:true});
 
+  await page.waitForFunction(()=>document.querySelector(".admin-nav")?.dataset.initialized==="true",null,{timeout:10000});
   const nav=page.locator(".admin-nav");
+  const openMobileNavigation=async()=>{
+    const toggle=page.locator("#admin-menu-toggle");
+    if(!(await toggle.count())||!(await toggle.isVisible()))return;
+    if(await toggle.getAttribute("aria-expanded")!=="true")await toggle.click();
+    await page.waitForFunction(()=>{
+      const navigation=document.querySelector(".admin-nav");
+      return document.body.classList.contains("admin-nav-open")&&
+        document.querySelector("#admin-menu-toggle")?.getAttribute("aria-expanded")==="true"&&
+        navigation?.getAttribute("aria-hidden")==="false"&&
+        getComputedStyle(navigation).visibility==="visible";
+    },null,{timeout:5000});
+  };
+  const navigateModule=async section=>{
+    await openMobileNavigation();
+    await nav.locator('[data-admin-nav="'+section+'"]').click();
+    await page.waitForFunction(section=>document.querySelector("#dashboard")?.dataset.activeModule===section,section,{timeout:5000});
+  };
   const navPosition=await nav.evaluate(node=>getComputedStyle(node).position);
-  assert.equal(navPosition,"fixed","Mobile Admin navigation must be fixed at the viewport bottom");
+  assert.equal(navPosition,"fixed","Mobile Admin drawer must be fixed in the viewport");
+  await openMobileNavigation();
   const touchTargets=await page.locator(".admin-nav [data-admin-nav]").evaluateAll(nodes=>nodes.map(node=>({id:node.id,width:node.getBoundingClientRect().width,height:node.getBoundingClientRect().height})));
   assert.equal(touchTargets.length,8,"Eight Admin navigation modules must be present, including Orders");
   assert.ok(touchTargets.every(target=>target.width>=44&&target.height>=44),"Every mobile navigation target must be at least 44×44 CSS px");
-  check("Bottom navigation position and 44px minimum touch targets", {position:navPosition,touchTargets});
+  check("Mobile drawer position and 44px minimum touch targets", {position:navPosition,touchTargets});
 
   for(const section of ["home","sales","orders","catalog","expenses","credits","pdf","settings"]){
-    await page.locator(`.admin-nav [data-admin-nav="${section}"]`).click();
+    await navigateModule(section);
     const panel=page.locator(`[data-admin-panel="${section}"]`);
     assert.equal(await panel.isVisible(),true,`Admin panel ${section} should be visible`);
     assert.equal(await page.locator(`.admin-nav [data-admin-nav="${section}"]`).getAttribute("aria-current"),"page");
     assert.equal(await page.locator("[data-admin-panel]:not([hidden])").count(),1,"Only one module panel should be active");
   }
   check("All eight modules navigate and expose the active ARIA state");
-  await page.locator('.admin-nav [data-admin-nav="expenses"]').click();
+  await navigateModule("expenses");
   await openOperationView("expenses","register");
   await page.waitForFunction(()=>Boolean(document.querySelector("#operating-expenses-count")),null,{timeout:8000});
   const expenseForm=page.locator("#operating-expense-form");
@@ -150,7 +169,7 @@ try{
   await page.waitForFunction(()=>document.querySelector("#operating-expenses-count")?.textContent.startsWith("0"),null,{timeout:8000});
   check("Operating expense form creates, lists, reflects in financial totals and deletes a synthetic expense");
 
-  await page.locator('.admin-nav [data-admin-nav="catalog"]').click();
+  await navigateModule("catalog");
   await page.locator('[data-catalog-open="products"]').click();
   await page.locator("#catalog-products-view").waitFor({state:"visible"});
   const newProductButton=page.locator("#new-product");
@@ -447,12 +466,12 @@ try{
   check("A successful product POST followed by bootstrap refresh failure is reported as saved, not as a failed create");
   await page.reload({waitUntil:"domcontentloaded"});
   await page.waitForFunction(()=>document.querySelector("#dashboard")&&!document.querySelector("#dashboard").hidden,null,{timeout:15000});
-  await page.locator('.admin-nav [data-admin-nav="catalog"]').click();
+  await navigateModule("catalog");
   await openProductsView();
   await page.waitForFunction(()=>document.querySelector("#products-table")?.textContent.includes("QA Simulated Refresh Failure"));
   check("Saved product appears after a manual reload following a transient bootstrap refresh failure");
 
-  await page.locator('.admin-nav [data-admin-nav="sales"]').click();
+  await navigateModule("sales");
   await openOperationView("sales","register");
   const saleDetails=page.locator(".sales-entry-details");
   if(!(await saleDetails.evaluate(node=>node.open)))await saleDetails.locator("summary").click();
@@ -509,7 +528,7 @@ try{
   await page.screenshot({path:resolve(screenshots,"sales-recorded-mobile.png"),fullPage:true});
 
   // Create an isolated synthetic customer; customer registration stays separate from credit-sale creation.
-  await page.locator('.admin-nav [data-admin-nav="credits"]').click();
+  await navigateModule("credits");
   await openOperationView("credits","customer-form");
   await page.locator("#customer-full-name").fill("QA Credit Customer");
   await page.locator("#customer-phone").fill("87654321");
@@ -518,7 +537,7 @@ try{
   check("Customer directory creates a customer through the synthetic preview API, independently from a sale");
 
   // Create a second, distinct published perfume in the same isolated catalog.
-  await page.locator('.admin-nav [data-admin-nav="catalog"]').click();
+  await navigateModule("catalog");
   await fillPerfume("QA Credit Duo Fragrance");
   await page.locator('#product-form [name="status"]').selectOption("published");
   await page.locator("#product-form button[type=submit]").click();
@@ -531,7 +550,7 @@ try{
   // Reload the isolated Admin so the sale selector is repopulated from the saved synthetic products/customers.
   await page.reload({waitUntil:"domcontentloaded"});
   await page.waitForFunction(()=>document.querySelector("#dashboard")&&!document.querySelector("#dashboard").hidden,null,{timeout:15000});
-  await page.locator('.admin-nav [data-admin-nav="credits"]').click();
+  await navigateModule("credits");
   await page.locator("#credit-new-order").click();
   const creditSaleDetails=page.locator(".sales-entry-details");
   assert.equal(await creditSaleDetails.evaluate(node=>node.open),true,"Credits shortcut must open the sale form");
@@ -566,12 +585,12 @@ try{
   await page.waitForFunction(()=>document.querySelector("#sale-message")?.textContent.includes("Saldo pendiente"));
   await page.waitForFunction(()=>document.querySelector("#credit-orders-table")?.textContent.includes("QA Credit Customer"));
   assert.match(await page.locator("#credit-orders-table").innerText(),/1,000|1000/u,"A C$1,200 credit sale with C$200 initial payment must retain C$1,000");
-  await page.locator('.admin-nav [data-admin-nav="credits"]').click();
+  await navigateModule("credits");
   await openOperationView("credits","portfolio");
   assert.match(await page.locator("#credits-credit-sold").innerText(),/1,200|1200/u,"Credit sold must use the discounted full order value");
   assert.match(await page.locator("#credits-credit-outstanding").innerText(),/1,000|1000/u,"Outstanding must exclude the initial payment");
   assert.match(await page.locator("#dashboard-credit-balance").innerText(),/1,000|1000/u,"Dashboard must show the same receivable balance");
-  await page.locator('.admin-nav [data-admin-nav="sales"]').click();
+  await navigateModule("sales");
   await openOperationView("sales","summary");
   const salesSummaryText=await page.locator("#sales-summary-cards").innerText();
   assert.match(salesSummaryText,/2,400|2400/u,"Revenue must include the cash and discounted credit orders but not count the initial payment twice");
@@ -651,7 +670,7 @@ try{
   assert.deepEqual(initialPaymentRows.map(payment=>payment.paymentMethod).sort(),["cash","transfer"],"Initial payment ledger must preserve both received methods");
   check("Financial ledger reconciles cash and credit orders, discounts, costs, expenses, receivables, split payment methods and every product stock movement",{stockReconciliation:financialLedgerSnapshot.stockReconciliation,salesSummary:nioSales,creditSummary:nioCredit,creditOrder:persistedCreditOrder,creditPaymentRows:initialPaymentRows});
 
-  await page.locator('.admin-nav [data-admin-nav="credits"]').click();
+  await navigateModule("credits");
   await openOperationView("credits","portfolio");
   const ledgerGeometry=await page.evaluate(()=>{
     const wrap=document.querySelector(".credits-order-history .table-wrap");
@@ -745,7 +764,7 @@ try{
   check("Customer financial profile shows purchase, collections, zero balance and initial payment plus two installments");
   await page.locator("#customer-profile-close").click();
 
-  await page.locator('.admin-nav [data-admin-nav="sales"]').click();
+  await navigateModule("sales");
   await openOperationView("sales","summary");
   const revenueAfterInstallments=await page.locator("#sales-summary-cards").innerText();
   assert.match(revenueAfterInstallments,/2,400|2400/u,"Installments must never be counted as additional sales revenue");
@@ -780,7 +799,7 @@ try{
   check("Credit payment history records the initial payment and two installments, rejects overpayment, and settles the balance");
   await page.screenshot({path:resolve(screenshots,"credit-installments-mobile.png"),fullPage:true});
 
-  await page.locator('.admin-nav [data-admin-nav="home"]').click();
+  await navigateModule("home");
   const dashboardFinanceText=await page.locator("#dashboard-finance-summary").innerText();
   assert.match(dashboardFinanceText,/Ventas/u);
   assert.match(dashboardFinanceText,/Cobrado/u);
@@ -888,14 +907,14 @@ try{
   check("Inventory ledger displays initial stock, adjustment, and cash/credit order deductions with before/after snapshots");
   await page.screenshot({path:resolve(screenshots,"stock-ledger-mobile.png"),fullPage:true});
 
-  await page.locator('.admin-nav [data-admin-nav="catalog"]').click();
+  await navigateModule("catalog");
   await fillPerfume("QA PDF Published Perfume");
   await page.locator('#product-form [name="status"]').selectOption("published");
   await page.locator("#product-form button[type=submit]").click();
   await page.waitForFunction(()=>document.querySelector("#products-table")?.textContent.includes("QA PDF Published Perfume"));
   check("A published synthetic product is available to the PDF generator");
 
-  await page.locator('.admin-nav [data-admin-nav="pdf"]').click();
+  await navigateModule("pdf");
   await openOperationView("pdf","filters");
   await page.locator("#preview-pdf").click();
   const pdfDialog=page.locator("#pdf-design-dialog");
@@ -948,17 +967,17 @@ try{
   await pdfPopup.close();
   await page.screenshot({path:resolve(screenshots,"pdf-mobile.png"),fullPage:true});
 
-  await page.locator('.admin-nav [data-admin-nav="settings"]').click();
+  await navigateModule("settings");
   await openOperationView("settings","storefront");
   const publicUrl=await page.locator("#public-catalog-url").inputValue();
   assert.ok(publicUrl.startsWith(baseUrl.href),"Public catalog sharing URL should target the preview origin");
 
   // Validate forms only while their owning panel/details are visible and focusable.
-  await page.locator('.admin-nav [data-admin-nav="catalog"]').click();
+  await navigateModule("catalog");
   await openProductsView();
   const categoryValid=await page.locator("#category-form").evaluate(form=>{form.requestSubmit();return form.checkValidity();});
   assert.equal(categoryValid,false,"Empty category must be rejected by required validation");
-  await page.locator('.admin-nav [data-admin-nav="settings"]').click();
+  await navigateModule("settings");
   await openOperationView("settings","contacts");
   const contactDetails=page.locator(".admin-settings-details");
   if(!(await contactDetails.evaluate(node=>node.open)))await contactDetails.locator("summary").click();
@@ -1030,7 +1049,7 @@ try{
   // Product row destructive controls are intentionally hidden in the mobile layout.
   // Switch to desktop width for the delete/recovery CRUD cross-check; mobile flows resume below.
   await page.setViewportSize({width:1280,height:900});
-  await page.locator('.admin-nav [data-admin-nav="catalog"]').click();
+  await navigateModule("catalog");
   await openProductsView();
   await page.locator('#products-table [data-delete="qa-product-2"]').waitFor({state:"visible"});
   const deleteCountBeforeCancel=result.apiMutations.filter(item=>item.method==="DELETE"&&item.path==="/api/admin/products/qa-product-2"&&Boolean(item.authorization)).length;
@@ -1157,16 +1176,16 @@ try{
   assert.ok((await page.locator("#products-table").innerText()).includes("QA Simulated Delete Refresh Failure"),"The stale list may remain visible when refresh fails, but deletion must be reported as successful");
   await page.reload({waitUntil:"domcontentloaded"});
   await page.waitForFunction(()=>document.querySelector("#dashboard")&&!document.querySelector("#dashboard").hidden,null,{timeout:15000});
-  await page.locator('.admin-nav [data-admin-nav="catalog"]').click();
+  await navigateModule("catalog");
   await openProductsView();
   await page.waitForFunction(()=>!document.querySelector('#products-table [data-edit="qa-product-2"]'));
   check("Successful DELETE followed by refresh failure is reported accurately; reload confirms the record is gone");
   await page.setViewportSize({width:390,height:844});
 
-  await page.locator('.admin-nav [data-admin-nav="settings"]').click();
+  await navigateModule("settings");
   await openOperationView("settings","account");
   // Persist a synthetic storefront request and exercise the complete order/reservation lifecycle in the Admin inbox.
-  await page.locator('.admin-nav [data-admin-nav="catalog"]').click();
+  await navigateModule("catalog");
   await openProductsView();
   // qa-product-1 is intentionally deleted in the earlier CRUD recovery tests.
   // Create a fresh synthetic product for the independent order/reservation lifecycle.
@@ -1204,7 +1223,7 @@ try{
   assert.equal(publicOrderSeed.status,201,"A published synthetic product must create a persisted storefront request");
   assert.ok(publicOrderSeed.body.order?.id,"Persisted public request must return an order ID");
   check("Public catalog request is persisted with synthetic customer details before Admin processing");
-  await page.locator('.admin-nav [data-admin-nav="orders"]').click();
+  await navigateModule("orders");
   await page.locator("#public-orders-list").waitFor({state:"visible"});
   const orderButton=page.locator('[data-order-id="'+publicOrderSeed.body.order.id+'"]');
   await orderButton.waitFor({state:"visible"});
@@ -1466,7 +1485,7 @@ try{
   assert.match(await page.locator("#public-order-detail").innerText(),/Cancelado/u);
   check("Admin inbox records the final cancellation after verified inventory return");
   // The logout control lives inside the account settings view; switch there before asserting logout.
-  await page.locator('.admin-nav [data-admin-nav="settings"]').click();
+  await navigateModule("settings");
   await openOperationView("settings","account");
   await page.locator("#logout-button").waitFor({state:"visible"});
   await page.locator("#logout-button").click();
@@ -1486,10 +1505,10 @@ try{
   await page.screenshot({path:resolve(screenshots,"login-success-mobile.png"),fullPage:true});
 
   // Standard cash purchase — customer association is optional and must be present in the 360° profile.
-  await page.locator('.admin-nav [data-admin-nav="credits"]').click();
+  await navigateModule("credits");
   await openOperationView("credits","customer-directory");
   await page.waitForFunction(()=>document.querySelector("#customers-list")?.textContent.includes("QA Credit Customer"),null,{timeout:10000});
-  await page.locator('.admin-nav [data-admin-nav="sales"]').click();
+  await navigateModule("sales");
   await openOperationView("sales","register");
   const cashSaleDetails=page.locator(".sales-entry-details");
   if(!(await cashSaleDetails.evaluate(node=>node.open))) await cashSaleDetails.locator("summary").click();
@@ -1506,7 +1525,7 @@ try{
   await page.waitForFunction(()=>document.querySelector("#sale-message")?.textContent.includes("Venta registrada y pagada correctamente"),null,{timeout:10000});
   check("Standard cash sale optionally records its customer while anonymous cash sales remain allowed");
 
-  await page.locator('.admin-nav [data-admin-nav="credits"]').click();
+  await navigateModule("credits");
   await openOperationView("credits","customer-directory");
   await page.waitForFunction(()=>document.querySelector("#customers-list")?.textContent.includes("QA Credit Customer"),null,{timeout:10000});
   await page.locator("#customers-list li").filter({hasText:"QA Credit Customer"}).locator("[data-customer-profile]").click();
@@ -1528,7 +1547,7 @@ try{
 
 
   // Cash register: run the actual Admin forms against the isolated in-memory QA API.
-  await page.locator('.admin-nav [data-admin-nav="home"]').click();
+  await navigateModule("home");
   await page.locator('#admin-panel-home [data-operation-open="cash"]').click();
   await page.locator('#admin-panel-home [data-operation-view="cash"]').waitFor({state:"visible"});
   const cashCard=page.locator(".admin-home-cash-register");
