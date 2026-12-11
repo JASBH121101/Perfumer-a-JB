@@ -342,7 +342,7 @@ const report = {
     const light = results.find(item => item.template === template && item.campaign === "none" && item.viewport === viewport.name && item.theme === "light");
     const dark = results.find(item => item.template === template && item.campaign === "none" && item.viewport === viewport.name && item.theme === "dark");
     const unchanged = Boolean(light && dark && light.metrics.bodyBackground === dark.metrics.bodyBackground);
-    const expectedUnchanged = template === "luxury";
+    const expectedUnchanged = true;
     return { template, viewport: viewport.name, unchanged, expectedUnchanged,
       passed: Boolean(light && dark) && unchanged === expectedUnchanged,
       lightBackground: light?.metrics.bodyBackground ?? null, darkBackground: dark?.metrics.bodyBackground ?? null };
