@@ -39,8 +39,8 @@ test("Commercial browser audit isolates catalog reads, persists public order req
   assert.match(script, /commercialModuleSource/iu);
   assert.match(script, /API writes/u);
   assert.match(script, /No unexpected public API writes/u);
-  assert.match(script, /Adding a product to the order returns the customer to the catalog/u);
-  assert.match(script, /Adding an on-order product also returns the customer to the catalog/u);
+  assert.match(script, /Closing the order dialog returns the customer to the same product detail/u);
+  assert.match(script, /Adding an on-order product keeps the same product detail mounted behind the cart/u);
   assert.match(script, /#product-page"\)\.waitFor\(\{ state: "hidden" \}\)/u);
   assert.doesNotMatch(script, /backToAmbarResponse|backToInitialResponse|forwardToAmbarResponse/u);
   assert.match(script, /Browser Back restores the previous search input and result route/u);
