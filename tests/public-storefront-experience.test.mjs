@@ -184,6 +184,7 @@ test("storefront and Admin point to refreshed accessible CSS and JS assets", () 
   const admin = readFileSync(new URL("../public/admin/index.html", import.meta.url), "utf8");
   assert.ok(html.includes("styles.css?v=20261210-maison-jb-cache-fix-v3"));
   assert.ok(html.includes("store.js?v=20261211-keyboard-viewport-v1"));
+  assert.ok(html.includes("maison-jb-dark-luxury.css?v=20261211-availability-filter-compact-v1"));
   assert.ok(html.includes("shopify-catalog.css?v=20261205-audience-recommendations-v1"));
   assert.match(admin, /styles\.css\?v=\d{8}-[a-z0-9-]+/u);
   assert.match(html, /catalog-sharing\.css\?v=\d{8}-[a-z0-9-]+/u);
@@ -457,7 +458,7 @@ test("catalogue renders curated collections separately and does not repeat categ
 });
 
 test("MAISON JB catalog controls use the permanent Dark Luxury palette", () => {
-  assert.ok(html.includes("maison-jb-dark-luxury.css?v=20261211-gps-stock-contrast-v1"));
+  assert.ok(html.includes("maison-jb-dark-luxury.css?v=20261211-availability-filter-compact-v1"));
   assert.ok(darkLuxuryCss.includes("body[data-storefront-template][data-storefront-campaign] .catalog-filter-chip{"));
   assert.ok(darkLuxuryCss.includes("background:#1E1E1E;"));
   assert.ok(darkLuxuryCss.includes("body[data-storefront-template][data-storefront-campaign] .catalog-filter-chip.is-active,"));
@@ -569,4 +570,17 @@ test("real available stock is visible on catalog cards, product details and the 
 test("same-origin geolocation is enabled only for the public storefront root, not globally", () => {
   assert.match(staticHeaders, /Permissions-Policy: camera=\(\), microphone=\(\), geolocation=\(\)/u);
   assert.match(staticHeaders, /\/\n\s+Cache-Control:[^\n]+\n\s+! Permissions-Policy\n\s+Permissions-Policy: camera=\(\), microphone=\(\), geolocation=\(self\)/u);
+});
+
+test("availability filter is compact, flush-aligned and does not retain a touch focus ring", () => {
+  assert.match(html, /id="availability-filter-wrap" class="filter-select-wrap availability-filter-wrap"/u);
+  assert.match(html, /<option value="">Toda<\/option>/u);
+  assert.match(store, /\$\("#availability-filter"\)\?\.addEventListener\("change"/u);
+  assert.match(store, /state\.availability = \["available", "on_order", "out_of_stock"\]\.includes\(event\.target\.value\) \? event\.target\.value : ""/u);
+  const compact = darkLuxuryCss.slice(darkLuxuryCss.lastIndexOf("/* MAISON JB — compact availability control"));
+  assert.match(compact, /min-height:42px/u);
+  assert.match(compact, /height:36px;[\s\S]*?min-height:36px/u);
+  assert.match(compact, /flex:1 1 0%;[\s\S]*?width:0;[\s\S]*?min-width:0/u);
+  assert.match(compact, /padding:2px 7px;[\s\S]*?gap:6px/u);
+  assert.match(compact, /@media\(hover:none\) and \(pointer:coarse\)[\s\S]*?:focus-visible\{[\s\S]*?outline:none!important;[\s\S]*?box-shadow:none!important/u);
 });

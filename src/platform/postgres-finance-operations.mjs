@@ -3,6 +3,12 @@
  * These functions execute with a PostgresCatalogRepository instance as `this`.
  */
 
+function toIsoTimestamp(value) {
+  const date = value instanceof Date ? value : new Date(value);
+  if (!Number.isFinite(date.getTime())) throw new TypeError("Invalid cash-register timestamp");
+  return date.toISOString();
+}
+
 export async function getCashRegisterState() {
   const currencies = await this.listEnabledCurrencies();
   const session = await this.queryFirst(`
@@ -21,8 +27,10 @@ export async function getCashRegisterState() {
     WHERE b.session_id = ?
     ORDER BY b.currency_code
   `, [String(session.id)]);
+  const openedAt = toIsoTimestamp(session.opened_at);
+  const closedAt = session.closed_at == null ? null : toIsoTimestamp(session.closed_at);
   const nowValue = this.clock();
-  const until = session.closed_at ?? (nowValue instanceof Date ? nowValue : new Date(nowValue)).toISOString();
+  const until = closedAt ?? toIsoTimestamp(nowValue);
   const eventRows = await this.queryAll(`
     WITH cash_events AS (
       SELECT 'sale'::text AS source, 'inflow'::text AS direction,
@@ -58,10 +66,10 @@ export async function getCashRegisterState() {
     GROUP BY source, direction, currency_code
     ORDER BY currency_code, source, direction
   `, [
-    String(session.opened_at), until,
-    String(session.opened_at), until,
-    String(session.opened_at), until,
-    String(session.id), String(session.opened_at), until,
+    openedAt, until,
+    openedAt, until,
+    openedAt, until,
+    String(session.id), openedAt, until,
   ]);
   const currencyMap = new Map(currencies.map(item => [item.code, item]));
   const balances = balanceRows.map(row => {
@@ -91,8 +99,8 @@ export async function getCashRegisterState() {
     currencies,
     session: {
       id: String(session.id), status: String(session.status),
-      openedAt: String(session.opened_at),
-      closedAt: session.closed_at == null ? null : String(session.closed_at),
+      openedAt,
+      closedAt,
       openingNote: String(session.opening_note ?? ""),
       closingNote: String(session.closing_note ?? ""),
       balances,

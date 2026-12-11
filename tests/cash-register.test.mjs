@@ -260,3 +260,50 @@ test("Postgres cash register reads only physical cash events and persists the cl
   assert.match(closeCall.sql,/cash_register_movements/u);
   assert.match(closeCall.sql,/closing_minor - calculated.expected_minor|difference_minor = calculated.closing_minor - calculated.expected_minor/u);
 });
+
+test("cash state normalizes PostgreSQL timestamp Date objects before binding them back to timestamptz queries", async () => {
+  const openedAt = new Date("2026-12-11T22:46:57.771Z");
+  const now = new Date("2026-12-11T22:50:00.000Z");
+  const calls = [];
+  const database = {
+    prepare(sql) {
+      let values = [];
+      return {
+        bind(...items) { values = items; return this; },
+        async first() {
+          calls.push({ kind: "first", sql, values });
+          if (sql.includes("FROM cash_register_sessions")) return {
+            id: "cash-date-session", status: "open", opened_at: openedAt, closed_at: null,
+            opening_note: "", closing_note: "",
+          };
+          return null;
+        },
+        async all() {
+          calls.push({ kind: "all", sql, values });
+          if (sql.includes("FROM currencies")) return { success: true, results: [
+            { code: "NIO", name: "Córdoba", minor_unit: 2 },
+            { code: "USD", name: "Dólar", minor_unit: 2 },
+          ] };
+          if (sql.includes("FROM cash_register_session_balances")) return { success: true, results: [
+            { currency_code: "NIO", currency_name: "Córdoba", minor_unit: 2, opening_minor: 497628, closing_minor: null, expected_minor: null, difference_minor: null },
+            { currency_code: "USD", currency_name: "Dólar", minor_unit: 2, opening_minor: 0, closing_minor: null, expected_minor: null, difference_minor: null },
+          ] };
+          if (sql.includes("WITH cash_events")) return { success: true, results: [] };
+          return { success: true, results: [] };
+        },
+        async run() { return { success: true, meta: { changes: 1 } }; },
+      };
+    },
+    async batch() { return []; },
+  };
+  const repository = new PostgresCatalogRepository(database, { clock: () => now });
+  const state = await repository.getCashRegisterState();
+  const eventQuery = calls.find(call => call.sql.includes("WITH cash_events"));
+  const openedAtIso = openedAt.toISOString();
+  const nowIso = now.toISOString();
+  assert.equal(state.session.openedAt, openedAtIso);
+  assert.deepEqual(eventQuery.values, [
+    openedAtIso, nowIso, openedAtIso, nowIso, openedAtIso, nowIso,
+    "cash-date-session", openedAtIso, nowIso,
+  ]);
+});

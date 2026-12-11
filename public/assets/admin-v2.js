@@ -2476,7 +2476,22 @@ function initializeCashRegister() {
         openForm.reset();
         renderCashRegister(result);
         message("#cash-register-opening-message","Caja abierta. El saldo inicial quedó registrado por moneda.");
-      }catch(error){message("#cash-register-opening-message",error.message,true);}
+      }catch(error){
+        let recovered=false;
+        try{
+          const current=await api("/api/admin/cash-register/session");
+          if(current?.success&&current.session?.status==="open"){
+            renderCashRegister(current);
+            const status=$("#cash-register-status");
+            if(status)status.textContent="Caja abierta · apertura confirmada";
+            message("#cash-register-opening-message","La caja ya quedó abierta y se recuperó el estado guardado. No vuelvas a enviarla.");
+            recovered=true;
+          }
+        }catch{
+          // Keep the original failure visible if the status refresh also fails.
+        }
+        if(!recovered)message("#cash-register-opening-message",error.message+" Actualizá el estado de caja antes de volver a intentar.",true);
+      }
       finally{button.disabled=false;}
     });
     closeForm.addEventListener("submit",async event=>{

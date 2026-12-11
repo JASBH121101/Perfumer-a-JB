@@ -418,3 +418,69 @@ body[data-storefront-template][data-storefront-campaign] .order-location-tools .
   color:#E6C96F;
   font-weight:650;
 }
+
+
+/* MAISON JB — compact availability control, flush alignment and touch-focus cleanup. */
+body[data-storefront-template][data-storefront-campaign] .catalog-tools .availability-filter-wrap{
+  box-sizing:border-box;
+  display:flex;
+  align-items:center;
+  gap:6px;
+  width:100%;
+  min-width:0;
+  min-height:42px;
+  padding:2px 8px;
+  border:1px solid #493740;
+  border-radius:8px;
+  background:#1E1E1E;
+  color:#F3EEE9;
+}
+body[data-storefront-template][data-storefront-campaign] .availability-filter-label{
+  flex:0 0 auto;
+  color:#D4AF37;
+  font-size:11px;
+  line-height:1.2;
+}
+body[data-storefront-template][data-storefront-campaign] .catalog-tools #availability-filter{
+  box-sizing:border-box;
+  flex:1 1 0%;
+  width:0;
+  min-width:0;
+  height:36px;
+  min-height:36px;
+  margin:0;
+  padding:0 26px 0 7px;
+  border:0!important;
+  border-radius:5px;
+  background:transparent!important;
+  color:#F3EEE9;
+  box-shadow:none;
+  outline:0;
+  font-size:12px;
+  line-height:1.2;
+}
+body[data-storefront-template][data-storefront-campaign] .catalog-tools #availability-filter:focus-visible{
+  outline:2px solid #D4AF37;
+  outline-offset:1px;
+}
+@media(max-width:650px){
+  body[data-storefront-template][data-storefront-campaign] .catalog-tools .availability-filter-wrap{
+    width:100%;
+    min-width:0;
+    min-height:42px;
+    padding:2px 7px;
+    gap:6px;
+  }
+  body[data-storefront-template][data-storefront-campaign] .catalog-tools #availability-filter{
+    height:36px;
+    min-height:36px;
+  }
+}
+/* Native touch selection must not leave a gold focus ring painted around the field. */
+@media(hover:none) and (pointer:coarse){
+  body[data-storefront-template][data-storefront-campaign] .catalog-tools #availability-filter:focus,
+  body[data-storefront-template][data-storefront-campaign] .catalog-tools #availability-filter:focus-visible{
+    outline:none!important;
+    box-shadow:none!important;
+  }
+}
