@@ -119,7 +119,7 @@ test("payment repository prevents overpayment, currency conversion and unconfirm
 
 test("cash on delivery can only be registered as received after confirmed delivery", async () => {
   const repository = await readFile(new URL("../src/platform/postgres-public-order-payment-repository.mjs", import.meta.url), "utf8");
-  assert.match(repository, /SELECT status, quoted_fee_minor FROM order_deliveries WHERE order_id = \\? FOR UPDATE/u);
+  assert.match(repository, /SELECT status, quoted_fee_minor FROM order_deliveries WHERE order_id = \? FOR UPDATE/u);
   assert.match(repository, /payment\.paymentMethod === "cash_on_delivery" && delivery\?\.status !== "delivered"/u);
   assert.match(repository, /solo puede registrarse como recibida después de confirmar la entrega/u);
 });
