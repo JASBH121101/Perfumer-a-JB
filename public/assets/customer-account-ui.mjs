@@ -1,6 +1,7 @@
-import { showStorefrontModal } from "./storefront-modal-scroll-lock.mjs?v=20261211-shared-modal-scroll-lock-v3";
+import { showStorefrontModal } from "./storefront-modal-scroll-lock.mjs?v=20261211-keyboard-viewport-v1";
 
 const SESSION_KEY = "jb-customer-session-v1";
+const REMEMBERED_USERNAME_KEY = "jb-customer-remembered-username-v1";
 
 export function eligibleReviewOrders(orders) {
   return (Array.isArray(orders) ? orders : []).filter(order =>
@@ -102,8 +103,9 @@ export function initializeCustomerAccountUI({ apiRoot, apiConfigured = true } = 
           <button type="button" class="button button-outline" data-account-tab="register" aria-pressed="false">Crear cuenta</button>
         </div>
         <form class="customer-account-form" data-account-form="login">
-          <label>Usuario<input name="username" type="text" autocomplete="username" minlength="3" maxlength="32" pattern="[A-Za-z0-9._-]{3,32}" required></label>
-          <label>Contraseña<input name="password" type="password" autocomplete="current-password" minlength="10" maxlength="128" required></label>
+          <label>Usuario<input name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" minlength="3" maxlength="32" pattern="[A-Za-z0-9._-]{3,32}" required></label>
+          <label>Contraseña<span class="customer-password-field"><input id="customer-login-password" name="password" type="password" autocomplete="current-password" minlength="10" maxlength="128" required><button class="customer-password-toggle" type="button" data-password-visibility="customer-login-password" aria-controls="customer-login-password" aria-pressed="false">Mostrar</button></span></label>
+          <label class="customer-account-remember"><input name="rememberUsername" type="checkbox"> Recordar mi usuario en este dispositivo</label>
           <button class="button button-dark" type="submit">Iniciar sesión</button>
         </form>
         <form class="customer-account-form" data-account-form="register" hidden>
@@ -112,7 +114,7 @@ export function initializeCustomerAccountUI({ apiRoot, apiConfigured = true } = 
           <label>Nombre de usuario<input name="username" type="text" autocomplete="username" minlength="3" maxlength="32" pattern="[A-Za-z0-9._-]{3,32}" required></label>
           <small class="customer-account-hint">De 3 a 32 caracteres: letras, números, punto, guion o guion bajo. Este será tu acceso a MAISON JB.</small>
           <label>Correo electrónico<input name="email" type="email" autocomplete="email" maxlength="160" required></label>
-          <label>Crear contraseña<input name="password" type="password" autocomplete="new-password" minlength="10" maxlength="128" required></label>
+          <label>Crear contraseña<span class="customer-password-field"><input id="customer-register-password" name="password" type="password" autocomplete="new-password" minlength="10" maxlength="128" required><button class="customer-password-toggle" type="button" data-password-visibility="customer-register-password" aria-controls="customer-register-password" aria-pressed="false">Mostrar</button></span></label>
           <button class="button button-dark" type="submit">Crear mi cuenta</button>
         </form>
         <p class="customer-account-guest-note">También podés comprar como invitado. Crear una cuenta es opcional.</p>
@@ -154,6 +156,33 @@ export function initializeCustomerAccountUI({ apiRoot, apiConfigured = true } = 
   const authPanel = $("[data-account-auth]");
   const dashboard = $("[data-account-dashboard]");
   const status = $("[data-account-status]");
+  const loginForm = $("[data-account-form='login']");
+  const loginUsername = loginForm.elements.namedItem("username");
+  const rememberUsername = loginForm.elements.namedItem("rememberUsername");
+  let rememberedUsername = "";
+  try { rememberedUsername = localStorage.getItem(REMEMBERED_USERNAME_KEY) || ""; } catch { rememberedUsername = ""; }
+  if (rememberedUsername && /^[A-Za-z0-9._-]{3,32}$/u.test(rememberedUsername)) {
+    loginUsername.value = rememberedUsername;
+    rememberUsername.checked = true;
+  } else { rememberedUsername = ""; }
+  const persistRememberedUsername = () => {
+    try {
+      if (rememberUsername.checked && loginUsername.value.trim()) localStorage.setItem(REMEMBERED_USERNAME_KEY, loginUsername.value.trim());
+      else localStorage.removeItem(REMEMBERED_USERNAME_KEY);
+    } catch { /* Optional when browser storage is unavailable. */ }
+  };
+  rememberUsername.addEventListener("change", persistRememberedUsername);
+  loginUsername.addEventListener("change", persistRememberedUsername);
+  for (const toggle of dialog.querySelectorAll("[data-password-visibility]")) {
+    toggle.addEventListener("click", () => {
+      const input = dialog.querySelector("#" + toggle.dataset.passwordVisibility);
+      if (!input) return;
+      const reveal = input.type === "password";
+      input.type = reveal ? "text" : "password";
+      toggle.textContent = reveal ? "Ocultar" : "Mostrar";
+      toggle.setAttribute("aria-pressed", String(reveal));
+    });
+  }
   const setStatus = (message, error = false) => {
     status.textContent = String(message ?? "");
     status.dataset.state = error ? "error" : "info";
@@ -398,6 +427,7 @@ export function initializeCustomerAccountUI({ apiRoot, apiConfigured = true } = 
         password: data.get("password"),
       });
       form.reset();
+      if (rememberUsername.checked) loginUsername.value = rememberedUsername || String(data.get("username") || "");
     } catch (error) {
       setStatus(error.message, true);
     } finally {
