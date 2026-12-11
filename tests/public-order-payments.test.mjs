@@ -148,6 +148,15 @@ test("Admin payment UI provides date reconciliation, abono entry and receipt pri
 });
 
 
+test("migration 0037 links orders only to authenticated customer accounts and leaves guest orders unlinked", async () => {
+  const migration = await readFile(new URL("../migrations/0037_public_order_customer_account_link.sql", import.meta.url), "utf8");
+  assert.match(migration, /ADD COLUMN IF NOT EXISTS customer_account_id TEXT/u);
+  assert.match(migration, /REFERENCES customer_accounts\(id\)/u);
+  assert.match(migration, /ON DELETE SET NULL/u);
+  assert.match(migration, /idx_public_orders_customer_account_created/u);
+  assert.doesNotMatch(migration, /UPDATE public_orders|customer_email|customer_phone/iu);
+});
+
 test("migration 0036 stores a requested checkout method without recording a payment", async () => {
   const migration = await readFile(new URL("../migrations/0036_public_order_payment_method.sql", import.meta.url), "utf8");
   assert.match(migration, /ADD COLUMN IF NOT EXISTS payment_method TEXT/u);
