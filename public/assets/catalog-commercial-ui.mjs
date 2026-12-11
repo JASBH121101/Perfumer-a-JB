@@ -292,6 +292,14 @@ export function initializeCatalogCommercialUI({
       });
       const order = response?.order || response;
       if (!order?.reference) throw new Error("La solicitud se guardó, pero no recibimos su número de referencia. Contactanos para verificarla.");
+      const persistedPaymentMethod = ["transfer", "cash_on_delivery"].includes(String(order.paymentMethod || ""))
+        ? String(order.paymentMethod)
+        : paymentMethod;
+      const paymentPreferenceChanged = persistedPaymentMethod !== paymentMethod;
+      if (paymentPreferenceChanged) {
+        const paymentSelect = form.querySelector("[name=paymentMethod]");
+        if (paymentSelect) paymentSelect.value = persistedPaymentMethod;
+      }
       const verifiedItems = Array.isArray(order.items) ? order.items.map(saved => {
         const cartItem = orderCart.find(item => item.id === saved.productId) || {};
         const minorUnit = Number.isInteger(saved.minorUnit) ? saved.minorUnit : 2;
@@ -309,7 +317,7 @@ export function initializeCatalogCommercialUI({
         catalogUrl: location.origin + location.pathname,
         orderReference: order.reference,
         customerName: customer.name,
-        paymentMethod,
+        paymentMethod: persistedPaymentMethod,
       });
       if (popup && !popup.closed) {
         popup.location.replace(whatsappUrl);
@@ -328,6 +336,9 @@ export function initializeCatalogCommercialUI({
       updateDeliveryGpsStatus("Podés ingresar la dirección manualmente o usar GPS.");
       renderOrderCart();
       setStatus("Solicitud " + order.reference + " registrada. " +
+        (paymentPreferenceChanged
+          ? "Conservamos la forma de pago que ya estaba guardada: " + (persistedPaymentMethod === "transfer" ? "transferencia" : "contraentrega") + ". "
+          : "") +
         (popup ? "Continuá en WhatsApp y enviá el mensaje para completar el contacto." : "Tocá “Continuar a WhatsApp” para enviar el mensaje."));
     } catch (error) {
       if (popup && !popup.closed) popup.close();
