@@ -803,6 +803,16 @@ try{
   assert.match(overpayment.body.message,/no puede superar/u);
   assert.match(await page.locator("#credit-orders-table").innerText(),/900/u,"Rejected overpayment must not alter the receivable");
   await page.locator("#credit-payment-rows [data-credit-payment-amount]").nth(0).fill("900");
+  await fillDateSegments(paymentDialog,"#credit-payment-date",creditPaymentDate);
+  const finalCreditPaymentFormState=await page.locator("#credit-payment-form").evaluate(form=>({
+    valid:form.checkValidity(),
+    date:document.querySelector("#credit-payment-date")?.value,
+    submitDisabled:document.querySelector("#credit-payment-submit")?.disabled,
+    amount:document.querySelector("#credit-payment-rows [data-credit-payment-amount]")?.value
+  }));
+  assert.equal(finalCreditPaymentFormState.valid,true,"Final installment must have a valid receipt date: "+JSON.stringify(finalCreditPaymentFormState));
+  assert.equal(finalCreditPaymentFormState.date,creditPaymentDate.split("/").reverse().join("-"),"Final installment must retain the normalized receipt date");
+  assert.equal(finalCreditPaymentFormState.submitDisabled,false,"Final installment must be enabled while the outstanding balance remains: "+JSON.stringify(finalCreditPaymentFormState));
   await page.locator("#credit-payment-form button[type=submit]").click();
   await confirmAdminRecordReview("QA Credit Customer");
   await page.waitForFunction(()=>document.querySelector("#credit-payment-message")?.textContent.includes("liquidada"));
