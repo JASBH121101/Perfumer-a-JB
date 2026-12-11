@@ -34,10 +34,14 @@ const fillDateSegments = async (scope, selector, value) => {
 };
 const clickAdminNavigation = async (module, page) => {
   const toggle = page.locator("#admin-menu-toggle");
-  if (await toggle.isVisible() && await toggle.getAttribute("aria-expanded") !== "true") {
-    await toggle.click();
+  const target = page.locator("#admin-nav-" + module);
+  if (!(await target.isVisible()) && await toggle.getAttribute("aria-expanded") !== "true") {
+    // The navigation module may initialize after the synthetic dashboard becomes visible.
+    // Dispatch the real toggle handler, then wait for the drawer to expose its controls.
+    await toggle.evaluate(element => element.click());
   }
-  await page.locator("#admin-nav-" + module).click();
+  await target.waitFor({ state: "visible", timeout: 5000 });
+  await target.click();
   await page.waitForFunction(key => document.querySelector("#dashboard")?.dataset.activeModule === key, module, { timeout: 5000 });
 };
 const openOperationView = async (module, view, page) => {
