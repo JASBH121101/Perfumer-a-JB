@@ -21,7 +21,8 @@ test("customer account translates order and payment states into separate custome
   assert.equal(customerOrderStatusLabel("awaiting_customer_acceptance"), "Pendiente de tu confirmación");
   assert.equal(customerOrderStatusLabel("in_transit"), "En camino");
   assert.equal(customerPaymentStatusLabel("partial"), "Abono recibido · saldo pendiente");
-  assert.equal(customerPaymentStatusLabel("pending"), "Pendiente de registro");
+  assert.equal(customerPaymentStatusLabel("pending"), "Pendiente de pago o verificación");
+  assert.equal(customerPaymentStatusLabel("awaiting_delivery"), "Pago pendiente contraentrega");
   assert.equal(customerPaymentMethodLabel("cash_on_delivery"), "Contraentrega");
 });
 
