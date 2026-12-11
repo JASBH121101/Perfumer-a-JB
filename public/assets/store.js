@@ -7,7 +7,7 @@ import { buildProductInquiryMessage, getAvailabilityPresentation } from "./catal
 import { initializeCatalogCommercialUI } from "./catalog-commercial-ui.mjs?v=20261211-gps-location-v1";
 import { initializeProductDetailPage } from "./product-detail-page.mjs?v=20261211-public-stock-v1";
 import { resolvePdfDesign } from "./campaign-templates.js?v=20261205-seasonal-visual-system-v1";
-import { initializeCustomerAccountUI } from "./customer-account-ui.mjs?v=20261211-shared-modal-scroll-lock-v3";
+import { initializeCustomerAccountUI } from "./customer-account-ui.mjs?v=20261211-customer-username-auth-v1";
 import {
   buildShopifyCatalogUrl,
   buildShopifyProductShareUrl,
