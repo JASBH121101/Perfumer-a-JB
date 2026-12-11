@@ -37,7 +37,7 @@ const products = [
     description: "Fragancia sintética para pruebas de catálogo.", status: "published",
     isFeatured: false, sortOrder: 1, productType: "perfume", categoryName: "Perfumes",
     catalogCategoryId: category.id, availability: "on_order", prices: [{ amount: 750, currency: "NIO" }],
-    images: [], attributes: { classification: "Inspiración", concentration: "EDP", volumeMl: 100, audience: "Femenino" },
+    images: [], attributes: { classification: "Árabe", concentration: "EDP", volumeMl: 100, audience: "Femenino" },
     tags: ["QA"],
   },
   {
@@ -97,8 +97,8 @@ const listResponse = (page) => ({
   departments: departmentFixtureMode === "single"
     ? [{ id: "beauty", label: "BEAUTY" }]
     : [{ id: "beauty", label: "BEAUTY" }, { id: "fashion", label: "FASHION" }],
-  segments: [{ id: collection.id, label: "Árabes", count: products.length }],
-  productTypes: [{ id: "perfumes", label: "Perfumes / Fragancias", count: products.length }],
+  segments: [{ id: "Inspiración", label: "Inspiración", count: 2 }, { id: "Árabe", label: "Árabe", count: 1 }],
+  productTypes: [{ id: "perfume", label: "Perfumes / Fragancias", count: 2 }, { id: "body_mist", label: "Body Mist", count: 1 }],
   collections: [collection],
   contacts: [],
   storefront: {},
