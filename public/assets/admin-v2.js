@@ -2955,6 +2955,8 @@ $("#customer-form")?.addEventListener("submit", async event => {
   const id = String($("#customer-id").value || "");
   const values = new FormData(event.currentTarget);
   const payload = { fullName: values.get("fullName"), phone: values.get("phone"), email: values.get("email"), notes: values.get("notes"), isActive: $("#customer-active").checked };
+  const reviewRows = [["Nombre",payload.fullName],["Teléfono",payload.phone||"No indicado"],["Correo",payload.email||"No indicado"],["Notas",payload.notes||"Sin notas"],["Estado",payload.isActive?"Activo":"Inactivo"],["Operación",id?"Actualizar cliente":"Registrar cliente"]];
+  if(!await confirmAdminRecordReview(id?"Verificar cambios del cliente":"Verificar nuevo cliente",reviewRows))return;
   const button = $("#save-customer"); button.disabled = true;
   message("#customer-message", id ? "Actualizando cliente…" : "Registrando cliente…");
   try {
@@ -2962,7 +2964,11 @@ $("#customer-form")?.addEventListener("submit", async event => {
       method: id ? "PUT" : "POST", body: JSON.stringify(payload)
     });
     if (!result?.success || !result.customer) throw new Error("La API no confirmó el guardado del cliente.");
-    resetCustomerForm(); await refreshCustomers();
+    const savedCustomer=result.customer;
+    const savedIndex=customers.findIndex(customer=>String(customer.id)===String(savedCustomer.id));
+    if(savedIndex>=0)customers[savedIndex]=savedCustomer;else customers.unshift(savedCustomer);
+    customersLoaded=true;renderCustomers();renderCustomerSummary();populateSaleCustomers();
+    resetCustomerForm();
     message("#customer-message", id ? "Cliente actualizado." : "Cliente registrado.");
   } catch (error) { message("#customer-message", error.message, true); }
   finally { button.disabled = false; }
