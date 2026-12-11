@@ -224,6 +224,7 @@ try{
     check("Standalone PWA successfully creates a synthetic product with an active service worker");
     await standalonePage.reload({waitUntil:"load"});
     await standalonePage.waitForFunction(()=>document.querySelector("#dashboard")&&!document.querySelector("#dashboard").hidden,null,{timeout:15000});
+    await openStandaloneNavigation();
     await standalonePage.locator('.admin-nav [data-admin-nav="catalog"]').click();
     assert.ok((await standalonePage.locator("#products-table").innerText()).includes("QA PWA Product Create Success"),"Product must remain visible after reload through the live synthetic API, not an offline cache");
     check("Standalone PWA product list survives reload and is not API-cache backed");
