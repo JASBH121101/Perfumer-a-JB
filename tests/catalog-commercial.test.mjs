@@ -92,6 +92,8 @@ test("public storefront exposes WhatsApp ordering while PDF generation stays in 
   assert.doesNotMatch(html, /<option value="cash">Efectivo<\/option>/u);
   assert.match(commercialUi, /paymentMethod,\s*customer/u);
   assert.match(commercialUi, /paymentMethod,\s*\}\)/u);
+  assert.match(commercialUi, /order\.paymentMethod/u);
+  assert.match(commercialUi, /paymentPreferenceChanged/u);
   assert.match(html, /catalog-commercial\.css\?v=20261208-persisted-orders-v1/u);
   assert.doesNotMatch(commercialUi, /filterCatalogProductsForPdf|catalog-pdf\.js|openPublicCatalogPdf/u);
   assert.match(store, /initializeCatalogCommercialUI/u);
