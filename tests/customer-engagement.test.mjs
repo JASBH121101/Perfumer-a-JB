@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   calculatePromotionDiscount,
   normalizeCustomerAccount,
+  normalizeCustomerUsername,
   normalizeCustomerAddress,
   normalizeFavorite,
   normalizePromotion,
@@ -11,10 +12,18 @@ import {
 } from "../src/domain/customer-engagement.mjs";
 
 test("customer accounts normalize email and enforce password length without exposing extra fields", () => {
-  const account = normalizeCustomerAccount({ id: "account-1", customerId: "customer-1", email: " PERSON@EXAMPLE.COM ", password: ["secure", "pass", "2026"].join("-") });
+  const account = normalizeCustomerAccount({ id: "account-1", customerId: "customer-1", username: " Steven.JB ", email: " PERSON@EXAMPLE.COM ", password: ["secure", "pass", "2026"].join("-") });
+  assert.equal(account.username, "steven.jb");
   assert.equal(account.email, "person@example.com");
   assert.equal(account.customerId, "customer-1");
-  assert.throws(() => normalizeCustomerAccount({ id: "a", customerId: "c", email: "bad", password: "short" }), TypeError);
+  assert.throws(() => normalizeCustomerAccount({ id: "a", customerId: "c", username: "valid_user", email: "bad", password: "short" }), TypeError);
+});
+
+test("customer usernames normalize case and enforce an unambiguous length and character set", () => {
+  assert.equal(normalizeCustomerUsername("  Steven_01 "), "steven_01");
+  for (const invalid of ["ab", "contains space", "ñandú", "has/slash", "_starts-with-symbol", "x".repeat(33)]) {
+    assert.throws(() => normalizeCustomerUsername(invalid), TypeError);
+  }
 });
 
 test("reviews require a verified delivered purchase and enter pending moderation", () => {

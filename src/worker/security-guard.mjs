@@ -171,3 +171,13 @@ export function checkPublicOrderRateLimit(request, env) {
     scope: "public-order-create",
   });
 }
+
+
+/** Separate low-volume budget for customer account creation and login. */
+export function checkPublicCustomerAuthRateLimit(request, env) {
+  return checkPublicRateLimit(request, env, {
+    bindingName: "CATALOG_RATE_LIMIT",
+    namespace: "perfumeria-jb-public",
+    scope: "customer-auth",
+  });
+}

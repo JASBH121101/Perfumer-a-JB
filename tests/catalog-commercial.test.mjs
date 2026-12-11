@@ -42,6 +42,15 @@ test("commercial order message includes public order details and never internal 
   assert.doesNotMatch(message, /stockQuantity|purchaseCost|350/u);
 });
 
+test("commercial order includes a clear payment preference without treating it as payment", () => {
+  const transfer = buildCatalogOrderMessage(items, { paymentMethod: "transfer" });
+  const cod = buildCatalogOrderMessage(items, { paymentMethod: "cash_on_delivery" });
+  assert.match(transfer, /Forma de pago preferida: Transferencia/u);
+  assert.match(cod, /Forma de pago preferida: Contraentrega \(pago al recibir\)/u);
+  assert.match(cod, /no confirma una compra ni un pago/u);
+  assert.throws(() => buildCatalogOrderMessage(items, { paymentMethod: "cash" }), /transferencia o contraentrega/u);
+});
+
 test("commercial order URL validates the phone and encodes the customer request", () => {
   const url = buildCatalogOrderWhatsAppUrl("+505 8888 7777", items, {
     catalogUrl: "https://perfumeria-jb.pages.dev/",
@@ -77,6 +86,14 @@ test("public storefront exposes WhatsApp ordering while PDF generation stays in 
   assert.match(html, /id="send-order-whatsapp"/u);
   assert.match(html, /id="order-customer-form"/u);
   assert.match(html, /name="phone"[^>]*required/u);
+  assert.match(html, /name="paymentMethod" required/u);
+  assert.match(html, /value="transfer"/u);
+  assert.match(html, /value="cash_on_delivery"/u);
+  assert.doesNotMatch(html, /<option value="cash">Efectivo<\/option>/u);
+  assert.match(commercialUi, /paymentMethod,\s*customer/u);
+  assert.match(commercialUi, /paymentMethod: persistedPaymentMethod,\s*\}\)/u);
+  assert.match(commercialUi, /order\.paymentMethod/u);
+  assert.match(commercialUi, /paymentPreferenceChanged/u);
   assert.match(html, /catalog-commercial\.css\?v=20261208-persisted-orders-v1/u);
   assert.doesNotMatch(commercialUi, /filterCatalogProductsForPdf|catalog-pdf\.js|openPublicCatalogPdf/u);
   assert.match(store, /initializeCatalogCommercialUI/u);

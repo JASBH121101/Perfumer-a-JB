@@ -2,7 +2,7 @@ import { normalizeStorefrontSettings } from "../domain/storefront-settings.mjs";
 import { createCatalogApplication, PurchasePaymentConflictError, PurchaseStateConflictError } from "../application/catalog-application.mjs";
 import { PostgresCatalogRepository } from "../platform/postgres-catalog-repository.mjs";
 import { PostgresInventoryReservationRepository, InventoryReservationConflictError, InventoryReservationStockError } from "../platform/postgres-inventory-reservation-repository.mjs";
-import { PostgresPublicOrderRepository, PublicOrderProductError, PublicOrderConflictError } from "../platform/postgres-public-order-repository.mjs";
+import { PostgresPublicOrderRepository, PublicOrderProductError, PublicOrderConflictError, PublicOrderOwnershipConflictError } from "../platform/postgres-public-order-repository.mjs";
 import { PostgresOrderDeliveryRepository, DeliveryConflictError } from "../platform/postgres-order-delivery-repository.mjs";
 import { PostgresPublicOrderPaymentRepository, PublicOrderPaymentConflictError } from "../platform/postgres-public-order-payment-repository.mjs";
 import { PostgresAfterSalesPolicyRepository } from "../platform/postgres-after-sales-policy-repository.mjs";
@@ -14,10 +14,10 @@ import { createEncryptedDatabaseBackup, restoreEncryptedDatabaseBackup } from ".
 import { canAccessAdminSecurityRoute, canReadAdminFinancialData, filterAdminBootstrapDataForSession, filterAdminProductForSession, filterAdminPurchaseForSession, filterInventoryIntelligenceForSession } from "../domain/admin-access-control.mjs";
 import { PostgresCommerceOperationsRepository } from "../platform/postgres-commerce-operations-repository.mjs";
 import { PostgresInventoryLocationsRepository, InventoryLocationConflictError, InventoryLocationStockError } from "../platform/postgres-inventory-locations-repository.mjs";
-import { normalizeReviewSubmission, transitionReviewModeration, normalizeCustomerAddress } from "../domain/customer-engagement.mjs";
+import { normalizeReviewSubmission, transitionReviewModeration, normalizeCustomerAddress, normalizeCustomerUsername } from "../domain/customer-engagement.mjs";
 import { InventoryStockConflictError } from "../domain/inventory-errors.mjs";
 import { NeonDatabase } from "../platform/neon-database.mjs";
-import { checkOwnerAuthRateLimit, checkPublicCatalogRateLimit, checkPublicAnalyticsRateLimit, checkPublicAdvisorRateLimit, checkPublicMediaRateLimit, checkPublicOrderRateLimit } from "./security-guard.mjs";
+import { checkOwnerAuthRateLimit, checkPublicCatalogRateLimit, checkPublicAnalyticsRateLimit, checkPublicAdvisorRateLimit, checkPublicMediaRateLimit, checkPublicOrderRateLimit, checkPublicCustomerAuthRateLimit } from "./security-guard.mjs";
 import { normalizeAnalyticsEvent } from "../domain/jb-analytics.mjs";
 import { PostgresAnalyticsRepository } from "../platform/postgres-analytics-repository.mjs";
 import { applyCloudflareWorkerSecurityHeaders } from "../security/jb-security-guard/cloudflare-worker-security-headers.js";
@@ -314,34 +314,45 @@ async function registerCustomerAccount(request,database,now,env) {
   const email=String(body.email??"").trim().toLowerCase();
   const fullName=String(body.fullName??"").trim().replace(/\s+/gu," ");
   const phone=String(body.phone??"").trim();
+  let username;
+  try { username=normalizeCustomerUsername(body.username); }
+  catch(error) { throw new HttpError(400,"invalid_customer_username",error.message); }
   if(fullName.length<2||fullName.length>120) throw new HttpError(400,"invalid_customer_name","El nombre debe contener entre 2 y 120 caracteres.");
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/u.test(email)||email.length>160) throw new HttpError(400,"invalid_customer_email","El correo electrónico no es válido.");
   if(body.password!==undefined&&(typeof body.password!=="string"||body.password.length<10||body.password.length>128)) throw new HttpError(400,"invalid_customer_password","La contraseña debe contener entre 10 y 128 caracteres.");
   if(!body.password) throw new HttpError(400,"invalid_customer_password","Ingresá una contraseña de al menos 10 caracteres.");
   const repository=new PostgresCustomerEngagementRepository(database,{clock:()=>now});
   if(await repository.getAccountByEmail(email)) throw new HttpError(409,"customer_account_exists","Ya existe una cuenta con ese correo electrónico.");
+  if(await repository.getAccountByUsername(username)) throw new HttpError(409,"customer_username_exists","Ese nombre de usuario ya está en uso. Elegí otro.");
   const app=createCatalogApplication({repository:new PostgresCatalogRepository(database,{clock:()=>now})});
-  const customers=await app.listCustomers();
-  const existing=customers.find(item=>String(item.email??"").toLowerCase()===email);
-  if(existing&&!existing.isActive) throw new HttpError(409,"customer_inactive","La ficha de cliente está inactiva; contactá con atención al cliente.");
-  const customer=existing??await app.saveCustomer({fullName,phone,email,notes:"",isActive:true});
+  // Email and phone are supplied by the registrant but are not verified; never
+  // attach the new account to an existing CRM customer by matching those fields.
+  const customer=await app.saveCustomer({fullName,phone,email,notes:"",isActive:true});
   const accountId=crypto.randomUUID();
   const passwordHash=await hashPassword(body.password,requireAuthPepper(env));
-  const account=await repository.createAccount({id:accountId,customerId:customer.id,email,passwordHash,now});
+  let account;
+  try {
+    account=await repository.createAccount({id:accountId,customerId:customer.id,username,email,passwordHash,now});
+  } catch(error) {
+    if(error?.code==="23505"||/idx_customer_accounts_username|customer_accounts_username/i.test(String(error?.message??""))) {
+      throw new HttpError(409,"customer_username_exists","Ese nombre de usuario ya está en uso. Elegí otro.");
+    }
+    throw error;
+  }
   const session=await issueCustomerSession(repository,{id:accountId},now);
-  return json({success:true,customer:{id:account.customerId,email:account.email,fullName:account.fullName},sessionToken:session.token},201,{"Set-Cookie":customerSessionCookie(session.token)});
+  return json({success:true,customer:{id:account.customerId,username:account.username,email:account.email,fullName:account.fullName},sessionToken:session.token},201,{"Set-Cookie":customerSessionCookie(session.token)});
 }
 async function loginCustomerAccount(request,database,now,env) {
   assertSameOrigin(request,new URL(request.url),env);
   const body=await readJson(request);
-  const email=String(body.email??"").trim().toLowerCase();
+  const username=String(body.username??"").trim().toLowerCase();
   const accountRepository=new PostgresCustomerEngagementRepository(database,{clock:()=>now});
-  const account=await accountRepository.getAccountByEmail(email);
+  const account=USERNAME_PATTERN.test(username)?await accountRepository.getAccountByUsername(username):null;
   const password=typeof body.password==="string"?body.password:"";
   const matches=await verifyPassword(password,account?.passwordHash??DUMMY_PASSWORD_HASH,requireAuthPepper(env));
-  if(!account||!matches) throw new HttpError(401,"invalid_customer_credentials","Correo o contraseña incorrectos.");
+  if(!account||!matches) throw new HttpError(401,"invalid_customer_credentials","Usuario o contraseña incorrectos.");
   const session=await issueCustomerSession(accountRepository,{id:account.id},now);
-  return json({success:true,customer:{id:account.customerId,email:account.email,fullName:account.fullName},sessionToken:session.token},200,{"Set-Cookie":customerSessionCookie(session.token)});
+  return json({success:true,customer:{id:account.customerId,username:account.username,email:account.email,fullName:account.fullName},sessionToken:session.token},200,{"Set-Cookie":customerSessionCookie(session.token)});
 }
 
 async function handlePublicCatalog(url, application) {
@@ -1635,11 +1646,11 @@ export async function handleRequest(request, env, { clock } = {}) {
   }
   if(url.pathname==="/api/customer/auth/me"&&request.method==="GET"){
     const session=await requireCustomer(request,requireDatabase(env),now);
-    return json({success:true,customer:{id:session.customerId,email:session.email,fullName:session.fullName,phone:session.phone}});
+    return json({success:true,customer:{id:session.customerId,username:session.username,email:session.email,fullName:session.fullName,phone:session.phone}});
   }
   if(url.pathname==="/api/customer/orders"&&request.method==="GET"){
     const database=requireDatabase(env),session=await requireCustomer(request,database,now);
-    const orders=await new PostgresCustomerEngagementRepository(database,{clock:()=>now}).listCustomerOrders(session.customerId);
+    const orders=await new PostgresCustomerEngagementRepository(database,{clock:()=>now}).listCustomerOrders(session.accountId);
     return json({success:true,orders});
   }
   if(url.pathname==="/api/customer/addresses"&&request.method==="GET"){
@@ -1694,10 +1705,10 @@ export async function handleRequest(request, env, { clock } = {}) {
     assertSameOrigin(request,url,env);
     const database=requireDatabase(env),session=await requireCustomer(request,database,now),body=await readJson(request);
     const repository=new PostgresCustomerEngagementRepository(database,{clock:()=>now});
-    const verified=await repository.hasVerifiedPurchase(session.customerId,String(body.productId??""),String(body.orderId??""));
+    const verified=await repository.hasVerifiedPurchase(session.accountId,String(body.productId??""),String(body.orderId??""));
     try{
       const review=normalizeReviewSubmission({...body,customerId:session.customerId,id:crypto.randomUUID()},{verifiedPurchase:verified});
-      return json({success:true,review:await repository.createReview(review)},201);
+      return json({success:true,review:await repository.createReview({...review,customerAccountId:session.accountId})},201);
     }catch(error){
       if(error instanceof TypeError) throw new HttpError(400,"invalid_customer_review",error.message);
       throw error;
@@ -1753,15 +1764,24 @@ export async function handleRequest(request, env, { clock } = {}) {
     const body = await readJson(request);
     const database = requireDatabase(env);
     try {
-      const order = await new PostgresPublicOrderRepository(database, { clock: () => now }).createOrder(body);
+      let customerAccountId = null;
+      const customerToken = readCustomerSessionToken(request);
+      if (customerToken && customerToken.length <= 128) {
+        const customerSession = await new PostgresCustomerEngagementRepository(database, { clock: () => now })
+          .resolveSession(await sha256Base64Url(customerToken), now);
+        customerAccountId = customerSession?.accountId ?? null;
+      }
+      const order = await new PostgresPublicOrderRepository(database, { clock: () => now })
+        .createOrder(body, { customerAccountId });
       return json({ success: true, order: {
         id: order.id, reference: order.reference, status: order.status,
-        currencyCode: order.currencyCode, totalMinor: order.totalMinor, createdAt: order.createdAt,
+        currencyCode: order.currencyCode, paymentMethod: order.paymentMethod, totalMinor: order.totalMinor, createdAt: order.createdAt,
         items: order.items.map(item => ({ productId: item.productId, productName: item.productName, quantity: item.quantity,
           currencyCode: item.currencyCode, minorUnit: item.minorUnit, unitPriceMinor: item.unitPriceMinor, lineTotalMinor: item.lineTotalMinor })),
       } }, 201);
     } catch (error) {
       if (error instanceof PublicOrderProductError) throw new HttpError(409, "public_order_product_unavailable", error.message);
+      if (error instanceof PublicOrderOwnershipConflictError) throw new HttpError(409, "public_order_idempotency_conflict", error.message);
       if (error instanceof TypeError) throw new HttpError(400, "invalid_public_order", error.message);
       throw error;
     }
@@ -1850,6 +1870,12 @@ export default {
 
       if (request.method === "POST" && url.pathname === "/api/public/orders") {
         const rateLimitResponse = await checkPublicOrderRateLimit(request, env || {});
+        if (rateLimitResponse) return secureResponse(rateLimitResponse, request, env || {}, requestStartedAt);
+      }
+
+      if (request.method === "POST" &&
+          (url.pathname === "/api/customer/auth/login" || url.pathname === "/api/customer/auth/register")) {
+        const rateLimitResponse = await checkPublicCustomerAuthRateLimit(request, env || {});
         if (rateLimitResponse) return secureResponse(rateLimitResponse, request, env || {}, requestStartedAt);
       }
 

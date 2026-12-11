@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import worker from "../src/worker/index.mjs";
@@ -144,4 +145,26 @@ test("chunked JSON at exactly 128 KiB passes the body-size guard", async () => {
   // The request is parsed and only then fails because this isolated test has no database binding.
   assert.equal(response.status, 503);
   assert.equal((await response.json()).error, "database_unavailable");
+});
+
+
+test("public order history and verified reviews require authenticated account linkage", () => {
+  const worker = readFileSync(new URL("../src/worker/index.mjs", import.meta.url), "utf8");
+  const customerRepository = readFileSync(new URL("../src/platform/postgres-customer-engagement-repository.mjs", import.meta.url), "utf8");
+  assert.match(worker, /resolveSession\(await sha256Base64Url\(customerToken\), now\)/u);
+  assert.match(worker, /createOrder\(body, \{ customerAccountId \}\)/u);
+  assert.match(worker, /listCustomerOrders\(session\.accountId\)/u);
+  assert.match(worker, /hasVerifiedPurchase\(session\.accountId/u);
+  assert.match(worker, /customerAccountId:session\.accountId/u);
+  assert.match(worker, /const customer=await app\.saveCustomer\(\{fullName,phone,email,notes:"",isActive:true\}\)/u);
+  assert.doesNotMatch(worker, /customers\.find\(item=>String\(item\.email/u);
+  assert.match(customerRepository, /WHERE po\.customer_account_id=\?/u);
+  assert.doesNotMatch(customerRepository, /po\.customer_phone=c\.phone|po\.customer_email\)=lower\(c\.email/u);
+});
+
+test("customer authentication is protected by a dedicated public rate-limit scope", () => {
+  const guard = readFileSync(new URL("../src/worker/security-guard.mjs", import.meta.url), "utf8");
+  const worker = readFileSync(new URL("../src/worker/index.mjs", import.meta.url), "utf8");
+  assert.match(guard, /scope:\s*"customer-auth"/u);
+  assert.match(worker, /checkPublicCustomerAuthRateLimit\(request, env \|\| \{\}\)/u);
 });

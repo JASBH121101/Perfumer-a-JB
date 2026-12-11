@@ -4,10 +4,10 @@ import { initializeProductImageLightbox } from "./product-image-lightbox.mjs?v=2
 import { initializeProductHistoryNavigation } from "./product-history-navigation.mjs?v=20261204-search-history-v1";
 import { frameProductImages } from "./product-image-framing-ui.js?v=20261205-neutral-framing-v2";
 import { buildProductInquiryMessage, getAvailabilityPresentation } from "./catalog-sharing.mjs?v=20261205-availability-normalization-v1";
-import { initializeCatalogCommercialUI } from "./catalog-commercial-ui.mjs?v=20261211-gps-location-v1";
+import { initializeCatalogCommercialUI } from "./catalog-commercial-ui.mjs?v=20261211-public-payment-preference-v1";
 import { initializeProductDetailPage } from "./product-detail-page.mjs?v=20261211-public-stock-v1";
 import { resolvePdfDesign } from "./campaign-templates.js?v=20261205-seasonal-visual-system-v1";
-import { initializeCustomerAccountUI } from "./customer-account-ui.mjs?v=20261211-shared-modal-scroll-lock-v3";
+import { initializeCustomerAccountUI } from "./customer-account-ui.mjs?v=20261211-customer-username-auth-v1";
 import {
   buildShopifyCatalogUrl,
   buildShopifyProductShareUrl,
@@ -90,9 +90,20 @@ async function postRequest(route, body) {
   if (API_NOT_CONFIGURED) throw new Error("La API segura todavía no está configurada para registrar solicitudes.");
   const routePath = String(route).startsWith("/") ? String(route).slice(1) : String(route);
   const endpoint = new URL(routePath, API_ROOT);
+  const headers = { Accept: "application/json", "Content-Type": "application/json" };
+  if (routePath === "public/orders") {
+    try {
+      const customerToken = sessionStorage.getItem("jb-customer-session-v1") || "";
+      if (/^[A-Za-z0-9_-]{32,128}$/u.test(customerToken)) {
+        headers.Authorization = "Bearer " + customerToken;
+      }
+    } catch {
+      // Guest checkout remains available when session storage is unavailable.
+    }
+  }
   const response = await fetch(endpoint, {
     method: "POST",
-    headers: { Accept: "application/json", "Content-Type": "application/json" },
+    headers,
     body: JSON.stringify(body),
   });
   const data = await response.json().catch(() => ({}));

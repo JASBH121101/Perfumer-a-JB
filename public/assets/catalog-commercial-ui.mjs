@@ -1,4 +1,4 @@
-import { buildCatalogOrderWhatsAppUrl } from "./catalog-commercial.mjs?v=20261208-persisted-order-requests-v1";
+import { buildCatalogOrderWhatsAppUrl } from "./catalog-commercial.mjs?v=20261211-public-payment-preference-v1";
 import { showStorefrontModal } from "./storefront-modal-scroll-lock.mjs?v=20261211-shared-modal-scroll-lock-v3";
 
 const CART_STORAGE_KEY = "jb-storefront-cart-v1";
@@ -265,6 +265,12 @@ export function initializeCatalogCommercialUI({
       setStatus("La dirección y la ubicación GPS superan el límite permitido. Acortá las referencias e intentá nuevamente.");
       return;
     }
+    const paymentMethod = String(formData.get("paymentMethod") || "").trim().toLowerCase();
+    if (!["transfer", "cash_on_delivery"].includes(paymentMethod)) {
+      setStatus("Seleccioná transferencia o contraentrega como forma de pago preferida.");
+      $("#order-customer-form [name=\"paymentMethod\"]")?.focus();
+      return;
+    }
     const customer = {
       name: String(formData.get("name") || "").trim(),
       phone: String(formData.get("phone") || "").trim(),
@@ -280,11 +286,20 @@ export function initializeCatalogCommercialUI({
       const response = await createOrder({
         idempotencyKey: idempotencyKey(),
         currencyCode: [...currencies][0],
+        paymentMethod,
         customer,
         items: orderCart.map(item => ({ productId: item.id, quantity: item.quantity })),
       });
       const order = response?.order || response;
       if (!order?.reference) throw new Error("La solicitud se guardó, pero no recibimos su número de referencia. Contactanos para verificarla.");
+      const persistedPaymentMethod = ["transfer", "cash_on_delivery"].includes(String(order.paymentMethod || ""))
+        ? String(order.paymentMethod)
+        : paymentMethod;
+      const paymentPreferenceChanged = persistedPaymentMethod !== paymentMethod;
+      if (paymentPreferenceChanged) {
+        const paymentSelect = form.querySelector("[name=paymentMethod]");
+        if (paymentSelect) paymentSelect.value = persistedPaymentMethod;
+      }
       const verifiedItems = Array.isArray(order.items) ? order.items.map(saved => {
         const cartItem = orderCart.find(item => item.id === saved.productId) || {};
         const minorUnit = Number.isInteger(saved.minorUnit) ? saved.minorUnit : 2;
@@ -302,6 +317,7 @@ export function initializeCatalogCommercialUI({
         catalogUrl: location.origin + location.pathname,
         orderReference: order.reference,
         customerName: customer.name,
+        paymentMethod: persistedPaymentMethod,
       });
       if (popup && !popup.closed) {
         popup.location.replace(whatsappUrl);
@@ -320,6 +336,9 @@ export function initializeCatalogCommercialUI({
       updateDeliveryGpsStatus("Podés ingresar la dirección manualmente o usar GPS.");
       renderOrderCart();
       setStatus("Solicitud " + order.reference + " registrada. " +
+        (paymentPreferenceChanged
+          ? "Conservamos la forma de pago que ya estaba guardada: " + (persistedPaymentMethod === "transfer" ? "transferencia" : "contraentrega") + ". "
+          : "") +
         (popup ? "Continuá en WhatsApp y enviá el mensaje para completar el contacto." : "Tocá “Continuar a WhatsApp” para enviar el mensaje."));
     } catch (error) {
       if (popup && !popup.closed) popup.close();

@@ -558,6 +558,7 @@ function renderDetail(order, reservation, delivery) {
     "Nombre: " + (customer.name || "No registrado"),
     "WhatsApp: " + (customer.phone || "No registrado"),
     "Correo: " + (customer.email || "No registrado"),
+    "Forma de pago preferida: " + (PAYMENT_METHOD_LABELS[order.paymentMethod] || "No indicada"),
     "Dirección: " + (customer.address || "Pendiente"),
     customer.note ? "Indicaciones: " + customer.note : "Indicaciones: Ninguna",
   ];
