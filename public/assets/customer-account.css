@@ -53,3 +53,148 @@
 .customer-account-order-item{align-items:flex-start}
 .customer-account-order-item small{display:block;color:var(--muted);font-size:11px;line-height:1.5;overflow-wrap:anywhere}
 .customer-account-receipt{padding-top:4px}
+
+
+/* MAISON JB — Dark Luxury brand palette.
+   Visual-only layer. The hero SVG and every .hero layout/art rule stay untouched. */
+body[data-storefront-campaign="none"]{
+  color-scheme:dark;
+  --paper:#111114;
+  --white:#1E1E1E;
+  --line:#493740;
+  --gold:#D4AF37;
+  --gold-contrast:#D4AF37;
+  --dark:#5A0D1C;
+  --ink:#F3EEE9;
+  --muted:#BDB2B7;
+}
+body[data-storefront-campaign="none"] .site-header,
+body[data-storefront-campaign="none"] .site-footer{
+  background:#5A0D1C;
+}
+body[data-storefront-campaign="none"] .main-nav,
+body[data-storefront-campaign="none"] .header-link{
+  color:#E7DDE0;
+}
+body[data-storefront-campaign="none"] .main-nav a:hover,
+body[data-storefront-campaign="none"] .header-link:hover{
+  color:#D4AF37;
+}
+body[data-storefront-campaign="none"] .brand b,
+body[data-storefront-campaign="none"] .product-category,
+body[data-storefront-campaign="none"] .text-link,
+body[data-storefront-campaign="none"] .password-toggle,
+body[data-storefront-campaign="none"] .contact-actions button,
+body[data-storefront-campaign="none"] .product-back-button{
+  color:#D4AF37;
+}
+body[data-storefront-campaign="none"] .brand-mark{
+  border-color:#A8893A;
+  color:#D4AF37;
+}
+body[data-storefront-campaign="none"] .catalog-section,
+body[data-storefront-campaign="none"] .product-detail-page{
+  color:#F3EEE9;
+}
+body[data-storefront-campaign="none"] .product-card,
+body[data-storefront-campaign="none"] .search-wrap,
+body[data-storefront-campaign="none"] .catalog-tools select,
+body[data-storefront-campaign="none"] .product-dialog,
+body[data-storefront-campaign="none"] .advisor-dialog,
+body[data-storefront-campaign="none"] .customer-account-dialog,
+body[data-storefront-campaign="none"] .advisor-form,
+body[data-storefront-campaign="none"] .pdf-export-panel{
+  background:#1E1E1E;
+  color:#F3EEE9;
+  border-color:#493740;
+}
+body[data-storefront-campaign="none"] .product-visual,
+body[data-storefront-campaign="none"] .product-visual img,
+body[data-storefront-campaign="none"] .product-visual.has-image,
+body[data-storefront-campaign="none"] .detail-gallery,
+body[data-storefront-campaign="none"] .detail-gallery img,
+body[data-storefront-campaign="none"] .detail-art,
+body[data-storefront-campaign="none"] .detail-gallery-main,
+body[data-storefront-campaign="none"] .detail-gallery-empty,
+body[data-storefront-campaign="none"] .related-product-image{
+  background:linear-gradient(145deg,#30242A 0%,#1E1E1E 58%,#111114 100%);
+}
+body[data-storefront-campaign="none"] .product-visual span,
+body[data-storefront-campaign="none"] .product-image-cover{
+  background:#30242A;
+  color:#D4AF37;
+  border:1px solid #A8893A;
+}
+body[data-storefront-campaign="none"] .about-section{
+  background:#30242A;
+  color:#F3EEE9;
+}
+body[data-storefront-campaign="none"] .about-section>p:last-child,
+body[data-storefront-campaign="none"] .product-info p,
+body[data-storefront-campaign="none"] .detail-attributes,
+body[data-storefront-campaign="none"] .footer-note{
+  color:#BDB2B7;
+}
+body[data-storefront-campaign="none"] .detail-attributes>div,
+body[data-storefront-campaign="none"] .product-detail-summary .detail-attributes>div,
+body[data-storefront-campaign="none"] .related-product-audience,
+body[data-storefront-campaign="none"] .public-catalog-url{
+  background:#30242A;
+  border-color:#493740;
+  color:#E7DDE0;
+}
+body[data-storefront-campaign="none"] :is(.button-dark,#open-order-dialog){
+  background:#5A0D1C;
+  border:1px solid #A8893A;
+  color:#F3EEE9;
+}
+body[data-storefront-campaign="none"] :is(.button-light,.customer-account-tabs button.is-active){
+  background:#D4AF37;
+  border:1px solid #D4AF37;
+  color:#111114;
+}
+body[data-storefront-campaign="none"] .button-outline{
+  background:transparent;
+  border:1px solid #A8893A;
+  color:#D4AF37;
+}
+body[data-storefront-campaign="none"] :is(.button-dark,.button-light,.button-outline,.customer-account-tabs button){
+  transition:background-color .18s ease,border-color .18s ease,color .18s ease,transform .18s ease;
+}
+body[data-storefront-campaign="none"] .button-dark:hover{
+  background:#30242A;
+  border-color:#D4AF37;
+  color:#D4AF37;
+}
+body[data-storefront-campaign="none"] .button-light:hover{
+  background:#A8893A;
+  border-color:#A8893A;
+  color:#111114;
+}
+body[data-storefront-campaign="none"] .button-outline:hover{
+  background:#30242A;
+  border-color:#D4AF37;
+  color:#D4AF37;
+}
+body[data-storefront-campaign="none"] :is(button,input,select,textarea,a):focus-visible{
+  outline:2px solid #D4AF37;
+  outline-offset:3px;
+}
+body[data-storefront-campaign="none"] :is(.catalog-tools select,.filter-select-wrap select,.order-customer-form input,.order-customer-form textarea,.customer-account-form input,.customer-review-form input,.customer-review-form select,.customer-review-form textarea,.pdf-export-controls select){
+  background:#1E1E1E;
+  color:#F3EEE9;
+  border-color:#493740;
+  color-scheme:dark;
+}
+body[data-storefront-campaign="none"] .product-detail-error{
+  background:#30242A;
+  border-color:#A34436;
+  color:#F3EEE9;
+}
+body[data-storefront-campaign="none"] .product-detail-error p{
+  color:#BDB2B7;
+}
+body[data-storefront-campaign="none"] ::selection{
+  background:#5A0D1C;
+  color:#F3EEE9;
+}
