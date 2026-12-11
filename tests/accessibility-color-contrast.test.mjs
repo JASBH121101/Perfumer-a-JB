@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 
 const css = await readFile(new URL("../public/assets/styles.css", import.meta.url), "utf8");
+const darkLuxuryCss = await readFile(new URL("../public/assets/maison-jb-dark-luxury.css", import.meta.url), "utf8");
 
 function variable(name) {
   const match = css.match(new RegExp("--" + name + ":(#[0-9a-fA-F]{6})"));
@@ -62,4 +63,14 @@ test("Final advisor boundary adapts to light and dark storefront surfaces", () =
   assert.match(followupBlock, /body\[data-storefront-template="luxury"\] \.advisor-fab\s*\{[^}]*border-color:#e4c98e/u);
   assert.ok(contrastRatio("#76552f", "#f6f2ec") >= 3);
   assert.ok(contrastRatio("#e4c98e", "#12100e") >= 3);
+});
+
+
+test("Dark Luxury foregrounds maintain WCAG AA contrast on approved dark surfaces", () => {
+  assert.ok(contrastRatio("#D4AF37", "#30242A") >= 4.5);
+  assert.ok(contrastRatio("#F3EEE9", "#5A0D1C") >= 4.5);
+  assert.ok(contrastRatio("#BDB2B7", "#1E1E1E") >= 4.5);
+  assert.ok(darkLuxuryCss.includes("--paper:#111114;"));
+  assert.ok(darkLuxuryCss.includes("--white:#1E1E1E;"));
+  assert.ok(darkLuxuryCss.includes("--gold:#D4AF37;"));
 });

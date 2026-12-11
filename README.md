@@ -1,3 +1,18 @@
+# CHECKPOINT — BLOQUE 1 MAISON JB DARK LUXURY — 2026-12-11 (UTC)
+
+**Estado:** Implementación terminada en la rama `feat/maison-jb-dark-luxury-block-1-20261211`, PR [#276](https://github.com/JASBH121101/Perfumer-a-JB/pull/276) abierto. Certificación pre-merge aprobada; pendiente merge y publicación de Pages.
+
+- Capa CSS final `public/assets/maison-jb-dark-luxury.css`, cargada después de las hojas anteriores para imponer una sola identidad Dark Luxury en catálogo y detalle.
+- Paleta permanente: burgundy `#5A0D1C`, gold `#D4AF37`, charcoal `#1E1E1E`, dark plum `#30242A`, night black `#111114` y aged gold `#A8893A`.
+- Superficies corregidas: buscador, disponibilidad, filtros, chips, tarjetas, etiquetas, estados de inventario, acción «Ver detalles», página de producto, galería, notas olfativas, atributos y productos relacionados. El texto de `PERFUME/FRAGANCIA` queda centrado vertical y horizontalmente.
+- Texto institucional aprobado: **«Fragancias que dejan huella. Esencias para cada ocasión.»** Metadatos SEO, Open Graph, Twitter y configuración de marca sincronizados.
+- **JB Expert QA pre-merge:** [run #3975](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48706777063) — SUCCESS; 37 pasos SUCCESS, 2 SKIPPED por condición (paso 32, auditoría adicional ya cubierta en preview local; paso 36, galería visual completa bajo demanda), cero fallos.
+- **Product Image Framing/PDF:** [run #1213](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48706777007) — SUCCESS.
+- Guardrails: no se modifican JS de negocio, pedidos, carrito, inventario, datos, APIs, seguridad, manifest, service worker, ni ciclo de vida PWA. Los Bloques 2 y 3 permanecen fuera de este PR.
+- **Pendiente:** integrar el checkpoint en el commit final del PR, repetir certificación sobre el HEAD actualizado, fusionar y verificar el deployment de producción.
+
+---
+
 ## CHECKPOINT — NAVEGACIÓN ADMIN Y FILTROS DINÁMICOS DEL CATÁLOGO — 2026-12-10 (UTC)
 
 **Estado:** Implementación en rama `feat/admin-drawer-dynamic-catalog-filters-20261210`; certificación pendiente.
