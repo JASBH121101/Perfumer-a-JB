@@ -1,3 +1,5 @@
+import { showStorefrontModal } from "./storefront-modal-scroll-lock.mjs?v=20261211-shared-modal-scroll-lock-v1";
+
 const SESSION_KEY = "jb-customer-session-v1";
 
 export function eligibleReviewOrders(orders) {
@@ -287,8 +289,11 @@ export function initializeCustomerAccountUI({ apiRoot, apiConfigured = true } = 
     button.addEventListener("click", () => switchTab(button.dataset.accountTab));
   }
   $("[data-account-close]").addEventListener("click", () => dialog.close());
+  dialog.addEventListener("click", event => {
+    if (event.target === dialog) dialog.close();
+  });
   openButton.addEventListener("click", async () => {
-    if (!dialog.open) dialog.showModal();
+    if (!dialog.open) showStorefrontModal(dialog);
     if (token) {
       try {
         await loadDashboard();

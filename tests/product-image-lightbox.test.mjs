@@ -2,6 +2,13 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { initializeProductImageLightbox } from "../public/assets/product-image-lightbox.mjs";
 
+class FakeClassList {
+  constructor() { this.values = new Set(); }
+  add(value) { this.values.add(value); }
+  remove(value) { this.values.delete(value); }
+  contains(value) { return this.values.has(value); }
+}
+
 class FakeElement {
   constructor(tagName) {
     this.tagName = tagName;
@@ -40,17 +47,36 @@ function setup() {
   const root = new FakeElement("div");
   root.contains = () => true;
   const created = [];
+  const restored = [];
+  const body = {
+    style: { position: "", top: "", left: "", right: "", width: "", overflow: "", paddingRight: "" },
+    classList: new FakeClassList(),
+    append(element) { this.child = element; },
+  };
+  const documentElement = {
+    style: { overflow: "" },
+    classList: new FakeClassList(),
+    clientWidth: 980,
+  };
+  const windowRef = {
+    scrollX: 0,
+    scrollY: 420,
+    innerWidth: 980,
+    getComputedStyle: () => ({ paddingRight: "0px" }),
+    scrollTo: (x, y) => restored.push([x, y]),
+  };
   const documentRef = {
     baseURI: "https://perfumeria-jb.pages.dev/",
-    body: { append(element) { this.child = element; } },
+    body,
+    documentElement,
     createElement(tag) {
       const item = new FakeElement(tag);
       created.push(item);
       return item;
     },
   };
-  const viewer = initializeProductImageLightbox({ root, documentRef });
-  return { root, documentRef, viewer, created };
+  const viewer = initializeProductImageLightbox({ root, documentRef, windowRef });
+  return { root, documentRef, body, documentElement, windowRef, restored, viewer, created };
 }
 function clickEvent(target) {
   return {
@@ -63,7 +89,7 @@ function clickEvent(target) {
 }
 
 test("opens the selected product photo in a modal viewer without triggering product navigation", () => {
-  const { root, viewer } = setup();
+  const { root, body, documentElement, restored, viewer } = setup();
   const trigger = new FakeElement("button");
   trigger.dataset.imagePreview = "https://assets.example.test/santal.webp";
   trigger.dataset.imageAlt = "Santal 33";
@@ -71,14 +97,20 @@ test("opens the selected product photo in a modal viewer without triggering prod
   const dispatched = root.dispatch("click", event);
 
   assert.equal(viewer.dialog.open, true);
+  assert.equal(body.style.position, "fixed");
+  assert.equal(documentElement.style.overflow, "hidden");
+  assert.deepEqual(restored, []);
   assert.equal(viewer.image.src, "https://assets.example.test/santal.webp");
   assert.equal(viewer.image.alt, "Santal 33");
   assert.equal(dispatched.defaultPrevented, true);
   assert.equal(dispatched.propagationStopped, true);
+  viewer.close();
+  assert.equal(body.style.position, "");
+  assert.deepEqual(restored, [[0, 420]]);
 });
 
 test("closes the viewer and releases the image reference", () => {
-  const { root, viewer } = setup();
+  const { root, body, documentElement, restored, viewer } = setup();
   const trigger = new FakeElement("button");
   trigger.dataset.imagePreview = "https://assets.example.test/divine.webp";
   root.dispatch("click", clickEvent(trigger));
@@ -86,6 +118,9 @@ test("closes the viewer and releases the image reference", () => {
   assert.equal(viewer.dialog.open, false);
   assert.equal(viewer.image.src, "");
   assert.equal(viewer.image.alt, "");
+  assert.equal(body.style.position, "");
+  assert.equal(documentElement.style.overflow, "");
+  assert.deepEqual(restored, [[0, 420]]);
 });
 
 test("rejects unsafe or malformed image URLs", () => {
@@ -95,11 +130,20 @@ test("rejects unsafe or malformed image URLs", () => {
   assert.equal(viewer.dialog.open, false);
 });
 
-test("destroy detaches listeners and removes the dialog", () => {
-  const { viewer, root } = setup();
+test("destroy closes an open viewer, releases the background and removes listeners", () => {
+  const { viewer, root, body, documentElement, restored } = setup();
+  const trigger = new FakeElement("button");
+  trigger.dataset.imagePreview = "https://assets.example.test/divine.webp";
+  root.dispatch("click", clickEvent(trigger));
   const handlerCount = (root.listeners.get("click") || []).length;
   assert.equal(handlerCount, 1);
+  assert.equal(body.style.position, "fixed");
   viewer.destroy();
   assert.equal((root.listeners.get("click") || []).length, 0);
   assert.equal(viewer.dialog.removed, true);
+  assert.equal(viewer.dialog.open, false);
+  assert.equal(viewer.image.src, "");
+  assert.equal(body.style.position, "");
+  assert.equal(documentElement.style.overflow, "");
+  assert.deepEqual(restored, [[0, 420]]);
 });

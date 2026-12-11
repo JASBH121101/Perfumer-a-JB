@@ -1,8 +1,11 @@
+import { closeStorefrontModal, showStorefrontModal } from "./storefront-modal-scroll-lock.mjs?v=20261211-shared-modal-scroll-lock-v1";
+
 const IMAGE_TRIGGER = "[data-image-preview]";
 
 export function initializeProductImageLightbox({
   root,
   documentRef = globalThis.document,
+  windowRef = globalThis.window,
 } = {}) {
   if (!root?.addEventListener || !documentRef?.createElement || !documentRef?.body) {
     return { open: () => false, close: () => false, destroy: () => {} };
@@ -34,8 +37,7 @@ export function initializeProductImageLightbox({
   };
 
   const close = () => {
-    if (typeof dialog.close === "function" && dialog.open) dialog.close();
-    else dialog.removeAttribute("open");
+    closeStorefrontModal(dialog);
     clearImage();
     return true;
   };
@@ -53,10 +55,7 @@ export function initializeProductImageLightbox({
 
     image.src = url.href;
     image.alt = String(alt ?? "").trim().slice(0, 200);
-    if (!dialog.open) {
-      if (typeof dialog.showModal === "function") dialog.showModal();
-      else dialog.setAttribute("open", "");
-    }
+    if (!dialog.open) showStorefrontModal(dialog, { documentRef, windowRef });
     return true;
   };
 
@@ -86,6 +85,7 @@ export function initializeProductImageLightbox({
     open,
     close,
     destroy() {
+      close();
       root.removeEventListener?.("click", onRootClick);
       dialog.removeEventListener?.("click", onDialogClick);
       dialog.removeEventListener?.("close", clearImage);

@@ -1,0 +1,66 @@
+/* Unified background scroll lock and touch containment for public MAISON JB modals. */
+html.storefront-modal-open,
+body.storefront-modal-open{
+  overflow:hidden!important;
+}
+body.storefront-modal-open{
+  overscroll-behavior:none;
+}
+
+:is(.customer-account-dialog,.order-dialog,.advisor-dialog,.product-image-lightbox){
+  overscroll-behavior:contain;
+  overscroll-behavior-y:contain;
+}
+
+:is(.customer-account-dialog,.order-dialog,.advisor-dialog){
+  -webkit-overflow-scrolling:touch;
+  touch-action:pan-y;
+}
+
+.customer-account-dialog{
+  max-height:min(90dvh,calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 16px));
+  overflow:hidden;
+}
+.customer-account-shell{
+  max-height:min(90dvh,calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 16px));
+  overflow-x:hidden;
+  overflow-y:auto;
+  overscroll-behavior-y:contain;
+  -webkit-overflow-scrolling:touch;
+  touch-action:pan-y;
+}
+
+.order-dialog{
+  max-height:min(90dvh,calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 16px));
+  overflow-x:hidden;
+  overflow-y:auto;
+  overscroll-behavior-y:contain;
+  -webkit-overflow-scrolling:touch;
+}
+.order-dialog-inner,
+.order-cart-items{
+  overscroll-behavior-y:contain;
+}
+
+.advisor-dialog{
+  max-height:min(90dvh,calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 16px));
+  overflow-x:hidden;
+  overflow-y:auto;
+  overscroll-behavior-y:contain;
+  -webkit-overflow-scrolling:touch;
+}
+.advisor-dialog-inner,
+.advisor-results{
+  overscroll-behavior-y:contain;
+}
+
+.product-image-lightbox{
+  overscroll-behavior:contain;
+  overscroll-behavior-y:contain;
+}
+
+@media(prefers-reduced-motion:reduce){
+  :is(.customer-account-dialog,.order-dialog,.advisor-dialog){
+    scroll-behavior:auto;
+  }
+}

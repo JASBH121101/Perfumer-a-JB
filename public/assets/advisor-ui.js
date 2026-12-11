@@ -1,3 +1,5 @@
+import { showStorefrontModal } from "./storefront-modal-scroll-lock.mjs?v=20261211-shared-modal-scroll-lock-v1";
+
 let dependencies = null;
 let initialized = false;
 
@@ -94,7 +96,7 @@ async function submitFragranceAdvisor(event) {
 export function openAdvisorDialog() {
   const dialog = $("#advisor-dialog");
   if (!dialog) return;
-  if (!dialog.open) dialog.showModal();
+  if (!dialog.open) showStorefrontModal(dialog);
   $("#advisor-message")?.focus({ preventScroll: true });
 }
 
