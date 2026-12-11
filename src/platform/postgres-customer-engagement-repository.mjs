@@ -17,20 +17,24 @@ export class PostgresCustomerEngagementRepository{
   const orders=await this.all("SELECT po.id,po.status,po.currency_code,po.total_minor,po.created_at,po.delivery_address FROM public_orders po WHERE ((?<>'' AND po.customer_phone=?) OR (?<>'' AND lower(po.customer_email)=lower(?))) ORDER BY po.created_at DESC LIMIT ?",[c.phone??"",c.phone??"",c.email??"",c.email??"",Math.max(1,Math.min(100,Number(limit)||50))]);
   if(!orders.length)return[];
   const ids=orders.map(x=>String(x.id)),marks=ids.map(()=>"?").join(",");
-  const [items,payments,deliveries]=await Promise.all([
+  const [items,payments,deliveries,events]=await Promise.all([
    this.all("SELECT order_id,product_name_snapshot,quantity,unit_price_minor,line_total_minor,currency_code FROM public_order_items WHERE order_id IN ("+marks+") ORDER BY created_at,id",ids),
    this.all("SELECT order_id,receipt_reference,amount_minor,currency_code,payment_method,external_reference,received_at,status,void_reason FROM public_order_payments WHERE order_id IN ("+marks+") ORDER BY received_at,id",ids),
    this.all("SELECT order_id,status,delivery_method,quoted_fee_minor FROM order_deliveries WHERE order_id IN ("+marks+")",ids),
+   this.all("SELECT order_id,sequence,from_status,to_status,reason,created_at FROM public_order_events WHERE order_id IN ("+marks+") ORDER BY order_id,sequence",ids),
   ]);
-  const itemMap=new Map(),paymentMap=new Map(),deliveryMap=new Map();
+  const itemMap=new Map(),paymentMap=new Map(),deliveryMap=new Map(),eventMap=new Map();
   for(const row of items){const key=String(row.order_id);if(!itemMap.has(key))itemMap.set(key,[]);itemMap.get(key).push({name:String(row.product_name_snapshot),quantity:Number(row.quantity),unitPriceMinor:Number(row.unit_price_minor),lineTotalMinor:Number(row.line_total_minor),currencyCode:String(row.currency_code)});}
   for(const row of payments){const key=String(row.order_id);if(!paymentMap.has(key))paymentMap.set(key,[]);paymentMap.get(key).push({receiptReference:String(row.receipt_reference),amountMinor:Number(row.amount_minor),currencyCode:String(row.currency_code),paymentMethod:String(row.payment_method),externalReference:String(row.external_reference??""),receivedAt:date(row.received_at),status:String(row.status),voidReason:String(row.void_reason??"")});}
   for(const row of deliveries)deliveryMap.set(String(row.order_id),{status:String(row.status),method:String(row.delivery_method),feeMinor:Number(row.quoted_fee_minor??0)});
+  for(const row of events){const key=String(row.order_id);if(!eventMap.has(key))eventMap.set(key,[]);eventMap.get(key).push({sequence:Number(row.sequence),fromStatus:row.from_status??null,toStatus:String(row.to_status),reason:String(row.reason??""),createdAt:date(row.created_at)});}
   return orders.map(x=>{
    const id=String(x.id),receiptList=paymentMap.get(id)??[],delivery=deliveryMap.get(id)??null;
    const subtotalMinor=Number(x.total_minor),deliveryFeeMinor=Number(delivery?.feeMinor??0),totalDueMinor=subtotalMinor+deliveryFeeMinor;
    const paidMinor=receiptList.filter(p=>p.status==="received").reduce((sum,p)=>sum+p.amountMinor,0);
-   return{id,status:String(x.status),currencyCode:String(x.currency_code),subtotalMinor,deliveryFeeMinor,totalMinor:totalDueMinor,paidMinor,balanceMinor:Math.max(0,totalDueMinor-paidMinor),deliveryAddress:String(x.delivery_address??""),delivery,items:itemMap.get(id)??[],receipts:receiptList,createdAt:date(x.created_at)};
+   const balanceMinor=Math.max(0,totalDueMinor-paidMinor);
+   const paymentStatus=paidMinor>0&&balanceMinor===0?"paid":paidMinor>0?"partial":"pending";
+   return{id,status:String(x.status),paymentStatus,currencyCode:String(x.currency_code),subtotalMinor,deliveryFeeMinor,totalMinor:totalDueMinor,paidMinor,balanceMinor,deliveryAddress:String(x.delivery_address??""),delivery,items:itemMap.get(id)??[],receipts:receiptList,statusEvents:eventMap.get(id)??[],createdAt:date(x.created_at)};
   });
  }
  async listFavorites(customerId){const r=await this.all(`SELECT f.product_id,f.created_at,p.name,p.slug,p.description,p.images_json FROM customer_favorites f JOIN products p ON p.id=f.product_id WHERE f.customer_id=? AND p.status='published' ORDER BY f.created_at DESC`,[customerId]);return r.map(x=>({productId:String(x.product_id),createdAt:date(x.created_at),name:String(x.name),slug:String(x.slug),description:String(x.description??""),images:(()=>{try{return JSON.parse(x.images_json??"[]");}catch{return[];}})()}));}
