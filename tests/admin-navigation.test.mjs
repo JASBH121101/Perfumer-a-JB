@@ -104,7 +104,7 @@ test("Admin mobile navigation exposes a named drawer trigger and close control",
 
 test("Selecting a module closes the drawer without overriding destination focus", () => {
   const start = navigationScript.indexOf('navigation.addEventListener("click", event => {');
-  const end = navigationScript.indexOf("\\n  });", start);
+  const end = navigationScript.indexOf("const syncDrawerViewport", start);
   assert.ok(start >= 0 && end > start, "Navigation must register its module-selection close handler");
   const clickHandler = navigationScript.slice(start, end);
   assert.ok(clickHandler.includes("closeDrawer();"));
