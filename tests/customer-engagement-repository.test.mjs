@@ -102,7 +102,7 @@ test("customer order history includes ordered status events and a separate payme
   assert.equal(orders[0].paidMinor, 50000);
   assert.equal(orders[0].balanceMinor, 75000);
   assert.deepEqual(orders[0].statusEvents.map(event => event.toStatus), ["received", "preparing"]);
-  assert.equal(orders[0].statusEvents[1].reason, "Preparación autorizada");
+  assert.equal("reason" in orders[0].statusEvents[1], false);
 });
 
 test("customer order account exposes only published delivery events, never internal notes", async () => {
