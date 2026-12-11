@@ -30,6 +30,17 @@ export function customerOrderDateLabel(value) {
   return new Intl.DateTimeFormat("es-NI", { dateStyle: "medium", timeStyle: "short", timeZone: "America/Managua" }).format(parsed);
 }
 
+export function customerDeliveryStatusLabel(status) {
+  const labels = {
+    quoted: "Cotización preparada", assigned: "Operador asignado",
+    preparing: "Preparando tu entrega", dispatched: "En camino",
+    attempt_failed: "Intento de entrega no completado",
+    return_pending: "Retorno en proceso", delivered: "Entrega completada",
+    returned: "Producto devuelto", cancelled: "Entrega cancelada",
+  };
+  return labels[String(status ?? "").toLowerCase()] || "Entrega por coordinar";
+}
+
 export function customerPaymentMethodLabel(method) {
   const labels = { transfer: "Transferencia", cash_on_delivery: "Contraentrega", cash: "Efectivo" };
   return labels[String(method ?? "").toLowerCase()] || "Otro método";
@@ -205,7 +216,16 @@ export function initializeCustomerAccountUI({ apiRoot, apiConfigured = true } = 
       if (Array.isArray(order.items) && order.items.length) {
         copy.append(makeElement("small", "", order.items.map(entry => Number(entry.quantity) + " × " + String(entry.name || "Producto")).join(" · ")));
       }
-      if (order.delivery) copy.append(makeElement("small", "", "Entrega: " + String(order.delivery.status || "En coordinación")));
+      if (order.delivery) {
+        copy.append(makeElement("small", "customer-account-delivery-state", "Entrega: " + customerDeliveryStatusLabel(order.delivery.status)));
+        if (order.delivery.carrier) copy.append(makeElement("small", "", "Operador: " + String(order.delivery.carrier)));
+        if (order.delivery.trackingReference) copy.append(makeElement("small", "customer-account-tracking", "Código de seguimiento: " + String(order.delivery.trackingReference)));
+        for (const event of Array.isArray(order.delivery.events) ? order.delivery.events : []) {
+          const detail = makeElement("small", "customer-account-delivery-event",
+            customerDeliveryStatusLabel(event.status) + (event.message ? " · " + String(event.message) : "") + " · " + customerOrderDateLabel(event.createdAt));
+          copy.append(detail);
+        }
+      }
       copy.append(makeElement("small", "customer-account-payment-status", "Estado del pago: " + customerPaymentStatusLabel(order.paymentStatus)));
       copy.append(makeElement("small", "", "Recibido: " + String(order.currencyCode || "") + " " +
         (Number(order.paidMinor || 0) / 100).toLocaleString("es-NI", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) +
