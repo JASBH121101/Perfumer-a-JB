@@ -767,6 +767,18 @@ try{
   await page.locator("#add-credit-payment-line").click();
   await page.locator("#credit-payment-rows [data-credit-payment-amount]").nth(1).fill("40");
   await page.locator("#credit-payment-rows [data-credit-payment-method]").nth(1).selectOption("transfer");
+  const creditPaymentToday=new Date();
+  const creditPaymentDate=[String(creditPaymentToday.getDate()).padStart(2,"0"),String(creditPaymentToday.getMonth()+1).padStart(2,"0"),String(creditPaymentToday.getFullYear())].join("/");
+  await fillDateSegments(paymentDialog,"#credit-payment-date",creditPaymentDate);
+  const creditPaymentFormState=await page.locator("#credit-payment-form").evaluate(form=>({
+    valid:form.checkValidity(),
+    date:document.querySelector("#credit-payment-date")?.value,
+    submitDisabled:document.querySelector("#credit-payment-submit")?.disabled,
+    amounts:[...document.querySelectorAll("#credit-payment-rows [data-credit-payment-amount]")].map(field=>field.value),
+    total:document.querySelector("#credit-payment-total")?.textContent
+  }));
+  assert.equal(creditPaymentFormState.valid,true,"Split credit installment form must be valid before review: "+JSON.stringify(creditPaymentFormState));
+  assert.equal(creditPaymentFormState.submitDisabled,false,"Split credit installment must be within the outstanding balance: "+JSON.stringify(creditPaymentFormState));
   await page.locator("#credit-payment-form button[type=submit]").click();
   await confirmAdminRecordReview("QA Credit Customer");
   await page.waitForFunction(()=>document.querySelector("#credit-payment-message")?.textContent.includes("Abono registrado"));
