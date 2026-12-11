@@ -30,7 +30,6 @@ export function initializeCatalogCommercialUI({
   getAvailabilityPresentation,
   buildProductUrl,
   createOrder = null,
-  onProductAdded = () => {},
 } = {}) {
   let publicContacts = [];
   let orderCart = readSavedCart();
@@ -148,7 +147,8 @@ export function initializeCatalogCommercialUI({
       return '<article class="order-cart-row">' +
         '<div class="order-cart-copy"><strong>' + escapeHtml(item.name) + '</strong>' +
         '<span>' + escapeHtml(item.price) + ' · ' + escapeHtml(availability.label) + '</span>' +
-        (Number.isSafeInteger(item.availableQuantity) ? '<span class="order-cart-stock">Disponibles: ' + item.availableQuantity + ' ' + (item.availableQuantity === 1 ? 'unidad' : 'unidades') + '</span>' : '') + '</div>' +
+        (Number.isSafeInteger(item.availableQuantity) ? '<span class="order-cart-stock">Disponibles: ' + item.availableQuantity + ' ' + (item.availableQuantity === 1 ? 'unidad' : 'unidades') + '</span>' : '') +
+        (availability.key === "on-order" ? '<span class="order-cart-stock-note">Bajo pedido: existencias inmediatas no aplican; confirmaremos disponibilidad.</span>' : '') + '</div>' +
         '<label class="order-cart-quantity">Cantidad<input type="number" min="1" max="' + (item.maxQuantity ?? 20) + '" step="1" inputmode="numeric" value="' + item.quantity + '" data-order-quantity="' + escapeHtml(item.slug) + '"></label>' +
         '<button class="order-cart-remove" type="button" data-remove-order-item="' + escapeHtml(item.slug) + '">Quitar</button>' +
         '</article>';
@@ -306,8 +306,8 @@ export function initializeCatalogCommercialUI({
     window.dispatchEvent(new CustomEvent("jb:analytics-track", {
       detail: { type: "cart_add", productId: product.id || null },
     }));
-    const productPage = $("#product-page");
-    if (productPage && !productPage.hidden) onProductAdded();
+    // Keep the current product detail mounted behind the order dialog.
+    // Closing the dialog returns the customer to the same product context.
     openOrderDialog();
     setStatus(name + " se agregó a tu pedido.");
     return true;
