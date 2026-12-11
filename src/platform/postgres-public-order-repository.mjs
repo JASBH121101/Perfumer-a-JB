@@ -78,6 +78,12 @@ export class PostgresPublicOrderRepository {
     if (idempotencyKey.length < 16 || idempotencyKey.length > 128) throw new TypeError("Idempotency key must contain between 16 and 128 characters");
     const currencyCode = String(input.currencyCode ?? "").trim().toUpperCase();
     if (!/^[A-Z]{3}$/u.test(currencyCode)) throw new TypeError("Currency code must be a three-letter code");
+    const paymentMethod = input.paymentMethod == null || input.paymentMethod === ""
+      ? null
+      : String(input.paymentMethod).trim().toLowerCase();
+    if (paymentMethod !== null && !["transfer", "cash_on_delivery"].includes(paymentMethod)) {
+      throw new TypeError("Public orders accept only transfer or cash on delivery as a payment preference");
+    }
     const customer = normalizePublicOrderCustomer(input.customer);
     if (!Array.isArray(input.items) || input.items.length < 1 || input.items.length > 20) {
       throw new TypeError("A public order must contain between 1 and 20 different products");
@@ -169,9 +175,9 @@ export class PostgresPublicOrderRepository {
     const createdAt = aggregate.createdAt;
     const statements = [
       makeStatement(this.db,
-        "INSERT INTO public_orders (id, idempotency_key, status, currency_code, subtotal_minor, total_minor, created_at, updated_at, customer_name, customer_phone, customer_email, delivery_address, customer_note) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (idempotency_key) DO NOTHING RETURNING id",
+        "INSERT INTO public_orders (id, idempotency_key, status, currency_code, subtotal_minor, total_minor, created_at, updated_at, customer_name, customer_phone, customer_email, delivery_address, customer_note, payment_method) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (idempotency_key) DO NOTHING RETURNING id",
         [aggregate.id, aggregate.idempotencyKey, aggregate.status, aggregate.currencyCode, aggregate.subtotalMinor, aggregate.totalMinor,
-          createdAt, createdAt, customer.name, customer.phone, customer.email, customer.address, customer.note]),
+          createdAt, createdAt, customer.name, customer.phone, customer.email, customer.address, customer.note, paymentMethod]),
       ...aggregate.items.map(item => makeStatement(this.db,
         "INSERT INTO public_order_items (id, order_id, product_id, product_name_snapshot, category_id_snapshot, sku_snapshot, quantity, currency_code, unit_price_minor, line_total_minor, created_at) SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM public_orders WHERE id = ? AND idempotency_key = ?)",
         [item.id, aggregate.id, item.productId, item.productName, item.categoryId, item.sku, item.quantity, item.currencyCode,
@@ -211,7 +217,7 @@ export class PostgresPublicOrderRepository {
       throw new TypeError("Unknown public order status");
     }
     const values = [];
-    let sql = "SELECT o.id, o.status, o.currency_code, COALESCE(c.minor_unit, 2) AS minor_unit, o.total_minor, o.created_at, o.updated_at, o.customer_name, o.customer_phone, " +
+    let sql = "SELECT o.id, o.status, o.currency_code, o.payment_method, COALESCE(c.minor_unit, 2) AS minor_unit, o.total_minor, o.created_at, o.updated_at, o.customer_name, o.customer_phone, " +
       "(SELECT COUNT(*) FROM public_order_items i WHERE i.order_id = o.id) AS item_count, " +
       "(SELECT COALESCE(SUM(i.quantity), 0) FROM public_order_items i WHERE i.order_id = o.id) AS unit_count " +
       "FROM public_orders o LEFT JOIN currencies c ON c.code = o.currency_code";
@@ -227,6 +233,7 @@ export class PostgresPublicOrderRepository {
       reference: orderReference(row.id),
       status: row.status,
       currencyCode: row.currency_code,
+      paymentMethod: row.payment_method ?? null,
       minorUnit: Number(row.minor_unit ?? 2),
       totalMinor: Number(row.total_minor),
       itemCount: Number(row.item_count),
@@ -275,7 +282,7 @@ export class PostgresPublicOrderRepository {
     const id = String(orderId ?? "").trim();
     if (!id || id.length > 128) throw new TypeError("Order id is required");
     const row = await this.queryFirst(
-      "SELECT o.id, o.idempotency_key, o.status, o.currency_code, COALESCE(c.minor_unit, 2) AS minor_unit, o.subtotal_minor, o.total_minor, o.created_at, o.updated_at, o.customer_name, o.customer_phone, o.customer_email, o.delivery_address, o.customer_note FROM public_orders o LEFT JOIN currencies c ON c.code = o.currency_code WHERE o.id = ?",
+      "SELECT o.id, o.idempotency_key, o.status, o.currency_code, o.payment_method, COALESCE(c.minor_unit, 2) AS minor_unit, o.subtotal_minor, o.total_minor, o.created_at, o.updated_at, o.customer_name, o.customer_phone, o.customer_email, o.delivery_address, o.customer_note FROM public_orders o LEFT JOIN currencies c ON c.code = o.currency_code WHERE o.id = ?",
       [id],
     );
     if (!row) return null;
@@ -289,6 +296,7 @@ export class PostgresPublicOrderRepository {
       idempotencyKey: row.idempotency_key,
       status: row.status,
       currencyCode: row.currency_code,
+      paymentMethod: row.payment_method ?? null,
       minorUnit: Number(row.minor_unit ?? 2),
       subtotalMinor: Number(row.subtotal_minor),
       totalMinor: Number(row.total_minor),
