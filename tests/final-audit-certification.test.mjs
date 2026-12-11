@@ -16,7 +16,7 @@ test("Final storefront fixes are loaded through versioned assets", () => {
   assert.match(storefrontHtml, /styles\.css\?v=\d{8}-[a-z0-9-]+/u);
   assert.match(storefrontHtml, /store\.js\?v=20261211-customer-order-tracking-v2/u);
   assert.match(storefrontHtml, /maison-jb-dark-luxury\.css\?v=20261211-gps-stock-contrast-v1/u);
-  assert.match(storefrontHtml, /storefront-modal-scroll-lock\.css\?v=20261211-shared-modal-scroll-lock-v3/u);
+  assert.match(storefrontHtml, /storefront-modal-scroll-lock\.css\?v=20261211-keyboard-viewport-v1/u);
 });
 
 test("Final Admin stylesheet and PWA shell versions are aligned", () => {
