@@ -24,3 +24,9 @@ test("customer account translates order and payment states into separate custome
   assert.equal(customerPaymentStatusLabel("pending"), "Pendiente de registro");
   assert.equal(customerPaymentMethodLabel("cash_on_delivery"), "Contraentrega");
 });
+
+test("customer account translates customer-visible delivery statuses", async () => {
+  const { customerDeliveryStatusLabel } = await import("../public/assets/customer-account-ui.mjs");
+  assert.equal(customerDeliveryStatusLabel("dispatched"), "En camino");
+  assert.equal(customerDeliveryStatusLabel("attempt_failed"), "Intento de entrega no completado");
+});
