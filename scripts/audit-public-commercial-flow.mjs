@@ -531,11 +531,11 @@ try {
     document.querySelector("#product-grid")?.append(trigger);
     trigger.click();
   });
-  await page.locator(".product-image-lightbox[open]").waitFor({ state: "visible", timeout: 5000 });
-  await verifyModalBackgroundLock(".product-image-lightbox", "Product image viewer");
+  await page.locator(".product-image-lightbox:first-of-type[open]").waitFor({ state: "visible", timeout: 5000 });
+  await verifyModalBackgroundLock(".product-image-lightbox:first-of-type", "Product image viewer");
   await page.keyboard.press("Escape");
-  await page.locator(".product-image-lightbox").waitFor({ state: "hidden", timeout: 5000 });
-  await verifyModalScrollRestored(".product-image-lightbox", "Product image viewer Escape close");
+  await page.locator(".product-image-lightbox:first-of-type").waitFor({ state: "hidden", timeout: 5000 });
+  await verifyModalScrollRestored(".product-image-lightbox:first-of-type", "Product image viewer Escape close");
   await page.locator('[data-modal-qa-trigger="true"]').evaluate(button => button.remove());
   reports.measurements.modalBackgroundScrollRestored = true;
 
