@@ -524,7 +524,7 @@ try{
   await page.locator("#add-sale-item").click();
   assert.match(await page.locator("#sale-cart-total").innerText(),/1,200|1200/u,"Duo discount must reduce the two-unit order by C$100");
   await page.locator("#sale-form button[type=submit]").click();
-  await confirmAdminRecordReview("Amber");
+  await confirmAdminRecordReview("QA Perfume CRUD Edited");
   await page.waitForFunction(()=>document.querySelector("#sale-message")?.textContent.includes("Venta registrada y pagada correctamente"));
   await openOperationView("sales","history");
   await page.waitForFunction(()=>document.querySelector("#sales-table")?.textContent.includes("QA Perfume CRUD Edited"));
