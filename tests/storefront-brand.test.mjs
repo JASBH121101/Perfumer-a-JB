@@ -6,12 +6,12 @@ import {
   applyStorefrontBrand,
 } from "../public/assets/storefront-brand.mjs";
 
-test("brand defaults use the MAISON JB identity for a category-neutral storefront", () => {
+test("brand defaults position MAISON JB as a fragrance house", () => {
   const brand = normalizeStorefrontBrand();
   assert.equal(brand.name, "MAISON JB");
   assert.equal(brand.shortName, "MAISON JB");
   assert.equal(brand.tagline, "Tu estilo, tu esencia.");
-  assert.equal(brand.catalogTitle, "Catálogo");
+  assert.equal(brand.catalogTitle, "Catálogo");\n  assert.equal(brand.description, "Perfumería MAISON JB: fragancias que dejan huella. Esencias para cada ocasión. Consultá disponibilidad y recibí atención personalizada.");\n  assert.equal(brand.aboutDescription, "Fragancias que dejan huella. Esencias para cada ocasión.");
   assert.equal(brand.logoPath, "./assets/logo-jb-mark.svg");
 });
 
@@ -44,4 +44,10 @@ test("empty commercial name falls back to the approved MAISON JB identity", () =
   const brand = normalizeStorefrontBrand({ name: "" });
   assert.equal(brand.name, "MAISON JB");
   assert.equal(brand.shortName, "MAISON JB");
+});
+
+\ntest("source and public storefront brand defaults stay synchronized", () => {
+  const source = readFileSync(new URL("../src/domain/storefront-brand.mjs", import.meta.url), "utf8");
+  const published = readFileSync(new URL("../public/assets/storefront-brand.mjs", import.meta.url), "utf8");
+  assert.equal(source, published);
 });
