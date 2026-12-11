@@ -14,7 +14,8 @@ const [css, storefrontHtml, storeScript, productDetailPageScript, adminHtml, wor
 
 test("Final storefront fixes are loaded through versioned assets", () => {
   assert.match(storefrontHtml, /styles\.css\?v=\d{8}-[a-z0-9-]+/u);
-  assert.match(storefrontHtml, /store\.js\?v=20261211-public-stock-v1/u);
+  assert.match(storefrontHtml, /store\.js\?v=20261211-gps-location-v1/u);
+  assert.match(storefrontHtml, /maison-jb-dark-luxury\.css\?v=20261211-gps-stock-contrast-v1/u);
   assert.match(storefrontHtml, /storefront-modal-scroll-lock\.css\?v=20261211-shared-modal-scroll-lock-v3/u);
 });
 
