@@ -8,6 +8,33 @@ export function eligibleReviewOrders(orders) {
   );
 }
 
+export function customerOrderStatusLabel(status) {
+  const labels = {
+    received: "Solicitud recibida", reviewing: "En revisión",
+    awaiting_customer_acceptance: "Pendiente de tu confirmación",
+    accepted: "Pedido confirmado", preparing: "En preparación",
+    in_transit: "En camino", delivered: "Entregado",
+    completed: "Completado", cancelled: "Cancelado", rejected: "No aceptado",
+  };
+  return labels[String(status ?? "").toLowerCase()] || "Estado por confirmar";
+}
+
+export function customerPaymentStatusLabel(status) {
+  const labels = { paid: "Pago confirmado", partial: "Abono recibido · saldo pendiente", pending: "Pendiente de registro" };
+  return labels[String(status ?? "").toLowerCase()] || "Estado de pago por confirmar";
+}
+
+export function customerOrderDateLabel(value) {
+  const parsed = new Date(value);
+  if (!Number.isFinite(parsed.getTime())) return "Fecha no disponible";
+  return new Intl.DateTimeFormat("es-NI", { dateStyle: "medium", timeStyle: "short", timeZone: "America/Managua" }).format(parsed);
+}
+
+export function customerPaymentMethodLabel(method) {
+  const labels = { transfer: "Transferencia", cash_on_delivery: "Contraentrega", cash: "Efectivo" };
+  return labels[String(method ?? "").toLowerCase()] || "Otro método";
+}
+
 function makeElement(tag, className, text) {
   const element = document.createElement(tag);
   if (className) element.className = className;
@@ -171,24 +198,39 @@ export function initializeCustomerAccountUI({ apiRoot, apiConfigured = true } = 
       const amount = (Number(order.totalMinor || 0) / 100).toLocaleString("es-NI", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
       copy.append(
         makeElement("strong", "", "Pedido " + order.id),
-        makeElement("span", "", String(order.status || "Registrado") + " · " + String(order.currencyCode || "") + " " + amount),
+        makeElement("span", "customer-account-order-state", customerOrderStatusLabel(order.status)),
+        makeElement("small", "customer-account-muted", "Creado: " + customerOrderDateLabel(order.createdAt)),
+        makeElement("small", "", "Total: " + String(order.currencyCode || "") + " " + amount),
       );
       if (Array.isArray(order.items) && order.items.length) {
         copy.append(makeElement("small", "", order.items.map(entry => Number(entry.quantity) + " × " + String(entry.name || "Producto")).join(" · ")));
       }
-      if (order.delivery) {
-        copy.append(makeElement("small", "", "Entrega: " + String(order.delivery.status || "En coordinación")));
-      }
-      copy.append(makeElement("small", "", "Pagado: " + String(order.currencyCode || "") + " " +
+      if (order.delivery) copy.append(makeElement("small", "", "Entrega: " + String(order.delivery.status || "En coordinación")));
+      copy.append(makeElement("small", "customer-account-payment-status", "Estado del pago: " + customerPaymentStatusLabel(order.paymentStatus)));
+      copy.append(makeElement("small", "", "Recibido: " + String(order.currencyCode || "") + " " +
         (Number(order.paidMinor || 0) / 100).toLocaleString("es-NI", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) +
-        " · Saldo: " + String(order.currencyCode || "") + " " +
+        " · Saldo pendiente: " + String(order.currencyCode || "") + " " +
         (Number(order.balanceMinor || 0) / 100).toLocaleString("es-NI", { minimumFractionDigits: 2, maximumFractionDigits: 2 })));
       for (const receipt of Array.isArray(order.receipts) ? order.receipts : []) {
-        const receiptLabel = receipt.status === "received" ? "Comprobante " : "Comprobante anulado ";
+        const receiptLabel = receipt.status === "received" ? "Pago registrado " : "Pago anulado ";
         copy.append(makeElement("small", "customer-account-receipt", receiptLabel + String(receipt.receiptReference || "") +
-          " · " + String(receipt.paymentMethod || "") + " · " + String(receipt.currencyCode || "") + " " +
+          " · " + customerPaymentMethodLabel(receipt.paymentMethod) + " · " + String(receipt.currencyCode || "") + " " +
           (Number(receipt.amountMinor || 0) / 100).toLocaleString("es-NI", { minimumFractionDigits: 2, maximumFractionDigits: 2 })));
       }
+      const timeline = makeElement("ol", "customer-account-order-timeline");
+      const events = Array.isArray(order.statusEvents) && order.statusEvents.length
+        ? order.statusEvents
+        : [{ toStatus: order.status, createdAt: order.createdAt, reason: "" }];
+      for (const event of events) {
+        const entry = makeElement("li", "customer-account-order-event");
+        entry.append(makeElement("strong", "", customerOrderStatusLabel(event.toStatus)));
+        const time = makeElement("time", "", customerOrderDateLabel(event.createdAt));
+        if (event.createdAt) time.dateTime = String(event.createdAt);
+        entry.append(time);
+        if (event.reason) entry.append(makeElement("small", "", String(event.reason)));
+        timeline.append(entry);
+      }
+      copy.append(makeElement("strong", "customer-account-timeline-heading", "Seguimiento del pedido"), timeline);
       item.append(copy);
       list.append(item);
     }
@@ -343,6 +385,7 @@ export function initializeCustomerAccountUI({ apiRoot, apiConfigured = true } = 
     try {
       await completeAuthentication("/api/customer/auth/register", {
         fullName: data.get("fullName"),
+        username: data.get("username"),
         phone: data.get("phone"),
         username: data.get("username"),
         email: data.get("email"),
