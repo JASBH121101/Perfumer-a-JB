@@ -55,14 +55,15 @@ test("Block 2 improves validation and save feedback without losing product form 
   assert.match(js, /addEventListener\("input",clearProductFieldError\)/u);
   assert.match(js, /addEventListener\("change",clearProductFieldError\)/u);
   assert.match(js, /form\.setAttribute\("aria-busy","true"\)/u);
-  assert.match(js, /saveButton\.disabled=true;saveButton\.textContent="Guardando…"/u);
+  assert.match(js, /saveButton\.disabled=true;saveButton\.textContent="Revisando…"/u);
+  assert.match(js, /await confirmAdminRecordReview\([\s\S]*?if\(saveButton\)saveButton\.textContent=pendingImageCount\?"Subiendo fotos…":"Guardando…"/u);
   assert.match(js, /saveButton\.disabled=previousSaveDisabled/u);
   assert.match(js, /\$\("#product-form-scroll"\)\.scrollTop=0/u);
 });
 
 test("Admin reloads the new form assets and invalidates the previous PWA shell cache", () => {
   assert.match(html, /admin-mobile-pwa\.css\?v=20261211-record-review-v1/u);
-  assert.match(html, /admin-v2\.js\?v=20261211-record-review-performance-v1/u);
-  assert.match(worker, /perfumeria-jb-admin-shell-v82/u);
+  assert.match(html, /admin-v2\.js\?v=20261211-admin-record-review-products-credit-v1/u);
+  assert.match(worker, /perfumeria-jb-admin-shell-v83/u);
   assert.doesNotMatch(worker, /perfumeria-jb-admin-shell-v18/u);
 });

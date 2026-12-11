@@ -123,7 +123,19 @@ try{
   const nav=page.locator(".admin-nav");
   const openMobileNavigation=async()=>{
     const toggle=page.locator("#admin-menu-toggle");
-    if(!(await toggle.count())||!(await toggle.isVisible()))return;
+    await page.waitForFunction(()=>{
+      const navigation=document.querySelector(".admin-nav");
+      const menuToggle=document.querySelector("#admin-menu-toggle");
+      const isVisible=element=>{
+        if(!element||element.hidden)return false;
+        const style=getComputedStyle(element),rect=element.getBoundingClientRect();
+        return style.display!=="none"&&style.visibility==="visible"&&rect.width>0&&rect.height>0;
+      };
+      const desktopLink=navigation?.querySelector("[data-admin-nav]");
+      const desktopNavigationVisible=navigation?.getAttribute("aria-hidden")!=="true"&&isVisible(desktopLink);
+      return navigation?.dataset.initialized==="true"&&(isVisible(menuToggle)||desktopNavigationVisible);
+    },null,{timeout:10000});
+    if(!(await toggle.isVisible()))return;
     if(await toggle.getAttribute("aria-expanded")!=="true")await toggle.click();
     await page.waitForFunction(()=>{
       const navigation=document.querySelector(".admin-nav");
@@ -135,7 +147,9 @@ try{
   };
   const navigateModule=async section=>{
     await openMobileNavigation();
-    await nav.locator('[data-admin-nav="'+section+'"]').click();
+    const target=nav.locator('[data-admin-nav="'+section+'"]');
+    await target.waitFor({state:"visible",timeout:5000});
+    await target.click();
     await page.waitForFunction(section=>document.querySelector("#dashboard")?.dataset.activeModule===section,section,{timeout:5000});
   };
   const navPosition=await nav.evaluate(node=>getComputedStyle(node).position);
@@ -319,6 +333,11 @@ try{
   }
   await fillPerfume("QA Simulated API Failure");
   await page.locator("#product-form button[type=submit]").click();
+  const failureReview=page.locator("#admin-record-review-dialog");
+  await failureReview.waitFor({state:"visible",timeout:5000});
+  assert.match(await failureReview.locator("#admin-record-review-title").innerText(),/Verificar nuevo producto/u);
+  assert.ok((await failureReview.locator("#admin-record-review-content").innerText()).includes("QA Simulated API Failure"));
+  await failureReview.locator("#admin-record-review-confirm").click();
   await page.waitForFunction(()=>document.querySelector("#editor-message")?.textContent.includes("Fallo de API simulado"));
   assert.match(await page.locator("#editor-message").innerText(),/Fallo de API simulado/u);
   assert.equal(await page.locator('#product-form [name="name"]').inputValue(),"QA Simulated API Failure","Form values must remain after API failure");
@@ -328,6 +347,10 @@ try{
 
   await page.locator('#product-form [name="name"]').fill("QA Perfume Create Success");
   await page.locator("#product-form button[type=submit]").click();
+  const successReview=page.locator("#admin-record-review-dialog");
+  await successReview.waitFor({state:"visible",timeout:5000});
+  assert.ok((await successReview.locator("#admin-record-review-content").innerText()).includes("QA Perfume Create Success"));
+  await successReview.locator("#admin-record-review-confirm").click();
   await page.waitForFunction(()=>document.querySelector("#products-table")?.textContent.includes("QA Perfume Create Success"));
   assert.equal(await editor.isHidden(),true,"Successful create closes the editor");
   assert.ok((await page.locator("#products-table").innerText()).includes("QA Perfume Create Success"),"Successful product must appear after refresh");
@@ -382,6 +405,7 @@ try{
   assert.equal(await page.locator("#template-category").inputValue(),"qa-category-perfume-fragancia");
   await editForm.locator('[name="name"]').fill("QA Simulated Update Failure");
   await page.locator("#product-form button[type=submit]").click();
+  await confirmAdminRecordReview("QA Simulated Update Failure");
   await page.waitForFunction(()=>document.querySelector("#editor-message")?.textContent.includes("Fallo de actualización simulado"));
   assert.equal(await editor.isVisible(),true,"Failed update must keep the editor open");
   assert.equal(await editForm.locator('[name="name"]').inputValue(),"QA Simulated Update Failure","Failed update must preserve the user's form values");
@@ -391,6 +415,7 @@ try{
   await editForm.locator('[name="name"]').fill("QA Perfume CRUD Edited");
   await editForm.locator('[name="attribute:brand"]').fill("JB QA Edited");
   await page.locator("#product-form button[type=submit]").click();
+  await confirmAdminRecordReview("QA Perfume CRUD Edited");
   await page.waitForFunction(()=>document.querySelector("#products-table")?.textContent.includes("QA Perfume CRUD Edited"));
   await page.waitForFunction(()=>!document.querySelector("#product-form")?.hasAttribute("aria-busy"));
   assert.equal(await editor.isHidden(),true,"Successful update closes the editor and finishes its refresh");
@@ -414,6 +439,7 @@ try{
   await page.locator('#price-fields [name="stockQuantity"]').fill("6");
   await page.locator('#price-fields [name="stockMovementReason"]').fill("Ajuste positivo de QA");
   await page.locator("#product-form button[type=submit]").click();
+  await confirmAdminRecordReview("QA Perfume CRUD Edited");
   await page.waitForFunction(()=>{
     const row=[...document.querySelectorAll("#products-table tr")].find(item=>item.textContent.includes("QA Perfume CRUD Edited"));
     return row?.querySelector(".product-stock-value")?.textContent.trim()==="6";
@@ -425,6 +451,7 @@ try{
   await page.locator('#price-fields [name="stockQuantity"]').fill("5");
   await page.locator('#price-fields [name="stockMovementReason"]').fill("Corrección de conteo de QA");
   await page.locator("#product-form button[type=submit]").click();
+  await confirmAdminRecordReview("QA Perfume CRUD Edited");
   await page.waitForFunction(()=>{
     const row=[...document.querySelectorAll("#products-table tr")].find(item=>item.textContent.includes("QA Perfume CRUD Edited"));
     return row?.querySelector(".product-stock-value")?.textContent.trim()==="5";
@@ -448,6 +475,7 @@ try{
   await mistForm.locator('[name="stockQuantity"]').fill("3");
   await mistForm.locator('[name="status"]').selectOption("draft");
   await page.locator("#product-form button[type=submit]").click();
+  await confirmAdminRecordReview("QA Body Mist Create Success");
   await page.waitForFunction(()=>document.querySelector("#products-table")?.textContent.includes("QA Body Mist Create Success"));
   assert.ok((await page.locator("#products-table").innerText()).includes("QA Body Mist Create Success"));
   check("Web Admin successfully creates a synthetic body-mist product using its dynamic template");
@@ -467,6 +495,7 @@ try{
     return url.pathname==="/api/admin/bootstrap-data"&&response.request().method()==="GET"&&response.status()===503;
   },{timeout:10000});
   await page.locator("#product-form button[type=submit]").click();
+  await confirmAdminRecordReview("QA Simulated Refresh Failure");
   await createRefreshFailure;
   await page.waitForFunction(()=>document.querySelector("#admin-message")?.textContent.includes("Producto guardado, pero no se pudo actualizar la lista"),null,{timeout:8000});
   assert.equal(await editor.isHidden(),true,"Editor should close after the server confirms product save even if refresh fails");
@@ -551,6 +580,7 @@ try{
   await fillPerfume("QA Credit Duo Fragrance");
   await page.locator('#product-form [name="status"]').selectOption("published");
   await page.locator("#product-form button[type=submit]").click();
+  await confirmAdminRecordReview("QA Credit Duo Fragrance");
   await page.waitForFunction(()=>document.querySelector("#products-table")?.textContent.includes("QA Credit Duo Fragrance"));
   const duoProductRow=page.locator("#products-table tr").filter({hasText:"QA Credit Duo Fragrance"});
   const creditDuoProductId=await duoProductRow.locator("[data-edit]").getAttribute("data-edit");
@@ -744,7 +774,20 @@ try{
   await page.locator("#add-credit-payment-line").click();
   await page.locator("#credit-payment-rows [data-credit-payment-amount]").nth(1).fill("40");
   await page.locator("#credit-payment-rows [data-credit-payment-method]").nth(1).selectOption("transfer");
+  const creditPaymentToday=new Date();
+  const creditPaymentDate=[String(creditPaymentToday.getDate()).padStart(2,"0"),String(creditPaymentToday.getMonth()+1).padStart(2,"0"),String(creditPaymentToday.getFullYear())].join("/");
+  await fillDateSegments(paymentDialog,"#credit-payment-date",creditPaymentDate);
+  const creditPaymentFormState=await page.locator("#credit-payment-form").evaluate(form=>({
+    valid:form.checkValidity(),
+    date:document.querySelector("#credit-payment-date")?.value,
+    submitDisabled:document.querySelector("#credit-payment-submit")?.disabled,
+    amounts:[...document.querySelectorAll("#credit-payment-rows [data-credit-payment-amount]")].map(field=>field.value),
+    total:document.querySelector("#credit-payment-total")?.textContent
+  }));
+  assert.equal(creditPaymentFormState.valid,true,"Split credit installment form must be valid before review: "+JSON.stringify(creditPaymentFormState));
+  assert.equal(creditPaymentFormState.submitDisabled,false,"Split credit installment must be within the outstanding balance: "+JSON.stringify(creditPaymentFormState));
   await page.locator("#credit-payment-form button[type=submit]").click();
+  await confirmAdminRecordReview("QA Credit Customer");
   await page.waitForFunction(()=>document.querySelector("#credit-payment-message")?.textContent.includes("Abono registrado"));
   assert.match(await page.locator("#credit-orders-table").innerText(),/900/u,"A C$100 installment must reduce the C$1,000 balance to C$900");
   assert.match(await page.locator("#credits-credit-outstanding").innerText(),/900/u,"Credit portfolio must reflect the partial installment");
@@ -761,6 +804,7 @@ try{
   assert.match(await page.locator("#credit-orders-table").innerText(),/900/u,"Rejected overpayment must not alter the receivable");
   await page.locator("#credit-payment-rows [data-credit-payment-amount]").nth(0).fill("900");
   await page.locator("#credit-payment-form button[type=submit]").click();
+  await confirmAdminRecordReview("QA Credit Customer");
   await page.waitForFunction(()=>document.querySelector("#credit-payment-message")?.textContent.includes("liquidada"));
   assert.match(await page.locator("#credit-orders-table").innerText(),/0,00|0\.00|C\$0/u,"Final installment must settle the credit account");
   assert.equal(await page.locator("#credit-payment-submit").isDisabled(),true,"Settled accounts must not accept additional installments");
@@ -942,6 +986,7 @@ try{
   await fillPerfume("QA PDF Published Perfume");
   await page.locator('#product-form [name="status"]').selectOption("published");
   await page.locator("#product-form button[type=submit]").click();
+  await confirmAdminRecordReview("QA PDF Published Perfume");
   await page.waitForFunction(()=>document.querySelector("#products-table")?.textContent.includes("QA PDF Published Perfume"));
   check("A published synthetic product is available to the PDF generator");
 
@@ -1101,6 +1146,7 @@ try{
   await editor.waitFor({state:"visible"});
   await page.locator('#product-form [name="name"]').fill("QA Simulated Delete Failure");
   await page.locator("#product-form button[type=submit]").click();
+  await confirmAdminRecordReview("QA Simulated Delete Failure");
   await page.waitForFunction(()=>document.querySelector("#products-table")?.textContent.includes("QA Simulated Delete Failure"));
   await page.waitForFunction(() => {
     const editor = document.querySelector("#product-editor");
@@ -1149,6 +1195,7 @@ try{
     return url.pathname === "/api/admin/products/qa-product-2" && response.request().method() === "PUT";
   }, { timeout: 10000 }).catch(() => null);
   await page.locator("#product-form button[type=submit]").click();
+  await confirmAdminRecordReview("QA Simulated Delete Refresh Failure");
   const recoveryEditResponse = await recoveryEditResponsePromise;
   if (!recoveryEditResponse) {
     const recoveryEditState = await page.locator("#product-form").evaluate(form => ({
@@ -1222,6 +1269,7 @@ try{
   // Create a fresh synthetic product for the independent order/reservation lifecycle.
   await fillPerfume("QA Admin Inbox Product");
   await page.locator("#product-form button[type=submit]").click();
+  await confirmAdminRecordReview("QA Admin Inbox Product");
   await page.waitForFunction(()=>document.querySelector("#products-table")?.textContent.includes("QA Admin Inbox Product"));
   // The table refresh can finish before the submit handler releases its busy guard.
   // Wait for the complete save lifecycle before opening the product to publish it.
@@ -1243,6 +1291,7 @@ try{
   await page.locator("#product-form").waitFor({state:"visible"});
   await page.locator('#product-form [name="status"]').selectOption("published");
   await page.locator("#product-form button[type=submit]").click();
+  await confirmAdminRecordReview("QA Admin Inbox Product");
   await page.locator("#product-form").waitFor({state:"hidden"});
   await page.locator("#product-status-filter").selectOption("published");
   await page.locator('#products-table [data-edit="'+orderProductId+'"]').waitFor({state:"visible"});

@@ -219,6 +219,11 @@ try{
     await form.locator('[name="stockQuantity"]').fill("5");
     await form.locator('[name="status"]').selectOption("draft");
     await standalonePage.locator("#product-form button[type=submit]").click();
+    const recordReview=standalonePage.locator("#admin-record-review-dialog");
+    await recordReview.waitFor({state:"visible",timeout:5000});
+    assert.match(await recordReview.locator("#admin-record-review-title").innerText(),/Verificar nuevo producto/u);
+    assert.ok((await recordReview.locator("#admin-record-review-content").innerText()).includes("QA PWA Product Create Success"));
+    await recordReview.locator("#admin-record-review-confirm").click();
     await standalonePage.waitForFunction(()=>document.querySelector("#admin-message")?.textContent.includes("Producto guardado correctamente."),null,{timeout:15000});
     assert.ok((await standalonePage.locator("#products-table").innerText()).includes("QA PWA Product Create Success"));
     check("Standalone PWA successfully creates a synthetic product with an active service worker");
