@@ -534,6 +534,7 @@ test("MAISON JB order dialog uses Dark Luxury surfaces and readable contrast", (
 test("Admin customer and sale records show a pre-save review before mutating the API", () => {
   assert.match(adminHtml, /id="admin-record-review-dialog"/u);
   assert.match(adminHtml, /id="admin-record-review-content"/u);
+  assert.match(adminHtml, /<\/section>\s*<dialog id="admin-record-review-dialog"[\s\S]*?<\/dialog>\s*<dialog id="customer-profile-dialog"/u, "Review dialog must be a dashboard-level sibling, outside hidden operation views");
   assert.match(adminJs, /confirmAdminRecordReview\(/u);
   assert.match(adminJs, /Verificar nuevo cliente/u);
   assert.match(adminJs, /Verificar datos de la venta/u);
