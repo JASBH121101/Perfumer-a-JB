@@ -117,7 +117,7 @@ test("payment repository prevents overpayment, currency conversion and unconfirm
   assert.match(repository, /payment\.paymentMethod === "cash_on_delivery"/u);
   assert.match(repository, /delivery\?\.status !== "delivered"/u);
   assert.match(repository, /delivery\?\.delivery_method !== "delivery"/u);
-  assert.match(repository, /SELECT status, delivery_method, quoted_fee_minor FROM order_deliveries WHERE order_id = \\? FOR UPDATE/u);
+  assert.match(repository, /SELECT status, delivery_method, quoted_fee_minor FROM order_deliveries WHERE order_id = \? FOR UPDATE/u);
   assert.match(repository, /this\.db\.batch\(statements/u);
 });
 
