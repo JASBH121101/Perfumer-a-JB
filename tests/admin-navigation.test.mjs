@@ -33,7 +33,7 @@ test("Admin exposes eight navigation controls and matching labelled regions", ()
   assert.match(html, /aria-label="Secciones de administración"/);
   assert.match(html, /id="admin-panel-home"[^>]*data-admin-panel="home"[^>]*role="region" aria-labelledby="admin-nav-home"/u);
   for (const module of modules) assert.match(html, new RegExp(`data-admin-panel="${module}"[^>]*role="region" aria-labelledby="admin-nav-${module}"`));
-  assert.match(html, /admin-navigation\.js\?v=20261210-mobile-drawer-v1/);
+  assert.match(html, /admin-navigation\\.js\\?v=20261211-drawer-focus-v2/);
   assert.equal((html.match(/admin-navigation\.js/g) || []).length, 1);
   assert.match(html, /styles\.css\?v=\d{8}-[a-z0-9-]+/u);
 });
@@ -103,10 +103,12 @@ test("Admin mobile navigation exposes a named drawer trigger and close control",
 });
 
 test("Selecting a module closes the drawer without overriding destination focus", () => {
-  const clickHandler = navigationScript.match(/navigation\\.addEventListener\\("click", event => \\{([\\s\\S]*?)\\n\\s*\\}\\);/u)?.[1];
-  assert.ok(clickHandler, "Navigation must register its module-selection close handler");
-  assert.match(clickHandler, /closeDrawer\\(\\)/u);
-  assert.doesNotMatch(clickHandler, /returnFocus/u);
+  const start = navigationScript.indexOf('navigation.addEventListener("click", event => {');
+  const end = navigationScript.indexOf("\\n  });", start);
+  assert.ok(start >= 0 && end > start, "Navigation must register its module-selection close handler");
+  const clickHandler = navigationScript.slice(start, end);
+  assert.ok(clickHandler.includes("closeDrawer();"));
+  assert.equal(clickHandler.includes("returnFocus"), false);
 });
 
 test("Navigation switches panels and communicates the active section", () => {
