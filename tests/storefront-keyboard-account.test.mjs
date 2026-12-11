@@ -30,9 +30,9 @@ test("customer login and registration expose accessible password visibility cont
 
 test("all public storefront data-entry dialogs are present and use the responsive viewport", () => {
   assert.match(html, /interactive-widget=resizes-content/u);
-  assert.match(html, /id="customer-account-dialog"/u);
+  assert.match(accountUi, /dialog\.id = "customer-account-dialog"/u);
   assert.match(accountUi, /data-account-address-form/u);
-  assert.match(accountUi, /data-customer-review-form/u);
+  assert.match(accountUi, /dataset\.customerReviewForm = "true"/u);
   assert.match(html, /id="order-customer-form"/u);
   assert.match(html, /id="advisor-form"/u);
 });
@@ -50,6 +50,7 @@ test("account, checkout and advisor dialogs shrink to the visible viewport on mo
   assert.match(modalCss, /--storefront-visual-height/u);
   assert.match(modalCss, /--storefront-visual-top/u);
   assert.match(modalCss, /\.customer-account-shell\{[^}]*max-height:calc\(var\(--storefront-visual-height/u);
+  assert.match(accountCss, /\.customer-account-field\{[^}]*display:grid/u);
   assert.match(accountCss, /\.customer-password-field\{[^}]*display:flex/u);
   assert.match(accountCss, /\.customer-account-remember\{[^}]*display:flex/u);
   assert.match(accountCss, /scroll-margin-block:18px/u);
