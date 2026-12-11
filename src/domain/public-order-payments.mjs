@@ -1,5 +1,3 @@
-// New public-order ledger entries are limited to bank transfer and cash on delivery.
-// Historical cash records remain readable in the database but cannot be newly entered here.
 const PAYMENT_METHODS = Object.freeze(["transfer", "cash_on_delivery"]);
 const PAYMENT_METHOD_SET = new Set(PAYMENT_METHODS);
 
