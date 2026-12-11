@@ -23,7 +23,7 @@ test("Block 1 product-detail inspiration label uses Dark Luxury, not an ivory su
 });
 
 test("Block 1 Admin quick-action labels remain visible on dark shortcut cards", () => {
-  assert.ok(adminHtml.includes("../assets/admin-mobile-pwa.css?v=20261211-record-review-v1"));
+  assert.ok(adminHtml.includes("../assets/admin-mobile-pwa.css?v=20261211-dark-luxury-compact-v1"));
   assert.match(adminCss, /Block 1 visual repair: keep Admin shortcut labels readable[\s\S]*?\.catalog-module-card > span:nth-child\(2\),[\s\S]*?\.catalog-module-card > span:nth-child\(2\) strong\s*\{\s*color:#F3EEE9!important;/u);
   for (const label of ["Análisis del negocio", "Ventas y finanzas", "Caja y arqueo", "Inventario"]) {
     assert.ok(adminHtml.includes(label), "Missing dashboard shortcut label: " + label);
