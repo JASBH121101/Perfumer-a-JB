@@ -1,4 +1,4 @@
-import { showStorefrontModal } from "./storefront-modal-scroll-lock.mjs?v=20261211-shared-modal-scroll-lock-v2";
+import { showStorefrontModal } from "./storefront-modal-scroll-lock.mjs?v=20261211-shared-modal-scroll-lock-v3";
 
 const SESSION_KEY = "jb-customer-session-v1";
 

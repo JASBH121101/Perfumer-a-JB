@@ -42,7 +42,7 @@ test("Service worker precaches the new sharing UI and local QR encoder", () => {
 
 test("public storefront loads availability presentation and sharing styles", () => {
   assert.match(storefrontHtml, /catalog-sharing\.css\?v=\d{8}-[a-z0-9-]+/u);
-  assert.ok(storefrontHtml.includes("store.js?v=20261211-shared-modal-scroll-lock-v2"));
+  assert.ok(storefrontHtml.includes("store.js?v=20261211-shared-modal-scroll-lock-v3"));
   assert.match(sharingStyles, /\.product-availability\[data-availability="available"\]/u);
   assert.match(sharingStyles, /\.product-availability\[data-availability="on-order"\]/u);
   assert.match(sharingStyles, /\.product-availability\[data-availability="out-of-stock"\]/u);

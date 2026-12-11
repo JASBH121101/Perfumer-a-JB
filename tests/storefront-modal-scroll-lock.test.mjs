@@ -144,6 +144,37 @@ test("native dialog closure restores scroll after deferred focus restoration", (
   assert.equal(env.windowRef.scrollY, 640);
 });
 
+test("restores the previously focused trigger without allowing focus to move scroll", () => {
+  const env = setup();
+  const scheduledFrames = [];
+  const focusCalls = [];
+  const trigger = {
+    isConnected: true,
+    focus(options) { focusCalls.push(options); },
+  };
+  env.documentRef.activeElement = trigger;
+  env.documentRef.scrollingElement = { scrollLeft: 0, scrollTop: 0 };
+  env.windowRef.requestAnimationFrame = callback => {
+    scheduledFrames.push(callback);
+    return scheduledFrames.length;
+  };
+  env.windowRef.scrollTo = (x, y) => {
+    env.restored.push([x, y]);
+    env.windowRef.scrollX = x;
+    env.windowRef.scrollY = y;
+  };
+
+  const dialog = new FakeDialog();
+  showStorefrontModal(dialog, env);
+  assert.equal(closeStorefrontModal(dialog), true);
+
+  while (scheduledFrames.length) scheduledFrames.shift()();
+  assert.deepEqual(focusCalls, [{ preventScroll: true }]);
+  assert.deepEqual(env.restored, [[8, 640], [8, 640]]);
+  assert.equal(env.documentRef.scrollingElement.scrollTop, 640);
+  assert.equal(env.windowRef.scrollY, 640);
+});
+
 test("multiple public modals share one lock until the last dialog closes", () => {
   const env = setup();
   const account = new FakeDialog();
