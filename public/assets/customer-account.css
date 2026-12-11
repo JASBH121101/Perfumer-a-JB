@@ -198,3 +198,17 @@ body[data-storefront-campaign="none"] ::selection{
   background:#5A0D1C;
   color:#F3EEE9;
 }
+
+
+/* Keep the stock filter surface within the Dark Luxury palette. */
+body[data-storefront-campaign="none"] .catalog-tools .availability-filter-wrap{
+  background:#1E1E1E;
+  border-color:#493740;
+  color:#F3EEE9;
+}
+body[data-storefront-campaign="none"] .catalog-tools .availability-filter-wrap select{
+  color:#F3EEE9;
+}
+body[data-storefront-campaign="none"] .catalog-tools .availability-filter-wrap select:focus-visible{
+  outline-color:#D4AF37;
+}
