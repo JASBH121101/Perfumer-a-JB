@@ -259,6 +259,7 @@ function renderProducts(products) {
             <h3>${escapeHtml(product.name)}</h3>
             <p class="product-inspiration${inspiration ? "" : " is-empty"}"${inspiration ? "" : ' aria-hidden="true"'}>${inspiration ? escapeHtml(inspiration) : ""}</p>
             <span class="product-availability" data-availability="${availability.key}">${availability.label}</span>
+            ${Number.isSafeInteger(product.availableQuantity) ? `<span class="product-card-stock">Disponibles: ${product.availableQuantity} ${product.availableQuantity === 1 ? "unidad" : "unidades"}</span>` : ""}
             <div class="product-bottom"><span class="product-price">${escapeHtml(priceText(product))}</span><span class="text-link">Ver detalles ↗</span></div>
           </div>
         </button>
