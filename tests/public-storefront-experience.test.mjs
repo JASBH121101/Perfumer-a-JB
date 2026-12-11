@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const html = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
+const staticHeaders = readFileSync(new URL("../public/_headers", import.meta.url), "utf8");
 const store = readFileSync(new URL("../public/assets/store.js", import.meta.url), "utf8");
 const advisor = readFileSync(new URL("../public/assets/advisor-ui.js", import.meta.url), "utf8");
 const customerAccountUi = readFileSync(new URL("../public/assets/customer-account-ui.mjs", import.meta.url), "utf8");
@@ -18,6 +19,8 @@ const historyNavigation = readFileSync(new URL("../public/assets/product-history
 const commercialUi = readFileSync(new URL("../public/assets/catalog-commercial-ui.mjs", import.meta.url), "utf8");
 const detailPage = readFileSync(new URL("../public/assets/product-detail-page.mjs", import.meta.url), "utf8");
 const storefrontBrand = readFileSync(new URL("../public/assets/storefront-brand.mjs", import.meta.url), "utf8");
+const adminHtml = readFileSync(new URL("../public/admin/index.html", import.meta.url), "utf8");
+const adminJs = readFileSync(new URL("../public/assets/admin-v2.js", import.meta.url), "utf8");
 
 test("public catalogue does not expose PDF generation; PDF controls remain in Admin", () => {
   assert.doesNotMatch(html, /catalog-pdf-download|Generar catálogo PDF/u);
@@ -180,7 +183,7 @@ test("active seasonal campaigns use the PDF campaign copy and a full storefront 
 test("storefront and Admin point to refreshed accessible CSS and JS assets", () => {
   const admin = readFileSync(new URL("../public/admin/index.html", import.meta.url), "utf8");
   assert.ok(html.includes("styles.css?v=20261210-maison-jb-cache-fix-v3"));
-  assert.ok(html.includes("store.js?v=20261211-public-stock-v1"));
+  assert.ok(html.includes("store.js?v=20261211-gps-location-v1"));
   assert.ok(html.includes("shopify-catalog.css?v=20261205-audience-recommendations-v1"));
   assert.match(admin, /styles\.css\?v=\d{8}-[a-z0-9-]+/u);
   assert.match(html, /catalog-sharing\.css\?v=\d{8}-[a-z0-9-]+/u);
@@ -291,7 +294,7 @@ test("product detail keeps order, labelled WhatsApp and share actions without re
   assert.match(detailPage, /safeWhatsAppContactUrl\(contact, inquiryMessage\)/u);
   assert.match(detailPage, /id="share-product-link"/u);
   assert.match(store, /hideProductPage\(\)/u);
-  assert.match(commercialUi, /const productPage = \$\("#product-page"\)/u);
+  assert.match(commercialUi, /Keep the current product detail mounted behind the order dialog/u);
 });
 
 test("product-detail WhatsApp buttons are carrier-labelled, compact and touch-sized", () => {
@@ -362,7 +365,7 @@ test("public catalogue has a centered generic heading and a default-all availabi
   assert.match(store, /state\.availability = \["available", "on_order", "out_of_stock"\]/u);
   assert.match(worker, /availability: url\.searchParams\.get\("availability"\) \|\| ""/u);
   assert.ok(html.includes("styles.css?v=20261210-maison-jb-cache-fix-v3"));
-  assert.ok(html.includes("store.js?v=20261211-public-stock-v1"));
+  assert.ok(html.includes("store.js?v=20261211-gps-location-v1"));
 });
 
 
@@ -454,7 +457,7 @@ test("catalogue renders curated collections separately and does not repeat categ
 });
 
 test("MAISON JB catalog controls use the permanent Dark Luxury palette", () => {
-  assert.ok(html.includes("maison-jb-dark-luxury.css?v=20261211-dark-luxury-catalog-v2"));
+  assert.ok(html.includes("maison-jb-dark-luxury.css?v=20261211-gps-stock-contrast-v1"));
   assert.ok(darkLuxuryCss.includes("body[data-storefront-template][data-storefront-campaign] .catalog-filter-chip{"));
   assert.ok(darkLuxuryCss.includes("background:#1E1E1E;"));
   assert.ok(darkLuxuryCss.includes("body[data-storefront-template][data-storefront-campaign] .catalog-filter-chip.is-active,"));
@@ -509,4 +512,61 @@ test("MAISON JB Block B defines consistent filter surfaces, touch targets and re
 test("MAISON JB search field preserves WCAG AA placeholder contrast in both themes", () => {
   assert.ok(catalogVisualCss.includes("#search{\n  background:#fffdf8;\n  color:#1E1E1E;\n}"));
   assert.ok(catalogVisualCss.includes("#search::placeholder{\n  color:#665b58;\n  opacity:1;\n}"));
+});
+
+
+test("adding a product keeps its detail page behind the order dialog and close returns to that product", () => {
+  assert.doesNotMatch(commercialUi, /onProductAdded\(\)/u);
+  assert.match(commercialUi, /Keep the current product detail mounted behind the order dialog/u);
+  assert.doesNotMatch(store, /onProductAdded: \(\) =>[\s\S]*?hideProductPage\(\)/u);
+});
+
+test("MAISON JB order dialog uses Dark Luxury surfaces and readable contrast", () => {
+  assert.match(darkLuxuryCss, /\.order-dialog\{background:#1E1E1E;color:#F3EEE9;border:1px solid #A8893A\}/u);
+  assert.match(darkLuxuryCss, /\.order-cart-row\{background:#30242A;border:1px solid #A8893A;color:#F3EEE9\}/u);
+  assert.match(darkLuxuryCss, /\.order-cart-quantity input[\s\S]*?background:#111114;color:#F3EEE9/u);
+  assert.match(darkLuxuryCss, /\.order-cart-stock-note/u);
+  assert.match(commercialUi, /Bajo pedido: existencias inmediatas no aplican/u);
+  assert.match(detailPage, /Bajo pedido: las existencias inmediatas no aplican/u);
+});
+
+
+test("Admin customer and sale records show a pre-save review before mutating the API", () => {
+  assert.match(adminHtml, /id="admin-record-review-dialog"/u);
+  assert.match(adminHtml, /id="admin-record-review-content"/u);
+  assert.match(adminHtml, /<\/section>\s*<dialog id="admin-record-review-dialog"[\s\S]*?<\/dialog>\s*<dialog id="customer-profile-dialog"/u, "Review dialog must be a dashboard-level sibling, outside hidden operation views");
+  assert.match(adminJs, /confirmAdminRecordReview\(/u);
+  assert.match(adminJs, /Verificar nuevo cliente/u);
+  assert.match(adminJs, /Verificar datos de la venta/u);
+});
+
+test("Admin avoids duplicate customer reload and parallelizes independent refresh work", () => {
+  assert.match(adminJs, /const savedCustomer=result\.customer/u);
+  assert.doesNotMatch(adminJs, /resetCustomerForm\(\);\s*await refreshCustomers\(\)/u);
+  assert.match(adminJs, /await Promise\.all\(\[\s*refreshStockMovements\(\)/u);
+  assert.match(adminJs, /refreshSales\(\)\.catch/u);
+});
+
+test("storefront order supports manual delivery address or explicit optional GPS sharing", () => {
+  assert.match(html, /id="use-order-gps"/u);
+  assert.match(html, /id="clear-order-gps"/u);
+  assert.match(html, /id="order-gps-status"/u);
+  assert.match(html, /GPS es opcional y requiere tu permiso/u);
+  assert.match(commercialUi, /globalThis\.navigator\?\.geolocation/u);
+  assert.match(commercialUi, /getCurrentPosition\(/u);
+  assert.match(commercialUi, /deliveryGpsAddress\(\)/u);
+  assert.match(commercialUi, /if \(!manualAddress && !deliveryGpsCoordinates\)/u);
+});
+
+test("real available stock is visible on catalog cards, product details and the order cart", () => {
+  assert.match(store, /product-card-stock/u);
+  assert.match(detailPage, /product-stock-quantity/u);
+  assert.match(commercialUi, /order-cart-stock/u);
+  assert.match(darkLuxuryCss, /\.product-card-stock,[\s\S]*?\.product-stock-quantity[\s\S]*?color:#E6C96F/u);
+  assert.match(darkLuxuryCss, /\.order-cart-stock,[\s\S]*?color:#E6C96F/u);
+});
+
+test("same-origin geolocation is enabled only for the public storefront root, not globally", () => {
+  assert.match(staticHeaders, /Permissions-Policy: camera=\(\), microphone=\(\), geolocation=\(\)/u);
+  assert.match(staticHeaders, /\/\n\s+Cache-Control:[^\n]+\n\s+! Permissions-Policy\n\s+Permissions-Policy: camera=\(\), microphone=\(\), geolocation=\(self\)/u);
 });

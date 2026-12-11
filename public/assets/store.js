@@ -4,7 +4,7 @@ import { initializeProductImageLightbox } from "./product-image-lightbox.mjs?v=2
 import { initializeProductHistoryNavigation } from "./product-history-navigation.mjs?v=20261204-search-history-v1";
 import { frameProductImages } from "./product-image-framing-ui.js?v=20261205-neutral-framing-v2";
 import { buildProductInquiryMessage, getAvailabilityPresentation } from "./catalog-sharing.mjs?v=20261205-availability-normalization-v1";
-import { initializeCatalogCommercialUI } from "./catalog-commercial-ui.mjs?v=20261211-public-stock-v1";
+import { initializeCatalogCommercialUI } from "./catalog-commercial-ui.mjs?v=20261211-gps-location-v1";
 import { initializeProductDetailPage } from "./product-detail-page.mjs?v=20261211-public-stock-v1";
 import { resolvePdfDesign } from "./campaign-templates.js?v=20261205-seasonal-visual-system-v1";
 import { initializeCustomerAccountUI } from "./customer-account-ui.mjs?v=20261211-shared-modal-scroll-lock-v3";
@@ -121,13 +121,6 @@ const catalogCommercialUi = initializeCatalogCommercialUI({
   getAvailabilityPresentation,
   buildProductUrl: slug => buildShopifyProductShareUrl(location.href, slug),
   createOrder: payload => postRequest("public/orders", payload),
-  onProductAdded: () => {
-    const url = new URL(location.href);
-    url.searchParams.delete("producto");
-    state.productSlug = "";
-    history.replaceState({ ...history.state, jbProductPage: false }, "", url);
-    hideProductPage();
-  },
 });
 function safeWhatsAppContactUrl(contact, message = "") {
   const digits = String(contact?.phone || "").replace(/\D/gu, "");

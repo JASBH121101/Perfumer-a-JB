@@ -12,7 +12,7 @@
   <link rel="apple-touch-icon" href="../assets/pwa-admin-apple-touch-icon.png" sizes="180x180" type="image/png">
   <title>Administración — MAISON JB</title>
   <link rel="stylesheet" href="../assets/styles.css?v=20261210-maison-jb-cache-fix-v3">
-  <link rel="stylesheet" href="../assets/admin-mobile-pwa.css?v=20261211-maison-jb-dark-luxury-v3">
+  <link rel="stylesheet" href="../assets/admin-mobile-pwa.css?v=20261211-record-review-v1">
   <link rel="stylesheet" href="../assets/catalog-sharing.css?v=20261205-availability-and-viewer-v1">
   <script src="../assets/runtime-config.js"></script>
 </head>
@@ -101,7 +101,7 @@
           <p class="form-message" data-review-message role="status" aria-live="polite">Cargando opiniones pendientes…</p>
           <div class="customer-review-moderation-list" data-review-list></div>
         </section>
-        <dialog id="credit-payment-dialog" class="credit-payment-dialog" aria-labelledby="credit-payment-title">
+      <dialog id="credit-payment-dialog" class="credit-payment-dialog" aria-labelledby="credit-payment-title">
           <div class="credit-payment-dialog__header">
             <div><p class="eyebrow">EXPEDIENTE DE COBROS</p><h2 id="credit-payment-title">Abonos de la cuenta</h2></div>
             <button id="credit-payment-close" class="button button-outline" type="button" aria-label="Cerrar historial de abonos">Cerrar</button>
@@ -128,6 +128,16 @@
           </section>
         </dialog>
       </section>
+        <dialog id="admin-record-review-dialog" class="credit-payment-dialog" aria-labelledby="admin-record-review-title">
+        <div class="credit-payment-dialog__header">
+          <div><p class="eyebrow">VERIFICACIÓN DE DATOS</p><h2 id="admin-record-review-title">Revisá antes de guardar</h2></div>
+          <button id="admin-record-review-close" class="button button-outline" type="button">Cancelar</button>
+        </div>
+        <div id="admin-record-review-content" class="admin-record-review-content"></div>
+        <div class="credit-payment-dialog__actions">
+          <button id="admin-record-review-confirm" class="button button-dark" type="button">Confirmar y guardar</button>
+        </div>
+      </dialog>
       <dialog id="customer-profile-dialog" class="customer-profile-dialog" aria-labelledby="customer-profile-title">
         <header class="customer-profile-dialog__header">
           <div><p class="eyebrow">EXPEDIENTE DEL CLIENTE</p><h2 id="customer-profile-title">Cliente</h2><p id="customer-profile-contact" class="muted"></p></div>
@@ -1400,7 +1410,7 @@
 <script type="module" src="../assets/admin-operations-navigation.js?v=20261209-block14-nav-init-v1"></script>
 <script type="module" src="../assets/admin-navigation.js?v=20261211-drawer-focus-v2"></script>
 <script type="module" src="../assets/admin-catalog-navigation.js?v=20261130-finance-operations-v1"></script>
-<script type="module" src="../assets/admin-v2.js?v=20261210-catalog-facet-visibility-v1"></script>
+<script type="module" src="../assets/admin-v2.js?v=20261211-record-review-performance-v1"></script>
 <script type="module" src="../assets/catalog-share-qr.js?v=20261203-treinta-catalog-v1"></script>
 <script type="module" src="../assets/admin-locations.js?v=20261209-locations-v1"></script>
 <script type="module" src="../assets/admin-staff-management.js?v=20261209-staff-roles-v4"></script>

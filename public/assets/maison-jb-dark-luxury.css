@@ -341,3 +341,80 @@ body[data-storefront-template][data-storefront-campaign] .detail-product-inspira
     transition:none;
   }
 }
+
+
+/* Order dialog — keep cart rows and form controls within MAISON JB Dark Luxury. */
+body[data-storefront-template][data-storefront-campaign] .order-dialog{background:#1E1E1E;color:#F3EEE9;border:1px solid #A8893A}
+body[data-storefront-template][data-storefront-campaign] .order-dialog :is(h2,h3,strong){color:#F3EEE9}
+body[data-storefront-template][data-storefront-campaign] .order-dialog :is(.order-dialog-note,.order-customer-heading p,.order-cart-copy>span,.order-cart-quantity,.order-customer-form label){color:#D8CDD0}
+body[data-storefront-template][data-storefront-campaign] .order-cart-row{background:#30242A;border:1px solid #A8893A;color:#F3EEE9}
+body[data-storefront-template][data-storefront-campaign] .order-cart-copy strong{color:#F3EEE9}
+body[data-storefront-template][data-storefront-campaign] .order-cart-quantity input,body[data-storefront-template][data-storefront-campaign] .order-customer-form :is(input,textarea,select){background:#111114;color:#F3EEE9;border:1px solid #66545B}
+body[data-storefront-template][data-storefront-campaign] .order-cart-quantity input:focus,body[data-storefront-template][data-storefront-campaign] .order-customer-form :is(input,textarea,select):focus{border-color:#D4AF37;outline:2px solid #D4AF37;outline-offset:1px}
+body[data-storefront-template][data-storefront-campaign] .order-cart-remove{background:#1E1E1E;color:#F3EEE9;border:1px solid #A8893A}
+body[data-storefront-template][data-storefront-campaign] .order-cart-stock,body[data-storefront-template][data-storefront-campaign] .order-cart-stock-note{display:block;color:#E6C96F;font-size:12px;line-height:1.45;font-weight:600}
+body[data-storefront-template][data-storefront-campaign] .order-dialog-heading .dialog-close{color:#F3EEE9;background:#30242A;border:1px solid #A8893A}
+body[data-storefront-template][data-storefront-campaign] .order-dialog .order-dialog-disclaimer{color:#D8CDD0}
+body[data-storefront-template][data-storefront-campaign] .product-stock-note{color:#E6C96F;font-size:13px;line-height:1.5}
+
+/* Real available stock must remain easy to spot on cards and product details. */
+body[data-storefront-template][data-storefront-campaign] .product-card-stock,
+body[data-storefront-template][data-storefront-campaign] .product-stock-quantity{
+  display:block;
+  color:#E6C96F;
+  font-size:12px;
+  font-weight:750;
+  line-height:1.5;
+}
+body[data-storefront-template][data-storefront-campaign] .product-stock-quantity{
+  margin:9px 0;
+  padding:8px 10px;
+  border-left:3px solid #D4AF37;
+  border-radius:3px;
+  background:#30242A;
+}
+body[data-storefront-template][data-storefront-campaign] .order-location-tools{
+  grid-column:1/-1;
+  min-width:0;
+  margin:4px 0;
+  padding:12px;
+  border:1px solid #A8893A;
+  border-radius:6px;
+  background:#30242A;
+  color:#F3EEE9;
+}
+body[data-storefront-template][data-storefront-campaign] .order-location-tools legend{
+  padding:0 6px;
+  color:#D4AF37;
+  font-size:12px;
+  font-weight:800;
+}
+body[data-storefront-template][data-storefront-campaign] .order-location-tools>p{
+  margin:4px 0 10px;
+  color:#E7DDE0;
+  font-size:12px;
+  line-height:1.5;
+}
+body[data-storefront-template][data-storefront-campaign] .order-location-actions{
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+}
+body[data-storefront-template][data-storefront-campaign] .order-location-actions .button{
+  min-height:44px;
+  border:1px solid #D4AF37;
+  background:#1E1E1E;
+  color:#F3EEE9;
+}
+body[data-storefront-template][data-storefront-campaign] .order-location-actions .button:hover{
+  background:#5A0D1C;
+}
+body[data-storefront-template][data-storefront-campaign] .order-location-actions .button:disabled{
+  opacity:.65;
+  cursor:wait;
+}
+body[data-storefront-template][data-storefront-campaign] .order-location-tools .order-gps-status{
+  margin-bottom:0;
+  color:#E6C96F;
+  font-weight:650;
+}

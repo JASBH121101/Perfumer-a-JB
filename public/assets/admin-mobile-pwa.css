@@ -3394,3 +3394,10 @@
 .admin-body .catalog-module-grid .catalog-module-card > span:nth-child(2) strong{
   color:#F3EEE9!important;
 }
+
+.admin-body .admin-record-review-content{margin:8px 0 18px}
+.admin-body .admin-record-review-content dl{display:grid;gap:0;margin:0}
+.admin-body .admin-record-review-content dl>div{display:grid;grid-template-columns:minmax(110px,.7fr) minmax(0,1.3fr);gap:12px;padding:10px 0;border-bottom:1px solid #e9dfd6}
+.admin-body .admin-record-review-content dt{color:#766b66;font-size:12px;font-weight:700}
+.admin-body .admin-record-review-content dd{margin:0;color:#342329;font-size:13px;font-weight:600;overflow-wrap:anywhere}
+@media(max-width:520px){.admin-body .admin-record-review-content dl>div{grid-template-columns:1fr;gap:3px}.admin-body #admin-record-review-confirm{width:100%;min-height:46px}}

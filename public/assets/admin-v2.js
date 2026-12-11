@@ -181,6 +181,24 @@ async function api(path, options = {}) {
   return result;
 }
 function message(selector, text, error = false) { const node=$(selector); node.textContent=text; node.style.color=error?"#a34436":""; }
+function confirmAdminRecordReview(title, rows) {
+  const dialog=$("#admin-record-review-dialog"), host=$("#admin-record-review-content");
+  if(!dialog||!host)return Promise.resolve(window.confirm(title+"\n\n"+rows.map(row=>row[0]+": "+row[1]).join("\n")));
+  $("#admin-record-review-title").textContent=title;
+  host.innerHTML='<dl>'+rows.map(([label,value])=>'<div><dt>'+escapeHtml(label)+'</dt><dd>'+escapeHtml(value==null||value===""?"—":value)+'</dd></div>').join("")+'</dl>';
+  return new Promise(resolve=>{
+    const finish=value=>{dialog.removeEventListener("close",onClose);dialog.close(value?"confirm":"cancel");resolve(value);};
+    const onClose=()=>{cleanup();resolve(dialog.returnValue==="confirm");};
+    const cleanup=()=>{dialog.removeEventListener("close",onClose);$("#admin-record-review-confirm")?.removeEventListener("click",onConfirm);$("#admin-record-review-close")?.removeEventListener("click",onCancel);};
+    const onConfirm=()=>{cleanup();dialog.close("confirm");resolve(true);};
+    const onCancel=()=>{cleanup();dialog.close("cancel");resolve(false);};
+    dialog.addEventListener("close",onClose,{once:true});
+    $("#admin-record-review-confirm")?.addEventListener("click",onConfirm,{once:true});
+    $("#admin-record-review-close")?.addEventListener("click",onCancel,{once:true});
+    dialog.showModal();
+  });
+}
+
 function renderRememberControls() {
   const enabled = isAdminSessionRemembered();
   const loginControl = $("#login-remember-me");
@@ -591,27 +609,23 @@ async function refresh() {
   initializeOperatingExpenses();
   initializeCashRegister();
   initializeProcurement();
-  await refreshStockMovements();
-  try { await ensureCustomersLoaded(); }
-  catch { renderCustomerSummary(); }
-  try { await refreshCreditPortfolio(); }
-  catch { renderCreditPortfolioUnavailable(); }
-  try { await refreshDashboardFinanceSummary(); }
-  catch { renderDashboardFinanceUnavailable(); }
-  try { await refreshProcurement(); }
-  catch(error) {
-    const host=$("#suppliers-list-summary");
-    if(host)host.textContent="Proveedores y compras requieren la migración 0009 y la API actualizada.";
-  }
-  try { await refreshInventoryIntelligence(); }
-  catch {
-    const details=$("#inventory-intelligence");if(details)details.hidden=true;
-  }
-  try { await refreshInventoryRotation(); }
-  catch (error) {
-    const quality=$("#inventory-rotation-quality");
-    if(quality)quality.textContent="No se pudo calcular la rotación: " + error.message;
-  }
+  await Promise.all([
+    refreshStockMovements(),
+    ensureCustomersLoaded().catch(() => { renderCustomerSummary(); }),
+    refreshCreditPortfolio().catch(() => { renderCreditPortfolioUnavailable(); }),
+    refreshDashboardFinanceSummary().catch(() => { renderDashboardFinanceUnavailable(); }),
+    refreshProcurement().catch(() => {
+      const host=$("#suppliers-list-summary");
+      if(host)host.textContent="Proveedores y compras requieren la migración 0009 y la API actualizada.";
+    }),
+    refreshInventoryIntelligence().catch(() => {
+      const details=$("#inventory-intelligence");if(details)details.hidden=true;
+    }),
+    refreshInventoryRotation().catch(error => {
+      const quality=$("#inventory-rotation-quality");
+      if(quality)quality.textContent="No se pudo calcular la rotación: "+error.message;
+    })
+  ]);
 }
 
 function supplierCurrencyOptions(selected = "") {
@@ -2937,6 +2951,8 @@ $("#customer-form")?.addEventListener("submit", async event => {
   const id = String($("#customer-id").value || "");
   const values = new FormData(event.currentTarget);
   const payload = { fullName: values.get("fullName"), phone: values.get("phone"), email: values.get("email"), notes: values.get("notes"), isActive: $("#customer-active").checked };
+  const reviewRows = [["Nombre",payload.fullName],["Teléfono",payload.phone||"No indicado"],["Correo",payload.email||"No indicado"],["Notas",payload.notes||"Sin notas"],["Estado",payload.isActive?"Activo":"Inactivo"],["Operación",id?"Actualizar cliente":"Registrar cliente"]];
+  if(!await confirmAdminRecordReview(id?"Verificar cambios del cliente":"Verificar nuevo cliente",reviewRows))return;
   const button = $("#save-customer"); button.disabled = true;
   message("#customer-message", id ? "Actualizando cliente…" : "Registrando cliente…");
   try {
@@ -2944,7 +2960,11 @@ $("#customer-form")?.addEventListener("submit", async event => {
       method: id ? "PUT" : "POST", body: JSON.stringify(payload)
     });
     if (!result?.success || !result.customer) throw new Error("La API no confirmó el guardado del cliente.");
-    resetCustomerForm(); await refreshCustomers();
+    const savedCustomer=result.customer;
+    const savedIndex=customers.findIndex(customer=>String(customer.id)===String(savedCustomer.id));
+    if(savedIndex>=0)customers[savedIndex]=savedCustomer;else customers.unshift(savedCustomer);
+    customersLoaded=true;renderCustomers();renderCustomerSummary();populateSaleCustomers();
+    resetCustomerForm();
     message("#customer-message", id ? "Cliente actualizado." : "Cliente registrado.");
   } catch (error) { message("#customer-message", error.message, true); }
   finally { button.disabled = false; }
@@ -3457,6 +3477,27 @@ function initializeSalesForm() {
       paymentMethod:collectSaleInitialPayments()[0]?.paymentMethod||"cash",
       extraExpense:Number(form.elements.extraExpense.value||0),notes:String(form.elements.notes.value||"")
     };
+    const reviewItems=payload.items.map(item=>{
+      const product=data.products.find(candidate=>String(candidate.id)===String(item.productId));
+      const name=item.name||item.productName||product?.name||"Producto";
+      return name+" · "+item.quantity+" × "+formatMoney(item.unitSalePrice,payload.currency);
+    });
+    const reviewCustomer=customers.find(customer=>String(customer.id)===String(payload.customerId));
+    const reviewTotal=$("#sale-cart-total")?.textContent?.trim()||$("#sale-historical-total")?.textContent?.trim()||"Verificá el detalle de productos";
+    const reviewRows=[
+      ["Modalidad",payload.paymentType==="credit"?"Venta a crédito":"Venta de contado"],
+      ["Tipo de registro",isHistorical?"Histórica (no descuenta inventario)":"Desde inventario"],
+      ["Cliente",reviewCustomer?.fullName||(payload.customerId?"Cliente seleccionado":"Consumidor general")],
+      ["Fecha",payload.soldAt||"Hoy"],
+      ["Productos",reviewItems.join(" | ")||"Sin detalle"],
+      ["Moneda",payload.currency],
+      ["Total mostrado",reviewTotal],
+      ["Pagos iniciales",(payload.initialPayments||[]).map(payment=>formatMoney(payment.amount,payment.currency)+" · "+(payment.paymentMethod||"Pago")).join(" + ")||"Sin pago inicial"],
+      ["Vencimiento",payload.dueDate||"No aplica"],
+      ["Gasto adicional",formatMoney(payload.extraExpense,payload.currency)],
+      ["Nota",payload.notes||"Sin nota"]
+    ];
+    if(!await confirmAdminRecordReview("Verificar datos de la venta",reviewRows))return;
     const submit=form.querySelector('button[type="submit"]');submit.disabled=true;
     message("#sale-message",isHistorical?"Registrando venta histórica sin mover inventario…":"Registrando venta y movimientos…");
     try{
@@ -3465,9 +3506,12 @@ function initializeSalesForm() {
       const order=result.order;saleCart=[];form.reset();setDayFirstDateInputValue(date,currentLocalDate());
       form.elements.quantity.value="1";form.elements.extraExpense.value="0";resetSaleInitialPaymentRows();
       $("#sale-historical-currency").value=data.settings?.primaryCurrency||data.currencies[0]?.code||"NIO";resetHistoricalSaleItems();
-      syncSaleModeFields();renderSaleCart();await refresh();salesLoaded=false;await refreshSales();await refreshCreditPortfolio();
+      syncSaleModeFields();renderSaleCart();salesLoaded=false;
       const balance=Number(order.balance||0);
-      await refreshDashboardFinanceSummary().catch(()=>{});
+      await Promise.all([
+        refresh(),
+        refreshSales().catch(error=>message("#sale-message","Venta guardada; no se pudo actualizar el historial: "+error.message,true))
+      ]);
       message("#sale-message",isHistorical?"Venta histórica registrada. No se descontó inventario; ya se refleja en ganancias.":balance>0?"Venta registrada. Saldo pendiente: "+formatMoney(balance,order.currency)+".":"Venta registrada y pagada correctamente.");
     }catch(error){message("#sale-message",error.message,true);}
     finally{submit.disabled=false;}
