@@ -380,17 +380,16 @@ test("Admin PDF export uses the approved MAISON JB master lockup as its full-pag
   assert.match(admin, /coverImageUrl: new URL\("\/assets\/maison-jb-logo-principal-borgona\.svg\?v=20261210-maison-jb-master-svg-v1"/u);
 });
 
-test("public metadata describes the general JB store without limiting it to fragrances", () => {
+test("public metadata presents MAISON JB as a fragrance house", () => {
   const storefront = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
   const head = storefront.slice(0, storefront.indexOf("</head>"));
   const descriptionLines = head.split(String.fromCharCode(10)).filter(line =>
-    line.includes('name="description"') || line.includes('property="og:description"'),
+    line.includes('name="description"') || line.includes('property="og:description"') || line.includes('name="twitter:description"'),
   );
-  assert.equal(descriptionLines.length, 2);
+  assert.equal(descriptionLines.length, 3);
   for (const line of descriptionLines) {
-    assert.match(line, /selección de productos/u);
-    assert.match(line, /disponibilidad|atención personalizada/u);
-    assert.doesNotMatch(line, /perfumería|fragancias|body mist|sets|decants/iu);
+    assert.match(line, /fragancias que dejan huella|esencias para cada ocasión/iu);
+    assert.doesNotMatch(line, /belleza, moda y estilo de vida|selección de productos/iu);
   }
 });
 
