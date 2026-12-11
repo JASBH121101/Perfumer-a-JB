@@ -3481,6 +3481,27 @@ function initializeSalesForm() {
       paymentMethod:collectSaleInitialPayments()[0]?.paymentMethod||"cash",
       extraExpense:Number(form.elements.extraExpense.value||0),notes:String(form.elements.notes.value||"")
     };
+    const reviewItems=payload.items.map(item=>{
+      const product=data.products.find(candidate=>String(candidate.id)===String(item.productId));
+      const name=item.name||item.productName||product?.name||"Producto";
+      return name+" · "+item.quantity+" × "+formatMoney(item.unitSalePrice,payload.currency);
+    });
+    const reviewCustomer=customers.find(customer=>String(customer.id)===String(payload.customerId));
+    const reviewTotal=$("#sale-cart-total")?.textContent?.trim()||$("#sale-historical-total")?.textContent?.trim()||"Verificá el detalle de productos";
+    const reviewRows=[
+      ["Modalidad",payload.paymentType==="credit"?"Venta a crédito":"Venta de contado"],
+      ["Tipo de registro",isHistorical?"Histórica (no descuenta inventario)":"Desde inventario"],
+      ["Cliente",reviewCustomer?.fullName||(payload.customerId?"Cliente seleccionado":"Consumidor general")],
+      ["Fecha",payload.soldAt||"Hoy"],
+      ["Productos",reviewItems.join(" | ")||"Sin detalle"],
+      ["Moneda",payload.currency],
+      ["Total mostrado",reviewTotal],
+      ["Pagos iniciales",(payload.initialPayments||[]).map(payment=>formatMoney(payment.amount,payment.currency)+" · "+(payment.paymentMethod||"Pago")).join(" + ")||"Sin pago inicial"],
+      ["Vencimiento",payload.dueDate||"No aplica"],
+      ["Gasto adicional",formatMoney(payload.extraExpense,payload.currency)],
+      ["Nota",payload.notes||"Sin nota"]
+    ];
+    if(!await confirmAdminRecordReview("Verificar datos de la venta",reviewRows))return;
     const submit=form.querySelector('button[type="submit"]');submit.disabled=true;
     message("#sale-message",isHistorical?"Registrando venta histórica sin mover inventario…":"Registrando venta y movimientos…");
     try{
@@ -3489,9 +3510,14 @@ function initializeSalesForm() {
       const order=result.order;saleCart=[];form.reset();setDayFirstDateInputValue(date,currentLocalDate());
       form.elements.quantity.value="1";form.elements.extraExpense.value="0";resetSaleInitialPaymentRows();
       $("#sale-historical-currency").value=data.settings?.primaryCurrency||data.currencies[0]?.code||"NIO";resetHistoricalSaleItems();
-      syncSaleModeFields();renderSaleCart();await refresh();salesLoaded=false;await refreshSales();await refreshCreditPortfolio();
+      syncSaleModeFields();renderSaleCart();salesLoaded=false;
       const balance=Number(order.balance||0);
-      await refreshDashboardFinanceSummary().catch(()=>{});
+      await Promise.all([
+        refresh(),
+        refreshSales().catch(error=>message("#sale-message","Venta guardada; no se pudo actualizar el historial: "+error.message,true)),
+        refreshCreditPortfolio().catch(error=>message("#sale-message","Venta guardada; no se pudo actualizar la cartera: "+error.message,true)),
+        refreshDashboardFinanceSummary().catch(()=>{})
+      ]);
       message("#sale-message",isHistorical?"Venta histórica registrada. No se descontó inventario; ya se refleja en ganancias.":balance>0?"Venta registrada. Saldo pendiente: "+formatMoney(balance,order.currency)+".":"Venta registrada y pagada correctamente.");
     }catch(error){message("#sale-message",error.message,true);}
     finally{submit.disabled=false;}
