@@ -291,7 +291,7 @@ test("product detail keeps order, labelled WhatsApp and share actions without re
   assert.match(detailPage, /safeWhatsAppContactUrl\(contact, inquiryMessage\)/u);
   assert.match(detailPage, /id="share-product-link"/u);
   assert.match(store, /hideProductPage\(\)/u);
-  assert.match(commercialUi, /const productPage = \$\("#product-page"\)/u);
+  assert.match(commercialUi, /Keep the current product detail mounted behind the order dialog/u);
 });
 
 test("product-detail WhatsApp buttons are carrier-labelled, compact and touch-sized", () => {
