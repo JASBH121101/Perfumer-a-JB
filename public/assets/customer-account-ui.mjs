@@ -2,6 +2,28 @@ import { showStorefrontModal } from "./storefront-modal-scroll-lock.mjs?v=202612
 
 const SESSION_KEY = "jb-customer-session-v1";
 
+export const CUSTOMER_ORDER_STATUS_LABELS = Object.freeze({
+  received: "Solicitud recibida",
+  reviewing: "En revisión",
+  awaiting_customer_acceptance: "Esperando tu confirmación",
+  accepted: "Pedido confirmado",
+  preparing: "En preparación",
+  in_transit: "En camino",
+  delivered: "Entregado",
+  completed: "Completado",
+  cancelled: "Cancelado",
+  rejected: "No aceptado",
+});
+
+export function getCustomerOrderPaymentState(order = {}) {
+  const total = Math.max(0, Number(order.totalMinor) || 0);
+  const paid = Math.max(0, Number(order.paidMinor) || 0);
+  const balance = Math.max(0, Number(order.balanceMinor) || Math.max(0, total - paid));
+  if (total > 0 && balance === 0) return "Pagado";
+  if (paid > 0 && balance > 0) return "Abonos registrados · saldo pendiente";
+  return "Pago pendiente";
+}
+
 export function eligibleReviewOrders(orders) {
   return (Array.isArray(orders) ? orders : []).filter(order =>
     order && ["delivered", "completed"].includes(String(order.status ?? "").toLowerCase())
@@ -90,7 +112,7 @@ export function initializeCustomerAccountUI({ apiRoot, apiConfigured = true } = 
           </form>
         </section>
         <section class="customer-account-section">
-          <h3>Mis pedidos</h3><p class="customer-account-muted">Historial de solicitudes registradas con tu correo o WhatsApp.</p>
+          <h3>Mis pedidos</h3><p class="customer-account-muted">Consultá el avance de tus solicitudes, los pagos registrados y el saldo pendiente.</p>
           <ul class="customer-account-list" data-account-orders></ul>
         </section>
         <section class="customer-account-section">
@@ -167,9 +189,11 @@ export function initializeCustomerAccountUI({ apiRoot, apiConfigured = true } = 
       const item = makeElement("li", "customer-account-list-item customer-account-order-item");
       const copy = makeElement("div", "customer-account-list-copy");
       const amount = (Number(order.totalMinor || 0) / 100).toLocaleString("es-NI", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      const statusLabel = CUSTOMER_ORDER_STATUS_LABELS[String(order.status || "").toLowerCase()] || "En actualización";
+      const reference = String(order.reference || order.id || "").trim();
       copy.append(
-        makeElement("strong", "", "Pedido " + order.id),
-        makeElement("span", "", String(order.status || "Registrado") + " · " + String(order.currencyCode || "") + " " + amount),
+        makeElement("strong", "", "Pedido " + reference),
+        makeElement("span", "customer-order-status", statusLabel + " · " + String(order.currencyCode || "") + " " + amount),
       );
       if (Array.isArray(order.items) && order.items.length) {
         copy.append(makeElement("small", "", order.items.map(entry => Number(entry.quantity) + " × " + String(entry.name || "Producto")).join(" · ")));
@@ -177,15 +201,36 @@ export function initializeCustomerAccountUI({ apiRoot, apiConfigured = true } = 
       if (order.delivery) {
         copy.append(makeElement("small", "", "Entrega: " + String(order.delivery.status || "En coordinación")));
       }
+      const paymentState = getCustomerOrderPaymentState(order);
+      copy.append(makeElement("small", "customer-order-payment-state", "Pago: " + paymentState));
       copy.append(makeElement("small", "", "Pagado: " + String(order.currencyCode || "") + " " +
         (Number(order.paidMinor || 0) / 100).toLocaleString("es-NI", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) +
         " · Saldo: " + String(order.currencyCode || "") + " " +
         (Number(order.balanceMinor || 0) / 100).toLocaleString("es-NI", { minimumFractionDigits: 2, maximumFractionDigits: 2 })));
       for (const receipt of Array.isArray(order.receipts) ? order.receipts : []) {
-        const receiptLabel = receipt.status === "received" ? "Comprobante " : "Comprobante anulado ";
+        const receiptLabel = receipt.status === "received" ? "Pago registrado " : "Registro anulado ";
+        const methodLabel = receipt.paymentMethod === "cash_on_delivery" ? "Contraentrega" :
+          receipt.paymentMethod === "transfer" ? "Transferencia" :
+          receipt.paymentMethod === "cash" ? "Efectivo" : String(receipt.paymentMethod || "Pago");
         copy.append(makeElement("small", "customer-account-receipt", receiptLabel + String(receipt.receiptReference || "") +
-          " · " + String(receipt.paymentMethod || "") + " · " + String(receipt.currencyCode || "") + " " +
+          " · " + methodLabel + " · " + String(receipt.currencyCode || "") + " " +
           (Number(receipt.amountMinor || 0) / 100).toLocaleString("es-NI", { minimumFractionDigits: 2, maximumFractionDigits: 2 })));
+      }
+      const events = Array.isArray(order.events) ? order.events : [];
+      if (events.length) {
+        const timeline = makeElement("ol", "customer-order-timeline");
+        timeline.setAttribute("aria-label", "Seguimiento del pedido");
+        for (const event of events) {
+          const label = CUSTOMER_ORDER_STATUS_LABELS[String(event.status || "").toLowerCase()] || "Actualización del pedido";
+          const entry = makeElement("li", "customer-order-timeline-event", label);
+          const date = new Date(event.createdAt);
+          if (Number.isFinite(date.getTime())) {
+            entry.append(makeElement("time", "", date.toLocaleString("es-NI", { dateStyle: "medium", timeStyle: "short" })));
+          }
+          if (event.sequence === events[events.length - 1].sequence) entry.dataset.current = "true";
+          timeline.append(entry);
+        }
+        copy.append(timeline);
       }
       item.append(copy);
       list.append(item);
