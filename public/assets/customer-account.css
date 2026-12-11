@@ -273,3 +273,20 @@ body[data-storefront-template][data-storefront-campaign] .catalog-tools .availab
   font-size:11px;
   line-height:1.45;
 }
+
+
+.customer-account-delivery-state{
+  color:#D4AF37;
+  font-weight:700;
+}
+.customer-account-tracking{
+  color:#F3EEE9;
+  overflow-wrap:anywhere;
+  letter-spacing:.04em;
+}
+.customer-account-delivery-event{
+  display:block;
+  padding-left:10px;
+  border-left:2px solid #A8893A;
+  color:#BDB2B7;
+}
