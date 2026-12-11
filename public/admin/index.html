@@ -101,7 +101,17 @@
           <p class="form-message" data-review-message role="status" aria-live="polite">Cargando opiniones pendientes…</p>
           <div class="customer-review-moderation-list" data-review-list></div>
         </section>
-        <dialog id="credit-payment-dialog" class="credit-payment-dialog" aria-labelledby="credit-payment-title">
+        <dialog id="admin-record-review-dialog" class="credit-payment-dialog" aria-labelledby="admin-record-review-title">
+        <div class="credit-payment-dialog__header">
+          <div><p class="eyebrow">VERIFICACIÓN DE DATOS</p><h2 id="admin-record-review-title">Revisá antes de guardar</h2></div>
+          <button id="admin-record-review-close" class="button button-outline" type="button">Cancelar</button>
+        </div>
+        <div id="admin-record-review-content" class="admin-record-review-content"></div>
+        <div class="credit-payment-dialog__actions">
+          <button id="admin-record-review-confirm" class="button button-dark" type="button">Confirmar y guardar</button>
+        </div>
+      </dialog>
+      <dialog id="credit-payment-dialog" class="credit-payment-dialog" aria-labelledby="credit-payment-title">
           <div class="credit-payment-dialog__header">
             <div><p class="eyebrow">EXPEDIENTE DE COBROS</p><h2 id="credit-payment-title">Abonos de la cuenta</h2></div>
             <button id="credit-payment-close" class="button button-outline" type="button" aria-label="Cerrar historial de abonos">Cerrar</button>
