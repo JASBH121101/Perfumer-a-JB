@@ -472,12 +472,7 @@ try {
           bodyOverflow: document.body.style.overflow,
           rootOverflow: document.documentElement.style.overflow,
           windowScrollY: Math.round(window.scrollY),
-          htmlScrollY: document.documentElement.scrollTop,
-          bodyScrollY: document.body.scrollTop,
-          scrollingElement: document.scrollingElement?.tagName || null,
-          activeElement: document.activeElement?.id || document.activeElement?.className || document.activeElement?.tagName,
           expectedScrollY: expectedY,
-          trace: (window.__jbModalScrollTrace || []).slice(-80),
         };
       }, { selector: dialogSelector, expectedY: preservedCatalogScrollY });
       throw new Error(name + " did not restore the catalog background: " +
@@ -490,51 +485,6 @@ try {
       { expectedScrollY: preservedCatalogScrollY, restoredScrollY },
     );
   };
-
-  await page.evaluate(() => {
-    const trace = [];
-    window.__jbModalScrollTrace = trace;
-    const originalScrollTo = window.scrollTo.bind(window);
-    window.scrollTo = (...args) => {
-      trace.push({
-        type: "scrollTo",
-        args: args.map(value => typeof value === "object" ? { ...value } : value),
-        yBefore: Math.round(window.scrollY),
-        htmlTop: document.documentElement.scrollTop,
-        bodyTop: document.body.scrollTop,
-      });
-      const result = originalScrollTo(...args);
-      trace.push({
-        type: "scrollTo-return",
-        yAfter: Math.round(window.scrollY),
-        htmlTop: document.documentElement.scrollTop,
-        bodyTop: document.body.scrollTop,
-      });
-      return result;
-    };
-    window.addEventListener("scroll", () => trace.push({
-      type: "scroll-event",
-      y: Math.round(window.scrollY),
-      htmlTop: document.documentElement.scrollTop,
-      bodyTop: document.body.scrollTop,
-      active: document.activeElement?.id || document.activeElement?.className || document.activeElement?.tagName,
-    }), true);
-    document.addEventListener("focusin", event => trace.push({
-      type: "focusin",
-      target: event.target?.id || event.target?.className || event.target?.tagName,
-      y: Math.round(window.scrollY),
-    }), true);
-    document.addEventListener("focusout", event => trace.push({
-      type: "focusout",
-      target: event.target?.id || event.target?.className || event.target?.tagName,
-      y: Math.round(window.scrollY),
-    }), true);
-    document.querySelector("#customer-account-dialog")?.addEventListener("close", () => trace.push({
-      type: "dialog-close-event",
-      y: Math.round(window.scrollY),
-      active: document.activeElement?.id || document.activeElement?.className || document.activeElement?.tagName,
-    }));
-  });
 
   const accountOpen = page.locator(".customer-account-open");
   await accountOpen.evaluate(button => button.click());
@@ -549,7 +499,10 @@ try {
   await page.keyboard.press("Escape");
   await verifyModalScrollRestored("#customer-account-dialog", "Customer account Escape close");
 
-  await accountOpen.click();
+  // A Playwright pointer click scrolls an off-screen header trigger into view before
+  // opening the modal. Use the same non-scrolling activation as the Escape case so
+  // this assertion isolates backdrop-close restoration, not locator auto-scrolling.
+  await accountOpen.evaluate(button => button.click());
   await page.locator("#customer-account-dialog[open]").waitFor({ state: "visible", timeout: 5000 });
   await page.mouse.click(1, 1);
   await page.locator("#customer-account-dialog").waitFor({ state: "hidden", timeout: 5000 });
