@@ -14,7 +14,7 @@ export class PostgresCustomerEngagementRepository{
  async revokeSession(tokenHash){await this.run("DELETE FROM customer_sessions WHERE token_hash=?",[tokenHash]);}
  async listCustomerOrders(customerId,{limit=50}={}){
   const c=await this.first("SELECT phone,email FROM customers WHERE id=? AND is_active=1",[customerId]);if(!c)return[];
-  const orders=await this.all("SELECT po.id,po.status,po.currency_code,po.total_minor,po.created_at,po.delivery_address FROM public_orders po WHERE ((?<>'' AND po.customer_phone=?) OR (?<>'' AND lower(po.customer_email)=lower(?))) ORDER BY po.created_at DESC LIMIT ?",[c.phone??"",c.phone??"",c.email??"",c.email??"",Math.max(1,Math.min(100,Number(limit)||50))]);
+  const orders=await this.all("SELECT po.id,po.status,po.currency_code,po.payment_method,po.total_minor,po.created_at,po.delivery_address FROM public_orders po WHERE ((?<>'' AND po.customer_phone=?) OR (?<>'' AND lower(po.customer_email)=lower(?))) ORDER BY po.created_at DESC LIMIT ?",[c.phone??"",c.phone??"",c.email??"",c.email??"",Math.max(1,Math.min(100,Number(limit)||50))]);
   if(!orders.length)return[];
   const ids=orders.map(x=>String(x.id)),marks=ids.map(()=>"?").join(",");
   const [items,payments,deliveries,events]=await Promise.all([
@@ -43,8 +43,9 @@ export class PostgresCustomerEngagementRepository{
    const subtotalMinor=Number(x.total_minor),deliveryFeeMinor=Number(delivery?.feeMinor??0),totalDueMinor=subtotalMinor+deliveryFeeMinor;
    const paidMinor=receiptList.filter(p=>p.status==="received").reduce((sum,p)=>sum+p.amountMinor,0);
    const balanceMinor=Math.max(0,totalDueMinor-paidMinor);
-   const paymentStatus=paidMinor>0&&balanceMinor===0?"paid":paidMinor>0?"partial":"pending";
-   return{id,status:String(x.status),paymentStatus,currencyCode:String(x.currency_code),subtotalMinor,deliveryFeeMinor,totalMinor:totalDueMinor,paidMinor,balanceMinor,deliveryAddress:String(x.delivery_address??""),delivery,items:itemMap.get(id)??[],receipts:receiptList,statusEvents:eventMap.get(id)??[],createdAt:date(x.created_at)};
+   const paymentStatus=paidMinor>0&&balanceMinor===0?"paid":paidMinor>0?"partial":
+    x.payment_method==="cash_on_delivery"?"awaiting_delivery":"pending";
+   return{id,status:String(x.status),paymentMethod:x.payment_method==null?null:String(x.payment_method),paymentStatus,currencyCode:String(x.currency_code),subtotalMinor,deliveryFeeMinor,totalMinor:totalDueMinor,paidMinor,balanceMinor,deliveryAddress:String(x.delivery_address??""),delivery,items:itemMap.get(id)??[],receipts:receiptList,statusEvents:eventMap.get(id)??[],createdAt:date(x.created_at)};
   });
  }
  async listFavorites(customerId){const r=await this.all(`SELECT f.product_id,f.created_at,p.name,p.slug,p.description,p.images_json FROM customer_favorites f JOIN products p ON p.id=f.product_id WHERE f.customer_id=? AND p.status='published' ORDER BY f.created_at DESC`,[customerId]);return r.map(x=>({productId:String(x.product_id),createdAt:date(x.created_at),name:String(x.name),slug:String(x.slug),description:String(x.description??""),images:(()=>{try{return JSON.parse(x.images_json??"[]");}catch{return[];}})()}));}
