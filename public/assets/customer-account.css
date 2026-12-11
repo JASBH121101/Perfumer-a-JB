@@ -214,3 +214,62 @@ body[data-storefront-template][data-storefront-campaign] .catalog-tools .availab
 }
 
 .customer-account-hint{margin:-6px 0 2px;color:var(--muted);font-size:11px;line-height:1.45}
+
+
+/* Customer order tracking: readable status, payment and chronological events. */
+.customer-account-order-state{
+  display:inline-flex;
+  align-self:flex-start;
+  width:fit-content;
+  padding:5px 9px;
+  border:1px solid #A8893A;
+  border-radius:999px;
+  background:#30242A;
+  color:#D4AF37;
+  font-size:12px;
+  font-weight:700;
+}
+.customer-account-payment-status{
+  color:#D4AF37;
+  font-weight:700;
+}
+.customer-account-timeline-heading{
+  display:block;
+  margin-top:12px;
+  color:#F3EEE9;
+  font-size:12px;
+}
+.customer-account-order-timeline{
+  list-style:none;
+  margin:8px 0 0 5px;
+  padding:0 0 0 14px;
+  border-left:1px solid #A8893A;
+}
+.customer-account-order-event{
+  position:relative;
+  display:grid;
+  gap:3px;
+  margin:0 0 12px;
+  padding:0 0 0 8px;
+}
+.customer-account-order-event::before{
+  content:"";
+  position:absolute;
+  left:-19px;
+  top:4px;
+  width:8px;
+  height:8px;
+  border:1px solid #111114;
+  border-radius:50%;
+  background:#D4AF37;
+}
+.customer-account-order-event strong{
+  color:#F3EEE9;
+  font-size:12px;
+}
+.customer-account-order-event time,
+.customer-account-order-event small{
+  color:#BDB2B7;
+  font-size:11px;
+  line-height:1.45;
+}
