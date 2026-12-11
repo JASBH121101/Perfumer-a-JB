@@ -206,15 +206,23 @@ function publicProduct(product, {
     { category: catalogCategory ?? templateCategory },
   );
   const stockQuantity = Number(product.stockQuantity ?? product.stock_quantity ?? 0);
-  // The public API exposes only the order cap, never purchase cost or the
-  // raw inventory field. This projection is rebuilt from the latest DB row
-  // for both catalogue pages and product detail requests.
+  // Publicly disclose sellable stock only for products marked available.
+  // Bajo pedido remains independent of physical inventory and keeps its
+  // separate order cap. Never expose purchase cost or the raw DB field.
+  const availableQuantity = publication.availability === "available" && Number.isSafeInteger(stockQuantity)
+    ? Math.max(0, stockQuantity)
+    : null;
   const maxOrderQuantity = publication.availability === "on_order"
     ? MAX_PUBLIC_ORDER_QUANTITY
     : publication.availability === "available" && Number.isSafeInteger(stockQuantity)
       ? Math.max(0, Math.min(MAX_PUBLIC_ORDER_QUANTITY, stockQuantity))
       : 0;
-  return { ...publicProduct, ...publication, maxOrderQuantity };
+  return {
+    ...publicProduct,
+    ...publication,
+    ...(availableQuantity !== null ? { availableQuantity } : {}),
+    maxOrderQuantity,
+  };
 }
 
 function visibleContacts(contacts = []) {
