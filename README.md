@@ -1438,3 +1438,12 @@ La certificación ejecutada usó JB Expert QA/Playwright con Chromium en preview
 - La prueba de compras/proveedores conserva las actualizaciones recientes de `main` e inspecciona también el módulo extraído.
 - Rama reconstruida sobre `main` `1b77744932144745c2738c14bdea12ca3b82c230`. Sin cambios a esquema, datos Neon, Worker, Pages, R2, secretos ni bindings.
 - Certificación completa de esta versión reconstruida pendiente; no fusionar ni publicar hasta que todos los checks estén verdes.
+
+
+## CHECKPOINT — CONFIRMACIÓN DE REVISIÓN EN PRODUCTOS Y ABONOS — 2026-12-11 (UTC)
+
+- El guardado de producto solicita confirmación de revisión antes de subir fotografías a R2 o escribir el producto; cancelar no crea escrituras ni subidas.
+- El registro de abonos de crédito presenta cuenta, saldo, fecha, importes, monedas y formas de pago antes del POST; incluye protección frente a envíos repetidos.
+- Se reutiliza el diálogo de revisión Admin existente y se agregan pruebas de contrato para orden de confirmación, cancelación y prevención de duplicados.
+- Se actualiza la versión del módulo Admin y la caché PWA a v83 para evitar servir código anterior.
+- Sin cambios de esquema/migraciones, lógica contable, cálculos de saldo, Worker API, Neon o datos de producción. Certificación integral pendiente; no desplegar antes de aprobación.

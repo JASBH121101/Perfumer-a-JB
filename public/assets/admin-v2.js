@@ -2760,15 +2760,54 @@ async function openCreditPaymentDialog(orderId) {
 $("#credit-payment-close")?.addEventListener("click",()=>$("#credit-payment-dialog")?.close());
 $("#credit-payment-form")?.addEventListener("submit",async event=>{
   event.preventDefault();
-  if(!activeCreditOrderId)return;
   const form=event.currentTarget,submit=$("#credit-payment-submit");
+  if(form.dataset.submitting==="true"||!activeCreditOrderId)return;
   const payload={
     payments:collectCreditPaymentLines(),
     paidAt:readDayFirstDateInputValue($("#credit-payment-date"))
   };
+  if(!payload.payments.length){
+    message("#credit-payment-message","Ingresá al menos un importe para registrar el abono.",true);
+    return;
+  }
+  if(!payload.paidAt){
+    message("#credit-payment-message","Indicá la fecha de recepción del abono.",true);
+    return;
+  }
+  updateCreditPaymentTotal();
+  if(submit.disabled){
+    message("#credit-payment-message","Revisá los importes, las tasas de cambio y el saldo pendiente antes de continuar.",true);
+    return;
+  }
+  const order=creditOrders.find(item=>String(item.id)===String(activeCreditOrderId));
+  if(!order){
+    message("#credit-payment-message","No se encontró la cuenta de crédito que se va a actualizar.",true);
+    return;
+  }
+  const paymentMethodLabels={cash:"Efectivo",transfer:"Transferencia",cash_on_delivery:"Contraentrega",card:"Tarjeta (registro histórico)",other:"Otro"};
+  const paymentDetails=payload.payments.map((payment,index)=>
+    "Pago "+(index+1)+": "+formatMoney(payment.amount,payment.currency)+" · "+(paymentMethodLabels[payment.paymentMethod]||"Otro")
+  ).join(" / ");
+  const reviewRows=[
+    ["Cliente",order.customerName||"Cliente"],
+    ["Venta",order.soldAt||"Fecha no disponible"],
+    ["Total de la venta",formatMoney(order.total,order.currency)],
+    ["Pagado antes del abono",formatMoney(order.paid,order.currency)],
+    ["Saldo pendiente antes del abono",formatMoney(order.balance,order.currency)],
+    ["Fecha de recepción",payload.paidAt],
+    ["Detalle del abono",paymentDetails],
+    ["Total aplicado",$("#credit-payment-total")?.textContent||"—"],
+    ["Saldo después del abono",$("#credit-payment-total-note")?.textContent||"—"]
+  ];
+  form.dataset.submitting="true";
   submit.disabled=true;
-  message("#credit-payment-message","Registrando abono…");
+  message("#credit-payment-message","Revisá los datos del abono…");
   try{
+    if(!await confirmAdminRecordReview("Verificar abono de crédito",reviewRows)){
+      message("#credit-payment-message","Abono cancelado. No se registró ningún pago.");
+      return;
+    }
+    message("#credit-payment-message","Registrando abono…");
     const result=await api("/api/admin/sales/orders/"+encodeURIComponent(activeCreditOrderId)+"/payments",{method:"POST",body:JSON.stringify(payload)});
     if(!result?.success||!result.order)throw new Error("La API no confirmó el registro del abono.");
     await refreshCreditPortfolio();
@@ -2783,7 +2822,10 @@ $("#credit-payment-form")?.addEventListener("submit",async event=>{
     message("#credit-payment-message",updated&&Number(updated.balance)<=0?"Abono registrado. La cuenta quedó liquidada.":"Abono registrado. El saldo pendiente fue actualizado.");
     if(salesLoaded)await refreshSales();
   }catch(error){message("#credit-payment-message",error.message,true);}
-  finally{updateCreditPaymentTotal();}
+  finally{
+    form.dataset.submitting="";
+    updateCreditPaymentTotal();
+  }
 });
 const customerProfileMethods = Object.freeze({cash:"Contado",credit:"Crédito",initial:"Prima inicial",installment:"Abono"});
 function customerProfileTotals(orders) {
@@ -3656,11 +3698,44 @@ $("#product-form").addEventListener("submit",async event=>{
   const saveButton=form.querySelector('button[type="submit"]');
   const previousSaveLabel=saveButton?.textContent||"Guardar producto";
   const previousSaveDisabled=Boolean(saveButton?.disabled);
-  if(saveButton){saveButton.disabled=true;saveButton.textContent="Guardando…";}
+  if(saveButton){saveButton.disabled=true;saveButton.textContent="Revisando…";}
   form.setAttribute("aria-busy","true");
   const pendingImageCount=editingImages.filter(item=>item.kind==="new"&&item.file).length;
-  message("#editor-message",pendingImageCount?"Subiendo fotografías y guardando producto…":"Guardando producto…");
+  message("#editor-message","Revisá los datos antes de guardar.");
   try{
+    const typeLabel=$("#template-category")?.selectedOptions?.[0]?.textContent?.trim()||payload.categoryId;
+    const classificationLabels={inspiration:"Inspiración",original:"Original",inspiraciones:"Inspiraciones",originales:"Originales"};
+    const classificationKey=String(payload.attributes?.classification||"").trim().toLowerCase();
+    const statusLabels={published:"Publicado",draft:"Borrador",inactive:"No publicar"};
+    const availabilityLabels={available:"Disponible",on_order:"Bajo pedido",out_of_stock:"Agotado"};
+    const priceSummary=Object.entries(payload.prices).map(([currency,amount])=>formatMoney(amount,currency)).join(" · ")||"No indicado";
+    const pendingImages=editingImages.filter(item=>item.kind==="new"&&item.file).length;
+    const reviewRows=[
+      ["Operación",editingId?"Actualizar producto":"Crear producto"],
+      ["Producto",payload.name],
+      ["Tipo",typeLabel],
+      ["Clasificación",classificationLabels[classificationKey]||payload.attributes?.classification||"No indicada"],
+      ["Estado de publicación",statusLabels[payload.status]||payload.status],
+      ["Precio de venta",priceSummary],
+      ["Costo de compra",formatMoney(payload.purchaseCost,payload.purchaseCostCurrencyCode||data.settings?.primaryCurrency||"NIO")],
+      ["Existencias",String(payload.stockQuantity)],
+      ["Disponibilidad",availabilityLabels[payload.attributes?.availability]||payload.attributes?.availability||"No indicada"],
+      ["Control de disponibilidad",payload.attributes?.availabilityMode==="manual"?"Manual":"Automático"],
+      ["Producto destacado",payload.isFeatured?"Sí":"No"],
+      ["Orden en catálogo",String(payload.sortOrder)],
+      ["Fotografías",editingImages.length+" en total · "+pendingImages+" nuevas"],
+      ["Movimiento de stock",payload.stockMovementReason||"Sin movimiento adicional"],
+      ["Etiquetas",payload.tags.join(", ")||"Ninguna"],
+      ...(payload.attributes?.inspiredBy?[["Inspirado en",payload.attributes.inspiredBy]]:[]),
+      ...(payload.attributes?.inspiredBrand?[["Marca de referencia",payload.attributes.inspiredBrand]]:[])
+    ];
+    if(saveButton)saveButton.textContent="Revisando…";
+    if(!await confirmAdminRecordReview(editingId?"Verificar cambios del producto":"Verificar nuevo producto",reviewRows)){
+      message("#editor-message","Guardado cancelado. No se subieron fotografías ni se modificó el producto.");
+      return;
+    }
+    if(saveButton)saveButton.textContent=pendingImageCount?"Subiendo fotos…":"Guardando…";
+    message("#editor-message",pendingImageCount?"Subiendo fotografías y guardando producto…":"Guardando producto…");
     payload.images=await uploadAllProductImages();
     const url=editingId?"/api/admin/products/"+encodeURIComponent(editingId):"/api/admin/products";
     const saveResult=await api(url,{method:editingId?"PUT":"POST",body:JSON.stringify(payload)});
