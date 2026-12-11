@@ -92,9 +92,13 @@ function escapeHtml(value) {
 }
 const PAYMENT_METHOD_LABELS = Object.freeze({
   transfer: "Transferencia",
-  cash: "Efectivo",
+  cash: "Efectivo (registro histórico)",
   cash_on_delivery: "Contraentrega",
 });
+const PAYMENT_METHOD_OPTIONS = Object.freeze([
+  ["transfer", "Transferencia"],
+  ["cash_on_delivery", "Contraentrega"],
+]);
 function printPaymentReceipt(payment, order) {
   const popup = window.open("", "_blank", "width=720,height=850");
   if (!popup) {
@@ -181,7 +185,7 @@ function renderPayments(order, paymentData, delivery = null) {
     const method = node("select");
     method.name = "paymentMethod";
     method.required = true;
-    for (const [value, label] of Object.entries(PAYMENT_METHOD_LABELS)) {
+    for (const [value, label] of PAYMENT_METHOD_OPTIONS) {
       const option = node("option", "", label);
       option.value = value;
       if (value === "cash_on_delivery" && delivery?.status !== "delivered") option.disabled = true;
@@ -554,6 +558,7 @@ function renderDetail(order, reservation, delivery) {
     "Nombre: " + (customer.name || "No registrado"),
     "WhatsApp: " + (customer.phone || "No registrado"),
     "Correo: " + (customer.email || "No registrado"),
+    "Forma de pago preferida: " + (PAYMENT_METHOD_LABELS[order.paymentMethod] || "No indicada"),
     "Dirección: " + (customer.address || "Pendiente"),
     customer.note ? "Indicaciones: " + customer.note : "Indicaciones: Ninguna",
   ];
