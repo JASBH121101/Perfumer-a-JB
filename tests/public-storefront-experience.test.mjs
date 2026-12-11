@@ -241,10 +241,16 @@ test("product photo opens a separate fullscreen viewer while details remain a di
   assert.ok(sharingStyles.includes("#product-grid>.product-card>.product-open{"));
 });
 
-test("storefront cards and product details show the real public availability state", () => {
+test("storefront cards and product details disclose available stock without exposing raw inventory", () => {
   assert.match(detailPage, /getAvailabilityPresentation\(product\.availability\)/u);
   assert.match(store, /class="product-availability" data-availability=/u);
+  assert.match(store, /product-card-stock/u);
   assert.match(detailPage, /product-detail-availability/u);
+  assert.match(detailPage, /product-stock-quantity/u);
+  assert.match(detailPage, /product\.availableQuantity/u);
+  assert.match(commercialUi, /order-cart-stock/u);
+  assert.match(commercialUi, /item\.availableQuantity/u);
+  assert.match(commercialUi, /product\.availableQuantity/u);
   assert.match(detailPage, /buildProductInquiryMessage/u);
   assert.match(detailPage, /safeWhatsAppContactUrl\(contact, inquiryMessage\)/u);
 });
