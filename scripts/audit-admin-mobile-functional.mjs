@@ -123,7 +123,12 @@ try{
   const nav=page.locator(".admin-nav");
   const openMobileNavigation=async()=>{
     const toggle=page.locator("#admin-menu-toggle");
-    if(!(await toggle.count())||!(await toggle.isVisible()))return;
+    await page.waitForFunction(()=>{
+      const navigation=document.querySelector(".admin-nav");
+      const menuToggle=document.querySelector("#admin-menu-toggle");
+      return navigation?.dataset.initialized==="true"&&Boolean(menuToggle);
+    },null,{timeout:10000});
+    await toggle.waitFor({state:"visible",timeout:5000});
     if(await toggle.getAttribute("aria-expanded")!=="true")await toggle.click();
     await page.waitForFunction(()=>{
       const navigation=document.querySelector(".admin-nav");
@@ -135,7 +140,9 @@ try{
   };
   const navigateModule=async section=>{
     await openMobileNavigation();
-    await nav.locator('[data-admin-nav="'+section+'"]').click();
+    const target=nav.locator('[data-admin-nav="'+section+'"]');
+    await target.waitFor({state:"visible",timeout:5000});
+    await target.click();
     await page.waitForFunction(section=>document.querySelector("#dashboard")?.dataset.activeModule===section,section,{timeout:5000});
   };
   const navPosition=await nav.evaluate(node=>getComputedStyle(node).position);
