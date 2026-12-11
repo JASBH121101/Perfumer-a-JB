@@ -575,9 +575,11 @@ try{
   const salePaymentRows=page.locator("#sale-initial-payment-rows");
   await salePaymentRows.locator("[data-sale-payment-amount]").nth(0).fill("100");
   await salePaymentRows.locator("[data-sale-payment-method]").nth(0).selectOption("cash");
+  await salePaymentRows.locator("[data-sale-payment-currency]").nth(0).selectOption("NIO");
   await page.locator("#add-sale-payment-line").click();
   await salePaymentRows.locator("[data-sale-payment-amount]").nth(1).fill("100");
   await salePaymentRows.locator("[data-sale-payment-method]").nth(1).selectOption("transfer");
+  await salePaymentRows.locator("[data-sale-payment-currency]").nth(1).selectOption("NIO");
   const dueDate=await page.evaluate(()=>{
     const date=new Date();date.setDate(date.getDate()+14);
     return [String(date.getDate()).padStart(2,"0"),String(date.getMonth()+1).padStart(2,"0"),String(date.getFullYear())].join("/");
@@ -591,6 +593,24 @@ try{
   assert.equal(await page.locator("#sale-credit-fields").isVisible(),true);
   assert.equal(await page.locator("#sale-cart-items [data-remove-sale-item]").count(),2,"Credit order must retain both distinct perfume lines");
   assert.match(await page.locator("#sale-cart-total").innerText(),/1,200|1200/u,"The duo discount of C$100 must apply once to two C$650 perfumes");
+  const creditSaleReadiness=await page.locator("#sale-form").evaluate(form=>{
+    const submit=form.querySelector('button[type="submit"]');
+    const invalidControls=[...form.elements]
+      .filter(control=>control.willValidate&&!control.validity.valid)
+      .map(control=>({id:control.id||"",name:control.name||"",value:control.value||"",required:control.required,disabled:control.disabled,message:control.validationMessage}));
+    return {
+      submitDisabled:Boolean(submit?.disabled),
+      invalidControls,
+      saleCurrency:form.querySelector("#sale-currency")?.value||"",
+      paymentType:form.querySelector("#sale-payment-type")?.value||"",
+      customerId:form.querySelector("#sale-customer")?.value||"",
+      dueDate:form.querySelector("#sale-due-date")?.value||"",
+      initialPayment:form.querySelector("#sale-initial-payment")?.value||"",
+      paymentCurrencies:[...form.querySelectorAll("[data-sale-payment-currency]")].map(input=>input.value)
+    };
+  });
+  assert.equal(creditSaleReadiness.submitDisabled,false,"Credit sale submit must be enabled: "+JSON.stringify(creditSaleReadiness));
+  assert.deepEqual(creditSaleReadiness.invalidControls,[],"Credit sale form must pass native validation: "+JSON.stringify(creditSaleReadiness));
   await page.locator("#sale-form button[type=submit]").click();
   await confirmAdminRecordReview("QA Credit Customer");
   await page.waitForFunction(()=>document.querySelector("#sale-message")?.textContent.includes("Saldo pendiente"));
