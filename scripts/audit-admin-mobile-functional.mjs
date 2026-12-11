@@ -37,6 +37,14 @@ await context.addInitScript(()=>{
 });
 try{
   const page=await context.newPage();
+  const confirmAdminRecordReview=async(expectedText)=>{
+    const dialog=page.locator("#admin-record-review-dialog");
+    await dialog.waitFor({state:"visible",timeout:8000});
+    const review=await page.locator("#admin-record-review-content").innerText();
+    assert.ok(review.includes(expectedText),"Pre-save review must show "+expectedText);
+    await page.locator("#admin-record-review-confirm").click();
+    await dialog.waitFor({state:"hidden",timeout:5000});
+  };
   page.on("pageerror",error=>result.runtimeErrors.push(error.message));
   page.on("response",response=>{
     const url=new URL(response.url());
@@ -516,6 +524,7 @@ try{
   await page.locator("#add-sale-item").click();
   assert.match(await page.locator("#sale-cart-total").innerText(),/1,200|1200/u,"Duo discount must reduce the two-unit order by C$100");
   await page.locator("#sale-form button[type=submit]").click();
+  await confirmAdminRecordReview("Amber");
   await page.waitForFunction(()=>document.querySelector("#sale-message")?.textContent.includes("Venta registrada y pagada correctamente"));
   await openOperationView("sales","history");
   await page.waitForFunction(()=>document.querySelector("#sales-table")?.textContent.includes("QA Perfume CRUD Edited"));
@@ -533,6 +542,7 @@ try{
   await page.locator("#customer-full-name").fill("QA Credit Customer");
   await page.locator("#customer-phone").fill("87654321");
   await page.locator("#customer-form button[type=submit]").click();
+  await confirmAdminRecordReview("QA Credit Customer");
   await page.waitForFunction(()=>document.querySelector("#customers-list")?.textContent.includes("QA Credit Customer"));
   check("Customer directory creates a customer through the synthetic preview API, independently from a sale");
 
