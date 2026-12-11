@@ -35,6 +35,7 @@ export function initializeCatalogCommercialUI({
   let orderCart = readSavedCart();
   let submitting = false;
   let pendingIdempotencyKey = null;
+  let deliveryGpsCoordinates = null;
 
   function persistCart() {
     try {
@@ -65,6 +66,68 @@ export function initializeCatalogCommercialUI({
     const submissionStatus = $("#order-submission-status");
     if (submissionStatus) submissionStatus.textContent = String(message || "");
   };
+
+  function updateDeliveryGpsStatus(message) {
+    const status = $("#order-gps-status");
+    const clearButton = $("#clear-order-gps");
+    if (status) status.textContent = String(message || "");
+    if (clearButton) clearButton.hidden = !deliveryGpsCoordinates;
+  }
+
+  function captureDeliveryGps() {
+    const button = $("#use-order-gps");
+    const geolocation = globalThis.navigator?.geolocation;
+    const isLocalhost = ["localhost", "127.0.0.1"].includes(globalThis.location?.hostname || "");
+    if (!globalThis.isSecureContext && !isLocalhost) {
+      updateDeliveryGpsStatus("El GPS requiere una conexión segura. Podés escribir tu dirección manualmente.");
+      return;
+    }
+    if (!geolocation || typeof geolocation.getCurrentPosition !== "function") {
+      updateDeliveryGpsStatus("Este dispositivo o navegador no ofrece GPS. Podés escribir tu dirección manualmente.");
+      return;
+    }
+    if (button) button.disabled = true;
+    updateDeliveryGpsStatus("Solicitando permiso para acceder a tu ubicación…");
+    geolocation.getCurrentPosition(position => {
+      const latitude = Number(position?.coords?.latitude);
+      const longitude = Number(position?.coords?.longitude);
+      const accuracy = Number(position?.coords?.accuracy);
+      if (!Number.isFinite(latitude) || latitude < -90 || latitude > 90 ||
+          !Number.isFinite(longitude) || longitude < -180 || longitude > 180) {
+        deliveryGpsCoordinates = null;
+        updateDeliveryGpsStatus("No pudimos validar la ubicación. Podés escribir tu dirección manualmente.");
+      } else {
+        deliveryGpsCoordinates = {
+          latitude,
+          longitude,
+          accuracy: Number.isFinite(accuracy) && accuracy >= 0 ? accuracy : null,
+        };
+        updateDeliveryGpsStatus("Ubicación GPS lista. Se enviará junto con tu solicitud.");
+      }
+      if (button) button.disabled = false;
+    }, error => {
+      deliveryGpsCoordinates = null;
+      const message = error?.code === 1
+        ? "No diste permiso para compartir tu ubicación. Podés escribir tu dirección manualmente."
+        : error?.code === 3
+          ? "La ubicación tardó demasiado en responder. Intentá otra vez o escribí tu dirección."
+          : "No pudimos obtener tu ubicación. Podés escribir tu dirección manualmente.";
+      updateDeliveryGpsStatus(message);
+      if (button) button.disabled = false;
+    }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 30000 });
+  }
+
+  function clearDeliveryGps() {
+    deliveryGpsCoordinates = null;
+    updateDeliveryGpsStatus("Ubicación GPS quitada. Podés escribir tu dirección manualmente.");
+  }
+
+  function deliveryGpsAddress() {
+    if (!deliveryGpsCoordinates) return "";
+    const { latitude, longitude, accuracy } = deliveryGpsCoordinates;
+    const precision = Number.isFinite(accuracy) ? " (±" + Math.round(accuracy) + " m)" : "";
+    return "GPS: " + latitude.toFixed(6) + ", " + longitude.toFixed(6) + precision;
+  }
 
   function resolveMaxOrderQuantity(product) {
     const rawLimit = Number(product?.maxOrderQuantity);
@@ -191,11 +254,22 @@ export function initializeCatalogCommercialUI({
       return;
     }
     const formData = new FormData(form);
+    const manualAddress = String(formData.get("address") || "").trim();
+    if (!manualAddress && !deliveryGpsCoordinates) {
+      setStatus("Ingresá una dirección o compartí tu ubicación GPS para coordinar la entrega.");
+      $("#order-customer-form [name=\"address\"]")?.focus();
+      return;
+    }
+    const address = [manualAddress, deliveryGpsAddress()].filter(Boolean).join(" | ");
+    if (address.length > 250) {
+      setStatus("La dirección y la ubicación GPS superan el límite permitido. Acortá las referencias e intentá nuevamente.");
+      return;
+    }
     const customer = {
       name: String(formData.get("name") || "").trim(),
       phone: String(formData.get("phone") || "").trim(),
       email: String(formData.get("email") || "").trim(),
-      address: String(formData.get("address") || "").trim(),
+      address,
       note: String(formData.get("note") || "").trim(),
     };
     const popup = window.open("about:blank", "_blank");
@@ -242,6 +316,8 @@ export function initializeCatalogCommercialUI({
       pendingIdempotencyKey = null;
       persistCart();
       form.reset();
+      deliveryGpsCoordinates = null;
+      updateDeliveryGpsStatus("Podés ingresar la dirección manualmente o usar GPS.");
       renderOrderCart();
       setStatus("Solicitud " + order.reference + " registrada. " +
         (popup ? "Continuá en WhatsApp y enviá el mensaje para completar el contacto." : "Tocá “Continuar a WhatsApp” para enviar el mensaje."));
@@ -320,6 +396,9 @@ export function initializeCatalogCommercialUI({
       if (event.target === $("#order-dialog")) $("#order-dialog").close();
     });
     $("#order-customer-form")?.addEventListener("submit", submitOrder);
+    $("#use-order-gps")?.addEventListener("click", captureDeliveryGps);
+    $("#clear-order-gps")?.addEventListener("click", clearDeliveryGps);
+    updateDeliveryGpsStatus("Podés ingresar la dirección manualmente o usar GPS.");
     $("#clear-order-cart")?.addEventListener("click", () => {
       orderCart = [];
       invalidatePendingSubmission();
