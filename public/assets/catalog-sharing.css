@@ -259,3 +259,20 @@
     object-position:center center;
   }
 }
+
+/* Customer-facing physical stock disclosure for MAISON JB. */
+.product-stock-quantity,
+.product-card-stock,
+.order-cart-stock{
+  display:block;
+  margin:5px 0;
+  color:var(--gold-contrast,#D4AF37);
+  font-size:13px;
+  line-height:1.4;
+  font-weight:600;
+}
+.product-detail-summary .product-stock-quantity{
+  margin:8px 0 4px;
+  font-size:14px;
+}
+.order-cart-stock{font-size:12px}

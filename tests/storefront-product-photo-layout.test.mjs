@@ -12,5 +12,5 @@ test("mobile storefront fills portrait product photo frames without changing ful
 });
 
 test("storefront requests the refreshed image-layout stylesheet asset", () => {
-  assert.match(storefront, /catalog-sharing\.css\?v=20261205-mobile-image-fill-v2/u);
+  assert.match(storefront, /catalog-sharing\.css\?v=20261211-public-stock-v1/u);
 });

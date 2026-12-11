@@ -193,6 +193,9 @@ export function initializeProductDetailPage(dependencies) {
             (product.attributes?.commercialFamily ? '<p class="product-inspiration detail-product-inspiration">' + escapeHtml(product.attributes.commercialFamily) + '</p>' : "") +
             (inspiration ? '<p class="product-inspiration detail-product-inspiration">' + escapeHtml(inspiration) + '</p>' : "") +
             '<p class="product-availability product-detail-availability" data-availability="' + availability.key + '">' + availability.label + '</p>' +
+            (Number.isSafeInteger(product.availableQuantity)
+              ? '<p class="product-stock-quantity" role="status">Disponibles: <strong>' + product.availableQuantity + '</strong> ' + (product.availableQuantity === 1 ? 'unidad' : 'unidades') + '</p>'
+              : "") +
             '<p class="product-detail-price">' + escapeHtml(priceText(product)) + '</p>' +
             (product.description ? '<p class="product-detail-description">' + escapeHtml(product.description) + '</p>' : "") +
             tagMarkup + notesMarkup +

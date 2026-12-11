@@ -105,9 +105,11 @@ test("public inventory projection provides a bounded order cap without exposing 
   const categories = [{ id: "cat-1", name: "Perfumes", slug: "perfumes", isActive: true }];
   const catalog = buildPublicCatalog({ products: [product], categories });
   assert.equal(catalog.products[0].maxOrderQuantity, 1);
+  assert.equal(catalog.products[0].availableQuantity, 1);
   assert.equal("stockQuantity" in catalog.products[0], false);
   const detail = getPublicProductDetail({ products: [product], categories, slug: "stock-one" });
   assert.equal(detail.maxOrderQuantity, 1);
+  assert.equal(detail.availableQuantity, 1);
   assert.equal("stockQuantity" in detail, false);
 
   const largerStock = buildPublicCatalog({
@@ -115,6 +117,7 @@ test("public inventory projection provides a bounded order cap without exposing 
     categories,
   });
   assert.equal(largerStock.products[0].maxOrderQuantity, 20);
+  assert.equal(largerStock.products[0].availableQuantity, 80);
 
   const onOrder = buildPublicCatalog({
     products: [{ ...product, id: "on-order", slug: "on-order", stockQuantity: 0, attributes: { brand: "JB", availability: "on_order" } }],
@@ -122,6 +125,7 @@ test("public inventory projection provides a bounded order cap without exposing 
   });
   assert.equal(onOrder.products[0].availability, "on_order");
   assert.equal(onOrder.products[0].maxOrderQuantity, 20);
+  assert.equal("availableQuantity" in onOrder.products[0], false, "Bajo pedido stays independent of physical stock disclosure");
 
   const exhausted = buildPublicCatalog({
     products: [{ ...product, id: "zero", slug: "zero", stockQuantity: 0, attributes: { brand: "JB", availabilityMode: "manual", availability: "out_of_stock" } }],

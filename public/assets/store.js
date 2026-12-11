@@ -4,8 +4,8 @@ import { initializeProductImageLightbox } from "./product-image-lightbox.mjs?v=2
 import { initializeProductHistoryNavigation } from "./product-history-navigation.mjs?v=20261204-search-history-v1";
 import { frameProductImages } from "./product-image-framing-ui.js?v=20261205-neutral-framing-v2";
 import { buildProductInquiryMessage, getAvailabilityPresentation } from "./catalog-sharing.mjs?v=20261205-availability-normalization-v1";
-import { initializeCatalogCommercialUI } from "./catalog-commercial-ui.mjs?v=20261211-shared-modal-scroll-lock-v3";
-import { initializeProductDetailPage } from "./product-detail-page.mjs?v=20261210-detail-skeleton-concurrency-v1";
+import { initializeCatalogCommercialUI } from "./catalog-commercial-ui.mjs?v=20261211-public-stock-v1";
+import { initializeProductDetailPage } from "./product-detail-page.mjs?v=20261211-public-stock-v1";
 import { resolvePdfDesign } from "./campaign-templates.js?v=20261205-seasonal-visual-system-v1";
 import { initializeCustomerAccountUI } from "./customer-account-ui.mjs?v=20261211-shared-modal-scroll-lock-v3";
 import {
@@ -259,6 +259,7 @@ function renderProducts(products) {
             <h3>${escapeHtml(product.name)}</h3>
             <p class="product-inspiration${inspiration ? "" : " is-empty"}"${inspiration ? "" : ' aria-hidden="true"'}>${inspiration ? escapeHtml(inspiration) : ""}</p>
             <span class="product-availability" data-availability="${availability.key}">${availability.label}</span>
+            ${Number.isSafeInteger(product.availableQuantity) ? `<span class="product-card-stock">Disponibles: ${product.availableQuantity} ${product.availableQuantity === 1 ? "unidad" : "unidades"}</span>` : ""}
             <div class="product-bottom"><span class="product-price">${escapeHtml(priceText(product))}</span><span class="text-link">Ver detalles ↗</span></div>
           </div>
         </button>
