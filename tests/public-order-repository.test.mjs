@@ -24,8 +24,9 @@ class FakeDatabase {
     };
   }
   first(sql, values) {
-    if (sql.includes("SELECT id FROM public_orders WHERE idempotency_key")) {
-      return this.orders.find(row => row.idempotency_key === values[0]) || null;
+    if (sql.includes("FROM public_orders WHERE idempotency_key")) {
+      const row = this.orders.find(entry => entry.idempotency_key === values[0]);
+      return row ? { id: row.id, customer_account_id: row.customer_account_id ?? null } : null;
     }
     if (sql.includes("FROM public_orders o LEFT JOIN currencies") && sql.includes("WHERE o.id = ?")) {
       const row = this.orders.find(entry => entry.id === values[0]);
@@ -87,7 +88,7 @@ class FakeDatabase {
         id: values[0], idempotency_key: values[1], status: values[2], currency_code: values[3],
         subtotal_minor: values[4], total_minor: values[5], created_at: values[6], updated_at: values[7],
         customer_name: values[8], customer_phone: values[9], customer_email: values[10],
-        delivery_address: values[11], customer_note: values[12], payment_method: values[13],
+        delivery_address: values[11], customer_note: values[12], payment_method: values[13], customer_account_id: values[14] ?? null,
       };
       this.orders.push(row);
       return { success: true, meta: { changes: 1 }, results: [{ id: row.id }] };
@@ -184,6 +185,28 @@ test("public order idempotency returns the original persisted request without du
   assert.equal(db.orders.length, 1);
   assert.equal(db.items.length, 1);
   assert.equal(db.events.length, 1);
+});
+
+test("public orders link only to the account resolved by the authenticated Worker session", async () => {
+  const db = new FakeDatabase([product()]);
+  const repository = new PostgresPublicOrderRepository(db);
+  const order = await repository.createOrder(request({ customerAccountId: "untrusted-body-account" }), {
+    customerAccountId: "account-authenticated-1",
+  });
+  assert.equal(db.orders[0].customer_account_id, "account-authenticated-1");
+  assert.equal(order.id, db.orders[0].id);
+  const retry = await repository.createOrder(request({ customerAccountId: "untrusted-body-account" }), {
+    customerAccountId: "account-authenticated-1",
+  });
+  assert.equal(retry.id, order.id);
+  await assert.rejects(
+    repository.createOrder(request(), { customerAccountId: "account-other-2" }),
+    /otra sesión de cliente/u,
+  );
+  await assert.rejects(
+    repository.createOrder(request(), {}),
+    /otra sesión de cliente/u,
+  );
 });
 
 test("public order rejects unpublished, unavailable and insufficient-stock products", async () => {
