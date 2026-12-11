@@ -1768,7 +1768,7 @@ export async function handleRequest(request, env, { clock } = {}) {
       const order = await new PostgresPublicOrderRepository(database, { clock: () => now }).createOrder(body);
       return json({ success: true, order: {
         id: order.id, reference: order.reference, status: order.status,
-        currencyCode: order.currencyCode, totalMinor: order.totalMinor, createdAt: order.createdAt,
+        currencyCode: order.currencyCode, paymentMethod: order.paymentMethod, totalMinor: order.totalMinor, createdAt: order.createdAt,
         items: order.items.map(item => ({ productId: item.productId, productName: item.productName, quantity: item.quantity,
           currencyCode: item.currencyCode, minorUnit: item.minorUnit, unitPriceMinor: item.unitPriceMinor, lineTotalMinor: item.lineTotalMinor })),
       } }, 201);
