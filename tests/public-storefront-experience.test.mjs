@@ -319,7 +319,7 @@ test("all public storefront modals share one background scroll-lock manager", ()
   assert.match(productImageLightbox, /showStorefrontModal\(dialog, \{ documentRef, windowRef \}\)/u);
   assert.match(productImageLightbox, /closeStorefrontModal\(dialog\)/u);
   assert.doesNotMatch(commercialUi, /lockOrderDialogBackground|unlockOrderDialogBackground/u);
-  assert.ok(html.includes("storefront-modal-scroll-lock.css?v=20261211-shared-modal-scroll-lock-v3"));
+  assert.ok(html.includes("storefront-modal-scroll-lock.css?v=20261211-keyboard-viewport-v1"));
   assert.match(modalScrollLock, /body\.style\.position = "fixed"/u);
   assert.match(modalScrollLock, /root\.style\.overflow = "hidden"/u);
   assert.match(modalScrollLock, /windowRef\.scrollTo\?\.\(snapshot\.scrollX, snapshot\.scrollY\)/u);
