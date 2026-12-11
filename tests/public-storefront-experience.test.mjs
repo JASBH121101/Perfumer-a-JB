@@ -9,6 +9,7 @@ const worker = readFileSync(new URL("../src/worker/index.mjs", import.meta.url),
 const css = readFileSync(new URL("../public/assets/styles.css", import.meta.url), "utf8");
 const shopifyCss = readFileSync(new URL("../public/assets/shopify-catalog.css", import.meta.url), "utf8");
 const catalogVisualCss = readFileSync(new URL("../public/assets/catalog-visual-polish.css", import.meta.url), "utf8");
+const darkLuxuryCss = readFileSync(new URL("../public/assets/maison-jb-dark-luxury.css", import.meta.url), "utf8");
 const historyNavigation = readFileSync(new URL("../public/assets/product-history-navigation.mjs", import.meta.url), "utf8");
 const commercialUi = readFileSync(new URL("../public/assets/catalog-commercial-ui.mjs", import.meta.url), "utf8");
 const detailPage = readFileSync(new URL("../public/assets/product-detail-page.mjs", import.meta.url), "utf8");
@@ -426,12 +427,30 @@ test("catalogue renders curated collections separately and does not repeat categ
   assert.match(store, /function renderCollectionNavigation\(collections\)/u);
 });
 
-test("MAISON JB catalog controls use the approved burgundy/ivory selected state and responsive light chips", () => {
-  assert.match(catalogVisualCss, /\.catalog-filter-chip\{[\s\S]*?border:1px solid #5A0D1C;[\s\S]*?background:#fffdf8;[\s\S]*?color:#1E1E1E/u);
-  assert.match(catalogVisualCss, /\.catalog-filter-chip\.is-active[\s\S]*?background:#5A0D1C;[\s\S]*?color:#F6F2E9/u);
-  assert.match(catalogVisualCss, /\.department-nav-link\.is-active[\s\S]*?background:#5A0D1C/u);
-  assert.match(catalogVisualCss, /@media\(max-width:650px\)[\s\S]*?\.catalog-filter-chip-group\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/u);
-  assert.match(catalogVisualCss, /@media\(max-width:360px\)[\s\S]*?grid-template-columns:minmax\(0,1fr\)/u);
+test("MAISON JB catalog controls use the permanent Dark Luxury palette", () => {
+  assert.ok(html.includes("maison-jb-dark-luxury.css?v=20261211-dark-luxury-catalog-v1"));
+  assert.match(darkLuxuryCss, /body\\[data-storefront-template\\]\\[data-storefront-campaign\\] \\.catalog-filter-chip[\\s\\S]*?background:#1E1E1E;[\\s\\S]*?color:#E7DDE0/u);
+  assert.match(darkLuxuryCss, /\\.catalog-filter-chip\\.is-active,[\\s\\S]*?background:#5A0D1C;[\\s\\S]*?color:#F3EEE9/u);
+  assert.match(darkLuxuryCss, /\\.catalog-tools \\.search-wrap input[\\s\\S]*?background:#1E1E1E;[\\s\\S]*?color:#F3EEE9/u);
+  assert.match(darkLuxuryCss, /\\.catalog-tools \\.availability-filter-wrap[\\s\\S]*?background:#1E1E1E/u);
+  assert.match(darkLuxuryCss, /\\.product-kind[\\s\\S]*?align-items:center;[\\s\\S]*?justify-content:center;[\\s\\S]*?text-align:center/u);
+  assert.match(darkLuxuryCss, /\\.product-bottom \\.text-link[\\s\\S]*?min-height:44px;[\\s\\S]*?border:1px solid #A8893A;[\\s\\S]*?background:#30242A/u);
+  assert.doesNotMatch(darkLuxuryCss, /background:\\s*(?:#F6F2E9|#fffdf8|#f0e8dc|#f4eee5|#f7f2e8)/iu);
+  assert.match(catalogVisualCss, /@media\\(max-width:650px\\)[\\s\\S]*?\\.catalog-filter-chip-group\\{grid-template-columns:repeat\\(2,minmax\\(0,1fr\\)\\)/u);
+  assert.match(catalogVisualCss, /@media\\(max-width:360px\\)[\\s\\S]*?grid-template-columns:minmax\\(0,1fr\\)/u);
+});
+
+test("MAISON JB product-detail surfaces and olfactory notes use Dark Luxury instead of ivory", () => {
+  assert.match(darkLuxuryCss, /\\.product-detail-page\\{[\\s\\S]*?background:#111114;[\\s\\S]*?color:#F3EEE9/u);
+  assert.match(darkLuxuryCss, /\\.detail-gallery-main,[\\s\\S]*?background:linear-gradient\\(145deg,#30242A 0%,#1E1E1E 58%,#111114 100%\\)/u);
+  assert.match(darkLuxuryCss, /\\.product-detail-tags span[\\s\\S]*?background:#30242A;[\\s\\S]*?color:#D4AF37/u);
+  assert.match(darkLuxuryCss, /\\.product-olfactory-note p\\{[^}]*color:#E7DDE0/u);
+  assert.match(darkLuxuryCss, /\\.product-detail-summary \\.detail-attributes>div[\\s\\S]*?background:#30242A/u);
+});
+
+test("MAISON JB about section and SEO copy describe the current fragrance business", () => {
+  assert.match(html, /Perfumería MAISON JB: fragancias que dejan huella\\. Esencias para cada ocasión\\./u);
+  assert.match(html, /data-brand-about-description>Fragancias que dejan huella\\. Esencias para cada ocasión\\.</u);
 });
 
 
