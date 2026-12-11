@@ -104,3 +104,26 @@ test("customer order history includes ordered status events and a separate payme
   assert.deepEqual(orders[0].statusEvents.map(event => event.toStatus), ["received", "preparing"]);
   assert.equal(orders[0].statusEvents[1].reason, "Preparación autorizada");
 });
+
+test("customer order account exposes only published delivery events, never internal notes", async () => {
+  const repository = new PostgresCustomerEngagementRepository({
+    prepare() { return { bind() { return this; }, async first() { return null; }, async all() { return { success: true, results: [] }; } }; },
+    async batch() { return { success: true }; },
+  });
+  repository.first = async () => ({ phone: "+50588880000", email: "ana@example.test" });
+  const observedQueries = [];
+  repository.all = async (sql) => {
+    observedQueries.push(sql);
+    if (sql.includes("FROM public_orders")) return [{ id: "order-1", status: "in_transit", currency_code: "NIO", total_minor: 120000, created_at: "2026-12-11T10:00:00.000Z", delivery_address: "Granada" }];
+    if (sql.includes("FROM order_deliveries")) return [{ id: "delivery-1", order_id: "order-1", tracking_reference: "A".repeat(32), status: "dispatched", delivery_method: "delivery", quoted_fee_minor: 5000, carrier_name_snapshot: "Mensajería JB", updated_at: "2026-12-11T11:00:00.000Z" }];
+    if (sql.includes("FROM delivery_events")) return [{ delivery_id: "delivery-1", sequence: 2, to_status: "dispatched", public_message: "Tu pedido va en camino.", created_at: "2026-12-11T11:00:00.000Z" }];
+    return [];
+  };
+  const orders = await repository.listCustomerOrders("customer-1");
+  assert.match(observedQueries.find(sql => sql.includes("FROM delivery_events")), /is_public=TRUE/u);
+  assert.equal(orders[0].delivery.status, "dispatched");
+  assert.equal(orders[0].delivery.trackingReference, "A".repeat(32));
+  assert.deepEqual(orders[0].delivery.events, [{
+    sequence: 2, status: "dispatched", message: "Tu pedido va en camino.", createdAt: "2026-12-11T11:00:00.000Z",
+  }]);
+});
