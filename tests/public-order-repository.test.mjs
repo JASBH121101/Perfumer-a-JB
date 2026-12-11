@@ -87,7 +87,7 @@ class FakeDatabase {
         id: values[0], idempotency_key: values[1], status: values[2], currency_code: values[3],
         subtotal_minor: values[4], total_minor: values[5], created_at: values[6], updated_at: values[7],
         customer_name: values[8], customer_phone: values[9], customer_email: values[10],
-        delivery_address: values[11], customer_note: values[12],
+        delivery_address: values[11], customer_note: values[12], payment_method: values[13],
       };
       this.orders.push(row);
       return { success: true, meta: { changes: 1 }, results: [{ id: row.id }] };
@@ -147,6 +147,7 @@ function request(overrides = {}) {
   return {
     idempotencyKey: "jb-order-idempotency-001",
     currencyCode: "NIO",
+    paymentMethod: "transfer",
     customer: { name: "Jared Blanco", phone: "+505 8888 7777" },
     items: [{ productId: "product-1", quantity: 2, unitPriceMinor: 1 }],
     ...overrides,
@@ -162,6 +163,7 @@ test("public order persistence snapshots server prices and customer details in o
   });
   const order = await repository.createOrder(request());
   assert.equal(order.status, "received");
+  assert.equal(order.paymentMethod, "transfer");
   assert.equal(order.totalMinor, 25000, "Client-supplied price must be ignored");
   assert.equal(order.items[0].unitPriceMinor, 12500);
   assert.equal(order.items[0].quantity, 2);
@@ -235,6 +237,19 @@ test("public combo orders use component stock after active reservations", async 
     PublicOrderProductError,
   );
   assert.equal(insufficient.orders.length,0);
+});
+
+test("public order accepts only transfer or cash on delivery as a payment preference", async () => {
+  const db = new FakeDatabase([product()]);
+  const repository = new PostgresPublicOrderRepository(db);
+  const cod = await repository.createOrder(request({ paymentMethod: "cash_on_delivery" }));
+  assert.equal(cod.paymentMethod, "cash_on_delivery");
+  await assert.rejects(repository.createOrder(request({
+    idempotencyKey: "jb-order-idempotency-002", paymentMethod: "cash",
+  })), /only transfer or cash on delivery/u);
+  await assert.rejects(repository.createOrder(request({
+    idempotencyKey: "jb-order-idempotency-003", paymentMethod: "card",
+  })), /only transfer or cash on delivery/u);
 });
 
 test("public order rejects invalid customer data and unsupported currency before persistence", async () => {
