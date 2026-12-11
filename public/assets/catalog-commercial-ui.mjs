@@ -265,6 +265,12 @@ export function initializeCatalogCommercialUI({
       setStatus("La dirección y la ubicación GPS superan el límite permitido. Acortá las referencias e intentá nuevamente.");
       return;
     }
+    const paymentMethod = String(formData.get("paymentMethod") || "").trim().toLowerCase();
+    if (!["transfer", "cash_on_delivery"].includes(paymentMethod)) {
+      setStatus("Seleccioná transferencia o contraentrega como forma de pago preferida.");
+      $("#order-customer-form [name=\"paymentMethod\"]")?.focus();
+      return;
+    }
     const customer = {
       name: String(formData.get("name") || "").trim(),
       phone: String(formData.get("phone") || "").trim(),
@@ -280,6 +286,7 @@ export function initializeCatalogCommercialUI({
       const response = await createOrder({
         idempotencyKey: idempotencyKey(),
         currencyCode: [...currencies][0],
+        paymentMethod,
         customer,
         items: orderCart.map(item => ({ productId: item.id, quantity: item.quantity })),
       });
@@ -302,6 +309,7 @@ export function initializeCatalogCommercialUI({
         catalogUrl: location.origin + location.pathname,
         orderReference: order.reference,
         customerName: customer.name,
+        paymentMethod,
       });
       if (popup && !popup.closed) {
         popup.location.replace(whatsappUrl);
