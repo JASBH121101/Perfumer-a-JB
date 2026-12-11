@@ -18,7 +18,7 @@ test("Block 1 loads the approved fragrance description with a fresh module URL",
 });
 
 test("Block 1 product-detail inspiration label uses Dark Luxury, not an ivory surface", () => {
-  assert.ok(html.includes("./assets/maison-jb-dark-luxury.css?v=20261211-dark-luxury-catalog-v2"));
+  assert.ok(html.includes("./assets/maison-jb-dark-luxury.css?v=20261211-order-dialog-ux-v1"));
   assert.match(luxuryCss, /\.detail-product-inspiration\s*\{[\s\S]*?background:#30242A;[\s\S]*?color:#D4AF37;/u);
 });
 
