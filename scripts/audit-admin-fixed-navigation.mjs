@@ -149,9 +149,13 @@ try{
       assert.equal(await nav.locator('[data-admin-nav="sales"]').getAttribute("aria-current"),"page");
       assertCheck("Module routes synchronize with browser back and forward",{viewport:viewport.name,theme,back:"#catalog",forward:"#sales"});
 
-      // Confirm that the mobile drawer remains pinned while the document scrolls.
-      await openMobileNavigation();
-      const before=await nav.boundingBox();
+      // Confirm that the fixed drawer remains anchored when the document scrolls.
+      // The open drawer locks body scrolling, so inspect its closed fixed-position shell here.
+      await closeMobileNavigation();
+      const before=await nav.evaluate(node=>{
+        const rect=node.getBoundingClientRect();
+        return {x:rect.x,y:rect.y,width:rect.width,height:rect.height};
+      });
       await page.evaluate(()=>{
         const spacer=document.createElement("div");
         spacer.dataset.navigationAuditSpacer="true";
@@ -165,7 +169,10 @@ try{
       await page.waitForTimeout(50);
       const scrollY=await page.evaluate(()=>window.scrollY);
       assert.ok(scrollY>1400,`${viewport.name}/${theme}: audit page did not scroll far enough to exercise sticky navigation (${scrollY}px)`);
-      const after=await nav.boundingBox();
+      const after=await nav.evaluate(node=>{
+        const rect=node.getBoundingClientRect();
+        return {x:rect.x,y:rect.y,width:rect.width,height:rect.height};
+      });
       const stickyDiagnostics=await nav.evaluate(node=>{
         const ancestors=[];
         let current=node;
