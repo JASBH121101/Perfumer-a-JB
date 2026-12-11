@@ -44,7 +44,7 @@ export class PostgresCustomerEngagementRepository{
    const paidMinor=receiptList.filter(p=>p.status==="received").reduce((sum,p)=>sum+p.amountMinor,0);
    const balanceMinor=Math.max(0,totalDueMinor-paidMinor);
    const paymentStatus=paidMinor>0&&balanceMinor===0?"paid":paidMinor>0?"partial":
-    x.payment_method==="cash_on_delivery"?"awaiting_delivery":"pending";
+    x.payment_method==="cash_on_delivery"&&!["cancelled","rejected"].includes(String(x.status))?"awaiting_delivery":"pending";
    return{id,status:String(x.status),paymentMethod:x.payment_method==null?null:String(x.payment_method),paymentStatus,currencyCode:String(x.currency_code),subtotalMinor,deliveryFeeMinor,totalMinor:totalDueMinor,paidMinor,balanceMinor,deliveryAddress:String(x.delivery_address??""),delivery,items:itemMap.get(id)??[],receipts:receiptList,statusEvents:eventMap.get(id)??[],createdAt:date(x.created_at)};
   });
  }
