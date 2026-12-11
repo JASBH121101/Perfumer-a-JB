@@ -36,6 +36,21 @@ const openStorefrontSettings = async (page) => {
   await settingsPanel.locator('[data-operation-view="storefront"]').waitFor({ state: "visible", timeout: 5000 });
   await settingsPanel.locator("#storefront-form").waitFor({ state: "visible", timeout: 5000 });
 };
+const selectAdminModule = async (page, module) => {
+  await page.waitForFunction(() => document.querySelector(".admin-nav")?.dataset.initialized === "true", null, { timeout: 10000 });
+  const toggle = page.locator("#admin-menu-toggle");
+  if (await toggle.count() && await toggle.isVisible()) {
+    if (await toggle.getAttribute("aria-expanded") !== "true") await toggle.click();
+    await page.waitForFunction(() => {
+      const navigation = document.querySelector(".admin-nav");
+      return document.body.classList.contains("admin-nav-open") &&
+        document.querySelector("#admin-menu-toggle")?.getAttribute("aria-expanded") === "true" &&
+        navigation?.getAttribute("aria-hidden") === "false" &&
+        getComputedStyle(navigation).visibility === "visible";
+    }, null, { timeout: 5000 });
+  }
+  await page.locator('[data-admin-nav="' + module + '"]').click();
+};
 const recordFailure = (name, error) => {
   result.checks.push({ name, passed: false, error: error instanceof Error ? error.message : String(error) });
 };
@@ -110,7 +125,7 @@ try {
   }, null, { timeout: 15000 });
   check("Synthetic session opens the real Admin dashboard");
 
-  await page.locator('[data-admin-nav="settings"]').click();
+  await selectAdminModule(page, "settings");
   await openStorefrontSettings(page);
   assert.equal(await page.locator("#storefront-template").inputValue(), "luxury");
   assert.equal(await page.locator("#storefront-campaign").inputValue(), "none");
@@ -139,7 +154,7 @@ try {
     const dashboard = document.querySelector("#dashboard");
     return dashboard && !dashboard.hidden;
   }, null, { timeout: 15000 });
-  await page.locator('[data-admin-nav="settings"]').click();
+  await selectAdminModule(page, "settings");
   await openStorefrontSettings(page);
   assert.equal(await page.locator("#storefront-template").inputValue(), "editorial");
   assert.equal(await page.locator("#storefront-campaign").inputValue(), "mothers-day");
