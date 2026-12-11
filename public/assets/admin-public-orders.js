@@ -92,7 +92,11 @@ function escapeHtml(value) {
 }
 const PAYMENT_METHOD_LABELS = Object.freeze({
   transfer: "Transferencia",
-  cash: "Efectivo",
+  cash: "Efectivo (registro histórico)",
+  cash_on_delivery: "Contraentrega",
+});
+const PAYMENT_METHOD_OPTIONS = Object.freeze({
+  transfer: "Transferencia",
   cash_on_delivery: "Contraentrega",
 });
 function printPaymentReceipt(payment, order) {
@@ -181,15 +185,15 @@ function renderPayments(order, paymentData, delivery = null) {
     const method = node("select");
     method.name = "paymentMethod";
     method.required = true;
-    for (const [value, label] of Object.entries(PAYMENT_METHOD_LABELS)) {
+    for (const [value, label] of Object.entries(PAYMENT_METHOD_OPTIONS)) {
       const option = node("option", "", label);
       option.value = value;
-      if (value === "cash_on_delivery" && delivery?.status !== "delivered") option.disabled = true;
+      if (value === "cash_on_delivery" && (delivery?.status !== "delivered" || delivery?.deliveryMethod !== "delivery")) option.disabled = true;
       method.append(option);
     }
     methodLabel.append(method);
-    if (delivery?.status !== "delivered") {
-      form.append(node("p", "muted", "Contraentrega se habilita al marcar la entrega como completada y confirmar la recepción del dinero."));
+    if (delivery?.status !== "delivered" || delivery?.deliveryMethod !== "delivery") {
+      form.append(node("p", "muted", "Contraentrega solo se habilita después de completar una entrega a domicilio y confirmar la recepción del dinero."));
     }
     const referenceLabel = node("label", "", "Referencia externa (opcional)");
     const reference = node("input");
