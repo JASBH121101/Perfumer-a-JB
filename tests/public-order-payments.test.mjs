@@ -8,7 +8,7 @@ import {
 } from "../src/domain/public-order-payments.mjs";
 
 test("payment methods are explicit and stable", () => {
-  assert.deepEqual(PUBLIC_ORDER_PAYMENT_METHODS, ["transfer", "cash", "cash_on_delivery"]);
+  assert.deepEqual(PUBLIC_ORDER_PAYMENT_METHODS, ["transfer", "cash_on_delivery"]);
 });
 
 test("payment normalization trims references and uppercases ISO currency codes", () => {
@@ -31,46 +31,46 @@ test("payment normalization trims references and uppercases ISO currency codes",
 test("payment rejects unsafe, fractional, zero and negative amounts", () => {
   for (const amountMinor of [0, -1, 1.5, Number.MAX_SAFE_INTEGER + 1, "NaN"]) {
     assert.throws(() => normalizePublicOrderPayment({
-      amountMinor, currencyCode: "NIO", paymentMethod: "cash",
+      amountMinor, currencyCode: "NIO", paymentMethod: "transfer",
     }), /Payment amount/u);
   }
 });
 
-test("payment accepts only transfer, cash and cash on delivery", () => {
-  for (const paymentMethod of ["transfer", "cash", "cash_on_delivery"]) {
+test("public order payment accepts transfer and cash on delivery, not in-person cash", () => {
+  for (const paymentMethod of ["transfer", "cash_on_delivery"]) {
     assert.equal(normalizePublicOrderPayment({
       amountMinor: 100, currencyCode: "NIO", paymentMethod,
     }).paymentMethod, paymentMethod);
   }
-  for (const paymentMethod of ["card", "other", "crypto"]) {
+  for (const paymentMethod of ["cash", "card", "other", "crypto"]) {
     assert.throws(() => normalizePublicOrderPayment({
       amountMinor: 100, currencyCode: "NIO", paymentMethod,
     }), /Unsupported payment method/u);
   }
   assert.throws(() => normalizePublicOrderPayment({
-    amountMinor: 100, currencyCode: "NIOX", paymentMethod: "cash",
+    amountMinor: 100, currencyCode: "NIOX", paymentMethod: "transfer",
   }), /Currency code/u);
 });
 
 test("payment limits optional reference and note lengths", () => {
   assert.throws(() => normalizePublicOrderPayment({
-    amountMinor: 100, currencyCode: "NIO", paymentMethod: "cash", reference: "x".repeat(121),
+    amountMinor: 100, currencyCode: "NIO", paymentMethod: "transfer", reference: "x".repeat(121),
   }), /Payment reference/u);
   assert.throws(() => normalizePublicOrderPayment({
-    amountMinor: 100, currencyCode: "NIO", paymentMethod: "cash", note: "x".repeat(501),
+    amountMinor: 100, currencyCode: "NIO", paymentMethod: "transfer", note: "x".repeat(501),
   }), /Payment note/u);
 });
 
 test("payment timestamp rejects invalid dates", () => {
   assert.throws(() => normalizePublicOrderPayment({
-    amountMinor: 100, currencyCode: "NIO", paymentMethod: "cash", receivedAt: "not-a-date",
+    amountMinor: 100, currencyCode: "NIO", paymentMethod: "transfer", receivedAt: "not-a-date",
   }), /Payment received date/u);
 });
 
 test("payment requires an order identifier and creates a deterministic receipt reference", () => {
   const ids = ["pay-12345678", "receipt-ABC123456789"];
   const payment = createPublicOrderPayment({
-    orderId: "order-1", amountMinor: 5000, currencyCode: "NIO", paymentMethod: "cash",
+    orderId: "order-1", amountMinor: 5000, currencyCode: "NIO", paymentMethod: "transfer",
   }, {
     idFactory: () => ids.shift(),
     clock: () => new Date("2026-12-09T12:34:56.000Z"),
@@ -82,14 +82,14 @@ test("payment requires an order identifier and creates a deterministic receipt r
   assert.equal(payment.receivedAt, "2026-12-09T12:34:56.000Z");
   assert.equal(payment.status, "received");
   assert.throws(() => createPublicOrderPayment({
-    amountMinor: 100, currencyCode: "NIO", paymentMethod: "cash",
+    amountMinor: 100, currencyCode: "NIO", paymentMethod: "transfer",
   }), /Order id/u);
 });
 
 test("payment can retain an explicit receipt timestamp", () => {
   const ids = ["pay-12345678", "receipt-ABC123456789"];
   const payment = createPublicOrderPayment({
-    orderId: "order-1", amountMinor: 100, currencyCode: "NIO", paymentMethod: "cash",
+    orderId: "order-1", amountMinor: 100, currencyCode: "NIO", paymentMethod: "transfer",
     receivedAt: "2026-12-01T00:00:00.000Z",
   }, {
     idFactory: () => ids.shift(),
@@ -114,6 +114,10 @@ test("payment repository prevents overpayment, currency conversion and unconfirm
   assert.match(repository, /o\.status IN \('accepted', 'preparing', 'in_transit', 'delivered', 'completed'\)/u);
   assert.match(repository, /Payment currency must match the accepted order currency/u);
   assert.match(repository, /payment\.amountMinor > dueMinor - paidMinor/u);
+  assert.match(repository, /payment\.paymentMethod === "cash_on_delivery"/u);
+  assert.match(repository, /delivery\?\.status !== "delivered"/u);
+  assert.match(repository, /delivery\?\.delivery_method !== "delivery"/u);
+  assert.match(repository, /SELECT status, delivery_method, quoted_fee_minor FROM order_deliveries WHERE order_id = \\? FOR UPDATE/u);
   assert.match(repository, /this\.db\.batch\(statements/u);
 });
 
@@ -136,4 +140,7 @@ test("Admin payment UI provides date reconciliation, abono entry and receipt pri
   assert.match(admin, /printPaymentReceipt/u);
   assert.match(admin, /api\/admin\/payments\/reconciliation/u);
   assert.match(admin, /sin conversiones/u);
+  assert.match(admin, /const PAYMENT_METHOD_OPTIONS = Object\.freeze\(\{\s*transfer: "Transferencia",\s*cash_on_delivery: "Contraentrega"/u);
+  assert.match(admin, /Object\.entries\(PAYMENT_METHOD_OPTIONS\)/u);
+  assert.match(admin, /delivery\?\.deliveryMethod !== "delivery"/u);
 });
