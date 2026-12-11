@@ -20,14 +20,24 @@ export class PostgresCustomerEngagementRepository{
   const [items,payments,deliveries,events]=await Promise.all([
    this.all("SELECT order_id,product_name_snapshot,quantity,unit_price_minor,line_total_minor,currency_code FROM public_order_items WHERE order_id IN ("+marks+") ORDER BY created_at,id",ids),
    this.all("SELECT order_id,receipt_reference,amount_minor,currency_code,payment_method,external_reference,received_at,status,void_reason FROM public_order_payments WHERE order_id IN ("+marks+") ORDER BY received_at,id",ids),
-   this.all("SELECT order_id,status,delivery_method,quoted_fee_minor FROM order_deliveries WHERE order_id IN ("+marks+")",ids),
+   this.all("SELECT id,order_id,tracking_reference,status,delivery_method,quoted_fee_minor,carrier_name_snapshot,updated_at FROM order_deliveries WHERE order_id IN ("+marks+")",ids),
    this.all("SELECT order_id,sequence,from_status,to_status,reason,created_at FROM public_order_events WHERE order_id IN ("+marks+") ORDER BY order_id,sequence",ids),
   ]);
   const itemMap=new Map(),paymentMap=new Map(),deliveryMap=new Map(),eventMap=new Map();
   for(const row of items){const key=String(row.order_id);if(!itemMap.has(key))itemMap.set(key,[]);itemMap.get(key).push({name:String(row.product_name_snapshot),quantity:Number(row.quantity),unitPriceMinor:Number(row.unit_price_minor),lineTotalMinor:Number(row.line_total_minor),currencyCode:String(row.currency_code)});}
   for(const row of payments){const key=String(row.order_id);if(!paymentMap.has(key))paymentMap.set(key,[]);paymentMap.get(key).push({receiptReference:String(row.receipt_reference),amountMinor:Number(row.amount_minor),currencyCode:String(row.currency_code),paymentMethod:String(row.payment_method),externalReference:String(row.external_reference??""),receivedAt:date(row.received_at),status:String(row.status),voidReason:String(row.void_reason??"")});}
-  for(const row of deliveries)deliveryMap.set(String(row.order_id),{status:String(row.status),method:String(row.delivery_method),feeMinor:Number(row.quoted_fee_minor??0)});
   for(const row of events){const key=String(row.order_id);if(!eventMap.has(key))eventMap.set(key,[]);eventMap.get(key).push({sequence:Number(row.sequence),fromStatus:row.from_status??null,toStatus:String(row.to_status),reason:String(row.reason??""),createdAt:date(row.created_at)});}
+  const deliveryIds=deliveries.map(row=>String(row.id));
+  const deliveryEvents=deliveryIds.length
+    ? await this.all("SELECT delivery_id,sequence,to_status,public_message,created_at FROM delivery_events WHERE is_public=TRUE AND delivery_id IN ("+deliveryIds.map(()=>"?").join(",")+") ORDER BY delivery_id,sequence",deliveryIds)
+    : [];
+  const deliveryEventMap=new Map();
+  for(const row of deliveryEvents){const key=String(row.delivery_id);if(!deliveryEventMap.has(key))deliveryEventMap.set(key,[]);deliveryEventMap.get(key).push({sequence:Number(row.sequence),status:String(row.to_status),message:String(row.public_message??""),createdAt:date(row.created_at)});}
+  for(const row of deliveries)deliveryMap.set(String(row.order_id),{
+   status:String(row.status),method:String(row.delivery_method),feeMinor:Number(row.quoted_fee_minor??0),
+   trackingReference:String(row.tracking_reference??""),carrier:String(row.carrier_name_snapshot??""),
+   updatedAt:row.updated_at?date(row.updated_at):null,events:deliveryEventMap.get(String(row.id))??[],
+  });
   return orders.map(x=>{
    const id=String(x.id),receiptList=paymentMap.get(id)??[],delivery=deliveryMap.get(id)??null;
    const subtotalMinor=Number(x.total_minor),deliveryFeeMinor=Number(delivery?.feeMinor??0),totalDueMinor=subtotalMinor+deliveryFeeMinor;
