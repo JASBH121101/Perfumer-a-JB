@@ -212,3 +212,5 @@ body[data-storefront-template][data-storefront-campaign] .catalog-tools .availab
 body[data-storefront-template][data-storefront-campaign] .catalog-tools .availability-filter-wrap select:focus-visible{
   outline-color:#D4AF37;
 }
+
+.customer-account-hint{margin:-6px 0 2px;color:var(--muted);font-size:11px;line-height:1.45}
