@@ -325,10 +325,9 @@ async function registerCustomerAccount(request,database,now,env) {
   if(await repository.getAccountByEmail(email)) throw new HttpError(409,"customer_account_exists","Ya existe una cuenta con ese correo electrónico.");
   if(await repository.getAccountByUsername(username)) throw new HttpError(409,"customer_username_exists","Ese nombre de usuario ya está en uso. Elegí otro.");
   const app=createCatalogApplication({repository:new PostgresCatalogRepository(database,{clock:()=>now})});
-  const customers=await app.listCustomers();
-  const existing=customers.find(item=>String(item.email??"").toLowerCase()===email);
-  if(existing&&!existing.isActive) throw new HttpError(409,"customer_inactive","La ficha de cliente está inactiva; contactá con atención al cliente.");
-  const customer=existing??await app.saveCustomer({fullName,phone,email,notes:"",isActive:true});
+  // Email and phone are supplied by the registrant but are not verified; never
+  // attach the new account to an existing CRM customer by matching those fields.
+  const customer=await app.saveCustomer({fullName,phone,email,notes:"",isActive:true});
   const accountId=crypto.randomUUID();
   const passwordHash=await hashPassword(body.password,requireAuthPepper(env));
   let account;
