@@ -175,7 +175,7 @@ export class PostgresPublicOrderPaymentRepository {
         const delivery = asRows(results[1])[0];
         if (payment.paymentMethod === "cash_on_delivery" &&
             (delivery?.status !== "delivered" || delivery?.delivery_method !== "delivery")) {
-          throw new PublicOrderPaymentConflictError("La contraentrega solo puede registrarse como recibida después de confirmar la entrega al cliente.");
+          throw new PublicOrderPaymentConflictError("Contraentrega solo se puede registrar después de completar una entrega a domicilio.");
         }
         const paidMinor = Number(asRows(results[2])[0]?.paid_minor ?? 0);
         const dueMinor = Number(order.total_minor) + Number(delivery?.quoted_fee_minor ?? 0);
