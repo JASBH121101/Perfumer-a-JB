@@ -567,5 +567,5 @@ test("real available stock is visible on catalog cards, product details and the 
 
 test("same-origin geolocation is enabled only for the public storefront root, not globally", () => {
   assert.match(staticHeaders, /Permissions-Policy: camera=\(\), microphone=\(\), geolocation=\(\)/u);
-  assert.match(staticHeaders, /\/\n\s+Cache-Control:[^\n]+\n\s+Permissions-Policy: camera=\(\), microphone=\(\), geolocation=\(self\)/u);
+  assert.match(staticHeaders, /\/\n\s+Cache-Control:[^\n]+\n\s+! Permissions-Policy\n\s+Permissions-Policy: camera=\(\), microphone=\(\), geolocation=\(self\)/u);
 });
