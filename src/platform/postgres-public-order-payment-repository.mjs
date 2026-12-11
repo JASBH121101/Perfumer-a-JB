@@ -138,7 +138,7 @@ export class PostgresPublicOrderPaymentRepository {
         "SELECT id, status, currency_code, total_minor FROM public_orders WHERE id = ? FOR UPDATE",
         [id]),
       statement(this.db,
-        "SELECT quoted_fee_minor FROM order_deliveries WHERE order_id = ?",
+        "SELECT status, delivery_method, quoted_fee_minor FROM order_deliveries WHERE order_id = ? FOR UPDATE",
         [id]),
       statement(this.db,
         "SELECT COALESCE(SUM(amount_minor), 0)::bigint AS paid_minor FROM public_order_payments WHERE order_id = ? AND status = 'received'",
