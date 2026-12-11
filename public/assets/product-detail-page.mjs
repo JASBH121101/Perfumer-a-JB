@@ -195,7 +195,9 @@ export function initializeProductDetailPage(dependencies) {
             '<p class="product-availability product-detail-availability" data-availability="' + availability.key + '">' + availability.label + '</p>' +
             (Number.isSafeInteger(product.availableQuantity)
               ? '<p class="product-stock-quantity" role="status">Disponibles: <strong>' + product.availableQuantity + '</strong> ' + (product.availableQuantity === 1 ? 'unidad' : 'unidades') + '</p>'
-              : "") +
+              : availability.key === "on-order"
+                ? '<p class="product-stock-quantity product-stock-note">Bajo pedido: las existencias inmediatas no aplican. Confirmaremos disponibilidad al gestionar tu solicitud.</p>'
+                : "") +
             '<p class="product-detail-price">' + escapeHtml(priceText(product)) + '</p>' +
             (product.description ? '<p class="product-detail-description">' + escapeHtml(product.description) + '</p>' : "") +
             tagMarkup + notesMarkup +
