@@ -261,10 +261,18 @@ test("Postgres availability filters are applied before count and pagination", as
   assert.match(pageCall.sql, /availabilityMode/u);
   assert.ok(pageCall.values.includes("on_order"));
   assert.deepEqual(pageCall.values.slice(-2), [12, 12]);
-  await assert.rejects(
-    () => repository.getPublicCatalogPage({ filters: { availability: "out_of_stock" } }),
-    /Availability filter/u
-  );
+
+  database.calls.length = 0;
+  const outOfStockResult = await repository.getPublicCatalogPage({
+    filters: { availability: "out_of_stock" }, pageSize: 12,
+  });
+  assert.equal(outOfStockResult.total, 30);
+  const outOfStockCountCall = database.calls.find(call => call.kind === "first" && call.sql.includes("COUNT(*)"));
+  const outOfStockPageCall = database.calls.find(call => call.kind === "all" && call.sql.includes("WITH page_ids"));
+  assert.ok(outOfStockCountCall.values.includes("out_of_stock"));
+  assert.ok(outOfStockPageCall.values.includes("out_of_stock"));
+  assert.match(outOfStockCountCall.sql, /availabilityMode/u);
+  assert.match(outOfStockPageCall.sql, /out_of_stock/u);
 });
 
 

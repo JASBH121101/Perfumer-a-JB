@@ -266,8 +266,8 @@ export function buildPublicCatalog({
   const availabilityFilter = String(filters.availability ?? "").trim();
   if (segmentFilter.length > 100) throw new TypeError("Segment filter must contain at most 100 characters");
   if (productTypeFilter.length > 100) throw new TypeError("Product type filter must contain at most 100 characters");
-  if (availabilityFilter && !["available", "on_order"].includes(availabilityFilter)) {
-    throw new TypeError("Availability filter must be available or on_order");
+  if (availabilityFilter && !["available", "on_order", "out_of_stock"].includes(availabilityFilter)) {
+    throw new TypeError("Availability filter must be available, on_order or out_of_stock");
   }
   const pageSizeValue = Math.max(1, Math.min(48, Number.isInteger(pageSize) ? pageSize : 12));
   const requestedPage = Number.isInteger(Number(filters.page)) && Number(filters.page) > 0 ? Number(filters.page) : 1;

@@ -61,8 +61,8 @@ test("Block 2 improves validation and save feedback without losing product form 
 });
 
 test("Admin reloads the new form assets and invalidates the previous PWA shell cache", () => {
-  assert.match(html, /admin-mobile-pwa\.css\?v=20261209-block13-locations-v1/u);
-  assert.match(html, /admin-v2\.js\?v=20261210-block16-curated-collections-v1/u);
-  assert.match(worker, /perfumeria-jb-admin-shell-v80/u);
+  assert.match(html, /admin-mobile-pwa\.css\?v=20261210-mobile-drawer-v1/u);
+  assert.match(html, /admin-v2\.js\?v=20261210-catalog-facet-visibility-v1/u);
+  assert.match(worker, /perfumeria-jb-admin-shell-v81/u);
   assert.doesNotMatch(worker, /perfumeria-jb-admin-shell-v18/u);
 });

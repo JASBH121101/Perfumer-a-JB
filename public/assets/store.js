@@ -13,7 +13,7 @@ import {
   buildShopifyProductShareUrl,
   hasShopifyCatalogRouteChanged,
   readShopifyCatalogRoute,
-} from "./shopify-catalog.mjs?v=20261203-shopify-navigation-v1";
+} from "./shopify-catalog.mjs?v=20261210-dynamic-filters-v2";
 const $ = selector => document.querySelector(selector);
 const storefrontBrand = applyStorefrontBrand(DEFAULT_STOREFRONT_BRAND);
 initializeProductImageLightbox({ root: $("#product-grid") });
@@ -293,15 +293,16 @@ function renderCategories(categories) {
   select.value = state.category;
 }
 
-function renderCatalogFacetButtons(containerSelector, wrapperSelector, items, currentValue, allLabel, dataAttribute, getOptionLabel) {
+function renderCatalogFacetButtons(containerSelector, wrapperSelector, items, currentValue, allLabel, dataAttribute, getOptionLabel, minimumOptions = 2) {
   const container = $(containerSelector);
   const wrapper = $(wrapperSelector);
   if (!container) return;
   const options = Array.isArray(items) ? items.filter(item =>
     item && item.id !== null && item.id !== undefined && String(item.id).trim()
   ) : [];
-  if (wrapper) wrapper.hidden = options.length === 0;
-  if (!options.length) {
+  const requiredOptions = Number.isFinite(minimumOptions) ? Math.max(1, minimumOptions) : Number.MAX_SAFE_INTEGER;
+  if (wrapper) wrapper.hidden = options.length < requiredOptions;
+  if (options.length < requiredOptions) {
     container.replaceChildren();
     return;
   }
@@ -326,10 +327,13 @@ function renderCatalogFacetButtons(containerSelector, wrapperSelector, items, cu
   container.replaceChildren(fragment);
 }
 
-function renderSegments(segments) {
+function renderSegments(segments, visibility = "auto") {
   const options = Array.isArray(segments) ? segments : [];
+  const minimumOptions = visibility === "show" ? 1 : visibility === "hide" ? Number.MAX_SAFE_INTEGER : 2;
   const isCurrentAvailable = options.some(item => item && String(item.id) === String(state.segment));
-  state.segment = isCurrentAvailable ? state.segment : "";
+  const nextSegment = options.length >= minimumOptions && isCurrentAvailable ? state.segment : "";
+  const selectionCleared = nextSegment !== state.segment;
+  state.segment = nextSegment;
   renderCatalogFacetButtons(
     "#segment-filter",
     "#segment-filter-wrap",
@@ -338,13 +342,18 @@ function renderSegments(segments) {
     "Todas las clasificaciones",
     "segment",
     item => getCatalogCategoryLabel(item.label ?? "") || String(item.label ?? ""),
+    minimumOptions,
   );
+  return selectionCleared;
 }
 
-function renderProductTypes(productTypes) {
+function renderProductTypes(productTypes, visibility = "auto") {
   const options = Array.isArray(productTypes) ? productTypes : [];
-  state.productType = options.some(item => item && String(item.id) === String(state.productType))
+  const minimumOptions = visibility === "show" ? 1 : visibility === "hide" ? Number.MAX_SAFE_INTEGER : 2;
+  const nextProductType = options.length >= minimumOptions && options.some(item => item && String(item.id) === String(state.productType))
     ? state.productType : "";
+  const selectionCleared = nextProductType !== state.productType;
+  state.productType = nextProductType;
   renderCatalogFacetButtons(
     "#product-type-filter",
     "#product-type-filter-wrap",
@@ -353,7 +362,9 @@ function renderProductTypes(productTypes) {
     "Todos los tipos",
     "productType",
     item => getCatalogCategoryLabel(item.label ?? "") || String(item.label ?? ""),
+    minimumOptions,
   );
+  return selectionCleared;
 }
 
 function renderDepartmentNavigation(departments) {
@@ -495,13 +506,21 @@ async function loadCatalog({ preserveHistoryScroll = false } = {}) {
     const data = await request("/api/catalog?" + params, { signal: controller.signal });
     if (requestSequence !== catalogRequestSequence) return;
     applyStorefrontSettings(data.storefront || {});
+    renderDepartmentNavigation(data.departments || []);
+    renderCategories(data.categories || []);
+    const facetVisibility = ["auto", "show", "hide"].includes(data.catalogFacetVisibility)
+      ? data.catalogFacetVisibility : "auto";
+    const segmentSelectionCleared = renderSegments(data.segments || [], facetVisibility);
+    const productTypeSelectionCleared = renderProductTypes(data.productTypes || [], facetVisibility);
+    if (segmentSelectionCleared || productTypeSelectionCleared) {
+      state.page = 1;
+      syncCatalogUrl({ preserveScroll: preserveHistoryScroll });
+      void loadCatalog({ preserveHistoryScroll });
+      return;
+    }
     currentCatalogProducts = Array.isArray(data.products) ? data.products : [];
     catalogCommercialUi.setProducts(currentCatalogProducts);
     renderProducts(currentCatalogProducts);
-    renderDepartmentNavigation(data.departments || []);
-    renderCategories(data.categories || []);
-    renderSegments(data.segments || []);
-    renderProductTypes(data.productTypes || []);
     renderCollectionNavigation(data.collections || []);
     scheduleAdvisorFabObstructionCheck();
     catalogCommercialUi.setContacts(data.contacts || []);
@@ -774,7 +793,7 @@ $("#product-type-filter")?.addEventListener("click", event => {
   void loadCatalogImmediately();
 });
 $("#availability-filter")?.addEventListener("change", event => {
-  state.availability = ["available", "on_order"].includes(event.target.value) ? event.target.value : "";
+  state.availability = ["available", "on_order", "out_of_stock"].includes(event.target.value) ? event.target.value : "";
   state.page = 1;
   syncCatalogUrl({ push: true });
   void loadCatalogImmediately();

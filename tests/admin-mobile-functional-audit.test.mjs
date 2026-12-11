@@ -23,7 +23,7 @@ test("Admin mobile functional audit is confined to local synthetic preview", () 
   assert.match(audit, /127\.0\.0\.1","localhost/);
   assert.match(audit, /isolated local preview/);
   assert.match(audit, /__qa\/reset-products/);
-  assert.match(audit, /data-admin-nav="settings"/);
+  assert.match(audit, /navigateModule\("settings"\)/u);
   assert.match(audit, /#logout-button/);
   assert.match(audit, /Synthetic product dataset is isolated and empty/);
   assert.match(audit, /serviceWorkers:"block"/);
@@ -84,7 +84,7 @@ test("Synthetic login route uses Playwright's synchronous postDataJSON API safel
 
 test("Required forms are validated only while their containing UI is visible", () => {
   const categoryCheck=audit.indexOf("const categoryValid=");
-  const categoryNav=audit.lastIndexOf('data-admin-nav="catalog"',categoryCheck);
+  const categoryNav=audit.lastIndexOf('navigateModule("catalog")',categoryCheck);
   assert.ok(categoryNav>=0&&categoryNav<categoryCheck,"Category validation must occur after opening the catalog module");
   const contactCheck=audit.indexOf("const contactValid=");
   const contactExpand=audit.lastIndexOf("contactDetails.locator",contactCheck);

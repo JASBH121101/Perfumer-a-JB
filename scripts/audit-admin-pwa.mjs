@@ -178,6 +178,21 @@ try{
       return Boolean(registration?.active&&navigator.serviceWorker.controller);
     },null,{timeout:20000});
     assert.equal(await standalonePage.evaluate(()=>window.matchMedia("(display-mode: standalone)").matches),true);
+    await standalonePage.waitForFunction(()=>document.querySelector(".admin-nav")?.dataset.initialized==="true",null,{timeout:10000});
+    const openStandaloneNavigation = async () => {
+      const toggle=standalonePage.locator("#admin-menu-toggle");
+      if(await toggle.count() && await toggle.isVisible()){
+        if(await toggle.getAttribute("aria-expanded")!=="true") await toggle.click();
+        await standalonePage.waitForFunction(()=>{
+          const navigation=document.querySelector(".admin-nav");
+          return document.body.classList.contains("admin-nav-open") &&
+            document.querySelector("#admin-menu-toggle")?.getAttribute("aria-expanded")==="true" &&
+            navigation?.getAttribute("aria-hidden")==="false" &&
+            getComputedStyle(navigation).visibility==="visible";
+        },null,{timeout:5000});
+      }
+    };
+    await openStandaloneNavigation();
     await standalonePage.locator('.admin-nav [data-admin-nav="catalog"]').click();
     const standaloneAddMenu=standalonePage.locator('[data-catalog-open="new-product"]');
     assert.equal(await standaloneAddMenu.getAttribute("type"),"button","PWA add-product menu trigger must not submit a form");
@@ -209,6 +224,7 @@ try{
     check("Standalone PWA successfully creates a synthetic product with an active service worker");
     await standalonePage.reload({waitUntil:"load"});
     await standalonePage.waitForFunction(()=>document.querySelector("#dashboard")&&!document.querySelector("#dashboard").hidden,null,{timeout:15000});
+    await openStandaloneNavigation();
     await standalonePage.locator('.admin-nav [data-admin-nav="catalog"]').click();
     assert.ok((await standalonePage.locator("#products-table").innerText()).includes("QA PWA Product Create Success"),"Product must remain visible after reload through the live synthetic API, not an offline cache");
     check("Standalone PWA product list survives reload and is not API-cache backed");

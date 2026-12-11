@@ -109,6 +109,7 @@ let syntheticCatalogCrudEnabled = false;
 let catalogSettings = {
   primaryCurrency: adminBootstrap.settings.primaryCurrency,
   photosEnabled: adminBootstrap.settings.photosEnabled,
+  catalogFacetVisibility: "auto",
 };
 let currencySettings={...DEFAULT_CURRENCY_SETTINGS};
 let syntheticProducts = [];
@@ -406,6 +407,7 @@ function apiResponse(pathname, url) {
         .filter(contact => contact.showPublic === true)
         .map(({ id, label, phone, isPrimary }) => ({ id, label, phone, isPrimary })),
       photosEnabled: catalogSettings.photosEnabled,
+      catalogFacetVisibility: catalogSettings.catalogFacetVisibility,
       storefront: resolvePublicStorefrontSettings(storefrontSettings)
     };
   }
@@ -632,7 +634,7 @@ const server = createServer(async (request, response) => {
       }
       adminBootstrap.categories = structuredClone(initialAdminCategories);
       adminBootstrap.contacts = [];
-      catalogSettings = { primaryCurrency: "NIO", photosEnabled: true };
+      catalogSettings = { primaryCurrency: "NIO", photosEnabled: true, catalogFacetVisibility: "auto" };
       currencySettings = { ...DEFAULT_CURRENCY_SETTINGS };
       syntheticSuppliers = [];
       syntheticPurchases = [];

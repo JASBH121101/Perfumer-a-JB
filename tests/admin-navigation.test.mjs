@@ -33,7 +33,7 @@ test("Admin exposes eight navigation controls and matching labelled regions", ()
   assert.match(html, /aria-label="Secciones de administración"/);
   assert.match(html, /id="admin-panel-home"[^>]*data-admin-panel="home"[^>]*role="region" aria-labelledby="admin-nav-home"/u);
   for (const module of modules) assert.match(html, new RegExp(`data-admin-panel="${module}"[^>]*role="region" aria-labelledby="admin-nav-${module}"`));
-  assert.match(html, /admin-navigation\.js\?v=20261209-block14-nav-init-v1/);
+  assert.match(html, /admin-navigation\.js\?v=20261211-drawer-focus-v2/);
   assert.equal((html.match(/admin-navigation\.js/g) || []).length, 1);
   assert.match(html, /styles\.css\?v=\d{8}-[a-z0-9-]+/u);
 });
@@ -47,7 +47,7 @@ test("Existing Admin DOM hooks remain unique and available", () => {
 
 test("Backup and export tools live in Settings, not in the dashboard header", () => {
   const titleStart = html.indexOf('<div class="admin-title">');
-  const navStart = html.indexOf('<nav class="admin-nav"');
+  const navStart = html.indexOf('<nav id="admin-nav" class="admin-nav"');
   const settingsStart = html.indexOf('id="admin-panel-settings"');
   const editorStart = html.indexOf('id="product-editor"', settingsStart);
   const backupStart = html.indexOf('<section class="admin-card admin-backup-card"', settingsStart);
@@ -92,6 +92,23 @@ test("Credits directory is linked to navigation and the dashboard without fabric
   assert.match(html, /No se enviarán mensajes por WhatsApp desde este módulo/u);
   const creditsPanel = html.slice(html.indexOf('id="admin-panel-credits"'), html.indexOf('id="admin-panel-pdf"'));
   assert.doesNotMatch(creditsPanel, /wa\.me|data-whatsapp|whatsapp-button/iu);
+});
+
+test("Admin mobile navigation exposes a named drawer trigger and close control", () => {
+  assert.match(html, /id="admin-menu-toggle"[^>]*aria-expanded="false"[^>]*aria-controls="admin-nav"/u);
+  assert.match(html, /id="admin-nav-backdrop"[^>]*aria-label="Cerrar menú de administración"/u);
+  assert.match(navigationScript, /menuToggle\.setAttribute\("aria-expanded"/u);
+  assert.match(navigationScript, /navigation\.inert = mobile && !open/u);
+  assert.match(navigationScript, /event\.key === "Escape"/u);
+});
+
+test("Selecting a module closes the drawer without overriding destination focus", () => {
+  const start = navigationScript.indexOf('navigation.addEventListener("click", event => {');
+  const end = navigationScript.indexOf("const syncDrawerViewport", start);
+  assert.ok(start >= 0 && end > start, "Navigation must register its module-selection close handler");
+  const clickHandler = navigationScript.slice(start, end);
+  assert.ok(clickHandler.includes("closeDrawer();"));
+  assert.equal(clickHandler.includes("returnFocus"), false);
 });
 
 test("Navigation switches panels and communicates the active section", () => {

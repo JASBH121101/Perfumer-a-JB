@@ -1,3 +1,16 @@
+## CHECKPOINT — NAVEGACIÓN ADMIN Y FILTROS DINÁMICOS DEL CATÁLOGO — 2026-12-10 (UTC)
+
+**Estado:** Implementación en rama `feat/admin-drawer-dynamic-catalog-filters-20261210`; certificación pendiente.
+
+- Admin móvil: reemplazo de la barra inferior comprimida por un menú lateral accesible, con nombres completos, foco, cierre por Escape y fondo para descartar. La navegación de escritorio conserva su sidebar.
+- Catálogo: filtros de Tipo de producto y Clasificación comercial se ocultan cuando existe cero o una opción real; aparecen automáticamente cuando hay dos o más opciones publicadas/activas.
+- Disponibilidad: selector con etiqueta fija «Disponibilidad:» y opciones concisas «Toda», «Disponible», «Bajo pedido» y «Agotado».
+- Se habilita el filtrado real de «Agotado» en la ruta, el Site Engine y PostgreSQL; se conserva la normalización existente de inventario.
+- Sin migraciones, escrituras en Neon/R2, cambios de secretos o modificaciones de datos productivos.
+- **Pendiente:** CI/JB Expert QA, pruebas responsive y revisión visual antes de solicitar merge.
+
+---
+
 # MAISON JB
 
 ## CHECKPOINT — PR #268 FUSIONADO Y RECERTIFICADO — 2026-12-10 (UTC)

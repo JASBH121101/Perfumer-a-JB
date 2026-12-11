@@ -8,7 +8,7 @@ const styles = readFileSync(new URL("../public/assets/admin-mobile-pwa.css", imp
 const worker = readFileSync(new URL("../public/admin/sw.js", import.meta.url), "utf8");
 
 test("Admin main navigation follows the operational priority order", () => {
-  const navStart = html.indexOf('<nav class="admin-nav"');
+  const navStart = html.indexOf('<nav id="admin-nav" class="admin-nav"');
   const navEnd = html.indexOf("</nav>", navStart);
   const nav = html.slice(navStart, navEnd);
   const keys = [...nav.matchAll(/data-admin-nav="([^"]+)"/gu)].map(match => match[1]);
@@ -43,7 +43,7 @@ test("Directory filter controls remain compact and responsive on mobile", () => 
 });
 
 test("Admin assets and PWA shell invalidate the previous cached interface", () => {
-  assert.match(html, /admin-mobile-pwa\.css\?v=20261209-block13-locations-v1/u);
-  assert.match(html, /admin-v2\.js\?v=20261210-block16-curated-collections-v1/u);
-  assert.match(worker, /perfumeria-jb-admin-shell-v80/u);
+  assert.match(html, /admin-mobile-pwa\.css\?v=20261210-mobile-drawer-v1/u);
+  assert.match(html, /admin-v2\.js\?v=20261210-catalog-facet-visibility-v1/u);
+  assert.match(worker, /perfumeria-jb-admin-shell-v81/u);
 });

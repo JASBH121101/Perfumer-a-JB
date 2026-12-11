@@ -46,16 +46,45 @@ try{
       // Deterministic interaction checks: honor reduced-motion mode across all Admin stylesheets.
       await page.addStyleTag({content:"html{scroll-behavior:auto!important}*,*::before,*::after{animation:none!important;transition:none!important}"});
 
+      await page.waitForFunction(()=>document.querySelector(".admin-nav")?.dataset.initialized==="true",null,{timeout:10000});
       const nav=page.locator(".admin-nav");
       assert.equal(await nav.count(),1,"Exactly one Admin navigation is present");
+      const openMobileNavigation = async () => {
+        if(viewport.width>900) return;
+        const toggle=page.locator("#admin-menu-toggle");
+        if(!(await toggle.count())||!(await toggle.isVisible())) return;
+        if(await toggle.getAttribute("aria-expanded")!=="true") await toggle.click();
+        await page.waitForFunction(()=>{
+          const navigation=document.querySelector(".admin-nav");
+          return document.body.classList.contains("admin-nav-open") &&
+            document.querySelector("#admin-menu-toggle")?.getAttribute("aria-expanded")==="true" &&
+            navigation?.getAttribute("aria-hidden")==="false" &&
+            getComputedStyle(navigation).visibility==="visible" &&
+            navigation.getBoundingClientRect().width>0;
+        },null,{timeout:5000});
+      };
+      const closeMobileNavigation = async () => {
+        if(viewport.width>900) return;
+        const toggle=page.locator("#admin-menu-toggle");
+        if(await toggle.count() && await toggle.getAttribute("aria-expanded")==="true"){
+          await page.keyboard.press("Escape");
+          await page.waitForFunction(()=>
+            document.querySelector("#admin-menu-toggle")?.getAttribute("aria-expanded")==="false" &&
+            !document.body.classList.contains("admin-nav-open"),
+            null,{timeout:5000});
+        }
+      };
+      const selectModule = async module => {
+        await openMobileNavigation();
+        await nav.locator('[data-admin-nav="' + module + '"]').click();
+        await page.locator('[data-admin-panel="' + module + '"]').waitFor({state:"visible",timeout:5000});
+      };
       const position=await nav.evaluate(node=>getComputedStyle(node).position);
       assert.equal(position,viewport.width<=900?"fixed":"sticky",`${viewport.name}/${theme}: unexpected navigation positioning ${position}`);
 
       for(const module of modules){
-        const button=nav.locator(`[data-admin-nav="${module}"]`);
-        await button.click();
-        const panel=page.locator(`[data-admin-panel="${module}"]`);
-        await panel.waitFor({state:"visible",timeout:5000});
+        await selectModule(module);
+        await openMobileNavigation();
         const state=await page.evaluate(({module})=>{
           const nav=document.querySelector(".admin-nav");
           const dashboard=document.querySelector("#dashboard");
@@ -99,17 +128,18 @@ try{
         if(viewport.width<=900){
           assert.equal(state.navPosition,"fixed",`${viewport.name}/${theme}: mobile/tablet nav is not fixed`);
           assert.ok(state.navBottom<=state.viewportHeight+1,`${viewport.name}/${theme}: nav bottom is outside the viewport`);
-          assert.ok(state.navPaddingBottom>=(viewport.name==="mobile-landscape"?3:6),`${viewport.name}/${theme}: safe-area bottom padding is missing`);
-          assert.ok(state.bodyPaddingBottom>=state.navHeight,`${viewport.name}/${theme}: body does not reserve enough space for fixed navigation`);
+          assert.ok(state.navPaddingBottom>=(viewport.name==="mobile-landscape"?3:6),`${viewport.name}/${theme}: drawer safe-area padding is missing`);
+          assert.ok(state.navTop>=-1&&state.navBottom<=state.viewportHeight+1, `${viewport.name}/${theme}: drawer exceeds vertical viewport bounds`);
         }else{
           assert.equal(state.navPosition,"sticky",`${viewport.name}/${theme}: desktop navigation is not sticky`);
         }
         result.viewports.push({name:`${viewport.name}/${theme}/${module}`,...state,passed:true});
+        await closeMobileNavigation();
       }
 
       // Module transitions write shareable hash routes and participate in browser history.
-      await nav.locator('[data-admin-nav="catalog"]').click();
-      await nav.locator('[data-admin-nav="sales"]').click();
+      await selectModule("catalog");
+      await selectModule("sales");
       assert.equal(new URL(page.url()).hash,"#sales",`${viewport.name}/${theme}: active module was not written to the URL`);
       await page.goBack();
       await page.waitForFunction(()=>location.hash==="#catalog"&&document.querySelector("#dashboard")?.dataset.activeModule==="catalog");
@@ -119,8 +149,13 @@ try{
       assert.equal(await nav.locator('[data-admin-nav="sales"]').getAttribute("aria-current"),"page");
       assertCheck("Module routes synchronize with browser back and forward",{viewport:viewport.name,theme,back:"#catalog",forward:"#sales"});
 
-      // Confirm that the bar stays pinned while the document scrolls and tab changes return the user to the top.
-      const before=await nav.boundingBox();
+      // Confirm that the fixed drawer remains anchored when the document scrolls.
+      // The open drawer locks body scrolling, so inspect its closed fixed-position shell here.
+      await closeMobileNavigation();
+      const before=await nav.evaluate(node=>{
+        const rect=node.getBoundingClientRect();
+        return {x:rect.x,y:rect.y,width:rect.width,height:rect.height};
+      });
       await page.evaluate(()=>{
         const spacer=document.createElement("div");
         spacer.dataset.navigationAuditSpacer="true";
@@ -134,7 +169,10 @@ try{
       await page.waitForTimeout(50);
       const scrollY=await page.evaluate(()=>window.scrollY);
       assert.ok(scrollY>1400,`${viewport.name}/${theme}: audit page did not scroll far enough to exercise sticky navigation (${scrollY}px)`);
-      const after=await nav.boundingBox();
+      const after=await nav.evaluate(node=>{
+        const rect=node.getBoundingClientRect();
+        return {x:rect.x,y:rect.y,width:rect.width,height:rect.height};
+      });
       const stickyDiagnostics=await nav.evaluate(node=>{
         const ancestors=[];
         let current=node;
@@ -169,11 +207,12 @@ try{
         const stickyTop=await nav.evaluate(node=>parseFloat(getComputedStyle(node).top)||0);
         assert.ok(Math.abs(after.y-stickyTop)<=2,`${viewport.name}/${theme}: desktop sticky nav did not remain at its top offset during scroll (${after.y}px vs ${stickyTop}px); diagnostics=${JSON.stringify(stickyDiagnostics)}`);
       }
-      await nav.locator('[data-admin-nav="pdf"]').click();
+      await selectModule("pdf");
       const returnedTop=await page.evaluate(()=>window.scrollY);
       assert.ok(returnedTop<=1,`${viewport.name}/${theme}: switching modules did not return to the top`);
 
       // Validate keyboard activation using the native button behavior.
+      await openMobileNavigation();
       const keyboardButton=nav.locator('[data-admin-nav="sales"]');
       await keyboardButton.focus();
       await keyboardButton.press("Enter");
@@ -181,11 +220,11 @@ try{
       assert.equal(await keyboardButton.getAttribute("aria-current"),"page");
 
       // Quick actions outside the bar must remain synchronized with the active navigation state.
-      await nav.locator('[data-admin-nav="home"]').click();
+      await selectModule("home");
       await page.locator('.admin-home-actions [data-admin-nav="catalog"]').click();
       await page.waitForFunction(()=>document.querySelector("#dashboard")?.dataset.activeModule==="catalog");
       assert.equal(await nav.locator('[data-admin-nav="catalog"]').getAttribute("aria-current"),"page");
-      await nav.locator('[data-admin-nav="catalog"]').click();
+      await selectModule("catalog");
       await page.locator('#admin-panel-catalog [data-catalog-open="sale"]').click();
       await page.waitForFunction(()=>document.querySelector("#dashboard")?.dataset.activeModule==="sales"&&location.hash==="#sales");
       assert.equal(await page.locator(".sales-entry-details").evaluate(node=>node.open),true);
@@ -199,7 +238,7 @@ try{
       await page.waitForFunction(()=>document.querySelector("#dashboard")?.dataset.activeModule==="catalog"&&location.hash==="#catalog");
       assert.equal(await nav.locator('[data-admin-nav="catalog"]').getAttribute("aria-current"),"page");
 
-      await nav.locator('[data-admin-nav="home"]').click();
+      await selectModule("home");
       await page.locator('.admin-home-actions [data-open-sale-form]').click();
       await page.waitForFunction(()=>document.querySelector("#dashboard")?.dataset.activeModule==="sales");
       assert.equal(await page.locator(".sales-entry-details").evaluate(node=>node.open),true);

@@ -32,7 +32,7 @@ test("Admin updates the primary reference currency and public photo visibility",
     photosEnabled: false,
     stockLowThreshold: 9,
   });
-  assert.deepEqual(saved, { primaryCurrency: "NIO", photosEnabled: false, stockLowThreshold: 9 });
+  assert.deepEqual(saved, { primaryCurrency: "NIO", photosEnabled: false, stockLowThreshold: 9, catalogFacetVisibility: "auto" });
   assert.deepEqual(repository.state.settings, saved);
 });
 

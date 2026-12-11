@@ -2,6 +2,7 @@ export const DEFAULT_CATALOG_SETTINGS = Object.freeze({
   primaryCurrency: "USD",
   photosEnabled: true,
   stockLowThreshold: 3,
+  catalogFacetVisibility: "auto",
 });
 
 export function normalizeStockLowThreshold(value = DEFAULT_CATALOG_SETTINGS.stockLowThreshold) {
@@ -36,10 +37,15 @@ export function normalizeCatalogSettings(input = {}, { enabledCurrencies = [] } 
   if (input.photosEnabled !== undefined && typeof input.photosEnabled !== "boolean") {
     throw new TypeError("La visibilidad de las fotografías debe ser verdadera o falsa");
   }
+  const catalogFacetVisibility = String(input.catalogFacetVisibility ?? DEFAULT_CATALOG_SETTINGS.catalogFacetVisibility).trim();
+  if (!["auto", "show", "hide"].includes(catalogFacetVisibility)) {
+    throw new TypeError("La visibilidad de los filtros debe ser automática, visible u oculta");
+  }
 
   return {
     primaryCurrency,
     photosEnabled: input.photosEnabled ?? DEFAULT_CATALOG_SETTINGS.photosEnabled,
     stockLowThreshold: normalizeStockLowThreshold(input.stockLowThreshold ?? DEFAULT_CATALOG_SETTINGS.stockLowThreshold),
+    catalogFacetVisibility,
   };
 }

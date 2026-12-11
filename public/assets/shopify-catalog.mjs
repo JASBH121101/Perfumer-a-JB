@@ -23,7 +23,7 @@ export function readShopifyCatalogRoute(search = "") {
   return {
     page: Number.isSafeInteger(pageValue) && pageValue > 0 ? pageValue : 1,
     query: String(params.get("q") || "").slice(0, 100),
-    availability: ["available", "on_order"].includes(String(params.get("availability") || "").trim()) ? String(params.get("availability")).trim() : "",
+    availability: ["available", "on_order", "out_of_stock"].includes(String(params.get("availability") || "").trim()) ? String(params.get("availability")).trim() : "",
     department,
     category,
     segment,
@@ -57,7 +57,7 @@ export function buildShopifyCatalogUrl(currentUrl, state = {}) {
   if (state.productType) url.searchParams.set("productType", String(state.productType));
   if (state.department && ["beauty", "fashion", "lifestyle"].includes(state.department)) url.searchParams.set("department", state.department);
   if (state.query) url.searchParams.set("q", String(state.query).slice(0, 100));
-  if (["available", "on_order"].includes(state.availability)) url.searchParams.set("availability", state.availability);
+  if (["available", "on_order", "out_of_stock"].includes(state.availability)) url.searchParams.set("availability", state.availability);
   if (Number.isSafeInteger(Number(state.page)) && Number(state.page) > 1) {
     url.searchParams.set("page", String(Number(state.page)));
   }

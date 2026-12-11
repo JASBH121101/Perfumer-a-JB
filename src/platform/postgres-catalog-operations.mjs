@@ -29,8 +29,8 @@ export async function getPublicCatalogPage({ filters = {}, pageSize = 12, search
   if (categoryFilter.length > 100) throw new TypeError("Category filter must contain at most 100 characters");
   if (segmentFilter.length > 100) throw new TypeError("Segment filter must contain at most 100 characters");
   if (productTypeFilter.length > 100) throw new TypeError("Product type filter must contain at most 100 characters");
-  if (availabilityFilter && !["available", "on_order"].includes(availabilityFilter)) {
-    throw new TypeError("Availability filter must be available or on_order");
+  if (availabilityFilter && !["available", "on_order", "out_of_stock"].includes(availabilityFilter)) {
+    throw new TypeError("Availability filter must be available, on_order or out_of_stock");
   }
 
   const safePageSize = Math.max(1, Math.min(48, Number.isInteger(pageSize) ? pageSize : 12));
@@ -227,6 +227,7 @@ export async function getPublicCatalogPage({ filters = {}, pageSize = 12, search
 
   return {
     products: groupProductRows(rows, settings.primaryCurrency),
+    catalogFacetVisibility: settings.catalogFacetVisibility,
     total,
     page,
     pageSize: safePageSize,
