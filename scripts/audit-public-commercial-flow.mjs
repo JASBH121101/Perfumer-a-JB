@@ -461,6 +461,7 @@ try {
           Math.abs(window.scrollY - expectedY) < 8);
       }, { selector: dialogSelector, expectedY: preservedCatalogScrollY }, { timeout: 5000 });
     } catch (error) {
+      // Pass expectedY explicitly: page.evaluate runs in Chromium and cannot read Node closures.
       const state = await page.evaluate((selector, expectedY) => {
         const dialog = document.querySelector(selector);
         return {
