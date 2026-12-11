@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import worker from "../src/worker/index.mjs";
@@ -144,4 +145,12 @@ test("chunked JSON at exactly 128 KiB passes the body-size guard", async () => {
   // The request is parsed and only then fails because this isolated test has no database binding.
   assert.equal(response.status, 503);
   assert.equal((await response.json()).error, "database_unavailable");
+});
+
+
+test("customer authentication is protected by a dedicated public rate-limit scope", () => {
+  const guard = readFileSync(new URL("../src/worker/security-guard.mjs", import.meta.url), "utf8");
+  const worker = readFileSync(new URL("../src/worker/index.mjs", import.meta.url), "utf8");
+  assert.match(guard, /scope:\\s*"customer-auth"/u);
+  assert.match(worker, /checkPublicCustomerAuthRateLimit\\(request, env \\|\\| \\{\\}\\)/u);
 });
