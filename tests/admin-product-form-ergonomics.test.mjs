@@ -55,7 +55,8 @@ test("Block 2 improves validation and save feedback without losing product form 
   assert.match(js, /addEventListener\("input",clearProductFieldError\)/u);
   assert.match(js, /addEventListener\("change",clearProductFieldError\)/u);
   assert.match(js, /form\.setAttribute\("aria-busy","true"\)/u);
-  assert.match(js, /saveButton\.disabled=true;saveButton\.textContent="Guardando…"/u);
+  assert.match(js, /saveButton\.disabled=true;saveButton\.textContent="Revisando…"/u);
+  assert.match(js, /await confirmAdminRecordReview\([\s\S]*?if\(saveButton\)saveButton\.textContent=pendingImageCount\?"Subiendo fotos…":"Guardando…"/u);
   assert.match(js, /saveButton\.disabled=previousSaveDisabled/u);
   assert.match(js, /\$\("#product-form-scroll"\)\.scrollTop=0/u);
 });
