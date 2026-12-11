@@ -290,3 +290,12 @@ body[data-storefront-template][data-storefront-campaign] .catalog-tools .availab
   border-left:2px solid #A8893A;
   color:#BDB2B7;
 }
+
+/* Customer account controls and keyboard-safe mobile form layout. */
+.customer-password-field{display:flex;align-items:stretch;gap:8px;min-width:0}
+.customer-password-field input{flex:1 1 auto;min-width:0}
+.customer-password-toggle{flex:0 0 auto;min-width:76px;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:4px;background:#30242A;color:#D4AF37;font:inherit;font-size:12px;font-weight:750}
+.customer-account-remember{display:flex!important;align-items:center;gap:9px!important;min-height:40px;color:var(--ink)!important;font-size:12px!important}
+.customer-account-remember input{width:18px!important;min-width:18px;min-height:18px!important;margin:0;accent-color:#D4AF37}
+.customer-account-form :is(input,select,textarea),.order-customer-form :is(input,select,textarea),.advisor-form :is(input,select,textarea),.customer-review-form :is(input,select,textarea){scroll-margin-block:18px}
+@media(max-width:420px){.customer-password-field{gap:6px}.customer-password-toggle{min-width:68px;padding-inline:8px}}
