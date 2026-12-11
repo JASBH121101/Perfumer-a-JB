@@ -637,9 +637,13 @@ try {
   verify((await page.locator("#open-order-dialog").innerText()).includes("(1)"), "Adding the first product opens the cart with one item");
 
   await page.locator("#close-order-dialog").click();
+  await page.locator("#product-page:not([hidden]) #product-page-title").waitFor({ state: "visible" });
+  verify(
+    (await page.locator("#product-page-title").innerText()).trim() === "Amber Night",
+    "Closing the order dialog returns the customer to the same product detail",
+  );
+  await page.locator("#back-to-catalog").click();
   await page.locator("#product-page").waitFor({ state: "hidden" });
-  await page.locator("#storefront-main").waitFor({ state: "visible" });
-  verify(await page.locator("#product-page").isHidden(), "Adding a product to the order returns the customer to the catalog");
   await page.locator('#product-grid [data-product="yara-candy"]').click();
   await page.waitForFunction(() =>
     document.querySelector("#product-page-title")?.textContent?.trim() === "Yara Candy" &&
@@ -663,9 +667,11 @@ try {
   );
   await page.locator("#add-product-to-order").click();
   await page.locator("#order-dialog[open]").waitFor({ state: "visible" });
-  await page.locator("#product-page").waitFor({ state: "hidden" });
-  await page.locator("#storefront-main").waitFor({ state: "visible" });
-  verify(await page.locator("#product-page").isHidden(), "Adding an on-order product also returns the customer to the catalog");
+  await page.locator("#product-page:not([hidden]) #product-page-title").waitFor({ state: "visible" });
+  verify(
+    (await page.locator("#product-page-title").innerText()).trim() === "Yara Candy",
+    "Adding an on-order product keeps the same product detail mounted behind the cart",
+  );
   const itemCountAfterAdd = await page.locator(".order-cart-row").count();
   verify(itemCountAfterAdd === 2, "Available and on-order products coexist in one cart", { itemCount: itemCountAfterAdd });
 
@@ -730,10 +736,16 @@ try {
 
   await whatsappPage.close();
   await page.locator("#close-order-dialog").click();
+  await page.locator("#product-page:not([hidden]) #product-page-title").waitFor({ state: "visible" });
+  await page.locator("#back-to-catalog").click();
+  await page.locator("#product-page").waitFor({ state: "hidden" });
   await page.locator('#product-grid [data-product="amber-night"]').click();
   await page.locator("#product-page:not([hidden]) #add-product-to-order").waitFor({ state: "visible" });
   await page.locator("#add-product-to-order").click();
   await page.locator("#close-order-dialog").click();
+  await page.locator("#product-page:not([hidden]) #product-page-title").waitFor({ state: "visible" });
+  await page.locator("#back-to-catalog").click();
+  await page.locator("#product-page").waitFor({ state: "hidden" });
   await page.locator('#product-grid [data-product="yara-candy"]').click();
   await page.locator("#product-page:not([hidden]) #add-product-to-order").waitFor({ state: "visible" });
   await page.locator("#add-product-to-order").click();
@@ -743,6 +755,9 @@ try {
   verify(await page.locator(".order-cart-row").count() === 0, "Clear cart resets the local customer order");
   verify(await page.locator("#send-order-whatsapp").isHidden(), "Empty cart hides the WhatsApp submit action");
   await page.locator("#close-order-dialog").click();
+  await page.locator("#product-page:not([hidden]) #product-page-title").waitFor({ state: "visible" });
+  await page.locator("#back-to-catalog").click();
+  await page.locator("#product-page").waitFor({ state: "hidden" });
   await page.locator("#storefront-main").waitFor({ state: "visible" });
 
   const paginationStateBeforeNext = await page.evaluate(() => ({
