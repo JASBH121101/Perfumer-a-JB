@@ -308,7 +308,7 @@ test("product-detail WhatsApp buttons are carrier-labelled, compact and touch-si
 });
 
 test("all public storefront modals share one background scroll-lock manager", () => {
-  const sharedImport = './storefront-modal-scroll-lock.mjs?v=20261211-shared-modal-scroll-lock-v3';
+  const sharedImport = './storefront-modal-scroll-lock.mjs?v=20261211-keyboard-viewport-v1';
   for (const source of [customerAccountUi, commercialUi, advisor, productImageLightbox]) {
     assert.ok(source.includes(sharedImport), "Every public modal must import the same singleton lock module");
   }
