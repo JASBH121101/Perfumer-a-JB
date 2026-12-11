@@ -135,6 +135,14 @@
         <label>Nombre completo<input name="name" type="text" autocomplete="name" minlength="2" maxlength="120" required></label>
         <label>WhatsApp de contacto<input name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="32" placeholder="+505 8888 8888" required></label>
         <label>Correo electrónico (opcional)<input name="email" type="email" autocomplete="email" maxlength="160"></label>
+        <label>Forma de pago preferida
+          <select name="paymentMethod" required>
+            <option value="">Seleccioná una opción</option>
+            <option value="transfer">Transferencia bancaria</option>
+            <option value="cash_on_delivery">Contraentrega (pagás al recibir)</option>
+          </select>
+        </label>
+        <p class="order-payment-note">Tu preferencia queda registrada con la solicitud. No se procesa ni se confirma ningún pago en este paso; verificaremos cualquier abono antes de marcarlo como recibido.</p>
         <fieldset class="order-location-tools"><legend>Ubicación para la entrega</legend><p>Podés escribir tu dirección o compartir tu ubicación GPS. El GPS es opcional y requiere tu permiso.</p><div class="order-location-actions"><button id="use-order-gps" class="button button-outline" type="button">Usar mi ubicación GPS</button><button id="clear-order-gps" class="button button-outline" type="button" hidden>Quitar ubicación GPS</button></div><p id="order-gps-status" class="order-gps-status" role="status" aria-live="polite">Podés ingresar la dirección manualmente o usar GPS.</p></fieldset>
         <label>Dirección o referencias de entrega (opcional)<input name="address" type="text" autocomplete="street-address" maxlength="180" placeholder="Barrio, residencial, calle y referencias"></label>
         <label>Indicaciones adicionales (opcional)<textarea name="note" rows="3" maxlength="500"></textarea></label>
