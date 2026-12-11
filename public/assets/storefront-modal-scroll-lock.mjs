@@ -119,11 +119,55 @@ function acquireStorefrontScrollLock(documentRef, windowRef) {
   };
 }
 
+function installKeyboardViewportSupport(dialog, documentRef, windowRef) {
+  const viewport = windowRef?.visualViewport;
+  const previousHeight = dialog.style?.getPropertyValue?.("--storefront-visual-height") || "";
+  const previousTop = dialog.style?.getPropertyValue?.("--storefront-visual-top") || "";
+  const updateViewport = () => {
+    const height = Number(viewport?.height || windowRef?.innerHeight || 0);
+    const top = Math.max(0, Number(viewport?.offsetTop || 0));
+    if (height > 0) dialog.style?.setProperty?.("--storefront-visual-height", height + "px");
+    dialog.style?.setProperty?.("--storefront-visual-top", top + "px");
+  };
+  const reveal = target => {
+    if (!target || (typeof dialog.contains === "function" && !dialog.contains(target))) return;
+    if (typeof target.scrollIntoView === "function") {
+      try { target.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "auto" }); } catch {}
+    }
+  };
+  const scheduleReveal = target => {
+    const run = () => reveal(target || documentRef?.activeElement);
+    if (typeof windowRef?.requestAnimationFrame === "function") windowRef.requestAnimationFrame(run);
+    else if (typeof windowRef?.setTimeout === "function") windowRef.setTimeout(run, 80);
+    else run();
+  };
+  const onFocusIn = event => scheduleReveal(event?.target);
+  const onViewportChange = () => { updateViewport(); scheduleReveal(documentRef?.activeElement); };
+  updateViewport();
+  dialog.addEventListener?.("focusin", onFocusIn);
+  viewport?.addEventListener?.("resize", onViewportChange);
+  viewport?.addEventListener?.("scroll", onViewportChange);
+  windowRef?.addEventListener?.("resize", onViewportChange);
+  windowRef?.addEventListener?.("orientationchange", onViewportChange);
+  return () => {
+    dialog.removeEventListener?.("focusin", onFocusIn);
+    viewport?.removeEventListener?.("resize", onViewportChange);
+    viewport?.removeEventListener?.("scroll", onViewportChange);
+    windowRef?.removeEventListener?.("resize", onViewportChange);
+    windowRef?.removeEventListener?.("orientationchange", onViewportChange);
+    if (previousHeight) dialog.style?.setProperty?.("--storefront-visual-height", previousHeight);
+    else dialog.style?.removeProperty?.("--storefront-visual-height");
+    if (previousTop) dialog.style?.setProperty?.("--storefront-visual-top", previousTop);
+    else dialog.style?.removeProperty?.("--storefront-visual-top");
+  };
+}
+
 function releaseDialogLock(dialog) {
   const record = dialogReleases.get(dialog);
   if (!record) return false;
   dialogReleases.delete(dialog);
   dialog.removeEventListener?.("close", record.onClose);
+  record.cleanupKeyboard?.();
   record.release();
   return true;
 }
@@ -141,12 +185,14 @@ export function showStorefrontModal(dialog, {
 
   const release = acquireStorefrontScrollLock(documentRef, windowRef);
   const onClose = () => releaseDialogLock(dialog);
-  dialogReleases.set(dialog, { release, onClose });
+  dialogReleases.set(dialog, { release, onClose, cleanupKeyboard: null });
   dialog.addEventListener("close", onClose, { once: true });
 
   try {
     if (typeof dialog.showModal === "function") dialog.showModal();
     else dialog.setAttribute?.("open", "");
+    const record = dialogReleases.get(dialog);
+    if (record) record.cleanupKeyboard = installKeyboardViewportSupport(dialog, documentRef, windowRef);
     return true;
   } catch (error) {
     releaseDialogLock(dialog);
