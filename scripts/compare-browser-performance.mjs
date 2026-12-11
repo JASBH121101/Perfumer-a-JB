@@ -332,17 +332,26 @@ async function runSample(browser, variant, surface, viewport, iteration) {
     const initialSalesSummary = apiCalls["/api/admin/sales/summary"] || 0;
     const pdfLoadedAtStart = metrics.catalogPdfLoadedAtStart;
     const openAdminNavigation = async () => {
+      if (viewport.width > 900) return;
       const toggle = page.locator("#admin-menu-toggle");
-      if (await toggle.count() && await toggle.isVisible() &&
-          await toggle.getAttribute("aria-expanded") !== "true") {
+      await toggle.waitFor({ state: "visible", timeout: 5000 });
+      if (await toggle.getAttribute("aria-expanded") !== "true") {
         await toggle.click();
-        await page.waitForFunction(() =>
-          document.body.classList.contains("admin-nav-open") &&
-          document.querySelector("#admin-menu-toggle")?.getAttribute("aria-expanded") === "true",
-        null, { timeout: 5000 });
       }
-    };
-    // On mobile, inspect role visibility with the drawer open; a closed drawer
+      await page.waitForFunction(() => {
+        const navigation = document.querySelector("#admin-nav");
+        return document.body.classList.contains("admin-nav-open") &&
+          document.querySelector("#admin-menu-toggle")?.getAttribute("aria-expanded") === "true" &&
+          navigation?.getAttribute("aria-hidden") === "false" &&
+          getComputedStyle(navigation).display !== "none" &&
+          getComputedStyle(navigation).visibility === "visible" &&
+          navigation.getBoundingClientRect().width > 0;
+      }, null, { timeout: 5000 });
+      await page.locator("#admin-nav").waitFor({ state: "visible", timeout: 5000 });
+      await page.evaluate(() => new Promise(resolve =>
+        requestAnimationFrame(() => requestAnimationFrame(resolve))
+      ));
+    };    // On mobile, inspect role visibility with the drawer open; a closed drawer
     // intentionally makes every navigation item visually unavailable.
     await openAdminNavigation();
     const salesNavigationVisible = await page.locator("#admin-nav-sales").isVisible();
@@ -360,10 +369,23 @@ async function runSample(browser, variant, surface, viewport, iteration) {
         { timeout: 8000 }
       );
     } else {
-      const restrictedState = await page.evaluate(() => ({
-        buttonHidden: document.querySelector("#admin-nav-sales")?.hidden === true,
-        panelHidden: document.querySelector("#admin-panel-sales")?.hidden === true,
-      }));
+      const restrictedState = await page.evaluate(() => {
+        const button = document.querySelector("#admin-nav-sales");
+        const navigation = document.querySelector("#admin-nav");
+        const toggle = document.querySelector("#admin-menu-toggle");
+        return {
+          buttonHidden: button?.hidden === true,
+          buttonDisplay: button ? getComputedStyle(button).display : null,
+          buttonVisibility: button ? getComputedStyle(button).visibility : null,
+          panelHidden: document.querySelector("#admin-panel-sales")?.hidden === true,
+          drawerOpen: document.body.classList.contains("admin-nav-open"),
+          toggleHidden: toggle?.hidden === true,
+          toggleExpanded: toggle?.getAttribute("aria-expanded") || null,
+          navigationAriaHidden: navigation?.getAttribute("aria-hidden") || null,
+          navigationDisplay: navigation ? getComputedStyle(navigation).display : null,
+          navigationVisibility: navigation ? getComputedStyle(navigation).visibility : null,
+        };
+      });
       if (!restrictedState.buttonHidden || !restrictedState.panelHidden) {
         throw new Error("Sales navigation is not visible but the RBAC-hidden state is inconsistent: " +
           JSON.stringify({ restrictedState, pageErrors, consoleErrors }));
