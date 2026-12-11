@@ -197,6 +197,11 @@ try {
     contentType: "text/html; charset=utf-8",
     body: "<title>WhatsApp QA handoff</title>",
   }));
+  await context.route("**/assets/qa-modal-photo.svg", route => route.fulfill({
+    status: 200,
+    contentType: "image/svg+xml; charset=utf-8",
+    body: '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><rect width="64" height="64" fill="#30242A"/><circle cx="32" cy="32" r="18" fill="#D4AF37"/></svg>',
+  }));
   const page = await context.newPage();
   page.on("pageerror", (error) => reports.pageErrors.push(error.message));
   page.on("console", (message) => {
@@ -380,6 +385,169 @@ try {
     window.scrollTo({ top: 620, behavior: "auto" });
   });
   await page.waitForFunction(() => Number(window.history.state?.jbCatalogScrollY) >= 600, null, { timeout: 5000 });
+  const preservedCatalogScrollY = await page.evaluate(() => Math.round(window.scrollY));
+  verify(preservedCatalogScrollY >= 600, "Modal audit begins from a meaningful catalog scroll position", { preservedCatalogScrollY });
+
+  const verifyModalBackgroundLock = async (dialogSelector, name, dialogIndex = null) => {
+    const dialogLocator = page.locator(dialogSelector);
+    const targetDialog = Number.isInteger(dialogIndex) ? dialogLocator.nth(dialogIndex) : dialogLocator;
+    const locked = await targetDialog.evaluate(dialog => ({
+      bodyPosition: document.body.style.position,
+      bodyTop: document.body.style.top,
+      bodyOverflow: document.body.style.overflow,
+      rootOverflow: document.documentElement.style.overflow,
+      dialogOpen: dialog.open,
+    }));
+    verify(
+      locked.dialogOpen &&
+      locked.bodyPosition === "fixed" &&
+      locked.bodyTop === "-" + preservedCatalogScrollY + "px" &&
+      locked.bodyOverflow === "hidden" &&
+      locked.rootOverflow === "hidden",
+      name + " locks the catalog at its original scroll position",
+      locked,
+    );
+    await page.mouse.move(1, 1);
+    await page.mouse.wheel(0, 800);
+    const afterBackgroundWheel = await page.evaluate(() => ({
+      bodyPosition: document.body.style.position,
+      bodyTop: document.body.style.top,
+      rootOverflow: document.documentElement.style.overflow,
+    }));
+    verify(
+      afterBackgroundWheel.bodyPosition === "fixed" &&
+      afterBackgroundWheel.bodyTop === "-" + preservedCatalogScrollY + "px" &&
+      afterBackgroundWheel.rootOverflow === "hidden",
+      name + " prevents background wheel/touch scroll chaining",
+      afterBackgroundWheel,
+    );
+  };
+
+  const verifyModalInternalScroll = async (dialogSelector, scrollSelector, name) => {
+    const result = await page.locator(dialogSelector).evaluate((dialog, selector) => {
+      const scroller = selector === ":dialog" ? dialog : dialog.querySelector(selector);
+      if (!scroller) return null;
+      const spacer = document.createElement("div");
+      spacer.dataset.modalQaSpacer = "true";
+      spacer.setAttribute("aria-hidden", "true");
+      spacer.style.height = "1000px";
+      spacer.style.pointerEvents = "none";
+      scroller.append(spacer);
+      scroller.scrollTop = 360;
+      return {
+        scrollTop: scroller.scrollTop,
+        overflowY: getComputedStyle(scroller).overflowY,
+        overscrollBehaviorY: getComputedStyle(scroller).overscrollBehaviorY,
+        touchAction: getComputedStyle(scroller).touchAction,
+      };
+    }, scrollSelector);
+    verify(
+      Boolean(result && result.scrollTop >= 300 && ["auto", "scroll"].includes(result.overflowY) &&
+        result.overscrollBehaviorY === "contain" && result.touchAction === "pan-y"),
+      name + " keeps content scrollable inside the modal with touch containment",
+      result || {},
+    );
+    await page.locator(dialogSelector).evaluate((dialog, selector) => {
+      const scroller = selector === ":dialog" ? dialog : dialog.querySelector(selector);
+      scroller?.querySelector("[data-modal-qa-spacer]")?.remove();
+      if (scroller) scroller.scrollTop = 0;
+    }, scrollSelector);
+  };
+
+  const verifyModalScrollRestored = async (dialogSelector, name, dialogIndex = null) => {
+    try {
+      await page.waitForFunction(({ selector, index, expectedY }) => {
+        const dialogs = document.querySelectorAll(selector);
+        const dialog = Number.isInteger(index) ? dialogs[index] : document.querySelector(selector);
+        return Boolean(dialog && !dialog.open &&
+          document.body.style.position !== "fixed" &&
+          Math.abs(window.scrollY - expectedY) < 8);
+      }, { selector: dialogSelector, index: dialogIndex, expectedY: preservedCatalogScrollY }, { timeout: 5000 });
+    } catch (error) {
+      // Pass expectedY explicitly: page.evaluate runs in Chromium and cannot read Node closures.
+      const state = await page.evaluate(({ selector, index, expectedY }) => {
+        const dialogs = document.querySelectorAll(selector);
+        const dialog = Number.isInteger(index) ? dialogs[index] : document.querySelector(selector);
+        return {
+          dialogExists: Boolean(dialog),
+          dialogOpen: Boolean(dialog?.open),
+          bodyPosition: document.body.style.position,
+          bodyTop: document.body.style.top,
+          bodyOverflow: document.body.style.overflow,
+          rootOverflow: document.documentElement.style.overflow,
+          windowScrollY: Math.round(window.scrollY),
+          expectedScrollY: expectedY,
+        };
+      }, { selector: dialogSelector, index: dialogIndex, expectedY: preservedCatalogScrollY });
+      throw new Error(name + " did not restore the catalog background: " +
+        (error instanceof Error ? error.message : String(error)) + "; state=" + JSON.stringify(state));
+    }
+    const restoredScrollY = await page.evaluate(() => Math.round(window.scrollY));
+    verify(
+      Math.abs(restoredScrollY - preservedCatalogScrollY) < 8,
+      name + " restores the exact catalog scroll position after closing",
+      { expectedScrollY: preservedCatalogScrollY, restoredScrollY },
+    );
+  };
+
+  const accountOpen = page.locator(".customer-account-open");
+  await accountOpen.evaluate(button => button.click());
+  await page.locator("#customer-account-dialog[open]").waitFor({ state: "visible", timeout: 5000 });
+  await verifyModalBackgroundLock("#customer-account-dialog", "Customer account modal");
+  await verifyModalInternalScroll("#customer-account-dialog", ".customer-account-shell", "Customer account modal");
+  await page.locator('[data-account-tab="register"]').click();
+  verify(
+    await page.locator('[data-account-form="register"]').isVisible(),
+    "Create-account tab remains usable inside the locked customer modal",
+  );
+  await page.keyboard.press("Escape");
+  await verifyModalScrollRestored("#customer-account-dialog", "Customer account Escape close");
+
+  // A Playwright pointer click scrolls an off-screen header trigger into view before
+  // opening the modal. Use the same non-scrolling activation as the Escape case so
+  // this assertion isolates backdrop-close restoration, not locator auto-scrolling.
+  await accountOpen.evaluate(button => button.click());
+  await page.locator("#customer-account-dialog[open]").waitFor({ state: "visible", timeout: 5000 });
+  await page.mouse.click(1, 1);
+  await page.locator("#customer-account-dialog").waitFor({ state: "hidden", timeout: 5000 });
+  await verifyModalScrollRestored("#customer-account-dialog", "Customer account backdrop close");
+
+  await page.locator("#open-order-dialog").evaluate(button => button.click());
+  await page.locator("#order-dialog[open]").waitFor({ state: "visible", timeout: 5000 });
+  await verifyModalBackgroundLock("#order-dialog", "Order/cart modal");
+  await verifyModalInternalScroll("#order-dialog", ":dialog", "Order/cart modal");
+  await page.locator("#close-order-dialog").click();
+  await verifyModalScrollRestored("#order-dialog", "Order/cart close button");
+
+  await page.locator("#advisor-fab").click();
+  await page.locator("#advisor-dialog[open]").waitFor({ state: "visible", timeout: 10000 });
+  await verifyModalBackgroundLock("#advisor-dialog", "Fragrance advisor modal");
+  await verifyModalInternalScroll("#advisor-dialog", ":dialog", "Fragrance advisor modal");
+  await page.keyboard.press("Escape");
+  await verifyModalScrollRestored("#advisor-dialog", "Fragrance advisor Escape close");
+
+  await page.evaluate(() => {
+    const trigger = document.createElement("button");
+    trigger.type = "button";
+    trigger.dataset.imagePreview = "/assets/qa-modal-photo.svg";
+    trigger.dataset.imageAlt = "Imagen sintética para auditar el visor";
+    trigger.dataset.modalQaTrigger = "true";
+    document.querySelector("#product-grid")?.append(trigger);
+    trigger.click();
+  });
+  // The catalog viewer is initialized before the product-detail viewer, so it is
+  // the first matching lightbox. :first-of-type is not valid here because other
+  // native dialogs already precede both lightboxes in the document.
+  const productGridImageDialog = page.locator("dialog.product-image-lightbox").nth(0);
+  await productGridImageDialog.waitFor({ state: "visible", timeout: 5000 });
+  verify(await productGridImageDialog.evaluate(dialog => dialog.open), "Catalog image viewer opens from its delegated trigger");
+  await verifyModalBackgroundLock("dialog.product-image-lightbox", "Product image viewer", 0);
+  await page.keyboard.press("Escape");
+  await productGridImageDialog.waitFor({ state: "hidden", timeout: 5000 });
+  await verifyModalScrollRestored("dialog.product-image-lightbox", "Product image viewer Escape close", 0);
+  await page.locator('[data-modal-qa-trigger="true"]').evaluate(button => button.remove());
+  reports.measurements.modalBackgroundScrollRestored = true;
+
   await page.evaluate(() => document.querySelector('#product-grid [data-product="amber-night"]')?.click());
   await page.locator("#product-page:not([hidden]) #product-page-title").waitFor({ state: "visible", timeout: 15000 });
   const productScrollCapacity = await page.locator("#product-page").evaluate(element =>

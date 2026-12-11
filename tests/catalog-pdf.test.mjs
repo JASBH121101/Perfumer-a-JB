@@ -355,7 +355,7 @@ test("public catalog keeps its order action and advisor access without hero CTAs
   assert.doesNotMatch(store, /catalog-pdf-download/u);
   assert.match(admin, /id="export-pdf"[^>]*>Generar PDF/u);
   assert.match(store, /function openAdvisorDialog\(\)/u);
-  assert.match(advisor, /dialog\.showModal\(\)/u);
+  assert.match(advisor, /showStorefrontModal\(dialog\)/u);
 });
 test("PDF cover remains a valid optimized AVIF asset", () => {
   const bytes = readFileSync(new URL("../public/assets/pdf-cover-jb.avif", import.meta.url));
@@ -469,7 +469,7 @@ test("storefront and Admin reference fresh cache-busted performance assets", () 
   const storefront = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
   const admin = readFileSync(new URL("../public/admin/index.html", import.meta.url), "utf8");
   assert.ok(storefront.includes("styles.css?v=20261210-maison-jb-cache-fix-v3"));
-  assert.ok(storefront.includes("store.js?v=20261211-maison-jb-block-1-recert-v2"));
+  assert.ok(storefront.includes("store.js?v=20261211-shared-modal-scroll-lock-v3"));
   assert.match(admin, /styles\.css\?v=\d{8}-[a-z0-9-]+/u);
   assert.match(admin, /admin-v2\.js\?v=\d{8}-[a-z0-9-]+/u);
 });

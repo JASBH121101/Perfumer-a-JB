@@ -5,6 +5,10 @@ import { readFileSync } from "node:fs";
 const html = readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
 const store = readFileSync(new URL("../public/assets/store.js", import.meta.url), "utf8");
 const advisor = readFileSync(new URL("../public/assets/advisor-ui.js", import.meta.url), "utf8");
+const customerAccountUi = readFileSync(new URL("../public/assets/customer-account-ui.mjs", import.meta.url), "utf8");
+const productImageLightbox = readFileSync(new URL("../public/assets/product-image-lightbox.mjs", import.meta.url), "utf8");
+const modalScrollLock = readFileSync(new URL("../public/assets/storefront-modal-scroll-lock.mjs", import.meta.url), "utf8");
+const modalScrollCss = readFileSync(new URL("../public/assets/storefront-modal-scroll-lock.css", import.meta.url), "utf8");
 const worker = readFileSync(new URL("../src/worker/index.mjs", import.meta.url), "utf8");
 const css = readFileSync(new URL("../public/assets/styles.css", import.meta.url), "utf8");
 const shopifyCss = readFileSync(new URL("../public/assets/shopify-catalog.css", import.meta.url), "utf8");
@@ -52,10 +56,10 @@ test("floating advisor action opens the advisor modal without occupying hero spa
   assert.ok(html.includes('id="advisor-fab"'));
   assert.ok(html.includes('<dialog id="advisor-dialog"'));
   assert.ok(html.includes('id="advisor-form"'));
-  assert.match(store, /import\("\.\/advisor-ui\.js\?v=20261117-lazy-advisor-v1"\)/u);
+  assert.match(store, /import\("\.\/advisor-ui\.js\?v=20261211-shared-modal-scroll-lock-v3"\)/u);
   assert.match(store, /\$\("#advisor-fab"\)\?\.addEventListener\("click", openAdvisorDialog\)/u);
   assert.match(advisor, /export function openAdvisorDialog\(\)/u);
-  assert.match(advisor, /dialog\.showModal\(\)/u);
+  assert.match(advisor, /showStorefrontModal\(dialog\)/u);
 });
 
 test("floating advisor hides when it overlaps a product-card hit target on tablet", () => {
@@ -176,7 +180,7 @@ test("active seasonal campaigns use the PDF campaign copy and a full storefront 
 test("storefront and Admin point to refreshed accessible CSS and JS assets", () => {
   const admin = readFileSync(new URL("../public/admin/index.html", import.meta.url), "utf8");
   assert.ok(html.includes("styles.css?v=20261210-maison-jb-cache-fix-v3"));
-  assert.ok(html.includes("store.js?v=20261211-maison-jb-block-1-recert-v2"));
+  assert.ok(html.includes("store.js?v=20261211-shared-modal-scroll-lock-v3"));
   assert.ok(html.includes("shopify-catalog.css?v=20261205-audience-recommendations-v1"));
   assert.match(admin, /styles\.css\?v=\d{8}-[a-z0-9-]+/u);
   assert.match(html, /catalog-sharing\.css\?v=\d{8}-[a-z0-9-]+/u);
@@ -294,14 +298,30 @@ test("product-detail WhatsApp buttons are carrier-labelled, compact and touch-si
   assert.match(shopifyCss, /max-width:520px/u);
 });
 
-test("order dialog locks background scrolling until the dialog closes", () => {
-  assert.match(commercialUi, /function lockOrderDialogBackground\(\)/u);
-  assert.match(commercialUi, /body\.style\.position = "fixed"/u);
-  assert.match(commercialUi, /root\.style\.overflow = "hidden"/u);
-  assert.match(commercialUi, /function unlockOrderDialogBackground\(\)/u);
-  assert.match(commercialUi, /window\.scrollTo\(locked\.scrollX, locked\.scrollY\)/u);
-  assert.match(commercialUi, /addEventListener\("close", unlockOrderDialogBackground\)/u);
-  assert.match(commercialUi, /dialog\.showModal\(\)[\s\S]*?lockOrderDialogBackground\(\)/u);
+test("all public storefront modals share one background scroll-lock manager", () => {
+  const sharedImport = './storefront-modal-scroll-lock.mjs?v=20261211-shared-modal-scroll-lock-v3';
+  for (const source of [customerAccountUi, commercialUi, advisor, productImageLightbox]) {
+    assert.ok(source.includes(sharedImport), "Every public modal must import the same singleton lock module");
+  }
+  assert.match(customerAccountUi, /showStorefrontModal\(dialog\)/u);
+  assert.match(customerAccountUi, /dialog\.addEventListener\("click",[\s\S]*?event\.target === dialog[\s\S]*?dialog\.close\(\)/u);
+  assert.match(commercialUi, /showStorefrontModal\(dialog\)/u);
+  assert.match(advisor, /showStorefrontModal\(dialog\)/u);
+  assert.match(productImageLightbox, /showStorefrontModal\(dialog, \{ documentRef, windowRef \}\)/u);
+  assert.match(productImageLightbox, /closeStorefrontModal\(dialog\)/u);
+  assert.doesNotMatch(commercialUi, /lockOrderDialogBackground|unlockOrderDialogBackground/u);
+  assert.ok(html.includes("storefront-modal-scroll-lock.css?v=20261211-shared-modal-scroll-lock-v3"));
+  assert.match(modalScrollLock, /body\.style\.position = "fixed"/u);
+  assert.match(modalScrollLock, /root\.style\.overflow = "hidden"/u);
+  assert.match(modalScrollLock, /windowRef\.scrollTo\?\.\(snapshot\.scrollX, snapshot\.scrollY\)/u);
+});
+
+test("public dialog content scrolls internally while touch overscroll stays inside the modal", () => {
+  assert.match(modalScrollCss, /body\.storefront-modal-open\s*\{[^}]*overscroll-behavior:none/u);
+  assert.match(modalScrollCss, /\.customer-account-shell\s*\{[\s\S]*?overflow-y:auto[\s\S]*?overscroll-behavior-y:contain[\s\S]*?touch-action:pan-y/u);
+  assert.match(modalScrollCss, /\.order-dialog\s*\{[\s\S]*?overflow-y:auto[\s\S]*?overscroll-behavior-y:contain/u);
+  assert.match(modalScrollCss, /\.advisor-dialog\s*\{[\s\S]*?overflow-y:auto[\s\S]*?overscroll-behavior-y:contain/u);
+  assert.match(modalScrollCss, /\.product-image-lightbox\s*\{[^}]*overscroll-behavior:contain/u);
 });
 test("product detail isolates scroll chaining and persists catalog/product history positions", () => {
   assert.match(shopifyCss, /body\.is-product-page\{overflow:hidden/u);
@@ -336,7 +356,7 @@ test("public catalogue has a centered generic heading and a default-all availabi
   assert.match(store, /state\.availability = \["available", "on_order", "out_of_stock"\]/u);
   assert.match(worker, /availability: url\.searchParams\.get\("availability"\) \|\| ""/u);
   assert.ok(html.includes("styles.css?v=20261210-maison-jb-cache-fix-v3"));
-  assert.ok(html.includes("store.js?v=20261211-maison-jb-block-1-recert-v2"));
+  assert.ok(html.includes("store.js?v=20261211-shared-modal-scroll-lock-v3"));
 });
 
 
