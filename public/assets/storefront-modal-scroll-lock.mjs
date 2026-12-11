@@ -74,10 +74,23 @@ function acquireStorefrontScrollLock(documentRef, windowRef) {
     snapshot.root.style.overflow = snapshot.rootOverflow;
     if (!snapshot.bodyHadLockClass) snapshot.body.classList?.remove?.("storefront-modal-open");
     if (!snapshot.rootHadLockClass) snapshot.root.classList?.remove?.("storefront-modal-open");
-    try {
-      snapshot.windowRef.scrollTo?.(snapshot.scrollX, snapshot.scrollY);
-    } catch {
-      // A restricted browser context may not permit programmatic scroll restoration.
+    const restoreScrollPosition = () => {
+      try {
+        snapshot.windowRef.scrollTo?.(snapshot.scrollX, snapshot.scrollY);
+      } catch {
+        // A restricted browser context may not permit programmatic scroll restoration.
+      }
+    };
+
+    // Native dialog closure may restore focus after the close event and move the
+    // document to the focused trigger. Restore the saved position after that cycle.
+    if (typeof snapshot.windowRef.requestAnimationFrame === "function") {
+      const requestFrame = snapshot.windowRef.requestAnimationFrame.bind(snapshot.windowRef);
+      requestFrame(() => requestFrame(restoreScrollPosition));
+    } else if (typeof snapshot.windowRef.setTimeout === "function") {
+      snapshot.windowRef.setTimeout(restoreScrollPosition, 0);
+    } else {
+      restoreScrollPosition();
     }
   };
 }

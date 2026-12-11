@@ -1,13 +1,13 @@
 import { formatCatalogPrice, getCatalogCategoryLabel, getInspirationLabel, getProductTypeLabel } from "./catalog-options.js?v=20261208-product-template-schema-v1";
 import { applyStorefrontBrand, DEFAULT_STOREFRONT_BRAND } from "./storefront-brand.mjs?v=20261211-maison-jb-block-1-recert-v2";
-import { initializeProductImageLightbox } from "./product-image-lightbox.mjs?v=20261211-shared-modal-scroll-lock-v1";
+import { initializeProductImageLightbox } from "./product-image-lightbox.mjs?v=20261211-shared-modal-scroll-lock-v2";
 import { initializeProductHistoryNavigation } from "./product-history-navigation.mjs?v=20261204-search-history-v1";
 import { frameProductImages } from "./product-image-framing-ui.js?v=20261205-neutral-framing-v2";
 import { buildProductInquiryMessage, getAvailabilityPresentation } from "./catalog-sharing.mjs?v=20261205-availability-normalization-v1";
-import { initializeCatalogCommercialUI } from "./catalog-commercial-ui.mjs?v=20261211-shared-modal-scroll-lock-v1";
+import { initializeCatalogCommercialUI } from "./catalog-commercial-ui.mjs?v=20261211-shared-modal-scroll-lock-v2";
 import { initializeProductDetailPage } from "./product-detail-page.mjs?v=20261210-detail-skeleton-concurrency-v1";
 import { resolvePdfDesign } from "./campaign-templates.js?v=20261205-seasonal-visual-system-v1";
-import { initializeCustomerAccountUI } from "./customer-account-ui.mjs?v=20261211-shared-modal-scroll-lock-v1";
+import { initializeCustomerAccountUI } from "./customer-account-ui.mjs?v=20261211-shared-modal-scroll-lock-v2";
 import {
   buildShopifyCatalogUrl,
   buildShopifyProductShareUrl,
@@ -861,7 +861,7 @@ void loadCatalog().then(() => {
 
 let advisorModulePromise = null;
 function loadAdvisorModule() {
-  advisorModulePromise ||= import("./advisor-ui.js?v=20261211-shared-modal-scroll-lock-v1")
+  advisorModulePromise ||= import("./advisor-ui.js?v=20261211-shared-modal-scroll-lock-v2")
     .then(module => {
       module.initializeAdvisor({
         postRequest,

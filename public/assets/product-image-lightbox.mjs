@@ -1,4 +1,4 @@
-import { closeStorefrontModal, showStorefrontModal } from "./storefront-modal-scroll-lock.mjs?v=20261211-shared-modal-scroll-lock-v1";
+import { closeStorefrontModal, showStorefrontModal } from "./storefront-modal-scroll-lock.mjs?v=20261211-shared-modal-scroll-lock-v2";
 
 const IMAGE_TRIGGER = "[data-image-preview]";
 

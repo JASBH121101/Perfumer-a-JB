@@ -113,6 +113,37 @@ test("closing a storefront modal restores prior inline styles, classes and scrol
   assert.deepEqual(env.restored, [[8, 640]]);
 });
 
+test("native dialog closure restores scroll after deferred focus restoration", () => {
+  const env = setup();
+  const scheduledFrames = [];
+  env.windowRef.requestAnimationFrame = callback => {
+    scheduledFrames.push(callback);
+    return scheduledFrames.length;
+  };
+  env.windowRef.scrollTo = (x, y) => {
+    env.restored.push([x, y]);
+    env.windowRef.scrollX = x;
+    env.windowRef.scrollY = y;
+  };
+
+  const dialog = new FakeDialog();
+  showStorefrontModal(dialog, env);
+  assert.equal(closeStorefrontModal(dialog), true);
+
+  // Simulate the browser resetting scroll while it restores focus from the dialog.
+  env.windowRef.scrollY = 0;
+  assert.deepEqual(env.restored, []);
+  assert.equal(scheduledFrames.length, 1);
+
+  scheduledFrames.shift()();
+  assert.deepEqual(env.restored, []);
+  assert.equal(scheduledFrames.length, 1);
+
+  scheduledFrames.shift()();
+  assert.deepEqual(env.restored, [[8, 640]]);
+  assert.equal(env.windowRef.scrollY, 640);
+});
+
 test("multiple public modals share one lock until the last dialog closes", () => {
   const env = setup();
   const account = new FakeDialog();
