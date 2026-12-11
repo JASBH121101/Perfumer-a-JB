@@ -212,3 +212,17 @@ body[data-storefront-template][data-storefront-campaign] .catalog-tools .availab
 body[data-storefront-template][data-storefront-campaign] .catalog-tools .availability-filter-wrap select:focus-visible{
   outline-color:#D4AF37;
 }
+
+
+/* Preserve system light preference outside the dedicated Luxury template.
+   Brand accents and dark component surfaces remain unchanged. */
+@media (prefers-color-scheme: light){
+  body[data-storefront-template]:not([data-storefront-template="luxury"]){
+    background:#F6F2E9;
+    color:#1E1E1E;
+  }
+  body[data-storefront-template]:not([data-storefront-template="luxury"]) .catalog-section,
+  body[data-storefront-template]:not([data-storefront-template="luxury"]) .product-detail-page{
+    color:#1E1E1E;
+  }
+}
