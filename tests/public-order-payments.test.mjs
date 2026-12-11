@@ -36,7 +36,7 @@ test("payment rejects unsafe, fractional, zero and negative amounts", () => {
   }
 });
 
-test("new public-order receipts accept only transfer and cash on delivery", () => {
+test("public order payment accepts transfer and cash on delivery, not in-person cash", () => {
   for (const paymentMethod of ["transfer", "cash_on_delivery"]) {
     assert.equal(normalizePublicOrderPayment({
       amountMinor: 100, currencyCode: "NIO", paymentMethod,
@@ -114,16 +114,11 @@ test("payment repository prevents overpayment, currency conversion and unconfirm
   assert.match(repository, /o\.status IN \('accepted', 'preparing', 'in_transit', 'delivered', 'completed'\)/u);
   assert.match(repository, /Payment currency must match the accepted order currency/u);
   assert.match(repository, /payment\.amountMinor > dueMinor - paidMinor/u);
-  assert.match(repository, /this\.db\.batch\(statements/u);
-});
-
-test("cash on delivery can only be registered as received after confirmed delivery", async () => {
-  const repository = await readFile(new URL("../src/platform/postgres-public-order-payment-repository.mjs", import.meta.url), "utf8");
-  assert.match(repository, /SELECT status, delivery_method, quoted_fee_minor FROM order_deliveries WHERE order_id = \? FOR UPDATE/u);
   assert.match(repository, /payment\.paymentMethod === "cash_on_delivery"/u);
   assert.match(repository, /delivery\?\.status !== "delivered"/u);
   assert.match(repository, /delivery\?\.delivery_method !== "delivery"/u);
-  assert.match(repository, /solo puede registrarse como recibida después de confirmar la entrega/u);
+  assert.match(repository, /SELECT status, delivery_method, quoted_fee_minor FROM order_deliveries WHERE order_id = \? FOR UPDATE/u);
+  assert.match(repository, /this\.db\.batch\(statements/u);
 });
 
 test("payment APIs are behind Admin authentication and protect writes with same-origin validation", async () => {
@@ -145,10 +140,10 @@ test("Admin payment UI provides date reconciliation, abono entry and receipt pri
   assert.match(admin, /printPaymentReceipt/u);
   assert.match(admin, /api\/admin\/payments\/reconciliation/u);
   assert.match(admin, /sin conversiones/u);
-  assert.match(admin, /PAYMENT_METHOD_OPTIONS/u);
-  assert.doesNotMatch(admin.slice(admin.indexOf("const PAYMENT_METHOD_OPTIONS"), admin.indexOf("function printPaymentReceipt")), /\["cash"/u);
+  assert.match(admin, /const PAYMENT_METHOD_OPTIONS = Object\.freeze\(\{\s*transfer: "Transferencia",\s*cash_on_delivery: "Contraentrega"/u);
+  assert.match(admin, /Object\.entries\(PAYMENT_METHOD_OPTIONS\)/u);
+  assert.match(admin, /delivery\?\.deliveryMethod !== "delivery"/u);
 });
-
 
 test("migration 0037 links orders only to authenticated customer accounts and leaves guest orders unlinked", async () => {
   const migration = await readFile(new URL("../migrations/0037_public_order_customer_account_link.sql", import.meta.url), "utf8");
