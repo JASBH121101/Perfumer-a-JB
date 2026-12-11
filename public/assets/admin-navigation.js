@@ -42,7 +42,9 @@ function initializeAdminNavigation() {
     if (event.key === "Escape" && menuToggle?.getAttribute("aria-expanded") === "true") closeDrawer({ returnFocus: true });
   });
   navigation.addEventListener("click", event => {
-    if (event.target.closest("[data-admin-nav]") && mobileDrawer.matches) closeDrawer({ returnFocus: true });
+    // A selected destination may set its own focus (for example, Catalog's
+    // first operation card); do not override it by returning focus to the toggle.
+    if (event.target.closest("[data-admin-nav]") && mobileDrawer.matches) closeDrawer();
   });
   const syncDrawerViewport = () => closeDrawer();
   if (typeof mobileDrawer.addEventListener === "function") mobileDrawer.addEventListener("change", syncDrawerViewport);

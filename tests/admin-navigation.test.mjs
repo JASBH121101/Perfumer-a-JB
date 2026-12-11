@@ -102,6 +102,13 @@ test("Admin mobile navigation exposes a named drawer trigger and close control",
   assert.match(navigationScript, /event\.key === "Escape"/u);
 });
 
+test("Selecting a module closes the drawer without overriding destination focus", () => {
+  const clickHandler = navigationScript.match(/navigation\\.addEventListener\\("click", event => \\{([\\s\\S]*?)\\n\\s*\\}\\);/u)?.[1];
+  assert.ok(clickHandler, "Navigation must register its module-selection close handler");
+  assert.match(clickHandler, /closeDrawer\\(\\)/u);
+  assert.doesNotMatch(clickHandler, /returnFocus/u);
+});
+
 test("Navigation switches panels and communicates the active section", () => {
   assert.match(navigationScript, /function initializeAdminNavigation\(\)/);
   assert.match(navigationScript, /panel\.hidden = panel !== activePanel/);
