@@ -11,6 +11,10 @@ body[data-storefront-template][data-storefront-campaign]{
   --dark:#5A0D1C;
   --ink:#F3EEE9;
   --muted:#BDB2B7;
+  --campaign-accent:#D4AF37;
+  --campaign-deep:#30242A;
+  --campaign-line:#A8893A;
+  --campaign-ink:#F3EEE9;
   background:#111114;
   color:#F3EEE9;
 }
@@ -43,6 +47,7 @@ body[data-storefront-template][data-storefront-campaign] .site-footer .brand-mar
   color:#D4AF37;
 }
 
+body[data-storefront-template][data-storefront-campaign] .catalog-skeleton,
 body[data-storefront-template][data-storefront-campaign] .product-card,
 body[data-storefront-template][data-storefront-campaign] .search-wrap,
 body[data-storefront-template][data-storefront-campaign] .catalog-tools .availability-filter-wrap,
@@ -244,7 +249,8 @@ body[data-storefront-template][data-storefront-campaign] .detail-image-frame,
 body[data-storefront-template][data-storefront-campaign] .detail-image-frame>img{
   background:#30242A;
 }
-body[data-storefront-template][data-storefront-campaign] .product-detail-state{
+body[data-storefront-template][data-storefront-campaign] .product-detail-state,
+body[data-storefront-template][data-storefront-campaign] .catalog-skeleton{
   border-color:#493740;
   background:#1E1E1E;
   color:#F3EEE9;
@@ -300,6 +306,22 @@ body[data-storefront-template][data-storefront-campaign] .pagination .button-out
 body[data-storefront-template][data-storefront-campaign] :is(button,input,select,textarea,a):focus-visible{
   outline:2px solid #D4AF37;
   outline-offset:3px;
+}
+
+body[data-storefront-template][data-storefront-campaign] .product-visual:not(.has-image){
+  background:linear-gradient(145deg,#30242A 0%,#1E1E1E 58%,#111114 100%);
+}
+body[data-storefront-template][data-storefront-campaign] .catalog-skeleton-image,
+body[data-storefront-template][data-storefront-campaign] .catalog-skeleton-line{
+  background:linear-gradient(100deg,#30242A 20%,#493740 38%,#30242A 56%);
+}
+body[data-storefront-template][data-storefront-campaign] .storefront-campaign-banner{
+  border-color:#A8893A;
+  background:#30242A;
+  color:#F3EEE9;
+}
+body[data-storefront-template][data-storefront-campaign] .storefront-campaign-banner .eyebrow{
+  color:#D4AF37!important;
 }
 
 @media(prefers-reduced-motion:reduce){
