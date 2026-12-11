@@ -14,6 +14,7 @@ function readSavedCart() {
     ).slice(0, 20).map(item => ({
       id: item.id, slug: item.slug, name: item.name, price: String(item.price || "Consultar precio"),
       availability: item.availability || "available", quantity: item.quantity,
+      availableQuantity: Number.isSafeInteger(item.availableQuantity) ? Math.max(0, item.availableQuantity) : null,
       maxQuantity: Number.isSafeInteger(item.maxQuantity) ? Math.max(1, Math.min(20, item.maxQuantity)) : 20,
       url: String(item.url || ""), currencyCode: String(item.currencyCode || "NIO").toUpperCase(),
     }));
@@ -98,6 +99,7 @@ export function initializeCatalogCommercialUI({
         ...item,
         id: String(product.id || item.id),
         availability: product.availability,
+        availableQuantity: Number.isSafeInteger(product.availableQuantity) ? product.availableQuantity : null,
         price: priceText(product),
         currencyCode: resolveCurrencyCode(product),
         maxQuantity,
@@ -145,7 +147,8 @@ export function initializeCatalogCommercialUI({
       const availability = getAvailabilityPresentation(item.availability);
       return '<article class="order-cart-row">' +
         '<div class="order-cart-copy"><strong>' + escapeHtml(item.name) + '</strong>' +
-        '<span>' + escapeHtml(item.price) + ' · ' + escapeHtml(availability.label) + '</span></div>' +
+        '<span>' + escapeHtml(item.price) + ' · ' + escapeHtml(availability.label) + '</span>' +
+        (Number.isSafeInteger(item.availableQuantity) ? '<span class="order-cart-stock">Disponibles: ' + item.availableQuantity + ' ' + (item.availableQuantity === 1 ? 'unidad' : 'unidades') + '</span>' : '') + '</div>' +
         '<label class="order-cart-quantity">Cantidad<input type="number" min="1" max="' + (item.maxQuantity ?? 20) + '" step="1" inputmode="numeric" value="' + item.quantity + '" data-order-quantity="' + escapeHtml(item.slug) + '"></label>' +
         '<button class="order-cart-remove" type="button" data-remove-order-item="' + escapeHtml(item.slug) + '">Quitar</button>' +
         '</article>';
@@ -272,7 +275,7 @@ export function initializeCatalogCommercialUI({
       existing.quantity = Math.min(existing.quantity, maxQuantity);
       if (existing.quantity >= maxQuantity) {
         renderOrderCart();
-        setStatus("Solo podés pedir hasta " + maxQuantity + " unidad(es) disponibles para " + name + ".");
+        setStatus((Number.isSafeInteger(product.availableQuantity) ? "Disponibles: " + product.availableQuantity + " unidades. " : "") + "Solo podés pedir hasta " + maxQuantity + " unidad(es) disponibles para " + name + ".");
         return false;
       }
       existing.quantity += 1;
@@ -292,6 +295,7 @@ export function initializeCatalogCommercialUI({
         availability: product.availability,
         quantity: 1,
         maxQuantity,
+        availableQuantity: Number.isSafeInteger(product.availableQuantity) ? product.availableQuantity : null,
         url: buildProductUrl(slug),
         currencyCode: resolveCurrencyCode(product),
       });
