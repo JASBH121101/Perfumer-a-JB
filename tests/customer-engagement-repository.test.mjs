@@ -70,7 +70,7 @@ test("customer accounts can be retrieved by normalized username", async () => {
   };
   const repository = new PostgresCustomerEngagementRepository(database);
   const account = await repository.getAccountByUsername(" Steven_01 ");
-  assert.match(observed.sql, /a\\.username=\\?/u);
+  assert.match(observed.sql, /a\.username=\?/u);
   assert.deepEqual(observed.values, ["steven_01"]);
   assert.deepEqual(account, {
     id: "account-1", customerId: "customer-1", username: "steven_01",
