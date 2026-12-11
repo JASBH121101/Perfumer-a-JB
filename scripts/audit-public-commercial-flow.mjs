@@ -388,8 +388,10 @@ try {
   const preservedCatalogScrollY = await page.evaluate(() => Math.round(window.scrollY));
   verify(preservedCatalogScrollY >= 600, "Modal audit begins from a meaningful catalog scroll position", { preservedCatalogScrollY });
 
-  const verifyModalBackgroundLock = async (dialogSelector, name) => {
-    const locked = await page.locator(dialogSelector).evaluate(dialog => ({
+  const verifyModalBackgroundLock = async (dialogSelector, name, dialogIndex = null) => {
+    const dialogLocator = page.locator(dialogSelector);
+    const targetDialog = Number.isInteger(dialogIndex) ? dialogLocator.nth(dialogIndex) : dialogLocator;
+    const locked = await targetDialog.evaluate(dialog => ({
       bodyPosition: document.body.style.position,
       bodyTop: document.body.style.top,
       bodyOverflow: document.body.style.overflow,
@@ -452,18 +454,20 @@ try {
     }, scrollSelector);
   };
 
-  const verifyModalScrollRestored = async (dialogSelector, name) => {
+  const verifyModalScrollRestored = async (dialogSelector, name, dialogIndex = null) => {
     try {
-      await page.waitForFunction(({ selector, expectedY }) => {
-        const dialog = document.querySelector(selector);
+      await page.waitForFunction(({ selector, index, expectedY }) => {
+        const dialogs = document.querySelectorAll(selector);
+        const dialog = Number.isInteger(index) ? dialogs[index] : document.querySelector(selector);
         return Boolean(dialog && !dialog.open &&
           document.body.style.position !== "fixed" &&
           Math.abs(window.scrollY - expectedY) < 8);
-      }, { selector: dialogSelector, expectedY: preservedCatalogScrollY }, { timeout: 5000 });
+      }, { selector: dialogSelector, index: dialogIndex, expectedY: preservedCatalogScrollY }, { timeout: 5000 });
     } catch (error) {
       // Pass expectedY explicitly: page.evaluate runs in Chromium and cannot read Node closures.
-      const state = await page.evaluate(({ selector, expectedY }) => {
-        const dialog = document.querySelector(selector);
+      const state = await page.evaluate(({ selector, index, expectedY }) => {
+        const dialogs = document.querySelectorAll(selector);
+        const dialog = Number.isInteger(index) ? dialogs[index] : document.querySelector(selector);
         return {
           dialogExists: Boolean(dialog),
           dialogOpen: Boolean(dialog?.open),
@@ -474,7 +478,7 @@ try {
           windowScrollY: Math.round(window.scrollY),
           expectedScrollY: expectedY,
         };
-      }, { selector: dialogSelector, expectedY: preservedCatalogScrollY });
+      }, { selector: dialogSelector, index: dialogIndex, expectedY: preservedCatalogScrollY });
       throw new Error(name + " did not restore the catalog background: " +
         (error instanceof Error ? error.message : String(error)) + "; state=" + JSON.stringify(state));
     }
@@ -531,11 +535,16 @@ try {
     document.querySelector("#product-grid")?.append(trigger);
     trigger.click();
   });
-  await page.locator(".product-image-lightbox:first-of-type[open]").waitFor({ state: "visible", timeout: 5000 });
-  await verifyModalBackgroundLock(".product-image-lightbox:first-of-type", "Product image viewer");
+  // The catalog viewer is initialized before the product-detail viewer, so it is
+  // the first matching lightbox. :first-of-type is not valid here because other
+  // native dialogs already precede both lightboxes in the document.
+  const productGridImageDialog = page.locator("dialog.product-image-lightbox").nth(0);
+  await productGridImageDialog.waitFor({ state: "visible", timeout: 5000 });
+  verify(await productGridImageDialog.evaluate(dialog => dialog.open), "Catalog image viewer opens from its delegated trigger");
+  await verifyModalBackgroundLock("dialog.product-image-lightbox", "Product image viewer", 0);
   await page.keyboard.press("Escape");
-  await page.locator(".product-image-lightbox:first-of-type").waitFor({ state: "hidden", timeout: 5000 });
-  await verifyModalScrollRestored(".product-image-lightbox:first-of-type", "Product image viewer Escape close");
+  await productGridImageDialog.waitFor({ state: "hidden", timeout: 5000 });
+  await verifyModalScrollRestored("dialog.product-image-lightbox", "Product image viewer Escape close", 0);
   await page.locator('[data-modal-qa-trigger="true"]').evaluate(button => button.remove());
   reports.measurements.modalBackgroundScrollRestored = true;
 
