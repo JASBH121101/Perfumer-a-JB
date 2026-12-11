@@ -212,3 +212,13 @@ body[data-storefront-template][data-storefront-campaign] .catalog-tools .availab
 body[data-storefront-template][data-storefront-campaign] .catalog-tools .availability-filter-wrap select:focus-visible{
   outline-color:#D4AF37;
 }
+
+.customer-account-order-item{align-items:flex-start}
+.customer-order-status{display:inline-flex;align-self:flex-start;width:fit-content;padding:4px 8px;border:1px solid var(--gold);border-radius:999px;color:var(--gold)!important;font-weight:700}
+.customer-order-payment-state{color:var(--gold)!important;font-weight:650}
+.customer-order-timeline{display:grid;gap:8px;list-style:none;margin:10px 0 2px;padding:0 0 0 15px;border-left:1px solid var(--gold)}
+.customer-order-timeline-event{position:relative;display:grid;gap:3px;padding:0 0 3px 4px;color:var(--ink);font-size:12px}
+.customer-order-timeline-event::before{content:"";position:absolute;left:-20px;top:4px;width:8px;height:8px;border-radius:50%;background:var(--muted);border:1px solid var(--paper)}
+.customer-order-timeline-event[data-current="true"]{font-weight:750;color:var(--gold)}
+.customer-order-timeline-event[data-current="true"]::before{background:var(--gold);box-shadow:0 0 0 3px #d4af3725}
+.customer-order-timeline-event time{color:var(--muted);font-size:10px;font-weight:400}
