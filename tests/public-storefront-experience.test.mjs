@@ -510,3 +510,19 @@ test("MAISON JB search field preserves WCAG AA placeholder contrast in both them
   assert.ok(catalogVisualCss.includes("#search{\n  background:#fffdf8;\n  color:#1E1E1E;\n}"));
   assert.ok(catalogVisualCss.includes("#search::placeholder{\n  color:#665b58;\n  opacity:1;\n}"));
 });
+
+
+test("adding a product keeps its detail page behind the order dialog and close returns to that product", () => {
+  assert.doesNotMatch(commercialUi, /onProductAdded\(\)/u);
+  assert.match(commercialUi, /Keep the current product detail mounted behind the order dialog/u);
+  assert.doesNotMatch(store, /onProductAdded: \(\) =>[\s\S]*?hideProductPage\(\)/u);
+});
+
+test("MAISON JB order dialog uses Dark Luxury surfaces and readable contrast", () => {
+  assert.match(darkLuxuryCss, /\.order-dialog\{background:#1E1E1E;color:#F3EEE9;border:1px solid #A8893A\}/u);
+  assert.match(darkLuxuryCss, /\.order-cart-row\{background:#30242A;border:1px solid #A8893A;color:#F3EEE9\}/u);
+  assert.match(darkLuxuryCss, /\.order-cart-quantity input[\s\S]*?background:#111114;color:#F3EEE9/u);
+  assert.match(darkLuxuryCss, /\.order-cart-stock-note/u);
+  assert.match(commercialUi, /Bajo pedido: existencias inmediatas no aplican/u);
+  assert.match(detailPage, /Bajo pedido: las existencias inmediatas no aplican/u);
+});
