@@ -64,3 +64,9 @@ body.storefront-modal-open{
     scroll-behavior:auto;
   }
 }
+
+/* Adapt public dialogs to the visible viewport when software keyboards open. */
+:is(.customer-account-dialog,.order-dialog,.advisor-dialog){position:fixed;inset-inline:0;top:calc(var(--storefront-visual-top,0px) + 8px);margin-inline:auto;max-height:min(90dvh,calc(var(--storefront-visual-height,100dvh) - 16px))}
+.customer-account-dialog{max-height:min(90dvh,calc(var(--storefront-visual-height,100dvh) - 16px))}
+.customer-account-shell{max-height:calc(var(--storefront-visual-height,100dvh) - 16px)}
+.order-dialog,.advisor-dialog{max-height:min(90dvh,calc(var(--storefront-visual-height,100dvh) - 16px))}

@@ -1,6 +1,6 @@
 import { formatCatalogPrice, getCatalogCategoryLabel, getInspirationLabel, getProductTypeLabel } from "./catalog-options.js?v=20261208-product-template-schema-v1";
 import { applyStorefrontBrand, DEFAULT_STOREFRONT_BRAND } from "./storefront-brand.mjs?v=20261211-maison-jb-block-1-recert-v2";
-import { initializeProductImageLightbox } from "./product-image-lightbox.mjs?v=20261211-shared-modal-scroll-lock-v3";
+import { initializeProductImageLightbox } from "./product-image-lightbox.mjs?v=20261211-keyboard-viewport-v1";
 import { initializeProductHistoryNavigation } from "./product-history-navigation.mjs?v=20261204-search-history-v1";
 import { frameProductImages } from "./product-image-framing-ui.js?v=20261205-neutral-framing-v2";
 import { buildProductInquiryMessage, getAvailabilityPresentation } from "./catalog-sharing.mjs?v=20261205-availability-normalization-v1";
@@ -866,7 +866,7 @@ void loadCatalog().then(() => {
 
 let advisorModulePromise = null;
 function loadAdvisorModule() {
-  advisorModulePromise ||= import("./advisor-ui.js?v=20261211-shared-modal-scroll-lock-v3")
+  advisorModulePromise ||= import("./advisor-ui.js?v=20261211-keyboard-viewport-v1")
     .then(module => {
       module.initializeAdvisor({
         postRequest,
