@@ -1,5 +1,5 @@
 import { buildCatalogOrderWhatsAppUrl } from "./catalog-commercial.mjs?v=20261211-public-payment-preference-v1";
-import { showStorefrontModal } from "./storefront-modal-scroll-lock.mjs?v=20261211-shared-modal-scroll-lock-v3";
+import { showStorefrontModal } from "./storefront-modal-scroll-lock.mjs?v=20261211-keyboard-viewport-v1";
 
 const CART_STORAGE_KEY = "jb-storefront-cart-v1";
 
