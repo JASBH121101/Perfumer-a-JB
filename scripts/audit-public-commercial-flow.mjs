@@ -694,6 +694,8 @@ try {
   await page.locator('#order-customer-form [name="name"]').fill("Jared QA");
   await page.locator('#order-customer-form [name="phone"]').fill("+505 8888 7777");
   await page.locator('#order-customer-form [name="address"]').fill("Granada centro, frente al parque");
+  await page.locator('#order-customer-form [name="paymentMethod"]').selectOption("transfer");
+  verify(await page.locator('#order-customer-form [name="paymentMethod"]').inputValue() === "transfer", "Online checkout requires an explicit transfer or cash-on-delivery preference");
   await page.locator("#use-order-gps").click();
   await page.waitForFunction(() => document.querySelector("#order-gps-status")?.textContent.includes("Ubicación GPS lista"), null, { timeout: 10000 });
   verify((await page.locator('#order-customer-form [name="address"]').inputValue()).includes("Granada centro"), "Manual address remains available when GPS is shared");
@@ -712,6 +714,7 @@ try {
     amberQuantity: "3",
   });
   verify(whatsappMessage.includes("Referencia: JB-QA-ORDER-0001") && whatsappMessage.includes("Cliente: Jared QA"), "WhatsApp message carries the persisted request reference and customer name");
+  verify(whatsappMessage.includes("Forma de pago preferida: Transferencia"), "WhatsApp request includes the selected transfer preference without marking it as paid");
   verify(whatsappMessage.includes("Bajo pedido") && whatsappMessage.includes("no confirma una compra ni un pago"), "WhatsApp request preserves availability and the non-binding order disclaimer");
   verify(!whatsappMessage.includes("50586665555") && !whatsappMessage.includes("50589990000"), "WhatsApp request does not leak secondary or private contact numbers");
   verify(!whatsappMessage.includes("12.132800") && !whatsappMessage.includes("GPS:"), "WhatsApp handoff does not expose customer GPS coordinates");
@@ -724,6 +727,7 @@ try {
     submittedOrder.customer?.address?.includes("Granada centro") &&
     submittedOrder.customer?.address?.includes("GPS: 12.132800, -86.250400") &&
     submittedOrder.currencyCode === "NIO" &&
+    submittedOrder.paymentMethod === "transfer" &&
     submittedOrder.items?.some(item => item.productId === "qa-commercial-amber" && item.quantity === 3) &&
     submittedOrder.items?.some(item => item.productId === "qa-commercial-yara" && item.quantity === 1) &&
     typeof submittedOrder.idempotencyKey === "string" && submittedOrder.idempotencyKey.length >= 16,
