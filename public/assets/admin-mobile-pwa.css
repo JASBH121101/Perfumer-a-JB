@@ -3351,3 +3351,38 @@
     border-color:#493740;
   }
 }
+
+
+/* Final surface pass for Admin settings, product editors and analytics panels. */
+.admin-body .field-grid,
+.admin-body .public-catalog-share,
+.admin-body .pdf-export-panel,
+.admin-body .admin-settings-summary,
+.admin-body .admin-settings-details,
+.admin-body .inventory-currency-group,
+.admin-body .inventory-metrics article{
+  background:#1E1E1E!important;
+  border-color:#493740;
+  color:#F3EEE9;
+}
+.admin-body .field-grid input,
+.admin-body .field-grid select,
+.admin-body .pdf-design-dialog__grid select,
+.admin-body .pdf-design-dialog__grid input:not([type=range]),
+.admin-body .public-catalog-url,
+.admin-body .product-image-card>img{
+  background:#30242A!important;
+  border-color:#493740!important;
+  color:#F3EEE9!important;
+}
+.admin-body .public-catalog-share-heading p,
+.admin-body .admin-settings-summary p,
+.admin-body .admin-settings-details p{
+  color:#BDB2B7;
+}
+.admin-body .jb-analytics-track{
+  background:#30242A;
+}
+.admin-body .admin-table-wrap{
+  background:#1E1E1E;
+}
