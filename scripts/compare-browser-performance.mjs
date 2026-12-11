@@ -387,7 +387,10 @@ async function runSample(browser, variant, surface, viewport, iteration) {
           navigationVisibility: navigation ? getComputedStyle(navigation).visibility : null,
         };
       });
-      if (!restrictedState.buttonHidden || !restrictedState.panelHidden) {
+      const salesButtonVisuallyHidden = restrictedState.buttonHidden ||
+        restrictedState.buttonDisplay === "none" ||
+        restrictedState.buttonVisibility === "hidden";
+      if (!salesButtonVisuallyHidden || !restrictedState.panelHidden) {
         throw new Error("Sales navigation is not visible but the RBAC-hidden state is inconsistent: " +
           JSON.stringify({ restrictedState, pageErrors, consoleErrors }));
       }
