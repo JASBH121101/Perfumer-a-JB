@@ -97,7 +97,7 @@ const listResponse = (page) => ({
   departments: departmentFixtureMode === "single"
     ? [{ id: "beauty", label: "BEAUTY" }]
     : [{ id: "beauty", label: "BEAUTY" }, { id: "fashion", label: "FASHION" }],
-  segments: [{ id: "Inspiración", label: "Inspiración", count: 2 }, { id: "Árabe", label: "Árabe", count: 1 }],
+  segments: [{ id: "classification:inspiracion", label: "Inspiración", count: 2 }, { id: collection.id, label: "Árabe", count: 1 }],
   productTypes: [{ id: "perfume", label: "Perfumes / Fragancias", count: 2 }, { id: "body_mist", label: "Body Mist", count: 1 }],
   collections: [collection],
   contacts: [],
