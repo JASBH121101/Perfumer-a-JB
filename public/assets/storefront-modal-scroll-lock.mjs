@@ -76,17 +76,7 @@ function acquireStorefrontScrollLock(documentRef, windowRef) {
     snapshot.root.style.overflow = snapshot.rootOverflow;
     if (!snapshot.bodyHadLockClass) snapshot.body.classList?.remove?.("storefront-modal-open");
     if (!snapshot.rootHadLockClass) snapshot.root.classList?.remove?.("storefront-modal-open");
-    const restoreFocusAndScroll = () => {
-      const focusedElement = snapshot.activeElement;
-      if (focusedElement && focusedElement !== snapshot.body &&
-          focusedElement.isConnected !== false && typeof focusedElement.focus === "function") {
-        try {
-          focusedElement.focus({ preventScroll: true });
-        } catch {
-          // Older focus implementations may not accept the preventScroll option.
-        }
-      }
-
+    const restoreScrollPosition = () => {
       const scrollingElement = snapshot.documentRef.scrollingElement || snapshot.root;
       try {
         snapshot.windowRef.scrollTo?.(snapshot.scrollX, snapshot.scrollY);
@@ -100,14 +90,26 @@ function acquireStorefrontScrollLock(documentRef, windowRef) {
         // Some test or embedded documents expose a read-only scrolling element.
       }
     };
+    const restoreFocusAndScroll = () => {
+      const focusedElement = snapshot.activeElement;
+      if (focusedElement && focusedElement !== snapshot.body &&
+          focusedElement.isConnected !== false && typeof focusedElement.focus === "function") {
+        try {
+          focusedElement.focus({ preventScroll: true });
+        } catch {
+          // Older focus implementations may not accept the preventScroll option.
+        }
+      }
+      restoreScrollPosition();
+    };
 
     // Native dialog closure can restore focus and reset scroll after the close event.
-    // Restore the prior focus without scrolling, then reapply the saved document offset.
+    // Restore prior focus without scrolling, then reapply the saved document offset once more.
     if (typeof snapshot.windowRef.requestAnimationFrame === "function") {
       const requestFrame = snapshot.windowRef.requestAnimationFrame.bind(snapshot.windowRef);
       requestFrame(() => requestFrame(() => {
         restoreFocusAndScroll();
-        requestFrame(restoreFocusAndScroll);
+        requestFrame(restoreScrollPosition);
       }));
     } else if (typeof snapshot.windowRef.setTimeout === "function") {
       snapshot.windowRef.setTimeout(restoreFocusAndScroll, 0);
