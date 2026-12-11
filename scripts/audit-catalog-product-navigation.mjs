@@ -296,8 +296,8 @@ try {
     );
     check(
       geometry.activeBackground === "rgb(90, 13, 28)" &&
-      geometry.activeColor === "rgb(246, 242, 233)",
-      "Selected filter uses MAISON JB burgundy/ivory contrast at " + viewport.name,
+      geometry.activeColor === "rgb(243, 238, 233)",
+      "Selected filter uses MAISON JB burgundy/warm-white Dark Luxury contrast at " + viewport.name,
       geometry,
     );
     if (viewport.width <= 650) {
