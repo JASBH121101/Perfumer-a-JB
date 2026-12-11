@@ -811,7 +811,7 @@ try{
     amount:document.querySelector("#credit-payment-rows [data-credit-payment-amount]")?.value
   }));
   assert.equal(finalCreditPaymentFormState.valid,true,"Final installment must have a valid receipt date: "+JSON.stringify(finalCreditPaymentFormState));
-  assert.equal(finalCreditPaymentFormState.date,creditPaymentDate,"Final installment must explicitly retain the receipt date");
+  assert.equal(finalCreditPaymentFormState.date,creditPaymentDate.split("/").reverse().join("-"),"Final installment must retain the normalized receipt date");
   assert.equal(finalCreditPaymentFormState.submitDisabled,false,"Final installment must be enabled while the outstanding balance remains: "+JSON.stringify(finalCreditPaymentFormState));
   await page.locator("#credit-payment-form button[type=submit]").click();
   await confirmAdminRecordReview("QA Credit Customer");
