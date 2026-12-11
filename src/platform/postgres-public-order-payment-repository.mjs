@@ -138,7 +138,7 @@ export class PostgresPublicOrderPaymentRepository {
         "SELECT id, status, currency_code, total_minor FROM public_orders WHERE id = ? FOR UPDATE",
         [id]),
       statement(this.db,
-        "SELECT quoted_fee_minor FROM order_deliveries WHERE order_id = ?",
+        "SELECT status, quoted_fee_minor FROM order_deliveries WHERE order_id = ?",
         [id]),
       statement(this.db,
         "SELECT COALESCE(SUM(amount_minor), 0)::bigint AS paid_minor FROM public_order_payments WHERE order_id = ? AND status = 'received'",
@@ -173,6 +173,9 @@ export class PostgresPublicOrderPaymentRepository {
           throw new PublicOrderPaymentConflictError("La moneda del pedido cambió. No se registró el pago.");
         }
         const delivery = asRows(results[1])[0];
+        if (payment.paymentMethod === "cash_on_delivery" && delivery?.status !== "delivered") {
+          throw new PublicOrderPaymentConflictError("La contraentrega solo puede registrarse como recibida después de confirmar la entrega al cliente.");
+        }
         const paidMinor = Number(asRows(results[2])[0]?.paid_minor ?? 0);
         const dueMinor = Number(order.total_minor) + Number(delivery?.quoted_fee_minor ?? 0);
         if (!Number.isSafeInteger(dueMinor) || !Number.isSafeInteger(paidMinor) ||
