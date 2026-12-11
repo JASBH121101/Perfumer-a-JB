@@ -140,7 +140,7 @@ export function initializeCustomerAccountUI({ apiRoot, apiConfigured = true } = 
           </form>
         </section>
         <section class="customer-account-section">
-          <h3>Mis pedidos</h3><p class="customer-account-muted">Historial de solicitudes registradas con tu correo o WhatsApp.</p>
+          <h3>Mis pedidos</h3><p class="customer-account-muted">Pedidos realizados con tu sesión iniciada. Las compras como invitado no se vinculan automáticamente.</p>
           <ul class="customer-account-list" data-account-orders></ul>
         </section>
         <section class="customer-account-section">
@@ -417,7 +417,6 @@ export function initializeCustomerAccountUI({ apiRoot, apiConfigured = true } = 
         fullName: data.get("fullName"),
         username: data.get("username"),
         phone: data.get("phone"),
-        username: data.get("username"),
         email: data.get("email"),
         password: data.get("password"),
       });
