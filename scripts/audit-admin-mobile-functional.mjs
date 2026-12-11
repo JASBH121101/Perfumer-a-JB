@@ -1561,6 +1561,7 @@ try{
   await page.locator('#sale-form [name="quantity"]').fill("1");
   await page.locator("#add-sale-item").click();
   await page.locator("#sale-form button[type=submit]").click();
+  await confirmAdminRecordReview("QA Credit Customer");
   await page.waitForFunction(()=>document.querySelector("#sale-message")?.textContent.includes("Venta registrada y pagada correctamente"),null,{timeout:10000});
   check("Standard cash sale optionally records its customer while anonymous cash sales remain allowed");
 
