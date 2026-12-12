@@ -79,7 +79,7 @@ function applyNavigationPermissions(user) {
     homePanel.querySelector(".stats-grid")?.setAttribute("hidden", "");
     homePanel.querySelector(".admin-home-actions [data-open-sale-form]")?.setAttribute("hidden", "");
     const menuPermissions = {
-      analytics: "analytics.read", finance: "sales.read", cash: "sales.read", inventory: "inventory.read",
+      analytics: "analytics.read", finance: "sales.read", cash: "sales.read", bank: "finance.read", inventory: "inventory.read",
     };
     for (const button of homePanel.querySelectorAll("[data-operation-open]")) {
       const required = menuPermissions[button.dataset.operationOpen];
