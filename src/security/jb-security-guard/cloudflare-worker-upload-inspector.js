@@ -279,9 +279,5 @@ export async function inspectProductPhotoUpload(request, options = {}) {
   const photo = await inspectPart("file");
   const original = await inspectPart("original");
   const transparent = await inspectPart("transparent");
-  if (original && original.contentType === "image/webp" && transparent &&
-      transparent.contentType !== "image/webp") {
-    // Transparency is format-agnostic; this branch is intentionally informational only.
-  }
   return { ...photo, original, transparent };
 }
