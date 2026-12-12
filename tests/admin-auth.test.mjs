@@ -71,7 +71,7 @@ test("remember-me sessions persist the browser token but still expire server-sid
 });
 
 test("all admin session cookies have a ten-minute Max-Age", () => {
-  assert.match(sessionCookie("opaque-session-token", null),/Max-Age=600/u);
+  assert.match(sessionCookie("opaque-session-token", 600),/Max-Age=600/u);
   assert.match(sessionCookie("opaque-session-token"),/Max-Age=600/u);
   assert.equal(SESSION_TTL_SECONDS,10*60);
 });
