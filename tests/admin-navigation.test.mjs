@@ -245,8 +245,8 @@ test("Home dashboard exposes the inventory-by-type chart and renders it from cur
 });
 
 
-test("Home dashboard exposes the investment-by-type chart and binds it to current stock costs", () => {
-  assert.match(html, /id="inventory-capital-chart-heading">Capital invertido por tipo/u);
+test("Home dashboard exposes the current inventory value-by-type chart and binds it to current stock costs", () => {
+  assert.match(html, /id="inventory-capital-chart-heading">Valor actual por tipo/u);
   assert.match(html, /id="inventory-capital-chart" class="inventory-capital-chart" aria-live="polite"/u);
   assert.match(script, /function renderInventoryCapitalChart\(\)/u);
   assert.match(script, /buildInventoryCapitalByType\(data\.products\)/u);
