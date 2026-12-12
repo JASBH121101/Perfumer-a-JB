@@ -36,7 +36,7 @@
         <label>Contraseña<span class="password-field"><input id="login-secret" name="password" type="password" autocomplete="current-password" required minlength="8" maxlength="128"><button class="password-toggle" type="button" data-visibility-target="login-secret" aria-controls="login-secret" aria-pressed="false">Mostrar</button></span></label>
         <label class="checkbox-row login-remember-row"><input id="login-remember-me" name="rememberMe" type="checkbox"> Recordar mi sesión en este dispositivo</label>
         <p class="muted login-remember-note">Activá esta opción solo en un dispositivo personal. El navegador recordará el acceso, pero el servidor cerrará la sesión tras 10 minutos sin actividad. Nunca se guarda tu contraseña.</p>
-        <button class="button button-dark" type="submit">Iniciar sesión</button><p id="login-message" class="form-message" role="status"></p>
+        <button class="button button-dark" type="submit">Iniciar sesión con contraseña</button><button id="admin-passkey-login" class="button button-outline" type="button">Ingresar con huella o passkey</button><p id="admin-passkey-login-message" class="form-message" role="status" aria-live="polite"></p><p id="login-message" class="form-message" role="status"></p>
       </form>
     </section>
     <section id="dashboard" hidden>
@@ -1310,6 +1310,16 @@
             <p id="remember-session-setting-message" class="form-message" role="status" aria-live="polite"></p>
           </section></div>
         <div id="admin-security-management" class="admin-settings-grid admin-security-management-grid" hidden>
+            <section id="admin-passkey-settings" class="admin-card admin-security-card" aria-labelledby="admin-passkey-title" hidden>
+              <div class="card-heading"><div><p class="eyebrow">AUTENTICACIÓN BIOMÉTRICA</p><h2 id="admin-passkey-title">Passkeys de MAISON JB</h2></div></div>
+              <p class="muted">Registrá una llave de acceso para iniciar sesión con la huella, reconocimiento facial o bloqueo de pantalla del dispositivo. MAISON JB conserva la clave pública; los datos biométricos y la clave privada permanecen en tu dispositivo.</p>
+              <form id="admin-passkey-register-form" class="form-grid">
+                <label>Contraseña actual para confirmar<input name="password" type="password" autocomplete="current-password" minlength="8" maxlength="128" required></label>
+                <label>Nombre del dispositivo<input name="displayName" type="text" minlength="2" maxlength="80" value="Mi dispositivo" required></label>
+                <div class="field-wide"><button class="button button-dark" type="submit">Registrar passkey en este dispositivo</button><p class="muted">La contraseña se usa solo para autorizar este registro y no se almacena.</p><p id="admin-passkey-settings-message" class="form-message" role="status" aria-live="polite"></p></div>
+              </form>
+              <div id="admin-passkey-list" aria-live="polite"><p class="muted">Cargando passkeys…</p></div>
+            </section>
             <section class="admin-card admin-security-card" aria-labelledby="admin-security-audit-title">
               <div class="card-heading">
                 <div><p class="eyebrow">CONTROL DE ACCESO</p><h2 id="admin-security-audit-title">Registro de seguridad</h2></div>
@@ -1473,5 +1483,6 @@
 <script type="module" src="../assets/admin-locations.js?v=20261209-locations-v1"></script>
 <script type="module" src="../assets/admin-staff-management.js?v=20261209-staff-roles-v4"></script>
 <script type="module" src="../assets/admin-security-management.js?v=20261209-encrypted-backups-v1"></script>
+<script type="module" src="../assets/admin-passkeys.js?v=20261212-passkeys-v1"></script>
 </body>
 </html>

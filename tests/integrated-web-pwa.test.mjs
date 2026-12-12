@@ -138,9 +138,9 @@ test("Block 5: login and Settings persist the device token with server-enforced 
   assert.match(adminSession, /SESSION_TOKEN_KEY = "jb_session_token"/u);
   assert.doesNotMatch(adminSession, /(?:PASSWORD|USERNAME)_KEY/u);
   const rememberLoginStart = adminHtml.indexOf('id="login-remember-me"');
-  const rememberLoginEnd = adminHtml.indexOf('<button class="button button-dark" type="submit">Iniciar sesión</button>', rememberLoginStart);
+  const rememberLoginEnd = adminHtml.indexOf('<button class="button button-dark" type="submit">Iniciar sesión con contraseña</button>', rememberLoginStart);
   const rememberLoginCopy = rememberLoginStart >= 0 && rememberLoginEnd >= 0
-    ? adminHtml.slice(rememberLoginStart, rememberLoginEnd + '<button class="button button-dark" type="submit">Iniciar sesión</button>'.length)
+    ? adminHtml.slice(rememberLoginStart, rememberLoginEnd + '<button class="button button-dark" type="submit">Iniciar sesión con contraseña</button>'.length)
     : "";
   assert.match(rememberLoginCopy, /Recordar mi sesión en este dispositivo/u);
   assert.match(rememberLoginCopy, /cerrará la sesión tras 10 minutos sin actividad/u);
@@ -200,7 +200,7 @@ test("Block 4 stock alert module is connected to dashboard and cache version is 
   assert.match(adminJs, /renderInventoryStockAlerts\(\)/u);
   assert.match(adminJs, /data\.settings\?\.stockLowThreshold \?\? 3/u);
   assert.match(adminHtml, /Alerta naranja de stock bajo/u);
-  assert.match(serviceWorker, /perfumeria-jb-admin-shell-v84/u);
+  assert.match(serviceWorker, /perfumeria-jb-admin-shell-v85/u);
 });
 
 
@@ -210,7 +210,7 @@ test("Inventory audience chart uses catalog audience and the stock-weighted brea
   assert.match(adminJs, /buildInventoryAudienceBreakdown\(data\.products\)/u);
   assert.match(adminJs, /renderInventoryAudienceChart\(\)/u);
   assert.match(adminJs, /\["audience","Público objetivo","select",\["Mujer","Hombre","Unisex"\]\]/u);
-  assert.match(serviceWorker, /perfumeria-jb-admin-shell-v84/u);
+  assert.match(serviceWorker, /perfumeria-jb-admin-shell-v85/u);
 });
 
 test("Block 3 capital chart preserves currency separation and renders its investment breakdown", () => {
@@ -219,5 +219,5 @@ test("Block 3 capital chart preserves currency separation and renders its invest
   assert.match(adminJs, /renderInventoryCapitalChart\(\)/u);
   assert.match(adminJs, /formatMoney\(segment\.investment, group\.currency\)/u);
   assert.match(adminHtml, /Cada moneda se presenta por separado/u);
-  assert.match(serviceWorker, /perfumeria-jb-admin-shell-v84/u);
+  assert.match(serviceWorker, /perfumeria-jb-admin-shell-v85/u);
 });

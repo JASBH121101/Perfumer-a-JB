@@ -1872,3 +1872,13 @@ body[data-storefront-template="luxury"] #open-order-dialog{
 .curated-collection-actions{display:flex;flex:0 0 auto;gap:6px;flex-wrap:wrap}
 .curated-collection-actions .button{min-height:38px;padding:7px 12px}
 @media(max-width:650px){.curated-collection-item{align-items:stretch;flex-direction:column}.curated-collection-actions .button{flex:1 1 auto}}
+
+/* MAISON JB WebAuthn passkey controls */
+.admin-passkey-list{display:grid;gap:10px;margin-top:14px}
+.admin-passkey-item{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:13px;border:1px solid var(--line);border-radius:12px;background:var(--white)}
+.admin-passkey-item>div{min-width:0}
+.admin-passkey-item strong{overflow-wrap:anywhere}
+.admin-passkey-item .muted{margin:5px 0 0}
+#admin-passkey-login{width:100%}
+#admin-passkey-settings .form-grid{margin-top:14px}
+@media(max-width:560px){.admin-passkey-item{align-items:stretch;flex-direction:column}.admin-passkey-item .button{width:100%}}
