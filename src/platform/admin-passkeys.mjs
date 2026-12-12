@@ -101,6 +101,19 @@ async function consumeChallenge(database, challengeId, ceremony, now) {
   return rows(result)[0] ?? null;
 }
 
+function parseRecords(value) {
+  if (Array.isArray(value)) return value.filter(item => item && typeof item === "object" && !Array.isArray(item));
+  if (typeof value === "string") {
+    try {
+      const parsed = JSON.parse(value);
+      return Array.isArray(parsed) ? parsed.filter(item => item && typeof item === "object" && !Array.isArray(item)) : [];
+    } catch {
+      return [];
+    }
+  }
+  return [];
+}
+
 function parseArray(value) {
   if (Array.isArray(value)) return value.filter(item => typeof item === "string");
   if (typeof value === "string") {
@@ -162,7 +175,7 @@ async function registrationOptions(request, url, env, now, context) {
       authenticatorAttachment: "platform",
     },
     supportedAlgorithmIDs: SUPPORTED_ALGORITHMS,
-    excludeCredentials: parseArray(stored?.credentials).map(item => ({
+    excludeCredentials: parseRecords(stored?.credentials).map(item => ({
       id: item.id,
       transports: parseArray(item.transports),
     })),
@@ -315,7 +328,7 @@ async function authenticationVerify(request, url, env, now, context) {
     throw new HttpError(401, "passkey_authentication_failed", "No se pudo verificar la passkey.");
   }
   const userHandle = body.credential?.response?.userHandle;
-  if (typeof userHandle === "string" && userHandle !== record.user_handle) {
+  if (typeof userHandle !== "string" || userHandle !== record.user_handle) {
     throw new HttpError(401, "passkey_authentication_failed", "No se pudo verificar la passkey.");
   }
   let verification;
