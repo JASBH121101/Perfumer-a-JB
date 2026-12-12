@@ -3164,6 +3164,7 @@ function salePaymentLineMarkup(index, { amount = "", method = "cash", currency =
     '<label>Importe recibido<input type="number" inputmode="decimal" min="0.01" step="0.01" value="' + escapeHtml(amount) + '" data-sale-payment-amount></label>' +
     '<label>Moneda recibida<select data-sale-payment-currency>' + paymentCurrencyOptions(defaultCurrency) + '</select></label>' +
     '<label>Forma de pago<select data-sale-payment-method>' + salePaymentMethodOptions(method) + '</select></label>' +
+    '<label data-sale-bank-wrap hidden>Cuenta bancaria<select data-sale-payment-bank-account><option value="">Seleccioná una cuenta</option></select></label>' +
     '</div><small class="muted" data-sale-payment-preview aria-live="polite"></small>' +
     (index > 1 ? '<button class="button button-outline" type="button" data-remove-sale-payment>Quitar forma</button>' : "") +
     '</fieldset>';
@@ -3306,6 +3307,7 @@ function creditPaymentLineMarkup(index, method = "cash", currency = "") {
     '<label>Importe recibido<input type="number" inputmode="decimal" min="0.01" step="0.01" value="" data-credit-payment-amount></label>' +
     '<label>Moneda recibida<select data-credit-payment-currency>' + paymentCurrencyOptions(defaultCurrency) + '</select></label>' +
     '<label>Forma de pago<select data-credit-payment-method>' + salePaymentMethodOptions(method) + '</select></label>' +
+    '<label data-credit-bank-wrap hidden>Cuenta bancaria<select data-credit-payment-bank-account><option value="">Seleccioná una cuenta</option></select></label>' +
     '</div><small class="muted" data-credit-payment-preview aria-live="polite"></small>' +
     (index > 1 ? '<button class="button button-outline" type="button" data-remove-credit-payment>Quitar forma</button>' : "") +
     '</fieldset>';
