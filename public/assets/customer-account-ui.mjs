@@ -81,11 +81,22 @@ export function initializeCustomerAccountUI({ apiRoot, apiConfigured = true } = 
     token = "";
   }
 
-  const heading = document.querySelector(".catalog-section-heading");
+  const desktopAccountSlot = document.querySelector(".site-header-account-slot");
+  const mobileAccountSlot = document.querySelector(".maison-mobile-account-slot");
+  const fallbackAccountSlot = document.querySelector(".catalog-section-heading");
+  const accountViewport = typeof window.matchMedia === "function" ? window.matchMedia("(max-width: 520px)") : null;
   const openButton = makeElement("button", "button button-outline customer-account-open", "Mi cuenta");
   openButton.type = "button";
   openButton.setAttribute("aria-haspopup", "dialog");
-  if (heading) heading.append(openButton);
+  const getAccountSlot = () => accountViewport?.matches && mobileAccountSlot
+    ? mobileAccountSlot
+    : desktopAccountSlot || fallbackAccountSlot;
+  const moveAccountButton = () => {
+    const target = getAccountSlot();
+    if (target && openButton.parentElement !== target) target.append(openButton);
+  };
+  moveAccountButton();
+  accountViewport?.addEventListener?.("change", moveAccountButton);
 
   const dialog = makeElement("dialog", "customer-account-dialog");
   dialog.id = "customer-account-dialog";

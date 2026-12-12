@@ -1,3 +1,151 @@
+# MAISON JB — DOCUMENTO MAESTRO DE SEGUIMIENTO LUXURY HYBRID
+
+> **Documento de continuidad para todos los chats y sesiones de trabajo.** Leer esta sección antes de trabajar en MAISON JB. Verificar siempre el estado real del PR, CI y producción; este documento registra la última evidencia confirmada y debe actualizarse tras cada avance importante. No confundir código implementado en una rama, código fusionado y código publicado.
+
+**Última actualización:** 2026-12-12 (UTC)  
+**Proyecto:** MAISON JB — Perfumería JB  
+**Repositorio:** [JASBH121101/Perfumer-a-JB](https://github.com/JASBH121101/Perfumer-a-JB)  
+**Documento:** `README.md` (raíz del repositorio)  
+**Dirección visual:** Luxury Hybrid
+
+## Estado general del rediseño
+
+**Estado global: EN CURSO. Fase 1 tiene QA aprobado en el PR, pero todavía no está fusionada ni publicada.**
+
+| Fase | Estado | Alcance / evidencia |
+|---|---|---|
+| Identidad cromática Dark Luxury | INCLUIDA EN PRODUCCIÓN | La paleta aprobada ya está en `public/assets/maison-jb-dark-luxury.css` en `main`. |
+| 1 — Cabecera y navegación | QA APROBADO · PENDIENTE DE APROBACIÓN PARA MERGE | PR [#301](https://github.com/JASBH121101/Perfumer-a-JB/pull/301), Commit funcional auditado `ae4870220ba77a5339faf468432e50ab8eba089c`. JB Expert QA y Product Image Framing SUCCESS sobre el snapshot `af834d9781f2a22675ac68ab0fb7d0e646feafd6`; los cambios posteriores de seguimiento son únicamente documentales en `README.md`. Todavía no está en producción. |
+| 2 — Hero principal (3 diapositivas) | PENDIENTE | Iniciar después de integrar y verificar la Fase 1. |
+| 3 — Selección destacada | PENDIENTE | No iniciada. |
+| 4 — Familias olfativas | PENDIENTE | No iniciada. |
+| 5 — Catálogo principal | PENDIENTE | No iniciar el rediseño hasta cerrar las fases anteriores; registrar aquí la deuda visual/accesible del catálogo existente. |
+| 6 — Ficha individual del perfume | PENDIENTE | No iniciada. |
+| 7 — Experiencia de marca | PENDIENTE | No iniciada. |
+| 8 — Footer y acabado integral | PENDIENTE | Incluye auditoría global final. |
+
+**PR #301:** [abrir Pull Request](https://github.com/JASBH121101/Perfumer-a-JB/pull/301)  
+**Rama:** `feature/maison-jb-luxury-hybrid-phase1-20261212`  
+**JB Expert QA:** [run 49023718661](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49023718661) — SUCCESS sobre el HEAD exacto `af834d9`; ambos jobs SUCCESS, 37 pasos SUCCESS, cero fallos y dos pasos opcionales SKIPPED por condición del workflow.  
+**Product Image Framing:** [run 49023718735](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49023718735) — SUCCESS sobre el mismo HEAD `af834d9`.  
+**Estado de release:** PR abierto y no fusionado. No existe URL de Cloudflare Preview porque los previews de Pages están deshabilitados. No desplegado en producción.
+
+
+
+### Registro de QA — 2026-12-12
+
+- JB Expert QA [run 49019362953](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49019362953), HEAD `0ae96df9ed2ecf57f601b866dea64a53fddf1cb2`: **FAILURE**. El job estático/visual falló en el paso «Ejecutar auditoría responsive y accesibilidad»; la auditoría principal del proyecto y la auditoría independiente de dependencias pasaron.
+- Informe `browser-audit.json`: 6 viewports (móvil, tablet, escritorio en claro/oscuro), 4 aprobados y 2 fallidos. Los dos fallos son móvil claro y móvil oscuro, con el mismo patrón. No hubo solicitudes bloqueadas ni errores de red/JavaScript en el reporte.
+- Hallazgos móviles: solapamiento del botón «Mi cuenta» con «Mi pedido»; objetivo táctil pequeño en búsqueda; textos de 7–11 px por debajo del umbral configurado; contraste insuficiente en el buscador y límite del filtro de categoría; dos errores axe relativos a atributos ARIA de `.catalog-filter-groups` y al nombre accesible de `.maison-header-brand`.
+- La comparación de rendimiento no detectó una regresión material en el Admin; el tiempo medido del storefront subió ligeramente en la preview (móvil 80,1 → 86,5 ms; escritorio 79,2 → 92,8 ms). Revisar después de corregir UI; no tratar estos valores como medición de producción.
+- El informe detectó además `--paper:#F6F2E9` en el scope `:root` heredado, aunque el `body` aplica `--paper:#111114`. El marfil sigue excluido como decisión de diseño; retirar el token heredado para evitar ambigüedad y regresiones.
+- Product Image Framing [run 49019362912](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49019362912): SUCCESS. La auditoría de centrado del hero también pasó 5/5 viewports.
+- Artifact de evidencia: [perfumeria-jb-qa-reports](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49019362953/artifacts/16636306206).
+- **Resultado posterior:** los hallazgos atribuibles a la cabecera fueron corregidos y la certificación responsive/funcional final pasó. Las observaciones del catálogo existente indicadas abajo se mantienen como deuda para la Fase 5.
+
+## Paleta oficial — no modificar
+
+Los seis colores siguientes ya están definidos en la capa CSS Dark Luxury que utiliza producción:
+
+| Color | HEX | Estado |
+|---|---|---|
+| Borgoña | `#5A0D1C` | INCLUIDO |
+| Dorado | `#D4AF37` | INCLUIDO |
+| Carbón | `#1E1E1E` | INCLUIDO |
+| Ciruela oscuro | `#30242A` | INCLUIDO |
+| Negro nocturno | `#111114` | INCLUIDO |
+| Oro envejecido | `#A8893A` | INCLUIDO |
+| Marfil | `#F6F2E9` | EXCLUIDO — no recuperar, especialmente como fondo |
+
+**Regla:** no cambiar la paleta sin una decisión expresa del usuario. Que los tokens estén definidos no sustituye la comprobación visual de su aplicación en los componentes.
+
+## Dirección visual aprobada
+
+- Luxury Hybrid: referencias de inspiración Xerjoff 35 %, Chanel 25 %, Sephora 20 %, Gucci / Dolce & Gabbana 20 %. Inspirarse en criterios visuales; no copiar diseños, recursos ni identidades.
+- Diseño editorial premium: títulos serif, cuerpo sans-serif moderno, jerarquía visual cuidada y composición profesional.
+- Mobile-first, responsive móvil/tablet/escritorio, controles táctiles, accesibilidad, foco visible, reduced motion y rendimiento.
+- Arquitectura pública prevista: cabecera, hero de tres diapositivas, selección destacada, familias olfativas, catálogo, ficha individual, experiencia de marca, guía y footer.
+
+## Alcance y guardrails obligatorios
+
+- Preservar catálogo, búsqueda, filtros, carrito, pedidos, cuenta de cliente, autenticación, sesiones, roles/permisos, inventario, APIs, Workers, Neon y PWA.
+- No cambiar lógica comercial, contratos, endpoints ni esquema de datos por razones puramente visuales.
+- No ejecutar escrituras ni migraciones en Neon, ni operaciones en R2/producción durante auditorías, salvo autorización expresa y plan aprobado.
+- No introducir servicios, dependencias pagadas ni costes sin aprobación.
+- No modificar `main` directamente ni hacer merge/deploy sin autorización del usuario.
+- Cloudflare Pages tiene deshabilitados los previews; no afirmar que una URL preview existe si no se habilita y verifica.
+- Trabajar en ramas y PR. Cada fase debe pasar pruebas, JB Expert QA, comprobaciones responsive/accesibilidad y revisión funcional antes de avanzar.
+
+## Fase 1 — cabecera y navegación
+
+**Estado:** IMPLEMENTADA EN RAMA Y QA APROBADO SOBRE EL HEAD ACTUAL. Pendiente aprobación expresa del usuario para merge.  
+**PR:** [#301](https://github.com/JASBH121101/Perfumer-a-JB/pull/301)  
+**Rama:** `feature/maison-jb-luxury-hybrid-phase1-20261212`  
+**Commit funcional auditado:** `ae4870220ba77a5339faf468432e50ab8eba089c`  
+**Snapshot validado por QA:** `af834d9781f2a22675ac68ab0fb7d0e646feafd6`. Las actualizaciones posteriores del seguimiento modifican únicamente `README.md`; no cambian el código sometido a pruebas.
+
+### Implementado
+
+- [x] Nueva capa CSS independiente `public/assets/maison-jb-luxury-hybrid-phase1.css`.
+- [x] Cabecera MAISON JB con navegación de escritorio, acciones y menú móvil.
+- [x] Reubicación del botón existente «Mi cuenta» según viewport: cabecera de escritorio y menú desplegable en móvil. Se conserva el mismo botón, diálogo y comportamiento de autenticación.
+- [x] El enlace de marca limita su caja clicable al ancho visible con `justify-self:start`, `width:max-content` y `max-width:100%`, evitando que invada «Mi pedido».
+- [x] El botón existente «Mi pedido» conserva el identificador único `#open-order-dialog` y su manejador comercial.
+- [x] Buscador accesible desde «Buscar fragancias» dentro del menú móvil; se oculta el icono de búsqueda separado en pantallas estrechas para evitar comprimir la cabecera.
+- [x] Mejoras de tamaño tipográfico y objetivos táctiles en la cabecera.
+- [x] Respeto de la paleta oficial, sin recuperar marfil.
+- [x] Pruebas de regresión en `tests/maison-jb-luxury-hybrid-phase1.test.mjs`; el workflow ejecuta `node --test tests/*.test.mjs`.
+- [x] Cache key CSS actualizado a `20261212-luxury-hybrid-phase1-v2`.
+
+### Certificación y evidencia
+
+- [x] Product Image Framing [run 49023718735](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49023718735): SUCCESS sobre el HEAD `af834d9`.
+- [x] JB Expert QA [run 49023718661](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49023718661): ambos jobs SUCCESS; 37 pasos SUCCESS, cero fallos. Los pasos 32 (auditoría adicional de responsive/accesibilidad condicionada) y 36 (galería completa bajo demanda) quedaron SKIPPED por condiciones del workflow; la auditoría responsive/accesibilidad de preview local del paso 30 sí pasó.
+- [x] Integridad de certificación: JB Expert QA #4266 y Product Image Framing #1481 se ejecutaron sobre el snapshot `af834d9781f2a22675ac68ab0fb7d0e646feafd6`. La comparación del commit funcional `ae487...` a ese snapshot muestra cambios únicamente en `README.md`. Las actualizaciones documentales realizadas después tampoco modifican archivos funcionales; el código revisado y probado permanece idéntico.
+- [x] La matriz del catálogo pasó en 6/6 configuraciones: 390, 768 y 1365 px, en tema claro y oscuro; cero viewports fallidos y cero solicitudes bloqueadas.
+- [x] Las auditorías responsive/accesibilidad del catálogo y del Admin, matriz de ocho módulos, PWA/offline, navegación, funcionalidades móviles, catálogo comercial, historial, WhatsApp/PDF y PDF A4 finalizaron sin fallos.
+- [x] Capturas revisadas: la cabecera móvil ya no muestra solapamiento entre la marca, «Mi pedido» y el menú; «Mi cuenta» queda dentro del menú móvil.
+- [x] Se corrigió el falso hitbox ancho del enlace de marca, y la última auditoría ya no reporta el hallazgo previo de solapamiento con «Mi pedido».
+
+### Observaciones existentes del catálogo — reservar para la Fase 5
+
+La auditoría global sigue registrando observaciones en controles existentes fuera de la cabecera nueva. No impidieron la certificación del layout de Fase 1, pero deben quedar en el backlog del rediseño del catálogo:
+
+- `span.availability-filter-label`: tamaño 11 px; el motor recomienda mínimo 12 px.
+- `#search`: contraste de relleno del componente 1:1 frente al mínimo 3:1.
+- `#category-filter`: contraste del límite del componente 1.709:1 frente al mínimo 3:1.
+- `.catalog-filter-groups`: `aria-label` sobre un `div` sin rol ARIA válido.
+- Variación de altura de botones de tarjetas en tablet/escritorio.
+
+Estos hallazgos también estaban presentes en las auditorías anteriores del catálogo y deben corregirse al trabajar la Fase 5; no atribuirlos a la nueva cabecera.
+
+### Pendiente de la Fase 1
+
+- [ ] Aprobación expresa del usuario para fusionar PR #301.
+- [ ] Después del merge autorizado, verificar deployment de Cloudflare Pages y confirmar la versión en producción.
+- [ ] No iniciar la Fase 2 hasta completar la verificación post-merge y actualizar este README.
+
+**Nota de estado:** «QA aprobado» significa que la rama pasó la certificación registrada. No significa fusionado ni publicado. La Fase 1 todavía no está en producción.
+
+## Protocolo para futuros chats
+
+Al retomar MAISON JB, el asistente debe:
+
+1. Leer primero este `README.md`, en especial la sección «MAISON JB — DOCUMENTO MAESTRO DE SEGUIMIENTO LUXURY HYBRID».
+2. Consultar el estado actual de la rama, PR, último commit, workflows y producción. Este documento registra la última evidencia y puede quedar desactualizado.
+3. Continuar desde la primera tarea pendiente; no repetir fases certificadas ni saltarse gates.
+4. Mantener estados diferenciados: **PENDIENTE**, **EN IMPLEMENTACIÓN**, **IMPLEMENTADO EN RAMA**, **QA APROBADO**, **FUSIONADO** y **PUBLICADO Y VERIFICADO**.
+5. Tras cada avance importante, actualizar esta sección con commits, PR, workflows, despliegues, pruebas pendientes y hallazgos.
+6. Entregar al usuario la ruta completa de ocho fases con estados actualizados cada vez que cierre una fase o avance importante.
+7. No afirmar éxito por haber editado archivos: exigir pruebas y verificación funcional.
+
+**Mensaje para iniciar un chat nuevo:**  
+“Continuemos MAISON JB. Lee primero la sección ‘MAISON JB — DOCUMENTO MAESTRO DE SEGUIMIENTO LUXURY HYBRID’ del `README.md` en la raíz de https://github.com/JASBH121101/Perfumer-a-JB. Después verifica el estado real del PR, workflows y producción; actualiza el README con los estados comprobados y continúa desde la primera tarea pendiente. Respeta todos los guardrails y no hagas merge ni deploy sin mi autorización.”
+
+---
+
+---
+
 # CHECKPOINT — BLOQUE 2 CUENTAS BANCARIAS PUBLICADO / BLOQUE 3 EN CURSO — 2026-12-12 (UTC)
 
 ## Bloque 2 — Cuentas bancarias
