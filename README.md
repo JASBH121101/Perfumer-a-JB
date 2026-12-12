@@ -101,14 +101,28 @@ La Fase 2 ya no depende de crear tres imágenes editoriales fijas. Se aprueba un
 - [x] Decisión del usuario: añadir/quitar perfumes del carrusel desde Administración; activar/desactivar el carrusel desde Ajustes; conservar la selección al desactivarlo.
 - [x] Límite máximo de 8 productos, selección ordenada manualmente y navegación del carrusel sin autoplay.
 - [x] Decisión del usuario: incluir en esta fase el tratamiento de fondos blancos como mejora transversal del catálogo web.
-- [ ] Auditar imágenes actuales, variantes/URLs y almacenamiento R2 sin modificar datos de producción.
-- [ ] Seleccionar y validar una estrategia de segmentación sin coste: preservar frascos de vidrio, etiquetas, transparencias y reflejos; no adoptar librerías/modelos hasta revisar licencia, tamaño, rendimiento y privacidad.
-- [ ] Diseñar pipeline no destructivo: conservar original, generar derivado transparente solo cuando la calidad sea aceptable, vista previa/aceptación y fallback al original.
-- [ ] Integrar la presentación Dark Luxury con CSS sobre una superficie de producto; no hornear fondos decorativos en los archivos ni reemplazar originales.
-- [ ] Implementar administración, render público, accesibilidad, pruebas y QA completo.
+- [x] Auditar el optimizador local existente, el flujo uploadPhoto(), el endpoint de Worker y la persistencia de fotografías en R2; se confirmó que la implementación anterior no conservaba la fuente independiente cuando convertía a WebP.
+- [x] Elegir una estrategia inicial sin dependencias ni coste externo: análisis local heurístico de fondos claros uniformes y conectados al borde. **No es segmentación IA** y debe rechazar fondos oscuros/irregulares; el recorte requiere aceptación manual.
+- [x] Implementar en rama el flujo no destructivo: objeto optimizado, original separado cuando difiere y derivado transparente opcional, con limpieza de variantes vinculadas si se descarta una carga.
+- [x] Integrar vista previa, botón de inspección y aprobación/rechazo del recorte en el editor de fotografías del Admin.
+- [x] Integrar superficie CSS Dark Luxury reutilizable en tarjetas y hero, con transparentPath como variante preferente y path como fallback.
+- [x] Implementar toggle de carrusel, alta/baja de perfumes desde el listado de productos y orden de selección persistente (máximo 8).
+- [x] Resolver productos públicos seleccionados con consulta SQL limitada a esos IDs, y renderizar el carrusel manual y accesible en la tienda.
+- [ ] Completar revisión de contratos, pruebas, QA Chromium/responsive/accesibilidad y Product Image Framing; no hay certificación todavía.
 
 **Guardrails añadidos:** ningún procesamiento automático debe sobrescribir el original ni alterar precio, stock, inventario, categoría o disponibilidad. El procesamiento puede fallar de forma segura y conservar la fotografía original. Sin servicios pagados, dependencias con coste, migraciones ni escrituras de datos productivos sin autorización.
 
+### Progreso de implementación de Fase 2 — rama aislada
+
+**Código implementado en rama; aún no certificado, no fusionado y no publicado.**
+
+- Admin: acciones «Añadir al hero» / «Quitar del hero», límite de ocho productos publicados con foto y toggle de activación en Ajustes. La selección se mantiene al desactivar el carrusel.
+- Worker/API pública: la respuesta del catálogo incorpora productos públicos del hero en el orden elegido. En PostgreSQL la lectura está limitada a ocho IDs; filtra estados publicables y categorías activas.
+- Storefront: carrusel manual, sin autoplay, controles anterior/siguiente e indicadores, slides inactivos ocultos/inertes, H1 único y fallback al hero estático cuando no hay productos con foto.
+- Fotografías nuevas: optimización WebP existente reutilizada; el Worker guarda la fuente original en objeto independiente cuando la optimización la transforma. La variante transparente se guarda por separado y solo si el usuario acepta el recorte en el editor.
+- Eliminación de fondo: utilidad local heurística para fondo claro uniforme conectado al perímetro; no descarga modelos ni envía imágenes a terceros. No es IA y no se debe presentar como eliminador universal. Los fondos oscuros, irregulares o dudosos conservan la imagen sin recortar. Frascos de vidrio aún requieren revisión visual individual.
+- Catálogo: la imagen transparente aceptada se prefiere en el hero y las tarjetas; la imagen principal actúa como fallback. No se procesan en lote las fotos históricas y no hay escrituras productivas de R2/Neon efectuadas durante esta implementación.
+- Pruebas añadidas/actualizadas: normalización de settings, consulta pública de IDs, contrato de hero, detección de fondo claro y validación multipart para tres variantes. **Pruebas sin ejecutar todavía.**
 ## Fase 1 — cabecera y navegación
 
 **Estado:** COMPLETADA, FUSIONADA EN `main`, DESPLEGADA EN CLOUDFLARE PAGES Y CERTIFICADA POST-MERGE.  
