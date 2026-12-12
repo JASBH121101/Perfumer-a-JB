@@ -122,7 +122,12 @@ RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE
   account_currency text;
 BEGIN
-  IF NEW.bank_account_id IS NULL THEN RETURN NEW; END IF;
+  IF NEW.bank_account_id IS NULL THEN
+    IF NEW.payment_method = 'transfer' THEN
+      RAISE EXCEPTION 'Seleccioná la cuenta bancaria donde se recibió el pago';
+    END IF;
+    RETURN NEW;
+  END IF;
   IF NEW.payment_method <> 'transfer' THEN
     RAISE EXCEPTION 'Solo una transferencia puede vincularse a una cuenta bancaria';
   END IF;
@@ -154,7 +159,12 @@ DECLARE
   account_currency text;
   purchase_currency text;
 BEGIN
-  IF NEW.bank_account_id IS NULL THEN RETURN NEW; END IF;
+  IF NEW.bank_account_id IS NULL THEN
+    IF NEW.payment_method = 'transfer' THEN
+      RAISE EXCEPTION 'Seleccioná la cuenta bancaria donde se recibió el pago';
+    END IF;
+    RETURN NEW;
+  END IF;
   IF NEW.payment_method <> 'transfer' THEN
     RAISE EXCEPTION 'Solo una transferencia puede vincularse a una cuenta bancaria';
   END IF;
