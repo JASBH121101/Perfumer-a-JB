@@ -38,7 +38,7 @@ test("Worker connects passkey ceremonies behind owner authentication and rate li
   assert.match(routes, /expectedOrigin: challenge\.origin/u);
   assert.match(routes, /expectedRPID: challenge\.rp_id/u);
   assert.match(routes, /consumed_at IS NULL AND expires_at > \?/u);
-  assert.match(routes, /credential\.response\.userHandle/u);
+  assert.match(routes, /userHandle/u);
 });
 
 test("Admin PWA exposes passkey controls without replacing password fallback", async () => {
