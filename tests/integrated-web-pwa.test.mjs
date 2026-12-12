@@ -121,7 +121,7 @@ test("Block 5: PDF and full-fidelity JSON/CSV transfer use one shared browser co
   assert.match(transfer, /imagesJson/u);
 });
 
-test("Block 5: login and Settings share device persistence while enforcing idle expiry", () => {
+test("Block 5: login and Settings persist the device token with server-enforced idle expiry", () => {
   assert.match(adminHtml, /id="login-remember-me"/u);
   assert.match(adminHtml, /id="remember-session-setting"/u);
   assert.match(adminHtml, /cerrará la sesión tras 10 minutos sin actividad/u);
@@ -143,7 +143,7 @@ test("Block 5: login and Settings share device persistence while enforcing idle 
     ? adminHtml.slice(rememberLoginStart, rememberLoginEnd + '<button class="button button-dark" type="submit">Iniciar sesión</button>'.length)
     : "";
   assert.match(rememberLoginCopy, /Recordar mi sesión en este dispositivo/u);
-  assert.match(rememberLoginCopy, /hasta que desactives esta opción o cerrés sesión/u);
+  assert.match(rememberLoginCopy, /cerrará la sesión tras 10 minutos sin actividad/u);
   assert.doesNotMatch(rememberLoginCopy, /30 días|12 horas/u);
   assert.doesNotMatch(adminAuth, /REMEMBERED_SESSION_TTL_SECONDS/u);
   assert.match(migration, /DROP NOT NULL/u);
