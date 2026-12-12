@@ -413,6 +413,20 @@ test("Credit installments update the receivable, preserve payment history and re
   assert.equal((await app.listSaleOrderPayments("installment-order")).length, 3);
 });
 
+test("Credit transfer payments require a bank account before changing the receivable", async () => {
+  const repository = createMemoryRepository();
+  const app = createCatalogApplication({ repository, idFactory: () => "credit-transfer-guard" });
+  await app.createSaleOrder({
+    currency: "NIO", paymentType: "credit", soldAt: "2026-11-28",
+    customerId: "c1", dueDate: "2026-12-15",
+    items: [{ productId: "p1", quantity: 1 }],
+  });
+  await assert.rejects(() => app.registerCreditPayment("credit-transfer-guard", {
+    amount: 100, paidAt: "2026-11-28", paymentMethod: "transfer",
+  }), /cuenta bancaria/u);
+  assert.equal((await app.getSaleOrder("credit-transfer-guard")).paidMinor, 0);
+});
+
 test("Credit installment repository uses one guarded statement for balance and payment insert", async () => {
   const batches = [];
   const database = {
