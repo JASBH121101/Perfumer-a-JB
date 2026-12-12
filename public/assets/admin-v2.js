@@ -244,7 +244,7 @@ async function uploadPhoto(file,index,total,{onProgress,onStage,item}={}) {
     : "Se conserva la calidad de carga";
   const form = new FormData();
   form.append("file", optimized.file, optimized.file.name);
-  form.append("original", file, file.name);
+  if(optimized.file!==file)form.append("original", file, file.name);
   if(item.useTransparentBackground&&item.transparentFile){
     form.append("transparent", item.transparentFile, item.transparentFile.name);
   }
