@@ -11,6 +11,7 @@ test("storefront defaults to the ordinary JB catalogue with no active campaign",
   assert.deepEqual(resolvePublicStorefrontSettings({}, new Date("2026-11-20T12:00:00.000Z")), {
     template: "luxury",
     curatedCollections: [],
+    heroCarousel: { enabled: false, productIds: [] },
     campaign: { id: "none", name: "", active: false },
   });
 });
@@ -121,4 +122,26 @@ test("curated collections reject unsafe IDs, duplicate collection IDs and invali
       id: "coleccion-" + index, name: "Colección " + index, productIds: ["product-1"],
     })),
   }), /hasta 12/u);
+});
+
+
+test("hero carousel preserves selected products and exposes only its enabled public state", () => {
+  const settings = normalizeStorefrontSettings({ heroCarouselEnabled: true, heroProductIds: ["perfume-1", "perfume-2"] });
+  assert.equal(settings.heroCarouselEnabled, true);
+  assert.deepEqual(settings.heroProductIds, ["perfume-1", "perfume-2"]);
+  assert.deepEqual(resolvePublicStorefrontSettings(settings).heroCarousel, {
+    enabled: true, productIds: ["perfume-1", "perfume-2"],
+  });
+  const disabled = normalizeStorefrontSettings({ heroCarouselEnabled: false, heroProductIds: ["perfume-1"] });
+  assert.deepEqual(resolvePublicStorefrontSettings(disabled).heroCarousel, {
+    enabled: false, productIds: ["perfume-1"],
+  });
+});
+
+test("hero carousel validates its toggle, maximum size, unique safe product IDs", () => {
+  assert.throws(() => normalizeStorefrontSettings({ heroCarouselEnabled: "yes" }), /verdadero o falso/u);
+  assert.throws(() => normalizeStorefrontSettings({ heroProductIds: "perfume-1" }), /lista/u);
+  assert.throws(() => normalizeStorefrontSettings({ heroProductIds: Array.from({ length: 9 }, (_, i) => "perfume-" + i) }), /hasta 8/u);
+  assert.throws(() => normalizeStorefrontSettings({ heroProductIds: ["perfume-1", "perfume-1"] }), /duplicados/u);
+  assert.throws(() => normalizeStorefrontSettings({ heroProductIds: ["bad id"] }), /no es válido/u);
 });
