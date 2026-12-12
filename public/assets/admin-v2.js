@@ -66,7 +66,7 @@ import {
   parseProductTags,
   isCategoryActive,
 } from "./catalog-options.js?v=20261208-product-template-schema-v1";
-import { buildInventoryKpiGroups, buildInventoryTypeBreakdown, buildInventoryAudienceBreakdown, buildInventoryCapitalByType, buildInventoryStockAlerts, getProductUnitEconomics } from "./inventory-metrics.js?v=20261123-audience-breakdown-v1";
+import { buildInventoryKpiGroups, buildInventoryTypeBreakdown, buildInventoryAudienceBreakdown, buildInventoryCapitalByType, buildInventoryStockAlerts, getProductUnitEconomics } from "./inventory-metrics.js?v=20261212-inventory-current-value-v1";
 import { readAdminSessionToken, saveAdminSessionToken, clearAdminSessionToken, isAdminSessionRemembered, setAdminSessionRememberedPreference, switchAdminSessionPersistence } from "./admin-session.js?v=20261122-remember-me-v2";
 import { bindDayFirstDateInput, setDayFirstDateInputValue, readDayFirstDateInputValue, setDayFirstDateMinimum, formatFinanceEventDate } from "./admin-date-format.js?v=20261204-date-segments-v1";
 document.querySelectorAll('[data-date-format="dmy"]').forEach(bindDayFirstDateInput);
@@ -1074,14 +1074,20 @@ function renderInventorySummary() {
   const host=$("#inventory-summary-cards");
   if(!host)return;
   const card=host.closest(".inventory-dashboard");
+  if(!canReadFinancialData){host.innerHTML="";if(card)card.hidden=true;return;}
   const groups=buildInventoryKpiGroups(data.products);
-  if(!groups.length){host.innerHTML="";if(card)card.hidden=true;return;}
   if(card)card.hidden=false;
-  host.innerHTML=groups.map(group=>'<article class="inventory-currency-group" aria-label="Indicadores de inventario en '+escapeHtml(getCurrencySymbol(group.currency))+'">'+
-    '<div class="inventory-kpi-heading"><h3>'+escapeHtml(getCurrencySymbol(group.currency))+'</h3><span>'+group.products.toLocaleString("es-NI")+' productos con stock</span></div>'+
-    '<div class="inventory-kpi-grid">'+group.metrics.map(metric=>'<article class="inventory-kpi-card '+(metric.key==="profit"?"is-profit":"")+'"><span>'+
-      escapeHtml(metric.label)+'</span><strong>'+(metric.valueType==="count"?Number(metric.value||0).toLocaleString("es-NI"):formatMoney(metric.value,group.currency))+'</strong></article>').join("")+'</div></article>'
-  ).join("");
+  const numberFormat=new Intl.NumberFormat("es-NI");
+  host.innerHTML=groups.map(group=>{
+    const unvaluedNote=group.unvaluedProducts.length
+      ? '<p class="inventory-kpi-unvalued">Costo de compra pendiente: '+group.unvaluedProducts.map(item=>escapeHtml(item.name)+' ('+numberFormat.format(item.units)+' u.)').join(", ")+'.</p>'
+      : "";
+    return '<article class="inventory-currency-group" aria-label="Indicadores de inventario en '+escapeHtml(getCurrencySymbol(group.currency))+'">'+
+      '<div class="inventory-kpi-heading"><h3>'+escapeHtml(getCurrencySymbol(group.currency))+'</h3><span>'+group.products.toLocaleString("es-NI")+' productos con stock</span></div>'+
+      '<div class="inventory-kpi-grid">'+group.metrics.map(metric=>'<article class="inventory-kpi-card '+(metric.key==="profit"?"is-profit":"")+'"><span>'+
+        escapeHtml(metric.label)+'</span><strong>'+(metric.valueType==="count"?Number(metric.value||0).toLocaleString("es-NI"):formatMoney(metric.value,group.currency))+'</strong></article>').join("")+'</div>'+
+      unvaluedNote+'</article>';
+  }).join("");
 }
 const inventoryTypeColorClasses = Object.freeze({
   niche: "is-niche",
@@ -1237,7 +1243,7 @@ function renderInventoryCapitalChart() {
       segment.label + ": " + formatMoney(segment.investment, group.currency) +
       " (" + percentFormat.format(segment.share * 100) + "%)"
     ).join("; ");
-    const accessibleSummary = "Capital invertido en " + group.currency + ": " +
+    const accessibleSummary = "Valor actual del inventario en " + group.currency + ": " +
       totalLabel + ". " + description + ".";
 
     const legend = group.segments.map(segment => {
@@ -1255,22 +1261,22 @@ function renderInventoryCapitalChart() {
     const unvaluedNote = group.unvaluedProducts
       ? '<p class="inventory-capital-unvalued">' + numberFormat.format(group.unvaluedProducts) +
         ' producto(s), ' + numberFormat.format(group.unvaluedUnits) +
-        ' unidad(es), sin costo de compra positivo válido. No se incluyen en el capital valorado.</p>'
+        ' unidad(es), sin costo de compra positivo válido. No se incluyen en el valor actual hasta registrar su costo de adquisición.</p>'
       : "";
 
     const chart = group.totalInvestment > 0
       ? '<svg class="inventory-capital-donut" viewBox="0 0 180 180" role="img" aria-label="' + escapeHtml(accessibleSummary) + '">' +
           '<circle cx="90" cy="90" r="48" fill="none" stroke="var(--line)" stroke-width="18"></circle>' +
           circles +
-          '<text class="inventory-type-total-label" x="90" y="82" text-anchor="middle">CAPITAL</text>' +
+          '<text class="inventory-type-total-label" x="90" y="82" text-anchor="middle">VALOR</text>' +
           '<text class="inventory-capital-total-value" x="90" y="105" text-anchor="middle" style="font-size:' + centerFontSize + 'px">' + escapeHtml(totalLabel) + '</text>' +
-          '<text class="inventory-type-total-caption" x="90" y="120" text-anchor="middle">INVERTIDO</text>' +
+          '<text class="inventory-type-total-caption" x="90" y="120" text-anchor="middle">ACTUAL</text>' +
         '</svg>'
-      : '<div class="inventory-capital-no-value" role="img" aria-label="No hay costos de compra positivos para graficar">Sin capital valorado</div>';
+      : '<div class="inventory-capital-no-value" role="img" aria-label="No hay costos de compra registrados para valorar el inventario">Sin costo valorado</div>';
 
-    return '<article class="inventory-capital-currency-group" aria-label="Capital invertido en ' + escapeHtml(getCurrencySymbol(group.currency)) + '">' +
+    return '<article class="inventory-capital-currency-group" aria-label="Valor actual por tipo en ' + escapeHtml(getCurrencySymbol(group.currency)) + '">' +
       '<div class="inventory-capital-group-heading">' +
-        '<div><h3>' + escapeHtml(getCurrencySymbol(group.currency)) + '</h3><span>Capital invertido</span></div>' +
+        '<div><h3>' + escapeHtml(getCurrencySymbol(group.currency)) + '</h3><span>Valor actual</span></div>' +
         '<strong>' + escapeHtml(totalLabel) + '</strong>' +
       '</div>' +
       '<div class="inventory-capital-chart-layout">' +
