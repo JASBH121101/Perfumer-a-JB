@@ -126,11 +126,13 @@ test("Block 5: remembered-device preference preserves a strict ten-minute inacti
   assert.match(adminHtml, /id="remember-session-setting"/u);
   assert.match(adminHtml, /10 minutos sin actividad/u);
   assert.match(adminJs, /isAdminSessionRemembered/u);
-  assert.match(adminJs, /switchAdminSessionPersistence\(token, enabled\)/u);
-  assert.match(adminJs, /\/api\/auth\/remember/u);
-  assert.match(adminAuth, /persistent \? null : new Date/u);
-  assert.match(adminAuth, /s\.expires_at IS NULL OR s\.expires_at > \?/u);
-  assert.match(worker, /updateAdminSessionPersistence\(database, current\.tokenHash, body\.rememberMe, now\)/u);
+  assert.match(adminJs, /switchAdminSessionPersistence\\(token, enabled\\)/u);
+  assert.match(adminJs, /\\/api\\/auth\\/remember/u);
+  assert.match(adminAuth, /SESSION_TTL_SECONDS = 10 \\* 60/u);
+  assert.match(adminAuth, /s\\.last_seen_at > \\?/u);
+  assert.doesNotMatch(adminAuth, /persistent \\? null/u);
+  assert.match(worker, /updateAdminSessionPersistence\\(database, current\\.tokenHash, body\\.rememberMe, now\\)/u);
+  assert.match(worker, /\\/api\\/auth\\/activity/u);
   assert.match(adminSession, /jb_remember_admin_session/u);
   assert.match(adminSession, /jb_remembered_session_token/u);
   assert.match(adminSession, /sessionStorage/u);
@@ -145,7 +147,10 @@ test("Block 5: remembered-device preference preserves a strict ten-minute inacti
   assert.match(rememberLoginCopy, /Recordar mi sesión en este dispositivo/u);
   assert.match(rememberLoginCopy, /10 minutos sin actividad/u);
   assert.doesNotMatch(rememberLoginCopy, /30 días|12 horas/u);
-  assert.doesNotMatch(adminAuth, /REMEMBERED_SESSION_TTL_SECONDS/u);\n  assert.match(adminHtml, /id="passkey-login-button"/u);\n  assert.match(adminHtml, /id="passkey-register-button"/u);\n  assert.match(worker, /verifyAdminPasskeyAuthentication/u);\n  assert.match(adminAuth, /last_seen_at > \?/u);
+  assert.match(adminHtml, /id="passkey-login-button"/u);
+  assert.match(adminHtml, /id="passkey-register-button"/u);
+  assert.match(worker, /verifyAdminPasskeyAuthentication/u);
+  assert.match(adminAuth, /last_seen_at > \\?/u);
   assert.match(migration, /DROP NOT NULL/u);
 });
 
@@ -155,7 +160,7 @@ test("PWA security boundary: Admin scope, offline shell and transfer module are 
   assert.match(pwaInstall, /register\("\/admin\/sw\.js",\{scope:"\/admin\/"\}\)/u);
   assert.match(serviceWorker, /"\/assets\/admin-v2\.js"/u);
   assert.ok(serviceWorker.includes('"/assets/inventory-metrics.js"'));
-  assert.ok(serviceWorker.includes('"/assets/admin-session.js"'));\n  assert.ok(serviceWorker.includes('"/assets/admin-passkeys.js"'));\n  assert.ok(serviceWorker.includes('"/assets/admin-inactivity.js"'));
+  assert.ok(serviceWorker.includes('"/assets/admin-session.js"'));\n  assert.ok(serviceWorker.includes('"/assets/admin-passkeys.js"'));\n  assert.ok(serviceWorker.includes('"/assets/admin-inactivity.js"'));\n  assert.ok(serviceWorker.includes('"/assets/admin-passkeys.js"'));\n  assert.ok(serviceWorker.includes('"/assets/admin-inactivity.js"'));
   assert.match(serviceWorker, /"\/assets\/catalog-transfer\.js"/u);
   assert.match(serviceWorker, /if\(url\.pathname\.startsWith\("\/api\/"\)\)return/u);
   assert.match(serviceWorker, /Keep the authenticated Admin document network-only/u);
