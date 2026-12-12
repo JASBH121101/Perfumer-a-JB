@@ -390,7 +390,7 @@ function isSyntheticReadOnlyAdminRequest(request, pathname) {
     pathname === "/api/admin/inventory/rotation" ||
     pathname === "/api/admin/finance/reconciliation" ||
     pathname === "/api/admin/bank-accounts" ||
-    /^\\/api\\/admin\\/bank-accounts\\/[^/]+\\/transactions$/u.test(pathname) ||
+    /^\/api\/admin\/bank-accounts\/[^/]+\/transactions$/u.test(pathname) ||
     /^\/api\/admin\/suppliers\/[^/]+\/profile$/u.test(pathname) ||
     /^\/api\/admin\/purchases\/[^/]+\/payments$/u.test(pathname) ||
     pathname === "/api/admin/public-orders" ||
@@ -456,7 +456,7 @@ function apiResponse(pathname, url) {
   if (pathname === "/api/admin/bank-accounts") {
     return { success: true, accounts: structuredClone(syntheticBankAccounts), transactions: structuredClone(syntheticBankTransactions) };
   }
-  const syntheticBankTransactionsMatch = pathname.match(/^\\/api\\/admin\\/bank-accounts\\/([^/]+)\\/transactions$/u);
+  const syntheticBankTransactionsMatch = pathname.match(/^\/api\/admin\/bank-accounts\/([^/]+)\/transactions$/u);
   if (syntheticBankTransactionsMatch) {
     return { success: true, transactions: structuredClone(syntheticBankTransactions.filter(item => item.bankAccountId === syntheticBankTransactionsMatch[1])) };
   }
