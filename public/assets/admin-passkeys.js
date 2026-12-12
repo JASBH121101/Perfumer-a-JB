@@ -197,8 +197,10 @@ async function loginWithPasskey() {
     } else {
       setText("#login-message", "Acceso verificado con Passkey.");
     }
-    showAuthenticatedDashboard();
-    dashboard?.dispatchEvent(new CustomEvent("jb:admin-passkeys-updated"));
+    // Re-run the existing Admin boot flow so it validates the session with /api/auth/me
+    // and loads the same dashboard data as the password login path.
+    window.location.reload();
+    return;
   } catch (error) {
     setText("#login-message", errorMessage(error, "No se pudo iniciar sesión con Passkey."), true);
   } finally {
