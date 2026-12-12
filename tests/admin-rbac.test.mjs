@@ -239,7 +239,6 @@ test("Admin staff panel is owner-only and exposes role controls and audit histor
 
 
 test("sales staff can read safe bank account options without finance access", () => {
-  const { permissionForAdminRoute, canAccessAdminRoute } = await import("../src/domain/admin-rbac.mjs");
   const salesSession = { user: { permissions: ["sales.read"] } };
   assert.equal(permissionForAdminRoute("/api/admin/bank-accounts/options", "GET"), "sales.read");
   assert.equal(canAccessAdminRoute(salesSession, "/api/admin/bank-accounts/options", "GET"), true);
