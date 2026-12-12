@@ -539,7 +539,11 @@ function handleProductImageSelection(files){
   }));
   editingImages.push(...added);
   renderImagePreview();
-  added.forEach(item=>{item.preparationPromise=prepareNewProductImage(item);});
+  let preparationQueue=Promise.resolve();
+  added.forEach(item=>{
+    preparationQueue=preparationQueue.then(()=>prepareNewProductImage(item));
+    item.preparationPromise=preparationQueue;
+  });
 }
 
 async function verifySession() {
