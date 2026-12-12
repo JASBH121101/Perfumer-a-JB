@@ -285,10 +285,22 @@ test("financial reconciliation consolidates only compatible currency snapshots a
     if (sql.includes("FROM purchase_orders po LEFT JOIN payment_totals")) return [{
       source: "purchases", currency_code: "USD", order_count: 1, mismatch_count: 0, difference_minor: 0,
     }];
-    if (sql.includes("AS legacy_sales")) return [{
-      legacy_sales: 3, sales_orders: 1, purchases: 2, operating_expenses: 4, sales_payments: 5,
-      purchase_payments: 6,
-    }];
+    if (sql.includes("AS legacy_sales")) {
+      assert.match(sql, /o\.base_exchange_rate IS NULL/u);
+      assert.match(sql, /o\.base_total_minor IS NULL/u);
+      assert.match(sql, /o\.base_extra_expense_minor IS NULL/u);
+      assert.match(sql, /i\.base_cost_currency_code IS DISTINCT FROM \?/u);
+      assert.match(sql, /i\.base_unit_cost_minor IS NULL/u);
+      assert.match(sql, /p\.exchange_rate_to_base IS NULL/u);
+      assert.match(sql, /p\.base_amount_minor IS NULL/u);
+      assert.match(sql, /po\.exchange_rate IS NULL/u);
+      assert.match(sql, /e\.exchange_rate_to_base IS NULL/u);
+      assert.match(sql, /pp\.exchange_rate_to_base IS NULL/u);
+      return [{
+        legacy_sales: 3, sales_orders: 1, purchases: 2, operating_expenses: 4, sales_payments: 5,
+        purchase_payments: 6,
+      }];
+    }
     if (sql.includes("SELECT source, event_date, currency_code")) return [
       {
         source: "sale collection", event_date: "2026-12-01", currency_code: "USD",
