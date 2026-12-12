@@ -34,6 +34,15 @@ import {
   hashPassword,
   verifyPassword,
 } from "../platform/admin-auth.mjs";
+import {
+  AdminPasskeyError,
+  listAdminPasskeys,
+  createAdminPasskeyRegistrationOptions,
+  verifyAdminPasskeyRegistration,
+  createAdminPasskeyAuthenticationOptions,
+  verifyAdminPasskeyAuthentication,
+  revokeAdminPasskey,
+} from "../platform/admin-passkeys.mjs";
 
 const JSON_HEADERS = {
   "Content-Type": "application/json; charset=utf-8",
@@ -268,6 +277,17 @@ async function requireAdmin(request, database, now) {
   if (!session) throw new HttpError(401, "authentication_required", "A valid owner session is required");
   return session;
 }
+async function withAdminPasskeyErrors(operation) {
+  try {
+    return await operation();
+  } catch (error) {
+    if (error instanceof AdminPasskeyError) {
+      throw new HttpError(error.status, error.code, error.message);
+    }
+    throw error;
+  }
+}
+
 
 const CUSTOMER_SESSION_COOKIE = "jb_customer_session";
 const CUSTOMER_SESSION_TTL_SECONDS = 30 * 24 * 60 * 60;
@@ -1691,6 +1711,57 @@ export async function handleRequest(request, env, { clock } = {}) {
     const database = requireDatabase(env);
     return login(request, database, now, env);
   }
+  if (url.pathname === "/api/auth/passkeys" && request.method === "GET") {
+    const database = requireDatabase(env);
+    const current = await requireAdmin(request, database, now);
+    const passkeys = await withAdminPasskeyErrors(() => listAdminPasskeys(database, current.user.id));
+    return json({ success: true, passkeys });
+  }
+  if (url.pathname === "/api/auth/passkeys/register/options" && request.method === "POST") {
+    assertSameOrigin(request, url, env);
+    const database = requireDatabase(env);
+    const current = await requireAdmin(request, database, now);
+    const options = await withAdminPasskeyErrors(() =>
+      createAdminPasskeyRegistrationOptions(database, current, request, env, now));
+    return json({ success: true, ...options });
+  }
+  if (url.pathname === "/api/auth/passkeys/register/verify" && request.method === "POST") {
+    assertSameOrigin(request, url, env);
+    const database = requireDatabase(env);
+    const current = await requireAdmin(request, database, now);
+    const body = await readJson(request);
+    const result = await withAdminPasskeyErrors(() =>
+      verifyAdminPasskeyRegistration(database, current, request, env, body, now));
+    return json({ success: true, ...result });
+  }
+  if (url.pathname === "/api/auth/passkeys/login/options" && request.method === "POST") {
+    assertSameOrigin(request, url, env);
+    const database = requireDatabase(env);
+    const options = await withAdminPasskeyErrors(() =>
+      createAdminPasskeyAuthenticationOptions(database, request, env, now));
+    return json({ success: true, ...options });
+  }
+  if (url.pathname === "/api/auth/passkeys/login/verify" && request.method === "POST") {
+    assertSameOrigin(request, url, env);
+    const database = requireDatabase(env);
+    const body = await readJson(request);
+    const result = await withAdminPasskeyErrors(() =>
+      verifyAdminPasskeyAuthentication(database, request, env, body, now));
+    return json(result, 200, {
+      "Set-Cookie": sessionCookie(result.sessionToken, SESSION_TTL_SECONDS),
+    });
+  }
+  const passkeyRevokeMatch = url.pathname.match(/^\\/api\\/auth\\/passkeys\\/([^/]+)$/u);
+  if (passkeyRevokeMatch && request.method === "DELETE") {
+    assertSameOrigin(request, url, env);
+    const database = requireDatabase(env);
+    const current = await requireAdmin(request, database, now);
+    const body = await readJson(request);
+    const credentialId = decodeURIComponent(passkeyRevokeMatch[1]);
+    const result = await withAdminPasskeyErrors(() =>
+      revokeAdminPasskey(database, current, credentialId, body.password, env, now));
+    return json({ success: true, ...result });
+  }
   if (url.pathname === "/api/auth/remember" && request.method === "POST") {
     assertSameOrigin(request, url, env);
     const body = await readJson(request);
@@ -1939,8 +2010,11 @@ export default {
         return secureResponse(json({ success:false, error:"static_assets_not_configured" },404), request, env || {}, requestStartedAt);
       }
       if (request.method === "POST" &&
-          (url.pathname === "/api/auth/login" || url.pathname === "/api/auth/setup")) {
-        const rateLimitResponse = await checkOwnerAuthRateLimit(request, env || {}, url.pathname);
+          (url.pathname === "/api/auth/login" || url.pathname === "/api/auth/setup" ||
+           url.pathname === "/api/auth/passkeys/login/options" ||
+           url.pathname === "/api/auth/passkeys/login/verify")) {
+        const rateLimitPath = url.pathname.startsWith("/api/auth/passkeys/login/") ? "/api/auth/login" : url.pathname;
+        const rateLimitResponse = await checkOwnerAuthRateLimit(request, env || {}, rateLimitPath);
         if (rateLimitResponse) return secureResponse(rateLimitResponse, request, env || {}, requestStartedAt);
       }
 
