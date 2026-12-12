@@ -945,6 +945,9 @@ async function openPurchasePayment(id) {
   $("#purchase-payment-kind").value=order.status==="reserved"?"pickup":"installment";
   $("#purchase-payment-form").hidden=Number(order.balance)<=0;
   setDayFirstDateInputValue($("#purchase-payment-date"),currentLocalDate());
+  const paymentMethod=$("#purchase-payment-method")?.value||"cash";
+  if(paymentMethod==="transfer")await refreshBankAccounts().catch(()=>{});
+  syncPurchaseBankAccountField();
   $("#purchase-payment-history").innerHTML='<li class="muted">Cargando pagos…</li>';
   const dialog=$("#purchase-payment-dialog");
   try{
@@ -1098,9 +1101,12 @@ function initializeProcurement() {
     const amount=Number($("#purchase-payment-amount").value);
     const button=event.currentTarget.querySelector('button[type="submit"]');button.disabled=true;
     try{
+      const paymentMethod=$("#purchase-payment-method").value;
+      const bankAccountId=paymentMethod==="transfer"?$("#purchase-payment-bank-account")?.value||"":null;
+      if(paymentMethod==="transfer"&&!bankAccountId)throw new Error("Seleccioná la cuenta bancaria que recibió o realizó el pago.");
       const result=await api("/api/admin/purchases/"+encodeURIComponent(activePurchaseId)+"/payments",{method:"POST",body:JSON.stringify({
         amount,paymentKind:$("#purchase-payment-kind").value,
-        paidAt:readDayFirstDateInputValue($("#purchase-payment-date")),paymentMethod:$("#purchase-payment-method").value
+        paidAt:readDayFirstDateInputValue($("#purchase-payment-date")),paymentMethod,bankAccountId
       })});
       if(!result.success)throw new Error("La API no confirmó el abono.");
       $("#purchase-payment-dialog").close();await refreshProcurement();
