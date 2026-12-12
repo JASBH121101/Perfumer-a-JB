@@ -23,6 +23,7 @@ import { normalizeAnalyticsEvent } from "../domain/jb-analytics.mjs";
 import { PostgresAnalyticsRepository } from "../platform/postgres-analytics-repository.mjs";
 import { applyCloudflareWorkerSecurityHeaders } from "../security/jb-security-guard/cloudflare-worker-security-headers.js";
 import { inspectProductPhotoUpload, PhotoUploadError } from "../security/jb-security-guard/cloudflare-worker-upload-inspector.js";
+import { handleAdminPasskeyRequest } from "../platform/admin-passkeys.mjs";
 import {
   createAdminSession,
   resolveAdminSession,
@@ -1685,6 +1686,18 @@ export async function handleRequest(request, env, { clock } = {}) {
   const url = new URL(request.url);
   const now = nowFrom(clock);
 
+  if (url.pathname.startsWith("/api/auth/passkeys/") || url.pathname.startsWith("/api/admin/passkeys")) {
+    const passkeyResponse = await handleAdminPasskeyRequest(request, env, now, {
+      database: requireDatabase(env),
+      requireAdmin,
+      json,
+      HttpError,
+      assertSameOrigin,
+      readJson,
+    });
+    if (passkeyResponse) return passkeyResponse;
+  }
+
   if (url.pathname === "/api/auth/setup-status" && request.method === "GET") return getSetupStatus(requireDatabase(env));
   if (url.pathname === "/api/auth/setup" && request.method === "POST") return setupOwner(request, requireDatabase(env), now, env);
   if (url.pathname === "/api/auth/login" && request.method === "POST") {
@@ -1939,7 +1952,8 @@ export default {
         return secureResponse(json({ success:false, error:"static_assets_not_configured" },404), request, env || {}, requestStartedAt);
       }
       if (request.method === "POST" &&
-          (url.pathname === "/api/auth/login" || url.pathname === "/api/auth/setup")) {
+          (url.pathname === "/api/auth/login" || url.pathname === "/api/auth/setup" ||
+           url.pathname.startsWith("/api/auth/passkeys/") || url.pathname.startsWith("/api/admin/passkeys/"))) {
         const rateLimitResponse = await checkOwnerAuthRateLimit(request, env || {}, url.pathname);
         if (rateLimitResponse) return secureResponse(rateLimitResponse, request, env || {}, requestStartedAt);
       }
