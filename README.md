@@ -151,7 +151,7 @@ Estos hallazgos también estaban presentes en las auditorías anteriores del cat
 **PR:** [#303](https://github.com/JASBH121101/Perfumer-a-JB/pull/303) — Draft convertido a Ready for Review tras certificar.
 **Rama:** `feature/maison-jb-luxury-hybrid-phase2-hero-rebased-20261212`  
 **Base:** `d950d6a05c9661ddbe968933f9e558a3fc218741`; 31 commits ahead y cero commits behind al verificar la última comparación.
-**HEAD final con QA aprobado:** `1ed1be6ffbf83c470df50202c2544d5dc87b23a6` (incluye únicamente dos commits documentales posteriores al código funcional validado en `b9877b6`).
+**HEAD ejecutado y certificado por CI:** `1ed1be6ffbf83c470df50202c2544d5dc87b23a6`. **HEAD actual de la rama:** `6d7de906ce666362827ce9ecb24ae299703d2c44` (dos commits posteriores exclusivamente documentales; no alteran el código certificado).
 **Especificación:** `docs/MAISON-JB-LUXURY-HYBRID-PHASE2-HERO.md`.
 
 ### Evidencia de certificación pre-merge
