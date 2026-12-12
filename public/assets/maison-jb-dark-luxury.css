@@ -72,12 +72,17 @@ body[data-storefront-template][data-storefront-campaign] .catalog-tools .search-
 }
 body[data-storefront-template][data-storefront-campaign] #search,
 body[data-storefront-template][data-storefront-campaign] .catalog-tools .search-wrap input{
-  background:#1E1E1E;
-  color:#F3EEE9;
+  border:0;
+  border-radius:5px;
+  background:#A8893A;
+  color:#111114;
   color-scheme:dark;
 }
+body[data-storefront-template][data-storefront-campaign] #search{
+  padding:0 10px;
+}
 body[data-storefront-template][data-storefront-campaign] #search::placeholder{
-  color:#BDB2B7;
+  color:#30242A;
   opacity:1;
 }
 body[data-storefront-template][data-storefront-campaign] .catalog-tools .availability-filter-wrap{
@@ -96,6 +101,9 @@ body[data-storefront-template][data-storefront-campaign] .catalog-tools .availab
   background:#1E1E1E;
   color:#F3EEE9;
   color-scheme:dark;
+}
+body[data-storefront-template][data-storefront-campaign] .catalog-tools #category-filter{
+  border-color:#A8893A;
 }
 body[data-storefront-template][data-storefront-campaign] .catalog-tools select option{
   background:#1E1E1E;
@@ -438,7 +446,7 @@ body[data-storefront-template][data-storefront-campaign] .catalog-tools .availab
 body[data-storefront-template][data-storefront-campaign] .availability-filter-label{
   flex:0 0 auto;
   color:#D4AF37;
-  font-size:11px;
+  font-size:12px;
   line-height:1.2;
 }
 body[data-storefront-template][data-storefront-campaign] .catalog-tools #availability-filter{
