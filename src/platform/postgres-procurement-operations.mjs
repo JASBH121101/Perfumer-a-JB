@@ -347,8 +347,7 @@ export async function receivePurchaseOrder(orderId, receipt) {
     now, receipt.movementReason, now,
   ]);
   if (!received?.id) return null;
-  return (await this.listPurchases({ limit: 200 }))
-    .find(item => item.id === String(orderId)) ?? null;
+  return (await this.listPurchases({ purchaseId: String(orderId), limit: 1 }))[0] ?? null;
 }
 
 export async function registerPurchasePayment(orderId, payment) {
@@ -377,5 +376,5 @@ export async function registerPurchasePayment(orderId, payment) {
   ]);
   if (!result?.id) return null;
   const payments = await this.listPurchasePayments(orderId);
-  return { order: (await this.listPurchases({ limit: 200 })).find(item => item.id === String(orderId)) ?? null, payments };
+  return { order: (await this.listPurchases({ purchaseId: String(orderId), limit: 1 }))[0] ?? null, payments };
 }
