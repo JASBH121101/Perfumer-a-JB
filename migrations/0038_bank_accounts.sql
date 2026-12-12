@@ -9,6 +9,7 @@ CREATE TABLE bank_accounts (
   account_alias text NOT NULL CHECK (length(btrim(account_alias)) BETWEEN 2 AND 80),
   currency_code text NOT NULL REFERENCES currencies(code),
   is_active smallint NOT NULL DEFAULT 1 CHECK (is_active IN (0, 1)),
+  balance_minor bigint NOT NULL DEFAULT 0 CHECK (balance_minor >= 0),
   created_at text NOT NULL,
   updated_at text NOT NULL
 );
@@ -71,19 +72,31 @@ DECLARE
   account_currency text;
   account_active smallint;
 BEGIN
-  SELECT currency_code, is_active
-    INTO account_currency, account_active
-  FROM bank_accounts
-  WHERE id = NEW.bank_account_id;
+  UPDATE bank_accounts
+  SET balance_minor = balance_minor +
+      CASE WHEN NEW.direction = 'inflow' THEN NEW.amount_minor ELSE -NEW.amount_minor END,
+      updated_at = NEW.created_at
+  WHERE id = NEW.bank_account_id
+    AND currency_code = NEW.currency_code
+    AND is_active = 1
+    AND (NEW.direction = 'inflow' OR balance_minor >= NEW.amount_minor)
+  RETURNING currency_code INTO account_currency;
 
   IF account_currency IS NULL THEN
-    RAISE EXCEPTION 'La cuenta bancaria no existe';
-  END IF;
-  IF account_currency <> NEW.currency_code THEN
-    RAISE EXCEPTION 'La moneda del movimiento no coincide con la cuenta bancaria';
-  END IF;
-  IF account_active <> 1 THEN
-    RAISE EXCEPTION 'La cuenta bancaria está inactiva';
+    SELECT currency_code, is_active
+      INTO account_currency, account_active
+    FROM bank_accounts WHERE id = NEW.bank_account_id;
+
+    IF account_currency IS NULL THEN
+      RAISE EXCEPTION 'La cuenta bancaria no existe';
+    END IF;
+    IF account_currency <> NEW.currency_code THEN
+      RAISE EXCEPTION 'La moneda del movimiento no coincide con la cuenta bancaria';
+    END IF;
+    IF account_active <> 1 THEN
+      RAISE EXCEPTION 'La cuenta bancaria está inactiva';
+    END IF;
+    RAISE EXCEPTION 'Fondos insuficientes en la cuenta bancaria';
   END IF;
   RETURN NEW;
 END;
