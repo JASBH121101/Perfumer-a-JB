@@ -31,6 +31,13 @@ export const ADMIN_ROLE_DEFINITIONS = Object.freeze([
     ]),
   }),
   Object.freeze({
+    key: "finance",
+    label: "Finanzas",
+    permissions: Object.freeze([
+      "admin.access", "finance.read", "finance.write", "sales.read", "procurement.read", "settings.read",
+    ]),
+  }),
+  Object.freeze({
     key: "catalog",
     label: "Catálogo",
     permissions: Object.freeze([
@@ -96,6 +103,10 @@ const ROUTE_AREAS = Object.freeze([
 
 export function permissionForAdminRoute(pathname, method = "GET") {
   const path = String(pathname ?? "");
+  if (path === "/api/admin/bank-accounts/options") return "admin.access";
+  if (/^\/api\/admin\/(?:bank-accounts|bank-account-transfers)(?:\/|$)/u.test(path)) {
+    return "finance." + (String(method).toUpperCase() === "GET" ? "read" : "write");
+  }
   if (/^\/api\/admin\/public-orders\/[^/]+\/payments$/u.test(path) ||
       /^\/api\/admin\/payments\/reconciliation$/u.test(path)) {
     return "sales." + (String(method).toUpperCase() === "GET" ? "read" : "write");
