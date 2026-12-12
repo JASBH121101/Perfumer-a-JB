@@ -8,7 +8,7 @@ La contraseña seguirá disponible como método alternativo y para recuperación
 
 ## Estado de esta entrega
 
-Esta rama añade únicamente el esquema aditivo y esta especificación. No contiene todavía endpoints WebAuthn, validación criptográfica ni interfaz de enrolamiento/login. La migración no se ha aplicado a Neon y no debe ejecutarse hasta que la implementación y las pruebas estén aprobadas.
+Esta rama integra los endpoints de registro, autenticación, listado y revocación, junto con la interfaz de administración y la validación criptográfica mediante SimpleWebAuthn 14.2.0. La migración sigue siendo aditiva y no se ha aplicado a Neon de producción; debe ejecutarse después de la revisión y de superar las pruebas de CI/runtime.
 
 ## Modelo de datos
 
@@ -19,7 +19,7 @@ Esta rama añade únicamente el esquema aditivo y esta especificación. No conti
 
 ### Registro de una Passkey
 
-1. Exigir sesión de administrador válida y permiso de seguridad.
+1. Exigir sesión de administrador válida y limitar la credencial al usuario y a la sesión autenticada.
 2. Generar challenge criptográficamente aleatorio, con expiración breve y ligado al usuario y a la sesión actual.
 3. Validar origin y RP ID contra configuración explícita del entorno.
 4. Verificar respuesta de registro (challenge, origin, RP ID, tipo de credencial, attestation y user verification).
@@ -36,7 +36,7 @@ Esta rama añade únicamente el esquema aditivo y esta especificación. No conti
 
 ### Gestión y recuperación
 
-- Listar y revocar credenciales desde Seguridad, requiriendo reautenticación para revocar la última credencial.
+- Listar y revocar credenciales desde Ajustes > Cuenta, requiriendo reautenticación por contraseña para revocar la última credencial.
 - No permitir enrolamiento anónimo ni de un usuario distinto al de la sesión.
 - Registrar eventos de seguridad sin incluir challenge, assertion, clave pública completa ni secretos.
 - Si una credencial no está disponible, ofrecer acceso por contraseña y enrolamiento posterior.
@@ -44,14 +44,14 @@ Esta rama añade únicamente el esquema aditivo y esta especificación. No conti
 ## Requisitos de seguridad y compatibilidad
 
 - Usar una implementación WebAuthn mantenida y compatible con Cloudflare Workers; no escribir parser CBOR/COSE ni verificación de firmas propia.
-- Fijar dependencias y lockfile; probar build real en el runtime Workers.
+- Fijar la versión exacta de la dependencia en package.json y probar el bundle real de Wrangler/Workers.
 - RP ID y origins explícitos; no inferirlos de cabeceras Host no confiables.
 - Challenges de un solo uso, TTL breve, asociación de flujo y protección contra replay.
 - Exigir userVerification: required; no afirmar que se usó huella: el autenticador puede usar biometría o PIN del dispositivo.
 - Mantener sesiones de servidor con TTL deslizante de 600 segundos.
 - No migrar ni modificar datos de producción durante auditoría y desarrollo.
 
-## Criterios de aceptación
+## Estado funcional de la rama\n\n- Implementación de servidor y panel añadida en esta rama.\n- Registro de Passkey solo con sesión válida y ligada a usuario/sesión.\n- Inicio de sesión sin nombre de usuario mediante credencial discoverable.\n- Challenges de cinco minutos, almacenados como hash y consumidos mediante DELETE ... RETURNING.\n- RP ID y origin explícitos para https://perfumeria-jb.pages.dev.\n- No se ha ejecutado la migración ni desplegado esta funcionalidad en producción.\n\n## Criterios de aceptación
 
 - Registro solo con sesión autorizada.
 - Login exitoso con credencial válida y usuario activo.
