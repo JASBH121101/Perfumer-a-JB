@@ -155,3 +155,15 @@ La auditoría del flujo existente encontró `public/assets/product-image-optimiz
 4. Ejecutar despliegue autorizado y comprobar Cloudflare Pages/Worker sin escribir datos comerciales.
 5. Ejecutar JB Expert QA y Product Image Framing post-merge, y confirmar comportamiento del hero y los derivados de imágenes.
 6. Solo después de la verificación post-merge cerrar formalmente la Fase 2 y avanzar a la Fase 3.
+
+## 9. Certificación pre-merge y estado final — 2026-12-12
+
+**HEAD final:** `1ed1be6ffbf83c470df50202c2544d5dc87b23a6` (los cambios documentales finales no alteraron el código funcional probado en `b9877b6843879e8b6ecfbc0a33dc1d38852a9c42`).
+
+- JB Expert QA [run #4277](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49032794490): **SUCCESS**. Suite: 1088 pass, 0 fail, 0 skipped; ambos jobs finalizaron correctamente. Chromium, medición de rendimiento/accesibilidad, consulta pública GET, centrado del hero, responsive catálogo y Admin, matriz de módulos, navegación fija, PWA, configuración sintética, auditorías funcionales, preview local responsive/accesibilidad y PDF A4 pasaron.
+- Pasos omitidos por condición del workflow: #32 (auditoría responsive/accesibilidad adicional, ya cubierta por el paso #30 que pasó) y #36 (galería visual completa bajo demanda).
+- Product Image Framing [run #1492](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49032794475): **SUCCESS**.
+- Production API smoke [run #2084](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49032794488): **SUCCESS**, solo GET/CORS/Access; sin escrituras de datos comerciales.
+- Evidencia: [reportes compactos](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49032794490/artifacts/16641094692) y [evidencia visual PDF A4](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49032794490/artifacts/16642315546).
+
+**Estado de release:** PR [#303](https://github.com/JASBH121101/Perfumer-a-JB/pull/303), listo para revisión. No fusionado ni desplegado. Esperar autorización expresa antes de merge/deploy; tras autorizar, hacer QA post-merge y verificación Cloudflare Pages/Worker.
