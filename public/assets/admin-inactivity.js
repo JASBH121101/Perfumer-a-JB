@@ -34,15 +34,17 @@ export function startAdminIdleMonitor({ api, onTimeout, idleTimeoutMs = IDLE_TIM
   let lastHeartbeatAt = resetOnStart ? 0 : lastActivityAt;
   let stopped = false;
   let timingOut = false;
-  let heartbeatBusy = false;
+  let heartbeatBusy = false;\n  let lastHeartbeatSentAt = 0;\n  let lastStorageWriteAt = 0;
 
   const currentActivity = () => Math.max(lastActivityAt, getStoredActivity(storage));
 
   async function sendHeartbeat() {
     const activityAt = currentActivity();
+    const now = Date.now();
     if (stopped || heartbeatBusy || activityAt <= lastHeartbeatAt) return;
-    if (Date.now() - activityAt >= idleTimeoutMs) return;
+    if (now - activityAt >= idleTimeoutMs || now - lastHeartbeatSentAt < HEARTBEAT_INTERVAL_MS) return;
     heartbeatBusy = true;
+    lastHeartbeatSentAt = now;
     try {
       await api("/api/auth/activity", { method: "POST", body: "{}" });
       lastHeartbeatAt = activityAt;
@@ -58,7 +60,10 @@ export function startAdminIdleMonitor({ api, onTimeout, idleTimeoutMs = IDLE_TIM
   function noteActivity() {
     if (stopped || timingOut) return;
     lastActivityAt = Date.now();
-    setStoredActivity(storage, lastActivityAt);
+    if (lastActivityAt - lastStorageWriteAt >= 1000) {
+      setStoredActivity(storage, lastActivityAt);
+      lastStorageWriteAt = lastActivityAt;
+    }
   }
 
   async function timeout() {
