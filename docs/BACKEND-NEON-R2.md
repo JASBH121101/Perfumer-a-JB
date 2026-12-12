@@ -82,7 +82,7 @@ La implementación usa `@simplewebauthn/server` 14.2.0 para generar opciones y v
 
 - Alta protegida: el propietario debe tener una sesión administrativa activa y registrar la credencial desde **Seguridad**.
 - Login: el usuario puede iniciar una ceremonia descubrible sin enviar nombre de usuario ni contraseña; la respuesta se valida con challenge, origen, RP ID, firma, contador y verificación del usuario.
-- RP IDs permitidos: `jasbh121101.github.io`, `perfumeria-jb.pages.dev` y `localhost` para desarrollo. El Worker nunca confía en el hostname del propio API como RP ID.
+- RP IDs permitidos en el Worker desplegado: `jasbh121101.github.io` y `perfumeria-jb.pages.dev`. `localhost` se habilita únicamente en `.dev.vars` durante desarrollo local; no se incluye en la allowlist del Worker publicado. El Worker nunca confía en el hostname del propio API como RP ID.
 - Los challenges se almacenan como hash SHA-256, expiran a los cinco minutos y solo pueden consumirse una vez. La respuesta registrada se valida contra el origen y RP ID exactos.
 - Neon almacena identificador de credencial, clave pública, contador, transportes y metadatos del dispositivo. No se almacena plantilla biométrica ni clave privada.
 - Una autenticación correcta emite la sesión administrativa existente, sujeta al mismo vencimiento deslizante de diez minutos por inactividad. La contraseña se conserva como vía alternativa.
