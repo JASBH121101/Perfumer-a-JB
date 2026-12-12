@@ -40,6 +40,8 @@ body[data-storefront-template][data-storefront-campaign] .maison-header{
 .maison-mobile-menu nav{position:absolute;inset-block-start:calc(100% + 14px);inset-inline-end:0;display:grid;min-width:210px;padding:14px 18px;border:1px solid #493740;background:#1E1E1E;box-shadow:0 18px 38px rgba(0,0,0,.38)}
 .maison-mobile-menu nav a{padding:12px 2px;border-bottom:1px solid rgba(73,55,64,.75)}
 .maison-mobile-menu nav a:last-child{border-bottom:0}
+.maison-mobile-account-slot{padding:2px 0 12px;border-bottom:1px solid rgba(73,55,64,.75)}
+.maison-mobile-account-slot .customer-account-open{display:flex;align-items:center;justify-content:center;width:100%;min-height:44px;padding:10px 14px;border:1px solid #A8893A;border-radius:2px;background:#30242A;color:#F3EEE9;font-family:var(--sans);font-size:12px;font-weight:650;letter-spacing:.04em}
 .maison-header :focus-visible{outline:2px solid #D4AF37;outline-offset:3px}
 @media(max-width:900px){
   body[data-storefront-template][data-storefront-campaign] .maison-header{grid-template-columns:minmax(150px,1fr) auto;gap:12px;min-height:72px;padding-inline:20px}
@@ -49,7 +51,7 @@ body[data-storefront-template][data-storefront-campaign] .maison-header{
   body[data-storefront-template][data-storefront-campaign] .maison-header{min-height:66px;grid-template-columns:minmax(0,1fr) auto;gap:7px;padding:8px 12px}
   .maison-header-brand{gap:7px}.maison-header-brand>img{width:34px;height:34px}
   .maison-header-wordmark strong{font-size:14px;letter-spacing:.1em}.maison-header-wordmark small{display:none}
-  .maison-header-actions{gap:6px}.maison-header-icon{display:none}
+  .maison-header-actions{gap:6px}.maison-header-icon{display:none}.site-header-account-slot{display:none}
   .site-header-account-slot .customer-account-open{min-height:36px;padding:7px 9px;font-size:12px}
   #open-order-dialog.maison-header-order{min-height:36px;padding:7px 10px;font-size:12px;letter-spacing:0}
   .maison-mobile-menu summary{width:34px;height:36px}
