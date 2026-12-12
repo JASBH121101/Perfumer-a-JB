@@ -1227,12 +1227,17 @@ async function handleAdmin(request, url, application, database, now, env) {
 
   if (pathname === "/api/admin/purchases" && request.method === "GET") {
     const supplierId = url.searchParams.get("supplierId") || null;
+    const rawPendingOnly = url.searchParams.get("pendingOnly");
+    if (rawPendingOnly !== null && !["true", "false"].includes(rawPendingOnly)) {
+      throw new HttpError(400, "invalid_purchase_filter", "El filtro de cuentas pendientes no es válido.");
+    }
+    const pendingOnly = rawPendingOnly === "true";
     const rawLimit = url.searchParams.get("limit");
     const limit = rawLimit === null ? 100 : Number(rawLimit);
     if (!Number.isSafeInteger(limit) || limit < 1 || limit > 200) {
       throw new HttpError(400, "invalid_purchase_limit", "El límite debe estar entre 1 y 200 registros.");
     }
-    const purchases = await application.listPurchases({ supplierId, limit });
+    const purchases = await application.listPurchases({ supplierId, limit, pendingOnly });
     return json({ success: true, purchases: purchases.map(purchase => filterAdminPurchaseForSession(purchase, session)) });
   }
   if (pathname === "/api/admin/purchases" && request.method === "POST") {
