@@ -106,6 +106,7 @@ function syncPurchaseSelector(methodSelector, fieldId, selectId) {
   if (!field || !select || !methodSelector) return;
   const visible = methodSelector.value === "transfer";
   field.hidden = !visible;
+  select.required = visible;
   if (visible) syncSelect(select);
   else select.value = "";
 }
@@ -290,8 +291,14 @@ function initializeForms() {
 
   document.addEventListener("change", event => {
     const target = event.target;
-    if (target.matches("[data-sale-payment-method]")) syncSalePaymentRow(target.closest("[data-sale-payment-line]"), "sale");
-    if (target.matches("[data-credit-payment-method]")) syncSalePaymentRow(target.closest("[data-credit-payment-line]"), "credit");
+    if (target.matches("[data-sale-payment-method]")) {
+      syncSalePaymentRow(target.closest("[data-sale-payment-line]"), "sale");
+      if (target.value === "transfer") loadAccounts().then(syncAllPaymentSelectors).catch(() => {});
+    }
+    if (target.matches("[data-credit-payment-method]")) {
+      syncSalePaymentRow(target.closest("[data-credit-payment-line]"), "credit");
+      if (target.value === "transfer") loadAccounts().then(syncAllPaymentSelectors).catch(() => {});
+    }
     if (target.matches("[data-sale-payment-currency]") && target.closest("[data-sale-payment-line]")?.querySelector("[data-sale-payment-method]")?.value === "transfer") {
       syncSalePaymentRow(target.closest("[data-sale-payment-line]"), "sale");
     }
@@ -300,9 +307,11 @@ function initializeForms() {
     }
     if (target.matches("#purchase-initial-payment-method")) {
       syncPurchaseSelector(target, "purchase-initial-payment-bank-field", "purchase-initial-payment-bank-account");
+      if (target.value === "transfer") loadAccounts().then(syncAllPaymentSelectors).catch(() => {});
     }
     if (target.matches("#purchase-payment-method")) {
       syncPurchaseSelector(target, "purchase-payment-bank-field", "purchase-payment-bank-account");
+      if (target.value === "transfer") loadAccounts().then(syncAllPaymentSelectors).catch(() => {});
     }
   });
 
@@ -312,7 +321,7 @@ function initializeForms() {
     }
   });
   document.querySelector("#dashboard")?.addEventListener("jb:admin-module-change", event => {
-    if (["sales", "expenses", "credits", "home"].includes(event.detail?.module)) {
+    if (["sales", "expenses", "credits", "home", "catalog"].includes(event.detail?.module)) {
       loadAccounts().catch(() => {});
     }
   });
