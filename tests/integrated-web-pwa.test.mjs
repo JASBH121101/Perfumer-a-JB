@@ -124,7 +124,7 @@ test("Block 5: PDF and full-fidelity JSON/CSV transfer use one shared browser co
 test("Block 5: login and Settings share device persistence while enforcing idle expiry", () => {
   assert.match(adminHtml, /id="login-remember-me"/u);
   assert.match(adminHtml, /id="remember-session-setting"/u);
-  assert.match(adminHtml, /hasta que desactives esta opción o cerrés sesión/u);
+  assert.match(adminHtml, /cerrará la sesión tras 10 minutos sin actividad/u);
   assert.match(adminJs, /isAdminSessionRemembered/u);
   assert.match(adminJs, /switchAdminSessionPersistence\(token, enabled\)/u);
   assert.match(adminJs, /\/api\/auth\/remember/u);
