@@ -100,6 +100,22 @@ export class PostgresBankAccountRepository {
     });
   }
 
+  async listAccountOptions() {
+    const rows = await this.queryAll(`
+      SELECT id, bank_name, account_alias, currency_code
+      FROM bank_accounts
+      WHERE is_active = 1
+      ORDER BY bank_name, account_alias, id
+    `);
+    return rows.map(row => ({
+      id: String(row.id),
+      bankName: String(row.bank_name),
+      accountAlias: String(row.account_alias),
+      currency: String(row.currency_code),
+      isActive: true,
+    }));
+  }
+
   async listTransactions({ accountId = null, limit = 100 } = {}) {
     const safeLimit = Number.isSafeInteger(limit) ? Math.min(Math.max(limit, 1), 200) : 100;
     const filters = [];
