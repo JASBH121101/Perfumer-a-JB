@@ -101,7 +101,7 @@ export function permissionForAdminRoute(pathname, method = "GET") {
   const path = String(pathname ?? "");
   const verb = String(method).toUpperCase();
   if (path === "/api/admin/bootstrap-data" && verb === "GET") return "admin.access";
-  if (/^\\/api\\/admin\\/reviews(?:\\/|$)/u.test(path)) return verb === "GET" ? "orders.read" : "orders.write";
+  if (/^\/api\/admin\/reviews(?:\/|$)/u.test(path)) return verb === "GET" ? "orders.read" : "orders.write";
   // Security endpoints have a second, narrower audit/backups permission guard in the Worker.
   if (path.startsWith("/api/admin/security/")) return "admin.access";
   if (path === "/api/admin/bank-accounts/options" && verb === "GET") {
