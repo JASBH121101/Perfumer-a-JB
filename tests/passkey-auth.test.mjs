@@ -89,5 +89,5 @@ test("PWA exposes native platform Passkey enrollment and fallback password login
   assert.match(client, /saveAdminSessionToken\(result\.sessionToken/u);
   assert.match(client, /Revocar Passkey/u);
   assert.match(serviceWorker, /perfumeria-jb-admin-shell-v85/u);
-  assert.match(serviceWorker, /"\\/assets\\/admin-passkeys\\.js"/u);
+  assert.ok(serviceWorker.includes('"/assets/admin-passkeys.js"'));
 });
