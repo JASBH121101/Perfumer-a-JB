@@ -2,7 +2,6 @@ import {
   readAdminSessionToken,
   saveAdminSessionToken,
   clearAdminSessionToken,
-  isAdminSessionRemembered,
 } from "./admin-session.js?v=20261122-remember-me-v2";
 
 const $ = selector => document.querySelector(selector);
