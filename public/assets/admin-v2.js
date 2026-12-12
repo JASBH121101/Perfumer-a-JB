@@ -948,6 +948,7 @@ async function openPurchasePayment(id) {
   const paymentMethod=$("#purchase-payment-method")?.value||"cash";
   if(paymentMethod==="transfer")await refreshBankAccounts().catch(()=>{});
   syncPurchaseBankAccountField();
+  fillBankAccountSelect($("#purchase-payment-bank-account"),order.currency);
   $("#purchase-payment-history").innerHTML='<li class="muted">Cargando pagos…</li>';
   const dialog=$("#purchase-payment-dialog");
   try{
@@ -4153,7 +4154,7 @@ function syncPurchaseBankAccountField() {
   const initialMethod=$("#purchase-initial-payment-method")?.value||"cash";
   const initialWrap=$("#purchase-initial-bank-wrap");const initialSelect=$("#purchase-initial-bank-account");
   if(initialWrap)initialWrap.hidden=initialMethod!=="transfer";
-  if(initialMethod==="transfer"){fillBankAccountSelect(initialSelect);if(!bankAccountsCache.length)void refreshBankAccounts().then(()=>fillBankAccountSelect(initialSelect)).catch(()=>{});}
+  if(initialMethod==="transfer"){const currency=$("#purchase-currency")?.value||null;fillBankAccountSelect(initialSelect,currency);if(!bankAccountsCache.length)void refreshBankAccounts().then(()=>fillBankAccountSelect(initialSelect,currency)).catch(()=>{});}
 }
 $("#purchase-payment-method")?.addEventListener("change",syncPurchaseBankAccountField);
 $("#purchase-initial-payment-method")?.addEventListener("change",syncPurchaseBankAccountField);
@@ -4168,7 +4169,7 @@ for(const selector of ["#sale-initial-payment-rows","#credit-payment-rows"]){
     const select=row?.querySelector(sale?"[data-sale-payment-bank-account]":"[data-credit-payment-bank-account]");
     if(wrap)wrap.hidden=!transfer;
     if(transfer){
-      try{if(!bankAccountsCache.length)await refreshBankAccounts();fillBankAccountSelect(select);}
+      try{if(!bankAccountsCache.length)await refreshBankAccounts();const currency=sale?row?.querySelector("[data-sale-payment-currency]")?.value:row?.querySelector("[data-credit-payment-currency]")?.value;fillBankAccountSelect(select,currency||null);}
       catch(error){message("#sale-message","No se pudieron cargar las cuentas bancarias: "+error.message,true);}
     }
   });
