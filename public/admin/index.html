@@ -35,8 +35,11 @@
         <label>Nombre de usuario<input name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" inputmode="text" required minlength="3" maxlength="32" pattern="[A-Za-z0-9._\-]{3,32}"></label>
         <label>Contraseña<span class="password-field"><input id="login-secret" name="password" type="password" autocomplete="current-password" required minlength="8" maxlength="128"><button class="password-toggle" type="button" data-visibility-target="login-secret" aria-controls="login-secret" aria-pressed="false">Mostrar</button></span></label>
         <label class="checkbox-row login-remember-row"><input id="login-remember-me" name="rememberMe" type="checkbox"> Recordar mi sesión en este dispositivo</label>
-        <p class="muted login-remember-note">Activá esta opción solo en un dispositivo personal. El acceso se conservará hasta que desactives esta opción o cerrés sesión. Nunca se guarda tu contraseña.</p>
-        <button class="button button-dark" type="submit">Iniciar sesión</button><p id="login-message" class="form-message" role="status"></p>
+        <p class="muted login-remember-note">Podés guardar el acceso en este dispositivo, pero la sesión se cerrará automáticamente tras 10 minutos sin actividad. Nunca se guarda tu contraseña.</p>
+        <button class="button button-dark" type="submit">Iniciar sesión</button>
+        <button id="passkey-login-button" class="button button-outline" type="button" hidden>Entrar con huella o passkey</button>
+        <p id="passkey-login-message" class="form-message" role="status" aria-live="polite"></p>
+        <p id="login-message" class="form-message" role="status"></p>
       </form>
     </section>
     <section id="dashboard" hidden>
@@ -1307,7 +1310,21 @@
               <input id="remember-session-setting" type="checkbox">
               Mantener mi acceso
             </label>
+            <p class="muted">El acceso puede quedar guardado en este dispositivo, pero siempre vence después de 10 minutos sin actividad.</p>
             <p id="remember-session-setting-message" class="form-message" role="status" aria-live="polite"></p>
+          </section>
+          <section class="admin-card admin-passkey-settings" aria-labelledby="admin-passkey-settings-title">
+            <div>
+              <p class="eyebrow">AUTENTICACIÓN DEL DISPOSITIVO</p>
+              <h2 id="admin-passkey-settings-title">Huella y passkeys</h2>
+              <p class="muted">Registrá este dispositivo para entrar sin contraseña. El sistema del teléfono puede solicitar huella, reconocimiento facial o PIN.</p>
+            </div>
+            <label>Nombre del dispositivo
+              <input id="admin-passkey-name" type="text" maxlength="80" placeholder="Ej. Mi teléfono principal">
+            </label>
+            <button id="passkey-register-button" class="button button-dark" type="button">Registrar este dispositivo</button>
+            <p id="passkey-management-message" class="form-message" role="status" aria-live="polite"></p>
+            <div id="admin-passkey-list" class="admin-passkey-list" aria-live="polite"><p class="muted">Iniciá sesión para consultar tus dispositivos.</p></div>
           </section></div>
         <div id="admin-security-management" class="admin-settings-grid admin-security-management-grid" hidden>
             <section class="admin-card admin-security-card" aria-labelledby="admin-security-audit-title">
@@ -1467,7 +1484,7 @@
 <script type="module" src="../assets/admin-operations-navigation.js?v=20261209-block14-nav-init-v1"></script>
 <script type="module" src="../assets/admin-navigation.js?v=20261211-drawer-focus-v2"></script>
 <script type="module" src="../assets/admin-catalog-navigation.js?v=20261212-supplier-pending-payables-v1"></script>
-<script type="module" src="../assets/admin-v2.js?v=20261212-bank-accounts-block2-v1"></script>
+<script type="module" src="../assets/admin-v2.js?v=20261212-passkeys-idle-v1"></script>
 <script type="module" src="../assets/admin-bank-accounts.js?v=20261212-bank-ledger-v4"></script>
 <script type="module" src="../assets/catalog-share-qr.js?v=20261203-treinta-catalog-v1"></script>
 <script type="module" src="../assets/admin-locations.js?v=20261209-locations-v1"></script>
