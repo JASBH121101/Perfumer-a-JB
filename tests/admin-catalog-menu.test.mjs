@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const html = await readFile(new URL("../public/admin/index.html", import.meta.url), "utf8");
+const js = await readFile(new URL("../public/assets/admin-v2.js", import.meta.url), "utf8");
 const controller = await readFile(new URL("../public/assets/admin-catalog-navigation.js", import.meta.url), "utf8");
 const styles = await readFile(new URL("../public/assets/admin-mobile-pwa.css", import.meta.url), "utf8");
 
