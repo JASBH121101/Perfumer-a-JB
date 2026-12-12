@@ -374,6 +374,26 @@ try {
   });
   assert.equal(pendingAfterPayment.purchases.length, 1);
   assert.equal(pendingAfterPayment.purchases[0].balance, 20);
+  const bankAfterSupplierTransfer = await page.evaluate(async () => {
+    const response = await fetch("/api/admin/bank-accounts", {
+      headers: { Authorization: "Bearer synthetic-qa-session" },
+    });
+    return response.json();
+  });
+  const qaUsdAccount = bankAfterSupplierTransfer.accounts.find(item => item.id === "qa-bank-account-usd");
+  assert.equal(qaUsdAccount.balance, 985);
+  assert.equal(qaUsdAccount.balanceMinor, 98500);
+  const supplierLedgerEntry = bankAfterSupplierTransfer.transactions.find(item =>
+    item.transactionType === "supplier_payment" && item.sourceId === reservation.id + "-payment-3");
+  assert.ok(supplierLedgerEntry, "Supplier transfer must create one linked bank outflow");
+  assert.equal(supplierLedgerEntry.bankAccountId, "qa-bank-account-usd");
+  assert.equal(supplierLedgerEntry.amount, 15);
+  assert.equal(supplierLedgerEntry.direction, "outflow");
+  check("Supplier transfer links the USD bank account and records exactly one ledger outflow", {
+    bankBalanceAfter: qaUsdAccount.balance,
+    movementCount: qaUsdAccount.movementCount,
+    ledgerEntry: supplierLedgerEntry,
+  });
   check("A supplier payment removes the fully settled purchase from pending accounts", {
     remainingBalance: pendingAfterPayment.purchases[0].balance,
     remainingCurrency: pendingAfterPayment.purchases[0].currency,
