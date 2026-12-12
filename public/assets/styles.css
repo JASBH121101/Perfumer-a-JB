@@ -1872,3 +1872,17 @@ body[data-storefront-template="luxury"] #open-order-dialog{
 .curated-collection-actions{display:flex;flex:0 0 auto;gap:6px;flex-wrap:wrap}
 .curated-collection-actions .button{min-height:38px;padding:7px 12px}
 @media(max-width:650px){.curated-collection-item{align-items:stretch;flex-direction:column}.curated-collection-actions .button{flex:1 1 auto}}
+
+/* MAISON JB — Admin Passkey device management. */
+#admin-passkeys-card{display:grid;gap:12px}
+#admin-passkeys-card .card-heading{margin:0}
+#admin-passkeys-card>label{display:grid;gap:6px;max-width:420px}
+#admin-passkey-name{width:100%;min-height:42px;padding:9px 12px;border:1px solid #493740;border-radius:8px;background:#1E1E1E;color:#F3EEE9}
+#admin-passkeys-list{display:grid;gap:10px;min-width:0}
+.admin-passkey-item{display:flex;align-items:center;justify-content:space-between;gap:16px;min-width:0;padding:14px;border:1px solid #493740;border-radius:10px;background:#1E1E1E}
+.admin-passkey-item>div{display:grid;gap:4px;min-width:0;overflow-wrap:anywhere}
+.admin-passkey-item strong{color:#F3EEE9;font-size:13px}
+.admin-passkey-item p{margin:0;font-size:11px;color:#BDB2B7}
+.admin-passkey-item .button{flex:0 0 auto;min-height:38px}
+#passkey-login-button{width:100%}
+@media(max-width:560px){.admin-passkey-item{align-items:stretch;flex-direction:column}.admin-passkey-item .button{width:100%}}
