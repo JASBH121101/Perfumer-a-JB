@@ -10,13 +10,13 @@
 
 ## Estado general del rediseño
 
-**Estado global: EN CURSO. Fase 1 completada, fusionada, desplegada y certificada post-merge el 2026-12-12. Fase 2 (hero, carrusel administrable y tratamiento de fotografías) implementada inicialmente en rama aislada; validación y certificación pendientes.**
+**Estado global: EN CURSO. Fase 1 completada, fusionada, desplegada y certificada post-merge el 2026-12-12. Fase 2 implementada en rama aislada y certificada pre-merge por JB Expert QA, Product Image Framing y API smoke; PR #303 listo para revisión, aún sin merge ni deploy.**
 
 | Fase | Estado | Alcance / evidencia |
 |---|---|---|
 | Identidad cromática Dark Luxury | INCLUIDA EN PRODUCCIÓN | La paleta aprobada ya está en `public/assets/maison-jb-dark-luxury.css` en `main`. |
 | 1 — Cabecera y navegación | COMPLETADA · FUSIONADA · PUBLICADA · QA POST-MERGE SUCCESS | PR [#301](https://github.com/JASBH121101/Perfumer-a-JB/pull/301), merge squash `0140dca9845af9adcb162d0ede633210bccd261f`. Pages deployment inicial `55f44d76` y deployment documental de seguimiento `1fab8760` SUCCESS; el estado del último commit documental se valida en Cloudflare Pages. JB Expert QA post-merge #4269 y Product Image Framing #1484 SUCCESS. |
-| 2 — Hero, carrusel administrable y tratamiento de fotografías | IMPLEMENTACIÓN EN RAMA · QA PENDIENTE | Selector de hasta 8 productos publicados, toggle en Ajustes, render manual accesible y flujo no destructivo de imagen original + derivado transparente aprobado. Rama basada en el `main` actual; PR draft de QA pendiente de apertura. |
+| 2 — Hero, carrusel administrable y tratamiento de fotografías | IMPLEMENTADA · PRE-MERGE QA SUCCESS · LISTA PARA REVISIÓN | PR [#303](https://github.com/JASBH121101/Perfumer-a-JB/pull/303), rama `feature/maison-jb-luxury-hybrid-phase2-hero-rebased-20261212`. JB Expert QA #4276 (1088 tests pass), Product Image Framing #1491 y API smoke #2083 SUCCESS. Sin merge ni deploy. |
 | 3 — Selección destacada | PENDIENTE | No iniciada. |
 | 4 — Familias olfativas | PENDIENTE | No iniciada. |
 | 5 — Catálogo principal | PENDIENTE | No iniciar el rediseño hasta cerrar las fases anteriores; registrar aquí la deuda visual/accesible del catálogo existente. |
@@ -39,11 +39,15 @@
 
 ### Registro de avance — Fase 2 / 2026-12-12
 
-- Decisión funcional confirmada por el usuario: utilizar las fotografías de productos ya integradas; permitir añadir/quitar productos del carrusel desde Administración y activar/desactivar el carrusel desde Ajustes.
-- Alcance actualizado en `docs/MAISON-JB-LUXURY-HYBRID-PHASE2-HERO.md`, rama `feature/maison-jb-luxury-hybrid-phase2-hero-20261212`, commit `e877141806465bae0d3a0aff5173b0479fb70f3c`.
-- La configuración se integrará con el mecanismo existente `storefront-settings` / `business_settings`; sin tabla nueva, migración, duplicación de fotos, cambios de stock/precio ni eliminación de productos.
-- Pendiente: implementación real de normalización y API pública, controles del Admin, carrusel responsive, pruebas unitarias/e2e y JB Expert QA. Ninguna funcionalidad de Fase 2 está publicada todavía.
-
+- El usuario aprobó integrar al hero el carrusel de hasta 8 perfumes publicados, administrado desde el listado de productos y activable/desactivable desde Ajustes; desactivarlo conserva IDs y orden.
+- También aprobó incluir en este bloque el tratamiento de fondos blancos del catálogo: conservación del original, variante transparente opcional, vista previa y aceptación manual.
+- Se auditó el optimizador existente: compresión WebP sin eliminación de fondo; antes no preservaba por separado el archivo fuente cuando había conversión.
+- Se implementó un analizador local conservador de fondos claros uniformes conectados al borde. No es IA, no utiliza modelos o servicios externos y rechaza fondos oscuros/irregulares. El vidrio transparente requiere revisión manual.
+- El Worker guarda imagen optimizada, fuente independiente cuando difiere y variante transparente opcional; valida cada parte y elimina variantes vinculadas al descartar una carga.
+- La API pública consulta solo los IDs elegidos (máximo 8), filtra productos publicables/categorías activas y entrega `heroProducts` en el orden configurado. No carga todo el inventario para construir el hero.
+- El storefront presenta un carrusel manual, accesible y sin autoplay; conserva el hero de marca como fallback. El tratamiento Dark Luxury se comparte con las tarjetas del catálogo.
+- PR [#303](https://github.com/JASBH121101/Perfumer-a-JB/pull/303), rama `feature/maison-jb-luxury-hybrid-phase2-hero-rebased-20261212`, base `d950d6a05c9661ddbe968933f9e558a3fc218741`, HEAD validado `b9877b6843879e8b6ecfbc0a33dc1d38852a9c42`.
+- Sin migraciones ni escrituras de Neon/R2 productivos, sin procesamiento masivo de fotografías históricas, sin cambios comerciales y sin dependencias pagadas.
 ### Registro de QA — 2026-12-12
 
 - JB Expert QA [run 49019362953](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49019362953), HEAD `0ae96df9ed2ecf57f601b866dea64a53fddf1cb2`: **FAILURE**. El job estático/visual falló en el paso «Ejecutar auditoría responsive y accesibilidad»; la auditoría principal del proyecto y la auditoría independiente de dependencias pasaron.
@@ -143,39 +147,32 @@ Estos hallazgos también estaban presentes en las auditorías anteriores del cat
 
 ## Fase 2 — Hero principal, carrusel administrable y fotografías
 
-**Estado:** implementación funcional inicial en rama aislada; suite y QA integral pendientes. No está fusionada ni publicada.
-**Rama actual:** `feature/maison-jb-luxury-hybrid-phase2-hero-rebased-20261212`
-**Base:** `d950d6a05c9661ddbe968933f9e558a3fc218741` (main vigente al iniciar la rebase documental).
+**Estado:** IMPLEMENTADA EN RAMA; PRE-MERGE QA APROBADO; LISTA PARA REVISIÓN. No está fusionada ni publicada.
+**PR:** [#303](https://github.com/JASBH121101/Perfumer-a-JB/pull/303) — Draft convertido a Ready for Review tras certificar.
+**Rama:** `feature/maison-jb-luxury-hybrid-phase2-hero-rebased-20261212`  
+**Base:** `d950d6a05c9661ddbe968933f9e558a3fc218741`; 31 commits ahead y cero commits behind al verificar la última comparación.
+**HEAD con QA aprobado:** `b9877b6843879e8b6ecfbc0a33dc1d38852a9c42`.
 **Especificación:** `docs/MAISON-JB-LUXURY-HYBRID-PHASE2-HERO.md`.
 
-### Alcance funcional aprobado
-- Carrusel manual de hasta 8 perfumes ya publicados en el catálogo; acciones «Añadir al hero» y «Quitar del hero» desde Admin.
-- Toggle en Ajustes para activar/desactivar el carrusel; apagarlo conserva la selección y el orden.
-- Reutilización de fotografías existentes; sin crear productos, duplicar recursos ni tocar precio, stock, disponibilidad o inventario.
-- Tratamiento de fondos blancos como mejora global del catálogo: conservar original, producir variante transparente cuando el análisis local sea fiable, revisar y aprobar antes de aplicarla.
-- Superficie Dark Luxury reutilizable por hero y tarjetas de catálogo; el derivado transparente se prefiere y la foto principal queda como fallback.
+### Evidencia de certificación pre-merge
+- JB Expert QA [run 49031835092 / #4276](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49031835092): **SUCCESS**. Suite Node: **1088 passed, 0 failed, 0 skipped**. Bundle del Worker, Chromium, comparación de rendimiento/accesibilidad, lectura pública (GET), centrado del hero, responsive catálogo/Admin, matriz de ocho módulos, navegación fija, PWA, configuración sintética, auditorías funcionales, pedido WhatsApp/PDF, preview local responsive/accesibilidad y PDF A4 aprobaron.
+- Se omitió el paso 32 de auditoría adicional responsive/accesibilidad por condición del workflow; el paso 30 de auditoría responsive/accesibilidad sobre preview local sí terminó SUCCESS. Galería visual completa (paso 36) omitida por ser bajo demanda.
+- Product Image Framing [run 49031835081 / #1491](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49031835081): **SUCCESS**.
+- Production API smoke [run 49031835076 / #2083](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49031835076): **SUCCESS**, solo GET/CORS/Access; sin escrituras comerciales.
+- Artefactos JB Expert QA: [reportes compactos](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49031835092/artifacts/16641766455) y [evidencia PDF A4](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49031835092/artifacts/16641766444).
 
-### Auditoría e implementación técnica
-- `public/assets/product-image-optimizer.js` ya optimizaba a WebP, pero no retiraba fondos; además, al transformar un archivo, el flujo anterior no mantenía una copia fuente separada en R2.
-- El nuevo procesador local `public/assets/product-image-background-removal.js` detecta solo fondos claros, uniformes y conectados al borde. No utiliza IA, modelos externos, servicios pagados ni dependencias adicionales. Rechaza fondos oscuros/irregulares; no garantiza extraer correctamente vidrio transparente. Se requiere vista previa y aceptación del operador.
-- El Worker permite guardar imagen optimizada, original independiente cuando difiere y derivado transparente opcional; valida MIME y firma, y elimina las variantes vinculadas al descartar una nueva carga.
-- La consulta pública de hero limita la lectura a los IDs seleccionados (máximo 8) y filtra productos publicables y categorías activas; no hidrata todo el inventario solo para mostrar el hero.
-- La página pública utiliza navegación manual sin autoplay, nombres accesibles, slides inactivos ocultos/inertes y fallback al hero estático si está desactivado, vacío o no resuelve fotos válidas.
-- No se han procesado en lote fotos históricas y no se han efectuado escrituras productivas en Neon/R2 durante esta implementación.
+### Alcance entregado en la rama
+- Carrusel de hasta 8 productos publicados, selección desde Administración y activación/desactivación desde Ajustes, conservando orden/selección.
+- Carrusel manual y accesible, sin autoplay, con controles y fallback al hero estático.
+- Consulta pública acotada a los IDs seleccionados, filtrando publicación y categoría activa.
+- Preservación del original y variantes optimizada/transparente en cargas nuevas; recorte local conservador con aprobación manual.
+- Filtro transparente preferente y etapa visual Dark Luxury reutilizable por hero y tarjetas de catálogo.
 
-### Pruebas y certificación
-- Pruebas añadidas/actualizadas: normalización de settings, consulta pública por IDs, contrato del hero, análisis de fondo claro y validación multipart de variantes.
-- Comprobación estática de sintaxis en los módulos modificados: PASS (frontend, Admin, Worker, dominio, aplicación, repositorio e inspector).
-- Fixtures ejecutados de forma aislada en el entorno de herramienta: selección/preservación del carrusel, rechazo de datos inválidos, reconocimiento de fondo claro uniforme, rechazo de fondo oscuro y preservación de zonas blancas interiores: PASS.
-- El `npm test` completo no se ha podido ejecutar en el entorno local de esta sesión: el runtime no dispone de `FormData` para correr la suite del inspector y el contenedor no pudo resolver `github.com` para clonar el repo.
-- No se han recibido todavía check runs de GitHub Actions para el commit inspeccionado; no declarar JB Expert QA ni Product Image Framing como aprobados.
-
-### Próximos pasos
-1. Completar la base actual de main y verificar el PR draft.
-2. Ejecutar CI/suite completa y corregir cualquier fallo.
-3. Actualizar auditoría Chromium para hero/carrusel y procesador de imágenes; revisar móvil/escritorio, foco y accesibilidad.
-4. Ejecutar JB Expert QA y Product Image Framing, documentar artefactos y hashes.
-5. Esperar autorización expresa antes de merge y deploy; verificar Pages y QA post-merge después de la integración autorizada.
+### Guardrails y estado de release
+- No se han realizado migraciones, escrituras productivas ni reprocesamiento masivo de R2/Neon.
+- No se han cambiado precios, stock, inventario, pedidos, permisos ni lógica comercial.
+- No hay servicios/dependencias pagados.
+- **Merge y deploy permanecen pendientes de autorización expresa del usuario.** Tras aprobación: merge por PR, deploy autorizado y QA post-merge/Pages.
 ## Protocolo para futuros chats
 
 Al retomar MAISON JB, el asistente debe:
