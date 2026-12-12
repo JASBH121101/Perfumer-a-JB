@@ -6,7 +6,6 @@ import {
 } from "@simplewebauthn/server";
 import {
   createAdminSession,
-  readSessionCookie,
   sessionCookie,
   verifyPassword,
 } from "./admin-auth.mjs";
@@ -51,7 +50,7 @@ function safeOrigin(request, url, env, assertSameOrigin, HttpError) {
     throw new HttpError(403, "passkey_origin_rejected", "El origen de la passkey no es válido.");
   }
   const local = parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1";
-  if (parsed.origin !== origin || (parsed.protocol !== "https:" && !local)) {
+  if (!isSecurePasskeyOrigin(origin)) {
     throw new HttpError(403, "passkey_origin_rejected", "Las passkeys requieren un origen HTTPS seguro.");
   }
   return { origin, rpId: parsed.hostname };
@@ -274,13 +273,25 @@ async function revokePasskey(request, url, passkeyId, env, now, context) {
   assertSameOrigin(request, url, env);
   const body = await readJson(request);
   await requireFreshPassword(database, session, body.password, env, HttpError);
-  const result = await database.prepare(
-    "UPDATE admin_passkeys SET revoked_at = ? WHERE credential_id = ? AND user_id = ? AND revoked_at IS NULL RETURNING credential_id",
-  ).bind(now.toISOString(), passkeyId, String(session.user.id)).run();
-  if (rows(result).length !== 1) throw new HttpError(404, "passkey_not_found", "La passkey no existe o ya fue revocada.");
-  await run(database,
-    "INSERT INTO security_audit_log (id, actor_user_id, actor_label, action, resource_type, resource_id, outcome, ip_fingerprint, metadata, occurred_at) VALUES (?, ?, ?, 'passkey.revoked', 'admin_passkey', ?, 'success', '', ?::jsonb, ?)",
-    [crypto.randomUUID(), String(session.user.id), session.user.displayName, passkeyId, JSON.stringify({ factor: "webauthn" }), now.toISOString()]);
+  const statements = [
+    database.prepare(
+      "UPDATE admin_passkeys SET revoked_at = ? WHERE credential_id = ? AND user_id = ? AND revoked_at IS NULL RETURNING credential_id",
+    ).bind(now.toISOString(), passkeyId, String(session.user.id)),
+    database.prepare(
+      "INSERT INTO security_audit_log (id, actor_user_id, actor_label, action, resource_type, resource_id, outcome, ip_fingerprint, metadata, occurred_at) VALUES (?, ?, ?, 'passkey.revoked', 'admin_passkey', ?, 'success', '', ?::jsonb, ?)",
+    ).bind(crypto.randomUUID(), String(session.user.id), session.user.displayName, passkeyId, JSON.stringify({ factor: "webauthn" }), now.toISOString()),
+  ];
+  try {
+    await database.batch(statements, {
+      validateResults(results) {
+        if (Number(results[0]?.meta?.changes ?? 0) !== 1 || Number(results[1]?.meta?.changes ?? 0) !== 1) {
+          throw new Error("Passkey revocation transaction failed");
+        }
+      },
+    });
+  } catch {
+    throw new HttpError(404, "passkey_not_found", "La passkey no existe o ya fue revocada.");
+  }
   return context.json({ success: true });
 }
 
@@ -376,7 +387,7 @@ async function authenticationVerify(request, url, env, now, context) {
   }, 200, { "Set-Cookie": sessionCookie(session.token, session.ttlSeconds) });
 }
 
-export function isAllowedPasskeyOrigin(origin) {
+export function isSecurePasskeyOrigin(origin) {
   try {
     const parsed = new URL(origin);
     const local = parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1";
