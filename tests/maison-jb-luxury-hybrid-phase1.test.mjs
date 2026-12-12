@@ -32,6 +32,7 @@ test("Existing account and order actions are repositioned, not reimplemented", (
 test("Luxury Hybrid Phase 1 uses approved palette tokens, readable contrast and reduced-motion support", () => {
   assert.match(css, /--paper:#111114;[\s\S]*?--white:#1E1E1E;[\s\S]*?--gold:#D4AF37;[\s\S]*?--dark:#5A0D1C/u);
   assert.match(css, /\.maison-header\{[\s\S]*?position:sticky;[\s\S]*?background:rgba\(17,17,20,\.94\)/u);
+  assert.match(css, /\.maison-header-brand\{[^}]*justify-self:start;[^}]*width:max-content;[^}]*max-width:100%/u);
   assert.match(css, /#open-order-dialog\.maison-header-order\{[\s\S]*?background:#D4AF37;[\s\S]*?color:#111114/u);
   assert.match(css, /\.site-header-account-slot \.customer-account-open\{[\s\S]*?color:#E7DDE0/u);
   assert.match(css, /\.maison-header-actions>\*\{flex:0 0 auto\}/u);
@@ -45,7 +46,7 @@ test("Luxury Hybrid Phase 1 uses approved palette tokens, readable contrast and 
 });
 
 test("Phase 1 loads after existing storefront layers without changing API or product logic", () => {
-  assert.match(html, /storefront-modal-scroll-lock\.css[^\n]*\n\s*<link rel="stylesheet" href="\.\/assets\/maison-jb-luxury-hybrid-phase1\.css\?v=20261212-luxury-hybrid-phase1-v1">/u);
+  assert.match(html, /storefront-modal-scroll-lock\.css[^\n]*\n\s*<link rel="stylesheet" href="\.\/assets\/maison-jb-luxury-hybrid-phase1\.css\?v=20261212-luxury-hybrid-phase1-v2">/u);
   assert.match(html, /<script type="module" src="\.\/assets\/store\.js\?v=20261211-keyboard-viewport-v1"><\/script>/u);
   assert.match(html, /id="product-grid"/u);
   assert.match(html, /id="product-detail"/u);
