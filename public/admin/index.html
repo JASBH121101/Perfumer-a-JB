@@ -731,9 +731,9 @@
           <div id="inventory-stock-alerts" class="inventory-stock-alerts" aria-live="polite"><p class="muted">Revisando existencias…</p></div>
         </section>
 
-        <section class="admin-card inventory-dashboard" aria-labelledby="inventory-summary-title" hidden>
-          <div class="card-heading"><div><p class="eyebrow">CAPITAL Y RENTABILIDAD</p><h2 id="inventory-summary-title">Resumen de inventario</h2></div></div>
-          <p class="muted admin-home-hint">Valores por moneda y ganancia bruta potencial.</p>
+        <section class="admin-card inventory-dashboard" aria-labelledby="inventory-summary-title" data-financial-only hidden>
+          <div class="card-heading"><div><p class="eyebrow">INVENTARIO DISPONIBLE</p><h2 id="inventory-summary-title">Valor actual del inventario</h2></div></div>
+          <p class="muted admin-home-hint">Costo de adquisición × unidades físicas disponibles. NIO y USD se presentan por separado.</p>
           <div id="inventory-summary-cards" class="inventory-summary-cards" aria-live="polite"></div>
         </section>
 
@@ -748,7 +748,7 @@
               <div id="inventory-type-chart" class="inventory-type-chart" aria-live="polite"></div>
             </section>
             <section class="admin-card inventory-capital-card" aria-labelledby="inventory-capital-chart-heading" hidden>
-              <div class="card-heading"><div><p class="eyebrow">INVERSIÓN</p><h2 id="inventory-capital-chart-heading">Capital invertido por tipo</h2><p class="muted admin-home-hint">Costo de compra × existencias. Cada moneda se presenta por separado.</p></div></div>
+              <div class="card-heading"><div><p class="eyebrow">COSTO DE ADQUISICIÓN</p><h2 id="inventory-capital-chart-heading">Valor actual por tipo</h2><p class="muted admin-home-hint">Costo de compra × existencias físicas disponibles. Cada moneda se presenta por separado.</p></div></div>
               <div id="inventory-capital-chart" class="inventory-capital-chart" aria-live="polite"></div>
             </section>
             <section class="admin-card inventory-audience-card" aria-labelledby="inventory-audience-chart-heading" hidden>
@@ -1410,7 +1410,7 @@
 <script type="module" src="../assets/admin-operations-navigation.js?v=20261209-block14-nav-init-v1"></script>
 <script type="module" src="../assets/admin-navigation.js?v=20261211-drawer-focus-v2"></script>
 <script type="module" src="../assets/admin-catalog-navigation.js?v=20261130-finance-operations-v1"></script>
-<script type="module" src="../assets/admin-v2.js?v=20261211-admin-record-review-products-credit-v1"></script>
+<script type="module" src="../assets/admin-v2.js?v=20261212-inventory-current-value-v1"></script>
 <script type="module" src="../assets/catalog-share-qr.js?v=20261203-treinta-catalog-v1"></script>
 <script type="module" src="../assets/admin-locations.js?v=20261209-locations-v1"></script>
 <script type="module" src="../assets/admin-staff-management.js?v=20261209-staff-roles-v4"></script>
