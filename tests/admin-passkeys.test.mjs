@@ -47,6 +47,9 @@ test("Admin PWA exposes passkey controls without replacing password fallback", a
   const packageJson = JSON.parse(await read("package.json"));
   assert.match(html, /id="admin-passkey-login"/u);
   assert.match(html, /id="admin-passkey-register-form"/u);
+  const serviceWorker = await read("public/admin/sw.js");
+  assert.match(serviceWorker, /perfumeria-jb-admin-shell-v85/u);
+  assert.match(serviceWorker, /"\/assets\/admin-passkeys\.js"/u);
   assert.match(html, /Iniciar sesión con contraseña/u);
   assert.match(client, /navigator\.credentials\.get/u);
   assert.match(client, /navigator\.credentials\.create/u);
