@@ -446,9 +446,9 @@ async function handleAdmin(request, url, application, database, now, env) {
     throw new HttpError(403, "admin_security_permission_denied", "Solo el propietario o un rol autorizado puede acceder a esta sección.");
   }
   const bankAccountRepository = new PostgresBankAccountRepository(database, { clock: () => now });
-  const bankAccountMatch = pathname.match(/^\\/api\\/admin\\/bank-accounts\\/([^/]+)$/u);
-  const bankMovementMatch = pathname.match(/^\\/api\\/admin\\/bank-accounts\\/([^/]+)\\/movements$/u);
-  const bankTransactionsMatch = pathname.match(/^\\/api\\/admin\\/bank-accounts\\/([^/]+)\\/transactions$/u);
+  const bankAccountMatch = pathname.match(/^\/api\/admin\/bank-accounts\/([^/]+)$/u);
+  const bankMovementMatch = pathname.match(/^\/api\/admin\/bank-accounts\/([^/]+)\/movements$/u);
+  const bankTransactionsMatch = pathname.match(/^\/api\/admin\/bank-accounts\/([^/]+)\/transactions$/u);
 
   if (pathname === "/api/admin/bank-accounts" && request.method === "GET") {
     const [accounts, transactions] = await Promise.all([
