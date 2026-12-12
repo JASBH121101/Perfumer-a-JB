@@ -6,13 +6,13 @@ import { isSecurePasskeyOrigin } from "../src/platform/admin-passkeys.mjs";
 const read = path => readFile(new URL("../" + path, import.meta.url), "utf8");
 
 test("WebAuthn origins require HTTPS except local development", () => {
-  assert.equal(isAllowedPasskeyOrigin("https://perfumeria-jb.pages.dev"), true);
-  assert.equal(isAllowedPasskeyOrigin("https://jasbh121101.github.io"), true);
-  assert.equal(isAllowedPasskeyOrigin("http://localhost:8788"), true);
-  assert.equal(isAllowedPasskeyOrigin("http://127.0.0.1:8788"), true);
-  assert.equal(isAllowedPasskeyOrigin("http://perfumeria-jb.pages.dev"), false);
-  assert.equal(isAllowedPasskeyOrigin("https://perfumeria-jb.pages.dev.evil.example"), true);
-  assert.equal(isAllowedPasskeyOrigin("not-an-origin"), false);
+  assert.equal(isSecurePasskeyOrigin("https://perfumeria-jb.pages.dev"), true);
+  assert.equal(isSecurePasskeyOrigin("https://jasbh121101.github.io"), true);
+  assert.equal(isSecurePasskeyOrigin("http://localhost:8788"), true);
+  assert.equal(isSecurePasskeyOrigin("http://127.0.0.1:8788"), true);
+  assert.equal(isSecurePasskeyOrigin("http://perfumeria-jb.pages.dev"), false);
+  assert.equal(isSecurePasskeyOrigin("https://secure.example"), true);
+  assert.equal(isSecurePasskeyOrigin("not-an-origin"), false);
 });
 
 test("Passkey schema persists public credentials and one-time origin-bound challenges only", async () => {
