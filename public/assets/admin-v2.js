@@ -987,7 +987,7 @@ function initializeProcurement() {
     if(context)context.hidden=!pendingView;
     if(purchaseHistoryMode==="pending"){
       try{
-        const result=await api("/api/admin/purchases?pendingOnly=true&limit=200");
+        const result=await api("/api/admin/purchases?pendingOnly=true&limit=200",{cache:"no-store"});
         pendingPurchases=Array.isArray(result.purchases)?result.purchases:[];
       }catch(error){
         pendingPurchases=[];
