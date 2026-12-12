@@ -36,6 +36,7 @@ test("Supplier operations include a pending-payables entry that reuses the purch
   }
   assert.match(controller, /action === "pending" \? "history" : action/u);
   assert.match(controller, /jb:supplier-purchase-filter/u);
+  assert.match(js, /#catalog-suppliers-view.*jb:supplier-purchase-filter/u);
   assert.match(controller, /data-supplier-back/u);
 });
 
