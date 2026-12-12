@@ -54,7 +54,7 @@
       </nav>
       <section id="admin-panel-credits" class="admin-module admin-credits-module" data-admin-panel="credits" role="region" aria-labelledby="admin-nav-credits" hidden>
         <header class="admin-settings-heading admin-credits-heading"><div><p class="eyebrow">CLIENTES Y CARTERA</p><h2>Créditos y clientes</h2></div></header>
-        <section class="admin-operation-view admin-operations-menu" data-operation-view="menu" role="region" aria-labelledby="credits-menu-title"><div class="admin-operation-menu-intro"><h2 id="credits-menu-title">Clientes</h2></div><div class="catalog-module-grid"><button class="catalog-module-card" type="button" data-operation-open="customer-form"><span class="catalog-module-icon" aria-hidden="true">＋</span><span><strong>Registrar cliente</strong></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button><button class="catalog-module-card" type="button" data-operation-open="customer-directory"><span class="catalog-module-icon" aria-hidden="true">♙</span><span><strong>Directorio de clientes</strong></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button><button class="catalog-module-card" type="button" data-operation-open="portfolio"><span class="catalog-module-icon" aria-hidden="true">▤</span><span><strong>Cartera y abonos</strong></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button><button id="credit-new-order" class="catalog-module-card credits-menu-action" type="button"><span class="catalog-module-icon" aria-hidden="true">＄</span><span><strong>Registrar venta a crédito</strong></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button><button class="catalog-module-card" type="button" data-operation-open="customer-reviews"><span class="catalog-module-icon" aria-hidden="true">★</span><span><strong>Moderar opiniones</strong></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button></div></section>
+        <section class="admin-operation-view admin-operations-menu" data-operation-view="menu" role="region" aria-labelledby="credits-menu-title"><div class="admin-operation-menu-intro"><h2 id="credits-menu-title">Clientes</h2></div><div class="catalog-module-grid"><button class="catalog-module-card" type="button" data-operation-open="customer-form"><span class="catalog-module-icon" aria-hidden="true">＋</span><span><strong>Registrar cliente</strong></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button><button class="catalog-module-card" type="button" data-operation-open="customer-directory"><span class="catalog-module-icon" aria-hidden="true">♙</span><span><strong>Directorio de clientes</strong></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button><button class="catalog-module-card" type="button" data-operation-open="portfolio"><span class="catalog-module-icon" aria-hidden="true">▤</span><span><strong>Cartera y abonos</strong></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button><button id="credit-new-order" class="catalog-module-card credits-menu-action" type="button"><span class="catalog-module-icon" aria-hidden="true">＄</span><span><strong>Registrar venta a crédito</strong></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button><button class="catalog-module-card" type="button" data-operation-open="customer-reviews"><span class="catalog-module-icon" aria-hidden="true">★</span><span><strong>Moderar opiniones</strong></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button><button class="catalog-module-card" type="button" data-operation-open="bank"><span class="catalog-module-icon" aria-hidden="true">▤</span><span><strong>Cuentas bancarias</strong><small>Saldos y movimientos</small></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button></div></section>
         <section class="admin-operation-view" data-operation-view="customer-form" hidden role="region" aria-labelledby="Créditos-customer-form-title"><header class="admin-operation-subview-heading"><button class="button button-outline admin-operation-back" type="button" data-operation-back aria-label="Volver al menú de Créditos">← Volver</button><div><p class="eyebrow">CRÉDITOS</p><h2 id="Créditos-customer-form-title">Registrar cliente</h2></div></header><section class="admin-card credits-customer-form-card" aria-labelledby="customer-form-title">
             <div class="card-heading"><div><p class="eyebrow">EXPEDIENTE</p><h2 id="customer-form-title">Registrar cliente</h2></div><button id="new-customer" class="button button-outline" type="button">＋ Nuevo cliente</button></div>
             <form id="customer-form" class="form-grid">
@@ -621,7 +621,47 @@
         
         </section>
 
-        <section class="admin-operation-view" data-operation-view="finance" hidden role="region" aria-labelledby="home-finance-title">
+        <section class="admin-operation-view" data-operation-view="bank" hidden role="region" aria-labelledby="bank-accounts-title">
+  <header class="admin-operation-subview-heading"><button class="button button-outline admin-operation-back" type="button" data-operation-back aria-label="Volver al menú">← Volver</button><div><p class="eyebrow">FINANZAS</p><h2 id="bank-accounts-title">Cuentas bancarias</h2></div></header>
+  <section class="admin-card">
+   <div class="card-heading"><div><h3>Consolidado por cuenta</h3><p class="muted">Los saldos se calculan por moneda y a partir del libro de movimientos.</p></div><button id="bank-accounts-refresh" class="button button-outline" type="button">Actualizar</button></div>
+   <div id="bank-accounts-summary" class="dashboard-finance-summary" aria-live="polite"><p class="muted">Cargando cuentas…</p></div>
+  </section>
+  <section class="admin-card">
+   <h3>Registrar cuenta bancaria</h3><p class="muted">No guardamos números completos de cuenta. Solo un alias y, si querés, los últimos cuatro dígitos.</p>
+   <form id="bank-account-create-form" class="form-grid">
+    <label>Banco<select name="bankName" required><option value="">Seleccioná</option><option>LAFISE</option><option>Banpro</option><option>BAC</option><option>Otro</option></select></label>
+    <label>Titular<input name="accountHolder" maxlength="120" required></label>
+    <label>Alias (opcional)<input name="accountLabel" maxlength="80" placeholder="Cuenta principal"></label>
+    <label>Últimos 4 dígitos (opcional)<input name="accountNumberLast4" inputmode="numeric" pattern="[0-9]{4}" maxlength="4"></label>
+    <label>Moneda<select name="currency" required><option value="NIO">Córdobas (NIO)</option><option value="USD">Dólares (USD)</option></select></label>
+    <label>Saldo inicial<input name="openingBalance" type="number" min="0" step="0.01" value="0" required inputmode="decimal"></label>
+    <div class="field-wide form-actions"><button class="button button-dark" type="submit">Guardar cuenta</button><p id="bank-account-create-message" class="form-message" role="status" aria-live="polite"></p></div>
+   </form>
+  </section>
+  <section class="admin-card">
+   <h3>Registrar movimiento</h3><p class="muted">Ingresos o retiros bancarios con trazabilidad.</p>
+   <form id="bank-movement-form" class="form-grid">
+    <label>Cuenta<select name="accountId" id="bank-movement-account" required></select></label>
+    <label>Movimiento<select name="direction" required><option value="inflow">Depósito / ingreso</option><option value="outflow">Retiro / egreso</option></select></label>
+    <label>Importe<input name="amount" type="number" min="0.01" step="0.01" required inputmode="decimal"></label>
+    <label>Concepto<input name="description" minlength="2" maxlength="240" required></label>
+    <div class="field-wide form-actions"><button class="button button-outline" type="submit">Registrar movimiento</button><p id="bank-movement-message" class="form-message" role="status" aria-live="polite"></p></div>
+   </form>
+  </section>
+  <section class="admin-card">
+   <h3>Transferencia entre cuentas</h3><p class="muted">Solo se permiten transferencias internas entre cuentas de la misma moneda.</p>
+   <form id="bank-transfer-form" class="form-grid">
+    <label>Cuenta de origen<select name="fromAccountId" id="bank-transfer-from" required></select></label>
+    <label>Cuenta de destino<select name="toAccountId" id="bank-transfer-to" required></select></label>
+    <label>Importe<input name="amount" type="number" min="0.01" step="0.01" required inputmode="decimal"></label>
+    <label>Concepto<input name="description" maxlength="240" value="Transferencia entre cuentas"></label>
+    <div class="field-wide form-actions"><button class="button button-outline" type="submit">Registrar transferencia</button><p id="bank-transfer-message" class="form-message" role="status" aria-live="polite"></p></div>
+   </form>
+  </section>
+  <section class="admin-card"><h3>Movimientos recientes</h3><div id="bank-account-movements" class="dashboard-finance-summary" aria-live="polite"><p class="muted">Seleccioná una cuenta para consultar su historial.</p></div></section>
+ </section>
+ <section class="admin-operation-view" data-operation-view="finance" hidden role="region" aria-labelledby="home-finance-title">
 
         <header class="admin-operation-subview-heading">
           <button class="button button-outline admin-operation-back" type="button" data-operation-back aria-label="Volver al resumen">← Resumen</button>
