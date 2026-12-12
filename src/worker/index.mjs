@@ -1398,18 +1398,68 @@ async function handleAdmin(request, url, application, database, now, env) {
     assertOrigin(request, url, env);
     if (!env?.PHOTOS || typeof env.PHOTOS.put !== "function") throw new HttpError(503, "photo_storage_unavailable", "El almacenamiento de fotos no está configurado.");
     const photo = await inspectProductPhotoUpload(request);
-    const key = "products/" + crypto.randomUUID() + "." + photo.extension;
-    await env.PHOTOS.put(key, photo.bytes, { httpMetadata: { contentType: photo.contentType, cacheControl: "public, max-age=31536000, immutable" }, customMetadata: { originalName: photo.originalName } });
-    return json({ success:true, image:{ key, path:"/media/"+key, alt:photo.originalName, contentType:photo.contentType, size:photo.size } },201);
+    const photoId = crypto.randomUUID();
+    const key = "products/" + photoId + "." + photo.extension;
+    const storedKeys = [];
+    let originalKey = null;
+    let transparentKey = null;
+    try {
+      await env.PHOTOS.put(key, photo.bytes, {
+        httpMetadata: { contentType: photo.contentType, cacheControl: "public, max-age=31536000, immutable" },
+        customMetadata: { originalName: photo.originalName, variant: "optimized" },
+      });
+      storedKeys.push(key);
+      if (photo.original) {
+        originalKey = "products/" + photoId + ".original." + photo.original.extension;
+        await env.PHOTOS.put(originalKey, photo.original.bytes, {
+          httpMetadata: { contentType: photo.original.contentType, cacheControl: "private, max-age=31536000, immutable" },
+          customMetadata: { originalName: photo.original.originalName, variant: "original" },
+        });
+        storedKeys.push(originalKey);
+      }
+      if (photo.transparent) {
+        transparentKey = "products/" + photoId + ".transparent." + photo.transparent.extension;
+        await env.PHOTOS.put(transparentKey, photo.transparent.bytes, {
+          httpMetadata: { contentType: photo.transparent.contentType, cacheControl: "public, max-age=31536000, immutable" },
+          customMetadata: { originalName: photo.original?.originalName || photo.originalName, variant: "transparent" },
+        });
+        storedKeys.push(transparentKey);
+      }
+    } catch (error) {
+      await Promise.allSettled(storedKeys.map(storedKey => env.PHOTOS.delete(storedKey)));
+      throw error;
+    }
+    return json({
+      success: true,
+      image: {
+        key, path: "/media/" + key, alt: photo.original?.originalName || photo.originalName,
+        contentType: photo.contentType, size: photo.size,
+        ...(originalKey ? { originalKey, originalPath: "/media/" + originalKey } : {}),
+        ...(transparentKey ? { transparentKey, transparentPath: "/media/" + transparentKey } : {}),
+      },
+    }, 201);
   }
-  const photoDeleteMatch = pathname.match(/^\/api\/admin\/photos\/(.+)$/u);
+  const photoDeleteMatch = pathname.match(/^\\/api\\/admin\\/photos\\/(.+)$/u);
   if (photoDeleteMatch && request.method === "DELETE") {
     assertOrigin(request, url, env);
     if (!env?.PHOTOS || typeof env.PHOTOS.delete !== "function") throw new HttpError(503, "photo_storage_unavailable", "El almacenamiento de fotos no está configurado.");
     const key = decodeURIComponent(photoDeleteMatch[1]);
     if (!key.startsWith("products/") || key.includes("..")) throw new HttpError(400, "invalid_photo_key", "La ruta de la imagen no es válida.");
-    await env.PHOTOS.delete(key);
-    return json({success:true,deleted:true});
+    const photoId = key.match(/^products\\/([a-f0-9-]{36})\\.[a-z0-9]+$/iu)?.[1] || null;
+    const removeKeys = [key];
+    const originalKey = url.searchParams.get("originalKey");
+    const transparentKey = url.searchParams.get("transparentKey");
+    if (originalKey || transparentKey) {
+      if (!photoId ||
+          (originalKey && !new RegExp("^products/" + photoId + "\\\\.original\\\\.[a-z0-9]+$", "iu").test(originalKey)) ||
+          (transparentKey && !new RegExp("^products/" + photoId + "\\\\.transparent\\\\.[a-z0-9]+$", "iu").test(transparentKey))) {
+        throw new HttpError(400, "invalid_photo_variant_key", "La ruta de una variante de imagen no es válida.");
+      }
+      if (originalKey) removeKeys.push(originalKey);
+      if (transparentKey) removeKeys.push(transparentKey);
+    }
+    await Promise.all([...new Set(removeKeys)].map(removeKey => env.PHOTOS.delete(removeKey)));
+    return json({ success: true, deleted: true });
   }
 
   if (pathname === "/api/admin/sales/credit-summary" && request.method === "GET") {
