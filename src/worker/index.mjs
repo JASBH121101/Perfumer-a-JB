@@ -24,6 +24,15 @@ import { PostgresAnalyticsRepository } from "../platform/postgres-analytics-repo
 import { applyCloudflareWorkerSecurityHeaders } from "../security/jb-security-guard/cloudflare-worker-security-headers.js";
 import { inspectProductPhotoUpload, PhotoUploadError } from "../security/jb-security-guard/cloudflare-worker-upload-inspector.js";
 import {
+  PasskeyAuthError,
+  createPasskeyAuthenticationOptions,
+  createPasskeyRegistrationOptions,
+  listPasskeyCredentials,
+  revokePasskeyCredential,
+  verifyPasskeyAuthentication,
+  verifyPasskeyRegistration,
+} from "../platform/passkey-auth.mjs";
+import {
   createAdminSession,
   resolveAdminSession,
   revokeAdminSession,
@@ -267,6 +276,23 @@ async function requireAdmin(request, database, now) {
   const session = await resolveAdminSession(database, request, now);
   if (!session) throw new HttpError(401, "authentication_required", "A valid owner session is required");
   return session;
+}
+
+async function requirePasskeyOwner(request, database, now) {
+  const session = await requireAdmin(request, database, now);
+  if (!session.isOwner) throw new HttpError(403, "owner_required", "Solo el propietario puede administrar Passkeys.");
+  return session;
+}
+
+async function runPasskeyOperation(operation) {
+  try {
+    return await operation();
+  } catch (error) {
+    if (error instanceof PasskeyAuthError) {
+      throw new HttpError(error.status, error.code, error.message);
+    }
+    throw error;
+  }
 }
 
 const CUSTOMER_SESSION_COOKIE = "jb_customer_session";
@@ -1691,6 +1717,57 @@ export async function handleRequest(request, env, { clock } = {}) {
     const database = requireDatabase(env);
     return login(request, database, now, env);
   }
+  if (url.pathname === "/api/auth/passkeys/login/options" && request.method === "POST") {
+    assertSameOrigin(request, url, env);
+    const database = requireDatabase(env);
+    const options = await runPasskeyOperation(() => createPasskeyAuthenticationOptions(database, request, env, now));
+    return json({ success: true, options });
+  }
+  if (url.pathname === "/api/auth/passkeys/login/verify" && request.method === "POST") {
+    assertSameOrigin(request, url, env);
+    const database = requireDatabase(env);
+    const body = await readJson(request);
+    const result = await runPasskeyOperation(() => verifyPasskeyAuthentication(database, request, env, body, now));
+    return json({
+      success: true,
+      user: result.user,
+      sessionToken: result.session.token,
+      rememberMe: result.rememberMe,
+    }, 200, { "Set-Cookie": sessionCookie(result.session.token, result.session.ttlSeconds) });
+  }
+  if (url.pathname === "/api/auth/passkeys/register/options" && request.method === "POST") {
+    assertSameOrigin(request, url, env);
+    const database = requireDatabase(env);
+    const session = await requirePasskeyOwner(request, database, now);
+    const options = await runPasskeyOperation(() => createPasskeyRegistrationOptions(database, session.user, request, env, now));
+    return json({ success: true, options });
+  }
+  if (url.pathname === "/api/auth/passkeys/register/verify" && request.method === "POST") {
+    assertSameOrigin(request, url, env);
+    const database = requireDatabase(env);
+    const session = await requirePasskeyOwner(request, database, now);
+    const body = await readJson(request);
+    const credential = await runPasskeyOperation(() => verifyPasskeyRegistration(database, session.user, request, env, body, now));
+    return json({ success: true, credential }, 201);
+  }
+  if (url.pathname === "/api/auth/passkeys" && request.method === "GET") {
+    const database = requireDatabase(env);
+    const session = await requirePasskeyOwner(request, database, now);
+    const credentials = await runPasskeyOperation(() => listPasskeyCredentials(database, session.user.id, request, env));
+    return json({ success: true, credentials });
+  }
+  const passkeyRevokeMatch = url.pathname.match(/^\\/api\\/auth\\/passkeys\\/([^/]+)$/u);
+  if (passkeyRevokeMatch && request.method === "DELETE") {
+    assertOrigin(request, url, env);
+    const database = requireDatabase(env);
+    const session = await requirePasskeyOwner(request, database, now);
+    let credentialId;
+    try { credentialId = decodeURIComponent(passkeyRevokeMatch[1]); }
+    catch { throw new HttpError(400, "invalid_passkey_id", "La credencial indicada no es válida."); }
+    const revoked = await runPasskeyOperation(() => revokePasskeyCredential(database, session.user.id, credentialId, request, env));
+    if (!revoked) throw new HttpError(404, "passkey_not_found", "La Passkey ya no existe o no pertenece a este propietario.");
+    return json({ success: true });
+  }
   if (url.pathname === "/api/auth/remember" && request.method === "POST") {
     assertSameOrigin(request, url, env);
     const body = await readJson(request);
@@ -1939,7 +2016,9 @@ export default {
         return secureResponse(json({ success:false, error:"static_assets_not_configured" },404), request, env || {}, requestStartedAt);
       }
       if (request.method === "POST" &&
-          (url.pathname === "/api/auth/login" || url.pathname === "/api/auth/setup")) {
+          (url.pathname === "/api/auth/login" || url.pathname === "/api/auth/setup" ||
+           url.pathname === "/api/auth/passkeys/login/options" ||
+           url.pathname === "/api/auth/passkeys/login/verify")) {
         const rateLimitResponse = await checkOwnerAuthRateLimit(request, env || {}, url.pathname);
         if (rateLimitResponse) return secureResponse(rateLimitResponse, request, env || {}, requestStartedAt);
       }
