@@ -139,7 +139,7 @@ test("Browser audit exercises cart orders, credit balances, stock ledger and gen
     "Credit order links one customer to two distinct products, applies the duo discount once, collects the initial payment, and preserves revenue/inventory consistency",
     "Financial ledger reconciles cash and credit orders, discounts, costs, expenses, receivables, split payment methods and every product stock movement",
     "Final settlement reconciles customer collections to the order total without changing revenue, profit or inventory",
-    "Dashboard inventory capital, units, potential revenue and gross profit reconcile with product stock and fit the mobile viewport",
+    "Dashboard current inventory value, units, potential revenue and gross profit reconcile with product stock and fit the mobile viewport",
     "Expanded inventory charts remain legible and within mobile viewport bounds",
     "Credit payment history records the initial payment and two installments, rejects overpayment, and settles the balance",
     "Inventory ledger displays initial stock, adjustment, and cash/credit order deductions",
