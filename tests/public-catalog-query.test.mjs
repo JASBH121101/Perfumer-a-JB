@@ -199,6 +199,10 @@ test("application uses bounded repository methods for public list and detail", a
     async listBusinessContacts() { return [{ id: "sales", label: "Ventas", phone: "50588881111", isPrimary: true, showPublic: true }]; },
     async listFieldDefinitions() { return []; },
     async getCatalogSettings() { return { primaryCurrency: "USD", photosEnabled: true, locale: "es" }; },
+    async getPublicProductsByIds(ids) {
+      calls.push({ heroProductIds: ids });
+      return ids.includes("p-1") ? [product] : [];
+    },
     async getPublicCatalogPage(input) {
       calls.push(input);
       return {
@@ -220,6 +224,23 @@ test("application uses bounded repository methods for public list and detail", a
     },
   };
   const application = createCatalogApplication({ repository });
+
+  const heroSettingsRepository = {
+    ...repository,
+    async getCatalogSettings() {
+      return { primaryCurrency: "USD", photosEnabled: true, storefront: {
+        heroCarouselEnabled: true, heroProductIds: ["p-1"],
+      } };
+    },
+    async getPublicProductsByIds(ids) {
+      calls.push({ heroProductIds: ids });
+      return ids.includes("p-1") ? [product] : [];
+    },
+  };
+  const heroApplication = createCatalogApplication({ repository: heroSettingsRepository });
+  const heroCatalog = await heroApplication.getPublicCatalog({ filters: {}, pageSize: 12 });
+  assert.deepEqual(heroCatalog.heroProducts.map(item => item.id), ["p-1"]);
+  assert.ok(calls.some(call => Array.isArray(call.heroProductIds) && call.heroProductIds[0] === "p-1"));
 
   const catalog = await application.getPublicCatalog({
     filters: { q: "Cítrica", category: "perfumes", segment: "classification:inspiracion", productType: "perfumes", page: "2" },
