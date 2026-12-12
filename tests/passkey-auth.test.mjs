@@ -61,7 +61,7 @@ test("WebAuthn verification is bound to single-use challenge, exact origin/RP an
   assert.match(service, /expectedOrigin: context\.origin/u);
   assert.match(service, /expectedRPID: context\.rpID/u);
   assert.match(service, /requireUserVerification: true/u);
-  assert.match(service, /counter = \? RETURNING credential_id/u);
+  assert.match(service, /sign_count = \? RETURNING credential_id/u);
   assert.match(service, /createAdminSession\(database, stored\.user_id/u);
 });
 
