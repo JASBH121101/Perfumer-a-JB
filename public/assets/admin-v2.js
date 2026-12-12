@@ -1058,7 +1058,9 @@ function initializeProcurement() {
       purchasedAt:readDayFirstDateInputValue($("#purchase-date")),invoiceNumber:$("#purchase-invoice").value,
       items:purchaseCart.map(item=>({productId:item.productId,quantity:item.quantity,unitCost:item.unitCost})),
       discount:Number($("#purchase-discount").value||0),initialPayment:Number($("#purchase-initial-payment").value||0),
-      paymentMethod:$("#purchase-initial-payment-method").value,dueDate:readDayFirstDateInputValue($("#purchase-due-date")),
+      paymentMethod:$("#purchase-initial-payment-method").value,
+      bankAccountId:$("#purchase-initial-payment-bank-account")?.value||null,
+      dueDate:readDayFirstDateInputValue($("#purchase-due-date")),
       notes:$("#purchase-notes").value
     };
     try{
@@ -1100,7 +1102,8 @@ function initializeProcurement() {
     try{
       const result=await api("/api/admin/purchases/"+encodeURIComponent(activePurchaseId)+"/payments",{method:"POST",body:JSON.stringify({
         amount,paymentKind:$("#purchase-payment-kind").value,
-        paidAt:readDayFirstDateInputValue($("#purchase-payment-date")),paymentMethod:$("#purchase-payment-method").value
+        paidAt:readDayFirstDateInputValue($("#purchase-payment-date")),paymentMethod:$("#purchase-payment-method").value,
+        bankAccountId:$("#purchase-payment-bank-account")?.value||null
       })});
       if(!result.success)throw new Error("La API no confirmó el abono.");
       $("#purchase-payment-dialog").close();await refreshProcurement();
@@ -3180,6 +3183,7 @@ function collectSaleInitialPayments() {
         amount: Number(amount),
         currency: row.querySelector("[data-sale-payment-currency]")?.value || data.settings?.primaryCurrency || "NIO",
         paymentMethod: row.querySelector("[data-sale-payment-method]")?.value || "cash",
+        bankAccountId: row.querySelector("[data-sale-bank-account]")?.value || null,
       };
     }).filter(Boolean);
 }
@@ -3309,6 +3313,7 @@ function collectCreditPaymentLines() {
         amount: Number(amount),
         currency: row.querySelector("[data-credit-payment-currency]")?.value || data.settings?.primaryCurrency || "NIO",
         paymentMethod: row.querySelector("[data-credit-payment-method]")?.value || "cash",
+        bankAccountId: row.querySelector("[data-credit-bank-account]")?.value || null,
       };
     }).filter(Boolean);
 }
