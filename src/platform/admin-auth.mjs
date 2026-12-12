@@ -188,7 +188,7 @@ export async function resolveAdminSession(database, request, now = new Date()) {
       permissions,
     },
     tokenHash: row.token_hash,
-    expiresAt,
+    expiresAt: row.expires_at,
     rememberMe: false,
     isOwner,
     permissions,
