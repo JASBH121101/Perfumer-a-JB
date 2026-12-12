@@ -60,38 +60,42 @@ export class PostgresBankAccountsRepository {
     const opening = Number(input.openingBalanceMinor ?? 0);
     if (!id || bankName.length < 2 || bankName.length > 80 ||
         accountHolder.length < 2 || accountHolder.length > 120 ||
-        accountLabel.length > 80 || (last4 && !/^\d{4}$/u.test(last4)) ||
+        accountLabel.length > 80 || (last4 && !/^\\d{4}$/u.test(last4)) ||
         !/^[A-Z]{3}$/u.test(currency) || !Number.isSafeInteger(opening) || opening < 0) {
       throw new TypeError("Los datos de la cuenta bancaria no son válidos");
     }
     const nowValue = this.clock();
     const now = (nowValue instanceof Date ? nowValue : new Date(nowValue)).toISOString();
-    const account = await this.queryFirst(`
-      INSERT INTO bank_accounts
-        (id, bank_name, account_holder, account_label, account_number_last4,
-         currency_code, opening_balance_minor, created_at, updated_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?::timestamptz, ?::timestamptz)
-      ON CONFLICT (id) DO NOTHING
-      RETURNING id
-    `, [id, bankName, accountHolder, accountLabel, last4, currency, opening, now, now]);
-    if (!account) throw new TypeError("Ya existe una cuenta bancaria con ese identificador");
-    if (opening > 0) {
-      await this.db.batch([
-        this.db.prepare(`INSERT INTO bank_account_movements
+    const created = await this.queryFirst(`
+      WITH inserted AS (
+        INSERT INTO bank_accounts
+          (id, bank_name, account_holder, account_label, account_number_last4,
+           currency_code, opening_balance_minor, created_at, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?::timestamptz, ?::timestamptz)
+        ON CONFLICT (id) DO NOTHING
+        RETURNING id
+      ), opening AS (
+        INSERT INTO bank_account_movements
           (id, account_id, direction, movement_type, amount_minor, currency_code, description, actor_id, created_at)
-          VALUES (?, ?, 'inflow', 'opening_balance', ?, ?, 'Saldo inicial', ?, ?::timestamptz)`)
-          .bind("bank-opening-" + id, id, opening, currency, actorId, now),
-        this.db.prepare(`INSERT INTO admin_audit_log
+        SELECT 'bank-opening-' || inserted.id, inserted.id, 'inflow', 'opening_balance',
+          ?, ?, 'Saldo inicial', ?, ?::timestamptz
+        FROM inserted WHERE ? > 0
+        RETURNING id
+      ), audit AS (
+        INSERT INTO admin_audit_log
           (id, actor_id, action, resource_type, resource_id, metadata_json, created_at)
-          VALUES (?, ?, 'bank_account.created', 'bank_account', ?, ?::jsonb, ?::timestamptz)`)
-          .bind("audit-bank-account-" + id, actorId, id, JSON.stringify({ bankName, currency, openingBalanceMinor: opening }), now),
-      ]);
-    } else {
-      await this.queryRun(`INSERT INTO admin_audit_log
-        (id, actor_id, action, resource_type, resource_id, metadata_json, created_at)
-        VALUES (?, ?, 'bank_account.created', 'bank_account', ?, ?::jsonb, ?::timestamptz)`,
-      ["audit-bank-account-" + id, actorId, id, JSON.stringify({ bankName, currency, openingBalanceMinor: 0 }), now]);
-    }
+        SELECT 'audit-bank-account-' || inserted.id, ?, 'bank_account.created', 'bank_account',
+          inserted.id, ?::jsonb, ?::timestamptz
+        FROM inserted
+        RETURNING id
+      )
+      SELECT id FROM inserted
+    `, [
+      id, bankName, accountHolder, accountLabel, last4, currency, opening, now, now,
+      opening, currency, actorId, now, opening,
+      actorId, JSON.stringify({ bankName, currency, openingBalanceMinor: opening }), now,
+    ]);
+    if (!created?.id) throw new TypeError("Ya existe una cuenta bancaria con ese identificador");
     return (await this.listAccounts()).find(item => item.id === id) ?? null;
   }
 
@@ -168,34 +172,51 @@ export class PostgresBankAccountsRepository {
         description.length < 2 || description.length > 240) {
       throw new TypeError("Los datos de la transferencia no son válidos");
     }
-    const accounts = await this.queryAll(`SELECT id, currency_code, is_active
-      FROM bank_accounts WHERE id IN (?, ?)`, [fromId, toId]);
-    const from = accounts.find(item => item.id === fromId);
-    const to = accounts.find(item => item.id === toId);
-    if (!from || !to || from.is_active !== true || to.is_active !== true) {
-      throw new TypeError("Ambas cuentas deben existir y estar activas");
-    }
-    if (from.currency_code !== to.currency_code) {
-      throw new TypeError("Las transferencias internas deben usar la misma moneda");
-    }
     const group = String(input.id ?? crypto.randomUUID());
     const nowValue = this.clock();
     const now = (nowValue instanceof Date ? nowValue : new Date(nowValue)).toISOString();
-    await this.db.batch([
-      this.db.prepare(`INSERT INTO bank_account_movements
-        (id, account_id, direction, movement_type, amount_minor, currency_code, description, transfer_group_id, actor_id, created_at)
-        VALUES (?, ?, 'outflow', 'transfer_out', ?, ?, ?, ?, ?, ?::timestamptz)`)
-        .bind("bank-transfer-out-" + group, fromId, amount, String(from.currency_code), description, group, actorId, now),
-      this.db.prepare(`INSERT INTO bank_account_movements
-        (id, account_id, direction, movement_type, amount_minor, currency_code, description, transfer_group_id, actor_id, created_at)
-        VALUES (?, ?, 'inflow', 'transfer_in', ?, ?, ?, ?, ?, ?::timestamptz)`)
-        .bind("bank-transfer-in-" + group, toId, amount, String(to.currency_code), description, group, actorId, now),
-      this.db.prepare(`INSERT INTO admin_audit_log
-        (id, actor_id, action, resource_type, resource_id, metadata_json, created_at)
-        VALUES (?, ?, 'bank_transfer.created', 'bank_transfer', ?, ?::jsonb, ?::timestamptz)`)
-        .bind("audit-bank-transfer-" + group, actorId, group, JSON.stringify({ fromAccountId: fromId, toAccountId: toId, amountMinor: amount, currency: from.currency_code }), now),
+    const result = await this.queryFirst(`
+      WITH locked AS MATERIALIZED (
+        SELECT a.id, a.currency_code, a.is_active, a.opening_balance_minor
+        FROM bank_accounts a WHERE a.id IN (?, ?) FOR UPDATE
+      ), balances AS (
+        SELECT l.id, l.currency_code, l.is_active,
+          (l.opening_balance_minor + COALESCE(SUM(
+            CASE WHEN m.direction = 'inflow' THEN m.amount_minor ELSE -m.amount_minor END
+          ),0))::bigint AS balance_minor
+        FROM locked l LEFT JOIN bank_account_movements m ON m.account_id = l.id
+        GROUP BY l.id, l.currency_code, l.is_active, l.opening_balance_minor
+      ), valid AS (
+        SELECT source.id AS from_id, target.id AS to_id, source.currency_code
+        FROM balances source JOIN balances target ON target.id = ?
+        WHERE source.id = ? AND source.is_active = true AND target.is_active = true
+          AND source.currency_code = target.currency_code AND source.balance_minor >= ?
+      ), debit AS (
+        INSERT INTO bank_account_movements
+          (id, account_id, direction, movement_type, amount_minor, currency_code, description, transfer_group_id, actor_id, created_at)
+        SELECT 'bank-transfer-out-' || ?, from_id, 'outflow', 'transfer_out', ?, currency_code, ?, ?, ?, ?::timestamptz
+        FROM valid RETURNING id
+      ), credit AS (
+        INSERT INTO bank_account_movements
+          (id, account_id, direction, movement_type, amount_minor, currency_code, description, transfer_group_id, actor_id, created_at)
+        SELECT 'bank-transfer-in-' || ?, to_id, 'inflow', 'transfer_in', ?, currency_code, ?, ?, ?, ?::timestamptz
+        FROM valid RETURNING id
+      ), audit AS (
+        INSERT INTO admin_audit_log
+          (id, actor_id, action, resource_type, resource_id, metadata_json, created_at)
+        SELECT 'audit-bank-transfer-' || ?, ?, 'bank_transfer.created', 'bank_transfer', ?,
+          ?::jsonb, ?::timestamptz FROM valid
+        RETURNING id
+      )
+      SELECT from_id, to_id, currency_code FROM valid
+    `, [
+      fromId, toId, toId, fromId, amount,
+      group, amount, description, group, actorId, now,
+      group, amount, description, group, actorId, now,
+      group, actorId, group, JSON.stringify({ fromAccountId: fromId, toAccountId: toId, amountMinor: amount }), now,
     ]);
-    return { transferGroupId: group, fromAccountId: fromId, toAccountId: toId, amountMinor: amount, currency: String(from.currency_code) };
+    if (!result) throw new TypeError("La transferencia no se pudo completar: verificá las cuentas, la moneda y el saldo disponible");
+    return { transferGroupId: group, fromAccountId: fromId, toAccountId: toId, amountMinor: amount, currency: String(result.currency_code) };
   }
 
   async queryRun(sql, values = []) {
