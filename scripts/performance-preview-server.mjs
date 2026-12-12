@@ -389,6 +389,7 @@ function isSyntheticReadOnlyAdminRequest(request, pathname) {
     pathname === "/api/admin/inventory/intelligence" ||
     pathname === "/api/admin/inventory/rotation" ||
     pathname === "/api/admin/finance/reconciliation" ||
+    pathname === "/api/admin/bank-accounts/options" ||
     pathname === "/api/admin/bank-accounts" ||
     /^\/api\/admin\/bank-accounts\/[^/]+\/transactions$/u.test(pathname) ||
     /^\/api\/admin\/suppliers\/[^/]+\/profile$/u.test(pathname) ||
@@ -452,6 +453,12 @@ function apiResponse(pathname, url) {
   }
   if (pathname === "/api/admin/security/backups") {
     return { success: true, backups: [] };
+  }
+  if (pathname === "/api/admin/bank-accounts/options") {
+    const accounts = syntheticBankAccounts
+      .filter(account => account.isActive)
+      .map(({ id, bankName, accountAlias, currency, isActive }) => ({ id, bankName, accountAlias, currency, isActive }));
+    return { success: true, accounts };
   }
   if (pathname === "/api/admin/bank-accounts") {
     return { success: true, accounts: structuredClone(syntheticBankAccounts), transactions: structuredClone(syntheticBankTransactions) };
