@@ -6,6 +6,7 @@ export const ADMIN_ROLE_DEFINITIONS = Object.freeze([
       "admin.access", "catalog.read", "catalog.write", "inventory.read", "inventory.write",
       "sales.read", "sales.write", "credits.read", "credits.write", "orders.read", "orders.write",
       "analytics.read", "settings.read", "settings.write", "procurement.read", "procurement.write",
+      "finance.read", "finance.write",
     ]),
   }),
   Object.freeze({
@@ -82,7 +83,9 @@ export function hasAdminPermission(session, permission) {
 const ROUTE_AREAS = Object.freeze([
   [/^\/api\/admin\/analytics(?:\/|$)/u, "analytics"],
   [/^\/api\/admin\/(?:public-orders|order-deliveries|deliveries)(?:\/|$)/u, "orders"],
-  [/^\/api\/admin\/(?:payments\/reconciliation|finance\/reconciliation)(?:\/|$)/u, "sales"],
+  [/^\/api\/admin\/bank-accounts(?:\/|$)/u, "finance"],
+  [/^\/api\/admin\/finance\/reconciliation(?:\/|$)/u, "finance"],
+  [/^\/api\/admin\/payments\/reconciliation(?:\/|$)/u, "sales"],
   [/^\/api\/admin\/(?:products|categories|catalog|catalog-settings|photos|product-templates)(?:\/|$)/u, "catalog"],
   [/^\/api\/admin\/(?:stock|stock-movements|inventory|inventory-reservations)(?:\/|$)/u, "inventory"],
   [/^\/api\/admin\/locations\/(?:branches|warehouses|stock|transfers)(?:\/|$)/u, "inventory"],
