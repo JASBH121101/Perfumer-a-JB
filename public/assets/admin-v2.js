@@ -4128,3 +4128,42 @@ $("#bank-transfer-form")?.addEventListener("submit",async event=>{
     form.reset();await refreshBankAccounts();message("#bank-transfer-message","Transferencia registrada en ambas cuentas.");
   }catch(error){message("#bank-transfer-message",error.message,true);}
 });
+
+
+function fillBankAccountSelect(select, currency = null) {
+  if(!select)return;
+  const current=select.value;
+  const options=bankAccountsCache.filter(account=>account.isActive&&(!currency||account.currency===currency));
+  select.innerHTML='<option value="">Seleccioná una cuenta</option>'+options.map(account=>
+    '<option value="'+escapeHtml(account.id)+'">'+escapeHtml(account.bankName)+' · '+escapeHtml(account.currency)+' · '+escapeHtml(account.accountLabel||account.accountHolder)+'</option>'
+  ).join("");
+  if(options.some(account=>account.id===current))select.value=current;
+}
+function syncPurchaseBankAccountField() {
+  const method=$("#purchase-payment-method")?.value||"cash";
+  const wrap=$("#purchase-payment-bank-wrap");const select=$("#purchase-payment-bank-account");
+  if(wrap)wrap.hidden=method!=="transfer";
+  if(method==="transfer"){fillBankAccountSelect(select);if(!bankAccountsCache.length)void refreshBankAccounts().then(()=>fillBankAccountSelect(select)).catch(()=>{});}
+  const initialMethod=$("#purchase-initial-payment-method")?.value||"cash";
+  const initialWrap=$("#purchase-initial-bank-wrap");const initialSelect=$("#purchase-initial-bank-account");
+  if(initialWrap)initialWrap.hidden=initialMethod!=="transfer";
+  if(initialMethod==="transfer"){fillBankAccountSelect(initialSelect);if(!bankAccountsCache.length)void refreshBankAccounts().then(()=>fillBankAccountSelect(initialSelect)).catch(()=>{});}
+}
+$("#purchase-payment-method")?.addEventListener("change",syncPurchaseBankAccountField);
+$("#purchase-initial-payment-method")?.addEventListener("change",syncPurchaseBankAccountField);
+for(const selector of ["#sale-initial-payment-rows","#credit-payment-rows"]){
+  $(selector)?.addEventListener("change",async event=>{
+    const sale=event.target.matches("[data-sale-payment-method]");
+    const credit=event.target.matches("[data-credit-payment-method]");
+    if(!sale&&!credit)return;
+    const row=event.target.closest("fieldset");
+    const transfer=event.target.value==="transfer";
+    const wrap=row?.querySelector(sale?"[data-sale-bank-wrap]":"[data-credit-bank-wrap]");
+    const select=row?.querySelector(sale?"[data-sale-payment-bank-account]":"[data-credit-payment-bank-account]");
+    if(wrap)wrap.hidden=!transfer;
+    if(transfer){
+      try{if(!bankAccountsCache.length)await refreshBankAccounts();fillBankAccountSelect(select);}
+      catch(error){message("#sale-message","No se pudieron cargar las cuentas bancarias: "+error.message,true);}
+    }
+  });
+}
