@@ -61,6 +61,7 @@ async function createUploadContext() {
     expires_at: "2999-01-01T00:00:00.000Z",
   });
   const writes = [];
+  const deletes = [];
   const photos = {
     async put(key, value, options) {
       writes.push({
@@ -69,8 +70,22 @@ async function createUploadContext() {
         options,
       });
     },
+    async delete(key) {
+      deletes.push(key);
+    },
   };
-  return { env: { DB: database, PHOTOS: photos }, writes };
+  return { env: { DB: database, PHOTOS: photos }, writes, deletes };
+}
+
+function photoVariantsForm() {
+  const optimized = new Uint8Array([0x52, 0x49, 0x46, 0x46, 0x04, 0x00, 0x00, 0x00, 0x57, 0x45, 0x42, 0x50]);
+  const original = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46]);
+  const transparent = new Uint8Array([0x52, 0x49, 0x46, 0x46, 0x04, 0x00, 0x00, 0x00, 0x57, 0x45, 0x42, 0x50]);
+  const form = new FormData();
+  form.append("file", new Blob([optimized], { type: "image/webp" }), "perfume.webp");
+  form.append("original", new Blob([original], { type: "image/jpeg" }), "perfume-original.jpg");
+  form.append("transparent", new Blob([transparent], { type: "image/webp" }), "perfume-transparent.webp");
+  return { form, optimized, original, transparent };
 }
 
 function photoForm(bytes, type, name = "product-photo") {
@@ -103,6 +118,52 @@ test("authenticated photo upload stores bytes using the detected MIME type", asy
   const payload = await response.json();
   assert.equal(payload.image.contentType, "image/jpeg");
   assert.equal(payload.image.size, jpeg.byteLength);
+});
+
+
+test("authenticated upload stores optimized, original and approved transparent variants as separate R2 objects", async () => {
+  const { env, writes } = await createUploadContext();
+  const variants = photoVariantsForm();
+  const response = await worker.fetch(uploadRequest(variants.form), env);
+
+  assert.equal(response.status, 201, JSON.stringify(await response.clone().json()));
+  const payload = await response.json();
+  const id = payload.image.key.match(/^products\/([0-9a-f-]{36})\.webp$/u)?.[1];
+  assert.ok(id, "the optimized image must receive a stable product photo identifier");
+  assert.equal(payload.image.originalKey, "products/" + id + ".original.jpg");
+  assert.equal(payload.image.transparentKey, "products/" + id + ".transparent.webp");
+  assert.equal(payload.image.originalPath, "/media/" + payload.image.originalKey);
+  assert.equal(payload.image.transparentPath, "/media/" + payload.image.transparentKey);
+  assert.equal(writes.length, 3);
+
+  const byKey = new Map(writes.map(write => [write.key, write]));
+  assert.deepEqual(byKey.get(payload.image.key).bytes, variants.optimized);
+  assert.equal(byKey.get(payload.image.key).options.customMetadata.variant, "optimized");
+  assert.deepEqual(byKey.get(payload.image.originalKey).bytes, variants.original);
+  assert.equal(byKey.get(payload.image.originalKey).options.httpMetadata.contentType, "image/jpeg");
+  assert.equal(byKey.get(payload.image.originalKey).options.customMetadata.variant, "original");
+  assert.deepEqual(byKey.get(payload.image.transparentKey).bytes, variants.transparent);
+  assert.equal(byKey.get(payload.image.transparentKey).options.httpMetadata.contentType, "image/webp");
+  assert.equal(byKey.get(payload.image.transparentKey).options.customMetadata.variant, "transparent");
+});
+
+test("photo deletion removes the optimized image and its matching original and transparent variants", async () => {
+  const { env, deletes } = await createUploadContext();
+  const variants = photoVariantsForm();
+  const upload = await worker.fetch(uploadRequest(variants.form), env);
+  assert.equal(upload.status, 201, JSON.stringify(await upload.clone().json()));
+  const { image } = await upload.json();
+
+  const deleteUrl = new URL(origin + "/api/admin/photos/" + encodeURIComponent(image.key));
+  deleteUrl.searchParams.set("originalKey", image.originalKey);
+  deleteUrl.searchParams.set("transparentKey", image.transparentKey);
+  const response = await worker.fetch(new Request(deleteUrl, {
+    method: "DELETE",
+    headers: { Origin: origin, Authorization: "Bearer " + sessionToken },
+  }), env);
+
+  assert.equal(response.status, 200, JSON.stringify(await response.clone().json()));
+  assert.deepEqual([...deletes].sort(), [image.key, image.originalKey, image.transparentKey].sort());
 });
 
 test("authenticated photo upload rejects MIME spoofing before any R2 write", async () => {
