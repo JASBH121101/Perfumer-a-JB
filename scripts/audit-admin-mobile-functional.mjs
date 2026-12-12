@@ -610,6 +610,11 @@ try{
   await salePaymentRows.locator("[data-sale-payment-amount]").nth(1).fill("100");
   await salePaymentRows.locator("[data-sale-payment-method]").nth(1).selectOption("transfer");
   await salePaymentRows.locator("[data-sale-payment-currency]").nth(1).selectOption("NIO");
+  await page.waitForFunction(() => {
+    const account = document.querySelector("#sale-initial-payment-rows [data-sale-bank-account]");
+    return Boolean(account?.querySelector('option[value="qa-bank-account-nio"]'));
+  });
+  await salePaymentRows.locator("[data-sale-bank-account]").nth(0).selectOption("qa-bank-account-nio");
   const transferBankAccount=salePaymentRows.locator("[data-sale-bank-account]");
   await transferBankAccount.waitFor({state:"visible"});
   await page.waitForFunction(()=>[...document.querySelectorAll("[data-sale-bank-account]")]
