@@ -68,6 +68,8 @@ import {
 } from "./catalog-options.js?v=20261208-product-template-schema-v1";
 import { buildInventoryKpiGroups, buildInventoryTypeBreakdown, buildInventoryAudienceBreakdown, buildInventoryCapitalByType, buildInventoryStockAlerts, getProductUnitEconomics } from "./inventory-metrics.js?v=20261212-inventory-current-value-v1";
 import { readAdminSessionToken, saveAdminSessionToken, clearAdminSessionToken, isAdminSessionRemembered, setAdminSessionRememberedPreference, switchAdminSessionPersistence } from "./admin-session.js?v=20261122-remember-me-v2";
+import { initAdminPasskeyUi } from "./admin-passkeys.js?v=20261212-webauthn-v1";
+import { startAdminIdleMonitor } from "./admin-inactivity.js?v=20261212-idle-session-v1";
 import { bindDayFirstDateInput, setDayFirstDateInputValue, readDayFirstDateInputValue, setDayFirstDateMinimum, formatFinanceEventDate } from "./admin-date-format.js?v=20261204-date-segments-v1";
 document.querySelectorAll('[data-date-format="dmy"]').forEach(bindDayFirstDateInput);
 const $ = selector => document.querySelector(selector);
@@ -76,7 +78,8 @@ const API_ROOT = apiBaseUrl
   ? new URL(apiBaseUrl.endsWith("/") ? apiBaseUrl : apiBaseUrl + "/")
   : new URL("../api/", import.meta.url);
 const API_NOT_CONFIGURED = !apiBaseUrl;
-const API_SETUP_MESSAGE = "La API segura de Neon/R2 no está configurada para este entorno. No ingresés tu contraseña hasta que el servicio de API esté conectado."
+const API_SETUP_MESSAGE = "La API segura de Neon/R2 no está configurada para este entorno. No ingresés tu contraseña hasta que el servicio de API esté conectado.";
+let adminIdleMonitorStop = null;
 const templateFields = {
   perfumes: [
     ["classification","Clasificación comercial","select",["Original","Inspiración","Genérico"]],
@@ -208,9 +211,41 @@ function renderRememberControls() {
   if (loginControl) loginControl.checked = enabled;
   if (settingsControl) settingsControl.checked = enabled;
 }
-function showDashboard() { $("#setup-panel").hidden=true; $("#login-panel").hidden=true; $("#dashboard").hidden=false; renderRememberControls(); $("#dashboard").dispatchEvent(new CustomEvent("jb:admin-session-ready")); }
-function showLogin() { $("#setup-panel").hidden=true; $("#login-panel").hidden=false; $("#dashboard").hidden=true; renderRememberControls(); }
-function showSetup() { $("#setup-panel").hidden=false; $("#login-panel").hidden=true; $("#dashboard").hidden=true; }
+function stopAdminIdleMonitor() {
+  adminIdleMonitorStop?.();
+  adminIdleMonitorStop = null;
+}
+function showDashboard() {
+  $("#setup-panel").hidden=true;
+  $("#login-panel").hidden=true;
+  $("#dashboard").hidden=false;
+  renderRememberControls();
+  stopAdminIdleMonitor();
+  adminIdleMonitorStop = startAdminIdleMonitor({
+    api,
+    resetOnStart: true,
+    onTimeout: async () => {
+      try { await api("/api/auth/logout", { method:"POST", body:"{}" }); } catch {}
+      clearAdminSessionToken();
+      showLogin();
+      message("#login-message", "La sesión se cerró después de 10 minutos sin actividad. Iniciá sesión nuevamente.", true);
+    },
+  });
+  $("#dashboard").dispatchEvent(new CustomEvent("jb:admin-session-ready"));
+}
+function showLogin() {
+  stopAdminIdleMonitor();
+  $("#setup-panel").hidden=true;
+  $("#login-panel").hidden=false;
+  $("#dashboard").hidden=true;
+  renderRememberControls();
+}
+function showSetup() {
+  stopAdminIdleMonitor();
+  $("#setup-panel").hidden=false;
+  $("#login-panel").hidden=true;
+  $("#dashboard").hidden=true;
+}
 async function checkSetup() {
   const result = await api("/api/auth/setup-status");
   if (result.setupRequired) showSetup();
@@ -4037,5 +4072,14 @@ $("#category-form").addEventListener("submit",async event=>{
   const departmentId=$("#category-department")?.value||null;
   try{await api("/api/admin/categories",{method:"POST",body:JSON.stringify({name,templateId,departmentId})});input.value="";await refresh();message("#admin-message","Categoría creada con su departamento y plantilla.");}
   catch(error){message("#admin-message",error.message,true);}
+});
+initAdminPasskeyUi({
+  api,
+  onAuthenticated: async () => {
+    const passwordInput = $("#login-form input[name='password']");
+    if (passwordInput) passwordInput.value = "";
+    showDashboard();
+    await refresh();
+  },
 });
 verifySession();
