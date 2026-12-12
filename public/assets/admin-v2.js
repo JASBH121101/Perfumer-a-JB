@@ -2708,8 +2708,8 @@ function initializeOperatingExpenses() {
     const submit=form.querySelector('[type="submit"]'),values=new FormData(form);
     const payload={
       description:values.get("description"),category:values.get("category"),currency:values.get("currency"),
-      paymentMethod:values.get("paymentMethod")||"other",amount:values.get("amount"),
-      expenseDate:readDayFirstDateInputValue(dateInput),notes:values.get("notes")
+      paymentMethod:values.get("paymentMethod")||"other",bankAccountId:values.get("bankAccountId")||null,
+      amount:values.get("amount"),expenseDate:readDayFirstDateInputValue(dateInput),notes:values.get("notes")
     };
     submit.disabled=true;
     message("#operating-expense-message","Guardando gasto…");
