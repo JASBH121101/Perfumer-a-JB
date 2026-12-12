@@ -255,12 +255,13 @@ export async function saveCreditPayments(payments) {
   if (baseTotalMinor !== null && !Number.isSafeInteger(baseTotalMinor)) {
     throw new TypeError("The base-currency payment total is outside the supported range");
   }
-  const paymentRows = normalized.map(() => "(?, ?, ?, 'installment', ?, ?, ?, ?, ?, ?, ?, ?)").join(", ");
+  const paymentRows = normalized.map(() => "(?, ?, ?, 'installment', ?, ?, ?, ?, ?, ?, ?, ?, ?)").join(", ");
   const values = normalized.flatMap(payment => [
     payment.id, payment.amountMinor, payment.method, payment.paidAt, payment.createdAt,
     payment.tenderCurrency, payment.tenderAmountMinor, String(payment.exchangeRateToOrder),
     payment.baseCurrency, payment.baseAmountMinor,
     payment.exchangeRateToBase == null ? null : String(payment.exchangeRateToBase),
+    payment.bankAccountId ?? null,
   ]);
   const results = await this.db.batch([this.db.prepare(`
     WITH updated AS (
@@ -273,16 +274,16 @@ export async function saveCreditPayments(payments) {
     ),
     payment_rows (id, amount_minor, payment_method, payment_kind, paid_at, created_at,
       tender_currency_code, tender_amount_minor, exchange_rate_to_order,
-      base_currency_code, base_amount_minor, exchange_rate_to_base) AS (
+      base_currency_code, base_amount_minor, exchange_rate_to_base, bank_account_id) AS (
       VALUES ${paymentRows}
     )
     INSERT INTO sales_order_payments
       (id, order_id, amount_minor, payment_method, payment_kind, paid_at, created_at,
        tender_currency_code, tender_amount_minor, exchange_rate_to_order,
-       base_currency_code, base_amount_minor, exchange_rate_to_base)
+       base_currency_code, base_amount_minor, exchange_rate_to_base, bank_account_id)
     SELECT p.id, updated.id, p.amount_minor, p.payment_method, p.payment_kind, p.paid_at, p.created_at,
       p.tender_currency_code, p.tender_amount_minor, p.exchange_rate_to_order,
-      p.base_currency_code, p.base_amount_minor, p.exchange_rate_to_base
+      p.base_currency_code, p.base_amount_minor, p.exchange_rate_to_base, p.bank_account_id
     FROM payment_rows p CROSS JOIN updated
     RETURNING id
   `).bind(totalMinor, totalMinor, baseCurrency, baseTotalMinor, baseTotalMinor,
