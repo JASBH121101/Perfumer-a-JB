@@ -1061,10 +1061,13 @@ function initializeProcurement() {
       purchasedAt:readDayFirstDateInputValue($("#purchase-date")),invoiceNumber:$("#purchase-invoice").value,
       items:purchaseCart.map(item=>({productId:item.productId,quantity:item.quantity,unitCost:item.unitCost})),
       discount:Number($("#purchase-discount").value||0),initialPayment:Number($("#purchase-initial-payment").value||0),
-      paymentMethod:$("#purchase-initial-payment-method").value,dueDate:readDayFirstDateInputValue($("#purchase-due-date")),
+      paymentMethod:$("#purchase-initial-payment-method").value,
+      bankAccountId:$("#purchase-initial-payment-method").value==="transfer"?$("#purchase-initial-bank-account")?.value||"":null,
+      dueDate:readDayFirstDateInputValue($("#purchase-due-date")),
       notes:$("#purchase-notes").value
     };
     try{
+      if(payload.paymentMethod==="transfer"&&payload.initialPayment>0&&!payload.bankAccountId)throw new Error("Seleccioná la cuenta bancaria del primer pago.");
       const result=await api("/api/admin/purchases",{method:"POST",body:JSON.stringify(payload)});
       if(!result.success||!result.purchase)throw new Error("La API no confirmó la compra.");
       purchaseCart=[];purchaseForm.reset();$("#purchase-quantity").value="1";
@@ -3186,6 +3189,7 @@ function collectSaleInitialPayments() {
         amount: Number(amount),
         currency: row.querySelector("[data-sale-payment-currency]")?.value || data.settings?.primaryCurrency || "NIO",
         paymentMethod: row.querySelector("[data-sale-payment-method]")?.value || "cash",
+        bankAccountId: row.querySelector("[data-sale-payment-bank-account]")?.value || null,
       };
     }).filter(Boolean);
 }
@@ -3315,6 +3319,7 @@ function collectCreditPaymentLines() {
         amount: Number(amount),
         currency: row.querySelector("[data-credit-payment-currency]")?.value || data.settings?.primaryCurrency || "NIO",
         paymentMethod: row.querySelector("[data-credit-payment-method]")?.value || "cash",
+        bankAccountId: row.querySelector("[data-credit-payment-bank-account]")?.value || null,
       };
     }).filter(Boolean);
 }
