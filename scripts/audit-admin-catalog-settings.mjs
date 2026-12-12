@@ -332,8 +332,33 @@ try {
   await page.locator("#purchase-payment-dialog #purchase-payment-method").selectOption("transfer");
   await page.waitForFunction(() => Boolean(document.querySelector("#purchase-payment-bank-account option[value=\"qa-bank-account-usd\"]")));
   await page.locator("#purchase-payment-bank-account").selectOption("qa-bank-account-usd");
+  const paymentFormState = await page.locator("#purchase-payment-form").evaluate(form => ({
+    valid: form.checkValidity(),
+    invalidFields: [...form.elements]
+      .filter(field => field.willValidate && !field.checkValidity())
+      .map(field => ({ id: field.id, name: field.name, value: field.value, message: field.validationMessage })),
+    bankAccountId: form.querySelector("#purchase-payment-bank-account")?.value || null,
+  }));
+  assert.equal(paymentFormState.valid, true, "Supplier transfer form must be valid: " + JSON.stringify(paymentFormState));
+  assert.equal(paymentFormState.bankAccountId, "qa-bank-account-usd", "Supplier transfer must retain the selected USD bank account");
+  const paymentResponsePromise = page.waitForResponse(response => {
+    const url = new URL(response.url());
+    return url.pathname === "/api/admin/purchases/" + encodeURIComponent(reservation.id) + "/payments" &&
+      response.request().method() === "POST";
+  }, { timeout: 15000 }).catch(() => null);
   await page.locator('#purchase-payment-form button[type="submit"]').click();
-  await page.locator("#purchase-payment-dialog").waitFor({ state: "hidden" });
+  const paymentResponse = await paymentResponsePromise;
+  if (paymentResponse) {
+    const paymentResponseBody = await paymentResponse.json().catch(() => ({}));
+    assert.equal(paymentResponse.status(), 201,
+      "Supplier transfer API response failed: HTTP " + paymentResponse.status() + " " +
+      JSON.stringify(paymentResponseBody) + " · UI: " + await page.locator("#purchase-payment-message").innerText());
+  } else {
+    const uiMessage = await page.locator("#purchase-payment-message").innerText().catch(() => "");
+    throw new Error("Supplier transfer form did not send its payment request. UI: " + uiMessage +
+      " · Form: " + JSON.stringify(paymentFormState));
+  }
+  await page.locator("#purchase-payment-dialog").waitFor({ state: "hidden", timeout: 10000 });
   await page.waitForFunction(async purchaseId => {
     const response = await fetch("/api/admin/purchases?pendingOnly=true&limit=200", {
       headers: { Authorization: "Bearer synthetic-qa-session" },
