@@ -16,7 +16,7 @@ body[data-storefront-template][data-storefront-campaign] .maison-header{
   border-bottom:1px solid rgba(168,137,58,.55);background:rgba(17,17,20,.94);color:#F3EEE9;
   box-shadow:0 12px 32px rgba(0,0,0,.16);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);
 }
-.maison-header-brand{display:inline-flex;align-items:center;gap:12px;min-width:0;color:#F3EEE9;text-decoration:none}
+.maison-header-brand{display:inline-flex;align-self:center;justify-self:start;width:max-content;max-width:100%;align-items:center;gap:12px;min-width:0;color:#F3EEE9;text-decoration:none}
 .maison-header-brand>img{display:block;width:42px;height:42px;flex:0 0 auto;object-fit:contain}
 .maison-header-wordmark{display:grid;gap:3px;min-width:0}
 .maison-header-wordmark strong{color:#D4AF37;font-family:var(--serif);font-size:clamp(16px,1.35vw,20px);font-weight:600;letter-spacing:.16em;line-height:1.1;white-space:nowrap}
