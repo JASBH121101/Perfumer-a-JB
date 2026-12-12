@@ -14,14 +14,14 @@ const [css, storefrontHtml, storeScript, productDetailPageScript, adminHtml, wor
 
 test("Final storefront fixes are loaded through versioned assets", () => {
   assert.match(storefrontHtml, /styles\.css\?v=\d{8}-[a-z0-9-]+/u);
-  assert.match(storefrontHtml, /store\.js\?v=20261211-keyboard-viewport-v1/u);
-  assert.match(storefrontHtml, /maison-jb-dark-luxury\.css\?v=20261211-availability-filter-compact-v1/u);
+  assert.match(storefrontHtml, /store\.js\?v=20261212-maison-jb-phase2-carousel-v1/u);
+  assert.match(storefrontHtml, /maison-jb-dark-luxury\.css\?v=20261212-phase2-accessibility-polish-v2/u);
   assert.match(storefrontHtml, /storefront-modal-scroll-lock\.css\?v=20261211-keyboard-viewport-v1/u);
 });
 
 test("Final Admin stylesheet and PWA shell versions are aligned", () => {
   assert.match(adminHtml, /styles\.css\?v=\d{8}-[a-z0-9-]+/u);
-  assert.match(worker, /perfumeria-jb-admin-shell-v84/u);
+  assert.match(worker, /perfumeria-jb-admin-shell-v85/u);
   assert.match(worker, /"\/assets\/admin-mobile-pwa\.css"/u);
 });
 
@@ -87,7 +87,7 @@ test("Uniform product cards do not clip product names, inspiration labels or des
 
 
 test("Hybrid payment forms load the refreshed Admin assets and PWA shell", () => {
-  assert.ok(adminHtml.includes("admin-mobile-pwa.css?v=20261211-dark-luxury-compact-v1"));
-  assert.ok(adminHtml.includes("admin-v2.js?v=20261212-bank-accounts-block2-v1"));
-  assert.match(worker, /perfumeria-jb-admin-shell-v84/u);
+  assert.ok(adminHtml.includes("admin-mobile-pwa.css?v=20261212-product-image-review-v1"));
+  assert.ok(adminHtml.includes("admin-v2.js?v=20261212-product-image-review-v1"));
+  assert.match(worker, /perfumeria-jb-admin-shell-v85/u);
 });

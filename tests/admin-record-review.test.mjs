@@ -40,7 +40,7 @@ test("credit installment review shows account balance and payment breakdown befo
 });
 
 test("both operations use the shared escaped Admin review dialog",()=>{
-  assert.match(source,/function confirmAdminRecordReview\(title, rows\)/u);
+  assert.match(source,/function confirmAdminRecordReview\(title, rows, extraContent = ""\)/u);
   assert.match(source,/escapeHtml\(label\)/u);
   assert.match(source,/escapeHtml\(value/u);
 });

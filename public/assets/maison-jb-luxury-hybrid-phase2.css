@@ -1,0 +1,48 @@
+/* MAISON JB — Luxury Hybrid / Phase 2 */
+.maison-hero-static{display:grid;place-items:center;width:100%;min-height:inherit}
+#inicio[data-hero-mode="carousel"]{display:block;min-height:0;padding:0;background:#111114}
+.maison-hero-carousel{position:relative;display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);align-items:stretch;isolation:isolate;min-height:clamp(500px,58vw,700px);overflow:hidden;border-block:1px solid rgba(168,137,58,.35);background:radial-gradient(ellipse at 68% 42%,rgba(90,13,28,.58),transparent 42%),linear-gradient(112deg,#111114 0%,#1E1E1E 55%,#30242A 100%);color:#F3EEE9}
+.maison-hero-carousel[hidden]{display:none}
+.maison-hero-slide{display:contents}
+.maison-hero-slide[hidden]{display:none}
+.maison-hero-slide__media{position:relative;display:grid;place-items:center;min-width:0;min-height:0;padding:clamp(24px,5vw,72px);background:radial-gradient(ellipse at 50% 56%,rgba(168,137,58,.12),transparent 48%)}
+.maison-hero-slide__media::after{position:absolute;inset:12% 8%;z-index:-1;border:1px solid rgba(168,137,58,.16);content:"";pointer-events:none}
+.maison-hero-slide__image{display:block;width:100%;height:100%;max-height:clamp(380px,48vw,600px);object-fit:contain;object-position:center;filter:drop-shadow(0 28px 32px rgba(0,0,0,.42))}
+.maison-hero-slide__copy{align-self:center;max-width:600px;padding:clamp(32px,6vw,96px) clamp(26px,5.4vw,84px) clamp(92px,9vw,126px) clamp(20px,2vw,34px)}
+.maison-hero-slide__eyebrow{margin:0 0 18px;color:#D4AF37;font-size:11px;font-weight:750;letter-spacing:.24em;text-transform:uppercase}
+.maison-hero-slide__title{margin:0;color:#F3EEE9;font-family:"Bodoni MT","Didot","Times New Roman",Georgia,serif;font-size:clamp(38px,5.3vw,72px);font-weight:500;letter-spacing:-.035em;line-height:1.02}
+.maison-hero-slide__brand{margin:18px 0 0;color:#D5C9CC;font-size:13px;font-weight:650;letter-spacing:.12em;text-transform:uppercase}
+.maison-hero-slide__description{max-width:440px;margin:22px 0 0;color:#BDB2B7;font-size:15px;line-height:1.75}
+.maison-hero-slide__cta{display:inline-flex;align-items:center;justify-content:center;min-height:48px;margin-top:30px;padding:0 24px;border:1px solid #D4AF37;background:#D4AF37;color:#111114;font-size:12px;font-weight:800;letter-spacing:.1em;text-decoration:none;text-transform:uppercase;transition:background .18s ease,color .18s ease,border-color .18s ease}
+.maison-hero-slide__cta:hover,.maison-hero-slide__cta:focus-visible{border-color:#E6C96F;background:#E6C96F;color:#111114}
+.maison-hero-carousel__controls{position:absolute;inset-inline-end:clamp(22px,5vw,72px);inset-block-end:30px;display:flex;align-items:center;gap:12px}
+.maison-hero-carousel__arrow{display:grid;place-items:center;width:40px;height:40px;border:1px solid rgba(212,175,55,.56);background:rgba(17,17,20,.62);color:#D4AF37;font-size:20px;cursor:pointer}
+.maison-hero-carousel__arrow:disabled{opacity:.35;cursor:not-allowed}
+.maison-hero-carousel__dots{display:flex;align-items:center;gap:8px;margin-inline:6px}
+.maison-hero-carousel__dot{width:8px;height:8px;padding:0;border:1px solid #A8893A;border-radius:50%;background:transparent;cursor:pointer}
+.maison-hero-carousel__dot[aria-current="true"]{width:24px;border-radius:10px;background:#D4AF37}
+.maison-hero-carousel :focus-visible{outline:2px solid #D4AF37;outline-offset:4px}
+.maison-hero-slide__media .maison-hero-slide__image{background:transparent}
+body[data-storefront-template][data-storefront-campaign] .product-image-frame{background:radial-gradient(ellipse at 50% 42%,rgba(90,13,28,.26),transparent 66%),linear-gradient(145deg,#1E1E1E,#111114)}
+body[data-storefront-template][data-storefront-campaign] .product-visual{background:#111114}
+.hero-carousel-settings{padding:16px;border:1px solid rgba(168,137,58,.35);background:rgba(48,36,42,.18)}
+.hero-carousel-settings>small{display:block;line-height:1.55}
+@media(max-width:760px){
+  .maison-hero-carousel{grid-template-columns:1fr;min-height:0}
+  .maison-hero-slide__media{min-height:clamp(250px,76vw,390px);padding:24px 26px 6px}
+  .maison-hero-slide__image{max-height:clamp(240px,70vw,360px)}
+  .maison-hero-slide__copy{max-width:none;padding:18px 26px 94px}
+  .maison-hero-slide__eyebrow{margin-bottom:12px;font-size:10px}
+  .maison-hero-slide__title{font-size:clamp(36px,10vw,54px)}
+  .maison-hero-slide__description{margin-top:14px;font-size:14px}
+  .maison-hero-slide__cta{min-height:46px;margin-top:20px}
+  .maison-hero-carousel__controls{inset-inline-end:24px;inset-block-end:24px}
+}
+@media(max-width:420px){
+  .maison-hero-slide__media{min-height:250px}
+  .maison-hero-slide__copy{padding-inline:20px}
+  .maison-hero-carousel__arrow{width:38px;height:38px}
+}
+@media(prefers-reduced-motion:reduce){
+  .maison-hero-slide__cta,.maison-hero-carousel__arrow,.maison-hero-carousel__dot{transition:none}
+}

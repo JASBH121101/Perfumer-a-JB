@@ -183,8 +183,8 @@ test("active seasonal campaigns use the PDF campaign copy and a full storefront 
 test("storefront and Admin point to refreshed accessible CSS and JS assets", () => {
   const admin = readFileSync(new URL("../public/admin/index.html", import.meta.url), "utf8");
   assert.ok(html.includes("styles.css?v=20261210-maison-jb-cache-fix-v3"));
-  assert.ok(html.includes("store.js?v=20261211-keyboard-viewport-v1"));
-  assert.ok(html.includes("maison-jb-dark-luxury.css?v=20261211-availability-filter-compact-v1"));
+  assert.ok(html.includes("store.js?v=20261212-maison-jb-phase2-carousel-v1"));
+  assert.ok(html.includes("maison-jb-dark-luxury.css?v=20261212-phase2-accessibility-polish-v2"));
   assert.ok(html.includes("shopify-catalog.css?v=20261205-audience-recommendations-v1"));
   assert.match(admin, /styles\.css\?v=\d{8}-[a-z0-9-]+/u);
   assert.match(html, /catalog-sharing\.css\?v=\d{8}-[a-z0-9-]+/u);
@@ -366,7 +366,7 @@ test("public catalogue has a centered generic heading and a default-all availabi
   assert.match(store, /state\.availability = \["available", "on_order", "out_of_stock"\]/u);
   assert.match(worker, /availability: url\.searchParams\.get\("availability"\) \|\| ""/u);
   assert.ok(html.includes("styles.css?v=20261210-maison-jb-cache-fix-v3"));
-  assert.ok(html.includes("store.js?v=20261211-keyboard-viewport-v1"));
+  assert.ok(html.includes("store.js?v=20261212-maison-jb-phase2-carousel-v1"));
 });
 
 
@@ -457,8 +457,19 @@ test("catalogue renders curated collections separately and does not repeat categ
   assert.match(store, /function renderCollectionNavigation\(collections\)/u);
 });
 
+test("MAISON JB catalog filter group, search and category controls meet accessible naming and contrast hooks", () => {
+  assert.ok(html.includes('class="catalog-filter-groups" role="group" aria-label="Filtros del catálogo"'));
+  assert.ok(darkLuxuryCss.includes("background:#A8893A;\n  color:#111114;"));
+  assert.ok(darkLuxuryCss.includes("#search::placeholder"));
+  assert.ok(darkLuxuryCss.includes("color:#1E1E1E;"));
+  assert.ok(darkLuxuryCss.includes(".catalog-tools #category-filter"));
+  assert.ok(darkLuxuryCss.includes("border-color:#A8893A;"));
+  assert.ok(darkLuxuryCss.includes(".availability-filter-label"));
+  assert.ok(darkLuxuryCss.includes("font-size:12px;"));
+});
+
 test("MAISON JB catalog controls use the permanent Dark Luxury palette", () => {
-  assert.ok(html.includes("maison-jb-dark-luxury.css?v=20261211-availability-filter-compact-v1"));
+  assert.ok(html.includes("maison-jb-dark-luxury.css?v=20261212-phase2-accessibility-polish-v2"));
   assert.ok(darkLuxuryCss.includes("body[data-storefront-template][data-storefront-campaign] .catalog-filter-chip{"));
   assert.ok(darkLuxuryCss.includes("background:#1E1E1E;"));
   assert.ok(darkLuxuryCss.includes("body[data-storefront-template][data-storefront-campaign] .catalog-filter-chip.is-active,"));
@@ -583,4 +594,47 @@ test("availability filter is compact, flush-aligned and does not retain a touch 
   assert.match(compact, /flex:1 1 0%;[\s\S]*?width:0;[\s\S]*?min-width:0/u);
   assert.match(compact, /padding:2px 7px;[\s\S]*?gap:6px/u);
   assert.match(compact, /@media\(hover:none\) and \(pointer:coarse\)[\s\S]*?:focus-visible\{[\s\S]*?outline:none!important;[\s\S]*?box-shadow:none!important/u);
+});
+
+
+test("MAISON JB hero carousel has a static fallback, phase-specific responsive presentation and accessible manual controls", () => {
+  assert.ok(html.includes("maison-jb-luxury-hybrid-phase2.css?v=20261212-hero-carousel-photo-stage-v1"));
+  assert.match(html, /data-hero-static/u);
+  assert.match(html, /data-hero-carousel[^>]*hidden/u);
+  assert.match(store, /function renderMaisonHeroCarousel\(settings = \{\}, products = \[\]\)/u);
+  assert.match(store, /data-hero-previous/u);
+  assert.match(store, /data-hero-next/u);
+  assert.match(store, /data-hero-dot/u);
+  assert.match(store, /slide\.inert=!active/u);
+  assert.match(store, /carousel\.onclick=event/u);
+  assert.match(store, /staticContent\.hidden=false/u);
+  assert.ok(store.includes('settings.heroCarousel&&typeof settings.heroCarousel==="object"'));
+  assert.match(store, /data\.heroProducts \|\| \[\]/u);
+});
+
+test("public catalogue and hero prefer an approved transparent product image with original fallback", () => {
+  assert.match(store, /image\?\.transparentPath \|\| image\?\.path/u);
+  assert.match(store, /map\(publicImageUrl\)\.find\(Boolean\)/u);
+  assert.match(store, /if\(!slidesData\.length\)[\s\S]*?staticContent\.hidden=false/u);
+});
+
+test("Admin exposes the carousel toggle and product add/remove operations without deleting catalog records", () => {
+  assert.match(adminHtml, /id="storefront-hero-carousel-enabled"/u);
+  assert.match(adminHtml, /id="hero-carousel-selection-summary"/u);
+  assert.ok(adminJs.includes("data-hero-carousel="));
+  assert.match(adminJs, /async function saveHeroProductSelection\(productId, action\)/u);
+  assert.match(adminJs, /heroProductIds\.length>=8/u);
+  assert.match(adminJs, /Perfume retirado del carrusel\. La ficha y sus fotografías se conservaron/u);
+  assert.match(adminJs, /heroCarouselEnabled:typeof overrides\.heroCarouselEnabled/u);
+});
+
+test("new product photo uploads preserve source and send only an explicitly approved transparent derivative", () => {
+  assert.match(adminJs, /form\.append\("original", file, file\.name\)/u);
+  assert.match(adminJs, /if\(item\.useTransparentBackground&&item\.transparentFile\)[\s\S]*?form\.append\("transparent"/u);
+  assert.match(adminJs, /item\.useTransparentBackground=!item\.useTransparentBackground/u);
+  assert.match(worker, /originalKey \? \{ originalKey, originalPath/u);
+  assert.match(worker, /transparentKey \? \{ transparentKey, transparentPath/u);
+  assert.match(adminHtml, /no es segmentación con IA/u);
+  assert.match(adminHtml, /vidrio transparente, líquidos, reflejos/u);
+  assert.match(adminHtml, /Ante cualquier duda, conservá el original/u);
 });

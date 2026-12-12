@@ -20,6 +20,19 @@ import {
 } from "../engines/site-engine.mjs";
 import { createCatalogProcurementOperations } from "./catalog-application-procurement.mjs";
 
+function projectHeroProducts({ ids, products, categories, fieldDefinitions, photosEnabled, locale, productTemplates }) {
+  const byId = new Map((products || []).map(product => [String(product.id), product]));
+  return (Array.isArray(ids) ? ids : []).map(id => byId.get(String(id))).filter(Boolean).map(product => {
+    const projected = getPublicProductDetail({
+      products: [product], categories, fieldDefinitions,
+      slug: product.slug || String(product.id), photosEnabled, locale, productTemplates,
+    });
+    if (!projected) return null;
+    const { contacts: _contacts, ...publicProduct } = projected;
+    return publicProduct;
+  }).filter(Boolean);
+}
+
 export class PurchaseStateConflictError extends Error {
   constructor(message = "La compra ya fue recibida o ya no está reservada; no se modificó el inventario.") {
     super(message);
@@ -919,6 +932,15 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
           locale,
           productTemplates,
         })).filter(Boolean).map(({ contacts: _contacts, ...product }) => product);
+        const storefront = resolvePublicStorefrontSettings(settings.storefront, currentTime);
+        let heroProducts = [];
+        if (storefront.heroCarousel.enabled && typeof repository.getPublicProductsByIds === "function") {
+          const selectedProducts = await repository.getPublicProductsByIds(storefront.heroCarousel.productIds);
+          heroProducts = projectHeroProducts({
+            ids: storefront.heroCarousel.productIds, products: selectedProducts,
+            categories, fieldDefinitions, photosEnabled: settings.photosEnabled, locale, productTemplates,
+          });
+        }
         const contactProjection = buildPublicCatalog({
           products: [],
           categories: [],
@@ -951,7 +973,8 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
           selectedCollection: requestedCollection,
           contacts: contactProjection.contacts,
           photosEnabled: Boolean(settings.photosEnabled),
-          storefront: resolvePublicStorefrontSettings(settings.storefront, currentTime),
+          storefront,
+          heroProducts,
         };
       }
 
@@ -978,6 +1001,13 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
         if (requestedCollection.startsWith("curated:") && (!curatedProductIds || !curatedProductIds.has(String(product.id)))) return false;
         return true;
       });
+      const storefront = resolvePublicStorefrontSettings(settings.storefront, currentTime);
+      const heroProducts = storefront.heroCarousel.enabled
+        ? projectHeroProducts({
+          ids: storefront.heroCarousel.productIds, products: filteredProducts,
+          categories, fieldDefinitions, photosEnabled: settings.photosEnabled, locale, productTemplates,
+        })
+        : [];
       const catalog = buildPublicCatalog({
         products: filteredProducts,
         categories,
@@ -998,7 +1028,8 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
           ...(resolvePublicStorefrontSettings(settings.storefront, currentTime).curatedCollections ?? []),
         ],
         selectedCollection: requestedCollection,
-        storefront: resolvePublicStorefrontSettings(settings.storefront, currentTime),
+        storefront,
+        heroProducts,
       };
     },
 

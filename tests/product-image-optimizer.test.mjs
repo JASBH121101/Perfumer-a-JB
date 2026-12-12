@@ -135,6 +135,7 @@ test("admin upload uses the optimizer before sending the image to R2", async () 
   const source = readFileSync(new URL("../public/assets/admin-v2.js", import.meta.url), "utf8");
   assert.equal(source.includes('import { optimizeProductImage } from "./product-image-optimizer.js";'), false);
   assert.ok(source.includes('import("./product-image-optimizer.js")'));
-  assert.ok(source.includes("const optimized=await optimizeProductImageFile(file);"));
+  assert.ok(source.includes("const optimized=item.optimizedFile || await optimizeProductImageFile(file);"));
+  assert.ok(source.includes("const optimized = await optimizeProductImageFile(item.file);"), "the preparation step optimizes the selected item before preview");
   assert.ok(source.includes('form.append("file", optimized.file, optimized.file.name)'));
 });

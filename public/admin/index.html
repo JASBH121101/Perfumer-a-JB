@@ -12,7 +12,7 @@
   <link rel="apple-touch-icon" href="../assets/pwa-admin-apple-touch-icon.png" sizes="180x180" type="image/png">
   <title>Administración — MAISON JB</title>
   <link rel="stylesheet" href="../assets/styles.css?v=20261210-maison-jb-cache-fix-v3&passkeys=20261212-passkeys-ui-v1&inventory-profit=20261212-v1">
-  <link rel="stylesheet" href="../assets/admin-mobile-pwa.css?v=20261211-dark-luxury-compact-v1">
+  <link rel="stylesheet" href="../assets/admin-mobile-pwa.css?v=20261212-product-image-review-v1">
   <link rel="stylesheet" href="../assets/catalog-sharing.css?v=20261205-availability-and-viewer-v1">
   <script src="../assets/runtime-config.js"></script>
 </head>
@@ -1249,6 +1249,14 @@
                 <input id="storefront-campaign-enabled" name="campaignEnabled" type="checkbox">
                 Activar campaña en la tienda
               </label>
+              <div class="field-wide hero-carousel-settings">
+                <label class="checkbox-row">
+                  <input id="storefront-hero-carousel-enabled" name="heroCarouselEnabled" type="checkbox">
+                  Activar carrusel principal en el hero
+                </label>
+                <p id="hero-carousel-selection-summary" class="muted" role="status" aria-live="polite">No hay perfumes seleccionados para el carrusel.</p>
+                <small class="muted">Elegí los productos desde Catálogo → Productos con la acción «Añadir al carrusel». Podés conservar la selección mientras el carrusel está desactivado. Máximo 8 productos publicados con fotografía.</small>
+              </div>
               <label>Inicio (opcional)
                 <input id="storefront-campaign-start" name="startsAt" type="datetime-local">
               </label>
@@ -1445,7 +1453,7 @@
                 <div id="product-image-gallery" class="product-image-gallery" aria-live="polite"></div>
                 <p id="image-upload-status" class="background-photo-upload-status" aria-live="polite"></p>
                 <button id="retry-photo-uploads" class="button button-outline retry-photo-uploads" type="button" hidden>Reintentar subidas</button>
-                <p class="muted">Las fotos se optimizan antes de subirlas a R2. Se conserva el original cuando convertirlo no reduce su tamaño.</p>
+                <p class="muted">El original se conserva en R2. El recorte local solo se propone para fondos claros y uniformes; no es segmentación con IA. En frascos de vidrio transparente, líquidos, reflejos, bordes claros o etiquetas blancas puede perderse detalle. Compará siempre «Ver original» y «Ver recorte»; aplicá el transparente solo cuando el frasco y todos sus detalles estén intactos. Ante cualquier duda, conservá el original.</p>
               </section>
 
               <div class="field-wide product-form-section-heading">
@@ -1477,7 +1485,7 @@
 <script type="module" src="../assets/admin-operations-navigation.js?v=20261209-block14-nav-init-v1"></script>
 <script type="module" src="../assets/admin-navigation.js?v=20261211-drawer-focus-v2"></script>
 <script type="module" src="../assets/admin-catalog-navigation.js?v=20261212-supplier-pending-payables-v1"></script>
-<script type="module" src="../assets/admin-v2.js?v=20261212-bank-accounts-block2-v1"></script>
+<script type="module" src="../assets/admin-v2.js?v=20261212-product-image-review-v1"></script>
   <script type="module" src="../assets/admin-passkeys.js?v=20261212-passkeys-v1"></script>
 <script type="module" src="../assets/admin-bank-accounts.js?v=20261212-bank-ledger-v5"></script>
 <script type="module" src="../assets/catalog-share-qr.js?v=20261203-treinta-catalog-v1"></script>

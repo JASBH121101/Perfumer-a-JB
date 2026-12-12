@@ -10,13 +10,13 @@
 
 ## Estado general del rediseño
 
-**Estado global: EN CURSO. Fase 1 completada, fusionada, desplegada y certificada post-merge el 2026-12-12. Fase 2 (carrusel principal administrable) con alcance funcional aprobado; implementación pendiente.**
+**Estado global: EN CURSO. Fase 1 completada, fusionada, desplegada y certificada post-merge el 2026-12-12. Fase 2 está implementada en rama aislada; la certificación base pasó y se añadieron controles de aprobación y previsualización final de imágenes, cuya recertificación está en curso.**
 
 | Fase | Estado | Alcance / evidencia |
 |---|---|---|
 | Identidad cromática Dark Luxury | INCLUIDA EN PRODUCCIÓN | La paleta aprobada ya está en `public/assets/maison-jb-dark-luxury.css` en `main`. |
 | 1 — Cabecera y navegación | COMPLETADA · FUSIONADA · PUBLICADA · QA POST-MERGE SUCCESS | PR [#301](https://github.com/JASBH121101/Perfumer-a-JB/pull/301), merge squash `0140dca9845af9adcb162d0ede633210bccd261f`. Pages deployment inicial `55f44d76` y deployment documental de seguimiento `1fab8760` SUCCESS; el estado del último commit documental se valida en Cloudflare Pages. JB Expert QA post-merge #4269 y Product Image Framing #1484 SUCCESS. |
-| 2 — Hero principal (3 diapositivas) | AUDITORÍA Y DISEÑO EN CURSO | Rama [`feature/maison-jb-luxury-hybrid-phase2-hero-20261212`](https://github.com/JASBH121101/Perfumer-a-JB/tree/feature/maison-jb-luxury-hybrid-phase2-hero-20261212); especificación [`docs/MAISON-JB-LUXURY-HYBRID-PHASE2-HERO.md`](https://github.com/JASBH121101/Perfumer-a-JB/blob/feature/maison-jb-luxury-hybrid-phase2-hero-20261212/docs/MAISON-JB-LUXURY-HYBRID-PHASE2-HERO.md). Auditoría del hero estático completada; falta resolver los tres recursos visuales originales para implementar. |
+| 2 — Hero principal + carrusel de productos + tratamiento de fotografías | IMPLEMENTACIÓN EN RAMA · RECERTIFICACIÓN DE AMPLIACIÓN PENDIENTE | Carrusel administrable de hasta 8 productos existentes. Original y variante transparente separada; revisión comparativa y aprobación individual. La confirmación de producto muestra datos e imágenes seleccionadas antes de subir/guardar, incluidos todos los atributos de la plantilla activa (marca, concentración, contenido, público, familia y notas olfativas cuando correspondan). Certificación base #4289 aprobada; la nueva ampliación visual debe certificar el HEAD actualizado antes de fusionar. | |
 | 3 — Selección destacada | PENDIENTE | No iniciada. |
 | 4 — Familias olfativas | PENDIENTE | No iniciada. |
 | 5 — Catálogo principal | PENDIENTE | No iniciar el rediseño hasta cerrar las fases anteriores; registrar aquí la deuda visual/accesible del catálogo existente. |
@@ -36,13 +36,6 @@
 **Estado de release:** PR fusionado; QA post-merge y Product Image Framing aprobados. Cloudflare Pages confirmó deployment de producción SUCCESS para el merge commit `0140dca` y para el commit de seguimiento documental `26e63e9`; ambos incluyen el HTML y el CSS de Fase 1. La comprobación HTTP directa no fue accesible desde este entorno; la verificación de release se basa en el estado de Pages y el inventario de archivos del deployment.
 
 
-
-### Registro de avance — Fase 2 / 2026-12-12
-
-- Decisión funcional confirmada por el usuario: utilizar las fotografías de productos ya integradas; permitir añadir/quitar productos del carrusel desde Administración y activar/desactivar el carrusel desde Ajustes.
-- Alcance actualizado en `docs/MAISON-JB-LUXURY-HYBRID-PHASE2-HERO.md`, rama `feature/maison-jb-luxury-hybrid-phase2-hero-20261212`, commit `e877141806465bae0d3a0aff5173b0479fb70f3c`.
-- La configuración se integrará con el mecanismo existente `storefront-settings` / `business_settings`; sin tabla nueva, migración, duplicación de fotos, cambios de stock/precio ni eliminación de productos.
-- Pendiente: implementación real de normalización y API pública, controles del Admin, carrusel responsive, pruebas unitarias/e2e y JB Expert QA. Ninguna funcionalidad de Fase 2 está publicada todavía.
 
 ### Registro de QA — 2026-12-12
 
@@ -87,6 +80,78 @@ Los seis colores siguientes ya están definidos en la capa CSS Dark Luxury que u
 - No modificar `main` directamente ni hacer merge/deploy sin autorización del usuario.
 - Cloudflare Pages tiene deshabilitados los previews; no afirmar que una URL preview existe si no se habilita y verifica.
 - Trabajar en ramas y PR. Cada fase debe pasar pruebas, JB Expert QA, comprobaciones responsive/accesibilidad y revisión funcional antes de avanzar.
+
+## Fase 2 — alcance ampliado aprobado (2026-12-12)
+
+### Ampliación aprobada — revisión visual doble de fotografías y productos (2026-12-12)
+
+El usuario aprobó ampliar la Fase 2 con una revisión visual en dos momentos del mismo flujo de producto:
+
+1. **En el editor de fotografías:** cada vez que el análisis local ofrece un recorte, el Admin presenta ORIGINAL y RECORTE PROPUESTO lado a lado. La decisión es individual por foto: «Aprobar recorte» o «Rechazar recorte · usar original». La selección pendiente conserva el original. Se mantiene la advertencia para vidrio, líquidos, reflejos, bordes claros y etiquetas blancas.
+2. **En la confirmación integral del producto:** antes de subir fotografías o guardar, el diálogo vuelve a mostrar nombre, descripción, tipo, clasificación, estado, precio, costo, existencias, disponibilidad y demás datos, además de la galería final seleccionada. Cada imagen se rotula como portada/fotografía y como original o recorte aprobado. La previsualización respeta la variante que realmente se enviará; el primer elemento será la portada.
+3. **Orden y guardrails:** cancelar esta confirmación no sube imágenes ni cambia el producto. Solo después de confirmar se llama al upload y posteriormente se guarda el producto. La decisión de publicación sigue separada del guardado según el estado que se eligió en la ficha; no cambia precios, stock ni lógica comercial.
+4. **Caché:** las referencias del Admin se versionaron a admin-mobile-pwa.css?v=20261212-product-image-review-v1 y admin-v2.js?v=20261212-product-image-review-v1.
+5. **Regresión añadida:** tests/product-confirmation-image-review.test.mjs cubre los dos momentos, la variante elegida, el marcado de portada y los estilos responsive.
+
+**Commits de esta ampliación:** 4256813043a59e0843a5a6366d494ae615e8ec42 (Admin JS), bb164d7cb9b3307836c04f8846f84d3cbcc42836 (CSS), c8f7f690ae9307efba245149443e3620923ae98a (pruebas). El cache-busting y documentación se añaden en commits posteriores.
+
+**Estado:** cambios en la rama del PR #304. La certificación del HEAD que incorpora estas pantallas sigue pendiente hasta que termine la nueva ejecución CI. No fusionar/desplegar mientras haya checks pendientes o fallidos. No se han escrito datos de Neon/R2 de producción.
+### Hallazgo técnico inicial — fotografías de producto (2026-12-12)
+
+La auditoría inicial detectó que el optimizador local `public/assets/product-image-optimizer.js` solo convertía/optimizaba WebP y que el Worker almacenaba un único archivo. **Ese diagnóstico describe el punto de partida anterior a los cambios de esta Fase 2, no el estado actual de la rama.**
+
+**Situación actual en la rama aislada:**
+
+- La optimización local a WebP conserva proporción, limita el lado mayor a 2200 px y usa calidad 0.90.
+- Cuando la optimización produce un archivo distinto, `uploadPhoto()` envía también la fuente original. Si el optimizador conserva el mismo archivo, el objeto principal ya contiene la fuente y no se crea una copia idéntica.
+- El Worker valida las firmas MIME del archivo optimizado, original y derivado transparente; puede guardar hasta tres objetos R2 vinculados a un mismo identificador y eliminar las variantes al descartar la carga.
+- El recorte local `public/assets/product-image-background-removal.js` es heurístico, no IA: solo propone fondos claros y uniformes conectados al borde. El Admin exige comparación y aprobación explícitas; conserva el original como fallback.
+- **Limitación visual relevante:** el algoritmo no puede garantizar la preservación de vidrio transparente, líquido, reflejos, bordes claros ni etiquetas blancas. El Admin ahora advierte estos riesgos y recomienda conservar el original cuando haya duda. No debe presentarse como un eliminador universal ni aprobarse en lote.
+- La capa CSS Dark Luxury usa el derivado transparente aprobado en tarjetas y hero, con fallback al archivo principal. No se han procesado imágenes históricas ni escrito objetos en R2 de producción.
+
+
+
+La Fase 2 ya no depende de crear tres imágenes editoriales fijas. Se aprueba una experiencia de hero alimentada por productos reales del catálogo y un tratamiento reutilizable de fotografías para el hero y el catálogo:
+
+- [x] Decisión del usuario: reutilizar las fotografías ya integradas en cada producto; no crear productos ni duplicar imágenes.
+- [x] Decisión del usuario: añadir/quitar perfumes del carrusel desde Administración; activar/desactivar el carrusel desde Ajustes; conservar la selección al desactivarlo.
+- [x] Límite máximo de 8 productos, selección ordenada manualmente y navegación del carrusel sin autoplay.
+- [x] Decisión del usuario: incluir en esta fase el tratamiento de fondos blancos como mejora transversal del catálogo web.
+- [x] Auditar el optimizador local existente, el flujo uploadPhoto(), el endpoint de Worker y la persistencia de fotografías en R2; se confirmó que la implementación anterior no conservaba la fuente independiente cuando convertía a WebP.
+- [x] Elegir una estrategia inicial sin dependencias ni coste externo: análisis local heurístico de fondos claros uniformes y conectados al borde. **No es segmentación IA** y debe rechazar fondos oscuros/irregulares; el recorte requiere aceptación manual.
+- [x] Implementar en rama el flujo no destructivo: objeto optimizado, original separado cuando difiere y derivado transparente opcional, con limpieza de variantes vinculadas si se descarta una carga.
+- [x] Integrar vista previa, comparación de original/recorte y aprobación/rechazo del recorte en el editor de fotografías del Admin; se añadió una advertencia explícita para vidrio, líquidos, reflejos y etiquetas claras.
+- [x] Integrar superficie CSS Dark Luxury reutilizable en tarjetas y hero, con transparentPath como variante preferente y path como fallback.
+- [x] Implementar toggle de carrusel, alta/baja de perfumes desde el listado de productos y orden de selección persistente (máximo 8).
+- [x] Resolver productos públicos seleccionados con consulta SQL limitada a esos IDs, y renderizar el carrusel manual y accesible en la tienda.
+- [x] Añadir pruebas de salida transparente con conservación de detalles claros aislados, carga R2 de las tres variantes, rutas devueltas y limpieza de objetos relacionados; ampliar el contrato visual del aviso de precaución del Admin.
+- [x] Ejecutar pruebas de contrato/migración, validación del bundle Worker sin deploy, auditoría base JB Expert QA, comparación de rendimiento/accesibilidad Chromium, medición API pública GET, centrado geométrico hero, responsive catálogo/Admin, matriz de los 8 módulos, navegación fija, PWA offline y configuración sintética; todos esos pasos concluyeron SUCCESS en JB Expert QA #4284.
+- [x] Product Image Framing #1499 y smoke test de API #2091 concluyeron SUCCESS.
+- [ ] Completar auditoría funcional móvil del Admin y los pasos restantes de variantes, navegación, pruebas comerciales y reporte visual. **La ejecución JB Expert QA #4284 sigue en curso; todavía no hay certificación final.**
+
+**Guardrails añadidos:** ningún procesamiento automático debe sobrescribir el original ni alterar precio, stock, inventario, categoría o disponibilidad. El procesamiento puede fallar de forma segura y conservar la fotografía original. Sin servicios pagados, dependencias con coste, migraciones ni escrituras de datos productivos sin autorización.
+
+
+### Evidencia CI — 2026-12-12
+
+- Commit de código probado: `589334cfd9409d898bc87e7e64e4fa42f88228ed`.
+- JB Expert QA #4284 / run `49034107479`: suite de contratos y migraciones SUCCESS; validación del bundle Worker sin despliegue SUCCESS; auditoría del motor SUCCESS; comparación Chromium de rendimiento/accesibilidad SUCCESS; medición pública GET SUCCESS; centrado geométrico del hero SUCCESS; auditorías responsive del catálogo y Admin SUCCESS; matriz responsive de ocho módulos SUCCESS; navegación fija, PWA offline y configuración sintética SUCCESS. El paso de auditoría funcional móvil del Admin estaba ejecutándose en la última consulta; permanecen varios pasos finales pendientes.
+- Product Image Framing #1499 / run `49034107506`: SUCCESS.
+- Production API smoke test #2091 / run `49034107493`: SUCCESS.
+- El PR #304 permanece en borrador. No se ha fusionado ni desplegado.
+
+### Progreso de implementación de Fase 2 — rama aislada
+
+**Código implementado en rama; aún no certificado, no fusionado y no publicado.**
+
+- Admin: acciones «Añadir al hero» / «Quitar del hero», límite de ocho productos publicados con foto y toggle de activación en Ajustes. La selección se mantiene al desactivar el carrusel.
+- Worker/API pública: la respuesta del catálogo incorpora productos públicos del hero en el orden elegido. En PostgreSQL la lectura está limitada a ocho IDs; filtra estados publicables y categorías activas.
+- Storefront: carrusel manual, sin autoplay, controles anterior/siguiente e indicadores, slides inactivos ocultos/inertes, H1 único y fallback al hero estático cuando no hay productos con foto.
+- Fotografías nuevas: optimización WebP existente reutilizada; el Worker guarda la fuente original en objeto independiente cuando la optimización la transforma. La variante transparente se guarda por separado y solo si el usuario acepta el recorte en el editor.
+- Eliminación de fondo: utilidad local heurística para fondo claro uniforme conectado al perímetro; no descarga modelos ni envía imágenes a terceros. No es IA y no se debe presentar como eliminador universal. Los fondos oscuros, irregulares o dudosos conservan la imagen sin recortar. Frascos de vidrio aún requieren revisión visual individual.
+- Catálogo: la imagen transparente aceptada se prefiere en el hero y las tarjetas; la imagen principal actúa como fallback. No se procesan en lote las fotos históricas y no hay escrituras productivas de R2/Neon efectuadas durante esta implementación.
+- Pruebas añadidas/actualizadas: normalización de settings, consulta pública de IDs, contrato de hero, detección y generación de WebP transparente, alpha de fondo/etiqueta, validación de tres variantes, almacenamiento R2 de optimizada/original/transparente y eliminación de sus objetos relacionados. **La ejecución de contratos/migraciones ya pasó en JB Expert QA #4284; la certificación Chromium/responsive/funcional del workflow sigue en curso.**
+
 
 ## Fase 1 — cabecera y navegación
 
