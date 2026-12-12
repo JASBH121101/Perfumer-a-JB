@@ -780,8 +780,6 @@ function renderPurchases() {
   if(eyebrow)eyebrow.textContent=isPendingView?"POR PAGAR":"HISTORIAL";
   const context=$("#purchase-history-context");
   if(context)context.hidden=!isPendingView;
-  const pendingCount=$("#supplier-pending-count");
-  if(pendingCount)pendingCount.textContent=pendingPurchases.length+(pendingPurchases.length===1?" cuenta pendiente":" cuentas pendientes");
   const payableHost=$("#purchase-payables-summary");
   if(payableHost){
     const balances=new Map();
