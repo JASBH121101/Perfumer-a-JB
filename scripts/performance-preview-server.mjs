@@ -475,7 +475,9 @@ function apiResponse(pathname, url) {
   if (pathname === "/api/admin/suppliers") return { success: true, suppliers: structuredClone(syntheticSuppliers) };
   if (pathname === "/api/admin/purchases") {
     const limit = Math.min(200, Math.max(1, Number.parseInt(url.searchParams.get("limit") || "100", 10) || 100));
-    return { success: true, purchases: structuredClone(syntheticPurchases.slice(0, limit)) };
+    const pendingOnly = url.searchParams.get("pendingOnly") === "true";
+    const rows = pendingOnly ? syntheticPurchases.filter(item => Number(item.balance) > 0) : syntheticPurchases;
+    return { success: true, purchases: structuredClone(rows.slice(0, limit)) };
   }
   if (pathname === "/api/admin/inventory/intelligence") return { success: true, products: syntheticProducts.map(product => ({
     productId: product.id, productName: product.name, productType: product.productType,
