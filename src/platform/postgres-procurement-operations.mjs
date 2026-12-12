@@ -275,7 +275,7 @@ export async function createPurchaseOrder(order) {
     order.initialPaymentBaseCurrency ?? order.baseCurrency,
     order.initialPaymentBaseAmountMinor ?? order.paidMinor,
     String(order.initialPaymentExchangeRateToBase ?? order.exchangeRate),
-    order.purchasedAt, now, order.paidMinor, order.initialPaymentBankAccountId ?? null,
+    order.purchasedAt, now, order.initialPaymentBankAccountId ?? null, order.paidMinor,
   ]);
   if (!inserted?.id) throw new Error("La compra no pudo registrarse");
   return (await this.listPurchases({ supplierId: order.supplierId, limit: 200 }))
