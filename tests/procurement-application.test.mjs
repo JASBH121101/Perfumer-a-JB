@@ -103,6 +103,18 @@ test("Purchase application calculates subtotal, discount, initial payment and pa
   assert.equal(repository.calls.purchase.movementReason, "Entrada por compra · Factura FAC-001");
 });
 
+test("Purchase transfers require an active bank account reference", async () => {
+  const missingAccount = { ...validPurchase, bankAccountId: undefined };
+  await assert.rejects(
+    () => createApp(makeRepository()).createPurchaseOrder(missingAccount),
+    /cuenta bancaria/u,
+  );
+  const repository = makeRepository();
+  const order = await createApp(repository).createPurchaseOrder(validPurchase);
+  assert.equal(repository.calls.purchase.bankAccountId, "bank-account-test");
+  assert.equal(order.paidMinor, 30000);
+});
+
 test("Purchase reservations retain their deposit without treating the merchandise as received", async () => {
   const repository = makeRepository();
   await createApp(repository).createPurchaseOrder({
