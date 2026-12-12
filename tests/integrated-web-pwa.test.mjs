@@ -168,7 +168,7 @@ test("PWA security boundary: Admin scope, offline shell and authentication modul
   assert.ok(serviceWorker.includes('"/assets/catalog-transfer.js"'));
   assert.ok(serviceWorker.includes('if(url.pathname.startsWith("/api/"))return'));
   assert.ok(serviceWorker.includes("Keep the authenticated Admin document network-only"));
-  assert.match(serviceWorker, /cache\.put\(request,[\s\S]{0,150}\/api\//u);
+  assert.doesNotMatch(serviceWorker, /cache\.put\(request,[\s\S]{0,150}\/api\//u);
   assert.match(offlineHtml, /data-offline-state="true"/u);
   assert.match(offlineHtml, /no guarda sesiones ni respuestas de la API/u);
   assert.doesNotMatch(offlineHtml, /<script\b|password|sessionToken|bootstrap-data/iu);
