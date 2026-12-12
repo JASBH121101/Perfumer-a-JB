@@ -83,16 +83,19 @@ async function consumeChallenge(database, flowId, purpose, now, { userId = null,
     throw new AdminPasskeyError(400, "passkey_challenge_expired", "La solicitud de autenticación venció. Iniciá el proceso nuevamente.");
   }
   const flowHash = await sha256Base64Url(flowId);
-  const row = await database.prepare(`
-    DELETE FROM admin_webauthn_challenges
-    WHERE flow_id_hash = ? AND purpose = ? AND expires_at > ?
-      AND ((user_id IS NULL AND ? IS NULL) OR user_id = ?)
-      AND ((session_token_hash IS NULL AND ? IS NULL) OR session_token_hash = ?)
-    RETURNING challenge_hash
-  `).bind(
-    flowHash, purpose, now.toISOString(),
-    userId, userId, sessionTokenHash, sessionTokenHash,
-  ).first();
+  const row = userId === null
+    ? await database.prepare(`
+        DELETE FROM admin_webauthn_challenges
+        WHERE flow_id_hash = ? AND purpose = ? AND expires_at > ?
+          AND user_id IS NULL AND session_token_hash IS NULL
+        RETURNING challenge_hash
+      `).bind(flowHash, purpose, now.toISOString()).first()
+    : await database.prepare(`
+        DELETE FROM admin_webauthn_challenges
+        WHERE flow_id_hash = ? AND purpose = ? AND expires_at > ?
+          AND user_id = ? AND session_token_hash = ?
+        RETURNING challenge_hash
+      `).bind(flowHash, purpose, now.toISOString(), userId, sessionTokenHash).first();
   if (!row?.challenge_hash) {
     throw new AdminPasskeyError(400, "passkey_challenge_expired", "La solicitud venció o ya fue utilizada. Intentá nuevamente.");
   }
