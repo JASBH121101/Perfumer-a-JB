@@ -260,7 +260,7 @@ async function refreshCredentials() {
   } catch (error) {
     passkeyList.textContent = error.status === 401
       ? "Tu sesión expiró. Iniciá sesión nuevamente."
-      : "La administración de Passkeys todavía no está disponible en este entorno. Verificá que la migración 0013 esté aplicada y que el Worker esté actualizado.";
+      : "La administración de Passkeys todavía no está disponible en este entorno. Verificá que la migración 0039 esté aplicada y que el Worker esté actualizado.";
   }
 }
 
