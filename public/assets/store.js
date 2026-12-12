@@ -340,7 +340,7 @@ function renderMaisonHeroCarousel(settings = {}, products = []) {
     });
     live.textContent="Fragancia "+(activeIndex+1)+" de "+slides.length+": "+String(slidesData[activeIndex].product.name||"");
   };
-  carousel.addEventListener("click",event=>{
+  carousel.onclick=event=>{
     const previous=event.target.closest("[data-hero-previous]");
     const next=event.target.closest("[data-hero-next]");
     const dot=event.target.closest("[data-hero-dot]");
@@ -352,7 +352,7 @@ function renderMaisonHeroCarousel(settings = {}, products = []) {
       const slug=String(productButton.dataset.heroProduct||"").trim();
       if(slug)void showDetail(slug);
     }
-  });
+  };
   staticContent.hidden=true;
   carousel.hidden=false;
   hero.dataset.heroMode="carousel";
