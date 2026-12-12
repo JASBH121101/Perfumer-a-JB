@@ -252,7 +252,7 @@ function renderCredentials(credentials) {
 }
 
 async function refreshCredentials() {
-  if (!passkeyList || !readAdminSessionToken()) return;
+  if (!passkeyList || API_NOT_CONFIGURED || !readAdminSessionToken()) return;
   passkeyList.textContent = "Cargando Passkeys…";
   try {
     const result = await api("/api/auth/passkeys");
