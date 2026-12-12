@@ -113,6 +113,32 @@ test("Postgres public catalog applies search, facets, ordering and pagination in
     call.kind === "all" && call.sql.trim() === "SELECT * FROM products"), false);
 });
 
+test("Postgres hero product lookup is bounded to selected published products", async () => {
+  const database = new QueryDatabase();
+  const basePrepare = database.prepare.bind(database);
+  database.prepare = function(sql) {
+    if (sql.startsWith("SELECT") && sql.includes("FROM products p") && sql.includes("WHERE p.id IN")) {
+      let values = [];
+      return {
+        bind(...args) { values = args; return this; },
+        async all() {
+          database.calls.push({ kind: "all", sql, values });
+          return { success: true, results: [productRow] };
+        },
+      };
+    }
+    return basePrepare(sql);
+  };
+  const repository = new PostgresCatalogRepository(database);
+  const products = await repository.getPublicProductsByIds(["p-1", "p-2", "p-1"]);
+  assert.equal(products.length, 1);
+  assert.equal(products[0].id, "p-1");
+  const query = database.calls.find(call => call.kind === "all" && call.sql.includes("WHERE p.id IN"));
+  assert.ok(query.sql.includes("p.status IN ('active', 'published')"));
+  assert.ok(query.sql.includes("active_category.is_active = 1"));
+  assert.deepEqual(query.values, ["p-1", "p-2"]);
+});
+
 test("Postgres catalogue search escapes SQL LIKE wildcards as literal text", async () => {
   const database = new QueryDatabase();
   const repository = new PostgresCatalogRepository(database);
