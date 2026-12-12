@@ -36,7 +36,7 @@ test("Passkey RP context rejects missing, untrusted and insecure non-local origi
 });
 
 test("Passkey persistence schema stores public credential material and expiring one-time challenges", async () => {
-  const migration = await read("migrations/0013_admin_passkeys.sql");
+  const migration = await read("migrations/0039_admin_passkeys.sql");
   assert.match(migration, /CREATE TABLE IF NOT EXISTS admin_passkey_credentials/u);
   assert.match(migration, /public_key TEXT NOT NULL/u);
   assert.match(migration, /credential_id TEXT PRIMARY KEY/u);
