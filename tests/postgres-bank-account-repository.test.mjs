@@ -76,6 +76,23 @@ test("creating a bank account stores its opening balance as an audited ledger ev
   assert.match(db.batchCalls[0][2].sql, /security_audit_log/u);
 });
 
+test("sales bank-account options expose identifiers and currency without financial balances", async () => {
+  const db = new FakeDatabase();
+  db.allRows = [{
+    id: "account-1", bank_name: "LAFISE", account_alias: "Cuenta principal",
+    currency_code: "NIO",
+  }];
+  const repository = new PostgresBankAccountRepository(db, { clock: fixedNow });
+  const options = await repository.listAccountOptions();
+
+  assert.deepEqual(options, [{
+    id: "account-1", bankName: "LAFISE", accountAlias: "Cuenta principal",
+    currency: "NIO", isActive: true,
+  }]);
+  assert.match(db.statements[0].sql, /WHERE is_active = 1/u);
+  assert.doesNotMatch(db.statements[0].sql, /balance_minor|movement_count|amount_minor/u);
+});
+
 test("manual withdrawals are serialized and recorded in the append-only ledger", async () => {
   const db = new FakeDatabase();
   db.allRows = [{
