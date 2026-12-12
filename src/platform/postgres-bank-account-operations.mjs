@@ -75,7 +75,7 @@ export async function listBankAccounts({ includeArchived = false } = {}) {
 export async function saveBankAccount(input) {
   const nowValue = this.clock();
   const now = (nowValue instanceof Date ? nowValue : new Date(nowValue)).toISOString();
-  const isNew = !input.id;
+  const isNew = input.isNew === true;
   if (isNew) {
     const result = await this.queryFirst(`
       WITH created AS (
@@ -113,8 +113,7 @@ export async function saveBankAccount(input) {
     ]);
     if (!result?.id) return null;
   }
-  return (await listBankAccounts.call(this, { includeArchived: true })).find(row => row.id === (input.id || input.createdId)) ??
-    (await this.queryFirst("SELECT id FROM bank_accounts WHERE id = ?", [input.id])) ?? null;
+  return (await listBankAccounts.call(this, { includeArchived: true })).find(row => row.id === input.id) ?? null;
 }
 
 export async function getBankAccount(accountId) {
