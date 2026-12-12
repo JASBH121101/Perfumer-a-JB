@@ -20,10 +20,12 @@ class FakeDatabase {
         if(sql.includes("FROM auth_login_attempts")) return database.failures.find(row=>row.username===values[0])??null;
         if(sql.includes("FROM auth_sessions")) {
           const session=database.sessions.find(row=>row.token_hash===values[0]);
-          if(!session || (session.expires_at!==null && session.expires_at<=values[1])) return null;
+          if(!session || !session.last_seen_at || session.last_seen_at<=values[1] ||
+            (session.expires_at!==null && session.expires_at<=values[2])) return null;
           return {id:database.user?.id,username:database.user?.username,email:database.user?.email??null,
             display_name:database.user?.display_name,is_active:database.user?.is_active,
-            token_hash:session.token_hash,expires_at:session.expires_at};
+            is_owner:database.user?.is_owner ?? 1,
+            token_hash:session.token_hash,expires_at:session.expires_at,last_seen_at:session.last_seen_at};
         }
         if(sql.includes("FROM admin_users")) return database.user?.username===values[0]?database.user:null;
         return null;
@@ -36,12 +38,20 @@ class FakeDatabase {
           return {success:true,meta:{changes:1}};
         }
         if(sql.includes("INSERT INTO auth_sessions")){
-          database.sessions.push({token_hash:values[0],user_id:values[1],expires_at:values[2]});
+          database.sessions.push({token_hash:values[0],user_id:values[1],expires_at:values[2],created_at:values[3],last_seen_at:values[4]});
           return {success:true,meta:{changes:1}};
         }
         if(sql.includes("UPDATE auth_sessions")){
           const session=database.sessions.find(row=>row.token_hash===values[2]);
-          if(session) session.expires_at=values[0];
+          if(session) {
+            if(sql.includes("SET last_seen_at = ?")) {
+              session.last_seen_at=values[0];
+              session.expires_at=values[1];
+            } else {
+              session.expires_at=values[0];
+              session.last_seen_at=values[1];
+            }
+          }
           return {success:true,meta:{changes:session?1:0}};
         }
         if(sql.includes("DELETE FROM auth_sessions")){
@@ -177,10 +187,10 @@ test("username and ordinary password login create a secure browser session",asyn
   assert.equal(database.sessions.length,1);
   assert.equal(database.sessions[0].user_id,"owner-1");
   assert.notEqual(database.sessions[0].token_hash,fixturePassphrase);
-  assert.match(response.headers.get("Set-Cookie"),/Max-Age=43200/u);
+  assert.match(response.headers.get("Set-Cookie"),/Max-Age=600/u);
 });
 
-test("remember-me login creates an indefinite server session only when explicitly enabled",async()=>{
+test("remember-me login changes local persistence but retains server-side ten-minute expiry",async()=>{
   const fixturePassphrase=["Perfumeria","JB","Strong","2026!"].join("-");
   const database=new FakeDatabase({user:{
     id:"owner-1",username:"jaredbh",email:null,display_name:"Jared",
@@ -189,15 +199,15 @@ test("remember-me login creates an indefinite server session only when explicitl
   const now=new Date("2026-11-22T21:00:00.000Z");
   const response=await handleRequest(post("/api/auth/login",{username:"jaredbh",password:fixturePassphrase,rememberMe:true}),authEnv(database),{clock:()=>now});
   assert.equal(response.status,200);
-  assert.doesNotMatch(response.headers.get("Set-Cookie"),/Max-Age=/u);
+  assert.match(response.headers.get("Set-Cookie"),/Max-Age=600/u);
   assert.equal(database.sessions.length,1);
-  assert.equal(database.sessions[0].expires_at,null);
+  assert.equal(database.sessions[0].expires_at,"2026-11-22T21:10:00.000Z");
   const payload=await response.json();
   assert.equal(payload.rememberMe,true);
   assert.equal(typeof payload.sessionToken,"string");
 });
 
-test("Settings can enable and disable the current session without a fixed expiry",async()=>{
+test("Settings can enable and disable local token persistence without changing the ten-minute server TTL",async()=>{
   const fixturePassphrase=["Perfumeria","JB","Strong","2026!"].join("-");
   const database=new FakeDatabase({user:{
     id:"owner-1",username:"jaredbh",email:null,display_name:"Jared",
@@ -213,12 +223,12 @@ test("Settings can enable and disable the current session without a fixed expiry
   });
   const enabled=await handleRequest(changePreference(true),authEnv(database),{clock:()=>now});
   assert.equal(enabled.status,200);
-  assert.equal(database.sessions[0].expires_at,null);
-  assert.doesNotMatch(enabled.headers.get("Set-Cookie"),/Max-Age=/u);
+  assert.equal(database.sessions[0].expires_at,"2026-11-22T21:10:00.000Z");
+  assert.match(enabled.headers.get("Set-Cookie"),/Max-Age=600/u);
   const disabled=await handleRequest(changePreference(false),authEnv(database),{clock:()=>now});
   assert.equal(disabled.status,200);
-  assert.equal(database.sessions[0].expires_at,"2026-11-23T09:00:00.000Z");
-  assert.match(disabled.headers.get("Set-Cookie"),/Max-Age=43200/u);
+  assert.equal(database.sessions[0].expires_at,"2026-11-22T21:10:00.000Z");
+  assert.match(disabled.headers.get("Set-Cookie"),/Max-Age=600/u);
 });
 
 test("login rejects a non-boolean remember-me value",async()=>{
