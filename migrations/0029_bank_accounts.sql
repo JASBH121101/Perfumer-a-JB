@@ -35,33 +35,29 @@ CREATE UNIQUE INDEX uq_bank_movements_payment_reference ON bank_account_movement
 CREATE OR REPLACE FUNCTION record_bank_payment_movement() RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE
   v_currency text;
-  v_type text;
 BEGIN
   IF NEW.bank_account_id IS NULL THEN RETURN NEW; END IF;
   IF TG_TABLE_NAME = 'sales_order_payments' THEN
     v_currency := NEW.tender_currency_code;
-    v_type := 'sale_payment';
+    IF NOT EXISTS (SELECT 1 FROM bank_accounts WHERE id = NEW.bank_account_id AND is_active = true AND currency_code = v_currency) THEN
+      RAISE EXCEPTION 'La cuenta bancaria debe estar activa y usar la misma moneda del pago' USING ERRCODE = '23514';
+    END IF;
+    INSERT INTO bank_account_movements
+      (id, account_id, direction, movement_type, amount_minor, currency_code, description, reference_type, reference_id, created_at)
+    VALUES ('bank-movement-' || NEW.id, NEW.bank_account_id, 'inflow', 'sale_payment',
+      NEW.tender_amount_minor, v_currency, 'Cobro de venta', 'sale_payment', NEW.id,
+      COALESCE(NULLIF(NEW.created_at, '')::timestamptz, now()));
   ELSE
     SELECT currency_code INTO v_currency FROM purchase_orders WHERE id = NEW.order_id;
-    v_type := 'purchase_payment';
+    IF NOT EXISTS (SELECT 1 FROM bank_accounts WHERE id = NEW.bank_account_id AND is_active = true AND currency_code = v_currency) THEN
+      RAISE EXCEPTION 'La cuenta bancaria debe estar activa y usar la misma moneda del pago' USING ERRCODE = '23514';
+    END IF;
+    INSERT INTO bank_account_movements
+      (id, account_id, direction, movement_type, amount_minor, currency_code, description, reference_type, reference_id, created_at)
+    VALUES ('bank-movement-' || NEW.id, NEW.bank_account_id, 'outflow', 'purchase_payment',
+      NEW.amount_minor, v_currency, 'Pago a proveedor', 'purchase_payment', NEW.id,
+      COALESCE(NULLIF(NEW.created_at, '')::timestamptz, now()));
   END IF;
-  IF NOT EXISTS (
-    SELECT 1 FROM bank_accounts
-    WHERE id = NEW.bank_account_id AND is_active = true AND currency_code = v_currency
-  ) THEN
-    RAISE EXCEPTION 'La cuenta bancaria debe estar activa y usar la misma moneda del pago'
-      USING ERRCODE = '23514';
-  END IF;
-  INSERT INTO bank_account_movements
-    (id, account_id, direction, movement_type, amount_minor, currency_code, description, reference_type, reference_id, created_at)
-  VALUES
-    ('bank-movement-' || NEW.id, NEW.bank_account_id,
-     CASE WHEN v_type = 'sale_payment' THEN 'inflow' ELSE 'outflow' END,
-     v_type,
-     CASE WHEN v_type = 'sale_payment' THEN NEW.tender_amount_minor ELSE NEW.amount_minor END,
-     v_currency,
-     CASE WHEN v_type = 'sale_payment' THEN 'Cobro de venta' ELSE 'Pago a proveedor' END,
-     v_type, NEW.id, COALESCE(NULLIF(NEW.created_at, '')::timestamptz, now()));
   RETURN NEW;
 END $$;
 CREATE TRIGGER trg_sales_payment_bank_movement AFTER INSERT ON sales_order_payments
