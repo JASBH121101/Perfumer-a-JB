@@ -16,7 +16,7 @@
 |---|---|---|
 | Identidad cromática Dark Luxury | INCLUIDA EN PRODUCCIÓN | La paleta aprobada ya está en `public/assets/maison-jb-dark-luxury.css` en `main`. |
 | 1 — Cabecera y navegación | COMPLETADA · FUSIONADA · PUBLICADA · QA POST-MERGE SUCCESS | PR [#301](https://github.com/JASBH121101/Perfumer-a-JB/pull/301), merge squash `0140dca9845af9adcb162d0ede633210bccd261f`. Pages deployment inicial `55f44d76` y deployment documental más reciente `1fab8760` SUCCESS. JB Expert QA post-merge #4269 y Product Image Framing #1484 SUCCESS. |
-| 2 — Hero principal (3 diapositivas) | AUDITORÍA Y DISEÑO EN CURSO | Hero actual auditado: una sola imagen SVG del logotipo maestro dentro de `.hero.hero-image.hero-brand`; falta definir artwork editorial original para las tres diapositivas antes de implementar. |
+| 2 — Hero principal (3 diapositivas) | AUDITORÍA Y DISEÑO EN CURSO | Rama [`feature/maison-jb-luxury-hybrid-phase2-hero-20261212`](https://github.com/JASBH121101/Perfumer-a-JB/tree/feature/maison-jb-luxury-hybrid-phase2-hero-20261212); especificación [`docs/MAISON-JB-LUXURY-HYBRID-PHASE2-HERO.md`](https://github.com/JASBH121101/Perfumer-a-JB/blob/feature/maison-jb-luxury-hybrid-phase2-hero-20261212/docs/MAISON-JB-LUXURY-HYBRID-PHASE2-HERO.md). Auditoría del hero estático completada; falta resolver los tres recursos visuales originales para implementar.
 | 3 — Selección destacada | PENDIENTE | No iniciada. |
 | 4 — Familias olfativas | PENDIENTE | No iniciada. |
 | 5 — Catálogo principal | PENDIENTE | No iniciar el rediseño hasta cerrar las fases anteriores; registrar aquí la deuda visual/accesible del catálogo existente. |
@@ -133,6 +133,42 @@ Estos hallazgos también estaban presentes en las auditorías anteriores del cat
 - [x] La distribución de Pages contiene `/index.html` y `/assets/maison-jb-luxury-hybrid-phase1.css`.
 
 **Resultado:** Fase 1 cerrada. La Fase 2 puede comenzar en una rama independiente; sin cambios funcionales hasta cerrar el diseño y el plan de recursos visuales.
+
+## Fase 2 — Hero principal de tres diapositivas
+
+**Estado:** auditoría y diseño en curso; sin cambios funcionales ni despliegue de la Fase 2.  
+**Rama:** `feature/maison-jb-luxury-hybrid-phase2-hero-20261212`  
+**Documento de diseño:** [MAISON-JB-LUXURY-HYBRID-PHASE2-HERO.md](https://github.com/JASBH121101/Perfumer-a-JB/blob/feature/maison-jb-luxury-hybrid-phase2-hero-20261212/docs/MAISON-JB-LUXURY-HYBRID-PHASE2-HERO.md)  
+**Base de rama:** `3f20bc7c360dccea7446e62e033bd9021363b0df` (main con Fase 1 certificada y desplegada).  
+**Commit de especificación:** `d20f21490ec7e2931024e4423112b9a8b2675a30`.
+
+### Auditoría técnica inicial
+- El hero público actual es una única sección `.hero.hero-image.hero-brand#inicio` que muestra el SVG maestro del logotipo.
+- Los estilos geométricos del hero residen en `public/assets/styles.css`; la Fase 2 añadirá una capa CSS independiente.
+- El banner dinámico `#storefront-campaign-banner` está separado y pertenece al motor de campañas; no se reutilizará como carrusel.
+- Se preservan los anchors `#inicio`, `#catalogo` y `#nosotros`, y el botón/diálogo actual de asesoría.
+- La auditoría del repositorio no encontró un set de tres fotografías editoriales originales listo para usar. Este es el principal gate de recursos visuales.
+
+### Narrativa de las tres diapositivas
+1. **Identidad de la casa:** «Tu estilo, tu esencia.» — CTA «Explorar la colección» hacia `#catalogo`.
+2. **Descubrimiento:** «Encontrá la fragancia que habla de vos.» — CTA «Descubrir fragancias» hacia `#catalogo`.
+3. **Atención personalizada:** «El aroma indicado cambia cómo se siente cada momento.» — CTA «Conocer la casa» hacia `#nosotros`.
+
+### Criterios ya definidos
+- Composición editorial consistente con la paleta oficial, sin marfil, logos de terceros ni texto incrustado en imágenes.
+- Tres recursos originales optimizados WebP/AVIF y con recortes mobile-first; no usar placeholders o imágenes genéricas.
+- Carrusel manual, sin autoplay, con controles accesibles, foco visible y soporte para `prefers-reduced-motion`.
+- Primera diapositiva como fallback progresivo; las demás fuera del árbol de accesibilidad cuando estén inactivas.
+- No modificar API, catálogo, cuenta, pedidos, inventario, campañas ni PWA.
+- Pruebas para 320–1440 px, teclado, lectores de pantalla, imágenes, anchors, overflow, CLS y consola; JB Expert QA + Product Image Framing antes de PR.
+
+### Próximas tareas
+1. Resolver los tres recursos visuales originales.
+2. Cerrar textos editoriales y recortes desktop/móvil.
+3. Implementar markup, CSS y módulo de navegación independientes.
+4. Actualizar contratos y auditoría Chromium, corregir y certificar.
+5. Abrir PR solo con diseño y QA listos; no fusionar ni desplegar sin autorización.
+
 
 ## Protocolo para futuros chats
 
