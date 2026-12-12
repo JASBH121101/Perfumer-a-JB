@@ -206,6 +206,8 @@ export function createCatalogProcurementOperations({
       if (invoiceNumber.length > 80 || notes.length > 500) throw new TypeError("La factura o las notas superan el límite permitido");
       const paymentMethod = String(input.paymentMethod ?? "cash").trim().toLowerCase();
       if (!["cash", "transfer", "card", "other"].includes(paymentMethod)) throw new TypeError("La forma de pago no es válida");
+      const bankAccountId = paymentMethod === "transfer" ? (String(input.bankAccountId ?? "").trim() || null) : null;
+      if (paymentMethod !== "transfer" && input.bankAccountId) throw new TypeError("Solo las transferencias pueden asociarse a una cuenta bancaria");
       const id = String(typeof idFactory === "function" ? idFactory() : globalThis.crypto.randomUUID());
       const paymentId = "purchase-payment-" + String(typeof idFactory === "function" ? idFactory() : globalThis.crypto.randomUUID());
       const timestampValue = typeof clock === "function" ? clock() : new Date();
@@ -214,7 +216,7 @@ export function createCatalogProcurementOperations({
         id, supplierId, currency, baseCurrency, exchangeRate, invoiceNumber, subtotalMinor, discountMinor, totalMinor,
         baseSubtotalMinor, baseDiscountMinor, baseTotalMinor,
         paidMinor, balanceMinor: totalMinor - paidMinor, dueDate: dueDate || null, status,
-        purchasedAt, notes, items, initialPaymentId: paymentId, paymentMethod, initialPaymentKind, createdAt,
+        purchasedAt, notes, items, initialPaymentId: paymentId, paymentMethod, bankAccountId: paidMinor > 0 ? bankAccountId : null, initialPaymentKind, createdAt,
         initialPaymentBaseCurrency: baseCurrency,
         initialPaymentBaseAmountMinor: toBaseMinor(paidMinor),
         initialPaymentExchangeRateToBase: exchangeRate,
@@ -289,6 +291,8 @@ export function createCatalogProcurementOperations({
       }
       const paymentMethod = String(input.paymentMethod ?? "cash").trim().toLowerCase();
       if (!["cash", "transfer", "card", "other"].includes(paymentMethod)) throw new TypeError("La forma de pago no es válida");
+      const bankAccountId = paymentMethod === "transfer" ? (String(input.bankAccountId ?? "").trim() || null) : null;
+      if (paymentMethod !== "transfer" && input.bankAccountId) throw new TypeError("Solo las transferencias pueden asociarse a una cuenta bancaria");
       const paymentKind = String(input.paymentKind ?? "installment").trim().toLowerCase();
       if (!["reservation", "pickup", "installment"].includes(paymentKind)) throw new TypeError("El concepto del abono no es válido");
       const paidAt = String(input.paidAt ?? "").trim();
@@ -312,7 +316,7 @@ export function createCatalogProcurementOperations({
       const baseAmountMinor = convertCurrencyMinor(amountMinor, currencyDefinition, baseCurrencyDefinition, exchangeRateToBase);
       const result = await repository.registerPurchasePayment(orderId, {
         id: String(typeof idFactory === "function" ? idFactory() : globalThis.crypto.randomUUID()),
-        amountMinor, paymentMethod, paymentKind, paidAt, baseCurrency, baseAmountMinor, exchangeRateToBase,
+        amountMinor, paymentMethod, bankAccountId, paymentKind, paidAt, baseCurrency, baseAmountMinor, exchangeRateToBase,
       });
       if (!result) throw new PurchasePaymentConflictError();
       return result;
