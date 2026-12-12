@@ -75,9 +75,10 @@ export function createCatalogProcurementOperations({
       return repository.getSupplierProfile(supplierId);
     },
 
-    async listPurchases({ supplierId = null, limit = 100 } = {}) {
+    async listPurchases({ supplierId = null, limit = 100, pendingOnly = false } = {}) {
       if (typeof repository.listPurchases !== "function") throw new Error("Purchase history is not available in this repository");
-      return repository.listPurchases({ supplierId, limit });
+      if (typeof pendingOnly !== "boolean") throw new TypeError("El filtro de cuentas pendientes no es válido");
+      return repository.listPurchases({ supplierId, limit, pendingOnly });
     },
 
     async listPurchasePayments(orderId) {
@@ -227,8 +228,7 @@ export function createCatalogProcurementOperations({
       }
       const id = String(orderId ?? "").trim();
       if (!id) throw new TypeError("El identificador de la compra no es válido");
-      const order = (await repository.listPurchases({ limit: 200 }))
-        .find(item => String(item.id) === id);
+      const order = (await repository.listPurchases({ purchaseId: id, limit: 1 }))[0] ?? null;
       if (!order) return null;
       if (order.status !== "reserved") throw new PurchaseStateConflictError();
 
@@ -272,7 +272,9 @@ export function createCatalogProcurementOperations({
 
     async registerPurchasePayment(orderId, input) {
       if (!input || typeof input !== "object" || Array.isArray(input)) throw new TypeError("Purchase payment input must be an object");
-      const order = (await repository.listPurchases({ limit: 200 })).find(item => String(item.id) === String(orderId));
+      const orderIdValue = String(orderId ?? "").trim();
+      if (!orderIdValue) throw new TypeError("El identificador de la compra no es válido");
+      const order = (await repository.listPurchases({ purchaseId: orderIdValue, limit: 1 }))[0] ?? null;
       if (!order) throw new TypeError("La compra no existe");
       if (Number(order.balance) <= 0) throw new TypeError("La compra ya está pagada");
       const currency = String(order.currency).toUpperCase();
