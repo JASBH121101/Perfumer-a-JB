@@ -88,7 +88,7 @@ async function api(path, { method = "GET", body, authenticated = true } = {}) {
   const token = authenticated ? readAdminSessionToken() : null;
   const response = await fetch(endpoint, {
     method,
-    credentials: authenticated ? "include" : "omit",
+    credentials: "include",
     headers: {
       Accept: "application/json",
       ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
