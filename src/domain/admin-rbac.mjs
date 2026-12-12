@@ -99,7 +99,12 @@ const ROUTE_AREAS = Object.freeze([
 
 export function permissionForAdminRoute(pathname, method = "GET") {
   const path = String(pathname ?? "");
-  if (path === "/api/admin/bank-accounts/options" && String(method).toUpperCase() === "GET") {
+  const verb = String(method).toUpperCase();
+  if (path === "/api/admin/bootstrap-data" && verb === "GET") return "admin.access";
+  if (/^\/api\/admin\/reviews(?:\/|$)/u.test(path)) return verb === "GET" ? "orders.read" : "orders.write";
+  // Security endpoints have a second, narrower audit/backups permission guard in the Worker.
+  if (path.startsWith("/api/admin/security/")) return "admin.access";
+  if (path === "/api/admin/bank-accounts/options" && verb === "GET") {
     return "sales.read";
   }
   if (/^\/api\/admin\/public-orders\/[^/]+\/payments$/u.test(path) ||
@@ -126,7 +131,7 @@ export function permissionForAdminRoute(pathname, method = "GET") {
   }
   if (/^\/api\/admin\/(?:staff|roles|audit)(?:\/|$)/u.test(path)) return "staff.manage";
   const area = ROUTE_AREAS.find(([pattern]) => pattern.test(path))?.[1];
-  if (!area) return "admin.access";
+  if (!area) return "admin.unknown";
   return area + (String(method).toUpperCase() === "GET" ? ".read" : ".write");
 }
 
