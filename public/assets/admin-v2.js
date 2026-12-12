@@ -159,7 +159,7 @@ async function api(path, options = {}) {
   const route = String(path).replace("/api/", "");
   const endpoint = new URL(route, API_ROOT);
   const token = readAdminSessionToken();
-  const pathRequiresAccess = /^\/api\/(?:auth\/(?:setup|login|logout|me|remember)|admin\/)/u.test(String(path));
+  const pathRequiresAccess = /^\/api\/(?:auth\/(?:setup|login|logout|me|remember|passkeys(?:\/|$))|admin\/)/u.test(String(path));
   const response = await fetch(endpoint, {
     ...options,
     credentials: pathRequiresAccess ? "include" : "omit",
