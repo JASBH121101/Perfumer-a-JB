@@ -4033,3 +4033,85 @@ $("#category-form").addEventListener("submit",async event=>{
   catch(error){message("#admin-message",error.message,true);}
 });
 verifySession();
+
+let bankAccountsCache=[];
+function bankMinorUnit(currency){return currency==="NIO"||currency==="USD"?2:2;}
+function bankMoney(minor,currency){return formatMoney(Number(minor||0)/Math.pow(10,bankMinorUnit(currency)),currency);}
+function bankMovementLabel(type){return ({opening_balance:"Saldo inicial",deposit:"Depósito",withdrawal:"Retiro",transfer_in:"Transferencia recibida",transfer_out:"Transferencia enviada",sale_payment:"Cobro de venta",purchase_payment:"Pago a proveedor",adjustment:"Ajuste"})[type]||type;}
+function renderBankAccounts(accounts){
+  bankAccountsCache=Array.isArray(accounts)?accounts:[];
+  const host=$("#bank-accounts-summary");
+  if(host){
+    host.innerHTML=bankAccountsCache.length?bankAccountsCache.map(account=>
+      '<article class="dashboard-finance-currency"><div class="card-heading"><div><h3>'+escapeHtml(account.bankName)+' · '+escapeHtml(account.currency)+'</h3><p class="muted">'+escapeHtml(account.accountHolder)+(account.accountLabel?' · '+escapeHtml(account.accountLabel):'')+(account.accountNumberLast4?' · •••• '+escapeHtml(account.accountNumberLast4):'')+'</p></div><strong>'+bankMoney(account.balanceMinor,account.currency)+'</strong></div><p class="muted">'+(account.isActive?'Activa':'Inactiva')+' · Saldo inicial: '+bankMoney(account.openingBalanceMinor,account.currency)+'</p><div class="form-actions"><button class="button button-outline" type="button" data-bank-history="'+escapeHtml(account.id)+'">Ver movimientos</button><button class="button button-outline" type="button" data-bank-toggle="'+escapeHtml(account.id)+'" data-active="'+String(account.isActive)+'">'+(account.isActive?'Desactivar':'Activar')+'</button></div></article>'
+    ).join(""):'<p class="muted">Todavía no hay cuentas bancarias registradas.</p>';
+  }
+  const options='<option value="">Seleccioná una cuenta</option>'+bankAccountsCache.filter(a=>a.isActive).map(a=>'<option value="'+escapeHtml(a.id)+'">'+escapeHtml(a.bankName)+' · '+escapeHtml(a.currency)+' · '+escapeHtml(a.accountLabel||a.accountHolder)+'</option>').join("");
+  for(const id of ["#bank-movement-account","#bank-transfer-from","#bank-transfer-to"]){const select=$(id);if(select){const old=select.value;select.innerHTML=options;if(bankAccountsCache.some(a=>a.id===old&&a.isActive))select.value=old;}}
+}
+async function refreshBankAccounts(){
+  const result=await api("/api/admin/bank-accounts");
+  if(!result?.success||!Array.isArray(result.accounts))throw new Error("La API no confirmó las cuentas bancarias.");
+  renderBankAccounts(result.accounts);
+}
+async function loadBankMovements(accountId){
+  const host=$("#bank-account-movements");if(!host)return;
+  host.innerHTML='<p class="muted">Cargando movimientos…</p>';
+  const result=await api("/api/admin/bank-accounts/"+encodeURIComponent(accountId)+"/movements");
+  if(!result?.success)throw new Error("No se pudo cargar el historial bancario.");
+  const account=bankAccountsCache.find(item=>item.id===accountId);
+  host.innerHTML=(result.movements||[]).length?'<div class="table-scroll"><table><thead><tr><th>Fecha</th><th>Movimiento</th><th>Concepto</th><th>Importe</th></tr></thead><tbody>'+(result.movements||[]).map(m=>
+    '<tr><td>'+escapeHtml(new Date(m.createdAt).toLocaleString("es-NI"))+'</td><td>'+escapeHtml(bankMovementLabel(m.type))+'</td><td>'+escapeHtml(m.description||"—")+'</td><td>'+escapeHtml((m.direction==="outflow"?"−":"+")+bankMoney(m.amountMinor,m.currency))+'</td></tr>'
+  ).join("")+'</tbody></table></div>':'<p class="muted">Esta cuenta todavía no tiene movimientos.</p>';
+  if(account){const select=$("#bank-movement-account");if(select)select.value=accountId;}
+}
+document.querySelector('[data-operation-open="bank"]')?.addEventListener("click",()=>void refreshBankAccounts().catch(error=>message("#bank-accounts-summary",error.message,true)));
+$("#bank-accounts-refresh")?.addEventListener("click",()=>void refreshBankAccounts().catch(error=>message("#bank-accounts-summary",error.message,true)));
+$("#bank-accounts-summary")?.addEventListener("click",async event=>{
+  const history=event.target.closest("[data-bank-history]");
+  const toggle=event.target.closest("[data-bank-toggle]");
+  try{
+    if(history)await loadBankMovements(history.dataset.bankHistory);
+    if(toggle){
+      const active=toggle.dataset.active!=="true";
+      await api("/api/admin/bank-accounts/"+encodeURIComponent(toggle.dataset.bankToggle),{method:"PATCH",body:JSON.stringify({isActive:active})});
+      await refreshBankAccounts();
+      message("#bank-accounts-summary",active?"Cuenta activada.":"Cuenta desactivada.");
+    }
+  }catch(error){message("#bank-accounts-summary",error.message,true);}
+});
+$("#bank-account-create-form")?.addEventListener("submit",async event=>{
+  event.preventDefault();const form=event.currentTarget;const data=new FormData(form);
+  const currency=String(data.get("currency")||"NIO");
+  const opening=Number(data.get("openingBalance")||0);
+  if(!Number.isFinite(opening)||opening<0){message("#bank-account-create-message","El saldo inicial no es válido.",true);return;}
+  try{
+    await api("/api/admin/bank-accounts",{method:"POST",body:JSON.stringify({
+      bankName:data.get("bankName"),accountHolder:data.get("accountHolder"),accountLabel:data.get("accountLabel"),
+      accountNumberLast4:data.get("accountNumberLast4"),currency,openingBalanceMinor:Math.round(opening*Math.pow(10,bankMinorUnit(currency)))
+    })});
+    form.reset();await refreshBankAccounts();message("#bank-account-create-message","Cuenta bancaria registrada correctamente.");
+  }catch(error){message("#bank-account-create-message",error.message,true);}
+});
+$("#bank-movement-form")?.addEventListener("submit",async event=>{
+  event.preventDefault();const form=event.currentTarget;const data=new FormData(form);const account=bankAccountsCache.find(a=>a.id===data.get("accountId"));
+  const amount=Number(data.get("amount"));
+  if(!account||!Number.isFinite(amount)||amount<=0){message("#bank-movement-message","Seleccioná una cuenta e ingresá un importe válido.",true);return;}
+  try{
+    await api("/api/admin/bank-accounts/movements",{method:"POST",body:JSON.stringify({
+      accountId:account.id,direction:data.get("direction"),amountMinor:Math.round(amount*Math.pow(10,bankMinorUnit(account.currency))),description:data.get("description")
+    })});
+    form.reset();await refreshBankAccounts();await loadBankMovements(account.id);message("#bank-movement-message","Movimiento registrado.");
+  }catch(error){message("#bank-movement-message",error.message,true);}
+});
+$("#bank-transfer-form")?.addEventListener("submit",async event=>{
+  event.preventDefault();const form=event.currentTarget;const data=new FormData(form);
+  const from=bankAccountsCache.find(a=>a.id===data.get("fromAccountId"));const to=bankAccountsCache.find(a=>a.id===data.get("toAccountId"));const amount=Number(data.get("amount"));
+  if(!from||!to||from.currency!==to.currency||!Number.isFinite(amount)||amount<=0){message("#bank-transfer-message","Elegí dos cuentas activas de la misma moneda e ingresá un importe válido.",true);return;}
+  try{
+    await api("/api/admin/bank-accounts/transfers",{method:"POST",body:JSON.stringify({
+      fromAccountId:from.id,toAccountId:to.id,amountMinor:Math.round(amount*Math.pow(10,bankMinorUnit(from.currency))),description:data.get("description")
+    })});
+    form.reset();await refreshBankAccounts();message("#bank-transfer-message","Transferencia registrada en ambas cuentas.");
+  }catch(error){message("#bank-transfer-message",error.message,true);}
+});
