@@ -36,7 +36,7 @@
         <label>Contraseña<span class="password-field"><input id="login-secret" name="password" type="password" autocomplete="current-password" required minlength="8" maxlength="128"><button class="password-toggle" type="button" data-visibility-target="login-secret" aria-controls="login-secret" aria-pressed="false">Mostrar</button></span></label>
         <label class="checkbox-row login-remember-row"><input id="login-remember-me" name="rememberMe" type="checkbox"> Recordar mi sesión en este dispositivo</label>
         <p class="muted login-remember-note">Activá esta opción solo en un dispositivo personal. El navegador recordará el acceso, pero el servidor cerrará la sesión tras 10 minutos sin actividad. Nunca se guarda tu contraseña.</p>
-        <button class="button button-dark" type="submit">Iniciar sesión</button><p id="login-message" class="form-message" role="status"></p>
+        <button class="button button-dark" type="submit">Iniciar sesión</button><button id="passkey-login-button" class="button button-outline" type="button" hidden>Usar huella, rostro o PIN del dispositivo</button><p id="login-message" class="form-message" role="status"></p>
       </form>
     </section>
     <section id="dashboard" hidden>
@@ -1394,10 +1394,20 @@
         </section>
         <section class="admin-operation-view" data-operation-view="account" hidden role="region" aria-labelledby="settings-account-title">
           <header class="admin-operation-subview-heading"><button class="button button-outline admin-operation-back" type="button" data-operation-back aria-label="Volver al menú de Ajustes">← Volver</button><div><p class="eyebrow">AJUSTES</p><h2 id="settings-account-title">Cuenta</h2></div></header>
-          <div class="admin-settings-grid"><section class="admin-card admin-session-card" aria-labelledby="admin-session-title">
-            <div><p class="eyebrow">CUENTA</p><h2 id="admin-session-title">Acceso de administrador</h2></div>
-            <button id="logout-button" class="button button-outline" type="button">Cerrar sesión</button>
-          </section></div>
+          <div class="admin-settings-grid">
+            <section class="admin-card admin-session-card" aria-labelledby="admin-session-title">
+              <div><p class="eyebrow">CUENTA</p><h2 id="admin-session-title">Acceso de administrador</h2></div>
+              <button id="logout-button" class="button button-outline" type="button">Cerrar sesión</button>
+            </section>
+            <section id="admin-passkeys-card" class="admin-card" aria-labelledby="admin-passkeys-title">
+              <div class="card-heading"><div><p class="eyebrow">SEGURIDAD</p><h3 id="admin-passkeys-title">Llaves de acceso</h3></div><button id="admin-passkey-refresh" class="button button-outline" type="button">Actualizar</button></div>
+              <p class="muted">Registrá este dispositivo para iniciar sesión con huella, rostro o PIN. MAISON JB nunca recibe ni almacena tus datos biométricos.</p>
+              <label>Nombre del dispositivo<input id="admin-passkey-name" type="text" minlength="2" maxlength="60" value="Este dispositivo" autocomplete="off"></label>
+              <button id="admin-passkey-register" class="button button-dark" type="button">Registrar este dispositivo</button>
+              <p id="admin-passkeys-message" class="form-message" role="status" aria-live="polite"></p>
+              <div id="admin-passkeys-list" aria-live="polite"><p class="muted">Cargando llaves de acceso…</p></div>
+            </section>
+          </div>
         </section>
       </section>
       <section id="product-editor" class="admin-card editor-card" role="dialog" aria-modal="true" aria-labelledby="editor-title" tabindex="-1" hidden>
@@ -1468,6 +1478,7 @@
 <script type="module" src="../assets/admin-navigation.js?v=20261211-drawer-focus-v2"></script>
 <script type="module" src="../assets/admin-catalog-navigation.js?v=20261212-supplier-pending-payables-v1"></script>
 <script type="module" src="../assets/admin-v2.js?v=20261212-bank-accounts-block2-v1"></script>
+  <script type="module" src="../assets/admin-passkeys.js?v=20261212-passkeys-v1"></script>
 <script type="module" src="../assets/admin-bank-accounts.js?v=20261212-bank-ledger-v4"></script>
 <script type="module" src="../assets/catalog-share-qr.js?v=20261203-treinta-catalog-v1"></script>
 <script type="module" src="../assets/admin-locations.js?v=20261209-locations-v1"></script>
