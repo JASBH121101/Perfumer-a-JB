@@ -506,7 +506,7 @@ export async function listOperatingExpenses({ from = null, to = null, limit = 10
   const rows = await this.queryAll(`
     SELECT e.id, e.description, e.category, e.currency_code, e.amount_minor,
       e.payment_method, e.base_currency_code, e.base_amount_minor, e.exchange_rate_to_base,
-      e.expense_date, e.notes, e.created_at, c.minor_unit,
+      e.expense_date, e.notes, e.created_at, e.bank_account_id, c.minor_unit,
       base_currency.minor_unit AS base_minor_unit
     FROM operating_expenses e
     JOIN currencies c ON c.code = e.currency_code
@@ -520,6 +520,7 @@ export async function listOperatingExpenses({ from = null, to = null, limit = 10
     currency: String(row.currency_code),
     amount: Number(row.amount_minor) / (10 ** (Number.isInteger(row.minor_unit) ? row.minor_unit : 2)),
     paymentMethod: String(row.payment_method ?? "other"),
+    bankAccountId: row.bank_account_id == null ? null : String(row.bank_account_id),
     baseCurrency: row.base_currency_code == null ? null : String(row.base_currency_code),
     baseAmount: row.base_amount_minor == null ? null :
       Number(row.base_amount_minor) / (10 ** (Number.isInteger(row.base_minor_unit) ? row.base_minor_unit : 2)),
@@ -543,12 +544,12 @@ export async function createOperatingExpense(expense) {
     INSERT INTO operating_expenses
       (id, description, category, currency_code, amount_minor, payment_method,
        base_currency_code, base_amount_minor, exchange_rate_to_base,
-       expense_date, notes, created_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+       expense_date, notes, created_at, bank_account_id)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `, [String(expense.id), String(expense.description), String(expense.category),
     String(expense.currency), expense.amountMinor, String(expense.paymentMethod),
     String(expense.baseCurrency), expense.baseAmountMinor, String(expense.exchangeRateToBase),
-    String(expense.expenseDate), String(expense.notes ?? ""), createdAt]);
+    String(expense.expenseDate), String(expense.notes ?? ""), createdAt, expense.bankAccountId ?? null]);
   return (await this.listOperatingExpenses({ limit: 300 })).find(item => item.id === String(expense.id)) ?? null;
 }
 
