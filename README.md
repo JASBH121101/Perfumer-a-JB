@@ -1461,3 +1461,20 @@ La certificación ejecutada usó JB Expert QA/Playwright con Chromium en preview
 - **JB Expert QA base:** [run 48863503426](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48863503426) sobre `078784b55b5654d2829723ead89fcf3a0b509766`: los dos jobs finalizaron **SUCCESS**; contratos/migraciones, bundle Worker dry-run, Chromium, accesibilidad, responsive, navegación, PWA, configuración sintética, auditoría funcional móvil Admin, catálogo y PDF finalizaron correctamente. Los dos pasos omitidos quedaron **SKIPPED por condición**, no por fallo.
 - **Producción Pages base:** deployment `6be42307-b5b3-4590-a154-f0969f408c8a`, commit `078784b55b5654d2829723ead89fcf3a0b509766`, etapa final **SUCCESS**.
 - **Guardrails:** sin cambios de lógica comercial, esquema o migraciones; sin escrituras Neon/R2, cambios de secretos/bindings, ajustes de cuotas ni despliegues manuales. El merge certificado a `main` activa el despliegue automático habitual de Pages.
+
+
+---
+
+## CHECKPOINT — VALOR ACTUAL DEL INVENTARIO — 2026-12-12 (UTC)
+
+**Estado:** Implementación en rama `feature/inventory-current-value-20261212`; pendiente certificación JB Expert QA, revisión del PR, merge y despliegue.
+
+- Se reutiliza el cálculo existente de costo de adquisición × unidades físicas disponibles; no se introduce una segunda fuente de valoración.
+- El KPI se denomina **Valor actual del inventario** y mantiene NIO y USD separados.
+- El resumen conserva una presentación en cero para ambas monedas cuando no hay existencias positivas.
+- Los productos con stock y costo de adquisición no registrado se identifican por nombre y unidades; no se incluyen como valor adquirido.
+- El indicador queda protegido por `canReadFinancialData` y `data-financial-only`, al tratarse de información financiera.
+- El gráfico por tipo adopta el nombre **Valor actual por tipo**.
+- El Service Worker refresca los módulos Admin y métricas modificados durante la instalación del shell.
+- Las pruebas unitarias y la auditoría móvil se amplían para cubrir inventario cero y costos pendientes.
+- Guardrails: sin cambios en datos, Neon, inventario histórico, ventas, compras ni movimientos financieros.
