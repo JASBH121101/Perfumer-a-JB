@@ -24,6 +24,8 @@ export const DEFAULT_STOREFRONT_SETTINGS = Object.freeze({
   startsAt: null,
   endsAt: null,
   curatedCollections: Object.freeze([]),
+  heroCarouselEnabled: false,
+  heroProductIds: Object.freeze([]),
 });
 
 function normalizeCuratedCollections(value) {
@@ -55,6 +57,24 @@ function normalizeCuratedCollections(value) {
     if (!productIds.length) throw new TypeError("Cada colección debe incluir al menos un producto");
     return { id, name, productIds };
   });
+}
+
+
+function normalizeHeroProductIds(value) {
+  if (value === undefined || value === null) return [];
+  if (!Array.isArray(value)) throw new TypeError("Los productos del carrusel deben ser una lista");
+  if (value.length > 8) throw new TypeError("El carrusel admite hasta 8 productos");
+  const seen = new Set();
+  const ids = [];
+  for (const rawId of value) {
+    if (typeof rawId !== "string") throw new TypeError("Los identificadores del carrusel deben ser texto");
+    const id = rawId.trim();
+    if (!id || id.length > 160 || !/^[a-zA-Z0-9:_-]+$/u.test(id)) throw new TypeError("Un identificador del carrusel no es válido");
+    if (seen.has(id)) throw new TypeError("No se permiten productos duplicados en el carrusel");
+    seen.add(id);
+    ids.push(id);
+  }
+  return ids;
 }
 
 function normalizeTimestamp(value, fieldName) {
@@ -94,6 +114,11 @@ export function normalizeStorefrontSettings(input = {}) {
     throw new TypeError("El estado de la campaña debe ser verdadero o falso");
   }
   const campaignEnabled = campaignId !== "none" && input.campaignEnabled === true;
+  if (input.heroCarouselEnabled !== undefined && typeof input.heroCarouselEnabled !== "boolean") {
+    throw new TypeError("El estado del carrusel debe ser verdadero o falso");
+  }
+  const heroCarouselEnabled = input.heroCarouselEnabled === true;
+  const heroProductIds = normalizeHeroProductIds(input.heroProductIds);
   const startsAt = normalizeTimestamp(input.startsAt, "La fecha de inicio");
   const endsAt = normalizeTimestamp(input.endsAt, "La fecha de finalización");
   if (startsAt && endsAt && Date.parse(endsAt) <= Date.parse(startsAt)) {
@@ -108,6 +133,8 @@ export function normalizeStorefrontSettings(input = {}) {
     startsAt,
     endsAt,
     curatedCollections: normalizeCuratedCollections(input.curatedCollections),
+    heroCarouselEnabled,
+    heroProductIds,
   };
 }
 
@@ -129,6 +156,7 @@ export function resolvePublicStorefrontSettings(input, now = new Date()) {
   return {
     template: settings.template,
     curatedCollections: settings.curatedCollections.map(({ id, name }) => ({ id: "curated:" + id, name, kind: "curated" })),
+    heroCarousel: { enabled: settings.heroCarouselEnabled && settings.heroProductIds.length > 0, productIds: settings.heroProductIds },
     campaign: {
       id: active ? settings.campaignId : "none",
       name: active
