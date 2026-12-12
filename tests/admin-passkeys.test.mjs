@@ -55,4 +55,9 @@ test("Passkey implementation requires user verification and consumes challenges 
   assert.match(source, /expectedRPID: rp\.rpID/u);
   assert.match(source, /verifyRegistrationResponse/u);
   assert.match(source, /verifyAuthenticationResponse/u);
+  assert.match(source, /const sessionPredicate = sessionTokenHash === null/u);
+  assert.match(source, /session_token_hash IS NULL/u);
+  assert.match(source, /session_token_hash = \\?/u);
+  assert.match(source, /AND counter = \\?/u);
+  assert.match(source, /credentialDeviceType/u);
 });
