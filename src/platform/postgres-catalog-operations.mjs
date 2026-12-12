@@ -19,6 +19,23 @@ export async function getProductRows(filter, values = []) {
  * Worker does not hydrate the complete inventory for a storefront page.
  */
 
+/** Fetch only the explicitly selected, currently publishable hero products. */
+export async function getPublicProductsByIds(ids = []) {
+  if (!Array.isArray(ids)) throw new TypeError("Product IDs must be an array");
+  const productIds = [...new Set(ids.filter(value => typeof value === "string" && value.trim().length > 0 && value.length <= 160))].slice(0, 8);
+  if (!productIds.length) return [];
+  const placeholders = productIds.map(() => "?").join(", ");
+  return this.getProductRows(
+    `p.id IN (${placeholders})
+      AND p.status IN ('active', 'published')
+      AND (p.catalog_category_id IS NULL OR EXISTS (
+        SELECT 1 FROM catalog_categories active_category
+        WHERE active_category.id = p.catalog_category_id AND active_category.is_active = 1
+      ))`,
+    productIds,
+  );
+}
+
 export async function getPublicCatalogPage({ filters = {}, pageSize = 12, searchableKeysByCategory = {} } = {}) {
   const query = String(filters.q ?? filters.search ?? "").trim();
   const categoryFilter = String(filters.category ?? "").trim();
