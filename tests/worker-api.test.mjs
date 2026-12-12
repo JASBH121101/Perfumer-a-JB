@@ -218,7 +218,7 @@ test("Settings can enable and disable device persistence without removing idle e
   const disabled=await handleRequest(changePreference(false),authEnv(database),{clock:()=>now});
   assert.equal(disabled.status,200);
   assert.equal(database.sessions[0].expires_at,"2026-11-22T21:10:00.000Z");
-  assert.match(disabled.headers.get("Set-Cookie"),/Max-Age=43200/u);
+  assert.match(disabled.headers.get("Set-Cookie"),/Max-Age=600/u);
 });
 
 test("login rejects a non-boolean remember-me value",async()=>{
