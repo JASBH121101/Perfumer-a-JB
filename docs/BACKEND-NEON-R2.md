@@ -75,3 +75,21 @@ El archivo `.dev.vars` puede contener `DATABASE_URL`; está excluido de Git. El 
 - **Privacidad:** cambiar el repositorio a privado únicamente después de que Pages despliegue correctamente desde GitHub y se compruebe que la integración conserva acceso al repositorio privado.
 
 No se ha desplegado la nueva página Pages ni se ha desplegado una nueva versión del API Worker como parte de esta preparación. No se ha modificado Neon ni se ha repetido la migración.
+
+## Autenticación de administrador con Passkeys (WebAuthn)
+
+La implementación usa `@simplewebauthn/server` 14.2.0 para generar opciones y verificar las pruebas criptográficas en el Worker. Esta versión declara compatibilidad con Cloudflare Workers, Node.js, Deno y Bun. La ceremonia usa autenticadores de plataforma (`authenticatorAttachment: platform`), credenciales descubribles y verificación del usuario obligatoria; el navegador puede solicitar huella, rostro o PIN según las capacidades del dispositivo.
+
+- Alta protegida: el propietario debe tener una sesión administrativa activa y registrar la credencial desde **Seguridad**.
+- Login: el usuario puede iniciar una ceremonia descubrible sin enviar nombre de usuario ni contraseña; la respuesta se valida con challenge, origen, RP ID, firma, contador y verificación del usuario.
+- RP IDs permitidos: `jasbh121101.github.io`, `perfumeria-jb.pages.dev` y `localhost` para desarrollo. El Worker nunca confía en el hostname del propio API como RP ID.
+- Los challenges se almacenan como hash SHA-256, expiran a los cinco minutos y solo pueden consumirse una vez. La respuesta registrada se valida contra el origen y RP ID exactos.
+- Neon almacena identificador de credencial, clave pública, contador, transportes y metadatos del dispositivo. No se almacena plantilla biométrica ni clave privada.
+- Una autenticación correcta emite la sesión administrativa existente, sujeta al mismo vencimiento deslizante de diez minutos por inactividad. La contraseña se conserva como vía alternativa.
+- El propietario puede enumerar y revocar sus credenciales desde el panel; la revocación elimina únicamente la credencial de esa cuenta.
+
+### Estado de migración y publicación
+
+La migración aditiva `migrations/0013_admin_passkeys.sql` crea las tablas de credenciales y challenges. Está versionada en el repositorio, pero **no se ha aplicado a Neon de producción**. Los endpoints y la interfaz todavía no deben publicarse como activos hasta que la migración se revise y aplique en el entorno de destino, y las pruebas de integración con un autenticador real se completen. El login por contraseña permanece habilitado y no depende de esta migración.
+
+La configuración `WEBAUTHN_RP_IDS` se agregó a `wrangler.api.toml`; antes de publicar el Worker en cada entorno se debe confirmar que los RP IDs correspondan exactamente al hostname que presenta la PWA. Las credenciales de WebAuthn no se comparten entre RP IDs distintos, aunque pertenezcan al mismo usuario.
