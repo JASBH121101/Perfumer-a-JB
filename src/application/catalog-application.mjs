@@ -608,7 +608,14 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
         const baseAmountMinor = convertCurrencyMinor(tenderAmountMinor, tenderCurrencyDefinition, baseCurrencyDefinition, exchangeRateToBase);
         const method = String(rawPayment.paymentMethod ?? rawPayment.method ?? "cash").trim().toLowerCase();
         if (!paymentMethodSet.has(method)) throw new TypeError("Seleccioná una forma de pago válida para cada importe");
+        const bankAccountId = method === "transfer"
+          ? (String(rawPayment.bankAccountId ?? "").trim() || null)
+          : null;
+        if (method !== "transfer" && rawPayment.bankAccountId) {
+          throw new TypeError("Solo las transferencias pueden asociarse a una cuenta bancaria");
+        }
         return {
+          bankAccountId,
           amountMinor: appliedAmountMinor,
           tenderAmountMinor,
           tenderCurrency,
@@ -745,7 +752,13 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
         if (!["transfer", "cash", "cash_on_delivery"].includes(method)) {
           throw new TypeError("Seleccioná una forma de pago válida para cada importe");
         }
-        return { amountMinor, tenderAmountMinor, tenderCurrency, exchangeRateToOrder, baseAmountMinor, baseCurrency, exchangeRateToBase, method };
+        const bankAccountId = method === "transfer"
+          ? (String(rawPayment.bankAccountId ?? "").trim() || null)
+          : null;
+        if (method !== "transfer" && rawPayment.bankAccountId) {
+          throw new TypeError("Solo las transferencias pueden asociarse a una cuenta bancaria");
+        }
+        return { amountMinor, tenderAmountMinor, tenderCurrency, exchangeRateToOrder, baseAmountMinor, baseCurrency, exchangeRateToBase, method, bankAccountId };
       });
       const amountMinor = payments.reduce((sum, payment) => sum + payment.amountMinor, 0);
       const baseAmountMinor = payments.reduce((sum, payment) => sum + payment.baseAmountMinor, 0);
@@ -776,6 +789,7 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
         baseCurrency: payment.baseCurrency,
         exchangeRateToBase: payment.exchangeRateToBase,
         method: payment.method,
+        bankAccountId: payment.bankAccountId ?? null,
         paymentKind: "installment",
         paidAt,
         createdAt,
