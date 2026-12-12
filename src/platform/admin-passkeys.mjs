@@ -49,7 +49,6 @@ function safeOrigin(request, url, env, assertSameOrigin, HttpError) {
   } catch {
     throw new HttpError(403, "passkey_origin_rejected", "El origen de la passkey no es válido.");
   }
-  const local = parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1";
   if (!isSecurePasskeyOrigin(origin)) {
     throw new HttpError(403, "passkey_origin_rejected", "Las passkeys requieren un origen HTTPS seguro.");
   }
