@@ -1,6 +1,6 @@
 # MAISON JB — Luxury Hybrid / Fase 2: Hero principal
 
-**Estado:** implementación funcional inicial en rama aislada; revisión y certificación pendientes. El Admin, la consulta pública acotada, el render del carrusel, la conservación de originales y el recorte local con aprobación manual ya tienen cambios de código. Nada está fusionado ni desplegado.  
+**Estado:** implementación completa en rama aislada; pre-merge QA aprobado y PR listo para revisión. Nada está fusionado ni desplegado. La fase incluye Admin, consulta pública acotada, render del carrusel, conservación de originales y recorte local con aprobación manual.  
 **Rama:** `feature/maison-jb-luxury-hybrid-phase2-hero-rebased-20261212`  
 **Base:** `d950d6a05c9661ddbe968933f9e558a3fc218741`  
 **Fase anterior:** Fase 1 fusionada y certificada post-merge.
@@ -149,11 +149,9 @@ La auditoría del flujo existente encontró `public/assets/product-image-optimiz
 
 ## 8. Próximas tareas
 
-1. Ejecutar pruebas del proyecto y corregir errores de contrato/sintaxis antes de abrir un PR de revisión.
-2. Ampliar pruebas del Worker para confirmar escritura atómica/limpieza de objetos optimizados, originales y transparentes; no usar R2 productivo.
-3. Verificar las variantes de imagen en el Admin, su persistencia en `images_json`, el fallback y la exposición pública.
-4. Actualizar la auditoría de centrado/hero para cubrir el carrusel a 320, 360, 390, 430, 768, 1024, 1365 y 1440 px.
-5. Ejecutar suite completa, JB Expert QA y Product Image Framing; revisar capturas móviles/escritorio, consola, accesibilidad y rendimiento.
-6. Corregir hallazgos; actualizar README y este documento con hashes de commits y evidencia CI.
-7. Abrir/actualizar PR para revisión cuando pase la certificación pre-merge.
-8. Esperar autorización expresa antes de merge y deploy; después ejecutar QA post-merge y verificar Pages.
+1. Revisión funcional del PR [#303](https://github.com/JASBH121101/Perfumer-a-JB/pull/303), con JB Expert QA, Product Image Framing y API smoke pre-merge aprobados.
+2. Esperar autorización expresa para fusionar; no hacer merge ni deploy sin ella.
+3. Tras autorización, fusionar mediante el PR y verificar el commit resultante.
+4. Ejecutar despliegue autorizado y comprobar Cloudflare Pages/Worker sin escribir datos comerciales.
+5. Ejecutar JB Expert QA y Product Image Framing post-merge, y confirmar comportamiento del hero y los derivados de imágenes.
+6. Solo después de la verificación post-merge cerrar formalmente la Fase 2 y avanzar a la Fase 3.
