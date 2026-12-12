@@ -78,6 +78,7 @@ test("Worker exposes owner-gated registration and verification routes plus rate-
 test("PWA exposes native platform Passkey enrollment and fallback password login", async () => {
   const html = await read("public/admin/index.html");
   const client = await read("public/assets/admin-passkeys.js");
+  const serviceWorker = await read("public/admin/sw.js");
   assert.match(html, /id="passkey-login-button"/u);
   assert.match(html, /id="admin-passkey-register"/u);
   assert.match(html, /id="admin-passkey-list"/u);
@@ -87,4 +88,6 @@ test("PWA exposes native platform Passkey enrollment and fallback password login
   assert.match(client, /navigator\.credentials\.create/u);
   assert.match(client, /saveAdminSessionToken\(result\.sessionToken/u);
   assert.match(client, /Revocar Passkey/u);
+  assert.match(serviceWorker, /perfumeria-jb-admin-shell-v85/u);
+  assert.match(serviceWorker, /"\\/assets\\/admin-passkeys\\.js"/u);
 });
