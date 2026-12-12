@@ -119,7 +119,7 @@ function syncExpenseSelector() {
   const visible = method.value === "transfer";
   field.hidden = !visible;
   select.required = visible;
-  if (visible) syncSelect(select);
+  if (visible) syncSelect(select, $("#operating-expense-currency")?.value || null);
   else select.value = "";
 }
 
@@ -337,6 +337,7 @@ function initializeForms() {
       syncExpenseSelector();
       if (target.value === "transfer") loadAccountOptions().catch(() => {});
     }
+    if (target.matches("#operating-expense-currency")) syncExpenseSelector();
   });
 
   document.querySelector("#dashboard")?.addEventListener("jb:admin-operation-view-change", event => {
