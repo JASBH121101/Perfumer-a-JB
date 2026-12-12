@@ -8,7 +8,8 @@ import { PostgresPublicOrderPaymentRepository, PublicOrderPaymentConflictError }
 import { PostgresAfterSalesPolicyRepository } from "../platform/postgres-after-sales-policy-repository.mjs";
 import { PostgresCustomerEngagementRepository } from "../platform/postgres-customer-engagement-repository.mjs";
 import { PostgresAdminStaffRepository, AdminStaffConflictError } from "../platform/postgres-admin-staff-repository.mjs";
-import { canAccessAdminRoute, normalizeAdminStaffInput } from "../domain/admin-rbac.mjs";
+import { canAccessAdminRoute, hasAdminPermission, normalizeAdminStaffInput } from "../domain/admin-rbac.mjs";
+import { PostgresBankAccountsRepository, BankAccountConflictError } from "../platform/postgres-bank-accounts-repository.mjs";
 import { PostgresAdminSecurityRepository, AdminSecurityConflictError } from "../platform/postgres-admin-security-repository.mjs";
 import { createEncryptedDatabaseBackup, restoreEncryptedDatabaseBackup } from "../platform/database-backup.mjs";
 import { canAccessAdminSecurityRoute, canReadAdminFinancialData, filterAdminBootstrapDataForSession, filterAdminProductForSession, filterAdminPurchaseForSession, filterInventoryIntelligenceForSession } from "../domain/admin-access-control.mjs";
@@ -444,6 +445,116 @@ async function handleAdmin(request, url, application, database, now, env) {
     }, auditActor);
     throw new HttpError(403, "admin_security_permission_denied", "Solo el propietario o un rol autorizado puede acceder a esta sección.");
   }
+
+  const bankAccountsRepository = new PostgresBankAccountsRepository(database, { clock: () => now });
+  if (pathname === "/api/admin/bank-accounts/options" && request.method === "GET") {
+    const maySelectBankAccount = ["finance.read", "finance.write", "sales.write", "credits.write", "procurement.write"]
+      .some(permission => hasAdminPermission(session, permission));
+    if (!maySelectBankAccount) {
+      throw new HttpError(403, "bank_account_selection_denied", "Tu rol no puede seleccionar cuentas bancarias.");
+    }
+    const currency = url.searchParams.get("currency") || null;
+    return json({ success: true, accounts: await bankAccountsRepository.listAccountOptions({ currency }) });
+  }
+  if (pathname === "/api/admin/bank-accounts" && request.method === "GET") {
+    return json({ success: true, accounts: await bankAccountsRepository.listAccounts() });
+  }
+  if (pathname === "/api/admin/bank-accounts" && request.method === "POST") {
+    assertSameOrigin(request, url, env);
+    try {
+      const body = await readJson(request);
+      const currency = String(body.currency ?? "").trim().toUpperCase();
+      const currencyRow = await database.prepare(
+        "SELECT minor_unit FROM currencies WHERE code = ? AND is_enabled = 1",
+      ).bind(currency).first();
+      if (!currencyRow) throw new TypeError("Seleccioná una moneda habilitada");
+      const openingBalance = Number(body.openingBalance ?? 0);
+      const scale = 10 ** Number(currencyRow.minor_unit ?? 2);
+      if (!Number.isFinite(openingBalance) || openingBalance < 0 || openingBalance > 999999999 ||
+          Math.abs(Math.round(openingBalance * scale) / scale - openingBalance) > 1e-8) {
+        throw new TypeError("El saldo inicial no es válido para " + currency);
+      }
+      const account = await bankAccountsRepository.createAccount({
+        ...body, currency, openingBalanceMinor: Math.round(openingBalance * scale),
+      }, { actorId: session.user?.id ?? null });
+      return json({ success: true, account }, 201);
+    } catch (error) {
+      if (error instanceof TypeError) throw new HttpError(400, "invalid_bank_account", error.message);
+      if (error?.code === "23505") throw new HttpError(409, "bank_account_conflict", "Ya existe una cuenta con esos datos.");
+      throw error;
+    }
+  }
+  const bankAccountStatusMatch = pathname.match(/^\/api\/admin\/bank-accounts\/([^/]+)\/status$/u);
+  if (bankAccountStatusMatch && request.method === "PATCH") {
+    assertSameOrigin(request, url, env);
+    const body = await readJson(request);
+    if (typeof body.isActive !== "boolean") throw new HttpError(400, "invalid_bank_account_status", "El estado de la cuenta no es válido.");
+    const account = await bankAccountsRepository.setAccountActive(decodeURIComponent(bankAccountStatusMatch[1]), body.isActive);
+    if (!account) throw new HttpError(404, "bank_account_not_found", "La cuenta bancaria no existe.");
+    return json({ success: true, account });
+  }
+  const bankAccountMovementsMatch = pathname.match(/^\/api\/admin\/bank-accounts\/([^/]+)\/movements$/u);
+  if (bankAccountMovementsMatch && request.method === "GET") {
+    const movements = await bankAccountsRepository.getAccountMovements(decodeURIComponent(bankAccountMovementsMatch[1]), {
+      limit: Number(url.searchParams.get("limit") || 100),
+    });
+    return json({ success: true, movements });
+  }
+  if (bankAccountMovementsMatch && request.method === "POST") {
+    assertSameOrigin(request, url, env);
+    try {
+      const accountId = decodeURIComponent(bankAccountMovementsMatch[1]);
+      const account = (await bankAccountsRepository.listAccounts()).find(item => item.id === accountId && item.isActive);
+      if (!account) throw new HttpError(404, "bank_account_not_found", "La cuenta bancaria no existe o está inactiva.");
+      const body = await readJson(request);
+      const amount = Number(body.amount);
+      const scale = 10 ** account.minorUnit;
+      if (!Number.isFinite(amount) || amount <= 0 || amount > 999999999 ||
+          Math.abs(Math.round(amount * scale) / scale - amount) > 1e-8) {
+        throw new TypeError("El importe no es válido para " + account.currency);
+      }
+      const movements = await bankAccountsRepository.recordManualMovement({
+        ...body, accountId, amountMinor: Math.round(amount * scale),
+      }, { actorId: session.user?.id ?? null });
+      if (!movements) throw new BankAccountConflictError();
+      return json({ success: true, movement: movements[0] ?? null }, 201);
+    } catch (error) {
+      if (error instanceof HttpError) throw error;
+      if (error instanceof TypeError) throw new HttpError(400, "invalid_bank_movement", error.message);
+      if (error instanceof BankAccountConflictError || error?.code === "23514") {
+        throw new HttpError(409, "bank_movement_conflict", error.message);
+      }
+      throw error;
+    }
+  }
+  if (pathname === "/api/admin/bank-account-transfers" && request.method === "POST") {
+    assertSameOrigin(request, url, env);
+    try {
+      const body = await readJson(request);
+      const accounts = await bankAccountsRepository.listAccounts({ includeInactive: false });
+      const from = accounts.find(item => item.id === String(body.fromAccountId ?? ""));
+      const to = accounts.find(item => item.id === String(body.toAccountId ?? ""));
+      if (!from || !to) throw new TypeError("Seleccioná dos cuentas bancarias activas");
+      if (from.currency !== to.currency) throw new TypeError("Las transferencias internas requieren cuentas con la misma moneda");
+      const amount = Number(body.amount);
+      const scale = 10 ** from.minorUnit;
+      if (!Number.isFinite(amount) || amount <= 0 || amount > 999999999 ||
+          Math.abs(Math.round(amount * scale) / scale - amount) > 1e-8) {
+        throw new TypeError("El importe no es válido para " + from.currency);
+      }
+      const transfer = await bankAccountsRepository.createTransfer({
+        ...body, amountMinor: Math.round(amount * scale),
+      }, { actorId: session.user?.id ?? null });
+      return json({ success: true, transfer }, 201);
+    } catch (error) {
+      if (error instanceof TypeError) throw new HttpError(400, "invalid_bank_transfer", error.message);
+      if (error instanceof BankAccountConflictError || error?.code === "23514") {
+        throw new HttpError(409, "bank_transfer_conflict", error.message);
+      }
+      throw error;
+    }
+  }
+
   const locationRepository = new PostgresInventoryLocationsRepository(database, { clock: () => now });
   const locationBranchMatch = pathname.match(/^\/api\/admin\/locations\/branches\/([^/]+)$/u);
   const locationTransferActionMatch = pathname.match(/^\/api\/admin\/locations\/transfers\/([^/]+)\/(dispatch|receive|cancel)$/u);
