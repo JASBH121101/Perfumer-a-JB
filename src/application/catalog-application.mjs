@@ -333,6 +333,15 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
       if (!["cash", "transfer", "card", "other"].includes(paymentMethod)) {
         throw new TypeError("Seleccioná un método de pago válido");
       }
+      const bankAccountId = paymentMethod === "transfer"
+        ? (String(input.bankAccountId ?? "").trim() || null)
+        : null;
+      if (paymentMethod === "transfer" && !bankAccountId) {
+        throw new TypeError("Seleccioná la cuenta bancaria desde la que se pagó el gasto");
+      }
+      if (paymentMethod !== "transfer" && input.bankAccountId) {
+        throw new TypeError("Solo los gastos pagados por transferencia pueden asociarse a una cuenta bancaria");
+      }
       const currencySettings = typeof repository.getCurrencySettings === "function"
         ? await repository.getCurrencySettings()
         : DEFAULT_CURRENCY_SETTINGS;
@@ -351,7 +360,7 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
       if (notes.length > 500) throw new TypeError("Las notas admiten hasta 500 caracteres");
       return repository.createOperatingExpense({
         id: String(typeof idFactory === "function" ? idFactory() : globalThis.crypto.randomUUID()),
-        description, category, currency, amountMinor, expenseDate, notes, paymentMethod,
+        description, category, currency, amountMinor, expenseDate, notes, paymentMethod, bankAccountId,
         baseCurrency, baseAmountMinor, exchangeRateToBase,
       });
     },
