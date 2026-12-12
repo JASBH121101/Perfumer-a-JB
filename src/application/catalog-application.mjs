@@ -273,6 +273,116 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
       return repository.getSalesSummary({ from, to });
     },
 
+    async listBankAccounts({ includeArchived = false } = {}) {
+      if (typeof repository.listBankAccounts !== "function") throw new Error("Bank accounts are not available in this repository");
+      return repository.listBankAccounts({ includeArchived });
+    },
+
+    async saveBankAccount(input) {
+      if (!input || typeof input !== "object" || Array.isArray(input)) throw new TypeError("Los datos de la cuenta bancaria no son válidos");
+      if (typeof repository.saveBankAccount !== "function") throw new Error("Bank account persistence is not available");
+      if (Object.prototype.hasOwnProperty.call(input, "accountNumber") || Object.prototype.hasOwnProperty.call(input, "number")) {
+        throw new TypeError("Por seguridad no se almacenan números completos de cuenta; utilizá una etiqueta descriptiva");
+      }
+      const bankName = String(input.bankName ?? "").trim().replace(/\\s+/gu, " ");
+      if (!["Lafise", "Banpro", "BAC", "Otro"].includes(bankName)) throw new TypeError("Seleccioná Lafise, Banpro, BAC u Otro");
+      const holderName = String(input.holderName ?? "").trim().replace(/\\s+/gu, " ");
+      if (holderName.length < 2 || holderName.length > 120) throw new TypeError("El titular debe contener entre 2 y 120 caracteres");
+      const accountLabel = String(input.accountLabel ?? "").trim().replace(/\\s+/gu, " ");
+      if (accountLabel.length > 80) throw new TypeError("La etiqueta admite hasta 80 caracteres");
+      const notes = String(input.notes ?? "").trim();
+      if (notes.length > 300) throw new TypeError("Las notas admiten hasta 300 caracteres");
+      if (input.id) {
+        const existing = await repository.getBankAccount(String(input.id));
+        if (!existing) throw new TypeError("La cuenta bancaria no existe");
+        return repository.saveBankAccount({
+          id: existing.id, bankName, holderName, accountLabel, notes,
+          isActive: input.isActive !== false, isNew: false,
+        });
+      }
+      const currency = String(input.currency ?? "").trim().toUpperCase();
+      const currencyDefinition = (await repository.listEnabledCurrencies()).find(item => item.code === currency);
+      if (!currencyDefinition) throw new TypeError("Seleccioná una moneda habilitada");
+      const precision = 10 ** (currencyDefinition.minorUnit ?? 2);
+      const openingBalance = Number(input.openingBalance ?? 0);
+      if (!Number.isFinite(openingBalance) || openingBalance < 0 || openingBalance > 999999999 ||
+          Math.abs(Math.round(openingBalance * precision) / precision - openingBalance) > 1e-8) {
+        throw new TypeError("El saldo inicial debe ser cero o mayor y respetar los decimales de la moneda");
+      }
+      const id = String(typeof idFactory === "function" ? idFactory() : globalThis.crypto.randomUUID());
+      return repository.saveBankAccount({
+        id, isNew: true, bankName, holderName, accountLabel, currency, notes,
+        openingBalanceMinor: Math.round(openingBalance * precision),
+        openingMovementId: String(typeof idFactory === "function" ? idFactory() : globalThis.crypto.randomUUID()),
+        openingNotes: "Saldo inicial registrado al crear la cuenta",
+      });
+    },
+
+    async listBankMovements({ accountId = null, limit = 100 } = {}) {
+      if (typeof repository.listBankMovements !== "function") throw new Error("Bank movement history is not available");
+      const safeLimit = Number(limit);
+      if (!Number.isSafeInteger(safeLimit) || safeLimit < 1 || safeLimit > 300) throw new TypeError("El límite debe estar entre 1 y 300 movimientos");
+      return repository.listBankMovements({ accountId: accountId ? String(accountId) : null, limit: safeLimit });
+    },
+
+    async recordBankMovement(input, actorId = null) {
+      if (!input || typeof input !== "object" || Array.isArray(input)) throw new TypeError("El movimiento bancario no es válido");
+      if (typeof repository.createBankMovement !== "function" || typeof repository.getBankAccount !== "function") {
+        throw new Error("Bank movement persistence is not available");
+      }
+      const account = await repository.getBankAccount(String(input.accountId ?? ""));
+      if (!account || !account.isActive) throw new TypeError("Seleccioná una cuenta bancaria activa");
+      const direction = String(input.direction ?? "").trim().toLowerCase();
+      if (!["inflow", "outflow"].includes(direction)) throw new TypeError("Seleccioná entrada o salida");
+      const movementType = String(input.movementType ?? "manual_adjustment").trim().toLowerCase();
+      if (!["manual_adjustment", "bank_fee", "other"].includes(movementType)) throw new TypeError("El tipo de movimiento no es válido");
+      const amount = Number(input.amount);
+      const precision = 10 ** account.minorUnit;
+      if (!Number.isFinite(amount) || amount <= 0 || amount > 999999999 ||
+          Math.abs(Math.round(amount * precision) / precision - amount) > 1e-8) {
+        throw new TypeError("El importe debe ser mayor que cero y respetar los decimales de " + account.currency);
+      }
+      const notes = String(input.notes ?? "").trim();
+      if (notes.length > 500) throw new TypeError("La descripción admite hasta 500 caracteres");
+      const nowValue = typeof clock === "function" ? clock() : new Date();
+      const createdAt = (nowValue instanceof Date ? nowValue : new Date(nowValue)).toISOString();
+      return repository.createBankMovement({
+        id: String(typeof idFactory === "function" ? idFactory() : globalThis.crypto.randomUUID()),
+        accountId: account.id, direction, movementType,
+        amountMinor: Math.round(amount * precision), notes, createdBy: actorId, createdAt,
+      });
+    },
+
+    async transferBankFunds(input, actorId = null) {
+      if (!input || typeof input !== "object" || Array.isArray(input)) throw new TypeError("La transferencia no es válida");
+      if (typeof repository.transferBankFunds !== "function" || typeof repository.getBankAccount !== "function") {
+        throw new Error("Bank transfers are not available");
+      }
+      const source = await repository.getBankAccount(String(input.sourceAccountId ?? ""));
+      const destination = await repository.getBankAccount(String(input.destinationAccountId ?? ""));
+      if (!source || !destination || !source.isActive || !destination.isActive) throw new TypeError("Seleccioná dos cuentas bancarias activas");
+      if (source.id === destination.id) throw new TypeError("La cuenta de origen y destino deben ser diferentes");
+      if (source.currency !== destination.currency) throw new TypeError("Las transferencias entre monedas distintas requieren una operación de cambio y no están habilitadas todavía");
+      const amount = Number(input.amount);
+      const precision = 10 ** source.minorUnit;
+      if (!Number.isFinite(amount) || amount <= 0 || amount > 999999999 ||
+          Math.abs(Math.round(amount * precision) / precision - amount) > 1e-8) {
+        throw new TypeError("El importe de la transferencia no es válido");
+      }
+      const notes = String(input.notes ?? "").trim();
+      if (notes.length > 500) throw new TypeError("La descripción admite hasta 500 caracteres");
+      const nowValue = typeof clock === "function" ? clock() : new Date();
+      const createdAt = (nowValue instanceof Date ? nowValue : new Date(nowValue)).toISOString();
+      const transferId = String(typeof idFactory === "function" ? idFactory() : globalThis.crypto.randomUUID());
+      return repository.transferBankFunds({
+        sourceAccountId: source.id, destinationAccountId: destination.id,
+        amountMinor: Math.round(amount * precision), transferId,
+        outflowId: String(typeof idFactory === "function" ? idFactory() : globalThis.crypto.randomUUID()),
+        inflowId: String(typeof idFactory === "function" ? idFactory() : globalThis.crypto.randomUUID()),
+        notes, createdBy: actorId, createdAt,
+      });
+    },
+
     async getFinancialReconciliation({ from = null, to = null } = {}) {
       if (typeof repository.getFinancialReconciliation !== "function") {
         throw new Error("Financial reconciliation is not available in this repository");
