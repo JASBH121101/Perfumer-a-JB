@@ -1298,3 +1298,124 @@
             <section class="admin-card contact-admin">
               <form id="contact-form" class="form-grid">
                 <input id="contact-id" name="id" type="hidden">
+                <label>Operador / etiqueta<input id="contact-label" name="label" placeholder="Claro o Tigo" required maxlength="60"><span class="sort-order-help">Escribí Claro o Tigo para identificar correctamente cada botón de WhatsApp.</span></label>
+                <label>WhatsApp con código de país<input id="contact-phone" name="phone" type="tel" inputmode="tel" required maxlength="24"></label>
+                <label class="checkbox-row"><input id="contact-primary" name="isPrimary" type="checkbox"> Contacto principal</label>
+                <label class="checkbox-row"><input id="contact-public" name="showPublic" type="checkbox" checked> Mostrar en la tienda</label>
+                <div class="field-wide contact-form-actions">
+                  <button id="save-contact" class="button button-dark" type="submit">Agregar contacto</button>
+                  <button id="cancel-contact-edit" class="button button-outline" type="button" hidden>Cancelar edición</button>
+                  <p id="contact-message" class="form-message" role="status"></p>
+                </div>
+              </form>
+              <ul id="contact-list" class="category-list"></ul>
+            </section>
+          </details></div>
+        </section>
+        <section id="admin-staff-access" class="admin-operation-view" data-operation-view="staff" hidden role="region" aria-labelledby="settings-staff-title">
+          <header class="admin-operation-subview-heading"><button class="button button-outline admin-operation-back" type="button" data-operation-back aria-label="Volver al menú de Ajustes">← Volver</button><div><p class="eyebrow">SEGURIDAD Y PERSONAL</p><h2 id="settings-staff-title">Equipo y permisos</h2></div></header>
+          <div class="admin-settings-grid">
+            <section class="admin-card">
+              <div class="card-heading"><div><p class="eyebrow">NUEVO ACCESO</p><h3>Agregar colaborador</h3></div></div>
+              <form id="admin-staff-form" class="stack-form">
+                <label>Nombre completo<input name="displayName" required minlength="2" maxlength="100" autocomplete="name"></label>
+                <label>Usuario<input name="username" required minlength="3" maxlength="32" pattern="[A-Za-z0-9._\x2d]{3,32}" autocapitalize="none" spellcheck="false" autocomplete="username"></label>
+                <label>Correo (opcional)<input name="email" type="email" maxlength="160" autocomplete="email"></label>
+                <label>Contraseña inicial<input name="password" type="password" required minlength="8" maxlength="128" autocomplete="new-password"></label>
+                <label>Rol<select name="roleKey" required><option value="warehouse">Bodega</option><option value="sales">Ventas</option><option value="support">Atención</option><option value="catalog">Catálogo</option><option value="manager">Gerencia</option></select></label>
+                <button class="button button-dark" type="submit">Crear acceso</button>
+                <p id="admin-staff-form-message" class="form-message" role="status" aria-live="polite"></p>
+              </form>
+            </section>
+            <section class="admin-card">
+              <div class="card-heading"><div><p class="eyebrow">ACCESOS</p><h3>Personal registrado</h3></div><button id="admin-staff-refresh" class="button button-outline" type="button">Actualizar</button></div>
+              <div id="admin-staff-list" aria-live="polite"><p class="muted">Cargando personal…</p></div>
+            </section>
+          </div>
+          <section class="admin-card admin-audit-card">
+            <div class="card-heading"><div><p class="eyebrow">TRAZABILIDAD</p><h3>Auditoría de personal</h3></div></div>
+            <div id="admin-staff-audit-list" aria-live="polite"><p class="muted">Cargando auditoría…</p></div>
+          </section>
+        </section>
+        <section class="admin-operation-view" data-operation-view="account" hidden role="region" aria-labelledby="settings-account-title">
+          <header class="admin-operation-subview-heading"><button class="button button-outline admin-operation-back" type="button" data-operation-back aria-label="Volver al menú de Ajustes">← Volver</button><div><p class="eyebrow">AJUSTES</p><h2 id="settings-account-title">Cuenta</h2></div></header>
+          <div class="admin-settings-grid"><section class="admin-card admin-session-card" aria-labelledby="admin-session-title">
+            <div><p class="eyebrow">CUENTA</p><h2 id="admin-session-title">Acceso de administrador</h2></div>
+            <button id="logout-button" class="button button-outline" type="button">Cerrar sesión</button>
+          </section></div>
+        </section>
+      </section>
+      <section id="product-editor" class="admin-card editor-card" role="dialog" aria-modal="true" aria-labelledby="editor-title" tabindex="-1" hidden>
+        <div class="card-heading product-editor-header">
+          <div><p class="eyebrow">FICHA DE PRODUCTO</p><h2 id="editor-title">Nuevo producto</h2></div>
+          <button id="cancel-editor" type="button" class="button button-outline">Cerrar</button>
+        </div>
+        <form id="product-form" class="product-form">
+          <div id="product-form-scroll" class="product-form-scroll">
+            <div class="form-grid product-form-fields">
+              <div class="field-wide product-form-section-heading">
+                <p class="eyebrow">INFORMACIÓN PRINCIPAL</p>
+                <h3>Producto y clasificación</h3>
+              </div>
+              <label>Nombre del producto<input name="name" required maxlength="120"></label>
+              <label>Tipo<select id="template-category" required><option value="">Cargando tipos…</option></select></label>
+              <input type="hidden" name="categoryId" id="template-category-id" value="perfumes">
+              <input type="hidden" name="catalogCategoryId" id="catalog-category" value="">
+              <label class="field-wide">Descripción<textarea name="description" rows="3" maxlength="5000"></textarea></label>
+              <div id="attribute-fields" class="field-grid field-wide"></div>
+              <div id="price-fields" class="field-grid field-wide"></div>
+
+              <div class="field-wide product-form-section-heading">
+                <p class="eyebrow">PRESENTACIÓN</p>
+                <h3>Fotografías del producto</h3>
+              </div>
+              <section class="field-wide product-photo-field" aria-labelledby="product-photo-title">
+                <div class="product-photo-heading">
+                  <div><span class="eyebrow">GALERÍA DEL PRODUCTO</span><strong id="product-photo-title">Hasta 6 fotografías</strong><p class="muted">Selección múltiple · la primera imagen será la portada</p></div>
+                  <span class="product-photo-limit">5 MB por foto</span>
+                </div>
+                <input id="product-images" name="images" class="product-image-input" type="file" accept="image/jpeg,image/png,image/webp,image/avif" multiple>
+                <label class="product-photo-picker" for="product-images"><span aria-hidden="true">＋</span><span><strong>Seleccionar fotografías</strong><small>JPG, PNG, WebP o AVIF · podés elegir varias a la vez</small></span></label>
+                <p id="image-summary" class="admin-product-gallery-summary" aria-live="polite">Podés agregar hasta 6 fotografías.</p>
+                <div id="product-image-gallery" class="product-image-gallery" aria-live="polite"></div>
+                <p id="image-upload-status" class="background-photo-upload-status" aria-live="polite"></p>
+                <button id="retry-photo-uploads" class="button button-outline retry-photo-uploads" type="button" hidden>Reintentar subidas</button>
+                <p class="muted">Las fotos se optimizan antes de subirlas a R2. Se conserva el original cuando convertirlo no reduce su tamaño.</p>
+              </section>
+
+              <div class="field-wide product-form-section-heading">
+                <p class="eyebrow">ORGANIZACIÓN</p>
+                <h3>Publicación y catálogo</h3>
+              </div>
+              <label>Etiquetas<textarea name="tags" rows="3"></textarea><span class="sort-order-help">Una etiqueta por línea. Presioná Enter para agregar la siguiente.</span></label>
+              <label>Orden en catálogo<input name="sortOrder" type="number" min="0" step="1" value="0"><span class="sort-order-help">Los destacados aparecen primero; dentro de cada grupo, el número menor va antes. 0 aparece primero.</span></label>
+              <label class="checkbox-row"><input name="isFeatured" type="checkbox"> Destacar en la tienda</label>
+              <label>Publicación<select name="status"><option value="inactive">No publicar</option><option value="published">Publicar</option><option value="draft">Borrador</option></select></label>
+              <label>Control de disponibilidad<select name="attribute:availabilityMode"><option value="automatic">Automático según existencias</option><option value="manual">Manual</option></select><span class="sort-order-help">Automático cambia a Bajo pedido al llegar a cero y vuelve a Disponible cuando se repone inventario. En Manual conservás el estado que elegís.</span></label>
+              <label>Disponibilidad manual<select name="attribute:availability"><option value="available">Disponible</option><option value="on_order">Bajo pedido</option><option value="out_of_stock">Agotado</option></select><span class="sort-order-help">Solo se usa cuando el control está en Manual.</span></label>
+            </div>
+          </div>
+          <div class="form-actions product-form-actions">
+            <button type="submit" class="button button-dark" aria-describedby="editor-message">Guardar producto</button>
+            <p id="editor-message" class="form-message" role="status" aria-live="polite" aria-atomic="true"></p>
+          </div>
+        </form>
+      </section>
+    </section>
+  </main>
+  <script type="module" src="../assets/jb-analytics-admin.js?v=20261206-procurement-insights-v1&summary=20261206-compact-v1"></script>
+  <script type="module" src="../assets/admin-pwa-install.js?v=20261121-admin-pwa-v1"></script>
+  <script type="module" src="../assets/admin-public-orders.js?v=20261209-payments-receipts-v4"></script>
+  <script type="module" src="../assets/admin-after-sales-policy.js?v=20261209-after-sales-policy-v1"></script>
+<script type="module" src="../assets/admin-customer-reviews.js?v=20261209-review-moderation-v1"></script>
+<script type="module" src="../assets/admin-commerce-operations.js?v=20261209-commerce-ops-v1"></script>
+<script type="module" src="../assets/admin-operations-navigation.js?v=20261209-block14-nav-init-v1"></script>
+<script type="module" src="../assets/admin-navigation.js?v=20261211-drawer-focus-v2"></script>
+<script type="module" src="../assets/admin-catalog-navigation.js?v=20261212-supplier-pending-payables-v1"></script>
+<script type="module" src="../assets/admin-v2.js?v=20261212-supplier-pending-payables-v1"></script>
+<script type="module" src="../assets/catalog-share-qr.js?v=20261203-treinta-catalog-v1"></script>
+<script type="module" src="../assets/admin-locations.js?v=20261209-locations-v1"></script>
+<script type="module" src="../assets/admin-staff-management.js?v=20261209-staff-roles-v4"></script>
+<script type="module" src="../assets/admin-security-management.js?v=20261209-encrypted-backups-v1"></script>
+</body>
+</html>
