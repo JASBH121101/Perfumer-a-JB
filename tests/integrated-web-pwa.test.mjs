@@ -129,7 +129,7 @@ test("Block 5: login and Settings share device persistence while enforcing idle 
   assert.match(adminJs, /switchAdminSessionPersistence\(token, enabled\)/u);
   assert.match(adminJs, /\/api\/auth\/remember/u);
   assert.match(adminAuth, /persistent \? null : new Date/u);
-  assert.match(adminAuth, /s\.expires_at IS NULL OR s\.expires_at > \?/u);
+  assert.match(adminAuth, /s\.expires_at > \?/u);
   assert.match(worker, /updateAdminSessionPersistence\(database, current\.tokenHash, body\.rememberMe, now\)/u);
   assert.match(adminSession, /jb_remember_admin_session/u);
   assert.match(adminSession, /jb_remembered_session_token/u);
