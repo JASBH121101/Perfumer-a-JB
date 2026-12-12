@@ -68,6 +68,21 @@ for (const fixture of signatures) {
   });
 }
 
+test("accepts a validated original plus an optional transparent WebP variant", async () => {
+  const jpeg = signatures.find(item => item.type === "image/jpeg");
+  const webp = signatures.find(item => item.type === "image/webp");
+  const form = new FormData();
+  form.append("file", new Blob([webp.bytes], { type: "image/webp" }), "optimized.webp");
+  form.append("original", new Blob([jpeg.bytes], { type: "image/jpeg" }), "original.jpg");
+  form.append("transparent", new Blob([webp.bytes], { type: "image/webp" }), "cutout.webp");
+  const result = await inspectProductPhotoUpload(new Request(url, { method: "POST", body: form }));
+  assert.equal(result.contentType, "image/webp");
+  assert.equal(result.original.contentType, "image/jpeg");
+  assert.equal(result.transparent.contentType, "image/webp");
+  assert.deepEqual(result.original.bytes, jpeg.bytes);
+  assert.deepEqual(result.transparent.bytes, webp.bytes);
+});
+
 test("rejects text content declared as image/jpeg", async () => {
   await expectUploadError(
     inspectProductPhotoUpload(multipartRequest({
@@ -213,5 +228,5 @@ test("sanitizes filenames used in public metadata and response fields", async ()
 
 test("publishes the intended 5 MiB file limit with bounded multipart overhead", () => {
   assert.equal(PHOTO_UPLOAD_LIMITS.maxFileBytes, 5 * 1024 * 1024);
-  assert.equal(PHOTO_UPLOAD_LIMITS.maxRequestBytes, 5 * 1024 * 1024 + 64 * 1024);
+  assert.equal(PHOTO_UPLOAD_LIMITS.maxRequestBytes, 3 * 5 * 1024 * 1024 + 64 * 1024);
 });
