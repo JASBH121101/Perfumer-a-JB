@@ -1104,6 +1104,21 @@ const server = createServer(async (request, response) => {
           }
           const paymentMethod = String(payload.paymentMethod||"cash");
           if (!["cash","transfer","card","other"].includes(paymentMethod)) throw new TypeError("La forma de pago no es válida.");
+          const bankAccountId = paymentMethod === "transfer" ? String(payload.bankAccountId || "").trim() : null;
+          let receivingBankAccount = null;
+          if (paymentMethod === "transfer") {
+            if (!bankAccountId) throw new TypeError("Seleccioná la cuenta bancaria desde la que se pagó al proveedor.");
+            receivingBankAccount = syntheticBankAccounts.find(account => account.id === bankAccountId && account.isActive);
+            if (!receivingBankAccount) throw new TypeError("La cuenta bancaria no existe o está inactiva.");
+            if (receivingBankAccount.currency !== purchase.currency) {
+              throw new TypeError("La cuenta bancaria debe usar la misma moneda de la compra.");
+            }
+            if (Number(receivingBankAccount.balance) < amount) {
+              throw new TypeError("Fondos insuficientes en la cuenta bancaria sintética.");
+            }
+          } else if (payload.bankAccountId) {
+            throw new TypeError("Solo las transferencias pueden asociarse a una cuenta bancaria.");
+          }
           const paymentKind = String(payload.paymentKind || "installment").toLowerCase();
           if (!["reservation","pickup","installment"].includes(paymentKind)) throw new TypeError("El concepto del pago no es válido.");
           const paidAt = String(payload.paidAt||"");
@@ -1121,11 +1136,36 @@ const server = createServer(async (request, response) => {
           }
           exchangeRateToBase=Number(exchangeRateToBase.toFixed(10));
           const baseAmount=Math.round(amount*exchangeRateToBase*100)/100;
+          const createdAt = new Date().toISOString();
           const payment={
             id:purchaseId+"-payment-"+((syntheticPurchasePayments.get(purchaseId)||[]).length+1),
-            amount,currency:purchase.currency,paymentMethod,paymentKind,baseCurrency,baseAmount,exchangeRateToBase,
-            paidAt,createdAt:new Date().toISOString()
+            amount,currency:purchase.currency,paymentMethod,bankAccountId,paymentKind,baseCurrency,baseAmount,exchangeRateToBase,
+            paidAt,createdAt
           };
+          if (receivingBankAccount) {
+            const amountMinor = Math.round(amount * 100);
+            receivingBankAccount.balance = Number((Number(receivingBankAccount.balance) - amount).toFixed(2));
+            receivingBankAccount.balanceMinor = Number(receivingBankAccount.balanceMinor) - amountMinor;
+            receivingBankAccount.movementCount = Number(receivingBankAccount.movementCount || 0) + 1;
+            receivingBankAccount.updatedAt = createdAt;
+            syntheticBankTransactions.unshift({
+              id: "qa-bank-purchase-" + payment.id,
+              bankAccountId: receivingBankAccount.id,
+              bankName: receivingBankAccount.bankName,
+              accountAlias: receivingBankAccount.accountAlias,
+              currency: receivingBankAccount.currency,
+              direction: "outflow",
+              transactionType: "supplier_payment",
+              amount,
+              amountMinor,
+              description: "Pago a proveedor",
+              sourceType: "supplier_payment",
+              sourceId: payment.id,
+              transferId: null,
+              createdAt,
+              actorLabel: "Gerencia QA"
+            });
+          }
           purchase.paid=Number(purchase.paid||0)+amount;
           purchase.balance=Math.max(0,Number(purchase.total||0)-purchase.paid);
           syntheticPurchasePayments.set(purchaseId,[...(syntheticPurchasePayments.get(purchaseId)||[]),payment]);
