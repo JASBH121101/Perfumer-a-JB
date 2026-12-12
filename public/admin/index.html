@@ -518,6 +518,7 @@
           <button class="catalog-module-card" type="button" data-operation-open="analytics"><span class="catalog-module-icon" aria-hidden="true">▥</span><span><strong>Análisis del negocio</strong></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button>
           <button class="catalog-module-card" type="button" data-operation-open="finance"><span class="catalog-module-icon" aria-hidden="true">$</span><span><strong>Ventas y finanzas</strong></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button>
           <button class="catalog-module-card" type="button" data-operation-open="cash"><span class="catalog-module-icon" aria-hidden="true">▣</span><span><strong>Caja y arqueo</strong></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button>
+          <button class="catalog-module-card" type="button" data-operation-open="bank-accounts"><span class="catalog-module-icon" aria-hidden="true">▤</span><span><strong>Cuentas bancarias</strong></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button>
           <button class="catalog-module-card" type="button" data-operation-open="inventory"><span class="catalog-module-icon" aria-hidden="true">▤</span><span><strong>Inventario</strong></span><span class="catalog-module-arrow" aria-hidden="true">›</span></button>
         </div>
         </section>
@@ -619,6 +620,57 @@
 
 
         
+        </section>
+
+        <section class="admin-operation-view" data-operation-view="bank-accounts" hidden role="region" aria-labelledby="home-bank-accounts-title">
+          <header class="admin-operation-subview-heading">
+            <button class="button button-outline admin-operation-back" type="button" data-operation-back aria-label="Volver al resumen">← Resumen</button>
+            <div><p class="eyebrow">TESORERÍA</p><h2 id="home-bank-accounts-title">Cuentas bancarias</h2></div>
+          </header>
+          <section class="admin-card" aria-labelledby="bank-account-balances-title">
+            <div class="card-heading"><div><p class="eyebrow">SALDOS DISPONIBLES</p><h3 id="bank-account-balances-title">Consolidado por moneda</h3><p class="muted">Los saldos se calculan desde el historial de movimientos. NIO y USD se mantienen separados.</p></div><button id="bank-accounts-refresh" class="button button-outline" type="button">Actualizar</button></div>
+            <div id="bank-account-currency-totals" class="dashboard-finance-summary" aria-live="polite"><p class="muted">Cargando cuentas bancarias…</p></div>
+            <div id="bank-account-list" class="dashboard-finance-summary" aria-live="polite"></div>
+          </section>
+          <div class="form-grid">
+            <section class="admin-card" aria-labelledby="bank-account-create-title">
+              <div class="card-heading"><div><p class="eyebrow">NUEVA CUENTA</p><h3 id="bank-account-create-title">Registrar cuenta bancaria</h3></div></div>
+              <p class="muted">No ingresés el número completo de cuenta. Usá un alias interno para identificarla.</p>
+              <form id="bank-account-create-form" class="form-grid">
+                <label>Banco<select id="bank-account-bank" required><option value="LAFISE">LAFISE</option><option value="BANPRO">Banpro</option><option value="BAC">BAC</option><option value="OTRO">Otro</option></select></label>
+                <label>Nombre del titular<input id="bank-account-holder" maxlength="120" required autocomplete="off"></label>
+                <label>Alias interno<input id="bank-account-alias" maxlength="80" placeholder="Ej. Cuenta principal" required autocomplete="off"></label>
+                <label>Moneda<select id="bank-account-currency" required><option value="NIO">Córdobas (NIO)</option><option value="USD">Dólares (USD)</option></select></label>
+                <label>Saldo inicial<input id="bank-account-opening" type="number" min="0" step="0.01" value="0" required></label>
+                <div class="field-wide"><button class="button button-dark" type="submit">Guardar cuenta</button><p id="bank-account-create-message" class="form-message" role="status" aria-live="polite"></p></div>
+              </form>
+            </section>
+            <section class="admin-card" aria-labelledby="bank-movement-title">
+              <div class="card-heading"><div><p class="eyebrow">MOVIMIENTOS MANUALES</p><h3 id="bank-movement-title">Registrar depósito o retiro</h3></div></div>
+              <form id="bank-movement-form" class="form-grid">
+                <label class="field-wide">Cuenta<select id="bank-movement-account" required></select></label>
+                <label>Tipo<select id="bank-movement-direction"><option value="inflow">Depósito / entrada</option><option value="outflow">Retiro / salida</option></select></label>
+                <label>Importe<input id="bank-movement-amount" type="number" min="0.01" step="0.01" required></label>
+                <label class="field-wide">Descripción<input id="bank-movement-description" maxlength="160" required></label>
+                <div class="field-wide"><button class="button button-dark" type="submit">Registrar movimiento</button><p id="bank-movement-message" class="form-message" role="status" aria-live="polite"></p></div>
+              </form>
+            </section>
+            <section class="admin-card" aria-labelledby="bank-transfer-title">
+              <div class="card-heading"><div><p class="eyebrow">TRANSFERENCIA INTERNA</p><h3 id="bank-transfer-title">Mover fondos entre cuentas</h3></div></div>
+              <p class="muted">Solo entre cuentas de la misma moneda. El sistema registra salida y entrada vinculadas.</p>
+              <form id="bank-transfer-form" class="form-grid">
+                <label class="field-wide">Cuenta de origen<select id="bank-transfer-from" required></select></label>
+                <label class="field-wide">Cuenta de destino<select id="bank-transfer-to" required></select></label>
+                <label>Importe<input id="bank-transfer-amount" type="number" min="0.01" step="0.01" required></label>
+                <label>Concepto<input id="bank-transfer-description" maxlength="160" value="Transferencia entre cuentas" required></label>
+                <div class="field-wide"><button class="button button-dark" type="submit">Transferir fondos</button><p id="bank-transfer-message" class="form-message" role="status" aria-live="polite"></p></div>
+              </form>
+            </section>
+          </div>
+          <section class="admin-card" aria-labelledby="bank-transaction-history-title">
+            <div class="card-heading"><div><p class="eyebrow">TRAZABILIDAD</p><h3 id="bank-transaction-history-title">Historial de movimientos</h3></div></div>
+            <div id="bank-transaction-history" class="dashboard-finance-summary" aria-live="polite"><p class="muted">Cargando historial…</p></div>
+          </section>
         </section>
 
         <section class="admin-operation-view" data-operation-view="finance" hidden role="region" aria-labelledby="home-finance-title">
@@ -940,6 +992,7 @@
               <label>Abono inicial<input id="purchase-initial-payment" name="initialPayment" type="number" min="0" step="0.01" value="0"></label>
               <label>Concepto del primer pago<select id="purchase-initial-payment-kind" name="initialPaymentKind"><option value="reservation" selected>Apartado / reserva</option><option value="pickup">Pago al retirar</option><option value="installment">Abono adicional</option></select></label>
               <label>Forma de pago<select id="purchase-initial-payment-method" name="paymentMethod"><option value="cash">Efectivo</option><option value="transfer">Transferencia</option><option value="card">Tarjeta</option><option value="other">Otro</option></select></label>
+              <label id="purchase-initial-payment-bank-field" class="field-wide" hidden>Cuenta bancaria<select id="purchase-initial-payment-bank-account"><option value="">Seleccioná una cuenta</option></select></label>
               <label>Vencimiento (si queda saldo)<input id="purchase-due-date" name="dueDate" type="text" inputmode="numeric" pattern="[0-9]{2}/[0-9]{2}/[0-9]{4}" maxlength="10" autocomplete="off" data-date-format="dmy" title="Formato DD/MM/AAAA"></label>
               <label class="field-wide">Notas<input id="purchase-notes" name="notes" maxlength="500"></label>
               <div class="field-wide form-actions">
@@ -997,6 +1050,7 @@
             <label>Concepto del pago<select id="purchase-payment-kind"><option value="pickup" selected>Pago al retirar</option><option value="reservation">Apartado / reserva</option><option value="installment">Abono adicional</option></select></label>
             <label>Fecha<input id="purchase-payment-date" type="text" required inputmode="numeric" pattern="[0-9]{2}/[0-9]{2}/[0-9]{4}" maxlength="10" autocomplete="off" data-date-format="dmy" title="Formato DD/MM/AAAA"></label>
             <label class="field-wide">Forma de pago<select id="purchase-payment-method"><option value="cash">Efectivo</option><option value="transfer">Transferencia</option><option value="card">Tarjeta</option><option value="other">Otro</option></select></label>
+            <label id="purchase-payment-bank-field" class="field-wide" hidden>Cuenta bancaria<select id="purchase-payment-bank-account"><option value="">Seleccioná una cuenta</option></select></label>
             <div class="field-wide"><button class="button button-dark" type="submit">Registrar abono</button><p id="purchase-payment-message" class="form-message" role="status" aria-live="polite"></p></div>
           </form>
           <ul id="purchase-payment-history" class="purchase-payment-history"></ul>
@@ -1413,6 +1467,7 @@
 <script type="module" src="../assets/admin-navigation.js?v=20261211-drawer-focus-v2"></script>
 <script type="module" src="../assets/admin-catalog-navigation.js?v=20261212-supplier-pending-payables-v1"></script>
 <script type="module" src="../assets/admin-v2.js?v=20261212-supplier-pending-payables-v1"></script>
+<script type="module" src="../assets/admin-bank-accounts.js?v=20261212-bank-ledger-v1"></script>
 <script type="module" src="../assets/catalog-share-qr.js?v=20261203-treinta-catalog-v1"></script>
 <script type="module" src="../assets/admin-locations.js?v=20261209-locations-v1"></script>
 <script type="module" src="../assets/admin-staff-management.js?v=20261209-staff-roles-v4"></script>
