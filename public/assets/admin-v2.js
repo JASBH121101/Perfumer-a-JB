@@ -194,11 +194,11 @@ async function api(path, options = {}) {
   return result;
 }
 function message(selector, text, error = false) { const node=$(selector); node.textContent=text; node.style.color=error?"#a34436":""; }
-function confirmAdminRecordReview(title, rows) {
+function confirmAdminRecordReview(title, rows, extraContent = "") {
   const dialog=$("#admin-record-review-dialog"), host=$("#admin-record-review-content");
   if(!dialog||!host)return Promise.resolve(window.confirm(title+"\n\n"+rows.map(row=>row[0]+": "+row[1]).join("\n")));
   $("#admin-record-review-title").textContent=title;
-  host.innerHTML='<dl>'+rows.map(([label,value])=>'<div><dt>'+escapeHtml(label)+'</dt><dd>'+escapeHtml(value==null||value===""?"—":value)+'</dd></div>').join("")+'</dl>';
+  host.innerHTML='<dl>'+rows.map(([label,value])=>'<div><dt>'+escapeHtml(label)+'</dt><dd>'+escapeHtml(value==null||value===""?"—":value)+'</dd></div>').join("")+'</dl>'+String(extraContent||"");
   return new Promise(resolve=>{
     const finish=value=>{dialog.removeEventListener("close",onClose);dialog.close(value?"confirm":"cancel");resolve(value);};
     const onClose=()=>{cleanup();resolve(dialog.returnValue==="confirm");};
@@ -284,6 +284,24 @@ function imageItemSource(item){
   if(!path)return "";
   try{return new URL(path,API_ROOT.origin).href;}catch{return "";}
 }
+function productImageReviewMarkup(items){
+  const list=Array.isArray(items)?items:[];
+  if(!list.length)return '<section class="admin-product-review-images" aria-label="Fotografías del producto"><p class="muted">Este producto no tiene fotografías.</p></section>';
+  const cards=list.map((item,index)=>{
+    const approved=item.kind==="new"&&item.useTransparentBackground===true&&Boolean(item.transparentPreviewUrl);
+    const source=item.kind==="new"
+      ? (approved?item.transparentPreviewUrl:(item.previewUrl||""))
+      : imageItemSource(item);
+    const name=String(item.name||item.file?.name||item.image?.alt||("Fotografía "+(index+1)));
+    const variant=approved?"Recorte aprobado":item.kind==="new"&&item.transparentPreviewUrl
+      ?"Original seleccionado":item.image?.transparentPath?"Transparencia guardada":"Original seleccionado";
+    const visual=source
+      ? '<img data-product-review-image src="'+escapeHtml(source)+'" alt="'+escapeHtml("Vista final de "+name)+'" loading="lazy">'
+      : '<span class="admin-product-review-placeholder">Vista previa no disponible</span>';
+    return '<figure class="admin-product-review-image"><div class="admin-product-review-image__stage">'+visual+'</div><figcaption><strong>'+escapeHtml(index===0?"PORTADA":"FOTOGRAFÍA "+(index+1))+'</strong><span>'+escapeHtml(name)+'</span><small>'+escapeHtml(variant)+'</small></figcaption></figure>';
+  }).join("");
+  return '<section class="admin-product-review-images" aria-label="Fotografías que se guardarán"><div class="admin-product-review-images__heading"><h3>Así se verá el producto</h3><p>La primera fotografía será la portada. Estas son las imágenes seleccionadas para guardar.</p></div><div class="admin-product-review-gallery">'+cards+'</div></section>';
+}
 function updateImageItemProgress(item){
   const card=$("#product-image-gallery")?.querySelector('[data-image-item-id="'+item.id+'"]');
   if(!card)return;
@@ -330,6 +348,36 @@ function renderImagePreview(){
     image.loading="lazy";
     image.dataset.productImageFrame="";
     image.onerror=()=>{image.classList.add("is-broken");};
+    let comparison=null;
+    if(item.kind==="new"&&item.transparentPreviewUrl){
+      comparison=document.createElement("div");
+      comparison.className="product-image-comparison";
+      comparison.setAttribute("aria-label","Comparación de fotografía original y recorte propuesto");
+      for(const option of [
+        {label:"ORIGINAL",src:item.previewUrl,alt:"Fotografía original"},
+        {label:"RECORTE PROPUESTO",src:item.transparentPreviewUrl,alt:"Propuesta con fondo transparente"}
+      ]){
+        const panel=document.createElement("figure");
+        panel.className="product-image-comparison__item";
+        const stage=document.createElement("div");
+        stage.className="product-image-comparison__stage";
+        const previewImage=document.createElement("img");
+        previewImage.src=option.src;
+        previewImage.alt=option.alt;
+        previewImage.loading="lazy";
+        stage.append(previewImage);
+        const label=document.createElement("figcaption");
+        label.textContent=option.label;
+        panel.append(stage,label);
+        comparison.append(panel);
+      }
+      const decision=document.createElement("p");
+      decision.className="product-image-comparison__decision";
+      decision.textContent=item.useTransparentBackground
+        ?"Recorte aprobado. Se guardará la variante transparente."
+        :"Pendiente de aprobación. Se conservará la fotografía original.";
+      comparison.append(decision);
+    }
     const badge=document.createElement("span");
     badge.className="product-image-cover"+(index===0?" is-active":"");
     badge.textContent=index===0?"PORTADA":String(index+1);
@@ -370,7 +418,7 @@ function renderImagePreview(){
       preview.setAttribute("aria-pressed",item.previewTransparent?"true":"false");
       const use=document.createElement("button");
       use.type="button";
-      use.textContent=item.useTransparentBackground?"Usar original":"Aplicar fondo transparente";
+      use.textContent=item.useTransparentBackground?"Rechazar recorte · usar original":"Aprobar recorte";
       use.dataset.useTransparent="true";
       use.setAttribute("aria-pressed",item.useTransparentBackground?"true":"false");
       controls.append(preview,use);
@@ -379,7 +427,9 @@ function renderImagePreview(){
     remove.type="button";remove.textContent="Quitar";remove.dataset.removeImage="true";
     controls.append(remove);
     visual.append(image);
-    card.append(visual,badge,caption,progress,controls);
+    card.append(visual);
+    if(comparison)card.append(comparison);
+    card.append(badge,caption,progress,controls);
     gallery.append(card);
     void frameAdminProductImage(image,visual).catch(()=>null);
     if(item.uploadState)updateImageItemProgress(item);
@@ -3951,6 +4001,7 @@ $("#product-form").addEventListener("submit",async event=>{
     const reviewRows=[
       ["Operación",editingId?"Actualizar producto":"Crear producto"],
       ["Producto",payload.name],
+      ["Descripción",payload.description||"Sin descripción"],
       ["Tipo",typeLabel],
       ["Clasificación",classificationLabels[classificationKey]||payload.attributes?.classification||"No indicada"],
       ["Estado de publicación",statusLabels[payload.status]||payload.status],
@@ -3968,7 +4019,11 @@ $("#product-form").addEventListener("submit",async event=>{
       ...(payload.attributes?.inspiredBrand?[["Marca de referencia",payload.attributes.inspiredBrand]]:[])
     ];
     if(saveButton)saveButton.textContent="Revisando…";
-    if(!await confirmAdminRecordReview(editingId?"Verificar cambios del producto":"Verificar nuevo producto",reviewRows)){
+    if(!await confirmAdminRecordReview(
+      editingId?"Verificar cambios del producto":"Verificar nuevo producto",
+      reviewRows,
+      productImageReviewMarkup(editingImages)
+    )){
       message("#editor-message","Guardado cancelado. No se subieron fotografías ni se modificó el producto.");
       return;
     }
