@@ -40,7 +40,6 @@ test("Passkey persistence schema stores public credential material and expiring 
   assert.match(migration, /ALTER TABLE admin_passkey_credentials/u);
   assert.match(migration, /ADD COLUMN IF NOT EXISTS rp_id TEXT/u);
   assert.match(migration, /SET rp_id = 'perfumeria-jb.pages.dev'/u);
-  assert.match(migration, /ADD COLUMN IF NOT EXISTS rp_id TEXT/u);
   assert.match(migration, /sign_count|credential_name/u);
   assert.match(migration, /CREATE INDEX IF NOT EXISTS idx_admin_passkey_credentials_rp/u);
   assert.match(migration, /ALTER TABLE admin_passkey_credentials/u);
