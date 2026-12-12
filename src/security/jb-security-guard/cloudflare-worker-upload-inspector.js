@@ -2,8 +2,8 @@
  * Worker-native upload boundary adapted from JB Security Guard upload-inspector.js.
  * Upstream source commit: b13034868bb50eb4cc4c024212713936406a7ce6
  *
- * This adapter bounds the complete multipart body before parsing, validates one
- * image field, and compares its declared MIME type with file-signature bytes.
+ * This adapter bounds the complete multipart body before parsing, validates the optimized image plus optional original/transparent
+ * variants, and compares its declared MIME type with file-signature bytes.
  * It does not perform malware scanning or deep image decoding.
  */
 
@@ -11,7 +11,7 @@ export const PHOTO_UPLOAD_LIMITS = Object.freeze({
   maxFileBytes: 5 * 1024 * 1024,
   maxMultipartOverheadBytes: 64 * 1024,
   get maxRequestBytes() {
-    return this.maxFileBytes + this.maxMultipartOverheadBytes;
+    return (this.maxFileBytes * 3) + this.maxMultipartOverheadBytes;
   },
 });
 
@@ -176,7 +176,7 @@ function safeOriginalName(value) {
 function normalizeLimits(options) {
   const maxFileBytes = options.maxFileBytes ?? PHOTO_UPLOAD_LIMITS.maxFileBytes;
   const maxRequestBytes = options.maxRequestBytes ?? (
-    maxFileBytes + (options.maxMultipartOverheadBytes ?? PHOTO_UPLOAD_LIMITS.maxMultipartOverheadBytes)
+    (maxFileBytes * 3) + (options.maxMultipartOverheadBytes ?? PHOTO_UPLOAD_LIMITS.maxMultipartOverheadBytes)
   );
 
   if (!Number.isSafeInteger(maxFileBytes) || maxFileBytes < 1 ||
