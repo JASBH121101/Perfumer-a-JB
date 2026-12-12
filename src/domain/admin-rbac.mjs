@@ -90,6 +90,7 @@ const ROUTE_AREAS = Object.freeze([
   [/^\/api\/admin\/commerce\/(?:products|bundles)(?:\/|$)/u, "catalog"],
   [/^\/api\/admin\/after-sales(?:\/|$)/u, "orders"],
   [/^\/api\/admin\/(?:credits|customers|sales\/orders|sales\/credit-summary)(?:\/|$)/u, "credits"],
+  [/^\/api\/admin\/bank-accounts(?:\/|$)/u, "finance"],
   [/^\/api\/admin\/(?:sales|operating-expenses|expenses|cash-register)(?:\/|$)/u, "sales"],
   [/^\/api\/admin\/(?:suppliers|purchases)(?:\/|$)/u, "inventory"],
   [/^\/api\/admin\/(?:settings|currencies|currency-settings|storefront-settings|contacts)(?:\/|$)/u, "settings"],
