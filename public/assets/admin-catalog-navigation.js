@@ -74,7 +74,13 @@ function initializeAdminCatalogNavigation() {
   catalog.querySelectorAll("[data-supplier-open]").forEach(button => {
     button.addEventListener("click", () => {
       supplierReturnFocus = button;
-      setSupplierView(button.dataset.supplierOpen);
+      const action = button.dataset.supplierOpen;
+      const filter = action === "pending" ? "pending" : "all";
+      catalog.dataset.supplierPurchaseFilter = filter;
+      setSupplierView(action === "pending" ? "history" : action);
+      catalog.querySelector("#catalog-suppliers-view")?.dispatchEvent(new CustomEvent("jb:supplier-purchase-filter", {
+        detail: { filter },
+      }));
     });
   });
   catalog.querySelectorAll("[data-supplier-back]").forEach(button => {

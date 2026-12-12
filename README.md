@@ -1467,7 +1467,7 @@ La certificación ejecutada usó JB Expert QA/Playwright con Chromium en preview
 
 ## CHECKPOINT — VALOR ACTUAL DEL INVENTARIO — 2026-12-12 (UTC)
 
-**Estado:** Implementación en rama `feature/inventory-current-value-20261212`; pendiente certificación JB Expert QA, revisión del PR, merge y despliegue.
+**Estado:** COMPLETADO. PR #289 fusionado en `main`; producción desplegada correctamente en Cloudflare Pages (deployment `90984e25-4bd8-4d3f-94fb-ac293b81a2f4`). Certificación JB Expert QA previa a la fusión aprobada (run `48904756466`; 1046 pruebas unitarias/contrato, auditoría visual y funcional, PWA y mobile QA).
 
 - Se reutiliza el cálculo existente de costo de adquisición × unidades físicas disponibles; no se introduce una segunda fuente de valoración.
 - El KPI se denomina **Valor actual del inventario** y mantiene NIO y USD separados.
@@ -1478,3 +1478,26 @@ La certificación ejecutada usó JB Expert QA/Playwright con Chromium en preview
 - El Service Worker refresca los módulos Admin y métricas modificados durante la instalación del shell.
 - Las pruebas unitarias y la auditoría móvil se amplían para cubrir inventario cero y costos pendientes.
 - Guardrails: sin cambios en datos, Neon, inventario histórico, ventas, compras ni movimientos financieros.
+
+---
+
+## CHECKPOINT — CUENTAS PENDIENTES DE PROVEEDORES — 2026-12-12 (UTC)
+
+**Estado:** Implementación y certificación automatizada completadas en PR #290. El estado de fusión y publicación se registra en el historial del PR y en Cloudflare Pages/Workers.
+
+- Se agrega una entrada visible **Cuentas pendientes** al menú de Proveedores y compras.
+- La vista reutiliza el historial y el diálogo de abonos; no duplica formularios ni registros.
+- El listado pendiente se filtra en PostgreSQL mediante `balance_minor > 0` y prioriza la fecha de vencimiento.
+- El historial completo y el resumen por moneda se conservan; NIO y USD no se mezclan.
+- La navegación ofrece un acceso directo a cuentas pendientes y cambia el encabezado/contexto de la vista.
+- Los botones de acción se denominan **Registrar abono** y **Ver pagos**; las compras liquidadas se identifican claramente.
+- Los flujos de pago y recepción localizan la compra directamente por ID, sin depender de que esté entre las últimas 200 compras.
+- El registro de abonos sigue utilizando `purchase_order_payments` y su integración financiera existente; no se crea un movimiento duplicado.
+- La PWA refresca los módulos de navegación y compras modificados.
+
+- **Certificación JB Expert QA:** run `48983865631` aprobado; 1053 pruebas ejecutadas, 1053 aprobadas y 0 fallidas.
+- **Auditoría funcional de compras:** 24 comprobaciones aprobadas y 0 fallidas sobre datos sintéticos; navegación de cuentas pendientes, abonos, liquidación e historial verificados.
+- **Regresión de compras antiguas:** recepción y registro de abonos vuelven a consultar la compra por ID después de la actualización; se añadieron dos pruebas específicas.
+- **API smoke test:** run `48983865664` aprobado. **Product Image Framing:** run `48983865707` aprobado.
+- Las auditorías usaron una vista previa aislada y sesiones/datos sintéticos; no generaron escrituras en Neon de producción.
+- Guardrails: sin cambios en datos de producción, compras históricas, abonos, inventario, ventas ni Neon.

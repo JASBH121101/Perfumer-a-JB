@@ -299,6 +299,71 @@ try {
   assert.equal(supplierPaymentRetry.paymentCount, 2);
   check("Stale supplier payment returns HTTP 409 without a second balance deduction or payment record", supplierPaymentRetry);
 
+  await page.reload({ waitUntil: "domcontentloaded", timeout: 30000 });
+  await page.waitForFunction(() => {
+    const dashboard = document.querySelector("#dashboard");
+    return dashboard && !dashboard.hidden;
+  }, null, { timeout: 15000 });
+  await clickAdminNavigation("catalog", page);
+  await page.locator('[data-catalog-open="suppliers"]').click();
+  await page.locator("#supplier-module-menu").waitFor({ state: "visible" });
+  await page.locator('[data-supplier-open="pending"]').click();
+  await page.locator("#supplier-history-view").waitFor({ state: "visible" });
+  assert.equal(await page.locator("#supplier-history-heading").innerText(), "Cuentas pendientes de proveedores");
+  const pendingBeforePayment = await page.evaluate(async () => {
+    const response = await fetch("/api/admin/purchases?pendingOnly=true&limit=200", {
+      headers: { Authorization: "Bearer synthetic-qa-session" },
+    });
+    return response.json();
+  });
+  assert.equal(pendingBeforePayment.purchases.length, 2);
+  assert.ok(pendingBeforePayment.purchases.every(item => Number(item.balance) > 0));
+  await page.waitForFunction(() => document.querySelectorAll("#purchase-history-table tr").length === 2, null, { timeout: 10000 });
+  assert.equal(await page.locator("#purchase-history-table tr").count(), 2);
+  check("Supplier pending view lists only purchases with an outstanding balance", {
+    pendingPurchases: pendingBeforePayment.purchases.map(item => ({ id: item.id, balance: item.balance, currency: item.currency })),
+  });
+
+  await page.locator('[data-purchase-payment="' + reservation.id + '"]').click();
+  await page.locator("#purchase-payment-dialog").waitFor({ state: "visible" });
+  assert.equal(await page.locator("#purchase-payment-amount").getAttribute("max"), "15");
+  await page.locator("#purchase-payment-amount").fill("15");
+  await fillDateSegments(page, "#purchase-payment-date", "04/12/2026");
+  await page.locator("#purchase-payment-dialog #purchase-payment-method").selectOption("transfer");
+  await page.locator('#purchase-payment-form button[type="submit"]').click();
+  await page.locator("#purchase-payment-dialog").waitFor({ state: "hidden" });
+  await page.waitForFunction(async purchaseId => {
+    const response = await fetch("/api/admin/purchases?pendingOnly=true&limit=200", {
+      headers: { Authorization: "Bearer synthetic-qa-session" },
+    });
+    const payload = await response.json();
+    return payload.purchases.length === 1 && payload.purchases.every(item => item.id !== purchaseId);
+  }, reservation.id, { timeout: 10000 });
+  const pendingAfterPayment = await page.evaluate(async () => {
+    const response = await fetch("/api/admin/purchases?pendingOnly=true&limit=200", {
+      headers: { Authorization: "Bearer synthetic-qa-session" },
+    });
+    return response.json();
+  });
+  assert.equal(pendingAfterPayment.purchases.length, 1);
+  assert.equal(pendingAfterPayment.purchases[0].balance, 20);
+  check("A supplier payment removes the fully settled purchase from pending accounts", {
+    remainingBalance: pendingAfterPayment.purchases[0].balance,
+    remainingCurrency: pendingAfterPayment.purchases[0].currency,
+  });
+
+  await page.locator("#supplier-history-view [data-supplier-back]").click();
+  await page.locator('[data-supplier-open="history"]').click();
+  await page.locator("#supplier-history-view").waitFor({ state: "visible" });
+  await page.locator('[data-purchase-payment="' + reservation.id + '"]').click();
+  await page.locator("#purchase-payment-dialog").waitFor({ state: "visible" });
+  const settledPaymentHistory = await page.locator("#purchase-payment-history").innerText();
+  assert.match(settledPaymentHistory, /transfer/i);
+  assert.match(settledPaymentHistory, /15/);
+  check("Settled supplier purchases retain their complete dated payment history");
+  await page.locator("#purchase-payment-close").click();
+  await page.locator("#purchase-payment-dialog").waitFor({ state: "hidden" });
+
   await openOperationView("settings","storefront", page);
   await page.locator("#catalog-settings-form").waitFor({ state: "visible" });
   assert.equal(await page.locator("#catalog-primary-currency").inputValue(), "NIO");

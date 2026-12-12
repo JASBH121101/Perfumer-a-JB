@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createCatalogApplication, PurchasePaymentConflictError, PurchaseStateConflictError } from "../src/application/catalog-application.mjs";
 
 function makeRepository({ activeSupplier = true, supplierCurrency = "NIO", productCurrency = "NIO", stockQuantity = 4, baseCurrency = "NIO", usdToNioRate = null } = {}) {
-  const calls = { purchase: null, payment: null, receipt: null };
+  const calls = { purchase: null, payment: null, receipt: null, purchaseQueries: [] };
   const suppliers = [{
     id: "supplier-1", name: "Proveedor de prueba", currencyCode: supplierCurrency,
     isActive: activeSupplier, supplierType: "arabic",
@@ -38,7 +38,10 @@ function makeRepository({ activeSupplier = true, supplierCurrency = "NIO", produ
     saveSupplier: async supplier => structuredClone(supplier),
     setSupplierActive: async (id, active) => ({ ...suppliers[0], id, isActive: active }),
     getSupplierProfile: async () => ({ supplier: suppliers[0], summary: [], purchases: [] }),
-    listPurchases: async () => [structuredClone(order)],
+    listPurchases: async options => {
+      calls.purchaseQueries.push(structuredClone(options ?? {}));
+      return [structuredClone(order)];
+    },
     listPurchasePayments: async () => [],
     createPurchaseOrder: async purchase => {
       calls.purchase = structuredClone(purchase);
@@ -202,6 +205,7 @@ test("Receiving a reserved purchase updates once with one movement ID per purcha
     movementId: "stock-purchase-receipt-receipt-movement-1",
   }]);
   assert.equal(repository.calls.receipt.movementReason, "Recepción de apartado");
+  assert.deepEqual(repository.calls.purchaseQueries.at(-1), { purchaseId: "purchase-1", limit: 1 });
 });
 
 test("Receiving rejects missing, already received, invalid-date and pre-purchase requests", async () => {
@@ -252,6 +256,7 @@ test("Supplier payment application rejects amounts above outstanding and records
   assert.equal(repository.calls.payment.baseAmountMinor, 25000);
   assert.equal(repository.calls.payment.exchangeRateToBase, 1);
   assert.ok(result);
+  assert.deepEqual(repository.calls.purchaseQueries.at(-1), { purchaseId: "purchase-1", limit: 1 });
 });
 
 test("Supplier payment application reports a balance conflict when the atomic repository update no longer applies", async () => {
@@ -283,6 +288,16 @@ test("Supplier installments block cross-currency settlement without the current 
   await assert.rejects(() => createApp(repository).registerPurchasePayment("purchase-1", {
     amount: 10, paidAt: "2026-11-29", paymentMethod: "cash",
   }), /tasa vigente/u);
+});
+
+test("Purchase history forwards the pending-only filter to the repository", async () => {
+  const repository = makeRepository();
+  const app = createApp(repository);
+  const result = await app.listPurchases({ supplierId: "supplier-1", limit: 200, pendingOnly: true });
+  assert.equal(result.length, 1);
+  assert.deepEqual(repository.calls.purchaseQueries.at(-1), {
+    supplierId: "supplier-1", limit: 200, pendingOnly: true,
+  });
 });
 
 test("Inventory intelligence inherits the configured low-stock threshold", async () => {

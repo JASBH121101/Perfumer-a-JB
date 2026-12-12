@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const html = await readFile(new URL("../public/admin/index.html", import.meta.url), "utf8");
+const js = await readFile(new URL("../public/assets/admin-v2.js", import.meta.url), "utf8");
 const controller = await readFile(new URL("../public/assets/admin-catalog-navigation.js", import.meta.url), "utf8");
 const styles = await readFile(new URL("../public/assets/admin-mobile-pwa.css", import.meta.url), "utf8");
 
@@ -24,15 +25,19 @@ test("Catalog opens with progressive-disclosure operation cards only", () => {
   assert.match(controller, /catalogViews\.forEach\(section => \{ section\.hidden = true; \}\)/u);
 });
 
-test("Supplier operations are separated into register, directory, purchase and history views", () => {
+test("Supplier operations include a pending-payables entry that reuses the purchase history view", () => {
   for (const operation of ["register", "directory", "purchase", "history"]) {
     assert.match(html, new RegExp('data-supplier-open="' + operation + '"', "u"));
     assert.match(html, new RegExp('data-supplier-view="' + operation + '"[^>]*hidden', "u"));
   }
-  for (const id of ["supplier-form", "suppliers-list", "purchase-form", "purchase-history-table"]) {
+  assert.match(html, /data-supplier-open="pending"/u);
+  assert.doesNotMatch(html, /data-supplier-view="pending"/u);
+  for (const id of ["supplier-form", "suppliers-list", "purchase-form", "purchase-history-table", "purchase-history-context"]) {
     assert.match(html, new RegExp('id="' + id + '"', "u"));
   }
-  assert.match(controller, /setSupplierView\(button\.dataset\.supplierOpen\)/u);
+  assert.match(controller, /action === "pending" \? "history" : action/u);
+  assert.match(controller, /jb:supplier-purchase-filter/u);
+  assert.match(js, /\$\("#catalog-suppliers-view"\)\?\.addEventListener\("jb:supplier-purchase-filter"/u);
   assert.match(controller, /data-supplier-back/u);
 });
 

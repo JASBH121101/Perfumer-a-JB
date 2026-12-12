@@ -43,8 +43,9 @@ const STATIC_ASSETS=[
 self.addEventListener("install",event=>{
   event.waitUntil((async()=>{
     const cache=await caches.open(CACHE_NAME);
-    // Refresh the changed Admin module and inventory metrics before precaching the current shell.
+    // Refresh the Admin navigation, procurement module and inventory metrics before precaching the shell.
     await cache.delete("/assets/admin-mobile-pwa.css");
+    await cache.delete("/assets/admin-catalog-navigation.js");
     await cache.delete("/assets/admin-v2.js");
     await cache.delete("/assets/inventory-metrics.js");
     await cache.addAll(STATIC_ASSETS);

@@ -20,6 +20,7 @@ const application = (await Promise.all([
 const worker = await read("src/worker/index.mjs");
 const html = await read("public/admin/index.html");
 const js = await read("public/assets/admin-v2.js");
+const supplierNavigation = await read("public/assets/admin-catalog-navigation.js");
 const css = await read("public/assets/admin-mobile-pwa.css");
 const serviceWorker = await read("public/admin/sw.js");
 const previewServer = await read("scripts/performance-preview-server.mjs");
@@ -63,6 +64,24 @@ test("Supplier payments update the payable balance and retain a dated payment le
   assert.match(repository, /INSERT INTO purchase_order_payments/u);
   assert.match(application, /async registerPurchasePayment\(orderId, input\)/u);
   assert.match(application, /numeric > order\.balance/u);
+});
+
+test("Pending supplier debts are filtered in PostgreSQL and older purchases are fetched directly by ID", () => {
+  assert.match(repository, /filters\.push\("po\.balance_minor > 0"\)/u);
+  assert.match(repository, /filters\.push\("po\.id = \?"\)/u);
+  assert.match(repository, /COALESCE\(po\.due_date, po\.purchased_at\)/u);
+  assert.match(application, /repository\.listPurchases\(\{ purchaseId: id, limit: 1 \}\)/u);
+  assert.match(worker, /url\.searchParams\.get\("pendingOnly"\)/u);
+  assert.match(worker, /application\.listPurchases\(\{ supplierId, limit, pendingOnly \}\)/u);
+});
+
+test("Supplier pending navigation reuses the payment history view and server-side pending query", () => {
+  assert.match(html, /data-supplier-open="pending"/u);
+  assert.match(js, /api\("\/api\/admin\/purchases\?pendingOnly=true&limit=200"\)/u);
+  assert.match(js, /purchaseHistoryMode==="pending"\?pendingPurchases:purchases/u);
+  assert.match(js, /Registrar abono/u);
+  assert.match(supplierNavigation, /action === "pending" \? "history" : action/u);
+  assert.match(supplierNavigation, /jb:supplier-purchase-filter/u);
 });
 
 test("Inventory intelligence combines recent physical sales and excludes historical sales", () => {
@@ -117,7 +136,11 @@ test("Synthetic procurement audit exercises a cross-currency purchase without pr
   assert.match(audit, /USD supplier invoice is preserved while C\$ base inventory cost/u);
   assert.match(previewServer, /__qa\/seed-procurement/u);
   assert.match(previewServer, /pathname === "\/api\/admin\/purchases"/u);
+  assert.match(previewServer, /const pendingOnly = url\.searchParams\.get\("pendingOnly"\) === "true"/u);
   assert.match(previewServer, /request\.method === "POST" && pathname === "\/api\/admin\/purchases"/u);
+  assert.match(audit, /data-supplier-open="pending"/u);
+  assert.match(audit, /pendingBeforePayment\.purchases\.every\(item => Number\(item\.balance\) > 0\)/u);
+  assert.match(serviceWorker, /cache\.delete\("\/assets\/admin-catalog-navigation\.js"\)/u);
 });
 
 test("Admin includes supplier directory, purchase intake, supplier dossier and payment dialog", () => {
@@ -127,6 +150,8 @@ test("Admin includes supplier directory, purchase intake, supplier dossier and p
   ]) assert.ok(html.includes('id="' + id + '"'), "Admin includes " + id);
   assert.match(html, /Proveedores y compras/u);
   assert.match(html, /Registrar compra y entrada de stock/u);
+  assert.match(html, /Registrar compra \/ reabastecimiento/u);
+  assert.match(html, /Cuentas pendientes/u);
 });
 
 test("Admin wires procurement operations and inventory intelligence without adding navigation tabs", () => {
@@ -191,7 +216,7 @@ test("Synthetic performance preview server passes Node.js syntax validation", ()
 
 test("Admin assets and PWA shell cache are versioned for the new modules", () => {
   assert.match(html, /admin-mobile-pwa\.css\?v=20261211-dark-luxury-compact-v1/u);
-  assert.match(html, /admin-v2\.js\?v=20261212-inventory-current-value-v1/u);
+  assert.match(html, /admin-v2\.js\?v=20261212-supplier-pending-payables-v1/u);
   assert.match(serviceWorker, /perfumeria-jb-admin-shell-v84/u);
 });
 
