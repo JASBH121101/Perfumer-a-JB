@@ -87,6 +87,7 @@ La implementación usa `@simplewebauthn/server` 14.2.0 para generar opciones y v
 - Neon almacena identificador de credencial, clave pública, contador, transportes y metadatos del dispositivo. No se almacena plantilla biométrica ni clave privada.
 - Una autenticación correcta emite la sesión administrativa existente, sujeta al mismo vencimiento deslizante de diez minutos por inactividad. La contraseña se conserva como vía alternativa.
 - El propietario puede enumerar y revocar sus credenciales desde el panel; la revocación elimina únicamente la credencial de esa cuenta.
+- Passkeys añade autenticación a nivel de MAISON JB; no sustituye Cloudflare Access ni elimina su política de acceso al panel y al Worker. Cuando venza la sesión de Access, su validación seguirá siendo necesaria antes de alcanzar la pantalla de acceso de la aplicación.
 
 ### Estado de migración y publicación
 
