@@ -333,6 +333,8 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
       if (!["cash", "transfer", "card", "other"].includes(paymentMethod)) {
         throw new TypeError("Seleccioná un método de pago válido");
       }
+      const bankAccountId = String(input.bankAccountId ?? "").trim() || null;
+      if (paymentMethod === "transfer" && !bankAccountId) throw new TypeError("Seleccioná la cuenta bancaria desde la que se pagó el gasto");
       const currencySettings = typeof repository.getCurrencySettings === "function"
         ? await repository.getCurrencySettings()
         : DEFAULT_CURRENCY_SETTINGS;
@@ -351,7 +353,7 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
       if (notes.length > 500) throw new TypeError("Las notas admiten hasta 500 caracteres");
       return repository.createOperatingExpense({
         id: String(typeof idFactory === "function" ? idFactory() : globalThis.crypto.randomUUID()),
-        description, category, currency, amountMinor, expenseDate, notes, paymentMethod,
+        description, category, currency, amountMinor, expenseDate, notes, paymentMethod, bankAccountId,
         baseCurrency, baseAmountMinor, exchangeRateToBase,
       });
     },
@@ -608,7 +610,10 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
         const baseAmountMinor = convertCurrencyMinor(tenderAmountMinor, tenderCurrencyDefinition, baseCurrencyDefinition, exchangeRateToBase);
         const method = String(rawPayment.paymentMethod ?? rawPayment.method ?? "cash").trim().toLowerCase();
         if (!paymentMethodSet.has(method)) throw new TypeError("Seleccioná una forma de pago válida para cada importe");
+        const bankAccountId = String(rawPayment.bankAccountId ?? "").trim() || null;
+        if (method === "transfer" && !bankAccountId) throw new TypeError("Seleccioná la cuenta bancaria que recibió la transferencia");
         return {
+          bankAccountId,
           amountMinor: appliedAmountMinor,
           tenderAmountMinor,
           tenderCurrency,
@@ -745,7 +750,9 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
         if (!["transfer", "cash", "cash_on_delivery"].includes(method)) {
           throw new TypeError("Seleccioná una forma de pago válida para cada importe");
         }
-        return { amountMinor, tenderAmountMinor, tenderCurrency, exchangeRateToOrder, baseAmountMinor, baseCurrency, exchangeRateToBase, method };
+        const bankAccountId = String(rawPayment.bankAccountId ?? "").trim() || null;
+        if (method === "transfer" && !bankAccountId) throw new TypeError("Seleccioná la cuenta bancaria que recibió la transferencia");
+        return { amountMinor, tenderAmountMinor, tenderCurrency, exchangeRateToOrder, baseAmountMinor, baseCurrency, exchangeRateToBase, method, bankAccountId };
       });
       const amountMinor = payments.reduce((sum, payment) => sum + payment.amountMinor, 0);
       const baseAmountMinor = payments.reduce((sum, payment) => sum + payment.baseAmountMinor, 0);
@@ -776,6 +783,7 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
         baseCurrency: payment.baseCurrency,
         exchangeRateToBase: payment.exchangeRateToBase,
         method: payment.method,
+        bankAccountId: payment.bankAccountId,
         paymentKind: "installment",
         paidAt,
         createdAt,
