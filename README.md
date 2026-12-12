@@ -1,3 +1,44 @@
+# CHECKPOINT — BLOQUE 2 CUENTAS BANCARIAS PUBLICADO / BLOQUE 3 EN CURSO — 2026-12-12 (UTC)
+
+## Bloque 2 — Cuentas bancarias
+
+**Estado: FUSIONADO, CERTIFICADO Y PUBLICADO.**
+
+- PR [#291 — Add bank accounts and auditable transfer ledger](https://github.com/JASBH121101/Perfumer-a-JB/pull/291), merge commit `545a19f84db4762882d40eb38211adfda3380c98`.
+- JB Expert QA post-merge [run 48995992123](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48995992123): SUCCESS; auditoría de dependencias y job estático/visual completos, Chromium, responsive, accesibilidad, Admin, PWA y auditorías funcionales aprobados.
+- Product Image Framing [run 48995992108](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48995992108): SUCCESS.
+- Production API smoke [run 48995992122](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48995992122): SUCCESS.
+- Build Worker [run 48995992097](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48995992097): SUCCESS; bundle y despliegue ejecutados correctamente.
+- Cloudflare Worker `perfumeria-jb-stage`: versión 56 (`b21ac613-f594-4b9d-9db9-a4d0aa0b5130)), 100 % del tráfico; deployment `aae22c5b-3c52-44f6-9645-27041dd86579`.
+- Cloudflare Pages: deployment de producción `4d1b30aa-9717-4f56-bbc7-4fbfd7f35fb7`, SUCCESS, commit `545a19f`.
+- Neon, rama por defecto `main`: verificación de solo lectura confirma `bank_accounts`, `bank_transactions`, triggers de validación/protección del libro y funciones de registro de pagos de ventas/proveedores. Conteo al verificar: 0 cuentas y 0 movimientos; no se agregaron registros comerciales de prueba.
+- Integridad: libro bancario append-only; transferencias enlazadas; NIO/USD separados; pagos por transferencia asociados a cuenta y moneda compatible; permisos de finanzas protegidos.
+
+## Auditoría de pagos mixtos
+
+- La venta admite hasta cinco formas de pago iniciales, en NIO y USD, con conversión a moneda de la orden y snapshot contable.
+- Cada línea de transferencia requiere cuenta bancaria; el selector filtra por moneda.
+- La persistencia guarda cada forma de pago como una fila independiente.
+- El trigger de Neon valida cuenta activa, método y moneda, y genera una sola entrada de libro bancario por transferencia.
+- Las pruebas existentes de ventas mixtas y crédito/transferencia pasan en JB Expert QA. No se identificó una duplicación de movimientos en este flujo.
+
+## Bloque 3 — Conciliación financiera y snapshots
+
+**Estado: IMPLEMENTACIÓN EN CURSO; NO CERTIFICADO.**
+
+Hallazgo de auditoría: los contadores `unconverted` podían subestimar operaciones excluidas del consolidado cuando el código de moneda coincidía, pero faltaba la tasa, el importe base, el costo base de un artículo o un snapshot de pago. La selección del consolidado y el aviso de exclusiones podían quedar desalineados.
+
+Cambios en rama `feature/finance-reconciliation-block3-20261212`:
+- La conciliación exige snapshot completo para incluir ventas y cobros en la moneda base.
+- El consolidado de gastos operativos exige moneda base, tasa y monto base.
+- Los movimientos sin tasa válida se identifican como no convertidos en el detalle de cobros/pagos.
+- Los contadores de exclusión ahora cubren tasa, importe base, costos de artículos y pagos incompletos, además de diferencias de moneda.
+- Se amplían pruebas para exigir estas condiciones en la consulta SQL.
+
+**Guardrails:** sin escrituras ni migraciones en Neon, sin datos comerciales de prueba en producción, sin cambios de R2, secretos o bindings. El bloque debe completar pruebas, JB Expert QA, merge, publicación y verificación antes de iniciar Passkeys/sesiones.
+
+---
+
 # CHECKPOINT — BLOQUE 1 MAISON JB DARK LUXURY — 2026-12-11 (UTC)
 
 **Estado:** Implementación terminada en la rama `feat/maison-jb-dark-luxury-block-1-20261211`, PR [#276](https://github.com/JASBH121101/Perfumer-a-JB/pull/276) abierto. Certificación pre-merge aprobada; pendiente merge y publicación de Pages.
