@@ -34,7 +34,7 @@ export class PostgresBankAccountsRepository {
         ),0))::bigint AS balance_minor
       FROM bank_accounts a
       JOIN currencies c ON c.code = a.currency_code
-      LEFT JOIN bank_account_movements m ON m.account_id = a.id
+      LEFT JOIN bank_account_movements m ON m.account_id = a.id AND m.movement_type <> 'opening_balance'
       GROUP BY a.id, c.name, c.minor_unit
       ORDER BY a.is_active DESC, a.bank_name, a.account_holder
     `);
@@ -184,7 +184,7 @@ export class PostgresBankAccountsRepository {
           (l.opening_balance_minor + COALESCE(SUM(
             CASE WHEN m.direction = 'inflow' THEN m.amount_minor ELSE -m.amount_minor END
           ),0))::bigint AS balance_minor
-        FROM locked l LEFT JOIN bank_account_movements m ON m.account_id = l.id
+        FROM locked l LEFT JOIN bank_account_movements m ON m.account_id = l.id AND m.movement_type <> 'opening_balance'
         GROUP BY l.id, l.currency_code, l.is_active, l.opening_balance_minor
       ), valid AS (
         SELECT source.id AS from_id, target.id AS to_id, source.currency_code
