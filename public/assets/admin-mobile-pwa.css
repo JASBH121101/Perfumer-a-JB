@@ -3629,3 +3629,39 @@
 .admin-body .admin-module :is(.admin-card,.stat-card,.admin-table-wrap,.product-list-toolbar,.admin-list-toolbar){
   box-shadow:none;
 }
+
+/* MAISON JB — device-based administrator authentication. */
+.admin-body .admin-passkey-settings{
+  display:grid;
+  gap:14px;
+  align-content:start;
+}
+.admin-body .admin-passkey-settings input{
+  width:100%;
+  min-height:44px;
+  padding:10px 12px;
+  border:1px solid #493740;
+  border-radius:7px;
+  background:#1E1E1E;
+  color:#F3EEE9;
+}
+.admin-body .admin-passkey-settings input::placeholder{color:#BDB2B7}
+.admin-body .admin-passkey-list{display:grid;gap:9px}
+.admin-body .admin-passkey-row{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  padding:12px;
+  border:1px solid #493740;
+  border-radius:8px;
+  background:#1E1E1E;
+}
+.admin-body .admin-passkey-row strong{color:#F3EEE9}
+.admin-body .admin-passkey-row p{margin:5px 0 0;font-size:12px}
+.admin-body .admin-passkey-row .button{flex:0 0 auto;min-height:38px}
+#passkey-login-button{width:100%}
+@media(max-width:520px){
+  .admin-body .admin-passkey-row{align-items:flex-start;flex-direction:column}
+  .admin-body .admin-passkey-row .button{width:100%}
+}
