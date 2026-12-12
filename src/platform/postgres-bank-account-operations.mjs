@@ -1,9 +1,7 @@
 /**
- * Append-only bank account ledger. Balances are derived from movements;
- * account currency is immutable once the account has any ledger movement.
+ * Append-only bank account ledger. The account's opening balance is retained for
+ * compatibility; all subsequent activity is represented by immutable movements.
  */
-const BANK_NAMES = new Set(["Lafise", "Banpro", "BAC", "Otro"]);
-
 function safeMinor(value) {
   const amount = Number(value);
   if (!Number.isSafeInteger(amount) || amount < 0) throw new TypeError("El importe en centavos no es válido");
@@ -13,16 +11,16 @@ function safeMinor(value) {
 function mapAccount(row) {
   if (!row) return null;
   const minorUnit = Number(row.minor_unit ?? 2);
-  const balanceMinor = Number(row.balance_minor ?? 0);
+  const balanceMinor = Number(row.opening_balance_minor ?? 0) + Number(row.movement_balance_minor ?? 0);
   return {
     id: String(row.id),
     bankName: String(row.bank_name),
-    holderName: String(row.holder_name),
+    holderName: String(row.account_holder),
     accountLabel: String(row.account_label ?? ""),
     currency: String(row.currency_code),
     currencyName: String(row.currency_name ?? row.currency_code),
     minorUnit,
-    notes: String(row.notes ?? ""),
+    notes: "",
     isActive: row.is_active === true || row.is_active === 1 || row.is_active === "1",
     balanceMinor,
     balance: balanceMinor / (10 ** minorUnit),
@@ -33,6 +31,8 @@ function mapAccount(row) {
 
 function mapMovement(row) {
   if (!row) return null;
+  const amountMinor = Number(row.amount_minor);
+  const minorUnit = Number(row.minor_unit ?? 2);
   return {
     id: String(row.id),
     accountId: String(row.account_id),
@@ -40,23 +40,23 @@ function mapMovement(row) {
     accountLabel: String(row.account_label ?? ""),
     direction: String(row.direction),
     movementType: String(row.movement_type),
-    amountMinor: Number(row.amount_minor),
-    amount: Number(row.amount_minor) / (10 ** Number(row.minor_unit ?? 2)),
+    amountMinor,
+    amount: amountMinor / (10 ** minorUnit),
     currency: String(row.currency_code),
-    sourceType: String(row.source_type),
-    sourceId: row.source_id == null ? null : String(row.source_id),
-    transferId: row.transfer_id == null ? null : String(row.transfer_id),
-    notes: String(row.notes ?? ""),
+    referenceType: row.reference_type == null ? null : String(row.reference_type),
+    referenceId: row.reference_id == null ? null : String(row.reference_id),
+    transferGroupId: row.transfer_group_id == null ? null : String(row.transfer_group_id),
+    description: String(row.description ?? ""),
     createdAt: row.created_at,
   };
 }
 
 const ACCOUNT_SELECT = `
-  SELECT a.id, a.bank_name, a.holder_name, a.account_label, a.currency_code,
-         c.name AS currency_name, c.minor_unit, a.notes, a.is_active,
+  SELECT a.id, a.bank_name, a.account_holder, a.account_label, a.currency_code,
+         c.name AS currency_name, c.minor_unit, a.is_active, a.opening_balance_minor,
          a.created_at, a.updated_at,
          COALESCE(SUM(CASE WHEN m.direction = 'inflow' THEN m.amount_minor
-                           ELSE -m.amount_minor END), 0)::bigint AS balance_minor
+                           ELSE -m.amount_minor END), 0)::bigint AS movement_balance_minor
   FROM bank_accounts a
   JOIN currencies c ON c.code = a.currency_code
   LEFT JOIN bank_account_movements m ON m.account_id = a.id
@@ -75,40 +75,41 @@ export async function listBankAccounts({ includeArchived = false } = {}) {
 export async function saveBankAccount(input) {
   const nowValue = this.clock();
   const now = (nowValue instanceof Date ? nowValue : new Date(nowValue)).toISOString();
-  const isNew = input.isNew === true;
-  if (isNew) {
+  if (input.isNew === true) {
     const result = await this.queryFirst(`
       WITH created AS (
         INSERT INTO bank_accounts
-          (id, bank_name, holder_name, account_label, currency_code, notes, is_active, created_at, updated_at)
-        VALUES (?, ?, ?, ?, ?, ?, TRUE, ?, ?)
-        RETURNING *
+          (id, bank_name, account_holder, account_label, account_number_last4,
+           currency_code, opening_balance_minor, is_active, created_at, updated_at)
+        VALUES (?, ?, ?, ?, '', ?, 0, TRUE, ?, ?)
+        RETURNING id, currency_code
       ),
       opening AS (
         INSERT INTO bank_account_movements
           (id, account_id, direction, movement_type, amount_minor, currency_code,
-           source_type, source_id, notes, created_at)
+           description, reference_type, reference_id, actor_id, created_at)
         SELECT ?, created.id, 'inflow', 'opening_balance', ?, created.currency_code,
-               'opening_balance', created.id, ?, ?
+               ?, 'opening_balance', created.id, ?, ?
         FROM created WHERE ? > 0
         RETURNING id
       )
       SELECT id FROM created
     `, [
-      input.id, input.bankName, input.holderName, input.accountLabel, input.currency,
-      input.notes, now, now, input.openingMovementId, safeMinor(input.openingBalanceMinor),
-      input.openingNotes || "Saldo inicial", now, safeMinor(input.openingBalanceMinor),
+      input.id, input.bankName, input.holderName, input.accountLabel,
+      input.currency, now, now, input.openingMovementId, safeMinor(input.openingBalanceMinor),
+      input.openingNotes || "Saldo inicial", input.createdBy ?? null, now,
+      safeMinor(input.openingBalanceMinor),
     ]);
     if (!result?.id) return null;
   } else {
     const result = await this.queryFirst(`
       UPDATE bank_accounts
-      SET bank_name = ?, holder_name = ?, account_label = ?, notes = ?,
+      SET bank_name = ?, account_holder = ?, account_label = ?,
           is_active = ?, updated_at = ?
       WHERE id = ?
       RETURNING id
     `, [
-      input.bankName, input.holderName, input.accountLabel, input.notes,
+      input.bankName, input.holderName, input.accountLabel,
       input.isActive !== false, now, input.id,
     ]);
     if (!result?.id) return null;
@@ -122,18 +123,18 @@ export async function getBankAccount(accountId) {
 }
 
 export async function createBankMovement(input) {
+  const movementType = input.movementType === "bank_fee" ? "withdrawal" : "adjustment";
   const result = await this.queryFirst(`
     INSERT INTO bank_account_movements
       (id, account_id, direction, movement_type, amount_minor, currency_code,
-       source_type, source_id, notes, created_by, created_at)
-    SELECT ?, a.id, ?, ?, ?, a.currency_code, 'manual', ?, ?, ?, ?
+       description, reference_type, reference_id, actor_id, created_at)
+    SELECT ?, a.id, ?, ?, ?, a.currency_code, ?, 'manual', ?, ?, ?
     FROM bank_accounts a
     WHERE a.id = ? AND a.is_active = TRUE
     RETURNING id
   `, [
-    input.id, input.direction, input.movementType, safeMinor(input.amountMinor),
-    input.id, input.notes, input.createdBy ?? null, input.createdAt,
-    input.accountId,
+    input.id, input.direction, movementType, safeMinor(input.amountMinor),
+    input.notes, input.id, input.createdBy ?? null, input.createdAt, input.accountId,
   ]);
   if (!result?.id) return null;
   return (await listBankMovements.call(this, { accountId: input.accountId, limit: 10 }))
@@ -174,27 +175,27 @@ export async function transferBankFunds(input) {
     sent AS (
       INSERT INTO bank_account_movements
         (id, account_id, direction, movement_type, amount_minor, currency_code,
-         source_type, source_id, transfer_id, notes, created_by, created_at)
-      SELECT ?, source_id, 'outflow', 'transfer', ?, currency_code,
-             'transfer', ?, ?, ?, ?, ?
+         description, reference_type, reference_id, transfer_group_id, actor_id, created_at)
+      SELECT ?, source_id, 'outflow', 'transfer_out', ?, currency_code,
+             ?, 'transfer', ?, ?, ?, ?
       FROM pair RETURNING id
     ),
     received AS (
       INSERT INTO bank_account_movements
         (id, account_id, direction, movement_type, amount_minor, currency_code,
-         source_type, source_id, transfer_id, notes, created_by, created_at)
-      SELECT ?, destination_id, 'inflow', 'transfer', ?, currency_code,
-             'transfer', ?, ?, ?, ?, ?
+         description, reference_type, reference_id, transfer_group_id, actor_id, created_at)
+      SELECT ?, destination_id, 'inflow', 'transfer_in', ?, currency_code,
+             ?, 'transfer', ?, ?, ?, ?
       FROM pair CROSS JOIN sent RETURNING id
     )
     SELECT (SELECT COUNT(*) FROM sent) AS sent_count,
            (SELECT COUNT(*) FROM received) AS received_count
   `, [
     input.destinationAccountId, input.sourceAccountId,
-    input.outflowId, safeMinor(input.amountMinor), input.transferId, input.transferId,
-    input.notes, input.createdBy ?? null, input.createdAt,
-    input.inflowId, safeMinor(input.amountMinor), input.transferId, input.transferId,
-    input.notes, input.createdBy ?? null, input.createdAt,
+    input.outflowId, safeMinor(input.amountMinor), input.notes, input.transferId, input.transferId,
+    input.createdBy ?? null, input.createdAt,
+    input.inflowId, safeMinor(input.amountMinor), input.notes, input.transferId, input.transferId,
+    input.createdBy ?? null, input.createdAt,
   ]);
   if (Number(result?.sent_count ?? 0) !== 1 || Number(result?.received_count ?? 0) !== 1) return null;
   return listBankMovements.call(this, { limit: 10 });
