@@ -74,18 +74,22 @@ async function saveChallenge(database, { userId, sessionTokenHash = null, purpos
 }
 
 async function consumeChallenge(database, { challengeId, userId, sessionTokenHash = null, purpose, origin, rpID, now }) {
+  const sessionPredicate = sessionTokenHash === null
+    ? "session_token_hash IS NULL"
+    : "session_token_hash = ?";
+  const parameters = [
+    now.toISOString(), challengeId, userId, purpose, origin, rpID, now.toISOString(),
+  ];
+  if (sessionTokenHash !== null) parameters.push(sessionTokenHash);
   const result = await database.prepare(`
     UPDATE admin_webauthn_challenges
     SET used_at = ?
     WHERE challenge_id = ? AND user_id = ? AND purpose = ?
       AND origin = ? AND rp_id = ?
       AND used_at IS NULL AND expires_at > ?
-      AND ((session_token_hash IS NULL AND ? IS NULL) OR session_token_hash = ?)
+      AND ${sessionPredicate}
     RETURNING challenge
-  `).bind(
-    now.toISOString(), challengeId, userId, purpose, origin, rpID, now.toISOString(),
-    sessionTokenHash, sessionTokenHash,
-  ).first();
+  `).bind(...parameters).first();
   return result?.challenge ? result : null;
 }
 
@@ -288,16 +292,22 @@ export async function verifyAdminPasskeyAuthentication(database, rp, body, now) 
     throw passkeyError(401, "invalid_credentials", "La huella o passkey no pudo verificarse.");
   }
   if (!verification.verified) throw passkeyError(401, "invalid_credentials", "La huella o passkey no pudo verificarse.");
-  await database.prepare(`
+  const previousCounter = Number(passkey.counter ?? 0);
+  const nextCounter = Number(verification.authenticationInfo.newCounter ?? previousCounter);
+  const counterUpdate = await database.prepare(`
     UPDATE admin_webauthn_credentials
     SET counter = ?, last_used_at = ?
-    WHERE credential_id = ? AND user_id = ?
+    WHERE credential_id = ? AND user_id = ? AND counter = ?
   `).bind(
-    Number(verification.authenticationInfo.newCounter ?? passkey.counter ?? 0),
+    nextCounter,
     now.toISOString(),
     passkey.credential_id,
     String(challengePreview.user_id),
+    previousCounter,
   ).run();
+  if (Number(counterUpdate?.meta?.changes ?? 0) !== 1) {
+    throw passkeyError(401, "invalid_credentials", "La passkey dejó de estar disponible. Volvé a iniciar sesión.");
+  }
   const session = await createAdminSession(
     database,
     String(challengePreview.user_id),
