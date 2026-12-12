@@ -173,6 +173,13 @@ function renderTransactions() {
     "</tbody></table></div>";
 }
 
+async function loadAccountOptions() {
+  const result = await api("/api/admin/bank-accounts/options");
+  accounts = Array.isArray(result.accounts) ? result.accounts : [];
+  syncAllPaymentSelectors();
+  return accounts;
+}
+
 async function loadAccounts({ force = false } = {}) {
   if (loadingPromise && !force) return loadingPromise;
   loadingPromise = api("/api/admin/bank-accounts")
@@ -293,11 +300,11 @@ function initializeForms() {
     const target = event.target;
     if (target.matches("[data-sale-payment-method]")) {
       syncSalePaymentRow(target.closest("[data-sale-payment-line]"), "sale");
-      if (target.value === "transfer") loadAccounts().then(syncAllPaymentSelectors).catch(() => {});
+      if (target.value === "transfer") loadAccountOptions().catch(() => {});
     }
     if (target.matches("[data-credit-payment-method]")) {
       syncSalePaymentRow(target.closest("[data-credit-payment-line]"), "credit");
-      if (target.value === "transfer") loadAccounts().then(syncAllPaymentSelectors).catch(() => {});
+      if (target.value === "transfer") loadAccountOptions().catch(() => {});
     }
     if (target.matches("[data-sale-payment-currency]") && target.closest("[data-sale-payment-line]")?.querySelector("[data-sale-payment-method]")?.value === "transfer") {
       syncSalePaymentRow(target.closest("[data-sale-payment-line]"), "sale");
@@ -307,11 +314,11 @@ function initializeForms() {
     }
     if (target.matches("#purchase-initial-payment-method")) {
       syncPurchaseSelector(target, "purchase-initial-payment-bank-field", "purchase-initial-payment-bank-account");
-      if (target.value === "transfer") loadAccounts().then(syncAllPaymentSelectors).catch(() => {});
+      if (target.value === "transfer") loadAccountOptions().catch(() => {});
     }
     if (target.matches("#purchase-payment-method")) {
       syncPurchaseSelector(target, "purchase-payment-bank-field", "purchase-payment-bank-account");
-      if (target.value === "transfer") loadAccounts().then(syncAllPaymentSelectors).catch(() => {});
+      if (target.value === "transfer") loadAccountOptions().catch(() => {});
     }
   });
 
@@ -322,10 +329,11 @@ function initializeForms() {
   });
   document.querySelector("#dashboard")?.addEventListener("jb:admin-module-change", event => {
     if (["sales", "expenses", "credits", "home", "catalog"].includes(event.detail?.module)) {
-      loadAccounts().catch(() => {});
+      loadAccountOptions().catch(() => {});
     }
   });
   syncAllPaymentSelectors();
+  loadAccountOptions().catch(() => {});
 }
 
 initializeForms();
