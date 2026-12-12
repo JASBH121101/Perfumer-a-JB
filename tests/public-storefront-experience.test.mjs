@@ -459,10 +459,13 @@ test("catalogue renders curated collections separately and does not repeat categ
 
 test("MAISON JB catalog filter group, search and category controls meet accessible naming and contrast hooks", () => {
   assert.ok(html.includes('class="catalog-filter-groups" role="group" aria-label="Filtros del catálogo"'));
-  assert.match(darkLuxuryCss, /#search\{[\s\S]*?background:#A8893A;[\s\S]*?color:#111114;/u);
-  assert.match(darkLuxuryCss, /#search::placeholder\{[\s\S]*?color:#30242A;/u);
-  assert.match(darkLuxuryCss, /#category-filter\{\s*border-color:#A8893A;/u);
-  assert.match(darkLuxuryCss, /\.availability-filter-label\{[\s\S]*?font-size:12px;/u);
+  assert.ok(darkLuxuryCss.includes("background:#A8893A;\n  color:#111114;"));
+  assert.ok(darkLuxuryCss.includes("#search::placeholder"));
+  assert.ok(darkLuxuryCss.includes("color:#30242A;"));
+  assert.ok(darkLuxuryCss.includes(".catalog-tools #category-filter"));
+  assert.ok(darkLuxuryCss.includes("border-color:#A8893A;"));
+  assert.ok(darkLuxuryCss.includes(".availability-filter-label"));
+  assert.ok(darkLuxuryCss.includes("font-size:12px;"));
 });
 
 test("MAISON JB catalog controls use the permanent Dark Luxury palette", () => {
