@@ -1439,20 +1439,20 @@ async function handleAdmin(request, url, application, database, now, env) {
       },
     }, 201);
   }
-  const photoDeleteMatch = pathname.match(/^\\/api\\/admin\\/photos\\/(.+)$/u);
+  const photoDeleteMatch = pathname.match(/^\/api\/admin\/photos\/(.+)$/u);
   if (photoDeleteMatch && request.method === "DELETE") {
     assertOrigin(request, url, env);
     if (!env?.PHOTOS || typeof env.PHOTOS.delete !== "function") throw new HttpError(503, "photo_storage_unavailable", "El almacenamiento de fotos no está configurado.");
     const key = decodeURIComponent(photoDeleteMatch[1]);
     if (!key.startsWith("products/") || key.includes("..")) throw new HttpError(400, "invalid_photo_key", "La ruta de la imagen no es válida.");
-    const photoId = key.match(/^products\\/([a-f0-9-]{36})\\.[a-z0-9]+$/iu)?.[1] || null;
+    const photoId = key.match(/^products\/([a-f0-9-]{36})\.[a-z0-9]+$/iu)?.[1] || null;
     const removeKeys = [key];
     const originalKey = url.searchParams.get("originalKey");
     const transparentKey = url.searchParams.get("transparentKey");
     if (originalKey || transparentKey) {
       if (!photoId ||
-          (originalKey && !new RegExp("^products/" + photoId + "\\\\.original\\\\.[a-z0-9]+$", "iu").test(originalKey)) ||
-          (transparentKey && !new RegExp("^products/" + photoId + "\\\\.transparent\\\\.[a-z0-9]+$", "iu").test(transparentKey))) {
+          (originalKey && !new RegExp("^products/" + photoId + "\\.original\\.[a-z0-9]+$", "iu").test(originalKey)) ||
+          (transparentKey && !new RegExp("^products/" + photoId + "\\.transparent\\.[a-z0-9]+$", "iu").test(transparentKey))) {
         throw new HttpError(400, "invalid_photo_variant_key", "La ruta de una variante de imagen no es válida.");
       }
       if (originalKey) removeKeys.push(originalKey);
