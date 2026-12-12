@@ -1412,8 +1412,8 @@ async function handleAdmin(request, url, application, database, now, env) {
     }
   }
   const bankAccountsRepository = new PostgresBankAccountsRepository(database, { clock: () => now });
-  const bankAccountMatch = pathname.match(/^\\/api\\/admin\\/bank-accounts\\/([^/]+)$/u);
-  const bankMovementsMatch = pathname.match(/^\\/api\\/admin\\/bank-accounts\\/([^/]+)\\/movements$/u);
+  const bankAccountMatch = pathname.match(/^\/api\/admin\/bank-accounts\/([^/]+)$/u);
+  const bankMovementsMatch = pathname.match(/^\/api\/admin\/bank-accounts\/([^/]+)\/movements$/u);
   if (pathname === "/api/admin/bank-accounts" && request.method === "GET") {
     return json({ success: true, accounts: await bankAccountsRepository.listAccounts() });
   }
