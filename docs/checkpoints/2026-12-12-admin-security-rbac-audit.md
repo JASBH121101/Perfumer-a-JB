@@ -23,8 +23,8 @@ También se identificó una decisión de política pendiente: el filtro de costo
 | Password auth | PBKDF2-HMAC-SHA-256, salt aleatorio, pepper mínimo de 32 caracteres y 100.000 iteraciones. | Mantener AUTH_PEPPER fuera del repositorio. |
 | Sesiones | Token aleatorio de 32 bytes; se almacena SHA-256, cookie HttpOnly/Secure/SameSite=Strict y expiración deslizante de 600 segundos. | PR #293 fusionada y desplegada; las sesiones antiguas sin expiración requieren volver a iniciar sesión. |
 | Rate limiting | Setup/login de propietario y rutas públicas requieren bindings de Rate Limiting configurados. | Mantener modo fail-closed y revisar cobertura ante nuevas rutas de autenticación. |
-| RBAC manager | Neon carece de `finance.read/write` aunque el código sí los declara. | Migración aditiva `0040_manager_finance_permissions.sql` preparada en PR #297. |
-| RBAC rutas desconocidas | Fallback anterior: `admin.access`. | Denegación por defecto con `admin.unknown`; rutas conocidas mapeadas explícitamente. |
+| RBAC manager | Neon carece de `finance.read/write` aunque el código sí los declara. | Código de RBAC fusionado y desplegado en PR #297; migración `0040_manager_finance_permissions.sql` fusionada, validada en Neon temporal y pendiente de aplicar en `main`. |
+| RBAC rutas desconocidas | Fallback anterior: `admin.access`. | Denegación por defecto con `admin.unknown` desplegada; rutas conocidas mapeadas explícitamente. |
 | Datos financieros de producto | `sales.read` habilita los mismos campos de costo que `finance.read`. | Decisión pendiente; no se cambió la política de datos. |
 | Roles de personal | Creación, asignación y activación usan transacciones; el repositorio impide editar/desactivar al propietario. | Mantener el control owner-only y revisar auditoría de cambios de personal. |
 | Ventas e inventario | Las ventas usan CTEs con condición de stock suficiente; pagos a crédito actualizan saldo con guardas y registran pagos en transacciones atómicas. | No se modificó la lógica comercial. |
