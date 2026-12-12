@@ -1,6 +1,6 @@
 # MAISON JB — Luxury Hybrid / Fase 2: Hero principal
 
-**Estado:** alcance funcional actualizado; implementación pendiente en rama aislada. No contiene todavía cambios de interfaz ni lógica de producción.  
+**Estado:** alcance ampliado aprobado; implementación en curso en rama aislada. La lógica de selección del carrusel ya tiene cambios iniciales en dominio/pruebas; la interfaz Admin, el render público y el procesador de fotografías siguen pendientes. Nada está fusionado ni desplegado.  
 **Rama:** `feature/maison-jb-luxury-hybrid-phase2-hero-20261212`  
 **Base:** `3f20bc7c360dccea7446e62e033bd9021363b0df`  
 **Fase anterior:** Fase 1 fusionada y certificada post-merge.
@@ -93,18 +93,28 @@ La decisión funcional sustituye las diapositivas editoriales fijas por un carru
 - Storefront: productos reales, fotos existentes, fallback sin selección, exclusión de producto no publicable/foto inválida, CTA y accesibilidad.
 - Regresión: campañas, colecciones curadas, catálogo, detalle, cuenta, pedidos, inventario y responsive 320–1440 px.
 
-## 4. Dependencia de recursos visuales
+## 4. Recursos visuales y tratamiento no destructivo de fotografías — alcance aprobado
 
-La decisión aprobada elimina la dependencia de crear tres fotografías editoriales nuevas: el carrusel reutilizará las fotografías de producto ya integradas. El activo actual del hero estático seguirá disponible como fallback.
+El carrusel reutiliza las fotografías ya integradas en los productos. Además, por decisión expresa del usuario, esta misma fase incorpora una mejora transversal para el hero y el catálogo: reducir el efecto de fondos blancos mediante una variante transparente del frasco cuando el procesamiento sea fiable.
 
-Antes de integrar el carrusel se debe verificar la disponibilidad y calidad de las fotografías ya cargadas de tres imágenes originales:
-- Formato horizontal de escritorio, composición con zona libre para texto.
-- Recorte móvil alternativo o composición que soporte `object-position` por breakpoint.
-- Paleta controlada: `#5A0D1C`, `#D4AF37`, `#1E1E1E`, `#30242A`, `#111114`, `#A8893A`.
-- Sin fondos marfil, marcas de terceros, logotipos ajenos ni texto rasterizado.
-- Exportación WebP/AVIF optimizada, dimensiones y peso medidos, y alt text definido.
+### Reglas del tratamiento de imagen
 
-**No se usarán placeholders, fotografías genéricas de banco ni imágenes de producto elegidas al azar para simular una campaña premium.** La selección/aprobación del arte es un gate de diseño. La creación de imágenes nuevas no forma parte de esta auditoría documental.
+- Conservar siempre el archivo original y su URL/registro actual; nunca sobrescribirlo ni eliminarlo.
+- Evaluar un flujo de segmentación de fondo sin coste recurrente. No se ha seleccionado todavía una librería ni un modelo: antes hay que revisar licencia, tamaño de descarga, rendimiento móvil, compatibilidad con el entorno de carga, privacidad y mantenimiento.
+- Generar una variante derivada PNG o WebP con transparencia únicamente cuando la segmentación supere validaciones de calidad.
+- No asumir que todo fondo blanco puede eliminarse sin riesgo: vidrio transparente, reflejos, líquidos claros, tapas brillantes y bordes finos requieren controles específicos.
+- Incluir previsualización y aceptación/rechazo en el flujo administrativo. Si el resultado no es fiable, conservar/mostrar la fotografía original sin bloquear la carga del producto.
+- Aplicar una superficie visual CSS Dark Luxury (carbón/borgoña, luz dorada sutil y sombra moderada) por separado de la imagen. No incrustar fondos decorativos en los derivados.
+- Reutilizar el derivado aprobado tanto en tarjetas del catálogo como en el carrusel, siempre que la variante exista; el fallback será la imagen original.
+- No realizar procesamiento masivo de fotografías existentes ni escrituras en R2/producción durante esta fase sin un plan de migración/rollback y autorización específica. La primera integración debe cubrir el flujo de nuevas cargas y una prueba controlada no productiva.
+
+### Criterios de aceptación visual
+
+- El frasco permanece completo, sin halos blancos, recortes de tapa, bordes dentados ni pérdida de etiqueta.
+- La transparencia del vidrio y los reflejos esenciales no se convierten en huecos.
+- El objeto conserva proporción y nitidez en móvil y escritorio.
+- El fondo de presentación mantiene la paleta oficial y no usa marfil.
+- La imagen original continúa disponible y recuperable en todo momento.
 
 ## 5. Arquitectura de implementación prevista
 
@@ -145,11 +155,11 @@ Antes de integrar el carrusel se debe verificar la disponibilidad y calidad de l
 
 ## 8. Próximas tareas
 
-1. Cerrar la selección/aprobación de tres recursos visuales originales.
-2. Confirmar titulares y CTAs editoriales.
-3. Implementar el markup accesible y la navegación manual.
-4. Añadir CSS responsive de la capa independiente.
-5. Actualizar contratos y auditoría Chromium.
-6. Ejecutar pruebas, JB Expert QA y Product Image Framing.
-7. Revisar capturas móviles/escritorio, corregir y documentar.
-8. Abrir PR solo cuando el diseño y QA estén listos para revisión.
+1. Auditar las rutas y variantes actuales de imágenes de producto, así como el flujo de carga y almacenamiento, sin escrituras en producción.
+2. Verificar viabilidad de segmentación sin coste; documentar licencia, peso, rendimiento, calidad con frascos de vidrio y fallback antes de elegir tecnología.
+3. Completar el selector Admin de productos del carrusel y el toggle de Ajustes, manteniendo orden y selección.
+4. Resolver productos seleccionados con los productos públicos existentes y renderizar el hero accesible, manual y sin autoplay.
+5. Implementar el flujo no destructivo de imagen original + derivado transparente validado + fallback, y la superficie visual CSS compartida por hero y catálogo.
+6. Añadir pruebas unitarias, integración, accesibilidad, regresión comercial y responsive; actualizar las auditorías de centrado/imagen.
+7. Ejecutar suite completa, JB Expert QA y Product Image Framing; revisar capturas y corregir todos los hallazgos.
+8. Abrir PR cuando implementación y QA estén listos; esperar autorización expresa antes de merge y deploy.
