@@ -86,7 +86,7 @@ test("session resolution hashes the browser cookie and refreshes its ten-minute 
   const request=new Request("https://perfumeria.example/api/auth/me",{headers:{Cookie:"jb_session=long-random-token-value"}});
   const now=new Date("2026-11-14T22:00:00.000Z");
   const session=await resolveAdminSession(database,request,now);
-  assert.equal(params[0],await sha256Base64Url("long-random-token-value"));
+  assert.equal(writes[0].values[0],await sha256Base64Url("long-random-token-value"));
   assert.equal(session.user.username,"jaredbh");
   assert.equal(session.user.displayName,"Jared");
   assert.equal(session.rememberMe,false);
