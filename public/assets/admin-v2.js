@@ -3572,6 +3572,7 @@ function initializeSalesForm() {
   $("#sale-historical-currency").addEventListener("change",updateHistoricalSaleSummary);
   $("#add-sale-historical-item").addEventListener("click",addHistoricalSaleItem);
   $("#sale-record-mode").addEventListener("change",()=>{syncSaleModeFields();syncSaleTypeFields();});
+  syncSaleModeFields();
   syncSaleTypeFields();
   form.addEventListener("submit",async event=>{
     event.preventDefault();
