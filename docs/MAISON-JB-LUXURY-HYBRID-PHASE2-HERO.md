@@ -1,0 +1,169 @@
+# MAISON JB — Luxury Hybrid / Fase 2: Hero principal
+
+**Estado:** implementación funcional inicial en rama aislada; revisión y certificación pendientes. El Admin, la consulta pública acotada, el render del carrusel, la conservación de originales y el recorte local con aprobación manual ya tienen cambios de código. Nada está fusionado ni desplegado.  
+**Rama:** `feature/maison-jb-luxury-hybrid-phase2-hero-20261212`  
+**Base:** `3f20bc7c360dccea7446e62e033bd9021363b0df`  
+**Fase anterior:** Fase 1 fusionada y certificada post-merge.
+
+## 1. Objetivo
+
+Sustituir la portada estática actual por un carrusel editorial premium de perfumes seleccionados desde el catálogo existente, coherente con la identidad Luxury Hybrid de MAISON JB. El carrusel será administrable: alta/baja de perfumes desde el panel y activación/desactivación global desde Ajustes.
+
+El hero debe comunicar marca, propuesta de valor y orientación al catálogo sin alterar compras, pedidos, cuenta de cliente, inventario, APIs, Worker, Neon ni PWA.
+
+## 2. Auditoría de la implementación actual
+
+- `public/index.html` contiene una sola sección `.hero.hero-image.hero-brand#inicio`.
+- La sección actual renderiza como arte principal `public/assets/maison-jb-logo-principal-borgona.svg`; no existe todavía un carrusel de tres diapositivas.
+- El diseño y el tamaño del hero actual están controlados principalmente por reglas de `public/assets/styles.css`; el bloque `.hero.hero-image.hero-brand` limita el logo a 820 px en escritorio y conserva una presentación fluida en móvil.
+- `public/assets/hero-buttons.css` define puntos de interacción de un hero anterior, pero la portada actual no carga ese stylesheet y las pruebas existentes verifican que no se recuperen esos hotspots.
+- El banner dinámico `#storefront-campaign-banner` está separado del hero y es gestionado por el sistema de campañas. **No debe reutilizarse como carrusel:** campaña y portada son componentes distintos.
+- Los destinos existentes y compatibles son `#inicio`, `#catalogo` y `#nosotros`. La asesoría vive en su botón flotante y diálogo propios; no se debe duplicar su lógica.
+- Hay pruebas de geometría del hero actual en `tests/maison-jb-hero-centering.test.mjs` y `scripts/audit-maison-jb-hero-centering.mjs`. Deben evolucionar para validar el nuevo carrusel, manteniendo cobertura geométrica responsive.
+
+## 3. Dirección editorial aprobada
+
+El hero utiliza una narrativa dinámica basada en perfumes existentes, no tres campañas editoriales fijas. Cada slide se genera con la fotografía principal aprobada del producto, nombre, marca/tipo, familia olfativa o descripción breve y un CTA hacia su ficha. El orden de los slides es el orden de selección en Administración.
+
+- Superficie oscura de carbón/ciruela con halo borgoña y acentos dorados discretos.
+- Fotografía con contención completa del frasco, sin deformar ni cortar tapa/etiqueta.
+- Tipografía serif editorial para el nombre del perfume y sans-serif para metadatos y CTA.
+- El producto es protagonista; no se insertan marcas, logotipos ni arte de terceros.
+- En escritorio, composición de imagen + texto; en móvil, imagen arriba y texto debajo.
+- Si no hay fotos válidas o el carrusel está apagado, se mantiene el hero estático del logo.
+- Controles manuales y sin autoplay. La selección no controla stock, precio, visibilidad ni categoría del producto.
+## 3.1 Alcance funcional aprobado — carrusel administrable
+
+La decisión funcional sustituye las diapositivas editoriales fijas por un carrusel alimentado exclusivamente por perfumes/productos que ya existen en el catálogo y reutiliza sus fotografías actuales (sin duplicar archivos, crear productos ni inventar imágenes).
+
+### Administración de productos
+
+- En la ficha/listado de productos del Admin, incorporar una acción accesible para «Añadir al carrusel» o «Quitar del carrusel».
+- Mostrar estado claro de selección y evitar IDs duplicados.
+- Mantener el orden de selección como orden de presentación. La acción no cambia disponibilidad, stock, precio, categoría ni visibilidad del producto en el catálogo.
+- Al quitar un producto, solo se elimina de la selección del carrusel; nunca se elimina el producto.
+- El carrusel debe limitarse a un máximo razonable de 8 productos, con validación en cliente y servidor.
+
+### Configuración global
+
+- En Ajustes, añadir control «Carrusel principal» Activado/Desactivado.
+- Desactivar oculta el carrusel público, pero conserva la selección y el orden para reactivarlo después.
+- Si está activado sin productos seleccionados, el hero debe degradar con elegancia al hero estático actual (sin espacio vacío ni error).
+- Persistir selección, orden y estado con el mecanismo existente de storefront-settings / business_settings; no crear tablas ni migraciones nuevas.
+
+### Presentación pública
+
+- Leer la configuración pública resuelta por el Worker y asociar los IDs seleccionados con los productos reales devueltos por el catálogo.
+- Reutilizar la fotografía principal existente de cada producto y su URL pública ya validada; no construir URLs de medios ni aceptar dominios externos.
+- Mostrar imagen, nombre y CTA de cada perfume. El CTA navega a la ficha real del producto cuando tenga ruta disponible, o al catálogo filtrado como fallback.
+- Navegación manual con controles anterior/siguiente e indicadores; sin autoplay. Teclado, foco visible, nombres accesibles, prefers-reduced-motion, imagen principal prioritaria y demás imágenes diferidas.
+- Si un producto deja de estar publicado/disponible o su foto no puede resolverse, excluirlo del carrusel sin romper la portada. El estado de inventario no se modifica.
+
+### Seguridad y persistencia
+
+- Extender el normalizador actual de storefront settings con heroCarouselEnabled y heroProductIds, validando boolean, lista, longitud máxima, IDs únicos y formato permitido.
+- Guardar mediante el endpoint autenticado existente PUT /api/admin/storefront-settings; mantener same-origin y autorización/roles actuales.
+- El endpoint público solo entrega estado público y datos de productos ya publicables; nunca expone configuración administrativa completa.
+- Sin writes directos a Neon, sin migraciones y sin operaciones sobre datos de producción durante desarrollo/QA.
+
+### Pruebas nuevas
+
+- Normalización: defaults, límites, duplicados, tipos inválidos y preservación de campañas/colecciones existentes.
+- Admin: añadir/quitar, orden estable, persistencia, activar/desactivar y retención de selección al desactivar.
+- Storefront: productos reales, fotos existentes, fallback sin selección, exclusión de producto no publicable/foto inválida, CTA y accesibilidad.
+- Regresión: campañas, colecciones curadas, catálogo, detalle, cuenta, pedidos, inventario y responsive 320–1440 px.
+
+## 4. Recursos visuales y tratamiento no destructivo de fotografías — alcance aprobado
+
+El carrusel reutiliza las fotografías ya integradas en los productos. Además, por decisión expresa del usuario, esta misma fase incorpora una mejora transversal para el hero y el catálogo: reducir el efecto de fondos blancos mediante una variante transparente del frasco cuando el procesamiento sea fiable.
+
+**Hallazgo de auditoría del flujo actual:** `product-image-optimizer.js` reduce tamaño y convierte a WebP, pero no segmenta ni elimina fondos. `uploadPhoto()` envía el archivo optimizado al Worker y el endpoint actual guarda un solo objeto en R2; si se genera WebP, el archivo fuente no queda conservado como original separado. Este comportamiento debe corregirse/diseñarse antes de activar el procesamiento automático. La especificación de “original siempre conservado” es un requisito nuevo, no una capacidad existente.
+
+### Reglas del tratamiento de imagen
+
+- Conservar siempre el archivo original y su URL/registro actual; nunca sobrescribirlo ni eliminarlo.
+- Evaluar un flujo de segmentación de fondo sin coste recurrente. No se ha seleccionado todavía una librería ni un modelo: antes hay que revisar licencia, tamaño de descarga, rendimiento móvil, compatibilidad con el entorno de carga, privacidad y mantenimiento.
+- Generar una variante derivada PNG o WebP con transparencia únicamente cuando la segmentación supere validaciones de calidad.
+- No asumir que todo fondo blanco puede eliminarse sin riesgo: vidrio transparente, reflejos, líquidos claros, tapas brillantes y bordes finos requieren controles específicos.
+- Incluir previsualización y aceptación/rechazo en el flujo administrativo. Si el resultado no es fiable, conservar/mostrar la fotografía original sin bloquear la carga del producto.
+- Aplicar una superficie visual CSS Dark Luxury (carbón/borgoña, luz dorada sutil y sombra moderada) por separado de la imagen. No incrustar fondos decorativos en los derivados.
+- Reutilizar el derivado aprobado tanto en tarjetas del catálogo como en el carrusel, siempre que la variante exista; el fallback será la imagen original.
+- No realizar procesamiento masivo de fotografías existentes ni escrituras en R2/producción durante esta fase sin un plan de migración/rollback y autorización específica. La primera integración debe cubrir el flujo de nuevas cargas y una prueba controlada no productiva.
+
+### Criterios de aceptación visual
+
+- El frasco permanece completo, sin halos blancos, recortes de tapa, bordes dentados ni pérdida de etiqueta.
+- La transparencia del vidrio y los reflejos esenciales no se convierten en huecos.
+- El objeto conserva proporción y nitidez en móvil y escritorio.
+- El fondo de presentación mantiene la paleta oficial y no usa marfil.
+- La imagen original continúa disponible y recuperable en todo momento.
+
+### Hallazgo técnico inicial — fotografías de producto (2026-12-12)
+
+La auditoría inicial encontró que el optimizador solo convertía a WebP y que el Worker almacenaba un único archivo. **Ese era el estado anterior a la implementación de esta fase.**
+
+La revisión posterior de la rama confirma:
+
+- Optimización local WebP con límite de 2200 px y calidad 0.90.
+- Si la optimización crea otro archivo, la fuente se envía en el campo `original`; si no cambia el archivo, el objeto principal conserva los bytes fuente y evita duplicar el mismo archivo en R2.
+- El Worker valida los bytes de las variantes `file`, `original` y `transparent`; puede guardar los tres objetos con un ID común y limpiar los objetos relacionados cuando se descarta una carga.
+- El módulo `product-image-background-removal.js` es un algoritmo local por umbral de luminosidad/uniformidad y conectividad desde el perímetro. **No es segmentación IA.**
+- El recorte requiere aprobación manual y el original sigue siendo la variante de respaldo. El algoritmo puede borrar o debilitar partes de vidrio transparente, líquido, reflejos, bordes claros y etiquetas blancas; el aviso del Admin ahora exige comparar ambas versiones y conservar el original ante cualquier duda.
+- No se han ejecutado operaciones masivas ni escrituras en R2/Neon de producción.
+
+## 5. Arquitectura de implementación prevista
+
+- Mantener `#inicio` como ancla de navegación.
+- Sustituir únicamente el contenido estático del hero; conservar el resto del documento y el banner de campañas fuera del carrusel.
+- Extraer estilos a `public/assets/maison-jb-luxury-hybrid-phase2.css`, cargado después de la capa de Fase 1.
+- El montaje del carrusel y su delegación de eventos viven en `public/assets/store.js`; el estilo se aísla en `public/assets/maison-jb-luxury-hybrid-phase2.css`.
+- `src/domain/storefront-settings.mjs` guarda el toggle y los IDs ordenados mediante el contrato existente `PUT /api/admin/storefront-settings`; no hay migración.
+- `src/application/catalog-application.mjs` proyecta los productos públicos seleccionados; `src/platform/postgres-catalog-operations.mjs` implementa una consulta acotada a un máximo de ocho IDs, con validación de publicación/categoría activa.
+- El Worker mantiene el endpoint de carga de fotos y ahora acepta variantes optimizada, original y transparente; cada objeto se valida por MIME y firma antes de guardarse en R2.
+- El procesador `public/assets/product-image-background-removal.js` trabaja en el navegador, sin servicio externo: analiza uniformidad de fondo claro, genera máscara de conectividad desde los bordes y produce una vista previa. No es un modelo IA ni garantiza separar vidrio transparente; cualquier variante requiere decisión manual.
+- El Admin conserva la fuente original, permite comparar original/recorte y solo manda la variante transparente si el operador la aprueba.
+- Si la optimización devuelve el mismo archivo de entrada, no se crea una segunda copia idéntica en R2.
+- El hero usa imagen prioritaria para el primer slide y lazy-loading para los restantes; el render de cards públicas prefiere `transparentPath` y cae a `path`.
+- Fallback al hero de marca estático ante carrusel apagado, vacío o sin imagen. Respetar `prefers-reduced-motion`, foco visible, orden de teclado y estados accesibles.
+
+### Pruebas de regresión añadidas — ejecución pendiente
+
+- `tests/product-image-background-removal.test.mjs`: genera un WebP transparente simulado y verifica que el fondo conectado al borde pierda alfa mientras el cuerpo y una etiqueta clara aislada permanecen opacos.
+- `tests/worker-photo-upload.test.mjs`: verifica que Worker guarde los objetos optimizado/original/transparente con sus MIME y metadatos, devuelva las rutas y elimine las tres variantes asociadas cuando se descarta una carga.
+- `tests/public-storefront-experience.test.mjs`: mantiene contratos para carrusel, selección de productos, fallback de imágenes y el aviso del Admin sobre los límites del recorte.
+- Estos casos se añadieron a la rama; no se debe declarar éxito hasta que la suite y los workflows de CI terminen.
+
+## 6. Accesibilidad y QA de aceptación
+
+- Una sola estructura de encabezado principal coherente; no repetir H1 en diapositivas ocultas.
+- Cada slide inactivo debe quedar fuera del árbol de accesibilidad y del orden de tabulación.
+- Controles con nombres accesibles: «Diapositiva anterior», «Diapositiva siguiente» y «Mostrar diapositiva N».
+- No mover el foco automáticamente al cambiar de diapositiva.
+- Sin reproducción automática ni parpadeo.
+- Contraste AA para texto y controles; objetivos táctiles adecuados en móvil.
+- Probar 320, 360, 390, 430, 768, 1024, 1365 y 1440 px; orientación vertical/horizontal cuando aplique.
+- Verificar sin overflow horizontal, recorte de titulares, CLS evitable, imagen rota, consola con errores o solicitudes externas inesperadas.
+- Probar los tres anchors de CTA y comprobar que el banner de campañas, catálogo, detalle de producto, cuenta y pedido permanecen funcionales.
+- Actualizar las pruebas de contrato del hero y ejecutar suite completa, JB Expert QA y Product Image Framing antes del PR.
+- Repetir QA post-merge y verificar Pages después de la integración autorizada.
+
+## 7. Guardrails
+
+- Paleta Dark Luxury oficial; el marfil `#F6F2E9` continúa excluido como fondo y de los nuevos estilos.
+- No copiar diseños, fotografías, logos ni identidades de Xerjoff, Chanel, Sephora, Gucci o Dolce & Gabbana; solo tomar referencias generales de dirección editorial.
+- No cambiar las funciones comerciales ni la API.
+- No escribir en Neon/R2, no ejecutar migraciones ni modificar datos productivos.
+- Sin servicios, dependencias ni costes pagados.
+- Desarrollo en esta rama; PR y autorización antes de merge/deploy.
+- No iniciar Fase 3 hasta certificar Fase 2.
+
+## 8. Próximas tareas
+
+1. Ejecutar la suite completa y corregir cualquier error de contrato/sintaxis.
+2. Verificar las variantes de imagen en Admin, su persistencia en `images_json`, el fallback y su representación pública.
+3. Actualizar la auditoría de centrado/hero para cubrir 320, 360, 390, 430, 768, 1024, 1365 y 1440 px.
+4. Ejecutar JB Expert QA y Product Image Framing; revisar capturas móviles/escritorio, consola, accesibilidad y rendimiento.
+5. Inspeccionar manualmente fotos representativas con fondos blancos, frascos transparentes, reflejos y etiquetas claras. La aprobación del recorte debe ser individual.
+6. Sincronizar la rama con los últimos commits de `main` y resolver cualquier conflicto antes de abrir/actualizar un PR.
+7. Actualizar README y este documento con hashes y evidencia final de CI.
+8. Abrir/actualizar PR cuando pase la certificación pre-merge. Esperar autorización expresa antes de merge y deploy; después ejecutar QA post-merge y verificar Pages.
