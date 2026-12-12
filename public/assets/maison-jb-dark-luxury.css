@@ -82,7 +82,7 @@ body[data-storefront-template][data-storefront-campaign] #search{
   padding:0 10px;
 }
 body[data-storefront-template][data-storefront-campaign] #search::placeholder{
-  color:#30242A;
+  color:#1E1E1E;
   opacity:1;
 }
 body[data-storefront-template][data-storefront-campaign] .catalog-tools .availability-filter-wrap{
