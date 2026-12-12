@@ -1,6 +1,6 @@
 const encoder = new TextEncoder();
 const SESSION_COOKIE = "jb_session";
-export const SESSION_TTL_SECONDS = 12 * 60 * 60;
+export const SESSION_TTL_SECONDS = 10 * 60;
 const PASSWORD_ITERATIONS = 100000;
 const PASSWORD_HASH_VERSION = "pbkdf2-sha256-peppered";
 const PASSWORD_MIN_LENGTH = 8;
@@ -125,11 +125,13 @@ export function sessionCookie(token, maxAge = SESSION_TTL_SECONDS) {
 
 export async function createAdminSession(database, userId, now = new Date(), { rememberMe = false } = {}) {
   const persistent = rememberMe === true;
-  const ttlSeconds = persistent ? null : SESSION_TTL_SECONDS;
+  const ttlSeconds = SESSION_TTL_SECONDS;
   const token = toBase64Url(crypto.getRandomValues(new Uint8Array(32)));
   const tokenHash = await sha256Base64Url(token);
   const createdAt = now.toISOString();
-  const expiresAt = persistent ? null : new Date(now.getTime() + ttlSeconds * 1000).toISOString();
+  // "Remember this device" stores the opaque token locally; it never disables
+  // the server-side inactivity limit.
+  const expiresAt = new Date(now.getTime() + ttlSeconds * 1000).toISOString();
   await database.prepare(
     "INSERT INTO auth_sessions (token_hash, user_id, expires_at, created_at, last_seen_at) VALUES (?, ?, ?, ?, ?)",
   ).bind(tokenHash, String(userId), expiresAt, createdAt, createdAt).run();
@@ -153,18 +155,34 @@ export async function resolveAdminSession(database, request, now = new Date()) {
   const token = readSessionCookie(request);
   if (!token || token.length > 128) return null;
   const tokenHash = await sha256Base64Url(token);
+  const idleCutoff = new Date(now.getTime() - SESSION_TTL_SECONDS * 1000).toISOString();
   const row = await database.prepare(`
     SELECT u.id, u.username, u.email, u.display_name, u.is_active, u.is_owner,
-      s.token_hash, s.expires_at, r.role_key,
+      s.token_hash, s.expires_at, s.last_seen_at, r.role_key,
       COALESCE(r.permissions_json, '[]'::jsonb) AS permissions_json
     FROM auth_sessions s
     INNER JOIN admin_users u ON u.id = s.user_id
     LEFT JOIN admin_user_roles ur ON ur.user_id = u.id
     LEFT JOIN admin_roles r ON r.role_key = ur.role_key
-    WHERE s.token_hash = ? AND (s.expires_at IS NULL OR s.expires_at > ?) AND u.is_active = 1
+    WHERE s.token_hash = ?
+      AND s.last_seen_at > ?
+      AND (s.expires_at IS NULL OR s.expires_at > ?)
+      AND u.is_active = 1
     LIMIT 1
-  `).bind(tokenHash, now.toISOString()).first();
+  `).bind(tokenHash, idleCutoff, now.toISOString()).first();
   if (!row) return null;
+  const lastSeenAt = row.last_seen_at instanceof Date
+    ? row.last_seen_at.getTime()
+    : Date.parse(String(row.last_seen_at ?? ""));
+  if (!Number.isFinite(lastSeenAt) || now.getTime() - lastSeenAt >= SESSION_TTL_SECONDS * 1000) return null;
+  const expiresAt = new Date(now.getTime() + SESSION_TTL_SECONDS * 1000).toISOString();
+  const refreshed = await database.prepare(`
+    UPDATE auth_sessions
+    SET expires_at = ?, last_seen_at = ?
+    WHERE token_hash = ? AND last_seen_at > ?
+      AND (expires_at IS NULL OR expires_at > ?)
+  `).bind(expiresAt, now.toISOString(), tokenHash, idleCutoff, now.toISOString()).run();
+  if (Number(refreshed?.meta?.changes ?? 0) !== 1) return null;
   const isOwner = Number(row.is_owner) === 1;
   const permissions = isOwner ? ["*"] : parseSessionPermissions(row.permissions_json);
   return {
@@ -178,17 +196,16 @@ export async function resolveAdminSession(database, request, now = new Date()) {
       permissions,
     },
     tokenHash: row.token_hash,
-    expiresAt: row.expires_at,
-    rememberMe: row.expires_at === null,
+    expiresAt,
+    rememberMe: false,
     isOwner,
     permissions,
   };
 }
 
 export async function updateAdminSessionPersistence(database, tokenHash, rememberMe, now = new Date()) {
-  const expiresAt = rememberMe === true
-    ? null
-    : new Date(now.getTime() + SESSION_TTL_SECONDS * 1000).toISOString();
+  if (typeof rememberMe !== "boolean") throw new TypeError("rememberMe must be a boolean");
+  const expiresAt = new Date(now.getTime() + SESSION_TTL_SECONDS * 1000).toISOString();
   const result = await database.prepare(
     "UPDATE auth_sessions SET expires_at = ?, last_seen_at = ? WHERE token_hash = ?",
   ).bind(expiresAt, now.toISOString(), tokenHash).run();
