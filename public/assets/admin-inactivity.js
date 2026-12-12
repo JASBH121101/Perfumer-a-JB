@@ -34,7 +34,9 @@ export function startAdminIdleMonitor({ api, onTimeout, idleTimeoutMs = IDLE_TIM
   let lastHeartbeatAt = resetOnStart ? 0 : lastActivityAt;
   let stopped = false;
   let timingOut = false;
-  let heartbeatBusy = false;\n  let lastHeartbeatSentAt = 0;\n  let lastStorageWriteAt = 0;
+  let heartbeatBusy = false;
+  let lastHeartbeatSentAt = 0;
+  let lastStorageWriteAt = 0;
 
   const currentActivity = () => Math.max(lastActivityAt, getStoredActivity(storage));
 
