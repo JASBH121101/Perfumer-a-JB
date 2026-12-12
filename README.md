@@ -112,9 +112,20 @@ La Fase 2 ya no depende de crear tres imágenes editoriales fijas. Se aprueba un
 - [x] Implementar toggle de carrusel, alta/baja de perfumes desde el listado de productos y orden de selección persistente (máximo 8).
 - [x] Resolver productos públicos seleccionados con consulta SQL limitada a esos IDs, y renderizar el carrusel manual y accesible en la tienda.
 - [x] Añadir pruebas de salida transparente con conservación de detalles claros aislados, carga R2 de las tres variantes, rutas devueltas y limpieza de objetos relacionados; ampliar el contrato visual del aviso de precaución del Admin.
-- [ ] Ejecutar la suite, corregir errores, completar QA Chromium/responsive/accesibilidad y Product Image Framing; no hay certificación todavía.
+- [x] Ejecutar pruebas de contrato/migración, validación del bundle Worker sin deploy, auditoría base JB Expert QA, comparación de rendimiento/accesibilidad Chromium, medición API pública GET, centrado geométrico hero, responsive catálogo/Admin, matriz de los 8 módulos, navegación fija, PWA offline y configuración sintética; todos esos pasos concluyeron SUCCESS en JB Expert QA #4284.
+- [x] Product Image Framing #1499 y smoke test de API #2091 concluyeron SUCCESS.
+- [ ] Completar auditoría funcional móvil del Admin y los pasos restantes de variantes, navegación, pruebas comerciales y reporte visual. **La ejecución JB Expert QA #4284 sigue en curso; todavía no hay certificación final.**
 
 **Guardrails añadidos:** ningún procesamiento automático debe sobrescribir el original ni alterar precio, stock, inventario, categoría o disponibilidad. El procesamiento puede fallar de forma segura y conservar la fotografía original. Sin servicios pagados, dependencias con coste, migraciones ni escrituras de datos productivos sin autorización.
+
+
+### Evidencia CI — 2026-12-12
+
+- Commit de código probado: `589334cfd9409d898bc87e7e64e4fa42f88228ed`.
+- JB Expert QA #4284 / run `49034107479`: suite de contratos y migraciones SUCCESS; validación del bundle Worker sin despliegue SUCCESS; auditoría del motor SUCCESS; comparación Chromium de rendimiento/accesibilidad SUCCESS; medición pública GET SUCCESS; centrado geométrico del hero SUCCESS; auditorías responsive del catálogo y Admin SUCCESS; matriz responsive de ocho módulos SUCCESS; navegación fija, PWA offline y configuración sintética SUCCESS. El paso de auditoría funcional móvil del Admin estaba ejecutándose en la última consulta; permanecen varios pasos finales pendientes.
+- Product Image Framing #1499 / run `49034107506`: SUCCESS.
+- Production API smoke test #2091 / run `49034107493`: SUCCESS.
+- El PR #304 permanece en borrador. No se ha fusionado ni desplegado.
 
 ### Progreso de implementación de Fase 2 — rama aislada
 
@@ -126,7 +137,7 @@ La Fase 2 ya no depende de crear tres imágenes editoriales fijas. Se aprueba un
 - Fotografías nuevas: optimización WebP existente reutilizada; el Worker guarda la fuente original en objeto independiente cuando la optimización la transforma. La variante transparente se guarda por separado y solo si el usuario acepta el recorte en el editor.
 - Eliminación de fondo: utilidad local heurística para fondo claro uniforme conectado al perímetro; no descarga modelos ni envía imágenes a terceros. No es IA y no se debe presentar como eliminador universal. Los fondos oscuros, irregulares o dudosos conservan la imagen sin recortar. Frascos de vidrio aún requieren revisión visual individual.
 - Catálogo: la imagen transparente aceptada se prefiere en el hero y las tarjetas; la imagen principal actúa como fallback. No se procesan en lote las fotos históricas y no hay escrituras productivas de R2/Neon efectuadas durante esta implementación.
-- Pruebas añadidas/actualizadas: normalización de settings, consulta pública de IDs, contrato de hero, detección y generación de WebP transparente, alpha de fondo/etiqueta, validación de tres variantes, almacenamiento R2 de optimizada/original/transparente y eliminación de sus objetos relacionados. **Los nuevos casos están escritos; la ejecución completa de CI sigue pendiente.**
+- Pruebas añadidas/actualizadas: normalización de settings, consulta pública de IDs, contrato de hero, detección y generación de WebP transparente, alpha de fondo/etiqueta, validación de tres variantes, almacenamiento R2 de optimizada/original/transparente y eliminación de sus objetos relacionados. **La ejecución de contratos/migraciones ya pasó en JB Expert QA #4284; la certificación Chromium/responsive/funcional del workflow sigue en curso.**
 
 
 ## Fase 1 — cabecera y navegación
