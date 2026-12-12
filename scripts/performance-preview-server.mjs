@@ -432,6 +432,7 @@ function apiResponse(pathname, url) {
   if (pathname === "/api/public/after-sales-policy") {
     return { success: true, policy: syntheticAfterSalesPolicy.isPublished ? structuredClone(syntheticAfterSalesPolicy) : null };
   }
+  if (pathname === "/api/auth/passkeys") return { success: true, passkeys: [] };
   if (pathname === "/api/auth/me") {
     return { user: {
       id: "qa-owner", username: "qa-owner", displayName: "Cuenta de prueba",
