@@ -25,12 +25,12 @@ class FakeDatabase {
       bind(...args) { values = args; return this; },
       async first() {
         db.statements.push({ sql, values });
+        if (sql.includes("WITH locked_account AS")) return db.movementResult;
+        if (sql.includes("WITH locked AS")) return db.transferResult;
         if (sql.includes("SELECT code, minor_unit FROM currencies")) return db.currencyRow;
         if (sql.includes("SELECT id, currency_code, is_active")) return { id: "account-1", currency_code: "NIO", is_active: 1, minor_unit: 2 };
         if (sql.includes("SELECT currency_code, (SELECT minor_unit")) return db.fromAccount;
         if (sql.includes("SELECT currency_code FROM bank_accounts")) return db.toAccount;
-        if (sql.includes("WITH locked_account AS")) return db.movementResult;
-        if (sql.includes("WITH locked AS")) return db.transferResult;
         if (sql.includes("SELECT id FROM bank_accounts")) return { id: "account-1" };
         return null;
       },
