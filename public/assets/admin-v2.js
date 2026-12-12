@@ -975,6 +975,16 @@ function initializeProcurement() {
   procurementInitialized=true;
   $("#catalog-suppliers-view")?.addEventListener("jb:supplier-purchase-filter",async event=>{
     purchaseHistoryMode=event.detail?.filter==="pending"?"pending":"all";
+    // Update the view identity synchronously so keyboard and visual QA never observes stale history context.
+    const pendingView=purchaseHistoryMode==="pending";
+    const heading=$("#supplier-history-heading");
+    if(heading)heading.textContent=pendingView?"Cuentas pendientes de proveedores":"Historial de compras";
+    const title=$("#purchase-history-title");
+    if(title)title.textContent=pendingView?"Cuentas pendientes de proveedores":"Compras a proveedores";
+    const eyebrow=$("#purchase-history-eyebrow");
+    if(eyebrow)eyebrow.textContent=pendingView?"CUENTAS PENDIENTES":"HISTORIAL";
+    const context=$("#purchase-history-context");
+    if(context)context.hidden=!pendingView;
     if(purchaseHistoryMode==="pending"){
       try{
         const result=await api("/api/admin/purchases?pendingOnly=true&limit=200");
