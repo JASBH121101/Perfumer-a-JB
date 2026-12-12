@@ -576,6 +576,56 @@ function fromDateTimeLocal(value) {
   if (!Number.isFinite(date.getTime())) throw new Error("Revisá la fecha y la hora programadas.");
   return date.toISOString();
 }
+function buildStorefrontSettingsPayload(overrides = {}) {
+  const current=data.settings?.storefront||{};
+  const campaignId=$("#storefront-campaign")?.value||current.campaignId||"none";
+  const startsInput=$("#storefront-campaign-start")?.value||"";
+  const endsInput=$("#storefront-campaign-end")?.value||"";
+  const heroProductIds=Array.isArray(overrides.heroProductIds)?overrides.heroProductIds:
+    Array.isArray(current.heroProductIds)?current.heroProductIds:[];
+  return {
+    template:$("#storefront-template")?.value||current.template||"luxury",
+    campaignId,
+    customCampaignName:$("#storefront-custom-campaign-name")?.value.trim()??current.customCampaignName??"",
+    campaignEnabled:campaignId!=="none"&&Boolean($("#storefront-campaign-enabled")?.checked),
+    startsAt:campaignId!=="none"?fromDateTimeLocal(startsInput||toDateTimeLocal(current.startsAt)):null,
+    endsAt:campaignId!=="none"?fromDateTimeLocal(endsInput||toDateTimeLocal(current.endsAt)):null,
+    curatedCollections:Array.isArray(current.curatedCollections)?current.curatedCollections:[],
+    heroCarouselEnabled:typeof overrides.heroCarouselEnabled==="boolean"?overrides.heroCarouselEnabled:Boolean($("#storefront-hero-carousel-enabled")?.checked),
+    heroProductIds,
+  };
+}
+async function saveHeroProductSelection(productId, action) {
+  const current=data.settings?.storefront||{};
+  const ids=Array.isArray(current.heroProductIds)?current.heroProductIds.map(String):[];
+  const id=String(productId||"");
+  const product=data.products?.find(item=>String(item.id)===id);
+  if(!id||!product)return;
+  let next=ids;
+  if(action==="add"){
+    if(ids.includes(id))return;
+    if(!["active","published"].includes(String(product.status||"").toLowerCase())){
+      message("#product-list-summary","Solo se pueden añadir productos publicados al hero.",true);return;
+    }
+    const hasPhoto=Array.isArray(product.images)&&product.images.some(image=>typeof image==="string"?Boolean(image.trim()):Boolean(image?.path||image?.transparentPath));
+    if(!hasPhoto){message("#product-list-summary","Añadí primero una fotografía al producto para incluirlo en el hero.",true);return;}
+    if(ids.length>=8){message("#product-list-summary","El carrusel admite un máximo de 8 productos.",true);return;}
+    next=[...ids,id];
+  }else if(action==="remove"){
+    next=ids.filter(item=>item!==id);
+  }else return;
+  const button=$("#products-table [data-hero-carousel][data-product-id='"+CSS.escape(id)+"']");
+  if(button)button.disabled=true;
+  try{
+    const payload=buildStorefrontSettingsPayload({heroProductIds:next});
+    await api("/api/admin/storefront-settings",{method:"PUT",body:JSON.stringify(payload)});
+    await refresh();
+    message("#product-list-summary",action==="add"?"Perfume añadido al carrusel principal.":"Perfume retirado del carrusel. La ficha y sus fotografías se conservaron.");
+  }catch(error){
+    message("#product-list-summary",error.message,true);
+    if(button)button.disabled=false;
+  }
+}
 function syncStorefrontCampaignFields() {
   const campaignId = $("#storefront-campaign").value;
   const isCustom = campaignId === "custom";
@@ -658,10 +708,20 @@ function renderCuratedCollections() {
     list.append(empty);
   }
 }
+function renderHeroCarouselSelection() {
+  const settings=data.settings?.storefront||{};
+  const ids=Array.isArray(settings.heroProductIds)?settings.heroProductIds:[];
+  const names=new Map((data.products||[]).map(product=>[String(product.id),String(product.name||"Producto")]));
+  const summary=$("#hero-carousel-selection-summary");
+  if(summary)summary.textContent=ids.length
+    ? ids.map((id,index)=>(index+1)+". "+(names.get(String(id))||"Producto no disponible")).join(" · ")+" ("+ids.length+"/8)"
+    : "No hay perfumes seleccionados para el carrusel.";
+}
 function renderStorefrontSettings() {
   const settings = data.settings?.storefront || {
     template: "luxury", campaignId: "none", customCampaignName: "",
     campaignEnabled: false, startsAt: null, endsAt: null, curatedCollections: [],
+    heroCarouselEnabled:false, heroProductIds:[],
   };
   $("#storefront-template").value = settings.template || "luxury";
   $("#storefront-campaign").value = settings.campaignId || "none";
@@ -669,7 +729,10 @@ function renderStorefrontSettings() {
   $("#storefront-campaign-enabled").checked = settings.campaignEnabled === true;
   $("#storefront-campaign-start").value = toDateTimeLocal(settings.startsAt);
   $("#storefront-campaign-end").value = toDateTimeLocal(settings.endsAt);
+  const heroToggle=$("#storefront-hero-carousel-enabled");
+  if(heroToggle)heroToggle.checked=settings.heroCarouselEnabled===true;
   renderCuratedCollections();
+  renderHeroCarouselSelection();
   syncStorefrontCampaignFields();
 }
 async function refresh() {
@@ -1524,6 +1587,7 @@ function getVisibleProducts(){
 }
 function renderProducts() {
   const visibleProducts=getVisibleProducts();
+  const heroProductIds=Array.isArray(data.settings?.storefront?.heroProductIds)?data.settings.storefront.heroProductIds.map(String):[];
   const summary=$("#product-list-summary");
   if(summary){
     summary.textContent=data.products.length
@@ -1543,6 +1607,12 @@ function renderProducts() {
     const imageMarkup=photoUrl
       ? '<img class="product-list-thumbnail" data-product-image src="'+escapeHtml(photoUrl)+'" alt="" loading="lazy">'
       : '<span class="product-list-thumbnail is-placeholder" aria-hidden="true">JB</span>';
+    const inHero=heroProductIds.includes(String(product.id));
+    const productPublished=["active","published"].includes(String(product.status||"").toLowerCase());
+    const hasPhoto=Array.isArray(product.images)&&product.images.some(image=>typeof image==="string"?Boolean(image.trim()):Boolean(image?.path||image?.transparentPath));
+    const heroActionDisabled=!inHero&&(!productPublished||!hasPhoto||heroProductIds.length>=8);
+    const heroActionLabel=inHero?"Quitar del hero":"Añadir al hero";
+    const heroAction='<button type="button" data-hero-carousel="'+(inHero?"remove":"add")+'" data-product-id="'+escapeHtml(product.id)+'" '+(heroActionDisabled?"disabled":"")+'>'+heroActionLabel+'</button>';
     return '<tr>'+
       '<td data-label="Producto"><div class="product-list-identity">'+imageMarkup+'<span class="product-list-copy"><strong>'+escapeHtml(product.name)+'</strong>'+
         (product.isFeatured?'<span class="pill-status featured">Destacado</span>':"")+
@@ -1553,7 +1623,7 @@ function renderProducts() {
       '<td data-label="Ganancia / unidad">'+formatMoney(unitProfit,currency)+'</td>'+
       '<td data-label="Margen bruto">'+unitMargin+'</td>'+
       '<td data-label="Estado"><span class="pill-status '+(product.status==="published"?"published":"")+'">'+(product.status==="published"?"Publicado":product.status==="inactive"?"No publicado":"Borrador")+'</span></td>'+
-      '<td data-label="Acciones"><div class="table-actions"><button type="button" data-edit="'+escapeHtml(product.id)+'">Editar</button><button type="button" data-delete="'+escapeHtml(product.id)+'">Eliminar</button></div></td>'+
+      '<td data-label="Acciones"><div class="table-actions">'+heroAction+'<button type="button" data-edit="'+escapeHtml(product.id)+'">Editar</button><button type="button" data-delete="'+escapeHtml(product.id)+'">Eliminar</button></div></td>'+
     '</tr>';
   }).join("") || (data.products.length
     ? '<tr><td colspan="8" class="muted">No hay productos que coincidan con esos filtros.</td></tr>'
@@ -1570,6 +1640,11 @@ function renderProducts() {
   $("#products-table").querySelectorAll("[data-edit]").forEach(button=>button.addEventListener("click",()=>openEditor(data.products.find(item=>item.id===button.dataset.edit))));
   $("#products-table").querySelectorAll("[data-delete]").forEach(button=>button.addEventListener("click",()=>removeProduct(button.dataset.delete)));
 }
+$("#products-table")?.addEventListener("click",event=>{
+  const button=event.target.closest("[data-hero-carousel][data-product-id]");
+  if(!button)return;
+  void saveHeroProductSelection(button.dataset.productId,button.dataset.heroCarousel);
+});
 ["#product-search","#product-stock-filter","#product-status-filter","#product-sort"].forEach(selector=>{
   const control=$(selector);
   if(!control)return;
@@ -3983,15 +4058,7 @@ $("#storefront-form").addEventListener("submit", async event => {
     message("#storefront-settings-message", error.message, true);
     return;
   }
-  const payload = {
-    template: $("#storefront-template").value,
-    campaignId,
-    customCampaignName: $("#storefront-custom-campaign-name").value.trim(),
-    campaignEnabled: campaignId !== "none" && $("#storefront-campaign-enabled").checked,
-    startsAt,
-    endsAt,
-    curatedCollections: data.settings?.storefront?.curatedCollections ?? [],
-  };
+  const payload = buildStorefrontSettingsPayload();
   const button = $("#save-storefront-settings");
   button.disabled = true;
   messageNode.textContent = "Guardando diseño…";
