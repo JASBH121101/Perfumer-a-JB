@@ -8,9 +8,6 @@ const $ = selector => document.querySelector(selector);
 const loginButton = $("#passkey-login-button");
 const registerButton = $("#admin-passkey-register");
 const passkeyList = $("#admin-passkey-list");
-const dashboard = $("#dashboard");
-const loginPanel = $("#login-panel");
-const setupPanel = $("#setup-panel");
 const API_BASE_URL = String(globalThis.PERFUMERIA_CONFIG?.apiBaseUrl ?? "").trim();
 const API_ROOT = API_BASE_URL
   ? new URL(API_BASE_URL.endsWith("/") ? API_BASE_URL : API_BASE_URL + "/")
@@ -143,21 +140,6 @@ async function configureControls() {
   } catch {
     // Keep login available; the browser will report authenticator availability.
   }
-}
-
-function showAuthenticatedDashboard() {
-  if (setupPanel) setupPanel.hidden = true;
-  if (loginPanel) loginPanel.hidden = true;
-  if (dashboard) {
-    dashboard.hidden = false;
-    dashboard.dispatchEvent(new CustomEvent("jb:admin-session-ready"));
-  }
-  const loginForm = $("#login-form");
-  const password = loginForm?.querySelector('input[name="password"]');
-  if (password) password.value = "";
-  const remember = $("#login-remember-me");
-  const rememberSetting = $("#remember-session-setting");
-  if (rememberSetting && remember) rememberSetting.checked = remember.checked;
 }
 
 function errorMessage(error, fallback) {
@@ -318,6 +300,4 @@ passkeyList?.addEventListener("click", async event => {
   }
 });
 
-dashboard?.addEventListener("jb:admin-session-ready", refreshCredentials);
-dashboard?.addEventListener("jb:admin-passkeys-updated", refreshCredentials);
 void configureControls();
