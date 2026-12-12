@@ -121,10 +121,10 @@ test("Block 5: PDF and full-fidelity JSON/CSV transfer use one shared browser co
   assert.match(transfer, /imagesJson/u);
 });
 
-test("Block 5: login and Settings share an indefinite remembered-session preference without saving credentials", () => {
+test("Block 5: remembered-device preference preserves a strict ten-minute inactivity timeout", () => {
   assert.match(adminHtml, /id="login-remember-me"/u);
   assert.match(adminHtml, /id="remember-session-setting"/u);
-  assert.match(adminHtml, /hasta que desactives esta opción o cerrés sesión/u);
+  assert.match(adminHtml, /10 minutos sin actividad/u);
   assert.match(adminJs, /isAdminSessionRemembered/u);
   assert.match(adminJs, /switchAdminSessionPersistence\(token, enabled\)/u);
   assert.match(adminJs, /\/api\/auth\/remember/u);
@@ -143,9 +143,9 @@ test("Block 5: login and Settings share an indefinite remembered-session prefere
     ? adminHtml.slice(rememberLoginStart, rememberLoginEnd + '<button class="button button-dark" type="submit">Iniciar sesión</button>'.length)
     : "";
   assert.match(rememberLoginCopy, /Recordar mi sesión en este dispositivo/u);
-  assert.match(rememberLoginCopy, /hasta que desactives esta opción o cerrés sesión/u);
+  assert.match(rememberLoginCopy, /10 minutos sin actividad/u);
   assert.doesNotMatch(rememberLoginCopy, /30 días|12 horas/u);
-  assert.doesNotMatch(adminAuth, /REMEMBERED_SESSION_TTL_SECONDS/u);
+  assert.doesNotMatch(adminAuth, /REMEMBERED_SESSION_TTL_SECONDS/u);\n  assert.match(adminHtml, /id="passkey-login-button"/u);\n  assert.match(adminHtml, /id="passkey-register-button"/u);\n  assert.match(worker, /verifyAdminPasskeyAuthentication/u);\n  assert.match(adminAuth, /last_seen_at > \?/u);
   assert.match(migration, /DROP NOT NULL/u);
 });
 
@@ -155,7 +155,7 @@ test("PWA security boundary: Admin scope, offline shell and transfer module are 
   assert.match(pwaInstall, /register\("\/admin\/sw\.js",\{scope:"\/admin\/"\}\)/u);
   assert.match(serviceWorker, /"\/assets\/admin-v2\.js"/u);
   assert.ok(serviceWorker.includes('"/assets/inventory-metrics.js"'));
-  assert.ok(serviceWorker.includes('"/assets/admin-session.js"'));
+  assert.ok(serviceWorker.includes('"/assets/admin-session.js"'));\n  assert.ok(serviceWorker.includes('"/assets/admin-passkeys.js"'));\n  assert.ok(serviceWorker.includes('"/assets/admin-inactivity.js"'));
   assert.match(serviceWorker, /"\/assets\/catalog-transfer\.js"/u);
   assert.match(serviceWorker, /if\(url\.pathname\.startsWith\("\/api\/"\)\)return/u);
   assert.match(serviceWorker, /Keep the authenticated Admin document network-only/u);
