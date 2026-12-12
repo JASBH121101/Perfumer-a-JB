@@ -147,8 +147,8 @@ export async function saveSaleOrder(order) {
       INSERT INTO sales_order_payments
         (id, order_id, amount_minor, payment_method, payment_kind, paid_at, created_at,
          tender_currency_code, tender_amount_minor, exchange_rate_to_order,
-         base_currency_code, base_amount_minor, exchange_rate_to_base)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+         base_currency_code, base_amount_minor, exchange_rate_to_base, bank_account_id)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `).bind(
       payment.id, order.id, payment.amountMinor,
       payment.method, payment.paymentKind, payment.paidAt, order.createdAt,
@@ -156,6 +156,7 @@ export async function saveSaleOrder(order) {
       String(payment.exchangeRateToOrder ?? 1), payment.baseCurrency ?? null,
       payment.baseAmountMinor ?? null,
       payment.exchangeRateToBase == null ? null : String(payment.exchangeRateToBase),
+      payment.bankAccountId ?? null,
     ));
   }
   await this.db.batch(statements, {
@@ -201,8 +202,8 @@ export async function saveCreditPayment(payment) {
     INSERT INTO sales_order_payments
       (id, order_id, amount_minor, payment_method, payment_kind, paid_at, created_at,
        tender_currency_code, tender_amount_minor, exchange_rate_to_order,
-       base_currency_code, base_amount_minor, exchange_rate_to_base)
-    SELECT ?, updated.id, ?, ?, 'installment', ?, ?, ?, ?, ?, ?, ?, ?
+       base_currency_code, base_amount_minor, exchange_rate_to_base, bank_account_id)
+    SELECT ?, updated.id, ?, ?, 'installment', ?, ?, ?, ?, ?, ?, ?, ?, ?
     FROM updated
     RETURNING id
   `).bind(
@@ -212,6 +213,7 @@ export async function saveCreditPayment(payment) {
     payment.id, payment.amountMinor, payment.method, payment.paidAt, payment.createdAt,
     tenderCurrency, tenderAmountMinor, String(exchangeRateToOrder),
     baseCurrency, baseAmountMinor, exchangeRateToBase == null ? null : String(exchangeRateToBase),
+    payment.bankAccountId ?? null,
   )]);
   if (Number(results?.[0]?.meta?.changes ?? 0) !== 1) return null;
   return this.getSaleOrder(payment.orderId);
