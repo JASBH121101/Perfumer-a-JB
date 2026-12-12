@@ -4055,7 +4055,13 @@ function renderBankAccounts(accounts){
   bankAccountsCache=Array.isArray(accounts)?accounts:[];
   const host=$("#bank-accounts-summary");
   if(host){
-    host.innerHTML=bankAccountsCache.length?bankAccountsCache.map(account=>
+    const totals=bankAccountsCache.filter(account=>account.isActive).reduce((sum,account)=>{
+      sum[account.currency]=(sum[account.currency]||0)+Number(account.balanceMinor||0);return sum;
+    },{});
+    const totalHtml=Object.entries(totals).map(([currency,amount])=>
+      '<article class="stat-card"><span>Total en '+escapeHtml(currency)+'</span><strong>'+bankMoney(amount,currency)+'</strong></article>'
+    ).join("");
+    host.innerHTML=(totalHtml?'<div class="stats-grid">'+totalHtml+'</div>':"")+(bankAccountsCache.length?bankAccountsCache.map(account=>
       '<article class="dashboard-finance-currency"><div class="card-heading"><div><h3>'+escapeHtml(account.bankName)+' · '+escapeHtml(account.currency)+'</h3><p class="muted">'+escapeHtml(account.accountHolder)+(account.accountLabel?' · '+escapeHtml(account.accountLabel):'')+(account.accountNumberLast4?' · •••• '+escapeHtml(account.accountNumberLast4):'')+'</p></div><strong>'+bankMoney(account.balanceMinor,account.currency)+'</strong></div><p class="muted">'+(account.isActive?'Activa':'Inactiva')+' · Saldo inicial: '+bankMoney(account.openingBalanceMinor,account.currency)+'</p><div class="form-actions"><button class="button button-outline" type="button" data-bank-history="'+escapeHtml(account.id)+'">Ver movimientos</button><button class="button button-outline" type="button" data-bank-toggle="'+escapeHtml(account.id)+'" data-active="'+String(account.isActive)+'">'+(account.isActive?'Desactivar':'Activar')+'</button></div></article>'
     ).join(""):'<p class="muted">Todavía no hay cuentas bancarias registradas.</p>';
   }
