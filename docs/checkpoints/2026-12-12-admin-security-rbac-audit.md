@@ -1,7 +1,7 @@
 # MAISON JB — Auditoría de autenticación, RBAC y finanzas
 
 **Fecha:** 12 de diciembre de 2026  
-**Base revisada:** `main` en `59756ae854c51f173aafd5ff6e99d4635463f39b`  
+**Base revisada:** `main` actualizado con PR #298, commit `66e90e4309f35d59b7de0438852166eea6a873ce`  
 **Alcance:** autenticación administrativa, sesiones, roles/permisos, rutas de la API Admin, conciliación financiera, caja, ventas/pagos, persistencia PostgreSQL, Worker y PWA.  
 **Método:** inspección estática del código y migraciones; lectura de solo consulta del esquema y permisos de roles en Neon; pruebas automatizadas de contrato. No se realizaron escrituras de datos comerciales ni cambios en producción durante la auditoría.
 
@@ -31,21 +31,21 @@ También se identificó una decisión de política pendiente: el filtro de costo
 | Cuentas bancarias | Migración 0038 crea libro de movimientos append-only, protege UPDATE/DELETE y valida cuenta activa, moneda y fondos en triggers. | Mantener movimientos compensatorios, no editar el libro histórico. |
 | Caja | Las sesiones, saldos, movimientos y arqueos están persistidos en tablas separadas; las lecturas consolidan ventas y movimientos de caja. | Requiere pruebas operativas de apertura/cierre con datos de prueba en entorno aislado; no se insertaron operaciones reales. |
 | API / Worker | Guard de sesión y permiso server-side, validación de origen para operaciones mutables, CORS y rate limiting configurado. | Ejecutar smoke tests tras cada publicación; no se tocaron secrets ni bindings. |
-| PWA | Service Worker cachea activos estáticos; API y documentos autenticados del Admin no se cachean. | PR #296 agrega el módulo Passkeys al precache y rota la versión del shell; requiere QA completo. |
+| PWA | Service Worker cachea activos estáticos; API y documentos autenticados del Admin no se cachean. | PR #298 incorpora la UI Passkeys; Pages y Worker recibieron el commit `66e90e4`; JB Expert QA sigue en curso. |
 | Neon | El adaptador convierte parámetros a placeholders PostgreSQL y ejecuta batches con BEGIN/COMMIT/ROLLBACK. | Sin migraciones ni escrituras de producción durante esta auditoría. |
 
 ## Estado de entregas asociadas
 
 - **PR #293 — sesión inactiva de 10 minutos:** fusionada, desplegada y verificada por QA, build y smoke test.
-- **PR #296 — Passkeys/WebAuthn:** implementación en revisión. No fusionar ni desplegar hasta completar CI, revisar la migración 0039 y ejecutar una prueba real de registro, inicio de sesión y revocación con autenticador de plataforma.
-- **PR #297 — RBAC fail-closed y finanzas de Gerencia:** corrección de código, pruebas y migración 0040 preparada. La migración no se ha aplicado a Neon.
+- **PR #298 — Passkeys/WebAuthn:** fusionada en `66e90e4309f35d59b7de0438852166eea6a873ce`; Pages y Worker desplegados con éxito. La migración `0002_admin_passkeys.sql` está aplicada en Neon `main`; se verificó que `admin_passkey_credentials` y `admin_webauthn_challenges` existen y ambas tienen cero filas. La prueba con un dispositivo físico sigue pendiente. PR #296 quedó cerrada por duplicar la implementación.
+- **PR #297 — RBAC fail-closed y finanzas de Gerencia:** corrección de código fusionada, desplegada y auditada; la migración `0040_manager_finance_permissions.sql` sigue sin aplicarse en Neon `main`.
 
 ## Verificaciones pendientes antes de certificar
 
-1. Aplicar las migraciones revisadas en orden en una rama de validación Neon; confirmar que 0039 (si se incorpora Passkeys) y 0040 son idempotentes y no alteran datos comerciales.
+1. Aplicar la migración `0040_manager_finance_permissions.sql` en Neon `main` tras aprobación expresa; fue validada en una rama temporal.
 2. Verificar en ambiente aislado los permisos efectivos de manager, warehouse, sales, support y catalog; probar también una ruta no mapeada y rutas de seguridad.
 3. Confirmar la política de acceso de Ventas a costo de adquisición, margen e inteligencia de inventario.
-4. Ejecutar pruebas integradas con autenticador real para Passkeys en los dos RP IDs públicos; comprobar recuperación mediante contraseña.
-5. Completar la suite funcional de JB Expert QA y smoke tests después de cada fusión y despliegue.
+4. Ejecutar una prueba física de registro, inicio de sesión, revocación y recuperación con contraseña para Passkeys en `perfumeria-jb.pages.dev`.
+5. Completar la suite JB Expert QA de PR #298 y revisar los resultados de CI posteriores a su fusión.
 
 **Límites:** esta auditoría no equivale a una prueba de penetración externa ni a una certificación formal de cumplimiento. Las conclusiones se limitan al código, migraciones y consultas de solo lectura inspeccionadas.
