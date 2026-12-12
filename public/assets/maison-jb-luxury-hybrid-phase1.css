@@ -2,7 +2,7 @@
    Visual foundation and premium storefront navigation. Functional flows remain owned by existing modules. */
 body[data-storefront-template][data-storefront-campaign]{
   color-scheme:dark;--paper:#111114;--white:#1E1E1E;--ink:#F3EEE9;--muted:#BDB2B7;
-  --line:#493740;--gold:#D4AF37;--gold-contrast:#111114;--dark:#5A0D1C;
+  --line:#493740;--gold:#D4AF37;--gold-contrast:#D4AF37;--dark:#5A0D1C;
   --serif:"Bodoni MT","Didot","Times New Roman",Georgia,serif;
   --sans:"Avenir Next","Segoe UI",Arial,sans-serif;background:#111114;color:#F3EEE9;font-family:var(--sans);
 }
@@ -10,7 +10,7 @@ body[data-storefront-template][data-storefront-campaign] :is(h1,h2,h3,.product-i
   font-family:var(--serif);font-weight:500;letter-spacing:-.018em;
 }
 body[data-storefront-template][data-storefront-campaign] .maison-header{
-  position:sticky;inset-block-start:0;z-index:80;display:grid;
+  position:sticky;inset-block-start:0;z-index:80;display:grid;height:auto;
   grid-template-columns:minmax(180px,1fr) auto minmax(250px,1fr);align-items:center;
   gap:clamp(14px,2vw,34px);width:100%;min-height:82px;padding:12px clamp(18px,5vw,76px);
   border-bottom:1px solid rgba(168,137,58,.55);background:rgba(17,17,20,.94);color:#F3EEE9;
