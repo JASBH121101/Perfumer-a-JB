@@ -129,6 +129,8 @@ let creditOverview = [];
 let creditOrders = [];
 let suppliers = [];
 let purchases = [];
+let pendingPurchases = [];
+let purchaseHistoryMode = "all";
 let purchaseCart = [];
 let inventoryIntelligence = [];
 let operatingExpenses = [];
@@ -764,33 +766,53 @@ function syncPurchaseSupplier() {
 }
 function renderPurchases() {
   const host=$("#purchase-history-table");if(!host)return;
-  const count=$("#purchase-history-count");if(count)count.textContent=purchases.length+" compras";
+  const visiblePurchases=purchaseHistoryMode==="pending"?pendingPurchases:purchases;
+  const isPendingView=purchaseHistoryMode==="pending";
+  const count=$("#purchase-history-count");
+  if(count)count.textContent=isPendingView
+    ?visiblePurchases.length+(visiblePurchases.length===1?" cuenta pendiente":" cuentas pendientes")
+    :purchases.length+" compras";
+  const heading=$("#supplier-history-heading");
+  if(heading)heading.textContent=isPendingView?"Cuentas pendientes de proveedores":"Historial de compras";
+  const title=$("#purchase-history-title");
+  if(title)title.textContent=isPendingView?"Cuentas pendientes de proveedores":"Compras a proveedores";
+  const eyebrow=$("#purchase-history-eyebrow");
+  if(eyebrow)eyebrow.textContent=isPendingView?"POR PAGAR":"HISTORIAL";
+  const context=$("#purchase-history-context");
+  if(context)context.hidden=!isPendingView;
+  const pendingCount=$("#supplier-pending-count");
+  if(pendingCount)pendingCount.textContent=pendingPurchases.length+(pendingPurchases.length===1?" cuenta pendiente":" cuentas pendientes");
   const payableHost=$("#purchase-payables-summary");
   if(payableHost){
     const balances=new Map();
-    for(const purchase of purchases)if(Number(purchase.balance)>0)balances.set(purchase.currency,(balances.get(purchase.currency)||0)+Number(purchase.balance));
+    for(const purchase of pendingPurchases)if(Number(purchase.balance)>0)balances.set(purchase.currency,(balances.get(purchase.currency)||0)+Number(purchase.balance));
     payableHost.innerHTML=[...balances.entries()].sort(([a],[b])=>a.localeCompare(b)).map(([currency,balance])=>'<article><span>Por pagar · '+escapeHtml(getCurrencySymbol(currency))+'</span><strong>'+formatMoney(balance,currency)+'</strong></article>').join("")||'<p class="muted">No hay saldos pendientes con proveedores.</p>';
   }
-  host.innerHTML=purchases.map(item=>{
+  host.innerHTML=visiblePurchases.map(item=>{
     const detail=item.items.map(line=>escapeHtml(line.productName)+" × "+Number(line.quantity)).join(", ");
     const statusLabel=item.status==="reserved"?"Apartada · pendiente de retiro":"Recibida · stock ingresado";
+    const paymentStatusLabel=Number(item.balance)>0?"Saldo pendiente":"Liquidada";
     const conversion=item.baseCurrency&&item.baseCurrency!==item.currency
       ? '<small class="purchase-fx-history">Inventario: '+formatMoney(item.baseTotal,item.baseCurrency)+' · Tasa '+Number(item.exchangeRate).toLocaleString("es-NI",{maximumFractionDigits:10})+'</small>'
       : '<small class="purchase-fx-history">Inventario en '+escapeHtml(getCurrencySymbol(item.baseCurrency||item.currency))+'</small>';
     const receiveAction=item.status==="reserved"
       ?'<button type="button" class="button button-outline purchase-receive-open" data-purchase-receive="'+escapeHtml(item.id)+'">Registrar recepción</button>'
       :"";
-    return '<tr><td data-label="Fecha">'+escapeHtml(item.purchasedAt)+'</td><td data-label="Proveedor">'+escapeHtml(item.supplierName)+'</td><td data-label="Detalle">'+detail+'<small class="purchase-status">'+escapeHtml(statusLabel)+'</small>'+conversion+'</td><td data-label="Total">'+formatMoney(item.total,item.currency)+'</td><td data-label="Pagado">'+formatMoney(item.paid,item.currency)+'</td><td data-label="Pendiente">'+formatMoney(item.balance,item.currency)+'</td><td data-label="Acciones"><div class="purchase-history-actions">'+receiveAction+'<button type="button" class="button button-outline purchase-payment-open" data-purchase-payment="'+escapeHtml(item.id)+'">'+(Number(item.balance)>0?"Abonar":"Ver pagos")+'</button></div></td></tr>';
-  }).join("")||'<tr><td colspan="7" class="muted">Todavía no hay compras registradas.</td></tr>';
+    const paymentAction=Number(item.balance)>0?"Registrar abono":"Ver pagos";
+    return '<tr><td data-label="Fecha">'+escapeHtml(item.purchasedAt)+'</td><td data-label="Proveedor">'+escapeHtml(item.supplierName)+'</td><td data-label="Detalle">'+detail+'<small class="purchase-status">'+escapeHtml(statusLabel)+'</small><small class="purchase-status">'+escapeHtml(paymentStatusLabel)+'</small>'+conversion+'</td><td data-label="Total">'+formatMoney(item.total,item.currency)+'</td><td data-label="Pagado">'+formatMoney(item.paid,item.currency)+'</td><td data-label="Pendiente">'+formatMoney(item.balance,item.currency)+'</td><td data-label="Acciones"><div class="purchase-history-actions">'+receiveAction+'<button type="button" class="button button-outline purchase-payment-open" data-purchase-payment="'+escapeHtml(item.id)+'">'+paymentAction+'</button></div></td></tr>';
+  }).join("")||'<tr><td colspan="7" class="muted">'+(isPendingView?"No hay cuentas pendientes de pago.":"Todavía no hay compras registradas.")+'</td></tr>';
   host.querySelectorAll("[data-purchase-payment]").forEach(button=>button.addEventListener("click",()=>void openPurchasePayment(button.dataset.purchasePayment)));
   host.querySelectorAll("[data-purchase-receive]").forEach(button=>button.addEventListener("click",()=>void openPurchaseReceive(button.dataset.purchaseReceive)));
 }
 async function refreshProcurement() {
-  const [supplierResult,purchaseResult]=await Promise.all([
-    api("/api/admin/suppliers"),api("/api/admin/purchases?limit=100")
+  const [supplierResult,purchaseResult,pendingResult]=await Promise.all([
+    api("/api/admin/suppliers"),
+    api("/api/admin/purchases?limit=100"),
+    api("/api/admin/purchases?pendingOnly=true&limit=200"),
   ]);
   suppliers=Array.isArray(supplierResult.suppliers)?supplierResult.suppliers:[];
   purchases=Array.isArray(purchaseResult.purchases)?purchaseResult.purchases:[];
+  pendingPurchases=Array.isArray(pendingResult.purchases)?pendingResult.purchases:[];
   const supplierSelect=$("#purchase-supplier");
   const current=supplierSelect?.value||"";
   if(supplierSelect){
@@ -905,7 +927,7 @@ async function openSupplierProfile(id) {
   }catch(error){message("#supplier-message",error.message,true);}
 }
 async function openPurchaseReceive(id) {
-  const order=purchases.find(item=>String(item.id)===String(id));
+  const order=[...purchases,...pendingPurchases].find(item=>String(item.id)===String(id));
   if(!order||order.status!=="reserved")return;
   activePurchaseId=String(order.id);
   const lines=(order.items||[]).map(item=>escapeHtml(item.productName)+" × "+Number(item.quantity)).join(", ");
@@ -917,7 +939,7 @@ async function openPurchaseReceive(id) {
   if(typeof dialog.showModal==="function")dialog.showModal();else dialog.hidden=false;
 }
 async function openPurchasePayment(id) {
-  const order=purchases.find(item=>String(item.id)===String(id));if(!order)return;
+  const order=[...purchases,...pendingPurchases].find(item=>String(item.id)===String(id));if(!order)return;
   activePurchaseId=String(order.id);
   $("#purchase-payment-title").textContent="Abonos · "+order.supplierName;
   $("#purchase-payment-summary").textContent="Total "+formatMoney(order.total,order.currency)+" · Pendiente "+formatMoney(order.balance,order.currency);
@@ -953,6 +975,10 @@ function initializeProcurement() {
   const supplierForm=$("#supplier-form"),purchaseForm=$("#purchase-form");
   if(!supplierForm||!purchaseForm)return;
   procurementInitialized=true;
+  $("#admin-panel-catalog")?.addEventListener("jb:supplier-purchase-filter",event=>{
+    purchaseHistoryMode=event.detail?.filter==="pending"?"pending":"all";
+    renderPurchases();
+  });
   supplierForm.addEventListener("submit",async event=>{
     event.preventDefault();
     const button=$("#supplier-save");button.disabled=true;
