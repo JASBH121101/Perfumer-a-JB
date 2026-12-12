@@ -2031,7 +2031,7 @@ $("#login-form").addEventListener("submit",async event=>{
       } catch {}
       message("#admin-message","El navegador no permitió conservar el acceso. La sesión seguirá activa solo en esta pestaña.",true);
     }else if(rememberMe){
-      message("#admin-message","Acceso recordado en este dispositivo hasta que desactives la opción o cerrés sesión.");
+      message("#admin-message","Acceso guardado en este dispositivo; se cerrará después de 10 minutos sin actividad.");
     }
   }
   catch(error){message("#login-message",error.message,true);}
