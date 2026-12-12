@@ -21,19 +21,17 @@ function setStoredActivity(storage, value) {
   }
 }
 
-export function startAdminIdleMonitor({ api, onTimeout, idleTimeoutMs = IDLE_TIMEOUT_MS } = {}) {
+export function startAdminIdleMonitor({ api, onTimeout, idleTimeoutMs = IDLE_TIMEOUT_MS, resetOnStart = false } = {}) {
   if (typeof api !== "function" || typeof onTimeout !== "function") {
     throw new TypeError("Admin idle monitor requires api and onTimeout callbacks");
   }
   const storage = (() => {
     try { return globalThis.localStorage ?? null; } catch { return null; }
   })();
-  let lastActivityAt = getStoredActivity(storage);
-  if (!lastActivityAt) {
-    lastActivityAt = Date.now();
-    setStoredActivity(storage, lastActivityAt);
-  }
-  let lastHeartbeatAt = lastActivityAt;
+  let lastActivityAt = resetOnStart ? Date.now() : getStoredActivity(storage);
+  if (!lastActivityAt) lastActivityAt = Date.now();
+  setStoredActivity(storage, lastActivityAt);
+  let lastHeartbeatAt = resetOnStart ? 0 : lastActivityAt;
   let stopped = false;
   let timingOut = false;
   let heartbeatBusy = false;
