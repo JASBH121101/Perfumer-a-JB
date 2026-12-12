@@ -975,7 +975,7 @@ function initializeProcurement() {
   const supplierForm=$("#supplier-form"),purchaseForm=$("#purchase-form");
   if(!supplierForm||!purchaseForm)return;
   procurementInitialized=true;
-  $("#admin-panel-catalog")?.addEventListener("jb:supplier-purchase-filter",event=>{
+  $("#catalog-suppliers-view")?.addEventListener("jb:supplier-purchase-filter",event=>{
     purchaseHistoryMode=event.detail?.filter==="pending"?"pending":"all";
     renderPurchases();
   });
