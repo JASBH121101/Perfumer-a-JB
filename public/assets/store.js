@@ -214,6 +214,7 @@ function renderMaisonHeroCarousel(settings = {}, products = []) {
   const hero=$("#inicio");
   const staticContent=hero?.querySelector("[data-hero-static]");
   const carousel=hero?.querySelector("[data-hero-carousel]");
+  const heroHeading=hero?.querySelector("[data-brand-tagline]");
   if(!hero||!staticContent||!carousel)return;
   const heroSettings=settings.heroCarousel&&typeof settings.heroCarousel==="object"?settings.heroCarousel:{};
   const ids=Array.isArray(heroSettings.productIds)?heroSettings.productIds.map(String):[];
@@ -228,6 +229,7 @@ function renderMaisonHeroCarousel(settings = {}, products = []) {
     carousel.hidden=true;
     carousel.replaceChildren();
     staticContent.hidden=false;
+    if(heroHeading)heroHeading.textContent="Tu estilo, tu esencia.";
     hero.dataset.heroMode="static";
     return;
   }
@@ -339,7 +341,9 @@ function renderMaisonHeroCarousel(settings = {}, products = []) {
       if(dot)dot.setAttribute("aria-current",active?"true":"false");
     });
     live.textContent="Fragancia "+(activeIndex+1)+" de "+slides.length+": "+String(slidesData[activeIndex].product.name||"");
+    if(heroHeading)heroHeading.textContent=String(slidesData[activeIndex].product.name||"Selección MAISON JB");
   };
+  showSlide(0);
   carousel.onclick=event=>{
     const previous=event.target.closest("[data-hero-previous]");
     const next=event.target.closest("[data-hero-next]");
