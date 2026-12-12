@@ -19,6 +19,7 @@ import { normalizeReviewSubmission, transitionReviewModeration, normalizeCustome
 import { InventoryStockConflictError } from "../domain/inventory-errors.mjs";
 import { NeonDatabase } from "../platform/neon-database.mjs";
 import { checkOwnerAuthRateLimit, checkPublicCatalogRateLimit, checkPublicAnalyticsRateLimit, checkPublicAdvisorRateLimit, checkPublicMediaRateLimit, checkPublicOrderRateLimit, checkPublicCustomerAuthRateLimit } from "./security-guard.mjs";
+import { getPasskeyRpContext, createAdminPasskeyRegistrationOptions, verifyAdminPasskeyRegistration, createAdminPasskeyAuthenticationOptions, verifyAdminPasskeyAuthentication, listAdminPasskeys, deleteAdminPasskey } from "../platform/admin-passkeys.mjs";
 import { normalizeAnalyticsEvent } from "../domain/jb-analytics.mjs";
 import { PostgresAnalyticsRepository } from "../platform/postgres-analytics-repository.mjs";
 import { applyCloudflareWorkerSecurityHeaders } from "../security/jb-security-guard/cloudflare-worker-security-headers.js";
@@ -1691,6 +1692,68 @@ export async function handleRequest(request, env, { clock } = {}) {
     const database = requireDatabase(env);
     return login(request, database, now, env);
   }
+  if (url.pathname === "/api/auth/passkeys/registration-options" && request.method === "POST") {
+    assertSameOrigin(request, url, env);
+    const database = requireDatabase(env);
+    const session = await requireAdmin(request, database, now);
+    const rp = getPasskeyRpContext(request, env);
+    return json(await createAdminPasskeyRegistrationOptions(database, session, rp, now));
+  }
+  if (url.pathname === "/api/auth/passkeys/registration-verify" && request.method === "POST") {
+    assertSameOrigin(request, url, env);
+    const database = requireDatabase(env);
+    const session = await requireAdmin(request, database, now);
+    const rp = getPasskeyRpContext(request, env);
+    const body = await readJson(request);
+    return json(await verifyAdminPasskeyRegistration(database, session, rp, body, now));
+  }
+  if (url.pathname === "/api/auth/passkeys/list" && request.method === "GET") {
+    const database = requireDatabase(env);
+    const session = await requireAdmin(request, database, now);
+    const rp = getPasskeyRpContext(request, env);
+    return json({ success: true, passkeys: await listAdminPasskeys(database, session.user.id, rp) });
+  }
+  const passkeyDeleteMatch = url.pathname.match(/^\\/api\\/auth\\/passkeys\\/([^/]+)$/u);
+  if (passkeyDeleteMatch && request.method === "DELETE") {
+    assertSameOrigin(request, url, env);
+    const database = requireDatabase(env);
+    const session = await requireAdmin(request, database, now);
+    const rp = getPasskeyRpContext(request, env);
+    let credentialId;
+    try { credentialId = decodeURIComponent(passkeyDeleteMatch[1]); }
+    catch { throw new HttpError(400, "invalid_passkey_id", "El identificador de passkey no es válido."); }
+    const deleted = await deleteAdminPasskey(database, session.user.id, credentialId, rp);
+    if (!deleted) throw new HttpError(404, "passkey_not_found", "No se encontró esa passkey.");
+    return json({ success: true });
+  }
+  if (url.pathname === "/api/auth/passkeys/authentication-options" && request.method === "POST") {
+    assertSameOrigin(request, url, env);
+    const database = requireDatabase(env);
+    const rp = getPasskeyRpContext(request, env);
+    const body = await readJson(request);
+    return json(await createAdminPasskeyAuthenticationOptions(database, body.username, rp, now));
+  }
+  if (url.pathname === "/api/auth/passkeys/authentication-verify" && request.method === "POST") {
+    assertSameOrigin(request, url, env);
+    const database = requireDatabase(env);
+    const rp = getPasskeyRpContext(request, env);
+    const body = await readJson(request);
+    const authenticated = await verifyAdminPasskeyAuthentication(database, rp, body, now);
+    return json({
+      success: true,
+      user: authenticated.user,
+      sessionToken: authenticated.session.token,
+      rememberMe: authenticated.session.rememberMe,
+    }, 200, { "Set-Cookie": sessionCookie(authenticated.session.token, SESSION_TTL_SECONDS) });
+  }
+  if (url.pathname === "/api/auth/activity" && request.method === "POST") {
+    assertSameOrigin(request, url, env);
+    const database = requireDatabase(env);
+    const current = await requireAdmin(request, database, now);
+    const touched = await touchAdminSession(database, current.tokenHash, now);
+    if (!touched) throw new HttpError(401, "authentication_required", "La sesión de administrador venció por inactividad.");
+    return json({ success: true, expiresAt: new Date(now.getTime() + SESSION_TTL_SECONDS * 1000).toISOString() });
+  }
   if (url.pathname === "/api/auth/remember" && request.method === "POST") {
     assertSameOrigin(request, url, env);
     const body = await readJson(request);
@@ -1703,7 +1766,7 @@ export async function handleRequest(request, env, { clock } = {}) {
     if (!updated) throw new HttpError(401, "authentication_required", "La sesión de administrador ya no está activa.");
     const token = readSessionCookie(request);
     return json({ success: true, rememberMe: body.rememberMe }, 200, {
-      "Set-Cookie": sessionCookie(token, body.rememberMe ? null : SESSION_TTL_SECONDS),
+      "Set-Cookie": sessionCookie(token, SESSION_TTL_SECONDS),
     });
   }
   if (url.pathname === "/api/auth/logout" && request.method === "POST") {
@@ -1939,7 +2002,9 @@ export default {
         return secureResponse(json({ success:false, error:"static_assets_not_configured" },404), request, env || {}, requestStartedAt);
       }
       if (request.method === "POST" &&
-          (url.pathname === "/api/auth/login" || url.pathname === "/api/auth/setup")) {
+          (url.pathname === "/api/auth/login" || url.pathname === "/api/auth/setup" ||
+           url.pathname === "/api/auth/passkeys/authentication-options" ||
+           url.pathname === "/api/auth/passkeys/authentication-verify")) {
         const rateLimitResponse = await checkOwnerAuthRateLimit(request, env || {}, url.pathname);
         if (rateLimitResponse) return secureResponse(rateLimitResponse, request, env || {}, requestStartedAt);
       }
