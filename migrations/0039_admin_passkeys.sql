@@ -1,22 +1,22 @@
 -- MAISON JB — Owner/admin passkeys (WebAuthn)
--- Additive schema only. Apply after review; do not execute automatically in production.
--- Passkey public keys and metadata are stored; biometric templates never leave the device.
+-- Additive compatibility migration for the existing, empty legacy credential table.
+-- Public keys and metadata are stored; biometric templates and private keys remain on the device.
 
-CREATE TABLE IF NOT EXISTS admin_passkey_credentials (
-  credential_id TEXT PRIMARY KEY,
-  user_id TEXT NOT NULL REFERENCES admin_users(id) ON DELETE CASCADE,
-  rp_id TEXT NOT NULL,
-  public_key TEXT NOT NULL,
-  counter BIGINT NOT NULL DEFAULT 0 CHECK (counter >= 0),
-  transports_json TEXT NOT NULL DEFAULT '[]',
-  device_type TEXT NOT NULL CHECK (device_type IN ('singleDevice', 'multiDevice')),
-  backed_up SMALLINT NOT NULL DEFAULT 0 CHECK (backed_up IN (0, 1)),
-  label TEXT NOT NULL DEFAULT 'Este dispositivo',
-  created_at TEXT NOT NULL,
-  last_used_at TEXT
-);
+-- The legacy admin_passkey_credentials table already exists in Neon with sign_count and
+-- credential_name. Evolve it in place; never replace it or drop existing columns/data.
+ALTER TABLE admin_passkey_credentials
+  ADD COLUMN IF NOT EXISTS rp_id TEXT;
 
-CREATE INDEX IF NOT EXISTS idx_admin_passkey_credentials_user
+-- Legacy rows predate RP binding. The current production table was verified empty
+-- before preparing this migration; retain a deterministic fallback for any legacy row.
+UPDATE admin_passkey_credentials
+SET rp_id = 'perfumeria-jb.pages.dev'
+WHERE rp_id IS NULL;
+
+ALTER TABLE admin_passkey_credentials
+  ALTER COLUMN rp_id SET NOT NULL;
+
+CREATE INDEX IF NOT EXISTS idx_admin_passkey_credentials_user_created
   ON admin_passkey_credentials(user_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_admin_passkey_credentials_rp
   ON admin_passkey_credentials(rp_id, credential_id);
