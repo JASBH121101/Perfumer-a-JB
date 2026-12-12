@@ -841,7 +841,11 @@ test("customer sales and credit collections accept only transfer, cash and cash 
       currency: "NIO",
       paymentType: "cash",
       soldAt: "2026-12-09",
-      initialPayments: [{ amount: 750, paymentMethod }],
+      initialPayments: [{
+        amount: 750,
+        paymentMethod,
+        bankAccountId: paymentMethod === "transfer" ? "bank-account-test" : undefined,
+      }],
       items: [{ productId: "p1", quantity: 1 }],
     });
     assert.equal(sale.initialPayments[0].method, paymentMethod);
