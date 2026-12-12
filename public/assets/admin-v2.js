@@ -973,8 +973,19 @@ function initializeProcurement() {
   const supplierForm=$("#supplier-form"),purchaseForm=$("#purchase-form");
   if(!supplierForm||!purchaseForm)return;
   procurementInitialized=true;
-  $("#catalog-suppliers-view")?.addEventListener("jb:supplier-purchase-filter",event=>{
+  $("#catalog-suppliers-view")?.addEventListener("jb:supplier-purchase-filter",async event=>{
     purchaseHistoryMode=event.detail?.filter==="pending"?"pending":"all";
+    if(purchaseHistoryMode==="pending"){
+      try{
+        const result=await api("/api/admin/purchases?pendingOnly=true&limit=200");
+        pendingPurchases=Array.isArray(result.purchases)?result.purchases:[];
+      }catch(error){
+        pendingPurchases=[];
+        const count=$("#purchase-history-count");
+        if(count)count.textContent="No se pudieron cargar las cuentas pendientes.";
+        return;
+      }
+    }
     renderPurchases();
   });
   supplierForm.addEventListener("submit",async event=>{
