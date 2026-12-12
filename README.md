@@ -10,13 +10,13 @@
 
 ## Estado general del rediseño
 
-**Estado global: EN CURSO. Fase 1 completada, fusionada, desplegada y certificada post-merge el 2026-12-12. Fase 2 (Hero principal de 3 diapositivas) en auditoría y diseño.**
+**Estado global: EN CURSO. Fase 1 completada, fusionada, desplegada y certificada post-merge el 2026-12-12. Fase 2 (Hero principal + carrusel administrable + presentación inteligente de fotografías) en implementación en rama aislada; alcance ampliado y aprobado por el usuario el 2026-12-12.**
 
 | Fase | Estado | Alcance / evidencia |
 |---|---|---|
 | Identidad cromática Dark Luxury | INCLUIDA EN PRODUCCIÓN | La paleta aprobada ya está en `public/assets/maison-jb-dark-luxury.css` en `main`. |
 | 1 — Cabecera y navegación | COMPLETADA · FUSIONADA · PUBLICADA · QA POST-MERGE SUCCESS | PR [#301](https://github.com/JASBH121101/Perfumer-a-JB/pull/301), merge squash `0140dca9845af9adcb162d0ede633210bccd261f`. Pages deployment inicial `55f44d76` y deployment documental más reciente `1fab8760` SUCCESS. JB Expert QA post-merge #4269 y Product Image Framing #1484 SUCCESS. |
-| 2 — Hero principal (3 diapositivas) | AUDITORÍA Y DISEÑO EN CURSO | Hero actual auditado: una sola imagen SVG del logotipo maestro dentro de `.hero.hero-image.hero-brand`; falta definir artwork editorial original para las tres diapositivas antes de implementar. |
+| 2 — Hero principal + carrusel de productos + tratamiento de fotografías | ALCANCE AMPLIADO · IMPLEMENTACIÓN EN CURSO | Carrusel administrable de hasta 8 productos existentes, selección desde Admin, toggle en Ajustes y fotos ya integradas. Se incorpora investigación e implementación de una variante transparente sin fondo blanco, conservando original y fallback; sin servicios de pago ni cambios comerciales. |
 | 3 — Selección destacada | PENDIENTE | No iniciada. |
 | 4 — Familias olfativas | PENDIENTE | No iniciada. |
 | 5 — Catálogo principal | PENDIENTE | No iniciar el rediseño hasta cerrar las fases anteriores; registrar aquí la deuda visual/accesible del catálogo existente. |
@@ -80,6 +80,22 @@ Los seis colores siguientes ya están definidos en la capa CSS Dark Luxury que u
 - No modificar `main` directamente ni hacer merge/deploy sin autorización del usuario.
 - Cloudflare Pages tiene deshabilitados los previews; no afirmar que una URL preview existe si no se habilita y verifica.
 - Trabajar en ramas y PR. Cada fase debe pasar pruebas, JB Expert QA, comprobaciones responsive/accesibilidad y revisión funcional antes de avanzar.
+
+## Fase 2 — alcance ampliado aprobado (2026-12-12)
+
+La Fase 2 ya no depende de crear tres imágenes editoriales fijas. Se aprueba una experiencia de hero alimentada por productos reales del catálogo y un tratamiento reutilizable de fotografías para el hero y el catálogo:
+
+- [x] Decisión del usuario: reutilizar las fotografías ya integradas en cada producto; no crear productos ni duplicar imágenes.
+- [x] Decisión del usuario: añadir/quitar perfumes del carrusel desde Administración; activar/desactivar el carrusel desde Ajustes; conservar la selección al desactivarlo.
+- [x] Límite máximo de 8 productos, selección ordenada manualmente y navegación del carrusel sin autoplay.
+- [x] Decisión del usuario: incluir en esta fase el tratamiento de fondos blancos como mejora transversal del catálogo web.
+- [ ] Auditar imágenes actuales, variantes/URLs y almacenamiento R2 sin modificar datos de producción.
+- [ ] Seleccionar y validar una estrategia de segmentación sin coste: preservar frascos de vidrio, etiquetas, transparencias y reflejos; no adoptar librerías/modelos hasta revisar licencia, tamaño, rendimiento y privacidad.
+- [ ] Diseñar pipeline no destructivo: conservar original, generar derivado transparente solo cuando la calidad sea aceptable, vista previa/aceptación y fallback al original.
+- [ ] Integrar la presentación Dark Luxury con CSS sobre una superficie de producto; no hornear fondos decorativos en los archivos ni reemplazar originales.
+- [ ] Implementar administración, render público, accesibilidad, pruebas y QA completo.
+
+**Guardrails añadidos:** ningún procesamiento automático debe sobrescribir el original ni alterar precio, stock, inventario, categoría o disponibilidad. El procesamiento puede fallar de forma segura y conservar la fotografía original. Sin servicios pagados, dependencias con coste, migraciones ni escrituras de datos productivos sin autorización.
 
 ## Fase 1 — cabecera y navegación
 
