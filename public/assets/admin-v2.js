@@ -998,6 +998,14 @@ function initializeProcurement() {
     }
     renderPurchases();
   });
+  // The dashboard can become visible before its async bootstrap finishes. Preserve a
+  // pending-view request made during that window and apply it as soon as procurement
+  // handlers are ready, instead of silently losing the navigation event.
+  if ($("#admin-panel-catalog")?.dataset.supplierPurchaseFilter === "pending") {
+    queueMicrotask(() => $("#catalog-suppliers-view")?.dispatchEvent(new CustomEvent("jb:supplier-purchase-filter", {
+      detail: { filter: "pending" },
+    })));
+  }
   supplierForm.addEventListener("submit",async event=>{
     event.preventDefault();
     const button=$("#supplier-save");button.disabled=true;
