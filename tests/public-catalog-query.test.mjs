@@ -117,7 +117,7 @@ test("Postgres hero product lookup is bounded to selected published products", a
   const database = new QueryDatabase();
   const basePrepare = database.prepare.bind(database);
   database.prepare = function(sql) {
-    if (sql.startsWith("SELECT") && sql.includes("FROM products p") && sql.includes("WHERE p.id IN")) {
+    if (sql.includes("p.id, p.sku") && sql.includes("FROM products p") && sql.includes("WHERE p.id IN")) {
       let values = [];
       return {
         bind(...args) { values = args; return this; },
