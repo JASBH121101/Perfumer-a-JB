@@ -279,9 +279,9 @@ export async function getFinancialReconciliation({ from = null, to = null } = {}
     ),
     payment_totals AS (
       SELECT p.order_id, COUNT(*)::integer AS payment_count,
-        COUNT(*) FILTER (WHERE p.base_currency_code = ? AND p.base_amount_minor IS NOT NULL)::integer AS base_payment_count,
+        COUNT(*) FILTER (WHERE p.base_currency_code = ? AND p.exchange_rate_to_base IS NOT NULL AND p.base_amount_minor IS NOT NULL)::integer AS base_payment_count,
         COALESCE(SUM(p.base_amount_minor)
-          FILTER (WHERE p.base_currency_code = ? AND p.base_amount_minor IS NOT NULL), 0)::bigint AS collected_minor
+          FILTER (WHERE p.base_currency_code = ? AND p.exchange_rate_to_base IS NOT NULL AND p.base_amount_minor IS NOT NULL), 0)::bigint AS collected_minor
       FROM sales_order_payments p GROUP BY p.order_id
     )
     SELECT COUNT(*)::integer AS order_count,
@@ -293,8 +293,8 @@ export async function getFinancialReconciliation({ from = null, to = null } = {}
     FROM sales_orders o
     JOIN item_totals i ON i.order_id = o.id
     LEFT JOIN payment_totals p ON p.order_id = o.id
-    WHERE o.base_currency_code = ? AND o.base_total_minor IS NOT NULL
-      AND o.base_extra_expense_minor IS NOT NULL
+    WHERE o.base_currency_code = ? AND o.base_exchange_rate IS NOT NULL
+      AND o.base_total_minor IS NOT NULL AND o.base_extra_expense_minor IS NOT NULL
       AND i.item_count > 0 AND i.item_count = i.base_cost_count
       AND COALESCE(p.payment_count,0) = COALESCE(p.base_payment_count,0)
       ${salesRange.sql}
@@ -304,7 +304,7 @@ export async function getFinancialReconciliation({ from = null, to = null } = {}
     SELECT COALESCE(SUM(base_amount_minor),0)::bigint AS operating_expense_minor,
       COUNT(*)::integer AS included_count
     FROM operating_expenses
-    WHERE base_currency_code = ? AND base_amount_minor IS NOT NULL
+    WHERE base_currency_code = ? AND exchange_rate_to_base IS NOT NULL AND base_amount_minor IS NOT NULL
       ${expenseRange.sql}
   `, expenseRange.values);
 
@@ -314,23 +314,29 @@ export async function getFinancialReconciliation({ from = null, to = null } = {}
       SELECT 'inflow'::text AS direction, 'sale'::text AS source,
         p.payment_method, p.tender_currency_code AS currency_code,
         p.tender_amount_minor AS amount_minor,
-        CASE WHEN p.base_currency_code = ? THEN p.base_amount_minor ELSE NULL END AS base_amount_minor,
-        CASE WHEN p.base_currency_code = ? THEN p.base_currency_code ELSE NULL END AS base_currency_code,
+        CASE WHEN p.base_currency_code = ? AND p.exchange_rate_to_base IS NOT NULL
+          THEN p.base_amount_minor ELSE NULL END AS base_amount_minor,
+        CASE WHEN p.base_currency_code = ? AND p.exchange_rate_to_base IS NOT NULL
+          THEN p.base_currency_code ELSE NULL END AS base_currency_code,
         p.paid_at::date AS event_date
       FROM sales_order_payments p
       UNION ALL
       SELECT 'outflow', 'purchase', pp.payment_method, po.currency_code,
         pp.amount_minor,
-        CASE WHEN pp.base_currency_code = ? THEN pp.base_amount_minor ELSE NULL END,
-        CASE WHEN pp.base_currency_code = ? THEN pp.base_currency_code ELSE NULL END,
+        CASE WHEN pp.base_currency_code = ? AND pp.exchange_rate_to_base IS NOT NULL
+          THEN pp.base_amount_minor ELSE NULL END,
+        CASE WHEN pp.base_currency_code = ? AND pp.exchange_rate_to_base IS NOT NULL
+          THEN pp.base_currency_code ELSE NULL END,
         pp.paid_at::date
       FROM purchase_order_payments pp
       JOIN purchase_orders po ON po.id = pp.order_id
       UNION ALL
       SELECT 'outflow', 'operating_expense', e.payment_method, e.currency_code,
         e.amount_minor,
-        CASE WHEN e.base_currency_code = ? THEN e.base_amount_minor ELSE NULL END,
-        CASE WHEN e.base_currency_code = ? THEN e.base_currency_code ELSE NULL END,
+        CASE WHEN e.base_currency_code = ? AND e.exchange_rate_to_base IS NOT NULL
+          THEN e.base_amount_minor ELSE NULL END,
+        CASE WHEN e.base_currency_code = ? AND e.exchange_rate_to_base IS NOT NULL
+          THEN e.base_currency_code ELSE NULL END,
         e.expense_date::date
       FROM operating_expenses e
     )
@@ -380,21 +386,31 @@ export async function getFinancialReconciliation({ from = null, to = null } = {}
   const unconvertedRows = await this.queryAll(`
     SELECT
       (SELECT COUNT(*) FROM sales WHERE 1=1 ${unconvertedRangeSales.sql})::integer AS legacy_sales,
-      (SELECT COUNT(*) FROM sales_orders o WHERE (o.base_currency_code IS NULL OR o.base_currency_code <> ?)
+      (SELECT COUNT(*) FROM sales_orders o
+        WHERE (o.base_currency_code IS DISTINCT FROM ? OR o.base_exchange_rate IS NULL
+          OR o.base_total_minor IS NULL OR o.base_extra_expense_minor IS NULL
+          OR NOT EXISTS (SELECT 1 FROM sales_order_items i WHERE i.order_id = o.id)
+          OR EXISTS (SELECT 1 FROM sales_order_items i WHERE i.order_id = o.id
+            AND (i.base_cost_currency_code IS DISTINCT FROM ? OR i.base_unit_cost_minor IS NULL))
+          OR EXISTS (SELECT 1 FROM sales_order_payments p WHERE p.order_id = o.id
+            AND (p.base_currency_code IS DISTINCT FROM ? OR p.exchange_rate_to_base IS NULL
+              OR p.base_amount_minor IS NULL)))
         ${dateFilters("o.sold_at").sql})::integer AS sales_orders,
-      (SELECT COUNT(*) FROM purchase_orders po WHERE (po.base_currency_code IS NULL OR po.base_currency_code <> ?)
+      (SELECT COUNT(*) FROM purchase_orders po
+        WHERE (po.base_currency_code IS DISTINCT FROM ? OR po.exchange_rate IS NULL OR po.base_total_minor IS NULL)
         ${unconvertedRangePurchases.sql})::integer AS purchases,
-      (SELECT COUNT(*) FROM operating_expenses e WHERE (e.base_currency_code IS NULL OR e.base_currency_code <> ?)
+      (SELECT COUNT(*) FROM operating_expenses e
+        WHERE (e.base_currency_code IS DISTINCT FROM ? OR e.exchange_rate_to_base IS NULL OR e.base_amount_minor IS NULL)
         ${unconvertedRangeExpenses.sql})::integer AS operating_expenses,
-      (SELECT COUNT(*) FROM sales_order_payments p WHERE
-        (p.base_currency_code IS NULL OR p.base_currency_code <> ?)
+      (SELECT COUNT(*) FROM sales_order_payments p
+        WHERE (p.base_currency_code IS DISTINCT FROM ? OR p.exchange_rate_to_base IS NULL OR p.base_amount_minor IS NULL)
         ${dateFilters("p.paid_at").sql})::integer AS sales_payments,
-      (SELECT COUNT(*) FROM purchase_order_payments pp WHERE
-        (pp.base_currency_code IS NULL OR pp.base_currency_code <> ?)
+      (SELECT COUNT(*) FROM purchase_order_payments pp
+        WHERE (pp.base_currency_code IS DISTINCT FROM ? OR pp.exchange_rate_to_base IS NULL OR pp.base_amount_minor IS NULL)
         ${dateFilters("pp.paid_at").sql})::integer AS purchase_payments
   `, [
     ...unconvertedRangeSales.values,
-    baseCurrency, ...dateFilters("o.sold_at").values,
+    baseCurrency, baseCurrency, baseCurrency, ...dateFilters("o.sold_at").values,
     baseCurrency, ...unconvertedRangePurchases.values,
     baseCurrency, ...unconvertedRangeExpenses.values,
     baseCurrency, ...dateFilters("p.paid_at").values,
