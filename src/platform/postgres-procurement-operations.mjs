@@ -63,9 +63,23 @@ export async function setSupplierActive(supplierId, isActive) {
   return (await this.listSuppliers()).find(item => item.id === String(supplierId)) ?? null;
 }
 
-export async function listPurchases({ supplierId = null, limit = 100 } = {}) {
+export async function listPurchases({ supplierId = null, purchaseId = null, pendingOnly = false, limit = 100 } = {}) {
   const safeLimit = Number.isSafeInteger(limit) ? Math.min(Math.max(limit, 1), 200) : 100;
-  const where = supplierId ? "WHERE po.supplier_id = ?" : "";
+  const filters = [];
+  const values = [];
+  if (supplierId) {
+    filters.push("po.supplier_id = ?");
+    values.push(String(supplierId));
+  }
+  if (purchaseId) {
+    filters.push("po.id = ?");
+    values.push(String(purchaseId));
+  }
+  if (pendingOnly === true) filters.push("po.balance_minor > 0");
+  const where = filters.length ? "WHERE " + filters.join(" AND ") : "";
+  const orderBy = pendingOnly === true
+    ? "ORDER BY COALESCE(po.due_date, po.purchased_at) ASC, po.purchased_at ASC, po.created_at ASC"
+    : "ORDER BY po.purchased_at DESC, po.created_at DESC";
   const rows = await this.queryAll(`
     SELECT po.id, po.supplier_id, s.name AS supplier_name, po.currency_code,
       po.base_currency_code, po.exchange_rate, po.base_subtotal_minor, po.base_discount_minor,
@@ -86,9 +100,9 @@ export async function listPurchases({ supplierId = null, limit = 100 } = {}) {
     JOIN currencies c ON c.code = po.currency_code
     JOIN currencies bc ON bc.code = po.base_currency_code
     ${where}
-    ORDER BY po.purchased_at DESC, po.created_at DESC
+    ${orderBy}
     LIMIT ?
-  `, supplierId ? [String(supplierId), safeLimit] : [safeLimit]);
+  `, [...values, safeLimit]);
   return rows.map(row => {
     const scale = 10 ** (Number.isInteger(row.minor_unit) ? row.minor_unit : 2);
     const baseScale = 10 ** (Number.isInteger(row.base_minor_unit) ? row.base_minor_unit : 2);
