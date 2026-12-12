@@ -168,11 +168,13 @@ try{
           const suppliersMenuCard=page.locator('[data-catalog-open="suppliers"]');
           await suppliersMenuCard.click();
           await page.locator("#catalog-suppliers-view").waitFor({state:"visible"});
-          for(const operation of ["register","directory","purchase","history"]){
+          for(const operation of ["register","directory","purchase","history","pending"]){
             const supplierMenuCard=page.locator('[data-supplier-open="'+operation+'"]');
             await supplierMenuCard.click();
-            const view=page.locator('[data-supplier-view="'+operation+'"]');
+            const viewName=operation==="pending"?"history":operation;
+            const view=page.locator('[data-supplier-view="'+viewName+'"]');
             await view.waitFor({state:"visible"});
+            if(operation==="pending")assert.equal(await page.locator("#supplier-history-heading").innerText(),"Cuentas pendientes de proveedores","Pending-payables shortcut opens the filtered history view");
             assert.equal(await view.locator("[data-supplier-back]").evaluate(node=>document.activeElement===node),true,"Opening "+operation+" moves keyboard focus to its back control");
             const geometry=await view.evaluate(node=>{const r=node.getBoundingClientRect();return {left:r.left,right:r.right,width:r.width,scrollWidth:node.scrollWidth,viewport:document.documentElement.clientWidth};});
             assert.ok(geometry.width>0&&geometry.left>=-1&&geometry.right<=geometry.viewport+1,"Supplier "+operation+" view stays within viewport: "+JSON.stringify(geometry));
@@ -193,7 +195,7 @@ try{
           await nav.locator('[data-admin-nav="catalog"]').click();
           await page.locator("#catalog-menu").waitFor({state:"visible"});
           assert.equal(await page.locator("#catalog-menu [data-catalog-open]").first().evaluate(node=>document.activeElement===node),true,"Re-entering Catalog starts at the menu with keyboard focus restored");
-          check("Catalog progressive menus, focus restoration and product editor fit responsive viewport",{viewport:viewport.name,theme,menuButtons,formGeometry,supplierSubviewCount:4});
+          check("Catalog progressive menus, focus restoration and product editor fit responsive viewport",{viewport:viewport.name,theme,menuButtons,formGeometry,supplierSubviewCount:5});
         }
         if(module==="credits"&&viewport.width<=650){
           await page.locator('[data-admin-panel="credits"] [data-operation-open="portfolio"]').click();
