@@ -99,6 +99,9 @@ const ROUTE_AREAS = Object.freeze([
 
 export function permissionForAdminRoute(pathname, method = "GET") {
   const path = String(pathname ?? "");
+  if (path === "/api/admin/bank-accounts/options" && String(method).toUpperCase() === "GET") {
+    return "sales.read";
+  }
   if (/^\/api\/admin\/public-orders\/[^/]+\/payments$/u.test(path) ||
       /^\/api\/admin\/payments\/reconciliation$/u.test(path)) {
     return "sales." + (String(method).toUpperCase() === "GET" ? "read" : "write");
