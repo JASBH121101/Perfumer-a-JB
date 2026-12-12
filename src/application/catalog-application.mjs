@@ -611,6 +611,9 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
         const bankAccountId = method === "transfer"
           ? (String(rawPayment.bankAccountId ?? "").trim() || null)
           : null;
+        if (method === "transfer" && !bankAccountId) {
+          throw new TypeError("Seleccioná la cuenta bancaria donde se recibió la transferencia");
+        }
         if (method !== "transfer" && rawPayment.bankAccountId) {
           throw new TypeError("Solo las transferencias pueden asociarse a una cuenta bancaria");
         }
@@ -755,6 +758,9 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
         const bankAccountId = method === "transfer"
           ? (String(rawPayment.bankAccountId ?? "").trim() || null)
           : null;
+        if (method === "transfer" && !bankAccountId) {
+          throw new TypeError("Seleccioná la cuenta bancaria donde se recibió la transferencia");
+        }
         if (method !== "transfer" && rawPayment.bankAccountId) {
           throw new TypeError("Solo las transferencias pueden asociarse a una cuenta bancaria");
         }
