@@ -385,7 +385,7 @@ test("Credit installments update the receivable, preserve payment history and re
   assert.equal(order.balanceMinor, 55000);
 
   const partial = await app.registerCreditPayment("installment-order", {
-    amount: 100, paidAt: "2026-11-28", paymentMethod: "transfer",
+    amount: 100, paidAt: "2026-11-28", paymentMethod: "transfer", bankAccountId: "bank-account-test",
   });
   assert.equal(partial.paidMinor, 30000);
   assert.equal(partial.balanceMinor, 45000);
@@ -411,6 +411,20 @@ test("Credit installments update the receivable, preserve payment history and re
     amount: 1, paidAt: "2026-11-29", paymentMethod: "cash",
   }), /liquidada/u);
   assert.equal((await app.listSaleOrderPayments("installment-order")).length, 3);
+});
+
+test("Credit transfer payments require a bank account before changing the receivable", async () => {
+  const repository = createMemoryRepository();
+  const app = createCatalogApplication({ repository, idFactory: () => "credit-transfer-guard" });
+  await app.createSaleOrder({
+    currency: "NIO", paymentType: "credit", soldAt: "2026-11-28",
+    customerId: "c1", dueDate: "2026-12-15",
+    items: [{ productId: "p1", quantity: 1 }],
+  });
+  await assert.rejects(() => app.registerCreditPayment("credit-transfer-guard", {
+    amount: 100, paidAt: "2026-11-28", paymentMethod: "transfer",
+  }), /cuenta bancaria/u);
+  assert.equal((await repository.getSaleOrder("credit-transfer-guard")).paidMinor, 0);
 });
 
 test("Credit installment repository uses one guarded statement for balance and payment insert", async () => {
@@ -459,7 +473,7 @@ test("cash sales and credit down-payments accept multiple initial payment method
     soldAt: "2026-11-28",
     initialPayments: [
       { amount: 300, paymentMethod: "cash" },
-      { amount: 450, paymentMethod: "transfer" },
+      { amount: 450, paymentMethod: "transfer", bankAccountId: "bank-account-test" },
     ],
     items: [{ productId: "p1", quantity: 1 }],
   });
@@ -483,7 +497,7 @@ test("cash sales and credit down-payments accept multiple initial payment method
     dueDate: "2026-12-15",
     initialPayments: [
       { amount: 200, paymentMethod: "cash" },
-      { amount: 100, paymentMethod: "transfer" },
+      { amount: 100, paymentMethod: "transfer", bankAccountId: "bank-account-test" },
     ],
     items: [{ productId: "p1", quantity: 1 }],
   });
@@ -518,7 +532,7 @@ test("credit installments accept a split between cash and transfer and preserve 
     paidAt: "2026-11-29",
     payments: [
       { amount: 200, paymentMethod: "cash" },
-      { amount: 150, paymentMethod: "transfer" },
+      { amount: 150, paymentMethod: "transfer", bankAccountId: "bank-account-test" },
     ],
   });
   assert.equal(updated.paidMinor, 45000);
@@ -530,7 +544,7 @@ test("credit installments accept a split between cash and transfer and preserve 
     paidAt: "2026-11-29",
     payments: [
       { amount: 200, paymentMethod: "cash" },
-      { amount: 150, paymentMethod: "transfer" },
+      { amount: 150, paymentMethod: "transfer", bankAccountId: "bank-account-test" },
     ],
   }), /no puede superar el saldo pendiente/u);
 });
@@ -551,7 +565,7 @@ test("split credit payments are persisted in one guarded SQL statement", async (
   repository.getSaleOrder = async id => ({ id, balance: 15, paid: 85 });
   const payments = [
     { id: "split-cash", orderId: "order-split", amountMinor: 1000, tenderAmountMinor: 1000, tenderCurrency: "NIO", exchangeRateToOrder: 1, baseCurrency: "NIO", baseAmountMinor: 1000, exchangeRateToBase: 1, method: "cash", paidAt: "2026-11-29", createdAt: "2026-11-29T12:00:00.000Z" },
-    { id: "split-transfer", orderId: "order-split", amountMinor: 1500, tenderAmountMinor: 1500, tenderCurrency: "NIO", exchangeRateToOrder: 1, baseCurrency: "NIO", baseAmountMinor: 1500, exchangeRateToBase: 1, method: "transfer", paidAt: "2026-11-29", createdAt: "2026-11-29T12:00:00.000Z" },
+    { id: "split-transfer", orderId: "order-split", amountMinor: 1500, tenderAmountMinor: 1500, tenderCurrency: "NIO", exchangeRateToOrder: 1, baseCurrency: "NIO", baseAmountMinor: 1500, exchangeRateToBase: 1, method: "transfer", bankAccountId: "bank-account-test", paidAt: "2026-11-29", createdAt: "2026-11-29T12:00:00.000Z" },
   ];
   const updated = await repository.saveCreditPayments(payments);
   assert.equal(updated.id, "order-split");
@@ -559,13 +573,13 @@ test("split credit payments are persisted in one guarded SQL statement", async (
   assert.equal(batches[0].length, 1);
   assert.match(batches[0][0].sql, /UPDATE sales_orders[\s\S]*?balance_minor >= \?[\s\S]*?INSERT INTO sales_order_payments/u);
   assert.deepEqual(batches[0][0].values.slice(0, 7), [2500, 2500, "NIO", 2500, 2500, "order-split", 2500]);
-  assert.deepEqual(batches[0][0].values.slice(7, 18), [
+  assert.deepEqual(batches[0][0].values.slice(7, 19), [
     "split-cash", 1000, "cash", "2026-11-29", "2026-11-29T12:00:00.000Z",
-    "NIO", 1000, "1", "NIO", 1000, "1",
+    "NIO", 1000, "1", "NIO", 1000, "1", null,
   ]);
-  assert.deepEqual(batches[0][0].values.slice(18), [
+  assert.deepEqual(batches[0][0].values.slice(19), [
     "split-transfer", 1500, "transfer", "2026-11-29", "2026-11-29T12:00:00.000Z",
-    "NIO", 1500, "1", "NIO", 1500, "1",
+    "NIO", 1500, "1", "NIO", 1500, "1", "bank-account-test",
   ]);
 });
 
@@ -604,7 +618,7 @@ test("sale repository persists each initial payment method as an individual ledg
     initialPayment: null,
     initialPayments: [
       { id: "cash-transfer-sale-initial-payment-1", amountMinor: 30000, method: "cash", paymentKind: "initial", paidAt: "2026-11-28" },
-      { id: "cash-transfer-sale-initial-payment-2", amountMinor: 45000, method: "transfer", paymentKind: "initial", paidAt: "2026-11-28" },
+      { id: "cash-transfer-sale-initial-payment-2", amountMinor: 45000, method: "transfer", paymentKind: "initial", bankAccountId: "bank-account-test", paidAt: "2026-11-28" },
     ],
   });
   assert.equal(result.id, "cash-transfer-sale");
@@ -630,7 +644,7 @@ test("cash sale converts USD tender into NIO invoice value and stores accounting
     soldAt: "2026-12-03",
     initialPayments: [
       { amount: 202.5, currency: "NIO", paymentMethod: "cash" },
-      { amount: 15, currency: "USD", paymentMethod: "transfer" },
+      { amount: 15, currency: "USD", paymentMethod: "transfer", bankAccountId: "bank-usd-test" },
     ],
     items: [{ productId: "p1", quantity: 1 }],
   });
@@ -702,7 +716,7 @@ test("credit installment converts a USD payment into the NIO receivable and trac
   assert.equal(order.balanceMinor, 55000);
   const updated = await app.registerCreditPayment(order.id, {
     paidAt: "2026-12-03",
-    payments: [{ amount: 10, currency: "USD", paymentMethod: "transfer" }],
+    payments: [{ amount: 10, currency: "USD", paymentMethod: "transfer", bankAccountId: "bank-usd-test" }],
   });
   assert.equal(updated.paidMinor, 56500);
   assert.equal(updated.balanceMinor, 18500);
@@ -752,7 +766,7 @@ test("mixed-currency credit installment refuses to exceed the converted outstand
   });
   await assert.rejects(() => app.registerCreditPayment(order.id, {
     paidAt: "2026-12-03",
-    payments: [{ amount: 2, currency: "USD", paymentMethod: "transfer" }],
+    payments: [{ amount: 2, currency: "USD", paymentMethod: "transfer", bankAccountId: "bank-usd-test" }],
   }), /no puede superar el saldo pendiente/u);
 });
 
@@ -827,7 +841,11 @@ test("customer sales and credit collections accept only transfer, cash and cash 
       currency: "NIO",
       paymentType: "cash",
       soldAt: "2026-12-09",
-      initialPayments: [{ amount: 750, paymentMethod }],
+      initialPayments: [{
+        amount: 750,
+        paymentMethod,
+        bankAccountId: paymentMethod === "transfer" ? "bank-account-test" : undefined,
+      }],
       items: [{ productId: "p1", quantity: 1 }],
     });
     assert.equal(sale.initialPayments[0].method, paymentMethod);

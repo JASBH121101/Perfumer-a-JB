@@ -125,6 +125,20 @@ try {
   }, null, { timeout: 15000 });
   check("Synthetic session opens the real Admin dashboard");
 
+  const safeBankOptions = await page.evaluate(async () => {
+    const response = await fetch("/api/admin/bank-accounts/options", {
+      headers: { Authorization: "Bearer synthetic-qa-session" }
+    });
+    return { status: response.status, payload: await response.json() };
+  });
+  assert.equal(safeBankOptions.status, 200);
+  assert.equal(safeBankOptions.payload?.success, true);
+  assert.ok(Array.isArray(safeBankOptions.payload.accounts));
+  for (const account of safeBankOptions.payload.accounts) {
+    assert.deepEqual(Object.keys(account).sort(), ["accountAlias", "bankName", "currency", "id", "isActive"]);
+  }
+  check("Bank account selectors receive only safe account options without balances or transaction data");
+
   await selectAdminModule(page, "settings");
   await openStorefrontSettings(page);
   assert.equal(await page.locator("#storefront-template").inputValue(), "luxury");

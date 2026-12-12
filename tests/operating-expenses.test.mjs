@@ -76,11 +76,16 @@ test("expense snapshots preserve the configured exchange rate and block missing 
   const expense = await app.createOperatingExpense({
     description: "Publicidad USD", category: "marketing", currency: "USD",
     amount: 10, expenseDate: "2026-11-29", paymentMethod: "transfer",
+    bankAccountId: "bank-account-test",
   });
   assert.equal(expense.baseCurrency, "NIO");
   assert.equal(expense.baseAmountMinor, 36500);
   assert.equal(expense.exchangeRateToBase, 36.5);
   assert.equal(expense.paymentMethod, "transfer");
+  await assert.rejects(() => app.createOperatingExpense({
+    description: "Transferencia sin cuenta", category: "other", currency: "NIO",
+    amount: 10, expenseDate: "2026-11-29", paymentMethod: "transfer",
+  }), /cuenta bancaria/u);
   await assert.rejects(() => app.createOperatingExpense({
     description: "Otro gasto", category: "other", currency: "EUR",
     amount: 10, expenseDate: "2026-11-29",

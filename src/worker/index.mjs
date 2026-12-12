@@ -1,6 +1,7 @@
 import { normalizeStorefrontSettings } from "../domain/storefront-settings.mjs";
 import { createCatalogApplication, PurchasePaymentConflictError, PurchaseStateConflictError } from "../application/catalog-application.mjs";
 import { PostgresCatalogRepository } from "../platform/postgres-catalog-repository.mjs";
+import { PostgresBankAccountRepository } from "../platform/postgres-bank-account-repository.mjs";
 import { PostgresInventoryReservationRepository, InventoryReservationConflictError, InventoryReservationStockError } from "../platform/postgres-inventory-reservation-repository.mjs";
 import { PostgresPublicOrderRepository, PublicOrderProductError, PublicOrderConflictError, PublicOrderOwnershipConflictError } from "../platform/postgres-public-order-repository.mjs";
 import { PostgresOrderDeliveryRepository, DeliveryConflictError } from "../platform/postgres-order-delivery-repository.mjs";
@@ -443,6 +444,86 @@ async function handleAdmin(request, url, application, database, now, env) {
       outcome: "denied", metadata: { method: request.method },
     }, auditActor);
     throw new HttpError(403, "admin_security_permission_denied", "Solo el propietario o un rol autorizado puede acceder a esta sección.");
+  }
+  const bankAccountRepository = new PostgresBankAccountRepository(database, { clock: () => now });
+  const bankAccountMatch = pathname.match(/^\/api\/admin\/bank-accounts\/([^/]+)$/u);
+  const bankMovementMatch = pathname.match(/^\/api\/admin\/bank-accounts\/([^/]+)\/movements$/u);
+  const bankTransactionsMatch = pathname.match(/^\/api\/admin\/bank-accounts\/([^/]+)\/transactions$/u);
+
+  if (pathname === "/api/admin/bank-accounts/options" && request.method === "GET") {
+    return json({ success: true, accounts: await bankAccountRepository.listAccountOptions() });
+  }
+  if (pathname === "/api/admin/bank-accounts" && request.method === "GET") {
+    const [accounts, transactions] = await Promise.all([
+      bankAccountRepository.listAccounts(),
+      bankAccountRepository.listTransactions({ limit: 50 }),
+    ]);
+    return json({ success: true, accounts, transactions });
+  }
+  if (pathname === "/api/admin/bank-accounts" && request.method === "POST") {
+    assertSameOrigin(request, url, env);
+    try {
+      const input = await readJson(request);
+      const account = await bankAccountRepository.createAccount({
+        ...input,
+        id: String(input.id ?? globalThis.crypto.randomUUID()),
+      }, auditActor);
+      return json({ success: true, account }, 201);
+    } catch (error) {
+      if (error instanceof TypeError) throw new HttpError(400, "invalid_bank_account", error.message);
+      throw error;
+    }
+  }
+  if (pathname === "/api/admin/bank-accounts/transfers" && request.method === "POST") {
+    assertSameOrigin(request, url, env);
+    try {
+      const result = await bankAccountRepository.transferFunds(await readJson(request), auditActor);
+      return json({ success: true, transfer: result }, 201);
+    } catch (error) {
+      if (error instanceof TypeError) throw new HttpError(400, "invalid_bank_transfer", error.message);
+      throw error;
+    }
+  }
+  if (bankMovementMatch && request.method === "POST") {
+    assertSameOrigin(request, url, env);
+    try {
+      const input = await readJson(request);
+      const movement = await bankAccountRepository.recordMovement(
+        decodeURIComponent(bankMovementMatch[1]),
+        { ...input, id: String(input.id ?? globalThis.crypto.randomUUID()) },
+        auditActor,
+      );
+      if (!movement) throw new HttpError(404, "bank_account_not_found", "La cuenta bancaria no existe");
+      return json({ success: true, movement }, 201);
+    } catch (error) {
+      if (error instanceof HttpError) throw error;
+      if (error instanceof TypeError) throw new HttpError(400, "invalid_bank_movement", error.message);
+      throw error;
+    }
+  }
+  if (bankTransactionsMatch && request.method === "GET") {
+    return json({
+      success: true,
+      transactions: await bankAccountRepository.listTransactions({
+        accountId: decodeURIComponent(bankTransactionsMatch[1]),
+        limit: Number(url.searchParams.get("limit") || 100),
+      }),
+    });
+  }
+  if (bankAccountMatch && request.method === "PATCH") {
+    assertSameOrigin(request, url, env);
+    try {
+      const input = await readJson(request);
+      const account = await bankAccountRepository.setAccountActive(
+        decodeURIComponent(bankAccountMatch[1]), input.isActive, auditActor,
+      );
+      if (!account) throw new HttpError(404, "bank_account_not_found", "La cuenta bancaria no existe");
+      return json({ success: true, account });
+    } catch (error) {
+      if (error instanceof HttpError) throw error;
+      if (error instanceof TypeError) throw new HttpError(400, "invalid_bank_account_status", error.message);
+      throw error;
+    }
   }
   const locationRepository = new PostgresInventoryLocationsRepository(database, { clock: () => now });
   const locationBranchMatch = pathname.match(/^\/api\/admin\/locations\/branches\/([^/]+)$/u);

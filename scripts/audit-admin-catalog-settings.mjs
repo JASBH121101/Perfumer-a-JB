@@ -282,7 +282,7 @@ try {
     const first = { status: firstResponse.status, body: await firstResponse.json() };
     const staleResponse = await fetch("/api/admin/purchases/" + encodeURIComponent(purchaseId) + "/payments", {
       method: "POST", headers,
-      body: JSON.stringify({ amount: 20, paymentKind: "installment", paidAt: "2026-12-03", paymentMethod: "transfer" }),
+      body: JSON.stringify({ amount: 20, paymentKind: "installment", paidAt: "2026-12-03", paymentMethod: "cash" }),
     });
     const stale = { status: staleResponse.status, body: await staleResponse.json() };
     const purchases = await (await fetch("/api/admin/purchases?limit=100", { headers })).json();
@@ -330,8 +330,35 @@ try {
   await page.locator("#purchase-payment-amount").fill("15");
   await fillDateSegments(page, "#purchase-payment-date", "04/12/2026");
   await page.locator("#purchase-payment-dialog #purchase-payment-method").selectOption("transfer");
+  await page.waitForFunction(() => Boolean(document.querySelector("#purchase-payment-bank-account option[value=\"qa-bank-account-usd\"]")));
+  await page.locator("#purchase-payment-bank-account").selectOption("qa-bank-account-usd");
+  const paymentFormState = await page.locator("#purchase-payment-form").evaluate(form => ({
+    valid: form.checkValidity(),
+    invalidFields: [...form.elements]
+      .filter(field => field.willValidate && !field.checkValidity())
+      .map(field => ({ id: field.id, name: field.name, value: field.value, message: field.validationMessage })),
+    bankAccountId: form.querySelector("#purchase-payment-bank-account")?.value || null,
+  }));
+  assert.equal(paymentFormState.valid, true, "Supplier transfer form must be valid: " + JSON.stringify(paymentFormState));
+  assert.equal(paymentFormState.bankAccountId, "qa-bank-account-usd", "Supplier transfer must retain the selected USD bank account");
+  const paymentResponsePromise = page.waitForResponse(response => {
+    const url = new URL(response.url());
+    return url.pathname === "/api/admin/purchases/" + encodeURIComponent(reservation.id) + "/payments" &&
+      response.request().method() === "POST";
+  }, { timeout: 15000 }).catch(() => null);
   await page.locator('#purchase-payment-form button[type="submit"]').click();
-  await page.locator("#purchase-payment-dialog").waitFor({ state: "hidden" });
+  const paymentResponse = await paymentResponsePromise;
+  if (paymentResponse) {
+    const paymentResponseBody = await paymentResponse.json().catch(() => ({}));
+    assert.equal(paymentResponse.status(), 201,
+      "Supplier transfer API response failed: HTTP " + paymentResponse.status() + " " +
+      JSON.stringify(paymentResponseBody) + " · UI: " + await page.locator("#purchase-payment-message").innerText());
+  } else {
+    const uiMessage = await page.locator("#purchase-payment-message").innerText().catch(() => "");
+    throw new Error("Supplier transfer form did not send its payment request. UI: " + uiMessage +
+      " · Form: " + JSON.stringify(paymentFormState));
+  }
+  await page.locator("#purchase-payment-dialog").waitFor({ state: "hidden", timeout: 10000 });
   await page.waitForFunction(async purchaseId => {
     const response = await fetch("/api/admin/purchases?pendingOnly=true&limit=200", {
       headers: { Authorization: "Bearer synthetic-qa-session" },
@@ -347,6 +374,26 @@ try {
   });
   assert.equal(pendingAfterPayment.purchases.length, 1);
   assert.equal(pendingAfterPayment.purchases[0].balance, 20);
+  const bankAfterSupplierTransfer = await page.evaluate(async () => {
+    const response = await fetch("/api/admin/bank-accounts", {
+      headers: { Authorization: "Bearer synthetic-qa-session" },
+    });
+    return response.json();
+  });
+  const qaUsdAccount = bankAfterSupplierTransfer.accounts.find(item => item.id === "qa-bank-account-usd");
+  assert.equal(qaUsdAccount.balance, 985);
+  assert.equal(qaUsdAccount.balanceMinor, 98500);
+  const supplierLedgerEntry = bankAfterSupplierTransfer.transactions.find(item =>
+    item.transactionType === "supplier_payment" && item.sourceId === reservation.id + "-payment-3");
+  assert.ok(supplierLedgerEntry, "Supplier transfer must create one linked bank outflow");
+  assert.equal(supplierLedgerEntry.bankAccountId, "qa-bank-account-usd");
+  assert.equal(supplierLedgerEntry.amount, 15);
+  assert.equal(supplierLedgerEntry.direction, "outflow");
+  check("Supplier transfer links the USD bank account and records exactly one ledger outflow", {
+    bankBalanceAfter: qaUsdAccount.balance,
+    movementCount: qaUsdAccount.movementCount,
+    ledgerEntry: supplierLedgerEntry,
+  });
   check("A supplier payment removes the fully settled purchase from pending accounts", {
     remainingBalance: pendingAfterPayment.purchases[0].balance,
     remainingCurrency: pendingAfterPayment.purchases[0].currency,

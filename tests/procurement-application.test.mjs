@@ -81,6 +81,7 @@ const validPurchase = {
   discount: 100,
   initialPayment: 300,
   paymentMethod: "transfer",
+  bankAccountId: "bank-account-test",
 };
 
 test("Purchase application calculates subtotal, discount, initial payment and payable balance in minor units", async () => {
@@ -100,6 +101,18 @@ test("Purchase application calculates subtotal, discount, initial payment and pa
   assert.equal(repository.calls.purchase.initialPaymentKind, "installment");
   assert.equal(order.items[0].lineTotalMinor, 110000);
   assert.equal(repository.calls.purchase.movementReason, "Entrada por compra · Factura FAC-001");
+});
+
+test("Purchase transfers require an active bank account reference", async () => {
+  const missingAccount = { ...validPurchase, bankAccountId: undefined };
+  await assert.rejects(
+    () => createApp(makeRepository()).createPurchaseOrder(missingAccount),
+    /cuenta bancaria/u,
+  );
+  const repository = makeRepository();
+  const order = await createApp(repository).createPurchaseOrder(validPurchase);
+  assert.equal(repository.calls.purchase.bankAccountId, "bank-account-test");
+  assert.equal(order.paidMinor, 30000);
 });
 
 test("Purchase reservations retain their deposit without treating the merchandise as received", async () => {
@@ -275,7 +288,7 @@ test("Supplier installments snapshot the exchange rate active on the payment dat
   const repository = makeRepository({ baseCurrency: "USD", usdToNioRate: 36.5 });
   const app = createApp(repository);
   await app.registerPurchasePayment("purchase-1", {
-    amount: 365, paidAt: "2026-11-29", paymentMethod: "transfer",
+    amount: 365, paidAt: "2026-11-29", paymentMethod: "transfer", bankAccountId: "bank-account-test",
   });
   assert.equal(repository.calls.payment.baseCurrency, "USD");
   assert.equal(repository.calls.payment.baseAmountMinor, 1000);

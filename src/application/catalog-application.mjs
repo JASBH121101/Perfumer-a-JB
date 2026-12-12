@@ -333,6 +333,15 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
       if (!["cash", "transfer", "card", "other"].includes(paymentMethod)) {
         throw new TypeError("Seleccioná un método de pago válido");
       }
+      const bankAccountId = paymentMethod === "transfer"
+        ? (String(input.bankAccountId ?? "").trim() || null)
+        : null;
+      if (paymentMethod === "transfer" && !bankAccountId) {
+        throw new TypeError("Seleccioná la cuenta bancaria desde la que se pagó el gasto");
+      }
+      if (paymentMethod !== "transfer" && input.bankAccountId) {
+        throw new TypeError("Solo los gastos pagados por transferencia pueden asociarse a una cuenta bancaria");
+      }
       const currencySettings = typeof repository.getCurrencySettings === "function"
         ? await repository.getCurrencySettings()
         : DEFAULT_CURRENCY_SETTINGS;
@@ -351,7 +360,7 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
       if (notes.length > 500) throw new TypeError("Las notas admiten hasta 500 caracteres");
       return repository.createOperatingExpense({
         id: String(typeof idFactory === "function" ? idFactory() : globalThis.crypto.randomUUID()),
-        description, category, currency, amountMinor, expenseDate, notes, paymentMethod,
+        description, category, currency, amountMinor, expenseDate, notes, paymentMethod, bankAccountId,
         baseCurrency, baseAmountMinor, exchangeRateToBase,
       });
     },
@@ -608,7 +617,17 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
         const baseAmountMinor = convertCurrencyMinor(tenderAmountMinor, tenderCurrencyDefinition, baseCurrencyDefinition, exchangeRateToBase);
         const method = String(rawPayment.paymentMethod ?? rawPayment.method ?? "cash").trim().toLowerCase();
         if (!paymentMethodSet.has(method)) throw new TypeError("Seleccioná una forma de pago válida para cada importe");
+        const bankAccountId = method === "transfer"
+          ? (String(rawPayment.bankAccountId ?? "").trim() || null)
+          : null;
+        if (method === "transfer" && !bankAccountId) {
+          throw new TypeError("Seleccioná la cuenta bancaria donde se recibió la transferencia");
+        }
+        if (method !== "transfer" && rawPayment.bankAccountId) {
+          throw new TypeError("Solo las transferencias pueden asociarse a una cuenta bancaria");
+        }
         return {
+          bankAccountId,
           amountMinor: appliedAmountMinor,
           tenderAmountMinor,
           tenderCurrency,
@@ -711,7 +730,12 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
       const precision = 10 ** (Number.isInteger(currencyDefinition.minorUnit) ? currencyDefinition.minorUnit : 2);
       const rawPayments = Array.isArray(input.payments)
         ? input.payments
-        : [{ amount: input.amount, paymentMethod: input.paymentMethod }];
+        : [{
+          amount: input.amount,
+          paymentMethod: input.paymentMethod,
+          currency: input.currency ?? input.currencyCode,
+          bankAccountId: input.bankAccountId,
+        }];
       if (rawPayments.length < 1 || rawPayments.length > 5) {
         throw new TypeError("Un abono admite entre 1 y 5 formas de pago");
       }
@@ -745,7 +769,16 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
         if (!["transfer", "cash", "cash_on_delivery"].includes(method)) {
           throw new TypeError("Seleccioná una forma de pago válida para cada importe");
         }
-        return { amountMinor, tenderAmountMinor, tenderCurrency, exchangeRateToOrder, baseAmountMinor, baseCurrency, exchangeRateToBase, method };
+        const bankAccountId = method === "transfer"
+          ? (String(rawPayment.bankAccountId ?? "").trim() || null)
+          : null;
+        if (method === "transfer" && !bankAccountId) {
+          throw new TypeError("Seleccioná la cuenta bancaria donde se recibió la transferencia");
+        }
+        if (method !== "transfer" && rawPayment.bankAccountId) {
+          throw new TypeError("Solo las transferencias pueden asociarse a una cuenta bancaria");
+        }
+        return { amountMinor, tenderAmountMinor, tenderCurrency, exchangeRateToOrder, baseAmountMinor, baseCurrency, exchangeRateToBase, method, bankAccountId };
       });
       const amountMinor = payments.reduce((sum, payment) => sum + payment.amountMinor, 0);
       const baseAmountMinor = payments.reduce((sum, payment) => sum + payment.baseAmountMinor, 0);
@@ -776,6 +809,7 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
         baseCurrency: payment.baseCurrency,
         exchangeRateToBase: payment.exchangeRateToBase,
         method: payment.method,
+        bankAccountId: payment.bankAccountId ?? null,
         paymentKind: "installment",
         paidAt,
         createdAt,

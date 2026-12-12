@@ -256,8 +256,8 @@ export async function createPurchaseOrder(order) {
     inserted_payment AS (
       INSERT INTO purchase_order_payments
         (id, order_id, amount_minor, payment_method, payment_kind, base_currency_code,
-         base_amount_minor, exchange_rate_to_base, paid_at, created_at)
-      SELECT ?, o.id, ?, ?, ?, ?, ?, ?, ?, ?
+         base_amount_minor, exchange_rate_to_base, paid_at, created_at, bank_account_id)
+      SELECT ?, o.id, ?, ?, ?, ?, ?, ?, ?, ?, ?
       FROM order_row o WHERE ? > 0
       RETURNING id
     )
@@ -275,7 +275,7 @@ export async function createPurchaseOrder(order) {
     order.initialPaymentBaseCurrency ?? order.baseCurrency,
     order.initialPaymentBaseAmountMinor ?? order.paidMinor,
     String(order.initialPaymentExchangeRateToBase ?? order.exchangeRate),
-    order.purchasedAt, now, order.paidMinor,
+    order.purchasedAt, now, order.bankAccountId ?? null, order.paidMinor,
   ]);
   if (!inserted?.id) throw new Error("La compra no pudo registrarse");
   return (await this.listPurchases({ supplierId: order.supplierId, limit: 200 }))
@@ -363,8 +363,8 @@ export async function registerPurchasePayment(orderId, payment) {
     inserted AS (
       INSERT INTO purchase_order_payments
         (id, order_id, amount_minor, payment_method, payment_kind, base_currency_code,
-         base_amount_minor, exchange_rate_to_base, paid_at, created_at)
-      SELECT ?, updated.id, ?, ?, ?, ?, ?, ?, ?, ? FROM updated
+         base_amount_minor, exchange_rate_to_base, paid_at, created_at, bank_account_id)
+      SELECT ?, updated.id, ?, ?, ?, ?, ?, ?, ?, ?, ? FROM updated
       RETURNING id
     )
     SELECT id FROM updated
@@ -372,7 +372,7 @@ export async function registerPurchasePayment(orderId, payment) {
     payment.amountMinor, payment.amountMinor, now, String(orderId), payment.amountMinor,
     payment.id, payment.amountMinor, payment.paymentMethod, payment.paymentKind ?? "installment",
     payment.baseCurrency, payment.baseAmountMinor, String(payment.exchangeRateToBase),
-    payment.paidAt, now,
+    payment.paidAt, now, payment.bankAccountId ?? null,
   ]);
   if (!result?.id) return null;
   const payments = await this.listPurchasePayments(orderId);

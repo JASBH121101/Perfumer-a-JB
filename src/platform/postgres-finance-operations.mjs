@@ -533,6 +533,8 @@ export async function createOperatingExpense(expense) {
   if (!expense?.id || !expense?.description || !expense?.currency ||
       !Number.isSafeInteger(expense.amountMinor) || expense.amountMinor <= 0 ||
       !["cash", "transfer", "card", "other"].includes(expense.paymentMethod) ||
+      (expense.paymentMethod === "transfer" && !expense.bankAccountId) ||
+      (expense.paymentMethod !== "transfer" && expense.bankAccountId) ||
       !expense.baseCurrency || !Number.isSafeInteger(expense.baseAmountMinor) || expense.baseAmountMinor < 0 ||
       !Number.isFinite(expense.exchangeRateToBase) || expense.exchangeRateToBase <= 0) {
     throw new TypeError("A validated operating expense with accounting snapshot is required");
@@ -543,12 +545,12 @@ export async function createOperatingExpense(expense) {
     INSERT INTO operating_expenses
       (id, description, category, currency_code, amount_minor, payment_method,
        base_currency_code, base_amount_minor, exchange_rate_to_base,
-       expense_date, notes, created_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+       expense_date, notes, created_at, bank_account_id)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `, [String(expense.id), String(expense.description), String(expense.category),
     String(expense.currency), expense.amountMinor, String(expense.paymentMethod),
     String(expense.baseCurrency), expense.baseAmountMinor, String(expense.exchangeRateToBase),
-    String(expense.expenseDate), String(expense.notes ?? ""), createdAt]);
+    String(expense.expenseDate), String(expense.notes ?? ""), createdAt, expense.bankAccountId ?? null]);
   return (await this.listOperatingExpenses({ limit: 300 })).find(item => item.id === String(expense.id)) ?? null;
 }
 
