@@ -385,7 +385,7 @@ test("Credit installments update the receivable, preserve payment history and re
   assert.equal(order.balanceMinor, 55000);
 
   const partial = await app.registerCreditPayment("installment-order", {
-    amount: 100, paidAt: "2026-11-28", paymentMethod: "transfer",
+    amount: 100, paidAt: "2026-11-28", paymentMethod: "transfer", bankAccountId: "bank-account-test",
   });
   assert.equal(partial.paidMinor, 30000);
   assert.equal(partial.balanceMinor, 45000);
