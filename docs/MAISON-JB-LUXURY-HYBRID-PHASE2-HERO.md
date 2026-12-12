@@ -1,8 +1,29 @@
 # MAISON JB — Luxury Hybrid / Fase 2: Hero principal
 
-**Estado:** implementación funcional inicial en rama aislada; revisión y certificación pendientes. El Admin, la consulta pública acotada, el render del carrusel, la conservación de originales y el recorte local con aprobación manual ya tienen cambios de código. Nada está fusionado ni desplegado.  
-**Rama:** `feature/maison-jb-luxury-hybrid-phase2-hero-20261212`  
-**Base:** `3f20bc7c360dccea7446e62e033bd9021363b0df`  
+## Ampliación funcional — aprobación en dos momentos del flujo de producto (2026-12-12)
+
+### Momento 1: revisión fotográfica en el editor
+- Cuando hay un candidato transparente, el formulario muestra la fotografía original y el recorte propuesto lado a lado sobre el escenario Dark Luxury.
+- La decisión se toma por fotografía, nunca en lote: «Aprobar recorte» selecciona la variante transparente; «Rechazar recorte · usar original» mantiene el archivo original.
+- La decisión se muestra en texto visible y el original no se sobrescribe.
+
+### Momento 2: confirmación integral antes de guardar
+- El diálogo común de revisión admite contenido visual adicional sin alterar sus usos para ventas, abonos y clientes.
+- Para producto muestra los campos del resumen y una galería con las imágenes finales seleccionadas, usando la misma variante que va a enviarse al almacenamiento.
+- Identifica PORTADA para la primera fotografía y distingue «Recorte aprobado», «Original seleccionado» o «Transparencia guardada».
+- El usuario confirma o cancela. La subida de fotografías y el POST/PUT del producto siguen ocurriendo únicamente después de confirmar; cancelar mantiene el comportamiento no destructivo ya existente.
+- El estado de publicación del producto continúa siendo una elección explícita del formulario. Guardar y publicar no se mezclan en una acción nueva.
+
+### Caché, pruebas y estado
+- Admin CSS: admin-mobile-pwa.css?v=20261212-product-image-review-v1.
+- Admin JS: admin-v2.js?v=20261212-product-image-review-v1.
+- Prueba nueva: tests/product-confirmation-image-review.test.mjs.
+- Los commits que introducen las dos revisiones son 4256813043a59e0843a5a6366d494ae615e8ec42, bb164d7cb9b3307836c04f8846f84d3cbcc42836 y c8f7f690ae9307efba245149443e3620923ae98a; el cache-busting y la actualización documental continúan en commits de seguimiento.
+- El baseline previo de Fase 2 (HEAD fba39df) estaba certificado por JB Expert QA #4289, Product Image Framing #1504 y API smoke test #2096. Esas ejecuciones no certifican esta ampliación. La certificación debe ejecutarse de nuevo sobre el último HEAD de la rama.
+- No se han realizado escrituras en Neon/R2 de producción, migraciones ni publicación de Pages/Worker.
+**Estado:** implementación Fase 2 y revisión visual doble de imágenes en rama aislada; certificación del HEAD ampliado pendiente. Nada está fusionado ni desplegado.  
+**Rama:** `feature/maison-jb-luxury-hybrid-phase2-20261212-sync`  
+**Base:** `main`  
 **Fase anterior:** Fase 1 fusionada y certificada post-merge.
 
 ## 1. Objetivo
