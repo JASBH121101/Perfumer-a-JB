@@ -1483,7 +1483,7 @@ La certificación ejecutada usó JB Expert QA/Playwright con Chromium en preview
 
 ## CHECKPOINT — CUENTAS PENDIENTES DE PROVEEDORES — 2026-12-12 (UTC)
 
-**Estado:** Implementación en rama `feature/supplier-pending-payables-20261212`; pendiente certificación JB Expert QA, revisión del PR, merge y despliegue.
+**Estado:** Implementación y certificación automatizada completadas en PR #290. El estado de fusión y publicación se registra en el historial del PR y en Cloudflare Pages/Workers.
 
 - Se agrega una entrada visible **Cuentas pendientes** al menú de Proveedores y compras.
 - La vista reutiliza el historial y el diálogo de abonos; no duplica formularios ni registros.
@@ -1494,4 +1494,10 @@ La certificación ejecutada usó JB Expert QA/Playwright con Chromium en preview
 - Los flujos de pago y recepción localizan la compra directamente por ID, sin depender de que esté entre las últimas 200 compras.
 - El registro de abonos sigue utilizando `purchase_order_payments` y su integración financiera existente; no se crea un movimiento duplicado.
 - La PWA refresca los módulos de navegación y compras modificados.
+
+- **Certificación JB Expert QA:** run `48983865631` aprobado; 1053 pruebas ejecutadas, 1053 aprobadas y 0 fallidas.
+- **Auditoría funcional de compras:** 24 comprobaciones aprobadas y 0 fallidas sobre datos sintéticos; navegación de cuentas pendientes, abonos, liquidación e historial verificados.
+- **Regresión de compras antiguas:** recepción y registro de abonos vuelven a consultar la compra por ID después de la actualización; se añadieron dos pruebas específicas.
+- **API smoke test:** run `48983865664` aprobado. **Product Image Framing:** run `48983865707` aprobado.
+- Las auditorías usaron una vista previa aislada y sesiones/datos sintéticos; no generaron escrituras en Neon de producción.
 - Guardrails: sin cambios en datos de producción, compras históricas, abonos, inventario, ventas ni Neon.
