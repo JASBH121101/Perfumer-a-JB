@@ -10,13 +10,13 @@
 
 ## Estado general del rediseño
 
-**Estado global: EN CURSO. Fase 1 completada, fusionada, desplegada y certificada post-merge el 2026-12-12. Fase 2 (carrusel principal administrable) con alcance funcional aprobado; implementación pendiente.**
+**Estado global: EN CURSO. Fase 1 completada, fusionada, desplegada y certificada post-merge el 2026-12-12. Fase 2 (hero, carrusel administrable y tratamiento de fotografías) implementada inicialmente en rama aislada; validación y certificación pendientes.**
 
 | Fase | Estado | Alcance / evidencia |
 |---|---|---|
 | Identidad cromática Dark Luxury | INCLUIDA EN PRODUCCIÓN | La paleta aprobada ya está en `public/assets/maison-jb-dark-luxury.css` en `main`. |
 | 1 — Cabecera y navegación | COMPLETADA · FUSIONADA · PUBLICADA · QA POST-MERGE SUCCESS | PR [#301](https://github.com/JASBH121101/Perfumer-a-JB/pull/301), merge squash `0140dca9845af9adcb162d0ede633210bccd261f`. Pages deployment inicial `55f44d76` y deployment documental de seguimiento `1fab8760` SUCCESS; el estado del último commit documental se valida en Cloudflare Pages. JB Expert QA post-merge #4269 y Product Image Framing #1484 SUCCESS. |
-| 2 — Hero principal (3 diapositivas) | AUDITORÍA Y DISEÑO EN CURSO | Rama [`feature/maison-jb-luxury-hybrid-phase2-hero-20261212`](https://github.com/JASBH121101/Perfumer-a-JB/tree/feature/maison-jb-luxury-hybrid-phase2-hero-20261212); especificación [`docs/MAISON-JB-LUXURY-HYBRID-PHASE2-HERO.md`](https://github.com/JASBH121101/Perfumer-a-JB/blob/feature/maison-jb-luxury-hybrid-phase2-hero-20261212/docs/MAISON-JB-LUXURY-HYBRID-PHASE2-HERO.md). Auditoría del hero estático completada; falta resolver los tres recursos visuales originales para implementar. |
+| 2 — Hero, carrusel administrable y tratamiento de fotografías | IMPLEMENTACIÓN EN RAMA · QA PENDIENTE | Selector de hasta 8 productos publicados, toggle en Ajustes, render manual accesible y flujo no destructivo de imagen original + derivado transparente aprobado. Rama basada en el `main` actual; PR draft de QA pendiente de apertura. |
 | 3 — Selección destacada | PENDIENTE | No iniciada. |
 | 4 — Familias olfativas | PENDIENTE | No iniciada. |
 | 5 — Catálogo principal | PENDIENTE | No iniciar el rediseño hasta cerrar las fases anteriores; registrar aquí la deuda visual/accesible del catálogo existente. |
@@ -141,42 +141,41 @@ Estos hallazgos también estaban presentes en las auditorías anteriores del cat
 
 **Resultado:** Fase 1 cerrada. La Fase 2 puede comenzar en una rama independiente; sin cambios funcionales hasta cerrar el diseño y el plan de recursos visuales.
 
-## Fase 2 — Hero principal de tres diapositivas
+## Fase 2 — Hero principal, carrusel administrable y fotografías
 
-**Estado:** auditoría y diseño en curso; sin cambios funcionales ni despliegue de la Fase 2.  
-**Rama:** `feature/maison-jb-luxury-hybrid-phase2-hero-20261212`  
-**Documento de diseño:** [MAISON-JB-LUXURY-HYBRID-PHASE2-HERO.md](https://github.com/JASBH121101/Perfumer-a-JB/blob/feature/maison-jb-luxury-hybrid-phase2-hero-20261212/docs/MAISON-JB-LUXURY-HYBRID-PHASE2-HERO.md)  
-**Base de rama:** `3f20bc7c360dccea7446e62e033bd9021363b0df` (main con Fase 1 certificada y desplegada).  
-**Commit de especificación:** `d20f21490ec7e2931024e4423112b9a8b2675a30`.
+**Estado:** implementación funcional inicial en rama aislada; suite y QA integral pendientes. No está fusionada ni publicada.
+**Rama actual:** `feature/maison-jb-luxury-hybrid-phase2-hero-rebased-20261212`
+**Base:** `d950d6a05c9661ddbe968933f9e558a3fc218741` (main vigente al iniciar la rebase documental).
+**Especificación:** `docs/MAISON-JB-LUXURY-HYBRID-PHASE2-HERO.md`.
 
-### Auditoría técnica inicial
-- El hero público actual es una única sección `.hero.hero-image.hero-brand#inicio` que muestra el SVG maestro del logotipo.
-- Los estilos geométricos del hero residen en `public/assets/styles.css`; la Fase 2 añadirá una capa CSS independiente.
-- El banner dinámico `#storefront-campaign-banner` está separado y pertenece al motor de campañas; no se reutilizará como carrusel.
-- Se preservan los anchors `#inicio`, `#catalogo` y `#nosotros`, y el botón/diálogo actual de asesoría.
-- La auditoría del repositorio no encontró un set de tres fotografías editoriales originales listo para usar. Este es el principal gate de recursos visuales.
+### Alcance funcional aprobado
+- Carrusel manual de hasta 8 perfumes ya publicados en el catálogo; acciones «Añadir al hero» y «Quitar del hero» desde Admin.
+- Toggle en Ajustes para activar/desactivar el carrusel; apagarlo conserva la selección y el orden.
+- Reutilización de fotografías existentes; sin crear productos, duplicar recursos ni tocar precio, stock, disponibilidad o inventario.
+- Tratamiento de fondos blancos como mejora global del catálogo: conservar original, producir variante transparente cuando el análisis local sea fiable, revisar y aprobar antes de aplicarla.
+- Superficie Dark Luxury reutilizable por hero y tarjetas de catálogo; el derivado transparente se prefiere y la foto principal queda como fallback.
 
-### Narrativa de las tres diapositivas
-1. **Identidad de la casa:** «Tu estilo, tu esencia.» — CTA «Explorar la colección» hacia `#catalogo`.
-2. **Descubrimiento:** «Encontrá la fragancia que habla de vos.» — CTA «Descubrir fragancias» hacia `#catalogo`.
-3. **Atención personalizada:** «El aroma indicado cambia cómo se siente cada momento.» — CTA «Conocer la casa» hacia `#nosotros`.
+### Auditoría e implementación técnica
+- `public/assets/product-image-optimizer.js` ya optimizaba a WebP, pero no retiraba fondos; además, al transformar un archivo, el flujo anterior no mantenía una copia fuente separada en R2.
+- El nuevo procesador local `public/assets/product-image-background-removal.js` detecta solo fondos claros, uniformes y conectados al borde. No utiliza IA, modelos externos, servicios pagados ni dependencias adicionales. Rechaza fondos oscuros/irregulares; no garantiza extraer correctamente vidrio transparente. Se requiere vista previa y aceptación del operador.
+- El Worker permite guardar imagen optimizada, original independiente cuando difiere y derivado transparente opcional; valida MIME y firma, y elimina las variantes vinculadas al descartar una nueva carga.
+- La consulta pública de hero limita la lectura a los IDs seleccionados (máximo 8) y filtra productos publicables y categorías activas; no hidrata todo el inventario solo para mostrar el hero.
+- La página pública utiliza navegación manual sin autoplay, nombres accesibles, slides inactivos ocultos/inertes y fallback al hero estático si está desactivado, vacío o no resuelve fotos válidas.
+- No se han procesado en lote fotos históricas y no se han efectuado escrituras productivas en Neon/R2 durante esta implementación.
 
-### Criterios ya definidos
-- Composición editorial consistente con la paleta oficial, sin marfil, logos de terceros ni texto incrustado en imágenes.
-- Tres recursos originales optimizados WebP/AVIF y con recortes mobile-first; no usar placeholders o imágenes genéricas.
-- Carrusel manual, sin autoplay, con controles accesibles, foco visible y soporte para `prefers-reduced-motion`.
-- Primera diapositiva como fallback progresivo; las demás fuera del árbol de accesibilidad cuando estén inactivas.
-- No modificar API, catálogo, cuenta, pedidos, inventario, campañas ni PWA.
-- Pruebas para 320–1440 px, teclado, lectores de pantalla, imágenes, anchors, overflow, CLS y consola; JB Expert QA + Product Image Framing antes de PR.
+### Pruebas y certificación
+- Pruebas añadidas/actualizadas: normalización de settings, consulta pública por IDs, contrato del hero, análisis de fondo claro y validación multipart de variantes.
+- Comprobación estática de sintaxis en los módulos modificados: PASS (frontend, Admin, Worker, dominio, aplicación, repositorio e inspector).
+- Fixtures ejecutados de forma aislada en el entorno de herramienta: selección/preservación del carrusel, rechazo de datos inválidos, reconocimiento de fondo claro uniforme, rechazo de fondo oscuro y preservación de zonas blancas interiores: PASS.
+- El `npm test` completo no se ha podido ejecutar en el entorno local de esta sesión: el runtime no dispone de `FormData` para correr la suite del inspector y el contenedor no pudo resolver `github.com` para clonar el repo.
+- No se han recibido todavía check runs de GitHub Actions para el commit inspeccionado; no declarar JB Expert QA ni Product Image Framing como aprobados.
 
-### Próximas tareas
-1. Resolver los tres recursos visuales originales.
-2. Cerrar textos editoriales y recortes desktop/móvil.
-3. Implementar markup, CSS y módulo de navegación independientes.
-4. Actualizar contratos y auditoría Chromium, corregir y certificar.
-5. Abrir PR solo con diseño y QA listos; no fusionar ni desplegar sin autorización.
-
-
+### Próximos pasos
+1. Completar la base actual de main y verificar el PR draft.
+2. Ejecutar CI/suite completa y corregir cualquier fallo.
+3. Actualizar auditoría Chromium para hero/carrusel y procesador de imágenes; revisar móvil/escritorio, foco y accesibilidad.
+4. Ejecutar JB Expert QA y Product Image Framing, documentar artefactos y hashes.
+5. Esperar autorización expresa antes de merge y deploy; verificar Pages y QA post-merge después de la integración autorizada.
 ## Protocolo para futuros chats
 
 Al retomar MAISON JB, el asistente debe:
