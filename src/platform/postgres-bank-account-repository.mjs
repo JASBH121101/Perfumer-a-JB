@@ -20,8 +20,8 @@ function amountMinor(value) {
   if (!Number.isSafeInteger(amount) || amount <= 0) throw new TypeError("El importe debe ser mayor que cero");
   return amount;
 }
-function mapTransaction(row, currency) {
-  const minorUnit = Number(row.minor_unit ?? currency?.minorUnit ?? 2);
+function mapTransaction(row) {
+  const minorUnit = Number(row.minor_unit ?? 2);
   const scale = 10 ** minorUnit;
   return {
     id: String(row.id),
@@ -190,7 +190,10 @@ export class PostgresBankAccountRepository {
     const id = String(input.id ?? this.idFactory());
     const actorValue = actorFields(actor);
     const result = await this.queryFirst(`
-      WITH balance AS (
+      WITH locked_account AS (
+        SELECT id, currency_code, is_active FROM bank_accounts WHERE id = ? FOR UPDATE
+      ),
+      balance AS (
         SELECT COALESCE(SUM(CASE WHEN direction = 'inflow' THEN amount_minor ELSE -amount_minor END), 0)::bigint AS current_minor
         FROM bank_transactions WHERE bank_account_id = ?
       ),
@@ -199,7 +202,7 @@ export class PostgresBankAccountRepository {
           (id, bank_account_id, currency_code, direction, transaction_type, amount_minor,
            description, source_type, source_id, actor_user_id, actor_label, created_at)
         SELECT ?, a.id, a.currency_code, ?, ?, ?, ?, 'manual', ?, ?, ?, ?
-        FROM bank_accounts a CROSS JOIN balance b
+        FROM locked_account a CROSS JOIN balance b
         WHERE a.id = ? AND a.is_active = 1
           AND (? = 'inflow' OR b.current_minor >= ?)
         RETURNING id
@@ -213,7 +216,7 @@ export class PostgresBankAccountRepository {
       )
       SELECT id FROM inserted
     `, [
-      String(accountId), id, direction, transactionType, amount, reason, id,
+      String(accountId), String(accountId), id, direction, transactionType, amount, reason, id,
       actorValue.id, actorValue.label, now, String(accountId), direction, amount,
       String(this.idFactory()), actorValue.id, actorValue.label,
       JSON.stringify({ direction, amount, currency: account.currency_code, description: reason }), now,
