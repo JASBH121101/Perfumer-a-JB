@@ -30,6 +30,10 @@ test("Luxury Hybrid Phase 1 uses approved palette tokens, readable contrast and 
   assert.match(css, /\.maison-header\{[\s\S]*?position:sticky;[\s\S]*?background:rgba\(17,17,20,\.94\)/u);
   assert.match(css, /#open-order-dialog\.maison-header-order\{[\s\S]*?background:#D4AF37;[\s\S]*?color:#111114/u);
   assert.match(css, /\.site-header-account-slot \.customer-account-open\{[\s\S]*?color:#E7DDE0/u);
+  assert.match(css, /\.maison-header-actions>\*\{flex:0 0 auto\}/u);
+  assert.match(css, /@media\(max-width:520px\)[\\s\\S]*?\.maison-header-icon\{display:none\}/u);
+  assert.match(css, /font-size:12px;font-weight:650/u);
+  assert.match(css, /font-size:12px;font-weight:750/u);
   assert.match(css, /@media\(prefers-reduced-motion:reduce\)/u);
   assert.doesNotMatch(css, /#F6F2E9|#fffdf8|#f0e8dc/iu);
 });
