@@ -134,6 +134,21 @@ let syntheticMovementSequence = 0;
 let syntheticOperatingExpenses = [];
 let syntheticOperatingExpenseSequence = 0;
 let syntheticSuppliers = [];
+let syntheticBankAccounts = [
+  {
+    id: "qa-bank-account-nio", bankName: "LAFISE", holderName: "Titular de prueba",
+    accountAlias: "Cuenta QA NIO", currency: "NIO", isActive: true,
+    balance: 100000, balanceMinor: 10000000, movementCount: 1,
+    createdAt: "2026-12-12T12:00:00.000Z", updatedAt: "2026-12-12T12:00:00.000Z"
+  },
+  {
+    id: "qa-bank-account-usd", bankName: "BAC", holderName: "Titular de prueba",
+    accountAlias: "Cuenta QA USD", currency: "USD", isActive: true,
+    balance: 1000, balanceMinor: 100000, movementCount: 1,
+    createdAt: "2026-12-12T12:00:00.000Z", updatedAt: "2026-12-12T12:00:00.000Z"
+  }
+];
+let syntheticBankTransactions = [];
 let syntheticPurchases = [];
 let syntheticPurchasePayments = new Map();
 let syntheticPurchaseSequence = 0;
@@ -374,6 +389,8 @@ function isSyntheticReadOnlyAdminRequest(request, pathname) {
     pathname === "/api/admin/inventory/intelligence" ||
     pathname === "/api/admin/inventory/rotation" ||
     pathname === "/api/admin/finance/reconciliation" ||
+    pathname === "/api/admin/bank-accounts" ||
+    /^\\/api\\/admin\\/bank-accounts\\/[^/]+\\/transactions$/u.test(pathname) ||
     /^\/api\/admin\/suppliers\/[^/]+\/profile$/u.test(pathname) ||
     /^\/api\/admin\/purchases\/[^/]+\/payments$/u.test(pathname) ||
     pathname === "/api/admin/public-orders" ||
@@ -435,6 +452,13 @@ function apiResponse(pathname, url) {
   }
   if (pathname === "/api/admin/security/backups") {
     return { success: true, backups: [] };
+  }
+  if (pathname === "/api/admin/bank-accounts") {
+    return { success: true, accounts: structuredClone(syntheticBankAccounts), transactions: structuredClone(syntheticBankTransactions) };
+  }
+  const syntheticBankTransactionsMatch = pathname.match(/^\\/api\\/admin\\/bank-accounts\\/([^/]+)\\/transactions$/u);
+  if (syntheticBankTransactionsMatch) {
+    return { success: true, transactions: structuredClone(syntheticBankTransactions.filter(item => item.bankAccountId === syntheticBankTransactionsMatch[1])) };
   }
   if (pathname === "/api/admin/bootstrap-data") {
     return { success: true, canReadFinancialData: true, ...adminBootstrap, products: syntheticProducts, settings: { ...adminBootstrap.settings, ...catalogSettings, storefront: { ...storefrontSettings } }, currencySettings: { ...currencySettings } };
