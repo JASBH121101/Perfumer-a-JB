@@ -177,10 +177,10 @@ test("username and ordinary password login create a secure browser session",asyn
   assert.equal(database.sessions.length,1);
   assert.equal(database.sessions[0].user_id,"owner-1");
   assert.notEqual(database.sessions[0].token_hash,fixturePassphrase);
-  assert.match(response.headers.get("Set-Cookie"),/Max-Age=43200/u);
+  assert.match(response.headers.get("Set-Cookie"),/Max-Age=600/u);
 });
 
-test("remember-me login creates an indefinite server session only when explicitly enabled",async()=>{
+test("remember-me login persists the device token but still expires server-side after ten minutes",async()=>{
   const fixturePassphrase=["Perfumeria","JB","Strong","2026!"].join("-");
   const database=new FakeDatabase({user:{
     id:"owner-1",username:"jaredbh",email:null,display_name:"Jared",
@@ -189,15 +189,15 @@ test("remember-me login creates an indefinite server session only when explicitl
   const now=new Date("2026-11-22T21:00:00.000Z");
   const response=await handleRequest(post("/api/auth/login",{username:"jaredbh",password:fixturePassphrase,rememberMe:true}),authEnv(database),{clock:()=>now});
   assert.equal(response.status,200);
-  assert.doesNotMatch(response.headers.get("Set-Cookie"),/Max-Age=/u);
+  assert.match(response.headers.get("Set-Cookie"),/Max-Age=600/u);
   assert.equal(database.sessions.length,1);
-  assert.equal(database.sessions[0].expires_at,null);
+  assert.equal(database.sessions[0].expires_at,"2026-11-22T21:10:00.000Z");
   const payload=await response.json();
   assert.equal(payload.rememberMe,true);
   assert.equal(typeof payload.sessionToken,"string");
 });
 
-test("Settings can enable and disable the current session without a fixed expiry",async()=>{
+test("Settings can enable and disable device persistence without removing idle expiry",async()=>{
   const fixturePassphrase=["Perfumeria","JB","Strong","2026!"].join("-");
   const database=new FakeDatabase({user:{
     id:"owner-1",username:"jaredbh",email:null,display_name:"Jared",
@@ -213,11 +213,11 @@ test("Settings can enable and disable the current session without a fixed expiry
   });
   const enabled=await handleRequest(changePreference(true),authEnv(database),{clock:()=>now});
   assert.equal(enabled.status,200);
-  assert.equal(database.sessions[0].expires_at,null);
-  assert.doesNotMatch(enabled.headers.get("Set-Cookie"),/Max-Age=/u);
+  assert.equal(database.sessions[0].expires_at,"2026-11-22T21:10:00.000Z");
+  assert.match(enabled.headers.get("Set-Cookie"),/Max-Age=600/u);
   const disabled=await handleRequest(changePreference(false),authEnv(database),{clock:()=>now});
   assert.equal(disabled.status,200);
-  assert.equal(database.sessions[0].expires_at,"2026-11-23T09:00:00.000Z");
+  assert.equal(database.sessions[0].expires_at,"2026-11-22T21:10:00.000Z");
   assert.match(disabled.headers.get("Set-Cookie"),/Max-Age=43200/u);
 });
 
