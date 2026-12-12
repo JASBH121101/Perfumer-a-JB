@@ -544,7 +544,7 @@ test("credit installments accept a split between cash and transfer and preserve 
     paidAt: "2026-11-29",
     payments: [
       { amount: 200, paymentMethod: "cash" },
-      { amount: 150, paymentMethod: "transfer" },
+      { amount: 150, paymentMethod: "transfer", bankAccountId: "bank-account-test" },
     ],
   }), /no puede superar el saldo pendiente/u);
 });
@@ -618,7 +618,7 @@ test("sale repository persists each initial payment method as an individual ledg
     initialPayment: null,
     initialPayments: [
       { id: "cash-transfer-sale-initial-payment-1", amountMinor: 30000, method: "cash", paymentKind: "initial", paidAt: "2026-11-28" },
-      { id: "cash-transfer-sale-initial-payment-2", amountMinor: 45000, method: "transfer", paymentKind: "initial", paidAt: "2026-11-28" },
+      { id: "cash-transfer-sale-initial-payment-2", amountMinor: 45000, method: "transfer", paymentKind: "initial", bankAccountId: "bank-account-test", paidAt: "2026-11-28" },
     ],
   });
   assert.equal(result.id, "cash-transfer-sale");
