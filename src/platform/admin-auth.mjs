@@ -175,14 +175,6 @@ export async function resolveAdminSession(database, request, now = new Date()) {
     ? row.last_seen_at.getTime()
     : Date.parse(String(row.last_seen_at ?? ""));
   if (!Number.isFinite(lastSeenAt) || now.getTime() - lastSeenAt >= SESSION_TTL_SECONDS * 1000) return null;
-  const expiresAt = new Date(now.getTime() + SESSION_TTL_SECONDS * 1000).toISOString();
-  const refreshed = await database.prepare(`
-    UPDATE auth_sessions
-    SET expires_at = ?, last_seen_at = ?
-    WHERE token_hash = ? AND last_seen_at > ?
-      AND (expires_at IS NULL OR expires_at > ?)
-  `).bind(expiresAt, now.toISOString(), tokenHash, idleCutoff, now.toISOString()).run();
-  if (Number(refreshed?.meta?.changes ?? 0) !== 1) return null;
   const isOwner = Number(row.is_owner) === 1;
   const permissions = isOwner ? ["*"] : parseSessionPermissions(row.permissions_json);
   return {
@@ -210,6 +202,18 @@ export async function updateAdminSessionPersistence(database, tokenHash, remembe
     "UPDATE auth_sessions SET expires_at = ?, last_seen_at = ? WHERE token_hash = ?",
   ).bind(expiresAt, now.toISOString(), tokenHash).run();
   return Number(result?.meta?.changes ?? 0) > 0;
+}
+
+export async function touchAdminSession(database, tokenHash, now = new Date()) {
+  const cutoff = new Date(now.getTime() - SESSION_TTL_SECONDS * 1000).toISOString();
+  const expiresAt = new Date(now.getTime() + SESSION_TTL_SECONDS * 1000).toISOString();
+  const result = await database.prepare(`
+    UPDATE auth_sessions
+    SET last_seen_at = ?, expires_at = ?
+    WHERE token_hash = ? AND last_seen_at > ?
+      AND (expires_at IS NULL OR expires_at > ?)
+  `).bind(now.toISOString(), expiresAt, tokenHash, cutoff, now.toISOString()).run();
+  return Number(result?.meta?.changes ?? 0) === 1;
 }
 
 export async function revokeAdminSession(database, request) {
