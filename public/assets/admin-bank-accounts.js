@@ -219,7 +219,8 @@ function initializeForms() {
 
   $("#bank-account-create-form")?.addEventListener("submit", async event => {
     event.preventDefault();
-    const button = event.currentTarget.querySelector('button[type="submit"]');
+    const form = event.currentTarget;
+    const button = form.querySelector('button[type="submit"]');
     button.disabled = true;
     try {
       const body = {
@@ -230,10 +231,14 @@ function initializeForms() {
         openingBalance: Number($("#bank-account-opening").value || 0),
       };
       await api("/api/admin/bank-accounts", { method: "POST", body: JSON.stringify(body) });
-      event.currentTarget.reset();
+      form.reset();
       $("#bank-account-opening").value = "0";
       notify("#bank-account-create-message", "Cuenta bancaria registrada.");
-      await loadAccounts({ force: true });
+      try {
+        await loadAccounts({ force: true });
+      } catch {
+        notify("#bank-account-create-message", "Cuenta registrada, pero no se pudo actualizar la lista. Usá Actualizar para verificarla.", true);
+      }
     } catch (error) {
       notify("#bank-account-create-message", error.message, true);
     } finally {
