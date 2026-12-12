@@ -138,6 +138,15 @@ test("hero carousel preserves selected products and exposes only its enabled pub
   });
 });
 
+
+test("an enabled hero with no selected products stays disabled publicly and falls back to static content", () => {
+  const result = resolvePublicStorefrontSettings({
+    heroCarouselEnabled: true,
+    heroProductIds: [],
+  });
+  assert.deepEqual(result.heroCarousel, { enabled: false, productIds: [] });
+});
+
 test("hero carousel validates its toggle, maximum size, unique safe product IDs", () => {
   assert.throws(() => normalizeStorefrontSettings({ heroCarouselEnabled: "yes" }), /verdadero o falso/u);
   assert.throws(() => normalizeStorefrontSettings({ heroProductIds: "perfume-1" }), /lista/u);
