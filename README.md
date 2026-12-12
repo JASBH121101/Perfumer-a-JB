@@ -10,7 +10,7 @@
 
 ## Estado general del rediseño
 
-**Estado global: EN CURSO. Fase 1 completada, fusionada, desplegada y certificada post-merge el 2026-12-12. Fase 2 (Hero principal de 3 diapositivas) en auditoría y diseño.**
+**Estado global: EN CURSO. Fase 1 completada, fusionada, desplegada y certificada post-merge el 2026-12-12. Fase 2 (carrusel principal administrable) con alcance funcional aprobado; implementación pendiente.**
 
 | Fase | Estado | Alcance / evidencia |
 |---|---|---|
@@ -36,6 +36,13 @@
 **Estado de release:** PR fusionado; QA post-merge y Product Image Framing aprobados. Cloudflare Pages confirmó deployment de producción SUCCESS para el merge commit `0140dca` y para el commit de seguimiento documental `26e63e9`; ambos incluyen el HTML y el CSS de Fase 1. La comprobación HTTP directa no fue accesible desde este entorno; la verificación de release se basa en el estado de Pages y el inventario de archivos del deployment.
 
 
+
+### Registro de avance — Fase 2 / 2026-12-12
+
+- Decisión funcional confirmada por el usuario: utilizar las fotografías de productos ya integradas; permitir añadir/quitar productos del carrusel desde Administración y activar/desactivar el carrusel desde Ajustes.
+- Alcance actualizado en `docs/MAISON-JB-LUXURY-HYBRID-PHASE2-HERO.md`, rama `feature/maison-jb-luxury-hybrid-phase2-hero-20261212`, commit `e877141806465bae0d3a0aff5173b0479fb70f3c`.
+- La configuración se integrará con el mecanismo existente `storefront-settings` / `business_settings`; sin tabla nueva, migración, duplicación de fotos, cambios de stock/precio ni eliminación de productos.
+- Pendiente: implementación real de normalización y API pública, controles del Admin, carrusel responsive, pruebas unitarias/e2e y JB Expert QA. Ninguna funcionalidad de Fase 2 está publicada todavía.
 
 ### Registro de QA — 2026-12-12
 
