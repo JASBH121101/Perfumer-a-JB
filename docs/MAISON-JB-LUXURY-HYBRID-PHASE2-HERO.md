@@ -133,6 +133,18 @@ La revisión posterior de la rama confirma:
 - `tests/public-storefront-experience.test.mjs`: mantiene contratos para carrusel, selección de productos, fallback de imágenes y el aviso del Admin sobre los límites del recorte.
 - Estos casos se añadieron a la rama; no se debe declarar éxito hasta que la suite y los workflows de CI terminen.
 
+
+## Evidencia de CI — 2026-12-12
+
+Commit probado: `589334cfd9409d898bc87e7e64e4fa42f88228ed`.
+
+- JB Expert QA #4284: contratos/migraciones, bundle Worker sin deploy y auditoría del motor pasaron; comparación Chromium, GET público y geometría del hero también pasaron.
+- Las auditorías responsive del storefront y Admin simulado, matriz de ocho módulos, navegación fija, PWA offline y configuración sintética pasaron.
+- Product Image Framing #1499: SUCCESS.
+- API smoke test #2091: SUCCESS.
+- En la última consulta el workflow #4284 seguía activo en la auditoría funcional móvil del Admin; no se debe declarar certificación final hasta que termine y cierre todos sus pasos restantes.
+- PR #304 sigue en Draft. No merge, deploy, migración ni escritura de datos productivos.
+
 ## 6. Accesibilidad y QA de aceptación
 
 - Una sola estructura de encabezado principal coherente; no repetir H1 en diapositivas ocultas.
