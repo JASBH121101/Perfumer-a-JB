@@ -402,6 +402,7 @@ function removeImageItem(id){
   item.cancelRequested=true;
   try{item.xhr?.abort();}catch{}
   if(item.previewUrl)URL.revokeObjectURL(item.previewUrl);
+  if(item.transparentPreviewUrl)URL.revokeObjectURL(item.transparentPreviewUrl);
   deleteNewSessionImage(item);
   renderImagePreview();
 }
@@ -463,6 +464,8 @@ function pumpImageUploadQueue(){
   updateImageUploadSummary();
 }
 async function uploadAllProductImages(){
+  const preparing=editingImages.filter(item=>item.kind==="new"&&item.preparationPromise).map(item=>item.preparationPromise);
+  if(preparing.length)await Promise.all(preparing);
   const pending=editingImages.filter(item=>item.kind==="new"&&item.file);
   if(pending.length)await Promise.all(pending.map(item=>enqueueImageUpload(item,{retry:true})));
   const failed=editingImages.filter(item=>item.kind==="new"&&item.file);
@@ -476,6 +479,7 @@ async function discardNewProductImages(){
     item.cancelRequested=true;
     try{item.xhr?.abort();}catch{}
     if(item.previewUrl)URL.revokeObjectURL(item.previewUrl);
+    if(item.transparentPreviewUrl)URL.revokeObjectURL(item.transparentPreviewUrl);
     deleteNewSessionImage(item);
   }
   for(const job of imageUploadQueue.splice(0)){
@@ -507,10 +511,9 @@ async function prepareNewProductImage(item) {
     item.backgroundRemovalNote = "No se pudo analizar el fondo · se conserva la imagen";
   } finally {
     if (editingImages.includes(item)) {
-      item.uploadState = "queued";
-      item.uploadStage = "queued";
+      item.uploadState = "ready";
+      item.uploadStage = "ready";
       renderImagePreview();
-      void enqueueImageUpload(item);
     }
   }
 }
@@ -536,7 +539,7 @@ function handleProductImageSelection(files){
   }));
   editingImages.push(...added);
   renderImagePreview();
-  added.forEach(item=>void prepareNewProductImage(item));
+  added.forEach(item=>{item.preparationPromise=prepareNewProductImage(item);});
 }
 
 async function verifySession() {
