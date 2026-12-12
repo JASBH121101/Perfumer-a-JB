@@ -16,7 +16,7 @@
 |---|---|---|
 | Identidad cromática Dark Luxury | INCLUIDA EN PRODUCCIÓN | La paleta aprobada ya está en `public/assets/maison-jb-dark-luxury.css` en `main`. |
 | 1 — Cabecera y navegación | COMPLETADA · FUSIONADA · PUBLICADA · QA POST-MERGE SUCCESS | PR [#301](https://github.com/JASBH121101/Perfumer-a-JB/pull/301), merge squash `0140dca9845af9adcb162d0ede633210bccd261f`. Pages deployment inicial `55f44d76` y deployment documental de seguimiento `1fab8760` SUCCESS; el estado del último commit documental se valida en Cloudflare Pages. JB Expert QA post-merge #4269 y Product Image Framing #1484 SUCCESS. |
-| 2 — Hero, carrusel administrable y tratamiento de fotografías | IMPLEMENTADA · PRE-MERGE QA SUCCESS · LISTA PARA REVISIÓN | PR [#303](https://github.com/JASBH121101/Perfumer-a-JB/pull/303), rama `feature/maison-jb-luxury-hybrid-phase2-hero-rebased-20261212`. JB Expert QA #4276 (1088 tests pass), Product Image Framing #1491 y API smoke #2083 SUCCESS. Sin merge ni deploy. |
+| 2 — Hero, carrusel administrable y tratamiento de fotografías | IMPLEMENTADA · PRE-MERGE QA SUCCESS · LISTA PARA REVISIÓN | PR [#303](https://github.com/JASBH121101/Perfumer-a-JB/pull/303), rama `feature/maison-jb-luxury-hybrid-phase2-hero-rebased-20261212`. JB Expert QA #4277 (1088 tests pass), Product Image Framing #1492 y API smoke #2084 SUCCESS. Sin merge ni deploy. |
 | 3 — Selección destacada | PENDIENTE | No iniciada. |
 | 4 — Familias olfativas | PENDIENTE | No iniciada. |
 | 5 — Catálogo principal | PENDIENTE | No iniciar el rediseño hasta cerrar las fases anteriores; registrar aquí la deuda visual/accesible del catálogo existente. |
@@ -151,15 +151,15 @@ Estos hallazgos también estaban presentes en las auditorías anteriores del cat
 **PR:** [#303](https://github.com/JASBH121101/Perfumer-a-JB/pull/303) — Draft convertido a Ready for Review tras certificar.
 **Rama:** `feature/maison-jb-luxury-hybrid-phase2-hero-rebased-20261212`  
 **Base:** `d950d6a05c9661ddbe968933f9e558a3fc218741`; 31 commits ahead y cero commits behind al verificar la última comparación.
-**HEAD con QA aprobado:** `b9877b6843879e8b6ecfbc0a33dc1d38852a9c42`.
+**HEAD final con QA aprobado:** `1ed1be6ffbf83c470df50202c2544d5dc87b23a6` (incluye únicamente dos commits documentales posteriores al código funcional validado en `b9877b6`).
 **Especificación:** `docs/MAISON-JB-LUXURY-HYBRID-PHASE2-HERO.md`.
 
 ### Evidencia de certificación pre-merge
-- JB Expert QA [run 49031835092 / #4276](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49031835092): **SUCCESS**. Suite Node: **1088 passed, 0 failed, 0 skipped**. Bundle del Worker, Chromium, comparación de rendimiento/accesibilidad, lectura pública (GET), centrado del hero, responsive catálogo/Admin, matriz de ocho módulos, navegación fija, PWA, configuración sintética, auditorías funcionales, pedido WhatsApp/PDF, preview local responsive/accesibilidad y PDF A4 aprobaron.
+- JB Expert QA [run 49032794490 / #4277](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49032794490): **SUCCESS**. Suite Node: **1088 passed, 0 failed, 0 skipped**. Bundle del Worker, Chromium, comparación de rendimiento/accesibilidad, lectura pública (GET), centrado del hero, responsive catálogo/Admin, matriz de ocho módulos, navegación fija, PWA, configuración sintética, auditorías funcionales, pedido WhatsApp/PDF, preview local responsive/accesibilidad y PDF A4 aprobaron.
 - Se omitió el paso 32 de auditoría adicional responsive/accesibilidad por condición del workflow; el paso 30 de auditoría responsive/accesibilidad sobre preview local sí terminó SUCCESS. Galería visual completa (paso 36) omitida por ser bajo demanda.
-- Product Image Framing [run 49031835081 / #1491](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49031835081): **SUCCESS**.
-- Production API smoke [run 49031835076 / #2083](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49031835076): **SUCCESS**, solo GET/CORS/Access; sin escrituras comerciales.
-- Artefactos JB Expert QA: [reportes compactos](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49031835092/artifacts/16641766455) y [evidencia PDF A4](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49031835092/artifacts/16641766444).
+- Product Image Framing [run 49032794475 / #1492](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49032794475): **SUCCESS**.
+- Production API smoke [run 49032794488 / #2084](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49032794488): **SUCCESS**, solo GET/CORS/Access; sin escrituras comerciales.
+- Artefactos JB Expert QA: [reportes compactos](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49032794490/artifacts/16641094692) y [evidencia PDF A4](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49032794490/artifacts/16642315546).
 
 ### Alcance entregado en la rama
 - Carrusel de hasta 8 productos publicados, selección desde Administración y activación/desactivación desde Ajustes, conservando orden/selección.
