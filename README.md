@@ -30,6 +30,19 @@
 **Product Image Framing:** [run 49022678372](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49022678372) — SUCCESS.  
 **Estado de release:** PR abierto y no fusionado. No existe URL de Cloudflare Preview porque los previews de Pages están deshabilitados. No desplegado en producción.
 
+
+
+### Registro de QA — 2026-12-12
+
+- JB Expert QA [run 49019362953](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49019362953), HEAD `0ae96df9ed2ecf57f601b866dea64a53fddf1cb2`: **FAILURE**. El job estático/visual falló en el paso «Ejecutar auditoría responsive y accesibilidad»; la auditoría principal del proyecto y la auditoría independiente de dependencias pasaron.
+- Informe `browser-audit.json`: 6 viewports (móvil, tablet, escritorio en claro/oscuro), 4 aprobados y 2 fallidos. Los dos fallos son móvil claro y móvil oscuro, con el mismo patrón. No hubo solicitudes bloqueadas ni errores de red/JavaScript en el reporte.
+- Hallazgos móviles: solapamiento del botón «Mi cuenta» con «Mi pedido»; objetivo táctil pequeño en búsqueda; textos de 7–11 px por debajo del umbral configurado; contraste insuficiente en el buscador y límite del filtro de categoría; dos errores axe relativos a atributos ARIA de `.catalog-filter-groups` y al nombre accesible de `.maison-header-brand`.
+- La comparación de rendimiento no detectó una regresión material en el Admin; el tiempo medido del storefront subió ligeramente en la preview (móvil 80,1 → 86,5 ms; escritorio 79,2 → 92,8 ms). Revisar después de corregir UI; no tratar estos valores como medición de producción.
+- El informe detectó además `--paper:#F6F2E9` en el scope `:root` heredado, aunque el `body` aplica `--paper:#111114`. El marfil sigue excluido como decisión de diseño; retirar el token heredado para evitar ambigüedad y regresiones.
+- Product Image Framing [run 49019362912](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49019362912): SUCCESS. La auditoría de centrado del hero también pasó 5/5 viewports.
+- Artifact de evidencia: [perfumeria-jb-qa-reports](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49019362953/artifacts/16636306206).
+- **Siguiente acción:** corregir el solapamiento móvil y los hallazgos de accesibilidad/contraste/legibilidad en la misma rama; volver a ejecutar JB Expert QA antes de considerar certificada la Fase 1.
+
 ## Paleta oficial — no modificar
 
 Los seis colores siguientes ya están definidos en la capa CSS Dark Luxury que utiliza producción:
