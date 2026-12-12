@@ -158,7 +158,7 @@ La auditoría del flujo existente encontró `public/assets/product-image-optimiz
 
 ## 9. Certificación pre-merge y estado final — 2026-12-12
 
-**HEAD final:** `1ed1be6ffbf83c470df50202c2544d5dc87b23a6` (los cambios documentales finales no alteraron el código funcional probado en `b9877b6843879e8b6ecfbc0a33dc1d38852a9c42`).
+**HEAD certificado por CI:** `1ed1be6ffbf83c470df50202c2544d5dc87b23a6`. **HEAD actual de la rama:** `a93a311e2667b62f6fc7678c6128e8dba8bd83d7` (un commit posterior solo actualiza el README; no cambia el código probado). El código funcional es idéntico al probado en `b9877b6843879e8b6ecfbc0a33dc1d38852a9c42`.
 
 - JB Expert QA [run #4277](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49032794490): **SUCCESS**. Suite: 1088 pass, 0 fail, 0 skipped; ambos jobs finalizaron correctamente. Chromium, medición de rendimiento/accesibilidad, consulta pública GET, centrado del hero, responsive catálogo y Admin, matriz de módulos, navegación fija, PWA, configuración sintética, auditorías funcionales, preview local responsive/accesibilidad y PDF A4 pasaron.
 - Pasos omitidos por condición del workflow: #32 (auditoría responsive/accesibilidad adicional, ya cubierta por el paso #30 que pasó) y #36 (galería visual completa bajo demanda).
