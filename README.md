@@ -10,13 +10,13 @@
 
 ## Estado general del rediseño
 
-**Estado global: EN CURSO. La Fase 1 fue fusionada y desplegada en producción el 2026-12-12; JB Expert QA post-merge #4269 está en curso para completar la certificación del release.**
+**Estado global: EN CURSO. Fase 1 completada, fusionada, desplegada y certificada post-merge el 2026-12-12. Fase 2 (Hero principal de 3 diapositivas) en auditoría y diseño.**
 
 | Fase | Estado | Alcance / evidencia |
 |---|---|---|
 | Identidad cromática Dark Luxury | INCLUIDA EN PRODUCCIÓN | La paleta aprobada ya está en `public/assets/maison-jb-dark-luxury.css` en `main`. |
-| 1 — Cabecera y navegación | FUSIONADA · PAGES DEPLOY SUCCESS · QA POST-MERGE EN CURSO | PR [#301](https://github.com/JASBH121101/Perfumer-a-JB/pull/301), merge squash `0140dca9845af9adcb162d0ede633210bccd261f`. Cloudflare Pages deployment `55f44d76-8b7a-4476-b667-a2f3a3912852` terminó SUCCESS en producción para el commit exacto de `main`; la distribución incluye `index.html` y `maison-jb-luxury-hybrid-phase1.css`. Pendiente finalizar JB Expert QA post-merge #4269. |
-| 2 — Hero principal (3 diapositivas) | PENDIENTE | Iniciar después de integrar y verificar la Fase 1. |
+| 1 — Cabecera y navegación | COMPLETADA · FUSIONADA · PUBLICADA · QA POST-MERGE SUCCESS | PR [#301](https://github.com/JASBH121101/Perfumer-a-JB/pull/301), merge squash `0140dca9845af9adcb162d0ede633210bccd261f`. Pages deployment inicial `55f44d76` y deployment documental más reciente `1fab8760` SUCCESS. JB Expert QA post-merge #4269 y Product Image Framing #1484 SUCCESS. |
+| 2 — Hero principal (3 diapositivas) | AUDITORÍA Y DISEÑO EN CURSO | Hero actual auditado: una sola imagen SVG del logotipo maestro dentro de `.hero.hero-image.hero-brand`; falta definir artwork editorial original para las tres diapositivas antes de implementar. |
 | 3 — Selección destacada | PENDIENTE | No iniciada. |
 | 4 — Familias olfativas | PENDIENTE | No iniciada. |
 | 5 — Catálogo principal | PENDIENTE | No iniciar el rediseño hasta cerrar las fases anteriores; registrar aquí la deuda visual/accesible del catálogo existente. |
@@ -32,8 +32,8 @@
 **JB Expert QA pre-merge:** [run 49023718661](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49023718661) — SUCCESS; ambos jobs aprobados, 37 pasos SUCCESS, cero fallos y dos pasos opcionales SKIPPED por condición.  
 **Product Image Framing pre-merge:** [run 49023718735](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49023718735) — SUCCESS.  
 **Cloudflare Pages:** deployment de producción [`55f44d76`](https://55f44d76.perfumeria-jb.pages.dev), ID `55f44d76-8b7a-4476-b667-a2f3a3912852`, commit `0140dca9845af9adcb162d0ede633210bccd261f`, etapa `deploy: success`. La distribución confirma la presencia de `/index.html` y `/assets/maison-jb-luxury-hybrid-phase1.css`.  
-**QA post-merge:** [run 49026956123](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49026956123) — en curso; Product Image Framing [run 49026956112](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49026956112) — SUCCESS.  
-**Estado de release:** PR fusionado y Pages deployment concluido. La comprobación HTTP directa de la URL pública no pudo realizarse desde este entorno por un fallo de resolución DNS; el estado del deployment y sus archivos fue confirmado desde la API de Cloudflare.
+**QA post-merge:** [run 49026956123](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49026956123) — SUCCESS; ambos jobs aprobados, 37 pasos SUCCESS, cero fallos y dos pasos opcionales SKIPPED por condición (auditoría adicional de preview local y galería completa bajo demanda). **Product Image Framing post-merge:** [run 49026956112](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49026956112) — SUCCESS.  
+**Estado de release:** PR fusionado; QA post-merge y Product Image Framing aprobados. Cloudflare Pages confirmó deployment de producción SUCCESS para el merge commit `0140dca` y para el commit de seguimiento documental `26e63e9`; ambos incluyen el HTML y el CSS de Fase 1. La comprobación HTTP directa no fue accesible desde este entorno; la verificación de release se basa en el estado de Pages y el inventario de archivos del deployment.
 
 
 
@@ -83,7 +83,7 @@ Los seis colores siguientes ya están definidos en la capa CSS Dark Luxury que u
 
 ## Fase 1 — cabecera y navegación
 
-**Estado:** FUSIONADA EN `main` Y DESPLEGADA EN CLOUDFLARE PAGES. QA pre-merge aprobado; QA post-merge #4269 en curso al actualizar este checkpoint.  
+**Estado:** COMPLETADA, FUSIONADA EN `main`, DESPLEGADA EN CLOUDFLARE PAGES Y CERTIFICADA POST-MERGE.  
 **PR:** [#301](https://github.com/JASBH121101/Perfumer-a-JB/pull/301)  
 **Rama:** `feature/maison-jb-luxury-hybrid-phase1-20261212`  
 **Commit funcional auditado:** `ae4870220ba77a5339faf468432e50ab8eba089c`  
@@ -124,13 +124,15 @@ La auditoría global sigue registrando observaciones en controles existentes fue
 
 Estos hallazgos también estaban presentes en las auditorías anteriores del catálogo y deben corregirse al trabajar la Fase 5; no atribuirlos a la nueva cabecera.
 
-### Pendiente de la Fase 1
+### Cierre de la Fase 1
 
-- [x] Aprobación expresa recibida y PR #301 fusionado en `main`.
-- [x] Cloudflare Pages deployment de producción `55f44d76` completado con SUCCESS; el artefacto incluye el HTML y el CSS de Fase 1.
-- [ ] Completar JB Expert QA post-merge #4269 y revisar el resultado final antes de iniciar la Fase 2.
+- [x] PR #301 fusionado en `main` mediante squash; merge commit `0140dca9845af9adcb162d0ede633210bccd261f`.
+- [x] Cloudflare Pages deployment de producción `55f44d76` completado; el deployment documental posterior `1fab8760` también terminó con `deploy: success`.
+- [x] JB Expert QA post-merge #4269: ambos jobs SUCCESS, 37 pasos aprobados y cero fallos; dos pasos omitidos por condiciones documentadas del workflow.
+- [x] Product Image Framing post-merge #1484: SUCCESS.
+- [x] La distribución de Pages contiene `/index.html` y `/assets/maison-jb-luxury-hybrid-phase1.css`.
 
-**Nota de estado:** la Fase 1 ya está integrada en `main` y Pages confirmó su despliegue. La certificación post-merge sigue abierta hasta que JB Expert QA #4269 finalice; no confundir deployment exitoso con QA post-release completo.
+**Resultado:** Fase 1 cerrada. La Fase 2 puede comenzar en una rama independiente; sin cambios funcionales hasta cerrar el diseño y el plan de recursos visuales.
 
 ## Protocolo para futuros chats
 
