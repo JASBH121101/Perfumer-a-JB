@@ -82,7 +82,7 @@ BEGIN
   IF account_currency <> NEW.currency_code THEN
     RAISE EXCEPTION 'La moneda del movimiento no coincide con la cuenta bancaria';
   END IF;
-  IF account_active <> 1 AND NEW.transaction_type NOT IN ('sale_payment', 'supplier_payment', 'operating_expense') THEN
+  IF account_active <> 1 THEN
     RAISE EXCEPTION 'La cuenta bancaria está inactiva';
   END IF;
   RETURN NEW;
