@@ -1703,7 +1703,7 @@ export async function handleRequest(request, env, { clock } = {}) {
     if (!updated) throw new HttpError(401, "authentication_required", "La sesión de administrador ya no está activa.");
     const token = readSessionCookie(request);
     return json({ success: true, rememberMe: body.rememberMe }, 200, {
-      "Set-Cookie": sessionCookie(token, body.rememberMe ? null : SESSION_TTL_SECONDS),
+      "Set-Cookie": sessionCookie(token, SESSION_TTL_SECONDS),
     });
   }
   if (url.pathname === "/api/auth/logout" && request.method === "POST") {
