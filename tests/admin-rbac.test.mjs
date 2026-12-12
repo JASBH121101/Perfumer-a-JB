@@ -244,3 +244,32 @@ test("sales staff can read safe bank account options without finance access", ()
   assert.equal(canAccessAdminRoute(salesSession, "/api/admin/bank-accounts/options", "GET"), true);
   assert.equal(canAccessAdminRoute(salesSession, "/api/admin/bank-accounts", "GET"), false);
 });
+test("unmapped Admin routes fail closed while known shared and restricted routes retain explicit access", () => {
+  const manager = { user: { isOwner: false, permissions: permissionsForRole("manager") } };
+  const warehouse = { user: { isOwner: false, permissions: permissionsForRole("warehouse") } };
+  const sales = { user: { isOwner: false, permissions: permissionsForRole("sales") } };
+  const owner = { user: { isOwner: true, permissions: ["*"] } };
+
+  assert.equal(permissionForAdminRoute("/api/admin/bootstrap-data", "GET"), "admin.access");
+  assert.equal(canAccessAdminRoute(warehouse, "/api/admin/bootstrap-data", "GET"), true);
+  assert.equal(permissionForAdminRoute("/api/admin/reviews", "GET"), "orders.read");
+  assert.equal(permissionForAdminRoute("/api/admin/reviews/review-1", "PATCH"), "orders.write");
+  assert.equal(canAccessAdminRoute(sales, "/api/admin/reviews", "GET"), true);
+  assert.equal(canAccessAdminRoute(warehouse, "/api/admin/reviews", "GET"), false);
+  assert.equal(permissionForAdminRoute("/api/admin/security/audit", "GET"), "admin.access");
+  assert.equal(permissionForAdminRoute("/api/admin/future-sensitive-feature", "GET"), "admin.unknown");
+  assert.equal(canAccessAdminRoute(manager, "/api/admin/future-sensitive-feature", "GET"), false);
+  assert.equal(canAccessAdminRoute(warehouse, "/api/admin/future-sensitive-feature", "POST"), false);
+  assert.equal(canAccessAdminRoute(owner, "/api/admin/future-sensitive-feature", "GET"), true);
+});
+
+test("migration 0040 aligns the persisted manager role with the TypeScript finance matrix", async () => {
+  const migration = await readFile(new URL("../migrations/0040_manager_finance_permissions.sql", import.meta.url), "utf8");
+  assert.match(migration, /UPDATE admin_roles/u);
+  assert.match(migration, /role_key = 'manager'/u);
+  assert.match(migration, /finance\.read/u);
+  assert.match(migration, /finance\.write/u);
+  assert.match(migration, /jsonb_array_elements_text/u);
+  assert.match(migration, /SELECT DISTINCT/u);
+  assert.doesNotMatch(migration, /UPDATE admin_user_roles|DELETE FROM admin_roles/u);
+});
