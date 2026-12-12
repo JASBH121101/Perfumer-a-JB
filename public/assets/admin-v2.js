@@ -31,6 +31,17 @@ async function frameAdminProductImage(image, frameElement, { timeoutMs = 0 } = {
   }
 }
 let productImageOptimizerPromise = null;
+let productImageBackgroundRemovalPromise = null;
+async function removeProductBackground(file) {
+  if (!productImageBackgroundRemovalPromise) {
+    productImageBackgroundRemovalPromise = import("./product-image-background-removal.js").catch(error => {
+      productImageBackgroundRemovalPromise = null;
+      throw error;
+    });
+  }
+  const { removeProductImageBackground } = await productImageBackgroundRemovalPromise;
+  return removeProductImageBackground(file);
+}
 async function optimizeProductImageFile(file) {
   if (!productImageOptimizerPromise) {
     productImageOptimizerPromise = import("./product-image-optimizer.js").catch(error => {
@@ -223,15 +234,20 @@ function formatFileSize(bytes) {
 async function uploadPhoto(file,index,total,{onProgress,onStage,item}={}) {
   if (API_NOT_CONFIGURED) throw new Error(API_SETUP_MESSAGE);
   onStage?.("processing");
-  const optimized=await optimizeProductImageFile(file);
+  const optimized=item.optimizedFile || await optimizeProductImageFile(file);
+  item.optimizedFile=optimized;
   const saving=optimized.sourceSize>0
     ? Math.max(0,Math.round((1-optimized.outputSize/optimized.sourceSize)*100))
     : 0;
   item.optimizationNote=optimized.optimized
-    ? formatFileSize(optimized.sourceSize)+" → "+formatFileSize(optimized.outputSize)+" · WebP 90 % · "+optimized.width+"×"+optimized.height+" px · "+saving+" % menos"
-    : "Original conservado · "+formatFileSize(file.size)+(optimized.reason==="already-optimized"?" · ya optimizada":" · no se degradó");
+    ? "Optimizada WebP · "+saving+" % menos"
+    : "Se conserva la calidad de carga";
   const form = new FormData();
   form.append("file", optimized.file, optimized.file.name);
+  if(optimized.file!==file)form.append("original", file, file.name);
+  if(item.useTransparentBackground&&item.transparentFile){
+    form.append("transparent", item.transparentFile, item.transparentFile.name);
+  }
   const endpoint = new URL("admin/photos", API_ROOT);
   const token = readAdminSessionToken();
   onStage?.("uploading");
@@ -264,7 +280,7 @@ async function uploadPhoto(file,index,total,{onProgress,onStage,item}={}) {
 }
 function imageItemSource(item){
   if(item.kind==="new")return item.previewUrl||"";
-  const path=String(typeof item==="string"?item:(item.image?.path||item.path)||"");
+  const path=String(typeof item==="string"?item:(item.image?.transparentPath||item.image?.path||item.path)||"");
   if(!path)return "";
   try{return new URL(path,API_ROOT.origin).href;}catch{return "";}
 }
@@ -277,7 +293,7 @@ function updateImageItemProgress(item){
   const bar=card.querySelector("[data-upload-bar]");
   if(fill)fill.style.width=progress+"%";
   if(bar){bar.setAttribute("aria-valuenow",String(progress));bar.setAttribute("aria-valuetext",item.uploadStage==="processing"?"Optimizando":progress+"%");}
-  if(label)label.textContent=item.uploadState==="queued"?"En cola":item.uploadStage==="processing"?"Optimizando imagen…":item.uploadState==="failed"?"Error · reintentar":item.uploadState==="done"?"100 % · subida":progress+" %";
+  if(label)label.textContent=item.uploadState==="processing-background"?"Analizando fondo…":item.uploadState==="queued"?"En cola":item.uploadStage==="processing"?"Preparando y optimizando…":item.uploadState==="failed"?"Error · reintentar":item.uploadState==="done"?"100 % · subida":progress+" %";
 }
 function updateImageUploadSummary(){
   const status=$("#image-upload-status");
@@ -308,7 +324,8 @@ function renderImagePreview(){
     const visual=document.createElement("div");
     visual.className="product-image-card-visual";
     const image=document.createElement("img");
-    image.src=imageItemSource(item);
+    image.src=item.kind==="new"&&item.transparentPreviewUrl&&(item.previewTransparent||item.useTransparentBackground)
+      ? item.transparentPreviewUrl : imageItemSource(item);
     image.alt="Fotografía "+(index+1)+" del producto";
     image.loading="lazy";
     image.dataset.productImageFrame="";
@@ -317,10 +334,10 @@ function renderImagePreview(){
     badge.className="product-image-cover"+(index===0?" is-active":"");
     badge.textContent=index===0?"PORTADA":String(index+1);
     const caption=document.createElement("figcaption");
-    caption.textContent=(item.name||item.file?.name||item.image?.alt||"Fotografía "+(index+1))+(item.optimizationNote?" · "+item.optimizationNote:"");
+    caption.textContent=(item.name||item.file?.name||item.image?.alt||"Fotografía "+(index+1))+(item.optimizationNote?" · "+item.optimizationNote:"")+(item.backgroundRemovalNote?" · "+item.backgroundRemovalNote:"");
     const progress=document.createElement("div");
     progress.className="product-image-progress";
-    progress.hidden=!["queued","uploading","failed","done"].includes(item.uploadState);
+    progress.hidden=!["processing-background","queued","uploading","failed","done"].includes(item.uploadState);
     const bar=document.createElement("div");
     bar.className="product-image-progress-track";
     bar.dataset.uploadBar="";
@@ -345,6 +362,19 @@ function renderImagePreview(){
       button.dataset.moveImage=String(offset);button.title=offset<0?"Mover antes":"Mover después";
       controls.append(button);
     }
+    if(item.kind==="new"&&item.transparentPreviewUrl){
+      const preview=document.createElement("button");
+      preview.type="button";
+      preview.textContent=item.previewTransparent?"Ver original":"Ver recorte";
+      preview.dataset.previewTransparent="true";
+      preview.setAttribute("aria-pressed",item.previewTransparent?"true":"false");
+      const use=document.createElement("button");
+      use.type="button";
+      use.textContent=item.useTransparentBackground?"Usar original":"Aplicar fondo transparente";
+      use.dataset.useTransparent="true";
+      use.setAttribute("aria-pressed",item.useTransparentBackground?"true":"false");
+      controls.append(preview,use);
+    }
     const remove=document.createElement("button");
     remove.type="button";remove.textContent="Quitar";remove.dataset.removeImage="true";
     controls.append(remove);
@@ -358,7 +388,11 @@ function renderImagePreview(){
 }
 function deleteNewSessionImage(item){
   if(item.uploadedThisSession&&item.image?.key){
-    void api("/api/admin/photos/"+encodeURIComponent(item.image.key),{method:"DELETE"}).catch(()=>null);
+    const params=new URLSearchParams();
+    if(item.image.originalKey)params.set("originalKey",item.image.originalKey);
+    if(item.image.transparentKey)params.set("transparentKey",item.image.transparentKey);
+    const suffix=params.size?"?"+params.toString():"";
+    void api("/api/admin/photos/"+encodeURIComponent(item.image.key)+suffix,{method:"DELETE"}).catch(()=>null);
   }
 }
 function removeImageItem(id){
@@ -368,6 +402,7 @@ function removeImageItem(id){
   item.cancelRequested=true;
   try{item.xhr?.abort();}catch{}
   if(item.previewUrl)URL.revokeObjectURL(item.previewUrl);
+  if(item.transparentPreviewUrl)URL.revokeObjectURL(item.transparentPreviewUrl);
   deleteNewSessionImage(item);
   renderImagePreview();
 }
@@ -404,10 +439,16 @@ function pumpImageUploadQueue(){
       onStage:stage=>{if(editingImages.includes(item)){item.uploadStage=stage;updateImageItemProgress(item);updateImageUploadSummary();}},
       onProgress:percent=>{if(editingImages.includes(item)){item.uploadProgress=percent;updateImageItemProgress(item);}},
     }).then(image=>{
-      if(!editingImages.includes(item)){if(image?.key)void api("/api/admin/photos/"+encodeURIComponent(image.key),{method:"DELETE"}).catch(()=>null);return {ok:false,cancelled:true};}
+      if(!editingImages.includes(item)){if(image?.key){
+        const params=new URLSearchParams();
+        if(image.originalKey)params.set("originalKey",image.originalKey);
+        if(image.transparentKey)params.set("transparentKey",image.transparentKey);
+        void api("/api/admin/photos/"+encodeURIComponent(image.key)+(params.size?"?"+params.toString():""),{method:"DELETE"}).catch(()=>null);
+      }return {ok:false,cancelled:true};}
       item.kind="existing";item.image=image;item.uploadedThisSession=true;item.uploadState="done";item.uploadProgress=100;
       if(item.previewUrl){URL.revokeObjectURL(item.previewUrl);delete item.previewUrl;}
-      delete item.file;delete item.uploadError;
+      if(item.transparentPreviewUrl){URL.revokeObjectURL(item.transparentPreviewUrl);delete item.transparentPreviewUrl;}
+      delete item.file;delete item.optimizedFile;delete item.transparentFile;delete item.uploadError;
       return {ok:true,image};
     }).catch(error=>{
       if(editingImages.includes(item)){item.uploadState="failed";item.uploadStage="failed";item.uploadError=error.message;}
@@ -423,6 +464,8 @@ function pumpImageUploadQueue(){
   updateImageUploadSummary();
 }
 async function uploadAllProductImages(){
+  const preparing=editingImages.filter(item=>item.kind==="new"&&item.preparationPromise).map(item=>item.preparationPromise);
+  if(preparing.length)await Promise.all(preparing);
   const pending=editingImages.filter(item=>item.kind==="new"&&item.file);
   if(pending.length)await Promise.all(pending.map(item=>enqueueImageUpload(item,{retry:true})));
   const failed=editingImages.filter(item=>item.kind==="new"&&item.file);
@@ -436,6 +479,7 @@ async function discardNewProductImages(){
     item.cancelRequested=true;
     try{item.xhr?.abort();}catch{}
     if(item.previewUrl)URL.revokeObjectURL(item.previewUrl);
+    if(item.transparentPreviewUrl)URL.revokeObjectURL(item.transparentPreviewUrl);
     deleteNewSessionImage(item);
   }
   for(const job of imageUploadQueue.splice(0)){
@@ -447,6 +491,33 @@ async function discardNewProductImages(){
   if(imageInput)imageInput.value="";
   renderImagePreview();
 }
+async function prepareNewProductImage(item) {
+  try {
+    const optimized = await optimizeProductImageFile(item.file);
+    item.optimizedFile = optimized;
+    item.optimizationNote = optimized.optimized
+      ? "Optimizada WebP"
+      : "Calidad original conservada";
+    const candidate = await removeProductBackground(optimized.file);
+    if (candidate?.eligible && candidate.file) {
+      item.transparentFile = candidate.file;
+      item.transparentPreviewUrl = URL.createObjectURL(candidate.file);
+      item.backgroundRemovalNote = "Fondo claro detectado · revisá el recorte antes de aplicarlo";
+      item.useTransparentBackground = false;
+    } else {
+      item.backgroundRemovalNote = "Fondo no apto para recorte automático · se conserva la imagen";
+    }
+  } catch {
+    item.backgroundRemovalNote = "No se pudo analizar el fondo · se conserva la imagen";
+  } finally {
+    if (editingImages.includes(item)) {
+      item.uploadState = "ready";
+      item.uploadStage = "ready";
+      renderImagePreview();
+    }
+  }
+}
+
 function handleProductImageSelection(files){
   const selected=[...files];
   if(!selected.length)return;
@@ -464,11 +535,15 @@ function handleProductImageSelection(files){
   }
   const added=selected.map(file=>({
     id:crypto.randomUUID(),kind:"new",file,name:file.name,
-    previewUrl:URL.createObjectURL(file),uploadState:"queued",uploadProgress:0,
+    previewUrl:URL.createObjectURL(file),uploadState:"processing-background",uploadStage:"processing",uploadProgress:0,
   }));
   editingImages.push(...added);
   renderImagePreview();
-  added.forEach(item=>void enqueueImageUpload(item));
+  let preparationQueue=Promise.resolve();
+  added.forEach(item=>{
+    preparationQueue=preparationQueue.then(()=>prepareNewProductImage(item));
+    item.preparationPromise=preparationQueue;
+  });
 }
 
 async function verifySession() {
@@ -504,6 +579,56 @@ function fromDateTimeLocal(value) {
   const date = new Date(value);
   if (!Number.isFinite(date.getTime())) throw new Error("Revisá la fecha y la hora programadas.");
   return date.toISOString();
+}
+function buildStorefrontSettingsPayload(overrides = {}) {
+  const current=data.settings?.storefront||{};
+  const campaignId=$("#storefront-campaign")?.value||current.campaignId||"none";
+  const startsInput=$("#storefront-campaign-start")?.value||"";
+  const endsInput=$("#storefront-campaign-end")?.value||"";
+  const heroProductIds=Array.isArray(overrides.heroProductIds)?overrides.heroProductIds:
+    Array.isArray(current.heroProductIds)?current.heroProductIds:[];
+  return {
+    template:$("#storefront-template")?.value||current.template||"luxury",
+    campaignId,
+    customCampaignName:$("#storefront-custom-campaign-name")?.value.trim()??current.customCampaignName??"",
+    campaignEnabled:campaignId!=="none"&&Boolean($("#storefront-campaign-enabled")?.checked),
+    startsAt:campaignId!=="none"?fromDateTimeLocal(startsInput||toDateTimeLocal(current.startsAt)):null,
+    endsAt:campaignId!=="none"?fromDateTimeLocal(endsInput||toDateTimeLocal(current.endsAt)):null,
+    curatedCollections:Array.isArray(current.curatedCollections)?current.curatedCollections:[],
+    heroCarouselEnabled:typeof overrides.heroCarouselEnabled==="boolean"?overrides.heroCarouselEnabled:Boolean($("#storefront-hero-carousel-enabled")?.checked),
+    heroProductIds,
+  };
+}
+async function saveHeroProductSelection(productId, action) {
+  const current=data.settings?.storefront||{};
+  const ids=Array.isArray(current.heroProductIds)?current.heroProductIds.map(String):[];
+  const id=String(productId||"");
+  const product=data.products?.find(item=>String(item.id)===id);
+  if(!id||!product)return;
+  let next=ids;
+  if(action==="add"){
+    if(ids.includes(id))return;
+    if(!["active","published"].includes(String(product.status||"").toLowerCase())){
+      message("#product-list-summary","Solo se pueden añadir productos publicados al hero.",true);return;
+    }
+    const hasPhoto=Array.isArray(product.images)&&product.images.some(image=>typeof image==="string"?Boolean(image.trim()):Boolean(image?.path||image?.transparentPath));
+    if(!hasPhoto){message("#product-list-summary","Añadí primero una fotografía al producto para incluirlo en el hero.",true);return;}
+    if(ids.length>=8){message("#product-list-summary","El carrusel admite un máximo de 8 productos.",true);return;}
+    next=[...ids,id];
+  }else if(action==="remove"){
+    next=ids.filter(item=>item!==id);
+  }else return;
+  const button=$("#products-table [data-hero-carousel][data-product-id='"+CSS.escape(id)+"']");
+  if(button)button.disabled=true;
+  try{
+    const payload=buildStorefrontSettingsPayload({heroProductIds:next});
+    await api("/api/admin/storefront-settings",{method:"PUT",body:JSON.stringify(payload)});
+    await refresh();
+    message("#product-list-summary",action==="add"?"Perfume añadido al carrusel principal.":"Perfume retirado del carrusel. La ficha y sus fotografías se conservaron.");
+  }catch(error){
+    message("#product-list-summary",error.message,true);
+    if(button)button.disabled=false;
+  }
 }
 function syncStorefrontCampaignFields() {
   const campaignId = $("#storefront-campaign").value;
@@ -587,10 +712,20 @@ function renderCuratedCollections() {
     list.append(empty);
   }
 }
+function renderHeroCarouselSelection() {
+  const settings=data.settings?.storefront||{};
+  const ids=Array.isArray(settings.heroProductIds)?settings.heroProductIds:[];
+  const names=new Map((data.products||[]).map(product=>[String(product.id),String(product.name||"Producto")]));
+  const summary=$("#hero-carousel-selection-summary");
+  if(summary)summary.textContent=ids.length
+    ? ids.map((id,index)=>(index+1)+". "+(names.get(String(id))||"Producto no disponible")).join(" · ")+" ("+ids.length+"/8)"
+    : "No hay perfumes seleccionados para el carrusel.";
+}
 function renderStorefrontSettings() {
   const settings = data.settings?.storefront || {
     template: "luxury", campaignId: "none", customCampaignName: "",
     campaignEnabled: false, startsAt: null, endsAt: null, curatedCollections: [],
+    heroCarouselEnabled:false, heroProductIds:[],
   };
   $("#storefront-template").value = settings.template || "luxury";
   $("#storefront-campaign").value = settings.campaignId || "none";
@@ -598,7 +733,10 @@ function renderStorefrontSettings() {
   $("#storefront-campaign-enabled").checked = settings.campaignEnabled === true;
   $("#storefront-campaign-start").value = toDateTimeLocal(settings.startsAt);
   $("#storefront-campaign-end").value = toDateTimeLocal(settings.endsAt);
+  const heroToggle=$("#storefront-hero-carousel-enabled");
+  if(heroToggle)heroToggle.checked=settings.heroCarouselEnabled===true;
   renderCuratedCollections();
+  renderHeroCarouselSelection();
   syncStorefrontCampaignFields();
 }
 async function refresh() {
@@ -1453,6 +1591,7 @@ function getVisibleProducts(){
 }
 function renderProducts() {
   const visibleProducts=getVisibleProducts();
+  const heroProductIds=Array.isArray(data.settings?.storefront?.heroProductIds)?data.settings.storefront.heroProductIds.map(String):[];
   const summary=$("#product-list-summary");
   if(summary){
     summary.textContent=data.products.length
@@ -1472,6 +1611,12 @@ function renderProducts() {
     const imageMarkup=photoUrl
       ? '<img class="product-list-thumbnail" data-product-image src="'+escapeHtml(photoUrl)+'" alt="" loading="lazy">'
       : '<span class="product-list-thumbnail is-placeholder" aria-hidden="true">JB</span>';
+    const inHero=heroProductIds.includes(String(product.id));
+    const productPublished=["active","published"].includes(String(product.status||"").toLowerCase());
+    const hasPhoto=Array.isArray(product.images)&&product.images.some(image=>typeof image==="string"?Boolean(image.trim()):Boolean(image?.path||image?.transparentPath));
+    const heroActionDisabled=!inHero&&(!productPublished||!hasPhoto||heroProductIds.length>=8);
+    const heroActionLabel=inHero?"Quitar del hero":"Añadir al hero";
+    const heroAction='<button type="button" data-hero-carousel="'+(inHero?"remove":"add")+'" data-product-id="'+escapeHtml(product.id)+'" '+(heroActionDisabled?"disabled":"")+'>'+heroActionLabel+'</button>';
     return '<tr>'+
       '<td data-label="Producto"><div class="product-list-identity">'+imageMarkup+'<span class="product-list-copy"><strong>'+escapeHtml(product.name)+'</strong>'+
         (product.isFeatured?'<span class="pill-status featured">Destacado</span>':"")+
@@ -1482,7 +1627,7 @@ function renderProducts() {
       '<td data-label="Ganancia / unidad">'+formatMoney(unitProfit,currency)+'</td>'+
       '<td data-label="Margen bruto">'+unitMargin+'</td>'+
       '<td data-label="Estado"><span class="pill-status '+(product.status==="published"?"published":"")+'">'+(product.status==="published"?"Publicado":product.status==="inactive"?"No publicado":"Borrador")+'</span></td>'+
-      '<td data-label="Acciones"><div class="table-actions"><button type="button" data-edit="'+escapeHtml(product.id)+'">Editar</button><button type="button" data-delete="'+escapeHtml(product.id)+'">Eliminar</button></div></td>'+
+      '<td data-label="Acciones"><div class="table-actions">'+heroAction+'<button type="button" data-edit="'+escapeHtml(product.id)+'">Editar</button><button type="button" data-delete="'+escapeHtml(product.id)+'">Eliminar</button></div></td>'+
     '</tr>';
   }).join("") || (data.products.length
     ? '<tr><td colspan="8" class="muted">No hay productos que coincidan con esos filtros.</td></tr>'
@@ -1499,6 +1644,11 @@ function renderProducts() {
   $("#products-table").querySelectorAll("[data-edit]").forEach(button=>button.addEventListener("click",()=>openEditor(data.products.find(item=>item.id===button.dataset.edit))));
   $("#products-table").querySelectorAll("[data-delete]").forEach(button=>button.addEventListener("click",()=>removeProduct(button.dataset.delete)));
 }
+$("#products-table")?.addEventListener("click",event=>{
+  const button=event.target.closest("[data-hero-carousel][data-product-id]");
+  if(!button)return;
+  void saveHeroProductSelection(button.dataset.productId,button.dataset.heroCarousel);
+});
 ["#product-search","#product-stock-filter","#product-status-filter","#product-sort"].forEach(selector=>{
   const control=$(selector);
   if(!control)return;
@@ -3736,7 +3886,15 @@ $("#retry-photo-uploads").addEventListener("click",()=>{
 $("#product-image-gallery").addEventListener("click",event=>{
   const card=event.target.closest("[data-image-item-id]");
   if(!card)return;
-  if(event.target.closest("[data-move-image]"))moveImageItem(card.dataset.imageItemId,Number(event.target.closest("[data-move-image]").dataset.moveImage));
+  const item=editingImages.find(entry=>entry.id===card.dataset.imageItemId);
+  if(event.target.closest("[data-preview-transparent]")&&item?.transparentPreviewUrl){
+    item.previewTransparent=!item.previewTransparent;
+    renderImagePreview();
+  }else if(event.target.closest("[data-use-transparent]")&&item?.transparentFile){
+    item.useTransparentBackground=!item.useTransparentBackground;
+    item.previewTransparent=false;
+    renderImagePreview();
+  }else if(event.target.closest("[data-move-image]"))moveImageItem(card.dataset.imageItemId,Number(event.target.closest("[data-move-image]").dataset.moveImage));
   else if(event.target.closest("[data-remove-image]"))removeImageItem(card.dataset.imageItemId);
 });
 $("#product-form").addEventListener("invalid",event=>{
@@ -3904,15 +4062,7 @@ $("#storefront-form").addEventListener("submit", async event => {
     message("#storefront-settings-message", error.message, true);
     return;
   }
-  const payload = {
-    template: $("#storefront-template").value,
-    campaignId,
-    customCampaignName: $("#storefront-custom-campaign-name").value.trim(),
-    campaignEnabled: campaignId !== "none" && $("#storefront-campaign-enabled").checked,
-    startsAt,
-    endsAt,
-    curatedCollections: data.settings?.storefront?.curatedCollections ?? [],
-  };
+  const payload = buildStorefrontSettingsPayload();
   const button = $("#save-storefront-settings");
   button.disabled = true;
   messageNode.textContent = "Guardando diseño…";
