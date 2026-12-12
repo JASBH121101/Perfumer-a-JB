@@ -67,4 +67,4 @@ END $$;
 CREATE TRIGGER trg_sales_payment_bank_movement AFTER INSERT ON sales_order_payments
 FOR EACH ROW EXECUTE FUNCTION record_bank_payment_movement();
 CREATE TRIGGER trg_purchase_payment_bank_movement AFTER INSERT ON purchase_order_payments
-FOR EACH ROW EXECUTE FUNCTION record_bank_payment_movement();\n
+FOR EACH ROW EXECUTE FUNCTION record_bank_payment_movement();
