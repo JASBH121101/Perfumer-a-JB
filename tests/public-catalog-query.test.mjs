@@ -113,6 +113,32 @@ test("Postgres public catalog applies search, facets, ordering and pagination in
     call.kind === "all" && call.sql.trim() === "SELECT * FROM products"), false);
 });
 
+test("Postgres hero product lookup is bounded to selected published products", async () => {
+  const database = new QueryDatabase();
+  const basePrepare = database.prepare.bind(database);
+  database.prepare = function(sql) {
+    if (sql.includes("p.id, p.sku") && sql.includes("FROM products p") && sql.includes("WHERE p.id IN")) {
+      let values = [];
+      return {
+        bind(...args) { values = args; return this; },
+        async all() {
+          database.calls.push({ kind: "all", sql, values });
+          return { success: true, results: [productRow] };
+        },
+      };
+    }
+    return basePrepare(sql);
+  };
+  const repository = new PostgresCatalogRepository(database);
+  const products = await repository.getPublicProductsByIds(["p-1", "p-2", "p-1"]);
+  assert.equal(products.length, 1);
+  assert.equal(products[0].id, "p-1");
+  const query = database.calls.find(call => call.kind === "all" && call.sql.includes("WHERE p.id IN"));
+  assert.ok(query.sql.includes("p.status IN ('active', 'published')"));
+  assert.ok(query.sql.includes("active_category.is_active = 1"));
+  assert.deepEqual(query.values, ["p-1", "p-2"]);
+});
+
 test("Postgres catalogue search escapes SQL LIKE wildcards as literal text", async () => {
   const database = new QueryDatabase();
   const repository = new PostgresCatalogRepository(database);
@@ -199,6 +225,10 @@ test("application uses bounded repository methods for public list and detail", a
     async listBusinessContacts() { return [{ id: "sales", label: "Ventas", phone: "50588881111", isPrimary: true, showPublic: true }]; },
     async listFieldDefinitions() { return []; },
     async getCatalogSettings() { return { primaryCurrency: "USD", photosEnabled: true, locale: "es" }; },
+    async getPublicProductsByIds(ids) {
+      calls.push({ heroProductIds: ids });
+      return ids.includes("p-1") ? [product] : [];
+    },
     async getPublicCatalogPage(input) {
       calls.push(input);
       return {
@@ -220,6 +250,23 @@ test("application uses bounded repository methods for public list and detail", a
     },
   };
   const application = createCatalogApplication({ repository });
+
+  const heroSettingsRepository = {
+    ...repository,
+    async getCatalogSettings() {
+      return { primaryCurrency: "USD", photosEnabled: true, storefront: {
+        heroCarouselEnabled: true, heroProductIds: ["p-1"],
+      } };
+    },
+    async getPublicProductsByIds(ids) {
+      calls.push({ heroProductIds: ids });
+      return ids.includes("p-1") ? [product] : [];
+    },
+  };
+  const heroApplication = createCatalogApplication({ repository: heroSettingsRepository });
+  const heroCatalog = await heroApplication.getPublicCatalog({ filters: {}, pageSize: 12 });
+  assert.deepEqual(heroCatalog.heroProducts.map(item => item.id), ["p-1"]);
+  assert.ok(calls.some(call => Array.isArray(call.heroProductIds) && call.heroProductIds[0] === "p-1"));
 
   const catalog = await application.getPublicCatalog({
     filters: { q: "Cítrica", category: "perfumes", segment: "classification:inspiracion", productType: "perfumes", page: "2" },
