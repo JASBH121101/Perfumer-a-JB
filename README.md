@@ -40,7 +40,7 @@ Rama: `feature/passkeys-idle-session-security-20261212`.
 
 # CHECKPOINT — BLOQUE 1 MAISON JB DARK LUXURY — 2026-12-11 (UTC)
 
-**Estado:** Implementación terminada en la rama `feat/maison-jb-dark-luxury-block-1-20261211`, PR [#276](https://github.com/JASBH121101/Perfumer-a-JB/pull/276) abierto. Certificación pre-merge aprobada; pendiente merge y publicación de Pages.
+**Estado actualizado:** PR [#276](https://github.com/JASBH121101/Perfumer-a-JB/pull/276) fusionado en `main`, merge commit `ace68e32e099a5ff92667c8812c009e62c543b36`. La identidad visual se incluye en el deployment Pages de producción `d0b7c53b-af97-4909-84d0-63d787ca5d0c`, construido desde `main` en el commit `107c8c4`.
 
 - Capa CSS final `public/assets/maison-jb-dark-luxury.css`, cargada después de las hojas anteriores para imponer una sola identidad Dark Luxury en catálogo y detalle.
 - Paleta permanente: burgundy `#5A0D1C`, gold `#D4AF37`, charcoal `#1E1E1E`, dark plum `#30242A`, night black `#111114` y aged gold `#A8893A`.
@@ -49,7 +49,7 @@ Rama: `feature/passkeys-idle-session-security-20261212`.
 - **JB Expert QA pre-merge:** [run #3975](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48706777063) — SUCCESS; 37 pasos SUCCESS, 2 SKIPPED por condición (paso 32, auditoría adicional ya cubierta en preview local; paso 36, galería visual completa bajo demanda), cero fallos.
 - **Product Image Framing/PDF:** [run #1213](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48706777007) — SUCCESS.
 - Guardrails: no se modifican JS de negocio, pedidos, carrito, inventario, datos, APIs, seguridad, manifest, service worker, ni ciclo de vida PWA. Los Bloques 2 y 3 permanecen fuera de este PR.
-- **Pendiente:** integrar el checkpoint en el commit final del PR, repetir certificación sobre el HEAD actualizado, fusionar y verificar el deployment de producción.
+- **Cierre:** merge completado y sus estilos incluidos en la publicación de producción actual; el bloque ya no está pendiente.
 
 ---
 
