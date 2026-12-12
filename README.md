@@ -15,7 +15,7 @@
 | Fase | Estado | Alcance / evidencia |
 |---|---|---|
 | Identidad cromática Dark Luxury | INCLUIDA EN PRODUCCIÓN | La paleta aprobada ya está en `public/assets/maison-jb-dark-luxury.css` en `main`. |
-| 1 — Cabecera y navegación | COMPLETADA · FUSIONADA · PUBLICADA · QA POST-MERGE SUCCESS | PR [#301](https://github.com/JASBH121101/Perfumer-a-JB/pull/301), merge squash `0140dca9845af9adcb162d0ede633210bccd261f`. Pages deployment inicial `55f44d76` y deployment documental más reciente `1fab8760` SUCCESS. JB Expert QA post-merge #4269 y Product Image Framing #1484 SUCCESS. |
+| 1 — Cabecera y navegación | COMPLETADA · FUSIONADA · PUBLICADA · QA POST-MERGE SUCCESS | PR [#301](https://github.com/JASBH121101/Perfumer-a-JB/pull/301), merge squash `0140dca9845af9adcb162d0ede633210bccd261f`. Pages deployment inicial `55f44d76` y deployment documental de seguimiento `1fab8760` SUCCESS; el estado del último commit documental se valida en Cloudflare Pages. JB Expert QA post-merge #4269 y Product Image Framing #1484 SUCCESS. |
 | 2 — Hero principal (3 diapositivas) | AUDITORÍA Y DISEÑO EN CURSO | Rama [`feature/maison-jb-luxury-hybrid-phase2-hero-20261212`](https://github.com/JASBH121101/Perfumer-a-JB/tree/feature/maison-jb-luxury-hybrid-phase2-hero-20261212); especificación [`docs/MAISON-JB-LUXURY-HYBRID-PHASE2-HERO.md`](https://github.com/JASBH121101/Perfumer-a-JB/blob/feature/maison-jb-luxury-hybrid-phase2-hero-20261212/docs/MAISON-JB-LUXURY-HYBRID-PHASE2-HERO.md). Auditoría del hero estático completada; falta resolver los tres recursos visuales originales para implementar. |
 | 3 — Selección destacada | PENDIENTE | No iniciada. |
 | 4 — Familias olfativas | PENDIENTE | No iniciada. |
