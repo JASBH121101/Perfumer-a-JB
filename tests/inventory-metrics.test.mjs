@@ -73,8 +73,9 @@ test("dashboard KPI groups expose four stable indicators and keep each currency 
     {
       currency: "USD",
       products: 2,
+      unvaluedProducts: [],
       metrics: [
-        { key: "investment", label: "Capital invertido", value: 70, valueType: "money" },
+        { key: "investment", label: "Valor actual del inventario", value: 70, valueType: "money" },
         { key: "units", label: "Unidades en stock", value: 8, valueType: "count" },
         { key: "revenue", label: "Valor al vender todo", value: 175, valueType: "money" },
         { key: "profit", label: "Ganancia bruta potencial", value: 105, valueType: "money" },
@@ -83,8 +84,9 @@ test("dashboard KPI groups expose four stable indicators and keep each currency 
     {
       currency: "NIO",
       products: 1,
+      unvaluedProducts: [],
       metrics: [
-        { key: "investment", label: "Capital invertido", value: 800, valueType: "money" },
+        { key: "investment", label: "Valor actual del inventario", value: 800, valueType: "money" },
         { key: "units", label: "Unidades en stock", value: 2, valueType: "count" },
         { key: "revenue", label: "Valor al vender todo", value: 1200, valueType: "money" },
         { key: "profit", label: "Ganancia bruta potencial", value: 400, valueType: "money" },
@@ -93,11 +95,46 @@ test("dashboard KPI groups expose four stable indicators and keep each currency 
   ]);
 });
 
-test("dashboard KPI groups stay empty when there are no positive stock quantities", () => {
+test("dashboard inventory value remains visible as zero for NIO and USD when no stock is available", () => {
   assert.deepEqual(buildInventoryKpiGroups([
     { purchaseCost: 12, purchaseCostCurrencyCode: "USD", prices: { USD: 30 }, stockQuantity: 0 },
     { purchaseCost: 9, purchaseCostCurrencyCode: "NIO", prices: { NIO: 20 }, stockQuantity: -1 },
-  ]), []);
+  ]), [
+    {
+      currency: "NIO",
+      products: 0,
+      unvaluedProducts: [],
+      metrics: [
+        { key: "investment", label: "Valor actual del inventario", value: 0, valueType: "money" },
+        { key: "units", label: "Unidades en stock", value: 0, valueType: "count" },
+        { key: "revenue", label: "Valor al vender todo", value: 0, valueType: "money" },
+        { key: "profit", label: "Ganancia bruta potencial", value: 0, valueType: "money" },
+      ],
+    },
+    {
+      currency: "USD",
+      products: 0,
+      unvaluedProducts: [],
+      metrics: [
+        { key: "investment", label: "Valor actual del inventario", value: 0, valueType: "money" },
+        { key: "units", label: "Unidades en stock", value: 0, valueType: "count" },
+        { key: "revenue", label: "Valor al vender todo", value: 0, valueType: "money" },
+        { key: "profit", label: "Ganancia bruta potencial", value: 0, valueType: "money" },
+      ],
+    },
+  ]);
+});
+
+test("dashboard inventory value identifies stocked products without a registered purchase cost", () => {
+  const groups = buildInventoryKpiGroups([
+    { id: "p-1", name: "Perfume sin costo", purchaseCost: 0, purchaseCostCurrencyCode: "NIO", stockQuantity: 3 },
+    { id: "p-2", name: "Perfume valorado", purchaseCost: 500, purchaseCostCurrencyCode: "NIO", stockQuantity: 2 },
+    { id: "p-3", name: "Sin existencias", purchaseCost: 0, purchaseCostCurrencyCode: "USD", stockQuantity: 0 },
+  ]);
+  const nio = groups.find(group => group.currency === "NIO");
+  assert.equal(nio.metrics.find(metric => metric.key === "investment").value, 1000);
+  assert.deepEqual(nio.unvaluedProducts, [{ id: "p-1", name: "Perfume sin costo", units: 3 }]);
+  assert.equal(groups.find(group => group.currency === "USD").unvaluedProducts.length, 0);
 });
 
 

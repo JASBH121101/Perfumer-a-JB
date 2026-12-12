@@ -20,12 +20,16 @@ test("Block 3 keeps priority KPIs and stock alerts visible while collapsing seco
   assert.match(home, /id="inventory-stock-alerts-title"/u);
 });
 
-test("Block 3 hides empty inventory cards and history instead of showing placeholder panels", () => {
+test("Block 3 keeps the financial inventory value visible at zero and hides it without finance permission", () => {
+  assert.match(html, /class="admin-card inventory-dashboard"[^>]*data-financial-only hidden/u);
   assert.match(js, /const card=host\.closest\("\.inventory-dashboard"\)/u);
-  assert.match(js, /if\(card\)card\.hidden=true/u);
+  assert.match(js, /if\(!canReadFinancialData\)\{host\.innerHTML="";if\(card\)card\.hidden=true;return;\}/u);
+  assert.match(js, /if\(card\)card\.hidden=false/u);
   assert.match(js, /host\.closest\("\.inventory-type-card"\)/u);
   assert.match(js, /host\.closest\("\.inventory-audience-card"\)/u);
   assert.match(js, /host\.closest\("\.inventory-capital-card"\)/u);
+  assert.match(js, /Valor actual del inventario/u);
+  assert.match(js, /group\.unvaluedProducts\.map\(item=>escapeHtml\(item\.name\)/u);
   assert.match(js, /details\.hidden=entries\.length===0/u);
   assert.match(js, /syncDashboardInsightsVisibility\(\)/u);
   assert.match(css, /\.admin-home-details-summary/u);
@@ -76,7 +80,7 @@ test("Blocks 3 and 4 compact details, search controls and product identity on mo
 
 test("Admin asset URLs and PWA shell cache point to the new dashboard/inventory block", () => {
   assert.match(html, /admin-mobile-pwa\.css\?v=20261211-dark-luxury-compact-v1/u);
-  assert.match(html, /admin-v2\.js\?v=20261211-admin-record-review-products-credit-v1/u);
+  assert.match(html, /admin-v2\.js\?v=20261212-inventory-current-value-v1/u);
   assert.match(worker, /perfumeria-jb-admin-shell-v84/u);
 });
 

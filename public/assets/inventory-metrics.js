@@ -52,16 +52,43 @@ export function calculateInventorySummary(products = []) {
  * Each currency receives the same four indicators in a stable display order.
  */
 export function buildInventoryKpiGroups(products = []) {
-  return calculateInventorySummary(products).map(summary => ({
-    currency: summary.currency,
-    products: summary.products,
-    metrics: [
-      { key: "investment", label: "Capital invertido", value: summary.investment, valueType: "money" },
-      { key: "units", label: "Unidades en stock", value: summary.units, valueType: "count" },
-      { key: "revenue", label: "Valor al vender todo", value: summary.revenue, valueType: "money" },
-      { key: "profit", label: "Ganancia bruta potencial", value: summary.profit, valueType: "money" },
-    ],
-  }));
+  const rows = Array.isArray(products) ? products : [];
+  const summaries = new Map(calculateInventorySummary(rows).map(summary => [summary.currency, summary]));
+  const unvaluedByCurrency = new Map();
+
+  for (const product of rows) {
+    const rawQuantity = Number(product?.stockQuantity);
+    const quantity = Number.isSafeInteger(rawQuantity) && rawQuantity > 0 ? rawQuantity : 0;
+    if (quantity === 0) continue;
+
+    const economics = getProductUnitEconomics(product);
+    if (economics.purchaseCost > 0) continue;
+    const items = unvaluedByCurrency.get(economics.currency) || [];
+    items.push({
+      id: product?.id ?? null,
+      name: String(product?.name ?? "Producto sin nombre"),
+      units: quantity,
+    });
+    unvaluedByCurrency.set(economics.currency, items);
+  }
+
+  const currencies = [...new Set([...summaries.keys(), "NIO", "USD"])];
+  return currencies.map(currency => {
+    const summary = summaries.get(currency) || {
+      currency, investment: 0, revenue: 0, profit: 0, units: 0, products: 0,
+    };
+    return {
+      currency,
+      products: summary.products,
+      unvaluedProducts: unvaluedByCurrency.get(currency) || [],
+      metrics: [
+        { key: "investment", label: "Valor actual del inventario", value: summary.investment, valueType: "money" },
+        { key: "units", label: "Unidades en stock", value: summary.units, valueType: "count" },
+        { key: "revenue", label: "Valor al vender todo", value: summary.revenue, valueType: "money" },
+        { key: "profit", label: "Ganancia bruta potencial", value: summary.profit, valueType: "money" },
+      ],
+    };
+  });
 }
 
 
