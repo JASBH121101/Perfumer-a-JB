@@ -116,7 +116,7 @@ function priceText(product) {
   return product.price ? money(product.price.amount, product.price.currency) : "Consultar precio";
 }
 function publicImageUrl(image) {
-  const path = typeof image === "string" ? image : image?.path;
+  const path = typeof image === "string" ? image : (image?.transparentPath || image?.path);
   if (typeof path !== "string" || !path.trim()) return null;
   try {
     const url = new URL(path, API_ROOT.origin);
@@ -210,7 +210,160 @@ if (catalogueLayoutRoot && typeof MutationObserver !== "undefined") {
     attributeFilter: ["hidden", "class", "style"],
   });
 }
-function applyStorefrontSettings(settings = {}) {
+function renderMaisonHeroCarousel(settings = {}, products = []) {
+  const hero=$("#inicio");
+  const staticContent=hero?.querySelector("[data-hero-static]");
+  const carousel=hero?.querySelector("[data-hero-carousel]");
+  const heroHeading=hero?.querySelector("[data-brand-tagline]");
+  if(!hero||!staticContent||!carousel)return;
+  const heroSettings=settings.heroCarousel&&typeof settings.heroCarousel==="object"?settings.heroCarousel:{};
+  const ids=Array.isArray(heroSettings.productIds)?heroSettings.productIds.map(String):[];
+  const byId=new Map((Array.isArray(products)?products:[]).map(product=>[String(product.id),product]));
+  const slidesData=heroSettings.enabled===true
+    ? ids.map(id=>byId.get(id)).filter(Boolean).map(product=>({
+      product,
+      image:(Array.isArray(product.images)?product.images:[]).map(publicImageUrl).find(Boolean),
+    })).filter(item=>item.image)
+    : [];
+  if(!slidesData.length){
+    carousel.hidden=true;
+    carousel.replaceChildren();
+    staticContent.hidden=false;
+    if(heroHeading)heroHeading.textContent="Tu estilo, tu esencia.";
+    hero.dataset.heroMode="static";
+    return;
+  }
+
+  carousel.replaceChildren();
+  const slides=[];
+  const dots=[];
+  const live=document.createElement("p");
+  live.className="sr-only";
+  live.setAttribute("aria-live","polite");
+  live.setAttribute("aria-atomic","true");
+  live.dataset.heroLive="";
+  slidesData.forEach(({product,image},index)=>{
+    const slide=document.createElement("article");
+    slide.className="maison-hero-slide";
+    slide.setAttribute("role","group");
+    slide.setAttribute("aria-roledescription","diapositiva");
+    slide.setAttribute("aria-label",(index+1)+" de "+slidesData.length);
+    slide.hidden=index!==0;
+    slide.setAttribute("aria-hidden",index===0?"false":"true");
+    slide.inert=index!==0;
+
+    const media=document.createElement("div");
+    media.className="maison-hero-slide__media";
+    const photo=document.createElement("img");
+    photo.className="maison-hero-slide__image";
+    photo.src=image;
+    photo.alt="";
+    photo.width=1200;
+    photo.height=1200;
+    photo.loading=index===0?"eager":"lazy";
+    photo.decoding="async";
+    if(index===0)photo.fetchPriority="high";
+    media.append(photo);
+
+    const copy=document.createElement("div");
+    copy.className="maison-hero-slide__copy";
+    const eyebrow=document.createElement("p");
+    eyebrow.className="maison-hero-slide__eyebrow";
+    eyebrow.textContent="LA SELECCIÓN MAISON JB";
+    const title=document.createElement("h2");
+    title.className="maison-hero-slide__title";
+    title.textContent=String(product.name||"Fragancia seleccionada");
+    const brand=document.createElement("p");
+    brand.className="maison-hero-slide__brand";
+    brand.textContent=String(product.attributes?.brand||getProductTypeLabel(product.productType)||"MAISON JB");
+    const description=document.createElement("p");
+    description.className="maison-hero-slide__description";
+    const family=String(product.attributes?.olfactoryFamily||"").trim();
+    const suppliedDescription=String(product.description||"").trim().replace(/\s+/gu," ");
+    description.textContent=family
+      ? "Familia olfativa: "+family+"."
+      : suppliedDescription.slice(0,150)||"Una fragancia seleccionada para acompañar tu estilo y cada ocasión.";
+    const cta=document.createElement("button");
+    cta.type="button";
+    cta.className="maison-hero-slide__cta";
+    cta.textContent="Ver fragancia";
+    cta.dataset.heroProduct=String(product.slug||product.id||"");
+    cta.setAttribute("aria-label","Ver detalles de "+String(product.name||"la fragancia"));
+    copy.append(eyebrow,title,brand,description,cta);
+    slide.append(media,copy);
+    carousel.append(slide);
+    slides.push(slide);
+
+    if(slidesData.length>1){
+      const dot=document.createElement("button");
+      dot.type="button";
+      dot.className="maison-hero-carousel__dot";
+      dot.dataset.heroDot=String(index);
+      dot.setAttribute("aria-label","Mostrar fragancia "+(index+1)+": "+String(product.name||""));
+      dot.setAttribute("aria-current",index===0?"true":"false");
+      dots.push(dot);
+    }
+  });
+
+  if(slidesData.length>1){
+    const controls=document.createElement("div");
+    controls.className="maison-hero-carousel__controls";
+    controls.setAttribute("role","group");
+    controls.setAttribute("aria-label","Controles del carrusel");
+    const previous=document.createElement("button");
+    previous.type="button";
+    previous.className="maison-hero-carousel__arrow";
+    previous.dataset.heroPrevious="";
+    previous.setAttribute("aria-label","Fragancia anterior");
+    previous.textContent="‹";
+    const next=document.createElement("button");
+    next.type="button";
+    next.className="maison-hero-carousel__arrow";
+    next.dataset.heroNext="";
+    next.setAttribute("aria-label","Fragancia siguiente");
+    next.textContent="›";
+    const dotHost=document.createElement("div");
+    dotHost.className="maison-hero-carousel__dots";
+    dots.forEach(dot=>dotHost.append(dot));
+    controls.append(previous,dotHost,next);
+    carousel.append(controls);
+  }
+  carousel.append(live);
+  let activeIndex=0;
+  const showSlide=index=>{
+    activeIndex=(index+slides.length)%slides.length;
+    slides.forEach((slide,slideIndex)=>{
+      const active=slideIndex===activeIndex;
+      slide.hidden=!active;
+      slide.inert=!active;
+      slide.setAttribute("aria-hidden",active?"false":"true");
+      const dot=dots[slideIndex];
+      if(dot)dot.setAttribute("aria-current",active?"true":"false");
+    });
+    live.textContent="Fragancia "+(activeIndex+1)+" de "+slides.length+": "+String(slidesData[activeIndex].product.name||"");
+    if(heroHeading)heroHeading.textContent=String(slidesData[activeIndex].product.name||"Selección MAISON JB");
+  };
+  showSlide(0);
+  carousel.onclick=event=>{
+    const previous=event.target.closest("[data-hero-previous]");
+    const next=event.target.closest("[data-hero-next]");
+    const dot=event.target.closest("[data-hero-dot]");
+    const productButton=event.target.closest("[data-hero-product]");
+    if(previous)showSlide(activeIndex-1);
+    else if(next)showSlide(activeIndex+1);
+    else if(dot)showSlide(Number(dot.dataset.heroDot));
+    else if(productButton){
+      const slug=String(productButton.dataset.heroProduct||"").trim();
+      if(slug)void showDetail(slug);
+    }
+  };
+  staticContent.hidden=true;
+  carousel.hidden=false;
+  hero.dataset.heroMode="carousel";
+}
+
+function applyStorefrontSettings(settings = {}, heroProducts = []) {
+  renderMaisonHeroCarousel(settings, heroProducts);
   const allowedTemplates = new Set(["classic", "editorial", "luxury", "modern"]);
   const allowedCampaigns = new Set([
     "valentines", "mothers-day", "fathers-day", "agostinas", "independence",
@@ -510,7 +663,7 @@ async function loadCatalog({ preserveHistoryScroll = false } = {}) {
   try {
     const data = await request("/api/catalog?" + params, { signal: controller.signal });
     if (requestSequence !== catalogRequestSequence) return;
-    applyStorefrontSettings(data.storefront || {});
+    applyStorefrontSettings(data.storefront || {}, data.heroProducts || []);
     renderDepartmentNavigation(data.departments || []);
     renderCategories(data.categories || []);
     const facetVisibility = ["auto", "show", "hide"].includes(data.catalogFacetVisibility)
