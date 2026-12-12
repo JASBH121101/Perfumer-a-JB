@@ -163,7 +163,7 @@ export async function verifyPasskeyRegistration(database, user, request, env, bo
   }
 
   const inserted = await database.prepare(
-    "INSERT INTO admin_passkey_credentials (credential_id, user_id, rp_id, public_key, counter, transports_json, device_type, backed_up, label, created_at, last_used_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL) ON CONFLICT (credential_id) DO NOTHING RETURNING credential_id",
+    "INSERT INTO admin_passkey_credentials (credential_id, user_id, rp_id, public_key, sign_count, transports_json, device_type, backed_up, credential_name, created_at, last_used_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL) ON CONFLICT (credential_id) DO NOTHING RETURNING credential_id",
   ).bind(
     credential.id,
     user.id,
@@ -184,7 +184,7 @@ export async function verifyPasskeyRegistration(database, user, request, env, bo
 export async function listPasskeyCredentials(database, userId, request, env) {
   const context = getPasskeyContext(request, env);
   const result = await database.prepare(
-    "SELECT credential_id, label, device_type, backed_up, created_at, last_used_at FROM admin_passkey_credentials WHERE user_id = ? AND rp_id = ? ORDER BY created_at DESC",
+    "SELECT credential_id, credential_name AS label, device_type, backed_up, created_at, last_used_at FROM admin_passkey_credentials WHERE user_id = ? AND rp_id = ? ORDER BY created_at DESC",
   ).bind(userId, context.rpID).all();
   return rows(result).map(row => ({
     id: row.credential_id,
@@ -231,7 +231,7 @@ export async function verifyPasskeyAuthentication(database, request, env, body, 
   await consumeChallenge(database, body?.challenge, "authentication", null, context, now);
 
   const stored = await database.prepare(
-    "SELECT pc.credential_id, pc.user_id, pc.public_key, pc.counter, pc.transports_json, u.username, u.display_name, u.is_owner, u.is_active FROM admin_passkey_credentials pc INNER JOIN admin_users u ON u.id = pc.user_id WHERE pc.credential_id = ? AND pc.rp_id = ? LIMIT 1",
+    "SELECT pc.credential_id, pc.user_id, pc.public_key, pc.sign_count, pc.transports_json, u.username, u.display_name, u.is_owner, u.is_active FROM admin_passkey_credentials pc INNER JOIN admin_users u ON u.id = pc.user_id WHERE pc.credential_id = ? AND pc.rp_id = ? LIMIT 1",
   ).bind(credentialId, context.rpID).first();
   if (!stored || Number(stored.is_owner) !== 1 || Number(stored.is_active) !== 1) {
     throw new PasskeyAuthError(401, "passkey_not_found", "No se encontró una Passkey activa para este acceso.");
@@ -248,7 +248,7 @@ export async function verifyPasskeyAuthentication(database, request, env, body, 
       credential: {
         id: stored.credential_id,
         publicKey: fromBase64Url(stored.public_key),
-        counter: Number(stored.counter || 0),
+        counter: Number(stored.sign_count || 0),
         transports: parseJson(stored.transports_json),
       },
     });
@@ -259,10 +259,10 @@ export async function verifyPasskeyAuthentication(database, request, env, body, 
     throw new PasskeyAuthError(401, "passkey_verification_failed", "No se pudo verificar la identidad del dispositivo.");
   }
 
-  const newCounter = Number(verification.authenticationInfo?.newCounter ?? stored.counter ?? 0);
+  const newCounter = Number(verification.authenticationInfo?.newCounter ?? stored.sign_count ?? 0);
   const updated = await database.prepare(
-    "UPDATE admin_passkey_credentials SET counter = ?, last_used_at = ? WHERE credential_id = ? AND user_id = ? AND counter = ? RETURNING credential_id",
-  ).bind(newCounter, validNow(now).toISOString(), stored.credential_id, stored.user_id, Number(stored.counter || 0)).first();
+    "UPDATE admin_passkey_credentials SET sign_count = ?, last_used_at = ? WHERE credential_id = ? AND user_id = ? AND sign_count = ? RETURNING credential_id",
+  ).bind(newCounter, validNow(now).toISOString(), stored.credential_id, stored.user_id, Number(stored.sign_count || 0)).first();
   if (!updated) throw new PasskeyAuthError(409, "passkey_counter_conflict", "La credencial cambió durante la verificación. Volvé a intentarlo.");
 
   const rememberMe = body.rememberMe === true;
