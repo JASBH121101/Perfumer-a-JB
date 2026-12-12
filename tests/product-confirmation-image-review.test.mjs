@@ -24,6 +24,15 @@ test("product confirmation previews exactly the selected image variants before s
   assert.match(admin, /\["Descripción",payload\.description\|\|"Sin descripción"\]/u);
 });
 
+test("product confirmation includes every configured template attribute before photo upload", () => {
+  assert.match(admin, /const templateReviewRows=resolveTemplateFieldTuples\(submittedTemplateId\)/u);
+  assert.match(admin, /getProductTypeLabel\(payload\.productType\)/u);
+  assert.match(admin, /\.\.\.templateReviewRows/u);
+  const confirmation = admin.indexOf("if(!await confirmAdminRecordReview(");
+  const upload = admin.indexOf("payload.images=await uploadAllProductImages()");
+  assert.ok(confirmation >= 0 && upload > confirmation, "The final confirmation must happen before photo uploads.");
+});
+
 test("photo approval and final review remain responsive on the Admin dark surface", () => {
   assert.match(styles, /\.product-image-comparison/u);
   assert.match(styles, /\.admin-product-review-gallery/u);

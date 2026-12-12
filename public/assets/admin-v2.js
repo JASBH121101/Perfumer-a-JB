@@ -3998,12 +3998,26 @@ $("#product-form").addEventListener("submit",async event=>{
     const availabilityLabels={available:"Disponible",on_order:"Bajo pedido",out_of_stock:"Agotado"};
     const priceSummary=Object.entries(payload.prices).map(([currency,amount])=>formatMoney(amount,currency)).join(" · ")||"No indicado";
     const pendingImages=editingImages.filter(item=>item.kind==="new"&&item.file).length;
+    const reviewedAttributeKeys=new Set(["classification","availability","availabilityMode","inspiredBy","inspiredBrand"]);
+    const templateReviewRows=resolveTemplateFieldTuples(submittedTemplateId)
+      .filter(([key])=>!reviewedAttributeKeys.has(key)
+        &&Object.prototype.hasOwnProperty.call(payload.attributes,key)
+        &&payload.attributes[key]!==""&&payload.attributes[key]!==null&&payload.attributes[key]!==undefined)
+      .map(([key,label])=>{
+        const value=payload.attributes[key];
+        const display=Array.isArray(value)?value.join(" · ")
+          :typeof value==="boolean"?(value?"Sí":"No")
+          :value&&typeof value==="object"?JSON.stringify(value):String(value);
+        return [String(label||key),display];
+      });
     const reviewRows=[
       ["Operación",editingId?"Actualizar producto":"Crear producto"],
       ["Producto",payload.name],
       ["Descripción",payload.description||"Sin descripción"],
       ["Tipo",typeLabel],
+      ["Subtipo de producto",getProductTypeLabel(payload.productType)||payload.productType||"No indicado"],
       ["Clasificación",classificationLabels[classificationKey]||payload.attributes?.classification||"No indicada"],
+      ...templateReviewRows,
       ["Estado de publicación",statusLabels[payload.status]||payload.status],
       ["Precio de venta",priceSummary],
       ["Costo de compra",formatMoney(payload.purchaseCost,payload.purchaseCostCurrencyCode||data.settings?.primaryCurrency||"NIO")],

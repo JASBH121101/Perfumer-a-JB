@@ -9,7 +9,7 @@
 
 ### Momento 2: confirmación integral antes de guardar
 - El diálogo común de revisión admite contenido visual adicional sin alterar sus usos para ventas, abonos y clientes.
-- Para producto muestra los campos del resumen y una galería con las imágenes finales seleccionadas, usando la misma variante que va a enviarse al almacenamiento.
+- Para producto muestra los campos del resumen, el subtipo y todos los atributos configurados en la plantilla activa (por ejemplo, marca, concentración, contenido, público, familia e información olfativa), además de la galería con las imágenes finales seleccionadas; la vista usa exactamente la variante que va a enviarse al almacenamiento.
 - Identifica PORTADA para la primera fotografía y distingue «Recorte aprobado», «Original seleccionado» o «Transparencia guardada».
 - El usuario confirma o cancela. La subida de fotografías y el POST/PUT del producto siguen ocurriendo únicamente después de confirmar; cancelar mantiene el comportamiento no destructivo ya existente.
 - El estado de publicación del producto continúa siendo una elección explícita del formulario. Guardar y publicar no se mezclan en una acción nueva.
