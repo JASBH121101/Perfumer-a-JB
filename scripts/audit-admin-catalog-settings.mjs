@@ -282,7 +282,7 @@ try {
     const first = { status: firstResponse.status, body: await firstResponse.json() };
     const staleResponse = await fetch("/api/admin/purchases/" + encodeURIComponent(purchaseId) + "/payments", {
       method: "POST", headers,
-      body: JSON.stringify({ amount: 20, paymentKind: "installment", paidAt: "2026-12-03", paymentMethod: "transfer" }),
+      body: JSON.stringify({ amount: 20, paymentKind: "installment", paidAt: "2026-12-03", paymentMethod: "cash" }),
     });
     const stale = { status: staleResponse.status, body: await staleResponse.json() };
     const purchases = await (await fetch("/api/admin/purchases?limit=100", { headers })).json();
