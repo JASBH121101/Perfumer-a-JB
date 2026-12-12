@@ -6,7 +6,7 @@
  * The Admin requires explicit preview/acceptance before uploading this variant.
  */
 export const PRODUCT_BACKGROUND_REMOVAL = Object.freeze({
-  maxDimension: 1600,
+  maxDimension: 1200,
   maxInputBytes: 5 * 1024 * 1024,
   maxOutputBytes: 5 * 1024 * 1024,
   backgroundTolerance: 52,
