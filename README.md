@@ -85,13 +85,16 @@ Los seis colores siguientes ya están definidos en la capa CSS Dark Luxury que u
 
 ### Hallazgo técnico inicial — fotografías de producto (2026-12-12)
 
-La auditoría del flujo existente encontró `public/assets/product-image-optimizer.js` y `uploadPhoto()` en `public/assets/admin-v2.js`:
+La auditoría inicial detectó que el optimizador local `public/assets/product-image-optimizer.js` solo convertía/optimizaba WebP y que el Worker almacenaba un único archivo. **Ese diagnóstico describe el punto de partida anterior a los cambios de esta Fase 2, no el estado actual de la rama.**
 
-- Ya existe optimización local a WebP, límite de 2200 px y calidad 0.90; el canvas usa canal alfa y puede conservar transparencia cuando el archivo de entrada ya la contiene.
-- **No elimina fondos blancos.** Optimizar/comprimir una fotografía con fondo blanco conserva ese fondo.
-- **Riesgo de conservación del original:** `uploadPhoto()` envía `optimized.file` a `POST /api/admin/photos`; el Worker almacena ese único archivo en R2. En el flujo actual, cuando la optimización produce WebP, el archivo fuente no se conserva como original independiente.
-- Por tanto, antes de implementar segmentación, hay que corregir/diseñar explícitamente la conservación del original y el vínculo con el derivado. No se debe afirmar que el sistema actual ya conserva el original.
-- No se ha seleccionado modelo ni librería de eliminación de fondo. La evaluación sigue pendiente; no introducir una dependencia hasta revisar licencia, peso, rendimiento móvil y calidad real en frascos de vidrio.
+**Situación actual en la rama aislada:**
+
+- La optimización local a WebP conserva proporción, limita el lado mayor a 2200 px y usa calidad 0.90.
+- Cuando la optimización produce un archivo distinto, `uploadPhoto()` envía también la fuente original. Si el optimizador conserva el mismo archivo, el objeto principal ya contiene la fuente y no se crea una copia idéntica.
+- El Worker valida las firmas MIME del archivo optimizado, original y derivado transparente; puede guardar hasta tres objetos R2 vinculados a un mismo identificador y eliminar las variantes al descartar la carga.
+- El recorte local `public/assets/product-image-background-removal.js` es heurístico, no IA: solo propone fondos claros y uniformes conectados al borde. El Admin exige comparación y aprobación explícitas; conserva el original como fallback.
+- **Limitación visual relevante:** el algoritmo no puede garantizar la preservación de vidrio transparente, líquido, reflejos, bordes claros ni etiquetas blancas. El Admin ahora advierte estos riesgos y recomienda conservar el original cuando haya duda. No debe presentarse como un eliminador universal ni aprobarse en lote.
+- La capa CSS Dark Luxury usa el derivado transparente aprobado en tarjetas y hero, con fallback al archivo principal. No se han procesado imágenes históricas ni escrito objetos en R2 de producción.
 
 
 
@@ -104,11 +107,12 @@ La Fase 2 ya no depende de crear tres imágenes editoriales fijas. Se aprueba un
 - [x] Auditar el optimizador local existente, el flujo uploadPhoto(), el endpoint de Worker y la persistencia de fotografías en R2; se confirmó que la implementación anterior no conservaba la fuente independiente cuando convertía a WebP.
 - [x] Elegir una estrategia inicial sin dependencias ni coste externo: análisis local heurístico de fondos claros uniformes y conectados al borde. **No es segmentación IA** y debe rechazar fondos oscuros/irregulares; el recorte requiere aceptación manual.
 - [x] Implementar en rama el flujo no destructivo: objeto optimizado, original separado cuando difiere y derivado transparente opcional, con limpieza de variantes vinculadas si se descarta una carga.
-- [x] Integrar vista previa, botón de inspección y aprobación/rechazo del recorte en el editor de fotografías del Admin.
+- [x] Integrar vista previa, comparación de original/recorte y aprobación/rechazo del recorte en el editor de fotografías del Admin; se añadió una advertencia explícita para vidrio, líquidos, reflejos y etiquetas claras.
 - [x] Integrar superficie CSS Dark Luxury reutilizable en tarjetas y hero, con transparentPath como variante preferente y path como fallback.
 - [x] Implementar toggle de carrusel, alta/baja de perfumes desde el listado de productos y orden de selección persistente (máximo 8).
 - [x] Resolver productos públicos seleccionados con consulta SQL limitada a esos IDs, y renderizar el carrusel manual y accesible en la tienda.
-- [ ] Completar revisión de contratos, pruebas, QA Chromium/responsive/accesibilidad y Product Image Framing; no hay certificación todavía.
+- [x] Añadir pruebas de salida transparente con conservación de detalles claros aislados, carga R2 de las tres variantes, rutas devueltas y limpieza de objetos relacionados; ampliar el contrato visual del aviso de precaución del Admin.
+- [ ] Ejecutar la suite, corregir errores, completar QA Chromium/responsive/accesibilidad y Product Image Framing; no hay certificación todavía.
 
 **Guardrails añadidos:** ningún procesamiento automático debe sobrescribir el original ni alterar precio, stock, inventario, categoría o disponibilidad. El procesamiento puede fallar de forma segura y conservar la fotografía original. Sin servicios pagados, dependencias con coste, migraciones ni escrituras de datos productivos sin autorización.
 
@@ -122,7 +126,7 @@ La Fase 2 ya no depende de crear tres imágenes editoriales fijas. Se aprueba un
 - Fotografías nuevas: optimización WebP existente reutilizada; el Worker guarda la fuente original en objeto independiente cuando la optimización la transforma. La variante transparente se guarda por separado y solo si el usuario acepta el recorte en el editor.
 - Eliminación de fondo: utilidad local heurística para fondo claro uniforme conectado al perímetro; no descarga modelos ni envía imágenes a terceros. No es IA y no se debe presentar como eliminador universal. Los fondos oscuros, irregulares o dudosos conservan la imagen sin recortar. Frascos de vidrio aún requieren revisión visual individual.
 - Catálogo: la imagen transparente aceptada se prefiere en el hero y las tarjetas; la imagen principal actúa como fallback. No se procesan en lote las fotos históricas y no hay escrituras productivas de R2/Neon efectuadas durante esta implementación.
-- Pruebas añadidas/actualizadas: normalización de settings, consulta pública de IDs, contrato de hero, detección de fondo claro y validación multipart para tres variantes. **Pruebas sin ejecutar todavía.**
+- Pruebas añadidas/actualizadas: normalización de settings, consulta pública de IDs, contrato de hero, detección y generación de WebP transparente, alpha de fondo/etiqueta, validación de tres variantes, almacenamiento R2 de optimizada/original/transparente y eliminación de sus objetos relacionados. **Los nuevos casos están escritos; la ejecución completa de CI sigue pendiente.**
 ## Fase 1 — cabecera y navegación
 
 **Estado:** COMPLETADA, FUSIONADA EN `main`, DESPLEGADA EN CLOUDFLARE PAGES Y CERTIFICADA POST-MERGE.  
