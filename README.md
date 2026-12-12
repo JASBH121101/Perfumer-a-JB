@@ -1,41 +1,40 @@
-# CHECKPOINT — BLOQUE 2 CUENTAS BANCARIAS PUBLICADO / BLOQUE 3 EN CURSO — 2026-12-12 (UTC)
+# CHECKPOINT GENERAL — MAISON JB — 2026-12-12 (UTC)
 
-## Bloque 2 — Cuentas bancarias
+**Estado:** Bloques visual, inventario, compras, cuentas bancarias y conciliación financiera integrados en `main`. La auditoría de autenticación identificó deuda en duración de sesión y ausencia de Passkeys/WebAuthn; la corrección está en una rama aislada y pendiente de certificación.
 
-**Estado: FUSIONADO, CERTIFICADO Y PUBLICADO.**
+## Bloques cerrados y publicados
 
-- PR [#291 — Add bank accounts and auditable transfer ledger](https://github.com/JASBH121101/Perfumer-a-JB/pull/291), merge commit `545a19f84db4762882d40eb38211adfda3380c98`.
-- JB Expert QA post-merge [run 48995992123](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48995992123): SUCCESS; auditoría de dependencias y job estático/visual completos, Chromium, responsive, accesibilidad, Admin, PWA y auditorías funcionales aprobados.
-- Product Image Framing [run 48995992108](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48995992108): SUCCESS.
-- Production API smoke [run 48995992122](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48995992122): SUCCESS.
-- Build Worker [run 48995992097](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48995992097): SUCCESS; bundle y despliegue ejecutados correctamente.
-- Cloudflare Worker `perfumeria-jb-stage`: versión 56 (`b21ac613-f594-4b9d-9db9-a4d0aa0b5130)), 100 % del tráfico; deployment `aae22c5b-3c52-44f6-9645-27041dd86579`.
-- Cloudflare Pages: deployment de producción `4d1b30aa-9717-4f56-bbc7-4fbfd7f35fb7`, SUCCESS, commit `545a19f`.
-- Neon, rama por defecto `main`: verificación de solo lectura confirma `bank_accounts`, `bank_transactions`, triggers de validación/protección del libro y funciones de registro de pagos de ventas/proveedores. Conteo al verificar: 0 cuentas y 0 movimientos; no se agregaron registros comerciales de prueba.
-- Integridad: libro bancario append-only; transferencias enlazadas; NIO/USD separados; pagos por transferencia asociados a cuenta y moneda compatible; permisos de finanzas protegidos.
+- **Identidad MAISON JB Dark Luxury:** PR [#276](https://github.com/JASBH121101/Perfumer-a-JB/pull/276) fusionado en `main`, merge commit `ace68e32e099a5ff92667c8812c009e62c543b36`. Incluye la paleta burgundy/dorado/carbón, sustitución de superficies marfil y correcciones de centrado/contraste.
+- **Valor actual del inventario:** PR [#289](https://github.com/JASBH121101/Perfumer-a-JB/pull/289) fusionado, commit `f15a0931f39cd4bf47b8dd7223f8323886ef4090`. Pages producción `90984e25-4bd8-4d3f-94fb-ac293b81a2f4` — SUCCESS.
+- **Cuentas pendientes a proveedores:** PR [#290](https://github.com/JASBH121101/Perfumer-a-JB/pull/290) fusionado, commit `ecdb881522ec8d4f98243d41ad88771e7a0e60c9`. Pages producción `f71f1c35-584d-4443-80ff-0044de140a24` — SUCCESS.
+- **Cuentas bancarias y libro de transferencias:** PR [#291](https://github.com/JASBH121101/Perfumer-a-JB/pull/291) fusionado, commit `545a19f84db4762882d40eb38211adfda3380c98`. JB Expert QA post-merge `48995992123`, API smoke `48995992122`, Worker build `48995992097` y Pages producción `4d1b30aa-9717-4f56-bbc7-4fbfd7f35fb7` — SUCCESS. El libro bancario es append-only, mantiene NIO/USD separados y valida las transferencias contra cuenta y moneda.
+- **Conciliación financiera y snapshots:** PR [#292](https://github.com/JASBH121101/Perfumer-a-JB/pull/292) fusionado, commit `107c8c41870fa77b5de532ffc130942e4a5f168a`.
+  - JB Expert QA post-merge [run 48999278144](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48999278144) — SUCCESS.
+  - Build y despliegue del Worker [run 48999278093](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/48999278093) — SUCCESS.
+  - Pages producción `d0b7c53b-af97-4909-84d0-63d787ca5d0c` — SUCCESS; el deployment corresponde exactamente al commit `107c8c4`.
+  - Worker `perfumeria-jb-stage`, deployment `b87ddf90-49b5-4c0e-b675-8e589421b92b`, versión `c8cb8b85-21a5-47fd-a9e1-4a30d287f86f`, 100 % del tráfico.
+  - QA pasó el catálogo público vía API real con solicitudes GET, Chromium, responsive, accesibilidad, los ocho módulos Admin, PWA/offline, operaciones funcionales y revisión PDF A4. Dos pasos se omitieron condicionalmente: auditoría local adicional ya cubierta en preview y galería visual bajo demanda.
 
-## Auditoría de pagos mixtos
+## Auditoría de autenticación — hallazgos de `main`
 
-- La venta admite hasta cinco formas de pago iniciales, en NIO y USD, con conversión a moneda de la orden y snapshot contable.
-- Cada línea de transferencia requiere cuenta bancaria; el selector filtra por moneda.
-- La persistencia guarda cada forma de pago como una fila independiente.
-- El trigger de Neon valida cuenta activa, método y moneda, y genera una sola entrada de libro bancario por transferencia.
-- Las pruebas existentes de ventas mixtas y crédito/transferencia pasan en JB Expert QA. No se identificó una duplicación de movimientos en este flujo.
+- El backend ya aplica hash PBKDF2 con pepper, bloqueo por intentos fallidos y tokens opacos almacenados como hash.
+- El control RBAC y la validación de permisos efectivos ya existen; no se está creando un sistema paralelo de roles.
+- La brecha encontrada era una sesión de 12 horas y una modalidad «Recordar» que podía dejar `expires_at = NULL`; no había implementación de Passkeys/WebAuthn.
+- Cloudflare Access conserva la protección `Owner Only` del área administrativa.
 
-## Bloque 3 — Conciliación financiera y snapshots
+## Corrección activa — Passkeys y sesión por inactividad
 
-**Estado: IMPLEMENTACIÓN EN CURSO; NO CERTIFICADO.**
+Rama: `feature/passkeys-idle-session-security-20261212`.
 
-Hallazgo de auditoría: los contadores `unconverted` podían subestimar operaciones excluidas del consolidado cuando el código de moneda coincidía, pero faltaba la tasa, el importe base, el costo base de un artículo o un snapshot de pago. La selección del consolidado y el aviso de exclusiones podían quedar desalineados.
+- Sesiones administrativas con vencimiento deslizante de **10 minutos desde la última actividad explícita**. Las consultas de fondo no renuevan la sesión; el frontend envía un heartbeat autenticado al detectar interacción.
+- «Recordar este dispositivo» solo cambia el almacenamiento local del token opaco (localStorage frente a sessionStorage). Nunca elimina el vencimiento de servidor.
+- Passkeys/WebAuthn con verificación de usuario requerida, autenticador de plataforma, validación de origen/RP ID, desafíos de cinco minutos consumibles una sola vez, contador de credencial y opción para registrar/listar/eliminar dispositivos.
+- La base guarda identificador de credencial, clave pública y metadatos WebAuthn. No guarda huellas, rostros, PIN ni claves privadas.
+- Migración aditiva preparada: `migrations/0039_admin_webauthn_passkeys.sql`. **Pendiente de aplicar a Neon** hasta que la certificación de código y pruebas finalice.
+- Pruebas nuevas: origen/RP, protección de desafíos, expiración y renovación por actividad, además de integración Admin/PWA.
+- No se han ejecutado escrituras ni migraciones de Neon para este bloque, no se han insertado datos comerciales de prueba y no se han modificado R2, secretos ni bindings.
 
-Cambios en rama `feature/finance-reconciliation-block3-20261212`:
-- La conciliación exige snapshot completo para incluir ventas y cobros en la moneda base.
-- El consolidado de gastos operativos exige moneda base, tasa y monto base.
-- Los movimientos sin tasa válida se identifican como no convertidos en el detalle de cobros/pagos.
-- Los contadores de exclusión ahora cubren tasa, importe base, costos de artículos y pagos incompletos, además de diferencias de moneda.
-- Se amplían pruebas para exigir estas condiciones en la consulta SQL.
-
-**Guardrails:** sin escrituras ni migraciones en Neon, sin datos comerciales de prueba en producción, sin cambios de R2, secretos o bindings. El bloque debe completar pruebas, JB Expert QA, merge, publicación y verificación antes de iniciar Passkeys/sesiones.
+**Criterio de cierre:** JB Expert QA y build Worker en SUCCESS; resolver cualquier fallo; fusionar; aplicar la migración 0039 de forma aditiva; comprobar Passkey/password, timeout de 10 minutos, revocación y Admin PWA tras el despliegue; registrar evidencias de producción.
 
 ---
 
@@ -321,7 +320,7 @@ No se cerraron PR, no se borraron ramas, no se fusionó código ni se cambió co
 ## Arquitectura actual
 
 - **Frontend de producción:** Cloudflare Pages `perfumeria-jb`, dominio [`https://perfumeria-jb.pages.dev/`](https://perfumeria-jb.pages.dev/). Deployment vigente `0c2a2927-5c25-44b1-bd2e-c55147c0bdcb`, publicado desde `main` en `c99eb229c3ae21cae3349bd4906d27b100fab6d4`. La rama configurada es `main`; los despliegues automáticos de producción y previews siguen desactivados para permitir publicaciones manuales.
-- **Administrador:** `/admin/` protegido por la aplicación Cloudflare Access `Perfumería JB — Administrador`, con política `Owner Only`. La sesión configurada actualmente es de 24 horas.
+- **Administrador:** `/admin/` protegido por la aplicación Cloudflare Access `Perfumería JB — Administrador`, con política `Owner Only`. La versión anterior de main utilizaba un TTL de 12 horas y permitía sesiones sin vencimiento al activar Recordar; el checkpoint vigente de autenticación registra la corrección de 10 minutos, pendiente de certificación y despliegue.
 - **API de producción:** Worker `perfumeria-jb-stage` (nombre histórico conservado), versión 44, deployment `2cb8a5d6-b982-4a9d-9004-d95ee4a56fdc`, atendiendo el 100 % del tráfico. El bundle se generó desde el código fuente del commit `e7daf25017353d410ef540e424376a2748b3dca6` y conserva los bindings de Neon, R2, secretos y rate limits.
 - **Base de datos:** Neon PostgreSQL, proyecto/base `perfumeria-jb` / `perfumeria_jb`, rama `main`. La migración `0034_catalog_category_departments.sql` ya está aplicada y verificada.
 - **Fotografías:** bucket privado Cloudflare R2 `perfumeria-jb-assets`, enlazado al Worker mediante el binding `PHOTOS`.
