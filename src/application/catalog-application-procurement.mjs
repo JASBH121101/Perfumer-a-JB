@@ -215,6 +215,7 @@ export function createCatalogProcurementOperations({
         baseSubtotalMinor, baseDiscountMinor, baseTotalMinor,
         paidMinor, balanceMinor: totalMinor - paidMinor, dueDate: dueDate || null, status,
         purchasedAt, notes, items, initialPaymentId: paymentId, paymentMethod, initialPaymentKind, createdAt,
+        initialPaymentBankAccountId: String(input.bankAccountId ?? "").trim() || null,
         initialPaymentBaseCurrency: baseCurrency,
         initialPaymentBaseAmountMinor: toBaseMinor(paidMinor),
         initialPaymentExchangeRateToBase: exchangeRate,
@@ -312,7 +313,8 @@ export function createCatalogProcurementOperations({
       const baseAmountMinor = convertCurrencyMinor(amountMinor, currencyDefinition, baseCurrencyDefinition, exchangeRateToBase);
       const result = await repository.registerPurchasePayment(orderId, {
         id: String(typeof idFactory === "function" ? idFactory() : globalThis.crypto.randomUUID()),
-        amountMinor, paymentMethod, paymentKind, paidAt, baseCurrency, baseAmountMinor, exchangeRateToBase,
+        amountMinor, paymentMethod, bankAccountId: String(input.bankAccountId ?? "").trim() || null,
+        paymentKind, paidAt, baseCurrency, baseAmountMinor, exchangeRateToBase,
       });
       if (!result) throw new PurchasePaymentConflictError();
       return result;
