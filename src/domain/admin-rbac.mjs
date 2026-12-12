@@ -6,6 +6,7 @@ export const ADMIN_ROLE_DEFINITIONS = Object.freeze([
       "admin.access", "catalog.read", "catalog.write", "inventory.read", "inventory.write",
       "sales.read", "sales.write", "credits.read", "credits.write", "orders.read", "orders.write",
       "analytics.read", "settings.read", "settings.write", "procurement.read", "procurement.write",
+      "finance.read", "finance.write",
     ]),
   }),
   Object.freeze({
