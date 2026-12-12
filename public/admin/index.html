@@ -1037,7 +1037,7 @@
             <label>Importe del abono<input id="purchase-payment-amount" type="number" min="0.01" step="0.01" required></label>
             <label>Concepto del pago<select id="purchase-payment-kind"><option value="pickup" selected>Pago al retirar</option><option value="reservation">Apartado / reserva</option><option value="installment">Abono adicional</option></select></label>
             <label>Fecha<input id="purchase-payment-date" type="text" required inputmode="numeric" pattern="[0-9]{2}/[0-9]{2}/[0-9]{4}" maxlength="10" autocomplete="off" data-date-format="dmy" title="Formato DD/MM/AAAA"></label>
-            <label class="field-wide">Forma de pago<select id="purchase-payment-method"><option value="cash">Efectivo</option><option value="transfer">Transferencia</option><option value="card">Tarjeta</option><option value="other">Otro</option></select></label>
+            <label class="field-wide">Forma de pago<select id="purchase-payment-method"><option value="cash">Efectivo</option><option value="transfer">Transferencia</option><option value="card">Tarjeta</option><option value="other">Otro</option></select></label><label class="field-wide" id="purchase-payment-bank-wrap" hidden>Cuenta bancaria<select id="purchase-payment-bank-account"><option value="">Seleccioná una cuenta</option></select></label>
             <div class="field-wide"><button class="button button-dark" type="submit">Registrar abono</button><p id="purchase-payment-message" class="form-message" role="status" aria-live="polite"></p></div>
           </form>
           <ul id="purchase-payment-history" class="purchase-payment-history"></ul>
