@@ -617,6 +617,7 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
           baseAmountMinor,
           exchangeRateToBase,
           method,
+          bankAccountId: String(rawPayment.bankAccountId ?? "").trim() || null,
           paymentKind: "initial",
           paidAt: soldAt,
         };
@@ -776,6 +777,7 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
         baseCurrency: payment.baseCurrency,
         exchangeRateToBase: payment.exchangeRateToBase,
         method: payment.method,
+        bankAccountId: String(payment.bankAccountId ?? "").trim() || null,
         paymentKind: "installment",
         paidAt,
         createdAt,
