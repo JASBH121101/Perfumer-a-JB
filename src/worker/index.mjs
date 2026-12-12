@@ -30,6 +30,7 @@ import {
   revokeAdminSession,
   readSessionCookie,
   updateAdminSessionPersistence,
+  touchAdminSession,
   sessionCookie,
   SESSION_TTL_SECONDS,
   hashPassword,
@@ -2086,6 +2087,7 @@ export default {
       let response;
       if (error instanceof HttpError) response = json({success:false,error:error.code,message:error.message},error.status);
       else if (error instanceof PhotoUploadError) response = json({success:false,error:error.code,message:error.message},error.status);
+      else if (Number.isInteger(error?.status) && typeof error?.code === "string") response = json({success:false,error:error.code,message:error.message || "La operación de passkey no pudo completarse."},error.status);
       else if (error instanceof TypeError) response = json({success:false,error:"validation_failed",message:error.message},400);
       else {
         console.error(JSON.stringify({level:"error",event:"perfumeria_api_error",message:error instanceof Error?error.message:"Unknown error",path:url.pathname,method:request.method}));
