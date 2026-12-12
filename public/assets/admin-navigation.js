@@ -4,7 +4,7 @@ function initializeAdminNavigation() {
   if (!dashboard || !navigation) return false;
   if (navigation.dataset.initialized === "true") return true;
 
-  const modules = new Set(["home", "catalog", "sales", "orders", "expenses", "credits", "pdf", "settings"]);
+  const modules = new Set(["home", "catalog", "sales", "orders", "expenses", "credits", "banks", "pdf", "settings"]);
   const panels = [...dashboard.querySelectorAll("[data-admin-panel]")];
   const controls = [...dashboard.querySelectorAll("[data-admin-nav]")];
   const navigationControls = [...navigation.querySelectorAll("[data-admin-nav]")];
