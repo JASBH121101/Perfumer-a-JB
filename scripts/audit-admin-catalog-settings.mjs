@@ -360,6 +360,8 @@ try {
   assert.match(settledPaymentHistory, /transfer/i);
   assert.match(settledPaymentHistory, /15/);
   check("Settled supplier purchases retain their complete dated payment history");
+  await page.locator("#purchase-payment-close").click();
+  await page.locator("#purchase-payment-dialog").waitFor({ state: "hidden" });
 
   await openOperationView("settings","storefront", page);
   await page.locator("#catalog-settings-form").waitFor({ state: "visible" });
