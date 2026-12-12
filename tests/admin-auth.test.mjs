@@ -62,9 +62,9 @@ test("remember-me sessions persist the browser token but still expire server-sid
   const database={prepare(){return{bind(...params){values=params;return this;},async run(){return{success:true,meta:{changes:1}};}};}};
   const now=new Date("2026-11-22T21:00:00.000Z");
   const session=await createAdminSession(database,"owner-1",now,{rememberMe:true});
-  assert.equal(session.ttlSeconds,null);
+  assert.equal(session.ttlSeconds,10*60);
   assert.equal(session.expiresAt,"2026-11-22T21:10:00.000Z");
-  assert.equal(session.rememberMe,false);\n  assert.equal(session.expiresAt,"2026-11-14T22:10:00.000Z");\n  assert.equal(writes[1].values[0],"2026-11-14T22:10:00.000Z");
+  assert.equal(session.rememberMe,true);
   assert.equal(values[0],await sha256Base64Url(session.token));
   assert.equal(values[2],"2026-11-22T21:10:00.000Z");
   assert.notEqual(values[0],session.token);
@@ -76,18 +76,23 @@ test("all admin session cookies have a ten-minute Max-Age", () => {
   assert.equal(SESSION_TTL_SECONDS,10*60);
 });
 
-test("session resolution hashes the browser cookie, refreshes idle expiry, and returns the active owner", async () => {
+test("session resolution hashes the browser cookie and refreshes its ten-minute idle expiry", async () => {
   let params;
-  const writes=[]; const database={prepare(sql){return{bind(...values){params=values;writes.push({sql,values});return this;},async first(){return{
+  const writes=[];
+  const database={prepare(sql){return{bind(...values){params=values;writes.push({sql,values});return this;},async first(){return{
     id:"owner-1",username:"jaredbh",email:null,display_name:"Jared",is_active:1,
     token_hash:params[0],expires_at:"2026-11-14T22:10:00.000Z",
-  };}};}};
+  };},async run(){return{success:true,meta:{changes:1}};}};}};
   const request=new Request("https://perfumeria.example/api/auth/me",{headers:{Cookie:"jb_session=long-random-token-value"}});
-  const session=await resolveAdminSession(database,request,new Date("2026-11-14T22:00:00.000Z"));
+  const now=new Date("2026-11-14T22:00:00.000Z");
+  const session=await resolveAdminSession(database,request,now);
   assert.equal(params[0],await sha256Base64Url("long-random-token-value"));
   assert.equal(session.user.username,"jaredbh");
   assert.equal(session.user.displayName,"Jared");
-  assert.equal(session.rememberMe,true);
+  assert.equal(session.rememberMe,false);
+  assert.equal(session.expiresAt,"2026-11-14T22:10:00.000Z");
+  assert.equal(writes[1].values[0],"2026-11-14T22:10:00.000Z");
+  assert.equal(writes[1].values[1],now.toISOString());
 });
 
 test("Settings can toggle browser persistence without removing server-side idle expiry", async () => {
