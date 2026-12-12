@@ -318,6 +318,7 @@ try {
   });
   assert.equal(pendingBeforePayment.purchases.length, 2);
   assert.ok(pendingBeforePayment.purchases.every(item => Number(item.balance) > 0));
+  await page.waitForFunction(() => document.querySelectorAll("#purchase-history-table tbody tr").length === 2, null, { timeout: 10000 });
   assert.equal(await page.locator("#purchase-history-table tbody tr").count(), 2);
   check("Supplier pending view lists only purchases with an outstanding balance", {
     pendingPurchases: pendingBeforePayment.purchases.map(item => ({ id: item.id, balance: item.balance, currency: item.currency })),
