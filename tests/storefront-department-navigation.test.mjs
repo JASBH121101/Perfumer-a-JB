@@ -27,7 +27,7 @@ test("Admin can create, edit and remove curated collections without deleting pro
   assert.match(admin, /function renderCuratedCollections\(\)/u);
   assert.match(admin, /data-curated-edit/u);
   assert.match(admin, /data-curated-delete/u);
-  assert.match(admin, /curatedCollections: data\.settings\?\.storefront\?\.curatedCollections/u);
+  assert.match(admin, /curatedCollections:Array\.isArray\(current\.curatedCollections\)\?current\.curatedCollections:\[\]/u);
   assert.match(admin, /Los productos permanecen en el catálogo/u);
 });
 
