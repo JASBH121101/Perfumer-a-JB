@@ -81,7 +81,7 @@ export function initializeCustomerAccountUI({ apiRoot, apiConfigured = true } = 
     token = "";
   }
 
-  const heading = document.querySelector(".catalog-section-heading");
+  const heading = document.querySelector(".site-header-account-slot") || document.querySelector(".catalog-section-heading");
   const openButton = makeElement("button", "button button-outline customer-account-open", "Mi cuenta");
   openButton.type = "button";
   openButton.setAttribute("aria-haspopup", "dialog");
