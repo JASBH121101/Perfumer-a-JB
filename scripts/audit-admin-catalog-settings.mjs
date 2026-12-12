@@ -329,7 +329,7 @@ try {
   assert.equal(await page.locator("#purchase-payment-amount").getAttribute("max"), "15");
   await page.locator("#purchase-payment-amount").fill("15");
   await fillDateSegments(page, "#purchase-payment-date", "04/12/2026");
-  await page.locator("#purchase-payment-method").selectOption("transfer");
+  await page.locator("#purchase-payment-dialog #purchase-payment-method").selectOption("transfer");
   await page.locator('#purchase-payment-form button[type="submit"]').click();
   await page.locator("#purchase-payment-dialog").waitFor({ state: "hidden" });
   await page.waitForFunction(async purchaseId => {
