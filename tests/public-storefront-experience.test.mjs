@@ -457,6 +457,14 @@ test("catalogue renders curated collections separately and does not repeat categ
   assert.match(store, /function renderCollectionNavigation\(collections\)/u);
 });
 
+test("MAISON JB catalog filter group, search and category controls meet accessible naming and contrast hooks", () => {
+  assert.ok(html.includes('class="catalog-filter-groups" role="group" aria-label="Filtros del catálogo"'));
+  assert.match(darkLuxuryCss, /#search\{[\s\S]*?background:#A8893A;[\s\S]*?color:#111114;/u);
+  assert.match(darkLuxuryCss, /#search::placeholder\{[\s\S]*?color:#30242A;/u);
+  assert.match(darkLuxuryCss, /#category-filter\{\s*border-color:#A8893A;/u);
+  assert.match(darkLuxuryCss, /\.availability-filter-label\{[\s\S]*?font-size:12px;/u);
+});
+
 test("MAISON JB catalog controls use the permanent Dark Luxury palette", () => {
   assert.ok(html.includes("maison-jb-dark-luxury.css?v=20261211-availability-filter-compact-v1"));
   assert.ok(darkLuxuryCss.includes("body[data-storefront-template][data-storefront-campaign] .catalog-filter-chip{"));
