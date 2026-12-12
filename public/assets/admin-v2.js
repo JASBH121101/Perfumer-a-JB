@@ -182,7 +182,52 @@ async function api(path, options = {}) {
   }
   return result;
 }
-function message(selector, text, error = false) { const node=$(selector); node.textContent=text; node.style.color=error?"#a34436":""; }
+async function fillBankAccountOptions(select, currency) {
+  if (!select) return false;
+  const selected = select.value;
+  select.disabled = true;
+  select.innerHTML = '<option value="">Cargando cuentas…</option>';
+  try {
+    const code = String(currency || "").trim().toUpperCase();
+    if (!code) {
+      select.innerHTML = '<option value="">Seleccioná una moneda</option>';
+      return false;
+    }
+    const result = await api("/api/admin/bank-accounts/options?currency=" + encodeURIComponent(code));
+    const accounts = Array.isArray(result.accounts) ? result.accounts : [];
+    select.innerHTML = '<option value="">Seleccioná una cuenta bancaria</option>' +
+      accounts.map(account => '<option value="' + escapeHtml(account.id) + '">' +
+        escapeHtml(account.label) + "</option>").join("");
+    if (accounts.some(account => String(account.id) === String(selected))) select.value = selected;
+    if (!accounts.length) select.innerHTML = '<option value="">No hay cuentas activas en ' + escapeHtml(code) + "</option>";
+    return accounts.length > 0;
+  } catch (error) {
+    select.innerHTML = '<option value="">No se pudieron cargar las cuentas</option>';
+    return false;
+  } finally {
+    select.disabled = false;
+  }
+}
+async function syncBankAccountField(method, currency, field, select) {
+  if (!field || !select) return false;
+  if (String(method || "").toLowerCase() !== "transfer") {
+    field.hidden = true;
+    select.value = "";
+    return false;
+  }
+  field.hidden = false;
+  return fillBankAccountOptions(select, currency);
+}
+async function syncPaymentRowBankAccount(row, prefix) {
+  const method = row.querySelector("[data-" + prefix + "-payment-method]")?.value || "cash";
+  const currency = row.querySelector("[data-" + prefix + "-payment-currency]")?.value || "NIO";
+  const field = row.querySelector("[data-" + prefix + "-payment-bank-field]");
+  const select = row.querySelector("[data-" + prefix + "-payment-bank-account]");
+  await syncBankAccountField(method, currency, field, select);
+  if (prefix === "sale") updateSaleInitialPaymentSummary();
+  else updateCreditPaymentTotal();
+}
+function message(selector, text, error = false) { const node=$(selector); if(!node)return; node.textContent=text; node.style.color=error?"#a34436":""; }
 function confirmAdminRecordReview(title, rows) {
   const dialog=$("#admin-record-review-dialog"), host=$("#admin-record-review-content");
   if(!dialog||!host)return Promise.resolve(window.confirm(title+"\n\n"+rows.map(row=>row[0]+": "+row[1]).join("\n")));
@@ -611,6 +656,7 @@ async function refresh() {
   initializeOperatingExpenses();
   initializeCashRegister();
   initializeProcurement();
+  initializeBankAccountPaymentSelectors();
   await Promise.all([
     refreshStockMovements(),
     ensureCustomersLoaded().catch(() => { renderCustomerSummary(); }),
@@ -3155,6 +3201,7 @@ function salePaymentLineMarkup(index, { amount = "", method = "cash", currency =
     '<label>Importe recibido<input type="number" inputmode="decimal" min="0.01" step="0.01" value="' + escapeHtml(amount) + '" data-sale-payment-amount></label>' +
     '<label>Moneda recibida<select data-sale-payment-currency>' + paymentCurrencyOptions(defaultCurrency) + '</select></label>' +
     '<label>Forma de pago<select data-sale-payment-method>' + salePaymentMethodOptions(method) + '</select></label>' +
+    '<label data-sale-payment-bank-field hidden>Cuenta bancaria<select data-sale-payment-bank-account><option value="">Seleccioná una cuenta bancaria</option></select></label>' +
     '</div><small class="muted" data-sale-payment-preview aria-live="polite"></small>' +
     (index > 1 ? '<button class="button button-outline" type="button" data-remove-sale-payment>Quitar forma</button>' : "") +
     '</fieldset>';
@@ -3180,6 +3227,7 @@ function collectSaleInitialPayments() {
         amount: Number(amount),
         currency: row.querySelector("[data-sale-payment-currency]")?.value || data.settings?.primaryCurrency || "NIO",
         paymentMethod: row.querySelector("[data-sale-payment-method]")?.value || "cash",
+        bankAccountId: row.querySelector("[data-sale-payment-bank-account]")?.value || null,
       };
     }).filter(Boolean);
 }
@@ -3198,11 +3246,14 @@ function updateSaleInitialPaymentSummary({ refreshAutoAmount = false } = {}) {
     if (input) input.value = amount === null ? "" : String(Number(amount.toFixed(2)));
   }
   const payments = collectSaleInitialPayments();
-  let received = 0, conversionMissing = false;
+  let received = 0, conversionMissing = false, bankAccountMissing = false;
   for (const row of rows) {
     const amountInput = row.querySelector("[data-sale-payment-amount]");
     const amount = Number(amountInput?.value || 0);
     const tenderCurrency = row.querySelector("[data-sale-payment-currency]")?.value || currency;
+    const paymentMethod = row.querySelector("[data-sale-payment-method]")?.value || "cash";
+    const bankAccountId = row.querySelector("[data-sale-payment-bank-account]")?.value || "";
+    if (paymentMethod === "transfer" && !bankAccountId) bankAccountMissing = true;
     const preview = row.querySelector("[data-sale-payment-preview]");
     if (!amount || amount <= 0) {
       if (preview) preview.textContent = "";
@@ -3227,7 +3278,8 @@ function updateSaleInitialPaymentSummary({ refreshAutoAmount = false } = {}) {
   const overpaid = received > total + 0.005;
   const note = $("#sale-initial-payment-balance");
   if (note) {
-    if (conversionMissing) note.textContent = "No se puede validar el cobro: configurá la tasa de cambio en Ajustes.";
+    if (bankAccountMissing) note.textContent = "Seleccioná la cuenta bancaria que recibió cada transferencia.";
+    else if (conversionMissing) note.textContent = "No se puede validar el cobro: configurá la tasa de cambio en Ajustes.";
     else if (!Number.isFinite(total) || !Number.isFinite(received)) note.textContent = "Revisá los importes introducidos.";
     else if (overpaid) note.textContent = "Los pagos convertidos superan el total de la venta en " + formatMoney(received - total, currency) + ".";
     else if (isCredit) note.textContent = "Saldo a crédito: " + formatMoney(Math.max(0, balance), currency) + ". " + (balance > 0 ? "Se asociará al cliente." : "La venta quedará liquidada.");
@@ -3237,7 +3289,7 @@ function updateSaleInitialPaymentSummary({ refreshAutoAmount = false } = {}) {
   if (due) due.required = isCredit && balance > 0;
   const submit = $("#sale-form button[type=submit]");
   if (submit) {
-    const valid = Number.isFinite(total) && Number.isFinite(received) && !conversionMissing && !overpaid &&
+    const valid = Number.isFinite(total) && Number.isFinite(received) && !conversionMissing && !bankAccountMissing && !overpaid &&
       (isCredit || Math.abs(balance) < 0.005);
     submit.disabled = !valid;
   }
@@ -3272,8 +3324,13 @@ function initializeSaleInitialPaymentRows() {
     }
   });
   container.addEventListener("change", event => {
-    if (event.target.matches("[data-sale-payment-method]")) updateSaleInitialPaymentSummary();
-    if (event.target.matches("[data-sale-payment-currency]")) updateSaleInitialPaymentSummary({ refreshAutoAmount: true });
+    if (event.target.matches("[data-sale-payment-method]") || event.target.matches("[data-sale-payment-currency]")) {
+      const row = event.target.closest("[data-sale-payment-line]");
+      if (row) void syncPaymentRowBankAccount(row, "sale");
+      if (event.target.matches("[data-sale-payment-currency]")) updateSaleInitialPaymentSummary({ refreshAutoAmount: true });
+      else updateSaleInitialPaymentSummary();
+    }
+    if (event.target.matches("[data-sale-payment-bank-account]")) updateSaleInitialPaymentSummary();
   });
   container.addEventListener("click", event => {
     const button = event.target.closest("[data-remove-sale-payment]");
@@ -3296,6 +3353,7 @@ function creditPaymentLineMarkup(index, method = "cash", currency = "") {
     '<label>Importe recibido<input type="number" inputmode="decimal" min="0.01" step="0.01" value="" data-credit-payment-amount></label>' +
     '<label>Moneda recibida<select data-credit-payment-currency>' + paymentCurrencyOptions(defaultCurrency) + '</select></label>' +
     '<label>Forma de pago<select data-credit-payment-method>' + salePaymentMethodOptions(method) + '</select></label>' +
+    '<label data-credit-payment-bank-field hidden>Cuenta bancaria<select data-credit-payment-bank-account><option value="">Seleccioná una cuenta bancaria</option></select></label>' +
     '</div><small class="muted" data-credit-payment-preview aria-live="polite"></small>' +
     (index > 1 ? '<button class="button button-outline" type="button" data-remove-credit-payment>Quitar forma</button>' : "") +
     '</fieldset>';
@@ -3309,6 +3367,7 @@ function collectCreditPaymentLines() {
         amount: Number(amount),
         currency: row.querySelector("[data-credit-payment-currency]")?.value || data.settings?.primaryCurrency || "NIO",
         paymentMethod: row.querySelector("[data-credit-payment-method]")?.value || "cash",
+        bankAccountId: row.querySelector("[data-credit-payment-bank-account]")?.value || null,
       };
     }).filter(Boolean);
 }
@@ -3318,10 +3377,13 @@ function updateCreditPaymentTotal() {
   const label = $("#credit-payment-total");
   if (!label) return;
   if (!order) { label.textContent = "—"; return; }
-  let total = 0, conversionMissing = false;
+  let total = 0, conversionMissing = false, bankAccountMissing = false;
   for (const row of Array.from($("#credit-payment-rows")?.querySelectorAll("[data-credit-payment-line]") || [])) {
     const amount = Number(row.querySelector("[data-credit-payment-amount]")?.value || 0);
     const tenderCurrency = row.querySelector("[data-credit-payment-currency]")?.value || order.currency;
+    const paymentMethod = row.querySelector("[data-credit-payment-method]")?.value || "cash";
+    const bankAccountId = row.querySelector("[data-credit-payment-bank-account]")?.value || "";
+    if (paymentMethod === "transfer" && !bankAccountId) bankAccountMissing = true;
     const preview = row.querySelector("[data-credit-payment-preview]");
     if (!amount || amount <= 0) { if (preview) preview.textContent = ""; continue; }
     const converted = convertPaymentAmount(amount, tenderCurrency, order.currency);
@@ -3338,14 +3400,16 @@ function updateCreditPaymentTotal() {
   const note = $("#credit-payment-total-note");
   if (note) {
     const remaining = Number(order.balance || 0) - total;
-    note.textContent = conversionMissing
-      ? "Falta configurar la tasa de cambio en Ajustes."
-      : remaining >= -0.005
+    note.textContent = bankAccountMissing
+      ? "Seleccioná la cuenta bancaria que recibió cada transferencia."
+      : conversionMissing
+        ? "Falta configurar la tasa de cambio en Ajustes."
+        : remaining >= -0.005
         ? "Saldo después de este abono: " + formatMoney(Math.max(0, remaining), order.currency)
         : "El importe convertido supera el saldo pendiente en " + formatMoney(Math.abs(remaining), order.currency);
   }
   const submit = $("#credit-payment-submit");
-  if (submit) submit.disabled = conversionMissing || Number(order.balance || 0) <= 0 || total <= 0 || total > Number(order.balance || 0) + 0.005;
+  if (submit) submit.disabled = bankAccountMissing || conversionMissing || Number(order.balance || 0) <= 0 || total <= 0 || total > Number(order.balance || 0) + 0.005;
 }
 function resetCreditPaymentLines() {
   const container = $("#credit-payment-rows");
@@ -3370,7 +3434,12 @@ function initializeCreditPaymentLines() {
     if (event.target.matches("[data-credit-payment-amount]")) updateCreditPaymentTotal();
   });
   container.addEventListener("change", event => {
-    if (event.target.matches("[data-credit-payment-method],[data-credit-payment-currency]")) updateCreditPaymentTotal();
+    if (event.target.matches("[data-credit-payment-method],[data-credit-payment-currency]")) {
+      const row = event.target.closest("[data-credit-payment-line]");
+      if (row) void syncPaymentRowBankAccount(row, "credit");
+      updateCreditPaymentTotal();
+    }
+    if (event.target.matches("[data-credit-payment-bank-account]")) updateCreditPaymentTotal();
   });
   container.addEventListener("click", event => {
     const button = event.target.closest("[data-remove-credit-payment]");
