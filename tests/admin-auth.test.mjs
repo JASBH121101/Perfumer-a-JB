@@ -44,7 +44,7 @@ test("secure cookie helper and constant-time string comparison preserve expected
   assert.equal(readSessionCookie(malformed),null);
 });
 
-test("ordinary sessions retain the 12-hour default and store only a SHA-256 token hash", async () => {
+test("ordinary sessions expire after ten minutes and store only a SHA-256 token hash", async () => {
   let values;
   const database={prepare(){return{bind(...params){values=params;return this;},async run(){return{success:true,meta:{changes:1}};}};}};
   const now=new Date("2026-11-14T22:00:00.000Z");
@@ -57,16 +57,16 @@ test("ordinary sessions retain the 12-hour default and store only a SHA-256 toke
   assert.equal(session.rememberMe,false);
 });
 
-test("remember-me sessions have no server-side expiry and Neon stores only a token hash", async () => {
+test("remembering a device never disables the server-side ten-minute inactivity expiry", async () => {
   let values;
   const database={prepare(){return{bind(...params){values=params;return this;},async run(){return{success:true,meta:{changes:1}};}};}};
   const now=new Date("2026-11-22T21:00:00.000Z");
   const session=await createAdminSession(database,"owner-1",now,{rememberMe:true});
   assert.equal(session.ttlSeconds,null);
   assert.equal(session.expiresAt,null);
-  assert.equal(session.rememberMe,true);
+  assert.equal(session.rememberMe,false);
   assert.equal(values[0],await sha256Base64Url(session.token));
-  assert.equal(values[2],null);
+  assert.equal(values[2],"2026-11-22T21:10:00.000Z");
   assert.notEqual(values[0],session.token);
 });
 
@@ -80,7 +80,7 @@ test("session resolution hashes the browser cookie and returns the active owner"
   let params;
   const database={prepare(){return{bind(...values){params=values;return this;},async first(){return{
     id:"owner-1",username:"jaredbh",email:null,display_name:"Jared",is_active:1,
-    token_hash:params[0],expires_at:null,
+    token_hash:params[0],expires_at:"2026-11-14T22:10:00.000Z",last_seen_at:"2026-11-14T21:59:00.000Z",
   };}};}};
   const request=new Request("https://perfumeria.example/api/auth/me",{headers:{Cookie:"jb_session=long-random-token-value"}});
   const session=await resolveAdminSession(database,request,new Date("2026-11-14T22:00:00.000Z"));
@@ -90,12 +90,42 @@ test("session resolution hashes the browser cookie and returns the active owner"
   assert.equal(session.rememberMe,true);
 });
 
-test("Settings can switch the active server session between indefinite and ordinary expiry", async () => {
+test("session resolution rejects activity older than the ten-minute idle window", async () => {
+  const database = {
+    prepare() {
+      return {
+        bind() { return this; },
+        async first() {
+          return {
+            id:"owner-1",username:"jaredbh",email:null,display_name:"Jared",is_active:1,is_owner:1,
+            token_hash:"stored-hash",expires_at:"2026-11-14T22:10:00.000Z",
+            last_seen_at:"2026-11-14T21:49:59.999Z",
+          };
+        },
+      };
+    },
+  };
+  const request = new Request("https://perfumeria.example/api/auth/me", {
+    headers:{ Cookie:"jb_session=long-random-token-value" },
+  });
+  assert.equal(await resolveAdminSession(database,request,new Date("2026-11-14T22:00:00.000Z")),null);
+});
+
+test("explicit activity extends the server-side idle window by exactly ten minutes", async () => {
+  const writes=[];
+  const database={prepare(sql){return{bind(...values){writes.push({sql,values});return this;},async run(){return{success:true,meta:{changes:1}};}};}};
+  const now=new Date("2026-11-22T21:00:00.000Z");
+  const { touchAdminSession } = await import("../src/platform/admin-auth.mjs");
+  assert.equal(await touchAdminSession(database,"token-hash",now),true);
+  assert.deepEqual(writes[0].values,[now.toISOString(),"2026-11-22T21:10:00.000Z","token-hash","2026-11-22T20:50:00.000Z",now.toISOString()]);
+});
+
+test("Remembered-device preference still keeps server sessions on a ten-minute inactivity limit", async () => {
   const writes=[];
   const database={prepare(sql){return{bind(...values){writes.push({sql,values});return this;},async run(){return{success:true,meta:{changes:1}};}};}};
   const now=new Date("2026-11-22T21:00:00.000Z");
   assert.equal(await updateAdminSessionPersistence(database,"token-hash",true,now),true);
-  assert.deepEqual(writes[0].values,[null,now.toISOString(),"token-hash"]);
+  assert.deepEqual(writes[0].values,["2026-11-22T21:10:00.000Z",now.toISOString(),"token-hash"]);
   assert.equal(await updateAdminSessionPersistence(database,"token-hash",false,now),true);
-  assert.deepEqual(writes[1].values,["2026-11-23T09:00:00.000Z",now.toISOString(),"token-hash"]);
+  assert.deepEqual(writes[1].values,["2026-11-22T21:10:00.000Z",now.toISOString(),"token-hash"]);
 });
