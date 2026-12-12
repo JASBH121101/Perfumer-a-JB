@@ -15,7 +15,7 @@
 | Fase | Estado | Alcance / evidencia |
 |---|---|---|
 | Identidad cromática Dark Luxury | INCLUIDA EN PRODUCCIÓN | La paleta aprobada ya está en `public/assets/maison-jb-dark-luxury.css` en `main`. |
-| 1 — Cabecera y navegación | QA APROBADO · PENDIENTE DE APROBACIÓN PARA MERGE | PR [#301](https://github.com/JASBH121101/Perfumer-a-JB/pull/301), HEAD de la rama `af834d9781f2a22675ac68ab0fb7d0e646feafd6` (código funcional `ae4870220ba77a5339faf468432e50ab8eba089c`). JB Expert QA y Product Image Framing SUCCESS sobre el HEAD exacto. Todavía no está en producción. |
+| 1 — Cabecera y navegación | QA APROBADO · PENDIENTE DE APROBACIÓN PARA MERGE | PR [#301](https://github.com/JASBH121101/Perfumer-a-JB/pull/301), Commit funcional auditado `ae4870220ba77a5339faf468432e50ab8eba089c`. JB Expert QA y Product Image Framing SUCCESS sobre el snapshot `af834d9781f2a22675ac68ab0fb7d0e646feafd6`; los cambios posteriores de seguimiento son únicamente documentales en `README.md`. Todavía no está en producción. |
 | 2 — Hero principal (3 diapositivas) | PENDIENTE | Iniciar después de integrar y verificar la Fase 1. |
 | 3 — Selección destacada | PENDIENTE | No iniciada. |
 | 4 — Familias olfativas | PENDIENTE | No iniciada. |
@@ -81,8 +81,8 @@ Los seis colores siguientes ya están definidos en la capa CSS Dark Luxury que u
 **Estado:** IMPLEMENTADA EN RAMA Y QA APROBADO SOBRE EL HEAD ACTUAL. Pendiente aprobación expresa del usuario para merge.  
 **PR:** [#301](https://github.com/JASBH121101/Perfumer-a-JB/pull/301)  
 **Rama:** `feature/maison-jb-luxury-hybrid-phase1-20261212`  
-**HEAD certificado de la rama:** `af834d9781f2a22675ac68ab0fb7d0e646feafd6`  
-**Último commit funcional:** `ae4870220ba77a5339faf468432e50ab8eba089c` (el delta hasta el HEAD certificado modifica únicamente `README.md`).
+**Commit funcional auditado:** `ae4870220ba77a5339faf468432e50ab8eba089c`  
+**Snapshot validado por QA:** `af834d9781f2a22675ac68ab0fb7d0e646feafd6`. Las actualizaciones posteriores del seguimiento modifican únicamente `README.md`; no cambian el código sometido a pruebas.
 
 ### Implementado
 
@@ -101,7 +101,7 @@ Los seis colores siguientes ya están definidos en la capa CSS Dark Luxury que u
 
 - [x] Product Image Framing [run 49023718735](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49023718735): SUCCESS sobre el HEAD `af834d9`.
 - [x] JB Expert QA [run 49023718661](https://github.com/JASBH121101/Perfumer-a-JB/actions/runs/49023718661): ambos jobs SUCCESS; 37 pasos SUCCESS, cero fallos. Los pasos 32 (auditoría adicional de responsive/accesibilidad condicionada) y 36 (galería completa bajo demanda) quedaron SKIPPED por condiciones del workflow; la auditoría responsive/accesibilidad de preview local del paso 30 sí pasó.
-- [x] Integridad de certificación: la rama `feature/maison-jb-luxury-hybrid-phase1-20261212` resuelve exactamente a `af834d9781f2a22675ac68ab0fb7d0e646feafd6`, el mismo SHA probado por JB Expert QA #4266 y Product Image Framing #1481. La comparación del commit funcional `ae487...` hasta el HEAD certificado muestra cambios únicamente en `README.md`; no hay cambios funcionales posteriores a la certificación.
+- [x] Integridad de certificación: JB Expert QA #4266 y Product Image Framing #1481 se ejecutaron sobre el snapshot `af834d9781f2a22675ac68ab0fb7d0e646feafd6`. La comparación del commit funcional `ae487...` a ese snapshot muestra cambios únicamente en `README.md`. Las actualizaciones documentales realizadas después tampoco modifican archivos funcionales; el código revisado y probado permanece idéntico.
 - [x] La matriz del catálogo pasó en 6/6 configuraciones: 390, 768 y 1365 px, en tema claro y oscuro; cero viewports fallidos y cero solicitudes bloqueadas.
 - [x] Las auditorías responsive/accesibilidad del catálogo y del Admin, matriz de ocho módulos, PWA/offline, navegación, funcionalidades móviles, catálogo comercial, historial, WhatsApp/PDF y PDF A4 finalizaron sin fallos.
 - [x] Capturas revisadas: la cabecera móvil ya no muestra solapamiento entre la marca, «Mi pedido» y el menú; «Mi cuenta» queda dentro del menú móvil.
