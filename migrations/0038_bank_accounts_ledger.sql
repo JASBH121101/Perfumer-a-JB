@@ -66,6 +66,24 @@ CREATE UNIQUE INDEX idx_bank_account_movements_source_account_uq
   ON public.bank_account_movements (source_type, source_id, account_id)
   WHERE source_id IS NOT NULL;
 
+CREATE OR REPLACE FUNCTION public.prevent_bank_account_ledger_mutation()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+BEGIN
+  RAISE EXCEPTION 'Bank account ledger records are immutable; post a correcting movement instead'
+    USING ERRCODE = '23514';
+END;
+$$;
+
+CREATE TRIGGER bank_account_movements_immutable
+BEFORE UPDATE OR DELETE ON public.bank_account_movements
+FOR EACH ROW EXECUTE FUNCTION public.prevent_bank_account_ledger_mutation();
+
+CREATE TRIGGER bank_account_transfers_immutable
+BEFORE UPDATE OR DELETE ON public.bank_account_transfers
+FOR EACH ROW EXECUTE FUNCTION public.prevent_bank_account_ledger_mutation();
+
 ALTER TABLE public.sales_order_payments
   ADD COLUMN bank_account_id text NULL;
 ALTER TABLE public.sales_order_payments
