@@ -100,13 +100,16 @@ El carrusel reutiliza las fotografías ya integradas en los productos. Además, 
 
 ### Hallazgo técnico inicial — fotografías de producto (2026-12-12)
 
-La auditoría del flujo existente encontró `public/assets/product-image-optimizer.js` y `uploadPhoto()` en `public/assets/admin-v2.js`:
+La auditoría inicial encontró que el optimizador solo convertía a WebP y que el Worker almacenaba un único archivo. **Ese era el estado anterior a la implementación de esta fase.**
 
-- Ya existe optimización local a WebP, límite de 2200 px y calidad 0.90; el canvas usa canal alfa y puede conservar transparencia cuando el archivo de entrada ya la contiene.
-- **No elimina fondos blancos.** Optimizar/comprimir una fotografía con fondo blanco conserva ese fondo.
-- **Riesgo de conservación del original:** `uploadPhoto()` envía `optimized.file` a `POST /api/admin/photos`; el Worker almacena ese único archivo en R2. En el flujo actual, cuando la optimización produce WebP, el archivo fuente no se conserva como original independiente.
-- Por tanto, antes de implementar segmentación, hay que corregir/diseñar explícitamente la conservación del original y el vínculo con el derivado. No se debe afirmar que el sistema actual ya conserva el original.
-- No se ha seleccionado modelo ni librería de eliminación de fondo. La evaluación sigue pendiente; no introducir una dependencia hasta revisar licencia, peso, rendimiento móvil y calidad real en frascos de vidrio.
+La revisión posterior de la rama confirma:
+
+- Optimización local WebP con límite de 2200 px y calidad 0.90.
+- Si la optimización crea otro archivo, la fuente se envía en el campo `original`; si no cambia el archivo, el objeto principal conserva los bytes fuente y evita duplicar el mismo archivo en R2.
+- El Worker valida los bytes de las variantes `file`, `original` y `transparent`; puede guardar los tres objetos con un ID común y limpiar los objetos relacionados cuando se descarta una carga.
+- El módulo `product-image-background-removal.js` es un algoritmo local por umbral de luminosidad/uniformidad y conectividad desde el perímetro. **No es segmentación IA.**
+- El recorte requiere aprobación manual y el original sigue siendo la variante de respaldo. El algoritmo puede borrar o debilitar partes de vidrio transparente, líquido, reflejos, bordes claros y etiquetas blancas; el aviso del Admin ahora exige comparar ambas versiones y conservar el original ante cualquier duda.
+- No se han ejecutado operaciones masivas ni escrituras en R2/Neon de producción.
 
 ## 5. Arquitectura de implementación prevista
 
@@ -122,6 +125,13 @@ La auditoría del flujo existente encontró `public/assets/product-image-optimiz
 - Si la optimización devuelve el mismo archivo de entrada, no se crea una segunda copia idéntica en R2.
 - El hero usa imagen prioritaria para el primer slide y lazy-loading para los restantes; el render de cards públicas prefiere `transparentPath` y cae a `path`.
 - Fallback al hero de marca estático ante carrusel apagado, vacío o sin imagen. Respetar `prefers-reduced-motion`, foco visible, orden de teclado y estados accesibles.
+
+### Pruebas de regresión añadidas — ejecución pendiente
+
+- `tests/product-image-background-removal.test.mjs`: genera un WebP transparente simulado y verifica que el fondo conectado al borde pierda alfa mientras el cuerpo y una etiqueta clara aislada permanecen opacos.
+- `tests/worker-photo-upload.test.mjs`: verifica que Worker guarde los objetos optimizado/original/transparente con sus MIME y metadatos, devuelva las rutas y elimine las tres variantes asociadas cuando se descarta una carga.
+- `tests/public-storefront-experience.test.mjs`: mantiene contratos para carrusel, selección de productos, fallback de imágenes y el aviso del Admin sobre los límites del recorte.
+- Estos casos se añadieron a la rama; no se debe declarar éxito hasta que la suite y los workflows de CI terminen.
 
 ## 6. Accesibilidad y QA de aceptación
 
@@ -149,11 +159,11 @@ La auditoría del flujo existente encontró `public/assets/product-image-optimiz
 
 ## 8. Próximas tareas
 
-1. Ejecutar pruebas del proyecto y corregir errores de contrato/sintaxis antes de abrir un PR de revisión.
-2. Ampliar pruebas del Worker para confirmar escritura atómica/limpieza de objetos optimizados, originales y transparentes; no usar R2 productivo.
-3. Verificar las variantes de imagen en el Admin, su persistencia en `images_json`, el fallback y la exposición pública.
-4. Actualizar la auditoría de centrado/hero para cubrir el carrusel a 320, 360, 390, 430, 768, 1024, 1365 y 1440 px.
-5. Ejecutar suite completa, JB Expert QA y Product Image Framing; revisar capturas móviles/escritorio, consola, accesibilidad y rendimiento.
-6. Corregir hallazgos; actualizar README y este documento con hashes de commits y evidencia CI.
-7. Abrir/actualizar PR para revisión cuando pase la certificación pre-merge.
-8. Esperar autorización expresa antes de merge y deploy; después ejecutar QA post-merge y verificar Pages.
+1. Ejecutar la suite completa y corregir cualquier error de contrato/sintaxis.
+2. Verificar las variantes de imagen en Admin, su persistencia en `images_json`, el fallback y su representación pública.
+3. Actualizar la auditoría de centrado/hero para cubrir 320, 360, 390, 430, 768, 1024, 1365 y 1440 px.
+4. Ejecutar JB Expert QA y Product Image Framing; revisar capturas móviles/escritorio, consola, accesibilidad y rendimiento.
+5. Inspeccionar manualmente fotos representativas con fondos blancos, frascos transparentes, reflejos y etiquetas claras. La aprobación del recorte debe ser individual.
+6. Sincronizar la rama con los últimos commits de `main` y resolver cualquier conflicto antes de abrir/actualizar un PR.
+7. Actualizar README y este documento con hashes y evidencia final de CI.
+8. Abrir/actualizar PR cuando pase la certificación pre-merge. Esperar autorización expresa antes de merge y deploy; después ejecutar QA post-merge y verificar Pages.
