@@ -597,7 +597,7 @@ test("MAISON JB hero carousel has a static fallback, phase-specific responsive p
   assert.match(store, /slide\.inert=!active/u);
   assert.match(store, /carousel\.onclick=event/u);
   assert.match(store, /staticContent\.hidden=false/u);
-  assert.match(store, /settings\.heroCarousel,u/);
+  assert.ok(store.includes("renderMaisonHeroCarousel(settings, heroProducts)"));
   assert.match(store, /data\.heroProducts \|\| \[\]/u);
 });
 
@@ -613,7 +613,7 @@ test("Admin exposes the carousel toggle and product add/remove operations withou
   assert.ok(adminJs.includes("data-hero-carousel="));
   assert.match(adminJs, /async function saveHeroProductSelection\(productId, action\)/u);
   assert.match(adminJs, /heroProductIds\.length>=8/u);
-  assert.match(adminJs, /Quitar del carrusel\. La ficha y sus fotografías se conservaron/u);
+  assert.match(adminJs, /Perfume retirado del carrusel\. La ficha y sus fotografías se conservaron/u);
   assert.match(adminJs, /heroCarouselEnabled:typeof overrides\.heroCarouselEnabled/u);
 });
 
