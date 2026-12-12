@@ -14,12 +14,16 @@ test("Luxury Hybrid Phase 1 exposes a semantic premium header and keeps storefro
   assert.match(html, /href="#nosotros">La casa<\/a>/u);
   assert.match(html, /id="inicio"/u);
   assert.match(html, /class="maison-mobile-menu"/u);
+  assert.match(html, /class="maison-mobile-account-slot"/u);
   assert.match(html, /href="#search"/u);
 });
 
 test("Existing account and order actions are repositioned, not reimplemented", () => {
   assert.match(html, /<div class="site-header-account-slot"/u);
-  assert.match(account, /document\.querySelector\("\.site-header-account-slot"\) \|\| document\.querySelector\("\.catalog-section-heading"\)/u);
+  assert.ok(account.includes('document.querySelector(".site-header-account-slot")'));
+  assert.ok(account.includes('document.querySelector(".maison-mobile-account-slot")'));
+  assert.ok(account.includes('window.matchMedia("(max-width: 520px)")'));
+  assert.ok(account.includes('accountViewport?.addEventListener?.("change", moveAccountButton)'));
   assert.equal((html.match(/id="open-order-dialog"/gu) || []).length, 1);
   assert.match(commercial, /\$\("#open-order-dialog"\)\?\.addEventListener\("click", openOrderDialog\)/u);
   assert.match(html, /id="order-dialog"/u);
@@ -31,6 +35,8 @@ test("Luxury Hybrid Phase 1 uses approved palette tokens, readable contrast and 
   assert.match(css, /#open-order-dialog\.maison-header-order\{[\s\S]*?background:#D4AF37;[\s\S]*?color:#111114/u);
   assert.match(css, /\.site-header-account-slot \.customer-account-open\{[\s\S]*?color:#E7DDE0/u);
   assert.match(css, /\.maison-header-actions>\*\{flex:0 0 auto\}/u);
+  assert.match(css, /\.maison-mobile-account-slot \.customer-account-open\{[^}]*min-height:44px/u);
+  assert.match(css, /\.site-header-account-slot\{display:none\}/u);
   assert.match(css, /@media\(max-width:520px\)[\s\S]*?\.maison-header-icon\{display:none\}/u);
   assert.match(css, /font-size:12px;font-weight:650/u);
   assert.match(css, /font-size:12px;font-weight:750/u);
