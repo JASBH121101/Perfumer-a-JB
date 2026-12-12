@@ -83,6 +83,18 @@ Los seis colores siguientes ya están definidos en la capa CSS Dark Luxury que u
 
 ## Fase 2 — alcance ampliado aprobado (2026-12-12)
 
+### Hallazgo técnico inicial — fotografías de producto (2026-12-12)
+
+La auditoría del flujo existente encontró `public/assets/product-image-optimizer.js` y `uploadPhoto()` en `public/assets/admin-v2.js`:
+
+- Ya existe optimización local a WebP, límite de 2200 px y calidad 0.90; el canvas usa canal alfa y puede conservar transparencia cuando el archivo de entrada ya la contiene.
+- **No elimina fondos blancos.** Optimizar/comprimir una fotografía con fondo blanco conserva ese fondo.
+- **Riesgo de conservación del original:** `uploadPhoto()` envía `optimized.file` a `POST /api/admin/photos`; el Worker almacena ese único archivo en R2. En el flujo actual, cuando la optimización produce WebP, el archivo fuente no se conserva como original independiente.
+- Por tanto, antes de implementar segmentación, hay que corregir/diseñar explícitamente la conservación del original y el vínculo con el derivado. No se debe afirmar que el sistema actual ya conserva el original.
+- No se ha seleccionado modelo ni librería de eliminación de fondo. La evaluación sigue pendiente; no introducir una dependencia hasta revisar licencia, peso, rendimiento móvil y calidad real en frascos de vidrio.
+
+
+
 La Fase 2 ya no depende de crear tres imágenes editoriales fijas. Se aprueba una experiencia de hero alimentada por productos reales del catálogo y un tratamiento reutilizable de fotografías para el hero y el catálogo:
 
 - [x] Decisión del usuario: reutilizar las fotografías ya integradas en cada producto; no crear productos ni duplicar imágenes.
