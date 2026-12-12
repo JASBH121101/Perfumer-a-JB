@@ -81,6 +81,7 @@ const validPurchase = {
   discount: 100,
   initialPayment: 300,
   paymentMethod: "transfer",
+  bankAccountId: "bank-account-test",
 };
 
 test("Purchase application calculates subtotal, discount, initial payment and payable balance in minor units", async () => {
