@@ -1756,7 +1756,7 @@ export async function handleRequest(request, env, { clock } = {}) {
     const credentials = await runPasskeyOperation(() => listPasskeyCredentials(database, session.user.id, request, env));
     return json({ success: true, credentials });
   }
-  const passkeyRevokeMatch = url.pathname.match(/^\\/api\\/auth\\/passkeys\\/([^/]+)$/u);
+    const passkeyRevokeMatch = url.pathname.match(/^\/api\/auth\/passkeys\/([^/]+)$/u);
   if (passkeyRevokeMatch && request.method === "DELETE") {
     assertOrigin(request, url, env);
     const database = requireDatabase(env);
