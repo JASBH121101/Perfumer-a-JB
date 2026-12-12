@@ -1751,7 +1751,7 @@ export async function handleRequest(request, env, { clock } = {}) {
       "Set-Cookie": sessionCookie(result.sessionToken, SESSION_TTL_SECONDS),
     });
   }
-  const passkeyRevokeMatch = url.pathname.match(/^\\/api\\/auth\\/passkeys\\/([^/]+)$/u);
+  const passkeyRevokeMatch = url.pathname.match(/^\/api\/auth\/passkeys\/([^/]+)$/u);
   if (passkeyRevokeMatch && request.method === "DELETE") {
     assertSameOrigin(request, url, env);
     const database = requireDatabase(env);
