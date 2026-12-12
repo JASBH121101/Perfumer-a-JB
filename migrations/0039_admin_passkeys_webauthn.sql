@@ -1,5 +1,5 @@
 -- Admin WebAuthn passkeys.
--- Stores public credentials only; biometric templates/private keys stay on authenticators.
+-- Stores public credentials only. Biometric templates and private keys stay on authenticators.
 -- Challenges are one-time, short-lived, and origin/RP-bound.
 
 CREATE TABLE IF NOT EXISTS admin_webauthn_users (
