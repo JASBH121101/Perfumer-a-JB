@@ -68,3 +68,8 @@ CREATE TRIGGER trg_sales_payment_bank_movement AFTER INSERT ON sales_order_payme
 FOR EACH ROW EXECUTE FUNCTION record_bank_payment_movement();
 CREATE TRIGGER trg_purchase_payment_bank_movement AFTER INSERT ON purchase_order_payments
 FOR EACH ROW EXECUTE FUNCTION record_bank_payment_movement();
+UPDATE admin_roles
+SET permissions_json = permissions_json || '["finance.read","finance.write"]'::jsonb,
+    updated_at = now()
+WHERE role_key = 'manager'
+  AND NOT (permissions_json ? 'finance.read');
