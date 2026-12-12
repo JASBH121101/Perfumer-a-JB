@@ -774,6 +774,8 @@ try{
   await page.locator("#add-credit-payment-line").click();
   await page.locator("#credit-payment-rows [data-credit-payment-amount]").nth(1).fill("40");
   await page.locator("#credit-payment-rows [data-credit-payment-method]").nth(1).selectOption("transfer");
+  await page.locator("#credit-payment-rows [data-credit-bank-account]").waitFor();
+  await page.locator("#credit-payment-rows [data-credit-bank-account]").selectOption("qa-bank-account-nio");
   const creditPaymentToday=new Date();
   const creditPaymentDate=[String(creditPaymentToday.getDate()).padStart(2,"0"),String(creditPaymentToday.getMonth()+1).padStart(2,"0"),String(creditPaymentToday.getFullYear())].join("/");
   await fillDateSegments(paymentDialog,"#credit-payment-date",creditPaymentDate);
