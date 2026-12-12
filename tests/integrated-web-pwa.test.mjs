@@ -138,9 +138,9 @@ test("Block 5: login and Settings persist the device token with server-enforced 
   assert.match(adminSession, /SESSION_TOKEN_KEY = "jb_session_token"/u);
   assert.doesNotMatch(adminSession, /(?:PASSWORD|USERNAME)_KEY/u);
   const rememberLoginStart = adminHtml.indexOf('id="login-remember-me"');
-  const rememberLoginEnd = adminHtml.indexOf('<button class="button button-dark" type="submit">Iniciar sesión</button>', rememberLoginStart);
+  const rememberLoginEnd = adminHtml.indexOf('<button class="button button-dark" type="submit">Iniciar sesión con contraseña</button>', rememberLoginStart);
   const rememberLoginCopy = rememberLoginStart >= 0 && rememberLoginEnd >= 0
-    ? adminHtml.slice(rememberLoginStart, rememberLoginEnd + '<button class="button button-dark" type="submit">Iniciar sesión</button>'.length)
+    ? adminHtml.slice(rememberLoginStart, rememberLoginEnd + '<button class="button button-dark" type="submit">Iniciar sesión con contraseña</button>'.length)
     : "";
   assert.match(rememberLoginCopy, /Recordar mi sesión en este dispositivo/u);
   assert.match(rememberLoginCopy, /cerrará la sesión tras 10 minutos sin actividad/u);
