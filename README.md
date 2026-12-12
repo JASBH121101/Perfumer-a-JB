@@ -1489,7 +1489,7 @@ La certificación ejecutada usó JB Expert QA/Playwright con Chromium en preview
 - La vista reutiliza el historial y el diálogo de abonos; no duplica formularios ni registros.
 - El listado pendiente se filtra en PostgreSQL mediante `balance_minor > 0` y prioriza la fecha de vencimiento.
 - El historial completo y el resumen por moneda se conservan; NIO y USD no se mezclan.
-- La navegación muestra el número de cuentas pendientes y cambia el encabezado/contexto de la vista.
+- La navegación ofrece un acceso directo a cuentas pendientes y cambia el encabezado/contexto de la vista.
 - Los botones de acción se denominan **Registrar abono** y **Ver pagos**; las compras liquidadas se identifican claramente.
 - Los flujos de pago y recepción localizan la compra directamente por ID, sin depender de que esté entre las últimas 200 compras.
 - El registro de abonos sigue utilizando `purchase_order_payments` y su integración financiera existente; no se crea un movimiento duplicado.
