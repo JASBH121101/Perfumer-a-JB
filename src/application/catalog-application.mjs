@@ -721,7 +721,12 @@ export function createCatalogApplication({ repository, clock, idFactory } = {}) 
       const precision = 10 ** (Number.isInteger(currencyDefinition.minorUnit) ? currencyDefinition.minorUnit : 2);
       const rawPayments = Array.isArray(input.payments)
         ? input.payments
-        : [{ amount: input.amount, paymentMethod: input.paymentMethod }];
+        : [{
+          amount: input.amount,
+          paymentMethod: input.paymentMethod,
+          currency: input.currency ?? input.currencyCode,
+          bankAccountId: input.bankAccountId,
+        }];
       if (rawPayments.length < 1 || rawPayments.length > 5) {
         throw new TypeError("Un abono admite entre 1 y 5 formas de pago");
       }
