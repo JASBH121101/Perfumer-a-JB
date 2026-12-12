@@ -216,6 +216,9 @@ export class PostgresCatalogRepository {
   async getProductRows(...args) {
     return catalogOperations.getProductRows.apply(this, args);
   }
+  async getPublicProductsByIds(...args) {
+    return catalogOperations.getPublicProductsByIds.apply(this, args);
+  }
   async getPublicCatalogPage(...args) {
     return catalogOperations.getPublicCatalogPage.apply(this, args);
   }
