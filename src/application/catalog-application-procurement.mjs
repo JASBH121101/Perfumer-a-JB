@@ -207,6 +207,7 @@ export function createCatalogProcurementOperations({
       const paymentMethod = String(input.paymentMethod ?? "cash").trim().toLowerCase();
       if (!["cash", "transfer", "card", "other"].includes(paymentMethod)) throw new TypeError("La forma de pago no es válida");
       const bankAccountId = paymentMethod === "transfer" ? (String(input.bankAccountId ?? "").trim() || null) : null;
+      if (paymentMethod === "transfer" && paidMinor > 0 && !bankAccountId) throw new TypeError("Seleccioná la cuenta bancaria desde la que se pagó al proveedor");
       if (paymentMethod !== "transfer" && input.bankAccountId) throw new TypeError("Solo las transferencias pueden asociarse a una cuenta bancaria");
       const id = String(typeof idFactory === "function" ? idFactory() : globalThis.crypto.randomUUID());
       const paymentId = "purchase-payment-" + String(typeof idFactory === "function" ? idFactory() : globalThis.crypto.randomUUID());
@@ -292,6 +293,7 @@ export function createCatalogProcurementOperations({
       const paymentMethod = String(input.paymentMethod ?? "cash").trim().toLowerCase();
       if (!["cash", "transfer", "card", "other"].includes(paymentMethod)) throw new TypeError("La forma de pago no es válida");
       const bankAccountId = paymentMethod === "transfer" ? (String(input.bankAccountId ?? "").trim() || null) : null;
+      if (paymentMethod === "transfer" && !bankAccountId) throw new TypeError("Seleccioná la cuenta bancaria desde la que se pagó al proveedor");
       if (paymentMethod !== "transfer" && input.bankAccountId) throw new TypeError("Solo las transferencias pueden asociarse a una cuenta bancaria");
       const paymentKind = String(input.paymentKind ?? "installment").trim().toLowerCase();
       if (!["reservation", "pickup", "installment"].includes(paymentKind)) throw new TypeError("El concepto del abono no es válido");
