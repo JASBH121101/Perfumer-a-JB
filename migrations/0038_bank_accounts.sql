@@ -187,7 +187,12 @@ RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE
   account_currency text;
 BEGIN
-  IF NEW.bank_account_id IS NULL THEN RETURN NEW; END IF;
+  IF NEW.bank_account_id IS NULL THEN
+    IF NEW.payment_method = 'transfer' THEN
+      RAISE EXCEPTION 'Seleccioná la cuenta bancaria desde la que se pagó el gasto';
+    END IF;
+    RETURN NEW;
+  END IF;
   IF NEW.payment_method <> 'transfer' THEN
     RAISE EXCEPTION 'Solo un gasto pagado por transferencia puede vincularse a una cuenta bancaria';
   END IF;
