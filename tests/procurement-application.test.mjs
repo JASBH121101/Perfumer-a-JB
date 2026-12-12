@@ -288,7 +288,7 @@ test("Supplier installments snapshot the exchange rate active on the payment dat
   const repository = makeRepository({ baseCurrency: "USD", usdToNioRate: 36.5 });
   const app = createApp(repository);
   await app.registerPurchasePayment("purchase-1", {
-    amount: 365, paidAt: "2026-11-29", paymentMethod: "transfer",
+    amount: 365, paidAt: "2026-11-29", paymentMethod: "transfer", bankAccountId: "bank-account-test",
   });
   assert.equal(repository.calls.payment.baseCurrency, "USD");
   assert.equal(repository.calls.payment.baseAmountMinor, 1000);
