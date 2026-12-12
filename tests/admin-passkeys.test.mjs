@@ -45,6 +45,7 @@ test("Worker protects Passkey management with an admin session and rate-limits l
   assert.match(worker, /requireAdmin\(request, database, now\)/u);
   assert.match(worker, /url\.pathname === "\/api\/auth\/passkeys\/login\/options"/u);
   assert.match(worker, /url\.pathname === "\/api\/auth\/passkeys\/login\/verify"/u);
+  assert.match(worker, /url\.pathname\.match\(\/\^\\\/api\\\/auth\\\/passkeys\\\/\(\[\^\/\]\+\)\$\/u\)/u);
   assert.match(worker, /checkOwnerAuthRateLimit\(request, env \|\| \{\}, rateLimitPath\)/u);
 });
 
