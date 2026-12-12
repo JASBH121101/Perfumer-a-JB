@@ -450,6 +450,9 @@ async function handleAdmin(request, url, application, database, now, env) {
   const bankMovementMatch = pathname.match(/^\/api\/admin\/bank-accounts\/([^/]+)\/movements$/u);
   const bankTransactionsMatch = pathname.match(/^\/api\/admin\/bank-accounts\/([^/]+)\/transactions$/u);
 
+  if (pathname === "/api/admin/bank-accounts/options" && request.method === "GET") {
+    return json({ success: true, accounts: await bankAccountRepository.listAccountOptions() });
+  }
   if (pathname === "/api/admin/bank-accounts" && request.method === "GET") {
     const [accounts, transactions] = await Promise.all([
       bankAccountRepository.listAccounts(),
