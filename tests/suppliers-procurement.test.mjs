@@ -136,7 +136,11 @@ test("Synthetic procurement audit exercises a cross-currency purchase without pr
   assert.match(audit, /USD supplier invoice is preserved while C\$ base inventory cost/u);
   assert.match(previewServer, /__qa\/seed-procurement/u);
   assert.match(previewServer, /pathname === "\/api\/admin\/purchases"/u);
+  assert.match(previewServer, /const pendingOnly = url\.searchParams\.get\("pendingOnly"\) === "true"/u);
   assert.match(previewServer, /request\.method === "POST" && pathname === "\/api\/admin\/purchases"/u);
+  assert.match(audit, /data-supplier-open="pending"/u);
+  assert.match(audit, /pendingBeforePayment\.purchases\.every\(item => Number\(item\.balance\) > 0\)/u);
+  assert.match(serviceWorker, /cache\.delete\("\/assets\/admin-catalog-navigation\.js"\)/u);
 });
 
 test("Admin includes supplier directory, purchase intake, supplier dossier and payment dialog", () => {
