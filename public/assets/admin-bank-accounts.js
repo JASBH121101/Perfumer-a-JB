@@ -111,11 +111,24 @@ function syncPurchaseSelector(methodSelector, fieldId, selectId) {
   else select.value = "";
 }
 
+function syncExpenseSelector() {
+  const method = $("#operating-expense-form [name='paymentMethod']");
+  const field = $("#operating-expense-bank-field");
+  const select = $("#operating-expense-bank-account");
+  if (!method || !field || !select) return;
+  const visible = method.value === "transfer";
+  field.hidden = !visible;
+  select.required = visible;
+  if (visible) syncSelect(select);
+  else select.value = "";
+}
+
 function syncAllPaymentSelectors() {
   document.querySelectorAll("[data-sale-payment-line]").forEach(row => syncSalePaymentRow(row, "sale"));
   document.querySelectorAll("[data-credit-payment-line]").forEach(row => syncSalePaymentRow(row, "credit"));
   syncPurchaseSelector($("#purchase-initial-payment-method"), "purchase-initial-payment-bank-field", "purchase-initial-payment-bank-account");
   syncPurchaseSelector($("#purchase-payment-method"), "purchase-payment-bank-field", "purchase-payment-bank-account");
+  syncExpenseSelector();
 }
 
 function renderAccounts() {
@@ -318,6 +331,10 @@ function initializeForms() {
     }
     if (target.matches("#purchase-payment-method")) {
       syncPurchaseSelector(target, "purchase-payment-bank-field", "purchase-payment-bank-account");
+      if (target.value === "transfer") loadAccountOptions().catch(() => {});
+    }
+    if (target.matches("#operating-expense-form [name='paymentMethod']")) {
+      syncExpenseSelector();
       if (target.value === "transfer") loadAccountOptions().catch(() => {});
     }
   });
