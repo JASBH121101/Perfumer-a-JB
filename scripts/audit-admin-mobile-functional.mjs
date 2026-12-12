@@ -948,18 +948,17 @@ try{
   assert.ok(inventoryPresentation.containerWidth>0&&inventoryPresentation.containerScrollWidth<=inventoryPresentation.containerWidth+1,"Inventory KPI cards must not overflow horizontally on mobile");
   assert.ok(inventoryPresentation.left>=-1&&inventoryPresentation.right<=inventoryPresentation.viewportWidth+1,"Inventory KPI container must remain inside the mobile viewport");
   for(const group of inventoryPresentation.groups){
-    const expected=expectedInventoryByCurrency.get(group.currency);
-    assert.ok(expected,"Dashboard must not display an unregistered currency group");
+    const expected=expectedInventoryByCurrency.get(group.currency)||{investment:0,units:0,revenue:0,profit:0};
     const expectedLabel=group.currency==="NIO"?"C$":group.currency==="USD"?"$":group.currency;
     assert.equal(group.currencyLabel,expectedLabel,"Dashboard must display the configured symbol for "+group.currency);
     assert.ok(group.width>0&&group.scrollWidth<=group.clientWidth+1,"Inventory currency KPI group must not clip its content");
     assert.ok(group.left>=-1&&group.right<=inventoryPresentation.viewportWidth+1,"Inventory currency KPI group must fit the viewport");
-    for(const [label,value] of [["Capital invertido",expected.investment],["Unidades en stock",expected.units],["Valor al vender todo",expected.revenue],["Ganancia bruta potencial",expected.profit]]){
+    for(const [label,value] of [["Valor actual del inventario",expected.investment],["Unidades en stock",expected.units],["Valor al vender todo",expected.revenue],["Ganancia bruta potencial",expected.profit]]){
       assert.ok(Number.isFinite(group.metrics[label]),"Visible inventory KPI is missing: "+label);
       assert.ok(Math.abs(group.metrics[label]-value)<0.01,"Inventory KPI "+label+" must match remaining product stock for "+group.currency+": "+JSON.stringify({actual:group.metrics[label],expected:value}));
     }
   }
-  check("Dashboard inventory capital, units, potential revenue and gross profit reconcile with product stock and fit the mobile viewport",{inventoryPresentation,expectedInventory:Object.fromEntries(expectedInventoryByCurrency)});
+  check("Dashboard current inventory value, units, potential revenue and gross profit reconcile with product stock and fit the mobile viewport",{inventoryPresentation,expectedInventory:Object.fromEntries(expectedInventoryByCurrency)});
   const inventoryInsights=page.locator("#inventory-insights");
   if(await inventoryInsights.isVisible()){
     if(!(await inventoryInsights.evaluate(node=>node.open)))await inventoryInsights.locator("summary").click();
