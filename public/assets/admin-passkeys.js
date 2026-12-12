@@ -132,7 +132,7 @@ function browserSupportsPasskeys() {
 }
 
 async function configureControls() {
-  if (!browserSupportsPasskeys()) return;
+  if (!browserSupportsPasskeys() || API_NOT_CONFIGURED) return;
   loginButton.hidden = false;
   try {
     const platformAvailable = await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable?.();
