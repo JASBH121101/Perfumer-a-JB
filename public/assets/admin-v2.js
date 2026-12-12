@@ -2001,6 +2001,19 @@ $("#login-form").addEventListener("submit",async event=>{
   }
   catch(error){message("#login-message",error.message,true);}
 });
+document.addEventListener("jb:admin-passkey-authenticated", async event => {
+  const result = event.detail;
+  if (!result || typeof result.sessionToken !== "string" || !result.user) return;
+  saveAdminSessionToken(result.sessionToken, result.rememberMe === true);
+  showDashboard();
+  try {
+    await refresh();
+    message("#admin-message", "Acceso seguro con passkey completado.");
+  } catch (error) {
+    showLogin();
+    message("#login-message", error.message || "No se pudo cargar el panel.", true);
+  }
+});
 const publicCatalogUrl = new URL("../", import.meta.url).href;
 const publicCatalogUrlField = $("#public-catalog-url");
 if (publicCatalogUrlField) publicCatalogUrlField.value = publicCatalogUrl;
