@@ -9,6 +9,7 @@ import * as salesOperations from "./postgres-sales-operations.mjs";
 import * as financeOperations from "./postgres-finance-operations.mjs";
 import * as procurementOperations from "./postgres-procurement-operations.mjs";
 import * as inventoryOperations from "./postgres-inventory-operations.mjs";
+import * as bankAccountOperations from "./postgres-bank-account-operations.mjs";
 /**
  * Neon PostgreSQL persistence adapter for the existing NEXORA Admin/Site contracts.
  * All external values are supplied as prepared-statement bindings.
@@ -317,6 +318,24 @@ export class PostgresCatalogRepository {
   }
   async registerPurchasePayment(...args) {
     return procurementOperations.registerPurchasePayment.apply(this, args);
+  }
+  async listBankAccounts(...args) {
+    return bankAccountOperations.listBankAccounts.apply(this, args);
+  }
+  async getBankAccount(...args) {
+    return bankAccountOperations.getBankAccount.apply(this, args);
+  }
+  async saveBankAccount(...args) {
+    return bankAccountOperations.saveBankAccount.apply(this, args);
+  }
+  async createBankMovement(...args) {
+    return bankAccountOperations.createBankMovement.apply(this, args);
+  }
+  async listBankMovements(...args) {
+    return bankAccountOperations.listBankMovements.apply(this, args);
+  }
+  async transferBankFunds(...args) {
+    return bankAccountOperations.transferBankFunds.apply(this, args);
   }
   async getInventoryIntelligence(...args) {
     return inventoryOperations.getInventoryIntelligence.apply(this, args);
