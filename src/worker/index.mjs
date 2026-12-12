@@ -14,6 +14,7 @@ import { createEncryptedDatabaseBackup, restoreEncryptedDatabaseBackup } from ".
 import { canAccessAdminSecurityRoute, canReadAdminFinancialData, filterAdminBootstrapDataForSession, filterAdminProductForSession, filterAdminPurchaseForSession, filterInventoryIntelligenceForSession } from "../domain/admin-access-control.mjs";
 import { PostgresCommerceOperationsRepository } from "../platform/postgres-commerce-operations-repository.mjs";
 import { PostgresInventoryLocationsRepository, InventoryLocationConflictError, InventoryLocationStockError } from "../platform/postgres-inventory-locations-repository.mjs";
+import { PostgresBankAccountsRepository } from "../platform/postgres-bank-accounts-repository.mjs";
 import { normalizeReviewSubmission, transitionReviewModeration, normalizeCustomerAddress, normalizeCustomerUsername } from "../domain/customer-engagement.mjs";
 import { InventoryStockConflictError } from "../domain/inventory-errors.mjs";
 import { NeonDatabase } from "../platform/neon-database.mjs";
@@ -1410,6 +1411,61 @@ async function handleAdmin(request, url, application, database, now, env) {
       mapInventoryReservationError(error);
     }
   }
+  const bankAccountsRepository = new PostgresBankAccountsRepository(database, { clock: () => now });
+  const bankAccountMatch = pathname.match(/^\\/api\\/admin\\/bank-accounts\\/([^/]+)$/u);
+  const bankMovementsMatch = pathname.match(/^\\/api\\/admin\\/bank-accounts\\/([^/]+)\\/movements$/u);
+  if (pathname === "/api/admin/bank-accounts" && request.method === "GET") {
+    return json({ success: true, accounts: await bankAccountsRepository.listAccounts() });
+  }
+  if (pathname === "/api/admin/bank-accounts" && request.method === "POST") {
+    assertSameOrigin(request, url, env);
+    try {
+      const body = await readJson(request);
+      const account = await bankAccountsRepository.createAccount({ ...body, id: crypto.randomUUID() }, auditActor.id);
+      return json({ success: true, account }, 201);
+    } catch (error) {
+      if (error instanceof TypeError) throw new HttpError(400, "invalid_bank_account", error.message);
+      throw error;
+    }
+  }
+  if (bankAccountMatch && request.method === "PATCH") {
+    assertSameOrigin(request, url, env);
+    try {
+      const body = await readJson(request);
+      const account = await bankAccountsRepository.setAccountActive(decodeURIComponent(bankAccountMatch[1]), body.isActive, auditActor.id);
+      if (!account) throw new HttpError(404, "bank_account_not_found", "La cuenta bancaria no existe");
+      return json({ success: true, account });
+    } catch (error) {
+      if (error instanceof TypeError) throw new HttpError(400, "invalid_bank_account_status", error.message);
+      throw error;
+    }
+  }
+  if (bankMovementsMatch && request.method === "GET") {
+    return json({ success: true, movements: await bankAccountsRepository.listMovements(
+      decodeURIComponent(bankMovementsMatch[1]), url.searchParams.get("limit") || 100
+    ) });
+  }
+  if (pathname === "/api/admin/bank-accounts/movements" && request.method === "POST") {
+    assertSameOrigin(request, url, env);
+    try {
+      const movement = await bankAccountsRepository.createMovement({ ...await readJson(request), id: crypto.randomUUID() }, auditActor.id);
+      return json({ success: true, movement }, 201);
+    } catch (error) {
+      if (error instanceof TypeError) throw new HttpError(400, "invalid_bank_movement", error.message);
+      throw error;
+    }
+  }
+  if (pathname === "/api/admin/bank-accounts/transfers" && request.method === "POST") {
+    assertSameOrigin(request, url, env);
+    try {
+      const transfer = await bankAccountsRepository.transfer({ ...await readJson(request), id: crypto.randomUUID() }, auditActor.id);
+      return json({ success: true, transfer }, 201);
+    } catch (error) {
+      if (error instanceof TypeError) throw new HttpError(400, "invalid_bank_transfer", error.message);
+      throw error;
+    }
+  }
+
   if (pathname === "/api/admin/operating-expenses" && request.method === "GET") {
     const from = url.searchParams.get("from") || null;
     const to = url.searchParams.get("to") || null;
