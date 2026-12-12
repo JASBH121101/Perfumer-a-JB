@@ -87,6 +87,10 @@ async function saveChallenge(database, challenge, purpose, userId, context, now)
   const timestamp = validNow(now).toISOString();
   const expiresAt = new Date(validNow(now).getTime() + CHALLENGE_TTL_MS).toISOString();
   const challengeHash = await sha256Base64Url(challenge);
+  // Bound table growth under repeated or abandoned ceremonies.
+  await database.prepare(
+    "DELETE FROM admin_passkey_challenges WHERE expires_at <= ?",
+  ).bind(timestamp).run();
   await database.prepare(
     "INSERT INTO admin_passkey_challenges (challenge_hash, purpose, user_id, rp_id, origin, created_at, expires_at, consumed_at) VALUES (?, ?, ?, ?, ?, ?, ?, NULL)",
   ).bind(challengeHash, purpose, userId, context.rpID, context.origin, timestamp, expiresAt).run();
