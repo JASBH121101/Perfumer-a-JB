@@ -1886,3 +1886,17 @@ body[data-storefront-template="luxury"] #open-order-dialog{
 .admin-passkey-item .button{flex:0 0 auto;min-height:38px}
 #passkey-login-button{width:100%}
 @media(max-width:560px){.admin-passkey-item{align-items:stretch;flex-direction:column}.admin-passkey-item .button{width:100%}}
+
+
+/* MAISON JB — Admin inventory KPI contrast correction (dark luxury). */
+.admin-body .inventory-kpi-card.is-profit{
+  border-color:#A8893A;
+  background:#30242A;
+  color:#F6F2E9;
+}
+.admin-body .inventory-kpi-card.is-profit>span{
+  color:#D4AF37;
+}
+.admin-body .inventory-kpi-card.is-profit>strong{
+  color:#F6F2E9;
+}
