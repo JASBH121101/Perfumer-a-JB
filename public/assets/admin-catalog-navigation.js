@@ -76,7 +76,7 @@ function initializeAdminCatalogNavigation() {
       supplierReturnFocus = button;
       const action = button.dataset.supplierOpen;
       setSupplierView(action === "pending" ? "history" : action);
-      catalog.dispatchEvent(new CustomEvent("jb:supplier-purchase-filter", {
+      catalog.querySelector("#catalog-suppliers-view")?.dispatchEvent(new CustomEvent("jb:supplier-purchase-filter", {
         detail: { filter: action === "pending" ? "pending" : "all" },
       }));
     });
